@@ -1,0 +1,350 @@
+<script setup lang="ts">
+/**
+ * FlowEngine IM 用户详情组件
+ * 通讯录用户详情展示
+ * @author chenweihua
+ */
+import { ref } from 'vue';
+import {
+  NAvatar,
+  NButton,
+  NDivider,
+  NSpace,
+  NImage,
+  NTag,
+  useMessage,
+} from 'naive-ui';
+import UserQRCode from './UserQRCode.vue';
+
+interface AddressUser {
+  id: string;
+  name: string;
+  photo?: string;
+  mobile?: string;
+  phone?: string;
+  email?: string;
+  wechatId?: string;
+  officeName?: string;
+  viceOfficeName?: string;
+  companyName?: string;
+  roleName?: string;
+  position?: { name?: string };
+  address?: string;
+  post?: { name?: string };
+}
+
+interface Props {
+  user: AddressUser;
+}
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<{
+  (e: 'chat', user: AddressUser): void;
+}>();
+
+const message = useMessage();
+
+// 默认头像
+const defaultAvatar = '/image/touxiang.svg';
+
+// 头像加载失败
+function handleAvatarError(e: Event) {
+  const target = e.target as HTMLImageElement;
+  target.src = defaultAvatar;
+}
+
+// 显示二维码
+const showQRCode = ref(false);
+
+// 发起聊天
+function handleChat() {
+  emit('chat', props.user);
+}
+
+// 复制到剪贴板
+function copyToClipboard(text: string, label: string) {
+  navigator.clipboard.writeText(text).then(() => {
+    message.success(`${label}已复制`);
+  });
+}
+</script>
+
+<template>
+  <div class="user-detail">
+    <!-- 用户头像和信息 -->
+    <div class="user-header">
+      <div class="avatar-wrapper">
+        <NImage
+          :src="user.photo ? `/api${user.photo}` : defaultAvatar"
+          :img-props="{ onerror: handleAvatarError }"
+          width="80"
+          height="80"
+          round
+        />
+        <NTag v-if="user.position?.name" type="info" size="small" class="position-tag">
+          {{ user.position.name }}
+        </NTag>
+      </div>
+      <div class="user-name">{{ user.name }}</div>
+      <div class="user-company" v-if="user.companyName">{{ user.companyName }}</div>
+      <div class="user-dept" v-if="user.officeName">{{ user.officeName }}</div>
+    </div>
+
+    <NDivider />
+
+    <!-- 操作按钮 -->
+    <div class="user-actions">
+      <NSpace justify="center" :size="16">
+        <NButton type="primary" @click="handleChat">
+          <i class="i-carbon-chat mr-1" />
+          发起聊天
+        </NButton>
+        <NButton @click="showQRCode = true">
+          <i class="i-carbon-qr-code mr-1" />
+          二维码
+        </NButton>
+      </NSpace>
+    </div>
+
+    <NDivider />
+
+    <!-- 联系方式 -->
+    <div class="detail-section">
+      <div class="section-title">联系方式</div>
+      <div class="detail-item" v-if="user.mobile">
+        <div class="item-icon">
+          <i class="i-carbon-phone" />
+        </div>
+        <div class="item-content">
+          <div class="item-label">手机</div>
+          <div class="item-value">{{ user.mobile }}</div>
+        </div>
+        <div class="item-action" @click="copyToClipboard(user.mobile || '', '手机号')">
+          <i class="i-carbon-copy" />
+        </div>
+      </div>
+
+      <div class="detail-item" v-if="user.phone">
+        <div class="item-icon">
+          <i class="i-carbon-telephone" />
+        </div>
+        <div class="item-content">
+          <div class="item-label">电话</div>
+          <div class="item-value">{{ user.phone }}</div>
+        </div>
+        <div class="item-action" @click="copyToClipboard(user.phone || '', '电话号码')">
+          <i class="i-carbon-copy" />
+        </div>
+      </div>
+
+      <div class="detail-item" v-if="user.email">
+        <div class="item-icon">
+          <i class="i-carbon-email" />
+        </div>
+        <div class="item-content">
+          <div class="item-label">邮箱</div>
+          <div class="item-value">{{ user.email }}</div>
+        </div>
+        <div class="item-action" @click="copyToClipboard(user.email || '', '邮箱')">
+          <i class="i-carbon-copy" />
+        </div>
+      </div>
+
+      <div class="detail-item" v-if="user.wechatId">
+        <div class="item-icon">
+          <i class="i-carbon-logo-wechat" />
+        </div>
+        <div class="item-content">
+          <div class="item-label">微信</div>
+          <div class="item-value">{{ user.wechatId }}</div>
+        </div>
+        <div class="item-action" @click="copyToClipboard(user.wechatId || '', '微信号')">
+          <i class="i-carbon-copy" />
+        </div>
+      </div>
+
+      <div class="detail-item" v-if="user.address">
+        <div class="item-icon">
+          <i class="i-carbon-location" />
+        </div>
+        <div class="item-content">
+          <div class="item-label">地址</div>
+          <div class="item-value">{{ user.address }}</div>
+        </div>
+      </div>
+    </div>
+
+    <NDivider />
+
+    <!-- 职位信息 -->
+    <div class="detail-section">
+      <div class="section-title">职位信息</div>
+      <div class="detail-item" v-if="user.position?.name">
+        <div class="item-icon">
+          <i class="i-carbon-event" />
+        </div>
+        <div class="item-content">
+          <div class="item-label">岗位</div>
+          <div class="item-value">{{ user.position.name }}</div>
+        </div>
+      </div>
+
+      <div class="detail-item" v-if="user.officeName">
+        <div class="item-icon">
+          <i class="i-carbon-building" />
+        </div>
+        <div class="item-content">
+          <div class="item-label">部门</div>
+          <div class="item-value">{{ user.officeName }}</div>
+        </div>
+      </div>
+
+      <div class="detail-item" v-if="user.viceOfficeName">
+        <div class="item-icon">
+          <i class="i-carbon-folder" />
+        </div>
+        <div class="item-content">
+          <div class="item-label">副部门</div>
+          <div class="item-value">{{ user.viceOfficeName }}</div>
+        </div>
+      </div>
+
+      <div class="detail-item" v-if="user.roleName">
+        <div class="item-icon">
+          <i class="i-carbon-user-role" />
+        </div>
+        <div class="item-content">
+          <div class="item-label">用户角色</div>
+          <div class="item-value">{{ user.roleName }}</div>
+        </div>
+      </div>
+
+      <div class="detail-item" v-if="user.companyName">
+        <div class="item-icon">
+          <i class="i-carbon-company" />
+        </div>
+        <div class="item-content">
+          <div class="item-label">公司</div>
+          <div class="item-value">{{ user.companyName }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 二维码弹窗 -->
+    <UserQRCode v-model:visible="showQRCode" :user-id="user.id" :user-name="user.name" />
+  </div>
+</template>
+
+<style scoped>
+.user-detail {
+  padding: 0 8px;
+}
+
+.user-header {
+  text-align: center;
+  padding: 16px 0;
+}
+
+.avatar-wrapper {
+  position: relative;
+  display: inline-block;
+  margin-bottom: 12px;
+}
+
+.position-tag {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.user-name {
+  font-size: 18px;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 4px;
+}
+
+.user-company {
+  font-size: 14px;
+  color: #666;
+  margin-bottom: 2px;
+}
+
+.user-dept {
+  font-size: 13px;
+  color: #999;
+}
+
+.user-actions {
+  padding: 8px 0;
+}
+
+.detail-section {
+  margin-bottom: 8px;
+}
+
+.section-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #999;
+  margin-bottom: 12px;
+  padding-left: 8px;
+  border-left: 3px solid rgb(var(--primary-color));
+}
+
+.detail-item {
+  display: flex;
+  align-items: center;
+  padding: 10px 8px;
+  border-radius: 6px;
+  transition: background-color 0.2s;
+}
+
+.detail-item:hover {
+  background: #f5f5f5;
+}
+
+.item-icon {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f0f0f0;
+  border-radius: 6px;
+  margin-right: 12px;
+  color: #666;
+}
+
+.item-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.item-label {
+  font-size: 12px;
+  color: #999;
+  margin-bottom: 2px;
+}
+
+.item-value {
+  font-size: 14px;
+  color: #333;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item-action {
+  padding: 6px;
+  cursor: pointer;
+  color: #999;
+  transition: color 0.2s;
+}
+
+.item-action:hover {
+  color: rgb(var(--primary-color));
+}
+</style>

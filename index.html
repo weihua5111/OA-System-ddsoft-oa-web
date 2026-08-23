@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-cmn-Hans">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <!-- 【2026-08-08 性能优化】告诉浏览器立刻建立到后端的 TCP 连接（HTTP 预连接），节省首屏 API 调用的 DNS+TCP+TLS 耗时 -->
+    <link rel="preconnect" href="%VITE_SERVICE_BASE_URL%" crossorigin />
+    <!-- 【2026-08-08 性能优化】dns-prefetch 兜底（preconnect 不支持的浏览器） -->
+    <link rel="dns-prefetch" href="%VITE_SERVICE_BASE_URL%" />
+    <!-- 20260822-性能优化：移除了手写的 <link rel="modulepreload" href="/src/main.ts">。
+         原因：该路径仅在 dev 下有效，生产构建后 /src/main.ts 不存在，线上每次都会产生一个 404 请求；
+         生产环境入口脚本的 modulepreload 由 Vite 构建时自动注入（带 hash 的正确路径）。 -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://at.alicdn.com https://*.alicdn.com; font-src 'self' data: blob: https://at.alicdn.com https://*.alicdn.com; connect-src 'self' http://localhost:* https://* ws://192.168.2.20:* wss://192.168.2.20:*; frame-src 'self' https://*; worker-src 'self' blob:; object-src 'self' data: blob:; media-src 'self' data: blob: https://*; manifest-src 'self';"
+    />
+    <title>%VITE_APP_TITLE%</title>
+    <!-- 20260410-前端优化-内嵌 Loading 屏：让浏览器在 JS 执行前就渲染 loading，避免白屏 -->
+    <style>
+      /* Loading 屏基础样式：position:fixed + 居中写在行内，防止浏览器默认 body{margin:8px} 导致首次渲染位置偏上 */
+      #app-loading {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        margin: 0;
+        background-color: #f5f7fa;
+        z-index: 99999;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      }
+      /* Loading 动画容器 */
+      .loading-ring {
+        width: 52px;
+        height: 52px;
+        position: relative;
+      }
+      .loading-ring svg {
+        width: 100%;
+        height: 100%;
+        animation: loading-spin 1.2s linear infinite;
+      }
+      @keyframes loading-spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+      }
+      /* Loading 文字 */
+      .loading-title {
+        font-size: 18px;
+        font-weight: 600;
+        color: #2080f0;
+        margin-top: 20px;
+        letter-spacing: 0.5px;
+      }
+      .loading-subtitle {
+        font-size: 13px;
+        color: #909399;
+        margin-top: 8px;
+      }
+      .loading-dots {
+        display: inline-block;
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: #909399;
+        margin-left: 2px;
+        animation: loading-dot-blink 1.4s infinite both;
+      }
+      .loading-dots:nth-child(2) { animation-delay: 0.2s; }
+      .loading-dots:nth-child(3) { animation-delay: 0.4s; }
+      @keyframes loading-dot-blink {
+        0%, 80%, 100% { opacity: 0; }
+        40% { opacity: 1; }
+      }
+      /* 暗色模式支持 */
+      @media (prefers-color-scheme: dark) {
+        #app-loading {
+          background-color: #1a1a1a;
+        }
+        .loading-title {
+          color: #63e0b3;
+        }
+        .loading-subtitle, .loading-dots {
+          color: #606266;
+        }
+      }
+    </style>
+    <style>body { margin: 0; }</style>
+  </head>
+  <body>
+    <!-- 20260410-前端优化：内嵌 Loading 屏，浏览器可立即渲染，不等待 JS -->
+    <div id="app">
+      <div id="app-loading">
+        <div class="loading-ring">
+          <svg viewBox="0 0 50 50">
+            <circle cx="25" cy="25" r="20" fill="none" stroke="#e4e7ed" stroke-width="4"/>
+            <circle cx="25" cy="25" r="20" fill="none" stroke="#2080f0" stroke-width="4"
+              stroke-dasharray="31.4 94.2" stroke-linecap="round"
+              style="transform-origin: center; animation: loading-ring-dash 1.4s ease-in-out infinite;"/>
+          </svg>
+        </div>
+        <!-- [2026-08-19] 刷新页文字：默认值会在下方内联脚本同步替换为 localStorage 中用户配置的“刷新页面文字”，
+             并在浏览器首帧前完成，从而避免“FlowEngine→自定义文字”的切换闪烁。仅展示用户定义的一行文字，无副标题冗余。 -->
+        <p class="loading-title">正在加载应用</p>
+      </div>
+    </div>
+    <script>
+      // 内联同步脚本：在浏览器首次绘制前，将“刷新页面文字”与浏览器标题读入并应用到 Loading 屏，
+      // 保证刷新/首屏只显示用户配置的文字（默认值兜底），不再显示并切换默认品牌名。
+      (function () {
+        var STORAGE_KEY = 'site_settings_v1';
+        var DEFAULTS = { title: '思软OA办公系统', loadingText: '正在加载应用' };
+        var s = {};
+        try { s = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch (e) {}
+        var loadingTitle = document.querySelector('.loading-title');
+        if (loadingTitle && !loadingTitle.__siteSet) {
+          loadingTitle.textContent = s.loadingText || DEFAULTS.loadingText;
+          loadingTitle.__siteSet = true;
+        }
+        if (s.title && document.title.indexOf('%VITE') === -1) {
+          document.title = s.title;
+        }
+      })();
+    </script>
+    <!-- 环形进度动画额外 keyframe（防止 HTML 内 style 不够用时补充） -->
+    <style>
+      @keyframes loading-ring-dash {
+        0% { stroke-dasharray: 1, 200; stroke-dashoffset: 0; }
+        50% { stroke-dasharray: 89, 200; stroke-dashoffset: -35; }
+        100% { stroke-dasharray: 89, 200; stroke-dashoffset: -124; }
+      }
+    </style>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,352 @@
+<template>
+  <div class="app-detail-container">
+    <!-- 顶部信息卡片 -->
+    <n-card class="app-header-card" :bordered="false">
+      <template #header>
+        <div class="app-header">
+          <div class="app-icon-wrap">
+            <n-avatar
+              :src="appDetail.appIcon"
+              :size="80"
+              round
+              @error="handleImgError"
+            />
+            <n-badge
+              v-if="appDetail.price && appDetail.price > 0"
+              :value="`¥${appDetail.price}`"
+              type="warning"
+              class="price-badge"
+            />
+          </div>
+          <div class="app-info">
+            <h2 class="app-name">{{ appDetail.appName }}</h2>
+            <div class="app-meta">
+              <n-tag v-if="appDetail.categoryName" size="small">{{ appDetail.categoryName }}</n-tag>
+              <span class="meta-item">
+                <n-icon :component="StarOutline" />
+                {{ formatRating(appDetail.rating) }} 分
+              </span>
+              <span class="meta-item">
+                <n-icon :component="DownloadOutline" />
+                {{ formatCount(appDetail.downloadCount) }} 次下载
+              </span>
+              <span class="meta-item">
+                <n-icon :component="TimeOutline" />
+                {{ appDetail.createTime?.slice(0, 10) || '-' }}
+              </span>
+            </div>
+            <div class="app-desc">{{ appDetail.appDesc || '暂无描述' }}</div>
+          </div>
+          <div class="app-actions">
+            <n-button
+              type="primary"
+              size="large"
+              :disabled="appDetail.installed"
+              @click="handleInstall"
+            >
+              <template #icon>
+                <n-icon :component="CloudDownloadOutline" />
+              </template>
+              {{ appDetail.installed ? '已安装' : '立即安装' }}
+            </n-button>
+            <n-button size="large" @click="handleTrial" v-if="appDetail.trialDay">
+              试用 {{ appDetail.trialDay }} 天
+            </n-button>
+            <n-button size="large" @click="handleCustomer">
+              <template #icon>
+                <n-icon :component="ChatbubblesOutline" />
+              </template>
+              在线客服
+            </n-button>
+          </div>
+        </div>
+      </template>
+      <template #extra>
+        <n-button text @click="$router.go(-1)">
+          <n-icon :component="ArrowBackOutline" />
+          返回
+        </n-button>
+      </template>
+    </n-card>
+
+    <!-- 截图轮播 -->
+    <n-card class="screenshot-card" :bordered="false" v-if="screenshots.length > 0">
+      <n-carousel
+        :interval="3000"
+        autoplay
+        :show-arrow="screenshots.length > 1"
+        :show-dots="screenshots.length > 1"
+        effect="card"
+      >
+        <div v-for="(img, index) in screenshots" :key="index" class="screenshot-item">
+          <img :src="img" @error="handleImgError" />
+        </div>
+      </n-carousel>
+    </n-card>
+
+    <!-- 应用详情 -->
+    <n-card class="app-content-card" :bordered="false">
+      <n-tabs type="line" v-model:value="activeTab">
+        <n-tab-pane name="intro" tab="应用介绍">
+          <div class="intro-content" v-html="appDetail.appDescription"></div>
+        </n-tab-pane>
+        <n-tab-pane name="version" tab="版本历史">
+          <n-timeline v-if="versionList.length > 0">
+            <n-timeline-item
+              v-for="v in versionList"
+              :key="v.id"
+              :type="v.latest ? 'success' : 'default'"
+              :title="`V${v.version}`"
+              :content="v.changeLog"
+              :time="v.createTime?.slice(0, 10)"
+            />
+          </n-timeline>
+          <n-empty v-else description="暂无版本记录" />
+        </n-tab-pane>
+        <n-tab-pane name="comment" tab="用户评价">
+          <div class="comment-section">
+            <div class="comment-stats">
+              <div class="rating-overview">
+                <div class="rating-score">{{ formatRating(appDetail.rating) }}</div>
+                <n-rate :value="appDetail.rating || 0" readonly />
+                <div class="rating-count">{{ appDetail.commentCount || 0 }} 条评价</div>
+              </div>
+            </div>
+            <n-divider />
+            <n-list v-if="commentList.length > 0" hoverable clickable>
+              <n-list-item v-for="c in commentList" :key="c.id">
+                <n-comment
+                  :author="c.userName"
+                  :avatar="c.userPhoto"
+                  :content="c.content"
+                  :datetime="c.createTime?.slice(0, 16)"
+                >
+                  <template #action>
+                    <span key="like" @click.stop="handleLikeComment(c)">
+                      <n-icon :component="ThumbsUpOutline" />
+                      {{ c.likeCount || 0 }}
+                    </span>
+                  </template>
+                </n-comment>
+              </n-list-item>
+            </n-list>
+            <n-empty v-else description="暂无评价" />
+          </div>
+        </n-tab-pane>
+      </n-tabs>
+    </n-card>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, onMounted } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import {
+  NCard, NAvatar, NTag, NButton, NIcon, NBadge,
+  NCarousel, NTabs, NTabPane, NTimeline, NTimelineItem,
+  NList, NListItem, NComment, NRate, NDivider, NEmpty
+} from 'naive-ui';
+;
+import { fetchMarketAppDetail } from '@/service/api/market/hhy';
+import { useMessage } from 'naive-ui';
+
+const route = useRoute();
+const router = useRouter();
+const message = useMessage();
+
+const appDetail = ref<any>({});
+const screenshots = ref<string[]>([]);
+const versionList = ref<any[]>([]);
+const commentList = ref<any[]>([]);
+const activeTab = ref('intro');
+
+const loadDetail = async () => {
+  const id = route.params.id as string;
+  try {
+    const res = await fetchMarketAppDetail(id);
+    appDetail.value = res?.data || res || {};
+    screenshots.value = appDetail.value.screenshots || [
+      'https://picsum.photos/800/400?random=10',
+      'https://picsum.photos/800/400?random=11',
+      'https://picsum.photos/800/400?random=12'
+    ];
+    versionList.value = appDetail.value.versions || [];
+    commentList.value = appDetail.value.comments || [];
+  } catch (e) {
+    appDetail.value = {};
+  }
+};
+
+const handleInstall = () => {
+  message.success('安装请求已提交，请在应用管理中查看进度');
+};
+
+const handleTrial = () => {
+  message.info('试用已开通，请到我的应用中使用');
+};
+
+const handleCustomer = () => {
+  message.info('正在连接客服，请稍候...');
+};
+
+const handleLikeComment = (comment: any) => {
+  message.success('点赞成功');
+};
+
+const formatCount = (count?: number) => {
+  if (!count) return '0';
+  if (count >= 10000) return `${(count / 10000).toFixed(1)}w`;
+  if (count >= 1000) return `${(count / 1000).toFixed(1)}k`;
+  return String(count);
+};
+
+const formatRating = (rating?: number) => {
+  return rating?.toFixed(1) || '0.0';
+};
+
+const handleImgError = (e: Event) => {
+  const img = e.target as HTMLImageElement;
+  img.src = 'https://placehold.co/80x80/e5e7eb/9ca3af?text=App';
+};
+
+onMounted(() => {
+  loadDetail();
+});
+</script>
+
+<style scoped>
+.app-detail-container {
+  padding: 16px;
+  max-width: 1200px;
+  margin: 0 auto;
+  background: #f5f7fa;
+  min-height: calc(100vh - 120px);
+}
+
+.app-header-card {
+  border-radius: 12px;
+  margin-bottom: 16px;
+}
+
+.app-header {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+}
+
+.app-icon-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.price-badge {
+  position: absolute;
+  bottom: -8px;
+  right: -8px;
+}
+
+.app-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.app-name {
+  font-size: 22px;
+  font-weight: 600;
+  color: #333;
+  margin: 0 0 8px 0;
+}
+
+.app-meta {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 12px;
+  color: #666;
+  font-size: 13px;
+}
+
+.meta-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.app-desc {
+  font-size: 14px;
+  color: #666;
+  line-height: 1.6;
+}
+
+.app-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.screenshot-card {
+  border-radius: 12px;
+  margin-bottom: 16px;
+}
+
+.screenshot-item {
+  height: 400px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #000;
+}
+
+.screenshot-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.app-content-card {
+  border-radius: 12px;
+}
+
+.intro-content {
+  font-size: 14px;
+  line-height: 1.8;
+  color: #333;
+  padding: 8px 0;
+}
+
+.intro-content :deep(p) {
+  margin-bottom: 12px;
+}
+
+.intro-content :deep(img) {
+  max-width: 100%;
+  border-radius: 8px;
+}
+
+.comment-section {
+  padding: 8px 0;
+}
+
+.comment-stats {
+  display: flex;
+  gap: 40px;
+  align-items: center;
+}
+
+.rating-overview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.rating-score {
+  font-size: 36px;
+  font-weight: 700;
+  color: #f59e0b;
+}
+
+.rating-count {
+  font-size: 13px;
+  color: #999;
+}
+</style>

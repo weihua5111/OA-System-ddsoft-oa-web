@@ -1,0 +1,1639 @@
+<template>
+  <div class="business-container-wrapper">
+    <!-- 悬浮工具栏 - 使用 Teleport 挂载到 body -->
+    <Teleport to="body">
+      <Toolbar
+        ref="toolbarRef"
+        :container="hoverContainer"
+        @openSettings="openSettingsDialog"
+        @openTitle="openTitleDialog"
+        @deleted="onContainerDeleted"
+      />
+    </Teleport>
+
+    <!-- 设置弹框 -->
+    <el-dialog
+      v-model="settingsDialogVisible"
+      width="960px"
+      :close-on-click-modal="false"
+      :modal="false"
+      draggable
+      append-to-body
+      destroy-on-close
+      class="settings-dialog"
+    >
+      <template #header>
+        <div class="dialog-header">
+          <span class="dialog-title">设置</span>
+          <div class="dialog-name-input">
+            <span class="name-label">容器名称：</span>
+            <el-input
+              v-model="containerDisplayName"
+              placeholder="输入容器名称"
+              size="small"
+              style="width: 200px;"
+              @input="onContainerNameChange"
+            />
+          </div>
+        </div>
+      </template>
+      <SettingsContent
+        ref="settingsContentRef"
+        v-if="hoverContainer"
+        :container="hoverContainer"
+        @loadPage="handleLoadPage"
+        @openUrl="handleOpenUrl"
+      />
+      <template #footer>
+        <el-button @click="closeSettingsDialog">关闭</el-button>
+        <el-button type="primary" @click="saveToLocal">保存</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 标题设置弹框 -->
+    <el-dialog
+      v-model="titleDialogVisible"
+      title="标题设置"
+      width="600px"
+      :close-on-click-modal="false"
+      :modal="false"
+      draggable
+      append-to-body
+      destroy-on-close
+    >
+      <TitleConfigPanel
+        v-if="hoverContainer"
+        ref="titleConfigPanelRef"
+        :container="hoverContainer"
+        @configChanged="() => { console.log('[BusinessContainer] 收到 configChanged 事件'); updateOverlays(); }"
+      />
+      <template #footer>
+        <el-button @click="titleDialogVisible = false">关闭</el-button>
+        <el-button type="primary" @click="saveToLocal">保存</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 编辑器内的内容覆盖层 - 轮播图始终显示，其他类型在弹窗关闭时显示 -->
+    <div class="bc-editor-overlays">
+      <div
+        v-for="overlay in containerOverlays"
+        :key="overlay.id"
+        class="bc-overlay-item"
+        :class="{ 'bc-overlay-carousel': overlay.type === 'carousel' }"
+        :style="overlay.style"
+      >
+        <!-- 页面类型：有 URL 就加载 iframe -->
+        <iframe
+          v-if="overlay.type === 'page' && overlay.url"
+          :src="overlay.url"
+          frameborder="0"
+          class="bc-overlay-iframe"
+        ></iframe>
+
+        <!-- 轮播图类型：启用事件以支持自动轮播和点击 -->
+        <CarouselViewer
+          v-else-if="overlay.type === 'carousel' && overlay.config"
+          :config="overlay.config"
+          :width="parseFloat(overlay.style.width)"
+          :height="parseFloat(overlay.style.height)"
+          class="bc-carousel-viewer"
+        />
+
+        <!-- 菜单类型：使用 HTML 渲染清晰的菜单 -->
+        <LeftMenu
+          v-else-if="overlay.type === 'menu' && overlay.menuConfig?.layout === 'left'"
+          :config="overlay.menuConfig"
+          class="bc-menu-viewer"
+        />
+        <TopMenu
+          v-else-if="overlay.type === 'menu' && overlay.menuConfig?.layout === 'top'"
+          :config="overlay.menuConfig"
+          class="bc-menu-viewer"
+        />
+
+        <!-- 应用类型：使用 HTML 渲染清晰的应用列表 -->
+        <AppViewer
+          v-else-if="overlay.type === 'app' && overlay.appConfig"
+          :config="overlay.appConfig"
+          :width="parseFloat(overlay.style.width)"
+          :height="parseFloat(overlay.style.height)"
+          class="bc-app-viewer"
+        />
+
+        <!-- 文件夹类型：使用 FolderViewer 渲染文件夹Tab和网格 -->
+        <FolderViewer
+          v-else-if="overlay.type === 'folder' && overlay.folderConfig"
+          :config="overlay.folderConfig"
+          :width="parseFloat(overlay.style.width)"
+          :height="parseFloat(overlay.style.height)"
+          class="bc-folder-viewer"
+        />
+
+        <!-- 文章列表类型：使用 ArticleViewer 渲染文章列表 -->
+        <ArticleViewer
+          v-else-if="overlay.type === 'articleList' && overlay.articleListConfig"
+          :config="overlay.articleListConfig"
+          :width="parseFloat(overlay.style.width)"
+          :height="parseFloat(overlay.style.height)"
+          class="bc-article-viewer"
+        />
+
+        <!-- 搜索类型：使用 SearchViewer 渲染搜索框 -->
+        <SearchViewer
+          v-else-if="overlay.type === 'search' && overlay.searchConfig"
+          :config="overlay.searchConfig"
+          :width="parseFloat(overlay.style.width)"
+          :height="parseFloat(overlay.style.height)"
+          class="bc-search-viewer"
+        />
+
+        <!-- 办事平台/政务服务大厅类型 -->
+        <ServiceHallViewer
+          v-else-if="overlay.type === 'serviceHall' || overlay.type === 'procurement'"
+          class="bc-service-hall-viewer"
+        />
+
+        <!-- 自助平台类型 -->
+        <EmployeeServiceViewer
+          v-else-if="overlay.type === 'employeeService'"
+          class="bc-employee-service-viewer"
+        />
+
+        <!-- 应用工作台类型 -->
+        <AppCenterViewer
+          v-else-if="overlay.type === 'appWorkbench'"
+          class="bc-app-workbench-viewer"
+        />
+
+        <!-- 帮助中心类型 -->
+        <HelpCenterViewer
+          v-else-if="overlay.type === 'helpCenter'"
+          class="bc-help-center-viewer"
+        />
+
+        <!-- 项目管理类型 -->
+        <ProjectViewer
+          v-else-if="overlay.type === 'projectManage'"
+          class="bc-project-viewer"
+        />
+
+        <!-- 合同管理类型 -->
+        <ContractViewer
+          v-else-if="overlay.type === 'contractManage'"
+          class="bc-contract-viewer"
+        />
+
+        <!-- 人事系统类型 -->
+        <HumanResourcesViewer
+          v-else-if="overlay.type === 'hrManage'"
+          class="bc-hr-manage-viewer"
+        />
+
+        <!-- 应用中心类型 -->
+        <AppCenter2Viewer
+          v-else-if="overlay.type === 'appCenter'"
+          class="bc-app-center-viewer"
+        />
+
+        <!-- 首页模板类型 -->
+        <HomeTemplateViewer
+          v-else-if="overlay.type === 'homeTemplate'"
+          class="bc-home-template-viewer"
+        />
+
+        <!-- 登录页面类型 -->
+        <LoginPageViewer
+          v-else-if="overlay.type === 'loginPage'"
+          class="bc-login-page-viewer"
+        />
+
+        <!-- 培训平台类型 -->
+        <TrainingPlatformViewer
+          v-else-if="overlay.type === 'trainingPlatform'"
+          class="bc-training-platform-viewer"
+        />
+
+        <!-- 20260428-首页面板业务组件渲染 -->
+
+        <!-- 用户信息类 -->
+        <UserInfoOneViewer v-else-if="overlay.type === 'userInfoOne'" class="bc-user-info-one-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+        />
+        <UserInfoTwoViewer v-else-if="overlay.type === 'userInfoTwo'" class="bc-user-info-two-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+        />
+        <UserInfoThreeViewer v-else-if="overlay.type === 'userInfoThree'" class="bc-user-info-three-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+        />
+
+        <!-- 快捷入口类 -->
+        <QuickAppViewer
+          v-else-if="overlay.type === 'quickApp'"
+          class="bc-quick-app-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+        <QuickApp2Viewer v-else-if="overlay.type === 'quickApp2'" class="bc-quick-app-2-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+        <QuickApp3Viewer v-else-if="overlay.type === 'quickApp3'" class="bc-quick-app-3-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+        <RecentAppViewer
+          v-else-if="overlay.type === 'recentApp'"
+          class="bc-recent-app-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+
+        <!-- 业务流程类 -->
+        <BusinessPanelViewer v-else-if="overlay.type === 'businessPanel'" class="bc-business-panel-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+        <ProcessStartViewer v-else-if="overlay.type === 'processStart'" class="bc-process-start-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+        <FlowReportViewer v-else-if="overlay.type === 'flowReport'" class="bc-flow-report-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+
+        <!-- 交互面板类 -->
+        <CommentViewer v-else-if="overlay.type === 'comment'" class="bc-comment-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+        <MessagePanel1Viewer v-else-if="overlay.type === 'messagePanel1'" class="bc-message-panel-1-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+        <MessagePanel2Viewer v-else-if="overlay.type === 'messagePanel2'" class="bc-message-panel-2-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+
+        <!-- 资讯类 -->
+        <NewsPanelViewer v-else-if="overlay.type === 'newsPanel'" class="bc-news-panel-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+        <NewsPanel2Viewer v-else-if="overlay.type === 'newsPanel2'" class="bc-news-panel-2-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+        <NoticePanelViewer v-else-if="overlay.type === 'noticePanel'" class="bc-notice-panel-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+        <NoticePanel2Viewer v-else-if="overlay.type === 'noticePanel2'" class="bc-notice-panel-2-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+
+        <!-- 日程类 -->
+        <CalendarPanelViewer v-else-if="overlay.type === 'calendar'" class="bc-calendar-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+        <Calendar1Viewer v-else-if="overlay.type === 'calendar1'" class="bc-calendar-1-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+        <Calendar2Viewer v-else-if="overlay.type === 'calendar2'" class="bc-calendar-2-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+
+        <!-- 会议类 -->
+        <ConferencePanelViewer v-else-if="overlay.type === 'conferencePanel'" class="bc-conference-panel-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+        <ConferencePanel2Viewer v-else-if="overlay.type === 'conferencePanel2'" class="bc-conference-panel-2-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+
+        <!-- 项目管理类 -->
+        <ProjectPanelViewer v-else-if="overlay.type === 'projectPanel'" class="bc-project-panel-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+        <ProjectPanel2Viewer v-else-if="overlay.type === 'projectPanel2'" class="bc-project-panel-2-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+
+        <!-- 任务类 -->
+        <TaskPanelViewer v-else-if="overlay.type === 'taskPanel'" class="bc-task-panel-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+        <TaskPanel1Viewer v-else-if="overlay.type === 'taskPanel1'" class="bc-task-panel-1-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+        <TaskPanel2Viewer v-else-if="overlay.type === 'taskPanel2'" class="bc-task-panel-2-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+        <TaskPanel3Viewer
+          v-else-if="overlay.type === 'taskPanel3'"
+          class="bc-task-panel-3-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+        <BacklogPanelViewer v-else-if="overlay.type === 'backlogPanel'" class="bc-backlog-panel-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+        <BacklogPanel2Viewer v-else-if="overlay.type === 'backlogPanel2'" class="bc-backlog-panel-2-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+        <WorkGroupViewer v-else-if="overlay.type === 'workGroup'" class="bc-work-group-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+        <KeyTaskPanelViewer v-else-if="overlay.type === 'keyTask'" class="bc-key-task-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+
+        <!-- 文件类 -->
+        <FliePanelViewer v-else-if="overlay.type === 'fliePanel'" class="bc-flie-panel-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+
+        <!-- 考勤类 -->
+        <CheckInPanelViewer v-else-if="overlay.type === 'checkIn'" class="bc-check-in-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+        <CheckIn2PanelViewer v-else-if="overlay.type === 'checkIn2'" class="bc-check-in-2-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+        <CheckIn3PanelViewer v-else-if="overlay.type === 'checkIn3'" class="bc-check-in-3-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+        <CheckIn4PanelViewer v-else-if="overlay.type === 'checkIn4'" class="bc-check-in-4-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+        <CheckInPanel1Viewer v-else-if="overlay.type === 'checkInPanel1'" class="bc-check-in-panel-1-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+        />
+
+        <!-- 数据展示类 -->
+        <WeatherPanelViewer v-else-if="overlay.type === 'weather'" class="bc-weather-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+        <DataSelectorPanelViewer v-else-if="overlay.type === 'dataSelector'" class="bc-data-selector-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+        <TablePanelViewer v-else-if="overlay.type === 'tableComponent'" class="bc-table-component-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+        <RankingPanelViewer v-else-if="overlay.type === 'rankingList'" class="bc-ranking-list-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+        <DataCenterPanelViewer v-else-if="overlay.type === 'dataCenter'" class="bc-data-center-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+        <StatisticalPanelViewer v-else-if="overlay.type === 'statistical'" class="bc-statistical-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+
+        <!-- 轮播类 -->
+        <SlideshowPanelViewer v-else-if="overlay.type === 'slideshow'" class="bc-slideshow-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+        <CarouselPanelViewer v-else-if="overlay.type === 'carouselPanel'" class="bc-carousel-panel-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+
+        <!-- 图表类 -->
+        <MindMapViewer v-else-if="overlay.type === 'mindmap'" class="bc-mindmap-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+
+        <!-- 通讯录类 -->
+        <AddressBookPanelViewer v-else-if="overlay.type === 'addressBook'" class="bc-address-book-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+        <AddressBook2PanelViewer v-else-if="overlay.type === 'addressBook2'" class="bc-address-book-2-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+        <AddressBook3PanelViewer v-else-if="overlay.type === 'addressBook3'" class="bc-address-book-3-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+
+        <!-- 用餐类 -->
+        <MealPanelViewer v-else-if="overlay.type === 'mealPanel'" class="bc-meal-panel-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+        <DutyManagementPanelViewer v-else-if="overlay.type === 'dutyManagement'" class="bc-duty-management-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+
+        <!-- 专题类 -->
+        <AffairsTopicPanelViewer v-else-if="overlay.type === 'affairsTopic'" class="bc-affairs-topic-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+        <NewFlowPanelViewer v-else-if="overlay.type === 'newFlow'" class="bc-new-flow-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+        <AffairsPlatformNavPanelViewer v-else-if="overlay.type === 'affairsPlatformNav'" class="bc-affairs-platform-nav-viewer"
+          :showBuiltinTitle="overlay.titleConfig?.showBuiltinTitle"
+          :builtinTitle="overlay.titleConfig?.builtinTitle"
+          :builtinMore="overlay.titleConfig?.builtinMore"
+        />
+
+        <!-- 20260822-工作台卡片业务组件（/wecom/workbench 各卡片，接收 workbenchConfig） -->
+        <CarouselBannerViewer v-else-if="overlay.type === 'carouselBanner'" class="bc-wb-card-viewer"
+          :config="overlay.config?.workbenchConfig"
+        />
+        <SolidBannerViewer v-else-if="overlay.type === 'solidBanner'" class="bc-wb-card-viewer"
+          :config="overlay.config?.workbenchConfig"
+        />
+        <DynamicDataViewer v-else-if="overlay.type === 'dynamicData'" class="bc-wb-card-viewer"
+          :config="overlay.config?.workbenchConfig"
+        />
+        <TodoDataViewer v-else-if="overlay.type === 'todoData'" class="bc-wb-card-viewer"
+          :config="overlay.config?.workbenchConfig"
+        />
+        <NoticeColumnViewer v-else-if="overlay.type === 'noticeColumn'" class="bc-wb-card-viewer"
+          :config="overlay.config?.workbenchConfig"
+        />
+        <QuickEntryViewer v-else-if="overlay.type === 'quickEntry'" class="bc-wb-card-viewer"
+          :config="overlay.config?.workbenchConfig"
+        />
+        <SystemAppsViewer v-else-if="overlay.type === 'systemApps'" class="bc-wb-card-viewer"
+          :config="overlay.config?.workbenchConfig"
+        />
+        <CommonMaterialsViewer v-else-if="overlay.type === 'commonMaterials'" class="bc-wb-card-viewer"
+          :config="overlay.config?.workbenchConfig"
+        />
+
+        <!-- 没有内容则显示占位符 -->
+        <div v-else class="bc-overlay-placeholder">
+          {{ overlay.placeholder }}
+        </div>
+        <!-- 遮罩层，防止 iframe 捕获鼠标事件影响编辑（轮播图和菜单类型不需要遮罩） -->
+        <div v-if="overlay.type !== 'carousel' && overlay.type !== 'menu'" class="bc-overlay-mask" @mousedown.stop></div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script lang="ts" setup>
+import { ref, onMounted, onUnmounted, nextTick, shallowRef, toRaw } from 'vue'
+import { util } from 'fabric'
+import { ElMessage } from 'element-plus'
+import { BusinessContainer } from '@/views/design/extension/object/BusinessContainer'
+import { ElementNames } from '@/views/design/types/elements'
+import useCanvas from '@/views/design/views/Canvas/useCanvas'
+import { useTemplatesStore } from '@/views/design/store'
+import Toolbar from './Toolbar.vue'
+import SettingsContent from './SettingsContent.vue'
+import TitleConfigPanel from './TitleConfigPanel.vue'
+import CarouselViewer from './viewers/CarouselViewer.vue'
+import AppViewer from './viewers/AppViewer.vue'
+import FolderViewer from './viewers/FolderViewer.vue'
+import ArticleViewer from './viewers/ArticleViewer.vue'
+import SearchViewer from './viewers/SearchViewer.vue'
+import ServiceHallViewer from './viewers/ServiceHallViewer.vue'
+import EmployeeServiceViewer from './viewers/EmployeeServiceViewer.vue'
+import AppCenterViewer from './viewers/AppCenterViewer.vue'
+import HelpCenterViewer from './viewers/HelpCenterViewer.vue'
+import ProjectViewer from './viewers/ProjectViewer.vue'
+import ContractViewer from './viewers/ContractViewer.vue'
+import HumanResourcesViewer from './viewers/HumanResourcesViewer.vue'
+import AppCenter2Viewer from './viewers/AppCenter2Viewer.vue'
+import HomeTemplateViewer from './viewers/HomeTemplateViewer.vue'
+import LoginPageViewer from './viewers/LoginPageViewer.vue'
+import TrainingPlatformViewer from './viewers/TrainingPlatformViewer.vue'
+// 20260428-首页面板业务组件导入
+import UserInfoOneViewer from './viewers/UserInfoOneViewer.vue'
+import UserInfoTwoViewer from './viewers/UserInfoTwoViewer.vue'
+import UserInfoThreeViewer from './viewers/UserInfoThreeViewer.vue'
+import QuickAppViewer from './viewers/QuickAppViewer.vue'
+import QuickApp2Viewer from './viewers/QuickApp2Viewer.vue'
+import QuickApp3Viewer from './viewers/QuickApp3Viewer.vue'
+import RecentAppViewer from './viewers/RecentAppViewer.vue'
+import BusinessPanelViewer from './viewers/BusinessPanelViewer.vue'
+import ProcessStartViewer from './viewers/ProcessStartViewer.vue'
+import FlowReportViewer from './viewers/FlowReportViewer.vue'
+import CommentViewer from './viewers/CommentViewer.vue'
+import MessagePanel1Viewer from './viewers/MessagePanel1Viewer.vue'
+import MessagePanel2Viewer from './viewers/MessagePanel2Viewer.vue'
+import NewsPanelViewer from './viewers/NewsPanelViewer.vue'
+import NewsPanel2Viewer from './viewers/NewsPanel2Viewer.vue'
+import NoticePanelViewer from './viewers/NoticePanelViewer.vue'
+import NoticePanel2Viewer from './viewers/NoticePanel2Viewer.vue'
+import CalendarPanelViewer from './viewers/CalendarPanelViewer.vue'
+import Calendar1Viewer from './viewers/Calendar1Viewer.vue'
+import Calendar2Viewer from './viewers/Calendar2Viewer.vue'
+import ConferencePanelViewer from './viewers/ConferencePanelViewer.vue'
+import ConferencePanel2Viewer from './viewers/ConferencePanel2Viewer.vue'
+import ProjectPanelViewer from './viewers/ProjectPanelViewer.vue'
+import ProjectPanel2Viewer from './viewers/ProjectPanel2Viewer.vue'
+import TaskPanelViewer from './viewers/TaskPanelViewer.vue'
+import TaskPanel1Viewer from './viewers/TaskPanel1Viewer.vue'
+import TaskPanel2Viewer from './viewers/TaskPanel2Viewer.vue'
+import TaskPanel3Viewer from './viewers/TaskPanel3Viewer.vue'
+import BacklogPanelViewer from './viewers/BacklogPanelViewer.vue'
+import BacklogPanel2Viewer from './viewers/BacklogPanel2Viewer.vue'
+import WorkGroupViewer from './viewers/WorkGroupViewer.vue'
+import KeyTaskPanelViewer from './viewers/KeyTaskPanelViewer.vue'
+import FliePanelViewer from './viewers/FliePanelViewer.vue'
+import CheckInPanelViewer from './viewers/CheckInPanelViewer.vue'
+import CheckIn2PanelViewer from './viewers/CheckIn2PanelViewer.vue'
+import CheckIn3PanelViewer from './viewers/CheckIn3PanelViewer.vue'
+import CheckIn4PanelViewer from './viewers/CheckIn4PanelViewer.vue'
+import CheckInPanel1Viewer from './viewers/CheckInPanel1Viewer.vue'
+import WeatherPanelViewer from './viewers/WeatherPanelViewer.vue'
+import DataSelectorPanelViewer from './viewers/DataSelectorPanelViewer.vue'
+import TablePanelViewer from './viewers/TablePanelViewer.vue'
+import RankingPanelViewer from './viewers/RankingPanelViewer.vue'
+import DataCenterPanelViewer from './viewers/DataCenterPanelViewer.vue'
+import StatisticalPanelViewer from './viewers/StatisticalPanelViewer.vue'
+import SlideshowPanelViewer from './viewers/SlideshowPanelViewer.vue'
+import CarouselPanelViewer from './viewers/CarouselPanelViewer.vue'
+import AddressBookPanelViewer from './viewers/AddressBookPanelViewer.vue'
+import AddressBook2PanelViewer from './viewers/AddressBook2PanelViewer.vue'
+import AddressBook3PanelViewer from './viewers/AddressBook3PanelViewer.vue'
+import MealPanelViewer from './viewers/MealPanelViewer.vue'
+import DutyManagementPanelViewer from './viewers/DutyManagementPanelViewer.vue'
+import AffairsTopicPanelViewer from './viewers/AffairsTopicPanelViewer.vue'
+import NewFlowPanelViewer from './viewers/NewFlowPanelViewer.vue'
+import AffairsPlatformNavPanelViewer from './viewers/AffairsPlatformNavPanelViewer.vue'
+// 20260429-思维导图组件导入
+import MindMapViewer from './viewers/MindMapViewer.vue'
+// 20260822-工作台卡片业务组件导入（/wecom/workbench 8 张卡片）
+import CarouselBannerViewer from './viewers/CarouselBannerViewer.vue'
+import SolidBannerViewer from './viewers/SolidBannerViewer.vue'
+import DynamicDataViewer from './viewers/DynamicDataViewer.vue'
+import TodoDataViewer from './viewers/TodoDataViewer.vue'
+import NoticeColumnViewer from './viewers/NoticeColumnViewer.vue'
+import QuickEntryViewer from './viewers/QuickEntryViewer.vue'
+import SystemAppsViewer from './viewers/SystemAppsViewer.vue'
+import CommonMaterialsViewer from './viewers/CommonMaterialsViewer.vue'
+import LeftMenu from '@/views/design/components/Preview/LeftMenu.vue'
+import TopMenu from '@/views/design/components/Preview/TopMenu.vue'
+
+const templatesStore = useTemplatesStore()
+
+// 容器覆盖层接口
+interface ContainerOverlay {
+  id: string
+  type: string
+  config: any
+  titleConfig: any  // 20260428-标题配置
+  menuConfig: any  // 菜单配置
+  appConfig: any   // 应用配置
+  folderConfig: any // 文件夹配置
+  articleListConfig: any // 文章列表配置
+  searchConfig: any // 搜索配置
+  serviceHallConfig: any // 政务服务大厅配置
+  employeeServiceConfig: any // 自助平台配置
+  appWorkbenchConfig: any // 应用工作台配置
+  helpCenterConfig: any // 帮助中心配置
+  projectManageConfig: any // 项目管理配置
+  contractManageConfig: any // 合同管理配置
+  hrManageConfig: any // 人事系统配置
+  appCenterConfig: any // 应用中心配置
+  homeTemplateConfig: any // 首页模板配置
+  loginPageConfig: any // 登录页面配置
+  trainingPlatformConfig: any // 培训平台配置
+  url: string
+  placeholder: string
+  style: any
+}
+
+const containerOverlays = ref<ContainerOverlay[]>([])
+let updateTimer: number | null = null
+let rafPending = false
+
+const toolbarRef = ref<InstanceType<typeof Toolbar> | null>(null)
+const settingsContentRef = ref<InstanceType<typeof SettingsContent> | null>(null)
+const titleConfigPanelRef = ref<InstanceType<typeof TitleConfigPanel> | null>(null)
+const settingsDialogVisible = ref(false)
+const titleDialogVisible = ref(false)
+const hoverContainer = ref<BusinessContainer | null>(null)
+const containerDisplayName = ref('')
+
+// 容器名称变更
+const onContainerNameChange = () => {
+  if (hoverContainer.value) {
+    hoverContainer.value.businessContainerData.displayName = containerDisplayName.value
+  }
+}
+
+// 更新覆盖层位置和内容
+const updateOverlays = () => {
+  const [canvas] = useCanvas()
+  if (!canvas) return
+
+  const overlays: ContainerOverlay[] = []
+  const objects = canvas.getObjects()
+  const vpt = canvas.viewportTransform || [1, 0, 0, 1, 0, 0]
+
+  objects.forEach(obj => {
+    if (obj.type === 'BusinessContainer' || obj.type === 'businesscontainer') {
+      const container = obj as BusinessContainer
+
+      if (container.visible === false) return
+
+      const containerData = container.businessContainerData
+      if (!containerData?.businessConfig) return
+
+      const contentType = containerData.businessConfig.contentType || 'page'
+
+      let url = ''
+      let placeholder = ''
+      let config = null
+
+      // 根据类型处理配置
+      if (contentType === 'page') {
+        const pageConfig = containerData.businessConfig.pageConfig?.primary
+        if (pageConfig) {
+          if (pageConfig.url) {
+            url = pageConfig.url
+            if (!/^https?:\/\//i.test(url)) {
+              url = 'https://' + url
+            }
+          } else {
+            placeholder = '未配置 URL'
+          }
+        }
+      } else if (contentType === 'carousel') {
+        // 使用深拷贝确保 Vue 响应式系统检测到变化
+        // 20260321-陈伟华-性能优化：使用 structuredClone 替代 JSON.parse(JSON.stringify())
+        const carouselConfig = containerData.businessConfig.carouselConfig
+        if (carouselConfig && carouselConfig.images && carouselConfig.images.length > 0) {
+          config = structuredClone(carouselConfig)
+        } else {
+          placeholder = '请配置轮播图'
+        }
+      } else if (contentType === 'menu') {
+        // 菜单配置
+        const menuConfig = containerData.businessConfig.menuConfig
+        if (menuConfig) {
+          // 20260321-陈伟华-性能优化：使用 structuredClone 替代 JSON.parse(JSON.stringify())
+          config = structuredClone(menuConfig)
+        } else {
+          placeholder = '请配置菜单'
+        }
+      } else if (contentType === 'app') {
+        // 应用配置
+        const appConfig = containerData.businessConfig.appConfig
+        if (appConfig && appConfig.customApps && appConfig.customApps.length > 0) {
+          // 20260321-陈伟华-性能优化：使用 structuredClone 替代 JSON.parse(JSON.stringify())
+          config = structuredClone(appConfig)
+        } else {
+          placeholder = '请配置应用'
+        }
+      } else if (contentType === 'folder') {
+        // 文件夹配置
+        const folderConfig = containerData.businessConfig.folderConfig
+        if (folderConfig && (folderConfig.localFolders?.length > 0 || folderConfig.folderIds?.length > 0)) {
+          // 20260321-陈伟华-性能优化：使用 structuredClone 替代 JSON.parse(JSON.stringify())
+          config = structuredClone(folderConfig)
+        } else {
+          placeholder = '请配置文件夹'
+        }
+      } else if (contentType === 'articleList') {
+        // 文章列表配置
+        const articleListConfig = containerData.businessConfig.articleListConfig
+        // 总是显示列表（使用模拟数据）
+        // 20260321-陈伟华-性能优化：使用 structuredClone 替代 JSON.parse(JSON.stringify())
+        config = structuredClone(articleListConfig || {})
+      } else if (contentType === 'search') {
+        // 搜索配置
+        const searchConfig = containerData.businessConfig.searchConfig
+        if (searchConfig) {
+          // 20260321-陈伟华-性能优化：使用 structuredClone 替代 JSON.parse(JSON.stringify())
+          config = structuredClone(searchConfig)
+        } else {
+          placeholder = '请配置搜索'
+        }
+      } else if (contentType === 'serviceHall' || contentType === 'procurement') {
+        // 20260422-政务服务大厅/招标采购配置（使用内嵌静态数据，无需额外配置）
+        config = structuredClone(containerData.businessConfig)
+      } else if (['employeeService', 'appWorkbench', 'helpCenter', 'projectManage', 'contractManage', 'hrManage', 'appCenter', 'homeTemplate', 'loginPage', 'trainingPlatform', 'userInfoOne', 'userInfoTwo', 'userInfoThree', 'quickApp', 'quickApp2', 'quickApp3', 'recentApp', 'businessPanel', 'processStart', 'flowReport', 'comment', 'messagePanel1', 'messagePanel2', 'newsPanel', 'newsPanel2', 'noticePanel', 'noticePanel2', 'calendar', 'calendar1', 'calendar2', 'conferencePanel', 'conferencePanel2', 'projectPanel', 'projectPanel2', 'taskPanel', 'taskPanel1', 'taskPanel2', 'taskPanel3', 'backlogPanel', 'backlogPanel2', 'workGroup', 'keyTask', 'fliePanel', 'checkIn', 'checkIn2', 'checkIn3', 'checkIn4', 'checkInPanel1', 'weather', 'dataSelector', 'tableComponent', 'rankingList', 'dataCenter', 'statistical', 'slideshow', 'carouselPanel', 'mindmap', 'addressBook', 'addressBook2', 'addressBook3', 'mealPanel', 'dutyManagement', 'affairsTopic', 'newFlow', 'affairsPlatformNav', 'carouselBanner', 'solidBanner', 'dynamicData', 'todoData', 'noticeColumn', 'quickEntry', 'systemApps', 'commonMaterials'].includes(contentType)) {
+        // 20260428-首页面板业务组件配置
+        config = structuredClone(containerData.businessConfig)
+      }
+
+      // 计算响应式尺寸和变换矩阵 (同步更新，无延迟)
+      const sX = container.getObjectScaling().x
+      const sY = container.getObjectScaling().y
+      const width = container.getScaledWidth()
+      const height = container.getScaledHeight()
+
+      // 获取对象的变换矩阵
+      const m = container.calcTransformMatrix()
+
+      // 从矩阵中移除对象的缩放分量
+      if (sX !== 0) { m[0] /= sX; m[1] /= sX; }
+      if (sY !== 0) { m[2] /= sY; m[3] /= sY; }
+
+      // 应用视口变换
+      const totalM = util.multiplyTransformMatrices(vpt, m)
+      const matrixStr = `matrix(${totalM[0]}, ${totalM[1]}, ${totalM[2]}, ${totalM[3]}, ${totalM[4]}, ${totalM[5]})`
+
+      // 20260822-工作台卡片：把容器的圆角配置同步到覆盖层，使 8 个卡片外轮廓跟随
+      // 设计编辑器「样式-圆角」设置（覆盖层本身 overflow:hidden，按此半径裁剪卡片）
+      const br = (containerData.borderRadius || {}) as { topLeft?: number; topRight?: number; bottomLeft?: number; bottomRight?: number }
+      const borderRadiusCss = `${br.topLeft ?? 0}px ${br.topRight ?? 0}px ${br.bottomRight ?? 0}px ${br.bottomLeft ?? 0}px`
+
+      overlays.push({
+        id: container.id as string,
+        type: contentType,
+        config,
+        titleConfig: structuredClone(toRaw(containerData.titleConfig)),  // 20260428-标题配置
+        menuConfig: contentType === 'menu' ? config : null,  // 菜单配置
+        appConfig: contentType === 'app' ? config : null,    // 应用配置
+        folderConfig: contentType === 'folder' ? config : null, // 文件夹配置
+        articleListConfig: contentType === 'articleList' ? config : null, // 文章列表配置
+        searchConfig: contentType === 'search' ? config : null, // 搜索配置
+        serviceHallConfig: (contentType === 'serviceHall' || contentType === 'procurement') ? config : null, // 政务服务大厅配置
+        employeeServiceConfig: contentType === 'employeeService' ? config : null, // 自助平台配置
+        appWorkbenchConfig: contentType === 'appWorkbench' ? config : null, // 应用工作台配置
+        helpCenterConfig: contentType === 'helpCenter' ? config : null, // 帮助中心配置
+        projectManageConfig: contentType === 'projectManage' ? config : null, // 项目管理配置
+        contractManageConfig: contentType === 'contractManage' ? config : null, // 合同管理配置
+        hrManageConfig: contentType === 'hrManage' ? config : null, // 人事系统配置
+        appCenterConfig: contentType === 'appCenter' ? config : null, // 应用中心配置
+        homeTemplateConfig: contentType === 'homeTemplate' ? config : null, // 首页模板配置
+        loginPageConfig: contentType === 'loginPage' ? config : null, // 登录页面配置
+        trainingPlatformConfig: contentType === 'trainingPlatform' ? config : null, // 培训平台配置
+        url,
+        placeholder,
+        style: {
+          position: 'absolute',
+          left: '0px',
+          top: '0px',
+          width: `${width}px`,
+          height: `${height}px`,
+          transformOrigin: '0 0',
+          transform: `${matrixStr} translate(-50%, -50%)`,
+          borderRadius: borderRadiusCss,
+          pointerEvents: 'none' // 关键修复：禁止覆盖层响应鼠标事件，让事件穿透到 Canvas
+        }
+      })
+    }
+  })
+
+  containerOverlays.value = overlays
+}
+
+// 节流版本的 updateOverlays，使用 RAF 限制更新频率，提升性能
+const throttledUpdateOverlays = () => {
+  if (rafPending) return
+  rafPending = true
+  requestAnimationFrame(() => {
+    updateOverlays()
+    rafPending = false
+  })
+}
+
+onMounted(() => {
+  // 轮询等待 canvas 初始化
+  let canvasCheckCount = 0
+  const canvasCheckTimer = setInterval(() => {
+    canvasCheckCount++
+    const [canvas] = useCanvas()
+
+    if (canvas) {
+      clearInterval(canvasCheckTimer)
+
+      // 监听 canvas 事件更新覆盖层
+      // 高频事件使用节流版本，低频事件直接调用
+      canvas.on('after:render', throttledUpdateOverlays)
+      canvas.on('object:modified', updateOverlays)
+      canvas.on('object:moving', throttledUpdateOverlays)
+      canvas.on('object:scaling', throttledUpdateOverlays)
+      canvas.on('object:rotating', throttledUpdateOverlays)
+      canvas.on('mouse:wheel', throttledUpdateOverlays)
+      canvas.on('viewport:transform', throttledUpdateOverlays)
+      canvas.on('object:added', updateOverlays)
+      canvas.on('selection:cleared', updateOverlays)
+      canvas.on('selection:created', updateOverlays)
+      canvas.on('selection:updated', updateOverlays)
+
+      // 初始更新
+      updateOverlays()
+
+      // 轮询检查：如果还没显示覆盖层，持续尝试，直到成功或超时
+      let checkCount = 0
+      const initTimer = setInterval(() => {
+        checkCount++
+        const hasOverlays = containerOverlays.value.length > 0
+
+        // 如果已经显示了覆盖层，停止轮询
+        if (hasOverlays) {
+          clearInterval(initTimer)
+          return
+        }
+
+        // 继续尝试更新
+        updateOverlays()
+
+        // 如果尝试超过 30 次（3秒），停止轮询
+        if (checkCount > 30) {
+          clearInterval(initTimer)
+        }
+      }, 100)
+
+      return
+    }
+
+    // 如果检查超过 50 次（5秒），停止等待
+    if (canvasCheckCount > 50) {
+      clearInterval(canvasCheckTimer)
+      console.error('[BusinessContainer] Canvas 初始化超时')
+    }
+  }, 100)
+})
+
+onUnmounted(() => {
+  const [canvas] = useCanvas()
+  if (canvas) {
+    canvas.off('after:render', throttledUpdateOverlays)
+    canvas.off('object:modified', updateOverlays)
+    canvas.off('object:moving', throttledUpdateOverlays)
+    canvas.off('object:scaling', throttledUpdateOverlays)
+    canvas.off('object:rotating', throttledUpdateOverlays)
+    canvas.off('mouse:wheel', throttledUpdateOverlays)
+    canvas.off('viewport:transform', throttledUpdateOverlays)
+    canvas.off('object:added', updateOverlays)
+  }
+})
+
+// 打开设置弹框
+const openSettingsDialog = () => {
+  // 加载容器名称
+  if (hoverContainer.value) {
+    const defaultName = `业务容器-${hoverContainer.value.id?.slice(0, 6) || ''}`
+    containerDisplayName.value = hoverContainer.value.businessContainerData?.displayName || defaultName
+  }
+  settingsDialogVisible.value = true
+}
+
+// 关闭设置弹框时刷新覆盖层
+const closeSettingsDialog = () => {
+  settingsDialogVisible.value = false
+  // 延迟一下再更新，确保数据已经写入容器
+  setTimeout(() => {
+    updateOverlays()
+  }, 100)
+}
+
+// 打开标题设置弹框
+const openTitleDialog = () => {
+  titleDialogVisible.value = true
+}
+
+// 保存到后台
+// 20260811-陈伟华-修复：保存必须真的落库，不允许前端"假装成功"。
+const saveToLocal = async () => {
+  if (!hoverContainer.value) return
+
+  try {
+    // 1. 先调用子组件的 save 方法，将数据保存到容器对象
+    if (settingsContentRef.value) {
+      settingsContentRef.value.save()
+    }
+    if (titleConfigPanelRef.value) {
+      titleConfigPanelRef.value.save()
+    }
+
+    // 2. 保存到后台（async；返回 boolean 表示是否真的落库）
+    const ok = await templatesStore.persistEditorToServer()
+
+    // 3. 刷新覆盖层显示
+    updateOverlays()
+
+    if (ok) {
+      ElMessage.success('保存成功')
+    }
+    // 失败时 store 内部已弹 ElMessage.error
+  } catch (error) {
+    console.error('保存失败:', error)
+    ElMessage.error('保存失败')
+  }
+}
+
+// 容器被删除后的处理
+const onContainerDeleted = () => {
+  hoverContainer.value = null
+}
+
+// 在业务容器中加载页面
+const handleLoadPage = (pageId: string) => {
+
+  if (!hoverContainer.value) return
+
+  // 保存页面配置到业务容器
+  const data = hoverContainer.value.businessContainerData
+  data.businessConfig.pageConfig.primary.pageId = pageId
+  data.businessConfig.pageConfig.primary.mode = 'page'
+
+  // 标记为脏并保存
+  hoverContainer.value.dirty = true
+  hoverContainer.value.canvas?.requestRenderAll()
+  // 20260109-陈伟华-只保存到内存，用户点击右上角保存按钮时才保存到后台
+
+  ElMessage.success('页面配置已更新')
+}
+
+// 在业务容器中打开URL
+const handleOpenUrl = (url: string) => {
+
+  if (!hoverContainer.value) return
+
+  // 如果没有协议，添加 http://
+  let fullUrl = url
+  if (!/^https?:\/\//i.test(url)) {
+    fullUrl = 'http://' + url
+  }
+
+  // 保存URL配置到业务容器
+  const data = hoverContainer.value.businessContainerData
+  data.businessConfig.pageConfig.primary.url = fullUrl
+  data.businessConfig.pageConfig.primary.mode = 'url'
+
+  // 标记为脏并保存
+  hoverContainer.value.dirty = true
+  hoverContainer.value.canvas?.requestRenderAll()
+  // 20260109-陈伟华-只保存到内存，用户点击右上角保存按钮时才保存到后台
+
+  ElMessage.success('URL配置已更新')
+
+  // 在新窗口打开URL预览
+  window.open(fullUrl, '_blank')
+}
+
+// 判断是否是业务容器
+const isBusinessContainer = (target: any): boolean => {
+  if (!target) return false
+  // 检查 name 或 type 是否匹配（不区分大小写）
+  const type = target.type?.toLowerCase()
+  return target.name === ElementNames.BUSINESS_CONTAINER ||
+         type === 'businesscontainer' ||
+         target.constructor?.name === 'BusinessContainer'
+}
+
+// 监听画布鼠标事件
+let lastHoveredTarget: any = null
+
+const handleContainerEnter = async (target: BusinessContainer) => {
+  hoverContainer.value = target
+  // 等待 Vue 更新 props 后再显示工具栏
+  await nextTick()
+  toolbarRef.value?.onContainerMouseEnter()
+}
+
+const handleContainerLeave = () => {
+  toolbarRef.value?.onContainerMouseLeave()
+}
+
+const onCanvasMouseOver = (e: any) => {
+  const target = e.target
+  if (isBusinessContainer(target) && lastHoveredTarget !== target) {
+    lastHoveredTarget = target
+    handleContainerEnter(target as BusinessContainer)
+  }
+}
+
+const onCanvasMouseOut = (e: any) => {
+  const target = e.target
+  if (isBusinessContainer(target) && lastHoveredTarget === target) {
+    lastHoveredTarget = null
+    handleContainerLeave()
+  }
+}
+
+// 延迟绑定事件，等待 canvas 初始化
+const bindCanvasEvents = () => {
+  const [canvas] = useCanvas()
+  if (canvas) {
+    canvas.on('mouse:over', onCanvasMouseOver)
+    canvas.on('mouse:out', onCanvasMouseOut)
+    return true
+  }
+  return false
+}
+
+onMounted(() => {
+  // 立即尝试绑定
+  if (!bindCanvasEvents()) {
+    // 如果 canvas 还没准备好，延迟重试
+    const timer = setInterval(() => {
+      if (bindCanvasEvents()) {
+        clearInterval(timer)
+      }
+    }, 100)
+    // 最多等待 5 秒
+    setTimeout(() => clearInterval(timer), 5000)
+  }
+})
+
+onUnmounted(() => {
+  const [canvas] = useCanvas()
+  if (canvas) {
+    canvas.off('mouse:over', onCanvasMouseOver)
+    canvas.off('mouse:out', onCanvasMouseOut)
+  }
+  lastHoveredTarget = null
+})
+</script>
+
+<style lang="scss" scoped>
+.business-container-wrapper {
+  // 绝对定位，填满父容器（canvas-center-wrapper）
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none; // 整体不响应事件
+  z-index: 10; // 在 Canvas 上方
+  overflow: hidden; // 防止内容溢出到其他面板
+}
+
+.bc-editor-overlays {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none; // 容器本身不响应事件
+}
+
+.bc-overlay-item {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: none; // 覆盖层不响应事件，让事件穿透到 Canvas
+  // 不要背景和边框
+  background: transparent !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+
+  // 编辑模式下轮播图也不响应事件，确保 Canvas 可以接收鼠标悬停
+  // 自动轮播由 JavaScript 定时器驱动，不需要 pointer-events
+}
+
+// 轮播图查看器样式
+.bc-carousel-viewer {
+  pointer-events: none; // 编辑模式下禁用交互，让工具栏可以显示
+  width: 100%;
+  height: 100%;
+}
+
+// 菜单查看器样式
+.bc-menu-viewer {
+  pointer-events: none; // 编辑模式下禁用交互，让工具栏可以显示
+  width: 100%;
+  height: 100%;
+}
+
+// 文件夹查看器样式
+.bc-folder-viewer {
+  pointer-events: none; // 编辑模式下禁用交互，让工具栏可以显示
+  width: 100%;
+  height: 100%;
+}
+
+// 文章列表查看器样式
+.bc-article-viewer {
+  pointer-events: none; // 编辑模式下禁用交互，让工具栏可以显示
+  width: 100%;
+  height: 100%;
+}
+
+// 政务服务大厅查看器样式
+.bc-service-hall-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+// 自助平台查看器样式
+.bc-employee-service-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+// 应用工作台查看器样式
+.bc-app-workbench-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+// 帮助中心查看器样式
+.bc-help-center-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+// 项目管理查看器样式
+.bc-project-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+// 合同管理查看器样式
+.bc-contract-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+// 人事系统查看器样式
+.bc-hr-manage-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+// 应用中心查看器样式
+.bc-app-center-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+// 首页模板查看器样式
+.bc-home-template-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+// 登录页面查看器样式
+.bc-login-page-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+// 培训平台查看器样式
+.bc-training-platform-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+// 20260428-首页面板业务组件样式
+
+// 用户信息类
+.bc-user-info-one-viewer,
+.bc-user-info-two-viewer,
+.bc-user-info-three-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+// 快捷入口类
+.bc-quick-app-viewer,
+.bc-quick-app-2-viewer,
+.bc-recent-app-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+// 业务流程类
+.bc-business-panel-viewer,
+.bc-process-start-viewer,
+.bc-flow-report-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+// 交互面板类
+.bc-comment-viewer,
+.bc-message-panel-1-viewer,
+.bc-message-panel-2-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+// 资讯类
+.bc-news-panel-viewer,
+.bc-news-panel-2-viewer,
+.bc-notice-panel-viewer,
+.bc-notice-panel-2-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+// 日程类
+.bc-calendar-viewer,
+.bc-calendar-1-viewer,
+.bc-calendar-2-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+// 会议类
+.bc-conference-panel-viewer,
+.bc-conference-panel-2-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+// 项目管理类
+.bc-project-panel-viewer,
+.bc-project-panel-2-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+// 任务类
+.bc-task-panel-viewer,
+.bc-task-panel-1-viewer,
+.bc-task-panel-2-viewer,
+.bc-backlog-panel-viewer,
+.bc-work-group-viewer,
+.bc-key-task-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+// 文件类
+.bc-flie-panel-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+// 考勤类
+.bc-check-in-viewer,
+.bc-check-in-2-viewer,
+.bc-check-in-3-viewer,
+.bc-check-in-4-viewer,
+.bc-check-in-panel-1-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+// 数据展示类
+.bc-weather-viewer,
+.bc-data-selector-viewer,
+.bc-table-component-viewer,
+.bc-ranking-list-viewer,
+.bc-data-center-viewer,
+.bc-statistical-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+// 轮播类
+.bc-slideshow-viewer,
+.bc-carousel-panel-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+// 通讯录类
+.bc-address-book-viewer,
+.bc-address-book-2-viewer,
+.bc-address-book-3-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+// 用餐类
+.bc-meal-panel-viewer,
+.bc-duty-management-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+// 专题类
+.bc-affairs-topic-viewer,
+.bc-new-flow-viewer,
+.bc-affairs-platform-nav-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+// 20260822-工作台卡片业务组件
+.bc-wb-card-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+.bc-overlay-iframe {
+  width: 100%;
+  height: 100%;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  pointer-events: none; // iframe 也不响应事件
+}
+
+.bc-overlay-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #999;
+  font-size: 12px;
+  background: transparent;  // 透明背景，显示容器的实际颜色
+  border: none;
+}
+
+.bc-overlay-mask {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none; // 遮罩层也不响应，确保选中容器
+}
+
+// 设置弹窗标题样式
+.dialog-header {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.dialog-title {
+  font-size: 16px;
+  font-weight: 500;
+  color: #303133;
+}
+
+.dialog-name-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.name-label {
+  font-size: 14px;
+  color: #606266;
+  white-space: nowrap;
+}
+
+// 20260428-首页面板业务组件样式
+
+// 用户信息类
+.bc-user-info-one-viewer,
+.bc-user-info-two-viewer,
+.bc-user-info-three-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+// 快捷入口类
+.bc-quick-app-viewer,
+.bc-quick-app-2-viewer,
+.bc-recent-app-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+// 业务流程类
+.bc-business-panel-viewer,
+.bc-process-start-viewer,
+.bc-flow-report-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+// 交互面板类
+.bc-comment-viewer,
+.bc-message-panel-1-viewer,
+.bc-message-panel-2-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+// 资讯类
+.bc-news-panel-viewer,
+.bc-news-panel-2-viewer,
+.bc-notice-panel-viewer,
+.bc-notice-panel-2-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+// 日程类
+.bc-calendar-viewer,
+.bc-calendar-1-viewer,
+.bc-calendar-2-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+// 会议类
+.bc-conference-panel-viewer,
+.bc-conference-panel-2-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+// 项目管理类
+.bc-project-panel-viewer,
+.bc-project-panel-2-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+// 任务类
+.bc-task-panel-viewer,
+.bc-task-panel-1-viewer,
+.bc-task-panel-2-viewer,
+.bc-backlog-panel-viewer,
+.bc-work-group-viewer,
+.bc-key-task-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+// 文件类
+.bc-flie-panel-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+// 考勤类
+.bc-check-in-viewer,
+.bc-check-in-2-viewer,
+.bc-check-in-3-viewer,
+.bc-check-in-4-viewer,
+.bc-check-in-panel-1-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+// 数据展示类
+.bc-weather-viewer,
+.bc-data-selector-viewer,
+.bc-table-component-viewer,
+.bc-ranking-list-viewer,
+.bc-data-center-viewer,
+.bc-statistical-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+// 轮播类
+.bc-slideshow-viewer,
+.bc-carousel-panel-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+// 通讯录类
+.bc-address-book-viewer,
+.bc-address-book-2-viewer,
+.bc-address-book-3-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+// 用餐类
+.bc-meal-panel-viewer,
+.bc-duty-management-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+// 专题类
+.bc-affairs-topic-viewer,
+.bc-new-flow-viewer,
+.bc-affairs-platform-nav-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+// 20260822-工作台卡片业务组件
+.bc-wb-card-viewer {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+</style>

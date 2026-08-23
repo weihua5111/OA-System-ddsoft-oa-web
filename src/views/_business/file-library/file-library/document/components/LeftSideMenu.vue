@@ -1,0 +1,248 @@
+<template>
+  <div class="menu-wrapper" :style="{ overflow: barStatus }">
+    <!-- 主导航菜单 -->
+    <n-menu
+      v-model:value="activeKey"
+      :options="mainMenuOptions"
+      :indent="18"
+      @update:value="handleMenuClick"
+    />
+    
+    <n-divider />
+    
+    <!-- 常用文件标题 -->
+    <div class="common-use-title">常用</div>
+    
+    <!-- 常用文件列表 -->
+    <n-menu
+      v-model:value="commonUseKey"
+      :options="commonUseOptions"
+      :indent="18"
+      @update:value="handleCommonUseClick"
+    />
+    
+    <!-- 红点提示 -->
+    <n-badge
+      v-if="hasUnRead === '1'"
+      :value="''"
+      :max="99"
+      class="unread-badge"
+    />
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, computed, h } from 'vue';
+import { NIcon, NMenu, NDivider, NBadge } from 'naive-ui';
+import { useFileStore } from '@/store/modules/file';
+import { fetchGetToMeShare } from '@/service/api/file';
+import type { FileItem, LeftMenuKey } from '@/types/api/file';
+
+const props = defineProps<{
+  commonUseList: FileItem[];
+}>();
+
+const emit = defineEmits<{
+  (e: 'getIntoFolder', id: string | number): void;
+  (e: 'viewFileClick'): void;
+}>();
+
+const fileStore = useFileStore();
+
+// 状态
+const activeKey = ref<string>('0');
+const commonUseKey = ref<string | null>(null);
+const barStatus = ref<'hidden' | 'overlay'>('hidden');
+const hasUnRead = computed(() => fileStore.hasUnRead);
+
+// 主菜单选项
+const mainMenuOptions = computed(() => [
+  {
+    label: '全部文件',
+    key: '0',
+    icon: () => h(NIcon, null, {
+      default: () => h('img', {
+        src: '/png/filesystem/fileicon_all_new.svg',
+        alt: '全部文件',
+        class: 'menu-icon'
+      })
+    })
+  },
+  {
+    label: '最近使用',
+    key: '5',
+    icon: () => h(NIcon, null, {
+      default: () => h('img', {
+        src: '/png/filesystem/fileicon_time_new.svg',
+        alt: '最近使用',
+        class: 'menu-icon'
+      })
+    })
+  },
+  {
+    label: '我分享的',
+    key: '2',
+    icon: () => h(NIcon, null, {
+      default: () => h('img', {
+        src: '/png/filesystem/fileicon_share_new.svg',
+        alt: '我分享的',
+        class: 'menu-icon'
+      })
+    })
+  },
+  {
+    label: '我的收藏',
+    key: '6',
+    icon: () => h(NIcon, null, {
+      default: () => h('img', {
+        src: '/png/filesystem/fileicon_collect.svg',
+        alt: '我的收藏',
+        class: 'menu-icon'
+      })
+    })
+  },
+  {
+    label: () => {
+      const children: ReturnType<typeof h>[] = ['分享给我'];
+      if (hasUnRead.value === '1') {
+        children.push(h('span', { class: 'red-dot' }));
+      }
+      return h('div', { class: 'menu-item-with-dot' }, children);
+    },
+    key: '3',
+    icon: () => h(NIcon, null, {
+      default: () => h('img', {
+        src: '/png/filesystem/fileicon_sm_new.svg',
+        alt: '分享给我',
+        class: 'menu-icon'
+      })
+    })
+  },
+  {
+    label: '回收站',
+    key: '4',
+    icon: () => h(NIcon, null, {
+      default: () => h('img', {
+        src: '/png/filesystem/fileicon_recycle_new.svg',
+        alt: '回收站',
+        class: 'menu-icon'
+      })
+    })
+  }
+]);
+
+// 常用文件选项
+const commonUseOptions = computed(() => {
+  return props.commonUseList.map(item => ({
+    label: item.fileShowName,
+    key: String(item.id),
+    icon: () => h(NIcon, null, {
+      default: () => h('img', {
+        src: '/png/filesystem/wenjianjia.svg',
+        alt: item.fileShowName,
+        class: 'menu-icon'
+      })
+    })
+  }));
+});
+
+// 菜单点击
+function handleMenuClick(key: string) {
+  const menuKey = parseInt(key) as LeftMenuKey;
+  
+  // 检查是否是当前选中项
+  if (menuKey === fileStore.leftMenuKey) {
+    fileStore.setLeftReloadFlag(true);
+  } else {
+    fileStore.setLeftMenuKey(menuKey);
+  }
+  
+  fileStore.setCurrentShowPath([]);
+  emit('viewFileClick');
+}
+
+// 常用文件点击
+function handleCommonUseClick(key: string) {
+  // 按"全部文件"处理
+  fileStore.setLeftMenuKey(0);
+  commonUseKey.value = key;
+  emit('getIntoFolder', key);
+}
+
+// 滚动条处理
+function handleScrollShow() {
+  barStatus.value = 'overlay';
+}
+
+function handleScrollHide() {
+  barStatus.value = 'hidden';
+}
+
+// 获取分享给我的未读状态
+async function checkUnreadStatus() {
+  try {
+    const res = await fetchGetToMeShare();
+    if (res.code === 0 || res.code === '0') {
+      fileStore.setHasUnRead(res.data?.hasUnRead || '');
+    }
+  } catch (error) {
+    console.error('获取未读状态失败:', error);
+  }
+}
+
+// 初始化
+checkUnreadStatus();
+</script>
+
+<style scoped>
+.menu-wrapper {
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.menu-wrapper::-webkit-scrollbar {
+  width: 4px;
+}
+
+.menu-wrapper::-webkit-scrollbar-thumb {
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.menu-icon {
+  height: 16px;
+  width: 16px;
+  margin-right: 8px;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
+.menu-item-with-dot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.red-dot {
+  width: 8px;
+  height: 8px;
+  background-color: #ff4d4f;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.common-use-title {
+  font-size: 12px;
+  color: #999;
+  padding-left: 24px;
+  margin-bottom: 4px;
+  margin-top: 8px;
+}
+
+.unread-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+</style>

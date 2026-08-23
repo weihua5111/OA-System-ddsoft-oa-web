@@ -1,0 +1,1843 @@
+<script setup lang="ts">
+/**
+ * 新增/编辑子菜单节点
+ */
+import { ref, watch, onMounted, computed } from 'vue';
+import {
+  NForm,
+  NFormItem,
+  NInput,
+  NColorPicker,
+  NButton,
+  NSpace,
+  NGrid,
+  NGi,
+  NInputNumber,
+  NSwitch,
+  NCard,
+  NIcon,
+  NSelect,
+  NText,
+  NCheckbox,
+  NTreeSelect,
+  NUpload,
+  NImage,
+  NDivider,
+  NModal,
+  useMessage,
+  type UploadFileInfo
+} from 'naive-ui';
+;
+import UserSelector from '@/views/design/components/UserSelector/index.vue';
+import {
+  fetchSaveMenuNode,
+  fetchGetMenu,
+  fetchGetMenuTypeList,
+  fetchGetMenuByMenuType,
+  fetchGetFlowDefinitionOptions
+} from '@/service/api/system/menu-admin';
+import type { MenuType, MenuNode } from '@/service/api/system/menu-admin';
+// 20260816-陈伟华-统一附件上传：结构图片/选中图标改用统一附件上传向导上传（见 docs/20260812-统一附件上传使用指南.md）
+import { uploadFile } from '@/service/api/system/personal-setting';
+
+const props = defineProps<{
+  /** 父级菜单类型ID */
+  menuTypeId?: string | number;
+  /** 编辑时的菜单节点ID */
+  menuNodeId?: string | number;
+  /** 上级菜单ID */
+  parentId?: string | number;
+  /** 传入的表单数据 */
+  formData?: Record<string, any>;
+}>();
+
+const emit = defineEmits<{
+  (e: 'success'): void;
+}>();
+
+const message = useMessage();
+
+// ==================== 状态 ====================
+const submitting = ref(false);
+
+// 表单数据 - 完全对应j前端字段
+const formMenu = ref<Record<string, any>>({
+  isShow: 1,
+  reqType: undefined,
+  pwd: '',
+  name: '',
+  fontSize: '',
+  color: '',
+  selectedFontSize: '',
+  selectedColor: '',
+  popUpWidth: '',
+  popUpHeight: '',
+  subNameOne: '',
+  subNameTwo: '',
+  subNameThree: '',
+  sort: 1,
+  urlType: undefined,
+  urlOpen: undefined,
+  // 20260718-陈伟华-新增：打开方式（self=当前窗口 newPage=新窗口 modal=弹窗 tab=tab标签页）
+  openWay: 'self',
+  href: '',
+  // 20260519-陈伟华-菜单管理100%对齐：保留旧版“对应对象ID”字段（流程/应用/文章）
+  urlCorresponding: '',
+  linkType: undefined,
+  linkHref: '',
+  // 20260519-陈伟华-菜单管理100%对齐：保留旧版“新建对应对象ID”字段
+  backgroundColour: '',
+  showLink: 0,
+  microscale: undefined,
+  microscaleUrl: '',
+  forma: undefined,
+  site: undefined,
+  more: undefined,
+  moreCss: undefined,
+  pushType: undefined,
+  showLighting: undefined,
+  showLightingGuize: '',
+  length: '',
+  width: '',
+  level: undefined,
+  structure: undefined,
+  structureValue: '',
+  contextMenuId: undefined,
+  // 上级对象
+  parent: { id: 1 }
+});
+
+// 用户选择
+const userName = ref('');
+const userList = ref<{ id: string | number; name: string; photo?: string }[]>([]);
+
+// 微标显示
+const microscaleShow = ref<number | string>('');
+
+// 20260520-陈伟华-菜单管理100%对齐：按《UserSelector 用户选择器使用指南》接入 design 目录用户选择器（ref + show）
+const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
+
+// 20260520-陈伟华-菜单管理100%对齐：对象选择弹窗状态（修复模板访问未定义变量告警）
+const objectPickerVisible = ref(false);
+const objectPickerTitle = ref('选择对象');
+const objectPickerKeyword = ref('');
+const objectPickerMode = ref<'url' | 'link'>('url');
+const objectPickerType = ref<'4' | '5' | '6' | '11'>('4');
+
+// 菜单类型列表（用于右键菜单选择）
+const menuAllList = ref<MenuType[]>([]);
+
+// 20260520-陈伟华-菜单管理100%对齐：上级菜单树（修复新前端缺少上级菜单可选项）
+const menuTreeOptions = ref<any[]>([]);
+const menuTreeExpandedKeys = ref<Array<string | number>>([]);
+
+// 20260520-陈伟华-菜单管理100%对齐：弹窗复用时，显式同步当前父节点，保证“新增子节点”提交 parentId 不丢失
+function syncParentForCreate() {
+  if (props.menuNodeId) return;
+  const pid = props.parentId != null ? String(props.parentId) : '1';
+  formMenu.value.parentId = pid;
+  formMenu.value.parent = { id: pid === '1' ? 1 : pid };
+}
+
+// 预定义颜色
+const predefineColors = [
+  '#ff4500', '#ff8c00', '#ffd700', '#90ee90',
+  '#1e90ff', '#c71585', 'rgba(255,69,0,0.68)', 'rgb(255,120,0)',
+  // hsv/hsl formats not supported by naive-ui
+  '#e6c200', 'rgba(138, 201, 38, 0.5)',
+  '#008b8b', 'rgba(80,130,220,0.73)', '#c7158577'
+];
+
+// 20260816-陈伟华-统一附件上传：结构图片/选中图标改用统一附件上传接口（/admin/file_upload/direct）
+// 实现方式：n-upload 使用 custom-request 调用统一 uploadFile(file, module)，不再直连旧接口 /uploadFile。
+const structureFileList = ref<UploadFileInfo[]>([]);
+const selectedIconFileList = ref<UploadFileInfo[]>([]);
+
+/** 统一上传返回的 fileHref 是相对路径（如 /filemanager/2026-08/xxx.png），预览时原样用于 <img> */
+function normalizeUploadUrl(path?: string) {
+  if (!path) return '';
+  if (path.startsWith('http://') || path.startsWith('https://')) return path;
+  if (path.startsWith('/api/upload/')) return path.replace('/api', '');
+  if (path.startsWith('/api/userfiles/')) return path.replace('/api', '');
+  return path.startsWith('/') ? path : `/${path}`;
+}
+
+function setStructureFileList(path?: string) {
+  structureFileList.value = path
+    ? [{ id: 'structure', name: '结构图片', status: 'finished', url: normalizeUploadUrl(path) } as UploadFileInfo]
+    : [];
+}
+
+function setSelectedIconFileList(path?: string) {
+  selectedIconFileList.value = path
+    ? [{ id: 'selectedIcon', name: '选中图标', status: 'finished', url: normalizeUploadUrl(path) } as UploadFileInfo]
+    : [];
+}
+
+/** 从任意上传返回的 URL 中提取相对路径（兼容旧版 /upload/、/userfiles/ 路径） */
+function extractRelativePath(rawUrl?: string) {
+  if (!rawUrl) return '';
+  const clean = rawUrl.split('?')[0];
+  const uploadIdx = clean.indexOf('/upload/');
+  const userFileIdx = clean.indexOf('/userfiles/');
+  if (uploadIdx >= 0) return clean.slice(uploadIdx);
+  if (userFileIdx >= 0) return clean.slice(userFileIdx);
+  return clean;
+}
+
+/**
+ * 统一上传处理（custom-request 回调）。
+ * 规范：见 docs/20260812-统一附件上传使用指南.md，module 使用 filemanager（图标文件统一以 filemanager/ 开头访问）。
+ * 上传成功后把返回的 fileHref（相对路径）保存到对应字段，并刷新预览。
+ */
+async function handleStructureUpload({ file }: { file: UploadFileInfo }) {
+  const rawFile = file.file as File;
+  if (!rawFile) return;
+  try {
+    const uploaded = await uploadFile(rawFile, 'filemanager');
+    const fileInfo = Array.isArray(uploaded) ? uploaded[0] : uploaded;
+    const fileHref = fileInfo?.fileHref || '';
+    const relative = extractRelativePath(fileHref) || fileHref;
+    formMenu.value.structureValue = relative;
+    setStructureFileList(formMenu.value.structureValue);
+    window.$message?.success('结构图片上传成功');
+  } catch {
+    // 上传失败时清空列表，避免残留 pending 卡片
+    setStructureFileList();
+    window.$message?.error('结构图片上传失败');
+  }
+}
+
+/**
+ * 统一上传处理（custom-request 回调）：选中图标。
+ */
+async function handleSelectedIconUpload({ file }: { file: UploadFileInfo }) {
+  const rawFile = file.file as File;
+  if (!rawFile) return;
+  try {
+    const uploaded = await uploadFile(rawFile, 'filemanager');
+    const fileInfo = Array.isArray(uploaded) ? uploaded[0] : uploaded;
+    const fileHref = fileInfo?.fileHref || '';
+    const relative = extractRelativePath(fileHref) || fileHref;
+    formMenu.value.selectedIcon = relative;
+    setSelectedIconFileList(formMenu.value.selectedIcon);
+    window.$message?.success('选中图标上传成功');
+  } catch {
+    // 上传失败时清空列表，避免残留 pending 卡片
+    setSelectedIconFileList();
+    window.$message?.error('选中图标上传失败');
+  }
+}
+
+
+// 链接类型选项
+const linkTypeOptions = [
+  { label: 'URL路由', value: '1' },
+  { label: '页面', value: '2' },
+  { label: '弹框', value: '3' },
+  { label: '流程', value: '4' },
+  { label: '表格', value: '5' },
+  { label: '应用', value: '6' },
+  { label: '事件', value: '7' },
+  { label: '报表', value: '8' },
+  { label: '大屏', value: '9' },
+  { label: '系统', value: '10' },
+  { label: '视频文章', value: '11' }
+];
+
+// 20260519-陈伟华-菜单管理100%对齐：补齐旧版“对象选择器”行为（流程/表格/应用/文章）
+const flowModelOptions = ref<Array<{ label: string; value: string }>>([]);
+const tableOptions = ref<Array<{ label: string; value: string }>>([]);
+const appOptions = ref<Array<{ label: string; value: string }>>([]);
+const articleOptions = ref<Array<{ label: string; value: string }>>([]);
+
+const newFlowModelOptions = ref<Array<{ label: string; value: string }>>([]);
+const newTableOptions = ref<Array<{ label: string; value: string }>>([]);
+const newAppOptions = ref<Array<{ label: string; value: string }>>([]);
+const newArticleOptions = ref<Array<{ label: string; value: string }>>([]);
+
+function toSelectorOptions(source: MenuType[]) {
+  return source
+    .map(item => {
+      const rawId = item.id ?? item.menuTypeId;
+      if (rawId == null) return null;
+      const id = String(rawId);
+      const name = item.name || `对象-${id}`;
+      return { label: `${name} (${id})`, value: id };
+    })
+    .filter(Boolean) as Array<{ label: string; value: string }>;
+}
+
+function normalizeListPayload(input: any): any[] {
+  if (Array.isArray(input)) return input;
+  if (Array.isArray(input?.rows)) return input.rows;
+  if (Array.isArray(input?.list)) return input.list;
+  if (Array.isArray(input?.data?.rows)) return input.data.rows;
+  if (Array.isArray(input?.data?.list)) return input.data.list;
+  if (Array.isArray(input?.data?.data)) return input.data.data;
+  if (Array.isArray(input?.data)) return input.data;
+  return [];
+}
+
+async function loadRealSelectorOptions() {
+  try {
+    // 20260520-陈伟华-菜单管理100%对齐：仅请求当前后端已实现且稳定的流程接口；其余对象使用菜单类型映射兜底，避免 404 噪音
+    const flowRes = await fetchGetFlowDefinitionOptions({ pageNum: 1, pageSize: 200 });
+
+    const flowList = normalizeListPayload(flowRes);
+    flowModelOptions.value = flowList
+      .map((item: any) => {
+        const id = item.id ?? item.procId ?? item.modelId;
+        const name = item.name ?? item.procName ?? item.modelName;
+        if (id == null || !name) return null;
+        return { label: String(name), value: String(id) };
+      })
+      .filter(Boolean) as Array<{ label: string; value: string }>;
+
+    const fallbackOptions = toSelectorOptions(menuAllList.value);
+    tableOptions.value = fallbackOptions;
+    appOptions.value = fallbackOptions;
+    articleOptions.value = fallbackOptions;
+
+    newFlowModelOptions.value = [...flowModelOptions.value];
+    newTableOptions.value = [...tableOptions.value];
+    newAppOptions.value = [...appOptions.value];
+    newArticleOptions.value = [...articleOptions.value];
+    hydrateObjectDisplayNames();
+  } catch {
+    loadSelectorOptions();
+  }
+}
+
+function loadSelectorOptions() {
+  const options = toSelectorOptions(menuAllList.value);
+  flowModelOptions.value = options;
+  tableOptions.value = options;
+  appOptions.value = options;
+  articleOptions.value = options;
+  newFlowModelOptions.value = options;
+  newTableOptions.value = options;
+  newAppOptions.value = options;
+  newArticleOptions.value = options;
+  hydrateObjectDisplayNames();
+}
+
+function getOptionsByType(type: '4' | '6' | '11' | '5', mode: 'url' | 'link') {
+  if (mode === 'url') {
+    if (type === '4') return flowModelOptions.value;
+    if (type === '5') return tableOptions.value;
+    if (type === '6') return appOptions.value;
+    return articleOptions.value;
+  }
+  if (type === '4') return newFlowModelOptions.value;
+  if (type === '5') return newTableOptions.value;
+  if (type === '6') return newAppOptions.value;
+  return newArticleOptions.value;
+}
+
+function getObjectLabelByValue(type: '4' | '6' | '11' | '5', value: string, mode: 'url' | 'link') {
+  if (!value) return '';
+  const hit = getOptionsByType(type, mode).find(item => item.value === String(value));
+  return hit?.label ?? '';
+}
+
+function openObjectPicker(mode: 'url' | 'link', type: '4' | '6' | '11' | '5') {
+  objectPickerMode.value = mode;
+  objectPickerType.value = type;
+  objectPickerKeyword.value = '';
+  objectPickerTitle.value = type === '4' ? '选择业务流程' : type === '5' ? '选择表格' : type === '6' ? '选择应用' : '选择视频文章';
+  objectPickerVisible.value = true;
+}
+
+function pickObjectOption(option: { label: string; value: string }) {
+  if (objectPickerMode.value === 'url') {
+    formMenu.value.href = option.label;
+    // 20260519-陈伟华-菜单管理100%对齐：旧版显示名称，提交时用对应对象ID字段
+    formMenu.value.urlCorresponding = option.value;
+  } else {
+    formMenu.value.linkHref = option.label;
+    // 20260519-陈伟华-菜单管理100%对齐：旧版“新建对应对象ID”字段
+    formMenu.value.backgroundColour = option.value;
+  }
+  objectPickerVisible.value = false;
+}
+
+function getFilteredObjectOptions() {
+  const options = getOptionsByType(objectPickerType.value, objectPickerMode.value);
+  const keyword = objectPickerKeyword.value.trim().toLowerCase();
+  if (!keyword) return options;
+  return options.filter(item => item.label.toLowerCase().includes(keyword) || item.value.toLowerCase().includes(keyword));
+}
+
+
+// 打开方式选项
+const wayListOptions = [
+  { label: '当前窗口', value: '1' },
+  { label: '新浏览器窗口', value: 'newPage' },
+  { label: '弹框', value: 'modalWindow' },
+  { label: '面板', value: '4' },
+  { label: '容器', value: '5' },
+  { label: '弹窗通知', value: 'popupBox' }
+];
+
+// 20260718-陈伟华-新增：菜单点击后打开方式【统一入口】。
+// 说明：原"打开方式"（urlOpen，旧版）与"打开方式（点击后）"（openWay，新版）两个字段并存，
+// 导致侧栏点击时 openWay 优先生效、用户在"打开方式"上改的 urlOpen 不生效。
+// 20260816-修复：合并为单一"打开方式"下拉，统一写 openWay（侧栏点击唯一依据），urlOpen 仅作兼容同步。
+// 选项值即 openWay 存储值，与侧栏 resolveOpenBehavior 一一对应。
+const openWayOptions = [
+  { label: '当前窗口', value: 'self' },
+  { label: '新浏览器窗口', value: 'newPage' },
+  { label: 'tab标签页', value: 'tab' },
+  { label: '弹框', value: 'modalWindow' },
+  { label: '面板', value: 'panel' },
+  { label: '容器', value: 'container' },
+  { label: '弹窗通知', value: 'popupBox' }
+];
+
+/** openWay -> 旧版 urlOpen 兼容值（openWay 为空时不覆盖） */
+function openWayToLegacyUrlOpen(openWay: string): string | undefined {
+  switch (openWay) {
+    case 'self': return '1';
+    case 'newPage': return 'newPage';
+    case 'tab': return 'tab';
+    case 'modalWindow': return 'modalWindow';
+    case 'panel': return '4';
+    case 'container': return '5';
+    case 'popupBox': return 'popupBox';
+    default: return undefined;
+  }
+}
+
+/** 旧版 urlOpen -> openWay（仅当 openWay 为空时迁移旧数据） */
+function legacyUrlOpenToOpenWay(urlOpen: string): string | undefined {
+  switch (urlOpen) {
+    case '1': return 'self';
+    case 'newPage': return 'newPage';
+    case 'tab': return 'tab';
+    case 'modalWindow': return 'modalWindow';
+    case '4': return 'panel';
+    case '5': return 'container';
+    case 'popupBox': return 'popupBox';
+    default: return undefined;
+  }
+}
+
+/**
+ * 20260816-统一打开方式：表单回显后校正 openWay 与旧版 urlOpen 的一致性。
+ * - openWay 有值：以 openWay 为准（侧栏点击唯一依据），无需处理
+ * - openWay 为空但 urlOpen 有值：旧节点，按 urlOpen 迁移出 openWay，保存时自动补齐
+ */
+function reconcileOpenWay(data: Record<string, any>) {
+  const openWay = String(data?.openWay ?? formMenu.value.openWay ?? '').trim();
+  if (!openWay) {
+    const urlOpen = String(data?.urlOpen ?? data?.openMode ?? '').trim();
+    const migrated = urlOpen ? legacyUrlOpenToOpenWay(urlOpen) : undefined;
+    if (migrated) {
+      formMenu.value.openWay = migrated;
+    }
+  }
+}
+
+// 微标显示选项
+const showListOptions = [
+  { label: '显示', value: '1' },
+  { label: '不显示', value: '2' }
+];
+
+// 微标格式选项
+const formatListOptions = [
+  { label: '圆形', value: '1' },
+  { label: '数字', value: '2' }
+];
+
+// 微标位置选项
+const siteListOptions = [
+  { label: '左侧', value: '1' },
+  { label: '右侧', value: '2' },
+  { label: '右上角', value: '3' },
+  // 20260520-陈伟华-菜单管理100%对齐：兼容旧库存量英文值，前端统一显示中文标签
+  { label: '左侧', value: 'left' },
+  { label: '右侧', value: 'right' },
+  { label: '右上角', value: 'right-top' }
+];
+
+// 灯光选项
+const showLightingOptions = [
+  { label: '点亮', value: '1' },
+  { label: '不点亮', value: '2' }
+];
+
+// 级别选项
+const levelOptions = [
+  { label: '1', value: '1' },
+  { label: '2', value: '2' },
+  { label: '3', value: '3' }
+];
+
+// 更多设置选项
+const moreShowListOptions = [
+  { label: '是', value: '1' },
+  { label: '否', value: '0' }
+];
+
+// 结构选项
+const bageTextOptions = [
+  { label: '文字', value: 0 },
+  { label: '图片', value: 1 },
+  { label: '图文', value: 2 }
+];
+
+/**
+ * 20260822-修复：结构下拉展示值统一转 Number。
+ * 后端 ext_data 中的 structure 可能序列化为字符串（"2"），与选项的数字 value 不严格相等时，
+ * NSelect 会显示 raw value（如 "2"）而非 label（"图文"）；同时 formMenu.structure === 2 的
+ * v-if 判断也会因字符串而失效（结构图片上传区域被隐藏）。这里在模板层兜底转 Number。
+ */
+const structureSelectValue = computed(() => {
+  const v = formMenu.value.structure;
+  if (v === undefined || v === null || v === '') return undefined;
+  return Number(v);
+});
+
+// ==================== 方法 ====================
+
+function unwrapPayload(res: any) {
+  if (res == null) return null;
+  if (typeof res === 'object' && 'data' in res) {
+    return (res as any).data;
+  }
+  return res;
+}
+
+/** 加载菜单详情 */
+function loadDetail() {
+  if (!props.menuNodeId) return;
+  fetchGetMenu(props.menuNodeId).then((res: any) => {
+    const data = unwrapPayload(res);
+    if (data) {
+      Object.assign(formMenu.value, data);
+      formMenu.value.parentId = String(data?.parentId ?? data?.parent?.id ?? formMenu.value.parentId ?? '1');
+      // 20260816-统一打开方式：openWay 优先；旧节点 openWay 为空时按旧 urlOpen 迁移，保证侧栏点击遵循"打开方式"
+      reconcileOpenWay(data);
+    }
+    // 处理用户数据
+    userList.value = [];
+    userName.value = '';
+    if (data?.sysMenuTypeUsers && data.sysMenuTypeUsers.length > 0) {
+      const names: string[] = [];
+      data.sysMenuTypeUsers.forEach((u: any) => {
+        userList.value.push({
+          id: u.userId,
+          name: u.name,
+          photo: u.photo
+        });
+        names.push(u.name);
+      });
+      userName.value = names.join(',');
+    }
+    // 微标显示
+    if (formMenu.value.microscale === '1') {
+      microscaleShow.value = '1';
+    } else {
+      microscaleShow.value = '';
+    }
+    setStructureFileList(formMenu.value.structureValue);
+    setSelectedIconFileList(formMenu.value.selectedIcon);
+  });
+}
+
+/** 加载菜单类型列表（用于右键菜单选择） */
+function loadMenuAllList() {
+  fetchGetMenuTypeList().then((res: any) => {
+    const list = Array.isArray(res) ? res : (res as any)?.data || [];
+    menuAllList.value = list;
+    // 20260519-陈伟华-菜单管理100%对齐：优先加载真实业务源对象选项，失败时回退菜单类型映射
+    loadRealSelectorOptions();
+  });
+}
+
+function collectTreeKeys(nodes: any[]): Array<string | number> {
+  const keys: Array<string | number> = [];
+  const walk = (list: any[]) => {
+    list.forEach(node => {
+      if (node?.key != null) keys.push(node.key);
+      if (Array.isArray(node?.children) && node.children.length > 0) {
+        walk(node.children);
+      }
+    });
+  };
+  walk(nodes);
+  return keys;
+}
+
+function findParentPathKeys(nodes: any[], targetKey: string): Array<string | number> {
+  const path: Array<string | number> = [];
+  const dfs = (list: any[], acc: Array<string | number>): boolean => {
+    for (const node of list) {
+      const next = [...acc, node.key];
+      if (String(node.key) === targetKey) {
+        path.push(...next);
+        return true;
+      }
+      if (Array.isArray(node.children) && node.children.length > 0 && dfs(node.children, next)) {
+        return true;
+      }
+    }
+    return false;
+  };
+  dfs(nodes, []);
+  return path;
+}
+
+/**
+ * 20260519-陈伟华-菜单管理对齐：加载当前菜单类型下的上级菜单树
+ * 修复问题：新前端新增/编辑节点时“上级菜单”下拉为空
+ */
+function loadParentMenuTree() {
+  if (!props.menuTypeId) {
+    menuTreeOptions.value = [];
+    return;
+  }
+  fetchGetMenuByMenuType(String(props.menuTypeId))
+    .then((res: any) => {
+      // 尝试多种可能的响应结构
+      let raw: any[] = [];
+      if (Array.isArray(res)) {
+        raw = res;
+      } else if (res && typeof res === 'object') {
+        raw =
+          res.data?.menuList ??
+          res.menuList ??
+          res.data?.rows ??
+          res.rows ??
+          res.data?.list ??
+          res.list ??
+          res.data?.data ??
+          res.data ??
+          res.result ??
+          [];
+      }
+
+      const list = Array.isArray(raw) ? raw : [];
+
+      if (list.length === 0) {
+        menuTreeOptions.value = [{ label: '顶级菜单', key: '1', value: '1' }];
+        menuTreeExpandedKeys.value = ['1'];
+        return;
+      }
+
+      // 20260520-陈伟华-菜单管理100%对齐：兼容平铺/嵌套两种返回，统一构造成 TreeSelect 所需树结构
+      const hasNestedChildren = list.some(item => Array.isArray(item?.children) && item.children.length > 0);
+
+      const toNested = (items: any[]): any[] => items.map(item => ({
+        label: item.name ?? item.menuName ?? `菜单-${item.id ?? item.menuId}`,
+        key: String(item.id ?? item.menuId),
+        value: String(item.id ?? item.menuId),
+        children: Array.isArray(item.children) && item.children.length > 0 ? toNested(item.children) : undefined
+      }));
+
+      const toFlatTree = (items: any[]): any[] => {
+        const normalized = items.map(item => {
+          const idRaw = item?.id ?? item?.menuId ?? item?.idLong;
+          const parentRaw = item?.parentId ?? item?.parentIdLong ?? item?.parent?.id ?? item?.parent?.menuId ?? null;
+          const id = idRaw == null ? '' : String(idRaw);
+          const parentId = parentRaw == null || parentRaw === '' ? '0' : String(parentRaw);
+          const menuName = item?.name ?? item?.menuName ?? item?.menu_name ?? '';
+          return {
+            raw: item,
+            id,
+            parentId,
+            label: menuName || `菜单-${id}`,
+            sort: Number(item?.sort ?? 0)
+          };
+        }).filter(item => !!item.id && item.id !== 'undefined' && item.id !== 'null');
+
+        // 建立 id -> item 的映射
+        const byId = new Map<string, typeof normalized[number]>();
+        normalized.forEach(item => byId.set(item.id, item));
+
+        // 按 parentId 分组
+        const childrenMap = new Map<string, typeof normalized>();
+        normalized.forEach(item => {
+          const key = item.parentId || '0';
+          const bucket = childrenMap.get(key) || [];
+          bucket.push(item);
+          childrenMap.set(key, bucket);
+        });
+
+        // 识别根节点：parentId 为 0/1，或者父节点不在列表中，或者 parentId 等于自己的 id
+        const rootIds = normalized
+          .filter(item => {
+            if (item.parentId === '0' || item.parentId === '1' || item.parentId === item.id) return true;
+            return !byId.has(item.parentId);
+          })
+          .sort((a, b) => a.sort - b.sort)
+          .map(item => item.id);
+
+        const visited = new Set<string>();
+        const buildByParent = (pid: string): any[] => {
+          const bucket = (childrenMap.get(pid) || []).sort((a, b) => a.sort - b.sort);
+          return bucket.map(item => {
+            visited.add(item.id);
+            const children = buildByParent(item.id);
+            return {
+              label: item.label,
+              key: item.id,
+              value: item.id,
+              children: children.length > 0 ? children : undefined
+            };
+          });
+        };
+
+        const roots: any[] = [];
+        rootIds.forEach(rootId => {
+          const rootItem = byId.get(rootId);
+          if (!rootItem) return;
+          visited.add(rootItem.id);
+          const children = buildByParent(rootItem.id);
+          roots.push({
+            label: rootItem.label,
+            key: rootItem.id,
+            value: rootItem.id,
+            children: children.length > 0 ? children : undefined
+          });
+        });
+
+        // 兜底挂载孤儿节点
+        const orphans = normalized
+          .filter(item => !visited.has(item.id))
+          .sort((a, b) => a.sort - b.sort)
+          .map(item => ({
+            label: item.label,
+            key: item.id,
+            value: item.id,
+            children: undefined
+          }));
+
+        const unique = new Map<string, any>();
+        [...roots, ...orphans].forEach(node => unique.set(String(node.key), node));
+        return Array.from(unique.values());
+      };
+
+      const treeChildren = hasNestedChildren ? toNested(list) : toFlatTree(list);
+      menuTreeOptions.value = [
+        { label: '顶级菜单', key: '1', value: '1', children: treeChildren }
+      ];
+
+      // 20260520-陈伟华-菜单管理100%对齐：TreeSelect 默认展开全部，编辑态额外展开到当前父节点路径
+      const rootTree = menuTreeOptions.value;
+      const allKeys = collectTreeKeys(rootTree);
+      const currentParentId = String(formMenu.value.parentId ?? props.parentId ?? '1');
+      const pathKeys = findParentPathKeys(rootTree, currentParentId);
+      const merged = new Set<Array<string | number>[number]>([...allKeys, ...pathKeys]);
+      menuTreeExpandedKeys.value = Array.from(merged);
+    })
+    .catch(() => {
+      menuTreeOptions.value = [{ label: '顶级菜单', key: '1', value: '1' }];
+      menuTreeExpandedKeys.value = ['1'];
+    });
+  }
+
+/** 是否显示切换 */
+function onChangeShow() {
+  formMenu.value.isShow = formMenu.value.isShow === 1 ? 0 : 1;
+}
+
+/** 微标显示切换 */
+function showChangeSelect(val: string | null) {
+  formMenu.value.microscale = val ?? undefined;
+  microscaleShow.value = val ?? '';
+}
+
+/** 打开用户选择器 */
+function changeUser() {
+  // 20260520-陈伟华-菜单管理100%对齐：按指南通过 ref.show 打开用户选择器，并带入当前已选用户
+  userSelectorRef.value?.show(userList.value as any);
+}
+
+/** 用户选择确认回调 */
+function handleUserConfirm(users: { id: string | number; name: string; photo?: string }[]) {
+  userList.value = users;
+  if (users.length > 0) {
+    userName.value = users.map(u => u.name).join('、');
+    formMenu.value.sysMenuTypeUsers = users.map(u => ({ userId: u.id, name: u.name, photo: u.photo }));
+    formMenu.value.reqType = '3';
+  } else {
+    userName.value = '';
+    formMenu.value.sysMenuTypeUsers = [];
+  }
+}
+
+/** 用户选择取消回调 */
+function handleUserCancel() {
+  // design/UserSelector 由内部维护显隐，这里保留空回调用于兼容模板事件
+}
+
+function isObjectLinkType(type: unknown) {
+  return ['4', '5', '6', '11'].includes(String(type ?? ''));
+}
+
+function isUrlTypeObject() {
+  return ['4', '6', '11'].includes(String(formMenu.value.urlType ?? ''));
+}
+
+function isLinkTypeObject() {
+  return ['4', '6', '11'].includes(String(formMenu.value.linkType ?? ''));
+}
+
+function isReqTypeZero() {
+  return formMenu.value.reqType === '1';
+}
+
+function isReqTypeOne() {
+  return formMenu.value.reqType === '3';
+}
+
+function syncObjectIdByHref(mode: 'url' | 'link') {
+  if (mode === 'url') {
+    if (!['4', '5', '6', '11'].includes(String(formMenu.value.urlType ?? ''))) {
+      formMenu.value.urlCorresponding = '';
+    }
+    return;
+  }
+
+  if (!['4', '5', '6', '11'].includes(String(formMenu.value.linkType ?? ''))) {
+    formMenu.value.backgroundColour = '';
+  }
+}
+
+function hydrateObjectDisplayNames() {
+  // 20260519-陈伟华-菜单管理100%对齐：编辑态如果只有对象ID，回填展示名称，保持“输入框显示名称”交互一致
+  const urlType = String(formMenu.value.urlType ?? '');
+  if (['4', '5', '6', '11'].includes(urlType) && !String(formMenu.value.href ?? '').trim()) {
+    const label = getObjectLabelByValue(urlType as '4' | '6' | '11' | '5', String(formMenu.value.urlCorresponding ?? ''), 'url');
+    if (label) formMenu.value.href = label;
+  }
+
+  const linkType = String(formMenu.value.linkType ?? '');
+  if (['4', '5', '6', '11'].includes(linkType) && !String(formMenu.value.linkHref ?? '').trim()) {
+    const label = getObjectLabelByValue(linkType as '4' | '6' | '11' | '5', String(formMenu.value.backgroundColour ?? ''), 'link');
+    if (label) formMenu.value.linkHref = label;
+  }
+}
+
+function isApiSuccess(res: any) {
+  // 20260520-陈伟华-菜单管理稳定性：统一兼容旧后端(code='0')与新后端(code=200)成功码
+  const code = res?.code;
+  return code === '0' || code === 0 || code === 200 || code === '200' || code == null;
+}
+
+/** 提交表单 */
+async function handleSubmit() {
+  if (!formMenu.value.name || !String(formMenu.value.name).trim()) {
+    message.warning('请输入菜单名称');
+    return;
+  }
+
+  if (formMenu.value.reqType === '1' && !String(formMenu.value.pwd ?? '').trim()) {
+    message.warning('访问类型为密码时，请填写密码');
+    return;
+  }
+
+  if (isObjectLinkType(formMenu.value.urlType) && !String(formMenu.value.href ?? '').trim()) {
+    message.warning('请选择对应链接');
+    return;
+  }
+
+  if (isObjectLinkType(formMenu.value.linkType) && !String(formMenu.value.linkHref ?? '').trim()) {
+    message.warning('请选择新建对应链接');
+    return;
+  }
+
+  // 处理 parentId
+  const resolvedParentId = String(formMenu.value.parentId ?? props.parentId ?? '1');
+  // 20260816-统一打开方式：openWay 为空时默认"当前窗口"，并同步旧版 urlOpen 保持两字段一致，
+  // 避免侧栏点击时旧字段残留值干扰（侧栏 openWay 优先，但旧版门户页面仍读 urlOpen）
+  const openWayValue = String(formMenu.value.openWay ?? '').trim() || 'self';
+  formMenu.value.openWay = openWayValue;
+  formMenu.value.urlOpen = openWayToLegacyUrlOpen(openWayValue) ?? formMenu.value.urlOpen;
+
+  const postData: Record<string, any> = {
+    type: props.menuTypeId,
+    ...formMenu.value
+  };
+  // 20260520-陈伟华-菜单管理100%对齐：同时提交 parentId 与 parent.id，兼容不同后端解析分支，避免父子关系丢失
+  postData.parentId = resolvedParentId;
+  postData.parent = { id: resolvedParentId };
+  if (props.menuNodeId) {
+    postData.id = props.menuNodeId;
+  }
+
+  submitting.value = true;
+  try {
+    const res: any = await fetchSaveMenuNode(postData);
+
+    if (isApiSuccess(res)) {
+      message.success('操作成功');
+      emit('success');
+    } else {
+      message.error(res?.msg || res?.message || '保存失败');
+    }
+  } catch (e: any) {
+    message.error(e?.message || '保存失败');
+  } finally {
+    submitting.value = false;
+  }
+}
+
+// ==================== 生命周期 ====================
+onMounted(() => {
+  loadMenuAllList();
+  syncParentForCreate();
+  loadParentMenuTree();
+  if (props.menuNodeId) {
+    loadDetail();
+  } else if (props.formData && Object.keys(props.formData).length > 0) {
+    // 从外部传入的数据
+    Object.assign(formMenu.value, props.formData);
+    // 处理用户
+    if (props.formData.sysMenuTypeUsers) {
+      const names: string[] = [];
+      props.formData.sysMenuTypeUsers.forEach((u: any) => {
+        userList.value.push({ id: u.userId, name: u.name, photo: u.photo });
+        names.push(u.name);
+      });
+      userName.value = names.join('、');
+    }
+    if (props.formData.microscale === '1') {
+      microscaleShow.value = '1';
+    }
+    setStructureFileList(formMenu.value.structureValue);
+    setSelectedIconFileList(formMenu.value.selectedIcon);
+  } else {
+    // 新增时设置默认值
+    formMenu.value.isShow = 1;
+    formMenu.value.sort = 5;
+    formMenu.value.reqType = '0'; // 默认"无验证"
+    formMenu.value.openWay = 'self'; // 20260816-统一打开方式：默认"当前窗口"
+    formMenu.value.urlOpen = '1'; // 旧版字段同步"当前窗口"，保持两字段一致
+    formMenu.value.microscale = '0'; // 默认"不显示"
+    formMenu.value.more = '0'; // 默认"否"
+    formMenu.value.parent = { id: props.parentId !== '1' ? props.parentId : 1 };
+    if (props.parentId && String(props.parentId) !== '1') {
+      formMenu.value.parentId = props.parentId;
+    }
+    setStructureFileList();
+    setSelectedIconFileList();
+  }
+});
+
+watch(() => props.menuNodeId, (val) => {
+  if (val) {
+    loadDetail();
+  } else if (props.formData && Object.keys(props.formData).length > 0) {
+    Object.assign(formMenu.value, props.formData);
+  }
+});
+
+// 20260519-陈伟华-菜单管理对齐：菜单类型变化时重载上级菜单树
+watch(() => props.parentId, (val) => {
+  // 20260520-陈伟华-菜单管理100%对齐：父节点切换时同步到表单，确保“点 + 新增子节点”真正挂到当前节点下
+  if (!props.menuNodeId) {
+    const pid = val != null ? String(val) : '1';
+    formMenu.value.parentId = pid;
+    formMenu.value.parent = { id: pid === '1' ? 1 : pid };
+  }
+});
+
+watch(() => props.menuTypeId, () => {
+  loadParentMenuTree();
+});
+
+watch(() => props.formData, (data) => {
+  if (data && Object.keys(data).length > 0) {
+    Object.assign(formMenu.value, data);
+    userList.value = [];
+    userName.value = '';
+    if (data.sysMenuTypeUsers && data.sysMenuTypeUsers.length > 0) {
+      const names: string[] = [];
+      data.sysMenuTypeUsers.forEach((u: any) => {
+        userList.value.push({ id: u.userId, name: u.name, photo: u.photo });
+        names.push(u.name);
+      });
+      userName.value = names.join('、');
+    }
+    if (data.microscale === '1') {
+      microscaleShow.value = '1';
+    }
+    setStructureFileList(formMenu.value.structureValue);
+    setSelectedIconFileList(formMenu.value.selectedIcon);
+  }
+}, { deep: true, immediate: false });
+
+watch(() => formMenu.value.reqType, (val) => {
+  // 20260519-陈伟华-菜单管理100%对齐：访问类型切换时清理互斥字段，避免旧值误提交
+  if (val !== '1') {
+    formMenu.value.pwd = '';
+  }
+  if (val !== 3) {
+    userList.value = [];
+    userName.value = '';
+    formMenu.value.sysMenuTypeUsers = [];
+  }
+});
+
+watch(() => formMenu.value.more, (val) => {
+  const more = String(val ?? '');
+  // 20260519-陈伟华-菜单管理100%对齐：关闭“更多设置”时清空所有子字段
+  if (more !== '1') {
+    formMenu.value.moreCss = undefined;
+    formMenu.value.pushType = undefined;
+    formMenu.value.menuTypeId = undefined;
+    formMenu.value.pointUrl = '';
+    formMenu.value.windowWidth = '';
+    formMenu.value.windowHeight = '';
+  }
+});
+
+watch(() => formMenu.value.pushType, (val) => {
+  const pushType = String(val ?? '');
+  if (String(formMenu.value.more ?? '') !== '1') return;
+  // 20260519-陈伟华-菜单管理100%对齐：推送类型切换时只保留当前模式字段
+  if (pushType === '1') {
+    formMenu.value.menuTypeId = undefined;
+  } else if (pushType === '2') {
+    formMenu.value.pointUrl = '';
+    formMenu.value.windowWidth = '';
+    formMenu.value.windowHeight = '';
+  } else {
+    formMenu.value.menuTypeId = undefined;
+    formMenu.value.pointUrl = '';
+    formMenu.value.windowWidth = '';
+    formMenu.value.windowHeight = '';
+  }
+});
+
+watch(() => formMenu.value.showLighting, (val) => {
+  const lighting = String(val ?? '');
+  // 20260519-陈伟华-菜单管理100%对齐：关闭灯光时清理灯光规则字段
+  if (lighting !== '1') {
+    formMenu.value.showLightingGuize = '';
+    formMenu.value.length = '';
+    formMenu.value.width = '';
+    formMenu.value.level = undefined;
+  }
+});
+
+watch(() => formMenu.value.structure, (val) => {
+  // 20260822-修复：后端 ext_data 中的 structure 可能序列化为字符串，统一规范为 Number，
+  // 否则 NSelect value 与 bageTextOptions 的数字 value 不严格相等 → 显示 raw "2" 而非 label "图文"。
+  if (val !== undefined && val !== null && val !== '' && typeof val !== 'number') {
+    formMenu.value.structure = Number(val);
+    return; // 改回 number 后会再次触发 watcher，下一次走到下方原逻辑
+  }
+  const structure = Number(val);
+  // 20260519-陈伟华-菜单管理100%对齐：结构切换时清理互斥字段与上传预览
+  if (structure !== 1 && structure !== 2) {
+    formMenu.value.selectedIcon = '';
+    setSelectedIconFileList();
+  }
+  if (structure === 0) {
+    setStructureFileList();
+  }
+});
+
+
+watch(() => formMenu.value.urlType, () => {
+  if (!isObjectLinkType(formMenu.value.urlType)) {
+    formMenu.value.href = '';
+  }
+  if (!['4', '5', '6', '11'].includes(String(formMenu.value.urlType ?? ''))) {
+    formMenu.value.urlCorresponding = '';
+  }
+  hydrateObjectDisplayNames();
+  syncObjectIdByHref('url');
+});
+
+watch(() => formMenu.value.linkType, () => {
+  if (!isObjectLinkType(formMenu.value.linkType)) {
+    formMenu.value.linkHref = '';
+  }
+  if (!['4', '5', '6', '11'].includes(String(formMenu.value.linkType ?? ''))) {
+    formMenu.value.backgroundColour = '';
+  }
+  hydrateObjectDisplayNames();
+  syncObjectIdByHref('link');
+});
+
+watch(() => formMenu.value.href, () => {
+  syncObjectIdByHref('url');
+});
+
+watch(() => formMenu.value.linkHref, () => {
+  syncObjectIdByHref('link');
+});
+</script>
+
+<template>
+  <div class="add-child-form">
+    <NForm label-placement="left" label-width="120">
+      <!-- 第一行：是否显示 + 访问类型 + 密码/用户 -->
+      <NGrid :cols="3" :x-gap="16" :y-gap="8">
+        <NGi>
+          <NFormItem label="是否显示">
+            <NCheckbox
+              :checked="formMenu.isShow === 1"
+              @update:checked="onChangeShow"
+            />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="访问类型">
+            <NSelect
+              v-model:value="formMenu.reqType"
+              :options="[
+                { label: '无验证', value: '0' },
+                { label: '密码验证', value: '1' },
+                { label: '手机验证', value: '2' },
+                { label: '用户验证', value: '3' },
+                { label: '部门验证', value: '4' },
+                { label: '角色验证', value: '5' }
+              ]"
+              placeholder="请选择"
+              clearable
+              style="width: 180px"
+            />
+          </NFormItem>
+        </NGi>
+        <NGi v-if="isReqTypeZero()">
+          <NFormItem label="密码">
+            <NInput
+              v-model:value="formMenu.pwd"
+              type="password"
+              placeholder="请输入密码"
+              style="width: 180px"
+            />
+          </NFormItem>
+        </NGi>
+        <NGi v-else-if="isReqTypeOne()">
+          <NFormItem label="指定用户">
+            <NSpace :size="8" align="center">
+              <NInput
+                v-model:value="userName"
+                readonly
+                placeholder="请选择用户"
+                style="width: 180px"
+                @click="changeUser"
+                @focus="changeUser"
+              />
+              <NButton size="small" @click="changeUser">选择用户</NButton>
+            </NSpace>
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="默认文字">
+            <NInput
+              v-model:value="formMenu.fontSize"
+              placeholder="默认字体大小"
+              style="width: 80px"
+            />
+            <NColorPicker
+              v-model:value="formMenu.color"
+              :swatches="predefineColors"
+              :show-alpha="true"
+              :modes="['hex', 'rgb', 'hsl']"
+              :to="'body'"
+              size="small"
+              class="compact-color-picker"
+            />
+          </NFormItem>
+        </NGi>
+        <!-- 20260519-陈伟华-菜单管理100%对齐：补齐旧版“选中文字”配置 -->
+        <NGi>
+          <NFormItem label="选中文字">
+            <NInput
+              v-model:value="formMenu.selectedFontSize"
+              placeholder="选中字体大小"
+              style="width: 80px"
+            />
+            <NColorPicker
+              v-model:value="formMenu.selectedColor"
+              :swatches="predefineColors"
+              :show-alpha="true"
+              :modes="['hex', 'rgb', 'hsl']"
+              :to="'body'"
+              size="small"
+              class="compact-color-picker"
+            />
+          </NFormItem>
+        </NGi>
+      </NGrid>
+
+      <!-- 第二行：上级菜单 + 名称 + 副名称1 -->
+      <NGrid :cols="3" :x-gap="16" :y-gap="8">
+        <NGi>
+          <NFormItem label="上级菜单">
+            <NTreeSelect
+              v-model:value="formMenu.parentId"
+              :options="menuTreeOptions"
+              :expanded-keys="menuTreeExpandedKeys"
+              :default-expand-all="true"
+              placeholder="请选择上级菜单"
+              clearable
+              filterable
+              show-path
+              style="width: 240px"
+            />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="菜单名称">
+            <NInput
+              v-model:value="formMenu.name"
+              placeholder="请输入菜单名称"
+              style="width: 200px"
+            />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="副名称1">
+            <NInput
+              v-model:value="formMenu.subNameOne"
+              placeholder="请输入副名称"
+              style="width: 200px"
+            />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="副名称2">
+            <NInput
+              v-model:value="formMenu.subNameTwo"
+              placeholder="请输入副名称"
+              style="width: 200px"
+            />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="副名称3">
+            <NInput
+              v-model:value="formMenu.subNameThree"
+              placeholder="请输入副名称"
+              style="width: 200px"
+            />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="排序">
+            <NInputNumber
+              v-model:value="formMenu.sort"
+              :min="0"
+              :max="9999"
+              style="width: 200px"
+            />
+          </NFormItem>
+        </NGi>
+      </NGrid>
+
+      <!-- 第三行：链接类型 + 打开方式 + 对应链接/弹窗尺寸 -->
+      <NGrid :cols="3" :x-gap="16" :y-gap="8">
+        <NGi>
+          <NFormItem label="链接">
+            <NSelect
+              v-model:value="formMenu.urlType"
+              :options="linkTypeOptions"
+              placeholder="请选择"
+              clearable
+              style="width: 200px"
+            />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="打开方式">
+            <NSelect
+              v-model:value="formMenu.openWay"
+              :options="openWayOptions"
+              placeholder="请选择"
+              clearable
+              style="width: 200px"
+            />
+          </NFormItem>
+        </NGi>
+        <NGi v-if="formMenu.openWay === 'modalWindow'">
+          <NFormItem label="弹窗尺寸">
+            <NInput
+              v-model:value="formMenu.popUpHeight"
+              placeholder="高度"
+              style="width: 96px"
+            />
+            <NInput
+              v-model:value="formMenu.popUpWidth"
+              placeholder="宽度"
+              style="width: 96px; margin-left: 8px"
+            />
+          </NFormItem>
+        </NGi>
+        <NGi v-else>
+          <NFormItem label="对应链接">
+            <NInput
+              v-if="formMenu.urlType === '1'"
+              v-model:value="formMenu.href"
+              placeholder="请输入URL路由"
+              style="width: 200px"
+            />
+            <NInput
+              v-else-if="formMenu.urlType === '2'"
+              v-model:value="formMenu.href"
+              placeholder="请选择页面"
+              style="width: 200px"
+            />
+            <NInput
+              v-else-if="formMenu.urlType === '3'"
+              v-model:value="formMenu.href"
+              placeholder="请选择弹框"
+              style="width: 200px"
+            />
+            <NInput
+              v-else-if="formMenu.urlType === '4'"
+              v-model:value="formMenu.href"
+              placeholder="请选择业务流程"
+              readonly
+              style="width: 200px"
+              @click="openObjectPicker('url', '4')"
+            />
+            <NInput
+              v-else-if="formMenu.urlType === '5'"
+              v-model:value="formMenu.href"
+              placeholder="请选择表格"
+              readonly
+              style="width: 200px"
+              @click="openObjectPicker('url', '5')"
+            />
+            <NInput
+              v-else-if="formMenu.urlType === '6'"
+              v-model:value="formMenu.href"
+              placeholder="请选择应用"
+              readonly
+              style="width: 200px"
+              @click="openObjectPicker('url', '6')"
+            />
+            <NInput
+              v-else-if="formMenu.urlType === '7'"
+              v-model:value="formMenu.href"
+              placeholder="请选择事件"
+              style="width: 200px"
+            />
+            <NInput
+              v-else-if="formMenu.urlType === '8'"
+              v-model:value="formMenu.href"
+              placeholder="请选择报表"
+              style="width: 200px"
+            />
+            <NInput
+              v-else-if="formMenu.urlType === '9'"
+              v-model:value="formMenu.href"
+              placeholder="请选择大屏"
+              style="width: 200px"
+            />
+            <NInput
+              v-else-if="formMenu.urlType === '10'"
+              v-model:value="formMenu.href"
+              placeholder="请选择系统"
+              style="width: 200px"
+            />
+            <NInput
+              v-else-if="formMenu.urlType === '11'"
+              v-model:value="formMenu.href"
+              placeholder="请选择视频文章"
+              readonly
+              style="width: 200px"
+              @click="openObjectPicker('url', '11')"
+            />
+            <NInput
+              v-else
+              v-model:value="formMenu.href"
+              placeholder="请先选择链接类型"
+              style="width: 200px"
+            />
+          </NFormItem>
+        </NGi>
+      </NGrid>
+
+      <!-- 对应对象ID（兼容） -->
+      <NGrid :cols="1" :y-gap="8">
+        <NGi v-if="isUrlTypeObject()">
+          <NFormItem label="对应对象ID">
+            <NInput
+              v-model:value="formMenu.urlCorresponding"
+              placeholder="可选：保留旧版对应对象ID"
+              style="width: 600px"
+            />
+          </NFormItem>
+        </NGi>
+      </NGrid>
+
+      <!-- 新建 -->
+      <NGrid :cols="3" :x-gap="16" :y-gap="8">
+        <NGi>
+          <NFormItem label="新建">
+            <NSelect
+              v-model:value="formMenu.linkType"
+              :options="linkTypeOptions"
+              placeholder="请选择"
+              clearable
+              style="width: 200px"
+            />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="新建打开方式">
+            <NSelect
+              v-model:value="formMenu.openMode"
+              :options="wayListOptions"
+              placeholder="请选择"
+              clearable
+              style="width: 200px"
+            />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="新窗口是否显示">
+            <NCheckbox
+              :checked="formMenu.showLink === 1"
+              @update:checked="(v: boolean) => { formMenu.showLink = v ? 1 : 0; }"
+            />
+          </NFormItem>
+        </NGi>
+      </NGrid>
+
+      <!-- 新建对应链接 -->
+      <NGrid :cols="1" :y-gap="8">
+        <NGi>
+          <NFormItem label="对应链接">
+            <NInput
+              v-if="formMenu.linkType === '1'"
+              v-model:value="formMenu.linkHref"
+              placeholder="请输入URL路由"
+              style="width: 600px"
+            />
+            <NInput
+              v-else-if="formMenu.linkType === '2'"
+              v-model:value="formMenu.linkHref"
+              placeholder="请选择页面"
+              style="width: 600px"
+            />
+            <NInput
+              v-else-if="formMenu.linkType === '3'"
+              v-model:value="formMenu.linkHref"
+              placeholder="请选择弹框"
+              style="width: 600px"
+            />
+            <NInput
+              v-else-if="formMenu.linkType === '4'"
+              v-model:value="formMenu.linkHref"
+              placeholder="请选择业务流程"
+              readonly
+              style="width: 520px"
+              @click="openObjectPicker('link', '4')"
+            />
+            <NInput
+              v-else-if="formMenu.linkType === '5'"
+              v-model:value="formMenu.linkHref"
+              placeholder="请选择表格"
+              readonly
+              style="width: 520px"
+              @click="openObjectPicker('link', '5')"
+            />
+            <NInput
+              v-else-if="formMenu.linkType === '6'"
+              v-model:value="formMenu.linkHref"
+              placeholder="请选择应用"
+              readonly
+              style="width: 520px"
+              @click="openObjectPicker('link', '6')"
+            />
+            <NInput
+              v-else-if="formMenu.linkType === '7'"
+              v-model:value="formMenu.linkHref"
+              placeholder="请选择事件"
+              style="width: 600px"
+            />
+            <NInput
+              v-else-if="formMenu.linkType === '8'"
+              v-model:value="formMenu.linkHref"
+              placeholder="请选择报表"
+              style="width: 600px"
+            />
+            <NInput
+              v-else-if="formMenu.linkType === '9'"
+              v-model:value="formMenu.linkHref"
+              placeholder="请选择大屏"
+              style="width: 600px"
+            />
+            <NInput
+              v-else-if="formMenu.linkType === '10'"
+              v-model:value="formMenu.linkHref"
+              placeholder="请选择系统"
+              style="width: 600px"
+            />
+            <NInput
+              v-else-if="formMenu.linkType === '11'"
+              v-model:value="formMenu.linkHref"
+              placeholder="请选择视频文章"
+              readonly
+              style="width: 520px"
+              @click="openObjectPicker('link', '11')"
+            />
+            <NInput
+              v-else
+              v-model:value="formMenu.linkHref"
+              placeholder="请输入"
+              style="width: 600px"
+            />
+          </NFormItem>
+        </NGi>
+        <NGi v-if="isLinkTypeObject()">
+          <NFormItem label="新建对象ID">
+            <NInput
+              v-model:value="formMenu.backgroundColour"
+              placeholder="可选：保留旧版新建对象ID"
+              style="width: 600px"
+            />
+          </NFormItem>
+        </NGi>
+      </NGrid>
+
+      <!-- 徽标 -->
+      <NGrid :cols="3" :x-gap="16" :y-gap="8">
+        <NGi>
+          <NFormItem label="徽标">
+            <NSelect
+              v-model:value="formMenu.microscale"
+              :options="showListOptions"
+              placeholder="是否显示"
+              clearable
+              style="width: 120px"
+              @update:value="showChangeSelect"
+            />
+          </NFormItem>
+        </NGi>
+        <NGi v-if="microscaleShow === '1'">
+          <NFormItem label="微标接口">
+            <NInput
+              v-model:value="formMenu.microscaleUrl"
+              placeholder="微标接口"
+              style="width: 200px"
+            />
+          </NFormItem>
+        </NGi>
+        <NGi v-if="microscaleShow === '1'">
+          <NFormItem label="微标格式">
+            <NSelect
+              v-model:value="formMenu.forma"
+              :options="formatListOptions"
+              placeholder="格式"
+              clearable
+              style="width: 120px"
+            />
+          </NFormItem>
+        </NGi>
+        <NGi v-if="microscaleShow === '1'">
+          <NFormItem label="微标位置">
+            <NSelect
+              v-model:value="formMenu.site"
+              :options="siteListOptions"
+              placeholder="位置"
+              clearable
+              style="width: 120px"
+            />
+          </NFormItem>
+        </NGi>
+      </NGrid>
+
+      <!-- 更多设置 -->
+      <NGrid :cols="3" :x-gap="16" :y-gap="8">
+        <NGi>
+          <NFormItem label="更多设置">
+            <NSelect
+              v-model:value="formMenu.more"
+              :options="moreShowListOptions"
+              placeholder="是否显示"
+              clearable
+              style="width: 120px"
+            />
+          </NFormItem>
+        </NGi>
+        <NGi v-if="formMenu.more === '1'">
+          <NFormItem label="更多样式">
+            <NSelect
+              v-model:value="formMenu.moreCss"
+              :options="[
+                { label: '样式 1', value: '1' },
+                { label: '样式 2', value: '2' },
+                { label: '样式 3', value: '3' }
+              ]"
+              placeholder="请选择"
+              clearable
+              style="width: 120px"
+            />
+          </NFormItem>
+        </NGi>
+        <NGi v-if="formMenu.more === '1'">
+          <NFormItem label="推送类型">
+            <NSelect
+              v-model:value="formMenu.pushType"
+              :options="[
+                { label: '指定URL', value: '1' },
+                { label: '菜单', value: '2' }
+              ]"
+              placeholder="请选择"
+              clearable
+              style="width: 120px"
+            />
+          </NFormItem>
+        </NGi>
+        <NGi v-if="formMenu.more === '1' && formMenu.pushType === '2'">
+          <NFormItem label="菜单选择">
+            <NSelect
+              v-model:value="formMenu.menuTypeId"
+              :options="menuAllList.map(m => ({ label: m.name, value: String(m.id || m.menuTypeId || '') }))"
+              placeholder="请选择菜单"
+              clearable
+              style="width: 200px"
+            />
+          </NFormItem>
+        </NGi>
+        <!-- 20260519-陈伟华-菜单管理100%对齐：补齐旧版“指定URL + 弹窗尺寸”字段 -->
+        <NGi v-if="formMenu.more === '1' && formMenu.pushType === '1'">
+          <NFormItem label="指定URL">
+            <NInput v-model:value="formMenu.pointUrl" placeholder="请输入URL" style="width: 200px" />
+          </NFormItem>
+        </NGi>
+        <NGi v-if="formMenu.more === '1' && formMenu.pushType === '1'">
+          <NFormItem label="弹窗尺寸">
+            <NInput v-model:value="formMenu.windowWidth" placeholder="宽" style="width: 80px" />
+            <NInput v-model:value="formMenu.windowHeight" placeholder="高" style="width: 80px; margin-left: 8px" />
+          </NFormItem>
+        </NGi>
+      </NGrid>
+
+      <!-- 灯光 -->
+      <NGrid :cols="3" :x-gap="16" :y-gap="8">
+        <NGi>
+          <NFormItem label="灯光">
+            <NSelect
+              v-model:value="formMenu.showLighting"
+              :options="showLightingOptions"
+              placeholder="请选择"
+              clearable
+              style="width: 120px"
+            />
+          </NFormItem>
+        </NGi>
+        <NGi v-if="formMenu.showLighting === '1'">
+          <NFormItem label="灯光规则">
+            <NInput
+              v-model:value="formMenu.showLightingGuize"
+              placeholder="请输入"
+              style="width: 200px"
+            />
+          </NFormItem>
+        </NGi>
+        <NGi v-if="formMenu.showLighting === '1'">
+          <NFormItem label="宽高">
+            <NInput
+              v-model:value="formMenu.length"
+              placeholder="高度"
+              style="width: 60px"
+            />
+            <NInput
+              v-model:value="formMenu.width"
+              placeholder="宽度"
+              style="width: 60px; margin-left: 8px"
+            />
+          </NFormItem>
+        </NGi>
+        <NGi v-if="formMenu.showLighting === '1'">
+          <NFormItem label="级别">
+            <NSelect
+              v-model:value="formMenu.level"
+              :options="levelOptions"
+              placeholder="请选择"
+              clearable
+              style="width: 120px"
+            />
+          </NFormItem>
+        </NGi>
+      </NGrid>
+
+      <!-- 结构 -->
+      <NGrid :cols="1" :y-gap="8">
+        <NGi>
+          <NFormItem label="结构">
+            <NSelect
+              :value="structureSelectValue"
+              :options="bageTextOptions"
+              placeholder="请选择图文结构"
+              clearable
+              style="width: 200px"
+              @update:value="(v: any) => { formMenu.structure = v; }"
+            />
+          </NFormItem>
+        </NGi>
+        <!-- 20260816-陈伟华-统一附件上传：结构图片/选中图标通过统一附件上传 custom-request 上传 -->
+        <!-- 20260822-修复：改用 v-model:file-list，避免受控 :file-list 导致 mergedFileList 恒为空、custom-request 不触发 -->
+        <NGi v-if="formMenu.structure === 1 || formMenu.structure === 2">
+          <NFormItem label="结构图片">
+            <NSpace align="start" :size="16">
+              <div>
+                <div style="margin-bottom: 8px">主图</div>
+                <NUpload
+                  list-type="image-card"
+                  :max="1"
+                  accept="image/*"
+                  v-model:file-list="structureFileList"
+                  :custom-request="handleStructureUpload"
+                />
+              </div>
+              <div>
+                <div style="margin-bottom: 8px">选中图标</div>
+                <NUpload
+                  list-type="image-card"
+                  :max="1"
+                  accept="image/*"
+                  v-model:file-list="selectedIconFileList"
+                  :custom-request="handleSelectedIconUpload"
+                />
+              </div>
+            </NSpace>
+          </NFormItem>
+        </NGi>
+        <NGi v-if="formMenu.structure !== 1">
+          <NFormItem label="结构内容">
+            <NInput
+              v-model:value="formMenu.structureValue"
+              type="textarea"
+              placeholder="请输入结构内容（文字/图片URL/图文JSON）"
+              :autosize="{ minRows: 2, maxRows: 6 }"
+              style="width: 600px"
+            />
+          </NFormItem>
+        </NGi>
+        <NGi v-if="formMenu.structure === 2">
+          <NFormItem label="文本内容">
+            <NInput
+              v-model:value="formMenu.name"
+              type="textarea"
+              placeholder="请输入文字内容"
+              :autosize="{ minRows: 2, maxRows: 6 }"
+              style="width: 600px"
+            />
+          </NFormItem>
+        </NGi>
+      </NGrid>
+
+      <!-- 自定义右键菜单 -->
+      <NGrid :cols="1" :y-gap="8">
+        <NGi>
+          <NFormItem label="自定义右键菜单">
+            <NSelect
+              v-model:value="formMenu.contextMenuId"
+              :options="menuAllList.map(m => ({ label: m.name, value: m.id || m.menuTypeId }))"
+              placeholder="选择右键菜单"
+              clearable
+              style="width: 300px"
+            />
+          </NFormItem>
+        </NGi>
+      </NGrid>
+
+      <!-- 提交按钮 -->
+      <div class="form-actions">
+        <NButton type="primary" :loading="submitting" @click="handleSubmit">
+          提交
+        </NButton>
+      </div>
+    </NForm>
+
+    <!-- 用户选择器 -->
+    <UserSelector
+      ref="userSelectorRef"
+      :limit="0"
+      @confirm="handleUserConfirm"
+      @cancel="handleUserCancel"
+    />
+
+    <!-- 20260519-陈伟华-菜单管理100%对齐：对象选择弹窗（流程/表格/应用/文章） -->
+    <NModal v-model:show="objectPickerVisible" preset="card" :title="objectPickerTitle" style="width: 640px">
+      <div class="object-picker-body">
+        <NInput v-model:value="objectPickerKeyword" placeholder="输入名称或ID筛选" clearable style="margin-bottom: 12px" />
+        <div class="object-picker-list">
+          <div
+            v-for="item in getFilteredObjectOptions()"
+            :key="`${item.value}-${item.label}`"
+            class="object-picker-item"
+            @click="pickObjectOption(item)"
+          >
+            <div class="object-picker-label">{{ item.label }}</div>
+            <div class="object-picker-id">ID: {{ item.value }}</div>
+          </div>
+          <NText v-if="getFilteredObjectOptions().length === 0" depth="3">暂无可选对象</NText>
+        </div>
+      </div>
+    </NModal>
+  </div>
+</template>
+
+<style scoped>
+.add-child-form {
+  padding: 8px 0;
+}
+
+.form-actions {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #f0f0f0;
+  display: flex;
+  justify-content: flex-start;
+}
+
+.compact-color-picker {
+  margin-left: 8px;
+  width: 36px;
+  min-width: 36px;
+  flex: 0 0 36px;
+}
+
+.compact-color-picker :deep(.n-color-picker-trigger) {
+  width: 36px !important;
+  min-width: 36px;
+}
+
+.object-picker-body {
+  max-height: 60vh;
+}
+
+.object-picker-list {
+  max-height: 46vh;
+  overflow: auto;
+  border: 1px solid var(--n-border-color);
+  border-radius: 6px;
+  padding: 8px;
+}
+
+.object-picker-item {
+  padding: 8px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.object-picker-item:hover {
+  background: var(--n-color-hover);
+}
+
+.object-picker-label {
+  font-weight: 500;
+}
+
+.object-picker-id {
+  margin-top: 2px;
+  font-size: 12px;
+  opacity: 0.7;
+}
+</style>

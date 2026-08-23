@@ -1,0 +1,423 @@
+import type { RouteLocationNormalized } from 'vue-router';
+import type { CustomRoute } from '@elegant-router/types';
+import { layouts, views as elegantViews } from '../elegant/imports';
+import { getRoutePath, transformElegantRoutesToVueRoutes } from '../elegant/transform';
+import { extendedViews } from '@/store/modules/route/extended-views';
+
+const rootRedirectHomePath = getRoutePath(import.meta.env.VITE_ROUTE_HOME) || '/home';
+
+/** 根路由重定向到首页时保留 query（SSO 回调见 `/?token=...`）*/
+export function createRootRedirect(homePath: string) {
+  return (to: RouteLocationNormalized) => {
+    const query = { ...to.query };
+    // 20260816-根路径 / 是"系统内进入首页"，重定向到工作台时应带导航（_nav=1），
+    // 与直接在浏览器输入 /wecom/workbench 的全屏效果区分开。
+    if (homePath === '/wecom/workbench' && !query._nav) {
+      query._nav = '1';
+    }
+    return {
+      path: homePath,
+      query
+    };
+  };
+}
+
+export const ROOT_ROUTE: CustomRoute = {
+  name: 'root',
+  path: '/',
+  // SSO 返回跳到 http://host:9527/?token=... ；字符串 redirect 会丢弃 query，导致子应用收不到 token
+  // @ts-expect-error CustomRoute 类型仅约束是string，Vue Router 支持函数式 redirect
+  redirect: createRootRedirect(rootRedirectHomePath),
+  meta: {
+    title: 'root',
+    constant: true
+  }
+};
+
+const NOT_FOUND_ROUTE: CustomRoute = {
+  name: 'not-found',
+  path: '/:pathMatch(.*)*',
+  component: 'layout.blank$view.404',
+  meta: {
+    title: 'not-found',
+    constant: true
+  }
+};
+
+/** 403 无权限路由 - 必须在 builtinRoutes 中初始化，否则路由守卫在 initConstantRoute 完成前无法访问 */
+const NO_PERMISSION_ROUTE: CustomRoute = {
+  name: '403',
+  path: '/403',
+  component: 'layout.blank$view.403',
+  meta: {
+    title: '403',
+    constant: true,
+    hideInMenu: true
+  }
+};
+
+// ============================================================
+// 20260716-【修复流程详情页 404】直接在 builtinRoutes 里注册 detail 路由。
+//
+// 为什么不能放在 routes/index.ts 的 constantRoutes 里？
+// 1. routes/index.ts 里的 detail 路由作为 workflow 父路由的 children，
+//    经过 safeTransformRoute 的 sortRoutesByOrder 排序后，
+//    与 elegant-router 自动生成的 workflow_workflow_form
+//    （path: '/workflow/form/:instanceId/:definitionId'）路径前缀冲突，
+//    实际匹配时 detail 路由被丢弃或被 form 路由抢走。
+// 2. 即便我们把 detail 路由用不冲突的 path '/workflow/form-detail/...' 放在
+//    routes/index.ts 里，constantRoutes 是在用户登录后才注册的（initConstantRoute
+//    → initAuthRoute），而 builtinRoutes 在 vue-router 实例创建时立即注册，
+//    不依赖登录态和动态路由加载。
+//
+// 放在这里的好处：
+// - 与 403/not-found 同级，**vue-router 启动即生效**，
+//   即使用户未登录直接访问 URL 也能命中
+// - 通过 views = elegantViews + extendedViews 合并 view key，
+//   让 'workflow_form_detail' 这个 view key 能解析到 detail.vue
+//
+// 关键坑：component 字符串必须是 `layout.base$view.workflow_form_detail` 格式。
+// transformElegantRoutesToVueRoutes 根据 `isSingleLevelRoute(route)` 决定走哪条分支：
+//   isSingleLevelRoute = !name.includes('_') && !children.length
+// 用 name='workflow-form-detail'（连字符，无下划线）才能走 singleLevel 分支，
+// 这样 component 才会被按 `$` 切分 → 正确解析 layout=base, view=workflow_form_detail。
+// 如果 name 含下划线（如 workflow_form_detail），singleLevel 分支不会进，
+// 反而走 isLayout(component) 分支，把 'layout.base$view.xxx' 整串当 layout 名，
+// 抛 "Layout component 'base$view.workflow_form_detail' not found" 错。
+// ============================================================
+const WORKFLOW_FORM_DETAIL_ROUTE: CustomRoute = {
+  name: 'workflow-form-detail',
+  path: '/workflow/form-detail/:instanceId/:definitionId(.*)',
+  // 20260719-新窗口打开自动隐藏导航框架：
+  //   BaseLayout 会检测 window.opener 是否为 null，自动在 window.open 场景下
+  //   隐藏 header/sidebar/tab/footer。因此这里保持 layout.base 不变，
+  //   交由 BaseLayout 统一处理，无需单独指定 BlankLayout。
+  component: 'layout.base$view.workflow_form_detail',
+  props: true,
+  meta: {
+    title: 'workflow_form_detail',
+    i18nKey: 'route.workflow_form_detail',
+    constant: true,
+    hideInMenu: true,
+    // 20260728-修复：detail.vue 不再 keepAlive。
+    //   原因：keepAlive 会让组件实例被缓存，刷新/重进时 setup() 不再执行，
+    //   导致 manualActiveStepId（手动切换的 step id）保留之前的值，
+    //   用户刷新页面后仍看到上次手动点选的 step，而不是默认待办 curStepId。
+    //   按用户要求"刷新/重进必须回到默认待办步骤"，必须每次重建组件 → 重新走 setup → ref 重置为空。
+    keepAlive: false
+  }
+};
+
+// ============================================================
+// 20260811-企业微信帮助中心 → 视频培训库（独立路由页）
+// 点击 wecom-services.vue 右上角「查看更多」打开。
+//   router.push  → SPA 内部跳转（保留主框架）
+//   window.open  → 新窗口打开时 layout.blank 渲染空白外壳，
+//                  与 /wecom 主页体验一致：不带系统导航框架，只有自己的内容。
+// 注意：path 改用 /wecom/training 而不是嵌套在 /wecom 下，
+//   避免受 /wecom 父路由的 layout.base 继承影响。
+// name 用连字符无下划线 → 走 singleLevel 分支 → 正确解析 layout.blank$view.wecom_training
+// ============================================================
+const WECOM_TRAINING_ROUTE: CustomRoute = {
+  name: 'wecom-training',
+  path: '/wecom/training',
+  component: 'layout.blank$view.wecom_training',
+  meta: {
+    title: 'wecom_training',
+    i18nKey: 'route.wecom_training',
+    icon: 'carbon:play',
+    constant: true,
+    hideInMenu: true,
+    keepAlive: false
+  }
+};
+
+// ============================================================
+// 20260810-【修复 /system/role 空白页】直接把 system/role 注册为 builtin constant route。
+//
+// 为什么不能依赖后端菜单数据？
+// 1. /system/role 是后端菜单（sys_menu 表）的 role 菜单项，依赖
+//    initAuthRoute → getUserMenu 接口拿到的 component 字段。
+// 2. 后端 component 字段是字符串，前端 transform 时需要把它当作 view key
+//    去 views 表里查找；如果后端 component 写的是 system_role / RoleList /
+//    system:role 等任意字符串，但 extended-views 没注册对应 key，
+//    transformElegantRoutesToVueRoutes 就会抛 "View component not found"，
+//    整条路由被丢弃 → 路由表里压根没这条路径 → 用户访问时显示空白页。
+// 3. 把它注册为 builtin constant route 后，无论后端菜单数据格式如何，
+//    vue-router 启动时立即生效，名字固定为 'system-role'（连字符，无下划线），
+//    才能走 singleLevel 分支正确解析 layout.base$view.system_role。
+// ============================================================
+const SYSTEM_ROLE_ROUTE: CustomRoute = {
+  name: 'system-role',
+  path: '/system/role',
+  component: 'layout.base$view.system_role',
+  meta: {
+    title: 'system_role',
+    i18nKey: 'route.system_role',
+    icon: 'carbon:user-role',
+    constant: true,
+    hideInMenu: true,
+    keepAlive: true
+  }
+};
+
+// ============================================================
+// 20260812-企业微信服务页「应用」9 个图标 → 独立新窗口打开（无系统导航，纯内容）
+//
+// 技术要点：
+// 1) 必须注册为 builtin constant：vue-router 实例创建时立即生效，
+//    不依赖登录态 / 动态后端菜单（否则用户用 window.open 新窗口直达会 404）。
+// 2) name 必须用连字符、无下划线：transformElegantRoutesToVueRoutes 的
+//    singleLevel 分支判断 `!name.includes('_')`，只有这种情况下才会把
+//    component=`layout.xxx$view.xxx` 的 `$` 左右正确切分成 layout 和 view。
+//    若 name 有下划线，singleLevel 分支被跳过，会把 `layout.blank$view.xxx`
+//    当作不存在的 layout 名 → 路由不注册 → 404。
+// 3) component = 'layout.blank$view.<key>'：BlankLayout 不渲染侧边栏/顶栏，
+//    整页就是子组件内容，与用户对照的 /personnel/index 效果一致。
+// 4) path 前缀统一为 /svc/*：避免与 /system/role、/menu-admin/home、/app-classify、
+//    /system/system/temp/migrate/* 等已存在的 BaseLayout 版路由 path 冲突。
+// ============================================================
+const SVC_BASIC_ROUTE: CustomRoute = {
+  name: 'svc-basic',
+  path: '/svc/basic',
+  component: 'layout.blank$view.basic-settings',
+  meta: { title: '基础设置', constant: true, hideInMenu: true, keepAlive: false }
+};
+// 20260813-基础设置副本：/svc/basic-copy，供「系统监控」功能卡片新窗口打开。
+// 页面内容与 /svc/basic 一致（basic-settings-copy 视图），完全独立，
+// 后续修改副本页面不会影响原 /svc/basic。
+const SVC_BASIC_COPY_ROUTE: CustomRoute = {
+  name: 'svc-basic-copy',
+  path: '/svc/basic-copy',
+  component: 'layout.blank$view.basic-settings-copy',
+  meta: { title: '基础设置', constant: true, hideInMenu: true, keepAlive: false }
+};
+
+// ============================================================
+// 20260813-安全备份：/svc/backup
+// 由 wecom-services「安全备份」卡片 window.open 新窗口打开。
+// layout.blank + view.backup：纯内容页、无系统导航（与 /svc/basic 系列一致）。
+// view key `backup` 已在 extended-views 注册（@/views/_common/backup/index.vue）。
+// ============================================================
+const SVC_BACKUP_ROUTE: CustomRoute = {
+  name: 'svc-backup',
+  path: '/svc/backup',
+  component: 'layout.blank$view.backup',
+  meta: { title: '安全备份', constant: true, hideInMenu: true, keepAlive: false }
+};
+
+// ============================================================
+// 20260813-招标采购交易平台：/svc/bidding
+// 由服务页或其他入口 window.open 新窗口打开，展示招标采购平台演示页面。
+// layout.blank + view.bidding：纯内容页、无系统导航（与 /svc/basic 系列一致）。
+// view key `bidding` 已在 extended-views 注册（@/views/_common/bidding/index.vue）。
+// ============================================================
+const SVC_BIDDING_ROUTE: CustomRoute = {
+  name: 'svc-bidding',
+  path: '/svc/bidding',
+  component: 'layout.blank$view.bidding',
+  meta: { title: '招标采购交易平台', constant: true, hideInMenu: true, keepAlive: false }
+};
+
+// ============================================================
+// 20260813-系统监控菜单 → 纯内容监控页面（无系统导航，效果同 /personnel/index）
+//
+// basic-settings-copy 左侧菜单点击后，router.push 到这些路由直接打开对应监控页面。
+// 说明：
+// 1) 必须注册为 builtin constant：启动即注册，无需登录/后端菜单，直达不 404。
+// 2) name 用连字符、无下划线：transformElegantRoutesToVueRoutes 的 singleLevel
+//    分支（`!name.includes('_')`）才会正确切分 `layout.blank$view.xxx`，
+//    否则 `$` 右侧的 view 名不会被解析，路由不注册。
+// 3) component='layout.blank$view.<key>'：BlankLayout 不渲染侧边栏/顶栏，
+//    整页即子组件内容；view key 与 elegant imports 中已有组件一一对应，
+//    直接复用，无需新建页面文件。
+// 4) 不用 iframe：SPA 原生路由跳转，无 iframe 开销，页面也不带系统导航框架。
+// 5) path 统一 /svc/monitor/*，避免与带系统导航的原路由（/monitor/monitor/m/*、
+//    /workflow/monitor/*、/system/system/temp/migrate/*）冲突。
+// ============================================================
+const SVC_MONITOR_PERFORMANCE_ROUTE: CustomRoute = {
+  name: 'svc-monitor-performance',
+  path: '/svc/monitor/performance',
+  component: 'layout.blank$view.system_system_temp_migrate_performance',
+  meta: { title: '系统性能监控与优化管理', constant: true, hideInMenu: true, keepAlive: false }
+};
+const SVC_MONITOR_HEAP_ROUTE: CustomRoute = {
+  name: 'svc-monitor-heap',
+  path: '/svc/monitor/heap',
+  component: 'layout.blank$view.workflow_monitor_heap',
+  meta: { title: '堆内存监控', constant: true, hideInMenu: true, keepAlive: false }
+};
+const SVC_MONITOR_WEBSOCKET_ROUTE: CustomRoute = {
+  name: 'svc-monitor-websocket',
+  path: '/svc/monitor/websocket',
+  component: 'layout.blank$view.monitor_monitor_m_websocket',
+  meta: { title: 'WebSocket 连接监控', constant: true, hideInMenu: true, keepAlive: false }
+};
+const SVC_MONITOR_REDIS_CONSOLE_ROUTE: CustomRoute = {
+  name: 'svc-monitor-redis-console',
+  path: '/svc/monitor/redis-console',
+  component: 'layout.blank$view.monitor_monitor_m_redis',
+  meta: { title: 'Redis管理控制台', constant: true, hideInMenu: true, keepAlive: false }
+};
+const SVC_MONITOR_REDIS_CACHE_ROUTE: CustomRoute = {
+  name: 'svc-monitor-redis-cache',
+  path: '/svc/monitor/redis-cache',
+  component: 'layout.blank$view.monitor_monitor_m_cache',
+  meta: { title: 'Redis 缓存监控', constant: true, hideInMenu: true, keepAlive: false }
+};
+const SVC_MONITOR_RESOURCE_LEAK_ROUTE: CustomRoute = {
+  name: 'svc-monitor-resource-leak',
+  path: '/svc/monitor/resource-leak',
+  component: 'layout.blank$view.workflow_monitor_resource-leak',
+  meta: { title: '资源泄漏检测', constant: true, hideInMenu: true, keepAlive: false }
+};
+const SVC_MONITOR_OPERLOG_ROUTE: CustomRoute = {
+  name: 'svc-monitor-operlog',
+  path: '/svc/monitor/operlog',
+  component: 'layout.blank$view.monitor_monitor_m_operlog',
+  meta: { title: '操作日志', constant: true, hideInMenu: true, keepAlive: false }
+};
+const SVC_MONITOR_THREAD_ROUTE: CustomRoute = {
+  name: 'svc-monitor-thread',
+  path: '/svc/monitor/thread',
+  component: 'layout.blank$view.monitor_monitor_m_thread',
+  meta: { title: '线程管理', constant: true, hideInMenu: true, keepAlive: false }
+};
+const SVC_USER_ROUTE: CustomRoute = {
+  name: 'svc-user',
+  path: '/svc/user',
+  component: 'layout.blank$view.system_system_temp_migrate_user',
+  meta: { title: '用户管理', constant: true, hideInMenu: true, keepAlive: true }
+};
+const SVC_DEPT_ROUTE: CustomRoute = {
+  name: 'svc-dept',
+  path: '/svc/dept',
+  component: 'layout.blank$view.system_system_temp_migrate_dept',
+  meta: { title: '部门管理', constant: true, hideInMenu: true, keepAlive: true }
+};
+const SVC_ROLE_ROUTE: CustomRoute = {
+  name: 'svc-role',
+  path: '/svc/role',
+  component: 'layout.blank$view.system_role',
+  meta: { title: '角色管理', constant: true, hideInMenu: true, keepAlive: true }
+};
+const SVC_MENU_ROUTE: CustomRoute = {
+  name: 'svc-menu',
+  path: '/svc/menu',
+  component: 'layout.blank$view.menu-admin_home',
+  meta: { title: '菜单管理', constant: true, hideInMenu: true, keepAlive: true }
+};
+const SVC_DICT_ROUTE: CustomRoute = {
+  name: 'svc-dict',
+  path: '/svc/dict',
+  component: 'layout.blank$view.system_system_temp_migrate_dict',
+  meta: { title: '字典管理', constant: true, hideInMenu: true, keepAlive: true }
+};
+const SVC_POST_ROUTE: CustomRoute = {
+  name: 'svc-post',
+  path: '/svc/post',
+  component: 'layout.blank$view.system_system_temp_migrate_post',
+  meta: { title: '岗位管理', constant: true, hideInMenu: true, keepAlive: true }
+};
+const SVC_CONFIG_ROUTE: CustomRoute = {
+  name: 'svc-config',
+  path: '/svc/config',
+  component: 'layout.blank$view.system_system_temp_migrate_config',
+  meta: { title: '参数设置', constant: true, hideInMenu: true, keepAlive: true }
+};
+const SVC_CLASSIFY_ROUTE: CustomRoute = {
+  name: 'svc-classify',
+  path: '/svc/classify',
+  component: 'layout.blank$view.settings_app-classify',
+  meta: { title: '分类管理', constant: true, hideInMenu: true, keepAlive: true }
+};
+
+// ============================================================
+// 20260816-应用管理 / 业务管理 / 表单管理 空白布局直连
+// 由 wecom-services「应用管理/业务管理/表单管理」卡片新窗口打开。
+// 复用 elegant 自动生成的 view（app-admin / workflow_workflow_definition / formdesign），
+// layout.blank + /svc/* 前缀：纯内容页、无左侧菜单/顶栏/页签/面包屑，
+// 且不与原 BaseLayout 版菜单路由（/app-admin、/workflow/workflow/definition、
+// /formdesign）的 path 冲突。
+// ============================================================
+const SVC_APP_ADMIN_ROUTE: CustomRoute = {
+  name: 'svc-app-admin',
+  path: '/svc/app-admin',
+  component: 'layout.blank$view.app-admin',
+  meta: { title: '应用管理', constant: true, hideInMenu: true, keepAlive: false }
+};
+const SVC_WORKFLOW_DEFINITION_ROUTE: CustomRoute = {
+  name: 'svc-workflow-definition',
+  path: '/svc/workflow/definition',
+  component: 'layout.blank$view.workflow_workflow_definition',
+  meta: { title: '业务管理', constant: true, hideInMenu: true, keepAlive: false }
+};
+const SVC_FORMDESIGN_ROUTE: CustomRoute = {
+  name: 'svc-formdesign',
+  path: '/svc/formdesign',
+  component: 'layout.blank$view.formdesign',
+  meta: { title: '表单管理', constant: true, hideInMenu: true, keepAlive: false }
+};
+
+// ============================================================
+// 20260812-登录页面设置功能
+// 点击 wecom-services.vue「登录页面设置」卡片 → 新窗口打开 /svc/login-settings
+// 点设置页的「编辑」按钮 → 新窗口打开 /svc/login-editor/:templateId
+// name 用连字符无下划线 → singleLevel 分支正确解析 layout.blank$view.xxx
+// ============================================================
+const SVC_LOGIN_SETTINGS_ROUTE: CustomRoute = {
+  name: 'svc-login-settings',
+  path: '/svc/login-settings',
+  component: 'layout.blank$view.svc-login-settings',
+  meta: { title: '登录页面设置', constant: true, hideInMenu: true, keepAlive: false }
+};
+const SVC_LOGIN_EDITOR_ROUTE: CustomRoute = {
+  name: 'svc-login-editor',
+  path: '/svc/login-editor/:templateId',
+  component: 'layout.blank$view.svc-login-editor',
+  props: true,
+  meta: { title: '登录页面编辑器', constant: true, hideInMenu: true, keepAlive: false }
+};
+
+/** builtin routes, it must be constant and setup in vue-router */
+const builtinRoutes: CustomRoute[] = [
+  ROOT_ROUTE,
+  WORKFLOW_FORM_DETAIL_ROUTE,
+  SYSTEM_ROLE_ROUTE,
+  WECOM_TRAINING_ROUTE,
+  SVC_BASIC_ROUTE,
+  SVC_BASIC_COPY_ROUTE,
+  SVC_BACKUP_ROUTE,
+  SVC_BIDDING_ROUTE,
+  SVC_MONITOR_PERFORMANCE_ROUTE,
+  SVC_MONITOR_HEAP_ROUTE,
+  SVC_MONITOR_WEBSOCKET_ROUTE,
+  SVC_MONITOR_REDIS_CONSOLE_ROUTE,
+  SVC_MONITOR_REDIS_CACHE_ROUTE,
+  SVC_MONITOR_RESOURCE_LEAK_ROUTE,
+  SVC_MONITOR_OPERLOG_ROUTE,
+  SVC_MONITOR_THREAD_ROUTE,
+  SVC_USER_ROUTE,
+  SVC_DEPT_ROUTE,
+  SVC_ROLE_ROUTE,
+  SVC_MENU_ROUTE,
+  SVC_DICT_ROUTE,
+  SVC_POST_ROUTE,
+  SVC_CONFIG_ROUTE,
+  SVC_CLASSIFY_ROUTE,
+  SVC_APP_ADMIN_ROUTE,
+  SVC_WORKFLOW_DEFINITION_ROUTE,
+  SVC_FORMDESIGN_ROUTE,
+  SVC_LOGIN_SETTINGS_ROUTE,
+  SVC_LOGIN_EDITOR_ROUTE,
+  NOT_FOUND_ROUTE,
+  NO_PERMISSION_ROUTE
+];
+
+/** 合并 elegant 自动生成的 views 与手工注册的 extendedViews */
+const allViews = { ...elegantViews, ...extendedViews };
+
+/** create builtin vue routes */
+export function createBuiltinVueRoutes() {
+  return transformElegantRoutesToVueRoutes(builtinRoutes, layouts, allViews);
+}

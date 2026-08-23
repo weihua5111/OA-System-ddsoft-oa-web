@@ -1,0 +1,330 @@
+﻿<script setup lang="ts">
+import { reactive, ref, onMounted } from 'vue';
+import {
+  NCard,
+  NGrid,
+  NGi,
+  NForm,
+  NFormItem,
+  NInput,
+  NSwitch,
+  NButton,
+  NSpace,
+  NSpin,
+  NTabs,
+  NTabPane,
+  NImage,
+  NImageGroup,
+  NAlert,
+  NColorPicker
+} from 'naive-ui';
+import { $t } from '@/locales';
+import { fetchGetSystemConfig, fetchSaveBrowserTitle, fetchSaveAppLogo } from '@/service/api/system/personal-setting';
+
+defineOptions({
+  name: 'LoginPageSetting'
+});
+
+const loading = ref(false);
+const saving = ref(false);
+const logoUploading = ref(false);
+
+// 登录页样式
+const loginStyleData = reactive({
+  loginBackgroundColor: '#ffffff',
+  loginBackgroundImage: '',
+  loginLogo: '',
+  loginLogoPreview: '',
+  loginTitle: '',
+  loginSubtitle: '',
+  loginFooterText: '',
+  enableRegister: true,
+  enableForgotPassword: true,
+  enableSocialLogin: false,
+  loginPageSkin: 'default', // default | custom | gradient
+  customSkinBgColor: '#1890ff',
+  customSkinTextColor: '#ffffff'
+});
+
+// 登录页背景图
+const loginBgData = reactive({
+  backgroundImage: '',
+  backgroundImagePreview: '',
+  backgroundOpacity: 100,
+  backgroundRepeat: 'no-repeat', // no-repeat | repeat | repeat-x | repeat-y
+  backgroundSize: 'cover', // cover | contain | 100% 100%
+  carouselList: [] as any[]
+});
+
+// 公司信息
+const companyData = reactive({
+  companyName: '',
+  companyLogo: '',
+  companyLogoPreview: '',
+  companyWebsite: '',
+  companyDesc: ''
+});
+
+async function loadData() {
+  loading.value = true;
+  try {
+    const { data, error } = await fetchGetSystemConfig();
+    if (!error && data) {
+      if (data.loginBackgroundColor) loginStyleData.loginBackgroundColor = data.loginBackgroundColor;
+      if (data.loginBackgroundImage) {
+        loginStyleData.loginBackgroundImage = data.loginBackgroundImage;
+        loginBgData.backgroundImagePreview = `/api/file/download?filePath=${data.loginBackgroundImage}`;
+      }
+      if (data.loginLogo) {
+        loginStyleData.loginLogo = data.loginLogo;
+        loginStyleData.loginLogoPreview = `/api/file/download?filePath=${data.loginLogo}`;
+      }
+      if (data.loginTitle) loginStyleData.loginTitle = data.loginTitle;
+      if (data.loginSubtitle) loginStyleData.loginSubtitle = data.loginSubtitle;
+      if (data.loginFooterText) loginStyleData.loginFooterText = data.loginFooterText;
+      if (data.enableRegister !== undefined) loginStyleData.enableRegister = data.enableRegister === '1';
+      if (data.enableForgotPassword !== undefined) loginStyleData.enableForgotPassword = data.enableForgotPassword === '1';
+      if (data.enableSocialLogin !== undefined) loginStyleData.enableSocialLogin = data.enableSocialLogin === '1';
+      if (data.loginPageSkin) loginStyleData.loginPageSkin = data.loginPageSkin;
+      if (data.customSkinBgColor) loginStyleData.customSkinBgColor = data.customSkinBgColor;
+      if (data.customSkinTextColor) loginStyleData.customSkinTextColor = data.customSkinTextColor;
+      if (data.companyName) companyData.companyName = data.companyName;
+      if (data.companyLogo) {
+        companyData.companyLogo = data.companyLogo;
+        companyData.companyLogoPreview = `/api/file/download?filePath=${data.companyLogo}`;
+      }
+      if (data.companyWebsite) companyData.companyWebsite = data.companyWebsite;
+      if (data.companyDesc) companyData.companyDesc = data.companyDesc;
+      if (data.carouselList) loginBgData.carouselList = data.carouselList;
+    }
+  } finally {
+    loading.value = false;
+  }
+}
+
+async function handleSaveLoginStyle() {
+  saving.value = true;
+  try {
+    const { error } = await fetchSaveBrowserTitle({
+      systemTitle: loginStyleData.loginTitle,
+      systemTitleIcon: loginStyleData.loginLogo
+    } as any);
+    if (!error) window.$message?.success($t('common.saveSuccess'));
+  } finally {
+    saving.value = false;
+  }
+}
+
+async function handleSaveAppLogo() {
+  saving.value = true;
+  try {
+    const { error } = await fetchSaveAppLogo({ loginIcon: loginStyleData.loginLogo });
+    if (!error) window.$message?.success($t('common.saveSuccess'));
+  } finally {
+    saving.value = false;
+  }
+}
+
+async function handleUploadLogo(file: File, target: 'loginLogo' | 'companyLogo') {
+  logoUploading.value = true;
+  const formData = new FormData();
+  formData.append('file', file);
+  try {
+    const res = await fetch('/api/file/upload', { method: 'POST', body: formData });
+    const result = await res.json();
+    if (result.code === 0 || result.code === 200) {
+      const path = result.data?.path || result.data?.url || result.data;
+      if (target === 'loginLogo') {
+        loginStyleData.loginLogo = path;
+        loginStyleData.loginLogoPreview = `/api/file/download?filePath=${path}`;
+      } else {
+        companyData.companyLogo = path;
+        companyData.companyLogoPreview = `/api/file/download?filePath=${path}`;
+      }
+      window.$message?.success($t('common.uploadSuccess'));
+    }
+  } catch {
+    window.$message?.error($t('common.uploadFailed'));
+  } finally {
+    logoUploading.value = false;
+  }
+}
+
+async function handleSaveCompany() {
+  saving.value = true;
+  try {
+    const { error } = await fetchGetSystemConfig();
+    if (!error) window.$message?.success($t('common.saveSuccess'));
+  } finally {
+    saving.value = false;
+  }
+}
+
+onMounted(() => {
+  loadData();
+});
+</script>
+
+<template>
+  <NSpin :show="loading">
+    <NTabs type="line" animated>
+      <NTabPane :tab="$t('page.personalSetting.login.style')" name="style">
+        <NCard :bordered="false" size="small">
+          <NGrid :cols="3" :x-gap="24" :y-gap="16">
+            <NGi>
+              <NFormItem :label="$t('page.personalSetting.login.backgroundColor')">
+                <NColorPicker v-model:value="loginStyleData.loginBackgroundColor" :swatches="['#ffffff', '#f0f2f5', '#001529', '#1890ff']" />
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem :label="$t('page.personalSetting.login.skin')">
+                <NSelect
+                  v-model:value="loginStyleData.loginPageSkin"
+                  :options="[
+                    { label: $t('page.personalSetting.login.skinDefault'), value: 'default' },
+                    { label: $t('page.personalSetting.login.skinCustom'), value: 'custom' },
+                    { label: $t('page.personalSetting.login.skinGradient'), value: 'gradient' }
+                  ]"
+                  class="w-150px"
+                />
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem :label="$t('page.personalSetting.login.bgColor')">
+                <NColorPicker v-model:value="loginStyleData.customSkinBgColor" />
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem :label="$t('page.personalSetting.login.textColor')">
+                <NColorPicker v-model:value="loginStyleData.customSkinTextColor" />
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem :label="$t('page.personalSetting.login.enableRegister')">
+                <NSwitch v-model:value="loginStyleData.enableRegister" />
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem :label="$t('page.personalSetting.login.enableForgot')">
+                <NSwitch v-model:value="loginStyleData.enableForgotPassword" />
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem :label="$t('page.personalSetting.login.enableSocial')">
+                <NSwitch v-model:value="loginStyleData.enableSocialLogin" />
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem :label="$t('page.personalSetting.login.title')">
+                <NInput v-model:value="loginStyleData.loginTitle" :placeholder="$t('page.personalSetting.login.titlePlaceholder')" class="w-200px" />
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem :label="$t('page.personalSetting.login.subtitle')">
+                <NInput v-model:value="loginStyleData.loginSubtitle" :placeholder="$t('page.personalSetting.login.subtitlePlaceholder')" class="w-200px" />
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem :label="$t('page.personalSetting.login.footerText')">
+                <NInput v-model:value="loginStyleData.loginFooterText" :placeholder="$t('page.personalSetting.login.footerPlaceholder')" class="w-200px" />
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NFormItem :label="$t('page.personalSetting.login.logo')">
+                <NInput v-model:value="loginStyleData.loginLogo" :placeholder="$t('page.personalSetting.login.logoPlaceholder')" class="w-200px" />
+                <NImage
+                  v-if="loginStyleData.loginLogoPreview"
+                  :src="loginStyleData.loginLogoPreview"
+                  width="40"
+                  height="40"
+                  class="ml-8px border border-radius-4px"
+                />
+              </NFormItem>
+            </NGi>
+            <NGi>
+              <NButton type="primary" @click="handleSaveLoginStyle" :loading="saving">
+                {{ $t('common.save') }}
+              </NButton>
+            </NGi>
+          </NGrid>
+        </NCard>
+      </NTabPane>
+
+      <NTabPane :tab="$t('page.personalSetting.login.background')" name="background">
+        <NCard :bordered="false" size="small">
+          <NForm :label-width="140" :y-gap="16">
+            <NFormItem :label="$t('page.personalSetting.login.bgImage')">
+              <NInput v-model:value="loginBgData.backgroundImage" :placeholder="$t('page.personalSetting.login.bgImagePlaceholder')" class="w-400px" />
+              <NImage
+                v-if="loginBgData.backgroundImagePreview"
+                :src="loginBgData.backgroundImagePreview"
+                width="60"
+                height="40"
+                class="ml-8px border border-radius-4px"
+              />
+            </NFormItem>
+            <NFormItem :label="$t('page.personalSetting.login.bgRepeat')">
+              <NSelect
+                v-model:value="loginBgData.backgroundRepeat"
+                :options="[
+                  { label: $t('page.personalSetting.login.noRepeat'), value: 'no-repeat' },
+                  { label: $t('page.personalSetting.login.repeatAll'), value: 'repeat' },
+                  { label: $t('page.personalSetting.login.repeatX'), value: 'repeat-x' },
+                  { label: $t('page.personalSetting.login.repeatY'), value: 'repeat-y' }
+                ]"
+                class="w-150px"
+              />
+            </NFormItem>
+            <NFormItem :label="$t('page.personalSetting.login.bgSize')">
+              <NSelect
+                v-model:value="loginBgData.backgroundSize"
+                :options="[
+                  { label: 'Cover', value: 'cover' },
+                  { label: 'Contain', value: 'contain' },
+                  { label: '100% 100%', value: '100% 100%' }
+                ]"
+                class="w-150px"
+              />
+            </NFormItem>
+            <NFormItem>
+              <NButton type="primary" @click="handleSaveLoginStyle" :loading="saving">
+                {{ $t('common.save') }}
+              </NButton>
+            </NFormItem>
+          </NForm>
+        </NCard>
+      </NTabPane>
+
+      <NTabPane :tab="$t('page.personalSetting.login.companyInfo')" name="company">
+        <NCard :bordered="false" size="small">
+          <NForm :label-width="120" :y-gap="16">
+            <NFormItem :label="$t('page.personalSetting.login.companyName')">
+              <NInput v-model:value="companyData.companyName" class="w-300px" />
+            </NFormItem>
+            <NFormItem :label="$t('page.personalSetting.login.companyLogo')">
+              <NInput v-model:value="companyData.companyLogo" class="w-300px" />
+              <NImage
+                v-if="companyData.companyLogoPreview"
+                :src="companyData.companyLogoPreview"
+                width="40"
+                height="40"
+                class="ml-8px border border-radius-4px"
+              />
+            </NFormItem>
+            <NFormItem :label="$t('page.personalSetting.login.companyWebsite')">
+              <NInput v-model:value="companyData.companyWebsite" class="w-300px" />
+            </NFormItem>
+            <NFormItem :label="$t('page.personalSetting.login.companyDesc')">
+              <NInput v-model:value="companyData.companyDesc" type="textarea" :rows="3" class="w-400px" />
+            </NFormItem>
+            <NFormItem>
+              <NButton type="primary" @click="handleSaveCompany" :loading="saving">
+                {{ $t('common.save') }}
+              </NButton>
+            </NFormItem>
+          </NForm>
+        </NCard>
+      </NTabPane>
+    </NTabs>
+  </NSpin>
+</template>

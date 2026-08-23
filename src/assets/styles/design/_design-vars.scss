@@ -1,0 +1,6 @@
+/**
+ * 20260327-陈伟华-设计器 SCSS 全局变量入口
+ * 被 vite.config.ts 的 additionalData 注入到所有 SCSS 文件
+ */
+@forward "@/views/design/assets/style/variable.scss";
+@forward "@/views/design/assets/style/mixin.scss";

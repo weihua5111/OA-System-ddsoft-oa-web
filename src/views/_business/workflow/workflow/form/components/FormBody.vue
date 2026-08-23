@@ -1,0 +1,1532 @@
+<script setup lang="ts">
+/**
+ * 流程详情页 - 主体内容组件（表单 + 意见反馈 + 公共附件 + 相关数据）
+ * 与旧前端 StepFormDetails 的 frmbody 区段对齐
+ *
+ * 表单渲染说明（2026-08-01 重构）：
+ * - 业务表单统一由 FormCreateRenderer 用 form-create 运行时渲染，与设计器预览 100% 一致
+ * - 系统表单（formType=system）走 iframe（沙箱防 XSS）
+ * - 原 DynamicForm.vue 已彻底移除（简化版 naive-ui 组件，与设计器渲染差异大）
+ */
+import { computed, defineOptions, markRaw, ref, toRaw, watch } from 'vue';
+import {
+  NCard,
+  NButton,
+  NSpace,
+  NTag,
+  NEmpty,
+  NDivider,
+  NInput,
+  NSelect,
+  NCheckbox,
+  NCheckboxGroup,
+  NRadioGroup,
+  NRadio,
+  NRate,
+  NUpload,
+  NAvatar,
+  NIcon,
+  NTooltip,
+  NPopover,
+  NTabs,
+  NTabPane,
+  NConfigProvider,
+  useMessage
+} from 'naive-ui';
+import type { UploadFileInfo } from 'naive-ui';
+import { Icon } from '@iconify/vue';
+import type {
+  FlowProfile,
+  FlowStep,
+  FlowOpinionItem,
+  FlowAttachmentItem,
+  FlowRelatedDataItem
+} from '@/service/api/workflow/types';
+import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
+import { fetchLoadFormData } from '@/service/api/workflow';
+// FormCreateRenderer 用 form-create 运行时渲染，与设计器预览页 100% 一致
+import FormCreateRenderer from './FormCreateRenderer.vue';
+import { getAuthorization } from '@/service/request/shared';
+import { useAuthStore } from '@/store/modules/auth';
+import { getLoginUser } from '@/utils/sso';
+
+defineOptions({ name: 'WorkflowFormBody' });
+
+const message = useMessage();
+
+const props = defineProps<{
+  profile: FlowProfile | null;
+  readOnly: boolean;
+  holdUpStatus: number;
+  showStepFlag: boolean;
+  showPublicAttFlag: boolean;
+  showRelatedDataFlag: boolean;
+  showOpinionFlag: boolean;
+  opinionStyle: number;
+  pcFormTitleShowFlag: boolean;
+  formWith: number;
+  publicFileWith: number;
+  opinionWith: number;
+  opinionRequired: boolean;
+  requiredOption: boolean;
+  agreeRequired: boolean;
+  disagreeRequired: boolean;
+  showQuick: boolean;
+  showAgree: boolean;
+  showEvaluate: boolean;
+  /**
+   * 20260720-新增：表单拼接表数据（splicingList）。
+   * 由 detail.vue 加载并传入；空数组时 FormBody 不渲染拼接区。
+   * 结构：[{ tableName, label, columns:[{field, label, type, width}], rows:[...] }]
+   */
+  splicingList?: any[];
+  /**
+   * 20260720-新增：当前步骤是否隐藏表单（hideFormFlag）。
+   * 步骤级控制，对齐旧前端 hideFormFlag 字段。
+   */
+  hideFormFlag?: boolean;
+  opinionList: FlowOpinionItem[];
+  opinionLoading: boolean;
+  attachmentList: FlowAttachmentItem[];
+  attachmentLoading: boolean;
+  relatedDataList: FlowRelatedDataItem[];
+  currentStep: FlowStep | null;
+  /**
+   * 20260801-新增：当前流程是否允许"已办后补意见"。
+   * 后端 profile.backupOpinionAbled（值 0/1，默认 1）。当用户访问一个【已办】步骤
+   * （currentStep.status === 'completed'），只有该字段为 true 时才能再次提交意见。
+   * 对齐步骤配置中"允许后补意见"复选框（backUpOpinionAbled）。
+   */
+  allowBackupOpinion?: boolean;
+  opinionTxt: string;
+  /**
+   * 审批结果。
+   * 设计为数组是为了兼容 NCheckboxGroup 多选语义（同意/不同意/弃权可能多选）。
+   * 历史实现误声明为 number，但 detail.vue 传的是 (string|number)[]，导致 Vue
+   * prop 类型校验 warning。统一为数组类型。
+   */
+  approvalResult: (string | number)[];
+  quickOpinionOptions: { value: string; label: string }[];
+  /**
+   * 已上传文件列表。
+   * 字段对齐 Naive UI NUpload 原生 UploadFileInfo（直接复用其类型）。
+   * 修复 20260716：原先定义为 {key, title, status?, url?} 与 NUpload 字段不匹配（缺 id，多 title），
+   * 导致已上传文件回传 :file-list 后 NUpload 失去文件跟踪能力（文件名重复、删除按钮失效、
+   * 进度条异常）。detail.vue 端映射已同步改为 id/name。
+   */
+  fileList: UploadFileInfo[];
+  opinionListUnfold: boolean;
+  opinionEditUnfold: boolean;
+  publicAttUnfold: boolean;
+  relevantDataUnfold: boolean;
+  curStepName: string;
+}>();
+
+const emit = defineEmits<{
+  'toggle-opinion-list': [];
+  'toggle-opinion-edit': [];
+  'toggle-public-att': [];
+  'toggle-relevant-data': [];
+  'submit-opinion': [];
+  'quick-opinion-select': [v: string];
+  'update:opinionTxt': [v: string];
+  'update:approvalResult': [v: (string | number)[]];
+  'att-download': [att: FlowAttachmentItem];
+  'att-remove': [att: FlowAttachmentItem];
+  'att-read': [att: FlowAttachmentItem];
+  'att-edit': [att: FlowAttachmentItem];
+  'upload-change': [data: { fileList: any[] }];
+  'upload-submit': [];
+  // 20260801-新增：相关数据添加请求 → detail.vue 调 getDataList(2) 打开 DataSelector
+  'add-relevant-data': [];
+  // 20260801-新增：相关数据删除请求 → detail.vue 调 removeRelevantData
+  'remove-relevant-data': [index: number];
+  // 20260801-调试面板：上报加载请求/响应给 detail.vue
+  'diag-load': [payload: { req: Record<string, any>; res: Record<string, any> }];
+}>();
+
+const FALLBACK_AVATAR = '/image/touxiang.svg';
+const formhost = '/api';
+
+function onAvatarError(e: Event) {
+  const t = e.target as HTMLImageElement;
+  if (!t?.src || t.src.includes(FALLBACK_AVATAR)) return;
+  t.src = FALLBACK_AVATAR;
+}
+
+function avatarSrc(path?: string): string {
+  if (!path) return FALLBACK_AVATAR;
+  if (path.startsWith('http') || path.startsWith('/image/')) return path;
+  return `${formhost}${path.startsWith('/') ? path : '/' + path}`;
+}
+
+// 20260721-修复：所有 props.list 类型字段在访问 .length 前用 ?? [] 兜底，
+// 防止父组件（detail.vue）首次渲染或 API 失败时传 undefined 触发
+// "Cannot read properties of undefined (reading 'length')" 渲染崩溃。
+const safeOpinionList = computed<any[]>(() => props.opinionList ?? []);
+const safeAttachmentList = computed<any[]>(() => props.attachmentList ?? []);
+const safeRelatedDataList = computed<any[]>(() => props.relatedDataList ?? []);
+const safeFileList = computed<any[]>(() => props.fileList ?? []);
+const safeSplicingList = computed<any[]>(() => props.splicingList ?? []);
+
+const safeApprovalResult = computed<(string | number)[]>(() => props.approvalResult ?? []);
+
+// 是否显示意见列表
+// 20260801-修复：只读状态（已结束 / 已办 / 非待办步骤）下，如果没有任何意见记录就完全不渲染整个区块，
+// 避免出现"意见反馈 / 暂无意见"的空块头占用屏幕空间；只有真的有数据时才显示（让用户能看到历史意见）。
+// 待办时维持原逻辑：showOpinionFlag 为 true 即显示，便于用户提交意见。
+const showOpinionListSection = computed(() => {
+  if (isReadOnlyState.value) {
+    return safeOpinionList.value.length > 0;
+  }
+  return props.showOpinionFlag || safeOpinionList.value.length > 0;
+});
+
+// 是否显示意见编辑
+const showOpinionEditSection = computed(() => {
+  // 20260801-修复：流程已结束（status 3/9/99）时不显示意见编辑区。
+  // 之前的判定只看了 readOnly / showOpinionFlag / holdUpStatus，
+  // 流程结束后虽然 readOnly 通常会变 true，但旧数据/旧流程可能没设，导致用户仍可继续提交意见。
+  // 与 detail.vue 中 _isEnded 判断一致：p.status === 3 || p.status === 9 || p.status === 99
+  const profileStatus = (props.profile as any)?.status;
+  const isEnded = profileStatus === 3 || profileStatus === 9 || profileStatus === 99;
+  if (isEnded) return false;
+  if (props.readOnly || !props.showOpinionFlag || props.holdUpStatus === 1) return false;
+
+  // 20260801-新增：已办状态下默认禁止输入意见，除非"允许后补意见"开关为 true。
+  // 用户诉求：不是我待办的步骤也不能输入意见，但允许后补时除外。
+  // 步骤状态来自 currentStep（由 detail.vue 传入，与 activeStepIdx 同步）：
+  //   - 'process'  → 我正在办（待办）→ 允许（'current' 兜底旧接口）
+  //   - 'finish'/'completed' → 已办 → 默认禁止，allowBackupOpinion=true 时允许
+  //   - 'wait'/'pending' / 'skipped' / 'rejected' → 不是我能办的 → 禁止
+  // 20260802-修复：后端实际返回 'finish' 而不是 'completed'，用 finish 判定已办更准确。
+  const stepStatus = props.currentStep?.status as string | undefined;
+  if (stepStatus === 'finish' || stepStatus === 'completed') {
+    return !!props.allowBackupOpinion;
+  }
+  if (stepStatus && stepStatus !== 'process' && stepStatus !== 'current') {
+    return false;
+  }
+  return true;
+});
+
+/**
+ * 20260801-新增：本步骤可"新建/编辑"公共附件、相关数据等的统一开关。
+ * 判定规则与 showOpinionEditSection 一致（但不带 showOpinionFlag 限制，
+ * 因为公共附件 / 相关数据是独立模块，受它们自己的 showPublicAttFlag / showRelatedDataFlag 控制）。
+ *   - 流程已结束 → 全部只读
+ *   - 流程挂起 → 全部只读
+ *   - readOnly=true → 只读
+ *   - 当前步骤非 current（不是待办）→ 只读（公共附件/相关数据没有"后补"概念）
+ */
+const canEditStepData = computed(() => {
+  const profileStatus = (props.profile as any)?.status;
+  const isEnded = profileStatus === 3 || profileStatus === 9 || profileStatus === 99;
+  if (isEnded) return false;
+  if (props.readOnly || props.holdUpStatus === 1) return false;
+  const stepStatus = props.currentStep?.status as string | undefined;
+  // 20260802-修复：后端 buildStepsForFrontend() 返回 status='process'/'finish'/'wait'，
+  //   之前写成 'current' 导致 canEditStepData 永远 false，待办人无法新建/编辑附件/相关数据。
+  // 兼容：'current' 也算待办（兜底旧接口）。
+  return stepStatus === 'process' || stepStatus === 'current';
+});
+
+/**
+ * 20260801-新增：当前是否为"只读展示"状态。
+ * 用于控制"无内容时不渲染空块头"。
+ * - 流程已结束（status 3/9/99）→ true
+ * - 流程挂起（holdUpStatus === 1）→ true
+ * - readOnly=true → true
+ * - 当前步骤不是 current（已办/未到/驳回/跳过）→ true
+ * - 其它（待办中）→ false
+ */
+const isReadOnlyState = computed(() => {
+  const profileStatus = (props.profile as any)?.status;
+  const isEnded = profileStatus === 3 || profileStatus === 9 || profileStatus === 99;
+  if (isEnded) return true;
+  if (props.readOnly || props.holdUpStatus === 1) return true;
+  const stepStatus = props.currentStep?.status as string | undefined;
+  // 20260802-修复：后端实际返回 'process'/'finish'/'wait'，与 detail.canEditStepData 保持一致。
+  // 'process'（或兜底 'current'）= 待办中 → 非只读；其他都视为只读展示态。
+  return stepStatus !== 'process' && stepStatus !== 'current';
+});
+
+// 意见显示（与旧前端 getstatustyle 一致）
+function getStarAliasColorStyle(color: any) {
+  const map: Record<string, string> = {
+    '0': 'color:#0376F5;background:rgba(239,244,255,1)',
+    '1': 'color:#52C41A',
+    '2': 'color:#96A8C7;background:rgba(239,246,254,1)'
+  };
+  return map[String(color ?? '')] || 'color:#0376F6';
+}
+
+function getApprovalResultText(result?: number) {
+  if (result === 1) return '【同意】';
+  if (result === 2) return '【不同意】';
+  return '';
+}
+
+function getOpinionTypeText(type?: number) {
+  if (type === 2) return '【补交意见】';
+  if (type === 3) return '【已跳过补交意见】';
+  return '';
+}
+
+function getForceStatusText(status?: number) {
+  return status === 1 ? '【会签强制提交】' : '';
+}
+
+function formatDate(d?: string) {
+  return d || '-';
+}
+
+function downloadAtt(att: FlowAttachmentItem) {
+  emit('att-download', att);
+}
+
+function removeAtt(att: FlowAttachmentItem) {
+  emit('att-remove', att);
+}
+
+function readAtt(att: FlowAttachmentItem) {
+  emit('att-read', att);
+}
+
+function editAtt(att: FlowAttachmentItem) {
+  emit('att-edit', att);
+}
+
+/**
+ * 20260729-修复：source 区分公共附件 vs 意见附件。
+ * - public：上传到 /flowengine/file/upload 后，detail.vue 直接调 addattach 入库公共附件表，无需走 opiattaches。
+ * - opinion：上传到 /flowengine/file/upload 后，详情页把它临时存到 opiattaches 等待提交意见时落库。
+ * 之前 source 缺失导致公共附件上传的内容被 detail.vue 当作意见附件累加到 opiattaches，UI 错乱。
+ */
+function onUploadChange(opt: { fileList: any[] }, source: 'public' | 'opinion') {
+  emit('upload-change', { ...opt, source });
+}
+
+/**
+ * 20260729-修复：自定义上传请求，绕开 NUpload 内置 XHR 不能保证上传时携带最新 token 的问题。
+ * - 后端：FlowEngineFileController.upload（POST /flowengine/file/upload?module=xxx）
+ * - 入参：multipart/form-data，字段名 file
+ * - 响应：R.ok({data: {url, filename, originalFilename, fileSize, contentType, suffix, module, ...}})
+ *
+ * NUpload 的 onFinish 必须传一个对象 {url: '...'...}，所以解析 data 后构造虚拟响应。
+ */
+interface UploadCustomRequestOptions {
+  file: { file?: File; name: string; id?: string };
+  data?: Record<string, string>;
+  headers?: Record<string, string>;
+  action: string;
+  onProgress?: (e: { percent: number }) => void;
+  onFinish: () => void;
+  onError: () => void;
+}
+
+async function handleUpload(options: UploadCustomRequestOptions) {
+  const { file, action, onProgress, onFinish, onError } = options;
+  const fileObj = file.file;
+  if (!fileObj) {
+    onError();
+    return;
+  }
+
+  const formData = new FormData();
+  formData.append('file', fileObj);
+
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST', action);
+
+  // 20260729-修复：必须带 Authorization（Sa-Token Bearer 模式）
+  const auth = getAuthorization();
+  if (auth) {
+    xhr.setRequestHeader('Authorization', auth);
+  }
+  // 多带 X-User-Id 兜底（与其他接口一致）
+  try {
+    const authStore = useAuthStore();
+    let loginUserId: any = authStore.userInfo?.user?.userId;
+    if (loginUserId == null) {
+      loginUserId = getLoginUser()?.userId;
+    }
+    if (loginUserId != null && loginUserId !== '') {
+      xhr.setRequestHeader('X-User-Id', String(loginUserId));
+    }
+  } catch {
+    // 静默忽略，不影响上传
+  }
+
+  xhr.upload.onprogress = (e) => {
+    if (e.lengthComputable) {
+      onProgress?.({ percent: Math.round((e.loaded / e.total) * 100) });
+    }
+  };
+
+  xhr.onload = () => {
+    if (xhr.status >= 200 && xhr.status < 300) {
+      try {
+        const resp = JSON.parse(xhr.responseText);
+        // R.ok 包装：{code, msg, data: {...}}; transform 已剥包装，但 NUpload XHR 拿不到 transform
+        // 所以这里直接读 resp.data。
+        const dataObj = resp?.data || resp;
+        const fileUrl = dataObj?.url || dataObj?.relativeUrl || dataObj?.relativePath || '';
+        if (!fileUrl) {
+          console.error('[handleUpload] 上传成功但响应缺 url:', resp);
+          message.error(resp?.msg || '上传成功但响应缺 url');
+          onError();
+          return;
+        }
+        // 20260729-修复：custom-request 模式下 NUpload 不会把 xhr.responseText 自动注入到 file.response。
+        // 直接把响应数据挂到 file 对象上，让 onOpinionUploadChange 通过 f.url / f.response.data.url 都能拿到。
+        // file 是 NUpload 内部的 UploadFileInfo 引用对象，可写属性会同步到 onChange 的 fileList。
+        (file as any).url = fileUrl;
+        (file as any).response = resp;
+        onFinish();
+      } catch (e) {
+        console.error('[handleUpload] parse response failed:', e, xhr.responseText);
+        message.error('上传成功但响应解析失败');
+        onError();
+      }
+    } else {
+      console.error('[handleUpload] HTTP error:', xhr.status, xhr.responseText);
+      // 把后端 msg 透传出来，便于排查
+      let backendMsg = '';
+      try {
+        backendMsg = JSON.parse(xhr.responseText)?.msg || '';
+      } catch {
+        // ignore
+      }
+      message.error(backendMsg || `上传失败 (HTTP ${xhr.status})`);
+      onError();
+    }
+  };
+
+  xhr.onerror = () => {
+    console.error('[handleUpload] network error');
+    message.error('网络错误，上传失败');
+    onError();
+  };
+
+  xhr.send(formData);
+}
+
+/**
+ * 20260721-新增：系统表单 iframe 加载失败提示。
+ * 20260801-变更：移除"降级为 DynamicForm"（DynamicForm 已彻底删除），改为提示用户。
+ */
+function onSystemFormError() {
+  console.warn('[FormBody] 系统表单 iframe 加载失败');
+  message.warning('系统表单加载失败，请联系管理员检查表单 URL');
+}
+
+// 20260729-修复：上传接口走 Sa-Token 鉴权（FlowEngineFileController 标了 @SaCheckLogin），
+// 必须带 Authorization；之前是空字符串导致 401/500 等一系列未知异常。
+// 用 ref：模板上 :headers 需要对象引用，computed 不靠谱（NUpload 仅上传时读）。
+const uploadHeaders = ref<Record<string, string>>({ Authorization: '' });
+
+// 20260729-对齐项目规范 doc/FILE_UPLOAD_GUIDE.md：
+//   - 统一上传接口：POST /flowengine/file/upload?module=xxx
+//   - 统一模块常量：FlowEngineFileUploadUtils.MODULE_WORKFLOW = "workflow"
+//   - 统一响应：R.ok({data: {url, filename, originalFilename, fileSize, contentType, suffix, module, yearMonth, relativePath}})
+//   - 统一鉴权：Sa-Token Bearer（Authorization header）+ X-User-Id 头
+// 20260729-废弃：之前的 '/flowengine/file/upload?module=procstepopi'、'/admin/common/upload?direName=*'，
+//   目前已统一到 module=workflow，由 relativePath 区分业务（workflow/2026-07/xxx）。
+const uploadUrl = '/flowengine/file/upload?module=workflow';
+
+// 在每次上传触发前刷新 token，避免 SSO 异步登录后 token 还没更新
+function refreshUploadHeaders() {
+  uploadHeaders.value = { Authorization: getAuthorization() || '' };
+}
+
+// 折叠图标
+const foldDown = 'material-symbols:expand-more';
+const foldUp = 'material-symbols:expand-less';
+
+/**
+ * 20260721-新增：判断 formUrl 是否安全可用（用于 iframe src）。
+ * - 拒绝 javascript: / data: 等危险 scheme
+ * - 允许 http/https/相对路径
+ * 未知/空值返回空串，调用方应走 form-create 渲染。
+ */
+function safeFormUrl(url: any): string {
+  if (!url || typeof url !== 'string') return '';
+  const trimmed = url.trim();
+  if (!trimmed) return '';
+  const lower = trimmed.toLowerCase();
+  if (lower.startsWith('javascript:') || lower.startsWith('data:text/html')) return '';
+  return trimmed;
+}
+
+// ============== 表单多 tabs 渲染（20260720 新增，对齐旧前端 spliceStepFormList/moreForms）==============
+// profile.formConfig.formList 存在时按 tabs 切换；否则降级为单表单渲染（兼容旧版）
+const formList = computed<any[]>(() => {
+  // 20260721-修复：profile 可能为 null（首次加载时），formConfig 也可能 undefined；
+  // 模板 render 函数在 computed 返回前就会执行读取，任一环 undefined 都抛 "Cannot read properties of undefined (reading 'length')"。
+  const cfg: any = props.profile?.formConfig;
+  if (!cfg || !Array.isArray(cfg.formList) || cfg.formList.length === 0) return [];
+  // 20260721-健壮性：过滤 null/formId 和 formName 都为空的项；统一添加 tabKey 用于 NTabs name。
+  const filtered = cfg.formList.filter((f: any) => f && (f.formId || f.formName));
+  return filtered.map((f: any, idx: number) => ({
+    ...f,
+    // 用 idx 兜底确保唯一，避免 formId 全空时 NTabs name 冲突
+    tabKey: f.formId || f.formName || `__form_${idx}`
+  }));
+});
+const activeFormKey = ref<string>('');
+// 20260721-修复：watch 源用可选链 ?? []，避免 formList 计算抛错时 watcher 自身崩。
+watch(
+  () => formList.value ?? [],
+  (list) => {
+    if (!list || list.length === 0) {
+      activeFormKey.value = '';
+      return;
+    }
+    // 20260721-修复：当前 activeFormKey 在新 list 中找不到对应项时，重置为 default。
+    const exists = list.some((f: any) => f?.tabKey === activeFormKey.value);
+    if (!exists) {
+      const def = list.find((f: any) => f?.defaultForm) || list[0];
+      if (def && def.tabKey !== undefined) {
+        activeFormKey.value = def.tabKey;
+      }
+    }
+  },
+  { immediate: true }
+);
+
+// 从 profile.variables 中提取 draft_ 前缀的草稿变量，
+// 去掉前缀后作为表单初始值传给 FormCreateRenderer（实现"刷新页面后暂存数据回显"）。
+const draftFormData = computed<Record<string, any>>(() => {
+  const vars: Record<string, any> = (props.profile as any)?.variables || {};
+  const result: Record<string, any> = {};
+  for (const [key, val] of Object.entries(vars)) {
+    if (key.startsWith('draft_') && val != null) {
+      result[key.substring(7)] = val; // 去掉 "draft_" 前缀
+    }
+  }
+  return result;
+});
+
+/**
+ * 20260723-新增：从物理业务表加载数据（异步）
+ *
+ * 关键设计：只在 instId 第一次出现时加载一次，避免覆盖用户已输入的数据。
+ * 即使用户切换 tab 也不会触发重加载（除非 instanceId/formConfig 真的变了）。
+ *
+ * 加载流程：
+ *   1. 第一次 watch 触发 → 调 loadBizFormData
+ *   2. 后端按 inst_id 从物理业务表读
+ *   3. 成功 → 写 bizFormData.value → FormCreateRenderer 首次回填字段
+ *   4. 用户编辑 → FormCreateRenderer.api.formData 维护（initial-values 只是初始值）
+ *   5. instanceId 变了才重新加载（同 instanceId 内不重载）
+ *
+ * 20260723-第二轮审查-健壮性修复：
+ *   - 用 Map 替代 let 变量（生命周期稳定）
+ *   - 加 5 秒超时，防止后端 hang 死永远卡 loading
+ *   - 加 inFlight 标记，避免重复调用
+ */
+const bizFormData = ref<Record<string, any>>({});
+const bizFormLoaded = ref(false);
+// Map 记录每个 instId 是否已加载，避免组件 unmount/mount 时丢失状态
+const loadedInstIds = new Set<string>();
+let loadingPromise: Promise<void> | null = null;
+
+async function loadBizFormData(): Promise<void> {
+  const cfg: any = (props.profile as any)?.formConfig;
+  const instId: string | undefined = (props.profile as any)?.instanceId;
+  if (!cfg?.formId || !instId) return;
+
+  // 20260724-新增：从 formList 中找真实 formId（处理共享快照的虚拟 formId）
+  //   - 流程设计器的共享快照：formId 形如 share_<srcStepId>_<origFormId>
+  //   - 后端 form_design 表找不到 share_ 开头的 formId → 反推成 origFormId
+  let realFormId: any = cfg.formId;
+  if (typeof cfg.formId === 'string' && cfg.formId.startsWith('share_')) {
+    const lastUnderscore = cfg.formId.lastIndexOf('_');
+    if (lastUnderscore > 0 && lastUnderscore < cfg.formId.length - 1) {
+      realFormId = cfg.formId.substring(lastUnderscore + 1);
+      console.info(
+        `[FormBody] 共享快照 formId 反推: ${cfg.formId} → ${realFormId}`
+      );
+    }
+  }
+
+  // 同一个 instId 不重复加载
+  if (loadedInstIds.has(instId)) return;
+  // 已有请求在飞行中 → 复用 promise
+  if (loadingPromise) {
+    return loadingPromise;
+  }
+
+  loadedInstIds.add(instId);
+
+  const fv = cfg.formVersion;
+  let version: number | undefined;
+  if (fv !== undefined && fv !== null && fv !== '') {
+    const n = parseInt(String(fv), 10);
+    if (!Number.isNaN(n)) version = n;
+  }
+
+  loadingPromise = (async () => {
+    try {
+      // 5 秒超时，避免后端 hang 死时 UI 永远卡住
+      // 简化方案：用 Promise.race 设超时（request 工具未必透传 AbortController）
+      const timeoutPromise = new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error('物理业务表加载超时(5s)')), 5000)
+      );
+
+      // 20260724-新增：计算"有效步骤 ID"
+      //   - 共享模式（cfg.shareStepId 非空）→ stepId = shareStepId（读源步骤数据）
+      //   - 独立模式（cfg.shareStepId 空）   → stepId = cfg.currentStepId
+      //   - 都空 → stepId 不传（后端 fallback 'legacy'）
+      let stepId: string | undefined;
+      const rawShare = cfg.shareStepId;
+      const rawCurrent = cfg.currentStepId;
+      if (rawShare !== undefined && rawShare !== null && String(rawShare).trim() !== '') {
+        stepId = String(rawShare).trim();
+      } else if (rawCurrent !== undefined && rawCurrent !== null && String(rawCurrent).trim() !== '') {
+        stepId = String(rawCurrent).trim();
+      }
+
+      const res = await Promise.race([
+        fetchLoadFormData({
+          formKey: 'fd_' + realFormId,
+          formVersion: version,
+          instId,
+          stepId
+        }),
+        timeoutPromise
+      ]);
+      if (res && typeof res === 'object') {
+        bizFormData.value = res;
+        bizFormLoaded.value = true;
+        console.info(
+          '[FormBody] 已从物理业务表加载数据 fields=',
+          Object.keys(res).length,
+          ', stepId=',
+          stepId ?? '(legacy/fallback)'
+        );
+        // 20260801-调试面板：上报加载请求/响应到 detail.vue
+        emit('diag-load', {
+          req: {
+            url: '/workflow/formdata/load',
+            formKey: 'fd_' + realFormId,
+            formVersion: version,
+            instId,
+            stepId: stepId ?? null,
+            usedFallback: !stepId
+          },
+          res: {
+            raw: res,
+            fieldCount: Object.keys(res).length,
+            fields: Object.keys(res),
+            responseKeys: res ? Object.keys(res).join(',') : 'null'
+          }
+        });
+      }
+    } catch (e) {
+      console.warn('[FormBody] 物理业务表加载失败（不影响 Flowable 变量 fallback）:', e);
+      // 失败时不算 loaded，允许下次重试
+      loadedInstIds.delete(instId);
+      // 20260801-调试面板：上报加载异常
+      emit('diag-load', {
+        req: { url: '/workflow/formdata/load', error: 'load-exception' },
+        res: { raw: null, error: (e as any)?.message || String(e) }
+      });
+    } finally {
+      loadingPromise = null;
+    }
+  })();
+
+  return loadingPromise;
+}
+
+// 监听 profile.instanceId 变化时重新加载（同一个 instId 只加载一次）
+watch(
+  () => (props.profile as any)?.instanceId,
+  newInstId => {
+    if (newInstId && !loadedInstIds.has(newInstId)) {
+      loadBizFormData();
+    }
+  },
+  { immediate: true }
+);
+
+/**
+ * 20260723-新增：合并数据源。
+ *
+ * 优先级（高 → 低）：
+ *   1. 物理业务表 bizFormData（fe_frm_<formKey>_<version>）
+ *   2. Flowable draft_ 变量
+ *
+ * 注：FormCreateRenderer 通过 :initial-values 接收"初始值"，组件内部 form-create 库维护后续编辑。
+ * mergedFormData 只在首次加载 + bizFormData 真变时重算，**不会**因用户输入触发重算（用户输入在 FormCreateRenderer 内部）。
+ *
+ * 20260723-性能修复：
+ *   - 用 markRaw 标记：不让 Vue 把 modelValue 转成 reactive Proxy
+ */
+/**
+ * 关键修复：稳定 modelValue 引用，避免 FormCreateRenderer.initial-values watch 反复触发
+ *
+ * 之前：computed 每次依赖变化都构造新对象 → markRaw 后返回**新引用**
+ *   → 组件 watch modelValue 即使 shallow watch 也认为变了 → 触发 update
+ *   → 用户输入的值可能被覆盖
+ *
+ * 现在：用 Object.freeze + cache 策略
+ *   - 第一次计算后冻结 + 缓存（只有 draftFormData 第一次变化才更新）
+ *   - bizFormData 加载完成后 → 重新"锁定"一次
+ *
+ *   这里用 ref + watch 实现"懒缓存"：
+ *     - mergedFormData 是个 ref
+ *     - bizFormData 变化时（首次加载）→ 更新 mergedFormData
+ *     - draftFormData 变化时（Flowable draft_ 变量变化）→ 不再覆盖
+ *       （bizFormData 优先级 > draftFormData）
+ */
+const mergedFormData = ref<Record<string, any>>(markRaw({}) as Record<string, any>);
+let lastDraftSig = '';
+let lastBizSig = '';
+watch(
+    [draftFormData, bizFormData],
+    ([draft, biz]) => {
+        // draftFormData 变化且 bizFormData 已加载 → 跳过（biz 优先）
+        if (bizFormLoaded.value) {
+            // 真正变化才更新（biz 数据加载完成后）
+            const bizSig = String(biz && Object.keys(biz).sort().join(','));
+            if (bizSig === lastBizSig) return;  // 没变化，不更新 ref
+            lastBizSig = bizSig;
+        } else {
+            // biz 没加载时，draft 变化也要更新（如路由切换到新 draft）
+            const draftSig = String(draft && Object.keys(draft).sort().join(','));
+            if (draftSig === lastDraftSig) return;
+            lastDraftSig = draftSig;
+        }
+        // 合并 → markRaw + Object.freeze 双重防响应化
+        const merged = markRaw(Object.freeze({ ...draft, ...biz })) as Record<string, any>;
+        mergedFormData.value = merged;
+    },
+    { immediate: true, deep: false }  // shallow 比较即可，避免 deep 性能损耗
+);
+
+/**
+ * FormCreateRenderer 实例引用（用 form-create 渲染的实例）。
+ * 保存数据时直接调 formCreateRendererRef.getFormData() 拿完整最新数据，
+ * 字段名 100% 等于 formContent.rule[i].field（与设计器预览一致）。
+ *
+ * 20260801-重构：移除 DynamicForm 及其所有兜底路径。
+ */
+const formCreateRendererRef = ref<any>(null);
+
+/**
+ * 把任意输入值（ref / reactive Proxy / ComputedRefImpl）解包到原始对象。
+ * 不依赖 vue 的 isRef/isReactive（auto-import 在某些路径下会丢），仅靠对象内部特征识别。
+ */
+function unwrapAny(v: any, depth = 0): any {
+  if (v == null || depth > 5) return v;
+  if (typeof v !== 'object') return v;
+  if (v.__v_isRef === true && 'value' in v) return unwrapAny(v.value, depth + 1);
+  if (v.__v_isReactive === true || v.__v_isReadonly === true) {
+    const raw = toRaw(v);
+    return raw === v ? v : unwrapAny(raw, depth + 1);
+  }
+  if ('_value' in v && 'dep' in v && 'effect' in v && 'value' in v) {
+    return unwrapAny((v as any).value, depth + 1);
+  }
+  return v;
+}
+
+/** Vue 内部特征字段，绝不会出现在用户表单数据里 —— 兜底过滤用 */
+const VUE_INTERNAL_KEYS_FOR_FORM = new Set([
+  'fn', 'setter', '_value', 'dep', 'deps', 'depsTail',
+  'flags', 'globalVersion', 'next', 'effect', 'sub', 'subs',
+  'prev', 'ssrDirty', 'allowRecurse', 'isSSR'
+]);
+
+/**
+ * 20260801-重构：从 FormCreateRenderer 拿最新表单数据。
+ *
+ * 数据流（唯一权威）：
+ *   1. 优先用 FormCreateRenderer.api.formData（form-create 内部状态）
+ *      → 字段名 = formContent.rule[i].field，与设计器预览 100% 一致
+ *   2. 兜底用 mergedFormData（从后端 loadFormData 加载的初始值）
+ *
+ * 删除原 DynamicForm 相关逻辑（不再有 savedFormData 累积、resolveActiveDynamicForm、unwrapAny 等兜底路径）。
+ */
+function readFormData(): Record<string, any> {
+  const result: Record<string, any> = {};
+
+  // 第 1 路（主）：FormCreateRenderer
+  if (formCreateRendererRef.value && typeof formCreateRendererRef.value.getFormData === 'function') {
+    try {
+      const fcData = formCreateRendererRef.value.getFormData();
+      if (fcData && typeof fcData === 'object' && Object.keys(fcData).length > 0) {
+        Object.assign(result, fcData);
+        console.info('[FormBody] readFormData: FormCreateRenderer 返回 fields=', Object.keys(fcData).length);
+      }
+    } catch (e) {
+      console.warn('[FormBody] readFormData: FormCreateRenderer.getFormData() 异常, e=', e);
+    }
+  }
+
+  // 第 2 路（兜底）：mergedFormData（后端 load 回来的初始值，作为最终兜底）
+  if (mergedFormData.value && typeof mergedFormData.value === 'object') {
+    for (const k of Object.keys(mergedFormData.value)) {
+      if (k.startsWith('__v_')) continue;
+      if (VUE_INTERNAL_KEYS_FOR_FORM.has(k)) continue;
+      // 只有当 result 里没这个 key 时才用 mergedFormData 的值（FormCreateRenderer 用户输入优先）
+      if (!(k in result)) {
+        result[k] = (mergedFormData.value as any)[k];
+      }
+    }
+  }
+
+  // 调试日志：每次 readFormData 都打印最终汇总（避免重复）
+  const sig = Object.keys(result).sort().join(',');
+  if (sig !== _lastReadSig) {
+    _lastReadSig = sig;
+    console.info(
+      '[FormBody] readFormData 最终结果 keys=',
+      Object.keys(result).length,
+      ', sample=',
+      Object.fromEntries(Object.entries(result).slice(0, 5))
+    );
+  }
+
+  return result;
+}
+
+// 20260728-调试：去重标记
+let _lastReadSig = '';
+
+/** 暴露给父组件的方法（供 detail.vue 的 savedraft 调用） */
+defineExpose({
+  /**
+   * 获取当前活动表单的数据。
+   * detail.vue savedraft() 通过 formBodyRef.value?.getFormData() 调用。
+   * 返回值是普通 JS 对象，可直接 JSON.stringify，无需再解 Proxy。
+   */
+  getFormData: () => readFormData()
+});
+</script>
+
+<template>
+  <div class="wf-body">
+    <!-- ============== 表单区 ============== -->
+    <div
+      v-if="!hideFormFlag"
+      class="wf-blockss"
+      :style="{ width: formWith > 0 ? `${formWith}px` : '100%', margin: formWith > 0 ? '0 auto' : '' }"
+    >
+      <div class="wf-frmbody">
+        <!-- 20260720-修复：profile.formConfig.formList 多表单时用 tabs 切换；单表单时降级渲染 -->
+        <div v-if="(formList?.length ?? 0) > 1" class="wf-form-area">
+          <div v-if="pcFormTitleShowFlag" class="wf-form-title">
+            {{ profile?.formConfig?.formName || '业务表单' }}
+          </div>
+          <NTabs v-model:value="activeFormKey" type="line" animated>
+            <NTabPane
+              v-for="form in (formList ?? [])"
+              :key="form.tabKey"
+              :name="form.tabKey"
+              :tab="form.formName || form.formId"
+            >
+          <FormCreateRenderer
+            v-if="form.tabKey === activeFormKey && form.formId"
+            ref="formCreateRendererRef"
+            :form-id="String(form.formId).replace(/^fd_/, '').replace(/^share_.*?_/, '')"
+            :form-version="form.formVersion"
+            :rules="form.rules || (form.formConfig && (form.formConfig as any).rules)"
+            :options="form.options || (form.formConfig && (form.formConfig as any).options)"
+            :initial-values="bizFormData"
+            :read-only="readOnly || holdUpStatus === 1"
+          />
+          </NTabPane>
+          </NTabs>
+        </div>
+        <!-- 20260801-重构：单表单渲染
+             - formType=system → iframe（沙箱防 XSS）
+             - 其他（custom）→ FormCreateRenderer（form-create 运行时，100% 对齐设计器预览）
+        -->
+        <div v-else-if="profile?.formConfig" class="wf-form-area">
+          <div v-if="pcFormTitleShowFlag" class="wf-form-title">
+            {{ profile?.formConfig?.formName || '业务表单' }}
+          </div>
+          <iframe
+            v-if="profile?.formConfig?.formType === 'system' && safeFormUrl(profile.formConfig.formUrl)"
+            :src="safeFormUrl(profile.formConfig.formUrl)"
+            style="width: 100%; min-height: 600px; border: none; border-radius: 6px"
+            title="系统表单"
+            sandbox="allow-scripts allow-forms allow-same-origin"
+            referrerpolicy="no-referrer"
+            @error="onSystemFormError"
+          />
+          <FormCreateRenderer
+            v-else-if="profile?.formConfig?.formId && (profile?.formConfig?.formType !== 'system' || !safeFormUrl(profile.formConfig.formUrl))"
+            ref="formCreateRendererRef"
+            :form-id="String(profile.formConfig.formId).replace(/^fd_/, '')"
+            :form-version="profile.formConfig.formVersion"
+            :rules="(profile.formConfig as any).rules"
+            :options="(profile.formConfig as any).options"
+            :initial-values="bizFormData"
+            :read-only="readOnly || holdUpStatus === 1"
+          />
+          <NEmpty v-else description="该流程无关联表单配置（formId 为空）" />
+        </div>
+        <NEmpty v-else description="暂无表单" />
+      </div>
+
+      <!-- 20260720-新增：拼接表渲染（对齐旧前端 getFlowPJ / splicingData） -->
+      <div
+        v-if="!hideFormFlag && safeSplicingList.length > 0"
+        class="wf-blockss"
+        :style="{ width: formWith > 0 ? `${formWith}px` : '100%', margin: formWith > 0 ? '0 auto' : '' }"
+      >
+        <div
+          v-for="(sp, spIdx) in safeSplicingList"
+          :key="spIdx"
+          class="wf-splicing"
+        >
+          <div class="wf-capt">
+            <span style="padding-left: 6px">{{ sp.label || sp.tableName || '拼接数据' }}</span>
+          </div>
+          <div class="wf-padten">
+            <table class="wf-splicing-table">
+              <thead>
+                <tr>
+                  <th
+                    v-for="col in (sp.columns || [])"
+                    :key="col.field"
+                    :style="{ width: (col.width || 120) + 'px', textAlign: col.align || 'left' }"
+                  >
+                    {{ col.label || col.field }}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(row, rIdx) in (sp.rows || [])" :key="rIdx">
+                  <td
+                    v-for="col in (sp.columns || [])"
+                    :key="col.field"
+                    :style="{ textAlign: col.align || 'left' }"
+                  >
+                    {{ row[col.field] ?? '' }}
+                  </td>
+                </tr>
+                <tr v-if="!sp.rows || sp.rows.length === 0">
+                  <td :colspan="(sp.columns || []).length || 1" class="wf-splicing-empty">
+                    暂无数据
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============== 公共附件区 ============== -->
+    <div
+      v-if="(showPublicAttFlag || safeAttachmentList.length > 0) && !(isReadOnlyState && safeAttachmentList.length === 0)"
+      class="wf-blockss"
+      :style="{ width: publicFileWith > 0 ? `${publicFileWith}px` : '100%', margin: publicFileWith > 0 ? '0 auto' : '' }"
+    >
+      <div class="wf-capt">
+        <!-- 20260803-美化 v4：标题"公共附件"加 white-space: nowrap 强制不换行；同时改为 inline-flex + line-height: 1
+             与 .wf-upload-link 保持一致的盒模型，确保 vertical-align 完全对齐（不再因 baseline 错位产生 4px top 偏差）。 -->
+        <span style="padding-left: 6px; white-space: nowrap; display: inline-flex; align-items: center; line-height: 1;">公共附件</span>
+        <!-- 20260803-美化 v2：按用户要求，"添加附件"改为紧挨标题居左（不再靠右），按钮与标题同行。
+             上传组件：仅在非只读 + 当前步骤显示 + 未挂起 时显示。
+             20260729-修复：取消 :file-list="fileList" 共享，避免上传公共附件污染意见附件列表 (opiattaches)。
+             上传成功后通过 @change 走 onUploadChange，然后由 detail.vue 调 addattach 入库 + loadAttachments 重新拉取。 -->
+        <NUpload
+          v-if="canEditStepData"
+          multiple
+          :headers="uploadHeaders"
+          :action="uploadUrl"
+          :show-file-list="false"
+          :custom-request="handleUpload"
+          @before-upload="refreshUploadHeaders"
+          @change="(opt: any) => onUploadChange(opt, 'public')"
+        >
+          <a class="wf-upload-link">
+            <Icon icon="material-symbols:paper-clip" />
+            添加附件
+          </a>
+        </NUpload>
+        <span class="wf-Afold" @click="emit('toggle-public-att')">
+          <Icon :icon="publicAttUnfold ? foldUp : foldDown" />
+        </span>
+      </div>
+      <div v-if="publicAttUnfold" class="wf-padten">
+        <!-- 附件列表 -->
+        <div class="wf-accessory">
+          <div
+            v-for="att in safeAttachmentList"
+            :key="att.id"
+            class="wf-att-item"
+          >
+            <a :href="att.fileurl ? `${formhost}${att.fileurl}` : 'javascript:;'" target="_blank">
+              <Icon icon="material-symbols:paper-clip" />
+              {{ att.filename + '(' + (att.username || '-') + ' ' + (att.uploadtime || '-') + ')' }}
+            </a>
+
+            <!-- 下载按钮 -->
+            <a class="wf-att-action" @click="downloadAtt(att)" title="下载">
+              <Icon icon="material-symbols:download" />
+            </a>
+
+            <!-- 删除按钮：仅非只读 + 当前步骤 + 未挂起 时显示 -->
+            <a
+              v-if="canEditStepData"
+              class="wf-att-action wf-att-danger"
+              @click="removeAtt(att)"
+              title="删除"
+            >
+              <Icon icon="material-symbols:close" />
+            </a>
+
+            <!-- 已读 -->
+            <a v-if="att.read" class="wf-att-action" @click="readAtt(att)" title="已阅">
+              <Icon icon="material-symbols:drafts" />
+            </a>
+
+            <!-- 编辑 -->
+            <a v-if="att.edit" class="wf-att-action" @click="editAtt(att)" title="编辑">
+              <Icon icon="material-symbols:edit" />
+            </a>
+          </div>
+          <NEmpty v-if="!safeAttachmentList.length && readOnly" description="暂无附件" size="small" />
+        </div>
+      </div>
+    </div>
+
+    <!-- ============== 相关数据区 ============== -->
+    <div
+      v-if="(showRelatedDataFlag || safeRelatedDataList.length > 0) && !(isReadOnlyState && safeRelatedDataList.length === 0)"
+      class="wf-blockss"
+    >
+      <div class="wf-capt">
+        <!-- 20260803-美化 v4：标题"相关数据"加 white-space: nowrap 强制不换行；同时改为 inline-flex + line-height: 1
+             与 .wf-upload-link 保持盒模型一致，确保完全水平对齐。 -->
+        <span style="padding-left: 6px; white-space: nowrap; display: inline-flex; align-items: center; line-height: 1;">相关数据</span>
+        <!-- 20260803-美化 v2：按用户要求，"添加相关数据"改为紧挨标题居左（不再靠右），按钮与标题同行。
+             原位置在 wf-padten 内会占用正文落点（影响空格等视觉），升级到 header 行更平衡。
+             折叠按钮放在最右侧依然可点。 -->
+        <a
+          v-if="canEditStepData"
+          class="wf-upload-link"
+          @click="emit('add-relevant-data')"
+        >
+          <Icon icon="material-symbols:add" />
+          添加相关数据
+        </a>
+        <span class="wf-Afold" @click="emit('toggle-relevant-data')">
+          <Icon :icon="relevantDataUnfold ? foldUp : foldDown" />
+        </span>
+      </div>
+      <div v-if="relevantDataUnfold" class="wf-padten">
+        <div v-for="(item, idx) in safeRelatedDataList" :key="idx" class="wf-related-item">
+          <NTag type="info" size="small">{{ item.moduleName }}</NTag>
+          <div v-if="item.dataContent" v-html="item.dataContent" class="wf-related-content"></div>
+          <!-- 删除按钮：仅待办时显示 -->
+          <a
+            v-if="canEditStepData"
+            class="wf-att-action wf-att-danger"
+            style="margin-left: 8px"
+            title="删除"
+            @click="emit('remove-relevant-data', idx)"
+          >
+            <Icon icon="material-symbols:close" />
+          </a>
+        </div>
+        <NEmpty v-if="!safeRelatedDataList.length" description="暂无相关数据" size="small" />
+      </div>
+    </div>
+
+    <!-- ============== 意见反馈列表 ============== -->
+    <div
+      v-if="showOpinionListSection"
+      class="wf-blockss"
+      :style="{ width: opinionWith > 0 ? `${opinionWith}px` : '100%', margin: opinionWith > 0 ? '0 auto' : '' }"
+    >
+      <div class="wf-capt">
+        <span style="padding-left: 6px">意见反馈</span>
+        <span class="wf-Afold" @click="emit('toggle-opinion-list')">
+          <Icon :icon="opinionListUnfold ? foldUp : foldDown" />
+        </span>
+      </div>
+      <div v-if="opinionListUnfold" class="wf-padten">
+        <div v-if="safeOpinionList.length === 0" class="wf-no-opinion">暂无意见</div>
+        <div v-for="opi in safeOpinionList" :key="opi.id" class="wf-opi-item">
+          <div class="wf-opi-header">
+            <img
+              :src="avatarSrc(opi.photo)"
+              class="wf-opi-avatar"
+              @error="onAvatarError"
+            />
+            <div class="wf-opi-userinfo">
+              <span class="wf-opi-name">{{ opi.username }}</span>
+              <span class="wf-opi-dept">({{ opi.department }})</span>
+            </div>
+            <div class="wf-opi-times">
+              <span class="wf-fldlbl">开始时间: {{ formatDate(opi.startime) }}</span>
+              <span class="wf-fldlbl">提交时间: {{ formatDate(opi.postime) }}</span>
+              <span class="wf-fldlbl">耗时: {{ opi.spendTime || '-' }}</span>
+            </div>
+          </div>
+
+          <div v-if="showEvaluate" class="wf-opi-rate">
+            <span class="wf-fldlbl">效率值:</span>
+            <NRate :value="opi.starNum || 0" :size="12" readonly />
+            <span class="wf-fldlbl" :style="getStarAliasColorStyle(opi.starAliasColor)">{{ opi.starAlias }}</span>
+          </div>
+
+          <div class="wf-opi-meta">
+            <span class="wf-opi-result">{{ getApprovalResultText(opi.approvalResult) }}</span>
+            <span class="wf-opi-force">{{ getForceStatusText(opi.forceStatus) }}</span>
+            <span class="wf-opi-type">{{ getOpinionTypeText(opi.opinionType) }}</span>
+          </div>
+
+          <div class="wf-opi-content">
+            <!-- 20260729-改造：意见内容可能是富文本 HTML（Tiptap 编辑的），也可能是旧数据纯文本。
+                 - 含 HTML 标签（'<'）→ v-html 渲染富文本格式
+                 - 否则 → v-text 纯文本（防御 XSS） -->
+            <span v-if="opi.content && opi.content.indexOf('<') !== -1" v-html="opi.content" />
+            <span v-else>{{ opi.content }}</span>
+          </div>
+
+          <!-- 意见附件 -->
+          <div v-if="opi.attachments && opi.attachments.length > 0" class="wf-opi-attachments">
+            <span style="font-weight: bold">附件:</span>
+            <div v-for="att in opi.attachments" :key="att.id" class="wf-opi-att-item">
+              <a :href="att.fileurl ? `${formhost}${att.fileurl}` : 'javascript:;'" target="_blank">{{ att.filename }}</a>
+            </div>
+          </div>
+
+          <!-- 意见签名图 -->
+          <div v-if="opi.autographPhoto" class="wf-opi-autograph">
+            <img :src="avatarSrc(opi.autographPhoto)" @error="onAvatarError" alt="签名" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============== 意见编辑区 ============== -->
+    <div
+      v-if="showOpinionEditSection"
+      class="wf-blockss"
+      :style="{ width: opinionWith > 0 ? `${opinionWith}px` : '100%', margin: opinionWith > 0 ? '0 auto' : '' }"
+    >
+      <div class="wf-capt">
+        <span style="padding-left: 10px">意见反馈</span>
+        <span class="wf-Afold" @click="emit('toggle-opinion-edit')">
+          <Icon :icon="opinionEditUnfold ? foldUp : foldDown" />
+        </span>
+      </div>
+      <div v-if="opinionEditUnfold" class="wf-padten">
+        <!-- 20260729-改造：意见输入框改用 RichTextEditor（基于 Tiptap 的富文本编辑器），
+             支持粗体/斜体/标题/列表/链接/图片/表格/高亮/对齐等格式。
+             v-model 双向绑定 opinionTxt，emit 出去的是 HTML 字符串。 -->
+        <RichTextEditor
+          :model-value="opinionTxt"
+          :readonly="readOnly"
+          :height="180"
+          placeholder="请输入意见（支持富文本格式）"
+          style="margin-bottom: 8px"
+          @update:model-value="emit('update:opinionTxt', $event)"
+        />
+
+        <!-- 已上传文件标签 -->
+        <div v-if="safeFileList.length > 0" style="margin-bottom: 8px">
+          <NTag
+            v-for="f in safeFileList"
+            :key="f.id"
+            closable
+            style="margin-right: 4px"
+          >
+            {{ f.name }}
+          </NTag>
+        </div>
+
+        <!-- 操作行 -->
+        <div class="wf-opi-edit-actions">
+          <div class="wf-opi-edit-left">
+            <NUpload
+              multiple
+              :headers="uploadHeaders"
+              :file-list="fileList"
+              :action="uploadUrl"
+              :show-upload-list="false"
+              :custom-request="handleUpload"
+              @before-upload="refreshUploadHeaders"
+              @change="(opt: any) => onUploadChange(opt, 'opinion')"
+            >
+              <NButton size="small">
+                <template #icon>
+                  <Icon icon="material-symbols:paper-clip" />
+                </template>
+                附件
+              </NButton>
+            </NUpload>
+          </div>
+
+          <div class="wf-opi-edit-right">
+            <!-- 20260721-修复：同意/不同意用 NRadioGroup 互斥，避免多选导致后端取首项错误。
+                showAgree=true 时单选，否则按字符串写入（1=同意 / 2=不同意）。 -->
+            <template v-if="showAgree">
+              <NRadioGroup
+                :value="safeApprovalResult.length > 0 ? String(safeApprovalResult[0]) : null"
+                @update:value="(v: string) => emit('update:approvalResult', v ? [Number(v)] : [])"
+                style="margin-right: 8px"
+              >
+                <NRadio value="1">同意</NRadio>
+                <NRadio value="2">不同意</NRadio>
+              </NRadioGroup>
+            </template>
+
+            <span style="padding: 0 8px">我的意见</span>
+            <NSelect
+              v-if="showQuick"
+              placeholder="请选择快速意见"
+              :options="quickOpinionOptions"
+              style="width: 200px"
+              clearable
+              @update:value="emit('quick-opinion-select', $event)"
+            />
+
+            <NButton
+              type="primary"
+              size="small"
+              @click="emit('submit-opinion')"
+              style="margin-left: 8px"
+            >
+              提交意见
+            </NButton>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped lang="scss">
+.wf-body {
+  width: 100%;
+}
+
+.wf-blockss {
+  margin-bottom: 12px;
+  background: #fff;
+  border-radius: 6px;
+}
+
+.wf-capt {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  background: #fafafa;
+  border-bottom: 1px solid #e5e7eb;
+  border-radius: 6px 6px 0 0;
+  font-size: 14px;
+  font-weight: 500;
+  padding-right: 12px;
+  /* 20260803-美化 v3：标题与按钮必须同一行，禁止 flex 子元素换行（否则窄屏时按钮会被挤到下一行） */
+  flex-wrap: nowrap;
+  /* 20260803-美化 v4：让 NUpload 包裹层（n-upload）和触发器（n-upload-trigger）的高度彻底等于标题高度，
+     避免 4px top 偏差。n-upload-trigger 默认是 inline-flex 但行高会被父级样式继承。 */
+  line-height: 1;
+}
+
+.wf-capt .n-upload {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+}
+
+.wf-capt .n-upload-trigger {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+  min-height: auto;
+}
+
+/* 20260803-美化 v5：彻底隐藏 NUpload 内部渲染的文件列表（.n-upload-file-list / .n-upload-file）。
+   自定义上传（custom-request）模式下虽然 props 设了 :show-upload-list="false"，但 NUpload 内部仍可能
+   渲染出文件列表元素（progress / 状态 / 名称等）出现在 wf-capt 这一行，污染标题行视觉。
+   我们的统一做法：上传成功的文件项由 detail.vue 调 addattach 入库 + loadAttachments 重新拉取，渲染到
+   下方 wf-padten (v-for att in safeAttachmentList) — 所以这里必须 100% 禁止内部列表渲染。 */
+.wf-capt .n-upload-file-list,
+.wf-capt .n-upload-file {
+  display: none !important;
+}
+
+.wf-Afold {
+  margin-left: auto;
+  cursor: pointer;
+  padding: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wf-Afold:hover {
+  background: #f3f4f6;
+  border-radius: 4px;
+}
+
+.wf-padten {
+  padding: 12px 16px;
+}
+
+// ============== 表单区 ==============
+.wf-frmbody {
+  background: #fff;
+  border-radius: 6px;
+  padding: 10px 20px;
+}
+
+.wf-form-area {
+  padding: 10px 0;
+}
+
+.wf-form-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1f2937;
+  padding: 8px 0;
+  border-bottom: 1px solid #f3f4f6;
+  margin-bottom: 12px;
+}
+
+// ============== 附件区 ==============
+.wf-upload-link {
+  // 20260803-美化：标题行内的"添加附件/添加相关数据"按钮默认蓝色，与主按钮色调一致，
+  // 同时和"操作按钮"等区分(那些是绿/橙等色)。鼠标悬停不变色让人明确知道是链接。
+  color: #3b82f6;
+  text-decoration: none;
+  font-size: 13px;
+  // 20260803-美化 v4：让按钮本身高度和标题字号高度完全一致（20px），消除 baseline 错位产生 4px top 偏差。
+  // 之前 top=165 vs 161 那 4px 差距就是因为 a 是 inline-flex（baseline=内容底），span 是普通文本（baseline=字符底）。
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.wf-upload-link:hover {
+  color: #2563eb;
+}
+
+.wf-accessory {
+  padding: 12px 4px 0 0;
+}
+
+.wf-att-item {
+  padding: 10px 4px;
+  border-bottom: 1px solid #f3f4f6;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.wf-att-action {
+  cursor: pointer;
+  color: #1890ff;
+  padding: 0 4px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.wf-att-action:hover {
+  color: #3b82f6;
+}
+
+.wf-att-danger {
+  color: #ef4444;
+}
+
+.wf-att-danger:hover {
+  color: #dc2626;
+}
+
+// ============== 相关数据 ==============
+.wf-related-item {
+  padding: 8px 4px;
+  border-bottom: 1px solid #f3f4f6;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.wf-related-content {
+  flex: 1;
+  min-width: 0;
+  padding-bottom: 8px;
+  display: inline-block;
+}
+
+// ============== 拼接表（20260720 新增，对齐旧前端 splicingData） ==============
+.wf-splicing {
+  margin-top: 12px;
+}
+.wf-splicing-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.wf-splicing-table th,
+.wf-splicing-table td {
+  border: 1px solid #e5e7eb;
+  padding: 6px 10px;
+}
+.wf-splicing-table th {
+  background: #f9fafb;
+  font-weight: 500;
+  color: #374151;
+}
+.wf-splicing-empty {
+  text-align: center;
+  color: #9ca3af;
+  padding: 16px 0;
+}
+
+// ============== 意见列表 ==============
+.wf-no-opinion {
+  color: #9ca3af;
+  font-size: 13px;
+  padding: 16px 0;
+  text-align: center;
+}
+
+.wf-opi-item {
+  padding: 12px 4px;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.wf-opi-item:last-child {
+  border-bottom: none;
+}
+
+.wf-opi-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.wf-opi-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.wf-opi-userinfo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wf-opi-name {
+  font-size: 14px;
+  color: #0376f6;
+  font-weight: bold;
+}
+
+.wf-opi-dept {
+  color: #96a8c7;
+  font-size: 13px;
+}
+
+.wf-opi-times {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  flex: 1;
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.wf-fldlbl {
+  color: #9ca3af;
+  padding: 0 4px;
+}
+
+.wf-opi-rate {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+
+.wf-opi-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+
+.wf-opi-result,
+.wf-opi-force,
+.wf-opi-type {
+  font-weight: 500;
+}
+
+.wf-opi-content {
+  margin-top: 8px;
+  padding: 8px 12px;
+  background: #f9fafb;
+  border-radius: 4px;
+  color: #374151;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.wf-opi-attachments {
+  margin-top: 8px;
+  padding-left: 8px;
+  font-size: 13px;
+}
+
+.wf-opi-att-item {
+  padding: 4px 0;
+}
+
+.wf-opi-autograph {
+  margin-top: 8px;
+}
+
+.wf-opi-autograph img {
+  max-width: 200px;
+  max-height: 60px;
+}
+
+// ============== 意见编辑 ==============
+.wf-opi-edit-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.wf-opi-edit-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+}
+
+.wf-opi-edit-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+</style>

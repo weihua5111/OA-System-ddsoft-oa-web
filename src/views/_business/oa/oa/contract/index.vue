@@ -1,0 +1,791 @@
+<script setup lang="ts">
+/**
+ * 合同管理主入口页面
+ * 
+ * 功能：
+ * 1. 整合合同首页（仪表盘）、合同列表、合同详情、新增编辑、合同计划
+ * 2. Tab页切换不同功能模块
+ * 3. 统一布局和样式
+ * 
+ * @author chenweihua
+ * @version 1.0.0
+ */
+import { ref, computed, onMounted, watch } from 'vue';
+import { useRouter, useRoute } from 'vue-router';
+
+function formatNumber(value: number | undefined | null): string {
+  if (value === undefined || value === null) return '-';
+  return value.toLocaleString();
+}
+import {
+  NCard, NTabs, NTabPane, NIcon, NButton, NBadge,
+  useMessage, useDialog, NSpin, NGrid, NGi, NStatistic,
+  NTag, NEmpty
+} from 'naive-ui';
+import {
+  HomeOutline,
+  ListOutline,
+  AddOutline,
+  CreateOutline,
+  PeopleOutline,
+  DocumentTextOutline,
+  TimeOutline,
+  WarningOutline,
+  CheckmarkCircleOutline,
+  TrendingUpOutline,
+  RefreshOutline
+} from '@vicons/ionicons5';
+
+// 引入子组件
+import ContractHome from './ContractHome.vue';
+import ContractList from './ContractList.vue';
+import ContractDetail from './ContractDetail.vue';
+import AddContract from './AddContract.vue';
+import ContractPlan from './ContractPlan.vue';
+
+// 引入API
+import {
+  fetchContractHomeStat,
+  fetchContractList,
+  type Contract,
+  type ContractHomeStat
+} from '@/service/api/oa';
+
+// 路由
+const router = useRouter();
+const route = useRoute();
+
+// 消息实例
+const message = useMessage();
+const dialog = useDialog();
+
+// ==================== 状态定义 ====================
+
+/** 当前活跃Tab */
+const activeTab = ref('home');
+
+/** 加载状态 */
+const loading = ref(false);
+
+/** 首页统计数据 */
+const homeStat = ref<ContractHomeStat>({
+  myCreate: 0,
+  caosong: 0,
+  canyu: 0,
+  jiangdaoqi: 0,
+  fengxian: 0,
+  guidang: 0
+});
+
+/** 最近合同列表 */
+const recentContracts = ref<Contract[]>([]);
+
+/** 合同ID（用于详情、编辑、计划页面） */
+const contractId = computed(() => {
+  return (route.params.id as string) || (route.query.id as string) || '';
+});
+
+/** 当前操作类型 */
+const operationType = computed(() => {
+  return (route.query.type as string) || '';
+});
+
+/** 当前页面模式 */
+const pageMode = computed(() => {
+  if (operationType.value === 'add') return 'add';
+  if (operationType.value === 'edit') return 'edit';
+  if (operationType.value === 'plan') return 'plan';
+  if (contractId.value) return 'detail';
+  return 'list';
+});
+
+/** Tab配置 */
+const tabList = [
+  { name: 'home', label: '首页', icon: HomeOutline },
+  { name: 'list', label: '列表', icon: ListOutline },
+  { name: 'add', label: '新建', icon: AddOutline }
+];
+
+/** 当前Tab配置 */
+const currentTabConfig = computed(() => {
+  return tabList.find(t => t.name === activeTab.value) || tabList[0];
+});
+
+/** 统计卡片配置 */
+const statCardList = computed(() => [
+  { 
+    id: 1, 
+    name: '我新建的合同', 
+    total: homeStat.value.myCreate, 
+    icon: CreateOutline, 
+    color: '#1890FF',
+    tab: 'home'
+  },
+  { 
+    id: 2, 
+    name: '抄送我的合同', 
+    total: homeStat.value.caosong, 
+    icon: PeopleOutline, 
+    color: '#722ED1',
+    tab: 'home'
+  },
+  { 
+    id: 3, 
+    name: '我参与的合同', 
+    total: homeStat.value.canyu, 
+    icon: DocumentTextOutline, 
+    color: '#52C41A',
+    tab: 'home'
+  },
+  { 
+    id: 4, 
+    name: '即将到期', 
+    total: homeStat.value.jiangdaoqi, 
+    icon: TimeOutline, 
+    color: '#FA8C16',
+    tab: 'home'
+  },
+  { 
+    id: 5, 
+    name: '风险合同', 
+    total: homeStat.value.fengxian, 
+    icon: WarningOutline, 
+    color: '#F5222D',
+    tab: 'home'
+  },
+  { 
+    id: 6, 
+    name: '归档合同', 
+    total: homeStat.value.guidang, 
+    icon: CheckmarkCircleOutline, 
+    color: '#8C8C8C',
+    tab: 'home'
+  }
+]);
+
+// ==================== 方法定义 ====================
+
+/**
+ * 加载首页统计数据
+ */
+async function loadHomeStat() {
+  try {
+    const res = await fetchContractHomeStat();
+    homeStat.value = res;
+  } catch (error) {
+    console.error('加载首页统计失败:', error);
+  }
+}
+
+/**
+ * 加载最近合同列表
+ */
+async function loadRecentContracts() {
+  try {
+    const res = await fetchContractList({ pageNo: 1, pageSize: 5 });
+    recentContracts.value = res.list;
+  } catch (error) {
+    console.error('加载最近合同失败:', error);
+  }
+}
+
+/**
+ * Tab切换
+ */
+function handleTabChange(tab: string) {
+  activeTab.value = tab;
+  
+  // 根据Tab更新路由
+  switch (tab) {
+    case 'home':
+      router.replace({ name: 'oa_contract', query: {} });
+      break;
+    case 'list':
+      router.replace({ name: 'oa_contract_list', query: {} });
+      break;
+    case 'add':
+      router.replace({ name: 'oa_contract_add', query: { type: 'add' } });
+      break;
+  }
+}
+
+/**
+ * 返回首页
+ */
+function handleGoHome() {
+  activeTab.value = 'home';
+  router.replace({ name: 'oa_contract' });
+}
+
+/**
+ * 返回列表
+ */
+function handleGoList() {
+  activeTab.value = 'list';
+  router.replace({ name: 'oa_contract_list' });
+}
+
+/**
+ * 新建合同
+ */
+function handleAdd() {
+  router.push({ name: 'oa_contract_add', query: { type: 'add' } });
+}
+
+/**
+ * 查看合同详情
+ */
+function handleViewDetail(id: string) {
+  router.push({ name: 'oa_contract_detail', params: { id } });
+}
+
+/**
+ * 编辑合同
+ */
+function handleEdit(id: string) {
+  router.push({ name: 'oa_contract_add', query: { id, type: 'edit' } });
+}
+
+/**
+ * 合同计划
+ */
+function handlePlan(id: string) {
+  router.push({ name: 'oa_contract_plan', params: { id } });
+}
+
+/**
+ * 删除合同
+ */
+function handleDelete(id: string) {
+  dialog.warning({
+    title: '确认删除',
+    content: '确定要删除该合同吗？此操作不可恢复！',
+    positiveText: '确定删除',
+    negativeText: '取消',
+    onPositiveClick: async () => {
+      message.success('删除成功');
+      handleGoList();
+    }
+  });
+}
+
+/**
+ * 保存成功回调
+ */
+function handleSaveSuccess() {
+  message.success('保存成功');
+  handleGoList();
+}
+
+/**
+ * 刷新数据
+ */
+async function handleRefresh() {
+  loading.value = true;
+  try {
+    await Promise.all([
+      loadHomeStat(),
+      loadRecentContracts()
+    ]);
+    message.success('刷新成功');
+  } finally {
+    loading.value = false;
+  }
+}
+
+/**
+ * 统计卡片点击
+ */
+function handleStatCardClick(stat: typeof statCardList.value[0]) {
+  // 跳转到列表并筛选
+  activeTab.value = 'list';
+  router.push({ 
+    name: 'oa_contract_list', 
+    query: { category: stat.name } 
+  });
+}
+
+// ==================== 监听器 ====================
+
+/**
+ * 监听路由变化
+ */
+watch(
+  () => route.name,
+  (name) => {
+    if (name === 'oa_contract') {
+      activeTab.value = 'home';
+    } else if (name === 'oa_contract_list') {
+      activeTab.value = 'list';
+    } else if (name === 'oa_contract_add') {
+      activeTab.value = 'add';
+    } else if (name === 'oa_contract_detail') {
+      activeTab.value = 'detail';
+    } else if (name === 'oa_contract_plan') {
+      activeTab.value = 'plan';
+    }
+  },
+  { immediate: true }
+);
+
+// ==================== 生命周期 ====================
+
+onMounted(async () => {
+  // 加载首页数据
+  if (activeTab.value === 'home') {
+    await Promise.all([
+      loadHomeStat(),
+      loadRecentContracts()
+    ]);
+  }
+});
+</script>
+
+<template>
+  <div class="oa-contract-container">
+    <!-- 首页视图 - 完整仪表盘 -->
+    <template v-if="activeTab === 'home' && pageMode === 'list'">
+      <!-- 快捷操作入口 -->
+      <n-grid :cols="4" :x-gap="12" :y-gap="12" class="quick-actions">
+        <n-gi>
+          <n-card class="quick-action-card primary" hoverable @click="handleAdd">
+            <div class="quick-action-content">
+              <n-icon :component="AddOutline" :size="28" />
+              <span class="quick-action-text">新建合同</span>
+            </div>
+          </n-card>
+        </n-gi>
+        <n-gi>
+          <n-card class="quick-action-card" hoverable @click="handleGoList">
+            <div class="quick-action-content">
+              <n-icon :component="ListOutline" :size="28" />
+              <span class="quick-action-text">合同列表</span>
+            </div>
+          </n-card>
+        </n-gi>
+        <n-gi>
+          <n-card class="quick-action-card" hoverable @click="() => {}">
+            <div class="quick-action-content">
+              <n-icon :component="TrendingUpOutline" :size="28" />
+              <span class="quick-action-text">合同统计</span>
+            </div>
+          </n-card>
+        </n-gi>
+        <n-gi>
+          <n-card class="quick-action-card" hoverable @click="handleRefresh">
+            <div class="quick-action-content">
+              <n-icon :component="RefreshOutline" :size="28" />
+              <span class="quick-action-text">刷新数据</span>
+            </div>
+          </n-card>
+        </n-gi>
+      </n-grid>
+
+      <!-- 合同统计卡片 -->
+      <n-grid :cols="6" :x-gap="12" :y-gap="12" class="stats-grid">
+        <n-gi v-for="stat in statCardList" :key="stat.id">
+          <n-card class="stat-card" hoverable @click="handleStatCardClick(stat)">
+            <div class="stat-card-content">
+              <div class="stat-icon" :style="{ background: stat.color }">
+                <n-icon :component="stat.icon" :size="20" color="#fff" />
+              </div>
+              <div class="stat-info">
+                <div class="stat-value" :style="{ color: stat.color }">
+                  <n-statistic :value="stat.total" />
+                </div>
+                <div class="stat-name">{{ stat.name }}</div>
+              </div>
+            </div>
+          </n-card>
+        </n-gi>
+      </n-grid>
+
+      <!-- 主内容区域 - 两列布局 -->
+      <n-grid :cols="3" :x-gap="12" :y-gap="12" class="main-grid">
+        <!-- 最近合同列表 -->
+        <n-gi :span="2">
+          <n-card title="最近合同" class="recent-card">
+            <template #header-extra>
+              <n-button text type="primary" @click="handleGoList">
+                查看更多
+              </n-button>
+            </template>
+            
+            <div class="recent-list">
+              <div 
+                v-for="contract in recentContracts" 
+                :key="contract.id" 
+                class="recent-item"
+                @click="handleViewDetail(contract.id)"
+              >
+                <div class="recent-item-left">
+                  <div class="recent-title">{{ contract.title || contract.name }}</div>
+                  <div class="recent-meta">
+                    <span class="recent-no">{{ contract.contractNo }}</span>
+                    <span class="recent-type">
+                      {{ contract.type === 1 ? '正式合同' : contract.type === 2 ? '临时合同' : '编外合同' }}
+                    </span>
+                  </div>
+                </div>
+                <div class="recent-item-right">
+                  <div class="recent-money">
+                    ¥{{ formatNumber(contract.contractMoney || contract.amount || 0) }}
+                  </div>
+                  <n-tag 
+                    :type="contract.status === 'signed' ? 'success' : contract.status === 'draft' ? 'default' : 'warning'" 
+                    size="small"
+                  >
+                    {{ contract.status === 'signed' ? '已签署' : contract.status === 'draft' ? '草稿' : '待审批' }}
+                  </n-tag>
+                </div>
+              </div>
+              
+              <n-empty v-if="recentContracts.length === 0" description="暂无合同数据" />
+            </div>
+          </n-card>
+        </n-gi>
+
+        <!-- 右侧提醒和分类入口 -->
+        <n-gi>
+          <!-- 合同到期提醒 -->
+          <n-card title="合同到期提醒" class="remind-card">
+            <template #header-extra>
+              <n-badge :value="homeStat.jiangdaoqi" :max="99" />
+            </template>
+            
+            <div class="remind-list">
+              <div v-if="homeStat.jiangdaoqi > 0" class="remind-item warning">
+                <n-icon :component="WarningOutline" :size="16" />
+                <span>{{ homeStat.jiangdaoqi }} 份合同即将到期</span>
+              </div>
+              <div v-if="homeStat.fengxian > 0" class="remind-item danger">
+                <n-icon :component="WarningOutline" :size="16" />
+                <span>{{ homeStat.fengxian }} 份合同存在风险</span>
+              </div>
+              <n-empty v-if="homeStat.jiangdaoqi === 0 && homeStat.fengxian === 0" description="暂无提醒" size="small" />
+            </div>
+          </n-card>
+
+          <!-- 合同分类入口 -->
+          <n-card title="合同分类" class="category-card" :content-style="{ padding: '12px' }">
+            <n-grid :cols="2" :x-gap="8" :y-gap="8">
+              <n-gi>
+                <div class="category-item" @click="() => {}">
+                  <n-icon :component="DocumentTextOutline" :size="20" color="#1890FF" />
+                  <span>收入合同</span>
+                </div>
+              </n-gi>
+              <n-gi>
+                <div class="category-item" @click="() => {}">
+                  <n-icon :component="DocumentTextOutline" :size="20" color="#52C41A" />
+                  <span>支出合同</span>
+                </div>
+              </n-gi>
+              <n-gi>
+                <div class="category-item" @click="() => {}">
+                  <n-icon :component="DocumentTextOutline" :size="20" color="#722ED1" />
+                  <span>劳动合同</span>
+                </div>
+              </n-gi>
+              <n-gi>
+                <div class="category-item" @click="() => {}">
+                  <n-icon :component="DocumentTextOutline" :size="20" color="#FA8C16" />
+                  <span>采购合同</span>
+                </div>
+              </n-gi>
+            </n-grid>
+          </n-card>
+        </n-gi>
+      </n-grid>
+
+      <!-- 详细仪表盘组件 -->
+      <ContractHome 
+        v-if="activeTab === 'home'"
+        @view="handleViewDetail"
+      />
+    </template>
+
+    <!-- 列表视图 -->
+    <ContractList 
+      v-else-if="activeTab === 'list' && pageMode === 'list'"
+      @view="handleViewDetail"
+      @edit="handleEdit"
+      @delete="handleDelete"
+      @add="handleAdd"
+    />
+
+    <!-- 新建/编辑视图 -->
+    <AddContract
+      v-else-if="pageMode === 'add' || pageMode === 'edit'"
+      :contract-id="contractId"
+      @success="handleSaveSuccess"
+      @cancel="handleGoList"
+    />
+
+    <!-- 详情视图 -->
+    <ContractDetail
+      v-else-if="pageMode === 'detail'"
+      :contract-id="contractId"
+      @edit="handleEdit"
+      @delete="handleDelete"
+    />
+
+    <!-- 计划视图 -->
+    <ContractPlan
+      v-else-if="pageMode === 'plan'"
+      :contract-id="contractId"
+      @success="handleSaveSuccess"
+      @close="handleGoList"
+    />
+
+    <!-- 默认显示首页 -->
+    <ContractHome
+      v-else
+      @view="handleViewDetail"
+    />
+  </div>
+</template>
+
+<style scoped>
+.oa-contract-container {
+  padding: 16px;
+  min-height: 100%;
+  background: #f5f5f5;
+}
+
+/* 快捷操作卡片 */
+.quick-actions {
+  margin-bottom: 12px;
+}
+
+.quick-action-card {
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.quick-action-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.quick-action-card.primary {
+  background: linear-gradient(135deg, #1890ff 0%, #096dd9 100%);
+  color: #fff;
+}
+
+.quick-action-card.primary :deep(.n-card__content) {
+  color: #fff;
+}
+
+.quick-action-content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 8px 0;
+}
+
+.quick-action-text {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* 统计卡片 */
+.stats-grid {
+  margin-bottom: 12px;
+}
+
+.stat-card {
+  cursor: pointer;
+  transition: all 0.3s ease;
+  border-radius: 8px;
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.stat-card-content {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.stat-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.stat-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.stat-value {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.stat-value :deep(.n-statistic .n-statistic-value) {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.stat-name {
+  font-size: 12px;
+  color: #666;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 主内容区域 */
+.main-grid {
+  margin-bottom: 12px;
+}
+
+/* 最近合同卡片 */
+.recent-card {
+  border-radius: 8px;
+}
+
+.recent-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.recent-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px;
+  background: #fafafa;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.recent-item:hover {
+  background: #f0f0f0;
+  transform: translateX(4px);
+}
+
+.recent-item-left {
+  flex: 1;
+  min-width: 0;
+}
+
+.recent-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: #333;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.recent-meta {
+  display: flex;
+  gap: 12px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: #999;
+}
+
+.recent-item-right {
+  text-align: right;
+  flex-shrink: 0;
+  margin-left: 12px;
+}
+
+.recent-money {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1890ff;
+}
+
+/* 提醒卡片 */
+.remind-card {
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+
+.remind-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.remind-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.remind-item.warning {
+  background: #fff7e6;
+  color: #fa8c16;
+}
+
+.remind-item.danger {
+  background: #fff1f0;
+  color: #f5222d;
+}
+
+/* 分类卡片 */
+.category-card {
+  border-radius: 8px;
+}
+
+.category-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #fafafa;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-size: 13px;
+}
+
+.category-item:hover {
+  background: #f0f0f0;
+  transform: translateX(2px);
+}
+
+/* 响应式 */
+@media (max-width: 1200px) {
+  .quick-actions :deep(.n-gi) {
+    flex: 0 0 50%;
+  }
+  
+  .stats-grid :deep(.n-gi) {
+    flex: 0 0 33.333%;
+  }
+}
+
+@media (max-width: 768px) {
+  .oa-contract-container {
+    padding: 8px;
+  }
+  
+  .quick-actions :deep(.n-gi),
+  .stats-grid :deep(.n-gi) {
+    flex: 0 0 50%;
+  }
+}
+</style>

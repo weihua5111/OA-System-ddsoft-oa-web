@@ -1,0 +1,104 @@
+import { watch } from 'vue';
+import { useEventSource } from '@vueuse/core';
+import useNoticeStore from '@/store/modules/notice';
+import { $t } from '@/locales';
+import { localStg } from './storage';
+
+/**
+ * 初始化 SSE（Server-Sent Events）
+ *
+ * 消息格式：
+ * - JSON: {"type":"1","message":{...}}  → 站内信通知（解析后走通知中心逻辑）
+ * - 纯文本: 直接显示为通知内容
+ *
+ * @param url - SSE 地址
+ */
+export const initSSE = (url: string) => {
+  const token = localStg.get('token');
+  if (import.meta.env.VITE_APP_SSE === 'N' || !token) {
+    return;
+  }
+  const sseUrl = `${url}?Authorization=Bearer ${token}&clientid=${import.meta.env.VITE_APP_CLIENT_ID}`;
+  const { data, error } = useEventSource(sseUrl, [], {
+    autoReconnect: {
+      retries: 5,
+      delay: 5000,
+      onFailed() {
+        console.warn('SSE 连接失败，已重试 5 次。');
+      }
+    }
+  });
+
+  watch(error, () => {
+    if (!error.value || error.value?.isTrusted) {
+      return;
+    }
+    console.error('SSE connection error:\n', error.value);
+    error.value = null;
+  });
+
+  watch(data, () => {
+    if (!data.value) return;
+
+    // 尝试解析 JSON（后端推送的站内信通知格式）
+    let parsed: any = null;
+    try {
+      parsed = JSON.parse(data.value);
+    } catch {
+      // 非 JSON，按纯文本处理
+    }
+
+    // 站内信通知（type="1"）
+    if (parsed && parsed.type === '1' && parsed.message) {
+      const notice = parsed.message;
+      const content = notice.content || '您有一条新通知';
+      const title = notice.moduleName || notice.functionName || '站内通知';
+
+      useNoticeStore().addNotice({
+        id: notice.id,
+        title,
+        message: content,
+        read: false,
+        time: new Date().toLocaleString()
+      });
+      useNoticeStore().incrementUnread();
+
+      // 点击标记已读 + 跳转
+      window.$notification?.create({
+        title,
+        content,
+        type: 'info',
+        duration: 5000,
+        onClick: () => {
+          if (notice.id) {
+            fetch(`/admin/oanotice/readNotice?id=${notice.id}`, { method: 'POST' }).catch(() => {});
+          }
+          if (notice.contentUrl) {
+            window.open(notice.contentUrl, '_blank');
+          }
+        }
+      });
+      data.value = null;
+      return;
+    }
+
+    // 纯文本消息（兼容旧格式）
+    useNoticeStore().addNotice({
+      message: data.value,
+      read: false,
+      time: new Date().toLocaleString()
+    });
+    let content = data.value;
+    const noticeType = content.match(/\[dict\.(.*?)\]/)?.[1];
+    if (noticeType) {
+      content = content.replace(`dict.${noticeType}`, $t(`dict.${noticeType}` as App.I18n.I18nKey));
+    }
+    window.$notification?.create({
+      title: '消息',
+      content,
+      type: 'success',
+      duration: 3000
+    });
+    data.value = null;
+  });
+};

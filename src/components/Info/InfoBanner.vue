@@ -1,0 +1,99 @@
+<script setup lang="ts">
+/**
+ * InfoBanner - 信息平台轮播组件
+ * 展示 banner 文章（bannerFlag=1 且时间倒序），点击跳详情
+ */
+import { useRouter } from 'vue-router';
+import type { InfoArticle } from '@/service/api/info/types';
+import { stripHtml } from '@/utils/info';
+
+defineOptions({ name: 'InfoBanner' });
+
+/** 组件入参 */
+interface Props {
+  /** 轮播文章列表 */
+  list: InfoArticle[];
+}
+
+const props = defineProps<Props>();
+const router = useRouter();
+
+/** 跳转文章详情 */
+function goDetail(id: string) {
+  router.push(`/info/article/detail/${id}`);
+}
+
+/** 取卡片背景：文章无封面字段，统一用渐变底色 + 置顶色点缀 */
+function cardStyle(item: InfoArticle) {
+  void item;
+  return { background: 'linear-gradient(135deg, #2b5de9, #7b68ee)' };
+}
+</script>
+
+<template>
+  <n-carousel v-if="list.length" autoplay :interval="5000" draggable class="info-banner">
+    <div
+      v-for="item in list"
+      :key="item.id"
+      class="banner-item"
+      :style="cardStyle(item)"
+      @click="goDetail(item.id)"
+    >
+      <div class="banner-mask" />
+      <div class="banner-content">
+        <div class="banner-badges">
+          <n-tag v-if="item.topFlag === '1'" type="warning" size="small" round>置顶</n-tag>
+          <n-tag v-if="item.eliteFlag === '1'" type="success" size="small" round>精华</n-tag>
+          <n-tag v-if="item.videoType" type="info" size="small" round>视频</n-tag>
+        </div>
+        <h2 class="banner-title">{{ item.articleTitle }}</h2>
+        <p class="banner-summary">{{ stripHtml(item.articleContent, 80) }}</p>
+      </div>
+    </div>
+  </n-carousel>
+</template>
+
+<style scoped>
+.info-banner {
+  height: 240px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.banner-item {
+  position: relative;
+  height: 100%;
+  cursor: pointer;
+  display: flex;
+  align-items: flex-end;
+}
+
+.banner-mask {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.05) 40%, rgba(0, 0, 0, 0.65) 100%);
+}
+
+.banner-content {
+  position: relative;
+  padding: 20px 28px;
+  color: #fff;
+  width: 100%;
+}
+
+.banner-title {
+  font-size: 22px;
+  font-weight: 600;
+  margin: 8px 0 6px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.banner-summary {
+  font-size: 13px;
+  opacity: 0.9;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+</style>

@@ -1,0 +1,137 @@
+import { createApp } from 'vue';
+import './plugins/assets';
+import { setupAppVersionNotification, setupDayjs, setupIconifyOffline, setupLoading, removeLoading, setupNProgress } from './plugins';
+import { setupStore } from './store';
+import { setupRouter } from './router';
+import { setupI18n } from './locales';
+import App from './App.vue';
+import { setAppInstance } from '@/router/guard/design';
+import { appState } from '@/store/appState';
+import CarbonIcon from '@/components/icon/CarbonIcon.vue';
+import { getSiteSettings, applySiteSettingsDom } from '@/utils/site-settings';
+import { startDeferredBootstrap } from '@/plugins/deferredBootstrap';
+
+// 【2026-08-19 站点设置】启动早期应用自定义系统标题/刷新页文字到浏览器标题与 Loading 屏，
+//   保证 JS 首屏（含内嵌 Loading）即显示用户配置的文字。
+applySiteSettingsDom(getSiteSettings());
+
+// 【2026-08-08 性能优化】Element Plus 与 FormCreate 表单设计器改为动态 import。
+// 【2026-08-22 性能优化（二次治理）】进一步把 Element Plus / FormCreate / Umo Editor 的
+//   下载与安装统一推迟到 app.mount 之后（见 startDeferredBootstrap）：
+//   1) 20260808 版本虽然用了动态 import，但 mount 前仍 await 了 Element Plus（~600KB JS + ~400KB CSS），
+//      所有页面首屏都被阻塞；现在 mount 只等 i18n，EP 在后台并行加载；
+//   2) 真正依赖 EP 全局组件的场景（流程表单渲染、设计器路由）通过
+//      ensureElementPlusReady() 在渲染前显式等待，不会出现组件未注册的竞态；
+//   3) loading 移除策略保持不变（先 await removeLoading 再 mount，loading 平滑渐隐）。
+
+async function setupApp() {
+  // 【2026-08-08 性能优化】setupLoading/setupNProgress 极快（同步），但 setupDayjs 要
+  //   import dayjs/plugin/localeData，与 setupIconifyOffline（动态 provider 注册）并发进行。
+  // 注意：setupIconifyOffline 实际只是 addAPIProvider() 同步调用，不发起网络；
+  //       setupDayjs 是 dayjs plugin 同步注册；都不阻塞。
+  setupLoading();
+  setupNProgress();
+  setupIconifyOffline();
+  setupDayjs();
+
+  const app = createApp(App);
+
+  // 20260809-方案 B：全局注册 CarbonIcon 组件，脱离 UnoCSS preset-icons，
+  // 所有 <i class="i-carbon-xxx"> 后续逐步替换为 <CarbonIcon name="xxx" />
+  // 这里先注册，后续再按需替换以保证即使 UnoCSS 没生成 CSS 也能显示图标
+  app.component('CarbonIcon', CarbonIcon);
+
+  // 20260602-修复：防止组件卸载后更新导致 Vue 报错
+  app.config.errorHandler = (err, instance, info) => {
+    // 忽略组件卸载后的更新错误
+    if (appState.isUnmounted) {
+      console.warn('[Vue Error] 忽略应用卸载后的错误:', err);
+      return;
+    }
+    console.error('[Vue Error]', err, info);
+  };
+
+  setupStore(app);
+
+  // 【2026-08-22 性能优化】Element Plus / FormCreate 设计器 / Umo Editor 的下载与安装
+  // 已整体迁移到 startDeferredBootstrap()（app.mount 之后才触发，见下方）。
+  // 迁移原因：
+  //   - 旧实现（20260808）虽然是动态 import，但 elementPlusPromise 在 mount 前被 await，
+  //     首屏实际仍要等 ~600KB JS + ~400KB CSS；
+  //   - FcDesigner / Umo 的 chunk 在启动瞬间就发起下载，与首屏关键资源（路由视图、样式）抢带宽，
+  //     而它们只有设计器、流程表单等低频页面才会用到。
+  // 现在：登录页/首页完全不会下载这三者；依赖方通过 ensureElementPlusReady() 显式等待。
+
+  // 20260421-性能优化：预注册设计器注册器当前的 app 实例
+  // 设计器模块（指令/组件/图标/store）将在首次访问设计器路由时懒加载
+  setAppInstance(app);
+
+  setupRouter(app);
+
+  // 20260421-性能优化：移除了设计器模块的同步加载
+  // 这些重量级模块（DesignDirective/Component/Icons/store）改为路由守卫触发时懒加载
+  // 登录页、首页不会加载任何设计器代码
+  // 20260424-性能优化：i18n 改为按需动态加载，减少首屏体积约 300KB
+  // 【2026-08-22 性能优化】mount 前只等 i18n（首屏文案必需）。
+  // 原先这里还 await 了 elementPlusPromise —— Element Plus 只有表单设计器等低频页面使用，
+  // 让它阻塞所有页面的挂载并不划算，已改为 mount 后后台加载（见 startDeferredBootstrap）。
+  await setupI18n(app);
+
+  // 20260428-陈伟华：注册设计器 store（Pinia 需先 use 再注册模块）已移至路由守卫懒加载
+
+  setupAppVersionNotification();
+
+  // 20260410-前端优化-先等待 loading 动画完成，再挂载 Vue 挂载 DOM
+  // 这样 loading 有一个平滑的渐隐过程，而不是被 Vue 直接替换产生闪烁
+  await removeLoading();
+
+  app.mount('#app');
+
+  // 20260602-修复：标记应用已挂载
+  appState.isUnmounted = false;
+
+  // 【2026-08-22 性能优化】mount 完成后才开始后台下载并安装
+  // Element Plus + FormCreate 设计器 + Umo Editor（详见 src/plugins/deferredBootstrap.ts）。
+  // - 登录页/首页等不依赖它们的页面：全程零开销；
+  // - 依赖它们的场景（流程表单渲染 / 设计器路由守卫）会在渲染前
+  //   await ensureElementPlusReady()，保证全局组件已注册，无竞态。
+  startDeferredBootstrap(app);
+
+  if (import.meta.env.DEV) {
+    window.__IM_DEBUG__ = {
+      getStore() {
+        const store = window.__pinia__(window.__VUE_DEVTOOLS_GLOBAL_HOOK__?.apps?.[0]);
+        return store?.systemDesignStore;
+      },
+      getStorage() {
+        try {
+          const data = localStorage.getItem('flowengine_im_state');
+          return data ? JSON.parse(data) : null;
+        } catch (e) {
+          return null;
+        }
+      },
+      clearStorage() {
+        localStorage.removeItem('flowengine_im_state');
+      },
+      getConfig() {
+        const store = this.getStore();
+        return store?.getPersistConfig();
+      },
+      setConfig(config) {
+        const store = this.getStore();
+        if (store) {
+          store.updatePersistConfig(config);
+        }
+      },
+      saveNow() {
+        const store = this.getStore();
+        if (store) {
+          store.saveStateToStorage();
+        }
+      },
+    };
+  }
+}
+
+setupApp();

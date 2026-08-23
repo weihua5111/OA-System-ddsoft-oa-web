@@ -1,0 +1,282 @@
+<script setup lang="ts">
+/**
+ * 20260325-陈伟华：登录页面入口
+ * 功能：
+ *   1. 渲染登录表单界面，支持多种登录模块（密码/验证码/SSO/注册/重置密码）。
+ *   2. 处理 SSO 回调：解析 URL 参数，写入双地存储，跳转主页
+ *   3. 20260812-新增：读取后端登录页设置，动态应用配置（logo、背景、文案等）
+ *
+ * 【SSO 回调流程】：
+ *   SSO Center 登录成功后回调本页面，URL 携带 token 和 user 参数：
+ *   http://xxx/login?token=xxx&user=yyy&backend=ruoyi
+ *   - token: JWT Token
+ *   - user: 用户信息 JSON（已 URL 编码）
+ *   - backend: 当前后台类型
+ *
+ * 【统一登录机制】：
+ *   SSO 回调成功后，同时写入两个存储：
+ *   - SSO 统一存储（sso_token）：跨应用共享
+ *   - app 本地存储（token）：本应用路由守卫使用
+ */
+
+import { computed, onMounted, ref } from 'vue';
+import type { Component } from 'vue';
+import { useRoute } from 'vue-router';
+import { loginModuleRecord } from '@/constants/app';
+import { useAppStore } from '@/store/modules/app';
+import { useThemeStore } from '@/store/modules/theme';
+import loginBackground from '@/assets/svg-icon/login-background.svg';
+import { useAuthStore } from '@/store/modules/auth';
+import { getToken } from '@/store/modules/auth/shared';
+import { useRouterPush } from '@/hooks/common/router';
+import { useLoginSettings } from '@/views/_common/svc-login-settings/composables/useLoginSettings';
+import type { LoginTemplateConfig } from '@/views/_common/svc-login-settings/types';
+import PwdLogin from './modules/pwd-login.vue';
+import CodeLogin from './modules/code-login.vue';
+import Register from './modules/register.vue';
+import ResetPwd from './modules/reset-pwd.vue';
+import BindWechat from './modules/bind-wechat.vue';
+import SsoPwdLogin from './modules/sso-pwd-login.vue';
+
+// 20260812-导入各个登录模板组件
+import TemplateSystem from '@/views/_common/svc-login-settings/templates/template-4-system.vue';
+import TemplateDefault from '@/views/_common/svc-login-settings/templates/template-1-default.vue';
+import TemplateFeishu from '@/views/_common/svc-login-settings/templates/template-2-feishu.vue';
+import TemplateModern from '@/views/_common/svc-login-settings/templates/template-3-modern.vue';
+import TemplateDarktech from '@/views/_common/svc-login-settings/templates/template-5-darktech.vue';
+import TemplateMinimal from '@/views/_common/svc-login-settings/templates/template-6-minimal.vue';
+import TemplateGradient from '@/views/_common/svc-login-settings/templates/template-7-gradient.vue';
+
+// 20260817-性能优化（4-H）：登录页兜底骨架屏，仅在无任何可用配置时防白屏
+import Skeleton from '@/components/Skeleton/skeleton.vue';
+
+interface Props {
+  /** The login module */
+  module?: UnionKey.LoginModule;
+}
+
+const props = defineProps<Props>();
+const route = useRoute();
+
+const appStore = useAppStore();
+const themeStore = useThemeStore();
+const authStore = useAuthStore();
+const { redirectFromLogin } = useRouterPush();
+
+interface LoginModule {
+  label: App.I18n.I18nKey;
+  component: Component;
+}
+
+const moduleMap: Record<UnionKey.LoginModule, LoginModule> = {
+  'pwd-login': { label: loginModuleRecord['pwd-login'], component: PwdLogin },
+  'code-login': { label: loginModuleRecord['code-login'], component: CodeLogin },
+  register: { label: loginModuleRecord.register, component: Register },
+  'reset-pwd': { label: loginModuleRecord['reset-pwd'], component: ResetPwd },
+  'bind-wechat': { label: loginModuleRecord['bind-wechat'], component: BindWechat },
+  // 20260325-陈伟华：SSO 登录模块
+  'sso-pwd-login': { label: loginModuleRecord['sso-pwd-login'], component: SsoPwdLogin }
+};
+
+const activeModule = computed(() => moduleMap[props.module || 'pwd-login']);
+
+// 20260812-登录页设置：读取后端保存的配置
+const { settings, load: loadLoginSettings } = useLoginSettings();
+const loginConfig = ref<LoginTemplateConfig | null>(null);
+const activeTemplateId = ref<string>('system');
+const isLoadingConfig = ref(true); // true=显示骨架屏，等 API 返回后变为 false 才渲染模板
+
+/**
+ * 20260818-优化：登录页配置"先请求后渲染"。
+ * 1) 页面初始显示骨架屏（isLoadingConfig 为 true），不渲染任何模板；
+ * 2) onMounted 中先 await loadLoginSettings()（同步读 localStorage + 异步请求后端 API），
+ *    确保配置数据已加载完毕（含后端最新数据）；
+ * 3) 最后调用 applyLoginConfig() 渲染最终模板，用户只看到最终正确模板，无闪烁无切换。
+ */
+function applyLoginConfig() {
+  const activeId = settings.value.activeTemplate;
+  const config = settings.value.templates?.[activeId];
+  if (config) {
+    activeTemplateId.value = activeId;
+    loginConfig.value = config;
+  }
+  isLoadingConfig.value = false;
+}
+
+// 20260812-模板组件映射
+const templateComponents: Record<string, Component> = {
+  system: TemplateSystem,
+  default: TemplateDefault,
+  feishu: TemplateFeishu,
+  modern: TemplateModern,
+  darktech: TemplateDarktech,
+  minimal: TemplateMinimal,
+  gradient: TemplateGradient
+};
+
+// 当前使用的模板组件
+const currentTemplateComponent = computed(() => {
+  return templateComponents[activeTemplateId.value] || TemplateSystem;
+});
+
+const SSO_PENDING_KEY = '__ruoyi_sso_pending';
+
+/** 解析 SSO 回调中的 user（兼容 searchParams 一次编码与历史双次编码） */
+function parseSsoUserFromQuery(raw: string | null): (Api.System.User & { roles: string[] }) | null {
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as Api.System.User & { roles: string[] };
+  } catch {
+    try {
+      return JSON.parse(decodeURIComponent(raw)) as Api.System.User & { roles: string[] };
+    } catch {
+      return null;
+    }
+  }
+}
+
+// 20260325-陈伟华：SSO 回调处理：解析 URL 参数，同时写入双地存储并跳转主页
+onMounted(async () => {
+  // 20260818-优化：先等待登录页设置加载完毕（含后端 API），再渲染模板，
+  // 用户只看到骨架屏 → 最终模板，无闪烁无切换
+  await loadLoginSettings();
+  applyLoginConfig();
+
+  const params = new URLSearchParams(window.location.search);
+  const token = params.get('token');
+  const error = params.get('error');
+  const userStr = params.get('user');
+  const backend = params.get('backend') as 'srjeeping' | 'ruoyi' | null;
+
+  // 解析失败
+  if (error) {
+    console.warn('[SSO] 登录失败:', decodeURIComponent(error));
+    sessionStorage.removeItem(SSO_PENDING_KEY);
+    window.history.replaceState({}, document.title, window.location.pathname);
+    return;
+  }
+
+  // 已从本域恢复登录（例如刷新），交给路由守卫
+  if (getToken() && !token) {
+    sessionStorage.removeItem(SSO_PENDING_KEY);
+    return;
+  }
+
+  // SSO 回调成功：清除以待后续 SSO 返回标识，避免循环
+  if (token) {
+    sessionStorage.removeItem(SSO_PENDING_KEY);
+  }
+
+  /**
+   * 20260325-陈伟华：【端口跳转 SSO】无 token 时自动跳转 SSO Center
+   * 原因：9000 和 9527 不同 origin，localStorage 不共享；必须从 SSO 登录页发起 redirect 回参并携带 token
+   * 关闭方式：在 env 中设置 VITE_SSO_AUTO_REDIRECT=N（仅用本地账号登录）
+   */
+  const ssoBase = (import.meta.env.VITE_SSO_URL as string | undefined)?.trim();
+  const ssoAutoOff = import.meta.env.VITE_SSO_AUTO_REDIRECT === 'N';
+  const moduleKey = (props.module || (route.params.module as string | undefined) || 'pwd-login') as UnionKey.LoginModule;
+  const skipSsoRedirectModules: UnionKey.LoginModule[] = ['register', 'reset-pwd', 'code-login', 'bind-wechat'];
+  const shouldSsoDiscover =
+    !skipSsoRedirectModules.includes(moduleKey) && !token && !error && ssoBase && !ssoAutoOff;
+  if (shouldSsoDiscover) {
+    // 已从 SSO 跳转但仍无 token（参数丢失被拦截）：不再自动跳转，避免循环
+    if (sessionStorage.getItem(SSO_PENDING_KEY) === '1') {
+      sessionStorage.removeItem(SSO_PENDING_KEY);
+      console.warn('[SSO] 已从统一登录中心返回但未携带 token，请检查 SSO 回调 URL 或改用本地账号登录');
+      return;
+    }
+    sessionStorage.setItem(SSO_PENDING_KEY, '1');
+    const callback = `${window.location.origin}${window.location.pathname}${window.location.search}`;
+    const appId = import.meta.env.VITE_APP_ID || '';
+    const target = `${ssoBase.replace(/\/$/, '')}/login?redirect=${encodeURIComponent(callback)}&appId=${encodeURIComponent(appId)}`;
+    console.log('[SSO] 未检测到本域 token，跳转统一登录:', target);
+    window.location.replace(target);
+    return;
+  }
+
+  // SSO 回调成功
+  if (token) {
+    let user: Api.System.User & { roles: string[] } | null = null;
+    if (userStr) {
+      user = parseSsoUserFromQuery(userStr);
+      if (!user) {
+        console.error('[SSO] 解析用户信息失败，原文 user 长度:', userStr?.length);
+      }
+    }
+
+    if (user) {
+      // 20260325-陈伟华：【统一登录】写入双地存储（SSO 统一 + app 本地），并直接写入 userInfo（避免重复 API 请求）
+      // 同时传入 backend 参数，确保 SSO 存储的 backend 为 SSO Center 登录时一致
+      const loginToken: Api.Auth.LoginToken = {
+        access_token: token,
+        refresh_token: '',
+        expires_in: 7200
+      };
+      await authStore.loginByTokenWithUserInfo(loginToken, user, backend || undefined);
+      console.log('[SSO] 登录成功，已写入双地存储，backend:', backend);
+
+      // 20260430-修复：恢复原始 redirect 参数（从 SSO 跳转前保存）
+      const originalRedirect = sessionStorage.getItem('__sso_original_redirect');
+      if (originalRedirect) {
+        // 将原始 redirect 参数加回 URL，以便 redirectFromLogin 能正确读取
+        window.history.replaceState({}, document.title, `${window.location.pathname}?redirect=${encodeURIComponent(originalRedirect)}`);
+        sessionStorage.removeItem('__sso_original_redirect');
+      }
+
+      // 登录成功后跳转到主页（redirectFromLogin 会读取 redirect= 参数）
+      await redirectFromLogin(true);
+    }
+
+    // 清理 URL 参数（避免刷新页面重复处理）
+    window.history.replaceState({}, document.title, window.location.pathname);
+  }
+});
+</script>
+
+<template>
+  <!-- 20260818-优化：骨架屏，等 API 返回登录设置后再渲染最终模板，避免模板切换闪烁 -->
+  <div v-if="isLoadingConfig" class="login-skeleton">
+    <div class="login-skeleton__card">
+      <Skeleton type="circle" :height="'56px'" :width="'56px'" />
+      <Skeleton type="text" :height="'18px'" width="45%" />
+      <div class="login-skeleton__form">
+        <Skeleton type="rect" :height="'40px'" />
+        <Skeleton type="rect" :height="'40px'" />
+      </div>
+      <Skeleton type="rect" :height="'40px'" :border-radius="'4px'" />
+    </div>
+  </div>
+  <!-- 20260812-配置就绪后，根据配置动态渲染对应的模板组件 -->
+  <component v-else :is="currentTemplateComponent" :config="loginConfig" />
+</template>
+
+<style scoped>
+/* 20260817-性能优化（4-H）：登录页兜底骨架屏布局（与配置解耦的通用形状） */
+.login-skeleton {
+  width: 100vw;
+  height: 100vh;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.login-skeleton__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  max-width: 360px;
+  padding: 24px;
+}
+
+.login-skeleton__form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+</style>
+
+

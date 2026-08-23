@@ -1,0 +1,390 @@
+﻿/**
+ * 电商菜单样式页面
+ * 路由: /menuAdmin/commerceMenu
+ * 参考前端路由 menuAdmin/menuCommerce.vue 实现
+ */
+<script setup lang="ts">
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
+import { useRoute } from 'vue-router';
+import { NSpin, NCarousel, NTag, NImage } from 'naive-ui';
+import { fetchGetMenuTypeList, fetchGetMenuByMenuType, type MenuItem } from '@/service/api/system/menu-admin';
+
+defineOptions({
+  name: 'CommerceMenu'
+});
+
+const route = useRoute();
+
+// 加载状态
+const spinning = ref(true);
+
+// 菜单配置
+const menuConfig = ref<any>({});
+
+// 菜单列表
+const menuList = ref<MenuItem[]>([]);
+
+// 当前选中的菜单类型ID
+const currentCheck = ref<string | number | null>(null);
+
+// 当前选中菜单的子菜单数据
+const menuDataList = ref<MenuItem[]>([]);
+
+// 内部销毁标记
+const _isDestroyed = ref(false);
+
+/**
+ * 获取图标URL
+ */
+function getIconUrl(iconPath: string): string {
+  if (!iconPath) return '';
+  
+  // 如果已经是完整URL，直接返回
+  if (iconPath.startsWith('http')) return iconPath;
+  
+  // 确保路径以 / 开头
+  let normalizedPath = iconPath.startsWith('/') ? iconPath : `/${iconPath}`;
+  
+  // 特殊处理：去除 /api 前缀
+  if (normalizedPath.startsWith('/api/upload/')) {
+    return normalizedPath.replace('/api', '');
+  }
+  if (normalizedPath.startsWith('/api/userfiles/')) {
+    return normalizedPath.replace('/api', '');
+  }
+  
+  return normalizedPath;
+}
+
+/**
+ * 优化的菜单列表重构函数
+ */
+function optimizedRefactorMenuList(data: MenuItem[]): MenuItem[] {
+  if (!Array.isArray(data) || data.length === 0) return [];
+  
+  const result: MenuItem[] = [];
+  
+  for (const item of data) {
+    // 只处理可见菜单项
+    if (!['1', null, undefined].includes(item.isShow)) continue;
+    
+    const menuItem: MenuItem = {
+      key: item.id,
+      value: item.id,
+      id: item.id,
+      name: item.name,
+      subNameOne: item.subNameOne,
+      structureValue: item.structureValue,
+      href: item.href,
+      urlType: item.urlType,
+      urlCorresponding: item.urlCorresponding,
+      urlOpen: item.urlOpen,
+      popUpWidth: item.popUpWidth,
+      popUpHeight: item.popUpHeight,
+      title: item.title,
+      target: item.target,
+      children: []
+    };
+    
+    if (item.children && item.children.length > 0) {
+      menuItem.children = optimizedRefactorMenuList(item.children);
+    }
+    
+    result.push(menuItem);
+  }
+  
+  return result;
+}
+
+/**
+ * 并行加载菜单配置和菜单数据
+ */
+async function loadMenuData() {
+  const menuId = route.query.menuId;
+  if (!menuId) {
+    spinning.value = false;
+    return;
+  }
+
+  try {
+    const [configRes, menuRes] = await Promise.all([
+      fetchGetMenuTypeList({ id: menuId as string }),
+      fetchGetMenuByMenuType(menuId as string, { parentId: 0, isShow: 1 })
+    ]);
+
+    // 处理配置数据
+    if (configRes.data && configRes.data[0]) {
+      menuConfig.value = configRes.data[0];
+    }
+
+    // 处理菜单数据
+    if (menuRes.data) {
+      const data = optimizedRefactorMenuList(menuRes.data);
+      menuList.value = data;
+      
+      // 默认选中第一个
+      if (menuList.value[0]?.children?.length > 0) {
+        checkMenuClick(menuList.value[0].children[0]);
+      }
+    }
+  } catch (error) {
+    console.error('菜单加载失败:', error);
+  } finally {
+    if (!_isDestroyed.value) {
+      spinning.value = false;
+    }
+  }
+}
+
+/**
+ * 处理菜单类型切换
+ */
+function checkMenuClick(e: MenuItem) {
+  currentCheck.value = e.id;
+  menuDataList.value = e.children || [];
+}
+
+/**
+ * 处理菜单点击
+ */
+async function handleClick(item: MenuItem) {
+  // 根据urlType处理不同的打开方式
+  console.log('菜单点击:', item);
+  
+  if (item.href) {
+    if (item.urlOpen === 'newPage' || item.urlOpen === 'newPage') {
+      window.open(item.href, '_blank');
+    } else if (item.urlOpen === 'modalWindow') {
+      // 弹窗模式，需要根据popUpWidth和popUpHeight计算
+      const width = parseInt(item.popUpWidth || '800');
+      const height = parseInt(item.popUpHeight || '600');
+      const left = (window.screen.width - width) / 2;
+      const top = (window.screen.height - height) / 2;
+      window.open(
+        item.href,
+        'popup',
+        `width=${width},height=${height},left=${left},top=${top},toolbar=no,menubar=no,scrollbars=yes,location=no,status=no`
+      );
+    } else {
+      window.location.href = item.href;
+    }
+  }
+}
+
+/**
+ * 清理组件数据
+ */
+function cleanupData() {
+  menuList.value = [];
+  menuDataList.value = [];
+  menuConfig.value = {};
+  currentCheck.value = null;
+}
+
+// 轮播图片列表
+const imageList = computed(() => {
+  if (!menuConfig.value.imgList) return [];
+  return menuConfig.value.imgList.split(',').filter((url: string) => url);
+});
+
+// 加载数据
+onMounted(() => {
+  _isDestroyed.value = false;
+  loadMenuData();
+});
+
+// 组件销毁时清理数据
+onBeforeUnmount(() => {
+  _isDestroyed.value = true;
+  cleanupData();
+});
+</script>
+
+<template>
+  <div class="commerce-menu">
+    <NSpin :spinning="spinning">
+      <!-- 菜单类型标签 -->
+      <div class="menu-type-section">
+        <template v-for="item in menuList" :key="item.id">
+          <div v-if="item.children && item.children.length > 0" class="menu-type-group">
+            <div class="menu-type-header">
+              <span class="menu-type-name">{{ item.name }}</span>
+              <span class="menu-type-sub">{{ item.subNameOne }}</span>
+            </div>
+            <div class="menu-type-tags">
+              <NTag
+                v-for="tag in item.children"
+                :key="tag.id"
+                :type="currentCheck === tag.id ? 'primary' : 'default'"
+                :bordered="currentCheck !== tag.id"
+                checkable
+                @click="checkMenuClick(tag)"
+              >
+                {{ tag.name }}
+                <span v-if="tag.children && tag.children.length > 0" style="color: #ff4d4f; margin-left: 4px">
+                  ({{ tag.children.length }})
+                </span>
+              </NTag>
+            </div>
+          </div>
+        </template>
+      </div>
+      
+      <!-- 菜单卡片列表 -->
+      <div class="menu-grid" v-if="menuDataList.length > 0">
+        <div 
+          v-for="item in menuDataList" 
+          :key="item.id" 
+          class="menu-card"
+          @click="handleClick(item)"
+        >
+          <div class="menu-card-img">
+            <NImage
+              v-if="item.structureValue"
+              :src="getIconUrl(item.structureValue)"
+              object-fit="cover"
+              preview-disabled
+            />
+            <div v-else class="menu-card-placeholder">
+              <span>{{ item.name?.charAt(0) || '?' }}</span>
+            </div>
+          </div>
+          <div class="menu-card-info">
+            <div class="menu-card-title">{{ item.name }}</div>
+            <div class="menu-card-desc">{{ item.subNameOne }}</div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- 空状态 -->
+      <div v-else class="empty-tip">
+        暂无菜单数据
+      </div>
+    </NSpin>
+  </div>
+</template>
+
+<style scoped>
+.commerce-menu {
+  background: #fff;
+  padding: 16px;
+  border-radius: 12px;
+  margin: 0 auto;
+  min-height: calc(100vh - 120px);
+  overflow: auto;
+  position: relative;
+}
+
+.menu-type-section {
+  margin-bottom: 16px;
+}
+
+.menu-type-group {
+  margin-bottom: 16px;
+}
+
+.menu-type-header {
+  margin-bottom: 12px;
+}
+
+.menu-type-name {
+  font-weight: 700;
+  font-size: 18px;
+  margin-right: 16px;
+}
+
+.menu-type-sub {
+  color: #a3a2a0;
+}
+
+.menu-type-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.menu-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 16px;
+}
+
+.menu-card {
+  cursor: pointer;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  transition: all 0.3s;
+}
+
+.menu-card:hover {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  transform: translateY(-2px);
+}
+
+.menu-card-img {
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: #f5f5f5;
+}
+
+.menu-card-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.menu-card-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: #fff;
+  font-size: 48px;
+  font-weight: bold;
+}
+
+.menu-card-info {
+  padding: 12px;
+}
+
+.menu-card-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: #333;
+  margin-bottom: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu-card-desc {
+  font-size: 12px;
+  color: #999;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.empty-tip {
+  text-align: center;
+  color: #999;
+  padding: 40px;
+}
+
+@media (max-width: 1200px) {
+  .menu-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .menu-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+</style>

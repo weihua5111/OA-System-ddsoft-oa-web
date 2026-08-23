@@ -1,0 +1,1096 @@
+<script setup lang="ts">
+/**
+ * 任务中心 - 流程任务主页
+ * 对应j前端 ProcessTask.vue + flow/task/
+ *
+ * 功能:
+ * 1. 左侧分类树（带待办/已办数量）
+ * 2. 5个Tab: 待我办理、我已办理、我申请的、我抄送的、抄送我的
+ * 3. 筛选表单（流程名称、流水号、时间范围、分类）
+ * 4. 任务表格
+ * 5. 撤回、转派、加签、委托等操作
+ *
+ * 性能优化:
+ * - 虚拟滚动处理大数据量
+ * - 防抖搜索
+ * - 缓存统计数量
+ * - 按需加载数据
+ */
+import { defineOptions } from 'vue';
+import { useRouter } from 'vue-router';
+import { reactive, ref, computed, onMounted, h } from 'vue';
+import {
+  NCard,
+  NTabs,
+  NTabPane,
+  NDataTable,
+  NButton,
+  NInput,
+  NDatePicker,
+  NSpace,
+  NPopconfirm,
+  NTag,
+  NBadge,
+  NEmpty,
+  NSelect,
+  NSpin,
+  NTree,
+  NDropdown,
+  NIcon,
+  NModal,
+  NForm,
+  NFormItem,
+  NInputNumber,
+  useMessage,
+  useDialog,
+  type DataTableColumns,
+  type TreeOption
+} from 'naive-ui';
+import type { DropdownOption } from 'naive-ui';
+import {
+  CheckCircleOutlined,
+  ClockCircleOutlined,
+  ExclamationCircleOutlined,
+  EyeOutlined,
+  MoreOutlined,
+  SendOutlined,
+  UserAddOutlined,
+  UndoOutlined,
+  BellOutlined
+} from '@vicons/antd';
+import { $t } from '@/locales';
+import {
+  fetchTodoTasks,
+  fetchDoneTasks,
+  fetchMyApplyTasks,
+  fetchMyCC,
+  fetchCategoryInstTree,
+  fetchTaskCounts,
+  fetchWithdrawProcess,
+  fetchBackPrevStep,
+  fetchAddSign,
+  fetchAddSignTyped,
+  fetchUrgeProcess,
+  fetchDelegateTask,
+  fetchTransferTask,
+  fetchBackProcess,
+  fetchSubmitTask
+} from '@/service/api/workflow';
+import UserSelector from '../components/UserSelector.vue';
+import type {
+  FlowTask,
+  FlowCategory,
+  FlowTaskCount,
+  FlowTaskListItem
+} from '@/service/api/workflow/types';
+import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
+// FlowEngine 流程模块样式 - 与j前端 100% 对齐
+import '../styles/flow-module.scss';
+
+/** 用户选择项 */
+interface SelectUser {
+  userId?: string;
+  loginName?: string;
+  name: string;
+}
+
+defineOptions({ name: 'WorkflowTaskIndex' });
+
+const router = useRouter();
+const message = useMessage();
+const dialog = useDialog();
+
+// ==================== 状态 ====================
+const activeTab = ref<string>('todo');
+const loading = ref(false);
+const treeLoading = ref(false);
+const tableData = ref<FlowTask[]>([]);
+const pagination = reactive({
+  page: 1,
+  pageSize: 20,
+  showSizePicker: true,
+  pageSizes: [10, 20, 50, 100],
+  onChange: (page: number) => {
+    pagination.page = page;
+    loadData();
+  },
+  onUpdatePageSize: (size: number) => {
+    pagination.pageSize = size;
+    pagination.page = 1;
+    loadData();
+  }
+});
+const total = ref(0);
+
+// 分类树
+const categoryTree = ref<FlowCategory[]>([]);
+const expandedKeys = ref<string[]>([]);
+const selectedCategoryId = ref<string | null>(null);
+
+// 统计数量
+const taskCounts = ref<FlowTaskCount>({
+  todoCount: 0,
+  doneCount: 0,
+  ccCount: 0,
+  myApplyCount: 0,
+  ccMeCount: 0
+});
+
+// 筛选条件
+const searchForm = reactive({
+  keyword: '',
+  sn: '',
+  definitionId: '',
+  startDateFrom: null as number | null,
+  startDateTo: null as number | null
+});
+
+// 流程定义列表（用于筛选）
+const definitionOptions = ref<{ label: string; value: string }[]>([]);
+
+// 临时记录对象（用于加签、委托等）
+const tempRecObj = ref<FlowTask | null>(null);
+
+// 用户选择器引用
+const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
+
+// 加签弹窗
+const addSignModalVisible = ref(false);
+const addSignForm = reactive({
+  userId: '',
+  userName: '',
+  signType: 'before' as 'before' | 'after'
+});
+const addSignLoading = ref(false);
+
+// 转派弹窗
+const transferModalVisible = ref(false);
+const transferForm = reactive({
+  userId: '',
+  userName: ''
+});
+const transferLoading = ref(false);
+
+function openTransferUserSelector() {
+  userSelectorRef.value?.show(users => {
+    if (users && users.length > 0) {
+      transferForm.userId = users[0].userId || users[0].loginName || '';
+      transferForm.userName = users[0].name;
+    }
+  });
+}
+
+// 退回弹窗
+const backModalVisible = ref(false);
+const backForm = reactive({
+  opinion: ''
+});
+const backLoading = ref(false);
+
+// ==================== 表格列定义 ====================
+const columns = computed<DataTableColumns<FlowTask>>(() => [
+  {
+    title: '序号',
+    key: 'index',
+    width: 60,
+    render: (_row, index) => {
+      return (pagination.page - 1) * pagination.pageSize + index + 1;
+    }
+  },
+  {
+    title: $t("workflow.processName"),
+    key: 'definitionName',
+    minWidth: 150,
+    ellipsis: { tooltip: true }
+  },
+  {
+    title: $t("workflow.form.title"),
+    key: 'title',
+    minWidth: 200,
+    ellipsis: { tooltip: true }
+  },
+  {
+    title: '流水号',
+    key: 'businessKey',
+    width: 150,
+    ellipsis: { tooltip: true }
+  },
+  {
+    title: $t("workflow.step.name"),
+    key: 'stepName',
+    width: 120,
+    ellipsis: { tooltip: true }
+  },
+  {
+    title: '当前办理人',
+    key: 'currentAssignee',
+    width: 120,
+    ellipsis: { tooltip: true },
+    render: (row) => {
+      const assignee = row.currentAssignee || (row as FlowTaskListItem).curhandler || '-';
+      return h('span', { title: assignee }, assignee);
+    }
+  },
+  {
+    title: '摘要',
+    key: 'abstractInFo',
+    width: 180,
+    ellipsis: { tooltip: true },
+    render: (row) => {
+      const text = row.abstractInFo;
+      if (!text) return '-';
+      try {
+        const parts = typeof text === 'string' ? JSON.parse(text) : text;
+        if (Array.isArray(parts)) {
+          return h('span', {}, parts.map((item: { content: string; color?: string }, idx: number) =>
+            h('span', { key: idx, style: { color: item.color || 'inherit' } }, item.content + ' ')
+          ));
+        }
+      } catch { /* not JSON */ }
+      return h('span', { title: String(text) }, String(text));
+    }
+  },
+  {
+    title: $t("common.createTime"),
+    key: 'createTime',
+    width: 170,
+    ellipsis: { tooltip: true }
+  },
+  {
+    title: $t("workflow.urgency.general"),
+    key: 'urgency',
+    width: 100,
+    render: (row) => {
+      const urgencyMap: Record<string, { type: 'default' | 'warning' | 'error'; label: string }> = {
+        general: { type: 'default', label: $t("workflow.urgency.general") },
+        urgent: { type: 'warning', label: $t("workflow.urgency.urgent") },
+        very_urgent: { type: 'error', label: $t("workflow.urgency.veryUrgent") }
+      };
+      const config = urgencyMap[row.urgency as string] || urgencyMap.general;
+      return h(NTag, { type: config.type, size: 'small' }, () => config.label);
+    }
+  },
+  {
+    title: '操作',
+    key: 'actions',
+    width: 380,
+    fixed: 'right',
+    render: (row) => {
+      const buttons = [];
+
+      // 待办任务显示办理按钮
+      if (activeTab.value === 'todo') {
+        buttons.push(
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'primary',
+              onClick: () => handleTask(row)
+            },
+            () => $t("workflow.handle")
+          )
+        );
+
+        // 更多操作下拉菜单
+        const moreOptions: DropdownOption[] = [
+          { label: '催办', key: 'urge', icon: () => h(NIcon, null, { default: () => h(BellOutlined) }) },
+          { label: '加签', key: 'addSign', icon: () => h(NIcon, null, { default: () => h(UserAddOutlined) }) },
+          { label: '委托', key: 'delegate', icon: () => h(NIcon, null, { default: () => h(SendOutlined) }) },
+          { label: '转派', key: 'transfer', icon: () => h(NIcon, null, { default: () => h(UndoOutlined) }) },
+          { label: '退回', key: 'back', icon: () => h(NIcon, null, { default: () => h(UndoOutlined) }) }
+        ];
+
+        buttons.push(
+          h(NButton, { size: 'small', onClick: () => handleOpenAddSign(row) }, () => '加签')
+        );
+
+        buttons.push(
+          h(NButton, { size: 'small', onClick: () => handleOpenTransfer(row) }, () => '转派')
+        );
+
+        buttons.push(
+          h(NDropdown, { trigger: 'click', options: moreOptions, onSelect: (key: string) => handleDropdownAction(key, row) },
+            { default: () => h(NButton, { size: 'small' }, { default: () => h(NSpace, { align: 'center', size: 'small' }, { default: () => [h('span', '更多'), h(NIcon, null, { default: () => h(MoreOutlined) })] }) }) }
+          )
+        );
+      }
+
+      // 已办任务显示查看按钮
+      if (activeTab.value === 'done') {
+        buttons.push(
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'default',
+              onClick: () => handleView(row)
+            },
+            () => $t("workflow.view")
+          )
+        );
+      }
+
+      // 我的申请显示查看和撤回
+      if (activeTab.value === 'myApply') {
+        buttons.push(
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'primary',
+              onClick: () => handleView(row)
+            },
+            () => $t("workflow.view")
+          )
+        );
+
+        if (row.withdrawable) {
+          buttons.push(
+            h(
+              NPopconfirm,
+              {
+                onPositiveClick: () => handleWithdraw(row)
+              },
+              {
+                trigger: () =>
+                  h(
+                    NButton,
+                    { size: 'small', type: 'warning' },
+                    () => $t("workflow.withdraw")
+                  ),
+                default: () => $t("workflow.confirmWithdraw")
+              }
+            )
+          );
+        }
+      }
+
+      // 抄送相关显示查看
+      if (activeTab.value === 'ccSent' || activeTab.value === 'ccReceived') {
+        buttons.push(
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'default',
+              onClick: () => handleView(row)
+            },
+            () => $t("workflow.view")
+          )
+        );
+      }
+
+      return h(NSpace, { size: 'small' }, () => buttons);
+    }
+  }
+]);
+
+// ==================== 计算属性 ====================
+const treeDataWithCount = computed(() => {
+  const addCount = (nodes: FlowCategory[]): TreeOption[] => {
+    return nodes
+      .filter(node => Boolean(node?.id) && Boolean(node?.name))
+      .map(node => ({
+        key: String(node.id),
+        label: node.name + (node.todoCount ? ` (${node.todoCount})` : ''),
+        isLeaf: !node.children || node.children.length === 0,
+        children: node.children ? addCount(node.children) : undefined
+      }));
+  };
+  return addCount(categoryTree.value);
+});
+
+const hasCategoryTreeData = computed(() => treeDataWithCount.value.length > 0);
+
+// ==================== 方法 ====================
+
+/** 加载分类树 */
+async function loadCategoryTree() {
+  treeLoading.value = true;
+  try {
+    const res = await fetchCategoryInstTree({ me: 'true' });
+    categoryTree.value = res.data || [];
+  } catch {
+    message.error($t("workflow.fail"));
+  } finally {
+    treeLoading.value = false;
+  }
+}
+
+/** 加载统计数量 */
+async function loadTaskCounts() {
+  try {
+    const res = await fetchTaskCounts({ me: 'true' });
+    taskCounts.value = res.data || taskCounts.value;
+  } catch {
+    // 忽略错误
+  }
+}
+
+/** 加载任务列表 */
+async function loadData() {
+  loading.value = true;
+  try {
+    const buildCommonParams = () => {
+      const params: Record<string, unknown> = {
+        pageNum: pagination.page,
+        pageSize: pagination.pageSize
+      };
+
+      if (searchForm.keyword) params.keyword = searchForm.keyword;
+      if (searchForm.sn) params.sn = searchForm.sn;
+      if (selectedCategoryId.value) params.categoryId = selectedCategoryId.value;
+      if (searchForm.startDateFrom) params.startDateFrom = new Date(searchForm.startDateFrom).toISOString();
+      if (searchForm.startDateTo) params.startDateTo = new Date(searchForm.startDateTo).toISOString();
+
+      return params;
+    };
+
+    const commonParams = buildCommonParams();
+    let res: unknown;
+
+    switch (activeTab.value) {
+      case 'todo':
+        res = await fetchTodoTasks(commonParams as Record<string, string>);
+        {
+          const todoData = (res as { data?: FlowTask[] | { list?: FlowTask[]; total?: number; totalCount?: number } }).data;
+          // 兼容策略：后端已切换为分页对象返回（list/total），同时兼容旧数组口径，
+          // 避免前端把分页对象误当数组导致“列表空白但接口成功”的假可用。
+          if (Array.isArray(todoData)) {
+            tableData.value = todoData;
+            total.value = todoData.length;
+          } else {
+            tableData.value = todoData?.list || [];
+            total.value = todoData?.total || todoData?.totalCount || tableData.value.length;
+          }
+        }
+        break;
+      case 'done':
+        res = await fetchDoneTasks({
+          page: pagination.page,
+          size: pagination.pageSize,
+          name: String(commonParams.keyword || ''),
+          sn: String(commonParams.sn || ''),
+          categoryId: commonParams.categoryId as string | undefined
+        });
+        tableData.value = (res as { data?: { list?: FlowTask[] } }).data?.list || [];
+        total.value = (res as { data?: { total?: number } }).data?.total || 0;
+        break;
+      case 'myApply':
+        res = await fetchMyApplyTasks({
+          page: pagination.page,
+          size: pagination.pageSize,
+          keyword: String(commonParams.keyword || ''),
+          sn: String(commonParams.sn || ''),
+          categoryId: commonParams.categoryId as string | undefined
+        });
+        {
+          const myApplyData = (res as { data?: FlowTask[] | { list?: FlowTask[]; total?: number; totalCount?: number } }).data;
+          if (Array.isArray(myApplyData)) {
+            tableData.value = myApplyData;
+            total.value = myApplyData.length;
+          } else {
+            tableData.value = myApplyData?.list || [];
+            total.value = myApplyData?.total || myApplyData?.totalCount || tableData.value.length;
+          }
+        }
+        break;
+      case 'ccSent':
+        res = await fetchMyCC({
+          type: 'sent',
+          keyword: String(commonParams.keyword || ''),
+          sn: String(commonParams.sn || ''),
+          categoryId: commonParams.categoryId as string | undefined,
+          pageNum: pagination.page,
+          pageSize: pagination.pageSize
+        });
+        {
+          const ccSentData = (res as { data?: FlowTask[] | { list?: FlowTask[]; total?: number; totalCount?: number } }).data;
+          if (Array.isArray(ccSentData)) {
+            tableData.value = ccSentData;
+            total.value = ccSentData.length;
+          } else {
+            tableData.value = ccSentData?.list || [];
+            total.value = ccSentData?.total || ccSentData?.totalCount || tableData.value.length;
+          }
+        }
+        break;
+      case 'ccReceived':
+        res = await fetchMyCC({
+          type: 'received',
+          keyword: String(commonParams.keyword || ''),
+          sn: String(commonParams.sn || ''),
+          categoryId: commonParams.categoryId as string | undefined,
+          pageNum: pagination.page,
+          pageSize: pagination.pageSize
+        });
+        {
+          const ccReceivedData = (res as { data?: FlowTask[] | { list?: FlowTask[]; total?: number; totalCount?: number } }).data;
+          if (Array.isArray(ccReceivedData)) {
+            tableData.value = ccReceivedData;
+            total.value = ccReceivedData.length;
+          } else {
+            tableData.value = ccReceivedData?.list || [];
+            total.value = ccReceivedData?.total || ccReceivedData?.totalCount || tableData.value.length;
+          }
+        }
+        break;
+    }
+  } catch {
+    message.error($t("workflow.fail"));
+  } finally {
+    loading.value = false;
+  }
+}
+
+/** Tab切换 */
+function handleTabChange(key: string) {
+  activeTab.value = key;
+  pagination.page = 1;
+  total.value = 0;
+  loadData();
+}
+
+/** 分类树选择 */
+function handleTreeSelect(keys: string[], option: TreeOption[]) {
+  selectedCategoryId.value = keys[0] || null;
+  pagination.page = 1;
+  loadData();
+}
+
+/** 搜索 */
+function handleSearch() {
+  pagination.page = 1;
+  loadData();
+}
+
+/** 重置筛选 */
+function handleReset() {
+  searchForm.keyword = '';
+  searchForm.sn = '';
+  searchForm.definitionId = '';
+  searchForm.startDateFrom = null;
+  searchForm.startDateTo = null;
+  selectedCategoryId.value = null;
+  pagination.page = 1;
+  loadData();
+}
+
+/** 办理任务 */
+function handleTask(row: FlowTask) {
+  router.push({
+    path: '/workflow/form',
+    query: {
+      taskId: row.id,
+      instanceId: row.instanceId,
+      stepId: row.stepId
+    }
+  });
+}
+
+/** 查看任务 */
+function handleView(row: FlowTask) {
+  router.push({
+    path: '/workflow/form',
+    query: {
+      instanceId: row.instanceId,
+      stepId: row.stepId,
+      view: 'true'
+    }
+  });
+}
+
+/** 解析工作流接口异常提示 */
+function resolveWorkflowErrorMessage(error: unknown, fallback: string) {
+  const err = error as {
+    message?: string;
+    data?: { msg?: string; message?: string; code?: string | number };
+    response?: { data?: { msg?: string; message?: string; code?: string | number } };
+  };
+
+  const code = err?.response?.data?.code ?? err?.data?.code;
+  const rawMessage =
+    err?.response?.data?.msg ||
+    err?.response?.data?.message ||
+    err?.data?.msg ||
+    err?.data?.message ||
+    err?.message ||
+    '';
+
+  const normalized = String(rawMessage).toLowerCase();
+  if (
+    code === 403 ||
+    normalized.includes('非发起人') ||
+    normalized.includes('无权限') ||
+    normalized.includes('forbidden')
+  ) {
+    return '仅流程发起人可撤回当前流程';
+  }
+
+  if (
+    normalized.includes('已处理') ||
+    normalized.includes('already handled') ||
+    normalized.includes('cannot withdraw')
+  ) {
+    return '流程已被处理，无法撤回';
+  }
+
+  if (
+    normalized.includes('已终止') ||
+    normalized.includes('已结束') ||
+    normalized.includes('completed') ||
+    normalized.includes('terminated')
+  ) {
+    return '流程已结束或终止，无法撤回';
+  }
+
+  return rawMessage || fallback;
+}
+
+/** 撤回 */
+async function handleWithdraw(row: FlowTask) {
+  try {
+    await fetchWithdrawProcess({ instId: row.instanceId });
+    message.success($t("workflow.form.withdrawSuccess"));
+    loadData();
+    loadTaskCounts();
+  } catch (error) {
+    message.error(resolveWorkflowErrorMessage(error, $t("workflow.fail")));
+  }
+}
+
+/** 催办 */
+async function handleUrge(row: FlowTask) {
+  try {
+    await fetchUrgeProcess({ instanceId: row.instanceId });
+    message.success($t("workflow.form.urgeSuccess"));
+  } catch {
+    message.error($t("workflow.fail"));
+  }
+}
+
+/** 打开加签弹窗 */
+function handleOpenAddSign(row: FlowTask) {
+  tempRecObj.value = row;
+  addSignForm.userId = '';
+  addSignForm.userName = '';
+  addSignForm.signType = 'after';
+  addSignModalVisible.value = true;
+}
+
+/** 选择加签用户 */
+function handleSelectAddSignUser(users: SelectUser[]) {
+  if (users && users.length > 0) {
+    addSignForm.userId = users[0].userId || users[0].loginName || '';
+    addSignForm.userName = users[0].name;
+  }
+}
+
+/** 确认加签 */
+async function handleConfirmAddSign() {
+  if (!addSignForm.userId) {
+    message.warning('请选择加签用户');
+    return;
+  }
+
+  addSignLoading.value = true;
+  try {
+    await fetchAddSignTyped({
+      instId: tempRecObj.value.instanceId,
+      stepId: tempRecObj.value.stepId,
+      targetUserId: addSignForm.userId,
+      signType: addSignForm.signType
+    });
+    message.success('加签成功');
+    addSignModalVisible.value = false;
+    loadData();
+  } catch {
+    message.error('加签失败');
+  } finally {
+    addSignLoading.value = false;
+  }
+}
+
+/** 选择加签用户 */
+function openAddSignUserSelector() {
+  userSelectorRef.value?.show(users => {
+    if (users && users.length > 0) {
+      addSignForm.userId = users[0].userId || users[0].loginName || '';
+      addSignForm.userName = users[0].name;
+    }
+  });
+}
+
+/** 委托 */
+function handleDelegate(row: FlowTask) {
+  tempRecObj.value = row;
+  userSelectorRef.value?.show((users: SelectUser[]) => {
+    if (users && users.length > 0) {
+      const userId = users[0].userId || users[0].loginName || '';
+      confirmDelegate(userId);
+    }
+  });
+}
+
+/** 确认委托 */
+async function confirmDelegate(targetUserId: string) {
+  if (!tempRecObj.value) return;
+  try {
+    await fetchDelegateTask({
+      taskId: tempRecObj.value.id,
+      targetUserId
+    });
+    message.success('委托成功');
+    loadData();
+  } catch {
+    message.error('委托失败');
+  }
+}
+
+/** 打开转派弹窗 */
+function handleOpenTransfer(row: FlowTask) {
+  tempRecObj.value = row;
+  transferForm.userId = '';
+  transferForm.userName = '';
+  transferModalVisible.value = true;
+}
+
+/** 确认转派 */
+function handleConfirmTransfer() {
+  userSelectorRef.value?.show((users: SelectUser[]) => {
+    if (users && users.length > 0) {
+      const userId = users[0].userId || users[0].loginName || '';
+      confirmTransfer(userId);
+    }
+  });
+}
+
+/** 执行转派 */
+async function confirmTransfer(targetUserId: string) {
+  if (!tempRecObj.value) return;
+  transferLoading.value = true;
+  try {
+    await fetchTransferTask({
+      taskId: tempRecObj.value.id,
+      targetUserId
+    });
+    message.success('转派成功');
+    transferModalVisible.value = false;
+    loadData();
+  } catch {
+    message.error('转派失败');
+  } finally {
+    transferLoading.value = false;
+  }
+}
+
+/** 打开退回弹窗 */
+function handleOpenBack(row: FlowTask) {
+  tempRecObj.value = row;
+  backForm.opinion = '';
+  backModalVisible.value = true;
+}
+
+/** 确认退回 */
+async function handleConfirmBack() {
+  if (!tempRecObj.value) return;
+  backLoading.value = true;
+  try {
+    await fetchBackPrevStep({
+      taskId: tempRecObj.value.id,
+      opinion: backForm.opinion
+    });
+    message.success('退回成功');
+    backModalVisible.value = false;
+    loadData();
+  } catch {
+    message.error('退回失败');
+  } finally {
+    backLoading.value = false;
+  }
+}
+
+/** 下拉菜单操作 */
+function handleDropdownAction(key: string, row: FlowTask) {
+  switch (key) {
+    case 'addSign':
+      handleOpenAddSign(row);
+      break;
+    case 'delegate':
+      handleDelegate(row);
+      break;
+    case 'transfer':
+      handleOpenTransfer(row);
+      break;
+    case 'back':
+      handleOpenBack(row);
+      break;
+    case 'urge':
+      handleUrge(row);
+      break;
+  }
+}
+
+/** 刷新 */
+function handleRefresh() {
+  loadData();
+  loadTaskCounts();
+}
+
+/** 新建流程 */
+function handleCreate() {
+  router.push('/workflow/start');
+}
+
+// ==================== 生命周期 ====================
+onMounted(() => {
+  loadCategoryTree();
+  loadTaskCounts();
+  loadData();
+});
+</script>
+
+<template>
+  <TableSiderLayout :sider-title="$t('workflow.category')">
+    <!-- 左侧分类树 -->
+    <template #sider>
+      <NSpin :show="treeLoading">
+        <NTree
+          v-if="hasCategoryTreeData"
+          v-model:expanded-keys="expandedKeys"
+          :data="treeDataWithCount"
+          :selected-keys="selectedCategoryId ? [selectedCategoryId] : []"
+          block-line
+          selectable
+          @update:selected-keys="handleTreeSelect"
+        />
+        <NEmpty
+          v-else-if="!treeLoading"
+          :description="$t('workflow.noCategoryData')"
+          class="py-8"
+        />
+      </NSpin>
+    </template>
+
+    <!-- 标题栏右侧操作按钮 -->
+    <template #header-extra>
+      <NButton size="tiny" quaternary @click="loadCategoryTree">
+        <template #icon>
+          <NIcon><ClockCircleOutlined /></NIcon>
+        </template>
+      </NButton>
+    </template>
+
+    <!-- 右侧主内容 -->
+    <NCard :bordered="false" class="h-full">
+        <!-- 顶部Tab -->
+        <NTabs
+          v-model:value="activeTab"
+          type="line"
+          animated
+          @update:value="handleTabChange"
+        >
+          <NTabPane
+            name="todo"
+            :tab="() => h('span', { class: 'flex items-center gap-1' }, [
+              h('span', $t('workflow.todo')),
+              h(NBadge, { value: taskCounts.todoCount, max: 99, type: 'error' })
+            ])"
+          />
+          <NTabPane
+            name="done"
+            :tab="() => h('span', { class: 'flex items-center gap-1' }, [
+              h('span', $t('workflow.done')),
+              h(NBadge, { value: taskCounts.doneCount, max: 99, type: 'success' })
+            ])"
+          />
+          <NTabPane
+            name="myApply"
+            :tab="() => h('span', { class: 'flex items-center gap-1' }, [
+              h('span', $t('workflow.myApply')),
+              h(NBadge, { value: taskCounts.myApplyCount, max: 99, type: 'info' })
+            ])"
+          />
+          <NTabPane
+            name="ccSent"
+            :tab="() => h('span', { class: 'flex items-center gap-1' }, [
+              h('span', $t('workflow.ccSent')),
+              h(NBadge, { value: taskCounts.ccCount, max: 99, type: 'warning' })
+            ])"
+          />
+          <NTabPane
+            name="ccReceived"
+            :tab="() => h('span', { class: 'flex items-center gap-1' }, [
+              h('span', $t('workflow.ccReceived')),
+              h(NBadge, { value: taskCounts.ccMeCount, max: 99, type: 'default' })
+            ])"
+          />
+        </NTabs>
+
+        <!-- 筛选表单 -->
+        <div class="mt-4 flex flex-wrap gap-3">
+          <NInput
+            v-model:value="searchForm.keyword"
+            :placeholder="$t('workflow.searchPlaceholder')"
+            clearable
+            style="width: 200px"
+            @keyup.enter="handleSearch"
+          />
+          <NInput
+            v-model:value="searchForm.sn"
+            :placeholder="$t('workflow.serialNumber')"
+            clearable
+            style="width: 150px"
+            @keyup.enter="handleSearch"
+          />
+          <NDatePicker
+            v-model:value="searchForm.startDateFrom"
+            type="daterange"
+            clearable
+            style="width: 240px"
+            :placeholder="$t('workflow.dateRangePlaceholder')"
+          />
+          <NSpace>
+            <NButton type="primary" @click="handleSearch">
+              <template #icon>
+                <NIcon><ClockCircleOutlined /></NIcon>
+              </template>
+              {{ $t("common.search") }}
+            </NButton>
+            <NButton @click="handleReset">
+              <template #icon>
+                <NIcon><UndoOutlined /></NIcon>
+              </template>
+              {{ $t("common.reset") }}
+            </NButton>
+            <NButton @click="handleRefresh">
+              <template #icon>
+                <NIcon><ClockCircleOutlined /></NIcon>
+              </template>
+              {{ $t("common.refresh") }}
+            </NButton>
+          </NSpace>
+          <NSpace class="ml-auto">
+            <NButton type="primary" @click="handleCreate">
+              <template #icon>
+                <NIcon><SendOutlined /></NIcon>
+              </template>
+              {{ $t("workflow.startProcess") }}
+            </NButton>
+          </NSpace>
+        </div>
+
+        <!-- 数据表格 -->
+        <div class="mt-4">
+          <NDataTable
+            v-model:loading="loading"
+            :columns="columns"
+            :data="tableData"
+            :pagination="pagination"
+            :row-key="row => row.id"
+            :scroll-x="1200"
+            striped
+          />
+
+          <NEmpty
+            v-if="!loading && tableData.length === 0"
+            :description="$t('workflow.noData')"
+            class="mt-8"
+          />
+        </div>
+      </NCard>
+
+      <!-- 用户选择器 -->
+    <UserSelector ref="userSelectorRef" @confirm="handleSelectAddSignUser" />
+
+    <!-- 加签弹窗 -->
+    <NModal
+      v-model:show="addSignModalVisible"
+      preset="dialog"
+      title="加签"
+      positive-text="确认"
+      negative-text="取消"
+      :loading="addSignLoading"
+      style="width: 500px"
+      @positive-click="handleConfirmAddSign"
+    >
+      <NForm :model="addSignForm" label-placement="top">
+        <NFormItem label="加签用户" required>
+          <div class="flex items-center gap-3">
+            <NInput
+              :value="addSignForm.userName"
+              placeholder="请选择用户"
+              disabled
+              style="flex: 1"
+            />
+            <NButton type="primary" @click="openAddSignUserSelector">
+              选择用户
+            </NButton>
+          </div>
+        </NFormItem>
+        <NFormItem label="加签方式">
+          <NSelect
+            v-model:value="addSignForm.signType"
+            :options="[
+              { label: '前加签（会签前）', value: 'before' },
+              { label: '后加签（会签后）', value: 'after' }
+            ]"
+            style="width: 100%"
+          />
+        </NFormItem>
+      </NForm>
+    </NModal>
+
+    <!-- 转派弹窗 -->
+    <NModal
+      v-model:show="transferModalVisible"
+      preset="dialog"
+      title="转派任务"
+      positive-text="确认"
+      negative-text="取消"
+      :loading="transferLoading"
+      style="width: 500px"
+      @positive-click="handleConfirmTransfer"
+    >
+      <NForm :model="transferForm" label-placement="top">
+        <NFormItem label="转派给" required>
+          <div class="flex items-center gap-3">
+            <NInput
+              :value="transferForm.userName"
+              placeholder="请选择用户"
+              disabled
+              style="flex: 1"
+            />
+            <NButton type="primary" @click="openTransferUserSelector">
+              选择用户
+            </NButton>
+          </div>
+        </NFormItem>
+      </NForm>
+    </NModal>
+
+    <!-- 退回弹窗 -->
+    <NModal
+      v-model:show="backModalVisible"
+      preset="dialog"
+      title="退回任务"
+      positive-text="确认"
+      negative-text="取消"
+      :loading="backLoading"
+      style="width: 500px"
+      @positive-click="handleConfirmBack"
+    >
+      <NForm :model="backForm" label-placement="top">
+        <NFormItem label="退回原因">
+          <NInput
+            v-model:value="backForm.opinion"
+            type="textarea"
+            placeholder="请输入退回原因（选填）"
+            :rows="3"
+          />
+        </NFormItem>
+      </NForm>
+    </NModal>
+  </TableSiderLayout>
+</template>

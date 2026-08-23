@@ -1,0 +1,722 @@
+﻿<script setup lang="ts">
+/**
+ * 节点树表格
+ */
+import { ref, watch, h } from 'vue';
+import {
+  NTree,
+  NButton,
+  NPopconfirm,
+  NInput,
+  NModal,
+  NCard,
+  NDescriptions,
+  NDescriptionsItem,
+  NSpin,
+  NIcon,
+  useMessage
+} from 'naive-ui';
+import { fetchGetMenuByMenuType, fetchDeleteMenu, fetchGetMenu, fetchUpdateSort, fetchSaveMenuNode } from '@/service/api/system/menu-admin';
+import type { TreeOption } from 'naive-ui';
+
+const props = defineProps<{
+  /** 当前菜单类型ID */
+  idMenu?: string | number;
+  /** 外部刷新新节点标识 */
+  refreshToken?: number | string;
+}>();
+
+const emit = defineEmits<{
+  (e: 'nodeTable', data: any): void;
+  (e: 'append', parentId: string | number): void;
+  (e: 'menuTree', treeData: TreeOption[]): void;
+}>();
+
+const message = useMessage();
+
+function unwrapPayload(res: any) {
+  if (res == null) return null;
+  if (typeof res === 'object' && 'data' in res) {
+    return (res as any).data;
+  }
+  return res;
+}
+
+function isApiSuccess(res: any) {
+  const code = res?.code;
+  return code === '0' || code === 0 || code === 200 || code === '200' || code == null;
+}
+
+// 树形数据
+const treeData = ref<TreeOption[]>([]);
+
+// 展开的节点
+const expandedKeys = ref<string[]>([]);
+
+// 编辑状态
+const editingNodes = ref<Map<string, { editingName?: boolean }>>(new Map());
+
+// 编辑中的值
+const editingName = ref('');
+
+function collectExpandedKeys(nodes: TreeOption[]): string[] {
+  const keys: string[] = [];
+  const walk = (list: TreeOption[]) => {
+    list.forEach(node => {
+      const key = String(node.key ?? '');
+      if (key) keys.push(key);
+      if (Array.isArray(node.children) && node.children.length > 0) {
+        walk(node.children as TreeOption[]);
+      }
+    });
+  };
+  walk(nodes);
+  return keys;
+}
+
+/** 加载数据 */
+function loadData() {
+  if (!props.idMenu) return;
+  fetchGetMenuByMenuType(String(props.idMenu), { isShow: 1 })
+    .then((res: any) => {
+      const raw = (res as any)?.data?.menuList ?? (res as any)?.menuList ?? (Array.isArray(res) ? res : []);
+      treeData.value = buildTree(raw);
+      expandedKeys.value = collectExpandedKeys(treeData.value);
+      emit('menuTree', treeData.value);
+    })
+    .catch(() => {
+      treeData.value = [];
+      expandedKeys.value = [];
+    });
+}
+
+
+/** 根据返回数据构建树形结构，若已是嵌套则直接返回；若为平铺则按 parentId 组装成嵌套列表 */
+function buildTree(data: any[]): TreeOption[] {
+  const list = Array.isArray(data) ? data : [];
+  const hasNestedChildren = list.some(item => Array.isArray(item?.children) && item.children.length > 0);
+
+  if (!hasNestedChildren) {
+    const normalized = list.map(item => {
+      const idRaw = item?.id ?? item?.menuId ?? item?.idLong;
+      const parentRaw = item?.parentId ?? item?.parentIdLong ?? item?.parent?.id ?? item?.parent?.menuId ?? null;
+      const id = idRaw == null ? '' : String(idRaw);
+      const parentId = parentRaw == null || parentRaw === '' ? '0' : String(parentRaw);
+      const menuName = item?.name ?? item?.menuName ?? item?.menu_name ?? '';
+      return {
+        raw: item,
+        id,
+        parentId,
+        label: menuName,
+        sort: Number(item?.sort ?? item?.orderNum ?? 0)
+      };
+    }).filter(item => !!item.id && item.id !== 'undefined' && item.id !== 'null');
+
+    const byId = new Map<string, (typeof normalized)[number]>();
+    normalized.forEach(item => byId.set(item.id, item));
+
+    const childrenMap = new Map<string, typeof normalized>();
+    normalized.forEach(item => {
+      const key = item.parentId || '0';
+      const bucket = childrenMap.get(key) || [];
+      bucket.push(item);
+      childrenMap.set(key, bucket);
+    });
+
+    const rootIds = normalized
+      .filter(item => {
+        if (item.parentId === '0' || item.parentId === '1' || item.parentId === item.id) return true;
+        return !byId.has(item.parentId);
+      })
+      .sort((a, b) => a.sort - b.sort)
+      .map(item => item.id);
+
+    const visited = new Set<string>();
+    const buildByParent = (pid: string): TreeOption[] => {
+      const bucket = (childrenMap.get(pid) || []).sort((a, b) => a.sort - b.sort);
+      return bucket.map(item => {
+        visited.add(item.id);
+        const children = buildByParent(item.id);
+        return {
+          key: item.id,
+          label: item.label,
+          sort: item.sort,
+          children: children.length > 0 ? children : undefined,
+          isLeaf: children.length === 0,
+          data: item.raw
+        } as TreeOption;
+      });
+    };
+
+    const roots: TreeOption[] = [];
+    rootIds.forEach(rootId => {
+      const rootItem = byId.get(rootId);
+      if (!rootItem) return;
+      visited.add(rootItem.id);
+      const children = buildByParent(rootItem.id);
+      roots.push({
+        key: rootItem.id,
+        label: rootItem.label,
+        sort: rootItem.sort,
+        children: children.length > 0 ? children : undefined,
+        isLeaf: children.length === 0,
+        data: rootItem.raw
+      } as TreeOption);
+    });
+
+    const orphans = normalized
+      .filter(item => !visited.has(item.id))
+      .sort((a, b) => a.sort - b.sort)
+      .map(item => ({
+        key: item.id,
+        label: item.label,
+        sort: item.sort,
+        children: undefined,
+        isLeaf: true,
+        data: item.raw
+      } as TreeOption));
+
+    const unique = new Map<string, TreeOption>();
+    [...roots, ...orphans].forEach(node => unique.set(String(node.key), node));
+    return Array.from(unique.values());
+  }
+
+  return list.map(item => ({
+    key: String(item.id ?? item.menuId),
+    label: item.name ?? item.menuName,
+    sort: item.sort ?? item.orderNum ?? 0,
+    children: item.children && item.children.length > 0 ? buildTree(item.children) : undefined,
+    isLeaf: !item.children || item.children.length === 0,
+    data: item
+  }));
+}
+
+
+/** 监听idMenu变化 */
+watch(() => props.idMenu, () => {
+  loadData();
+}, { immediate: true });
+
+/** 监听外部刷新新节点标识 */
+watch(() => props.refreshToken, () => {
+  loadData();
+});
+
+/** 开始编辑名称 */
+function startEditName(node: TreeOption) {
+  editingName.value = String(node.label || '');
+  setEditing(node.key as string, 'editingName', true);
+}
+
+/** 开始编辑排序 */
+function startEditSort(node: TreeOption) {
+  editingSort.value = String(node.sort || 0);
+  setEditing(node.key as string, 'editingSort', true);
+}
+
+/** 设置编辑状态 */
+function setEditing(key: string, field: 'editingName', value: boolean) {
+  const node = editingNodes.value.get(key) || {};
+  (node as any)[field] = value;
+  editingNodes.value.set(key, node);
+  editingNodes.value = new Map(editingNodes.value);
+}
+
+/** 是否在编辑 */
+function isEditing(key: string, field: 'editingName'): boolean {
+  const node = editingNodes.value.get(key);
+  return !!(node && (node as any)[field]);
+}
+
+/** 取消编辑 */
+function cancelEdit(key: string) {
+  editingNodes.value.delete(key);
+  editingNodes.value = new Map(editingNodes.value);
+}
+
+/** 保存名称 */
+function saveName(node: TreeOption) {
+  if (!editingName.value.trim()) {
+    message.warning('名称不能为空');
+    return;
+  }
+  fetchGetMenu(node.key as string).then((res: any) => {
+    const data = res?.data || res;
+    if (data) {
+      data.menuName = editingName.value;
+      fetchSaveMenuNode(data).then((saveRes: any) => {
+        if (isApiSuccess(saveRes)) {
+          message.success('名称已更新');
+          loadData();
+        } else {
+          message.error(saveRes?.msg || saveRes?.message || '保存失败');
+        }
+      }).catch(() => {
+        message.error('保存失败');
+      });
+    }
+  }).catch(() => {
+    message.error('获取数据失败');
+  });
+  cancelEdit(node.key as string);
+}
+
+/** 新增子节点 */
+function handleAppend(node: TreeOption) {
+  emit('append', node.key as string);
+}
+
+/** 编辑节点 */
+function handleEdit(node: TreeOption) {
+  fetchGetMenu(node.key as string).then((res: any) => {
+    const data = res?.data || res;
+    if (data) {
+      emit('nodeTable', data);
+    } else {
+      message.error((res as any)?.message || '获取数据失败');
+    }
+  });
+}
+
+/** 删除节点 */
+function handleDelete(node: TreeOption) {
+  if (!node.isLeaf) {
+    message.warning('请先删除子节点');
+    return;
+  }
+  fetchDeleteMenu(node.key as string).then((res: any) => {
+    if (isApiSuccess(res)) {
+      message.success('删除成功');
+      loadData();
+    } else {
+      message.error((res as any)?.msg || (res as any)?.message || '删除失败');
+    }
+  });
+}
+
+// 排序相关
+const editingSort = ref('');
+
+function startEditSortFn(node: TreeOption) {
+  editingSort.value = String(node.sort || 0);
+  setEditing(node.key as string, 'editingSort', true);
+}
+
+function isEditingSort(key: string): boolean {
+  const node = editingNodes.value.get(key);
+  return !!(node && node.editingSort);
+}
+
+function saveSort(node: TreeOption) {
+  const sortNum = Number(editingSort.value);
+  if (isNaN(sortNum)) {
+    message.warning('排序值必须是数字');
+    return;
+  }
+  fetchUpdateSort(node.key as string, sortNum).then((res: any) => {
+    if (isApiSuccess(res)) {
+      message.success('排序已更新');
+      loadData();
+    } else {
+      message.error(res?.msg || res?.message || '更新排序失败');
+    }
+  }).catch(() => {
+    message.error('更新排序失败');
+  });
+  cancelEdit(node.key as string);
+}
+
+// 预览相关
+const previewVisible = ref(false);
+const previewLoading = ref(false);
+const previewData = ref<any>(null);
+
+function handlePreview(node: TreeOption) {
+  previewVisible.value = true;
+  previewLoading.value = true;
+  previewData.value = null;
+  fetchGetMenu(node.key as string).then((res: any) => {
+    const data = res?.data || res;
+    if (data) {
+      // 兼容 orderNum 与 sort 字段名
+      if (data.orderNum != null && data.sort == null) {
+        data.sort = data.orderNum;
+      }
+    }
+    previewData.value = data;
+  }).catch(() => {
+    message.error('获取数据失败');
+  }).finally(() => {
+    previewLoading.value = false;
+  });
+}
+
+function closePreview() {
+  previewVisible.value = false;
+  previewData.value = null;
+}
+
+function handleOpenLink() {
+  if (!previewData.value) return;
+  const url = previewData.value.href || previewData.value.path || previewData.value.url || '';
+  if (url) {
+    if (url.startsWith('http')) {
+      window.open(url, '_blank');
+    } else {
+      window.open(url, '_blank');
+    }
+  } else {
+    message.warning('无效路径地址');
+  }
+}
+
+/** 渲染标签 */
+function renderLabel({ option }: { option: TreeOption }) {
+  const key = String(option.key);
+  const edName = isEditing(key, 'editingName');
+
+  if (edName) {
+    return h('div', { class: 'node-label-wrap' }, [
+      h('span', { class: 'inline-edit' }, [
+        h(NInput, {
+          size: 'small',
+          value: editingName.value,
+          'onUpdate:value': (v: string) => { editingName.value = v; },
+          style: { width: '180px', marginRight: '4px' },
+          onKeyup: (e: KeyboardEvent) => {
+            if (e.key === 'Enter') saveName(option);
+            if (e.key === 'Escape') cancelEdit(key);
+          }
+        }),
+        h(NButton, {
+          size: 'tiny',
+          type: 'primary',
+          onClick: (e: MouseEvent) => { e.stopPropagation(); saveName(option); }
+        }, { default: () => '确认' })
+      ])
+    ]);
+  }
+
+  return h('div', { class: 'node-label-wrap' }, [
+    h('span', {
+      class: 'node-name',
+      onClick: (e: MouseEvent) => { e.stopPropagation(); startEditName(option); }
+    }, String(option.label || ''))
+  ]);
+}
+
+/** 渲染操作按钮 */
+function renderSuffix({ option }: { option: TreeOption }) {
+  const rawData = (option as any).data;
+  const hasLink = rawData?.path || rawData?.url;
+  const children: ReturnType<typeof h>[] = [
+    h(NButton, {
+      size: 'tiny',
+      quaternary: true,
+      type: 'default',
+      onClick: () => handleAppend(option)
+    }, { default: () => '新建子节点' }),
+    h(NButton, {
+      size: 'tiny',
+      quaternary: true,
+      type: 'primary',
+      onClick: () => handleEdit(option)
+    }, { default: () => '编辑' }),
+    h(NButton, {
+      size: 'tiny',
+      quaternary: true,
+      type: 'info',
+      onClick: () => handlePreview(option)
+    }, { default: () => '预览' })
+  ];
+
+  if (hasLink) {
+    children.push(
+      h(NButton, {
+        size: 'tiny',
+        quaternary: true,
+        type: 'success',
+        onClick: () => openNodeLink(rawData)
+      }, { default: () => '跳转' })
+    );
+  }
+
+  if (option.isLeaf) {
+    children.push(
+      h(NPopconfirm, {
+        onPositiveClick: () => handleDelete(option)
+      }, {
+        trigger: () => h(NButton, {
+          size: 'tiny',
+          quaternary: true,
+          type: 'error'
+        }, { default: () => '删除' }),
+        default: () => '确认删除了此节点吗'
+      })
+    );
+  }
+
+  return h('div', { class: 'node-actions', onClick: (e: MouseEvent) => e.stopPropagation() }, children);
+}
+
+function openNodeLink(data: any) {
+  const url = data?.href || data?.path || data?.url || '';
+  if (url) {
+    if (url.startsWith('http')) {
+      window.open(url, '_blank');
+    } else {
+      window.open(url, '_blank');
+    }
+  } else {
+    message.warning('无效路径地址');
+  }
+}
+
+function getUrlTypeLabel(type: string | undefined) {
+  const map: Record<string, string> = {
+    '1': 'URL路径',
+    '2': '页面',
+    '3': '组件',
+    '4': '弹窗',
+    '5': '抽屉',
+    '6': '应用',
+    '7': '事件',
+    '8': '流程',
+    '9': '分组',
+    '10': '系统',
+    '11': '视频号'
+  };
+  return type ? (map[type] || type) : '-';
+}
+
+function getUrlOpenLabel(val: string | undefined) {
+  const map: Record<string, string> = {
+    '1': '当前页面',
+    'newPage': '新窗口页面',
+    'modalWindow': '弹窗',
+    '4': '抽屉',
+    '5': '新窗口',
+    'popupBox': '气泡通知'
+  };
+  return val ? (map[val] || val) : '-';
+}
+
+function getStructureLabel(val: number | undefined) {
+  const map: Record<number, string> = {
+    0: '无',
+    1: '图片',
+    2: '图标'
+  };
+  return val !== undefined ? (map[val] || String(val)) : '-';
+}
+</script>
+
+<template>
+  <div class="node-table">
+    <NTree
+      v-model:expanded-keys="expandedKeys"
+      :data="treeData"
+      block-line
+      :render-label="renderLabel"
+      :render-suffix="renderSuffix"
+      expand-on-click
+    />
+    <div v-if="treeData.length === 0" class="empty-tip">
+      暂无节点，可点击上方"新建节点"按钮新增
+    </div>
+
+    <!-- 预览弹窗 -->
+    <NModal
+      v-model:show="previewVisible"
+      preset="card"
+      title="菜单预览"
+      :style="{ width: '900px' }"
+      :mask-closable="false"
+    >
+      <NSpin :show="previewLoading">
+        <NDescriptions v-if="previewData" :column="2" bordered size="small">
+          <NDescriptionsItem label="菜单名称">
+            {{ previewData.name || '-' }}
+          </NDescriptionsItem>
+          <NDescriptionsItem label="排序">
+            {{ previewData.sort ?? previewData.orderNum ?? 0 }}
+          </NDescriptionsItem>
+          <NDescriptionsItem label="是否显示">
+            {{ previewData.isShow === 1 ? '是' : '否' }}
+          </NDescriptionsItem>
+          <NDescriptionsItem label="请求类型">
+            {{ previewData.reqType === '0' ? 'GET' : previewData.reqType === '1' ? 'POST' : previewData.reqType === '2' ? '文件认证' : '-' }}
+          </NDescriptionsItem>
+          <NDescriptionsItem label="副名称1" :span="2">
+            {{ previewData.subNameOne || '-' }}
+          </NDescriptionsItem>
+          <NDescriptionsItem label="副名称2" :span="2">
+            {{ previewData.subNameTwo || '-' }}
+          </NDescriptionsItem>
+          <NDescriptionsItem label="副名称3" :span="2">
+            {{ previewData.subNameThree || '-' }}
+          </NDescriptionsItem>
+          <NDescriptionsItem label="菜单类型">
+            {{ getUrlTypeLabel(previewData.urlType) }}
+          </NDescriptionsItem>
+          <NDescriptionsItem label="打开方式">
+            {{ getUrlOpenLabel(previewData.urlOpen) }}
+          </NDescriptionsItem>
+          <NDescriptionsItem label="链接地址" :span="2">
+            {{ previewData.href || '-' }}
+          </NDescriptionsItem>
+          <NDescriptionsItem label="新窗口菜单类型">
+            {{ getUrlTypeLabel(previewData.linkType) }}
+          </NDescriptionsItem>
+          <NDescriptionsItem label="新窗口是否显示">
+            {{ previewData.showLink === 1 ? '是' : '否' }}
+          </NDescriptionsItem>
+          <NDescriptionsItem label="新窗口链接地址" :span="2">
+            {{ previewData.linkHref || '-' }}
+          </NDescriptionsItem>
+          <NDescriptionsItem label="微应用">
+            {{ previewData.microscale === '1' ? '显示' : '不显示' }}
+          </NDescriptionsItem>
+          <NDescriptionsItem label="微应用链接">
+            {{ previewData.microscaleUrl || '-' }}
+          </NDescriptionsItem>
+          <NDescriptionsItem label="更多">
+            {{ previewData.more === '1' ? '是' : '否' }}
+          </NDescriptionsItem>
+          <NDescriptionsItem label="推广">
+            {{ previewData.showLighting === '1' ? '热' : previewData.showLighting === '2' ? 'NEW热' : '-' }}
+          </NDescriptionsItem>
+          <NDescriptionsItem label="结构">
+            {{ getStructureLabel(previewData.structure) }}
+          </NDescriptionsItem>
+          <NDescriptionsItem label="结构参数" :span="2">
+            {{ previewData.structureValue || '-' }}
+          </NDescriptionsItem>
+          <NDescriptionsItem label="路径地址" :span="2">
+            <NInput v-if="previewData.href" readonly :value="previewData.href" />
+            <span v-else>-</span>
+          </NDescriptionsItem>
+        </NDescriptions>
+        <div v-else style="text-align: center; padding: 20px; color: #999;">
+          加载中...
+        </div>
+      </NSpin>
+      <template #footer>
+        <NSpace justify="end">
+          <NButton
+            v-if="previewData?.href"
+            type="primary"
+            @click="handleOpenLink"
+          >
+            跳转
+          </NButton>
+          <NButton @click="closePreview">关闭</NButton>
+        </NSpace>
+      </template>
+    </NModal>
+  </div>
+</template>
+
+<style scoped>
+.node-table {
+  padding: 4px 0;
+  max-height: calc(80vh - 170px);
+  overflow: auto;
+}
+
+:deep(.n-tree-node-switcher) {
+  color: var(--n-text-color-disabled);
+  align-self: center;
+  margin-top: 0;
+}
+
+:deep(.n-tree-node-content__text) {
+  width: 100%;
+}
+
+:deep(.n-tree-node) {
+  min-height: 22px;
+}
+
+:deep(.n-tree-node-content) {
+  min-height: 22px;
+  padding: 0;
+  align-items: center;
+}
+
+:deep(.n-tree-node-wrapper) {
+  width: 100%;
+  position: relative;
+}
+
+:deep(.n-tree-node-indent) {
+  min-width: 20px;
+}
+
+:deep(.n-tree-node-children) {
+  margin-left: 6px;
+  padding-left: 12px;
+  border-left: 1px dashed var(--n-border-color);
+}
+
+:deep(.n-tree-node-children .n-tree-node-wrapper::before) {
+  content: '';
+  position: absolute;
+  left: -12px;
+  top: 14px;
+  width: 8px;
+  border-top: 1px dashed var(--n-border-color);
+}
+
+.node-label-wrap {
+  display: inline-flex;
+  align-items: center;
+  min-width: 220px;
+}
+
+.node-name {
+  cursor: pointer;
+  color: var(--n-text-color);
+  line-height: 20px;
+}
+
+.empty-tip {
+  text-align: center;
+  color: #999;
+  padding: 24px;
+  font-size: 13px;
+}
+
+.inline-edit {
+  display: inline-flex;
+  align-items: center;
+}
+
+.node-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  flex-wrap: nowrap;
+  min-width: 260px;
+  justify-content: flex-end;
+}
+
+:deep(.n-tree-node-content__suffix) {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  flex-wrap: nowrap;
+}
+
+:deep(.node-actions .n-button) {
+  padding-left: 6px;
+  padding-right: 6px;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+:deep(.node-actions .n-button .n-button__content) {
+  white-space: nowrap;
+}
+</style>

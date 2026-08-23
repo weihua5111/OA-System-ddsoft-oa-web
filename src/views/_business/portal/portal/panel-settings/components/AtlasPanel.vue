@@ -1,0 +1,207 @@
+<script setup lang="ts">
+/**
+ * 图册面板配置组件
+ * 图片相册展示面板
+ */
+import { ref, onMounted } from 'vue';
+import { NFormItem, NInput, NSelect, NSwitch, NGrid, NGi, NButton, useMessage } from 'naive-ui';
+
+// 模拟图册列表
+const atlasList = ref([
+  { id: 'a1', name: '企业相册' },
+  { id: 'a2', name: '产品图片' },
+  { id: 'a3', name: '活动照片' },
+  { id: 'a4', name: '团队风采' }
+]);
+
+interface Props {
+  modelValue?: Record<string, any>;
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  modelValue: () => ({})
+});
+
+const emit = defineEmits<{
+  (e: 'update:modelValue', value: Record<string, any>): void;
+}>();
+
+const message = useMessage();
+
+// 状态
+const formData = ref({
+  showAtlas: true,
+  atlasId: '',
+  style: '1', // 1: 左右轮播 2: 上下轮播 3: 宫格
+  showTitle: true
+});
+
+// 样式选项
+const styleOptions = [
+  { label: '左右轮播', value: '1' },
+  { label: '上下轮播', value: '2' },
+  { label: '宫格', value: '3' }
+];
+
+// 方法
+function updateValue() {
+  emit('update:modelValue', { ...formData.value });
+}
+
+onMounted(() => {
+  if (props.modelValue) {
+    formData.value = { ...formData.value, ...props.modelValue };
+  }
+});
+</script>
+
+<template>
+  <div class="atlas-panel-config">
+    <NGrid :cols="2" :x-gap="16" :y-gap="12">
+      <!-- 图册选择 -->
+      <NGi>
+        <NFormItem label="选择图册">
+          <div class="input-with-switch">
+            <NSwitch v-model:value="formData.showAtlas" />
+            <NSelect
+              v-model:value="formData.atlasId"
+              :options="atlasList.map(a => ({ label: a.name, value: a.id }))"
+              :disabled="!formData.showAtlas"
+              placeholder="选择图册"
+              style="margin-left: 8px; flex: 1"
+              filterable
+            />
+          </div>
+        </NFormItem>
+      </NGi>
+
+      <!-- 样式选择 -->
+      <NGi>
+        <NFormItem label="选择样式">
+          <NSelect
+            v-model:value="formData.style"
+            :options="styleOptions"
+            placeholder="选择样式"
+          />
+        </NFormItem>
+      </NGi>
+
+      <!-- 显示标题 -->
+      <NGi>
+        <NFormItem label="显示标题">
+          <NSwitch v-model:value="formData.showTitle" />
+        </NFormItem>
+      </NGi>
+    </NGrid>
+
+    <!-- 样式预览提示 -->
+    <div class="style-preview">
+      <div class="preview-label">样式预览</div>
+      <div class="preview-items">
+        <div
+          v-for="opt in styleOptions"
+          :key="opt.value"
+          class="preview-item"
+          :class="{ active: formData.style === opt.value }"
+          @click="formData.style = opt.value"
+        >
+          <div class="preview-icon">
+            <template v-if="opt.value === '1'">
+              <svg width="40" height="24" viewBox="0 0 40 24">
+                <rect x="0" y="0" width="12" height="24" fill="#e0e0e0" rx="2"/>
+                <rect x="14" y="0" width="12" height="24" fill="#bdbdbd" rx="2"/>
+                <rect x="28" y="0" width="12" height="24" fill="#9e9e9e" rx="2"/>
+              </svg>
+            </template>
+            <template v-else-if="opt.value === '2'">
+              <svg width="40" height="24" viewBox="0 0 40 24">
+                <rect x="0" y="0" width="40" height="6" fill="#e0e0e0" rx="2"/>
+                <rect x="0" y="9" width="40" height="6" fill="#bdbdbd" rx="2"/>
+                <rect x="0" y="18" width="40" height="6" fill="#9e9e9e" rx="2"/>
+              </svg>
+            </template>
+            <template v-else>
+              <svg width="40" height="24" viewBox="0 0 40 24">
+                <rect x="0" y="0" width="12" height="10" fill="#e0e0e0" rx="2"/>
+                <rect x="14" y="0" width="12" height="10" fill="#bdbdbd" rx="2"/>
+                <rect x="28" y="0" width="12" height="10" fill="#9e9e9e" rx="2"/>
+                <rect x="0" y="14" width="12" height="10" fill="#e0e0e0" rx="2"/>
+                <rect x="14" y="14" width="12" height="10" fill="#bdbdbd" rx="2"/>
+                <rect x="28" y="14" width="12" height="10" fill="#9e9e9e" rx="2"/>
+              </svg>
+            </template>
+          </div>
+          <span class="preview-text">{{ opt.label }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.atlas-panel-config {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.input-with-switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.style-preview {
+  padding: 12px;
+  background: #f5f7fa;
+  border-radius: 8px;
+}
+
+.preview-label {
+  font-size: 13px;
+  color: #666;
+  margin-bottom: 12px;
+}
+
+.preview-items {
+  display: flex;
+  gap: 12px;
+}
+
+.preview-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  background: #fff;
+  border-radius: 8px;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: all 0.2s;
+}
+
+.preview-item:hover {
+  border-color: #e0e0e0;
+}
+
+.preview-item.active {
+  border-color: #0088fe;
+  background: #f0f7ff;
+}
+
+.preview-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.preview-text {
+  font-size: 12px;
+  color: #666;
+}
+
+.preview-item.active .preview-text {
+  color: #0088fe;
+}
+</style>

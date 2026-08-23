@@ -1,0 +1,424 @@
+<script setup lang="ts">
+/**
+ * 任务树形视图组件
+ * @author chenweihua
+ * @description 任务树形视图，支持展开收起、搜索、操作
+ */
+import { ref, computed, onMounted, watch } from 'vue';
+import {
+  NTree,
+  NButton,
+  NIcon,
+  NSpace,
+  NTag,
+  NAvatar,
+  NInput,
+  NEmpty,
+  NSpin,
+  NScrollbar,
+  NDropdown,
+  NPopconfirm,
+  useMessage
+} from 'naive-ui';
+import type { TreeOption } from 'naive-ui';
+import type { DropdownOption } from 'naive-ui';
+import {
+  RefreshOutline,
+  CreateOutline,
+  AddOutline,
+  SearchOutline,
+  EyeOutline
+} from '@vicons/ionicons5';;;
+import { h } from 'vue';
+import {
+  fetchTaskTree,
+  fetchTaskDelete,
+  fetchTaskStart,
+  type Task,
+  type TaskTreeNode,
+  type TaskStatus,
+  TASK_STATUS_MAP,
+  TASK_PRIORITY_MAP
+} from '@/service/api/oa/task';
+
+const props = defineProps<{
+  projectId?: string;
+}>();
+
+const emit = defineEmits<{
+  (e: 'refresh'): void;
+  (e: 'create', parentId?: string): void;
+  (e: 'edit', task: Task): void;
+  (e: 'detail', task: Task): void;
+}>();
+
+const message = useMessage();
+
+// 状态
+const loading = ref(false);
+const treeData = ref<TreeOption[]>([]);
+const expandedKeys = ref<string[]>([]);
+const selectedKey = ref<string | null>(null);
+const searchKeyword = ref('');
+
+// 监听 props 变化
+watch(() => props.projectId, () => {
+  loadData();
+});
+
+// 获取状态信息
+function getStatusInfo(status?: TaskStatus) {
+  if (!status) return null;
+  return TASK_STATUS_MAP[status];
+}
+
+// 获取优先级信息
+function getPriorityInfo(priority?: number) {
+  if (!priority) return null;
+  return TASK_PRIORITY_MAP[priority as keyof typeof TASK_PRIORITY_MAP];
+}
+
+// 转换为树形数据
+function convertToTreeOptions(nodes: TaskTreeNode[]): TreeOption[] {
+  return nodes.map(node => ({
+    key: node.id,
+    label: node.title || (node.raw as Task)?.title || '',
+    prefix: () => {
+      const statusInfo = getStatusInfo(node.status);
+      if (!statusInfo) return null;
+      return h(NTag, {
+        type: statusInfo.type,
+        size: 'tiny'
+      }, { default: () => statusInfo.label });
+    },
+    suffix: () => {
+      const priorityInfo = getPriorityInfo(node.priority);
+      if (!priorityInfo) return null;
+      return h(NTag, {
+        type: priorityInfo.type,
+        size: 'tiny'
+      }, { default: () => priorityInfo.label });
+    },
+    children: node.children?.length ? convertToTreeOptions(node.children) : undefined,
+    rawNode: node
+  }));
+}
+
+// 加载数据
+async function loadData() {
+  loading.value = true;
+  try {
+    const tree = await fetchTaskTree({ projectId: props.projectId });
+    treeData.value = convertToTreeOptions(tree);
+
+    // 默认展开第一层
+    if (tree.length > 0) {
+      expandedKeys.value = tree.map(node => node.id);
+    }
+  } catch (error) {
+    message.error('加载任务树失败');
+  } finally {
+    loading.value = false;
+  }
+}
+
+// 搜索过滤
+const filteredTreeData = computed(() => {
+  if (!searchKeyword.value.trim()) {
+    return treeData.value;
+  }
+
+  function filterTree(nodes: TreeOption[]): TreeOption[] {
+    return nodes.reduce<TreeOption[]>((acc, node) => {
+      const rawNode = node.rawNode as TaskTreeNode;
+      const matchesKeyword = rawNode.title?.toLowerCase().includes(searchKeyword.value.toLowerCase());
+      const filteredChildren = node.children ? filterTree(node.children) : undefined;
+
+      if (matchesKeyword || (filteredChildren && filteredChildren.length > 0)) {
+        acc.push({
+          ...node,
+          children: filteredChildren
+        });
+      }
+
+      return acc;
+    }, []);
+  }
+
+  return filterTree(treeData.value);
+});
+
+// 刷新
+function handleRefresh() {
+  loadData();
+  emit('refresh');
+}
+
+// 新建
+function handleCreate(parentId?: string) {
+  emit('create', parentId);
+}
+
+// 展开/收起
+function handleExpand(keys: string[]) {
+  expandedKeys.value = keys;
+}
+
+// 选择
+function handleSelect(key: string, option: TreeOption) {
+  selectedKey.value = key;
+  const task = option.rawNode as TaskTreeNode;
+  if (task.raw) {
+    emit('detail', task.raw as Task);
+  }
+}
+
+// 查看详情
+function handleDetail(task: Task) {
+  emit('detail', task);
+}
+
+// 编辑
+function handleEdit(task: Task) {
+  emit('edit', task);
+}
+
+// 启用
+async function handleStart(task: Task) {
+  try {
+    await fetchTaskStart(task.id);
+    message.success('任务已启动');
+    loadData();
+    emit('refresh');
+  } catch {
+    message.error('操作失败');
+  }
+}
+
+// 删除
+async function handleDelete(task: Task) {
+  try {
+    await fetchTaskDelete(task.id);
+    message.success('删除成功');
+    loadData();
+    emit('refresh');
+  } catch {
+    message.error('删除失败');
+  }
+}
+
+// 获取任务的操作按钮
+function getTaskActions(task: Task): DropdownOption[] {
+  const actions: DropdownOption[] = [
+    {
+      label: '查看详情',
+      key: 'detail',
+      icon: () => h(NIcon, null, { default: () => h(EyeOutline) })
+    },
+    {
+      label: '编辑',
+      key: 'edit',
+      icon: () => h(NIcon, null, { default: () => h(CreateOutline) })
+    },
+    {
+      label: '添加子任务',
+      key: 'addChild',
+      icon: () => h(NIcon, null, { default: () => h(AddOutline) })
+    }
+  ];
+
+  if (task.status === 2 || task.status === 9) {
+    actions.push({
+      type: 'divider',
+      key: 'd1'
+    } as DropdownOption);
+    actions.push({
+      label: '启动任务',
+      key: 'start',
+      icon: () => h(NIcon, null, { default: () => h(PlayOutline) })
+    });
+  }
+
+  actions.push({
+    type: 'divider',
+    key: 'd2'
+  } as DropdownOption);
+  actions.push({
+    label: '删除',
+    key: 'delete'
+  });
+
+  return actions;
+}
+
+// 处理操作
+function handleAction(action: string, task: Task) {
+  switch (action) {
+    case 'detail':
+      handleDetail(task);
+      break;
+    case 'edit':
+      handleEdit(task);
+      break;
+    case 'addChild':
+      handleCreate(task.id);
+      break;
+    case 'start':
+      handleStart(task);
+      break;
+    case 'delete':
+      handleDelete(task);
+      break;
+  }
+}
+
+// 搜索防抖
+let searchTimer: ReturnType<typeof setTimeout> | null = null;
+function handleSearch() {
+  if (searchTimer) clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    // 搜索时自动展开所有匹配的节点
+    const expanded: string[] = [];
+
+    function collectExpanded(nodes: TreeOption[]) {
+      for (const node of nodes) {
+        const rawNode = node.rawNode as TaskTreeNode;
+        if (rawNode.title?.toLowerCase().includes(searchKeyword.value.toLowerCase())) {
+          expanded.push(node.key as string);
+        }
+        if (node.children) {
+          collectExpanded(node.children);
+        }
+      }
+    }
+
+    collectExpanded(treeData.value);
+    expandedKeys.value = [...new Set([...expandedKeys.value, ...expanded])];
+  }, 300);
+}
+
+// 挂载时加载
+onMounted(() => {
+  loadData();
+});
+
+// 暴露方法
+defineExpose({
+  loadData,
+  handleRefresh
+});
+</script>
+
+<template>
+  <div class="task-tree-view">
+    <!-- 工具栏 -->
+    <div class="tree-toolbar">
+      <NSpace>
+        <NButton type="primary" @click="handleCreate()">
+          <template #icon><NIcon><AddOutline /></NIcon></template>
+          新建任务
+        </NButton>
+        <NButton @click="handleRefresh">
+          <template #icon><NIcon><RefreshOutline /></NIcon></template>
+          刷新
+        </NButton>
+      </NSpace>
+
+      <NInput
+        v-model:value="searchKeyword"
+        placeholder="搜索任务..."
+        clearable
+        style="width: 200px"
+        @update:value="handleSearch"
+      >
+        <template #prefix>
+          <NIcon><SearchOutline /></NIcon>
+        </template>
+      </NInput>
+    </div>
+
+    <!-- 树形列表 -->
+    <NScrollbar style="max-height: calc(100vh - 200px);">
+      <NSpin :show="loading">
+        <NEmpty v-if="filteredTreeData.length === 0 && !loading" description="暂无任务" />
+
+        <NTree
+          v-else
+          v-model:expanded-keys="expandedKeys"
+          :data="filteredTreeData"
+          :selected-keys="selectedKey ? [selectedKey] : []"
+          :cancelable="true"
+          block-line
+          expand-on-click
+          virtual-scroll
+          :default-expand-all="false"
+          @update:expanded-keys="handleExpand"
+          @update:selected-keys="(keys: string[]) => keys[0] && handleSelect(keys[0], filteredTreeData.find(n => n.key === keys[0])!)"
+        >
+          <template #default="{ node }">
+            <div class="tree-node-content" @click.stop>
+              <span class="node-title">{{ node.label }}</span>
+              <NSpace v-if="(node.rawNode as TaskTreeNode).id" class="node-actions" size="4">
+                <NButton size="tiny" quaternary @click="handleDetail((node.rawNode as TaskTreeNode).raw as Task)">
+                  <NIcon><EyeOutline /></NIcon>
+                </NButton>
+                <NButton size="tiny" quaternary @click="handleEdit((node.rawNode as TaskTreeNode).raw as Task)">
+                  <NIcon><CreateOutline /></NIcon>
+                </NButton>
+                <NButton size="tiny" quaternary @click="handleCreate((node.rawNode as TaskTreeNode).id)">
+                  <NIcon><AddOutline /></NIcon>
+                </NButton>
+                <NDropdown
+                  trigger="click"
+                  :options="getTaskActions((node.rawNode as TaskTreeNode).raw as Task)"
+                  @select="(key: string) => handleAction(key, (node.rawNode as TaskTreeNode).raw as Task)"
+                >
+                  <NButton size="tiny" quaternary>
+                    <Icon icon="ion:-ellipsis-horizontal-outline" />
+                  </NButton>
+                </NDropdown>
+              </NSpace>
+            </div>
+          </template>
+        </NTree>
+      </NSpin>
+    </NScrollbar>
+  </div>
+</template>
+
+<style scoped>
+.task-tree-view {
+  height: 100%;
+}
+
+.tree-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.tree-node-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding-right: 8px;
+}
+
+.node-title {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.node-actions {
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.tree-node-content:hover .node-actions {
+  opacity: 1;
+}
+</style>

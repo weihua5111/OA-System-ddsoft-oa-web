@@ -1,0 +1,391 @@
+/**
+ * IM 消息相关 API
+ * 20260807-IM V2 迁移：原对接旧jees-系统 /admin/mmLayIMData/* 接口，
+ * 现统一迁移到后端已存在的 V2 接口 /fe/im/*（会话 session、消息 message、群 group）。
+ * 迁移原因：旧 mmLayIMData 控制器已下线，且旧接口参数命名（id/num/groupid/addIds）与 V2 不一致。
+ * 为避免其它文件引用报错，本文件只调整 url 与请求参数结构，保留原有导出函数签名。
+ * @author chenweihua
+ */
+import { request } from '@/service/request';
+
+/**
+ * 获取会话列表
+ * 20260807-迁移到 V2：/admin/mmLayIMData/findListLayimUser → GET /fe/im/session/list
+ * V2 接口不接收 type 参数（后端按当前登录用户返回全部会话），保留入参仅为兼容旧调用方。
+ */
+export function getMsgList(_params?: { type?: string }) {
+  return request({
+    url: '/fe/im/session/list',
+    method: 'get',
+  });
+}
+
+/**
+ * 获取会话列表（新接口 - 持久化版本）
+ * 20260515-陈伟华-新增：从后端加载持久化的会话列表
+ */
+export function getSessionList() {
+  return request({
+    url: '/fe/im/session/list',
+    method: 'get',
+  });
+}
+
+// 20260807-死代码清理：原 getMoreMsg（/admin/mmLayIMData/getUserChatlogLimitNum）全局无调用方，
+// 历史消息统一走 fetchChatHistoryCompat（已迁移到 GET /fe/im/message/history），故删除该重复包装函数。
+
+/**
+ * 发送消息
+ * 20260807-迁移到 V2：/admin/mmLayIMData/message/send → POST /fe/im/message/send
+ * 参数修复：V2 使用 @RequestBody SendMessageCommand，字段为
+ * {fromId,toUserId,content,contentType,type,cid,msgId,msgSourceType,replyCid,replyContent,replyInfo,fileName,fileSize,fileUrl,extendData}。
+ * 旧实现把文件塞进 FormData 直传消息接口，V2 不接收 multipart：
+ * 需先由调用方（store）完成文件上传拿到 fileUrl，再以 JSON 提交 fileName/fileSize/fileUrl。
+ */
+export function sendMsg(data: {
+  content: string;
+  contentType?: string;
+  toUserId?: string;
+  type?: string;
+  msgId?: string;
+  file?: File;
+  replyInfo?: any;
+  fromId?: string;
+  cid?: string;
+  fileName?: string;
+  fileSize?: number;
+  fileUrl?: string;
+}) {
+  // 组装 V2 SendMessageCommand：只透传后端认识的字段，避免多余字段导致反序列化告警
+  const body: Record<string, any> = {
+    fromId: data.fromId,
+    toUserId: data.toUserId,
+    content: data.content,
+    contentType: data.contentType || 'TEXT',
+    type: data.type || 'friend',
+    cid: data.cid || data.msgId,
+    msgId: data.msgId,
+    replyInfo: data.replyInfo,
+  };
+  // 图片/文件消息附带的文件元信息（由调用方上传后回填）
+  if (data.fileName) body.fileName = data.fileName;
+  if (data.fileSize !== undefined) body.fileSize = data.fileSize;
+  if (data.fileUrl) body.fileUrl = data.fileUrl;
+
+  return request({
+    url: '/fe/im/message/send',
+    method: 'post',
+    data: body,
+  });
+}
+
+/**
+ * 删除会话
+ * 20260807-迁移到 V2：/admin/mmLayIMData/deleteLayimUser(GET) → DELETE /fe/im/session/delete?toUserId&type
+ * 参数修复：V2 新增 type（friend/group），后端默认 friend。
+ */
+export function delMsg(params: { toUserId: string; type?: string }) {
+  return request({
+    url: '/fe/im/session/delete',
+    method: 'delete',
+    params: { toUserId: params.toUserId, type: params.type || 'friend' },
+  });
+}
+
+/**
+ * 添加会话（点击联系人发起聊天时获取对方资料）
+ * 20260807-迁移到 V2：后端 V2 无 /fe/im/session/add 之类的建会话接口，
+ * 会话由首次发送消息时后端自动创建，因此这里改为 GET /fe/im/session/userInfo?userId
+ * 拉取对方资料（toUserName/toUserPhoto/toUserSex），由前端先在本地构造会话占位。
+ * 不伪造后端不存在的建会话接口。
+ */
+export function addMsg(data: { toUserId: string; type?: string }) {
+  return request({
+    url: '/fe/im/session/userInfo',
+    method: 'get',
+    params: { userId: data.toUserId },
+  });
+}
+
+/**
+ * 消息置顶
+ * 20260807-迁移到 V2：/admin/mmLayIMData/addTopping(GET) → POST /fe/im/session/pin {toUserId, type}
+ * 20260808-修复：后端 controller 用 @RequestParam（query/form），不是 @RequestBody。
+ * 原代码用 data: 发 body 会导致 500 - Required request parameter 'toUserId' is not present。
+ */
+export function setMsgTop(params: { toUserId: string; type?: string }) {
+  return request({
+    url: '/fe/im/session/pin',
+    method: 'post',
+    params: { toUserId: params.toUserId, type: params.type || 'friend' },
+  });
+}
+
+/**
+ * 取消置顶
+ * 20260807-迁移到 V2：/admin/mmLayIMData/deleteTopping(GET) → DELETE /fe/im/session/unpin?toUserId&type
+ */
+export function cancelMsgTop(params: { toUserId: string; type?: string }) {
+  return request({
+    url: '/fe/im/session/unpin',
+    method: 'delete',
+    params: { toUserId: params.toUserId, type: params.type || 'friend' },
+  });
+}
+
+/**
+ * 设置免打扰
+ * 20260807-迁移到 V2：/admin/mmLayIMData/setNotDisturb(GET) → POST /fe/im/session/notDisturb
+ * 20260808-修复：后端 controller 用 @RequestParam（query/form），不是 @RequestBody。
+ * 参数修复：V2 的 notDisturb 是字符串 '1'/'0'（不是 boolean），这里统一把入参 isDisturb 转成字符串。
+ */
+export function setNotDisturb(params: { toUserId: string; isDisturb?: boolean; type?: string }) {
+  return request({
+    url: '/fe/im/session/notDisturb',
+    method: 'post',
+    params: {
+      toUserId: params.toUserId,
+      notDisturb: params.isDisturb ? '1' : '0',
+      type: params.type || 'friend',
+    },
+  });
+}
+
+/**
+ * 设置已读（清除未读）
+ * 20260807-迁移到 V2：/admin/mmLayIMData/setUnread(GET) → POST /fe/im/session/clearUnread {toUserId, type}
+ * 20260808-修复：后端 controller 用 @RequestParam（query/form），不是 @RequestBody。
+ * 原代码用 data: 发 body 会导致 500 - Required request parameter 'toUserId' is not present。
+ * 参数修复：V2 语义为"清除未读"（badge = 0），与前端【标记已读】对应，故 badge 入参仅保留兼容不再下发。
+ */
+export function setUnread(params: { toUserId: string; badge?: number; type?: string }) {
+  return request({
+    url: '/fe/im/session/clearUnread',
+    method: 'post',
+    params: { toUserId: params.toUserId, type: params.type || 'friend' },
+  });
+}
+
+/**
+ * 将会话标记为未读
+ * 20260808-新增：用于"右键【标为未读】"持久化场景。
+ * 原 setUnread 仅清除未读，无法满足该需求；后端新增 POST /fe/im/session/markUnread 接口，
+ * 通过 unread_count 字段持久化状态，刷新后 /fe/im/session/list 重新返回即可保持红点。
+ */
+export function markSessionUnread(params: { toUserId: string; badge?: number; type?: string }) {
+  return request({
+    url: '/fe/im/session/markUnread',
+    method: 'post',
+    params: {
+      toUserId: params.toUserId,
+      type: params.type || 'friend',
+      // 防御性下限：未读数 <= 0 失去"标为未读"语义，后端也会兜底为 1
+      badge: params.badge && params.badge > 0 ? params.badge : 1,
+    },
+  });
+}
+
+/**
+ * 清空会话聊天记录
+ * 20260807-迁移到 V2：/admin/mmLayIMData/clearChatHistory(GET) → DELETE /fe/im/session/delete?toUserId&type
+ * 参数修复：V2 用 toUserId 定位会话（旧接口传 sessionId），调用方需传真实聊天目标 ID。
+ */
+export function clearChatHistory(params: { toUserId: string; type?: string }) {
+  return request({
+    url: '/fe/im/session/delete',
+    method: 'delete',
+    params: { toUserId: params.toUserId, type: params.type || 'friend' },
+  });
+}
+
+/**
+ * 撤回消息
+ * 20260807-迁移到 V2：/admin/mmLayIMData/withdrawData(GET) → POST /fe/im/message/withdraw {msgId}
+ * 20260808-修复：后端 controller 用 @RequestParam（query/form），不是 @RequestBody。
+ * 原代码用 data: 发 body 会导致 500 - Required request parameter 'msgId' is not present。
+ */
+export function recallMessage(params: { msgId: string }) {
+  return request({
+    url: '/fe/im/message/withdraw',
+    method: 'post',
+    params: { msgId: params.msgId },
+  });
+}
+
+// 20260807-死代码清理：原 refreshImCustomListUser（/admin/mmLayIMData/refreshImCustomListUser）
+// 全局无调用方，且 V2 无对应接口，故删除。
+
+/**
+ * 获取群聊列表
+ * 20260807-迁移到 V2：/admin/mmLayIMData/findListLayimGroup → GET /fe/im/group/list
+ * V2 不接收 type 参数，保留入参仅为兼容旧调用方。
+ */
+export function getGroupChatList(_params?: { type?: string }) {
+  return request({
+    url: '/fe/im/group/list',
+    method: 'get',
+  });
+}
+
+// 20260807-死代码清理：以下旧群管理包装函数全局均无调用方（群操作统一走 store action 或组件内 request），
+// 且 URL 全部指向已下线的 /admin/mmLayIMData/*，故一并删除，避免后续误用：
+// getGroupUserAll / getGroupInfo / updateLayimGroup / addGroup / appendGroupUser /
+// deleteGroupUser / quitGroup / getGroupMembers / getDeptUserData / getIMInitData。
+// 对应 V2 接口分别为 /fe/im/group/members|info|update|create|addMember|removeMember|leave|list，
+// 联系人数据统一走 /admin/userselector/tree + /admin/userselector/list。
+
+/**
+ * 解散群聊
+ * 已对接 V2 接口，保持不变
+ */
+export function disbandGroup(params: { groupId: string }) {
+  return request({
+    url: '/fe/im/group/disband',
+    method: 'delete',
+    params: { groupId: params.groupId },
+  });
+}
+
+/**
+ * 获取 IM 用户详情（不受数据权限限制）
+ */
+export function getIMUserInfo(userId: string) {
+  return request<any>({
+    url: '/fe/im/session/userInfo',
+    method: 'get',
+    params: { userId },
+  });
+}
+
+/**
+ * 搜索消息
+ */
+export interface MessageSearchRequest {
+  keyword: string;
+  sessionId?: string;
+  sessionType?: string;
+  contentTypes?: string[];
+  searchType?: 'all' | 'session';
+  startTime?: number;
+  endTime?: number;
+  pageNum?: number;
+  pageSize?: number;
+}
+
+export interface MessageSearchResult {
+  msgId: string;
+  sessionId: string;
+  sessionType: string;
+  fromId: string;
+  fromName: string;
+  toUserId: string;
+  toUserName: string;
+  groupId: string;
+  groupName: string;
+  content: string;
+  contentType: string;
+  timestamp: number;
+  highlightedContent: string;
+  attachmentUrl: string;
+  attachmentName: string;
+}
+
+export interface MessageSearchResponse {
+  keyword: string;
+  searchType: string;
+  totalCount: number;
+  currentCount: number;
+  totalPages: number;
+  pageNum: number;
+  pageSize: number;
+  results: MessageSearchResult[];
+  searchDuration: number;
+  suggestions: string[];
+}
+
+export function searchMessages(data: MessageSearchRequest) {
+  return request<MessageSearchResponse>({
+    url: '/fe/im/search/message',
+    method: 'post',
+    data,
+  });
+}
+
+/**
+ * 获取搜索历史
+ */
+export function getSearchHistory(limit: number = 20) {
+  return request({
+    url: '/fe/im/search/history',
+    method: 'get',
+    params: { limit },
+  });
+}
+
+/**
+ * 获取热门搜索
+ */
+export function getHotSearches(limit: number = 10) {
+  return request({
+    url: '/fe/im/search/hot',
+    method: 'get',
+    params: { limit },
+  });
+}
+
+// ========== 前端持久化配置 API ==========
+
+/**
+ * 获取IM前端持久化配置
+ * 用于后端统一控制前端 localStorage 持久化行为
+ * TODO(后端待补)：V2 /fe/im/* 暂无持久化配置接口，旧 /admin/mmLayIMData/persist/config 已下线。
+ * 不伪造后端不存在的接口，返回空配置，由调用方 loadPersistConfigFromServer 兜底。
+ */
+export function getPersistConfig() {
+  return Promise.resolve({ data: null as unknown as any, error: null });
+}
+
+/**
+ * 获取持久化调试信息
+ * TODO(后端待补)：同上，V2 暂无对应接口，返回空。
+ */
+export function getPersistDebugInfo() {
+  return Promise.resolve({ data: null as unknown as any, error: null });
+}
+
+// ========== 消息收藏相关 API ==========
+
+/**
+ * 添加消息收藏
+ */
+export function addFavorite(params: { msgId: string }) {
+  return request({
+    url: '/admin/im/favorite/add',
+    method: 'post',
+    data: params,
+  });
+}
+
+/**
+ * 取消消息收藏
+ * 20260807-参数修复：后端 /admin/im/favorite/remove 的 id 是 query 参数（非 body），
+ * 原来放在 data 里会导致后端收不到 id。
+ */
+export function removeFavorite(params: { id: string }) {
+  return request({
+    url: '/admin/im/favorite/remove',
+    method: 'post',
+    params: { id: params.id },
+  });
+}
+
+/**
+ * 获取收藏列表
+ */
+export function getFavoriteList(params?: { page?: number; pageSize?: number }) {
+  return request({
+    url: '/admin/im/favorite/list',
+    method: 'get',
+    params,
+  });
+}

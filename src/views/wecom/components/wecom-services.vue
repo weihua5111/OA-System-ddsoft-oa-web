@@ -1,0 +1,1456 @@
+<script setup lang="ts">
+/**
+ * 企业微信 - 服务模块
+ * 100% 复用 ceshi.vue 完整页面（OA 办公系统后台）
+ * 原 emoji 已全部替换为 SVG 线性图标 (WecomIcon)
+ */
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+import WecomIcon from './WecomIcon.vue';
+import { useAppStore } from '@/store/modules/app';
+import { useSiteSettingsStore } from '@/store/modules/site-settings';
+
+const appStore = useAppStore();
+
+/* 20260819-站点设置：系统标题 / 刷新页文字 / 系统Logo（前端先行，localStorage 持久化） */
+const siteStore = useSiteSettingsStore();
+/** 表单缓冲：从 store 读取初始值，保存时写回 store 使全局即时生效 */
+const siteForm = reactive<{ title: string; loadingText: string; logoUrl: string }>({
+  title: siteStore.title,
+  loadingText: siteStore.loadingText,
+  logoUrl: siteStore.logoUrl
+});
+
+/** 保存站点设置：写回 store 并同步到浏览器标题 / Loading 屏文字 */
+function saveSiteSettings() {
+  siteStore.setTitle(siteForm.title);
+  siteStore.setLoadingText(siteForm.loadingText);
+  siteStore.setLogoUrl(siteForm.logoUrl);
+}
+
+/** 打开基础设置页（/svc/basic，纯内容无导航形态，与 /svc/* 其余页面一致） */
+function openBasicSettings() {
+  const url = `${window.location.origin}/svc/basic`;
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
+
+/** 选择 Logo 图片：读取为 DataURL 存入表单缓冲，预览后随失焦自动保存生效 */
+function onLogoChange(e: Event) {
+  const input = e.target as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    siteForm.logoUrl = String(reader.result || '');
+    // Logo 选择后立即保存，无需等待失焦
+    saveSiteSettings();
+  };
+  reader.readAsDataURL(file);
+}
+
+/** 自动保存防抖定时器：输入框失焦后 2 秒自动保存 */
+let saveTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** 失焦触发：2 秒后自动保存站点设置（再次失焦会重置计时器） */
+function scheduleSave() {
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    saveSiteSettings();
+  }, 2000);
+}
+
+/* 20260812-主题色联动：本组件里「功能导航栏 func-nav（9 个系统应用）」的图标/浅底跟随根主题色；
+   其他应用（banner-group / feature-block 的蓝绿橙语义色）用户要求保持原样，不跟随。
+*/
+function readPrimaryHex(): string {
+  try {
+    const raw = getComputedStyle(document.documentElement)
+      .getPropertyValue('--primary-color')
+      .trim()
+      .replace(/,/g, ' ');
+    if (!raw) return '#165DFF';
+    const [r, g, b] = raw.split(/\s+/).map(v => Math.max(0, Math.min(255, parseInt(v, 10) || 0)));
+    const toHex = (n: number) => n.toString(16).padStart(2, '0');
+    return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+  } catch {
+    return '#165DFF';
+  }
+}
+const primaryHex = ref<string>(readPrimaryHex());
+let _moServices: MutationObserver | undefined;
+onMounted(() => {
+  _moServices = new MutationObserver(() => (primaryHex.value = readPrimaryHex()));
+  _moServices.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class'] });
+});
+onBeforeUnmount(() => _moServices?.disconnect());
+/* 派生浅底 10%（rgba(#xxyyzz, 0.10) 的等价 hex8，用于内联 background-color）
+   color-mix 更方便，但模板里写 :style 时内联 rgb(hex / 10%) 兼容性不如直接 rgba；
+   直接在 JS 里拼 rgba() 字符串更稳，不会出现「浅底消失」的语法坑。 */
+function rgbaFromHex(hex: string, alpha: number) {
+  const h = hex.replace('#', '');
+  const r = parseInt(h.substring(0, 2), 16);
+  const g = parseInt(h.substring(2, 4), 16);
+  const b = parseInt(h.substring(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+const navIconBg        = computed(() => rgbaFromHex(primaryHex.value, 0.10));
+const navIconHoverBg   = computed(() => rgbaFromHex(primaryHex.value, 0.18));
+// 标题文字/图标：主题色的 85% 不透明度（深一点，用作正文标题色）
+const titleColor       = computed(() => rgbaFromHex(primaryHex.value, 0.85));
+// 次级操作图标：主题色的 55%（弱化态），hover 时回到全量主题色
+const mutedIconColor   = computed(() => rgbaFromHex(primaryHex.value, 0.55));
+
+// 帮助中心 → 查看更多 → 在新窗口打开视频培训库
+function openTrainingInNewWindow() {
+  const url = `${window.location.origin}/wecom/training`;
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
+
+// 20260812-新增：「应用」9 个图标 → 点击在新窗口打开对应单级无导航页面
+//   路径统一走 /svc/* 前缀，避免与 /system/role、/menu-admin/home、/app-classify 等
+//   已有的 BaseLayout 版路由冲突，从而确保呈现「纯内容页、无左侧菜单/顶栏」的效果，
+//   与用户对照的 http://localhost:9527/personnel/index 形态完全一致。
+const navJumpMap: Record<string, string> = {
+  '基础设置': '/svc/basic',
+  '用户管理': '/svc/user',
+  '部门管理': '/svc/dept',
+  '角色管理': '/svc/role',
+  '菜单管理': '/svc/menu',
+  '字典管理': '/svc/dict',
+  '岗位管理': '/svc/post',
+  '参数设置': '/svc/config',
+  '分类管理': '/svc/classify'
+};
+function onNavClick(text: string) {
+  const path = navJumpMap[text];
+  if (!path) return;
+  const url = `${window.location.origin}${path}`;
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
+
+// AI 轮播图（纯图，无文字）—— 数据 URL 内嵌 SVG，省去静态资源依赖
+const aiSlides = [
+  {
+    bg: 'slide-ai',
+    tag: 'AI 批量写作',
+    style: {
+      backgroundImage:
+        "linear-gradient(135deg, #3b82f6 0%, #60a5fa 50%, #93c5fd 100%), url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 180'%3E%3Crect x='40' y='30' width='240' height='120' rx='10' fill='%23ffffff' opacity='0.95'/%3E%3Crect x='60' y='50' width='140' height='10' rx='3' fill='%233b82f6'/%3E%3Crect x='60' y='70' width='200' height='6' rx='2' fill='%23e5e7eb'/%3E%3Crect x='60' y='84' width='180' height='6' rx='2' fill='%23e5e7eb'/%3E%3Crect x='60' y='98' width='160' height='6' rx='2' fill='%23e5e7eb'/%3E%3Ccircle cx='250' cy='110' r='22' fill='%233b82f6' opacity='0.2'/%3E%3Ctext x='250' y='115' text-anchor='middle' font-family='Arial' font-size='14' font-weight='700' fill='%233b82f6'%3EAI%3C/text%3E%3C/svg%3E\")",
+      backgroundBlendMode: 'overlay'
+    }
+  },
+  {
+    bg: 'slide-seo',
+    tag: 'SEO 优化',
+    style: {
+      backgroundImage:
+        "linear-gradient(135deg, #14b8a6 0%, #2dd4bf 60%, #5eead4 100%), url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 180'%3E%3Cpolyline points='20,140 70,100 110,120 160,60 200,90 250,40 300,70' stroke='%23ffffff' stroke-width='5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='70' cy='100' r='6' fill='%23ffffff'/%3E%3Ccircle cx='160' cy='60' r='6' fill='%23ffffff'/%3E%3Ccircle cx='250' cy='40' r='6' fill='%23ffffff'/%3E%3Ctext x='160' y='170' text-anchor='middle' font-family='Arial' font-size='14' font-weight='700' fill='%23ffffff'%3E网站收录 +200%25%3C/text%3E%3C/svg%3E\")",
+      backgroundBlendMode: 'overlay'
+    }
+  },
+  {
+    bg: 'slide-template',
+    tag: '模板建站',
+    style: {
+      backgroundImage:
+        "linear-gradient(135deg, #f59e0b 0%, #fbbf24 60%, #fcd34d 100%), url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 180'%3E%3Crect x='40' y='30' width='100' height='120' rx='8' fill='%23ffffff' opacity='0.95'/%3E%3Crect x='150' y='30' width='100' height='120' rx='8' fill='%23ffffff' opacity='0.95'/%3E%3Crect x='55' y='50' width='70' height='6' rx='2' fill='%23f59e0b'/%3E%3Crect x='55' y='65' width='55' height='4' rx='2' fill='%23e5e7eb'/%3E%3Crect x='55' y='75' width='60' height='4' rx='2' fill='%23e5e7eb'/%3E%3Crect x='165' y='50' width='70' height='6' rx='2' fill='%23f59e0b'/%3E%3Crect x='165' y='65' width='55' height='4' rx='2' fill='%23e5e7eb'/%3E%3Crect x='165' y='75' width='60' height='4' rx='2' fill='%23e5e7eb'/%3E%3Ccircle cx='95' cy='115' r='14' fill='%23f59e0b' opacity='0.25'/%3E%3Ccircle cx='205' cy='115' r='14' fill='%23f59e0b' opacity='0.25'/%3E%3C/svg%3E\")",
+      backgroundBlendMode: 'overlay'
+    }
+  }
+];
+const aiSlideIdx = ref(0);
+let aiTimer: number | undefined;
+
+function nextAiSlide() {
+  aiSlideIdx.value = (aiSlideIdx.value + 1) % aiSlides.length;
+}
+function prevAiSlide() {
+  aiSlideIdx.value = (aiSlideIdx.value - 1 + aiSlides.length) % aiSlides.length;
+}
+
+function startAiTimer() {
+  aiTimer = window.setInterval(nextAiSlide, 3500);
+}
+function stopAiTimer() {
+  if (aiTimer) {
+    window.clearInterval(aiTimer);
+    aiTimer = undefined;
+  }
+}
+
+onMounted(() => {
+  startAiTimer();
+});
+onBeforeUnmount(() => {
+  stopAiTimer();
+});
+
+const tabs = ref<Array<{ key: string; label: string }>>([
+  { key: 'recommend', label: '系统运维' },
+  { key: 'marketing', label: '特色功能-未开放' },
+  { key: 'other', label: '其他功能-未开放' }
+]);
+const activeTab = ref('recommend');
+
+const features = [
+  { iconName: 'bar-chart', iconColor: 'blue',  title: '项目设计',   desc: '在线设计你的业务系统，使用低代码的方式' , link: '/ai-project'},
+   { iconName: 'bar-chart', iconColor: 'blue',  title: '应用管理',   desc: '应用增加、修改、编辑、删除、授权与维护管理' , link: '/svc/app-admin'},
+  { iconName: 'zap',       iconColor: 'blue',  title: '业务管理',     desc: '业务增加、修改、编辑、删除、授权与维护管理' , link: '/svc/workflow/definition'},
+  { iconName: 'globe',     iconColor: 'blue',  title: '表单管理',     desc: '表单增加、修改、编辑、删除、授权与维护管理' , link: '/svc/formdesign'},
+  { iconName: 'message',   iconColor: 'blue',  title: '轮播管理',         desc: '各类轮播增加、修改、编辑、删除、授权与维护管理', link: '/portal/portal/carousel' },
+  { iconName: 'share',     iconColor: 'blue',  title: '办事平台配置', desc: '自定你的办事平台功能与效果在线装修', link: '/wecom/edit' },
+  { iconName: 'bell',      iconColor: 'green', title: '登录页面设置',       desc: '个性化你的登录页面、随心设置', link: '/svc/login-settings' },
+  { iconName: 'cloud',     iconColor: 'orange',title: '安全备份',       desc: '支持网站手动备份，定期自动备份', link: '/svc/backup' },
+  { iconName: 'shield',    iconColor: 'orange',title: 'HTTPS安全',      desc: '避免被劫持，保护用户隐私' },
+  { iconName: 'trending-up',iconColor: 'green',title: '系统监控',   desc: '运维监控操作，安全监控', link: '/svc/basic-copy' },
+  { iconName: 'image',      iconColor: 'green',title: '图标管理',   desc: '图标生成、上传与在线管理维护', link: '/icon-generator' },
+  { iconName: 'palette',    iconColor: 'purple',title: '主题配置',  desc: '系统主题样式配置与个性化设置', action: 'theme-config' }
+];
+
+/** feature-card 点击处理：
+ *   - 有 link 的卡片在新窗口打开；
+ *   - 带 action 的卡片执行内置动作（如打开主题配置抽屉，与全局头部用户头像下拉菜单里的「主题配置」效果一致） */
+function onFeatureClick(f: { link?: string; action?: string }) {
+  if (f.action === 'theme-config') {
+    appStore.themeDrawerVisible = !appStore.themeDrawerVisible;
+    return;
+  }
+  if (!f.link) return;
+  window.open(f.link, '_blank', 'noopener,noreferrer');
+}
+
+const upcoming = ref([
+  { text: '【功能】Cookie部分授权', liked: false },
+  { text: '【功能】海外短信',       liked: false },
+  { text: '【样式】轮播新样式',     liked: false }
+]);
+
+const navItems = [
+  { iconName: 'settings',  text: '基础设置' },
+  { iconName: 'users',     text: '用户管理' },
+  { iconName: 'building',  text: '部门管理' },
+  { iconName: 'shield',    text: '角色管理' },
+  { iconName: 'layout',    text: '菜单管理' },
+  { iconName: 'book-open', text: '字典管理' },
+  { iconName: 'briefcase', text: '岗位管理' }
+] as const;
+
+const navItems2 = [
+  { iconName: 'tool', text: '参数设置' },
+  { iconName: 'tag',  text: '分类管理' }
+] as const;
+
+function toggleLike(idx: number) {
+  upcoming.value[idx].liked = !upcoming.value[idx].liked;
+}
+
+// 帮助中心搜索（点击右上角图标展开）
+const helpSearching = ref(false);
+const helpSearchKw = ref('');
+const helpSearchRef = ref<HTMLInputElement | null>(null);
+
+function toggleHelpSearch() {
+  helpSearching.value = !helpSearching.value;
+  if (helpSearching.value) {
+    nextTick(() => helpSearchRef.value?.focus());
+  }
+}
+
+function onHelpSearchBlur() {
+  // 输入框失焦时，如果没内容则收起；有内容则保留以便查看
+  if (!helpSearchKw.value.trim()) {
+    helpSearching.value = false;
+  }
+}
+
+function onHelpSearchSubmit() {
+  if (!helpSearchKw.value.trim()) return;
+  // 实际项目可在此触发搜索逻辑
+  // eslint-disable-next-line no-console
+  console.log('help search:', helpSearchKw.value);
+}
+</script>
+
+<template>
+  <div class="page-container">
+    <!-- 左侧主内容区 -->
+    <div class="main-content">
+      <!-- 顶部Banner卡片组 -->
+      <div class="banner-group">
+        <!-- 电脑网站卡片 -->
+        <div class="banner-card pc-card">
+          <div class="card-text">
+            <h3 class="card-title">
+              <span class="title-icon">
+                <WecomIcon name="monitor" :size="22" color="#fff" />
+              </span>
+              电脑网站
+            </h3>
+            <p class="card-desc">拖拽排版，10分钟完成搭建，专注全网营销</p>
+            <button class="card-btn">去设计 〉</button>
+          </div>
+          <div class="card-illust pc-illust"></div>
+        </div>
+
+        <!-- 手机网站卡片 -->
+        <div class="banner-card mobile-card">
+          <div class="card-text">
+            <h3 class="card-title">
+              <span class="title-icon">
+                <WecomIcon name="smartphone" :size="22" color="#fff" />
+              </span>
+              手机网站
+            </h3>
+            <p class="card-desc">覆盖移动端，支持微信、头条等传播</p>
+            <button class="card-btn">去设计 〉</button>
+          </div>
+          <div class="card-illust mobile-illust"></div>
+        </div>
+
+        <!-- OA系统信息卡片（站点设置：Logo上传 + 设置入口右上角 + 系统标题/刷新文字失焦自动保存） -->
+        <div class="oa-card oa-card--stack">
+          <!-- 顶部行：Logo 上传（左） + 设置图标（右上角） -->
+          <div class="oa-topbar">
+            <div class="logo-upload">
+              <img v-if="siteForm.logoUrl" :src="siteForm.logoUrl" class="logo-preview" alt="logo" />
+              <span v-else class="logo-placeholder">＋</span>
+              <input type="file" accept="image/*" class="logo-file" @change="onLogoChange" />
+            </div>
+            <span class="oa-setting-icon" title="基础设置" @click="openBasicSettings">
+              <WecomIcon name="settings" :size="18" :color="'rgb(var(--primary-color))'" />
+            </span>
+          </div>
+          <!-- 输入列：系统标题 + 刷新页面文字，一行一个，右侧感叹号说明用途 -->
+          <div class="oa-input-col">
+            <div class="oa-field">
+              <input
+                v-model="siteForm.title"
+                type="text"
+                class="oa-input"
+                placeholder="系统标题"
+                @blur="scheduleSave"
+              />
+              <span class="oa-info">
+                <WecomIcon name="info" :size="16" :color="'rgb(var(--primary-color))'" />
+                <span class="oa-info-tip">定义整个系统的浏览器标题（标签页标题）和页面主标题，保存后全局即时生效。</span>
+              </span>
+            </div>
+            <div class="oa-field">
+              <input
+                v-model="siteForm.loadingText"
+                type="text"
+                class="oa-input"
+                placeholder="刷新页面文字"
+                @blur="scheduleSave"
+              />
+              <span class="oa-info">
+                <WecomIcon name="info" :size="16" :color="'rgb(var(--primary-color))'" />
+                <span class="oa-info-tip">定义刷新 / 加载页面时显示的文字，例如“正在加载应用”。</span>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 功能图标导航栏（仅这排应用的图标+浅底跟随主题色，其他应用保持原语义色不动） -->
+      <div class="func-nav">
+        <div
+          v-for="(item, idx) in navItems"
+          :key="`n1-${idx}`"
+          class="nav-item func-nav-item"
+          :style="{ '--nav-icon-bg': navIconBg, '--nav-icon-hover-bg': navIconHoverBg } as any"
+          @click="onNavClick(item.text)"
+        >
+          <div class="nav-icon">
+            <WecomIcon :name="item.iconName" :size="26" :color="primaryHex" />
+          </div>
+          <span class="nav-text">{{ item.text }}</span>
+        </div>
+        <div class="nav-divider"></div>
+        <div
+          v-for="(item, idx) in navItems2"
+          :key="`n2-${idx}`"
+          class="nav-item func-nav-item"
+          :style="{ '--nav-icon-bg': navIconBg, '--nav-icon-hover-bg': navIconHoverBg } as any"
+          @click="onNavClick(item.text)"
+        >
+          <div class="nav-icon">
+            <WecomIcon :name="item.iconName" :size="26" :color="primaryHex" />
+          </div>
+          <span class="nav-text">{{ item.text }}</span>
+        </div>
+      </div>
+
+      <!-- 功能推荐区块 -->
+      <div class="feature-block">
+        <div class="feature-tabs">
+          <span
+            v-for="tab in tabs"
+            :key="tab.key"
+            class="tab"
+            :class="{ active: activeTab === tab.key }"
+            @click="activeTab = tab.key"
+          >{{ tab.label }}</span>
+        </div>
+        <div class="feature-grid">
+          <div
+            v-for="(f, idx) in features"
+            :key="idx"
+            class="feature-card"
+            :class="{ clickable: !!f.link }"
+            @click="onFeatureClick(f)"
+          >
+            <div class="feat-icon" :class="f.iconColor">
+              <WecomIcon :name="f.iconName" :size="22" :color="f.iconColor === 'blue' ? '#3b82f6' : f.iconColor === 'green' ? '#10b981' : '#f97316'" />
+            </div>
+            <div class="feat-info">
+              <h4 class="feat-title">{{ f.title }}</h4>
+              <p class="feat-desc">{{ f.desc }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- 右侧侧边栏 -->
+    <div class="sidebar">
+      <!-- 20260812-合并卡片：把"AI批量写作轮播"与"即将上线功能"两张卡片用一个 combo-card 外层包起来，
+           视觉上连成同一张（一个 shared box-shadow / border-radius / 白底 容器）；
+           内层仅保留必要分隔线，不再各自拥有 side-card 圆角+阴影，避免出现两张独立卡片的间距和视觉断裂。 -->
+      <div class="side-card combo-card">
+        <!-- AI批量写作广告（纯图轮播） -->
+        <div class="ai-card-inner">
+          <div class="ai-carousel" @mouseenter="stopAiTimer" @mouseleave="startAiTimer">
+            <div
+              v-for="(slide, idx) in aiSlides"
+              :key="idx"
+              class="ai-slide"
+              :class="{ active: aiSlideIdx === idx, [slide.bg]: true }"
+              :style="slide.style"
+            >
+              <span class="ai-slide-tag">{{ slide.tag }}</span>
+            </div>
+
+            <!-- 左右切换按钮 -->
+            <button class="ai-arrow ai-arrow-left" @click="prevAiSlide" aria-label="上一张">
+              <WecomIcon name="chevron-left" :size="16" color="#fff" />
+            </button>
+            <button class="ai-arrow ai-arrow-right" @click="nextAiSlide" aria-label="下一张">
+              <WecomIcon name="chevron-right" :size="16" color="#fff" />
+            </button>
+
+            <!-- 指示器：圆点 + 进度 -->
+            <div class="ai-indicator">
+              <div class="ai-dots">
+                <span
+                  v-for="(_, idx) in aiSlides"
+                  :key="idx"
+                  class="ai-dot"
+                  :class="{ active: aiSlideIdx === idx }"
+                  @click="aiSlideIdx = idx"
+                />
+              </div>
+              <div class="ai-counter">
+                <span class="ai-counter-current">{{ aiSlideIdx + 1 }}</span>
+                <span class="ai-counter-sep">/</span>
+                <span class="ai-counter-total">{{ aiSlides.length }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 即将上线功能：合并后与上方轮播共享白底+阴影卡片，仅加一条细分隔线 -->
+        <div class="combo-sep"></div>
+        <div class="upcoming-inner">
+          <div class="side-title" :style="{ color: titleColor }">即将上线功能</div>
+          <div class="upcoming-list">
+            <div v-for="(u, idx) in upcoming" :key="idx" class="upcoming-item">
+              <span class="upcoming-text">{{ u.text }}</span>
+              <span class="upcoming-like" :class="{ liked: u.liked }" @click="toggleLike(idx)">
+                <WecomIcon name="thumbs-up" :size="14" :color="u.liked ? '#3b82f6' : '#9ca3af'" />
+              </span>
+            </div>
+          </div>
+          <div class="more-func">我还想要更多功能 >></div>
+        </div>
+      </div>
+
+      <!-- 帮助中心 -->
+      <div class="side-card help-card">
+        <div class="side-header">
+          <span class="side-title" :style="{ color: titleColor }">
+            <WecomIcon name="help-circle" :size="14" :color="titleColor" />
+            帮助中心
+          </span>
+          <span class="side-more" @click="openTrainingInNewWindow" title="在新窗口打开视频培训库">查看更多</span>
+          <span class="help-search-icon" :class="{ active: helpSearching }" @click="toggleHelpSearch" title="搜索">
+            <WecomIcon name="search" :size="14" color="#6b7280" />
+          </span>
+        </div>
+        <div v-if="helpSearching" class="help-search">
+          <input
+            ref="helpSearchRef"
+            v-model="helpSearchKw"
+            type="text"
+            class="search-input"
+            placeholder="输入您想了解的问题"
+            @blur="onHelpSearchBlur"
+            @keyup.enter="onHelpSearchSubmit"
+          />
+          <span class="search-icon">
+            <WecomIcon name="search" :size="14" color="#9ca3af" />
+          </span>
+        </div>
+        <div class="help-video">
+          <div class="video-title">视频快速上手</div>
+          <div class="video-grid">
+            <div class="video-item blue">
+              <span>建站基础入门</span>
+              <span class="play">▶</span>
+            </div>
+            <div class="video-item orange">
+              <span>网站模块介绍</span>
+              <span class="play">▶</span>
+            </div>
+            <div class="video-item pink">
+              <span>特色功能介绍</span>
+              <span class="play">▶</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 服务支持 -->
+      <div class="side-card service-card">
+        <div class="side-title" :style="{ color: titleColor }">
+          <WecomIcon name="smartphone" :size="14" :color="titleColor" />
+          服务支持
+        </div>
+        <div class="service-content">
+          <div class="qrcode-box">
+            <div class="qrcode"></div>
+          </div>
+          <div class="service-info">
+            <p class="service-text">扫码关注"凡科建站"公众号</p>
+            <ul class="service-list">
+              <li>✅ 掌握凡科建站最新动态</li>
+              <li>✅ 获取建站运营技巧</li>
+              <li>✅ 登录网站助手</li>
+            </ul>
+          </div>
+        </div>
+        <div class="service-footer">
+          <span :style="{ color: mutedIconColor }">
+            <WecomIcon name="help-circle" :size="12" :color="mutedIconColor" />
+            帮助中心
+          </span>
+          <span :style="{ color: mutedIconColor }">
+            <WecomIcon name="edit-3" :size="12" :color="mutedIconColor" />
+            功能建议
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+.page-container {
+  display: flex;
+  gap: 20px;
+  padding: 20px;
+  background-color: #f5f7fa;
+  height: 100%;
+  overflow: auto;
+  /* 20260813-最小宽度：避免窗口缩小后横幅网格/功能导航/功能卡片全部挤压在一起。
+     视口窄于该值时改为容器内横向滚动，保持版式不变。 */
+  min-width: 1280px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: #333;
+}
+
+/* ========== 主内容区 ========== */
+.main-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+/* 顶部Banner组 */
+.banner-group {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.banner-card {
+  min-width: 0;
+  height: 198px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+}
+
+.pc-card {
+  background: linear-gradient(135deg, #3b82f6 0%, #60a5fa 100%);
+}
+
+.mobile-card {
+  background: linear-gradient(135deg, #14b8a6 0%, #2dd4bf 100%);
+}
+
+.card-title {
+  font-size: 20px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.title-icon {
+  font-size: 22px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.card-desc {
+  max-width: 260px;
+  min-height: 42px;
+  font-size: 14px;
+  opacity: 0.9;
+  line-height: 1.5;
+  margin-bottom: 12px;
+}
+
+.card-text {
+  min-width: 0;
+  width: 100%;
+}
+
+.card-btn {
+  background: #fff;
+  border: none;
+  padding: 8px 22px;
+  border-radius: 20px;
+  color: rgb(var(--primary-color));
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+
+.card-btn:hover {
+  transform: translateY(-1px);
+}
+
+.mobile-card .card-btn {
+  color: rgb(var(--primary-color));
+}
+
+.card-illust {
+  width: 80px;
+  height: 64px;
+  align-self: flex-end;
+  opacity: 0.85;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  flex-shrink: 0;
+}
+
+.pc-illust {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 100'%3E%3Crect x='20' y='15' width='80' height='55' rx='4' fill='rgba(255,255,255,0.2)'/%3E%3Crect x='30' y='25' width='60' height='35' rx='2' fill='rgba(255,255,255,0.3)'/%3E%3Crect x='45' y='70' width='30' height='8' rx='2' fill='rgba(255,255,255,0.2)'/%3E%3Crect x='35' y='78' width='50' height='6' rx='2' fill='rgba(255,255,255,0.2)'/%3E%3C/svg%3E");
+}
+
+.mobile-illust {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 100'%3E%3Crect x='45' y='10' width='35' height='70' rx='4' fill='rgba(255,255,255,0.2)'/%3E%3Crect x='50' y='18' width='25' height='45' rx='2' fill='rgba(255,255,255,0.3)'/%3E%3Ccircle cx='62.5' cy='70' r='3' fill='rgba(255,255,255,0.3)'/%3E%3C/svg%3E");
+}
+
+/* OA信息卡片（站点设置：Logo上传 + 设置图标右上角 + 输入行） */
+.oa-card--stack {
+  box-sizing: border-box;
+  background: #fff;
+  border-radius: 8px;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+}
+
+/* 顶部行：Logo 上传居左，设置图标贴右上角 */
+.oa-topbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+/* Logo 上传框（方形卡片，未上传显示加号占位） */
+.logo-upload {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed #d1d5db;
+  border-radius: 8px;
+  overflow: hidden;
+  cursor: pointer;
+  background: #fafafa;
+  transition: border-color 0.2s;
+}
+
+.logo-upload:hover {
+  border-color: rgb(var(--primary-color));
+}
+
+.logo-preview {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.logo-placeholder {
+  font-size: 26px;
+  line-height: 1;
+  color: #c0c4cc;
+}
+
+.logo-file {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* 输入列：两个输入框一行一个 */
+.oa-input-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* 单行字段：输入框 + 右侧感叹号提示 */
+.oa-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* 感叹号图标（含 hover 气泡提示） */
+.oa-info {
+  position: relative;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  color: rgb(var(--primary-color));
+  cursor: pointer;
+}
+
+.oa-info-tip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%) translateY(4px);
+  width: 300px;
+  padding: 10px 12px;
+  background: #333;
+  color: #fff;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: normal;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.2s;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.oa-info:hover .oa-info-tip {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
+}
+
+.oa-input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  padding: 8px 12px;
+  font-size: 14px;
+  outline: none;
+  color: #374151;
+  background: #fff;
+  transition: border-color 0.2s;
+}
+
+.oa-input:focus {
+  border-color: rgb(var(--primary-color));
+  box-shadow: 0 0 0 2px rgba(var(--primary-color), 0.15);
+}
+
+.oa-input::placeholder {
+  color: #9ca3af;
+}
+
+/* 设置入口图标（卡片右上角） */
+.oa-setting-icon {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid rgb(var(--primary-color));
+  border-radius: 6px;
+  color: rgb(var(--primary-color));
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.oa-setting-icon:hover {
+  background: rgba(var(--primary-color), 0.08);
+}
+
+/* 功能导航栏 */
+.func-nav {
+  background: #fff;
+  border-radius: 8px;
+  padding: 24px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+}
+
+.nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  flex: 1;
+  transition: transform 0.2s;
+}
+
+.nav-item:hover {
+  transform: translateY(-2px);
+}
+
+.nav-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #eff6ff;
+  transition: background 0.2s;
+}
+
+.nav-item:hover .nav-icon {
+  background: #dbeafe;
+}
+
+/* 20260812-用户指定仅「这一排系统管理应用」的图标/浅底跟随主题色；
+   其他应用（feature-block、banner-group）的蓝/绿/橙语义色保持原样不动。
+   实现方式：给这排里每个 nav-item 加 func-nav-item class，并通过内联 style 注入
+   --nav-icon-bg / --nav-icon-hover-bg 两个 CSS 变量（JS 已按当前主题色 rgba(10%)/rgba(18%) 算出），
+   然后仅在 .func-nav-item 选择器下覆盖默认 #eff6ff/#dbeafe。
+   这样选择器精准命中这一排，其他区块完全不受影响。*/
+.func-nav-item .nav-icon {
+  background: var(--nav-icon-bg);
+}
+.func-nav-item:hover .nav-icon {
+  background: var(--nav-icon-hover-bg);
+}
+
+.nav-text {
+  font-size: 14px;
+  color: #374151;
+}
+
+.nav-divider {
+  width: 1px;
+  height: 40px;
+  background: #e5e7eb;
+  margin: 0 8px;
+}
+
+/* 功能推荐区块 */
+.feature-block {
+  background: #fff;
+  border-radius: 8px;
+  padding: 20px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+}
+
+.feature-tabs {
+  display: flex;
+  gap: 24px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid #e5e7eb;
+  padding-bottom: 12px;
+}
+
+.tab {
+  font-size: 14px;
+  color: #6b7280;
+  cursor: pointer;
+  padding-bottom: 10px;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -13px;
+  transition: all 0.2s;
+}
+
+.tab.active {
+  color: rgb(var(--primary-color));
+  border-bottom-color: rgb(var(--primary-color));
+  font-weight: 500;
+}
+
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
+.feature-card {
+  background: #f9fafb;
+  border-radius: 8px;
+  padding: 20px;
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  border: 1px solid #f3f4f6;
+  transition: all 0.2s;
+  cursor: pointer;
+}
+
+.feature-card:hover {
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.1);
+  border-color: #bfdbfe;
+}
+
+.feat-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  flex-shrink: 0;
+}
+
+.feat-icon.blue {
+  background: #eff6ff;
+  color: #3b82f6;
+}
+
+.feat-icon.green {
+  background: #ecfdf5;
+  color: #10b981;
+}
+
+.feat-icon.orange {
+  background: #fff7ed;
+  color: #f97316;
+}
+
+.feat-icon.purple {
+  background: #f5f3ff;
+  color: #8b5cf6;
+}
+
+.feat-title {
+  font-size: 15px;
+  font-weight: 500;
+  margin-bottom: 6px;
+  color: #1f2937;
+}
+
+.feat-desc {
+  font-size: 12px;
+  color: #6b7280;
+  line-height: 1.5;
+}
+
+/* ========== 侧边栏 ========== */
+.sidebar {
+  width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  flex-shrink: 0;
+}
+
+.side-card {
+  background: #fff;
+  border-radius: 8px;
+  padding: 16px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+}
+
+/* AI 写作卡片（纯图轮播，无文字） */
+.ai-card {
+  padding: 0;
+  overflow: hidden;
+}
+
+/* 20260812-合并卡片：AI轮播 + 即将上线功能 合为一张卡片的视觉样式
+   - combo-card 容器保留 side-card 的圆角/阴影/白底
+   - 顶部 AI 轮播区紧贴顶边（去掉 padding 间隙），圆角跟随外层 -8px
+   - 中间 combo-sep 一条细分隔线，两端留白对称
+   - 即将上线功能保留原有边距，上下填充适当，整体看起来是一个卡片里两个区块 */
+.combo-card {
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.ai-card-inner {
+  padding: 0;
+}
+.combo-sep {
+  height: 1px;
+  background: #eef1f5;
+  margin: 0;
+  flex-shrink: 0;
+}
+.upcoming-inner {
+  padding: 16px;
+}
+.upcoming-inner .side-title {
+  margin-bottom: 16px;
+}
+.upcoming-inner .upcoming-list {
+  margin-bottom: 12px;
+}
+
+.ai-carousel {
+  position: relative;
+  width: 100%;
+  height: 180px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #eef2ff;
+}
+/* 合并在 combo-card 里时，外层已负责 8px 圆角和 overflow:hidden，
+   内部 ai-carousel 直接顶边贴齐，不要独立圆角以免在浅色 border 下出现双层圆角缝隙 */
+.combo-card .ai-carousel {
+  border-radius: 0;
+}
+.ai-carousel:hover {
+  cursor: pointer;
+}
+.ai-slide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  opacity: 0;
+  transform: scale(1.04);
+  transition: opacity 0.6s ease, transform 1.2s ease;
+  pointer-events: none;
+}
+.ai-slide.active {
+  opacity: 1;
+  transform: scale(1);
+  pointer-events: auto;
+}
+.ai-slide-tag {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #1f2937;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 12px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+  backdrop-filter: blur(4px);
+}
+.ai-indicator {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 10px;
+  background: rgba(0, 0, 0, 0.32);
+  border-radius: 14px;
+  backdrop-filter: blur(4px);
+  z-index: 3;
+}
+.ai-dots {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.ai-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55);
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+.ai-dot:hover {
+  background: rgba(255, 255, 255, 0.85);
+  transform: scale(1.25);
+}
+.ai-dot.active {
+  width: 22px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.98);
+}
+.ai-counter {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.5px;
+}
+.ai-counter-current {
+  font-size: 13px;
+  color: #fff;
+}
+.ai-counter-sep {
+  opacity: 0.5;
+  font-size: 11px;
+}
+.ai-counter-total {
+  opacity: 0.7;
+  font-size: 11px;
+}
+
+/* 左右切换箭头 */
+.ai-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(0, 0, 0, 0.28);
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.2s ease, background 0.2s ease;
+  z-index: 3;
+  backdrop-filter: blur(4px);
+}
+.ai-arrow:hover {
+  background: rgba(0, 0, 0, 0.5);
+}
+.ai-arrow-left {
+  left: 8px;
+}
+.ai-arrow-right {
+  right: 8px;
+}
+.ai-carousel:hover .ai-arrow {
+  opacity: 1;
+}
+
+/* 即将上线 */
+.side-title {
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 16px;
+  color: rgb(var(--primary-color) / 0.85);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.upcoming-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.upcoming-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  color: #374151;
+}
+
+.upcoming-like {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+
+.upcoming-like:hover {
+  transform: scale(1.15);
+}
+
+.more-func {
+  text-align: right;
+  font-size: 12px;
+  color: #3b82f6;
+  cursor: pointer;
+}
+
+/* 帮助中心 */
+.side-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.side-header .side-title {
+  margin-bottom: 0;
+}
+.side-header .side-more {
+  margin-left: auto;
+}
+.help-search-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #f3f4f6;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+.help-search-icon:hover {
+  background: #eff6ff;
+  color: #3b82f6;
+}
+.help-search-icon.active {
+  background: #dbeafe;
+  color: #3b82f6;
+}
+
+.side-more {
+  font-size: 12px;
+  color: #9ca3af;
+  cursor: pointer;
+  transition: color 0.18s;
+}
+.side-more:hover {
+  color: #3b82f6;
+}
+
+.help-search {
+  position: relative;
+  margin: 4px 0 20px 0;
+  animation: help-search-in 0.22s ease;
+}
+@keyframes help-search-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.search-input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  padding: 8px 32px 8px 12px;
+  font-size: 13px;
+  outline: none;
+}
+
+.search-icon {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #9ca3af;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.video-title {
+  font-size: 13px;
+  color: #374151;
+  margin-bottom: 12px;
+}
+
+.video-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.video-item {
+  border-radius: 6px;
+  padding: 12px 6px;
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  text-align: center;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+
+.video-item:hover {
+  transform: translateY(-2px);
+}
+
+.video-item.blue {
+  background: linear-gradient(135deg, #dbeafe, #bfdbfe);
+  color: #1e40af;
+}
+
+.video-item.orange {
+  background: linear-gradient(135deg, #ffedd5, #fed7aa);
+  color: #9a3412;
+}
+
+.video-item.pink {
+  background: linear-gradient(135deg, #fce7f3, #fbcfe8);
+  color: #9d174d;
+}
+
+.play {
+  font-size: 16px;
+  opacity: 0.8;
+}
+
+/* 服务支持 */
+.service-content {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.qrcode-box {
+  width: 100px;
+  height: 100px;
+  border: 1px solid #e5e7eb;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f9fafb;
+  flex-shrink: 0;
+}
+
+.qrcode {
+  width: 80px;
+  height: 80px;
+  background:
+    linear-gradient(45deg, #374151 25%, transparent 25%),
+    linear-gradient(-45deg, #374151 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #374151 75%),
+    linear-gradient(-45deg, transparent 75%, #374151 75%);
+  background-size: 8px 8px;
+  background-position: 0 0, 0 4px, 4px -4px, -4px 0px;
+}
+
+.service-text {
+  font-size: 13px;
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+
+.service-list {
+  list-style: none;
+  font-size: 12px;
+  color: #6b7280;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.service-footer {
+  display: flex;
+  justify-content: space-around;
+  border-top: 1px solid #e5e7eb;
+  padding-top: 12px;
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.service-footer span {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: color 0.15s;
+}
+
+.service-footer span:hover {
+  color: rgb(var(--primary-color)) !important;
+}
+
+/* ========== 响应式适配 ========== */
+@media (max-width: 1200px) {
+  .banner-group {
+    grid-template-columns: 1fr 1fr;
+  }
+  .oa-card {
+    grid-column: span 2;
+  }
+  .feature-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .page-container {
+    flex-direction: column;
+  }
+  .sidebar {
+    width: 100%;
+  }
+  .feature-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .func-nav {
+    flex-wrap: wrap;
+  }
+  .nav-divider {
+    display: none;
+  }
+}
+</style>

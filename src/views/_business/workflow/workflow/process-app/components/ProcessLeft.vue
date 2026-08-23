@@ -1,0 +1,153 @@
+<template>
+  <div class="card-container">
+    <div class="card-box">
+      <n-tabs
+        v-model:value="tabKey"
+        :type="tabCss == 1 ? 'line' : 'card'"
+        :placement="tabCss == 1 ? 'top' : 'left'"
+        :bar-wrap-style="tabCss != 1 ? { width: '100%' } : undefined"
+        :tabs-padding="tabCss != 1 ? 16 : undefined"
+      >
+        <n-tab-pane
+          v-for="(item, index) in tabSetting"
+          :key="index"
+          :name="index"
+          :tab="item.tabName"
+        >
+          <div v-for="(i, idx) in item.tabList" :key="idx" class="box-content">
+            <div>
+              <div class="card-title">{{ i.title }}</div>
+              <div class="content-html" v-html="i.content"></div>
+              <div v-if="i.fileList && i.fileList.length > 0" class="file-list">
+                <div class="file-label">附件：</div>
+                <n-grid :cols="4" :x-gap="12" :y-gap="8">
+                  <n-gi v-for="att in i.fileList" :key="att.id">
+                    <a :href="att.url" target="_blank" class="file-link">
+                      <n-icon><Icon icon="ion:-attach-outline" /></n-icon>
+                      {{ att.name }}
+                    </a>
+                  </n-gi>
+                </n-grid>
+              </div>
+            </div>
+          </div>
+        </n-tab-pane>
+      </n-tabs>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue';
+import { Icon } from '@iconify/vue';;
+import type { TabSetting } from '../types';
+
+interface Props {
+  tabSetting: TabSetting[];
+  tabCss?: string | number;
+}
+
+withDefaults(defineProps<Props>(), {
+  tabCss: '1',
+});
+
+const tabKey = ref<number>(0);
+</script>
+
+<style scoped lang="scss">
+.card-container {
+  padding: 15px;
+  padding-left: 0;
+  padding-bottom: 0;
+  width: 100%;
+}
+
+.card-box {
+  :deep(.n-tabs-nav) {
+    background: #ffffff;
+    margin: 0;
+    border-radius: 12px 12px 0 0;
+  }
+
+  :deep(.n-tab-pane) {
+    padding: 0;
+  }
+
+  :deep(.n-tabs-tab) {
+    color: #666;
+  }
+
+  :deep(.n-tabs-tab--active) {
+    color: #333;
+  }
+
+  :deep(.n-tabs-bar) {
+    background-color: #3186fb;
+  }
+
+  :deep(.n-tab-pane:not(.n-tab-pane--active) ~ .n-tab-pane) {
+    border-left: none;
+  }
+}
+
+.card-title {
+  color: #333333;
+  word-break: break-all;
+  font-weight: 500;
+  margin-bottom: 12px;
+}
+
+.box-content {
+  background: #ffffff;
+  padding: 20px;
+  margin-bottom: 15px;
+  border-radius: 0 0 12px 12px;
+}
+
+.content-html {
+  margin-top: 12px;
+  word-break: break-all;
+  line-height: 1.8;
+
+  :deep(p) {
+    margin-bottom: 8px;
+  }
+
+  :deep(ol),
+  :deep(ul) {
+    padding-left: 20px;
+    margin: 8px 0;
+  }
+
+  :deep(li) {
+    margin-bottom: 4px;
+  }
+
+  :deep(strong) {
+    color: #333;
+  }
+}
+
+.file-list {
+  margin-top: 20px;
+}
+
+.file-label {
+  font-size: 14px;
+  color: #333333;
+  margin-bottom: 8px;
+}
+
+.file-link {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #3186fb;
+  text-decoration: none;
+  font-size: 14px;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+</style>

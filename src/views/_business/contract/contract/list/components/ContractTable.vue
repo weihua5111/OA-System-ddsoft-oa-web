@@ -1,0 +1,332 @@
+<script setup lang="ts">
+/**
+ * 合同表格组件
+ *
+ * 显示合同列表数据
+ */
+import { h, ref } from 'vue';
+import { useRouter } from 'vue-router';
+import {
+  NDataTable,
+  NTag,
+  NButton,
+  NIcon,
+  NSpace,
+  NPopconfirm,
+  NAvatar,
+  NPopover
+} from 'naive-ui';
+import type { DataTableColumns, RowKey } from 'naive-ui';
+;
+import type { ContractDetail, ContractType, PaymentType } from '../../types';
+
+interface Props {
+  /** 合同列表数据 */
+  data: ContractDetail[];
+  /** 加载状态 */
+  loading?: boolean;
+  /** 已选择的行 */
+  selectedRowKeys?: RowKey[];
+  /** 行唯一键 */
+  rowKey?: string;
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  data: () => [],
+  loading: false,
+  selectedRowKeys: () => [],
+  rowKey: 'id'
+});
+
+const emit = defineEmits<{
+  (e: 'selection-change', keys: RowKey[], rows: ContractDetail[]): void;
+  (e: 'view', row: ContractDetail): void;
+  (e: 'edit', row: ContractDetail): void;
+  (e: 'delete', row: ContractDetail): void;
+}>();
+
+const router = useRouter();
+
+/** 表格列定义 */
+const columns: DataTableColumns<ContractDetail> = [
+  {
+    type: 'selection',
+    width: 50
+  },
+  {
+    title: '合同名称',
+    key: 'name',
+    width: 200,
+    ellipsis: { tooltip: true },
+    render(row) {
+      return h('div', { class: 'contract-name-cell' }, [
+        h('span', {
+          class: 'contract-title-link',
+          onClick: () => emit('view', row)
+        }, row.name || '-')
+      ]);
+    }
+  },
+  {
+    title: '负责人',
+    key: 'principalName',
+    width: 120,
+    ellipsis: { tooltip: true },
+    render(row) {
+      if (row.principalName) {
+        return h(NPopover, { trigger: 'hover' }, {
+          trigger: () => h('div', { class: 'user-cell' }, [
+            h(NAvatar, {
+              size: 'small',
+              round: true,
+              src: row.principalImage ? `/api${row.principalImage}` : '/image/touxiang.svg'
+            }),
+            h('span', { class: 'user-name' }, row.principalName)
+          ]),
+          default: () => h('div', { class: 'user-info-card' }, [
+            h('div', { class: 'user-info-name' }, row.principalName),
+            h('div', { class: 'user-info-role' }, '负责人')
+          ])
+        });
+      }
+      return '-';
+    }
+  },
+  {
+    title: '状态',
+    key: 'status',
+    width: 100,
+    align: 'center',
+    render(row) {
+      const statusMap: Record<string, { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }> = {
+        '0': { label: '草稿', type: 'default' },
+        '1': { label: '履行中', type: 'info' },
+        '2': { label: '已违约', type: 'error' },
+        '3': { label: '已到期', type: 'warning' },
+        '4': { label: '已完成', type: 'success' },
+        '5': { label: '已归档', type: 'default' }
+      };
+      const status = statusMap[row.status || '0'] || statusMap['0'];
+      return h(NTag, {
+        type: status.type,
+        size: 'small',
+        round: true
+      }, { default: () => status.label });
+    }
+  },
+  {
+    title: '开始时间',
+    key: 'startTime',
+    width: 120,
+    render(row) {
+      return row.startTime ? row.startTime.substring(0, 10) : '-';
+    }
+  },
+  {
+    title: '结束时间',
+    key: 'endTime',
+    width: 120,
+    render(row) {
+      return row.endTime ? row.endTime.substring(0, 10) : '-';
+    }
+  },
+  {
+    title: '甲方',
+    key: 'partyA',
+    width: 150,
+    ellipsis: { tooltip: true }
+  },
+  {
+    title: '乙方',
+    key: 'partyB',
+    width: 150,
+    ellipsis: { tooltip: true }
+  },
+  {
+    title: '丙方',
+    key: 'partyC',
+    width: 150,
+    ellipsis: { tooltip: true },
+    render(row) {
+      return row.partyC || '-';
+    }
+  },
+  {
+    title: '丁方',
+    key: 'partyD',
+    width: 150,
+    ellipsis: { tooltip: true },
+    render(row) {
+      return row.partyD || '-';
+    }
+  },
+  {
+    title: '签署日期',
+    key: 'signTime',
+    width: 120,
+    render(row) {
+      return row.signTime ? row.signTime.substring(0, 10) : '-';
+    }
+  },
+  {
+    title: '付款类型',
+    key: 'paymentType',
+    width: 80,
+    align: 'center',
+    render(row) {
+      const paymentMap: Record<string, { label: string; type: 'success' | 'info' }> = {
+        '1': { label: '收款', type: 'success' },
+        '2': { label: '付款', type: 'info' }
+      };
+      const payment = paymentMap[row.paymentType || '1'] || paymentMap['1'];
+      return h(NTag, {
+        type: payment.type,
+        size: 'small',
+        round: true
+      }, { default: () => payment.label });
+    }
+  },
+  {
+    title: '合同类型',
+    key: 'type',
+    width: 100,
+    align: 'center',
+    render(row) {
+      const typeMap: Record<string, { label: string; type: 'info' | 'warning' | 'default' }> = {
+        '1': { label: '正式合同', type: 'info' },
+        '2': { label: '临时合同', type: 'warning' },
+        '3': { label: '编外合同', type: 'default' }
+      };
+      const type = typeMap[row.type || '1'] || typeMap['1'];
+      return h(NTag, {
+        type: type.type,
+        size: 'small',
+        round: true
+      }, { default: () => type.label });
+    }
+  },
+  {
+    title: '已付款',
+    key: 'payment',
+    width: 100,
+    align: 'right',
+    render(row) {
+      return row.payment ? `￥${row.payment.toLocaleString()}` : '-';
+    }
+  },
+  {
+    title: '已收款',
+    key: 'gathering',
+    width: 100,
+    align: 'right',
+    render(row) {
+      return row.gathering ? `￥${row.gathering.toLocaleString()}` : '-';
+    }
+  },
+  {
+    title: '合同总金额',
+    key: 'contractMoney',
+    width: 120,
+    align: 'right',
+    render(row) {
+      return row.contractMoney ? `￥${row.contractMoney.toLocaleString()}` : '-';
+    }
+  },
+  {
+    title: '操作',
+    key: 'actions',
+    width: 150,
+    fixed: 'right',
+    render(row) {
+      return h(NSpace, { size: 'small' }, {
+        default: () => [
+          h(NButton, {
+            size: 'small',
+            type: 'primary',
+            text: true,
+            onClick: () => emit('view', row)
+          }, { default: () => '查看' }),
+          h(NButton, {
+            size: 'small',
+            type: 'warning',
+            text: true,
+            onClick: () => emit('edit', row)
+          }, { default: () => '编辑' }),
+          h(NPopconfirm, {
+            onPositiveClick: () => emit('delete', row)
+          }, {
+            trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => '删除' }),
+            default: () => '确定删除该合同？'
+          })
+        ]
+      });
+    }
+  }
+];
+
+/** 处理选择变化 */
+function handleSelectionChange(keys: RowKey[], rows: ContractDetail[]) {
+  emit('selection-change', keys, rows);
+}
+</script>
+
+<template>
+  <div class="contract-table">
+    <NDataTable
+      :columns="columns"
+      :data="data"
+      :loading="loading"
+      :row-key="rowKey"
+      :checked-row-keys="selectedRowKeys"
+      :pagination="false"
+      :scroll="{ x: 1800, y: 500 }"
+      striped
+      @update:checked-row-keys="handleSelectionChange"
+    />
+  </div>
+</template>
+
+<style scoped>
+.contract-table {
+  width: 100%;
+}
+
+:deep(.contract-name-cell) {
+  display: flex;
+  align-items: center;
+}
+
+:deep(.contract-title-link) {
+  color: #0088fe;
+  cursor: pointer;
+}
+
+:deep(.contract-title-link:hover) {
+  text-decoration: underline;
+}
+
+:deep(.user-cell) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+:deep(.user-name) {
+  font-size: 13px;
+  color: #333;
+}
+
+:deep(.user-info-card) {
+  padding: 4px 0;
+}
+
+:deep(.user-info-name) {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+:deep(.user-info-role) {
+  font-size: 12px;
+  color: #666;
+}
+</style>

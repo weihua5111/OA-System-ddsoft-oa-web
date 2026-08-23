@@ -1,0 +1,127 @@
+﻿<template>
+  <div>
+    <div class="menu-content" :class="{ 'menu-close': poolShow !== true }">
+      <component :is="currentComponent" class="menu-pool"></component>
+    </div>
+    <!-- 收起/展开按钮 -->
+    <div 
+      class="collapse-btn" 
+      :class="{ 'collapsed': poolShow !== true }"
+      @click="leftToggle" 
+      v-show="currentComponent"
+    >
+      <svg v-if="poolShow" width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+        <path d="M10 3l-5 5 5 5V3z"/>
+      </svg>
+      <svg v-else width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+        <path d="M6 3l5 5-5 5V3z"/>
+      </svg>
+    </div>
+  </div>
+</template>
+
+<script lang="ts" setup>
+import { useMainStore } from '@/views/design/store'
+import { storeToRefs } from 'pinia'
+import { computed } from 'vue'
+import EditorPool from './components/EditorPool.vue'
+import TemplatePool from './components/TemplatePool.vue'
+import MaterialPool from './components/MaterialPool.vue'
+import TextboxPool from './components/TextboxPool.vue'
+import ToolkitPool from './components/ToolkitPool.vue'
+import LayerPool from './components/LayerPool.vue'
+import CodePool from './components/CodePool.vue'
+import PagePool from './components/PagePool.vue'
+
+const mainStore = useMainStore()
+const { lastHelp, lastEdit, poolType, poolShow } = storeToRefs(mainStore)
+
+const leftMap = {
+  'editor': EditorPool,
+  'template': TemplatePool,
+  'material': MaterialPool,
+  'text': TextboxPool,
+  'illustration': MaterialPool,
+  'code': CodePool,
+  'toolkit': ToolkitPool,
+  'layer': LayerPool,
+  'page': PagePool,
+  'help': null,
+}
+const currentComponent = computed(() => {
+  if (poolType.value === 'help') return leftMap[lastHelp.value]
+  // if (poolType.value === 'editor') return leftMap[lastEdit.value]
+  return leftMap[poolType.value] || null
+})
+
+
+
+const leftToggle = () => {
+  // if (poolType.value === 'editor' && !poolShow.value) return
+  poolShow.value = !poolShow.value
+}
+
+</script>
+
+<style lang="scss" scoped>
+.menu-content {
+  position: absolute;
+  width: 300px;
+  left: 50px;
+  top: 40px;
+  z-index: 1;
+  background: #fff;
+  border-left: 1px solid $borderColor;
+  border-bottom: 1px solid $borderColor;
+  transition: left 0.3s ease;
+  /* 左侧面板与工作区边缘投下阴影，与右工具栏一致；加在真正靠边线的 panel 上才可见 */
+  box-shadow: 4px 0 10px rgba(0, 0, 0, 0.06);
+}
+.menu-pool {
+  width: 300px;
+  height: 100vh;
+  transition: left .3s linear;
+  border-bottom: 1px solid $borderColor;
+
+  /* 统一去掉 el-tabs 自带的 header 分隔线，与「页面」栏常用面板样式一致 */
+  :deep(.el-tabs__header) {
+    margin-bottom: 0;
+    .el-tabs__nav-wrap::after {
+      display: none;
+    }
+  }
+}
+.menu-close {
+  cursor: default;
+  left: -251px;
+  top: calc(50% + 40px);
+  transform: translateY(-50%);
+  position: absolute;;
+  // z-index: 1;
+}
+.collapse-btn {
+  position: fixed;
+  left: 350px;
+  top: calc(50% - 20px);
+  transform: translateY(-50%);
+  width: 16px;
+  height: 88px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: $themeColor;
+  border-top: 1px solid $borderColor;
+  border-bottom: 1px solid $borderColor;
+  border-right: 1px solid $borderColor;
+  border-top-right-radius: 20px;
+  border-bottom-right-radius: 20px;
+  cursor: pointer;
+  z-index: 10;
+  color: #fff;
+  transition: left 0.3s ease;
+  
+  &.collapsed {
+    left: 50px;
+  }
+}
+</style>

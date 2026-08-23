@@ -1,0 +1,361 @@
+<script setup lang="ts">
+/**
+ * CollaborationPanel - 协同工作（会签配置）面板
+ *
+ * 【对齐tr ProcessDefSet.vue: 协同工作 Tab】
+ * 来源：旧tr ProcessDefSet.vue 第3299-3360行
+ *
+ * 功能：
+ * 1. 会签顺序设置（自由审批/顺序审批/逆序审批）
+ * 2. 会签通知规则（通知所有经办人/顺序通知经办人）
+ * 3. 有主办人会签提交规则（按人数/按比例）
+ * 4. 无主办人会签提交规则（最后审批人/任意经办人/指定经办人）
+ * 5. 强制提交选项
+ * 6. 经办人间交叉查看会签意见选项
+ *
+ * 对齐tr结构: 接收扁平变量，由父组件同步 curFlowNodeData.sign
+ */
+import { defineOptions } from 'vue';
+import { ref, watch } from 'vue';
+import {
+  NForm,
+  NFormItem,
+  NRadio,
+  NRadioGroup,
+  NCheckbox,
+  NInputNumber,
+  NSelect
+} from 'naive-ui';
+
+defineOptions({ name: 'CollaborationPanel' });
+
+// ==================== 接口定义 ====================
+
+interface Props {
+  signOrder?: string;
+  signNoticeRule?: string;
+  sponsorSubmitRule?: string;
+  signApprovalNum?: number;
+  signApprovalRate?: number;
+  forceSubmitFlag?: boolean;
+  notSponsorSubmitRule?: string;
+  assignApprovalUserIndex?: number;
+  assignApprovalUser?: string;
+  signOpinionOption?: boolean;
+  signOpinionMaskFlag?: boolean;
+  participantList?: Array<{ label: string; value: string }>;
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  signOrder: 'free',
+  signNoticeRule: 'all',
+  sponsorSubmitRule: 'signApprovalRate_radio',
+  signApprovalNum: 1,
+  signApprovalRate: 100,
+  forceSubmitFlag: false,
+  notSponsorSubmitRule: 'lastApprovalUser',
+  assignApprovalUserIndex: 1,
+  assignApprovalUser: '',
+  signOpinionOption: true,
+  signOpinionMaskFlag: false,
+  participantList: () => []
+});
+
+const emit = defineEmits<{
+  (e: 'update:signOrder', value: string): void;
+  (e: 'update:signNoticeRule', value: string): void;
+  (e: 'update:sponsorSubmitRule', value: string): void;
+  (e: 'update:signApprovalNum', value: number): void;
+  (e: 'update:signApprovalRate', value: number): void;
+  (e: 'update:forceSubmitFlag', value: boolean): void;
+  (e: 'update:notSponsorSubmitRule', value: string): void;
+  (e: 'update:assignApprovalUserIndex', value: number): void;
+  (e: 'update:assignApprovalUser', value: string): void;
+  (e: 'update:signOpinionOption', value: boolean): void;
+  (e: 'update:signOpinionMaskFlag', value: boolean): void;
+}>();
+
+// ==================== 本地状态（与父组件扁平变量一一对应） ====================
+
+const signOrder = ref(props.signOrder);
+const signNoticeRule = ref(props.signNoticeRule);
+const sponsorSubmitRule = ref(props.sponsorSubmitRule);
+const signApprovalNum = ref(props.signApprovalNum);
+const signApprovalRate = ref(props.signApprovalRate);
+const forceSubmitFlag = ref(props.forceSubmitFlag);
+const notSponsorSubmitRule = ref(props.notSponsorSubmitRule);
+const assignApprovalUserIndex = ref(props.assignApprovalUserIndex);
+const assignApprovalUser = ref(props.assignApprovalUser);
+const signOpinionOption = ref(props.signOpinionOption);
+const signOpinionMaskFlag = ref(props.signOpinionMaskFlag);
+
+// ==================== 方法 ====================
+
+function setSignOrder(value: string) {
+  signNoticeRule.value = 'all';
+  emit('update:signNoticeRule', 'all');
+  emit('update:signOrder', value);
+}
+
+function setSignNoticeRule(value: string) {
+  emit('update:signNoticeRule', value);
+}
+
+function setSponsorSubmitRule(value: string) {
+  emit('update:sponsorSubmitRule', value);
+}
+
+function setSignApprovalNum(value: number | null) {
+  emit('update:signApprovalNum', value ?? 1);
+}
+
+function setSignApprovalRate(value: number | null) {
+  emit('update:signApprovalRate', value ?? 100);
+}
+
+function setForceSubmit() {
+  forceSubmitFlag.value = !forceSubmitFlag.value;
+  emit('update:forceSubmitFlag', forceSubmitFlag.value);
+}
+
+function setNotSponsorSubmitRule(value: string) {
+  emit('update:notSponsorSubmitRule', value);
+}
+
+function setAssignApprovalUserIndex(value: number | null) {
+  emit('update:assignApprovalUserIndex', value ?? 1);
+}
+
+function setAssignApprovalUser(value: string | null) {
+  emit('update:assignApprovalUser', value || '');
+}
+
+function setSignOption() {
+  signOpinionOption.value = !signOpinionOption.value;
+  emit('update:signOpinionOption', signOpinionOption.value);
+}
+
+function setSignMaskOption() {
+  signOpinionMaskFlag.value = !signOpinionMaskFlag.value;
+  emit('update:signOpinionMaskFlag', signOpinionMaskFlag.value);
+}
+
+/** NSelect 过滤函数 */
+function filterOption(input: string, option: { label: string }) {
+  return option.label.toLowerCase().indexOf(input.toLowerCase()) !== -1;
+}
+
+// ==================== 监听props变化（切换步骤时从父组件同步新值） ====================
+
+watch(
+  () => props.signOrder,
+  (v) => { signOrder.value = v || 'free'; }
+);
+watch(
+  () => props.signNoticeRule,
+  (v) => { signNoticeRule.value = v || 'all'; }
+);
+watch(
+  () => props.sponsorSubmitRule,
+  (v) => { sponsorSubmitRule.value = v || 'signApprovalRate_radio'; }
+);
+watch(
+  () => props.signApprovalNum,
+  (v) => { signApprovalNum.value = v ?? 1; }
+);
+watch(
+  () => props.signApprovalRate,
+  (v) => { signApprovalRate.value = v ?? 100; }
+);
+watch(
+  () => props.forceSubmitFlag,
+  (v) => { forceSubmitFlag.value = !!v; }
+);
+watch(
+  () => props.notSponsorSubmitRule,
+  (v) => { notSponsorSubmitRule.value = v || 'lastApprovalUser'; }
+);
+watch(
+  () => props.assignApprovalUserIndex,
+  (v) => { assignApprovalUserIndex.value = v ?? 1; }
+);
+watch(
+  () => props.assignApprovalUser,
+  (v) => { assignApprovalUser.value = v || ''; }
+);
+watch(
+  () => props.signOpinionOption,
+  (v) => { signOpinionOption.value = v !== undefined ? v : true; }
+);
+watch(
+  () => props.signOpinionMaskFlag,
+  (v) => { signOpinionMaskFlag.value = !!v; }
+);
+</script>
+
+<template>
+  <NForm layout="vertical" style="height: 85vh">
+    <!-- 会签顺序 - 【对齐tr: 第3301-3307行】 -->
+    <NFormItem label="会签顺序:" style="margin-top: 15px">
+      <NRadioGroup :value="signOrder" style="margin-left: 20px" @update:value="setSignOrder" class="collab-radio-group">
+        <NRadio value="free">自由审批</NRadio>
+        <NRadio value="queue">顺序审批</NRadio>
+        <NRadio value="reverse">逆序审批</NRadio>
+      </NRadioGroup>
+    </NFormItem>
+
+    <!-- 会签通知规则 - 【对齐tr: 第3308-3313行，仅在顺序或逆序审批时显示】 -->
+    <NFormItem
+      label="会签通知规则:"
+      style="margin-top: 15px"
+      v-if="signOrder === 'queue' || signOrder === 'reverse'"
+    >
+      <NRadioGroup :value="signNoticeRule" style="margin-left: 20px" @update:value="setSignNoticeRule" class="collab-radio-group">
+        <NRadio value="all">通知所有经办人</NRadio>
+        <NRadio value="order">顺序通知经办人</NRadio>
+      </NRadioGroup>
+    </NFormItem>
+
+    <!-- 有主办人会签提交规则 - 【对齐tr: 第3314-3327行】 -->
+    <NFormItem label="有主办人会签提交规则:" style="margin-top: 15px">
+      <NRadioGroup :value="sponsorSubmitRule" @update:value="setSponsorSubmitRule" class="collab-radio-group">
+        <NRadio value="signApprovalNum_radio">
+          <span class="collab-radio-text">经办人已审批人数大于等于</span>
+          <NInputNumber
+            :min="1"
+            :value="signApprovalNum"
+            class="collab-input"
+            :show-button="false"
+            @update:value="setSignApprovalNum"
+          />
+        </NRadio>
+        <NRadio value="signApprovalRate_radio">
+          <span class="collab-radio-text">经办人已审批人数占比</span>
+          <NInputNumber
+            :min="1"
+            :max="100"
+            :value="signApprovalRate"
+            class="collab-input"
+            :show-button="false"
+            @update:value="setSignApprovalRate"
+          />
+          <span class="collab-radio-text">%</span>
+        </NRadio>
+      </NRadioGroup>
+      <NCheckbox
+        :checked="forceSubmitFlag"
+        @update:checked="setForceSubmit"
+        class="collab-checkbox"
+      >
+        强制提交<span class="force-submit-tip">（指经办人已审批人数未达到指定要求，主办人也可以提交）</span>
+      </NCheckbox>
+    </NFormItem>
+
+    <!-- 无主办人会签提交规则 - 【对齐tr: 第3328-3353行】 -->
+    <NFormItem label="无主办人会签提交规则:" style="margin-top: 15px">
+      <NRadioGroup :value="notSponsorSubmitRule" @update:value="setNotSponsorSubmitRule" style="margin-left: 20px" class="collab-radio-group">
+        <NRadio value="lastApprovalUser">
+          <span class="collab-radio-text">最后审批经办人往下提交</span>
+        </NRadio>
+        <NRadio value="allApprovalUser">
+          <span class="collab-radio-text">任意经办人都可提交</span>
+        </NRadio>
+        <NRadio value="assignApprovalUserIndex_radio">
+          <span class="collab-radio-text">第</span>
+          <NInputNumber
+            :min="1"
+            :max="100"
+            :value="assignApprovalUserIndex"
+            class="collab-input"
+            :show-button="false"
+            @update:value="setAssignApprovalUserIndex"
+          />
+          <span class="collab-radio-text">个审批经办人提交</span>
+        </NRadio>
+        <NRadio value="assignApprovalUser_radio">
+          <span class="collab-radio-text">指定会签经办人</span>
+          <NSelect
+            clearable
+            placeholder="请选择经办人"
+            style="width: 200px; margin-left: 8px"
+            :options="participantList"
+            filterable
+            :filter-option="filterOption"
+            :value="assignApprovalUser"
+            @update:value="setAssignApprovalUser"
+          />
+          <span class="collab-radio-text">提交</span>
+        </NRadio>
+      </NRadioGroup>
+    </NFormItem>
+
+    <!-- 选项 - 【对齐tr: 第3354-3358行】 -->
+    <NFormItem label="选项:" style="margin-top: 15px">
+      <NCheckbox
+        style="margin-top: 5px; margin-left: 20px"
+        :checked="signOpinionOption"
+        @update:checked="setSignOption"
+      >
+        本步骤经办人间允许交叉查看会签意见
+      </NCheckbox>
+      <NCheckbox
+        style="margin-top: 5px; margin-left: 20px"
+        :checked="signOpinionMaskFlag"
+        @update:checked="setSignMaskOption"
+      >
+        允许显示但意见打<span class="force-submit-tip">**</span>
+      </NCheckbox>
+    </NFormItem>
+  </NForm>
+</template>
+
+<style scoped>
+/* 纵向排列 radio，每行一个 */
+.collab-radio-group {
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* 强制 NRadio label 不换行，内部所有子元素在一行 */
+.collab-radio-group :deep(.n-radio) {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  align-items: center;
+  vertical-align: middle;
+  line-height: 1;
+}
+
+/* radio label 内部 slot 内容也在一行 */
+.collab-radio-group :deep(.n-radio__label) {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.collab-radio-text {
+  white-space: nowrap;
+}
+
+.collab-input {
+  width: 80px;
+}
+
+.collab-checkbox {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 20px;
+  margin-top: 4px;
+}
+
+.collab-checkbox :deep(.n-checkbox__label) {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.force-submit-tip {
+  color: red;
+}
+</style>

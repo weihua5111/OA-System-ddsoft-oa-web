@@ -1,0 +1,109 @@
+/**
+ * 定时提交规则 API
+ * @description 流程模型定时提交规则配置的增删改查接口
+ */
+import { request } from '@/service/request';
+
+// ============================================================
+// 类型定义
+// ============================================================
+
+/** 定时规则类型 */
+export type TimingType = 'daily' | 'weekly' | 'monthly' | 'yearly' | 'monthlyWeek';
+
+/** 单条定时规则 */
+export interface TimingRule {
+  id: string;
+  timingType: TimingType;
+  hour: number;
+  minute: number;
+  weekDays?: number[];
+  monthDays?: number[];
+  months?: number[];
+  yearlyDays?: number[];
+  weekNumbers?: number[];
+  monthlyWeekDays?: number[];
+}
+
+/** 步骤默认值 */
+export interface StepDefault {
+  stepKey: string;
+  stepName: string;
+  fields: Record<string, any>;
+}
+
+/** 定时提交规则配置请求 */
+export interface TimingSubmitRuleRequest {
+  definitionId: string;
+  enabled: number | boolean;
+  rules: TimingRule[];
+  stepDefaults: StepDefault[];
+}
+
+/** 定时提交规则配置响应 */
+export interface TimingSubmitRuleResponse {
+  id?: string;
+  definitionId?: string;
+  enabled?: number | boolean;
+  rules?: TimingRule[];
+  stepDefaults?: StepDefault[];
+  createBy?: string;
+  createTime?: string;
+  updateBy?: string;
+  updateTime?: string;
+}
+
+// ============================================================
+// API 函数
+// ============================================================
+
+/**
+ * 获取定时提交规则配置
+ * @param definitionId 流程定义ID
+ * @returns 定时提交规则配置
+ */
+export function fetchTimingSubmitRule(definitionId: string) {
+  return request<TimingSubmitRuleResponse>({
+    url: `/workflow/timing-submit-rule/${definitionId}`,
+    method: 'get',
+  }).then(res => res?.data ?? null);
+}
+
+/**
+ * 保存定时提交规则配置
+ * @param data 定时提交规则配置请求
+ * @returns 保存结果
+ */
+export function saveTimingSubmitRule(data: TimingSubmitRuleRequest) {
+  return request<void>({
+    url: '/workflow/timing-submit-rule',
+    method: 'post',
+    data,
+  });
+}
+
+/**
+ * 删除定时提交规则配置
+ * @param definitionId 流程定义ID
+ * @returns 删除结果
+ */
+export function deleteTimingSubmitRule(definitionId: string) {
+  return request<void>({
+    url: `/workflow/timing-submit-rule/${definitionId}`,
+    method: 'delete',
+  });
+}
+
+/**
+ * 启用/禁用定时提交
+ * @param definitionId 流程定义ID
+ * @param enabled 是否启用 (0-禁用, 1-启用)
+ * @returns 操作结果
+ */
+export function toggleTimingSubmit(definitionId: string, enabled: number) {
+  return request<void>({
+    url: `/workflow/timing-submit-rule/${definitionId}/toggle`,
+    method: 'put',
+    params: { enabled },
+  });
+}

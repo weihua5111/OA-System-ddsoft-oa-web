@@ -1,0 +1,325 @@
+/**
+ * 登录页面设置 - 读写 composable
+ *
+ * 20260812-新建：封装登录页设置的读写逻辑。
+ *
+ * 【实现策略】：优先调用后端 API，失败时自动降级到 localStorage，保证离线可用。
+ * 调用方（设置页、编辑器、登录页）代码无需改动。
+ */
+
+import { ref, onMounted, onBeforeUnmount } from 'vue';
+import type { LoginSettings, LoginTemplateConfig, LoginTemplateId, LoginTemplateMeta } from '../types';
+import { localStorage } from '@/views/design/utils/storage';
+import { fetchGetLoginSettings, fetchSaveLoginSettings, fetchResetLoginSettings } from '@/service/api/system/login-settings';
+
+const STORAGE_KEY = 'login_page_settings_v1';
+const STORAGE_EVENT_NAME = 'storage';
+
+/** 模板元信息（设置页展示用） */
+export const templateMetaList: LoginTemplateMeta[] = [
+  { id: 'system', name: '系统当前版', description: '复刻当前系统登录页风格，左右分栏 + 浅色背景 + 波浪装饰' },
+  { id: 'default', name: '经典版', description: '居中卡片 + 渐变背景，简约大方' },
+  { id: 'feishu', name: '飞书风', description: '圆角窗口卡片 + 毛玻璃感，简约现代' },
+  { id: 'modern', name: '现代分栏版', description: '左右分栏 + 玻璃质感卡片 + 主题色联动' },
+  { id: 'darktech', name: '京东风格版', description: '白色背景 + 扫码/表单双栏 + 红色主题' },
+  { id: 'minimal', name: '极简白色版', description: '纯白极简 + 细线留白 + 优雅质感' },
+  { id: 'gradient', name: '渐变玻璃版', description: '彩色渐变 + 玻璃质感 + 活力动感' }
+];
+
+/** 模板4（系统当前版）默认配置 */
+function defaultConfigOfSystem(): LoginTemplateConfig {
+  return {
+    ...defaultConfigOfDefault(),
+    templateId: 'system',
+    welcomeText: '欢迎回来',
+    loginButtonText: '登 录'
+  };
+}
+
+/** 模板1（经典版）默认配置 */
+function defaultConfigOfDefault(): LoginTemplateConfig {
+  return {
+    templateId: 'default',
+    logoUrl: '',
+    logoLink: '/',
+    systemName: '思软OA办公系统',
+    systemNameLink: '/',
+    backgroundImageUrl: '',
+    illustrationUrl: '',
+    welcomeText: '欢迎登录',
+    usernamePlaceholder: '请输入用户名',
+    passwordPlaceholder: '请输入密码',
+    loginButtonText: '登 录',
+    rememberMeText: '记住我',
+    forgetPasswordText: '忘记密码？',
+    forgetPasswordLink: '/reset-pwd',
+    registerText: '注册账号',
+    registerLink: '/register',
+    thirdPartyTitle: '其他登录方式',
+    wechatEnabled: true,
+    wechatIcon: '',
+    wechatLink: '#',
+    qqEnabled: true,
+    qqIcon: '',
+    qqLink: '#',
+    weiboEnabled: false,
+    weiboIcon: '',
+    weiboLink: '#',
+    footerText: '© 2026 思软科技',
+    footerLinks: [
+      { text: '关于我们', link: '/about' },
+      { text: '联系我们', link: '/contact' },
+      { text: '帮助中心', link: '/help' }
+    ],
+    primaryColor: ''
+  };
+}
+
+/** 模板2（飞书风）默认配置 */
+function defaultConfigOfFeishu(): LoginTemplateConfig {
+  return {
+    ...defaultConfigOfDefault(),
+    templateId: 'feishu',
+    welcomeText: '登录思软账号',
+    loginButtonText: '登 录'
+  };
+}
+
+/** 模板3（现代分栏版）默认配置 */
+function defaultConfigOfModern(): LoginTemplateConfig {
+  return {
+    ...defaultConfigOfDefault(),
+    templateId: 'modern',
+    welcomeText: '欢迎回来',
+    loginButtonText: '立即登录'
+  };
+}
+
+/** 模板5（京东风格版）默认配置 */
+function defaultConfigOfDarktech(): LoginTemplateConfig {
+  return {
+    ...defaultConfigOfDefault(),
+    templateId: 'darktech',
+    welcomeText: '欢迎回来',
+    loginButtonText: '安全登录',
+    primaryColor: '#e1251b'
+  };
+}
+
+/** 模板6（极简白色版）默认配置 */
+function defaultConfigOfMinimal(): LoginTemplateConfig {
+  return {
+    ...defaultConfigOfDefault(),
+    templateId: 'minimal',
+    welcomeText: '登录',
+    loginButtonText: '继续登录'
+  };
+}
+
+/** 模板7（渐变玻璃版）默认配置 */
+function defaultConfigOfGradient(): LoginTemplateConfig {
+  return {
+    ...defaultConfigOfDefault(),
+    templateId: 'gradient',
+    welcomeText: '欢迎回来',
+    loginButtonText: '立即登录',
+    primaryColor: '#7c3aed'
+  };
+}
+
+/** 获取指定模板的默认配置 */
+export function getDefaultConfig(id: LoginTemplateId): LoginTemplateConfig {
+  switch (id) {
+    case 'system':
+      return defaultConfigOfSystem();
+    case 'default':
+      return defaultConfigOfDefault();
+    case 'feishu':
+      return defaultConfigOfFeishu();
+    case 'modern':
+      return defaultConfigOfModern();
+    case 'darktech':
+      return defaultConfigOfDarktech();
+    case 'minimal':
+      return defaultConfigOfMinimal();
+    case 'gradient':
+      return defaultConfigOfGradient();
+    default:
+      return defaultConfigOfSystem();
+  }
+}
+
+/** 获取完整的默认设置（7 个模板都初始化，默认选中 system） */
+function getDefaultSettings(): LoginSettings {
+  return {
+    activeTemplate: 'system',
+    templates: {
+      system: defaultConfigOfSystem(),
+      default: defaultConfigOfDefault(),
+      feishu: defaultConfigOfFeishu(),
+      modern: defaultConfigOfModern(),
+      darktech: defaultConfigOfDarktech(),
+      minimal: defaultConfigOfMinimal(),
+      gradient: defaultConfigOfGradient()
+    }
+  };
+}
+
+/**
+ * 将任意来源的配置对象与默认值合并，保证字段完整。
+ * 同时完成旧版 footerLink/footerLinkText → footerLinks 数组的迁移。
+ */
+function mergeWithDefaults(raw: any): LoginSettings {
+  const defaults = getDefaultSettings();
+  const migrateFooterLinks = (tpl: any): any => {
+    if (tpl?.footerLinks === undefined && tpl?.footerLinkText) {
+      tpl.footerLinks = [{ text: tpl.footerLinkText, link: tpl.footerLink || '#' }];
+    }
+    return tpl;
+  };
+
+  const result: LoginSettings = {
+    activeTemplate: raw?.activeTemplate || defaults.activeTemplate,
+    templates: {} as LoginSettings['templates']
+  };
+
+  for (const id of Object.keys(defaults.templates) as LoginTemplateId[]) {
+    const stored = raw?.templates?.[id] || {};
+    const def = defaults.templates[id];
+    result.templates[id] = {
+      ...def,
+      ...migrateFooterLinks(stored)
+    };
+  }
+  return result;
+}
+
+/**
+ * 登录页设置 composable
+ *
+ * 用法：
+ *   const { settings, load, save, updateTemplateConfig, setActiveTemplate } = useLoginSettings();
+ *   await load();                 // 初始化时读取（优先 API，降级 localStorage）
+ *   settings.value.activeTemplate = 'modern';
+ *   await save();                 // 显式保存（优先 API，降级 localStorage）
+ */
+/**
+ * 20260818-优化：创建 settings 时立即从 localStorage 同步读取已保存的配置。
+ * 这样 login/index.vue 在 setup 中同步调用 applyLoginConfig() 时，
+ * 使用的就是用户已选中的模板，而非硬编码的默认模板（system），
+ * 避免先渲染默认模板再切换为选中模板的视觉闪烁问题。
+ */
+const getInitialSettings = (): LoginSettings => {
+  const stored = localStorage.get<LoginSettings>(STORAGE_KEY);
+  return stored && stored.templates ? mergeWithDefaults(stored) : getDefaultSettings();
+};
+
+export function useLoginSettings() {
+  const settings = ref<LoginSettings>(getInitialSettings());
+
+  /** 从后端 API 读取，失败降级 localStorage
+   *  优化：先同步读取 localStorage（立即可用），再异步从 API 更新（后台同步）
+   */
+  async function load(): Promise<void> {
+    // 1. 先同步读取 localStorage，立即返回（避免登录页白屏）
+    const stored = localStorage.get<LoginSettings>(STORAGE_KEY);
+    if (stored && stored.templates) {
+      settings.value = mergeWithDefaults(stored);
+    } else {
+      settings.value = getDefaultSettings();
+    }
+
+    // 2. 异步从 API 读取最新配置（后台更新）
+    try {
+      const { data, error } = await fetchGetLoginSettings();
+      if (!error && data?.templates) {
+        settings.value = mergeWithDefaults(data);
+        localStorage.set(STORAGE_KEY, settings.value);
+      }
+    } catch {
+      // API 失败，已有 localStorage 兜底，无需额外处理
+    }
+  }
+
+  /** 保存到后端 API，失败降级 localStorage。
+   *  保存成功（API 写入成功）返回 true，降级 localStorage 返回 false。
+   */
+  async function save(): Promise<boolean> {
+    const dataToSave = JSON.parse(JSON.stringify(settings.value));
+    try {
+      const { error } = await fetchSaveLoginSettings(dataToSave);
+      if (error) {
+        throw error;
+      }
+      localStorage.set(STORAGE_KEY, dataToSave);
+      return true;
+    } catch (e) {
+      // API 失败，降级 localStorage（保证离线可用但给出警告）
+      localStorage.set(STORAGE_KEY, dataToSave);
+      console.warn('[useLoginSettings] save failed to backend, fallback to localStorage', e);
+      return false;
+    }
+  }
+
+  /** 重置为默认设置（调用后端删除接口） */
+  async function reset(): Promise<void> {
+    try {
+      await fetchResetLoginSettings();
+    } catch {
+      // ignore
+    }
+    settings.value = getDefaultSettings();
+    localStorage.set(STORAGE_KEY, settings.value);
+  }
+
+  /** 更新单个模板的配置 */
+  function updateTemplateConfig(id: LoginTemplateId, config: LoginTemplateConfig): void {
+    settings.value.templates[id] = config;
+  }
+
+  /** 设置当前选中的模板 */
+  function setActiveTemplate(id: LoginTemplateId): void {
+    settings.value.activeTemplate = id;
+  }
+
+  /** 重置指定模板为默认配置 */
+  function resetTemplate(id: LoginTemplateId): void {
+    settings.value.templates[id] = getDefaultConfig(id);
+  }
+
+  /**
+   * 跨窗口 storage 事件：其他标签页/窗口保存后自动同步到当前窗口，实现"所见即所得"。
+   * 仅在 API 不可用时（localStorage 模式）生效，作为双重保障。
+   */
+  function onStorageChange(e: StorageEvent): void {
+    if (e.key === STORAGE_KEY && e.newValue && e.newValue !== e.oldValue) {
+      try {
+        const parsed = JSON.parse(e.newValue);
+        if (parsed && parsed.templates) {
+          settings.value = mergeWithDefaults(parsed);
+        }
+      } catch {
+        /* ignore parse errors */
+      }
+    }
+  }
+
+  onMounted(() => {
+    window.addEventListener(STORAGE_EVENT_NAME, onStorageChange);
+  });
+  onBeforeUnmount(() => {
+    window.removeEventListener(STORAGE_EVENT_NAME, onStorageChange);
+  });
+
+  return {
+    settings,
+    templateMetaList,
+    load,
+    save,
+    reset,
+    updateTemplateConfig,
+    setActiveTemplate,
+    resetTemplate,
+    getDefaultConfig
+  };
+}

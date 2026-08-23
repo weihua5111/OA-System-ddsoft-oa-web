@@ -1,0 +1,1281 @@
+<script setup lang="ts">
+/**
+ * 流程定义 - 流程定义列表页面
+ * 对应j前端 ProcessDefine.vue
+ *
+ * 功能:
+ * 1. 左侧分类树（带实例数量）
+ * 2. 流程列表（名称、版本、状态、分类、创建人）
+ * 3. 新建/编辑/删除
+ * 4. 步骤设置、权限设置、BPMN编辑器入口
+ * 5. 外部使用开关
+ * 6. 恢复已删除流程
+ * 7. 属性、引导、编辑器、业务图、权限、名称、删除/恢复操作按钮
+ */
+import { defineOptions } from 'vue';
+import { useRouter } from 'vue-router';
+import { reactive, ref, computed, onMounted } from 'vue';
+import {
+  NCard,
+  NButton,
+  NInput,
+  NSpace,
+  NSpin,
+  NTree,
+  NTag,
+  NPopconfirm,
+  NSwitch,
+  NModal,
+  NTooltip,
+  NCheckbox,
+  NDropdown,
+  NIcon,
+  NDrawer,
+  useMessage,
+  useDialog,
+  NDataTable,
+  type TreeOption,
+  type DataTableColumns
+} from 'naive-ui';
+import { h } from 'vue';
+import Icon from '@/components/common/Icon.vue';
+import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
+import { $t } from '@/locales';
+import { useAuth } from '@/hooks/business/auth';
+import {
+  fetchCategoryAllFlowTree,
+  fetchDeleteModel,
+  fetchRestoreModel,
+  fetchPurgeModel,
+  fetchUpdateExternalUse,
+  fetchUpdateModelStatus,
+  fetchExternalApply,
+  fetchUndeployModel,
+  fetchDeployModel
+} from '@/service/api/workflow';
+import { fetchModelDetail } from '@/service/api/workflow/model';
+import {
+  fetchLatestDeployedVersion,
+  fetchPublishedDefinitionList,
+  fetchDraftDefinitionList
+} from '@/service/api/workflow';
+import type { FlowDefinition, FlowCategory } from '@/service/api/workflow/types';
+import type { DeployResult } from '@/service/api/workflow/model';
+import ProcessDefAddModal from '../settings/ProcessDefAddModal.vue';
+import SetNumberModal from './components/SetNumberModal.vue';
+import WorkNameExpressionModal from './components/WorkNameExpressionModal.vue';
+import GuideConfigView from '../guide-config/index.vue';
+import AuthoritySettingsDrawer from '../settings/permission/index.vue';
+import ModelOpLogPanel from './components/ModelOpLogPanel.vue';
+import {
+  UserSelector,
+  DepartmentSelector,
+  PositionSelector,
+  RoleSelector,
+  type UserItem,
+  type DeptItem,
+  type PositionItem,
+  type RoleItem
+} from '@/views/design/components/selectors';
+// FlowEngine 流程模块样式 - 与j前端 100% 对齐
+import '../styles/flow-module.scss';
+
+defineOptions({ name: 'WorkflowDefinitionIndex' });
+
+const router = useRouter();
+const message = useMessage();
+const dialog = useDialog();
+const { hasRole } = useAuth();
+
+// ==================== 状态 ====================
+const loading = ref(false);
+const treeLoading = ref(false);
+
+const tableData = ref<FlowDefinition[]>([]);
+const pagination = reactive({
+  page: 1,
+  pageSize: 20,
+  showSizePicker: true,
+  pageSizes: [10, 20, 50, 100],
+  onChange: (page: number) => {
+    pagination.page = page;
+    loadData();
+  },
+  onUpdatePageSize: (size: number) => {
+    pagination.pageSize = size;
+    pagination.page = 1;
+    loadData();
+  }
+});
+const total = ref(0);
+const latestDeployedHash = ref<Record<string, string>>({});
+
+const categoryTree = ref<FlowCategory[]>([]);
+const expandedKeys = ref<string[]>([]);
+const selectedCategoryId = ref<string | null>(null);
+const searchKeyword = ref('');
+
+/** 将后端分类树数据转换为 NTree 需要的格式 */
+function transformTreeData(data: FlowCategory[]): TreeOption[] {
+  if (!data || !Array.isArray(data) || data.length === 0) return [];
+  return data
+    .filter(item => item && item.id)
+    .map(item => {
+      const hasChildren = item.children && Array.isArray(item.children) && item.children.length > 0;
+      return {
+        key: String(item.id),
+        label: item.name || (item as any).categoryName || '未命名',
+        isLeaf: !hasChildren,
+        ...(hasChildren && { children: transformTreeData(item.children) })
+      };
+    });
+}
+
+/** 转换后的分类树数据 */
+const treeData = computed(() => transformTreeData(categoryTree.value));
+
+/** 是否有分类数据 */
+const hasCategoryData = computed(() => treeData.value.length > 0);
+
+/**
+ * 从 axios 错误对象中提取后端返回的业务错误信息。
+ * 优先级: error.response.data.msg > error.message > fallback
+ */
+function getErrorMessage(err: any, fallback: string): string {
+  const fromBackend = err?.response?.data?.msg;
+  if (typeof fromBackend === 'string' && fromBackend.trim()) {
+    return fromBackend;
+  }
+  const fromMsg = err?.message;
+  if (typeof fromMsg === 'string' && fromMsg.trim()) {
+    return fromMsg;
+  }
+  return fallback;
+}
+
+// ==================== 新建/编辑流程弹窗状态 ====================
+const defAddModalVisible = ref(false);
+const defAddModalMode = ref<'create' | 'edit'>('create');
+const defAddModalData = ref<any>(null);
+
+// ==================== 编号设置弹窗状态 ====================
+// 对应j前端 setNumber 组件
+const setNumberModalVisible = ref(false);
+const setNumberDefinitionId = ref<string>('');
+
+// ==================== 引导配置弹窗状态 ====================
+// 使用完整的 guide-config/index.vue 组件
+const guideConfigModalVisible = ref(false);
+const guideConfigDefinitionId = ref<string>('');
+
+// ==================== 工作名称表达式弹窗状态 ====================
+// 对应j前端 workNameExpression 组件
+const workNameExpressionModalVisible = ref(false);
+const workNameExpressionDefinitionId = ref<string>('');
+
+// ==================== 权限设置抽屉状态 ====================
+// 对应j前端权限设置抽屉（ProcessAuthoritySet.vue）
+const authorityDrawerVisible = ref(false);
+const authorityDefinitionId = ref<string>('');
+const authorityDrawerRef = ref<InstanceType<typeof AuthoritySettingsDrawer> | null>(null);
+
+// ==================== 选择器 refs（放在权限设置弹框外部） ====================
+const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
+const deptSelectorRef = ref<InstanceType<typeof DepartmentSelector> | null>(null);
+const postSelectorRef = ref<InstanceType<typeof PositionSelector> | null>(null);
+const roleSelectorRef = ref<InstanceType<typeof RoleSelector> | null>(null);
+
+function openAuthorityDrawer(id: string) {
+  authorityDefinitionId.value = id;
+  authorityDrawerVisible.value = true;
+}
+
+// ==================== 选择器回调处理 ====================
+function handleUserSelectorConfirm(users: UserItem[]) {
+  authorityDrawerRef.value?.handleUserSelectorResult(users);
+}
+
+function handleDeptSelectorConfirm(depts: DeptItem[]) {
+  authorityDrawerRef.value?.handleDeptSelectorResult(depts);
+}
+
+function handlePostSelectorConfirm(positions: PositionItem[]) {
+  authorityDrawerRef.value?.handlePostSelectorResult(positions);
+}
+
+function handleRoleSelectorConfirm(roles: RoleItem[]) {
+  authorityDrawerRef.value?.handleRoleSelectorResult(roles);
+}
+
+function openUserSelector(users: UserItem[]) {
+  userSelectorRef.value?.show(users);
+}
+
+function openDeptSelector(dept: DeptItem | null) {
+  deptSelectorRef.value?.show(dept);
+}
+
+function openPostSelector() {
+  const posts = authorityDrawerRef.value?.getPostList?.() || [];
+  postSelectorRef.value?.show(null);
+}
+
+function openRoleSelector() {
+  roleSelectorRef.value?.show(null);
+}
+
+// 更多下拉菜单状态
+const moreDropdownVisible = ref(false);
+const moreDropdownLoading = ref(false);
+const moreDropdownRecord = ref<FlowDefinition | null>(null);
+
+// 正常流程的下拉菜单选项
+const normalMenuOptions = [
+  { key: 'newBpmnEditor', label: '新业务图' },
+  { key: 'authority', label: '权限' },
+  { key: 'workName', label: '名称' },
+  { key: 'property', label: '属性' },
+  { key: 'number', label: '编号' },
+  { key: 'delete', label: '删除', type: 'error' },
+  { key: 'purge', label: '彻底删除', type: 'error' }
+];
+
+// 已删除流程的下拉菜单选项
+const deletedMenuOptions = [
+  { key: 'restore', label: '恢复', type: 'success' },
+  { key: 'purge', label: '彻底删除', type: 'error' }
+];
+
+// 根据流程状态获取下拉菜单选项
+function getMenuOptions(row: FlowDefinition) {
+  return row.isDeleted ? deletedMenuOptions : normalMenuOptions;
+}
+
+// ==================== 外部使用地址弹窗状态 ====================
+// 对应j前端 ProcessDefine.vue 中的外部使用地址弹窗
+const externalUseModalVisible = ref(false);
+const externalUseAddress = ref('');
+const currentExternalUseRecord = ref<FlowDefinition | null>(null);
+
+// ==================== 表格列定义 ====================
+const columns = ref<DataTableColumns<FlowDefinition>>([]);
+
+function initColumns() {
+  columns.value = [
+    {
+      title: '序号',
+      key: 'index',
+      width: 60,
+      render: (_row, index) => (pagination.page - 1) * pagination.pageSize + index + 1
+    },
+    {
+      title: '业务名称',
+      key: 'name',
+      minWidth: 180,
+      ellipsis: { tooltip: true },
+      render: (row) =>
+        h(
+          'span',
+          {
+            style: {
+              color: row.isDeleted ? '#ff4d4f' : 'inherit',
+              textDecoration: row.isDeleted ? 'line-through' : 'none',
+              fontWeight: row.isDeleted ? 'bold' : 'normal'
+            }
+          },
+          row.name
+        )
+    },
+    {
+      title: '版本号',
+      key: 'version',
+      width: 80,
+      render: (row) => h('span', { style: { color: row.isDeleted ? 'red' : 'inherit' } }, `v${row.version}`)
+    },
+    {
+      title: '业务状态',
+      key: 'status',
+      width: 100,
+      render: (row) => {
+        if (row.isDeleted) return h(NTag, { type: 'default', size: 'small' }, () => '已删除');
+        // 兼容 Integer (0/1) 和 String ('draft'/'published') 两种后端状态值
+        const rawStatus = row.status;
+        const statusMap: Record<string, { type: 'success' | 'warning' | 'error'; label: string }> = {
+          published: { type: 'success', label: '已发布' },
+          draft: { type: 'warning', label: '草稿' },
+          suspended: { type: 'error', label: '已挂起' }
+        };
+        // 兼容旧 Integer 值：0 -> draft, 1 -> published
+        const normalizedStatus = (rawStatus === 'published' || rawStatus === 1)
+          ? 'published'
+          : (rawStatus === 'draft' || rawStatus === 0)
+            ? 'draft'
+            : rawStatus;
+        const statusConfig = statusMap[normalizedStatus as string] || { type: 'warning', label: '草稿' };
+        return h(NTag, { type: statusConfig.type, size: 'small' }, () => statusConfig.label);
+      }
+    },
+    {
+      title: '业务分类',
+      key: 'catename',
+      width: 120,
+      ellipsis: { tooltip: true },
+      render: (row) => row.catename || row.categoryName || '-'
+    },
+    {
+      title: '创建人',
+      key: 'creatorName',
+      width: 120,
+      ellipsis: { tooltip: true }
+    },
+    {
+      title: '创建日期',
+      key: 'createTime',
+      width: 170,
+      ellipsis: { tooltip: true }
+    },
+    {
+      title: '管理部门',
+      key: 'deptName',
+      width: 140,
+      ellipsis: { tooltip: true }
+    },
+    {
+      title: '外部使用',
+      key: 'externalUse',
+      width: 120,
+      align: 'center',
+      render: (row) => {
+        if (row.isDeleted) return h('span', { style: { color: 'red' } }, '-');
+        // 与j前端完全一致：使用 checkbox 形式
+        return h('div', { class: 'flex items-center justify-center' }, [
+          h(NCheckbox, {
+            modelValue: row.externalUse === 1,
+            disabled: row.version === 0,
+            'onUpdate:modelValue': () => handleToggleExternalUse(row)
+          }),
+          row.externalUse === 1 ? h('span', {
+            class: 'text-primary cursor-pointer ml-2',
+            style: { color: '#1890ff' },
+            onClick: (e: Event) => {
+              e.stopPropagation();
+              handleGetExternalUseAddress(row);
+            }
+          }, '获取地址') : null
+        ]);
+      }
+    },
+    {
+      title: '操作',
+      key: 'actions',
+      width: 360,
+      fixed: 'right',
+      align: 'center',
+      render: (row) => {
+        // 判断是否为草稿状态（兼容 Integer 0 / String 'draft' / version === 0）
+        const isDraft = row.status === 'draft' || row.status === 0 || row.version === 0;
+
+        // 已删除行：显示【恢复】和【彻底删除】按钮
+        if (row.isDeleted) {
+          return h(NSpace, { size: 'small' }, () => [
+            h(
+              NPopconfirm,
+              {
+                onPositiveClick: () => handleRestore(row)
+              },
+              {
+                trigger: () =>
+                  h(
+                    NButton,
+                    { size: 'small', type: 'success' },
+                    () => '恢复'
+                  ),
+                default: () => `确认恢复「${row.name}」？`
+              }
+            ),
+            hasRole('superadmin') || hasRole('admin')
+              ? h(
+                  NPopconfirm,
+                  {
+                    onPositiveClick: () => handlePurge(row)
+                  },
+                  {
+                    trigger: () =>
+                      h(
+                        NButton,
+                        { size: 'small', type: 'error' },
+                        () => '彻底删除'
+                      ),
+                    default: () =>
+                      '⚠️ 彻底删除后，流程定义、所有实例、审批记录、附件等所有关联数据将 100% 从数据库中永久清除且不可恢复！\n\n确认彻底删除「' + row.name + '」吗？'
+                  }
+                )
+              : null
+          ]);
+        }
+
+        // 正常行：按钮顺序：发布/草稿、编辑、步骤、引导、更多
+        return h(NSpace, { size: 'small' }, () => [
+          isDraft
+            ? h(
+                NPopconfirm,
+                {
+                  onPositiveClick: () => handlePublish(row)
+                },
+                {
+                  trigger: () =>
+                    h(
+                      NButton,
+                      { size: 'small', type: 'success', disabled: row.isDeleted },
+                      () => '发布'
+                    ),
+                  default: () => `确认将「${row.name}」发布为流程？`
+                }
+              )
+            : h(
+                NPopconfirm,
+                {
+                  onPositiveClick: () => handleUnpublish(row)
+                },
+                {
+                  trigger: () =>
+                    h(
+                      NButton,
+                      { size: 'small', type: 'warning', disabled: row.isDeleted },
+                      () => '取消发布'
+                    ),
+                  default: () => `确认将「${row.name}」取消发布并回退为草稿？`
+                }
+              ),
+          h(NButton, { size: 'small', type: 'primary', onClick: () => handleEdit(row) }, () => '编辑'),
+          h(NButton, { size: 'small', type: 'info', disabled: isDraft, onClick: () => handleStepSetting(row) }, () => '步骤'),
+          h(NButton, { size: 'small', type: 'warning', onClick: () => handleGuideConfig(row) }, () => '引导'),
+          // 更多下拉菜单（根据状态显示不同选项）
+          h(NDropdown, {
+            trigger: 'click',
+            options: getMenuOptions(row),
+            onSelect: (key: string) => handleMoreSelect(key, row)
+          }, {
+            default: () => h(NButton, { size: 'small', type: 'default' }, () => [
+              '更多',
+              h(Icon, { icon: 'material-symbols:keyboard-arrow-down', class: 'ml-1' })
+            ])
+          })
+        ]);
+      }
+    }
+  ];
+}
+
+// ==================== 方法 ====================
+async function loadCategoryTree() {
+  treeLoading.value = true;
+  try {
+    const res = await fetchCategoryAllFlowTree({ isDeleted: 0 });
+    categoryTree.value = res.data || [];
+  } catch {
+    message.error($t('workflow.fail'));
+  } finally {
+    treeLoading.value = false;
+  }
+}
+
+/**
+ * 加载流程定义列表数据
+ *
+ * 调用接口: GET /workflow/model/list (flowsvc后端)
+ *
+ * 字段映射说明（flowsvc后端 -> 前端展示）:
+ * - catename    -> categoryName  (业务分类)
+ * - creatime    -> createTime   (创建日期)
+ * - creatorName -> creatorName   (创建人)
+ * - deptName    -> deptName     (管理部门)
+ * - status      -> status       (流程状态)
+ * - version     -> version      (版本号)
+ *
+ * 注意: flowsvc后端和RuoYi后端返回的字段名不同
+ */
+/**
+ * 20260801-bug-fix：单源合并
+ *
+ * <p>背景：原 loadData 调 /workflow/model/list 走 FlowModelApplicationService（fe_wf_model 单源），
+ *    然后用 correctVersionFromFlowable 并发校正版本。
+ *
+ * <p>问题：
+ *    1. /workflow/model/list 是"模型"接口，字段语义跟列表页期望不完全一致；
+ *    2. correctVersionFromFlowable 在同 modelKey 多行时会重复校正，触发"两个 v8"问题。
+ *
+ * <p>改造：直接调两个单源接口并行获取，前端做合并 + dedup：
+ *    - 已部署：GET /workflow/definition/list → ProcessDefinitionController.getDefinitionList → 双源+dedup 兜底
+ *    - 草稿：  GET /workflow/definition/drafts → ProcessDefinitionController.getDefinitionDrafts → 单源 fe_wf_model
+ *
+ *    合并规则（按 modelKey）：
+ *    - 已部署行优先（状态 published/suspended/deleted）
+ *    - 草稿行仅当 modelKey 未在已部署列表时展示（状态 draft/publish_pending）
+ *    - 同一 modelKey 只出现一次
+ *
+ *    同步去除 correctVersionFromFlowable，因为：
+ *    - 已部署行的 version 来自 Flowable.act_re_procdef（权威源），无需校正
+ *    - 草稿行的 version=0，也无需校正
+ */
+async function loadData() {
+  loading.value = true;
+  try {
+    const baseParams = {
+      pageNum: pagination.page,
+      pageSize: pagination.pageSize
+    };
+    if (searchKeyword.value) baseParams.keyword = searchKeyword.value;
+    if (selectedCategoryId.value) baseParams.categoryId = selectedCategoryId.value;
+    // 双源接口在 keyword 缺失时不分页，与原行为一致；
+    // 这里显式给 page/size，让两条调用都按当前分页走，避免主源分页、草稿全量导致 total 错乱
+    const listParams = { ...baseParams };
+    const draftParams = { ...baseParams };
+
+    // 并行调两个单源接口
+    //   - /published:  Flowable 权威源（已部署）
+    //   - /drafts:     fe_wf_model 单源（草稿/未发布）
+    const [publishedRes, draftRes] = await Promise.allSettled([
+      fetchPublishedDefinitionList(listParams),
+      fetchDraftDefinitionList(draftParams)
+    ]);
+
+    // 解析已部署（来自 Flowable 单源）
+    const deployed: any[] =
+      publishedRes.status === 'fulfilled' ? (publishedRes.value.data?.list || []) : [];
+    const deployedTotal: number =
+      publishedRes.status === 'fulfilled' ? (publishedRes.value.data?.total || 0) : 0;
+
+    // 解析草稿（来自 fe_wf_model 单源）
+    const drafts: any[] =
+      draftRes.status === 'fulfilled' ? (draftRes.value.data?.list || []) : [];
+    const draftTotal: number =
+      draftRes.status === 'fulfilled' ? (draftRes.value.data?.total || 0) : 0;
+
+    // 已部署行的 modelKey 集合，用于过滤草稿（避免重复）
+    const deployedKeys = new Set<string>();
+    for (const item of deployed) {
+      const k = item.key || item.modelKey;
+      if (k) deployedKeys.add(k);
+    }
+
+    // 字段映射：后端 ProcessDefinitionDTO -> 前端统一字段
+    const mappedDeployed = deployed.map((item: any) => ({
+      ...item,
+      modelKey: item.key || item.modelKey,
+      categoryName: item.categoryName || '',
+      createTime: item.createTime || '',
+      status: item.status || (item.version > 0 ? 'published' : 'draft'),
+      creatorName: item.creatorName || '',
+      deptName: item.deptName || '',
+      isDeleted: !!item.isDeleted
+    }));
+    const mappedDrafts = drafts
+      .filter((item: any) => !deployedKeys.has(item.key || item.modelKey))
+      .map((item: any) => ({
+        ...item,
+        modelKey: item.key || item.modelKey,
+        categoryName: item.categoryName || '',
+        createTime: item.createTime || '',
+        status: item.status || 'draft',
+        creatorName: item.creatorName || '',
+        deptName: item.deptName || '',
+        isDeleted: !!item.isDeleted
+      }));
+
+    // 合并：已部署优先（同 modelKey 只出现一次）
+    tableData.value = [...mappedDeployed, ...mappedDrafts];
+
+    // total = 已部署 + 未部署草稿
+    total.value = deployedTotal + draftTotal;
+
+    // 20260801-bug-fix：列表已单源化，correctVersionFromFlowable 已不需要（已部署行 version=Flowable 权威源，草稿行 version=0）。
+    //   保留原函数声明以防其它地方引用，但不在 loadData 中再调用。
+  } catch {
+    message.error($t('workflow.fail'));
+  } finally {
+    loading.value = false;
+  }
+}
+
+/**
+ * 20260801-bug-fix（已停用）：版本校正
+ *
+ * <p>列表已切换到单源（已部署来自 Flowable，草稿来自 fe_wf_model），无需并发校正。
+ *
+ * <p>保留本函数仅作为外部调用方的兼容入口，不再被 loadData 调用。
+ */
+async function correctVersionFromFlowable() {
+  const rows = tableData.value || [];
+  if (rows.length === 0) return;
+  const tasks = rows.map(async (row: any) => {
+    const modelKey = row.modelKey || row.key;
+    if (!modelKey) return;
+    try {
+      const res: any = await fetchLatestDeployedVersion(modelKey);
+      const realNum = Number(res?.data?.version ?? res?.version ?? 0) || 0;
+      if (realNum > 0 && realNum > (row.version || 0)) {
+        row.version = realNum;
+        row.procVersion = realNum;
+      }
+    } catch {
+      // 单条失败不影响其他
+    }
+  });
+  await Promise.allSettled(tasks);
+}
+
+function handleTreeSelect(keys: string[]) {
+  selectedCategoryId.value = keys[0] || null;
+  pagination.page = 1;
+  loadData();
+}
+
+function handleSearch() {
+  pagination.page = 1;
+  loadData();
+}
+
+function handleReset() {
+  searchKeyword.value = '';
+  selectedCategoryId.value = null;
+  pagination.page = 1;
+  loadData();
+}
+
+function handleCreate() {
+  defAddModalMode.value = 'create';
+  defAddModalData.value = null;
+  defAddModalVisible.value = true;
+}
+
+async function handleEdit(row: FlowDefinition) {
+  defAddModalMode.value = 'edit';
+  defAddModalData.value = null; // 先清空
+
+  try {
+    // 获取模型详情用于编辑表单回显
+    //console.log('[DEBUG 编辑] 开始获取模型详情, row.id=', row.id);
+    const res = await fetchModelDetail(row.id);
+    //console.log('[DEBUG 编辑] fetchModelDetail 返回原始值:', JSON.stringify(res));
+    // request 基于 @sa/axios createFlatRequest，返回 { data, error, response }
+    // transform 已解包 R 响应，res.data 应该是 FlowModelDTO 对象
+    const detail = (res as any)?.data;
+    //console.log('[DEBUG 编辑] detail (res.data):', JSON.stringify(detail));
+    if (detail && typeof detail === 'object') {
+      defAddModalData.value = { ...detail };
+    } else if (res && typeof res === 'object' && 'id' in res) {
+      // 兜底：如果 res 本身就是数据对象（transform 直接返回 T）
+      //console.log('[DEBUG 编辑] 使用 res 作为数据对象');
+      defAddModalData.value = { ...(res as any) };
+    } else {
+      //console.log('[DEBUG 编辑] 兜底：只有 row.id 和 row.name');
+      defAddModalData.value = { id: row.id, name: row.name };
+    }
+    //console.log('[DEBUG 编辑] 最终设置 defAddModalData:', JSON.stringify(defAddModalData.value));
+  } catch (e: any) {
+    //console.error('[DEBUG 编辑] 异常:', e);
+    defAddModalData.value = { id: row.id, name: row.name };
+  }
+
+  // 数据加载完成后再显示弹窗
+  defAddModalVisible.value = true;
+}
+
+function handleDefAddSuccess() {
+  defAddModalVisible.value = false;
+  loadData();
+}
+
+async function handleStepSetting(row: FlowDefinition) {
+  // 先获取模型详情以获取 modelKey
+  try {
+    const res: any = await fetchModelDetail(row.id);
+    const model = res?.data ?? res;
+    const modelKey = model?.key ?? model?.modelKey ?? '';
+    
+    router.push({
+      path: '/workflow/workflow/step-settings',
+      query: {
+        definitionId: row.id,
+        procVersion: row.procVersion ?? row.version ?? '',
+        modelKey: modelKey
+      }
+    });
+  } catch (e) {
+    console.error('[handleStepSetting] 获取模型详情失败', e);
+    // 即使失败也跳转，让步骤设置页面自己去获取
+    router.push({
+      path: '/workflow/workflow/step-settings',
+      query: {
+        definitionId: row.id,
+        procVersion: row.procVersion ?? row.version ?? ''
+      }
+    });
+  }
+}
+
+async function handlePropertySettings(row: FlowDefinition) {
+  // 先获取模型详情以获取 modelKey
+  try {
+    const res: any = await fetchModelDetail(row.id);
+    const model = res?.data ?? res;
+    const modelKey = model?.key ?? model?.modelKey ?? '';
+    
+    router.push({ 
+      path: '/workflow/property-settings', 
+      query: { definitionId: row.id, name: row.name, modelKey: modelKey } 
+    });
+  } catch (e) {
+    console.error('[handlePropertySettings] 获取模型详情失败', e);
+    router.push({ 
+      path: '/workflow/property-settings', 
+      query: { definitionId: row.id, name: row.name } 
+    });
+  }
+}
+
+function handleGuideConfig(row: FlowDefinition) {
+  // 打开完整的引导配置弹窗（与j前端/service/service一致）
+  guideConfigDefinitionId.value = row.id;
+  guideConfigModalVisible.value = true;
+}
+
+function handleBpmnEditor(row: FlowDefinition) {
+  router.push({ path: '/workflow/bpmn-editor', query: { definitionId: row.id, name: row.name } });
+}
+
+/**
+ * 名称表达式设置
+ * 对应j前端 setWorkNameExp 方法
+ * 跳转至名称表达式配置页面，设置自动编号计数器、编号长度、工作名称表达式等
+ */
+function handleWorkNameExpression(row: FlowDefinition) {
+  workNameExpressionDefinitionId.value = row.id;
+  workNameExpressionModalVisible.value = true;
+}
+
+function handleAuthority(row: FlowDefinition) {
+  authorityDefinitionId.value = row.id;
+  authorityDrawerVisible.value = true;
+}
+
+/**
+ * 编号设置
+ * 对应j前端 setNumber 方法
+ * 改为弹窗选择 - 与j前端一致
+ */
+function handleSetNumber(row: FlowDefinition) {
+  setNumberDefinitionId.value = row.id;
+  setNumberModalVisible.value = true;
+}
+
+async function handleDelete(row: FlowDefinition) {
+  try {
+    await fetchDeleteModel(row.id);
+    message.success('删除成功');
+    loadData();
+  } catch (err) {
+    message.error(getErrorMessage(err, $t('workflow.fail')));
+  }
+}
+
+async function handleRestore(row: FlowDefinition) {
+  try {
+    await fetchRestoreModel(row.id);
+    message.success('恢复成功');
+    loadData();
+  } catch (err) {
+    message.error(getErrorMessage(err, $t('workflow.fail')));
+  }
+}
+
+/**
+ * 彻底删除模型（物理删除，列表立即消失）
+ * 与列表走同源后端（flowsvc/oa_modelinfo），无需先软删除
+ */
+async function handlePurge(row: FlowDefinition) {
+  if (!hasRole('superadmin') && !hasRole('admin')) {
+    message.error('只有管理员才能执行彻底删除');
+    return;
+  }
+  try {
+    await fetchPurgeModel(row.id);
+    message.success('彻底删除成功');
+    loadData();
+  } catch (err) {
+    message.error(getErrorMessage(err, $t('workflow.fail')));
+  }
+}
+
+/**
+ * 发布流程模型（草稿 -> 已发布）
+ *
+ * 功能说明:
+ * - 将草稿状态的流程模型改为已发布状态
+ * - 注意：这里只修改状态，不会创建新版本
+ * - 发布后才能配置步骤、发起流程等操作
+ *
+ * 调用接口: PUT /flow/model/{id}/status?status=published
+ * 后端处理: 更新 fe_wf_model 表的 status 字段
+ *
+ * @param row 流程定义行数据
+ */
+async function handlePublish(row: FlowDefinition) {
+  const currentVersion: number = (row as any).procVersion ?? row.version ?? 0;
+  const newVersion = currentVersion + 1;
+
+  // 查当前模型的 BPMN XML 哈希，判断内容是否变化
+  try {
+    const modelDetail: any = await fetchModelDetail(row.id);
+    const model = modelDetail?.data ?? modelDetail;
+    const editHash: string | undefined = model?.bpmnXmlHash;
+
+    // editHash 为空说明从未部署过，可以发布
+    // latestDeployedHash 和 editHash 相等说明内容无变化，禁用
+    if (editHash && latestDeployedHash.value[row.id] && editHash === latestDeployedHash.value[row.id]) {
+      message.warning('流程内容无变化，无需发布');
+      return;
+    }
+  } catch {
+    // 查 hash 失败不阻塞发布
+  }
+
+  dialog.warning({
+    title: '确认发布',
+    content: () =>
+      h('div', {}, [
+        h('p', { style: { marginBottom: '8px' } }, `即将为流程「${row.name}」创建新版本：`),
+        h('p', { style: { marginLeft: '16px', color: '#999' } },
+          `v${currentVersion} → v${newVersion}`),
+        h('p', { style: { marginTop: '12px', color: '#e6a23c' } },
+          '发布后，旧版本流程实例不受影响。')
+      ]),
+    positiveText: '确认发布',
+    negativeText: '取消',
+    onPositiveClick: async () => {
+      try {
+        const res: any = await fetchDeployModel(row.id);
+        const result: DeployResult = res?.data ?? res;
+
+        if (result?.skipped) {
+          message.warning(result.message || '流程内容无变化，已跳过部署');
+        } else {
+          message.success(`发布成功（v${result?.newVersion}）`);
+          // 记录最新部署版本的 hash，下次判断是否需要发布
+          const modelDetail: any = await fetchModelDetail(row.id);
+          const model = modelDetail?.data ?? modelDetail;
+          if (model?.bpmnXmlHash) {
+            latestDeployedHash.value[row.id] = model.bpmnXmlHash;
+          }
+          loadData();
+        }
+      } catch (e: any) {
+        message.error(e?.msg || e?.message || '发布失败');
+      }
+    }
+  });
+}
+
+/**
+ * 取消发布（已发布 -> 草稿）
+ *
+ * 功能说明:
+ * - 将已发布状态的流程模型回退为草稿状态
+ * - 如果流程存在运行中的实例，取消发布会失败
+ * - 回退后需要重新发布才能使用
+ *
+ * 调用接口: PUT /flow/model/{id}/status?status=draft
+ * 后端处理: 更新 fe_wf_model 表的 status 字段
+ *
+ * @param row 流程定义行数据
+ */
+async function handleUnpublish(row: FlowDefinition) {
+  try {
+    // 调用状态更新接口，将流程从已发布变为草稿
+    await fetchUpdateModelStatus(row.id, 'draft');
+    message.success('已取消发布并回退为草稿');
+    // 刷新列表以显示最新状态
+    loadData();
+  } catch (e: any) {
+    message.error(e?.msg || e?.message || '取消发布失败');
+  }
+}
+
+async function handleToggleExternalUse(row: FlowDefinition) {
+  if (row.version === 0) {
+    message.error('业务未发布，不能设置外部使用');
+    return;
+  }
+  try {
+    await fetchUpdateExternalUse(row.id, row.externalUse ? 0 : 1);
+    message.success('更新成功');
+    loadData();
+  } catch {
+    message.error($t('workflow.fail'));
+  }
+}
+
+async function handleGetExternalUseAddress(row: FlowDefinition) {
+  if (row.version === 0) {
+    message.error('业务未发布，不能获取外部使用地址');
+    return;
+  }
+  try {
+    const res = await fetchExternalApply(row.id);
+    currentExternalUseRecord.value = row;
+    externalUseAddress.value = res.data?.applyUrl || '';
+    externalUseModalVisible.value = true;
+  } catch {
+    message.error('获取外部使用地址失败');
+  }
+}
+
+function copyToClipboard(text: string) {
+  navigator.clipboard.writeText(text).then(() => {
+    message.success('已复制到剪贴板');
+  }).catch(() => {
+    message.error('复制失败');
+  });
+}
+
+/**
+ * 更多下拉菜单选择处理
+ * 对应j前端下拉菜单项的处理
+ */
+async function handleMoreSelect(key: string, row: FlowDefinition) {
+  moreDropdownRecord.value = row;
+  moreDropdownLoading.value = true;
+
+  try {
+    switch (key) {
+      case 'newBpmnEditor':
+        await handleNewBpmnEditor(row);
+        break;
+      case 'authority':
+        handleAuthority(row);
+        break;
+      case 'workName':
+        handleWorkNameExpression(row);
+        break;
+      case 'property':
+        handlePropertySettings(row);
+        break;
+      case 'number':
+        handleSetNumber(row);
+        break;
+      case 'delete':
+        if (window.confirm('确认删除该流程？')) {
+          await handleDelete(row);
+        }
+        break;
+      case 'restore':
+        if (window.confirm(`确认恢复「${row.name}」？`)) {
+          await handleRestore(row);
+        }
+        break;
+      case 'purge':
+        if (!hasRole('superadmin') && !hasRole('admin')) {
+          message.error('只有管理员才能执行彻底删除');
+          return;
+        }
+        if (window.confirm(`⚠️ 彻底删除后，流程定义、所有实例、审批记录、附件等所有关联数据将 100% 从数据库中永久清除且不可恢复！\n\n确认彻底删除「${row.name}」吗？`)) {
+          await handlePurge(row);
+        }
+        break;
+    }
+  } finally {
+    moreDropdownLoading.value = false;
+    moreDropdownRecord.value = null;
+  }
+}
+
+/**
+ * 新业务图 - 打开新的 BPMN.js 设计器（新窗口）
+ * <p>
+ * 修复历史：j 前端原本会先调 POST /auth/subjectLogin 走"主题登录"再开窗，
+ * 但 RuoYi-Vue-Plus 后端没有该接口，调用会 404 + NoResourceFoundException。
+ * 当前后端已通过 Sa-Token 走统一鉴权（请求 axios 自动带 token），不需要额外认证。
+ */
+async function handleNewBpmnEditor(row: FlowDefinition) {
+  const url = router.resolve({
+    path: '/workflow/workflow/bpmn-editor',
+    query: { definitionId: row.id, name: row.name }
+  });
+  window.open(url.href, '_blank');
+}
+
+function handleRefresh() {
+  loadCategoryTree();
+  loadData();
+}
+
+// ==================== 操作日志弹窗状态 ====================
+const opLogModalVisible = ref(false);
+
+function openOpLogModal() {
+  opLogModalVisible.value = true;
+}
+
+// ==================== 生命周期 ====================
+onMounted(() => {
+  initColumns();
+  loadCategoryTree();
+  loadData();
+});
+</script>
+
+<template>
+  <TableSiderLayout :sider-title="$t('workflow.processCategory')">
+    <!-- 左侧分类树 -->
+    <template #sider>
+      <NSpin :show="treeLoading">
+        <NTree
+          v-if="hasCategoryData"
+          v-model:expanded-keys="expandedKeys"
+          :data="treeData"
+          :selected-keys="selectedCategoryId ? [selectedCategoryId] : []"
+          block-line
+          selectable
+          @update:selected-keys="handleTreeSelect"
+        />
+        <NEmpty
+          v-else-if="!treeLoading"
+          :description="$t('workflow.noCategoryData')"
+          class="py-8"
+        />
+      </NSpin>
+    </template>
+    <template #header-extra>
+      <NButton size="tiny" quaternary @click="loadCategoryTree">
+        <template #icon>
+          <Icon icon="material-symbols:refresh" />
+        </template>
+      </NButton>
+    </template>
+
+    <!-- 右侧主内容 -->
+    <NCard :bordered="false" class="h-full">
+      <template #header>
+        <div class="flex flex-wrap items-center gap-3 flex-1 min-w-0">
+          <span class="text-base font-medium shrink-0">{{ $t('workflow.definition') }}</span>
+          <NInput
+            v-model:value="searchKeyword"
+            :placeholder="$t('workflow.searchPlaceholder')"
+            clearable
+            style="width: 240px"
+            @keyup.enter="handleSearch"
+          >
+            <template #prefix><Icon icon="material-symbols:search" /></template>
+          </NInput>
+          <NButton @click="handleSearch">{{ $t('common.search') }}</NButton>
+          <NButton @click="handleReset">{{ $t('common.reset') }}</NButton>
+        </div>
+      </template>
+      <template #header-extra>
+        <NSpace>
+          <NButton type="primary" @click="handleCreate">
+            <template #icon><Icon icon="material-symbols:add" /></template>
+            新建业务
+          </NButton>
+          <NButton type="info" @click="handleRefresh">
+            <template #icon><Icon icon="material-symbols:refresh" /></template>
+            {{ $t('common.refresh') }}
+          </NButton>
+          <NButton type="info" @click="openOpLogModal">
+            <template #icon><Icon icon="material-symbols:history" /></template>
+            日志
+          </NButton>
+        </NSpace>
+      </template>
+
+      <NDataTable
+        v-model:loading="loading"
+        :columns="columns"
+        :data="tableData"
+        :pagination="pagination"
+        :row-key="row => row.id"
+        :scroll-x="1600"
+        striped
+      />
+    </NCard>
+
+    <!-- 新建/编辑流程弹窗（完整版：封面图/预览图/图标 + 富文本 + 上架配置 + 定价/试用） -->
+    <ProcessDefAddModal
+      v-model:visible="defAddModalVisible"
+      :mode="defAddModalMode"
+      :data="defAddModalData"
+      @success="handleDefAddSuccess"
+    />
+
+    <!-- 外部使用地址弹窗 -->
+    <NModal
+      v-model:show="externalUseModalVisible"
+      preset="dialog"
+      title="外部使用地址"
+      style="width: 500px"
+      positive-text="复制申请地址"
+      @positive-click="copyToClipboard('申请地址：' + externalUseAddress + '/flow/external/task?procId=' + currentExternalUseRecord?.id)"
+    >
+      <div class="external-use-info">
+        <p class="mb-3"><strong>流程名称：</strong>{{ currentExternalUseRecord?.name }}</p>
+        <p class="mb-3">
+          <strong>申请地址：</strong>
+          <span class="text-primary">{{ externalUseAddress }}/flow/external/task?procId={{ currentExternalUseRecord?.id }}</span>
+        </p>
+        <p class="mb-3">
+          <strong>查询地址：</strong>
+          <span class="text-primary">{{ externalUseAddress }}/flow/external/inquire</span>
+        </p>
+      </div>
+    </NModal>
+
+    <!-- 编号设置弹窗 - 对应j前端 setNumber.vue -->
+    <SetNumberModal
+      v-model:visible="setNumberModalVisible"
+      :definition-id="setNumberDefinitionId"
+      @success="loadData"
+    />
+
+    <!-- 引导配置弹窗 - 使用完整的 guide-config/index.vue -->
+    <GuideConfigView
+      v-model:visible="guideConfigModalVisible"
+      :definition-id="guideConfigDefinitionId"
+      @saved="loadData"
+    />
+
+    <!-- 工作名称表达式弹窗 - 对应j前端 workNameExpression.vue -->
+    <WorkNameExpressionModal
+      v-model:visible="workNameExpressionModalVisible"
+      :definition-id="workNameExpressionDefinitionId"
+      @success="loadData"
+    />
+
+    <!-- 权限设置弹框 - 对应j前端 ProcessAuthoritySet.vue -->
+    <NModal
+      v-model:show="authorityDrawerVisible"
+      :mask-closable="false"
+      :z-index="1000"
+      :style="{ width: '100%', height: '100%' }"
+      :bordered="false"
+      class="authority-fullscreen-modal"
+    >
+      <AuthoritySettingsDrawer
+        ref="authorityDrawerRef"
+        :definition-id="authorityDefinitionId"
+        @close="authorityDrawerVisible = false"
+        @open-user-selector="(users) => openUserSelector(users)"
+        @open-dept-selector="(dept) => openDeptSelector(dept)"
+        @open-post-selector="openPostSelector"
+        @open-role-selector="openRoleSelector"
+      />
+    </NModal>
+
+    <!-- 选择器组件（放在权限设置弹框外部，确保层级最高） -->
+    <UserSelector ref="userSelectorRef" @confirm="handleUserSelectorConfirm" />
+    <DepartmentSelector ref="deptSelectorRef" @confirm="handleDeptSelectorConfirm" />
+    <PositionSelector ref="postSelectorRef" @confirm="handlePostSelectorConfirm" />
+    <RoleSelector ref="roleSelectorRef" @confirm="handleRoleSelectorConfirm" />
+
+    <!-- 操作日志弹窗 -->
+    <NModal
+      v-model:show="opLogModalVisible"
+      preset="dialog"
+      title="流程模型操作日志"
+      style="width: 90%; max-width: 1200px"
+      :mask-closable="false"
+    >
+      <ModelOpLogPanel />
+    </NModal>
+  </TableSiderLayout>
+</template>
+
+<style scoped>
+/* 流程定义页 - 右侧主内容卡片：仅显示右侧边框作为分隔线 */
+:deep(.h-full.n-card) {
+  border-width: 3px;
+  border-color: rgba(0, 0, 0, 1);
+  border-top-width: 0px;
+  border-top-color: rgba(0, 0, 0, 0);
+  border-top-style: none;
+  border-right-width: 2px;
+  border-right-color: rgba(247, 250, 252, 1);
+  border-bottom-width: 0px;
+  border-bottom-color: rgba(0, 0, 0, 0);
+  border-bottom-style: none;
+  border-left-width: 0px;
+  border-left-color: rgba(0, 0, 0, 0);
+  border-left-style: none;
+}
+
+.external-use-info {
+  padding: 8px 0;
+}
+.mb-3 {
+  margin-bottom: 12px;
+}
+.text-primary {
+  color: #1890ff;
+}
+.cursor-pointer {
+  cursor: pointer;
+}
+.cursor-pointer:hover {
+  color: var(--n-primary-color);
+}
+
+/* 用户信息卡片样式 */
+.user-info-card {
+  padding: 8px 0;
+  min-width: 180px;
+}
+.user-info-title {
+  font-weight: bold;
+  font-size: 14px;
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #f0f0f0;
+}
+.user-info-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+  font-size: 13px;
+}
+.user-info-item .label {
+  color: #666;
+}
+.user-info-item .value {
+  color: #333;
+  font-weight: 500;
+}
+
+/* 更多下拉菜单按钮 */
+.ml-1 {
+  margin-left: 4px;
+}
+
+/* 权限设置全屏弹框 */
+:deep(.authority-fullscreen-modal) {
+  max-width: 100% !important;
+  width: 100vw !important;
+  height: 100vh !important;
+}
+:deep(.authority-fullscreen-modal .n-modal) {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  border-radius: 0 !important;
+}
+:deep(.authority-fullscreen-modal .n-modal-body-wrapper) {
+  height: 100% !important;
+  max-height: 100vh !important;
+}
+:deep(.authority-fullscreen-modal .n-modal-body) {
+  height: 100% !important;
+  max-height: 100vh !important;
+}
+:deep(.authority-fullscreen-modal .n-base-wave-surfing) {
+  max-height: 100vh !important;
+}
+</style>

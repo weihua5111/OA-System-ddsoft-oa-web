@@ -1,0 +1,973 @@
+<script setup lang="ts">
+/**
+ * 流程监控 - 流程实例监控页面
+ * 对应j前端 ProcessMonitor.vue
+ *
+ * 功能:
+ * 1. 左侧分类树（带实例数量）
+ * 2. 筛选条件（标题、流水号、时间范围、状态）
+ * 3. 实例列表表格
+ * 4. 操作：查看、转交、终止、删除、恢复、挂起、加签等
+ * 5. 操作日志弹窗
+ *
+ * 性能优化:
+ * - 虚拟滚动处理大量数据
+ * - 防抖搜索
+ * - 缓存分类树
+ */
+import { defineOptions } from 'vue';
+import { useRouter } from 'vue-router';
+import { reactive, ref, computed, onMounted, h } from 'vue';
+import {
+  NCard,
+  NDataTable,
+  NButton,
+  NInput,
+  NSpace,
+  NTag,
+  NPopconfirm,
+  NSpin,
+  NTree,
+  NModal,
+  NSelect,
+  NDatePicker,
+  NPagination,
+  NDropdown,
+  NIcon,
+  NEmpty,
+  useMessage,
+  useDialog,
+  type DataTableColumns,
+  type TreeOption
+} from 'naive-ui';
+import type { DropdownOption } from 'naive-ui';
+import {
+  ArrowForwardOutlined,
+  StopOutlined,
+  DeleteOutlined,
+  UndoOutlined,
+  PauseCircleOutlined,
+  UserAddOutlined,
+  MoreOutlined,
+  CheckCircleOutlined,
+  ExclamationCircleOutlined,
+  ClockCircleOutlined,
+  CloseCircleOutlined,
+  EyeOutlined,
+  FileTextOutlined
+} from '@vicons/antd';
+import { $t } from '@/locales';
+import {
+  fetchCategoryMonitorTree,
+  fetchMonitorInstList,
+  fetchStopProcessInst,
+  fetchDeleteProcessInst,
+  fetchRestoreProcessInst,
+  fetchDeleteLogic,
+  fetchGetFlowLogList,
+  fetchProcessInstHoldUp,
+  fetchAddTempSignUser,
+  fetchTransferInstUser,
+  // 20260718-新增：监控页恢复已终止流程
+  fetchRestartProcessInst
+} from '@/service/api/workflow';
+import UserSelector from '../components/UserSelector.vue';
+import type { FlowCategory } from '@/service/api/workflow/types';
+import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
+
+/** 流程实例项 */
+interface FlowInstanceItem {
+  instid?: string;
+  procid?: string;
+  stepid?: string;
+  formid?: string;
+  frmver?: string;
+  instId?: string;
+  taskid?: string;
+  sn?: string;
+  name?: string;
+  startuser?: string;
+  startdate?: string;
+  urgency?: string;
+  curhandler?: string;
+  curstep?: string;
+  status?: number;
+  deleteStatus?: number;
+  holdUpStatus?: number;
+}
+
+/** 日志项 */
+interface LogItem {
+  userName?: string;
+  content?: string;
+  createDate?: string;
+}
+
+/** 用户选择项 */
+interface SelectUser {
+  userId?: string;
+  loginName?: string;
+  name: string;
+}
+
+defineOptions({ name: 'WorkflowMonitorIndex' });
+
+const router = useRouter();
+const message = useMessage();
+const dialog = useDialog();
+
+// ==================== 状态 ====================
+const loading = ref(false);
+const treeLoading = ref(false);
+
+// 流程实例列表
+const tableData = ref<FlowInstanceItem[]>([]);
+const pagination = reactive({
+  page: 1,
+  pageSize: 20,
+  showSizePicker: true,
+  pageSizes: [10, 20, 50, 100],
+  onChange: (page: number) => {
+    pagination.page = page;
+    loadData();
+  },
+  onUpdatePageSize: (size: number) => {
+    pagination.pageSize = size;
+    pagination.page = 1;
+    loadData();
+  }
+});
+const total = ref(0);
+
+// 分类树
+const categoryTree = ref<FlowCategory[]>([]);
+const expandedKeys = ref<string[]>([]);
+const selectedCategoryId = ref<string | null>(null);
+
+/** 将后端分类树数据转换为 NTree 需要的格式 */
+function transformTreeData(data: FlowCategory[]): TreeOption[] {
+  if (!data || !Array.isArray(data) || data.length === 0) return [];
+  return data
+    .filter(item => item && item.id)
+    .map(item => {
+      const hasChildren = item.children && Array.isArray(item.children) && item.children.length > 0;
+      return {
+        key: String(item.id),
+        label: item.name || (item as any).categoryName || '未命名',
+        isLeaf: !hasChildren,
+        ...(hasChildren && { children: transformTreeData(item.children) })
+      };
+    });
+}
+
+/** 转换后的分类树数据 */
+const treeData = computed(() => transformTreeData(categoryTree.value));
+
+/** 是否有分类数据 */
+const hasCategoryData = computed(() => treeData.value.length > 0);
+
+// 筛选条件
+const searchForm = reactive({
+  name: '',
+  sn: '',
+  status: null as string | null,
+  dateRange: null as [number, number] | null
+});
+
+// 状态选项
+const statusOptions = [
+  { label: '全部', value: '' },
+  { label: '申请', value: '1' },
+  { label: '办理中', value: '2' },
+  { label: '已结束', value: '3' }
+];
+
+// 操作日志弹窗
+const logModalVisible = ref(false);
+const logLoading = ref(false);
+const logList = ref<LogItem[]>([]);
+const logPagination = reactive({
+  page: 1,
+  pageSize: 20
+});
+const logTotal = ref(0);
+const logSearchForm = reactive({
+  userName: '',
+  content: '',
+  startDate: null as number | null,
+  endDate: null as number | null
+});
+
+// 临时记录对象
+const tempRecObj = ref<FlowInstanceItem | null>(null);
+
+// 用户选择器引用
+const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
+
+// ==================== 表格列定义 ====================
+const columns = computed<DataTableColumns<FlowInstanceItem>>(() => [
+  {
+    title: '序号',
+    key: 'index',
+    width: 60,
+    render: (_row, index) => {
+      return (pagination.page - 1) * pagination.pageSize + index + 1;
+    }
+  },
+  {
+    title: '流水号',
+    key: 'sn',
+    width: 180,
+    ellipsis: { tooltip: true }
+  },
+  {
+    title: '工作名称',
+    key: 'name',
+    minWidth: 150,
+    ellipsis: { tooltip: true }
+  },
+  {
+    title: '发起人',
+    key: 'startuser',
+    width: 100,
+    ellipsis: { tooltip: true }
+  },
+  {
+    title: '创建日期',
+    key: 'startdate',
+    width: 170,
+    ellipsis: { tooltip: true }
+  },
+  {
+    title: '紧急程度',
+    key: 'urgency',
+    width: 100,
+    render: (row) => {
+      const isGeneral = row.urgency === '一般';
+      return h(NTag, { type: isGeneral ? 'info' : 'error', size: 'small' }, () => row.urgency);
+    }
+  },
+  {
+    title: '当前办理人',
+    key: 'curhandler',
+    width: 120,
+    ellipsis: { tooltip: true }
+  },
+  {
+    title: '当前步骤',
+    key: 'curstep',
+    width: 120,
+    ellipsis: { tooltip: true },
+    render: (row) => {
+      const children: ReturnType<typeof h>[] = [h('span', {}, row.curstep || '-')];
+      if (row.deleteStatus === 1) {
+        children.push(h('br'));
+        children.push(h('span', { style: { color: 'red' } }, '已删除'));
+      }
+      return h('div', {}, children);
+    }
+  },
+  {
+    title: '状态',
+    key: 'status',
+    width: 100,
+    render: (row) => {
+      // 20260803-统一状态映射：与 approval/index.vue 对齐
+      let statusText: string;
+      let statusType: 'success' | 'warning' | 'error' | 'info' = 'info';
+      switch (row.status) {
+        case 1:
+          statusText = '进行中';
+          statusType = 'info';
+          break;
+        case 2:
+          statusText = '已挂起';
+          statusType = 'warning';
+          break;
+        case 3:
+          statusText = '已完成';
+          statusType = 'success';
+          break;
+        case 9:
+          statusText = '已终止';
+          statusType = 'error';
+          break;
+        case 99:
+          statusText = '已作废';
+          statusType = 'error';
+          break;
+        default:
+          statusText = '进行中';
+          statusType = 'info';
+      }
+      return h(NTag, { type: statusType, size: 'small' }, () => statusText);
+    }
+  },
+  {
+    title: '操作',
+    key: 'actions',
+    width: 320,
+    fixed: 'right',
+    render: (row) => {
+      const buttons = [];
+      const dropdownOptions: DropdownOption[] = [];
+
+      // 查看
+      buttons.push(
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'primary',
+            onClick: () => handleView(row)
+          },
+          () => '查看'
+        )
+      );
+
+      // 转交
+      if (row.status !== 3 && row.deleteStatus !== 1) {
+        buttons.push(
+          h(
+            NButton,
+            {
+              size: 'small',
+              onClick: () => handleTransfer(row)
+            },
+            () => '转交'
+          )
+        );
+      }
+
+      // 终止（已结束或已终止的实例不允许再终止）
+      if (row.status !== 3 && row.status !== 9 && row.deleteStatus !== 1) {
+        buttons.push(
+          h(
+            NPopconfirm,
+            {
+              onPositiveClick: () => handleStop(row)
+            },
+            {
+              trigger: () =>
+                h(
+                  NButton,
+                  { size: 'small', type: 'warning' },
+                  () => '终止'
+                ),
+              default: () => '确认要终止该业务实例吗？'
+            }
+          )
+        );
+      }
+
+      // 20260718-新增：已终止(status=9)实例显示"恢复"按钮，将状态恢复为办理中
+      if (row.status === 9 && row.deleteStatus !== 1) {
+        buttons.push(
+          h(
+            NPopconfirm,
+            {
+              onPositiveClick: () => handleRestart(row)
+            },
+            {
+              trigger: () =>
+                h(
+                  NButton,
+                  { size: 'small', type: 'success' },
+                  () => '恢复'
+                ),
+              default: () => '确认恢复该已终止的流程实例？'
+            }
+          )
+        );
+      }
+
+      // 删除/恢复
+      if (row.deleteStatus === 1) {
+        buttons.push(
+          h(
+            NPopconfirm,
+            {
+              onPositiveClick: () => handleRestore(row)
+            },
+            {
+              trigger: () =>
+                h(
+                  NButton,
+                  { size: 'small', type: 'success' },
+                  () => '恢复'
+                ),
+              default: () => '确认恢复该流程实例？'
+            }
+          )
+        );
+      } else {
+        dropdownOptions.push({
+          label: '删除',
+          key: 'delete',
+          icon: () => h(NIcon, null, { default: () => h(DeleteOutlined) })
+        });
+      }
+
+      // 更多操作下拉菜单
+      dropdownOptions.push(
+        {
+          label: '彻底删除',
+          key: 'deleteThorough',
+          icon: () => h(NIcon, null, { default: () => h(DeleteOutlined) })
+        }
+      );
+
+      if (row.status !== 3 && row.status !== 9 && row.deleteStatus !== 1) {
+        dropdownOptions.push({
+          label: row.holdUpStatus === 1 ? '取消挂起' : '挂起',
+          key: 'suspend',
+          icon: () =>
+            h(NIcon, null, { default: () => (row.holdUpStatus === 1 ? UndoOutlined : PauseCircleOutlined) })
+        });
+        dropdownOptions.push({
+          label: '增加临时经办人',
+          key: 'addTempSign',
+          icon: () => h(NIcon, null, { default: () => h(UserAddOutlined) })
+        });
+      }
+
+      buttons.push(
+        h(
+          NDropdown,
+          {
+            trigger: 'click',
+            options: dropdownOptions,
+            onSelect: (key: string) => handleDropdownAction(key, row)
+          },
+          {
+            default: () =>
+              h(
+                NButton,
+                { size: 'small' },
+                {
+                  default: () =>
+                    h(
+                      NSpace,
+                      { align: 'center', size: 'small' },
+                      {
+                        default: () => [
+                          h('span', '更多'),
+                          h(NIcon, null, { default: () => h(MoreOutlined) })
+                        ]
+                      }
+                    )
+                }
+              )
+          }
+        )
+      );
+
+      return h(NSpace, { size: 'small' }, () => buttons);
+    }
+  }
+]);
+
+// ==================== 方法 ====================
+
+/** 加载分类树 */
+async function loadCategoryTree() {
+  treeLoading.value = true;
+  try {
+    const res = await fetchCategoryMonitorTree();
+    categoryTree.value = res.data || [];
+  } catch {
+    message.error($t('workflow.fail'));
+  } finally {
+    treeLoading.value = false;
+  }
+}
+
+/** 加载实例列表 */
+async function loadData() {
+  loading.value = true;
+  try {
+    const params: Record<string, unknown> = {
+      page: pagination.page,
+      size: pagination.pageSize
+    };
+
+    if (selectedCategoryId.value) {
+      params.categoryId = selectedCategoryId.value;
+    }
+    if (searchForm.name) {
+      params.name = searchForm.name;
+    }
+    if (searchForm.sn) {
+      params.sn = searchForm.sn;
+    }
+    if (searchForm.status) {
+      params.status = searchForm.status;
+    }
+    if (searchForm.dateRange && searchForm.dateRange.length === 2) {
+      params.fromdate = new Date(searchForm.dateRange[0]).toISOString().split('T')[0];
+      params.todate = new Date(searchForm.dateRange[1]).toISOString().split('T')[0];
+    }
+
+    const res = await fetchMonitorInstList(params);
+    const payload = res.data || {};
+    tableData.value = (payload.data as FlowInstanceItem[]) || (payload.list as FlowInstanceItem[]) || [];
+    total.value = (payload.totalCount as number) || (payload.total as number) || 0;
+  } catch {
+    message.error($t('workflow.fail'));
+  } finally {
+    loading.value = false;
+  }
+}
+
+/** 分类树选择 */
+function handleTreeSelect(keys: string[], option: TreeOption[]) {
+  selectedCategoryId.value = keys[0] || null;
+  pagination.page = 1;
+  loadData();
+}
+
+/** 搜索 */
+function handleSearch() {
+  pagination.page = 1;
+  loadData();
+}
+
+/** 重置筛选 */
+function handleReset() {
+  searchForm.name = '';
+  searchForm.sn = '';
+  searchForm.status = null;
+  searchForm.dateRange = null;
+  selectedCategoryId.value = null;
+  pagination.page = 1;
+  loadData();
+}
+
+/** 查看流程 */
+function handleView(row: FlowInstanceItem) {
+  const url =
+    '/flow/task/detail?flowId=' +
+    row.procid +
+    '&stepId=' +
+    row.stepid +
+    '&formId=' +
+    row.formid +
+    '&frmVer=' +
+    row.frmver +
+    '&instId=' +
+    row.instid +
+    '&taskId=' +
+    row.taskid +
+    '&stepName=' +
+    encodeURIComponent(row.curstep || '') +
+    '&readOnly=true';
+  window.open(url, '_blank');
+}
+
+/** 转交流程 */
+function handleTransfer(row: FlowInstanceItem) {
+  tempRecObj.value = row;
+  userSelectorRef.value?.show((users: SelectUser[]) => {
+    if (users && users.length > 0) {
+      const userId = users[0].userId || users[0].loginName || '';
+      confirmTransfer(userId);
+    }
+  });
+}
+
+/** 确认转交 */
+async function confirmTransfer(targetUserId: string) {
+  if (!tempRecObj.value) return;
+  try {
+    await fetchTransferInstUser({
+      instId: tempRecObj.value.instid,
+      stepId: tempRecObj.value.stepid,
+      targetUserId
+    });
+    message.success('转交成功');
+    loadData();
+  } catch {
+    message.error('转交失败');
+  }
+}
+
+/** 终止流程 */
+async function handleStop(row: FlowInstanceItem) {
+  try {
+    await fetchStopProcessInst({ instId: row.instid, stepId: row.stepid });
+    message.success('终止成功');
+    loadData();
+  } catch {
+    message.error($t('workflow.fail'));
+  }
+}
+
+/** 20260718-新增：恢复已终止流程 */
+async function handleRestart(row: FlowInstanceItem) {
+  try {
+    await fetchRestartProcessInst({ instId: row.instid });
+    message.success('恢复成功');
+    loadData();
+  } catch {
+    message.error($t('workflow.fail'));
+  }
+}
+
+/** 删除流程 */
+async function handleDelete(row: FlowInstanceItem) {
+  try {
+    await fetchDeleteProcessInst({ instId: row.instid });
+    message.success('删除成功');
+    loadData();
+  } catch {
+    message.error($t('workflow.fail'));
+  }
+}
+
+/** 恢复流程 */
+async function handleRestore(row: FlowInstanceItem) {
+  try {
+    await fetchRestoreProcessInst({ instId: row.instid });
+    message.success('恢复成功');
+    loadData();
+  } catch {
+    message.error($t('workflow.fail'));
+  }
+}
+
+/** 彻底删除 */
+function handleDeleteThorough(row: FlowInstanceItem) {
+  dialog.warning({
+    title: '彻底删除',
+    content: '删除后数据将彻底不可恢复，将永久删除。确认是否删除？',
+    positiveText: '确定',
+    negativeText: '取消',
+    async onPositiveClick() {
+      try {
+        await fetchDeleteLogic({ instId: row.instid });
+        message.success('删除成功');
+        loadData();
+      } catch {
+        message.error($t('workflow.fail'));
+      }
+    }
+  });
+}
+
+/** 挂起/取消挂起 */
+async function handleSuspend(row: FlowInstanceItem) {
+  try {
+    await fetchProcessInstHoldUp({ instId: row.instid, stepId: row.stepid });
+    message.success(row.holdUpStatus === 1 ? '取消挂起成功' : '挂起成功');
+    loadData();
+  } catch {
+    message.error($t('workflow.fail'));
+  }
+}
+
+/** 增加临时经办人 */
+function handleAddTempSignUser(row: FlowInstanceItem) {
+  tempRecObj.value = row;
+  userSelectorRef.value?.show((users: SelectUser[]) => {
+    if (users && users.length > 0) {
+      const userId = users[0].userId || users[0].loginName;
+      confirmAddTempSignUser(userId);
+    }
+  });
+}
+
+/** 确认增加临时经办人 */
+async function confirmAddTempSignUser(targetUserId: string) {
+  if (!tempRecObj.value) return;
+  try {
+    await fetchAddTempSignUser({
+      instId: tempRecObj.value.instid || '',
+      stepId: tempRecObj.value.stepid || '',
+      userId: targetUserId
+    });
+    message.success('增加临时经办人成功');
+    loadData();
+  } catch {
+    message.error('增加临时经办人失败');
+  }
+}
+
+/** 下拉菜单操作 */
+function handleDropdownAction(key: string, row: FlowInstanceItem) {
+  switch (key) {
+    case 'delete':
+      handleDelete(row);
+      break;
+    case 'deleteThorough':
+      handleDeleteThorough(row);
+      break;
+    case 'suspend':
+      handleSuspend(row);
+      break;
+    case 'addTempSign':
+      handleAddTempSignUser(row);
+      break;
+  }
+}
+
+/** 显示操作日志弹窗 */
+function showOperateLog() {
+  logModalVisible.value = true;
+  logSearchForm.userName = '';
+  logSearchForm.content = '';
+  logSearchForm.startDate = null;
+  logSearchForm.endDate = null;
+  logPagination.page = 1;
+  loadLogList();
+}
+
+/** 加载操作日志列表 */
+async function loadLogList() {
+  logLoading.value = true;
+  try {
+    const params: Record<string, unknown> = {
+      pageNo: logPagination.page,
+      pageSize: logPagination.pageSize
+    };
+    if (logSearchForm.userName) {
+      params.userName = logSearchForm.userName;
+    }
+    if (logSearchForm.content) {
+      params.content = logSearchForm.content;
+    }
+    if (logSearchForm.startDate) {
+      params.startDate = new Date(logSearchForm.startDate).toISOString().split('T')[0];
+    }
+    if (logSearchForm.endDate) {
+      params.endDate = new Date(logSearchForm.endDate).toISOString().split('T')[0];
+    }
+
+    const res = await fetchGetFlowLogList(params);
+    const payload = res.data || {};
+    logList.value = (payload.data as LogItem[]) || (payload.list as LogItem[]) || [];
+    logTotal.value = (payload.totalCount as number) || (payload.total as number) || 0;
+  } catch {
+    message.error($t('workflow.fail'));
+  } finally {
+    logLoading.value = false;
+  }
+}
+
+/** 搜索日志 */
+function handleLogSearch() {
+  logPagination.page = 1;
+  loadLogList();
+}
+
+/** 重置日志筛选 */
+function handleLogReset() {
+  logSearchForm.userName = '';
+  logSearchForm.content = '';
+  logSearchForm.startDate = null;
+  logSearchForm.endDate = null;
+  logPagination.page = 1;
+  loadLogList();
+}
+
+/** 刷新 */
+function handleRefresh() {
+  loadCategoryTree();
+  loadData();
+}
+
+// ==================== 生命周期 ====================
+onMounted(() => {
+  loadCategoryTree();
+  loadData();
+});
+</script>
+
+<template>
+  <TableSiderLayout :sider-title="$t('workflow.category')">
+    <!-- 左侧分类树 -->
+    <template #sider>
+      <NSpin :show="treeLoading">
+        <NTree
+          v-if="hasCategoryData"
+          v-model:expanded-keys="expandedKeys"
+          :data="treeData"
+          :selected-keys="selectedCategoryId ? [selectedCategoryId] : []"
+          block-line
+          selectable
+          @update:selected-keys="handleTreeSelect"
+        />
+        <NEmpty
+          v-else-if="!treeLoading"
+          :description="$t('workflow.noCategoryData')"
+          class="py-8"
+        />
+      </NSpin>
+    </template>
+
+    <!-- 标题栏右侧操作按钮 -->
+    <template #header-extra>
+      <NButton size="tiny" quaternary @click="loadCategoryTree">
+        <template #icon>
+          <NIcon><ClockCircleOutlined /></NIcon>
+        </template>
+      </NButton>
+    </template>
+
+    <!-- 右侧主内容 -->
+    <NCard :bordered="false" class="h-full">
+      <template #header>
+        <div class="flex items-center justify-between">
+          <span class="text-base font-medium">{{ $t('workflow.monitor') }}</span>
+          <NSpace>
+            <NButton @click="showOperateLog">
+              <template #icon>
+                <NIcon><FileTextOutlined /></NIcon>
+              </template>
+              操作日志
+            </NButton>
+            <NButton @click="handleRefresh">
+              <template #icon>
+                <NIcon><ClockCircleOutlined /></NIcon>
+              </template>
+              {{ $t('common.refresh') }}
+            </NButton>
+          </NSpace>
+        </div>
+      </template>
+
+        <!-- 筛选表单 -->
+        <div class="mb-4 flex flex-wrap gap-3 items-center">
+          <NInput
+            v-model:value="searchForm.name"
+            placeholder="工作名称"
+            clearable
+            style="width: 150px"
+            @keyup.enter="handleSearch"
+          />
+          <NInput
+            v-model:value="searchForm.sn"
+            placeholder="流水号"
+            clearable
+            style="width: 180px"
+            @keyup.enter="handleSearch"
+          />
+          <NSelect
+            v-model:value="searchForm.status"
+            :options="statusOptions"
+            placeholder="业务状态"
+            clearable
+            style="width: 120px"
+          />
+          <NDatePicker
+            v-model:value="searchForm.dateRange"
+            type="daterange"
+            clearable
+            style="width: 240px"
+            placeholder="开始日期 ~ 结束日期"
+          />
+          <NSpace>
+            <NButton type="primary" @click="handleSearch">
+              <template #icon>
+                <NIcon><ClockCircleOutlined /></NIcon>
+              </template>
+              {{ $t('common.search') }}
+            </NButton>
+            <NButton @click="handleReset">
+              {{ $t('common.reset') }}
+            </NButton>
+          </NSpace>
+        </div>
+
+        <!-- 数据表格 -->
+        <NDataTable
+          v-model:loading="loading"
+          :columns="columns"
+          :data="tableData"
+          :pagination="pagination"
+          :row-key="(row: FlowInstanceItem) => row.instid"
+          :scroll-x="1400"
+          striped
+        />
+
+      <NEmpty v-if="!loading && tableData.length === 0" description="暂无数据" class="mt-8" />
+    </NCard>
+
+    <!-- 用户选择器 -->
+    <UserSelector ref="userSelectorRef" />
+
+    <!-- 操作日志弹窗 -->
+    <NModal
+      v-model:show="logModalVisible"
+      preset="card"
+      title="流程监控操作日志"
+      :style="{ width: '1000px' }"
+    >
+      <!-- 搜索栏 -->
+      <div class="mb-4 flex flex-wrap gap-3 items-center">
+        <NInput
+          v-model:value="logSearchForm.userName"
+          placeholder="操作人"
+          clearable
+          style="width: 120px"
+          @keyup.enter="handleLogSearch"
+        />
+        <NInput
+          v-model:value="logSearchForm.content"
+          placeholder="操作内容"
+          clearable
+          style="width: 150px"
+          @keyup.enter="handleLogSearch"
+        />
+        <NDatePicker
+          v-model:value="logSearchForm.startDate"
+          type="date"
+          clearable
+          style="width: 140px"
+          placeholder="开始日期"
+        />
+        <NDatePicker
+          v-model:value="logSearchForm.endDate"
+          type="date"
+          clearable
+          style="width: 140px"
+          placeholder="结束日期"
+        />
+        <NSpace>
+          <NButton type="primary" @click="handleLogSearch">
+            <template #icon>
+              <NIcon><ClockCircleOutlined /></NIcon>
+            </template>
+            查询
+          </NButton>
+          <NButton @click="handleLogReset">重置</NButton>
+        </NSpace>
+      </div>
+
+      <!-- 日志表格 -->
+      <NDataTable
+        v-model:loading="logLoading"
+        :columns="[
+          { title: '序号', key: 'index', width: 60, render: (_row, index) => (logPagination.page - 1) * logPagination.pageSize + index + 1 },
+          { title: '操作人', key: 'userName', width: 120 },
+          { title: '操作内容', key: 'content', ellipsis: { tooltip: true } },
+          { title: '操作时间', key: 'createDate', width: 180 }
+        ]"
+        :data="logList"
+        :pagination="false"
+        :scroll-x="900"
+      />
+
+      <!-- 分页 -->
+      <div class="mt-4 flex justify-end">
+        <NPagination
+          v-model:page="logPagination.page"
+          :page-size="logPagination.pageSize"
+          :page-sizes="[10, 20, 50]"
+          :total="logTotal"
+          @update:page="loadLogList"
+          @update:page-size="(size) => { logPagination.pageSize = size; loadLogList(); }"
+        />
+      </div>
+    </NModal>
+  </TableSiderLayout>
+</template>

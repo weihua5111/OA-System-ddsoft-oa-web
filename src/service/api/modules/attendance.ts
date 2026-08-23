@@ -1,0 +1,404 @@
+﻿/**
+ * 考勤打卡模块 API
+ * @author chenweihua
+ * @version 1.0.0
+ */
+import { request } from '@/service/request';
+
+// ==================== 打卡签到 API ====================
+
+/** 上班打卡 */
+export function fetchCheckIn(data: {
+  device: number;
+  truthInfos?: string;
+  truthAddress?: string;
+  truthLng?: number;
+  truthLat?: number;
+}) {
+  return request<void>({
+    url: '/attendance/checkIn',
+    method: 'post',
+    data
+  });
+}
+
+/** 下班打卡 */
+export function fetchCheckOut(data: {
+  device: number;
+  truthInfos?: string;
+  truthAddress?: string;
+  truthLng?: number;
+  truthLat?: number;
+}) {
+  return request<void>({
+    url: '/attendance/checkOut',
+    method: 'post',
+    data
+  });
+}
+
+/** 外勤打卡 */
+export function fetchOutsideCheckIn(data: {
+  checkType: string;
+  checkDate: string;
+  checkTime: string;
+  locationName: string;
+  address: string;
+  longitude: number;
+  latitude: number;
+  remark?: string;
+}) {
+  return request<void>({
+    url: '/attendance/outsideCheckIn',
+    method: 'post',
+    data
+  });
+}
+
+/** 获取当日打卡记录 */
+export function fetchTodayRecords() {
+  return request<AttendanceTodayRecord[]>({
+    url: '/attendance/todayRecords',
+    method: 'get'
+  });
+}
+
+/** 获取月度打卡记录 */
+export function fetchMonthRecords(startDate: string, endDate: string) {
+  return request<AttendanceMonthRecord[]>({
+    url: '/attendance/monthRecords',
+    method: 'get',
+    params: { startDate, endDate }
+  });
+}
+
+/** 获取外勤打卡记录 */
+export function fetchOutsideRecords(startDate?: string, endDate?: string) {
+  return request<AttendanceOutsideRecord[]>({
+    url: '/attendance/outsideRecords',
+    method: 'get',
+    params: { startDate, endDate }
+  });
+}
+
+/** 获取考勤统计 */
+export function fetchAttendanceStatistics(startDate: string, endDate: string) {
+  return request<AttendanceStatistics>({
+    url: '/attendance/statistics',
+    method: 'get',
+    params: { startDate, endDate }
+  });
+}
+
+/** 获取用户考勤地点 */
+export function fetchUserLocation() {
+  return request<AttendanceLocation>({
+    url: '/attendance/userLocation',
+    method: 'get'
+  });
+}
+
+// ==================== 考勤管理 API ====================
+
+/** 获取考勤地点列表 */
+export function fetchLocationList() {
+  return request<AttendanceLocation[]>({
+    url: '/attendance/admin/locations',
+    method: 'get'
+  });
+}
+
+/** 获取考勤地点详情 */
+export function fetchLocationDetail(id: number) {
+  return request<AttendanceLocation>({
+    url: `/attendance/admin/location/${id}`,
+    method: 'get'
+  });
+}
+
+/** 创建考勤地点 */
+export function fetchCreateLocation(data: {
+  locName: string;
+  address: string;
+  longitude: number;
+  latitude: number;
+  checkRadius: number;
+  allowOutside: string;
+  remark?: string;
+}) {
+  return request<void>({
+    url: '/attendance/admin/location',
+    method: 'post',
+    data
+  });
+}
+
+/** 更新考勤地点 */
+export function fetchUpdateLocation(data: {
+  id?: number;
+  locName: string;
+  address: string;
+  longitude: number;
+  latitude: number;
+  checkRadius: number;
+  allowOutside: string;
+  remark?: string;
+}) {
+  return request<void>({
+    url: '/attendance/admin/location',
+    method: 'put',
+    data
+  });
+}
+
+/** 删除考勤地点 */
+export function fetchDeleteLocation(id: number) {
+  return request<void>({
+    url: `/attendance/admin/location/${id}`,
+    method: 'delete'
+  });
+}
+
+/** 获取考勤组列表*/
+export function fetchGroupList() {
+  return request<AttendanceGroup[]>({
+    url: '/attendance/admin/groups',
+    method: 'get'
+  });
+}
+
+/** 获取考勤组详情*/
+export function fetchGroupDetail(id: number) {
+  return request<AttendanceGroup>({
+    url: `/attendance/admin/group/${id}`,
+    method: 'get'
+  });
+}
+
+/** 创建考勤组*/
+export function fetchCreateGroup(data: {
+  groupName: string;
+  uuid: string;
+  startTime: string;
+  endTime: string;
+  enable: string;
+}) {
+  return request<void>({
+    url: '/attendance/admin/group',
+    method: 'post',
+    data
+  });
+}
+
+/** 更新考勤组*/
+export function fetchUpdateGroup(data: {
+  id?: number;
+  groupName: string;
+  uuid: string;
+  startTime: string;
+  endTime: string;
+  enable: string;
+}) {
+  return request<void>({
+    url: '/attendance/admin/group',
+    method: 'put',
+    data
+  });
+}
+
+/** 删除考勤组*/
+export function fetchDeleteGroup(id: number) {
+  return request<void>({
+    url: `/attendance/admin/group/${id}`,
+    method: 'delete'
+  });
+}
+
+/** 获取用户考勤组*/
+export function fetchUserGroups(userId: number) {
+  return request<AttendanceGroup[]>({
+    url: `/attendance/admin/userGroups/${userId}`,
+    method: 'get'
+  });
+}
+
+/** 获取考勤规则列表 */
+export function fetchRuleList() {
+  return request<AttendanceRule[]>({
+    url: '/attendance/admin/rules',
+    method: 'get'
+  });
+}
+
+/** 获取考勤规则详情 */
+export function fetchRuleDetail(id: number) {
+  return request<AttendanceRule>({
+    url: `/attendance/admin/rule/${id}`,
+    method: 'get'
+  });
+}
+
+/** 创建考勤规则 */
+export function fetchCreateRule(data: {
+  ruleName: string;
+  workStartTime: string;
+  workEndTime: string;
+  lateAllowMinutes: number;
+  earlyLeaveAllowMinutes: number;
+  groupId: number;
+  enable: string;
+  remark?: string;
+}) {
+  return request<void>({
+    url: '/attendance/admin/rule',
+    method: 'post',
+    data
+  });
+}
+
+/** 更新考勤规则 */
+export function fetchUpdateRule(data: {
+  id?: number;
+  ruleName: string;
+  workStartTime: string;
+  workEndTime: string;
+  lateAllowMinutes: number;
+  earlyLeaveAllowMinutes: number;
+  groupId: number;
+  enable: string;
+  remark?: string;
+}) {
+  return request<void>({
+    url: '/attendance/admin/rule',
+    method: 'put',
+    data
+  });
+}
+
+/** 删除考勤规则 */
+export function fetchDeleteRule(id: number) {
+  return request<void>({
+    url: `/attendance/admin/rule/${id}`,
+    method: 'delete'
+  });
+}
+
+/** 获取考勤组下的规则*/
+export function fetchGroupRules(groupId: number) {
+  return request<AttendanceRule[]>({
+    url: `/attendance/admin/group/${groupId}/rules`,
+    method: 'get'
+  });
+}
+
+// ==================== 类型定义 ====================
+
+/** 当日打卡记录 */
+export interface AttendanceTodayRecord {
+  id: number;
+  locationId: number;
+  ruleId: number;
+  groupId: number;
+  userId: number;
+  userName: string;
+  deptId: number;
+  deptName: string;
+  checkInDate: string;
+  checkInTime: string;
+  checkInType: string;
+  checkInTypeName: string;
+  status: string;
+  shiftName: string;
+  abnormalMinutes: number;
+  device: string;
+  deviceName: string;
+  ipAddress: string;
+  actualAddress: string;
+  actualLongitude: number;
+  actualLatitude: number;
+}
+
+/** 月度打卡记录 */
+export interface AttendanceMonthRecord {
+  id: number;
+  userId: number;
+  userName: string;
+  deptName: string;
+  checkInDate: string;
+  checkInTime: string;
+  checkOutTime: string;
+  checkInStatus: string;
+  checkOutStatus: string;
+  status: string;
+  lateMinutes: number;
+  earlyLeaveMinutes: number;
+  absent: string;
+}
+
+/** 外勤打卡记录 */
+export interface AttendanceOutsideRecord {
+  id: number;
+  userId: number;
+  userName: string;
+  deptId: number;
+  deptName: string;
+  checkType: string;
+  checkTypeName: string;
+  checkDate: string;
+  checkTime: string;
+  locationName: string;
+  address: string;
+  longitude: number;
+  latitude: number;
+  remark: string;
+  attachments: string;
+}
+
+/** 考勤统计 */
+export interface AttendanceStatistics {
+  totalWorkDays: number;
+  actualWorkDays: number;
+  normalDays: number;
+  lateDays: number;
+  earlyLeaveDays: number;
+  absentDays: number;
+  lateMinutes: number;
+  earlyLeaveMinutes: number;
+  normalRate: string;
+  checkInRecords: AttendanceMonthRecord[];
+}
+
+/** 考勤地点 */
+export interface AttendanceLocation {
+  id: number;
+  locName: string;
+  address: string;
+  longitude: number;
+  latitude: number;
+  checkRadius: number;
+  allowOutside: string;
+  remark: string;
+}
+
+/** 考勤组*/
+export interface AttendanceGroup {
+  id: number;
+  groupName: string;
+  uuid: string;
+  startTime: string;
+  endTime: string;
+  enable: string;
+}
+
+/** 考勤规则 */
+export interface AttendanceRule {
+  id: number;
+  ruleName: string;
+  workStartTime: string;
+  workEndTime: string;
+  lateAllowMinutes: number;
+  earlyLeaveAllowMinutes: number;
+  groupId: number;
+  enable: string;
+  remark: string;
+}

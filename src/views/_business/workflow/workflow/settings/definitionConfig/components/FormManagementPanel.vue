@@ -1,0 +1,3659 @@
+<script setup lang="ts">
+/**
+ * FormManagementPanel - 表单管理面板
+ *
+
+ * 来源：legacyConfig ProcessDefSet.vue 第3364-4237行及后续内容
+ *
+ * 功能层级：
+ * 1. 共享表单选择 - 共享步骤下拉选择器，选择后同步表单数据
+ * 2. 自定义表单 - 表单类型选择（表单/文档/表格）、文档编辑器类型、表单树形选择器
+ * 3. 单表单模式 - 单表单类型选择、表单绑定选择
+ * 4. 表单设置 - 表单显示模式（拼接显示）、公共模式、表单标题栏显示、非默认表单位置
+ * 5. 表单列表管理 - 表单数据表格、名称编辑、版本选择、默认表单设置、编辑/预览/删除
+ * 6. 多表单设置 - 多表单位置选择
+ * 7. 表单组件设置 - 字段属性表格、组件属性（必填/只读/保密/隐藏）、颜色选择器、字段联动等
+ * 8. 数据存储 - 展开行配置，包括存储条件、存储类型、重写值、存储地址等
+ */
+import { defineOptions } from 'vue';
+import { ref, reactive, computed, watch, h, nextTick } from 'vue';
+import {
+  NForm,
+  NFormItem,
+  NGrid,
+  NGi,
+  NInput,
+  NSelect,
+  NTreeSelect,
+  NRadio,
+  NRadioGroup,
+  NCheckbox,
+  NCheckboxGroup,
+  NDataTable,
+  NColorPicker,
+  NButton,
+  NPopover,
+  NPopconfirm,
+  NIcon,
+  NCard,
+  NEmpty,
+  NScrollbar
+} from 'naive-ui';
+;
+
+import FormFieldAttriLink from './FormFieldAttriLink.vue';
+import SpliceStepForm from './SpliceStepForm.vue';
+import SetUploadFileStorageName from './SetUploadFileStorageName.vue';
+import SetDataSourceDataBase from './SetDataSourceDataBase.vue';
+import ProcessSetExcel from './ProcessSetExcel.vue';
+import LinkExpression from './LinkExpression.vue';
+import DatabaseConnectionConfig from './DatabaseConnectionConfig.vue';
+
+// 图标 - 用于表单字段数据来源和数据存储的渲染
+import { AddCircleOutline, RemoveCircleOutline, HelpCircleOutline, CheckmarkCircleOutline } from '@vicons/ionicons5';
+
+// 表单字段API - 用于按表单ID加载字段列表
+import { getFormFields } from '@/api/flow';
+
+// Excel工具API - 用于从Excel文件名提取ID、获取Excel文件名称
+import { getFileSystemExcelName, getExcelId } from '@/service/api/common';
+
+defineOptions({ name: 'FormManagementPanel' });
+
+// ==================== Props定义 ====================
+
+interface FormListItem {
+  formId: string;
+  formName: string;
+  formVersion: string;
+  type: number;
+  defaultForm: boolean;
+  hide: boolean;
+  hideFormBorder?: boolean;
+  shareStepId?: string;
+  shareStepName?: string;
+  fields?: FormFieldItem[];
+  fileName?: string;
+  fileId?: string;
+  formEditorId?: string;
+  // 【关键修复】表单来源模式：'custom' = 自定义表单（多表单模式），'one' = 单表单模式
+  // 两个选择器是互斥的（类似单选）：自定义绑定了表单 → 单表单清空，反之亦然。
+  // 缺省时按 'custom' 处理（兼容历史数据）
+  source?: 'custom' | 'one';
+  [key: string]: any;
+}
+
+interface FormFieldItem {
+  fieldId: string;
+  fieldName: string;
+  fieldType: string;
+  parentId: string;
+  attriSet: string;
+  dataSource: DataSourceConfig;
+  link: any;
+  dataStorage: DataStorageItem[];
+  dicData: string;
+  attach: AttachConfig;
+  abstract: boolean;
+  headField: boolean;
+  headColor: string;
+  abstractColor: string;
+  notColor: string;
+  requiredColor: string;
+  readOnlyColor: string;
+  [key: string]: any;
+}
+
+interface DataSourceConfig {
+  valType: string;
+  fixedVal?: string;
+  cellVal?: string;
+  column?: string;
+  stepId?: string;
+  formId?: string;
+  formFieldId?: string;
+  database?: { name?: string; [key: string]: any };
+  databaseConnectionConfig?: any;
+  showConnectConfigModal?: boolean;
+  sql?: string;
+  Interface?: string;
+  [key: string]: any;
+}
+
+interface AttachConfig {
+  storageTag?: { name?: string; [key: string]: any };
+  chooseTag?: { name?: string; [key: string]: any };
+  [key: string]: any;
+}
+
+interface DataStorageItem {
+  stepId: string;
+  stepFormId: string;
+  stepFormFieldId: string;
+  formList: any[];
+  formFieldList: any[];
+  operator: string;
+  valType: string;
+  fixedValOne: string;
+  fixedValTwo: string;
+  cellValOne: string;
+  cellValTwo: string;
+  stepIdOne?: string;
+  formIdOne?: string;
+  formFieldIdOne?: string;
+  formOneList?: any[];
+  formFieldOneList?: any[];
+  stepIdTwo?: string;
+  formIdTwo?: string;
+  formFieldIdTwo?: string;
+  formTwoList?: any[];
+  formFieldTwoList?: any[];
+  storageValType: string;
+  rewrite: boolean;
+  storageAddress: string;
+  saveTableTitle: boolean;
+  fieldColumns: { fieldId: string | undefined; column: string; storageValType: string }[];
+  [key: string]: any;
+}
+
+interface Props {
+  formConfig: {
+    formDisplay?: string;
+    publicMode?: string[];
+    formTitleDisplay?: string[];
+    tabPosition?: string;
+    moreFormPosition?: string;
+    formList?: FormListItem[];
+    spliceStepList?: any[];
+  };
+  shareFormStepList?: Array<{ label: string; value: string; key: string }>;
+  formopts?: any[];
+  stepList?: any[];
+  allFlowNodeData?: Record<string, any>;
+  curStepId?: string;
+  modelid?: string;
+  curFlowNodeData?: any;
+  /** 20260805-P0-fix：步骤配置三元组隔离必需的 procVersion */
+  procVersion?: number;
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  formConfig: () => ({
+    formDisplay: 'splice',
+    publicMode: [],
+    formTitleDisplay: [],
+    tabPosition: 'top',
+    moreFormPosition: 'formRight',
+    formList: [],
+    spliceStepList: []
+  }),
+  shareFormStepList: () => [],
+  formopts: () => [],
+  stepList: () => [],
+  allFlowNodeData: () => ({}),
+  curStepId: '',
+  modelid: '',
+  curFlowNodeData: () => ({}),
+  procVersion: 1
+});
+
+const emit = defineEmits<{
+  (e: 'update:formConfig', value: any): void;
+  (e: 'update:formList', value: FormListItem[]): void;
+  (e: 'openFormSelector', type: number): void;
+  (e: 'openFormDesigner', formId: string): void;
+  (e: 'previewForm', form: FormListItem): void;
+  (e: 'setAttriLink', fieldId: string, link: any): void;
+  (e: 'showSpliceSet'): void;
+  (e: 'reloadFormFields', formId: string, formVersion: string): void;
+}>();
+
+// ==================== 预定义颜色 ====================
+
+const predefineColors = [
+  '#ff4500',
+  '#ff8c00',
+  '#ffd700',
+  '#90ee90',
+  '#00ced1',
+  '#1e90ff',
+  '#c71585',
+  'rgba(255, 69, 0, 0.68)',
+  'rgb(255, 120, 0)',
+  'hsv(51, 100, 98)',
+  'hsva(120, 40, 94, 0.5)',
+  'hsl(181, 100%, 37%)',
+  'rgba(0, 180, 255, 0.41)'
+];
+
+// ==================== 状态定义 ====================
+
+const shareStepObj = ref<any>(null);
+const customFormType = ref<string>('1');
+const customDocumentType = ref<string>('2');
+const customFormObj = reactive<{ fileName: string; fileId: string }>({ fileName: '', fileId: '' });
+// 表单绑定视图状态 - 【关键修复】
+// 之前这两个 ref 一旦初始化为空就再也没有被赋值过，导致 NTreeSelect 永远显示空，
+// 看起来像"绑定丢了/没持久化"。实际上 formConfig.formList 才是真实数据源（已持久化到后端），
+// 这里只在视图层跟随 formListData 自动算出"已选表单 key 列表"，避免与持久化数据脱节。
+const selectedfrmopts = ref<any[]>([]);
+const oneFormType = ref<string>('1');
+const oneDocumentType = ref<string>('2');
+const oneFormObj = reactive<{ fileName: string; fileId: string }>({ fileName: '', fileId: '' });
+const selectedOnefrmopts = ref<any[]>([]);
+
+// ==================== 表单类型选项 ====================
+
+const customFormTypeOptions = [
+  { label: '表单', value: '1' },
+  { label: '文档', value: '2' },
+  { label: '表格', value: '5' }
+];
+
+const customDocumentTypeOptions = [
+  { label: 'ck编辑器', value: '2' },
+  { label: 'TinyMCE', value: '3' },
+  { label: 'UEditor-plus', value: '4' }
+];
+
+const oneFormTypeOptions = [
+  { label: '表单', value: '1' },
+  { label: '文档', value: '2' },
+  { label: '表格', value: '3' }
+];
+
+// ==================== 数据源值类型 ====================
+
+const dataSourceValueTypes = ref<any[]>([
+  { value: 'not', label: '无' },
+  { value: 'fixedVal', label: '固定值' },
+  { value: 'cellVal', label: '指定单元格' },
+  { value: 'formComponent', label: '指定表单组件' },
+  { value: 'column', label: '指定列' },
+  { value: 'database', label: '指定数据库' },
+  { value: 'sql', label: 'sql值' },
+  { value: 'Interface', label: '接口值' }
+]);
+
+const dynamicDataSourceValueTypes = ref<any[]>([
+  { value: 'not', label: '无' },
+  { value: 'database', label: '指定数据库' }
+]);
+
+const dataStorageValueTypes = ref<any[]>([
+  { value: 'fixedVal', label: '固定值' },
+  { value: 'cellVal', label: '指定单元格' },
+  { value: 'formComponent', label: '指定表单组件' }
+]);
+
+const storageValTypeList = ref<any[]>([
+  { value: 'text', label: '文本' },
+  { value: 'date', label: '日期时间' },
+  { value: 'int', label: '数字' }
+]);
+
+const operators = ref<any[]>([
+  { value: 'GT', label: '大于' },
+  { value: 'GE', label: '大于等于' },
+  { value: 'LT', label: '小于' },
+  { value: 'LE', label: '小于等于' },
+  { value: 'EQ', label: '等于' },
+  { value: 'NE', label: '不等于' },
+  { value: 'BETWEEN', label: '介于' }
+]);
+
+// ==================== 响应式数据 ====================
+
+const formListData = ref<FormListItem[]>([]);
+const formColumnData = ref<FormFieldItem[]>([]);
+const formVersionList = reactive<Record<string, any>>({});
+const expandedRowDataStorageKeys = ref<any[]>([]);
+const dynamicChildrens = ref<any[]>([]);
+const allFormEditFlag = reactive<Record<string, boolean>>({});
+
+/** 从 formListData 构建 NTreeSelect 需要的"已选项 key 列表"。
+ *  key 形如 `${formId}.${formVersion}.${formName}`，与 addForm / addOneForm 解析规则一致。
+ *  source 用于区分"自定义表单"与"单表单模式"，两者互斥（类似单选效果）：
+ *  - source='custom' → 用于"自定义表单"（多表单模式）选择器
+ *  - source='one' → 用于"单表单模式"选择器
+ *  - 不传 source → 不区分，兼容旧调用
+ */
+function buildSelectedFromFormList(source?: 'custom' | 'one'): any[] {
+  return (formListData.value || [])
+    .filter((f: FormListItem) => {
+      if (Number(f.type) !== 1) return false;
+      // 兼容：未标 source 的历史数据视作 'custom'
+      const fSource = (f.source || 'custom') as 'custom' | 'one';
+      if (source && fSource !== source) return false;
+      return true;
+    })
+    .map((f: FormListItem) => `${f.formId}.${f.formVersion}.${f.formName}`);
+}
+
+/** 把 NTreeSelect 视图状态同步到 formListData，外部再次渲染时不会"丢失"。
+ *  - 用于 watch formConfig / addForm / addOneForm / removeForm / syncFormListToParent 等场景；
+ *  - selectedfrmopts（自定义表单）和 selectedOnefrmopts（单表单模式）按 source 字段分别同步，
+ *    保证两个选择器互斥显示对应表单。
+ */
+function syncSelectedToFormList() {
+  selectedfrmopts.value = buildSelectedFromFormList('custom');
+  selectedOnefrmopts.value = buildSelectedFromFormList('one');
+}
+
+const stepDefaultFormList = reactive<Record<string, any[]>>({});
+
+/**
+
+ * 遍历所有步骤，构建每个步骤的默认表单及其字段列表，供数据源/数据存储的步骤→表单→字段三级联动使用。
+ */
+function initStepDefaultFormList() {
+  if (!props.stepList || !props.allFlowNodeData) return;
+
+  for (const step of props.stepList) {
+    const stepId = step.stepId;
+    const nodeData = props.allFlowNodeData[stepId];
+    if (!nodeData || !nodeData.form?.formList) continue;
+
+    const formArr = nodeData.form.formList;
+    const defaultFormArr: any[] = [];
+
+    for (let i = 0; i < formArr.length; i++) {
+      if (formArr[i].defaultForm) {
+        const defaultFormObj: any = {};
+        const key = `${formArr[i].formId}.${formArr[i].formVersion}`;
+        defaultFormObj['key'] = key;
+        defaultFormObj['label'] = formArr[i].formName;
+        defaultFormObj['fields'] = [];
+        const fields = formArr[i].fields;
+        if (fields) {
+          for (let j = 0; j < fields.length; j++) {
+            defaultFormObj['fields'].push({ label: fields[j].fieldName, value: fields[j].fieldId });
+          }
+        }
+        defaultFormArr.push(defaultFormObj);
+      }
+    }
+
+    if (defaultFormArr.length > 0) {
+      stepDefaultFormList[stepId] = defaultFormArr;
+    } else {
+
+      stepDefaultFormList[stepId] = [{ value: '', label: '', fields: [] }];
+    }
+  }
+}
+
+const defaultType = ref<number>(1);
+
+// 当前"组件属性设置"字段表格所对应的表单 formId。点哪个表单行就刷新哪个表单的字段。
+const activeFormId = ref<string>('');
+
+// naive-ui 的 row-props 期望 Vue 3 渲染函数写法 onClick（驼峰），
+// 用 Vue 2 的 { on: { click } } 会被当成普通属性输出 <tr on="[object Object]">，事件不会注册。
+function formRowClick(record: FormListItem) {
+  return {
+    onClick: (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      if (target.nodeName === 'INPUT') {
+        const inputEl = target as HTMLInputElement;
+        if (inputEl.name === 'defaultForm') {
+          setDefaultForm(record.formId, record.defaultForm, record.type);
+        } else if (inputEl.name === 'hideForm') {
+          setHideForm(record.formId, record.hide);
+        } else if (inputEl.name === 'hideFormBorder') {
+          setHideFormBorder(record.formId, record.hideFormBorder);
+        }
+      } else if (target.nodeName === 'A') {
+        const anchorEl = target as HTMLAnchorElement;
+        if (anchorEl.name === 'deleteForm') {
+          removeForm(record.formId);
+        } else if (anchorEl.name === 'editForm') {
+          window.open('/avue/dataForm?formId=' + record.formId);
+        } else if (anchorEl.name === 'viewForm') {
+          window.open('/avue/savePreview?formId=' + record.formId + '&preview=true&version=' + record.formVersion);
+        } else if (anchorEl.name === 'reLoadFomrFields') {
+          reloadFormFields(record);
+        }
+      } else {
+        // 点行空白处：切换 activeFormId 并刷新下方"组件属性设置"字段
+        defaultType.value = Number(record.type) || record.type;
+        activeFormId.value = record.formId;
+        // 【关键修复 - 切换不同行时保留用户已做的字段配置】
+        // 之前无条件 getFormFieldData() → 后端原始数据覆盖本地编辑。
+        // 现在：如果目标表单的 fields 已经有内容（已加载过），直接复用，
+        // 字段配置（attriSet / dataSource 等）就不会被清空。
+        // 只有 fields 为空（或没这个表单）时才请求后端。
+        const target = formListData.value.find(f => f.formId === record.formId);
+        if (target && Array.isArray(target.fields) && target.fields.length > 0) {
+          // 命中本地缓存：直接把 target.fields 引用同步到 formColumnData，
+          // 让下方表格展示该表单的字段（用户配置全部保留）
+          formColumnData.value = target.fields;
+        } else {
+          // 未命中：清空后异步拉后端
+          formColumnData.value = [];
+          getFormFieldData(record.formId, record.formVersion);
+        }
+      }
+    }
+  };
+}
+
+// 给"当前激活"行加高亮样式，与下方"组件属性设置"表格联动。
+function formRowClassName(row: FormListItem) {
+  if (row.formId === activeFormId.value) return 'form-row-active';
+  return '';
+}
+
+const stepFormFieldDataSourceList = reactive<{ stepList: any[]; formList: any[]; formFieldList: any[] }>({
+  stepList: [],
+  formList: [],
+  formFieldList: []
+});
+
+// 字段联动弹窗引用
+const formFieldAttriLinkModal = ref<any>(null);
+
+const spliceStepFormModal = ref<any>(null);
+
+const setUploadFileStorageModal = ref<any>(null);
+
+const setDataSourceDatabaseModal = ref<any>(null);
+
+const processSetExcelModal = ref<any>(null);
+
+const linkExpressionModal = ref<any>(null);
+
+const databaseConnectionModal = ref<any>(null);
+
+// 当前正在编辑的数据存储配置（用于展开行渲染）
+const currentEditingRecord = ref<FormFieldItem | null>(null);
+
+// 当前正在编辑数据库连接的字段索引（用于handleDatabaseConnectionConfirm回调）
+const formColumnIndex = ref<number>(-1);
+
+// ==================== 数据存储表格列定义 ====================
+
+/**
+ * 获取数据存储列定义
+
+ */
+function getDataStorageColumns(parentRecord: FormFieldItem) {
+  const isDynamic = parentRecord.fieldType === 'dynamic';
+  return [
+    {
+      title: '#',
+      width: 50,
+      key: 'serial',
+      render: (_rowData: any, _rowIndex: number) => _rowIndex + 1
+    },
+    {
+      title: '存储条件',
+      key: 'operator',
+      width: 850,
+      render: (rowData: DataStorageItem, rowIndex: number) => {
+        return renderStorageOperator(rowData, rowIndex, parentRecord);
+      }
+    },
+    {
+      title: '存储类型',
+      key: 'storageValType',
+      width: 100,
+      render: (rowData: DataStorageItem, rowIndex: number) => {
+        return renderStorageType(rowData, rowIndex, parentRecord);
+      }
+    },
+    {
+      title: '重写值',
+      key: 'rewrite',
+      width: 100,
+      render: (rowData: DataStorageItem) => {
+        return h(NCheckbox, {
+          checked: rowData.rewrite,
+          onUpdateChecked: (val: boolean) => { rowData.rewrite = val; }
+        });
+      }
+    },
+
+    {
+      key: 'saveTableTitle',
+      width: 100,
+      render: (rowData: DataStorageItem) => {
+        if (!isDynamic) return null;
+        return h(NCheckbox, {
+          checked: rowData.saveTableTitle,
+          onUpdateChecked: (val: boolean) => { rowData.saveTableTitle = val; }
+        });
+      }
+    },
+    {
+      title: '存储地址',
+      key: 'storageAddress',
+      width: 380,
+      render: (rowData: DataStorageItem, rowIndex: number) => {
+        return renderStorageAddress(rowData, rowIndex, parentRecord);
+      }
+    }
+  ];
+}
+
+// ==================== 展开行渲染 ====================
+
+/** 展开行渲染函数 */
+/**
+ * 展开行渲染 - 显示数据存储子表格
+
+ * naive-ui NDataTable expandable.expandedRowRender 签名: (data: { key, row }) => VNode
+ * 注意：不能返回函数，必须直接返回 VNode，否则子表格为空。
+ */
+function expandedRowRender({ row: record }: { key: any; row: FormFieldItem }) {
+  // 初始化数据存储（确保有默认值）
+  if (!record.dataStorage || !(record.dataStorage instanceof Array)) {
+    record.dataStorage = [createEmptyDataStorage()];
+  }
+
+  return h(NDataTable, {
+    columns: getDataStorageColumns(record),
+    data: record.dataStorage,
+    pagination: false,
+    size: 'small',
+    border: true,
+    rowKey: (_row: any, index: number) => index,
+    style: { margin: '0' }
+  });
+}
+
+/** 创建空的数据存储配置 */
+function createEmptyDataStorage(): DataStorageItem {
+  return {
+    stepId: '',
+    stepFormId: '',
+    stepFormFieldId: '',
+    formList: [],
+    formFieldList: [],
+    operator: '',
+    valType: '',
+    fixedValOne: '',
+    fixedValTwo: '',
+    cellValOne: '',
+    cellValTwo: '',
+    storageValType: 'text',
+    rewrite: false,
+    storageAddress: '',
+    saveTableTitle: false,
+    fieldColumns: [{ fieldId: undefined, column: '', storageValType: 'text' }]
+  };
+}
+
+// ==================== 表单列表表格列定义 ====================
+
+const formColumnList = [
+  {
+    title: '#',
+    width: 60,
+    key: 'serial',
+    render: (_rowData: any, rowIndex: number) => rowIndex + 1
+  },
+  {
+    title: '表单名称',
+    key: 'formName',
+    width: 150,
+    render: (rowData: FormListItem) => {
+      return h(NInput, {
+        value: rowData.formName,
+        onUpdateValue: (val: string) => {
+          rowData.formName = val;
+          syncFormListToParent();
+        }
+      });
+    }
+  },
+  {
+    title: '版本',
+    key: 'formVersion',
+    width: 100,
+    render: (rowData: FormListItem) => {
+      if (Number(rowData.type) === 1) {
+        const versionOptions = formVersionList[rowData.formId] || [];
+        return h(NSelect, {
+          style: { width: '65%' },
+          size: 'small',
+          options: versionOptions,
+          value: rowData.formVersion,
+          onUpdateValue: (val: string) => changeFormVersion(rowData.formId, val)
+        });
+      }
+      return rowData.formVersion || '-';
+    }
+  },
+  {
+    title: '共享步骤',
+    key: 'shareStepName',
+    width: 120
+  },
+  {
+    title: '默认表单',
+    key: 'defaultForm',
+    width: 400,
+
+    className: 'col-default-form',
+    render: (rowData: FormListItem) => {
+      return h('div', {
+        style: {
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          whiteSpace: 'normal',
+          gap: '4px'
+        }
+      }, [
+        h(NCheckbox, {
+          checked: rowData.defaultForm,
+          name: 'defaultForm',
+          onUpdateChecked: (val: boolean) => setDefaultForm(rowData.formId, val, rowData.type)
+        }, { default: () => '默认表单 ' }),
+        h(NCheckbox, {
+          checked: rowData.hide,
+          name: 'hideForm',
+          onUpdateChecked: (val: boolean) => setHideForm(rowData.formId, val)
+        }, { default: () => '不显示表单 ' }),
+        h(NCheckbox, {
+          checked: rowData.hideFormBorder,
+          name: 'hideFormBorder',
+          onUpdateChecked: (val: boolean) => setHideFormBorder(rowData.formId, val)
+        }, { default: () => '已办查看表单，无边框' })
+      ]);
+    }
+  },
+  {
+    title: '操作',
+    key: 'action',
+    width: 250,
+    render: (rowData: FormListItem) => {
+      const actions = [];
+
+      actions.push(
+        h('a', {
+          name: 'deleteForm',
+          style: { marginRight: '8px', cursor: 'pointer' },
+          onClick: () => removeForm(rowData.formId)
+        }, '移除')
+      );
+
+      // 【根治】不再依赖本地 allFormEditFlag（reloadPage 后会重置为 {}）
+      // 只要有 formId 就允许编辑，避免保存后按钮消失。
+      // 后端权限拦截由 openFormDesigner 自己处理。
+      if (rowData.formId) {
+        actions.push(
+          h('a', {
+            name: 'editForm',
+            style: { marginRight: '8px', cursor: 'pointer' },
+            onClick: () => editForm(rowData)
+          }, '编辑')
+        );
+      }
+
+      // 【根治】用 Number() 兼容 type 字段（后端可能反序列化为 number/string）
+      if (Number(rowData.type) === 1) {
+        actions.push(
+          h('a', {
+            name: 'viewForm',
+            style: { marginRight: '8px', cursor: 'pointer' },
+            onClick: () => previewForm(rowData)
+          }, '预览')
+        );
+
+        actions.push(
+          h('a', {
+            name: 'reLoadFomrFields',
+            style: { cursor: 'pointer' },
+            onClick: () => reloadFormFields(rowData)
+          }, '重新加载表单组件')
+        );
+      }
+
+      return h('span', {}, actions);
+    }
+  }
+];
+
+// ==================== 表单字段列表表格列定义 ====================
+
+const formFieldListColumns = [
+  {
+    title: '#',
+    key: 'serial',
+    width: 50,
+    render: (_rowData: any, rowIndex: number) => rowIndex + 1
+  },
+  {
+    title: '字段名称',
+    key: 'fieldName',
+    width: 120
+  },
+  {
+    title: '属性设置',
+    key: 'attriSet',
+    width: 700,
+    render: (rowData: FormFieldItem) => {
+      return renderAttriSet(rowData);
+    }
+  },
+  {
+    title: '设置链接',
+    key: 'link',
+    width: 100,
+    render: (rowData: FormFieldItem) => {
+      if (rowData.fieldType !== 'dynamic') {
+        return h('div', {}, [
+          h('a', {
+            style: { marginRight: '8px', cursor: 'pointer' },
+            onClick: () => setAttriLink(rowData.fieldId, rowData.link)
+          }, '设置'),
+          h('a', {
+            style: { marginLeft: '5px', cursor: 'pointer' },
+            onClick: () => clearAttriLink(rowData.fieldId)
+          }, '清除')
+        ]);
+      }
+      return null;
+    }
+  },
+  {
+    title: '初始数据来源',
+    key: 'initDataSource',
+    width: 680,
+    render: (rowData: FormFieldItem, rowIndex: number) => {
+      return renderInitDataSource(rowData, rowIndex);
+    }
+  },
+  {
+    title: '数据存储',
+    key: 'dataStorage',
+    width: 100,
+    render: (rowData: FormFieldItem) => {
+      return h('span', {
+        style: { cursor: 'pointer', color: '#18a058' },
+        onClick: () => dataStorageChild(rowData)
+      }, '设置');
+    }
+  },
+
+  // naive-ui 的 NDataTable 需要一个 type:'expand' 列才会渲染 "+" 按钮并触发 expandable.expandedRowRender
+  {
+    type: 'expand',
+    width: 40,
+    renderExpand: () => null,
+    expandable: () => true
+  }
+];
+
+// ==================== 渲染函数 ====================
+
+/** 渲染属性设置列 */
+function renderAttriSet(record: FormFieldItem) {
+  const elements: any[] = [];
+  
+  if (record.fieldType !== 'dynamic') {
+    const radioValue = `${record.fieldId}#${record.attriSet}`;
+    
+    elements.push(
+      h(NRadioGroup, {
+        value: radioValue,
+        size: 'small',
+        onUpdateValue: (val: string) => {
+          const [fieldId, attri] = val.split('#');
+          setFormFieldAttri(fieldId, attri);
+        }
+      }, {
+        default: () => [
+          h(NRadio, { value: `${record.fieldId}#not` }, { default: () => '无' }),
+          h('span', { class: 'form-mgmt-color-cell' }, [
+            h(NColorPicker, {
+              size: 'small',
+              value: record.notColor,
+              showAlpha: true,
+              presets: predefineColors,
+              renderLabel: () => '',
+              onUpdateValue: (color: string) => { record.notColor = color; }
+            })
+          ]),
+          h(NRadio, { value: `${record.fieldId}#required` }, { default: () => '必填' }),
+          h('span', { class: 'form-mgmt-color-cell' }, [
+            h(NColorPicker, {
+              size: 'small',
+              value: record.requiredColor,
+              showAlpha: true,
+              presets: predefineColors,
+              renderLabel: () => '',
+              onUpdateValue: (color: string) => { record.requiredColor = color; }
+            })
+          ]),
+          h(NRadio, { value: `${record.fieldId}#readOnly` }, { default: () => '只读' }),
+          h('span', { class: 'form-mgmt-color-cell' }, [
+            h(NColorPicker, {
+              size: 'small',
+              value: record.readOnlyColor,
+              showAlpha: true,
+              presets: predefineColors,
+              renderLabel: () => '',
+              onUpdateValue: (color: string) => { record.readOnlyColor = color; }
+            })
+          ]),
+          h(NRadio, { value: `${record.fieldId}#secret` }, { default: () => '保密' }),
+          h(NRadio, { value: `${record.fieldId}#hidden` }, { default: () => '隐藏' })
+        ]
+      })
+    );
+
+    // 头部字段颜色选择器：紧跟在「列内容标记」后面
+    elements.push(
+      h('span', { class: 'form-mgmt-color-cell' }, [
+        h(NColorPicker, {
+          size: 'small',
+          value: record.headColor,
+          showAlpha: true,
+          presets: predefineColors,
+          renderLabel: () => '',
+          onUpdateValue: (color: string) => { record.headColor = color; }
+        })
+      ])
+    );
+
+    // 字段摘要 checkbox
+    elements.push(
+      h(NCheckbox, {
+        checked: record.abstract,
+        onUpdateChecked: (val: boolean) => { record.abstract = val; }
+      }, { default: () => '字段摘要' })
+    );
+
+    // 字段摘要颜色选择器
+    elements.push(
+      h('span', { class: 'form-mgmt-color-cell' }, [
+        h(NColorPicker, {
+          size: 'small',
+          value: record.abstractColor,
+          showAlpha: true,
+          presets: predefineColors,
+          renderLabel: () => '',
+          onUpdateValue: (color: string) => { record.abstractColor = color; }
+        })
+      ])
+    );
+  } else {
+    const radioValue = `${record.fieldId}#${record.attriSet}`;
+
+    elements.push(
+      h(NRadioGroup, {
+        value: radioValue,
+        size: 'small',
+        onUpdateValue: (val: string) => {
+          const [fieldId, attri] = val.split('#');
+          setFormFieldAttri(fieldId, attri);
+        }
+      }, {
+        default: () => [
+          h(NRadio, { value: `${record.fieldId}#addDelRow` }, { default: () => '可增删任意行' }),
+          h(NRadio, { value: `${record.fieldId}#delSelfRow` }, { default: () => '仅可增删本人行' }),
+          h(NRadio, { value: `${record.fieldId}#readOnlyRow` }, { default: () => '仅只读' })
+        ]
+      })
+    );
+  }
+  
+  return h('div', { class: 'form-mgmt-attri-row' }, elements);
+}
+
+/** 渲染初始数据来源列 */
+function renderInitDataSource(record: FormFieldItem, index: number) {
+  if (record.fieldType === 'upload') {
+    return renderUploadDataSource(record, index);
+  }
+  return renderNormalDataSource(record, index);
+}
+
+/** 渲染普通字段数据来源 */
+function renderNormalDataSource(record: FormFieldItem, index: number) {
+  const elements: any[] = [];
+  const dataSource = record.dataSource || {};
+  
+  elements.push(h('span', { style: { marginRight: '8px' } }, '默认值：'));
+  
+  elements.push(
+    h(NSelect, {
+      style: { width: '120px', marginRight: '8px' },
+      size: 'small',
+      placeholder: '选择值类型',
+      clearable: true,
+      options: record.fieldType === 'dynamic' ? dynamicDataSourceValueTypes.value : dataSourceValueTypes.value,
+      value: dataSource.valType,
+      onUpdateValue: (val: string) => changeFormDataSourceValueTypes(record.fieldId, val, index)
+    })
+  );
+  
+  if (dataSource.valType === 'fixedVal') {
+    elements.push(
+      h(NInput, {
+        style: { width: '340px', marginRight: '8px' },
+        size: 'small',
+        placeholder: '输入固定值',
+        value: dataSource.fixedVal || '',
+        onUpdateValue: (val: string) => { 
+          if (!record.dataSource) record.dataSource = {};
+          record.dataSource.fixedVal = val; 
+        }
+      })
+    );
+    elements.push(
+      h(NPopover, { trigger: 'hover' }, {
+        trigger: () => h(NIcon, { component: HelpCircleOutline, style: { color: '#08c', cursor: 'pointer' } }),
+        default: () => [
+          h('p', {}, '时间范围示例：["12:00:00","18:00:00"]'),
+          h('p', {}, '日期范围示例：["1999/01/01","1999/08/01"]'),
+          h('p', {}, '日期时间范围示例：["1999/01/01 12:00:00","1999/08/0118:00:00"]')
+        ]
+      })
+    );
+  }
+  
+  if (dataSource.valType === 'cellVal') {
+    elements.push(
+      h(NInput, {
+        style: { width: '340px', marginRight: '8px' },
+        size: 'small',
+        placeholder: '表格ID+sheet名称+单元格',
+        value: dataSource.cellVal || '',
+        onUpdateValue: (val: string) => {
+          if (!record.dataSource) record.dataSource = {};
+          record.dataSource.cellVal = val;
+        },
+        onKeyup: (e: KeyboardEvent) => getFieldExcelName(e, 'cellVal', dataSource.cellVal || '', index)
+      })
+    );
+    elements.push(
+      h(NPopover, { trigger: 'hover' }, {
+        trigger: () => h(NIcon, { component: HelpCircleOutline, style: { color: '#08c', cursor: 'pointer' } }),
+        default: () => [
+          h('p', {}, '示例：考勤统计表.xlsx.F000020!软件部员工考勤!C2'),
+          h('p', {}, '格式：[表格名称].[表格ID]![sheet名称]![单元格]'),
+          h('p', {}, '备注：写入表格ID加!，系统自动获取表格ID对应的表格名称')
+        ]
+      })
+    );
+  }
+  
+  if (dataSource.valType === 'database') {
+    elements.push(
+      h(NInput, {
+        style: { width: '340px', marginRight: '8px' },
+        size: 'small',
+        readonly: true,
+        placeholder: '选择业务及步骤',
+        value: dataSource.database?.name || '',
+        onClick: () => showDataBase(index, record, 'defaultValue')
+      })
+    );
+  }
+  
+  if (dataSource.valType === 'column') {
+    elements.push(
+      h(NInput, {
+        style: { width: '340px', marginRight: '8px' },
+        size: 'small',
+        readonly: true,
+        placeholder: '表格ID+sheet名称+列名',
+        value: dataSource.column || '',
+        onClick: () => showPocssModal(index, record, 'column')
+      })
+    );
+
+    elements.push(
+      h(NPopover, { trigger: 'hover' }, {
+        trigger: () => h(NIcon, { component: HelpCircleOutline, style: { marginLeft: '5px', fontSize: '14px', color: '#08c' } }),
+        default: () => [
+          h('p', {}, '无筛选条件示例：考勤统计表.xlsx.F000020!软件部员工考勤!C2:E5'),
+          h('p', {}, '有筛选条件示例：考勤统计表.xlsx.F000020!软件部员工考勤!C2:E5!C#in[11,13]:E#nin[333]'),
+          h('p', {}, '格式：[表格名称].[表格ID]![sheet名称]![开始列号:结束列号]![数据列]#[运算符][运算值1,运算值2,...]:[数据列]#[运算符][运算值1,运算值2,...]'),
+          h('p', {}, '备注：1、写入表格ID加!，系统自动获取表格ID对应的表格名称'),
+          h('p', {}, '2、运算符：in(包含),nin(不包含)'),
+          h('p', {}, '3、多个筛选条件用英文冒号隔开'),
+          h('p', {}, '4、多个运算值用英文逗号隔开')
+        ]
+      })
+    );
+
+    elements.push(
+      h('span', { style: { display: 'inline', cursor: 'pointer' } }, [
+        h(NIcon, {
+          component: CheckmarkCircleOutline,
+          style: { marginLeft: '5px', color: '#18a058' },
+          onClick: () => validateColumnVal(dataSource.column)
+        })
+      ])
+    );
+  }
+  
+  if (dataSource.valType === 'formComponent') {
+    elements.push(
+      h(NSelect, {
+        style: { width: '120px', marginRight: '8px' },
+        size: 'small',
+        placeholder: '选择步骤',
+        clearable: true,
+        options: stepFormFieldDataSourceList.stepList,
+        value: dataSource.stepId,
+        onUpdateValue: (val: string) => changeDataSourceStep(val, index, false)
+      })
+    );
+    elements.push(
+      h(NSelect, {
+        style: { width: '120px', marginRight: '8px' },
+        size: 'small',
+        placeholder: '选择表单',
+        clearable: true,
+        options: stepFormFieldDataSourceList.formList,
+        value: dataSource.formId,
+        onUpdateValue: (val: string) => { 
+          if (!record.dataSource) record.dataSource = {};
+          record.dataSource.formId = val; 
+        }
+      })
+    );
+    elements.push(
+      h(NSelect, {
+        style: { width: '100px', marginRight: '8px' },
+        size: 'small',
+        placeholder: '选择组件',
+        clearable: true,
+        options: stepFormFieldDataSourceList.formFieldList,
+        value: dataSource.formFieldId,
+        onUpdateValue: (val: string) => { 
+          if (!record.dataSource) record.dataSource = {};
+          record.dataSource.formFieldId = val; 
+        }
+      })
+    );
+  }
+  
+  if (dataSource.valType === 'sql') {
+
+    elements.push(
+      h('span', { style: { marginRight: '8px' } }, '设置连接：')
+    );
+    elements.push(
+      h(NInput, {
+        style: { width: '200px', marginRight: '8px' },
+        size: 'small',
+        readonly: true,
+        placeholder: '点击设置',
+        value: dataSource.databaseConnectionConfig?.database || '',
+        onClick: () => showConfigModal(index, record)
+      })
+    );
+    elements.push(
+      h(NInput, {
+        style: { width: '340px', marginRight: '8px' },
+        size: 'small',
+        placeholder: '输入sql语句',
+        value: dataSource.sql || '',
+        onUpdateValue: (val: string) => { 
+          if (!record.dataSource) record.dataSource = {};
+          record.dataSource.sql = val; 
+        }
+      })
+    );
+  }
+  
+  if (dataSource.valType === 'Interface') {
+    elements.push(
+      h(NInput, {
+        style: { width: '340px', marginRight: '8px' },
+        size: 'small',
+        placeholder: '输入接口值',
+        value: dataSource.Interface || '',
+        onUpdateValue: (val: string) => { 
+          if (!record.dataSource) record.dataSource = {};
+          record.dataSource.Interface = val; 
+        }
+      })
+    );
+  }
+  
+  if (dataSource.valType && dataSource.valType !== 'not') {
+    elements.push(
+      h(NPopconfirm, {
+        onPositiveClick: () => changeFormDataSourceValueTypes(record.fieldId, 'not', index)
+      }, {
+        trigger: () => h(NIcon, {
+          component: RemoveCircleOutline,
+          style: { color: 'red', cursor: 'pointer', marginLeft: '5px' }
+        }),
+        default: () => '确认要清空表达式吗？'
+      })
+    );
+  }
+  
+  elements.push(h('br'));
+
+  if (['radio', 'checkbox', 'select', 'cascader', 'tree'].includes(record.fieldType)) {
+    // 只有「数据项」存在时才需要换行；br 会自然把"数据项"放到下一行
+  } else {
+    // 没有数据项时，把上面的 br 弹出（不要多余空行）
+    elements.pop();
+  }
+
+  if (['radio', 'checkbox', 'select', 'cascader', 'tree'].includes(record.fieldType)) {
+    elements.push(
+      h('span', { style: { marginRight: '8px', marginTop: '5px', display: 'inline-block' } }, '数据项：')
+    );
+    elements.push(
+      h(NInput, {
+        style: { width: '340px', marginTop: '5px' },
+        size: 'small',
+        readonly: true,
+        placeholder: '选择数据项',
+        value: record.dicData || '',
+        onClick: () => showPocssModal(index, record, 'dicData')
+      })
+    );
+
+    elements.push(
+      h(NPopover, { trigger: 'hover' }, {
+        trigger: () => h(NIcon, { component: HelpCircleOutline, style: { marginLeft: '5px', fontSize: '14px', color: '#08c' } }),
+        default: () => [
+          h('p', {}, '无筛选条件示例：考勤统计表.xlsx.F000020!软件部员工考勤!C2:E5'),
+          h('p', {}, '有筛选条件示例：考勤统计表.xlsx.F000020!软件部员工考勤!C2:E5!C#in[11,13]:E#nin[333]'),
+          h('p', {}, '格式：[表格名称].[表格ID]![sheet名称]![开始列号:结束列号]![数据列]#[运算符][运算值1,运算值2,...]:[数据列]#[运算符][运算值1,运算值2,...]'),
+          h('p', {}, '备注：1、写入表格ID加!，系统自动获取表格ID对应的表格名称'),
+          h('p', {}, '2、运算符：in(包含),nin(不包含)'),
+          h('p', {}, '3、多个筛选条件用英文冒号隔开'),
+          h('p', {}, '4、多个运算值用英文逗号隔开')
+        ]
+      })
+    );
+
+    elements.push(
+      h('span', { style: { display: 'inline', cursor: 'pointer' } }, [
+        h(NIcon, {
+          component: CheckmarkCircleOutline,
+          style: { marginLeft: '5px', color: '#18a058' },
+          onClick: () => validateColumnVal(record.dicData)
+        })
+      ])
+    );
+
+    elements.push(
+      h(NPopconfirm, {
+        onPositiveClick: () => clearFormFieldDicData(index, record)
+      }, {
+        trigger: () => h(NIcon, {
+          component: RemoveCircleOutline,
+          style: { marginLeft: '5px', color: 'red', cursor: 'pointer' }
+        }),
+        default: () => '确认要清空表达式吗？'
+      })
+    );
+  }
+
+  return h('div', { class: 'form-mgmt-init-data-source' }, elements);
+}
+
+/** 渲染上传字段数据来源 */
+function renderUploadDataSource(record: FormFieldItem, index: number) {
+  const attach = record.attach || { storageTag: { name: '' }, chooseTag: { name: '' } };
+  
+  return h('div', { style: { lineHeight: '28px' } }, [
+    h('span', { style: { marginRight: '8px' } }, '存储标签：'),
+    h(NInput, {
+      style: { width: '340px', marginRight: '8px' },
+      size: 'small',
+      readonly: true,
+      placeholder: '设置附件的存储标签',
+      value: attach.storageTag?.name || '',
+      onClick: () => showAttachStorageTag(index, record, 'storageTag')
+    }),
+    h('br'),
+    h('span', { style: { marginRight: '8px', marginTop: '5px', display: 'inline-block' } }, '默认值标签：'),
+    h(NInput, {
+      style: { width: '340px', marginTop: '5px' },
+      size: 'small',
+      readonly: true,
+      placeholder: '设置附件的默认值标签',
+      value: attach.chooseTag?.name || '',
+      onClick: () => showAttachStorageTag(index, record, 'chooseTag')
+    })
+  ]);
+}
+
+/** 渲染存储条件列 */
+function renderStorageOperator(record: DataStorageItem, rowIndex: number, parentRecord: FormFieldItem) {
+  const elements: any[] = [];
+  
+  elements.push(h('span', {}, '当 '));
+  
+  elements.push(
+    h(NSelect, {
+      placeholder: '选择业务步骤',
+      style: { width: '100px', marginLeft: '10px' },
+      size: 'small',
+      options: stepFormFieldDataSourceList.stepList,
+      value: record.stepId,
+      clearable: true,
+      onUpdateValue: (val: string) => changeDataStorageStep(val, parentRecord, rowIndex, 1)
+    })
+  );
+  
+  elements.push(h('span', {}, ' 的 '));
+  
+  elements.push(
+    h(NSelect, {
+      placeholder: '选择表单',
+      style: { width: '120px', marginLeft: '10px' },
+      size: 'small',
+      options: record.formList || [],
+      value: record.stepFormId,
+      clearable: true,
+      onUpdateValue: (val: string) => changeDataStorageStepForm(record.stepId, val, parentRecord, rowIndex, 1)
+    })
+  );
+  
+  elements.push(h('span', {}, ' 的 '));
+  
+  elements.push(
+    h(NSelect, {
+      placeholder: '选择组件',
+      style: { width: '100px', marginLeft: '10px' },
+      size: 'small',
+      options: record.formFieldList || [],
+      value: record.stepFormFieldId,
+      clearable: true,
+      onUpdateValue: (val: string) => { record.stepFormFieldId = val; }
+    })
+  );
+  
+  elements.push(h('span', {}, ' 的值 '));
+  
+  elements.push(
+    h(NSelect, {
+      placeholder: '选择运算符',
+      style: { width: '100px', marginLeft: '10px' },
+      size: 'small',
+      options: operators.value,
+      value: record.operator,
+      clearable: true,
+      onUpdateValue: (val: string) => { record.operator = val; }
+    })
+  );
+  
+  elements.push(
+    h(NSelect, {
+      placeholder: '选择值类型',
+      style: { width: '120px' },
+      size: 'small',
+      options: dataStorageValueTypes.value,
+      value: record.valType,
+      clearable: true,
+      onUpdateValue: (val: string) => { record.valType = val; }
+    })
+  );
+  
+  if (record.operator === 'BETWEEN' && record.valType) {
+    elements.push(h('span', { style: { marginLeft: '10px' } }, ' 值1：'));
+    
+    if (record.valType === 'fixedVal') {
+      elements.push(
+        h(NInput, {
+          placeholder: '输入固定值',
+          style: { width: '220px' },
+          size: 'small',
+          value: record.fixedValOne || '',
+          onUpdateValue: (val: string) => { record.fixedValOne = val; }
+        })
+      );
+
+      elements.push(
+        h(NPopover, { trigger: 'hover' }, {
+          trigger: () => h(NIcon, { component: HelpCircleOutline, style: { fontSize: '14px', color: '#08c' } }),
+          default: () => [
+            h('p', {}, '日期格式：yyyy-MM-dd（2020-05-20）'),
+            h('p', {}, '日期时间格式(时)：yyyy-MM-dd HH（2020-05-20 14）'),
+            h('p', {}, '日期时间格式(时分)：yyyy-MM-dd HH:mm（2020-05-20 14:05）'),
+            h('p', {}, '日期时间格式(时分秒)：yyyy-MM-dd HH:mm:ss（2020-05-20 14:05:25）')
+          ]
+        })
+      );
+    }
+    
+    if (record.valType === 'cellVal') {
+      elements.push(
+        h(NInput, {
+          placeholder: '表格ID+sheet名称+单元格',
+          style: { width: '220px' },
+          size: 'small',
+          value: record.cellValOne || '',
+          onUpdateValue: (val: string) => { record.cellValOne = val; },
+          onKeyup: (e: KeyboardEvent) => getFieldDataStorageExcelName(e, record.cellValOne || '', parentRecord, rowIndex, 'cellValOne')
+        })
+      );
+
+      elements.push(
+        h('span', { style: { display: 'inline' } }, [
+          h(NIcon, {
+            component: CheckmarkCircleOutline,
+            style: { marginLeft: '5px', cursor: 'pointer', color: '#18a058' },
+            onClick: () => validateCellVal(record.cellValOne)
+          })
+        ])
+      );
+    }
+    
+    if (record.valType === 'formComponent') {
+      elements.push(
+        h(NSelect, {
+          placeholder: '选择步骤',
+          style: { width: '120px' },
+          size: 'small',
+          options: stepFormFieldDataSourceList.stepList,
+          value: record.stepIdOne || '',
+          clearable: true,
+          onUpdateValue: (val: string) => changeDataStorageStep(val, parentRecord, rowIndex, 2)
+        })
+      );
+      elements.push(
+        h(NSelect, {
+          placeholder: '选择表单',
+          style: { width: '120px' },
+          size: 'small',
+          options: record.formOneList || [],
+          value: record.formIdOne || '',
+          clearable: true,
+          onUpdateValue: (val: string) => changeDataStorageStepForm(record.stepIdOne, val, parentRecord, rowIndex, 2)
+        })
+      );
+      elements.push(
+        h(NSelect, {
+          placeholder: '选择组件',
+          style: { width: '100px' },
+          size: 'small',
+          options: record.formFieldOneList || [],
+          value: record.formFieldIdOne || '',
+          clearable: true,
+          onUpdateValue: (val: string) => { record.formFieldIdOne = val; }
+        })
+      );
+    }
+    
+    elements.push(h('br'));
+    elements.push(h('span', { style: { marginLeft: '60px' } }, ' 与 值2：'));
+    
+    if (record.valType === 'fixedVal') {
+      elements.push(
+        h(NInput, {
+          placeholder: '输入固定值',
+          style: { width: '220px', marginTop: '5px' },
+          size: 'small',
+          value: record.fixedValTwo || '',
+          onUpdateValue: (val: string) => { record.fixedValTwo = val; }
+        })
+      );
+
+      elements.push(
+        h(NPopover, { trigger: 'hover' }, {
+          trigger: () => h(NIcon, { component: HelpCircleOutline, style: { fontSize: '14px', color: '#08c' } }),
+          default: () => [
+            h('p', {}, '日期格式：yyyy-MM-dd（2020-05-20）'),
+            h('p', {}, '日期时间格式(时)：yyyy-MM-dd HH（2020-05-20 14）'),
+            h('p', {}, '日期时间格式(时分)：yyyy-MM-dd HH:mm（2020-05-20 14:05）'),
+            h('p', {}, '日期时间格式(时分秒)：yyyy-MM-dd HH:mm:ss（2020-05-20 14:05:25）')
+          ]
+        })
+      );
+    }
+    
+    if (record.valType === 'cellVal') {
+      elements.push(
+        h(NInput, {
+          placeholder: '表格ID+sheet名称+单元格',
+          style: { width: '220px', marginTop: '5px' },
+          size: 'small',
+          value: record.cellValTwo || '',
+          onUpdateValue: (val: string) => { record.cellValTwo = val; },
+          onKeyup: (e: KeyboardEvent) => getFieldDataStorageExcelName(e, record.cellValTwo || '', parentRecord, rowIndex, 'cellValTwo')
+        })
+      );
+
+      elements.push(
+        h('span', { style: { display: 'inline' } }, [
+          h(NIcon, {
+            component: CheckmarkCircleOutline,
+            style: { marginLeft: '5px', cursor: 'pointer', color: '#18a058' },
+            onClick: () => validateCellVal(record.cellValTwo)
+          })
+        ])
+      );
+    }
+    
+    if (record.valType === 'formComponent') {
+      elements.push(
+        h(NSelect, {
+          placeholder: '选择步骤',
+          style: { width: '120px', marginTop: '3px' },
+          size: 'small',
+          options: stepFormFieldDataSourceList.stepList,
+          value: record.stepIdTwo || '',
+          clearable: true,
+          onUpdateValue: (val: string) => changeDataStorageStep(val, parentRecord, rowIndex, 3)
+        })
+      );
+      elements.push(
+        h(NSelect, {
+          placeholder: '选择表单',
+          style: { width: '120px' },
+          size: 'small',
+          options: record.formTwoList || [],
+          value: record.formIdTwo || '',
+          clearable: true,
+          onUpdateValue: (val: string) => changeDataStorageStepForm(record.stepIdTwo, val, parentRecord, rowIndex, 3)
+        })
+      );
+      elements.push(
+        h(NSelect, {
+          placeholder: '选择组件',
+          style: { width: '100px' },
+          size: 'small',
+          options: record.formFieldTwoList || [],
+          value: record.formFieldIdTwo || '',
+          clearable: true,
+          onUpdateValue: (val: string) => { record.formFieldIdTwo = val; }
+        })
+      );
+    }
+    
+    elements.push(h('span', { style: { marginLeft: '5px' } }, ' 之间 '));
+  } else if (record.valType) {
+    if (record.valType === 'fixedVal') {
+      elements.push(
+        h(NInput, {
+          placeholder: '输入固定值',
+          style: { width: '220px', marginLeft: '10px' },
+          size: 'small',
+          value: record.fixedValOne || '',
+          onUpdateValue: (val: string) => { record.fixedValOne = val; }
+        })
+      );
+
+      elements.push(
+        h(NPopover, { trigger: 'hover' }, {
+          trigger: () => h(NIcon, { component: HelpCircleOutline, style: { fontSize: '14px', color: '#08c' } }),
+          default: () => [
+            h('p', {}, '日期格式：yyyy-MM-dd（2020-05-20）'),
+            h('p', {}, '日期时间格式(时)：yyyy-MM-dd HH（2020-05-20 14）'),
+            h('p', {}, '日期时间格式(时分)：yyyy-MM-dd HH:mm（2020-05-20 14:05）'),
+            h('p', {}, '日期时间格式(时分秒)：yyyy-MM-dd HH:mm:ss（2020-05-20 14:05:25）')
+          ]
+        })
+      );
+    }
+    
+    if (record.valType === 'cellVal') {
+      elements.push(
+        h(NInput, {
+          placeholder: '表格ID+sheet名称+单元格',
+          style: { width: '220px', marginLeft: '10px' },
+          size: 'small',
+          value: record.cellValOne || '',
+          onUpdateValue: (val: string) => { record.cellValOne = val; },
+          onKeyup: (e: KeyboardEvent) => getFieldDataStorageExcelName(e, record.cellValOne || '', parentRecord, rowIndex, 'cellValOne')
+        })
+      );
+
+      elements.push(
+        h('span', { style: { display: 'inline' } }, [
+          h(NIcon, {
+            component: CheckmarkCircleOutline,
+            style: { marginLeft: '5px', cursor: 'pointer', color: '#18a058' },
+            onClick: () => validateCellVal(record.cellValOne)
+          })
+        ])
+      );
+    }
+
+    if (record.valType === 'formComponent') {
+      elements.push(
+        h(NSelect, {
+          placeholder: '选择步骤',
+          style: { width: '120px', marginLeft: '10px' },
+          size: 'small',
+          options: stepFormFieldDataSourceList.stepList,
+          value: record.stepIdOne || '',
+          clearable: true,
+          onUpdateValue: (val: string) => changeDataStorageStep(val, parentRecord, rowIndex, 2)
+        })
+      );
+      elements.push(
+        h(NSelect, {
+          placeholder: '选择表单',
+          style: { width: '120px' },
+          size: 'small',
+          options: record.formOneList || [],
+          value: record.formIdOne || '',
+          clearable: true,
+          onUpdateValue: (val: string) => changeDataStorageStepForm(record.stepIdOne, val, parentRecord, rowIndex, 2)
+        })
+      );
+      elements.push(
+        h(NSelect, {
+          placeholder: '选择组件',
+          style: { width: '100px' },
+          size: 'small',
+          options: record.formFieldOneList || [],
+          value: record.formFieldIdOne || '',
+          clearable: true,
+          onUpdateValue: (val: string) => { record.formFieldIdOne = val; }
+        })
+      );
+    }
+  }
+  
+  if (parentRecord.fieldType === 'dynamic') {
+    elements.push(h('br'));
+    elements.push(h('span', { style: { marginTop: '10px', display: 'inline-block' } }, '设置子表单组件与列的关系'));
+    elements.push(h('br'));
+    
+    record.fieldColumns.forEach((col, colIdx) => {
+      elements.push(h('span', {}, ' 将 '));
+      
+      elements.push(
+        h(NSelect, {
+          placeholder: '选择子表单组件',
+          style: { width: '200px', paddingTop: '5px' },
+          size: 'small',
+          options: dynamicChildrens.value,
+          value: col.fieldId,
+          clearable: true,
+          onUpdateValue: (val: string) => {
+            col.fieldId = val;
+            changeDynamicCol();
+          }
+        })
+      );
+      
+      elements.push(h('span', {}, ' 的数据存储到 '));
+      
+      elements.push(
+        h(NInput, {
+          placeholder: '列名',
+          style: { width: '50px', paddingTop: '5px' },
+          size: 'small',
+          value: col.column,
+          onUpdateValue: (val: string) => {
+            col.column = val;
+            changeDynamicCol();
+          }
+        })
+      );
+      
+      elements.push(h('span', {}, ' 列 '));
+
+      elements.push(
+        h(NPopover, { trigger: 'hover' }, {
+          trigger: () => h(NIcon, { component: HelpCircleOutline, style: { fontSize: '14px', color: '#08c' } }),
+          default: () => h('p', {}, '列名是指excel文件中的具体列名，如：A、B、C等')
+        })
+      );
+
+      elements.push(
+        h('span', {
+          style: { marginLeft: '5px', cursor: 'pointer', color: '#1890ff' },
+          onClick: () => copyChangeDynamicCol(record.fieldColumns, colIdx)
+        }, '+')
+      );
+      
+      if (record.fieldColumns.length > 1) {
+
+        elements.push(
+          h('span', {
+            style: { marginLeft: '5px', cursor: 'pointer', color: 'red' },
+            onClick: () => deleteChangeDynamicCol(record.fieldColumns, colIdx)
+          }, '-')
+        );
+      }
+      
+      elements.push(h('br'));
+    });
+  }
+  
+  return h('div', { style: { lineHeight: '28px' } }, elements);
+}
+
+/** 渲染存储类型列 */
+function renderStorageType(record: DataStorageItem, rowIndex: number, parentRecord: FormFieldItem) {
+  if (parentRecord.fieldType === 'dynamic') {
+    return h('div', { style: { paddingTop: '12px' } }, [
+      h('br'),
+      ...record.fieldColumns.map((col, colIndex) => [
+        h(NSelect, {
+          key: `${rowIndex}-${colIndex}`,
+          placeholder: '选择存储类型',
+          style: { width: '100px', marginTop: '5px' },
+          size: 'small',
+          options: storageValTypeList.value,
+          value: col.storageValType,
+          onUpdateValue: (val: string) => {
+            col.storageValType = val;
+          }
+        }),
+        h('br', { key: `br-${rowIndex}-${colIndex}` })
+      ])
+    ]);
+  }
+  
+  return h(NSelect, {
+    placeholder: '选择存储类型',
+    style: { width: '100px' },
+    size: 'small',
+    options: storageValTypeList.value,
+    value: record.storageValType,
+    onUpdateValue: (val: string) => {
+      record.storageValType = val;
+    }
+  });
+}
+
+/** 渲染存储地址列 */
+function renderStorageAddress(record: DataStorageItem, rowIndex: number, parentRecord: FormFieldItem) {
+  const elements: any[] = [];
+
+  const placeholder = parentRecord.fieldType === 'dynamic'
+    ? '表格ID+sheet名称+开始行号'
+    : '表格ID+sheet名称+列名+开始行号';
+
+  const parentIndex = formColumnData.value.findIndex(f => f.fieldId === parentRecord.fieldId);
+
+  elements.push(
+    h(NInput, {
+      placeholder,
+      style: { width: '270px' },
+      size: 'small',
+      value: record.storageAddress || '',
+      onUpdateValue: (val: string) => { record.storageAddress = val; },
+      onKeyup: (e: KeyboardEvent) => getFieldDataStorageExcelName(e, record.storageAddress || '', parentRecord, rowIndex, 'storageAddress')
+    })
+  );
+  
+  elements.push(
+    h(NPopover, { trigger: 'hover' }, {
+      trigger: () => h(NIcon, { component: HelpCircleOutline, style: { color: '#08c', cursor: 'pointer' } }),
+      default: () => {
+        if (parentRecord.fieldType === 'dynamic') {
+          return [
+            h('p', {}, '示例：考勤统计表.xlsx.F000020!软件部员工考勤!2'),
+            h('p', {}, '格式：[文件名].[文件ID]![sheet]![开始行]')
+          ];
+        }
+        return [
+          h('p', {}, '示例：考勤统计表.xlsx.F000020!软件部员工考勤!C!2'),
+          h('p', {}, '格式：[文件名].[文件ID]![sheet]![指定列]![开始行]')
+        ];
+      }
+    })
+  );
+  
+  elements.push(
+    h(NIcon, {
+      component: AddCircleOutline,
+      style: { marginLeft: '5px', cursor: 'pointer' },
+      onClick: () => copyFormDataStorage(parentIndex)
+    })
+  );
+  
+  if (parentRecord.dataStorage && parentRecord.dataStorage.length > 1) {
+    elements.push(
+      h(NIcon, {
+        component: RemoveCircleOutline,
+        style: { marginLeft: '5px', color: 'red', cursor: 'pointer' },
+        onClick: () => deleteFormDataStorage(parentIndex, rowIndex)
+      })
+    );
+  }
+  
+  return h('div', {}, elements);
+}
+
+// ==================== 方法定义 ====================
+
+// 【修复】Vue 3 <script setup> 编译器会把模板里 setup 暴露的 ref 静态 unwrap，
+// 因此事件回调中写 `shareStepObj.value = val` 会被错误地编译为
+// `shareStepObj.value.value = val`（先 unwrap 一次再 .value），运行时
+// shareStepObj.value 是 null 时就会抛 "Cannot set properties of null"。
+// 改用具名函数后，编译器只在模板里访问一次 ref，函数体内是纯 JS。
+function onShareStepUpdate(val: any) {
+  shareStepObj.value = val;
+  selectShareFormStep();
+}
+
+function selectShareFormStep() {
+  // ============================================================================
+  // 【共享步骤下拉的处理函数】
+  //
+  // 产品语义（与 ProductOwner 2026-07-15 ）：
+  //   "共享其他步骤的表单"是把源步骤的每张表单**整张快照**成本步骤的新表单，
+  //   追加到本步骤现有的表单集合里；表单与表单之间是独立个体，不做字段去重 / 合并。
+  //   共有四种情形：
+  //     · N=0, M=0 ：本步骤和源步骤都没表单 → 共享前后都是 0 张，no-op；
+  //     · N>0, M=0 ：源步骤没表单 → 共享 0 张，本步骤维持 N 张，no-op；
+  //     · N=0, M>0 ：本步骤原本空 → 共享源 M 张进来，本步骤变 M 张；
+  //     · N>0, M>0 ：本步骤原 defaultForm 保持不变，源 M 张全部 defaultForm=false
+  //                    追加到本步骤表单集合末尾，本步骤变 N+M 张。
+  //
+  //   默认表单"只能有一个"规则 + 优先级（按用户描述重排）：
+  //     ① 本步骤当前已经有 defaultForm=true 的表单 → 共享后的默认表单依然是它（源表单一律 false）；
+  //     ② 本步骤当前没有默认，但源步骤有 defaultForm=true 的表单 → 沿用源那张的 defaultForm=true；
+  //     ③ 本步骤当前没有默认，源步骤也没有 defaultForm=true 的表单 → 把**第一张**源表单
+  //        设为 defaultForm=true（约定俗成的兜底）。
+  //   以上优先级链保证"默认表单只能有一个"严格成立 —— 不论走哪一档，结果里都恰好
+  //   出现一张 defaultForm=true 的表单（或全 0 张即双方都没表单）。
+  //
+  //   共享的是"配置快照"不是运行时数据引用 —— 源步骤后续修改不会回灌。
+  //   源步骤的 formList / form 配置 / fields 不会被修改（不改原步骤的配置）。
+  //   本步骤用户在下方"组件属性设置"里的任何编辑只影响本步骤自己的字段副本
+  //   （"单独的设置以本地为准"）。
+  //
+  // 实现策略：
+  //   ① 取源表单列表 shareFormList；M=0 → no-op 直接 return（共享 0 张）；
+  //   ② 决定本步骤原表单里有没有 defaultForm=true 的，区分走 ①/②/③ 哪一档；
+  //   ③ 对源步骤的每一张表单做"整张深拷贝"（formId 改名加 shareStepId 前缀以避免
+  //      与本步骤原 formId 撞车；fields 整体复制，字段内的 dicData / dataSource.column
+  //      这些引用源步骤上下文的属性置空）；
+  //   ④ 按 ② 算出的目标 defaultForm 表单，给每张克隆决定 defaultForm；
+  //   ⑤ push 到 formListData；
+  //   ⑥ "组件属性设置"切到本次新出现的默认表单（若新增了默认），让用户立即看到；
+  //   ⑦ 同步给父组件。
+  //
+  // 【关于 __share_ref_*】selectShareFormStep 不再写入这种引用记录；但 syncFormListToParent
+  //   里的【保存契约】注释明确：已持久化的历史 __share_ref_* 记录必须保留 / 不被剥离。
+  // ============================================================================
+  if (!shareStepObj.value) return;
+
+  // 由于 NSelect 上加了 labelInValue，update:value 收到的是 {value, label} 对象（或兜底字符串）。
+  const obj = shareStepObj.value;
+  const shareStepId = typeof obj === 'string' ? obj : (obj?.value || obj?.key);
+  // 优先用 labelInValue 自带的 label，缺失时反查 shareFormStepList
+  const shareStepName = obj?.label
+    || (props.shareFormStepList || []).find((s: any) => (s.value || s.key) === shareStepId)?.label;
+
+  // ============================================================================
+  // 【Bug A 修复 2026-07-15】拦截"自己共享给自己"。
+  // 父组件 ProcessDefSet.setShareFormStepList 已经在当前步骤的 option 上加了
+  // disabled=true（UI 拦截点击），但 Naive UI 的 disabled 仅渲染层拦截，
+  // 不会阻止 update:value 回调触发 —— 键盘导航、命令式赋值、屏幕阅读器等
+  // 路径仍可绕过 disabled 选中"自己"。
+  // 若发生，会把本步骤的表单克隆成自己的克隆副本，formId 变成
+  // `share_<curStepId>_<origFormId>`，触发以下两类后果：
+  //   1. 数据自循环：克隆后的 formId 在切换步骤 → 切回 时被 watch formConfig 识别
+  //      为 formList 里的新条目，但 shareStepId === curStepId，会让"组件属性设置"
+  //      显示快照字段，UI 上看起来像"步骤自我复制了表单"，极难排查；
+  //   2. 后续保存路径里 shareStepId 自引用导致 ProcessDefSet 序列化时
+  //      形成 step → form → shareStepId → step 的环，潜在 NPE。
+  // 这里加防御性早 return：shareStepId 与 curStepId 相等 → 直接拒绝。
+  // ============================================================================
+  if (shareStepId && props.curStepId && shareStepId === props.curStepId) {
+    console.warn(
+      `[FormManagementPanel] 拒绝"自己共享给自己": shareStepId=${shareStepId} === curStepId=${props.curStepId}`
+    );
+    // 清掉下拉选中，避免给用户视觉误导；下拉回到 placeholder
+    shareStepObj.value = null;
+    return;
+  }
+
+  const shareStepData = props.allFlowNodeData?.[shareStepId];
+  if (!shareStepData) {
+    console.warn('[FormManagementPanel] 共享步骤数据不存在:', shareStepId);
+    return;
+  }
+
+  const shareFormList = shareStepData.form?.formList || [];
+
+  // ① 边界 M=0：源步骤没表单 → 按用户要求"共享 0 好了，最后是 N 个表单"。
+  //    本步骤维持 N 张不变，整段函数等于 no-op。
+  if (shareFormList.length === 0) {
+    console.warn(`[FormManagementPanel] 步骤 ${shareStepName} 尚未配置表单，共享 0 张；本步骤表单数量不变`);
+    return;
+  }
+
+  // ② 默认表单决策 —— 关键是"本步骤是否已有 defaultForm=true"，
+  //    不再是"本步骤 N 是否为 0"。即使 N=0 但本步骤里碰巧有 defaultForm=true，
+  //    也走 ① 档；即使 N>0 但本步骤都没设 defaultForm，也走 ②/③ 档。
+  const localHasDefault = formListData.value.some(f => Boolean(f.defaultForm));
+
+  // 把源步骤的 defaultForm 标记捋一遍（可能多张 true，按产品要求取**第一张**当作本步骤默认）
+  const sourceDefaultFormId = shareFormList.find(f => Boolean(f.defaultForm))?.formId;
+
+  // 算出来：本轮被 push 的表单里哪张应该 defaultForm=true
+  //   ① 档（localHasDefault）→ 全 false（默认还是本步骤原那张）
+  //   ② 档（无本地默认 + 源有默认）→ sourceDefaultFormId 那张 true
+  //   ③ 档（无本地默认 + 源也无默认）→ 源第一张 true
+  let targetDefaultFormIdInShare: string | null = null;
+  if (!localHasDefault) {
+    targetDefaultFormIdInShare = sourceDefaultFormId || shareFormList[0]?.formId || null;
+  }
+
+  // ③/④/⑤ 把源步骤的每一张表单整张快照成本步骤的新表单，逐张 push 到 formListData。
+  //    幂等约束（2026-07-15 新增）：同一源步骤下同一张源表单，**不能**被重复共享。
+  //    之前 sharedRef 已写入过同 (shareStepId, origFormId) 的话直接跳过本轮 push。
+  //    - 历史快照 / 新快照都按 (shareStepId, origFormId) 唯一键识别；本步骤原表单
+  //      不是从源 share 进来的（没有 shareStepId 标记），天然不会被命中。
+  //    - 这样默认表单决策对"全部已共享"的极端情形也有兜底：
+  //      本轮 0 新增 → 不会触发 defaultForm 切换，保留本步骤原本/上一次的默认。
+  const existingShareKeys = new Set<string>();
+  for (const f of formListData.value) {
+    if (f && f.shareStepId != null && f.shareStepId === shareStepId && f.shareOnlyRef !== true) {
+      // 只用 formId 中的"原源 formId"（去掉 share_<sourceStepId>_ 前缀）作 key 后缀
+      const originFormId = String(f.formId || '').replace(`share_${shareStepId}_`, '');
+      if (originFormId && originFormId !== String(f.formId || '')) {
+        existingShareKeys.add(originFormId);
+      }
+    }
+  }
+
+  const addedForms: any[] = [];
+  let newDefaultForm: any = null;
+  // ============================================================================
+  // 【Bug E 修复 2026-07-15】本轮内部源 formList 重名防御。
+  //
+  // 背景：上面 existingShareKeys 只拦截"已经存在于 formListData 的同 (源步骤, 源 formId)"，
+  // 但**本轮源 shareFormList 内部**如果有两张以上表单的 formId 撞车（数据脏、源步骤
+  // 历史遗留），下面这串赋值会出问题：
+  //   1. cloned.formId 都被拼成同一个 `share_<stepId>_<origFormId>`，push 进 formListData
+  //      后 formId 重复 → NTreeSelect / 表格用 formId 作 key 会渲染错位；
+  //   2. targetDefaultFormIdInShare 只命中第一张 → 第二张本应是默认也被吞掉；
+  //   3. fields 整张深拷贝各走各的还好，但 formListData 里的"两条同 formId"会让
+  //      syncFormListToParent emit 后父组件 watch 进来按 formId 去重时丢一张。
+  //
+  // 这里在循环体顶部加一层"本轮已分配的 origFormId"集合，遇到重复直接跳过 + 警告，
+  // 不让其污染 formListData。同时把 existingShareKeys 合并进来作为同一闸门：
+  // 一旦本轮处理过，下一张即便源数据再 dirty 也不会重复入列。
+  // ============================================================================
+  for (const shareForm of shareFormList) {
+    if (!shareForm) continue;
+    const origFormId = String(shareForm.formId ?? '');
+    if (!origFormId) continue;
+
+    // 闸门（合并"历史已共享 + 本轮已分配"）：任一命中即跳过
+    if (existingShareKeys.has(origFormId)) {
+      // 区分两种情况给不同日志：本轮内重名 vs 与历史冲突
+      const isRoundDuplicate = addedForms.some(f => f.formId === `share_${shareStepId}_${origFormId}`);
+      console.warn(
+        `[FormManagementPanel] 跳过源步骤 ${shareStepName} 的表单 formId=${origFormId}：`
+        + (isRoundDuplicate
+          ? '本轮源 formList 内部 formId 重复，按幂等处理'
+          : '该 (源步骤, formId) 已共享过')
+      );
+      continue;
+    }
+
+    // 深拷贝整张表单：fields 内部会指向源 fields 对象，必须完全独立才能"本步骤编辑不回写源"。
+    const cloned: any = JSON.parse(JSON.stringify(shareForm));
+
+    // formId 改名加 shareStepId 前缀，避免和本步骤已有 formId 撞车导致去重/覆盖
+    cloned.formId = `share_${shareStepId}_${shareForm.formId}`;
+    cloned.shareStepId = shareStepId;
+    cloned.shareStepName = shareStepName;
+    cloned.shareOnlyRef = false;
+
+    // 默认表单处理（按上述 ①/②/③ 档决定）：
+    //   ① 档 → 一律 false；
+    //   ②/③ 档 → 仅 targetDefaultFormIdInShare 那张为 true（对应源 defaultForm / 源第一张）。
+    cloned.defaultForm = targetDefaultFormIdInShare != null
+      && cloned.formId === `share_${shareStepId}_${targetDefaultFormIdInShare}`;
+
+    // 清掉 fields 里引用源步骤上下文的属性
+    if (Array.isArray(cloned.fields)) {
+      for (const field of cloned.fields) {
+        if (!field) continue;
+        field.dicData = '';
+        if (field.dataSource?.valType === 'column') {
+          field.dataSource = { ...field.dataSource, valType: 'not', column: '' };
+        }
+      }
+    }
+
+    formListData.value.push(cloned);
+    addedForms.push(cloned);
+    if (cloned.defaultForm) newDefaultForm = cloned;
+    // 锁住：同一 shareStepId 下即便后续本轮内部重名（理论不会）也按幂等处理
+    existingShareKeys.add(origFormId);
+  }
+
+  // ⑥ "组件属性设置"切到本次新出现的默认表单（若有），让用户立刻看到。
+  //    若是 ① 档（localHasDefault=true），没有 newDefaultForm，保留原本视图不动。
+  //    全部已共享过（addedForms 为空）也不切换视图，保留上一次的默认。
+  if (newDefaultForm) {
+    activeFormId.value = newDefaultForm.formId;
+    formColumnData.value = newDefaultForm.fields || [];
+    defaultType.value = Number(newDefaultForm.type) || 1;
+  } else if (addedForms.length > 0) {
+    // 新增了非默认表单：切到最后一张新增，给用户可见反馈
+    const last = addedForms[addedForms.length - 1];
+    activeFormId.value = last.formId;
+    formColumnData.value = last.fields || [];
+    defaultType.value = Number(last.type) || 1;
+  } else if (shareFormList.length > 0) {
+    // 全部已共享过（用户点了"同一个步骤"重复触发）→ 静默 no-op，保留上次的视图与表单集合。
+    // 提示用意只在 console；不弹 toast，避免打扰用户。
+    console.info(
+      `[FormManagementPanel] 步骤 ${shareStepName} 的表单已全部共享过，本次忽略；本步骤表单数量未变`
+    );
+  }
+
+  if (addedForms.length > 0) {
+    syncFormListToParent();
+  }
+}
+
+/**
+ * 把 NTreeSelect 的当前 selected keys 同步到 formListData 中 source=current 的子集。
+ * 适用于"删除某项""新增某项"场景：values 是 NTreeSelect 当前的 selected 列表。
+ *  - 保留 formListData 中所有 source≠current 的项（互斥对方）不动；
+ *  - 对 source=current 的项，重建为 values 中包含的项：
+ *    · values 中的 formId 已存在于 formListData：保留（只刷 source 标记）
+ *    · values 中的 formId 不存在：新增（仅当非"删除/清空"操作）
+ *    · formListData 中 source=current 但 values 中没有：删除
+ *
+ * 注意：删除（values 减少）和清空（values 为空）都要走这条路，
+ * 因此不能"values 为空就 return"——否则删除最后一项目后 formListData 还在，UI 看似"没删"。
+ */
+async function syncFormListFromSelected(
+  values: any[],
+  currentSource: 'custom' | 'one',
+  otherSource: 'custom' | 'one'
+) {
+  // 互斥检查：values 非空且 formListData 中已有 source=otherSource 的项，提示并拒绝。
+  // 注意：source 缺省时按 'custom' 处理（兼容历史数据）。
+  if (Array.isArray(values) && values.length > 0) {
+    const otherLen = formListData.value.filter(
+      f => ((f.source || 'custom') as 'custom' | 'one') === otherSource
+    ).length;
+    if (otherLen > 0) {
+      const currentLabel = currentSource === 'one' ? '单表单模式' : '自定义表单（多表单模式）';
+      const otherLabel = otherSource === 'one' ? '单表单模式' : '自定义表单（多表单模式）';
+      console.warn(
+        `[FormMgmt][syncFormListFromSelected] 互斥冲突: 已在【${otherLabel}】中绑定 ${otherLen} 个表单，无法在【${currentLabel}】中再绑定，请先移除对方表单`
+      );
+      window.$message?.warning(
+        `【${currentLabel}】与【${otherLabel}】只能二选一，请先在【${otherLabel}】中移除已绑定的表单`
+      );
+      // 把 NTreeSelect 的 selected 重置回去（基于当前 formListData 中 source=current 的项）
+      // 父组件 :value 重新计算后，NTreeSelect 会取消刚才的"勾选"。
+      // 用 nextTick 包一下，确保 NTreeSelect 在下一个 tick 重新渲染时按新 :value 显示，
+      // 避免它内部残留用户刚才的勾选状态造成"看似绑上了"的错觉。
+      syncSelectedToFormList();
+      await nextTick();
+      syncSelectedToFormList();
+      return;
+    }
+  }
+
+  // 解析 values 中所有 formId
+  const newFormIds = new Set<string>();
+  const newFormInfoMap: Record<string, { formVersion: string; formName: string }> = {};
+  if (Array.isArray(values)) {
+    for (const frm of values) {
+      const fprops = String(frm).split('.');
+      if (fprops.length >= 3) {
+        const formId = fprops[0];
+        newFormIds.add(formId);
+        newFormInfoMap[formId] = {
+          formVersion: fprops[1],
+          formName: fprops[2]
+        };
+      }
+    }
+  }
+
+  // 1) 保留 source≠current 的项；source=current 的项重过滤
+  const others = formListData.value.filter(
+    f => ((f.source || 'custom') as 'custom' | 'one') !== currentSource
+  );
+
+  // 2) 从 formListData 中保留 source=current 且在 newFormIds 中的项；其他删
+  const keptCurrent = formListData.value.filter(f => {
+    const fSource = (f.source || 'custom') as 'custom' | 'one';
+    return fSource === currentSource && newFormIds.has(f.formId);
+  });
+  const keptCurrentFormIds = new Set(keptCurrent.map(f => f.formId));
+
+  // 3) 把 keptCurrent 中所有项的 source 字段刷成 currentSource（修复历史未标 source 的）
+  for (const f of keptCurrent) {
+    f.source = currentSource;
+  }
+
+  // 4) values 中新增的 formId（即不在 keptCurrentFormIds 中）：push 到 formListData
+  const newlyAdded: FormListItem[] = [];
+  for (const formId of newFormIds) {
+    if (keptCurrentFormIds.has(formId)) continue;
+    const info = newFormInfoMap[formId];
+    if (!info) continue;
+    const formInfo: FormListItem = {
+      formId,
+      formVersion: info.formVersion,
+      formName: info.formName,
+      type: 1,
+      defaultForm: false,
+      hide: false,
+      shareStepId: '',
+      shareStepName: '',
+      fields: [],
+      source: currentSource
+    };
+    newlyAdded.push(formInfo);
+  }
+
+  formListData.value = [...others, ...keptCurrent, ...newlyAdded];
+
+  // 【关键修复】立刻同步 NTreeSelect :value（selectedfrmopts/selectedOnefrmopts）。
+  // 否则在 await getFormFieldData() 完成前，NTreeSelect 内部状态已是新 values，
+  // 但 :value 还是旧的，naive-ui 会按 :value 回退显示，造成"绑定多个只显示一个"的假象。
+  syncSelectedToFormList();
+
+  // 5) 异步加载新加项的字段
+  for (const f of newlyAdded) {
+    allFormEditFlag[`${f.formId}-${f.formVersion}`] = true;
+    await getFormFieldData(f.formId, f.formVersion);
+  }
+
+  // 6) 字段加载后再次同步视图（防止 getFormFieldData 过程触发的 watch 覆盖视图状态）
+  syncSelectedToFormList();
+
+  // 7) 同步到父组件
+  initDefaultForm();
+  syncFormListToParent();
+}
+
+/** 自定义表单（多表单模式）选择器的变更处理函数。 */
+async function addForm(values: any[]) {
+  await syncFormListFromSelected(values || [], 'custom', 'one');
+}
+
+/** 单表单模式选择器的变更处理函数。 */
+async function addOneForm(values: any[]) {
+  await syncFormListFromSelected(values || [], 'one', 'custom');
+}
+
+/**
+ * 把当前 formListData 同步到 allFlowNodeData 当前步骤的 form.formList 中。
+ * 这样 ProcessDefSet.handleSave 在序列化 nodeData.form 时能拿到最新的表单列表，
+ * 同时切换步骤时 setShareFormStepList 也能正确判断"该步骤是否有表单"。
+ *
+ * ============================================================================
+ * 【Bug F 修复 2026-07-15】懒更新 + 引用短路。
+ *
+ * 修复前：
+ *   nodeData.form.formList = JSON.parse(JSON.stringify(list));
+ * 每次调用都走全量深拷贝 —— 共享流程里 selectShareFormStep 会拉源步骤的全部表单
+ * （type=1 PC 表单的 fields 数组动辄 30-100 项，且每个 field 含 dicData/options
+ * 等嵌套对象），一次 JSON 深拷贝在 V8 里大约 1-3ms / 100 项，10 张表单规模下
+ * 单次切换就 10-30ms；用户频繁切换步骤 / 频繁保存时累计可观。
+ *
+ * 更糟的是：因为父组件 ProcessDefSet.updateFormManagementConfigs 在拿到子组件
+ * emit 的 formConfig 后会 Object.assign 到 curFlowNodeData.form / nodeData.form，
+ * 这本身又是一次深拷贝。也就是说子组件 → 父组件这一条路径上会跑**两次**深拷贝：
+ *   ① syncFormListToAllFlowNodeData（子组件内）
+ *   ② Object.assign(nodeData.form, JSON.parse(JSON.stringify(config)))（父组件）
+ * 等于无谓的 2 倍成本。
+ *
+ * 修复策略：
+ *   1. 内容指纹（轻量）：把每条 formList 项的 formId + formVersion + fields.length
+ *      拼成一个稳定字符串，作为"本次同步的快照指纹"。
+ *   2. 缓存上次写入指纹（闭包变量），相同指纹直接 return，不写、不触发下游。
+ *   3. 引用短路：如果 nodeData.form.formList 已经是同一份引用（极端情况），也直接 return。
+ *   4. 写时仍做深拷贝 —— 父组件后续会在 curFlowNodeData 上做 Object.assign，
+ *      不深拷贝会让子组件本地 formListData 与父组件视图共享引用，改一处动两处。
+ *
+ * 失败兜底：指纹碰撞（极低概率）的代价是父组件少拿到一次新数据，watch 会发现
+ * 引用变化做下一次的浅对比兜底 —— 不会破坏功能正确性，仅可能多一次深拷贝。
+ * ============================================================================
+ */
+let _lastSyncFingerprint: string | null = null;
+function syncFormListToAllFlowNodeData(list: FormListItem[]) {
+  if (!props.curStepId || !props.allFlowNodeData) return;
+  const nodeData = props.allFlowNodeData[props.curStepId];
+  if (!nodeData) return;
+  if (!nodeData.form) nodeData.form = {};
+
+  // ① 计算轻量指纹：避免对大 fields 数组逐项 stringify，仅用 formId/formVersion/fields.length 三元组
+  const fingerprint = Array.isArray(list)
+    ? list.map(f => `${f?.formId ?? ''}|${f?.formVersion ?? ''}|${Array.isArray(f?.fields) ? f.fields.length : -1}`).join('#')
+    : '';
+  if (fingerprint === _lastSyncFingerprint && nodeData.form.formList) {
+    // 指纹一致 + 目标已存在 → 整次同步 no-op
+    return;
+  }
+  _lastSyncFingerprint = fingerprint;
+
+  // ② 引用短路：极端情况（同一引用对象）也跳过深拷贝
+  if (nodeData.form.formList === list) {
+    return;
+  }
+
+  // ③ 写时深拷贝：保留子/父组件独立引用
+  nodeData.form.formList = JSON.parse(JSON.stringify(list));
+}
+
+function formOpen(type: number) {
+  emit('openFormSelector', type);
+}
+
+function addDocument() {
+  console.log('[FormManagementPanel] 添加文档', customFormType.value, customDocumentType.value);
+}
+
+/**
+
+ * 调用后端 /admin/formDesign/getFormFields 接口，
+ * 把字段信息写入当前表单的 fields 数组，并刷新 formColumnData 用于字段列表渲染。
+ *
+ * 字段兼容处理：后端字段使用 camelCase 命名（fieldId/fieldName/fieldType/...），
+ * 这里做最低限度的字段归一化，确保字段表格能正常显示。
+ */
+async function getFormFieldData(formId: string, formVersion: string) {
+  try {
+    const res: any = await getFormFields(formId);
+    // 20260706-陈伟华-修复：axios-retry 在多次重试失败后会 resolve 一个伪对象
+    //   { data: null, error: { message: 'Request failed with status code 500' }, response: {...} }
+    //   而不是 reject。这里必须识别并把它当成错误抛回，否则会把"接口 500"误判成"成功但字段为 0"，
+    //   表里整个字段表被覆盖为空。
+    if (res && typeof res === 'object' && !Array.isArray(res) && res.error && (res.error.message || res.error.code)) {
+      throw new Error('[axios-resolved-error] ' + (res.error.message || JSON.stringify(res.error)));
+    }
+
+    // request 包装层可能直接返回 data 或保留 code/data 包装，兼容多种响应结构
+    const root = res?.data ?? res;
+    let rawList: any[] = [];
+    if (Array.isArray(root)) {
+      rawList = root;
+    } else if (Array.isArray(root?.data)) {
+      rawList = root.data;
+    } else if (root && typeof root === 'object') {
+      // 兼容 res.data = { rows: [...] } / { records: [...] } / { list: [...] } / { items: [...] } / { fields: [...] } 等
+      const list = root.rows ?? root.records ?? root.list ?? root.items ?? root.fields ?? null;
+      if (Array.isArray(list)) {
+        rawList = list;
+      } else if (Array.isArray(root.data)) {
+        rawList = root.data;
+      }
+    }
+
+    // 归一化字段结构
+    const normalized: FormFieldItem[] = rawList.map((f: any) => normalizeFormField(f));
+
+    // 将字段写入对应的 formList 条目
+    const target = formListData.value.find(item => item.formId === formId);
+    if (target) {
+      target.fields = normalized;
+    }
+
+    // 【修复 bug】无论 defaultForm 状态如何，都先写入 target.fields，
+    // 然后总是把字段同步到 formColumnData.value。
+    // 【关键修复】之前仅在 target.defaultForm=true 时才同步到 formColumnData，
+    // 导致点非默认表单行时下方"组件属性设置"字段表格不刷新（用户体感：点击无效）。
+    //
+    // 【修复】之前还限制 type===1 才同步，导致点 type=5（表格）等行也被忽略。
+    // 现在只要表单在 formListData 里，就同步到 formColumnData —— 字段为空也照样切。
+    //
+    // 【关键修复 - 切换表单时保留用户已做的字段配置】
+    // 之前 `formColumnData.value = normalized` 创建了一个新数组，与 target.fields 指向不同引用，
+    // 后续编辑 formColumnData 上的字段属性（如 attriSet、dataSource 等）不会反映到 target.fields，
+    // 切到别的表单再切回来时会被后端原始数据覆盖，导致"切换不同行时前面配置丢失"。
+    // 现在改为始终复用 target.fields 引用，所有修改天然双向同步。
+    //
+    // 【注意】activeFormId 不在这里赋值 —— 仅由 formRowClick（点击行）/ setDefaultForm（切默认表单）
+    // 显式设置，避免 syncFormListFromSelected 循环加载多个新加项时被覆盖成"最后加的那个"。
+    if (target) {
+      formColumnData.value = target.fields;
+      defaultType.value = Number(target.type) || 1;
+    }
+  } catch (err) {
+    // 静默：字段加载失败时下方表格保持上一次的内容即可，不打断用户操作
+    console.error('[getFormFieldData] formId=', formId, 'err=', err);
+  }
+}
+
+/**
+ * 将后端返回的字段数据归一化为 FormFieldItem
+ */
+function normalizeFormField(f: any): FormFieldItem {
+  return {
+    fieldId: f.fieldId ?? f.id ?? f.key ?? '',
+    fieldName: f.fieldName ?? f.label ?? f.name ?? '',
+    fieldType: f.fieldType ?? f.type ?? 'input',
+    parentId: f.parentId ?? f.pid ?? '',
+    attriSet: f.attriSet ?? 'not',
+    dataSource: f.dataSource ?? { valType: 'not' },
+    link: f.link ?? {},
+    dataStorage: Array.isArray(f.dataStorage) ? f.dataStorage : [],
+    dicData: f.dicData ?? '',
+    attach: f.attach ?? { storageTag: { name: '' }, chooseTag: { name: '' } },
+    abstract: Boolean(f.abstract),
+    headField: Boolean(f.headField),
+    headColor: f.headColor ?? '',
+    abstractColor: f.abstractColor ?? '',
+    notColor: f.notColor ?? '',
+    requiredColor: f.requiredColor ?? '',
+    readOnlyColor: f.readOnlyColor ?? '',
+    ...f
+  } as FormFieldItem;
+}
+
+function initDefaultForm() {
+  let hasDefault = formListData.value.some(f => f.defaultForm);
+
+  if (!hasDefault && formListData.value.length > 0) {
+    // 【关键修复】优先选第一个 type=1（表单）的表单作为默认表单。
+    // 之前直接选 formListData[0]，如果第一个是 type=5（表格）则 syncDefaultFormFieldsToColumnData
+    // 会找不到 defaultForm && type===1 的项，下方"组件属性设置"区域拿不到字段。
+    const firstType1 = formListData.value.find(f => Number(f.type) === 1);
+    const defaultTarget = firstType1 || formListData.value[0];
+    defaultTarget.defaultForm = true;
+  }
+
+  // 【修复 bug】字段表格（formColumnData）需要根据 defaultForm 重新刷新：
+  //   getFormFieldData 在添加表单时只是写入 target.fields，不会自动提升为 formColumnData
+  //   （因为添加那一刻 defaultForm 还没被设为 true），所以需要在 defaultForm 状态稳定后
+  //   主动把 defaultForm 对应的 fields 加载到 formColumnData 中。
+  syncDefaultFormFieldsToColumnData();
+
+  syncFormListToParent();
+}
+
+/**
+ * 把当前 defaultForm 的字段同步到 formColumnData，并保证视图刷新。
+ * 触发时机：新增/移除表单、切换默认表单、切换步骤等。
+ *
+ * 【关键修复】只在以下两种情况下覆盖 formColumnData：
+ *  1. 用户没主动选中其他表单（activeFormId 为空）
+ *  2. 用户选中的就是 defaultForm（即切默认表单到当前选中行 —— 字段一致，无需变）
+ * 避免覆盖用户点击"非默认表单"行时所看到的字段。
+ */
+function syncDefaultFormFieldsToColumnData() {
+  const def = formListData.value.find(f => f.defaultForm && Number(f.type) === 1);
+  const activeMatchesDefault = activeFormId.value && def && activeFormId.value === def.formId;
+  const activeNoLongerExists = activeFormId.value && !formListData.value.some(f => f.formId === activeFormId.value);
+
+  if (!activeFormId.value || activeMatchesDefault || activeNoLongerExists) {
+    // 用户没主动选其他表单 / 选中的就是默认表单 / 选中的表单已不存在 → 同步到 defaultForm
+    if (def) {
+      formColumnData.value = def.fields || [];
+      defaultType.value = 1;
+      activeFormId.value = def.formId;
+    } else {
+      formColumnData.value = [];
+      // 用户之前选中的表单已删除或没默认表单 → 清空 activeFormId
+      activeFormId.value = '';
+    }
+  } else {
+    // 用户选中的是"非默认表单"行 —— 保留它的字段视图
+    // 但要把 activeFormId 对应的表单 fields 同步进来（防止 selectedFormId 切换 defaultForm 后字段未刷新）
+    const activeForm = formListData.value.find(f => f.formId === activeFormId.value);
+    if (activeForm) {
+      formColumnData.value = activeForm.fields || [];
+      defaultType.value = 1;
+    }
+  }
+}
+
+function removeForm(formId: string) {
+  const index = formListData.value.findIndex(f => f.formId === formId);
+  if (index > -1) {
+    formListData.value.splice(index, 1);
+    // 同步 NTreeSelect 视图状态，否则界面上的"已选"和 formListData 不一致，会再次渲染后"消失"
+    syncSelectedToFormList();
+    // 同步到 allFlowNodeData，避免切换步骤后再切回来时丢数据
+    syncFormListToAllFlowNodeData(formListData.value);
+    // 【关键修复】如果删除的是用户当前选中的表单，清空 activeFormId 让 syncDefaultFormFieldsToColumnData 重新选择默认表单
+    if (activeFormId.value === formId) {
+      activeFormId.value = '';
+    }
+    initDefaultForm();
+    syncFormListToParent();
+  }
+}
+
+function editForm(form: FormListItem) {
+  emit('openFormDesigner', form.formId);
+}
+
+function previewForm(form: FormListItem) {
+  emit('previewForm', form);
+}
+
+function reloadFormFields(form: FormListItem) {
+  emit('reloadFormFields', form.formId, form.formVersion);
+}
+
+function changeFormVersion(formId: string, formVersion: string) {
+  const form = formListData.value.find(f => f.formId === formId);
+  if (form) {
+    form.formVersion = formVersion;
+    getFormFieldData(formId, formVersion).then(() => {
+      // 如果当前表单就是默认表单，字段列表需要同步刷新
+      if (form.defaultForm && Number(form.type) === 1) {
+        syncDefaultFormFieldsToColumnData();
+      }
+    });
+    syncFormListToParent();
+  }
+}
+
+function setDefaultForm(formId: string, checked: boolean, type: number) {
+  if (!checked) {
+    const form = formListData.value.find(f => f.formId === formId);
+    if (form) {
+      form.defaultForm = true;
+    }
+    return;
+  }
+
+  formListData.value.forEach(f => {
+    f.defaultForm = f.formId === formId;
+  });
+
+  defaultType.value = type;
+  // 【修复 bug】切换默认表单时需要把新默认表单的字段刷到字段表格
+  // 【关键修复】同时把 activeFormId 同步为新默认表单，否则 syncDefaultFormFieldsToColumnData
+  // 会保留用户之前点的"非默认表单"行的字段视图，与"切换默认表单"的语义冲突。
+  activeFormId.value = formId;
+  syncDefaultFormFieldsToColumnData();
+  syncFormListToParent();
+}
+
+function setHideForm(formId: string, checked: boolean) {
+  const form = formListData.value.find(f => f.formId === formId);
+  if (form) {
+    form.hide = checked;
+    syncFormListToParent();
+  }
+}
+
+function setHideFormBorder(formId: string, checked: boolean) {
+  const form = formListData.value.find(f => f.formId === formId);
+  if (form) {
+    form.hideFormBorder = checked;
+    syncFormListToParent();
+  }
+}
+
+function setFormDisplay() {
+  syncToParent();
+}
+
+function setPublicMode() {
+  syncToParent();
+}
+
+function setFormTitleDisplay() {
+  syncToParent();
+}
+
+function setTabPosition() {
+  syncToParent();
+}
+
+function setMoreFormPosition() {
+  syncToParent();
+}
+
+function setFormSplice() {
+  // 获取步骤列表的深拷贝
+  const stepListCopy = JSON.parse(JSON.stringify(props.stepList || []));
+  // 获取所有步骤数据的深拷贝
+  const allStepDataCopy = JSON.parse(JSON.stringify(props.allFlowNodeData || {}));
+  // 获取当前的拼接步骤列表
+  const spliceStepList = props.formConfig.spliceStepList || [];
+  
+  // 调用spliceStepFormModal的add方法打开弹窗
+  spliceStepFormModal.value?.add(stepListCopy, allStepDataCopy, props.curStepId || '', spliceStepList);
+}
+
+function getCurFlowStepInfoList() {
+  const stepInfoList: any[] = [];
+  const currentStepId = props.curStepId;
+  
+  if (props.allFlowNodeData && props.allFlowNodeData[currentStepId]) {
+    const stepData = props.allFlowNodeData[currentStepId];
+    if (stepData.formList) {
+      for (const form of stepData.formList) {
+        stepInfoList.push({
+          stepId: currentStepId,
+          stepName: stepData.stepName || '',
+          formList: stepData.formList || []
+        });
+        break; // 只添加当前步骤一次
+      }
+    }
+  }
+  
+  return stepInfoList;
+}
+
+function getDynamicColumns(record: FormFieldItem) {
+  const columns: any[] = [];
+  
+  if (record.fieldType === 'dynamic' && record.storageAddress) {
+    // 从存储地址中提取子表单的列信息
+    // 格式通常是：parentId.columnName
+    if (record.storageAddress.columns) {
+      for (const col of record.storageAddress.columns) {
+        columns.push({ value: col.fieldId, label: col.fieldName });
+      }
+    }
+  }
+  
+  return columns;
+}
+
+function setSpliceStepList(val: any[]) {
+  props.formConfig.spliceStepList = val;
+  syncToParent();
+}
+
+function syncToParent() {
+  // 【修复】同步 formList 时使用深拷贝，避免父组件 Object.assign 时覆盖后导致子组件引用被替换。
+  // 永远以本地 formListData 为准同步给父组件：
+  //  - reloadPage 场景：父组件 fetchData 后会主动更新 formManagementConfigs，
+  //    触发 watch formConfig 把 formListData 覆盖为最新值，不需要 syncToParent 介入。
+  //  - 用户操作场景（addForm/addOneForm/removeForm）：本地 formListData 是最新的，
+  //    必须以此为准，否则会出现"绑定了多个只保存 1 个"或"删除不生效"等问题。
+  const mergedFormList = JSON.parse(JSON.stringify(formListData.value || []));
+  emit('update:formConfig', {
+    formDisplay: props.formConfig.formDisplay,
+    publicMode: props.formConfig.publicMode || [],
+    formTitleDisplay: props.formConfig.formTitleDisplay || [],
+    tabPosition: props.formConfig.tabPosition,
+    moreFormPosition: props.formConfig.moreFormPosition,
+    formList: mergedFormList,
+    spliceStepList: props.formConfig.spliceStepList || []
+  });
+}
+
+function syncFormListToParent() {
+  // 同步一份到 allFlowNodeData，使 ProcessDefSet 的 save 与 shareFormStepList 可读到最新数据
+  syncFormListToAllFlowNodeData(formListData.value);
+  // 同步 NTreeSelect 视图状态，避免"已选项"和真实数据脱节
+  syncSelectedToFormList();
+  // 通过 update:form-config 通知父组件（父组件只监听 @update:form-config，
+  // emit('update:formList', ...) 没有父组件接收，已删除避免误以为有效）。
+  // 这里直接调 syncToParent() 让父组件 props.formConfig.formList 同步成最新的 formListData。
+  syncToParent();
+
+  // ============================================================================
+  // 【保存契约 / 不要剥离的前端标记】
+  //
+  // formListData 中允许出现 type=-1 / shareOnlyRef=true / formId 以 "__share_ref_"
+  // 开头的引用记录，用于表达"本步骤共享自 XXX 步骤"这一前端语义：
+  //   - 这类条目**会被原样持久化到后端**，不要在保存/反序列化路径里把它们当成脏数据剔除；
+  //   - 渲染层（ProcessDefSet 表格 / form 表单选择器）按 type / shareOnlyRef 识别后，
+  //     应只渲染为顶部"已共享自：xxx 步骤"提示，不可当成真正的可编辑业务表单处理；
+  //   - 后端读取时把这条记录原样塞回 formListData，前端 selectShareFormStep 当前已经
+  //     不再生成这种记录（边界 no-op），但**已持久化的历史记录必须保留**——它们代表
+  //     用户当初建立共享关系时留下的标记，删除就等于丢失"共享自 X"的溯源信息。
+  // ============================================================================
+}
+
+function setFormFieldAttri(fieldId: string, attriSet: string) {
+  const field = formColumnData.value.find(f => f.fieldId === fieldId);
+  if (field) {
+    field.attriSet = attriSet;
+    // formColumnData 复用 target.fields 引用，修改天然同步到 formListData[].fields，
+    // 但还需要主动通知父组件（props.formConfig.formList），否则保存时取到的还是旧值
+    syncFormListToParent();
+  }
+}
+
+function setFormFieldAttriAll(attriSet: string) {
+  formColumnData.value.forEach(field => {
+    field.attriSet = attriSet;
+  });
+  syncFormListToParent();
+}
+
+function setAttriLink(fieldId: string, link: any) {
+  const fieldArr = formColumnData.value.map(f => ({
+    label: f.fieldName,
+    value: f.fieldId
+  }));
+  
+  formFieldAttriLinkModal.value?.add(props.modelid || '', fieldId, link, fieldArr, props.procVersion || 1);
+}
+
+function clearAttriLink(fieldId: string) {
+  const field = formColumnData.value.find(f => f.fieldId === fieldId);
+  if (field) {
+    field.link = {};
+  }
+}
+
+function attriLinkOk(values: { fieldId: string; link: any }) {
+  const field = formColumnData.value.find(f => f.fieldId === values.fieldId);
+  if (field) {
+    field.link = values.link;
+  }
+}
+
+function changeDataSourceStep(stepId: string, index: number, initFlag: boolean) {
+  const dataSource = formColumnData.value[index]?.dataSource;
+  if (!dataSource) return;
+
+  if (!initFlag) {
+    dataSource.formId = '';
+    dataSource.formFieldId = '';
+  }
+
+  const defaultFormArr = stepDefaultFormList[stepId];
+  const formList: any[] = [];
+  let formFieldList: any[] = [];
+
+  if (defaultFormArr && defaultFormArr.length > 0) {
+    for (let i = 0; i < defaultFormArr.length; i++) {
+      const formObj = defaultFormArr[i];
+      if (formObj.value) {
+        formList.push({ value: formObj.value, label: formObj.label });
+        if (formObj.fields && formObj.fields.length > 0) {
+          formFieldList = [...formObj.fields];
+          if (initFlag && !dataSource.formFieldId) {
+            dataSource.formFieldId = formObj.fields[0].value;
+          }
+        }
+        break; // 只取第一个默认表单
+      }
+    }
+    if (initFlag && formList.length > 0) {
+      dataSource.formId = formList[0].value;
+    }
+  }
+
+  stepFormFieldDataSourceList.formList = formList;
+  stepFormFieldDataSourceList.formFieldList = formFieldList;
+}
+
+/**
+ * 切换初始数据来源值类型
+
+ * 每次切换值类型时重新构建 dataSource 对象，通过替换引用触发 Vue 响应式，
+ * 从而驱动 renderNormalDataSource 中的条件渲染（v-if）正确更新二级控件。
+ */
+function changeFormDataSourceValueTypes(fieldId: string, valType: string, index: number) {
+  if (index < 0 || index >= formColumnData.value.length) return;
+
+  // 清空步骤表单字段联动列表
+  stepFormFieldDataSourceList.formList = [];
+  stepFormFieldDataSourceList.formFieldList = [];
+
+  // 构建新 dataSource（替换引用以触发响应式）
+  const newDataSource: Record<string, any> = { valType };
+
+  switch (valType) {
+    case undefined:
+    case 'not':
+    case 'fixedVal':
+      newDataSource.fixedVal = '';
+      break;
+    case 'cellVal':
+      newDataSource.cellVal = '';
+      break;
+    case 'formComponent':
+      newDataSource.stepId = '';
+      newDataSource.formId = '';
+      newDataSource.formFieldId = '';
+      break;
+    case 'column':
+      newDataSource.column = '';
+      break;
+    case 'database':
+      newDataSource.database = { name: '', config: {} };
+      break;
+    case 'sql':
+      newDataSource.databaseConnectionConfig = newDataSource.databaseConnectionConfig || {};
+      break;
+    case 'Interface':
+      newDataSource.Interface = '';
+      break;
+  }
+
+  // 替换 formColumnData 中的 dataSource（Vue 3 需要通过数组索引替换触发响应式）
+  formColumnData.value[index] = {
+    ...formColumnData.value[index],
+    dataSource: newDataSource
+  };
+}
+
+function showDataBase(index: number, record: FormFieldItem, dataGroup: string) {
+
+  let parentId = record.parentId || '';
+  let fieldType = record.fieldType || '';
+  let dynamicColumns: any[] | null = null;
+
+  // 构建当前流程的步骤信息列表
+  const curFlowStepList: any[] = [];
+  for (const step of (props.stepList || [])) {
+    const nodeData = props.allFlowNodeData?.[step.stepId];
+    if (!nodeData) continue;
+    const curStepFormList = nodeData.form?.formList || [];
+    curFlowStepList.push({
+      stepId: step.stepId,
+      stepName: step.stepName || step.label || '',
+      formList: curStepFormList
+    });
+
+    // 如果是动态子表类型，收集该子表的子字段作为动态列
+    if (fieldType === 'dynamic' && props.curStepId === step.stepId) {
+      curStepFormList.forEach((f: any) => {
+        if (f.defaultForm && f.fields) {
+          const cols: any[] = [];
+          f.fields.forEach((field: any) => {
+            if (field.parentId === record.fieldId) {
+              cols.push({ value: field.fieldId, label: field.fieldName });
+            }
+          });
+          if (cols.length > 0) {
+            dynamicColumns = cols;
+          }
+        }
+      });
+    }
+  }
+
+  const dataSourceJson = formColumnData.value[index]?.dataSource;
+  if (!dataSourceJson) return;
+
+  const dataBaseJsonObj = dataSourceJson.database?.config || {};
+
+  // 调用 setDataSourceDataBase 组件
+  if (setDataSourceDatabaseModal.value) {
+    setDataSourceDatabaseModal.value.add(
+      dataBaseJsonObj,
+      index,
+      dataGroup,
+      curFlowStepList,
+      props.curStepId || '',
+      fieldType,
+      dynamicColumns
+    );
+  }
+}
+
+function showPocssModal(index: number, record: FormFieldItem, dataGroup: string) {
+  console.log('[FormManagementPanel] 显示Excel配置', index, dataGroup);
+
+  if (processSetExcelModal.value) {
+    // 获取步骤列表
+    const stepList = getStepList();
+    // 获取所有步骤数据
+    const allFlowNodeData = props.allFlowNodeData || {};
+    // 获取当前步骤信息
+    const stepId = props.curStepId || '';
+    const stepData = allFlowNodeData[stepId] || {};
+    const formList = stepData.formList || [];
+    
+    if (formList.length > 0) {
+      const defaultForm = formList.find((f: any) => f.defaultForm) || formList[0];
+      const stepFormId = defaultForm.formId || '';
+      const stepFormVersion = defaultForm.formVersion || '';
+      
+      // 获取数据源配置
+      const dataSourceColumnParamList = record.dataSource?.dataSourceColumnParamList || {};
+      
+      processSetExcelModal.value.show(
+        props.modelId || '',
+        index,
+        stepList,
+        allFlowNodeData,
+        stepId,
+        stepFormId,
+        stepFormVersion,
+        record.fieldId || '',
+        dataSourceColumnParamList,
+        dataGroup
+      );
+    }
+  }
+}
+
+function getStepList() {
+  const steps: any[] = [];
+  if (props.stepList) {
+    for (const step of props.stepList) {
+      steps.push({ value: step.stepId, label: step.stepName });
+    }
+  }
+  return steps;
+}
+
+function showConfigModal(index: number, record: FormFieldItem) {
+  if (!record.dataSource) {
+    record.dataSource = {};
+  }
+  if (!record.dataSource.databaseConnectionConfig) {
+    record.dataSource.databaseConnectionConfig = {};
+  }
+
+  // 记录当前字段索引，供 handleDatabaseConnectionConfirm 使用
+  formColumnIndex.value = index;
+
+  if (databaseConnectionModal.value) {
+    databaseConnectionModal.value.visible = true;
+    databaseConnectionModal.value.$ && databaseConnectionModal.value.$.exposed &&
+      (databaseConnectionModal.value.$.exposed.setData || databaseConnectionModal.value.setData)?.(record.dataSource.databaseConnectionConfig);
+  }
+}
+
+function showAttachStorageTag(index: number, record: FormFieldItem, dataGroup: string) {
+  console.log('[FormManagementPanel] 显示附件存储标签', index, dataGroup);
+
+  if (setUploadFileStorageModal.value) {
+    // 获取当前步骤的表单列表信息
+    const curFlowStepInfoList = getCurFlowStepInfoList();
+    const dataList = record.attachStorageTagConfig?.[dataGroup]?.config || [];
+    const selectChildTableFlag = record.fieldType === 'dynamic';
+    const stepFormKey = `${record.parentId || ''}`;
+    
+    setUploadFileStorageModal.value.add(
+      curFlowStepInfoList,
+      dataList,
+      index,
+      dataGroup,
+      selectChildTableFlag,
+      stepFormKey
+    );
+  }
+}
+
+function dataStorageChild(record: FormFieldItem) {
+  const index = formColumnData.value.findIndex(f => f.fieldId === record.fieldId);
+  if (index === -1) return;
+
+  const isExpanded = expandedRowDataStorageKeys.value.includes(record.fieldId);
+
+  if (!isExpanded) {
+    expandedRowDataStorageKeys.value.push(record.fieldId);
+
+    // 确保 dataStorage 是数组格式
+    if (!record.dataStorage || !(record.dataStorage instanceof Array)) {
+      record.dataStorage = [createEmptyDataStorage()];
+    }
+
+    initStepDefaultFormList();
+
+    // 为每个存储配置填充步骤→表单→字段的联动列表
+    for (let j = 0; j < record.dataStorage.length; j++) {
+      const storageRec = record.dataStorage[j];
+
+      if (record.fieldType === 'dynamic') {
+        if (!storageRec.fieldColumns) {
+          storageRec.fieldColumns = [{ fieldId: undefined, column: '', storageValType: 'text' }];
+        }
+        if (storageRec.saveTableTitle === undefined) {
+          storageRec.saveTableTitle = false;
+        }
+      } else {
+        storageRec.fieldColumns = [];
+        storageRec.saveTableTitle = false;
+      }
+
+      // 初始化条件值1的步骤→表单→字段列表
+      if (storageRec.stepId) {
+        changeDataStorageStep(storageRec.stepId, record, j, 1);
+        changeDataStorageStepForm(storageRec.stepId, storageRec.stepFormId, record, j, 1);
+      }
+      // 如果值类型是表单组件，还要初始化值2的步骤→表单→字段列表
+      if (storageRec.valType === 'formComponent') {
+        if (storageRec.stepIdOne) {
+          changeDataStorageStep(storageRec.stepIdOne, record, j, 2);
+          changeDataStorageStepForm(storageRec.stepIdOne, storageRec.formIdOne, record, j, 2);
+        }
+        if (storageRec.stepIdTwo) {
+          changeDataStorageStep(storageRec.stepIdTwo, record, j, 3);
+          changeDataStorageStepForm(storageRec.stepIdTwo, storageRec.formIdTwo, record, j, 3);
+        }
+      }
+    }
+
+    // 构建动态子表组件列表
+    dynamicChildrens.value = [];
+    if (record.fieldType === 'dynamic') {
+      for (let i = 0; i < formColumnData.value.length; i++) {
+        if (formColumnData.value[i].parentId === record.fieldId) {
+          dynamicChildrens.value.push({
+            key: formColumnData.value[i].fieldId,
+            label: formColumnData.value[i].fieldName
+          });
+        }
+      }
+    }
+  } else {
+    expandedRowDataStorageKeys.value = expandedRowDataStorageKeys.value.filter(
+      id => id !== record.fieldId
+    );
+  }
+}
+
+function changeDataStorageStep(stepId: string, parentRecord: FormFieldItem, dataIdx: number, type: number) {
+  const storageRecord = parentRecord.dataStorage?.[dataIdx];
+  if (!storageRecord) return;
+
+  if (type === 1) {
+    storageRecord.stepFormId = '';
+    storageRecord.stepFormFieldId = '';
+    storageRecord.formList = [];
+    storageRecord.formFieldList = [];
+  } else if (type === 2) {
+    storageRecord.formIdOne = '';
+    storageRecord.formFieldIdOne = '';
+    storageRecord.formOneList = [];
+    storageRecord.formFieldOneList = [];
+  } else if (type === 3) {
+    storageRecord.formIdTwo = '';
+    storageRecord.formFieldIdTwo = '';
+    storageRecord.formTwoList = [];
+    storageRecord.formFieldTwoList = [];
+  }
+
+  const defaultFormArr = stepDefaultFormList[stepId];
+  if (!defaultFormArr || defaultFormArr.length === 0) return;
+
+  const formList: any[] = [];
+  let formFieldList: any[] = [];
+
+  for (let i = 0; i < defaultFormArr.length; i++) {
+    const formObj = defaultFormArr[i];
+    if (formObj.value) {
+
+        formList.push({ value: formObj.value, label: formObj.label, fields: [...(formObj.fields || [])] });
+      if (formObj.fields && formObj.fields.length > 0) {
+        formFieldList = [...formObj.fields];
+      }
+      break; // 只取第一个默认表单
+    }
+  }
+
+  if (type === 1) {
+    storageRecord.formList = formList;
+    storageRecord.formFieldList = formFieldList;
+  } else if (type === 2) {
+    storageRecord.formOneList = formList;
+    storageRecord.formFieldOneList = formFieldList;
+  } else if (type === 3) {
+    storageRecord.formTwoList = formList;
+    storageRecord.formFieldTwoList = formFieldList;
+  }
+}
+
+function changeDataStorageStepForm(stepId: string, stepFormId: string, parentRecord: FormFieldItem, dataIdx: number, type: number) {
+  const storageRecord = parentRecord.dataStorage?.[dataIdx];
+  if (!storageRecord) return;
+
+  const defaultFormArr = stepDefaultFormList[stepId];
+  if (!defaultFormArr || defaultFormArr.length === 0) return;
+
+  for (let i = 0; i < defaultFormArr.length; i++) {
+    const formObj = defaultFormArr[i];
+    if (formObj.value === stepFormId && formObj.fields) {
+      const formFieldList = [...formObj.fields];
+      if (type === 1) {
+        storageRecord.stepFormId = stepFormId;
+        storageRecord.formFieldList = formFieldList;
+      } else if (type === 2) {
+        storageRecord.formIdOne = stepFormId;
+        storageRecord.formFieldOneList = formFieldList;
+      } else if (type === 3) {
+        storageRecord.formIdTwo = stepFormId;
+        storageRecord.formFieldTwoList = formFieldList;
+      }
+      break;
+    }
+  }
+}
+
+function copyChangeDynamicCol(fieldColumns: any[], index: number) {
+  const newCol = { ...fieldColumns[index], fieldId: undefined, column: '' };
+  fieldColumns.splice(index + 1, 0, newCol);
+}
+
+function deleteChangeDynamicCol(fieldColumns: any[], index: number) {
+  if (fieldColumns.length > 1) {
+    fieldColumns.splice(index, 1);
+  }
+}
+
+function changeDynamicCol() {
+  // 触发响应式更新
+}
+
+function copyFormDataStorage(index: number) {
+  const record = formColumnData.value[index];
+  if (!record || !record.dataStorage) return;
+  
+  const newStorage = JSON.parse(JSON.stringify(record.dataStorage[record.dataStorage.length - 1]));
+  newStorage.storageAddress = '';
+  record.dataStorage.push(newStorage);
+}
+
+function deleteFormDataStorage(parentIndex: number, dataIdx: number) {
+  const record = formColumnData.value[parentIndex];
+  if (!record || !record.dataStorage || record.dataStorage.length <= 1) return;
+  
+  record.dataStorage.splice(dataIdx, 1);
+}
+
+function clearFormFieldDicData(index: number, record: FormFieldItem) {
+  record.dicData = '';
+}
+
+async function validateCellVal(cellVal: string) {
+  if (!cellVal) {
+    window.$message?.warning('表达式不能为空');
+    return;
+  }
+  try {
+    const res = await getFileSystemExcelName(cellVal);
+    if (res?.code === '0' || res?.code === 0) {
+      window.$message?.success(res.data ? `数据获取成功: ${res.data}` : '值为空');
+    } else {
+      window.$message?.error((res?.message || '获取指定单元格数据失败') + '。请检查表达式是否正确');
+    }
+  } catch {
+    window.$message?.error('获取指定单元格数据失败');
+  }
+}
+
+async function validateColumnVal(columnVal: string) {
+  if (!columnVal) {
+    window.$message?.warning('表达式不能为空');
+    return;
+  }
+  try {
+    const res = await getFileSystemExcelName(columnVal);
+    if (res?.code === '0' || res?.code === 0) {
+      const data = res.data;
+      if (data && data.length > 0) {
+        window.$message?.success(`数据获取成功: ${JSON.stringify(data)}`);
+      } else {
+        window.$message?.info('值为空');
+      }
+    } else {
+      window.$message?.error((res?.message || '获取指定列数据失败') + '。请检查表达式是否正确');
+    }
+  } catch {
+    window.$message?.error('获取指定列数据失败');
+  }
+}
+
+/**
+
+ * 用户输入Excel单元格表达式时，自动将ID替换为实际文件名
+ * 触发时机：cellVal/column 类型的input onKeyUp
+ */
+function getFieldExcelName(e: KeyboardEvent, valType: string, val: string, index: number) {
+  if (e.keyCode === 16) return; // 忽略Shift键
+
+  const excelId = getExcelId(val);
+  if (!excelId) return;
+
+  getFileSystemExcelName(excelId).then((rst: any) => {
+    if (rst?.code === '0' || rst?.code === 0) {
+      const dataSource = formColumnData.value[index]?.dataSource;
+      if (!dataSource) return;
+      if (valType === 'cellVal') {
+        dataSource.cellVal = rst.data + '.' + val;
+      } else if (valType === 'column') {
+        dataSource.column = rst.data + '.' + val;
+      }
+    }
+  });
+}
+
+/**
+
+ * 数据存储的存储地址/单元格值输入时，自动将ID替换为实际文件名
+ */
+function getFieldDataStorageExcelName(e: KeyboardEvent, val: string, parentRecord: FormFieldItem, dataIdx: number, fieldName: string) {
+  if (e.keyCode === 16) return;
+
+  const excelId = getExcelId(val);
+  if (!excelId) return;
+
+  getFileSystemExcelName(excelId).then((rst: any) => {
+    if (rst?.code === '0' || rst?.code === 0) {
+      const storageRecord = parentRecord.dataStorage?.[dataIdx];
+      if (!storageRecord) return;
+      storageRecord[fieldName] = rst.data + '.' + val;
+    }
+  });
+}
+
+function handleLinkExpressionOk(values: { index: number; linkExpression: string }) {
+  console.log('[FormManagementPanel] 表达式配置:', values);
+  // TODO: 将表达式设置到对应的字段
+}
+
+/**
+
+ * 接收弹窗返回的数据库配置数据，保存到字段的 dataSource.database 中
+ */
+function databaseOk(values: any, index: number, dataGroup: string, name: string) {
+
+  delete values['formList'];
+  delete values['formFields'];
+  delete values['formList1'];
+  delete values['formFields1'];
+  delete values['formList2'];
+  delete values['formFields2'];
+
+  const dataSource = formColumnData.value[index]?.dataSource;
+  if (!dataSource) return;
+
+  if (dataGroup === 'defaultValue') {
+    // 默认值类型的数据库配置
+    if (!dataSource.database) {
+      dataSource.database = { name: '', config: {} };
+    }
+    dataSource.database.config = values;
+    dataSource.database.name = name;
+  }
+}
+
+function handleDatabaseConnectionConfirm(config: any) {
+  if (formColumnIndex.value >= 0 && formColumnIndex.value < formColumnData.value.length) {
+    formColumnData.value[formColumnIndex.value].dataSource.databaseConnectionConfig = config;
+  }
+}
+
+// ==================== 监听器 ====================
+
+// 记录上一次的 curStepId, 用于判断 props.formConfig 的变化是"切步骤"还是"同步骤重赋"
+let lastStepId: string | null = null;
+
+watch(
+  () => props.formConfig,
+  (newVal, oldVal) => {
+    const oldLen = oldVal?.formList?.length ?? 'undef';
+    const newLen = newVal?.formList?.length ?? 'undef';
+    if (newVal) {
+      // 【关键修复 2026-07-28】仅在"同一个步骤内"防御性保留本地数据；切换步骤时必须强制覆盖。
+      // 历史 bug：当用户在 A 步骤绑定了表单，切到 B 步骤时（props.formConfig 变为 {} 或 formList: []），
+      // 由于 isEmptyIncoming && hadData 的兜底逻辑，formListData 仍保留 A 的数据 → 表现为
+      // "A 步骤设置的表单管理，B 步骤也同时给设置了"，违反"tab 设置按步骤隔离"的设计。
+      // 修复策略：以 curStepId 变化作为"是否真的切步骤了"的依据。
+      //   - curStepId 变了 → 切换步骤 → 必须覆盖
+      //   - curStepId 没变，但父组件异步重发 formList=[] → 可能是竞态，保留本地
+      const incoming = newVal.formList || [];
+      const isEmptyIncoming = Array.isArray(incoming) && incoming.length === 0;
+      const hadData = Array.isArray(formListData.value) && formListData.value.length > 0;
+      const stepChanged = lastStepId !== null && lastStepId !== props.curStepId;
+      if (isEmptyIncoming && hadData && !stepChanged) {
+        console.warn('[FormMgmt][watch formConfig] 防御性保留: 父组件下发 formList=[] 但本地已有数据，保留本地',
+          'localLen=', formListData.value.length, 'incomingLen=', 0, 'stepId=', props.curStepId);
+        // 不覆盖本地 formListData，避免数据被清空
+      } else {
+        formListData.value = incoming;
+      }
+      lastStepId = props.curStepId;
+
+      // 【关键修复】NTreeSelect 视图状态跟随 formListData 自动重算，
+      // 这样切换步骤、刷新页面、再次保存后 NTreeSelect 仍能正确显示"已绑定的表单"。
+      syncSelectedToFormList();
+
+      // 【关键修复】reloadPage() 会导致 FormManagementPanel 重新挂载，
+      // allFormEditFlag 是本地 reactive，会重置为空对象。
+      // 这里基于 formListData 自动回填，让"编辑"/"预览"/"重新加载"按钮在保存后依然可用。
+      for (const f of formListData.value) {
+        if (!f.formId) continue;
+        // 自动回填编辑标志
+        allFormEditFlag[`${f.formId}-${f.formVersion}`] = true;
+        // ============================================================================
+        // 【Bug B 修复 2026-07-15】type 归一化的范围收窄。
+        //
+        // 修复前：
+        //   if (Number(f.type) !== 1) { f.type = Number(f.type) || 1; }
+        // 把所有 type !== 1 的表单都强写为 1。这条逻辑的本意是兼容后端把"数字/字符串/null"
+        // 混着存，但阈值定成"等于 1"过窄 —— 文档型表单（type=2）、移动端表单（type=3）
+        // 等合法业务类型会被静默改成 PC 表单。
+        //
+        // 共享快照路径里这条尤其致命：selectShareFormStep 会**保留源表单的 type 原值**
+        // 推入 formListData（包括 type=2 的文档型），下一次切换步骤回来时，本段逻辑会把
+        // 文档型快照误改为 PC 表单，用户再打开时类型已丢失。
+        //
+        // 修复策略：只把"空 / NaN / undefined"这种**真正的脏值**归一化为 1，
+        // 已有的合法非 1 值（2/3 等）保留不动。Number(undefined)=NaN，
+        // Number(null)=0，Number('')=0 —— 这三类都会被判定为"空值"而改写。
+        // ============================================================================
+        const typeNum = Number(f.type);
+        const isTypeEmpty = !Number.isFinite(typeNum) || typeNum <= 0;
+        if (isTypeEmpty) {
+          f.type = 1;
+        }
+      }
+
+      initStepDefaultFormList();
+
+      // 20260706-陈伟华-修复字段表格不显示：
+      //   当 props.formConfig 整体被外部重置（例如切换步骤、父组件重新加载流程数据），
+      //   formListData.value 会被覆盖为 newVal.formList。
+      //   如果新的 formList 里 defaultForm 的条目 fields=[]（因为还没有调用
+      //   getFormFieldData 后端加载），syncDefaultFormFieldsToColumnData() 就会
+      //   把空数组赋给 formColumnData.value，导致字段表格显示"暂无数据"。
+      //   这里在切换后主动为默认表单重新调用 getFormFieldData，保证字段被异步加载。
+      //
+      // 【Bug C 修复 2026-07-15】def 的判定从"defaultForm && type===1"放宽为"任意 type 的 defaultForm"。
+      //
+      // 修复前：
+      //   const def = formListData.value.find(f => f.defaultForm && Number(f.type) === 1);
+      // 这条只看 type=1 的默认表单。共享流程里 selectShareFormStep 的 ②/③ 档会
+      // 把源表单（可能 type=2 文档型）克隆过来并标 defaultForm=true —— 这张 def 找不到，
+      // 紧接着下面的兜底：
+      //   if (!def) { fallbackTarget.defaultForm = true; }
+      // 会把"第一个 type=1 的本步骤原表单"再标成 defaultForm=true，**抢占共享默认**。
+      // 后果：用户从源步骤共享过来的默认表单被本步骤原表单顶替，共享的 ②/③ 档决策
+      //       在持久化（保存→再编辑）场景下完全失效。
+      //
+      // 修复策略：
+      //   1. def 改为"任意 type 的 defaultForm=true"，让共享的默认表单也被识别；
+      //   2. 兜底"没默认就标第一个 type=1"只在**真的没有任何 defaultForm=true**时触发，
+      //      且只对 type=1 的兜底目标生效（避免把 type=2 的文档型错误标默认）。
+      //   3. 默认表单"只能有一个"由共享决策层保证，watch 这里只负责兜底补缺，不主动改写
+      //      已有的默认归属（这是上次的根因）。
+      const def = formListData.value.find(f => f.defaultForm);
+      const hasAnyDefault = !!def;
+
+      // 【关键修复 - 用户没点任何一行时默认显示第一个表单的字段】
+      // 之前只有 def（默认表单 && type===1）存在时才会主动拉字段。
+      // 但用户场景下后端保存的 formList 数据中 defaultForm 经常未被设置（默认都 false），
+      // 导致下方"组件属性设置"始终空白，必须先点行才会刷新。
+      // 这里增加兜底：formListData 有数据 且 activeFormId 为空（未选中任何行） 且 当前字段表格为空，
+      // 就主动把 activeFormId 指向第一个 type===1 的表单（没有就第一个），并加载它的字段。
+      const firstType1 = formListData.value.find(f => Number(f.type) === 1);
+      const fallbackTarget = def || firstType1 || formListData.value[0];
+
+      if (!activeFormId.value && fallbackTarget) {
+        // 把第一个表单设置为"当前选中行"，这样无需用户点击就能直接看到字段
+        activeFormId.value = fallbackTarget.formId;
+        // 仅在确实没有任何默认表单时，把第一个 type=1 表单标成默认，避免下方分支跳过同步。
+        // 注意：必须用 hasAnyDefault 而非 def——def 可能是 type≠1 的共享默认，
+        //       这种情况下绝不能再标第二张默认（违反"只能有一个"契约）。
+        if (!hasAnyDefault && firstType1) {
+          firstType1.defaultForm = true;
+        }
+      }
+
+      const needLoadFields = !!fallbackTarget
+        && (!Array.isArray(fallbackTarget.fields) || fallbackTarget.fields.length === 0)
+        && fallbackTarget.formId
+        && fallbackTarget.formVersion;
+
+      if (needLoadFields && fallbackTarget) {
+        // 异步重新拉取字段，会通过 getFormFieldData 回调里写入 target.fields，
+        // 然后下一行 syncDefaultFormFieldsToColumnData() 把字段同步到 formColumnData.value
+        getFormFieldData(fallbackTarget.formId, fallbackTarget.formVersion).then(() => {
+          syncDefaultFormFieldsToColumnData();
+        });
+      }
+
+      // 切换步骤/外部更新 config 时，把当前默认表单的字段刷到字段表格
+      syncDefaultFormFieldsToColumnData();
+    }
+  },
+  { immediate: true, deep: true }
+);
+
+watch(
+  () => props.curStepId,
+  (newStepId, oldStepId) => {
+    // ============================================================================
+    // 【Bug D 修复 2026-07-15】切换步骤时清掉"共享步骤下拉"的选中值。
+    //
+    // 修复前：shareStepObj 仅在 onShareStepUpdate 里被赋值，没有任何 watch 重置它。
+    // 切到别的步骤再切回，模板上 NSelect 的 :value 还是上一个步骤里选中的源步骤。
+    // 后果：
+    //   1. UI 上看到的"已共享自 X"在切回步骤时与新步骤的语义不符，误导用户；
+    //   2. 如果用户在切回的瞬间手动点一下下拉（甚至不动它就保存），onShareStepUpdate
+    //      会被 NSelect 内部因 :value 与 options 重新计算而触发，导致 selectShareFormStep
+    //      在新步骤里再次跑（虽然会被现有 existingShareKeys 拦截，但 console 会刷 warn）。
+    //
+    // 修复策略：watch curStepId 变化时把 shareStepObj 设为 null，模板上下拉回到 placeholder。
+    // 这样切回旧步骤时也是干净状态，用户重新选源。
+    // ============================================================================
+    if (newStepId !== oldStepId) {
+      shareStepObj.value = null;
+    }
+  }
+);
+
+watch(
+  () => props.stepList,
+  (newVal) => {
+    stepFormFieldDataSourceList.stepList = newVal || [];
+
+    initStepDefaultFormList();
+  },
+  { immediate: true, deep: true }
+);
+
+watch(
+  () => props.formopts,
+  (newVal) => {
+    const arr = Array.isArray(newVal) ? newVal : [];
+    const countTop = arr.length;
+    const countChildren = arr.reduce((sum: number, item: any) => sum + (Array.isArray(item.children) ? item.children.length : 0), 0);
+    const isFlat = countTop > 0 && arr.every((item: any) => Array.isArray(item.children) === false);
+    console.log('[FormManagementPanel] 表单选项更新: 顶层节点', countTop, '第二层节点', countChildren, '是否为扁平结构:', isFlat);
+  },
+  { deep: true, immediate: true }
+);
+
+// ==================== 计算属性 ====================
+
+const showMoreFormSetting = computed(() => formListData.value.length > 1);
+
+// 【关键修复】只要 formListData 里有表单，就显示"组件属性设置"区域。
+// 之前只有 defaultForm=true 时才显示，导致点非默认表单行时下方区域不出现。
+// 现在 formColumnData 总是同步用户点击的表单（或默认表单）的字段，无论哪个都应可见。
+const showFormFieldSetting = computed(() => {
+  return formListData.value.some(f => Number(f.type) === 1);
+});
+
+/**
+ * 兜底 formDisplay 默认值：父组件 `formManagementConfigs[activeStepKey]` 在初始化时是 `{}`，
+ * 此时 `withDefaults` 不会再补默认值（withDefaults 只在 prop 为 undefined 时才补），
+ * 所以 `formConfig.formDisplay` 默认为 undefined。
+ * 这里通过 computed 兜底成 'splice'，保证模板中所有形如 `formConfig.formDisplay === 'splice'`
+ * 的判断（公共模式显隐、单选回显）都能正常工作。
+ *
+ * 20260706 修复 runtime 报错：
+ *   在 script setup 最外层使用 `formConfig.xxx` 会报 ReferenceError，
+ *   因为编译器只为模板自动补充 `props.` 前缀，computed / ref 等 JS 上下文里
+ *   必须显式写 `props.formConfig.xxx`。
+ */
+const effectiveFormDisplay = computed(() => props.formConfig.formDisplay || 'splice');
+const effectivePublicMode = computed(() => props.formConfig.publicMode || []);
+const effectiveFormTitleDisplay = computed(() => props.formConfig.formTitleDisplay || []);
+const effectiveTabPosition = computed(() => props.formConfig.tabPosition || 'top');
+const effectiveMoreFormPosition = computed(() => props.formConfig.moreFormPosition || 'formRight');
+</script>
+
+<template>
+  <div class="form-management-panel">
+    <NScrollbar style="max-height: 85vh">
+
+      <div style="margin-top: 15px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
+        <!-- 共享表单 -->
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span>共享表单</span>
+          <NSelect
+            labelInValue
+            style="width: 200px"
+            placeholder="请选择共享步骤"
+            clearable
+            filterable
+            :value="shareStepObj"
+            :options="shareFormStepList"
+            @update:value="onShareStepUpdate"
+          />
+        </div>
+
+        <!-- 自定义表单 -->
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span>自定义表单</span>
+          <NSelect
+            placeholder="选择表类型"
+            style="width: 100px"
+            filterable
+            :value="customFormType"
+            :options="customFormTypeOptions"
+            @update:value="(val: string) => { customFormType = val; }"
+          />
+
+          <template v-if="customFormType === '2'">
+            <NSelect
+              placeholder="文档类型"
+              style="width: 100px"
+              filterable
+              :value="customDocumentType"
+              :options="customDocumentTypeOptions"
+              @update:value="(val: string) => { customDocumentType = val; }"
+            />
+            <NInput
+              :value="customFormObj.fileName"
+              readonly
+              style="width: 140px"
+              placeholder="选择文档"
+              @click="formOpen(1)"
+            />
+            <a href="#" @click.prevent="addDocument">添加</a>
+          </template>
+
+          <template v-if="customFormType === '5'">
+            <a href="#" @click.prevent="addDocument">添加</a>
+          </template>
+
+          <template v-if="customFormType === '1'">
+            <NTreeSelect
+              multiple
+              :default-expand-all="true"
+              style="width: 400px"
+              filterable
+              placeholder="请选择要添加的表单"
+              :options="formopts"
+              :value="selectedfrmopts"
+              @update:value="addForm"
+              :dropdown-style="{ maxHeight: '400px', overflow: 'auto' }"
+            />
+          </template>
+        </div>
+
+        <!-- 单表单模式 -->
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span>单表单模式</span>
+          <NSelect
+            placeholder="选择表类型"
+            style="width: 100px"
+            filterable
+            :value="oneFormType"
+            :options="oneFormTypeOptions"
+            @update:value="(val: string) => { oneFormType = val; }"
+          />
+
+          <template v-if="oneFormType === '2'">
+            <NSelect
+              placeholder="文档类型"
+              style="width: 100px"
+              filterable
+              :value="oneDocumentType"
+              :options="customDocumentTypeOptions"
+              @update:value="(val: string) => { oneDocumentType = val; }"
+            />
+            <NInput
+              :value="oneFormObj.fileName"
+              readonly
+              style="width: 140px"
+              placeholder="选择文档"
+              @click="formOpen(2)"
+            />
+          </template>
+
+          <template v-if="oneFormType === '1'">
+            <NTreeSelect
+              multiple
+              :default-expand-all="true"
+              style="width: 400px"
+              filterable
+              placeholder="请选择表单绑定所有步骤"
+              :options="formopts"
+              :value="selectedOnefrmopts"
+              @update:value="addOneForm"
+              :dropdown-style="{ maxHeight: '400px', overflow: 'auto' }"
+            />
+          </template>
+        </div>
+      </div>
+
+      <div style="margin-top: 15px">
+        <NForm label-placement="top" style="background: #fff; padding: 16px; border-radius: 4px;">
+          <!-- 第一行：表单设置 + 是否显示表单标题栏 + 非默认表单位置 + 公共模式 同一行显示 -->
+          <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start;">
+            <!-- 表单设置 -->
+            <NFormItem label="表单设置:" style="margin-bottom: 0">
+              <NRadioGroup
+                :value="effectiveFormDisplay"
+                @update:value="(val: string) => { formConfig.formDisplay = val; setFormDisplay(); }"
+                style="margin-left: 20px"
+              >
+                <NRadio value="splice">
+                  拼接显示
+                  <a @click.prevent="setFormSplice" style="margin-left: 5px; color: #18a058">设置</a>
+                </NRadio>
+              </NRadioGroup>
+            </NFormItem>
+
+            <!-- 是否显示表单标题栏 -->
+            <NFormItem label="是否显示表单标题栏:" style="margin-bottom: 0">
+              <NCheckboxGroup
+                :value="effectiveFormTitleDisplay"
+                @update:value="(val: string[]) => { formConfig.formTitleDisplay = val; setFormTitleDisplay(); }"
+                style="margin-left: 20px"
+              >
+                <NCheckbox value="PC">PC</NCheckbox>
+                <NCheckbox value="APP">APP</NCheckbox>
+              </NCheckboxGroup>
+            </NFormItem>
+
+            <!-- 非默认表单位置 -->
+            <NFormItem label="非默认表单位置:" style="margin-bottom: 0">
+              <NSelect
+                placeholder="请选择"
+                style="width: 120px; padding-top: 5px"
+                filterable
+                :value="effectiveTabPosition"
+                @update:value="(val: string) => { formConfig.tabPosition = val; setTabPosition(); }"
+                :options="[
+                  { label: '上', value: 'top' },
+                  { label: '左', value: 'left' },
+                  { label: '右', value: 'right' },
+                  { label: '下', value: 'bottom' }
+                ]"
+              />
+            </NFormItem>
+
+            <!-- 公共模式：当前仅"拼接显示"一种模式，因此该区域默认始终展示。
+                 保留 NFormItem 作为视觉分组，避免破坏后续如果新增"合并/分页显示"模式的扩展能力。 -->
+            <NFormItem
+              label="公共模式:"
+              style="margin-bottom: 0"
+              v-if="effectiveFormDisplay === 'splice'"
+            >
+              <NCheckboxGroup
+                :value="effectivePublicMode"
+                @update:value="(val: string[]) => { formConfig.publicMode = val; setPublicMode(); }"
+                style="margin-left: 20px"
+              >
+                <NCheckbox value="attachment">公共附件</NCheckbox>
+                <NCheckbox value="opinion">意见</NCheckbox>
+                <NCheckbox value="relatedData">相关数据</NCheckbox>
+              </NCheckboxGroup>
+            </NFormItem>
+          </div>
+
+          <!-- 表单列表 -->
+          <NFormItem label="表单列表(只能设置一个默认表单)" style="margin-top: 15px">
+            <NDataTable
+              :pagination="false"
+              :row-key="(row: FormListItem) => row.formId"
+              :columns="formColumnList"
+              :data="formListData"
+              :row-props="formRowClick"
+              :body-style="{ maxHeight: '300px', overflow: 'auto' }"
+              :row-class-name="formRowClassName"
+              size="small"
+            />
+          </NFormItem>
+
+          <!-- 多表单设置 -->
+          <NFormItem label="多表单设置:" style="margin-top: 15px" v-if="showMoreFormSetting">
+            <NRadioGroup
+              :value="effectiveMoreFormPosition"
+              @update:value="(val: string) => { formConfig.moreFormPosition = val; setMoreFormPosition(); }"
+              style="margin-left: 20px"
+            >
+              <NRadio value="formRight">在表单tab右边</NRadio>
+              <NRadio value="topRight">在顶部右边</NRadio>
+            </NRadioGroup>
+          </NFormItem>
+          
+          <!-- 表单组件设置 -->
+          <div v-if="showFormFieldSetting" style="margin-top: 15px; background: #fff; padding: 16px; border-radius: 4px;">
+            <div style="display: inline-flex; align-items: center; gap: 10px;">
+              <span style="font-weight: 500;">组件属性设置 全选：</span>
+              <NRadioGroup
+                @update:value="(val: string) => setFormFieldAttriAll(val)"
+                style="display: inline-flex; gap: 12px;"
+              >
+                <NRadio value="not">无</NRadio>
+                <NRadio value="required">必填</NRadio>
+                <NRadio value="readOnly">只读</NRadio>
+                <NRadio value="secret">保密</NRadio>
+                <NRadio value="hidden">隐藏</NRadio>
+              </NRadioGroup>
+            </div>
+            <NDataTable
+              :pagination="false"
+              :row-key="(row: FormFieldItem) => row.fieldId"
+              :columns="formFieldListColumns"
+              :data="formColumnData"
+              :expanded-row-keys="expandedRowDataStorageKeys"
+              :expandable="{ expandedRowRender }"
+              size="small"
+              :bordered="true"
+              style="margin-top: 10px"
+            />
+            <div v-if="formColumnData.length === 0" style="margin-top: 8px; color: #999; font-size: 12px;">
+              该表单暂无字段，请检查表单设计是否已保存字段。
+            </div>
+          </div>
+        </NForm>
+      </div>
+      
+      <NEmpty 
+        v-if="!showFormFieldSetting && formListData.length === 0" 
+        description="请先添加表单" 
+        style="margin: 40px 0"
+      />
+    </NScrollbar>
+    
+    <!-- 字段联动配置弹窗 -->
+    <FormFieldAttriLink ref="formFieldAttriLinkModal" @ok="attriLinkOk" />
+
+    <SpliceStepForm ref="spliceStepFormModal" />
+
+    <SetUploadFileStorageName ref="setUploadFileStorageModal" />
+
+    <SetDataSourceDataBase ref="setDataSourceDatabaseModal" @ok="databaseOk" />
+
+    <ProcessSetExcel ref="processSetExcelModal" />
+
+    <LinkExpression ref="linkExpressionModal" @ok="handleLinkExpressionOk" />
+
+    <DatabaseConnectionConfig ref="databaseConnectionModal" @confirm="handleDatabaseConnectionConfirm" />
+  </div>
+</template>
+
+<style scoped>
+.form-management-panel {
+  padding: 0 8px 16px;
+}
+
+:deep(.n-data-table) {
+  font-size: 13px;
+}
+
+/* "默认表单"单元格内的三个 checkbox 现在与 旧tr 一致，在同一行显示，
+   用 span 包裹，CSS 允许自然换行。 */
+:deep(td.col-default-form) {
+  white-space: normal;
+}
+
+:deep(.col-default-form) {
+  white-space: normal;
+  vertical-align: top;
+}
+
+/* 20260706-陈伟华-修复：颜色选择器在 form-management-panel 任何单元格内都不应被撑宽。
+   naive-ui 默认 .n-color-picker-trigger 是 28px，但父级 <td> 应用了 white-space:nowrap 时，
+   控件内部 swatch 区域仍然可能撑大，把整列撑到 280px+。
+   锁定 trigger 宽度为 28px + 容器 inline-flex + 取消 nowrap 即可收敛。 */
+:deep(.form-management-panel .n-color-picker-trigger) {
+  min-width: 28px;
+  max-width: 28px;
+  width: 28px;
+}
+:deep(.form-management-panel .n-color-picker) {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+}
+
+/* 20260706-陈伟华-属性设置列（attriSet）行内排版：
+   - 容器用 flex + nowrap 保持单行，水平基线对齐；
+   - Color Picker 单元格锁定 28px 不被内部 swatch 撑开；
+   - Radio/Checkbox 文字靠基线对齐，删掉 legacy 的 position:absolute / top:xx hack。 */
+:deep(.form-mgmt-attri-row) {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+  line-height: 34px;
+  white-space: nowrap;
+}
+:deep(.form-mgmt-attri-row .n-radio-group) {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0;
+}
+:deep(.form-mgmt-attri-row .n-radio) {
+  margin-right: 0;
+}
+:deep(.form-mgmt-attri-row .form-mgmt-color-cell) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  min-width: 28px;
+  max-width: 28px;
+  margin: 0 4px;
+  height: 28px;
+}
+:deep(.form-mgmt-attri-row .n-checkbox) {
+  margin-left: 6px;
+}
+
+/* 20260706-陈伟华-初始数据来源列（initDataSource）：
+   - 旧tr（legacyConfig）render 容器用 lineHeight: 28px 强制每行 28px，
+     但 NSelect/NInput 默认 32px 行高 > 28px，导致 cell 撑高 + 多余空行。
+   - 改为 flex 流式布局，让控件根据内容自适应高度，cell 高度跟随实际内容。
+   - 「默认值：xxx」是一行；「数据项：xxx」是另一行（通过 br 自然换行）。
+   - 控件统一 size="small"（22px 行高），比原 lineHeight:28px 更紧凑。 */
+:deep(.form-mgmt-init-data-source) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  line-height: 1;
+  padding: 2px 0;
+}
+:deep(.form-mgmt-init-data-source > .n-select,
+      .form-mgmt-init-data-source > .n-input) {
+  margin-right: 0;
+}
+:deep(.form-mgmt-init-data-source > span) {
+  white-space: nowrap;
+}
+/* 保留 br 换行（radio/checkbox/select 等有数据项时用 br 自然换行） */
+
+:deep(.n-form-item) {
+  margin-bottom: 0;
+}
+
+:deep(.n-form-item .n-form-item-label) {
+  padding-right: 12px;
+}
+
+:deep(.mgr10) {
+  margin-right: 10px;
+}
+/* 当前激活的表单行：淡蓝背景 + 左侧高亮条，提醒用户"下方字段表格"对应哪一行 */
+:deep(.form-row-active) {
+  background-color: #e6f4ff !important;
+}
+:deep(.form-row-active:hover) {
+  background-color: #d6eaff !important;
+}
+</style>

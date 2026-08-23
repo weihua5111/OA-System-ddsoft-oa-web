@@ -1,0 +1,329 @@
+﻿import { request } from '@/service/request';
+
+/** 应用分类列表查询参数 */
+export interface AppClassifyListParams {
+  pageNum?: number;
+  pageSize?: number;
+  name?: string;
+  status?: number;
+}
+
+/** 应用分类操作参数 */
+export interface AppClassifyOperateParams {
+  id?: number | string;
+  name?: string;
+  classifyName?: string;
+  code?: string;
+  classifyCode?: string;
+  type?: string;
+  businessType?: string;
+  icon?: string;
+  backgroundColor?: string;
+  sort: number;
+  status: number;
+  remark?: string;
+  parentId?: number;
+}
+
+/** 应用分类数据模型 */
+export interface AppClassify {
+  id: number | string;
+  parentId: number | string;
+  name: string;
+  code: string;
+  type?: string;
+  businessType?: string;
+  icon?: string;
+  backgroundColor?: string;
+  sort: number;
+  status: number;
+  remark?: string;
+  createTime: string;
+  updateTime: string;
+  createBy?: string;
+  updateBy?: string;
+  children?: AppClassify[];
+}
+
+/** 分类应用关联模型 */
+export interface ClassifyAppLink {
+  id?: number;
+  classifyId: number;
+  appId: number;
+  appName?: string;
+  appIcon?: string;
+  sort: number;
+  createTime?: string;
+}
+
+/** 分类样式类型 */
+export type ClassifyStyleType = 'default' | 'icon-card' | 'list' | 'grid' | 'banner';
+
+/** 分类样式配置 */
+export interface ClassifyStyleConfig {
+  styleType: ClassifyStyleType;
+  iconSize?: number;
+  showIcon?: boolean;
+  showName?: boolean;
+  showBackground?: boolean;
+  borderRadius?: number;
+  padding?: number;
+  columns?: number;
+}
+
+/** 应用分类列表响应 */
+export interface AppClassifyListResponse {
+  rows: AppClassify[];
+  total: number;
+  pageNum: number;
+  pageSize: number;
+}
+
+/** 分类树节点（用于前端树形组件）*/
+export interface ClassifyTreeNode {
+  id: number;
+  parentId: number;
+  name: string;
+  code: string;
+  icon?: string;
+  color?: string;
+  backgroundColor?: string;
+  sort: number;
+  status: number;
+  children?: ClassifyTreeNode[];
+}
+
+/** 获取应用分类列表 */
+export function fetchGetAppClassifyList(params?: AppClassifyListParams) {
+  return request<AppClassify[]>({
+    url: '/sys/appClassify/list',
+    method: 'post',
+    // 20260617-修复：无参时也必须传空对象 body，否则 Spring 会抛
+    // "Required request body is missing"（axios 对 undefined data 会省略 body）
+    data: params ?? {}
+  });
+}
+
+/** 获取所有应用分类（树形结构）*/
+export function fetchGetAllAppClassifies() {
+  return request<ClassifyTreeNode[]>({
+    url: '/sys/appClassify/getTree',
+    method: 'post'
+  });
+}
+
+/** 根据业务类型获取应用分类树（如：表单分类）*/
+export function fetchGetAppClassifyTreeByBusinessType(businessType: string) {
+  return request<ClassifyTreeNode[]>({
+    url: '/sys/appClassify/tree',
+    method: 'get',
+    params: { businessType }
+  });
+}
+
+/** 检查一级分类的业务类型是否重复 */
+export function fetchCheckBusinessTypeUnique(businessType: string, excludeId?: number) {
+  return request<boolean>({
+    url: '/sys/appClassify/checkBusinessType',
+    method: 'get',
+    params: { businessType, excludeId }
+  });
+}
+
+/** 获取应用分类详情 */
+export function fetchGetAppClassify(id: number) {
+  return request<AppClassify>({
+    url: `/sys/appClassify/get`,
+    method: 'get',
+    params: { id }
+  });
+}
+
+/** 新增应用分类 */
+export function fetchCreateAppClassify(data: AppClassifyOperateParams) {
+  return request<AppClassify>({
+    url: '/sys/appClassify/save',
+    method: 'post',
+    data
+  });
+}
+
+/** 修改应用分类 */
+export function fetchUpdateAppClassify(data: AppClassifyOperateParams) {
+  return request<AppClassify>({
+    url: '/sys/appClassify/save',
+    method: 'post',
+    data
+  });
+}
+
+/** 删除应用分类 */
+export function fetchDeleteAppClassify(id: number) {
+  return request<boolean>({
+    url: '/sys/appClassify/del',
+    method: 'post',
+    params: { id }
+  });
+}
+
+/** 批量删除应用分类 */
+export function fetchBatchDeleteAppClassifies(ids: number[]) {
+  return request<boolean>({
+    url: '/sys/appClassify/delBatch',
+    method: 'post',
+    data: { ids }
+  });
+}
+
+/** 修改应用分类排序 */
+export function fetchUpdateAppClassifySort(data: { id: number; sort: number }[]) {
+  return request<boolean>({
+    url: '/sys/appClassify/save',
+    method: 'post',
+    data: { id: data[0]?.id, sort: data[0]?.sort }
+  });
+}
+
+/** 修改应用分类状态*/
+export function fetchUpdateAppClassifyStatus(id: number, status: number) {
+  return request<boolean>({
+    url: '/sys/appClassify/save',
+    method: 'post',
+    data: { id, status }
+  });
+}
+
+/** 获取分类下的应用列表 */
+export function fetchGetClassifyApps(classifyId: number | string) {
+  return request<ClassifyAppLink[]>({
+    url: `/sys/appClassify/${classifyId}/apps`,
+    method: 'get'
+  });
+}
+
+/** 添加分类应用关联 */
+export function fetchAddClassifyApp(data: { classifyId: number | string; appId: number }) {
+  return request<boolean>({
+    url: '/sys/form/app/save',
+    method: 'post',
+    data: { appGroup: String(data.classifyId), id: data.appId }
+  });
+}
+
+/** 删除分类应用关联 */
+export function fetchDeleteClassifyApp(linkId: number) {
+  return request<boolean>({
+    url: `/sys/form/app/del`,
+    method: 'post',
+    data: { ids: [linkId] }
+  });
+}
+
+/** 更新分类应用排序 */
+export function fetchUpdateClassifyAppSort(data: { id: number; sort: number }[]) {
+  return request<boolean>({
+    url: '/sys/form/app/save',
+    method: 'post',
+    data: { id: data[0]?.id, sortNo: data[0]?.sort }
+  });
+}
+
+/** 批量添加分类应用 */
+export function fetchBatchAddClassifyApps(classifyId: number | string, appIds: number[]) {
+  return request<boolean>({
+    url: '/sys/form/app/save',
+    method: 'post',
+    data: { appGroup: String(classifyId), ids: appIds }
+  });
+}
+
+/** 导出分类配置 */
+export function fetchExportClassifyConfig() {
+  return request<Blob>({
+    url: '/sys/appClassify/export',
+    method: 'post',
+    responseType: 'blob'
+  });
+}
+
+/** 导入分类配置 */
+export function fetchImportClassifyConfig(file: File) {
+  const formData = new FormData();
+  formData.append('file', file);
+  return request<boolean>({
+    url: '/sys/appClassify/import',
+    method: 'post',
+    data: formData
+  });
+}
+
+// ==================== 业务类型 API ====================
+
+/** 业务类型数据模型 */
+export interface BusinessType {
+  id: number;
+  name: string;
+  code: string;
+  icon?: string;
+  color?: string;
+  sort: number;
+  status: number;
+  remark?: string;
+  createTime?: string;
+  updateTime?: string;
+}
+
+/** 业务类型操作参数 */
+export interface BusinessTypeOperateParams {
+  id?: number;
+  name: string;
+  code: string;
+  icon?: string;
+  color?: string;
+  sort?: number;
+  status?: number;
+  remark?: string;
+}
+
+/** 获取所有业务类型列表 */
+export function fetchGetBusinessTypeList() {
+  return request<BusinessType[]>({
+    url: '/hhy/business-type/list',
+    method: 'get'
+  });
+}
+
+/** 获取业务类型详情 */
+export function fetchGetBusinessType(id: number) {
+  return request<BusinessType>({
+    url: `/hhy/business-type/${id}`,
+    method: 'get'
+  });
+}
+
+/** 创建业务类型 */
+export function fetchCreateBusinessType(data: BusinessTypeOperateParams) {
+  return request<number>({
+    url: '/hhy/business-type',
+    method: 'post',
+    data
+  });
+}
+
+/** 更新业务类型 */
+export function fetchUpdateBusinessType(id: number, data: BusinessTypeOperateParams) {
+  return request<void>({
+    url: `/hhy/business-type/${id}`,
+    method: 'put',
+    data
+  });
+}
+
+/** 删除业务类型 */
+export function fetchDeleteBusinessType(id: number) {
+  return request<void>({
+    url: `/hhy/business-type/${id}`,
+    method: 'delete'
+  });
+}
+

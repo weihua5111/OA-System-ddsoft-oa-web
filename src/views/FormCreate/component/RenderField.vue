@@ -1,0 +1,582 @@
+<template>
+  <el-form-item
+    v-if="!isHidden"
+    :label="column.label"
+    :prop="column.prop"
+    :rules="getRules()"
+    :class="getFormItemClass()"
+    :style="getFormItemStyle()"
+  >
+    <!-- 输入框 -->
+    <el-input
+      v-if="column.type === 'input' || !column.type"
+      v-model="formData[column.prop]"
+      :type="column.password ? 'password' : 'text'"
+      :placeholder="getPlaceholder()"
+      :disabled="isDisabled"
+      :clearable="column.clearable !== false"
+      :readonly="column.readonly"
+      @change="handleChange"
+      @blur="handleBlur"
+      @focus="handleFocus"
+    >
+      <template v-if="column.prefix" #prefix>{{ column.prefix }}</template>
+      <template v-if="column.suffix" #suffix>{{ column.suffix }}</template>
+    </el-input>
+
+    <!-- 文本域 -->
+    <el-input
+      v-else-if="column.type === 'textarea'"
+      v-model="formData[column.prop]"
+      type="textarea"
+      :placeholder="getPlaceholder()"
+      :disabled="isDisabled"
+      :rows="column.minRows || 3"
+      :maxlength="column.maxlength"
+      :show-word-limit="column.showWordLimit"
+      :readonly="column.readonly"
+      @change="handleChange"
+    />
+
+    <!-- 数字输入 -->
+    <el-input-number
+      v-else-if="column.type === 'number'"
+      v-model="formData[column.prop]"
+      :min="column.min"
+      :max="column.max"
+      :step="column.step || 1"
+      :precision="column.precision"
+      :disabled="isDisabled"
+      :controls="column.controls !== false"
+      @change="handleChange"
+    />
+
+    <!-- 下拉选择 -->
+    <el-select
+      v-else-if="column.type === 'select'"
+      v-model="formData[column.prop]"
+      :placeholder="getPlaceholder()"
+      :disabled="isDisabled"
+      :clearable="column.clearable !== false"
+      :filterable="column.filterable"
+      :multiple="column.multiple"
+      :collapse-tags="column.collapseTags"
+      @change="handleChange"
+    >
+      <el-option
+        v-for="opt in getDicOptions()"
+        :key="opt.value"
+        :label="opt.label"
+        :value="opt.value"
+      />
+    </el-select>
+
+    <!-- 单选框 -->
+    <el-radio-group
+      v-else-if="column.type === 'radio'"
+      v-model="formData[column.prop]"
+      :disabled="isDisabled"
+      @change="handleChange"
+    >
+      <el-radio
+        v-for="opt in getDicOptions()"
+        :key="opt.value"
+        :label="opt.value"
+      >{{ opt.label }}</el-radio>
+    </el-radio-group>
+
+    <!-- 多选框 -->
+    <el-checkbox-group
+      v-else-if="column.type === 'checkbox'"
+      v-model="formData[column.prop]"
+      :disabled="isDisabled"
+      @change="handleChange"
+    >
+      <el-checkbox
+        v-for="opt in getDicOptions()"
+        :key="opt.value"
+        :label="opt.value"
+      >{{ opt.label }}</el-checkbox>
+    </el-checkbox-group>
+
+    <!-- 日期选择 -->
+    <el-date-picker
+      v-else-if="column.type === 'date'"
+      v-model="formData[column.prop]"
+      :type="column.dateType || 'date'"
+      :placeholder="getPlaceholder()"
+      :disabled="isDisabled"
+      :format="column.format || 'YYYY-MM-DD'"
+      :value-format="column.valueFormat || 'YYYY-MM-DD'"
+      :readonly="column.readonly"
+      @change="handleChange"
+    />
+
+    <!-- 日期时间选择 -->
+    <el-date-picker
+      v-else-if="column.type === 'datetime'"
+      v-model="formData[column.prop]"
+      type="datetime"
+      :placeholder="getPlaceholder()"
+      :disabled="isDisabled"
+      :format="column.format || 'YYYY-MM-DD HH:mm:ss'"
+      :value-format="column.valueFormat || 'YYYY-MM-DD HH:mm:ss'"
+      @change="handleChange"
+    />
+
+    <!-- 日期范围 -->
+    <el-date-picker
+      v-else-if="column.type === 'daterange'"
+      v-model="formData[column.prop]"
+      type="daterange"
+      :placeholder="getPlaceholder()"
+      :disabled="isDisabled"
+      range-separator="至"
+      start-placeholder="开始日期"
+      end-placeholder="结束日期"
+      @change="handleChange"
+    />
+
+    <!-- 时间选择 -->
+    <el-time-picker
+      v-else-if="column.type === 'time'"
+      v-model="formData[column.prop]"
+      :placeholder="getPlaceholder()"
+      :disabled="isDisabled"
+      :format="column.format || 'HH:mm:ss'"
+      :value-format="column.valueFormat || 'HH:mm:ss'"
+      @change="handleChange"
+    />
+
+    <!-- 开关 -->
+    <el-switch
+      v-else-if="column.type === 'switch'"
+      v-model="formData[column.prop]"
+      :disabled="isDisabled"
+      :active-text="column.activeText"
+      :inactive-text="column.inactiveText"
+      @change="handleChange"
+    />
+
+    <!-- 评分 -->
+    <el-rate
+      v-else-if="column.type === 'rate'"
+      v-model="formData[column.prop]"
+      :disabled="isDisabled"
+      :max="column.max || 5"
+      @change="handleChange"
+    />
+
+    <!-- 滑块 -->
+    <el-slider
+      v-else-if="column.type === 'slider'"
+      v-model="formData[column.prop]"
+      :disabled="isDisabled"
+      :min="column.min"
+      :max="column.max"
+      :step="column.step"
+      :show-input="column.showInput"
+      @change="handleChange"
+    />
+
+    <!-- 上传 -->
+    <el-upload
+      v-else-if="column.type === 'upload'"
+      v-model:file-list="formData[column.prop]"
+      :action="column.action || '/api/upload'"
+      :headers="getUploadHeaders()"
+      :disabled="isDisabled"
+      :multiple="column.multiple !== false"
+      :accept="column.accept"
+      :limit="column.limit"
+      :drag="column.drag"
+      :show-file-list="column.showFileList !== false"
+      :before-upload="handleUploadBefore"
+      :on-success="(res) => handleUploadSuccess(res, column.prop)"
+      :on-error="handleUploadError"
+      :on-preview="handleUploadPreview"
+      :on-remove="handleUploadRemove"
+    >
+      <template v-if="column.drag">
+        <el-icon><upload-filled /></el-icon>
+        <span>将文件拖到此处，或<em>点击上传</em></span>
+      </template>
+      <template v-else>
+        <el-button type="primary" :disabled="isDisabled">点击上传</el-button>
+      </template>
+      <template v-if="column.tip" #tip>
+        <div class="el-upload__tip">{{ column.tip }}</div>
+      </template>
+    </el-upload>
+
+    <!-- 富文本编辑器 -->
+    <div
+      v-else-if="column.type === 'ueditor' || column.type === 'ckeditor'"
+      class="rich-editor-wrapper"
+    >
+      <!-- 预留富文本编辑器位置 -->
+      <div class="editor-placeholder">{{ formData[column.prop] || '富文本内容...' }}</div>
+    </div>
+
+    <!-- 颜色选择 -->
+    <el-color-picker
+      v-else-if="column.type === 'color'"
+      v-model="formData[column.prop]"
+      :disabled="isDisabled"
+      @change="handleChange"
+    />
+
+    <!-- 树形选择 -->
+    <el-tree-select
+      v-else-if="column.type === 'tree'"
+      v-model="formData[column.prop]"
+      :data="getDicOptions()"
+      :placeholder="getPlaceholder()"
+      :disabled="isDisabled"
+      :clearable="column.clearable !== false"
+      :check-strictly="column.checkStrictly"
+      :show-checkbox="column.multiple"
+      @change="handleChange"
+    />
+
+    <!-- 级联选择 -->
+    <el-cascader
+      v-else-if="column.type === 'cascader'"
+      v-model="formData[column.prop]"
+      :options="getDicOptions()"
+      :placeholder="getPlaceholder()"
+      :disabled="isDisabled"
+      :clearable="column.clearable !== false"
+      :filterable="column.filterable"
+      :props="column.props || { label: 'label', value: 'value', children: 'children' }"
+      @change="handleChange"
+    />
+
+    <!-- 用户选择器 -->
+    <div v-else-if="column.type === 'userSelector'" class="user-selector-wrapper">
+      <el-input
+        v-model="formData[column.prop + '_name']"
+        :placeholder="getPlaceholder()"
+        :readonly="true"
+        :disabled="isDisabled"
+      >
+        <template #append>
+          <el-button :disabled="isDisabled" @click="openUserSelector(column)">
+            <i class="el-icon-user"></i>
+          </el-button>
+        </template>
+      </el-input>
+    </div>
+
+    <!-- 部门选择器 -->
+    <div v-else-if="column.type === 'deptSelector'" class="dept-selector-wrapper">
+      <el-input
+        v-model="formData[column.prop + '_name']"
+        :placeholder="getPlaceholder()"
+        :readonly="true"
+        :disabled="isDisabled"
+      >
+        <template #append>
+          <el-button :disabled="isDisabled" @click="openDeptSelector(column)">
+            <i class="el-icon-office-building"></i>
+          </el-button>
+        </template>
+      </el-input>
+    </div>
+
+    <!-- 动态子表 -->
+    <div v-else-if="column.type === 'dynamic'" class="dynamic-table-wrapper">
+      <slot :name="'dynamic-' + column.prop" :formData="formData"></slot>
+    </div>
+
+    <!-- 默认输入框 -->
+    <el-input
+      v-else
+      v-model="formData[column.prop]"
+      :placeholder="getPlaceholder()"
+      :disabled="isDisabled"
+      @change="handleChange"
+    />
+
+    <!-- 提示信息 -->
+    <template v-if="column.tip && column.type !== 'upload'" #label>
+      <span>{{ column.label }}</span>
+      <el-tooltip :content="column.tip" placement="top">
+        <i class="el-icon-question" style="margin-left: 4px; cursor: pointer;"></i>
+      </el-tooltip>
+    </template>
+  </el-form-item>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { UploadFilled } from '@element-plus/icons-vue';
+import { ElMessage } from 'element-plus';
+
+interface Column {
+  type?: string;
+  label?: string;
+  prop?: string;
+  placeholder?: string;
+  disabled?: boolean;
+  readonly?: boolean;
+  required?: boolean;
+  rules?: any[];
+  dicData?: any[];
+  dicUrl?: string;
+  dicMethod?: string;
+  valueDefault?: any;
+  multiple?: boolean;
+  clearable?: boolean;
+  filterable?: boolean;
+  min?: number;
+  max?: number;
+  step?: number;
+  precision?: number;
+  controls?: boolean;
+  showWordLimit?: boolean;
+  minRows?: number;
+  maxlength?: number;
+  prefix?: string;
+  suffix?: string;
+  password?: boolean;
+  dateType?: string;
+  format?: string;
+  valueFormat?: string;
+  activeText?: string;
+  inactiveText?: string;
+  showInput?: boolean;
+  drag?: boolean;
+  showFileList?: boolean;
+  accept?: string;
+  limit?: number;
+  action?: string;
+  tip?: string;
+  checkStrictly?: boolean;
+  collapseTags?: boolean;
+  props?: Record<string, any>;
+  children?: any;
+  [key: string]: any;
+}
+
+interface Props {
+  column: Column;
+  formData: Record<string, any>;
+  readonly?: boolean;
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  readonly: false
+});
+
+const emit = defineEmits<{
+  (e: 'change', value: any, column: Column): void;
+  (e: 'blur', event: Event, column: Column): void;
+  (e: 'focus', event: Event, column: Column): void;
+  (e: 'user-selector', column: Column): void;
+  (e: 'dept-selector', column: Column): void;
+}>();
+
+// 计算属性：是否隐藏
+const isHidden = computed(() => {
+  return props.column.display === false || props.column.hide === true;
+});
+
+// 计算属性：是否禁用
+const isDisabled = computed(() => {
+  return props.readonly || props.column.disabled === true;
+});
+
+// 获取占位符
+function getPlaceholder() {
+  if (props.column.placeholder) {
+    return props.column.placeholder;
+  }
+  const label = props.column.label || '';
+  const inputTypes = ['input', 'textarea', 'ueditor', 'ckeditor'];
+  if (inputTypes.includes(props.column.type || '')) {
+    return `请输入${label}`;
+  }
+  return `请选择${label}`;
+}
+
+// 获取表单验证规则
+function getRules() {
+  const rules = [];
+
+  // 必填验证
+  if (props.column.required) {
+    rules.push({
+      required: true,
+      message: `请${props.column.type === 'select' || props.column.type === 'radio' || props.column.type === 'checkbox' ? '选择' : '输入'}${props.column.label}`,
+      trigger: ['blur', 'change']
+    });
+  }
+
+  // 自定义规则
+  if (props.column.rules && Array.isArray(props.column.rules)) {
+    rules.push(...props.column.rules);
+  }
+
+  return rules.length > 0 ? rules : null;
+}
+
+// 获取表单项类名
+function getFormItemClass() {
+  const classes = [];
+  if (isHidden.value) {
+    classes.push('is-hidden');
+  }
+  if (props.column.showBorder === false) {
+    classes.push('no-border');
+  }
+  return classes.join(' ');
+}
+
+// 获取表单项样式
+function getFormItemStyle() {
+  const style: Record<string, string> = {};
+  // 栅格宽度
+  if (props.column.span) {
+    style.flex = `0 0 ${(props.column.span / 24) * 100}%`;
+    style.maxWidth = `${(props.column.span / 24) * 100}%`;
+  }
+  return style;
+}
+
+// 获取字典选项
+function getDicOptions() {
+  // 如果有字典数据
+  if (props.column.dicData && Array.isArray(props.column.dicData)) {
+    return props.column.dicData.map(item => {
+      if (typeof item === 'object') {
+        return {
+          label: item[props.column.props?.label || 'label'] || item.label,
+          value: item[props.column.props?.value || 'value'] || item.value
+        };
+      }
+      return { label: item, value: item };
+    });
+  }
+  return [];
+}
+
+// 获取上传请求头
+function getUploadHeaders() {
+  const token = localStorage.getItem('userAccessToken') || '';
+  return {
+    Authorization: `Bearer ${token}`
+  };
+}
+
+// 处理上传前
+function handleUploadBefore(file: File) {
+  // 文件大小限制
+  if (props.column.filesize) {
+    const isLtSize = file.size / 1024 / 1024 < props.column.filesize;
+    if (!isLtSize) {
+      ElMessage.error(`文件大小不能超过 ${props.column.filesize}MB`);
+      return false;
+    }
+  }
+  // 文件类型限制
+  if (props.column.accept) {
+    const acceptTypes = props.column.accept.split(',').map(t => t.trim());
+    const fileType = file.name.split('.').pop()?.toLowerCase();
+    const isValidType = acceptTypes.some(type => {
+      if (type.startsWith('.')) {
+        return file.name.toLowerCase().endsWith(type.toLowerCase());
+      }
+      return file.type.includes(type) || fileType === type.toLowerCase();
+    });
+    if (!isValidType) {
+      ElMessage.error(`不支持的文件类型: ${props.column.accept}`);
+      return false;
+    }
+  }
+  return true;
+}
+
+// 处理上传成功
+function handleUploadSuccess(response: any, prop: string) {
+  if (response.code === 200 || response.code === 0) {
+    const url = response.url || response.data?.url || response.data;
+    const name = response.name || response.fileName || response.data?.name;
+    if (!Array.isArray(props.formData[prop])) {
+      props.formData[prop] = [];
+    }
+    props.formData[prop].push({
+      name: name || '未命名文件',
+      url: url,
+      status: 'success'
+    });
+    ElMessage.success('上传成功');
+  } else {
+    ElMessage.error(response.msg || '上传失败');
+  }
+}
+
+// 处理上传失败
+function handleUploadError(error: Error) {
+  ElMessage.error('上传失败: ' + error.message);
+}
+
+// 处理上传预览
+function handleUploadPreview(file: any) {
+  window.open(file.url, '_blank');
+}
+
+// 处理上传删除
+function handleUploadRemove(file: any, fileList: any[]) {
+  props.formData[props.column.prop] = fileList;
+}
+
+// 打开用户选择器
+function openUserSelector(column: Column) {
+  emit('user-selector', column);
+}
+
+// 打开部门选择器
+function openDeptSelector(column: Column) {
+  emit('dept-selector', column);
+}
+
+// 值变化处理
+function handleChange(value: any) {
+  emit('change', value, props.column);
+}
+
+// 失去焦点处理
+function handleBlur(event: Event) {
+  emit('blur', event, props.column);
+}
+
+// 获取焦点处理
+function handleFocus(event: Event) {
+  emit('focus', event, props.column);
+}
+</script>
+
+<style scoped>
+.rich-editor-wrapper {
+  width: 100%;
+  min-height: 300px;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+  padding: 10px;
+}
+
+.editor-placeholder {
+  color: #909399;
+  font-size: 14px;
+}
+
+.dynamic-table-wrapper {
+  width: 100%;
+}
+
+.user-selector-wrapper,
+.dept-selector-wrapper {
+  width: 100%;
+}
+</style>

@@ -1,0 +1,326 @@
+<template>
+  <div class="voting-content">
+    <!-- 投票头部信息 -->
+    <div
+      class="vote-header"
+      :style="{
+        backgroundImage: voteData?.backgroundPhoto ? `url(${voteData.backgroundPhoto})` : undefined
+      }"
+    >
+      <div class="vote-title">{{ voteData?.title || '投票标题' }}</div>
+      <div class="vote-desc">{{ voteData?.explainText || '暂无说明' }}</div>
+      <div class="vote-info">
+        <span>发起人：{{ voteData?.createUserName || '-' }}</span>
+        <span class="divider">|</span>
+        <span>参与人数：{{ voteData?.voteCount || 0 }}</span>
+        <span class="divider">|</span>
+        <span>{{ voteData?.startTime }} ~ {{ voteData?.endTime }}</span>
+      </div>
+    </div>
+
+    <!-- 投票选项 -->
+    <div class="vote-options">
+      <n-empty v-if="!voteData?.items || voteData.items.length === 0" description="暂无投票选项" />
+      
+      <div v-else>
+        <div
+          v-for="(item, index) in voteData.items"
+          :key="item.id"
+          class="vote-option-item"
+          :class="{ selected: isItemSelected(item.id) }"
+          @click="handleSelectItem(item)"
+        >
+          <div class="option-selector">
+            <n-icon v-if="isRadioType" :size="20">
+              <CircleOutline v-if="!isItemSelected(item.id)" />
+              <CheckmarkCircle v-else />
+            </n-icon>
+            <n-icon v-else :size="20">
+              <SquareOutline v-if="!isItemSelected(item.id)" />
+              <Checkbox v-else />
+            </n-icon>
+          </div>
+          <div class="option-content">
+            <div class="option-name">{{ item.itemName }}</div>
+            <div v-if="item.itemContent" class="option-desc">{{ item.itemContent }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 投票按钮 -->
+    <div class="vote-actions">
+      <n-button type="primary" size="large" block :loading="submitting" @click="handleSubmit">
+        提交投票
+      </n-button>
+    </div>
+
+    <!-- 结果展示 -->
+    <div v-if="showResult" class="vote-result">
+      <n-divider>投票结果</n-divider>
+      <div
+        v-for="(item, index) in voteData?.items"
+        :key="item.id"
+        class="result-item"
+      >
+        <div class="result-header">
+          <span>{{ item.itemName }}</span>
+          <span>{{ getItemPercent(item.id) }}% ({{ item.voteCount || 0 }}票)</span>
+        </div>
+        <n-progress
+          type="line"
+          :percentage="getItemPercent(item.id)"
+          :color="isItemSelected(item.id) ? '#18a058' : '#2080f0'"
+          :show-indicator="false"
+          :height="20"
+        />
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+/**
+ * 投票内容组件 - 用户投票表单
+ * @author chenweihua
+ */
+import { ref, computed, onMounted } from 'vue';
+import {
+  NIcon,
+  NButton,
+  NProgress,
+  NDivider,
+  NEmpty,
+  useMessage
+} from 'naive-ui';
+;
+import type { CommunityVote, CommunityVoteItem } from '@/service/api/community/types';
+import { fetchVoteDetail, fetchVoteSubmit, fetchVoteUserSummary } from '@/service/api/community';
+
+const props = defineProps<{
+  voteId?: number;
+  voteData?: CommunityVote;
+}>();
+
+const emit = defineEmits<{
+  (e: 'success'): void;
+  (e: 'close'): void;
+}>();
+
+defineOptions({ name: 'VotingContent' });
+
+const message = useMessage();
+
+const submitting = ref(false);
+const selectedItems = ref<(string | number)[]>([]);
+const showResult = ref(false);
+const localVoteData = ref<CommunityVote | null>(null);
+
+const isRadioType = computed(() => {
+  const items = localVoteData.value?.items || props.voteData?.items || [];
+  return items.every((item) => item.choiceType === 'radio' || !item.choiceType);
+});
+
+const voteData = computed(() => localVoteData.value || props.voteData);
+
+function isItemSelected(itemId: string | number) {
+  return selectedItems.value.includes(itemId);
+}
+
+function handleSelectItem(item: CommunityVoteItem) {
+  const itemId = item.id;
+  if (isRadioType.value) {
+    selectedItems.value = [itemId];
+  } else {
+    const index = selectedItems.value.indexOf(itemId);
+    if (index > -1) {
+      selectedItems.value.splice(index, 1);
+    } else {
+      selectedItems.value.push(itemId);
+    }
+  }
+}
+
+function getItemPercent(itemId: string | number) {
+  const items = voteData.value?.items || [];
+  const item = items.find((i) => i.id === itemId);
+  const totalVotes = items.reduce((sum, i) => sum + (i.voteCount || 0), 0);
+  if (!item || totalVotes === 0) return 0;
+  return Math.round(((item.voteCount || 0) / totalVotes) * 100);
+}
+
+async function handleSubmit() {
+  if (selectedItems.value.length === 0) {
+    message.warning('请至少选择一个选项');
+    return;
+  }
+
+  if (!voteData.value?.id) {
+    message.error('投票ID不存在');
+    return;
+  }
+
+  submitting.value = true;
+  try {
+    await fetchVoteSubmit({
+      voteId: voteData.value.id,
+      voteListIds: selectedItems.value
+    });
+    showResult.value = true;
+    message.success('投票成功');
+    emit('success');
+    
+    // 重新加载数据获取最新结果
+    await loadVoteData();
+  } catch {
+    message.error('投票失败');
+  } finally {
+    submitting.value = false;
+  }
+}
+
+async function loadVoteData() {
+  if (props.voteId) {
+    try {
+      const detail = await fetchVoteDetail(props.voteId);
+      localVoteData.value = detail;
+    } catch {
+      // ignore
+    }
+  }
+}
+
+async function checkUserVoted() {
+  if (props.voteId) {
+    try {
+      const result = await fetchVoteUserSummary(props.voteId);
+      if (result && result.itemStats) {
+        selectedItems.value = result.itemStats
+          .filter((item) => item.voted)
+          .map((item) => item.id);
+        if (selectedItems.value.length > 0) {
+          showResult.value = true;
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }
+}
+
+onMounted(async () => {
+  if (props.voteId) {
+    await loadVoteData();
+    await checkUserVoted();
+  }
+});
+</script>
+
+<style scoped>
+.voting-content {
+  padding: 16px;
+}
+
+.vote-header {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background-size: cover;
+  background-position: center;
+  color: #fff;
+  padding: 24px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+  min-height: 150px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.vote-title {
+  font-size: 22px;
+  font-weight: bold;
+  margin-bottom: 8px;
+}
+
+.vote-desc {
+  font-size: 14px;
+  opacity: 0.9;
+  margin-bottom: 12px;
+}
+
+.vote-info {
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+.vote-info .divider {
+  margin: 0 8px;
+}
+
+.vote-options {
+  margin-bottom: 20px;
+}
+
+.vote-option-item {
+  display: flex;
+  align-items: flex-start;
+  padding: 16px;
+  border: 2px solid #e5e5e5;
+  border-radius: 8px;
+  margin-bottom: 12px;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.vote-option-item:hover {
+  border-color: #2080f0;
+  background: #f0f9ff;
+}
+
+.vote-option-item.selected {
+  border-color: #18a058;
+  background: #f0fdf4;
+}
+
+.option-selector {
+  margin-right: 12px;
+  color: #999;
+}
+
+.vote-option-item.selected .option-selector {
+  color: #18a058;
+}
+
+.option-content {
+  flex: 1;
+}
+
+.option-name {
+  font-size: 16px;
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+
+.option-desc {
+  font-size: 14px;
+  color: #666;
+}
+
+.vote-actions {
+  margin-top: 24px;
+}
+
+.vote-result {
+  margin-top: 24px;
+}
+
+.result-item {
+  margin-bottom: 16px;
+}
+
+.result-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+</style>

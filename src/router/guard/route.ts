@@ -1,0 +1,328 @@
+﻿import type {
+  LocationQueryRaw,
+  NavigationGuardNext,
+  RouteLocationNormalized,
+  RouteLocationRaw,
+  Router
+} from 'vue-router';
+import type { RouteKey, RoutePath } from '@elegant-router/types';
+import { useAuthStore } from '@/store/modules/auth';
+import { useRouteStore } from '@/store/modules/route';
+import { localStg } from '@/utils/storage';
+import { getToken } from '@/store/modules/auth/shared';
+import { getLoginUser, getCurrentBackend } from '@/utils/sso';
+import { getRouteName } from '@/router/elegant/transform';
+
+function restoreSSOLoginFromUrl(to: RouteLocationNormalized): boolean {
+  const params = new URLSearchParams(window.location.search);
+  const token = params.get('token');
+  const userStr = params.get('user');
+  const backend = params.get('backend') as 'srjeeping' | 'ruoyi' | null;
+
+  if (!token || !userStr) return false;
+
+  try {
+    const user = JSON.parse(decodeURIComponent(userStr)) as {
+      userId: string;
+      username: string;
+      name: string;
+      avatar?: string;
+      roles?: string[];
+      perms?: string[];
+    };
+
+    const authStore = useAuthStore();
+
+    localStg.set('token', token);
+    window.localStorage.setItem('access_token', token);
+    localStorage.setItem('sso_token', token);
+    localStorage.setItem('sso_user', userStr);
+    localStorage.setItem('sso_backend', backend || 'srjeeping');
+    localStorage.setItem('login_type', 'sso');
+    localStorage.setItem('login_app_id', params.get('loginAppId') || 'sso-center');
+
+    authStore.token = token;
+    authStore.userInfo.user = {
+      userId: user.userId,
+      username: user.username,
+      name: user.name,
+      avatar: user.avatar
+    } as any;
+    authStore.userInfo.roles = Array.isArray(user.roles) ? user.roles : [];
+    authStore.userInfo.permissions = Array.isArray(user.perms) ? user.perms : [];
+
+    console.log(`[SSO] 从 URL 参数恢复登录成功，backend: ${backend}, user: ${user.username}`);
+    return true;
+  } catch (e) {
+    console.error('[SSO] 从 URL 解析 SSO 登录数据失败:', e);
+    return false;
+  }
+}
+
+function restoreSSOLogin() {
+  const appToken = localStg.get('token');
+  if (appToken) return;
+
+  const ssoUser = getLoginUser();
+  const ssoToken = localStorage.getItem('sso_token');
+  const backend = getCurrentBackend();
+
+  if (!ssoToken || !ssoUser) return;
+
+  const authStore = useAuthStore();
+
+  localStg.set('token', ssoToken);
+  window.localStorage.setItem('access_token', ssoToken);
+
+  authStore.userInfo.user = {
+    userId: ssoUser.userId,
+    username: ssoUser.username,
+    name: ssoUser.name,
+    avatar: ssoUser.avatar
+  } as any;
+  authStore.userInfo.roles = Array.isArray(ssoUser.roles) ? ssoUser.roles : [];
+  authStore.userInfo.permissions = Array.isArray(ssoUser.perms) ? ssoUser.perms : [];
+  authStore.token = ssoToken;
+
+  console.log(`[SSO] 已从 localStorage 恢复登录状态，backend: ${backend}, user: ${ssoUser.username}`);
+}
+
+function hasRoutePermission(to: RouteLocationNormalized, authStore: ReturnType<typeof useAuthStore>) {
+  const routePerms = (to.meta.permissions || to.meta.perms || []) as string[];
+  if (!routePerms.length) return true;
+  return routePerms.some(perm => authStore.userInfo.permissions.includes(perm));
+}
+
+export function createRouteGuard(router: Router) {
+  router.beforeEach(async (to, from, next) => {
+    {
+      const match = to.path.match(/^\/workflow\/form\/detail\/([^/]+)\/(.*)$/);
+      if (match) {
+        const [, instanceId, definitionId] = match;
+        const q: Record<string, string> = {};
+        for (const [k, v] of Object.entries(to.query || {})) {
+          q[k] = String(v);
+        }
+        next({
+          path: `/workflow/form-detail/${instanceId}/${definitionId}`,
+          query: q,
+          replace: true
+        });
+        return;
+      }
+    }
+
+    if (to.path === '/workflow/approval/detail') {
+      const q = to.query || {};
+      const instanceId = (q.instanceId as string) || (q.dataId as string) || '';
+      const definitionId = (q.formId as string) || '';
+      next({
+        path: `/workflow/form-detail/${encodeURIComponent(instanceId)}/${encodeURIComponent(definitionId)}`,
+        query: { instanceId, procId: definitionId, view: 'true' },
+        replace: true
+      });
+      return;
+    }
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const hasTokenParam = urlParams.has('token');
+    const hasUserParam = urlParams.has('user');
+
+    if (hasTokenParam && hasUserParam) {
+      const routeStore = useRouteStore();
+      if (!routeStore.isInitConstantRoute) {
+        await routeStore.initConstantRoute();
+        next({
+          path: to.path,
+          query: to.query,
+          hash: to.hash,
+          replace: true
+        });
+        return;
+      }
+      if (to.name === 'login') {
+        next();
+        return;
+      }
+      restoreSSOLoginFromUrl(to);
+    }
+
+    if (!localStg.get('token')) {
+      restoreSSOLogin();
+    }
+
+    let location: RouteLocationRaw | null = null;
+    try {
+      location = await initRoute(to);
+    } catch (e) {
+      console.error('[router-guard] initRoute 抛错，强制跳转到登录页:', e);
+      const authStore = useAuthStore();
+      authStore.resetStore();
+      next({
+        name: 'login' as RouteKey,
+        query: { redirect: to.fullPath },
+        replace: true
+      });
+      return;
+    }
+
+    if (location) {
+      next(location);
+      return;
+    }
+
+    const authStore = useAuthStore();
+
+    const rootRoute: RouteKey = 'root';
+    const loginRoute: RouteKey = 'login';
+    const noAuthorizationRoute: RouteKey = '403';
+
+    const isLogin = Boolean(getToken());
+    const needLogin = !to.meta.constant;
+    const routeRoles = to.meta.roles || [];
+
+    const hasRole = authStore.userInfo.roles.some(role => routeRoles.includes(role));
+    const hasAuth = authStore.isStaticSuper || !routeRoles.length || hasRole;
+    const hasPerm = hasRoutePermission(to, authStore);
+
+    if (to.name === loginRoute && isLogin) {
+      const redirect = to.query?.redirect as string;
+      if (redirect) {
+        let finalRedirect = decodeURIComponent(redirect);
+        finalRedirect = finalRedirect.startsWith('/#') ? finalRedirect.substring(2) : finalRedirect;
+        next({ path: finalRedirect, replace: true });
+      } else {
+        next({ name: rootRoute });
+      }
+      return;
+    }
+
+    if (!needLogin) {
+      if (!hasPerm) {
+        next({ name: noAuthorizationRoute });
+        return;
+      }
+      handleRouteSwitch(to, from, next);
+      return;
+    }
+
+    if (!isLogin) {
+      next({ name: loginRoute, query: { redirect: to.fullPath } });
+      return;
+    }
+
+    if (!hasAuth || !hasPerm) {
+      next({ name: noAuthorizationRoute });
+      return;
+    }
+
+    handleRouteSwitch(to, from, next);
+  });
+}
+
+async function initRoute(to: RouteLocationNormalized): Promise<RouteLocationRaw | null> {
+  const routeStore = useRouteStore();
+
+  const notFoundRoute: RouteKey = 'not-found';
+  const isNotFoundRoute = to.name === notFoundRoute;
+
+  if (!routeStore.isInitConstantRoute) {
+    await routeStore.initConstantRoute();
+
+    const path = to.fullPath;
+    const location: RouteLocationRaw = {
+      path,
+      replace: true,
+      query: to.query,
+      hash: to.hash
+    };
+
+    return location;
+  }
+
+  const isLogin = Boolean(getToken());
+
+  if (!isLogin) {
+    if (to.meta.constant && !isNotFoundRoute) {
+      routeStore.onRouteSwitchWhenNotLoggedIn();
+      return null;
+    }
+
+    const loginRoute: RouteKey = 'login';
+    const query = getRouteQueryOfLoginRoute(to, routeStore.routeHome);
+    return { name: loginRoute, query };
+  }
+
+  if (!routeStore.isInitAuthRoute) {
+    try {
+      await routeStore.initAuthRoute();
+    } catch (e) {
+      console.error('[initAuthRoute] initAuthRoute 抛错，已重置登录态:', e);
+      return {
+        name: 'login' as RouteKey,
+        replace: true,
+        query: {}
+      };
+    }
+
+    if (isNotFoundRoute && !routeStore.isInitAuthRoute) {
+      return {
+        name: 'login' as RouteKey,
+        replace: true,
+        query: {}
+      };
+    }
+
+    if (isNotFoundRoute) {
+      const rootRoute: RouteKey = 'root';
+      const path = to.redirectedFrom?.name === rootRoute ? '/' : to.fullPath;
+      return {
+        path,
+        replace: true,
+        query: to.query,
+        hash: to.hash
+      };
+    }
+  }
+
+  routeStore.onRouteSwitchWhenLoggedIn();
+
+  if (!isNotFoundRoute) {
+    return null;
+  }
+
+  const exist = await routeStore.getIsAuthRouteExist(to.path as RoutePath);
+  const noPermissionRoute: RouteKey = '403';
+
+  if (exist) {
+    return { name: noPermissionRoute };
+  }
+
+  return null;
+}
+
+function handleRouteSwitch(to: RouteLocationNormalized, from: RouteLocationNormalized, next: NavigationGuardNext) {
+  if (to.meta.href) {
+    window.open(to.meta.href, '_blank');
+    next({ path: from.fullPath, replace: true, query: from.query, hash: to.hash });
+    return;
+  }
+
+  next();
+}
+
+function getRouteQueryOfLoginRoute(to: RouteLocationNormalized, routeHome: RouteKey) {
+  const loginRoute: RouteKey = 'login';
+  const redirect = to.fullPath;
+  const [redirectPath, redirectQuery] = redirect.split('?');
+  const redirectName = getRouteName(redirectPath as RoutePath);
+
+  const isRedirectHome = routeHome === redirectName;
+  const query: LocationQueryRaw = to.name !== loginRoute && !isRedirectHome ? { redirect } : {};
+
+  if (isRedirectHome && redirectQuery) {
+    query.redirect = `/?${redirectQuery}`;
+  }
+
+  return query;
+}

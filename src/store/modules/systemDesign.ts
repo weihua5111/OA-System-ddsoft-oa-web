@@ -1,0 +1,1937 @@
+/**
+ * FlowEngine Pinia Store - systemDesign
+ * 旧jees-系统 IM 模块状态管理（从 Vuex 迁移到 Pinia）
+ * @author chenweihua
+ */
+import { defineStore } from 'pinia';
+import {
+  getMsgList,
+  sendMsg,
+  getGroupChatList,
+  getDeptUserData,
+  recallMessage,
+  addMsg,
+  delMsg,
+  setMsgTop,
+  cancelMsgTop,
+  setNotDisturb,
+  setUnread,
+  markSessionUnread as markSessionUnreadApi,
+  clearChatHistory,
+  getPersistConfig,
+  getPersistDebugInfo,
+  getSessionList,
+  disbandGroup,
+} from '@/service/api/im-api';
+import { addFavorite, removeFavorite, getFavoriteList } from '@/service/api/im-api';
+import { getUserSelectorTree, getUserSelectorList } from '@/service/api/systemDesign';
+import { getImAppList as fetchImAppList, getImMsgSettingByUserId, getImTopLeftCornerCustomByUserId } from '@/service/api/im-app';
+import { fetchGetUserList } from '@/service/api/system';
+import { request } from '@/service/request';
+import { fetchChatHistoryCompat } from '@/views/_business/im/im/api';
+import { extractList, extractTotal, isOk } from '@/utils/response';
+
+interface State {
+  imModalVisible: boolean;
+  websockState: boolean | null;
+  tabValue: string;
+  selectMsgIndex: string | null;
+  selectMsgType: string | null;
+  messageList: any[];
+  groupChatList: any[];
+  selectGroupChatIndex: string | null;
+  searchValue: string;
+  deptData: any[];
+  oftenData: any[];
+  favData: any[];
+  imAppList: any[];
+  imAppListOld: any[];
+  selectIds: string[];
+  selectUsers: any[];
+  isLeader: boolean;
+  isDisableIm: boolean;
+  isJinYan: boolean;
+  groupUserList: any[];
+  groupAppList: any[];
+  articleList: any[];
+  imSize: Record<string, string>;
+  isLeftCustom: boolean;
+  leftCustomObj: any;
+  leftCustomList: any[];
+  permissionsBtn: any[];
+  totalUnread: number;
+  isRobot: boolean;
+  /** 联系人数据是否已加载（用于触发 SessionList.contactCount 响应式更新） */
+  contactsLoaded: boolean;
+  /** 消息收藏列表 */
+  favoriteList: FavoriteItem[];
+  /** 收藏加载状态 */
+  favoriteLoading: boolean;
+  /** IM 用户头像/性别映射：key=userId */
+  imUserProfileMap: Record<string, ImUserProfile>;
+  /** IM 用户映射加载状态 */
+  imUserProfileLoaded: boolean;
+  /** 20260526-新增：在线用户列表（用于联系人列表显示在线状态） */
+  onlineUserList: string[];
+}
+
+interface ImUserProfile {
+  sex: string;
+  avatar: string;
+  nickName?: string;
+  realName?: string;
+  deptName?: string;
+  postName?: string;
+  positionName?: string;
+  phonenumber?: string;
+  phoneNumber?: string;
+  mobile?: string;
+  roleName?: string;
+}
+
+/** 清理不可持久化的本地临时消息字段 */
+function sanitizeMsg(msg: any) {
+  const m = { ...msg };
+  if (typeof m.url === 'string' && m.url.startsWith('blob:')) m.url = '';
+  if (typeof m.fileUrl === 'string' && m.fileUrl.startsWith('blob:')) m.fileUrl = '';
+  if (typeof m.content === 'string' && m.content.startsWith('blob:')) m.content = '';
+  return m;
+}
+
+/** 合并消息列表：保留两端都有或独有的消息，按 msgId/cid 去重
+ *  - 用于 getUserChatlog（初次加载）/ getMoreMessage（分页）/ WS 推送，避免重复消息触发 Vue 的 Duplicate keys 警告
+ *  - 后端历史记录是 source of truth，本地独占消息（如发送占位 local_xxx、状态字段 status）合并保留
+ *  - 20260808-加强：dedup 在数组级别也做一遍，即便 incoming 自身有重复 key（服务端下发 bug / 重复请求）也保证 result 唯一。
+ */
+function mergeMessageList(existing: any[], incoming: any[]): any[] {
+  const keyOf = (m: any) => String(m?.msgId || m?.cid || m?.id || '');
+  const existingMap = new Map<string, any>();
+  for (const m of existing || []) {
+    const k = keyOf(m);
+    if (k && !existingMap.has(k)) existingMap.set(k, m);
+  }
+  // 先追加 incoming（后续消息覆盖前面的），保证服务端最新字段生效
+  for (const m of incoming || []) {
+    const k = keyOf(m);
+    if (k) existingMap.set(k, m);
+  }
+  // 注意：保留顺序——existing 在前，incoming 中新增的追加在尾部
+  const result: any[] = [];
+  const seen = new Set<string>();
+  for (const m of existing || []) {
+    const k = keyOf(m);
+    if (!k) {
+      result.push(m);
+      continue;
+    }
+    const merged = existingMap.get(k) || m;
+    if (!seen.has(k)) {
+      result.push(merged);
+      seen.add(k);
+    }
+  }
+  for (const m of incoming || []) {
+    const k = keyOf(m);
+    if (!k) {
+      result.push(m);
+      continue;
+    }
+    if (!seen.has(k)) {
+      result.push(existingMap.get(k) || m);
+      seen.add(k);
+    }
+  }
+  return result;
+}
+
+/** 对会话的 message 数组做最终去重，按 msgId/cid 保留第一条；
+ *  作为 store 层最后一道防线（即便 mergeMessageList 出现漏网之鱼，也保证渲染时不会重复）。
+ *  Vue 的 v-for :key 与 messages computed 内部用同一套 keyOf 公式。
+ */
+function dedupeSessionMessages(messages: any[] | undefined): any[] {
+  if (!Array.isArray(messages)) return [];
+  const seen = new Set<string>();
+  const out: any[] = [];
+  for (const m of messages) {
+    if (!m) continue;
+    const k = String(m?.msgId || m?.cid || m?.id || '');
+    if (k && seen.has(k)) continue;
+    if (k) seen.add(k);
+    out.push(m);
+  }
+  return out;
+}
+
+/** 清理会话中的不可恢复消息内容 */
+function sanitizeSession(session: any) {
+  return {
+    ...session,
+    message: Array.isArray(session?.message) ? session.message.map(sanitizeMsg) : [],
+  };
+}
+
+/** 兼容后端布尔字段返回 1/0、"1"/"0"、true/false */
+function toBool(value: any): boolean {
+  if (value === true || value === 1 || value === '1') return true;
+  if (value === false || value === 0 || value === '0' || value === null || value === undefined) return false;
+  if (typeof value === 'string') return value.toLowerCase() === 'true';
+  return Boolean(value);
+}
+
+/**
+ * 兼容后端聊天记录接口的多种返回结构。
+ * 后端 /getUserChatlogLimitNum 返回 { data, dataSize, recentlyDate }，请求拦截器可能只解出内层 data，
+ * 因此前端必须显式取真正的消息数组，避免把对象当数组 map。
+ */
+function normalizeMessageResponse(res: any): any[] {
+  if (Array.isArray(res)) return res;
+  if (Array.isArray(res?.data)) return res.data;
+  if (Array.isArray(res?.data?.list)) return res.data.list;
+  if (Array.isArray(res?.list)) return res.list;
+  if (Array.isArray(res?.records)) return res.records;
+  if (Array.isArray(res?.data?.data)) return res.data.data;
+  return [];
+}
+
+/**
+ * 获取会话对应的真实聊天目标 ID。
+ * 会话表 id 是会话记录主键，历史消息接口需要的是 toUserId/groupId，传错会导致后端按错误 sessionId 查询为空。
+ */
+function getSessionTargetId(session: any): string {
+  if (!session) return '';
+  if (session.type === 'group' || session.sessionType === 'group') {
+    return String(session.groupId || session.groupid || session.fromid || session.id || '');
+  }
+  return String(session.toUserId || session.targetUserId || session.fromid || session.userId || session.id || '');
+}
+
+/** 获取消息表 session_id；聊天记录查询和消息区渲染统一使用该值作为会话键。 */
+function getMessageSessionId(session: any): string {
+  if (!session) return '';
+  return String(session.sessionId || session.msgSessionId || session.chatSessionId || getSessionTargetId(session));
+}
+
+/** 从 localStorage 恢复状态 */
+function loadStateFromStorage(): Partial<State> {
+  try {
+    const saved = localStorage.getItem(persistConfig.storageKey);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      debugLog('从本地存储恢复状态:', {
+        messageListCount: (parsed.messageList || []).length,
+        groupChatListCount: (parsed.groupChatList || []).length,
+        selectMsgIndex: parsed.selectMsgIndex,
+        selectMsgType: parsed.selectMsgType,
+        tabValue: parsed.tabValue,
+        savedAt: parsed._savedAt,
+      });
+      // 20260808-修复：原代码 messageList/groupChatList 永远从 [] 开始，
+      // 导致刷新后 `messageList` 被清空（即便 localStorage 里有完整聊天记录），
+      // 服务端 `/fe/im/session/list` 只返回会话元数据不返回聊天记录，
+      // 于是前端会话列表仍能渲染（用服务端），但点开会话后右侧 MessageArea 没任何消息。
+      // 修复：服务端会话列表覆盖本地（保证置顶/免打扰/未读数最新），但本地缓存的 `message` 聊天记录保留。
+      // 20260808-加强：从 localStorage 恢复时做一次全量去重，清理掉之前历史版本可能留下的重复消息键。
+      const localMessageList = (Array.isArray(parsed.messageList) ? parsed.messageList : []).map((s: any) => ({
+        ...s,
+        message: dedupeSessionMessages(s?.message),
+      }));
+      const localGroupChatList = Array.isArray(parsed.groupChatList) ? parsed.groupChatList : [];
+      return {
+        messageList: localMessageList,
+        groupChatList: localGroupChatList,
+        selectMsgIndex: parsed.selectMsgIndex || null,
+        selectMsgType: parsed.selectMsgType || null,
+        tabValue: parsed.tabValue || '1',
+      };
+    }
+  } catch (e) {
+    console.error('[IM-Persist] 恢复本地状态失败:', e);
+  }
+  return {};
+}
+
+/** 收藏消息项 */
+interface FavoriteItem {
+  id: string;
+  msgId: string;
+  content: string;
+  contentType: string;
+  sessionId: string;
+  sessionName: string;
+  senderId: string;
+  senderName: string;
+  senderAvatar: string;
+  createTime: string;
+}
+
+/** IM 持久化配置（由后端提供） */
+interface PersistConfig {
+  /** 是否启用 localStorage 持久化 */
+  enabled: boolean;
+  /** 是否启用调试日志 */
+  debug: boolean;
+  /** localStorage 存储的最大会话数 */
+  maxSessions: number;
+  /** 存储 key */
+  storageKey: string;
+}
+
+/** 默认持久化配置 */
+const IM_DEBUG = import.meta.env.DEV && localStorage.getItem('imDebug') === '1';
+
+function imLog(...args: any[]) {
+  if (IM_DEBUG) console.log(...args);
+}
+
+function imError(...args: any[]) {
+  if (IM_DEBUG) console.error(...args);
+}
+
+function imWarn(...args: any[]) {
+  if (IM_DEBUG) console.warn(...args);
+}
+
+const DEFAULT_PERSIST_CONFIG: PersistConfig = {
+  enabled: true,
+  debug: false,
+  maxSessions: 100,
+  storageKey: 'flowengine_im_state',
+};
+
+/** 当前持久化配置（运行时从后端获取） */
+let persistConfig: PersistConfig = { ...DEFAULT_PERSIST_CONFIG };
+
+/** 调试日志函数 */
+function debugLog(...args: any[]) {
+  if (persistConfig.debug) {
+    console.log('[IM-Persist]', new Date().toISOString(), ...args);
+  }
+}
+
+export const useSystemDesignStore = defineStore('systemDesign', {
+  state: (): State => {
+    // 从 localStorage 恢复数据
+    const savedState = loadStateFromStorage();
+    return {
+      imModalVisible: savedState.messageList && savedState.messageList.length > 0, // 如果有会话列表则自动打开
+      websockState: null,
+      tabValue: savedState.tabValue || '1',
+      selectMsgIndex: savedState.selectMsgIndex || null,
+      selectMsgType: savedState.selectMsgType || null,
+      messageList: savedState.messageList || [],
+      groupChatList: savedState.groupChatList || [],
+      selectGroupChatIndex: null,
+      searchValue: '',
+      deptData: [],
+      oftenData: [],
+      favData: [],
+      imAppList: [],
+      imAppListOld: [],
+      selectIds: [],
+      selectUsers: [],
+      isLeader: false,
+      isDisableIm: false,
+      isJinYan: true,
+      groupUserList: [],
+      groupAppList: [],
+      articleList: [],
+      imSize: { width: '1140px', height: 'auto' },
+      isLeftCustom: false,
+      leftCustomObj: {},
+      leftCustomList: [],
+      permissionsBtn: [],
+      totalUnread: 0,
+      isRobot: false,
+      contactsLoaded: false,
+      favoriteList: [],
+      favoriteLoading: false,
+      imUserProfileMap: {},
+      imUserProfileLoaded: false,
+      onlineUserList: [], // 20260526-新增：在线用户列表
+    };
+  },
+
+  getters: {
+    imBadgeSum(): number {
+      return this.messageList.reduce((sum: number, item: any) => sum + (item.badge || 0), 0);
+    },
+    currentSession(): any {
+      if (!this.selectMsgIndex) return null;
+      return this.messageList.find((s: any) => getMessageSessionId(s) === this.selectMsgIndex || s.id === this.selectMsgIndex) || null;
+    },
+    currentSessionMessages(): any[] {
+      if (!this.selectMsgIndex) return [];
+      // 支持多种匹配方式：sessionId, msgSessionId, id
+      const session = this.messageList.find((s: any) =>
+        getMessageSessionId(s) === this.selectMsgIndex ||
+        String(s.id) === String(this.selectMsgIndex)
+      );
+      return session?.message || [];
+    },
+  },
+
+  actions: {
+    // 保存状态到 localStorage
+    saveStateToStorage() {
+      if (!persistConfig.enabled) {
+        debugLog('保存被跳过: 持久化未启用');
+        return;
+      }
+      try {
+        const now = Date.now();
+        const stateToSave = {
+          messageList: this.messageList.slice(0, persistConfig.maxSessions),
+          groupChatList: this.groupChatList.slice(0, persistConfig.maxSessions),
+          selectMsgIndex: this.selectMsgIndex,
+          selectMsgType: this.selectMsgType,
+          tabValue: this.tabValue,
+          _savedAt: now,
+          _savedAtStr: new Date(now).toLocaleString('zh-CN'),
+        };
+        const jsonStr = JSON.stringify(stateToSave);
+        localStorage.setItem(persistConfig.storageKey, jsonStr);
+        debugLog('状态已保存:', {
+          messageListCount: stateToSave.messageList.length,
+          groupChatListCount: stateToSave.groupChatList.length,
+          selectMsgIndex: stateToSave.selectMsgIndex,
+          storageSize: (jsonStr.length / 1024).toFixed(2) + ' KB',
+          savedAt: stateToSave._savedAtStr,
+        });
+      } catch (e) {
+        console.error('[IM-Persist] 保存状态失败:', e);
+        // 可能是 localStorage 满了
+        if (e.name === 'QuotaExceededError') {
+          console.warn('[IM-Persist] localStorage 空间不足，尝试清理旧数据...');
+          this.cleanupOldSessions();
+        }
+      }
+    },
+
+    // 清理旧会话，保留最新的
+    cleanupOldSessions() {
+      if (this.messageList.length > persistConfig.maxSessions / 2) {
+        this.messageList = this.messageList.slice(0, persistConfig.maxSessions / 2);
+        this.saveStateToStorage();
+        debugLog('已清理旧会话，保留数量:', this.messageList.length);
+      }
+    },
+
+    // 从 localStorage 清除所有状态
+    clearStorage() {
+      localStorage.removeItem(persistConfig.storageKey);
+      debugLog('已清除本地存储');
+    },
+
+    // 获取当前持久化配置
+    getPersistConfig(): PersistConfig {
+      return { ...persistConfig };
+    },
+
+    // 更新持久化配置
+    updatePersistConfig(config: Partial<PersistConfig>) {
+      persistConfig = { ...persistConfig, ...config };
+      debugLog('持久化配置已更新:', persistConfig);
+    },
+    // 切换 IM 窗口显隐
+    changeModalVisible(data: { type: string; flag: boolean; check?: boolean }) {
+      if (data.type === 'im') {
+        this.imModalVisible = data.flag;
+        if (!data.flag) {
+          this.selectMsgIndex = null;
+          this.selectMsgType = null;
+          this.saveStateToStorage();
+        } else if (!data.check) {
+          if (this.messageList.length > 0) {
+            const first = this.messageList[0];
+            this.selectMsgIndex = first.id;
+            this.selectMsgType = first.type;
+            first.badge = 0;
+            this.saveStateToStorage();
+          }
+        } else {
+          this.isLeftCustom = false;
+        }
+      }
+    },
+
+    // 返回默认聊天窗口
+    backMsg() {
+      if (this.messageList.length > 0) {
+        const first = this.messageList[0];
+        this.selectMsgIndex = first.id;
+        this.selectMsgType = first.type;
+      }
+    },
+
+    // 切换 Tab
+    changeTab(val: string) {
+      this.tabValue = val;
+      this.searchValue = '';
+      this.saveStateToStorage();
+    },
+
+    // 选择联系人（在联系人列表中点击联系人）
+    selectContactsUser(data: any) {
+      this.selectMsgIndex = data.id || data.fromid;
+      this.selectMsgType = 'friend';
+      this.saveStateToStorage();
+    },
+
+    // 点击联系人发起会话
+    async clickChat(data: any) {
+      const targetId = String(data.id || data.toUserId || '');
+      if (!targetId) return;
+
+      // 检查是否已存在于会话列表（使用标准化字符串 ID 匹配，因为同一个人只能有一个会话）
+      const existingIndex = this.messageList.findIndex(
+        (m: any) => {
+          // 私聊：匹配 toUserId
+          if ((data.type || 'friend') === 'friend') {
+            return String(m.toUserId || m.fromid || '') === targetId;
+          }
+          // 群聊：匹配 groupId
+          return String(m.groupId || '') === targetId;
+        }
+      );
+
+      if (existingIndex >= 0) {
+        // 已存在，选中它
+        const existingSession = this.messageList[existingIndex];
+        this.selectMsgIndex = getMessageSessionId(existingSession) || existingSession.id;
+        this.selectMsgType = existingSession.type || data.type || 'friend';
+      } else {
+        // 不存在，先调用后端 API 创建会话
+        try {
+          const res = await addMsg({ toUserId: targetId, type: data.type || 'friend' });
+          const sessionData = res?.data || res;
+          // 使用后端返回的完整会话数据
+          const newSession = {
+            id: sessionData.sessionId || sessionData.id || targetId,
+            sessionId: sessionData.sessionId || sessionData.id || targetId,
+            fromid: sessionData.toUserId || targetId,
+            toUserId: sessionData.toUserId || targetId,
+            type: sessionData.type || data.type || 'friend',
+            // 20260515-陈伟华-修复：使用后端返回的 toUserName，而不是 data.name
+            name: sessionData.toUserName || data.name || `用户${targetId}`,
+            avatar: sessionData.toUserPhoto || data.avatar || '',
+            sex: sessionData.toUserSex ?? data.sex ?? data.gender ?? data.userSex ?? null,
+            toUserSex: sessionData.toUserSex ?? data.sex ?? data.gender ?? data.userSex ?? null,
+            badge: 0,
+            message: [],
+            dept: data.dept,
+            position: data.position,
+            company: data.company,
+            userState: data.userState,
+            groupId: sessionData.groupId,
+          };
+          this.messageList.unshift(newSession);
+          this.selectMsgIndex = newSession.sessionId;
+          this.selectMsgType = newSession.type;
+          this.saveStateToStorage();
+        } catch (e) {
+          console.error('[clickChat] 创建会话失败:', e);
+        }
+      }
+    },
+
+    // 选择会话
+    selectMessage(data: { id: string; type: string; isRobot?: boolean }) {
+      this.selectMsgIndex = data.id;
+      this.selectMsgType = data.type;
+      this.isRobot = data.isRobot || false;
+      this.isLeftCustom = false;
+      this.leftCustomObj = {};
+      this.saveStateToStorage();
+    },
+
+    // 设置会话列表
+    setMessageList(list: any[]) {
+      const serverList = Array.isArray(list) ? list : [];
+      this.totalUnread = serverList.reduce((sum: number, item: any) => sum + (item.badge || item.unRead || 0), 0);
+
+      // 20260808-修复：原代码直接覆盖 messageList，会把本地缓存的聊天记录（session.message 数组）整个丢掉。
+      // 后端 `/fe/im/session/list` 只返回会话元数据（toUserName/avatar/lastChatTime 等），不返回聊天记录。
+      // 若直接覆盖，刷新后点开会话时右侧 MessageArea 看不到任何消息。
+      // 修复：用会话键（sessionId/targetId）匹配，把本地缓存的 `message` 数组继承到新会话项上。
+      const localMap = new Map<string, any>();
+      for (const s of this.messageList || []) {
+        const key = getMessageSessionId(s) || String(s.id || '');
+        if (key) localMap.set(key, s);
+      }
+      this.messageList = serverList.map((s: any) => {
+        const key = getMessageSessionId(s) || String(s.id || '');
+        const local = localMap.get(key);
+
+        // 20260808-修复：以服务端返回的字段作为基础（保证 lastChatTime/badge/avatar 等业务字段最新）。
+        // 再按"本地有而服务端无"的原则继承用户偏好（置顶/免打扰）。
+        // 修复前：只继承 `message` 数组和 lastMessage*，导致用户右键"置顶/设为静音"后
+        //         下次 `setMessageList` 被服务端数据覆盖 → 状态丢失 → "刷新后置顶不见了"。
+        // 修复后：local.top/isTop/notDisturb/isDisturb 在服务端未返回时继续生效。
+        const merged: any = { ...s };
+
+        if (local) {
+          // 1) 聊天记录：本地有就保留（服务端 `/fe/im/session/list` 不下发 message 字段）。
+          if (Array.isArray(local.message) && local.message.length > 0) {
+            merged.message = dedupeSessionMessages(local.message);
+          }
+          // 2) lastMessage 元数据
+          if (local.lastMessageContent) merged.lastMessageContent = local.lastMessageContent;
+          if (local.lastMessageType) merged.lastMessageType = local.lastMessageType;
+          if (local.lastChatTime) merged.lastChatTime = local.lastChatTime;
+          // 3) 用户偏好（置顶 / 免打扰）：服务端未返回时沿用本地。
+          //    注意：服务端字段为 true 时无条件尊重；只有服务端"没明确表态"才用本地兜底。
+          const serverTop = !!(s.top || s.isTop);
+          const localTop = !!(local.top || local.isTop);
+          if (!serverTop && localTop) {
+            merged.top = true;
+            merged.isTop = true;
+          }
+          const serverDisturb = !!(s.notDisturb || s.isDisturb);
+          const localDisturb = !!(local.notDisturb || local.isDisturb);
+          if (!serverDisturb && localDisturb) {
+            merged.notDisturb = true;
+            merged.isDisturb = true;
+          }
+          // 4) 标记未读：用户右键"标为未读"把本地 badge=1；如果服务端没有更新，沿用本地。
+          const serverBadge = Number(s.badge ?? s.unRead ?? -1);
+          const localBadge = Number(local.badge ?? local.unRead ?? 0);
+          if (serverBadge < 0 && localBadge > 0) {
+            merged.badge = localBadge;
+            merged.unRead = localBadge;
+          }
+        }
+
+        return merged;
+      });
+      // 最后一道防线：对整张 messageList 做一次全量去重（旧 localStorage 残留的重复消息会被清理掉）。
+      this.messageList = this.messageList.map((s: any) => ({
+        ...s,
+        message: dedupeSessionMessages(s.message),
+      }));
+      this.saveStateToStorage();
+    },
+
+    // 设置群聊列表
+    setGroupChatList(list: any[]) {
+      this.groupChatList = list || [];
+      this.saveStateToStorage();
+    },
+
+    // 选择群聊
+    selectGroupChat(data: { id: string; type: string }) {
+      this.selectGroupChatIndex = data.id;
+      this.selectMsgType = data.type;
+    },
+
+    // 搜索消息
+    searchMessageList(value: string) {
+      this.searchValue = value;
+    },
+
+    // 设置机构数据
+    setDeptData(data: { deptData: any[]; oftenData: any[]; favData: any[] }) {
+      this.deptData = data.deptData || [];
+      this.oftenData = data.oftenData || [];
+      this.favData = data.favData || [];
+    },
+
+    /** 设置联系人数据加载状态（触发 SessionList.contactCount 响应式更新） */
+    setContactsLoaded(loaded: boolean) {
+      this.contactsLoaded = loaded;
+    },
+
+    /** 根据 userId 获取 IM 用户头像/性别映射 */
+    getImUserProfileById(userId: unknown) {
+      if (userId === undefined || userId === null || userId === '') return null;
+      return this.imUserProfileMap[String(userId)] || null;
+    },
+
+    /** 获取 IM 用户列表并构建 userId -> sex/avatar 映射 */
+    async fetchImUserProfileMapAction() {
+      try {
+        const res: any = await fetchGetUserList({ pageNum: 1, pageSize: 10000 });
+        const rowsSource = res?.rows ?? res?.data?.rows ?? res?.data?.list ?? res?.list ?? [];
+        const rows = Array.isArray(rowsSource) ? rowsSource : [];
+        const nextMap: Record<string, ImUserProfile> = {};
+
+        rows.forEach((user: any) => {
+          const id = user?.userId ?? user?.id ?? user?.userid ?? user?.uid;
+          if (id === undefined || id === null || id === '') return;
+
+          const rawAvatar = user?.avatar || user?.photo || '';
+          const avatar = typeof rawAvatar === 'string' && rawAvatar
+            ? (rawAvatar.startsWith('/') && !rawAvatar.startsWith('/api') ? `/api${rawAvatar}` : rawAvatar)
+            : '';
+
+          const sexRaw = user?.sex ?? user?.gender ?? user?.userSex;
+          const sex = sexRaw == null ? '' : String(sexRaw);
+
+          nextMap[String(id)] = {
+            sex,
+            avatar,
+            nickName: user?.nickName || user?.nickname || user?.userName || '',
+            realName: user?.realName || user?.name || '',
+            deptName: user?.deptName || user?.dept?.deptName || '',
+            postName: user?.postName || user?.post?.postName || '',
+            positionName: user?.positionName || '',
+            phonenumber: user?.phonenumber || '',
+            phoneNumber: user?.phoneNumber || '',
+            mobile: user?.mobile || '',
+            roleName: Array.isArray(user?.roles)
+              ? user.roles.map((r: any) => r?.roleName || r?.name || '').filter(Boolean).join('、')
+              : (user?.roleName || ''),
+          };
+        });
+
+        this.imUserProfileMap = nextMap;
+        this.imUserProfileLoaded = Object.keys(nextMap).length > 0;
+      } catch (e) {
+        console.error('获取 IM 用户映射失败', e);
+        this.imUserProfileMap = {};
+        this.imUserProfileLoaded = false;
+      }
+    },
+
+    // 设置 IM 应用列表
+    setImAppList(list: any[]) {
+      this.imAppListOld = list || [];
+      const top: any[] = [];
+      const rightTop: any[] = [];
+      const rightCenter: any[] = [];
+      const rightBottom: any[] = [];
+      (list || []).forEach((item: any) => {
+        const apps = (item.appList || []).map((app: any) => ({ ...app, num: app.num || 0 }));
+        if (item.content === 'top') top.push(...apps);
+        else if (item.content === 'rightTop') rightTop.push(...apps);
+        else if (item.content === 'rightCenter') rightCenter.push(...apps);
+        else if (item.content === 'rightBottom') rightBottom.push(...apps);
+      });
+      this.imAppList = [
+        { content: 'top', appList: top },
+        { content: 'rightTop', appList: rightTop },
+        { content: 'rightCenter', appList: rightCenter },
+        { content: 'rightBottom', appList: rightBottom },
+      ];
+    },
+
+    setImSize(size: { width?: string; height?: string }) {
+      this.imSize = { ...this.imSize, ...size };
+    },
+
+    setLeftCustom(data: any) {
+      this.isLeftCustom = true;
+      this.leftCustomObj = data;
+    },
+
+    setLeftCustomList(list: any[]) {
+      this.leftCustomList = list || [];
+    },
+
+    setGroupUserList(list: any[]) {
+      this.groupUserList = list || [];
+    },
+
+    setGroupAppList(list: any[]) {
+      this.groupAppList = list || [];
+    },
+
+    setArticleList(list: any[]) {
+      this.articleList = list || [];
+    },
+
+    setPermissionsBtn(list: any[]) {
+      this.permissionsBtn = list || [];
+    },
+
+    setWebsockState(val: boolean) {
+      this.websockState = val;
+    },
+
+    // 添加新消息
+    addMessageToSession(message: any) {
+      const targetId = message.sessionId || message.toUserId || message.fromid;
+      // 当前 IM 已统一用消息表 session_id 作为会话键，发送占位消息也必须按 session_id 匹配会话。
+      const session = this.messageList.find((s: any) => getMessageSessionId(s) === targetId || s.id === targetId);
+      if (session) {
+        if (!session.message) session.message = [];
+        // 20260808-修复：原本 push 可能把同一条消息加两次（WS 广播 + 本地发送回执 + 服务端历史下发的同一消息），
+        // 触发 Vue Duplicate keys 警告。改为按 msgId/cid 去重后再 push。
+        const keyOf = (m: any) => String(m?.msgId || m?.cid || m?.id || '');
+        const newKey = keyOf(message);
+        if (newKey) {
+          const existingIdx = session.message.findIndex((m: any) => keyOf(m) === newKey);
+          if (existingIdx >= 0) {
+            // 已存在同 key 的消息，合并：保留旧消息里已有的本地字段（如 status/fileStatus/parcent），
+            // 用服务端字段覆盖其他内容字段
+            session.message[existingIdx] = { ...session.message[existingIdx], ...message };
+          } else {
+            session.message.push(message);
+          }
+        } else {
+          // 没有稳定 key 的消息（极少数边界情况），直接 push
+          session.message.push(message);
+        }
+        // 最后一道防线：push 完做一遍全数组去重，防止旧版本残留导致重复键。
+        session.message = dedupeSessionMessages(session.message);
+        session.updateTime = message.timestamp || Date.now();
+        session.lastMessageContent = message.content;
+        session.lastMessageType = message.contentType;
+        session.lastChatTime = message.timestamp || Date.now();
+        if (!session.lastMsg) session.lastMsg = {};
+        session.lastMsg.content = message.content;
+        session.lastMsg.contentType = message.contentType;
+        if (this.selectMsgIndex !== targetId) {
+          session.badge = (session.badge || 0) + 1;
+          this.totalUnread = this.messageList.reduce((sum: number, s: any) => sum + (s.badge || 0), 0);
+        }
+        this.saveStateToStorage();
+      }
+    },
+
+    // 标记会话已读（含后端持久化）
+    async markSessionRead(sessionId: string) {
+      if (!sessionId) return false;
+      const session = this.messageList.find((s: any) => getMessageSessionId(s) === sessionId || String(s.id) === String(sessionId));
+      if (!session) return false;
+
+      const prevBadge = Number(session.badge || session.unRead || 0);
+      session.badge = 0;
+      session.unRead = 0;
+      this.totalUnread = this.messageList.reduce((sum: number, s: any) => sum + Number(s.badge || s.unRead || 0), 0);
+      this.saveStateToStorage();
+
+      try {
+        const toUserId = String(getSessionTargetId(session) || sessionId);
+        const res = await setUnread({ toUserId, badge: 0 });
+        const ok = isOk(res);
+        if (!ok) throw new Error(res?.msg || res?.message || '标记已读失败');
+        return true;
+      } catch (e) {
+        session.badge = prevBadge;
+        session.unRead = prevBadge;
+        this.totalUnread = this.messageList.reduce((sum: number, s: any) => sum + Number(s.badge || s.unRead || 0), 0);
+        this.saveStateToStorage();
+        throw e;
+      }
+    },
+
+    // 删除会话（含后端持久化）
+    // 20260808-修复：原 actions 块里有两份 deleteMessage 定义（line 781 和 line 1600），JS 对象字面量重复 key 会让后定义的覆盖前定义的，
+    // 等价于第一份完全无效，且维护时容易误改第一份导致线上行为不变。删除第一份（保留 line 1600 的实现，但内部已升级为用 getSessionTargetId），
+    // 只留一个权威实现避免误导。
+
+    // 清空会话消息（本地清空）
+    clearSessionMessages(sessionId: string) {
+      const session = this.messageList.find((s: any) => getMessageSessionId(s) === sessionId || String(s.id) === String(sessionId));
+      if (session) {
+        session.message = [];
+        session.lastMessageContent = '';
+        session.lastMessageType = 'TEXT';
+        this.saveStateToStorage();
+      }
+    },
+
+    // 置顶/取消置顶（含后端持久化）
+    async setMessageIsTop(session: any) {
+      if (!session) return false;
+
+      const sessionId = String(getMessageSessionId(session) || session.id || '');
+      const target = this.messageList.find((s: any) => getMessageSessionId(s) === sessionId || String(s.id) === String(sessionId));
+      if (!target) return false;
+
+      const previousTop = !!(target.top || target.isTop);
+      const nextTop = !previousTop;
+      target.top = nextTop;
+      target.isTop = nextTop;
+      this.saveStateToStorage();
+
+      try {
+        const toUserId = String(getSessionTargetId(target) || sessionId);
+        const res = nextTop ? await setMsgTop({ toUserId }) : await cancelMsgTop({ toUserId });
+        const ok = isOk(res);
+        if (!ok) throw new Error(res?.msg || res?.message || '置顶状态更新失败');
+        return true;
+      } catch (e) {
+        target.top = previousTop;
+        target.isTop = previousTop;
+        this.saveStateToStorage();
+        throw e;
+      }
+    },
+
+    // 免打扰/取消免打扰（含后端持久化）
+    async setMessageIsDisturb(payload: { id: string; isDisturb: boolean }) {
+      if (!payload?.id) return false;
+      const session = this.messageList.find((s: any) => getMessageSessionId(s) === payload.id || String(s.id) === String(payload.id));
+      if (!session) return false;
+
+      const prev = !!(session.notDisturb || session.isDisturb);
+      session.notDisturb = payload.isDisturb;
+      session.isDisturb = payload.isDisturb;
+      this.saveStateToStorage();
+
+      try {
+        const toUserId = String(getSessionTargetId(session) || payload.id);
+        const res = await setNotDisturb({ toUserId, isDisturb: payload.isDisturb });
+        const ok = isOk(res);
+        if (!ok) throw new Error(res?.msg || res?.message || '免打扰状态更新失败');
+        return true;
+      } catch (e) {
+        session.notDisturb = prev;
+        session.isDisturb = prev;
+        this.saveStateToStorage();
+        throw e;
+      }
+    },
+
+    updateSessionMessages(payload: { sessionId: string; messages: any[]; prepend?: boolean }) {
+      const session = this.messageList.find((s: any) => getMessageSessionId(s) === payload.sessionId || String(s.id) === String(payload.sessionId));
+      if (session) {
+        // 20260808-修复：原本是直接 prepend 或 replace，导致同一消息被服务端重复下发时会触发
+        // Vue Duplicate keys 警告（key = msgId/cid）。改为按 msgId 去重合并。
+        const incoming = Array.isArray(payload.messages) ? payload.messages : [];
+        if (payload.prepend) {
+          // 加载更早的历史：先合并 incoming（去重），再 prepend 到现有之前
+          session.message = [...mergeMessageList([], incoming), ...(session.message || [])];
+        } else {
+          session.message = mergeMessageList(session.message || [], incoming);
+        }
+        // 最后一道防线：对整条 message 数组再做一遍去重，防止任何边缘 case 漏到 Vue 渲染。
+        session.message = dedupeSessionMessages(session.message);
+        this.saveStateToStorage();
+      }
+    },
+
+    /** 更新用户在线状态（WebSocket user_login 消息触发） */
+    updateUserOnlineStatus(payload: { userId: string; status: 'online' | 'offline' }) {
+      const userId = String(payload.userId || '');
+      if (!userId) {
+        console.warn('[IM Store] updateUserOnlineStatus: userId 为空，跳过');
+        return;
+      }
+
+      const isOnline = payload.status === 'online';
+      console.log('[IM Store] updateUserOnlineStatus 调用:', { userId, isOnline, status: payload.status, type: typeof userId });
+      console.log('[IM Store] 当前会话数量:', this.messageList.length);
+
+      // 遍历所有会话，找到目标用户的会话并更新在线状态
+      let matchCount = 0;
+      for (const session of this.messageList) {
+        if (session.type !== 'friend') continue;
+
+        // 20260526-修复：增强匹配逻辑，尝试多种方式匹配用户ID
+        // 方式1：通过 toUserId 等标准字段匹配
+        const targetIds = [
+          session.toUserId,
+          session.targetUserId,
+          session.fromid,
+          session.fromId,
+          session.userId,
+          session.uid,
+        ];
+
+        // 打印每个会话的详细信息用于调试
+        console.log(`[IM Store] 检查会话: id=${session.id}, name=${session.name}`);
+        console.log(`  目标ID字段:`, targetIds.map(id => ({ value: id, type: typeof id, str: String(id ?? '') })));
+        console.log(`  待匹配: userId="${userId}"`);
+
+        let match = targetIds.some(id => {
+          if (id === undefined || id === null) return false;
+          const strId = String(id).trim();
+          const isMatch = strId === userId;
+          if (isMatch) {
+            console.log(`  ✓ 匹配成功: ${strId} === ${userId}`);
+          }
+          return isMatch;
+        });
+
+        // 方式2：如果还没匹配到，尝试通过会话ID匹配（会话ID可能包含用户ID）
+        if (!match && session.sessionId) {
+          const sessionIdStr = String(session.sessionId).trim();
+          match = sessionIdStr === userId || sessionIdStr.endsWith('_' + userId) || sessionIdStr.startsWith(userId + '_');
+          if (match) console.log(`  ✓ 通过 sessionId 匹配成功: ${sessionIdStr}`);
+        }
+
+        // 方式3：如果还没匹配到，尝试通过 id 匹配
+        if (!match && session.id) {
+          const sessionId = String(session.id).trim();
+          match = sessionId === userId;
+          if (match) console.log(`  ✓ 通过 id 匹配成功: ${sessionId}`);
+        }
+
+        if (match) {
+          session.onlineStatus = payload.status;
+          session.userState = isOnline;
+          matchCount++;
+        }
+      }
+
+      console.log('[IM Store] 匹配到的会话数量:', matchCount);
+      if (matchCount === 0) {
+        console.warn('[IM Store] 警告: 没有匹配到任何会话！请检查 userId 格式和会话列表');
+      }
+
+      // 20260526-新增：同步更新 onlineUserList（用于联系人列表显示在线状态）
+      // 20260526-防护：确保 onlineUserList 是数组
+      if (!Array.isArray(this.onlineUserList)) {
+        console.warn('[IM Store] onlineUserList 不是数组，重置为空数组');
+        this.onlineUserList = [];
+      }
+
+      if (isOnline) {
+        if (!this.onlineUserList.includes(userId)) {
+          this.onlineUserList.push(userId);
+          console.log('[IM Store] 添加到在线用户列表:', userId);
+        }
+      } else {
+        const index = this.onlineUserList.indexOf(userId);
+        if (index > -1) {
+          this.onlineUserList.splice(index, 1);
+          console.log('[IM Store] 从在线用户列表移除:', userId);
+        }
+      }
+      console.log('[IM Store] 当前在线用户列表:', this.onlineUserList);
+
+      this.saveStateToStorage();
+    },
+
+    // ========== Async Actions ==========
+
+    // 获取后端持久化配置
+    async fetchPersistConfig() {
+      try {
+        const res = await getPersistConfig();
+        if (isOk(res)) {
+          const config = res.data || res;
+          if (config.enabled !== undefined) {
+            this.updatePersistConfig({
+              enabled: config.enabled,
+              debug: config.debug ?? false,
+              maxSessions: config.maxSessions ?? 100,
+              storageKey: config.storageKey ?? 'flowengine_im_state',
+            });
+            debugLog('已从后端获取持久化配置:', this.getPersistConfig());
+          }
+        }
+      } catch (e) {
+        imError('[IM-Persist] 获取后端配置失败，使用默认配置:', e);
+      }
+    },
+
+    // 获取持久化调试信息
+    async fetchPersistDebugInfo() {
+      try {
+        const res = await getPersistDebugInfo();
+        if (isOk(res)) {
+          const debug = res.data || res;
+          imLog('[IM-Persist] 调试信息:', debug);
+          return debug;
+        }
+      } catch (e) {
+        imError('[IM-Persist] 获取调试信息失败:', e);
+      }
+      return null;
+    },
+
+    /**
+     * 20260515-陈伟华-修改：优先使用持久化接口加载会话列表
+     * 从后端加载持久化的会话列表，刷新后会话不丢失
+     */
+    /**
+     * 20260822-性能优化：新增 options.preloadHistory 开关（默认 true，保持旧行为）。
+     * 挂载阶段只需要会话列表（未读角标/会话面板），聊天历史预热
+     * （1~6 个并发请求）推迟到 IM 重型数据延迟加载阶段执行。
+     */
+    async getMessageList(options?: { preloadHistory?: boolean }) {
+      try {
+        // 优先使用新的持久化接口
+        const res = await getSessionList();
+        const serverList = res?.data || res?.list || (Array.isArray(res) ? res : []);
+        
+        imLog('[getMessageList] 后端返回原始数据:', res);
+        imLog('[getMessageList] 解析后的会话列表:', serverList);
+        
+        // 20250515-陈伟华-修复：将后端字段映射到前端期望的格式
+        const mappedList = (serverList || []).map((session: any) => {
+          imLog('[getMessageList] 映射会话:', {
+            sessionId: session.sessionId,
+            toUserId: session.toUserId,
+            toUserName: session.toUserName,
+            type: session.type,
+            原始session: session
+          });
+          
+          const mapped = sanitizeSession(session);
+          
+          // 20260515-陈伟华-修复：优先使用后端返回的 toUserName（对方用户姓名）
+          // 会话名称规则：
+          // 1. 私聊：使用 toUserName（对方用户姓名）
+          // 2. 群聊：使用 toUserName（群名）或 groupname
+          if (session.type === 'group' || session.sessionType === 'group') {
+            // 群聊
+            mapped.name = session.toUserName || session.groupname || session.name || `群聊${session.groupId}`;
+          } else {
+            // 私聊：优先使用 toUserName
+            mapped.name = session.toUserName || session.name || `用户${session.toUserId}`;
+          }
+          
+          imLog('[getMessageList] 映射后的会话名称:', mapped.name);
+          
+          // 其他字段映射
+          mapped.avatar = session.toUserPhoto || session.avatar || '';
+          mapped.sex = session.toUserSex ?? session.sex ?? session.gender ?? session.userSex ?? null;
+          mapped.toUserSex = session.toUserSex ?? mapped.sex;
+          mapped.fromid = session.toUserId || session.fromid || session.id;
+          mapped.toUserId = session.toUserId || session.fromid;
+          mapped.badge = session.unRead || session.badge || 0;
+          mapped.type = session.type || session.sessionType || 'friend';
+          mapped.groupId = session.groupId || session.groupid;
+          mapped.lastMessageContent = session.lastMessageContent;
+          mapped.lastMessageType = session.lastMessageType;
+          mapped.lastChatTime = session.lastChatTime;
+          mapped.isTop = toBool(session.isTop ?? session.top);
+          mapped.top = mapped.isTop;
+          mapped.notDisturb = toBool(session.notDisturb ?? session.isDisturb);
+          mapped.isDisturb = mapped.notDisturb;
+          
+          return mapped;
+        });
+        
+        this.setMessageList(mappedList);
+        await this.restoreSelectedSessionFromServer();
+
+        // 20260808-新增：自动预热会话历史（首次启动 / localStorage 缓存为空时）
+        // 20260822-性能优化：受 preloadHistory 选项控制，登录挂载阶段可跳过（延迟到对话框数据加载阶段）
+        if (options?.preloadHistory !== false) {
+          await this.preloadRecentSessionHistory();
+        }
+      } catch (e) {
+        imError('获取会话列表失败', e);
+        // 如果新接口失败，尝试使用旧接口兜底
+        try {
+          const res = await getMsgList();
+          const serverList = res?.data || res?.list || (Array.isArray(res) ? res : []);
+          this.setMessageList(serverList || []);
+        } catch (fallbackError) {
+          imError('旧接口也失败了', fallbackError);
+        }
+      }
+    },
+
+    /**
+     * 20260808-新增：自动预热最近 N 个会话的聊天记录（首次启动 / localStorage 缓存为空时）。
+     * 解决"刷新后聊天数据丢失"——用户首次进入 IM 或 localStorage 被旧代码清空时，
+     * 服务端会话列表只返回元数据不含聊天记录，必须主动拉一次历史才能显示消息。
+     * 已经有本地缓存的会话会被 getUserChatlog 的 mergeMessageList 自动去重，重复请求无副作用。
+     */
+    async preloadRecentSessionHistory(limit: number = 5) {
+      const hasLocalCache = this.messageList.some((s: any) => Array.isArray(s.message) && s.message.length > 0);
+      if (hasLocalCache) {
+        imLog('[preloadRecentSessionHistory] 本地缓存已有聊天记录，跳过预热');
+        return;
+      }
+      if (this.messageList.length === 0) {
+        return;
+      }
+      const sorted = [...this.messageList].sort((a: any, b: any) => {
+        return (Number(b.lastChatTime) || 0) - (Number(a.lastChatTime) || 0);
+      });
+      const toPreload = sorted.slice(0, limit);
+      await Promise.allSettled(
+        toPreload.map((s: any) => {
+          const targetId = getSessionTargetId(s);
+          if (!targetId) return Promise.resolve();
+          return this.getUserChatlog({
+            id: targetId,
+            type: s.type || s.sessionType || 'friend',
+            limit: 30,
+          }).catch((err) => {
+            imWarn('[preloadRecentSessionHistory] 预热失败:', targetId, err);
+          });
+        })
+      );
+      imLog('[preloadRecentSessionHistory] 已自动预热最近', toPreload.length, '个会话的历史消息');
+    },
+
+    /** 刷新/重启后按当前选中会话从后端恢复聊天记录 */
+    async restoreSelectedSessionFromServer() {
+      if (this.messageList.length === 0) {
+        this.selectMsgIndex = null;
+        this.selectMsgType = null;
+        this.saveStateToStorage();
+        return;
+      }
+
+      let target = this.selectMsgIndex
+        ? this.messageList.find((s: any) => getMessageSessionId(s) === this.selectMsgIndex || s.id === this.selectMsgIndex)
+        : null;
+
+      if (!target) {
+        target = this.messageList[0];
+      }
+
+      // 选中 ID 统一保存为消息表 session_id，而不是会话记录主键或目标用户 ID。
+      const sessionId = getMessageSessionId(target);
+      const sessionType = target.type || 'friend';
+      this.selectMsgIndex = sessionId || target.id;
+      this.selectMsgType = sessionType;
+
+      if (this.selectMsgIndex) {
+        // 20260606-修复：聊天记录查询参数使用真实目标 ID，避免传 sessionRecordId 导致 500
+        const targetId = getSessionTargetId(target);
+        if (targetId) {
+          await this.getUserChatlog({
+            id: targetId,
+            type: sessionType,
+          });
+        }
+      }
+    },
+
+    // 合并会话列表（仅用于 WebSocket/临时状态合并，后端会话列表加载不再由本地缓存覆盖）
+    mergeSessionList(localList: any[], serverList: any[]): any[] {
+      const map = new Map();
+      serverList.forEach((s: any) => {
+        map.set(s.id, sanitizeSession(s));
+      });
+      localList.forEach((s: any) => {
+        if (map.has(s.id)) {
+          const server = map.get(s.id);
+          map.set(s.id, {
+            ...server,
+            badge: s.badge || server.badge || server.unRead || 0,
+            message: server.message || [],
+          });
+        }
+      });
+      return Array.from(map.values());
+    },
+
+    async getGroupChatList() {
+      try {
+        const res = await getGroupChatList();
+        const serverList = res?.data || res?.list || (Array.isArray(res) ? res : []);
+        this.setGroupChatList(serverList || []);
+      } catch (e) { console.error('获取群聊列表失败', e); }
+    },
+
+    // 合并群聊列表
+    mergeGroupList(localList: any[], serverList: any[]): any[] {
+      const map = new Map();
+      serverList.forEach((g: any) => {
+        map.set(g.id, { ...g });
+      });
+      localList.forEach((g: any) => {
+        if (map.has(g.id)) {
+          const server = map.get(g.id);
+          map.set(g.id, { ...server, badge: g.badge || 0 });
+        } else {
+          map.set(g.id, g);
+        }
+      });
+      return Array.from(map.values());
+    },
+
+    async getImAppList() {
+      try {
+        const res = await fetchImAppList();
+        if (isOk(res)) {
+          this.setImAppList(extractList(res));
+        }
+      } catch (e) { console.error('获取IM应用列表失败', e); }
+    },
+
+    async getImMsgSetting() {
+      try {
+        const res = await getImMsgSettingByUserId();
+        if (isOk(res)) return res?.data ?? res;
+      } catch (e) { imError('获取IM设置失败', e); }
+    },
+
+    async getLeftCustom() {
+      try {
+        const res = await getImTopLeftCornerCustomByUserId();
+        if (isOk(res)) {
+          const list = extractList(res).map((item: any) => ({
+            ...item,
+            urlContent: item.urlContent ? JSON.parse(item.urlContent) : [],
+          }));
+          this.setLeftCustomList(list);
+          return list;
+        }
+      } catch (e) { imError('获取左上角自定义失败', e); }
+    },
+
+    async getDeptUserDataAction() {
+      try {
+        // 调用 /admin/userselector/tree 获取部门树
+        const treeRes = await getUserSelectorTree();
+        imLog('[IM联系人] treeRes:', treeRes);
+
+        // 拦截器已解构，treeRes 可能是数组或 { code, data } 对象
+        const dataArr = Array.isArray(treeRes) ? treeRes : (treeRes?.data || treeRes);
+        const deptNode = (dataArr || []).find((item: any) => item.key === '$dept');
+        imLog('[IM联系人] deptNode:', deptNode);
+
+        const deptDataRaw = deptNode?.children || [];
+
+        // 转换数据格式：兼容多种后端字段名
+        // - j前端/老 IM：dept.users（数组）
+        // - 芋道新版 DeptTreeUserRespVO：dept.userList（数组）
+        // - 一些自定义接口：dept.list
+        const pickUserArray = (dept: any): any[] => {
+          if (Array.isArray(dept?.users)) return dept.users;
+          if (Array.isArray(dept?.userList)) return dept.userList;
+          if (Array.isArray(dept?.list)) return dept.list;
+          return [];
+        };
+        const deptData = deptDataRaw.map((dept: any) => ({
+          ...dept,
+          list: pickUserArray(dept),
+        }));
+
+        // 调用 /admin/userselector/list 获取常用联系人 ($often) 和收藏 ($favorite)
+        const [oftenRes, favRes] = await Promise.all([
+          getUserSelectorList({ id: '$often', pageSize: 9999 }),
+          getUserSelectorList({ id: '$favorite', pageSize: 9999 }),
+        ]);
+
+        // 拦截器已解构，直接取 data 或根级别
+        // 【2026-08-08 防御】/admin/userselector/list 返回 R<{total, data: 数组}>，
+        // 经 request transform 后是 {total, data: 数组}；但当后端结构变更/拦截器分支不命中时
+        // 也可能拿到整个 R 对象 {code, msg, data: {...}}。强制兜底为数组，避免 wecom-contact.vue
+        // recentContacts 计算属性调用 .map 时报 "is not a function"。
+        const extractList = (res: any): any[] => {
+          if (Array.isArray(res)) return res;
+          if (Array.isArray(res?.data)) return res.data;
+          if (Array.isArray(res?.rows)) return res.rows;
+          if (Array.isArray(res?.data?.data)) return res.data.data;
+          if (Array.isArray(res?.data?.rows)) return res.data.rows;
+          if (Array.isArray(res?.data?.list)) return res.data.list;
+          return [];
+        };
+        const oftenList = extractList(oftenRes);
+        const favList = extractList(favRes);
+
+        this.setDeptData({
+          deptData: deptData,
+          oftenData: oftenList,
+          favData: favList,
+        });
+      } catch (e) {
+        imError('获取机构数据失败', e);
+      }
+    },
+
+    async sendMessageAction(params: { content: string; contentType?: string; file?: File; msgId?: string; replyInfo?: any }) {
+      try {
+        // 确保有目标用户和会话类型
+        if (!this.selectMsgIndex) {
+          throw new Error('请先选择会话');
+        }
+
+        // 获取当前用户信息
+        let currentUserId = localStorage.getItem('USER_ID') || '';
+        let currentUserName = localStorage.getItem('USER_NAME') || '';
+        let currentUserAvatar = localStorage.getItem('USER_PHOTO') || '';
+        // 尝试从 sso_user 获取
+        const userStr = localStorage.getItem('sso_user');
+        if (userStr) {
+          try {
+            const user = JSON.parse(userStr);
+            currentUserId = user?.userId || currentUserId;
+            currentUserName = user?.name || user?.username || currentUserName;
+            currentUserAvatar = user?.avatar || currentUserAvatar;
+          } catch {}
+        }
+        const now = Date.now();
+
+        // 先添加消息到会话（所有类型的消息都需要）
+        const localMsgId = `local_${now}`;
+        const placeholderMsg: any = {
+          msgId: localMsgId,
+          fromid: currentUserId,
+          fromName: currentUserName,
+          fromAvatar: currentUserAvatar,
+          mine: true,
+          toUserId: this.selectMsgIndex,
+          toName: (this.messageList.find((s: any) => s.id === this.selectMsgIndex))?.name || '',
+          content: params.content || '',
+          contentType: params.contentType || 'TEXT',
+          timestamp: now,
+          createTime: now,
+          sessionId: this.selectMsgIndex,
+          status: 'sending',
+          replyInfo: params.replyInfo,
+        };
+        // 文件消息额外字段
+        if (params.file) {
+          placeholderMsg.parcent = 0;
+          placeholderMsg.fileStatus = 'sending';
+          placeholderMsg.fileName = params.file.name;
+          placeholderMsg.fileSize = params.file.size;
+
+          // 本地预览兜底：后端未及时返回 content/url 时，仍可显示
+          if ((params.contentType || '').toUpperCase() === 'IMAGE') {
+            placeholderMsg.url = URL.createObjectURL(params.file);
+          }
+          if ((params.contentType || '').toUpperCase() === 'FILE') {
+            placeholderMsg.content = params.file.name;
+          }
+        }
+        this.addMessageToSession(placeholderMsg);
+
+        const res = await sendMsg({
+          content: params.content,
+          contentType: params.contentType || 'TEXT',
+          // 发送接口仍需要目标用户/群 ID；当前 selectMsgIndex 是 session_id，不能直接当 toUserId 发送。
+          toUserId: getSessionTargetId(this.messageList.find((s: any) => getMessageSessionId(s) === this.selectMsgIndex || s.id === this.selectMsgIndex)),
+          type: this.selectMsgType || 'friend',
+          msgId: localMsgId,
+          file: params.file,
+          replyInfo: params.replyInfo,
+        });
+        // 20260515-陈伟华-修复：请求拦截器 transform 可能返回包装对象 {data, error, response}，需要解构
+        const messageDTO = res?.data || res;
+        // 20260511-修复：后端 R.ok() 返回 code=200，但 request transform 只返回 data 字段
+        // 成功时 res 是 MessageDTO 对象，失败时 request 抛异常
+        if (messageDTO && typeof messageDTO === 'object') {
+          // 更新消息状态
+          const currentSession = this.messageList.find((s: any) => getMessageSessionId(s) === this.selectMsgIndex || s.id === this.selectMsgIndex);
+          if (currentSession && currentSession.message) {
+            const msgObj = currentSession.message.find(
+              (m: any) => m.msgId === localMsgId
+            );
+            if (msgObj) {
+              // 20260515-陈伟华-释放本地 blob URL，避免内存泄漏
+              if (msgObj.url && typeof msgObj.url === 'string' && msgObj.url.startsWith('blob:')) {
+                try { URL.revokeObjectURL(msgObj.url); } catch {}
+              }
+              if (msgObj.fileUrl && typeof msgObj.fileUrl === 'string' && msgObj.fileUrl.startsWith('blob:')) {
+                try { URL.revokeObjectURL(msgObj.fileUrl); } catch {}
+              }
+              // 20260515-陈伟华-修复图片消息不显示：后端返回的 fileUrl/url 必须同步到 content，MessageArea.getMediaUrl 优先取 fileUrl/url，但兜底会取 content
+              const serverUrl = messageDTO?.fileUrl || messageDTO?.url || messageDTO?.content || '';
+              msgObj.msgId = messageDTO?.msgId || localMsgId;
+              msgObj.content = serverUrl || params.content;
+              msgObj.url = serverUrl;
+              msgObj.fileUrl = serverUrl;
+              msgObj.fileName = messageDTO?.fileName || msgObj.fileName;
+              msgObj.fileSize = Number(
+                messageDTO?.fileSize
+                ?? messageDTO?.filesize
+                ?? messageDTO?.size
+                ?? messageDTO?.fileLength
+                ?? messageDTO?.file_length
+                ?? msgObj.fileSize
+                ?? params.file?.size
+                ?? 0
+              );
+              msgObj.contentType = (messageDTO?.contentType || params.contentType || 'TEXT');
+              msgObj.status = 'success';
+              msgObj.fileStatus = 'ok';
+              msgObj.parcent = 100;
+            }
+          }
+
+          // 更新会话的最后消息信息
+          const targetSession = this.messageList.find((s: any) => getMessageSessionId(s) === this.selectMsgIndex || s.id === this.selectMsgIndex);
+          if (targetSession) {
+            targetSession.lastMessageContent = params.content;
+            targetSession.lastMessageType = params.contentType || 'TEXT';
+            targetSession.lastChatTime = now;
+            targetSession.updateTime = now;
+          }
+
+          return messageDTO;
+        }
+        // 业务错误，抛出异常让调用方处理
+        throw new Error(messageDTO?.msg || messageDTO?.message || '发送消息失败');
+      } catch (e: any) {
+        console.error('发送消息失败', e);
+        // 上传失败时更新消息状态
+        const currentSession = this.messageList.find((s: any) => s.id === this.selectMsgIndex);
+        if (currentSession && currentSession.message) {
+          const msgObj = currentSession.message.find(
+            (m: any) => m.msgId?.startsWith('local_')
+          );
+          if (msgObj) {
+            msgObj.status = 'error';
+            msgObj.fileStatus = 'error';
+          }
+        }
+        throw e;
+      }
+    },
+
+    /** 撤回消息 */
+    async recallMessageAction(msgId: string) {
+      try {
+        const res = await recallMessage({ msgId });
+        const code = res?.code;
+        const explicitFail = code === 500 || code === '500' || code === 400 || code === '400';
+        const success = !explicitFail;
+
+        if (!success) {
+          throw new Error(res?.msg || res?.message || '撤回失败');
+        }
+
+        const currentSession = this.messageList.find((s: any) => getMessageSessionId(s) === this.selectMsgIndex || String(s.id) === String(this.selectMsgIndex));
+        if (currentSession && Array.isArray(currentSession.message)) {
+          const msg = currentSession.message.find((m: any) => m.msgId === msgId || m.cid === msgId || m.id === msgId);
+          if (msg) {
+            const mine = msg.mine === true || msg.mine === 'true' || msg.mine === 1;
+            const operatorName = mine ? '你' : (msg.fromusername || msg.fromUserName || msg.username || '对方');
+            msg.contentType = 'withdraw';
+            msg.content = `${operatorName}撤回了一条消息`;
+            msg.msgContent = msg.content;
+          }
+        }
+
+        this.saveStateToStorage();
+        return true;
+      } catch (e: any) {
+        imError('撤回消息失败', e);
+        throw e;
+      }
+    },
+
+    async getMoreMessage(params: { toUserId: string; type: string; page?: number; limit?: number; msgId?: string }) {
+      try {
+        // 20260605-兼容当前部署：/mmLayIMData/getUserChatlog 在该环境返回 404，先回退到可用的 /admin/mmLayIMData/getUserChatlogLimitNum
+        const res = await fetchChatHistoryCompat({
+          toUserId: params.toUserId,
+          type: (params.type as 'friend' | 'group') || 'friend',
+          msgId: params.msgId,
+          limit: params.limit || 20,
+        });
+        const messages = normalizeMessageResponse(res);
+        this.updateSessionMessages({
+          sessionId: params.toUserId,
+          messages: messages.map(sanitizeMsg),
+          prepend: true,
+        });
+        return res;
+      } catch (e) { imError('获取历史消息失败', e); }
+    },
+
+    // 获取指定用户/群聊的聊天记录（对齐j前端 leftSider.vue）
+    async getUserChatlog(params: { id: string; type?: string; page?: number; limit?: number }) {
+      try {
+        // 20260606-修复：params.id 可能是 sessionRecordId，会话列表选中的 id 可能是 sessionId，
+        // 需要从 messageList 中找到真实会话对象，再取 toUserId/groupId 作为聊天记录查询参数。
+        // 直接传 sessionRecordId 会导致后端 getChatHistory 按错误的 sessionId 查询返回 500。
+        const targetSession = this.messageList.find(
+          (s: any) => getMessageSessionId(s) === params.id || s.id === params.id,
+        );
+        const targetId = targetSession ? getSessionTargetId(targetSession) : params.id;
+        if (!targetId) {
+          console.warn('[getUserChatlog] 无法解析目标ID，params.id=', params.id);
+          return;
+        }
+
+        // 20260606-修复：聊天记录查询参数使用 toUserId（真实聊天目标ID），而非 sessionId
+        const res = await fetchChatHistoryCompat({
+          toUserId: targetId,
+          type: (params.type as 'friend' | 'group') || 'friend',
+          limit: params.limit || 20,
+        });
+        const serverMessages = normalizeMessageResponse(res);
+        if (targetSession) {
+          // 20260808-修复：原本直接 targetSession.message = serverMessages 会把本地缓存（如发送占位
+          // local_xxx、正在发送中的消息）整个冲掉；且如果本地已有 server 已下发的消息，会出现 Vue Duplicate keys 警告。
+          // 改用按 msgId 去重合并：本地独占 + 服务端新增，服务端已存在的字段优先。
+          targetSession.message = mergeMessageList(targetSession.message || [], serverMessages.map(sanitizeMsg));
+          // 最后一道防线：dedupeSessionMessages 处理服务端返回的 history 里偶发的重复项。
+          targetSession.message = dedupeSessionMessages(targetSession.message);
+          this.saveStateToStorage();
+        }
+        return res;
+      } catch (e) { imError('获取聊天记录失败', e); }
+    },
+
+    /** 清空指定会话聊天记录（后端软删除，不删除数据库数据） */
+    async clearSessionMessages(sessionId: string) {
+      if (!sessionId) return;
+      const session = this.messageList.find((s: any) => getMessageSessionId(s) === sessionId || String(s.id) === String(sessionId));
+      if (!session) return;
+
+      const type = session.type || session.sessionType || 'friend';
+      // 20260808-修复：clearChatHistory 走的是 /fe/im/session/delete，后端需要 toUserId（真实聊天目标 ID）。
+      // 原代码传 { sessionId, type }，导致 toUserId 缺失，请求变为 /fe/im/session/delete?type=friend，
+      // Spring 抛 "Required request parameter 'toUserId' is not present"。
+      const toUserId = String(getSessionTargetId(session) || sessionId);
+      if (!toUserId) {
+        console.warn('[clearSessionMessages] 无法解析目标ID，sessionId=', sessionId);
+        return;
+      }
+      await clearChatHistory({ toUserId, type });
+
+      session.message = [];
+      session.lastMessageContent = '';
+      session.lastMessageType = 'TEXT';
+      this.saveStateToStorage();
+    },
+
+    /** 会话置顶/取消置顶 */
+    async setMessageIsTop(session: any) {
+      if (!session) return false;
+      const toUserId = String(session.toUserId || session.targetUserId || session.fromid || session.id || '');
+      if (!toUserId) return false;
+
+      const nextTop = !(session.top || session.isTop);
+      const previousTop = !!(session.top || session.isTop);
+      session.top = nextTop;
+      session.isTop = nextTop;
+      this.saveStateToStorage();
+
+      try {
+        const res = nextTop ? await setMsgTop({ toUserId }) : await cancelMsgTop({ toUserId });
+        const ok = isOk(res);
+        if (!ok) throw new Error(res?.msg || res?.message || '置顶状态更新失败');
+        return true;
+      } catch (e) {
+        session.top = previousTop;
+        session.isTop = previousTop;
+        this.saveStateToStorage();
+        throw e;
+      }
+    },
+
+    /** 设置会话免打扰 */
+    async setMessageIsDisturb(params: { id: string; isDisturb: boolean }) {
+      if (!params?.id) return false;
+      const session = this.messageList.find((s: any) => getMessageSessionId(s) === params.id || String(s.id) === String(params.id));
+      if (!session) return false;
+
+      const prev = !!(session.notDisturb || session.isDisturb);
+      session.notDisturb = params.isDisturb;
+      session.isDisturb = params.isDisturb;
+      this.saveStateToStorage();
+
+      try {
+        const toUserId = String(session.toUserId || session.targetUserId || session.fromid || session.id || params.id);
+        const res = await setNotDisturb({ toUserId, isDisturb: params.isDisturb });
+        const ok = isOk(res);
+        if (!ok) throw new Error(res?.msg || res?.message || '免打扰状态更新失败');
+        return true;
+      } catch (e) {
+        session.notDisturb = prev;
+        session.isDisturb = prev;
+        this.saveStateToStorage();
+        throw e;
+      }
+    },
+
+    /** 标记会话已读 */
+    async markSessionRead(sessionId: string) {
+      if (!sessionId) return false;
+      const session = this.messageList.find((s: any) => getMessageSessionId(s) === sessionId || String(s.id) === String(sessionId));
+      if (!session) return false;
+
+      const prevBadge = Number(session.badge || session.unRead || 0);
+      session.badge = 0;
+      session.unRead = 0;
+      this.saveStateToStorage();
+
+      try {
+        const toUserId = String(session.toUserId || session.targetUserId || session.fromid || session.id || sessionId);
+        const res = await setUnread({ toUserId, badge: 0 });
+        const ok = isOk(res);
+        if (!ok) throw new Error(res?.msg || res?.message || '标记已读失败');
+        return true;
+      } catch (e) {
+        session.badge = prevBadge;
+        session.unRead = prevBadge;
+        this.saveStateToStorage();
+        throw e;
+      }
+    },
+
+    /** 标记会话未读 */
+    async markSessionUnread(sessionId: string) {
+      if (!sessionId) return false;
+      const session = this.messageList.find((s: any) => getMessageSessionId(s) === sessionId || String(s.id) === String(sessionId));
+      if (!session) return false;
+
+      const prevBadge = Number(session.badge || session.unRead || 0);
+      const nextBadge = prevBadge > 0 ? prevBadge : 1;
+      session.badge = nextBadge;
+      session.unRead = nextBadge;
+      this.saveStateToStorage();
+
+      try {
+        // 20260808-修复：原代码调用 setUnread（实际是 /fe/im/session/clearUnread 接口），
+        // 后端会把 unread_count 置 0，与【标为未读】语义相反，导致刷新后红点消失。
+        // 改为调用后端新增的 /fe/im/session/markUnread 持久化设置 unread_count。
+        const toUserId = String(session.toUserId || session.targetUserId || session.fromid || session.id || sessionId);
+        const res = await markSessionUnreadApi({ toUserId, badge: nextBadge, type: session.type || session.sessionType || 'friend' });
+        const ok = isOk(res);
+        if (!ok) throw new Error(res?.msg || res?.message || '标记未读失败');
+        return true;
+      } catch (e) {
+        session.badge = prevBadge;
+        session.unRead = prevBadge;
+        this.saveStateToStorage();
+        throw e;
+      }
+    },
+
+    /** 删除会话 */
+    async deleteMessage(sessionId: string) {
+      if (!sessionId) return false;
+      const index = this.messageList.findIndex((s: any) => getMessageSessionId(s) === sessionId || String(s.id) === String(sessionId));
+      if (index < 0) return false;
+
+      const [removed] = this.messageList.splice(index, 1);
+      if (this.selectMsgIndex && (String(this.selectMsgIndex) === String(sessionId) || String(this.selectMsgIndex) === String(getMessageSessionId(removed)))) {
+        this.selectMsgIndex = this.messageList[0] ? String(getMessageSessionId(this.messageList[0]) || this.messageList[0].id) : null;
+        this.selectMsgType = this.messageList[0]?.type || null;
+      }
+      this.saveStateToStorage();
+
+      try {
+        // 20260808-修复：原先 toUserId = String(removed?.toUserId || ... || removed?.id || sessionId)，
+        // 当服务端 ChatSessionDTO 不返回 toUserId 但有 id（数字索引）时，会拿一个无效 ID（如 "0"）发给后端，
+        // 后端查到空会话没问题但日志难看；更糟的是当所有字段都空时 String(undefined||...||undefined)='undefined'，
+        // axios qs 会把 toUserId=undefined 整个丢掉，URL 变成 ?type=friend，后端抛 "Required request parameter 'toUserId'"。
+        // 改为统一走 getSessionTargetId，与 store 内其他 action（markSessionRead 等）保持一致。
+        const targetId = String(getSessionTargetId(removed) || sessionId);
+        if (!targetId || targetId === 'undefined' || targetId === 'null') {
+          throw new Error(`无法解析目标用户ID (sessionId=${sessionId})`);
+        }
+        const res = await delMsg({ toUserId: targetId });
+        const ok = isOk(res);
+        if (!ok) throw new Error(res?.msg || res?.message || '删除会话失败');
+        return true;
+      } catch (e) {
+        this.messageList.splice(index, 0, removed);
+        this.saveStateToStorage();
+        throw e;
+      }
+    },
+
+    // ========== 收藏相关 Actions ==========
+
+    /** 添加收藏 */
+    async addFavoriteAction(params: { msgId: string; sessionId?: string; content?: string; contentType?: string }) {
+      try {
+        const res = await addFavorite({ msgId: params.msgId });
+        if (isOk(res)) {
+          // 添加成功后刷新收藏列表
+          await this.getFavoriteListAction();
+          return true;
+        }
+        return false;
+      } catch (e) {
+        console.error('添加收藏失败', e);
+        return false;
+      }
+    },
+
+    /** 取消收藏 */
+    async removeFavoriteAction(params: { id: string }) {
+      try {
+        const res = await removeFavorite(params);
+        if (isOk(res)) {
+          // 从本地列表移除
+          this.favoriteList = this.favoriteList.filter((item) => item.id !== params.id);
+          return true;
+        }
+        return false;
+      } catch (e) {
+        console.error('取消收藏失败', e);
+        return false;
+      }
+    },
+
+    /** 获取收藏列表 */
+    async getFavoriteListAction(params?: { page?: number; pageSize?: number }) {
+      try {
+        this.favoriteLoading = true;
+        const res = await getFavoriteList(params);
+        if (isOk(res)) {
+          const list = extractList(res);
+          this.favoriteList = list.map((item: any) => ({
+            id: item.id,
+            msgId: item.msgId,
+            content: item.content,
+            contentType: item.contentType,
+            sessionId: item.sessionId,
+            sessionName: item.sessionName,
+            senderId: item.senderId,
+            senderName: item.senderName,
+            senderAvatar: item.senderAvatar,
+            createTime: item.createTime,
+          }));
+        }
+      } catch (e) {
+        console.error('获取收藏列表失败', e);
+      } finally {
+        this.favoriteLoading = false;
+      }
+    },
+
+    /** 检查消息是否已收藏 */
+    isMessageFavorited(msgId: string): boolean {
+      return this.favoriteList.some((item) => item.msgId === msgId);
+    },
+
+    // ========== 群管理相关 Actions ==========
+
+    /** 创建群聊 */
+    async createGroupAction(params: { groupName: string; memberIds: string[]; userName?: string; userAvatar?: string }) {
+      try {
+        // 20260807-迁移到 V2：/admin/mmLayIMData/saveGroup → POST /fe/im/group/create
+        // 参数修复：V2 用 memberIds/memberNames 逗号分隔字符串，旧接口用 ids 字段，这里改为 V2 字段名。
+        const res = await request({
+          url: '/fe/im/group/create',
+          method: 'post',
+          data: {
+            groupName: params.groupName,
+            memberIds: params.memberIds.join(','),
+            memberNames: '',
+          },
+        });
+        if (isOk(res)) {
+          await this.getGroupChatList();
+          return res.data;
+        }
+        return null;
+      } catch (e) {
+        console.error('创建群聊失败', e);
+        return null;
+      }
+    },
+
+    /** 更新群信息 */
+    async updateGroupAction(params: { groupId: string; groupName?: string; groupAvatar?: string }) {
+      try {
+        // 20260807-迁移到 V2：/admin/mmLayIMData/updateLayimGroup → PUT /fe/im/group/update
+        // 参数修复：V2 的 groupId/groupName/groupAvatar 都在 query 上，不是 body；字段名 groupName/groupAvatar（非 name/avatar）。
+        const res = await request({
+          url: '/fe/im/group/update',
+          method: 'put',
+          params: {
+            groupId: params.groupId,
+            groupName: params.groupName,
+            groupAvatar: params.groupAvatar,
+          },
+        });
+        if (isOk(res)) {
+          await this.getGroupChatList();
+          return true;
+        }
+        return false;
+      } catch (e) {
+        console.error('更新群信息失败', e);
+        return false;
+      }
+    },
+
+    /** 添加群成员 */
+    async addGroupMemberAction(params: { groupId: string; memberIds: string[] }) {
+      try {
+        // 20260807-迁移到 V2：/admin/mmLayIMData/appendGroupUser → POST /fe/im/group/addMember
+        // 参数修复：V2 用 memberIds 逗号分隔字符串（非 groupid/addIds 字段）。
+        const res = await request({
+          url: '/fe/im/group/addMember',
+          method: 'post',
+          data: {
+            groupId: params.groupId,
+            memberIds: params.memberIds.join(','),
+            memberNames: '',
+          },
+        });
+        if (isOk(res)) {
+          return true;
+        }
+        return false;
+      } catch (e) {
+        console.error('添加群成员失败', e);
+        return false;
+      }
+    },
+
+    /** 移除群成员 */
+    async removeGroupMemberAction(params: { groupId: string; targetUserId: string }) {
+      try {
+        // 20260807-迁移到 V2：/admin/mmLayIMData/deleteGroupUser(GET) → POST /fe/im/group/removeMember
+        // 参数修复：V2 字段名是 targetUserId（非 userId），且改为 body 提交。
+        const res = await request({
+          url: '/fe/im/group/removeMember',
+          method: 'post',
+          data: {
+            groupId: params.groupId,
+            targetUserId: params.targetUserId,
+          },
+        });
+        if (isOk(res)) {
+          return true;
+        }
+        return false;
+      } catch (e) {
+        console.error('移除群成员失败', e);
+        return false;
+      }
+    },
+
+    /** 退出群聊 */
+    async quitGroupAction(params: { groupId: string }) {
+      try {
+        // 20260807-迁移到 V2：/admin/mmLayIMData/deleteGroupUser(GET) → POST /fe/im/group/leave
+        // 参数修复：V2 退出群聊只需 groupId（body），不再需要 userId（后端从登录态取当前用户）。
+        const res = await request({
+          url: '/fe/im/group/leave',
+          method: 'post',
+          data: {
+            groupId: params.groupId,
+          },
+        });
+        if (isOk(res)) {
+          await this.getGroupChatList();
+          return true;
+        }
+        return false;
+      } catch (e) {
+        console.error('退出群聊失败', e);
+        return false;
+      }
+    },
+
+    /** 解散群聊 */
+    async disbandGroupAction(params: { groupId: string }) {
+      try {
+        const res = await disbandGroup({ groupId: params.groupId });
+        if (isOk(res)) {
+          await this.getGroupChatList();
+          return true;
+        }
+        return false;
+      } catch (e) {
+        console.error('解散群聊失败', e);
+        return false;
+      }
+    },
+
+    /** 获取群成员列表 */
+    async getGroupMembersAction(params: { groupId: string }) {
+      try {
+        // 20260807-迁移到 V2：/admin/mmLayIMData/getGroupUserAll?id → GET /fe/im/group/members?groupId
+        // 参数修复：V2 query 字段名为 groupId（非 id）。
+        const res = await request({
+          url: '/fe/im/group/members',
+          method: 'get',
+          params: { groupId: params.groupId },
+        });
+        if (isOk(res)) {
+          return extractList(res);
+        }
+        return [];
+      } catch (e) {
+        console.error('获取群成员列表失败', e);
+        return [];
+      }
+    },
+  },
+});

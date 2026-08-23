@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <rect x="8" y="4" width="32" height="40" rx="2" fill="#D24726"/>
+  <rect x="14" y="14" width="20" height="14" rx="1" fill="white" opacity="0.9"/>
+  <circle cx="18" cy="32" r="1.5" fill="white"/>
+  <circle cx="24" cy="32" r="1.5" fill="white"/>
+  <circle cx="30" cy="32" r="1.5" fill="white"/>
+  <text x="24" y="40" font-family="Arial" font-size="10" fill="white" text-anchor="middle" font-weight="bold">PPT</text>
+</svg>

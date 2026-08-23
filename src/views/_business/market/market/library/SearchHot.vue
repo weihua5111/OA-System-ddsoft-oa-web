@@ -1,0 +1,86 @@
+<template>
+  <div class="search-hot">
+    <!-- 热搜词侧边栏（对应旧 searchHot.vue） -->
+    <div class="hot-card">
+      <div class="card-title">🔥 热搜词</div>
+      <div class="hot-tags">
+        <span
+          class="hot-tag"
+          v-for="(word, i) in hotWords"
+          :key="i"
+          @click="$emit('search', word)"
+        >
+          {{ word }}
+        </span>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, onMounted } from 'vue';
+import { fetchLibrarySearchHot } from '@/service/api/market';
+
+const emit = defineEmits(['search']);
+
+const hotWords = ref<string[]>([]);
+
+const loadHotWords = async () => {
+  try {
+    const words = await fetchLibrarySearchHot({ pageSize: 12 });
+    hotWords.value = words;
+  } catch (e) {
+    hotWords.value = ['Java', 'Spring', 'Vue', '分布式', '微服务', 'Python', 'Docker', 'K8s'];
+  }
+};
+
+onMounted(() => {
+  loadHotWords();
+});
+</script>
+
+<style scoped>
+.search-hot {
+  margin-bottom: 16px;
+}
+
+.hot-card {
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 18px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+}
+
+.card-title {
+  font-size: 15px;
+  font-weight: 500;
+  color: #222;
+  padding-bottom: 14px;
+  border-bottom: 2px solid #eee;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hot-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.hot-tag {
+  padding: 5px 14px;
+  background: #f5f5f5;
+  border-radius: 14px;
+  font-size: 13px;
+  color: #222;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.hot-tag:hover {
+  background: #667eea;
+  color: #fff;
+}
+</style>

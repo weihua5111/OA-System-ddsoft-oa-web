@@ -1,0 +1,153 @@
+<script setup lang="ts">
+/**
+ * 销售漏斗图组件
+ * @author chenweihua
+ * @date 2026-04-23
+ */
+import { ref, onMounted, onBeforeUnmount, watch, nextTick } from 'vue';
+import { NEmpty } from 'naive-ui';
+import * as echarts from 'echarts/core';
+import { FunnelChart } from 'echarts/charts';
+import { TooltipComponent } from 'echarts/components';
+import { CanvasRenderer } from 'echarts/renderers';
+import type { CrmSalesFunnel } from '../../types';
+
+echarts.use([FunnelChart, TooltipComponent, CanvasRenderer]);
+
+interface Props {
+  data: CrmSalesFunnel[];
+  loading?: boolean;
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  loading: false
+});
+
+defineOptions({ name: 'SalesFunnelChart' });
+
+const chartRef = ref<HTMLDivElement | null>(null);
+let chartInstance: echarts.ECharts | null = null;
+let resizeObserver: ResizeObserver | null = null;
+
+const funnelColors = ['#3b82f6', '#6366f1', '#8b5cf6', '#a855f7', '#d946ef', '#ec4899'];
+
+function initChart() {
+  if (!chartRef.value) return;
+
+  // Ensure DOM has actual dimensions before init
+  const { clientWidth, clientHeight } = chartRef.value;
+  if (clientWidth === 0 || clientHeight === 0) return;
+
+  chartInstance = echarts.init(chartRef.value);
+  updateChart();
+
+  resizeObserver = new ResizeObserver(() => {
+    chartInstance?.resize();
+  });
+  resizeObserver.observe(chartRef.value);
+}
+
+function updateChart() {
+  if (!chartInstance) return;
+
+  const option = {
+    tooltip: {
+      trigger: 'item',
+      backgroundColor: 'rgba(255, 255, 255, 0.95)',
+      borderColor: '#e2e8f0',
+      textStyle: { color: '#334155' },
+      formatter: (params: any) => {
+        const item = props.data[params.dataIndex];
+        return `${params.name}<br/>数量: ${item.count}个<br/>转化率: ${item.conversionRate}%`;
+      }
+    },
+    color: funnelColors,
+    series: [
+      {
+        name: '销售漏斗',
+        type: 'funnel',
+        left: '5%',
+        top: 20,
+        bottom: 20,
+        width: '96%',
+        min: 0,
+        max: props.data[0]?.count || 100,
+        minSize: '15%',
+        maxSize: '100%',
+        sort: 'none',
+        gap: 3,
+      label: {
+        show: true,
+        position: 'inside',
+        formatter: (params: any) => {
+          return `${params.name}\n${params.value}个`;
+        },
+        fontSize: 12,
+        color: '#fff',
+        fontWeight: 500
+      },
+        labelLine: {
+          show: false
+        },
+        itemStyle: {
+          borderColor: '#fff',
+          borderWidth: 2
+        },
+        emphasis: {
+          label: {
+            fontSize: 14
+          }
+        },
+        data: props.data.map(item => ({
+          name: item.stageName,
+          value: item.count
+        }))
+      }
+    ]
+  };
+
+  chartInstance.setOption(option, true);
+}
+
+function resizeChart() {
+  chartInstance?.resize();
+}
+
+onMounted(() => {
+  nextTick(() => {
+    // Delay to ensure parent container has laid out and DOM has dimensions
+    setTimeout(() => initChart(), 50);
+  });
+});
+
+onBeforeUnmount(() => {
+  resizeObserver?.disconnect();
+  chartInstance?.dispose();
+  chartInstance = null;
+  resizeObserver = null;
+});
+
+watch(
+  () => props.data,
+  () => {
+    nextTick(() => {
+      if (chartInstance) {
+        updateChart();
+        resizeChart();
+      } else {
+        initChart();
+      }
+    });
+  },
+  { deep: true }
+);
+</script>
+
+<template>
+  <div class="h-[380px] overflow-hidden">
+    <div v-if="!data.length" class="h-full flex items-center justify-center">
+      <NEmpty description="暂无数据" size="small" />
+    </div>
+    <div ref="chartRef" class="h-full w-full" :style="{ display: data.length ? 'block' : 'none' }"></div>
+  </div>
+</template>

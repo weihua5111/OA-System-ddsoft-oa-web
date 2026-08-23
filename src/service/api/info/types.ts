@@ -1,0 +1,503 @@
+/**
+ * 信息文章发布平台 - 类型定义
+ * 与后端 flowengine-community-application/info/dto 下各 VO/DTO 字段 1:1 对齐
+ *
+ * 说明：
+ * - 后端主键为 BIGINT，序列化后可能超出 JS 安全整数，统一声明为 string
+ * - 分页响应统一结构 { list, total, pageNo, pageSize }（后端 Map 组装）
+ * - 所有 0/1 开关字段使用字符串（与旧系统语义一致）
+ */
+
+// ============================================================
+// 栏目 / 分类
+// ============================================================
+
+/** 栏目（对应后端 InfoColumnVO，含分类列表） */
+export interface InfoColumn {
+  /** 栏目ID */
+  id: string;
+  /** 模块ID（信息平台模块标识） */
+  moduleId?: string;
+  /** 栏目名称 */
+  name?: string;
+  /** 排序号 */
+  sort?: number;
+  /** 栏目描述 */
+  description?: string;
+  /** 栏目LOGO */
+  logo?: string;
+  /** 栏目标题（配置展示用） */
+  title?: string;
+  /** 背景类型：0=纯色 1=图片 */
+  backgroundType?: number;
+  /** 背景色 */
+  backgroundColor?: string;
+  /** 背景图 */
+  backgroundImage?: string;
+  /** 可见用户白名单（逗号分隔） */
+  userList?: string;
+  /** 栏目下分类列表 */
+  classList?: InfoClass[];
+}
+
+/** 分类（对应后端 InfoClassVO） */
+export interface InfoClass {
+  /** 分类ID */
+  id: string;
+  /** 所属栏目ID */
+  columnId?: string;
+  /** 模块ID */
+  moduleId?: string;
+  /** 分类名称 */
+  name?: string;
+  /** 排序号 */
+  sort?: number;
+  /** 分类描述 */
+  description?: string;
+  /** 分类LOGO */
+  logo?: string;
+  /** 分类标题 */
+  title?: string;
+  /** 背景类型：0=纯色 1=图片 */
+  backgroundType?: number;
+  /** 背景色 */
+  backgroundColor?: string;
+  /** 背景图 */
+  backgroundImage?: string;
+  /** 可见用户白名单 */
+  userList?: string;
+}
+
+// ============================================================
+// 文章
+// ============================================================
+
+/** 文章（对应后端 InfoArticleVO） */
+export interface InfoArticle {
+  /** 文章ID */
+  id: string;
+  /** 文章标题 */
+  articleTitle?: string;
+  /** 文章正文（富文本 HTML，可能为 null） */
+  articleContent?: string;
+  /** 模块ID */
+  moduleId?: string;
+  /** 栏目ID */
+  columnId?: string;
+  /** 栏目名称（join 返回） */
+  columnName?: string;
+  /** 分类ID */
+  classId?: string;
+  /** 分类名称（join 返回） */
+  className?: string;
+  /** 作者用户ID */
+  userId?: string;
+  /** 作者昵称（createByName） */
+  userName?: string;
+  /** 作者头像 */
+  userPhoto?: string;
+  /** 阅读数 */
+  readCount?: number;
+  /** 点赞数 */
+  likeCount?: number;
+  /** 评论数 */
+  commentCount?: number;
+  /** 分享数 */
+  shareCount?: number;
+  /** 置顶标志：0否 1是 */
+  topFlag?: string;
+  /** 置顶时间 */
+  topDate?: string;
+  /** 精华标志：0否 1是 */
+  eliteFlag?: string;
+  /** 精华时间 */
+  eliteDate?: string;
+  /** 审核状态：pending待审核 approved已通过 rejected已拒绝 */
+  auditStatus?: string;
+  /** 审核时间 */
+  auditDate?: string;
+  /** 审核人ID */
+  auditUserId?: string;
+  /** 审核备注 */
+  auditRemark?: string;
+  /** 轮播标志：0否 1是 */
+  bannerFlag?: string;
+  /** 视频类型（有值视为视频文章） */
+  videoType?: string;
+  /** 在线视频地址 */
+  onlineVideo?: string;
+  /** 视频文件URL */
+  videoUrl?: string;
+  /** 所属专题ID */
+  special?: string;
+  /** 文章分类关键词 */
+  classIfCation?: string;
+  /** 目录/汇编标识 */
+  catalogue?: string;
+  /** 是否需要审核：0否 1是 */
+  needAudit?: string;
+  /** 指定审核人列表（逗号分隔） */
+  auditUserList?: string;
+  /** 可见用户白名单 */
+  showCompanyUser?: string;
+  /** 可见部门白名单 */
+  showCompanyDept?: string;
+  /** 可见角色白名单 */
+  showCompanyRole?: string;
+  /** 创建人账号 */
+  createBy?: string;
+  /** 创建人名称（join sys_user 返回） */
+  createByName?: string;
+  /** 创建时间 */
+  createTime?: string;
+  /** 更新时间 */
+  updateTime?: string;
+  /** 删除标志：0正常 2删除 */
+  delFlag?: string;
+  /** 当前用户是否已点赞（详情接口返回） */
+  likeFlag?: string;
+  /** 当前用户是否已收藏（详情接口返回） */
+  collectionFlag?: string;
+}
+
+/** 文章查询参数（对应后端 InfoArticleQueryDTO） */
+export interface InfoArticleQuery {
+  /** 关键字（标题模糊搜索） */
+  keyword?: string;
+  /** 栏目ID */
+  columnId?: string;
+  /** 分类ID */
+  classId?: string;
+  /** 作者用户ID */
+  userId?: string;
+  /** 审核状态 */
+  auditStatus?: string;
+  /** 置顶标志 */
+  topFlag?: string;
+  /** 精华标志 */
+  eliteFlag?: string;
+  /** 轮播标志 */
+  bannerFlag?: string;
+  /** 视频标志：1只出视频文章 */
+  videoFlag?: string;
+  /** 专题ID */
+  special?: string;
+  /** 查询类型：portal门户 manage管理端 all不限 */
+  queryType?: string;
+  /** 页码（从1开始） */
+  pageNo?: number;
+  /** 每页条数 */
+  pageSize?: number;
+}
+
+/** 文章保存参数（对应后端 InfoArticleSaveDTO） */
+export interface InfoArticleSave {
+  /** 文章ID（编辑时必填，新增不填） */
+  id?: string;
+  /** 文章标题（必填） */
+  articleTitle: string;
+  /** 文章正文（必填，富文本 HTML） */
+  articleContent: string;
+  /** 模块ID */
+  moduleId?: string;
+  /** 栏目ID */
+  columnId?: string;
+  /** 分类ID */
+  classId?: string;
+  /** 视频类型 */
+  videoType?: string;
+  /** 在线视频地址 */
+  onlineVideo?: string;
+  /** 视频文件URL */
+  videoUrl?: string;
+  /** 所属专题ID */
+  special?: string;
+  /** 文章分类关键词 */
+  classIfCation?: string;
+  /** 目录/汇编标识 */
+  catalogue?: string;
+  /** 轮播标志：0否 1是 */
+  bannerFlag?: string;
+  /** 是否需要审核：0否 1是 */
+  needAudit?: string;
+  /** 指定审核人列表 */
+  auditUserList?: string;
+  /** 可见用户白名单 */
+  showCompanyUser?: string;
+  /** 可见部门白名单 */
+  showCompanyDept?: string;
+  /** 可见角色白名单 */
+  showCompanyRole?: string;
+}
+
+// ============================================================
+// 回复
+// ============================================================
+
+/** 回复（对应后端 InfoReplyVO，两级结构） */
+export interface InfoReply {
+  /** 回复ID */
+  id: string;
+  /** 文章ID */
+  articleId?: string;
+  /** 父回复ID（一级回复为空） */
+  replyId?: string;
+  /** 回复人ID */
+  userId?: string;
+  /** 回复人名称 */
+  userName?: string;
+  /** 回复人头像 */
+  userPhoto?: string;
+  /** 置顶标志 */
+  topFlag?: string;
+  /** 置顶时间 */
+  topDate?: string;
+  /** 精华标志 */
+  eliteFlag?: string;
+  /** 精华时间 */
+  eliteDate?: string;
+  /** 审核状态 */
+  auditStatus?: string;
+  /** 是否采纳 */
+  isAcception?: string;
+  /** 排序号 */
+  sort?: number;
+  /** 创建时间 */
+  createTime?: string;
+  /** 回复正文 */
+  content?: string;
+  /** 子回复列表（二级回复） */
+  replyChildren?: InfoReply[];
+}
+
+/** 回复保存参数（对应后端 InfoReplySaveDTO） */
+export interface InfoReplySave {
+  /** 文章ID（必填） */
+  articleId: string;
+  /** 父回复ID（回复二级评论时填一级回复ID） */
+  replyId?: string;
+  /** 回复正文（必填） */
+  content: string;
+  /** 处理备注 */
+  handlerContent?: string;
+  /** @提及用户ID列表 */
+  users?: string;
+  /** 附件文件地址列表 */
+  fileUrls?: string;
+  /** 回复类型 */
+  type?: string;
+}
+
+/** 审核参数（对应后端 InfoAuditDTO） */
+export interface InfoAudit {
+  /** 文章ID */
+  id: string;
+  /** 审核结果：approved通过 rejected拒绝 */
+  auditStatus: string;
+  /** 审核备注 */
+  auditRemark?: string;
+}
+
+// ============================================================
+// 公告 / 消息
+// ============================================================
+
+/** 公告/消息（对应后端 InfoNoticePO） */
+export interface InfoNotice {
+  /** 公告ID */
+  id: string;
+  /** 消息类型：0=系统公告 1=文章审核通知 2=回复通知 */
+  type?: string;
+  /** 标题 */
+  title?: string;
+  /** 内容 */
+  content?: string;
+  /** 来源类型 */
+  sourceType?: string;
+  /** 来源业务ID（如文章ID） */
+  sourceId?: string;
+  /** 来源用户ID */
+  sourceUserId?: string;
+  /** 来源用户名称 */
+  sourceUserName?: string;
+  /** 接收用户ID（空=全员公告） */
+  targetUserId?: string;
+  /** 跳转链接 */
+  url?: string;
+  /** 是否已读：0未读 1已读 */
+  isRead?: string;
+  /** 已读时间 */
+  readTime?: string;
+  /** 创建时间 */
+  createTime?: string;
+}
+
+/** 公告保存参数（对应后端 InfoNoticePO） */
+export interface InfoNoticeSave {
+  /** 公告ID */
+  id?: string;
+  /** 消息类型 */
+  type?: string;
+  /** 标题 */
+  title?: string;
+  /** 内容 */
+  content?: string;
+  /** 来源类型 */
+  sourceType?: string;
+  /** 来源业务ID */
+  sourceId?: string;
+  /** 来源用户ID */
+  sourceUserId?: string;
+  /** 来源用户名称 */
+  sourceUserName?: string;
+  /** 接收用户ID */
+  targetUserId?: string;
+  /** 跳转链接 */
+  url?: string;
+}
+
+// ============================================================
+// 专题
+// ============================================================
+
+/** 专题（对应后端 InfoSpecialVO） */
+export interface InfoSpecial {
+  /** 专题ID */
+  id: string;
+  /** 专题名称 */
+  specialName?: string;
+  /** 专题分类 */
+  topicCategory?: string;
+  /** 轮播栏目配置 */
+  carouselColumn?: string;
+  /** 标题 */
+  title?: string;
+  /** 主题色 */
+  color?: string;
+  /** 样式 */
+  style?: string;
+  /** 字号 */
+  fontSize?: string;
+  /** 标题背景 */
+  titleBackground?: string;
+  /** 标题背景色 */
+  titleBackgroundColor?: string;
+  /** 标题背景图 */
+  titleBackgroundImageUrl?: string;
+  /** 封面图 */
+  coverImageUrl?: string;
+  /** LOGO图 */
+  logoImageUrl?: string;
+  /** 中部配图 */
+  middleImageUrl?: string;
+  /** 应用场景 */
+  application?: string;
+  /** 是否展示：0否 1是 */
+  isDisplay?: string;
+  /** 设置背景 */
+  settingBackground?: string;
+  /** 设置背景色 */
+  settingBackgroundColor?: string;
+  /** 设置背景图 */
+  settingBackgroundImageUrl?: string;
+  /** 关联话题 */
+  relatedTopic?: string;
+  /** 简介描述 */
+  description?: string;
+  /** 选栏类型 */
+  selectColumnType?: string;
+  /** 创建人名称 */
+  createName?: string;
+  /** 排序号 */
+  sort?: number;
+  /** 状态：0停用 1启用 */
+  status?: string;
+  /** 创建时间 */
+  createTime?: string;
+}
+
+/** 专题保存参数（对应后端 InfoSpecialPO） */
+export interface InfoSpecialSave {
+  /** 专题ID（编辑时必填） */
+  id?: string;
+  /** 专题名称（必填） */
+  specialName: string;
+  /** 专题分类 */
+  topicCategory?: string;
+  /** 轮播栏目配置 */
+  carouselColumn?: string;
+  /** 标题 */
+  title?: string;
+  /** 主题色 */
+  color?: string;
+  /** 样式 */
+  style?: string;
+  /** 字号 */
+  fontSize?: string;
+  /** 标题背景 */
+  titleBackground?: string;
+  /** 标题背景色 */
+  titleBackgroundColor?: string;
+  /** 标题背景图 */
+  titleBackgroundImageUrl?: string;
+  /** 封面图 */
+  coverImageUrl?: string;
+  /** LOGO图 */
+  logoImageUrl?: string;
+  /** 中部配图 */
+  middleImageUrl?: string;
+  /** 应用场景 */
+  application?: string;
+  /** 是否展示 */
+  isDisplay?: string;
+  /** 设置背景 */
+  settingBackground?: string;
+  /** 设置背景色 */
+  settingBackgroundColor?: string;
+  /** 设置背景图 */
+  settingBackgroundImageUrl?: string;
+  /** 关联话题 */
+  relatedTopic?: string;
+  /** 简介描述 */
+  description?: string;
+  /** 选栏类型 */
+  selectColumnType?: string;
+  /** 排序号 */
+  sort?: number;
+  /** 状态：0停用 1启用 */
+  status?: string;
+}
+
+// ============================================================
+// 聚合 / 通用
+// ============================================================
+
+/** 分页响应统一结构（后端 Map 组装） */
+export interface InfoPageResult<T> {
+  /** 当前页数据 */
+  list: T[];
+  /** 总条数 */
+  total: number;
+  /** 当前页码 */
+  pageNo: number;
+  /** 每页条数 */
+  pageSize: number;
+}
+
+/** 门户首页聚合数据（GET /fe/info-c/home/index） */
+export interface InfoHomeIndex {
+  /** 轮播文章（4条） */
+  bannerList: InfoArticle[];
+  /** 热门文章（10条） */
+  hotList: InfoArticle[];
+  /** 栏目树 */
+  columnList: InfoColumn[];
+  /** 未读公告数 */
+  unreadNotice: number;
+}
+
+/** 审核待办统计（GET /fe/info-c/manage/pending-count） */
+export interface InfoPendingCount {
+  /** 待审核文章数 */
+  pendingArticle: number;
+}

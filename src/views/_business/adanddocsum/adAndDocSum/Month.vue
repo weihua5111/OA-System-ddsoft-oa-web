@@ -1,0 +1,260 @@
+<script setup lang="ts">
+/**
+ * 月工作纪实组件
+ * j前端参考: 旧tr/src/views/adAndDocSum/components/Month.vue
+ */
+import { ref, reactive, onMounted, h } from 'vue';
+import {
+  NCard,
+  NDataTable,
+  NButton,
+  NIcon,
+  NSpace,
+  NInput,
+  NDatePicker,
+  NSelect,
+  NTag,
+  NEmpty,
+  NSpin,
+  useMessage
+} from 'naive-ui';
+import {
+  SearchOutline
+} from '@vicons/ionicons5';;;
+import type { DataTableColumns } from 'naive-ui';
+import {
+  getMonthAdAndDocSumList,
+  type DocSumQuery,
+  type DocSumItem
+} from '@/service/api/adAndDocSum';
+
+const message = useMessage();
+
+const loading = ref(false);
+const data = ref<DocSumItem[]>([]);
+const pagination = reactive({
+  page: 1,
+  pageSize: 10,
+  itemCount: 0
+});
+
+const searchForm = reactive<DocSumQuery>({
+  userName: '',
+  dept: '',
+  company: '',
+  year: undefined,
+  moth: undefined
+});
+
+const columns: DataTableColumns<DocSumItem> = [
+  {
+    title: '公司',
+    key: 'companyName',
+    width: 150,
+    ellipsis: { tooltip: true }
+  },
+  {
+    title: '部门',
+    key: 'detName',
+    width: 120,
+    align: 'center'
+  },
+  {
+    title: '姓名',
+    key: 'userName',
+    width: 100,
+    align: 'center'
+  },
+  {
+    title: '所属年',
+    key: 'year',
+    width: 100,
+    align: 'center',
+    render: (row) => {
+      if (!row.year) return '-';
+      return h('span', {}, `${row.year}年`);
+    }
+  },
+  {
+    title: '所属月',
+    key: 'moth',
+    width: 100,
+    align: 'center',
+    render: (row) => {
+      if (!row.moth) return '-';
+      return h(NTag, { size: 'small', type: 'warning' }, { default: () => `${row.moth}月` });
+    }
+  },
+  {
+    title: '月工作纪实',
+    key: 'content',
+    minWidth: 300,
+    ellipsis: { tooltip: true },
+    render: (row) => {
+      if (!row.content) return h('span', { style: { color: '#999' } }, '暂无内容');
+      const text = row.content.replace(/\n/g, '<br />');
+      return h('div', {
+        innerHTML: text,
+        style: { whiteSpace: 'pre-wrap', wordBreak: 'break-word' }
+      });
+    }
+  }
+];
+
+async function loadData() {
+  loading.value = true;
+  try {
+    const params: DocSumQuery = {
+      ...searchForm,
+      pageNo: pagination.page,
+      pageSize: pagination.pageSize
+    };
+
+    const res = await getMonthAdAndDocSumList(params);
+    if (res.code === 0) {
+      data.value = res.data || [];
+      pagination.itemCount = res.totalCount || 0;
+    } else {
+      message.error(res.msg || '加载数据失败');
+    }
+  } catch (error) {
+    console.error('Load month doc sum error:', error);
+    message.error('加载数据失败');
+  } finally {
+    loading.value = false;
+  }
+}
+
+function handleSearch() {
+  pagination.page = 1;
+  loadData();
+}
+
+function handleReset() {
+  searchForm.userName = '';
+  searchForm.dept = '';
+  searchForm.company = '';
+  searchForm.year = undefined;
+  searchForm.moth = undefined;
+  handleSearch();
+}
+
+function handlePageChange(page: number) {
+  pagination.page = page;
+  loadData();
+}
+
+function handlePageSizeChange(pageSize: number) {
+  pagination.pageSize = pageSize;
+  pagination.page = 1;
+  loadData();
+}
+
+function onMonthChange(date: number | null) {
+  if (date) {
+    const d = new Date(date);
+    searchForm.year = d.getFullYear().toString();
+    searchForm.moth = (d.getMonth() + 1).toString();
+  } else {
+    searchForm.year = undefined;
+    searchForm.moth = undefined;
+  }
+}
+
+onMounted(() => {
+  loadData();
+});
+</script>
+
+<template>
+  <div class="month-container">
+    <NCard :bordered="false" class="search-card">
+      <NSpace :size="16" wrap>
+        <NInput
+          v-model:value="searchForm.userName"
+          placeholder="姓名"
+          clearable
+          style="width: 140px"
+          @keyup.enter="handleSearch"
+        />
+        <NInput
+          v-model:value="searchForm.dept"
+          placeholder="部门"
+          clearable
+          style="width: 140px"
+          @keyup.enter="handleSearch"
+        />
+        <NInput
+          v-model:value="searchForm.company"
+          placeholder="公司"
+          clearable
+          style="width: 140px"
+          @keyup.enter="handleSearch"
+        />
+        <NDatePicker
+          type="month"
+          clearable
+          placeholder="请选择月份"
+          style="width: 140px"
+          @update:value="onMonthChange"
+        />
+        <NSpace>
+          <NButton type="primary" @click="handleSearch">
+            <template #icon>
+              <NIcon><SearchOutline /></NIcon>
+            </template>
+            查询
+          </NButton>
+          <NButton @click="handleReset">
+            <template #icon>
+              <Icon icon="ion:-reload-outline" />
+            </template>
+            重置
+          </NButton>
+        </NSpace>
+      </NSpace>
+    </NCard>
+
+    <NCard :bordered="false" class="table-card">
+      <NSpin :show="loading">
+        <NEmpty v-if="!loading && data.length === 0" description="暂无数据" />
+        <NDataTable
+          v-else
+          :columns="columns"
+          :data="data"
+          :row-key="(row: DocSumItem) => row.id"
+          :pagination="{
+            page: pagination.page,
+            pageSize: pagination.pageSize,
+            pageSizes: [10, 20, 50],
+            showSizePicker: true,
+            showQuickJumper: true,
+            itemCount: pagination.itemCount
+          }"
+          @update:page="handlePageChange"
+          @update:page-size="handlePageSizeChange"
+        />
+      </NSpin>
+    </NCard>
+  </div>
+</template>
+
+<style scoped>
+.month-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.search-card {
+  border-radius: 8px;
+}
+
+.table-card {
+  border-radius: 8px;
+}
+
+:deep(.n-card) {
+  border-radius: 8px;
+}
+</style>

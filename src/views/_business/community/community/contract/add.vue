@@ -1,0 +1,444 @@
+<script setup lang="ts">
+/**
+ * 新建/编辑合同
+ * @author chenweihua
+ */
+import { ref, reactive, computed, onMounted } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import {
+  NCard,
+  NForm,
+  NFormItem,
+  NInput,
+  NSelect,
+  NDatePicker,
+  NInputNumber,
+  NButton,
+  NSpace,
+  NGrid,
+  NGi,
+  NDivider,
+  NUpload,
+  NUploadDragger,
+  NIcon,
+  NAlert,
+  NTabs,
+  NTabPane,
+  NScrollbar,
+  NTag,
+  NPopconfirm,
+  useMessage
+} from 'naive-ui';
+import type { UploadFileInfo, FormRules, FormItemRule } from 'naive-ui';
+import {
+  AddOutline,
+  CloudUploadOutline,
+  ArrowBackOutline
+} from '@vicons/ionicons5';;;
+import {
+  fetchContractCreate,
+  fetchContractUpdate,
+  fetchContractDetail,
+  type CommunityContractCreateDTO
+} from '@/service/api/community';
+
+defineOptions({ name: 'CommunityContractAdd' });
+
+const route = useRoute();
+const router = useRouter();
+const message = useMessage();
+
+const isEdit = computed(() => !!route.params.id);
+const loading = ref(false);
+const submitting = ref(false);
+
+// 合同表单
+const formData = reactive<CommunityContractCreateDTO>({
+  name: '',
+  type: '1',
+  paymentType: '1',
+  partyA: '',
+  partyB: '',
+  amount: 0,
+  signDate: '',
+  startDate: '',
+  endDate: '',
+  remark: '',
+  attachmentUrls: [],
+  responsiblePersons: [],
+  members: [],
+  copyPersons: []
+});
+
+// 人员输入
+const responsiblePersonInput = ref('');
+const memberInput = ref('');
+const copyPersonInput = ref('');
+
+// 合同类型选项
+const contractTypeOptions = [
+  { label: '正式合同', value: '1' },
+  { label: '临时合同', value: '2' },
+  { label: '编外合同', value: '3' }
+];
+
+const paymentTypeOptions = [
+  { label: '收款', value: '1' },
+  { label: '付款', value: '2' }
+];
+
+// 日期快捷选项
+const dateShortcuts = {
+  today: () => Date.now(),
+  tomorrow: () => Date.now() + 86400000,
+  nextWeek: () => Date.now() + 7 * 86400000,
+  nextMonth: () => Date.now() + 30 * 86400000
+};
+
+// 表单验证规则
+const rules: FormRules = {
+  name: [
+    { required: true, message: '请输入合同名称', trigger: 'blur' }
+  ],
+  type: [
+    { required: true, message: '请选择合同类型', trigger: 'change' }
+  ],
+  paymentType: [
+    { required: true, message: '请选择付款类型', trigger: 'change' }
+  ]
+};
+
+// 附件上传处理
+const uploadHeaders = {
+  Authorization: `Bearer ${localStorage.getItem('token') || ''}`
+};
+
+function handleUploadFinish({ file, event }: { file: UploadFileInfo; event?: Event }) {
+  const response = (event as any)?.target?.response;
+  if (response) {
+    try {
+      const res = JSON.parse(response);
+      if (res.url) {
+        formData.attachmentUrls!.push(res.url);
+        message.success('上传成功');
+      }
+    } catch (e) {
+      message.error('上传失败');
+    }
+  }
+  return false;
+}
+
+function handleUploadRemove({ file }: { file: UploadFileInfo }) {
+  const index = formData.attachmentUrls!.indexOf(file.url || (file as any).response?.url);
+  if (index > -1) {
+    formData.attachmentUrls!.splice(index, 1);
+  }
+}
+
+// 添加人员
+function addPerson(type: 'responsiblePersons' | 'members' | 'copyPersons', inputRef: Ref<string>) {
+  const value = inputRef.value.trim();
+  if (!value) return;
+  if (!formData[type]) formData[type] = [];
+  if (!formData[type]!.includes(value)) {
+    formData[type]!.push(value);
+  }
+  inputRef.value = '';
+}
+
+// 移除人员
+function removePerson(type: 'responsiblePersons' | 'members' | 'copyPersons', name: string) {
+  const arr = formData[type];
+  if (arr) {
+    const index = arr.indexOf(name);
+    if (index > -1) arr.splice(index, 1);
+  }
+}
+
+// 提交表单
+async function handleSubmit() {
+  if (!formData.name?.trim()) {
+    message.warning('请输入合同名称');
+    return;
+  }
+  submitting.value = true;
+  try {
+    if (isEdit.value) {
+      await fetchContractUpdate({
+        ...formData,
+        id: route.params.id as string
+      } as any);
+      message.success('更新成功');
+    } else {
+      await fetchContractCreate(formData);
+      message.success('创建成功');
+    }
+    router.push({ path: '/community/contract/list' });
+  } catch (e: any) {
+    message.error(e.message || '操作失败');
+  } finally {
+    submitting.value = false;
+  }
+}
+
+// 返回
+function goBack() {
+  router.back();
+}
+
+// 加载编辑数据
+async function loadEditData() {
+  if (!isEdit.value) return;
+  loading.value = true;
+  try {
+    const data = await fetchContractDetail(route.params.id as string);
+    Object.assign(formData, {
+      name: data.name,
+      type: data.type,
+      paymentType: data.paymentType,
+      partyA: data.partyA,
+      partyB: data.partyB,
+      amount: data.amount,
+      signDate: data.signDate?.substring(0, 10),
+      startDate: data.startDate?.substring(0, 10),
+      endDate: data.endDate?.substring(0, 10),
+      remark: data.remark,
+      attachmentUrls: data.attachmentUrls || [],
+      responsiblePersons: data.responsiblePersons || [],
+      members: data.members || [],
+      copyPersons: data.copyPersons || []
+    });
+  } catch (e) {
+    message.error('加载数据失败');
+  } finally {
+    loading.value = false;
+  }
+}
+
+onMounted(() => {
+  loadEditData();
+});
+</script>
+
+<template>
+  <div class="community-contract-add p-16px">
+    <!-- 操作栏 -->
+    <NCard class="mb-16px">
+      <div class="flex justify-between items-center">
+        <NButton @click="goBack">
+          <template #icon><NIcon><ArrowBackOutline /></NIcon></template>
+          返回
+        </NButton>
+        <NSpace>
+          <NButton @click="goBack">取消</NButton>
+          <NButton type="primary" :loading="submitting" @click="handleSubmit">
+            {{ isEdit ? '保存' : '创建' }}
+          </NButton>
+        </NSpace>
+      </div>
+    </NCard>
+
+    <NCard title="基本信息">
+      <NGrid :cols="2" :x-gap="24">
+        <NGi>
+          <NFormItem label="合同名称" required>
+            <NInput v-model:value="formData.name" placeholder="请输入合同名称" />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="合同编号">
+            <NInput :model-value="isEdit ? undefined : ''" placeholder="系统自动生成" disabled />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="付款类型" required>
+            <NSelect
+              v-model:value="formData.paymentType"
+              :options="paymentTypeOptions"
+              placeholder="请选择"
+            />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="合同类型" required>
+            <NSelect
+              v-model:value="formData.type"
+              :options="contractTypeOptions"
+              placeholder="请选择"
+            />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="合同金额">
+            <NInputNumber
+              v-model:value="formData.amount"
+              :min="0"
+              :precision="2"
+              placeholder="请输入金额"
+              style="width: 100%"
+            >
+              <template #suffix>元</template>
+            </NInputNumber>
+          </NFormItem>
+        </NGi>
+      </NGrid>
+    </NCard>
+
+    <NCard title="甲乙方信息" class="mt-16px">
+      <NGrid :cols="2" :x-gap="24">
+        <NGi>
+          <NFormItem label="甲方">
+            <NInput v-model:value="formData.partyA" placeholder="请输入甲方名称" />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="乙方">
+            <NInput v-model:value="formData.partyB" placeholder="请输入乙方名称" />
+          </NFormItem>
+        </NGi>
+      </NGrid>
+    </NCard>
+
+    <NCard title="日期信息" class="mt-16px">
+      <NGrid :cols="3" :x-gap="24">
+        <NGi>
+          <NFormItem label="签订日期">
+            <NDatePicker
+              v-model:formatted-value="formData.signDate"
+              type="date"
+              value-format="yyyy-MM-dd"
+              style="width: 100%"
+              :is-date-disabled="(ts: number) => ts > Date.now()"
+            />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="开始日期">
+            <NDatePicker
+              v-model:formatted-value="formData.startDate"
+              type="date"
+              value-format="yyyy-MM-dd"
+              style="width: 100%"
+            />
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="到期日期">
+            <NDatePicker
+              v-model:formatted-value="formData.endDate"
+              type="date"
+              value-format="yyyy-MM-dd"
+              style="width: 100%"
+              :shortcuts="dateShortcuts"
+            />
+          </NFormItem>
+        </NGi>
+      </NGrid>
+    </NCard>
+
+    <NCard title="人员信息" class="mt-16px">
+      <NGrid :cols="3" :x-gap="24">
+        <NGi>
+          <NFormItem label="负责人">
+            <div class="flex flex-wrap gap-8px mb-8px">
+              <NTag
+                v-for="person in formData.responsiblePersons"
+                :key="person"
+                closable
+                @close="removePerson('responsiblePersons', person)"
+              >
+                {{ person }}
+              </NTag>
+            </div>
+            <div class="flex gap-8px">
+              <NInput v-model:value="responsiblePersonInput" placeholder="输入后回车添加" @keyup.enter="addPerson('responsiblePersons', responsiblePersonInput)" />
+              <NButton @click="addPerson('responsiblePersons', responsiblePersonInput)">
+                <template #icon><NIcon><AddOutline /></NIcon></template>
+              </NButton>
+            </div>
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="参与人">
+            <div class="flex flex-wrap gap-8px mb-8px">
+              <NTag
+                v-for="person in formData.members"
+                :key="person"
+                type="info"
+                closable
+                @close="removePerson('members', person)"
+              >
+                {{ person }}
+              </NTag>
+            </div>
+            <div class="flex gap-8px">
+              <NInput v-model:value="memberInput" placeholder="输入后回车添加" @keyup.enter="addPerson('members', memberInput)" />
+              <NButton @click="addPerson('members', memberInput)">
+                <template #icon><NIcon><AddOutline /></NIcon></template>
+              </NButton>
+            </div>
+          </NFormItem>
+        </NGi>
+        <NGi>
+          <NFormItem label="抄送人">
+            <div class="flex flex-wrap gap-8px mb-8px">
+              <NTag
+                v-for="person in formData.copyPersons"
+                :key="person"
+                type="default"
+                closable
+                @close="removePerson('copyPersons', person)"
+              >
+                {{ person }}
+              </NTag>
+            </div>
+            <div class="flex gap-8px">
+              <NInput v-model:value="copyPersonInput" placeholder="输入后回车添加" @keyup.enter="addPerson('copyPersons', copyPersonInput)" />
+              <NButton @click="addPerson('copyPersons', copyPersonInput)">
+                <template #icon><NIcon><AddOutline /></NIcon></template>
+              </NButton>
+            </div>
+          </NFormItem>
+        </NGi>
+      </NGrid>
+    </NCard>
+
+    <NCard title="备注与附件" class="mt-16px">
+      <NFormItem label="备注">
+        <NInput
+          v-model:value="formData.remark"
+          type="textarea"
+          :rows="4"
+          placeholder="请输入备注信息"
+        />
+      </NFormItem>
+      <NFormItem label="附件上传">
+        <NUpload
+          :headers="uploadHeaders"
+          action="/api/upload"
+          :file-list="(formData.attachmentUrls || []).map((url, i) => ({ id: String(i), url, name: url.split('/').pop() || '附件' }))"
+          :on-finish="handleUploadFinish"
+          :on-remove="handleUploadRemove"
+          multiple
+          dragAccept="*"
+        >
+          <NUploadDragger>
+            <div class="p-16px text-center">
+              <NIcon><CloudUploadOutline /></NIcon>
+              <p class="text-14px text-gray-500">点击或拖拽文件到此处上传</p>
+              <p class="text-12px text-gray-400">支持任意格式文件</p>
+            </div>
+          </NUploadDragger>
+        </NUpload>
+      </NFormItem>
+    </NCard>
+  </div>
+</template>
+
+<style scoped lang="scss">
+.community-contract-add {
+  background: var(--n-color);
+  min-height: calc(100vh - 120px);
+}
+</style>

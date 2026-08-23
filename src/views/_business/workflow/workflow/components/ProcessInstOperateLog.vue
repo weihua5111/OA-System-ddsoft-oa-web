@@ -1,0 +1,705 @@
+/**
+ * 流程实例操作日志组件
+ * @author chenweihua
+ * @description 展示流程实例的操作日志记录，使用时间线形式呈现
+ */
+<script setup lang="ts">
+import { ref, watch, computed, onMounted } from 'vue';
+import {
+  NDrawer,
+  NDrawerContent,
+  NTimeline,
+  NTimelineItem,
+  NEmpty,
+  NSpin,
+  NTag,
+  NIcon,
+  NDataTable,
+  type DataTableColumns,
+  useMessage
+} from 'naive-ui';
+import {
+  TimeOutline,
+  CheckmarkCircleOutline
+} from '@vicons/ionicons5';
+import { fetchInstOperateLogList } from '@/service/api/workflow/index';
+
+defineOptions({
+  name: 'ProcessInstOperateLog'
+});
+
+interface Props {
+  /** 是否显示抽屉 */
+  visible: boolean;
+  /** 流程实例ID */
+  instId: string;
+  /** 流程实例名称 */
+  name?: string;
+  /** 步骤ID（可选） */
+  stepId?: string;
+}
+
+const props = defineProps<Props>();
+
+// 20260723-修复：template 里用 :show="drawerVisible"（computed）替代不存在的局部变量 visible
+const drawerVisible = computed(() => props.visible);
+const drawerLoading = ref(false);
+const drawerLogList = ref<OperateLogItem[]>([]);
+
+// 供 template 使用（Vue3 script setup 中 ref 在 template 直接用名字，不需 .value）
+const loading = drawerLoading;
+const logList = drawerLogList;
+
+const emit = defineEmits<{
+  /** 更新绑定值 */
+  (e: 'update:visible', value: boolean): void;
+  /** 关闭抽屉 */
+  (e: 'close'): void;
+}>();
+
+// 操作日志项接口（对齐后端 OperateLogVO）
+interface OperateLogItem {
+  id?: number | string;
+  logId?: string;
+  processInstanceId?: string;
+  stepInstanceId?: string;
+  taskId?: string;
+  operator?: string;
+  operatorName?: string;
+  operateType?: string;
+  operateContent?: string;
+  action?: string;
+  comment?: string;
+  approvalResult?: string;
+  beforeStatus?: string;
+  afterStatus?: string;
+  operateTime?: string;
+  date?: string;
+  createDate?: string;
+  createBy?: string;
+  ipAddress?: string;
+  userAgent?: string;
+  status?: string;
+  bold?: boolean;
+  /** 变更详情（JSON 序列化） */
+  extraData?: string;
+}
+
+/** 抽屉标题 */
+const drawerTitle = computed(() => `${props.name || '流程实例'}操作日志`);
+
+/** 监听visible变化，打开时加载数据 */
+watch(
+  () => props.visible,
+  async (newVal) => {
+    if (newVal && props.instId) {
+      try {
+        await loadLogList();
+      } catch (e) {
+        console.error('[ProcessInstOperateLog] loadLogList catch:', e);
+      }
+    }
+  },
+  { immediate: true }
+);
+
+// 20260731-兜底：组件挂载时如果 watch 因某种原因未触发，主动补一次。
+onMounted(() => {
+  if (props.visible && props.instId && logList.value.length === 0) {
+    try {
+      loadLogList();
+    } catch (e) {
+      console.error('[ProcessInstOperateLog] onMounted loadLogList catch:', e);
+    }
+  }
+});
+
+/**
+ * 加载日志列表
+ * 对齐后端接口: GET /workflow/process/getInstOperateLogList
+ * 返回格式: R<PageResult<OperateLogVO>> → { code, message, data: { list: [], total, pageNum, pageSize } }
+ */
+async function loadLogList() {
+  loading.value = true;
+  try {
+    let res;
+    // 20260801-新方案：先尝试原生 fetch 直接打到 vite proxy，避免 axios 卡死问题
+    const token = localStorage.getItem('Authorization') || '';
+    const baseURL = (import.meta.env.VITE_APP_BASE_API as string) || '/dev-api';
+    const url = `${baseURL}/workflow/process/getInstOperateLogList?instId=${encodeURIComponent(props.instId || '')}`
+      + (props.stepId ? `&stepId=${encodeURIComponent(props.stepId)}` : '')
+      + '&pageNum=1&pageSize=50';
+
+    try {
+      const r = await fetch(url, { headers: { Authorization: token } });
+      if (!r.ok) {
+        const errText = await r.text();
+        console.error('[ProcessInstOperateLog] fetch 返回非 2xx, body=', errText.substring(0, 300));
+        throw new Error(`HTTP ${r.status}: ${errText.substring(0, 200)}`);
+      }
+      const json = await r.json();
+      if (json && json.code === 200 && json.data) {
+        res = json.data;
+      } else {
+        throw new Error('fetch 业务失败: ' + JSON.stringify(json).substring(0, 200));
+      }
+    } catch (fetchErr) {
+      console.warn('[ProcessInstOperateLog] fetch 失败，回退 axios:', fetchErr);
+      // 兜底：再尝试 axios
+      res = await Promise.race([
+        fetchInstOperateLogList({ instId: props.instId, stepId: props.stepId }),
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error('axios 15s 超时')), 15000))
+      ]);
+    }
+
+    // 处理响应：兼容 R<T> 包装格式和直接数组格式
+    let records: OperateLogItem[] = [];
+
+    if (res) {
+      // 20260731-修复：request transform 后返回 {list: [...], total: 10}，优先检查 list
+      // 情况1: { list: [...] } ← 20260731-修复：request transform 已解包 R.data，
+      //   后端 PageResult 转成 {list, total, pageNum, pageSize}，直接取 res.list。
+      //   这是 transform 后的实际格式，必须优先判断！
+      if (Array.isArray((res as any).list)) {
+        records = (res as any).list as OperateLogItem[];
+      }
+      // 情况2: { code: 200, data: { list: [...] } } ← 未走 transform（如 mock）
+      else if ((res as any).code === 200 && (res as any).data?.list) {
+        records = (res as any).data.list as OperateLogItem[];
+      }
+      // 情况3: R<T> 包装格式 { code: 0, data: [...] }
+      else if ((res as any).code === 0 && (res as any).data) {
+        records = (res as any).data as OperateLogItem[];
+      }
+      // 情况4: 直接返回数组 []
+      else if (Array.isArray(res)) {
+        records = res as OperateLogItem[];
+      }
+      // 情况5: { data: [...] }
+      else if ((res as any).data && Array.isArray((res as any).data)) {
+        records = (res as any).data;
+      }
+      else {
+        console.error('[ProcessInstOperateLog] 未命中任何分支！响应 keys=', Object.keys(res));
+      }
+    } else {
+      console.error('[ProcessInstOperateLog] 响应为 null/undefined！');
+    }
+
+    // 将后端字段转换为前端期望的字段
+    logList.value = records.map((item) => {
+      // 20260728-新增：从 extraData 中还原 saveSource（'manual' / 'auto'）给模板使用，
+      // 用于在日志面板上以小标签显示"暂存 / 自动保存"。
+      let parsedSaveSource: string | undefined;
+      if (item.extraData) {
+        try {
+          const obj = JSON.parse(item.extraData);
+          parsedSaveSource = obj?.saveSource;
+        } catch {
+          /* extraData 不是 JSON 时忽略 */
+        }
+      }
+      return {
+      id: item.id || item.logId,
+      instId: item.processInstanceId,
+      stepId: item.stepInstanceId,
+      content: item.operateContent || item.comment || item.action || '',
+      userName: item.operatorName || item.operator || item.createBy || '',
+      createBy: item.createBy || item.operatorName || '',
+      date: item.operateTime || item.date || item.createDate || '',
+      status: item.status || (item.bold ? 'end' : ''),
+      bold: item.bold || false,
+      extraData: item.extraData,
+      // 20260728-新增：原始 operateType + 派生 saveSource 标签
+      operateType: item.operateType || item.action || '',
+      saveSource: parsedSaveSource
+      };
+    });
+  } catch (error) {
+    console.error('[ProcessInstOperateLog] loadLogList 抛异常:', error);
+    message.error('加载操作日志失败');
+    logList.value = [];
+  } finally {
+    loading.value = false;
+  }
+}
+
+/**
+ * 关闭抽屉
+ */
+function handleClose() {
+  emit('update:visible', false);
+  emit('close');
+}
+
+/**
+ * 获取时间线项颜色
+ */
+function getTimelineItemType(item: OperateLogItem): 'success' | 'default' | 'warning' | 'error' | 'info' {
+  if (item.status === 'end' || item.bold) {
+    return 'warning';
+  }
+  return 'info';
+}
+
+/**
+ * 获取时间线图标
+ */
+function getTimelineIcon(item: OperateLogItem) {
+  if (item.status === 'end' || item.bold) {
+    return CheckmarkCircleOutline;
+  }
+  return TimeOutline;
+}
+
+/**
+ * 格式化日志内容
+ */
+function formatLogContent(content: string): string {
+  if (!content) return '';
+
+  let result = content;
+
+  // 20260801-清理：去掉模板字符串拼接 null/undefined 产生的"null" / "undefined" / ": null" / ":undefined" / " null" 等
+  // 例: "操作类型: null" -> "操作类型:" ；"备注:undefined" -> "备注:" ；"用户: null" -> "用户:"
+  result = result
+    // 处理 键: 值 形式（值为 null/undefined/空）
+    .replace(/(:\s*)(null|undefined)\b/g, '$1')
+    .replace(/(:\s*)(null|undefined)(\s*[，。、,])/g, '$1$3')
+    // 处理 裸 null/undefined（前后是中文/标点/开头/结尾）
+    .replace(/(^|[\s，。、(])(\s*)(null|undefined)(\s*)(?=$|[\s，。、)；])/g, '$1')
+    .replace(/\s+(null|undefined)\s+/g, ' ')
+    .replace(/^(null|undefined)\s*/i, '')
+    .replace(/\s*(null|undefined)$/i, '');
+
+  // 处理值变化的高亮显示：由"A"更新为"B"
+  result = result.replace(
+    /由"([^"]*)"更新为"([^"]*)"/g,
+    '由"<span class="log-old-value">$1</span>"更新为"<span class="log-new-value">$2</span>"'
+  );
+
+  // 处理自动关联触发的标记
+  result = result.replace(/\[自动\]/g, '<span class="log-auto-tag">[自动]</span>');
+  result = result.replace(/\[自动初始化\]/g, '<span class="log-auto-init-tag">[自动初始化]</span>');
+
+  return result;
+}
+
+/**
+ * 20260723-新增：解析 extraData JSON 为可读的详情列表
+ */
+interface ExtraDataDetail {
+  formFields?: { field: string; label: string; before: string; after: string; large?: boolean }[];
+  attachments?: { name: string; before: string | null; after: string | null }[];
+  opinion?: { before: string; after: string };
+  approvalResult?: { before: string; after: string; beforeLabel: string; afterLabel: string };
+}
+
+function parseExtraData(extraDataStr?: string): ExtraDataDetail | null {
+  if (!extraDataStr) return null;
+  try {
+    return JSON.parse(extraDataStr);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * 20260801-新增：截断用于日志面板的字符串值，避免被巨型 JSON 撑爆。
+ * - 阈值默认 120 字符；超过则截断 + 附加 "…[N字符]"
+ * - 仅在 string 长度超过阈值时截断；其他类型（数字、布尔等）原样返回
+ */
+const LOG_VALUE_MAX_LEN = 120;
+function truncateForLog(v: string): string {
+  if (typeof v !== 'string') return v;
+  if (v.length <= LOG_VALUE_MAX_LEN) return v;
+  return `${v.slice(0, LOG_VALUE_MAX_LEN)}…[共 ${v.length} 字符]`;
+}
+
+/** 渲染 extraData 为 HTML 片段 */
+function renderExtraDataHtml(extraDataStr?: string): string {
+  const data = parseExtraData(extraDataStr);
+  if (!data) return '';
+
+  const parts: string[] = [];
+
+  if (data.formFields?.length) {
+    const fields = data.formFields as { label: string; before: string; after: string; large?: boolean }[];
+    parts.push('<div class="log-detail-section"><div class="log-detail-title">表单字段变更</div>');
+    for (const f of fields) {
+      if (!f.before && !f.after) continue;
+      // 20260801-新增：后端返回的"大字段"渲染时只显示字段名 + 简述（如 "Array(8)"），
+      // 避免日志面板被巨型 JSON 撑爆。
+      if (f.large) {
+        const beforeSummary = (f.before == null || f.before === '') ? '空' : f.before;
+        const afterSummary = (f.after == null || f.after === '') ? '空' : f.after;
+        const change = (f.before && f.after)
+          ? `<span class="log-large-val">${beforeSummary}</span> → <span class="log-large-val">${afterSummary}</span>（已省略详情）`
+          : (f.before
+              ? `<span class="log-large-val">${beforeSummary}</span> <span class="log-del-tag">(已清空)</span>`
+              : `<span class="log-large-val">${afterSummary}</span> <span class="log-add-tag">(新增)</span>`);
+        parts.push(`<div class="log-detail-row"><span class="log-field-label">${f.label || f.field}:</span> ${change}</div>`);
+        continue;
+      }
+      const safeBefore = f.before == null ? '' : truncateForLog(String(f.before));
+      const safeAfter = f.after == null ? '' : truncateForLog(String(f.after));
+      const change = safeBefore
+        ? safeAfter
+          ? `<span class="log-old-val">${safeBefore}</span> → <span class="log-new-val">${safeAfter}</span>`
+          : `<span class="log-del-val">${safeBefore}</span> <span class="log-del-tag">(已清空)</span>`
+        : `<span class="log-add-val">${safeAfter}</span> <span class="log-add-tag">(新增)</span>`;
+      parts.push(`<div class="log-detail-row"><span class="log-field-label">${f.label || f.field}:</span> ${change}</div>`);
+    }
+    parts.push('</div>');
+  }
+
+  if (data.attachments?.length) {
+    const atts = data.attachments as { name: string; before: string | null; after: string | null }[];
+    const added = atts.filter(a => a.after && !a.before);
+    const removed = atts.filter(a => a.before && !a.after);
+    parts.push('<div class="log-detail-section"><div class="log-detail-title">附件变更</div>');
+    if (added.length) {
+      parts.push(`<div class="log-detail-row"><span class="log-add-tag">+ 上传:</span> ${added.map(a => a.name).join('、')}</div>`);
+    }
+    if (removed.length) {
+      parts.push(`<div class="log-detail-row"><span class="log-del-tag">- 删除:</span> ${removed.map(a => a.name).join('、')}</div>`);
+    }
+    parts.push('</div>');
+  }
+
+  if (data.opinion) {
+    const o = data.opinion;
+    if (o.before || o.after) {
+      const safeBefore = o.before == null ? '' : String(o.before);
+      const safeAfter = o.after == null ? '' : String(o.after);
+      const val = safeBefore
+        ? safeAfter
+          ? `<span class="log-old-val">${safeBefore}</span> → <span class="log-new-val">${safeAfter}</span>`
+          : `<span class="log-del-val">${safeBefore}</span> <span class="log-del-tag">(已清空)</span>`
+        : `<span class="log-add-val">${safeAfter}</span> <span class="log-add-tag">(新增)</span>`;
+      parts.push(`<div class="log-detail-section"><div class="log-detail-title">审批意见</div><div class="log-detail-row">${val}</div></div>`);
+    }
+  }
+
+  if (data.approvalResult) {
+    const a = data.approvalResult;
+    if (a.beforeLabel || a.afterLabel) {
+      const safeBefore = a.beforeLabel == null ? '' : String(a.beforeLabel);
+      const safeAfter = a.afterLabel == null ? '' : String(a.afterLabel);
+      const val = safeBefore
+        ? safeAfter
+          ? `${safeBefore} → ${safeAfter}`
+          : `${safeBefore} → <span class="log-del-tag">(已清除)</span>`
+        : `<span class="log-add-tag">+ ${safeAfter}</span>`;
+      parts.push(`<div class="log-detail-section"><div class="log-detail-title">审批结果</div><div class="log-detail-row">${val}</div></div>`);
+    }
+  }
+
+  return parts.join('');
+}
+
+// 暴露方法给父组件
+defineExpose({
+  loadLogList
+});
+</script>
+
+<template>
+  <NDrawer
+    :show="drawerVisible"
+    :width="900"
+    :mask-closable="true"
+    @update:show="(val: boolean) => emit('update:visible', val)"
+    @close="handleClose"
+  >
+    <NDrawerContent :title="drawerTitle" :native-scrollbar="false" closable>
+      <template #header>
+        <div class="drawer-header">
+          <NIcon><TimeOutline /></NIcon>
+          <span>{{ drawerTitle }}</span>
+        </div>
+      </template>
+
+      <div class="log-container">
+        <!-- 加载状态 -->
+        <NSpin :show="loading">
+          <!-- 空状态 -->
+          <NEmpty v-if="!loading && logList.length === 0" description="暂无操作日志" />
+
+          <!-- 时间线 -->
+          <NTimeline v-else class="custom-timeline">
+            <NTimelineItem
+              v-for="(item, idx) in logList"
+              :key="(item.id ?? 'k-' + idx) + '-' + String(item.date || '')"
+              :type="getTimelineItemType(item)"
+              :title="item.bold ? '流程节点' : undefined"
+              :time="item.date"
+            >
+              <template #icon>
+                <NIcon>
+                  <component :is="getTimelineIcon(item)" />
+                </NIcon>
+              </template>
+
+              <!-- 日志内容卡片 -->
+              <div class="log-card" :class="{ 'log-card-bold': item.bold }">
+                <!-- 日志内容 -->
+                <div class="log-content">
+                  <!-- 20260728-新增：操作类型标签（仅在真正为 SAVE_DRAFT/AUTO_SAVE 时显示） -->
+                  <NTag
+                    v-if="item.operateType === 'SAVE_DRAFT' || item.operateType === 'AUTO_SAVE'"
+                    :type="item.operateType === 'AUTO_SAVE' ? 'info' : 'success'"
+                    size="small"
+                    class="log-type-tag"
+                  >
+                    {{ item.operateType === 'AUTO_SAVE' ? '自动保存' : '暂存' }}
+                  </NTag>
+                  <div class="log-text" v-html="formatLogContent(item.content || '')"></div>
+                </div>
+
+                <!-- 20260723-新增：变更详情（extraData 格式化显示） -->
+                <div v-if="item.extraData" class="log-extra-data" v-html="renderExtraDataHtml(item.extraData)"></div>
+
+                <!-- 操作人信息 -->
+                <div v-if="item.createBy || item.userName" class="log-meta">
+                  <NTag v-if="item.bold" type="warning" size="small">节点事件</NTag>
+                  <span class="log-creator">{{ item.userName || item.createBy }}</span>
+                </div>
+              </div>
+            </NTimelineItem>
+          </NTimeline>
+        </NSpin>
+      </div>
+
+      <template #footer>
+        <div class="drawer-footer">
+          <span class="log-count">共 {{ logList.length }} 条记录</span>
+        </div>
+      </template>
+    </NDrawerContent>
+  </NDrawer>
+</template>
+
+<style scoped>
+.drawer-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.header-icon {
+  color: #1890ff;
+}
+
+.log-container {
+  padding: 8px 0;
+  min-height: 300px;
+}
+
+/* 时间线样式 */
+.custom-timeline {
+  padding-left: 8px;
+}
+
+:deep(.n-timeline-item) {
+  padding-bottom: 16px;
+}
+
+:deep(.n-timeline-item-content) {
+  padding-bottom: 0;
+}
+
+/* 虚线时间线 */
+:deep(.n-timeline-item:not(:last-child) .n-timeline-item-timeline__line) {
+  border-left: 2px dashed #d9d9d9;
+}
+
+/* 日志卡片 */
+.log-card {
+  background: #fafafa;
+  border: 1px solid #f0f0f0;
+  border-radius: 6px;
+  padding: 12px 16px;
+  margin-top: 4px;
+  transition: box-shadow 0.2s ease;
+}
+
+.log-card:hover {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.log-card-bold {
+  background: linear-gradient(135deg, #fff7e6 0%, #ffe7ba 100%);
+  border-color: #ffd591;
+}
+
+/* 日志内容 */
+.log-content {
+  line-height: 1.6;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.log-text {
+  color: #333;
+  word-break: break-word;
+}
+
+.log-type-tag {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* 旧值样式：红色删除线 */
+:deep(.log-old-value) {
+  color: #ff4d4f;
+  text-decoration: line-through;
+  background-color: #fff2f0;
+  padding: 0 4px;
+  border-radius: 2px;
+}
+
+/* 新值样式：绿色加粗 */
+:deep(.log-new-value) {
+  color: #52c41a;
+  font-weight: bold;
+  background-color: #f6ffed;
+  padding: 0 4px;
+  border-radius: 2px;
+}
+
+/* 自动触发标记 */
+:deep(.log-auto-tag) {
+  color: #faad14;
+  font-size: 12px;
+  background-color: #fffbe6;
+  padding: 0 4px;
+  border-radius: 2px;
+  margin-right: 4px;
+  display: inline-block;
+}
+
+/* 自动初始化标记 */
+:deep(.log-auto-init-tag) {
+  color: #1890ff;
+  font-size: 12px;
+  background-color: #e6f7ff;
+  padding: 0 4px;
+  border-radius: 2px;
+  margin-right: 4px;
+  display: inline-block;
+}
+
+/* 日志元信息 */
+.log-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed #e8e8e8;
+}
+
+.log-creator {
+  color: #666;
+  font-size: 12px;
+}
+
+/* 抽屉底部 */
+.drawer-footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.log-count {
+  color: #999;
+  font-size: 12px;
+}
+
+/* 20260723-新增：变更详情 extraData 样式 */
+.log-extra-data {
+  margin-top: 8px;
+  padding: 8px 12px;
+  background: #f8f9fa;
+  border-radius: 4px;
+  border-left: 3px solid #1890ff;
+}
+
+:deep(.log-detail-section) {
+  margin-bottom: 6px;
+}
+
+:deep(.log-detail-title) {
+  font-size: 12px;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 4px;
+}
+
+:deep(.log-detail-row) {
+  font-size: 13px;
+  color: #555;
+  padding: 2px 0;
+}
+
+:deep(.log-field-label) {
+  color: #666;
+  margin-right: 4px;
+  font-weight: 500;
+}
+
+:deep(.log-old-val) {
+  color: #ff4d4f;
+  text-decoration: line-through;
+  background: #fff2f0;
+  padding: 0 3px;
+  border-radius: 2px;
+}
+
+:deep(.log-new-val) {
+  color: #52c41a;
+  font-weight: bold;
+  background: #f6ffed;
+  padding: 0 3px;
+  border-radius: 2px;
+}
+
+:deep(.log-add-val) {
+  color: #52c41a;
+  background: #f6ffed;
+  padding: 0 3px;
+  border-radius: 2px;
+}
+
+:deep(.log-add-tag) {
+  color: #52c41a;
+  font-size: 11px;
+  margin-left: 2px;
+}
+
+:deep(.log-del-val) {
+  color: #ff4d4f;
+  text-decoration: line-through;
+  background: #fff2f0;
+  padding: 0 3px;
+  border-radius: 2px;
+}
+
+:deep(.log-del-tag) {
+  color: #ff4d4f;
+  font-size: 11px;
+  margin-left: 2px;
+}
+
+/* 20260801-新增：大字段样式（仅显示简述，不展开 JSON） */
+:deep(.log-large-val) {
+  color: #666;
+  font-style: italic;
+  background: #f0f0f0;
+  padding: 0 3px;
+  border-radius: 2px;
+}
+</style>

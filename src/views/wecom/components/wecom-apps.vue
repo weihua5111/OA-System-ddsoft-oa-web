@@ -1,0 +1,443 @@
+<script setup lang="ts">
+/**
+ * 企业微信 - 应用页面
+ * 展示所有业务应用，支持分类切换和搜索
+ */
+import { ref, computed } from 'vue';
+import { workbenchCategories, type WorkbenchCategory } from '../data';
+import WecomIcon from './WecomIcon.vue';
+
+const emit = defineEmits<{
+  (e: 'open-service', serviceKey: string): void;
+}>();
+
+const searchQuery = ref('');
+const activeCategoryId = ref<number | null>(null);
+
+const filteredCategories = computed(() => {
+  const q = searchQuery.value.trim().toLowerCase();
+  if (!q) {
+    return activeCategoryId.value === null
+      ? workbenchCategories
+      : workbenchCategories.filter(c => c.id === activeCategoryId.value);
+  }
+  return workbenchCategories
+    .map(cat => ({
+      ...cat,
+      apps: cat.apps.filter(
+        app =>
+          app.name.toLowerCase().includes(q) ||
+          (app.desc && app.desc.toLowerCase().includes(q))
+      )
+    }))
+    .filter(cat => cat.apps.length > 0);
+});
+
+const allAppCount = computed(() =>
+  workbenchCategories.reduce((sum, c) => sum + c.apps.length, 0)
+);
+
+function selectCategory(id: number | null) {
+  activeCategoryId.value = activeCategoryId.value === id ? null : id;
+}
+
+/** 点击应用 → 切换到服务 Tab 并打开对应服务面板 */
+function openApp(app: { id: number; name: string }) {
+  // 当前阶段：所有应用点开都进入"腾讯频道代理设置"演示页
+  emit('open-service', `${app.id}-${app.name}`);
+}
+</script>
+
+<template>
+  <div class="wecom-apps">
+    <!-- 顶部搜索栏 -->
+    <div class="apps-header">
+      <div class="apps-title">
+        <WecomIcon name="grid" :size="18" color="rgb(var(--primary-color))" />
+        <span>全部应用</span>
+        <span class="apps-count">{{ allAppCount }}</span>
+      </div>
+      <div class="apps-search">
+        <WecomIcon name="search" :size="14" color="#bbb" />
+        <input
+          v-model="searchQuery"
+          type="text"
+          placeholder="搜索应用名称..."
+          class="search-input"
+        />
+        <button v-if="searchQuery" class="search-clear" @click="searchQuery = ''">✕</button>
+      </div>
+    </div>
+
+    <!-- 分类标签 -->
+    <div class="apps-categories">
+      <button
+        class="cat-pill"
+        :class="{ active: activeCategoryId === null }"
+        @click="selectCategory(null)"
+      >
+        全部
+      </button>
+      <button
+        v-for="cat in workbenchCategories"
+        :key="cat.id"
+        class="cat-pill"
+        :class="{ active: activeCategoryId === cat.id }"
+        @click="selectCategory(cat.id)"
+      >
+        <WecomIcon :name="cat.iconName" :size="12" :color="activeCategoryId === cat.id ? '#fff' : '#888'" />
+        <span>{{ cat.name }}</span>
+      </button>
+    </div>
+
+    <!-- 应用列表 -->
+    <div class="apps-body">
+      <template v-for="cat in filteredCategories" :key="cat.id">
+        <div class="apps-section">
+          <div class="section-title">
+            <WecomIcon :name="cat.iconName" :size="14" color="rgb(var(--primary-color))" />
+            <span>{{ cat.name }}</span>
+            <span class="section-count">{{ cat.apps.length }} 个</span>
+          </div>
+          <div class="apps-grid">
+            <div
+              v-for="app in cat.apps"
+              :key="app.id"
+              class="app-tile"
+              @click="openApp(app)"
+            >
+              <div class="app-tile-icon" :style="{ backgroundColor: app.color }">
+                <WecomIcon :name="app.iconName || 'grid'" :size="22" :color="'#fff'" />
+                <span v-if="app.isNew" class="app-tile-new">NEW</span>
+                <span v-if="app.badge" class="app-tile-badge" :class="{ 'is-text': isNaN(Number(app.badge)) }">
+                  {{ app.badge }}
+                </span>
+              </div>
+              <div class="app-tile-info">
+                <span class="app-tile-name">{{ app.name }}</span>
+                <span v-if="app.desc" class="app-tile-desc">{{ app.desc }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </template>
+
+      <!-- 空状态 -->
+      <div v-if="filteredCategories.length === 0" class="apps-empty">
+        <WecomIcon name="search" :size="40" color="#ddd" />
+        <p>未找到匹配的应用</p>
+        <button class="empty-btn" @click="searchQuery = ''; activeCategoryId = null">清除搜索</button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.wecom-apps {
+  height: 100%;
+  background: #fff;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ═══ 顶部栏 ═══ */
+.apps-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid #f0f0f5;
+  flex-shrink: 0;
+  gap: 16px;
+}
+
+.apps-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #1a1a1a;
+  white-space: nowrap;
+}
+
+.apps-count {
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+  background: rgb(var(--primary-color));
+  padding: 1px 8px;
+  border-radius: 10px;
+  line-height: 1.5;
+}
+
+.apps-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #f4f5f9;
+  border-radius: 8px;
+  padding: 6px 12px;
+  width: 260px;
+  flex-shrink: 0;
+  transition: all 0.2s;
+}
+
+.apps-search:focus-within {
+  background: #e8e9f0;
+  box-shadow: 0 0 0 2px color-mix(in srgb, rgb(var(--primary-color)) 15%, transparent);
+}
+
+.search-input {
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 13px;
+  color: #333;
+  flex: 1;
+  min-width: 0;
+}
+
+.search-input::placeholder {
+  color: #bbb;
+}
+
+.search-clear {
+  border: none;
+  background: transparent;
+  color: #bbb;
+  cursor: pointer;
+  font-size: 12px;
+  padding: 0 2px;
+  line-height: 1;
+}
+
+.search-clear:hover {
+  color: #999;
+}
+
+/* ═══ 分类标签 ═══ */
+.apps-categories {
+  display: flex;
+  gap: 8px;
+  padding: 12px 20px;
+  border-bottom: 1px solid #f5f5f9;
+  overflow-x: auto;
+  flex-shrink: 0;
+}
+
+.apps-categories::-webkit-scrollbar { display: none; }
+
+.cat-pill {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 14px;
+  border: 1.5px solid #eee;
+  background: #fff;
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 13px;
+  color: #666;
+  white-space: nowrap;
+  transition: all 0.25s ease;
+  font-weight: 500;
+}
+
+.cat-pill:hover {
+  border-color: rgb(var(--primary-color));
+  color: rgb(var(--primary-color));
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px color-mix(in srgb, rgb(var(--primary-color)) 10%, transparent);
+}
+
+.cat-pill.active {
+  background: rgb(var(--primary-color));
+  color: #fff;
+  border-color: rgb(var(--primary-color));
+  box-shadow: 0 3px 10px color-mix(in srgb, rgb(var(--primary-color)) 30%, transparent);
+  transform: translateY(-1px);
+}
+
+/* ═══ 应用列表区 ═══ */
+.apps-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 20px;
+}
+
+.apps-body::-webkit-scrollbar { width: 5px; }
+.apps-body::-webkit-scrollbar-thumb { background: #ddd; border-radius: 4px; }
+
+.apps-section {
+  margin-bottom: 24px;
+}
+
+.apps-section:last-child {
+  margin-bottom: 0;
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #f0f0f5;
+}
+
+.section-count {
+  font-size: 11px;
+  color: #bbb;
+  font-weight: 400;
+  margin-left: 4px;
+}
+
+/* ═══ 应用网格 ═══ */
+.apps-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.app-tile {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  background:rgb(255, 255, 255);
+  border: 1px solid #f0f0f5;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  position: relative;
+  min-height: 76px;
+  box-shadow: 2px 0px 10px rgba(0, 0, 0, 0.06);
+}
+
+.app-tile:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 10px #e6f7ee;
+  background: #fff;
+  border-color: #e6f7ee;
+}
+
+.app-tile-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.app-tile-new {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  font-size: 9px;
+  font-weight: 700;
+  color: #ff4d4f;
+  background: #fff;
+  padding: 1px 4px;
+  border-radius: 4px;
+  border: 1px solid #ff4d4f;
+  line-height: 1.3;
+}
+
+.app-tile-badge {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ff4d4f;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  border-radius: 9px;
+  line-height: 1;
+}
+
+.app-tile-badge.is-text {
+  background: rgb(var(--primary-color));
+  padding: 0 5px;
+}
+
+.app-tile-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  justify-content: center;
+}
+
+.app-tile-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1a1a1a;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-tile-desc {
+  font-size: 12px;
+  color: #999;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.3;
+}
+
+/* ═══ 空状态 ═══ */
+.apps-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 60px 20px;
+  color: #bbb;
+}
+
+.apps-empty p {
+  font-size: 14px;
+  color: #999;
+  margin: 0;
+}
+
+.empty-btn {
+  padding: 6px 20px;
+  border: 1.5px solid rgb(var(--primary-color));
+  background: transparent;
+  color: rgb(var(--primary-color));
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.empty-btn:hover {
+  background: rgb(var(--primary-color));
+  color: #fff;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 10px color-mix(in srgb, rgb(var(--primary-color)) 20%, transparent);
+}
+</style>

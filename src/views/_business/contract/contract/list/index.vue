@@ -1,0 +1,440 @@
+<script setup lang="ts">
+/**
+ * 合同列表管理页面
+ *
+ * 功能说明：
+ * 1. 高级搜索（合同名称、类型、状态、时间）
+ * 2. 状态筛选
+ * 3. 分页展示
+ * 4. 导入导出功能
+ */
+import { ref, onMounted, computed } from 'vue';
+import { useRouter } from 'vue-router';
+
+function formatNumber(value: number | undefined | null): string {
+  if (value === undefined || value === null) return '-';
+  return value.toLocaleString();
+}
+import {
+  NCard,
+  NButton,
+  NIcon,
+  NSpace,
+  NPagination,
+  NProgress,
+  NGrid,
+  NGi,
+  NSpin,
+  NEmpty,
+  useMessage,
+  NDataTable
+} from 'naive-ui';
+import type { RowKey, DataTableColumns } from 'naive-ui';
+;
+import { SearchFilters, ContractTable, BatchActions } from './components';
+import type { ContractDetail, ContractQuery, ContractStatusItem } from '../types';
+import {
+  fetchContractList,
+  fetchContractStatusList,
+  deleteContract,
+  batchDeleteContract
+} from '../api';
+import { mapBackendToContractDetail } from '../types';
+
+const router = useRouter();
+const message = useMessage();
+
+/** 加载状态 */
+const loading = ref(false);
+
+/** 合同列表数据 */
+const contractList = ref<ContractDetail[]>([]);
+
+/** 状态统计列表 */
+const statusList = ref<ContractStatusItem[]>([]);
+
+/** 总数 */
+const total = ref(0);
+
+/** 分页参数 */
+const pagination = ref({
+  pageNo: 1,
+  pageSize: 10
+});
+
+/** 查询参数 */
+const queryParams = ref<ContractQuery>({
+  pageNo: 1,
+  pageSize: 10
+});
+
+/** 已选择的行键 */
+const selectedRowKeys = ref<RowKey[]>([]);
+
+/** 已选择的行数据 */
+const selectedRows = ref<ContractDetail[]>([]);
+
+/** 状态颜色映射 */
+const statusColors = ['#00a744', '#00a744', '#00a744', '#ff0000', '#ff8000'];
+
+/** 加载合同列表 */
+async function loadContractList() {
+  loading.value = true;
+
+  try {
+    const res = await fetchContractList(queryParams.value);
+    if (res?.code === '0' || res?.code === 0) {
+      // 新后端 /system/contract 返回分页格式 { rows: [], total: number }
+      const data = res.data as unknown as { rows?: Record<string, unknown>[]; total?: number } | Record<string, unknown>[];
+      if (Array.isArray(data)) {
+        contractList.value = (data as Record<string, unknown>[]).map(row =>
+          mapBackendToContractDetail(row)
+        );
+        total.value = contractList.value.length;
+      } else if (data && 'rows' in data) {
+        contractList.value = (data.rows || []).map((row: Record<string, unknown>) =>
+          mapBackendToContractDetail(row)
+        );
+        total.value = data.total || 0;
+      } else {
+        contractList.value = [];
+        total.value = 0;
+      }
+    }
+  } catch (error) {
+    console.error('加载合同列表失败:', error);
+    message.error('加载合同列表失败');
+  } finally {
+    loading.value = false;
+  }
+}
+
+/** 加载状态统计 */
+async function loadStatusList() {
+  try {
+    const res = await fetchContractStatusList();
+    if (res?.code === '0' || res?.code === 0) {
+      statusList.value = res.data || [];
+    }
+  } catch (error) {
+    console.error('加载状态统计失败:', error);
+  }
+}
+
+/** 执行搜索 */
+function handleSearch(params: ContractQuery) {
+  queryParams.value = {
+    ...params,
+    pageNo: 1,
+    pageSize: pagination.value.pageSize
+  };
+  loadContractList();
+}
+
+/** 重置搜索 */
+function handleReset() {
+  queryParams.value = {
+    pageNo: 1,
+    pageSize: pagination.value.pageSize
+  };
+  loadContractList();
+}
+
+/** 刷新数据 */
+async function handleRefresh() {
+  await loadContractList();
+  await loadStatusList();
+  message.success('刷新成功');
+}
+
+/** 新建合同 */
+function goToAddContract() {
+  router.push({ name: 'addcontract', query: { type: 'add' } });
+}
+
+/** 查看合同详情 */
+function goToContractDetail(contract: ContractDetail) {
+  router.push({ name: 'contract_contract_detail', query: { id: contract.id } });
+}
+
+/** 编辑合同 */
+function goToEditContract(contract: ContractDetail) {
+  router.push({ name: 'addcontract', query: { id: contract.id, type: 'edit' } });
+}
+
+/** 删除合同 */
+async function handleDeleteContract(contract: ContractDetail) {
+  try {
+    await deleteContract(contract.id!);
+    message.success('删除成功');
+    await loadContractList();
+    await loadStatusList();
+  } catch (error) {
+    console.error('删除失败:', error);
+    message.error('删除失败');
+  }
+}
+
+/** 批量删除 */
+async function handleBatchDelete() {
+  if (selectedRowKeys.value.length === 0) {
+    message.warning('请先选择要删除的合同');
+    return;
+  }
+
+  try {
+    await batchDeleteContract(selectedRowKeys.value.join(','));
+    message.success(`成功删除 ${selectedRowKeys.value.length} 个合同`);
+    selectedRowKeys.value = [];
+    selectedRows.value = [];
+    await loadContractList();
+    await loadStatusList();
+  } catch (error) {
+    console.error('批量删除失败:', error);
+    message.error('批量删除失败');
+  }
+}
+
+/** 批量导出 */
+function handleBatchExport() {
+  message.success(`已选择 ${selectedRowKeys.value.length} 条合同数据，准备导出`);
+}
+
+/** 取消选择 */
+function handleCancelSelect() {
+  selectedRowKeys.value = [];
+  selectedRows.value = [];
+}
+
+/** 选择变化 */
+function handleSelectionChange(keys: RowKey[], rows: ContractDetail[]) {
+  selectedRowKeys.value = keys;
+  selectedRows.value = rows;
+}
+
+/** 分页变化 */
+async function handlePageChange(page: number) {
+  pagination.value.pageNo = page;
+  queryParams.value.pageNo = page;
+  await loadContractList();
+}
+
+/** 每页条数变化 */
+async function handlePageSizeChange(pageSize: number) {
+  pagination.value.pageSize = pageSize;
+  queryParams.value.pageSize = pageSize;
+  pagination.value.pageNo = 1;
+  queryParams.value.pageNo = 1;
+  await loadContractList();
+}
+
+/** 状态卡片点击 */
+function handleStatusCardClick(status: string) {
+  queryParams.value.status = status as any;
+  queryParams.value.pageNo = 1;
+  pagination.value.pageNo = 1;
+  loadContractList();
+}
+
+onMounted(async () => {
+  await Promise.all([loadContractList(), loadStatusList()]);
+});
+</script>
+
+<template>
+  <div class="contract-list-page">
+    <NSpin :show="loading">
+      <!-- 状态统计卡片 -->
+      <NCard :bordered="false" class="status-card">
+        <NGrid :cols="5" :x-gap="12" :y-gap="12">
+          <NGi v-for="item in statusList" :key="item.id">
+            <div
+              class="status-item"
+              :style="{ borderColor: statusColors[item.id - 1] || '#00a744' }"
+              @click="handleStatusCardClick(String(item.id))"
+            >
+              <div class="status-left">
+                <NProgress
+                  type="circle"
+                  :percentage="item.percent"
+                  :color="statusColors[item.id - 1] || '#00a744'"
+                  :rail-color="'#f0f0f0'"
+                  :stroke-width="10"
+                  :size="60"
+                />
+              </div>
+              <div class="status-right">
+                <div class="status-money" :style="{ color: statusColors[item.id - 1] || '#00a744' }">
+                  ￥{{ formatNumber(item.num) }}
+                </div>
+                <div class="status-name">{{ item.name }}</div>
+              </div>
+            </div>
+          </NGi>
+        </NGrid>
+      </NCard>
+
+      <!-- 操作栏 -->
+      <NCard :bordered="false" class="toolbar-card">
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <!-- 搜索筛选组件 -->
+          </div>
+          <div class="toolbar-right">
+            <NButton @click="handleRefresh">
+              <template #icon>
+                <NIcon :component="RefreshOutline" />
+              </template>
+              刷新
+            </NButton>
+            <NButton @click="handleBatchExport">
+              <template #icon>
+                <NIcon :component="DownloadOutline" />
+              </template>
+              导出
+            </NButton>
+            <NButton type="info">
+              <template #icon>
+                <NIcon :component="UploadOutline" />
+              </template>
+              导入
+            </NButton>
+            <NButton type="primary" @click="goToAddContract">
+              <template #icon>
+                <NIcon :component="AddOutline" />
+              </template>
+              新建合同
+            </NButton>
+          </div>
+        </div>
+      </NCard>
+
+      <!-- 搜索筛选 -->
+      <SearchFilters
+        :query-params="queryParams"
+        @search="handleSearch"
+        @reset="handleReset"
+      />
+
+      <!-- 批量操作栏 -->
+      <BatchActions
+        v-if="selectedRowKeys.length > 0"
+        :selected-rows="selectedRows"
+        @batch-delete="handleBatchDelete"
+        @batch-export="handleBatchExport"
+        @cancel="handleCancelSelect"
+      />
+
+      <!-- 合同列表 -->
+      <NCard :bordered="false" class="content-card">
+        <ContractTable
+          :data="contractList"
+          :loading="loading"
+          :selected-row-keys="selectedRowKeys"
+          @selection-change="handleSelectionChange"
+          @view="goToContractDetail"
+          @edit="goToEditContract"
+          @delete="handleDeleteContract"
+        />
+
+        <NEmpty v-if="!loading && contractList.length === 0" description="暂无合同数据" />
+
+        <!-- 分页 -->
+        <div v-if="total > 0" class="pagination-wrapper">
+          <NPagination
+            v-model:page="pagination.pageNo"
+            :page-size="pagination.pageSize"
+            :page-sizes="[10, 20, 30, 50]"
+            :total="total"
+            show-size-picker
+            show-quick-jumper
+            @update:page="handlePageChange"
+            @update:page-size="handlePageSizeChange"
+          />
+        </div>
+      </NCard>
+    </NSpin>
+  </div>
+</template>
+
+<style scoped>
+.contract-list-page {
+  padding: 16px;
+  background: #f5f7fa;
+  min-height: 100%;
+}
+
+.status-card {
+  margin-bottom: 16px;
+  border-radius: 8px;
+}
+
+.status-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.status-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.status-left {
+  flex-shrink: 0;
+}
+
+.status-right {
+  flex: 1;
+}
+
+.status-money {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.status-name {
+  font-size: 13px;
+  color: #666;
+  margin-top: 4px;
+}
+
+.toolbar-card {
+  margin-bottom: 16px;
+  border-radius: 8px;
+}
+
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.toolbar-left,
+.toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.content-card {
+  border-radius: 8px;
+}
+
+.pagination-wrapper {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+:deep(.n-card) {
+  border-radius: 8px;
+}
+</style>

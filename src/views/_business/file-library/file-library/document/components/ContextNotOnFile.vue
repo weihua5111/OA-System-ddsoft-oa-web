@@ -1,0 +1,106 @@
+<template>
+  <div
+    class="context-menu"
+    :style="menuStyle"
+    @click.stop
+    @contextmenu.prevent.stop
+  >
+    <div class="menu-item" @click="handleAddFolder">
+      <n-icon><Icon icon="ion:-folder-add" /></n-icon>
+      <span>新建文件夹</span>
+    </div>
+    
+    <n-divider />
+    
+    <div class="menu-item" @click="handleRecyclerClear">
+      <n-icon><Icon icon="ion:-trash" /></n-icon>
+      <span>清空回收站</span>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue';
+import { NIcon, NDivider } from 'naive-ui';
+import { Icon } from '@iconify/vue';;
+import { useFileStore } from '@/store/modules/file';
+
+const emit = defineEmits<{
+  (e: 'addFolder'): void;
+  (e: 'recyclerClear'): void;
+  (e: 'recycle'): void;
+  (e: 'dirLog'): void;
+}>();
+
+const fileStore = useFileStore();
+
+const leftMenuKey = computed(() => fileStore.leftMenuKey);
+const contextMenuShowClickStatus = computed(() => fileStore.contextMenuShowClickStatus);
+
+const menuStyle = computed(() => {
+  const status = contextMenuShowClickStatus.value;
+  const boxHeight = 150;
+  const boxWidth = 180;
+  
+  let top = status.pageY;
+  let left = status.pageX;
+  
+  if (window.innerHeight - status.pageY < boxHeight) {
+    top = status.pageY - boxHeight;
+  }
+  
+  if (window.innerWidth - status.pageX < boxWidth) {
+    left = status.pageX - boxWidth;
+  }
+  
+  return {
+    top: `${top}px`,
+    left: `${left}px`
+  };
+});
+
+function handleAddFolder() {
+  emit('addFolder');
+  fileStore.hideContextMenu();
+}
+
+function handleRecyclerClear() {
+  emit('recyclerClear');
+  fileStore.hideContextMenu();
+}
+</script>
+
+<style scoped>
+.context-menu {
+  position: fixed;
+  z-index: 1000;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-radius: 10px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15), 0 0 0 0.5px rgba(0, 0, 0, 0.1);
+  padding: 5px;
+  min-width: 180px;
+  user-select: none;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  color: #1d1d1f;
+  transition: background-color 0.1s ease;
+}
+
+.menu-item:hover {
+  background-color: #007aff;
+  color: #fff;
+}
+
+.n-divider {
+  margin: 4px 0;
+}
+</style>

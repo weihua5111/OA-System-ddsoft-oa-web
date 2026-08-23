@@ -1,0 +1,130 @@
+/**
+ * 20260327-陈伟华-设计器模块 CSS 隔离样式
+ * design 设计器使用 Element Plus + Tailwind CSS，与 soybean 的 Naive UI + UnoCSS 物理隔离
+ * 所有设计器相关样式通过 .design-root 类名隔离
+ */
+
+/* 设计器根容器 */
+.design-root {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Element Plus 组件在设计器中不受主应用样式影响 */
+.design-root .el-button,
+.design-root .el-input,
+.design-root .el-select,
+.design-root .el-dialog,
+.design-root .el-message-box,
+.design-root .el-color-picker,
+.design-root .el-slider,
+.design-root .el-switch,
+.design-root .el-tabs,
+.design-root .el-tab-pane {
+  all: revert;
+}
+
+/* 防止 Tailwind 与 Element Plus 冲突 */
+.design-root *,
+.design-root *::before,
+.design-root *::after {
+  box-sizing: border-box;
+}
+
+/* 防止设计器内的 Tailwind 样式泄露到主应用 */
+.design-root [class*="tw-"],
+.design-root [class*="tailwind-"] {
+  /* 设计器内部 Tailwind 样式正常生效 */
+}
+
+/* ElMessageBox 弹框全局样式修复（弹框在 design-root 外部渲染） */
+/* 使用 .design-msg-box 类名来隔离样式，避免主应用污染 */
+
+/* 遮罩层 */
+.design-msg-box {
+  all: revert !important;
+}
+
+/* 消息框主体 */
+.design-msg-box .el-message-box {
+  all: revert !important;
+  position: fixed !important;
+  top: 50% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  width: 420px !important;
+  max-width: 90vw !important;
+  max-height: 80vh !important;
+  padding: 24px !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-direction: column !important;
+  background-color: #fff !important;
+  border-radius: 4px !important;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15) !important;
+}
+
+.design-msg-box .el-message-box__header {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  margin-bottom: 16px !important;
+}
+
+.design-msg-box .el-message-box__title {
+  font-size: 18px !important;
+  font-weight: 600 !important;
+  color: #303133 !important;
+  margin: 0 !important;
+}
+
+.design-msg-box .el-message-box__content {
+  font-size: 14px !important;
+  line-height: 1.6 !important;
+  color: #606266 !important;
+  margin: 0 0 20px 0 !important;
+  padding: 0 !important;
+}
+
+.design-msg-box .el-message-box__btns {
+  display: flex !important;
+  justify-content: flex-end !important;
+  gap: 12px !important;
+  margin-top: auto !important;
+}
+
+.design-msg-box .el-button {
+  all: revert !important;
+  padding: 10px 20px !important;
+  font-size: 14px !important;
+  border-radius: 4px !important;
+  cursor: pointer !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transition: all 0.2s !important;
+}
+
+.design-msg-box .el-button--primary {
+  background-color: #409eff !important;
+  color: #fff !important;
+  border: 1px solid #409eff !important;
+}
+
+.design-msg-box .el-button--primary:hover {
+  background-color: #66b1ff !important;
+  border-color: #66b1ff !important;
+}
+
+.design-msg-box .el-button--default {
+  background-color: #fff !important;
+  color: #606266 !important;
+  border: 1px solid #dcdfe6 !important;
+}
+
+.design-msg-box .el-button--default:hover {
+  color: #409eff !important;
+  border-color: #c6e2ff !important;
+}

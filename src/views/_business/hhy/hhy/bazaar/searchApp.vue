@@ -1,0 +1,644 @@
+<template>
+  <div class="search-app-container">
+    <!-- 搜索区域 -->
+    <div class="search-header">
+      <n-card :bordered="false" class="search-card">
+        <div class="search-box">
+          <n-input
+            ref="searchInputRef"
+            v-model:value="searchKeyword"
+            size="large"
+            placeholder="搜索应用名称..."
+            clearable
+            @keyup.enter="handleSearch"
+          >
+            <template #prefix>
+              <n-icon :component="SearchOutline" />
+            </template>
+          </n-input>
+          <n-button type="primary" size="large" @click="handleSearch">搜索</n-button>
+        </div>
+
+        <!-- 分类筛选 -->
+        <div class="category-filter">
+          <span class="filter-label">分类:</span>
+          <n-space>
+            <n-tag
+              v-for="cat in categoryList"
+              :key="cat.id"
+              :type="selectedCategory === cat.id ? 'primary' : 'default'"
+              :bordered="selectedCategory !== cat.id"
+              checkable
+              :checked="selectedCategory === cat.id"
+              @update:checked="() => handleCategoryChange(cat.id)"
+            >
+              {{ cat.categoryName }}
+            </n-tag>
+          </n-space>
+        </div>
+      </n-card>
+    </div>
+
+    <!-- 搜索历史和热搜 -->
+    <div v-if="!hasSearched" class="search-suggestions">
+      <n-card :bordered="false" class="suggestion-card">
+        <!-- 搜索历史 -->
+        <div v-if="searchHistory.length > 0" class="history-section">
+          <div class="section-header">
+            <span class="section-title">
+              <n-icon :component="HistoryOutline" />
+              搜索历史
+            </span>
+            <n-button text size="small" @click="clearHistory">清空</n-button>
+          </div>
+          <div class="history-tags">
+            <n-tag
+              v-for="(keyword, index) in searchHistory"
+              :key="index"
+              :bordered="false"
+              class="history-tag"
+              @click="handleHistoryClick(keyword)"
+            >
+              {{ keyword }}
+            </n-tag>
+          </div>
+        </div>
+
+        <!-- 热搜词 -->
+        <div class="hot-section">
+          <div class="section-header">
+            <span class="section-title">
+              <n-icon :component="HotOutline" />
+              热搜词
+            </span>
+          </div>
+          <div class="hot-tags">
+            <div
+              v-for="(word, index) in hotWords"
+              :key="index"
+              :class="['hot-tag', { top: index < 3 }]"
+              @click="handleHotClick(word)"
+            >
+              <span class="hot-rank">{{ index + 1 }}</span>
+              <span class="hot-text">{{ word }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 热门应用推荐 -->
+        <div class="recommend-section">
+          <div class="section-header">
+            <span class="section-title">
+              <n-icon :component="StarOutline" />
+              热门应用推荐
+            </span>
+          </div>
+          <n-grid :cols="4" :x-gap="16" :y-gap="16">
+            <n-gi v-for="app in recommendApps" :key="app.id">
+              <div class="app-card" @click="goDetail(app.id)">
+                <div class="app-card-icon">
+                  <n-avatar :size="48" :src="app.appIcon" @error="handleImgError" />
+                </div>
+                <div class="app-card-content">
+                  <div class="app-card-name">{{ app.appName }}</div>
+                  <div class="app-card-meta">
+                    <span>
+                      <n-icon :component="DownloadOutline" size="12" />
+                      {{ formatCount(app.downloadCount) }}
+                    </span>
+                    <span>
+                      <n-icon :component="StarOutline" size="12" />
+                      {{ formatRating(app.rating) }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </n-gi>
+          </n-grid>
+        </div>
+      </n-card>
+    </div>
+
+    <!-- 搜索结果 -->
+    <div v-else class="search-results">
+      <n-spin :show="loading">
+        <div v-if="resultList.length > 0">
+          <div class="results-header">
+            <span class="results-count">找到 {{ total }} 个相关应用</span>
+          </div>
+          <n-grid :cols="4" :x-gap="16" :y-gap="16" class="results-grid">
+            <n-gi v-for="app in resultList" :key="app.id">
+              <div class="app-card" @click="goDetail(app.id)">
+                <div class="app-card-header">
+                  <n-avatar :size="56" :src="app.appIcon" @error="handleImgError" />
+                  <div class="app-card-info">
+                    <div class="app-card-name">{{ app.appName }}</div>
+                    <div class="app-card-version">v{{ app.version || '1.0.0' }}</div>
+                  </div>
+                </div>
+                <div class="app-card-desc">{{ app.appDesc || '暂无描述' }}</div>
+                <div class="app-card-footer">
+                  <div class="app-card-meta">
+                    <span>
+                      <n-icon :component="DownloadOutline" size="12" />
+                      {{ formatCount(app.downloadCount) }}
+                    </span>
+                    <n-tag size="tiny" type="info">{{ app.categoryName || '未分类' }}</n-tag>
+                  </div>
+                  <n-button size="small" type="primary" @click.stop="handleInstall(app)">
+                    安装
+                  </n-button>
+                </div>
+              </div>
+            </n-gi>
+          </n-grid>
+
+          <div class="pagination-wrapper">
+            <n-pagination
+              v-model:page="pageNo"
+              :page-count="totalPages"
+              :page-slot="5"
+              @update:page="handlePageChange"
+            />
+          </div>
+        </div>
+
+        <n-empty v-else-if="!loading" description="未找到相关应用" size="huge">
+          <template #icon>
+            <n-icon :component="SearchOutline" size="48" />
+          </template>
+          <template #extra>
+            <n-button size="small" @click="searchKeyword = ''; hasSearched = false">
+              清除搜索
+            </n-button>
+          </template>
+        </n-empty>
+      </n-spin>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, onMounted, nextTick } from 'vue';
+import { useRouter } from 'vue-router';
+import {
+  NCard, NInput, NIcon, NGrid, NGi, NAvatar,
+  NTag, NButton, NSpace, NEmpty, NSelect, NSpin,
+  NPagination
+} from 'naive-ui';
+;
+import { fetchMarketAppList } from '@/service/api/market';
+import { useMessage } from 'naive-ui';
+
+interface AppItem {
+  id: string | number;
+  appName: string;
+  appDesc?: string;
+  appIcon?: string;
+  categoryId?: string;
+  categoryName?: string;
+  version?: string;
+  downloadCount?: number;
+  rating?: number;
+  status?: string;
+  createTime?: string;
+}
+
+interface CategoryItem {
+  id: string;
+  categoryName: string;
+}
+
+const router = useRouter();
+const message = useMessage();
+
+// 状态
+const searchInputRef = ref<any>(null);
+const searchKeyword = ref('');
+const hasSearched = ref(false);
+const loading = ref(false);
+const selectedCategory = ref<string | null>(null);
+
+// 搜索历史
+const searchHistory = ref<string[]>([]);
+
+// 热搜词
+const hotWords = ref<string[]>([
+  '工作流引擎', '表单设计', '报表统计', '权限管理',
+  '数据分析', '移动端', '企业微信', '钉钉集成'
+]);
+
+// 分类列表
+const categoryList = ref<CategoryItem[]>([
+  { id: '1', categoryName: '办公协作' },
+  { id: '2', categoryName: '流程管理' },
+  { id: '3', categoryName: '数据分析' },
+  { id: '4', categoryName: '人力资源' },
+  { id: '5', categoryName: '财务管理' },
+  { id: '6', categoryName: '客户管理' }
+]);
+
+// 推荐应用
+const recommendApps = ref<AppItem[]>([]);
+
+// 搜索结果
+const resultList = ref<AppItem[]>([]);
+const pageNo = ref(1);
+const pageSize = ref(20);
+const total = ref(0);
+const totalPages = ref(1);
+
+// 方法
+const handleSearch = async () => {
+  if (!searchKeyword.value.trim()) {
+    message.warning('请输入搜索关键词');
+    return;
+  }
+
+  // 保存搜索历史
+  saveSearchHistory(searchKeyword.value);
+
+  pageNo.value = 1;
+  await loadSearchResults();
+  hasSearched.value = true;
+};
+
+const loadSearchResults = async () => {
+  loading.value = true;
+  try {
+    const params: any = {
+      keyword: searchKeyword.value,
+      pageNo: pageNo.value,
+      pageSize: pageSize.value
+    };
+    if (selectedCategory.value) {
+      params.categoryId = selectedCategory.value;
+    }
+
+    const res = await fetchMarketAppList(params);
+    const data = res?.data || res || {};
+    resultList.value = data.records || data.list || [];
+    total.value = data.total || 0;
+    totalPages.value = data.pages || 1;
+  } catch (e) {
+    message.error('搜索失败');
+    resultList.value = [];
+  } finally {
+    loading.value = false;
+  }
+};
+
+const handlePageChange = (page: number) => {
+  pageNo.value = page;
+  loadSearchResults();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+
+const handleCategoryChange = (categoryId: string) => {
+  if (selectedCategory.value === categoryId) {
+    selectedCategory.value = null;
+  } else {
+    selectedCategory.value = categoryId;
+  }
+  if (hasSearched.value) {
+    loadSearchResults();
+  }
+};
+
+const handleHistoryClick = (keyword: string) => {
+  searchKeyword.value = keyword;
+  handleSearch();
+};
+
+const handleHotClick = (word: string) => {
+  searchKeyword.value = word;
+  handleSearch();
+};
+
+const saveSearchHistory = (keyword: string) => {
+  const history = searchHistory.value.filter(h => h !== keyword);
+  history.unshift(keyword);
+  searchHistory.value = history.slice(0, 10);
+  localStorage.setItem('appSearchHistory', JSON.stringify(searchHistory.value));
+};
+
+const clearHistory = () => {
+  searchHistory.value = [];
+  localStorage.removeItem('appSearchHistory');
+};
+
+const loadHistory = () => {
+  const saved = localStorage.getItem('appSearchHistory');
+  if (saved) {
+    try {
+      searchHistory.value = JSON.parse(saved);
+    } catch (e) {
+      searchHistory.value = [];
+    }
+  }
+};
+
+const loadRecommendApps = async () => {
+  try {
+    const res = await fetchMarketAppList({ pageSize: 8 });
+    recommendApps.value = res?.data?.records?.slice(0, 8) || [];
+  } catch (e) {
+    recommendApps.value = [];
+  }
+};
+
+const goDetail = (id: string | number) => {
+  router.push(`/hhy/app/detail/${id}`);
+};
+
+const handleInstall = (app: AppItem) => {
+  message.success(`「${app.appName}」安装请求已提交`);
+};
+
+const formatCount = (count?: number): string => {
+  if (!count) return '0';
+  if (count >= 10000) return `${(count / 10000).toFixed(1)}w`;
+  if (count >= 1000) return `${(count / 1000).toFixed(1)}k`;
+  return String(count);
+};
+
+const formatRating = (rating?: number) => {
+  return rating?.toFixed(1) || '0.0';
+};
+
+const handleImgError = (e: Event) => {
+  const img = e.target as HTMLImageElement;
+  img.src = 'https://placehold.co/48x48/e5e7eb/9ca3af?text=App';
+};
+
+onMounted(async () => {
+  loadHistory();
+  loadRecommendApps();
+  await nextTick();
+  searchInputRef.value?.focus();
+});
+</script>
+
+<style scoped>
+.search-app-container {
+  padding: 16px;
+  max-width: 1400px;
+  margin: 0 auto;
+  background: #f5f7fa;
+  min-height: calc(100vh - 120px);
+}
+
+/* 搜索区域 */
+.search-header {
+  margin-bottom: 20px;
+}
+
+.search-card {
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.search-box {
+  display: flex;
+  gap: 12px;
+  max-width: 600px;
+  margin: 0 auto 20px;
+}
+
+.category-filter {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.filter-label {
+  color: #666;
+  font-size: 14px;
+}
+
+/* 搜索建议区域 */
+.search-suggestions {
+  animation: fadeIn 0.3s ease;
+}
+
+.suggestion-card {
+  border-radius: 12px;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #333;
+}
+
+.history-section {
+  margin-bottom: 24px;
+}
+
+.history-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.history-tag {
+  cursor: pointer;
+  background: #f5f5f5;
+}
+
+.history-tag:hover {
+  background: #e5e5e5;
+}
+
+.hot-section {
+  margin-bottom: 24px;
+}
+
+.hot-tags {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hot-tag {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  background: #fff;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.hot-tag:hover {
+  background: #f0f1f3;
+}
+
+.hot-tag.top {
+  background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1));
+}
+
+.hot-rank {
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #667eea;
+  color: #fff;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.hot-tag.top .hot-rank {
+  background: linear-gradient(135deg, #667eea, #764ba2);
+}
+
+.hot-text {
+  font-size: 13px;
+  color: #333;
+}
+
+/* 应用卡片通用样式 */
+.app-card {
+  background: #fff;
+  border: 1px solid #f0f0f0;
+  border-radius: 12px;
+  padding: 16px;
+  cursor: pointer;
+  transition: all 0.3s;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.app-card:hover {
+  border-color: #667eea;
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.15);
+  transform: translateY(-2px);
+}
+
+.app-card-icon {
+  display: flex;
+  justify-content: center;
+}
+
+.app-card-content {
+  text-align: center;
+}
+
+.app-card-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 4px;
+}
+
+.app-card-meta {
+  font-size: 12px;
+  color: #999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.app-card-meta span {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* 推荐区域 */
+.recommend-section {
+  margin-top: 8px;
+}
+
+/* 搜索结果 */
+.search-results {
+  animation: fadeIn 0.3s ease;
+}
+
+.results-header {
+  margin-bottom: 16px;
+}
+
+.results-count {
+  font-size: 14px;
+  color: #666;
+}
+
+.results-grid {
+  min-height: 200px;
+}
+
+.app-card-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.app-card-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.app-card-version {
+  font-size: 12px;
+  color: #999;
+}
+
+.app-card-desc {
+  font-size: 12px;
+  color: #666;
+  line-height: 1.5;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  flex: 1;
+}
+
+.app-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 8px;
+  border-top: 1px solid #f5f5f5;
+}
+
+.app-card-footer .app-card-meta {
+  justify-content: flex-start;
+}
+
+.pagination-wrapper {
+  display: flex;
+  justify-content: center;
+  margin-top: 24px;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+</style>

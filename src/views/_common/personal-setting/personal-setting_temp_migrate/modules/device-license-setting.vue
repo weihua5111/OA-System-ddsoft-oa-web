@@ -1,0 +1,346 @@
+﻿<script setup lang="ts">
+import { reactive, ref, onMounted } from 'vue';
+import {
+  NCard,
+  NGrid,
+  NGi,
+  NForm,
+  NFormItem,
+  NInput,
+  NSwitch,
+  NButton,
+  NSpace,
+  NSpin,
+  NTabs,
+  NTabPane,
+  NAlert,
+  NAvatar,
+  NTag
+} from 'naive-ui';
+import { $t } from '@/locales';
+import { fetchGetSystemConfig, fetchUpdateSystemConfig } from '@/service/api/system/personal-setting';
+import UserSelector from '@/views/design/components/UserSelector/index.vue';
+
+defineOptions({
+  name: 'DeviceLicenseSetting'
+});
+
+const loading = ref(false);
+const saving = ref(false);
+const userSelectorRef = ref<InstanceType<typeof UserSelector>>();
+const userSelectorType = ref('');
+const userSelectorIndex = ref(0);
+
+interface LicenseRoleItem {
+  id?: string | number;
+  name: string;
+}
+
+interface LicenseUserItem {
+  id: string | number;
+  name?: string;
+  userName?: string;
+  photo?: string;
+}
+
+interface LicenseDeptItem {
+  id: string | number;
+  title: string;
+}
+
+interface LicenseData {
+  roleList: (string | number)[];
+  userList: LicenseUserItem[];
+  deptList: LicenseDeptItem[];
+}
+
+// PC端限制
+const pcData = reactive<LicenseData>({
+  roleList: [],
+  userList: [],
+  deptList: []
+});
+
+// 桌面端限制
+const desktopData = reactive<LicenseData>({
+  roleList: [],
+  userList: [],
+  deptList: []
+});
+
+// 移动端限制
+const mobileData = reactive<LicenseData>({
+  roleList: [],
+  userList: [],
+  deptList: []
+});
+
+const roleOptions = ref<{ label: string; value: string | number }[]>([]);
+
+async function loadData() {
+  loading.value = true;
+  try {
+    const { data, error } = await fetchGetSystemConfig();
+    if (!error && data) {
+      if (data.pcRoleList) pcData.roleList = data.pcRoleList;
+      if (data.pcUserList) pcData.userList = data.pcUserList || [];
+      if (data.pcDeptList) pcData.deptList = data.pcDeptList || [];
+      if (data.zmRoleList) desktopData.roleList = data.zmRoleList;
+      if (data.zmUserList) desktopData.userList = data.zmUserList || [];
+      if (data.zmDeptList) desktopData.deptList = data.zmDeptList || [];
+      if (data.mobileRoleList) mobileData.roleList = data.mobileRoleList;
+      if (data.mobileUserList) mobileData.userList = data.mobileUserList || [];
+      if (data.mobileDeptList) mobileData.deptList = data.mobileDeptList || [];
+    }
+    if (data?.roleOptions) {
+      roleOptions.value = data.roleOptions.map((r: any) => ({ label: r.name, value: r.id }));
+    }
+  } finally {
+    loading.value = false;
+  }
+}
+
+function openUserSelector(type: string) {
+  userSelectorType.value = type;
+  let list: any[] = [];
+  if (type === 'pc') list = pcData.userList;
+  else if (type === 'desktop') list = desktopData.userList;
+  else if (type === 'mobile') list = mobileData.userList;
+  userSelectorRef.value?.open({ multiple: true, selectedList: list });
+}
+
+function userSelectorCallback(users: any[]) {
+  const list = users.map((u: any) => ({
+    id: u.id,
+    name: u.name,
+    userName: u.name,
+    photo: u.photo
+  }));
+  if (userSelectorType.value === 'pc') pcData.userList = list;
+  else if (userSelectorType.value === 'desktop') desktopData.userList = list;
+  else if (userSelectorType.value === 'mobile') mobileData.userList = list;
+}
+
+async function handleSavePc() {
+  saving.value = true;
+  try {
+    const { error } = await fetchUpdateSystemConfig({
+      pcRoleList: pcData.roleList,
+      pcUserList: pcData.userList,
+      pcDeptList: pcData.deptList
+    });
+    if (!error) window.$message?.success($t('common.saveSuccess'));
+  } finally {
+    saving.value = false;
+  }
+}
+
+async function handleSaveDesktop() {
+  saving.value = true;
+  try {
+    const { error } = await fetchUpdateSystemConfig({
+      zmRoleList: desktopData.roleList,
+      zmUserList: desktopData.userList,
+      zmDeptList: desktopData.deptList
+    });
+    if (!error) window.$message?.success($t('common.saveSuccess'));
+  } finally {
+    saving.value = false;
+  }
+}
+
+async function handleSaveMobile() {
+  saving.value = true;
+  try {
+    const { error } = await fetchUpdateSystemConfig({
+      mobileRoleList: mobileData.roleList,
+      mobileUserList: mobileData.userList,
+      mobileDeptList: mobileData.deptList
+    });
+    if (!error) window.$message?.success($t('common.saveSuccess'));
+  } finally {
+    saving.value = false;
+  }
+}
+
+onMounted(() => {
+  loadData();
+});
+</script>
+
+<template>
+  <NSpin :show="loading">
+    <NTabs type="line" animated>
+      <NTabPane :tab="$t('page.personalSetting.device.pcLimit')" name="pc">
+        <NCard :bordered="false" size="small">
+          <NAlert type="info" class="mb-16px">
+            {{ $t('page.personalSetting.device.pcTip') }}
+          </NAlert>
+          <NForm :label-width="120" :y-gap="16">
+            <NFormItem :label="$t('page.personalSetting.device.effectiveRoles')">
+              <NSelect
+                v-model:value="pcData.roleList"
+                :options="roleOptions"
+                multiple
+                class="w-400px"
+                :placeholder="$t('page.personalSetting.device.selectRoles')"
+              />
+            </NFormItem>
+            <NFormItem :label="$t('page.personalSetting.device.effectiveUsers')">
+              <div class="flex flex-wrap gap-8px mb-8px">
+                <div
+                  v-for="(item, idx) in pcData.userList"
+                  :key="idx"
+                  class="flex flex-col items-center gap-4px p-8px border border-radius-8px"
+                >
+                  <NAvatar :size="38" :src="'/api' + item.photo" round />
+                  <span class="text-12px">{{ item.name || item.userName }}</span>
+                </div>
+                <div
+                  class="flex flex-col items-center justify-center gap-4px p-8px border border-dashed border-radius-8px cursor-pointer hover:border-primary w-60px"
+                  @click="openUserSelector('pc')"
+                >
+                  <span class="i-ant-design-plus-circle-outlined text-20px text-gray" />
+                  <span class="text-12px text-gray">{{ $t('common.add') }}</span>
+                </div>
+              </div>
+            </NFormItem>
+            <NFormItem :label="$t('page.personalSetting.device.effectiveDepts')">
+              <div class="flex flex-wrap gap-8px">
+                <NTag
+                  v-for="(item, idx) in pcData.deptList"
+                  :key="idx"
+                  closable
+                  @close="pcData.deptList.splice(idx, 1)"
+                >
+                  {{ item.title }}
+                </NTag>
+              </div>
+            </NFormItem>
+            <NFormItem>
+              <NButton type="primary" @click="handleSavePc" :loading="saving">
+                {{ $t('common.save') }}
+              </NButton>
+            </NFormItem>
+          </NForm>
+        </NCard>
+      </NTabPane>
+
+      <NTabPane :tab="$t('page.personalSetting.device.desktopLimit')" name="desktop">
+        <NCard :bordered="false" size="small">
+          <NAlert type="info" class="mb-16px">
+            {{ $t('page.personalSetting.device.desktopTip') }}
+          </NAlert>
+          <NForm :label-width="120" :y-gap="16">
+            <NFormItem :label="$t('page.personalSetting.device.effectiveRoles')">
+              <NSelect
+                v-model:value="desktopData.roleList"
+                :options="roleOptions"
+                multiple
+                class="w-400px"
+                :placeholder="$t('page.personalSetting.device.selectRoles')"
+              />
+            </NFormItem>
+            <NFormItem :label="$t('page.personalSetting.device.effectiveUsers')">
+              <div class="flex flex-wrap gap-8px mb-8px">
+                <div
+                  v-for="(item, idx) in desktopData.userList"
+                  :key="idx"
+                  class="flex flex-col items-center gap-4px p-8px border border-radius-8px"
+                >
+                  <NAvatar :size="38" :src="'/api' + item.photo" round />
+                  <span class="text-12px">{{ item.name || item.userName }}</span>
+                </div>
+                <div
+                  class="flex flex-col items-center justify-center gap-4px p-8px border border-dashed border-radius-8px cursor-pointer hover:border-primary w-60px"
+                  @click="openUserSelector('desktop')"
+                >
+                  <span class="i-ant-design-plus-circle-outlined text-20px text-gray" />
+                  <span class="text-12px text-gray">{{ $t('common.add') }}</span>
+                </div>
+              </div>
+            </NFormItem>
+            <NFormItem :label="$t('page.personalSetting.device.effectiveDepts')">
+              <div class="flex flex-wrap gap-8px">
+                <NTag
+                  v-for="(item, idx) in desktopData.deptList"
+                  :key="idx"
+                  closable
+                  @close="desktopData.deptList.splice(idx, 1)"
+                >
+                  {{ item.title }}
+                </NTag>
+              </div>
+            </NFormItem>
+            <NFormItem>
+              <NButton type="primary" @click="handleSaveDesktop" :loading="saving">
+                {{ $t('common.save') }}
+              </NButton>
+            </NFormItem>
+          </NForm>
+        </NCard>
+      </NTabPane>
+
+      <NTabPane :tab="$t('page.personalSetting.device.mobileLimit')" name="mobile">
+        <NCard :bordered="false" size="small">
+          <NAlert type="info" class="mb-16px">
+            {{ $t('page.personalSetting.device.mobileTip') }}
+          </NAlert>
+          <NForm :label-width="120" :y-gap="16">
+            <NFormItem :label="$t('page.personalSetting.device.effectiveRoles')">
+              <NSelect
+                v-model:value="mobileData.roleList"
+                :options="roleOptions"
+                multiple
+                class="w-400px"
+                :placeholder="$t('page.personalSetting.device.selectRoles')"
+              />
+            </NFormItem>
+            <NFormItem :label="$t('page.personalSetting.device.effectiveUsers')">
+              <div class="flex flex-wrap gap-8px mb-8px">
+                <div
+                  v-for="(item, idx) in mobileData.userList"
+                  :key="idx"
+                  class="flex flex-col items-center gap-4px p-8px border border-radius-8px"
+                >
+                  <NAvatar :size="38" :src="'/api' + item.photo" round />
+                  <span class="text-12px">{{ item.name || item.userName }}</span>
+                </div>
+                <div
+                  class="flex flex-col items-center justify-center gap-4px p-8px border border-dashed border-radius-8px cursor-pointer hover:border-primary w-60px"
+                  @click="openUserSelector('mobile')"
+                >
+                  <span class="i-ant-design-plus-circle-outlined text-20px text-gray" />
+                  <span class="text-12px text-gray">{{ $t('common.add') }}</span>
+                </div>
+              </div>
+            </NFormItem>
+            <NFormItem :label="$t('page.personalSetting.device.effectiveDepts')">
+              <div class="flex flex-wrap gap-8px">
+                <NTag
+                  v-for="(item, idx) in mobileData.deptList"
+                  :key="idx"
+                  closable
+                  @close="mobileData.deptList.splice(idx, 1)"
+                >
+                  {{ item.title }}
+                </NTag>
+              </div>
+            </NFormItem>
+            <NFormItem>
+              <NButton type="primary" @click="handleSaveMobile" :loading="saving">
+                {{ $t('common.save') }}
+              </NButton>
+            </NFormItem>
+          </NForm>
+        </NCard>
+      </NTabPane>
+    </NTabs>
+  </NSpin>
+
+  <UserSelector
+    ref="userSelectorRef"
+    :limit="0"
+    @ok="userSelectorCallback"
+  />
+</template>

@@ -1,0 +1,104 @@
+@import './reset.css';
+@import './nprogress.css';
+@import './transition.css';
+
+html,
+body,
+#app {
+  height: 100%;
+  font-family: inherit;
+  text-autospace: normal;
+}
+
+html {
+  overflow-x: hidden;
+  color: rgb(var(--base-text-color));
+}
+
+/**
+ * 20260804-全局修复：所有 NDataTable 的横向滚动条统一在表格内部生效，
+ * 杜绝"外层 layout 被表格内容撑开 → 整页出现横向滚动 + 表格内滚动条拖不到头"。
+ *
+ * 触发原因：
+ * - n-data-table 默认 width: max-content，会撑到列宽总和
+ * - flex/grid 子项的默认 min-width: auto，会被 max-content 撑大
+ * - 父容器（NCard/NLayoutContent）默认不裁剪，溢出直接把外层 layout 撑大
+ *
+ * 修复策略：
+ * - 强制 n-data-table 自身 width: 100%（不再 max-content）
+ * - 强制 n-data-table-wrapper 内部 overflow-x: auto，横向滚动条出现在表格内
+ * - n-data-table 的 scroll-x 由各页面按列宽总和设置（决定最小可滚动宽度）
+ */
+.n-data-table,
+.n-data-table .n-data-table-wrapper {
+  max-width: 100%;
+}
+
+.n-data-table {
+  width: 100%;
+}
+
+.n-data-table .n-data-table-wrapper {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/**
+ * 同时修一些其它常见父容器：让 NCard / NLayoutContent 不会因为内部表格而被撑大。
+ * 用 :where() 把特异性降到 0，避免影响页面自定义样式。
+ */
+:where(.n-card, .n-layout-content, .n-card__content) {
+  min-width: 0;
+}
+
+/**
+ * 20260819-全局隐藏垂直(上下)滚动条，保留水平(左右)滚动条，滚动能力全部保留。
+ * 需用 !important 覆盖框架 .scrollbar 等自定义滚动条设定的 width（否则其特异性更高会盖过全局规则）。
+ * Chromium(Chrome/Edge) 用 width:0 隐藏垂直条，height 保留水平条的显示高度。
+ */
+*::-webkit-scrollbar,
+* ::-webkit-scrollbar,
+::-webkit-scrollbar {
+  width: 0 !important;
+  height: 8px !important;
+}
+
+/**
+ * 20260819-标准 scrollbar-width: none（Chromium/Edge 自 Chrome 121+ 已支持），
+ * 作为 Webkit 规则的兜底，确保任意滚动容器不再显示滚动条（滚动能力仍保留）。
+ * 对显式设置 ::-webkit-scrollbar 的自定义滚动条，Webkit 规则优先，垂直条隐藏、水平条保留。
+ */
+html,
+body,
+* {
+  scrollbar-width: none !important; /* Firefox / 标准 */
+  -ms-overflow-style: none !important; /* 旧版 Edge/IE */
+}
+
+/**
+ * 20260819-隐藏 Naive UI NScrollbar 自绘滚动轨道/滑块（这类不是原生 webkit 滚动条，
+ * 而是组件用 DOM 绘制的，::-webkit-scrollbar 规则覆盖不到，需单独隐藏）。
+ * 左菜单、部分面板常使用 NScrollbar；隐藏视觉条不影响其原生滚动能力。
+ */
+.n-scrollbar-rail,
+.n-scrollbar:hover .n-scrollbar-rail,
+.n-scrollbar .n-scrollbar-rail,
+.n-scrollbar .n-scrollbar-bar {
+  opacity: 0 !important;
+  width: 0 !important;
+  pointer-events: none !important;
+}
+
+/**
+ * 20260819-隐藏 SimpleScrollbar (simplebar-vue) DOM 自绘滚动条。
+ * 左侧菜单等用 SimpleScrollbar 包裹，滚动条由 .simplebar-track/.simplebar-scrollbar 绘制，
+ * 非原生 ::-webkit-scrollbar，需单独隐藏；隐藏后仍需保留其内部原生滚动（simplebar 容器本身可滚动）。
+ */
+.simplebar-track,
+.simplebar-scrollbar,
+.simplebar-horizontal,
+.simplebar-vertical {
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}

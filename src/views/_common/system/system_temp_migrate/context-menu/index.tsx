@@ -1,0 +1,328 @@
+<script setup lang="ts">
+import { computed, ref, shallowRef } from 'vue';
+import { NButton, NCard, NDataTable, NDivider, NPopconfirm, NSpace, NTag, NTooltip } from 'naive-ui';
+import { useBoolean, useLoading } from '@sa/hooks';
+import {
+  fetchBatchDeleteContextMenu,
+  fetchDeleteContextMenu,
+  fetchGetContextMenuList
+} from '@/service/api/system/context-menu';
+import { useAppStore } from '@/store/modules/app';
+import { useAuth } from '@/hooks/business/auth';
+import { defaultTransform, useNaivePaginatedTable, useTableOperate } from '@/hooks/common/table';
+import { useDict } from '@/hooks/business/dict';
+import ButtonIcon from '@/components/custom/button-icon.vue';
+import StatusSwitch from '@/components/custom/status-switch.vue';
+import ContextMenuOperateModal from './modules/ContextMenuOperateModal.vue';
+import ContextMenuPreviewModal from './modules/ContextMenuPreviewModal.vue';
+import ContextMenuSearch from './modules/ContextMenuSearch.vue';
+
+defineOptions({
+  name: 'ContextMenuList'
+});
+
+const appStore = useAppStore();
+const { hasAuth } = useAuth();
+
+useDict('sys_normal_disable');
+
+const searchParams = ref<Api.System.ContextMenuSearchParams>({
+  pageNum: 1,
+  pageSize: 10,
+  name: null,
+  code: null,
+  status: null
+});
+
+const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagination, scrollX } =
+  useNaivePaginatedTable({
+    api: () => fetchGetContextMenuList(searchParams.value),
+    transform: response => defaultTransform(response),
+    onPaginationParamsChange: params => {
+      searchParams.value.pageNum = params.page;
+      searchParams.value.pageSize = params.pageSize;
+    },
+    columns: () => [
+      {
+        type: 'selection',
+        align: 'center',
+        width: 48
+      },
+      {
+        key: 'index',
+        title: '序号',
+        align: 'center',
+        width: 64,
+        render: (_, index) => index + 1
+      },
+      {
+        key: 'name',
+        title: '菜单名称',
+        align: 'center',
+        minWidth: 120,
+        ellipsis: {
+          tooltip: true
+        }
+      },
+      {
+        key: 'code',
+        title: '菜单编码',
+        align: 'center',
+        minWidth: 120,
+        ellipsis: {
+          tooltip: true
+        }
+      },
+      {
+        key: 'description',
+        title: '描述',
+        align: 'center',
+        minWidth: 150,
+        ellipsis: {
+          tooltip: true
+        }
+      },
+      {
+        key: 'itemCount',
+        title: '菜单条目数量',
+        align: 'center',
+        width: 100,
+        render: row => {
+          const count = row.items?.length || 0;
+          return (
+            <NTooltip
+              v-slots={{
+                trigger: () => (
+                  <NTag type="info" size="small">
+                    {count}
+                  </NTag>
+                ),
+                default: () => (
+                  <div class="max-w-200px">
+                    {count === 0
+                      ? '暂无菜单条目'
+                      : row.items?.map((item: any) => (
+                          <div key={item.id} class="py-4px">
+                            {item.name}
+                          </div>
+                        ))}
+                  </div>
+                )
+              }}
+            />
+          );
+        }
+      },
+      {
+        key: 'status',
+        title: '状态',
+        align: 'center',
+        width: 80,
+        render(row: any) {
+          return (
+            <StatusSwitch
+              v-model:value={row.status}
+              disabled={!hasAuth('system:contextMenu:edit')}
+              info={row.code}
+              onSubmitted={(value: number, callback: Function) => handleStatusChange(row, value, callback)}
+            />
+          );
+        }
+      },
+      {
+        key: 'createTime',
+        title: '创建时间',
+        align: 'center',
+        minWidth: 160
+      },
+      {
+        key: 'operate',
+        title: '操作',
+        align: 'center',
+        width: 200,
+        render: (row: any) => {
+          const editBtn = () => {
+            if (!hasAuth('system:contextMenu:edit')) return null;
+            return (
+              <ButtonIcon
+                text
+                type="primary"
+                icon="material-symbols:drive-file-rename-outline-outline"
+                tooltipContent="编辑"
+                onClick={() => handleEdit(row)}
+              />
+            );
+          };
+
+          const previewBtn = () => {
+            return (
+              <ButtonIcon
+                text
+                type="info"
+                icon="material-symbols:visibility-outline"
+                tooltipContent="预览"
+                onClick={() => handlePreview(row)}
+              />
+            );
+          };
+
+          const deleteBtn = () => {
+            if (!hasAuth('system:contextMenu:remove')) return null;
+            return (
+              <ButtonIcon
+                text
+                type="error"
+                icon="material-symbols:delete-outline"
+                tooltipContent="删除"
+                popconfirmContent="确定要删除吗？"
+                onPositiveClick={() => handleDelete(row.id)}
+              />
+            );
+          };
+
+          return (
+            <div class="flex-center gap-8px">
+              {editBtn()}
+              {previewBtn()}
+              <NDivider vertical />
+              {deleteBtn()}
+            </div>
+          );
+        }
+      }
+    ]
+  });
+
+const { drawerVisible, operateType, editingData, handleAdd, handleEdit, checkedRowKeys, onBatchDeleted, onDeleted } =
+  useTableOperate(data, 'id', getData);
+
+// 预览相关
+const previewModalVisible = defineModel<boolean>('previewVisible', { default: false });
+const previewData = shallowRef<any>(null);
+
+function handlePreview(row: any) {
+  previewData.value = row;
+  previewModalVisible.value = true;
+}
+
+async function handleStatusChange(row: any, value: number, callback: Function) {
+  const { fetchUpdateContextMenu } = await import('@/service/api/system/context-menu');
+  const { error } = await fetchUpdateContextMenu(row.id, { status: value });
+  if (!error) {
+    row.status = value;
+    window.$message?.success('状态更新成功');
+    callback(true);
+  } else {
+    callback(false);
+  }
+}
+
+async function handleDelete(id: number) {
+  const { error } = await fetchDeleteContextMenu(id);
+  if (error) return;
+  window.$message?.success('删除成功');
+  onDeleted();
+}
+
+async function handleBatchDelete() {
+  const { error } = await fetchBatchDeleteContextMenu(checkedRowKeys.value);
+  if (error) return;
+  window.$message?.success('批量删除成功');
+  onBatchDeleted();
+}
+
+function handleSearch() {
+  getDataByPage();
+}
+
+function handleReset() {
+  searchParams.value = {
+    pageNum: 1,
+    pageSize: 10,
+    name: null,
+    code: null,
+    status: null
+  };
+  getDataByPage();
+}
+</script>
+
+<template>
+  <div class="h-full flex-col-stretch gap-12px overflow-hidden">
+    <!-- 搜索区域 -->
+    <ContextMenuSearch v-model:model="searchParams" @search="handleSearch" @reset="handleReset" />
+
+    <!-- 表格区域 -->
+    <NCard :bordered="false" size="small" class="card-wrapper sm:flex-1-hidden">
+      <template #header-extra>
+        <NSpace align="center">
+          <NButton
+            v-if="hasAuth('system:contextMenu:add')"
+            type="primary"
+            size="small"
+            @click="handleAdd"
+          >
+            <template #icon>
+              <n-icon><i class="i-material-symbols-add" /></n-icon>
+            </template>
+            新增
+          </NButton>
+          <NButton
+            v-if="hasAuth('system:contextMenu:remove')"
+            type="error"
+            size="small"
+            :disabled="checkedRowKeys.length === 0"
+            @click="handleBatchDelete"
+          >
+            <template #icon>
+              <n-icon><i class="i-material-symbols:delete-outline" /></n-icon>
+            </template>
+            批量删除
+          </NButton>
+        </NSpace>
+      </template>
+
+      <NDataTable
+        v-model:checked-row-keys="checkedRowKeys"
+        :columns="columns"
+        :data="data"
+        size="small"
+        :flex-height="!appStore.isMobile"
+        :scroll-x="scrollX"
+        :loading="loading"
+        remote
+        :row-key="(row: any) => row.id"
+        :pagination="mobilePagination"
+        class="h-full"
+      />
+    </NCard>
+
+    <!-- 操作窗口 -->
+    <ContextMenuOperateModal
+      v-model:visible="drawerVisible"
+      :operate-type="operateType"
+      :row-data="editingData"
+      @submitted="getData"
+    />
+
+    <!-- 预览窗口 -->
+    <ContextMenuPreviewModal
+      v-model:visible="previewModalVisible"
+      :row-data="previewData"
+    />
+  </div>
+</template>
+
+<style scoped lang="scss">
+.card-wrapper {
+  :deep(.n-card__content) {
+    padding-bottom: 12px;
+  }
+}
+
+:deep(.n-data-table-wrapper),
+:deep(.n-data-table-base-table),
+:deep(.n-data-table-base-table-body) {
+  height: 100%;
+}
+</style>

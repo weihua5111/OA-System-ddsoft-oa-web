@@ -1,0 +1,1657 @@
+<template>
+  <div class="settings-app">
+    <div class="settings-window">
+      <!-- 窗口顶部栏 -->
+      <div class="window-header">
+        <span class="title">基础设置</span>
+      </div>
+
+      <div class="settings-body">
+        <!-- 左侧侧边栏菜单 -->
+        <aside class="sidebar">
+          <ul class="menu-list">
+            <li
+              v-for="item in menuList"
+              :key="item.key"
+              :class="{ active: activeMenu === item.key }"
+              @click="activeMenu = item.key"
+            >
+              <span class="menu-icon" v-html="item.icon"></span>
+              <span class="menu-text">{{ item.name }}</span>
+            </li>
+          </ul>
+        </aside>
+
+        <!-- 右侧内容区 -->
+        <main class="content-area">
+          <div class="content-inner">
+            <!-- ============================================================
+                 【账号与安全】菜单内容（当前账号、登录密码、安全手机/邮箱、账号保护、登录设备管理）
+                 ============================================================ -->
+            <template v-if="activeMenu === 'account'">
+              <h2 class="section-title">账号与安全</h2>
+
+              <!-- 当前账号概览 -->
+              <div class="setting-group">
+                <h3 class="group-title">当前账号</h3>
+                <div class="account-card">
+                  <div class="acc-avatar">{{ accName.charAt(0) }}</div>
+                  <div class="acc-meta">
+                    <div class="acc-name">{{ accName }}</div>
+                    <div class="acc-id">账号ID：{{ accUserName }} · 手机 {{ maskedPhone }}</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 登录密码：三个输入框一行展示，减少纵向高度 -->
+              <div class="setting-group acc-group">
+                <h3 class="group-title">登录密码</h3>
+                <div class="pwd-grid">
+                  <div class="pwd-field">
+                    <span class="pwd-label">原密码</span>
+                    <div class="pwd-input-wrap">
+                      <input v-model="account.oldPwd" :type="accShow.old ? 'text' : 'password'" class="site-input" placeholder="当前登录密码" />
+                      <button type="button" class="pwd-eye" @click="accShow.old = !accShow.old">{{ accShow.old ? '隐藏' : '显示' }}</button>
+                    </div>
+                  </div>
+                  <div class="pwd-field">
+                    <span class="pwd-label">新密码</span>
+                    <div class="pwd-input-wrap">
+                      <input v-model="account.newPwd" :type="accShow.newPwd ? 'text' : 'password'" class="site-input" placeholder="8-20位，含字母与数字" />
+                      <button type="button" class="pwd-eye" @click="accShow.newPwd = !accShow.newPwd">{{ accShow.newPwd ? '隐藏' : '显示' }}</button>
+                    </div>
+                    <div v-if="account.newPwd" class="pwd-strength">
+                      <span :class="[`pwd-bar pwd-bar-${pwdStrength.level}`, { on: pwdStrength.level >= 1 }]"></span>
+                      <span :class="[`pwd-bar pwd-bar-${pwdStrength.level}`, { on: pwdStrength.level >= 2 }]"></span>
+                      <span :class="[`pwd-bar pwd-bar-${pwdStrength.level}`, { on: pwdStrength.level >= 3 }]"></span>
+                      <em class="pwd-tip">{{ pwdStrength.label }}</em>
+                    </div>
+                  </div>
+                  <div class="pwd-field">
+                    <span class="pwd-label">确认新密码</span>
+                    <div class="pwd-input-wrap">
+                      <input v-model="account.confirmPwd" :type="accShow.confirm ? 'text' : 'password'" class="site-input" placeholder="确认新密码" />
+                      <button type="button" class="pwd-eye" @click="accShow.confirm = !accShow.confirm">{{ accShow.confirm ? '隐藏' : '显示' }}</button>
+                    </div>
+                  </div>
+                </div>
+                <button type="button" class="acc-btn acc-btn--primary acc-save" @click="changePassword">保存新密码</button>
+              </div>
+
+              <!-- 安全绑定（手机 / 邮箱 合并为一组，减少高度）-->
+              <div class="setting-group acc-group">
+                <h3 class="group-title">安全绑定</h3>
+                <div class="acc-line">
+                  <span class="acc-line-label">绑定的手机</span>
+                  <span class="acc-line-value">{{ maskedPhone || '未绑定' }}</span>
+                  <button type="button" class="acc-link" @click="openModifier('phone')">修改</button>
+                </div>
+                <div class="acc-line">
+                  <span class="acc-line-label">绑定邮箱</span>
+                  <span class="acc-line-value">{{ maskedEmail || '未绑定' }}</span>
+                  <button type="button" class="acc-link" @click="openModifier('email')">修改</button>
+                </div>
+              </div>
+
+              <!-- 账号保护：三开关并排一行，减少纵向高度 -->
+              <div class="setting-group acc-group">
+                <h3 class="group-title">账号保护</h3>
+                <div class="acc-protect">
+                  <div class="acc-line">
+                    <span class="acc-line-label">两步验证</span>
+                    <span :class="['acc-switch', { on: twoFactor }]" @click="toggleAccountProtect('twoFactor')"><i></i></span>
+                  </div>
+                  <div class="acc-line">
+                    <span class="acc-line-label">登录通知</span>
+                    <span :class="['acc-switch', { on: loginNotify }]" @click="toggleAccountProtect('loginNotify')"><i></i></span>
+                  </div>
+                  <div class="acc-line">
+                    <span class="acc-line-label">登录保护</span>
+                    <span :class="['acc-switch', { on: newDeviceGuard }]" @click="toggleAccountProtect('newDeviceGuard')"><i></i></span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 登录设备管理 -->
+              <div class="setting-group acc-group">
+                <h3 class="group-title">登录设备管理</h3>
+                <ul class="dev-list">
+                  <li v-for="rec in loginRecords" :key="rec.tokenId" class="dev-item">
+                    <span class="dev-main">
+                      <b>{{ rec.device }}</b>
+                      <span class="dev-sub">{{ rec.location }} · {{ rec.ip }} · {{ rec.time }}</span>
+                    </span>
+                    <em v-if="rec.current" class="dev-tag dev-tag--cur">当前设备</em>
+                    <button v-else type="button" class="dev-off" @click="logoutDevice(rec.tokenId)">下线</button>
+                  </li>
+                </ul>
+                <button type="button" class="acc-btn acc-btn--ghost" @click="logoutOthers">退出其他设备</button>
+              </div>
+            </template>
+
+            <!-- ============================================================
+                 【通知】菜单内容 - 通知渠道开关（IM通知 / 短信通知 / 内部消息）
+                 所有渠道默认开启，即启动时就开启通知通道
+                 ============================================================ -->
+            <template v-if="activeMenu === 'notification'">
+              <h2 class="section-title">通知</h2>
+              <div class="setting-group acc-group notify-group">
+                <h3 class="group-title">通知渠道</h3>
+                <p class="desc-text">控制各通知渠道的开启状态；系统启动时如上图各渠道默认开启通知通道。</p>
+                <div class="acc-line">
+                  <span class="acc-line-label">IM 通知</span>
+                  <span class="acc-line-value">站内即时通讯消息推送</span>
+                  <span :class="['acc-switch', { on: notifyChannels.im }]" @click="toggleChannel('im')"><i></i></span>
+                </div>
+                <div class="acc-line">
+                  <span class="acc-line-label">短信通知</span>
+                  <span class="acc-line-value">重要动态短信提醒</span>
+                  <span :class="['acc-switch', { on: notifyChannels.sms }]" @click="toggleChannel('sms')"><i></i></span>
+                </div>
+                <div class="acc-line">
+                  <span class="acc-line-label">内部消息</span>
+                  <span class="acc-line-value">系统内部消息中心通知</span>
+                  <span :class="['acc-switch', { on: notifyChannels.msg }]" @click="toggleChannel('msg')"><i></i></span>
+                </div>
+              </div>
+            </template>
+
+            <!-- ============================================================
+                 【IM设置】菜单内容 - 原 /im/settings 页面功能（迁移复用 im-settings.vue）
+                 ============================================================ -->
+            <template v-if="activeMenu === 'im'">
+              <h2 class="section-title">IM 设置</h2>
+              <ImSettings />
+            </template>
+
+            <!-- ============================================================
+                 【工作台设置】菜单内容 - 控制 /wecom/workbench 各卡片是否显示
+                 ============================================================ -->
+            <template v-if="activeMenu === 'workbench'">
+              <h2 class="section-title">工作台设置</h2>
+              <WorkbenchSettings />
+            </template>
+
+            <!-- ============================================================
+                 【基础】菜单内容 - 站点基础设置（系统Logo / 浏览器标题 / 加载中的文字）
+                 数据与“综合服务-站点设置”共用同一 site-settings store，两处为同一设置的入口，实时同步
+                 ============================================================ -->
+            <template v-if="activeMenu === 'basic'">
+              <h2 class="section-title">基础</h2>
+
+              <div class="setting-group">
+                <h3 class="group-title">系统 Logo</h3>
+                <div class="basic-upload">
+                  <img v-if="siteStore.logoUrl" :src="siteStore.logoUrl" class="basic-logo-preview" alt="logo" />
+                  <span v-else class="basic-logo-placeholder">＋</span>
+                  <input type="file" accept="image/*" class="basic-logo-file" @change="onBasicLogoChange" />
+                </div>
+                <p class="desc-text">上传的 Logo 将替换系统全局左上角图标；该设置与“综合服务-站点设置”共用同一份数据，两处实时同步。</p>
+              </div>
+
+              <div class="setting-group">
+                <h3 class="group-title">浏览器标题</h3>
+                <div class="site-input-wrap">
+                  <input
+                    v-model="siteStore.title"
+                    type="text"
+                    class="site-input"
+                    placeholder="请输入系统标题（浏览器标签页与页面标题）"
+                    @blur="onBasicTitleBlur"
+                  />
+                  <!-- 提示图标：悬停显示用途说明 -->
+                  <span class="site-tip" data-tip="定义整个系统的浏览器标题（标签页标题）与页面主标题，失焦后自动保存并全局即时生效。"></span>
+                </div>
+                <p class="desc-text">用于浏览器标签页标题与侧栏 / 顶栏页面标题。</p>
+              </div>
+
+              <div class="setting-group">
+                <h3 class="group-title">加载中的文字</h3>
+                <div class="site-input-wrap">
+                  <input
+                    v-model="siteStore.loadingText"
+                    type="text"
+                    class="site-input"
+                    placeholder="请输入刷新 / 加载页显示的文字"
+                    @blur="onBasicLoadingBlur"
+                  />
+                  <span class="site-tip" data-tip="定义刷新 / 加载页面时显示的主文字，保存后即时生效，仅展示你配置的文字，无切换闪烁。"></span>
+                </div>
+                <p class="desc-text">刷新 / 首屏加载页的主文字，保存后即时生效，无切换闪烁。</p>
+              </div>
+            </template>
+
+            <!-- ============================================================
+                 【悬浮】菜单内容 - 增删改查表格 + 新建/编辑表单弹窗
+                 ============================================================ -->
+            <template v-if="activeMenu === 'float'">
+              <h2 class="section-title">悬浮</h2>
+              <div class="float-page">
+                <div class="float-tip">
+                  在此处可创建多条悬浮组件配置，每条配置决定一组浮动按钮的样式、位置、生效页面与内容来源。
+                  启用的配置会实时在对应页面渲染，支持移动、隐藏、点击跳转。
+                </div>
+                <FloatWidgetTable @create="openFloatCreate" @edit="openFloatEdit" />
+                <FloatWidgetForm
+                  v-model:visible="floatFormVisible"
+                  :config="floatEditingConfig"
+                  @submit="onFloatSubmit"
+                />
+              </div>
+            </template>
+
+            <!-- ============================================================
+                 【右键菜单】菜单内容 - 增删改查表格 + 新建/编辑表单弹窗
+                 ============================================================ -->
+            <template v-if="activeMenu === 'contextMenu'">
+              <h2 class="section-title">右键菜单</h2>
+              <div class="float-page">
+                <div class="float-tip">
+                  在此处可创建多条右键菜单配置，每条配置决定一组右键菜单的生效页面与内容来源。
+                  启用的配置会实时在对应页面右键时渲染，支持默认功能项（主页/刷新/前进等）与自定义跳转。
+                </div>
+                <ContextMenuTable @create="openContextCreate" @edit="openContextEdit" />
+                <ContextMenuForm
+                  v-model:visible="contextFormVisible"
+                  :config="contextEditingConfig"
+                  @submit="onContextSubmit"
+                />
+              </div>
+            </template>
+
+            <!-- ============================================================
+                 /personal/setting 迁移菜单：复用 personal_setting/modules 现成组件（单源维护，原页保留）
+                 ============================================================ -->
+            <template v-if="isPsMenu">
+              <h2 class="section-title">{{ psActiveTitle }}</h2>
+              <component :is="psModuleMap[activeMenu.slice(3)]" :key="activeMenu" />
+            </template>
+          </div>
+        </main>
+      </div>
+
+      <!-- 安全手机 / 安全邮箱 修改弹窗 -->
+      <div v-if="modifier.visible" class="acc-modal-mask" @click.self="modifier.visible = false">
+        <div class="acc-modal">
+          <div class="acc-modal__head">
+            <h3>修改{{ modifier.type === 'phone' ? '安全手机' : '安全邮箱' }}</h3>
+            <button type="button" class="acc-modal__close" @click="modifier.visible = false">✕</button>
+          </div>
+          <div class="acc-modal__body">
+            <div class="pwd-field">
+              <span class="pwd-label">新{{ modifier.type === 'phone' ? '手机号' : '邮箱' }}</span>
+              <div class="pwd-input-wrap">
+                <input
+                  v-model="modifier.value"
+                  :type="modifier.type === 'email' ? 'email' : 'tel'"
+                  class="site-input"
+                  :placeholder="modifier.type === 'phone' ? '请输入新手机号' : '请输入新邮箱'"
+                />
+              </div>
+            </div>
+            <p class="desc-text">{{ modifier.type === 'phone' ? '修改后需通过新手机号验证（前端演示）' : '修改后需通过新邮箱验证（前端演示）' }}</p>
+          </div>
+          <div class="acc-modal__foot">
+            <button type="button" class="acc-btn acc-btn--ghost" @click="modifier.visible = false">取消</button>
+            <button type="button" class="acc-btn acc-btn--primary" @click="submitModifier">保存</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, reactive, computed, onMounted, defineAsyncComponent, type Component } from 'vue'
+import FloatWidgetTable from '@/views/_common/float-widget/modules/float-widget-table.vue'
+import FloatWidgetForm from '@/views/_common/float-widget/modules/float-widget-form.vue'
+import { saveConfig, initFloatWidgetConfig } from '@/views/_common/float-widget/modules/float-widget-storage'
+import type { FloatWidgetConfig } from '@/views/_common/float-widget/modules/float-widget-types'
+// 20260818-右键菜单：独立模块（由悬浮组件复制而来），配置端接入
+import ContextMenuTable from '@/views/_common/context-menu/modules/context-menu-table.vue'
+import ContextMenuForm from '@/views/_common/context-menu/modules/context-menu-form.vue'
+import { saveConfig as saveContextMenuConfig, initContextMenuConfig } from '@/views/_common/context-menu/modules/context-menu-storage'
+import type { ContextMenuConfig } from '@/views/_common/context-menu/modules/context-menu-types'
+import { useMessage } from 'naive-ui'
+import ImSettings from './components/im-settings.vue'
+import WorkbenchSettings from './components/workbench-settings.vue'
+// 20260819-基础：站点设置复用同一 site-settings store，与"综合服务-站点设置"成为同一设置的两个入口
+import { useSiteSettingsStore } from '@/store/modules/site-settings'
+// 20260819-账号与安全：使用登录用户真实数据（昵称/账号/手机号/邮箱）
+import { useUserStore } from '@/store'
+// SSO 登录用户源，与 userInfo.user 字段互补（RuoYi: nickName/userName/phonenumber/email；SSO: name/username/avatar/phone）
+import { getLoginUser } from '@/utils/sso'
+// 20260821-通知设置：通过后端 API 持久化，不再使用 localStorage
+import { fetchUserConfig, saveUserConfig, ConfigType } from '@/service/api/system/user-config'
+// 20260822-账号与安全：修改密码/资料/设备管理通过后端 API 持久化
+import { fetchUpdateUserPassword, fetchUpdateUserProfile } from '@/service/api/system/user'
+import { fetchGetOnlineDeviceList, fetchKickOutCurrentDevice } from '@/service/api/monitor/online'
+
+// 站点基础设置 store（系统标题 / 加载文字 / Logo），修改即时持久化并全局生效
+const siteStore = useSiteSettingsStore()
+
+// 当前登录用户信息：合并 RuoYi userInfo.user 与 SSO sso_user，两者互补取真
+const userStore = useUserStore()
+const currentUserInfo = computed<Record<string, any>>(() => {
+  const u = userStore.userInfo?.user || {}
+  return { ...(getLoginUser() || {}), ...u }
+})
+const accName = computed(
+  () => currentUserInfo.value.nickName || currentUserInfo.value.name || currentUserInfo.value.userName || currentUserInfo.value.username || '用户'
+)
+const accUserName = computed(() => currentUserInfo.value.userName || currentUserInfo.value.username || accName.value)
+const accPhone = computed(() => currentUserInfo.value.phonenumber || currentUserInfo.value.phone || '')
+const accEmail = computed(() => currentUserInfo.value.email || '')
+/** 手机号脱敏：138****8888 */
+const maskedPhone = computed(() => (accPhone.value ? accPhone.value.replace(/^(\d{3})\d+(\d{4})$/, '$1****$2') : ''))
+/** 邮箱脱敏：l***m@tencent.com */
+const maskedEmail = computed(() => {
+  if (!accEmail.value) return ''
+  const [name, domain] = accEmail.value.split('@')
+  if (!name || !domain) return accEmail.value
+  return `${name.charAt(0)}***${name.slice(-1)}@${domain}`
+})
+
+// 左侧菜单激活项（默认基础设置分组）
+const activeMenu = ref('basic')
+
+// 20260817-悬浮组件 CRUD：表单弹窗控制
+const floatFormVisible = ref(false)
+const floatEditingConfig = ref<FloatWidgetConfig | null>(null)
+const floatIsCreating = ref(false)
+// 20260818-右键菜单 CRUD：表单弹窗控制
+const contextFormVisible = ref(false)
+const contextEditingConfig = ref<ContextMenuConfig | null>(null)
+const contextIsCreating = ref(false)
+const message = useMessage()
+
+/** 打开新建 */
+function openFloatCreate() {
+  floatEditingConfig.value = null
+  floatIsCreating.value = true
+  floatFormVisible.value = true
+}
+
+/** 打开编辑 */
+function openFloatEdit(cfg: FloatWidgetConfig) {
+  floatEditingConfig.value = cfg
+  floatIsCreating.value = false
+  floatFormVisible.value = true
+}
+
+/** 提交 */
+async function onFloatSubmit(cfg: FloatWidgetConfig) {
+  await saveConfig(cfg)
+  message.success(floatIsCreating.value ? '已新建' : '已保存')
+}
+
+/** 打开右键菜单新建 */
+function openContextCreate() {
+  contextEditingConfig.value = null
+  contextIsCreating.value = true
+  contextFormVisible.value = true
+}
+
+/** 打开右键菜单编辑 */
+function openContextEdit(cfg: ContextMenuConfig) {
+  contextEditingConfig.value = cfg
+  contextIsCreating.value = false
+  contextFormVisible.value = true
+}
+
+/** 右键菜单提交 */
+async function onContextSubmit(cfg: ContextMenuConfig) {
+  await saveContextMenuConfig(cfg)
+  message.success(contextIsCreating.value ? '已新建' : '已保存')
+}
+
+/* ================= 【基础】站点设置处理 ================= */
+
+/** 浏览器标题失焦保存（空值回退默认），并即时应用到 document.title */
+function onBasicTitleBlur() {
+  siteStore.setTitle(siteStore.title.trim() || '思软OA办公系统')
+}
+
+/** 加载文字失焦保存（空值回退默认），并即时应用到 Loading 屏 */
+function onBasicLoadingBlur() {
+  siteStore.setLoadingText(siteStore.loadingText.trim() || '正在加载应用')
+}
+
+/** 选择 Logo 图片：读取为 DataURL 立即设置并持久化，全局顶部 Logo 即时替换 */
+function onBasicLogoChange(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+  const reader = new FileReader()
+  reader.onload = () => {
+    siteStore.setLogoUrl(String(reader.result || ''))
+  }
+  reader.readAsDataURL(file)
+}
+
+/* ================= 【账号与安全】处理 ================= */
+
+/** 修改密码表单（原密码 / 新密码 / 确认密码） */
+const account = reactive({ oldPwd: '', newPwd: '', confirmPwd: '' })
+/** 各密码输入框明文/密文显示开关 */
+const accShow = reactive({ old: false, newPwd: false, confirm: false })
+
+/** 密码强度计算：按长度 + 字母数字混合分级，返回 0-3 */
+const pwdStrength = computed(() => {
+  const v = account.newPwd
+  let level = 0
+  if (/[A-Za-z]/.test(v) && /\d/.test(v)) level++
+  if (v.length >= 8) level++
+  if (v.length >= 12 && /[^A-Za-z0-9]/.test(v)) level++
+  const label = ['密码较弱', '密码一般', '密码良好', '密码很强'][level]
+  return { level, label }
+})
+
+/** 在线设备记录 */
+interface LoginDevice {
+  tokenId: string;
+  device: string;
+  browser: string;
+  os: string;
+  location: string;
+  ip: string;
+  time: string;
+  current: boolean;
+}
+const loginRecords = ref<LoginDevice[]>([])
+
+/** 账号保护开关（默认关闭，使用后端持久化） */
+const twoFactor = ref(false)
+const loginNotify = ref(true)
+const newDeviceGuard = ref(true)
+/** 账号保护配置是否已加载 */
+let accountProtectLoaded = false
+
+/** 修改密码校验并提交到后端 */
+async function changePassword() {
+  if (!account.oldPwd) return message.warning('请输入原密码')
+  if (!/^(?=.*[A-Za-z])(?=.*\d)[\S]{8,20}$/.test(account.newPwd))
+    return message.warning('新密码须为 8-20 位且同时包含字母和数字')
+  if (account.newPwd !== account.confirmPwd) return message.warning('两次输入的新密码不一致')
+  try {
+    const { error } = await fetchUpdateUserPassword({ oldPassword: account.oldPwd, newPassword: account.newPwd })
+    if (error) throw error
+    message.success('登录密码已更新')
+    account.oldPwd = account.newPwd = account.confirmPwd = ''
+  } catch (err: any) {
+    message.error(err?.msg || '密码修改失败，请重试')
+  }
+}
+
+/** 安全手机 / 邮箱修改弹窗（type: 'phone' | 'email'） */
+const modifier = reactive({ type: 'phone' as 'phone' | 'email', visible: false, value: '' })
+function openModifier(type: 'phone' | 'email') {
+  modifier.type = type
+  modifier.value = type === 'phone' ? accPhone.value : accEmail.value
+  modifier.visible = true
+}
+/** 提交修改手机/邮箱到后端 */
+async function submitModifier() {
+  if (!modifier.value.trim()) return message.warning(`请输入新的${modifier.type === 'phone' ? '手机号' : '邮箱'}`)
+  try {
+    const payload: Record<string, string> = {}
+    if (modifier.type === 'phone') {
+      payload.phonenumber = modifier.value.trim()
+    } else {
+      payload.email = modifier.value.trim()
+    }
+    const { error } = await fetchUpdateUserProfile(payload as any)
+    if (error) throw error
+    message.success(`${modifier.type === 'phone' ? '安全手机' : '安全邮箱'}已更新`)
+    modifier.visible = false
+    message.info('部分信息需要在下次登录后刷新')
+  } catch (err: any) {
+    message.error(err?.msg || `${modifier.type === 'phone' ? '手机号' : '邮箱'}修改失败，请重试`)
+  }
+}
+
+/** 下线单台设备 */
+async function logoutDevice(tokenId: string) {
+  try {
+    const { error } = await fetchKickOutCurrentDevice(tokenId)
+    if (error) throw error
+    loginRecords.value = loginRecords.value.filter(r => r.tokenId !== tokenId)
+    message.success('该设备已下线')
+  } catch (err: any) {
+    message.error(err?.msg || '设备下线失败')
+  }
+}
+
+/** 退出其他所有设备（保留当前设备） */
+async function logoutOthers() {
+  const others = loginRecords.value.filter(r => !r.current)
+  if (others.length === 0) {
+    message.info('没有其他在线设备')
+    return
+  }
+  try {
+    for (const rec of others) {
+      await fetchKickOutCurrentDevice(rec.tokenId)
+    }
+    loginRecords.value = loginRecords.value.filter(r => r.current)
+    message.success('已退出其他所有设备')
+  } catch (err: any) {
+    message.error(err?.msg || '退出设备失败')
+  }
+}
+
+/* ================= 【账号与安全】加载设备列表 & 账号保护持久化 ================= */
+
+/** 从后端加载在线设备列表 */
+async function loadOnlineDevices() {
+  try {
+    const { data, error } = await fetchGetOnlineDeviceList()
+    if (error) throw error
+    // 后端返回分页结构 { rows, total }，实际设备列表在 rows 中
+    const rows = data?.rows || data
+    if (Array.isArray(rows)) {
+      // 从 localStorage 获取当前 tokenId，用于标记当前设备
+      let currentToken = ''
+      try {
+        currentToken = localStorage.getItem('token') || ''
+      } catch {
+        // 忽略
+      }
+      loginRecords.value = rows.map((item: any) => ({
+        tokenId: item.tokenId || '',
+        device: `${item.browser || ''} · ${item.os || ''}`,
+        browser: item.browser || '',
+        os: item.os || '',
+        location: item.loginLocation || '',
+        ip: item.ipaddr || '',
+        time: item.loginTime || '',
+        current: item.tokenId === currentToken
+      }))
+    }
+  } catch {
+    // 加载失败，使用空列表
+    loginRecords.value = []
+  }
+}
+
+/** 从后端加载账号保护设置 */
+async function loadAccountProtectSettings() {
+  if (accountProtectLoaded) return
+  accountProtectLoaded = true
+  try {
+    const json = await fetchUserConfig(ConfigType.ACCOUNT)
+    if (json) {
+      const data = JSON.parse(json)
+      if (typeof data.twoFactor === 'boolean') twoFactor.value = data.twoFactor
+      if (typeof data.loginNotify === 'boolean') loginNotify.value = data.loginNotify
+      if (typeof data.newDeviceGuard === 'boolean') newDeviceGuard.value = data.newDeviceGuard
+    }
+  } catch {
+    // 加载失败使用默认值
+  }
+}
+
+/** 持久化账号保护设置到后端 */
+async function persistAccountProtectSettings() {
+  try {
+    await saveUserConfig(ConfigType.ACCOUNT, JSON.stringify({
+      twoFactor: twoFactor.value,
+      loginNotify: loginNotify.value,
+      newDeviceGuard: newDeviceGuard.value
+    }))
+  } catch {
+    // 静默
+  }
+}
+
+/** 切换账号保护开关并持久化 */
+function toggleAccountProtect(key: 'twoFactor' | 'loginNotify' | 'newDeviceGuard') {
+  const target = { twoFactor, loginNotify, newDeviceGuard }[key]
+  target.value = !target.value
+  persistAccountProtectSettings()
+}
+
+/* ================= 【通知】渠道开关 ================= */
+
+/** 通知渠道（IM通知 / 短信通知 / 内部消息），默认全部开启 */
+const notifyChannels = reactive({ im: true, sms: true, msg: true })
+/** 渠道中文名，用于操作反馈 */
+const CHANNEL_NAMES = { im: 'IM通知', sms: '短信通知', msg: '内部消息' } as const
+
+/** 通知设置是否已加载 */
+let notifLoaded = false
+
+/** 从后端加载通知设置 */
+async function loadNotificationSettings() {
+  if (notifLoaded) return
+  notifLoaded = true
+  try {
+    const json = await fetchUserConfig(ConfigType.NOTIFICATION)
+    if (json) {
+      const data = JSON.parse(json)
+      if (typeof data.im === 'boolean') notifyChannels.im = data.im
+      if (typeof data.sms === 'boolean') notifyChannels.sms = data.sms
+      if (typeof data.msg === 'boolean') notifyChannels.msg = data.msg
+    }
+  } catch {
+    // 加载失败使用默认值
+  }
+}
+
+/** 持久化通知设置到后端 */
+async function persistNotificationSettings() {
+  try {
+    await saveUserConfig(ConfigType.NOTIFICATION, JSON.stringify({ ...notifyChannels }))
+  } catch {
+    // 静默
+  }
+}
+
+/** 切换指定通知渠道开关并给出响应 */
+function toggleChannel(key: keyof typeof notifyChannels) {
+  notifyChannels[key] = !notifyChannels[key]
+  message.success(`${CHANNEL_NAMES[key]}已${notifyChannels[key] ? '开启' : '关闭'}`)
+  persistNotificationSettings()
+}
+
+onMounted(() => {
+  loadNotificationSettings()
+  initFloatWidgetConfig()
+  initContextMenuConfig()
+  // 20260822-账号与安全：从后端加载在线设备列表和账号保护设置
+  loadOnlineDevices()
+  loadAccountProtectSettings()
+})
+
+// ============================================================
+// 20260820-迁移 /personal/setting 的配置到本页（保留原页不变，与其共用模块组件，单源维护）。
+// 为避免与 /svc/basic 已有菜单 key 冲突（如“通知”），统一给迁移菜单加 "ps:" 前缀。
+// ============================================================
+const PS_ICON =
+  '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M1 14h6"/><path d="M9 8h6"/><path d="M17 16h6"/></svg>'
+
+/** /personal/setting 的菜单项（key 为模块组件键，name 为展示名） */
+const PS_MENUS = [
+  { key: 'system', name: '系统设置' },
+  { key: 'process', name: '流程相关' },
+  { key: 'flowSetting', name: '个人流程设置' },
+  { key: 'style', name: '样式相关' },
+  { key: 'business', name: '业务配置' },
+  { key: 'appClassify', name: '应用分类设置' },
+  { key: 'addBusiness', name: '业务新建入口设置' },
+  { key: 'deviceLicense', name: '设备使用许可' },
+  { key: 'addressConfig', name: '通讯录权限' },
+  { key: 'imSettings', name: 'IM配置' },
+  { key: 'serviceConfig', name: '业务配置服务' },
+  { key: 'faApp', name: 'FaApp设置' },
+  { key: 'departmentSetting', name: '部门配置' },
+  { key: 'helperConfig', name: '小助手配置' },
+  { key: 'prologue', name: '开场白设置' },
+  { key: 'chatReply', name: '聊天回复设置' },
+  { key: 'chatLog', name: '聊天记录设置' }
+] as const
+
+/** /personal/setting 各模块组件懒加载（key → 组件），与 /personal/setting 共用同一份源码 */
+const psModuleMap: Record<string, Component> = {
+  system: defineAsyncComponent(() => import('@/views/_business/personal_setting/modules/system-setting.vue')),
+  process: defineAsyncComponent(() => import('@/views/_business/personal_setting/modules/process-setting.vue')),
+  flowSetting: defineAsyncComponent(() => import('@/views/_business/personal_setting/modules/flow-setting.vue')),
+  style: defineAsyncComponent(() => import('@/views/_business/personal_setting/modules/style-setting.vue')),
+  business: defineAsyncComponent(() => import('@/views/_business/personal_setting/modules/business-setting.vue')),
+  appClassify: defineAsyncComponent(() => import('@/views/_business/personal_setting/modules/app-classify-setting.vue')),
+  addBusiness: defineAsyncComponent(() => import('@/views/_business/personal_setting/modules/add-business-setting.vue')),
+  deviceLicense: defineAsyncComponent(() => import('@/views/_business/personal_setting/modules/device-license-setting.vue')),
+  addressConfig: defineAsyncComponent(() => import('@/views/_business/personal_setting/modules/address-config-setting.vue')),
+  imSettings: defineAsyncComponent(() => import('@/views/_business/personal_setting/modules/im-settings-setting.vue')),
+  serviceConfig: defineAsyncComponent(() => import('@/views/_business/personal_setting/modules/service-config-setting.vue')),
+  faApp: defineAsyncComponent(() => import('@/views/_business/personal_setting/modules/fa-app-setting.vue')),
+  departmentSetting: defineAsyncComponent(() => import('@/views/_business/personal_setting/modules/department-setting.vue')),
+  helperConfig: defineAsyncComponent(() => import('@/views/_business/personal_setting/modules/helper-config-setting.vue')),
+  prologue: defineAsyncComponent(() => import('@/views/_business/personal_setting/modules/prologue-setting.vue')),
+  chatReply: defineAsyncComponent(() => import('@/views/_business/personal_setting/modules/chat-reply-setting.vue')),
+  chatLog: defineAsyncComponent(() => import('@/views/_business/personal_setting/modules/chat-log-setting.vue'))
+}
+
+/** 判断当前是否处于 /personal/setting 迁移菜单 */
+const isPsMenu = computed(() => activeMenu.value.startsWith('ps:'))
+/** 当前迁移菜单的展示标题 */
+const psActiveTitle = computed(() => {
+  const key = activeMenu.value.slice(3)
+  return PS_MENUS.find(item => item.key === key)?.name || ''
+})
+
+// 菜单列表
+const menuList = [
+  // 20260819-基础：站点基础设置（系统Logo / 浏览器标题 / 加载中的文字），与“综合服务-站点设置”共用同一份数据
+  { key: 'basic', name: '基础', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>' },
+  { key: 'account', name: '账号与安全', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>' },
+  // 20260819-IM设置：原 /im/settings 页面功能迁移至此（组件 im-settings.vue 复用，单源维护）
+  { key: 'im', name: 'IM设置', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>' },
+  { key: 'notification', name: '通知', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>' },
+  // 20260817-悬浮组件：在左侧菜单中新增"悬浮"菜单项，点击后右侧显示增删改查表格
+  { key: 'float', name: '悬浮', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9h6v6H9z"/><path d="M9 1v3"/><path d="M15 1v3"/><path d="M9 20v3"/><path d="M15 20v3"/><path d="M20 9h3"/><path d="M20 14h3"/><path d="M1 9h3"/><path d="M1 14h3"/></svg>' },
+  // 20260818-右键菜单：在左侧菜单中新增"右键菜单"菜单项（独立模块，由悬浮组件复制而来）
+  { key: 'contextMenu', name: '右键菜单', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/><path d="M9 9h12"/></svg>' },
+  // 20260819-工作台设置：控制 /wecom/workbench 各卡片是否显示
+  { key: 'workbench', name: '工作台设置', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>' },
+  { key: 'lab', name: '实验室', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 2v7.31"/><path d="M14 9.3V2"/><path d="M7 16h10"/><path d="M9 2h6"/><path d="M8.5 16a5.5 5.5 0 0 1-5.5-5.5C3 8.76 7 6.69 9 7v2.19L4.22 17A2 2 0 0 0 6 20h12a2 2 0 0 0 1.78-2.94L15 9.19V7c2 .69 6 2.76 6 3.5a5.5 5.5 0 0 1-5.5 5.5z"/></svg>' },
+  { key: 'about', name: '关于系统 1.0.0', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>' },
+  // 20260820-来自 /personal/setting 的全部配置（key 加 ps: 前缀避免冲突，右侧复用其 modules 组件）
+  ...PS_MENUS.map(item => ({ key: `ps:${item.key}`, name: item.name, icon: PS_ICON }))
+]
+
+</script>
+
+<style scoped>
+.settings-app {
+  /* 全屏占满视口：BlankLayout 外层高度 100%，这里把宽度+高度都锁死到视口尺寸 */
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  background: #ffffff;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Microsoft YaHei", sans-serif;
+  overflow: hidden;
+
+  /* 20260812-主题色联动：把根 --primary-color（空格分隔的 rgb 三元组，如 "22 93 255"）派发给整个设置页子树。
+     当前 --primary-color 默认蓝 → 选中菜单项显示 #e8f0ff 浅蓝底 + #0066ff 蓝字；
+     当用户在主题抽屉换品牌色时（如绿/紫/橙），theme store 会把 :root 的 --primary-color 更新，
+     页面内所有 var(--app-primary*) 会自动继承新颜色，从而 li.active 背景/文字/图标都会同步改变。
+     为避免"写 rgba(var(--pc), 0.10)"造成语法错（项目里 --pc 是空格分隔，须用 level4 斜杠语法），
+     这里同时给 color-mix 回退 + rgb( / 10% ) 双层，保证浅底永不消失。 */
+  --app-primary:        rgb(var(--primary-color, 22 93 255));
+  --app-primary-soft:   color-mix(in srgb, rgb(var(--primary-color, 22 93 255)) 10%, #ffffff); /* fb */
+  --app-primary-soft-alpha: rgb(var(--primary-color, 22 93 255) / 10%);                        /* 覆盖写 */
+}
+
+/* 窗口容器 — 全屏版：取消圆角/阴影/最大宽高限制，直接撑满 .settings-app */
+.settings-window {
+  width: 100%;
+  height: 100%;
+  background: #ffffff;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 顶部标题栏 — 全屏版：加高、加粗字重，左侧对齐（更贴合 macOS 系统偏好设置/企业微信设置风格）*/
+.window-header {
+  height: 60px;
+  padding: 0 28px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  position: relative;
+  background: #f7f7fa;
+  border-bottom: 1px solid #e5e5ea;
+  flex-shrink: 0;
+}
+.window-header .title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #1d1d1f;
+  letter-spacing: 0.2px;
+}
+
+/* 主体内容 */
+.settings-body {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* 侧边栏 — 全屏版：加宽到 248px，菜单行高加大，视觉密度更舒展 */
+.sidebar {
+  width: 248px;
+  background: #f7f7fa;
+  border-right: 1px solid #e5e5ea;
+  padding: 16px 0;
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+.menu-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.menu-list li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 18px;
+  margin: 3px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 14.5px;
+  color: #1d1d1f;
+  transition: all 0.2s ease;
+  /* SVG 用 stroke="currentColor"，这里把 color 继承到 .menu-icon → .menu-text → svg，
+     主题色一改，图标和文字立即同步变色，无需给 svg 单独写样式。 */
+}
+.menu-list li:hover {
+  background: #ececf1;
+}
+.menu-list li.active {
+  /* 20260812-主题色联动：选中态 浅底 + 文字/图标 都跟随主题。
+     color-mix 兜底 + level4 斜杠透明写法双层保证，避免旧 rgba 语法被浏览器丢弃导致"浅底消失" */
+  background: var(--app-primary-soft);
+  background: var(--app-primary-soft-alpha);
+  color: var(--app-primary);
+  font-weight: 500;
+}
+/* 专门让 menu-icon 的 currentColor 也继承 li 的 color（svg stroke=currentColor 就用父 span.color）*/
+.menu-list li.active .menu-icon,
+.menu-list li.active .menu-text {
+  color: inherit;
+}
+.menu-icon {
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* 显式继承父级 color（默认已继承，这里写死确保 svg currentColor 拿到正确值） */
+  color: inherit;
+}
+.menu-icon svg {
+  display: block;
+  /* stroke=currentColor 已在内联 SVG 上，只要父级 color 是主题色，svg 就同步 */
+  color: inherit;
+}
+
+/* 右侧内容区 — 全屏版：内容最大宽度拉宽，左右留白均匀，适配 2K/4K 大屏 */
+.content-area {
+  flex: 1;
+  overflow-y: auto;
+  background: #ffffff;
+  min-width: 0;
+}
+.content-inner {
+  padding: 32px 56px 56px;
+  max-width: 960px;
+  margin: 0 auto;
+}
+.section-title {
+  font-size: 26px;
+  font-weight: 700;
+  color: #1d1d1f;
+  margin: 0 0 28px;
+  letter-spacing: 0.2px;
+}
+
+/* =============================================================
+ * 20260817-悬浮组件菜单页（增删改查表格容器）
+ * ============================================================= */
+.float-page {
+  display: flex;
+  flex-direction: column;
+}
+.float-tip {
+  background: #f6f8fa;
+  border: 1px solid #e5e9f0;
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-size: 13px;
+  color: #4a5568;
+  line-height: 1.6;
+  margin-bottom: 18px;
+}
+
+/* 设置分组 */
+.setting-group {
+  margin-bottom: 36px;
+  padding-bottom: 28px;
+  border-bottom: 1px solid #f0f0f5;
+}
+.setting-group:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+.group-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #1d1d1f;
+  margin: 0 0 18px;
+  letter-spacing: 0.2px;
+}
+
+/* 复选框行 */
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  margin-bottom: 6px;
+}
+.label-text {
+  font-size: 14px;
+  color: #1d1d1f;
+}
+.info-icon {
+  font-size: 14px;
+  color: #86868b;
+  margin-left: 4px;
+}
+.desc-text {
+  font-size: 12px;
+  color: #86868b;
+  margin-left: 26px;
+  margin-bottom: 16px;
+  line-height: 1.5;
+}
+
+/* 自定义复选框 */
+.custom-checkbox {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid #d2d2d7;
+  border-radius: 4px;
+  background: #fff;
+  cursor: pointer;
+  position: relative;
+  transition: all 0.2s;
+}
+.custom-checkbox:checked {
+  background: #0066ff;
+  border-color: #0066ff;
+}
+.custom-checkbox:checked::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 2px;
+  width: 5px;
+  height: 9px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+/* 自定义单选框 */
+.custom-radio {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid #d2d2d7;
+  border-radius: 50%;
+  background: #fff;
+  cursor: pointer;
+  position: relative;
+  transition: all 0.2s;
+}
+.custom-radio:checked {
+  border-color: #0066ff;
+}
+.custom-radio:checked::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #0066ff;
+}
+
+/* 主题选择卡片 */
+.theme-select-row {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 16px;
+  margin-left: 26px;
+}
+.theme-card {
+  flex: 1;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+.theme-preview {
+  width: 100%;
+  height: 80px;
+  border-radius: 8px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 2px solid transparent;
+  transition: all 0.2s;
+}
+.theme-card input:checked + .theme-preview {
+  border-color: #0066ff;
+}
+.theme-preview.light {
+  background: #f5f5f7;
+}
+.theme-preview.dark {
+  background: #1d1d1f;
+}
+.preview-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #d2d2d7;
+}
+.preview-line {
+  height: 10px;
+  border-radius: 5px;
+  background: #e5e5ea;
+}
+.preview-line.long {
+  width: 70%;
+}
+.preview-bar {
+  height: 20px;
+  border-radius: 6px;
+  background: #0066ff;
+  margin-top: auto;
+}
+.theme-name {
+  font-size: 13px;
+  color: #1d1d1f;
+  margin-left: 4px;
+}
+
+/* 主题色选择器 */
+.color-picker {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+.color-dot {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  cursor: pointer;
+  border: 3px solid transparent;
+  transition: all 0.2s;
+  position: relative;
+}
+.color-dot.active {
+  border-color: #ffffff;
+  box-shadow: 0 0 0 2px #0066ff;
+}
+.color-name {
+  font-size: 12px;
+  color: #86868b;
+  margin-left: 4px;
+}
+
+/* 布局选择 */
+.layout-select-row {
+  display: flex;
+  gap: 20px;
+}
+.layout-card {
+  flex: 1;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.layout-preview {
+  width: 100%;
+  height: 90px;
+  border-radius: 8px;
+  border: 1px solid #e5e5ea;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: all 0.2s;
+}
+.layout-card input:checked + .layout-preview {
+  border-color: #0066ff;
+  background: #f5f9ff;
+}
+.chat-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #e5e5ea;
+}
+.chat-line {
+  height: 12px;
+  border-radius: 6px;
+  background: #e8f0ff;
+}
+.chat-line.short {
+  width: 40%;
+}
+.chat-line.long {
+  width: 70%;
+}
+.chat-line.long.right {
+  align-self: flex-end;
+}
+.layout-name {
+  font-size: 13px;
+  color: #1d1d1f;
+  margin-left: 4px;
+}
+
+/* 下拉选择器 */
+.native-select {
+  width: 100%;
+  max-width: 320px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid #d2d2d7;
+  border-radius: 8px;
+  font-size: 14px;
+  color: #1d1d1f;
+  background: #fff;
+  cursor: pointer;
+  outline: none;
+  transition: all 0.2s;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2386868b' stroke-width='2'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px;
+  padding-right: 36px;
+}
+.native-select:focus {
+  border-color: #0066ff;
+  box-shadow: 0 0 0 4px rgba(0, 102, 255, 0.1);
+}
+
+/* 名片预览 */
+.card-preview-row {
+  display: flex;
+  gap: 20px;
+}
+.card-item {
+  flex: 1;
+  max-width: 200px;
+  padding: 16px;
+  border: 1px solid #e5e5ea;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.card-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ffb199, #ff6a88);
+}
+.card-line {
+  height: 10px;
+  border-radius: 5px;
+  background: #e5e5ea;
+}
+.card-line.name {
+  width: 60%;
+  background: #d2d2d7;
+}
+.card-line.desc {
+  width: 80%;
+}
+
+/* 【基础】菜单：Logo 上传 + 文本输入框 */
+.basic-upload {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed #d2d2d7;
+  border-radius: 12px;
+  overflow: hidden;
+  cursor: pointer;
+  background: #fafafa;
+  transition: border-color 0.2s;
+}
+.basic-upload:hover {
+  border-color: #0066ff;
+}
+.basic-logo-preview {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.basic-logo-placeholder {
+  font-size: 34px;
+  line-height: 1;
+  color: #c0c4cc;
+}
+.basic-logo-file {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.site-input {
+  width: 100%;
+  max-width: 420px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid #d2d2d7;
+  border-radius: 8px;
+  font-size: 14px;
+  color: #1d1d1f;
+  background: #fff;
+  outline: none;
+  transition: all 0.2s;
+}
+.site-input:focus {
+  border-color: #0066ff;
+  box-shadow: 0 0 0 4px rgba(0, 102, 255, 0.1);
+}
+
+/* 输入行：输入框 + 右侧提示图标 */
+.site-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 460px;
+}
+.site-input-wrap .site-input {
+  flex: 1;
+  max-width: 100%;
+}
+/* 感叹号提示图标 */
+.site-tip {
+  position: relative;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #0066ff;
+  cursor: help;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.site-tip::before {
+  content: '?';
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  color: #fff;
+}
+/* 气泡：宽度放大、相对图标水平居中 */
+.site-tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 300px;
+  padding: 10px 12px;
+  background: #fff;
+  border: 1px solid #e3e5e8;
+  border-radius: 8px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.1);
+  font-size: 13px;
+  line-height: 1.7;
+  color: #333;
+  text-align: left;
+  white-space: normal;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.18s ease, visibility 0.18s ease;
+  z-index: 20;
+}
+.site-tip:hover::after {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* ================= 【账号与安全】样式 ================= */
+
+/* 账户区整体压缩间距，尽量一屏展示、减少滚动 */
+.acc-group {
+  margin-bottom: 18px;
+}
+.acc-group .group-title {
+  margin-bottom: 12px;
+}
+
+/* 三密码输入框一行展示 */
+.pwd-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  max-width: 720px;
+}
+.pwd-grid .pwd-field {
+  margin-bottom: 0;
+}
+.pwd-grid .site-input {
+  width: 100%;
+  max-width: none;
+}
+.acc-save {
+  margin-top: 12px;
+}
+
+/* 账号保护：三开关一行并排 */
+.acc-protect {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 30px;
+  max-width: 720px;
+}
+.acc-protect .acc-line {
+  border-bottom: none;
+  padding: 0;
+  justify-content: space-between;
+}
+.acc-protect .acc-line-label {
+  width: auto;
+}
+.acc-group .acc-line {
+  max-width: 720px;
+}
+
+/* 当前账号卡片 */
+.account-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.acc-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #0e42d2, #3b6fe0);
+  color: #fff;
+  font-size: 24px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.acc-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.acc-name {
+  font-size: 17px;
+  font-weight: 600;
+  color: #1d1d1f;
+}
+.acc-id {
+  font-size: 13px;
+  color: #8a8f99;
+}
+
+/* 密码 / 常规输入行 */
+.pwd-field {
+  margin-bottom: 12px;
+  max-width: 460px;
+}
+.pwd-label {
+  display: block;
+  font-size: 13px;
+  color: #666;
+  margin-bottom: 6px;
+}
+.pwd-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.pwd-input-wrap .site-input {
+  padding-right: 64px;
+}
+.pwd-eye {
+  position: absolute;
+  right: 10px;
+  padding: 4px 8px;
+  border: none;
+  background: #f2f3f5;
+  border-radius: 6px;
+  font-size: 12px;
+  color: #0e42d2;
+  cursor: pointer;
+}
+.pwd-eye:hover {
+  background: #e8eaf0;
+}
+
+/* 密码强度条 */
+.pwd-strength {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+}
+.pwd-bar {
+  width: 26px;
+  height: 4px;
+  border-radius: 2px;
+  background: #e3e5e8;
+  transition: background 0.2s;
+}
+.pwd-bar-1.on { background: #fa5151; }
+.pwd-bar-2.on { background: #fa9d3b; }
+.pwd-bar-3.on { background: #07c160; }
+.pwd-tip {
+  font-style: normal;
+  font-size: 12px;
+  color: #8a8f99;
+  margin-left: 4px;
+}
+
+/* 行式条目（手机/邮箱/账号保护开关） */
+.acc-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid #f2f3f5;
+  max-width: 460px;
+}
+.acc-line:last-child { border-bottom: none; }
+.acc-line-label {
+  width: 90px;
+  font-size: 14px;
+  color: #1d1d1f;
+  flex-shrink: 0;
+}
+.acc-line-value {
+  flex: 1;
+  font-size: 14px;
+  color: #666;
+}
+.acc-line-tip {
+  flex: 1;
+  font-size: 12px;
+  color: #a0a4ab;
+}
+
+/* 开关 */
+.acc-switch {
+  position: relative;
+  width: 40px;
+  height: 22px;
+  border-radius: 11px;
+  background: #d2d2d7;
+  transition: background 0.2s;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.acc-switch i {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  transition: left 0.2s;
+}
+.acc-switch.on { background: #07c160; }
+.acc-switch.on i { left: 20px; }
+
+/* 通知菜单的通知渠道开关使用主题色（区别于账号保护的绿色开关） */
+.notify-group .acc-switch.on { background: #0E42D2; }
+
+/* 链接 / 按钮 */
+.acc-link {
+  border: none;
+  background: none;
+  color: #0e42d2;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 2px 4px;
+  flex-shrink: 0;
+}
+.acc-link:hover { text-decoration: underline; }
+.acc-btn {
+  height: 36px;
+  padding: 0 18px;
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+  border: 1px solid #d2d2d7;
+  background: #fff;
+  color: #1d1d1f;
+  transition: all 0.2s;
+}
+.acc-btn--primary {
+  background: #0e42d2;
+  border-color: #0e42d2;
+  color: #fff;
+}
+.acc-btn--primary:hover { background: #1636a6; }
+.acc-btn--ghost:hover { border-color: #0e42d2; color: #0e42d2; }
+
+/* 设备列表 */
+.dev-list {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  max-width: 460px;
+}
+.dev-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid #f0f1f3;
+  border-radius: 10px;
+  margin-bottom: 8px;
+  background: #fff;
+}
+.dev-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.dev-main b { font-size: 14px; color: #1d1d1f; }
+.dev-sub { font-size: 12px; color: #8a8f99; }
+.dev-tag {
+  font-style: normal;
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+.dev-tag--cur { background: #e8f5ee; color: #07c160; }
+.dev-off {
+  border: none;
+  background: #fff3f3;
+  color: #fa5151;
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.dev-off:hover { background: #ffe4e4; }
+
+/* 修改弹窗 */
+.acc-modal-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+.acc-modal {
+  width: 400px;
+  background: #fff;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);
+  animation: accPop 0.18s ease;
+}
+@keyframes accPop {
+  from { transform: scale(0.95); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.acc-modal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 18px;
+  border-bottom: 1px solid #f2f3f5;
+}
+.acc-modal__head h3 {
+  margin: 0;
+  font-size: 16px;
+  color: #1d1d1f;
+}
+.acc-modal__close {
+  border: none;
+  background: none;
+  font-size: 14px;
+  color: #8a8f99;
+  cursor: pointer;
+}
+.acc-modal__body {
+  padding: 18px;
+}
+.acc-modal__body .pwd-field { margin-bottom: 0; }
+.acc-modal__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 18px;
+  border-top: 1px solid #f2f3f5;
+}
+
+/* 滚动条美化 */
+.content-area::-webkit-scrollbar,
+.sidebar::-webkit-scrollbar {
+  width: 8px;
+}
+.content-area::-webkit-scrollbar-track,
+.sidebar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.content-area::-webkit-scrollbar-thumb,
+.sidebar::-webkit-scrollbar-thumb {
+  background: #d2d2d7;
+  border-radius: 4px;
+}
+.content-area::-webkit-scrollbar-thumb:hover,
+.sidebar::-webkit-scrollbar-thumb:hover {
+  background: #86868b;
+}
+</style>

@@ -1,0 +1,1489 @@
+﻿/**
+ * FlowEngine IM WebSocket 集成层
+ * 连接新前端 Pinia Store 和j前端 Vuex Store
+ * 实现消息实时收发、已读回执、状态同步
+ * 支持多策略：long-polling → polling → websocket 自动降级
+ *
+ * 对齐j前端 RealtimeManager.js / RealtimeCommunicationProxy.js / realtimeOptimizer.js
+ * - 网络质量感知 + 策略粘性
+ * - 每策略独立失败计数 + 冷却机制
+ * - 智能心跳（页面可见性感知）
+ * - 后端不可用自动恢复检测
+ * - 消息队列断线缓存 + 重连后 flush
+ * - 开发环境静默跳过
+ *
+ * @author chenweihua
+ */
+import { ref } from 'vue';
+import { localStg } from '@/utils/storage';
+import { getOrCreateImTabInstanceId } from '@/utils/websocket';
+import { getToken } from '@/store/modules/auth/shared';
+import { request } from '@/service/request';
+import { useImStore } from '@/views/_business/im/im/store/im';
+import { useSystemDesignStore } from '@/store/modules/systemDesign';
+
+// 20260602-修复：导入应用状态，检查是否已卸载
+let appState: { isUnmounted: boolean } | null = null;
+try {
+  appState = require('@/main').appState;
+} catch {}
+
+// 检查应用是否已卸载
+function isAppUnmounted(): boolean {
+  return appState?.isUnmounted ?? false;
+}
+
+const IM_WS_DEBUG = import.meta.env.DEV && localStorage.getItem('imWsDebug') === '1';
+
+function imWsLog(...args: any[]) {
+  if (IM_WS_DEBUG) console.log(...args);
+}
+
+function imWsWarn(...args: any[]) {
+  if (IM_WS_DEBUG) console.warn(...args);
+}
+
+function imWsError(...args: any[]) {
+  if (IM_WS_DEBUG) console.error(...args);
+}
+
+/** 连接策略枚举 */
+export type ConnectionStrategy = 'websocket' | 'sse' | 'long-polling' | 'polling' | 'none';
+
+/** 网络质量 */
+export type NetworkQuality = 'good' | 'poor' | 'bad';
+
+/** 当前策略 */
+const currentStrategy = ref<ConnectionStrategy>('websocket');
+
+/** 策略列表：WebSocket → SSE → Long-Polling → Polling */
+const STRATEGIES: ConnectionStrategy[] = ['websocket', 'sse', 'long-polling', 'polling'];
+
+/** WebSocket 原生端点由后端 /ws-im-native/websocket/{userId} 提供，开发环境通过 /dev-api 代理转发。 */
+const WS_PROXY_PATH = '/dev-api/ws-im-native/websocket';
+
+/** WebSocket 实例 */
+let ws: WebSocket | null = null;
+
+/** Polling 定时器 */
+let pollingTimer: ReturnType<typeof setInterval> | null = null;
+
+/** 消息去重缓存（避免降级切换重复入列） */
+const recentMessageIds = new Set<string>();
+const recentMessageQueue: string[] = [];
+const MAX_RECENT_MESSAGE_IDS = 1000;
+
+/** SSE 实例 */
+let eventSource: EventSource | null = null;
+
+/** 心跳定时器 */
+let heartbeatTimer: ReturnType<typeof setTimeout> | null = null;
+
+/** 重连定时器 */
+let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+
+/** 后端恢复检测定时器 */
+let backendRecoveryTimer: ReturnType<typeof setInterval> | null = null;
+
+/** 连接状态 */
+let isConnected = false;
+
+/** 正在连接中 */
+let isConnecting = false;
+
+/** 轮询激活状态 */
+let isPollingActive = false;
+
+/** 重连次数 */
+let reconnectAttempts = 0;
+
+/** 最大重连次数（指数退避上限） */
+const MAX_RECONNECT_ATTEMPTS = 20;
+
+/** 重连延迟表（改为快速退避） */
+const RECONNECT_DELAYS = [1000, 2000, 5000, 10000, 15000, 30000];
+
+/** 后端恢复检测间隔（毫秒），改为30秒检测一次 */
+const BACKEND_RECOVERY_CHECK_INTERVAL = 30000;
+
+/** 重连间隔（毫秒），指数退避 */
+const getReconnectInterval = () => {
+  const idx = Math.min(reconnectAttempts - 1, RECONNECT_DELAYS.length - 1);
+  return RECONNECT_DELAYS[idx >= 0 ? idx : 0];
+};
+
+/** Polling 最后请求时间戳 */
+let lastPollingTimestamp = 0;
+
+/** 连接状态监听器 */
+type ConnectionListener = (connected: boolean, strategy: ConnectionStrategy) => void;
+const connectionListeners: ConnectionListener[] = [];
+
+/** 网络质量 */
+let networkQuality: NetworkQuality = 'good';
+
+/** 连续失败次数 */
+let consecutiveFailures = 0;
+
+/** 上次成功时间 */
+let lastSuccessTime = Date.now();
+
+/** 策略粘性（成功策略优先尝试，减少频繁切换） */
+let strategyStickiness = 0;
+
+/** 每策略冷却时间戳 */
+const strategyCooldowns: Record<string, number> = {};
+
+/** 每策略失败计数 */
+const strategyFailureCounts: Record<string, number> = {};
+
+/** SSE 全局连接表（同一标签页防止重复连接） */
+const globalSSEConnections = new Map<string, EventSource>();
+const MAX_SSE_PER_TAB = 2;
+
+/** 后端不可用标记 */
+let backendNotAvailable = false;
+
+/** 20260526-新增：存储 visibilitychange 监听器引用，防止内存泄漏 */
+let visibilityChangeHandler: (() => void) | null = null;
+
+/** 20260526-新增：存储页面可见性变化时的心跳频率切换监听器 */
+let heartbeatVisibilityHandler: (() => void) | null = null;
+
+/** 全局错误提醒节流（所有策略共享，5分钟最多提醒一次） */
+let globalLastErrorNotifyTime = 0;
+const GLOBAL_NOTIFY_INTERVAL = 300000;
+
+/** 消息队列（连接断开时缓存） */
+const messageQueue: any[] = [];
+
+/** AuthToken 缓存（独立对象避免 TS 报错） */
+const tokenCache = { value: '', timestamp: 0 };
+
+/** 连接请求节流（防止短时间内多次调用 connect） */
+let lastConnectTime = 0;
+
+/** 最近一次 HTTP 错误状态码 */
+let lastErrorStatus: number | null = null;
+
+/** SSE 连续失败次数 */
+let sseFailureCount = 0;
+
+/** 短时间失败熔断窗口（20秒内超过3次则暂停5分钟） */
+let failWindow = { start: 0, count: 0 };
+
+
+// ========== 网络质量 ==========
+
+/** 后端可用性快速检测
+ * 20260808-修复：原 fetch('/dev-api/fe/im/session/list') 不带 Authorization，
+ *   任何 IM 接口都被 SaCheckLogin 拦截，探测必然 401 → 误报"后端不可用" →
+ *   触发 20s 3 次熔断窗口 → 暂停 5 分钟不重连，连真正的 token 过期或后端宕机也分不清。
+ *   改用 axios request（自动带 Authorization + clientid）：
+ *   - 已登录：401 表示 token 过期，return false（后端不可用，触发熔断）
+ *   - 已登录：其他 4xx/5xx 才是真正的后端故障
+ *   - 未登录：探测直接 return false（不与 token 缺失的请求混淆）
+ */
+export async function checkBackendAvailable(): Promise<boolean> {
+  // 【2026-08-08 修复】没 token 时直接 false，避免 axios 401 触发 store.resetStore() 把还在用的会话也清了
+  if (!getToken()) return false;
+  try {
+    // 用 axios request，3s 超时；走的是 /fe/im/session/list（任意带 @SaCheckLogin 的接口）
+    // 业务码非 0/200 视为失败；HTTP 层异常（ECONNABORTED/ERR_NETWORK/5xx）也视为失败
+    const res: any = await request({
+      url: '/fe/im/session/list',
+      method: 'get',
+      // 跳过全局错误提示，避免探测失败时频繁弹窗
+      skipGlobalError: true
+    } as any);
+    // 即便接口业务码非 0，只要 axios 拿到响应（即 HTTP 200）就算后端可用
+    // 真正的业务异常（如参数错误）由上层组件展示
+    return res !== undefined && res !== null;
+  } catch (err: any) {
+    // 401 表示后端确实活着但鉴权失败 → 算"后端可用"，让上层走 token 失效处理
+    // （axios 拦截器会自动跳登录页）
+    if (err?.response?.status === 401) return true;
+    // 网络错误/超时/5xx → 后端不可用
+    return false;
+  }
+}
+
+/** 页面可见时主动检测后端是否恢复
+ * 20260526-修复：存储监听器引用，disconnect 时可正确移除
+ */
+function setupVisibilityBasedReconnect() {
+  if (typeof document === 'undefined') return;
+
+  // 移除旧的监听器，防止重复注册
+  if (visibilityChangeHandler) {
+    document.removeEventListener('visibilitychange', visibilityChangeHandler);
+  }
+
+  visibilityChangeHandler = async () => {
+    if (document.visibilityState === 'visible' && backendNotAvailable) {
+      imWsLog('[IM WS] 页面可见，检测后端是否恢复...');
+      const available = await checkBackendAvailable();
+      if (available) {
+        recoverBackendConnection();
+      }
+    }
+  };
+
+  document.addEventListener('visibilitychange', visibilityChangeHandler);
+}
+
+function updateNetworkQuality(result: 'success' | 'failure') {
+  const timeSinceLastSuccess = Date.now() - lastSuccessTime;
+
+  if (result === 'success') {
+    if (consecutiveFailures === 0) {
+      networkQuality = 'good';
+    } else if (consecutiveFailures <= 2) {
+      networkQuality = 'poor';
+    } else {
+      networkQuality = 'bad';
+    }
+  } else {
+    if (consecutiveFailures >= 5 || timeSinceLastSuccess > 60000) {
+      networkQuality = 'bad';
+    } else if (consecutiveFailures >= 3 || timeSinceLastSuccess > 30000) {
+      networkQuality = 'poor';
+    }
+  }
+}
+
+function getMaxAttemptsForNetworkQuality(): number {
+  if (currentStrategy.value === 'sse') return 1;
+  switch (networkQuality) {
+    case 'good': return 2;
+    case 'poor': return 3;
+    case 'bad': return 1;
+    default: return 2;
+  }
+}
+
+function getRetryDelayForNetworkQuality(): number {
+  switch (networkQuality) {
+    case 'good': return 1000;
+    case 'poor': return 3000;
+    case 'bad': return 5000;
+    default: return 2000;
+  }
+}
+
+function setStrategyCooldown(strategy: string, durationMs: number) {
+  if (!strategy || !durationMs) return;
+  strategyCooldowns[strategy] = Date.now() + durationMs;
+}
+
+function shouldSkipStrategy(strategy: string, token: string): boolean {
+  const cooldownUntil = strategyCooldowns[strategy] || 0;
+  if (cooldownUntil && Date.now() < cooldownUntil) {
+    imWsLog(`[IM WS] ${strategy} 策略冷却中，跳过`);
+    return true;
+  }
+
+  if (lastErrorStatus && (lastErrorStatus === 401 || lastErrorStatus === 403)) {
+    setStrategyCooldown(strategy, 60000);
+    return true;
+  }
+
+  if (!token) {
+    setStrategyCooldown(strategy, 30000);
+    return true;
+  }
+
+  return false;
+}
+
+function checkSseFailureThreshold() {
+  const SSE_FAILURE_THRESHOLD = 5;
+  if (sseFailureCount >= SSE_FAILURE_THRESHOLD) {
+    setStrategyCooldown('sse', 600000);
+    imWsWarn(`[IM WS] SSE 连续失败 ${sseFailureCount} 次，进入10分钟冷却`);
+    sseFailureCount = 0;
+  }
+}
+
+/** 获取优化的策略顺序（网络质量 + 策略粘性） */
+function getOptimizedStrategies(): ConnectionStrategy[] {
+  let strategies = [...STRATEGIES];
+
+  // 策略粘性：上次成功的策略优先
+  if (strategyStickiness > 0 && currentStrategy.value) {
+    strategies = strategies.filter((s) => s !== currentStrategy.value);
+    strategies.unshift(currentStrategy.value as ConnectionStrategy);
+    strategyStickiness--;
+  }
+
+  return strategies;
+}
+
+/** 节流错误提醒（所有策略共享 5 分钟节流） */
+function notifyConnectionError(strategy: string, message: string) {
+  const now = Date.now();
+  if (now - globalLastErrorNotifyTime >= GLOBAL_NOTIFY_INTERVAL) {
+    imWsWarn(`[IM WS] ${strategy}: ${message}，已自动切换策略（下次提醒5分钟后）`);
+    globalLastErrorNotifyTime = now;
+  }
+}
+
+// ========== 连接状态监听 ==========
+
+export function addConnectionListener(listener: ConnectionListener) {
+  connectionListeners.push(listener);
+}
+
+export function removeConnectionListener(listener: ConnectionListener) {
+  const index = connectionListeners.indexOf(listener);
+  if (index !== -1) connectionListeners.splice(index, 1);
+}
+
+function notifyConnectionChange(connected: boolean, strategy?: ConnectionStrategy) {
+  // 20260602-修复：应用已卸载时忽略状态更新
+  if (isAppUnmounted()) return;
+
+  const strat = strategy || currentStrategy.value;
+  connectionListeners.forEach((listener) => listener(connected, strat));
+  const imStore = useImStore();
+  imStore.wsConnected = connected;
+  // 同时更新 systemDesignStore，确保 SessionList.vue 等组件状态同步
+  const systemDesignStore = useSystemDesignStore();
+  systemDesignStore.setWebsockState(connected);
+}
+
+function trackRecentMessageId(id: string) {
+  if (!id) return;
+  if (recentMessageIds.has(id)) return;
+  recentMessageIds.add(id);
+  recentMessageQueue.push(id);
+  if (recentMessageQueue.length > MAX_RECENT_MESSAGE_IDS) {
+    const old = recentMessageQueue.shift();
+    if (old) recentMessageIds.delete(old);
+  }
+}
+
+function canAcceptMessage(data: any): boolean {
+  const dedupId = String(data?.msgId || data?.cid || data?.id || data?.timestamp || '');
+  if (!dedupId) return true;
+  if (recentMessageIds.has(dedupId)) return false;
+  trackRecentMessageId(dedupId);
+  return true;
+}
+
+export function getCurrentStrategy(): ConnectionStrategy {
+  return currentStrategy.value;
+}
+
+export function getNetworkQuality(): NetworkQuality {
+  return networkQuality;
+}
+
+// ========== URL 解析 ==========
+
+function getAuthToken(): string {
+  const CACHE_TTL = 3000;
+  if (Date.now() - tokenCache.timestamp < CACHE_TTL) {
+    return tokenCache.value;
+  }
+  let token = '';
+  try {
+    // 与 HTTP 请求的 getAuthorization()/setToken 保持同源，优先读取 access_token 与 localStg('token')。
+    token =
+      getToken() ||
+      localStg.get('token') ||
+      localStorage.getItem('sso_token') ||
+      localStorage.getItem('ACCESS_TOKEN') ||
+      localStorage.getItem('Admin-Token') ||
+      '';
+  } catch {}
+  tokenCache.value = token;
+  tokenCache.timestamp = Date.now();
+  return token;
+}
+
+function getSessionId(): string {
+  // 20260513-修复：每次都动态读取，不缓存（确保登录后能获取最新值）
+  // 优先级：USER_ID > user_id > sso_user (JSON) > pro__USER_ID
+
+  // 1. 直接的 key
+  const directId =
+    localStorage.getItem('USER_ID') ||
+    localStorage.getItem('user_id') ||
+    localStorage.getItem('pro__USER_ID') ||
+    '';
+
+  if (directId) {
+    imWsLog(`[IM WS] getSessionId: 直接获取到 userId=${directId}`);
+    return directId;
+  }
+
+  // 2. 从 sso_user JSON 中读取（SSO 统一存储）
+  try {
+    const ssoUserStr = localStorage.getItem('sso_user');
+    if (ssoUserStr) {
+      const ssoUser = JSON.parse(ssoUserStr);
+      if (ssoUser && ssoUser.userId) {
+        imWsLog(`[IM WS] getSessionId: 从 sso_user 获取到 userId=${ssoUser.userId}`);
+        return ssoUser.userId;
+      }
+    }
+  } catch (e) {
+    imWsWarn('[IM WS] getSessionId: 解析 sso_user 失败', e);
+  }
+
+  imWsWarn('[IM WS] getSessionId: 未找到用户ID，可能未登录');
+  return '';
+}
+
+function getWebSocketUrl(): string {
+  const token = getAuthToken();
+  const clientId = import.meta.env.VITE_APP_CLIENT_ID;
+  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const params = new URLSearchParams();
+
+  if (!token) {
+    imWsWarn('[IM WS] token 为空，跳过本次 WebSocket 握手，等待登录态恢复后重连');
+    return '';
+  }
+  params.set('Authorization', `Bearer ${token}`);
+  if (clientId) params.set('clientid', clientId);
+  params.set('instanceId', getOrCreateImTabInstanceId());
+
+  // 统一使用后端实际存在的 /resource/websocket 端点；开发环境通过 Vite /dev-api 代理转发，避免硬编码后端地址。
+  const wsUrl = `${protocol}//${window.location.host}${WS_PROXY_PATH}?${params.toString()}`;
+  imWsLog('[IM WS] 连接后端资源 WebSocket:', wsUrl.replace(/Authorization=[^&]+/, 'Authorization=***'));
+  return wsUrl;
+}
+
+function getPollingUrl(): string {
+  // 20250515-陈伟华-对接新端点 /fe/im/transport/poll
+  const baseUrl = '/dev-api';
+  const token = getAuthToken();
+  let url = `${baseUrl}/fe/im/transport/poll?lastMessageId=${Date.now()}`;
+  if (token) url += `&token=${encodeURIComponent(token)}`;
+  return url;
+}
+
+function getLongPollingUrl(): string {
+  // 20250515-陈伟华-对接新端点 /fe/im/transport/long-poll
+  const baseUrl = '/dev-api';
+  const token = getAuthToken();
+  let url = `${baseUrl}/fe/im/transport/long-poll?lastMessageId=${Date.now()}`;
+  if (token) url += `&token=${encodeURIComponent(token)}`;
+  return url;
+}
+
+function getSseUrl(): string {
+  // 20250515-陈伟华-对接新端点 /fe/im/transport/sse/connect
+  const baseUrl = '/dev-api';
+  const token = getAuthToken();
+  let url = `${baseUrl}/fe/im/transport/sse/connect`;
+  if (token) url += `?token=${encodeURIComponent(token)}`;
+  return url;
+}
+
+// ========== 消息解析 ==========
+
+function parseMessageContent(content: string, contentType: string): any {
+  switch (contentType) {
+    case 'IMAGE':
+      return { content: content.substring(4, content.length - 1) };
+    case 'FILE': {
+      const i = content.lastIndexOf(')_');
+      const i2 = content.lastIndexOf('_size:');
+      if (i > 0 && i2 > 0) {
+        return {
+          content,
+          fileName: content.substring(i + 2, i2),
+          fileUrl: content.substring(5, i),
+          fileSize: content.substring(i2 + 7, content.length),
+        };
+      }
+      return { content };
+    }
+    case 'DATA':
+    case 'article':
+    case 'SYS_HELPER':
+      try {
+        const parsed = JSON.parse(content);
+        return { content: Array.isArray(parsed) ? parsed : [parsed] };
+      } catch {
+        return { content: [] };
+      }
+    default:
+      return { content };
+  }
+}
+
+function getVuexStore(): any {
+  return (window as any).$store;
+}
+
+// ========== 消息处理 ==========
+
+function isHeartbeatMessage(data: any): boolean {
+  if (!data) return false;
+  const str = typeof data === 'string' ? data.trim() : '';
+  if (!str || str === '{}' || str === 'heartCheck' || str === '"heartCheck"' || str === 'ping' || str === '"ping"') {
+    return true;
+  }
+  try {
+    const obj = JSON.parse(str);
+    const t = obj && (obj.type || obj.event || obj.kind)
+      ? String(obj.type || obj.event || obj.kind).toLowerCase()
+      : '';
+    if (t && ['heartbeat', 'heartcheck', 'keepalive', 'ping', 'probe'].includes(t)) return true;
+  } catch {}
+  return false;
+}
+
+function handleMessage(data: any) {
+  // 20260602-修复：应用已卸载时忽略消息处理
+  if (isAppUnmounted()) return;
+  if (isHeartbeatMessage(data)) return;
+
+  // 20260526-修复：获取 systemDesignStore 实例
+  const systemDesignStore = useSystemDesignStore();
+  const vuexStore = getVuexStore();
+  const userId = getSessionId();
+
+  if (!data || !data.type) return;
+  if (!canAcceptMessage(data)) return;
+
+  switch (data.type) {
+    case 'friend': {
+      const content = parseMessageContent(data.content || '', data.contentType);
+      if (vuexStore) {
+        vuexStore.commit('systemDesign/receiveMessage', { ...data, ...content, mine: data.fromid === userId });
+      }
+
+      const imStore = useImStore();
+      const msgObj = {
+        msgId: data.cid,
+        fromId: data.fromid,
+        fromName: data.username,
+        fromAvatar: data.avatar,
+        toUserId: data.id,
+        msgSourceId: data.id,
+        type: 'friend',
+        content: content.content,
+        contentType: data.contentType,
+        timestamp: data.timestamp,
+        readState: data.fromid === userId ? 0 : 1,
+        msgReceiveType: 0,
+        msgSourceType: 1,
+        isWithdraw: data.contentType === 'withdraw' ? '1' : '0',
+        mine: data.fromid === userId,
+        cid: data.cid,
+        status: 'ok',
+        replyInfo: data.replyInfo,
+        ...content,
+      };
+
+      const currentSessionId = vuexStore?.state?.systemDesign?.selectMsgIndex;
+      if (currentSessionId === data.id) {
+        imStore.messageList = [...imStore.messageList, msgObj];
+      }
+
+      if (!imStore.imVisible && data.fromid !== userId) {
+        showNotification(data.username || '新消息', content.content || '[消息]');
+      }
+      break;
+    }
+
+    case 'group': {
+      const content = parseMessageContent(data.content || '', data.contentType);
+      if (vuexStore) {
+        vuexStore.commit('systemDesign/receiveGroupMessage', { ...data, ...content, mine: data.fromid === userId });
+      }
+
+      const imStore = useImStore();
+      const currentSessionId = vuexStore?.state?.systemDesign?.selectMsgIndex;
+
+      if (currentSessionId === data.id) {
+        const msgObj = {
+          msgId: data.cid,
+          fromId: data.fromid,
+          fromName: data.username,
+          fromAvatar: data.avatar,
+          toUserId: data.groupId,
+          msgSourceId: data.id,
+          type: 'group',
+          content: content.content,
+          contentType: data.contentType,
+          timestamp: data.timestamp,
+          readState: 1,
+          msgReceiveType: 0,
+          msgSourceType: 1,
+          isWithdraw: data.contentType === 'withdraw' ? '1' : '0',
+          mine: data.fromid === userId,
+          cid: data.cid,
+          status: 'ok',
+          replyInfo: data.replyInfo,
+          ...content,
+        };
+        imStore.messageList = [...imStore.messageList, msgObj];
+      }
+      break;
+    }
+
+    case 'user_login': {
+      const targetUserId = String(data.userid || '');
+      const isOnline = data.content === 'online';
+      const status = isOnline ? 'online' : 'offline';
+
+      // 1. 更新 onlineUserList（用于联系人列表）
+      if (isOnline) {
+        if (!systemDesignStore.onlineUserList.includes(targetUserId)) {
+          systemDesignStore.onlineUserList.push(targetUserId);
+        }
+      } else {
+        const idx = systemDesignStore.onlineUserList.indexOf(targetUserId);
+        if (idx > -1) systemDesignStore.onlineUserList.splice(idx, 1);
+      }
+
+      // 2. 调用 store 方法更新会话的在线状态（使用完善的匹配逻辑）
+      systemDesignStore.updateUserOnlineStatus({
+        userId: targetUserId,
+        status,
+      });
+
+      // 3. Vuex 兼容（如果使用的话）
+      if (vuexStore) {
+        vuexStore.commit('systemDesign/updateUserOnlineStatus', {
+          userid: targetUserId,
+          status,
+        });
+      }
+      break;
+    }
+
+    case 'msg_state': {
+      if (vuexStore) {
+        vuexStore.commit('systemDesign/updateReadStatus', data);
+      }
+      break;
+    }
+
+    case 'occupy_user': {
+      if (data.content === '消息发送异常，连接已断开') {
+        notifyConnectionChange(false);
+        disconnect();
+        scheduleReconnect();
+      }
+      break;
+    }
+
+    default: {
+      if (vuexStore) {
+        vuexStore.commit('systemDesign/handleSystemMessage', data);
+      }
+    }
+  }
+}
+
+function showNotification(title: string, body: string) {
+  if ('Notification' in window && Notification.permission === 'granted') {
+    new Notification(title, { body, icon: '/logo.png', tag: `im_${Date.now()}` });
+  }
+}
+
+// ========== 智能心跳（页面可见性感知） ==========
+
+const HEARTBEAT_VISIBLE_INTERVAL = 30000;
+const HEARTBEAT_HIDDEN_INTERVAL = 120000;
+
+function isPageVisible(): boolean {
+  return typeof document !== 'undefined' && !document.hidden;
+}
+
+function startSmartHeartbeat() {
+  stopHeartbeat();
+
+  const tick = () => {
+    if (!isConnected) return;
+    if (currentStrategy.value === 'sse') return; // SSE 由服务端保活
+    sendRaw('heartCheck');
+    heartbeatTimer = setTimeout(tick, isPageVisible() ? HEARTBEAT_VISIBLE_INTERVAL : HEARTBEAT_HIDDEN_INTERVAL);
+  };
+
+  // 20260526-修复：存储监听器引用，防止内存泄漏
+  if (heartbeatVisibilityHandler) {
+    document.removeEventListener('visibilitychange', heartbeatVisibilityHandler);
+  }
+
+  // 监听页面可见性变化，切换心跳频率
+  heartbeatVisibilityHandler = () => {
+    imWsLog(`[IM WS] 页面可见性变化: ${isPageVisible() ? '可见' : '不可见'}`);
+    if (isConnected && heartbeatTimer) {
+      clearTimeout(heartbeatTimer);
+      heartbeatTimer = setTimeout(tick, isPageVisible() ? HEARTBEAT_VISIBLE_INTERVAL : HEARTBEAT_HIDDEN_INTERVAL);
+    }
+  };
+
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', heartbeatVisibilityHandler);
+  }
+
+  heartbeatTimer = setTimeout(tick, HEARTBEAT_VISIBLE_INTERVAL);
+}
+
+function stopHeartbeat() {
+  if (heartbeatTimer) {
+    clearTimeout(heartbeatTimer);
+    heartbeatTimer = null;
+  }
+  // 20260526-修复：移除 visibilitychange 监听器
+  if (heartbeatVisibilityHandler && typeof document !== 'undefined') {
+    document.removeEventListener('visibilitychange', heartbeatVisibilityHandler);
+    heartbeatVisibilityHandler = null;
+  }
+}
+
+// ========== 消息队列 ==========
+
+/**
+ * 20260526-修复：flushMessageQueue 在 SSE/Long-Polling 模式下无法发送消息的问题
+ * 原因：sendRaw 只在 WebSocket 模式下发送，SSE 连接无法使用
+ * 解决：SSE/Long-Polling 模式下使用 HTTP API 发送
+ */
+function flushMessageQueue() {
+  if (messageQueue.length === 0) return;
+
+  imWsLog(`[IM WS] 发送 ${messageQueue.length} 条缓存消息`);
+  const messages = [...messageQueue];
+  messageQueue.length = 0;
+
+  // WebSocket 模式：使用 sendRaw
+  if (currentStrategy.value === 'websocket' && ws && ws.readyState === WebSocket.OPEN) {
+    messages.forEach((msg) => {
+      try {
+        sendRaw(JSON.stringify(msg));
+      } catch (e) {
+        imWsError('[IM WS] WebSocket 发送缓存消息失败:', e);
+        messageQueue.push(msg); // 发送失败，重新缓存
+      }
+    });
+    return;
+  }
+
+  // SSE/Long-Polling/Polling 模式：使用 HTTP API
+  if (['sse', 'long-polling', 'polling'].includes(currentStrategy.value)) {
+    messages.forEach((msg) => {
+      // 20260807-迁移到 V2：/dev-api/admin/mmLayIMData/message/send → /dev-api/fe/im/message/send
+      fetch('/dev-api/fe/im/message/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(msg),
+      }).catch((err) => {
+        imWsError('[IM WS] HTTP 发送缓存消息失败:', err);
+        messageQueue.push(msg); // 发送失败，重新缓存
+      });
+    });
+  }
+}
+
+// ========== 连接状态更新 ==========
+
+function cleanupInactiveConnections(activeStrategy: ConnectionStrategy) {
+  if (activeStrategy !== 'websocket' && ws) {
+    try { ws.close(1000, 'switch strategy'); } catch {}
+    ws = null;
+  }
+  if (activeStrategy !== 'sse' && eventSource) {
+    try { eventSource.close(); } catch {}
+    eventSource = null;
+  }
+  if (pollingTimer) {
+    clearInterval(pollingTimer);
+    pollingTimer = null;
+  }
+  if (activeStrategy !== 'long-polling' && activeStrategy !== 'polling') {
+    isPollingActive = false;
+  }
+  if (activeStrategy === 'websocket') {
+    isPollingActive = false;
+  }
+}
+
+function handleConnectionOpen() {
+  isConnected = true;
+  isConnecting = false;
+  consecutiveFailures = 0;
+  lastSuccessTime = Date.now();
+  lastErrorStatus = null;
+  strategyStickiness = 3;
+  updateNetworkQuality('success');
+  currentStrategy.value = currentStrategy.value;
+  notifyConnectionChange(true);
+  flushMessageQueue();
+  startSmartHeartbeat();
+}
+
+function handleConnectionClose() {
+  isConnected = false;
+  isPollingActive = false;
+  isConnecting = false;
+  notifyConnectionChange(false);
+  stopHeartbeat();
+}
+
+function handleConnectionFailure() {
+  isConnected = false;
+  isConnecting = false;
+  isPollingActive = false;
+  notifyConnectionChange(false);
+  stopHeartbeat();
+
+  // 失败后进入短暂冷却，避免通道抖动切换
+  setStrategyCooldown(currentStrategy.value, 15000);
+}
+
+// ========== Long-Polling 轮询循环 ==========
+
+async function runLongPolling() {
+  isPollingActive = true;
+  let retryCount = 0;
+  const MAX_RETRIES = 3;
+  let lastLogTime = 0;
+  const LOG_THROTTLE = 30000;
+
+  while (isPollingActive && isConnected) {
+    try {
+      const now = Date.now();
+      if (retryCount > 0 || now - lastLogTime > LOG_THROTTLE) {
+        imWsLog(`[IM LP] 发起长轮询... (重试: ${retryCount}/${MAX_RETRIES})`);
+        lastLogTime = now;
+      }
+
+      const res = await fetch(getLongPollingUrl(), { signal: AbortSignal.timeout(30000) });
+
+      if (!res.ok) {
+        lastErrorStatus = res.status;
+        if ([401, 403, 404].includes(res.status)) {
+          imWsWarn(`[IM LP] 检测到客户端错误(${res.status})，停止长轮询`);
+          isPollingActive = false;
+          isConnected = false;
+          break;
+        }
+        throw new Error(`HTTP ${res.status}`);
+      }
+
+      lastErrorStatus = null;
+      retryCount = 0;
+      const data = await res.json();
+      if (data && data.length > 0) {
+        data.forEach((msg: any) => handleMessage(msg));
+      }
+    } catch (error: any) {
+      retryCount++;
+      if (retryCount >= MAX_RETRIES) {
+        imWsWarn(`[IM LP] 达到最大重试次数，停止轮询`);
+        isPollingActive = false;
+        isConnected = false;
+        handleConnectionClose();
+        break;
+      }
+      if (isPollingActive) {
+        await sleep(60000);
+      }
+    }
+  }
+  imWsLog('[IM LP] 长轮询循环结束');
+}
+
+// ========== 普通轮询循环 ==========
+
+async function runPolling() {
+  isPollingActive = true;
+  let consecutiveFailures = 0;
+  const POLL_INTERVAL = 120000; // 120秒
+
+  while (isPollingActive && isConnected) {
+    try {
+      const res = await fetch(getPollingUrl(), { signal: AbortSignal.timeout(10000) });
+
+      if (!res.ok) {
+        consecutiveFailures++;
+        if ([401, 403, 404].includes(res.status)) {
+          isPollingActive = false;
+          isConnected = false;
+          break;
+        }
+        throw new Error(`HTTP ${res.status}`);
+      }
+
+      consecutiveFailures = 0;
+      lastErrorStatus = null;
+      const data = await res.json();
+      if (data && data.length > 0) {
+        data.forEach((msg: any) => handleMessage(msg));
+      }
+      lastPollingTimestamp = Date.now();
+      await sleep(POLL_INTERVAL);
+    } catch (error: any) {
+      consecutiveFailures++;
+      if (consecutiveFailures >= 5) {
+        imWsWarn(`[IM Polling] 连续失败5次，停止轮询`);
+        isPollingActive = false;
+        isConnected = false;
+        handleConnectionClose();
+        break;
+      }
+      if (isPollingActive) {
+        await sleep(POLL_INTERVAL);
+      }
+    }
+  }
+  imWsLog('[IM Polling] 轮询循环结束');
+}
+
+// ========== Polling/LongPolling 连接 ==========
+
+function connectLongPolling(): boolean {
+  try {
+    const token = getAuthToken();
+    if (shouldSkipStrategy('long-polling', token)) return false;
+    currentStrategy.value = 'long-polling';
+    cleanupInactiveConnections('long-polling');
+    handleConnectionOpen();
+    void runLongPolling();
+    return true;
+  } catch {
+    strategyFailureCounts['long-polling'] = (strategyFailureCounts['long-polling'] || 0) + 1;
+    setStrategyCooldown('long-polling', 120000);
+    return false;
+  }
+}
+
+function connectPolling(): boolean {
+  try {
+    const token = getAuthToken();
+    if (shouldSkipStrategy('polling', token)) return false;
+    currentStrategy.value = 'polling';
+    cleanupInactiveConnections('polling');
+    handleConnectionOpen();
+    void runPolling();
+    return true;
+  } catch {
+    strategyFailureCounts['polling'] = (strategyFailureCounts['polling'] || 0) + 1;
+    setStrategyCooldown('polling', 120000);
+    return false;
+  }
+}
+
+// ========== WebSocket 连接 ==========
+
+async function connectWebSocket(): Promise<boolean> {
+  return new Promise((resolve) => {
+    const wsUrl = getWebSocketUrl();
+    if (!wsUrl) {
+      imWsWarn('[IM WS] WebSocket URL 为空，跳过');
+      resolve(false);
+      return;
+    }
+
+    cleanupInactiveConnections('websocket');
+
+    try {
+      ws = new WebSocket(wsUrl);
+    } catch (e) {
+      imWsError('[IM WS] WebSocket 创建失败:', e);
+      strategyFailureCounts['websocket'] = (strategyFailureCounts['websocket'] || 0) + 1;
+      setStrategyCooldown('websocket', 120000);
+      resolve(false);
+      return;
+    }
+
+    const timeout = setTimeout(() => {
+      imWsWarn('[IM WS] WebSocket 连接超时');
+      try { ws?.close(); } catch {}
+      strategyFailureCounts['websocket'] = (strategyFailureCounts['websocket'] || 0) + 1;
+      setStrategyCooldown('websocket', 60000);
+      resolve(false);
+    }, 15000);
+
+    ws.onopen = () => {
+      clearTimeout(timeout);
+      imWsLog('[IM WS] ✓ WebSocket 连接已建立');
+      sseFailureCount = 0;
+      currentStrategy.value = 'websocket';
+      handleConnectionOpen();
+      resolve(true);
+    };
+
+    ws.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        handleMessage(data);
+      } catch (e) {
+        imWsWarn('[IM WS] 消息解析失败:', event.data, e);
+      }
+    };
+
+    ws.onerror = (error) => {
+      imWsWarn('[IM WS] WebSocket 连接错误');
+      strategyFailureCounts['websocket'] = (strategyFailureCounts['websocket'] || 0) + 1;
+      setStrategyCooldown('websocket', 120000);
+      try { ws?.close(); } catch {}
+      ws = null;
+      resolve(false);
+    };
+
+    ws.onclose = (event) => {
+      clearTimeout(timeout);
+      imWsLog(`[IM WS] WebSocket 连接关闭: code=${event.code}, reason=${event.reason || '无'}`);
+      handleConnectionClose();
+      ws = null;
+      if (event.code !== 1000) {
+        strategyFailureCounts['websocket'] = (strategyFailureCounts['websocket'] || 0) + 1;
+      }
+    };
+  });
+}
+
+// ========== SSE 连接（主要实时通道） ==========
+
+async function connectSSE(): Promise<boolean> {
+  return new Promise((resolve) => {
+    const token = getAuthToken();
+    if (shouldSkipStrategy('sse', token)) return resolve(false);
+
+    const globalKey = `im-${getSessionId()}`;
+    const existing = globalSSEConnections.get(globalKey);
+    if (existing && existing.readyState !== EventSource.CLOSED) {
+      imWsLog('[IM SSE] 复用已有 SSE 连接');
+      currentStrategy.value = 'sse';
+      handleConnectionOpen();
+      return resolve(true);
+    }
+
+    if (globalSSEConnections.size >= MAX_SSE_PER_TAB) {
+      for (const [, conn] of globalSSEConnections) {
+        if (conn.readyState !== EventSource.CLOSED) {
+          currentStrategy.value = 'sse';
+          handleConnectionOpen();
+          return resolve(true);
+        }
+      }
+      sseFailureCount++;
+      setStrategyCooldown('sse', 300000);
+      return resolve(false);
+    }
+
+    if (eventSource) {
+      try { eventSource.close(); } catch {}
+      globalSSEConnections.delete(globalKey);
+    }
+
+    try {
+      const sseUrl = getSseUrl();
+      eventSource = new EventSource(sseUrl, { withCredentials: true });
+      globalSSEConnections.set(globalKey, eventSource);
+
+      const timeout = setTimeout(() => {
+        imWsWarn('[IM SSE] SSE 连接超时');
+        try { eventSource?.close(); } catch {}
+        sseFailureCount++;
+        checkSseFailureThreshold();
+        resolve(false);
+      }, 10000);
+
+      eventSource.onopen = () => {
+        clearTimeout(timeout);
+        sseFailureCount = 0;
+        currentStrategy.value = 'sse';
+        handleConnectionOpen();
+        resolve(true);
+      };
+
+      eventSource.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          handleMessage(data);
+        } catch (e) {
+          console.error('[IM SSE] 消息解析失败:', e);
+        }
+      };
+
+      eventSource.onerror = (error) => {
+        sseFailureCount++;
+        globalSSEConnections.delete(globalKey);
+        setStrategyCooldown('sse', 120000);
+        checkSseFailureThreshold();
+        notifyConnectionError('sse', 'SSE 连接失败');
+        try { eventSource?.close(); } catch {}
+        eventSource = null;
+        handleConnectionClose();
+        resolve(false);
+      };
+    } catch {
+      sseFailureCount++;
+      checkSseFailureThreshold();
+      resolve(false);
+    }
+  });
+}
+
+// ========== 策略尝试 ==========
+
+async function tryStrategy(strategy: ConnectionStrategy): Promise<boolean> {
+  imWsLog(`[IM WS] 尝试策略: ${strategy} (网络质量: ${networkQuality})`);
+  currentStrategy.value = strategy;
+  const maxAttempts = getMaxAttemptsForNetworkQuality();
+
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    if (backendNotAvailable) return false;
+
+    try {
+      let success = false;
+
+      switch (strategy) {
+        case 'websocket':
+          success = await connectWebSocket();
+          break;
+        case 'sse':
+          success = await connectSSE();
+          break;
+        case 'long-polling':
+          success = connectLongPolling();
+          break;
+        case 'polling':
+          success = connectPolling();
+          break;
+      }
+
+      if (success) {
+        consecutiveFailures = 0;
+        lastSuccessTime = Date.now();
+        updateNetworkQuality('success');
+        strategyStickiness = 3;
+        return true;
+      }
+    } catch (error) {
+      consecutiveFailures++;
+      updateNetworkQuality('failure');
+    }
+
+    if (backendNotAvailable) return false;
+    if (attempt < maxAttempts - 1) {
+      await sleep(getRetryDelayForNetworkQuality());
+    }
+  }
+
+  updateNetworkQuality('failure');
+  return false;
+}
+
+// ========== 后端不可用检测 ==========
+
+function disableAllStrategies(reason: string) {
+  if (backendNotAvailable) return;
+  backendNotAvailable = true;
+  imWsWarn(`[IM WS] ${reason}，已禁用所有实时通信`);
+
+  if (eventSource) { try { eventSource.close(); } catch {} eventSource = null; }
+  if (ws) { try { ws.close(); } catch {} ws = null; }
+  if (pollingTimer) { clearInterval(pollingTimer); pollingTimer = null; }
+
+  isConnected = false;
+  isConnecting = false;
+  isPollingActive = false;
+  notifyConnectionChange(false);
+  startBackendRecoveryCheck();
+}
+
+function startBackendRecoveryCheck() {
+  if (backendRecoveryTimer) clearInterval(backendRecoveryTimer);
+  imWsLog('[IM WS] 启动后端恢复检测，每30秒检查一次');
+  backendRecoveryTimer = setInterval(checkBackendRecovery, BACKEND_RECOVERY_CHECK_INTERVAL);
+}
+
+async function checkBackendRecovery() {
+  if (!backendNotAvailable) return;
+  try {
+    const res = await fetch(getPollingUrl(), { signal: AbortSignal.timeout(5000) });
+    if (res.status !== 404) {
+      recoverBackendConnection();
+    }
+  } catch {}
+}
+
+function recoverBackendConnection() {
+  imWsLog('[IM WS] 后端服务已恢复，重新启用实时通信');
+  backendNotAvailable = false;
+  reconnectAttempts = 0;
+  sseFailureCount = 0;
+  consecutiveFailures = 0;
+  if (backendRecoveryTimer) { clearInterval(backendRecoveryTimer); backendRecoveryTimer = null; }
+  disconnect();
+  currentStrategy.value = 'websocket';
+  setTimeout(() => connect(), 1000);
+}
+
+// ========== 主连接入口 ==========
+
+export async function connect() {
+  if (isConnecting || isConnected) return;
+  if (backendNotAvailable) return;
+
+  // 节流：3秒内不重复调用
+  const now = Date.now();
+  if (lastConnectTime && now - lastConnectTime < 3000) {
+    imWsLog('[IM WS] connect 调用过于频繁，忽略');
+    return;
+  }
+  lastConnectTime = now;
+
+  // 启用页面可见性检测
+  setupVisibilityBasedReconnect();
+
+  disconnect();
+  isConnecting = true;
+
+  const strategies = getOptimizedStrategies();
+
+  for (let i = 0; i < strategies.length; i++) {
+    if (backendNotAvailable) break;
+    currentStrategy.value = strategies[i];
+    if (await tryStrategy(strategies[i])) {
+      imWsLog(`[IM WS] 策略 ${strategies[i]} 连接成功`);
+      return;
+    }
+    if (i < strategies.length - 1) {
+      await sleep(Math.max(2000, getRetryDelayForNetworkQuality()));
+    }
+  }
+
+  isConnecting = false;
+  imWsWarn('[IM WS] 所有策略失败，进入恢复检测与重连调度');
+  handleConnectionFailure();
+  scheduleReconnect();
+}
+
+// ========== 断开连接 ==========
+
+export function disconnect() {
+  if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+  if (backendRecoveryTimer) { clearInterval(backendRecoveryTimer); backendRecoveryTimer = null; }
+  stopHeartbeat();
+
+  // 20260526-修复：移除 visibilitychange 监听器
+  if (visibilityChangeHandler && typeof document !== 'undefined') {
+    document.removeEventListener('visibilitychange', visibilityChangeHandler);
+    visibilityChangeHandler = null;
+  }
+
+  if (ws) { ws.close(1000, 'Manual disconnect'); ws = null; }
+  if (pollingTimer) { clearInterval(pollingTimer); pollingTimer = null; }
+  if (eventSource) { eventSource.close(); eventSource = null; }
+  isPollingActive = false;
+
+  isConnected = false;
+  isConnecting = false;
+  isPollingActive = false;
+  notifyConnectionChange(false);
+}
+
+// ========== 发送消息 ==========
+
+function sendRaw(data: string) {
+  if (currentStrategy.value === 'websocket' && ws && ws.readyState === WebSocket.OPEN) {
+    ws.send(data);
+  }
+}
+
+export function send(data: any) {
+  const payload = typeof data === 'string' ? data : JSON.stringify(data);
+
+  if (isConnected) {
+    if (currentStrategy.value === 'websocket' && ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(payload);
+      return;
+    }
+    // SSE/轮询模式下走 HTTP 发送，保证降级场景可发消息
+    if (currentStrategy.value === 'sse' || currentStrategy.value === 'long-polling' || currentStrategy.value === 'polling') {
+      // 20260807-迁移到 V2：/dev-api/admin/mmLayIMData/message/send → /dev-api/fe/im/message/send
+      fetch('/dev-api/fe/im/message/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: payload,
+      }).catch((err) => {
+        messageQueue.push(data);
+        imWsError('[IM WS] 降级通道发送失败，消息已缓存:', err);
+      });
+      return;
+    }
+  }
+
+  // 未连接：缓存并等待重连后发送
+  messageQueue.push(data);
+}
+
+export function sendChatMessage(params: {
+  toUserId: string;
+  type: 'friend' | 'group';
+  content: string;
+  contentType: string;
+  createTime: number;
+  replyInfo?: any;
+}) {
+  const userId = getSessionId();
+  const vuexStore = getVuexStore();
+  const data = {
+    content: params.content,
+    contentType: params.contentType,
+    createTime: params.createTime,
+    type: params.type,
+    replyInfo: params.replyInfo,
+    data: {
+      mine: {
+        cid: `temp_${params.createTime}`,
+        id: userId,
+        ming: 'true',
+        username: localStorage.getItem('USER_NAME') || localStorage.getItem('user_name') || '',
+        avatar: localStorage.getItem('USER_PHOTO') || localStorage.getItem('user_avatar') || '',
+        content: params.content,
+      },
+      to: {
+        id: params.toUserId,
+        type: params.type,
+      },
+    },
+  };
+
+  if (vuexStore) {
+    vuexStore.commit('systemDesign/sendMessage', data);
+  }
+}
+
+export function sendReadReceipt(toUserId: string, endCid: string) {
+  const userId = getSessionId();
+  send({
+    type: 'msg_state',
+    data: {
+      fromid: toUserId,
+      id: toUserId,
+      end_cid: endCid,
+      touserid: userId,
+      type: 'msg_state',
+    },
+  });
+}
+
+// ========== 重连调度（快速退避 + 页面可见性感知）==========
+
+function scheduleReconnect() {
+  if (reconnectTimer || backendNotAvailable || isConnected || isConnecting) return;
+
+  // 熔断：10秒内超过5次则暂停30秒
+  if (!failWindow.start) failWindow = { start: Date.now(), count: 0 };
+  if (Date.now() - failWindow.start > 10000) {
+    failWindow = { start: Date.now(), count: 0 };
+  }
+  failWindow.count++;
+
+  if (failWindow.count > 5) {
+    imWsWarn('[IM WS] 10秒内失败超过5次，暂停30秒后重试');
+    reconnectTimer = setTimeout(() => {
+      reconnectTimer = null;
+      failWindow = { start: Date.now(), count: 0 };
+      reconnectAttempts = 0;
+      if (!backendNotAvailable) connect();
+    }, 30000);
+    return;
+  }
+
+  if (reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
+    imWsError('[IM WS] 达到最大重连次数，停止自动重连');
+    disableAllStrategies(`重连次数耗尽 (${MAX_RECONNECT_ATTEMPTS}次)`);
+    return;
+  }
+
+  // 使用快速退避延迟
+  const delay = getReconnectInterval();
+  reconnectAttempts++;
+  imWsLog(`[IM WS] ${delay / 1000}秒后重连 (第${reconnectAttempts}/${MAX_RECONNECT_ATTEMPTS}次)`);
+
+  reconnectTimer = setTimeout(() => {
+    reconnectTimer = null;
+    if (!backendNotAvailable) connect();
+  }, delay);
+}
+
+// ========== 状态查询 ==========
+
+export async function isActive(): Promise<boolean> {
+  if (currentStrategy.value === 'websocket') {
+    return isConnected && ws !== null && ws.readyState === WebSocket.OPEN;
+  }
+  return isConnected;
+}
+
+/** 手动触发重连（用户可调用） */
+export async function reconnect(): Promise<void> {
+  imWsLog('[IM WS] 手动触发重连...');
+  backendNotAvailable = false;
+  reconnectAttempts = 0;
+  currentStrategy.value = 'websocket';
+  await connect();
+}
+
+export function getConnectionStats() {
+  return {
+    connected: isConnected,
+    connecting: isConnecting,
+    strategy: currentStrategy.value,
+    networkQuality,
+    reconnectAttempts,
+    maxAttempts: MAX_RECONNECT_ATTEMPTS,
+    backendAvailable: !backendNotAvailable,
+    queuedMessages: messageQueue.length,
+    sseConnections: globalSSEConnections.size,
+  };
+}
+
+// ========== 强制切换策略 ==========
+
+export function switchStrategy(strategy: ConnectionStrategy) {
+  disconnect();
+  reconnectAttempts = 0;
+  lastConnectTime = 0;
+  currentStrategy.value = strategy;
+  void connect();
+}
+
+// ========== 通知权限 ==========
+
+export function requestNotificationPermission() {
+  if ('Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission();
+  }
+}
+
+// ========== 工具函数 ==========
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+// ========== 导出 ==========
+
+export default {
+  connect,
+  disconnect,
+  send,
+  sendChatMessage,
+  sendReadReceipt,
+  isActive,
+  reconnect,
+  checkBackendAvailable,
+  addConnectionListener,
+  removeConnectionListener,
+  requestNotificationPermission,
+  getCurrentStrategy,
+  getNetworkQuality,
+  switchStrategy,
+  getConnectionStats,
+};

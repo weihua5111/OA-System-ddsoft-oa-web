@@ -1,0 +1,455 @@
+<script setup lang="ts">
+/**
+ * 合同首页仪表盘
+ *
+ * 功能说明：
+ * 1. 收款统计卡片
+ * 2. 合同量图表（柱状图）
+ * 3. 健康度指标
+ * 4. 快捷入口
+ */
+import { ref, onMounted, computed } from 'vue';
+import { useRouter } from 'vue-router';
+import {
+  NCard,
+  NGrid,
+  NGi,
+  NTabs,
+  NTabPane,
+  NDataTable,
+  NButton,
+  NIcon,
+  NTag,
+  useMessage,
+  NSpin,
+  NSelect,
+  NSpace,
+  NEmpty
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+;
+import { StatsCards, ContractChart, HealthIndicator } from './components';
+import type {
+  ContractDashboardStatistics,
+  ContractStatistics,
+  HealthIndicator as HealthIndicatorType,
+  YearContractData,
+  ContractDetail
+} from '../types';
+import {
+  fetchContractDashboard,
+  fetchContractPrice,
+  fetchYearContractCount,
+  fetchHealthIndicator
+} from '../api';
+
+const router = useRouter();
+const message = useMessage();
+
+/** 加载状态 */
+const loading = ref(false);
+
+/** 统计数据 */
+const dashboardStats = ref<ContractDashboardStatistics | null>(null);
+const priceStats = ref<ContractStatistics | null>(null);
+const healthIndicators = ref<HealthIndicatorType[]>([]);
+const yearContractData = ref<YearContractData | null>(null);
+
+/** 季度选项 */
+const quarterOptions = [
+  { id: 1, name: '第一季度' },
+  { id: 2, name: '第二季度' },
+  { id: 3, name: '第三季度' },
+  { id: 4, name: '第四季度' }
+];
+
+/** 当前选中的季度 */
+const currentQuarter = ref<number>(1);
+
+/** 年份选项 */
+const yearOptions = computed(() => {
+  const currentYear = new Date().getFullYear();
+  const years = [];
+  for (let i = currentYear - 2; i <= currentYear + 1; i++) {
+    years.push({ label: `${i}年`, value: i.toString() });
+  }
+  return years;
+});
+
+/** 当前选中的年份 */
+const currentYear = ref<string>(new Date().getFullYear().toString());
+
+/** 待办合同列表 */
+const todoContractList = ref<ContractDetail[]>([]);
+
+/** 表格列定义 */
+const columns: DataTableColumns<ContractDetail> = [
+  {
+    title: '合同名称',
+    key: 'name',
+    width: 200,
+    ellipsis: { tooltip: true }
+  },
+  {
+    title: '合同分类',
+    key: 'type',
+    width: 100,
+    ellipsis: { tooltip: true }
+  },
+  {
+    title: '合同金额',
+    key: 'contractMoney',
+    width: 120,
+    ellipsis: { tooltip: true }
+  }
+];
+
+/** 加载合同首页数据 */
+async function loadDashboardData() {
+  loading.value = true;
+
+  try {
+    const [dashboardRes, priceRes, yearRes, healthRes] = await Promise.all([
+      fetchContractDashboard(),
+      fetchContractPrice(currentQuarter.value),
+      fetchYearContractCount(currentYear.value),
+      fetchHealthIndicator(currentYear.value)
+    ]);
+
+    if (dashboardRes?.code === '0' || dashboardRes?.code === 0) {
+      dashboardStats.value = dashboardRes.data;
+    }
+
+    if (priceRes?.code === '0' || priceRes?.code === 0) {
+      priceStats.value = priceRes.data;
+      currentQuarter.value = priceRes.data?.quarter || 1;
+    }
+
+    if (yearRes?.code === '0' || yearRes?.code === 0) {
+      yearContractData.value = yearRes.data;
+    }
+
+    if (healthRes?.code === '0' || healthRes?.code === 0) {
+      healthIndicators.value = healthRes.data || [];
+    }
+  } catch (error) {
+    console.error('加载合同首页数据失败:', error);
+    message.error('加载数据失败');
+  } finally {
+    loading.value = false;
+  }
+}
+
+/** 刷新数据 */
+async function handleRefresh() {
+  await loadDashboardData();
+  message.success('刷新成功');
+}
+
+/** 季度变化 */
+async function handleQuarterChange(quarter: number) {
+  currentQuarter.value = quarter;
+  try {
+    const res = await fetchContractPrice(quarter);
+    if (res?.code === '0' || res?.code === 0) {
+      priceStats.value = res.data;
+    }
+  } catch (error) {
+    console.error('加载季度数据失败:', error);
+  }
+}
+
+/** 年份变化 */
+async function handleYearChange(year: string) {
+  currentYear.value = year;
+  try {
+    const [yearRes, healthRes] = await Promise.all([
+      fetchYearContractCount(year),
+      fetchHealthIndicator(year)
+    ]);
+
+    if (yearRes?.code === '0' || yearRes?.code === 0) {
+      yearContractData.value = yearRes.data;
+    }
+
+    if (healthRes?.code === '0' || healthRes?.code === 0) {
+      healthIndicators.value = healthRes.data || [];
+    }
+  } catch (error) {
+    console.error('加载年度数据失败:', error);
+  }
+}
+
+/** 统计卡片点击 */
+function handleCardClick(type: string) {
+  router.push({ name: 'contract_contract_list', query: { filter: type } });
+}
+
+/** 查看合同详情 */
+function goToContractDetail(contract: ContractDetail) {
+  router.push({ name: 'contract_contract_detail', query: { id: contract.id } });
+}
+
+/** 跳转新建合同 */
+function goToAddContract() {
+  router.push({ name: 'addcontract', query: { type: 'add' } });
+}
+
+onMounted(() => {
+  loadDashboardData();
+});
+</script>
+
+<template>
+  <div class="contract-dashboard-page">
+    <NSpin :show="loading">
+      <!-- 顶部统计卡片 -->
+      <StatsCards
+        :my-create="dashboardStats?.myCreate"
+        :caosong="dashboardStats?.caosong"
+        :canyu="dashboardStats?.canyu"
+        :expiring-soon="dashboardStats?.expiringSoon"
+        :at-risk="dashboardStats?.atRisk"
+        :archived="dashboardStats?.archived"
+        @card-click="handleCardClick"
+      />
+
+      <!-- 主要内容区 -->
+      <NGrid :cols="3" :x-gap="16" :y-gap="16" style="margin-bottom: 16px;">
+        <!-- 左侧：收付款统计 -->
+        <NGi :span="1">
+          <NCard :bordered="false" class="price-card">
+            <template #header>
+              <div class="card-header">
+                <span>收付款统计</span>
+                <NSelect
+                  v-model:value="currentQuarter"
+                  :options="quarterOptions"
+                  size="small"
+                  style="width: 120px;"
+                  label-field="name"
+                  value-field="id"
+                  @update:value="handleQuarterChange"
+                />
+              </div>
+            </template>
+
+            <div class="price-content">
+              <div class="price-row">
+                <div class="price-item">
+                  <div class="price-label">合同待收款</div>
+                  <div class="price-value" style="color: #e33c64;">
+                    ￥{{ priceStats?.daishou || 0 }}
+                  </div>
+                </div>
+                <div class="price-item">
+                  <div class="price-label">合同已收款</div>
+                  <div class="price-value" style="color: #e33c64;">
+                    ￥{{ priceStats?.yishou || 0 }}
+                  </div>
+                </div>
+              </div>
+              <div class="price-divider"></div>
+              <div class="price-row">
+                <div class="price-item">
+                  <div class="price-label">合同应付</div>
+                  <div class="price-value" style="color: #0079ff;">
+                    ￥{{ priceStats?.yingfu || 0 }}
+                  </div>
+                </div>
+                <div class="price-item">
+                  <div class="price-label">合同已付</div>
+                  <div class="price-value" style="color: #0079ff;">
+                    ￥{{ priceStats?.yifu || 0 }}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <template #footer>
+              <div class="card-footer-actions">
+                <NButton type="primary" size="small" @click="goToAddContract">
+                  <template #icon>
+                    <NIcon :component="DocumentTextOutline" />
+                  </template>
+                  新建合同
+                </NButton>
+                <NButton size="small" @click="handleRefresh">
+                  <template #icon>
+                    <NIcon :component="RefreshOutline" />
+                  </template>
+                  刷新
+                </NButton>
+              </div>
+            </template>
+          </NCard>
+        </NGi>
+
+        <!-- 中间：待办合同列表 -->
+        <NGi :span="2">
+          <NCard :bordered="false" class="todo-card">
+            <template #header>
+              <NTabs type="line" :tabs-padding="10">
+                <NTabPane name="todo" tab="待办合同">
+                  <template #tab>
+                    <span class="tab-with-badge">
+                      待办合同
+                      <NTag size="tiny" type="error" round>{{ dashboardStats?.canyu || 0 }}</NTag>
+                    </span>
+                  </template>
+                </NTabPane>
+                <NTabPane name="processing" tab="履约中合同">
+                  <template #tab>
+                    <span class="tab-with-badge">
+                      履约中合同
+                      <NTag size="tiny" type="warning" round>{{ dashboardStats?.expiringSoon || 0 }}</NTag>
+                    </span>
+                  </template>
+                </NTabPane>
+                <NTabPane name="expiring" tab="即将过期">
+                  <template #tab>
+                    <span class="tab-with-badge">
+                      即将过期
+                      <NTag size="tiny" type="info" round>{{ dashboardStats?.expiringSoon || 0 }}</NTag>
+                    </span>
+                  </template>
+                </NTabPane>
+                <NTabPane name="risk" tab="风险合同">
+                  <template #tab>
+                    <span class="tab-with-badge">
+                      风险合同
+                      <NTag size="tiny" type="error" round>{{ dashboardStats?.atRisk || 0 }}</NTag>
+                    </span>
+                  </template>
+                </NTabPane>
+              </NTabs>
+            </template>
+
+            <NDataTable
+              :columns="columns"
+              :data="todoContractList"
+              :pagination="false"
+              :loading="loading"
+              size="small"
+              :row-key="(row: ContractDetail) => row.id"
+              @row-click="goToContractDetail"
+            />
+
+            <NEmpty v-if="!loading && todoContractList.length === 0" description="暂无数据" size="small" />
+          </NCard>
+        </NGi>
+      </NGrid>
+
+      <!-- 底部图表区 -->
+      <NGrid :cols="2" :x-gap="16" :y-gap="16">
+        <!-- 年度合同量图表 -->
+        <NGi>
+          <NCard :bordered="false" title="年度合同量">
+            <template #header-extra>
+              <NSelect
+                v-model:value="currentYear"
+                :options="yearOptions"
+                size="small"
+                style="width: 100px;"
+                @update:value="handleYearChange"
+              />
+            </template>
+            <ContractChart
+              :year="yearContractData?.year"
+              :month-data="yearContractData?.month || []"
+            />
+          </NCard>
+        </NGi>
+
+        <!-- 健康度指标 -->
+        <NGi>
+          <NCard :bordered="false" title="合同健康度指标">
+            <template #header-extra>
+              <NSelect
+                v-model:value="currentYear"
+                :options="yearOptions"
+                size="small"
+                style="width: 100px;"
+                @update:value="handleYearChange"
+              />
+            </template>
+            <HealthIndicator :indicators="healthIndicators" />
+          </NCard>
+        </NGi>
+      </NGrid>
+    </NSpin>
+  </div>
+</template>
+
+<style scoped>
+.contract-dashboard-page {
+  padding: 16px;
+  background: #f5f7fa;
+  min-height: 100%;
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.price-card {
+  height: 100%;
+}
+
+.price-content {
+  padding: 8px 0;
+}
+
+.price-row {
+  display: flex;
+  justify-content: space-around;
+  padding: 12px 0;
+}
+
+.price-item {
+  text-align: center;
+}
+
+.price-label {
+  font-size: 13px;
+  color: #666;
+  margin-bottom: 8px;
+}
+
+.price-value {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.price-divider {
+  height: 1px;
+  background: #e8e8e8;
+  margin: 8px 0;
+}
+
+.card-footer-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.tab-with-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.todo-card {
+  min-height: 300px;
+}
+
+:deep(.n-card) {
+  border-radius: 8px;
+}
+
+:deep(.n-data-table-tr) {
+  cursor: pointer;
+}
+</style>

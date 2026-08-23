@@ -1,0 +1,779 @@
+<template>
+  <div class="order-list-container">
+    <!-- 搜索区域 -->
+    <div class="search-area">
+      <n-input-group>
+        <n-input
+          v-model:value="searchOrderId"
+          placeholder="订单号..."
+          clearable
+          style="width: 200px"
+        />
+        <n-input
+          v-model:value="searchPriceName"
+          placeholder="商品名称..."
+          clearable
+          style="width: 160px"
+        />
+        <n-input
+          v-model:value="searchCreateBy"
+          placeholder="下单人..."
+          clearable
+          style="width: 140px"
+        />
+        <n-date-picker
+          v-model:value="dateRange"
+          type="daterange"
+          clearable
+          style="width: 260px"
+        />
+        <n-button type="primary" @click="handleSearch">
+          <template #icon>
+            <n-icon><search-icon /></n-icon>
+          </template>
+          搜索
+        </n-button>
+      </n-input-group>
+    </div>
+
+    <!-- 统计卡片 -->
+    <n-grid :cols="4" :x-gap="16" :y-gap="16" class="stat-cards">
+      <n-gi>
+        <n-card class="stat-card" hoverable>
+          <div class="stat-content">
+            <n-icon size="32" color="#18a058"><document-text-icon /></n-icon>
+            <div class="stat-info">
+              <div class="stat-value">{{ stats.total }}</div>
+              <div class="stat-label">全部订单</div>
+            </div>
+          </div>
+        </n-card>
+      </n-gi>
+      <n-gi>
+        <n-card class="stat-card" hoverable>
+          <div class="stat-content">
+            <n-icon size="32" color="#f0a020"><time-icon /></n-icon>
+            <div class="stat-info">
+              <div class="stat-value">{{ stats.pending }}</div>
+              <div class="stat-label">待支付</div>
+            </div>
+          </div>
+        </n-card>
+      </n-gi>
+      <n-gi>
+        <n-card class="stat-card" hoverable>
+          <div class="stat-content">
+            <n-icon size="32" color="#00d300"><checkmark-circle-icon /></n-icon>
+            <div class="stat-info">
+              <div class="stat-value">{{ stats.paid }}</div>
+              <div class="stat-label">已支付</div>
+            </div>
+          </div>
+        </n-card>
+      </n-gi>
+      <n-gi>
+        <n-card class="stat-card" hoverable>
+          <div class="stat-content">
+            <n-icon size="32" color="#d03050"><card-icon /></n-icon>
+            <div class="stat-info">
+              <div class="stat-value">{{ stats.refunded }}</div>
+              <div class="stat-label">已退款</div>
+            </div>
+          </div>
+        </n-card>
+      </n-gi>
+    </n-grid>
+
+    <!-- 订单表格 -->
+    <n-card class="table-card">
+      <template #header-extra>
+        <n-space>
+          <n-button size="small" @click="printTable">打印</n-button>
+          <n-button size="small" @click="exportTable">导出</n-button>
+        </n-space>
+      </template>
+
+      <!-- Tab切换 -->
+      <n-tabs v-model:value="activeTab" type="line" @update:value="handleTabChange" style="margin-bottom: 12px">
+        <n-tab-pane name="0">
+          <template #tab>待支付 <n-badge :value="stats.pending" :show="stats.pending > 0" type="warning" /></template>
+        </n-tab-pane>
+        <n-tab-pane name="1" tab="已支付" />
+        <n-tab-pane name="null" tab="全部" />
+      </n-tabs>
+
+      <!-- 合并结算工具栏（待支付Tab下显示） -->
+      <div v-if="activeTab === '0'" class="settlement-bar">
+        <n-space>
+          <span class="settlement-tip">
+            已选 <span style="color: #f0a020; font-weight: 600">{{ selectedRows.length }}</span> 条
+          </span>
+          <span class="settlement-amount">
+            应付金额：<span style="color: #d03050; font-weight: 700; font-size: 16px">{{ settlementAmount }}元</span>
+          </span>
+          <n-button type="primary" size="small" @click="openSettlementModal" :disabled="selectedRows.length === 0">合并结算</n-button>
+        </n-space>
+      </div>
+
+      <!-- 数据表格 -->
+      <vxe-table
+        ref="xGridRef"
+        border
+        resizable
+        show-overflow
+        :data="tableData"
+        :column-config="{ resizable: true }"
+        :scroll-y="{ enabled: false }"
+        :height="tableHeight"
+        :loading="loading"
+        :checkbox="activeTab === '0'"
+        :span-method="mergeRowMethod"
+        @checkbox-change="handleCheckboxChange"
+        @checkbox-all="handleCheckboxChange"
+      >
+        <vxe-column type="seq" width="50" />
+        <vxe-column field="orderId" title="订单号" width="220" />
+        <vxe-column field="priceName" title="商品信息" width="400" show-overflow>
+          <template #default="{ row }">
+            <n-a @click="goToGoods(row)">
+              <span>{{ row.priceName || '-' }}、</span>
+              <span>{{ row.productName || '-' }}、</span>
+              <span>{{ row.versionName || '-' }}、</span>
+              <span>{{ row.specificationsContent || '-' }}</span>
+            </n-a>
+          </template>
+        </vxe-column>
+        <vxe-column field="number" title="数量" width="80">
+          <template #default="{ row }">
+            <n-input-number
+              v-if="canEditRow(row)"
+              v-model:value="row.number"
+              :min="1"
+              size="small"
+              style="width: 60px"
+              @blur="handleEditNumber(row)"
+            />
+            <span v-else>{{ row.number }}</span>
+          </template>
+        </vxe-column>
+        <vxe-column field="createBy" title="下单人" width="100" />
+        <vxe-column field="createDate" title="下单时间" width="170">
+          <template #default="{ row }">
+            {{ formatDate(row.createDate) }}
+          </template>
+        </vxe-column>
+        <vxe-column field="amountMoney" title="金额" width="120">
+          <template #default="{ row }">
+            <span
+              v-if="row.state !== 3 && row.delSign === 0"
+              :style="{ color: row.state === 1 ? '#00d300' : '#d03050', fontWeight: 700 }"
+              @dblclick="openPriceModal(row)"
+            >{{ row.amountMoney }}</span>
+            <span v-else>{{ row.amountMoney }}</span>
+          </template>
+        </vxe-column>
+        <vxe-column field="remark" title="备注" width="160">
+          <template #default="{ row }">
+            <n-input
+              v-if="canEditRow(row)"
+              v-model:value="row.remark"
+              size="small"
+              placeholder="点击编辑"
+              @blur="handleEditRemark(row)"
+            />
+            <span v-else>{{ row.remark || '-' }}</span>
+          </template>
+        </vxe-column>
+        <vxe-column field="state" title="状态" width="100">
+          <template #default="{ row }">
+            <n-tag v-if="row.state === 0" type="warning" size="small">待支付</n-tag>
+            <n-tag v-else-if="row.state === 1" type="success" size="small">已支付</n-tag>
+            <n-tag v-else-if="row.state === 3" type="error" size="small">已退款</n-tag>
+          </template>
+        </vxe-column>
+        <vxe-column field="payType" title="支付方式" width="120">
+          <template #default="{ row }">
+            <span v-if="row.payType === 0">微信</span>
+            <span v-else-if="row.payType === 1">支付宝</span>
+            <span v-else-if="row.payType === 2">线下支付</span>
+            <span v-else>-</span>
+          </template>
+        </vxe-column>
+        <vxe-column field="actions" title="操作" width="280" show-overflow>
+          <template #default="{ row }">
+            <n-space>
+              <!-- 待支付订单操作 -->
+              <template v-if="row.delSign === 0">
+                <n-button v-if="row.payButton" size="tiny" type="primary" @click="openPayModal(row)">支付</n-button>
+                <n-button v-if="row.writeoffButton" size="tiny" @click="openWriteOffModal(row, 1)">核销</n-button>
+                <n-button v-if="row.isrequestRefundButton" size="tiny" type="warning" @click="openRefundModal(row)">申请退款</n-button>
+                <n-button v-if="canEditRow(row)" size="tiny" type="error" @click="deleteOrder(row)">删除</n-button>
+                <n-button v-if="row.state === 1" size="tiny" @click="viewProducts(row)">查看产品</n-button>
+                <!-- 已支付订单操作 -->
+                <n-button v-if="row.fanWriteoffButton" size="tiny" @click="openWriteOffModal(row, 2)">反核销</n-button>
+                <n-button v-if="row.okRefundButton" size="tiny" type="success" @click="openApproveRefundModal(row)">同意退款</n-button>
+              </template>
+              <span v-else style="color: #999">已删除</span>
+            </n-space>
+          </template>
+        </vxe-column>
+      </vxe-table>
+
+      <!-- 分页 -->
+      <div class="pagination-wrapper">
+        <n-pagination
+          v-model:page="pageNo"
+          :page-size="pageSize"
+          :page-sizes="[10, 20, 50]"
+          :item-count="totalCount"
+          show-size-changer
+          show-quick-jumper
+          @update:page="handlePageChange"
+          @update:page-size="handlePageSizeChange"
+        />
+      </div>
+    </n-card>
+
+    <!-- 支付弹窗 -->
+    <n-modal v-model:show="payModalVisible" preset="card" title="订单支付" style="width: 520px" :mask-closable="false">
+      <n-space vertical>
+        <n-text>需要支付总计：<span style="color: #d03050; font-size: 18px; font-weight: 700">{{ paymentAmount }}元</span></n-text>
+        <n-divider />
+        <n-text strong>选择支付方式：</n-text>
+        <n-space>
+          <n-button
+            :type="payType === 0 ? 'primary' : 'default'"
+            :style="payType === 0 ? { background: '#00c740', borderColor: '#00c740' } : {}"
+            @click="payType = 0"
+          >微信支付</n-button>
+          <n-button
+            :type="payType === 1 ? 'primary' : 'default'"
+            :style="payType === 1 ? { background: '#1684fc', borderColor: '#1684fc' } : {}"
+            @click="payType = 1"
+          >支付宝支付</n-button>
+          <n-button
+            :type="payType === 2 ? 'primary' : 'default'"
+            :style="payType === 2 ? { background: '#333', borderColor: '#333' } : {}"
+            @click="payType = 2"
+          >在线转账</n-button>
+        </n-space>
+        <!-- 微信/支付宝二维码 -->
+        <div v-if="payType !== 2" style="text-align: center; padding: 20px">
+          <div id="qrcode" ref="qrcodeRef"></div>
+        </div>
+        <!-- 转账信息 -->
+        <div v-else style="padding: 12px; background: #f9f9f9; border-radius: 8px">
+          <n-text>对公账户信息</n-text>
+          <n-descriptions :column="1" style="margin-top: 8px">
+            <n-descriptions-item label="开户行">{{ paymentData.bank || '-' }}</n-descriptions-item>
+            <n-descriptions-item label="户名">{{ paymentData.accountName || '-' }}</n-descriptions-item>
+            <n-descriptions-item label="账号">{{ paymentData.accountNumber || '-' }}</n-descriptions-item>
+          </n-descriptions>
+          <n-text type="error" style="margin-top: 8px; display: block">
+            转账成功后请将回单发送至：{{ paymentData.mailbox || '-' }}
+          </n-text>
+        </div>
+      </n-space>
+      <template #footer>
+        <n-button @click="payModalVisible = false">关闭</n-button>
+      </template>
+    </n-modal>
+
+    <!-- 核销/退款弹窗 -->
+    <n-modal v-model:show="writeOffModalVisible" preset="card" :title="writeOffTitle" style="width: 520px" :mask-closable="false">
+      <n-form :model="writeOffForm" label-placement="top">
+        <n-form-item label="说明">
+          <n-input v-model:value="writeOffForm.illustrate" type="textarea" :rows="4" placeholder="请输入说明" />
+        </n-form-item>
+        <n-form-item label="上传凭据">
+          <n-upload
+            action="/api/fe/FileUploadServer/uploadFile"
+            :headers="uploadHeaders"
+            :data="{ direName: 'order' }"
+            :max="5"
+            v-model:file-list="fileList"
+          />
+        </n-form-item>
+      </n-form>
+      <template #footer>
+        <n-button @click="writeOffModalVisible = false">取消</n-button>
+        <n-button type="primary" :loading="submitting" @click="submitWriteOff">确定</n-button>
+      </template>
+    </n-modal>
+
+    <!-- 修改价格弹窗 -->
+    <n-modal v-model:show="priceModalVisible" preset="card" title="修改价格" style="width: 480px" :mask-closable="false">
+      <n-form :model="priceForm" label-placement="top">
+        <n-form-item label="价格">
+          <n-input-number v-model:value="priceForm.amountMoney" :min="0" :precision="2" style="width: 100%" />
+        </n-form-item>
+        <n-form-item label="事由">
+          <n-input v-model:value="priceForm.illustrate" type="textarea" :rows="3" placeholder="请输入修改价格事由" />
+        </n-form-item>
+        <n-form-item label="上传附件">
+          <n-upload
+            action="/api/fe/FileUploadServer/uploadFile"
+            :headers="uploadHeaders"
+            :data="{ direName: 'order' }"
+            :max="3"
+            v-model:file-list="fileList"
+          />
+        </n-form-item>
+      </n-form>
+      <template #footer>
+        <n-button @click="priceModalVisible = false">取消</n-button>
+        <n-button type="primary" :loading="submitting" @click="submitPriceChange">确定修改</n-button>
+      </template>
+    </n-modal>
+
+    <!-- 价格日志 -->
+    <price-log-modal ref="priceLogRef" />
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, reactive, computed, onMounted } from 'vue';
+import { useRouter } from 'vue-router';
+import Vue from 'vue';
+import {
+  NInput, NInputGroup, NButton, NIcon, NCard, NGrid, NGi,
+  NSpace, NDatePicker, NPagination, NTabs, NTabPane, NTag,
+  NBadge, NText, NDivider, NDescriptions, NDescriptionsItem,
+  NForm, NFormItem, NInputNumber, NUpload, NModal, N_A,
+  useMessage, useDialog
+} from 'naive-ui';
+;
+import { ACCESS_TOKEN } from '@/store/mutation-types';
+import {
+  fetchOrderList, deleteOrder, settlementPay, payOrder as apiPayOrder,
+  writeOffOrder, refundOrder, approveRefund, updateOrderPrice, fetchPriceLog
+} from '@/service/api/modules/product';
+import type { OrderItem } from '@/types/api/product';
+import PriceLogModal from './PriceLogModal.vue';
+
+const router = useRouter();
+const message = useMessage();
+const dialog = useDialog();
+
+// 搜索条件
+const searchOrderId = ref('');
+const searchPriceName = ref('');
+const searchCreateBy = ref('');
+const dateRange = ref<[number, number] | null>(null);
+const activeTab = ref('0');
+const pageNo = ref(1);
+const pageSize = ref(20);
+const totalCount = ref(0);
+const loading = ref(false);
+const tableData = ref<OrderItem[]>([]);
+const tableHeight = ref(600);
+const selectedRows = ref<OrderItem[]>([]);
+
+// 统计
+const stats = reactive({ total: 0, pending: 0, paid: 0, refunded: 0 });
+
+// 合并结算
+const settlementAmount = computed(() => {
+  return selectedRows.value.reduce((sum, row) => sum + (Number(row.amountMoney) || 0), 0).toFixed(2);
+});
+
+// 支付相关
+const payModalVisible = ref(false);
+const payType = ref(0);
+const paymentAmount = ref('');
+const paymentData = ref<any>({});
+const currentPayOrderId = ref('');
+
+// 核销/退款
+const writeOffModalVisible = ref(false);
+const writeOffTitle = ref('');
+const writeOffForm = reactive({ illustrate: '', type: 1 });
+const currentWriteOffRow = ref<OrderItem | null>(null);
+
+// 修改价格
+const priceModalVisible = ref(false);
+const priceForm = reactive({ amountMoney: 0, illustrate: '' });
+const currentPriceRow = ref<OrderItem | null>(null);
+const fileList = ref<any[]>([]);
+
+const uploadHeaders = { userAccessToken: Vue.ls.get(ACCESS_TOKEN) as string };
+
+onMounted(() => {
+  tableHeight.value = window.innerHeight - 420;
+  loadData();
+});
+
+const loadData = async () => {
+  loading.value = true;
+  try {
+    const params: any = {
+      state: activeTab.value === 'null' ? undefined : Number(activeTab.value),
+      pageNum: pageNo.value,
+      pageSize: pageSize.value,
+      delSign: activeTab.value === 'null' ? 2 : 0
+    };
+    if (searchOrderId.value) params.orderId = searchOrderId.value;
+    if (searchPriceName.value) params.priceName = searchPriceName.value;
+    if (searchCreateBy.value) params.createBy = searchCreateBy.value;
+    if (dateRange.value) {
+      params.startTime = new Date(dateRange.value[0]).toLocaleDateString();
+      params.endTime = new Date(dateRange.value[1]).toLocaleDateString();
+    }
+
+    const res = await fetchOrderList(params);
+    if (res) {
+      tableData.value = res.data || [];
+      totalCount.value = res.totalCount || 0;
+      if (activeTab.value === '0') {
+        stats.pending = res.allCount || 0;
+      }
+    }
+  } catch {
+    message.error('加载订单列表失败');
+  } finally {
+    loading.value = false;
+  }
+};
+
+const handleSearch = () => {
+  pageNo.value = 1;
+  loadData();
+};
+
+const handleTabChange = () => {
+  pageNo.value = 1;
+  selectedRows.value = [];
+  loadData();
+};
+
+const handlePageChange = (page: number) => {
+  pageNo.value = page;
+  loadData();
+};
+
+const handlePageSizeChange = (size: number) => {
+  pageSize.value = size;
+  pageNo.value = 1;
+  loadData();
+};
+
+const handleCheckboxChange = () => {
+  const grid = window.document.querySelector('.vxe-table') as any;
+  if (grid && grid.__vxeExternal) {
+    selectedRows.value = grid.__vxeExternal.getCheckboxRecords?.() || [];
+  }
+};
+
+const canEditRow = (row: OrderItem) => {
+  return (row.isorderUser || row.isoPerateUser) && row.delSign === 0 && row.state !== 1;
+};
+
+const formatDate = (date: string) => {
+  if (!date) return '';
+  return date.replace('T', ' ').substring(0, 19);
+};
+
+const mergeRowMethod = ({ rowIndex }: any) => {
+  // 可按 orderId 分组合并逻辑（暂不实现）
+};
+
+const handleEditNumber = async (row: OrderItem) => {
+  try {
+    await updateOrderPrice({
+      orderId: row.orderId!,
+      priceId: row.priceId!,
+      specifications: row.specifications || '',
+      number: row.number!,
+      remark: row.remark || ''
+    });
+    message.success('数量修改成功');
+  } catch {
+    message.error('修改失败');
+  }
+};
+
+const handleEditRemark = async (row: OrderItem) => {
+  try {
+    await updateOrderPrice({
+      orderId: row.orderId!,
+      remark: row.remark || ''
+    });
+    message.success('备注修改成功');
+  } catch {
+    message.error('修改失败');
+  }
+};
+
+// 合并结算
+const openSettlementModal = () => {
+  if (selectedRows.value.length === 0) {
+    message.warning('请选择要结算的订单');
+    return;
+  }
+  const orderIds = selectedRows.value.map(r => r.orderId).join(',');
+  payType.value = 0;
+  paymentAmount.value = settlementAmount.value;
+  currentPayOrderId.value = orderIds;
+  payModalVisible.value = true;
+};
+
+// 支付
+const openPayModal = (row: OrderItem) => {
+  payType.value = 0;
+  paymentAmount.value = String(row.amountMoney || 0);
+  currentPayOrderId.value = row.orderId!;
+  payModalVisible.value = true;
+};
+
+const submitPay = async () => {
+  try {
+    await apiPayOrder(currentPayOrderId.value, payType.value);
+    message.success('支付处理成功');
+    payModalVisible.value = false;
+    loadData();
+  } catch {
+    message.error('支付处理失败');
+  }
+};
+
+// 核销/反核销
+const openWriteOffModal = (row: OrderItem, type: number) => {
+  currentWriteOffRow.value = row;
+  writeOffForm.type = type;
+  writeOffForm.illustrate = '';
+  fileList.value = [];
+  writeOffTitle.value = type === 1 ? '核销确认' : '反核销确认';
+  writeOffModalVisible.value = true;
+};
+
+const submitWriteOff = async () => {
+  if (!writeOffForm.illustrate) {
+    return message.warning('请输入说明');
+  }
+  if (writeOffForm.type !== 3 && fileList.value.length === 0) {
+    return message.warning('请上传凭据');
+  }
+  submitting.value = true;
+  try {
+    const filePaths = fileList.value.map(f => f.url || f.response?.data?.url).filter(Boolean);
+    if (writeOffForm.type === 1 || writeOffForm.type === 2) {
+      await writeOffOrder({
+        orderId: currentWriteOffRow.value!.orderId!,
+        illustrate: writeOffForm.illustrate,
+        type: writeOffForm.type,
+        filePath: JSON.stringify(filePaths)
+      });
+    } else if (writeOffForm.type === 3) {
+      await refundOrder({
+        orderId: currentWriteOffRow.value!.orderId!,
+        illustrate: writeOffForm.illustrate,
+        filePath: JSON.stringify(filePaths)
+      });
+    }
+    message.success(writeOffTitle.value + '成功');
+    writeOffModalVisible.value = false;
+    loadData();
+  } catch {
+    message.error('操作失败');
+  } finally {
+    submitting.value = false;
+  }
+};
+
+// 申请退款
+const openRefundModal = (row: OrderItem) => {
+  openWriteOffModal(row, 3);
+  writeOffTitle.value = '退款说明';
+};
+
+// 同意退款
+const openApproveRefundModal = (row: OrderItem) => {
+  dialog.warning({
+    title: '同意退款',
+    content: `确定要对订单 ${row.orderId} 同意退款吗？`,
+    positiveText: '确定',
+    negativeText: '取消',
+    onPositiveClick: async () => {
+      try {
+        await approveRefund({ orderId: row.orderId!, illustrate: '同意退款' });
+        message.success('退款处理成功');
+        loadData();
+      } catch {
+        message.error('操作失败');
+      }
+    }
+  });
+};
+
+// 修改价格
+const openPriceModal = (row: OrderItem) => {
+  if (!row.isoPerateUser && !row.iswriteoffUser) return;
+  currentPriceRow.value = row;
+  priceForm.amountMoney = Number(row.amountMoney) || 0;
+  priceForm.illustrate = '';
+  fileList.value = [];
+  priceModalVisible.value = true;
+};
+
+const submitPriceChange = async () => {
+  if (!priceForm.illustrate) return message.warning('请输入事由');
+  if (fileList.value.length === 0) return message.warning('请上传附件');
+  submitting.value = true;
+  try {
+    const filePaths = fileList.value.map(f => f.url || f.response?.data?.url).filter(Boolean);
+    await updateOrderPrice({
+      orderId: currentPriceRow.value!.orderId!,
+      amountMoney: priceForm.amountMoney,
+      illustrate: priceForm.illustrate,
+      filePath: JSON.stringify(filePaths)
+    });
+    message.success('价格修改成功');
+    priceModalVisible.value = false;
+    loadData();
+  } catch {
+    message.error('修改失败');
+  } finally {
+    submitting.value = false;
+  }
+};
+
+// 删除订单
+const deleteOrder = (row: OrderItem) => {
+  dialog.warning({
+    title: '删除订单',
+    content: `确定要删除订单 ${row.orderId} 吗？`,
+    positiveText: '确定',
+    negativeText: '取消',
+    onPositiveClick: async () => {
+      try {
+        await deleteOrder(row.orderId!);
+        message.success('删除成功');
+        loadData();
+      } catch {
+        message.error('删除失败');
+      }
+    }
+  });
+};
+
+// 查看商品
+const goToGoods = (row: OrderItem) => {
+  router.push(`/price/detail/${row.priceId}`);
+};
+
+// 查看产品
+const viewProducts = (row: OrderItem) => {
+  router.push({ path: '/price/trading', query: { productId: row.productId, orderId: row.orderId } });
+};
+
+// 打印
+const printTable = () => {
+  window.print();
+};
+
+// 导出
+const exportTable = () => {
+  const headers = ['订单号', '商品', '产品', '版本', '数量', '下单人', '下单时间', '金额', '状态', '支付方式'];
+  const rows = tableData.value.map(row => [
+    row.orderId || '',
+    row.priceName || '',
+    row.productName || '',
+    row.versionName || '',
+    row.number || 1,
+    row.createBy || '',
+    formatDate(row.createDate || ''),
+    row.amountMoney || 0,
+    row.state === 0 ? '待支付' : row.state === 1 ? '已支付' : '已退款',
+    row.payType === 0 ? '微信' : row.payType === 1 ? '支付宝' : '线下支付'
+  ]);
+  const csv = [headers, ...rows].map(r => r.map(c => `"${c}"`).join(',')).join('\n');
+  const blob = new Blob(['\ufeff' + csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `订单列表_${Date.now()}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+};
+
+const submitting = ref(false);
+</script>
+
+<style scoped>
+.order-list-container {
+  padding: 20px;
+  max-width: 1600px;
+  margin: 0 auto;
+}
+
+.search-area {
+  background: #fff;
+  padding: 16px 20px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+  display: flex;
+  gap: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.stat-cards {
+  margin-bottom: 16px;
+}
+
+.stat-card {
+  border-radius: 8px;
+}
+
+.stat-content {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.stat-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.stat-value {
+  font-size: 24px;
+  font-weight: 700;
+  color: #333;
+  line-height: 1.2;
+}
+
+.stat-label {
+  font-size: 14px;
+  color: #666;
+  margin-top: 4px;
+}
+
+.table-card {
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.settlement-bar {
+  background: #fff8e6;
+  padding: 8px 16px;
+  border-radius: 6px;
+  margin-bottom: 12px;
+  border: 1px solid #ffe58f;
+}
+
+.settlement-tip {
+  color: #666;
+  font-size: 14px;
+}
+
+.settlement-amount {
+  color: #666;
+  font-size: 14px;
+}
+
+.pagination-wrapper {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+</style>

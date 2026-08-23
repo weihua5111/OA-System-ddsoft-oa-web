@@ -1,0 +1,114 @@
+﻿<script setup lang="ts">
+import { computed, onUnmounted, watch } from 'vue';
+import { NConfigProvider, darkTheme } from 'naive-ui';
+import type { GlobalThemeOverrides } from 'naive-ui';
+import hljs from 'highlight.js/lib/core';
+import json from 'highlight.js/lib/languages/json';
+import bash from 'highlight.js/lib/languages/bash';
+import xml from 'highlight.js/lib/languages/xml';
+import type { WatermarkProps } from 'naive-ui';
+import { useThemeStore } from './store/modules/theme';
+import { useAppStore } from './store/modules/app';
+import { useSiteSettingsStore } from './store/modules/site-settings';
+import { useAuthStore } from './store/modules/auth';
+import { naiveDateLocales, naiveLocales } from './locales/naive';
+import { appState } from '@/store/appState';
+
+// 注册 highlight.js 语言
+hljs.registerLanguage('json', json);
+hljs.registerLanguage('bash', bash);
+hljs.registerLanguage('xml', xml);
+hljs.registerLanguage('html', xml);
+hljs.registerLanguage('vue', xml);
+
+defineOptions({
+  name: 'App'
+});
+
+const themeStore = useThemeStore();
+const appStore = useAppStore();
+const siteSettingsStore = useSiteSettingsStore();
+const authStore = useAuthStore();
+
+/**
+ * 监听登录状态，登录完成后加载站点设置。
+ *
+ * 背景：App.vue 挂载时路由守卫可能尚未完成鉴权，此时调用 initLoad() 会因 401 失败。
+ * 修复：使用 watch 监听 authStore.isLogin，登录确认后再加载，确保 API 请求携带有效 token。
+ *
+ * 20260822-性能优化-登录后请求削峰：站点设置已有 localStorage 兜底
+ * （index.html 内联脚本在首帧前就应用了缓存的标题/加载文字），
+ * 服务端同步请求不属于首屏关键路径，推迟到浏览器空闲时发起，
+ * 避免与登录后的菜单/工作台请求挤占同一时间窗口。
+ */
+watch(() => authStore.isLogin, () => {
+  if (authStore.isLogin) {
+    const win = window as unknown as {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => void;
+    };
+    if (typeof win.requestIdleCallback === 'function') {
+      win.requestIdleCallback(() => siteSettingsStore.initLoad(), { timeout: 5000 });
+    } else {
+      setTimeout(() => siteSettingsStore.initLoad(), 3000);
+    }
+  }
+}, { immediate: true });
+
+const naiveDarkTheme = computed(() => (themeStore.darkMode ? darkTheme : undefined));
+
+// 20260602-修复：从 appStore 读取语言，确保响应式更新
+// 之前从 i18n.global.locale.value 读取不是响应式的，导致语言切换后 Naive UI 组件不更新
+const naiveLocale = computed(() => {
+  return naiveLocales[appStore.locale as keyof typeof naiveLocales];
+});
+
+const naiveDateLocale = computed(() => {
+  return naiveDateLocales[appStore.locale as keyof typeof naiveDateLocales];
+});
+
+const watermarkProps = computed<WatermarkProps>(() => {
+  return {
+    content: themeStore.watermarkContent,
+    cross: true,
+    fullscreen: true,
+    fontSize: 14,
+    lineHeight: 14,
+    width: 384,
+    height: 384,
+    xOffset: 12,
+    yOffset: 60,
+    rotate: -13,
+    zIndex: 9999,
+    fontColor: themeStore.darkMode ? 'rgba(200, 200, 200, 0.03)' : 'rgba(200, 200, 200, 0.2)'
+  };
+});
+
+const naiveThemeOverrides = computed<GlobalThemeOverrides>(() => ({
+  common: {}
+}));
+
+const hljsInstance = hljs;
+
+// 20260602-修复：标记应用已卸载，防止 WebSocket 等异步任务在卸载后更新导致报错
+onUnmounted(() => {
+  appState.isUnmounted = true;
+});
+</script>
+
+<template>
+  <NConfigProvider
+    :theme="naiveDarkTheme"
+    :theme-overrides="themeStore.naiveTheme"
+    :locale="naiveLocale"
+    :date-locale="naiveDateLocale"
+    :hljs="hljsInstance"
+    class="h-full"
+  >
+    <AppProvider>
+      <RouterView class="h-full min-h-0 bg-layout" />
+      <NWatermark v-if="themeStore.watermark.visible" v-bind="watermarkProps" />
+    </AppProvider>
+  </NConfigProvider>
+</template>
+
+<style scoped></style>

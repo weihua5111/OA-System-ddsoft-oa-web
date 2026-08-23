@@ -1,0 +1,435 @@
+<template>
+  <div class="tag-filter">
+    <!-- 标签云视图 -->
+    <div class="tag-cloud" v-if="viewMode === 'cloud'">
+      <div
+        v-for="(tag, index) in displayTags"
+        :key="tag.id || tag.name"
+        :class="[
+          'tag-item',
+          `heat-${getTagHeat(tag.count, index)}`,
+          { active: isSelected(tag) }
+        ]"
+        :style="{ fontSize: getTagSize(tag.count, index) + 'px' }"
+        @click="handleTagClick(tag)"
+      >
+        <span class="tag-name">{{ tag.name }}</span>
+        <span class="tag-count" v-if="showCount">{{ formatCount(tag.count) }}</span>
+      </div>
+    </div>
+
+    <!-- 标签列表视图 -->
+    <div class="tag-list" v-else-if="viewMode === 'list'">
+      <div
+        v-for="tag in displayTags"
+        :key="tag.id || tag.name"
+        :class="['tag-list-item', { active: isSelected(tag) }]"
+        @click="handleTagClick(tag)"
+      >
+        <span class="tag-name">{{ tag.name }}</span>
+        <span class="tag-count" v-if="showCount">{{ formatCount(tag.count) }}</span>
+      </div>
+    </div>
+
+    <!-- 多选标签视图 -->
+    <div class="tag-checkbox" v-else-if="viewMode === 'checkbox'">
+      <n-checkbox-group v-model:value="selectedValues">
+        <n-space>
+          <n-checkbox
+            v-for="tag in displayTags"
+            :key="tag.id || tag.name"
+            :value="tag.name"
+            :label="tag.name"
+          />
+        </n-space>
+      </n-checkbox-group>
+    </div>
+
+    <!-- 热门标签快捷入口 -->
+    <div class="hot-tags" v-if="showHotTags">
+      <div class="hot-tags-header">
+        <span class="hot-title">热门标签</span>
+        <n-button text type="primary" size="small" @click="handleMoreTags">
+          查看更多
+          <template #icon>
+            <n-icon><NIcon><ChevronForwardOutline /></NIcon></n-icon>
+          </template>
+        </n-button>
+      </div>
+      <div class="hot-tags-list">
+        <n-tag
+          v-for="(tag, index) in hotTags"
+          :key="index"
+          type="info"
+          size="small"
+          :bordered="false"
+          @click="handleTagClick(tag)"
+        >
+          <template #icon>
+            <n-icon size="12"><NIcon><FlameOutline /></NIcon></n-icon>
+          </template>
+          {{ tag }}
+        </n-tag>
+      </div>
+    </div>
+
+    <!-- 已选标签 -->
+    <div class="selected-tags" v-if="selectedTags.length > 0">
+      <div class="selected-header">
+        <span class="selected-title">已选标签</span>
+        <n-button text type="primary" size="tiny" @click="handleClearAll">
+          清除全部
+        </n-button>
+      </div>
+      <div class="selected-list">
+        <n-tag
+          v-for="tag in selectedTags"
+          :key="tag.id || tag.name"
+          closable
+          @close="handleTagRemove(tag)"
+        >
+          {{ tag.name }}
+        </n-tag>
+      </div>
+    </div>
+
+    <!-- 加载更多 -->
+    <div class="load-more" v-if="hasMore && showLoadMore">
+      <n-button
+        text
+        type="primary"
+        :loading="loading"
+        @click="handleLoadMore"
+      >
+        加载更多标签
+      </n-button>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, computed, watch } from 'vue';
+import { NIcon, NTag, NButton, NCheckbox, NCheckboxGroup, NSpace } from 'naive-ui';
+import {
+  ChevronForwardOutline,
+  FlameOutline
+} from '@vicons/ionicons5';;;
+
+export interface TagItem {
+  id?: string | number;
+  name: string;
+  count?: number;
+  color?: string;
+}
+
+const props = withDefaults(defineProps<{
+  tags: TagItem[];
+  modelValue?: string[];
+  viewMode?: 'cloud' | 'list' | 'checkbox';
+  showCount?: boolean;
+  showHotTags?: boolean;
+  showLoadMore?: boolean;
+  hotTags?: string[];
+  maxSelect?: number;
+  multiple?: boolean;
+}>(), {
+  viewMode: 'cloud',
+  showCount: true,
+  showHotTags: false,
+  showLoadMore: false,
+  hotTags: () => ['JavaScript', 'Vue', 'TypeScript', 'React', 'Node.js'],
+  maxSelect: 5,
+  multiple: true
+});
+
+const emit = defineEmits<{
+  'update:modelValue': [value: string[]];
+  'change': [tags: TagItem[]];
+  'tag-click': [tag: TagItem];
+  'more-click': [];
+}>();
+
+// 状态
+const selectedValues = ref<string[]>(props.modelValue || []);
+const loading = ref(false);
+const hasMore = ref(true);
+const pageSize = ref(20);
+const currentPage = ref(1);
+
+// 计算显示的标签
+const displayTags = computed(() => {
+  const start = 0;
+  const end = currentPage.value * pageSize.value;
+  return props.tags.slice(start, end);
+});
+
+// 已选中的标签对象
+const selectedTags = computed(() => {
+  return props.tags.filter(tag => selectedValues.value.includes(tag.name));
+});
+
+// 监听选中值变化
+watch(selectedValues, (newVal) => {
+  emit('update:modelValue', newVal);
+  emit('change', selectedTags.value);
+}, { deep: true });
+
+// 监听外部值变化
+watch(() => props.modelValue, (newVal) => {
+  selectedValues.value = newVal || [];
+}, { deep: true });
+
+// 计算标签热度
+const getTagHeat = (count: number | undefined, index: number): string => {
+  if (count && count > 1000) return 'high';
+  if (count && count > 500) return 'medium-high';
+  if (count && count > 100) return 'medium';
+  if (index < 5) return 'medium-low';
+  return 'low';
+};
+
+// 计算标签大小
+const getTagSize = (count: number | undefined, index: number): number => {
+  const baseSize = 13;
+  if (count && count > 1000) return baseSize + 8;
+  if (count && count > 500) return baseSize + 6;
+  if (count && count > 100) return baseSize + 4;
+  if (count && count > 50) return baseSize + 2;
+  if (index < 3) return baseSize + 4;
+  if (index < 10) return baseSize + 2;
+  return baseSize;
+};
+
+// 格式化数量
+const formatCount = (count: number | undefined): string => {
+  if (!count) return '0';
+  if (count >= 10000) return `${(count / 10000).toFixed(1)}w`;
+  if (count >= 1000) return `${(count / 1000).toFixed(1)}k`;
+  return count.toString();
+};
+
+// 是否已选中
+const isSelected = (tag: TagItem): boolean => {
+  return selectedValues.value.includes(tag.name);
+};
+
+// 点击标签
+const handleTagClick = (tag: TagItem) => {
+  if (props.multiple) {
+    const index = selectedValues.value.indexOf(tag.name);
+    if (index > -1) {
+      selectedValues.value = selectedValues.value.filter(v => v !== tag.name);
+    } else {
+      if (selectedValues.value.length >= props.maxSelect) {
+        return;
+      }
+      selectedValues.value = [...selectedValues.value, tag.name];
+    }
+  } else {
+    selectedValues.value = [tag.name];
+  }
+  emit('tag-click', tag);
+};
+
+// 移除标签
+const handleTagRemove = (tag: TagItem) => {
+  selectedValues.value = selectedValues.value.filter(v => v !== tag.name);
+};
+
+// 清除全部
+const handleClearAll = () => {
+  selectedValues.value = [];
+};
+
+// 查看更多
+const handleMoreTags = () => {
+  emit('more-click');
+};
+
+// 加载更多
+const handleLoadMore = async () => {
+  loading.value = true;
+  currentPage.value++;
+  if (displayTags.value.length >= props.tags.length) {
+    hasMore.value = false;
+  }
+  loading.value = false;
+};
+
+// 暴露方法
+defineExpose({
+  getSelectedTags: () => selectedTags.value,
+  clearSelection: () => {
+    selectedValues.value = [];
+  },
+  reset: () => {
+    selectedValues.value = [];
+    currentPage.value = 1;
+    hasMore.value = true;
+  }
+});
+</script>
+
+<style scoped>
+.tag-filter {
+  padding: 8px 0;
+}
+
+/* 标签云视图 */
+.tag-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: flex-start;
+}
+
+.tag-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 18px;
+  cursor: pointer;
+  transition: all 0.3s;
+  background: #f5f5f5;
+  user-select: none;
+}
+
+.tag-item:hover {
+  transform: scale(1.05);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.tag-item.active {
+  transform: scale(1.05);
+}
+
+.tag-name {
+  font-weight: 500;
+}
+
+.tag-count {
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+/* 热度样式 */
+.heat-high {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: #fff;
+}
+
+.heat-medium-high {
+  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  color: #fff;
+}
+
+.heat-medium {
+  background: rgba(102, 126, 234, 0.15);
+  color: #667eea;
+}
+
+.heat-medium-low {
+  background: rgba(102, 126, 234, 0.08);
+  color: #667eea;
+}
+
+.heat-low {
+  background: #f0f0f0;
+  color: #666;
+}
+
+/* 列表视图 */
+.tag-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tag-list-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.tag-list-item:hover {
+  background: #f5f7fa;
+}
+
+.tag-list-item.active {
+  background: rgba(102, 126, 234, 0.1);
+  color: #667eea;
+}
+
+.tag-list-item .tag-name {
+  font-size: 14px;
+}
+
+.tag-list-item .tag-count {
+  font-size: 12px;
+  color: #999;
+}
+
+/* 热门标签 */
+.hot-tags {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #f0f0f0;
+}
+
+.hot-tags-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.hot-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #333;
+}
+
+.hot-tags-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* 已选标签 */
+.selected-tags {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #f0f0f0;
+}
+
+.selected-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.selected-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #333;
+}
+
+.selected-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* 加载更多 */
+.load-more {
+  text-align: center;
+  margin-top: 16px;
+  padding-top: 16px;
+}
+</style>

@@ -1,0 +1,172 @@
+<template>
+  <div class="hot-question">
+    <!-- 排行榜头部 -->
+    <div class="ranking-header">
+      <n-icon size="20" color="#f0a020"><NIcon><FlameOutline /></NIcon></n-icon>
+      <span>热门问题排行榜</span>
+    </div>
+
+    <!-- 问题列表 -->
+    <div class="ranking-list">
+      <div
+        v-for="(item, index) in displayList"
+        :key="item.id"
+        class="ranking-item"
+        @click="handleItemClick(item)"
+      >
+        <div :class="['rank-number', { top: index < 3 }]">
+          {{ index + 1 }}
+        </div>
+        <div class="rank-content">
+          <div class="rank-title">{{ item.questionTitle }}</div>
+          <div class="rank-meta">
+            <span class="meta-item">
+              <n-icon size="12"><Icon icon="ion:-chatbox-ellipses-outline" /></n-icon>
+              {{ item.answerCount || 0 }} 回答
+            </span>
+            <span class="meta-item hot-index">
+              <n-icon size="12"><NIcon><FlameOutline /></NIcon></n-icon>
+              热度 {{ getHotIndex(item) }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue';
+import { useRouter } from 'vue-router';
+import { NIcon } from 'naive-ui';
+import {
+  FlameOutline
+} from '@vicons/ionicons5';;;
+
+interface Question {
+  id: string | number;
+  questionTitle: string;
+  answerCount?: number;
+  readCount?: number;
+  likeCount?: number;
+}
+
+const props = withDefaults(defineProps<{
+  questionList: Question[];
+  maxCount?: number;
+}>(), {
+  maxCount: 10
+});
+
+const emit = defineEmits(['item-click']);
+const router = useRouter();
+
+const displayList = computed(() => {
+  return props.questionList.slice(0, props.maxCount);
+});
+
+// 计算热度指数
+const getHotIndex = (item: Question): number => {
+  const readCount = item.readCount || 0;
+  const answerCount = item.answerCount || 0;
+  const likeCount = item.likeCount || 0;
+  return Math.floor((readCount * 0.3 + answerCount * 5 + likeCount * 3) / 100);
+};
+
+// 点击问题
+const handleItemClick = (item: Question) => {
+  emit('item-click', item);
+  router.push(`/market/answer/detail/${item.id}`);
+};
+</script>
+
+<style scoped>
+.hot-question {
+  background: #fff;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 16px;
+}
+
+.ranking-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.ranking-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ranking-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.ranking-item:hover {
+  background: #f5f7fa;
+}
+
+.rank-number {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #e6e7eb;
+  color: #666;
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.rank-number.top {
+  background: linear-gradient(135deg, #f0a020 0%, #f76161 100%);
+  color: #fff;
+}
+
+.rank-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.rank-title {
+  font-size: 14px;
+  color: #333;
+  margin-bottom: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rank-meta {
+  display: flex;
+  gap: 12px;
+  font-size: 12px;
+  color: #999;
+}
+
+.meta-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.meta-item.hot-index {
+  color: #f0a020;
+}
+</style>

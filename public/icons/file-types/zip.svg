@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <rect x="8" y="4" width="32" height="40" rx="2" fill="#FAAD14"/>
+  <rect x="22" y="8" width="4" height="3" fill="white"/>
+  <rect x="22" y="13" width="4" height="3" fill="white"/>
+  <rect x="22" y="18" width="4" height="3" fill="white"/>
+  <rect x="22" y="23" width="4" height="3" fill="white"/>
+  <path d="M20 28h8v4c0 2-2 3-4 3s-4-1-4-3v-4z" fill="white"/>
+  <text x="24" y="42" font-family="Arial" font-size="10" fill="white" text-anchor="middle" font-weight="bold">ZIP</text>
+</svg>

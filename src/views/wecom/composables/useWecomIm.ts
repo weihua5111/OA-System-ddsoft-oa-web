@@ -1,0 +1,390 @@
+/**
+ * useWecomIm — /wecom 页面与浮动 IM 共享引擎的桥接层
+ *
+ * 核心职责：
+ *   1. 复用 useSystemDesignStore（浮动 IM 的 Pinia Store），不新建 Store
+ *   2. 初始化 WebSocket 连接（复用浮动 IM 的 useImWebSocket）
+ *   3. 加载会话列表 / 群聊列表 / 联系人 / 用户映射等初始数据
+ *   4. 将 Store 数据转换为 /wecom 前端需要的 ChatItem 格式
+ *
+ * 数据流：
+ *   后台 /fe/im/* API → useSystemDesignStore → 本 composable → wecom-chat.vue / wecom-contact.vue
+ *
+ * ⚠️ 浮动 IM 和 /wecom 共享同一个 Pinia Store 实例 → 未读数 / 在线状态 / 会话列表自动同步
+ */
+import { ref, computed, watch, onUnmounted, type Ref } from 'vue';
+import { useSystemDesignStore } from '@/store/modules/systemDesign';
+import {
+  connect,
+  disconnect,
+  addConnectionListener,
+  removeConnectionListener,
+} from '@/views/_business/im/im/composables/useImWebSocket';
+import type { ChatItem, MessageItem } from '../data';
+import { getAvatarColor } from '../utils/avatarColor';
+
+/**
+ * 提取会话的统一标识（与 systemDesign.ts 中 getMessageSessionId 保持一致）。
+ * 优先级：sessionId → msgSessionId → chatSessionId → toUserId → id
+ * 这样保证 selectChat 时能找到对应的 session。
+ */
+function getSessionKey(session: any): string {
+  if (!session) return '';
+  return String(
+    session.sessionId
+    || session.msgSessionId
+    || session.chatSessionId
+    || session.toUserId
+    || session.targetUserId
+    || session.id
+    || ''
+  );
+}
+
+/** 当前登录用户信息 */
+export interface WecomCurrentUser {
+  id: string;
+  name: string;
+  avatar: string;
+  avatarColor: string;
+}
+
+export function useWecomIm() {
+  // ═══════════════════════════════════════════════
+  // 复用共享 Store（浮动 IM 同一个实例）
+  // ═══════════════════════════════════════════════
+  const store = useSystemDesignStore();
+
+  // ═══════════════════════════════════════════════
+  // 响应式状态
+  // ═══════════════════════════════════════════════
+  const loading = ref(false);
+  const wsConnected = ref(false);
+  const currentUser = ref<WecomCurrentUser>({
+    id: '',
+    name: '',
+    avatar: '',
+    avatarColor: 'rgb(var(--primary-color))',
+  });
+
+  // ═══════════════════════════════════════════════
+  // 计算属性：Store → ChatItem 格式转换
+  // ═══════════════════════════════════════════════
+
+  /** 将 Store 的 messageList 项转为 /wecom 的 ChatItem */
+  function sessionToChatItem(session: any): ChatItem {
+    const msgArr = session.message || [];
+    const lastMsg = msgArr.length > 0 ? msgArr[msgArr.length - 1] : null;
+
+    // 提取最后一条消息的文本（兼容多种字段名）
+    let lastMessage = '';
+    if (lastMsg) {
+      const contentType = lastMsg.contentType || lastMsg.type || 'TEXT';
+      if (contentType === 'TEXT' || contentType === 'text') {
+        lastMessage = lastMsg.content || '';
+      } else if (contentType === 'IMAGE' || contentType === 'image') {
+        lastMessage = '[图片]';
+      } else if (contentType === 'FILE' || contentType === 'file') {
+        lastMessage = '[文件]';
+      } else if (contentType === 'VOICE' || contentType === 'voice') {
+        lastMessage = '[语音]';
+      } else if (contentType === 'VIDEO' || contentType === 'video') {
+        lastMessage = '[视频]';
+      } else if (contentType === 'MERGE_FORWARD' || contentType === 'merge_forward') {
+        lastMessage = '[合并转发]';
+      } else {
+        lastMessage = lastMsg.content || '';
+      }
+    }
+
+    // 头像颜色：与 wecom-contact.vue 共享同一个 getAvatarColor，
+    // 保证"通讯录里看到的人 / 聊天列表里看到的人 / 群聊列表里看到的群"颜色完全一致。
+    const nameStr = session.name || session.toUserName || session.username || '';
+
+    return {
+      // 20260808-修复：原代码 `Number(session.id)` 在后端 id 为非数字字符串（如 "abc123"）时返回 NaN，
+      // 导致 `selectChat(NaN)` 时无法匹配 store.messageList 中的会话（点击聊天不切换）。
+      // 改为使用统一 session_id（与 systemDesign.ts 中 getMessageSessionId 保持一致）。
+      id: getSessionKey(session),
+      name: session.name || session.toUserName || session.username || '未知',
+      avatar: session.avatar || session.toUserPhoto || nameStr?.charAt(0) || '?',
+      avatarColor: getAvatarColor(nameStr),
+      type: (session.type === 'group' || session.sessionType === 'group') ? 'group' : 'single',
+      lastMessage,
+      lastTime: formatRelativeTime(session.lastChatTime || session.updateTime),
+      unread: Number(session.badge || session.unRead || 0),
+      pinned: !!(session.top || session.isTop),
+      muted: !!(session.notDisturb || session.isDisturb),
+      members: session.memberCount || session.groupUserCount || undefined,
+      onlineStatus: session.onlineStatus || (session.userState ? 'online' : undefined),
+      messages: (msgArr || []).map((m: any) => storeMessageToMessageItem(m)),
+    } as ChatItem;
+  }
+
+  /** 将 Store 消息转为 /wecom 的 MessageItem */
+  function storeMessageToMessageItem(msg: any): MessageItem {
+    const fromId = msg.fromId || msg.fromid || msg.userId || '';
+    return {
+      id: Number(msg.id || msg.msgId) || Date.now(),
+      senderId: fromId,
+      senderName: msg.fromUsername || msg.username || msg.senderName || '',
+      senderAvatar: msg.avatar || msg.fromUserPhoto || msg.senderAvatar || '',
+      senderColor: msg.senderColor || 'rgb(var(--primary-color))',
+      type: msg.contentType || msg.type || 'text',
+      content: msg.content || '',
+      time: formatRelativeTime(msg.timestamp || msg.time),
+      isSelf: !!(msg.mine || msg.isSelf),
+      isRead: msg.readState === '0' || msg.isRead === true,
+    };
+  }
+
+  /** 会话列表（ChatItem 格式） */
+  const chatList = computed<ChatItem[]>(() => {
+    return store.messageList.map(sessionToChatItem);
+  });
+
+  /** 未读消息总数 */
+  const totalUnread = computed(() => {
+    return store.messageList.reduce((sum: number, s: any) => sum + Number(s.badge || s.unRead || 0), 0);
+  });
+
+  /** 当前选中的会话 ID（Store 格式） */
+  const activeSessionId = computed(() => store.selectMsgIndex);
+
+  /** 当前会话的消息列表 */
+  const activeMessages = computed<MessageItem[]>(() => {
+    return store.currentSessionMessages.map(storeMessageToMessageItem);
+  });
+
+  // ═══════════════════════════════════════════════
+  // WebSocket 连接管理
+  // ═══════════════════════════════════════════════
+
+  function onWsStateChange(state: { connected: boolean }) {
+    wsConnected.value = state.connected;
+    store.setWebsockState(state.connected);
+  }
+
+  /** 建立 WebSocket 连接（需要先有 userId） */
+  function connectWs() {
+    if (!currentUser.value.id) {
+      console.warn('[useWecomIm] userId 为空，跳过 WS 连接');
+      return;
+    }
+    addConnectionListener(onWsStateChange);
+    connect();
+  }
+
+  /** 断开 WebSocket */
+  function disconnectWs() {
+    removeConnectionListener(onWsStateChange);
+    disconnect();
+  }
+
+  // ═══════════════════════════════════════════════
+  // 数据加载
+  // ═══════════════════════════════════════════════
+
+  /** 获取当前用户信息 */
+  async function loadCurrentUser() {
+    try {
+      // 优先从浮动 IM 的 /fe/im/session/userInfo 获取
+      const { request } = await import('@/service/request');
+      const res: any = await request.get('/fe/im/session/userInfo');
+      const data = res?.data || res;
+      if (data && data.id) {
+        currentUser.value = {
+          id: String(data.id),
+          name: data.username || data.nickName || data.name || '',
+          avatar: data.avatar || data.photo || '',
+          avatarColor: 'rgb(var(--primary-color))',
+        };
+      }
+    } catch {
+      console.warn('[useWecomIm] 获取用户信息失败，使用默认值');
+    }
+  }
+
+  /** 初始化：加载所有数据 + 建立 WS 连接 */
+  async function initialize() {
+    if (loading.value) return;
+    loading.value = true;
+
+    try {
+      // 1. 获取当前用户
+      await loadCurrentUser();
+
+      // 2. 加载会话列表（调用 Store 原有 action，会同时写入 store.messageList）
+      const { getMsgList } = await import('@/service/api/im-api');
+      const msgRes: any = await getMsgList();
+      const sessions = Array.isArray(msgRes?.data) ? msgRes.data
+        : Array.isArray(msgRes?.data?.list) ? msgRes.data.list
+        : Array.isArray(msgRes) ? msgRes : [];
+      store.setMessageList(sessions);
+
+      // 20260808-新增：本地无缓存时自动预热最近会话的历史消息，避免"刷新后聊天数据丢失"。
+      // wecom 走的是 useWecomIm.initialize → store.setMessageList，没经过 store.getMessageList，
+      // 所以这里手动调一次 store 的 preloadRecentSessionHistory。
+      await store.preloadRecentSessionHistory(5);
+
+      // 3. 加载群聊列表
+      const { getGroupChatList } = await import('@/service/api/im-api');
+      const groupRes: any = await getGroupChatList();
+      const groups = Array.isArray(groupRes?.data) ? groupRes.data
+        : Array.isArray(groupRes) ? groupRes : [];
+      store.setGroupChatList(groups);
+
+      // 4. 加载用户映射（头像/性别）
+      await store.fetchImUserProfileMapAction();
+
+      // 5. 加载联系人数据（部门/常用/收藏）
+      // Store 已有 getDeptUserDataAction()，对接 /admin/userselector/tree + /list
+      await store.getDeptUserDataAction();
+      store.setContactsLoaded(true);
+
+      // 6. 加载 IM 应用列表
+      const { getImAppList } = await import('@/service/api/im-app');
+      const appRes: any = await getImAppList();
+      store.setImAppList(appRes?.data || appRes || []);
+
+      // 7. 建立 WebSocket 连接
+      if (currentUser.value.id) {
+        connectWs();
+      }
+    } catch (e) {
+      console.error('[useWecomIm] 初始化失败:', e);
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  // ═══════════════════════════════════════════════
+  // 会话操作（委托给 Store）
+  // ═══════════════════════════════════════════════
+
+  /** 选中会话 */
+  function selectSession(sessionId: string, type: string) {
+    store.selectMessage({ id: sessionId, type });
+    // 标记已读
+    store.markSessionRead(sessionId).catch(() => {});
+  }
+
+  /** 从联系人发起新会话 */
+  async function startChat(userData: any) {
+    await store.clickChat(userData);
+  }
+
+  /** 切换置顶 */
+  async function togglePin(session: any) {
+    await store.setMessageIsTop(session);
+  }
+
+  /** 切换免打扰 */
+  async function toggleMute(sessionId: string, isDisturb: boolean) {
+    await store.setMessageIsDisturb({ id: sessionId, isDisturb });
+  }
+
+  /** 标记未读 */
+  async function markUnread(sessionId: string) {
+    await store.markSessionUnread(sessionId);
+  }
+
+  /** 删除会话 */
+  async function removeSession(sessionId: string) {
+    await store.deleteMessage(sessionId);
+  }
+
+  /**
+   * 20260808-新增：发送消息（转发到 store.sendMessageAction）。
+   * 修复 wecom-chat 发送消息无响应的 bug。
+   */
+  async function sendMessage(params: {
+    content: string;
+    contentType?: string;
+    file?: File;
+    replyInfo?: any;
+  }) {
+    if (!store.selectMsgIndex) {
+      throw new Error('请先选择会话');
+    }
+    return await store.sendMessageAction({
+      content: params.content,
+      contentType: params.contentType || 'TEXT',
+      file: params.file,
+      replyInfo: params.replyInfo,
+    });
+  }
+
+  // ═══════════════════════════════════════════════
+  // 生命周期清理
+  // ═══════════════════════════════════════════════
+  onUnmounted(() => {
+    disconnectWs();
+  });
+
+  // ═══════════════════════════════════════════════
+  // 导出
+  // ═══════════════════════════════════════════════
+  return {
+    // 状态
+    loading,
+    wsConnected,
+    currentUser,
+
+    // 数据（计算属性）
+    chatList,
+    totalUnread,
+    activeSessionId,
+    activeMessages,
+
+    // Store 原始数据引用（传给浮动 IM 组件时需要）
+    store,
+
+    // 操作
+    initialize,
+    selectSession,
+    startChat,
+    togglePin,
+    toggleMute,
+    markUnread,
+    removeSession,
+    sendMessage,
+    connectWs,
+    disconnectWs,
+  };
+}
+
+/** 时间格式化工具 */
+function formatRelativeTime(timestamp: any): string {
+  if (!timestamp) return '';
+  let date: Date;
+  if (typeof timestamp === 'number') {
+    date = timestamp > 1e12 ? new Date(timestamp) : new Date(timestamp * 1000);
+  } else if (typeof timestamp === 'string') {
+    date = new Date(timestamp);
+  } else {
+    date = new Date();
+  }
+
+  const now = new Date();
+  const diff = now.getTime() - date.getTime();
+  const minute = 60 * 1000;
+  const hour = 60 * minute;
+  const day = 24 * hour;
+
+  if (diff < minute) return '刚刚';
+  if (diff < hour) return `${Math.floor(diff / minute)}分钟前`;
+  if (diff < day) {
+    const h = date.getHours().toString().padStart(2, '0');
+    const m = date.getMinutes().toString().padStart(2, '0');
+    return `${h}:${m}`;
+  }
+  if (diff < 2 * day) return '昨天';
+  if (diff < 7 * day) {
+    const weekDays = ['日', '一', '二', '三', '四', '五', '六'];
+    return `周${weekDays[date.getDay()]}`;
+  }
+  const m = (date.getMonth() + 1).toString();
+  const d = date.getDate().toString();
+  return `${m}/${d}`;
+}

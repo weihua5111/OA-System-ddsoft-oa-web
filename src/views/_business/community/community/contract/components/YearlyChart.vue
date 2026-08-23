@@ -1,0 +1,157 @@
+<script setup lang="ts">
+/**
+ * 年度合同量图表组件
+ * @author chenweihua
+ */
+import { ref, watch, onMounted, onBeforeUnmount } from 'vue';
+
+defineOptions({ name: 'YearlyChart' });
+
+interface Props {
+  year?: string;
+  data?: number[];
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  year: new Date().getFullYear().toString(),
+  data: () => [12, 15, 8, 20, 18, 25, 22, 30, 28, 35, 32, 40]
+});
+
+const emit = defineEmits<{
+  (e: 'year-change', year: string | number): void;
+}>();
+
+const chartContainer = ref<HTMLDivElement>();
+let chartInstance: any = null;
+
+const months = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
+
+async function initChart() {
+  if (!chartContainer.value) return;
+
+  // 使用动态导入chart.js
+  const { Chart, registerables } = await import('chart.js');
+  Chart.register(...registerables);
+
+  if (chartInstance) {
+    chartInstance.destroy();
+  }
+
+  chartInstance = new Chart(chartContainer.value, {
+    type: 'bar',
+    data: {
+      labels: months,
+      datasets: [{
+        label: '合同数量',
+        data: props.data,
+        backgroundColor: 'rgba(24, 144, 255, 0.6)',
+        borderColor: '#1890ff',
+        borderWidth: 1,
+        borderRadius: 4
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          display: false
+        },
+        tooltip: {
+          enabled: true,
+          backgroundColor: 'rgba(0, 0, 0, 0.8)',
+          padding: 12,
+          titleFont: { size: 14 },
+          bodyFont: { size: 13 }
+        }
+      },
+      scales: {
+        x: {
+          display: true,
+          grid: {
+            display: false
+          },
+          ticks: {
+            font: { size: 11 }
+          }
+        },
+        y: {
+          display: true,
+          grid: {
+            color: '#E4E7ED'
+          },
+          ticks: {
+            font: { size: 11 }
+          },
+          beginAtZero: true
+        }
+      }
+    }
+  });
+}
+
+watch(() => props.data, () => {
+  if (chartInstance) {
+    chartInstance.data.datasets[0].data = props.data;
+    chartInstance.update();
+  }
+}, { deep: true });
+
+onMounted(() => {
+  initChart();
+});
+
+onBeforeUnmount(() => {
+  if (chartInstance) {
+    chartInstance.destroy();
+    chartInstance = null;
+  }
+});
+</script>
+
+<template>
+  <div class="yearly-chart">
+    <div class="chart-header">
+      <span class="title">年度合同量</span>
+      <n-dropdown
+        trigger="click"
+        :options="[2024, 2025, 2026].map(y => ({ label: y + '年', key: y }))"
+        @select="(y) => emit('year-change', y)"
+      >
+        <n-button text size="small">
+          {{ year }}年
+          <template #icon>
+            <icon-park-outline-down />
+          </template>
+        </n-button>
+      </n-dropdown>
+    </div>
+    <div class="chart-container" ref="chartContainer"></div>
+  </div>
+</template>
+
+<style scoped>
+.yearly-chart {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.chart-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.chart-container {
+  flex: 1;
+  min-height: 280px;
+  position: relative;
+}
+</style>

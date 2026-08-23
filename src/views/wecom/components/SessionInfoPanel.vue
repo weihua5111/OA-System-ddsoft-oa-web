@@ -1,0 +1,673 @@
+<!--
+  SessionInfoPanel - 右侧常驻的聊天对象信息卡片
+  ----------------------------------------------------------------------
+  按用户提供设计稿实现（企业微信/医联体风格）：
+    - 头部：头像 + 名字 + 状态行（在线状态 | 职位 | ID）
+    - 中部：浅色底彩色文字标签
+    - 信息概况：蓝色左边框节标题 + 两列 label/value 布局，电话/邮箱可复制
+    - 工作动态：蓝色左边框节标题 + 活动列表（静态数据）
+    - 本月任务类别占比：环形图 + 图例（静态数据）
+-->
+<template>
+  <div v-if="visible && session && !collapsed" class="session-info-panel">
+    <!-- 右上角关闭按钮（临时收起整个信息卡片） -->
+    <button
+      type="button"
+      class="panel-close-btn"
+      title="关闭信息卡片"
+      @click="closePanel"
+    >
+      <CarbonIcon name="close" :size="14" />
+    </button>
+
+    <!-- 头部：头像在左，信息在右（节省行） -->
+    <div class="panel-hero">
+      <div class="avatar" :style="avatarStyle">
+        {{ avatarText }}
+      </div>
+      <div class="hero-info">
+        <div class="hero-name">{{ sessionName }}</div>
+        <div class="hero-status-line">
+          <span v-if="!isGroup" class="hero-status" :class="onlineClass">
+            <span class="status-dot" />
+            <span>{{ onlineLabel }}</span>
+          </span>
+          <span v-else class="hero-status hero-group">
+            <CarbonIcon name="user-multiple" :size="12" />
+            <span>群聊 · {{ memberCount }} 人</span>
+          </span>
+          <span class="hero-divider">|</span>
+          <span>{{ titleText || '—' }}</span>
+          <span class="hero-divider">|</span>
+          <span>ID: {{ sessionIdText }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 标签行（浅色底 + 彩色文字） -->
+    <div class="panel-tags">
+      <span class="tag tag-blue">产品部</span>
+      <span class="tag tag-pink">设计师</span>
+      <span class="tag tag-orange">25岁</span>
+    </div>
+
+    <!-- 信息概况 -->
+    <div class="panel-section">
+      <div class="section-title">信息概况</div>
+      <div class="section-grid">
+        <div class="grid-row">
+          <span class="grid-label">部门</span>
+          <span class="grid-value">{{ emptyOrDash(deptText) }}</span>
+        </div>
+        <div class="grid-row">
+          <span class="grid-label">岗位</span>
+          <span class="grid-value">{{ emptyOrDash(titleText) }}</span>
+        </div>
+        <div class="grid-row">
+          <span class="grid-label">上级直系领导</span>
+          <span class="grid-value">—</span>
+        </div>
+        <div class="grid-row">
+          <span class="grid-label">电话</span>
+          <span class="grid-value">
+            {{ emptyOrDash(phoneText) }}
+            <button
+              v-if="phoneText"
+              type="button"
+              class="copy-btn"
+              title="复制电话"
+              @click="copyText(phoneText)"
+            >
+              <CarbonIcon name="copy" :size="12" />
+            </button>
+          </span>
+        </div>
+        <div class="grid-row">
+          <span class="grid-label">邮箱</span>
+          <span class="grid-value">
+            {{ emptyOrDash(emailText) }}
+            <button
+              v-if="emailText"
+              type="button"
+              class="copy-btn"
+              title="复制邮箱"
+              @click="copyText(emailText)"
+            >
+              <CarbonIcon name="copy" :size="12" />
+            </button>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 工作动态 -->
+    <div class="panel-section">
+      <div class="section-title section-title-flex">
+        <span>工作动态</span>
+        <span class="section-more">查看全部</span>
+      </div>
+      <div class="activity-list">
+        <div
+          v-for="item in activities"
+          :key="item.id"
+          class="activity-item"
+        >
+          <div class="activity-icon" :style="{ backgroundColor: item.bg, color: item.color }">
+            <CarbonIcon :name="item.icon" :size="14" />
+          </div>
+          <div class="activity-body">
+            <div class="activity-title">{{ item.title }}</div>
+            <div class="activity-desc">{{ item.desc }}</div>
+          </div>
+          <div class="activity-time">{{ item.time }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 本月任务类别占比 -->
+    <div class="panel-section">
+      <div class="section-title">本月任务类别占比</div>
+      <div class="task-stats">
+        <div class="donut-wrap">
+          <div class="donut" />
+          <div class="donut-center">
+            <div class="donut-total-label">任务总数</div>
+            <div class="donut-total-num">{{ taskTotal }}</div>
+          </div>
+        </div>
+        <div class="donut-legend">
+          <div
+            v-for="item in taskStats"
+            :key="item.name"
+            class="legend-row"
+          >
+            <span class="legend-dot" :style="{ backgroundColor: item.color }" />
+            <span class="legend-name">{{ item.name }}</span>
+            <span class="legend-num">{{ item.count }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import CarbonIcon from '@/components/icon/CarbonIcon.vue';
+
+interface SessionData {
+  id?: string | number;
+  sessionId?: string | number;
+  groupId?: string;
+  toUserId?: string;
+  toUserName?: string;
+  toUserPhoto?: string;
+  name?: string;
+  username?: string;
+  userName?: string;
+  userId?: string;
+  type?: 'friend' | 'group' | string;
+  sessionType?: 'friend' | 'group' | string;
+  onlineStatus?: string;
+  userState?: boolean | string;
+  avatar?: string;
+  avatarColor?: string;
+  memberCount?: number | string;
+  groupUserCount?: number | string;
+  lastChatTime?: string;
+  lastLoginTime?: string;
+  loginTime?: string;
+  createTime?: string;
+  age?: number | string;
+  dept?: string;
+  department?: string;
+  hospital?: string;
+  companyName?: string;
+  gender?: 'male' | 'female' | 'unknown' | string;
+  position?: string;
+  title?: string;
+  jobTitle?: string;
+  jobNo?: string;
+  workNo?: string;
+  employeeNo?: string;
+  userNo?: string;
+  phone?: string;
+  mobile?: string;
+  email?: string;
+  tags?: string[];
+}
+
+interface Props {
+  session: SessionData | null | undefined;
+  visible?: boolean;
+}
+
+const props = withDefaults(defineProps<Props>(), { visible: true });
+const emit = defineEmits<{
+  (e: 'update:visible', v: boolean): void;
+  (e: 'close'): void;
+}>();
+
+/* ────────── 临时关闭状态 ────────── */
+const collapsed = ref(false);
+function closePanel() {
+  collapsed.value = true;
+  emit('close');
+}
+
+/* ────────── 工作动态（静态数据） ────────── */
+const activities = [
+  { id: 1, icon: 'document', bg: 'rgba(24,144,255,0.12)', color: '#1890FF', title: '发布了产品需求文档', desc: '智协云3.0版本用户管理模块...', time: '今天 10:23' },
+  { id: 2, icon: 'task', bg: 'rgba(82,196,26,0.12)', color: '#52C41A', title: '完成了用户调研任务', desc: '新版个人中心页面用户体验调研', time: '今天 10:23' },
+  { id: 3, icon: 'calendar', bg: 'rgba(250,140,22,0.12)', color: '#FAAD14', title: '安排了产品评审会议', desc: '邀请了开发团队和设计团队进...', time: '今天 10:23' }
+];
+
+/* ────────── 本月任务类别占比（静态数据） ────────── */
+const taskStats = [
+  { name: '营销任务', count: 40, color: '#1890FF' },
+  { name: '商机任务', count: 25, color: '#52C41A' },
+  { name: '贷后检查', count: 15, color: '#FAAD14' },
+  { name: '自建任务', count: 12, color: '#F5222D' },
+  { name: '其他', count: 8, color: '#87E8DE' }
+];
+const taskTotal = computed(() => taskStats.reduce((sum, item) => sum + item.count, 0));
+
+/* ────────── 派生属性 ────────── */
+const isGroup = computed(() => {
+  const t = String(props.session?.type || props.session?.sessionType || '').toLowerCase();
+  return t === 'group';
+});
+
+const sessionName = computed(() => {
+  const s = props.session;
+  if (!s) return '';
+  return s.name || s.toUserName || s.username || s.userName || '';
+});
+
+const avatarText = computed(() => {
+  const n = sessionName.value;
+  return n ? n.charAt(0) : '?';
+});
+
+const avatarStyle = computed(() => {
+  const color = props.session?.avatarColor || 'rgb(var(--primary-color))';
+  return { backgroundColor: color };
+});
+
+const memberCount = computed(() => props.session?.memberCount || props.session?.groupUserCount || 0);
+
+const sessionIdText = computed(() => {
+  const id = props.session?.sessionId || props.session?.id || '';
+  return id ? String(id) : '—';
+});
+
+const onlineClass = computed(() => {
+  const s = props.session;
+  if (!s || isGroup.value) return '';
+  const online = s.onlineStatus || (s.userState ? 'online' : '');
+  return `online-${online || 'offline'}`;
+});
+
+const onlineLabel = computed(() => {
+  const s = props.session;
+  if (!s || isGroup.value) return '';
+  const online = s.onlineStatus || (s.userState ? 'online' : 'offline');
+  const map: Record<string, string> = {
+    online: '在线',
+    busy: '忙碌',
+    away: '离开',
+    offline: '离线'
+  };
+  return map[String(online)] || String(online);
+});
+
+const deptText = computed(() => props.session?.dept || props.session?.department || '');
+const titleText = computed(() => props.session?.title || props.session?.position || props.session?.jobTitle || '');
+const phoneText = computed(() => props.session?.phone || props.session?.mobile || '');
+const emailText = computed(() => props.session?.email || '');
+
+const emptyOrDash = (val: string | undefined | null) => val?.trim() || '—';
+
+/* ────────── 复制到剪贴板 ────────── */
+async function copyText(text: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    // 剪贴板不可用时静默失败（如非安全上下文）
+  }
+}
+</script>
+
+<style scoped>
+/* ─── 容器：融入 chat-main 背景，右侧竖线分隔 ─── */
+.session-info-panel {
+  position: relative;            /* 为折叠按钮提供定位上下文 */
+  width: 320px;
+  flex-shrink: 0;
+  background: transparent;
+  margin: 0 8px 0 0;
+  padding-left: 12px;
+  border-left: 1px solid #e4e7ed;
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+  align-self: stretch;
+  height: auto;
+  overflow-y: auto;
+}
+
+/* ─── 右上角关闭按钮 ─── */
+.panel-close-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  border: none;
+  background: transparent;
+  color: #8c8c8c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  z-index: 10;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.panel-close-btn:hover {
+  background: #ff4d4f;
+  color: #ffffff;
+}
+.panel-close-btn:active {
+  transform: scale(0.92);
+}
+
+/* ─── 头部：头像在左，信息在右（节省行） ─── */
+.panel-hero {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 12px 10px;
+  flex-shrink: 0;
+}
+
+.avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-size: 20px;
+  font-weight: 600;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+}
+
+.hero-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hero-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: #1f2329;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 状态行：在线状态 | 职位 | ID */
+.hero-status-line {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+  color: #8c8c8c;
+}
+
+.hero-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #52c41a;
+}
+.online-busy .status-dot { background: #ff4d4f; }
+.online-away .status-dot { background: #faad14; }
+.online-offline .status-dot { background: #bfbfbf; }
+
+.hero-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.hero-divider {
+  color: #d9d9d9;
+}
+
+/* ─── 标签行（浅色底 + 彩色文字） ─── */
+.panel-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 14px 12px;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.tag {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.6;
+}
+.tag-blue   { background: #e6f7ff; color: #1890ff; }
+.tag-pink   { background: #fff0f6; color: #eb2f96; }
+.tag-orange { background: #fff7e6; color: #fa8c16; }
+
+/* ─── 区块（信息概况 / 工作动态 / 任务占比） ─── */
+.panel-section {
+  padding: 10px 14px;
+  border-top: 1px solid #f0f0f0;
+}
+
+/* 节标题：蓝色左边框 */
+.section-title {
+  display: inline-flex;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1f2329;
+  border-left: 4px solid #1890ff;
+  padding-left: 8px;
+  margin-bottom: 10px;
+}
+
+.section-title-flex {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.section-more {
+  font-size: 12px;
+  font-weight: 400;
+  color: #1890ff;
+  cursor: pointer;
+}
+.section-more:hover {
+  text-decoration: underline;
+}
+
+/* 信息概况：两列布局 */
+.section-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.grid-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.grid-label {
+  color: #8c8c8c;
+  flex-shrink: 0;
+}
+
+.grid-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #1f2329;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 190px;
+}
+
+/* 复制按钮 */
+.copy-btn {
+  width: 18px;
+  height: 18px;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  color: #8c8c8c;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.copy-btn:hover {
+  background: #e6f7ff;
+  color: #1890ff;
+}
+
+/* 工作动态：活动列表 */
+.activity-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.activity-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.activity-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.activity-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.activity-title {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #1f2329;
+  line-height: 1.5;
+}
+
+.activity-desc {
+  font-size: 11.5px;
+  color: #8c8c8c;
+  line-height: 1.5;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.activity-time {
+  font-size: 11px;
+  color: #bfbfbf;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* 本月任务类别占比：环形图 + 图例 */
+.task-stats {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.donut-wrap {
+  position: relative;
+  width: 110px;
+  height: 110px;
+  flex-shrink: 0;
+}
+
+/* 环形图：conic-gradient 分段 + 中间镂空 */
+.donut {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: conic-gradient(
+    #1890FF 0% 40%,
+    #52C41A 40% 65%,
+    #FAAD14 65% 80%,
+    #F5222D 80% 92%,
+    #87E8DE 92% 100%
+  );
+  -webkit-mask: radial-gradient(circle, transparent 58%, #000 59%);
+  mask: radial-gradient(circle, transparent 58%, #000 59%);
+}
+
+.donut-center {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.donut-total-label {
+  font-size: 11px;
+  color: #8c8c8c;
+}
+
+.donut-total-num {
+  font-size: 22px;
+  font-weight: 700;
+  color: #1f2329;
+  line-height: 1.2;
+}
+
+.donut-legend {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.legend-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.legend-name {
+  color: #595959;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.legend-num {
+  color: #1f2329;
+  font-weight: 500;
+}
+</style>

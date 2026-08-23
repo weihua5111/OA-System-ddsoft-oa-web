@@ -1,0 +1,114 @@
+﻿import { defineStore } from "pinia"
+import { Point } from "fabric/fabric-impl"
+import { verticalLine, horizontalLine } from "@/views/design/types/elements"
+
+export interface IFabricState {
+  wrapperRef: null | HTMLDivElement
+  canvasRef: null | HTMLCanvasElement
+  zoom: number
+  clip: number       // 裁剪尺寸
+  safe: number       // 安全尺寸
+  round: number      // 圆角尺寸
+  diagonal: number   // 对角线
+  opacity: number    // 透明度0-1
+  showClip: boolean  // 显示裁剪线
+  showSafe: boolean  // 显示安全线
+  isDragging: boolean
+  isDrawing: boolean
+  isCropping: boolean
+  isTexting: boolean
+  isCtrlKey: boolean
+  isModifed: boolean
+  isChecked: boolean
+  verticalLines: verticalLine[]
+  horizontalLines: horizontalLine[]
+  elementCoords: Point[]
+  elementHover: string
+  scalePercentage: number
+  gridEnabled: boolean
+  gridSize: number
+  gridVisible: boolean
+  gridStyle: "dashed" | "solid"
+  gridColor: string
+}
+
+export const useFabricStore = defineStore('fabric', {
+  id: "fabricStore",
+  state: (): IFabricState => {
+    return {
+      wrapperRef: null,
+      canvasRef: null,
+      zoom: 1,
+      clip: 2,
+      safe: 5,
+      round: 0,
+      diagonal: 18,
+      opacity: 0.1,
+      showClip: false,
+      showSafe: false,
+      isDragging: false,
+      isDrawing: false,
+      isTexting: false,
+      isCropping: false,
+      isCtrlKey: false,
+      isModifed: false,
+      isChecked: false,
+      verticalLines: [],
+      horizontalLines: [],
+      elementCoords: [],
+      elementHover: '',
+      scalePercentage: 100,
+      gridEnabled: false,
+      gridSize: 10,
+      gridVisible: false,
+      gridStyle: "dashed",
+      gridColor: "#e0e0e0",
+    }
+  },
+  getters: {},
+  actions: {
+    getWidth() {
+      return this.wrapperRef?.offsetWidth || window.innerWidth - 420
+    },
+    getHeight() {
+      return this.wrapperRef?.offsetHeight || window.innerHeight - 40
+    },
+    setZoom(val: number) {
+      this.zoom = val
+    },
+    setCanvasPercentage(val: number) {
+      this.scalePercentage = val
+    },
+    setIsDraggingState(flag: boolean) {
+      this.isDragging = flag
+    },
+    setGridEnabled(flag: boolean) {
+      this.gridEnabled = flag
+    },
+    setGridVisible(flag: boolean) {
+      this.gridVisible = flag
+    },
+    setGridSize(size: number) {
+      this.gridSize = size
+    },
+    setGridStyle(style: "dashed" | "solid") {
+      this.gridStyle = style
+    },
+    setGridColor(color: string) {
+      this.gridColor = color
+    },
+    setGridConfig(config: Partial<{
+      enabled: boolean
+      visible: boolean
+      size: number
+      style: "dashed" | "solid"
+      color: string
+    }>) {
+      if (typeof config.enabled === "boolean") this.gridEnabled = config.enabled
+      if (typeof config.visible === "boolean") this.gridVisible = config.visible
+      if (typeof config.size === "number") this.gridSize = config.size
+      if (config.style) this.gridStyle = config.style
+      if (config.color) this.gridColor = config.color
+    },
+  },
+})

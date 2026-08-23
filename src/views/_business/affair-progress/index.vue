@@ -1,0 +1,326 @@
+<script lang="ts" setup>
+import { ref, computed } from 'vue';
+import { Icon } from '@iconify/vue';
+
+/**
+ * 办件进度（独立页）
+ * -----------------------------------------------------------------------------
+ * 用途：从 service-hall「办件进度」区块独立出来的页面，供客户 / 供应商 / 合作伙伴
+ *       单独跟踪办事进度，实时查看办结情况。
+ * 定位：BlankLayout 全屏铺满（已在 blank-layout 无内边距白名单中登记），constant: true 免登录访问。
+ * 后台数据：当前为演示静态数据，后续对接受理编号查询接口 / 办件列表接口。
+ */
+defineOptions({ name: 'AffairProgress' });
+
+/** 我的办件（办事进度跟踪）status: processing=办理中 approved=已受理 finished=已办结 */
+const myAffairs = [
+  {
+    title: '2026 年 8 月对账确认单',
+    no: 'DJ202608150001',
+    type: '对账结算',
+    date: '2026-08-15',
+    status: 'processing',
+    progress: 60
+  },
+  {
+    title: '经销商合作协议续签',
+    no: 'HT202608120008',
+    type: '合同服务',
+    date: '2026-08-12',
+    status: 'approved',
+    progress: 35
+  },
+  {
+    title: '售后维修工单（设备 #A210）',
+    no: 'SH202608100003',
+    type: '售后服务',
+    date: '2026-08-10',
+    status: 'finished',
+    progress: 100
+  },
+  {
+    title: '供应商资质年审材料',
+    no: 'ZZ202608080012',
+    type: '资质认证',
+    date: '2026-08-08',
+    status: 'processing',
+    progress: 75
+  }
+];
+
+/** 办件状态统计（顶部统计卡） */
+const affairStats = computed(() => {
+  const list = myAffairs;
+  return [
+    { key: 'all', label: '全部办件', count: list.length, icon: 'mdi:file-document-multiple-outline', color: '#2563eb', bg: '#eff6ff' },
+    { key: 'processing', label: '办理中', count: list.filter(a => a.status === 'processing').length, icon: 'mdi:progress-clock', color: '#d97706', bg: '#fffbeb' },
+    { key: 'approved', label: '已受理', count: list.filter(a => a.status === 'approved').length, icon: 'mdi:clipboard-check-outline', color: '#0891b2', bg: '#ecfeff' },
+    { key: 'finished', label: '已办结', count: list.filter(a => a.status === 'finished').length, icon: 'mdi:check-circle-outline', color: '#059669', bg: '#ecfdf5' }
+  ];
+});
+
+/** 受理编号查询输入框 */
+const receiptNo = ref('');
+
+/** 办件进度查询（演示：占位提示，后续对接受理编号查询接口） */
+function handleQueryReceipt() {
+  // TODO: 对接办件查询接口（受理编号 / 手机号）
+  if (receiptNo.value.trim()) {
+    window.$message?.info?.(`演示环境：受理编号「${receiptNo.value.trim()}」查询待接入`);
+  } else {
+    window.$message?.info?.('演示环境：请输入受理编号');
+  }
+}
+
+/** 查看办件详情（演示：占位提示，后续对接办件详情接口） */
+function handleViewAffair(title: string) {
+  // TODO: 对接办件详情接口
+  window.$message?.info?.(`演示环境：「${title}」详情待接入`);
+}
+</script>
+
+<template>
+  <!-- 页面根容器：撑满高度并内部滚动（BlankLayout 已把本页加入无内边距白名单，全屏铺满） -->
+  <div class="ap-root">
+    <!-- 主体内容 -->
+    <main class="ap-main">
+      <div class="ap-card">
+        <!-- 受理编号查询 -->
+        <div class="ap-query-card">
+          <span class="ap-query-icon"><Icon icon="mdi:progress-clock" :width="22" /></span>
+          <div class="ap-query-info">
+            <b>办件进度查询</b>
+            <i>输入受理编号，查询办事进度与办理结果</i>
+          </div>
+          <div class="ap-query-form">
+            <input
+              v-model="receiptNo"
+              class="ap-query-input"
+              placeholder="请输入受理编号，如：DJ202608150001"
+              @keyup.enter="handleQueryReceipt"
+            />
+            <button class="ap-query-btn" @click="handleQueryReceipt">
+              <Icon icon="mdi:magnify" :width="16" />
+              查询
+            </button>
+          </div>
+        </div>
+
+        <!-- 办件状态统计 -->
+        <div class="ap-affair-stats">
+          <div v-for="st in affairStats" :key="st.key" class="ap-affair-stat">
+            <span class="ap-affair-stat-icon" :style="{ color: st.color, background: st.bg }">
+              <Icon :icon="st.icon" :width="20" />
+            </span>
+            <div class="ap-affair-stat-num">{{ st.count }}</div>
+            <div class="ap-affair-stat-label">{{ st.label }}</div>
+          </div>
+        </div>
+
+        <!-- 我的办件列表 -->
+        <div class="ap-affair-list">
+          <div
+            v-for="a in myAffairs"
+            :key="a.no"
+            class="ap-affair-item"
+            @click="handleViewAffair(a.title)"
+          >
+            <div class="ap-affair-info">
+              <div class="ap-affair-title-row">
+                <span class="ap-affair-title">{{ a.title }}</span>
+                <span
+                  class="ap-affair-status"
+                  :class="'ap-status-' + a.status"
+                >{{ a.status === 'processing' ? '办理中' : a.status === 'approved' ? '已受理' : '已办结' }}</span>
+              </div>
+              <div class="ap-affair-meta">
+                <span>受理编号：{{ a.no }}</span>
+                <span>类型：{{ a.type }}</span>
+                <span>提交：{{ a.date }}</span>
+              </div>
+              <div class="ap-affair-progress">
+                <div class="ap-affair-progress-track">
+                  <div
+                    class="ap-affair-progress-bar"
+                    :class="'ap-progress-' + a.status"
+                    :style="{ width: a.progress + '%' }"
+                  ></div>
+                </div>
+                <span class="ap-affair-progress-num">{{ a.progress }}%</span>
+              </div>
+            </div>
+            <Icon icon="mdi:chevron-right" :width="20" class="ap-affair-arrow" />
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</template>
+
+<style scoped>
+/* ============================================================
+ * 页面根容器
+ * ============================================================ */
+/* 说明：本页使用 BlankLayout 统一 16px 内边距（未加入无内边距白名单），
+   上/下/左/右间距由外层统一控制，此处仅给卡片之间留内间距。 */
+.ap-root {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ============================================================
+ * 主体卡片
+ * ============================================================ */
+.ap-main {
+  width: 100%;
+}
+.ap-card {
+  background: #fff;
+  border: 1px solid #eef0f4;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+}
+
+/* 受理编号查询 */
+.ap-query-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: #fff;
+  border: 1px solid #eef0f4;
+  border-radius: 16px;
+  padding: 20px 24px;
+  margin-bottom: 20px;
+}
+.ap-query-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 13px;
+  background: #eff6ff;
+  color: #2563eb;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.ap-query-info { display: flex; flex-direction: column; gap: 3px; flex-shrink: 0; }
+.ap-query-info b { font-size: 15px; font-weight: 700; color: #1f2937; }
+.ap-query-info i { font-style: normal; font-size: 12px; color: #9ca3af; }
+.ap-query-form { flex: 1; min-width: 0; display: flex; gap: 10px; justify-content: flex-end; }
+.ap-query-input {
+  flex: 1;
+  max-width: 380px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  font-size: 13px;
+  color: #1f2937;
+  outline: none;
+  background: #f9fafb;
+  transition: all 0.2s;
+}
+.ap-query-input:focus { border-color: #2563eb; background: #fff; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+.ap-query-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 20px;
+  border: none;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.18s;
+}
+.ap-query-btn:hover { box-shadow: 0 6px 14px rgba(37, 99, 235, 0.3); }
+
+/* 办件状态统计 */
+.ap-affair-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.ap-affair-stat {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: #fff;
+  border: 1px solid #eef0f4;
+  border-radius: 16px;
+  padding: 16px 18px;
+  transition: all 0.2s;
+}
+.ap-affair-stat:hover { box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08); transform: translateY(-2px); }
+.ap-affair-stat-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.ap-affair-stat-num { font-size: 22px; font-weight: 800; color: #111827; line-height: 1.2; }
+.ap-affair-stat-label { font-size: 12px; color: #9ca3af; }
+
+/* 我的办件列表 */
+.ap-affair-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ap-affair-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: #fff;
+  border: 1px solid #eef0f4;
+  border-radius: 14px;
+  padding: 18px 20px;
+  cursor: pointer;
+  transition: all 0.18s;
+}
+.ap-affair-item:hover { border-color: #2563eb; box-shadow: 0 8px 20px rgba(15, 23, 42, 0.07); }
+.ap-affair-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.ap-affair-title-row { display: flex; align-items: center; gap: 12px; }
+.ap-affair-title { font-size: 14px; font-weight: 700; color: #1f2937; }
+.ap-affair-status {
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 999px;
+  padding: 3px 10px;
+  flex-shrink: 0;
+}
+.ap-status-processing { color: #d97706; background: #fffbeb; }
+.ap-status-approved { color: #0891b2; background: #ecfeff; }
+.ap-status-finished { color: #059669; background: #ecfdf5; }
+.ap-affair-meta { display: flex; gap: 18px; font-size: 12px; color: #9ca3af; flex-wrap: wrap; }
+.ap-affair-progress { display: flex; align-items: center; gap: 12px; max-width: 420px; }
+.ap-affair-progress-track { flex: 1; height: 6px; border-radius: 999px; background: #f0f1f4; overflow: hidden; }
+.ap-affair-progress-bar { height: 100%; border-radius: 999px; transition: width 0.5s; }
+.ap-progress-processing { background: linear-gradient(90deg, #fbbf24, #d97706); }
+.ap-progress-approved { background: linear-gradient(90deg, #22d3ee, #0891b2); }
+.ap-progress-finished { background: linear-gradient(90deg, #34d399, #059669); }
+.ap-affair-progress-num { font-size: 12px; font-weight: 600; color: #6b7280; flex-shrink: 0; }
+.ap-affair-arrow { color: #d1d5db; flex-shrink: 0; }
+
+/* ============================================================
+ * 响应式
+ * ============================================================ */
+@media (max-width: 1080px) {
+  .ap-affair-stats { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 720px) {
+  .ap-affair-stats { grid-template-columns: 1fr; }
+  .ap-query-card { flex-wrap: wrap; }
+  .ap-query-form { width: 100%; justify-content: stretch; }
+}
+</style>

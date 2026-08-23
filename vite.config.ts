@@ -1,0 +1,304 @@
+import process from 'node:process';
+import { URL, fileURLToPath } from 'node:url';
+import { defineConfig, loadEnv } from 'vite';
+import { setupVitePlugins } from './build/plugins';
+import { createViteProxy, createDesignProxy, getBuildTime } from './build/config';
+import path from 'node:path';
+
+// pnpm 传递依赖：@form-create/utils lib/ 子路径没有 exports 字段，Vite 无法解析
+const fcUtilsLib = path.resolve(__dirname, 'node_modules/@form-create/utils/lib');
+const fcUtilsAlias = {};
+['type', 'json', 'tocase', 'toline', 'toarray', 'deepextend', 'extend', 'unique',
+ 'debounce', 'mitt', 'mergeprops', 'slot', 'modify', 'deepset', 'todate',
+ 'tostring', 'topromise'].forEach(mod => {
+  fcUtilsAlias[`@form-create/utils/lib/${mod}`] = path.join(fcUtilsLib, `${mod}.js`);
+});
+
+// 20260410-前端优化-构建压缩：gzip + brotli 双压缩，显著减少网络传输体积
+import viteCompression from 'vite-plugin-compression';
+
+export default defineConfig(configEnv => {
+  const viteEnv = loadEnv(configEnv.mode, process.cwd()) as unknown as Env.ImportMeta;
+
+  const buildTime = getBuildTime();
+
+  const enableProxy = configEnv.command === 'serve' && !configEnv.isPreview;
+
+  // 20260327-陈伟华-合并 soybean 和 design 的 proxy 配置
+  // soybean 后端配置（从 VITE_SERVICE_BASE_URL 读取）
+  const soybeanProxy = createViteProxy(viteEnv, enableProxy) || {};
+  // design 设计器代理配置（从环境变量读取）
+  const designProxy = createDesignProxy(
+    viteEnv.VITE_SERVICE_BASE_URL || 'http://localhost:8083',
+    viteEnv.VITE_SSO_URL || ''
+  );
+  const mergedProxy = { ...soybeanProxy, ...designProxy };
+
+  // 20260816-陈伟华-统一附件上传：为静态资源路径添加代理
+  // 后端 WebMvcConfig 已将这些路径映射到文件存储根目录，开发模式下需要代理转发
+  if (enableProxy) {
+    const backendUrl = viteEnv.VITE_SERVICE_BASE_URL || 'http://localhost:8083';
+    // 静态资源模块列表（与后端 WebMvcConfig 保持一致）
+    const staticModules = [
+      '/filemanager',
+      '/im',
+      '/workflow',
+      '/avatar',
+      '/pdf',
+      '/carousel',
+      '/form',
+      '/onlineform',
+      '/community',
+      '/personnel',
+      '/app',
+      '/wiki',
+      '/meeting',
+      '/oaproject',
+      '/ebook',
+      '/newscollect',
+      '/questionnaire',
+      '/vote',
+      '/home',
+      '/panel',
+      '/report',
+      '/library',
+      '/attendance',
+      '/cms',
+      '/note',
+      '/common'
+    ];
+
+    // 20260816-陈伟华-修复地址栏直接访问前端路由报 No static resource：
+    // Vite 代理的字符串 key 是“前缀匹配”，如 '/app' 会命中 '/app-admin'、'/im' 会命中 '/im/im' 等前端路由，
+    // 导致直接访问这些页面时被误转发到后端而报错。
+    // 通过 bypass 只放行“真实文件”请求（上传文件 URL 形如 /{module}/{yyyy-MM}/xxx.png，末段必带扩展名），
+    // 其余无扩展名的路径视为前端 SPA 路由，跳过代理并交给 Vite html fallback 渲染 index.html。
+    const staticFileBypass = (req: { url?: string }) => {
+      const pathname = (req.url ?? '').split('?')[0];
+      const lastSegment = pathname.split('/').pop() ?? '';
+      // 末段带文件扩展名 → 后端静态资源，正常代理（返回 undefined 表示继续代理）
+      if (/\.[A-Za-z0-9]+$/.test(lastSegment)) return undefined;
+      // 无扩展名 → 前端 SPA 路由，返回请求 URL 放行给 Vite html fallback
+      return req.url;
+    };
+
+    staticModules.forEach(module => {
+      mergedProxy[module] = {
+        target: backendUrl,
+        changeOrigin: true,
+        bypass: staticFileBypass
+        // 不重写路径，保持与后端 WebMvcConfig 中的静态资源映射一致
+      };
+    });
+  }
+
+  // 20260513-IM WebSocket 代理配置
+  // 20260513-修复：使用 /ws-im-native 路径，避免与 SockJS 的 /ws-im 冲突
+  const wsUrl = viteEnv.VITE_WEBSOCKET_URL || viteEnv.VITE_SERVICE_BASE_URL || 'http://localhost:8083';
+  if (enableProxy) {
+    mergedProxy['/ws-im-native'] = {
+      target: wsUrl,
+      changeOrigin: true,
+      ws: true
+    };
+    // Redis Web CLI WebSocket 代理
+    mergedProxy['/ws-redis'] = {
+      target: wsUrl,
+      changeOrigin: true,
+      ws: true
+    };
+  }
+
+  // Iconify 图标 API 代理（解决 api.unisvg.com 国内无法访问的问题）
+  if (enableProxy) {
+    mergedProxy['/iconify-api'] = {
+      target: 'https://api.iconify.design',
+      changeOrigin: true,
+      rewrite: (path) => path.replace(/^\/iconify-api/, '')
+    };
+  }
+
+  return {
+    base: viteEnv.VITE_BASE_URL,
+    resolve: {
+      alias: {
+        '~': fileURLToPath(new URL('./', import.meta.url)),
+        '@': fileURLToPath(new URL('./src', import.meta.url)),
+        ...fcUtilsAlias
+      }
+    },
+    css: {
+      preprocessorOptions: {
+        scss: {
+          api: 'modern',
+          additionalData: [
+            // 20260327-陈伟华-注入设计器 SCSS 变量（design 使用自己的设计系统）
+            `@use "@/assets/styles/design/_design-vars.scss" as *;`,
+            // soybean 全局样式
+            `@use "@/styles/scss/global.scss" as *;`,
+          ].join('\n')
+        }
+      }
+    },
+    plugins: [
+      ...setupVitePlugins(viteEnv, buildTime),
+
+      // 20260410-前端优化-构建压缩插件（仅生产构建生效）
+      viteCompression({
+        algorithm: 'gzip',
+        ext: '.gz',
+        threshold: 8192, // 8KB 以上的文件才生成 .gz
+        deleteOriginFile: false // 保留原始文件
+      }),
+      viteCompression({
+        algorithm: 'brotliCompress',
+        ext: '.br',
+        threshold: 8192,
+        deleteOriginFile: false
+      })
+    ],
+    define: {
+      BUILD_TIME: JSON.stringify(buildTime)
+    },
+    server: {
+      host: '0.0.0.0',
+      port: 9527,
+      open: true,
+      proxy: enableProxy ? mergedProxy : undefined,
+      // 【2026-08-08 性能优化】dev server 加速：
+      // 1) 强制 ESM 响应头避免浏览器对 dev chunk 强制重新协商
+      // 2) 关闭 DNS 预解析延迟（让首次代理请求立刻发出）
+      // 3) HMR 通过 websocket 推送，浏览器侧由 Vite HMR runtime 自动处理
+      headers: {
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff'
+      },
+      fs: {
+        strict: false,
+        allow: ['..']
+      },
+      // 20260425-性能优化-warmup：启动时预先打包关键依赖，避免首次请求时的依赖冷启动延迟
+      warmup: {
+        clientFiles: [
+          './src/main.ts',
+          './src/App.vue',
+          './src/router/index.ts',
+          './src/store/index.ts',
+          './src/plugins/assets.ts',
+          './src/locales/index.ts',
+          './src/router/elegant/imports.ts',
+          './src/router/guard/route.ts'
+        ]
+      }
+    },
+    optimizeDeps: {
+      // 【2026-08-08 性能优化】扫描更多入口文件中的深层依赖，避免首次请求时遗漏预构建
+      // 注意：FormCreate/form-create-src 不在这里扫描！否则 Vite 会把它依赖的 Element Plus 一并预打包。
+      // FormCreate 模块只在设计器路由异步加载，它的依赖链（Element Plus 等）由 Vite 在运行时按需构建。
+      entries: [
+        './src/main.ts',
+        './src/router/elegant/imports.ts',
+        './src/plugins/index.ts',
+        './src/store/index.ts',
+        './src/locales/index.ts'
+      ],
+      include: [
+        // 【2026-08-08 性能优化】Element Plus 从预构建中移除！
+        // 原因：Element Plus 在 main.ts 已改为异步 import，且只有 FormCreate/设计器路由需要。
+        // 把它从 optimizeDeps.include 移除后，Vite 不会预打包它，
+        //   - 登录页/普通业务页面：完全不下载 Element Plus（节省 ~1MB prebundle）
+        //   - 设计器页面：异步 import 时由 esbuild 即时构建，浏览器立即缓存
+        // 注意：移除后首屏要快得多，但用户首次访问设计器页面时会有 200-500ms 延迟
+        //   （这是可以接受的，因为设计器是低频访问页面）
+        // 'element-plus',  // ← 已移除
+        '@element-plus/icons-vue',
+        // Vue 生态核心
+        'vue',
+        'vue-router',
+        'pinia',
+        'vue-i18n',
+        '@vueuse/core',
+        // Naive UI 生态
+        'naive-ui',
+        'vueuc',
+        'vooks',
+        'date-fns',
+        'date-fns-tz',
+        'evtd',
+        'seemly',
+        'vdirs',
+        'css-render',
+        'treemate',
+        '@vicons/ionicons5',
+        '@vicons/antd',
+        '@icon-park/vue-next',
+        // 工作流引擎
+        'bpmn-js',
+        'bpmn-js-properties-panel',
+        '@bpmn-io/properties-panel',
+        'diagram-js',
+        'min-dash'
+      ]
+    },
+    preview: {
+      port: 9725
+    },
+    build: {
+      reportCompressedSize: false,
+      // 20240429-大组件优化：增加 chunk 大小警告阈值，支持大型组件
+      // 20260822-性能优化：阈值从 2000 调回 1000。
+      // 2000KB 会掩盖真实的大 chunk 问题；1000KB 既能容纳合理的大型依赖，
+      // 又能让异常膨胀的 chunk 重新暴露在构建日志中，便于持续治理。
+      chunkSizeWarningLimit: 1000,
+      // 20260424-性能优化：开发环境禁用 sourcemap，加速编译；生产环境按环境变量控制
+      sourcemap: configEnv.command === 'build' && viteEnv.VITE_SOURCE_MAP === 'Y',
+      commonjsOptions: {
+        ignoreTryCatch: false
+      },
+      // 20260409-架构优化-代码分割：大型依赖单独分包，减少首屏加载体积
+      // 20260822-性能优化：对象式 manualChunks 升级为函数式。
+      // 原因：对象式只能声明入口包名，库的传递依赖（如 echarts 的 zrender、
+      // bpmn-js 的 diagram-js/min-dash、naive-ui 的 vueuc/vooks/css-render、
+      // tiptap 的 prosemirror-*）会被 Rollup 自动拆分，散落在公共 vendor 里，
+      // 多个页面可能重复加载；函数式按实际模块路径归组，一个库一个完整 chunk，
+      // 且只有真正进入依赖图的库才会生成 chunk。
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (!id.includes('node_modules')) return undefined;
+
+            // Vue 核心（含官方 @vue/* 运行时子包）
+            if (/[\\/]node_modules[\\/](vue|vue-router|pinia)[\\/]/.test(id)) return 'vue';
+            if (/[\\/]node_modules[\\/]@vue[\\/]/.test(id)) return 'vue';
+            // 国际化
+            if (/[\\/]node_modules[\\/]vue-i18n[\\/]/.test(id)) return 'vue-i18n';
+            // Naive UI 及其运行时依赖（整体作为基座 UI，随首屏加载一次即可）
+            if (/[\\/]node_modules[\\/](naive-ui|vueuc|vooks|seemly|treemate|evtd|vdirs|css-render)[\\/]/.test(id)) {
+              return 'naive-ui';
+            }
+            // Element Plus（20260822 起已延迟到 mount 后后台加载，独立 chunk 便于缓存）
+            if (/[\\/]node_modules[\\/](element-plus|@element-plus)[\\/]/.test(id)) return 'element-plus';
+            // 图表：echarts 内核 + zrender 渲染引擎
+            if (/[\\/]node_modules[\\/](echarts|zrender)[\\/]/.test(id)) return 'echarts';
+            // 富文本 tiptap + prosemirror 全家桶
+            if (/[\\/]node_modules[\\/]@tiptap[\\/]/.test(id)) return 'tiptap';
+            if (/[\\/]node_modules[\\/]prosemirror-/.test(id)) return 'tiptap';
+            // 工作流引擎及其渲染底座（按需加载）
+            if (/[\\/]node_modules[\\/](bpmn-js|diagram-js|min-dash|min-dom)[\\/]/.test(id)) return 'bpmn';
+            if (/[\\/]node_modules[\\/]@bpmn-io[\\/]/.test(id)) return 'bpmn';
+            // Canvas 设计器（设计器模块专用）
+            if (/[\\/]node_modules[\\/]fabric[\\/]/.test(id)) return 'fabric';
+            // 文档处理
+            if (/[\\/]node_modules[\\/]pdfjs-dist[\\/]/.test(id)) return 'pdf';
+            if (/[\\/]node_modules[\\/](docx|jspdf|jspdf-autotable|xlsx)[\\/]/.test(id)) return 'office';
+
+            // 其余依赖交给 Rollup 自动分包
+            return undefined;
+          }
+        }
+      },
+      // 20260409-架构优化-构建产物压缩（gzip）
+      minify: 'esbuild'
+    }
+  };
+});

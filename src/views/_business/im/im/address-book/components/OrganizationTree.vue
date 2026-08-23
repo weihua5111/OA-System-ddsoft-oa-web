@@ -1,0 +1,167 @@
+<script setup lang="ts">
+/**
+ * FlowEngine 组织架构树组件
+ * 企业级通讯录-部门树组件
+ * @author chenweihua
+ */
+import { ref, computed, watch } from 'vue';
+import { NTree, NSpin } from 'naive-ui';
+import type { TreeOption } from 'naive-ui';
+import type { DeptTreeNode } from '../types';
+import ImEmpty from './ImEmpty.vue';
+
+interface Props {
+  /** 树数据 */
+  data?: DeptTreeNode[];
+  /** 是否加载中 */
+  loading?: boolean;
+  /** 选中的节点Key */
+  selectedKeys?: string[];
+  /** 是否懒加载 */
+  lazyLoad?: boolean;
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  data: () => [],
+  loading: false,
+  selectedKeys: () => [],
+  lazyLoad: true,
+});
+
+const emit = defineEmits<{
+  (e: 'select', node: DeptTreeNode | null): void;
+  (e: 'load', parentId: string): Promise<DeptTreeNode[]>;
+}>();
+
+/** 内部选中的keys */
+const internalSelectedKeys = ref<string[]>([]);
+
+/** 监听外部selectedKeys变化 */
+watch(
+  () => props.selectedKeys,
+  (val) => {
+    internalSelectedKeys.value = val;
+  },
+  { immediate: true }
+);
+
+/** 转换部门数据为树组件格式 */
+function transformToTreeOptions(nodes: DeptTreeNode[]): TreeOption[] {
+  return nodes.map((node) => ({
+    key: node.id,
+    label: node.name,
+    userCount: node.userCount,
+    hasChildren: node.hasChildren,
+    isLeaf: !node.hasChildren,
+    children: node.children ? transformToTreeOptions(node.children) : undefined,
+    raw: node,
+  }));
+}
+
+/** 树选项 */
+const treeOptions = computed(() => transformToTreeOptions(props.data));
+
+/** 懒加载子节点 */
+async function handleLoad(option: TreeOption) {
+  if (!props.lazyLoad || !option.raw) {
+    return;
+  }
+  try {
+    const children = await emit('load', option.key as string);
+    option.children = transformToTreeOptions(children || []);
+  } catch {
+    console.error('加载子部门失败');
+  }
+}
+
+/** 处理选择 */
+function handleSelect(keys: string[], option: TreeOption[]) {
+  internalSelectedKeys.value = keys;
+  if (option.length > 0 && option[0].raw) {
+    emit('select', option[0].raw as DeptTreeNode);
+  } else {
+    emit('select', null);
+  }
+}
+
+/** 清除选择 */
+function clearSelection() {
+  internalSelectedKeys.value = [];
+  emit('select', null);
+}
+
+/** 暴露方法 */
+defineExpose({
+  clearSelection,
+});
+</script>
+
+<template>
+  <div class="dept-tree-container">
+    <NSpin :show="loading">
+      <div v-if="!loading && treeOptions.length === 0" class="empty-state">
+        <ImEmpty text="暂无部门数据" />
+      </div>
+      <NTree
+        v-else
+        v-model:selected-keys="internalSelectedKeys"
+        :data="treeOptions"
+        :loadable="lazyLoad"
+        :expand-on-click="false"
+        block-line
+        virtual-scroll
+        class="dept-tree"
+        @load="handleLoad"
+        @update:selected-keys="handleSelect"
+      >
+        <template #label="{ option }">
+          <div class="tree-node-label">
+            <span class="node-name" :title="option.label as string">{{ option.label }}</span>
+            <span v-if="(option.userCount as number) > 0" class="user-count">({{ option.userCount }})</span>
+          </div>
+        </template>
+      </NTree>
+    </NSpin>
+  </div>
+</template>
+
+<style scoped>
+.dept-tree-container {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.dept-tree {
+  max-height: calc(100vh - 250px);
+  overflow-y: auto;
+}
+
+.tree-node-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 0;
+}
+
+.node-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 160px;
+}
+
+.user-count {
+  color: #f5222d;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.empty-state {
+  padding: 24px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 120px;
+}
+</style>

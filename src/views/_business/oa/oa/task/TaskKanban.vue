@@ -1,0 +1,488 @@
+<script setup lang="ts">
+/**
+ * 任务看板视图组件
+ * @author chenweihua
+ * @description 任务看板视图，支持拖拽排序和状态切换
+ */
+import { ref, computed } from 'vue';
+import {
+  NCard,
+  NScrollbar,
+  NEmpty,
+  NTag,
+  NAvatar,
+  NIcon,
+  NButton,
+  NTooltip,
+  NSpin,
+  NPopconfirm,
+  useMessage
+} from 'naive-ui';
+import {
+  PlayOutline
+} from '@vicons/ionicons5';;;
+import { h } from 'vue';
+import {
+  fetchTaskFinish,
+  fetchTaskResume,
+  type Task,
+  type TaskStatus,
+  type KanbanColumn,
+  TASK_STATUS_MAP,
+  TASK_PRIORITY_MAP
+} from '@/service/api/oa/task';
+
+const props = defineProps<{
+  taskList: Task[];
+  loading: boolean;
+}>();
+
+const emit = defineEmits<{
+  (e: 'refresh'): void;
+  (e: 'detail', id: string): void;
+  (e: 'updateStatus', id: string, status: TaskStatus): void;
+  (e: 'create'): void;
+}>();
+
+const message = useMessage();
+
+// 看板列定义
+const kanbanColumns = computed<KanbanColumn[]>(() => {
+  const statuses: TaskStatus[] = [1, 2, 3, 4, 5, 9]; // 待分配、未开始、进行中、已超时、已完成、已暂停
+
+  return statuses.map(status => {
+    const statusInfo = TASK_STATUS_MAP[status];
+    const tasks = props.taskList.filter(t => t.status === status);
+
+    return {
+      status,
+      label: statusInfo.label,
+      color: statusInfo.color,
+      tasks
+    };
+  });
+});
+
+// 拖拽状态
+const draggingTask = ref<Task | null>(null);
+const dragOverColumn = ref<TaskStatus | null>(null);
+
+// 获取优先级标签类型
+function getPriorityType(priority?: number): 'error' | 'warning' | 'info' | 'success' | 'default' {
+  if (!priority) return 'default';
+  if (priority >= 4) return 'error';
+  if (priority >= 3) return 'warning';
+  if (priority >= 2) return 'info';
+  return 'default';
+}
+
+// 获取紧急程度颜色
+function getEmergencyColor(emergenry?: string): string {
+  if (!emergenry || emergenry === 'normal') return '#1890ff';
+  const colorMap: Record<string, string> = {
+    urgent: '#ff7a45',
+    critical: '#f5212d'
+  };
+  return colorMap[emergenry] || '#1890ff';
+}
+
+// 获取紧急程度标签
+function getEmergencyLabel(emergenry?: string): string {
+  if (!emergenry || emergenry === 'normal') return '';
+  const labelMap: Record<string, string> = {
+    urgent: '紧急',
+    critical: '非常紧急'
+  };
+  return labelMap[emergenry] || '';
+}
+
+// 是否已超时
+function isOverdue(task: Task): boolean {
+  if (!task.deadline) return false;
+  return new Date(task.deadline) < new Date() && task.status !== 5;
+}
+
+// 开始拖拽
+function handleDragStart(task: Task) {
+  draggingTask.value = task;
+}
+
+// 拖拽进入列
+function handleDragEnter(status: TaskStatus) {
+  dragOverColumn.value = status;
+}
+
+// 拖拽离开列
+function handleDragLeave() {
+  dragOverColumn.value = null;
+}
+
+// 放置任务
+function handleDrop(status: TaskStatus) {
+  if (draggingTask.value && draggingTask.value.status !== status) {
+    emit('updateStatus', draggingTask.value.id, status);
+  }
+  draggingTask.value = null;
+  dragOverColumn.value = null;
+}
+
+// 拖拽结束
+function handleDragEnd() {
+  draggingTask.value = null;
+  dragOverColumn.value = null;
+}
+
+// 点击任务
+function handleTaskClick(task: Task) {
+  emit('detail', task.id);
+}
+
+// 完成
+async function handleFinish(task: Task, event: Event) {
+  event.stopPropagation();
+  try {
+    await fetchTaskFinish(task.id);
+    message.success('任务已完成');
+    emit('refresh');
+  } catch {
+    message.error('操作失败');
+  }
+}
+
+// 启用
+async function handleResume(task: Task, event: Event) {
+  event.stopPropagation();
+  try {
+    await fetchTaskResume(task.id);
+    message.success('任务已启用');
+    emit('refresh');
+  } catch {
+    message.error('操作失败');
+  }
+}
+
+// 新建
+function handleCreate() {
+  emit('create');
+}
+</script>
+
+<template>
+  <div class="task-kanban">
+    <NScrollbar x-scrollable style="max-height: calc(100vh - 280px)">
+      <div class="kanban-board">
+        <div
+          v-for="column in kanbanColumns"
+          :key="column.status"
+          class="kanban-column"
+          :class="{ 'drag-over': dragOverColumn === column.status }"
+          @dragenter="handleDragEnter(column.status)"
+          @dragleave="handleDragLeave"
+          @drop="handleDrop(column.status)"
+        >
+          <!-- 列头 -->
+          <div class="column-header">
+            <div class="column-title">
+              <span class="column-dot" :style="{ backgroundColor: column.color }"></span>
+              <span class="column-name">{{ column.label }}</span>
+              <NTag size="small" round>{{ column.tasks.length }}</NTag>
+            </div>
+          </div>
+
+          <!-- 任务列表 -->
+          <div class="column-body">
+            <NEmpty
+              v-if="column.tasks.length === 0"
+              description="暂无任务"
+              size="small"
+              :style="{ marginTop: '40px' }"
+            />
+
+            <div
+              v-for="task in column.tasks"
+              :key="task.id"
+              class="kanban-card"
+              draggable="true"
+              :class="{ 'is-dragging': draggingTask?.id === task.id }"
+              @dragstart="handleDragStart(task)"
+              @dragend="handleDragEnd"
+              @click="handleTaskClick(task)"
+            >
+              <!-- 任务标题 -->
+              <div class="card-title" :style="{ color: task.color || undefined }">
+                {{ task.title }}
+              </div>
+
+              <!-- 标签 -->
+              <div class="card-tags">
+                <NTag size="tiny" :type="getPriorityType(task.priority)">
+                  P{{ task.priority || 3 }}
+                </NTag>
+                <NTag
+                  v-if="task.emergenry && task.emergenry !== 'normal'"
+                  size="tiny"
+                  :bordered="false"
+                  :color="{ color: getEmergencyColor(task.emergenry), textColor: '#fff' }"
+                >
+                  {{ getEmergencyLabel(task.emergenry) }}
+                </NTag>
+                <NTag v-if="task.type" size="tiny">
+                  {{ task.type }}
+                </NTag>
+              </div>
+
+              <!-- 截止时间 -->
+              <div
+                v-if="task.deadline"
+                class="card-deadline"
+                :class="{ 'is-overdue': isOverdue(task) }"
+              >
+                <NIcon :component="TimeOutline" />
+                <span>{{ task.deadline }}</span>
+                <NIcon
+                  v-if="isOverdue(task)"
+                  :component="AlertCircleOutline"
+                  class="overdue-icon"
+                />
+              </div>
+
+              <!-- 进度 -->
+              <div v-if="task.workHour" class="card-workhour">
+                <span class="workhour-label">工时:</span>
+                <span class="workhour-value">{{ task.workHour }}h</span>
+              </div>
+
+              <!-- 负责人 -->
+              <div class="card-footer">
+                <NTooltip v-if="task.executor" placement="bottom">
+                  <template #trigger>
+                    <NAvatar
+                      :src="task.executor.photo"
+                      :size="24"
+                      round
+                      fallback-src="https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg"
+                    />
+                  </template>
+                  {{ task.executor.name }}
+                </NTooltip>
+                <div v-else class="no-executor">
+                  <NIcon :component="PersonOutline" />
+                </div>
+
+                <!-- 操作按钮 -->
+                <NSpace :size="4">
+                  <NPopconfirm
+                    v-if="task.status === 3"
+                    @positive-click="handleFinish(task, $event)"
+                  >
+                    <template #trigger>
+                      <NButton size="tiny" quaternary circle @click.stop>
+                        <template #icon>
+                          <Icon icon="ion:-checkmark-done-outline" />
+                        </template>
+                      </NButton>
+                    </template>
+                    确定完成该任务?
+                  </NPopconfirm>
+
+                  <NPopconfirm
+                    v-if="task.status === 9"
+                    @positive-click="handleResume(task, $event)"
+                  >
+                    <template #trigger>
+                      <NButton size="tiny" quaternary circle @click.stop>
+                        <template #icon>
+                          <NIcon><PlayOutline /></NIcon>
+                        </template>
+                      </NButton>
+                    </template>
+                    确定启用该任务?
+                  </NPopconfirm>
+                </NSpace>
+              </div>
+            </div>
+
+            <!-- 添加任务按钮 -->
+            <div class="add-task-btn" @click="handleCreate">
+              <NIcon :component="AddOutline" />
+              <span>添加任务</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </NScrollbar>
+  </div>
+</template>
+
+<style scoped>
+.task-kanban {
+  padding: 16px 0;
+}
+
+.kanban-board {
+  display: flex;
+  gap: 16px;
+  min-width: min-content;
+  padding-right: 16px;
+}
+
+.kanban-column {
+  flex: 0 0 280px;
+  min-height: 400px;
+  max-height: calc(100vh - 320px);
+  background: #f5f5f5;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  transition: all 0.3s ease;
+}
+
+.kanban-column.drag-over {
+  background: #e6f7ff;
+  box-shadow: inset 0 0 0 2px #1890ff;
+}
+
+.column-header {
+  padding: 12px 16px;
+  border-bottom: 2px solid;
+  border-color: inherit;
+}
+
+.column-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.column-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.column-name {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.column-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.kanban-card {
+  background: #fff;
+  border-radius: 8px;
+  padding: 12px;
+  cursor: grab;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  transition: all 0.2s ease;
+}
+
+.kanban-card:hover {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  transform: translateY(-2px);
+}
+
+.kanban-card.is-dragging {
+  opacity: 0.5;
+  cursor: grabbing;
+}
+
+.card-title {
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  word-break: break-all;
+}
+
+.card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.card-deadline {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: #666;
+  margin-bottom: 8px;
+}
+
+.card-deadline.is-overdue {
+  color: #f5212d;
+}
+
+.overdue-icon {
+  font-size: 14px;
+}
+
+.card-workhour {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: #666;
+  margin-bottom: 8px;
+}
+
+.workhour-label {
+  color: #999;
+}
+
+.card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.no-executor {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #f0f0f0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #999;
+}
+
+.add-task-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 12px;
+  border: 1px dashed #d9d9d9;
+  border-radius: 8px;
+  color: #999;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.add-task-btn:hover {
+  border-color: #1890ff;
+  color: #1890ff;
+  background: #f0f9ff;
+}
+
+/* 列边框颜色 */
+.kanban-column:nth-child(1) { border-color: #838383; } /* 待分配 */
+.kanban-column:nth-child(2) { border-color: #000; } /* 未开始 */
+.kanban-column:nth-child(3) { border-color: #6400ff; } /* 进行中 */
+.kanban-column:nth-child(4) { border-color: #f5212d; } /* 已超时 */
+.kanban-column:nth-child(5) { border-color: #45c500; } /* 已完成 */
+.kanban-column:nth-child(6) { border-color: #ffa500; } /* 已暂停 */
+</style>

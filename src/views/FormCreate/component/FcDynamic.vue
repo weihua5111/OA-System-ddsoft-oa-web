@@ -1,0 +1,554 @@
+<template>
+  <div class="element-dynamic-table">
+    <el-table
+      ref="tableRef"
+      :data="tableData"
+      border
+      :header-align="option.headerAlign || 'center'"
+      :align="option.align || 'center'"
+      style="width: 100%"
+      @cell-mouse-leave="handleCellMouseLeave"
+      @row-click="handleRowClick"
+    >
+      <!-- 序号列 -->
+      <el-table-column :width="option.column[0]?.width || 60" align="center">
+        <template #header>
+          <el-button
+            v-if="isAdd"
+            type="primary"
+            icon="Plus"
+            size="small"
+            circle
+            @click="handleDynamicAdd"
+          />
+        </template>
+        <template #default="{ row, $index }">
+          <div class="index-cell">
+            <el-button
+              v-if="isDel(row)"
+              type="danger"
+              icon="Delete"
+              size="small"
+              circle
+              class="delete-btn"
+              @click.stop="handleDynamicDelete(row)"
+            />
+            <span>{{ $index + 1 }}</span>
+          </div>
+        </template>
+      </el-table-column>
+
+      <!-- 动态列 -->
+      <el-table-column
+        v-for="col in dynamicColumns"
+        :key="col.prop"
+        :prop="col.prop"
+        :label="col.label"
+        :width="col.width"
+        :min-width="col.minWidth"
+        :hidden="col.hide"
+      >
+        <template #default="{ row, $index }">
+          <!-- 渲染单元格编辑模式 -->
+          <div v-if="isCellEdit(row, col)" class="cell-edit-wrapper">
+            <!-- 输入框 -->
+            <el-input
+              v-if="col.type === 'input' || !col.type"
+              v-model="row[col.prop]"
+              size="small"
+              @blur="handleCellBlur(row, $index, col)"
+            />
+
+            <!-- 数字输入 -->
+            <el-input-number
+              v-else-if="col.type === 'number'"
+              v-model="row[col.prop]"
+              size="small"
+              :min="col.min"
+              :max="col.max"
+              :step="col.step || 1"
+              :precision="col.precision"
+              controls-position="right"
+              @blur="handleCellBlur(row, $index, col)"
+            />
+
+            <!-- 下拉选择 -->
+            <el-select
+              v-else-if="col.type === 'select'"
+              v-model="row[col.prop]"
+              size="small"
+              :clearable="true"
+              @change="(val) => handleCellChange(val, row, $index, col)"
+            >
+              <el-option
+                v-for="opt in getDicOptions(col)"
+                :key="opt.value"
+                :label="opt.label"
+                :value="opt.value"
+              />
+            </el-select>
+
+            <!-- 日期选择 -->
+            <el-date-picker
+              v-else-if="col.type === 'date'"
+              v-model="row[col.prop]"
+              type="date"
+              size="small"
+              placeholder="选择日期"
+              format="YYYY-MM-DD"
+              value-format="YYYY-MM-DD"
+              @change="(val) => handleCellChange(val, row, $index, col)"
+            />
+
+            <!-- 开关 -->
+            <el-switch
+              v-else-if="col.type === 'switch'"
+              v-model="row[col.prop]"
+              size="small"
+              @change="(val) => handleCellChange(val, row, $index, col)"
+            />
+
+            <!-- 上传 -->
+            <el-upload
+              v-else-if="col.type === 'upload'"
+              :file-list="row[col.prop] || []"
+              action="/api/upload"
+              :headers="uploadHeaders"
+              :show-file-list="true"
+              size="small"
+              @change="(val) => handleCellChange(val, row, $index, col)"
+            >
+              <el-button size="small" type="primary">上传</el-button>
+            </el-upload>
+
+            <!-- 只读显示 -->
+            <span v-else>{{ row[col.prop] }}</span>
+          </div>
+          <!-- 只读模式 -->
+          <span v-else class="cell-readonly">{{ row[col.prop] }}</span>
+        </template>
+      </el-table-column>
+    </el-table>
+
+    <!-- 分页 -->
+    <el-pagination
+      v-if="column.showPage"
+      style="text-align: right; margin: 15px 0px 10px"
+      :background="page.background"
+      :layout="page.layout"
+      :page-sizes="page.pageSizes"
+      :page-size.sync="page.pageSize"
+      @size-change="getTableData"
+      :current-page.sync="page.currentPage"
+      @current-change="getTableData"
+      :pager-count="page.pagerCount"
+      :total="page.total"
+    />
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, reactive, watch, onMounted, computed } from 'vue';
+import { useAuthStore } from '@/store/modules/auth';
+import { getFileType } from '@/utils/common';
+import { flowInstApi } from '@/service/api/flowInstApi';
+import { ElMessage } from 'element-plus';
+
+interface Column {
+  type?: string;
+  prop?: string;
+  dynamicRowDo?: string;
+  disabled?: boolean;
+  showSummary?: boolean;
+  showPage?: boolean;
+  page?: Record<string, any>;
+  children?: { column: any[] };
+  operationRow?: boolean;
+  rowOperationFormulas?: Record<string, any>;
+  judgeRow?: boolean;
+  rowJudgeData?: Record<string, any>;
+  sumColumnList?: any[];
+  rowClick?: (rowData: any) => void;
+  getWidgetModels?: () => Record<string, any>;
+}
+
+const props = defineProps<{
+  column: Column;
+  value: any[];
+}>();
+
+const emit = defineEmits<{
+  (e: 'update:value', val: any[]): void;
+}>();
+
+const authStore = useAuthStore();
+const tableRef = ref();
+const isAdd = ref(true);
+const tableData = ref<any[]>([]);
+const dataWidgetModels = ref<Record<string, any>>({});
+const clickRowData = ref<Record<string, any>>({});
+
+const option = reactive({
+  align: 'center' as const,
+  headerAlign: 'center' as const,
+  header: false,
+  border: true,
+  menu: false,
+  disabled: false,
+  showSummary: false,
+  column: [] as any[],
+});
+
+const page = reactive<Record<string, any>>({});
+
+const uploadHeaders = {
+  Authorization: `Bearer ${localStorage.getItem('userAccessToken') || ''}`,
+};
+
+// 动态列（排除第一列序号列）
+const dynamicColumns = computed(() => {
+  return option.column.filter((col: any) => col.prop !== 'index');
+});
+
+function userInfo() {
+  return authStore.userInfo;
+}
+
+function initialize() {
+  if (props.column.dynamicRowDo == 'readOnlyRow' || props.column.disabled) {
+    isAdd.value = false;
+    if (!props.column.showSummary) {
+      option.column[0].hide = true;
+    }
+  } else {
+    isAdd.value = true;
+  }
+
+  const keyArr = ['disabled', 'showSummary', 'sumColumnList'];
+  keyArr.forEach((key) => {
+    if (props.column[key] !== undefined) {
+      (option as any)[key] = props.column[key];
+    }
+  });
+
+  // 初始化分页配置
+  if (props.column.page) {
+    Object.keys(props.column.page).forEach((key) => {
+      page[key] = props.column.page[key];
+    });
+  }
+
+  // 添加子表单列
+  if (props.column.children?.column) {
+    props.column.children.column.forEach((c: any) => {
+      const column = deepClone(c);
+      if (props.column.disabled) {
+        column.cell = false;
+      } else {
+        column.cell = true;
+      }
+
+      if (column.readonly && !['userSelector', 'deptSelector'].includes(column.type)) {
+        column.cell = false;
+      }
+
+      if (column.secret) {
+        column.type = 'password';
+        column.cell = false;
+      }
+
+      column.hide = !column.display;
+
+      if (props.column.operationRow && props.column.rowOperationFormulas?.[column.prop]) {
+        column.cell = false;
+      }
+      if (props.column.judgeRow && props.column.rowJudgeData?.[column.prop]) {
+        column.cell = false;
+      }
+
+      option.column.push(column);
+    });
+  }
+
+  page.currentPage = 1;
+  getTableData();
+}
+
+function getTableData() {
+  if (!props.value || props.value.length === 0) {
+    tableData.value = [];
+    return;
+  }
+  if (props.column.showPage && page.pageSize) {
+    const start = page.pageSize * (page.currentPage - 1);
+    const end = page.pageSize * page.currentPage;
+    tableData.value = props.value.slice(start, end);
+    page.total = props.value.length;
+  } else {
+    tableData.value = props.value;
+  }
+}
+
+function isCellEdit(row: any, col: any): boolean {
+  if (col.cell === false || props.column.disabled) {
+    return false;
+  }
+  return true;
+}
+
+function handleDynamicAdd() {
+  const data = { $cellEdit: true, $userId: userInfo().id };
+  props.value.push(data);
+  ElMessage.success('添加成功');
+}
+
+function isDel(row: any): boolean {
+  const rdo = props.column.dynamicRowDo;
+  if (rdo == 'readOnlyRow' || (rdo == 'delSelfRow' && row.$userId != userInfo().id) || props.column.disabled) {
+    return false;
+  }
+  return true;
+}
+
+function handleDynamicDelete(row: any) {
+  const valIndex = getValueIndex(row);
+  props.value.splice(valIndex, 1);
+  ElMessage.success('删除成功');
+}
+
+function getValueIndex(row: any): number {
+  if (page.pageSize && page.currentPage) {
+    return page.pageSize * (page.currentPage - 1) + row.$index;
+  }
+  return 0;
+}
+
+function handleRowClick(row: any, event: Event) {
+  const valIndex = getValueIndex(row);
+  clickRowData.value = {
+    dynamicProp: props.column.prop,
+    rowIndex: valIndex,
+    rowData: JSON.parse(JSON.stringify(row)),
+  };
+  if (props.column.rowClick) {
+    props.column.rowClick({ prop: props.column.prop, valIndex, row });
+  }
+}
+
+function handleCellMouseLeave() {
+  dataWidgetModels.value = props.column.getWidgetModels?.() || {};
+  clickRowData.value = {};
+}
+
+function handleCellBlur(row: any, index: number, col: any) {
+  // 单元格失焦处理
+  handleCellChange(row[col.prop], row, index, col);
+}
+
+function handleCellChange(value: any, row: any, index: number, col: any) {
+  // 触发值更新
+  const valIndex = getValueIndex(row);
+  if (props.column.operationRow && props.column.rowOperationFormulas?.[col.prop]) {
+    editRowOperation(props.value);
+  }
+  if (props.column.judgeRow && props.column.rowJudgeData?.[col.prop]) {
+    editRowJudge(props.value);
+  }
+}
+
+function getDicOptions(col: any) {
+  if (col.dicData && Array.isArray(col.dicData)) {
+    return col.dicData.map((item: any) => {
+      if (typeof item === 'object') {
+        return {
+          label: item.label,
+          value: item.value,
+        };
+      }
+      return { label: item, value: item };
+    });
+  }
+  return [];
+}
+
+function editRowOperation(dynamicData: any[]) {
+  if (!props.column.operationRow || !Array.isArray(dynamicData)) return;
+  dynamicData.forEach((data) => {
+    for (const key in props.column.rowOperationFormulas) {
+      const formula = deepClone(props.column.rowOperationFormulas[key]);
+      data[key] = getFormulaResults(formula, data);
+    }
+  });
+}
+
+function getFormulaResults(formula: any[], _data: any) {
+  console.log(formula, _data, 'formula');
+  for (let i = 1; i < formula.length; i += 2) {
+    if (['*', '/'].includes(formula[i].value)) {
+      const num1 = getFormulaNum(_data, formula[i - 1]);
+      const num2 = getFormulaNum(_data, formula[i + 1]);
+      formula[i - 1].type = 'constant';
+      if (formula[i].value == '*') {
+        formula[i - 1].value = num1 * num2;
+      }
+      if (formula[i].value == '/') {
+        formula[i - 1].value = num1 / num2;
+      }
+      formula.splice(i, 2);
+      i -= 2;
+    }
+  }
+  let num = getFormulaNum(_data, formula[0]);
+  for (let i = 1; i < formula.length; i = i + 2) {
+    const num2 = getFormulaNum(_data, formula[i + 1]);
+    if (formula[i].value == '+') {
+      num += num2;
+    }
+    if (formula[i].value == '-') {
+      num -= num2;
+    }
+  }
+  return num.toFixed(2);
+}
+
+function getFormulaNum(_data: any, formula: any) {
+  let num = 0;
+  if (formula.type == 'column') {
+    num = parseFloat(_data[formula.value]);
+  } else {
+    num = parseFloat(formula.value);
+  }
+  if (isNaN(num)) {
+    num = 0;
+  }
+  return num;
+}
+
+function editRowJudge(dynamicData: any[]) {
+  if (!props.column.judgeRow || !Array.isArray(dynamicData)) return;
+  dynamicData.forEach((data) => {
+    for (const key in props.column.rowJudgeData) {
+      const judge = props.column.rowJudgeData[key];
+      const cArr = judge.conditions.map((c: any) => {
+        const value1 = getJudgeValue(data, c.value1);
+        const value2 = getJudgeValue(data, c.value2);
+        return getJudgeResults(c.operator, value1, value2);
+      });
+
+      let flag = cArr[0];
+      for (let i = 0; i < judge.conditionLogics.length; i++) {
+        if (judge.conditionLogics[i] == '&&') {
+          flag = flag && cArr[i + 1];
+        } else {
+          flag = flag || cArr[i + 1];
+        }
+      }
+
+      if (flag) {
+        data[key] = getJudgeValue(data, judge.trueData);
+      } else {
+        data[key] = getJudgeValue(data, judge.falseData);
+      }
+    }
+  });
+}
+
+function getJudgeValue(_data: any, judge: any) {
+  if (judge.type == 'column') {
+    return _data[judge.value];
+  } else if (judge.type == 'formula') {
+    const formula = deepClone(judge.formulas);
+    return getFormulaResults(formula, _data);
+  } else {
+    return judge.value;
+  }
+}
+
+function getJudgeResults(type: string, value1: any, value2: any) {
+  let flag = false;
+  switch (type) {
+    case '==':
+      flag = value1 == value2;
+      break;
+    case '===':
+      flag = value1 === value2;
+      break;
+    case '!=':
+      flag = value1 != value2;
+      break;
+    case '!==':
+      flag = value1 !== value2;
+      break;
+    case '>':
+      flag = value1 > value2;
+      break;
+    case '<':
+      flag = value1 < value2;
+      break;
+    case '>=':
+      flag = value1 >= value2;
+      break;
+    case '<=':
+      flag = value1 <= value2;
+      break;
+  }
+  return flag;
+}
+
+function deepClone(obj: any) {
+  return JSON.parse(JSON.stringify(obj));
+}
+
+watch(
+  () => props.value,
+  (val) => {
+    if (val.length === 0) {
+      tableData.value = [];
+      return;
+    }
+    getTableData();
+    editRowOperation(val);
+    editRowJudge(val);
+  },
+  { deep: true, immediate: true }
+);
+
+onMounted(() => {
+  initialize();
+});
+</script>
+
+<style lang="scss" scoped>
+.element-dynamic-table {
+  width: 100%;
+}
+
+.index-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  position: relative;
+}
+
+.delete-btn {
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.index-cell:hover .delete-btn {
+  opacity: 1;
+}
+
+.cell-edit-wrapper {
+  width: 100%;
+}
+
+.cell-readonly {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+</style>

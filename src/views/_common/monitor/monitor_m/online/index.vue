@@ -1,0 +1,783 @@
+﻿<script setup lang="tsx">
+/**
+ * 用户活动监控页面
+ *
+ * 功能：
+ * 1. Tab 切换：在线用户 / 登录日志 / WebSocket连接监控
+ * 2. 在线用户列表：查看当前在线用户，支持强制下线
+ * 3. 登录日志：查看用户登录历史，支持解锁、批量删除、清空、导出
+ * 4. WebSocket连接监控：实时显示连接数、趋势图、限流配置
+ *
+ * 技术栈：Vue 3 Composition API + TypeScript + Naive UI + ECharts
+ */
+import { ref, computed, onMounted, onUnmounted, h } from 'vue';
+import {
+  NCard,
+  NIcon,
+  NButton,
+  NDataTable,
+  NTabs,
+  NTabPane,
+  NTag,
+  NDivider,
+  NGrid,
+  NGi,
+  NStatistic,
+  NAlert,
+  NSwitch,
+  useMessage,
+  NInputNumber,
+  NPopconfirm,
+  NSpin,
+  NModal,
+  NInput,
+  NGrid as NGrid2,
+  NGridItem
+} from 'naive-ui';
+import {
+  RefreshOutline,
+  TrashOutline,
+  ChatbubblesOutline,
+  LinkOutline
+} from '@vicons/ionicons5';;;
+import type { DataTableColumns, TabsProps } from 'naive-ui';
+import {
+  fetchForceLogout,
+  fetchGetOnlineUserList
+} from '@/service/api/monitor/online';
+import {
+  fetchBatchDeleteLoginInfor,
+  fetchCleanLoginInfor,
+  fetchGetLoginInforList,
+  fetchUnlockLoginInfor
+} from '@/service/api/monitor/login-infor';
+import {
+  fetchWebSocketStats,
+  cleanupWebSocketConnections
+} from '@/service/api/monitor/alert';
+import {
+  fetchWebsocketConfigList,
+  fetchUpdateWebsocketConfig,
+  fetchResetWebsocketConfig,
+  fetchResetAllWebsocketConfig,
+  fetchRefreshWebsocketConfigCache,
+  type WebsocketConfig
+} from '@/service/api/monitor/websocket-config';
+import { useAppStore } from '@/store/modules/app';
+import { useAuth } from '@/hooks/business/auth';
+import { useDownload } from '@/hooks/business/download';
+import { useEcharts } from '@/hooks/common/echarts';
+import { defaultTransform, useNaivePaginatedTable, useTableOperate } from '@/hooks/common/table';
+import { useDict } from '@/hooks/business/dict';
+import { getBrowserIcon, getOsIcon } from '@/utils/icon-tag-format';
+import ButtonIcon from '@/components/custom/button-icon.vue';
+import DictTag from '@/components/custom/dict-tag.vue';
+import SvgIcon from '@/components/custom/svg-icon.vue';
+import { $t } from '@/locales';
+import OnlineSearch from './modules/online-search.vue';
+import LoginInforSearch from './modules/login-infor-search.vue';
+import LoginInforViewDrawer from './modules/login-infor-view-drawer.vue';
+
+defineOptions({
+  name: 'UserActivityPage'
+});
+
+const appStore = useAppStore();
+const { download } = useDownload();
+const { hasAuth } = useAuth();
+const message = useMessage();
+
+useDict('sys_common_status');
+useDict('sys_device_type');
+
+// ==================== Tab 切换 ====================
+const activeTab = ref<'online' | 'login'>('online');
+
+const tabOptions: TabsProps['type'][] = ['line', 'card', 'bar', 'segment'];
+
+const handleTabChange = (value: string) => {
+  activeTab.value = value as 'online' | 'login';
+  if (value === 'online') {
+    onlineGetData();
+  } else {
+    loginGetData();
+  }
+};
+
+// ==================== 在线用户部分 ====================
+const onlineSearchParams = ref<Api.Monitor.OnlineUserSearchParams>({
+  userName: null,
+  ipaddr: null,
+  params: {}
+});
+
+const {
+  columns: onlineColumns,
+  columnChecks: onlineColumnChecks,
+  data: onlineData,
+  getData: onlineGetData,
+  loading: onlineLoading,
+  scrollX: onlineScrollX
+} = useNaivePaginatedTable({
+  api: () => fetchGetOnlineUserList(onlineSearchParams.value),
+  transform: response => defaultTransform(response),
+  columns: () => [
+    {
+      key: 'userName',
+      title: '用户账号',
+      align: 'center',
+      minWidth: 120
+    },
+    {
+      key: 'deviceType',
+      title: '设备类型',
+      align: 'center',
+      minWidth: 120,
+      render: row => {
+        return <DictTag size="small" value={row.deviceType} dict-code="sys_device_type" />;
+      }
+    },
+    {
+      key: 'ipaddr',
+      title: '登录IP地址',
+      align: 'center',
+      minWidth: 120
+    },
+    {
+      key: 'loginLocation',
+      title: '登录地点',
+      align: 'center',
+      minWidth: 120
+    },
+    {
+      key: 'browser',
+      title: '浏览器',
+      align: 'center',
+      minWidth: 100,
+      render: row => {
+        return (
+          <div class="flex items-center justify-center gap-2">
+            <SvgIcon icon={getBrowserIcon(row.browser)} />
+            {row.browser}
+          </div>
+        );
+      }
+    },
+    {
+      key: 'os',
+      title: '操作系统',
+      align: 'center',
+      ellipsis: { tooltip: true },
+      minWidth: 120,
+      render: row => {
+        const osName = row.os?.split(' or ')[0] ?? '';
+        return (
+          <div class="flex items-center justify-center gap-2">
+            <SvgIcon icon={getOsIcon(osName)} />
+            {osName}
+          </div>
+        );
+      }
+    },
+    {
+      key: 'loginTime',
+      title: '登录时间',
+      align: 'center',
+      ellipsis: { tooltip: true },
+      minWidth: 160,
+      render: row => {
+        return row.loginTime;
+      }
+    },
+    {
+      key: 'operate',
+      title: $t('common.operate'),
+      align: 'center',
+      width: 100,
+      render: row => {
+        if (!hasAuth('monitor:online:forceLogout')) return null;
+        return (
+          <ButtonIcon
+            text
+            type="error"
+            icon="material-symbols:delete-outline"
+            class="text-20px"
+            tooltipContent="强制下线"
+            popconfirmContent="确认要强制下线吗？"
+            onPositiveClick={() => handleForceLogout(row.tokenId)}
+          />
+        );
+      }
+    }
+  ]
+});
+
+async function handleForceLogout(tokenId: string | undefined) {
+  if (!tokenId) {
+    message.warning('无效的会话ID');
+    return;
+  }
+  const { error } = await fetchForceLogout(tokenId);
+  if (error) return;
+  onlineGetData();
+}
+
+// ==================== 登录日志部分 ====================
+const loginSearchParams = ref<Api.Monitor.LoginInforSearchParams>({
+  pageNum: 1,
+  pageSize: 10,
+  userName: null,
+  ipaddr: null,
+  status: null,
+  params: {}
+});
+
+const {
+  columns: loginColumns,
+  columnChecks: loginColumnChecks,
+  data: loginData,
+  getData: loginGetData,
+  getDataByPage: loginGetDataByPage,
+  loading: loginLoading,
+  mobilePagination: loginMobilePagination,
+  scrollX: loginScrollX
+} = useNaivePaginatedTable({
+  api: () => fetchGetLoginInforList(loginSearchParams.value),
+  transform: response => defaultTransform(response),
+  onPaginationParamsChange: params => {
+    loginSearchParams.value.pageNum = params.page;
+    loginSearchParams.value.pageSize = params.pageSize;
+  },
+  columns: () => [
+    {
+      type: 'selection',
+      align: 'center',
+      width: 48
+    },
+    {
+      key: 'index',
+      title: $t('common.index'),
+      align: 'center',
+      width: 64,
+      render: (_, index) => index + 1
+    },
+    {
+      key: 'userName',
+      title: '用户账号',
+      align: 'center',
+      minWidth: 120
+    },
+    {
+      key: 'deviceType',
+      title: '设备类型',
+      align: 'center',
+      minWidth: 100,
+      render: row => {
+        return <DictTag size="small" value={row.deviceType} dict-code="sys_device_type" />;
+      }
+    },
+    {
+      key: 'ipaddr',
+      title: '登录IP地址',
+      align: 'center',
+      minWidth: 120
+    },
+    {
+      key: 'loginLocation',
+      title: '登录地点',
+      align: 'center',
+      minWidth: 120
+    },
+    {
+      key: 'browser',
+      title: '浏览器',
+      align: 'center',
+      minWidth: 100,
+      render: row => {
+        return (
+          <div class="flex items-center justify-center gap-2">
+            <SvgIcon icon={getBrowserIcon(row.browser)} />
+            {row.browser}
+          </div>
+        );
+      }
+    },
+    {
+      key: 'os',
+      title: '操作系统',
+      align: 'center',
+      ellipsis: { tooltip: true },
+      minWidth: 100,
+      render: row => {
+        const osName = row.os?.split(' or ')[0] ?? '';
+        return (
+          <div class="flex items-center justify-center gap-2">
+            <SvgIcon icon={getOsIcon(osName)} />
+            {osName}
+          </div>
+        );
+      }
+    },
+    {
+      key: 'status',
+      title: '登录状态',
+      align: 'center',
+      minWidth: 100,
+      render: row => {
+        return <DictTag size="small" value={row.status} dictCode="sys_common_status" />;
+      }
+    },
+    {
+      key: 'loginTime',
+      title: '访问时间',
+      align: 'center',
+      ellipsis: { tooltip: true },
+      minWidth: 160
+    },
+    {
+      key: 'msg',
+      title: '提示消息',
+      align: 'center',
+      ellipsis: { tooltip: true },
+      minWidth: 150
+    },
+    {
+      key: 'operate',
+      title: $t('common.operate'),
+      align: 'center',
+      width: 130,
+      render: row => {
+        return (
+          <div class="flex-center gap-8px">
+            <ButtonIcon
+              type="primary"
+              text
+              icon="material-symbols:visibility-outline"
+              tooltipContent="详情"
+              onClick={() => view(row.infoId!)}
+            />
+            <NDivider vertical />
+            <ButtonIcon
+              type="primary"
+              text
+              icon="material-symbols:lock-open-outline"
+              tooltipContent="解锁"
+              popconfirmContent={`确认解锁用户 ${row.userName} 吗？`}
+              onPositiveClick={() => handleUnlockLoginInfor(row.userName!)}
+            />
+          </div>
+        );
+      }
+    }
+  ]
+});
+
+const { drawerVisible, editingData, handleEdit, checkedRowKeys, onBatchDeleted } = useTableOperate(
+  loginData,
+  'infoId',
+  loginGetData
+);
+
+async function handleBatchDelete() {
+  const { error } = await fetchBatchDeleteLoginInfor(checkedRowKeys.value);
+  if (error) return;
+  onBatchDeleted();
+}
+
+function view(infoId: CommonType.IdType) {
+  handleEdit(infoId);
+}
+
+async function handleExport() {
+  download('/monitor/logininfor/export', loginSearchParams.value, `登录日志记录_${new Date().getTime()}.xlsx`);
+}
+
+async function handleCleanLoginInfor() {
+  window.$dialog?.error({
+    title: '提示',
+    content: '是否确认清空所选登录日志数据？',
+    positiveText: '确认清空',
+    negativeText: '取消',
+    onPositiveClick: async () => {
+      const { error } = await fetchCleanLoginInfor();
+      if (error) return;
+      window.$message?.success('清空成功');
+      await loginGetData();
+    }
+  });
+}
+
+async function handleUnlockLoginInfor(username: string) {
+  const { error } = await fetchUnlockLoginInfor(username);
+  if (error) return;
+  window.$message?.success('解锁成功');
+  await loginGetDataByPage();
+}
+
+// 统计数据
+const onlineCount = computed(() => onlineData.value?.length || 0);
+const loginCount = computed(() => loginData.value?.total || 0);
+
+// ==================== WebSocket 监控部分 ====================
+const wsLoading = ref(false);
+const wsCleanupLoading = ref(false);
+const wsAutoRefresh = ref(true);
+const wsChartLoaded = ref(false);
+let wsRefreshTimer: number | null = null;
+
+const wsStats = ref({
+  imChatCount: 0,
+  messageNotificationCount: 0,
+  proxyCount: 0,
+  totalCount: 0
+});
+
+const wsConnectionHistory = ref<Array<{
+  timestamp: number;
+  imChat: number;
+  notification: number;
+  proxy: number;
+  total: number;
+}>>([]);
+
+const wsChartOptionsFactory = () => {
+  const labels = wsConnectionHistory.value.map(r => {
+    const date = new Date(r.timestamp);
+    return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+  });
+
+  return {
+    tooltip: { trigger: 'axis', axisPointer: { type: 'cross' } },
+    legend: { data: ['IM聊天', '消息通知', '代理连接'], top: 0 },
+    grid: { left: '3%', right: '4%', bottom: '3%', top: '20%', containLabel: true },
+    xAxis: {
+      type: 'category',
+      data: labels,
+      axisLabel: { interval: Math.max(0, Math.floor(labels.length / 6) - 1), fontSize: 10, rotate: 45 }
+    },
+    yAxis: { type: 'value', name: '连接数', min: 0 },
+    series: [
+      { name: 'IM聊天', type: 'line', smooth: true, data: wsConnectionHistory.value.map(r => r.imChat), itemStyle: { color: '#1890ff' } },
+      { name: '消息通知', type: 'line', smooth: true, data: wsConnectionHistory.value.map(r => r.notification), itemStyle: { color: '#52c41a' } },
+      { name: '代理连接', type: 'line', smooth: true, data: wsConnectionHistory.value.map(r => r.proxy), itemStyle: { color: '#722ed1' } }
+    ]
+  };
+};
+
+const { domRef: wsChartRef, updateOptions: wsUpdateChart } = useEcharts(wsChartOptionsFactory);
+
+async function loadWsStats() {
+  wsLoading.value = true;
+  try {
+    const res = await fetchWebSocketStats();
+    if (res) {
+      const data = (res as any).data || res;
+      wsStats.value = {
+        imChatCount: data.imChatCount || 0,
+        messageNotificationCount: data.messageNotificationCount || 0,
+        proxyCount: data.proxyCount || 0,
+        totalCount: data.totalCount || 0
+      };
+    }
+    const record = {
+      timestamp: Date.now(),
+      imChat: wsStats.value.imChatCount,
+      notification: wsStats.value.messageNotificationCount,
+      proxy: wsStats.value.proxyCount,
+      total: wsStats.value.totalCount
+    };
+    wsConnectionHistory.value.push(record);
+    const oneHourAgo = Date.now() - 60 * 60 * 1000;
+    wsConnectionHistory.value = wsConnectionHistory.value.filter(r => r.timestamp > oneHourAgo);
+    wsUpdateChart(() => wsChartOptionsFactory());
+    wsChartLoaded.value = true;
+  } catch (error) {
+    console.error('加载WebSocket统计失败:', error);
+  } finally {
+    wsLoading.value = false;
+  }
+}
+
+function handleWsAutoRefreshChange(checked: boolean) {
+  wsAutoRefresh.value = checked;
+  if (checked) startWsAutoRefresh();
+  else stopWsAutoRefresh();
+}
+
+function startWsAutoRefresh() {
+  if (!wsRefreshTimer) {
+    wsRefreshTimer = window.setInterval(() => loadWsStats(), 30000);
+  }
+}
+
+function stopWsAutoRefresh() {
+  if (wsRefreshTimer) {
+    clearInterval(wsRefreshTimer);
+    wsRefreshTimer = null;
+  }
+}
+
+function handleWsCleanup() {
+  window.$dialog?.warning({
+    title: '确认清理WebSocket连接',
+    content: '将关闭所有WebSocket连接，用户需要刷新页面重新连接。是否继续？',
+    positiveText: '确认',
+    negativeText: '取消',
+    onPositiveClick: async () => {
+      wsCleanupLoading.value = true;
+      try {
+        await cleanupWebSocketConnections();
+        window.$notification?.success({ title: '清理成功', content: '所有连接已关闭' });
+        loadWsStats();
+      } catch {
+        window.$message?.error('清理失败');
+      } finally {
+        wsCleanupLoading.value = false;
+      }
+    }
+  });
+}
+
+onMounted(() => {
+  loadWsStats();
+  startWsAutoRefresh();
+});
+
+onUnmounted(() => {
+  stopWsAutoRefresh();
+});
+</script>
+
+<template>
+  <div class="user-activity-page">
+    <NCard :bordered="false" size="small">
+      <NTabs
+        type="line"
+        :value="activeTab"
+        :tabs-padding="10"
+        @update:value="handleTabChange"
+      >
+        <NTabPane name="online" tab="在线用户">
+          <template #tab>
+            <div class="flex items-center gap-2">
+              <NIcon><i class="i-carbon-user-multiple" /></NIcon>
+              <span>在线用户</span>
+              <NTag v-if="onlineCount > 0" size="small" type="success" round>
+                {{ onlineCount }}
+              </NTag>
+            </div>
+          </template>
+          
+          <!-- 在线用户内容 -->
+          <div class="tab-content">
+            <OnlineSearch v-model:model="onlineSearchParams" @search="onlineGetData" />
+            
+            <NCard :bordered="false" size="small" class="mt-4">
+              <template #header-extra>
+                <TableHeaderOperation
+                  v-model:columns="onlineColumnChecks"
+                  :loading="onlineLoading"
+                  :show-add="false"
+                  :show-delete="false"
+                  :show-export="false"
+                  @refresh="onlineGetData"
+                />
+              </template>
+              <NDataTable
+                :columns="onlineColumns"
+                :data="onlineData"
+                size="small"
+                :flex-height="!appStore.isMobile"
+                :scroll-x="onlineScrollX"
+                :loading="onlineLoading"
+                remote
+                :row-key="row => row.tokenId"
+              />
+            </NCard>
+          </div>
+        </NTabPane>
+        
+        <NTabPane name="login" tab="登录日志">
+          <template #tab>
+            <div class="flex items-center gap-2">
+              <NIcon><i class="i-material-symbols-history" /></NIcon>
+              <span>登录日志</span>
+              <NTag v-if="loginCount > 0" size="small" type="info" round>
+                {{ loginCount }}
+              </NTag>
+            </div>
+          </template>
+          
+          <!-- 登录日志内容 -->
+          <div class="tab-content">
+            <LoginInforSearch v-model:model="loginSearchParams" @search="loginGetDataByPage" />
+            
+            <NCard :bordered="false" size="small" class="mt-4">
+              <template #header-extra>
+                <TableHeaderOperation
+                  v-model:columns="loginColumnChecks"
+                  :disabled-delete="checkedRowKeys.length === 0"
+                  :loading="loginLoading"
+                  :show-add="false"
+                  :show-delete="hasAuth('monitor:logininfor:remove')"
+                  :show-export="hasAuth('monitor:logininfor:export')"
+                  @delete="handleBatchDelete"
+                  @export="handleExport"
+                  @refresh="loginGetData"
+                >
+                  <template #prefix>
+                    <NButton
+                      v-if="hasAuth('monitor:logininfor:remove')"
+                      type="error"
+                      ghost
+                      size="small"
+                      @click="handleCleanLoginInfor"
+                    >
+                      <template #icon>
+                        <NIcon><i class="i-material-symbols-warning-outline-rounded" /></NIcon>
+                      </template>
+                      清空
+                    </NButton>
+                  </template>
+                </TableHeaderOperation>
+              </template>
+              <NDataTable
+                v-model:checked-row-keys="checkedRowKeys"
+                :columns="loginColumns"
+                :data="loginData"
+                size="small"
+                :flex-height="!appStore.isMobile"
+                :scroll-x="loginScrollX"
+                :loading="loginLoading"
+                remote
+                :row-key="row => row.infoId"
+                :pagination="loginMobilePagination"
+              />
+              <LoginInforViewDrawer v-model:visible="drawerVisible" :row-data="editingData" />
+            </NCard>
+          </div>
+        </NTabPane>
+
+        <!-- WebSocket连接监控Tab -->
+        <NTabPane name="websocket" tab="WebSocket连接">
+          <template #tab>
+            <div class="flex items-center gap-2">
+              <NIcon><i class="i-material-symbols-wifi-find" /></NIcon>
+              <span>WebSocket连接</span>
+              <NTag size="small" :type="wsStats.totalCount > 50 ? 'warning' : 'success'" round>
+                {{ wsStats.totalCount }}
+              </NTag>
+            </div>
+          </template>
+
+          <!-- WebSocket连接监控内容 -->
+          <div class="tab-content">
+            <!-- 连接概览 -->
+            <NGrid :cols="4" :x-gap="16" :y-gap="16" class="mb-4">
+              <NGi>
+                <NCard size="small" hoverable>
+                  <NStatistic label="IM聊天连接" :value="wsStats.imChatCount">
+                    <template #prefix>
+                      <NIcon><ChatbubblesOutline /></NIcon>
+                    </template>
+                  </NStatistic>
+                </NCard>
+              </NGi>
+              <NGi>
+                <NCard size="small" hoverable>
+                  <NStatistic label="消息通知连接" :value="wsStats.messageNotificationCount">
+                    <template #prefix>
+                      <Icon icon="ion:-notifications-outline" />
+                    </template>
+                  </NStatistic>
+                </NCard>
+              </NGi>
+              <NGi>
+                <NCard size="small" hoverable>
+                  <NStatistic label="代理连接" :value="wsStats.proxyCount">
+                    <template #prefix>
+                      <Icon icon="ion:-git-network-outline" />
+                    </template>
+                  </NStatistic>
+                </NCard>
+              </NGi>
+              <NGi>
+                <NCard size="small" hoverable>
+                  <NStatistic label="总连接数" :value="wsStats.totalCount">
+                    <template #prefix>
+                      <NIcon><LinkOutline /></NIcon>
+                    </template>
+                    <template #suffix>
+                      <NTag size="small" :type="wsStats.totalCount > 50 ? 'warning' : 'success'">
+                        {{ wsStats.totalCount > 50 ? '过多' : '正常' }}
+                      </NTag>
+                    </template>
+                  </NStatistic>
+                </NCard>
+              </NGi>
+            </NGrid>
+
+            <!-- 操作栏 -->
+            <NCard size="small" class="mb-4">
+              <div class="flex justify-between items-center">
+                <div class="flex items-center gap-4">
+                  <span class="text-sm">自动刷新</span>
+                  <NSwitch :value="wsAutoRefresh" @update:value="handleWsAutoRefreshChange" />
+                </div>
+                <NSpace>
+                  <NButton size="small" @click="loadWsStats" :loading="wsLoading">
+                    <template #icon><NIcon><RefreshOutline /></NIcon></template>
+                    刷新
+                  </NButton>
+                  <NButton type="error" size="small" @click="handleWsCleanup" :loading="wsCleanupLoading">
+                    <template #icon><NIcon><TrashOutline /></NIcon></template>
+                    清理连接
+                  </NButton>
+                </NSpace>
+              </div>
+            </NCard>
+
+            <!-- 连接趋势图 -->
+            <NCard title="连接趋势（最近一小时）" size="small">
+              <NSpin :show="wsLoading">
+                <div ref="wsChartRef" :class="['h-300px', { 'opacity-0': !wsChartLoaded }]" style="transition: opacity 0.3s"></div>
+              </NSpin>
+            </NCard>
+
+            <!-- 告警提示 -->
+            <NAlert v-if="wsStats.totalCount > 100" type="warning" closable class="mt-4">
+              <template #header>连接数过多警告</template>
+              WebSocket连接数已超过100个，建议立即清理以释放资源。
+            </NAlert>
+          </div>
+        </NTabPane>
+      </NTabs>
+    </NCard>
+  </div>
+</template>
+
+<style scoped>
+.user-activity-page {
+  padding: 16px;
+}
+
+.tab-content {
+  padding-top: 16px;
+}
+
+.mt-4 {
+  margin-top: 16px;
+}
+
+.mb-4 {
+  margin-bottom: 16px;
+}
+
+.h-300px {
+  height: 300px;
+}
+
+.text-sm {
+  font-size: 13px;
+}
+</style>

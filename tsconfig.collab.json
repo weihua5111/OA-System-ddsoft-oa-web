@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "skipLibCheck": true
+  },
+  "include": [
+    "src/views/collab-task/mock/**/*.ts",
+    "src/views/collab-task/composables/**/*.ts",
+    "src/views/collab-task/vue-shim.d.ts",
+    "src/types/api/collab-task.ts",
+    "src/service/api/collab-task.ts",
+    "src/store/modules/collab-task.ts"
+  ]
+}

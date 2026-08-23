@@ -1,0 +1,137 @@
+<template>
+  <div class="color-picker-wrapper">
+    <n-popover trigger="click" placement="bottom-start" :width="280">
+      <template #trigger>
+        <div class="color-trigger" :style="{ backgroundColor: modelValue || '#ffffff' }">
+          <span class="color-value">{{ modelValue || '选择颜色' }}</span>
+          <n-icon><color-palette-icon /></n-icon>
+        </div>
+      </template>
+      <div class="color-picker-content">
+        <n-space vertical>
+          <n-text depth="3" style="font-size: 12px">预设颜色</n-text>
+          <div class="predefine-colors">
+            <div
+              v-for="color in predefineColors"
+              :key="color"
+              class="color-swatch"
+              :style="{ backgroundColor: color }"
+              :class="{ active: modelValue === color }"
+              @click="handleColorSelect(color)"
+            />
+          </div>
+          <n-divider style="margin: 8px 0" />
+          <n-text depth="3" style="font-size: 12px">自定义颜色</n-text>
+          <n-color-picker
+            :value="modelValue"
+            :show-alpha="false"
+            :modes="['hex']"
+            @update:value="handleColorChange"
+          />
+        </n-space>
+      </div>
+    </n-popover>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, watch } from 'vue';
+import {
+  NPopover, NSpace, NText, NDivider, NColorPicker, NIcon
+} from 'naive-ui';
+;
+
+defineOptions({
+  name: 'ColorPicker'
+});
+
+interface Props {
+  modelValue?: string;
+  predefineColors?: string[];
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  modelValue: '',
+  predefineColors: () => [
+    '#ff4d4f', '#fa8c16', '#fadb14', '#52c41a',
+    '#1890ff', '#722ed1', '#eb2f96', '#000000',
+    '#ffffff', '#f0f0f0', '#d9d9d9', '#8c8c8c'
+  ]
+});
+
+const emit = defineEmits<{
+  'update:modelValue': [value: string];
+}>();
+
+const currentColor = ref(props.modelValue || '');
+
+watch(() => props.modelValue, (val) => {
+  currentColor.value = val || '';
+});
+
+function handleColorSelect(color: string) {
+  currentColor.value = color;
+  emit('update:modelValue', color);
+}
+
+function handleColorChange(value: string) {
+  currentColor.value = value;
+  emit('update:modelValue', value);
+}
+</script>
+
+<style scoped>
+.color-picker-wrapper {
+  display: inline-block;
+}
+
+.color-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 1px solid #d9d9d9;
+  border-radius: 4px;
+  cursor: pointer;
+  min-width: 100px;
+  transition: border-color 0.2s;
+}
+
+.color-trigger:hover {
+  border-color: #1890ff;
+}
+
+.color-value {
+  font-size: 13px;
+  color: #333;
+  flex: 1;
+}
+
+.color-picker-content {
+  padding: 12px;
+}
+
+.predefine-colors {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+}
+
+.color-swatch {
+  width: 32px;
+  height: 32px;
+  border-radius: 4px;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: all 0.2s;
+}
+
+.color-swatch:hover {
+  transform: scale(1.1);
+}
+
+.color-swatch.active {
+  border-color: #1890ff;
+  box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2);
+}
+</style>

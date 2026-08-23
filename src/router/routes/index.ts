@@ -1,0 +1,3402 @@
+import type { CustomRoute, ElegantConstRoute, ElegantRoute } from '@elegant-router/types';
+import { generatedRoutes } from '../elegant/routes';
+import { layouts, views } from '../elegant/imports';
+import { transformElegantRoutesToVueRoutes } from '../elegant/transform';
+
+/**
+ * custom routes
+ *
+ * @link https://github.com/soybeanjs/elegant-router?tab=readme-ov-file#custom-route
+ */
+const customRoutes: CustomRoute[] = [
+  // ============================================================
+  // 图标生成器模块（20260816-改为 BlankLayout：新窗口打开为独立无后台框架页面，
+  //   遵循 docs/《20260816-前端页面无后台框架独立访问说明.md》）
+  // ============================================================
+  {
+    name: 'icon-generator',
+    path: '/icon-generator',
+    component: 'layout.blank$view.icon-generator',
+    meta: {
+      title: '图标生成器',
+      i18nKey: 'route.icon-generator',
+      icon: 'lucide:shapes',
+      order: 51,
+      constant: true
+    }
+  },
+  // ============================================================
+  // 客户服务与合作工作台（20260816-新窗口独立访问：
+  //   20260816-双模式路由：layout.base + BaseLayout 名单全屏。直接访问/新窗口 → 全屏免登录；
+  //   菜单以"当前窗口/tab标签页"打开时带 _nav=1 → 完整框架 + 多页签标签栏（tab 一定在标签栏中打开））
+  // ============================================================
+  {
+    name: 'customer-portal',
+    path: '/customer-portal',
+    component: 'layout.base$view.customer-portal',
+    meta: {
+      title: '客户服务与合作工作台',
+      i18nKey: 'route.customer-portal',
+      icon: 'mdi:handshake',
+      order: 52,
+      constant: true
+    }
+  },
+  // ============================================================
+  // 客户/合作伙伴网上办事大厅（政务一网通办风格，20260816-新窗口独立访问：
+  //   20260816-双模式路由：layout.base + BaseLayout 名单全屏。直接访问/新窗口 → 全屏免登录；
+  //   菜单以"当前窗口/tab标签页"打开时带 _nav=1 → 完整框架 + 多页签标签栏。
+  //   与 customer-portal 并存，当前版本保留，本页为新版副本，以「在线服务、在线办事」为中心）
+  // ============================================================
+  {
+    name: 'service-hall',
+    path: '/service-hall',
+    component: 'layout.base$view.service-hall',
+    meta: {
+      title: '客户网上办事大厅',
+      i18nKey: 'route.service-hall',
+      icon: 'mdi:handshake',
+      order: 53,
+      constant: true
+    }
+  },
+  // ============================================================
+  // 服务事项中心（20260816-合并 customer-portal「热门服务事项」与 service-hall「办事服务」：
+  //   20260816-双模式路由：layout.base + BaseLayout 名单全屏。直接访问/新窗口 → 全屏免登录；
+  //   菜单以"当前窗口/tab标签页"打开时带 _nav=1 → 完整框架 + 多页签标签栏；
+  //   左侧业务分类 + 右侧热门服务卡片墙 + 全部事项清单表）
+  // ============================================================
+  {
+    name: 'service-center',
+    path: '/service-center',
+    component: 'layout.base$view.service-center',
+    meta: {
+      title: '服务事项中心',
+      i18nKey: 'route.service-center',
+      icon: 'mdi:apps',
+      order: 54,
+      constant: true
+    }
+  },
+  // ============================================================
+  // 服务事项（20260816-将「服务事项」区块单独抽取为独立页：
+  //   20260816-双模式路由：layout.base + BaseLayout 名单全屏。直接访问/新窗口 → 全屏免登录；
+  //   菜单以"当前窗口/tab标签页"打开时带 _nav=1 → 完整框架 + 多页签标签栏；
+  //   结构：热门服务单独占一整行 + 下方一行（左业务分类导航 / 右全部事项清单表））
+  // ============================================================
+  {
+    name: 'service-items',
+    path: '/service-items',
+    component: 'layout.base$view.service-items',
+    meta: {
+      title: '服务事项',
+      i18nKey: 'route.service-items',
+      icon: 'mdi:clipboard-list-outline',
+      order: 55,
+      constant: true
+    }
+  },
+  // ============================================================
+  // 办件进度（20260816-将 service-hall「办件进度」区块独立成页：
+  //   20260816-双模式路由：layout.base + BaseLayout 名单全屏。直接访问/新窗口 → 全屏免登录；
+  //   菜单以"当前窗口/tab标签页"打开时带 _nav=1 → 完整框架 + 多页签标签栏；
+  //   结构：受理编号查询 + 办件状态统计 + 我的办件列表）
+  // ============================================================
+  {
+    name: 'affair-progress',
+    path: '/affair-progress',
+    component: 'layout.base$view.affair-progress',
+    meta: {
+      title: '办件进度',
+      i18nKey: 'route.affair-progress',
+      icon: 'mdi:progress-clock',
+      order: 56,
+      constant: true
+    }
+  },
+  // Design module: blank layout + design-entry shells (isolated from main Naive UI app).
+  // 20260328-???-fix: parent 'design' route MUST have component: 'layout.blank'
+  // or elegant-router's customRoutes merge crashes with:
+  //   TypeError: Cannot read properties of undefined (reading 'replace')
+  // The parent route has children, so it acts as a layout wrapper.
+  // 子路由勿再用 layout.blank$view：父级已是 BlankLayout，重复嵌套会导致整页变高 + 浏览器滚动条与侧栏滚动条「双轨」一起滚。
+  {
+    name: 'design',
+    path: '/design',
+    component: 'layout.blank',
+    redirect: '/design/editor',
+    meta: {
+      title: 'design',
+      i18nKey: 'route.design',
+      icon: 'lucide:layout-template',
+      order: 1,
+      constant: true
+    },
+    children: [
+      {
+        name: 'design_editor',
+        path: 'editor',
+        component: 'view.design-entry_Editor',
+        meta: {
+          title: 'design_editor',
+          i18nKey: 'route.design_editor',
+          icon: 'lucide:pencil-ruler',
+          constant: true
+        }
+      },
+      // 20260821-陈伟华-项目维度设计编辑器：/design/editor/:projectId，数据按项目隔离
+      {
+        name: 'design_editor_project',
+        path: 'editor/:projectId',
+        component: 'view.design-entry_Editor',
+        meta: {
+          title: 'design_editor',
+          i18nKey: 'route.design_editor',
+          icon: 'lucide:pencil-ruler',
+          constant: true,
+          hideInMenu: true
+        }
+      },
+      {
+        name: 'design_preview',
+        path: 'preview',
+        component: 'view.design-entry_Preview',
+        meta: {
+          title: 'design_preview',
+          i18nKey: 'route.design_preview',
+          icon: 'lucide:eye',
+          constant: true
+        }
+      },
+      {
+        name: 'design_home',
+        path: 'home',
+        component: 'view.design-entry_Home',
+        meta: {
+          title: 'design_home',
+          i18nKey: 'route.design_home',
+          icon: 'lucide:layout-grid',
+          constant: true
+        }
+      },
+      {
+        name: 'design_template',
+        path: 'template',
+        component: 'view.design-entry_Home',
+        meta: {
+          title: 'design_template',
+          i18nKey: 'route.design_template',
+          icon: 'lucide:gallery-vertical-end',
+          constant: true
+        }
+      },
+      {
+        name: 'design_template_detail',
+        path: 'template/:id',
+        component: 'view.design-entry_TemplateDetail',
+        props: true,
+        meta: {
+          title: 'design_template_detail',
+          i18nKey: 'route.design_template_detail',
+          icon: 'lucide:file-text',
+          constant: true
+        }
+      },
+      {
+        name: 'design_user_template',
+        path: 'user-template/:id',
+        component: 'view.design-entry_UserTemplateDetail',
+        props: true,
+        meta: {
+          title: 'design_user_template',
+          i18nKey: 'route.design_user_template',
+          icon: 'lucide:user',
+          constant: true
+        }
+      },
+      {
+        name: 'design_search',
+        path: 'search',
+        component: 'view.design-entry_GlobalSearch',
+        meta: {
+          title: 'design_search',
+          i18nKey: 'route.design_search',
+          icon: 'lucide:search',
+          constant: true
+        }
+      },
+      {
+        name: 'design_favorites',
+        path: 'favorites',
+        component: 'view.design-entry_MyFavorites',
+        meta: {
+          title: 'design_favorites',
+          i18nKey: 'route.design_favorites',
+          icon: 'lucide:heart',
+          constant: true
+        }
+      },
+      {
+        name: 'design_github',
+        path: 'github',
+        component: 'view.design-entry_Github',
+        meta: {
+          title: 'design_github',
+          i18nKey: 'route.design_github',
+          icon: 'lucide:github',
+          constant: true
+        }
+      },
+      {
+        name: 'design_401',
+        path: '401',
+        component: 'view.design-entry_Error401',
+        meta: {
+          title: 'design_401',
+          i18nKey: 'route.design_401',
+          icon: 'lucide:shield-off',
+          constant: true,
+          hideInMenu: true
+        }
+      },
+      {
+        name: 'design_404',
+        path: '404',
+        component: 'view.design-entry_Error404',
+        meta: {
+          title: 'design_404',
+          i18nKey: 'route.design_404',
+          icon: 'lucide:file-x-2',
+          constant: true,
+          hideInMenu: true
+        }
+      }
+    ]
+  },
+  // 企业微信风格单页面应用 (静态数据演示)
+  {
+    name: 'wecom',
+    path: '/wecom',
+    component: 'layout.blank$view.wecom',
+    meta: {
+      title: 'wecom',
+      i18nKey: 'route.wecom',
+      icon: 'ant-design:wechat-outlined',
+      constant: true,
+      hideInMenu: true
+    }
+  },
+  {
+    name: 'wecom-workbench',
+    path: '/wecom/workbench',
+    component: 'layout.base$view.wecom_workbench',
+    meta: {
+      title: 'wecom_workbench',
+      i18nKey: 'route.wecom_workbench',
+      icon: 'ant-design:appstore-outlined',
+      hideInMenu: true,
+      keepAlive: false
+    }
+  },
+  {
+    name: 'wecom-edit',
+    path: '/wecom/edit',
+    component: 'layout.blank$view.wecom_edit',
+    meta: {
+      title: 'wecom_edit',
+      i18nKey: 'route.wecom_edit',
+      icon: 'ant-design:setting-outlined',
+      constant: true,
+      hideInMenu: true,
+      keepAlive: false
+    }
+  },
+  {
+    name: 'wecom-hall',
+    path: '/wecom/hall/:section(home|home-content|personal|mine)?',
+    component: 'layout.blank$view.wecom_hall',
+    meta: {
+      title: 'wecom_hall',
+      i18nKey: 'route.wecom_hall',
+      icon: 'ant-design:bank-outlined',
+      constant: true,
+      hideInMenu: true,
+      keepAlive: false
+    }
+  },
+  {
+    name: 'wecom-hall-id',
+    path: '/wecom/hall/:id(\\d+)/:section(home|home-content|personal|mine)?',
+    component: 'layout.blank$view.wecom_hall_id',
+    meta: {
+      title: 'wecom_hall',
+      i18nKey: 'route.wecom_hall',
+      icon: 'ant-design:bank-outlined',
+      constant: true,
+      hideInMenu: true,
+      keepAlive: false
+    }
+  },
+  {
+    name: 'wecom-services',
+    path: '/wecom/services',
+    component: 'layout.blank$view.wecom_services',
+    meta: {
+      title: 'wecom_services',
+      i18nKey: 'route.wecom_services',
+      icon: 'ant-design:appstore-outlined',
+      constant: true,
+      hideInMenu: true,
+      keepAlive: false
+    }
+  },
+  // Personal Setting module
+  {
+    name: 'personal-setting',
+    path: '/personal-setting',
+    component: 'layout.base$view.personal_setting',
+    meta: {
+      title: 'personal-setting',
+      i18nKey: 'route.personal-setting',
+      icon: 'ant-design:setting-outlined',
+      order: 2,
+      hideInMenu: true,
+      constant: true
+    }
+  },
+  // Menu Admin module
+  {
+    name: 'menu-admin',
+    path: '/menu-admin',
+    component: 'layout.base',
+    redirect: '/menu-admin/home',
+    meta: {
+      title: 'menu-admin',
+      i18nKey: 'route.menu-admin',
+      icon: 'ant-design:menu-outlined',
+      order: 3,
+      hideInMenu: false,
+      constant: true
+    },
+    children: [
+      {
+        name: 'menu-admin_home',
+        path: 'home',
+        component: 'view.menu-admin_home',
+        meta: {
+          title: 'menu-admin_home',
+          i18nKey: 'route.menu-admin_home',
+          constant: true
+        }
+      },
+      {
+        name: 'menu-admin_group-app-center2',
+        path: 'group-app-center2',
+        component: 'view.menu-admin_group-app-center2',
+        meta: {
+          title: '集团应用中心2',
+          i18nKey: 'route.menu-admin_group-app-center2',
+          constant: true
+        }
+      }
+    ]
+  },
+  // 应用管理
+  {
+    name: 'app-admin',
+    path: '/app-admin',
+    component: 'layout.base$view.app-admin',
+    meta: {
+      title: '应用管理',
+      i18nKey: 'route.app-admin',
+      icon: 'ant-design:appstore-outlined',
+      order: 6,
+      constant: true
+    }
+  },
+  // ============================================================
+  // 系统设计器模块（DDD 架构）
+  // 20260421-临时绕过登录验证（仅开发/演示环境使用，上线前必须删除 constant: true）
+  // ============================================================
+  {
+    name: 'system-design',
+    path: '/system-design',
+    component: 'view.system-design',
+    meta: {
+      title: '系统设计器',
+      i18nKey: 'route.system-design',
+      icon: 'lucide:settings-2',
+      order: 10,
+      hideInMenu: false,
+      keepAlive: true,
+      constant: true
+    }
+  },
+  // ============================================================
+  // FormCreate 表单设计器模块
+  // ============================================================
+  {
+    name: 'form-create',
+    path: '/form-create',
+    component: 'layout.blank',
+    redirect: '/form-create/designer',
+    meta: {
+      title: '表单设计器',
+      i18nKey: 'route.form-create',
+      icon: 'lucide:layout-template',
+      order: 11,
+      constant: true
+    },
+    children: [
+      {
+        name: 'form-create-designer',
+        path: 'designer',
+        component: 'view.form-create-dataForm',
+        meta: {
+          title: '表单设计',
+          i18nKey: 'route.form-create-designer',
+          icon: 'lucide:pencil',
+          constant: true
+        }
+      }
+    ]
+  },
+  // ============================================================
+  // 在线表格模块
+  // ============================================================
+  {
+    name: 'onlineform',
+    path: '/onlineform',
+    component: 'layout.base',
+    redirect: '/onlineform/list',
+    meta: {
+      title: '在线表格',
+      i18nKey: 'route.onlineform',
+      icon: 'lucide:table-2',
+      order: 6,
+      constant: true
+    },
+    children: [
+      {
+        name: 'onlineform_list',
+        path: 'list',
+        component: 'view.onlineform_onlineform',
+        meta: {
+          title: '表格列表',
+          i18nKey: 'route.onlineform_list',
+          icon: 'lucide:list',
+          keepAlive: true
+        }
+      },
+      // 20260629-陈伟华-移除 onlineform_edit / onlineform_shared 子路由。
+      // 原因：Luckysheet 协作编辑已下线，对应视图组件 onlineform_onlineform_edit
+      // 已删除；如果保留路由声明会在 initRoute 时报"view component not found"。
+      // 原 edit/:id 与 shared/:id 调用方（onlineform/index.vue）已改为提示信息。
+      // {
+      //   name: 'onlineform_edit',
+      //   path: 'edit/:id',
+      //   component: 'view.onlineform_onlineform_edit',
+      //   props: true,
+      //   meta: {
+      //     title: '编辑表格',
+      //     i18nKey: 'route.onlineform_edit',
+      //     icon: 'lucide:edit-3',
+      //     hideInMenu: true,
+      //     keepAlive: true
+      //   }
+      // },
+      // {
+      //   name: 'onlineform_shared',
+      //   path: 'shared/:id',
+      //   component: 'view.onlineform_onlineform_edit',
+      //   props: true,
+      //   meta: {
+      //     title: '分享表格',
+      //     i18nKey: 'route.onlineform_shared',
+      //     icon: 'lucide:share-2',
+      //     hideInMenu: true
+      //   }
+      // }
+    ]
+  },
+
+  // 20260422-Fix: CRM双层crm问题 - 扁平化路由（覆盖自动生成的 /crm/crm/... 路由）
+  {
+    name: 'crm',
+    path: '/crm',
+    component: 'layout.base',
+    redirect: '/crm/dashboard',
+    meta: {
+      title: 'CRM客户管理',
+      i18nKey: 'route.crm',
+      icon: 'lucide:users',
+      order: 3,
+      constant: true
+    },
+    children: [
+      {
+        name: 'crm_dashboard',
+        path: 'dashboard',
+        component: 'view.crm_dashboard',
+        meta: {
+          title: 'CRM工作台',
+          i18nKey: 'route.crm_dashboard',
+          icon: 'lucide:layout-dashboard',
+          constant: true
+        }
+      },
+      {
+        name: 'crm_list',
+        path: 'list',
+        component: 'view.crm_list',
+        meta: {
+          title: '客户管理',
+          i18nKey: 'route.crm_list',
+          icon: 'lucide:users',
+          constant: true
+        }
+      },
+      {
+        name: 'crm_public-pool',
+        path: 'public-pool',
+        component: 'view.crm_public-pool',
+        meta: {
+          title: '公海池',
+          i18nKey: 'route.crm_public_pool',
+          icon: 'lucide:database',
+          constant: true
+        }
+      },
+      {
+        name: 'crm_lead',
+        path: 'lead',
+        component: 'view.crm_lead',
+        meta: {
+          title: '线索管理',
+          i18nKey: 'route.crm_lead',
+          icon: 'lucide:user-plus',
+          constant: true
+        }
+      },
+      {
+        name: 'crm_opportunity',
+        path: 'opportunity',
+        component: 'view.crm_opportunity',
+        meta: {
+          title: '商机看板',
+          i18nKey: 'route.crm_opportunity',
+          icon: 'lucide:trending-up',
+          constant: true
+        }
+      },
+      {
+        name: 'crm_statistics',
+        path: 'statistics',
+        component: 'view.crm_statistics',
+        meta: {
+          title: '数据分析',
+          i18nKey: 'route.crm_statistics',
+          icon: 'lucide:bar-chart-3',
+          constant: true
+        }
+      },
+      {
+        name: 'crm_contact',
+        path: 'contact',
+        component: 'view.crm_contact',
+        meta: {
+          title: '联系人管理',
+          i18nKey: 'route.crm_contact',
+          icon: 'lucide:address-book',
+          constant: true
+        }
+      },
+      {
+        name: 'crm_followup',
+        path: 'followup',
+        component: 'view.crm_followup',
+        meta: {
+          title: '跟进记录',
+          i18nKey: 'route.crm_followup',
+          icon: 'lucide:message-square',
+          constant: true
+        }
+      },
+      {
+        name: 'crm_contract',
+        path: 'contract',
+        component: 'view.crm_contract',
+        meta: {
+          title: '合同管理',
+          i18nKey: 'route.crm_contract',
+          icon: 'lucide:file-signature',
+          constant: true
+        }
+      },
+      // 20260423-财务管理及报价模块
+      {
+        name: 'crm_receive',
+        path: 'receive',
+        component: 'view.crm_receive',
+        meta: {
+          title: '收款管理',
+          i18nKey: 'route.crm_receive',
+          icon: 'lucide:banknote',
+          constant: true
+        }
+      },
+      {
+        name: 'crm_payment',
+        path: 'payment',
+        component: 'view.crm_payment',
+        meta: {
+          title: '付款管理',
+          i18nKey: 'route.crm_payment',
+          icon: 'lucide:credit-card',
+          constant: true
+        }
+      },
+      {
+        name: 'crm_invoice',
+        path: 'invoice',
+        component: 'view.crm_invoice',
+        meta: {
+          title: '开票管理',
+          i18nKey: 'route.crm_invoice',
+          icon: 'lucide:file-text',
+          constant: true
+        }
+      },
+      {
+        name: 'crm_quote',
+        path: 'quote',
+        component: 'view.crm_quote',
+        meta: {
+          title: '报价管理',
+          i18nKey: 'route.crm_quote',
+          icon: 'lucide:file-check',
+          constant: true
+        }
+      },
+      {
+        name: 'crm_order',
+        path: 'order',
+        component: 'view.crm_order',
+        meta: {
+          title: '客户订单',
+          i18nKey: 'route.crm_order',
+          icon: 'lucide:shopping-cart',
+          constant: true
+        }
+      },
+      {
+        name: 'crm_project',
+        path: 'project',
+        component: 'view.crm_project',
+        meta: {
+          title: '客户项目',
+          i18nKey: 'route.crm_project',
+          icon: 'lucide:folder-kanban',
+          constant: true
+        },
+        hidden: true
+      },
+      {
+        name: 'crm_task',
+        path: 'task',
+        component: 'view.crm_task',
+        meta: {
+          title: '客户任务',
+          i18nKey: 'route.crm_task',
+          icon: 'lucide:check-square',
+          constant: true
+        }
+      },
+      {
+        name: 'crm_product',
+        path: 'product',
+        component: 'view.crm_product',
+        meta: {
+          title: '客户产品',
+          i18nKey: 'route.crm_product',
+          icon: 'lucide:package',
+          constant: true
+        }
+      },
+      {
+        name: 'crm_service',
+        path: 'service',
+        component: 'view.crm_service',
+        meta: {
+          title: '客户服务',
+          i18nKey: 'route.crm_service',
+          icon: 'lucide:headphones',
+          constant: true
+        }
+      },
+      {
+        name: 'crm_work-order',
+        path: 'work-order',
+        component: 'view.crm_work-order',
+        meta: {
+          title: '工单管理',
+          i18nKey: 'route.crm_work_order',
+          icon: 'lucide:clipboard-list',
+          constant: true
+        }
+      },
+      {
+        name: 'crm_marketing',
+        path: 'marketing',
+        component: 'view.crm_marketing',
+        meta: {
+          title: '客户营销',
+          i18nKey: 'route.crm_marketing',
+          icon: 'lucide:mail',
+          constant: true
+        },
+        hidden: true
+      },
+      {
+        name: 'crm_purchase',
+        path: 'purchase',
+        component: 'view.crm_purchase',
+        meta: {
+          title: '客户采购',
+          i18nKey: 'route.crm_purchase',
+          icon: 'lucide:truck',
+          constant: true
+        },
+        hidden: true
+      },
+      {
+        name: 'crm_advanced',
+        path: 'advanced',
+        component: 'view.crm_advanced',
+        meta: {
+          title: '高级能力',
+          i18nKey: 'route.crm_advanced',
+          icon: 'lucide:sparkles',
+          constant: true
+        }
+      }
+    ]
+  },
+  {
+    name: 'route_alias_file_library_detail',
+    path: '/file-library/detail',
+    redirect: '/file-library/file-library/detail',
+    meta: {
+      title: '文件库详情别名',
+      constant: true,
+      hideInMenu: true
+    }
+  },
+  {
+    name: 'route_alias_app_classify_detail',
+    path: '/app-classify/detail',
+    redirect: '/app-classify',
+    meta: {
+      title: '应用分类详情别名',
+      constant: true,
+      hideInMenu: true
+    }
+  },
+  {
+    name: 'route_alias_app_classify',
+    path: '/应用分类',
+    redirect: '/app-classify',
+    meta: {
+      title: '应用分类别名',
+      constant: true,
+      hideInMenu: true
+    }
+  },
+  {
+    name: 'route_alias_project_detail',
+    path: '/project/detail',
+    redirect: '/project/management',
+    meta: {
+      title: '项目详情别名',
+      constant: true,
+      hideInMenu: true
+    }
+  },
+  {
+    name: 'route_alias_project_task',
+    path: '/project/task',
+    redirect: '/project/management',
+    meta: {
+      title: '项目任务别名',
+      constant: true,
+      hideInMenu: true
+    }
+  },
+  // 20260629-陈伟华-移除此别名路由（LuckySheet 协作编辑已下线）
+  // {
+  //   name: 'route_alias_onlineform_edit',
+  //   path: '/onlineform/edit',
+  //   redirect: '/onlineform/list',
+  //   meta: {
+  //     title: '在线表格编辑别名',
+  //     constant: true,
+  //     hideInMenu: true
+  //   }
+  // },
+  {
+    name: 'route_alias_monitor_flowengine_monitor',
+    path: '/monitor/flowengine-monitor',
+    redirect: '/monitor/flowengine',
+    meta: {
+      title: 'FlowEngine监控别名',
+      constant: true,
+      hideInMenu: true
+    }
+  },
+  // 协同任务可视化视图短路径别名（20260822-新增）
+  // 规划文档以 /view/kanban、/view/list、/view/calendar 等简称描述视图，
+  // 但视图真实注册在 /collab-task/views/* 下；此处提供顶层别名直达，避免访问 404。
+  {
+    name: 'route_alias_views_kanban',
+    path: '/views/kanban',
+    redirect: '/collab-task/views/kanban',
+    meta: { title: '看板视图别名', constant: true, hideInMenu: true }
+  },
+  {
+    name: 'route_alias_views_list',
+    path: '/views/list',
+    redirect: '/collab-task/views/list',
+    meta: { title: '列表视图别名', constant: true, hideInMenu: true }
+  },
+  {
+    name: 'route_alias_views_calendar',
+    path: '/views/calendar',
+    redirect: '/collab-task/views/calendar',
+    meta: { title: '日历视图别名', constant: true, hideInMenu: true }
+  },
+  {
+    name: 'route_alias_oa_taskdetail',
+    path: '/oa/task/taskdetail',
+    redirect: '/oa/task/index',
+    meta: {
+      title: 'OA任务详情别名',
+      constant: true,
+      hideInMenu: true
+    }
+  },
+  {
+    name: 'route_alias_oa_taskhistory',
+    path: '/oa/task/taskhistory',
+    redirect: '/oa/task/index',
+    meta: {
+      title: 'OA任务历史别名',
+      constant: true,
+      hideInMenu: true
+    }
+  },
+  {
+    name: 'route_alias_oa_taskreport',
+    path: '/oa/task/taskreport',
+    redirect: '/oa/task/report',
+    meta: {
+      title: 'OA任务汇报别名',
+      constant: true,
+      hideInMenu: true
+    }
+  },
+  {
+    name: 'route_alias_oa_taskreportdetail',
+    path: '/oa/task/taskreportdetail',
+    redirect: '/oa/task/report',
+    meta: {
+      title: 'OA任务汇报详情别名',
+      constant: true,
+      hideInMenu: true
+    }
+  },
+  {
+    name: 'route_alias_meeting_add',
+    path: '/meeting/meeting-add',
+    redirect: '/meeting/meeting/meeting-add',
+    meta: {
+      title: '会议新建别名',
+      constant: true,
+      hideInMenu: true
+    }
+  },
+  {
+    name: 'route_alias_meeting_detail',
+    path: '/meeting/meeting-detail',
+    redirect: '/meeting/meeting/meeting-detail',
+    meta: {
+      title: '会议详情别名',
+      constant: true,
+      hideInMenu: true
+    }
+  },
+  {
+    name: 'route_alias_meeting_minutes',
+    path: '/meeting/minutes',
+    redirect: '/meeting/meeting/minutes',
+    meta: {
+      title: '会议纪要别名',
+      constant: true,
+      hideInMenu: true
+    }
+  },
+  {
+    name: 'route_alias_meeting_room',
+    path: '/meeting/room',
+    redirect: '/meeting/meeting/room',
+    meta: {
+      title: '会议室别名',
+      constant: true,
+      hideInMenu: true
+    }
+  },
+  {
+    name: 'route_alias_meeting_signup',
+    path: '/meeting/signup',
+    redirect: '/meeting/meeting/signup',
+    meta: {
+      title: '会议报名别名',
+      constant: true,
+      hideInMenu: true
+    }
+  },
+  {
+    // 轮播管理统一使用 BlankLayout；菜单管理配置新窗口时仍打开同一个 URL。
+    name: 'portal_carousel_blank',
+    path: '/portal/portal/carousel',
+    component: 'layout.blank$view.portal_portal_carousel',
+    meta: {
+      title: '轮播管理',
+      constant: true,
+      hideInMenu: true
+    }
+  },
+  // ============================================================
+  // 20260817-WorkAi 企业级办公 Agent 平台
+  //   双模式路由：layout.base + DUAL_MODE_ROUTES 名单全屏判断。
+  //   菜单带 _nav=1（当前窗口/tab标签页）→ 完整框架；直接 URL 访问 → 全屏独立页面。
+  // ============================================================
+  {
+    name: 'workai',
+    path: '/workai',
+    component: 'layout.base$view.workbuddy',
+    meta: {
+      title: 'WorkAi 智能办公助手',
+      i18nKey: 'route.workai',
+      icon: 'i-ion:chatbubbles-outline',
+      order: 57,
+      constant: true,
+      keepAlive: false
+    }
+  },
+  // ============================================================
+  // AI 项目中心（静态演示数据）
+  //   直接访问 /ai-project 进入完整框架页面，便于演示项目创建与模板选择。
+  // ============================================================
+  {
+    name: 'ai-project',
+    path: '/ai-project',
+    component: 'layout.base$view.ai-project',
+    meta: {
+      title: '项目',
+      i18nKey: 'route.ai-project',
+      icon: 'material-symbols:folder-open-outline',
+      order: 58,
+      constant: true,
+      keepAlive: false
+    }
+  },
+  // ============================================================
+  // 协同任务管理系统（20260822-新增：/collab-task 六大模块）
+  // 数据策略：Mock 全量驱动（src/views/collab-task/mock，§13.4），constant 免登录便于演示；
+  // 视图注册见 src/store/modules/route/extended-views.ts；规划见 docs/20260822-协同任务管理系统功能规划.md
+  // ============================================================
+  {
+    name: 'collab-task',
+    path: '/collab-task',
+    component: 'layout.base',
+    redirect: '/collab-task/dashboard/personal',
+    meta: {
+      title: '协同任务',
+      icon: 'mdi:clipboard-check-outline',
+      order: 59,
+      constant: true
+    },
+    children: [
+      {
+        name: 'collab-task_dashboard',
+        path: '/collab-task/dashboard',
+        meta: { title: '工作台', icon: 'mdi:view-dashboard-outline' },
+        children: [
+          { name: 'collab-task_dashboard_personal', path: '/collab-task/dashboard/personal', component: 'view.collab-task_dashboard_personal', meta: { title: '个人工作台' } },
+          { name: 'collab-task_dashboard_manager', path: '/collab-task/dashboard/manager', component: 'view.collab-task_dashboard_manager', meta: { title: '管理者工作台' } },
+          { name: 'collab-task_dashboard_global', path: '/collab-task/dashboard/global', component: 'view.collab-task_dashboard_global', meta: { title: '全局数据看板' } }
+        ]
+      },
+      {
+        name: 'collab-task_lifecycle',
+        path: '/collab-task/lifecycle',
+        meta: { title: '任务全生命周期', icon: 'mdi:sync-circle-outline' },
+        children: [
+          { name: 'collab-task_lifecycle_create', path: '/collab-task/lifecycle/create', component: 'view.collab-task_lifecycle_create', meta: { title: '任务新建' } },
+          { name: 'collab-task_lifecycle_structure', path: '/collab-task/lifecycle/structure', component: 'view.collab-task_lifecycle_structure', meta: { title: '任务层级结构' } },
+          { name: 'collab-task_lifecycle_assign', path: '/collab-task/lifecycle/assign', component: 'view.collab-task_lifecycle_assign', meta: { title: '任务分配' } },
+          { name: 'collab-task_lifecycle_update', path: '/collab-task/lifecycle/update', component: 'view.collab-task_lifecycle_update', meta: { title: '执行与进度' } },
+          { name: 'collab-task_lifecycle_audit', path: '/collab-task/lifecycle/audit', component: 'view.collab-task_lifecycle_audit', meta: { title: '审计与验收' } },
+          { name: 'collab-task_lifecycle_status', path: '/collab-task/lifecycle/status', component: 'view.collab-task_lifecycle_status', meta: { title: '状态管理' } }
+        ]
+      },
+      {
+        name: 'collab-task_views',
+        path: '/collab-task/views',
+        meta: { title: '可视化视图', icon: 'mdi:chart-timeline-variant' },
+        children: [
+          { name: 'collab-task_views_gantt', path: '/collab-task/views/gantt', component: 'view.collab-task_views_gantt', meta: { title: '任务甘特图' } },
+          { name: 'collab-task_views_mindmap', path: '/collab-task/views/mindmap', component: 'view.collab-task_views_mindmap', meta: { title: '任务思维导图' } },
+          { name: 'collab-task_views_chart', path: '/collab-task/views/chart', component: 'view.collab-task_views_chart', meta: { title: '上下级结构图' } },
+          { name: 'collab-task_views_kanban', path: '/collab-task/views/kanban', component: 'view.collab-task_views_kanban', meta: { title: '看板视图' } },
+          { name: 'collab-task_views_list', path: '/collab-task/views/list', component: 'view.collab-task_views_list', meta: { title: '列表视图' } },
+          { name: 'collab-task_views_calendar', path: '/collab-task/views/calendar', component: 'view.collab-task_views_calendar', meta: { title: '日历视图' } }
+        ]
+      },
+      {
+        name: 'collab-task_collab',
+        path: '/collab-task/collab',
+        meta: { title: '协作与沟通', icon: 'mdi:comment-multiple-outline' },
+        children: [
+          { name: 'collab-task_collab_collab', path: '/collab-task/collab/collab', component: 'view.collab-task_collab_collab', meta: { title: '任务内协作' } },
+          { name: 'collab-task_collab_share', path: '/collab-task/collab/share', component: 'view.collab-task_collab_share', meta: { title: '任务分享' } },
+          { name: 'collab-task_collab_files', path: '/collab-task/collab/files', component: 'view.collab-task_collab_files', meta: { title: '文件协作' } },
+          { name: 'collab-task_collab_report', path: '/collab-task/collab/report', component: 'view.collab-task_collab_report', meta: { title: '任务汇报' } },
+          { name: 'collab-task_collab_notify', path: '/collab-task/collab/notify', component: 'view.collab-task_collab_notify', meta: { title: '通知与提醒' } }
+        ]
+      },
+      {
+        name: 'collab-task_monitor',
+        path: '/collab-task/monitor',
+        meta: { title: '监控与管控', icon: 'mdi:shield-account-outline' },
+        children: [
+          { name: 'collab-task_monitor_view', path: '/collab-task/monitor/view', component: 'view.collab-task_monitor_view', meta: { title: '上级查看' } },
+          { name: 'collab-task_monitor_ops', path: '/collab-task/monitor/ops', component: 'view.collab-task_monitor_ops', meta: { title: '管控操作' } },
+          { name: 'collab-task_monitor_query', path: '/collab-task/monitor/query', component: 'view.collab-task_monitor_query', meta: { title: '任务查询' } },
+          { name: 'collab-task_monitor_logs', path: '/collab-task/monitor/logs', component: 'view.collab-task_monitor_logs', meta: { title: '任务日志' } },
+          { name: 'collab-task_monitor_risk', path: '/collab-task/monitor/risk', component: 'view.collab-task_monitor_risk', meta: { title: '风险监控' } }
+        ]
+      },
+      {
+        name: 'collab-task_report',
+        path: '/collab-task/report',
+        meta: { title: '数据分析与报表', icon: 'mdi:chart-box-outline' },
+        children: [
+          { name: 'collab-task_report_report', path: '/collab-task/report/report', component: 'view.collab-task_report_report', meta: { title: '任务报表' } },
+          { name: 'collab-task_report_detail-table', path: '/collab-task/report/detail-table', component: 'view.collab-task_report_detail-table', meta: { title: '任务明细' } },
+          { name: 'collab-task_report_custom', path: '/collab-task/report/custom', component: 'view.collab-task_report_custom', meta: { title: '自定义报表' } },
+          { name: 'collab-task_report_detail', path: '/collab-task/report/detail/:id?', component: 'view.collab-task_report_detail', meta: { title: '任务详情', hideInMenu: true } }
+        ]
+      }
+    ]
+  }
+
+];
+
+/**
+ * 静态路由单例缓存（20260817-性能优化 4-C）
+ * 静态路由树是不可变数据，createStaticRoutes() 在 initConstantRoute / initStaticAuthRoute /
+ * getIsAuthRouteExist 等多处被调用，每次都重建数组并做 filter/map 遍历（241 条路由）。
+ * 改为模块级缓存：首次构建后复用，避免重复计算。
+ * 说明：返回数组中的路由对象本就是模块级常量（customRoutes / generatedRoutes）引用，
+ *       各调用方只读容器数组、不修改数组本身，缓存是安全的。
+ */
+let cachedStaticRoutes: { constantRoutes: ElegantRoute[]; authRoutes: ElegantRoute[] } | null = null;
+
+/** create routes when the auth route mode is static */
+export function createStaticRoutes() {
+  if (cachedStaticRoutes) {
+    return cachedStaticRoutes;
+  }
+
+  const constantRoutes: ElegantRoute[] = [];
+
+  const authRoutes: ElegantRoute[] = [];
+
+  // 20260422-Fix: 排除自动生成的双层 crm 路由（/crm/crm/... 由 elegant-router 从 _business/crm/crm/ 目录生成）
+  // 自定义的扁平化 CRM 路由在 customRoutes 中定义（/crm/dashboard, /crm/list 等）
+  const filteredGeneratedRoutes = generatedRoutes.filter(route => {
+    const name = route.name?.toString() || '';
+    // 排除自动生成的 wecom 顶层路由（由 customRoutes 中的 wecom 自定义路由替代，使用 layout.blank 全屏承载）
+    if (name === 'wecom') return false;
+    // 排除自动生成的 wecom_hall 子路由（由 customRoutes 中的 wecom-hall 替代，支持 /wecom/hall/:id）
+    if (name === 'wecom_hall') return false;
+    // 排除自动生成的 icon-generator 路由（customRoutes 中已手动注册并启用 constant: true 免登录访问）
+    if (name === 'icon-generator') return false;
+    // 排除自动生成的 customer-portal 路由（customRoutes 中已手动注册为双模式 base + constant: true）
+    if (name === 'customer-portal') return false;
+    // 排除自动生成的 service-hall 路由（customRoutes 中已手动注册为双模式 base + constant: true）
+    if (name === 'service-hall') return false;
+    // 排除自动生成的 service-center 路由（customRoutes 中已手动注册为双模式 base + constant: true，避免同名重复注册）
+    if (name === 'service-center') return false;
+    // 排除自动生成的 service-items 路由（customRoutes 中已手动注册为双模式 base + constant: true，避免同名重复注册）
+    if (name === 'service-items') return false;
+    // 排除自动生成的 affair-progress 路由（customRoutes 中已手动注册为双模式 base + constant: true）
+    if (name === 'affair-progress') return false;
+    // 排除自动生成的 workai 路由（customRoutes 中已手动注册为双模式 base + constant: true，避免同名重复注册）
+    if (name === 'workai') return false;
+    // 排除自动生成的 collab-task 路由（customRoutes 中已手动注册完整版本，且任务详情带 :id? 动态参数，
+    //   避免同名重复注册时静态版覆盖动态版导致详情页拿不到 route.params.id）
+    if (name === 'collab-task') return false;
+    // 排除 design 路由（由 customRoutes 中的 design-entry 替代）
+    if (!name.startsWith('design')) return true;
+    if (name.startsWith('design-entry')) return true;
+    return false;
+  });
+
+  // 20260422-Fix: 排除自动生成的双层 crm 路由（来自 _business/crm/crm/ 目录）
+  function filterDoubleCrmRoutes(routes: ElegantRoute[]): ElegantRoute[] {
+    return routes
+      .filter(route => {
+        const name = route.name?.toString() || '';
+        // 排除 crm 相关的所有自动生成路由（customRoutes 中已定义扁平化版本）
+        if (name.startsWith('crm') || name === 'crm') return false;
+        return true;
+      })
+      .map(route => {
+        if (route.children?.length) {
+          return { ...route, children: filterDoubleCrmRoutes(route.children) };
+        }
+        return route;
+      });
+  }
+
+  /** 删除自动生成的轮播子路由，保留 portal 下其他后台页面，避免同路径 layout.base 路由抢占 BlankLayout。 */
+  function filterGeneratedCarouselRoute(routes: ElegantRoute[]): ElegantRoute[] {
+    return routes
+      .filter(route => route.name?.toString() !== 'portal_portal_carousel')
+      .map(route => route.children?.length
+        ? { ...route, children: filterGeneratedCarouselRoute(route.children) }
+        : route);
+  }
+
+  const routesWithoutCrm = filterGeneratedCarouselRoute(filterDoubleCrmRoutes(filteredGeneratedRoutes));
+
+  // 为所有 CRM 路由添加 constant: true（临时免登录访问，开发/演示期间使用）
+  function addConstantToCrmRoutes(routes: ElegantRoute[]): ElegantRoute[] {
+    return routes.map(route => {
+      const isCrmRoute = route.name?.toString().startsWith('crm');
+      if (isCrmRoute) {
+        return {
+          ...route,
+          meta: {
+            ...route.meta,
+            constant: true
+          }
+        };
+      }
+      if (route.children?.length) {
+        return {
+          ...route,
+          children: addConstantToCrmRoutes(route.children)
+        };
+      }
+      return route;
+    });
+  }
+
+  const crmEnabledRoutes = addConstantToCrmRoutes([...routesWithoutCrm]);
+
+  [...customRoutes, ...crmEnabledRoutes].forEach(item => {
+    if (item.meta?.constant) {
+      constantRoutes.push(item);
+    } else {
+      authRoutes.push(item);
+    }
+  });
+
+  // 首次构建后缓存结果，后续调用直接复用（见 createStaticRoutes 顶部注释）
+  cachedStaticRoutes = { constantRoutes, authRoutes };
+
+  return cachedStaticRoutes;
+}
+
+const dynamicConstantRoutes: ElegantRoute[] = [
+  {
+    name: 'home',
+    path: '/home',
+    component: 'layout.blank$view.wecom',
+    meta: {
+      title: 'wecom',
+      i18nKey: 'route.wecom',
+      icon: 'mdi:monitor-dashboard',
+      order: -1,
+      hideInMenu: true
+    }
+  },
+  {
+    name: '403',
+    path: '/403',
+    component: 'layout.blank$view.403',
+    meta: {
+      title: '403',
+      i18nKey: 'route.403',
+      constant: true,
+      hideInMenu: true
+    }
+  },
+  {
+    name: '404',
+    path: '/404',
+    component: 'layout.blank$view.404',
+    meta: {
+      title: '404',
+      i18nKey: 'route.404',
+      constant: true,
+      hideInMenu: true
+    }
+  },
+  {
+    name: '500',
+    path: '/500',
+    component: 'layout.blank$view.500',
+    meta: {
+      title: '500',
+      i18nKey: 'route.500',
+      constant: true,
+      hideInMenu: true
+    }
+  },
+  {
+    name: 'login',
+    path: '/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat)?',
+    component: 'layout.blank$view.login',
+    props: true,
+    meta: {
+      title: 'login',
+      i18nKey: 'route.login',
+      constant: true,
+      hideInMenu: true
+    }
+  },
+  {
+    name: 'iframe-page',
+    path: '/iframe-page/:url',
+    component: 'layout.base$view.iframe-page',
+    props: true,
+    meta: {
+      title: 'iframe-page',
+      i18nKey: 'route.iframe-page',
+      constant: true,
+      hideInMenu: true,
+      keepAlive: true,
+      icon: 'material-symbols:iframe-outline'
+    }
+  },
+  {
+    name: 'social-callback',
+    path: '/social-callback',
+    component: 'layout.blank$view.social-callback',
+    meta: {
+      title: 'social-callback',
+      i18nKey: 'route.social-callback',
+      constant: true,
+      hideInMenu: true,
+      icon: 'simple-icons:authy'
+    }
+  },
+  {
+    name: 'user-center',
+    path: '/user-center',
+    component: 'layout.base$view.user-center',
+    meta: {
+      title: 'user-center',
+      i18nKey: 'route.user-center',
+      icon: 'material-symbols:account-circle-full',
+      hideInMenu: true
+    }
+  },
+  // ============================================================
+  // 服务专题模块
+  // ============================================================
+  {
+    name: 'service-management',
+    path: '/service-management',
+    component: 'layout.base',
+    redirect: '/service-management/service-list',
+    meta: {
+      title: '服务专题',
+      i18nKey: 'route.service-management',
+      icon: 'ant-design:customer-service-outlined',
+      order: 8,
+      constant: true
+    },
+    children: [
+      {
+        name: 'service_list',
+        path: 'service-list',
+        component: 'view.service_service',
+        meta: {
+          title: '服务专题列表',
+          i18nKey: 'route.service_list',
+          icon: 'lucide:list',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'service_add',
+        path: 'service-add',
+        component: 'view.service_service',
+        meta: {
+          title: '新建服务专题',
+          i18nKey: 'route.service_add',
+          icon: 'lucide:plus',
+          hideInMenu: true,
+          keepAlive: true
+        }
+      },
+      {
+        name: 'service_edit',
+        path: 'service-edit/:id',
+        component: 'view.service_service',
+        props: true,
+        meta: {
+          title: '编辑服务专题',
+          icon: 'lucide:edit',
+          hideInMenu: true,
+          keepAlive: true
+        }
+      },
+      {
+        name: 'service_detail',
+        path: 'service-detail/:id',
+        component: 'view.service_service',
+        props: true,
+        meta: {
+          title: '服务专题详情',
+          icon: 'lucide:eye',
+          hideInMenu: true,
+          keepAlive: true
+        }
+      }
+    ]
+  },
+  // ============================================================
+  // 办事专题模块
+  // ============================================================
+  {
+    name: 'platform-management',
+    path: '/platform-management',
+    component: 'layout.base',
+    redirect: '/platform-management/platform-list',
+    meta: {
+      title: '办事专题',
+      i18nKey: 'route.platform-management',
+      icon: 'ant-design:project-outlined',
+      order: 9,
+      constant: true
+    },
+    children: [
+      {
+        name: 'platform_list',
+        path: 'platform-list',
+        component: 'view.service_service',
+        meta: {
+          title: '办事专题列表',
+          i18nKey: 'route.platform_list',
+          icon: 'lucide:list',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'platform_add',
+        path: 'platform-add',
+        component: 'view.service_service',
+        meta: {
+          title: '新建办事专题',
+          icon: 'lucide:plus',
+          hideInMenu: true,
+          keepAlive: true
+        }
+      },
+      {
+        name: 'platform_edit',
+        path: 'platform-edit/:id',
+        component: 'view.service_service',
+        props: true,
+        meta: {
+          title: '编辑办事专题',
+          icon: 'lucide:edit',
+          hideInMenu: true,
+          keepAlive: true
+        }
+      },
+      {
+        name: 'platform_detail',
+        path: 'platform-detail/:id',
+        component: 'view.service_service',
+        props: true,
+        meta: {
+          title: '办事专题详情',
+          icon: 'lucide:eye',
+          hideInMenu: true,
+          keepAlive: true
+        }
+      }
+    ]
+  },
+  // ============================================================
+  // 流程管理模块
+  // ============================================================
+  {
+    name: 'workflow',
+    path: '/workflow',
+    component: 'layout.base',
+    redirect: '/workflow/workflow/task',
+    meta: {
+      title: 'workflow',
+      i18nKey: 'route.workflow',
+      icon: 'material-symbols:account-tree-outline-rounded',
+      order: 5,
+      constant: true
+    },
+    children: [
+      {
+        name: 'workflow_task',
+        path: 'task',
+        component: 'view.workflow_workflow_task',
+        meta: {
+          title: 'workflow_task',
+          i18nKey: 'route.workflow_task',
+          icon: 'material-symbols:task-outline',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'workflow_start',
+        path: 'start',
+        component: 'view.workflow_workflow_start',
+        meta: {
+          title: 'workflow_start',
+          i18nKey: 'route.workflow_start',
+          icon: 'material-symbols:add-circle-outline',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'workflow_definition',
+        path: 'definition',
+        component: 'view.workflow_workflow_definition',
+        meta: {
+          title: 'workflow_definition',
+          i18nKey: 'route.workflow_definition',
+          icon: 'material-symbols:settings-outline',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'workflow_category',
+        path: 'category',
+        component: 'view.workflow_workflow_category',
+        meta: {
+          title: 'workflow_category',
+          i18nKey: 'route.workflow_category',
+          icon: 'material-symbols:folder-outline',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'workflow_monitor',
+        path: 'monitor',
+        component: 'view.workflow_workflow_monitor',
+        meta: {
+          title: 'workflow_monitor',
+          i18nKey: 'route.workflow_monitor',
+          icon: 'material-symbols:monitoring',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'workflow_ledger',
+        path: 'ledger/:ledgerUrl',
+        component: 'view.workflow_workflow_ledger_data-view',
+        props: true,
+        meta: {
+          title: 'workflow_ledger',
+          i18nKey: 'route.workflow_ledger',
+          icon: 'material-symbols:table-outline',
+          hideInMenu: true,
+          keepAlive: true
+        }
+      },
+      {
+        name: 'workflow_property_settings',
+        path: 'property-settings',
+        component: 'view.workflow_workflow_property-settings',
+        meta: {
+          title: 'workflow_property_settings',
+          i18nKey: 'route.workflow_property_settings',
+          icon: 'material-symbols:settings',
+          hideInMenu: true,
+          keepAlive: true
+        }
+      },
+      {
+        name: 'workflow_guide_config',
+        path: 'guide-config',
+        component: 'view.workflow_workflow_guide-config',
+        meta: {
+          title: 'workflow_guide_config',
+          i18nKey: 'route.workflow_guide_config',
+          icon: 'material-symbols:guide',
+          hideInMenu: true,
+          keepAlive: true
+        }
+      },
+      {
+        name: 'workflow_bpmn_editor',
+        path: 'bpmn-editor',
+        component: 'view.workflow_workflow_bpmn-editor',
+        meta: {
+          title: 'workflow_bpmn_editor',
+          i18nKey: 'route.workflow_bpmn_editor',
+          icon: 'material-symbols:account-tree',
+          hideInMenu: true,
+          keepAlive: true,
+          constant: true
+        }
+      },
+      // 20260716-【删除】原本这里的 detail 路由 (name='workflow_form_detail', path='form-detail/...')
+      // 已迁移到 src/router/routes/builtin.ts 的 builtinRoutes 里注册，原因：
+      // 1) 放在这里作为 workflow 父路由的 children 会被 sortRoutesByOrder 排到 form 路由之后，
+      //    然后 form 路由（form/:taskId/:stepId?）贪婪匹配 detail 段，路由被抢走 → 404
+      // 2) 这里的路由经过 getAuthVueRoutes → transformElegantRoutesToVueRoutes
+      //    异步加载，依赖 initAuthRoute（登录后）
+      // 3) 移到 builtin.ts 后变成 vue-router 启动时立即生效，不依赖登录态
+      //    name 改为 'workflow-form-detail'（连字符无下划线）才能走 singleLevel 分支
+      //    才能正确解析 'layout.base$view.workflow_form_detail' 格式 component
+      // {
+      //   name: 'workflow_form_detail',
+      //   path: 'form-detail/:instanceId/:definitionId(.*)',
+      //   component: 'view.workflow_form_detail',
+      //   ...
+      // },
+      // 20260801-清理：删除原 /workflow/workflow/form 老入口（直接用 DynamicForm 渲染，无 form-create）
+      //              流程表单渲染统一走 /workflow/form-detail/:instanceId/:definitionId（builtin.ts）
+      //              或 /workflow/workflow/form/:taskId/:instanceId/:stepId（detail.vue）
+      // {
+      //   name: 'workflow_form',
+      //   path: 'form/:taskId/:instanceId/:stepId?',
+      //   component: 'view.workflow_workflow_form',
+      //   ...
+      // },
+      {
+        name: 'workflow_external',
+        path: 'external/:procId?',
+        component: 'view.workflow_workflow_external',
+        props: true,
+        meta: {
+          title: 'workflow_external',
+          i18nKey: 'route.workflow_external',
+          icon: 'material-symbols:open-in-new-outline',
+          hideInMenu: true,
+          keepAlive: true
+        }
+      },
+      {
+        name: 'workflow_process_instance_start',
+        path: 'process/instance/start',
+        redirect: '/workflow/workflow/start',
+        meta: {
+          title: '发起流程',
+          hideInMenu: true,
+          constant: true
+        }
+      },
+      {
+        name: 'workflow_freeflow',
+        path: 'freeflow',
+        component: 'view.workflow_workflow_freeflow',
+        meta: {
+          title: '自由流程',
+          i18nKey: 'route.workflow_freeflow',
+          icon: 'material-symbols:apps-outline',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'workflow_freeflow_app_page',
+        path: 'freeflow/app-page',
+        component: 'view.workflow_freeflow_app_page',
+        meta: {
+          title: '应用中心',
+          i18nKey: 'route.workflow_freeflow_app_page',
+          icon: 'material-symbols:apps',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'workflow_freeflow_application_page',
+        path: 'freeflow/apply',
+        component: 'view.workflow_workflow_process-app',
+        meta: {
+          title: '发起申请',
+          i18nKey: 'route.workflow_freeflow_application_page',
+          icon: 'material-symbols:add-circle',
+          hideInMenu: true,
+          keepAlive: true
+        }
+      },
+      {
+        name: 'workflow_freeflow_all_list',
+        path: 'freeflow/all-list',
+        component: 'view.workflow_freeflow_applicationAllList',
+        meta: {
+          title: '全部申请',
+          i18nKey: 'route.workflow_freeflow_all_list',
+          icon: 'material-symbols:list-alt',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'workflow_freeflow_professional',
+        path: 'freeflow/professional/:id?',
+        component: 'view.workflow_freeflow_professionalApp',
+        props: true,
+        meta: {
+          title: '专业应用',
+          i18nKey: 'route.workflow_freeflow_professional',
+          icon: 'material-symbols:professional-capabilities',
+          hideInMenu: true,
+          keepAlive: true
+        }
+      },
+      {
+        name: 'workflow_freeflow_quick',
+        path: 'freeflow/quick/:id?',
+        component: 'view.workflow_freeflow_quickAppDetail',
+        props: true,
+        meta: {
+          title: '快捷应用',
+          i18nKey: 'route.workflow_freeflow_quick',
+          icon: 'material-symbols:bolt',
+          hideInMenu: true,
+          keepAlive: true
+        }
+      },
+      {
+        name: 'workflow_freeflow_allocation',
+        path: 'freeflow/allocation',
+        component: 'view.workflow_freeflow_appAllocation',
+        meta: {
+          title: '应用分配',
+          i18nKey: 'route.workflow_freeflow_allocation',
+          icon: 'material-symbols:assignment-ind',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'workflow_taskmini',
+        path: 'taskmini',
+        component: 'view.workflow_workflow_taskmini',
+        meta: {
+          title: '待办任务',
+          i18nKey: 'route.workflow_taskmini',
+          icon: 'material-symbols:check-circle-outline',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'workflow_taskmini_configure',
+        path: 'taskmini/configure',
+        component: 'view.workflow_workflow_taskMini_configure',
+        meta: {
+          title: '待办任务设置',
+          i18nKey: 'route.workflow_taskmini_configure',
+          icon: 'material-symbols:settings',
+          hideInMenu: true,
+          keepAlive: true
+        }
+      },
+      {
+        name: 'workflow_approval',
+        path: 'approval',
+        component: 'view.workflow_workflow_approval',
+        meta: {
+          title: '流程审批',
+          i18nKey: 'route.workflow_approval',
+          icon: 'material-symbols:fact-check-outline',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'workflow_approval_detail',
+        path: 'approval/detail',
+        component: 'view.workflow_workflow_approval_detail',
+        meta: {
+          title: '审批详情',
+          i18nKey: 'route.workflow_approval_detail',
+          icon: 'material-symbols:article',
+          hideInMenu: true,
+          keepAlive: true
+        }
+      },
+      {
+        name: 'workflow_approval_record',
+        path: 'approval/record',
+        component: 'view.workflow_workflow_approval_record',
+        meta: {
+          title: '审批记录',
+          i18nKey: 'route.workflow_approval_record',
+          icon: 'material-symbols:history',
+          hideInMenu: true,
+          keepAlive: true
+        }
+      }
+    ]
+  },
+
+  // ==================== OA 任务管理模块 ====================
+  {
+    name: 'oa_task',
+    path: '/oa/task',
+    component: 'layout.base',
+    redirect: '/oa/task/index',
+    meta: {
+      title: '任务管理',
+      i18nKey: 'route.oa_task',
+      icon: 'material-symbols:task-outline-rounded',
+      order: 7,
+      constant: true
+    },
+    children: [
+      {
+        name: 'oa_task_index',
+        path: 'index',
+        component: 'view.oa_oa_task',
+        meta: {
+          title: '任务列表',
+          i18nKey: 'route.oa_task_index',
+          icon: 'material-symbols:list-alt-rounded',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'oa_task_detail',
+        path: 'detail/:id',
+        component: 'view.oa_oa_task_taskdetail',
+        props: true,
+        meta: {
+          title: '任务详情',
+          i18nKey: 'route.oa_task_detail',
+          icon: 'material-symbols:article-outline-rounded',
+          hideInMenu: true,
+          keepAlive: true
+        }
+      },
+      {
+        name: 'oa_task_report',
+        path: 'report',
+        component: 'view.oa_oa_task_taskreport',
+        meta: {
+          title: '任务汇报',
+          i18nKey: 'route.oa_task_report',
+          icon: 'material-symbols:summarize-outline-rounded',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'oa_task_report_detail',
+        path: 'report/:taskId/:reportId?',
+        component: 'view.oa_oa_task_taskreportdetail',
+        props: true,
+        meta: {
+          title: '汇报详情',
+          i18nKey: 'route.oa_task_report_detail',
+          icon: 'material-symbols:description-outline-rounded',
+          hideInMenu: true,
+          keepAlive: true
+        }
+      },
+      {
+        name: 'oa_task_history',
+        path: 'history/:taskId',
+        component: 'view.oa_oa_task_taskhistory',
+        props: true,
+        meta: {
+          title: '完成历史',
+          i18nKey: 'route.oa_task_history',
+          icon: 'material-symbols:history-outline-rounded',
+          hideInMenu: true,
+          keepAlive: true
+        }
+      }
+    ]
+  },
+
+  // ==================== Business 业务专题 ====================
+  {
+    name: 'business_special',
+    path: '/business/special',
+    component: 'view.business_business_special',
+    meta: {
+      title: '业务专题',
+      icon: 'i-ant-design-appstore-outlined',
+      order: 6,
+      keepAlive: true
+    }
+  },
+
+  // ==================== Personnel Management（人事管理） ====================
+  {
+    name: 'personnel_index',
+    path: '/personnel/index',
+    component: 'view.personnelmanagement',
+    meta: {
+      title: '人事概览',
+      icon: 'i-ant-design-dashboard-outlined',
+      order: 5,
+      keepAlive: true
+    }
+  },
+  {
+    name: 'personnel_archives',
+    path: '/personnel/archives',
+    component: 'view.personnelmanagement',
+    meta: {
+      title: '员工档案',
+      icon: 'i-ant-design-idcard-outlined',
+      order: 5,
+      keepAlive: true
+    }
+  },
+  {
+    name: 'personnel_wages',
+    path: '/personnel/wages',
+    component: 'view.personnelmanagement',
+    meta: {
+      title: '工资管理',
+      icon: 'i-ant-design-wallet-outlined',
+      order: 5,
+      keepAlive: true
+    }
+  },
+  {
+    name: 'personnel_contract',
+    path: '/personnel/contract',
+    component: 'view.personnelmanagement_contract',
+    meta: {
+      title: '合同管理',
+      icon: 'i-ant-design-file-text-outlined',
+      order: 5,
+      keepAlive: true
+    }
+  },
+
+  // ==================== Business Portfolio 业务配置 ====================
+  {
+    name: 'business_portfolio',
+    path: '/business/portfolio',
+    component: 'view.business_business_portfolio',
+    meta: {
+      title: '业务配置',
+      icon: 'i-ant-design-deploymentunit-outlined',
+      order: 6,
+      keepAlive: true
+    }
+  },
+
+  // ==================== Community 社区模块 ====================
+  {
+    name: 'community_index',
+    path: '/community/index',
+    component: 'view.community_community',
+    meta: {
+      title: '社区中心',
+      icon: 'i-ant-design-team-outlined',
+      order: 3,
+      keepAlive: true
+    }
+  },
+
+  // ==================== Community Vote 投票管理模块 ====================
+  {
+    name: 'community_vote',
+    path: '/community/vote',
+    component: 'view.community_community_vote',
+    meta: {
+      title: '投票中心',
+      icon: 'i-ant-design-ballot-outlined',
+      order: 3,
+      keepAlive: true
+    }
+  },
+  {
+    name: 'community_vote_create',
+    path: '/community/vote/create',
+    component: 'view.community_community_vote',
+    meta: {
+      title: '创建投票',
+      hideInMenu: true,
+      activePath: '/community/vote',
+      keepAlive: true
+    }
+  },
+  {
+    name: 'community_vote_edit',
+    path: '/community/vote/edit/:id',
+    component: 'view.community_community_vote',
+    props: true,
+    meta: {
+      title: '编辑投票',
+      hideInMenu: true,
+      activePath: '/community/vote',
+      keepAlive: true
+    }
+  },
+  {
+    name: 'community_vote_detail',
+    path: '/community/vote/detail/:id',
+    component: 'view.community_community_vote',
+    props: true,
+    meta: {
+      title: '投票详情',
+      hideInMenu: true,
+      activePath: '/community/vote',
+      keepAlive: true
+    }
+  },
+  {
+    name: 'community_vote_preview',
+    path: '/community/vote/preview/:id',
+    component: 'view.community_community_vote',
+    props: true,
+    meta: {
+      title: '投票预览',
+      hideInMenu: true,
+      activePath: '/community/vote',
+      keepAlive: true
+    }
+  },
+  {
+    name: 'community_vote_data',
+    path: '/community/vote/data/:id',
+    component: 'view.community_community_vote',
+    props: true,
+    meta: {
+      title: '投票数据',
+      hideInMenu: true,
+      activePath: '/community/vote',
+      keepAlive: true
+    }
+  },
+  {
+    name: 'community_vote_participation',
+    path: '/community/vote/participation/:id',
+    component: 'view.community_community_vote',
+    props: true,
+    meta: {
+      title: '参与名单',
+      hideInMenu: true,
+      activePath: '/community/vote',
+      keepAlive: true
+    }
+  },
+
+  // ==================== Community Contract 合同管理模块 ====================
+  {
+    name: 'community_contract',
+    path: '/community/contract',
+    component: 'view.community_community_contract',
+    meta: {
+      title: '合同管理',
+      i18nKey: 'route.community_contract',
+      icon: 'i-ant-design-file-text-outlined',
+      order: 3,
+      keepAlive: true
+    }
+  },
+
+  // ==================== Attendance 考勤管理模块 ====================
+  {
+    name: 'attendance',
+    path: '/attendance',
+    component: 'layout.base',
+    redirect: '/attendance/checkin',
+    meta: {
+      title: '考勤管理',
+      i18nKey: 'route.attendance',
+      icon: 'i-ant-design-clock-circle-outlined',
+      order: 4,
+      constant: true
+    },
+    children: [
+      {
+        name: 'attendance_checkin',
+        path: 'checkin',
+        component: 'view.attendance_CheckIn',
+        meta: {
+          title: '考勤打卡',
+          i18nKey: 'route.attendance_checkin',
+          icon: 'i-ant-design-scan-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'attendance_records',
+        path: 'records',
+        component: 'view.attendance_AttendanceRecords',
+        meta: {
+          title: '考勤记录',
+          i18nKey: 'route.attendance_records',
+          icon: 'i-ant-design-file-text-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'attendance_location',
+        path: 'location',
+        component: 'view.attendance_Location',
+        meta: {
+          title: '考勤地点',
+          i18nKey: 'route.attendance_location',
+          icon: 'i-ant-design-environment-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'attendance_group',
+        path: 'group',
+        component: 'view.attendance_Group',
+        meta: {
+          title: '考勤组',
+          i18nKey: 'route.attendance_group',
+          icon: 'i-ant-design-team-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'attendance_rule',
+        path: 'rule',
+        component: 'view.attendance_Rule',
+        meta: {
+          title: '考勤规则',
+          i18nKey: 'route.attendance_rule',
+          icon: 'i-ant-design-setting-outlined',
+          keepAlive: true
+        }
+      }
+    ]
+  },
+
+  // ==================== Community Weibo 微博模块 ====================
+  {
+    name: 'community_weibo',
+    path: '/community/weibo',
+    component: 'layout.base',
+    redirect: '/community/weibo/index',
+    meta: {
+      title: '微博',
+      i18nKey: 'route.community_weibo',
+      icon: 'i-ant-design-weibo-outlined',
+      order: 3,
+      constant: true
+    },
+    children: [
+      {
+        name: 'community_weibo_index',
+        path: 'index',
+        component: 'view.community_community_weibo_index',
+        meta: {
+          title: '微博首页',
+          i18nKey: 'route.community_weibo_index',
+          icon: 'i-ant-design-home-outlined',
+          keepAlive: true
+        }
+      }
+    ]
+  },
+
+  // ==================== Community Notes 笔记模块 ====================
+  {
+    name: 'community_notes',
+    path: '/community/notes',
+    component: 'layout.base',
+    redirect: '/community/notes/index',
+    meta: {
+      title: '笔记',
+      i18nKey: 'route.community_notes',
+      icon: 'i-ant-design-book-outlined',
+      order: 3,
+      constant: true
+    },
+    children: [
+      {
+        name: 'community_notes_index',
+        path: 'index',
+        component: 'view.community_community_notes_index',
+        meta: {
+          title: '我的笔记',
+          i18nKey: 'route.community_notes_index',
+          icon: 'i-ant-design-file-text-outlined',
+          keepAlive: true
+        }
+      }
+    ]
+  },
+
+  // ==================== Project 项目管理模块 ====================
+  {
+    name: 'project',
+    path: '/project',
+    component: 'layout.base',
+    redirect: '/project/index',
+    meta: {
+      title: '项目管理',
+      i18nKey: 'route.project',
+      icon: 'i-ant-design/project-outlined',
+      order: 4,
+      constant: true
+    },
+    children: [
+      {
+        name: 'project_index',
+        path: 'index',
+        component: 'view.project',
+        meta: {
+          title: '项目首页',
+          i18nKey: 'route.project_index',
+          icon: 'i-ant-design/home-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'project_kanban',
+        path: 'kanban',
+        component: 'view.project_kanban',
+        meta: {
+          title: '任务看板',
+          i18nKey: 'route.project_kanban',
+          icon: 'i-ant-design/appstore-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'project_gantt',
+        path: 'gantt',
+        component: 'view.project_gantt',
+        meta: {
+          title: '甘特图',
+          i18nKey: 'route.project_gantt',
+          icon: 'i-ant-design/bars-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'project_calendar',
+        path: 'calendar',
+        component: 'view.project_calendar',
+        meta: {
+          title: '日历视图',
+          i18nKey: 'route.project_calendar',
+          icon: 'i-ant-design/calendar-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'project_workspace',
+        path: 'workspace',
+        component: 'view.project_workspace',
+        meta: {
+          title: '工作区',
+          i18nKey: 'route.project_workspace',
+          icon: 'i-ant-design/dashboard-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'project_list',
+        path: 'list',
+        component: 'view.project_list',
+        meta: {
+          title: '项目列表',
+          i18nKey: 'route.project_list',
+          icon: 'i-ant-design/folder-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'project_management',
+        path: 'management',
+        component: 'view.project_management_index',
+        meta: {
+          title: '项目管理',
+          i18nKey: 'route.project_management',
+          icon: 'i-ant-design/project-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'project_management_detail',
+        path: 'management/detail/:id',
+        component: 'view.project_management_detail',
+        props: true,
+        meta: {
+          title: '项目详情',
+          i18nKey: 'route.project_management_detail',
+          icon: 'i-ant-design/file-text-outlined',
+          hideInMenu: true,
+          keepAlive: true
+        }
+      },
+      {
+        name: 'project_management_task',
+        path: 'management/task/:id',
+        component: 'view.project_management_task',
+        props: true,
+        meta: {
+          title: '任务详情',
+          i18nKey: 'route.project_management_task',
+          icon: 'i-ant-design/file-text-outlined',
+          hideInMenu: true,
+          keepAlive: true
+        }
+      },
+      {
+        name: 'project_detail',
+        path: 'detail/:id',
+        component: 'view.project_detail',
+        props: true,
+        meta: {
+          title: '项目详情',
+          i18nKey: 'route.project_detail',
+          icon: 'i-ant-design/file-text-outlined',
+          hideInMenu: true,
+          keepAlive: true
+        }
+      },
+      {
+        name: 'project_bi',
+        path: 'statistics',
+        component: 'view.bi_index',
+        meta: {
+          title: '数据分析',
+          i18nKey: 'route.project_bi',
+          icon: 'i-ant-design/line-chart-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'project_members',
+        path: 'members',
+        component: 'view.project_members',
+        meta: {
+          title: '成员管理',
+          i18nKey: 'route.project_members',
+          icon: 'i-ant-design/team-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'project_account',
+        path: 'account',
+        component: 'view.project_account',
+        meta: {
+          title: '个人账户',
+          i18nKey: 'route.project_account',
+          icon: 'i-ant-design/user-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'project_conference',
+        path: 'conference',
+        component: 'view.project_conference',
+        meta: {
+          title: '会议管理',
+          i18nKey: 'route.project_conference',
+          icon: 'i-ant-design/calendar-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'project_stepForm',
+        path: 'step-form',
+        component: 'view.project_stepForm',
+        meta: {
+          title: '分步表单',
+          i18nKey: 'route.project_stepForm',
+          icon: 'i-ant-design/ordered-list-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'project_personalDetails',
+        path: 'personal-details',
+        component: 'view.project_personalDetails',
+        meta: {
+          title: '个人资料',
+          i18nKey: 'route.project_personalDetails',
+          icon: 'i-ant-design/idcard-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'project_dynamicState',
+        path: 'dynamic-state',
+        component: 'view.project_dynamicState',
+        meta: {
+          title: '动态',
+          i18nKey: 'route.project_dynamicState',
+          icon: 'i-ant-design/field-time-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'project_publishArticle',
+        path: 'publish-article',
+        component: 'view.project_publishArticle',
+        meta: {
+          title: '发布文章',
+          i18nKey: 'route.project_publishArticle',
+          icon: 'i-ant-design/edit-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'project_taskTime',
+        path: 'task-time',
+        component: 'view.project_taskTime',
+        meta: {
+          title: '任务时间',
+          i18nKey: 'route.project_taskTime',
+          icon: 'i-ant-design/clock-circle-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'project_chart',
+        path: 'chart',
+        component: 'view.project_chart',
+        meta: {
+          title: '数据图表',
+          i18nKey: 'route.project_chart',
+          icon: 'i-ant-design/bar-chart-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'project_statistical',
+        path: 'statistical',
+        component: 'view.project_statistical',
+        meta: {
+          title: '数据统计',
+          i18nKey: 'route.project_statistical',
+          icon: 'i-ant-design/dashboard-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'project_redisCache',
+        path: 'redis-cache',
+        component: 'view.project_redisCache',
+        meta: {
+          title: 'Redis缓存',
+          i18nKey: 'route.project_redisCache',
+          icon: 'i-ant-design/database-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'project_meal',
+        path: 'meal',
+        component: 'view.project_meal',
+        meta: {
+          title: '餐饮食堂',
+          i18nKey: 'route.project_meal',
+          icon: 'i-ant-design/coffee-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'project_mealConfigure',
+        path: 'meal-configure',
+        component: 'view.project_mealConfigure',
+        meta: {
+          title: '食堂配置',
+          i18nKey: 'route.project_mealConfigure',
+          icon: 'i-ant-design/setting-outlined',
+          hideInMenu: true,
+          keepAlive: true
+        }
+      },
+      {
+        name: 'project_mealAllTable',
+        path: 'meal-all-table',
+        component: 'view.project_mealAllTable',
+        meta: {
+          title: '订单列表',
+          i18nKey: 'route.project_mealAllTable',
+          icon: 'i-ant-design/table-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'project_mealUserTable',
+        path: 'meal-user-table',
+        component: 'view.project_mealUserTable',
+        meta: {
+          title: '我的订单',
+          i18nKey: 'route.project_mealUserTable',
+          icon: 'i-ant-design/shopping-cart-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'project_wages',
+        path: 'wages',
+        component: 'view.project_wages',
+        meta: {
+          title: '工资条',
+          i18nKey: 'route.project_wages',
+          icon: 'i-ant-design/wallet-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'project_dataBacklog',
+        path: 'data-backlog',
+        component: 'view.project_dataBacklog',
+        meta: {
+          title: '待办事项',
+          i18nKey: 'route.project_dataBacklog',
+          icon: 'i-ant-design/check-circle-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'project_ByTheNews',
+        path: 'by-the-news',
+        component: 'view.project_ByTheNews',
+        meta: {
+          title: '消息通知',
+          i18nKey: 'route.project_ByTheNews',
+          icon: 'i-ant-design/message-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'project_ByTheNewsTwo',
+        path: 'by-the-news-two',
+        component: 'view.project_ByTheNewsTwo',
+        meta: {
+          title: '消息中心',
+          i18nKey: 'route.project_ByTheNewsTwo',
+          icon: 'i-ant-design/notification-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'project_quickApplications',
+        path: 'quick-applications',
+        component: 'view.project_quickApplications',
+        meta: {
+          title: '快捷应用',
+          i18nKey: 'route.project_quickApplications',
+          icon: 'i-ant-design/appstore-add-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'project_suspension',
+        path: 'suspension',
+        component: 'view.project_suspension',
+        meta: {
+          title: '悬浮菜单',
+          i18nKey: 'route.project_suspension',
+          icon: 'i-ant-design/menu-outlined',
+          hideInMenu: true,
+          keepAlive: true
+        }
+      },
+      {
+        name: 'project_steps',
+        path: 'steps',
+        component: 'view.project_steps',
+        meta: {
+          title: '步骤条',
+          i18nKey: 'route.project_steps',
+          icon: 'i-ant-design/ordered-list-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'project_MissionProfile',
+        path: 'mission-profile',
+        component: 'view.project_MissionProfile',
+        meta: {
+          title: '任务档案',
+          i18nKey: 'route.project_MissionProfile',
+          icon: 'i-ant-design/file-text-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'project_dcHome',
+        path: 'dc-home',
+        component: 'view.project_dcHome',
+        meta: {
+          title: '数据中心',
+          i18nKey: 'route.project_dcHome',
+          icon: 'i-ant-design/cloud-server-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'project_slideshow',
+        path: 'slideshow',
+        component: 'view.project_slideshow',
+        meta: {
+          title: '图片轮播',
+          i18nKey: 'route.project_slideshow',
+          icon: 'i-ant-design/picture-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'project_backlog',
+        path: 'backlog',
+        component: 'view.project_backlog',
+        meta: {
+          title: '待办事项',
+          i18nKey: 'route.project_backlog',
+          icon: 'i-ant-design/check-square-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'project_learning',
+        path: 'learning',
+        component: 'view.project_learning',
+        meta: {
+          title: '学习中心',
+          i18nKey: 'route.project_learning',
+          icon: 'i-ant-design/book-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'project_comment',
+        path: 'comment',
+        component: 'view.project_comment',
+        meta: {
+          title: '评论',
+          i18nKey: 'route.project_comment',
+          icon: 'i-ant-design/message-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'project_checkingIn',
+        path: 'checking-in',
+        component: 'view.project_checkingIn',
+        meta: {
+          title: '考勤打卡',
+          i18nKey: 'route.project_checkingIn',
+          icon: 'i-ant-design/scan-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'project_dutyManagement',
+        path: 'duty-management',
+        component: 'view.project_dutyManagement',
+        meta: {
+          title: '值班管理',
+          i18nKey: 'route.project_dutyManagement',
+          icon: 'i-ant-design/schedule-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'project_carouse',
+        path: 'carouse',
+        component: 'view.project_carouse',
+        meta: {
+          title: '轮播图',
+          i18nKey: 'route.project_carouse',
+          icon: 'i-ant-design/picture-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'project_carouseApp',
+        path: 'carouse-app',
+        component: 'view.project_carouseApp',
+        meta: {
+          title: '应用轮播',
+          i18nKey: 'route.project_carouseApp',
+          icon: 'i-ant-design/appstore-outlined',
+          keepAlive: true
+        }
+      }
+    ]
+  },
+
+  // ==================== 网格设计器 ====================
+  {
+    name: 'grid_design',
+    path: '/project/grid-design',
+    component: 'view.project_project_grid-design',
+    meta: {
+      title: '网格设计器',
+      i18nKey: 'route.grid_design',
+      icon: 'i-ant-design/layout-outlined',
+      keepAlive: true,
+      // 20260421-临时绕过登录验证（仅开发/演示环境使用，上线前必须删除）
+      constant: true
+    }
+  },
+
+  // ==================== OA合同管理模块 ====================
+  {
+    name: 'oa_contract',
+    path: '/oa/contract',
+    component: 'layout.base',
+    redirect: '/oa/contract/home',
+    meta: {
+      title: '合同管理',
+      i18nKey: 'route.oa_contract',
+      icon: 'i-ant-design-file-text-outlined',
+      order: 7,
+      constant: true
+    },
+    children: [
+      {
+        name: 'oa_contract_home',
+        path: 'home',
+        component: 'view.contract_index',
+        meta: {
+          title: '合同首页',
+          i18nKey: 'route.oa_contract_home',
+          icon: 'i-ant-design-home-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'oa_contract_list',
+        path: 'list',
+        component: 'view.contract_list_index',
+        meta: {
+          title: '合同列表',
+          i18nKey: 'route.oa_contract_list',
+          icon: 'i-ant-design-ordered-list-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'oa_contract_detail',
+        path: 'detail/:id',
+        component: 'view.contract_detail_index',
+        props: true,
+        meta: {
+          title: '合同详情',
+          i18nKey: 'route.oa_contract_detail',
+          icon: 'i-ant-design-info-circle-outlined',
+          hideInMenu: true,
+          keepAlive: true
+        }
+      },
+      {
+        name: 'oa_contract_add',
+        path: 'add',
+        component: 'view.contract_form_AddContract',
+        meta: {
+          title: '新建合同',
+          i18nKey: 'route.oa_contract_add',
+          icon: 'i-ant-design-plus-circle-outlined',
+          hideInMenu: true,
+          keepAlive: true
+        }
+      },
+      {
+        name: 'oa_contract_plan',
+        path: 'plan/:id',
+        component: 'view.contract_plan_index',
+        props: true,
+        meta: {
+          title: '合同计划',
+          i18nKey: 'route.oa_contract_plan',
+          icon: 'i-ant-design-calendar-outlined',
+          hideInMenu: true,
+          keepAlive: true
+        }
+      }
+    ]
+  },
+
+  // ============================================================
+  // 商品管理模块
+  // ============================================================
+  {
+    name: 'product',
+    path: '/product',
+    component: 'layout.base',
+    redirect: '/product/index',
+    meta: {
+      title: '商品管理',
+      i18nKey: 'route.product',
+      icon: 'i-ant-design-shopping-outlined',
+      order: 10,
+      constant: true
+    },
+    children: [
+      {
+        name: 'product_index',
+        path: 'index',
+        component: 'view.product_product_index',
+        meta: {
+          title: '产品管理',
+          i18nKey: 'route.product_index',
+          icon: 'i-ant-design-appstore-outlined',
+          keepAlive: true
+        }
+      }
+    ]
+  },
+
+  // ============================================================
+  // 价格管理模块
+  // ============================================================
+  {
+    name: 'price',
+    path: '/price',
+    component: 'layout.base',
+    redirect: '/price/index',
+    meta: {
+      title: '价格管理',
+      i18nKey: 'route.price',
+      icon: 'i-ant-design-dollar-outlined',
+      order: 10,
+      constant: true
+    },
+    children: [
+      {
+        name: 'price_index',
+        path: 'index',
+        component: 'view.price_price_index',
+        meta: {
+          title: '价格列表',
+          i18nKey: 'route.price_index',
+          icon: 'i-ant-design-file-text-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'price_order',
+        path: 'order',
+        component: 'view.price_price_order',
+        meta: {
+          title: '订单管理',
+          i18nKey: 'route.price_order',
+          icon: 'i-ant-design-shopping-cart-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'price_trading',
+        path: 'trading',
+        component: 'view.price_price_ProductsTrading',
+        meta: {
+          title: '交易记录',
+          i18nKey: 'route.price_trading',
+          icon: 'i-ant-design-account-book-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'price_detail',
+        path: 'detail/:id',
+        component: 'view.price_price_detail',
+        props: true,
+        meta: {
+          title: '价格详情',
+          i18nKey: 'route.price_detail',
+          icon: 'i-ant-design-info-circle-outlined',
+          hideInMenu: true,
+          keepAlive: true
+        }
+      }
+    ]
+  },
+
+  // ============================================================
+  // 招聘管理模块
+  // ============================================================
+  {
+    name: 'recruit',
+    path: '/recruit',
+    component: 'layout.base',
+    redirect: '/recruit/index',
+    meta: {
+      title: '招聘管理',
+      i18nKey: 'route.recruit',
+      icon: 'i-carbon:user-multiple',
+      order: 8,
+      constant: true
+    },
+    children: [
+      {
+        name: 'recruit_index',
+        path: 'index',
+        component: 'view.recruit_index',
+        meta: {
+          title: '招聘信息',
+          i18nKey: 'route.recruit_index',
+          icon: 'carbon:list',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'recruit_detail',
+        path: 'detail/:id',
+        component: 'view.recruit_detail',
+        props: true,
+        meta: {
+          title: '招聘详情',
+          i18nKey: 'route.recruit_detail',
+          icon: 'carbon:document',
+          hideInMenu: true,
+          keepAlive: true
+        }
+      },
+      {
+        name: 'recruit_apply',
+        path: 'apply/:id',
+        component: 'view.recruit_detail',
+        props: true,
+        meta: {
+          title: '投递简历',
+          i18nKey: 'route.recruit_apply',
+          icon: 'carbon:send',
+          hideInMenu: true,
+          keepAlive: true
+        }
+      }
+    ]
+  },
+
+  // ==================== AddressBook 通讯录模块 ====================
+  {
+    name: 'address_book',
+    path: '/address-book',
+    component: 'layout.base$view.address-book_index',
+    meta: {
+      title: '通讯录',
+      icon: 'i-tabler:address-book',
+      order: 9,
+      constant: true
+    }
+  },
+
+  // ==================== Library 知识库模块 ====================
+  {
+    name: 'library',
+    path: '/library',
+    component: 'layout.base',
+    redirect: '/library/index',
+    meta: {
+      title: '知识库',
+      i18nKey: 'route.library',
+      icon: 'i-ant-design-book-outlined',
+      order: 3,
+      constant: true
+    },
+    children: [
+      {
+        name: 'library_index',
+        path: 'index',
+        component: 'view.library',
+        meta: {
+          title: '知识库首页',
+          i18nKey: 'route.library_index',
+          icon: 'i-ant-design-home-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'library_list',
+        path: 'list',
+        component: 'view.library_ListPage',
+        meta: {
+          title: '文档列表',
+          i18nKey: 'route.library_list',
+          icon: 'i-ant-design-file-text-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'library_search',
+        path: 'search',
+        component: 'view.library_SearchPage',
+        meta: {
+          title: '搜索结果',
+          i18nKey: 'route.library_search',
+          icon: 'i-ant-design-search-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'library_detail',
+        path: 'detail/:id',
+        component: 'view.library_detail',
+        props: true,
+        meta: {
+          title: '文档详情',
+          i18nKey: 'route.library_detail',
+          icon: 'i-ant-design-info-circle-outlined',
+          hideInMenu: true,
+          keepAlive: true
+        }
+      },
+      {
+        name: 'library_add',
+        path: 'add',
+        component: 'view.library_add',
+        meta: {
+          title: '上传文档',
+          i18nKey: 'route.library_add',
+          icon: 'i-ant-design-upload-outlined',
+          hideInMenu: true,
+          keepAlive: true
+        }
+      },
+      {
+        name: 'library_ebook',
+        path: 'ebook',
+        component: 'view.library_eBook_index',
+        meta: {
+          title: '电子书库',
+          i18nKey: 'route.library_ebook',
+          icon: 'i-ant-design-book-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'library_ebook_reader',
+        path: 'ebook/reader/:id',
+        component: 'view.library_eBook_EBookReader',
+        props: true,
+        meta: {
+          title: '电子书阅读',
+          i18nKey: 'route.library_ebook_reader',
+          icon: 'i-ant-design-read-outlined',
+          hideInMenu: true,
+          keepAlive: true
+        }
+      }
+    ]
+  },
+
+  // ==================== Wiki 百科模块 ====================
+  {
+    name: 'wiki',
+    path: '/wiki',
+    component: 'layout.base',
+    redirect: '/wiki/index',
+    meta: {
+      title: '百科',
+      i18nKey: 'route.wiki',
+      icon: 'i-ant-design-wiki-outlined',
+      order: 3,
+      constant: true
+    },
+    children: [
+      {
+        name: 'wiki_index',
+        path: 'index',
+        component: 'view.wiki_index',
+        meta: {
+          title: '百科首页',
+          i18nKey: 'route.wiki_index',
+          icon: 'i-ant-design-home-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'wiki_add',
+        path: 'add',
+        component: 'view.wiki_add',
+        meta: {
+          title: '创建词条',
+          i18nKey: 'route.wiki_add',
+          icon: 'i-ant-design-plus-outlined',
+          keepAlive: true
+        }
+      },
+      {
+        name: 'wiki_detail',
+        path: 'detail/:id',
+        component: 'view.wiki_detail',
+        props: true,
+        meta: {
+          title: '词条详情',
+          i18nKey: 'route.wiki_detail',
+          icon: 'i-ant-design-info-circle-outlined',
+          hideInMenu: true,
+          keepAlive: true
+        }
+      }
+    ]
+  },
+
+  // ============================================================
+  // 系统监控模块
+  // ============================================================
+  {
+    name: 'monitor',
+    path: '/monitor',
+    component: 'layout.base',
+    redirect: '/monitor/dashboard',
+    meta: {
+      title: '系统监控',
+      i18nKey: 'route.monitor',
+      icon: 'material-symbols:monitoring',
+      order: 99,
+      constant: true
+    },
+    children: [
+      {
+        name: 'monitor_dashboard',
+        path: 'dashboard',
+        component: 'view.monitor_dashboard_index',
+        meta: {
+          title: '监控面板',
+          i18nKey: 'route.monitor_dashboard',
+          icon: 'material-symbols:dashboard'
+        }
+      },
+      {
+        name: 'monitor_system_compare',
+        path: 'system-compare',
+        component: 'view.system-compare_index',
+        meta: {
+          title: '系统对比',
+          i18nKey: 'route.monitor_system_compare',
+          icon: 'material-symbols:compare'
+        }
+      },
+      {
+        name: 'monitor_scheduler',
+        path: 'scheduler',
+        component: 'view.monitor_scheduler_index',
+        meta: {
+          title: '定时任务',
+          i18nKey: 'route.monitor_scheduler',
+          icon: 'material-symbols:schedule'
+        }
+      },
+      {
+        name: 'monitor_alert',
+        path: 'alert',
+        component: 'view.monitor_alert_index',
+        meta: {
+          title: '告警管理',
+          i18nKey: 'route.monitor_alert',
+          icon: 'material-symbols:notification-add'
+        }
+      },
+      {
+        name: 'monitor_thread',
+        path: 'thread',
+        component: 'view.monitor_thread_index',
+        meta: {
+          title: '线程分析',
+          i18nKey: 'route.monitor_thread',
+          icon: 'material-symbols:analytics'
+        }
+      },
+      {
+        name: 'monitor_flowengine',
+        path: 'flowengine',
+        component: 'view.monitor_flowengine_monitor',
+        meta: {
+          title: 'FlowEngine监控',
+          i18nKey: 'route.monitor_flowengine',
+          icon: 'material-symbols:monitor'
+        }
+      },
+    ]
+  },
+
+  // ============================================================
+  // 图标管理模块
+  // ============================================================
+  {
+    name: 'icon_management',
+    path: '/icon',
+    component: 'layout.base$view.icon_index',
+    meta: {
+      title: '图标管理',
+      icon: 'i-ant-design-picture-outlined',
+      order: 50,
+      constant: true
+    }
+  },
+
+  // ============================================================
+  // 主题配置模块
+  // ============================================================
+  {
+    name: 'theme_configuration',
+    path: '/theme',
+    component: 'layout.base$view.theme_index',
+    meta: {
+      title: '主题配置',
+      icon: 'i-ant-design-skin-outlined',
+      order: 51,
+      constant: true
+    }
+  },
+
+  // ============================================================
+  // 通知选项模块
+  // ============================================================
+  {
+    name: 'notice_options',
+    path: '/notice/options',
+    component: 'layout.base$view.notice_options_index',
+    meta: {
+      title: '通知选项',
+      icon: 'i-ant-design-notification-outlined',
+      order: 52,
+      constant: true
+    }
+  },
+
+  // ============================================================
+  // Tools 工具字典模块
+  // ============================================================
+  {
+    name: 'tools',
+    path: '/tools',
+    component: 'layout.base',
+    redirect: '/tools/dictionary',
+    meta: {
+      title: 'tools',
+      i18nKey: 'route.tools',
+      icon: 'material-symbols:build-outline',
+      order: 98,
+      constant: true
+    },
+    children: [
+      {
+        name: 'tools_dictionary',
+        path: 'dictionary',
+        component: 'view.tools_dictionary_index',
+        meta: {
+          title: '字典管理',
+          i18nKey: 'route.tools_dictionary',
+          icon: 'material-symbols:menu-book-outline',
+          keepAlive: true
+        }
+      }
+    ]
+  },
+  {
+    name: 'tools_watermark',
+    path: '/watermark',
+    component: 'view.tools_watermark_WatermarkExtractor',
+    meta: {
+      title: '水印提取',
+      i18nKey: 'route.tools_watermark',
+      icon: 'material-symbols:image-outline'
+    }
+  },
+  {
+    name: 'answer',
+    path: '/answer',
+    component: 'layout.base$view.answer',
+    meta: {
+      title: 'answer',
+      i18nKey: 'route.answer',
+      constant: true
+    }
+  },
+  {
+    name: 'answer_detail',
+    path: '/answer/question/detail/:id',
+    component: 'layout.base$view.answer_detail',
+    props: true,
+    meta: {
+      title: 'answer_detail',
+      i18nKey: 'route.answer',
+      constant: true,
+      hideInMenu: true
+    }
+  },
+  // ==================== Info 信息文章发布平台模块 ====================
+  // 20260823-信息平台：/info/system 门户首页（免登录），配合 /info/article/detail/:id 详情、
+  // /info/article/editor 发布、/info/my 我的、/info/special 专题、/info/video 视频。
+  // 视图 key 在 extended-views.ts 手工登记（info_article_detail / info_article_editor / info_special_detail
+  // 尚未进 elegant 扫描生成的 imports.ts），避免 transform 抛 "View component not found"。
+  {
+    name: 'info_system',
+    path: '/info/system',
+    component: 'layout.base$view.info_system',
+    meta: {
+      title: '信息平台',
+      i18nKey: 'route.info_system',
+      icon: 'i-ant-design-file-text-outlined',
+      order: 12,
+      constant: true,
+      keepAlive: true
+    }
+  },
+  {
+    name: 'info_article_detail',
+    path: '/info/article/detail/:id',
+    component: 'layout.base$view.info_article_detail',
+    props: true,
+    meta: {
+      title: '文章详情',
+      i18nKey: 'route.info_article_detail',
+      constant: true,
+      hideInMenu: true,
+      activePath: '/info/system',
+      keepAlive: true
+    }
+  },
+  {
+    name: 'info_article_editor',
+    path: '/info/article/editor',
+    component: 'layout.base$view.info_article_editor',
+    meta: {
+      title: '发布文章',
+      i18nKey: 'route.info_article_editor',
+      constant: true,
+      hideInMenu: true,
+      activePath: '/info/system'
+    }
+  },
+  {
+    name: 'info_article_editor_id',
+    path: '/info/article/editor/:id',
+    component: 'layout.base$view.info_article_editor',
+    props: true,
+    meta: {
+      title: '编辑文章',
+      i18nKey: 'route.info_article_editor_id',
+      constant: true,
+      hideInMenu: true,
+      activePath: '/info/system'
+    }
+  },
+  {
+    name: 'info_my',
+    path: '/info/my',
+    component: 'layout.base$view.info_my',
+    meta: {
+      title: '我的信息',
+      i18nKey: 'route.info_my',
+      constant: true,
+      hideInMenu: true,
+      activePath: '/info/system',
+      keepAlive: true
+    }
+  },
+  {
+    name: 'info_special',
+    path: '/info/special',
+    component: 'layout.base$view.info_special',
+    meta: {
+      title: '信息专题',
+      i18nKey: 'route.info_special',
+      constant: true,
+      hideInMenu: true,
+      activePath: '/info/system',
+      keepAlive: true
+    }
+  },
+  {
+    name: 'info_special_detail',
+    path: '/info/special/detail/:id',
+    component: 'layout.base$view.info_special_detail',
+    props: true,
+    meta: {
+      title: '专题详情',
+      i18nKey: 'route.info_special_detail',
+      constant: true,
+      hideInMenu: true,
+      activePath: '/info/system'
+    }
+  },
+  {
+    name: 'info_video',
+    path: '/info/video',
+    component: 'layout.base$view.info_video',
+    meta: {
+      title: '信息视频',
+      i18nKey: 'route.info_video',
+      constant: true,
+      hideInMenu: true,
+      activePath: '/info/system',
+      keepAlive: true
+    }
+  }
+  // 20260812-服务设置页「应用」9 个图标（基础设置/用户/部门/角色/菜单/字典/岗位/参数/分类）
+  //   已在 router/routes/builtin.ts 里以 builtin constant route 形式注册，
+  //   这里不重复声明，避免和 builtinRoutes 出现重复 name 导致 vue-router 警告。
+];
+
+// ============================================================
+/** create routes when the auth route mode is dynamic */
+export function createDynamicRoutes() {
+  const constantRoutes: ElegantConstRoute[] = [];
+
+  const authRoutes: ElegantConstRoute[] = [];
+
+  [...customRoutes, ...dynamicConstantRoutes].forEach(item => {
+    if (item.meta?.constant) {
+      constantRoutes.push(item);
+    } else {
+      authRoutes.push(item);
+    }
+  });
+
+  // Dynamic mode: initConstantRoute already merged customRoutes via createStaticRoutes into constantRoutes.
+  // Do not register the same custom route names again from authRoutes (duplicate addRoute / name clash).
+  const filteredAuthRoutes = authRoutes.filter(
+    route => !customRoutes.some(cr => cr.name === route.name)
+  );
+
+  return {
+    constantRoutes,
+    authRoutes: filteredAuthRoutes
+  };
+}
+
+/**
+ * Get auth vue routes
+ *
+ * @param routes Elegant routes
+ */
+// 20260328-ChenWeihua: getAuthVueRoutes only passes `views` from imports.ts.
+// design-entry_* routes are already registered in elegant-router generated `views`.
+// No need to merge designEntryViews separately.
+//
+// 20260809-ChenWeihua-Fix: 必须把 extendedViews 合并进去！
+// 原因：
+//   - /design/editor、/system/role、/platform-management/* 等路由引用的 view key
+//     （design-entry_Editor、system_role、service_service 等）只在 extended-views.ts 里注册，
+//     不在 imports.ts 的 views 里。
+//   - transform.ts 的 getViewName() 在 views[view] 不存在时会 throw，
+//     导致整条路由被 catch 后 return []，路由表里压根没有这条路径 → 404。
+//   - builtin.ts 第 112 行已经正确合并了 elegantViews + extendedViews（处理 /workflow/form-detail），
+//     这里必须保持一致，否则 createStaticRoutes/createDynamicRoutes 处理出来的 authRoutes 会丢视图。
+import { extendedViews } from '@/store/modules/route/extended-views';
+
+export function getAuthVueRoutes(routes: ElegantConstRoute[]) {
+  const allViews = { ...views, ...extendedViews };
+  return transformElegantRoutesToVueRoutes(routes, layouts, allViews);
+}

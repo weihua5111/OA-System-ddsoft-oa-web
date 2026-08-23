@@ -1,0 +1,317 @@
+{
+  "name": "Flowable",
+  "uri": "http://flowable.org/bpmn",
+  "prefix": "flowable",
+  "xml": {
+    "tagAlias": "lowerCase"
+  },
+  "associations": [],
+  "types": [
+    {
+      "name": "Assignable",
+      "isAbstract": true,
+      "properties": [
+        {
+          "name": "assignee",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "candidateUsers",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "candidateGroups",
+          "isAttr": true,
+          "type": "String"
+        }
+      ]
+    },
+    {
+      "name": "FlowableProcess",
+      "extends": ["bpmn:Process"],
+      "properties": [
+        {
+          "name": "candidateStarterGroups",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "candidateStarterUsers",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "isExecutable",
+          "isAttr": true,
+          "type": "Boolean",
+          "default": true
+        }
+      ]
+    },
+    {
+      "name": "FlowableTask",
+      "extends": ["bpmn:Task"],
+      "properties": [
+        {
+          "name": "assignee",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "candidateUsers",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "candidateGroups",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "formKey",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "priority",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "isForCompensation",
+          "isAttr": true,
+          "type": "Boolean"
+        },
+        {
+          "name": "async",
+          "isAttr": true,
+          "type": "Boolean"
+        }
+      ]
+    },
+    {
+      "name": "UserTask",
+      "extends": ["bpmn:UserTask", "FlowableTask"]
+    },
+    {
+      "name": "ServiceTask",
+      "extends": ["bpmn:ServiceTask"],
+      "properties": [
+        {
+          "name": "implementation",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "class",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "expression",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "delegateExpression",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "async",
+          "isAttr": true,
+          "type": "Boolean"
+        },
+        {
+          "name": "isForCompensation",
+          "isAttr": true,
+          "type": "Boolean"
+        }
+      ]
+    },
+    {
+      "name": "ScriptTask",
+      "extends": ["bpmn:ScriptTask"],
+      "properties": [
+        {
+          "name": "script",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "scriptFormat",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "async",
+          "isAttr": true,
+          "type": "Boolean"
+        },
+        {
+          "name": "isForCompensation",
+          "isAttr": true,
+          "type": "Boolean"
+        }
+      ]
+    },
+    {
+      "name": "StartEvent",
+      "extends": ["bpmn:StartEvent"],
+      "properties": [
+        {
+          "name": "async",
+          "isAttr": true,
+          "type": "Boolean"
+        },
+        {
+          "name": "formKey",
+          "isAttr": true,
+          "type": "String"
+        }
+      ]
+    },
+    {
+      "name": "EndEvent",
+      "extends": ["bpmn:EndEvent"],
+      "properties": [
+        {
+          "name": "async",
+          "isAttr": true,
+          "type": "Boolean"
+        }
+      ]
+    },
+    {
+      "name": "SequenceFlow",
+      "extends": ["bpmn:SequenceFlow"],
+      "properties": [
+        {
+          "name": "conditionExpression",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "async",
+          "isAttr": true,
+          "type": "Boolean"
+        }
+      ]
+    },
+    {
+      "name": "BoundaryEvent",
+      "extends": ["bpmn:BoundaryEvent"],
+      "properties": [
+        {
+          "name": "cancelActivity",
+          "isAttr": true,
+          "type": "Boolean",
+          "default": true
+        },
+        {
+          "name": "async",
+          "isAttr": true,
+          "type": "Boolean"
+        }
+      ]
+    },
+    {
+      "name": "ExclusiveGateway",
+      "extends": ["bpmn:ExclusiveGateway"],
+      "properties": [
+        {
+          "name": "async",
+          "isAttr": true,
+          "type": "Boolean"
+        }
+      ]
+    },
+    {
+      "name": "InclusiveGateway",
+      "extends": ["bpmn:InclusiveGateway"],
+      "properties": [
+        {
+          "name": "async",
+          "isAttr": true,
+          "type": "Boolean"
+        }
+      ]
+    },
+    {
+      "name": "ParallelGateway",
+      "extends": ["bpmn:ParallelGateway"],
+      "properties": [
+        {
+          "name": "async",
+          "isAttr": true,
+          "type": "Boolean"
+        }
+      ]
+    },
+    {
+      "name": "CallActivity",
+      "extends": ["bpmn:CallActivity"],
+      "properties": [
+        {
+          "name": "calledElement",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "async",
+          "isAttr": true,
+          "type": "Boolean"
+        },
+        {
+          "name": "isForCompensation",
+          "isAttr": true,
+          "type": "Boolean"
+        }
+      ]
+    },
+    {
+      "name": "SubProcess",
+      "extends": ["bpmn:SubProcess"],
+      "properties": [
+        {
+          "name": "triggeredByEvent",
+          "isAttr": true,
+          "type": "Boolean"
+        },
+        {
+          "name": "async",
+          "isAttr": true,
+          "type": "Boolean"
+        }
+      ]
+    },
+    {
+      "name": "MultiInstanceLoopCharacteristics",
+      "extends": ["bpmn:MultiInstanceLoopCharacteristics"],
+      "properties": [
+        {
+          "name": "sequential",
+          "isAttr": true,
+          "type": "Boolean"
+        },
+        {
+          "name": "isSequential",
+          "isAttr": true,
+          "type": "Boolean"
+        },
+        {
+          "name": "loopCardinality",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "completionCondition",
+          "isAttr": true,
+          "type": "String"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,368 @@
+import type { RouteComponent } from 'vue-router';
+import type { LastLevelRouteKey } from '@elegant-router/types';
+
+export const extendedViews: Record<string, RouteComponent | (() => Promise<RouteComponent>)> = {
+  // 20260422-Fix: CRM路由双层crm问题 - 在此注册扁平化CRM视图（从 src/views/crm/ 目录）
+  // 路由: /crm/crm -> /crm/list, /crm/dashboard, /crm/lead, /crm/opportunity, /crm/statistics
+  //       /crm/contact, /crm/followup, /crm/contract, /crm/order, /crm/project,
+  //       /crm/task, /crm/product, /crm/service, /crm/work-order, /crm/marketing,
+  //       /crm/purchase, /crm/advanced
+  'crm_crm': () => import('@/views/crm/index.vue'),
+  'crm_dashboard': () => import('@/views/crm/dashboard/index.vue'),
+  'crm_list': () => import('@/views/crm/list/index.vue'),
+  'crm_public-pool': () => import('@/views/crm/public-pool/index.vue'),
+  'crm_lead': () => import('@/views/crm/lead/index.vue'),
+  'crm_opportunity': () => import('@/views/crm/opportunity/index.vue'),
+  'crm_statistics': () => import('@/views/crm/statistics/index.vue'),
+  'crm_contact': () => import('@/views/crm/contact/index.vue'),
+  'crm_followup': () => import('@/views/crm/followup/index.vue'),
+  'crm_contract': () => import('@/views/crm/contract/index.vue'),
+  'crm_order': () => import('@/views/crm/order/index.vue'),
+  'crm_project': () => import('@/views/crm/project/index.vue'),
+  'crm_task': () => import('@/views/crm/task/index.vue'),
+  'crm_product': () => import('@/views/crm/product/index.vue'),
+  'crm_service': () => import('@/views/crm/service/index.vue'),
+  'crm_work-order': () => import('@/views/crm/work-order/index.vue'),
+  'crm_marketing': () => import('@/views/crm/marketing/index.vue'),
+  'crm_purchase': () => import('@/views/crm/purchase/index.vue'),
+  'crm_advanced': () => import('@/views/crm/advanced/index.vue'),
+
+  'design-entry': () => import('@/views/design-entry/index.vue'),
+  'design-entry_Editor': () => import('@/views/design/views/Editor/index.vue'),
+  'design-entry_Preview': () => import('@/views/design/views/Preview/index.vue'),
+  'design-entry_Home': () => import('@/views/design/views/Home/index.vue'),
+  'design-entry_TemplateDetail': () => import('@/views/design/views/TemplateDetail/index.vue'),
+  'design-entry_UserTemplateDetail': () => import('@/views/design/views/UserTemplateDetail/index.vue'),
+  'design-entry_GlobalSearch': () => import('@/views/design/views/GlobalSearch/index.vue'),
+  'design-entry_MyFavorites': () => import('@/views/design/views/GlobalSearch/MyFavorites.vue'),
+  'design-entry_Github': () => import('@/views/design/views/OAuth/github.vue'),
+  'design-entry_Error401': () => import('@/views/design/views/Error/401.vue'),
+  'design-entry_Error404': () => import('@/views/design/views/Error/404.vue'),
+  'tool_gen_edit-table': () => import('@/views/_business/tool/tool/gen/edit-table.vue'),
+  'wecom_edit': () => import('@/views/wecom/wecom-edit.vue'),
+  'wecom_hall': () => import('@/views/wecom/wecom-hall.vue'),
+  'wecom_hall_id': () => import('@/views/wecom/hall/[id].vue'),
+  'wecom_services': () => import('@/views/wecom/wecom-services.vue'),
+
+  // 20260809-ChenWeihua-Fix: /system/role 404 修复
+  // 角色管理 view key（system_role、system_role_auth_user、system_role_auth-user）
+  // 由 elegant-router 自动扫描 _demo 目录生成，但项目里实际的视图目录是 _business/role/role/，
+  // 所以必须在 extendedViews 里手动注册映射，否则 transformElegantRoutesToVueRoutes
+  // 在 getViewName() 抛 "View component not found"，整条路由被丢弃 → 404。
+  'system_role': () => import('@/views/_business/role/role/index.vue'),
+  'system_role_auth_user': () => import('@/views/_business/role/role/index.vue'),
+  'system_role_auth-user': () => import('@/views/_business/role/role/index.vue'),
+  // 兼容驼峰命名（参考 personnelManagement_* 已有的处理方式）
+  'systemRole_index': () => import('@/views/_business/role/role/index.vue'),
+  'systemRole_auth_user': () => import('@/views/_business/role/role/index.vue'),
+
+  // 20260424-Fix: Backend returns component names that don't match elegant-router naming convention.
+  // The elegant-router uses underscore-separated names like "community_community_vote" for nested paths,
+  // but the backend returns flattened names like "community_vote_create", "community_index", etc.
+  // Adding aliases here so dynamic routes from backend can resolve to the correct view files.
+
+  // === Community module aliases ===
+  // community_vote sub-pages
+  'community_vote_create': () => import('@/views/_business/community/community/vote/create.vue'),
+  'community_vote_edit': () => import('@/views/_business/community/community/vote/create.vue'),
+  'community_vote_detail': () => import('@/views/_business/community/community/vote/detail.vue'),
+  'community_vote_preview': () => import('@/views/_business/community/community/vote/preview.vue'),
+  'community_vote_voteData': () => import('@/views/_business/community/community/vote/voteData.vue'),
+  'community_vote_participationList': () => import('@/views/_business/community/community/vote/participationList.vue'),
+  'community_vote_index': () => import('@/views/_business/community/community/vote/index.vue'),
+  'community_index': () => import('@/views/_business/community/community/index.vue'),
+
+  // === Demo module aliases ===
+  // demo_demo maps to the demo_m/demo path
+  'demo_demo': () => import('@/views/_common/demo/demo_m/demo/index.vue'),
+
+  // === PersonnelManagement module aliases ===
+  // Backend returns camelCase names, but imports.ts uses lowercase. Adding camelCase aliases.
+  'personnelManagement_index': () => import('@/views/_business/personnelManagement/index.vue'),
+  'personnelManagement_archives': () => import('@/views/_business/personnelManagement/archives.vue'),
+  'personnelManagement_wages': () => import('@/views/_business/personnelManagement/wages.vue'),
+  'personnelManagement_contract': () => import('@/views/_business/personnelManagement/contract/index.vue'),
+
+  // === Business module aliases ===
+  'business_special_index': () => import('@/views/_business/business/business/special/index.vue'),
+  'business_portfolio_index': () => import('@/views/_business/business/business/portfolio/index.vue'),
+
+  // === Attendance module ===
+  'attendance_CheckIn': () => import('@/views/_business/attendance/CheckIn.vue'),
+  'attendance_AttendanceRecords': () => import('@/views/_business/attendance/AttendanceRecords.vue'),
+  'attendance_Location': () => import('@/views/_business/attendance/Location.vue'),
+  'attendance_Group': () => import('@/views/_business/attendance/Group.vue'),
+  'attendance_Rule': () => import('@/views/_business/attendance/Rule.vue'),
+
+  // === OA Task module ===
+  'oa_task_index': () => import('@/views/_business/oa/oa/task/index.vue'),
+  'oa_task_detail_index': () => import('@/views/_business/oa/oa/task/taskDetail/index.vue'),
+  'oa_task_report_index': () => import('@/views/_business/oa/oa/task/taskReport/index.vue'),
+  'oa_task_report_detail_index': () => import('@/views/_business/oa/oa/task/taskReportDetail/index.vue'),
+  'oa_task_history_index': () => import('@/views/_business/oa/oa/task/taskHistory/index.vue'),
+
+  // === Community module ===
+  'community_community_contract_home': () => import('@/views/_business/community/community/contract/index.vue'),
+  'community_community_contract_index': () => import('@/views/_business/community/community/contract/index.vue'),
+  'community_community_contract_detail': () => import('@/views/_business/community/community/contract/index.vue'),
+  'community_community_contract_add': () => import('@/views/_business/community/community/contract/index.vue'),
+  'community_community_weibo_index': () => import('@/views/_business/community/community/weibo/index.vue'),
+  'community_community_notes_index': () => import('@/views/_business/community/community/notes/index.vue'),
+
+  // === Service / Platform module ===
+  // 20260810-ChenWeihua-Fix: 路由表里硬编码了 'view.service_service'（无后缀），
+  // 例如 /platform-management/platform-list、/service/list、/service/detail 等，
+  // 必须把根 key 也注册进来，否则整条路由被 transform 丢弃 → 空白页。
+  'service_service': () => import('@/views/_business/service/service/index.vue'),
+  'service_service_ServiceList': () => import('@/views/_business/service/service/index.vue'),
+  'service_service_AddService': () => import('@/views/_business/service/service/index.vue'),
+  'service_service_ServiceDetail': () => import('@/views/_business/service/service/index.vue'),
+  'service_service_platformList': () => import('@/views/_business/service/service/index.vue'),
+  'service_service_addPlatform': () => import('@/views/_business/service/service/index.vue'),
+  'service_service_platformDetail': () => import('@/views/_business/service/service/index.vue'),
+
+  // === Workflow module (wrong naming in dynamicConstantRoutes) ===
+  'workflow_task_index': () => import('@/views/_business/workflow/workflow/task/index.vue'),
+  'workflow_start_index': () => import('@/views/_business/workflow/workflow/start/index.vue'),
+  'workflow_definition_index': () => import('@/views/_business/workflow/workflow/definition/index.vue'),
+  'workflow_category_index': () => import('@/views/_business/workflow/workflow/category/index.vue'),
+  'workflow_monitor_index': () => import('@/views/_business/workflow/workflow/monitor/index.vue'),
+  'workflow_ledger_data-view': () => import('@/views/_business/workflow/workflow/ledger/data-view.vue'),
+  'workflow_property-settings_index': () => import('@/views/_business/workflow/workflow/property-settings/index.vue'),
+  'workflow_guide-config_index': () => import('@/views/_business/workflow/workflow/guide-config/index.vue'),
+  'workflow_bpmn-editor_index': () => import('@/views/_business/workflow/workflow/bpmn-editor/index.vue'),
+  // 'workflow_form_index': () => import('@/views/_business/workflow/workflow/form/index.vue'),  // ← 不存在（只有 index_[instanceId]_[definitionId].vue 和 detail.vue），注释掉避免 dep-scan 失败
+  'workflow_external_index': () => import('@/views/_business/workflow/workflow/external/index.vue'),
+  'workflow_freeflow_index': () => import('@/views/_business/workflow/workflow/freeflow/index.vue'),
+  'workflow_freeflow_app_page': () => import('@/views/_business/workflow/workflow/freeflow/appPage.vue'),
+  'workflow_freeflow_applicationAllList': () => import('@/views/_business/workflow/workflow/freeflow/applicationAllList.vue'),
+  'workflow_freeflow_professionalApp': () => import('@/views/_business/workflow/workflow/freeflow/professionalApp.vue'),
+  'workflow_freeflow_quickAppDetail': () => import('@/views/_business/workflow/workflow/freeflow/quickAppDetail.vue'),
+  'workflow_freeflow_appAllocation': () => import('@/views/_business/workflow/workflow/freeflow/appAllocation.vue'),
+  'workflow_taskMini_index': () => import('@/views/_business/workflow/workflow/taskMini/index.vue'),
+  'workflow_taskMini_configure': () => import('@/views/_business/workflow/workflow/taskMini/configure.vue'),
+  'workflow_approval_index': () => import('@/views/_business/workflow/workflow/approval/index.vue'),
+  'workflow_approval_detail': () => import('@/views/_business/workflow/workflow/approval/detail.vue'),
+  'workflow_approval_record': () => import('@/views/_business/workflow/workflow/approval/record.vue'),
+
+  // === 20260723-新增：表单物理业务表管理（管理员） ===
+  'workflow_form-table-manager': () => import('@/views/_business/workflow/workflow/admin/FormTableManager.vue'),
+  'workflow_admin_form-table-manager': () => import('@/views/_business/workflow/workflow/admin/FormTableManager.vue'),
+
+  // === Project module (wrong naming in dynamicConstantRoutes) ===
+  'project_kanban': () => import('@/views/_business/project/project/kanban/index.vue'),
+  'project_gantt': () => import('@/views/_business/project/project/gantt/index.vue'),
+  'project_calendar': () => import('@/views/_business/project/project/calendar/index.vue'),
+  'project_workspace': () => import('@/views/_business/project/project/workspace/index.vue'),
+  'project_list': () => import('@/views/_business/project/project/list/index.vue'),
+  'project_management_index': () => import('@/views/_business/project/project/projectManagement/index.vue'),
+  'project_management_detail': () => import('@/views/_business/project/project/projectManagement/index.vue'),
+  'project_management_task': () => import('@/views/_business/project/project/projectManagement/index.vue'),
+  'project_detail': () => import('@/views/_business/project/project/detail/index.vue'),
+  'bi_index': () => import('@/views/_business/bi/bi/index.vue'),
+  'project_members': () => import('@/views/_business/project/project/workspace/index.vue'),
+  'project_account': () => import('@/views/_business/project/project/workspace/index.vue'),
+  'project_conference': () => import('@/views/_business/project/project/workspace/index.vue'),
+  'project_stepForm': () => import('@/views/_business/project/project/workspace/index.vue'),
+  'project_personalDetails': () => import('@/views/_business/project/project/workspace/index.vue'),
+  'project_dynamicState': () => import('@/views/_business/project/project/workspace/index.vue'),
+  'project_publishArticle': () => import('@/views/_business/project/project/workspace/index.vue'),
+  'project_taskTime': () => import('@/views/_business/project/project/workspace/index.vue'),
+  'project_chart': () => import('@/views/_business/project/project/workspace/index.vue'),
+  'project_statistical': () => import('@/views/_business/project/project/workspace/index.vue'),
+  'project_redisCache': () => import('@/views/_business/project/project/workspace/index.vue'),
+  'project_meal': () => import('@/views/_business/project/project/workspace/index.vue'),
+  'project_mealConfigure': () => import('@/views/_business/project/project/workspace/index.vue'),
+  'project_mealAllTable': () => import('@/views/_business/project/project/workspace/index.vue'),
+  'project_mealUserTable': () => import('@/views/_business/project/project/workspace/index.vue'),
+  'project_wages': () => import('@/views/_business/project/project/workspace/index.vue'),
+  'project_dataBacklog': () => import('@/views/_business/project/project/workspace/index.vue'),
+  'project_ByTheNews': () => import('@/views/_business/project/project/workspace/index.vue'),
+  'project_ByTheNewsTwo': () => import('@/views/_business/project/project/workspace/index.vue'),
+  'project_quickApplications': () => import('@/views/_business/project/project/workspace/index.vue'),
+  'project_suspension': () => import('@/views/_business/project/project/workspace/index.vue'),
+  'project_steps': () => import('@/views/_business/project/project/workspace/index.vue'),
+  'project_MissionProfile': () => import('@/views/_business/project/project/workspace/index.vue'),
+  'project_dcHome': () => import('@/views/_business/project/project/workspace/index.vue'),
+  'project_slideshow': () => import('@/views/_business/project/project/workspace/index.vue'),
+  'project_backlog': () => import('@/views/_business/project/project/workspace/index.vue'),
+  'project_learning': () => import('@/views/_business/project/project/workspace/index.vue'),
+  'project_comment': () => import('@/views/_business/project/project/workspace/index.vue'),
+  'project_checkingIn': () => import('@/views/_business/project/project/workspace/index.vue'),
+  'project_dutyManagement': () => import('@/views/_business/project/project/workspace/index.vue'),
+  'project_carouse': () => import('@/views/_business/project/project/workspace/index.vue'),
+  'project_carouseApp': () => import('@/views/_business/project/project/workspace/index.vue'),
+
+  // === Contract module (wrong naming in dynamicConstantRoutes) ===
+  'contract_index': () => import('@/views/_business/contract/contract/dashboard/index.vue'),
+  'contract_list_index': () => import('@/views/_business/contract/contract/list/index.vue'),
+  'contract_detail_index': () => import('@/views/_business/contract/contract/detail/index.vue'),
+  'contract_form_AddContract': () => import('@/views/_business/contract/contract/form/AddContract.vue'),
+  'contract_plan_index': () => import('@/views/_business/contract/contract/plan/index.vue'),
+
+  // === Other missing views ===
+  'library': () => import('@/views/_business/library/library/index.vue'),
+  'library_ListPage': () => import('@/views/_business/library/library/index.vue'),
+  'library_SearchPage': () => import('@/views/_business/library/library/index.vue'),
+  'library_detail': () => import('@/views/_business/library/library/index.vue'),
+  'library_add': () => import('@/views/_business/library/library/index.vue'),
+  'library_eBook_index': () => import('@/views/_business/library/library/eBook/index.vue'),
+  'library_eBook_EBookReader': () => import('@/views/_business/library/library/eBook/index.vue'),
+  'wiki_index': () => import('@/views/_business/wiki/wiki/index.vue'),
+  'wiki_add': () => import('@/views/_business/wiki/wiki/index.vue'),
+  'wiki_detail': () => import('@/views/_business/wiki/wiki/index.vue'),
+  'monitor_flowengine_monitor': () => import('@/views/_business/monitor/flowengine-monitor/index.vue'),
+  'icon_index': () => import('@/views/_business/icon/index.vue'),
+  'theme_index': () => import('@/views/_business/theme/index.vue'),
+  'notice_options_index': () => import('@/views/_business/notice/options/index.vue'),
+  'tools_dictionary_index': () => import('@/views/_business/tools/tools/dictionary/index.vue'),
+  'tools_watermark_WatermarkExtractor': () => import('@/views/_business/tools/tools/watermark/WatermarkExtractor.vue'),
+  'product_product_index': () => import('@/views/_business/product/product/index.vue'),
+  'price_price_index': () => import('@/views/_business/price/price/index.vue'),
+  'price_price_order': () => import('@/views/_business/price/price/order.vue'),
+  'price_price_ProductsTrading': () => import('@/views/_business/price/price/ProductsTrading.vue'),
+  'price_price_detail': () => import('@/views/_business/price/price/detail.vue'),
+  'recruit_index': () => import('@/views/_business/recruit/recruit/index.vue'),
+  'recruit_detail': () => import('@/views/_business/recruit/recruit/index.vue'),
+  'address-book_index': () => import('@/views/_business/address-book/address-book/index.vue'),
+  // === Monitor module ===
+  'monitor_dashboard_index': () => import('@/views/_common/monitor/monitor_m/dashboard/index.vue'),
+  'monitor_scheduler_index': () => import('@/views/_common/monitor/monitor_m/scheduler/index.vue'),
+  'monitor_alert_index': () => import('@/views/_common/monitor/monitor_m/alert/index.vue'),
+  'monitor_thread_index': () => import('@/views/_common/monitor/monitor_m/thread/index.vue'),
+  'monitor_redis_index': () => import('@/views/_common/monitor/monitor_m/redis/index.vue'),
+  'monitor_redis': () => import('@/views/_common/monitor/monitor_m/redis/index.vue'),
+  'monitor_online_index': () => import('@/views/_common/monitor/monitor_m/online/index.vue'),
+  'monitor_websocket_index': () => import('@/views/_common/monitor/monitor_m/websocket/index.vue'),
+  // 与 imports.ts 生成的 key 一致
+  'monitor_monitor_m_redis': () => import('@/views/_common/monitor/monitor_m/redis/index.vue'),
+  'system-compare_index': () => import('@/views/_business/system-compare/index.vue'),
+
+  // === OnlineForm module ===
+  // 20260629-陈伟华-移除 onlineform_onlineform_edit（LuckySheet 协作编辑已下线）
+  // 20260703-移除 onlineform_onlineform_form-demo（表单示例已下线）
+  'onlineform_onlineform_page-config': () => import('@/views/_business/onlineform/onlineform/page-config/index.vue'),
+  'project_project_grid-design': () => import('@/views/_business/project/project/grid-design/index.vue'),
+
+  // === menu-admin ===
+  'menu_admin': () => import('@/views/_common/menu-admin/index.vue'),
+  'menu-admin_home': () => import('@/views/_common/menu-admin/Home/index.vue'),
+
+  // === Personal Setting ===
+  // 覆盖 elegantViews 中的 personal_setting，使用 personal_setting/index.vue
+  'personal_setting': () => import('@/views/_business/personal_setting/index.vue'),
+
+  // === FormCreate 表单设计器 ===
+  'form-create-dataForm': () => import('@/views/FormCreate/dataForm.vue'),
+
+  // === 20260716-修复 404：流程详情页路由注册 ===
+  // 场景：approval/index.vue 第 412 行"查看"按钮 router.push 到
+  //       /workflow/form/detail/:instanceId/:definitionId。
+  //       但 extended-views 没有注册对应 view key，路由表也没注册对应 path。
+  //       导致直接 404，无法渲染 detail.vue。
+  // 修复：在 extended-views 视图字典里手工注册两个 view key（驼峰+下划线两种），
+  //       都指向我们已经重写完毕的 detail.vue（79KB / 2246 行，100% 对齐 tr 旧前端）。
+  'workflow_form_detail': () => import('@/views/_business/workflow/workflow/form/detail.vue'),
+  'workflow_workflow_form_detail': () =>
+    import('@/views/_business/workflow/workflow/form/detail.vue'),
+
+  // === 20260811-企业微信帮助中心「查看更多」 → 视频培训库（独立路由页） ===
+  // 触发位置：wecom-services.vue .side-more（帮助中心右上角）
+  // 行为：SPA 跳转 /wecom/training，可被 router.push / window.open 使用；
+  //   window.open 时 BaseLayout 检测 window.opener 自动隐藏导航框架，
+  //   复用 builtin.ts 中 workflow-form-detail 的处理方式。
+  'wecom_training': () => import('@/views/wecom/wecom-training/index.vue'),
+
+  // === 20260812-服务设置页「应用」9 个子项视图（单级、无导航、纯内容） ===
+  //   基础设置（原文章管理）：系统基础配置（主题、语言、缩放等）
+  'basic-settings': () => import('@/views/_common/basic-settings/index.vue'),
+  //   20260813-基础设置副本（/svc/basic-copy）：由「系统监控」卡片打开，
+  //   与 /svc/basic 内容一致但完全独立，后续修改不影响原页面
+  'basic-settings-copy': () => import('@/views/_common/basic-settings-copy/index.vue'),
+  //   20260813-安全备份（/svc/backup）：由「安全备份」卡片打开，
+  //   数据库全量备份 + 定时全量备份设置（当前为前端模拟 UI）
+  'backup': () => import('@/views/_common/backup/index.vue'),
+  //   用户管理（原产品发布）：系统用户 CRUD
+  'system_system_temp_migrate_user': () =>
+    import('@/views/_common/system/system_temp_migrate/user/index.vue'),
+  //   部门管理（原文件上传）：组织架构/部门树
+  'system_system_temp_migrate_dept': () =>
+    import('@/views/_common/system/system_temp_migrate/dept/index.vue'),
+  //   角色管理（原会员管理）：已有 system_role，再补 underscore 别名
+  'system_system_role': () => import('@/views/_business/role/role/index.vue'),
+  //   菜单管理（原百度优化）：菜单中心首页
+  'settings_menu-admin_home': () => import('@/views/_common/menu-admin/Home/index.vue'),
+  //   字典管理（原在线查询）：数据字典配置
+  'system_system_temp_migrate_dict': () =>
+    import('@/views/_common/system/system_temp_migrate/dict/index.vue'),
+  //   岗位管理（原知识付费）：岗位信息管理
+  'system_system_temp_migrate_post': () =>
+    import('@/views/_common/system/system_temp_migrate/post/index.vue'),
+  //   参数设置（原表单管理）：系统参数配置
+  'system_system_temp_migrate_config': () =>
+    import('@/views/_common/system/system_temp_migrate/config/index.vue'),
+  //   分类管理（原在线支付）：应用分类
+  'settings_app-classify': () => import('@/views/_business/app-classify/index.vue'),
+
+  // === 20260813-招标采购交易平台（/svc/bidding） ===
+  'bidding': () => import('@/views/_common/bidding/index.vue'),
+
+  // === 20260816-客户门户 / 办事大厅 / 服务事项中心 / 服务事项 独立页（BlankLayout + constant 免登录） ===
+  // elegant-router 自动扫描会重新生成 imports.ts，手工注册的 view key 会被覆盖；
+  // 因此这些 customRoutes 引用的视图统一在此登记（kebab-case 与 snake_case 双份，供 store 路由解析）
+  'customer-portal': () => import('@/views/_business/customer-portal/index.vue'),
+  'customer_portal': () => import('@/views/_business/customer-portal/index.vue'),
+  'service-hall': () => import('@/views/_business/service-hall/index.vue'),
+  'service_hall': () => import('@/views/_business/service-hall/index.vue'),
+  'service-center': () => import('@/views/_business/service-center/index.vue'),
+  'service_center': () => import('@/views/_business/service-center/index.vue'),
+  'service-items': () => import('@/views/_business/service-items/index.vue'),
+  'service_items': () => import('@/views/_business/service-items/index.vue'),
+  'affair-progress': () => import('@/views/_business/affair-progress/index.vue'),
+  'affair_progress': () => import('@/views/_business/affair-progress/index.vue'),
+  'icon-generator': () => import('@/views/_business/icon-generator/index.vue'),
+  'icon_generator': () => import('@/views/_business/icon-generator/index.vue'),
+
+  // === 20260822-协同任务管理系统（/collab-task，规划见 docs/20260822-协同任务管理系统功能规划.md） ===
+  // customRoutes 中注册了 /collab-task 六大模块，视图统一在此登记（与 customRoutes 的
+  // component: 'view.collab-task_xxx' 一一对应），避免被 elegant-router 自动扫描覆盖。
+  'collab-task_dashboard_personal': () => import('@/views/collab-task/dashboard/personal/index.vue'),
+  'collab-task_dashboard_manager': () => import('@/views/collab-task/dashboard/manager/index.vue'),
+  'collab-task_dashboard_global': () => import('@/views/collab-task/dashboard/global/index.vue'),
+  'collab-task_lifecycle_create': () => import('@/views/collab-task/lifecycle/create/index.vue'),
+  'collab-task_lifecycle_structure': () => import('@/views/collab-task/lifecycle/structure/index.vue'),
+  'collab-task_lifecycle_assign': () => import('@/views/collab-task/lifecycle/assign/index.vue'),
+  'collab-task_lifecycle_update': () => import('@/views/collab-task/lifecycle/update/index.vue'),
+  'collab-task_lifecycle_audit': () => import('@/views/collab-task/lifecycle/audit/index.vue'),
+  'collab-task_lifecycle_status': () => import('@/views/collab-task/lifecycle/status/index.vue'),
+  'collab-task_views_gantt': () => import('@/views/collab-task/views/gantt/index.vue'),
+  'collab-task_views_mindmap': () => import('@/views/collab-task/views/mindmap/index.vue'),
+  'collab-task_views_chart': () => import('@/views/collab-task/views/chart/index.vue'),
+  'collab-task_views_kanban': () => import('@/views/collab-task/views/kanban/index.vue'),
+  'collab-task_views_list': () => import('@/views/collab-task/views/list/index.vue'),
+  'collab-task_views_calendar': () => import('@/views/collab-task/views/calendar/index.vue'),
+  'collab-task_collab_collab': () => import('@/views/collab-task/collab/collab/index.vue'),
+  'collab-task_collab_share': () => import('@/views/collab-task/collab/share/index.vue'),
+  'collab-task_collab_files': () => import('@/views/collab-task/collab/files/index.vue'),
+  'collab-task_collab_report': () => import('@/views/collab-task/collab/report/index.vue'),
+  'collab-task_collab_notify': () => import('@/views/collab-task/collab/notify/index.vue'),
+  'collab-task_monitor_view': () => import('@/views/collab-task/monitor/view/index.vue'),
+  'collab-task_monitor_ops': () => import('@/views/collab-task/monitor/ops/index.vue'),
+  'collab-task_monitor_query': () => import('@/views/collab-task/monitor/query/index.vue'),
+  'collab-task_monitor_logs': () => import('@/views/collab-task/monitor/logs/index.vue'),
+  'collab-task_monitor_risk': () => import('@/views/collab-task/monitor/risk/index.vue'),
+  'collab-task_report_report': () => import('@/views/collab-task/report/report/index.vue'),
+  'collab-task_report_detail-table': () => import('@/views/collab-task/report/detail-table/index.vue'),
+  'collab-task_report_custom': () => import('@/views/collab-task/report/custom/index.vue'),
+  'collab-task_report_detail': () => import('@/views/collab-task/report/detail/index.vue'),
+
+  // === 20260823-信息文章发布平台（/info/*，见 docs/信息文章发布平台-需求分析与实施计划.md §8） ===
+  // routes/index.ts dynamicConstantRoutes 已注册 /info/system 等 8 条 constant 路由，
+  // 其中 info_system/info_my/info_special/info_video 已被 elegant 自动扫描写进 imports.ts；
+  // 以下三个 view key（详情/编辑/专题详情）由文件/参数路由触发，手工登记避免
+  // transform 抛 "View component not found" 导致整条路由被丢弃（同 20260809 修复逻辑）。
+  'info_article_detail': () => import('@/views/info/article/detail.vue'),
+  'info_article_editor': () => import('@/views/info/article/editor.vue'),
+  'info_special_detail': () => import('@/views/info/special/detail.vue')
+};
+

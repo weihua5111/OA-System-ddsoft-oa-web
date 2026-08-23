@@ -1,0 +1,63 @@
+<script setup lang="ts">
+/**
+ * 轮播图名称编辑弹窗
+ */
+import { ref, watch } from 'vue'
+import { NModal, NInput, NSpace, NButton } from 'naive-ui'
+
+const props = defineProps<{
+  visible: boolean
+  name: string
+}>()
+
+const emit = defineEmits<{
+  (e: 'update:visible', value: boolean): void
+  (e: 'confirm', name: string): void
+}>()
+
+const localName = ref('')
+
+watch(() => props.visible, (val) => {
+  if (val) {
+    localName.value = props.name
+  }
+})
+
+function handleConfirm() {
+  const trimmed = localName.value.trim()
+  if (!trimmed) return
+  emit('confirm', trimmed)
+}
+
+function handleCancel() {
+  emit('update:visible', false)
+}
+</script>
+
+<template>
+  <NModal
+    :show="visible"
+    preset="card"
+    title="编辑轮播图名称"
+    :width="400"
+    :mask-closable="false"
+    @update:show="(val) => emit('update:visible', val)"
+  >
+    <NInput
+      v-model:value="localName"
+      placeholder="请输入轮播图名称"
+      maxlength="50"
+      show-count
+      @keyup.enter="handleConfirm"
+    />
+
+    <template #footer>
+      <NSpace justify="end">
+        <NButton @click="handleCancel">取消</NButton>
+        <NButton type="primary" @click="handleConfirm" :disabled="!localName.trim()">
+          确定
+        </NButton>
+      </NSpace>
+    </template>
+  </NModal>
+</template>

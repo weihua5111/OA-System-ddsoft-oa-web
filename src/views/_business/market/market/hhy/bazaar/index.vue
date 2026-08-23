@@ -1,0 +1,256 @@
+<template>
+  <div class="bazaar-container">
+    <!-- 顶部搜索 -->
+    <n-card class="search-card" :bordered="false">
+      <n-input-group>
+        <n-input
+          v-model:value="searchKeyword"
+          placeholder="搜索应用名称、分类..."
+          clearable
+          @keyup.enter="handleSearch"
+        />
+        <n-button type="primary" @click="handleSearch">
+          <template #icon><n-icon><SearchIcon /></n-icon></template>
+          搜索
+        </n-button>
+      </n-input-group>
+
+      <!-- 分类标签 -->
+      <div class="category-tags">
+        <n-tag
+          v-for="cat in categoryList"
+          :key="cat.value"
+          :type="selectedCategories.includes(cat.value) ? 'primary' : 'default'"
+          checkable
+          @update:checked="handleCategoryChange(cat.value)"
+        >
+          {{ cat.label }}
+        </n-tag>
+      </div>
+    </n-card>
+
+    <!-- 应用卡片网格 -->
+    <n-grid :cols="4" :x-gap="16" :y-gap="16" class="app-grid">
+      <n-gi v-for="app in appList" :key="app.id">
+        <n-card class="app-card" hoverable @click="goToDetail(app.id)">
+          <div class="app-icon">{{ app.icon }}</div>
+          <div class="app-name">{{ app.name }}</div>
+          <div class="app-summary">{{ app.summary }}</div>
+          <div class="app-meta">
+            <span class="app-rating">
+              <n-icon size="14" color="#f0a020"><StarIcon /></n-icon>
+              {{ app.rating }}
+            </span>
+            <span class="app-installs">{{ app.installCount }}次安装</span>
+          </div>
+          <div class="app-footer">
+            <n-tag :type="app.price === 0 ? 'success' : 'warning'" size="small">
+              {{ app.price === 0 ? '免费' : `¥${app.price}` }}
+            </n-tag>
+            <n-tag type="info" size="small">{{ app.category }}</n-tag>
+          </div>
+        </n-card>
+      </n-gi>
+    </n-grid>
+
+    <!-- 空状态 -->
+    <n-empty v-if="appList.length === 0" description="暂无应用" class="empty-state" />
+
+    <!-- 分页 -->
+    <div class="pagination-wrapper" v-if="appList.length > 0">
+      <n-pagination
+        v-model:page="pageNo"
+        :page-size="pageSize"
+        :item-count="totalCount"
+        show-quick-jumper
+        @update:page="handlePageChange"
+      />
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, reactive, onMounted } from 'vue';
+import { useRouter } from 'vue-router';
+import {
+  NCard, NInput, NInputGroup, NButton, NIcon, NGrid, NGi,
+  NTag, NPagination, NEmpty, useMessage
+} from 'naive-ui';
+;
+
+const router = useRouter();
+const message = useMessage();
+
+// Mock数据
+const mockApps = [
+  { id: 'a1', name: '企业CRM系统', icon: '📊', summary: '客户关系管理全流程解决方案', rating: 4.8, installCount: 1256, price: 0, category: '企业管理' },
+  { id: 'a2', name: '智能客服机器人', icon: '🤖', summary: 'AI驱动的7x24智能客服', rating: 4.6, installCount: 876, price: 299, category: '客户服务' },
+  { id: 'a3', name: '数据报表平台', icon: '📈', summary: '可视化数据分析报表工具', rating: 4.9, installCount: 2341, price: 0, category: '数据分析' },
+  { id: 'a4', name: '低代码开发平台', icon: '🛠️', summary: '拖拽式快速应用构建', rating: 4.7, installCount: 1893, price: 599, category: '开发工具' },
+  { id: 'a5', name: '人力资源管理系统', icon: '👥', summary: '一站式HR管理解决方案', rating: 4.5, installCount: 967, price: 0, category: '企业管理' },
+  { id: 'a6', name: '项目管理系统', icon: '📋', summary: '敏捷项目协作管理平台', rating: 4.7, installCount: 1543, price: 199, category: '项目管理' },
+  { id: 'a7', name: '财务报销系统', icon: '💰', summary: '智能财务报销管理', rating: 4.4, installCount: 789, price: 399, category: '财务管理' },
+  { id: 'a8', name: '知识库管理', icon: '📚', summary: '企业知识沉淀与分享', rating: 4.6, installCount: 1123, price: 0, category: '知识管理' },
+];
+
+const categoryList = [
+  { label: '全部', value: 'all' },
+  { label: '企业管理', value: '企业管理' },
+  { label: '客户服务', value: '客户服务' },
+  { label: '数据分析', value: '数据分析' },
+  { label: '开发工具', value: '开发工具' },
+  { label: '项目管理', value: '项目管理' },
+  { label: '财务管理', value: '财务管理' },
+  { label: '知识管理', value: '知识管理' },
+];
+
+const searchKeyword = ref('');
+const selectedCategories = ref<string[]>([]);
+const pageNo = ref(1);
+const pageSize = ref(8);
+const totalCount = ref(0);
+const appList = ref<any[]>([]);
+
+const loadAppList = () => {
+  let filtered = [...mockApps];
+
+  if (searchKeyword.value) {
+    const keyword = searchKeyword.value.toLowerCase();
+    filtered = filtered.filter(app =>
+      app.name.toLowerCase().includes(keyword) ||
+      app.summary.toLowerCase().includes(keyword)
+    );
+  }
+
+  if (selectedCategories.value.length > 0) {
+    filtered = filtered.filter(app => selectedCategories.value.includes(app.category));
+  }
+
+  totalCount.value = filtered.length;
+  const start = (pageNo.value - 1) * pageSize.value;
+  appList.value = filtered.slice(start, start + pageSize.value);
+};
+
+const handleSearch = () => {
+  pageNo.value = 1;
+  loadAppList();
+};
+
+const handleCategoryChange = (category: string) => {
+  if (category === 'all') {
+    selectedCategories.value = [];
+  } else {
+    const idx = selectedCategories.value.indexOf(category);
+    if (idx > -1) {
+      selectedCategories.value.splice(idx, 1);
+    } else {
+      selectedCategories.value.push(category);
+    }
+  }
+  pageNo.value = 1;
+  loadAppList();
+};
+
+const handlePageChange = (page: number) => {
+  pageNo.value = page;
+  loadAppList();
+};
+
+const goToDetail = (id: string) => {
+  router.push(`/market/hhy/bazaar/detail?id=${id}`);
+};
+
+onMounted(() => {
+  loadAppList();
+});
+</script>
+
+<style scoped>
+.bazaar-container {
+  padding: 20px;
+  background: #f5f5f5;
+  min-height: calc(100vh - 60px);
+}
+
+.search-card {
+  border-radius: 12px;
+  margin-bottom: 20px;
+}
+
+.category-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.app-grid {
+  margin-bottom: 20px;
+}
+
+.app-card {
+  border-radius: 12px;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.app-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 24px rgba(102, 126, 234, 0.2);
+}
+
+.app-icon {
+  font-size: 48px;
+  text-align: center;
+  margin-bottom: 12px;
+}
+
+.app-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 8px;
+  text-align: center;
+}
+
+.app-summary {
+  font-size: 12px;
+  color: #666;
+  margin-bottom: 12px;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  font-size: 12px;
+  color: #999;
+}
+
+.app-rating {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.app-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.empty-state {
+  margin: 60px 0;
+}
+
+.pagination-wrapper {
+  display: flex;
+  justify-content: center;
+  margin-top: 20px;
+}
+</style>

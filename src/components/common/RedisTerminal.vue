@@ -1,0 +1,306 @@
+<script setup lang="ts">
+/**
+ * Redis Web CLI 终端组件
+ *
+ * 基于 xterm.js + WebSocket 的浏览器端 Redis 命令行
+ * 连接后端 /ws-redis/cli WebSocket 端点
+ */
+import { ref, onMounted, onUnmounted, nextTick } from 'vue';
+import { Terminal } from '@xterm/xterm';
+import { FitAddon } from '@xterm/addon-fit';
+import { NButton, NIcon, NSpace, useMessage } from 'naive-ui';
+import {
+  RefreshOutline,
+  TrashOutline
+} from '@vicons/ionicons5';;;
+
+const props = defineProps<{
+  visible: boolean;
+}>();
+
+const emit = defineEmits<{
+  (e: 'close'): void;
+}>();
+
+const message = useMessage();
+const terminalRef = ref<HTMLDivElement | null>(null);
+const wsStatus = ref<'connecting' | 'connected' | 'disconnected' | 'error'>('disconnected');
+let terminal: Terminal | null = null;
+let fitAddon: FitAddon | null = null;
+let ws: WebSocket | null = null;
+let wsUrl = '';
+
+// 输入缓冲（支持多行命令）
+let inputBuffer = '';
+let isConnected = false;
+
+function getWsUrl(): string {
+  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const host = window.location.host;
+  return `${protocol}//${host}/ws-redis/cli`;
+}
+
+function initTerminal() {
+  terminal = new Terminal({
+    cursorBlink: true,
+    cursorStyle: 'bar',
+    fontSize: 13,
+    fontFamily: '"Cascadia Code", "Fira Code", "Consolas", monospace',
+    theme: {
+      background: '#1e1e1e',
+      foreground: '#d4d4d4',
+      cursor: '#ffffff',
+      cursorAccent: '#1e1e1e',
+      selectionBackground: '#264f78',
+      black: '#1e1e1e',
+      red: '#f44747',
+      green: '#6a9955',
+      yellow: '#dcdcaa',
+      blue: '#569cd6',
+      magenta: '#c586c0',
+      cyan: '#4ec9b0',
+      white: '#d4d4d4',
+      brightBlack: '#808080',
+      brightRed: '#f44747',
+      brightGreen: '#6a9955',
+      brightYellow: '#dcdcaa',
+      brightBlue: '#569cd6',
+      brightMagenta: '#c586c0',
+      brightCyan: '#4ec9b0',
+      brightWhite: '#ffffff'
+    },
+    scrollback: 5000,
+    allowTransparency: true
+  });
+
+  fitAddon = new FitAddon();
+  terminal.loadAddon(fitAddon);
+
+  terminal.onData((data) => {
+    if (!isConnected) return;
+
+    // 换行 / 回车 → 发送命令
+    if (data === '\r' || data === '\n') {
+      if (inputBuffer.trim()) {
+        ws?.send(inputBuffer.trim());
+        terminal?.write('\r\n');
+      } else {
+        terminal?.write('\r\n');
+      }
+      inputBuffer = '';
+      return;
+    }
+
+    // 退格
+    if (data === '\x7f') {
+      if (inputBuffer.length > 0) {
+        inputBuffer = inputBuffer.slice(0, -1);
+        terminal?.write('\b \b');
+      }
+      return;
+    }
+
+    // Ctrl+C
+    if (data === '\x03') {
+      inputBuffer = '';
+      terminal?.write('^C\r\n');
+      return;
+    }
+
+    // Ctrl+L 清屏
+    if (data === '\x0c') {
+      terminal?.clear();
+      terminal?.write('> ');
+      return;
+    }
+
+    // 普通字符
+    inputBuffer += data;
+    terminal?.write(data);
+  });
+
+  terminal.onResize(() => {
+    fitAddon?.fit();
+  });
+
+  nextTick(() => {
+    if (terminalRef.value) {
+      terminal.open(terminalRef.value);
+      fitAddon?.fit();
+      connectWebSocket();
+    }
+  });
+}
+
+function connectWebSocket() {
+  if (ws) {
+    ws.close();
+    ws = null;
+  }
+
+  wsStatus.value = 'connecting';
+  wsUrl = getWsUrl();
+
+  terminal?.write(`\x1b[36m[连接中...] ${wsUrl}\x1b[0m\r\n`);
+
+  try {
+    ws = new WebSocket(wsUrl);
+    ws.binaryType = 'arraybuffer';
+
+    ws.onopen = () => {
+      wsStatus.value = 'connected';
+      isConnected = true;
+    };
+
+    ws.onmessage = (event) => {
+      const text = typeof event.data === 'string' ? event.data : new TextDecoder().decode(event.data);
+      // xterm 支持直接写入带颜色的 ANSI 文本
+      terminal?.write(text);
+    };
+
+    ws.onclose = () => {
+      wsStatus.value = 'disconnected';
+      isConnected = false;
+      terminal?.write('\r\n\x1b[33m[连接已断开，刷新页面重新连接]\x1b[0m\r\n');
+    };
+
+    ws.onerror = () => {
+      wsStatus.value = 'error';
+      isConnected = false;
+      terminal?.write('\r\n\x1b[31m[连接错误，请检查后端服务]\x1b[0m\r\n');
+    };
+  } catch (e) {
+    wsStatus.value = 'error';
+    terminal?.write(`\r\n\x1b[31m[WebSocket 创建失败: ${e}]\x1b[0m\r\n`);
+  }
+}
+
+function reconnect() {
+  terminal?.clear();
+  connectWebSocket();
+}
+
+function clearTerminal() {
+  terminal?.clear();
+  terminal?.write('\x1b[36m[终端已清空]\x1b[0m\r\n');
+}
+
+onMounted(() => {
+  initTerminal();
+});
+
+onUnmounted(() => {
+  if (ws) {
+    ws.close();
+    ws = null;
+  }
+  if (terminal) {
+    terminal.dispose();
+    terminal = null;
+  }
+});
+</script>
+
+<template>
+  <div class="redis-terminal">
+    <!-- 工具栏 -->
+    <div class="terminal-toolbar">
+      <NSpace align="center">
+        <span class="toolbar-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" style="vertical-align: middle; margin-right: 4px">
+            <path d="M4 17l6-6-6-6M12 19h8" stroke="#52c41a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Redis Web CLI
+        </span>
+        <span :class="['ws-badge', wsStatus]">
+          {{ wsStatus === 'connected' ? '已连接' : wsStatus === 'connecting' ? '连接中...' : wsStatus === 'error' ? '错误' : '未连接' }}
+        </span>
+      </NSpace>
+      <NSpace>
+        <NButton size="tiny" :disabled="wsStatus === 'connected'" @click="connectWebSocket">
+          <template #icon><NIcon><RefreshOutline /></NIcon></template>
+          重连
+        </NButton>
+        <NButton size="tiny" @click="clearTerminal">
+          <template #icon><NIcon><TrashOutline /></NIcon></template>
+          清屏
+        </NButton>
+      </NSpace>
+    </div>
+
+    <!-- 终端区域 -->
+    <div ref="terminalRef" class="terminal-container" />
+  </div>
+</template>
+
+<style>
+@import '@xterm/xterm/css/xterm.css';
+</style>
+
+<style scoped>
+.redis-terminal {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: #1e1e1e;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.terminal-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: #252526;
+  border-bottom: 1px solid #3c3c3c;
+}
+
+.toolbar-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #d4d4d4;
+}
+
+.ws-badge {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-weight: 500;
+}
+
+.ws-badge.connected {
+  background: rgba(82, 196, 26, 0.2);
+  color: #52c41a;
+}
+
+.ws-badge.connecting {
+  background: rgba(24, 144, 255, 0.2);
+  color: #1890ff;
+}
+
+.ws-badge.disconnected,
+.ws-badge.error {
+  background: rgba(255, 77, 79, 0.2);
+  color: #ff4d4f;
+}
+
+.terminal-container {
+  flex: 1;
+  padding: 8px;
+  overflow: hidden;
+  min-height: 300px;
+}
+
+.terminal-container :deep(.xterm) {
+  height: 100%;
+}
+
+.terminal-container :deep(.xterm-viewport) {
+  overflow-y: auto !important;
+}
+
+.terminal-container :deep(.n-button) {
+  color: #d4d4d4 !important;
+}
+</style>

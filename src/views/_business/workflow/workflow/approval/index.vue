@@ -1,0 +1,907 @@
+<script setup lang="ts">
+/**
+ * 流程审批 - 待办审批列表页面
+ * 对应旧系统前端 tableFlowDataTabs.vue
+ * 
+ * 20260522-对齐说明:
+ * 1. 5个Tab: 待我审批、我的申请、抄送我的、我已办理、全部
+ * 2. 左侧分类树（20260625-添加，与task页面对齐）
+ * 3. 筛选表单（关键词、时间范围、分类）
+ * 4. 审批数据表格
+ * 5. 快捷操作（查看详情、催办等）
+ * 6. 调用新接口 getUserTaskNum 获取Tab角标统计（基于 formId 过滤）
+ * 7. 异常处理对齐 FormDesignResponseInfoUtils 错误码体系
+ */
+import { defineOptions } from 'vue';
+import { useRouter } from 'vue-router';
+import { reactive, ref, computed, onMounted, h } from 'vue';
+import {
+  NCard,
+  NTabs,
+  NTabPane,
+  NDataTable,
+  NButton,
+  NInput,
+  NDatePicker,
+  NSpace,
+  NTag,
+  NEmpty,
+  NTree,
+  NSpin,
+  NIcon,
+  useMessage,
+  useDialog,
+  type DataTableColumns,
+  type TreeOption
+} from 'naive-ui';
+import {
+  EyeOutlined,
+  UndoOutlined,
+  BellOutlined,
+  ClockCircleOutlined
+} from '@vicons/antd';
+import { $t } from '@/locales';
+import { fetchTodoList,
+  fetchDoneList,
+  fetchMyApplyList,
+  fetchCCList,
+  fetchAllList,
+  fetchUrgent,
+  fetchGetUserTaskNum,
+  type FlowApprovalData
+} from '@/service/api/workflow/tableFlowData';
+import { fetchMySentCcList, fetchWithdrawProcess } from '@/service/api/workflow/task';
+import { fetchCategoryInstTree, fetchApprovalCounts } from '@/service/api/workflow';
+import type { FlowCategory } from '@/service/api/workflow/types';
+import { useAuthStore } from '@/store/modules/auth';
+import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
+
+defineOptions({ name: 'WorkflowApprovalIndex' });
+
+const router = useRouter();
+const message = useMessage();
+const dialog = useDialog();
+const authStore = useAuthStore();
+
+// ==================== 状态 ====================
+const isMounted = ref(false);
+const activeTab = ref<string>('todo');
+const loading = ref(false);
+const treeLoading = ref(false);
+const tableData = ref<FlowApprovalData[]>([]);
+const pagination = reactive({
+  page: 1,
+  pageSize: 20,
+  showSizePicker: true,
+  pageSizes: [10, 20, 50, 100],
+  onChange: (page: number) => {
+    pagination.page = page;
+    loadData();
+  },
+  onUpdatePageSize: (size: number) => {
+    pagination.pageSize = size;
+    pagination.page = 1;
+    loadData();
+  }
+});
+const total = ref(0);
+
+// 20260522-对齐旧系统：统计数量（基于 formId 过滤）
+const taskCounts = ref({
+  todoCount: 0,
+  doneCount: 0,
+  myApplyCount: 0,
+  myApplyRunningCount: 0, // 20260803-新增：我申请的运行中实例数（用于【我的申请】tab角标）
+  doneRunningCount: 0, // 20260803-新增：我已办理中运行中的实例数（用于【我已办理】tab角标）
+  ccCount: 0,
+  myCcCount: 0,
+  // 20260804-新增：抄送相关 / 全部 三个 tab 的"运行中"实例数
+  ccRunningCount: 0, // 抄送我的中运行中的实例数
+  myCcRunningCount: 0, // 我抄送的中运行中的实例数
+  allRunningCount: 0, // 全部 tab 运行中实例数合集
+  allCount: 0
+});
+
+// 20260625-添加：分类树
+const categoryTree = ref<FlowCategory[]>([]);
+const expandedKeys = ref<string[]>([]);
+const selectedCategoryId = ref<string | null>(null);
+
+// 筛选条件（20260522-对齐旧系统：添加 formId 过滤）
+const searchForm = reactive({
+  keyword: '',
+  startDateFrom: null as number | null,
+  startDateTo: null as number | null,
+  formId: null as number | null
+});
+
+/**
+ * 判断当前用户是否是该任务的待办人（主办人或经办人）
+ * @param row 流程审批数据行
+ * @returns true 表示当前用户是待办人，可以显示"办理/加签/委托"按钮
+ *
+ * 说明：
+ * - 待办(Todo)列表：本身都是当前用户需要处理的任务，应返回 true
+ * - 已办(Done)列表：当前用户已处理过；本流程若再次轮回到当前用户（如驳回后重审）也可能为 true
+ * - 我的申请(MyApply)列表：当前用户发起的流程；只有再次轮到发起人办理时才为 true
+ * - 抄送(CC)列表：抄送给当前用户的流程；抄送人不参与审批，通常为 false
+ * - 全部(All)列表：综合上述所有 Tab 的并集
+ *
+ * 该函数同时控制【操作列】中"办理""加签""委托"三个按钮的显隐：
+ *   - isHandler=true  → 显示 办理/加签/委托 + 收回/催办/查看
+ *   - isHandler=false → 只显示 收回/催办/查看
+ * 其余按钮（收回/催办/查看）与是否本人待办无关，原样显示。
+ *
+ * 20260801-修复：移除对 row.userName 的判定。
+ *   原因：userName 字段在「我的申请」「全部」路由里存的是【流程发起人/starter】，不是待办人。
+ *   比如 admin 自己发起的流程已结束(status=3)，这条 row.userName='1' 等于 currentUserId='1'，
+ *   旧逻辑会判定为 isHandler=true，错误地渲染"办理/加签/委托"按钮（用户截图反馈）。
+ *   申请人/发起人 ≠ 当前任务的待办人，必须剔除该分支。
+ *   只保留 approvalUserId（主办人）和 currentHandler（经办人）两个真正的"待办人"字段。
+ */
+function isCurrentUserHandler(row: FlowApprovalData): boolean {
+  const currentUserId = authStore.userInfo?.user?.userId;
+  if (!currentUserId) return false;
+
+  // 1) 主办人 approvalUserId（fe_wf_step_sign_user.user_type=1 的 user_id）
+  if (row.approvalUserId && String(row.approvalUserId) === String(currentUserId)) {
+    return true;
+  }
+  // 2) 经办人 currentHandler（fe_wf_step_sign_user.user_type=2 的 user_id，后端 curhandler 拼好回填）
+  if (row.currentHandler && String(row.currentHandler) === String(currentUserId)) {
+    return true;
+  }
+
+  return false;
+}
+
+// ==================== 表格列定义 ====================
+const columns = computed<DataTableColumns<FlowApprovalData>>(() => [
+  {
+    title: '序号',
+    key: 'index',
+    width: 60,
+    render: (_row, index) => {
+      return (pagination.page - 1) * pagination.pageSize + index + 1;
+    }
+  },
+  {
+    /**
+     * 20260723-兜底：业务标题通常来自 inst_info.process_name/name。
+     * 旧数据/某些流程定义缺 process_name 只填了 name("55"那种)，
+     * 这里把 name / instName / processName / title 全列兜底，避免显示 -。
+     */
+    title: '业务标题',
+    key: 'businessTitle',
+    minWidth: 200,
+    ellipsis: { tooltip: true },
+    render: (row) => row.businessTitle || row.title || row.instName || row.processName || row.name || '-'
+  },
+  {
+    title: '流水号',
+    key: 'businessKey',
+    width: 150,
+    ellipsis: { tooltip: true },
+    render: (row) => row.businessKey || row.sn || '-'
+  },
+  {
+    title: '当前办理人',
+    key: 'currentHandler',
+    width: 140,
+    ellipsis: { tooltip: true },
+    /**
+     * 20260801-修复：流程已结束（status=3/9/99 或 isEnd=1）时**没有"当前办理人"**，
+     * 直接显示 "—"，不做任何兜底。
+     *
+     * 旧实现的 bug:
+     *   - 兜底链 currentHandler → curhandler → userName → approvalUserName → userId
+     *   - row.userName 是 inst_info.starter（流程发起人），不是当前办理人
+     *   - 流程已结束时，前端把"发起人 admin" 当成了"当前办理人"渲染，造成"已结束还显示有办理人"。
+     *
+     * 修法：
+     *   - 命中 isEnd=1 或 status=3/9/99 → 直接 "—"
+     *   - 否则按 currentHandler → curhandler 顺序取（这些才是真正的"当前办理人"字段）
+     *   - 仍为空 → "—"（不再兜底到 userName/starter——避免把发起人当成当前办理人）
+     */
+    render: (row) => {
+      const ended = row.isEnd === 1 ||
+        (typeof row.status === 'number' && (row.status === 3 || row.status === 9 || row.status === 99));
+      if (ended) return '-';
+      const handler = row.currentHandler || row.curhandler;
+      return (handler && String(handler).trim() !== '') ? handler : '-';
+    }
+  },
+  {
+    title: '步骤',
+    key: 'stepName',
+    width: 120,
+    ellipsis: { tooltip: true },
+    /**
+     * 20260723-兜底：步骤名 = 当前节点名称。后端在 TaskVO 里同时填充 curstep/currentStepName/stepName，
+     * 之前只读 stepName 有时为空；这里读多个兜底字段。
+     */
+    render: (row) => row.stepName || row.currentStepName || row.curstep || row.definitionName || '-'
+  },
+  {
+    /**
+     * 20260723-新增：业务类型 = 后端从 workflow_model.category_id 取的"业务分类"。
+     * 当前端读到的是分类 ID(数字/字符串)时直接显示；后续可以接字典转换显示中文名。
+     */
+    title: '业务类型',
+    key: 'businessType',
+    width: 120,
+    ellipsis: { tooltip: true },
+    render: (row) => row.businessType || row.business_type || '-'
+  },
+  {
+    title: '紧急程度',
+    key: 'urgency',
+    width: 100,
+    render: (row) => {
+      const urgencyMap: Record<string, { type: 'default' | 'warning' | 'error'; label: string }> = {
+        general: { type: 'default', label: '一般' },
+        urgent: { type: 'warning', label: '紧急' },
+        very_urgent: { type: 'error', label: '非常紧急' }
+      };
+      const config = urgencyMap[row.urgency as string] || urgencyMap.general;
+      return h(NTag, { type: config.type, size: 'small' }, () => config.label);
+    }
+  },
+  {
+    title: '审批状态',
+    key: 'approvalStatus',
+    width: 100,
+    render: (row) => {
+      /**
+       * 20260801-修复：审批状态列改为读"流程实例 status"（fe_wf_inst_info.status），
+       * 与 detail.vue / FormBody.vue / StepSelector.vue 的全项目约定一致：
+       *   1 = 进行中（运行/审批中）
+       *   2 = 已挂起（hold_up_status=1 时合并显示）
+       *   3 = 已完成
+       *   9 = 已退回 / 驳回
+       *   99 = 已作废 / 终止
+       *   缺失或 0 视为进行中
+       *
+       * 旧实现（错）: row.approvalStatus === dealStatus（step_sign_user 维度，0/1 待办/已办）。
+       * 旧实现造成的 bug:
+       *   - "我的申请" tab：流程已结束(status=3)，旧实现走 t.dealStatus ?? 0 兜底为 0 → 渲染"待审批"
+       *   - "全部" tab 同上
+       *   - 旧的 statusMap 把 3 翻译成"已委托"是另一个错（3 在项目里=已完成，不是已委托）
+       *
+       * 仍保留 row.approvalStatus 兜底：极少数老接口可能只给 dealStatus，此时映射为"待办/已办"。
+       */
+      const flowStatus = row.status;
+      let label: string;
+      let type: 'default' | 'success' | 'warning' | 'info' | 'error';
+
+      // 1) 优先用流程实例 status（fe_wf_inst_info.status）
+      if (flowStatus === 3 || row.isEnd === 1) {
+        label = '已完成';
+        type = 'success';
+      } else if (flowStatus === 9) {
+        label = '已退回';
+        type = 'warning';
+      } else if (flowStatus === 99) {
+        label = '已作废';
+        type = 'error';
+      } else if (flowStatus === 2 || row.holdUpStatus === 1) {
+        label = '已挂起';
+        type = 'info';
+      } else if (flowStatus === 1) {
+        label = '进行中';
+        type = 'warning';
+      } else if (flowStatus === undefined || flowStatus === null) {
+        // 2) 没有 inst_info.status 时，回退到 dealStatus（个人待办维度）
+        const ds = row.approvalStatus;
+        if (ds === 1) {
+          label = '已办';
+          type = 'success';
+        } else if (ds === 0 || ds === undefined || ds === null) {
+          label = '待办';
+          type = 'warning';
+        } else {
+          label = '进行中';
+          type = 'warning';
+        }
+      } else {
+        label = '进行中';
+        type = 'warning';
+      }
+
+      return h(NTag, { type, size: 'small' }, () => label);
+    }
+  },
+  {
+    title: '申请人',
+    key: 'userName',
+    width: 100,
+    ellipsis: { tooltip: true },
+    render: (row) => {
+      /**
+       * 20260723-修复：申请人必须是发起人，不能回退到当前待办人 userName。
+       * 业务规则（用户 9:25 明确指出）："申请人" = 流程发起人(inst_info.starter)，
+       * 不管这条待办是发到谁手上的，都要看发起人。
+       * 后端 enrichTasks 已经 join sys_user 写入 starterName / starter。
+       * 顺序：starterName -> starter -> '-'。
+       */
+      const u = row.starterName || row.starter || row.applicantLoginName || row.approvalUserName;
+      return u ? String(u) : '-';
+    }
+  },
+  {
+    title: '申请时间',
+    key: 'createTime',
+    width: 170,
+    ellipsis: { tooltip: true },
+    render: (row) => {
+      const v = row.createTime;
+      if (!v) return '-';
+      const d = new Date(v);
+      if (Number.isNaN(d.getTime())) return v;
+      const pad = (n: number) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+  },
+  {
+    title: '操作',
+    key: 'actions',
+    width: 400,
+    fixed: 'right',
+    render: (row) => {
+      const buttons = [];
+      // 是否当前用户是该流程的待办人（用于控制"办理/加签/委托"按钮显示）
+      const isHandler = isCurrentUserHandler(row);
+      /**
+       * 20260801-业务规则：流程已结束（status 3/9/99 或 isEnd=1）→ 不能催办、不能收回。
+       * 催办 / 收回都是"对未完成任务"的操作；流程已结束这些操作没业务意义，
+       * 点了后端也会报"流程已结束"或操作无效。
+       * 剩下的"查看"按钮对已结束流程仍要保留（要能查看详情）。
+       */
+      const isEnded = row.isEnd === 1 ||
+        (typeof row.status === 'number' && (row.status === 3 || row.status === 9 || row.status === 99));
+
+      /**
+       * 20260801-业务规则："办理"、"加签"、"委托"三个按钮【仅当当前用户是本流程的待办人】
+       * (即 isHandler === true) 时才渲染。其他按钮（收回、催办、查看）按 Tab 原语义显示。
+       *
+       * 设计动机：
+       *   1. 业务语义——只有真正"轮到当前用户办"的任务，办理 / 加签 / 委托才有意义；
+       *      其他 Tab（已办 / 我的申请 / 抄送我的 / 我抄送的 / 全部）若仍展示这三个按钮，
+       *      用户会误以为可以代他人审批，点了后端会报"你不是当前任务办理人"错误。
+       *   2. 一致性——所有 Tab 共用同一套规则，"是否本人待办"由 isCurrentUserHandler() 单一函数判定，
+       *      避免每个 case 重复判断逻辑（之前 todo / done case 完全不判断，是 bug）。
+       *   3. Tab 差异——todo Tab 本身就是当前用户待办，但保留 isHandler 判定作为兜底（数据越界时）。
+       *   4. 不影响——收回 / 催办 / 查看 与"是否本人待办"无关，原样保留。
+       */
+
+      // 根据不同 Tab 显示不同按钮
+      switch (activeTab.value) {
+        case 'todo':
+          // 待办：本人待办→办理/加签/委托/收回/催办/查看；非本人待办→只显示收回/催办/查看
+          if (isHandler) {
+            buttons.push(
+              h(NButton, { size: 'small', type: 'primary', onClick: () => handleView(row) }, () => '办理')
+            );
+            buttons.push(
+              h(NButton, { size: 'small', onClick: () => handleAddSign(row) }, () => '加签')
+            );
+            buttons.push(
+              h(NButton, { size: 'small', onClick: () => handleEntrust(row) }, () => '委托')
+            );
+          }
+          if (!isEnded) {
+            buttons.push(
+              h(NButton, { size: 'small', onClick: () => handleWithdraw(row) }, () => '收回')
+            );
+          }
+          if (!isEnded) {
+            buttons.push(
+              h(NButton, { size: 'small', onClick: () => handleUrge(row) }, () => '催办')
+            );
+          }
+          buttons.push(
+            h(NButton, { size: 'small', onClick: () => handleView(row) }, () => '查看')
+          );
+          break;
+
+        case 'done':
+          // 已办：已处理过的任务，不再显示加签/委托（只有待办人才有权操作）
+          // 只显示收回/催办/查看；本人再次待办时才显示办理按钮
+          if (isHandler) {
+            buttons.push(
+              h(NButton, { size: 'small', type: 'primary', onClick: () => handleView(row) }, () => '办理')
+            );
+          }
+          if (!isEnded) {
+            buttons.push(
+              h(NButton, { size: 'small', onClick: () => handleWithdraw(row) }, () => '收回')
+            );
+          }
+          if (!isEnded) {
+            buttons.push(
+              h(NButton, { size: 'small', onClick: () => handleUrge(row) }, () => '催办')
+            );
+          }
+          buttons.push(
+            h(NButton, { size: 'small', onClick: () => handleView(row) }, () => '查看')
+          );
+          break;
+
+        case 'myApply':
+        case 'myCc':
+        case 'cc':
+        case 'all':
+        default:
+          // 我的申请 / 我抄送的 / 抄送我的 / 全部：
+          // 本人待办→办理/加签/委托/收回/催办/查看；非本人待办→只显示收回/催办/查看
+          if (isHandler) {
+            buttons.push(
+              h(NButton, { size: 'small', type: 'primary', onClick: () => handleView(row) }, () => '办理')
+            );
+            buttons.push(
+              h(NButton, { size: 'small', onClick: () => handleAddSign(row) }, () => '加签')
+            );
+            buttons.push(
+              h(NButton, { size: 'small', onClick: () => handleEntrust(row) }, () => '委托')
+            );
+          }
+          if (!isEnded) {
+            buttons.push(
+              h(NButton, { size: 'small', onClick: () => handleWithdraw(row) }, () => '收回')
+            );
+          }
+          if (!isEnded) {
+            buttons.push(
+              h(NButton, { size: 'small', onClick: () => handleUrge(row) }, () => '催办')
+            );
+          }
+          buttons.push(
+            h(NButton, { size: 'small', onClick: () => handleView(row) }, () => '查看')
+          );
+          break;
+      }
+
+      return h(NSpace, { size: 'small' }, () => buttons);
+    }
+  }
+]);
+
+// 20260625-添加：分类树计算属性
+const treeDataWithCount = computed(() => {
+  const addCount = (nodes: FlowCategory[]): TreeOption[] => {
+    return nodes
+      .filter(node => Boolean(node?.id) && Boolean(node?.name))
+      .map(node => {
+        /**
+         * 20260801-修复：左侧树节点右侧的角标显示。
+         * 后端 /workflow/category/instTree 实际写入节点的是 count 字段（不是 todoCount），
+         * 旧实现 node.todoCount 永远 undefined，导致角标 N 永远不显示。
+         * 兜底顺序：node.count → node.todoCount → 0。
+         * 注：后端 countInstByCategory() 的统计口径本身也有 bug（每个分类填同一个全局总数），
+         *      这是另一个独立的修复点，等用户确认是否一起修。
+         */
+        const c = (node as any).count ?? node.todoCount ?? 0;
+        const n = typeof c === 'number' ? c : Number(c) || 0;
+        return {
+          key: String(node.id),
+          label: node.name + (n > 0 ? ` (${n})` : ''),
+          isLeaf: !node.children || node.children.length === 0,
+          children: node.children ? addCount(node.children) : undefined
+        };
+      });
+  };
+  return addCount(categoryTree.value);
+});
+
+const hasCategoryTreeData = computed(() => treeDataWithCount.value.length > 0);
+
+// ==================== 方法 ====================
+
+/** 加载分类树 */
+async function loadCategoryTree() {
+  treeLoading.value = true;
+  try {
+    const res = await fetchCategoryInstTree({ me: 'true' });
+    categoryTree.value = res.data || [];
+  } catch {
+    message.error($t("workflow.fail"));
+  } finally {
+    treeLoading.value = false;
+  }
+}
+
+/** 分类树选择 */
+function handleTreeSelect(keys: string[], option: TreeOption[]) {
+  selectedCategoryId.value = keys[0] || null;
+  pagination.page = 1;
+  loadData();
+}
+
+/** 加载数据 */
+async function loadData() {
+  loading.value = true;
+  try {
+    let res: FlowApprovalData[];
+
+    switch (activeTab.value) {
+      case 'todo':
+        res = await fetchTodoList(searchForm.keyword);
+        break;
+      case 'done':
+        res = await fetchDoneList(searchForm.keyword);
+        break;
+      case 'myApply':
+        res = await fetchMyApplyList(searchForm.keyword);
+        break;
+      case 'cc':
+        res = await fetchCCList(searchForm.keyword);
+        break;
+      case 'myCc': {
+        const result = await fetchMySentCcList({ keyword: searchForm.keyword });
+        res = result?.list || [];
+        total.value = result?.total || 0;
+        tableData.value = res;
+        return;
+      }
+      case 'all':
+        res = await fetchAllList(searchForm.keyword);
+        break;
+      default:
+        res = [];
+    }
+
+    tableData.value = res || [];
+    total.value = tableData.value.length;
+
+    // 更新统计数量
+    updateCounts();
+  } catch {
+    message.error('加载数据失败');
+  } finally {
+    loading.value = false;
+  }
+}
+
+/** 
+ * 20260522-对齐旧系统：更新统计数量
+ * 调用新接口 getUserTaskNum，基于 formId 过滤
+ * 对齐旧系统 /admin/tableData/getUserTaskNum
+ */
+async function updateCounts() {
+  try {
+    if (!searchForm.formId) {
+      // 20260801-性能优化：直接调批量计数接口，1 次请求替代 6 次全量列表拉取。
+      // 20260804-关键修复：必须传 userId，否则后端按 null 过滤 → 全 0 → 角标全不显示
+      // 20260804-关键修复2：request<T>() 包装后返回值是 { data, error, response } 整体，
+      //                   真实业务数据在 result.data，必须 .data 之后再取字段
+      // 20260804-关键修复3：authStore.userInfo 的结构是 { user: { userId, ... } }，
+      //                   真实 userId 在 .user.userId
+      // 20260804-最终策略：完全用后端 /counts 的 6 个数字字段，前端不二次拉列表。
+      //                   需求：角标 = 该 tab 列表中 status===1（进行中）的行数。
+      //                   由后端保证 6 个字段口径一致，前端只负责显示，避免闪烁。
+      const currentUserId = String(authStore.userInfo?.user?.userId ?? '');
+      const wrapper = await fetchApprovalCounts(currentUserId || undefined);
+      const result = wrapper?.data || {};
+      taskCounts.value = {
+        todoCount: result.todoCount || 0,
+        doneCount: result.doneCount || 0,
+        myApplyCount: result.myApplyCount || 0,
+        myApplyRunningCount: result.myApplyRunningCount || 0, // 保留备用
+        doneRunningCount: result.doneRunningCount || 0, // 保留备用
+        ccCount: result.ccCount || 0,
+        myCcCount: result.myCcCount || 0,
+        ccRunningCount: result.ccRunningCount || 0, // 保留备用
+        myCcRunningCount: result.myCcRunningCount || 0, // 保留备用
+        allRunningCount: result.allRunningCount || 0,
+        allCount: result.allCount || 0
+      };
+    } else {
+      // 20260804-改为调 /workflow/task/counts/formId（新接口），返回 6 路运行中实例数
+      const wrapper = await fetchGetUserTaskNum(searchForm.formId, 1);
+      const result = wrapper?.data || {};
+      taskCounts.value = {
+        todoCount: result.todoCount || 0,
+        doneCount: result.doneCount || 0,
+        myApplyCount: result.myApplyCount || 0,
+        myApplyRunningCount: result.myApplyRunningCount || 0,
+        doneRunningCount: result.doneRunningCount || 0,
+        ccCount: result.ccCount || 0,
+        myCcCount: result.myCcCount || 0,
+        ccRunningCount: result.ccRunningCount || 0,
+        myCcRunningCount: result.myCcRunningCount || 0,
+        allRunningCount: result.allRunningCount || 0,
+        allCount: result.allCount || 0
+      };
+    }
+  } catch (error: any) {
+    // 20260804-打印完整请求信息，方便定位 backend 是否上线了新接口
+    const url = !searchForm.formId ? '/workflow/task/counts' : '/workflow/task/counts/formId';
+    const status = error?.response?.status;
+    const respBody = error?.response?.data;
+    console.groupCollapsed('%c[updateCounts] ❌ 请求失败', 'color:#fff;background:#ff4d4f;padding:2px 6px;border-radius:3px;font-weight:bold;');
+    console.error({
+      url,
+      params: { userId: authStore.userInfo.userId, formId: searchForm.formId },
+      status,
+      respBody,
+      message: error?.message
+    });
+    console.log('%c→ 这就是为什么角标全是 0：因为请求失败，taskCounts 没被更新', 'color:#ff4d4f;font-weight:bold;');
+    console.groupEnd();
+    // 20260804-未登录时静默，不弹错误（避免用户登录后看到这个错）
+    const detail = status ? `(${status})` : '(network)';
+    if (error?.message && !String(error.message).includes('Network Error') && status !== 'canceled') {
+      message.error(`统计角标失败 ${detail}: ${error?.message || ''}`);
+    }
+  }
+}
+
+/** Tab切换 */
+function handleTabChange(key: string) {
+  activeTab.value = key;
+  pagination.page = 1;
+  total.value = 0;
+  loadData();
+}
+
+/** 搜索 */
+function handleSearch() {
+  pagination.page = 1;
+  loadData();
+}
+
+/** 重置筛选（20260522-对齐旧系统：重置 formId） */
+function handleReset() {
+  searchForm.keyword = '';
+  searchForm.startDateFrom = null;
+  searchForm.startDateTo = null;
+  searchForm.formId = null;
+  pagination.page = 1;
+  loadData();
+  updateCounts();
+}
+
+/** 查看详情 - 无导航窗口打开 */
+function handleView(row: FlowApprovalData) {
+  const instanceId = row.instanceId || row.dataId;
+  const definitionId = (row as any).definitionId || '';
+  const isReadOnly = activeTab.value !== 'todo';
+  const query = new URLSearchParams({
+    instanceId,
+    procId: definitionId,
+    stepId: (row as any).stepId || '',
+    taskId: (row as any).taskId || ''
+  });
+  if (isReadOnly) query.set('view', 'true');
+  window.open(`${window.location.origin}/workflow/form-detail/${encodeURIComponent(instanceId)}/${encodeURIComponent(definitionId)}?${query}`, '_blank');
+}
+
+/** 催办 */
+async function handleUrge(row: FlowApprovalData) {
+  try {
+    await fetchUrgent(row.dataId, row.formId);
+    message.success('催办成功');
+  } catch {
+    message.error('催办失败');
+  }
+}
+
+/** 加签 - 无导航窗口打开 */
+function handleAddSign(row: FlowApprovalData) {
+  const instanceId = row.instanceId || row.dataId;
+  const definitionId = (row as any).definitionId || '';
+  const query = new URLSearchParams({
+    instanceId,
+    procId: definitionId,
+    stepId: (row as any).stepId || '',
+    taskId: (row as any).taskId || '',
+    action: 'addSign'
+  });
+  window.open(`${window.location.origin}/workflow/form-detail/${encodeURIComponent(instanceId)}/${encodeURIComponent(definitionId)}?${query}`, '_blank');
+}
+
+/** 委托 - 无导航窗口打开 */
+function handleEntrust(row: FlowApprovalData) {
+  const instanceId = row.instanceId || row.dataId;
+  const definitionId = (row as any).definitionId || '';
+  const query = new URLSearchParams({
+    instanceId,
+    procId: definitionId,
+    stepId: (row as any).stepId || '',
+    taskId: (row as any).taskId || '',
+    action: 'entrust'
+  });
+  window.open(`${window.location.origin}/workflow/form-detail/${encodeURIComponent(instanceId)}/${encodeURIComponent(definitionId)}?${query}`, '_blank');
+}
+
+/** 收回 - 撤回当前任务 */
+async function handleWithdraw(row: FlowApprovalData) {
+  try {
+    await dialog.warning({
+      title: '确认收回',
+      content: '确定要收回该任务吗？收回后任务将返回给您处理。',
+      positiveText: '确定',
+      negativeText: '取消',
+      onPositiveClick: async () => {
+        try {
+          const instanceId = row.instanceId || row.dataId;
+          await fetchWithdrawProcess({ instanceId });
+          message.success('收回成功');
+          loadData();
+        } catch {
+          message.error('收回失败');
+        }
+      }
+    });
+  } catch {
+    message.error('收回失败');
+  }
+}
+
+/** 刷新 */
+function handleRefresh() {
+  if (!isMounted.value) return;
+  loadData();
+  updateCounts();
+}
+
+// ==================== 生命周期 ====================
+onMounted(() => {
+  isMounted.value = true;
+  loadCategoryTree();
+  loadData();
+  updateCounts();
+});
+</script>
+
+<template>
+  <TableSiderLayout :sider-title="$t('workflow.category')">
+    <!-- 左侧分类树 -->
+    <template #sider>
+      <NSpin :show="treeLoading">
+        <NTree
+          v-if="hasCategoryTreeData"
+          v-model:expanded-keys="expandedKeys"
+          :data="treeDataWithCount"
+          :selected-keys="selectedCategoryId ? [selectedCategoryId] : []"
+          block-line
+          selectable
+          @update:selected-keys="handleTreeSelect"
+        />
+        <NEmpty
+          v-else-if="!treeLoading"
+          :description="$t('workflow.noCategoryData')"
+          class="py-8"
+        />
+      </NSpin>
+    </template>
+
+    <!-- 右侧主内容 -->
+    <NCard :bordered="false" class="h-full">
+      <!-- 顶部Tab + 筛选表单（同一行，顶部对齐） -->
+      <div class="flex items-start justify-between">
+        <!-- 左侧Tab -->
+        <NTabs
+          v-model:value="activeTab"
+          type="bar"
+          animated
+          class="pt-1"
+          @update:value="handleTabChange"
+        >
+          <NTabPane name="todo">
+            <template #tab>
+              <span class="flex items-center gap-1">
+                <span>待我办理</span>
+                <!-- 20260804-角标字段：todoCount 直接 = 该 tab 列表里 status=1（进行中）的行数 -->
+                <NTag v-if="taskCounts.todoCount > 0" size="small" :style="{ '--n-color': '#80ffac', '--n-color-modal': '#bbf7d0', '--n-border-color': '#22c55e', color: '#15803d' }">
+                  {{ taskCounts.todoCount }}
+                </NTag>
+              </span>
+            </template>
+          </NTabPane>
+          <NTabPane name="done">
+            <template #tab>
+              <span class="flex items-center gap-1">
+                <span>我已办理</span>
+                <!-- 20260804-角标字段：doneCount = 该 tab 列表里 status=1 的行数 -->
+                <NTag v-if="taskCounts.doneCount > 0" type="warning" size="small">
+                  {{ taskCounts.doneCount }}
+                </NTag>
+              </span>
+            </template>
+          </NTabPane>
+          <NTabPane name="myApply">
+            <template #tab>
+              <span class="flex items-center gap-1">
+                <span>我的申请</span>
+                <!-- 20260804-角标字段：myApplyCount = 该 tab 列表里 status=1 的行数 -->
+                <NTag v-if="taskCounts.myApplyCount > 0" type="info" size="small">
+                  {{ taskCounts.myApplyCount }}
+                </NTag>
+              </span>
+            </template>
+          </NTabPane>
+          <NTabPane name="cc">
+            <template #tab>
+              <span class="flex items-center gap-1">
+                <span>抄送我的</span>
+                <!-- 20260804-角标字段：ccCount = 该 tab 列表里 status=1 的行数 -->
+                <NTag v-if="taskCounts.ccCount > 0" type="warning" size="small">
+                  {{ taskCounts.ccCount }}
+                </NTag>
+              </span>
+            </template>
+          </NTabPane>
+          <NTabPane name="myCc">
+            <template #tab>
+              <span class="flex items-center gap-1">
+                <span>我抄送的</span>
+                <!-- 20260804-角标字段：myCcCount = 该 tab 列表里 status=1 的行数 -->
+                <NTag v-if="taskCounts.myCcCount > 0" type="success" size="small">
+                  {{ taskCounts.myCcCount }}
+                </NTag>
+              </span>
+            </template>
+          </NTabPane>
+          <NTabPane name="all">
+            <template #tab>
+              <span class="flex items-center gap-1">
+                <span>全部</span>
+                <!-- 20260804-角标字段：allRunningCount = 该 tab 列表里 status=1 的行数（5 路并集去重后） -->
+                <NTag v-if="taskCounts.allRunningCount > 0" type="warning" size="small">
+                  {{ taskCounts.allRunningCount }}
+                </NTag>
+              </span>
+            </template>
+          </NTabPane>
+        </NTabs>
+
+        <!-- 右侧搜索筛选 -->
+        <div class="flex items-center gap-3 mt-1" style="background: transparent;">
+          <NInput
+            v-model:value="searchForm.keyword"
+            placeholder="搜索业务标题/流水号"
+            clearable
+            style="width: 140px"
+            @keyup.enter="handleSearch"
+          />
+          <NDatePicker
+            v-model:value="searchForm.startDateFrom"
+            type="daterange"
+            clearable
+            style="width: 200px"
+            placeholder="日期范围"
+          />
+          <NButton type="primary" size="small" @click="handleSearch">
+            搜索
+          </NButton>
+          <NButton size="small" @click="handleReset">
+            重置
+          </NButton>
+        </div>
+      </div>
+
+      <!-- 数据表格 -->
+      <!-- 20260804-说明：表格滚动条已统一在 styles/css/global.css 里全局处理，
+           scroll-x 仍按列宽总和设置（>= 列宽总和 = 1460 + 留白 ≈ 1800）。
+           全局样式保证：外层 layout 不被表格撑大，滚动条只在表格内。 -->
+      <div class="mt-4">
+        <NDataTable
+          v-model:loading="loading"
+          :columns="columns"
+          :data="tableData"
+          :pagination="pagination"
+          :row-key="(row: FlowApprovalData) => row.id"
+          :scroll-x="1800"
+          striped
+        />
+
+        <NEmpty
+          v-if="!loading && tableData.length === 0"
+          description="暂无数据"
+          class="mt-8"
+        />
+      </div>
+    </NCard>
+  </TableSiderLayout>
+</template>

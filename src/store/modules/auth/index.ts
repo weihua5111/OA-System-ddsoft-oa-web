@@ -1,0 +1,549 @@
+/**
+ * 20260325-陈伟华-认证状态管理
+ * 功能：统一管理用户登录状态，同时支持本地登录和 SSO 统一登录
+ *
+ * 【统一登录机制】
+ * 1. 登录时同时写入两个存储：
+ *    - app 本地存储（localStg.set('token')）：本应用路由守卫和 API 请求使用
+ *    - SSO 统一存储（localStorage.setItem('sso_token')）：跨应用共享，其他应用可识别
+ * 2. 登出时同时清除两个存储，并向 SSO Center 发送登出通知
+ * 3. 跨应用/跨 Tab 检测：通过 storage 事件监听 sso_token 变化
+ *    - 其他应用登出时清除本应用状态
+ *    - 其他 Tab 登出时清除本 Tab 状态
+ *
+ * 【性能优化】
+ * - SSO 登录时 userInfo 已在回调 URL 中，直接写入 store，避免额外一次 API 请求
+ * - storage 事件监听使用标志位防止自身触发
+ * - 登出时先同步清除存储，再异步通知 SSO Center，避免阻塞
+ */
+
+import { computed, reactive, ref } from 'vue';
+import { useRoute } from 'vue-router';
+import { defineStore, getActivePinia } from 'pinia';
+import { useLoading } from '@sa/hooks';
+import { fetchGetUserInfo, fetchLogin, fetchLogout } from '@/service/api';
+import { fetchUpdateUserSettings } from '@/service/api/system/user';
+import { useRouterPush } from '@/hooks/common/router';
+import { localStg } from '@/utils/storage';
+import { SetupStoreId } from '@/enum';
+import { useRouteStore } from '../route';
+import { useTabStore } from '../tab';
+import useNoticeStore from '../notice';
+import { clearAuthStorage, getToken, setToken } from './shared';
+import { ssoLogout } from '@/utils/ssoApi';
+import { SSO_KEYS } from '@/utils/sso';
+
+// 20260325-陈伟华-【常量】SSO 统一登出通知 Key（用于跨 Tab 通知）
+// 说明：登出时写入时间戳，其他 Tab 监听到 storage 变化后对比时间戳判断是否为自身触发
+const SSO_LOGOUT_KEY = 'sso_logout_timestamp';
+
+// 20260325-陈伟华-【状态标志】是否正在执行登录（防止 storage 事件监听器在登录过程中误触发重置）
+let _isLoggingIn = false;
+
+export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
+  const route = useRoute();
+  // 20260325-陈伟华-【关键修复】useAuthStore() 在 defineStore 内部调用自身会导致循环引用
+  // 正确做法：直接通过 getActivePinia().state 访问，或者在 return 的方法中延迟获取
+  const routeStore = useRouteStore();
+  const tabStore = useTabStore();
+  const noticeStore = useNoticeStore();
+  const { toLogin, redirectFromLogin } = useRouterPush(false);
+  const { loading: loginLoading, startLoading, endLoading } = useLoading();
+
+  const token = ref(getToken());
+
+  const userInfo: Api.Auth.UserInfo = reactive({
+    user: undefined,
+    roles: [],
+    permissions: []
+  });
+
+  /** 20260325-陈伟华-是否为静态路由超级管理员 */
+  const isStaticSuper = computed(() => {
+    const { VITE_AUTH_ROUTE_MODE, VITE_STATIC_SUPER_ROLE } = import.meta.env;
+
+    return VITE_AUTH_ROUTE_MODE === 'static' && userInfo.roles.includes(VITE_STATIC_SUPER_ROLE);
+  });
+
+  /** 20260325-陈伟华-是否已登录（同时检查 app 本地 token 和 SSO 统一 token） */
+  const isLogin = computed(() => Boolean(token.value));
+
+  // 20260325-陈伟华-【跨 Tab 监听】监听其他 Tab 的存储变化，检测跨应用/跨 Tab 登出
+  // 说明：同一浏览器的不同 Tab 共享 localStorage，storage 事件只会在其他 Tab 触发
+  if (typeof window !== 'undefined') {
+    window.addEventListener('storage', (e: StorageEvent) => {
+      // 只监听 sso_token 的变化（SSO 统一登录的唯一标识）
+      // 其他 key 的变化（如 app 本地 token）不处理，避免误触发
+      if (e.key !== SSO_KEYS.TOKEN) return;
+
+      // _isLoggingIn=true 时为自身登录操作触发的 storage 变化，跳过
+      if (_isLoggingIn) return;
+
+      // 检测到 sso_token 被清除（其他应用/其他 Tab 登出）
+      if (e.newValue === null || e.newValue === '') {
+        console.log('[SSO] 检测到其他应用/其他 Tab 登出，清除本应用状态');
+        // 异步执行，不阻塞当前操作
+        handleForceLogout();
+      }
+    });
+  }
+
+  /**
+   * 20260325-陈伟华-强制登出（不调用任何 API，仅清除本地状态）
+   * 说明：用于其他应用/其他 Tab 触发登出时，本应用收到通知后执行
+   */
+  async function handleForceLogout() {
+    // 清除所有存储（包含 SSO 统一存储）
+    clearAuthStorage();
+
+    // 清除 Pinia store 状态
+    const pinia = getActivePinia();
+    if (pinia) {
+      const state = pinia.state.value[SetupStoreId.Auth] as Record<string, unknown> | undefined;
+      if (state) {
+        state.token = '';
+        (state.userInfo as Record<string, unknown>) = { user: undefined, roles: [], permissions: [] };
+      }
+    }
+
+    // 清除 Tab 相关状态
+    noticeStore.clearNotice();
+    tabStore.cacheTabs();
+    routeStore.resetStore();
+
+    // 跳转到登录页（仅当不在登录页时）
+    if (!route.meta.constant) {
+      await toLogin();
+    }
+  }
+
+  /**
+   * 20260325-陈伟华-重置认证状态
+   * 说明：主动登出时调用，同时清除 app 和 SSO 存储，并通知 SSO Center
+   */
+  async function resetStore() {
+    recordUserId();
+
+    // 20260325-陈伟华-【统一登出】写入登出时间戳，通知其他 Tab
+    localStorage.setItem(SSO_LOGOUT_KEY, String(Date.now()));
+
+    // 20260325-陈伟华-【统一登出】同时清除 app 本地存储和 SSO 统一存储
+    clearAuthStorage();
+
+    // 20260325-陈伟华-清除 Pinia store 状态
+    const pinia = getActivePinia();
+    if (pinia) {
+      const state = pinia.state.value[SetupStoreId.Auth] as Record<string, unknown> | undefined;
+      if (state) {
+        state.token = '';
+        (state.userInfo as Record<string, unknown>) = { user: undefined, roles: [], permissions: [] };
+      }
+    }
+
+    if (!route.meta.constant) {
+      await toLogin();
+    }
+
+    noticeStore.clearNotice();
+    tabStore.cacheTabs();
+    routeStore.resetStore();
+  }
+
+  /**
+   * 20260325-陈伟华-主动登出
+   * 说明：用户点击退出按钮时调用，同时清除本应用和 SSO 统一存储，并向 SSO Center 发送登出通知
+   */
+  async function logout() {
+    const currentToken = token.value || localStg.get('token') || localStorage.getItem(SSO_KEYS.TOKEN) || '';
+
+    // 20260325-陈伟华-【统一登出】写入登出时间戳（通知其他 Tab）
+    localStorage.setItem(SSO_LOGOUT_KEY, String(Date.now()));
+
+    // 20260325-陈伟华-【统一登出】立即清除存储（同步执行，确保其他 Tab 能立即感知）
+    clearAuthStorage();
+    localStg.remove('token');
+    localStg.remove('refreshToken');
+
+    // 20260325-陈伟华-异步通知 SSO Center（不阻塞本地登出流程）
+    // 即使请求失败，本地登出也已完成，用户体验不受影响
+    ssoLogout(currentToken).catch(err => {
+      console.warn('[SSO] 通知 SSO Center 登出失败（本地登出已成功）:', err);
+    });
+
+    // 清除 Pinia store 状态
+    const pinia = getActivePinia();
+    if (pinia) {
+      const state = pinia.state.value[SetupStoreId.Auth] as Record<string, unknown> | undefined;
+      if (state) {
+        state.token = '';
+        (state.userInfo as Record<string, unknown>) = { user: undefined, roles: [], permissions: [] };
+      }
+    }
+
+    // 清除 Tab 相关状态
+    noticeStore.clearNotice();
+    tabStore.cacheTabs();
+    routeStore.resetStore();
+
+    // 跳转到登录页
+    if (!route.meta.constant) {
+      await toLogin();
+    }
+  }
+
+  /** 20260325-陈伟华-记录上一次登录的用户 ID（用于 Tab 清理判断） */
+  function recordUserId() {
+    if (!userInfo.user?.userId) {
+      return;
+    }
+
+    localStg.set('lastLoginUserId', userInfo.user?.userId);
+  }
+
+  /**
+   * 20260325-陈伟华-检查是否需要清除 Tab（用户变更检测）
+   *
+   * @returns 是否已清除 Tab
+   */
+  function checkTabClear(): boolean {
+    if (!userInfo.user?.userId) {
+      return false;
+    }
+
+    const lastLoginUserId = localStg.get('lastLoginUserId');
+
+    if (!lastLoginUserId || lastLoginUserId !== userInfo.user?.userId) {
+      localStg.remove('globalTabs');
+      tabStore.clearTabs();
+
+      localStg.remove('lastLoginUserId');
+      return true;
+    }
+
+    localStg.remove('lastLoginUserId');
+    return false;
+  }
+
+  /**
+   * 20260325-陈伟华-本地登录（用户名密码）
+   * 说明：普通本地登录，同时保存到 app 本地存储（供本应用使用）和 SSO 统一存储（供其他应用识别）
+   *
+   * @param loginForm  登录表单
+   * @param redirect   登录后是否重定向（默认 true）
+   */
+  async function login(loginForm: Api.Auth.PwdLoginForm | Api.Auth.SocialLoginForm, redirect = true) {
+    startLoading();
+
+    const { VITE_APP_CLIENT_ID } = import.meta.env;
+
+    // 20260609-新增：获取浏览器和操作系统信息
+    const userAgent = navigator.userAgent;
+    let browser = 'Chrome';
+    let os = 'Windows';
+
+    if (userAgent.includes('Firefox')) {
+      browser = 'Firefox';
+    } else if (userAgent.includes('Edg')) {
+      browser = 'Edge';
+    } else if (userAgent.includes('Chrome')) {
+      browser = 'Chrome';
+    } else if (userAgent.includes('Safari') && !userAgent.includes('Chrome')) {
+      browser = 'Safari';
+    } else if (userAgent.includes('Opera') || userAgent.includes('OPR')) {
+      browser = 'Opera';
+    }
+
+    if (userAgent.includes('Windows')) {
+      os = 'Windows';
+    } else if (userAgent.includes('Mac OS X') || userAgent.includes('Macintosh')) {
+      os = 'macOS';
+    } else if (userAgent.includes('Linux')) {
+      os = 'Linux';
+    } else if (userAgent.includes('Android')) {
+      os = 'Android';
+    } else if (userAgent.includes('iPhone') || userAgent.includes('iPad')) {
+      os = 'iOS';
+    }
+
+    const loginData: Api.Auth.PwdLoginForm = {
+      ...loginForm,
+      tenantId: loginForm.tenantId ?? '000000',
+      clientId: VITE_APP_CLIENT_ID!,
+      grantType: loginForm.grantType ?? 'password',
+      browser,
+      os
+    };
+
+    const { data: loginToken, error } = await fetchLogin(loginData);
+
+    if (!error) {
+      // 20260325-陈伟华-【统一登录】本地登录也写入 SSO 统一存储，使其他应用也能识别已登录
+      _isLoggingIn = true;
+      const pass = await loginByTokenWithUserInfo(loginToken, undefined, 'ruoyi');
+      _isLoggingIn = false;
+
+      if (pass) {
+        // 20260823-修复：checkTabClear 只负责清理历史 Tab，不再影响 redirect 跳转。
+        // 原逻辑：首次登录或 lastLoginUserId 缺失时 isClear=true → needRedirect=false
+        // → 登录后永远跳首页，URL 上的 ?redirect=/xxx 被丢弃，导致
+        // /login?redirect=/about 登录后无法跳转到 /about。
+        checkTabClear();
+        const needRedirect = redirect;
+        // 20260609-修复：恢复 redirect 参数（从 pwd-login 保存）
+        const savedRedirect = sessionStorage.getItem('__login_redirect');
+        if (savedRedirect) {
+          sessionStorage.removeItem('__login_redirect');
+          // 将 redirect 参数加回 URL，以便 redirectFromLogin 能正确读取
+          window.history.replaceState({}, document.title, `${window.location.pathname}?redirect=${encodeURIComponent(savedRedirect)}`);
+        }
+        await redirectFromLogin(needRedirect);
+      }
+    } else {
+      resetStore();
+    }
+
+    endLoading();
+
+    return error ? Promise.reject(error) : Promise.resolve();
+  }
+
+  /**
+   * 20260325-陈伟华-通过 Token 登录（需调用 API 获取 userInfo）
+   * 说明：用于本地登录场景，会发起一次 API 请求获取用户信息
+   *
+   * @param loginToken 后端返回的登录 Token
+   */
+  async function loginByToken(loginToken: Api.Auth.LoginToken) {
+    setToken(loginToken.access_token!);
+    localStg.set('refreshToken', loginToken.refresh_token!);
+
+    const pass = await getUserInfo();
+
+    if (pass) {
+      token.value = loginToken.access_token!;
+
+      return true;
+    }
+
+    return false;
+  }
+
+  /**
+   * 20260325-陈伟华-【性能优化】通过 Token 登录（直接使用传入的 userInfo，无需额外 API 请求）
+   * 说明：用于 SSO 登录场景，userInfo 已从 SSO Center 回调 URL 中获取，直接写入 store
+   *       避免再发起一次 getUserInfo API 请求，减少网络开销和等待时间
+   *
+   * @param loginToken 后端返回的登录 Token
+   * @param userInfoFromSSO SSO Center 返回的用户信息（直接使用，不重复请求）
+   * @param backend  后台类型（用于 SSO 统一存储，可选）
+   */
+  async function loginByTokenWithUserInfo(
+    loginToken: Api.Auth.LoginToken,
+    userInfoFromSSO?: Api.System.User & { roles: string[] },
+    backend?: 'srjeeping' | 'ruoyi'
+  ) {
+    // 1. 20260328-陈伟华-统一写 token（三套 key 全部写入，兼容设计器）
+    setToken(loginToken.access_token!);
+    localStg.set('refreshToken', loginToken.refresh_token! || '');
+
+    // 2. SSO 统一存储：写入所有 key（token / user / backend / login_type / login_app_id）
+    if (loginToken.access_token) {
+      localStorage.setItem(SSO_KEYS.TOKEN, loginToken.access_token);
+
+      // 【20260325-陈伟华-修复】同时写入 sso_user/sso_backend/login_type/login_app_id
+      // 确保其他应用能完整识别登录状态（之前只写了 sso_token）
+      const userToSave = userInfoFromSSO || userInfo.user;
+      if (userToSave) {
+        const ssoUser = {
+          userId: userToSave.userId,
+          username: userToSave.username,
+          name: userToSave.name,
+          avatar: userToSave.avatar,
+          roles: Array.isArray(userInfo.roles) ? userInfo.roles : (userInfoFromSSO?.roles || [])
+        };
+        localStorage.setItem(SSO_KEYS.USER, JSON.stringify(ssoUser));
+        localStorage.setItem(SSO_KEYS.BACKEND, backend || 'srjeeping');
+        localStorage.setItem(SSO_KEYS.LOGIN_TYPE, 'local');
+        localStorage.setItem(SSO_KEYS.LOGIN_APP, import.meta.env.VITE_APP_ID || '');
+      }
+    }
+
+    // 3. 直接使用传入的 userInfo，避免重复 API 请求（SSO 回调场景）
+    if (userInfoFromSSO) {
+      const mappedInfo: Api.Auth.UserInfo = {
+        user: userInfoFromSSO as Api.System.User & { roles: Api.System.Role[] },
+        roles: userInfoFromSSO.roles || [],
+        permissions: (userInfoFromSSO as unknown as { perms?: string[] }).perms || []
+      };
+      Object.assign(userInfo, mappedInfo);
+      token.value = loginToken.access_token!;
+      return true;
+    }
+
+    // 4. 未传入 userInfo 时，回退到调用 API 获取（本地登录场景）
+    const pass = await getUserInfo();
+    if (pass) {
+      token.value = loginToken.access_token!;
+
+      // 【20260325-陈伟华-修复】本地登录也写入 sso_user，供其他应用感知
+      const u = userInfo.user;
+      if (u) {
+        const ssoUser = {
+          userId: u.userId,
+          username: u.username,
+          name: u.name,
+          avatar: u.avatar,
+          roles: userInfo.roles || []
+        };
+        localStorage.setItem(SSO_KEYS.USER, JSON.stringify(ssoUser));
+        localStorage.setItem(SSO_KEYS.BACKEND, 'ruoyi');
+        localStorage.setItem(SSO_KEYS.LOGIN_TYPE, 'local');
+        localStorage.setItem(SSO_KEYS.LOGIN_APP, import.meta.env.VITE_APP_ID || '');
+      }
+      return true;
+    }
+
+    return false;
+  }
+
+  /**
+   * 20260325-陈伟华-获取用户信息（通过 API）
+   */
+  async function getUserInfo() {
+    try {
+      const { data: info, error } = await fetchGetUserInfo();
+
+      if (error) {
+        return false;
+      }
+
+      if (!info) {
+        return false;
+      }
+
+      Object.assign(userInfo, info);
+
+      // 20260608-同步用户设置到前端：语言和主题从后端获取
+      // 20260817-性能优化（4-E）：不 await，改为后台执行。权限判断（roles/permissions）
+      // 在上面的 Object.assign 后已就绪，不依赖语言/主题同步；菜单文案/主题在首屏渲染完成后
+      // 异步生效即可，避免把动态 import 语言包 + setLocale 串进首屏关键路径。
+      if (info.user) {
+        syncUserSettingsFromBackend(info.user).catch(e => {
+          console.error('[authStore] 后台同步用户设置失败:', e);
+        });
+      }
+
+      return true;
+    } catch (e) {
+      // 20260808-修复：@sa/axios 的 createFlatRequest 在 backend error 时会 re-throw（见 node_modules/@sa/axios/src/index.ts 的
+      // "【20260729 修复】" 注释），导致 fetchGetUserInfo() 直接抛 AxiosError。
+      // 这里不能让异常穿透 initUserInfo → initAuthRoute → 路由守卫 → app.use(router)，
+      // 否则 Vue Router 会打印 "uncaught error during route navigation" 并把首屏导航卡死。
+      // 捕获后返回 false，让 initUserInfo 走 resetStore() 分支正常走登录页。
+      console.error('[getUserInfo] 后端请求失败（已转为 false 让上层重置登录）:', e);
+      return false;
+    }
+  }
+
+  /**
+   * 20260608-从后端用户信息同步语言和主题设置到前端
+   */
+  async function syncUserSettingsFromBackend(user: Api.System.User) {
+    // 动态导入需要的 store（避免循环引用）
+    const { useAppStore } = await import('../app');
+    const { useThemeStore } = await import('../theme');
+
+    const appStore = useAppStore();
+    const themeStore = useThemeStore();
+
+    // 同步语言设置：优先使用 localStorage，否则用后端，否则默认中文
+    let finalLocale = localStg.get('lang') as App.I18n.LangType | undefined;
+
+    if (!finalLocale && user.locale) {
+      finalLocale = user.locale as App.I18n.LangType;
+      console.log('[authStore] 同步语言从后端:', user.locale);
+    }
+
+    if (!finalLocale) {
+      finalLocale = 'zh-CN';
+      console.log('[authStore] 使用默认语言: zh-CN');
+    }
+
+    // 20260617-修复：不再无条件写 localStg.set('lang', ...)
+    // 因为：
+    // 1. setLocale() 内部已经会写 'lang' 和 'lang_user_set'
+    // 2. 如果用户从未显式切过语言（lang_user_set 为空），后端 locale 写到 'lang' 会导致
+    //    下次刷新时 setupI18n 误判为用户已选 → columns 等在 setup 阶段求值会拿到 en-us 文案
+    // 正确做法：只更新 store + i18n，不污染 localStg
+    if (localStg.get('lang_user_set')) {
+      localStg.set('lang', finalLocale);
+    }
+
+    // 使用 setLocale 确保加载语言包并同步所有依赖
+    const { setLocale } = await import('@/locales');
+    await setLocale(finalLocale);
+
+    // 更新 appStore locale ref
+    appStore.locale = finalLocale;
+
+    // 同步主题设置
+    if (user.themeSettings) {
+      try {
+        const themeSettings = JSON.parse(user.themeSettings);
+        localStg.set('themeSettings', themeSettings);
+        console.log('[authStore] 同步主题设置从后端成功');
+      } catch (e) {
+        console.error('[authStore] 解析后端主题设置失败:', e);
+      }
+    }
+  }
+
+  /**
+   * 20260608-保存用户设置到后端
+   * @param locale 语言设置
+   * @param themeSettings 主题设置（JSON字符串）
+   */
+  async function saveUserSettings(locale?: string, themeSettings?: string) {
+    try {
+      await fetchUpdateUserSettings({
+        locale: locale || localStg.get('lang') || 'zh-CN',
+        themeSettings: themeSettings || localStg.get('themeSettings')
+      });
+      console.log('[authStore] 用户设置已保存到后端');
+      window.$message?.success('设置已保存');
+    } catch (e) {
+      console.error('[authStore] 保存用户设置到后端失败:', e);
+      window.$message?.error('设置保存失败');
+    }
+  }
+
+  /**
+   * 20260325-陈伟华-初始化用户信息（应用启动时调用）
+   * 说明：检查 token 是否存在，存在则获取用户信息；token 无效则清除状态
+   */
+  async function initUserInfo() {
+    const hasToken = getToken();
+
+    if (hasToken) {
+      const pass = await getUserInfo();
+
+      if (!pass) {
+        resetStore();
+      }
+    }
+  }
+
+  return {
+    token,
+    userInfo,
+    isStaticSuper,
+    isLogin,
+    loginLoading,
+    resetStore,
+    login,
+    logout,
+    initUserInfo,
+    loginByTokenWithUserInfo,
+    saveUserSettings
+  };
+});

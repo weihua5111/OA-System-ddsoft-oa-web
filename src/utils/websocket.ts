@@ -1,0 +1,381 @@
+import { useWebSocket } from '@vueuse/core';
+import useNoticeStore from '@/store/modules/notice';
+import { localStg } from './storage';
+import { router } from '@/router';
+
+const IM_SOCKET_DEBUG = import.meta.env.DEV && localStorage.getItem('imSocketDebug') === '1';
+
+function socketLog(...args: any[]) {
+  if (IM_SOCKET_DEBUG) console.log(...args);
+}
+
+function socketWarn(...args: any[]) {
+  if (IM_SOCKET_DEBUG) console.warn(...args);
+}
+
+/**
+ * 初始化 WebSocket
+ *
+ * @param url - WebSocket 地址
+ */
+let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+let manualClose = false;
+let reconnectAttempts = 0;
+let activeSocket: ReturnType<typeof useWebSocket> | null = null;
+let activeUrl = '';
+
+/** sessionStorage key: one per browser tab; pairs with backend userId + instanceId */
+export const IM_TAB_INSTANCE_STORAGE_KEY = 'im_client_instance_id';
+
+/**
+ * Returns stable tab-scoped instance id for WebSocket query parameter instanceId.
+ */
+export function getOrCreateImTabInstanceId(): string {
+  const key = IM_TAB_INSTANCE_STORAGE_KEY;
+  try {
+    let id = sessionStorage.getItem(key);
+    if (!id || id.length < 8) {
+      id = crypto.randomUUID();
+      sessionStorage.setItem(key, id);
+    }
+    return id;
+  } catch {
+    return crypto.randomUUID();
+  }
+}
+
+/** 清理重连定时器，避免页面多次初始化后重复建立连接。 */
+function clearReconnectTimer() {
+  if (reconnectTimer) {
+    clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+  }
+}
+
+/**
+ * 计算重连延迟。
+ * 20250515-陈伟华-优化：增加抖动 + 最大延迟上限 + 快速失败检测
+ * 使用指数退避 + 上限，避免服务端重启或网络抖动时大量并发重连压垮服务。
+ */
+function getReconnectDelay() {
+  // 快速失败检测：前 3 次快速重连（1s, 2s, 4s）
+  if (reconnectAttempts <= 3) {
+    return 1000 * Math.pow(2, reconnectAttempts - 1) + Math.floor(Math.random() * 500);
+  }
+  // 后续指数退避，最大 30 秒
+  const baseDelay = Math.min(30000, 1000 * 2 ** Math.min(reconnectAttempts - 3, 5));
+  // 增加随机抖动（±20%），避免多客户端同时重连
+  const jitter = baseDelay * 0.2 * (Math.random() - 0.5);
+  return Math.floor(baseDelay + jitter);
+}
+
+/** 拼接 WebSocket 地址，token 每次重连重新读取，兼容登录态刷新。 */
+function buildSocketUrl(url: string) {
+  const token = localStg.get('token');
+  if (!token) return '';
+  const separator = url.includes('?') ? '&' : '?';
+  const instanceId = getOrCreateImTabInstanceId();
+  return `${url}${separator}Authorization=${encodeURIComponent(`Bearer ${token}`)}&clientid=${import.meta.env.VITE_APP_CLIENT_ID}&instanceId=${encodeURIComponent(instanceId)}`;
+}
+
+export const initWebSocket = (url: string) => {
+  if (import.meta.env.VITE_APP_WEBSOCKET === 'N') {
+    return;
+  }
+
+  clearReconnectTimer();
+  manualClose = false;
+
+  const connect = () => {
+    const socketUrl = buildSocketUrl(url);
+    if (!socketUrl) {
+      console.warn('WebSocket 未获取到 token，等待登录态恢复后重连');
+      scheduleReconnect(connect);
+      return;
+    }
+
+    // 同一端点已存在连接时不再重复创建，避免后建连接把前一条连接挤掉后触发反复重连。
+    if (activeSocket && activeUrl === socketUrl && activeSocket.status.value === 'OPEN') {
+      return;
+    }
+    activeSocket?.close();
+    activeUrl = socketUrl;
+
+    const socket = useWebSocket(socketUrl, {
+      immediate: true,
+      autoReconnect: false,
+      heartbeat: {
+        message: JSON.stringify({ type: 'ping' }),
+        // 20250515-陈伟华-优化：心跳间隔改为 30 秒（与后端主动 Ping 配合）
+        interval: 30000,
+        // 20250515-陈伟华-优化：心跳超时改为 10 秒（更宽容，减少误判）
+        pongTimeout: 10000
+      },
+      onConnected() {
+        reconnectAttempts = 0;
+        clearReconnectTimer();
+        socketLog('WebSocket 已经连接');
+      },
+      onDisconnected() {
+        socketWarn('WebSocket 已经断开连接');
+        if (!manualClose) {
+          scheduleReconnect(connect);
+        }
+      },
+      onError(_, event) {
+        socketWarn('WebSocket 连接异常，准备自动重连', event);
+        if (!manualClose) {
+          socket.close();
+          scheduleReconnect(connect);
+        }
+      },
+      onMessage: (_, e) => {
+        if (typeof e.data === 'string' && e.data.includes('ping')) {
+          return;
+        }
+
+        // 20260804-重构：解析后端主动推送的 JSON 消息，按 type 走不同分支。
+        // 后端 eventType 与 payload.type 对照（统一权威定义见后端 NotifyEventType 枚举）：
+        // - workflow_todo / WORKFLOW_TODO   ：流程待办（主办人/经办人/转交/加签）
+        // - CARBON_COPY                     ：抄送（被抄送人）
+        // - TRANSFER / ADD_SIGN / URGE      ：转交/加签/催办
+        // payload 字段：notifyId, instId, title, content, processName, stepName, targetUrl, level
+        // level 字段（20260804-新增）：info / success / warning / urgent
+        //   - 取代之前的硬编码 type → 颜色的映射
+        // 通用行为：1) n-notification 弹窗  2) 点击跳转到 targetUrl  3) 标记已读
+        let parsed: any = null;
+        try {
+          parsed = JSON.parse(e.data);
+        } catch {
+          // 老的非 JSON 字符串消息，按原始逻辑处理
+        }
+
+        // 抄送 / 待办 / 转交 / 加签 统一定义为"业务通知"，走同一份处理逻辑（标题文案由后端统一好）。
+        const WORKFLOW_NOTICE_TYPES = new Set([
+          'workflow_todo',    // 兼容后端旧的硬编码 type（仍是 WORKFLOW_TODO 来的）
+          'WORKFLOW_TODO',
+          'CARBON_COPY',
+          'TRANSFER',
+          'ADD_SIGN',
+          'URGE',
+          'STATUS_CHANGE',
+          'SUBSCRIPTION'
+        ]);
+
+        if (parsed && typeof parsed.type === 'string' && WORKFLOW_NOTICE_TYPES.has(parsed.type)) {
+          // 20260804-解析内容：后端有时把 payload.content 当成原始 JSON 字符串塞过来，
+          // 弹窗体里直接渲染这种 raw JSON 不可读。这里做一层兜底：
+          // 1) 如果 content 看起来像 JSON（以 { 或 [ 开头且能 parse），尝试取里面的 .message/.content/.text
+          // 2) 如果最终内容还是 JSON 字符串（说明拿不到可读字段），降级显示"您有一条新的工作流通知"
+          // 3) 否则原样返回
+          const humanizeContent = (raw: any): string => {
+            const fallback = '您有一条新的工作流通知，请点击查看';
+            if (raw === null || raw === undefined) return fallback;
+            if (typeof raw !== 'string') return String(raw);
+            const text = raw.trim();
+            if (!text) return fallback;
+            const firstChar = text[0];
+            const looksLikeJson = (firstChar === '{' || firstChar === '[') && (text.endsWith('}') || text.endsWith(']'));
+            if (looksLikeJson) {
+              try {
+                const inner = JSON.parse(text);
+                if (inner && typeof inner === 'object') {
+                  const candidate = inner.message ?? inner.content ?? inner.text ?? inner.title ?? inner.msg;
+                  if (typeof candidate === 'string' && candidate.trim() && !candidate.trim().startsWith('{')) {
+                    return candidate;
+                  }
+                  if (inner.type && (inner.content || inner.message) && typeof (inner.content || inner.message) === 'string') {
+                    // user_login / user_logout 等状态消息的友好提示
+                    const stateText = (inner.content || inner.message) as string;
+                    if (inner.type === 'user_login') return `用户 ${inner.userid ?? ''} 上线`;
+                    if (inner.type === 'user_logout') return `用户 ${inner.userid ?? ''} 离线`;
+                    if (stateText) return stateText;
+                  }
+                }
+                return fallback;
+              } catch {
+                return text;
+              }
+            }
+            return text;
+          };
+          const humanContent = humanizeContent(parsed.content);
+
+          // 20260804-按 level 字段映射 naive-ui 弹窗颜色；找不到时按 type 兜底
+          const LEVEL_MAP: Record<string, string> = {
+            info: 'info',
+            success: 'success',
+            warning: 'warning',
+            urgent: 'error' // naive-ui 用 'error' 表示红色（紧急/催办）
+          };
+          const TYPE_DEFAULT: Record<string, string> = {
+            workflow_todo: 'success',
+            WORKFLOW_TODO: 'success',
+            CARBON_COPY: 'info',
+            TRANSFER: 'warning',
+            ADD_SIGN: 'warning',
+            URGE: 'error',
+            STATUS_CHANGE: 'info',
+            SUBSCRIPTION: 'info'
+          };
+          const level = parsed.level && LEVEL_MAP[parsed.level] ? LEVEL_MAP[parsed.level] : TYPE_DEFAULT[parsed.type] || 'success';
+          const fallbackTitle =
+            parsed.type === 'CARBON_COPY' ? '流程抄送通知'
+              : parsed.type === 'URGE' ? '催办提醒'
+              : parsed.type === 'TRANSFER' ? '任务被转交给您'
+              : parsed.type === 'ADD_SIGN' ? '加签通知'
+              : parsed.type === 'STATUS_CHANGE' ? '流程状态变更'
+              : parsed.type === 'SUBSCRIPTION' ? '订阅通知'
+              : '您有一条待办';
+          const title = parsed.title || fallbackTitle;
+
+          useNoticeStore().addNotice({
+            message: humanContent,
+            read: false,
+            time: new Date().toLocaleString()
+          });
+
+          // 标已读的统一入口
+          const markRead = () => {
+            if (parsed.notifyId) {
+              fetch(`/fe/message/read/${parsed.notifyId}`, { method: 'PUT' }).catch(() => {});
+            }
+          };
+          // 跳详情页（使用 vue-router，避免整页刷新；targetUrl 已带 /workflow/workflow/mine/detail/{instId}）
+          const jumpToTarget = () => {
+            if (parsed.targetUrl) {
+              const target = String(parsed.targetUrl);
+              try {
+                if (router && typeof router.push === 'function') {
+                  const path = target.startsWith('/') ? target : `/${target}`;
+                  router.push(path).catch((err) => {
+                    console.warn('[workflow notice] router.push failed, fallback to location.href:', err);
+                    window.location.href = target;
+                  });
+                } else {
+                  window.location.href = target;
+                }
+              } catch (err) {
+                console.warn('[workflow notice] jump error:', err);
+                window.location.href = target;
+              }
+            }
+          };
+
+          window.$notification?.create({
+            title,
+            content: humanContent,
+            type: level as any,
+            duration: parsed.type === 'URGE' ? 8000 : 5000, // 催办弹久一点
+            onClick: () => {
+              markRead();
+              jumpToTarget();
+            },
+            onPositiveClick: () => {
+              markRead();
+              jumpToTarget();
+            },
+            onClose: () => {
+              markRead();
+            }
+          });
+          return;
+        }
+
+        // ===== 站内信通知（后端 FlowEngineNoticeUtils 推送，type="1"） =====
+        // 消息格式: {type:"1", message:{id, content, moduleCode, functionName, contentUrl, userName, ...}}
+        if (parsed && parsed.type === '1' && parsed.message) {
+          const notice = parsed.message;
+          const content = notice.content || '您有一条新通知';
+          const title = notice.moduleName || notice.functionName || '站内通知';
+
+          // 写入通知 Store（内存列表 + 未读计数 +1）
+          useNoticeStore().addNotice({
+            id: notice.id,
+            title,
+            message: content,
+            read: false,
+            time: new Date().toLocaleString()
+          });
+          useNoticeStore().incrementUnread();
+
+          // 标已读：点击后调后端 readNotice 接口
+          const markNoticeRead = () => {
+            if (notice.id) {
+              fetch(`/admin/oanotice/readNotice?id=${notice.id}`, { method: 'POST' }).catch(() => {});
+            }
+          };
+          // 跳转详情
+          const openNoticeUrl = () => {
+            if (notice.contentUrl) {
+              window.open(notice.contentUrl, '_blank');
+            }
+          };
+
+          window.$notification?.create({
+            title,
+            content,
+            type: 'info',
+            duration: 5000,
+            onClick: () => {
+              markNoticeRead();
+              openNoticeUrl();
+            }
+          });
+          return;
+        }
+
+        // 兜底：老逻辑（IM user_login 等非工作流通知）
+        // 20260804-修复：之前直接把 e.data 原始 JSON 字符串弹成通知，体里就是 '{"type":"user_login"...}'，
+        // 看起来像 bug 也不友好。这里先解析 JSON，并按 type 给出友好文案；
+        // user_login / user_logout / ping 等 IM 状态消息不弹通知（属于 IM 内部同步信号）。
+        const parsedFallback = (() => {
+          if (typeof e.data !== 'string') return null;
+          try {
+            return JSON.parse(e.data);
+          } catch {
+            return null;
+          }
+        })();
+        const fallbackType = parsedFallback?.type;
+        const SILENT_TYPES = new Set(['user_login', 'user_logout', 'ping', 'pong', 'heartbeat', 'online', 'offline']);
+        if (fallbackType && SILENT_TYPES.has(fallbackType)) {
+          // IM 状态消息：写一条普通日志，不弹通知也不写通知中心
+          console.debug('[websocket] 静默忽略 IM 状态消息:', parsedFallback);
+          return;
+        }
+        const fallbackText = parsedFallback?.content
+          || parsedFallback?.message
+          || parsedFallback?.msg
+          || (typeof e.data === 'string' && e.data.length <= 200 ? e.data : '您有一条新消息');
+        useNoticeStore().addNotice({
+          message: fallbackText,
+          read: false,
+          time: new Date().toLocaleString()
+        });
+
+        window.$notification?.create({
+          title: '消息',
+          content: fallbackText,
+          type: 'success',
+          duration: 3000
+        });
+      }
+    });
+    activeSocket = socket;
+  };
+
+  connect();
+};
+
+/** 统一调度重连，保证同一时刻最多只有一个重连任务。 */
+function scheduleReconnect(connect: () => void) {
+  if (reconnectTimer || manualClose) return;
+  reconnectAttempts += 1;
+  const delay = getReconnectDelay();
+  socketWarn(`WebSocket 将在 ${delay}ms 后第 ${reconnectAttempts} 次重连`);
+  reconnectTimer = setTimeout(() => {
+    reconnectTimer = null;
+    connect();
+  }, delay);
+}

@@ -1,0 +1,338 @@
+<script setup lang="ts">
+/**
+ * 模板6：极简白色版
+ *
+ * 20260812-新建：纯白极简 + 细线留白 + 优雅质感。
+ * 特点：大量留白、细线分隔、优雅字体、微妙阴影。
+ * 20260812-新增：集成实际的登录表单组件，支持真实的登录功能
+ */
+import type { LoginTemplateConfig } from '../types';
+import { getDefaultConfig } from '../composables/useLoginSettings';
+import { computed } from 'vue';
+import PwdLogin from '@/views/_builtin/login/modules/pwd-login.vue';
+
+const props = defineProps<{ config?: LoginTemplateConfig }>();
+
+const config = props.config || getDefaultConfig('minimal');
+
+const rootStyle = computed(() => ({
+  '--primary': config.primaryColor || '#1a1a1a'
+} as Record<string, string>));
+</script>
+
+<template>
+  <div class="login-page login-minimal" :style="rootStyle">
+    <div class="login-container">
+      <div class="brand-section">
+        <div class="logo-wrapper">
+          <a v-if="config.logoUrl && config.logoLink" :href="config.logoLink" target="_blank" rel="noopener noreferrer">
+            <img :src="config.logoUrl" class="logo" />
+          </a>
+          <img v-else-if="config.logoUrl" :src="config.logoUrl" class="logo" />
+          <span v-else class="logo-mark">S</span>
+        </div>
+        <a v-if="config.systemNameLink" :href="config.systemNameLink" target="_blank" rel="noopener noreferrer" class="brand-name">{{ config.systemName }}</a>
+        <h1 v-else class="brand-name">{{ config.systemName }}</h1>
+      </div>
+
+      <div class="form-section">
+        <h2 class="form-title">{{ config.welcomeText }}</h2>
+        <p class="form-hint">请输入您的账户信息继续</p>
+
+        <!-- 20260812-集成实际的登录表单组件 -->
+        <PwdLogin :login-config="config" :hide-title="true" class="pwd-login-wrapper" />
+      </div>
+
+      <div class="footer-section">
+        <span>{{ config.footerText }}</span>
+        <template v-if="config.footerLinks?.length">
+          <template v-for="(link, idx) in config.footerLinks" :key="idx">
+            <span v-if="idx > 0" class="footer-sep">·</span>
+            <a :href="link.link" class="footer-link">{{ link.text }}</a>
+          </template>
+        </template>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.login-minimal {
+  min-height: 100vh;
+  background: #fafafa;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif;
+}
+.login-container {
+  width: 420px;
+  padding: 48px 44px;
+  background: #fff;
+  border-radius: 4px;
+}
+.brand-section {
+  text-align: center;
+  margin-bottom: 40px;
+}
+.logo-wrapper {
+  margin-bottom: 14px;
+}
+.logo-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  background: var(--primary, #1a1a1a);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 600;
+  border-radius: 8px;
+}
+.logo {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+.brand-name {
+  font-size: 16px;
+  font-weight: 500;
+  color: #1a1a1a;
+  margin: 0;
+  letter-spacing: 0.5px;
+}
+.form-section { margin-bottom: 32px; }
+.form-title {
+  font-size: 24px;
+  font-weight: 600;
+  color: #1a1a1a;
+  margin: 0 0 6px;
+}
+.form-hint {
+  font-size: 14px;
+  color: #888;
+  margin: 0 0 28px;
+}
+.input-group {
+  margin-bottom: 20px;
+}
+.field-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: #555;
+  margin-bottom: 8px;
+  letter-spacing: 0.3px;
+}
+.field-input {
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border: none;
+  border-bottom: 1px solid #ddd;
+  background: transparent;
+  font-size: 15px;
+  color: #1a1a1a;
+  outline: none;
+  transition: border-color 0.2s;
+  box-sizing: border-box;
+}
+.field-input:focus {
+  border-bottom-color: var(--primary, #1a1a1a);
+  border-bottom-width: 2px;
+}
+.field-input::placeholder { color: #bbb; }
+.form-options {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 28px;
+  font-size: 13px;
+}
+.option-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #666;
+  cursor: pointer;
+}
+.option-check input[type="checkbox"] {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border: 1px solid #ccc;
+  border-radius: 3px;
+  cursor: pointer;
+  position: relative;
+}
+.option-check input[type="checkbox"]:checked {
+  background: var(--primary, #1a1a1a);
+  border-color: var(--primary, #1a1a1a);
+}
+.option-check input[type="checkbox"]:checked::after {
+  content: '✓';
+  color: #fff;
+  font-size: 11px;
+  position: absolute;
+  top: -1px;
+  left: 3px;
+  font-weight: 700;
+}
+.option-link {
+  color: var(--primary, #1a1a1a);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.2s;
+}
+.option-link:hover { border-bottom-color: var(--primary, #1a1a1a); }
+.primary-btn {
+  width: 100%;
+  height: 48px;
+  background: var(--primary, #1a1a1a);
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: filter 0.2s;
+}
+.primary-btn:hover { filter: brightness(0.92); }
+.signup-row {
+  text-align: center;
+  margin-top: 20px;
+  font-size: 13px;
+  color: #888;
+}
+.signup-link {
+  color: var(--primary, #1a1a1a);
+  text-decoration: none;
+  font-weight: 500;
+  margin-left: 4px;
+}
+.divider-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 28px 0 18px;
+}
+.divider-line {
+  flex: 1;
+  height: 1px;
+  background: #e8e8e8;
+}
+.divider-text {
+  font-size: 12px;
+  color: #aaa;
+}
+.social-row {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+}
+.social-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #f5f5f5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #666;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+.social-btn:hover {
+  background: var(--primary, #1a1a1a);
+  color: #fff;
+}
+.footer-section {
+  text-align: center;
+  font-size: 12px;
+  color: #aaa;
+}
+.footer-link {
+  color: #888;
+  text-decoration: none;
+  margin-left: 4px;
+}
+.footer-sep { margin: 0 6px; opacity: 0.5; }
+.footer-link:hover { color: var(--primary, #1a1a1a); }
+</style>
+
+<script lang="ts">
+export function renderStaticHtml(config: LoginTemplateConfig): string {
+  const primary = config.primaryColor || '#1a1a1a';
+
+  const logoHtml = config.logoUrl
+    ? `<img src="${config.logoUrl}" class="logo" />`
+    : `<span class="logo-mark">S</span>`;
+
+  const socialHtml = (config.wechatEnabled || config.qqEnabled || config.weiboEnabled)
+    ? `<div class="divider-row"><span class="divider-line"></span><span class="divider-text">${config.thirdPartyTitle}</span><span class="divider-line"></span></div><div class="social-row">${config.wechatEnabled ? `<a href="${config.wechatLink}" class="social-btn">微</a>` : ''}${config.qqEnabled ? `<a href="${config.qqLink}" class="social-btn">Q</a>` : ''}${config.weiboEnabled ? `<a href="${config.weiboLink}" class="social-btn">微</a>` : ''}</div>`
+    : '';
+
+  const footerLinksHtml = (config.footerLinks?.length ?? 0) > 0
+    ? config.footerLinks.map((l, i) => `${i > 0 ? '<span class="footer-sep">·</span>' : ''}<a href="${l.link}" class="footer-link">${l.text}</a>`).join('')
+    : '';
+
+  return `<!DOCTYPE html><html><head><meta charset="utf-8" /><style>
+:root{--primary:${primary};}
+*{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Helvetica Neue',sans-serif;}
+body{min-height:100vh;display:flex;align-items:center;justify-content:center;background:#fafafa;}
+.login-container{width:420px;padding:48px 44px;background:#fff;border-radius:4px;}
+.brand-section{text-align:center;margin-bottom:40px;}
+.logo-wrapper{margin-bottom:14px;}
+.logo-mark{display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;background:var(--primary);color:#fff;font-size:20px;font-weight:600;border-radius:8px;}
+.logo{width:48px;height:48px;object-fit:contain;}
+.brand-name{font-size:16px;font-weight:500;color:#1a1a1a;margin:0;letter-spacing:0.5px;}
+.form-section{margin-bottom:32px;}
+.form-title{font-size:24px;font-weight:600;color:#1a1a1a;margin:0 0 6px;}
+.form-hint{font-size:14px;color:#888;margin:0 0 28px;}
+.input-group{margin-bottom:20px;}
+.field-label{display:block;font-size:12px;font-weight:500;color:#555;margin-bottom:8px;letter-spacing:0.3px;}
+.field-input{width:100%;height:44px;padding:0 12px;border:none;border-bottom:1px solid #ddd;background:transparent;font-size:15px;color:#1a1a1a;outline:none;box-sizing:border-box;}
+.field-input:focus{border-bottom-color:var(--primary);border-bottom-width:2px;}
+.field-input::placeholder{color:#bbb;}
+.form-options{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px;font-size:13px;}
+.option-check{display:flex;align-items:center;gap:8px;color:#666;cursor:pointer;}
+.option-check input[type="checkbox"]{appearance:none;width:16px;height:16px;border:1px solid #ccc;border-radius:3px;cursor:pointer;position:relative;}
+.option-check input[type="checkbox"]:checked{background:var(--primary);border-color:var(--primary);}
+.option-check input[type="checkbox"]:checked::after{content:'✓';color:#fff;font-size:11px;position:absolute;top:-1px;left:3px;font-weight:700;}
+.option-link{color:var(--primary);text-decoration:none;border-bottom:1px solid transparent;}
+.primary-btn{width:100%;height:48px;background:var(--primary);color:#fff;border:none;border-radius:4px;font-size:15px;font-weight:500;letter-spacing:1px;cursor:pointer;transition:filter 0.2s;}
+.primary-btn:hover{filter:brightness(0.92);}
+.signup-row{text-align:center;margin-top:20px;font-size:13px;color:#888;}
+.signup-link{color:var(--primary);text-decoration:none;font-weight:500;margin-left:4px;}
+.divider-row{display:flex;align-items:center;gap:12px;margin:28px 0 18px;}
+.divider-line{flex:1;height:1px;background:#e8e8e8;}
+.divider-text{font-size:12px;color:#aaa;}
+.social-row{display:flex;justify-content:center;gap:16px;}
+.social-btn{width:40px;height:40px;border-radius:50%;background:#f5f5f5;display:flex;align-items:center;justify-content:center;color:#666;text-decoration:none;font-size:13px;font-weight:500;transition:all 0.2s;}
+.social-btn:hover{background:var(--primary);color:#fff;}
+.footer-section{text-align:center;font-size:12px;color:#aaa;}
+.footer-link{color:#888;text-decoration:none;margin-left:4px;}
+.footer-link:hover{color:var(--primary);}
+.footer-sep{margin:0 6px;opacity:0.5;}
+</style></head><body>
+<div class="login-container">
+  <div class="brand-section">${logoHtml}<h1 class="brand-name">${config.systemName}</h1></div>
+  <div class="form-section">
+    <h2 class="form-title">${config.welcomeText}</h2>
+    <p class="form-hint">请输入您的账户信息继续</p>
+    <div class="input-group"><label class="field-label">用户名</label><input type="text" placeholder="${config.usernamePlaceholder}" class="field-input" /></div>
+    <div class="input-group"><label class="field-label">密码</label><input type="password" placeholder="${config.passwordPlaceholder}" class="field-input" /></div>
+    <div class="form-options"><label class="option-check"><input type="checkbox" /><span>${config.rememberMeText}</span></label><a href="${config.forgetPasswordLink}" class="option-link">${config.forgetPasswordText}</a></div>
+    <button class="primary-btn">${config.loginButtonText}</button>
+    <div class="signup-row"><span>还没有账户？</span><a href="${config.registerLink}" class="signup-link">${config.registerText}</a></div>
+    ${socialHtml}
+  </div>
+  <div class="footer-section"><span>${config.footerText}</span>${footerLinksHtml}</div>
+</div>
+</body></html>`;
+}
+</script>

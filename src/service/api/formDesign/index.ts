@@ -1,0 +1,367 @@
+/**
+ * 表单设计 API - TypeScript版本
+ *
+ * 从j前端迁移并适配到新前端(ruoyi-plus-soybean-master)
+ * API接口保持原有路径，后端对接 admin/formDesign/*
+ *
+ * @迁移日期 2026-05-28
+ * @适配说明 从axios迁移到新前端的request封装
+ */
+
+import { request } from '@/service/request';
+import type { ApiResult, PageResult } from '#/global';
+
+/**
+ * 表单设计查询参数
+ */
+export interface FormDesignQuery {
+  pageNo?: number;
+  pageSize?: number;
+  formName?: string;
+  description?: string;
+  formGroup?: string;
+}
+
+/**
+ * 表单设计 VO
+ */
+export interface FormDesignVo {
+  id?: string;
+  formId?: string | number;
+  formNo?: number;
+  formName?: string;
+  name?: string;
+  formCode?: string;
+  code?: string;
+  formGroup?: string;
+  formGroupName?: string;
+  formVersion?: number | string;
+  version?: number | string;
+  description?: string;
+  updateTime?: string;
+  createTime?: string;
+  createUserName?: string;
+  // 市场相关字段
+  marketGroup?: string;
+  pricing?: string;
+  pricingTime?: string;
+  industry?: string;
+  type?: string;
+  cover?: string;
+  preview?: string;
+  introduce?: string;
+  shelvesMarket?: string;
+  recommend?: string;
+  boutique?: string;
+  selected?: string;
+  useMost?: string;
+  justIn?: string;
+  canTry?: string;
+  onlinFromDisplayArea?: string;
+  onlinFromUpdateArea?: string;
+  onlinFromFixedColumnWidth?: string;
+}
+
+/**
+ * 表单设计分页结果
+ */
+export type FormDesignPageResult = PageResult<FormDesignVo>;
+
+/**
+ * 获取表单列表（分页）
+ * @param params 查询参数
+ */
+export function getFormDesignPage(params: FormDesignQuery): Promise<ApiResult<FormDesignPageResult>> {
+  return request.post('/admin/formDesign/findFormPage', params);
+}
+
+/**
+ * 获取表单列表
+ * @param params 查询参数
+ */
+export function getFormDesignList(params?: FormDesignQuery): Promise<ApiResult<FormDesignVo[]>> {
+  return request.get('/admin/formDesign/findFormList', { params });
+}
+
+/**
+ * 获取表单详情
+ * @param params 表单ID
+ */
+export function getFormDesignInfo(params: { formId: string | number }): Promise<ApiResult<FormDesignVo>> {
+  return request.get('/admin/formDesign/getFormInfo', { params });
+}
+
+/**
+ * 删除表单
+ * @param params 表单ID
+ */
+export function deleteFormDesign(params: { formId: string | number }): Promise<ApiResult<void>> {
+  return request.delete('/admin/formDesign/formDelete', { params });
+}
+
+/**
+ * 获取表单内容
+ * @param params 表单ID
+ */
+export function getFormContent(params: { formId: string | number }): Promise<ApiResult<string>> {
+  return request.get('/admin/formDesign/getFormContent', { params });
+}
+
+/**
+ * 根据表单ID获取表单内容
+ * @param params 表单ID
+ */
+export function getFormContentByFormId(params: { formId: string | number }): Promise<ApiResult<string>> {
+  return request.get('/admin/formDesign/getFormContentByFormId', { params });
+}
+
+/**
+ * 保存表单信息
+ * @param data 表单数据
+ */
+export function saveFormDesignInfo(data: Partial<FormDesignVo>): Promise<ApiResult<string | number>> {
+  return request.post('/admin/formDesign/formSave', data);
+}
+
+/**
+ * 保存表单内容
+ * @param data 表单内容数据
+ * @returns 后端返回 data: { version: number } —— 服务端实际保存的版本号
+ *
+ * 说明：本接口 data 为普通对象（{version:N}），会被 transform 当作 inner data 返回。
+ *       这里通过 URL 参数 __rawResponse=1 让 transform 直接返回完整 R 对象（含 code/msg），
+ *       调用方可自行判断成功并取版本号。axios 在 clone/merge 过程中可能丢弃 headers/config
+ *       自定义字段，但 URL 永远保留在 response.config.url 中。
+ */
+export function saveFormContentInfo(data: {
+  formId: string | number;
+  formVersion: number;
+  formContent: string;
+}): Promise<ApiResult<{ version: number }>> {
+  return request.post('/admin/formDesign/formContentSave?__rawResponse=1', data);
+}
+
+/**
+ * 查看表单内容
+ * @param params 表单ID
+ */
+export function formContentView(params: { formId: string | number }): Promise<ApiResult<string>> {
+  return request.get('/admin/formDesign/formContentView', { params });
+}
+
+/**
+ * 获取表单字段
+ * @param params 表单ID
+ */
+export function getFormFields(params: { formId: string | number }): Promise<ApiResult<any[]>> {
+  return request.get('/admin/formDesign/getFormFields', { params });
+}
+
+/**
+ * 获取表单版本历史
+ * @param params 表单ID
+ */
+export function getVersionHistory(params: { formId: string | number }): Promise<ApiResult<any[]>> {
+  return request.get('/admin/formDesign/versionHistory', { params });
+}
+
+/**
+ * 获取表单类型字典
+ * @param params 字典值
+ */
+export function getFormTypeList(params: { value: string }): Promise<ApiResult<any[]>> {
+  return request.get('/admin/api/dict/getSubclassListValue', { params });
+}
+
+/**
+ * 获取表单设计分页列表（兼容 fetchGetFormDesignPage 调用）
+ * 调用旧版后端：POST /admin/formDesign/findFormPage
+ *
+ * 注意：旧版响应结构是 { records, total, pageNo, pageSize }，调用方通常期望
+ * 直接拿到表单数组。这里同时返回兼容包装，业务方可按 res.data 拿到原始
+ * 分页对象，或者通过 res.records 拿到数组。
+ */
+export async function fetchGetFormDesignPage(params: any): Promise<ApiResult<any>> {
+  const res = await getFormDesignPage(params as any);
+  const data: any = (res as any).data;
+  // 旧版分页：把 records 提到顶层，保持调用方 res.data === 数组 的预期
+  if (data && Array.isArray(data.records)) {
+    (res as any).records = data.records;
+    (res as any).data = data.records;
+    (res as any).total = data.total;
+  }
+  return res;
+}
+
+/**
+ * 获取字典数据列表（兼容 fetchGetSubclassListValue 调用）
+ * 调用旧版后端：GET /admin/api/dict/getSubclassListValue
+ */
+export function fetchGetSubclassListValue(params: any): Promise<ApiResult<any[]>> {
+  return getFormTypeList(params);
+}
+
+/**
+ * 获取表单数据（工作流实例）
+ * @param data 查询参数
+ */
+export function getFormData(data: any): Promise<ApiResult<any>> {
+  return request.post('/admin/workFlowInst/getFormData', data);
+}
+
+/**
+ * 获取表单数据详情
+ * @param data 查询参数
+ */
+export function getFormDataBySEQID(data: any): Promise<ApiResult<any>> {
+  return request.post('/admin/workFlowInst/getFormDataBySEQID', data);
+}
+
+/**
+ * 获取表单数据报表
+ * @param params 表单ID
+ */
+export function getFormDataReport(params: { formId: string | number }): Promise<ApiResult<any>> {
+  return request.get('/admin/formDesign/formDataReport', { params });
+}
+
+/**
+ * 获取表单数据趋势分析
+ * @param params 表单ID
+ */
+export function getFormDataTrendAnalysis(params: { formId: string | number }): Promise<ApiResult<any>> {
+  return request.get('/admin/formDesign/formDataTrendAnalysis', { params });
+}
+
+/**
+ * 获取表单数据组成分析
+ * @param params 表单ID
+ */
+export function getFormDataCompositionAnalysis(params: { formId: string | number }): Promise<ApiResult<any>> {
+  return request.get('/admin/formDesign/formDataCompositionAnalysis', { params });
+}
+
+/**
+ * 获取表单设计图表数据
+ * @param params 查询参数
+ */
+export function getFormFormdesignChart(params: any): Promise<ApiResult<any>> {
+  return request.get('/procate/formFormdesignChart', { params, baseURL: '/flowhost' });
+}
+
+/**
+ * 获取表单数据权限
+ * @param params 表单ID
+ */
+export function getFormDataAuthority(params: { formId: string | number }): Promise<ApiResult<boolean>> {
+  return request.get('/admin/formDesign/formDataAuthority', { params });
+}
+
+/**
+ * 关注表单
+ * @param params 表单ID
+ */
+export function addFromFollow(params: { formId: string | number }): Promise<ApiResult<void>> {
+  return request.get('/admin/fromFollowWithInterest/add', { params });
+}
+
+/**
+ * 取消关注表单
+ * @param params 表单ID
+ */
+export function deleteByFollow(params: { formId: string | number }): Promise<ApiResult<void>> {
+  return request.get('/admin/fromFollowWithInterest/deleteByFromId', { params });
+}
+
+/**
+ * 获取表单导出明细按钮权限
+ * @param params 表单ID
+ */
+export function getFormExportDetails(params: { formId: string | number }): Promise<ApiResult<boolean>> {
+  return request.get('/admin/formDesign/formDataExportDetailsButton', { params });
+}
+
+/**
+ * 获取预警历史
+ * @param params 分页参数
+ */
+export function getFormWarningHistory(params: any): Promise<ApiResult<any>> {
+  return request.get('/admin/formWarningHistory/queryByPage', { params });
+}
+
+/**
+ * 获取我关注的表单分组树
+ */
+export function getTreeDataMyInterest(): Promise<ApiResult<any[]>> {
+  return request.get('/admin/formDesign/group/treeDataMyInterest');
+}
+
+/**
+ * 获取指标数据列表
+ * @param params 表单ID
+ */
+export function getFormDataReportList(params: { formId: string | number }): Promise<ApiResult<any[]>> {
+  return request.get('/admin/formDesign/formDataReportList', { params });
+}
+
+/**
+ * 获取表单关联指标数据
+ * @param params 表单ID
+ */
+export function getFormReportListByFormId(params: { formId: string | number }): Promise<ApiResult<any[]>> {
+  return request.get('/admin/formDesign/formDataReportListByFormId', { params });
+}
+
+/**
+ * 获取表单明细数据
+ * @param params 查询参数
+ */
+export function getFormDetailData(params: any): Promise<ApiResult<any>> {
+  return request.get('/admin/formDesign/formDetailData', { params });
+}
+
+/**
+ * 导出表单明细数据
+ * @param params 查询参数
+ */
+export function exportFormDetailData(params: any): Promise<Blob> {
+  return request.get('/admin/formDesign/exportFormDetailData', { params, responseType: 'blob' });
+}
+
+/**
+ * 导出默认对象
+ */
+export const formDesignApi = {
+  getFormDesignPage,
+  fetchGetFormDesignPage,
+  getFormDesignList,
+  getFormDesignInfo,
+  deleteFormDesign,
+  getFormContent,
+  getFormContentByFormId,
+  saveFormDesignInfo,
+  saveFormContentInfo,
+  formContentView,
+  getFormFields,
+  getVersionHistory,
+  getFormTypeList,
+  fetchGetSubclassListValue,
+  getFormData,
+  getFormDataBySEQID,
+  getFormDataReport,
+  getFormDataTrendAnalysis,
+  getFormDataCompositionAnalysis,
+  getFormFormdesignChart,
+  getFormDataAuthority,
+  addFromFollow,
+  deleteByFollow,
+  getFormExportDetails,
+  getFormWarningHistory,
+  getTreeDataMyInterest,
+  getFormDataReportList,
+  getFormReportListByFormId,
+  getFormDetailData,
+  exportFormDetailData
+};
+
+export default formDesignApi;

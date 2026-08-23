@@ -1,0 +1,135 @@
+<script setup lang="ts">
+/**
+ * 管控操作（§6.5.3）
+ * 结束(填原因)/删除(回收站)/暂停/启动/修改状态/批量延期；均留痕
+ */
+import { NCard, NDataTable, NButton, NSpace, NModal, NInput, NSelect, NInputNumber, useMessage, NText, NTag } from 'naive-ui';
+import { computed, h, onMounted, ref, watch } from 'vue';
+import { fetchTaskPage, updateTaskStatus, deleteTask, updateTask } from '@/service/api/collab-task';
+import { useCollabTaskStore } from '@/store/modules/collab-task';
+import type { Task, TaskStatus } from '@/types/api/collab-task';
+import { TASK_STATUS_LABEL } from '@/types/api/collab-task';
+import TaskStatusTag from '@/views/collab-task/components/TaskStatusTag.vue';
+import TaskDetailDrawer from '@/views/collab-task/components/TaskDetailDrawer.vue';
+
+defineOptions({ name: 'CollabTaskMonitorOps' });
+
+const store = useCollabTaskStore();
+const message = useMessage();
+const tasks = ref<Task[]>([]);
+const checkedIds = ref<string[]>([]);
+const detailId = ref('');
+const showDetail = ref(false);
+
+/** 操作弹窗 */
+const showModal = ref(false);
+const opType = ref<'END' | 'PAUSE' | 'START' | 'VOID' | 'STATUS' | 'DELAY'>('STATUS');
+const targetStatus = ref<TaskStatus>('DONE');
+const reason = ref('');
+const delayDays = ref(3);
+const current = ref<Task | null>(null);
+
+async function load() {
+  tasks.value = (await fetchTaskPage({ pageSize: 200 })).data.list;
+}
+onMounted(load);
+watch(() => store.version, load);
+
+function openOp(type: typeof opType.value, row?: Task) {
+  current.value = row || null;
+  opType.value = type;
+  reason.value = '';
+  targetStatus.value = 'DONE';
+  delayDays.value = 3;
+  showModal.value = true;
+}
+
+async function confirmOp() {
+  const ids = current.value ? [current.value.id] : checkedIds.value;
+  if (!ids.length) return message.warning('请选择任务');
+  if (['END', 'VOID'].includes(opType.value) && !reason.value.trim()) return message.warning('结束/作废需填写原因');
+  for (const id of ids) {
+    if (opType.value === 'END') await updateTaskStatus(id, 'DONE', reason.value);
+    else if (opType.value === 'VOID') await updateTaskStatus(id, 'VOID', reason.value);
+    else if (opType.value === 'PAUSE') await updateTaskStatus(id, 'PAUSED', reason.value || '上级暂停');
+    else if (opType.value === 'START') await updateTaskStatus(id, 'DOING', reason.value || '上级启动');
+    else if (opType.value === 'STATUS') await updateTaskStatus(id, targetStatus.value, reason.value || '上级改状态');
+    else {
+      // 批量延期：截止时间 + N 天
+      const t = tasks.value.find(x => x.id === id);
+      if (t?.planEnd) {
+        const d = new Date(t.planEnd);
+        d.setDate(d.getDate() + delayDays.value);
+        await updateTask(id, { planEnd: d.toISOString().slice(0, 10) }, `上级批量延期 ${delayDays.value} 天`);
+      }
+    }
+  }
+  message.success(`已对 ${ids.length} 个任务执行操作`);
+  showModal.value = false;
+  checkedIds.value = [];
+  store.bump();
+  load();
+}
+
+const statusOptions = Object.entries(TASK_STATUS_LABEL).map(([v, l]) => ({ label: l, value: v }));
+
+const columns = computed(() => [
+  { type: 'selection', width: 40 },
+  { title: '编号', key: 'code', width: 100 },
+  { title: '任务', key: 'title', ellipsis: { tooltip: true }, render: (r: Task) => h('a', { style: 'cursor:pointer;color:#2080f0', onClick: () => { detailId.value = r.id; showDetail.value = true; } }, r.title) },
+  { title: '状态', key: 'status', width: 100, render: (r: Task) => h(TaskStatusTag, { status: r.status }) },
+  { title: '负责人', key: 'assigneeName', width: 90 },
+  { title: '截止', key: 'planEnd', width: 110 },
+  {
+    title: '操作',
+    key: 'actions',
+    width: 340,
+    fixed: 'right',
+    render: (r: Task) =>
+      h(NSpace, { size: 4, wrap: false }, {
+        default: () => [
+          h(NButton, { size: 'tiny', type: 'success', secondary: true, onClick: () => openOp('END', r) }, { default: () => '结束' }),
+          h(NButton, { size: 'tiny', type: 'warning', secondary: true, onClick: () => openOp('PAUSE', r) }, { default: () => '暂停' }),
+          h(NButton, { size: 'tiny', type: 'info', secondary: true, onClick: () => openOp('START', r) }, { default: () => '启动' }),
+          h(NButton, { size: 'tiny', secondary: true, onClick: () => openOp('STATUS', r) }, { default: () => '改状态' }),
+          h(NButton, { size: 'tiny', secondary: true, onClick: () => openOp('DELAY', r) }, { default: () => '延期' }),
+          h(NButton, { size: 'tiny', type: 'error', text: true, onClick: () => openOp('VOID', r) }, { default: () => '作废' }),
+          h(NButton, { size: 'tiny', type: 'error', text: true, onClick: async () => { await deleteTask(r.id); message.success('已删除'); store.bump(); load(); } }, { default: () => '删' })
+        ]
+      })
+  }
+]);
+</script>
+
+<template>
+  <NCard size="small" :bordered="true">
+    <template #header>
+      <NSpace align="center" wrap>
+        <span>管控操作（勾选后批量执行）</span>
+        <NButton size="small" type="success" secondary @click="openOp('END')">批量结束</NButton>
+        <NButton size="small" type="warning" secondary @click="openOp('PAUSE')">批量暂停</NButton>
+        <NButton size="small" type="info" secondary @click="openOp('DELAY')">批量延期</NButton>
+        <NButton size="small" secondary @click="openOp('STATUS')">批量改状态</NButton>
+        <NTag size="small" :bordered="false">已选 {{ checkedIds.length }} 个</NTag>
+      </NSpace>
+    </template>
+    <NDataTable :columns="columns" :data="tasks" :row-key="(r) => r.id" :pagination="{ pageSize: 15 }" size="small" :checked-row-keys="checkedIds" @update:checked-row-keys="(keys) => (checkedIds = keys)" />
+  </NCard>
+
+  <NModal v-model:show="showModal" preset="card" title="管控操作" style="width: 440px">
+    <NText depth="2" style="display: block; margin-bottom: 12px">
+      {{ current ? `任务「${current.title}」` : `已选 ${checkedIds.length} 个任务` }}
+    </NText>
+    <NSelect v-if="opType === 'STATUS'" v-model:value="targetStatus" :options="statusOptions" style="margin-bottom: 12px" />
+    <NInputNumber v-if="opType === 'DELAY'" v-model:value="delayDays" :min="1" :max="60" style="width: 160px" />
+    <NInput v-if="['END', 'VOID'].includes(opType)" v-model:value="reason" type="textarea" :rows="2" placeholder="结束/作废原因（必填，留痕）" />
+    <template #footer>
+      <NSpace justify="end">
+        <NButton @click="showModal = false">取消</NButton>
+        <NButton type="primary" @click="confirmOp">确认执行</NButton>
+      </NSpace>
+    </template>
+  </NModal>
+
+  <TaskDetailDrawer v-model:show="showDetail" :task-id="detailId" @changed="store.bump()" />
+</template>

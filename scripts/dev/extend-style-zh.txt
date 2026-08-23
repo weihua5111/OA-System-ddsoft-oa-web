@@ -1,0 +1,32 @@
+{
+        alertDesc: '菜单扩展配置说明',
+        alertTitle: '扩展配置',
+        badgeConfig: '徽标配置',
+        badgeEnabled: '启用徽标',
+        badgeFormat: '徽标格式',
+        badgeFormatPlaceholder: '请输入徽标格式',
+        badgeRefreshInterval: '徽标刷新间隔（秒）',
+        badgeRefreshIntervalPlaceholder: '请输入刷新间隔',
+        badgeUrl: '徽标接口地址',
+        badgeUrlPlaceholder: '请输入徽标接口地址',
+        contextMenuConfig: '右键菜单配置',
+        contextMenuId: '右键菜单 ID',
+        contextMenuIdPlaceholder: '请选择右键菜单',
+        editOnlyTip: '仅编辑模式可配置',
+        moreEnabled: '启用更多',
+        moreMenuConfig: '更多菜单配置',
+        moreStyle: '更多菜单样式'
+      }
+
+{
+        backgroundColor: '背景颜色',
+        customStyle: '自定义样式',
+        customStylePlaceholder: '请输入 CSS 样式',
+        editOnlyTip: '仅编辑模式可配置',
+        fontColor: '字体颜色',
+        fontSize: '字体大小',
+        fontWeight: '字体粗细',
+        fontWeightPlaceholder: '请输入字体粗细',
+        preview: '预览',
+        previewText: '预览文字'
+      }

@@ -1,0 +1,432 @@
+<script setup lang="ts">
+/**
+ * 企业微信 - 侧边导航栏（专业版）
+ * SVG 线性图标 + 柔和渐变背景 + 未读动画 + hover/active 状态
+ */
+import { computed, ref } from 'vue';
+import type { VNode } from 'vue';
+import WecomIcon from './WecomIcon.vue';
+import { useAuthStore } from '@/store/modules/auth';
+import { useAppStore } from '@/store/modules/app';
+import { useThemeStore } from '@/store/modules/theme';
+import { useRouterPush } from '@/hooks/common/router';
+import { useSvgIcon } from '@/hooks/common/icon';
+import { $t } from '@/locales';
+import { useRouter } from 'vue-router';
+
+const props = defineProps<{
+  activeTab: string;
+  totalUnread: number;
+}>();
+
+const emit = defineEmits<{
+  (e: 'change', tab: string): void;
+}>();
+
+const authStore = useAuthStore();
+const appStore = useAppStore();
+const themeStore = useThemeStore();
+const { routerPushByKey } = useRouterPush();
+const { SvgIconVNode } = useSvgIcon();
+const router = useRouter();
+const hasAvatar = computed(() => Boolean(authStore.userInfo?.user?.avatar));
+const userAvatar = computed(() => {
+  const photo = authStore.userInfo?.user?.avatar;
+  if (!photo) return '';
+  if (photo.startsWith('http')) return photo;
+  return `/api${photo}`;
+});
+const userInitial = computed(() => {
+  const name = authStore.userInfo?.user?.nickName || authStore.userInfo?.user?.userName || '';
+  return name.charAt(0) || 'U';
+});
+const avatarLoadError = ref(false);
+
+// ========== 顶部头像下拉菜单（与全局头部 user-avatar 下拉效果一致） ==========
+type DropdownKey = 'user-center' | 'switch-lang' | 'switch-theme' | 'theme-config' | 'logout';
+
+type DropdownOption =
+  | {
+      key: DropdownKey;
+      label: string;
+      icon?: () => VNode;
+    }
+  | {
+      type: 'divider';
+      key: string;
+    };
+
+const langLabelMap: Record<string, string> = {
+  'zh-CN': '简体中文',
+  'en-US': 'English'
+};
+
+const themeSchemaIconMap: Record<UnionKey.ThemeScheme, string> = {
+  light: 'material-symbols:sunny',
+  dark: 'material-symbols:nightlight-rounded',
+  auto: 'material-symbols:hdr-auto'
+};
+
+const avatarDropdownOptions = computed<DropdownOption[]>(() => {
+  const currentLangLabel = langLabelMap[appStore.locale] || appStore.locale;
+  const currentThemeIcon = themeSchemaIconMap[themeStore.themeScheme];
+  const currentThemeLabel = themeStore.themeScheme;
+
+  return [
+    {
+      label: $t('common.userCenter'),
+      key: 'user-center',
+      icon: SvgIconVNode({ icon: 'ph:user-circle', fontSize: 18 })
+    },
+    {
+      type: 'divider',
+      key: 'd1'
+    },
+    {
+      label: `${$t('icon.lang')}  ${currentLangLabel}`,
+      key: 'switch-lang',
+      icon: SvgIconVNode({ icon: 'heroicons:language', fontSize: 18 })
+    },
+    {
+      label: `${$t('icon.themeSchema')}  ${currentThemeLabel}`,
+      key: 'switch-theme',
+      icon: SvgIconVNode({ icon: currentThemeIcon, fontSize: 18 })
+    },
+    {
+      label: $t('icon.themeConfig'),
+      key: 'theme-config',
+      icon: SvgIconVNode({ icon: 'majesticons:color-swatch-line', fontSize: 18 })
+    },
+    {
+      type: 'divider',
+      key: 'd2'
+    },
+    {
+      label: $t('common.logout'),
+      key: 'logout',
+      icon: SvgIconVNode({ icon: 'ph:sign-out', fontSize: 18 })
+    }
+  ];
+});
+
+function avatarLogout() {
+  window.$dialog?.info({
+    title: $t('common.tip'),
+    content: $t('common.logoutConfirm'),
+    positiveText: $t('common.confirm'),
+    negativeText: $t('common.cancel'),
+    onPositiveClick: () => {
+      authStore.logout();
+    }
+  });
+}
+
+function handleAvatarDropdown(key: DropdownKey) {
+  if (key === 'logout') {
+    avatarLogout();
+    return;
+  }
+  if (key === 'switch-theme') {
+    themeStore.toggleThemeScheme();
+    return;
+  }
+  if (key === 'theme-config') {
+    appStore.themeDrawerVisible = !appStore.themeDrawerVisible;
+    return;
+  }
+  if (key === 'switch-lang') {
+    const locales = appStore.localeOptions.map(o => o.key);
+    const idx = locales.indexOf(appStore.locale);
+    const next = locales[(idx + 1) % locales.length];
+    appStore.changeLocale(next as App.I18n.LangType);
+    return;
+  }
+  routerPushByKey(key as any);
+}
+
+interface NavItem {
+  key: string;
+  label: string;
+  icon: string;
+}
+
+const navItems: NavItem[] = [
+  { key: 'chat', label: '消息', icon: 'message' },
+  { key: 'workai', label: '智能体', icon: 'ai-agent' },
+  { key: 'contact', label: '通讯录', icon: 'contacts' },
+  { key: 'workbench', label: '应用', icon: 'grid' },
+  { key: 'service', label: '服务', icon: 'briefcase' },
+  { key: 'profile', label: '我的', icon: 'profile' }
+];
+
+/** 导航项点击：智能体与其他 Tab 统一走 emit('change') 切换策略（页内右侧承载） */
+function handleNavClick(key: string) {
+  emit('change', key);
+}
+</script>
+
+<template>
+  <div class="wecom-side-nav">
+    <!-- 顶部 Logo 区域：点击头像弹出与全局头部一致的下拉菜单 -->
+    <div class="nav-header">
+      <NDropdown
+        placement="bottom-start"
+        trigger="click"
+        :options="avatarDropdownOptions"
+        @select="handleAvatarDropdown"
+      >
+        <div class="logo-area">
+          <img
+            v-if="hasAvatar && !avatarLoadError"
+            :src="userAvatar"
+            alt="avatar"
+            class="logo-avatar"
+            @error="avatarLoadError = true"
+          />
+          <span v-else class="logo-fallback">{{ userInitial }}</span>
+        </div>
+      </NDropdown>
+    </div>
+
+    <!-- 导航图标列表 -->
+    <div class="nav-body">
+      <div
+        v-for="item in navItems"
+        :key="item.key"
+        class="nav-item"
+        :class="{ active: activeTab === item.key }"
+        @click="handleNavClick(item.key)"
+      >
+        <!-- 图标 -->
+        <WecomIcon
+          :name="item.icon"
+          :size="22"
+          :color="activeTab === item.key ? 'rgb(var(--primary-color))' : '#5a6270'"
+        />
+
+        <!-- 未读红点 / 数字 -->
+        <span v-if="item.key === 'chat' && totalUnread > 0" class="unread-badge" :class="{ 'is-many': totalUnread > 99 }">
+          {{ totalUnread > 99 ? '99+' : totalUnread }}
+        </span>
+        <span v-else-if="item.key === 'chat' && totalUnread === 0" class="unread-dot"></span>
+
+        <!-- 标签 -->
+        <span class="nav-label">{{ item.label }}</span>
+      </div>
+    </div>
+
+    <!-- 底部设置入口：进入原服务设置页（wecom-services.vue 那页 9 个系统管理应用的列表）
+         之前误改成了跳 /svc/basic，已还原用户要求的原始行为。 -->
+    <div class="nav-footer">
+      <div
+        class="nav-item setting-btn"
+        :class="{ active: activeTab === 'service-settings' }"
+        @click="emit('change', 'service-settings')"
+        title="服务设置"
+      >
+        <WecomIcon
+          name="settings"
+          :size="20"
+          :color="activeTab === 'service-settings' ? 'rgb(var(--primary-color))' : '#9ca3af'"
+        />
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+/* ─── 容器：左侧固定窄栏，柔和渐变背景 ─── */
+.wecom-side-nav {
+  width: 72px;
+  min-width: 72px;
+  height: 100vh;
+  background: linear-gradient(180deg, #fafbfd 0%, #f0f2f8 100%);
+  border-right: 1px solidrgb(237, 239, 243);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px 0;
+  box-sizing: border-box;
+  user-select: none;
+  position: relative;
+  z-index: 10;
+  box-shadow: 2px 0 12px rgba(0, 0, 0, 0.04);
+}
+
+/* ─── 顶部 Logo（用户头像，纯圆） ─── */
+.nav-header {
+  margin-bottom: 20px;
+}
+.logo-area {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, rgb(var(--primary-color)) 0%, color-mix(in srgb, rgb(var(--primary-color)) 80%, black) 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  box-shadow: 0 3px 10px color-mix(in srgb, rgb(var(--primary-color)) 35%, transparent);
+  transition: transform 0.2s ease;
+  cursor: pointer;
+}
+.logo-area:hover { transform: scale(1.05); }
+.logo-avatar {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  display: block;
+}
+.logo-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 600;
+  color: #fff;
+  letter-spacing: 0;
+}
+
+/* ─── 导航主体区域 ─── */
+.nav-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 0 8px;
+}
+
+/* ─── 单个导航项 ─── */
+.nav-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 64px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  margin: 0 auto;
+  gap: 4px;
+}
+
+/* 默认态 */
+.nav-item:hover {
+  background-color: rgba(0, 0, 0, 0.04);
+}
+
+/* 激活态：左侧绿色竖条 + 浅绿底色 */
+.nav-item.active {
+  background-color: color-mix(in srgb, rgb(var(--primary-color)) 8%, transparent);
+}
+.nav-item.active::before {
+  content: '';
+  position: absolute;
+  left: -10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 24px;
+  background: linear-gradient(180deg, rgb(var(--primary-color)), color-mix(in srgb, rgb(var(--primary-color)) 80%, black));
+  border-radius: 0 3px 3px 0;
+  transition: height 0.2s ease;
+}
+.nav-item:hover.active::before {
+  height: 30px;
+}
+
+/* 图标容器 */
+.nav-item > :deep(.wecom-icon) {
+  transition: transform 0.2s ease;
+}
+.nav-item:hover > :deep(.wecom-icon) {
+  transform: scale(1.08);
+}
+
+/* 文字标签 */
+.nav-label {
+  font-size: 12px;
+  color: #9ca3af;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  line-height: 1.2;
+  transition: color 0.2s ease;
+}
+.nav-item.active .nav-label {
+  color: rgb(var(--primary-color));
+  font-weight: 600;
+}
+
+/* ─── 未读数字徽章 ─── */
+.unread-badge {
+  position: absolute;
+  top: 4px;
+  right: 2px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #ff4d4f, #e03e3f);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  border-radius: 9px;
+  line-height: 1;
+  box-shadow: 0 2px 5px rgba(255, 77, 79, 0.35);
+  animation: badge-pulse 2s infinite;
+  z-index: 2;
+}
+.unread-badge.is-many {
+  min-width: auto;
+  padding: 0 4px;
+  font-size: 9px;
+}
+
+@keyframes badge-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+
+/* ─── 未读小红点（无未读时显示小绿点表示在线） ─── */
+.unread-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 8px;
+  height: 8px;
+  background: rgb(var(--primary-color));
+  border-radius: 50%;
+  border: 2px solid #f7f8fc;
+}
+
+/* ─── 底部设置按钮 ─── */
+.nav-footer {
+  padding: 0 10px;
+  margin-top: auto;
+  margin-bottom: 8px;
+}
+.nav-footer .nav-item {
+  width: 44px;
+  height: 44px;
+}
+.nav-footer .nav-item:hover {
+  background-color: rgba(0, 0, 0, 0.05);
+  border-radius: 12px;
+}
+.setting-btn > :deep(.wecom-icon) {
+  opacity: 0.55;
+  transition: opacity 0.15s;
+}
+.setting-btn:hover > :deep(.wecom-icon) {
+  opacity: 0.85;
+}
+</style>

@@ -1,0 +1,126 @@
+<script setup lang="ts">
+/**
+ * 评论子组件
+ * 从 Vue 2 + Ant Design Vue 迁移到 Vue 3 + Naive UI + TypeScript
+ */
+import { computed } from 'vue';
+import { NComment, NButton, NIcon } from 'naive-ui';
+;
+import type { ProjectComment } from './types';
+
+const props = defineProps<{
+  data: ProjectComment;
+  parent?: ProjectComment;
+}>();
+
+const emit = defineEmits<{
+  (e: 'reply', comment: ProjectComment): void;
+  (e: 'like', comment: ProjectComment): void;
+}>();
+
+// API基础路径
+const baseImgUrl = '/api';
+
+// 回复
+function handleReply() {
+  emit('reply', props.data);
+}
+
+// 点赞
+function handleLike() {
+  emit('like', props.data);
+}
+
+// 格式化时间
+function formatDate(dateStr?: string): string {
+  if (!dateStr) return '';
+  return dateStr;
+}
+</script>
+
+<template>
+  <div class="comment-children">
+    <NComment
+      :avatar="baseImgUrl + data.userImage"
+      :author="data.userName"
+      :datetime="formatDate(data.createDate)"
+    >
+      <template #actions>
+        <span class="action-btn" @click="handleLike">
+          <NIcon
+            :component="ThumbsUpOutline"
+            :style="{ color: data.like ? '#1890ff' : '#999' }"
+          />
+          {{ data.likeCount || 0 }}
+        </span>
+        <span class="action-btn" @click="handleReply">回复</span>
+      </template>
+
+      <template #default>
+        <!-- 被回复的父评论 -->
+        <div v-if="parent" class="reply-to">
+          <span>@{{ parent.userName }}：</span>
+          <span v-html="parent.comment"></span>
+        </div>
+
+        <div class="comment-content" v-html="data.comment"></div>
+      </template>
+
+      <!-- 递归子评论 -->
+      <div v-if="data.children && data.children.length > 0" class="children-list">
+        <CommentChildren
+          v-for="child in data.children"
+          :key="child.id"
+          :data="child"
+          :parent="data"
+          @reply="(c) => emit('reply', c)"
+          @like="(c) => emit('like', c)"
+        />
+      </div>
+    </NComment>
+  </div>
+</template>
+
+<style scoped>
+.comment-children {
+  margin-top: 12px;
+  padding-left: 16px;
+  border-left: 2px solid #f0f0f0;
+}
+
+.reply-to {
+  background: #f5f5f5;
+  padding: 8px 12px;
+  border-radius: 4px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: #666;
+}
+
+.reply-to span:first-child {
+  color: #1890ff;
+}
+
+.comment-content {
+  margin: 8px 0;
+  line-height: 1.6;
+}
+
+.children-list {
+  margin-top: 12px;
+}
+
+.action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 12px;
+  cursor: pointer;
+  color: #666;
+  font-size: 13px;
+}
+
+.action-btn:hover {
+  color: #1890ff;
+}
+</style>

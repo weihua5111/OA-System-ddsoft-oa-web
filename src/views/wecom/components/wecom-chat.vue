@@ -1,0 +1,519 @@
+<script setup lang="ts">
+/**
+ * 企业微信 - 消息模块（v2.0 — 共享引擎版）
+ *
+ * 核心改动：聊天区域复用浮动 IM 的 MessageArea.vue + SendBox.vue
+ * → 自动获得：消息撤回、转发（单条/合并）、回复、语音/视频/文件消息、
+ *            已读回执、表情/GIF选择、截图、多选模式、右键菜单 等全套能力
+ *
+ * 数据流：
+ *   useWecomIm (桥接层) → useSystemDesignStore (共享 Store)
+ *   → MessageArea / SendBox 直接从 Store 读写 → 与浮动 IM 数据同步
+ *
+ * 左侧会话列表保持 wecom UI 风格，数据从共享 Store 获取
+ */
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
+import { NButton } from 'naive-ui';
+import type { ChatItem } from '../data';
+import WecomIcon from './WecomIcon.vue';
+// ↓↓↓ 复用浮动 IM 的核心聊天组件（功能完备的生产级实现）
+import MessageArea from '@/views/_business/im/im/components/MessageArea.vue';
+import SendBox from '@/views/_business/im/im/components/SendBox.vue';
+import SearchDialog from '@/views/_business/im/im/components/SearchDialog.vue';
+import HistoryMessage from '@/views/_business/im/im/components/HistoryMessage.vue';
+// 20260809-新增：右侧浮动的聊天对象信息卡片（仿医联体医生主页样式）
+import SessionInfoPanel from './SessionInfoPanel.vue';
+// ↓↓↓ 桥接层：连接 /wecom 与共享 Pinia Store
+import { useWecomIm } from '../composables/useWecomIm';
+
+/* ────────── Props & Emits ────────── */
+// chatList prop 保留仅用于兼容父组件传参，实际数据来源于 useWecomIm → Store
+defineProps<{
+  chatList: ChatItem[];
+}>();
+
+const emit = defineEmits<{
+  (e: 'total-unread', count: number): void;
+}>();
+
+/* ────────── 共享 Store 接入 ────────── */
+const im = useWecomIm();
+
+/* ────────── 本地 UI 状态 ────────── */
+const keyword = ref('');
+const contextMenuVisible = ref(false);
+const contextMenuChatId = ref<string | null>(null);
+const contextMenuPos = ref({ x: 0, y: 0 });
+
+// 搜索弹窗
+const searchDialogVisible = ref(false);
+const searchType = ref<'all' | 'session'>('all');
+
+// 历史消息弹窗
+const historyVisible = ref(false);
+
+// 浮动信息卡片（右侧）显隐状态：默认 true，自动展开
+const sessionInfoVisible = ref(true);
+
+// 转发弹窗（MessageArea emit 触发）
+const forwardDialogVisible = ref(false);
+const forwardMessages = ref<any[]>([]);
+const forwardMode = ref<'single' | 'merge'>('single');
+
+/* ────────── 从 Store 获取当前会话信息（用于头部显示）──────────── */
+/**
+ * 20260812-增强：从 imUserProfileMap 合并联系人详细资料（手机/邮箱/部门/职位/工号），
+ * 让 SessionInfoPanel 能直接展示真实数据而不显示占位符 "—" 。
+ * imUserProfileMap 由 store.fetchImUserProfileMapAction() 预热，key 为 toUserId。
+ */
+const activeSessionData = computed(() => {
+  if (!im.store.selectMsgIndex) return null;
+  const session = im.store.messageList.find((s: any) => {
+    const sid = s.sessionId || s.msgSessionId || s.chatSessionId;
+    return String(sid) === String(im.store.selectMsgIndex) || String(s.id) === String(im.store.selectMsgIndex);
+  }) || null;
+  if (!session) return null;
+
+  // 从 imUserProfileMap 取出联系人详细资料
+  const toUserId = session.toUserId || session.userId;
+  const profile = toUserId ? (im.store.imUserProfileMap?.[String(toUserId)] || im.store.imUserProfileMap?.[Number(toUserId)] || null) : null;
+
+  return {
+    ...session,
+    // 合并 imUserProfileMap 详细资料（优先用 profile，兜底 session 原值）
+    phone: profile?.phonenumber || profile?.phoneNumber || profile?.mobile || session.phone || '',
+    email: session.email || '',       // email 不在 imUserProfileMap 中，从 session 原值取
+    dept: profile?.deptName || profile?.dept || session.dept || '',
+    title: profile?.positionName || profile?.postName || profile?.title || session.position || '',
+    companyName: session.company || session.companyName || '',
+    jobNo: session.jobNo || session.workNo || session.employeeNo || '',
+    lastLoginTime: profile?.lastLoginTime || profile?.loginTime || session.lastLoginTime || session.loginTime || '',
+  };
+});
+
+/* ────────── 20260808-新增：从 ChatList 查找当前会话 ────────── */
+/**
+ * 头部头像的颜色和文字应该与会话列表完全一致。
+ * store.messageList 是原始 session，没有 avatarColor 字段（导致头部回落到硬编码 #07c160 绿色），
+ * 而 im.chatList.value 是 useWecomIm 转换后的 ChatItem[]，包含 avatarColor/avatar。
+ * 因此单独查一次 chatList，让头部和左列保持同步。
+ */
+const activeChatItem = computed<ChatItem | null>(() => {
+  const sid = String(im.store.selectMsgIndex || '');
+  if (!sid) return null;
+  return im.chatList.value.find((c: ChatItem) => String(c.id) === sid) || null;
+});
+
+const activeSessionName = computed(() => {
+  const s = activeSessionData.value;
+  return s?.name || s?.toUserName || s?.username || '';
+});
+
+const activeSessionType = computed(() => {
+  return im.store.selectMsgType || 'friend';
+});
+
+const activeSessionOnline = computed(() => {
+  const s = activeSessionData.value;
+  if (!s || s.type === 'group') return '';
+  return s.onlineStatus || (s.userState ? 'online' : '');
+});
+
+/* ────────── 过滤排序后的会话列表 ────────── */
+const sortedChats = computed<ChatItem[]>(() => {
+  const kw = keyword.value.trim().toLowerCase();
+  let list = im.chatList.value;
+  if (kw) {
+    list = list.filter(c =>
+      c.name.toLowerCase().includes(kw) ||
+      c.lastMessage.toLowerCase().includes(kw)
+    );
+  }
+  return [...list].sort((a, b) => {
+    if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+    if (a.unread !== b.unread) return b.unread - a.unread;
+    return 0;
+  });
+});
+
+/* ────────── 向父组件同步未读数 ────────── */
+watch(() => im.totalUnread.value, (val) => {
+  emit('total-unread', val);
+}, { immediate: true });
+
+/* ────────── 会话操作 ────────── */
+
+/** 选中会话 → 设置 Store 的 selectMsgIndex（触发 MessageArea/SendBox 切换） */
+function selectChat(chatId: string | number) {
+  const targetId = String(chatId);
+  // 20260808-修复：chatId 现在是字符串（统一 session_id），原代码 Number(session.id) 把它转成了数字
+  // 当后端 id 是 "abc123" 这种非数字字符串时转 NaN，导致点击不切换。
+  // 改为遍历匹配 store.messageList 中任意形式的 id。
+  const session = im.store.messageList.find((s: any) => {
+    const sid = s.sessionId || s.msgSessionId || s.chatSessionId || s.id;
+    return String(sid) === targetId;
+  });
+  if (session) {
+    const sid = session.sessionId || session.msgSessionId || session.chatSessionId || session.id;
+    const stype = session.type || session.sessionType || 'friend';
+    im.selectSession(String(sid), stype);
+  } else {
+    console.warn('[wecom-chat] selectChat 未找到 session:', targetId);
+  }
+}
+
+/* ────────── 发送消息 ────────── */
+
+/**
+ * 20260808-新增：监听 SendBox 的 @send 事件，调用 store.sendMessageAction 发送。
+ * 修复"输入消息后点发送，聊天对话框不显示"的 bug。
+ */
+async function handleSend(
+  content: string,
+  contentType: string,
+  file?: File,
+  replyInfo?: any
+) {
+  if (!im.activeSessionId.value) {
+    console.warn('[wecom-chat] handleSend：未选中会话');
+    return;
+  }
+  try {
+    await im.sendMessage({ content, contentType, file, replyInfo });
+  } catch (e) {
+    console.error('[wecom-chat] 发送失败:', e);
+  }
+}
+
+/* ────────── 右键菜单 ────────── */
+function showContextMenu(chatId: string | number, e: MouseEvent) {
+  contextMenuChatId.value = String(chatId);
+  contextMenuPos.value = { x: e.clientX, y: e.clientY };
+  contextMenuVisible.value = true;
+}
+
+function hideContextMenu() {
+  contextMenuVisible.value = false;
+  contextMenuChatId.value = null;
+}
+
+function onDocumentClick() {
+  hideContextMenu();
+}
+onMounted(() => document.addEventListener('click', onDocumentClick));
+onUnmounted(() => document.removeEventListener('click', onDocumentClick));
+
+async function contextTogglePin() {
+  if (!contextMenuChatId.value) return;
+  const session = im.store.messageList.find((s: any) =>
+    String(s.id) === contextMenuChatId.value || String(s.sessionId) === contextMenuChatId.value
+  );
+  if (session) await im.togglePin(session);
+  hideContextMenu();
+}
+
+async function contextMarkUnread() {
+  if (!contextMenuChatId.value) return;
+  const session = im.store.messageList.find((s: any) =>
+    String(s.id) === contextMenuChatId.value || String(s.sessionId) === contextMenuChatId.value
+  );
+  if (session) {
+    const sid = session.sessionId || session.msgSessionId || session.chatSessionId || session.id;
+    await im.markUnread(String(sid));
+  }
+  hideContextMenu();
+}
+
+async function contextToggleMute() {
+  if (!contextMenuChatId.value) return;
+  const session = im.store.messageList.find((s: any) =>
+    String(s.id) === contextMenuChatId.value || String(s.sessionId) === contextMenuChatId.value
+  );
+  if (session) {
+    const sid = session.sessionId || session.msgSessionId || session.chatSessionId || session.id;
+    const isDisturb = !(session.notDisturb || session.isDisturb);
+    await im.toggleMute(String(sid), isDisturb);
+  }
+  hideContextMenu();
+}
+
+async function contextDelete() {
+  if (!contextMenuChatId.value) return;
+  const session = im.store.messageList.find((s: any) =>
+    String(s.id) === contextMenuChatId.value || String(s.sessionId) === contextMenuChatId.value
+  );
+  if (session) {
+    const sid = session.sessionId || session.msgSessionId || session.chatSessionId || session.id;
+    await im.removeSession(String(sid));
+  }
+  hideContextMenu();
+}
+
+/* ────────── 在线状态颜色映射 ────────── */
+const statusColorMap: Record<string, string> = {
+  online: 'rgb(var(--primary-color))',
+  busy: '#faad14',
+  away: '#ff7a45',
+  offline: '#d1d5db',
+};
+const statusLabelMap: Record<string, string> = {
+  online: '在线',
+  busy: '忙碌',
+  away: '离开',
+  offline: '离线',
+};
+</script>
+
+<template>
+  <div class="wecom-chat">
+    <!-- ═══ 左侧：会话列表（wecom 风格） ═══ -->
+    <div class="chat-sidebar">
+      <!-- 搜索栏 -->
+      <div class="search-bar">
+        <WecomIcon name="search" :size="14" color="#bbb" />
+        <input v-model="keyword" type="text" placeholder="搜索" class="search-input" />
+      </div>
+
+      <!-- 会话列表 -->
+      <div class="chat-list">
+        <div
+          v-for="chat in sortedChats"
+          :key="chat.id"
+          class="chat-item"
+          :class="{
+            active: String(im.activeSessionId) === String(chat.id) || String(im.store.selectMsgIndex) === String(chat.id),
+            pinned: chat.pinned,
+            muted: chat.muted,
+          }"
+          @click="selectChat(chat.id)"
+          @contextmenu.prevent="showContextMenu(chat.id, $event)"
+        >
+          <!-- 头像区域 -->
+          <div class="avatar-wrap">
+            <div class="avatar" :style="{ backgroundColor: chat.avatarColor }">
+              {{ chat.avatar }}
+            </div>
+            <span
+              v-if="chat.type === 'single' && chat.onlineStatus"
+              class="status-dot"
+              :style="{ backgroundColor: statusColorMap[chat.onlineStatus] || '#d1d5db' }"
+            ></span>
+          </div>
+
+          <!-- 内容区 -->
+          <div class="chat-info">
+            <div class="chat-top">
+              <span class="chat-name">
+                <WecomIcon v-if="chat.pinned" name="pin" :size="11" color="rgb(var(--primary-color))" style="vertical-align:middle;margin-right:2px" />
+                {{ chat.name }}
+                <span v-if="chat.type === 'group'" class="member-count">({{ chat.members }})</span>
+              </span>
+              <span class="chat-time">{{ chat.lastTime }}</span>
+            </div>
+            <div class="chat-bottom">
+              <span class="chat-preview" :class="{ unread: chat.unread > 0 }">
+                <WecomIcon v-if="chat.muted" name="mute" :size="11" color="#bbb" style="vertical-align:middle;margin-right:3px" />
+                {{ chat.lastMessage }}
+              </span>
+              <span v-if="chat.unread > 0" class="unread-num" :class="{ 'is-many': chat.unread > 99 }">
+                {{ chat.unread > 99 ? '99+' : chat.unread }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 空状态 -->
+        <div v-if="sortedChats.length === 0" class="empty-state">
+          <WecomIcon name="search" :size="32" color="rgb(var(--primary-color))" />
+          <p>无搜索结果</p>
+        </div>
+      </div>
+
+      <!-- 右键菜单 -->
+      <div
+        v-if="contextMenuVisible && contextMenuChatId !== null"
+        class="context-menu"
+        :style="{ top: contextMenuPos.y + 'px', left: contextMenuPos.x + 'px' }"
+        @click.stop
+      >
+        <div class="ctx-item" @click="contextTogglePin">
+          <WecomIcon name="pin" :size="13" color="#666" />
+          <span>{{ im.store.messageList.find((s: any) => String(s.id) === contextMenuChatId || String(s.sessionId) === contextMenuChatId)?.top ? '取消置顶' : '置顶' }}</span>
+        </div>
+        <div class="ctx-item" @click="contextMarkUnread">
+          <WecomIcon name="bell" :size="13" color="#666" />
+          <span>标为未读</span>
+        </div>
+        <div class="ctx-item" @click="contextToggleMute">
+          <WecomIcon name="mute" :size="13" color="#666" />
+          <span>{{ im.store.messageList.find((s: any) => String(s.id) === contextMenuChatId || String(s.sessionId) === contextMenuChatId)?.notDisturb ? '取消静音' : '设为静音' }}</span>
+        </div>
+        <div class="ctx-divider"></div>
+        <div class="ctx-item delete" @click="contextDelete">
+          <WecomIcon name="trash-2" :size="13" color="#ff4d4f" />
+          <span style="color:#ff4d4f">删除聊天</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ 右侧：对话窗口（浮动 IM 引擎驱动） ═══ -->
+    <div class="chat-main">
+      <!-- 未选中会话 / 数据未加载 -->
+      <div v-if="!im.activeSessionId || sortedChats.length === 0" class="no-chat-selected">
+        <div class="no-chat-icon-wrap"><WecomIcon name="message" :size="48" color="#d0d4dc" /></div>
+        <h3>选择一个会话开始聊天</h3>
+        <p>从左侧列表选择联系人或群组</p>
+      </div>
+
+      <!-- 会话已选中 → 浮动 IM 组件接管 -->
+      <template v-else>
+        <!-- 左侧：头部 + 消息区 + 输入框 -->
+        <div class="left-chat">
+        <!-- 头部信息栏（保持 wecom 风格） -->
+        <div class="chat-header">
+          <div class="header-left">
+            <div class="header-avatar" :style="{ backgroundColor: activeChatItem?.avatarColor || activeSessionData?.avatarColor || 'rgb(var(--primary-color))' }">
+              {{ (activeChatItem?.avatar || activeSessionData?.avatar || activeSessionData?.toUserPhoto || activeSessionName?.charAt(0) || '?') }}
+            </div>
+            <div class="header-info">
+              <h4 class="header-name">
+                {{ activeSessionName }}
+                <span v-if="activeSessionType === 'group'" class="group-badge">
+                  {{ activeSessionData?.memberCount || activeSessionData?.groupUserCount || '' }}人
+                </span>
+              </h4>
+              <span v-if="activeSessionOnline" class="header-status" :style="{ color: statusColorMap[activeSessionOnline] }">
+                ● {{ statusLabelMap[activeSessionOnline] }}
+              </span>
+            </div>
+          </div>
+          <div class="header-right">
+            <!-- 右上角按钮：搜索 / 聊天记录 / 语音 / 视频 -->
+            <!-- 20260809-方案 B：改用 CarbonIcon 组件（@vicons/carbon），脱离 UnoCSS preset-icons 依赖，
+                 避免 iconify mask 不显示问题。 -->
+            <NButton quaternary size="small" title="搜索消息" @click="searchType = 'session'; searchDialogVisible = true">
+              <CarbonIcon name="search" :size="18" />
+            </NButton>
+            <NButton quaternary size="small" title="聊天记录" @click="historyVisible = true">
+              <CarbonIcon name="time" :size="18" />
+            </NButton>
+            <NButton quaternary size="small" title="语音通话">
+              <CarbonIcon name="phone" :size="18" />
+            </NButton>
+            <NButton quaternary size="small" title="视频通话">
+              <CarbonIcon name="video" :size="18" />
+            </NButton>
+          </div>
+        </div>
+
+        <!-- MessageArea: 消息列表（含撤回/转发/回复/多选/右键菜单/已读回执等全套功能） -->
+        <div class="message-area-wrapper">
+          <MessageArea height="100%" />
+        </div>
+
+        <!-- SendBox: 输入框（含表情/GIF/文件/图片/语音录制/截图/@成员等全套功能） -->
+        <div class="sendbox-wrapper">
+          <SendBox
+            :disabled="!im.activeSessionId"
+            :session-type="activeSessionType"
+            @send="handleSend"
+          />
+        </div>
+        </div>
+
+        <!-- 20260809-新增：右侧常驻的聊天对象信息卡片（仿医联体医生主页样式）。
+             作为 chat-main 的 flex-sibling 占真实空间，消息区和输入框自动挤窄，不会被遮挡。 -->
+        <SessionInfoPanel
+          v-model:visible="sessionInfoVisible"
+          :session="activeSessionData"
+        />
+      </template>
+    </div>
+
+    <!-- ═══ 浮动 IM 弹窗组件（按需显示） ═══ -->
+    <!-- 搜索弹窗 -->
+    <SearchDialog
+      v-model:visible="searchDialogVisible"
+      :initial-search-type="searchType"
+      @jump-to-message="searchDialogVisible = false"
+    />
+
+    <!-- 历史消息弹窗 -->
+    <HistoryMessage
+      v-model:visible="historyVisible"
+      :session-name="activeSessionName"
+      :session-id="String(im.activeSessionId || '')"
+      :session-type="activeSessionType"
+    />
+  </div>
+</template>
+
+<style scoped>
+/* ─── 主布局 ─── */
+.wecom-chat {
+  display: flex;
+  height: 100%;
+  background: #f5f6fa;
+  border-radius: 12px;
+  overflow: hidden;
+}
+/* 左侧会话列表 */
+.chat-sidebar {
+  width: 265px; min-width: 265px;
+  background:rgb(255, 255, 255); border-right: 1px solid #e8e9f0;
+  display: flex; flex-direction: column;
+}
+.search-bar { display: flex; align-items: center; margin: 12px 14px 8px; padding: 0 12px; height: 36px; background: #f4f5f9; border-radius: 10px; gap: 8px; }
+.search-input { flex: 1; border: none; outline: none; background: transparent; font-size: 13px; color: #333; }
+.search-input::placeholder { color: #bbb; }
+.chat-list { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 4px 8px 8px; }
+.chat-list::-webkit-scrollbar { width: 4px; }
+.chat-list::-webkit-scrollbar-thumb { background: #ddd; border-radius: 4px; }
+.chat-item { display: flex; align-items: center; padding: 10px 10px; border-radius: 10px; cursor: pointer; transition: all 0.15s; margin-bottom: 2px; position: relative; }
+.chat-item:hover { background: #f7f8fc; }
+.chat-item.active { background: color-mix(in srgb, rgb(var(--primary-color)) 8%, white);  }
+.chat-item.pinned .chat-name { font-weight: 600;}
+.avatar-wrap { position: relative; margin-right: 11px; flex-shrink: 0; }
+.avatar { width: 46px; height: 46px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 17px; font-weight: 600; }
+.status-dot { position: absolute; bottom: 1px; right: 1px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #fff; }
+.chat-info { flex: 1; min-width: 0; }
+.chat-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px; }
+.chat-name { font-size: 14px; font-weight: 500; color: #1a1a1a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px; }
+.member-count { font-size: 11px; color: #999; font-weight: 400; }
+.chat-time { font-size: 11px; color: #bfbfbf; flex-shrink: 0; }
+.chat-bottom { display: flex; justify-content: space-between; align-items: center; }
+.chat-preview { font-size: 13px; color: #999; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 190px; }
+.chat-preview.unread { color: #1a1a1a; font-weight: 500; }
+.unread-num { min-width: 18px; height: 18px; padding: 0 5px; display: flex; align-items: center; justify-content: center; background: #ff4d4f; color: #fff; font-size: 10px; font-weight: 700; border-radius: 9px; line-height: 1; flex-shrink: 0; }
+.unread-num.is-many { padding: 0 4px; font-size: 9px; }
+.empty-state { display: flex; flex-direction: column; align-items: center; padding: 60px 0; gap: 10px; color: #b0b8b0; }
+.empty-state p { font-size: 13px; color: #b0b8b0; }
+/* 右侧对话窗口 */
+.chat-main { flex: 1; display: flex; flex-direction: row; background: #ffffff; min-width: 0; overflow: hidden; position: relative; }
+/* 20260809-重构：左侧消息区 + 输入框，作为 chat-main 的 flex-sibling 与右侧 SessionInfoPanel 并排 */
+.left-chat { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+.message-area-wrapper { flex: 1; min-height: 0; overflow: hidden; }
+.sendbox-wrapper { flex-shrink: 0; }
+.no-chat-selected { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #c0c4cc; }
+.no-chat-selected h3 { font-size: 16px; font-weight: 500; margin-bottom: 6px; color: #999; }
+.no-chat-selected p { font-size: 13px; color: #bbb; }
+/* 头部 */
+.chat-header { display: flex; align-items: center; justify-content: space-between; padding: 11px 15px; background:rgb(255, 255, 255); border-bottom: 1px solid #e8e9f0; min-height: 62px; flex-shrink: 0; }
+.header-left { display: flex; align-items: center; gap: 12px; }
+.header-avatar { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 16px; font-weight: 600; }
+.header-info { display: flex; flex-direction: column; gap: 2px; }
+.header-name { font-size: 14px; font-weight: 600; color: #1a1a1a; margin: 0; display: flex; align-items: center; gap: 6px; }
+.group-badge { font-size: 11px; font-weight: 400; color: #888; background: #f0f0f0; padding: 1px 6px; border-radius: 8px; }
+.header-status { font-size: 11px; font-weight: 500; }
+.header-right { display: flex; align-items: center; gap: 0; }
+/* 20260808-调整：与 SendBox 底部 .toolbar-right 按钮风格完全一致 */
+.header-right > :deep(.n-button) { color: #333; padding: 4px 6px; }
+.header-right > :deep(.n-button:hover) { color: #1890ff; }
+/* 右键菜单 */
+.context-menu { position: fixed; z-index: 1000; background: #fff; border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,0.12),0 0 0 1px rgba(0,0,0,0.04); padding: 6px 0; min-width: 160px; font-size: 13px; user-select: none; animation: ctx-fade-in 0.15s ease; }
+@keyframes ctx-fade-in { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+.ctx-item { display: flex; align-items: center; gap: 10px; padding: 9px 16px; cursor: pointer; transition: background 0.15s; color: #333; }
+.ctx-item:hover { background: #f5f6fa; }
+.ctx-item.delete:hover { background: #fff1f0; }
+.ctx-divider { height: 1px; background: #eeeef3; margin: 4px 0; }
+</style>

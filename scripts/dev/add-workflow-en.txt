@@ -1,0 +1,129 @@
+{
+    'addCategory': 'add category',
+    'addSubCategory': 'add sub category',
+    'category': 'category',
+    'categoryName': 'category name',
+    'categoryNameRequired': 'category name required',
+    'ccReceived': 'cc received',
+    'ccSent': 'cc sent',
+    'complete': 'complete',
+    'confirmWithdraw': 'confirm withdraw',
+    'dateRangePlaceholder': 'date range placeholder',
+    'definition': 'definition',
+    'description': 'description',
+    'descriptionPlaceholder': 'description placeholder',
+    'done': 'done',
+    'editCategory': 'edit category',
+    'fail': 'fail',
+    'handle': 'handle',
+    'monitor': 'monitor',
+    'myApply': 'my apply',
+    'myProcesses': 'my processes',
+    'noCategoryData': 'no category data',
+    'noData': 'no data',
+    'noProcesses': 'no processes',
+    'parentCategory': 'parent category',
+    'processCategory': 'process category',
+    'processDiagram': 'process diagram',
+    'processName': 'process name',
+    'processStatus': 'process status',
+    'reject': 'reject',
+    'searchPlaceholder': 'search placeholder',
+    'selectParentCategory': 'select parent category',
+    'selectUser': 'select user',
+    'serialNumber': 'serial number',
+    'sortOrder': 'sort order',
+    'sortOrderPlaceholder': 'sort order placeholder',
+    'startProcess': 'start process',
+    'starter': 'starter',
+    'suspend': 'suspend',
+    'todo': 'todo',
+    'topCategory': 'top category',
+    'view': 'view',
+    'withdraw': 'withdraw',
+    'appSelector': {
+      'appName': 'app name',
+      'category': 'category',
+      'searchPlaceholder': 'search placeholder',
+      'select': 'select',
+      'selectedApps': 'selected apps',
+      'title': 'title'
+    },
+    'iconSelector': {
+      'favoriteIcons': 'favorite icons',
+      'myIcons': 'my icons',
+      'preview': 'preview',
+      'selectWarning': 'select warning',
+      'systemIcons': 'system icons',
+      'title': 'title'
+    },
+    'transferSelector': {
+      'clearParticipant': 'clear participant',
+      'clearSponsor': 'clear sponsor',
+      'confirmTransfer': 'confirm transfer',
+      'message': 'message',
+      'messagePlaceholder': 'message placeholder',
+      'participant': 'participant',
+      'selectParticipant': 'select participant',
+      'selectSponsor': 'select sponsor',
+      'selectWarning': 'select warning',
+      'sponsor': 'sponsor',
+      'title': 'title',
+      'transferFailed': 'transfer failed',
+      'transferSuccess': 'transfer success'
+    },
+    'userSelector': {
+      'clearAll': 'clear all',
+      'limitWarning': 'limit warning',
+      'searchPlaceholder': 'search placeholder',
+      'selectHint': 'select hint',
+      'selected': 'selected',
+      'title': 'title'
+    },
+    'form': {
+      'attachment': 'attachment',
+      'ccSuccess': 'cc success',
+      'efficiencyRating': 'efficiency rating',
+      'opinion': 'opinion',
+      'opinionPlaceholder': 'opinion placeholder',
+      'saveSuccess': 'save success',
+      'submitSuccess': 'submit success',
+      'title': 'title',
+      'urgeSuccess': 'urge success',
+      'withdrawSuccess': 'withdraw success',
+      'rejectSuccess': 'reject success',
+      'submit': 'submit',
+      'save': 'save',
+      'opinionRequired': 'opinion required'
+    },
+    'freeflow': {
+      'applicationList': 'application list',
+      'newApplication': 'new application',
+      'targetUser': 'target user'
+    },
+    'status': {
+      'pending': 'pending',
+      'running': 'running',
+      'completed': 'completed',
+      'cancelled': 'cancelled',
+      'terminated': 'terminated'
+    },
+    'step': {
+      'name': 'name'
+    },
+    'urgency': {
+      'level': 'level',
+      'general': 'general',
+      'urgent': 'urgent',
+      'veryUrgent': 'very urgent'
+    },
+    'bpmn': {
+      'downloadBpmn': 'download bpmn',
+      'downloadSvg': 'download svg',
+      'fitView': 'fit view'
+    },
+    'external': {
+      'apply': 'apply',
+      'query': 'query'
+    }
+  }

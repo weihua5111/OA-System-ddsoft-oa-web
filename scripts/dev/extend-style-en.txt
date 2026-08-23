@@ -1,0 +1,32 @@
+{
+        alertDesc: 'alert desc',
+        alertTitle: 'alert title',
+        badgeConfig: 'badge config',
+        badgeEnabled: 'badge enabled',
+        badgeFormat: 'badge format',
+        badgeFormatPlaceholder: 'badge format placeholder',
+        badgeRefreshInterval: 'badge refresh interval',
+        badgeRefreshIntervalPlaceholder: 'badge refresh interval placeholder',
+        badgeUrl: 'badge url',
+        badgeUrlPlaceholder: 'badge url placeholder',
+        contextMenuConfig: 'context menu config',
+        contextMenuId: 'context menu id',
+        contextMenuIdPlaceholder: 'context menu id placeholder',
+        editOnlyTip: 'edit only tip',
+        moreEnabled: 'more enabled',
+        moreMenuConfig: 'more menu config',
+        moreStyle: 'more style'
+      }
+
+{
+        backgroundColor: 'background color',
+        customStyle: 'custom style',
+        customStylePlaceholder: 'custom style placeholder',
+        editOnlyTip: 'edit only tip',
+        fontColor: 'font color',
+        fontSize: 'font size',
+        fontWeight: 'font weight',
+        fontWeightPlaceholder: 'font weight placeholder',
+        preview: 'preview',
+        previewText: 'preview text'
+      }

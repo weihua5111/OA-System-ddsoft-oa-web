@@ -1,0 +1,305 @@
+﻿import type { AxiosResponse, InternalAxiosRequestConfig } from 'axios';
+import { BACKEND_ERROR_CODE, createAxiosConfig, createFlatRequest } from '@sa/axios';
+import { useAuthStore } from '@/store/modules/auth';
+import { localStg, sessionStg } from '@/utils/storage';
+import { getServiceBaseURL } from '@/utils/service';
+import { getLoginUser } from '@/utils/sso';
+import { decryptBase64, decryptWithAes, encryptBase64, encryptWithAes, generateAesKey } from '@/utils/crypto';
+import { decrypt, encrypt } from '@/utils/jsencrypt';
+import { getToken } from '@/store/modules/auth/shared';
+import { getAuthorization, handleExpiredRequest, showErrorMsg } from './shared';
+import type { RequestInstanceState } from './type';
+
+const encryptHeader = import.meta.env.VITE_HEADER_FLAG || 'encrypt-key';
+const isHttpProxy = import.meta.env.DEV && import.meta.env.VITE_HTTP_PROXY === 'Y';
+const { baseURL } = getServiceBaseURL(import.meta.env, isHttpProxy);
+
+export const request = createFlatRequest(
+  {
+    baseURL,
+    ...createAxiosConfig(), // 引入大数字精度处理
+    'axios-retry': {
+      retries: 0,
+      retryCondition: (error: any) => {
+        // 网络错误/超时/5xx/429 时重试
+        // 4xx 客户端错误不重试
+        const status = error.response?.status;
+        const code = error.code;
+        if (!status && !code) return false; // 配置要求忽略的不重试
+        return (
+          !status ||                                    // 网络断开
+          status === 429 ||                              // 限流
+          (status >= 500 && status < 600) ||           // 服务器错误
+          code === 'ECONNABORTED' ||                     // 超时
+          code === 'ERR_NETWORK'                         // 网络错误
+        );
+      }
+    }
+  },
+  {
+    defaultState: {
+      errMsgStack: [],
+      refreshTokenPromise: null
+    } as RequestInstanceState,
+    transform(response: AxiosResponse<App.Service.Response<any>>) {
+      // 二进制数据则直接返回
+      if (response.request.responseType === 'blob' || response.request.responseType === 'arraybuffer') {
+        return response.data;
+      }
+
+      // 如果 response.data 有 code 字段，说明是 R 统一响应
+      if (response.data && response.data.code !== undefined) {
+        // 有 rows 说明是 R 列表响应，直接返回整个 R 对象
+        if (response.data.rows) {
+          return response.data;
+        }
+        // 有 total 说明是 Ruoyi 分页格式 {code, msg, data: {total, list}}
+        // 返回 inner data (即 {total, list})，统一前端访问方式
+        if (response.data.data && response.data.data.total !== undefined) {
+          return response.data.data;
+        }
+        // data 为 null/undefined 时（如保存/删除类无返回体的接口），返回整个 R 对象，保留 code/msg
+        if (response.data.data === null || response.data.data === undefined) {
+          return response.data;
+        }
+        // 否则返回 inner data（普通 R 响应如 {code, msg, data: {type, value}}）
+        return response.data.data;
+      }
+
+      // 兜底：直接返回整个响应
+      return response.data;
+    },
+    async onRequest(config) {
+      const isToken = config.headers?.isToken === false;
+      // 页与 getAuthorization/getToken 一致：只看 localStg 会话分离且只写入 sso_token 的?SSO 场景，导致不添加 Authorization ？401
+      if (!isToken) {
+        const Authorization = getAuthorization();
+        if (Authorization) {
+          Object.assign(config.headers, { Authorization });
+        }
+      }
+
+      // 客户端ID
+      // 20260329-陈伟华-统一使用全小写 clientid，与后端配置一致
+      config.headers.clientid = import.meta.env.VITE_APP_CLIENT_ID;
+      // 对应国际化资源文件后缀
+      config.headers['Content-Language'] = (localStg.get('lang') || 'zh-CN').replace('-', '_');
+
+      // 20260710-工作流后端按 X-User-Id 识别发起人；未传则后端存 'SYSTEM'，导致【我的流程】等按 starter 过滤查不到
+      // 20260723-增强：fallback 到 sso_user（utils/sso 的 getLoginUser），登录态健壮性兜底。
+      // 场景：刚刷新页面 / SSO 异步回填 userInfo 时拦截器可能拿不到 userId，
+      // 但 SSO localStorage 里的 sso_user 永远有。
+      try {
+        const authStore = useAuthStore();
+        let loginUserId: any = authStore.userInfo?.user?.userId;
+        if (loginUserId == null) {
+          // 兜底 1：从 utils/sso 的 getLoginUser 拿
+          loginUserId = getLoginUser()?.userId;
+        }
+        if (loginUserId != null && loginUserId !== '') {
+          config.headers['X-User-Id'] = String(loginUserId);
+        }
+      } catch {
+        // store 未初始化（如登录前请求）时忽略
+      }
+
+      handleRepeatSubmit(config);
+
+      handleEncrypt(config);
+
+      // FormData数据时请求头Content-Type
+      if (config.data instanceof FormData) {
+        delete config.headers['Content-Type'];
+      }
+
+      return config;
+    },
+    isBackendSuccess(response) {
+      // 二进制响应（PNG/Excel/PDF 等）没有 R 统一结构，跳过业务码校验，原样透传
+      const respType = response.request?.responseType;
+      if (respType === 'blob' || respType === 'arraybuffer' || respType === 'stream') {
+        return true;
+      }
+      // when the backend response code is "0000"(default), it means the request is success
+      // to change this logic by yourself, you can modify the `VITE_SERVICE_SUCCESS_CODE` in `.env` file
+      if (import.meta.env.VITE_APP_ENCRYPT === 'Y' && response.headers[encryptHeader]) {
+        const keyStr = response.headers[encryptHeader];
+        const data = String(response.data);
+        const base64Str = decrypt(keyStr);
+        const aesKey = decryptBase64(base64Str.toString());
+        const decryptData = decryptWithAes(data, aesKey);
+        response.data = JSON.parse(decryptData);
+      }
+      // 兼容 0 和 200 两种成功码（严格判断，null/undefined 不视为成功）
+      // 注意：response.data 已经是 parse 后的对象，直接取 code 字段
+      // R.ok() -> code=200（int），R.fail() -> code=500（int），但 axios 可能按字符串序列化
+      const code = response.data && response.data.code !== undefined
+        ? String(response.data.code)
+        : undefined;
+      return code === '0' || code === '200';
+    },
+    async onBackendFail(response, instance) {
+      const authStore = useAuthStore();
+      const responseCode = String(response.data.code);
+
+      function handleLogout() {
+        authStore.resetStore();
+      }
+
+      function logoutAndCleanup() {
+        handleLogout();
+        window.removeEventListener('beforeunload', handleLogout);
+
+        request.state.errMsgStack = request.state.errMsgStack.filter(msg => msg !== response.data.msg);
+      }
+
+      const isLogin = Boolean(getToken());
+
+      // when the backend response code is in `logoutCodes`, it means the user will be logged out and redirected to login page
+      const logoutCodes = import.meta.env.VITE_SERVICE_LOGOUT_CODES?.split(',') || [];
+      if (logoutCodes.includes(responseCode) && !isLogin) {
+        logoutAndCleanup();
+        return null;
+      }
+
+      // when the backend response code is in `modalLogoutCodes`, it means the user will be logged out by displaying a modal
+      const modalLogoutCodes = import.meta.env.VITE_SERVICE_MODAL_LOGOUT_CODES?.split(',') || [];
+      if (modalLogoutCodes.includes(responseCode) && isLogin) {
+        const isExist = request.state.errMsgStack?.includes(response.data.msg);
+        if (isExist) {
+          return null;
+        }
+        if (window.location.pathname?.startsWith('/login')) {
+          logoutAndCleanup();
+          return null;
+        }
+
+        request.state.errMsgStack = [...(request.state.errMsgStack || []), response.data.msg];
+
+        window.$dialog?.warning({
+          title: '系统提示',
+          content: '登录状态已过期，请重新登录',
+          positiveText: '重新登录',
+          maskClosable: false,
+          closeOnEsc: false,
+          onAfterEnter() {
+            // prevent the user from refreshing the page
+            window.addEventListener('beforeunload', handleLogout);
+          },
+          onPositiveClick() {
+            logoutAndCleanup();
+          },
+          onClose() {
+            logoutAndCleanup();
+          }
+        });
+        request.cancelAllRequest();
+        return null;
+      }
+
+      // when the backend response code is in `expiredTokenCodes`, it means the token is expired, and refresh token
+      // the api `refreshToken` can not return error code in `expiredTokenCodes`, otherwise it will be a dead loop, should return `logoutCodes` or `modalLogoutCodes`
+      const expiredTokenCodes = import.meta.env.VITE_SERVICE_EXPIRED_TOKEN_CODES?.split(',') || [];
+      if (expiredTokenCodes.includes(responseCode)) {
+        const success = await handleExpiredRequest(request.state);
+        if (success) {
+          const Authorization = getAuthorization();
+          Object.assign(response.config.headers, { Authorization });
+
+          return instance.request(response.config) as Promise<AxiosResponse>;
+        }
+      }
+
+      return null;
+    },
+
+    onError(error) {
+      // when the request is fail, you can show error message
+
+      let message = error.message;
+      let backendErrorCode = '';
+
+      // get backend error message and code
+      if (error.code === BACKEND_ERROR_CODE) {
+        message = error.response?.data?.msg || message;
+        backendErrorCode = String(error.response?.data?.code || '');
+      }
+
+      // HTTP 401 Unauthorized - token invalid or expired
+      if (error.response?.status === 401) {
+        const authStore = useAuthStore();
+        authStore.resetStore();
+        window.location.href = '/login';
+        return;
+      }
+
+      // the error message is displayed in the modal
+      const modalLogoutCodes = import.meta.env.VITE_SERVICE_MODAL_LOGOUT_CODES?.split(',') || [];
+      if (modalLogoutCodes.includes(backendErrorCode)) {
+        return;
+      }
+
+      // when the token is expired, refresh token and retry request, so no need to show error message
+      const expiredTokenCodes = import.meta.env.VITE_SERVICE_EXPIRED_TOKEN_CODES?.split(',') || [];
+      if (expiredTokenCodes.includes(backendErrorCode)) {
+        return;
+      }
+
+      // skipGlobalError=true 时跳过全局错误提示，由调用方自行处理
+      const skipGlobal = error.config?.skipGlobalError;
+      if (!skipGlobal) {
+        showErrorMsg(request.state, message);
+      }
+    }
+  }
+);
+
+function handleRepeatSubmit(config: InternalAxiosRequestConfig) {
+  // 是否需要防止数据重复提交（兼容 boolean/string/number 传值）
+  const repeatSubmitHeader = config.headers?.repeatSubmit as boolean | string | number | undefined;
+  const isRepeatSubmitDisabled = repeatSubmitHeader === false || repeatSubmitHeader === 'false' || repeatSubmitHeader === 0 || repeatSubmitHeader === '0';
+
+  if (!isRepeatSubmitDisabled && (config.method === 'post' || config.method === 'put')) {
+    const requestObj = {
+      url: config.url!,
+      data: typeof config.data === 'object' ? JSON.stringify(config.data) : config.data,
+      time: new Date().getTime()
+    };
+    const sessionObj = sessionStg.get('sessionObj');
+    if (!sessionObj) {
+      sessionStg.set('sessionObj', requestObj);
+    } else {
+      const s_url = sessionObj.url; // 请求地址
+      const s_data = sessionObj.data; // 请求数据
+      const s_time = sessionObj.time; // 请求时间
+      const interval = 500; // 间隔时间(ms)，小于此时间视为重复提交
+      if (s_data === requestObj.data && requestObj.time - s_time < interval && s_url === requestObj.url) {
+        const message = '数据正在处理，请勿重复提交';
+        // eslint-disable-next-line no-console
+        console.warn(`[${s_url}]: ${message}`);
+        throw new Error(message);
+      }
+      sessionStg.set('sessionObj', requestObj);
+    }
+  }
+}
+
+function handleEncrypt(config: InternalAxiosRequestConfig) {
+  // 是否需要加密（axios 可能把自己定义层序列化化为字符串，故同时兼容 boolean / 'true'）
+  const raw = config.headers?.isEncrypt as boolean | string | undefined;
+  const isEncrypt = raw === true || raw === 'true';
+
+  if (import.meta.env.VITE_APP_ENCRYPT === 'Y') {
+    // 开启加密参数加密
+    if (isEncrypt && (config.method === 'post' || config.method === 'put')) {
+      // 生成一个AES 密钥
+      const aesKey = generateAesKey();
+      config.headers[encryptHeader] = encrypt(encryptBase64(aesKey));
+      config.data =
+        typeof config.data === 'object'
+          ? encryptWithAes(JSON.stringify(config.data), aesKey)
+          : encryptWithAes(config.data, aesKey);
+    }
+  }
+}
+

@@ -1,0 +1,482 @@
+<template>
+  <div class="backlog-panel-viewer">
+    <!-- 20260429-显示内置标题：根据配置控制标题栏显示 -->
+    <div v-if="showBuiltinTitle !== false" class="panel-header">
+      <span class="title">{{ builtinTitle || '工作台' }}</span>
+      <el-button
+        v-if="builtinMore?.enabled !== false"
+        type="primary"
+        link
+        size="small"
+        @click="handleBuiltinMore"
+      >{{ builtinMore?.text || '更多' }}<i class="el-icon-arrow-right"></i></el-button>
+    </div>
+    <div class="panel-content">
+      <div class="entry-grid">
+        <div class="entry-card todo" @click="navigateTo('/todo')">
+          <div class="entry-icon">
+            <el-badge :value="todoCount" type="warning" :hidden="todoCount === 0">
+              <el-icon><List /></el-icon>
+            </el-badge>
+          </div>
+          <div class="entry-info">
+            <div class="entry-name">待办事项</div>
+            <div class="entry-desc">需要处理的任务</div>
+          </div>
+          <div class="entry-arrow">
+            <el-icon><ArrowRight /></el-icon>
+          </div>
+        </div>
+        <div class="entry-card processing" @click="navigateTo('/processing')">
+          <div class="entry-icon">
+            <el-badge :value="processingCount" type="primary" :hidden="processingCount === 0">
+              <el-icon><Loading /></el-icon>
+            </el-badge>
+          </div>
+          <div class="entry-info">
+            <div class="entry-name">进行中</div>
+            <div class="entry-desc">正在处理的事项</div>
+          </div>
+          <div class="entry-arrow">
+            <el-icon><ArrowRight /></el-icon>
+          </div>
+        </div>
+        <div class="entry-card done" @click="navigateTo('/done')">
+          <div class="entry-icon">
+            <el-badge :value="doneCount" type="success" :hidden="doneCount === 0">
+              <el-icon><CircleCheck /></el-icon>
+            </el-badge>
+          </div>
+          <div class="entry-info">
+            <div class="entry-name">已办事项</div>
+            <div class="entry-desc">已完成的任务</div>
+          </div>
+          <div class="entry-arrow">
+            <el-icon><ArrowRight /></el-icon>
+          </div>
+        </div>
+        <div class="entry-card pending" @click="navigateTo('/pending')">
+          <div class="entry-icon">
+            <el-badge :value="pendingCount" type="info" :hidden="pendingCount === 0">
+              <el-icon><Message /></el-icon>
+            </el-badge>
+          </div>
+          <div class="entry-info">
+            <div class="entry-name">待阅</div>
+            <div class="entry-desc">需要阅读的通知</div>
+          </div>
+          <div class="entry-arrow">
+            <el-icon><ArrowRight /></el-icon>
+          </div>
+        </div>
+        <div class="entry-card approve" @click="navigateTo('/approve')">
+          <div class="entry-icon">
+            <el-badge :value="approveCount" type="danger" :hidden="approveCount === 0">
+              <el-icon><Stamp /></el-icon>
+            </el-badge>
+          </div>
+          <div class="entry-info">
+            <div class="entry-name">待审批</div>
+            <div class="entry-desc">待您审批的申请</div>
+          </div>
+          <div class="entry-arrow">
+            <el-icon><ArrowRight /></el-icon>
+          </div>
+        </div>
+        <div class="entry-card delegate" @click="navigateTo('/delegate')">
+          <div class="entry-icon">
+            <el-icon><Connection /></el-icon>
+          </div>
+          <div class="entry-info">
+            <div class="entry-name">已委托</div>
+            <div class="entry-desc">委托给他人的任务</div>
+          </div>
+          <div class="entry-arrow">
+            <el-icon><ArrowRight /></el-icon>
+          </div>
+        </div>
+      </div>
+      <div class="recent-section">
+        <div class="section-header">
+          <span class="section-title">最近待办</span>
+          <el-button size="small" text @click="navigateTo('/todo')">查看更多</el-button>
+        </div>
+        <div class="recent-list">
+          <div v-for="item in recentTodo" :key="item.id" class="recent-item">
+            <div class="item-checkbox">
+              <el-checkbox v-model="item.completed" @change="handleComplete(item)" />
+            </div>
+            <div class="item-content">
+              <div class="item-title" :class="{ completed: item.completed }">{{ item.title }}</div>
+              <div class="item-meta">
+                <el-tag size="small" :type="getPriorityType(item.priority)">{{ getPriorityLabel(item.priority) }}</el-tag>
+                <span class="item-project">{{ item.project }}</span>
+                <span class="item-date" :class="{ overdue: isOverdue(item.dueDate) && !item.completed }">
+                  {{ item.dueDate }}
+                </span>
+              </div>
+            </div>
+            <div class="item-actions">
+              <el-button size="small" text @click="editItem(item)">编辑</el-button>
+            </div>
+          </div>
+          <div v-if="recentTodo.length === 0" class="empty-recent">
+            <el-icon><Check /></el-icon>
+            <span>暂无待办事项</span>
+          </div>
+        </div>
+      </div>
+      <div class="stats-section">
+        <div class="section-header">
+          <span class="section-title">本周统计</span>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-value">{{ weekStats.completed }}</div>
+            <div class="stat-label">已完成</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">{{ weekStats.created }}</div>
+            <div class="stat-label">已创建</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value overdue">{{ weekStats.overdue }}</div>
+            <div class="stat-label">已逾期</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">{{ weekStats.pending }}</div>
+            <div class="stat-label">待处理</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <el-dialog v-model="showEdit" title="编辑任务" width="480px">
+      <el-form :model="editForm" label-width="85px">
+        <el-form-item label="任务名称" required>
+          <el-input v-model="editForm.title" />
+        </el-form-item>
+        <el-form-item label="所属项目">
+          <el-select v-model="editForm.project" style="width: 100%">
+            <el-option label="CRM系统升级" value="CRM系统升级" />
+            <el-option label="移动端APP" value="移动端APP" />
+            <el-option label="数据中心迁移" value="数据中心迁移" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="优先级">
+          <el-select v-model="editForm.priority">
+            <el-option label="高" value="high" />
+            <el-option label="中" value="medium" />
+            <el-option label="低" value="low" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="截止日期">
+          <el-date-picker v-model="editForm.dueDate" type="date" format="YYYY-MM-DD" style="width: 100%" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="showEdit = false">取消</el-button>
+        <el-button type="primary" @click="saveEdit">保存</el-button>
+      </template>
+    </el-dialog>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, computed } from 'vue'
+import { List, Loading, CircleCheck, Message, Stamp, Connection, ArrowRight, Check } from '@element-plus/icons-vue'
+
+// 20260429-支持动态标题配置
+withDefaults(defineProps<{
+  showBuiltinTitle?: boolean
+  builtinTitle?: string
+  builtinMore?: {
+    enabled?: boolean
+    text?: string
+    url?: string
+    openMode?: 'modal' | 'newWindow'
+    modalSize?: {
+      sizeMode?: 'default' | 'custom'
+      width?: number
+      height?: number
+    }
+  }
+}>(), {
+  showBuiltinTitle: true,
+  builtinMore: () => ({ enabled: true })
+})
+
+const showEdit = ref(false)
+const editingItem = ref<any>(null)
+
+const editForm = ref({
+  title: '',
+  project: '',
+  priority: 'medium',
+  dueDate: ''
+})
+
+const todoItems = ref([
+  { id: 1, title: '完成用户模块API开发', project: 'CRM系统升级', priority: 'high', dueDate: '2026-04-30', status: 'todo', completed: false },
+  { id: 2, title: '编写单元测试用例', project: 'CRM系统升级', priority: 'medium', dueDate: '2026-05-05', status: 'todo', completed: false },
+  { id: 3, title: 'iOS端登录页开发', project: '移动端APP', priority: 'high', dueDate: '2026-05-02', status: 'todo', completed: false },
+  { id: 4, title: '服务器迁移准备', project: '数据中心迁移', priority: 'high', dueDate: '2026-04-28', status: 'todo', completed: false },
+  { id: 5, title: '接口文档编写', project: 'CRM系统升级', priority: 'low', dueDate: '2026-05-10', status: 'todo', completed: false },
+])
+
+const processingItems = ref([
+  { id: 6, title: '数据库优化', project: '数据中心迁移', priority: 'high', dueDate: '2026-04-29', status: 'doing', completed: false },
+])
+
+const doneItems = ref([
+  { id: 7, title: '需求评审会议', project: 'CRM系统升级', priority: 'medium', dueDate: '2026-04-25', status: 'done', completed: true },
+])
+
+const pendingItems = ref([
+  { id: 8, title: '系统升级通知', project: '运维通知', priority: 'low', dueDate: '2026-04-29', status: 'pending', completed: false },
+  { id: 9, title: '安全漏洞修复公告', project: '安全通知', priority: 'high', dueDate: '2026-04-28', status: 'pending', completed: false },
+])
+
+const approveItems = ref([
+  { id: 10, title: '年假申请', project: '请假申请', priority: 'medium', dueDate: '2026-04-30', status: 'approve', completed: false },
+])
+
+const todoCount = computed(() => todoItems.value.length)
+const processingCount = computed(() => processingItems.value.length)
+const doneCount = computed(() => doneItems.value.length)
+const pendingCount = computed(() => pendingItems.value.length)
+const approveCount = computed(() => approveItems.value.length)
+
+const recentTodo = computed(() => [...todoItems.value, ...processingItems.value].slice(0, 5))
+
+const weekStats = ref({
+  completed: 12,
+  created: 8,
+  overdue: 2,
+  pending: 5
+})
+
+function getPriorityType(priority: string) {
+  const types: Record<string, string> = { high: 'danger', medium: 'warning', low: 'info' }
+  return types[priority] || 'info'
+}
+
+function getPriorityLabel(priority: string) {
+  const labels: Record<string, string> = { high: '高', medium: '中', low: '低' }
+  return labels[priority] || priority
+}
+
+function isOverdue(dateStr: string) {
+  return new Date(dateStr) < new Date()
+}
+
+function navigateTo(path: string) {
+  console.log('Navigate to:', path)
+}
+
+function handleComplete(item: any) {
+  if (item.completed) {
+    item.status = 'done'
+    doneItems.value.push(item)
+    todoItems.value = todoItems.value.filter(i => i.id !== item.id)
+    processingItems.value = processingItems.value.filter(i => i.id !== item.id)
+    weekStats.value.completed++
+    weekStats.value.pending--
+  }
+}
+
+function editItem(item: any) {
+  editingItem.value = item
+  editForm.value = { ...item }
+  showEdit.value = true
+}
+
+function saveEdit() {
+  if (!editForm.value.title) return
+  if (editingItem.value) {
+    Object.assign(editingItem.value, editForm.value)
+  }
+  showEdit.value = false
+}
+
+// 20260429-更多按钮点击处理
+const handleBuiltinMore = () => {
+  if (builtinMore?.url) {
+    if (builtinMore?.openMode === 'newWindow') {
+      window.open(builtinMore.url, '_blank')
+    } else {
+      console.log('跳转至:', builtinMore.url)
+    }
+  } else {
+    console.log('更多按钮点击')
+  }
+}
+</script>
+
+<style scoped>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+.backlog-panel-viewer {
+  width: 100%;
+  min-height: 100%;
+  background: #fff;
+  overflow-y: auto;
+}
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  border-bottom: 1px solid #eee;
+}
+.title {
+  font-weight: 600;
+  font-size: 16px;
+  color: #333;
+}
+.panel-content {
+  padding: 12px 16px;
+}
+.entry-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.entry-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  background: #f5f7fa;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: 1px solid transparent;
+}
+.entry-card:hover {
+  background: #ecf5ff;
+  border-color: #409EFF;
+}
+.entry-icon {
+  font-size: 28px;
+}
+.entry-card.todo .entry-icon { color: #E6A23C; }
+.entry-card.processing .entry-icon { color: #409EFF; }
+.entry-card.done .entry-icon { color: #67C23A; }
+.entry-card.pending .entry-icon { color: #909399; }
+.entry-card.approve .entry-icon { color: #F56C6C; }
+.entry-card.delegate .entry-icon { color: #9c27b0; }
+.entry-info {
+  flex: 1;
+}
+.entry-name {
+  font-weight: 600;
+  font-size: 14px;
+  color: #333;
+  margin-bottom: 2px;
+}
+.entry-desc {
+  font-size: 12px;
+  color: #909399;
+}
+.entry-arrow {
+  color: #c0c4cc;
+}
+.recent-section, .stats-section {
+  margin-bottom: 20px;
+}
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.section-title {
+  font-weight: 600;
+  font-size: 14px;
+  color: #333;
+}
+.recent-list {
+  background: #fafafa;
+  overflow: hidden;
+}
+.recent-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid #eee;
+  transition: background 0.2s;
+}
+.recent-item:last-child {
+  border-bottom: none;
+}
+.recent-item:hover {
+  background: #f5f7fa;
+}
+.item-content {
+  flex: 1;
+  min-width: 0;
+}
+.item-title {
+  font-size: 14px;
+  color: #333;
+  margin-bottom: 4px;
+}
+.item-title.completed {
+  text-decoration: line-through;
+  color: #999;
+}
+.item-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.item-project {
+  color: #909399;
+}
+.item-date {
+  color: #909399;
+}
+.item-date.overdue {
+  color: #F56C6C;
+}
+.empty-recent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 32px;
+  color: #c0c4cc;
+}
+.empty-recent .el-icon {
+  font-size: 32px;
+  margin-bottom: 8px;
+}
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+.stat-card {
+  background: #f5f7fa;
+  padding: 16px;
+  text-align: center;
+}
+.stat-value {
+  font-size: 28px;
+  font-weight: 600;
+  color: #409EFF;
+  margin-bottom: 4px;
+}
+.stat-value.overdue {
+  color: #F56C6C;
+}
+.stat-label {
+  font-size: 12px;
+  color: #909399;
+}
+</style>

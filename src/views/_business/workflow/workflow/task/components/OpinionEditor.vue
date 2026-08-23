@@ -1,0 +1,391 @@
+/**
+ * OpinionEditor - 意见编辑组件
+ * @description 审批意见编辑组件，支持富文本、附件上传、数据选择器
+ */
+<script setup lang="ts">
+import { ref, computed, watch, reactive } from 'vue';
+import {
+  NModal,
+  NCard,
+  NInput,
+  NButton,
+  NSpace,
+  NUpload,
+  NIcon,
+  NPopover,
+  useMessage,
+  type UploadFileInfo
+} from 'naive-ui';
+import {
+  ServerOutline
+} from '@vicons/ionicons5';;;
+import { getAccessToken } from '@/utils/auth';
+import { uploadFile, deleteFile } from '@/service/api/file';
+
+defineOptions({ name: 'OpinionEditor' });
+
+/** 附件项 */
+export interface AttachmentItem {
+  id?: string;
+  uid: string;
+  name: string;
+  url: string;
+  relativeUrl?: string;
+  size?: number;
+  status?: string;
+}
+
+/** 意见数据 */
+export interface OpinionData {
+  content: string;
+  attachments: AttachmentItem[];
+}
+
+const props = withDefaults(defineProps<{
+  /** 是否显示 */
+  visible: boolean;
+  /** 实例ID */
+  instId?: string;
+  /** 步骤ID */
+  stepId?: string;
+  /** 任务ID */
+  taskId?: string;
+  /** 意见ID */
+  opinionId?: string;
+  /** 初始内容 */
+  initialContent?: string;
+  /** 初始附件 */
+  initialAttachments?: AttachmentItem[];
+  /** 用户信息 */
+  userName?: string;
+  /** 部门名称 */
+  deptName?: string;
+  /** 登录名 */
+  loginName?: string;
+}>(), {
+  visible: false
+});
+
+const emit = defineEmits<{
+  (e: 'update:visible', value: boolean): void;
+  (e: 'submit', data: OpinionData): void;
+  (e: 'cancel'): void;
+}>();
+
+const message = useMessage();
+
+// 加载状态
+const submitting = ref(false);
+
+// 意见内容
+const opinionContent = ref('');
+
+// 附件列表
+const fileList = ref<AttachmentItem[]>([]);
+
+// 数据选择器引用
+const dataSelectorRef = ref();
+
+// 计算属性
+const token = computed(() => {
+  // 实际应该从localStorage或store获取
+  return localStorage.getItem('access_token') || '';
+});
+
+// 监听显示状态
+watch(() => props.visible, (val) => {
+  if (val) {
+    // 初始化数据
+    opinionContent.value = props.initialContent || '';
+    fileList.value = props.initialAttachments || [];
+  }
+});
+
+// 监听初始内容变化
+watch(() => props.initialContent, (val) => {
+  opinionContent.value = val || '';
+});
+
+watch(() => props.initialAttachments, (val) => {
+  fileList.value = val || [];
+});
+
+// 上传请求头
+const uploadHeaders = computed(() => ({
+  'Authorization': `Bearer ${token.value}`
+}));
+
+// 上传地址
+const uploadAction = computed(() => {
+  return '/api/flow/common/upload?direName=procstepopi';
+});
+
+// 处理文件上传
+async function handleUpload(options: { file: File; fileList: UploadFileInfo[] }) {
+  const { file } = options;
+  
+  try {
+    const formData = new FormData();
+    formData.append('file', file.file as File);
+    
+    // 模拟上传
+    message.success(`${file.name} 上传成功`);
+    
+    // 添加到附件列表
+    const newFile: AttachmentItem = {
+      uid: file.id || String(Date.now()),
+      name: file.name,
+      url: URL.createObjectURL(file.file as File),
+      size: file.file?.size,
+      status: 'done'
+    };
+    
+    fileList.value.push(newFile);
+    
+  } catch (error) {
+    message.error(`${file.name} 上传失败`);
+  }
+}
+
+// 移除附件
+async function handleRemove(options: { file: UploadFileInfo }) {
+  const { file } = options;
+  const fileItem = fileList.value.find(f => f.uid === file.id);
+  
+  if (fileItem?.relativeUrl) {
+    try {
+      await deleteFile({ path: fileItem.relativeUrl });
+      message.success('删除成功');
+    } catch {
+      message.error('删除失败');
+    }
+  }
+  
+  fileList.value = fileList.value.filter(f => f.uid !== file.id);
+}
+
+// 预览附件
+function previewFile(item: AttachmentItem) {
+  // 判断是否为图片
+  const isImage = /\.(jpeg|jpg|png|gif|bmp|webp)$/i.test(item.name);
+  
+  if (isImage) {
+    window.open(item.url, '_blank');
+  } else {
+    // 其他文件下载
+    const link = document.createElement('a');
+    link.href = item.url;
+    link.download = item.name;
+    link.click();
+  }
+}
+
+// 打开数据选择器
+function openDataSelector() {
+  // 触发数据选择器
+  message.info('数据选择器功能');
+}
+
+// 插入数据选择内容
+function insertDataContent(data: { url: string; title: string }[]) {
+  if (!data || data.length === 0) return;
+  
+  let html = opinionContent.value;
+  
+  data.forEach(item => {
+    html += `<a href="${item.url}" target="_blank">${item.title}</a><br/>`;
+  });
+  
+  opinionContent.value = html;
+}
+
+// 提交意见
+async function handleSubmit() {
+  if (!opinionContent.value.trim()) {
+    message.warning('请填写审批意见');
+    return;
+  }
+  
+  submitting.value = true;
+  
+  try {
+    const data: OpinionData = {
+      content: opinionContent.value,
+      attachments: fileList.value
+    };
+    
+    emit('submit', data);
+    emit('update:visible', false);
+    message.success('提交意见成功');
+    
+    // 重置
+    opinionContent.value = '';
+    fileList.value = [];
+    
+  } catch (error) {
+    message.error('提交意见失败');
+  } finally {
+    submitting.value = false;
+  }
+}
+
+// 取消
+function handleCancel() {
+  emit('update:visible', false);
+  emit('cancel');
+}
+
+// 格式化文件大小
+function formatFileSize(size?: number): string {
+  if (!size) return '';
+  if (size < 1024) return size + ' B';
+  if (size < 1024 * 1024) return (size / 1024).toFixed(2) + ' KB';
+  return (size / (1024 * 1024)).toFixed(2) + ' MB';
+}
+
+// 暴露方法
+defineExpose({
+  insertDataContent
+});
+</script>
+
+<template>
+  <NModal
+    :show="visible"
+    preset="dialog"
+    title="编辑意见"
+    :width="800"
+    :loading="submitting"
+    positive-text="提交"
+    negative-text="取消"
+    @update:show="(val) => emit('update:visible', val)"
+    @positive-click="handleSubmit"
+    @negative-click="handleCancel"
+  >
+    <NCard :bordered="false" content-style="padding: 0">
+      <!-- 富文本编辑器 -->
+      <div class="editor-wrapper">
+        <NInput
+          v-model:value="opinionContent"
+          type="textarea"
+          :rows="8"
+          placeholder="请输入审批意见..."
+          show-count
+          maxlength="5000"
+        />
+      </div>
+
+      <!-- 附件和工具栏 -->
+      <div class="toolbar">
+        <NUpload
+          v-model:file-list="fileList"
+          :action="uploadAction"
+          :headers="uploadHeaders"
+          multiple
+          :max="10"
+          :show-file-list="false"
+          accept="*"
+          @update:file-list="(list) => fileList = list as unknown as AttachmentItem[]"
+        >
+          <NButton size="small">
+            <template #icon>
+              <Icon icon="ion:-paper-clip-outlined" />
+            </template>
+            附件
+          </NButton>
+        </NUpload>
+
+        <NButton size="small" @click="openDataSelector">
+          <template #icon>
+            <NIcon><ServerOutline /></NIcon>
+          </template>
+          数据选择器
+        </NButton>
+      </div>
+
+      <!-- 附件预览列表 -->
+      <div v-if="fileList.length > 0" class="attachment-list">
+        <div
+          v-for="item in fileList"
+          :key="item.uid"
+          class="attachment-item"
+          @click="previewFile(item)"
+        >
+          <NIcon size="20" class="attachment-icon" />
+          <div class="attachment-info">
+            <div class="attachment-name">{{ item.name }}</div>
+            <div class="attachment-size">{{ formatFileSize(item.size) }}</div>
+          </div>
+          <NButton
+            size="tiny"
+            quaternary
+            type="error"
+            @click.stop="handleRemove({ file: { id: item.uid } as unknown as UploadFileInfo })"
+          >
+            删除
+          </NButton>
+        </div>
+      </div>
+    </NCard>
+  </NModal>
+</template>
+
+<style scoped>
+.editor-wrapper {
+  padding: 16px;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.toolbar {
+  display: flex;
+  gap: 12px;
+  padding: 12px 16px;
+  background: #fafafa;
+}
+
+.attachment-list {
+  padding: 12px 16px;
+  border-top: 1px solid #f0f0f0;
+}
+
+.attachment-item {
+  display: flex;
+  align-items: center;
+  padding: 8px 12px;
+  margin-bottom: 8px;
+  background: #fff;
+  border: 1px solid #e8e8e8;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.attachment-item:hover {
+  border-color: #1890ff;
+  background: #f0f9ff;
+}
+
+.attachment-icon {
+  color: #666;
+  margin-right: 12px;
+}
+
+.attachment-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.attachment-name {
+  font-size: 14px;
+  color: #333;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attachment-size {
+  font-size: 12px;
+  color: #999;
+  margin-top: 2px;
+}
+</style>

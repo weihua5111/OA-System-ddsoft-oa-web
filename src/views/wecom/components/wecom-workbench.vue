@@ -1,0 +1,2521 @@
+<script setup lang="ts">
+/**
+ * 企业微信 - 工作台模块
+ * 默认静态两栏布局：左侧动态数据/待办/日历，右侧信息栏目/常用入口；下方系统应用、常用资料整宽展示。
+ * 已移除栅格拖拽/布局编辑功能（grid-layout-plus），恢复为固定默认页面布局。
+ */
+import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { workbenchCategories, todoList, materialList, quickAppList, type WorkbenchCategory } from '../data';
+import WecomIcon from './WecomIcon.vue';
+import { Icon } from '@iconify/vue';
+import { useAuthStore } from '@/store/modules/auth';
+import { fetchWeatherMeta, formatToday, type WeatherMeta } from '../utils/weather';
+// 20260819-工作台设置：读取各卡片显示开关，控制本页面区块的渲染
+import { getWorkbenchCardConfig, initWorkbenchConfig } from './workbench-config';
+// 20260819-轮播横幅：支持绑定 /portal/portal/carousel 的轮播图；未绑定时回退默认静态图
+import { fetchCarouselById } from '@/service/api/carousel';
+
+/** 工作台卡片显示配置（响应式 ref，初始化后从后端加载） */
+const wbConfig = ref(getWorkbenchCardConfig());
+
+/** 将 #hex 颜色转为 "r g b"（供覆盖 --primary-color，保持渐变/阴影使用 rgb(var(--primary-color)) 逻辑）；非 hex 返回空串 */
+function hexToRgbTriple(color: string | undefined): string {
+  const m = (color || '').trim().match(/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i);
+  if (!m) return '';
+  let hex = m[1];
+  if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
+  const n = parseInt(hex, 16);
+  return `${(n >> 16) & 255} ${(n >> 8) & 255} ${n & 255}`;
+}
+
+/** 纯色横幅样式：指定颜色模式在当前元素上覆盖 --primary-color，其余沿用主题色渐变逻辑 */
+const bannerStyle = computed(() => {
+  if (wbConfig.value.bannerColorMode !== 'custom') return {};
+  const triple = hexToRgbTriple(wbConfig.value.bannerColor);
+  return triple ? { '--primary-color': triple } : {};
+});
+
+const authStore = useAuthStore();
+const userName = computed(
+  () => authStore.userInfo?.user?.nickName || authStore.userInfo?.user?.userName || ''
+);
+const greetWord = computed(() => {
+  const h = new Date().getHours();
+  if (h < 6) return '凌晨好';
+  if (h < 9) return '早上好';
+  if (h < 12) return '上午好';
+  if (h < 14) return '中午好';
+  if (h < 18) return '下午好';
+  return '晚上好';
+});
+
+/* ── Banner meta：日期本地算；定位 + 天气取真实数据，拿不到就不显示 ── */
+const todayText = ref(formatToday());
+const weatherMeta = ref<WeatherMeta | null>(null);
+
+/** 系统应用展示的分类：配置了 appCategoryIds 则只展示所选分类，否则（空数组）展示全部分类 */
+const displayCategories = computed<WorkbenchCategory[]>(() => {
+  const ids = wbConfig.value.appCategoryIds || [];
+  if (!ids.length) return workbenchCategories;
+  return workbenchCategories.filter(c => ids.includes(c.id));
+});
+
+const activeCategoryId = ref(displayCategories.value[0]?.id ?? workbenchCategories[0]?.id ?? 1);
+
+const activeCategory = computed<WorkbenchCategory | undefined>(() =>
+  displayCategories.value.find(c => c.id === activeCategoryId.value)
+);
+
+const pendingCount = computed(() => filteredTodoList.value.length);
+
+/* ── 日历 ── */
+const calDate = ref(new Date());
+const calYear = computed(() => calDate.value.getFullYear());
+const calMonth = computed(() => calDate.value.getMonth());
+
+const weekDays = ['日', '一', '二', '三', '四', '五', '六'];
+
+const calendarGrid = computed(() => {
+  const year = calYear.value;
+  const month = calMonth.value;
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const today = new Date();
+  const todayStr = `${today.getFullYear()}-${today.getMonth()}-${today.getDate()}`;
+  const rows: { day: number; isToday: boolean; hasEvent: boolean }[][] = [];
+  let week: { day: number; isToday: boolean; hasEvent: boolean }[] = [];
+  for (let i = 0; i < firstDay; i++) week.push({ day: 0, isToday: false, hasEvent: false });
+  for (let d = 1; d <= daysInMonth; d++) {
+    const ds = `${year}-${month}-${d}`;
+    week.push({ day: d, isToday: ds === todayStr, hasEvent: calEvents.some(e => e.day === d) });
+    if (week.length === 7) { rows.push(week); week = []; }
+  }
+  if (week.length) {
+    while (week.length < 7) week.push({ day: 0, isToday: false, hasEvent: false });
+    rows.push(week);
+  }
+  return rows;
+});
+
+interface CalEvent { day: number; title: string; time: string; color: string; }
+const calEvents: CalEvent[] = [
+  { day: 7, title: '产品评审会', time: '10:00-11:30', color: '#3B82F6' },
+  { day: 7, title: '周例会', time: '14:00-15:00', color: '#07c160' },
+  { day: 8, title: '技术分享', time: '16:00-17:00', color: '#F59E0B' },
+  { day: 12, title: '项目复盘', time: '09:30-11:00', color: '#8B5CF6' },
+  { day: 15, title: '客户拜访', time: '14:00-15:30', color: '#EF4444' }
+];
+const selectedDay = ref(new Date().getDate());
+const selectedDayEvents = computed(() => {
+  if (calMonth.value !== new Date().getMonth() || calYear.value !== new Date().getFullYear()) {
+    return calEvents.filter(e => e.day === selectedDay.value);
+  }
+  return calEvents.filter(e => e.day === selectedDay.value);
+});
+
+/* ── 日历筛选 ── */
+type CalendarFilter = 'all' | 'month' | 'week' | 'today';
+const calendarFilter = ref<CalendarFilter>('all');
+
+/* ── 待办分类 ── */
+type TodoReadFilter = 'todo' | 'read' | 'notify';   // 一级：待办 / 待阅 / 通知
+const todoReadFilter = ref<TodoReadFilter>('todo');
+
+/** 二级筛选当前选中数据源 id（'all'=全部聚合） */
+const todoFilter = ref('all');
+
+/* ── 一级 tab：待办 / 待阅 / 通知 ── */
+const todoReadTabs = [
+  { key: 'todo' as TodoReadFilter, label: '待办' },
+  { key: 'read' as TodoReadFilter, label: '待阅' },
+  { key: 'notify' as TodoReadFilter, label: '通知' }
+];
+
+/* ── 二级 tab：由工作台设置的数据源动态生成（恒含「全部」聚合） ── */
+const todoFilterTabs = computed(() => {
+  const sources = (wbConfig.value.statSources || []).filter(s => s.enabled && s.id !== 'all');
+  return [
+    { key: 'all', label: '全部' },
+    ...sources.map(s => ({ key: s.id, label: s.name }))
+  ];
+});
+
+/**
+ * 单个数据源过滤规则。
+ * 后端对接前先按已知 id 走本地 mock 规则；未知/新增数据源暂返回空，待后端联调替换为真实取数。
+ */
+function sourceFilterRule(key: string, list: typeof todoList) {
+  if (key === 'all') return list;
+  if (key === 'hr') return list.filter(t => t.type === 'notice' || t.type === 'task');
+  if (key === 'erp') return list.filter(t => t.type === 'approval');
+  if (key === 'finance') {
+    return list.filter(t =>
+      ['approval', 'task'].includes(t.type) &&
+      (t.title.includes('报销') || t.title.includes('借款') || t.title.includes('采购'))
+    );
+  }
+  return [];
+}
+
+const todoCountByRead = computed(() => ({
+  todo:   todoList.filter(t => ['approval', 'task'].includes(t.type)).length,
+  read:  todoList.filter(t => ['cc'].includes(t.type)).length,
+  notify: todoList.filter(t => ['notice'].includes(t.type)).length
+}));
+
+const todoCountByFilter = computed(() => {
+  const counts: Record<string, number> = { all: filteredByRead.value.length };
+  for (const tab of todoFilterTabs.value) {
+    if (tab.key !== 'all') counts[tab.key] = sourceFilterRule(tab.key, filteredByRead.value).length;
+  }
+  return counts;
+});
+
+/* 先按 待办/待阅/通知 过滤 */
+const filteredByRead = computed(() => {
+  switch (todoReadFilter.value) {
+    case 'todo':   return todoList.filter(t => ['approval', 'task'].includes(t.type));
+    case 'read':   return todoList.filter(t => ['cc'].includes(t.type));
+    case 'notify': return todoList.filter(t => ['notice'].includes(t.type));
+    default:       return todoList;
+  }
+});
+
+/* 再按 数据源 过滤（复用 sourceFilterRule，保证与筛选 tab 计数一致） */
+const filteredTodoList = computed(() => sourceFilterRule(todoFilter.value, filteredByRead.value));
+
+const filteredCalEvents = computed(() => {
+  const today = new Date();
+  const todayDay = today.getDate();
+  const todayMonth = today.getMonth();
+  const todayYear = today.getFullYear();
+  const todayWeekday = today.getDay() || 7; // 转为1-7（周一到周日）
+
+  // 计算本周的开始日期
+  const weekStart = new Date(today);
+  weekStart.setDate(todayDay - todayWeekday + 1);
+
+  switch (calendarFilter.value) {
+    case 'today':
+      return calEvents.filter(e => e.day === todayDay);
+    case 'week':
+      return calEvents.filter(e => {
+        const eventDate = new Date(todayYear, todayMonth, e.day);
+        return eventDate >= weekStart && eventDate <= today;
+      });
+    case 'month':
+      return calEvents.filter(e => e.day <= daysInCurrentMonth.value);
+    default:
+      return calEvents;
+  }
+});
+
+const daysInCurrentMonth = computed(() => new Date(calYear.value, calMonth.value + 1, 0).getDate());
+
+function selectDay(day: number) {
+  if (!day) return;
+  selectedDay.value = day;
+}
+
+function prevMonth() { calDate.value = new Date(calYear.value, calMonth.value - 1); selectedDay.value = 1; }
+function nextMonth() { calDate.value = new Date(calYear.value, calMonth.value + 1); selectedDay.value = 1; }
+
+/* ── 通知公告（与 /service-hall 卡片一致，去掉「待办消息」tab） ── */
+/** 通知公告列表 */
+const noticeList = [
+  { type: '通知', text: '关于 2026 年 9 月起供应商对账周期调整的通知', date: '2026-08-14' },
+  { type: '更新', text: '「合同签订申请」事项材料清单优化升级', date: '2026-08-12' },
+  { type: '通知', text: '平台将于 2026-08-20 23:00-24:00 进行系统升级维护', date: '2026-08-11' },
+  { type: '公告', text: '关于规范合作方数据查询权限使用的公告', date: '2026-08-08' },
+  { type: '更新', text: '新增「往来数据报表」自助下载服务', date: '2026-08-05' }
+];
+
+/** 重要信息列表（高优先级通知） */
+const importantList = [
+  { type: '重要', text: '对账周期调整：9 月起改半月对账', date: '2026-08-14' },
+  { type: '重要', text: '平台 08-20 23:00-24:00 维护升级', date: '2026-08-11' },
+  { type: '重要', text: '服务热线更新为 400-800-1234', date: '2026-08-09' },
+  { type: '重要', text: '数据查询权限规范已更新', date: '2026-08-06' }
+];
+
+/** 通知公告卡片顶部 tab（保留「通知公告 / 重要信息」，去掉「待办消息」） */
+const noticeTabs = [
+  { key: 'notice', label: '通知公告', count: 5, icon: 'mdi:bullhorn-outline' },
+  { key: 'important', label: '重要信息', count: 4, icon: 'mdi:star-outline' }
+] as const;
+
+/** 当前激活的通知 tab */
+const activeNoticeTab = ref<'notice' | 'important'>('notice');
+
+/** 当前 tab 对应的消息列表 */
+const activeNoticeList = computed(() =>
+  activeNoticeTab.value === 'important' ? importantList : noticeList
+);
+
+/** 通知公告卡片顶部轮播 slide（绑定轮播图时用 img 图片；未绑定时用 bg 渐变 + 文案） */
+type NoticeSlide = {
+  /** 绑定轮播图的图片地址（有值时按图片平铺渲染） */
+  img?: string;
+  /** 渐变背景（默认静态轮播使用） */
+  bg?: string;
+  /** 轮播文案标识 */
+  tag?: string;
+  /** 轮播文案标题 */
+  title?: string;
+  /** 轮播文案副标题 */
+  sub?: string;
+};
+
+/** 默认静态渐变轮播（未绑定轮播图时展示） */
+const DEFAULT_NOTICE_SLIDES: NoticeSlide[] = [
+  {
+    tag: '办事',
+    title: '网上办事大厅全新升级',
+    sub: '合同、对账、订单、售后等事项一站式在线办理',
+    bg: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 70%, #1e40af 100%)'
+  },
+  {
+    tag: '服务',
+    title: '供应商对账周期调整',
+    sub: '2026 年 9 月起对账周期由月改半月，请提前关注',
+    bg: 'linear-gradient(135deg, #059669 0%, #047857 70%, #065f46 100%)'
+  },
+  {
+    tag: '公告',
+    title: '系统升级维护通知',
+    sub: '平台将于 08-20 23:00-24:00 升级维护，影响短暂',
+    bg: 'linear-gradient(135deg, #d97706 0%, #b45309 70%, #92400e 100%)'
+  }
+];
+
+/** 信息栏目卡片顶部轮播（默认静态渐变，可被绑定的轮播图覆盖） */
+const noticeSlides = ref<NoticeSlide[]>([...DEFAULT_NOTICE_SLIDES]);
+
+/** 通知轮播当前索引 */
+const noticeCarouselIndex = ref(0);
+/** 通知轮播自动播放定时器句柄 */
+let noticeCarouselTimer: ReturnType<typeof setInterval> | null = null;
+/** 通知轮播自动播放间隔（毫秒） */
+const NOTICE_CAROUSEL_INTERVAL = 4000;
+
+/** 通知轮播切换：跳转到第 i 张（支持首尾循环） */
+function noticeCarouselGo(i: number) {
+  const len = noticeSlides.value.length;
+  noticeCarouselIndex.value = ((i % len) + len) % len;
+}
+/** 通知轮播上一张 */
+function noticeCarouselPrev() { noticeCarouselGo(noticeCarouselIndex.value - 1); }
+/** 通知轮播下一张 */
+function noticeCarouselNext() { noticeCarouselGo(noticeCarouselIndex.value + 1); }
+/** 启动/重置通知轮播自动播放 */
+function startNoticeCarousel() {
+  stopNoticeCarousel();
+  noticeCarouselTimer = setInterval(() => noticeCarouselNext(), NOTICE_CAROUSEL_INTERVAL);
+}
+/** 停止通知轮播自动播放（鼠标移入卡片时暂停） */
+function stopNoticeCarousel() {
+  if (noticeCarouselTimer) {
+    clearInterval(noticeCarouselTimer);
+    noticeCarouselTimer = null;
+  }
+}
+
+/* ── 搜索轮播卡片 ── */
+/** 轮播背景图列表（挂载时检测图片是否存在，缺失的自动过滤） */
+const carouselSlides = ref([
+  { id: 1, img: '/png/1.jpg' },
+  { id: 2, img: '/png/2.png' },
+  { id: 3, img: '/png/3.png' }
+]);
+/** 当前轮播索引 */
+const carouselIndex = ref(0);
+let carouselTimer: ReturnType<typeof setInterval> | null = null;
+
+/** 热门搜索标签 */
+const hotSearchTags = ['氢能', '储能技术', '光伏组件', '风力发电', '碳捕集', '新材料'];
+
+/** 搜索关键词 */
+const searchKeyword = ref('');
+/** 搜索历史（localStorage 持久化） */
+const SEARCH_HISTORY_KEY = 'FLOWENGINE_SEARCH_HISTORY_V1';
+const searchHistory = ref<string[]>([]);
+/** 加载搜索历史 */
+function loadSearchHistory() {
+  try {
+    const raw = localStorage.getItem(SEARCH_HISTORY_KEY);
+    searchHistory.value = raw ? JSON.parse(raw) : [];
+  } catch {
+    searchHistory.value = [];
+  }
+}
+/** 保存搜索历史 */
+function saveSearchHistory() {
+  localStorage.setItem(SEARCH_HISTORY_KEY, JSON.stringify(searchHistory.value));
+}
+/** 执行搜索 */
+function executeSearch(keyword?: string) {
+  const kw = (keyword ?? searchKeyword.value).trim();
+  if (!kw) return;
+  // 去重并插入到最前面
+  searchHistory.value = [kw, ...searchHistory.value.filter(h => h !== kw)].slice(0, 8);
+  saveSearchHistory();
+  searchKeyword.value = kw;
+}
+/** 清空搜索历史 */
+function clearSearchHistory() {
+  searchHistory.value = [];
+  saveSearchHistory();
+}
+/** 切换轮播 */
+function switchCarousel(index: number) {
+  carouselIndex.value = index;
+}
+/** 检测图片是否存在（加载失败返回 false） */
+function imageExists(src: string): Promise<boolean> {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => resolve(true);
+    img.onerror = () => resolve(false);
+    img.src = src;
+  });
+}
+/** 统一补全图片地址：绝对地址原样，其余补根路径 */
+function normalizeImg(url: string): string {
+  if (!url) return '';
+  if (/^https?:\/\//.test(url)) return url;
+  return url.startsWith('/') ? url : `/${url}`;
+}
+/**
+ * 加载轮播横幅绑定的轮播图（来自 /portal/portal/carousel）。
+ * 轮播图空或接口失败时保持默认静态图不变。
+ */
+async function loadBoundCarouselSlides() {
+  try {
+    if (!wbConfig.value.searchCarousel || !wbConfig.value.carouselId) return;
+    const detail = await fetchCarouselById(wbConfig.value.carouselId);
+    const images = (detail?.images || []).filter(img => img?.imageUrl);
+    if (images.length) {
+      carouselSlides.value = images.map((img, i) => ({
+        id: img.id ?? `b${Date.now()}-${i}`,
+        img: normalizeImg(img.imageUrl)
+      }));
+    }
+  } catch (error) {
+    console.error('加载轮播横幅绑定轮播图失败，使用默认静态图', error);
+  }
+}
+
+/**
+ * 加载信息栏目卡片绑定的轮播图（来自 /portal/portal/carousel）。
+ * 有绑定则用所选轮播图图片覆盖默认渐变轮播；未绑定或加载失败时保持默认渐变轮播。
+ */
+async function loadBoundNoticeCarouselSlides() {
+  if (!wbConfig.value.noticeCard || !wbConfig.value.noticeCarouselId) return;
+  try {
+    const detail = await fetchCarouselById(wbConfig.value.noticeCarouselId);
+    const images = (detail?.images || []).filter(img => img?.imageUrl);
+    if (images.length) {
+      noticeSlides.value = images.map(img => ({ img: normalizeImg(img.imageUrl) }));
+      noticeCarouselIndex.value = 0;
+    }
+  } catch (error) {
+    console.error('加载信息栏目绑定轮播图失败，使用默认静态轮播', error);
+  }
+}
+
+/** 过滤缺失的轮播背景图 */
+async function filterCarouselSlides() {
+  const results = await Promise.all(carouselSlides.value.map(s => imageExists(s.img)));
+  carouselSlides.value = carouselSlides.value.filter((_, i) => results[i]);
+  // 过滤后索引越界时回退到第一张
+  if (carouselIndex.value >= carouselSlides.value.length) carouselIndex.value = 0;
+}
+/** 上一张 */
+function prevCarousel() {
+  carouselIndex.value = (carouselIndex.value - 1 + carouselSlides.value.length) % carouselSlides.value.length;
+}
+/** 下一张 */
+function nextCarousel() {
+  carouselIndex.value = (carouselIndex.value + 1) % carouselSlides.value.length;
+}
+
+onMounted(() => {
+  // 从后端加载工作台配置
+  initWorkbenchConfig().then(config => {
+    wbConfig.value = config;
+  });
+  // 通知轮播：4 秒自动切换
+  startNoticeCarousel();
+  // 搜索轮播：5 秒自动切换
+  carouselTimer = setInterval(() => { carouselIndex.value = (carouselIndex.value + 1) % carouselSlides.value.length; }, 5000);
+  // 轮播横幅：若已绑定轮播图则优先加载其图片，再统一过滤缺失图（无绑定则直接用默认静态图）
+  loadBoundCarouselSlides().then(() => filterCarouselSlides());
+  // 信息栏目：若已绑定轮播图则用所选轮播图覆盖默认渐变轮播
+  loadBoundNoticeCarouselSlides();
+  // 加载搜索历史
+  loadSearchHistory();
+  // 天气/定位为外部接口，失败静默降级（weatherMeta 保持 null，对应 UI 自动隐藏）
+  // 20260822-性能优化-登录后请求削峰：天气/定位是纯装饰信息（且 weather.ts 内部有
+  // localStorage 缓存），不应参与登录后首屏的请求风暴，改为浏览器空闲时再发起
+  const fetchWeatherWhenIdle = () => {
+    fetchWeatherMeta().then(meta => { weatherMeta.value = meta; });
+  };
+  const win = window as unknown as {
+    requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => void;
+  };
+  if (typeof win.requestIdleCallback === 'function') {
+    win.requestIdleCallback(fetchWeatherWhenIdle, { timeout: 5000 });
+  } else {
+    setTimeout(fetchWeatherWhenIdle, 3000);
+  }
+});
+onUnmounted(() => {
+  stopNoticeCarousel();
+  if (carouselTimer) clearInterval(carouselTimer);
+});
+
+const typeLabels: Record<string, string> = {
+  approval: '审批',
+  task: '任务',
+  notice: '通知',
+  cc: '抄送'
+};
+type TodoTypeColor = Record<string, string>;
+const todoTypeColors: TodoTypeColor = { approval: '#07c160', task: '#3B82F6', notice: '#F59E0B', cc: '#8B5CF6' };
+
+/* ── 常用应用（快捷入口）：按配置过滤，应用较多时分页显示 ── */
+/** 每页显示的快捷应用数 */
+const quickPageSize = 6;
+/** 当前页码（从 1 开始） */
+const quickCurrentPage = ref(1);
+/** 按配置过滤后的快捷应用（默认全选） */
+const visibleQuickApps = computed(() => {
+  const ids = wbConfig.value.quickApps || [];
+  return quickAppList.filter(a => ids.includes(a.id));
+});
+/** 总页数 */
+const quickTotalPages = computed(() =>
+  Math.max(1, Math.ceil(visibleQuickApps.value.length / quickPageSize))
+);
+/** 当前页显示的快捷应用 */
+const pagedQuickApps = computed(() => {
+  const start = (quickCurrentPage.value - 1) * quickPageSize;
+  return visibleQuickApps.value.slice(start, start + quickPageSize);
+});
+/** 上一页 */
+function quickPrevPage() {
+  if (quickCurrentPage.value > 1) quickCurrentPage.value--;
+}
+/** 下一页 */
+function quickNextPage() {
+  if (quickCurrentPage.value < quickTotalPages.value) quickCurrentPage.value++;
+}
+
+/* ── 常用资料 ── */
+/** 资料视图模式：list=列表（默认）, grid=宫格；初始读取【工作台设置】中的默认布局配置 */
+const materialViewMode = ref<'list' | 'grid'>(wbConfig.value.materialView || 'list');
+/** 资料类型中文标签 */
+const materialTypeLabels: Record<string, string> = {
+  folder: '文件夹',
+  html: 'HTML',
+  css: 'CSS',
+  config: '配置',
+  doc: 'Word',
+  docx: 'Word'
+};
+
+/** 按配置过滤后的资料列表（默认全选，可只选文件夹/文件） */
+const visibleMaterialList = computed(() => {
+  const ids = wbConfig.value.materials || [];
+  return ids.length ? materialList.filter(m => ids.includes(m.id)) : materialList;
+});
+
+/** 分页：每页显示条数 */
+const materialPageSize = 7;
+/** 当前页码（从 1 开始） */
+const materialCurrentPage = ref(1);
+/** 总页数 */
+const materialTotalPages = computed(() =>
+  Math.max(1, Math.ceil(visibleMaterialList.value.length / materialPageSize))
+);
+/** 当前页显示的资料项 */
+const pagedMaterialList = computed(() => {
+  const start = (materialCurrentPage.value - 1) * materialPageSize;
+  return visibleMaterialList.value.slice(start, start + materialPageSize);
+});
+/** 上一页 */
+function materialPrevPage() {
+  if (materialCurrentPage.value > 1) materialCurrentPage.value--;
+}
+/** 下一页 */
+function materialNextPage() {
+  if (materialCurrentPage.value < materialTotalPages.value) materialCurrentPage.value++;
+}
+</script>
+
+<template>
+  <div class="wecom-workbench" :class="{ 'no-banner': !wbConfig.banner }">
+    <!-- ═══ 搜索轮播（受工作台设置-搜索轮播控制）：默认静态头部轮播 ═══ -->
+    <template v-if="wbConfig.searchCarousel">
+      <div class="search-carousel">
+        <!-- 轮播背景图 -->
+        <div class="carousel-slides">
+          <div
+            v-for="(slide, idx) in carouselSlides"
+            :key="slide.id"
+            class="carousel-slide"
+            :class="{ active: idx === carouselIndex }"
+            :style="{ backgroundImage: `url(${slide.img})` }"
+          ></div>
+        </div>
+        <!-- 半透明遮罩（确保文字可读性） -->
+        <div class="carousel-overlay"></div>
+
+        <!-- 内容层：标题 + 搜索 + 热门搜索 + 动态数据 -->
+        <div class="carousel-content">
+          <!-- 左侧：问候 + 日期天气（与 banner 内容一致） -->
+          <div class="carousel-main">
+            <h2 class="carousel-title">
+              <span class="carousel-greet">{{ greetWord }}</span>
+              <span class="carousel-user">{{ userName }}</span>
+              <span class="carousel-welcome">，欢迎回来</span>
+              <span class="carousel-todo">今日待办 <em>{{ pendingCount }}</em> 项</span>
+            </h2>
+            <div class="carousel-meta">
+              <span class="carousel-badge">
+                <WecomIcon name="calendar" :size="11" color="rgba(255,255,255,0.9)" />
+                <span>{{ todayText }}</span>
+              </span>
+              <template v-if="weatherMeta">
+                <span class="carousel-badge">
+                  <WecomIcon :name="weatherMeta.icon" :size="11" color="rgba(255,255,255,0.9)" />
+                  <span>{{ weatherMeta.weather }} {{ weatherMeta.temp }}°</span>
+                </span>
+                <span class="carousel-badge">
+                  <WecomIcon name="pin" :size="11" color="rgba(255,255,255,0.9)" />
+                  <span>{{ weatherMeta.place }}</span>
+                </span>
+              </template>
+            </div>
+
+            <!-- 搜索框 -->
+            <div class="search-bar">
+              <WecomIcon name="search" :size="16" color="#999" />
+              <input
+                v-model="searchKeyword"
+                class="search-input"
+                type="text"
+                placeholder="请输入关键词，例如：氢能 储能 光伏 新材料..."
+                @keyup.enter="executeSearch()"
+              />
+              <button class="search-btn" @click="executeSearch()">搜索</button>
+            </div>
+
+            <!-- 搜索历史 -->
+            <div v-if="searchHistory.length > 0" class="search-history">
+              <span class="search-tags-label">搜索历史：</span>
+              <span
+                v-for="h in searchHistory"
+                :key="h"
+                class="search-tag search-tag-history"
+                @click="executeSearch(h)"
+              >{{ h }}</span>
+              <span class="search-history-clear" @click="clearSearchHistory">清除</span>
+            </div>
+          </div>
+
+          <!-- 右侧：动态数据（与 banner-stats 一致） -->
+          <div class="carousel-stats">
+            <div class="carousel-stat-item">
+              <span class="carousel-stat-num">{{ pendingCount }}</span>
+              <span class="carousel-stat-label">待办</span>
+            </div>
+            <div class="carousel-stat-divider"></div>
+            <div class="carousel-stat-item">
+              <span class="carousel-stat-num">3</span>
+              <span class="carousel-stat-label">待阅</span>
+            </div>
+            <div class="carousel-stat-divider"></div>
+            <div class="carousel-stat-item">
+              <span class="carousel-stat-num">5</span>
+              <span class="carousel-stat-label">通知</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 底部指示点（仅一张图时隐藏） -->
+        <div v-if="carouselSlides.length > 1" class="carousel-dots">
+          <span
+            v-for="(slide, idx) in carouselSlides"
+            :key="slide.id"
+            class="carousel-dot"
+            :class="{ active: idx === carouselIndex }"
+            @click="switchCarousel(idx)"
+          ></span>
+        </div>
+      </div>
+    </template>
+
+    <!-- ═══ 纯色横幅（受工作台设置-顶部Banner控制）：默认静态问候横幅 ═══ -->
+    <template v-if="wbConfig.banner">
+      <div class="banner-wrap">
+        <div class="banner" :style="bannerStyle">
+          <div class="banner-left">
+            <h2 class="banner-title">
+              <span class="banner-title-main">{{ greetWord }}</span>
+              <span class="banner-title-name">{{ userName }}</span>
+              <span class="banner-title-end">，欢迎回来</span>
+              <span class="banner-subtitle-inline">今日待办 <em class="pending-num">{{ pendingCount }}</em> 项</span>
+            </h2>
+            <div class="banner-meta">
+              <span class="banner-badge">
+                <WecomIcon name="calendar" :size="11" color="rgba(255,255,255,0.9)" />
+                <span>{{ todayText }}</span>
+              </span>
+              <template v-if="weatherMeta">
+                <span class="banner-badge">
+                  <WecomIcon :name="weatherMeta.icon" :size="11" color="rgba(255,255,255,0.9)" />
+                  <span>{{ weatherMeta.weather }} {{ weatherMeta.temp }}°</span>
+                </span>
+                <span class="banner-badge">
+                  <WecomIcon name="pin" :size="11" color="rgba(255,255,255,0.9)" />
+                  <span>{{ weatherMeta.place }}</span>
+                </span>
+              </template>
+            </div>
+          </div>
+          <div class="banner-stats">
+            <div class="stat-item">
+              <span class="stat-num">{{ pendingCount }}</span>
+              <span class="stat-label">待办</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-item">
+              <span class="stat-num">3</span>
+              <span class="stat-label">会议</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-item">
+              <span class="stat-num">5</span>
+              <span class="stat-label">消息</span>
+            </div>
+          </div>
+          <div class="banner-overlay-right"></div>
+        </div>
+      </div>
+    </template>
+
+    <!-- ═══ 工作台主体：默认静态两栏布局（左：动态数据/待办/日历；右：信息栏目/常用入口） ═══ -->
+    <div class="workbench-body">
+      <div class="workbench-cols">
+        <div class="wb-col wb-col-main">
+          <!-- 动态数据（统计卡片） -->
+          <div v-if="wbConfig.statCards" class="wb-card-slot">
+            <div class="stat-cards-row">
+              <div class="stat-card-item">
+                <div class="stat-card-icon" style="background: #E3F2FD;">
+                  <WecomIcon name="list-checks" :size="18" color="#2196F3" />
+                </div>
+                <div class="stat-card-info">
+                  <span class="stat-card-num">12</span>
+                  <span class="stat-card-label">待办事项</span>
+                </div>
+              </div>
+              <div class="stat-card-item">
+                <div class="stat-card-icon" style="background: color-mix(in srgb, rgb(var(--primary-color)) 10%, white);">
+                  <WecomIcon name="clipboard-check" :size="18" color="rgb(var(--primary-color))" />
+                </div>
+                <div class="stat-card-info">
+                  <span class="stat-card-num">86</span>
+                  <span class="stat-card-label">已办事项</span>
+                </div>
+              </div>
+              <div class="stat-card-item">
+                <div class="stat-card-icon" style="background: #EDE7F6;">
+                  <WecomIcon name="send" :size="18" color="#8B5CF6" />
+                </div>
+                <div class="stat-card-info">
+                  <span class="stat-card-num">24</span>
+                  <span class="stat-card-label">抄送消息</span>
+                </div>
+              </div>
+              <div class="stat-card-item">
+                <div class="stat-card-icon" style="background: #FCE4EC;">
+                  <WecomIcon name="bell" :size="18" color="#E91E63" />
+                </div>
+                <div class="stat-card-info">
+                  <span class="stat-card-num">5</span>
+                  <span class="stat-card-label">消息</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 待办数据 -->
+          <div v-if="wbConfig.todoCard" class="wb-card-slot">
+            <div class="main-card todo-card">
+              <div class="card-header">
+                <!-- 左侧：一级 tabs：待办 / 待阅 -->
+                <div class="todo-read-tabs">
+                  <button
+                    v-for="tab in todoReadTabs"
+                    :key="tab.key"
+                    class="todo-read-btn"
+                    :class="{ active: todoReadFilter === tab.key }"
+                    @click="todoReadFilter = tab.key"
+                  >
+                    {{ tab.label }}
+                    <span v-if="todoCountByRead[tab.key] > 0" class="todo-read-badge">{{ todoCountByRead[tab.key] }}</span>
+                  </button>
+                </div>
+                <!-- 右侧：二级 tabs：全部 / 人事系统 / ERP / 财务（靠右） -->
+                <div class="todo-filter-tabs">
+                  <button
+                    v-for="tab in todoFilterTabs"
+                    :key="tab.key"
+                    class="todo-tab-btn"
+                    :class="{ active: todoFilter === tab.key }"
+                    @click="todoFilter = tab.key"
+                  >
+                    {{ tab.label }}
+                    <span v-if="todoCountByFilter[tab.key] > 0" class="todo-tab-badge">{{ todoCountByFilter[tab.key] }}</span>
+                  </button>
+                </div>
+              </div>
+              <div class="todo-list">
+                <div
+                  v-for="item in filteredTodoList"
+                  :key="item.id"
+                  class="todo-item"
+                  :class="{ urgent: item.urgent }"
+                >
+                  <span class="todo-type-dot" :style="{ backgroundColor: todoTypeColors[item.type] }"></span>
+                  <span class="todo-title">{{ item.title }}</span>
+                  <span class="todo-from">{{ item.from }}</span>
+                  <span class="todo-time">{{ item.time }}</span>
+                  <span v-if="item.urgent" class="urgent-tag">紧急</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 日历事项 -->
+          <div v-if="wbConfig.calendarCard" class="wb-card-slot">
+            <div class="main-card calendar-card">
+              <div class="card-header">
+                <div class="cal-title-group">
+                  <h3 class="card-title">
+                    <WecomIcon name="calendar" :size="14" color="rgb(var(--primary-color))" />
+                    日历
+                  </h3>
+                  <div class="cal-nav">
+                    <button class="cal-nav-btn" @click="prevMonth"><WecomIcon name="chevron-left" :size="14" color="#999" /></button>
+                    <span class="cal-nav-label">{{ calYear }}年{{ calMonth + 1 }}月</span>
+                    <button class="cal-nav-btn" @click="nextMonth"><WecomIcon name="chevron-right" :size="14" color="#999" /></button>
+                  </div>
+                </div>
+                <div class="cal-filter-tabs">
+                  <button
+                    v-for="item in [
+                      { key: 'all', label: '全部' },
+                      { key: 'month', label: '本月' },
+                      { key: 'week', label: '本周' },
+                      { key: 'today', label: '今天' }
+                    ]"
+                    :key="item.key"
+                    class="cal-filter-btn"
+                    :class="{ active: calendarFilter === item.key }"
+                    @click="calendarFilter = item.key as CalendarFilter"
+                  >{{ item.label }}</button>
+                </div>
+              </div>
+              <div class="cal-inner">
+                <div class="cal-grid">
+                  <div v-for="w in weekDays" :key="w" class="cal-weekday">{{ w }}</div>
+                  <template v-for="row in calendarGrid" :key="row[0].day + '_' + row[6].day">
+                    <div
+                      v-for="cell in row"
+                      :key="cell.day || Math.random()"
+                      class="cal-day"
+                      :class="{
+                        'cal-today': cell.isToday,
+                        'cal-has-event': cell.hasEvent,
+                        'cal-empty': !cell.day,
+                        'cal-selected': cell.day === selectedDay
+                      }"
+                      @click="selectDay(cell.day)"
+                    >
+                      <span v-if="cell.day" class="cal-day-num">{{ cell.day }}</span>
+                      <span v-if="cell.hasEvent" class="cal-dot"></span>
+                    </div>
+                  </template>
+                </div>
+                <div class="cal-events">
+                  <p class="cal-events-label">{{ selectedDay }}日事项</p>
+                  <template v-if="selectedDayEvents.length">
+                    <div v-for="e in selectedDayEvents" :key="e.title" class="cal-event-item">
+                      <span class="cal-event-dot" :style="{ backgroundColor: e.color }"></span>
+                      <div class="cal-event-info">
+                        <span class="cal-event-title">{{ e.title }}</span>
+                        <span class="cal-event-time">{{ e.time }}</span>
+                      </div>
+                    </div>
+                  </template>
+                  <p v-else class="cal-no-event">暂无安排</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="wb-col wb-col-side">
+          <!-- 信息栏目（通知公告，与 /service-hall 卡片一致，去掉「待办消息」tab） -->
+          <div v-if="wbConfig.noticeCard" class="wb-card-slot">
+            <div class="right-card notice-card" @mouseenter="stopNoticeCarousel" @mouseleave="startNoticeCarousel">
+              <!-- 轮播图 -->
+              <div class="sh-carousel">
+                <div class="sh-carousel-viewport">
+                  <div
+                    class="sh-carousel-track"
+                    :style="{ transform: `translateX(-${noticeCarouselIndex * 100}%)` }"
+                  >
+                    <div
+                      v-for="(slide, i) in noticeSlides"
+                      :key="i"
+                      class="sh-carousel-slide"
+                      :style="slide.img
+                        ? { backgroundImage: `url(${slide.img})`, backgroundSize: 'cover', backgroundPosition: 'center' }
+                        : { background: slide.bg }"
+                      @click="window.$message?.info?.(`演示环境：「${slide.tag || slide.title || '轮播图'}」详情待接入`)"
+                    >
+                      <div v-if="slide.title" class="sh-carousel-slide-text">
+                        <span class="sh-carousel-slide-tag">{{ slide.tag }}</span>
+                        <h4 class="sh-carousel-slide-title">{{ slide.title }}</h4>
+                        <p class="sh-carousel-slide-sub">{{ slide.sub }}</p>
+                      </div>
+                    </div>
+                  </div>
+                  <button class="sh-carousel-arrow sh-carousel-prev" title="上一张" @click.stop="noticeCarouselPrev">
+                    <Icon icon="mdi:chevron-left" :width="18" />
+                  </button>
+                  <button class="sh-carousel-arrow sh-carousel-next" title="下一张" @click.stop="noticeCarouselNext">
+                    <Icon icon="mdi:chevron-right" :width="18" />
+                  </button>
+                  <!-- 指示点：覆盖在轮播图 slide 底部中央 -->
+                  <div class="sh-carousel-dots">
+                    <span
+                      v-for="(s, i) in noticeSlides"
+                      :key="i"
+                      class="sh-carousel-dot"
+                      :class="{ active: i === noticeCarouselIndex }"
+                      @click="noticeCarouselGo(i)"
+                    ></span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 通知公告卡片顶部 tab（通知公告 / 重要信息） -->
+              <div class="sh-hero-tabs">
+                <button
+                  v-for="t in noticeTabs"
+                  :key="t.key"
+                  class="sh-hero-tab"
+                  :class="{ active: activeNoticeTab === t.key }"
+                  @click="activeNoticeTab = t.key"
+                >
+                  <Icon :icon="t.icon" :width="15" />
+                  {{ t.label }}(<em class="sh-hero-tab-count">{{ t.count }}</em>)
+                </button>
+              </div>
+              <div class="sh-hero-notice-list">
+                <div
+                  v-for="n in activeNoticeList"
+                  :key="n.text"
+                  class="sh-notice-item"
+                  @click="window.$message?.info?.('演示环境：消息详情待接入')"
+                >
+                  <span class="sh-notice-type">{{ n.type }}</span>
+                  <span class="sh-notice-title">{{ n.text }}</span>
+                  <span class="sh-notice-date">{{ n.date }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 常用入口（受工作台设置-常用应用控制） -->
+          <div v-if="wbConfig.quickCard" class="wb-card-slot">
+            <div class="right-card quick-card">
+              <div class="card-header">
+                <h3 class="card-title">
+                  <WecomIcon name="zap" :size="14" color="#F59E0B" />
+                  常用入口
+                  <span class="quick-total-badge">{{ visibleQuickApps.length }}</span>
+                </h3>
+              </div>
+              <div class="quick-grid">
+                <div v-for="q in pagedQuickApps" :key="q.id" class="quick-item">
+                  <div class="quick-icon-wrap" :style="{ backgroundColor: q.color }">
+                    <WecomIcon :name="q.iconName" :size="18" color="#fff" />
+                    <span v-if="q.badge" class="quick-icon-badge">{{ q.badge }}</span>
+                  </div>
+                  <span>{{ q.name }}</span>
+                </div>
+              </div>
+              <!-- 分页控件（应用较多时显示） -->
+              <div v-if="visibleQuickApps.length > quickPageSize" class="quick-pagination">
+                <button class="quick-page-btn" :disabled="quickCurrentPage === 1" @click="quickPrevPage">
+                  <WecomIcon name="chevron-left" :size="14" color="#666" />
+                </button>
+                <span class="quick-page-info">{{ quickCurrentPage }} / {{ quickTotalPages }}</span>
+                <button class="quick-page-btn" :disabled="quickCurrentPage === quickTotalPages" @click="quickNextPage">
+                  <WecomIcon name="chevron-right" :size="14" color="#666" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ 系统应用（按分类展示；受工作台设置-系统应用控制）整宽区块 ═══ -->
+      <div v-if="wbConfig.appSection" class="wb-card-slot">
+        <div class="app-section">
+          <div class="category-tabs">
+            <button
+              v-for="cat in displayCategories"
+              :key="cat.id"
+              class="cat-tab"
+              :class="{ active: activeCategoryId === cat.id }"
+              @click="activeCategoryId = cat.id"
+            >
+              <WecomIcon :name="cat.iconName" :size="14" :color="activeCategoryId === cat.id ? '#fff' : '#888'" />
+              <span>{{ cat.name }}</span>
+              <span v-if="cat.badge !== undefined && cat.badge !== '' && cat.badge !== 0" class="cat-tab-badge">{{ cat.badge }}</span>
+            </button>
+          </div>
+          <div v-if="activeCategory" class="app-grid">
+            <div
+              v-for="app in activeCategory.apps"
+              :key="app.id"
+              class="app-tile"
+            >
+              <div class="app-tile-icon" :style="{ backgroundColor: app.color }">
+                <WecomIcon :name="app.iconName || 'grid'" :size="22" :color="'#fff'" />
+                <span v-if="app.isNew" class="app-tile-new">NEW</span>
+                <span v-if="app.badge" class="app-tile-badge" :class="{ 'is-text': isNaN(Number(app.badge)) }">
+                  {{ app.badge }}
+                </span>
+              </div>
+              <div class="app-tile-info">
+                <span class="app-tile-name">{{ app.name }}</span>
+                <span v-if="app.desc" class="app-tile-desc">{{ app.desc }}</span>
+              </div>
+              <div class="app-tile-arrow">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ 常用资料（列表/宫格双视图；受工作台设置-常用资料控制）整宽区块 ═══ -->
+      <div v-if="wbConfig.materialCard" class="wb-card-slot">
+        <div class="material-section">
+          <div class="main-card material-card">
+            <div class="card-header">
+              <h3 class="card-title">
+                <WecomIcon name="folder" :size="14" color="#F59E0B" />
+                常用资料
+                <span class="material-total-badge">{{ visibleMaterialList.length }}</span>
+              </h3>
+              <div class="material-header-right">
+                <!-- 右上角视图切换：列表 / 宫格 -->
+                <div class="view-toggle">
+                  <button
+                    class="view-toggle-btn"
+                    :class="{ active: materialViewMode === 'list' }"
+                    title="列表视图"
+                    @click="materialViewMode = 'list'"
+                  >
+                    <WecomIcon name="list" :size="14" :color="materialViewMode === 'list' ? 'rgb(var(--primary-color))' : '#999'" />
+                  </button>
+                  <button
+                    class="view-toggle-btn"
+                    :class="{ active: materialViewMode === 'grid' }"
+                    title="宫格视图"
+                    @click="materialViewMode = 'grid'"
+                  >
+                    <WecomIcon name="grid" :size="14" :color="materialViewMode === 'grid' ? 'rgb(var(--primary-color))' : '#999'" />
+                  </button>
+                </div>
+                <!-- 更多入口 -->
+                <span class="material-more">更多</span>
+              </div>
+            </div>
+
+            <!-- ── 列表视图（默认，分页） ── -->
+            <div v-if="materialViewMode === 'list'" class="material-list">
+              <div
+                v-for="item in pagedMaterialList"
+                :key="item.id"
+                class="material-list-item"
+              >
+                <div class="material-list-icon" :style="{ backgroundColor: item.color + '14' }">
+                  <WecomIcon :name="item.iconName" :size="18" :color="item.color" />
+                </div>
+                <span class="material-list-name">{{ item.name }}</span>
+                <span class="material-list-type">{{ materialTypeLabels[item.type] }}</span>
+                <span class="material-list-size">{{ item.size || '—' }}</span>
+                <span class="material-list-time">{{ item.modifiedTime || '—' }}</span>
+              </div>
+            </div>
+
+            <!-- ── 宫格视图（分页） ── -->
+            <div v-else class="material-grid">
+              <div
+                v-for="item in pagedMaterialList"
+                :key="item.id"
+                class="material-grid-item"
+              >
+                <div class="material-grid-icon">
+                  <WecomIcon :name="item.iconName" :size="28" :color="item.color" />
+                </div>
+                <span class="material-grid-name">{{ item.name }}</span>
+              </div>
+            </div>
+
+            <!-- 分页控件（总条数超过每页条数时显示） -->
+            <div v-if="visibleMaterialList.length > materialPageSize" class="material-pagination">
+              <button
+                class="material-page-btn"
+                :disabled="materialCurrentPage === 1"
+                @click="materialPrevPage"
+              >
+                <WecomIcon name="chevron-left" :size="14" color="#666" />
+              </button>
+              <span class="material-page-info">{{ materialCurrentPage }} / {{ materialTotalPages }}</span>
+              <button
+                class="material-page-btn"
+                :disabled="materialCurrentPage === materialTotalPages"
+                @click="materialNextPage"
+              >
+                <WecomIcon name="chevron-right" :size="14" color="#666" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.wecom-workbench {
+  flex: 1;
+  min-height: 0;
+  background: linear-gradient(180deg, #f8f9fc 0%, #f1f3f9 100%);
+  border-radius: 12px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+.wecom-workbench::-webkit-scrollbar { width: 5px; }
+.wecom-workbench::-webkit-scrollbar-thumb { background: #ddd; border-radius: 4px; }
+
+/* ═══ 搜索轮播卡片 ═══ */
+.search-carousel {
+  position: relative;
+  max-width: 1200px;
+  margin: 16px auto 0;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0 20px;
+  flex-shrink: 0;
+}
+/* 关闭纯色横幅后，由轮播横幅额外补充底部间距，避免内容区紧贴轮播图文 */
+.wecom-workbench.no-banner .search-carousel {
+  margin-bottom: 16px;
+}
+/* 轮播容器（高度铺满区域，宽度自适应） */
+.carousel-slides {
+  position: relative;
+  width: 100%;
+  height: 240px;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.carousel-slide {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+.carousel-slide.active {
+  opacity: 1;
+}
+/* 半透明遮罩（已移除） */
+.carousel-overlay {
+  display: none;
+}
+/* 内容层：左右分布 */
+.carousel-content {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24px 40px 24px 80px;
+  z-index: 2;
+}
+/* 左侧主区域 */
+.carousel-main {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 560px;
+}
+/* 问候标题（与 banner 一致） */
+.carousel-title {
+  font-size: 22px;
+  font-weight: 600;
+  color: #fff;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  text-shadow: 0 2px 8px rgba(0,0,0,0.3);
+}
+.carousel-greet { font-size: 22px; }
+.carousel-user { font-size: 22px; font-weight: 700; }
+.carousel-welcome { font-size: 22px; }
+.carousel-todo {
+  font-size: 14px;
+  color: #fff;
+  margin-left: 8px;
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 9px;
+  background: rgba(255,255,255,0.22);
+  border-radius: 20px;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.45);
+  transition: background 0.2s;
+}
+.carousel-todo:hover { background: rgba(255,255,255,0.32); }
+.carousel-todo em {
+  font-style: normal;
+  font-weight: 700;
+  color: #ffd700;
+}
+/* 日期/天气徽章（与 banner-badge 玻璃态一致） */
+.carousel-meta {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+  margin-top: 6px;
+}
+.carousel-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 9px;
+  font-size: 11px; font-weight: 600; letter-spacing: 0.2px;
+  color: #fff;
+  background: rgba(255,255,255,0.22);
+  border: 1px solid rgba(255,255,255,0.35);
+  border-radius: 20px;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.45);
+  transition: background 0.2s;
+}
+.carousel-badge:hover { background: rgba(255,255,255,0.32); }
+/* 搜索框 */
+.search-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  border-radius: 8px;
+  padding: 4px 4px 4px 12px;
+  margin-top: 8px;
+  width: 480px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+.search-input {
+  flex: 1;
+  border: none;
+  outline: none;
+  font-size: 13px;
+  color: #333;
+  background: transparent;
+  height: 36px;
+}
+.search-input::placeholder { color: #bbb; }
+.search-btn {
+  border: none;
+  background: rgb(var(--primary-color));
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 20px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.search-btn:hover { opacity: 0.9; }
+/* 搜索标签 */
+.search-tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* 搜索历史：仅一行，超出隐藏 */
+.search-history {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow: hidden;
+}
+.search-tags-label {
+  font-size: 12px;
+  color: #fff;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.45);
+}
+.search-tag {
+  font-size: 12px;
+  color: #fff;
+  background: rgba(255,255,255,0.22);
+  border: 1px solid rgba(255,255,255,0.3);
+  padding: 2px 10px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background 0.15s;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.45);
+}
+.search-tag:hover {
+  background: rgba(255,255,255,0.32);
+}
+.search-tag-history {
+  background: rgba(255,255,255,0.16);
+}
+.search-history-clear {
+  font-size: 12px;
+  color: rgba(255,255,255,0.9);
+  cursor: pointer;
+  margin-left: 4px;
+  text-decoration: underline;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.45);
+}
+.search-history-clear:hover {
+  color: #fff;
+}
+/* 动态数据（与 banner-stats/stat-item 玻璃态一致） */
+.carousel-stats {
+  display: flex; align-items: center; gap: 8px;
+}
+.carousel-stat-item {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 8px 18px;
+  position: relative;
+  background: rgb(255 255 255 / 20%);
+  border: 1px solid rgba(255,255,255,0.25);
+  border-radius: 10px;
+  transition: background 0.2s, transform 0.2s;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+.carousel-stat-item:hover {
+  background: rgba(255,255,255,0.14);
+  transform: translateY(-2px);
+}
+.carousel-stat-num {
+  font-size: 24px; font-weight: 800; line-height: 1;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
+  color: #fff;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.15);
+  letter-spacing: -0.5px;
+}
+.carousel-stat-label {
+  font-size: 11px; letter-spacing: 0.5px; color: rgba(255,255,255,0.9);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.carousel-stat-divider {
+  width: 1px; height: 32px;
+  background: linear-gradient(180deg,
+    rgba(255,255,255,0) 0%,
+    rgba(255,255,255,0.35) 30%,
+    rgba(255,255,255,0.35) 70%,
+    rgba(255,255,255,0) 100%);
+}
+/* 底部指示点 */
+.carousel-dots {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  z-index: 3;
+}
+.carousel-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.4);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.carousel-dot.active {
+  width: 24px;
+  border-radius: 4px;
+  background: #fff;
+}
+
+/* ═══ Banner ═══ */
+.banner-wrap {
+  max-width: 1200px;
+  margin: 0 auto;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 16px 20px;
+  flex-shrink: 0;
+}
+.banner {
+  padding: 24px 30px;
+  /* 第一部分：右上柔光（光源方向）；去掉黑色混色，避免右下角/底部发黑 */
+  background:
+    radial-gradient(120% 92% at 88% -18%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 56%),
+    linear-gradient(135deg, color-mix(in srgb, rgb(var(--primary-color)) 80%, white) 0%, rgb(var(--primary-color)) 55%, color-mix(in srgb, rgb(var(--primary-color)) 85%, white) 100%);
+  border-radius: 16px;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  overflow: hidden;
+  /* 分层阴影：近距轮廓 + 远距扩散 + 顶部内高光边 */
+  box-shadow:
+    0 1px 2px color-mix(in srgb, rgb(var(--primary-color)) 32%, #ffffff),
+    0 10px 26px -8px color-mix(in srgb, rgb(var(--primary-color)) 34%, transparent),
+    inset 0 1px 0 rgba(255,255,255,0.18);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  /* 四角装饰角标 */
+  animation: bannerFadeIn 0.6s ease-out both;
+}
+.banner::before,
+.banner::after {
+  content: '';
+  position: absolute;
+  border-radius: 4px;
+  pointer-events: none;
+  opacity: 0.25;
+}
+.banner::before {
+  width: 36px; height: 3px;
+  top: 14px; left: 14px;
+  background: rgba(255,255,255,0.7);
+  animation: cornerPulse 3s ease-in-out infinite;
+}
+.banner::after {
+  width: 3px; height: 36px;
+  top: 14px; left: 14px;
+  background: rgba(255,255,255,0.7);
+  animation: cornerPulse 3s ease-in-out infinite;
+  animation-delay: 0.5s;
+}
+@keyframes bannerFadeIn {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes cornerPulse {
+  0%, 100% { opacity: 0.15; }
+  50%      { opacity: 0.35; }
+}
+.banner-left { position: relative; z-index: 1; }
+.banner-title {
+  font-size: 22px; font-weight: 700; letter-spacing: 0.3px; line-height: 1.3; margin: 0 0 10px;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.10);
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  position: relative;
+}
+/* 欢迎语 + 分隔线 */
+.banner-title-main { color: rgba(255,255,255,0.9); font-weight: 600; }
+.banner-title-name {
+  color: #fff;
+  font-weight: 800;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.16);
+  position: relative;
+  animation: nameGlow 3s ease-in-out infinite;
+}
+@keyframes nameGlow {
+  0%, 100% { text-shadow: 0 1px 3px rgba(0,0,0,0.16); }
+  50%      { text-shadow: 0 1px 8px rgba(255,255,255,0.35), 0 1px 3px rgba(0,0,0,0.2); }
+}
+.banner-title-end { color: rgba(255,255,255,0.9); font-weight: 600; }
+.banner-subtitle-inline {
+  font-size: 13px; font-weight: 500; letter-spacing: 0.2px; margin: 0;
+  color: rgba(255,255,255,0.88);
+  display: inline-flex; align-items: center; gap: 2px;
+  background: rgba(255,255,255,0.10);
+  border: 1px solid rgba(255,255,255,0.16);
+  padding: 3px 10px;
+  border-radius: 20px;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+.pending-num {
+  font-style: normal;
+  font-weight: 800;
+  font-size: 16px;
+  color: #ff6b6b;
+  text-shadow: 0 0 8px rgba(255, 107, 107, 0.4);
+  line-height: 1;
+}
+.banner-meta {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+  margin-top: 14px;
+}
+/* 玻璃态徽章 */
+.banner-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 9px;
+  font-size: 11px; font-weight: 500; letter-spacing: 0.2px;
+  color: rgba(255,255,255,0.92);
+  background: rgba(255,255,255,0.14);
+  border: 1px solid rgba(255,255,255,0.20);
+  border-radius: 20px;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  white-space: nowrap;
+  transition: background 0.2s;
+}
+.banner-badge:hover { background: rgba(255,255,255,0.22); }
+.banner-meta-sep { display: none; }
+.banner-stats {
+  display: flex; align-items: center; gap: 0;
+  position: relative; z-index: 1;
+}
+.banner-overlay-right {
+  position: absolute;
+  right: 0; top: 0; bottom: 0;
+  width: 120px;
+  background: linear-gradient(to left, rgba(255,255,255,0.15), rgba(255,255,255,0));
+  pointer-events: none;
+}
+/* 半透明白色装饰圆（漂浮 + 呼吸） */
+.banner-overlay-right::before,
+.banner-overlay-right::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.18);
+  pointer-events: none;
+  animation: bannerOrbFloat 9s ease-in-out infinite;
+}
+.banner-overlay-right::before {
+  width: 90px; height: 90px;
+  top: -28px; right: 18px;
+  animation-delay: 0s;
+}
+.banner-overlay-right::after {
+  width: 56px; height: 56px;
+  bottom: -22px; right: 60px;
+  background: rgba(255,255,255,0.14);
+  animation-delay: 3s;
+}
+@keyframes bannerOrbFloat {
+  0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.85; }
+  50%      { transform: translate(-8px, 6px) scale(1.08); opacity: 1; }
+}
+.stat-item {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 8px 18px;
+  position: relative;
+  /* 数字背景发光卡片 */
+  background: rgb(255 255 255 / 20%);
+  border: 1px solid rgb(255 255 255 / 0%);
+  border-radius: 10px;
+  transition: background 0.2s, transform 0.2s;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+.stat-item:hover {
+  background: rgba(255,255,255,0.14);
+  transform: translateY(-2px);
+}
+.stat-num {
+  font-size: 24px; font-weight: 800; line-height: 1;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
+  text-shadow: 0 2px 4px rgba(0,0,0,0.15);
+  letter-spacing: -0.5px;
+  animation: statCountUp 1.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.stat-item:nth-child(1) .stat-num { animation-delay: 0.4s; }
+.stat-item:nth-child(3) .stat-num { animation-delay: 0.6s; }
+.stat-item:nth-child(5) .stat-num { animation-delay: 0.8s; }
+@keyframes statCountUp {
+  from { opacity: 0; transform: translateY(10px) scale(0.7); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+.stat-label {
+  font-size: 11px; letter-spacing: 0.5px; color: rgba(255,255,255,0.9);
+  font-weight: 500;
+}
+/* 分隔线使用竖线，两端渐隐 */
+.stat-divider {
+  width: 1px; height: 32px;
+  background: linear-gradient(180deg,
+    rgba(255,255,255,0) 0%,
+    rgba(255,255,255,0.35) 30%,
+    rgba(255,255,255,0.35) 70%,
+    rgba(255,255,255,0) 100%);
+  flex-shrink: 0;
+  margin: 0 4px;
+}
+
+/* ═══ 工作台主体：默认两栏静态布局（左：动态数据/待办/日历；右：信息栏目/常用入口） ═══ */
+.workbench-body {
+  /* 与上方搜索轮播/Banner、下方系统应用/常用资料统一为 1200px，保证整页卡片宽度一致 */
+  padding: 0 20px 8px;
+  max-width: 1200px;
+  margin: 0 auto;
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+/* 左右两栏：stretch 使两栏等高，从而两侧最下方一张卡片的下边处于同一条横线上 */
+.workbench-cols {
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
+}
+.wb-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+/* 左侧主列：弹性占满剩余宽度 */
+.wb-col-main { flex: 1 1 0; }
+/* 右侧固定列：信息栏目/常用入口固定宽度，保证不被挤压 */
+.wb-col-side { flex: 0 0 380px; }
+.wb-card-slot { min-width: 0; }
+/* 每栏最后一张卡片向下补齐剩余高度，使其下边与另一栏最后一张卡片下边对齐（如日历与常用入口底边对齐） */
+.wb-col > .wb-card-slot:last-child {
+  flex: 1 1 auto;
+  display: flex;
+}
+.wb-col > .wb-card-slot:last-child > .main-card,
+.wb-col > .wb-card-slot:last-child > .right-card {
+  flex: 1;
+}
+
+/* 卡片基础样式：统一内边距（使标题与内容自带间距，不与容器贴合） */
+.main-card {
+  background: #fff !important;
+  border-radius: 14px;
+  padding: 16px 18px;
+  border: 1px solid #eef0f5;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  transition: transform 0.25s, border-color 0.25s, box-shadow 0.25s;
+  display: flex;
+  flex-direction: column;
+}
+.main-card:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, rgb(var(--primary-color)) 45%, #e3e7f0);
+  box-shadow: 0 10px 24px -8px color-mix(in srgb, rgb(var(--primary-color)) 18%, rgba(0,0,0,0.12));
+}
+
+.right-card {
+  background: #fff;
+  border-radius: 14px;
+  padding: 16px 18px;
+  border: 1px solid #eef0f5;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  transition: transform 0.25s, border-color 0.25s, box-shadow 0.25s;
+  display: flex;
+  flex-direction: column;
+}
+.right-card:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, rgb(var(--primary-color)) 45%, #e3e7f0);
+  box-shadow: 0 10px 24px -8px color-mix(in srgb, rgb(var(--primary-color)) 18%, rgba(0,0,0,0.12));
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.card-title {
+  font-size: 15px; font-weight: 600; color: #333;
+  margin: 0; display: flex; align-items: center; gap: 6px;
+}
+
+/* ═══ 动态数据（统计卡片行） ═══ */
+.stat-cards-row {
+  display: flex;
+  flex-wrap: nowrap;          /* 4 张统计卡始终占满一行，不换行 */
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+.stat-card-item {
+  /* flex-basis 为 0 且允许收缩，4 张卡片均分整行宽度，强制一行显示 */
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #fff;
+  border-radius: 12px;
+  padding: 14px 16px;
+  border: 1px solid #eef0f5;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  cursor: pointer;
+  transition: transform 0.25s, border-color 0.25s, box-shadow 0.25s;
+  box-sizing: border-box;
+}
+.stat-card-item:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, rgb(var(--primary-color)) 45%, #e3e7f0);
+  box-shadow: 0 10px 24px -8px color-mix(in srgb, rgb(var(--primary-color)) 18%, rgba(0,0,0,0.12));
+}
+.stat-card-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.stat-card-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.stat-card-num {
+  font-size: 18px;
+  font-weight: 700;
+  color: #1a1a1a;
+  line-height: 1.2;
+}
+.stat-card-label {
+  font-size: 12px;
+  color: #999;
+  font-weight: 500;
+}
+
+/* ═══ 待办事项 ═══ */
+.todo-badge {
+  font-size: 11px; padding: 1px 7px;
+  background: #ff4d4f; color: #fff;
+  border-radius: 10px; font-weight: 600; line-height: 1.5;
+}
+.todo-list { display: flex; flex-direction: column; gap: 2px; }
+.todo-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 12px;
+  border-radius: 8px; transition: background 0.15s;
+}
+.todo-item:hover { background: #f7f8fc; }
+.todo-item.urgent { background: #fef2f2; }
+.todo-type-dot {
+  width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+}
+.todo-title {
+  flex: 1; font-size: 13px; color: #333; font-weight: 500;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.todo-from { font-size: 11px; color: #999; flex-shrink: 0; }
+.todo-time { font-size: 11px; color: #bbb; flex-shrink: 0; }
+.urgent-tag {
+  font-size: 10px; padding: 1px 6px;
+  background: #ff4d4f; color: #fff;
+  border-radius: 4px; font-weight: 600; flex-shrink: 0;
+}
+
+/* ═══ 日历 ═══ */
+.cal-title-group {
+  display: flex; align-items: center; gap: 8px;
+}
+.cal-header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+/* ═══ 待办分类切换器 ═══ */
+/* 左侧：一级 tabs（待办/待阅） */
+.todo-read-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: #f5f6fa;
+  padding: 3px;
+  border-radius: 9px;
+  height: 30px;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+.todo-read-btn {
+  position: relative;
+  padding: 2px 24px;
+  font-size: 13px;
+  color: #666;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-weight: 500;
+  line-height: 1.3;
+  height: 24px;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+.todo-read-btn:hover { color: rgb(var(--primary-color)); }
+.todo-read-btn.active {
+  background: #fff;
+  color: rgb(var(--primary-color));
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  font-weight: 600;
+}
+.todo-read-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  background: #ef4444;
+  border-radius: 9px;
+  line-height: 18px;
+  box-sizing: border-box;
+}
+
+/* 右侧：二级 tabs（全部/人事系统/ERP/财务）靠右 */
+.todo-filter-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: #f5f6fa;
+  padding: 3px;
+  border-radius: 9px;
+  height: 30px;
+  box-sizing: border-box;
+  margin-left: auto; /* 靠右 */
+}
+.todo-tab-btn {
+  position: relative;
+  padding: 2px 10px;
+  font-size: 12px;
+  color: #666;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-weight: 500;
+  line-height: 1.3;
+  height: 24px;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+.todo-tab-btn:hover { color: rgb(var(--primary-color)); }
+.todo-tab-btn.active {
+  background: #fff;
+  color: rgb(var(--primary-color));
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  font-weight: 600;
+}
+.todo-tab-badge {
+  position: absolute;
+  top: -6px;
+  right: -8px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  background: #ef4444;
+  border-radius: 9px;
+  line-height: 18px;
+  text-align: center;
+  box-sizing: border-box;
+}
+.cal-filter-tabs {
+  display: flex;
+  gap: 4px;
+  background: #f5f6fa;
+  padding: 3px;
+  border-radius: 8px;
+}
+.cal-filter-btn {
+  padding: 4px 10px;
+  font-size: 12px;
+  color: #666;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-weight: 500;
+}
+.cal-filter-btn:hover { color: rgb(var(--primary-color)); }
+.cal-filter-btn.active {
+  background: #fff;
+  color: rgb(var(--primary-color));
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+.cal-nav {
+  display: flex; align-items: center; gap: 4px;
+}
+.cal-nav-btn {
+  border: none; background: #f4f5f9; border-radius: 6px;
+  width: 24px; height: 24px; display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+}
+.cal-nav-btn:hover { background: #e8e9f0; }
+.cal-nav-label { font-size: 13px; color: #666; font-weight: 500; min-width: 70px; text-align: center; }
+
+.cal-inner {
+  display: flex; gap: 14px;
+  background: #fff;
+  border-radius: 8px;
+  flex: 1;
+  min-height: 200px;
+}
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  /* 固定 6 行：28×6 = 168 + 表头 ~16 + gap 4×5 = 192，留余量到 204 */
+  grid-template-rows: 16px repeat(6, 28px);
+  gap: 2px;
+  flex: 0 0 200px;
+  align-content: start;
+}
+.cal-weekday {
+  text-align: center; font-size: 10px; color: #bbb;
+  padding: 2px 0; font-weight: 600;
+}
+.cal-day {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center;
+  height: 28px; border-radius: 4px; font-size: 11px; color: #666;
+  position: relative; cursor: pointer;
+  transition: background 0.15s;
+}
+.cal-day:hover:not(.cal-empty) { background: color-mix(in srgb, rgb(var(--primary-color)) 8%, white); }
+.cal-empty { cursor: default; }
+.cal-day-num { line-height: 1; }
+.cal-today .cal-day-num {
+  background: rgb(var(--primary-color)); color: #fff;
+  width: 24px; height: 24px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 600;
+}
+.cal-selected:not(.cal-today) .cal-day-num {
+  background: color-mix(in srgb, rgb(var(--primary-color)) 10%, white); color: rgb(var(--primary-color));
+  width: 24px; height: 24px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 600;
+}
+.cal-dot {
+  position: absolute; bottom: 2px;
+  width: 4px; height: 4px; background: rgb(var(--primary-color)); border-radius: 50%;
+}
+
+.cal-events {
+  flex: 1; min-width: 0;
+  padding-left: 14px; border-left: 1px solid #f0f0f0;
+}
+.cal-events-label { font-size: 11px; color: #999; font-weight: 600; margin: 0 0 8px; }
+.cal-event-item {
+  display: flex; align-items: flex-start; gap: 8px;
+  margin-bottom: 8px;
+}
+.cal-event-dot {
+  width: 6px; height: 6px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+}
+.cal-event-info {
+  display: flex; flex-direction: column; gap: 1px; min-width: 0;
+}
+.cal-event-title {
+  font-size: 13px; color: #333; font-weight: 500;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.cal-event-time { font-size: 11px; color: #999; }
+.cal-no-event {
+  font-size: 11px; color: #ccc; text-align: center; margin: 16px 0 0;
+}
+
+/* ═══ 通知公告（与 /service-hall 卡片一致，去掉「待办消息」tab） ═══ */
+/* 通知公告卡片顶部 tab */
+.sh-hero-tabs {
+  display: flex;
+  gap: 2px;
+  margin-top: 6px;          /* 与上方轮播图分隔 */
+  margin-bottom: 12px;      /* 与下方消息列表分隔 */
+  border-bottom: 1px solid #eef0f4;
+}
+.sh-hero-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 14px;
+  border: none;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 600;
+  color: #6b7280;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;      /* 与 .sh-hero-tabs 的底部边框重叠，形成激活下划线 */
+  transition: all 0.15s;
+}
+.sh-hero-tab:hover { color: #2563eb; }
+.sh-hero-tab.active { color: #2563eb; border-bottom-color: #2563eb; }
+/* 括号内的数量数字：红色高亮 */
+.sh-hero-tab-count {
+  font-style: normal;
+  font-weight: 700;
+  color: #dc2626;
+}
+
+/* 轮播图（与通知公告同一卡片，整体一体） */
+.sh-carousel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+/* 轮播视口：裁剪区域，圆角（与卡片圆角一致，使彩色轮播图铺满并贴合卡片圆角，不留白边） */
+.sh-carousel-viewport {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  height: 150px;
+}
+/* 轨道：横向滑动切换 */
+.sh-carousel-track {
+  display: flex;
+  height: 100%;
+  transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+/* 单张轮播项：占满视口宽度，渐变背景 */
+.sh-carousel-slide {
+  position: relative;
+  flex: 0 0 100%;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  cursor: pointer;
+  overflow: hidden;
+}
+/* 文字信息（白字 + 渐变阴影保证可读性） */
+.sh-carousel-slide-text {
+  position: relative;
+  z-index: 2;
+  padding: 16px 18px;
+  color: #fff;
+}
+.sh-carousel-slide-tag {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  margin-bottom: 8px;
+}
+.sh-carousel-slide-title {
+  font-size: 17px;
+  font-weight: 800;
+  margin: 0 0 4px;
+  line-height: 1.3;
+}
+.sh-carousel-slide-sub {
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 0;
+  opacity: 0.92;
+}
+/* 左右切换箭头（悬停显示） */
+.sh-carousel-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.28);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.2s, background 0.2s;
+  z-index: 3;
+}
+.sh-carousel-viewport:hover .sh-carousel-arrow { opacity: 1; }
+.sh-carousel-arrow:hover { background: rgba(255, 255, 255, 0.5); }
+.sh-carousel-prev { left: 8px; }
+.sh-carousel-next { right: 8px; }
+/* 底部指示点：覆盖在轮播图 slide 底部中央 */
+.sh-carousel-dots {
+  position: absolute;
+  bottom: 10px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  z-index: 3;
+}
+.sh-carousel-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #d7dbe4;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.sh-carousel-dot.active { width: 18px; background: #2563eb; }
+
+/* 通知公告列表（位于轮播图下方）：固定高度，容纳最多 5 条 */
+.sh-hero-notice-list {
+  display: flex;
+  flex-direction: column;
+  height: 210px;
+  overflow: hidden;
+}
+.sh-notice-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 6px;
+  border-bottom: 1px solid #f2f4f8;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.sh-notice-item:last-child { border-bottom: none; }
+.sh-notice-item:hover { background: #f6f8fd; }
+.sh-notice-type {
+  font-size: 11px;
+  font-weight: 600;
+  color: #2563eb;
+  background: #eff6ff;
+  border-radius: 6px;
+  padding: 2px 9px;
+  flex-shrink: 0;
+}
+.sh-notice-title { flex: 1; font-size: 14px; color: #1f2937; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sh-notice-date { font-size: 12px; color: #9ca3af; flex-shrink: 0; }
+
+/* ═══ 常用功能 ═══ */
+.quick-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.quick-item {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 14px 6px;
+  border-radius: 10px; cursor: pointer;
+  transition: all 0.2s ease;
+  font-size: 12px; color: #555; font-weight: 500;
+}
+.quick-item:hover {
+  background: color-mix(in srgb, rgb(var(--primary-color)) 8%, white);
+  color: rgb(var(--primary-color));
+  transform: translateY(-2px);
+  box-shadow: 0 4px 10px color-mix(in srgb, rgb(var(--primary-color)) 10%, transparent);
+}
+.quick-icon-wrap {
+  position: relative;
+  width: 48px; height: 48px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+}
+.quick-icon-badge {
+  position: absolute;
+  top: -4px;
+  right: -8px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  border-radius: 9px;
+  background: #ef4444;
+  color: #fff;
+}
+.quick-total-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  border-radius: 9px;
+  background: #ef4444;
+  color: #fff;
+}
+/* 常用应用分页控件（应用较多时显示） */
+.quick-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+.quick-page-btn {
+  width: 26px; height: 26px;
+  display: flex; align-items: center; justify-content: center;
+  border: 1px solid #e5e7eb; background: #fff;
+  border-radius: 6px; cursor: pointer;
+  transition: all 0.15s ease;
+}
+.quick-page-btn:hover:not(:disabled) {
+  border-color: rgb(var(--primary-color));
+  color: rgb(var(--primary-color));
+}
+.quick-page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.quick-page-info { font-size: 12px; color: #6b7280; }
+
+/* ═══ 系统应用区（自然流，非固定） ═══ */
+/* 本区块位于 workbench-body 内，父级已提供左右 20px 内边距；
+ * 若此处再带水平内边距会造成横向双重内缩，导致宽度比上方卡片窄。
+ * 因此仅保留纵向间距，使系统应用区与上方两栏卡片完全等宽对齐。 */
+.app-section {
+  padding: 8px 0 16px;
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.category-tabs {
+  display: flex; gap: 8px;
+  overflow-x: auto;
+  padding: 10px 0 4px;
+}
+.category-tabs::-webkit-scrollbar { display: none; }
+.cat-tab {
+  position: relative;
+  display: flex; align-items: center; gap: 5px;
+  padding: 7px 14px;
+  border: 1.5px solid #eee; background: #fff;
+  border-radius: 20px; cursor: pointer;
+  font-size: 13px; color: #666; white-space: nowrap;
+  transition: all 0.25s ease; font-weight: 500;
+}
+.cat-tab:hover {
+  border-color: rgb(var(--primary-color)); color: rgb(var(--primary-color));
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px color-mix(in srgb, rgb(var(--primary-color)) 10%, transparent);
+}
+.cat-tab.active {
+  background: rgb(var(--primary-color)); color: #fff;
+  border-color: rgb(var(--primary-color)); box-shadow: 0 3px 10px color-mix(in srgb, rgb(var(--primary-color)) 30%, transparent);
+  transform: translateY(-1px);
+}
+
+/* 分类 Tab 右上角数字角标 */
+.cat-tab-badge {
+  position: absolute;
+  top: -4px;
+  right: -8px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  border-radius: 9px;
+  background: #ef4444;
+  color: #fff;
+}
+
+.app-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
+}
+.app-tile {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px 14px 14px;
+  background: #fff;
+  border: 1px solid #e8eaef;
+  border-radius: 16px;
+  overflow: hidden;
+  transition: transform 0.25s, border-color 0.25s, box-shadow 0.25s;
+}
+.app-tile:hover {
+  cursor: pointer;
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, rgb(var(--primary-color)) 45%, #e3e7f0);
+  box-shadow: 0 10px 24px -8px color-mix(in srgb, rgb(var(--primary-color)) 18%, rgba(0,0,0,0.12));
+}
+.app-tile-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  flex-shrink: 0;
+  transition: transform 0.25s;
+}
+.app-tile:hover .app-tile-icon { transform: scale(1.08); }
+.app-tile-new {
+  position: absolute; top: -4px; right: -6px;
+  font-size: 9px; font-weight: 700; color: #ff4d4f;
+  background: #fff; padding: 1px 4px;
+  border-radius: 4px; border: 1px solid #ff4d4f; line-height: 1.3;
+}
+.app-tile-badge {
+  position: absolute; top: -4px; right: -6px;
+  min-width: 18px; height: 18px; padding: 0 4px;
+  display: flex; align-items: center; justify-content: center;
+  background: #ff4d4f; color: #fff;
+  font-size: 9px; font-weight: 700; border-radius: 9px; line-height: 1;
+}
+.app-tile-badge.is-text { background: rgb(var(--primary-color)); padding: 0 5px; }
+.app-tile-info {
+  flex: 1; min-width: 0;
+  display: flex; flex-direction: column;
+  gap: 3px; justify-content: center;
+}
+.app-tile-name {
+  font-size: 14px; font-weight: 600; color: #1a1a1a;
+  text-align: left;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  line-height: 1.3;
+}
+.app-tile-desc {
+  font-size: 12px; color: #909399;
+  text-align: left;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  line-height: 1.3;
+}
+/* 右侧箭头 */
+.app-tile-arrow {
+  flex-shrink: 0;
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.04);
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0;
+  transform: translateX(-6px) scale(0.8);
+  transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.app-tile:hover .app-tile-arrow {
+  opacity: 1;
+  transform: translateX(0) scale(1);
+}
+
+/* ═══ 常用资料卡片 ═══ */
+/* 外层容器：透明，位于 workbench-body 内，父级已提供左右 20px 内边距；
+ * 自身仅保留纵向间距，避免横向双重内缩导致与上方卡片宽度不一致。 */
+.material-section {
+  padding: 0 0 12px;
+  width: 100%;
+  box-sizing: border-box;
+}
+/* 内层白色卡片：统一内边距，使标题与内容自带间距 */
+.material-card {
+  background: #fff;
+  border-radius: 14px;
+  padding: 16px 18px;
+  border: 1px solid #eef0f5;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  transition: transform 0.25s, border-color 0.25s, box-shadow 0.25s;
+}
+.material-card:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, rgb(var(--primary-color)) 45%, #e3e7f0);
+  box-shadow: 0 10px 24px -8px color-mix(in srgb, rgb(var(--primary-color)) 18%, rgba(0,0,0,0.12));
+}
+/* 总数角标 */
+.material-total-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 18px; height: 18px; padding: 0 5px;
+  font-size: 11px; font-weight: 700; line-height: 1;
+  border-radius: 9px; background: #ef4444; color: #fff;
+}
+/* 头部右侧容器：切换按钮 + 更多 */
+.material-header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+/* 视图切换按钮组 */
+.view-toggle {
+  display: flex; gap: 4px;
+  background: #f5f6fa; padding: 3px; border-radius: 8px;
+}
+/* 更多入口 */
+.material-more {
+  font-size: 12px;
+  color: #909399;
+  cursor: pointer;
+  margin-left: 12px;
+  white-space: nowrap;
+  transition: color 0.15s;
+}
+.material-more:hover {
+  color: rgb(var(--primary-color));
+}
+.view-toggle-btn {
+  display: flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px;
+  border: none; background: transparent;
+  border-radius: 6px; cursor: pointer;
+  transition: all 0.2s;
+}
+.view-toggle-btn:hover { background: #e8e9f0; }
+.view-toggle-btn.active {
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+
+/* ── 列表视图 ── */
+.material-list {
+  display: flex; flex-direction: column;
+  gap: 2px;
+}
+.material-list-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px; cursor: pointer;
+  transition: all 0.2s ease;
+}
+.material-list-item:hover {
+  background: color-mix(in srgb, rgb(var(--primary-color)) 8%, white);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 10px color-mix(in srgb, rgb(var(--primary-color)) 10%, transparent);
+}
+.material-list-item:hover .material-list-name { color: rgb(var(--primary-color)); }
+.material-list-item:hover .material-list-type { color: rgb(var(--primary-color)); opacity: 0.8; }
+.material-list-item:hover .material-list-size { color: rgb(var(--primary-color)); opacity: 0.6; }
+.material-list-item:hover .material-list-time { color: rgb(var(--primary-color)); opacity: 0.6; }
+.material-list-icon {
+  width: 32px; height: 32px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.material-list-name {
+  flex: 1; min-width: 0;
+  font-size: 13px; color: #333; font-weight: 500;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.material-list-type {
+  flex-shrink: 0;
+  font-size: 11px; color: #909399;
+  min-width: 48px; text-align: center;
+}
+.material-list-size {
+  flex-shrink: 0;
+  font-size: 11px; color: #bbb;
+  min-width: 60px; text-align: right;
+}
+.material-list-time {
+  flex-shrink: 0;
+  font-size: 11px; color: #bbb;
+  min-width: 80px; text-align: right;
+}
+
+/* ── 宫格视图（无边框，紧凑排列） ── */
+.material-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 6px;
+}
+.material-grid-item {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 10px 6px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.material-grid-item:hover {
+  background: #f5f6fa;
+}
+.material-grid-icon {
+  width: 36px; height: 36px;
+  display: flex; align-items: center; justify-content: center;
+}
+.material-grid-name {
+  font-size: 12px; color: #333; text-align: center;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* ── 分页控件 ── */
+.material-pagination {
+  display: flex; align-items: center; justify-content: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+.material-page-btn {
+  display: flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px;
+  border: 1px solid #e0e0e6; background: #fff;
+  border-radius: 6px; cursor: pointer;
+  transition: all 0.15s;
+}
+.material-page-btn:hover:not(:disabled) {
+  border-color: rgb(var(--primary-color));
+  color: rgb(var(--primary-color));
+}
+.material-page-btn:disabled {
+  opacity: 0.4; cursor: not-allowed;
+}
+.material-page-info {
+  font-size: 12px; color: #666;
+  min-width: 50px; text-align: center;
+}
+</style>

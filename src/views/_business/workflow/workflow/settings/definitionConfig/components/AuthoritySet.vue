@@ -1,0 +1,471 @@
+<script setup lang="ts">
+/**
+ * AuthoritySet - 权限设置组件
+ * @description 用于看板统计的权限设置
+ * 【对齐旧tr 旧tr/src/views/businessPortfolio/AuthoritySet.vue 100%】
+ * 水平布局，三个框并排显示
+ */
+import { ref, watch } from 'vue';
+import {
+  NDrawer,
+  NButton,
+  NTag,
+  NSpin,
+  NEmpty
+} from 'naive-ui';
+import UserSelector from '@/views/design/components/UserSelector/index.vue';
+import DeptSelector from '@/views/design/components/DepartmentSelector/index.vue';
+import RoleSelector from '@/views/design/components/RoleSelector/index.vue';
+
+defineOptions({ name: 'AuthoritySet' });
+
+interface UserItem {
+  id: number | string;
+  name: string;
+  loginName?: string;
+  loginame?: string;
+  photo?: string;
+}
+
+interface DeptItem {
+  id: number | string;
+  key?: number | string;
+  name?: string;
+  title?: string;
+}
+
+interface RoleItem {
+  id: number | string;
+  cloumId?: number | string;
+  name?: string;
+  roleName?: string;
+}
+
+interface Props {
+  visible: boolean;
+  authorityObj?: {
+    userList?: UserItem[];
+    deptList?: DeptItem[];
+    roleList?: RoleItem[];
+  };
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  visible: false,
+  authorityObj: () => ({
+    userList: [],
+    deptList: [],
+    roleList: []
+  })
+});
+
+const emit = defineEmits<{
+  (e: 'update:visible', value: boolean): void;
+  (e: 'close', args: any[]): void;
+}>();
+
+// 【对齐旧tr: data()】
+const userList = ref<UserItem[]>([]);
+const deptList = ref<DeptItem[]>([]);
+const roleList = ref<RoleItem[]>([]);
+const loading = ref(false);
+
+// Refs
+const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
+const deptSelectorRef = ref<InstanceType<typeof DeptSelector> | null>(null);
+const roleSelectorRef = ref<InstanceType<typeof RoleSelector> | null>(null);
+
+// 【对齐旧tr: watch authorityObj】
+watch(
+  () => props.authorityObj,
+  (data) => {
+    if (data) {
+      // 【对齐旧tr: this.userList = this.authorityObj.userList】
+      userList.value = data.userList || [];
+      deptList.value = data.deptList || [];
+      roleList.value = data.roleList || [];
+    }
+  },
+  { immediate: true, deep: true }
+);
+
+// 【对齐旧tr: watch authorityShowFlag】
+watch(
+  () => props.visible,
+  (data) => {
+    if (data) {
+      // 打开时重新加载数据
+      if (props.authorityObj) {
+        userList.value = props.authorityObj.userList || [];
+        deptList.value = props.authorityObj.deptList || [];
+        roleList.value = props.authorityObj.roleList || [];
+      }
+    }
+  }
+);
+
+// 【对齐旧tr: handleHideAuthority - 关闭抽屉】
+function handleHideAuthority() {
+  emit('update:visible', false);
+  emit('close', userList.value, deptList.value, roleList.value);
+}
+
+// ========== 人员操作 ==========
+// 【对齐旧tr: handleUserCLearClick - 清空人员】
+function handleUserClearClick() {
+  userList.value = [];
+}
+
+// 【对齐旧tr: handleUserAddClick - 添加人员】
+function handleUserAddClick() {
+  userSelectorRef.value?.show(userList.value.map(u => ({ id: u.id, name: u.name })));
+}
+
+// 【对齐旧tr: closeUserTag - 删除人员】
+function closeUserTag(e: UserItem) {
+  const index = userList.value.indexOf(e);
+  if (index > -1) {
+    userList.value.splice(index, 1);
+  }
+}
+
+// 【对齐旧tr: handleAuthorityUsers - 确认人员】
+function handleAuthorityUsers(e: any[]) {
+  userList.value = [];
+  if (Array.isArray(e)) {
+    e.forEach((item: any) => {
+      userList.value.push({
+        id: item.id,
+        name: item.name,
+        loginName: item.loginame || item.loginName,
+        photo: item.photo
+      });
+    });
+  }
+}
+
+// ========== 部门操作 ==========
+// 【对齐旧tr: handleDeptAddClick - 添加部门】
+function handleDeptAddClick() {
+  deptSelectorRef.value?.show(deptList.value.map(d => ({ key: d.key || d.id, title: d.title || d.name })));
+}
+
+// 【对齐旧tr: handleDeptCLearClick - 清空部门】
+function handleDeptClearClick() {
+  deptList.value = [];
+}
+
+// 【对齐旧tr: closeDeptTag - 删除部门】
+function closeDeptTag(e: DeptItem) {
+  const index = deptList.value.indexOf(e);
+  if (index > -1) {
+    deptList.value.splice(index, 1);
+  }
+}
+
+// 【对齐旧tr: setSelectDept - 确认部门】
+function setSelectDept(data: any[]) {
+  if (!Array.isArray(data)) return;
+  
+  // 【对齐旧tr: 避免重复添加】
+  const deptIds: any[] = [];
+  deptList.value.forEach((e: DeptItem) => {
+    deptIds.push(e.id || e.key);
+  });
+
+  let flag = false;
+  data.forEach((e: any) => {
+    if (deptIds.length == 0 || !deptIds.includes(e.key)) {
+      flag = true;
+      deptList.value.push({ id: e.key, name: e.title });
+    }
+  });
+}
+
+// ========== 角色操作 ==========
+// 【对齐旧tr: handleRoleAddClick - 添加角色】
+function handleRoleAddClick() {
+  roleSelectorRef.value?.showSelect(roleList.value.map(r => ({ id: r.id || r.cloumId, roleName: r.roleName || r.name })));
+}
+
+// 【对齐旧tr: handleRoleCLearClick - 清空角色】
+function handleRoleClearClick() {
+  roleList.value = [];
+}
+
+// 【对齐旧tr: closeRoleTag - 删除角色】
+function closeRoleTag(e: RoleItem) {
+  const index = roleList.value.indexOf(e);
+  if (index > -1) {
+    roleList.value.splice(index, 1);
+  }
+}
+
+// 【对齐旧tr: selectRole - 确认角色】
+function selectRole(data: any[]) {
+  if (!Array.isArray(data)) return;
+  
+  // 【对齐旧tr: 避免重复添加】
+  const roleIds: any[] = [];
+  roleList.value.forEach((e: RoleItem) => {
+    roleIds.push(e.id || e.cloumId);
+  });
+
+  let flag = false;
+  data.forEach((e: any) => {
+    console.log(e, '=============');
+    if (roleIds.length == 0 || !roleIds.includes(e.cloumId)) {
+      flag = true;
+      roleList.value.push({ id: e.cloumId, name: e.roleName });
+    }
+  });
+  console.log(roleList.value);
+}
+
+// ========== 布局相关 ==========
+// 【对齐旧tr: mainBoxWidth - 固定宽度235px】
+const mainBoxWidth = '235px';
+</script>
+
+<template>
+  <!-- 【对齐旧tr: a-drawer class="authordrawer" title="修改权限"】 -->
+  <NDrawer
+    class="authordrawer"
+    :title="'修改权限'"
+    placement="right"
+    :show="visible"
+    @update:show="(val: boolean) => emit('update:visible', val)"
+    :width="750"
+    :mask-closable="false"
+  >
+    <div class="authoritywrapper">
+      <!-- 【对齐旧tr: header - 水平布局】 -->
+      <div class="header">
+        <!-- 人员授权框 -->
+        <div class="mainbox" :style="{ width: mainBoxWidth }">
+          <div class="title title1">
+            <span class="textbox"> 授权范围（人员） </span>
+          </div>
+          <div class="spancontainer spancontainer1">
+            <NSpin :show="loading" class="spin">
+              <div class="spanjar" v-if="!loading && userList.length > 0">
+                <NTag
+                  v-for="item in userList"
+                  :key="item.id"
+                  type="info"
+                  closable
+                  @close="closeUserTag(item)"
+                  class="usertag"
+                >
+                  {{ item.name }}
+                </NTag>
+              </div>
+              <NEmpty v-else-if="!loading" description="尚未选择人员" size="small" />
+            </NSpin>
+          </div>
+          <div class="buttoncontainer buttoncontainer1">
+            <NButton size="small" @click="handleUserClearClick">清空</NButton>
+            <NButton size="small" type="primary" @click="handleUserAddClick">添加</NButton>
+          </div>
+        </div>
+
+        <!-- 部门授权框 -->
+        <div class="mainbox" :style="{ width: mainBoxWidth }">
+          <div class="title">
+            <span class="textbox"> 授权范围（部门） </span>
+          </div>
+          <div class="spancontainer">
+            <NSpin :show="loading" class="spin">
+              <div class="spanjar" v-if="!loading && deptList.length > 0">
+                <NTag
+                  v-for="item in deptList"
+                  :key="item.id || item.key"
+                  type="info"
+                  closable
+                  @close="closeDeptTag(item)"
+                  class="usertag"
+                >
+                  {{ item.name || item.title }}
+                </NTag>
+              </div>
+              <NEmpty v-else-if="!loading" description="尚未选择部门" size="small" />
+            </NSpin>
+          </div>
+          <div class="buttoncontainer">
+            <NButton size="small" @click="handleDeptClearClick">清空</NButton>
+            <NButton size="small" type="primary" @click="handleDeptAddClick">添加</NButton>
+          </div>
+        </div>
+
+        <!-- 角色授权框 -->
+        <div class="mainbox" :style="{ width: mainBoxWidth }">
+          <div class="title">
+            <span class="textbox"> 授权范围（角色） </span>
+          </div>
+          <div class="spancontainer">
+            <NSpin :show="loading" class="spin">
+              <div class="spanjar" v-if="!loading && roleList.length > 0">
+                <NTag
+                  v-for="item in roleList"
+                  :key="item.id || item.cloumId"
+                  type="info"
+                  closable
+                  @close="closeRoleTag(item)"
+                  class="usertag"
+                >
+                  {{ item.name || item.roleName }}
+                </NTag>
+              </div>
+              <NEmpty v-else-if="!loading" description="尚未选择角色" size="small" />
+            </NSpin>
+          </div>
+          <div class="buttoncontainer">
+            <NButton size="small" @click="handleRoleClearClick">清空</NButton>
+            <NButton size="small" type="primary" @click="handleRoleAddClick">添加</NButton>
+          </div>
+        </div>
+      </div>
+
+      <!-- 选择器组件 -->
+      <!-- 【对齐旧tr: user-selector ref="userSelectorModal" @ok="handleAuthorityUsers"】 -->
+      <UserSelector
+        ref="userSelectorRef"
+        :multiple="true"
+        @confirm="handleAuthorityUsers"
+      />
+      
+      <!-- 【对齐旧tr: dept-selector ref="deptSelector" @ok="setSelectDept"】 -->
+      <DeptSelector
+        ref="deptSelectorRef"
+        :multiple="true"
+        @confirm="setSelectDept"
+      />
+      
+      <!-- 【对齐旧tr: roleSelector ref="roleSelector" @ok="selectRole"】 -->
+      <RoleSelector
+        ref="roleSelectorRef"
+        :multiple="true"
+        @confirm="selectRole"
+      />
+    </div>
+  </NDrawer>
+</template>
+
+<style scoped lang="less">
+/* 【对齐旧tr: 滚动条样式】 */
+.spanjar::-webkit-scrollbar {
+  width: 4px;
+}
+
+.spanjar::-webkit-scrollbar-thumb {
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.spanjar::-webkit-scrollbar-track {
+  border-radius: 0;
+  background: rgba(0, 0, 0, 0.1);
+}
+
+/* 【对齐旧tr: authoritywrapper - 垂直布局】 */
+.authoritywrapper {
+  height: calc(100vh - 152px);
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  margin-top: 10px;
+}
+
+/* 【对齐旧tr: 标签样式】 */
+.usertag {
+  position: relative;
+  padding-right: 14px;
+  margin-right: 5px;
+  margin-top: 2px;
+  margin-bottom: 2px;
+}
+
+:deep(.usertag .n-tag__close) {
+  color: #1890ff;
+  position: absolute;
+  right: 2px;
+  top: 4px;
+}
+
+/* 【对齐旧tr: header - 水平布局】 */
+.header {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: row;
+  border-radius: 6px 6px 0 0;
+  border: 1px solid rgba(235, 235, 235, 1);
+}
+
+/* 【对齐旧tr: mainbox - 垂直布局】 */
+.mainbox {
+  display: flex;
+  flex-direction: column;
+}
+
+/* 【对齐旧tr: title - 标题栏】 */
+.title {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  font-size: 14px;
+  height: 36px;
+  color: #333333;
+  font-weight: 400;
+  border-left: 1px solid rgba(235, 235, 235, 1);
+  border-bottom: 1px solid rgba(235, 235, 235, 1);
+  text-align: center;
+  background: rgba(246, 246, 246, 1);
+}
+
+.title1 {
+  border-left: none;
+}
+
+/* 【对齐旧tr: spancontainer - 内容区】 */
+.spancontainer {
+  flex-grow: 1;
+  border-left: 1px solid rgba(235, 235, 235, 1);
+  border-bottom: 1px solid rgba(235, 235, 235, 1);
+  padding: 4px 0 4px 10px;
+
+  .spanjar {
+    overflow: auto;
+    height: calc(100vh - 455px);
+  }
+}
+
+.spancontainer1 {
+  border-left: none;
+}
+
+/* 【对齐旧tr: buttoncontainer - 按钮区】 */
+.buttoncontainer {
+  height: 75px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: row;
+  justify-content: space-around;
+  align-items: center;
+  border-left: 1px solid rgba(235, 235, 235, 1);
+  padding: 0 20px;
+}
+
+.buttoncontainer1 {
+  border-left: none;
+}
+
+/* 【对齐旧tr: spin - 加载样式】 */
+.spin {
+  height: 100%;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+}
+</style>

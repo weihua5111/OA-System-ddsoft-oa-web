@@ -1,0 +1,365 @@
+<script setup lang="ts">
+/**
+ * 模板2：飞书风登录页
+ *
+ * 20260812-新建：基于 denglu.vue 的视觉语言（圆角窗口卡片、自定义控件、毛玻璃感、-apple-system 字体栈）
+ * 改造成登录表单。
+ * 20260812-新增：集成实际的登录表单组件，支持真实的登录功能
+ */
+import { computed } from 'vue';
+import type { LoginTemplateConfig } from '../types';
+import { getDefaultConfig } from '../composables/useLoginSettings';
+import PwdLogin from '@/views/_builtin/login/modules/pwd-login.vue';
+
+const props = defineProps<{ config?: LoginTemplateConfig }>();
+
+const config = props.config || getDefaultConfig('feishu');
+
+const rootStyle = computed(() => ({
+  '--primary': config.primaryColor || '#0066ff'
+} as Record<string, string>));
+</script>
+
+<template>
+  <div class="login-page login-feishu" :style="{ ...rootStyle, background: config.backgroundImageUrl ? `url(${config.backgroundImageUrl}) center/cover no-repeat` : '' }">
+    <div class="window">
+      <div class="window-header">
+        <span class="title">{{ config.welcomeText }}</span>
+      </div>
+      <div class="window-body">
+        <div class="brand">
+          <a v-if="config.logoUrl && config.logoLink" :href="config.logoLink" target="_blank" rel="noopener noreferrer">
+            <img :src="config.logoUrl" alt="logo" class="logo" />
+          </a>
+          <img v-else-if="config.logoUrl" :src="config.logoUrl" alt="logo" class="logo" />
+          <span v-else class="logo-placeholder">SOFT</span>
+          <a v-if="config.systemNameLink" :href="config.systemNameLink" target="_blank" rel="noopener noreferrer" class="system-name">{{ config.systemName }}</a>
+          <h1 v-else class="system-name">{{ config.systemName }}</h1>
+        </div>
+
+        <!-- 20260812-集成实际的登录表单组件 -->
+        <div class="form">
+          <PwdLogin :login-config="config" :hide-title="true" class="pwd-login-wrapper" />
+        </div>
+      </div>
+      <div class="footer">
+        <span>{{ config.footerText }}</span>
+        <template v-if="config.footerLinks?.length">
+          <template v-for="(link, idx) in config.footerLinks" :key="idx">
+            <span v-if="idx > 0" class="footer-sep">·</span>
+            <a :href="link.link" class="footer-link">{{ link.text }}</a>
+          </template>
+        </template>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.login-feishu {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #e8e8ed;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.window {
+  width: 420px;
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+  overflow: hidden;
+}
+.window-header {
+  height: 52px;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f7f7fa;
+  border-bottom: 1px solid #e5e5ea;
+}
+.window-header .title {
+  font-size: 15px;
+  font-weight: 500;
+  color: #1d1d1f;
+}
+.window-body {
+  padding: 32px 40px 24px;
+}
+.brand {
+  text-align: center;
+  margin-bottom: 24px;
+}
+.logo {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  border-radius: 10px;
+}
+.logo-placeholder {
+  display: inline-block;
+  width: 48px;
+  height: 48px;
+  line-height: 48px;
+  background: linear-gradient(135deg, var(--primary, #0066ff), #00a6ff);
+  color: #fff;
+  font-weight: 700;
+  border-radius: 10px;
+}
+.system-name {
+  font-size: 18px;
+  font-weight: 600;
+  color: #1d1d1f;
+  margin-top: 12px;
+}
+.input-wrap {
+  margin-bottom: 14px;
+}
+.input {
+  width: 100%;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid #d2d2d7;
+  border-radius: 8px;
+  font-size: 14px;
+  color: #1d1d1f;
+  background: #fff;
+  outline: none;
+  box-sizing: border-box;
+  transition: all 0.2s;
+}
+.input:focus {
+  border-color: var(--primary, #0066ff);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary, #0066ff) 10%, transparent);
+}
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #1d1d1f;
+  margin: 12px 0 20px;
+  cursor: pointer;
+}
+.custom-checkbox {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid #d2d2d7;
+  border-radius: 4px;
+  background: #fff;
+  cursor: pointer;
+  position: relative;
+  transition: all 0.2s;
+}
+.custom-checkbox:checked {
+  background: var(--primary, #0066ff);
+  border-color: var(--primary, #0066ff);
+}
+.custom-checkbox:checked::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 2px;
+  width: 5px;
+  height: 9px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.forget-link {
+  margin-left: auto;
+  color: var(--primary, #0066ff);
+  text-decoration: none;
+  font-size: 13px;
+}
+.submit-btn {
+  width: 100%;
+  height: 42px;
+  background: var(--primary, #0066ff);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: filter 0.2s;
+}
+.submit-btn:hover {
+  filter: brightness(0.92);
+}
+.register-link {
+  display: block;
+  text-align: center;
+  margin-top: 14px;
+  color: var(--primary, #0066ff);
+  text-decoration: none;
+  font-size: 13px;
+}
+.third-party {
+  margin-top: 24px;
+}
+.divider {
+  text-align: center;
+  position: relative;
+  font-size: 12px;
+  color: #86868b;
+  margin-bottom: 16px;
+}
+.divider::before,
+.divider::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 35%;
+  height: 1px;
+  background: #e5e5ea;
+}
+.divider::before {
+  left: 0;
+}
+.divider::after {
+  right: 0;
+}
+.third-icons {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+}
+.third-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  text-decoration: none;
+  transition: transform 0.2s;
+}
+.third-icon:hover {
+  transform: translateY(-2px);
+}
+.third-icon.wechat {
+  background: #07c160;
+}
+.third-icon.qq {
+  background: #12b7f5;
+}
+.third-icon.weibo {
+  background: #e6162d;
+}
+.footer {
+  padding: 14px 20px;
+  text-align: center;
+  font-size: 12px;
+  color: #86868b;
+  border-top: 1px solid #f0f0f5;
+}
+.footer-sep {
+  margin: 0 6px;
+  opacity: 0.5;
+}
+.footer-link {
+  color: var(--primary, #0066ff);
+  margin-left: 8px;
+  text-decoration: none;
+}
+</style>
+
+<script lang="ts">
+/**
+ * 静态渲染函数：生成自包含 HTML 文档，用于 iframe srcdoc 预览。
+ */
+export function renderStaticHtml(config: LoginTemplateConfig): string {
+  const primary = config.primaryColor || '#0066ff';
+
+  const bg = config.backgroundImageUrl
+    ? `background: url('${config.backgroundImageUrl}') center/cover no-repeat;`
+    : `background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);`;
+
+  const logoHtml = config.logoUrl
+    ? `<img src="${config.logoUrl}" class="logo" alt="logo" />`
+    : `<span class="logo-placeholder">SOFT</span>`;
+
+  const thirdIconsHtml = `
+    ${config.wechatEnabled ? `<a href="${config.wechatLink}" class="third-icon wechat" title="微信登录"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M8.5 13.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm7 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/><path d="M12 2C6.48 2 2 5.58 2 10c0 2.55 1.49 4.82 3.79 6.28L5 19l3.05-1.55C9.27 17.8 10.6 18 12 18c5.52 0 10-3.58 10-8s-4.48-8-10-8z"/></svg></a>` : ''}
+    ${config.qqEnabled ? `<a href="${config.qqLink}" class="third-icon qq" title="QQ登录"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2c-3.31 0-6 2.69-6 6v2c0 1.1.9 2 2 2h.5l-.5 3c-.5 2 1 3 4 3s4.5-1 4-3l-.5-3h.5c1.1 0 2-.9 2-2V8c0-3.31-2.69-6-6-6z"/></svg></a>` : ''}
+    ${config.weiboEnabled ? `<a href="${config.weiboLink}" class="third-icon weibo" title="微博登录"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="12" cy="12" r="9"/></svg></a>` : ''}`;
+
+  const thirdPartyHtml = (config.wechatEnabled || config.qqEnabled || config.weiboEnabled)
+    ? `<div class="third-party"><div class="divider"><span>${config.thirdPartyTitle}</span></div><div class="third-icons">${thirdIconsHtml}</div></div>`
+    : '';
+
+  const footerLinksHtml = (config.footerLinks?.length ?? 0) > 0
+    ? config.footerLinks.map((l, i) => `${i > 0 ? '<span class="footer-sep">·</span>' : ''}<a href="${l.link}" class="footer-link">${l.text}</a>`).join('')
+    : '';
+
+  return `<!DOCTYPE html><html><head><meta charset="utf-8" /><style>
+  :root{--primary:${primary};}
+  * { margin:0; padding:0; box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Microsoft YaHei",sans-serif; -webkit-font-smoothing:antialiased; }
+  body { min-height:100vh; display:flex; align-items:center; justify-content:center; ${bg} }
+  .window { width:420px; background:#fff; border-radius:14px; box-shadow:0 25px 70px rgba(0,0,0,0.25); overflow:hidden; }
+  .window-header { height:52px; padding:0 20px; display:flex; align-items:center; justify-content:center; background:#f7f7fa; border-bottom:1px solid #e5e5ea; }
+  .window-header .title { font-size:15px; font-weight:500; color:#1d1d1f; }
+  .window-body { padding:32px 40px 24px; }
+  .brand { text-align:center; margin-bottom:24px; }
+  .logo { width:48px; height:48px; object-fit:contain; border-radius:10px; }
+  .logo-placeholder { display:inline-flex; align-items:center; justify-content:center; width:52px; height:52px; background:linear-gradient(135deg,var(--primary),#00a6ff); color:#fff; font-weight:700; font-size:22px; border-radius:12px; box-shadow:0 6px 18px color-mix(in srgb,var(--primary) 35%,transparent); }
+  .system-name { font-size:18px; font-weight:600; color:#1d1d1f; margin-top:12px; }
+  .input-wrap { margin-bottom:14px; }
+  .input { width:100%; height:42px; padding:0 14px; border:1px solid #d2d2d7; border-radius:10px; font-size:14px; color:#1d1d1f; background:#fff; outline:none; box-sizing:border-box; transition:all 0.2s; }
+  .input:focus { border-color:var(--primary); box-shadow:0 0 0 4px color-mix(in srgb,var(--primary) 10%,transparent); }
+  .checkbox-row { display:flex; align-items:center; gap:8px; font-size:13px; color:#1d1d1f; margin:12px 0 20px; cursor:pointer; }
+  .custom-checkbox { appearance:none; -webkit-appearance:none; width:18px; height:18px; border:1.5px solid #d2d2d7; border-radius:4px; background:#fff; cursor:pointer; position:relative; transition:all 0.2s; }
+  .custom-checkbox:checked { background:var(--primary); border-color:var(--primary); }
+  .custom-checkbox:checked::after { content:''; position:absolute; left:5px; top:2px; width:5px; height:9px; border:solid #fff; border-width:0 2px 2px 0; transform:rotate(45deg); }
+  .forget-link { margin-left:auto; color:var(--primary); text-decoration:none; font-size:13px; font-weight:500; }
+  .submit-btn { width:100%; height:44px; background:linear-gradient(135deg,var(--primary),#00a6ff); color:#fff; border:none; border-radius:10px; font-size:15px; font-weight:600; cursor:pointer; transition:filter 0.2s,transform 0.2s,box-shadow 0.2s; box-shadow:0 4px 14px color-mix(in srgb,var(--primary) 30%,transparent); }
+  .submit-btn:hover { transform:translateY(-1px); filter:brightness(0.92); box-shadow:0 6px 20px color-mix(in srgb,var(--primary) 40%,transparent); }
+  .register-link { display:block; text-align:center; margin-top:14px; color:var(--primary); text-decoration:none; font-size:13px; font-weight:500; }
+  .third-party { margin-top:24px; }
+  .divider { text-align:center; position:relative; font-size:12px; color:#86868b; margin-bottom:16px; }
+  .divider::before, .divider::after { content:''; position:absolute; top:50%; width:35%; height:1px; background:#e5e5ea; }
+  .divider::before { left:0; } .divider::after { right:0; }
+  .third-icons { display:flex; justify-content:center; gap:16px; }
+  .third-icon { width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#fff; text-decoration:none; transition:transform 0.2s; }
+  .third-icon:hover { transform:translateY(-2px); }
+  .third-icon.wechat { background:#07c160; }
+  .third-icon.qq { background:#12b7f5; }
+  .third-icon.weibo { background:#e6162d; }
+  .footer { padding:14px 20px; text-align:center; font-size:12px; color:#86868b; border-top:1px solid #f0f0f5; }
+  .footer-sep { margin:0 6px; opacity:0.5; }
+  .footer-link { color:var(--primary); margin-left:8px; text-decoration:none; }
+  </style></head><body>
+  <div class="window">
+    <div class="window-header">
+      <span class="title">${config.welcomeText}</span>
+    </div>
+    <div class="window-body">
+      <div class="brand">
+        ${logoHtml}
+        <h1 class="system-name">${config.systemName}</h1>
+      </div>
+      <div class="form">
+        <div class="input-wrap"><input type="text" placeholder="${config.usernamePlaceholder}" class="input" /></div>
+        <div class="input-wrap"><input type="password" placeholder="${config.passwordPlaceholder}" class="input" /></div>
+        <label class="checkbox-row">
+          <input type="checkbox" class="custom-checkbox" />
+          <span>${config.rememberMeText}</span>
+          <a href="${config.forgetPasswordLink}" class="forget-link">${config.forgetPasswordText}</a>
+        </label>
+        <button class="submit-btn">${config.loginButtonText}</button>
+        <a href="${config.registerLink}" class="register-link">${config.registerText}</a>
+      </div>
+      ${thirdPartyHtml}
+    </div>
+    <div class="footer"><span>${config.footerText}</span>${footerLinksHtml}</div>
+  </div>
+  </body></html>`;
+}
+</script>

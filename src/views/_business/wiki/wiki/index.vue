@@ -1,0 +1,416 @@
+<template>
+  <div class="wiki-container">
+    <!-- 搜索区域 -->
+    <div class="wiki-header">
+      <h2>知识百科</h2>
+      <div class="header-actions">
+        <div class="search-bar">
+          <n-input
+            v-model:value="searchKeyword"
+            placeholder="搜索词条..."
+            size="large"
+            clearable
+            @keyup.enter="handleSearch"
+          >
+            <template #prefix>
+              <n-icon><SearchOutlined /></n-icon>
+            </template>
+          </n-input>
+          <n-button type="primary" size="large" @click="handleSearch">搜索</n-button>
+        </div>
+        <n-button type="primary" size="large" @click="goToCreate">
+          <template #icon>
+            <PlusOutlined />
+          </template>
+          创建词条
+        </n-button>
+      </div>
+    </div>
+
+    <n-grid :cols="4" :x-gap="24" :y-gap="24">
+      <!-- 左侧分类 -->
+      <n-gi :span="1">
+        <n-card class="sidebar-card" title="百科分类">
+          <div class="category-list">
+            <div
+              v-for="item in categoryList"
+              :key="item.id"
+              :class="['category-item', { active: activeCategory === item.id }]"
+              @click="handleCategoryChange(item.id)"
+            >
+              <span>{{ item.name }}</span>
+              <span class="count">({{ item.count }})</span>
+            </div>
+          </div>
+        </n-card>
+
+        <!-- 贡献榜 -->
+        <n-card class="sidebar-card" title="贡献榜" style="margin-top: 16px;">
+          <div class="contributor-list">
+            <div
+              v-for="(item, index) in contributorList"
+              :key="item.id"
+              class="contributor-item"
+            >
+              <n-badge :value="index + 1" :show="index < 3" :color="getBadgeColor(index)" />
+              <n-avatar :src="item.avatar" size="small" />
+              <span class="contributor-name">{{ item.name }}</span>
+              <span class="contributor-count">{{ item.entryCount }} 词条</span>
+            </div>
+          </div>
+        </n-card>
+      </n-gi>
+
+      <!-- 右侧内容 -->
+      <n-gi :span="3">
+        <!-- 词条列表 -->
+        <div class="wiki-list" v-loading="loading">
+          <n-empty v-if="!loading && wikiList.length === 0" description="暂无词条" />
+          <div v-else class="list-grid">
+            <n-card
+              v-for="item in wikiList"
+              :key="item.id"
+              class="wiki-card"
+              hoverable
+              @click="goToDetail(item.id)"
+            >
+              <div class="wiki-content">
+                <h3 class="wiki-title">{{ item.entryTitle }}</h3>
+                <div class="wiki-summary">{{ item.entryContent }}</div>
+                <div class="wiki-meta">
+                  <span class="category" v-if="item.categoryName">
+                    <n-icon><FolderOutlined /></n-icon> {{ item.categoryName }}
+                  </span>
+                  <span class="editor">
+                    <n-avatar :src="item.editorAvatar" size="tiny" />
+                    {{ item.editorName }}
+                  </span>
+                </div>
+                <div class="wiki-stats">
+                  <span><n-icon><EyeOutlined /></n-icon> {{ item.readCount || 0 }}</span>
+                  <span><n-icon><HeartOutlined /></n-icon> {{ item.favoriteCount || 0 }}</span>
+                  <span><n-icon><EditOutlined /></n-icon> v{{ item.version || 1 }}</span>
+                </div>
+              </div>
+            </n-card>
+          </div>
+        </div>
+
+        <!-- 分页 -->
+        <div class="pagination" v-if="totalCount > 0">
+          <n-pagination
+            v-model:page="pageNo"
+            :page-count="totalPages"
+            :page-slot="7"
+            show-quick-jumper
+            @update:page="handlePageChange"
+          />
+        </div>
+      </n-gi>
+    </n-grid>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, computed, onMounted } from 'vue';
+import { useRouter } from 'vue-router';
+import {
+  NInput, NButton, NIcon, NGrid, NGi, NCard, NAvatar,
+  NBadge, NPagination, NEmpty, useMessage
+} from 'naive-ui';
+;
+import {
+  SearchOutlined,
+  PlusOutlined,
+  FolderOutlined,
+  EyeOutlined,
+  HeartOutlined,
+  EditOutlined
+} from '@vicons/antd';
+import {
+  fetchWikiList,
+  fetchWikiCategories,
+  fetchWikiContributors,
+  type WikiItem,
+  type WikiCategory,
+  type WikiContributor
+} from './api';
+
+const router = useRouter();
+const message = useMessage();
+
+const searchKeyword = ref('');
+const activeCategory = ref('all');
+const pageNo = ref(1);
+const pageSize = ref(12);
+const totalCount = ref(0);
+const loading = ref(false);
+const wikiList = ref<WikiItem[]>([]);
+const categoryList = ref<WikiCategory[]>([]);
+const contributorList = ref<WikiContributor[]>([]);
+
+const totalPages = computed(() => Math.ceil(totalCount.value / pageSize.value));
+
+onMounted(() => {
+  loadWikiList();
+  loadCategories();
+  loadContributors();
+});
+
+const loadWikiList = async () => {
+  loading.value = true;
+  try {
+    const res = await fetchWikiList({
+      keyword: searchKeyword.value,
+      categoryId: activeCategory.value === 'all' ? undefined : activeCategory.value,
+      pageNo: pageNo.value,
+      pageSize: pageSize.value
+    });
+    if (res) {
+      wikiList.value = res.list || [];
+      totalCount.value = res.total || 0;
+    }
+  } catch (error) {
+    message.error('加载词条列表失败');
+  } finally {
+    loading.value = false;
+  }
+};
+
+const loadCategories = async () => {
+  try {
+    const res = await fetchWikiCategories();
+    categoryList.value = res;
+  } catch (error) {
+    categoryList.value = [
+      { id: 'all', name: '全部', count: 200 },
+      { id: 'technology', name: '技术百科', count: 80 },
+      { id: 'product', name: '产品百科', count: 40 },
+      { id: 'operation', name: '运营百科', count: 30 },
+      { id: 'management', name: '管理百科', count: 25 },
+      { id: 'other', name: '其他', count: 25 }
+    ];
+  }
+};
+
+const loadContributors = async () => {
+  try {
+    const res = await fetchWikiContributors(5);
+    contributorList.value = res;
+  } catch (error) {
+    contributorList.value = [
+      { id: '1', name: '张三', entryCount: 25 },
+      { id: '2', name: '李四', entryCount: 18 },
+      { id: '3', name: '王五', entryCount: 15 },
+      { id: '4', name: '赵六', entryCount: 12 },
+      { id: '5', name: '钱七', entryCount: 10 }
+    ];
+  }
+};
+
+const getBadgeColor = (index: number) => {
+  const colors = ['#ffd700', '#c0c0c0', '#cd7f32'];
+  return colors[index] || '#999';
+};
+
+const handleSearch = () => {
+  pageNo.value = 1;
+  loadWikiList();
+};
+
+const handleCategoryChange = (categoryId: string) => {
+  activeCategory.value = categoryId;
+  pageNo.value = 1;
+  loadWikiList();
+};
+
+const handlePageChange = (page: number) => {
+  pageNo.value = page;
+  loadWikiList();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+
+const goToDetail = (id: string | number) => {
+  router.push(`/wiki/entry/detail/${id}`);
+};
+
+const goToCreate = () => {
+  router.push('/wiki/entry/create');
+};
+</script>
+
+<style scoped>
+.wiki-container {
+  padding: 20px;
+  max-width: 1400px;
+  
+}
+
+.wiki-header {
+  margin-bottom: 24px;
+}
+
+.wiki-header h2 {
+  font-size: 28px;
+  margin: 0 0 20px 0;
+  color: #333;
+}
+
+.header-actions {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+}
+
+.search-bar {
+  display: flex;
+  gap: 12px;
+  flex: 1;
+  max-width: 500px;
+}
+
+.sidebar-card {
+  border-radius: 8px;
+  position: sticky;
+  top: 20px;
+}
+
+.category-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.category-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.3s;
+  color: #666;
+}
+
+.category-item:hover {
+  background: #f5f5f5;
+}
+
+.category-item.active {
+  background: #e6f4ff;
+  color: #1890ff;
+}
+
+.category-item .count {
+  font-size: 12px;
+  color: #999;
+}
+
+.contributor-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.contributor-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.contributor-name {
+  flex: 1;
+  font-size: 14px;
+  color: #333;
+}
+
+.contributor-count {
+  font-size: 12px;
+  color: #999;
+}
+
+.wiki-list {
+  min-height: 400px;
+}
+
+.list-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.wiki-card {
+  cursor: pointer;
+  transition: all 0.3s;
+  border-radius: 8px;
+}
+
+.wiki-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.wiki-title {
+  font-size: 17px;
+  font-weight: 600;
+  color: #333;
+  margin: 0 0 10px 0;
+  line-height: 1.4;
+}
+
+.wiki-summary {
+  font-size: 14px;
+  color: #666;
+  line-height: 1.6;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  margin-bottom: 12px;
+  min-height: 67px;
+}
+
+.wiki-meta {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 10px;
+}
+
+.wiki-meta .category {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: #999;
+}
+
+.wiki-meta .editor {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #999;
+}
+
+.wiki-stats {
+  display: flex;
+  gap: 16px;
+  font-size: 12px;
+  color: #999;
+  padding-top: 10px;
+  border-top: 1px solid #eee;
+}
+
+.wiki-stats span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pagination {
+  display: flex;
+  justify-content: center;
+  margin-top: 24px;
+}
+</style>
