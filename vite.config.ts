@@ -24,15 +24,15 @@ export default defineConfig(configEnv => {
 
   const enableProxy = configEnv.command === 'serve' && !configEnv.isPreview;
 
-  // 20260327-陈伟华-合并 soybean 和 design 的 proxy 配置
-  // soybean 后端配置（从 VITE_SERVICE_BASE_URL 读取）
-  const soybeanProxy = createViteProxy(viteEnv, enableProxy) || {};
+  // 20260327-陈伟华-合并前端与 design 的 proxy 配置
+  // 前端代理配置（从 VITE_SERVICE_BASE_URL 读取）
+  const appProxy = createViteProxy(viteEnv, enableProxy) || {};
   // design 设计器代理配置（从环境变量读取）
   const designProxy = createDesignProxy(
     viteEnv.VITE_SERVICE_BASE_URL || 'http://localhost:8083',
     viteEnv.VITE_SSO_URL || ''
   );
-  const mergedProxy = { ...soybeanProxy, ...designProxy };
+  const mergedProxy = { ...appProxy, ...designProxy };
 
   // 20260816-陈伟华-统一附件上传：为静态资源路径添加代理
   // 后端 WebMvcConfig 已将这些路径映射到文件存储根目录，开发模式下需要代理转发
@@ -134,7 +134,7 @@ export default defineConfig(configEnv => {
           additionalData: [
             // 20260327-陈伟华-注入设计器 SCSS 变量（design 使用自己的设计系统）
             `@use "@/assets/styles/design/_design-vars.scss" as *;`,
-            // soybean 全局样式
+            // 全局样式
             `@use "@/styles/scss/global.scss" as *;`,
           ].join('\n')
         }

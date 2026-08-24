@@ -1,25 +1,22 @@
 {
-  "name": "ruoyi-vue-plus",
+  "name": "ddsoft-web",
   "type": "module",
   "version": "2.0.0",
-  "description": "RuoYi-Vue-Plus + Soybean Admin",
-  "author": "xlsea <m@xlsea.cn> (https://gitee.com/xlsea)",
-  "license": "MIT",
-  "homepage": "https://docs.ruoyi.xlsea.cn",
+  "description": "DDSoft OA 前端管理后台 (Vue3 + Vite + Naive UI)",
+  "author": "ddsoft",
+  "license": "UNLICENSED",
+  "homepage": "https://github.com/llm52283/oa-pc",
   "repository": {
-    "url": "https://gitee.com/xlsea/ruoyi-plus-soybean.git"
+    "url": "https://github.com/llm52283/oa-pc.git"
   },
   "bugs": {
-    "url": "https://gitee.com/xlsea/ruoyi-plus-soybean/issues"
+    "url": "https://github.com/llm52283/oa-pc/issues"
   },
   "keywords": [
-    "RuoYi-Vue-Plus",
-    "Soybean Admin",
     "vue-admin-template",
     "Vite7",
     "TypeScript",
     "naive-ui",
-    "naive-ui-admin",
     "ant-design-vue v4",
     "UnoCSS"
   ],
@@ -261,7 +258,7 @@
     "commit-msg": "pnpm sa git-commit-verify",
     "pre-commit": "pnpm typecheck && pnpm lint && git diff --exit-code"
   },
-  "website": "https://ruoyi.xlsea.cn",
+  "website": "https://github.com/llm52283/oa-pc",
   "main": "eslint.config.js",
   "directories": {
     "doc": "docs",

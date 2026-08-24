@@ -1,5 +1,5 @@
 // 20260327-陈伟华-创建design模块API代理配置
-// 设计器（design）和企业管理系统（soybean）共用同一个后端 RuoYi-Vue-Plus-5.X
+// 设计器（design）和DDSoft Web共用同一个后端 oajava
 // 所有路径保持不变，前端无需任何改动
 import type { ProxyOptions } from 'vite';
 import { FILE_MANAGER_PROXY_PATTERN } from '../../src/utils/service';
@@ -10,12 +10,12 @@ import { FILE_MANAGER_PROXY_PATTERN } from '../../src/utils/service';
  * 目标后端：VITE_SERVICE_BASE_URL（从环境变量读取，不硬编码）
  *
  * 代理路径说明：
- * - /flowhost -> 后端 RuoYi-Vue-Plus-5.X（工作流 API，移除 /flowhost 前缀）
- * - /admin    -> 后端 RuoYi-Vue-Plus-5.X（context-path=/）
- * - /menu     -> 后端 RuoYi-Vue-Plus-5.X（设计器兼容 API）
- * - /api      -> 后端 RuoYi-Vue-Plus-5.X（通用 API）
- * - /oauth    -> 后端 RuoYi-Vue-Plus-5.X（OAuth 认证）
- * - /config   -> 后端 RuoYi-Vue-Plus-5.X（配置接口）
+ * - /flowhost -> 后端 oajava（工作流 API，移除 /flowhost 前缀）
+ * - /admin    -> 后端 oajava（context-path=/）
+ * - /menu     -> 后端 oajava（设计器兼容 API）
+ * - /api      -> 后端 oajava（通用 API）
+ * - /oauth    -> 后端 oajava（OAuth 认证）
+ * - /config   -> 后端 oajava（配置接口）
  * - /sso      -> SSO Center
  * - /resource -> 静态资源（OSS 等）
  * - /filemanager -> 文件上传静态资源

@@ -112,7 +112,7 @@
       // 保证刷新/首屏只显示用户配置的文字（默认值兜底），不再显示并切换默认品牌名。
       (function () {
         var STORAGE_KEY = 'site_settings_v1';
-        var DEFAULTS = { title: '思软OA办公系统', loadingText: '正在加载应用' };
+        var DEFAULTS = { title: 'DDSoft OA办公系统', loadingText: '正在加载应用' };
         var s = {};
         try { s = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch (e) {}
         var loadingTitle = document.querySelector('.loading-title');
