@@ -19,7 +19,7 @@
  *   - app 本地存储（token）：本应用路由守卫使用
  */
 
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import type { Component } from 'vue';
 import { useRoute } from 'vue-router';
 import { loginModuleRecord } from '@/constants/app';
@@ -31,6 +31,7 @@ import { getToken } from '@/store/modules/auth/shared';
 import { useRouterPush } from '@/hooks/common/router';
 import { useLoginSettings } from '@/views/_common/svc-login-settings/composables/useLoginSettings';
 import type { LoginTemplateConfig } from '@/views/_common/svc-login-settings/types';
+import { useEulaAgreement } from '@/components/EulaAgreement/useEulaAgreement';
 import PwdLogin from './modules/pwd-login.vue';
 import CodeLogin from './modules/code-login.vue';
 import Register from './modules/register.vue';
@@ -62,6 +63,7 @@ const appStore = useAppStore();
 const themeStore = useThemeStore();
 const authStore = useAuthStore();
 const { redirectFromLogin } = useRouterPush();
+const { agreed: eulaAgreed } = useEulaAgreement();
 
 interface LoginModule {
   label: App.I18n.I18nKey;
@@ -121,6 +123,10 @@ const currentTemplateComponent = computed(() => {
 
 const SSO_PENDING_KEY = '__ruoyi_sso_pending';
 
+// 20260824-新增：EULA 勾选前的挂起状态（SSO 自动跳转 / SSO 回调登录都等勾选后才执行）
+const ssoRedirectPending = ref(false);
+const pendingSsoLogin = ref<{ token: string; userStr: string | null; backend: 'srjeeping' | 'ruoyi' | null } | null>(null);
+
 /** 解析 SSO 回调中的 user（兼容 searchParams 一次编码与历史双次编码） */
 function parseSsoUserFromQuery(raw: string | null): (Api.System.User & { roles: string[] }) | null {
   if (!raw) return null;
@@ -132,6 +138,61 @@ function parseSsoUserFromQuery(raw: string | null): (Api.System.User & { roles: 
     } catch {
       return null;
     }
+  }
+}
+
+/**
+ * 20260325-陈伟华：【端口跳转 SSO】执行跳转到统一登录中心
+ */
+function handleSsoRedirect() {
+  const ssoBase = (import.meta.env.VITE_SSO_URL as string | undefined)?.trim();
+  if (!ssoBase) return;
+  // 已从 SSO 跳转但仍无 token（参数丢失被拦截）：不再自动跳转，避免循环
+  if (sessionStorage.getItem(SSO_PENDING_KEY) === '1') {
+    sessionStorage.removeItem(SSO_PENDING_KEY);
+    console.warn('[SSO] 已从统一登录中心返回但未携带 token，请检查 SSO 回调 URL 或改用本地账号登录');
+    return;
+  }
+  sessionStorage.setItem(SSO_PENDING_KEY, '1');
+  const callback = `${window.location.origin}${window.location.pathname}${window.location.search}`;
+  const appId = import.meta.env.VITE_APP_ID || '';
+  const target = `${ssoBase.replace(/\/$/, '')}/login?redirect=${encodeURIComponent(callback)}&appId=${encodeURIComponent(appId)}`;
+  console.log('[SSO] 未检测到本域 token，跳转统一登录:', target);
+  window.location.replace(target);
+}
+
+/**
+ * 20260325-陈伟华：【统一登录】处理 SSO 回调登录：写入双地存储并跳转主页
+ */
+async function handleSsoLoginCallback(token: string, userStr: string | null, backend?: 'srjeeping' | 'ruoyi' | null) {
+  let user: Api.System.User & { roles: string[] } | null = null;
+  if (userStr) {
+    user = parseSsoUserFromQuery(userStr);
+    if (!user) {
+      console.error('[SSO] 解析用户信息失败，原文 user 长度:', userStr?.length);
+    }
+  }
+
+  if (user) {
+    // 20260325-陈伟华：【统一登录】写入双地存储（SSO 统一 + app 本地），并直接写入 userInfo（避免重复 API 请求）
+    const loginToken: Api.Auth.LoginToken = {
+      access_token: token,
+      refresh_token: '',
+      expires_in: 7200
+    };
+    await authStore.loginByTokenWithUserInfo(loginToken, user, backend || undefined);
+    console.log('[SSO] 登录成功，已写入双地存储，backend:', backend);
+
+    // 20260430-修复：恢复原始 redirect 参数（从 SSO 跳转前保存）
+    const originalRedirect = sessionStorage.getItem('__sso_original_redirect');
+    if (originalRedirect) {
+      // 将原始 redirect 参数加回 URL，以便 redirectFromLogin 能正确读取
+      window.history.replaceState({}, document.title, `${window.location.pathname}?redirect=${encodeURIComponent(originalRedirect)}`);
+      sessionStorage.removeItem('__sso_original_redirect');
+    }
+
+    // 登录成功后跳转到主页（redirectFromLogin 会读取 redirect= 参数）
+    await redirectFromLogin(true);
   }
 }
 
@@ -167,6 +228,20 @@ onMounted(async () => {
     sessionStorage.removeItem(SSO_PENDING_KEY);
   }
 
+  // 20260824-新增：未同意 EULA 前，SSO 回调登录挂起，等勾选后再执行
+  if (token) {
+    if (!eulaAgreed.value) {
+      pendingSsoLogin.value = { token, userStr, backend };
+      console.log('[SSO] 已收到 SSO 回调，等待同意 EULA 后完成登录');
+      window.history.replaceState({}, document.title, window.location.pathname);
+      return;
+    }
+    await handleSsoLoginCallback(token, userStr, backend);
+    // 清理 URL 参数（避免刷新页面重复处理）
+    window.history.replaceState({}, document.title, window.location.pathname);
+    return;
+  }
+
   /**
    * 20260325-陈伟华：【端口跳转 SSO】无 token 时自动跳转 SSO Center
    * 原因：9000 和 9527 不同 origin，localStorage 不共享；必须从 SSO 登录页发起 redirect 回参并携带 token
@@ -179,58 +254,36 @@ onMounted(async () => {
   const shouldSsoDiscover =
     !skipSsoRedirectModules.includes(moduleKey) && !token && !error && ssoBase && !ssoAutoOff;
   if (shouldSsoDiscover) {
-    // 已从 SSO 跳转但仍无 token（参数丢失被拦截）：不再自动跳转，避免循环
-    if (sessionStorage.getItem(SSO_PENDING_KEY) === '1') {
-      sessionStorage.removeItem(SSO_PENDING_KEY);
-      console.warn('[SSO] 已从统一登录中心返回但未携带 token，请检查 SSO 回调 URL 或改用本地账号登录');
+    // 20260824-新增：未同意 EULA 前不自动跳转 SSO，先让用户看到并勾选协议
+    if (!eulaAgreed.value) {
+      ssoRedirectPending.value = true;
+      console.log('[SSO] 尚未同意 EULA，等待勾选后再跳转统一登录');
       return;
     }
-    sessionStorage.setItem(SSO_PENDING_KEY, '1');
-    const callback = `${window.location.origin}${window.location.pathname}${window.location.search}`;
-    const appId = import.meta.env.VITE_APP_ID || '';
-    const target = `${ssoBase.replace(/\/$/, '')}/login?redirect=${encodeURIComponent(callback)}&appId=${encodeURIComponent(appId)}`;
-    console.log('[SSO] 未检测到本域 token，跳转统一登录:', target);
-    window.location.replace(target);
+    handleSsoRedirect();
     return;
   }
-
-  // SSO 回调成功
-  if (token) {
-    let user: Api.System.User & { roles: string[] } | null = null;
-    if (userStr) {
-      user = parseSsoUserFromQuery(userStr);
-      if (!user) {
-        console.error('[SSO] 解析用户信息失败，原文 user 长度:', userStr?.length);
-      }
-    }
-
-    if (user) {
-      // 20260325-陈伟华：【统一登录】写入双地存储（SSO 统一 + app 本地），并直接写入 userInfo（避免重复 API 请求）
-      // 同时传入 backend 参数，确保 SSO 存储的 backend 为 SSO Center 登录时一致
-      const loginToken: Api.Auth.LoginToken = {
-        access_token: token,
-        refresh_token: '',
-        expires_in: 7200
-      };
-      await authStore.loginByTokenWithUserInfo(loginToken, user, backend || undefined);
-      console.log('[SSO] 登录成功，已写入双地存储，backend:', backend);
-
-      // 20260430-修复：恢复原始 redirect 参数（从 SSO 跳转前保存）
-      const originalRedirect = sessionStorage.getItem('__sso_original_redirect');
-      if (originalRedirect) {
-        // 将原始 redirect 参数加回 URL，以便 redirectFromLogin 能正确读取
-        window.history.replaceState({}, document.title, `${window.location.pathname}?redirect=${encodeURIComponent(originalRedirect)}`);
-        sessionStorage.removeItem('__sso_original_redirect');
-      }
-
-      // 登录成功后跳转到主页（redirectFromLogin 会读取 redirect= 参数）
-      await redirectFromLogin(true);
-    }
-
-    // 清理 URL 参数（避免刷新页面重复处理）
-    window.history.replaceState({}, document.title, window.location.pathname);
-  }
 });
+
+// 20260824-新增：勾选 EULA 后，执行挂起的 SSO 自动跳转或回调登录
+watch(
+  eulaAgreed,
+  val => {
+    if (!val) return;
+    if (pendingSsoLogin.value) {
+      const { token, userStr, backend } = pendingSsoLogin.value;
+      pendingSsoLogin.value = null;
+      handleSsoLoginCallback(token, userStr, backend);
+      window.history.replaceState({}, document.title, window.location.pathname);
+      return;
+    }
+    if (ssoRedirectPending.value) {
+      ssoRedirectPending.value = false;
+      handleSsoRedirect();
+    }
+  },
+  { immediate: false }
+);
 </script>
 
 <template>

@@ -56,5 +56,7 @@ declare namespace StorageType {
     loginRember: string;
     /** The tenant id */
     tenantId: CommonType.IdType;
+    /** Whether the EULA has been agreed */
+    eulaAgreed: boolean;
   }
 }

@@ -2,7 +2,7 @@
   <n-form ref="formRef" :model="form" :rules="rules" size="large" @keydown.enter="handleLogin">
     <!-- SSO 登录入口（优先） -->
     <div class="sso-section">
-      <n-button type="primary" size="large" block :loading="ssoLoading" @click="handleSSOLogin">
+      <n-button type="primary" size="large" block :disabled="!eulaAgreed" :loading="ssoLoading" @click="handleSSOLogin">
         <template #icon>
           <n-icon>
             <Key />
@@ -63,11 +63,15 @@
       {{ errorMsg }}
     </n-alert>
 
+    <!-- 20260824-新增：EULA 同意勾选，未勾选不能登录 -->
+    <EulaAgreement />
+
     <n-form-item>
       <n-button
         type="primary"
         size="large"
         block
+        :disabled="!eulaAgreed"
         :loading="loginLoading"
         @click="handleLogin"
       >
@@ -106,11 +110,14 @@ import { useLoginModule } from '@/hooks/common/login-module';
 import { useAppStore } from '@/store/modules/app';
 import { useAuthStore } from '@/store/modules/auth';
 import { ssoLogin as apiSSOLogin } from '@/utils/ssoApi';
+import EulaAgreement from '@/components/EulaAgreement/index.vue';
+import { useEulaAgreement } from '@/components/EulaAgreement/useEulaAgreement';
 
 const message = useMessage();
 const appStore = useAppStore();
 const authStore = useAuthStore();
 const { toResetPwd, toRegister } = useLoginModule();
+const { agreed: eulaAgreed } = useEulaAgreement();
 
 // 20260324-陈伟华：SSO 密码登录模块
 // 功能：添加 SSO 登录入口，本地登录兜底
@@ -153,6 +160,10 @@ const Info = () => h('svg', { xmlns: 'http://www.w3.org/2000/svg', viewBox: '0 0
  * 注意：SSO 回调由父组件 login/index.vue 的 onMounted 处理，无需在此组件重复处理
  */
 function handleSSOLogin() {
+  if (!eulaAgreed.value) {
+    message.warning('请先阅读并同意《DDSoft 软件许可及服务协议》后再登录');
+    return;
+  }
   ssoLoading.value = true;
   errorMsg.value = '';
 
@@ -189,6 +200,10 @@ function handleSSOLogin() {
  * 登录成功后同时写入 app 本地存储和 SSO 统一存储
  */
 async function handleLogin() {
+  if (!eulaAgreed.value) {
+    message.warning('请先阅读并同意《DDSoft 软件许可及服务协议》后再登录');
+    return;
+  }
   if (!formRef.value) return;
 
   await formRef.value.validate(async (valid) => {

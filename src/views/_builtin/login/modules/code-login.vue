@@ -4,6 +4,8 @@ import { useRouterPush } from '@/hooks/common/router';
 import { useFormRules, useNaiveForm } from '@/hooks/common/form';
 import { useCaptcha } from '@/hooks/business/captcha';
 import { $t } from '@/locales';
+import EulaAgreement from '@/components/EulaAgreement/index.vue';
+import { useEulaAgreement } from '@/components/EulaAgreement/useEulaAgreement';
 
 defineOptions({
   name: 'CodeLogin'
@@ -12,6 +14,7 @@ defineOptions({
 const { toggleLoginModule } = useRouterPush();
 const { formRef, validate } = useNaiveForm();
 const { label, isCounting, loading, getCaptcha } = useCaptcha();
+const { agreed: eulaAgreed } = useEulaAgreement();
 
 interface FormModel {
   phone: string;
@@ -33,6 +36,10 @@ const rules = computed<Record<keyof FormModel, App.Global.FormRule[]>>(() => {
 });
 
 async function handleSubmit() {
+  if (!eulaAgreed.value) {
+    window.$message?.warning('请先阅读并同意《DDSoft 软件许可及服务协议》后再登录');
+    return;
+  }
   await validate();
   // request
   window.$message?.success($t('page.login.common.validateSuccess'));
@@ -57,7 +64,9 @@ async function handleSubmit() {
       </div>
     </NFormItem>
     <NSpace vertical :size="20" class="w-full">
-      <NButton type="primary" size="large" block @click="handleSubmit">
+      <!-- 20260824-新增：EULA 同意勾选，未勾选不能登录 -->
+      <EulaAgreement />
+      <NButton type="primary" size="large" block :disabled="!eulaAgreed" @click="handleSubmit">
         {{ $t('page.login.codeLogin.title') }}
       </NButton>
       <NButton size="large" block @click="toggleLoginModule('pwd-login')">

@@ -24,6 +24,8 @@ import { decryptWithAes, encryptWithAes } from '@/utils/crypto';
 import { saveLoginData } from '@/utils/sso';
 import { $t } from '@/locales';
 import type { LoginTemplateConfig } from '@/views/_common/svc-login-settings/types';
+import EulaAgreement from '@/components/EulaAgreement/index.vue';
+import { useEulaAgreement } from '@/components/EulaAgreement/useEulaAgreement';
 
 const route = useRoute();
 
@@ -43,6 +45,7 @@ defineOptions({
 const authStore = useAuthStore();
 const { toggleLoginModule } = useRouterPush();
 const { formRef, validate } = useNaiveForm();
+const { agreed: eulaAgreed } = useEulaAgreement();
 const { loading: codeLoading, startLoading: startCodeLoading, endLoading: endCodeLoading } = useLoading();
 const { loading: tenantLoading, startLoading: startTenantLoading, endLoading: endTenantLoading } = useLoading();
 
@@ -103,6 +106,10 @@ async function handleFetchTenantList() {
 handleFetchTenantList();
 
 async function handleSubmit() {
+  if (!eulaAgreed.value) {
+    window.$message?.warning('请先阅读并同意《DDSoft 软件许可及服务协议》后再登录');
+    return;
+  }
   await validate();
   // 勾选了需要记住密码设置在 localStorage 中设置记住用户名和密码
   if (remberMe.value) {
@@ -299,7 +306,9 @@ const formatFloor = (value: number) => {
             {{ props.loginConfig?.forgetPasswordText || $t('page.login.pwdLogin.forgetPassword') }}
           </NA>
         </div>
-        <NButton type="primary" size="large" block :loading="authStore.loginLoading" @click="handleSubmit">
+        <!-- 20260824-新增：EULA 同意勾选，未勾选不能登录 -->
+        <EulaAgreement />
+        <NButton type="primary" size="large" block :disabled="!eulaAgreed" :loading="authStore.loginLoading" @click="handleSubmit">
           {{ props.loginConfig?.loginButtonText || $t('common.login') }}
         </NButton>
         <NButton v-if="registerEnabled" size="large" block @click="toggleLoginModule('register')">

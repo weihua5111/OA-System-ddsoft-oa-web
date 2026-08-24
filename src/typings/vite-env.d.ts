@@ -122,6 +122,8 @@ declare namespace Env {
     readonly VITE_APP_SSE: CommonType.YesOrNo;
     /** WebSocket 服务地址（用于前端 WebSocket 连接） */
     readonly VITE_WEBSOCKET_URL?: string;
+    /** EULA 协议详情地址（登录页勾选框的协议链接，默认指向仓库 EULA.md） */
+    readonly VITE_EULA_URL?: string;
   }
 }
 
