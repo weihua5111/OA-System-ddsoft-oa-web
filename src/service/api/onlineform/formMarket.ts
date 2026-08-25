@@ -291,6 +291,28 @@ export function fetchFormMarketCategories() {
 }
 
 // ============================================================
+// 分类数量统计
+// ============================================================
+
+/** 市场属性分类统计项 */
+export interface FormMarketCategoryCount {
+  /** 分类编码: recommend / boutique / selected / useMost / justIn */
+  code: string;
+  /** 分类显示名称 */
+  label: string;
+  /** 该分类下的表单数量 */
+  count: number;
+}
+
+/** 获取各市场属性分类下的表单数量统计 */
+export function fetchFormMarketCategoryCounts() {
+  return request<FormMarketCategoryCount[]>({
+    url: '/formMarket/categoryCounts',
+    method: 'get'
+  });
+}
+
+// ============================================================
 // 推荐 / 热门
 // ============================================================
 

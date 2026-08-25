@@ -29,13 +29,18 @@
 
       <!-- 第三行：市场属性复选框 -->
       <n-form-item label="市场属性">
-        <n-space>
+        <n-space vertical>
+          <!-- 上架市场：主开关，始终显示 -->
           <n-checkbox v-model:checked="formData.shelvesMarket">上架市场</n-checkbox>
-          <n-checkbox v-model:checked="formData.recommend">小编推荐</n-checkbox>
-          <n-checkbox v-model:checked="formData.boutique">精品表单</n-checkbox>
-          <n-checkbox v-model:checked="formData.selected">行业精选</n-checkbox>
-          <n-checkbox v-model:checked="formData.useMost">使用最多</n-checkbox>
-          <n-checkbox v-model:checked="formData.justIn">最新上架</n-checkbox>
+          <!-- 子属性：仅当"上架市场"勾选后才显示 -->
+          <!-- 20260825-需求：勾了"上架市场"后面5个子选项才显示 -->
+          <n-space v-if="formData.shelvesMarket" style="padding-left: 28px">
+            <n-checkbox v-model:checked="formData.recommend">小编推荐</n-checkbox>
+            <n-checkbox v-model:checked="formData.boutique">精品表单</n-checkbox>
+            <n-checkbox v-model:checked="formData.selected">行业精选</n-checkbox>
+            <n-checkbox v-model:checked="formData.useMost">使用最多</n-checkbox>
+            <n-checkbox v-model:checked="formData.justIn">最新上架</n-checkbox>
+          </n-space>
         </n-space>
       </n-form-item>
 

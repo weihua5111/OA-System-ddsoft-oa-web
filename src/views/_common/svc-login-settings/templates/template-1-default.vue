@@ -46,14 +46,16 @@ const rootStyle = computed(() => ({
     </div>
 
     <div class="footer">
-      <span>{{ config.footerText }}</span>
-      <template v-if="config.footerLinks?.length">
-        <template v-for="(link, idx) in config.footerLinks" :key="idx">
-          <span v-if="idx > 0" class="footer-sep">·</span>
-          <a :href="link.link" class="footer-link">{{ link.text }}</a>
-        </template>
-      </template>
-    </div>
+          <span>{{ config.footerText }}</span>
+          <span class="footer-sep">·</span>
+          <a href="https://github.com/llm52283" target="_blank" rel="noopener noreferrer" class="footer-link">技术支持</a>
+          <template v-if="config.footerLinks?.length">
+            <template v-for="(link, idx) in config.footerLinks" :key="idx">
+              <span class="footer-sep">·</span>
+              <a :href="link.link" class="footer-link">{{ link.text }}</a>
+            </template>
+          </template>
+        </div>
   </div>
 </template>
 
@@ -193,9 +195,10 @@ export function renderStaticHtml(config: LoginTemplateConfig): string {
     </div>`
     : '';
 
+  const techSupportHtml = '<span class="footer-sep">·</span><a href="https://github.com/llm52283" class="footer-link" target="_blank" rel="noopener noreferrer">技术支持</a>';
   const footerLinksHtml = (config.footerLinks?.length ?? 0) > 0
-    ? config.footerLinks.map((l, i) => `${i > 0 ? '<span class="footer-sep">·</span>' : ''}<a href="${l.link}" class="footer-link">${l.text}</a>`).join('')
-    : '';
+    ? techSupportHtml + config.footerLinks.map((l, i) => `<span class="footer-sep">·</span><a href="${l.link}" class="footer-link">${l.text}</a>`).join('')
+    : techSupportHtml;
 
   return `<!DOCTYPE html><html><head><meta charset="utf-8" /><style>
   :root{--primary:${primary};}

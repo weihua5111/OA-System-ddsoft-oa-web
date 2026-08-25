@@ -32,7 +32,7 @@
         </n-space>
 
         <n-space align="center" wrap>
-          <!-- 分类 -->
+          <!-- 分类（市场属性）：显示各分类数量角标，如"精品表单(4)" -->
           <n-space align="center" :wrap="false">
             <span class="filter-label">分类:</span>
             <n-button
@@ -42,8 +42,27 @@
               size="small"
               @click="handleCategoryChange(cat.value)"
             >
-              {{ cat.label }}
+              <!-- 20260825-需求：勾了哪个市场属性，分类按钮就显示对应数量 (5) 标记 -->
+              {{ cat.label }}<template v-if="cat.value && getCategoryCount(cat.value) > 0">({{ getCategoryCount(cat.value) }})</template>
+              <template v-if="!cat.value && totalCount > 0">({{ totalCount }})</template>
             </n-button>
+          </n-space>
+
+          <!-- 表单分类：与"新建表单"弹框中的分类选择器数据同源 -->
+          <n-space align="center" :wrap="false">
+            <span class="filter-label">表单分类:</span>
+            <n-tree-select
+              v-model:value="selectedFormCategory"
+              :options="formCategoryTreeData"
+              placeholder="选择表单分类"
+              clearable
+              style="width: 200px"
+              size="small"
+              :show-path="true"
+              :cascade="false"
+              :check-strategy="'child'"
+              @update:value="handleFormCategoryChange"
+            />
           </n-space>
 
           <!-- 价格 -->
@@ -105,15 +124,17 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { SearchOutline, SettingsOutline, RefreshOutline } from '@vicons/ionicons5';
 import { useMessage } from 'naive-ui';
 import {
   fetchFormMarketList,
+  fetchFormMarketCategoryCounts,
   useFormFromMarket
 } from '@/service/api/onlineform/formMarket';
-import type { FormMarketQuery, FormMarketVo } from '@/service/api/onlineform/formMarket';
+import type { FormMarketQuery, FormMarketVo, FormMarketCategoryCount } from '@/service/api/onlineform/formMarket';
+import { fetchGetAppClassifyTreeByBusinessType } from '@/service/api/app-classify';
 import FormMarketCard from './components/FormMarketCard.vue';
 
 const router = useRouter();
@@ -126,6 +147,29 @@ const searchKeyword = ref('');
 const selectedCategory = ref('');
 const selectedPriceType = ref('');
 const selectedSort = ref<'latest' | 'hot' | 'score' | 'useMost' | 'justIn'>('latest');
+
+// 20260825-市场属性分类数量统计：从后端获取各分类（推荐/精品/精选/最多/最新）下的表单数量
+const categoryCounts = ref<FormMarketCategoryCount[]>([]);
+
+// 20260825-表单分类（来自应用分类）树数据 + 选中的分类 ID
+const formCategoryTreeData = ref<any[]>([]);
+const selectedFormCategory = ref<string | null>(null);
+
+/**
+ * 根据分类编码获取对应数量。
+ * 用于模板中显示"精品表单(4)"这类角标。
+ */
+function getCategoryCount(code: string): number {
+  const item = categoryCounts.value.find(c => c.code === code);
+  return item?.count ?? 0;
+}
+
+/**
+ * 所有分类的计数总和（用于"全部"按钮显示总数量）。
+ */
+const totalCount = computed(() => {
+  return categoryCounts.value.reduce((sum, item) => sum + item.count, 0);
+});
 
 const pagination = reactive({
   pageNum: 1,
@@ -171,11 +215,16 @@ function buildQueryParams(): FormMarketQuery {
 
   if (searchKeyword.value) params.keyword = searchKeyword.value;
 
-  // 分类 → 设置对应属性筛选
+  // 分类（市场属性）→ 设置对应属性筛选
   if (selectedCategory.value) {
     params.category = selectedCategory.value as
       | 'recommend' | 'boutique' | 'selected' | 'useMost' | 'justIn';
     params.marketGroup = selectedCategory.value;
+  }
+
+  // 20260825-表单分类筛选：与"新建表单"弹框的分类选择器同源
+  if (selectedFormCategory.value) {
+    params.categoryId = selectedFormCategory.value;
   }
 
   if (selectedPriceType.value) {
@@ -212,6 +261,60 @@ function handleCategoryChange(category: string) {
   selectedCategory.value = category;
   pagination.pageNum = 1;
   loadFormList();
+}
+
+/** 20260825-表单分类筛选变更：重置页码并重新加载列表 */
+function handleFormCategoryChange(value: string | null) {
+  selectedFormCategory.value = value;
+  pagination.pageNum = 1;
+  loadFormList();
+}
+
+/**
+ * 20260825-加载各市场属性分类下的表单数量统计（用于"精品表单(4)"角标显示）。
+ * 独立于分页列表，每次页面加载时调用一次即可。
+ */
+async function loadCategoryCounts() {
+  try {
+    const res: any = await fetchFormMarketCategoryCounts();
+    const data = res?.data ?? res;
+    if (Array.isArray(data)) {
+      categoryCounts.value = data as FormMarketCategoryCount[];
+    }
+  } catch {
+    // 分类统计接口不可用时静默失败，不影响主列表
+    console.warn('加载分类统计失败（接口可能未实现）');
+  }
+}
+
+/**
+ * 20260825-加载表单分类树（与"新建表单"弹框 / 表单列表页同源）。
+ * 数据来自 /app-classify 中业务类型为 form 的分类。
+ */
+async function loadFormCategoryTree() {
+  try {
+    const res: any = await fetchGetAppClassifyTreeByBusinessType('form');
+    // 兼容 request 包装层 transform 前后两种响应结构
+    const data = Array.isArray(res) ? res : (res?.data || res?.rows || []);
+    formCategoryTreeData.value = convertTreeData(Array.isArray(data) ? data : []);
+  } catch {
+    console.warn('加载表单分类树失败');
+  }
+}
+
+/**
+ * 将后端返回的原始树节点转换为 naive-ui tree-select 需要的格式。
+ * 与 createForm.vue / List.vue 中的 convertTreeData 逻辑一致。
+ */
+function convertTreeData(data: any[]): any[] {
+  return data.map(item => {
+    const rawKey = item.id ?? item.classifyId ?? item.value;
+    return {
+      key: rawKey != null ? String(rawKey) : rawKey,
+      label: item.classifyName || item.groupName || item.name || item.label || '',
+      children: item.children && item.children.length > 0 ? convertTreeData(item.children) : undefined
+    };
+  });
 }
 
 function handlePriceTypeChange(priceType: string) {
@@ -260,6 +363,8 @@ function handleOpenFormManage() {
 
 onMounted(() => {
   loadFormList();
+  loadCategoryCounts();
+  loadFormCategoryTree();
 });
 </script>
 

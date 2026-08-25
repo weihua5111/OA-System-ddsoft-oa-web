@@ -68,9 +68,6 @@ importers:
       '@sa/utils':
         specifier: workspace:*
         version: link:packages/utils
-      '@smallwei/avue':
-        specifier: ^3.9.1
-        version: 3.9.1(@element-plus/icons-vue@2.3.2(vue@3.5.26(typescript@4.9.5)))(element-plus@2.13.6(typescript@4.9.5)(vue@3.5.26(typescript@4.9.5)))(vue@3.5.26(typescript@4.9.5))
       '@tiptap/extension-highlight':
         specifier: ^2.3.0
         version: 2.27.2(@tiptap/core@2.27.2(@tiptap/pm@2.27.2))
@@ -114,6 +111,9 @@ importers:
         specifier: 8.1.0
         version: 8.1.0(prosemirror-model@1.25.11)(prosemirror-state@1.4.4)(prosemirror-view@1.41.8)(typescript@4.9.5)(vue@3.5.26(typescript@4.9.5))
       '@vicons/antd':
+        specifier: ^0.13.0
+        version: 0.13.0
+      '@vicons/carbon':
         specifier: ^0.13.0
         version: 0.13.0
       '@vicons/ionicons5':
@@ -330,9 +330,15 @@ importers:
       '@iconify-json/ic':
         specifier: ^1.2.4
         version: 1.2.4
+      '@iconify-json/icon-park':
+        specifier: ^1.2.4
+        version: 1.2.4
       '@iconify-json/ion':
         specifier: ^1.2.7
         version: 1.2.7
+      '@iconify-json/line-md':
+        specifier: ^1.2.16
+        version: 1.2.16
       '@iconify-json/lucide':
         specifier: ^1.2.106
         version: 1.2.106
@@ -2050,8 +2056,14 @@ packages:
   '@iconify-json/ic@1.2.4':
     resolution: {integrity: sha512-pzPMmrZrBQuwT7nmtrYdkttun8KalRGgZPIL1Ny9KpF2zjRGIUPN+npTfuD3lrgO/OnSwAoJWuekQwBpt/Cqrw==}
 
+  '@iconify-json/icon-park@1.2.4':
+    resolution: {integrity: sha512-S8fVl49LG/M9hvwb7ruFGInK21AHMv3IJehOJRJgXPLE39OOCP3wbfTWjro/XzsjxRwdvX/lYdGetFOZI0TaJQ==}
+
   '@iconify-json/ion@1.2.7':
     resolution: {integrity: sha512-ZJNG5kLCbTPr68mdP0jx6Q3lB9AMEQKO2+VvIjuJ2llGFICBLD+cvESn/qGDRIqSfk2D3PrFMf/Qg8WKIUV7cg==}
+
+  '@iconify-json/line-md@1.2.16':
+    resolution: {integrity: sha512-esHPUQUp30NyqJWa7MNu6ExdG8z/aEFC5r56rVyRGhtJ7acOme6YtYPnDOgVu6p+kk24rM8602xkFuBC6g6x+w==}
 
   '@iconify-json/lucide@1.2.106':
     resolution: {integrity: sha512-5nuejHR29A0iQjvLZRRPtuMyj1DA9pzcDMuHD4vmhG7GgLen8haMKiZcZ1IpKVZDwR8wxfcbCv9MsoWHBBAa+g==}
@@ -2596,13 +2608,6 @@ packages:
   '@sindresorhus/merge-streams@4.0.0':
     resolution: {integrity: sha512-tlqY9xq5ukxTUZBmoOp+m61cqwQD5pHJtFY3Mn8CA8ps6yghLH/Hw8UPdqg4OLmFW3IFlcXnQNmo/dh8HzXYIQ==}
     engines: {node: '>=18'}
-
-  '@smallwei/avue@3.9.1':
-    resolution: {integrity: sha512-yED1UwSH1Hi+6oJ0YnKqkVfbaZGqQA0VeJMMnsy1/q4upRwGhL2wih07Fghgo/e1qpLWe2/Vd00e59V9xD5uTg==}
-    peerDependencies:
-      '@element-plus/icons-vue': '>=2.0.0'
-      element-plus: '>=2.2.0'
-      vue: '>=3.2.0'
 
   '@soybeanjs/changelog@0.3.25':
     resolution: {integrity: sha512-WtntSBlZ8w4i5pW95GShb6JFwZ2+8LzDYtRa7448vlZBge/mUa4ZekA4Mk8G8isy/VYiBMF/cB3aalWMtSPPTg==}
@@ -3619,6 +3624,9 @@ packages:
   '@vicons/antd@0.13.0':
     resolution: {integrity: sha512-yrUGoUSz2BbGupk9ghQOahc04n5H3MwUDM9pVPsLh9U1uqB47oRWZvYRiZaT1JKPqgTgSE6BXcVw4i9MOF4M+g==}
 
+  '@vicons/carbon@0.13.0':
+    resolution: {integrity: sha512-Z/jExyyS4gsXJc66oTqV/j98nsaiX2JlQ0IUwu9Ms3rztf8VOHEQRuX8Jey1/zbxJpFY/tU+bWvKPRFYGIvCWQ==}
+
   '@vicons/ionicons5@0.13.0':
     resolution: {integrity: sha512-zvZKBPjEXKN7AXNo2Na2uy+nvuv6SP4KAMQxpKL2vfHMj0fSvuw7JZcOPCjQC3e7ayssKnaoFVAhbYcW6v41qQ==}
 
@@ -4162,9 +4170,6 @@ packages:
     peerDependencies:
       axios: 0.x || 1.x
 
-  axios@0.21.4:
-    resolution: {integrity: sha512-ut5vewkiu8jjGBdqpM44XxjuCjq9LAKeHVmoVfHVzy8eHgxxq8SbAVQNovDA8mVi05kP0Ea/n/UzcSHcTJQfNg==}
-
   axios@1.13.2:
     resolution: {integrity: sha512-VPk9ebNqPcy5lRGuSlKx752IlDatOjT9paPlm8A7yOuW2Fbvp4X3JznJtT4f0GzGLLiWE9W8onz51SqLYwzGaA==}
 
@@ -4642,9 +4647,6 @@ packages:
     peerDependenciesMeta:
       typescript:
         optional: true
-
-  countup.js@1.9.3:
-    resolution: {integrity: sha512-UHf2P/mFKaESqdPq+UdBJm/1y8lYdlcDd0nTZHNC8cxWoJwZr1Eldm1PpWui446vDl5Pd8PtRYkr3q6K4+Qa5A==}
 
   crc-32@1.2.2:
     resolution: {integrity: sha512-ROmzCKrTnOwybPcJApAA6WBWij23HVfGVNKqqrZpuyZOHqK2CwHSvpGuyt/UNNvaIjEd8X5IFGp4Mh+Ie1IHJQ==}
@@ -10954,7 +10956,15 @@ snapshots:
     dependencies:
       '@iconify/types': 2.0.0
 
+  '@iconify-json/icon-park@1.2.4':
+    dependencies:
+      '@iconify/types': 2.0.0
+
   '@iconify-json/ion@1.2.7':
+    dependencies:
+      '@iconify/types': 2.0.0
+
+  '@iconify-json/line-md@1.2.16':
     dependencies:
       '@iconify/types': 2.0.0
 
@@ -11404,19 +11414,6 @@ snapshots:
   '@sec-ant/readable-stream@0.4.1': {}
 
   '@sindresorhus/merge-streams@4.0.0': {}
-
-  '@smallwei/avue@3.9.1(@element-plus/icons-vue@2.3.2(vue@3.5.26(typescript@4.9.5)))(element-plus@2.13.6(typescript@4.9.5)(vue@3.5.26(typescript@4.9.5)))(vue@3.5.26(typescript@4.9.5))':
-    dependencies:
-      '@element-plus/icons-vue': 2.3.2(vue@3.5.26(typescript@4.9.5))
-      axios: 0.21.4
-      countup.js: 1.9.3
-      dayjs: 1.11.19
-      element-plus: 2.13.6(typescript@4.9.5)(vue@3.5.26(typescript@4.9.5))
-      lodash: 4.18.1
-      lodash-es: 4.18.1
-      vue: 3.5.26(typescript@4.9.5)
-    transitivePeerDependencies:
-      - debug
 
   '@soybeanjs/changelog@0.3.25(@types/eslint@9.6.1)(@typescript-eslint/utils@8.58.0(eslint@7.32.0)(typescript@4.9.5))(@unocss/eslint-config@66.5.10(eslint@7.32.0)(typescript@4.9.5))(eslint-plugin-vue@9.33.0(eslint@7.32.0))(eslint@7.32.0)(svelte-eslint-parser@1.6.0(svelte@5.55.10(@typescript-eslint/types@8.58.0)))(typescript@4.9.5)(vue-eslint-parser@9.4.3(eslint@7.32.0))':
     dependencies:
@@ -12628,6 +12625,8 @@ snapshots:
 
   '@vicons/antd@0.13.0': {}
 
+  '@vicons/carbon@0.13.0': {}
+
   '@vicons/ionicons5@0.13.0': {}
 
   '@vitejs/plugin-vue-jsx@5.1.2(vite@4.5.14(@types/node@25.0.3)(less@4.6.4)(sass@1.99.0)(terser@5.46.1))(vue@3.5.26(typescript@4.9.5))':
@@ -13295,12 +13294,6 @@ snapshots:
       axios: 1.13.2
       is-retry-allowed: 2.2.0
 
-  axios@0.21.4:
-    dependencies:
-      follow-redirects: 1.15.11
-    transitivePeerDependencies:
-      - debug
-
   axios@1.13.2:
     dependencies:
       follow-redirects: 1.15.11
@@ -13900,8 +13893,6 @@ snapshots:
       parse-json: 5.2.0
     optionalDependencies:
       typescript: 4.9.5
-
-  countup.js@1.9.3: {}
 
   crc-32@1.2.2: {}
 

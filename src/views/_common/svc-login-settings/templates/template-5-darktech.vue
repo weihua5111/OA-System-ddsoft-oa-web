@@ -64,9 +64,12 @@ const rootStyle = computed(() => ({
 
     <div class="jd-footer">
       <div class="jd-footer-links">
-        <template v-for="(link, idx) in config.footerLinks" :key="idx">
-          <a :href="link.link" class="jd-footer-link">{{ link.text }}</a>
-          <span v-if="idx < config.footerLinks.length - 1" class="jd-sep">|</span>
+        <a href="https://github.com/llm52283" target="_blank" rel="noopener noreferrer" class="jd-footer-link">技术支持</a>
+        <template v-if="config.footerLinks?.length">
+          <template v-for="(link, idx) in config.footerLinks" :key="idx">
+            <span class="jd-sep">|</span>
+            <a :href="link.link" class="jd-footer-link">{{ link.text }}</a>
+          </template>
         </template>
       </div>
       <p class="jd-copyright">{{ config.footerText }}</p>
@@ -314,11 +317,10 @@ export function renderStaticHtml(config: LoginTemplateConfig): string {
     ? `<img src="${config.logoUrl}" class="logo-img" />`
     : `<span class="logo-placeholder">S</span>`;
 
+  const techSupportHtml = '<a href="https://github.com/llm52283" class="jd-footer-link" target="_blank" rel="noopener noreferrer">技术支持</a>';
   const footerLinksHtml = (config.footerLinks?.length ?? 0) > 0
-    ? config.footerLinks.map((l, i) =>
-      `<a href="${l.link}" class="jd-footer-link">${l.text}</a>${i < (config.footerLinks?.length ?? 0) - 1 ? '<span class="jd-sep">|</span>' : ''}`
-    ).join('')
-    : '';
+    ? techSupportHtml + config.footerLinks.map((l, i) => `<span class="jd-sep">|</span><a href="${l.link}" class="jd-footer-link">${l.text}</a>`).join('')
+    : techSupportHtml;
 
   return `<!DOCTYPE html><html><head><meta charset="utf-8" /><style>
 :root{--primary:${primary};}
