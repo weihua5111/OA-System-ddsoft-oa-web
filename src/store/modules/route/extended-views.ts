@@ -363,6 +363,9 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   // transform 抛 "View component not found" 导致整条路由被丢弃（同 20260809 修复逻辑）。
   'info_article_detail': () => import('@/views/info/article/detail.vue'),
   'info_article_editor': () => import('@/views/info/article/editor.vue'),
-  'info_special_detail': () => import('@/views/info/special/detail.vue')
+  'info_special_detail': () => import('@/views/info/special/detail.vue'),
+
+  // === 20260825-项目详情V2（全功能模块：26个标签页） ===
+  'project_detail_v2': () => import('@/views/_business/project/project/detail-v2/index.vue')
 };
 

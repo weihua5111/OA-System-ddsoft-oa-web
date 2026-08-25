@@ -31,11 +31,11 @@ export default defineConfig(
       // soybean 内置规则已含等价配置（error + varsIgnorePattern/argsIgnorePattern '^_'），删除后行为不变。
       'vue/define-macros-order': ['error', { order: ['defineProps', 'defineEmits'] }],
       // 20260825-修复：规则名不存在（正确名称为 no-setup-props-reactivity-loss），原配置导致 eslint 启动即报错
-      'vue/no-setup-props-reactivity-loss': 'warn',
-      // 20260825-修复：typescript-eslint 8 与 typescript 4.9.5 的 AST 兼容性问题导致该规则
-      // 在解析 defineProps 泛型等语法时内部 TypeError 崩溃（AppConfig.vue:144 等），关闭以恢复 lint 可用；
-      // 纯风格规则（prefer type-imports），关闭不影响正确性。升级 TS 5.x 后可恢复。
-      '@typescript-eslint/consistent-type-imports': 'off'
+      'vue/no-setup-props-reactivity-loss': 'warn'
+      // 20260825-二次修复：此前关闭 '@typescript-eslint/consistent-type-imports' 属误诊——
+      // 崩溃真因是项目遗留的 @typescript-eslint/* ^5.62.0 直接依赖与 soybean 自带 8.x 形成
+      // 「v8 插件 × v5 parser」AST 错配（v5 对无 extends 接口产出 extends:undefined）。
+      // 已将直接依赖对齐 ^8.46.4（装至 8.58.0），规则恢复默认启用。
     }
   }
 );

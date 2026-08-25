@@ -379,12 +379,32 @@ const SVC_LOGIN_EDITOR_ROUTE: CustomRoute = {
   meta: { title: '登录页面编辑器', constant: true, hideInMenu: true, keepAlive: false }
 };
 
+// ============================================================
+// 20260825-项目详情V2（全功能模块：26个标签页静态页面）
+// 路由：/project/detail-v2
+// name 用连字符无下划线 → singleLevel 分支正确解析 layout.base$view.project_detail_v2
+// view key 在 extended-views.ts 中注册
+// ============================================================
+const PROJECT_DETAIL_V2_ROUTE: CustomRoute = {
+  name: 'project-detail-v2',
+  path: '/project/detail-v2',
+  component: 'layout.base$view.project_detail_v2',
+  meta: {
+    title: '项目详情',
+    i18nKey: 'route.project_detail_v2',
+    constant: true,
+    hideInMenu: true,
+    keepAlive: false
+  }
+};
+
 /** builtin routes, it must be constant and setup in vue-router */
 const builtinRoutes: CustomRoute[] = [
   ROOT_ROUTE,
   WORKFLOW_FORM_DETAIL_ROUTE,
   SYSTEM_ROLE_ROUTE,
   WECOM_TRAINING_ROUTE,
+  PROJECT_DETAIL_V2_ROUTE,
   SVC_BASIC_ROUTE,
   SVC_BASIC_COPY_ROUTE,
   SVC_BACKUP_ROUTE,

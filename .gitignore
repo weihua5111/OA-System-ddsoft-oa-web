@@ -9,6 +9,7 @@ pnpm-debug.log*
 
 # ===== Dependencies =====
 node_modules
+scripts
 
 # ===== Build output =====
 dist
@@ -16,8 +17,9 @@ dist-ssr
 coverage
 target/
 
-# ===== Local env (keep .env.example as template) =====
-.env
+# ===== Local env =====
+# 注意：.env（公共配置，含演示 RSA 密钥对）2026-08-25 决定入库便于 clone 即用；
+#       仅排除本地个性化覆盖文件 .env.local / .env.*.local
 .env.local
 .env.*.local
 !.env.example

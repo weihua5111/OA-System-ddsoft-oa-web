@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup lang="tsx">
 /**
  * 质量管理标签页
  * 项目质量巡检、整改、报验、验收全流程闭环管理
@@ -124,7 +124,7 @@ const inspectionData = ref([
 ]);
 
 /** 质量报验数据 */
-const报验Data = ref([
+const acceptanceData = ref([
   { id: 1, name: '隐蔽工程报验-001', type: '隐蔽工程', applicant: '施工组长A', date: '2024-09-18', status: '已通过', inspector: '监理工程师' },
   { id: 2, name: '分项工程报验-001', type: '分项工程', applicant: '施工组长B', date: '2024-09-22', status: '审核中', inspector: '-' },
   { id: 3, name: '分部工程报验-001', type: '分部工程', applicant: '项目经理', date: '2024-09-28', status: '待提交', inspector: '-' }
@@ -398,7 +398,7 @@ function handleRectify(row: any) {
                   }
                 }
               ]"
-              :data="报验Data"
+              :data="acceptanceData"
               :row-key="(row: any) => row.id"
               size="small"
               bordered
