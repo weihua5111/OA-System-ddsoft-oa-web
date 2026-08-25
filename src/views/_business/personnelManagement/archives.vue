@@ -58,17 +58,17 @@ import {
   saveEmployee,
   deleteEmployee,
   fetchEmployeeDetail,
-  batchExportEmployees,
+  
   downloadEmployeeTemplate,
   batchImportEmployees,
-  fetchOpenEditConfig,
-  saveOpenEditConfig,
-  cancelOpenEdit,
-  fetchArchivesPermission,
+  
+  
+  
+  
   fetchDeptTree,
 } from '@/service/api/modules/personnel';
 import { fetchGetDeptSelect } from '@/service/api/system/dept';
-import { useTabbarStore } from '@/store';
+// 20260825-修复：移除未使用的 useTabbarStore（@/store 并未导出该名称，且赋值后从未使用）
 
 // 类型
 import type {
@@ -93,7 +93,6 @@ defineOptions({ name: 'PersonnelManagementArchives' });
 const message = useMessage();
 const dialog = useDialog();
 const router = useRouter();
-const tabbarStore = useTabbarStore();
 
 // ==================== 状态定义 ====================
 

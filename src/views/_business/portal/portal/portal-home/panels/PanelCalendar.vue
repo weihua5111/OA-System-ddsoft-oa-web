@@ -20,10 +20,6 @@ import { ref, computed, onMounted, shallowRef } from 'vue';
 import { NButton, NIcon, NTag, NEmpty, NSpin } from 'naive-ui';
 ;
 import PanelContainer from '../../components/PanelContainer.vue';
-import {
-  fetchScheduleList,
-  fetchMySchedules
-} from '@/service/api/portal-panel-enhanced';
 import type { ScheduleEvent } from '@/types/api/portal-panel-enhanced';
 
 // ========== Props & Emits ==========

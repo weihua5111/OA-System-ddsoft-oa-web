@@ -6,7 +6,6 @@
 import { ref, reactive } from 'vue';
 import { NIcon } from 'naive-ui';
 import { useRouter } from 'vue-router';
-import { fetchEbookList, fetchEbookMyShelf } from '@/service/api/community';
 import type { CommunityEbook, CommunityBookshelfItem } from '@/service/api/community/types';
 import PullRefresh from '@/components/common/PullRefresh.vue';
 

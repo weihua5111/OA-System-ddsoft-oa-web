@@ -22,11 +22,6 @@ import {
   StarOutline
 } from '@vicons/ionicons5';;;
 import PanelContainer from '../../components/PanelContainer.vue';
-import {
-  fetchQuickEntryList,
-  fetchUserQuickEntries,
-  saveQuickEntryConfig
-} from '@/service/api/portal-panel-enhanced';
 import type { QuickEntry } from '@/types/api/portal-panel-enhanced';
 
 // ========== Props & Emits ==========

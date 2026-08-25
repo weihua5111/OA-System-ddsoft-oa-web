@@ -20,7 +20,6 @@ import {
   NGi,
   useMessage
 } from 'naive-ui';
-import { createSalary } from '@/service/api/modules/personnel';
 import type { EmployeePO } from '@/types/api/personnel';
 
 defineOptions({ name: 'AddWageModal' });

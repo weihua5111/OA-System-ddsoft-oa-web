@@ -20,11 +20,6 @@ import { ref, computed, watch, onMounted, shallowRef } from 'vue';
 import { NIcon, NAvatar, NTag, NSpin, NEmpty } from 'naive-ui';
 ;
 import PanelContainer from '../../components/PanelContainer.vue';
-import {
-  fetchTaskRanking,
-  fetchWorkflowRanking,
-  fetchCheckInRanking
-} from '@/service/api/portal-panel-enhanced';
 import type { RankingItem, RankingResponse } from '@/types/api/portal-panel-enhanced';
 
 // ========== Props & Emits ==========

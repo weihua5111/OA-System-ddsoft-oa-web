@@ -41,7 +41,7 @@ import {
   VerifyType,
   fetchGetMenuExtendConfig,
   fetchSaveMenuExtendConfig,
-  fetchVerifyPassword,
+  
   type MenuExtendConfig
 } from '@/service/api/system/menu-admin';
 

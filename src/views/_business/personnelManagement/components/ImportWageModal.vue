@@ -35,9 +35,9 @@ import {
 } from 'naive-ui';
 import type { DataTableColumns, UploadFileInfo, UploadShorthand } from 'naive-ui';
 import {
-  uploadWageFile,
-  parseWageExcel,
-  confirmWageImport,
+  
+  
+  
   fetchWageItems,
   saveWageItems
 } from '@/service/api/modules/personnel';

@@ -21,7 +21,7 @@ import {
   NDatePicker,
   useMessage
 } from 'naive-ui';
-import { updateWage, saveWage } from '@/service/api/modules/personnel';
+import {  saveWage } from '@/service/api/modules/personnel';
 import type { WagePO } from '@/types/api/personnel';
 
 defineOptions({ name: 'EditWageModal' });

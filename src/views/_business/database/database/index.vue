@@ -14,9 +14,8 @@ import {
   fetchConnectionList,
   fetchSaveConnection,
   fetchDeleteConnection,
-  fetchBatchDeleteConnection,
-  fetchTestConnection
-} from '@/service/api/database';
+  
+  } from '@/service/api/database';
 import { DATABASE_TYPE_LABELS, type DatabaseConnection, type DatabaseType, DATABASE_PORTS } from './types';
 import ConnectionForm from './components/ConnectionForm.vue';
 import { useAuth } from '@/hooks/business/auth';

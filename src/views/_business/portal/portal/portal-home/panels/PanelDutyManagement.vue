@@ -23,12 +23,6 @@ import {
   CalendarOutline
 } from '@vicons/ionicons5';;;
 import PanelContainer from '../../components/PanelContainer.vue';
-import {
-  fetchDutyList,
-  fetchDutyByMonth,
-  fetchDutyUsers,
-  updateDutyPerson
-} from '@/service/api/portal-panel-enhanced';
 import type { DutyRecord, DutyUser } from '@/types/api/portal-panel-enhanced';
 
 // ========== Props & Emits ==========

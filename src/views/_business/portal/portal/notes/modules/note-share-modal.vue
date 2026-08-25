@@ -8,8 +8,6 @@ import {
   NDatePicker,
   useMessage
 } from 'naive-ui';
-import { createNoteShare } from '@/service/api/notes';
-
 const props = defineProps<{
   visible: boolean;
   noteId: number | null;

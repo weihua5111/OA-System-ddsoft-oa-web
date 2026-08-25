@@ -10,8 +10,6 @@ import {
 } from 'naive-ui';
 import type { ColumnsType } from 'naive-ui';
 import type { NoteRecord } from '@/types/api/note';
-import { fetchNoteRecords } from '@/service/api/notes';
-
 const props = defineProps<{
   visible: boolean;
   noteId: number | null;

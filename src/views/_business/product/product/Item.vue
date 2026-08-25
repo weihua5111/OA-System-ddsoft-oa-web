@@ -28,8 +28,7 @@ import {
   fetchGetProductItemList,
   fetchDeleteProductItem,
   fetchUpdateProductItemStatus,
-  fetchProductCategoryTree
-} from '@/service/api/product';
+  } from '@/service/api/product';
 import { $t } from '@/locales';
 import ProductItemModal from './components/ProductItemModal.vue';
 import type { ProductItem } from '@/service/api/product';

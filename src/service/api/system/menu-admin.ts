@@ -462,3 +462,10 @@ export function fetchGetArticleOptions(params?: {
     }
   });
 }
+
+// ==================== 兼容再导出 ====================
+// 20260825-修复：菜单管理页(jurisdiction.vue / index.vue)从本模块导入下列接口，
+// 实际定义在 menu-verify / menu-extend 兄弟模块，统一在此再导出，避免坏导入。
+export { VerifyType } from './menu-verify';
+export { fetchGetMenuExtendConfig, fetchSaveMenuExtendConfig } from './menu-extend';
+export type { MenuExtendConfig } from './menu-extend';

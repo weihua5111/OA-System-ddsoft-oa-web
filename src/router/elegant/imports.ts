@@ -151,6 +151,7 @@ export const views: Record<LastLevelRouteKey, RouteComponent | (() => Promise<Ro
   product_product: () => import("@/views/_business/product/product/index.vue"),
   project_project_bi: () => import("@/views/_business/project/project/bi/index.vue"),
   project_project_calendar: () => import("@/views/_business/project/project/calendar/index.vue"),
+  "project_project_detail-v2": () => import("@/views/_business/project/project/detail-v2/index.vue"),
   project_project_detail: () => import("@/views/_business/project/project/detail/index.vue"),
   project_project_gantt: () => import("@/views/_business/project/project/gantt/index.vue"),
   "project_project_grid-design": () => import("@/views/_business/project/project/grid-design/index.vue"),

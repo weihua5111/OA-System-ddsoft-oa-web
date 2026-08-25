@@ -2601,6 +2601,15 @@ export const generatedRoutes: GeneratedRoute[] = [
             }
           },
           {
+            name: 'project_project_detail-v2',
+            path: '/project/project/detail-v2',
+            component: 'view.project_project_detail-v2',
+            meta: {
+              title: 'project_project_detail-v2',
+              i18nKey: 'route.project_project_detail-v2'
+            }
+          },
+          {
             name: 'project_project_gantt',
             path: '/project/project/gantt',
             component: 'view.project_project_gantt',

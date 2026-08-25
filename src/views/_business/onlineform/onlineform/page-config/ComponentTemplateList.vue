@@ -97,7 +97,7 @@ import { useMessage, DataTableColumns } from 'naive-ui';
 import type { FormInstance } from 'naive-ui';
 ;
 import {
-  fetchComponentTemplatePage,
+  
   fetchComponentTemplateDetail,
   createComponentTemplate,
   updateComponentTemplate,

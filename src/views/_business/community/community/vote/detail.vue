@@ -5,7 +5,7 @@
  */
 import { ref, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { fetchVoteDetail, fetchVoteSubmit } from '@/service/api/community';
+import { fetchVoteDetail} from '@/service/api/community';
 import type { CommunityVote, CommunityVoteItem } from '@/service/api/community/types';
 
 defineOptions({ name: 'CommunityVoteDetail' });

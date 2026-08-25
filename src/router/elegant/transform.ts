@@ -440,6 +440,7 @@ const routeMap: RouteMap = {
   "project_project_bi": "/project/project/bi",
   "project_project_calendar": "/project/project/calendar",
   "project_project_detail": "/project/project/detail",
+  "project_project_detail-v2": "/project/project/detail-v2",
   "project_project_gantt": "/project/project/gantt",
   "project_project_grid-design": "/project/project/grid-design",
   "project_project_kanban": "/project/project/kanban",

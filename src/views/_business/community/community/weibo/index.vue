@@ -28,12 +28,12 @@ import {
 import type { DropdownOption } from 'naive-ui';
 import { Icon } from '@iconify/vue';;
 import {
-  fetchWeiboList,
-  fetchWeiboPublish,
-  fetchWeiboDelete,
-  fetchWeiboLike,
-  fetchWeiboComment,
-  fetchWeiboCommentList,
+  
+  
+  
+  
+  
+  
   type CommunityWeibo,
   type CommunityWeiboQuery
 } from '@/service/api/community';

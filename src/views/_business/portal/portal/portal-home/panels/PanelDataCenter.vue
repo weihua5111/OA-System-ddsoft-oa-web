@@ -26,14 +26,6 @@ import {
   ArrowForwardOutline
 } from '@vicons/ionicons5';;;
 import PanelContainer from '../../components/PanelContainer.vue';
-import {
-  fetchDataCenterStatistics,
-  fetchTaskStatistics,
-  fetchProjectStatistics,
-  fetchWorkflowStatistics,
-  fetchMeetingStatistics,
-  fetchPendingItems
-} from '@/service/api/portal-panel-enhanced';
 import type { DataCenterStatistics, PendingItem } from '@/types/api/portal-panel-enhanced';
 
 // ========== Props & Emits ==========

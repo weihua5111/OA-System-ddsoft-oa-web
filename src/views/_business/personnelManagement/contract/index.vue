@@ -40,7 +40,6 @@ import {
   deleteContract,
   exportContractExcel
 } from '@/service/api/modules/personnel';
-import { getDeptTree } from '@/service/api/system/dept';
 import dayjs from 'dayjs';
 
 defineOptions({ name: 'PersonnelmanagementContract' });

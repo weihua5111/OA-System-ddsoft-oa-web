@@ -6,7 +6,6 @@ import { useLoading } from '@sa/hooks';
 import { useAuth } from '@/hooks/business/auth';
 import { useAppStore } from '@/store/modules/app';
 import { fetchUpdateRoleDataScope } from '../api';
-import { fetchGetRoleDeptTreeSelect } from '@/service/api/system';
 import { dataScopeOptions } from '../types';
 import { $t } from '@/locales';
 import { handleTree } from '@/utils/common';

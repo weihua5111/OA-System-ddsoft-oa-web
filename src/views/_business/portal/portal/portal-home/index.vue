@@ -6,7 +6,6 @@
 import { ref, computed, onMounted, watch, provide } from 'vue';
 import { NGrid, NGi, NButton, NIcon, NModal, NSpace, NMessage, useMessage } from 'naive-ui';
 ;
-import { fetchHomePanelData, saveLayoutConfig, initUserLayout } from '@/service/api/portal-panel';
 import { useAuthStore } from '@/store/modules/auth';
 import PanelContainer from '../components/PanelContainer.vue';
 import PanelSelector from '../components/PanelSelector.vue';

@@ -36,10 +36,9 @@ import type {
   ContractType,
   PaymentType
 } from '../types';
-import {
-  fetchContractDetail,
-  mapBackendToContractDetail
-} from '../types';
+// 20260825-修复：fetchContractDetail 实际定义在同级 api.ts（types.ts 仅有类型与 mapBackendToContractDetail）
+import { fetchContractDetail } from '../api';
+import { mapBackendToContractDetail } from '../types';
 
 // ==================== 类型定义 ====================
 

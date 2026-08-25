@@ -25,11 +25,6 @@ import {
   LocationOutline
 } from '@vicons/ionicons5';;;
 import PanelContainer from '../../components/PanelContainer.vue';
-import {
-  fetchCheckInLocation,
-  fetchTodayCheckInRecord,
-  submitCheckIn
-} from '@/service/api/portal-panel-enhanced';
 import type { CheckInLocation, CheckInRecord } from '@/types/api/portal-panel-enhanced';
 
 // ========== Props & Emits ==========

@@ -25,15 +25,14 @@ import {
   fetchWageItems,
   saveWageItems,
   deleteWageItem,
-  updateWage,
-  batchUpdateWageItems,
-  exportWageTemplate,
+  
+  
+  
   exportWage,
-  exportWages,
-  importWageItems,
-  uploadWageFile,
-  parseWageExcel
-} from '@/service/api/modules/personnel';
+  
+  
+  
+  } from '@/service/api/modules/personnel';
 import type { WagePO, WageItemPO, WageQuery } from '@/types/api/personnel';
 import AddWageModal from './components/AddWageModal.vue';
 import EditWageModal from './components/EditWageModal.vue';

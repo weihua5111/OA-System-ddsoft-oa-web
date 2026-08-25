@@ -127,13 +127,14 @@ import { calculateResult } from '@/views/FormCreate/common/calculate';
 import { dataIsNull, calValuePrecision, isArray, conversionArray } from '@/views/FormCreate/common/common';
 import * as formCommon from '@/views/FormCreate/common/formCommon';
 import { openLinkage } from '@/utils/menu';
-import { getFileType } from '@/utils/common';
+
 // 20260202-陈伟华-移除 Router 导入，Router 不是组件，不应该被注入
 import TableFormPreview from './TableFormPreview.vue';
-import { openComponentLink, getColumnExpression, startProc, openFlowMoreForm, addInstOperateLog } from '@/service/api/flow';
+
 import { getTimeUUID } from '@/service/api/dateUtil';
 import { getDataSelectorByid, getSelectorData } from '@/service/api/dataSelectorApi';
-import { DataSelectorDataModal } from '@/components/DataSelectorModal.vue';
+// 20260825-修复：.vue 组件文件只有默认导出，改为默认导入
+import DataSelectorDataModal from '@/components/DataSelectorModal.vue';
 // 20260202-陈伟华-显式导入用户选择器和部门选择器组件
 // 原因：savePreview 是异步加载的组件，不能依赖全局注册
 import UserSelector from '@/components/UserSelector.vue';

@@ -6,8 +6,6 @@
  */
 import { ref } from 'vue';
 import { NIcon } from 'naive-ui';
-import { fetchWeiboComment } from '@/service/api/community';
-
 defineOptions({ name: 'CommentInput' });
 
 const props = defineProps<{

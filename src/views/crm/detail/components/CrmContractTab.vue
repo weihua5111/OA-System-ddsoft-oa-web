@@ -28,9 +28,12 @@ import {
 } from 'naive-ui';
 import type { DataTableColumns, PaginationProps } from 'naive-ui';
 ;
-import { CrmContractStatusLabels, CrmContractStatusColors, type CrmContract, type CrmContractStatus } from '../../../_business/contract/contract/types';
-import { fetchContractList, fetchContractStatistics } from '../../../_business/contract/contract/api';
-import type { CrmContractQuery, CrmContractStatistics } from '../../../_business/contract/contract/types';
+// 20260825-修复：CrmContractStatusLabels/Colors 及相关类型实际定义在 crm/contract/types，
+// fetchContractStatistics 实际定义在 @/service/api/contract（与 fetchContractList 同为 /system/contract 前缀）
+import { CrmContractStatusLabels, CrmContractStatusColors, type CrmContract, type CrmContractStatus } from '../../contract/types';
+import { fetchContractList } from '../../../_business/contract/contract/api';
+import { fetchContractStatistics } from '@/service/api/contract';
+import type { CrmContractQuery, CrmContractStatistics } from '../../contract/types';
 
 interface Props {
   /** 客户ID */

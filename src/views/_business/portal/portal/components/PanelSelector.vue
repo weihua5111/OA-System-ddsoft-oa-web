@@ -6,7 +6,6 @@
 import { ref, computed, watch } from 'vue';
 import { NCard, NGrid, NGi, NButton, NIcon, NEmpty, NModal, NTag, NTooltip } from 'naive-ui';
 ;
-import { fetchEnabledPanels } from '@/service/api/portal-panel';
 import type { PortalPanel } from '@/types/api/portal-panel';
 
 interface Props {

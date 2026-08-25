@@ -101,7 +101,7 @@ import {
 } from 'naive-ui';
 
 import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
-import { fetchSaveRole, RoleInfo, RoleType, DataScope } from '@/service/api/system/role';
+import {  RoleInfo,  DataScope } from '@/service/api/system/role';
 
 const props = defineProps<{
   show: boolean;

@@ -42,7 +42,6 @@ import {
   deleteContractFile,
   uploadContractFile
 } from '@/service/api/modules/personnel';
-import { getDeptTree } from '@/service/api/system/dept';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
 import dayjs from 'dayjs';

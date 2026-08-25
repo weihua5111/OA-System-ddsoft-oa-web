@@ -17,17 +17,16 @@ import {
 import type { Note } from '@/types/api/note';
 import {
   fetchNoteList,
-  fetchTopNotes,
-  fetchStarNotes,
+  
+  
   fetchNoteDetail,
-  createNote,
-  updateNote,
+  
+  
   deleteNote,
   restoreNote,
-  toggleNoteTop,
-  toggleNoteStar,
-  searchNotes
-} from '@/service/api/notes';
+  
+  
+  } from '@/service/api/notes';
 import NoteEditor from './modules/note-editor.vue';
 import NoteShareModal from './modules/note-share-modal.vue';
 import NoteRecordsModal from './modules/note-records-modal.vue';

@@ -19,8 +19,6 @@ import {
   DownloadOutline,
   ExpandOutline
 } from '@vicons/ionicons5';;;
-import { getImageUrl } from '@/service/request';
-
 defineOptions({
   name: 'ImagePreview'
 });

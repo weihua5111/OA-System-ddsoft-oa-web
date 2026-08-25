@@ -5,7 +5,6 @@
  */
 import { ref, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { fetchVotePreview } from '@/service/api/community';
 import type { CommunityVoteStatistics } from '@/service/api/community/types';
 
 defineOptions({ name: 'CommunityVotePreview' });

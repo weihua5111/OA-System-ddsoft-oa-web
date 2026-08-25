@@ -36,10 +36,10 @@ import {
 } from '@vicons/ionicons5';;;
 import type { ProjectType } from '@/service/api/monitor';
 import {
-  fetchAlertConfigs,
-  fetchAlertStatistics,
-  enableAlertConfig,
-  disableAlertConfig,
+  
+  
+  
+  
   type AlertConfig,
   type AlertStatistics
 } from '@/service/api/monitor/alert';

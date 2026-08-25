@@ -26,7 +26,6 @@ import {
   WaterOutline
 } from '@vicons/ionicons5';;;
 import PanelContainer from '../../components/PanelContainer.vue';
-import { fetchWeatherByCity } from '@/service/api/portal-panel-enhanced';
 import type { WeatherInfo } from '@/types/api/portal-panel-enhanced';
 
 // ========== Props & Emits ==========

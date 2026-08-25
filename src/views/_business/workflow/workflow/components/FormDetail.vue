@@ -62,7 +62,8 @@ import {
 // 20260808-性能优化：savePreview 是 4500+ 行的巨型文件，里面有很多历史遗留的语法问题，
 // 不能在 dep-scan 阶段被静态解析。改为异步组件，只在实际渲染时才加载。
 const savePreview = defineAsyncComponent(() => import('@/views/FormCreate/savePreview.vue'));
-import formCommon from '@/views/FormCreate/common/formCommon';
+// 20260825-修复：formCommon.ts 无默认导出，改为命名空间导入（用法 (formCommon as any).getdataJson 不变）
+import * as formCommon from '@/views/FormCreate/common/formCommon';
 
 defineOptions({ name: 'FormDetail' });
 

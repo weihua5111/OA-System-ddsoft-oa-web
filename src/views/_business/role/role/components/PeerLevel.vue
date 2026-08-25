@@ -130,13 +130,6 @@ import {
 } from '@vicons/ionicons5';;;
 
 import UserSelectorModal from './UserSelectorModal.vue';
-import {
-  fetchQueryLevel,
-  fetchSaveLevel,
-  UserLevel,
-  UserInfo
-} from '@/service/api/system/role';
-
 defineOptions({ name: 'PeerLevel' });
 
 const props = defineProps<{
