@@ -3,7 +3,7 @@
   "type": "module",
   "version": "2.0.0",
   "description": "DDSoft OA 前端管理后台 (Vue3 + Vite + Naive UI)",
-  "author": "ddsoft",
+  "author": "陈伟华",
   "license": "UNLICENSED",
   "homepage": "https://github.com/llm52283/oa-pc",
   "repository": {
