@@ -86,24 +86,44 @@ const activeModule = computed(() => moduleMap[props.module || 'pwd-login']);
 const { settings, load: loadLoginSettings } = useLoginSettings();
 const loginConfig = ref<LoginTemplateConfig | null>(null);
 const activeTemplateId = ref<string>('system');
-const isLoadingConfig = ref(true); // true=显示骨架屏，等 API 返回后变为 false 才渲染模板
+// 20260825-性能优化(4-G)：模板内部是"非响应式"读取 config（const config = props.config || 默认值），
+// 后台配置更新后必须通过变更 key 强制重挂载模板，新配置才能生效。
+const configVersion = ref(0);
+// 20260825-性能优化(4-G)：仅当"无任何可用配置"（理论上不会发生，默认配置始终兜底）时才显示骨架屏
+const isLoadingConfig = ref(true);
 
 /**
- * 20260818-优化：登录页配置"先请求后渲染"。
- * 1) 页面初始显示骨架屏（isLoadingConfig 为 true），不渲染任何模板；
- * 2) onMounted 中先 await loadLoginSettings()（同步读 localStorage + 异步请求后端 API），
- *    确保配置数据已加载完毕（含后端最新数据）；
- * 3) 最后调用 applyLoginConfig() 渲染最终模板，用户只看到最终正确模板，无闪烁无切换。
+ * 20260825-性能优化(4-G)：登录页配置"先渲染后更新"（与 20260817 方案对齐）。
+ * 1) useLoginSettings() 创建 settings 时已同步读取 localStorage（首次访问则用默认配置），
+ *    setup 中同步调用 applyLoginConfig()，首帧即渲染真实模板，不被后端配置接口阻塞；
+ * 2) 后台调用 loadLoginSettings() 拉取后端最新配置（不 await），
+ *    返回后再次 applyLoginConfig()：配置有变化才重挂载模板更新，无变化则零重渲染、零闪烁。
+ *
+ * @param force 强制应用（首次渲染用）
  */
-function applyLoginConfig() {
+function applyLoginConfig(force = false) {
   const activeId = settings.value.activeTemplate;
   const config = settings.value.templates?.[activeId];
-  if (config) {
+  if (!config) {
+    // 兜底：无任何可用配置时保持骨架屏防白屏（正常流程不会走到这里）
+    isLoadingConfig.value = true;
+    return;
+  }
+  const changed =
+    activeTemplateId.value !== activeId ||
+    JSON.stringify(loginConfig.value) !== JSON.stringify(config);
+  if (changed || force) {
     activeTemplateId.value = activeId;
     loginConfig.value = config;
+    configVersion.value += 1;
   }
   isLoadingConfig.value = false;
 }
+
+// 20260825-性能优化(4-G)：先渲染（同步应用本地缓存/默认配置），
+// 再后台更新（后端接口返回后，配置有变化才重挂载模板）。
+applyLoginConfig(true);
+void loadLoginSettings().then(() => applyLoginConfig());
 
 // 20260812-模板组件映射
 const templateComponents: Record<string, Component> = {
@@ -198,10 +218,8 @@ async function handleSsoLoginCallback(token: string, userStr: string | null, bac
 
 // 20260325-陈伟华：SSO 回调处理：解析 URL 参数，同时写入双地存储并跳转主页
 onMounted(async () => {
-  // 20260818-优化：先等待登录页设置加载完毕（含后端 API），再渲染模板，
-  // 用户只看到骨架屏 → 最终模板，无闪烁无切换
-  await loadLoginSettings();
-  applyLoginConfig();
+  // 20260825-性能优化(4-G)：登录设置已在 setup 中"先渲染 + 后台更新"，此处不再 await 阻塞渲染。
+  // SSO 回调解析本身只依赖 URL 参数与本地 token，与登录页配置无关。
 
   const params = new URLSearchParams(window.location.search);
   const token = params.get('token');
@@ -287,7 +305,7 @@ watch(
 </script>
 
 <template>
-  <!-- 20260818-优化：骨架屏，等 API 返回登录设置后再渲染最终模板，避免模板切换闪烁 -->
+  <!-- 20260825-性能优化(4-G)：仅无任何可用配置时兜底骨架屏（正常流程不会出现） -->
   <div v-if="isLoadingConfig" class="login-skeleton">
     <div class="login-skeleton__card">
       <Skeleton type="circle" :height="'56px'" :width="'56px'" />
@@ -300,7 +318,9 @@ watch(
     </div>
   </div>
   <!-- 20260812-配置就绪后，根据配置动态渲染对应的模板组件 -->
-  <component v-else :is="currentTemplateComponent" :config="loginConfig" />
+  <!-- 20260825-性能优化(4-G)：key 含 configVersion，后台拉取的后端配置与当前渲染不同时
+       强制重挂载模板（模板内部非响应式读取 config），确保"后更新"真正生效 -->
+  <component v-else :is="currentTemplateComponent" :key="`${activeTemplateId}-${configVersion}`" :config="loginConfig" />
 </template>
 
 <style scoped>

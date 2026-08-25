@@ -165,12 +165,15 @@ export default defineConfig(configEnv => {
       port: 9527,
       open: true,
       proxy: enableProxy ? mergedProxy : undefined,
-      // 【2026-08-08 性能优化】dev server 加速：
-      // 1) 强制 ESM 响应头避免浏览器对 dev chunk 强制重新协商
-      // 2) 关闭 DNS 预解析延迟（让首次代理请求立刻发出）
-      // 3) HMR 通过 websocket 推送，浏览器侧由 Vite HMR runtime 自动处理
+      // 【2026-08-25 性能优化 P0-A】移除全局 'Cache-Control: no-store'（2026-08-08 引入）：
+      // no-store 会让浏览器丢弃所有 dev 资源缓存（含 node_modules/.vite 预构建产物），
+      // 新会话/新标签页首次打开时全部重新下载，是"开发模式首次访问慢"的最大嫌疑。
+      // 移除后由 Vite 默认策略接管：
+      //   - 预构建依赖（/node_modules/.vite/*）：强缓存（304/max-age），刷新秒开；
+      //   - 源码模块：自动 no-cache，改动即生效，HMR 不受影响。
+      // 注：若历史上出现"改了代码刷新仍见旧内容"，再退化为"仅对 /node_modules/.vite/ 放行缓存"
+      // 的精细方案（见 docs/20260817-前端首次访问性能优化方案.md P0-A），而不是一刀切 no-store。
       headers: {
-        'Cache-Control': 'no-store',
         'X-Content-Type-Options': 'nosniff'
       },
       fs: {
@@ -237,7 +240,44 @@ export default defineConfig(configEnv => {
         'bpmn-js-properties-panel',
         '@bpmn-io/properties-panel',
         'diagram-js',
-        'min-dash'
+        'min-dash',
+        // 【2026-08-25 性能优化 P0-B】补全懒加载路由链上的重型依赖（均为本项目 package.json 实际安装项），
+        // 避免"首次访问对应页面"才触发 esbuild 即时预构建（200~500ms 延迟，严重时整页 reload）。
+        // 代价仅是 dev server 启动预打包时间略增，不增加首屏下载量（生产构建不受影响）。
+        // 注意：
+        //  1) 方案文档建议清单中的 fullcalendar / @smallwei/avue / json-editor-vue / @umoteam/editor
+        //     本项目未安装，写进去会导致依赖预构建失败，故不加入；
+        //  2) Element Plus 维持"不纳入 include"策略（见上方 2026-08-08 注释）；
+        //  3) pdfjs-dist 的 worker 通过 new URL(..., import.meta.url) 资产管道加载，
+        //     不走预构建，纳入 include 不影响 worker。
+        // 图表
+        'echarts',
+        // 富文本 tiptap 全家桶（prosemirror-* 为其传递依赖，会一并预构建）
+        '@tiptap/vue-3',
+        '@tiptap/starter-kit',
+        '@tiptap/extension-highlight',
+        '@tiptap/extension-image',
+        '@tiptap/extension-link',
+        '@tiptap/extension-placeholder',
+        '@tiptap/extension-table',
+        '@tiptap/extension-table-cell',
+        '@tiptap/extension-table-header',
+        '@tiptap/extension-table-row',
+        '@tiptap/extension-text-align',
+        '@tiptap/extension-underline',
+        // 代码高亮 / 编辑器
+        'highlight.js',
+        'codemirror',
+        // Canvas 设计器
+        'fabric',
+        // 文档处理
+        'docx',
+        'jspdf',
+        'jspdf-autotable',
+        'xlsx',
+        'pdfjs-dist'
+        // 注：camunda-bpmn-moddle 虽在 package.json 中，但 src 中零引用（仅注释提及）
+        // 且该包无 main/module/exports 入口，纳入 include 会导致 dev server 启动失败，故不加入。
       ]
     },
     preview: {
