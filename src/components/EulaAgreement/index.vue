@@ -38,7 +38,7 @@ function openEula() {
   display: flex;
   align-items: center;
   width: 100%;
-  padding: 2px 0;
+  padding: 2px 6px;
   font-size: 12px;
 }
 

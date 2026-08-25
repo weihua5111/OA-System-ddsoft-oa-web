@@ -31,34 +31,37 @@
           </n-space>
         </n-space>
 
-        <n-space align="center" :wrap="false">
-          <span class="filter-label">分类:</span>
-          <n-button
-            v-for="cat in categoryOptions"
-            :key="cat.value"
-            :type="selectedCategory === cat.value ? 'primary' : 'default'"
-            size="small"
-            @click="handleCategoryChange(cat.value)"
-          >
-            {{ cat.label }}
-          </n-button>
-        </n-space>
+        <n-space align="center" wrap>
+          <!-- 分类 -->
+          <n-space align="center" :wrap="false">
+            <span class="filter-label">分类:</span>
+            <n-button
+              v-for="cat in categoryOptions"
+              :key="cat.value"
+              :type="selectedCategory === cat.value ? 'primary' : 'default'"
+              size="small"
+              @click="handleCategoryChange(cat.value)"
+            >
+              {{ cat.label }}
+            </n-button>
+          </n-space>
 
-        <n-space align="center" :wrap="false">
-          <span class="filter-label">价格:</span>
-          <n-button
-            v-for="pt in priceTypeOptions"
-            :key="pt.value"
-            :type="selectedPriceType === pt.value ? 'primary' : 'default'"
-            size="small"
-            @click="handlePriceTypeChange(pt.value)"
-          >
-            {{ pt.label }}
-          </n-button>
-        </n-space>
+          <!-- 价格 -->
+          <n-space align="center" :wrap="false">
+            <span class="filter-label">价格:</span>
+            <n-button
+              v-for="pt in priceTypeOptions"
+              :key="pt.value"
+              :type="selectedPriceType === pt.value ? 'primary' : 'default'"
+              size="small"
+              @click="handlePriceTypeChange(pt.value)"
+            >
+              {{ pt.label }}
+            </n-button>
+          </n-space>
 
-        <n-space justify="space-between" align="center">
-          <n-space align="center">
+          <!-- 排序 -->
+          <n-space align="center" :wrap="false">
             <span class="filter-label">排序:</span>
             <n-select
               v-model:value="selectedSort"
@@ -68,6 +71,7 @@
               @update:value="handleSortChange"
             />
           </n-space>
+
           <n-text depth="3">共 {{ pagination.total }} 个表单</n-text>
         </n-space>
       </n-space>
@@ -269,8 +273,9 @@ onMounted(() => {
 }
 
 .filter-label {
-  color: rgba(0, 0, 0, 0.6);
+  color: var(--primary-color, #0E42D2);
   font-size: 14px;
+  font-weight: 700;
   margin-right: 8px;
   white-space: nowrap;
 }
