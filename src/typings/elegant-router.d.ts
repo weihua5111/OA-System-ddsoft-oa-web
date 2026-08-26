@@ -197,8 +197,12 @@ declare module "@elegant-router/types" {
     "im_pcim": "/im/pcim";
     "im_settings": "/im/settings";
     "info": "/info";
+    "info_article": "/info/article";
+    "info_article_detail": "/info/article/detail";
+    "info_article_editor": "/info/article/editor";
     "info_my": "/info/my";
     "info_special": "/info/special";
+    "info_special_detail": "/info/special/detail";
     "info_system": "/info/system";
     "info_video": "/info/video";
     "library": "/library";
@@ -826,7 +830,11 @@ declare module "@elegant-router/types" {
     | "crm_task"
     | "crm_work-order"
     | "formdesign"
+    | "info_article_detail"
+    | "info_article_editor"
+    | "info_article"
     | "info_my"
+    | "info_special_detail"
     | "info_special"
     | "info_system"
     | "info_video"

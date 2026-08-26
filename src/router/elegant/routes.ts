@@ -1672,6 +1672,35 @@ export const generatedRoutes: GeneratedRoute[] = [
     },
     children: [
       {
+        name: 'info_article',
+        path: '/info/article',
+        component: 'view.info_article',
+        meta: {
+          title: 'info_article',
+          i18nKey: 'route.info_article'
+        },
+        children: [
+          {
+            name: 'info_article_detail',
+            path: '/info/article/detail',
+            component: 'view.info_article_detail',
+            meta: {
+              title: 'info_article_detail',
+              i18nKey: 'route.info_article_detail'
+            }
+          },
+          {
+            name: 'info_article_editor',
+            path: '/info/article/editor',
+            component: 'view.info_article_editor',
+            meta: {
+              title: 'info_article_editor',
+              i18nKey: 'route.info_article_editor'
+            }
+          }
+        ]
+      },
+      {
         name: 'info_my',
         path: '/info/my',
         component: 'view.info_my',
@@ -1687,7 +1716,18 @@ export const generatedRoutes: GeneratedRoute[] = [
         meta: {
           title: 'info_special',
           i18nKey: 'route.info_special'
-        }
+        },
+        children: [
+          {
+            name: 'info_special_detail',
+            path: '/info/special/detail',
+            component: 'view.info_special_detail',
+            meta: {
+              title: 'info_special_detail',
+              i18nKey: 'route.info_special_detail'
+            }
+          }
+        ]
       },
       {
         name: 'info_system',

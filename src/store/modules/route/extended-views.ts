@@ -361,9 +361,9 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   // 其中 info_system/info_my/info_special/info_video 已被 elegant 自动扫描写进 imports.ts；
   // 以下三个 view key（详情/编辑/专题详情）由文件/参数路由触发，手工登记避免
   // transform 抛 "View component not found" 导致整条路由被丢弃（同 20260809 修复逻辑）。
-  'info_article_detail': () => import('@/views/info/article/detail.vue'),
-  'info_article_editor': () => import('@/views/info/article/editor.vue'),
-  'info_special_detail': () => import('@/views/info/special/detail.vue'),
+  'info_article_detail': () => import('@/views/info/article/detail/index.vue'),
+  'info_article_editor': () => import('@/views/info/article/editor/index.vue'),
+  'info_special_detail': () => import('@/views/info/special/detail/index.vue'),
 
   // === 20260825-项目详情V2（全功能模块：26个标签页） ===
   'project_detail_v2': () => import('@/views/_business/project/project/detail-v2/index.vue')
