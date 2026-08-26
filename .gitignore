@@ -49,6 +49,10 @@ Thumbs.db
 personal-setting-*.png
 missing_tests.txt
 dev-restart.*
+_tmp_*
+
+# SVN 本地备份元数据（2026-08-26 项目内新建 SVN 工作副本，勿入 git）
+.svn/
 
 doc
 docs
