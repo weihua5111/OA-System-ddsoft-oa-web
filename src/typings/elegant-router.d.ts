@@ -183,9 +183,6 @@ declare module "@elegant-router/types" {
     "hhy_hhy_pcim": "/hhy/hhy/pcim";
     "hhy_hhy_processmarket": "/hhy/hhy/processmarket";
     "hhy_hhy_reporting": "/hhy/hhy/reporting";
-    "home": "/home";
-    "home_home": "/home/home";
-    "home_home_m": "/home/home/m";
     "icon": "/icon";
     "icon-generator": "/icon-generator";
     "iframe-page": "/iframe-page/:url";
@@ -472,7 +469,6 @@ declare module "@elegant-router/types" {
     | "form-template"
     | "formdesign"
     | "hhy"
-    | "home"
     | "icon"
     | "icon-generator"
     | "iframe-page"
@@ -742,7 +738,6 @@ declare module "@elegant-router/types" {
     | "bidding"
     | "demo_demo_m_demo"
     | "demo_demo_m_tree"
-    | "home_home_m"
     | "menu-admin_home"
     | "menu-admin_group-app-center2"
     | "menu-admin"

@@ -217,7 +217,6 @@ export const views: Record<LastLevelRouteKey, RouteComponent | (() => Promise<Ro
   bidding: () => import("@/views/_common/bidding/index.vue"),
   demo_demo_m_demo: () => import("@/views/_common/demo/demo_m/demo/index.vue"),
   demo_demo_m_tree: () => import("@/views/_common/demo/demo_m/tree/index.vue"),
-  home_home_m: () => import("@/views/_common/home/home_m/index.vue"),
   "menu-admin_home": () => import("@/views/_common/menu-admin/Home/index.vue"),
   "menu-admin_group-app-center2": () => import("@/views/_common/menu-admin/group-app-center2/index.vue"),
   "menu-admin": () => import("@/views/_common/menu-admin/index.vue"),

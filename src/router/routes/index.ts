@@ -1225,10 +1225,10 @@ const dynamicConstantRoutes: ElegantRoute[] = [
   {
     name: 'home',
     path: '/home',
-    component: 'layout.blank$view.wecom',
+    component: 'layout.base$view.wecom_workbench',
     meta: {
-      title: 'wecom',
-      i18nKey: 'route.wecom',
+      title: 'wecom_workbench',
+      i18nKey: 'route.wecom_workbench',
       icon: 'mdi:monitor-dashboard',
       order: -1,
       hideInMenu: true

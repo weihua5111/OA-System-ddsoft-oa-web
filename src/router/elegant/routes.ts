@@ -1531,36 +1531,6 @@ export const generatedRoutes: GeneratedRoute[] = [
     ]
   },
   {
-    name: 'home',
-    path: '/home',
-    component: 'layout.base',
-    meta: {
-      title: 'home',
-      i18nKey: 'route.home'
-    },
-    children: [
-      {
-        name: 'home_home',
-        path: '/home/home',
-        meta: {
-          title: 'home_home',
-          i18nKey: 'route.home_home'
-        },
-        children: [
-          {
-            name: 'home_home_m',
-            path: '/home/home/m',
-            component: 'view.home_home_m',
-            meta: {
-              title: 'home_home_m',
-              i18nKey: 'route.home_home_m'
-            }
-          }
-        ]
-      }
-    ]
-  },
-  {
     name: 'icon',
     path: '/icon',
     component: 'layout.base$view.icon',

@@ -719,7 +719,6 @@ const local: App.I18n.Schema = {
     workflow_workflow_step_settings: '步骤设置',
     workflow_workflow_work_name_expression: '工作名称表达式',
     // Home
-    home_home: '首页',
     // Demo
     demo_demo_m: '示例管理',
     demo_demo_m_demo: '示例详情',
