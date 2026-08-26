@@ -102,6 +102,8 @@ export interface InfoArticle {
   likeCount?: number;
   /** 评论数 */
   commentCount?: number;
+  /** 收藏数（后端 info_article_detail 当前未直返，详情页用 toggle 接口回填） */
+  collectCount?: number;
   /** 分享数 */
   shareCount?: number;
   /** 置顶标志：0否 1是 */
@@ -158,6 +160,69 @@ export interface InfoArticle {
   likeFlag?: string;
   /** 当前用户是否已收藏（详情接口返回） */
   collectionFlag?: string;
+  // ========== 20260826-对齐旧 cms_article 字段（前端透传后端 VO 即可） ==========
+  /** 外部链接（外链文章，填了则直接跳转而非展示正文） */
+  link?: string;
+  /** 标题颜色（red/green/blue/yellow/orange 或 hex） */
+  color?: string;
+  /** 封面图URL（独立于正文内 img） */
+  image?: string;
+  /** SEO 关键字（逗号分隔） */
+  keywords?: string;
+  /** 描述/摘要（SEO + 列表预览） */
+  description?: string;
+  /** 权重（越大越靠前，配合 weightDate 期限） */
+  weight?: number;
+  /** 权重期限（超过后 weight 失效） */
+  weightDate?: string;
+  /** 点击数（与 readCount 同义，保留旧字段名） */
+  hits?: number;
+  /** 推荐位（多选逗号分隔：1首页焦点图 2栏目推荐） */
+  posid?: string;
+  /** 自定义内容视图（模板路径） */
+  customContentView?: string;
+  /** 视图参数（JSON，配合 customContentView） */
+  viewConfig?: string;
+  /** 生效开始时间（NULL 立即生效） */
+  beginDate?: string;
+  /** 生效结束时间（NULL 长期有效） */
+  endDate?: string;
+  // ========== 20260826-对齐旧 article_info 字段（按发布文章图 1:1 还原） ==========
+  /** 封面类型（none/attach/big/three/cover_big/title_h/comment_open/comment_close） */
+  coverType?: string;
+  /** 标签（JSON 数组：[{id,name}]） */
+  tags?: string;
+  /** 置顶滚动（0否 1是） */
+  isSticky?: string;
+  /** 选择应用（JSON 数组） */
+  appList?: string;
+  /** 应用样式（square方样式/circle圆样式/...） */
+  appType?: string;
+  /** 活动标志（0否 1是） */
+  activityFlag?: string;
+  /** 发布范围（public/dept/role/user） */
+  releaseScope?: string;
+  /** 封面背景类型（1颜色 2图片） */
+  coverBgType?: string;
+  /** 封面背景颜色（hex） */
+  coverBgColor?: string;
+  /** 封面背景图片URL */
+  coverBgImage?: string;
+  /** 关联文章ID（专题聚合用） */
+  selectArticle?: string;
+  /** 附件列表（JSON 数组：[{name,url,size,type}]） */
+  files?: string;
+  // ========== 活动/视频详情字段 ==========
+  activityName?: string;
+  activityLocation?: string;
+  activityStart?: string;
+  activityEnd?: string;
+  activityReward?: string;
+  activityMaxJoin?: number;
+  activityJoinDeadline?: string;
+  videoCover?: string;
+  videoDuration?: number;
+  videoIntro?: string;
 }
 
 /** 文章查询参数（对应后端 InfoArticleQueryDTO） */
@@ -228,6 +293,79 @@ export interface InfoArticleSave {
   showCompanyDept?: string;
   /** 可见角色白名单 */
   showCompanyRole?: string;
+  // ========== 20260826-对齐旧 cms_article 字段（发布表单提交） ==========
+  /** 外部链接 */
+  link?: string;
+  /** 标题颜色 */
+  color?: string;
+  /** 封面图URL */
+  image?: string;
+  /** SEO 关键字 */
+  keywords?: string;
+  /** 描述/摘要 */
+  description?: string;
+  /** 权重 */
+  weight?: number;
+  /** 权重期限（ISO 字符串） */
+  weightDate?: string;
+  /** 点击数 */
+  hits?: number;
+  /** 推荐位（逗号分隔） */
+  posid?: string;
+  /** 自定义内容视图 */
+  customContentView?: string;
+  /** 视图参数（JSON） */
+  viewConfig?: string;
+  /** 生效开始时间 */
+  beginDate?: string;
+  /** 生效结束时间 */
+  endDate?: string;
+  // ========== 20260826-对齐旧 article_info 字段（发布表单提交） ==========
+  /** 封面类型 */
+  coverType?: string;
+  /** 标签（JSON） */
+  tags?: string;
+  /** 置顶滚动 */
+  isSticky?: string;
+  /** 选择应用（JSON） */
+  appList?: string;
+  /** 应用样式 */
+  appType?: string;
+  /** 活动标志 */
+  activityFlag?: string;
+  /** 发布范围 */
+  releaseScope?: string;
+  /** 封面背景类型 */
+  coverBgType?: string;
+  /** 封面背景颜色 */
+  coverBgColor?: string;
+  /** 封面背景图片URL */
+  coverBgImage?: string;
+  /** 关联文章ID */
+  selectArticle?: string;
+  /** 附件列表（JSON） */
+  files?: string;
+  // ========== 20260826-活动/视频联动字段 ==========
+  /** 活动名称（启用活动时必填） */
+  activityName?: string;
+  /** 活动地点 */
+  activityLocation?: string;
+  /** 活动开始时间 */
+  activityStart?: string;
+  /** 活动结束时间 */
+  activityEnd?: string;
+  /** 活动奖励 */
+  activityReward?: string;
+  /** 最多参与人数（0=不限） */
+  activityMaxJoin?: number;
+  /** 活动报名截止时间 */
+  activityJoinDeadline?: string;
+  /** 视频封面图URL */
+  videoCover?: string;
+  /** 视频时长（秒） */
+  videoDuration?: number;
+  /** 视频简介 */
+  videoIntro?: string;
 }
 
 // ============================================================

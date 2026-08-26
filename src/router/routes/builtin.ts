@@ -430,6 +430,31 @@ const builtinRoutes: CustomRoute[] = [
   SVC_FORMDESIGN_ROUTE,
   SVC_LOGIN_SETTINGS_ROUTE,
   SVC_LOGIN_EDITOR_ROUTE,
+  // ============================================================
+  // 20260826-旧端入口兼容路由：避免历史菜单链接点击 404
+  // - /dangzheng（旧版党员门户首页）→ /info/system
+  // - /infoSpecialDetail（旧版图文专题）→ /info/special
+  // - /twoinfoSpecialDetail（旧版列表型专题）→ /info/special
+  // 旧版 /article/:infoId 由信息详情页 route.query.id 兼容，路由层不再维护
+  // ============================================================
+  {
+    name: 'legacy-dangzheng',
+    path: '/dangzheng',
+    redirect: '/info/system',
+    meta: { title: 'legacy-dangzheng', constant: true, hideInMenu: true }
+  },
+  {
+    name: 'legacy-info-special-detail',
+    path: '/infoSpecialDetail',
+    redirect: '/info/special',
+    meta: { title: 'legacy-info-special-detail', constant: true, hideInMenu: true }
+  },
+  {
+    name: 'legacy-twoinfo-special-detail',
+    path: '/twoinfoSpecialDetail',
+    redirect: '/info/special',
+    meta: { title: 'legacy-twoinfo-special-detail', constant: true, hideInMenu: true }
+  },
   NOT_FOUND_ROUTE,
   NO_PERMISSION_ROUTE
 ];

@@ -3,19 +3,36 @@
  * 信息平台 - 文章发布/编辑页
  * 路由：/info/article/editor（新增）、/info/article/editor/:id（编辑）
  * 功能：标题 + 栏目/分类联动 + 富文本正文 + 视频（在线地址/本地上传）+
- *       轮播/审核开关 + 可见范围白名单；有 id 走更新，无 id 走发布
+ *       轮播/审核开关 + 可见范围白名单 + 14 项 CMS 兼容字段（外链/封面/颜色/SEO/权重/推荐位/生效期/自定义视图）；
+ *       有 id 走更新，无 id 走发布
  */
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, watch, nextTick } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
   NForm, NFormItem, NInput, NSelect, NInputNumber, NButton,
-  NCheckbox, NRadioGroup, NRadio, NSpin, NUpload, NIcon, NAlert
+  NCheckbox, NCheckboxGroup, NRadioGroup, NRadio, NSpin, NUpload, NIcon, NAlert,
+  NDatePicker, NTag, NAvatar, NSpace, NModal, NList, NListItem,
+  NColorPicker, NGrid, NGridItem, NCard, NDivider, NTabs, NTabPane
 } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
 import Ckeditor from '@/components/Ckeditor.vue';
-import { fetchInfoArticleDetail, saveInfoArticlePublish, saveInfoArticleUpdate } from '@/service/api/info/article';
+import {
+  fetchInfoArticleDetail,
+  fetchInfoArticlePage,
+  saveInfoArticlePublish,
+  saveInfoArticleUpdate
+} from '@/service/api/info/article';
 import { fetchInfoColumnTree, fetchInfoClassOptions } from '@/service/api/info/column';
 import { uploadFile } from '@/service/api/system/personal-setting';
+import { fetchGetMenuTreeSelect } from '@/service/api/system/menu';
+import {
+  AppSelectorModal,
+  ArticleSelectorModal,
+  UserSelectorModal,
+  DeptSelectorModal,
+  RoleSelectorModal
+} from '@/components/selector';
+import type { AppItem, ArticleItem } from '@/components/selector';
 import type { InfoColumn, InfoClass, InfoArticleSave } from '@/service/api/info/types';
 import { resolveMediaUrl } from '@/utils/info';
 
@@ -48,14 +65,45 @@ const form = ref<InfoArticleSave>({
   needAudit: '1',
   showCompanyUser: '',
   showCompanyDept: '',
-  showCompanyRole: ''
+  showCompanyRole: '',
+  // 20260826-对齐旧 cms_article 字段默认值
+  link: '',
+  color: '',
+  image: '',
+  keywords: '',
+  description: '',
+  weight: 0,
+  weightDate: '',
+  hits: 0,
+  posid: '',
+  customContentView: '',
+  viewConfig: '',
+  beginDate: '',
+  endDate: '',
+  // 20260826 新增联动字段
+  activityName: '',
+  activityLocation: '',
+  activityStart: '',
+  activityEnd: '',
+  activityReward: '',
+  activityMaxJoin: 0,
+  activityJoinDeadline: '',
+  videoCover: '',
+  videoDuration: 0,
+  videoIntro: ''
 });
 
-/** 可见范围模式：0=公开 1=白名单（与旧系统 showCompany* 配合） */
-const visibleMode = ref('0');
+/** 推荐位多选（与旧 cms_article.posid 一致：1首页焦点图 2栏目页文章推荐） */
+const posidOptions = [
+  { label: '1 - 首页焦点图', value: '1' },
+  { label: '2 - 栏目页文章推荐', value: '2' }
+];
 
-/** 视频来源类型：''无 video=本地上传 url=在线地址 */
-const videoType = ref('');
+/** posid 双向同步：选中数组 ↔ 逗号分隔字符串 */
+const posidArray = computed<string[]>({
+  get: () => (form.value.posid ? form.value.posid.split(',').filter(Boolean) : []),
+  set: (v: string[]) => { form.value.posid = v.join(','); }
+});
 
 /** 当前栏目下可选分类 */
 const currentClasses = computed(() =>
@@ -64,6 +112,222 @@ const currentClasses = computed(() =>
 
 /** 本地上传的视频预览地址 */
 const videoPreview = computed(() => resolveMediaUrl(form.value.videoUrl || ''));
+
+/** 本地上传的封面图预览 */
+const imagePreview = computed(() => resolveMediaUrl(form.value.image || ''));
+
+// ========== 20260826-基础设置卡片状态（图布局 12 字段配套） ==========
+
+/** 标签 inline 输入：点 +新标签 出输入框，回车提交 */
+const tagInputVisible = ref(false);
+const tagInputValue = ref('');
+
+/** 标签列表（与 form.tags JSON 双向同步） */
+interface TagItem { id: string; name: string }
+const tagList = ref<TagItem[]>([]);
+
+/** 显示标签输入框 */
+function onAddTag() {
+  tagInputVisible.value = true;
+}
+
+/** 标签提交（回车或失焦） */
+function onTagInputConfirm() {
+  const v = tagInputValue.value.trim();
+  if (v && !tagList.value.some(t => t.name === v)) {
+    tagList.value.push({ id: `tag-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, name: v });
+  }
+  tagInputVisible.value = false;
+  tagInputValue.value = '';
+}
+
+/** 标签输入框引用，用于自动聚焦 */
+const tagInputRef = ref<InstanceType<typeof NInput> | null>(null);
+watch(tagInputVisible, async (v) => {
+  if (v) {
+    await nextTick();
+    tagInputRef.value?.focus();
+  }
+});
+
+/** 可见人员/部门/角色选择器弹窗 */
+
+// ========== 联动逻辑 ==========
+
+/** 封面类型 → 是否需要封面图（仅"无图/评论审批/评论关闭"不需要） */
+const needCoverImage = computed(() =>
+  !['none', 'comment_open', 'comment_close'].includes(form.value.coverType)
+);
+
+/** 封面类型切换联动：无图自动清空封面图/封面背景 */
+watch(() => form.value.coverType, (v) => {
+  if (v === 'none') {
+    form.value.image = '';
+    form.value.coverBgColor = '';
+    form.value.coverBgImage = '';
+    form.value.coverBgType = '1';
+  }
+});
+
+/** 应用样式 → 选择应用列表的展示方式 */
+const appListVariant = computed<'grid' | 'row' | 'inline'>(() => {
+  if (form.value.appType === 'list') return 'row';
+  if (form.value.appType === 'circle') return 'inline';
+  return 'grid';
+});
+
+/** 附件列表（与 form.files JSON 双向同步） */
+interface AttachmentItem { name: string; url: string; size?: number; type?: string }
+const attachmentList = ref<AttachmentItem[]>([]);
+
+/** 当前管理员（从全局 userStore 读取） */
+const currentUserName = ref('');
+const currentUserPhoto = ref('');
+
+/** appList 双向同步：选中数组 ↔ JSON 字符串 */
+const appListArray = computed<string[]>({
+  get: () => {
+    if (!form.value.appList) return [];
+    try {
+      const parsed = JSON.parse(form.value.appList);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  },
+  set: (v: string[]) => { form.value.appList = JSON.stringify(v); }
+});
+
+/** 真实模块下拉（从菜单树拉，作为文章归属模块） */
+const moduleOptions = ref<Array<{ label: string; value: string }>>([]);
+
+/** 选中的应用（AppSelectorModal 用） */
+const selectedApps = ref<AppItem[]>([]);
+/** 关联文章 */
+const selectedArticles = ref<ArticleItem[]>([]);
+/** 可看人员/部门/角色（DeptSelectorModal / UserSelectorModal / RoleSelectorModal 用） */
+const selectedUsers = ref<Array<{ id: number; name: string; userName?: string }>>([]);
+const selectedDepts = ref<Array<{ id: number; name: string }>>([]);
+const selectedRoles = ref<Array<{ id: number; roleName?: string; name?: string }>>([]);
+
+/** 加载模块下拉 */
+async function loadModuleOptions() {
+  try {
+    const res: any = await fetchGetMenuTreeSelect();
+    // 后端可能返回 { data: [...] } 或直接 [...]
+    const list = res?.data || res || [];
+    moduleOptions.value = flattenMenuToOptions(list);
+  } catch {
+    // 静默失败，给演示值兜底
+    moduleOptions.value = [
+      { label: '信息系统', value: 'info' },
+      { label: '党建应用', value: 'party' },
+      { label: 'OA 办公', value: 'oa' },
+      { label: '学习中心', value: 'study' }
+    ];
+  }
+}
+
+/** 把菜单树压平成 [{label, value}]，按层级缩进 */
+function flattenMenuToOptions(list: any[], depth = 0): Array<{ label: string; value: string }> {
+  const out: Array<{ label: string; value: string }> = [];
+  for (const m of list) {
+    if (m.id === undefined || m.id === null) continue;
+    out.push({
+      label: '─'.repeat(depth) + (m.label || m.menuName || m.name || `模块${m.id}`),
+      value: String(m.id)
+    });
+    if (Array.isArray(m.children) && m.children.length) {
+      out.push(...flattenMenuToOptions(m.children, depth + 1));
+    }
+  }
+  return out;
+}
+
+/** 模态显隐 */
+const showAppSelector = ref(false);
+const showArticleSelector = ref(false);
+const showUserSelector = ref(false);
+const showDeptSelector = ref(false);
+const showRoleSelector = ref(false);
+
+/** 应用样式 */
+const appTypeOptions = [
+  { label: '方样式', value: 'square' },
+  { label: '圆样式', value: 'circle' },
+  { label: '列表样式', value: 'list' }
+];
+
+/** 发布范围 */
+const releaseScopeOptions = [
+  { label: '公开', value: 'public' },
+  { label: '部门', value: 'dept' },
+  { label: '角色', value: 'role' },
+  { label: '用户', value: 'user' }
+];
+
+/** 同步 JSON 字符串到本地列表（表单回填用） */
+function syncJsonToList<T>(json: string | undefined, target: Ref<T[]>, parse: (raw: any) => T) {
+  if (!json) { target.value = []; return; }
+  try {
+    const parsed = JSON.parse(json);
+    if (Array.isArray(parsed)) {
+      target.value = parsed.map(parse);
+    } else {
+      target.value = [];
+    }
+  } catch {
+    target.value = [];
+  }
+}
+
+/** 同步本地列表到 JSON 字符串（提交时用） */
+function syncListToJson<T>(list: T[], toJson: (item: T) => any) {
+  return JSON.stringify(list.map(toJson));
+}
+
+/** 标签：新增/删除（inline 输入 + 回车提交） */
+function onAddTag() {
+  tagInputVisible.value = true;
+}
+
+/** 封面背景图片上传 */
+async function handleCoverBgUpload({ file }: { file: UploadFileInfo }) {
+  const rawFile = file.file as File;
+  if (!rawFile) return;
+  try {
+    const uploaded = await uploadFile(rawFile, 'filemanager');
+    const fileInfo = Array.isArray(uploaded) ? uploaded[0] : uploaded;
+    const href = fileInfo?.fileHref || '';
+    if (href) {
+      form.value.coverBgImage = href;
+      window.$message.success('封面背景图上传成功');
+    }
+  } catch {
+    window.$message.error('封面背景图上传失败');
+  }
+}
+
+/** 附件上传 */
+async function handleAttachmentUpload({ file }: { file: UploadFileInfo }) {
+  const rawFile = file.file as File;
+  if (!rawFile) return;
+  try {
+    const uploaded = await uploadFile(rawFile, 'filemanager');
+    const fileInfo = Array.isArray(uploaded) ? uploaded[0] : uploaded;
+    if (fileInfo?.fileHref) {
+      attachmentList.value.push({
+        name: fileInfo.name || rawFile.name,
+        url: fileInfo.fileHref,
+        size: fileInfo.size || rawFile.size,
+        type: fileInfo.fileType || rawFile.type
+      });
+      window.$message.success('附件上传成功');
+    }
+  } catch {
+    window.$message.error('附件上传失败');
+  }
+}
 
 /** 加载栏目与分类选项 */
 async function loadOptions() {
@@ -101,10 +365,40 @@ async function loadArticle() {
       needAudit: detail.needAudit || '1',
       showCompanyUser: detail.showCompanyUser,
       showCompanyDept: detail.showCompanyDept,
-      showCompanyRole: detail.showCompanyRole
+      showCompanyRole: detail.showCompanyRole,
+      // 20260826-回填旧 cms_article 字段
+      link: detail.link || '',
+      color: detail.color || '',
+      image: detail.image || '',
+      keywords: detail.keywords || '',
+      description: detail.description || '',
+      weight: detail.weight ?? 0,
+      weightDate: detail.weightDate || '',
+      hits: detail.hits ?? 0,
+      posid: detail.posid || '',
+      customContentView: detail.customContentView || '',
+      viewConfig: detail.viewConfig || '',
+      beginDate: detail.beginDate || '',
+      endDate: detail.endDate || '',
+      // 20260826-回填 article_info 12 字段（按发布文章图 1:1 还原）
+      coverType: detail.coverType || 'none',
+      isSticky: detail.isSticky || '0',
+      appList: detail.appList || '',
+      appType: detail.appType || '',
+      activityFlag: detail.activityFlag || '0',
+      releaseScope: detail.releaseScope || 'public',
+      coverBgType: detail.coverBgType || '1',
+      coverBgColor: detail.coverBgColor || '',
+      coverBgImage: detail.coverBgImage || '',
+      selectArticle: detail.selectArticle || '',
+      files: detail.files || ''
     };
-    videoType.value = detail.videoType || '';
-    visibleMode.value = detail.showCompanyUser || detail.showCompanyDept || detail.showCompanyRole ? '1' : '0';
+    // JSON 字段同步到本地列表（UI 操作后回写 form）
+    syncJsonToList<TagItem>(detail.tags, tagList, (r) => ({ id: String(r.id || ''), name: String(r.name || r) }));
+    syncJsonToList<AttachmentItem>(detail.files, attachmentList, (r) => ({ name: String(r.name || ''), url: String(r.url || ''), size: r.size, type: r.type }));
+    // 当前管理员信息（取发布人）
+    currentUserName.value = detail.userName || '';
+    currentUserPhoto.value = detail.userPhoto || '';
   } catch (error) {
     console.error('文章回填失败', error);
     window.$message.error('文章加载失败');
@@ -123,11 +417,28 @@ async function handleVideoUpload({ file }: { file: UploadFileInfo }) {
     const href = fileInfo?.fileHref || '';
     if (href) {
       form.value.videoUrl = href;
-      form.value.videoType = videoType.value || 'local';
+      form.value.videoType = 'local';
       window.$message.success('视频上传成功');
     }
   } catch {
     window.$message.error('视频上传失败');
+  }
+}
+
+/** 本地上传封面图（用于旧 cms_article.image 字段，与正文内图片独立） */
+async function handleImageUpload({ file }: { file: UploadFileInfo }) {
+  const rawFile = file.file as File;
+  if (!rawFile) return;
+  try {
+    const uploaded = await uploadFile(rawFile, 'filemanager');
+    const fileInfo = Array.isArray(uploaded) ? uploaded[0] : uploaded;
+    const href = fileInfo?.fileHref || '';
+    if (href) {
+      form.value.image = href;
+      window.$message.success('封面图上传成功');
+    }
+  } catch {
+    window.$message.error('封面图上传失败');
   }
 }
 
@@ -145,28 +456,43 @@ async function handleSubmit() {
     window.$message.warning('请输入文章内容');
     return;
   }
-  if (videoType.value && !form.value.onlineVideo && !form.value.videoUrl) {
-    window.$message.warning('请填写在线视频地址或上传视频文件');
+  if (hasVideo.value && !form.value.videoUrl) {
+    window.$message.warning('请填写视频 URL 或上传视频文件');
     return;
   }
-  // 视频类型仅在启用视频时提交
+  // 视频字段清理：未启用视频时清空视频相关字段
   const payload: InfoArticleSave = {
     ...form.value,
-    videoType: videoType.value || '',
-    // 未选视频时清空视频相关字段
-    onlineVideo: videoType.value === 'url' ? form.value.onlineVideo : '',
-    videoUrl: videoType.value === 'local' ? form.value.videoUrl : ''
+    // 20260826-选择器选中的列表同步到 JSON
+    tags: syncListToJson<TagItem>(tagList.value, (t) => ({ id: t.id, name: t.name })),
+    showCompanyUser: selectedUsers.value.map(u => String(u.id)).join(','),
+    showCompanyDept: selectedDepts.value.map(d => String(d.id)).join(','),
+    showCompanyRole: selectedRoles.value.map(r => String(r.id)).join(','),
+    appList: syncListToJson<AppItem>(selectedApps.value, (a) => ({
+      id: a.id, name: a.appName, webIcon: a.webIcon, appName: a.appName
+    })),
+    files: syncListToJson<AttachmentItem>(attachmentList.value, (f) => ({ name: f.name, url: f.url, size: f.size, type: f.type })),
+    // 关联文章：取第一个，多选时也只落第一个 id（兼容旧字段）
+    selectArticle: selectedArticles.value[0] ? String(selectedArticles.value[0].id) : form.value.selectArticle
   };
   submitting.value = true;
   try {
+    let savedId = articleId.value;
     if (isEdit.value) {
       await saveInfoArticleUpdate(payload);
       window.$message.success('保存成功');
     } else {
-      await saveInfoArticlePublish(payload);
+      // 发布返回新文章 id（后端返回 { id, ... }），有 id 则直接跳详情页
+      const result = await saveInfoArticlePublish(payload) as any;
+      savedId = result?.id || result?.data?.id || savedId;
       window.$message.success('发布成功');
     }
-    router.push('/info/my');
+    // 优先跳详情页（用户能在落地页看到刚发布的文章），无 id 才回退到我的文章列表
+    if (savedId) {
+      router.push(`/info/article/detail?infoId=${savedId}`);
+    } else {
+      router.push('/info/my');
+    }
   } catch (error) {
     console.error('提交失败', error);
     window.$message.error('提交失败');
@@ -175,9 +501,82 @@ async function handleSubmit() {
   }
 }
 
+/** 手机预览：当前表单数据生成预览（占位，后续可对接后端预览服务或新开标签页渲染） */
+function onMobilePreview() {
+  if (!form.value.articleTitle.trim()) {
+    window.$message.warning('请先填写文章标题');
+    return;
+  }
+  // 占位：把当前表单 JSON 写入 sessionStorage，新窗口读取渲染
+  const previewData = {
+    title: form.value.articleTitle,
+    content: form.value.articleContent,    coverType: form.value.coverType,
+    image: form.value.image,
+    color: form.value.color,
+    author: currentUserName.value || '当前用户',
+    createTime: new Date().toISOString()
+  };
+  window.sessionStorage.setItem('info-article-preview', JSON.stringify(previewData));
+  window.open('/info/article/preview?from=editor', '_blank');
+  window.$message.info('已在新窗口打开预览');
+}
+
+// ========== 选择器/联动辅助方法 ==========
+
+/** 视频勾选状态（独立 ref，与 form.videoType 解耦） */
+const hasVideo = ref(false);
+
+/** 切换视频勾选 */
+function onVideoToggle(v: boolean) {
+  hasVideo.value = v;
+  form.value.videoType = v ? 'local' : '';
+}
+
+/** 栏目切换联动清空分类 */
+function onColumnChange() {
+  if (form.value.classId) {
+    form.value.classId = '';
+  }
+}
+
+/** 应用选择器确认 */
+function onAppConfirm(apps: AppItem[]) {
+  selectedApps.value = apps;
+  window.$message.success(`已选 ${apps.length} 个应用`);
+}
+
+/** 文章选择器确认 */
+function onArticleConfirm(articles: ArticleItem[]) {
+  selectedArticles.value = articles;
+  window.$message.success(`已选 ${articles.length} 篇文章`);
+}
+
+/** 移除已选项 */
+function removeSelectedApp(id: string | number) {
+  selectedApps.value = selectedApps.value.filter(a => String(a.id) !== String(id));
+}
+
+function removeSelectedArticle(id: string | number) {
+  selectedArticles.value = selectedArticles.value.filter(a => String(a.id) !== String(id));
+}
+
+function removeSelectedUser(id: number | string) {
+  selectedUsers.value = selectedUsers.value.filter(u => String(u.id) !== String(id));
+}
+
+function removeSelectedDept(id: number | string) {
+  selectedDepts.value = selectedDepts.value.filter(d => String(d.id) !== String(id));
+}
+
+function removeSelectedRole(id: number | string) {
+  selectedRoles.value = selectedRoles.value.filter(r => String(r.id) !== String(id));
+}
+
 onMounted(async () => {
-  await loadOptions();
+  await Promise.all([loadOptions(), loadModuleOptions()]);
   await loadArticle();
+  // 编辑回填时同步 hasVideo
+  if (form.value.videoType) hasVideo.value = true;
 });
 </script>
 
@@ -185,120 +584,655 @@ onMounted(async () => {
   <div class="editor-page">
     <n-spin :show="loading">
       <div class="editor-card">
-        <div class="editor-title">{{ isEdit ? '编辑文章' : '发布文章' }}</div>
-        <n-form label-placement="top" size="large">
-          <n-form-item label="文章标题" required>
-            <n-input
-              v-model:value="form.articleTitle"
-              placeholder="请输入文章标题"
-              maxlength="200"
-              show-count
+        <header class="editor-header">
+          <h1 class="editor-title">{{ isEdit ? '编辑文章' : '发布文章' }}</h1>
+          <div class="admin-info">
+            <n-avatar round size="small" :src="resolveMediaUrl(currentUserPhoto || '')" />
+            <span class="admin-name">{{ currentUserName || '当前用户' }}</span>
+            <n-tag size="small" type="info">管理员</n-tag>
+          </div>
+        </header>
+
+        <n-form label-placement="top" size="medium" :show-feedback="false">
+          <!-- ============ 卡片 1：封面与归属 ============ -->
+          <n-card title="封面与归属" size="small" class="section-card">
+            <n-grid :cols="24" :x-gap="16" :y-gap="12" responsive="screen">
+              <!-- 封面类型 -->
+              <n-grid-item :span="24">
+                <n-form-item label="封面类型">
+                  <n-radio-group v-model:value="form.coverType">
+                    <n-radio value="none">无图</n-radio>
+                    <n-radio value="attach">附图</n-radio>
+                    <n-radio value="big">大图</n-radio>
+                    <n-radio value="three">三图</n-radio>
+                    <n-radio value="cover_big">封面大图</n-radio>
+                    <n-radio value="title_h">标题横图</n-radio>
+                    <n-radio value="comment_open">评论审批</n-radio>
+                    <n-radio value="comment_close">评论关闭</n-radio>
+                  </n-radio-group>
+                  <div v-if="needCoverImage && !form.image" class="field-hint">
+                    当前封面类型需要上传封面图（见下方"封面图"字段）
+                  </div>
+                </n-form-item>
+              </n-grid-item>
+
+              <!-- 模块 / 栏目 / 分类 -->
+              <n-grid-item :span="8">
+                <n-form-item label="所属模块">
+                  <n-select
+                    v-model:value="form.moduleId"
+                    placeholder="选择模块"
+                    :options="moduleOptions"
+                    clearable
+                  />
+                </n-form-item>
+              </n-grid-item>
+              <n-grid-item :span="8">
+                <n-form-item label="栏目" required>
+                  <n-select
+                    v-model:value="form.columnId"
+                    placeholder="选择栏目"
+                    :options="columnList.map(c => ({ label: c.name, value: c.id }))"
+                    clearable
+                    @update:value="onColumnChange"
+                  />
+                </n-form-item>
+              </n-grid-item>
+              <n-grid-item :span="8">
+                <n-form-item label="分类">
+                  <n-select
+                    v-model:value="form.classId"
+                    placeholder="选择分类"
+                    :options="currentClasses.map(c => ({ label: c.name, value: c.id }))"
+                    clearable
+                  />
+                </n-form-item>
+              </n-grid-item>
+
+              <!-- 标签 inline 输入 -->
+              <n-grid-item :span="24">
+                <n-form-item label="标签">
+                  <n-space :wrap-item="true" align="center">
+                    <n-tag
+                      v-for="(t, i) in tagList"
+                      :key="t.id"
+                      closable
+                      type="info"
+                      @close="tagList.splice(tagList.indexOf(t), 1)"
+                    >
+                      {{ t.name }}
+                    </n-tag>
+                    <n-input
+                      v-if="tagInputVisible"
+                      ref="tagInputRef"
+                      v-model:value="tagInputValue"
+                      placeholder="新标签 回车提交"
+                      size="small"
+                      style="width: 160px"
+                      @blur="onTagInputConfirm"
+                      @keyup.enter="onTagInputConfirm"
+                    />
+                    <n-button v-else size="small" dashed @click="onAddTag">
+                      + 新标签
+                    </n-button>
+                  </n-space>
+                </n-form-item>
+              </n-grid-item>
+            </n-grid>
+          </n-card>
+
+          <!-- ============ 卡片 2：标题与正文 ============ -->
+          <n-card title="标题与正文" size="small" class="section-card">
+            <n-form-item label="文章标题" required>
+              <n-input
+                v-model:value="form.articleTitle"
+                placeholder="请输入文章标题"
+                maxlength="200"
+                show-count
+              />
+            </n-form-item>
+            <n-form-item label="正文内容" required>
+              <Ckeditor v-model="form.articleContent" placeholder="请输入文章正文" />
+            </n-form-item>
+
+            <!-- 标题颜色用颜色选择器 -->
+            <n-grid :cols="3" :x-gap="16">
+              <n-grid-item>
+                <n-form-item label="标题颜色">
+                  <n-color-picker
+                    v-model:value="form.color"
+                    :show-alpha="false"
+                    :modes="['hex', 'rgb', 'hsl']"
+                    placeholder="默认黑色"
+                    clearable
+                    style="width: 100%"
+                  />
+                </n-form-item>
+              </n-grid-item>
+              <n-grid-item>
+                <n-form-item label="封面图">
+                  <n-input v-model:value="form.image" placeholder="图片URL" />
+                </n-form-item>
+              </n-grid-item>
+              <n-grid-item>
+                <n-form-item label="上传封面图">
+                  <n-upload :show-file-list="false" accept="image/*" :custom-request="handleImageUpload">
+                    <n-button>选择图片</n-button>
+                  </n-upload>
+                </n-form-item>
+              </n-grid-item>
+            </n-grid>
+
+            <n-image
+              v-if="imagePreview"
+              :src="imagePreview"
+              width="180"
+              style="margin-top: 8px; border-radius: 4px"
+              preview-disabled
             />
-          </n-form-item>
+          </n-card>
 
-          <n-form-item label="栏目/分类">
-            <div class="column-row">
-              <n-select
-                v-model:value="form.columnId"
-                placeholder="选择栏目"
-                :options="columnList.map(c => ({ label: c.name, value: c.id }))"
-                clearable
-                style="width: 240px"
-              />
-              <n-select
-                v-model:value="form.classId"
-                placeholder="选择分类（可选）"
-                :options="currentClasses.map(c => ({ label: c.name, value: c.id }))"
-                clearable
-                style="width: 240px"
-              />
-            </div>
-          </n-form-item>
+          <!-- ============ 卡片 3：扩展设置（外链 / SEO / 推荐位）============ -->
+          <n-card title="扩展设置" size="small" class="section-card">
+            <n-grid :cols="2" :x-gap="16" :y-gap="12">
+              <n-grid-item>
+                <n-form-item label="外部链接">
+                  <n-input v-model:value="form.link" placeholder="https:// 优先级最高" clearable />
+                  <n-alert v-if="form.link" type="warning" :show-icon="false" style="margin-top: 6px">
+                    外部链接优先级最高
+                  </n-alert>
+                </n-form-item>
+              </n-grid-item>
+              <n-grid-item>
+                <n-form-item label="SEO 关键字">
+                  <n-input v-model:value="form.keywords" placeholder="多个用逗号分隔" maxlength="255" show-count />
+                </n-form-item>
+              </n-grid-item>
+              <n-grid-item :span="2">
+                <n-form-item label="描述/摘要">
+                  <n-input
+                    v-model:value="form.description"
+                    type="textarea"
+                    placeholder="用于 SEO 摘要与列表预览"
+                    :autosize="{ minRows: 2, maxRows: 4 }"
+                    maxlength="500"
+                    show-count
+                  />
+                </n-form-item>
+              </n-grid-item>
+              <n-grid-item :span="2">
+                <n-form-item label="推荐位">
+                  <n-checkbox-group v-model:value="posidArray">
+                    <n-space>
+                      <n-checkbox v-for="opt in posidOptions" :key="opt.value" :value="opt.value">
+                        {{ opt.label }}
+                      </n-checkbox>
+                    </n-space>
+                  </n-checkbox-group>
+                </n-form-item>
+              </n-grid-item>
+            </n-grid>
+          </n-card>
 
-          <n-form-item label="正文内容" required>
-            <Ckeditor v-model="form.articleContent" placeholder="请输入文章正文" />
-          </n-form-item>
+          <!-- ============ 卡片 4：置顶 / 应用 / 活动 / 视频 ============ -->
+          <n-card title="展示 & 互动" size="small" class="section-card">
+            <n-grid :cols="24" :x-gap="16" :y-gap="12">
+              <n-grid-item :span="6">
+                <n-form-item label="置顶滚动">
+                  <n-checkbox v-model:checked="form.isSticky" :checked-value="'1'" :unchecked-value="'0'">
+                    启用
+                  </n-checkbox>
+                </n-form-item>
+              </n-grid-item>
+              <n-grid-item :span="9">
+                <n-form-item label="选择应用">
+                  <n-button size="small" type="primary" ghost @click="showAppSelector = true">
+                    {{ selectedApps.length > 0 ? `已选 ${selectedApps.length} 个` : '选择应用' }}
+                  </n-button>
+                </n-form-item>
+              </n-grid-item>
+              <n-grid-item :span="9">
+                <n-form-item label="应用样式">
+                  <n-select
+                    v-model:value="form.appType"
+                    :options="appTypeOptions"
+                    placeholder="选择展示样式"
+                    clearable
+                  />
+                </n-form-item>
+              </n-grid-item>
 
-          <n-form-item label="视频">
-            <n-radio-group v-model:value="videoType">
-              <n-radio value="">无视频</n-radio>
-              <n-radio value="url">在线视频地址</n-radio>
-              <n-radio value="local">上传视频文件</n-radio>
-            </n-radio-group>
-          </n-form-item>
+              <!-- 已选应用展示 -->
+              <n-grid-item v-if="selectedApps.length > 0" :span="24">
+                <n-form-item>
+                  <n-space :wrap-item="true">
+                    <n-tag
+                      v-for="app in selectedApps"
+                      :key="String(app.id)"
+                      closable
+                      type="success"
+                      @close="removeSelectedApp(app.id)"
+                    >
+                      {{ app.appName }}
+                    </n-tag>
+                  </n-space>
+                </n-form-item>
+              </n-grid-item>
 
-          <n-form-item v-if="videoType === 'url'" label="在线视频地址">
-            <n-input v-model:value="form.onlineVideo" placeholder="https://..." />
-          </n-form-item>
+              <!-- 活动联动 -->
+              <n-grid-item :span="24">
+                <n-form-item>
+                  <n-checkbox v-model:checked="form.activityFlag" :checked-value="'1'" :unchecked-value="'0'">
+                    启用活动
+                  </n-checkbox>
+                  <span v-if="form.activityFlag === '1'" class="field-hint">
+                    勾选后下方展开活动表单
+                  </span>
+                </n-form-item>
+              </n-grid-item>
 
-          <n-form-item v-if="videoType === 'local'" label="视频文件">
-            <n-upload :show-file-list="false" accept="video/*" :custom-request="handleVideoUpload">
-              <n-button>选择视频文件</n-button>
-            </n-upload>
-            <video v-if="videoPreview" :src="videoPreview" controls class="video-preview" />
-          </n-form-item>
+              <template v-if="form.activityFlag === '1'">
+                <n-grid-item :span="8">
+                  <n-form-item label="活动名称">
+                    <n-input v-model:value="form.activityName" placeholder="例：党员座谈" />
+                  </n-form-item>
+                </n-grid-item>
+                <n-grid-item :span="8">
+                  <n-form-item label="活动地点">
+                    <n-input v-model:value="form.activityLocation" placeholder="例：党员活动室" />
+                  </n-form-item>
+                </n-grid-item>
+                <n-grid-item :span="8">
+                  <n-form-item label="活动奖励">
+                    <n-input v-model:value="form.activityReward" placeholder="例：积分+10" />
+                  </n-form-item>
+                </n-grid-item>
+                <n-grid-item :span="8">
+                  <n-form-item label="活动开始时间">
+                    <n-date-picker
+                      v-model:formatted-value="form.activityStart"
+                      value-format="yyyy-MM-dd HH:mm:ss"
+                      type="datetime"
+                      placeholder="开始时间"
+                      clearable
+                      style="width: 100%"
+                    />
+                  </n-form-item>
+                </n-grid-item>
+                <n-grid-item :span="8">
+                  <n-form-item label="活动结束时间">
+                    <n-date-picker
+                      v-model:formatted-value="form.activityEnd"
+                      value-format="yyyy-MM-dd HH:mm:ss"
+                      type="datetime"
+                      placeholder="结束时间"
+                      clearable
+                      style="width: 100%"
+                    />
+                  </n-form-item>
+                </n-grid-item>
+                <n-grid-item :span="8">
+                  <n-form-item label="报名截止">
+                    <n-date-picker
+                      v-model:formatted-value="form.activityJoinDeadline"
+                      value-format="yyyy-MM-dd HH:mm:ss"
+                      type="datetime"
+                      placeholder="报名截止"
+                      clearable
+                      style="width: 100%"
+                    />
+                  </n-form-item>
+                </n-grid-item>
+                <n-grid-item :span="8">
+                  <n-form-item label="最多参与人数">
+                    <n-input-number
+                      v-model:value="form.activityMaxJoin"
+                      :min="0"
+                      :max="9999"
+                      placeholder="0=不限"
+                      style="width: 100%"
+                    />
+                  </n-form-item>
+                </n-grid-item>
+              </template>
 
-          <n-form-item label="展示设置">
-            <n-checkbox v-model:checked="form.bannerFlag" :checked-value="'1'" :unchecked-value="'0'">
-              首页轮播推荐
-            </n-checkbox>
-          </n-form-item>
+              <!-- 视频联动 -->
+              <n-grid-item :span="24">
+                <n-form-item>
+                  <n-checkbox v-model:checked="hasVideo" @update:checked="onVideoToggle">
+                    启用视频
+                  </n-checkbox>
+                </n-form-item>
+              </n-grid-item>
+              <template v-if="hasVideo">
+                <n-grid-item :span="12">
+                  <n-form-item label="视频 URL（在线或上传后回填）">
+                    <n-input v-model:value="form.videoUrl" placeholder="https://..." />
+                  </n-form-item>
+                </n-grid-item>
+                <n-grid-item :span="6">
+                  <n-form-item label="上传视频">
+                    <n-upload :show-file-list="false" accept="video/*" :custom-request="handleVideoUpload">
+                      <n-button>选择视频文件</n-button>
+                    </n-upload>
+                  </n-form-item>
+                </n-grid-item>
+                <n-grid-item :span="6">
+                  <n-form-item label="视频时长（秒）">
+                    <n-input-number v-model:value="form.videoDuration" :min="0" :max="99999" style="width: 100%" />
+                  </n-form-item>
+                </n-grid-item>
+                <n-grid-item :span="12">
+                  <n-form-item label="视频封面">
+                    <n-input v-model:value="form.videoCover" placeholder="封面图URL" />
+                  </n-form-item>
+                </n-grid-item>
+                <n-grid-item :span="12">
+                  <n-form-item label="视频简介">
+                    <n-input v-model:value="form.videoIntro" placeholder="用于视频卡片展示" maxlength="200" show-count />
+                  </n-form-item>
+                </n-grid-item>
+                <n-grid-item v-if="videoPreview" :span="24">
+                  <video :src="videoPreview" controls style="max-width: 360px; max-height: 200px; border-radius: 4px" />
+                </n-grid-item>
+              </template>
+            </n-grid>
+          </n-card>
 
-          <n-form-item label="需要审核">
-            <n-radio-group v-model:value="form.needAudit">
-              <n-radio value="1">需要审核</n-radio>
-              <n-radio value="0">免审核</n-radio>
-            </n-radio-group>
-          </n-form-item>
+          <!-- ============ 卡片 5：发布范围与权限 ============ -->
+          <n-card title="发布范围与权限" size="small" class="section-card">
+            <n-grid :cols="24" :x-gap="16" :y-gap="12">
+              <n-grid-item :span="6">
+                <n-form-item label="需要审核">
+                  <n-radio-group v-model:value="form.needAudit">
+                    <n-radio value="1">需要</n-radio>
+                    <n-radio value="0">免审</n-radio>
+                  </n-radio-group>
+                </n-form-item>
+              </n-grid-item>
+              <n-grid-item :span="6">
+                <n-form-item label="首页轮播">
+                  <n-checkbox v-model:checked="form.bannerFlag" :checked-value="'1'" :unchecked-value="'0'">
+                    推荐到轮播
+                  </n-checkbox>
+                </n-form-item>
+              </n-grid-item>
+              <n-grid-item :span="6">
+                <n-form-item label="权重">
+                  <n-input-number v-model:value="form.weight" :min="0" :max="9999" style="width: 100%" />
+                </n-form-item>
+              </n-grid-item>
+              <n-grid-item :span="6">
+                <n-form-item label="权重期限">
+                  <n-date-picker
+                    v-model:formatted-value="form.weightDate"
+                    value-format="yyyy-MM-dd HH:mm:ss"
+                    type="datetime"
+                    placeholder="自动失效时间"
+                    clearable
+                    style="width: 100%"
+                  />
+                </n-form-item>
+              </n-grid-item>
 
-          <n-form-item label="可见范围">
-            <n-radio-group v-model:value="visibleMode">
-              <n-radio value="0">公开</n-radio>
-              <n-radio value="1">仅白名单可见</n-radio>
-            </n-radio-group>
-            <template v-if="visibleMode === '1'">
-              <div class="whitelist-row">
-                <div class="whitelist-item">
-                  <div class="whitelist-label">可见用户（逗号分隔）</div>
-                  <n-input v-model:value="form.showCompanyUser" placeholder="用户ID，多个用英文逗号" />
-                </div>
-                <div class="whitelist-item">
-                  <div class="whitelist-label">可见部门（逗号分隔）</div>
-                  <n-input v-model:value="form.showCompanyDept" placeholder="部门ID，多个用英文逗号" />
-                </div>
-                <div class="whitelist-item">
-                  <div class="whitelist-label">可见角色（逗号分隔）</div>
-                  <n-input v-model:value="form.showCompanyRole" placeholder="角色KEY，多个用英文逗号" />
-                </div>
-              </div>
-            </template>
-            <n-alert v-else type="info" :show-icon="false" style="margin-top: 8px">
-              公开文章所有登录用户可见
-            </n-alert>
-          </n-form-item>
+              <n-grid-item :span="8">
+                <n-form-item label="生效开始">
+                  <n-date-picker
+                    v-model:formatted-value="form.beginDate"
+                    value-format="yyyy-MM-dd HH:mm:ss"
+                    type="datetime"
+                    clearable
+                    style="width: 100%"
+                  />
+                </n-form-item>
+              </n-grid-item>
+              <n-grid-item :span="8">
+                <n-form-item label="生效结束">
+                  <n-date-picker
+                    v-model:formatted-value="form.endDate"
+                    value-format="yyyy-MM-dd HH:mm:ss"
+                    type="datetime"
+                    clearable
+                    style="width: 100%"
+                  />
+                </n-form-item>
+              </n-grid-item>
+              <n-grid-item :span="8">
+                <n-form-item label="发布范围">
+                  <n-select
+                    v-model:value="form.releaseScope"
+                    :options="releaseScopeOptions"
+                    placeholder="全部/部门/角色/用户"
+                    clearable
+                  />
+                </n-form-item>
+              </n-grid-item>
 
+              <!-- 三种选择器按钮 -->
+              <n-grid-item :span="8">
+                <n-form-item label="可见用户">
+                  <n-button size="small" @click="showUserSelector = true">
+                    {{ selectedUsers.length > 0 ? `已选 ${selectedUsers.length} 人` : '选择用户' }}
+                  </n-button>
+                </n-form-item>
+              </n-grid-item>
+              <n-grid-item :span="8">
+                <n-form-item label="可见部门">
+                  <n-button size="small" @click="showDeptSelector = true">
+                    {{ selectedDepts.length > 0 ? `已选 ${selectedDepts.length} 部门` : '选择部门' }}
+                  </n-button>
+                </n-form-item>
+              </n-grid-item>
+              <n-grid-item :span="8">
+                <n-form-item label="可见角色">
+                  <n-button size="small" @click="showRoleSelector = true">
+                    {{ selectedRoles.length > 0 ? `已选 ${selectedRoles.length} 角色` : '选择角色' }}
+                  </n-button>
+                </n-form-item>
+              </n-grid-item>
+
+              <!-- 已选展示 -->
+              <n-grid-item v-if="selectedUsers.length > 0" :span="24">
+                <n-form-item label="已选用户">
+                  <n-space :wrap-item="true">
+                    <n-tag
+                      v-for="u in selectedUsers"
+                      :key="u.id"
+                      closable
+                      type="info"
+                      @close="removeSelectedUser(u.id)"
+                    >
+                      {{ u.nickName || u.userName || u.name }}
+                    </n-tag>
+                  </n-space>
+                </n-form-item>
+              </n-grid-item>
+              <n-grid-item v-if="selectedDepts.length > 0" :span="24">
+                <n-form-item label="已选部门">
+                  <n-space :wrap-item="true">
+                    <n-tag
+                      v-for="d in selectedDepts"
+                      :key="d.id"
+                      closable
+                      type="info"
+                      @close="removeSelectedDept(d.id)"
+                    >
+                      {{ d.deptName || d.name }}
+                    </n-tag>
+                  </n-space>
+                </n-form-item>
+              </n-grid-item>
+              <n-grid-item v-if="selectedRoles.length > 0" :span="24">
+                <n-form-item label="已选角色">
+                  <n-space :wrap-item="true">
+                    <n-tag
+                      v-for="r in selectedRoles"
+                      :key="r.id"
+                      closable
+                      type="info"
+                      @close="removeSelectedRole(r.id)"
+                    >
+                      {{ r.roleName || r.name }}
+                    </n-tag>
+                  </n-space>
+                </n-form-item>
+              </n-grid-item>
+            </n-grid>
+          </n-card>
+
+          <!-- ============ 卡片 6：专题关联 ============ -->
+          <n-card title="专题关联" size="small" class="section-card">
+            <n-grid :cols="24" :x-gap="16" :y-gap="12">
+              <n-grid-item :span="6">
+                <n-form-item label="封面背景">
+                  <n-radio-group v-model:value="form.coverBgType">
+                    <n-radio value="1">颜色</n-radio>
+                    <n-radio value="2">图片</n-radio>
+                  </n-radio-group>
+                </n-form-item>
+              </n-grid-item>
+              <n-grid-item v-if="form.coverBgType === '1'" :span="9">
+                <n-form-item label="背景颜色">
+                  <n-color-picker
+                    v-model:value="form.coverBgColor"
+                    :show-alpha="false"
+                    placeholder="选择背景色"
+                    style="width: 100%"
+                  />
+                </n-form-item>
+              </n-grid-item>
+              <n-grid-item v-else :span="9">
+                <n-form-item label="背景图片">
+                  <n-upload :show-file-list="false" accept="image/*" :custom-request="handleCoverBgUpload">
+                    <n-button>上传背景图</n-button>
+                  </n-upload>
+                </n-form-item>
+              </n-grid-item>
+              <n-grid-item :span="9">
+                <n-form-item label="关联文章">
+                  <n-button type="error" ghost size="small" @click="showArticleSelector = true">
+                    {{ selectedArticles.length > 0 ? `已选 ${selectedArticles.length}` : '选择文章' }}
+                  </n-button>
+                </n-form-item>
+              </n-grid-item>
+
+              <n-grid-item v-if="selectedArticles.length > 0" :span="24">
+                <n-form-item label="已选文章">
+                  <n-space :wrap-item="true">
+                    <n-tag
+                      v-for="a in selectedArticles"
+                      :key="String(a.id)"
+                      closable
+                      @close="removeSelectedArticle(a.id)"
+                    >
+                      {{ a.articleTitle }}
+                    </n-tag>
+                  </n-space>
+                </n-form-item>
+              </n-grid-item>
+            </n-grid>
+          </n-card>
+
+          <!-- ============ 卡片 7：附件 ============ -->
+          <n-card title="附件" size="small" class="section-card">
+            <n-form-item>
+              <n-upload :show-file-list="false" :custom-request="handleAttachmentUpload" multiple>
+                <n-button type="primary" size="small">+ 上传附件</n-button>
+              </n-upload>
+            </n-form-item>
+            <n-form-item v-if="attachmentList.length > 0">
+              <n-space :wrap-item="true">
+                <n-tag
+                  v-for="(f, i) in attachmentList"
+                  :key="`${f.url}-${i}`"
+                  closable
+                  @close="attachmentList.splice(i, 1)"
+                >
+                  {{ f.name }}
+                </n-tag>
+              </n-space>
+            </n-form-item>
+          </n-card>
+
+          <!-- ============ 卡片 8：高级（自定义视图）============ -->
+          <n-card title="高级（可选）" size="small" class="section-card">
+            <n-grid :cols="2" :x-gap="16">
+              <n-grid-item>
+                <n-form-item label="自定义内容视图">
+                  <n-input v-model:value="form.customContentView" placeholder="模板路径" />
+                </n-form-item>
+              </n-grid-item>
+              <n-grid-item>
+                <n-form-item label="视图参数">
+                  <n-input
+                    v-model:value="form.viewConfig"
+                    type="textarea"
+                    placeholder='JSON 例：{"showAuthor":true}'
+                    :autosize="{ minRows: 2, maxRows: 4 }"
+                  />
+                </n-form-item>
+              </n-grid-item>
+            </n-grid>
+          </n-card>
+
+          <!-- ============ 操作 ============ -->
           <div class="form-actions">
             <n-button @click="router.back()">取消</n-button>
-            <n-button type="primary" :loading="submitting" @click="handleSubmit">
-              {{ isEdit ? '保存修改' : '发布' }}
+            <n-button @click="onMobilePreview">手机预览</n-button>
+            <n-button type="error" :loading="submitting" @click="handleSubmit">
+              {{ isEdit ? '保存修改' : '立即发布' }}
             </n-button>
           </div>
         </n-form>
       </div>
     </n-spin>
+
+    <!-- 选择器弹窗 -->
+    <AppSelectorModal
+      v-model:visible="showAppSelector"
+      v-model="selectedApps"
+      :limit="20"
+      @confirm="onAppConfirm"
+    />
+    <ArticleSelectorModal
+      v-model:visible="showArticleSelector"
+      v-model="selectedArticles"
+      single
+      @confirm="onArticleConfirm"
+    />
+    <UserSelectorModal
+      v-model:visible="showUserSelector"
+      v-model="selectedUsers"
+      :limit="50"
+      @confirm="(users) => window.$message.success(`已选 ${users.length} 名用户`)"
+    />
+    <DeptSelectorModal
+      v-model:visible="showDeptSelector"
+      v-model="selectedDepts"
+      :limit="20"
+      @confirm="(depts) => window.$message.success(`已选 ${depts.length} 个部门`)"
+    />
+    <RoleSelectorModal
+      v-model:visible="showRoleSelector"
+      v-model="selectedRoles"
+      :limit="20"
+      @confirm="(roles) => window.$message.success(`已选 ${roles.length} 个角色`)"
+    />
   </div>
 </template>
 
 <style scoped>
 .editor-page {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 24px 16px;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 16px 24px;
+  box-sizing: border-box;
 }
 
 .editor-card {
   background: #fff;
-  border-radius: 10px;
+  border-radius: 8px;
   padding: 24px 32px;
 }
 
@@ -306,6 +1240,57 @@ onMounted(async () => {
   font-size: 20px;
   font-weight: 700;
   margin-bottom: 20px;
+}
+
+/* 字段下方的灰色提示文字 */
+.field-hint {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #999;
+  line-height: 1.5;
+}
+
+/* 20260826-封面行/管理员（按图布局） */
+.cover-label {
+  font-weight: 600;
+  margin-right: 4px;
+}
+.cover-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #d9534f;
+  margin-left: 2px;
+  vertical-align: middle;
+}
+.cover-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  width: 100%;
+}
+.cover-radio-group {
+  flex: 1;
+  min-width: 0;
+}
+.admin-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 12px;
+  border-left: 1px dashed #dcdfe6;
+  margin-left: 8px;
+}
+.admin-name {
+  font-size: 13px;
+  color: #606266;
+}
+.selected-article-id {
+  margin-left: 12px;
+  color: #909399;
+  font-size: 13px;
 }
 
 .column-row {
@@ -343,8 +1328,10 @@ onMounted(async () => {
 
 .form-actions {
   display: flex;
-  justify-content: flex-end;
+  justify-content: flex-start;
   gap: 12px;
-  margin-top: 8px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #ebeef5;
 }
 </style>

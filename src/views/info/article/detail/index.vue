@@ -62,7 +62,7 @@ async function loadDetail() {
     liked.value = article.value?.likeFlag === '1';
     collected.value = article.value?.collectionFlag === '1';
     likeCount.value = article.value?.likeCount || 0;
-    collectCount.value = article.value?.collectCount || 0;
+    collectCount.value = article.value?.collectCount ?? 0;
   } catch (error) {
     console.error('文章详情加载失败', error);
     window.$message.error('文章加载失败');
