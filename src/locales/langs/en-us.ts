@@ -11,6 +11,7 @@ const local: App.I18n.Schema = {
     add: 'Add',
     addSuccess: 'Add Success',
     backToHome: 'Back to home',
+    accessSystem: 'Access System',
     batchDelete: 'Batch Delete',
     import: 'Import',
     export: 'Export',

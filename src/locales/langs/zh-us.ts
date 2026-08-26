@@ -14,6 +14,7 @@ const local: App.I18n.Schema = {
     all: '全部',
     back: '返回',
     backToHome: '返回首页',
+    accessSystem: '访问系统',
     batchDelete: '批量删除',
     clearSelection: '清空选择',
     company: '公司',
