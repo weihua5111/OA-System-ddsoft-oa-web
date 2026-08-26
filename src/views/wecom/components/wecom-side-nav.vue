@@ -321,10 +321,7 @@ function handleNavClick(key: string) {
   background-color: rgba(0, 0, 0, 0.04);
 }
 
-/* 激活态：左侧绿色竖条 + 浅绿底色 */
-.nav-item.active {
-  background-color: color-mix(in srgb, rgb(var(--primary-color)) 8%, transparent);
-}
+/* 激活态：左侧绿色竖条 */
 .nav-item.active::before {
   content: '';
   position: absolute;
