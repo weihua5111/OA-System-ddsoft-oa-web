@@ -1533,7 +1533,6 @@ onMounted(async () => {
    （见 base-layout 的 fullscreenShowPadding），页面自身无需再补 padding */
 .app-admin-page {
   min-height: 100%;
-  background: #f0f2f5;
 }
 
 /* ====== 顶部工具栏 ====== */

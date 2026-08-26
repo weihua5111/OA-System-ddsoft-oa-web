@@ -452,7 +452,6 @@ onMounted(async () => {
 <style scoped>
 .members-view {
   padding: 16px;
-  background: #f5f7fa;
   min-height: 100%;
 }
 

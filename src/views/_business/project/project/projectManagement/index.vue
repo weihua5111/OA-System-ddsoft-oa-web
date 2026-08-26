@@ -743,7 +743,6 @@ import { h } from 'vue';
 <style scoped>
 .project-management-page {
   padding: 16px;
-  background: #f5f7fa;
   min-height: 100%;
 }
 

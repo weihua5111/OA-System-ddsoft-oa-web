@@ -303,7 +303,6 @@ onMounted(() => {
 <style scoped>
 .inner-page {
   min-height: 100vh;
-  background: #f5f5f5;
 }
 
 .page-banner {

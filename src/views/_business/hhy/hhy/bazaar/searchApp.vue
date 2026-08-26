@@ -384,7 +384,6 @@ onMounted(async () => {
   padding: 16px;
   max-width: 1400px;
   margin: 0 auto;
-  background: #f5f7fa;
   min-height: calc(100vh - 120px);
 }
 

@@ -413,7 +413,6 @@ function showToast(text: string) {
 /* ─── 容器 ─── */
 .wecom-profile {
   height: 100%;
-  background: #f0f2f5;
   border-radius: 12px;
   overflow: hidden;
 }

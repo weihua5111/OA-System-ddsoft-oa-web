@@ -12,7 +12,6 @@ import ProcessAppHome from './Home/index.vue';
 .process-app-container {
   width: 100%;
   min-height: calc(100vh - 120px);
-  background: #f5f7fa;
   padding: 20px;
 }
 </style>

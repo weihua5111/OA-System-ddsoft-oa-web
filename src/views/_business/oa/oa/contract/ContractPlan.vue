@@ -691,7 +691,6 @@ onMounted(async () => {
 .contract-plan-container {
   padding: 16px;
   min-height: 100%;
-  background: #f5f5f5;
 }
 
 /* 标题卡片 */

@@ -251,7 +251,6 @@ onUnmounted(() => {
   width: 100%;
   height: 100vh;
   display: flex;
-  background: #edf0f7;
   overflow: hidden;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;
 }

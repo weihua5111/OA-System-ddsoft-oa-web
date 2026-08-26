@@ -853,7 +853,6 @@ const getAvatarText = (name: string | undefined) => {
 <style scoped>
 .tender-detail-container {
   min-height: calc(100vh - 120px);
-  background: #f5f7fa;
   padding: 24px;
 }
 

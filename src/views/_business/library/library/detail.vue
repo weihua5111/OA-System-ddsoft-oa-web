@@ -1030,7 +1030,6 @@ const formatRating = (rating?: number) => {
 /* 阅读器 */
 .reader-container {
   height: calc(90vh - 120px);
-  background: #f5f5f5;
   border-radius: 8px;
   overflow: hidden;
 }

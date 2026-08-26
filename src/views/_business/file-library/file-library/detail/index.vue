@@ -560,7 +560,6 @@ onMounted(() => {
 .file-library-detail {
   padding: 16px;
   min-height: 100%;
-  background: #f5f5f5;
 }
 
 .carousel-wrapper {

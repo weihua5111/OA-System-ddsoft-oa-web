@@ -135,7 +135,6 @@ function getComponentName() {
   height: 100%;
   gap: 16px;
   padding: 16px;
-  background: #f5f5f5;
 }
 
 .taskmini-sider {

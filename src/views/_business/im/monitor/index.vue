@@ -193,7 +193,6 @@ function addLog(type: 'info' | 'error' | 'success', content: string) {
 <style scoped>
 .monitor-page {
   padding: 16px;
-  background: #f5f7fa;
   min-height: 100vh;
 }
 

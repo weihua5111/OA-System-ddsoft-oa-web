@@ -459,7 +459,6 @@ const formatDate = (date: string) => {
 <style scoped>
 .wiki-detail-container {
   min-height: calc(100vh - 120px);
-  background: #f5f7fa;
   padding: 24px;
 }
 

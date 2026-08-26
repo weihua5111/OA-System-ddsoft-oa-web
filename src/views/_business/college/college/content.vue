@@ -475,7 +475,6 @@ const handleSaveNote = async () => {
 
 <style scoped>
 .course-content {
-  background: #f5f7fa;
   min-height: 100vh;
 }
 

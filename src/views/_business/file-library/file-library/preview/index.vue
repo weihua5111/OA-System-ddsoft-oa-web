@@ -348,7 +348,6 @@ watch(
 <style scoped lang="scss">
 .file-preview-container {
   height: 100%;
-  background: #f5f5f5;
 }
 
 .preview-header {

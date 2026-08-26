@@ -533,7 +533,6 @@ const showAnnouncementDetail = () => {
 <style scoped>
 .forum-home-container {
   min-height: calc(100vh - 120px);
-  background: #f5f5f5;
   padding: 24px;
   padding-bottom: 80px;
 }

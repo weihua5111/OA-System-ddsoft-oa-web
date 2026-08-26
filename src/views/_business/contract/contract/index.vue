@@ -140,7 +140,6 @@ const currentRouteName = computed(() => route.name as string);
 <style scoped>
 .contract-home {
   padding: 16px;
-  background: #f5f7fa;
   min-height: 100%;
 }
 

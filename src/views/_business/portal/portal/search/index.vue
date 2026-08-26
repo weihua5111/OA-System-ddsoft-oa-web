@@ -506,7 +506,6 @@ function handleFavoritesSelect(key: number) {
 .search-page {
   --n-color: #f6f6f6 !important;
   --n-color-hover: #f0f0f0 !important;
-  background-color: #f6f6f6 !important;
   background: #f6f6f6 !important;
   min-height: 100%;
   display: flex;

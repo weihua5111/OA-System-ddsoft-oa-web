@@ -381,7 +381,6 @@ onMounted(() => {
 <style scoped>
 .search-page {
   min-height: 100vh;
-  background: #f5f5f5;
 }
 
 .search-header {

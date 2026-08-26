@@ -483,7 +483,6 @@ onMounted(async () => {
 <style scoped>
 .linetable-container {
   padding: 20px;
-  background: #f5f7fa;
   border-radius: 12px;
 }
 

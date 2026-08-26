@@ -20,7 +20,6 @@ import WecomTraining from '@/views/wecom/components/wecom-training.vue';
 .wecom-training-page {
   width: 100%;
   height: 100vh;
-  background: #f5f7fa;
   display: flex;
   flex-direction: column;
   overflow: hidden;

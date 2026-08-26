@@ -123,7 +123,6 @@ function navigateTo(path: string) {
 
 <style scoped>
 .freeflow-index {
-  background: #f5f5f5;
 }
 
 .mb-4 {

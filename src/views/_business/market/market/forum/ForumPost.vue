@@ -562,7 +562,6 @@ const searchTopic = (topic: string) => {
 <style scoped>
 .forum-post-container {
   min-height: calc(100vh - 120px);
-  background: #f5f5f5;
   padding: 24px;
 }
 

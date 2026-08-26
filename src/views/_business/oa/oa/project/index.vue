@@ -665,7 +665,6 @@ onMounted(() => {
 .oa-project-container {
   padding: 16px;
   min-height: calc(100vh - 120px);
-  background: #f5f5f5;
 }
 
 /* 统计卡片 */

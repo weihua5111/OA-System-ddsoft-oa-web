@@ -240,7 +240,6 @@ function handleNavClick(key: string) {
   width: 72px;
   min-width: 72px;
   height: 100vh;
-  background: linear-gradient(180deg, #fafbfd 0%, #f0f2f8 100%);
   border-right: 1px solidrgb(237, 239, 243);
   display: flex;
   flex-direction: column;

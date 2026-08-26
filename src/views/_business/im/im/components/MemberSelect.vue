@@ -441,7 +441,6 @@ watch(
   border: 1px solid #f0f0f0;
   border-radius: 8px;
   padding: 12px;
-  background: #fafafa;
 }
 
 .search-box {

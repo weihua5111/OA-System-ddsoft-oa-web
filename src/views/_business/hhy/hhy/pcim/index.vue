@@ -366,7 +366,6 @@ onMounted(async () => {
 .pcim-container {
   display: flex;
   height: calc(100vh - 140px);
-  background: #f5f7fa;
   border-radius: 12px;
   overflow: hidden;
 }

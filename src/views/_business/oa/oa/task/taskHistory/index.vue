@@ -35,6 +35,5 @@ function handleRefresh() {
 .task-history-page {
   height: 100%;
   padding: 16px;
-  background: #f5f5f5;
 }
 </style>

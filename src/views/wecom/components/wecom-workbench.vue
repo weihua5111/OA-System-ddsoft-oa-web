@@ -1114,7 +1114,6 @@ function materialNextPage() {
 .wecom-workbench {
   flex: 1;
   min-height: 0;
-  background: linear-gradient(180deg, #f8f9fc 0%, #f1f3f9 100%);
   border-radius: 12px;
   overflow-y: auto;
   display: flex;

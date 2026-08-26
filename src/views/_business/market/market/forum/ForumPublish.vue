@@ -417,7 +417,6 @@ const simpleMarkdownToHtml = (content: string): string => {
 <style scoped>
 .forum-publish-container {
   min-height: calc(100vh - 120px);
-  background: #f5f5f5;
   padding: 24px;
 }
 

@@ -180,7 +180,6 @@ onMounted(() => {
 <style scoped>
 .column-page {
   min-height: 100vh;
-  background: #f5f5f5;
 }
 
 .page-banner {

@@ -743,7 +743,6 @@ onMounted(() => {
 <style scoped>
 .contract-details-page {
   padding: 16px;
-  background: #f5f7fa;
   min-height: 100%;
 }
 

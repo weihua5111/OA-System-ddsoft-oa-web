@@ -570,7 +570,6 @@ onMounted(() => {
 .contract-detail-container {
   padding: 16px;
   min-height: 100%;
-  background: #f5f5f5;
 }
 
 /* 基本信息卡片 */

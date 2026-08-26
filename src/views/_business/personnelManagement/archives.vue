@@ -1232,7 +1232,6 @@ onMounted(() => {
 <style scoped>
 .archives-layout {
   height: 100%;
-  background: #f5f7fa;
 }
 
 .archives-content {

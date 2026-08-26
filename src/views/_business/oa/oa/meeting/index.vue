@@ -1076,7 +1076,6 @@ onUnmounted(() => {
 .oa-meeting-container {
   padding: 16px;
   min-height: 100%;
-  background: #f5f5f5;
 }
 
 /* 统计卡片 */

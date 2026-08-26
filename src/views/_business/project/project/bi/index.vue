@@ -374,7 +374,6 @@ const formatPercent = (value?: number) => {
 <style scoped>
 .project-bi-page {
   padding: 20px;
-  background: #f5f7fa;
   min-height: calc(100vh - 64px);
 }
 

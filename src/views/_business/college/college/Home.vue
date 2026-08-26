@@ -400,7 +400,6 @@ const formatRating = (rating?: number) => {
 
 <style scoped>
 .college-home {
-  background: #f5f7fa;
   min-height: 100vh;
 }
 

@@ -165,7 +165,6 @@ onMounted(() => {
 <style scoped>
 .conference-view {
   padding: 16px;
-  background: #f5f7fa;
   min-height: 100%;
 }
 

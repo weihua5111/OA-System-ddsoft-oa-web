@@ -230,7 +230,6 @@ const goToDetail = (id: string | number) => {
 <style scoped>
 .question-list-container {
   min-height: calc(100vh - 120px);
-  background: #f5f7fa;
   padding: 24px;
 }
 

@@ -167,7 +167,6 @@ const qetFileByconditionDetail = (name: string, time?: boolean) => {
 
 <style scoped>
 .search-page {
-  background: #f6f6f6;
   padding-bottom: 60px;
   min-height: 100vh;
 }

@@ -535,7 +535,6 @@ const getAvatarText = (name: string) => {
 <style scoped>
 .tender-home-container {
   min-height: calc(100vh - 120px);
-  background: #f5f7fa;
   padding-bottom: 24px;
 }
 

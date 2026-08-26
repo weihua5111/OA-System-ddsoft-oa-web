@@ -39,6 +39,5 @@ function handleRefresh() {
 <style scoped>
 .task-detail-page {
   height: 100%;
-  background: #f5f5f5;
 }
 </style>

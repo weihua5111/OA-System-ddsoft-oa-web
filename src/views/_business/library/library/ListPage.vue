@@ -288,7 +288,6 @@ const handleSearch = (keyword: string) => {
 <style scoped>
 .list-page {
   position: relative;
-  background: #f6f6f6;
   min-height: 100vh;
 }
 

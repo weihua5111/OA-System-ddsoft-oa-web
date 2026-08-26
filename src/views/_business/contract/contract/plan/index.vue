@@ -350,7 +350,6 @@ onMounted(async () => {
 <style scoped>
 .contract-plan-page {
   padding: 16px;
-  background: #f5f7fa;
   min-height: 100%;
 }
 

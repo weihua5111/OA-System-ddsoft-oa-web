@@ -16,7 +16,6 @@ import ImSettings from '@/views/_common/basic-settings/components/im-settings.vu
 <style scoped>
 .im-settings-page {
   padding: 24px;
-  background: #f5f7fa;
   min-height: 100vh;
   box-sizing: border-box;
 }

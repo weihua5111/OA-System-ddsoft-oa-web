@@ -255,7 +255,6 @@ onMounted(() => {
 <style scoped>
 .project-index {
   padding: 16px;
-  background: #f5f7fa;
   min-height: 100%;
 }
 

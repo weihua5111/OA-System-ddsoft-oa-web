@@ -523,7 +523,6 @@ onMounted(() => {
 <style scoped>
 .carousel-list-container {
   padding: 16px;
-  background: #f5f7fa;
   min-height: calc(100vh - 120px);
 }
 

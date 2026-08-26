@@ -413,7 +413,6 @@ const handleCancel = () => {
 <style scoped>
 .wiki-add-container {
   min-height: calc(100vh - 120px);
-  background: #f5f7fa;
   padding: 24px;
 }
 

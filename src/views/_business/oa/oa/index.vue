@@ -45,7 +45,6 @@ function navigate(path: string) {
 <style scoped>
 .oa-container {
   padding: 16px;
-  background: #f5f5f5;
   min-height: 100%;
 }
 .oa-card {

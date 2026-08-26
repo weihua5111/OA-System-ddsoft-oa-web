@@ -914,7 +914,6 @@ onMounted(() => {
 <style scoped lang="scss">
 .document-page {
   height: 100%;
-  background: #f5f5f5;
   
   .left-sider {
     background: #fff;

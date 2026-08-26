@@ -2016,7 +2016,6 @@ onMounted(() => {
 <style scoped>
 .personal-files-container {
   padding: 16px;
-  background: #f5f5f5;
   min-height: calc(100vh - 120px);
 }
 

@@ -279,7 +279,6 @@ function getIcon(icon: string) {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  background: #f5f7fa;
   min-height: calc(100vh - 120px);
 }
 

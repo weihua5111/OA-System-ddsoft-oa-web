@@ -1461,7 +1461,6 @@ function onPhone() {
   width: 100%;
   display: flex;
   flex-direction: column;
-  background: #edf0f7;
   overflow: hidden;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   color: var(--hall-text-1);

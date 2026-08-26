@@ -247,7 +247,6 @@ onMounted(() => {
 <style scoped>
 .college-home {
   min-height: 100vh;
-  background: #f5f5f5;
 }
 
 .home-banner {

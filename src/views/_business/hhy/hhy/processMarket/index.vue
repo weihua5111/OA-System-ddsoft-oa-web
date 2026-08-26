@@ -610,7 +610,6 @@ onMounted(() => {
 <style scoped>
 .process-market-container {
   padding: 20px;
-  background: #f5f7fa;
   border-radius: 12px;
   min-height: calc(100vh - 140px);
 }

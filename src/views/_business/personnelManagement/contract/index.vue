@@ -598,7 +598,6 @@ export default {
 <style scoped>
 .contract-list-container {
   padding: 20px;
-  background: #f5f5f5;
   min-height: calc(100vh - 120px);
 }
 

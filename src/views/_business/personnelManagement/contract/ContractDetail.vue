@@ -353,7 +353,6 @@ onUnmounted(() => {
 <style scoped>
 .contract-details-container {
   min-height: calc(100vh - 120px);
-  background: #f5f5f5;
 }
 
 .header-bg {

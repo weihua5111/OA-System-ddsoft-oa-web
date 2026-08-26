@@ -434,7 +434,6 @@ onMounted(() => {
 <style scoped>
 .bi-index {
   padding: 16px;
-  background: #f5f7fa;
   min-height: 100%;
   display: flex;
   flex-direction: column;

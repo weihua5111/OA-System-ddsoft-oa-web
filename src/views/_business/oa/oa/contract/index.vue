@@ -550,7 +550,6 @@ onMounted(async () => {
 .oa-contract-container {
   padding: 16px;
   min-height: 100%;
-  background: #f5f5f5;
 }
 
 /* 快捷操作卡片 */

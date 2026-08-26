@@ -638,7 +638,6 @@ async function handleCreateGroupSuccess(group: any) {
 .wecom-contact {
   display: flex;
   height: 100%;
-  background: #f5f6fa;
   border-radius: 12px;
   overflow: hidden;
 }

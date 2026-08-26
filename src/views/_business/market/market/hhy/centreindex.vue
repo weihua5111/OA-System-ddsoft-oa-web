@@ -305,7 +305,6 @@ const openApp = (app: any) => {
   max-width: 1400px;
   margin: 0 auto;
   padding: 20px;
-  background-color: #f5f5f5;
   min-height: calc(100vh - 60px);
 }
 

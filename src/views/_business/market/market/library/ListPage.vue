@@ -391,7 +391,6 @@ onMounted(() => {
 <style scoped>
 .list-page {
   min-height: 100vh;
-  background: #f5f5f5;
   padding: 20px 0;
 }
 

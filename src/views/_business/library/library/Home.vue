@@ -435,7 +435,6 @@ const goToDetail = (id: string | number) => {
 <style scoped>
 .library-home {
   min-height: 100vh;
-  background: #f5f7fa;
 }
 
 .home-header {

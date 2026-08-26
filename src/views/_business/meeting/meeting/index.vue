@@ -701,7 +701,6 @@ onMounted(async () => {
 <style scoped lang="scss">
 .meeting-list-page {
   padding: 16px;
-  background: #f5f7fa;
   min-height: 100%;
 }
 

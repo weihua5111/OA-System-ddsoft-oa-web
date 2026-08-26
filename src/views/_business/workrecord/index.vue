@@ -99,7 +99,6 @@ function handleTabChange(key: TabKey) {
 .workrecord-container {
   height: 100%;
   padding: 16px;
-  background: #f5f5f5;
 }
 
 .workrecord-card {

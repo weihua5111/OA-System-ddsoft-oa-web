@@ -929,7 +929,6 @@ onUnmounted(() => {
 .service-hall {
   height: 100%;
   overflow-y: auto;
-  background: #f5f6fa;
   font-family: 'PingFang SC', 'Microsoft YaHei', -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: #1f2937;
 }
