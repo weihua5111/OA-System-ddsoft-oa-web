@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- 白色圆角背景 -->
+  <rect width="512" height="512" rx="112" ry="112" fill="#FFFFFF"/>
+
+  <!-- 彩虹色时钟刻度（8个圆角胶囊，顺时针红橙黄绿青蓝靛紫） -->
+  <g>
+    <rect x="236" y="72" width="40" height="56" rx="20" fill="#FF3B30"/>
+    <rect x="382" y="102" transform="rotate(45 402 130)" width="40" height="56" rx="20" fill="#FF9500"/>
+    <rect x="424" y="232" width="56" height="40" rx="20" fill="#FFCC00"/>
+    <rect x="382" y="354" transform="rotate(-45 402 382)" width="40" height="56" rx="20" fill="#34C759"/>
+    <rect x="236" y="396" width="40" height="56" rx="20" fill="#00C7BE"/>
+    <rect x="90" y="354" transform="rotate(45 110 382)" width="40" height="56" rx="20" fill="#007AFF"/>
+    <rect x="32" y="240" width="56" height="40" rx="20" fill="#5856D6"/>
+    <rect x="90" y="118" transform="rotate(-45 110 146)" width="40" height="56" rx="20" fill="#AF52DE"/>
+  </g>
+
+  <!-- 蓝色小写希腊字母 π（衬线斜体，标准手写弧度） -->
+  <text x="256" y="256" text-anchor="middle" dominant-baseline="central"
+        font-family="Georgia, 'Times New Roman', 'STIX Two Math', serif"
+        font-style="italic" font-weight="bold" font-size="260" fill="#0066FF">π</text>
+</svg>
