@@ -1,7 +1,8 @@
-﻿/**
+/**
  * 全局搜索类型定义
  * FlowEngine 工具与配置模块
  * 生成时间: 2026-04-02
+ * 更新时间: 2026-08-27 - 扩展全系统搜索
  */
 
 /**
@@ -10,13 +11,33 @@
 export const SEARCH_TYPE = {
   ALL: 'all',
   WORKFLOW: 'workflow',
-  DOCUMENT: 'document'
+  DOCUMENT: 'document',
+  TASK: 'task',
+  MEETING: 'meeting',
+  PROJECT: 'project',
+  FILE: 'file',
+  USER: 'user',
+  FORM: 'form',
+  NOTE: 'note',
+  CONTRACT: 'contract',
+  NOTICE: 'notice',
+  COMMUNITY: 'community'
 } as const;
 
 export const SEARCH_TYPE_OPTIONS = [
   { value: 'all', label: '全部' },
   { value: 'workflow', label: '工作流' },
-  { value: 'document', label: '文档' }
+  { value: 'document', label: '文档' },
+  { value: 'task', label: '任务' },
+  { value: 'meeting', label: '会议' },
+  { value: 'project', label: '项目' },
+  { value: 'file', label: '文件' },
+  { value: 'user', label: '用户' },
+  { value: 'form', label: '表单' },
+  { value: 'note', label: '笔记' },
+  { value: 'contract', label: '合同' },
+  { value: 'notice', label: '公告' },
+  { value: 'community', label: '社区' }
 ] as const;
 
 /**
@@ -30,9 +51,6 @@ export interface SearchParams {
   pageSize?: number;
 }
 
-/**
- * 工作流搜索列表
- */
 export interface WorkflowSearchItem {
   procId: string;
   procName: string;
@@ -43,9 +61,6 @@ export interface WorkflowSearchItem {
   updateTime: string;
 }
 
-/**
- * 文档搜索列表
- */
 export interface DocumentSearchItem {
   id: number;
   title: string;
@@ -56,9 +71,116 @@ export interface DocumentSearchItem {
   viewCount: number;
 }
 
-/**
- * 其他搜索列表
- */
+export interface TaskSearchItem {
+  id: number;
+  taskNo: string;
+  title: string;
+  description: string;
+  taskType: string;
+  status: string;
+  priority: string;
+  creator: string;
+  createTime: string;
+}
+
+export interface MeetingSearchItem {
+  id: number;
+  meetingNo: string;
+  meetingTitle: string;
+  content: string;
+  meetingType: string;
+  hostName: string;
+  status: string;
+  startTime: string;
+  createTime: string;
+}
+
+export interface ProjectSearchItem {
+  id: number;
+  projectNo: string;
+  projectName: string;
+  description: string;
+  projectType: string;
+  status: string;
+  managerId: string;
+  progress: number;
+  createTime: string;
+}
+
+export interface FileSearchItem {
+  id: number;
+  fileName: string;
+  filePath: string;
+  fileType: string;
+  fileSuffix: string;
+  fileSize: number;
+  description: string;
+  createBy: string;
+  createTime: string;
+}
+
+export interface UserSearchItem {
+  userId: number;
+  userName: string;
+  nickName: string;
+  email: string;
+  phonenumber: string;
+  deptId: string;
+  status: string;
+}
+
+export interface FormSearchItem {
+  id: number;
+  formId: string;
+  formName: string;
+  description: string;
+  category: string;
+  marketStatus: string;
+  createBy: string;
+  createTime: string;
+}
+
+export interface NoteSearchItem {
+  id: number;
+  title: string;
+  content: string;
+  summary: string;
+  category: string;
+  createBy: string;
+  createTime: string;
+}
+
+export interface ContractSearchItem {
+  id: number;
+  contractNo: string;
+  contractName: string;
+  contractType: string;
+  partyA: string;
+  partyB: string;
+  status: string;
+  createTime: string;
+}
+
+export interface NoticeSearchItem {
+  id: number;
+  title: string;
+  content: string;
+  noticeType: string;
+  status: string;
+  createBy: string;
+  createTime: string;
+}
+
+export interface CommunitySearchItem {
+  id: number;
+  title: string;
+  content: string;
+  module: string;
+  userName: string;
+  viewCount: number;
+  createTime: string;
+}
+
 export interface OtherSearchItem {
   module: string;
   title: string;
@@ -75,13 +197,20 @@ export interface SearchResult {
   totalCount: number;
   workflows: WorkflowSearchItem[];
   documents: DocumentSearchItem[];
+  tasks: TaskSearchItem[];
+  meetings: MeetingSearchItem[];
+  projects: ProjectSearchItem[];
+  files: FileSearchItem[];
+  users: UserSearchItem[];
+  forms: FormSearchItem[];
+  notes: NoteSearchItem[];
+  contracts: ContractSearchItem[];
+  notices: NoticeSearchItem[];
+  communities: CommunitySearchItem[];
   others: OtherSearchItem[];
   costTime: number;
 }
 
-/**
- * 搜索历史记录
- */
 export interface SearchHistory {
   id: number;
   userId: string;
@@ -93,9 +222,6 @@ export interface SearchHistory {
   createTime: string;
 }
 
-/**
- * 搜索收藏
- */
 export interface SearchFavorite {
   id: number;
   userId: string;
@@ -109,9 +235,6 @@ export interface SearchFavorite {
   updateTime: string;
 }
 
-/**
- * 收藏搜索参数
- */
 export interface FavoriteParams {
   userId: string;
   keyword: string;

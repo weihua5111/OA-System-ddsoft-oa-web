@@ -1,4 +1,4 @@
-﻿import zhCN from './langs/zh-cn';
+﻿import zhCN from './langs/zh-us';
 import enUS from './langs/en-us';
 
 const locales: Record<App.I18n.LangType, App.I18n.Schema> = {

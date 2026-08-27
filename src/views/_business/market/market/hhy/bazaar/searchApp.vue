@@ -65,7 +65,11 @@
       <n-grid :cols="4" :x-gap="16" :y-gap="16">
         <n-gi v-for="app in searchResults" :key="app.id">
           <n-card class="app-card" hoverable @click="goToDetail(app.id)">
-            <div class="app-icon">{{ app.icon }}</div>
+            <div class="app-icon">
+              <n-icon size="40" :color="app.iconColor">
+                <component :is="app.icon" />
+              </n-icon>
+            </div>
             <div class="app-name">{{ app.name }}</div>
             <div class="app-summary">{{ app.summary }}</div>
             <div class="app-meta">
@@ -87,7 +91,15 @@ import {
   NCard, NInput, NInputGroup, NButton, NIcon, NGrid, NGi,
   NTag, NRate, NEmpty, useMessage
 } from 'naive-ui';
-;
+import {
+  DashboardOutlined,
+  CustomerServiceOutlined,
+  FundOutlined,
+  ToolOutlined,
+  TeamOutlined,
+  ScheduleOutlined,
+  SearchOutlined as SearchIcon
+} from '@vicons/antd';
 
 const router = useRouter();
 const message = useMessage();
@@ -107,12 +119,12 @@ const hotSearch = [
 ];
 
 const mockApps = [
-  { id: 'a1', name: '企业CRM系统', icon: '📊', summary: '客户关系管理全流程解决方案', rating: 4.8, installCount: 1256 },
-  { id: 'a2', name: '智能客服机器人', icon: '🤖', summary: 'AI驱动的7x24智能客服', rating: 4.6, installCount: 876 },
-  { id: 'a3', name: '数据报表平台', icon: '📈', summary: '可视化数据分析报表工具', rating: 4.9, installCount: 2341 },
-  { id: 'a4', name: '低代码开发平台', icon: '🛠️', summary: '拖拽式快速应用构建', rating: 4.7, installCount: 1893 },
-  { id: 'a5', name: '人力资源管理系统', icon: '👥', summary: '一站式HR管理解决方案', rating: 4.5, installCount: 967 },
-  { id: 'a6', name: '项目管理系统', icon: '📋', summary: '敏捷项目协作管理平台', rating: 4.7, installCount: 1543 },
+  { id: 'a1', name: '企业CRM系统', icon: DashboardOutlined, iconColor: '#5566d4', summary: '客户关系管理全流程解决方案', rating: 4.8, installCount: 1256 },
+  { id: 'a2', name: '智能客服机器人', icon: CustomerServiceOutlined, iconColor: '#42a050', summary: 'AI驱动的7x24智能客服', rating: 4.6, installCount: 876 },
+  { id: 'a3', name: '数据报表平台', icon: FundOutlined, iconColor: '#e8740c', summary: '可视化数据分析报表工具', rating: 4.9, installCount: 2341 },
+  { id: 'a4', name: '低代码开发平台', icon: ToolOutlined, iconColor: '#5b6b7b', summary: '拖拽式快速应用构建', rating: 4.7, installCount: 1893 },
+  { id: 'a5', name: '人力资源管理系统', icon: TeamOutlined, iconColor: '#2b7de9', summary: '一站式HR管理解决方案', rating: 4.5, installCount: 967 },
+  { id: 'a6', name: '项目管理系统', icon: ScheduleOutlined, iconColor: '#7b5fc0', summary: '敏捷项目协作管理平台', rating: 4.7, installCount: 1543 },
 ];
 
 const handleSearch = () => {
@@ -219,9 +231,14 @@ const goToDetail = (id: string) => {
 }
 
 .app-icon {
-  font-size: 48px;
-  text-align: center;
-  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 12px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #f0f4ff 0%, #e8edf7 100%);
 }
 
 .app-name {

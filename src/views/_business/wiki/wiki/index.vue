@@ -2,7 +2,7 @@
   <div class="wiki-container">
     <!-- 搜索区域 -->
     <div class="wiki-header">
-      <h2>知识百科</h2>
+      <h2 class="header-title">知识百科</h2>
       <div class="header-actions">
         <div class="search-bar">
           <n-input
@@ -30,6 +30,7 @@
     <n-grid :cols="4" :x-gap="24" :y-gap="24">
       <!-- 左侧分类 -->
       <n-gi :span="1">
+        <div class="sidebar-wrapper">
         <n-card class="sidebar-card" title="百科分类">
           <div class="category-list">
             <div
@@ -59,6 +60,7 @@
             </div>
           </div>
         </n-card>
+        </div>
       </n-gi>
 
       <!-- 右侧内容 -->
@@ -247,19 +249,24 @@ const goToCreate = () => {
 }
 
 .wiki-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
   margin-bottom: 24px;
 }
 
-.wiki-header h2 {
+.header-title {
   font-size: 28px;
-  margin: 0 0 20px 0;
+  margin: 0;
+  white-space: nowrap;
   color: #333;
 }
 
 .header-actions {
   display: flex;
-  gap: 16px;
-  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
 }
 
 .search-bar {
@@ -269,10 +276,13 @@ const goToCreate = () => {
   max-width: 500px;
 }
 
-.sidebar-card {
-  border-radius: 8px;
+.sidebar-wrapper {
   position: sticky;
   top: 20px;
+}
+
+.sidebar-card {
+  border-radius: 8px;
 }
 
 .category-list {

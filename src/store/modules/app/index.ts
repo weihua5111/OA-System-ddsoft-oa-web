@@ -126,24 +126,23 @@ export const useAppStore = defineStore(SetupStoreId.App, () => {
     );
 
     // watch locale
-    watch(locale, (newLocale, oldLocale) => {
-      if (newLocale !== oldLocale) {
-        // 同步更新 i18n
-        i18n.global.locale.value = newLocale;
-      }
+    // 修复：添加 { immediate: true }，确保初始化时同步 i18n locale 与 appStore locale
+    // 原实现缺少 immediate，当 setupI18n 设置的 locale 与 appStore 的 lang 不一致时，
+    // i18n locale 不会被更正，导致 $t 使用错误 locale 返回原始 key
+    watch(
+      locale,
+      (newLocale, oldLocale) => {
+        if (newLocale !== oldLocale) {
+          i18n.global.locale.value = newLocale;
+        }
 
-      // update document title by locale
-      updateDocumentTitleByLocale();
-
-      // update global menus by locale
-      routeStore.updateGlobalMenusByLocale();
-
-      // update tabs by locale
-      tabStore.updateTabsByLocale();
-
-      // set dayjs locale
-      setDayjsLocale(locale.value);
-    });
+        updateDocumentTitleByLocale();
+        routeStore.updateGlobalMenusByLocale();
+        tabStore.updateTabsByLocale();
+        setDayjsLocale(locale.value);
+      },
+      { immediate: true }
+    );
   });
 
   // cache mixSiderFixed

@@ -54,31 +54,36 @@ async function loadLocaleMessages(locale: App.I18n.LangType): Promise<MessageSch
  * 初始化 i18n（仅加载当前语言包，其余语言包按需懒加载）
  */
 export async function setupI18n(app: App) {
-  // 20260617-修复：默认 locale 优先使用 localStg 中的 lang，但仅当用户**显式**切换过语言时才使用
-  // 原因：localStg 持久化的 lang 可能是过期的（如：账号切换残留、跨设备同步错位），
-  // 会导致 columns 等在 setup 阶段就求值的 $t 拿到 en-us 文案。
-  // 用 lang_user_set 标记区分"用户主动切换"和"残留值"。
+  // 读取 localStorage 中的语言设置，与 appStore.locale 使用同一来源（lang）确保一致
+  const storedLang = localStg.get('lang') as App.I18n.LangType | undefined;
   const userSetLang = localStg.get('lang_user_set') as App.I18n.LangType | undefined;
-  const currentLocale: App.I18n.LangType = userSetLang || DEFAULT_LOCALE;
-  const messages = await loadLocaleMessages(currentLocale);
 
-  // 1. 设置 i18n 的 locale 和语言包
+  // 始终加载默认语言包（zh-CN），确保 appStore locale watch 触发后消息可用
+  // 修复：原实现仅加载 userSetLang 对应语言包，当 lang ≠ lang_user_set 时，
+  // appStore 设置的 locale 无对应消息包，导致 $t 返回原始 key（面包屑显示 route.xxx）
+  const defaultMessages = await loadLocaleMessages(DEFAULT_LOCALE);
+  i18n.global.setLocaleMessage(DEFAULT_LOCALE, defaultMessages);
+
+  // 初始 locale：优先使用 storedLang（与 appStore 一致），其次 userSetLang
+  const currentLocale: App.I18n.LangType = storedLang || userSetLang || DEFAULT_LOCALE;
+
+  // 若当前 locale 与默认不同，额外加载当前 locale 的语言包
+  if (currentLocale !== DEFAULT_LOCALE) {
+    const messages = await loadLocaleMessages(currentLocale);
+    i18n.global.setLocaleMessage(currentLocale, messages);
+  }
+
   i18n.global.locale.value = currentLocale;
-  i18n.global.setLocaleMessage(currentLocale, messages);
 
-  // 2. 预加载备用语言包（不阻塞主流程）
+  // 预加载备用语言包（不阻塞主流程）
   const fallbackLocale = 'en-US';
-  if (fallbackLocale !== currentLocale) {
+  if (fallbackLocale !== DEFAULT_LOCALE && fallbackLocale !== currentLocale) {
     loadLocaleMessages(fallbackLocale).then(msg => {
       i18n.global.setLocaleMessage(fallbackLocale, msg);
     });
   }
 
-  // 3. 安装 i18n 插件
   app.use(i18n);
-
-  // 4. 延迟设置 appStore.locale，确保 store 已完全初始化
-  // 注意：不在此处设置，改为由 appStore 自身从 localStorage 初始化
 }
 
 // 20260602-修复：使用 getter 函数而非直接调用，确保语言切换后 $t 自动更新
