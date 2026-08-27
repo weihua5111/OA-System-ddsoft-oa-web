@@ -1505,7 +1505,7 @@ export function fetchDeleteHelper(id: string | number) {
 /** 获取开场白列表 */
 export function fetchGetPrologueList() {
   return request<any[]>({
-    url: '/system/im/prologue/list',
+    url: '/system/im/helper/welcome/list',
     method: 'get'
   });
 }
@@ -1513,7 +1513,7 @@ export function fetchGetPrologueList() {
 /** 保存开场白 */
 export function fetchSavePrologue(data: Record<string, unknown>) {
   return request<boolean>({
-    url: '/system/im/prologue/save',
+    url: '/system/im/helper/welcome',
     method: 'post',
     data
   });
@@ -1522,34 +1522,33 @@ export function fetchSavePrologue(data: Record<string, unknown>) {
 /** 删除开场白 */
 export function fetchDeletePrologue(id: string | number) {
   return request<boolean>({
-    url: `/system/im/prologue/delete/${id}`,
+    url: `/system/im/helper/welcome/${id}`,
     method: 'delete'
   });
 }
 
-/** 获取回复列表 - 对齐trunk使用 /admin/im/helper/v2/reply */
+/** 获取回复列表 - 对齐后端 /system/im/helper/reply/page */
 export function fetchGetReplyList() {
-  return request<any[]>({
-    url: '/admin/im/helper/v2/reply/list',
-    method: 'get'
+  return request<{ list: any[] }>({
+    url: '/system/im/helper/reply/page',
+    method: 'get',
+    params: { pageNo: 1, pageSize: 999 }
   });
 }
 
-/** 保存回复 - 对齐trunk使用 /admin/im/helper/v2/reply */
-// 【对齐trunk setting.js】
-
-/** 获取提示词列表 */
+/** 获取提示词列表 - 对齐后端 /system/im/helper/tip/page */
 export function fetchGetPromptList() {
-  return request<any[]>({
-    url: '/system/im/prompt/list',
-    method: 'get'
+  return request<{ list: any[] }>({
+    url: '/system/im/helper/tip/page',
+    method: 'get',
+    params: { pageNo: 1, pageSize: 999 }
   });
 }
 
 /** 保存提示词 */
 export function fetchSavePrompt(data: Record<string, unknown>) {
   return request<boolean>({
-    url: '/system/im/prompt/save',
+    url: '/system/im/helper/tip',
     method: 'post',
     data
   });
@@ -1558,99 +1557,8 @@ export function fetchSavePrompt(data: Record<string, unknown>) {
 /** 删除提示词 */
 export function fetchDeletePrompt(id: string | number) {
   return request<boolean>({
-    url: `/system/im/prompt/delete/${id}`,
+    url: `/system/im/helper/tip/${id}`,
     method: 'delete'
-  });
-}
-
-// ========== 提示词分页相关 API (prompt-setting.vue) ==========
-
-/** 提示词列表项类型 - 对齐j前端 prompt.vue */
-export interface TipItem {
-  id?: string | number | null;
-  pattern?: number;
-  patternType?: string;
-  priorityLevel?: string; // 【对齐j前端】优先级可以是空字符串
-  selectedId?: string | string[]; // 【对齐j前端】selectedId可以是JSON字符串如'["1","2"]'，也可以是新增时的空数组[]
-  selectedName?: string;
-  imAssistantSettingId?: string | number;
-  editable?: boolean;
-}
-
-/** 提示词分页响应 */
-export interface TipPageResponse {
-  list: TipItem[];
-  count: number;
-  pageNo: number;
-  pageSize: number;
-}
-
-/** 获取提示词分页列表 - 对齐j前端setting.js的getTipPage接口 */
-export function fetchGetTipPage(params: { pageNo: number; pageSize: number }) {
-  return request<TipPageResponse>({
-    url: '/admin/im/helper/v2/tip/page',
-    method: 'get',
-    params
-  });
-}
-
-/** 添加/保存提示词 - 对齐j前端setting.js的addTip接口 */
-export function fetchAddTip(data: {
-  id?: string | number | null;
-  pattern?: number;
-  patternType?: string;
-  priorityLevel?: number;
-  selectedId?: string;
-  selectedName?: string;
-}) {
-  return request<{ code: number; message?: string }>({
-    url: '/admin/im/helper/v2/tip',
-    method: 'post',
-    data
-  });
-}
-
-/** 删除提示词 - 对齐j前端setting.js的deleteReply接口 */
-export function fetchDeleteTip(id: string | number) {
-  return request<{ code: number; message?: string }>({
-    url: `/admin/im/helper/v2/reply/${id}`,
-    method: 'delete'
-  });
-}
-
-/** 获取助手列表（prompt-setting.vue 用） */
-export function fetchGetImAssistantAll() {
-  return request<{ imAssistantSettingId?: string | number; name?: string }[]>({
-    url: '/imAssistantSetting/getSettingAll',
-    method: 'get'
-  });
-}
-
-/** 获取提示词日志列表（prompt-setting.vue 日志弹窗用）
- * 对齐j前端 chatLog.vue 的 getReplylog 接口
- * 参数: imAutoReplyExpandSettingId - 提示词ID
- * 返回: 姓名、时间、输入内容、响应内容、选择内容
- */
-export function fetchGetReplylog(params: {
-  pageNo: number;
-  pageSize: number;
-  imAutoReplyExpandSettingId?: number | null;
-}) {
-  return request<{
-    list: Array<{
-      userName: string;
-      createDate: string;
-      inputContent: string;
-      content: string;
-      selectedUrl: string;
-    }>;
-    pageNo: number;
-    pageSize: number;
-    count: number;
-  }>({
-    url: '/admin/im/helper/v2/reply/log/page',
-    method: 'get',
-    params
   });
 }
 
@@ -2335,40 +2243,6 @@ export function delWelcome(params: string | number) {
     });
   }
 
-/**
- * 开场白检查接口（供外部调用）
- * 对齐j前端 setting.js 的 checkwelcomeMsg 函数
- * 接口: GET /admin/im/helper/v2/welcome/msg
- */
-export function checkwelcomeMsg(params?: Record<string, unknown>) {
-  return request<{
-    code: number;
-    msg?: string;
-    data?: unknown;
-  }>({
-    url: '/admin/im/helper/v2/welcome/msg',
-    method: 'get',
-    params
-  });
-}
-
-/**
- * 小助手开场白/免登录检查（供外部调用）
- * 对齐j前端 setting.js 的 checkwelcomeMsgs 函数
- * 接口: GET /im/helper/v2/welcome/msg
- */
-export function checkwelcomeMsgs(params?: Record<string, unknown>) {
-  return request<{
-    code: number;
-    msg?: string;
-    data?: unknown;
-  }>({
-    url: '/im/helper/v2/welcome/msg',
-    method: 'get',
-    params
-  });
-}
-
 // ========== 聊天回复设置 API (chat-reply-setting.vue) ==========
 // 以下API完全对齐j前端 /admin/im/helper/v2/reply/* 接口
 
@@ -2680,176 +2554,6 @@ export function fetchDeleteImAssistant(id: string | number) {
   return request<{ code: number }>({
     url: `/system/im/assistant/${id}`,
     method: 'delete'
-  });
-}
-
-// ---------- IM helper: welcome / reply / tip / log ----------
-export interface ImHelperWelcomeItem {
-  id?: string | number;
-  sendMax?: number;
-  conditionType?: number;
-  conditionDayMax?: number;
-  conditionTalkMax?: number;
-  judgeType?: number;
-  userPositions?: string;
-  roleList?: string;
-  deptList?: string;
-  userList?: string;
-  wordContent?: string;
-  menus?: string;
-  datas?: string;
-  applactions?: string;
-  flows?: string;
-  articles?: string;
-  files?: string;
-  meeting?: string;
-  functions?: string;
-  selectedId?: string;
-  selectedName?: string;
-}
-
-export function fetchListImHelperWelcome() {
-  return request<ImHelperWelcomeItem[]>({
-    url: '/system/im/helper/welcome/list',
-    method: 'get'
-  });
-}
-export function fetchGetImHelperWelcome(id: string | number) {
-  return request<ImHelperWelcomeItem>({
-    url: `/system/im/helper/welcome/${id}`,
-    method: 'get'
-  });
-}
-export function fetchSaveImHelperWelcome(data: ImHelperWelcomeItem) {
-  return request<{ code: number }>({
-    url: '/system/im/helper/welcome',
-    method: 'post',
-    data
-  });
-}
-export function fetchDeleteImHelperWelcome(id: string | number) {
-  return request<{ code: number }>({
-    url: `/system/im/helper/welcome/${id}`,
-    method: 'delete'
-  });
-}
-
-export interface ImHelperReplyItem {
-  id?: string | number;
-  pattern?: number;
-  patternType?: string;
-  selectedId?: string;
-  selectedName?: string;
-  priorityLevel?: string;
-  statisticsSwitch?: string;
-  wordContent?: string;
-  menus?: string;
-  datas?: string;
-  applactions?: string;
-  flows?: string;
-  articles?: string;
-  files?: string;
-  isDefault?: '0' | '1';
-}
-
-export interface PageResp<T> {
-  list: T[];
-  total: number;
-  pageNo: number;
-  pageSize: number;
-}
-
-export function fetchPageImHelperReply(params: { pageNo: number; pageSize: number }) {
-  return request<PageResp<ImHelperReplyItem>>({
-    url: '/system/im/helper/reply/page',
-    method: 'get',
-    params
-  });
-}
-export function fetchGetDefaultImHelperReply() {
-  return request<ImHelperReplyItem>({
-    url: '/system/im/helper/reply/default',
-    method: 'get'
-  });
-}
-export function fetchSaveImHelperReply(data: ImHelperReplyItem) {
-  return request<{ code: number }>({
-    url: '/system/im/helper/reply',
-    method: 'post',
-    data
-  });
-}
-export function fetchSaveDefaultImHelperReply(data: ImHelperReplyItem) {
-  return request<{ code: number }>({
-    url: '/system/im/helper/reply/default',
-    method: 'post',
-    data
-  });
-}
-export function fetchDeleteImHelperReply(id: string | number) {
-  return request<{ code: number }>({
-    url: `/system/im/helper/reply/${id}`,
-    method: 'delete'
-  });
-}
-
-export interface ImHelperTipItem {
-  id?: string | number;
-  pattern?: number;
-  patternType?: string;
-  priorityLevel?: string;
-  selectedId?: string;
-  selectedName?: string;
-  imAssistantSettingId?: string | number;
-}
-
-export function fetchPageImHelperTip(params: { pageNo: number; pageSize: number }) {
-  return request<PageResp<ImHelperTipItem>>({
-    url: '/system/im/helper/tip/page',
-    method: 'get',
-    params
-  });
-}
-export function fetchSaveImHelperTip(data: ImHelperTipItem) {
-  return request<{ code: number }>({
-    url: '/system/im/helper/tip',
-    method: 'post',
-    data
-  });
-}
-export function fetchDeleteImHelperTip(id: string | number) {
-  return request<{ code: number }>({
-    url: `/system/im/helper/tip/${id}`,
-    method: 'delete'
-  });
-}
-export function fetchImAssistantOptions() {
-  return request<Array<{ imAssistantSettingId: number; name: string }>>({
-    url: '/system/im/helper/tip/assistantOptions',
-    method: 'get'
-  });
-}
-
-export interface ImHelperReplyLogItem {
-  id?: string | number;
-  imAutoReplyExpandSettingId?: number;
-  userId?: number;
-  userName?: string;
-  inputContent?: string;
-  content?: string;
-  selectedUrl?: string;
-  createTime?: string;
-}
-
-export function fetchPageImHelperReplyLog(params: {
-  pageNo: number;
-  pageSize: number;
-  settingId?: number;
-}) {
-  return request<PageResp<ImHelperReplyLogItem>>({
-    url: '/system/im/helper/reply/log/page',
-    method: 'get',
-    params
   });
 }
 

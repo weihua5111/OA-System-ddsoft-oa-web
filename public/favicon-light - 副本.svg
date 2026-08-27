@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- 白色圆角背景（加浅灰描边，避免白色背景下不可见；不需要可去掉） -->
+  <rect width="512" height="512" rx="112" ry="112" fill="#FFFFFF" stroke="#E0E0E0" stroke-width="4"/>
+
+  <!-- 蓝色时钟刻度（8个圆角胶囊） -->
+  <g fill="#0066FF">
+    <rect x="236" y="72" width="40" height="56" rx="20"/>
+    <rect x="382" y="102" transform="rotate(45 402 130)" width="40" height="56" rx="20"/>
+    <rect x="424" y="232" width="56" height="40" rx="20"/>
+    <rect x="382" y="354" transform="rotate(-45 402 382)" width="40" height="56" rx="20"/>
+    <rect x="236" y="396" width="40" height="56" rx="20"/>
+    <rect x="90" y="354" transform="rotate(45 110 382)" width="40" height="56" rx="20"/>
+    <rect x="32" y="240" width="56" height="40" rx="20"/>
+    <rect x="90" y="118" transform="rotate(-45 110 146)" width="40" height="56" rx="20"/>
+  </g>
+
+  <!-- 蓝色无穷大符号 ∞：两个圆环在中心 (256,256) 相切 -->
+  <g fill="none" stroke="#0066FF" stroke-width="44" stroke-linecap="round">
+    <circle cx="192" cy="256" r="64"/>
+    <circle cx="320" cy="256" r="64"/>
+  </g>
+</svg>
