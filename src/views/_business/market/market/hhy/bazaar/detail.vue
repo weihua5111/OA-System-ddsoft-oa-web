@@ -9,7 +9,11 @@
     <!-- 应用头部信息 -->
     <n-card class="app-header-card" :bordered="false">
       <div class="app-header">
-        <div class="app-icon-large">{{ currentApp.icon }}</div>
+        <div class="app-icon-large">
+          <n-icon size="56" color="#5566d4">
+            <component :is="currentApp.icon" />
+          </n-icon>
+        </div>
         <div class="app-info">
           <h2 class="app-title">{{ currentApp.name }}</h2>
           <p class="app-version">版本: {{ currentApp.version || '1.0.0' }}</p>
@@ -66,7 +70,11 @@
             <n-grid :cols="3" :x-gap="16" :y-gap="16">
               <n-gi v-for="feature in features" :key="feature.title">
                 <n-card class="feature-card" hoverable>
-                  <div class="feature-icon">{{ feature.icon }}</div>
+                  <div class="feature-icon">
+                    <n-icon size="28" :color="feature.color">
+                      <component :is="feature.icon" />
+                    </n-icon>
+                  </div>
                   <div class="feature-title">{{ feature.title }}</div>
                   <div class="feature-desc">{{ feature.desc }}</div>
                 </n-card>
@@ -119,7 +127,20 @@ import {
   NCard, NButton, NIcon, NTag, NTabs, NTabPane, NGrid, NGi,
   NStep, NSteps, NRate, useMessage
 } from 'naive-ui';
-;
+import {
+  DashboardOutlined,
+  BarChartOutlined,
+  SyncOutlined,
+  MobileOutlined,
+  LockOutlined,
+  BellOutlined,
+  FolderOutlined,
+  ArrowLeftOutlined as ArrowBackIcon,
+  StarOutlined as StarIcon,
+  DownloadOutlined as DownloadIcon,
+  HeartOutlined as HeartIcon,
+  PlayCircleOutlined as PlayIcon
+} from '@vicons/antd';
 
 const router = useRouter();
 const route = useRoute();
@@ -128,7 +149,7 @@ const message = useMessage();
 const currentApp = reactive({
   id: '',
   name: '企业CRM系统',
-  icon: '📊',
+  icon: DashboardOutlined,
   summary: '客户关系管理全流程解决方案',
   rating: 4.8,
   installCount: 1256,
@@ -140,12 +161,12 @@ const currentApp = reactive({
 const currentStep = ref(2);
 
 const features = [
-  { icon: '📊', title: '数据可视化', desc: '多维度数据图表展示' },
-  { icon: '🔄', title: '流程自动化', desc: '业务流程自动流转' },
-  { icon: '📱', title: '移动办公', desc: '支持手机端访问' },
-  { icon: '🔒', title: '权限管理', desc: '细粒度权限控制' },
-  { icon: '🔔', title: '消息通知', desc: '实时消息推送' },
-  { icon: '📁', title: '文件管理', desc: '文档集中管理' },
+  { icon: BarChartOutlined, color: '#5566d4', title: '数据可视化', desc: '多维度数据图表展示' },
+  { icon: SyncOutlined, color: '#42a050', title: '流程自动化', desc: '业务流程自动流转' },
+  { icon: MobileOutlined, color: '#2b7de9', title: '移动办公', desc: '支持手机端访问' },
+  { icon: LockOutlined, color: '#cf4520', title: '权限管理', desc: '细粒度权限控制' },
+  { icon: BellOutlined, color: '#e8740c', title: '消息通知', desc: '实时消息推送' },
+  { icon: FolderOutlined, color: '#7b5fc0', title: '文件管理', desc: '文档集中管理' },
 ];
 
 const reviews = ref([
@@ -200,8 +221,14 @@ onMounted(() => {
 }
 
 .app-icon-large {
-  font-size: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 96px;
+  height: 96px;
   flex-shrink: 0;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #f0f4ff 0%, #e8edf7 100%);
 }
 
 .app-info {
@@ -269,8 +296,14 @@ onMounted(() => {
 }
 
 .feature-icon {
-  font-size: 32px;
-  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 8px;
+  border-radius: 12px;
+  background: #f5f7fa;
 }
 
 .feature-title {

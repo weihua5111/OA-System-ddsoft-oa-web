@@ -11,7 +11,11 @@
           <n-grid :cols="4" :x-gap="16" :y-gap="16">
             <n-gi v-for="app in installedApps" :key="app.id">
               <n-card class="app-card" hoverable>
-                <div class="app-icon">{{ app.icon }}</div>
+                <div class="app-icon">
+                  <n-icon size="40" :color="app.iconColor">
+                    <component :is="app.icon" />
+                  </n-icon>
+                </div>
                 <div class="app-name">{{ app.name }}</div>
                 <div class="app-status">
                   <n-tag :type="app.status === 'running' ? 'success' : 'default'" size="small">
@@ -40,7 +44,11 @@
           <n-grid :cols="4" :x-gap="16" :y-gap="16">
             <n-gi v-for="app in inUseApps" :key="app.id">
               <n-card class="app-card" hoverable>
-                <div class="app-icon">{{ app.icon }}</div>
+                <div class="app-icon">
+                  <n-icon size="40" :color="app.iconColor">
+                    <component :is="app.icon" />
+                  </n-icon>
+                </div>
                 <div class="app-name">{{ app.name }}</div>
                 <div class="app-usage">
                   <span>使用次数: {{ app.usageCount }}</span>
@@ -60,7 +68,11 @@
           <n-grid :cols="4" :x-gap="16" :y-gap="16">
             <n-gi v-for="app in favoriteApps" :key="app.id">
               <n-card class="app-card" hoverable>
-                <div class="app-icon">{{ app.icon }}</div>
+                <div class="app-icon">
+                  <n-icon size="40" :color="app.iconColor">
+                    <component :is="app.icon" />
+                  </n-icon>
+                </div>
                 <div class="app-name">{{ app.name }}</div>
                 <div class="app-summary">{{ app.summary }}</div>
                 <div class="app-actions">
@@ -95,9 +107,16 @@
 import { ref, reactive } from 'vue';
 import { useRouter } from 'vue-router';
 import {
-  NCard, NTabs, NTabPane, NGrid, NGi, NTag, NButton,
+  NCard, NTabs, NTabPane, NGrid, NGi, NTag, NButton, NIcon,
   NEmpty, NTable, NSpace, useMessage, useDialog
 } from 'naive-ui';
+import {
+  DashboardOutlined,
+  CustomerServiceOutlined,
+  FundOutlined,
+  ToolOutlined,
+  TeamOutlined
+} from '@vicons/antd';
 
 const router = useRouter();
 const message = useMessage();
@@ -106,19 +125,19 @@ const dialog = useDialog();
 const activeTab = ref('installed');
 
 const installedApps = reactive([
-  { id: 'a1', name: '企业CRM系统', icon: '📊', status: 'running', summary: '客户关系管理' },
-  { id: 'a2', name: '智能客服机器人', icon: '🤖', status: 'stopped', summary: 'AI客服' },
-  { id: 'a3', name: '数据报表平台', icon: '📈', status: 'running', summary: '数据分析' },
+  { id: 'a1', name: '企业CRM系统', icon: DashboardOutlined, iconColor: '#5566d4', status: 'running', summary: '客户关系管理' },
+  { id: 'a2', name: '智能客服机器人', icon: CustomerServiceOutlined, iconColor: '#42a050', status: 'stopped', summary: 'AI客服' },
+  { id: 'a3', name: '数据报表平台', icon: FundOutlined, iconColor: '#e8740c', status: 'running', summary: '数据分析' },
 ]);
 
 const inUseApps = reactive([
-  { id: 'a1', name: '企业CRM系统', icon: '📊', usageCount: 156 },
-  { id: 'a3', name: '数据报表平台', icon: '📈', usageCount: 89 },
+  { id: 'a1', name: '企业CRM系统', icon: DashboardOutlined, iconColor: '#5566d4', usageCount: 156 },
+  { id: 'a3', name: '数据报表平台', icon: FundOutlined, iconColor: '#e8740c', usageCount: 89 },
 ]);
 
 const favoriteApps = reactive([
-  { id: 'a4', name: '低代码开发平台', icon: '🛠️', summary: '拖拽式快速应用构建' },
-  { id: 'a5', name: '人力资源管理系统', icon: '👥', summary: '一站式HR管理' },
+  { id: 'a4', name: '低代码开发平台', icon: ToolOutlined, iconColor: '#5b6b7b', summary: '拖拽式快速应用构建' },
+  { id: 'a5', name: '人力资源管理系统', icon: TeamOutlined, iconColor: '#2b7de9', summary: '一站式HR管理' },
 ]);
 
 const historyApps = ref([
@@ -203,8 +222,14 @@ const goToDetail = (app: any) => {
 }
 
 .app-icon {
-  font-size: 48px;
-  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 12px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #f0f4ff 0%, #e8edf7 100%);
 }
 
 .app-name {
