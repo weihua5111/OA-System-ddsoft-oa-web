@@ -85,6 +85,12 @@ export const useTabStore = defineStore(SetupStoreId.Tab, () => {
       tabs.value.push(tab);
     }
 
+    // 20260828-当当前路由是 homeTab 时，同步更新 homeTab.fullPath，
+    // 保留 query 参数（如 _nav=1），避免点击首页标签时丢失 _nav 导致菜单空白
+    if (isHomeTab && homeTab.value) {
+      homeTab.value.fullPath = tab.fullPath;
+    }
+
     if (active) {
       setActiveTabId(tab.id);
     }

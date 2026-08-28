@@ -2,6 +2,7 @@ import type { Router } from 'vue-router';
 import type { LastLevelRouteKey, RouteKey, RouteMap } from '@elegant-router/types';
 import { $t } from '@/locales';
 import { getRoutePath } from '@/router/elegant/transform';
+import { DUAL_MODE_ROUTE_NAMES } from '@/constants/dual-mode-routes';
 
 /**
  * Get all tabs
@@ -131,7 +132,13 @@ export function getDefaultHomeTab(router: Router, homeRouteName: LastLevelRouteK
     : routes.find(route => route.name === homeRouteName);
 
   if (homeRoute) {
-    return getTabByRoute(homeRoute);
+    const tab = getTabByRoute(homeRoute);
+    // 20260828-双模式路由（如工作台）的 homeTab 初始 fullPath 需要附加 _nav=1，
+    // 确保首次点击首页标签时也带导航标记，显示完整框架布局而非全屏
+    if (DUAL_MODE_ROUTE_NAMES.has(String(homeRoute.name)) && homeRoutePath) {
+      tab.fullPath = `${homeRoutePath}?_nav=1`;
+    }
+    return tab;
   }
 
   // fallback: 找不到路由时以路径或名称作为标签
