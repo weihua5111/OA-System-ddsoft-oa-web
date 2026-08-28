@@ -120,8 +120,12 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
    */
   const authRouteMode = ref(import.meta.env.VITE_AUTH_ROUTE_MODE);
 
+  // 20260828-默认值从 'home' 改为 '/wecom/workbench'（路径格式）。
+  // 原来默认 'home'（路由 name），在 initConstantRoute 阶段创建的 homeTab.id='/home'，
+  // 与后续 addTab(currentRoute) 创建的 '/wecom/workbench' 标签不匹配，导致两个"工作台"标签。
+  // 现在统一使用 /wecom/workbench，homeTab 和当前路由标签 ID 一致，不会重复。
   /** Home route key */
-  const routeHome = ref(import.meta.env.VITE_ROUTE_HOME || 'home');
+  const routeHome = ref(import.meta.env.VITE_ROUTE_HOME || '/wecom/workbench');
 
   /** constant routes */
   const constantRoutes = shallowRef<ElegantConstRoute[]>([]);

@@ -294,6 +294,9 @@ const customRoutes: CustomRoute[] = [
       title: 'wecom_workbench',
       i18nKey: 'route.wecom_workbench',
       icon: 'ant-design:appstore-outlined',
+      // 20260828-设为 constant：使工作台在 initConstantRoute 阶段即可注册，
+      // 替代原来冗余的 /home 路由，避免两个"工作台"标签页同时出现
+      constant: true,
       hideInMenu: true,
       keepAlive: false
     }
@@ -1222,18 +1225,9 @@ export function createStaticRoutes() {
 }
 
 const dynamicConstantRoutes: ElegantRoute[] = [
-  {
-    name: 'home',
-    path: '/home',
-    component: 'layout.base$view.wecom_workbench',
-    meta: {
-      title: 'wecom_workbench',
-      i18nKey: 'route.wecom_workbench',
-      icon: 'mdi:monitor-dashboard',
-      order: -1,
-      hideInMenu: true
-    }
-  },
+  // 20260828-移除冗余的 home 路由：原来 /home 和 /wecom/workbench 指向同一组件，
+  // 导致标签页系统创建了两个 ID 不同（/home vs /wecom/workbench）但标签相同的"工作台"标签。
+  // 现在统一使用 /wecom/workbench（已设为 constant），不再需要 /home 别名。
   {
     name: '403',
     path: '/403',

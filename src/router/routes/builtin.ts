@@ -4,7 +4,9 @@ import { layouts, views as elegantViews } from '../elegant/imports';
 import { getRoutePath, transformElegantRoutesToVueRoutes } from '../elegant/transform';
 import { extendedViews } from '@/store/modules/route/extended-views';
 
-const rootRedirectHomePath = getRoutePath(import.meta.env.VITE_ROUTE_HOME) || '/home';
+// 20260828-原来 VITE_ROUTE_HOME 未设置时默认 '/home'，但 /home 已被移除（与 /wecom/workbench 同组件的冗余路由）。
+// 现在统一默认到 /wecom/workbench，配合 createRootRedirect 自动附加 _nav=1，避免重复"工作台"标签页。
+const rootRedirectHomePath = getRoutePath(import.meta.env.VITE_ROUTE_HOME) || '/wecom/workbench';
 
 /** 根路由重定向到首页时保留 query（SSO 回调见 `/?token=...`）*/
 export function createRootRedirect(homePath: string) {
