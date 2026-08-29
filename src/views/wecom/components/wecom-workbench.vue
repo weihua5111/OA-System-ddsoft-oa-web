@@ -1119,12 +1119,14 @@ function materialNextPage() {
   display: flex;
   flex-direction: column;
 }
-/* 最上方元素（搜索轮播 / 顶部横幅 / 工作台主体，谁排在第一位谁取消上边距）：
-   由于横向 margin auto 已由 width:100% 兜底，这里只清零 margin-top/padding-top，
-   不改变各元素自身的底部间距（保证与下方卡片仍保留原有间隔）。 */
-.wecom-workbench > :first-child {
-  margin-top: 0;
-  padding-top: 0;
+/* 最上方卡片统一 12px 上边距（仅最上方生效，非最上方元素保持原有间距）：
+   搜索轮播开启时始终位于模板首位，收窄其 margin-top 至 12px；
+   顶部横幅仅在搜索轮播关闭、作为最上方元素时，收窄其 padding-top 至 12px（底部 padding 保持 16px 不变）。 */
+.wecom-workbench > .search-carousel {
+  margin-top: 12px;
+}
+.wecom-workbench > .banner-wrap:first-child {
+  padding-top: 12px;
 }
 .wecom-workbench::-webkit-scrollbar { width: 5px; }
 .wecom-workbench::-webkit-scrollbar-thumb { background: var(--fill-3); border-radius: 4px; }
