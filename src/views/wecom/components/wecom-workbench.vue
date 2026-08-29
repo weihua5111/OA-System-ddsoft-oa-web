@@ -1119,6 +1119,13 @@ function materialNextPage() {
   display: flex;
   flex-direction: column;
 }
+/* 最上方元素（搜索轮播 / 顶部横幅 / 工作台主体，谁排在第一位谁取消上边距）：
+   由于横向 margin auto 已由 width:100% 兜底，这里只清零 margin-top/padding-top，
+   不改变各元素自身的底部间距（保证与下方卡片仍保留原有间隔）。 */
+.wecom-workbench > :first-child {
+  margin-top: 0;
+  padding-top: 0;
+}
 .wecom-workbench::-webkit-scrollbar { width: 5px; }
 .wecom-workbench::-webkit-scrollbar-thumb { background: var(--fill-3); border-radius: 4px; }
 
