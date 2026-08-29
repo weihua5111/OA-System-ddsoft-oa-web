@@ -240,7 +240,8 @@ function handleNavClick(key: string) {
   width: 72px;
   min-width: 72px;
   height: 100vh;
-  border-right: 1px solidrgb(237, 239, 243);
+  background-color: rgb(var(--container-bg-color));
+  border-right: 1px solid rgb(237, 239, 243);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -319,6 +320,12 @@ function handleNavClick(key: string) {
 /* 默认态 */
 .nav-item:hover {
   background-color: rgba(0, 0, 0, 0.04);
+}
+
+/* 激活态：纯白背景（浅色主题）/ 表面色背景（暗色主题），浮于侧边栏之上 */
+.nav-item.active {
+  background-color: rgb(var(--container-bg-color));
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
 }
 
 /* 激活态：左侧绿色竖条 */

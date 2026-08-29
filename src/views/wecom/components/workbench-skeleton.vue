@@ -16,7 +16,7 @@ defineOptions({ name: 'WorkbenchSkeleton' });
 
 <template>
   <div class="workbench-skeleton">
-    <!-- ═══ 轮播横幅区（对齐 .search-carousel：1200px 宽、240px 高、16px 圆角） ═══ -->
+    <!-- ═══ 轮播横幅区（对齐 .search-carousel：240px 高、16px 圆角） ═══ -->
     <div class="wsk-carousel">
       <div class="wsk-carousel-inner">
         <!-- 左侧：问候语 + 日期天气 + 搜索框 -->
@@ -32,7 +32,7 @@ defineOptions({ name: 'WorkbenchSkeleton' });
       </div>
     </div>
 
-    <!-- ═══ 卡片区（对齐 .workbench-body：1200px 宽、16px 间距） ═══ -->
+    <!-- ═══ 卡片区（对齐 .workbench-body：16px 间距） ═══ -->
     <div class="wsk-body">
       <!-- 双列卡片（对齐 .workbench-cols：左列 统计/待办/日历，右列 通知/快捷） -->
       <div class="wsk-cols">
@@ -67,11 +67,10 @@ defineOptions({ name: 'WorkbenchSkeleton' });
 
 /* 对齐 .search-carousel */
 .wsk-carousel {
-  max-width: 1200px;
   margin: 16px auto 0;
   width: 100%;
   box-sizing: border-box;
-  padding: 0 20px;
+  padding: 0;
   flex-shrink: 0;
 }
 
@@ -96,8 +95,7 @@ defineOptions({ name: 'WorkbenchSkeleton' });
 
 /* 对齐 .workbench-body */
 .wsk-body {
-  padding: 16px 20px 8px;
-  max-width: 1200px;
+  padding: 16px 0 8px;
   margin: 0 auto;
   width: 100%;
   box-sizing: border-box;

@@ -564,7 +564,7 @@ function onHelpSearchSubmit() {
 .page-container {
   display: flex;
   gap: 20px;
-  padding: 20px;
+  padding: 0;
   height: 100%;
   overflow: auto;
   /* 20260813-最小宽度：避免窗口缩小后横幅网格/功能导航/功能卡片全部挤压在一起。

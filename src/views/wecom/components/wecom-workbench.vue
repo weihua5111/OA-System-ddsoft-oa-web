@@ -1125,11 +1125,10 @@ function materialNextPage() {
 /* ═══ 搜索轮播卡片 ═══ */
 .search-carousel {
   position: relative;
-  max-width: 1200px;
   margin: 16px auto 0;
   width: 100%;
   box-sizing: border-box;
-  padding: 0 20px;
+  padding: 0;
   flex-shrink: 0;
 }
 /* 关闭纯色横幅后，由轮播横幅额外补充底部间距，避免内容区紧贴轮播图文 */
@@ -1380,11 +1379,10 @@ function materialNextPage() {
 
 /* ═══ Banner ═══ */
 .banner-wrap {
-  max-width: 1200px;
   margin: 0 auto;
   width: 100%;
   box-sizing: border-box;
-  padding: 16px 20px;
+  padding: 16px 0;
   flex-shrink: 0;
 }
 .banner {
@@ -1584,9 +1582,7 @@ function materialNextPage() {
 
 /* ═══ 工作台主体：默认两栏静态布局（左：动态数据/待办/日历；右：信息栏目/常用入口） ═══ */
 .workbench-body {
-  /* 与上方搜索轮播/Banner、下方系统应用/常用资料统一为 1200px，保证整页卡片宽度一致 */
-  padding: 0 20px 8px;
-  max-width: 1200px;
+  padding: 0 0 8px;
   margin: 0 auto;
   width: 100%;
   box-sizing: border-box;
