@@ -155,13 +155,13 @@ watch(
 
 .preview-label {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-bottom: 4px;
 }
 
 .preview-content {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   display: -webkit-box;
@@ -208,12 +208,12 @@ watch(
 
 .user-name {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .read-time {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-top: 2px;
 }
 

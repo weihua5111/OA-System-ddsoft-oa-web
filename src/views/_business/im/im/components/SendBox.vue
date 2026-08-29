@@ -1126,8 +1126,8 @@ function insertMention(mentionText: string) {
 .im-send-box {
   display: flex;
   flex-direction: column;
-  background: var(--container-bg-color);
-  border-top: 1px solid #f0f0f0;
+  background: rgb(var(--container-bg-color));
+  border-top: 1px solid var(--line-color);
   position: relative;
   flex-shrink: 0;
   min-height: 180px;
@@ -1149,7 +1149,7 @@ function insertMention(mentionText: string) {
   justify-content: space-between;
   padding: 8px 16px;
   background: var(--hover-bg-color);
-  border-bottom: 1px solid #e8e8e8;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .reply-info {
@@ -1167,7 +1167,7 @@ function insertMention(mentionText: string) {
 }
 
 .reply-content {
-  color: #666;
+  color: var(--text-2);
   font-size: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1180,8 +1180,8 @@ function insertMention(mentionText: string) {
   align-items: center;
   justify-content: space-between;
   padding: 0 16px;
-  border-top: solid 1px #f3f3f3;
-  color: #757575;
+  border-top: solid 1px var(--line-color);
+  color: var(--text-2);
   flex-shrink: 0;
 }
 
@@ -1192,7 +1192,7 @@ function insertMention(mentionText: string) {
 }
 
 .toolbar-left > :deep(.n-button) {
-  color: #333;
+  color: var(--text-1);
   padding: 4px 6px;
 }
 
@@ -1207,11 +1207,11 @@ function insertMention(mentionText: string) {
 }
 
 .toolbar-right > :deep(.n-button) {
-  color: #757575;
+  color: var(--text-2);
 }
 
 .toolbar-right > :deep(.n-button:hover) {
-  color: #757575;
+  color: var(--text-2);
 }
 
 /* 聊天记录按钮 */
@@ -1220,7 +1220,7 @@ function insertMention(mentionText: string) {
   align-items: center;
   gap: 2px;
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   cursor: pointer;
   padding: 6px 8px;
   border-radius: 4px;
@@ -1240,8 +1240,8 @@ function insertMention(mentionText: string) {
 /* 表情选择器面板 */
 .emoji-panel {
   width: 320px;
-  background: var(--container-bg-color);
-  border-top: solid 1px #f3f3f3;
+  background: rgb(var(--container-bg-color));
+  border-top: solid 1px var(--line-color);
   padding: 10px 10px;
 }
 
@@ -1280,7 +1280,7 @@ function insertMention(mentionText: string) {
   cursor: pointer;
   border-radius: 4px;
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   transition: background 0.2s;
 }
 
@@ -1301,7 +1301,7 @@ function insertMention(mentionText: string) {
   display: flex;
   border-right: 2px solid #ffffff;
   flex-direction: column;
-  background-color: #f9f9f9;
+  background-color: var(--fill-2);
   border-radius: 0px;
   /* 20260808-修复：内层 toolbar/emoji 面板/上传进度条在窄屏下可能撑出右侧，
      改为 box-sizing: border-box + overflow 兜底，避免 input-area 内容溢出右边导致 emoji/发送按钮贴边。
@@ -1316,7 +1316,7 @@ function insertMention(mentionText: string) {
   min-height: 40px;
   max-height: 104px;
   flex: 1;
-  color: #333;
+  color: var(--text-1);
   font-size: 14px;
   overflow-y: auto;
   border: none;
@@ -1325,7 +1325,7 @@ function insertMention(mentionText: string) {
 
 .message-input:empty::before {
   content: attr(data-placeholder);
-  color: #c0c4cc;
+  color: var(--text-3);
   pointer-events: none;
   line-height: 1.5;
 }
@@ -1359,7 +1359,7 @@ function insertMention(mentionText: string) {
 .send-hint {
   flex: 1;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1385,8 +1385,8 @@ function insertMention(mentionText: string) {
   bottom: 100%;
   left: 0;
   right: 0;
-  background: var(--container-bg-color);
-  border: 1px solid #f0f0f0;
+  background: rgb(var(--container-bg-color));
+  border: 1px solid var(--line-color);
   border-radius: 8px;
   box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.1);
   max-height: 200px;
@@ -1398,10 +1398,10 @@ function insertMention(mentionText: string) {
 .tip-item {
   padding: 10px 16px;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   cursor: pointer;
   transition: background-color 0.15s;
-  border-bottom: 1px solid #fafafa;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .tip-item:last-child {
@@ -1427,7 +1427,7 @@ function insertMention(mentionText: string) {
   bottom: 100%;
   left: 16px;
   right: 16px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 12px;
   box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.1);
   padding: 16px;
@@ -1444,7 +1444,7 @@ function insertMention(mentionText: string) {
 
 .voice-record-title {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   font-weight: 500;
 }
 
@@ -1487,7 +1487,7 @@ function insertMention(mentionText: string) {
 .voice-record-hint {
   text-align: center;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-top: 8px;
 }
 
@@ -1526,7 +1526,7 @@ function insertMention(mentionText: string) {
 }
 
 .screenshot-empty {
-  color: #999;
+  color: var(--text-3);
   font-size: 14px;
 }
 

@@ -45,7 +45,7 @@ onMounted(() => {
 }
 
 .hot-card {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 12px;
   padding: 18px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);

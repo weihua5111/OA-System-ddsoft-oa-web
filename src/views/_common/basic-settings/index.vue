@@ -748,7 +748,7 @@ const menuList = [
   width: 100vw;
   height: 100vh;
   display: flex;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   margin: 0;
   padding: 0;
   box-sizing: border-box;
@@ -770,7 +770,7 @@ const menuList = [
 .settings-window {
   width: 100%;
   height: 100%;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 0;
   box-shadow: none;
   overflow: hidden;
@@ -868,7 +868,7 @@ const menuList = [
 .content-area {
   flex: 1;
   overflow-y: auto;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   min-width: 0;
 }
 .content-inner {
@@ -954,7 +954,7 @@ const menuList = [
   height: 18px;
   border: 1.5px solid #d2d2d7;
   border-radius: 4px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   cursor: pointer;
   position: relative;
   transition: all 0.2s;
@@ -983,7 +983,7 @@ const menuList = [
   height: 16px;
   border: 1.5px solid #d2d2d7;
   border-radius: 50%;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   cursor: pointer;
   position: relative;
   transition: all 0.2s;
@@ -1152,7 +1152,7 @@ const menuList = [
   border-radius: 8px;
   font-size: 14px;
   color: #1d1d1f;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   cursor: pointer;
   outline: none;
   transition: all 0.2s;
@@ -1247,7 +1247,7 @@ const menuList = [
   border-radius: 8px;
   font-size: 14px;
   color: #1d1d1f;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   outline: none;
   transition: all 0.2s;
 }
@@ -1296,7 +1296,7 @@ const menuList = [
   transform: translateX(-50%);
   width: 300px;
   padding: 10px 12px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px solid #e3e5e8;
   border-radius: 8px;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.1);
@@ -1500,7 +1500,7 @@ const menuList = [
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
   transition: left 0.2s;
 }
@@ -1528,7 +1528,7 @@ const menuList = [
   font-size: 14px;
   cursor: pointer;
   border: 1px solid #d2d2d7;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   color: #1d1d1f;
   transition: all 0.2s;
 }
@@ -1555,7 +1555,7 @@ const menuList = [
   border: 1px solid #f0f1f3;
   border-radius: 10px;
   margin-bottom: 8px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 .dev-main {
   flex: 1;
@@ -1595,7 +1595,7 @@ const menuList = [
 }
 .acc-modal {
   width: 400px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 14px;
   overflow: hidden;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);

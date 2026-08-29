@@ -312,7 +312,7 @@ defineExpose({
 
 <style scoped>
 .ranking-container {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 12px;
   overflow: hidden;
 }
@@ -432,7 +432,7 @@ defineExpose({
   position: absolute;
   top: -4px;
   right: -4px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 50%;
   padding: 2px;
 }

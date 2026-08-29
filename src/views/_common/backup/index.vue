@@ -364,7 +364,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 12px;
   flex-shrink: 0;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-bottom: 1px solid #e5e5ea;
 }
 .header-title {
@@ -399,7 +399,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 14px;
   padding: 20px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px solid #e5e5ea;
   border-radius: 12px;
 }
@@ -436,7 +436,7 @@ onBeforeUnmount(() => {
 
 /* 面板 */
 .panel {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px solid #e5e5ea;
   border-radius: 12px;
   padding: 22px 24px;
@@ -467,7 +467,7 @@ onBeforeUnmount(() => {
   border-radius: 8px;
   font-size: 14px;
   color: #1d1d1f;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   outline: none;
   transition: border-color 0.2s;
 }
@@ -599,7 +599,7 @@ onBeforeUnmount(() => {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
   transition: left 0.2s;
 }

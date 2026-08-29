@@ -573,7 +573,7 @@ function handleCloseVersionModal() {
   justify-content: space-between;
   align-items: center;
   padding: 8px 16px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-bottom: 1px solid #e8e8e8;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
   min-height: 52px;

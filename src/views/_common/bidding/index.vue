@@ -1784,7 +1784,7 @@ const scrollToTop = () => {
   top: 100%;
   left: 0;
   min-width: 160px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   box-shadow: 0 10px 26px rgba(15, 23, 42, 0.12);
   list-style: none;
   padding: 8px 0;
@@ -2065,7 +2065,7 @@ const scrollToTop = () => {
   height: 18px;
   padding: 0 6px;
   border-radius: 999px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   color: #1d4ed8;
   font-size: 10px;
   line-height: 18px;
@@ -2535,7 +2535,7 @@ const scrollToTop = () => {
 
 /* ========== 侧边栏通用 ========== */
 .side-panel {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 18px;
   padding: 20px;
   box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
@@ -2606,7 +2606,7 @@ const scrollToTop = () => {
 }
 
 .breadcrumb {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   padding: 14px 20px;
   border-radius: 8px;
   margin-bottom: 20px;
@@ -2618,7 +2618,7 @@ const scrollToTop = () => {
 
 /* 筛选面板 */
 .filter-panel {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 12px;
   padding: 20px 24px;
   margin-bottom: 20px;
@@ -2655,7 +2655,7 @@ const scrollToTop = () => {
 
 /* 列表区 */
 .list-panel {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 12px;
   overflow: hidden;
 }

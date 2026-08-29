@@ -69,7 +69,7 @@ const rootStyle = computed(() => ({
 }
 .window {
   width: 420px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 12px;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
   overflow: hidden;
@@ -128,7 +128,7 @@ const rootStyle = computed(() => ({
   border-radius: 8px;
   font-size: 14px;
   color: #1d1d1f;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   outline: none;
   box-sizing: border-box;
   transition: all 0.2s;
@@ -153,7 +153,7 @@ const rootStyle = computed(() => ({
   height: 18px;
   border: 1.5px solid #d2d2d7;
   border-radius: 4px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   cursor: pointer;
   position: relative;
   transition: all 0.2s;
@@ -306,7 +306,7 @@ export function renderStaticHtml(config: LoginTemplateConfig): string {
   :root{--primary:${primary};}
   * { margin:0; padding:0; box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Microsoft YaHei",sans-serif; -webkit-font-smoothing:antialiased; }
   body { min-height:100vh; display:flex; align-items:center; justify-content:center; ${bg} }
-  .window { width:420px; background:var(--container-bg-color); border-radius:14px; box-shadow:0 25px 70px rgba(0,0,0,0.25); overflow:hidden; }
+  .window { width:420px; background:rgb(var(--container-bg-color)); border-radius:14px; box-shadow:0 25px 70px rgba(0,0,0,0.25); overflow:hidden; }
   .window-header { height:52px; padding:0 20px; display:flex; align-items:center; justify-content:center; background:#f7f7fa; border-bottom:1px solid #e5e5ea; }
   .window-header .title { font-size:15px; font-weight:500; color:#1d1d1f; }
   .window-body { padding:32px 40px 24px; }
@@ -315,10 +315,10 @@ export function renderStaticHtml(config: LoginTemplateConfig): string {
   .logo-placeholder { display:inline-flex; align-items:center; justify-content:center; width:52px; height:52px; background:linear-gradient(135deg,var(--primary),#00a6ff); color:#fff; font-weight:700; font-size:22px; border-radius:12px; box-shadow:0 6px 18px color-mix(in srgb,var(--primary) 35%,transparent); }
   .system-name { font-size:18px; font-weight:600; color:#1d1d1f; margin-top:12px; }
   .input-wrap { margin-bottom:14px; }
-  .input { width:100%; height:42px; padding:0 14px; border:1px solid #d2d2d7; border-radius:10px; font-size:14px; color:#1d1d1f; background:var(--container-bg-color); outline:none; box-sizing:border-box; transition:all 0.2s; }
+  .input { width:100%; height:42px; padding:0 14px; border:1px solid #d2d2d7; border-radius:10px; font-size:14px; color:#1d1d1f; background:rgb(var(--container-bg-color)); outline:none; box-sizing:border-box; transition:all 0.2s; }
   .input:focus { border-color:var(--primary); box-shadow:0 0 0 4px color-mix(in srgb,var(--primary) 10%,transparent); }
   .checkbox-row { display:flex; align-items:center; gap:8px; font-size:13px; color:#1d1d1f; margin:12px 0 20px; cursor:pointer; }
-  .custom-checkbox { appearance:none; -webkit-appearance:none; width:18px; height:18px; border:1.5px solid #d2d2d7; border-radius:4px; background:var(--container-bg-color); cursor:pointer; position:relative; transition:all 0.2s; }
+  .custom-checkbox { appearance:none; -webkit-appearance:none; width:18px; height:18px; border:1.5px solid #d2d2d7; border-radius:4px; background:rgb(var(--container-bg-color)); cursor:pointer; position:relative; transition:all 0.2s; }
   .custom-checkbox:checked { background:var(--primary); border-color:var(--primary); }
   .custom-checkbox:checked::after { content:''; position:absolute; left:5px; top:2px; width:5px; height:9px; border:solid #fff; border-width:0 2px 2px 0; transform:rotate(45deg); }
   .forget-link { margin-left:auto; color:var(--primary); text-decoration:none; font-size:13px; font-weight:500; }

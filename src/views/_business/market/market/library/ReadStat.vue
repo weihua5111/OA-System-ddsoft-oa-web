@@ -149,7 +149,7 @@ const achievements = ref([
 
 <style scoped>
 .read-stat {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 12px;
   padding: 24px;
   margin-top: 24px;

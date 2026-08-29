@@ -176,7 +176,7 @@ const qetFileByconditionDetail = (name: string, time?: boolean) => {
   justify-content: center;
   align-items: center;
   height: 88px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 
 .search-input {
@@ -220,7 +220,7 @@ const qetFileByconditionDetail = (name: string, time?: boolean) => {
 .synthesize {
   width: 1200px;
   height: 60px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 10px;
   margin-top: 20px;
   display: flex;
@@ -271,7 +271,7 @@ const qetFileByconditionDetail = (name: string, time?: boolean) => {
 
 .content {
   width: 1200px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 10px;
   margin-top: 20px;
   padding: 0 20px;

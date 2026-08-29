@@ -110,7 +110,7 @@ watch(qrCodeUrl, (url) => {
   align-items: center;
   justify-content: center;
   background: var(--hover-bg-color);
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--line-color);
   border-radius: 8px;
   margin-bottom: 16px;
 }
@@ -125,7 +125,7 @@ watch(qrCodeUrl, (url) => {
 
 .qrcode-tip {
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
   text-align: center;
 }
 </style>

@@ -42,7 +42,7 @@ const handleClick = (category: Category) => {
 
 <style scoped>
 .category-bar {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 12px;
   padding: 16px 20px;
   margin-bottom: 24px;

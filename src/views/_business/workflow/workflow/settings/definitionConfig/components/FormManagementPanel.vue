@@ -3397,7 +3397,7 @@ const effectiveMoreFormPosition = computed(() => props.formConfig.moreFormPositi
       </div>
 
       <div style="margin-top: 15px">
-        <NForm label-placement="top" style="background: var(--container-bg-color); padding: 16px; border-radius: 4px;">
+        <NForm label-placement="top" style="background: rgb(var(--container-bg-color)); padding: 16px; border-radius: 4px;">
           <!-- 第一行：表单设置 + 是否显示表单标题栏 + 非默认表单位置 + 公共模式 同一行显示 -->
           <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start;">
             <!-- 表单设置 -->
@@ -3489,7 +3489,7 @@ const effectiveMoreFormPosition = computed(() => props.formConfig.moreFormPositi
           </NFormItem>
           
           <!-- 表单组件设置 -->
-          <div v-if="showFormFieldSetting" style="margin-top: 15px; background: var(--container-bg-color); padding: 16px; border-radius: 4px;">
+          <div v-if="showFormFieldSetting" style="margin-top: 15px; background: rgb(var(--container-bg-color)); padding: 16px; border-radius: 4px;">
             <div style="display: inline-flex; align-items: center; gap: 10px;">
               <span style="font-weight: 500;">组件属性设置 全选：</span>
               <NRadioGroup

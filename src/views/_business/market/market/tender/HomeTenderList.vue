@@ -162,7 +162,7 @@ onMounted(() => {
 }
 
 .category-tabs {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   padding: 0 24px;
   margin-bottom: 16px;
   border-radius: 12px;

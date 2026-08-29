@@ -234,7 +234,7 @@ const handleReset = () => {
 
 .filter-card {
   border-radius: 12px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 
 .filter-card :deep(.n-card__content) {

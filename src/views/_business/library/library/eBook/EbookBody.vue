@@ -150,14 +150,14 @@ defineExpose({
 }
 
 .classify-tabs {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   margin-bottom: 16px;
   border-radius: 8px;
   padding: 0 16px;
 }
 
 .ebook-list-container {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   padding: 16px;
 }
@@ -270,7 +270,7 @@ defineExpose({
 }
 
 .empty-box {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   height: 400px;
   display: flex;
   align-items: center;

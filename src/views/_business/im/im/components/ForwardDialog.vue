@@ -562,10 +562,10 @@ defineExpose({
 
 .preview-header {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 12px;
   padding-bottom: 8px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .preview-list {
@@ -586,7 +586,7 @@ defineExpose({
 
 .text-content {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -601,7 +601,7 @@ defineExpose({
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .clickable {
@@ -646,7 +646,7 @@ defineExpose({
 
 .empty-tip {
   text-align: center;
-  color: #999;
+  color: var(--text-3);
   font-size: 13px;
   padding: 20px;
 }
@@ -679,9 +679,9 @@ defineExpose({
 }
 
 .btn-default {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px solid #d9d9d9;
-  color: #666;
+  color: var(--text-2);
 }
 
 .btn-default:hover {

@@ -229,13 +229,13 @@ function handleQrCode() {
 .user-name {
   font-size: 18px;
   font-weight: 600;
-  color: #34365f;
+  color: var(--text-1);
   margin-bottom: 4px;
 }
 
 .user-position {
   font-size: 14px;
-  color: #85888f;
+  color: var(--text-3);
   margin-bottom: 16px;
 }
 
@@ -252,7 +252,7 @@ function handleQrCode() {
 .section-title {
   font-size: 14px;
   font-weight: 600;
-  color: #34365f;
+  color: var(--text-1);
   margin-bottom: 8px;
 }
 
@@ -273,18 +273,18 @@ function handleQrCode() {
   align-items: center;
   gap: 6px;
   min-width: 80px;
-  color: #85888f;
+  color: var(--text-3);
   font-size: 13px;
 }
 
 .detail-icon {
   font-size: 16px;
-  color: #34365f;
+  color: var(--text-1);
 }
 
 .detail-value {
   flex: 1;
-  color: #34365f;
+  color: var(--text-1);
   font-size: 13px;
   word-break: break-all;
 }

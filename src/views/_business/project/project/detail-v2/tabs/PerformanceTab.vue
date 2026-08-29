@@ -840,7 +840,7 @@ function handleViewDetail(row: any) {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   border: 1px solid #e8ecf0;
 }
@@ -866,7 +866,7 @@ function handleViewDetail(row: any) {
   align-items: center;
   gap: 12px;
   padding: 16px 14px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   border: 1px solid #e8ecf0;
   transition: all 0.2s;

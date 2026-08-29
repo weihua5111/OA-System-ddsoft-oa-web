@@ -201,7 +201,7 @@ const rootStyle = computed(() => ({
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 .form-container {
   width: 100%;
@@ -244,7 +244,7 @@ const rootStyle = computed(() => ({
   border: 1px solid #d1d5db;
   border-radius: 10px;
   font-size: 14px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   outline: none;
   box-sizing: border-box;
   transition: all 0.2s;
@@ -412,7 +412,7 @@ export function renderStaticHtml(config: LoginTemplateConfig): string {
 .hero-features{display:flex;flex-direction:column;gap:16px;}
 .feature-item{display:flex;align-items:center;gap:12px;font-size:14px;opacity:0.95;}
 .feature-icon{width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;}
-.form-side{width:480px;display:flex;align-items:center;justify-content:center;background:var(--container-bg-color);}
+.form-side{width:480px;display:flex;align-items:center;justify-content:center;background:rgb(var(--container-bg-color));}
 .form-container{width:100%;max-width:380px;padding:48px 40px;}
 .form-header{margin-bottom:32px;}
 .form-title{font-size:28px;font-weight:700;color:#1f2937;margin:0 0 8px;}
@@ -420,7 +420,7 @@ export function renderStaticHtml(config: LoginTemplateConfig): string {
 .form-body{display:flex;flex-direction:column;gap:18px;}
 .input-group{display:flex;flex-direction:column;gap:8px;}
 .input-label{font-size:13px;font-weight:500;color:#374151;}
-.input{width:100%;height:46px;padding:0 16px;border:1px solid #d1d5db;border-radius:10px;font-size:14px;background:var(--container-bg-color);outline:none;transition:all 0.2s;}
+.input{width:100%;height:46px;padding:0 16px;border:1px solid #d1d5db;border-radius:10px;font-size:14px;background:rgb(var(--container-bg-color));outline:none;transition:all 0.2s;}
 .input:focus{border-color:var(--primary);box-shadow:0 0 0 3px ${rgba(0.15)};}
 .form-row{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin:-4px 0 4px;}
 .remember{display:flex;align-items:center;gap:8px;color:#6b7280;cursor:pointer;}

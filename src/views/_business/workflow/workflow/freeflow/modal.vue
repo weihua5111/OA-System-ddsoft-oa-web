@@ -188,7 +188,7 @@ watch(
   height: 100%;
   min-height: 400px;
   border: none;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 
 .fullscreen-icon {

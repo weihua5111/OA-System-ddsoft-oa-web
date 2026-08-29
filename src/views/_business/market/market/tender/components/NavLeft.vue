@@ -174,7 +174,7 @@ loadData();
 
 <style scoped>
 .nav-left {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 12px;
   padding: 20px;
   min-height: 400px;

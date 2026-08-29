@@ -1021,7 +1021,7 @@ const methodOptions = [
 }
 
 .timing-rule-card {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px solid #e8e8e8;
   border-radius: 6px;
   padding: 16px;

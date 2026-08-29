@@ -227,7 +227,7 @@ function handleAvatarError(e: Event) {
 
 :deep(.user-name-text) {
   font-weight: 600;
-  color: #34365f;
+  color: var(--text-1);
 }
 
 :deep(.action-buttons) {

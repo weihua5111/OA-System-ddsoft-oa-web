@@ -308,7 +308,7 @@ onMounted(() => {
   align-items: center;
   gap: 8px;
   padding: 12px 16px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   cursor: pointer;
   border: 2px solid transparent;
@@ -371,7 +371,7 @@ onMounted(() => {
 .selected-tag {
   display: inline-block;
   padding: 4px 12px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 4px;
   font-size: 12px;
   color: #333;

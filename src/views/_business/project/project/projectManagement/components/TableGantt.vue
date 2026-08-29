@@ -285,7 +285,7 @@ import { h } from 'vue';
 .table-gantt-container {
   width: 100%;
   min-height: 400px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   padding: 16px;
 }
@@ -311,7 +311,7 @@ import { h } from 'vue';
 }
 
 :deep(.level-2) {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 
 :deep(.n-data-table-th) {

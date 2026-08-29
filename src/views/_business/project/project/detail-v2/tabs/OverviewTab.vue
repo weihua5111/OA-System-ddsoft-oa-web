@@ -431,7 +431,7 @@ function getAvatarColor(index: number): string {
 }
 
 .stat-card {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   padding: 14px;
   display: flex;

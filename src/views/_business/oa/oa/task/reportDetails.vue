@@ -249,7 +249,7 @@ onMounted(() => {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   margin-bottom: 16px;
 }
@@ -264,7 +264,7 @@ onMounted(() => {
 .report-sidebar {
   width: 280px;
   flex-shrink: 0;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   padding: 16px;
 }

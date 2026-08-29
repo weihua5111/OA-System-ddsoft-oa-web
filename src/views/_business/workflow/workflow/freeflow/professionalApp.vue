@@ -348,7 +348,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   padding: 16px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 12px;
   box-shadow: 0 2px 9px rgba(0, 122, 255, 0.1);
   cursor: pointer;
@@ -424,7 +424,7 @@ onMounted(() => {
   flex-direction: column;
   align-items: center;
   padding: 16px 8px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.3s ease;

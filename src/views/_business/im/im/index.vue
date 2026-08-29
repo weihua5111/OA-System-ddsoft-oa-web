@@ -543,7 +543,7 @@ function openMenu(e: MouseEvent, item: any) {
 
   const menuEl = document.createElement('div');
   menuEl.className = 'im-context-menu';
-  menuEl.style.cssText = `position:fixed;left:${e.clientX}px;top:${e.clientY}px;background:var(--container-bg-color);border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.15);z-index:9999;min-width:150px;padding:4px 0;`;
+  menuEl.style.cssText = `position:fixed;left:${e.clientX}px;top:${e.clientY}px;background:rgb(var(--container-bg-color));border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.15);z-index:9999;min-width:150px;padding:4px 0;`;
 
   const menuItems = [
     { label: hasUnread ? '标记已读' : '标记未读', onClick: () => store.markSessionRead(item.fromid || item.id) },
@@ -685,7 +685,7 @@ defineExpose({ init: createGroup, loadData });
         </template>
         <!-- 加号菜单 -->
         <NDropdown trigger="click" :options="[{ label: '发起群聊', key: 'group' }, { label: '加好友/群', key: 'friend' }]" @select="(key: string) => { if (key === 'group') createGroup(); else message.info('功能开发中'); }">
-          <i class="i-carbon-add-circle" style="font-size: 18px; color: #b2b2b2; cursor: pointer; position: relative; top: 1px;" />
+          <i class="i-carbon-add-circle" style="font-size: 18px; color: var(--text-3); cursor: pointer; position: relative; top: 1px;" />
         </NDropdown>
       </div>
 
@@ -723,7 +723,7 @@ defineExpose({ init: createGroup, loadData });
               </div>
               <div v-else class="user-name" @click="editGroupName">
                 {{ messageContent.name || ' ' }}
-                <i class="i-carbon-edit" style="font-size: 12px; margin-left: 4px; color: #999;" />
+                <i class="i-carbon-edit" style="font-size: 12px; margin-left: 4px; color: var(--text-3);" />
               </div>
             </div>
             <!-- 私聊名称 -->
@@ -750,7 +750,7 @@ defineExpose({ init: createGroup, loadData });
           </template>
         </template>
         <div v-if="closable" class="close-icon" @click="onCancel">
-          <i class="i-carbon-close-circle" style="font-size: 25px; color: #b2b2b2; cursor: pointer; position: relative; top: 1px;" />
+          <i class="i-carbon-close-circle" style="font-size: 25px; color: var(--text-3); cursor: pointer; position: relative; top: 1px;" />
         </div>
       </div>
     </div>
@@ -769,7 +769,7 @@ defineExpose({ init: createGroup, loadData });
         :native-scrollbar="false"
         bordered
         content-style="padding: 0; overflow: hidden;"
-        style="border-right: 1px solid #f3f3f3; background: var(--container-bg-color);"
+        style="border-right: 1px solid var(--line-color); background: rgb(var(--container-bg-color));"
       >
         <NTabs v-model:value="tabValue" type="line" animated @update:value="changeTab" :style="{ height: '100%' }">
           <!-- 消息 Tab -->
@@ -825,7 +825,7 @@ defineExpose({ init: createGroup, loadData });
                     <div v-if="item.message?.length" class="flex items-center justify-between gap-2">
                       <div v-html="getLastMessage(item)" class="msg-massge" />
                       <div v-if="item.notDisturb">
-                        <i class="i-carbon-no-entry" style="font-size: 12px; color: #999;" />
+                        <i class="i-carbon-no-entry" style="font-size: 12px; color: var(--text-3);" />
                       </div>
                     </div>
                   </div>
@@ -949,7 +949,7 @@ defineExpose({ init: createGroup, loadData });
       </NLayoutSider>
 
       <!-- ========== 中间聊天区域 (对齐j前端 content.vue) ========== -->
-      <div style="flex: 1; overflow: hidden; display: flex; flex-direction: column; background: var(--container-bg-color); border-left: 1px solid #f3f3f3; border-right: 1px solid #f3f3f3;">
+      <div style="flex: 1; overflow: hidden; display: flex; flex-direction: column; background: rgb(var(--container-bg-color)); border-left: 1px solid var(--line-color); border-right: 1px solid var(--line-color);">
         <MessageArea
           v-if="selectMsgIndex"
           :session-id="selectMsgIndex"
@@ -973,7 +973,7 @@ defineExpose({ init: createGroup, loadData });
         :native-scrollbar="false"
         bordered
         content-style="padding: 0; overflow: auto;"
-        style="background: var(--container-bg-color);"
+        style="background: rgb(var(--container-bg-color));"
       >
         <!-- 群聊时: 群公告 + 群应用 + 群成员 -->
         <template v-if="selectMsgType === 'group'">
@@ -1083,7 +1083,7 @@ defineExpose({ init: createGroup, loadData });
 
 <style scoped>
 .im {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   height: 100%;
   overflow: hidden;
   border-radius: 10px;
@@ -1096,7 +1096,7 @@ defineExpose({ init: createGroup, loadData });
   align-items: center;
   height: 69px;
   padding: 12px 0;
-  border-bottom: 1px solid #f3f3f3;
+  border-bottom: 1px solid var(--line-color);
   flex-shrink: 0;
 }
 
@@ -1148,7 +1148,7 @@ defineExpose({ init: createGroup, loadData });
 
 .user-name {
   font-size: 15px;
-  color: #333;
+  color: var(--text-1);
   font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
@@ -1159,7 +1159,7 @@ defineExpose({ init: createGroup, loadData });
 
 .user-dept {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1167,7 +1167,7 @@ defineExpose({ init: createGroup, loadData });
 }
 
 .close-icon {
-  color: #b2b2b2;
+  color: var(--text-3);
   cursor: pointer;
 }
 
@@ -1181,7 +1181,7 @@ defineExpose({ init: createGroup, loadData });
 .session-item {
   padding: 12px 16px;
   cursor: pointer;
-  border-bottom: 1px solid #f3f3f3;
+  border-bottom: 1px solid var(--line-color);
   transition: background-color 0.15s;
 }
 
@@ -1217,25 +1217,25 @@ defineExpose({ init: createGroup, loadData });
 .popover-name {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 4px;
 }
 
 .popover-info {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .session-item:hover {
-  background: #f7f7f7;
+  background: var(--fill-2);
 }
 
 .im-select-bg {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 
 .is-selected {
-  background: #f7f7f7;
+  background: var(--fill-2);
 }
 
 .msg-content {
@@ -1244,7 +1244,7 @@ defineExpose({ init: createGroup, loadData });
 
 .msg-name {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1254,7 +1254,7 @@ defineExpose({ init: createGroup, loadData });
 
 .msg-time {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   flex-shrink: 0;
 }
 
@@ -1318,7 +1318,7 @@ defineExpose({ init: createGroup, loadData });
 
 .section-header {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   padding: 6px 16px;
   font-weight: 500;
 }
@@ -1337,7 +1337,7 @@ defineExpose({ init: createGroup, loadData });
 }
 
 .fav-icon-star {
-  color: #ccc;
+  color: var(--text-4);
   cursor: pointer;
   flex-shrink: 0;
   width: 14px;
@@ -1347,7 +1347,7 @@ defineExpose({ init: createGroup, loadData });
 
 /* 部门树 */
 .dept-section {
-  border-top: 1px solid #f3f3f3;
+  border-top: 1px solid var(--line-color);
 }
 
 .dept-header {
@@ -1356,7 +1356,7 @@ defineExpose({ init: createGroup, loadData });
   gap: 8px;
   padding: 8px 16px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   cursor: pointer;
   background: var(--hover-bg-color);
 }
@@ -1387,13 +1387,13 @@ defineExpose({ init: createGroup, loadData });
 /* 右侧栏 */
 .right-section {
   padding: 12px 16px;
-  border-bottom: 1px solid #f3f3f3;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .right-section .section-title {
   font-size: 13px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 10px;
   display: flex;
   justify-content: space-between;
@@ -1435,7 +1435,7 @@ defineExpose({ init: createGroup, loadData });
 
 .article-date {
   font-size: 11px;
-  color: #999;
+  color: var(--text-3);
   flex-shrink: 0;
 }
 
@@ -1453,7 +1453,7 @@ defineExpose({ init: createGroup, loadData });
 
 .app-name {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-top: 4px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1487,7 +1487,7 @@ defineExpose({ init: createGroup, loadData });
 
 .app-card-name {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1496,7 +1496,7 @@ defineExpose({ init: createGroup, loadData });
 
 .app-card-desc {
   font-size: 11px;
-  color: #999;
+  color: var(--text-3);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1508,13 +1508,13 @@ defineExpose({ init: createGroup, loadData });
   align-items: center;
   gap: 8px;
   padding: 8px 0;
-  border-bottom: 1px solid #fafafa;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .member-name {
   flex: 1;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1524,13 +1524,13 @@ defineExpose({ init: createGroup, loadData });
 .right-user-info {
   text-align: center;
   padding: 24px 16px 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .right-user-name {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-top: 12px;
 }
 
@@ -1543,14 +1543,14 @@ defineExpose({ init: createGroup, loadData });
 
 .info-label {
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
   flex-shrink: 0;
   width: 50px;
 }
 
 .info-value {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   flex: 1;
   word-break: break-all;
 }
@@ -1566,7 +1566,7 @@ defineExpose({ init: createGroup, loadData });
 
 .empty-tip {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   text-align: center;
   padding: 8px;
 }

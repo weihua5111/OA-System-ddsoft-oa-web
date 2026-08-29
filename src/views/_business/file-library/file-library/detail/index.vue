@@ -620,7 +620,7 @@ onMounted(() => {
   .file-box {
     border-radius: 12px;
     overflow: hidden;
-    background: var(--container-bg-color);
+    background: rgb(var(--container-bg-color));
     cursor: pointer;
     transition: all 0.3s;
     border: 1px solid #e8e8e8;
@@ -669,7 +669,7 @@ onMounted(() => {
 }
 
 .file-list-view {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 12px;
   padding: 16px;
 
@@ -725,7 +725,7 @@ onMounted(() => {
 
 .empty-state {
   padding: 100px 0;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 12px;
 }
 

@@ -218,18 +218,18 @@ const displayedTotal = computed(() => displayedList.value.length);
   --tr-gradient-end:   color-mix(in srgb, rgb(var(--primary-color, 22 93 255)) 80%, #000000);
 
   /* 软底（10% alpha 透明 + color-mix fb，双层保证不消失）*/
-  --tr-soft-10-fb:  color-mix(in srgb, rgb(var(--primary-color, 22 93 255)) 10%, #ffffff);
+  --tr-soft-10-fb:  color-mix(in srgb, rgb(var(--primary-color, 22 93 255)) 10%, var(--mix-base));
   --tr-soft-10:     rgb(var(--primary-color, 22 93 255) / 10%);
-  --tr-soft-18-fb:  color-mix(in srgb, rgb(var(--primary-color, 22 93 255)) 18%, #ffffff);
+  --tr-soft-18-fb:  color-mix(in srgb, rgb(var(--primary-color, 22 93 255)) 18%, var(--mix-base));
   --tr-soft-18:     rgb(var(--primary-color, 22 93 255) / 18%);
-  --tr-soft-20-fb:  color-mix(in srgb, rgb(var(--primary-color, 22 93 255)) 20%, #ffffff);
+  --tr-soft-20-fb:  color-mix(in srgb, rgb(var(--primary-color, 22 93 255)) 20%, var(--mix-base));
   --tr-soft-20:     rgb(var(--primary-color, 22 93 255) / 20%);
   /* 30% alpha 阴影（box-shadow: rgba(primary, 0.3)）*/
   --tr-shadow-30:   rgb(var(--primary-color, 22 93 255) / 30%);
 
   width: 100%;
   padding: 24px 28px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
@@ -243,16 +243,16 @@ const displayedTotal = computed(() => displayedList.value.length);
 .tab-item {
   padding: 8px 18px;
   border-radius: 10px;
-  background: #f3f4f6;
+  background: var(--fill-3);
   font-size: 14px;
-  color: #4b5563;
+  color: var(--text-2);
   cursor: pointer;
   transition: all 0.18s ease;
   user-select: none;
 }
 .tab-item:hover {
   background: #e5e7eb;
-  color: #1f2937;
+  color: var(--text-1);
 }
 .tab-item.active {
   /* 20260812-主题色联动：tab 选中蓝-深蓝渐变 → 主题色渐变 + 主题色阴影 */
@@ -271,10 +271,10 @@ const displayedTotal = computed(() => displayedList.value.length);
 .section-title {
   font-size: 15px;
   font-weight: 500;
-  color: #1f2937;
+  color: var(--text-1);
 }
 .count-tip {
-  color: #9ca3af;
+  color: var(--text-3);
   font-weight: 400;
   font-size: 13px;
   margin-left: 4px;
@@ -282,15 +282,15 @@ const displayedTotal = computed(() => displayedList.value.length);
 .search-bar {
   display: flex;
   align-items: center;
-  background: #f3f4f6;
+  background: var(--fill-3);
   border-radius: 8px;
   padding: 6px 12px;
   width: 240px;
   transition: all 0.18s ease;
-  color: #6b7280;
+  color: var(--text-2);
 }
 .search-bar:focus-within {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   /* 20260812-主题色联动：搜索聚焦 2px 浅蓝 outline + 文字 蓝 → 主题派生 18% 软底 + 主题色 */
   box-shadow: var(--tr-soft-18-fb);                         /* fb 兜底 */
   box-shadow: 0 0 0 2px var(--tr-soft-18);                 /* 覆盖层：透明主题色 */
@@ -306,10 +306,10 @@ const displayedTotal = computed(() => displayedList.value.length);
   background: transparent;
   outline: none;
   font-size: 13px;
-  color: #1f2937;
+  color: var(--text-1);
 }
 .sb-input::placeholder {
-  color: #9ca3af;
+  color: var(--text-3);
 }
 
 /* 卡片网格 */
@@ -323,7 +323,7 @@ const displayedTotal = computed(() => displayedList.value.length);
 .card {
   border-radius: 12px;
   overflow: hidden;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   box-shadow: 0 1px 6px rgba(0, 0, 0, 0.06);
   transition: all 0.22s ease;
   cursor: pointer;
@@ -404,7 +404,7 @@ const displayedTotal = computed(() => displayedList.value.length);
 }
 .card-title {
   font-size: 14px;
-  color: #1f2937;
+  color: var(--text-1);
   line-height: 1.4;
   margin-bottom: 6px;
   display: -webkit-box;
@@ -418,7 +418,7 @@ const displayedTotal = computed(() => displayedList.value.length);
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--text-3);
 }
 
 /* 空状态 */
@@ -433,7 +433,7 @@ const displayedTotal = computed(() => displayedList.value.length);
 }
 .empty-text {
   font-size: 14px;
-  color: #9ca3af;
+  color: var(--text-3);
 }
 
 /* 分页 */
@@ -447,11 +447,11 @@ const displayedTotal = computed(() => displayedList.value.length);
 .page-number {
   padding: 6px 14px;
   border-radius: 6px;
-  background: var(--container-bg-color);
-  border: 1px solid #e5e7eb;
+  background: rgb(var(--container-bg-color));
+  border: 1px solid var(--line-color);
   cursor: pointer;
   font-size: 13px;
-  color: #4b5563;
+  color: var(--text-2);
   transition: all 0.18s ease;
   user-select: none;
 }

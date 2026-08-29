@@ -623,12 +623,12 @@ watch(searchType, () => {
   align-items: center;
   justify-content: space-between;
   padding: 8px 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .results-count {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .results-count strong {
@@ -638,7 +638,7 @@ watch(searchType, () => {
 
 .search-duration {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 /* 结果列表 */
@@ -660,7 +660,7 @@ watch(searchType, () => {
 }
 
 .result-item:hover {
-  background-color: #f7f7f7;
+  background-color: var(--fill-2);
 }
 
 .result-avatar {
@@ -676,7 +676,7 @@ watch(searchType, () => {
   align-items: center;
   justify-content: center;
   font-size: 20px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .result-content {
@@ -697,19 +697,19 @@ watch(searchType, () => {
 .result-sender {
   font-size: 13px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .result-session {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   display: flex;
   align-items: center;
 }
 
 .result-time {
   font-size: 11px;
-  color: #bbb;
+  color: var(--text-4);
   margin-left: auto;
 }
 
@@ -721,7 +721,7 @@ watch(searchType, () => {
 
 .message-text {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   line-height: 1.5;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -747,7 +747,7 @@ watch(searchType, () => {
 
 .image-tip {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .file-preview {
@@ -755,7 +755,7 @@ watch(searchType, () => {
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   background: var(--hover-bg-color);
   padding: 8px 12px;
   border-radius: 4px;
@@ -776,7 +776,7 @@ watch(searchType, () => {
   display: flex;
   justify-content: center;
   padding: 12px 0;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 /* 空结果 */
@@ -804,7 +804,7 @@ watch(searchType, () => {
 .section-title {
   font-size: 13px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   display: flex;
   align-items: center;
 }
@@ -821,7 +821,7 @@ watch(searchType, () => {
   justify-content: center;
   gap: 8px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   padding: 16px;
   background: var(--hover-bg-color);
   border-radius: 8px;

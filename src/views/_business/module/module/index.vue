@@ -252,7 +252,7 @@ const handleNavChange = (key: string) => {
 }
 
 .sub-module-content {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   min-height: 400px;
   padding: 20px;

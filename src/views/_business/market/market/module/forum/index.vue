@@ -191,7 +191,7 @@ const goToPublish = () => {
 }
 
 .forum-tabs {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   padding: 16px;
   border-radius: 12px;
   margin-bottom: 16px;

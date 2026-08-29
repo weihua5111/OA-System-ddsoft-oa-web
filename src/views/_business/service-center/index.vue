@@ -863,7 +863,7 @@ onUnmounted(() => {
   background: #f9fafb;
   transition: all 0.2s;
 }
-.sc-search:focus-within { border-color: #2563eb; background: var(--container-bg-color); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+.sc-search:focus-within { border-color: #2563eb; background: rgb(var(--container-bg-color)); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
 .sc-search-icon { color: #9ca3af; flex-shrink: 0; }
 .sc-search-input {
   flex: 1;
@@ -958,7 +958,7 @@ onUnmounted(() => {
   height: 52px;
   padding: 0 8px 0 18px;
   border-radius: 14px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px solid #e5e7eb;
   box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
   transition: all 0.2s;
@@ -1004,7 +1004,7 @@ onUnmounted(() => {
   border-radius: 10px;
   font-size: 13px;
   color: #4b5563;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   cursor: pointer;
   transition: all 0.18s;
 }
@@ -1027,7 +1027,7 @@ onUnmounted(() => {
   gap: 2px;
   transition: all 0.2s;
 }
-.sc-hero-stat:hover { background: var(--container-bg-color); box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08); transform: translateY(-2px); }
+.sc-hero-stat:hover { background: rgb(var(--container-bg-color)); box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08); transform: translateY(-2px); }
 .sc-hero-stat-icon { color: #2563eb; }
 .sc-hero-stat-num { font-size: 24px; font-weight: 800; color: #111827; line-height: 1.2; }
 .sc-hero-stat-label { font-size: 12px; color: #9ca3af; }
@@ -1035,7 +1035,7 @@ onUnmounted(() => {
 /* Hero 右侧卡片 */
 .sc-hero-right { display: flex; flex-direction: column; gap: 16px; }
 .sc-hero-card {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px solid #eef0f4;
   border-radius: 18px;
   padding: 20px;
@@ -1108,7 +1108,7 @@ onUnmounted(() => {
  * 通用区块
  * ============================================================ */
 .sc-section { padding: 44px 0; }
-.sc-section-gray { background: var(--container-bg-color); }
+.sc-section-gray { background: rgb(var(--container-bg-color)); }
 .sc-section-head {
   display: flex;
   align-items: flex-end;
@@ -1148,7 +1148,7 @@ onUnmounted(() => {
 .sc-service-side {
   width: 240px;
   flex-shrink: 0;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px solid #eef0f4;
   border-radius: 16px;
   padding: 12px;
@@ -1236,7 +1236,7 @@ onUnmounted(() => {
   gap: 14px;
 }
 .sc-wall-card {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px solid #eef0f4;
   border-radius: 14px;
   padding: 16px;
@@ -1315,7 +1315,7 @@ onUnmounted(() => {
 
 /* 4.2 全部事项清单表（源自 service-hall 表格式样） */
 .sc-list-table {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px solid #eef0f4;
   border-radius: 14px;
   overflow: hidden;
@@ -1435,7 +1435,7 @@ onUnmounted(() => {
   height: 44px;
   border: none;
   border-radius: 50%;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   color: #2563eb;
   box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
   cursor: pointer;

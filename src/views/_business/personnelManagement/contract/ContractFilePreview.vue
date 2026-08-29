@@ -217,7 +217,7 @@ watch(() => props.visible, (val) => {
   flex: 1;
   width: 100%;
   border-radius: 8px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px solid #e8e8e8;
 }
 </style>

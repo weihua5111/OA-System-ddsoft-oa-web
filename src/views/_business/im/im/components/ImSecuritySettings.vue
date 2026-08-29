@@ -220,14 +220,14 @@ onMounted(async () => {
 
 .setting-desc {
   font-size: 13px;
-  color: var(--n-text-color-3, #999);
+  color: var(--n-text-color-3, var(--text-3));
   line-height: 1.5;
   margin-bottom: 4px;
 }
 
 .setting-hint {
   font-size: 12px;
-  color: var(--n-text-color-2, #666);
+  color: var(--n-text-color-2, var(--text-2));
   margin-top: 4px;
 }
 
@@ -237,7 +237,7 @@ onMounted(async () => {
 
 .sync-status {
   padding: 12px;
-  background: #f9f9f9;
+  background: var(--fill-2);
   border-radius: 8px;
   margin-bottom: 16px;
 }

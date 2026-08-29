@@ -379,7 +379,7 @@ function handlePlayClick() {
 
 .video-name {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -388,7 +388,7 @@ function handlePlayClick() {
 
 .video-size {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   flex-shrink: 0;
 }
 

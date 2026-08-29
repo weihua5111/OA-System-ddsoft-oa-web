@@ -28,7 +28,7 @@ defineProps<{
   align-items: center;
   justify-content: center;
   padding: 24px 16px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 
   &.small {
     padding: 16px 8px;
@@ -53,7 +53,7 @@ defineProps<{
   .empty-text {
     margin: 0;
     font-size: 13px;
-    color: #999;
+    color: var(--text-3);
     text-align: center;
   }
 }

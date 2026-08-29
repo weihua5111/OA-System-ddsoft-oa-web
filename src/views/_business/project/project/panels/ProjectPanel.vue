@@ -646,12 +646,12 @@ onMounted(() => {
 /* 状态统计容器 */
 .status-container {
   padding: 20px 24px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-bottom: 1px solid #f0f0f0;
 }
 
 .status-item {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   padding: 16px 12px 12px;
   border: 1px solid #f0f0f0;
@@ -767,7 +767,7 @@ onMounted(() => {
 /* 项目卡片 */
 .project-card {
   position: relative;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 12px;
   overflow: hidden;
   cursor: pointer;

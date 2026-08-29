@@ -353,7 +353,7 @@ defineExpose({
   align-items: center;
   padding: 8px 12px;
   margin-bottom: 8px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px solid #e8e8e8;
   border-radius: 6px;
   cursor: pointer;

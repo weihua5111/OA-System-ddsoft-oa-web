@@ -70,7 +70,7 @@ const rootStyle = computed(() => ({
 .login-container {
   width: 420px;
   padding: 48px 44px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 4px;
 }
 .brand-section {
@@ -287,7 +287,7 @@ export function renderStaticHtml(config: LoginTemplateConfig): string {
 :root{--primary:${primary};}
 *{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Helvetica Neue',sans-serif;}
 body{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--hover-bg-color);}
-.login-container{width:420px;padding:48px 44px;background:var(--container-bg-color);border-radius:4px;}
+.login-container{width:420px;padding:48px 44px;background:rgb(var(--container-bg-color));border-radius:4px;}
 .brand-section{text-align:center;margin-bottom:40px;}
 .logo-wrapper{margin-bottom:14px;}
 .logo-mark{display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;background:var(--primary);color:#fff;font-size:20px;font-weight:600;border-radius:8px;}

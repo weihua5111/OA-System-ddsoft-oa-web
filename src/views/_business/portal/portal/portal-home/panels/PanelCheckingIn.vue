@@ -545,7 +545,7 @@ onBeforeUnmount(() => {
   right: 4px;
   width: 20px;
   height: 20px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 50%;
   display: flex;
   align-items: center;

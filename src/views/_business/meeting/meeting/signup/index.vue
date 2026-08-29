@@ -300,7 +300,7 @@ watch(() => props.visible, (val) => {
     align-items: center;
     gap: 8px;
     padding: 4px 8px;
-    background: var(--container-bg-color);
+    background: rgb(var(--container-bg-color));
     border-radius: 20px;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
 

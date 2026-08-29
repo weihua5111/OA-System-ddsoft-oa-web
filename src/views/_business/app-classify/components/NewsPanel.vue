@@ -186,7 +186,7 @@ onMounted(() => {
 
 <style scoped>
 .news-panel {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   height: 100%;
 }
 

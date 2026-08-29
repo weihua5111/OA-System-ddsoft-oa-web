@@ -235,7 +235,7 @@ onMounted(() => {
 <style scoped>
 .tree-table {
   width: 100%;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
 }
 

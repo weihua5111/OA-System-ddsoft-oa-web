@@ -543,7 +543,7 @@ defineExpose({
 
 /* ==================== 打印内容区域 ==================== */
 .print-content {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   padding: 24px;
   min-height: 400px;
@@ -700,7 +700,7 @@ defineExpose({
   color: #333;
   line-height: 1.6;
   padding: 12px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 4px;
   margin-bottom: 12px;
 }
@@ -758,7 +758,7 @@ defineExpose({
   /* 重置容器样式 */
   .step-form-print-container {
     padding: 0;
-    background: var(--container-bg-color);
+    background: rgb(var(--container-bg-color));
   }
 
   /* 打印内容区域 */

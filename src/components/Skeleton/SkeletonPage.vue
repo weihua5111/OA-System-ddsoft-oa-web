@@ -72,7 +72,7 @@ const rowList = computed(() => Array.from({ length: props.rows }, (_, i) => i));
 }
 
 .skeleton-card {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   padding: 16px;
 }

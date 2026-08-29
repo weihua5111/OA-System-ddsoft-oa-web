@@ -335,7 +335,7 @@ const handleSearch = (keyword: string) => {
 .style-name {
   margin-top: 36px;
   width: 936px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 10px;
   box-shadow: -9px 0px 18px 18px rgba(219, 214, 214, 0.14);
 }
@@ -391,7 +391,7 @@ const handleSearch = (keyword: string) => {
 .content-show {
   position: relative;
   width: 938px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 10px;
   box-shadow: -9px 0px 18px 18px rgba(219, 214, 214, 0.14);
   margin-top: 12px;

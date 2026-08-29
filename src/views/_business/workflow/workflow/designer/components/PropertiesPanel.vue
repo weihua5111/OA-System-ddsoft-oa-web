@@ -2526,7 +2526,7 @@ return days > 3;"
 <style scoped>
 .properties-panel-wrapper {
   width: 320px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-left: 1px solid #e8e8e8;
   display: flex;
   flex-direction: column;

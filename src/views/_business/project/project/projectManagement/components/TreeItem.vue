@@ -286,7 +286,7 @@ export default {
 }
 
 th {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   height: 40px;
   line-height: 40px;
   text-align: center;
@@ -295,7 +295,7 @@ th {
 }
 
 td {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   padding: 8px;
   text-align: center;
 }
@@ -378,7 +378,7 @@ td {
 
 .leve-0 { background: var(--hover-bg-color); font-weight: 600; }
 .leve-1 { background: var(--hover-bg-color); }
-.leve-2 { background: var(--container-bg-color); }
+.leve-2 { background: rgb(var(--container-bg-color)); }
 
 .other-node {
   margin-left: 24px;

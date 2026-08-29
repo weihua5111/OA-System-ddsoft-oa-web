@@ -479,7 +479,7 @@ const handleSaveNote = async () => {
 }
 
 .breadcrumb {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   padding: 16px 24px;
   border-bottom: 1px solid #eee;
 }
@@ -494,7 +494,7 @@ const handleSaveNote = async () => {
 
 .sidebar {
   width: 320px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 12px;
   flex-shrink: 0;
   transition: width 0.3s;

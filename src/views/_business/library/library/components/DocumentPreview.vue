@@ -361,7 +361,7 @@ onMounted(() => {
   justify-content: space-between;
   align-items: center;
   padding: 8px 12px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-bottom: 1px solid #eee;
   flex-shrink: 0;
 }
@@ -457,6 +457,6 @@ onMounted(() => {
   width: 100%;
   height: 100%;
   border: none;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 </style>

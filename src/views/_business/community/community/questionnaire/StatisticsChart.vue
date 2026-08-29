@@ -401,7 +401,7 @@ function getQuestionTypeLabel(type: string): string {
 }
 
 .stat-card {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px solid #f0f0f0;
   border-radius: 12px;
   padding: 20px;

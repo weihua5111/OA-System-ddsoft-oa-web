@@ -765,7 +765,7 @@ async function fetchUserSqlHistory(_limit: number) {
 
 /** 通用卡片样式 */
 .card {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.06);
   border: 1px solid var(--border-color);

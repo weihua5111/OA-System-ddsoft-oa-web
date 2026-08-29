@@ -663,7 +663,7 @@ onUnmounted(() => {
   width: 100%;
   height: 800px;
   max-height: 90vh;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 10px;
   display: flex;
   flex-direction: column;
@@ -676,14 +676,14 @@ onUnmounted(() => {
   top: 12px;
   right: 12px;
   z-index: 10;
-  color: #999;
+  color: var(--text-3);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .im-dialog-close:hover {
-  color: #333;
+  color: var(--text-1);
 }
 
 .im-dialog-body {
@@ -697,8 +697,8 @@ onUnmounted(() => {
 .im-dialog-left {
   width: 232px;
   min-width: 232px;
-  border-right: 1px solid #f3f3f3;
-  background: var(--container-bg-color);
+  border-right: 1px solid var(--line-color);
+  background: rgb(var(--container-bg-color));
   overflow: hidden;
 }
 
@@ -708,7 +708,7 @@ onUnmounted(() => {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   overflow: hidden;
   padding-top: 15px;
 }
@@ -718,7 +718,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #999;
+  color: var(--text-3);
   font-size: 14px;
 }
 
@@ -726,8 +726,8 @@ onUnmounted(() => {
 .im-dialog-right {
   width: 220px;
   min-width: 220px;
-  border-left: 1px solid #f3f3f3;
-  background: var(--container-bg-color);
+  border-left: 1px solid var(--line-color);
+  background: rgb(var(--container-bg-color));
   overflow: hidden;
 }
 
@@ -768,25 +768,25 @@ onUnmounted(() => {
 .user-detail-header {
   text-align: center;
   padding: 20px 16px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .user-name {
   margin-top: 12px;
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .user-position {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-top: 4px;
 }
 
 .user-dept {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-top: 2px;
 }
 
@@ -808,8 +808,8 @@ onUnmounted(() => {
   gap: 8px;
   padding: 8px 0;
   font-size: 13px;
-  color: #666;
-  border-bottom: 1px solid #f5f5f5;
+  color: var(--text-2);
+  border-bottom: 1px solid var(--line-color);
 }
 
 .info-item.kv {
@@ -819,14 +819,14 @@ onUnmounted(() => {
 }
 
 .info-item.kv .k {
-  color: #999;
+  color: var(--text-3);
   min-width: 44px;
   flex-shrink: 0;
   text-align: left;
 }
 
 .info-item.kv .v {
-  color: #333;
+  color: var(--text-1);
   flex: 1;
   text-align: right;
   word-break: break-all;
@@ -834,7 +834,7 @@ onUnmounted(() => {
 
 .info-item i {
   font-size: 14px;
-  color: #999;
+  color: var(--text-3);
   width: 16px;
   flex-shrink: 0;
 }
@@ -845,7 +845,7 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
   transform: scaleX(-1);
 }
 
@@ -855,19 +855,19 @@ onUnmounted(() => {
 
 .right-section {
   padding: 12px 0;
-  border-bottom: 1px solid #f3f3f3;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .section-title {
   font-size: 13px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 10px;
 }
 
 .empty-tip {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   text-align: center;
   padding: 8px;
 }

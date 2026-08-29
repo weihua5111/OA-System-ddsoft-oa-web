@@ -151,19 +151,19 @@ async function openApp(app: AppItem) {
 .section-title {
   font-size: 12px;
   font-weight: bold;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 12px;
   padding-left: 4px;
 }
 
 /* 顶部/中间应用区之间分隔线 */
 .top-app {
-  border-bottom: 1px solid #f3f3f3;
+  border-bottom: 1px solid var(--line-color);
   padding-bottom: 16px;
 }
 
 .center-app {
-  border-bottom: 1px solid #f3f3f3;
+  border-bottom: 1px solid var(--line-color);
   padding-bottom: 16px;
 }
 
@@ -185,12 +185,12 @@ async function openApp(app: AppItem) {
 }
 
 .app-item:hover {
-  background: #f7f7f7;
+  background: var(--fill-2);
 }
 
 .appName {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   line-height: 14px;
   padding-top: 4px;
   text-align: center;
@@ -212,7 +212,7 @@ async function openApp(app: AppItem) {
   align-items: center;
   gap: 12px;
   padding: 10px;
-  border: 1px solid #e8e8e8;
+  border: 1px solid var(--line-color);
   border-radius: 8px;
   cursor: pointer;
   transition: border-color 0.2s, box-shadow 0.2s;
@@ -231,13 +231,13 @@ async function openApp(app: AppItem) {
 .app-card-name {
   font-size: 13px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 2px;
 }
 
 .app-card-desc {
   font-size: 11px;
-  color: #999;
+  color: var(--text-3);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

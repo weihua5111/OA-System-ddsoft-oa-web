@@ -605,7 +605,7 @@ const goToLogin = () => {
 .tags-input {
   min-height: 40px;
   padding: 8px 12px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px solid #f0f0f0;
   border-radius: 8px;
 }

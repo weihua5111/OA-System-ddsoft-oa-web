@@ -939,7 +939,7 @@ const formatPercent = (value: number) => {
   right: -2px;
   width: 16px;
   height: 16px;
-  background-color: var(--container-bg-color);
+  background-color: rgb(var(--container-bg-color));
   border-radius: 50%;
   display: flex;
   align-items: center;

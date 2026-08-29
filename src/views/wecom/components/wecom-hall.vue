@@ -1426,7 +1426,7 @@ function onPhone() {
 */
 .hall-shell {
   --hall-primary: rgb(var(--primary-color, 22 93 255));
-  --hall-primary-light: color-mix(in srgb, rgb(var(--primary-color, 22 93 255)) 65%, #ffffff);
+  --hall-primary-light: color-mix(in srgb, rgb(var(--primary-color, 22 93 255)) 65%, var(--mix-base));
   --hall-primary-dark: color-mix(in srgb, rgb(var(--primary-color, 22 93 255)) 80%, #000000);
   /* 20260812-用户需求：浅底色也跟随主题，并且"浅色效果不能消失"。
      注意：本项目 --primary-color 是空格分隔的 rgb 三元组（如 "22 93 255"，详见 loading.scss 的写法 rgb(var(--primary-color) / 75%)）。
@@ -1436,8 +1436,8 @@ function onPhone() {
   --hall-primary-soft: rgb(var(--primary-color, 22 93 255) / 10%);
   --hall-primary-soft-2: rgb(var(--primary-color, 22 93 255) / 5%);
   /* 浏览器不支持 level4 时的回退：color-mix 生成不透明浅色，保证有底色 */
-  --hall-primary-soft-fb: color-mix(in srgb, rgb(var(--primary-color, 22 93 255)) 10%, #ffffff);
-  --hall-primary-soft-2-fb: color-mix(in srgb, rgb(var(--primary-color, 22 93 255)) 5%, #ffffff);
+  --hall-primary-soft-fb: color-mix(in srgb, rgb(var(--primary-color, 22 93 255)) 10%, var(--mix-base));
+  --hall-primary-soft-2-fb: color-mix(in srgb, rgb(var(--primary-color, 22 93 255)) 5%, var(--mix-base));
   --hall-success: #00B42A;
   --hall-warning: #FF7D00;
   --hall-danger: #F53F3F;
@@ -1447,6 +1447,12 @@ function onPhone() {
   --hall-border: #E5E6EB;
   --hall-bg: #F7F8FA;
   --hall-white: #FFFFFF;
+  /* 20260829-新增：彩色底（主色按钮/徽章/排行号）之上的前景色。
+     原先这类"白字"直接复用 --hall-white，导致该变量身兼两职：
+     既是卡片底色（暗色下需变深），又是彩色底上的文字（必须恒白）。
+     暗色主题若把 --hall-white 调深，按钮文字会跟着变暗而不可读。
+     拆成两个变量后，--hall-white 只管表面，--hall-on-accent 恒白。 */
+  --hall-on-accent: #FFFFFF;
   --hall-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.06);
   --hall-shadow-md: 0 4px 16px rgba(0, 0, 0, 0.08);
   --hall-shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
@@ -1468,6 +1474,27 @@ function onPhone() {
   font-size: 14px;
 }
 
+/* ========== 暗色主题覆盖 ==========
+   大厅自带一套 --hall-* 设计令牌，原先只有亮色取值，切到暗色后整页仍是白底白字。
+   这里只重定义"令牌"，不改动任何具体规则 —— 上面 40+ 处 var(--hall-*) 自动跟随。
+   实测：:global(html.dark) .hall-shell 会被编译器丢掉后半段（只剩 html.dark，变量泄漏到全局），
+   必须写成 :global(html.dark .hall-shell) 才能保住完整选择器。该写法编译后不带 [data-v-xxx]，
+   .hall-shell 全项目仅本组件使用，作用域安全。 */
+:global(html.dark .hall-shell) {
+  --hall-success: #30d158;
+  --hall-warning: #ffd60a;
+  --hall-danger: #ff453a;
+  --hall-text-1: #f5f5f7;
+  --hall-text-2: #b8b8be;
+  --hall-text-3: #8e8e93;
+  --hall-border: rgba(255, 255, 255, 0.12);
+  --hall-bg: #1c1c1e;
+  --hall-white: #2c2c2e;
+  --hall-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.4);
+  --hall-shadow-md: 0 4px 16px rgba(0, 0, 0, 0.48);
+  --hall-shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.56);
+}
+
 /* ========== 顶部简洁头部（项目风） ========== */
 .hall-shell .hall-top {
   flex-shrink: 0;
@@ -1475,7 +1502,7 @@ function onPhone() {
   align-items: center;
   justify-content: space-between;
   padding: 14px 20px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-bottom: 1px solid var(--hall-border);
 }
 .hall-shell .hall-top-left {
@@ -1487,7 +1514,7 @@ function onPhone() {
   width: 38px;
   height: 38px;
   border-radius: 10px;
-  background: color-mix(in srgb, rgb(var(--primary-color)) 10%, white);
+  background: color-mix(in srgb, rgb(var(--primary-color)) 10%, var(--mix-base));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1517,7 +1544,7 @@ function onPhone() {
   border-radius: 999px;
   font-size: 12px;
   font-weight: 500;
-  background: color-mix(in srgb, rgb(var(--primary-color)) 8%, white);
+  background: color-mix(in srgb, rgb(var(--primary-color)) 8%, var(--mix-base));
   color: rgb(var(--primary-color));
 }
 .hall-shell .hall-chip.muted {
@@ -1543,7 +1570,7 @@ function onPhone() {
   display: flex;
   gap: 8px;
   padding: 10px 20px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-bottom: 1px solid var(--hall-border);
 }
 .hall-shell .hall-tab {
@@ -1561,7 +1588,7 @@ function onPhone() {
   user-select: none;
 }
 .hall-shell .hall-tab:hover {
-  background: color-mix(in srgb, rgb(var(--primary-color)) 6%, white);
+  background: color-mix(in srgb, rgb(var(--primary-color)) 6%, var(--mix-base));
   color: rgb(var(--primary-color));
 }
 .hall-shell .hall-tab.active {
@@ -1594,7 +1621,7 @@ function onPhone() {
 
 /* ========== 顶部通栏 ========== */
 .hall-shell .top-bar {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-bottom: 1px solid var(--hall-border);
   font-size: 12px;
   color: var(--hall-text-3);
@@ -1725,7 +1752,7 @@ function onPhone() {
 .hall-shell .search-btn {
   width: 100px;
   background: var(--hall-primary);
-  color: var(--hall-white);
+  color: var(--hall-on-accent);
   font-size: 15px;
   font-weight: 500;
   transition: var(--hall-transition);
@@ -1810,12 +1837,12 @@ function onPhone() {
 
 .hall-shell .nav-item:hover {
   background: rgba(255, 255, 255, 0.1);
-  color: var(--hall-white);
+  color: var(--hall-on-accent);
 }
 
 .hall-shell .nav-item.active {
   background: var(--hall-primary-dark);
-  color: var(--hall-white);
+  color: var(--hall-on-accent);
   font-weight: 500;
 }
 
@@ -1861,7 +1888,7 @@ function onPhone() {
 
 .hall-shell .btn-primary {
   background: var(--hall-primary);
-  color: var(--hall-white);
+  color: var(--hall-on-accent);
   padding: 8px 18px;
   border-radius: var(--hall-radius-md);
   font-size: 14px;
@@ -1936,7 +1963,7 @@ function onPhone() {
   left: 60px;
   top: 50%;
   transform: translateY(-50%);
-  color: var(--hall-white);
+  color: var(--hall-on-accent);
   z-index: 2;
 }
 
@@ -2247,7 +2274,7 @@ function onPhone() {
   display: flex;
   align-items: center;
   padding: 14px 16px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
   cursor: pointer;
   transition: background 0.2s;
 }
@@ -2264,7 +2291,7 @@ function onPhone() {
   width: 24px;
   height: 24px;
   border-radius: 4px;
-  background: #f0f0f0;
+  background: var(--fill-3);
   color: var(--hall-text-3);
   font-size: 12px;
   display: flex;
@@ -2276,7 +2303,7 @@ function onPhone() {
 
 .hall-shell .rank-num.top {
   background: var(--hall-primary);
-  color: var(--hall-white);
+  color: var(--hall-on-accent);
 }
 
 .hall-shell .rank-name {
@@ -2340,7 +2367,7 @@ function onPhone() {
 
 .hall-shell .tag.new {
   background: var(--hall-danger);
-  color: var(--hall-white);
+  color: var(--hall-on-accent);
   font-size: 11px;
   padding: 1px 4px;
   border-radius: 2px;
@@ -2568,7 +2595,7 @@ function onPhone() {
   width: 20px;
   height: 20px;
   border-radius: 4px;
-  background: #f0f0f0;
+  background: var(--fill-3);
   color: var(--hall-text-3);
   display: flex;
   align-items: center;
@@ -2579,7 +2606,7 @@ function onPhone() {
 
 .hall-shell .hot-num.top {
   background: var(--hall-primary);
-  color: var(--hall-white);
+  color: var(--hall-on-accent);
 }
 
 .hall-shell .hot-name {
@@ -2641,7 +2668,7 @@ function onPhone() {
 
 .hall-shell .filter-tag.active {
   background: var(--hall-primary);
-  color: var(--hall-white);
+  color: var(--hall-on-accent);
 }
 
 .hall-shell .sort-bar {
@@ -2799,7 +2826,7 @@ function onPhone() {
 
 .hall-shell .page-num.active {
   background: var(--hall-primary);
-  color: var(--hall-white);
+  color: var(--hall-on-accent);
   border-color: var(--hall-primary);
 }
 
@@ -2915,7 +2942,7 @@ function onPhone() {
 
 .hall-shell .score-box {
   background: linear-gradient(135deg, #165DFF 0%, #4080FF 100%);
-  color: var(--hall-white);
+  color: var(--hall-on-accent);
   border-radius: var(--hall-radius-lg);
   padding: 20px;
   text-align: center;
@@ -2954,7 +2981,7 @@ function onPhone() {
 
 .hall-shell .btn-block.btn-primary {
   background: var(--hall-primary);
-  color: var(--hall-white);
+  color: var(--hall-on-accent);
 }
 
 .hall-shell .btn-block.btn-primary:hover {
@@ -3043,7 +3070,7 @@ function onPhone() {
   height: 40px;
   border-radius: 50%;
   background: var(--hall-primary);
-  color: var(--hall-white);
+  color: var(--hall-on-accent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3196,7 +3223,7 @@ function onPhone() {
 
 .hall-shell .btn-primary-lg {
   background: var(--hall-primary);
-  color: var(--hall-white);
+  color: var(--hall-on-accent);
   padding: 12px 24px;
   border-radius: var(--hall-radius-md);
   font-size: 15px;
@@ -3282,12 +3309,12 @@ function onPhone() {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #6b7280;
+  color: var(--text-2);
   transition: background 0.2s ease, color 0.2s ease, transform 0.4s ease;
 }
 .hall-shell .user-switch-btn:hover {
-  background: #f3f4f6;
-  color: #1f2937;
+  background: var(--fill-3);
+  color: var(--text-1);
   transform: rotate(12deg);
 }
 .hall-shell .user-switch-btn:active {
@@ -3356,7 +3383,7 @@ function onPhone() {
 .hall-shell .menu-badge {
   margin-left: auto;
   background: var(--hall-primary);
-  color: var(--hall-white);
+  color: var(--hall-on-accent);
   font-size: 12px;
   padding: 2px 8px;
   border-radius: 10px;
@@ -3529,7 +3556,7 @@ function onPhone() {
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   box-shadow: var(--hall-shadow-md);
   display: flex;
   align-items: center;
@@ -3541,7 +3568,7 @@ function onPhone() {
 .hall-shell .hall-float-btn:hover {
   transform: translateY(-2px);
   box-shadow: var(--hall-shadow-lg);
-  background: color-mix(in srgb, rgb(var(--primary-color)) 6%, white);
+  background: color-mix(in srgb, rgb(var(--primary-color)) 6%, var(--mix-base));
 }
 
 /* ========== 响应式 ========== */

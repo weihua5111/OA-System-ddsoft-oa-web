@@ -78,7 +78,7 @@ function handleClick() {
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   text-decoration: none;
   box-shadow: 8px 8px 20px rgba(55, 99, 170, 0.3);
   user-select: none;

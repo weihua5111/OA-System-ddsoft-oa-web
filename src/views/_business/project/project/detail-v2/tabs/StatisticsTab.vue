@@ -923,7 +923,7 @@ function handleExport() {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   border: 1px solid #e8ecf0;
 }
@@ -961,7 +961,7 @@ function handleExport() {
   align-items: center;
   gap: 14px;
   padding: 20px 18px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   border: 1px solid #e8ecf0;
   transition: all 0.2s;

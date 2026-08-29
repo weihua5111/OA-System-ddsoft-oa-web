@@ -166,7 +166,7 @@ const getAvatarText = (name?: string) => {
 
 <style scoped>
 .question-card {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 12px;
   padding: 20px;
   cursor: pointer;

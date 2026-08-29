@@ -485,7 +485,7 @@ function handleClose() {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px dashed #dcdfe6;
   border-radius: 4px;
   color: #c0c4cc;

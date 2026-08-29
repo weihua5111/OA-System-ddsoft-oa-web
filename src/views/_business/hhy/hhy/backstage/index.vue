@@ -477,7 +477,7 @@ onMounted(async () => {
 
 .left-menu {
   width: 220px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-right: 1px solid #e8ecf0;
   padding: 16px 0;
 }
@@ -501,7 +501,7 @@ onMounted(async () => {
 }
 
 .tab-content {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 12px;
   padding: 20px;
   min-height: 100%;

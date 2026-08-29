@@ -475,7 +475,7 @@ const formatDate = (date: string) => {
 .history-card,
 .quick-card {
   border-radius: 12px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   position: sticky;
   top: 24px;
 }
@@ -530,7 +530,7 @@ const formatDate = (date: string) => {
 
 .content-card {
   border-radius: 12px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   margin-bottom: 16px;
 }
 
@@ -669,7 +669,7 @@ const formatDate = (date: string) => {
 
 .related-card {
   border-radius: 12px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 
 .related-list {

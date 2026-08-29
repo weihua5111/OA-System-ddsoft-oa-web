@@ -93,7 +93,7 @@ const columns: DataTableColumns<AddressUser> = [
             {
               type: 'text',
               text: row.name,
-              props: { style: 'font-weight: 600; color: #333;' },
+              props: { style: 'font-weight: 600; color: var(--text-1);' },
             },
           ],
         },
@@ -237,7 +237,7 @@ function handlePageSizeChange(size: number) {
 
 <style scoped>
 .user-list-container {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 0 0 8px 8px;
   padding: 16px;
   flex: 1;

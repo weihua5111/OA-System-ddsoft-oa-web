@@ -373,13 +373,13 @@ watch(
 .form-label {
   font-size: 13px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .label-hint {
   font-size: 12px;
   font-weight: normal;
-  color: #999;
+  color: var(--text-3);
 }
 
 .selected-list {
@@ -396,18 +396,18 @@ watch(
   align-items: center;
   gap: 8px;
   padding: 6px 12px;
-  background: var(--container-bg-color);
-  border: 1px solid #e8e8e8;
+  background: rgb(var(--container-bg-color));
+  border: 1px solid var(--line-color);
   border-radius: 4px;
 }
 
 .selected-name {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .self-tag {
-  color: #999;
+  color: var(--text-3);
   font-size: 12px;
 }
 </style>

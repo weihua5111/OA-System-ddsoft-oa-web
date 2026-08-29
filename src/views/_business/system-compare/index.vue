@@ -819,7 +819,7 @@ function stopAutoRefresh() {
 .charts-container {
   position: relative;
   padding: 16px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
 }
 

@@ -372,7 +372,7 @@ onMounted(async () => {
 
 .conversation-list {
   width: 280px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-right: 1px solid #e8ecf0;
   display: flex;
   flex-direction: column;
@@ -452,7 +452,7 @@ onMounted(async () => {
   flex: 1;
   display: flex;
   flex-direction: column;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 
 .chat-header {

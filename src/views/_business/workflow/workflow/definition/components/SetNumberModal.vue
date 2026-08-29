@@ -586,7 +586,7 @@ watch(() => props.visible, (newVal) => {
 .example-content {
   margin-top: 8px;
   padding: 8px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 4px;
   color: #666;
 }

@@ -614,7 +614,7 @@ watch(() => props.config, (val) => {
 
 <style scoped>
 .data-operation {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 
 .mb-4 {

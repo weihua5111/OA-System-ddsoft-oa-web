@@ -460,7 +460,7 @@ onMounted(() => {
   border-radius: 12px;
   cursor: pointer;
   transition: all 0.3s ease;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px solid transparent;
 }
 

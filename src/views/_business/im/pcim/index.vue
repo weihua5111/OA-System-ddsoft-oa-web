@@ -635,7 +635,7 @@ watch(currentSessionId, () => {
 .im-sidebar {
   display: flex;
   flex-direction: column;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   height: 100%;
 }
 
@@ -747,7 +747,7 @@ watch(currentSessionId, () => {
   align-items: center;
   justify-content: space-between;
   padding: 12px 16px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-bottom: 1px solid #f0f0f0;
 }
 

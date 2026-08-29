@@ -391,7 +391,7 @@ onMounted(() => {
 .url-value {
   margin-top: 8px;
   padding: 8px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px solid #e8e8e8;
   border-radius: 4px;
   word-break: break-all;

@@ -329,7 +329,7 @@ function getRankStyle(index: number): string {
 }
 
 .stack-content {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   padding: 8px;
   border-radius: 4px;
 }
@@ -348,7 +348,7 @@ function getRankStyle(index: number): string {
   color: #999;
   font-size: 12px;
   padding: 8px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 4px;
 }
 </style>

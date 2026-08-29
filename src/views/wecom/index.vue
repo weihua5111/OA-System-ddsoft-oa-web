@@ -274,9 +274,9 @@ onUnmounted(() => {
   justify-content: space-between;
   height: 44px;
   padding: 0 16px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 12px 12px 0 0;
-  border-bottom: 1px solid #eeeef3;
+  border-bottom: 1px solid var(--line-color);
   flex-shrink: 0;
 }
 
@@ -298,7 +298,7 @@ onUnmounted(() => {
   padding: 6px 16px;
   font-size: 14px;
   font-weight: 500;
-  color: #666;
+  color: var(--text-2);
   cursor: pointer;
   border-radius: 8px;
   transition: all 0.2s ease;
@@ -306,13 +306,13 @@ onUnmounted(() => {
 }
 
 .chat-sub-tab:hover {
-  color: #1a1a1a;
-  background: #f4f5f9;
+  color: var(--text-1);
+  background: var(--fill-2);
 }
 
 .chat-sub-tab.active {
   color: rgb(var(--primary-color));
-  background: color-mix(in srgb, rgb(var(--primary-color)) 8%, white);
+  background: color-mix(in srgb, rgb(var(--primary-color)) 8%, var(--mix-base));
   font-weight: 600;
   box-shadow: 0 1px 4px color-mix(in srgb, rgb(var(--primary-color)) 10%, transparent);
 }
@@ -363,12 +363,12 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #666;
+  color: var(--text-2);
   transition: background 0.15s;
 }
 
 .sub-action-btn:hover {
-  background: #f0f0f0;
+  background: var(--fill-3);
 }
 
 /* ═══ 待办/通知面板 ═══ */
@@ -376,7 +376,7 @@ onUnmounted(() => {
   flex: 1;
   display: flex;
   flex-direction: column;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 0 0 12px 12px;
   overflow: hidden;
   height: 100%;
@@ -397,19 +397,19 @@ onUnmounted(() => {
   align-items: center;
   justify-content: space-between;
   padding: 12px 16px;
-  border-bottom: 1px solid #f0f0f5;
+  border-bottom: 1px solid var(--line-color);
   flex-shrink: 0;
 }
 
 .sub-list-title {
   font-size: 15px;
   font-weight: 600;
-  color: #1a1a1a;
+  color: var(--text-1);
 }
 
 .sub-list-count {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .sub-list-scroll {
@@ -419,7 +419,7 @@ onUnmounted(() => {
 }
 
 .sub-list-scroll::-webkit-scrollbar { width: 4px; }
-.sub-list-scroll::-webkit-scrollbar-thumb { background: #ddd; border-radius: 4px; }
+.sub-list-scroll::-webkit-scrollbar-thumb { background: var(--fill-3); border-radius: 4px; }
 
 /* 待办/通知列表项 */
 .sub-list-item {
@@ -429,7 +429,7 @@ onUnmounted(() => {
   padding: 14px 16px;
   cursor: pointer;
   transition: background 0.15s;
-  border-bottom: 1px solid #f5f5f9;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .sub-list-item:hover {
@@ -444,7 +444,7 @@ onUnmounted(() => {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  border: 2px solid #d1d5db;
+  border: 2px solid var(--line-color);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -467,7 +467,7 @@ onUnmounted(() => {
 
 .sub-item-title {
   font-size: 15px;
-  color: #1a1a1a;
+  color: var(--text-1);
   font-weight: 500;
   margin-bottom: 4px;
   line-height: 1.4;
@@ -475,7 +475,7 @@ onUnmounted(() => {
 
 .sub-item-title.line-through {
   text-decoration: line-through;
-  color: #999;
+  color: var(--text-3);
 }
 
 .sub-item-meta {
@@ -483,7 +483,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .sub-item-tag {
@@ -493,22 +493,22 @@ onUnmounted(() => {
   font-weight: 500;
 }
 
-.sub-item-tag.approval { background: #fef2f2; color: #EF4444; }
+.sub-item-tag.approval { background: var(--danger-soft); color: #EF4444; }
 .sub-item-tag.task { background: #eff6ff; color: #3B82F6; }
-.sub-item-tag.notice { background: color-mix(in srgb, rgb(var(--primary-color)) 6%, white); color: rgb(var(--primary-color)); }
+.sub-item-tag.notice { background: color-mix(in srgb, rgb(var(--primary-color)) 6%, var(--mix-base)); color: rgb(var(--primary-color)); }
 .sub-item-tag.cc { background: #f5f3ff; color: #8B5CF6; }
 
 .sub-item-from {
-  color: #999;
+  color: var(--text-3);
 }
 
 .sub-item-time {
-  color: #bbb;
+  color: var(--text-4);
 }
 
 .sub-item-urgent {
   padding: 2px 8px;
-  background: #fef2f2;
+  background: var(--danger-soft);
   color: #EF4444;
   font-size: 11px;
   border-radius: 4px;
@@ -539,7 +539,7 @@ onUnmounted(() => {
 
 .notice-summary {
   font-size: 12px;
-  color: #888;
+  color: var(--text-3);
   line-height: 1.5;
   margin-bottom: 4px;
   display: -webkit-box;

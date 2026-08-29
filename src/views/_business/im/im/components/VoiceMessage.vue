@@ -234,7 +234,7 @@ watch(audioSrc, () => {
 
 .duration-text {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   min-width: 32px;
   text-align: center;
 }

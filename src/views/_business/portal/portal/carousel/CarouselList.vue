@@ -240,7 +240,7 @@ const selectedRow = computed(() => {
 .list-sidebar {
   width: 280px;
   flex-shrink: 0;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   display: flex;
   flex-direction: column;
@@ -336,7 +336,7 @@ const selectedRow = computed(() => {
 
 .list-content {
   flex: 1;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   overflow: hidden;
   display: flex;

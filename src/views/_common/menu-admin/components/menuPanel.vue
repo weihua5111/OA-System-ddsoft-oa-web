@@ -44,7 +44,7 @@ function handleMenuClick(data: any) {
 <style scoped>
 .menu-panel {
   padding: 16px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
 }
 </style>

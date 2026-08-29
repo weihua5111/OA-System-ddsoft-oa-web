@@ -511,7 +511,7 @@ watch(
 .left-sider {
   display: flex;
   flex-direction: column;
-  border-right: 1px solid #f0f0f0;
+  border-right: 1px solid var(--line-color);
   padding-right: 16px;
   overflow: hidden;
 }
@@ -526,7 +526,7 @@ watch(
 
 .form-item {
   padding: 12px 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .selected-section {
@@ -534,7 +534,7 @@ watch(
   flex-direction: column;
   overflow: hidden;
   padding: 12px 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .selected-header {
@@ -547,7 +547,7 @@ watch(
 
 .selected-count {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .selected-count strong {
@@ -575,20 +575,20 @@ watch(
 .selected-name {
   flex: 1;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .self-tag {
-  color: #999;
+  color: var(--text-3);
   font-size: 12px;
 }
 
 .remove-btn {
   font-size: 14px;
-  color: #999;
+  color: var(--text-3);
   cursor: pointer;
   padding: 4px;
   transition: color 0.15s;
@@ -602,7 +602,7 @@ watch(
 .app-section {
   margin-top: 16px;
   padding-top: 12px;
-  border-top: 1px dashed #f0f0f0;
+  border-top: 1px dashed var(--line-color);
 }
 
 .app-item {
@@ -614,7 +614,7 @@ watch(
   justify-content: space-between;
   align-items: center;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 8px;
 }
 
@@ -633,11 +633,11 @@ watch(
   align-items: center;
   gap: 6px;
   padding: 4px 10px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px solid #d9d9d9;
   border-radius: 4px;
   font-size: 12px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .app-tag.top-app {
@@ -654,7 +654,7 @@ watch(
 .app-tag .i-carbon-close {
   font-size: 10px;
   cursor: pointer;
-  color: #999;
+  color: var(--text-3);
   margin-left: 2px;
 }
 
@@ -664,7 +664,7 @@ watch(
 
 .app-placeholder {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 /* 应用选择弹窗样式 */
@@ -710,7 +710,7 @@ watch(
 .app-select-name {
   flex: 1;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .check-icon {

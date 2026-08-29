@@ -322,7 +322,7 @@ defineExpose({ loadEbookDetail });
   align-items: center;
   justify-content: space-between;
   padding: 12px 24px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-bottom: 1px solid #f0f0f0;
   position: sticky;
   top: 0;
@@ -360,7 +360,7 @@ defineExpose({ loadEbookDetail });
 .reader-body {
   width: 100%;
   max-width: 800px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 12px;
   padding: 40px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
@@ -498,7 +498,7 @@ defineExpose({ loadEbookDetail });
 
 .reader-footer {
   padding: 12px 24px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-top: 1px solid #f0f0f0;
   text-align: center;
 }

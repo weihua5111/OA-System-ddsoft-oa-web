@@ -394,15 +394,15 @@ onMounted(async () => {
 .dept-sidebar {
   width: 260px;
   min-width: 260px;
-  background: var(--container-bg-color);
-  border-right: 1px solid #f0f0f0;
+  background: rgb(var(--container-bg-color));
+  border-right: 1px solid var(--line-color);
   display: flex;
   flex-direction: column;
 }
 
 .sidebar-header {
   padding: 16px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .header-title {
@@ -411,7 +411,7 @@ onMounted(async () => {
   gap: 8px;
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .dept-tree-wrapper {
@@ -433,9 +433,9 @@ onMounted(async () => {
   align-items: center;
   justify-content: space-between;
   padding: 12px 16px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px 8px 0 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .header-left {
@@ -450,12 +450,12 @@ onMounted(async () => {
   gap: 6px;
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .user-count {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   padding: 2px 8px;
   background: var(--hover-bg-color);
   border-radius: 10px;

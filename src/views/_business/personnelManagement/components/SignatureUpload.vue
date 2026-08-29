@@ -228,7 +228,7 @@ function handlePreview() {
   border: 1px solid #e8e8e8;
   border-radius: 4px;
   overflow: hidden;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   display: flex;
   align-items: center;
   justify-content: center;

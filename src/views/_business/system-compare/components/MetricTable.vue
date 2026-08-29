@@ -486,6 +486,6 @@ function getRowProps(row: Record<string, any>, index: number) {
 }
 
 :deep(.odd-row) {
-  background-color: var(--container-bg-color);
+  background-color: rgb(var(--container-bg-color));
 }
 </style>

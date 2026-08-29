@@ -175,13 +175,13 @@ watch(
   background: var(--hover-bg-color);
   border-radius: 6px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .export-tip p {
   margin-bottom: 8px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .export-tip ul {

@@ -55,7 +55,7 @@ function goDetail() {
 
 <style scoped>
 .info-article-card {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   padding: 16px 20px;
   margin-bottom: 12px;

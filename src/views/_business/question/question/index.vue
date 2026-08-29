@@ -41,7 +41,7 @@ const handleColumnRefresh = () => {
 }
 
 .tab-content {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   padding: 20px;
 }

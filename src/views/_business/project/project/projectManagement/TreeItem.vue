@@ -103,7 +103,7 @@ function handleExpand() {
 }
 
 .tree-row.child {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   padding-left: 30px;
 }
 

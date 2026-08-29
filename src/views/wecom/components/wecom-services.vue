@@ -571,7 +571,7 @@ function onHelpSearchSubmit() {
      视口窄于该值时改为容器内横向滚动，保持版式不变。 */
   min-width: 1280px;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  color: #333;
+  color: var(--text-1);
 }
 
 /* ========== 主内容区 ========== */
@@ -644,7 +644,7 @@ function onHelpSearchSubmit() {
 }
 
 .card-btn {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: none;
   padding: 8px 22px;
   border-radius: 20px;
@@ -685,7 +685,7 @@ function onHelpSearchSubmit() {
 /* OA信息卡片（站点设置：Logo上传 + 设置图标右上角 + 输入行） */
 .oa-card--stack {
   box-sizing: border-box;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   padding: 16px 20px;
   display: flex;
@@ -709,7 +709,7 @@ function onHelpSearchSubmit() {
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px dashed #d1d5db;
+  border: 1px dashed var(--line-color);
   border-radius: 8px;
   overflow: hidden;
   cursor: pointer;
@@ -730,7 +730,7 @@ function onHelpSearchSubmit() {
 .logo-placeholder {
   font-size: 26px;
   line-height: 1;
-  color: #c0c4cc;
+  color: var(--text-3);
 }
 
 .logo-file {
@@ -794,13 +794,13 @@ function onHelpSearchSubmit() {
 .oa-input {
   flex: 1;
   min-width: 0;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--line-color);
   border-radius: 4px;
   padding: 8px 12px;
   font-size: 14px;
   outline: none;
-  color: #374151;
-  background: var(--container-bg-color);
+  color: var(--text-2);
+  background: rgb(var(--container-bg-color));
   transition: border-color 0.2s;
 }
 
@@ -810,7 +810,7 @@ function onHelpSearchSubmit() {
 }
 
 .oa-input::placeholder {
-  color: #9ca3af;
+  color: var(--text-3);
 }
 
 /* 设置入口图标（卡片右上角） */
@@ -834,7 +834,7 @@ function onHelpSearchSubmit() {
 
 /* 功能导航栏 */
 .func-nav {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   padding: 24px 20px;
   display: flex;
@@ -887,7 +887,7 @@ function onHelpSearchSubmit() {
 
 .nav-text {
   font-size: 14px;
-  color: #374151;
+  color: var(--text-2);
 }
 
 .nav-divider {
@@ -899,7 +899,7 @@ function onHelpSearchSubmit() {
 
 /* 功能推荐区块 */
 .feature-block {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   padding: 20px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
@@ -909,13 +909,13 @@ function onHelpSearchSubmit() {
   display: flex;
   gap: 24px;
   margin-bottom: 20px;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--line-color);
   padding-bottom: 12px;
 }
 
 .tab {
   font-size: 14px;
-  color: #6b7280;
+  color: var(--text-2);
   cursor: pointer;
   padding-bottom: 10px;
   border-bottom: 2px solid transparent;
@@ -936,13 +936,13 @@ function onHelpSearchSubmit() {
 }
 
 .feature-card {
-  background: #f9fafb;
+  background: var(--fill-2);
   border-radius: 8px;
   padding: 20px;
   display: flex;
   gap: 16px;
   align-items: flex-start;
-  border: 1px solid #f3f4f6;
+  border: 1px solid var(--line-color);
   transition: all 0.2s;
   cursor: pointer;
 }
@@ -987,12 +987,12 @@ function onHelpSearchSubmit() {
   font-size: 15px;
   font-weight: 500;
   margin-bottom: 6px;
-  color: #1f2937;
+  color: var(--text-1);
 }
 
 .feat-desc {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
   line-height: 1.5;
 }
 
@@ -1006,7 +1006,7 @@ function onHelpSearchSubmit() {
 }
 
 .side-card {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   padding: 16px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
@@ -1087,7 +1087,7 @@ function onHelpSearchSubmit() {
   top: 12px;
   left: 12px;
   background: rgba(255, 255, 255, 0.92);
-  color: #1f2937;
+  color: var(--text-1);
   font-size: 11px;
   font-weight: 600;
   padding: 3px 10px;
@@ -1210,7 +1210,7 @@ function onHelpSearchSubmit() {
   justify-content: space-between;
   align-items: center;
   font-size: 13px;
-  color: #374151;
+  color: var(--text-2);
 }
 
 .upcoming-like {
@@ -1251,7 +1251,7 @@ function onHelpSearchSubmit() {
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: #f3f4f6;
+  background: var(--fill-3);
   cursor: pointer;
   transition: all 0.18s ease;
 }
@@ -1266,7 +1266,7 @@ function onHelpSearchSubmit() {
 
 .side-more {
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--text-3);
   cursor: pointer;
   transition: color 0.18s;
 }
@@ -1287,7 +1287,7 @@ function onHelpSearchSubmit() {
 .search-input {
   width: 100%;
   box-sizing: border-box;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--line-color);
   border-radius: 4px;
   padding: 8px 32px 8px 12px;
   font-size: 13px;
@@ -1299,7 +1299,7 @@ function onHelpSearchSubmit() {
   right: 10px;
   top: 50%;
   transform: translateY(-50%);
-  color: #9ca3af;
+  color: var(--text-3);
   font-size: 14px;
   display: inline-flex;
   align-items: center;
@@ -1307,7 +1307,7 @@ function onHelpSearchSubmit() {
 
 .video-title {
   font-size: 13px;
-  color: #374151;
+  color: var(--text-2);
   margin-bottom: 12px;
 }
 
@@ -1365,12 +1365,12 @@ function onHelpSearchSubmit() {
 .qrcode-box {
   width: 100px;
   height: 100px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--line-color);
   border-radius: 4px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f9fafb;
+  background: var(--fill-2);
   flex-shrink: 0;
 }
 
@@ -1395,7 +1395,7 @@ function onHelpSearchSubmit() {
 .service-list {
   list-style: none;
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -1404,10 +1404,10 @@ function onHelpSearchSubmit() {
 .service-footer {
   display: flex;
   justify-content: space-around;
-  border-top: 1px solid #e5e7eb;
+  border-top: 1px solid var(--line-color);
   padding-top: 12px;
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
 }
 
 .service-footer span {

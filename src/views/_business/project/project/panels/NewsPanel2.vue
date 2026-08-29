@@ -286,7 +286,7 @@ onMounted(() => {
 .hot-news-section {
   width: 200px;
   flex-shrink: 0;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   padding: 12px;
 }
@@ -423,7 +423,7 @@ onMounted(() => {
 /* 新闻列表 */
 .news-list-section {
   flex: 1;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   padding: 12px;
 }

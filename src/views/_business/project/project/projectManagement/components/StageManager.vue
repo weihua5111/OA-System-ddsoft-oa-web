@@ -208,7 +208,7 @@ defineExpose({
 
 .child-stage {
   padding: 8px 12px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 6px;
 }
 

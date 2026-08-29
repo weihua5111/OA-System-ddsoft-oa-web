@@ -561,7 +561,7 @@ import { h } from 'vue';
   align-items: center;
   justify-content: space-between;
   padding: 12px 24px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-bottom: 1px solid #e8e8e8;
   font-size: 16px;
   font-weight: 500;

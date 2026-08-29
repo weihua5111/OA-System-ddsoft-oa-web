@@ -188,7 +188,7 @@ function handleClose() {
 .step-title {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 12px;
 }
 
@@ -203,7 +203,7 @@ function handleClose() {
   align-items: center;
   gap: 8px;
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .step-num {
@@ -229,7 +229,7 @@ function handleClose() {
 
 .upload-tip {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .result-container {

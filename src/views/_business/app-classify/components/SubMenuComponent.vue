@@ -123,7 +123,7 @@ function handleOpenChange(option: MenuOption[], key: string) {
 }
 
 :deep(.n-menu-item--selected) {
-  background: var(--container-bg-color) !important;
+  background: rgb(var(--container-bg-color)) !important;
   color: var(--n-primary-color, #3186fb) !important;
 }
 
@@ -132,7 +132,7 @@ function handleOpenChange(option: MenuOption[], key: string) {
 }
 
 :deep(.n-menu-item-content--selected) {
-  background: var(--container-bg-color) !important;
+  background: rgb(var(--container-bg-color)) !important;
 }
 
 :deep(.n-submenu) {

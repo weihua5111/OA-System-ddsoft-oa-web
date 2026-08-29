@@ -307,7 +307,7 @@ onMounted(() => {
 }
 
 .task-card {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 6px;
   padding: 12px;
   cursor: grab;

@@ -916,7 +916,7 @@ onMounted(() => {
   height: 100%;
   
   .left-sider {
-    background: var(--container-bg-color);
+    background: rgb(var(--container-bg-color));
     border-radius: 12px;
   }
   
@@ -927,7 +927,7 @@ onMounted(() => {
       height: 100%;
       display: flex;
       flex-direction: column;
-      background: var(--container-bg-color);
+      background: rgb(var(--container-bg-color));
       border-radius: 12px;
       padding: 16px;
       

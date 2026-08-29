@@ -410,7 +410,7 @@ onMounted(() => {
   flex: 1;
   position: relative;
   height: 60px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 
 .task-bar {

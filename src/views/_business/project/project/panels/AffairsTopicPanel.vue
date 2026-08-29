@@ -462,7 +462,7 @@ onMounted(() => {
 
 .item-tag {
   padding: 4px 12px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px solid #e8e8e8;
   border-radius: 4px;
   font-size: 12px;

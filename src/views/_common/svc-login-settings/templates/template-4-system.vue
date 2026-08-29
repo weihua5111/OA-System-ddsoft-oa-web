@@ -176,7 +176,7 @@ const rootStyle = computed(() => ({
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   position: relative;
 }
 .form-container {
@@ -205,7 +205,7 @@ const rootStyle = computed(() => ({
   border: 1px solid #d1d5db;
   border-radius: 4px;
   font-size: 14px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   outline: none;
   box-sizing: border-box;
   margin-bottom: 16px;
@@ -386,12 +386,12 @@ export function renderStaticHtml(config: LoginTemplateConfig): string {
   .hero-slogan { font-size:24px; font-weight:400; color:#1f2937; margin:0 0 8px; }
   .hero-sub { font-size:14px; color:#6b7280; margin:0; }
   .wave-decoration { position:absolute; bottom:0; left:0; right:0; height:120px; pointer-events:none; }
-  .form-side { flex:1; display:flex; align-items:center; justify-content:center; background:var(--container-bg-color); position:relative; }
+  .form-side { flex:1; display:flex; align-items:center; justify-content:center; background:rgb(var(--container-bg-color)); position:relative; }
   .form-container { width:100%; max-width:400px; padding:40px 32px; }
   .form-header { margin-bottom:28px; }
   .form-title { font-size:32px; font-weight:600; color:#1f2937; margin:0 0 8px; }
   .form-subtitle { font-size:16px; color:#858585; margin:0; }
-  .input { width:100%; height:40px; padding:0 12px; border:1px solid #d1d5db; border-radius:4px; font-size:14px; background:var(--container-bg-color); outline:none; box-sizing:border-box; margin-bottom:16px; transition:all 0.2s; }
+  .input { width:100%; height:40px; padding:0 12px; border:1px solid #d1d5db; border-radius:4px; font-size:14px; background:rgb(var(--container-bg-color)); outline:none; box-sizing:border-box; margin-bottom:16px; transition:all 0.2s; }
   .input:focus { border-color:var(--primary); box-shadow:0 0 0 2px rgba(14,66,210,0.1); }
   .form-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; font-size:14px; }
   .remember { display:flex; align-items:center; gap:6px; color:#6b7280; cursor:pointer; }

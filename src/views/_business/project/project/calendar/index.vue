@@ -426,7 +426,7 @@ onMounted(() => {
 }
 
 .calendar-day.selected .schedule-indicator {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 
 .today-schedule {

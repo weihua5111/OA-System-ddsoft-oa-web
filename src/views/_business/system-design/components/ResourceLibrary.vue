@@ -277,7 +277,7 @@ onMounted(() => {
 .resource-library {
   display: flex;
   height: 100%;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   overflow: hidden;
 }

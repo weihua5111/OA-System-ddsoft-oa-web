@@ -15,7 +15,7 @@
  * - Soybean 的 --primary-color 存的是 RGB 三元组字符串(如 "14 66 210"),
  *   而不是完整颜色值。所以单独写 `var(--primary-color)` 是无效的,
  *   必须套上 rgb(): `rgb(var(--primary-color))`。
- * - 用在 color-mix 里同理,需要写成 `color-mix(in srgb, rgb(var(--primary-color)) 92%, white)`。
+ * - 用在 color-mix 里同理,需要写成 `color-mix(in srgb, rgb(var(--primary-color)) 92%, var(--mix-base))`。
  */
 
 /** 主题色 CSS 变量字符串(已带 rgb() 包装)。模板里直接用: :style="{ color: themeColorVar }" */
@@ -32,7 +32,7 @@ export const themeColorVar = 'rgb(var(--primary-color))';
 export const themeColorMix = {
   /** 92% 主题色 + 8% 白色 → 浅化底(hover 高亮条/标签背景) */
   tint: (whitePct = 92) =>
-    `color-mix(in srgb, rgb(var(--primary-color)) ${whitePct}%, white)`,
+    `color-mix(in srgb, rgb(var(--primary-color)) ${whitePct}%, var(--mix-base))`,
   /** 60% 主题色 + 40% 黑色 → 加深(暗文字/暗边框) */
   shade: (blackPct = 60) =>
     `color-mix(in srgb, rgb(var(--primary-color)) ${100 - blackPct}%, black)`,
@@ -41,7 +41,7 @@ export const themeColorMix = {
     `color-mix(in srgb, rgb(var(--primary-color)) ${Math.round(a * 100)}%, transparent)`,
   /** 主题色 + 白色 → 任意混合(更精细的浅化) */
   blend: (whitePct: number) =>
-    `color-mix(in srgb, rgb(var(--primary-color)) ${100 - whitePct}%, white)`,
+    `color-mix(in srgb, rgb(var(--primary-color)) ${100 - whitePct}%, var(--mix-base))`,
 };
 
 /**

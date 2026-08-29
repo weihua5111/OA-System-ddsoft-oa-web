@@ -192,7 +192,7 @@ const formatRating = (rating?: number) => {
 
 <style scoped>
 .rank-book {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 12px;
   padding: 20px;
 }
@@ -266,7 +266,7 @@ const formatRating = (rating?: number) => {
 }
 
 .rank-item.top {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px solid #f0f0f0;
 }
 

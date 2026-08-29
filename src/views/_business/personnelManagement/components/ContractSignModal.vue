@@ -177,7 +177,7 @@ function handleCancel() {
 }
 
 .contract-info {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   padding: 16px;
   margin-bottom: 16px;
@@ -214,7 +214,7 @@ function handleCancel() {
 }
 
 .signature-section {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   padding: 16px;
 }

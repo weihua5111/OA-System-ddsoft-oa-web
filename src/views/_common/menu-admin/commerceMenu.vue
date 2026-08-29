@@ -266,7 +266,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .commerce-menu {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   padding: 16px;
   border-radius: 12px;
   margin: 0 auto;
@@ -313,7 +313,7 @@ onBeforeUnmount(() => {
   cursor: pointer;
   border-radius: 8px;
   overflow: hidden;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
   transition: all 0.3s;
 }

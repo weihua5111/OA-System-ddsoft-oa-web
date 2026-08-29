@@ -536,7 +536,7 @@ function getIcon(icon: string) {
 .radar-center {
   width: 80px;
   height: 80px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 50%;
   display: flex;
   align-items: center;

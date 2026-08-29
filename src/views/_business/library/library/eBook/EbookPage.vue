@@ -244,12 +244,12 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
 }
 
 .left-menu {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   overflow: hidden;
 }

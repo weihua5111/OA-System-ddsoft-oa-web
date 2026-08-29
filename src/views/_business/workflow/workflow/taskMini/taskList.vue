@@ -577,7 +577,7 @@ const detailsRef = ref();
 }
 
 .list-section {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 12px;
   padding: 16px;
 }
@@ -600,7 +600,7 @@ const detailsRef = ref();
 .done-toggle {
   text-align: center;
   color: #0065ff;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   padding: 12px;
   border-radius: 12px;
   cursor: pointer;

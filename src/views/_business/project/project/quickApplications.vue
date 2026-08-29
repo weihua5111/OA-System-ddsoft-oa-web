@@ -79,7 +79,7 @@ function handleClick(app: QuickApp) {
 .quick-app-item:hover {
   transform: translateY(-4px);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 
 .app-icon {

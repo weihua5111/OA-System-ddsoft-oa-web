@@ -246,7 +246,7 @@ onBeforeUnmount(() => {
     <NCard
       :bordered="false"
       :body-style="{ padding: '0' }"
-      style="height: 164px; background: var(--container-bg-color); border-radius: 6px; box-shadow: none;"
+      style="height: 164px; background: rgb(var(--container-bg-color)); border-radius: 6px; box-shadow: none;"
     >
       <div class="weather-content">
         <!-- 日期时间区域（与j前端样式完全一致） -->
@@ -469,7 +469,7 @@ onBeforeUnmount(() => {
 }
 
 .refresh-btn:hover {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   color: #0376f5;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }

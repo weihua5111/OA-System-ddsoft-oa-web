@@ -563,7 +563,7 @@ defineExpose({
   left: 16px;
   width: 200px;
   height: 150px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
   overflow: hidden;
@@ -684,7 +684,7 @@ defineExpose({
 
 /* 自定义 Palette 样式 */
 .djs-palette {
-  background: var(--container-bg-color) !important;
+  background: rgb(var(--container-bg-color)) !important;
   border: 1px solid #e8e8e8 !important;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08) !important;
   border-radius: 8px !important;
@@ -700,7 +700,7 @@ defineExpose({
 
 /* 自定义 ContextPad 样式 */
 .djs-context-pad {
-  background: var(--container-bg-color) !important;
+  background: rgb(var(--container-bg-color)) !important;
   border: 1px solid #e8e8e8 !important;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12) !important;
   border-radius: 8px !important;

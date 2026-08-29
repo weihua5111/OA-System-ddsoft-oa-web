@@ -347,7 +347,7 @@ if (versions.value.length === 0) {
   color: #666;
   margin-bottom: 12px;
   padding: 8px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 6px;
 }
 

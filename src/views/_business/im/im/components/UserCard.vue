@@ -181,7 +181,7 @@ watch(
 .user-card {
   width: 240px;
   padding: 16px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
 }
 
@@ -214,14 +214,14 @@ watch(
 .user-name {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   text-align: center;
   margin-bottom: 4px;
 }
 
 .user-dept {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   text-align: center;
 }
 
@@ -239,13 +239,13 @@ watch(
 }
 
 .info-label {
-  color: #999;
+  color: var(--text-3);
   flex-shrink: 0;
   width: 36px;
 }
 
 .info-value {
-  color: #333;
+  color: var(--text-1);
   word-break: break-all;
 }
 
@@ -255,7 +255,7 @@ watch(
 
 .empty-tip {
   text-align: center;
-  color: #999;
+  color: var(--text-3);
   font-size: 13px;
   padding: 20px 0;
 }

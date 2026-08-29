@@ -220,7 +220,7 @@ onMounted(() => {
 }
 
 .tab-item.active {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   color: var(--n-primary-color, #3186fb);
 }
 

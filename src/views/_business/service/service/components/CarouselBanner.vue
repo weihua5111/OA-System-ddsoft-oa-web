@@ -249,7 +249,7 @@ function handleAppClick(item: AppListItem) {
   color: #666;
 
   &:hover {
-    background: var(--container-bg-color);
+    background: rgb(var(--container-bg-color));
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
   }
 }

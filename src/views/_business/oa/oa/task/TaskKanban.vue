@@ -375,7 +375,7 @@ function handleCreate() {
 }
 
 .kanban-card {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   padding: 12px;
   cursor: grab;

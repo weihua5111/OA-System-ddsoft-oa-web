@@ -563,7 +563,7 @@ function resetConfigDrag() {
 .image-manager { width: 100%; }
 .image-list { max-height: 400px; margin-top: 10px; overflow-y: auto; }
 .image-item { display: grid; grid-template-columns: 120px 1fr; gap: 10px; margin-bottom: 15px; padding: 15px; border: 1px solid #e4e7ed; border-radius: 4px; background: var(--surface-bg-color); }
-.image-preview { width: 120px; height: 120px; display: flex; align-items: center; justify-content: center; border: 1px dashed #dcdfe6; background: var(--container-bg-color); cursor: pointer; overflow: hidden; }
+.image-preview { width: 120px; height: 120px; display: flex; align-items: center; justify-content: center; border: 1px dashed #dcdfe6; background: rgb(var(--container-bg-color)); cursor: pointer; overflow: hidden; }
 .image-preview img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .image-controls { display: flex; flex-direction: column; gap: 10px; }
 .preview-dialog { min-height: 400px; display: flex; align-items: center; justify-content: center; background: var(--surface-bg-color); }

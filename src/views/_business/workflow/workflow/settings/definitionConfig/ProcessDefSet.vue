@@ -7744,7 +7744,7 @@ watch(
 :deep(.n-tabs-nav) {
   flex-shrink: 0;
   padding: 3px 0;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-bottom-width: 0px;
   border-bottom-color: rgba(0, 0, 0, 0);
   border-bottom-style: none;
@@ -7807,7 +7807,7 @@ watch(
 .config-card :deep(.n-tabs-tab--active),
 .config-card :deep(.n-tabs-tab--active:hover) {
   color: #0E42D2;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   font-weight: 500;
   border-bottom-color: #0E42D2 !important;
   position: relative;
@@ -8034,7 +8034,7 @@ watch(
   align-items: center;
   justify-content: center;
   min-height: 400px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
 }
 </style>

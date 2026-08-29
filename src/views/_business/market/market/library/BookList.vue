@@ -334,7 +334,7 @@ onMounted(() => {
 }
 
 .list-content {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 12px;
   padding: 24px;
 }

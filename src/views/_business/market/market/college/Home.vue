@@ -352,7 +352,7 @@ onMounted(() => {
 
 .recommend-section,
 .my-course-section {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 12px;
   padding: 20px;
   margin-bottom: 24px;

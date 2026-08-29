@@ -498,7 +498,7 @@ onMounted(() => {
   .message-list-area {
     flex: 1;
     overflow: auto;
-    background-color: var(--container-bg-color);
+    background-color: rgb(var(--container-bg-color));
 
     .loading-spin {
       min-height: 200px;
@@ -583,7 +583,7 @@ onMounted(() => {
   .pagination-area {
     flex-shrink: 0;
     padding: 12px 16px;
-    background-color: var(--container-bg-color);
+    background-color: rgb(var(--container-bg-color));
     border-top: 1px solid var(--border-color);
     display: flex;
     justify-content: center;

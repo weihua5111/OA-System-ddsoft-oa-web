@@ -31,7 +31,7 @@ function handleClick(item: Concept) {
 </script>
 
 <style scoped>
-.concept { background: var(--container-bg-color); border-radius: 4px; display: flex; align-items: center; padding: 0 20px; justify-content: space-between; height: 58px; }
+.concept { background: rgb(var(--container-bg-color)); border-radius: 4px; display: flex; align-items: center; padding: 0 20px; justify-content: space-between; height: 58px; }
 .concept-box { display: flex; align-items: center; }
 .text { height: 58px; font-size: 18px; font-weight: 700; color: #1684fc; cursor: pointer; display: flex; flex-direction: column; align-items: center; padding-top: 19px; margin-right: 50px; }
 .text-active { color: #333333; font-size: 16px; font-weight: 400; }

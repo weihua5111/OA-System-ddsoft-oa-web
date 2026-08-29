@@ -1216,7 +1216,7 @@ onUnmounted(() => {
 /* 日历视图 */
 .calendar-view {
   padding: 16px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
 }
 

@@ -62,6 +62,24 @@
   --im-hover-bg: #f5f5f5;
 }
 
+/* ====== 暗色主题覆盖 ======
+   IM 模块的 --im-* 令牌原先只有亮色取值，切到暗色后侧栏/发送框/会话项仍是白底。
+   这里只重定义令牌，不改任何具体规则 —— 下面所有 var(--im-*) 引用自动跟随。
+   注意：--im-avatar-border 原为 2px #fff（头像外圈），暗色下必须换成深色圈，
+        否则头像周围会出现一圈突兀的白边。 */
+html.dark {
+  --im-left-sider-border-right: 1px solid var(--line-color);
+  --im-content-border-bottom: solid 1px var(--line-color);
+  --im-network-error-bg: #3a3a3c;
+  --im-network-error-color: #0a84ff;
+  --im-avatar-border: solid 2px var(--surface-bg-color);
+  --im-avatar-shadow: 0 0 6px 1px rgba(0, 0, 0, 0.45);
+  --im-msg-name-color: var(--text-1);
+  --im-msg-massge-color: var(--text-3);
+  --im-select-bg: var(--fill-3);
+  --im-hover-bg: var(--fill-2);
+}
+
 /* ====== 小助理头像闪烁动画 ====== */
 @keyframes helper-twinkle {
   0%,
@@ -79,7 +97,7 @@
 .im-left-sider {
   width: var(--im-left-sider-width);
   border-right: var(--im-left-sider-border-right);
-  background: #fff;
+  background: var(--surface-bg-color);
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -120,7 +138,7 @@
     }
 
     &::-webkit-scrollbar-track {
-      background: #f1f1f1;
+      background: var(--fill-3);
     }
 
     &::-webkit-scrollbar-thumb {
@@ -328,7 +346,7 @@
 /* ====== Tab 栏样式 ====== */
 .im-tabs {
   :deep(.n-tabs-nav) {
-    background: #fff;
+    background: var(--surface-bg-color);
     padding: 0;
     border-bottom: 1px solid var(--im-content-border-bottom);
     width: 100%;
@@ -437,7 +455,7 @@
     .n-collapse-item {
       &__header {
         padding: 8px 16px;
-        background: #fafafa;
+        background: var(--fill-2);
       }
 
       &__content {
@@ -465,7 +483,7 @@
         height: 36px;
         display: flex;
         align-items: center;
-        background: #fafafa;
+        background: var(--fill-2);
         box-sizing: border-box;
         margin-top: 4px !important;
       }
@@ -531,7 +549,7 @@
 
     /* 接收的消息 */
     &.received {
-      background: #f5f5f5;
+      background: var(--fill-2);
       color: var(--im-msg-name-color);
       margin-right: auto;
       border-bottom-left-radius: 4px;
@@ -542,8 +560,8 @@
         left: -8px;
         bottom: 0;
         border: 6px solid transparent;
-        border-right-color: #f5f5f5;
-        border-bottom-color: #f5f5f5;
+        border-right-color: var(--line-color);
+        border-bottom-color: var(--line-color);
       }
     }
 
@@ -624,7 +642,7 @@
       transition: background-color 0.2s ease;
 
       &:hover {
-        background-color: #f5f5f5;
+        background-color: var(--fill-2);
       }
 
       .user-name {
@@ -644,7 +662,7 @@
 /* ====== 发送框样式 ====== */
 .send-box {
   border-top: 1px solid var(--im-content-border-bottom);
-  background: #fff;
+  background: var(--surface-bg-color);
   padding: 12px 16px;
 
   /* 工具栏按钮 */
@@ -660,7 +678,7 @@
     transition: all 0.2s ease;
 
     &:hover {
-      background: #f5f5f5;
+      background: var(--fill-2);
       color: #0188fb;
     }
 
@@ -741,7 +759,7 @@
       transition: background-color 0.2s ease;
 
       &:hover {
-        background: #f5f5f5;
+        background: var(--fill-2);
       }
     }
   }
@@ -869,14 +887,14 @@
         align-items: center;
         gap: 4px;
         padding: 4px 8px;
-        background: #f5f5f5;
+        background: var(--fill-2);
         border-radius: 4px;
         font-size: 12px;
         cursor: pointer;
         transition: all 0.2s ease;
 
         &:hover {
-          background: #e6e6e6;
+          background: var(--fill-3);
         }
 
         &.active {
@@ -989,7 +1007,7 @@
 .right-app-panel {
   width: 280px;
   border-left: var(--im-left-sider-border-right);
-  background: #fff;
+  background: var(--surface-bg-color);
   height: 100%;
   overflow-y: auto;
 

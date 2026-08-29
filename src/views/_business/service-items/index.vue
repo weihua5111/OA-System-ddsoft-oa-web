@@ -589,7 +589,7 @@ onUnmounted(() => {
   padding: 0 12px;
   border: 1px solid #e5e7eb;
   border-radius: 10px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   transition: all 0.2s;
 }
 .si-search:focus-within { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
@@ -608,7 +608,7 @@ onUnmounted(() => {
  * 热门服务（独占一整行）+ 全部事项 通用块
  * ============================================================ */
 .si-block {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px solid #eef0f4;
   border-radius: 16px;
   padding: 20px;
@@ -655,7 +655,7 @@ onUnmounted(() => {
   gap: 12px;
 }
 .si-wall-card {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px solid #eef0f4;
   border-radius: 14px;
   padding: 12px 14px;
@@ -775,7 +775,7 @@ onUnmounted(() => {
 .si-side {
   width: 240px;
   flex-shrink: 0;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px solid #eef0f4;
   border-radius: 16px;
   padding: 12px;
@@ -827,7 +827,7 @@ onUnmounted(() => {
  * 全部事项清单表
  * ============================================================ */
 .si-list-table {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px solid #eef0f4;
   border-radius: 14px;
   overflow: hidden;
@@ -919,7 +919,7 @@ onUnmounted(() => {
   height: 44px;
   border: none;
   border-radius: 50%;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   color: #2563eb;
   box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
   cursor: pointer;

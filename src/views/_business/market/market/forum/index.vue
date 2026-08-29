@@ -604,7 +604,7 @@ const showAnnouncementDetail = () => {
 
 .sidebar-card {
   border-radius: 12px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   position: sticky;
   top: 24px;
 }
@@ -661,7 +661,7 @@ const showAnnouncementDetail = () => {
 
 .content-card {
   border-radius: 12px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 
 .list-header {

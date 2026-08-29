@@ -135,7 +135,7 @@ function handleReset() {
 <style scoped lang="scss">
 .meeting-filters {
   padding: 16px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   margin-bottom: 16px;
 }

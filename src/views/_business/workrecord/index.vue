@@ -115,7 +115,7 @@ function handleTabChange(key: TabKey) {
 .workrecord-tabs {
   width: 180px;
   flex-shrink: 0;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   padding: 16px 8px;
 }
@@ -155,7 +155,7 @@ function handleTabChange(key: TabKey) {
 .workrecord-main {
   flex: 1;
   min-width: 0;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   padding: 16px;
   overflow: hidden;

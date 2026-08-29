@@ -221,7 +221,7 @@ onMounted(() => {
   flex-direction: column;
   gap: 24px;
   padding: 20px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 12px;
 }
 

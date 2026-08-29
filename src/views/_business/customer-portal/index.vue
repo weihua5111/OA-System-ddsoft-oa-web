@@ -993,7 +993,7 @@ onUnmounted(() => {
   background: #f9fafb;
   transition: all 0.2s;
 }
-.cp-search:focus-within { border-color: #4f7cff; background: var(--container-bg-color); box-shadow: 0 0 0 3px rgba(79, 124, 255, 0.12); }
+.cp-search:focus-within { border-color: #4f7cff; background: rgb(var(--container-bg-color)); box-shadow: 0 0 0 3px rgba(79, 124, 255, 0.12); }
 .cp-search-icon { color: #9ca3af; flex-shrink: 0; }
 .cp-search-input {
   flex: 1;
@@ -1102,7 +1102,7 @@ onUnmounted(() => {
   height: 52px;
   padding: 0 8px 0 18px;
   border-radius: 14px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px solid #e5e7eb;
   box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
   transition: all 0.2s;
@@ -1148,7 +1148,7 @@ onUnmounted(() => {
   border-radius: 10px;
   font-size: 13px;
   color: #4b5563;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   cursor: pointer;
   transition: all 0.18s;
 }
@@ -1171,7 +1171,7 @@ onUnmounted(() => {
   gap: 2px;
   transition: all 0.2s;
 }
-.cp-hero-stat:hover { background: var(--container-bg-color); box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08); transform: translateY(-2px); }
+.cp-hero-stat:hover { background: rgb(var(--container-bg-color)); box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08); transform: translateY(-2px); }
 .cp-hero-stat-icon { color: #4f7cff; }
 .cp-hero-stat-num { font-size: 24px; font-weight: 800; color: #111827; line-height: 1.2; }
 .cp-hero-stat-label { font-size: 12px; color: #9ca3af; }
@@ -1184,7 +1184,7 @@ onUnmounted(() => {
   gap: 16px;
 }
 .cp-hero-card {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px solid #eef0f4;
   border-radius: 18px;
   padding: 20px;
@@ -1229,7 +1229,7 @@ onUnmounted(() => {
   position: absolute;
   inset: 8px;
   border-radius: 50%;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 .cp-hero-ring-num, .cp-hero-ring-label { position: relative; z-index: 1; }
 .cp-hero-ring-num { font-size: 22px; font-weight: 800; color: #111827; line-height: 1.1; }
@@ -1306,7 +1306,7 @@ onUnmounted(() => {
  * 通用区块
  * ============================================================ */
 .cp-section { padding: 44px 0; }
-.cp-section-gray { background: var(--container-bg-color); }
+.cp-section-gray { background: rgb(var(--container-bg-color)); }
 .cp-section-head {
   display: flex;
   align-items: flex-end;
@@ -1361,7 +1361,7 @@ onUnmounted(() => {
   padding: 18px;
   border: 1px solid #eef0f4;
   border-radius: 16px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   cursor: pointer;
   text-align: left;
   transition: all 0.22s;
@@ -1403,7 +1403,7 @@ onUnmounted(() => {
   gap: 16px;
 }
 .cp-service-card {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px solid #eef0f4;
   border-radius: 16px;
   padding: 20px;
@@ -1503,7 +1503,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 14px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px solid #eef0f4;
   border-radius: 16px;
   padding: 16px 18px;
@@ -1531,7 +1531,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 16px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px solid #eef0f4;
   border-radius: 14px;
   padding: 18px 20px;
@@ -1573,7 +1573,7 @@ onUnmounted(() => {
 }
 .cp-process-step {
   flex: 1;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px solid #eef0f4;
   border-radius: 16px;
   padding: 26px 20px;
@@ -1616,7 +1616,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 14px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px solid #eef0f4;
   border-radius: 16px;
   padding: 18px;
@@ -1677,7 +1677,7 @@ onUnmounted(() => {
   height: 44px;
   border: none;
   border-radius: 50%;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   color: #4f7cff;
   box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
   cursor: pointer;

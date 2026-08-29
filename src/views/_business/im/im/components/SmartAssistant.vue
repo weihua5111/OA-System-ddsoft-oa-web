@@ -135,7 +135,7 @@ function parseBackgroundStyle(styleStr: string): Record<string, string> {
   const style: Record<string, string> = {};
   if (!styleStr) return style;
 
-  // 解析 CSS 样式字符串，如 "background: var(--container-bg-color); color: #333;"
+  // 解析 CSS 样式字符串，如 "background: rgb(var(--container-bg-color)); color: var(--text-1);"
   const parts = styleStr.split(';').filter(Boolean);
   parts.forEach((part) => {
     const [key, value] = part.split(':').map((s) => s.trim());
@@ -781,8 +781,8 @@ watch(inputText, () => {
   align-items: center;
   justify-content: space-between;
   padding: 12px 16px;
-  background: var(--container-bg-color);
-  border-bottom: 1px solid #f0f0f0;
+  background: rgb(var(--container-bg-color));
+  border-bottom: 1px solid var(--line-color);
 }
 
 .header-left {
@@ -799,7 +799,7 @@ watch(inputText, () => {
 .header-name {
   font-size: 14px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
 }
 
 .header-status {
@@ -836,7 +836,7 @@ watch(inputText, () => {
 .welcome-text {
   margin-top: 16px;
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   max-width: 300px;
 }
 
@@ -866,7 +866,7 @@ watch(inputText, () => {
   background: rgba(0, 0, 0, 0.06);
   border-radius: 12px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 /* 头像 */
@@ -887,14 +887,14 @@ watch(inputText, () => {
 
 .sender-name {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-bottom: 4px;
   margin-left: 4px;
 }
 
 /* 消息气泡 */
 .message-bubble {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 12px;
   padding: 10px 14px;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
@@ -963,13 +963,13 @@ watch(inputText, () => {
 .app-name {
   font-size: 12px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   text-align: center;
 }
 
 .app-desc {
   font-size: 11px;
-  color: #999;
+  color: var(--text-3);
   text-align: center;
 }
 
@@ -1049,7 +1049,7 @@ watch(inputText, () => {
 }
 
 .file-size {
-  color: #999;
+  color: var(--text-3);
   font-size: 12px;
 }
 
@@ -1063,13 +1063,13 @@ watch(inputText, () => {
 }
 
 .rating-label {
-  color: #999;
+  color: var(--text-3);
 }
 
 .rich-rating i {
   font-size: 16px;
   cursor: pointer;
-  color: #ccc;
+  color: var(--text-4);
   transition: color 0.2s;
 }
 
@@ -1081,7 +1081,7 @@ watch(inputText, () => {
 /* 时间 */
 .message-time {
   font-size: 11px;
-  color: #bbb;
+  color: var(--text-4);
   margin-top: 4px;
   margin-left: 4px;
 }
@@ -1091,8 +1091,8 @@ watch(inputText, () => {
   display: flex;
   gap: 12px;
   padding: 12px 16px;
-  background: var(--container-bg-color);
-  border-top: 1px solid #f0f0f0;
+  background: rgb(var(--container-bg-color));
+  border-top: 1px solid var(--line-color);
 }
 
 .input-wrapper {
@@ -1102,7 +1102,7 @@ watch(inputText, () => {
 
 .message-input {
   width: 100%;
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--line-color);
   border-radius: 8px;
   padding: 10px 12px;
   font-size: 14px;
@@ -1128,8 +1128,8 @@ watch(inputText, () => {
   right: 0;
   bottom: 100%;
   margin-bottom: 4px;
-  background: var(--container-bg-color);
-  border: 1px solid #f0f0f0;
+  background: rgb(var(--container-bg-color));
+  border: 1px solid var(--line-color);
   border-radius: 8px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
   max-height: 200px;
@@ -1150,7 +1150,7 @@ watch(inputText, () => {
 }
 
 .tip-msg {
-  color: #333;
+  color: var(--text-1);
 }
 
 .input-actions {
@@ -1168,7 +1168,7 @@ watch(inputText, () => {
 .transfer-hint,
 .end-hint {
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
   margin-top: 8px;
 }
 </style>

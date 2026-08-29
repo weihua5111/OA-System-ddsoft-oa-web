@@ -595,7 +595,7 @@ const formatRating = (rating?: number) => {
 }
 
 .breadcrumb-wrapper {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 
 .breadcrumb-container {

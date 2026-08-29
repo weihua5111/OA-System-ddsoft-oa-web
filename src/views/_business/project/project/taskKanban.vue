@@ -253,7 +253,7 @@ function handleAddTaskToColumn(column: { id: string; name: string }) {
   align-items: center;
   margin-bottom: 16px;
   padding: 12px 16px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
 }
 
@@ -315,7 +315,7 @@ function handleAddTaskToColumn(column: { id: string; name: string }) {
 .kanban-card {
   position: relative;
   padding: 12px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   margin-bottom: 8px;
   cursor: grab;
@@ -400,7 +400,7 @@ function handleAddTaskToColumn(column: { id: string; name: string }) {
 }
 
 .add-task-btn:hover {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   color: #0088fe;
   border-color: #0088fe;
 }

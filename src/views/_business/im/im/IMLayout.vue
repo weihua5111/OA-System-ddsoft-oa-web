@@ -300,7 +300,7 @@ function handleShowHistory() {
 .im-layout {
   width: 100%;
   height: 100%;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 
 .im-layout.is-fullscreen {
@@ -312,7 +312,7 @@ function handleShowHistory() {
   align-items: center;
   justify-content: space-between;
   padding: 12px 16px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .chat-title {
@@ -323,12 +323,12 @@ function handleShowHistory() {
 .chat-name {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .chat-meta {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .chat-actions {
@@ -362,7 +362,7 @@ function handleShowHistory() {
   border-radius: 4px;
   cursor: pointer;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   transition: background-color 0.15s;
 }
 
@@ -373,6 +373,6 @@ function handleShowHistory() {
 .call-item .i-carbon-phone,
 .call-item .i-carbon-video {
   font-size: 18px;
-  color: #666;
+  color: var(--text-2);
 }
 </style>

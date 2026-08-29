@@ -582,11 +582,11 @@ const getAvatarText = (name: string) => {
 
 .search-card {
   border-radius: 12px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 
 .category-section {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   padding: 0 24px;
   margin-bottom: 24px;
   border-radius: 12px;
@@ -602,7 +602,7 @@ const getAvatarText = (name: string) => {
 .quick-card,
 .notice-card {
   border-radius: 12px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 
 .list-card {

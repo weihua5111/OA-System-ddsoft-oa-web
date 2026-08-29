@@ -575,7 +575,7 @@ onMounted(() => {
 .category-sidebar {
   width: 220px;
   flex-shrink: 0;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   padding: 16px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
@@ -601,7 +601,7 @@ onMounted(() => {
 }
 
 .search-area {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   padding: 16px 20px;
   border-radius: 8px;
   margin-bottom: 16px;

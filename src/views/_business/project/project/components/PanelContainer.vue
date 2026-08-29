@@ -88,7 +88,7 @@ const bodyStyleStr = computed(() => {
 
 <style scoped>
 .project-panel {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 12px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
   overflow: hidden;

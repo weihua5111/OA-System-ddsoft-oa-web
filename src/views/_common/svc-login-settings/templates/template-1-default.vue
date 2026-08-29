@@ -72,7 +72,7 @@ const rootStyle = computed(() => ({
 
 .login-card {
   width: 400px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 16px;
   overflow: hidden;
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.25);
@@ -204,7 +204,7 @@ export function renderStaticHtml(config: LoginTemplateConfig): string {
   :root{--primary:${primary};}
   * { margin:0; padding:0; box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; }
   body { min-height:100vh; display:flex; align-items:center; justify-content:center; ${bg} position:relative; overflow:hidden; }
-  .login-card { width:400px; background:var(--container-bg-color); border-radius:16px; overflow:hidden; box-shadow:0 30px 80px rgba(0,0,0,0.25); }
+  .login-card { width:400px; background:rgb(var(--container-bg-color)); border-radius:16px; overflow:hidden; box-shadow:0 30px 80px rgba(0,0,0,0.25); }
   .card-accent-bar { height:4px; background:linear-gradient(90deg,var(--primary),#f093fb); }
   .card-header { text-align:center; padding:32px 36px 0; }
   .logo { width:56px; height:56px; object-fit:contain; border-radius:12px; }

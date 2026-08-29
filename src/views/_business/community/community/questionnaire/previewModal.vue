@@ -560,7 +560,7 @@ function formatTime(time?: string) {
 
 .question-item {
   padding: 24px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px solid var(--n-border-color);
   border-radius: 12px;
   transition: box-shadow 0.2s;

@@ -169,7 +169,7 @@ function selectComponent(component: GridComponentOption) {
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-right: 1px solid #e8e8e8;
 }
 

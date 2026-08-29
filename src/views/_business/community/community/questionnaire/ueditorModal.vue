@@ -353,7 +353,7 @@ function isContentEmpty(): boolean {
   max-height: 400px;
   padding: 16px;
   overflow-y: auto;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   outline: none;
   line-height: 1.6;
   font-size: 14px;

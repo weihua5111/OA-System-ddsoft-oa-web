@@ -405,7 +405,7 @@ defineExpose({
 .grid-container {
   position: relative;
   width: 100%;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
@@ -430,7 +430,7 @@ defineExpose({
 
 .grid-item {
   position: absolute;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px solid #e8e8e8;
   border-radius: 8px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);

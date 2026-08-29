@@ -482,7 +482,7 @@ function handleBack() {
 }
 .editor-header {
   height: 56px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-bottom: 1px solid #e5e5ea;
   display: flex;
   align-items: center;
@@ -497,7 +497,7 @@ function handleBack() {
 }
 .back-btn {
   border: 1px solid #d2d2d7;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   padding: 6px 14px;
   font-size: 13px;
@@ -551,7 +551,7 @@ function handleBack() {
 }
 .config-panel {
   width: 420px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-right: 1px solid #e5e5ea;
   overflow-y: auto;
   padding: 16px 20px 40px;
@@ -565,7 +565,7 @@ function handleBack() {
 }
 .preview-wrapper {
   flex: 1;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 12px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
   overflow: hidden;

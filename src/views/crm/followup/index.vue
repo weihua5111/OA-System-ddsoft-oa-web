@@ -1787,7 +1787,7 @@ onUnmounted(() => {
 }
 
 .bg-white {
-  background-color: var(--container-bg-color);
+  background-color: rgb(var(--container-bg-color));
 }
 
 .rounded-xl {

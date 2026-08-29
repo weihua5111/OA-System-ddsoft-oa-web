@@ -135,7 +135,7 @@ function openApp(app: { id: number; name: string }) {
 <style scoped>
 .wecom-apps {
   height: 100%;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 12px;
   display: flex;
   flex-direction: column;
@@ -148,7 +148,7 @@ function openApp(app: { id: number; name: string }) {
   align-items: center;
   justify-content: space-between;
   padding: 16px 20px;
-  border-bottom: 1px solid #f0f0f5;
+  border-bottom: 1px solid var(--line-color);
   flex-shrink: 0;
   gap: 16px;
 }
@@ -159,7 +159,7 @@ function openApp(app: { id: number; name: string }) {
   gap: 8px;
   font-size: 16px;
   font-weight: 700;
-  color: #1a1a1a;
+  color: var(--text-1);
   white-space: nowrap;
 }
 
@@ -177,7 +177,7 @@ function openApp(app: { id: number; name: string }) {
   display: flex;
   align-items: center;
   gap: 6px;
-  background: #f4f5f9;
+  background: var(--fill-2);
   border-radius: 8px;
   padding: 6px 12px;
   width: 260px;
@@ -195,19 +195,19 @@ function openApp(app: { id: number; name: string }) {
   background: transparent;
   outline: none;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   flex: 1;
   min-width: 0;
 }
 
 .search-input::placeholder {
-  color: #bbb;
+  color: var(--text-4);
 }
 
 .search-clear {
   border: none;
   background: transparent;
-  color: #bbb;
+  color: var(--text-4);
   cursor: pointer;
   font-size: 12px;
   padding: 0 2px;
@@ -215,7 +215,7 @@ function openApp(app: { id: number; name: string }) {
 }
 
 .search-clear:hover {
-  color: #999;
+  color: var(--text-3);
 }
 
 /* ═══ 分类标签 ═══ */
@@ -223,7 +223,7 @@ function openApp(app: { id: number; name: string }) {
   display: flex;
   gap: 8px;
   padding: 12px 20px;
-  border-bottom: 1px solid #f5f5f9;
+  border-bottom: 1px solid var(--line-color);
   overflow-x: auto;
   flex-shrink: 0;
 }
@@ -235,12 +235,12 @@ function openApp(app: { id: number; name: string }) {
   align-items: center;
   gap: 5px;
   padding: 6px 14px;
-  border: 1.5px solid #eee;
-  background: var(--container-bg-color);
+  border: 1.5px solid var(--line-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 20px;
   cursor: pointer;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   white-space: nowrap;
   transition: all 0.25s ease;
   font-weight: 500;
@@ -269,7 +269,7 @@ function openApp(app: { id: number; name: string }) {
 }
 
 .apps-body::-webkit-scrollbar { width: 5px; }
-.apps-body::-webkit-scrollbar-thumb { background: #ddd; border-radius: 4px; }
+.apps-body::-webkit-scrollbar-thumb { background: var(--fill-3); border-radius: 4px; }
 
 .apps-section {
   margin-bottom: 24px;
@@ -285,15 +285,15 @@ function openApp(app: { id: number; name: string }) {
   gap: 6px;
   font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 14px;
   padding-bottom: 10px;
-  border-bottom: 1px solid #f0f0f5;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .section-count {
   font-size: 11px;
-  color: #bbb;
+  color: var(--text-4);
   font-weight: 400;
   margin-left: 4px;
 }
@@ -311,8 +311,8 @@ function openApp(app: { id: number; name: string }) {
   align-items: center;
   gap: 14px;
   padding: 14px 16px;
-  background:var(--container-bg-color);
-  border: 1px solid #f0f0f5;
+  background:rgb(var(--container-bg-color));
+  border: 1px solid var(--line-color);
   border-radius: 14px;
   cursor: pointer;
   transition: all 0.25s ease;
@@ -324,7 +324,7 @@ function openApp(app: { id: number; name: string }) {
 .app-tile:hover {
   transform: translateY(-2px);
   box-shadow: 0 6px 10px #e6f7ee;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-color: #e6f7ee;
 }
 
@@ -346,7 +346,7 @@ function openApp(app: { id: number; name: string }) {
   font-size: 9px;
   font-weight: 700;
   color: #ff4d4f;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   padding: 1px 4px;
   border-radius: 4px;
   border: 1px solid #ff4d4f;
@@ -388,7 +388,7 @@ function openApp(app: { id: number; name: string }) {
 .app-tile-name {
   font-size: 14px;
   font-weight: 600;
-  color: #1a1a1a;
+  color: var(--text-1);
   text-align: left;
   white-space: nowrap;
   overflow: hidden;
@@ -397,7 +397,7 @@ function openApp(app: { id: number; name: string }) {
 
 .app-tile-desc {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   text-align: left;
   white-space: nowrap;
   overflow: hidden;
@@ -413,12 +413,12 @@ function openApp(app: { id: number; name: string }) {
   justify-content: center;
   gap: 12px;
   padding: 60px 20px;
-  color: #bbb;
+  color: var(--text-4);
 }
 
 .apps-empty p {
   font-size: 14px;
-  color: #999;
+  color: var(--text-3);
   margin: 0;
 }
 

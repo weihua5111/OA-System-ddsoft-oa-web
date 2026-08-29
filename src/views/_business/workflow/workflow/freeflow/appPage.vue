@@ -391,7 +391,7 @@ watch(() => route.query.first, () => {
   flex-direction: column;
   align-items: center;
   padding: 20px 16px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 12px;
   cursor: pointer;
   transition: all 0.3s ease;
@@ -448,7 +448,7 @@ watch(() => route.query.first, () => {
   flex-direction: column;
   align-items: center;
   padding: 20px 12px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 12px;
   cursor: pointer;
   transition: all 0.3s ease;
@@ -490,7 +490,7 @@ watch(() => route.query.first, () => {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
   z-index: 10;

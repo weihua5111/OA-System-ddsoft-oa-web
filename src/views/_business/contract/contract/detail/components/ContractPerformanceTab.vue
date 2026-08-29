@@ -1248,7 +1248,7 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
 .eval-comment {
   margin-top: 16px;
   padding: 12px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   font-size: 13px;
   color: #666;

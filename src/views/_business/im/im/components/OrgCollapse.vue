@@ -607,7 +607,7 @@ onMounted(() => {
 
 .search-box {
   padding: 8px 12px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .search-results {
@@ -616,7 +616,7 @@ onMounted(() => {
 
 .collapse-header {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .user-item {
@@ -657,7 +657,7 @@ onMounted(() => {
 .user-name {
   flex: 1;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -669,7 +669,7 @@ onMounted(() => {
 
 .fav-icon {
   font-size: 14px;
-  color: #ccc;
+  color: var(--text-4);
   cursor: pointer;
   opacity: 0;
   transition: opacity 0.2s;
@@ -686,7 +686,7 @@ onMounted(() => {
 .loading-tip {
   padding: 16px 12px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   text-align: center;
 }
 .fav-icon.is-fav {

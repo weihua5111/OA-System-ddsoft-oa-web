@@ -328,7 +328,7 @@ watch(
 .login-skeleton {
   width: 100vw;
   height: 100vh;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   display: flex;
   align-items: center;
   justify-content: center;

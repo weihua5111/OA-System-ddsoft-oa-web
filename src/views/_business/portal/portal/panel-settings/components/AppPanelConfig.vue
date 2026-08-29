@@ -203,7 +203,7 @@ onMounted(() => {
   align-items: center;
   gap: 4px;
   padding: 4px 8px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 6px;
   cursor: pointer;
   transition: all 0.2s;

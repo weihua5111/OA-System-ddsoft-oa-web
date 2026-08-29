@@ -541,7 +541,7 @@ watch(
           <span class="article-name">{{ article.name }}</span>
         </div>
       </div>
-      <div v-else style="padding: 0 16px 16px; font-size: 12px; color: #999">
+      <div v-else style="padding: 0 16px 16px; font-size: 12px; color: var(--text-3)">
         暂无群公告
       </div>
     </div>
@@ -709,7 +709,7 @@ watch(
 .group-panel {
   display: flex;
   flex-direction: column;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 
 /* 群信息头部 */
@@ -718,7 +718,7 @@ watch(
   align-items: center;
   justify-content: space-between;
   padding: 16px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .group-info {
@@ -735,7 +735,7 @@ watch(
 .group-name {
   font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -743,7 +743,7 @@ watch(
 
 .edit-btn {
   font-size: 14px;
-  color: #999;
+  color: var(--text-3);
   cursor: pointer;
   opacity: 0;
   transition: opacity 0.2s;
@@ -755,21 +755,21 @@ watch(
 
 .group-meta {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-top: 2px;
 }
 
 /* 区块标题 */
 .section-title {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   font-weight: 500;
   padding: 12px 16px 8px;
 }
 
 /* 群应用 */
 .group-apps {
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .app-list {
@@ -796,7 +796,7 @@ watch(
 
 .app-name {
   font-size: 11px;
-  color: #666;
+  color: var(--text-2);
   max-width: 60px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -805,7 +805,7 @@ watch(
 
 /* 群公告 */
 .group-articles {
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .article-list {
@@ -836,7 +836,7 @@ watch(
 
 .article-name {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -859,11 +859,11 @@ watch(
   padding: 10px 16px;
   gap: 12px;
   transition: background-color 0.2s;
-  border-bottom: 1px solid #fafafa;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .member-item:hover {
-  background: #f7f7f7;
+  background: var(--fill-2);
 }
 
 .member-avatar {
@@ -889,7 +889,7 @@ watch(
 
 .member-name {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   display: flex;
   align-items: center;
   gap: 6px;
@@ -898,7 +898,7 @@ watch(
 
 .self-tag {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .group-management {
@@ -906,7 +906,7 @@ watch(
   display: flex;
   flex-direction: column;
   gap: 8px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 .group-management :deep(.n-button) {
@@ -924,13 +924,13 @@ watch(
 .confirm-text {
   font-size: 15px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   margin: 0;
 }
 
 .confirm-hint {
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
   margin: 0;
 }
 </style>

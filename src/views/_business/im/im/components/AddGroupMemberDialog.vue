@@ -323,7 +323,7 @@ watch(searchValue, (val) => {
 .left-sider {
   display: flex;
   flex-direction: column;
-  border-right: 1px solid #f0f0f0;
+  border-right: 1px solid var(--line-color);
   padding-right: 16px;
   overflow: hidden;
 }
@@ -363,7 +363,7 @@ watch(searchValue, (val) => {
 .user-name {
   flex: 1;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -387,18 +387,18 @@ watch(searchValue, (val) => {
   justify-content: space-between;
   align-items: center;
   padding: 12px 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .selected-title {
   font-size: 13px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .selected-count {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .selected-count strong {
@@ -427,20 +427,20 @@ watch(searchValue, (val) => {
 .selected-name {
   flex: 1;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .self-tag {
-  color: #999;
+  color: var(--text-3);
   font-size: 12px;
 }
 
 .remove-btn {
   font-size: 14px;
-  color: #999;
+  color: var(--text-3);
   cursor: pointer;
   padding: 4px;
   transition: color 0.15s;

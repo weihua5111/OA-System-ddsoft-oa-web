@@ -1286,7 +1286,7 @@ const uploadData = { direName: 'userAvatar' };
 }
 
 .dept-sider {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 
 .dept-card {
@@ -1296,7 +1296,7 @@ const uploadData = { direName: 'userAvatar' };
 
 .dept-card :deep(.n-card-header) {
   padding: 12px 16px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .dept-card :deep(.n-card__content) {
@@ -1342,7 +1342,7 @@ const uploadData = { direName: 'userAvatar' };
 .empty-state {
   padding: 24px;
   text-align: center;
-  color: #999;
+  color: var(--text-3);
 }
 
 .user-content {
@@ -1366,7 +1366,7 @@ const uploadData = { direName: 'userAvatar' };
   gap: 12px;
   margin-bottom: 16px;
   padding-bottom: 16px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .button-group {
@@ -1389,7 +1389,7 @@ const uploadData = { direName: 'userAvatar' };
 
 :deep(.user-name-text) {
   font-weight: 600;
-  color: #34365f;
+  color: var(--text-1);
 }
 
 :deep(.action-buttons) {

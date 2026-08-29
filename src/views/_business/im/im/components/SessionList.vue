@@ -1067,7 +1067,7 @@ function handleAvatarError(e: Event) {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 
 /* WebSocket 连接状态提示 */
@@ -1176,7 +1176,7 @@ function handleAvatarError(e: Event) {
 /* 搜索框 */
 .search-box {
   padding: 8px 16px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
   box-sizing: border-box;
 }
 
@@ -1219,15 +1219,15 @@ function handleAvatarError(e: Event) {
   cursor: pointer;
   transition: background-color 0.2s;
   position: relative;
-  border-bottom: 1px solid #fafafa;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .session-item:hover {
-  background-color: #f7f7f7;
+  background-color: var(--fill-2);
 }
 
 .session-item.is-active {
-  background-color: #f7f7f7;
+  background-color: var(--fill-2);
 }
 
 .session-item.is-top {
@@ -1236,11 +1236,11 @@ function handleAvatarError(e: Event) {
 
 .session-item.is-unread .session-name {
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .session-item.is-unread .preview-text {
-  color: #666;
+  color: var(--text-2);
   font-weight: 500;
 }
 
@@ -1325,7 +1325,7 @@ function handleAvatarError(e: Event) {
 
 .session-name {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1334,7 +1334,7 @@ function handleAvatarError(e: Event) {
 
 .session-time {
   font-size: 11px;
-  color: #999;
+  color: var(--text-3);
   flex-shrink: 0;
   margin-left: 4px;
 }
@@ -1348,7 +1348,7 @@ function handleAvatarError(e: Event) {
 
 .preview-text {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1381,13 +1381,13 @@ function handleAvatarError(e: Event) {
 }
 
 .contact-item:hover {
-  background-color: #f7f7f7;
+  background-color: var(--fill-2);
 }
 
 .contact-name {
   flex: 1;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1412,7 +1412,7 @@ function handleAvatarError(e: Event) {
 /* 分组标题 */
 .section-title {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   padding: 8px 16px 4px;
   font-weight: 500;
 }
@@ -1428,13 +1428,13 @@ function handleAvatarError(e: Event) {
   gap: 6px;
   padding: 8px 16px;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   cursor: pointer;
   background: var(--hover-bg-color);
 }
 
 .dept-header:hover {
-  background: #f0f0f0;
+  background: var(--fill-3);
 }
 
 .dept-arrow {
@@ -1449,7 +1449,7 @@ function handleAvatarError(e: Event) {
 /* 右键菜单 */
 .context-menu {
   position: fixed;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
   z-index: 9999;
@@ -1465,7 +1465,7 @@ function handleAvatarError(e: Event) {
   font-size: 13px;
   cursor: pointer;
   transition: background-color 0.15s;
-  color: #333;
+  color: var(--text-1);
 }
 
 .context-menu-item:hover {
@@ -1482,7 +1482,7 @@ function handleAvatarError(e: Event) {
 
 .context-menu-divider {
   height: 1px;
-  background: #f0f0f0;
+  background: var(--fill-3);
   margin: 4px 0;
 }
 </style>

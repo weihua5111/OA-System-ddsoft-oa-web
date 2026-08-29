@@ -751,7 +751,7 @@ onMounted(() => {
   width: 200px;
   padding: 12px;
   border-left: 1px solid #f0f0f0;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 
 .event-header {

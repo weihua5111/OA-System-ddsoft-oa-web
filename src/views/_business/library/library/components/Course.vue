@@ -62,7 +62,7 @@ const goCourse = (id: string) => {
 }
 
 .course-box {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 10px;
   padding: 24px;
 }

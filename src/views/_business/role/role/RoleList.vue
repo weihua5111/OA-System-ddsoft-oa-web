@@ -482,7 +482,7 @@ onMounted(() => {
 <style scoped lang="scss">
 .role-list-container {
   padding: 16px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   min-height: calc(100vh - 64px);
 }

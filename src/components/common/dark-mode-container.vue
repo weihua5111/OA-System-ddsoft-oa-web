@@ -17,7 +17,7 @@ defineProps<Props>();
 <style scoped>
 /* A hardcoded white background lived here. Because scoped styles carry higher
    specificity than the UnoCSS `bg-container` class, it overrode the theme token
-   (var(--container-bg-color)) and pinned header / sider / tab / footer to white —
+   (rgb(var(--container-bg-color))) and pinned header / sider / tab / footer to white —
    breaking dark mode and any vibrancy. Background is now left to the theme. */
 .bg-container {
   /* macOS hairline: 0.5px neutral edge instead of the previous 1px light border */

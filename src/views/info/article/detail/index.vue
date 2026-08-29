@@ -337,7 +337,7 @@ onMounted(async () => {
 }
 
 .detail-main {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 10px;
   padding: 24px 32px;
 }

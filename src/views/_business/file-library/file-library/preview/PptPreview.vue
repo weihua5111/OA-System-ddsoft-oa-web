@@ -300,7 +300,7 @@ const formatPercent = (value: number) => {
 <style scoped lang="scss">
 .ppt-preview-container {
   width: 100%;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 12px;
   overflow: hidden;
   position: relative;

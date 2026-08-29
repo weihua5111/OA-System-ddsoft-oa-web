@@ -205,7 +205,7 @@ onUnmounted(() => {
   justify-content: center;
   gap: 12px;
   padding: 12px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-top: 1px solid #f0f0f0;
 }
 

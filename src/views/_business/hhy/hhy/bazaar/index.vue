@@ -435,7 +435,7 @@ onMounted(() => {
 }
 
 .quick-entry {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 12px;
   padding: 16px;
 }
@@ -561,7 +561,7 @@ onMounted(() => {
 }
 
 .app-card {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px solid #f0f0f0;
   border-radius: 12px;
   padding: 16px;

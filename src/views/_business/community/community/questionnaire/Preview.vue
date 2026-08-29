@@ -215,7 +215,7 @@ onMounted(() => {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   margin-bottom: 16px;
 }
@@ -240,7 +240,7 @@ onMounted(() => {
 .preview-frame {
   width: 100%;
   max-width: 800px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   padding: 24px;
   min-height: 600px;
@@ -355,7 +355,7 @@ onMounted(() => {
 .textarea-placeholder,
 .input-placeholder {
   padding: 12px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px solid #e0e0e0;
   border-radius: 4px;
   color: #999;

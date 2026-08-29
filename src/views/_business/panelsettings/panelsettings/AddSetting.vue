@@ -360,7 +360,7 @@ function removeTrendItem(index: number) {
 
 .trend-item {
   padding: 16px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   margin-bottom: 12px;
 }

@@ -243,7 +243,7 @@ onUnmounted(() => {
 .no-more {
   text-align: center;
   padding: 12px;
-  color: #999;
+  color: var(--text-3);
   font-size: 12px;
 }
 
@@ -267,13 +267,13 @@ onUnmounted(() => {
   align-items: center;
   gap: 4px;
   padding: 8px 12px;
-  background: var(--container-bg-color);
-  border: 1px solid #e8e8e8;
+  background: rgb(var(--container-bg-color));
+  border: 1px solid var(--line-color);
   border-radius: 20px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   cursor: pointer;
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   transition: all 0.2s;
   z-index: 10;
 }

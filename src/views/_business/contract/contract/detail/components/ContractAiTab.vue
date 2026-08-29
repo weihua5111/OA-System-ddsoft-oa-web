@@ -1124,7 +1124,7 @@ onMounted(() => {
 .ai-container {
   display: flex;
   height: 100%;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 12px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
   overflow: hidden;
@@ -1390,7 +1390,7 @@ onMounted(() => {
 }
 
 .suggestion-item {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   padding: 12px;
   border-left: 3px solid;
@@ -1469,7 +1469,7 @@ onMounted(() => {
 }
 
 .similar-item {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   padding: 12px;
   cursor: pointer;
@@ -1539,7 +1539,7 @@ onMounted(() => {
 /* 输入区域 */
 .input-area {
   padding: 16px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-top: 1px solid #f0f0f0;
 }
 

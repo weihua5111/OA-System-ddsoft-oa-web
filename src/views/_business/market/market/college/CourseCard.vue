@@ -144,7 +144,7 @@ const formatRating = (rating?: number) => {
 .course-card {
   border-radius: 12px;
   overflow: hidden;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   cursor: pointer;
   transition: all 0.3s;
 }

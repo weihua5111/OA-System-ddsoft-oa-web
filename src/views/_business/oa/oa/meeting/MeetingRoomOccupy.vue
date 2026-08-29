@@ -287,7 +287,7 @@ onMounted(async () => {
     
     <!-- 日历内容 -->
     <n-layout-content 
-      style="background: var(--container-bg-color); padding: 16px; border-radius: 12px"
+      style="background: rgb(var(--container-bg-color)); padding: 16px; border-radius: 12px"
     >
       <!-- 图例和视图切换 -->
       <div class="legend-bar">
@@ -349,7 +349,7 @@ onMounted(async () => {
 }
 
 .legend-dot.free {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px solid rgba(210, 212, 219, 1);
 }
 
@@ -381,7 +381,7 @@ onMounted(async () => {
 }
 
 :deep(.n-layout-sider) {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 
 :deep(.n-menu) {

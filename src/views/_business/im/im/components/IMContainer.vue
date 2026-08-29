@@ -676,7 +676,7 @@ function handleJumpToMessage(data: { sessionId: string; sessionType: string; msg
 }
 
 .im {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   height: inherit;
   min-width: 1140px;
   overflow: hidden;
@@ -685,14 +685,14 @@ function handleJumpToMessage(data: { sessionId: string; sessionType: string; msg
 
 .ws-alert {
   padding: 8px 16px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 
 .im-header {
   font-size: 12px;
   height: 69px;
   padding: 12px 0px;
-  border-bottom: 1px solid #f3f3f3;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .im-header .left-content {
@@ -727,13 +727,13 @@ function handleJumpToMessage(data: { sessionId: string; sessionType: string; msg
 
 .user-name {
   font-size: 15px;
-  color: #333;
+  color: var(--text-1);
   font-weight: 500;
 }
 
 .user-dept {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-top: 2px;
 }
 
@@ -744,7 +744,7 @@ function handleJumpToMessage(data: { sessionId: string; sessionType: string; msg
 .im-left-sider {
   width: 260px;
   min-width: 260px;
-  border-right: 1px solid #f3f3f3;
+  border-right: 1px solid var(--line-color);
   overflow: hidden;
 }
 
@@ -788,7 +788,7 @@ function handleJumpToMessage(data: { sessionId: string; sessionType: string; msg
 .im-right-sider {
   width: 250px;
   min-width: 250px;
-  border-left: 1px solid #f3f3f3;
+  border-left: 1px solid var(--line-color);
   overflow: hidden;
   background: var(--hover-bg-color);
 }
@@ -820,7 +820,7 @@ function handleJumpToMessage(data: { sessionId: string; sessionType: string; msg
 
 .app-name {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-top: 4px;
   text-align: center;
   max-width: 60px;
@@ -843,13 +843,13 @@ function handleJumpToMessage(data: { sessionId: string; sessionType: string; msg
 .user-info-name {
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 8px;
 }
 
 .user-info-item {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-bottom: 4px;
 }
 
@@ -862,7 +862,7 @@ function handleJumpToMessage(data: { sessionId: string; sessionType: string; msg
 .close-icon {
   position: relative;
   top: 1px;
-  color: #b2b2b2;
+  color: var(--text-3);
   cursor: pointer;
   transition: color 0.2s;
 }

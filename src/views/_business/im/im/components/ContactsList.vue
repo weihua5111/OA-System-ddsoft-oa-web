@@ -329,14 +329,14 @@ onMounted(() => {
 /* 搜索框 */
 .search-box {
   padding: 8px 12px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
   box-sizing: border-box;
 }
 
 .empty-search {
   padding: 24px 12px;
   text-align: center;
-  color: #999;
+  color: var(--text-3);
   font-size: 13px;
 }
 
@@ -347,7 +347,7 @@ onMounted(() => {
 .section-title {
   font-size: 12px;
   font-weight: 500;
-  color: #999;
+  color: var(--text-3);
   padding: 8px 12px;
   background: var(--hover-bg-color);
 }
@@ -378,7 +378,7 @@ onMounted(() => {
 
 .contact-name {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -386,7 +386,7 @@ onMounted(() => {
 
 .contact-dept {
   font-size: 11px;
-  color: #999;
+  color: var(--text-3);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

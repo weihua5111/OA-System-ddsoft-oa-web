@@ -166,7 +166,7 @@ onMounted(loadConfig);
 }
 
 .loading-text {
-  color: #666;
+  color: var(--text-2);
   font-size: 14px;
 }
 

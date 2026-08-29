@@ -646,7 +646,7 @@ const subTableColumns: Record<string, any[]> = {
   border-radius: 16px;
   border: 1px solid;
   font-size: 12px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   cursor: pointer;
   transition: all 0.2s;
 }
@@ -668,7 +668,7 @@ const subTableColumns: Record<string, any[]> = {
   align-items: center;
   gap: 12px;
   padding: 16px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   border: 1px solid #e8ecf0;
   transition: all 0.2s;

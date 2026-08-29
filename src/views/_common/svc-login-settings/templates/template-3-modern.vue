@@ -188,7 +188,7 @@ function lightenColor(hex: string): string {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   box-shadow: 0 0 12px rgba(255, 255, 255, 0.8);
 }
 .hero-decoration {
@@ -276,7 +276,7 @@ function lightenColor(hex: string): string {
 .input:focus {
   border-color: var(--primary, #0e42d2);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary, #0e42d2), transparent 90%);
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 .form-row {
   display: flex;
@@ -477,7 +477,7 @@ export function renderStaticHtml(config: LoginTemplateConfig): string {
   .hero-desc { font-size:15px; line-height:1.8; opacity:0.85; margin-bottom:40px; }
   .hero-features { display:flex; flex-direction:column; gap:14px; }
   .feature-item { display:flex; align-items:center; gap:12px; font-size:14px; opacity:0.9; }
-  .feature-dot { width:8px; height:8px; border-radius:50%; background:var(--container-bg-color); box-shadow:0 0 12px rgba(255,255,255,0.8); }
+  .feature-dot { width:8px; height:8px; border-radius:50%; background:rgb(var(--container-bg-color)); box-shadow:0 0 12px rgba(255,255,255,0.8); }
   .hero-decoration { position:absolute; inset:0; pointer-events:none; }
   .deco-circle { position:absolute; border-radius:50%; background:rgba(255,255,255,0.08); }
   .deco-1 { width:320px; height:320px; top:-100px; right:-100px; }
@@ -491,7 +491,7 @@ export function renderStaticHtml(config: LoginTemplateConfig): string {
   .input-group { margin-bottom:18px; }
   .input-label { display:block; font-size:13px; font-weight:500; color:#374151; margin-bottom:6px; }
   .input { width:100%; height:44px; padding:0 14px; border:1px solid #e5e7eb; border-radius:10px; font-size:14px; background:rgba(255,255,255,0.8); outline:none; box-sizing:border-box; transition:all 0.2s; }
-  .input:focus { border-color:var(--primary); box-shadow:0 0 0 4px ${sHexToRgba(primary, 0.1)}; background:var(--container-bg-color); }
+  .input:focus { border-color:var(--primary); box-shadow:0 0 0 4px ${sHexToRgba(primary, 0.1)}; background:rgb(var(--container-bg-color)); }
   .form-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:22px; font-size:13px; }
   .remember { display:flex; align-items:center; gap:6px; color:#6b7280; cursor:pointer; }
   .checkbox { width:16px; height:16px; accent-color:var(--primary); cursor:pointer; }

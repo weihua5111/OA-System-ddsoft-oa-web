@@ -319,7 +319,7 @@ defineExpose({ show });
               v-for="app in selectedApps"
               :key="app.id"
               class="selected-item"
-              style="display: flex; align-items: center; justify-content: space-between; padding: 8px; background: var(--container-bg-color); margin-bottom: 8px; border-radius: 4px"
+              style="display: flex; align-items: center; justify-content: space-between; padding: 8px; background: rgb(var(--container-bg-color)); margin-bottom: 8px; border-radius: 4px"
             >
               <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ app.appName }}</span>
               <NIcon><CloseCircleOutline /></NIcon>

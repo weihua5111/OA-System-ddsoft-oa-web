@@ -385,7 +385,7 @@ function handleInputChange() {
 
 <style scoped>
 .flow-button-config {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 
 .section-title {

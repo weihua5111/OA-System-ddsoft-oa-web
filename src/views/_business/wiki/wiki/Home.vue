@@ -459,7 +459,7 @@ const getAvatarText = (name: string) => {
 
 .sidebar-card {
   border-radius: 12px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   position: sticky;
   top: 24px;
 }
@@ -526,7 +526,7 @@ const getAvatarText = (name: string) => {
 
 .content-card {
   border-radius: 12px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   min-height: 500px;
 }
 

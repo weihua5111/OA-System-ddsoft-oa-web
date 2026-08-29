@@ -182,14 +182,14 @@ onMounted(() => {
 }
 
 .category-tabs {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   padding: 0 24px;
   margin-bottom: 16px;
   border-radius: 12px;
 }
 
 .info-content {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 12px;
   padding: 20px;
   min-height: 500px;
@@ -202,7 +202,7 @@ onMounted(() => {
 }
 
 .info-card {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 12px;
   overflow: hidden;
   cursor: pointer;

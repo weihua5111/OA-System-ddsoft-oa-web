@@ -428,7 +428,7 @@ function createSummary(pageData: any[]) {
   align-items: center;
   gap: 16px;
   padding: 10px 16px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   border: 1px solid #e8ecf0;
 }
@@ -478,7 +478,7 @@ function createSummary(pageData: any[]) {
   align-items: center;
   gap: 12px;
   padding: 14px 16px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   border: 1px solid #e8ecf0;
   transition: all 0.2s;

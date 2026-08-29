@@ -262,19 +262,19 @@ function copyToClipboard(text: string, label: string) {
 .user-name {
   font-size: 18px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 4px;
 }
 
 .user-company {
   font-size: 14px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 2px;
 }
 
 .user-dept {
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .user-actions {
@@ -288,7 +288,7 @@ function copyToClipboard(text: string, label: string) {
 .section-title {
   font-size: 13px;
   font-weight: 600;
-  color: #999;
+  color: var(--text-3);
   margin-bottom: 12px;
   padding-left: 8px;
   border-left: 3px solid rgb(var(--primary-color));
@@ -312,10 +312,10 @@ function copyToClipboard(text: string, label: string) {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f0f0f0;
+  background: var(--fill-3);
   border-radius: 6px;
   margin-right: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .item-content {
@@ -325,13 +325,13 @@ function copyToClipboard(text: string, label: string) {
 
 .item-label {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-bottom: 2px;
 }
 
 .item-value {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -340,7 +340,7 @@ function copyToClipboard(text: string, label: string) {
 .item-action {
   padding: 6px;
   cursor: pointer;
-  color: #999;
+  color: var(--text-3);
   transition: color 0.2s;
 }
 

@@ -703,7 +703,7 @@ const isScopeSpecified = computed(() => formData.value.pageScope.mode === 'speci
   flex-basis: 100%;
   margin-top: 10px;
   padding: 8px 10px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px dashed #e5e5ea;
   border-radius: 6px;
 }
@@ -748,7 +748,7 @@ const isScopeSpecified = computed(() => formData.value.pageScope.mode === 'speci
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 .default-icon-preview img {
   width: 100%;
@@ -772,7 +772,7 @@ const isScopeSpecified = computed(() => formData.value.pageScope.mode === 'speci
   flex-shrink: 0;
 }
 .sub-block {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px dashed #e5e5ea;
   border-radius: 6px;
   padding: 10px 12px;
@@ -796,7 +796,7 @@ const isScopeSpecified = computed(() => formData.value.pageScope.mode === 'speci
   align-items: center;
   gap: 8px;
   margin-bottom: 8px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   padding: 6px 8px;
   border-radius: 6px;
 }
@@ -805,7 +805,7 @@ const isScopeSpecified = computed(() => formData.value.pageScope.mode === 'speci
   font-size: 12px;
   text-align: center;
   padding: 16px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px dashed #e5e5ea;
   border-radius: 6px;
 }
@@ -823,7 +823,7 @@ const isScopeSpecified = computed(() => formData.value.pageScope.mode === 'speci
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 .icon-preview img {
   width: 100%;

@@ -295,7 +295,7 @@ const handleDelete = (item: any) => {
 }
 
 .template-card {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 2px solid #f0f0f0;
   border-radius: 12px;
   padding: 20px;

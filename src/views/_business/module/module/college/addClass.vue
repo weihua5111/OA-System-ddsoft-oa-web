@@ -403,7 +403,7 @@ const handleBack = () => {
 
 .form-card {
   border-radius: 12px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 
 .switch-label {

@@ -456,7 +456,7 @@ watch(
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #999;
+  color: var(--text-3);
 }
 
 .avatar-actions {

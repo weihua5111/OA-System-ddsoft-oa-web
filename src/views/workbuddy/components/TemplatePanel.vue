@@ -87,7 +87,7 @@ function pickTemplate(tpl: TemplateItem) {
   align-items: center;
   gap: 12px;
   padding: 14px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px solid #e8ecf1;
   border-radius: 10px;
   cursor: pointer;

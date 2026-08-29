@@ -635,23 +635,23 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.service-editor-page { min-height: 100vh; background: #f3f4f6; padding: 16px 18px 24px; color: #111827; }
+.service-editor-page { min-height: 100vh; background: var(--fill-3); padding: 16px 18px 24px; color: var(--text-1); }
 .modal-body { max-height: 70vh; overflow-y: auto; }
 .form-section { display: grid; grid-template-columns: 110px 1fr; align-items: start; }
-.section-label { padding-top: 6px; font-size: 14px; font-weight: 600; color: #111827; text-align: right; padding-right: 14px; white-space: nowrap; }
+.section-label { padding-top: 6px; font-size: 14px; font-weight: 600; color: var(--text-1); text-align: right; padding-right: 14px; white-space: nowrap; }
 .section-fields { min-width: 0; }
 .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 12px; }
 .theme-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-.theme-hint { font-size: 12px; color: #6b7280; white-space: nowrap; }
-.logo-preview { width: 36px; height: 36px; border-radius: 8px; object-fit: cover; border: 1px solid #e5e7eb; }
+.theme-hint { font-size: 12px; color: var(--text-2); white-space: nowrap; }
+.logo-preview { width: 36px; height: 36px; border-radius: 8px; object-fit: cover; border: 1px solid var(--line-color); }
 .links-stack { display: flex; flex-direction: column; gap: 10px; }
 .menu-dynamic-row { display: flex; align-items: center; gap: 16px; }
 .dynamic-inline { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
-.dynamic-label { font-size: 14px; color: #374151; }
+.dynamic-label { font-size: 14px; color: var(--text-2); }
 .link-row { display: flex; align-items: center; gap: 10px; }
 .content-stack { display: flex; flex-direction: column; gap: 14px; }
 .content-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.row-label-inline { font-size: 14px; font-weight: 500; color: #374151; white-space: nowrap; min-width: 120px; }
+.row-label-inline { font-size: 14px; font-weight: 500; color: var(--text-2); white-space: nowrap; min-width: 120px; }
 .plus-icon { font-size: 20px; font-weight: 300; line-height: 1; }
 @media (max-width: 1280px) { 
   .grid-3 { grid-template-columns: 1fr; } 

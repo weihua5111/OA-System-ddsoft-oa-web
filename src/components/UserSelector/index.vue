@@ -664,7 +664,7 @@ defineExpose({
 }
 
 .cancel-btn {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px solid #d9d9d9;
   color: #666;
 }

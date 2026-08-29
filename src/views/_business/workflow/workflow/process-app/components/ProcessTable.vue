@@ -69,7 +69,7 @@ const colSpan = computed(() => {
   border: 1px solid #f0f0f0;
   border-radius: 12px;
   overflow: hidden;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 
 .table-header {

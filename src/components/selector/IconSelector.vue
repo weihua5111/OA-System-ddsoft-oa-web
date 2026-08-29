@@ -621,7 +621,7 @@ function renderPreviewPanel() {
   justify-content: center;
   width: 76px;
   height: 76px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 4px;
   cursor: pointer;
   transition: all 0.2s;
@@ -685,7 +685,7 @@ function renderPreviewPanel() {
   align-items: center;
   justify-content: center;
   min-height: 90px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   padding: 16px;
   margin-bottom: 16px;

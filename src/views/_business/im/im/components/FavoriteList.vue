@@ -226,13 +226,13 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 
 /* 搜索框 */
 .favorite-search {
   padding: 12px 16px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .search-input-wrapper {
@@ -245,7 +245,7 @@ onMounted(async () => {
 }
 
 .search-input-wrapper i {
-  color: #999;
+  color: var(--text-3);
   font-size: 14px;
 }
 
@@ -255,11 +255,11 @@ onMounted(async () => {
   background: transparent;
   outline: none;
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
 }
 
 .search-input::placeholder {
-  color: #bbb;
+  color: var(--text-4);
 }
 
 /* 加载状态 */
@@ -268,7 +268,7 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #999;
+  color: var(--text-3);
   font-size: 13px;
 }
 
@@ -293,7 +293,7 @@ onMounted(async () => {
 
 .favorite-item {
   padding: 12px 16px;
-  border-bottom: 1px solid #fafafa;
+  border-bottom: 1px solid var(--line-color);
   transition: background-color 0.2s;
 }
 
@@ -322,7 +322,7 @@ onMounted(async () => {
   display: block;
   font-size: 13px;
   font-weight: 500;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -331,7 +331,7 @@ onMounted(async () => {
 .session-name {
   display: block;
   font-size: 11px;
-  color: #999;
+  color: var(--text-3);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -339,7 +339,7 @@ onMounted(async () => {
 
 .favorite-time {
   font-size: 11px;
-  color: #bbb;
+  color: var(--text-4);
   flex-shrink: 0;
 }
 
@@ -353,14 +353,14 @@ onMounted(async () => {
   align-items: flex-start;
   gap: 6px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   line-height: 1.5;
 }
 
 .content-type i {
   flex-shrink: 0;
   margin-top: 2px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .image-preview {
@@ -384,9 +384,9 @@ onMounted(async () => {
 /* 页脚 */
 .favorite-footer {
   padding: 10px 16px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   text-align: center;
   background: var(--hover-bg-color);
 }

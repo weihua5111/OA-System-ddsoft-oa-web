@@ -206,7 +206,7 @@ onMounted(() => {
 }
 
 .nav-item.active {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   color: #667eea;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
 }

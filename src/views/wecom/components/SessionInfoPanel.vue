@@ -326,7 +326,7 @@ async function copyText(text: string) {
   border-radius: 4px;
   border: none;
   background: transparent;
-  color: #8c8c8c;
+  color: var(--text-3);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -377,7 +377,7 @@ async function copyText(text: string) {
 .hero-name {
   font-size: 15px;
   font-weight: 600;
-  color: #1f2329;
+  color: var(--text-1);
   letter-spacing: 0.3px;
   white-space: nowrap;
   overflow: hidden;
@@ -391,7 +391,7 @@ async function copyText(text: string) {
   flex-wrap: wrap;
   gap: 6px;
   font-size: 12px;
-  color: #8c8c8c;
+  color: var(--text-3);
 }
 
 .hero-status {
@@ -445,7 +445,7 @@ async function copyText(text: string) {
 /* ─── 区块（信息概况 / 工作动态 / 任务占比） ─── */
 .panel-section {
   padding: 10px 14px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 /* 节标题：蓝色左边框 */
@@ -454,7 +454,7 @@ async function copyText(text: string) {
   align-items: center;
   font-size: 13px;
   font-weight: 600;
-  color: #1f2329;
+  color: var(--text-1);
   border-left: 4px solid #1890ff;
   padding-left: 8px;
   margin-bottom: 10px;
@@ -493,7 +493,7 @@ async function copyText(text: string) {
 }
 
 .grid-label {
-  color: #8c8c8c;
+  color: var(--text-3);
   flex-shrink: 0;
 }
 
@@ -501,7 +501,7 @@ async function copyText(text: string) {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: #1f2329;
+  color: var(--text-1);
   text-align: right;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -516,7 +516,7 @@ async function copyText(text: string) {
   border: none;
   border-radius: 3px;
   background: transparent;
-  color: #8c8c8c;
+  color: var(--text-3);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -561,13 +561,13 @@ async function copyText(text: string) {
 .activity-title {
   font-size: 12.5px;
   font-weight: 500;
-  color: #1f2329;
+  color: var(--text-1);
   line-height: 1.5;
 }
 
 .activity-desc {
   font-size: 11.5px;
-  color: #8c8c8c;
+  color: var(--text-3);
   line-height: 1.5;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -576,7 +576,7 @@ async function copyText(text: string) {
 
 .activity-time {
   font-size: 11px;
-  color: #bfbfbf;
+  color: var(--text-4);
   flex-shrink: 0;
   margin-top: 2px;
 }
@@ -626,13 +626,13 @@ async function copyText(text: string) {
 
 .donut-total-label {
   font-size: 11px;
-  color: #8c8c8c;
+  color: var(--text-3);
 }
 
 .donut-total-num {
   font-size: 22px;
   font-weight: 700;
-  color: #1f2329;
+  color: var(--text-1);
   line-height: 1.2;
 }
 
@@ -667,7 +667,7 @@ async function copyText(text: string) {
 }
 
 .legend-num {
-  color: #1f2329;
+  color: var(--text-1);
   font-weight: 500;
 }
 </style>

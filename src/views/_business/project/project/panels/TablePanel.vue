@@ -548,7 +548,7 @@ defineExpose({
   align-items: center;
   justify-content: space-between;
   padding: 0 16px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-bottom: 1px solid #f0f0f0;
 }
 
@@ -606,7 +606,7 @@ defineExpose({
 /* ==================== 表格容器样式 ==================== */
 .table-container {
   min-height: 200px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 
 :deep(.n-data-table) {

@@ -351,7 +351,7 @@ watch(
 }
 
 .preview-header {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 12px;
   padding: 16px 20px;
   display: flex;
@@ -423,7 +423,7 @@ watch(
 
 .preview-content {
   margin-top: 16px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 12px;
   overflow: hidden;
   min-height: 400px;

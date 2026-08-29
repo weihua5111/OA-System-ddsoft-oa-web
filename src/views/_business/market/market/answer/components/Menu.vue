@@ -32,7 +32,7 @@ function clickMenu(i: number, name: string) {
 </script>
 
 <style scoped>
-.answer-class-right { width: 408px; background: var(--container-bg-color); border-radius: 4px; }
+.answer-class-right { width: 408px; background: rgb(var(--container-bg-color)); border-radius: 4px; }
 .answer-class-title { font-size: 16px; font-weight: 400; text-align: center; color: #333333; padding-top: 19px; padding-bottom: 18px; }
 .answer-class-box { display: flex; flex-wrap: wrap; width: 350px; min-height: 342px; border: 1px solid #f2f2f2; border-right: none; border-bottom: none; margin-left: 30px; }
 .answer-menu { width: 116px; height: 113px; border: 1px solid #f2f2f2; border-top: none; border-left: none; display: flex; flex-direction: column; justify-content: center; align-items: center; cursor: pointer; }

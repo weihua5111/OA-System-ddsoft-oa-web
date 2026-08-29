@@ -875,7 +875,7 @@ const getAvatarText = (name: string | undefined) => {
 .contact-card,
 .tips-card {
   border-radius: 12px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   margin-bottom: 16px;
 }
 

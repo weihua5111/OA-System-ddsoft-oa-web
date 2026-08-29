@@ -698,7 +698,7 @@ const generateTenderCode = () => {
 }
 
 .steps-section {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   padding: 24px;
   border-radius: 12px;
   margin-bottom: 24px;
@@ -713,7 +713,7 @@ const generateTenderCode = () => {
 .preview-card,
 .success-card {
   border-radius: 12px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 
 .card-header {
@@ -804,7 +804,7 @@ const generateTenderCode = () => {
 }
 
 .preview-content-box {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   padding: 16px;
   border-radius: 8px;
   font-size: 14px;
@@ -826,7 +826,7 @@ const generateTenderCode = () => {
   align-items: center;
   gap: 8px;
   padding: 12px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   font-size: 14px;
   color: #333;

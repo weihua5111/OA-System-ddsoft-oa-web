@@ -404,7 +404,7 @@ onMounted(() => {
 }
 
 .special-card {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   overflow: hidden;
   cursor: pointer;

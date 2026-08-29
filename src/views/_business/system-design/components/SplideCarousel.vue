@@ -246,7 +246,7 @@ defineExpose({
   transition: all 0.3s;
 
   &:hover {
-    background: var(--container-bg-color);
+    background: rgb(var(--container-bg-color));
     transform: scale(1.1);
   }
 }

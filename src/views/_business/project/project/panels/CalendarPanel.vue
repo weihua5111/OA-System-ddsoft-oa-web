@@ -615,7 +615,7 @@ onMounted(() => {
 
 /* 日历网格 */
 .calendar-grid {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 
 .calendar-week {

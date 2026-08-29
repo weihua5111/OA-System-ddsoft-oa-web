@@ -158,7 +158,7 @@ console.log(`[EmojiPicker] 加载常用表情共 ${TOTAL_COUNT.value} 个`);
 .emoji-picker {
   width: 540px;
   max-height: 480px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   overflow: hidden;
   display: flex;
@@ -198,13 +198,13 @@ console.log(`[EmojiPicker] 加载常用表情共 ${TOTAL_COUNT.value} 个`);
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-2);
   padding: 4px 2px 6px;
-  border-bottom: 1px solid #f3f4f6;
+  border-bottom: 1px solid var(--line-color);
   margin-bottom: 6px;
   position: sticky;
   top: 0;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   z-index: 1;
 }
 .emoji-group-icon {
@@ -237,7 +237,7 @@ console.log(`[EmojiPicker] 加载常用表情共 ${TOTAL_COUNT.value} 个`);
   user-select: none;
 }
 .emoji-item:hover {
-  background: #f3f4f6;
+  background: var(--fill-3);
   transform: scale(1.15);
 }
 .emoji-item:active {

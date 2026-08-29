@@ -112,7 +112,7 @@ function handleAvatarError(e: Event) {
     align-items: center;
     gap: 6px;
     padding: 4px 8px;
-    background: var(--container-bg-color);
+    background: rgb(var(--container-bg-color));
     border-radius: 4px;
     border: 1px solid #e8e8e8;
 

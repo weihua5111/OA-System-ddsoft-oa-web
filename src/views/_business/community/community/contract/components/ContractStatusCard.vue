@@ -70,7 +70,7 @@ function getColor(index: number): string {
 .status-card-item {
   flex: 1;
   min-width: 150px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 12px;
   padding: 16px;
   cursor: pointer;

@@ -240,7 +240,7 @@ watch(() => props.userInfo?.id, () => { avatarLoaded.value = false; if (props.us
 .user-header {
   text-align: center;
   padding-bottom: 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .avatar-wrap {
@@ -291,13 +291,13 @@ watch(() => props.userInfo?.id, () => { avatarLoaded.value = false; if (props.us
 .user-name {
   font-size: 15px;
   font-weight: bold;
-  color: #333;
+  color: var(--text-1);
   margin-top: 6px;
 }
 
 .user-dept {
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
   margin-top: 4px;
 }
 
@@ -319,21 +319,21 @@ watch(() => props.userInfo?.id, () => { avatarLoaded.value = false; if (props.us
 }
 
 .detail-section:not(:last-child) {
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line-color);
   padding-bottom: 16px;
 }
 
 .section-title {
   font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 8px;
 }
 
 .detail-item {
   display: flex;
   padding: 10px 0;
-  border-bottom: 1px solid #f5f5f5;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .detail-item:last-child {
@@ -342,14 +342,14 @@ watch(() => props.userInfo?.id, () => { avatarLoaded.value = false; if (props.us
 
 .detail-label {
   font-size: 13px;
-  color: #999;
+  color: var(--text-3);
   flex-shrink: 0;
   min-width: 50px;
 }
 
 .detail-value {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   word-break: break-all;
 }
 
@@ -364,7 +364,7 @@ watch(() => props.userInfo?.id, () => { avatarLoaded.value = false; if (props.us
 }
 
 .app-item:hover {
-  background: #f7f7f7;
+  background: var(--fill-2);
   border-radius: 8px;
 }
 
@@ -391,7 +391,7 @@ watch(() => props.userInfo?.id, () => { avatarLoaded.value = false; if (props.us
 }
 
 .history-item {
-  color: #333;
+  color: var(--text-1);
   position: relative;
 }
 
@@ -400,7 +400,7 @@ watch(() => props.userInfo?.id, () => { avatarLoaded.value = false; if (props.us
   right: 0;
   font-size: 13px;
   font-weight: normal;
-  color: #999;
+  color: var(--text-3);
   cursor: pointer;
 }
 

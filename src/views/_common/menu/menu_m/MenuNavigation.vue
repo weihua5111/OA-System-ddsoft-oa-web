@@ -154,7 +154,7 @@ onMounted(() => {
 }
 
 .header {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
   padding: 0 16px;
 }

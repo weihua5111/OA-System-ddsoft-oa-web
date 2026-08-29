@@ -107,7 +107,7 @@ function getImageUrl(url: string) {
   transition: transform 0.2s, box-shadow 0.2s;
   display: flex;
   flex-direction: column;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   height: 100%;
 }
 
@@ -131,7 +131,7 @@ function getImageUrl(url: string) {
 
 .text-content {
   padding: 12px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   flex: 1;
   display: flex;
   flex-direction: column;

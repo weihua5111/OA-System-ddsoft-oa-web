@@ -320,7 +320,7 @@ onMounted(() => {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-bottom: 1px solid #e8ecf0;
   flex-shrink: 0;
 }
@@ -388,7 +388,7 @@ onMounted(() => {
 
 /* 标签导航栏 */
 .tab-nav-wrapper {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-bottom: 1px solid #e8ecf0;
   flex-shrink: 0;
 }

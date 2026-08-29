@@ -257,7 +257,7 @@ watch(showPopover, (v) => {
   padding: 0 10px;
   border: 1px solid var(--n-border-color, #d9d9d9);
   border-radius: 4px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   cursor: pointer;
   transition: border-color 0.2s;
   gap: 8px;
@@ -318,7 +318,7 @@ watch(showPopover, (v) => {
 
 .step-multi-select-popover {
   width: 320px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 4px;
 }
 .popover-header {

@@ -1319,7 +1319,7 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   position: relative;
   flex: 1;
   min-height: 0;
@@ -1349,7 +1349,7 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   height: 200px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 
 .message-item {
@@ -1359,7 +1359,7 @@ onMounted(() => {
 .system-message {
   text-align: center;
   padding: 8px 0;
-  color: #999;
+  color: var(--text-3);
   font-size: 12px;
 }
 
@@ -1401,7 +1401,7 @@ onMounted(() => {
 
 .message-select-icon {
   font-size: 18px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .message-select-icon.checked {
@@ -1468,7 +1468,7 @@ onMounted(() => {
 
 .sender-name {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   padding: 0 4px;
 }
 
@@ -1477,7 +1477,7 @@ onMounted(() => {
 }
 
 .message-bubble {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   padding: 9px 12px;
   border-radius: 6px;
   position: relative;
@@ -1528,7 +1528,7 @@ onMounted(() => {
 
 /* 长期方案：按气泡上下文定义颜色，避免全局样式串色 */
 .message-row:not(.mine) .message-bubble .text-content {
-  color: #1f2329;
+  color: var(--text-1);
 }
 
 .message-row.mine .message-bubble.mine-bubble .text-content,
@@ -1537,7 +1537,7 @@ onMounted(() => {
 }
 
 .message-row .message-bubble .file-name {
-  color: #333;
+  color: var(--text-1);
 }
 
 .reply-quote-stack {
@@ -1551,14 +1551,14 @@ onMounted(() => {
   margin-bottom: 0;
   padding: 6px 8px;
   border-left: 3px solid #d9d9d9;
-  background: #f7f7f7;
+  background: var(--fill-2);
   border-radius: 4px;
 }
 
 .nested-reply-quote {
   margin-left: 8px;
   border-left-color: #c7c7c7;
-  background: #f2f2f2;
+  background: var(--fill-3);
 }
 
 .mine-reply-quote {
@@ -1568,13 +1568,13 @@ onMounted(() => {
 
 .reply-quote-user {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   margin-bottom: 2px;
 }
 
 .reply-quote-content {
   font-size: 12px;
-  color: #333;
+  color: var(--text-1);
   line-height: 1.4;
   word-break: break-word;
 }
@@ -1589,8 +1589,8 @@ onMounted(() => {
   align-items: center;
   gap: 8px;
   padding: 8px;
-  background: var(--container-bg-color);
-  border: 1px solid #e8e8e8;
+  background: rgb(var(--container-bg-color));
+  border: 1px solid var(--line-color);
   border-radius: 4px;
   cursor: pointer;
   transition: all 0.2s;
@@ -1618,13 +1618,13 @@ onMounted(() => {
 
 .file-name {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   word-break: break-all;
 }
 
 .file-size {
   font-size: 11px;
-  color: #999;
+  color: var(--text-3);
   margin-top: 2px;
 }
 
@@ -1649,13 +1649,13 @@ onMounted(() => {
 
 .message-time {
   font-size: 11px;
-  color: #999;
+  color: var(--text-3);
   padding: 0 4px;
 }
 
 .message-status {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .scroll-bottom-btn {
@@ -1663,7 +1663,7 @@ onMounted(() => {
   bottom: 20px;
   left: 50%;
   transform: translateX(-50%);
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   padding: 8px 16px;
   border-radius: 20px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
@@ -1676,7 +1676,7 @@ onMounted(() => {
 
 .context-menu {
   position: fixed;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 4px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
   z-index: 1000;
@@ -1703,15 +1703,15 @@ onMounted(() => {
   justify-content: space-between;
   gap: 12px;
   padding: 8px 16px;
-  background: var(--container-bg-color);
-  border-bottom: 1px solid #eee;
+  background: rgb(var(--container-bg-color));
+  border-bottom: 1px solid var(--line-color);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
 }
 
 .merge-forward-card {
   width: 260px;
-  background: var(--container-bg-color);
-  border: 1px solid #ececec;
+  background: rgb(var(--container-bg-color));
+  border: 1px solid var(--line-color);
   border-radius: 8px;
   padding: 10px 12px;
   cursor: pointer;
@@ -1730,25 +1730,25 @@ onMounted(() => {
 .merge-forward-title {
   font-size: 13px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 6px;
 }
 
 .merge-forward-list {
-  border-top: 1px solid #f1f1f1;
-  border-bottom: 1px solid #f1f1f1;
+  border-top: 1px solid var(--line-color);
+  border-bottom: 1px solid var(--line-color);
   padding: 6px 0;
 }
 
 .merge-forward-item {
   font-size: 12px;
   line-height: 1.5;
-  color: #666;
+  color: var(--text-2);
   display: flex;
 }
 
 .merge-forward-time {
-  color: #9aa1ab;
+  color: var(--text-3);
   margin-right: 6px;
   flex-shrink: 0;
 }
@@ -1767,12 +1767,12 @@ onMounted(() => {
 .merge-forward-foot {
   margin-top: 6px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .select-count {
   font-size: 13px;
-  color: #666;
+  color: var(--text-2);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1786,7 +1786,7 @@ onMounted(() => {
 
 .merge-forward-detail-item {
   padding: 10px 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .merge-forward-detail-item:last-child {
@@ -1804,19 +1804,19 @@ onMounted(() => {
 .merge-forward-detail-sender {
   font-size: 13px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .merge-forward-detail-time {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   flex-shrink: 0;
 }
 
 .merge-forward-detail-content {
   font-size: 13px;
   line-height: 1.6;
-  color: #555;
+  color: var(--text-2);
   word-break: break-word;
 }
 
@@ -1872,7 +1872,7 @@ onMounted(() => {
 
 .merge-forward-file-name {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1880,7 +1880,7 @@ onMounted(() => {
 
 .merge-forward-file-hint {
   font-size: 11px;
-  color: #999;
+  color: var(--text-3);
   margin-top: 2px;
 }
 
@@ -1893,7 +1893,7 @@ onMounted(() => {
 }
 
 .merge-forward-placeholder {
-  color: #999;
+  color: var(--text-3);
   font-style: italic;
 }
 </style>

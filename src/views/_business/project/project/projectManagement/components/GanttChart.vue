@@ -296,7 +296,7 @@ defineExpose({
 .gantt-chart-container {
   width: 100%;
   min-height: 400px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   padding: 16px;
 }
@@ -397,7 +397,7 @@ defineExpose({
   display: block;
   margin-top: 8px;
   padding: 8px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 4px;
   color: #0088fe;
 }

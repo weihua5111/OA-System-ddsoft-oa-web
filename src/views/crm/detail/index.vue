@@ -604,7 +604,7 @@ loadCustomerDetail();
 .no-customer {
   padding: 100px;
   text-align: center;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
 }
 

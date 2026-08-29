@@ -365,7 +365,7 @@ onMounted(async () => {
         style: 'cursor: pointer'
       })"
       :bordered="false"
-      style="background: var(--container-bg-color); border-radius: 0 0 12px 12px"
+      style="background: rgb(var(--container-bg-color)); border-radius: 0 0 12px 12px"
     />
 
     <!-- 会议室新建/编辑弹窗 -->
@@ -407,7 +407,7 @@ onMounted(async () => {
 
 .page-title {
   padding: 16px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 12px;
   font-size: 16px;
   font-weight: bold;
@@ -415,7 +415,7 @@ onMounted(async () => {
 
 .filter-bar {
   margin-top: 16px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 12px 12px 0 0;
   padding: 16px;
   display: flex;

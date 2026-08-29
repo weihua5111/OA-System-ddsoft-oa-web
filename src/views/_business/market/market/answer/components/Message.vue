@@ -183,7 +183,7 @@ function handleComment() {
 
 <style scoped>
 .message { display: flex; }
-.message-left { width: 1092px; margin-bottom: 50px; background: var(--container-bg-color); border-radius: 4px; }
+.message-left { width: 1092px; margin-bottom: 50px; background: rgb(var(--container-bg-color)); border-radius: 4px; }
 .tab { display: flex; gap: 0; padding: 22px 20px 20px; }
 .tab span { display: inline-block; width: 100px; height: 28px; border: 1px solid #e6e6e6; text-align: center; line-height: 28px; cursor: pointer; font-size: 14px; }
 .tab .tab-active { border: 1px solid #1684fc; color: #1684fc; }

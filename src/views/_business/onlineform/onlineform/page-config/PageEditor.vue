@@ -569,7 +569,7 @@ onMounted(() => {
   gap: 8px;
   padding: 10px 12px;
   margin-bottom: 6px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px solid #e0e0e0;
   border-radius: 4px;
   cursor: grab;
@@ -604,7 +604,7 @@ onMounted(() => {
 .canvas-content {
   display: grid;
   gap: v-bind('gridGap + "px"');
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   padding: 16px;
   border-radius: 4px;
   min-height: 400px;
@@ -633,7 +633,7 @@ onMounted(() => {
 .canvas-cell.has-component {
   border-style: solid;
   border-color: #18a058;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   flex-direction: column;
   align-items: stretch;
   justify-content: flex-start;

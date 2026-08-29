@@ -575,7 +575,7 @@ const searchTopic = (topic: string) => {
 
 .post-card {
   border-radius: 12px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 
 .post-header {
@@ -685,7 +685,7 @@ const searchTopic = (topic: string) => {
 
 .reply-card {
   border-radius: 12px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 
 .reply-header {
@@ -756,7 +756,7 @@ const searchTopic = (topic: string) => {
 
 .reply-input-card {
   border-radius: 12px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 
 .input-header {
@@ -789,7 +789,7 @@ const searchTopic = (topic: string) => {
 .related-card,
 .hot-card {
   border-radius: 12px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   position: sticky;
   top: 24px;
 }

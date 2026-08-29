@@ -401,7 +401,7 @@ const goToCreate = () => {
 
 .stat-card {
   border-radius: 12px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 
 .stat-content {
@@ -435,14 +435,14 @@ const goToCreate = () => {
 
 .category-card {
   border-radius: 12px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   position: sticky;
   top: 24px;
 }
 
 .content-card {
   border-radius: 12px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 
 .card-header {
@@ -468,7 +468,7 @@ const goToCreate = () => {
 
 .contributor-card {
   border-radius: 12px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 
 .create-fab {

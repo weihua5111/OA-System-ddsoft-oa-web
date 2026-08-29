@@ -349,7 +349,7 @@ function handleNavClick(key: string) {
 /* 文字标签 */
 .nav-label {
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--text-3);
   font-weight: 500;
   letter-spacing: 0.5px;
   line-height: 1.2;

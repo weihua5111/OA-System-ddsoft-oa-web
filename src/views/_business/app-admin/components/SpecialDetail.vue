@@ -583,7 +583,7 @@ onMounted(() => {
   align-items: center;
   gap: 24px;
   padding: 15px 25px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px solid #f0f0f0;
   border-radius: 6px;
   cursor: pointer;

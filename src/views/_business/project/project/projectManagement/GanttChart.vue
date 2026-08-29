@@ -532,7 +532,7 @@ onMounted(() => {
 }
 
 .task-body {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 
 .task-row {
@@ -666,7 +666,7 @@ onMounted(() => {
 
 .time-body {
   position: relative;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 
 .grid-lines {

@@ -193,7 +193,7 @@ onMounted(() => {
   flex-direction: column;
   align-items: center;
   padding: 20px 16px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 12px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
   cursor: pointer;

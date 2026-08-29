@@ -540,7 +540,7 @@ onMounted(() => {
 /* 问卷说明 */
 .questionnaire-description {
   padding: 20px 24px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 12px;
   margin-bottom: 20px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
@@ -566,7 +566,7 @@ onMounted(() => {
 
 /* 题目列表 */
 .questions-section {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 16px;
   padding: 24px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
@@ -641,7 +641,7 @@ onMounted(() => {
   align-items: center;
   gap: 12px;
   padding: 14px 16px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 2px solid #f0f0f0;
   border-radius: 10px;
   cursor: pointer;
@@ -719,7 +719,7 @@ onMounted(() => {
   align-items: center;
   padding: 32px 20px;
   margin-top: 20px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 16px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
 }

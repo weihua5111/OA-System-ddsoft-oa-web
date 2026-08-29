@@ -46,7 +46,7 @@ function handleClosePanel() {
       bordered
       :width="300"
       :native-scrollbar="false"
-      style="background: var(--container-bg-color);"
+      style="background: rgb(var(--container-bg-color));"
     >
       <NScrollbar style="height: 100%">
         <OrgCollapse @select="handleSelectUser" />
@@ -73,7 +73,7 @@ function handleClosePanel() {
 <style scoped>
 .contacts-page {
   height: 100%;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 12px;
   overflow: hidden;
 }

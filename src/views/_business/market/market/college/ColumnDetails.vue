@@ -137,7 +137,7 @@ onMounted(() => {
 <style scoped>
 .column-details-container { padding: 16px; background: var(--hover-bg-color); min-height: calc(100vh - 120px); }
 .nav-breadcrumb { margin-bottom: 20px; }
-.details-main { background: var(--container-bg-color); border-radius: 8px; padding: 24px; }
+.details-main { background: rgb(var(--container-bg-color)); border-radius: 8px; padding: 24px; }
 .details-title { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
 .title-bar { width: 4px; height: 28px; background: #1684fc; border-radius: 2px; }
 .title-text { font-size: 22px; font-weight: 600; color: #333; }

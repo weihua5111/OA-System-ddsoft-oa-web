@@ -243,7 +243,7 @@ const goToDetail = (id: string | number) => {
 .sort-card,
 .list-card {
   border-radius: 12px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 
 .filter-label {

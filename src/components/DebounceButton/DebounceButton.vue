@@ -123,7 +123,7 @@ const buttonClass = computed(() => [
   font-size: 14px;
   border-radius: 4px;
   border: 1px solid #d9d9d9;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   color: rgba(0, 0, 0, 0.88);
   cursor: pointer;
   transition: all 0.2s;

@@ -127,14 +127,14 @@ onMounted(() => {
 }
 
 .type-tabs {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   padding: 0 24px;
   margin-bottom: 16px;
   border-radius: 12px;
 }
 
 .notice-content {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 12px;
   padding: 20px;
   min-height: 400px;

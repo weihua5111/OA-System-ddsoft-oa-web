@@ -207,7 +207,7 @@ function handleCancel() {
 
 <style scoped>
 .wage-item-container {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   padding: 16px;
 }

@@ -227,9 +227,9 @@ onMounted(() => {
 .filter-card { border-radius: 8px; margin-bottom: 16px; }
 .filter-header { margin-bottom: 12px; }
 .filter-title { font-size: 16px; font-weight: 600; color: #333; }
-.sort-wrap { margin-bottom: 16px; background: var(--container-bg-color); border-radius: 8px; padding: 12px 16px; }
+.sort-wrap { margin-bottom: 16px; background: rgb(var(--container-bg-color)); border-radius: 8px; padding: 12px 16px; }
 .sort-label { font-size: 14px; color: #333; font-weight: 600; margin-right: 16px; }
-.course-list-wrap { background: var(--container-bg-color); border-radius: 8px; padding: 16px; }
+.course-list-wrap { background: rgb(var(--container-bg-color)); border-radius: 8px; padding: 16px; }
 .course-card { border-radius: 6px; cursor: pointer; }
 .card-cover { position: relative; height: 163px; border-radius: 6px; overflow: hidden; margin-bottom: 12px; background: #e0e0e0; }
 .cover-img { width: 100%; height: 100%; object-fit: cover; }

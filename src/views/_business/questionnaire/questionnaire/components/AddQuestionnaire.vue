@@ -601,7 +601,7 @@ const handleClose = () => {
 }
 
 .questionnaire-header {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   padding: 16px;
   border-radius: 8px;
 }
@@ -612,7 +612,7 @@ const handleClose = () => {
 
 .empty-questions {
   padding: 60px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   border: 2px dashed #1890ff;
 }
@@ -624,7 +624,7 @@ const handleClose = () => {
 }
 
 .question-item {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   padding: 16px;
   border-radius: 8px;
 }

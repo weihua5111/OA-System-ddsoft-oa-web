@@ -138,10 +138,10 @@ defineExpose({ open });
           <div
             v-for="item in announcements"
             :key="item.id"
-            style="padding: 12px; background: var(--container-bg-color); border: 1px solid #e8e8e8; border-radius: 4px"
+            style="padding: 12px; background: rgb(var(--container-bg-color)); border: 1px solid var(--line-color); border-radius: 4px"
           >
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px">
-              <span style="font-size: 12px; color: #999">{{ item.publisherName }} · {{ formatTime(item.publishTime) }}</span>
+              <span style="font-size: 12px; color: var(--text-3)">{{ item.publisherName }} · {{ formatTime(item.publishTime) }}</span>
               <NPopconfirm v-if="isAdmin || item.publisherId === currentUserId" @positive-click="handleDelete(item.id)">
                 <template #trigger>
                   <NButton text type="error" size="small">删除</NButton>

@@ -552,7 +552,7 @@ onMounted(() => {
 .no-project {
   padding: 100px;
   text-align: center;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
 }
 
@@ -721,7 +721,7 @@ onMounted(() => {
   align-items: center;
   gap: 8px;
   padding: 8px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 4px;
 }
 

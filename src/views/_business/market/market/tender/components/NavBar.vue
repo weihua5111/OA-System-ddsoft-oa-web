@@ -174,7 +174,7 @@ const handleUserMenuSelect = (key: string) => {
   position: sticky;
   top: 0;
   z-index: 1000;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 

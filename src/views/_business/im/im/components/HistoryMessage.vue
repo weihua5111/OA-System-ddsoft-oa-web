@@ -1023,7 +1023,7 @@ watch(activeTab, () => {
 
 .date-label {
   background: rgba(0, 0, 0, 0.06);
-  color: #999;
+  color: var(--text-3);
   padding: 4px 12px;
   border-radius: 4px;
   font-size: 12px;
@@ -1070,13 +1070,13 @@ watch(activeTab, () => {
 /* 发送者名称 */
 .sender-name {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
   padding: 0 4px;
 }
 
 /* 消息气泡 - 与聊天页面一致 */
 .message-bubble {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   padding: 10px 14px;
   border-radius: 8px;
   position: relative;
@@ -1093,7 +1093,7 @@ watch(activeTab, () => {
 .text-content {
   font-size: 14px;
   line-height: 1.5;
-  color: #1f2329;
+  color: var(--text-1);
 }
 
 .message-bubble.mine-bubble .text-content {
@@ -1115,14 +1115,14 @@ watch(activeTab, () => {
   min-width: 200px;
   max-width: 300px;
   padding: 8px;
-  background: #f7f7f7;
+  background: var(--fill-2);
   border-radius: 8px;
   cursor: pointer;
   transition: background 0.2s;
 }
 
 .file-content:hover {
-  background: #f0f0f0;
+  background: var(--fill-3);
 }
 
 .file-icon {
@@ -1144,7 +1144,7 @@ watch(activeTab, () => {
 
 .file-name {
   font-size: 14px;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1152,14 +1152,14 @@ watch(activeTab, () => {
 
 .file-size {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   margin-top: 4px;
 }
 
 /* 时间 */
 .message-time {
   font-size: 11px;
-  color: #999;
+  color: var(--text-3);
   padding: 0 4px;
 }
 
@@ -1176,14 +1176,14 @@ watch(activeTab, () => {
   display: flex;
   justify-content: center;
   padding: 16px 0;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--line-color);
 }
 
 /* 合并转发卡片样式 - 与 MessageArea.vue 一致 */
 .merge-forward-card {
   width: 260px;
-  background: var(--container-bg-color);
-  border: 1px solid #ececec;
+  background: rgb(var(--container-bg-color));
+  border: 1px solid var(--line-color);
   border-radius: 8px;
   padding: 10px 12px;
   cursor: pointer;
@@ -1202,25 +1202,25 @@ watch(activeTab, () => {
 .merge-forward-title {
   font-size: 13px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
   margin-bottom: 6px;
 }
 
 .merge-forward-list {
-  border-top: 1px solid #f1f1f1;
-  border-bottom: 1px solid #f1f1f1;
+  border-top: 1px solid var(--line-color);
+  border-bottom: 1px solid var(--line-color);
   padding: 6px 0;
 }
 
 .merge-forward-item {
   font-size: 12px;
   line-height: 1.5;
-  color: #666;
+  color: var(--text-2);
   display: flex;
 }
 
 .merge-forward-time {
-  color: #9aa1ab;
+  color: var(--text-3);
   margin-right: 6px;
   flex-shrink: 0;
 }
@@ -1239,7 +1239,7 @@ watch(activeTab, () => {
 .merge-forward-foot {
   margin-top: 6px;
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
 }
 
 /* 合并转发详情弹窗样式 */
@@ -1251,7 +1251,7 @@ watch(activeTab, () => {
 
 .merge-forward-detail-item {
   padding: 10px 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line-color);
 }
 
 .merge-forward-detail-item:last-child {
@@ -1268,19 +1268,19 @@ watch(activeTab, () => {
 .merge-forward-detail-sender {
   font-size: 13px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-1);
 }
 
 .merge-forward-detail-time {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   flex-shrink: 0;
 }
 
 .merge-forward-detail-content {
   font-size: 13px;
   line-height: 1.6;
-  color: #555;
+  color: var(--text-2);
   word-break: break-word;
 }
 
@@ -1334,7 +1334,7 @@ watch(activeTab, () => {
 
 .merge-forward-file-name {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1342,7 +1342,7 @@ watch(activeTab, () => {
 
 .merge-forward-file-hint {
   font-size: 11px;
-  color: #999;
+  color: var(--text-3);
   margin-top: 2px;
 }
 
@@ -1355,7 +1355,7 @@ watch(activeTab, () => {
 }
 
 .merge-forward-placeholder {
-  color: #999;
+  color: var(--text-3);
   font-style: italic;
 }
 

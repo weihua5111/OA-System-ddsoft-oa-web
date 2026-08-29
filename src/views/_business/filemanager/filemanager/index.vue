@@ -1743,14 +1743,14 @@ const getFileTypeName = (type: string) => {
 .file-manager {
   display: flex;
   height: calc(100vh - 140px);
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   overflow: hidden;
 }
 
 .file-sidebar {
   width: 200px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-right: 1px solid rgba(245, 247, 250, 1);
   overflow-y: auto;
 }
@@ -1904,7 +1904,7 @@ const getFileTypeName = (type: string) => {
 
 .context-menu {
   position: fixed;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px solid #e4e7ed;
   border-radius: 4px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);

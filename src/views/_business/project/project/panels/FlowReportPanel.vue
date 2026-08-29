@@ -646,7 +646,7 @@ import { nextTick, onUnmounted } from 'vue';
   align-items: center;
   padding: 16px;
   border-radius: 8px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
   transition: all 0.3s;
 }
@@ -710,7 +710,7 @@ import { nextTick, onUnmounted } from 'vue';
 }
 
 .chart-card {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   padding: 16px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
@@ -739,7 +739,7 @@ import { nextTick, onUnmounted } from 'vue';
 
 /* 详细数据 */
 .detail-section {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   padding: 16px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);

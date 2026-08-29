@@ -85,7 +85,7 @@ const goDetail = (id: string) => {
 <style scoped>
 .doc-ranking {
   width: 284px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 10px;
   padding: 20px;
 }

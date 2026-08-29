@@ -146,7 +146,7 @@ function getImageUrl(url: string) {
 }
 
 .action-btn:hover {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 
 .empty-placeholder {

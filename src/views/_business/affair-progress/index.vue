@@ -176,7 +176,7 @@ function handleViewAffair(title: string) {
   width: 100%;
 }
 .ap-card {
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px solid #eef0f4;
   border-radius: 12px;
   padding: 24px;
@@ -188,7 +188,7 @@ function handleViewAffair(title: string) {
   display: flex;
   align-items: center;
   gap: 16px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px solid #eef0f4;
   border-radius: 16px;
   padding: 20px 24px;
@@ -222,7 +222,7 @@ function handleViewAffair(title: string) {
   background: #f9fafb;
   transition: all 0.2s;
 }
-.ap-query-input:focus { border-color: #2563eb; background: var(--container-bg-color); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+.ap-query-input:focus { border-color: #2563eb; background: rgb(var(--container-bg-color)); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
 .ap-query-btn {
   display: inline-flex;
   align-items: center;
@@ -252,7 +252,7 @@ function handleViewAffair(title: string) {
   display: flex;
   align-items: center;
   gap: 14px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px solid #eef0f4;
   border-radius: 16px;
   padding: 16px 18px;
@@ -281,7 +281,7 @@ function handleViewAffair(title: string) {
   display: flex;
   align-items: center;
   gap: 16px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border: 1px solid #eef0f4;
   border-radius: 14px;
   padding: 18px 20px;

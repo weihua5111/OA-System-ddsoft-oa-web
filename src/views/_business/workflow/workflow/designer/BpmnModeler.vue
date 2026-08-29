@@ -2344,7 +2344,7 @@ export default defineComponent({
   flex: 1;
   display: flex;
   overflow: hidden;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
 }
 
 .xml-preview {

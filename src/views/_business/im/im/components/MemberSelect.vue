@@ -438,7 +438,7 @@ watch(
   display: flex;
   flex-direction: column;
   gap: 12px;
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--line-color);
   border-radius: 8px;
   padding: 12px;
 }
@@ -459,7 +459,7 @@ watch(
 
 .section-title {
   font-size: 12px;
-  color: #999;
+  color: var(--text-3);
   padding: 4px 0;
   margin-bottom: 4px;
   font-weight: 500;
@@ -476,7 +476,7 @@ watch(
 }
 
 .user-item:hover:not(.is-disabled) {
-  background: #f0f0f0;
+  background: var(--fill-3);
 }
 
 .user-item.is-selected {
@@ -497,7 +497,7 @@ watch(
 
 .user-name {
   font-size: 13px;
-  color: #333;
+  color: var(--text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -505,7 +505,7 @@ watch(
 
 .user-dept {
   font-size: 11px;
-  color: #999;
+  color: var(--text-3);
 }
 
 .check-icon {
@@ -525,14 +525,14 @@ watch(
   align-items: center;
   justify-content: space-between;
   padding: 8px 12px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 6px;
-  border: 1px solid #e8e8e8;
+  border: 1px solid var(--line-color);
 }
 
 .preview-header {
   font-size: 12px;
-  color: #666;
+  color: var(--text-2);
 }
 
 .preview-avatars {
@@ -557,8 +557,8 @@ watch(
   height: 28px;
   margin-left: -8px;
   border-radius: 50%;
-  background: #f0f0f0;
+  background: var(--fill-3);
   font-size: 10px;
-  color: #666;
+  color: var(--text-2);
 }
 </style>

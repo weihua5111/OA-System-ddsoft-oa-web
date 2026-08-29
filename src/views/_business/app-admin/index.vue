@@ -1541,7 +1541,7 @@ onMounted(async () => {
   justify-content: space-between;
   align-items: center;
   padding: 10px 16px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 8px;
   margin-bottom: 12px;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
@@ -1628,7 +1628,7 @@ onMounted(async () => {
 
 .legacy-list-wrap {
   padding: 16px;
-  background: var(--container-bg-color);
+  background: rgb(var(--container-bg-color));
   border-radius: 12px;
 }
 
