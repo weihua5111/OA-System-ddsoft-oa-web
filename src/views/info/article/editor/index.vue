@@ -25,6 +25,7 @@ import {
 import { fetchInfoColumnTree, fetchInfoClassOptions } from '@/service/api/info/column';
 import { uploadFile } from '@/service/api/system/personal-setting';
 import { fetchGetMenuTreeSelect } from '@/service/api/system/menu';
+import { fetchPublishedCarousels } from '@/service/api/carousel';
 import {
   AppSelectorModal,
   ArticleSelectorModal,
@@ -90,7 +91,14 @@ const form = ref<InfoArticleSave>({
   activityJoinDeadline: '',
   videoCover: '',
   videoDuration: 0,
-  videoIntro: ''
+  videoIntro: '',
+  // 20260827-二次对齐旧 article_info 字段（评论/活动作品/视频级联）
+  commentSwitch: '0',
+  uploadWorksFlag: '0',
+  layoutStyle: '样式1',
+  selectedMenu: '',
+  newVideoType: '1',
+  newVideoTypeContent: ''
 });
 
 /** 推荐位多选（与旧 cms_article.posid 一致：1首页焦点图 2栏目页文章推荐） */
@@ -110,8 +118,14 @@ const currentClasses = computed(() =>
   form.value.columnId ? classList.value.filter(c => c.columnId === form.value.columnId) : classList.value
 );
 
-/** 本地上传的视频预览地址 */
-const videoPreview = computed(() => resolveMediaUrl(form.value.videoUrl || ''));
+/** 本地上传的视频预览地址（第三方嵌入取链接，轮播图无直链） */
+const videoPreview = computed(() =>
+  resolveMediaUrl(
+    form.value.videoUrl ||
+    (form.value.newVideoType === '2' ? form.value.newVideoTypeContent : '') ||
+    ''
+  )
+);
 
 /** 本地上传的封面图预览 */
 const imagePreview = computed(() => resolveMediaUrl(form.value.image || ''));
@@ -154,10 +168,8 @@ watch(tagInputVisible, async (v) => {
 
 // ========== 联动逻辑 ==========
 
-/** 封面类型 → 是否需要封面图（仅"无图/评论审批/评论关闭"不需要） */
-const needCoverImage = computed(() =>
-  !['none', 'comment_open', 'comment_close'].includes(form.value.coverType)
-);
+/** 封面类型 → 是否需要封面图（仅"无图"不需要，评论开关已独立成 commentSwitch） */
+const needCoverImage = computed(() => form.value.coverType !== 'none');
 
 /** 封面类型切换联动：无图自动清空封面图/封面背景 */
 watch(() => form.value.coverType, (v) => {
@@ -209,6 +221,25 @@ const selectedArticles = ref<ArticleItem[]>([]);
 const selectedUsers = ref<Array<{ id: number; name: string; userName?: string }>>([]);
 const selectedDepts = ref<Array<{ id: number; name: string }>>([]);
 const selectedRoles = ref<Array<{ id: number; roleName?: string; name?: string }>>([]);
+/** 审批人（评论审批场景，UserSelectorModal 用） */
+const selectedAuditors = ref<Array<{ id: number; name: string; photo?: string }>>([]);
+/** 轮播图选项（视频类型=3 时下拉数据源） */
+const carouselOptions = ref<Array<{ label: string; value: string }>>([]);
+/** 封面背景渐变状态（开启后 coverBgColor 存 linear-gradient(...) 供详情页渲染） */
+const coverGradientOn = ref(false);
+const coverGradientAngle = ref(90);
+const coverGradientStart = ref('#4c9cff');
+const coverGradientEnd = ref('#ffffff');
+
+/** 渐变配置变化时合成 CSS 渐变字符串写入 coverBgColor；关闭时回落为起始色 */
+watch([coverGradientOn, coverGradientAngle, coverGradientStart, coverGradientEnd], () => {
+  if (coverGradientOn.value) {
+    form.value.coverBgColor = `linear-gradient(${coverGradientAngle.value}deg, ${coverGradientStart.value}, ${coverGradientEnd.value})`;
+  } else if (!form.value.coverBgColor || form.value.coverBgColor.startsWith('linear-gradient(')) {
+    // 关闭渐变：避免残留 linear-gradient 字符串，回落为起始色
+    form.value.coverBgColor = coverGradientStart.value;
+  }
+});
 
 /** 加载模块下拉 */
 async function loadModuleOptions() {
@@ -250,12 +281,27 @@ const showArticleSelector = ref(false);
 const showUserSelector = ref(false);
 const showDeptSelector = ref(false);
 const showRoleSelector = ref(false);
+/** 审批人选择器（评论审批场景） */
+const showAuditorSelector = ref(false);
 
 /** 应用样式 */
 const appTypeOptions = [
   { label: '方样式', value: 'square' },
   { label: '圆样式', value: 'circle' },
   { label: '列表样式', value: 'list' }
+];
+
+/** 视频详情样式（对齐旧系统 layoutStyle：样式1/样式2） */
+const layoutStyleOptions = [
+  { label: '样式1', value: '样式1' },
+  { label: '样式2', value: '样式2' }
+];
+
+/** 视频类型（对齐旧系统 newVideoType：1本地上传 2第三方嵌入 3轮播图） */
+const videoTypeOptions = [
+  { label: '本地上传', value: '1' },
+  { label: '第三方嵌入', value: '2' },
+  { label: '轮播图', value: '3' }
 ];
 
 /** 发布范围 */
@@ -284,11 +330,6 @@ function syncJsonToList<T>(json: string | undefined, target: Ref<T[]>, parse: (r
 /** 同步本地列表到 JSON 字符串（提交时用） */
 function syncListToJson<T>(list: T[], toJson: (item: T) => any) {
   return JSON.stringify(list.map(toJson));
-}
-
-/** 标签：新增/删除（inline 输入 + 回车提交） */
-function onAddTag() {
-  tagInputVisible.value = true;
 }
 
 /** 封面背景图片上传 */
@@ -346,6 +387,19 @@ async function loadOptions() {
   }
 }
 
+/** 加载已发布的轮播图（视频类型=3 轮播图的数据源） */
+async function loadCarouselOptions() {
+  try {
+    const list = await fetchPublishedCarousels();
+    carouselOptions.value = (list || []).map((c) => ({
+      label: c.title || c.imageUrl || `轮播${c.id}`,
+      value: String(c.id)
+    }));
+  } catch {
+    carouselOptions.value = [];
+  }
+}
+
 /** 编辑模式：回填文章数据 */
 async function loadArticle() {
   if (!isEdit.value) return;
@@ -391,11 +445,58 @@ async function loadArticle() {
       coverBgColor: detail.coverBgColor || '',
       coverBgImage: detail.coverBgImage || '',
       selectArticle: detail.selectArticle || '',
-      files: detail.files || ''
+      files: detail.files || '',
+      // ========== 20260827-二次对齐旧 article_info 字段（评论/活动作品/视频级联）==========
+      commentSwitch: detail.commentSwitch ?? '0',
+      uploadWorksFlag: detail.uploadWorksFlag ?? '0',
+      layoutStyle: detail.layoutStyle || '样式1',
+      selectedMenu: detail.selectedMenu || '',
+      newVideoType: detail.newVideoType || '1',
+      newVideoTypeContent: detail.newVideoTypeContent || ''
     };
     // JSON 字段同步到本地列表（UI 操作后回写 form）
     syncJsonToList<TagItem>(detail.tags, tagList, (r) => ({ id: String(r.id || ''), name: String(r.name || r) }));
     syncJsonToList<AttachmentItem>(detail.files, attachmentList, (r) => ({ name: String(r.name || ''), url: String(r.url || ''), size: r.size, type: r.type }));
+    // 审批人回填：auditUserList 可能是 [{id,name,photo}]、纯 id 数组或旧版单 ID，统一归一化
+    try {
+      const parsedAudit = JSON.parse(detail.auditUserList || '');
+      // 数组直接用；单个对象/数字包成数组；空值归空
+      const list: any[] = Array.isArray(parsedAudit) ? parsedAudit : parsedAudit ? [parsedAudit] : [];
+      selectedAuditors.value = list.map((r: any) => {
+        if (typeof r === 'object' && r !== null) {
+          return { id: Number(r.id), name: String(r.name || r.userName || r.nickName || r.id), photo: r.photo || '' };
+        }
+        return { id: Number(r), name: String(r), photo: '' };
+      });
+    } catch {
+      selectedAuditors.value = detail.auditUserList
+        ? [{ id: Number(detail.auditUserList), name: String(detail.auditUserList), photo: '' }]
+        : [];
+    }
+    // 关联文章回填：兼容 JSON 数组（旧系统）与旧版单 ID（本系统前版）两种存量数据
+    try {
+      const parsedSelect = JSON.parse(detail.selectArticle || '');
+      selectedArticles.value = Array.isArray(parsedSelect)
+        ? parsedSelect.map((r) => ({
+            id: r.id,
+            articleTitle: String(r.articleTitle || r.name || r.id),
+            userName: r.userName || ''
+          }))
+        : [];
+    } catch {
+      selectedArticles.value = detail.selectArticle
+        ? [{ id: detail.selectArticle, articleTitle: `文章${detail.selectArticle}` }]
+        : [];
+    }
+    // 封面背景渐变回填：coverBgColor 若为 linear-gradient(...)，拆回渐变控件编辑
+    const bgColor = detail.coverBgColor || '';
+    const gradientMatch = bgColor.match(/^linear-gradient\(\s*(\d+)deg\s*,\s*([^,]+)\s*,\s*([^)]+)\)$/);
+    if (gradientMatch) {
+      coverGradientOn.value = true;
+      coverGradientAngle.value = Number(gradientMatch[1]) || 90;
+      coverGradientStart.value = gradientMatch[2].trim();
+      coverGradientEnd.value = gradientMatch[3].trim();
+    }
     // 当前管理员信息（取发布人）
     currentUserName.value = detail.userName || '';
     currentUserPhoto.value = detail.userPhoto || '';
@@ -407,7 +508,7 @@ async function loadArticle() {
   }
 }
 
-/** 本地上传视频，成功后回填 videoUrl */
+/** 本地上传视频，成功后回填 videoUrl（并同步到视频类型=1 的内容字段） */
 async function handleVideoUpload({ file }: { file: UploadFileInfo }) {
   const rawFile = file.file as File;
   if (!rawFile) return;
@@ -418,6 +519,10 @@ async function handleVideoUpload({ file }: { file: UploadFileInfo }) {
     if (href) {
       form.value.videoUrl = href;
       form.value.videoType = 'local';
+      // 视频类型=本地上传时同步内容字段（详情页直接取 URL 渲染 <video>）
+      if (form.value.newVideoType === '1') {
+        form.value.newVideoTypeContent = href;
+      }
       window.$message.success('视频上传成功');
     }
   } catch {
@@ -456,11 +561,19 @@ async function handleSubmit() {
     window.$message.warning('请输入文章内容');
     return;
   }
-  if (hasVideo.value && !form.value.videoUrl) {
-    window.$message.warning('请填写视频 URL 或上传视频文件');
-    return;
+  // 视频校验：启用视频时，按类型要求内容（本地上传/第三方嵌入填 URL，轮播图选轮播）
+  // 兼容旧数据：仅 videoUrl 有值（newVideoTypeContent 为空）也放行
+  if (hasVideo.value) {
+    const vc = (form.value.newVideoTypeContent || '').trim();
+    const legacyUrl = (form.value.videoUrl || '').trim();
+    if (!vc && !legacyUrl) {
+      window.$message.warning(
+        form.value.newVideoType === '3' ? '请选择轮播图' : '请填写视频 URL 或上传视频文件'
+      );
+      return;
+    }
   }
-  // 视频字段清理：未启用视频时清空视频相关字段
+  // 构建提交载荷：列表类字段统一序列化为 JSON 后交给后端
   const payload: InfoArticleSave = {
     ...form.value,
     // 20260826-选择器选中的列表同步到 JSON
@@ -472,8 +585,13 @@ async function handleSubmit() {
       id: a.id, name: a.appName, webIcon: a.webIcon, appName: a.appName
     })),
     files: syncListToJson<AttachmentItem>(attachmentList.value, (f) => ({ name: f.name, url: f.url, size: f.size, type: f.type })),
-    // 关联文章：取第一个，多选时也只落第一个 id（兼容旧字段）
-    selectArticle: selectedArticles.value[0] ? String(selectedArticles.value[0].id) : form.value.selectArticle
+    // ========== 20260827-二次对齐旧 article_info 字段 ==========
+    // 审批人：id 数组 JSON（与旧系统 auditUserList 一致）
+    auditUserList: syncListToJson<{ id: number }>(selectedAuditors.value, (a) => ({ id: a.id })),
+    // 关联文章多选：JSON 数组（含标题，供详情页聚合展示）
+    selectArticle: syncListToJson<ArticleItem>(selectedArticles.value, (a) => ({
+      id: a.id, articleTitle: a.articleTitle, userName: a.userName || ''
+    }))
   };
   submitting.value = true;
   try {
@@ -526,11 +644,27 @@ function onMobilePreview() {
 /** 视频勾选状态（独立 ref，与 form.videoType 解耦） */
 const hasVideo = ref(false);
 
-/** 切换视频勾选 */
+/** 切换视频勾选：开启默认"本地上传"，关闭清空级联字段 */
 function onVideoToggle(v: boolean) {
   hasVideo.value = v;
+  // 兼容旧字段：videoType 非空时详情页 isVideo 才成立
   form.value.videoType = v ? 'local' : '';
+  // 新级联字段：newVideoType 为空表示整段视频未启用
+  form.value.newVideoType = v ? (form.value.newVideoType || '1') : '';
+  if (!v) form.value.newVideoTypeContent = '';
 }
+
+/** 视频类型切换（1本地上传 2第三方嵌入 3轮播图）：清空旧内容避免类型错配 */
+function onVideoTypeChange() {
+  form.value.newVideoTypeContent = '';
+}
+
+/** 视频类型内容联动：本地上传→videoUrl、第三方嵌入→onlineVideo（详情页旧渲染兼容） */
+watch(() => form.value.newVideoTypeContent, (v) => {
+  if (!v) return;
+  if (form.value.newVideoType === '1') form.value.videoUrl = v;
+  else if (form.value.newVideoType === '2') form.value.onlineVideo = v;
+});
 
 /** 栏目切换联动清空分类 */
 function onColumnChange() {
@@ -573,10 +707,10 @@ function removeSelectedRole(id: number | string) {
 }
 
 onMounted(async () => {
-  await Promise.all([loadOptions(), loadModuleOptions()]);
+  await Promise.all([loadOptions(), loadModuleOptions(), loadCarouselOptions()]);
   await loadArticle();
-  // 编辑回填时同步 hasVideo
-  if (form.value.videoType) hasVideo.value = true;
+  // 编辑回填时同步 hasVideo（兼容旧 videoType 与新 newVideoType 两种数据）
+  if (form.value.videoType || form.value.newVideoType) hasVideo.value = true;
 });
 </script>
 
@@ -607,13 +741,37 @@ onMounted(async () => {
                     <n-radio value="three">三图</n-radio>
                     <n-radio value="cover_big">封面大图</n-radio>
                     <n-radio value="title_h">标题横图</n-radio>
-                    <n-radio value="comment_open">评论审批</n-radio>
-                    <n-radio value="comment_close">评论关闭</n-radio>
                   </n-radio-group>
                   <div v-if="needCoverImage && !form.image" class="field-hint">
                     当前封面类型需要上传封面图（见下方"封面图"字段）
                   </div>
                 </n-form-item>
+              </n-grid-item>
+
+              <!-- 20260827-评论设置：关闭开关 + 审批人（对齐旧系统评论审批/评论关闭） -->
+              <n-grid-item :span="24">
+                <n-space align="center" :wrap-item="true">
+                  <n-checkbox v-model:checked="form.commentSwitch" :checked-value="'1'" :unchecked-value="'0'">
+                    评论关闭
+                  </n-checkbox>
+                  <span class="field-hint" style="margin: 0">
+                    审批人（评论审批场景的审核人，可多选）：
+                  </span>
+                  <n-avatar
+                    v-for="a in selectedAuditors"
+                    :key="a.id"
+                    round
+                    size="small"
+                    :src="resolveMediaUrl(a.photo || '')"
+                    style="margin-right: 4px"
+                  >
+                    {{ a.name?.slice(0, 1) }}
+                  </n-avatar>
+                  <span v-if="selectedAuditors.length === 0" class="field-hint">未选择</span>
+                  <n-button size="small" dashed @click="showAuditorSelector = true">
+                    + 选择审批人
+                  </n-button>
+                </n-space>
               </n-grid-item>
 
               <!-- 模块 / 栏目 / 分类 -->
@@ -842,6 +1000,14 @@ onMounted(async () => {
                     <n-input v-model:value="form.activityLocation" placeholder="例：党员活动室" />
                   </n-form-item>
                 </n-grid-item>
+                <!-- 20260827-对齐旧系统：活动表单内的"允许上传作品"开关 -->
+                <n-grid-item :span="8">
+                  <n-form-item label="允许上传作品">
+                    <n-checkbox v-model:checked="form.uploadWorksFlag" :checked-value="'1'" :unchecked-value="'0'">
+                      允许
+                    </n-checkbox>
+                  </n-form-item>
+                </n-grid-item>
                 <n-grid-item :span="8">
                   <n-form-item label="活动奖励">
                     <n-input v-model:value="form.activityReward" placeholder="例：积分+10" />
@@ -905,16 +1071,65 @@ onMounted(async () => {
                 </n-form-item>
               </n-grid-item>
               <template v-if="hasVideo">
-                <n-grid-item :span="12">
-                  <n-form-item label="视频 URL（在线或上传后回填）">
-                    <n-input v-model:value="form.videoUrl" placeholder="https://..." />
+                <!-- 20260827-视频级联（对齐旧系统）：详情样式 + 选择菜单 + 视频类型 -->
+                <n-grid-item :span="8">
+                  <n-form-item label="详情样式">
+                    <n-select v-model:value="form.layoutStyle" :options="layoutStyleOptions" style="width: 100%" />
                   </n-form-item>
                 </n-grid-item>
-                <n-grid-item :span="6">
-                  <n-form-item label="上传视频">
-                    <n-upload :show-file-list="false" accept="video/*" :custom-request="handleVideoUpload">
-                      <n-button>选择视频文件</n-button>
-                    </n-upload>
+                <n-grid-item :span="8">
+                  <n-form-item label="选择菜单">
+                    <n-select
+                      v-model:value="form.selectedMenu"
+                      :options="moduleOptions"
+                      placeholder="选择视频归属菜单"
+                      clearable
+                      filterable
+                      style="width: 100%"
+                    />
+                  </n-form-item>
+                </n-grid-item>
+                <n-grid-item :span="8">
+                  <n-form-item label="视频类型">
+                    <n-select
+                      v-model:value="form.newVideoType"
+                      :options="videoTypeOptions"
+                      @update:value="onVideoTypeChange"
+                      style="width: 100%"
+                    />
+                  </n-form-item>
+                </n-grid-item>
+                <!-- 内容按类型级联：1本地上传 / 2第三方嵌入 / 3轮播图 -->
+                <n-grid-item v-if="form.newVideoType === '1'" :span="12">
+                  <n-form-item label="本地上传视频">
+                    <n-space>
+                      <n-upload :show-file-list="false" accept="video/*" :custom-request="handleVideoUpload">
+                        <n-button>选择视频文件</n-button>
+                      </n-upload>
+                      <n-input
+                        v-model:value="form.newVideoTypeContent"
+                        placeholder="上传后自动回填URL"
+                        clearable
+                        style="width: 260px"
+                      />
+                    </n-space>
+                  </n-form-item>
+                </n-grid-item>
+                <n-grid-item v-else-if="form.newVideoType === '2'" :span="12">
+                  <n-form-item label="第三方嵌入链接">
+                    <n-input v-model:value="form.newVideoTypeContent" placeholder="https:// 视频播放页或直链" clearable />
+                  </n-form-item>
+                </n-grid-item>
+                <n-grid-item v-else-if="form.newVideoType === '3'" :span="12">
+                  <n-form-item label="选择轮播图">
+                    <n-select
+                      v-model:value="form.newVideoTypeContent"
+                      :options="carouselOptions"
+                      placeholder="选择已发布轮播"
+                      clearable
+                      filterable
+                      style="width: 100%"
+                    />
                   </n-form-item>
                 </n-grid-item>
                 <n-grid-item :span="6">
@@ -922,7 +1137,7 @@ onMounted(async () => {
                     <n-input-number v-model:value="form.videoDuration" :min="0" :max="99999" style="width: 100%" />
                   </n-form-item>
                 </n-grid-item>
-                <n-grid-item :span="12">
+                <n-grid-item :span="6">
                   <n-form-item label="视频封面">
                     <n-input v-model:value="form.videoCover" placeholder="封面图URL" />
                   </n-form-item>
@@ -1093,12 +1308,29 @@ onMounted(async () => {
               </n-grid-item>
               <n-grid-item v-if="form.coverBgType === '1'" :span="9">
                 <n-form-item label="背景颜色">
-                  <n-color-picker
-                    v-model:value="form.coverBgColor"
-                    :show-alpha="false"
-                    placeholder="选择背景色"
-                    style="width: 100%"
-                  />
+                  <n-space align="center" :wrap-item="true">
+                    <n-checkbox v-model:checked="coverGradientOn">渐变</n-checkbox>
+                    <!-- 20260827-渐变模式：角度 + 起止色合成 linear-gradient 写入 coverBgColor（对齐旧系统颜色设置） -->
+                    <template v-if="coverGradientOn">
+                      <n-input-number
+                        v-model:value="coverGradientAngle"
+                        :min="0"
+                        :max="360"
+                        size="small"
+                        style="width: 80px"
+                      />
+                      <span class="field-hint" style="margin: 0">°</span>
+                      <n-color-picker v-model:value="coverGradientStart" :show-alpha="false" size="small" style="width: 120px" />
+                      <n-color-picker v-model:value="coverGradientEnd" :show-alpha="false" size="small" style="width: 120px" />
+                    </template>
+                    <n-color-picker
+                      v-else
+                      v-model:value="form.coverBgColor"
+                      :show-alpha="false"
+                      placeholder="选择背景色"
+                      style="width: 160px"
+                    />
+                  </n-space>
                 </n-form-item>
               </n-grid-item>
               <n-grid-item v-else :span="9">
@@ -1194,10 +1426,10 @@ onMounted(async () => {
       :limit="20"
       @confirm="onAppConfirm"
     />
+    <!-- 20260827-关联文章改为多选（对齐旧系统 selectArticle 存 JSON 数组） -->
     <ArticleSelectorModal
       v-model:visible="showArticleSelector"
       v-model="selectedArticles"
-      single
       @confirm="onArticleConfirm"
     />
     <UserSelectorModal
@@ -1217,6 +1449,13 @@ onMounted(async () => {
       v-model="selectedRoles"
       :limit="20"
       @confirm="(roles) => window.$message.success(`已选 ${roles.length} 个角色`)"
+    />
+    <!-- 20260827-审批人选择器（评论审批场景，不限数量） -->
+    <UserSelectorModal
+      v-model:visible="showAuditorSelector"
+      v-model="selectedAuditors"
+      :limit="0"
+      @confirm="(users) => window.$message.success(`已选 ${users.length} 名审批人`)"
     />
   </div>
 </template>

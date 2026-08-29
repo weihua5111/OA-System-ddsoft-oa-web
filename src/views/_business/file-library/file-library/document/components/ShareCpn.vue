@@ -190,8 +190,8 @@ onMounted(() => {
       </div>
     </template>
 
-    <!-- 底部操作 -->
-    <template #footer>
+    <!-- 底部操作（父级是普通 div 而非组件，不能用具名插槽，改为普通容器） -->
+    <div class="share-footer">
       <n-space justify="end">
         <n-button @click="emit('close')">关闭</n-button>
         <n-button
@@ -204,7 +204,7 @@ onMounted(() => {
           确认分享
         </n-button>
       </n-space>
-    </template>
+    </div>
   </div>
 </template>
 

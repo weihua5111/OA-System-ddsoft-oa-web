@@ -223,6 +223,19 @@ export interface InfoArticle {
   videoCover?: string;
   videoDuration?: number;
   videoIntro?: string;
+  // ========== 20260827-二次对齐旧 article_info 字段（评论/活动作品/视频级联）==========
+  /** 评论开关（0开 1关，独立于 needAudit） */
+  commentSwitch?: string;
+  /** 活动允许上传作品（0否 1是） */
+  uploadWorksFlag?: string;
+  /** 视频详情样式（样式1/样式2） */
+  layoutStyle?: string;
+  /** 视频选择菜单ID */
+  selectedMenu?: string;
+  /** 视频类型（1本地上传 2第三方嵌入 3轮播图） */
+  newVideoType?: string;
+  /** 视频类型内容（本地上传URL/第三方嵌入链接/轮播图ID） */
+  newVideoTypeContent?: string;
 }
 
 /** 文章查询参数（对应后端 InfoArticleQueryDTO） */
@@ -366,6 +379,19 @@ export interface InfoArticleSave {
   videoDuration?: number;
   /** 视频简介 */
   videoIntro?: string;
+  // ========== 20260827-二次对齐旧 article_info 字段（评论/活动作品/视频级联）==========
+  /** 评论开关（0开 1关，独立于 needAudit） */
+  commentSwitch?: string;
+  /** 活动允许上传作品（0否 1是） */
+  uploadWorksFlag?: string;
+  /** 视频详情样式（样式1/样式2） */
+  layoutStyle?: string;
+  /** 视频选择菜单ID */
+  selectedMenu?: string;
+  /** 视频类型（1本地上传 2第三方嵌入 3轮播图） */
+  newVideoType?: string;
+  /** 视频类型内容（本地上传URL/第三方嵌入链接/轮播图ID） */
+  newVideoTypeContent?: string;
 }
 
 // ============================================================

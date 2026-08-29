@@ -92,7 +92,7 @@ const issueColumns = [
         '整改中': 'info',
         '待整改': 'warning'
       };
-      return <n-tag type={typeMap[row.status] || 'default'} size="small">{row.status}</n-tag>;
+      return <NTag type={typeMap[row.status] || 'default'} size="small">{row.status}</NTag>;
     }
   },
   {
@@ -129,6 +129,79 @@ const acceptanceData = ref([
   { id: 2, name: '分项工程报验-001', type: '分项工程', applicant: '施工组长B', date: '2024-09-22', status: '审核中', inspector: '-' },
   { id: 3, name: '分部工程报验-001', type: '分部工程', applicant: '项目经理', date: '2024-09-28', status: '待提交', inspector: '-' }
 ]);
+
+/** 质量巡检表格列（含 JSX 渲染列，必须在 script 中定义，不可内联到模板属性） */
+const inspectionColumns = [
+  { title: '序号', key: 'id', width: 60, align: 'center' as const },
+  { title: '巡检名称', key: 'name' },
+  { title: '巡检类型', key: 'type', width: 100 },
+  { title: '巡检人', key: 'inspector', width: 100 },
+  { title: '巡检日期', key: 'date', width: 120 },
+  { title: '问题数', key: 'issueCount', width: 80 },
+  {
+    title: '状态',
+    key: 'status',
+    width: 100,
+    render(row: any) {
+      const typeMap: Record<string, 'success' | 'info' | 'default'> = {
+        '已完成': 'success',
+        '进行中': 'info',
+        '待开始': 'default'
+      };
+      return <NTag type={typeMap[row.status] || 'default'} size="small">{row.status}</NTag>;
+    }
+  },
+  {
+    title: '操作',
+    key: 'actions',
+    width: 120,
+    render(row: any) {
+      return (
+        <NSpace size="small">
+          <NButton text type="primary" size="small" onClick={() => handleView(row)}>查看</NButton>
+          <NButton text type="primary" size="small">编辑</NButton>
+        </NSpace>
+      );
+    }
+  }
+];
+
+/** 质量报验表格列（含 JSX 渲染列，必须在 script 中定义，不可内联到模板属性） */
+const acceptanceColumns = [
+  { title: '序号', key: 'id', width: 60, align: 'center' as const },
+  { title: '报验名称', key: 'name' },
+  { title: '报验类型', key: 'type', width: 100 },
+  { title: '申请人', key: 'applicant', width: 100 },
+  { title: '申请日期', key: 'date', width: 120 },
+  { title: '验收人', key: 'inspector', width: 100 },
+  {
+    title: '状态',
+    key: 'status',
+    width: 100,
+    render(row: any) {
+      const typeMap: Record<string, 'success' | 'info' | 'default' | 'warning'> = {
+        '已通过': 'success',
+        '审核中': 'info',
+        '待提交': 'default',
+        '已驳回': 'warning'
+      };
+      return <NTag type={typeMap[row.status] || 'default'} size="small">{row.status}</NTag>;
+    }
+  },
+  {
+    title: '操作',
+    key: 'actions',
+    width: 120,
+    render(row: any) {
+      return (
+        <NSpace size="small">
+          <NButton text type="primary" size="small" onClick={() => handleView(row)}>查看</NButton>
+          <NButton text type="primary" size="small">编辑</NButton>
+        </NSpace>
+      );
+    }
+  }
+];
 
 /** 处理新建质量问题 */
 function handleAddIssue() {
@@ -301,40 +374,7 @@ function handleRectify(row: any) {
               </NButton>
             </div>
             <NDataTable
-              :columns="[
-                { title: '序号', key: 'id', width: 60, align: 'center' },
-                { title: '巡检名称', key: 'name' },
-                { title: '巡检类型', key: 'type', width: 100 },
-                { title: '巡检人', key: 'inspector', width: 100 },
-                { title: '巡检日期', key: 'date', width: 120 },
-                { title: '问题数', key: 'issueCount', width: 80 },
-                {
-                  title: '状态',
-                  key: 'status',
-                  width: 100,
-                  render(row: any) {
-                    const typeMap: Record<string, 'success' | 'info' | 'default'> = {
-                      '已完成': 'success',
-                      '进行中': 'info',
-                      '待开始': 'default'
-                    };
-                    return <n-tag type={typeMap[row.status] || 'default'} size="small">{row.status}</n-tag>;
-                  }
-                },
-                {
-                  title: '操作',
-                  key: 'actions',
-                  width: 120,
-                  render(row: any) {
-                    return (
-                      <NSpace size="small">
-                        <n-button text type="primary" size="small" onClick={() => handleView(row)}>查看</n-button>
-                        <n-button text type="primary" size="small">编辑</n-button>
-                      </NSpace>
-                    );
-                  }
-                }
-              ]"
+              :columns="inspectionColumns"
               :data="inspectionData"
               :row-key="(row: any) => row.id"
               size="small"
@@ -363,41 +403,7 @@ function handleRectify(row: any) {
               </NButton>
             </div>
             <NDataTable
-              :columns="[
-                { title: '序号', key: 'id', width: 60, align: 'center' },
-                { title: '报验名称', key: 'name' },
-                { title: '报验类型', key: 'type', width: 100 },
-                { title: '申请人', key: 'applicant', width: 100 },
-                { title: '申请日期', key: 'date', width: 120 },
-                { title: '验收人', key: 'inspector', width: 100 },
-                {
-                  title: '状态',
-                  key: 'status',
-                  width: 100,
-                  render(row: any) {
-                    const typeMap: Record<string, 'success' | 'info' | 'default' | 'warning'> = {
-                      '已通过': 'success',
-                      '审核中': 'info',
-                      '待提交': 'default',
-                      '已驳回': 'warning'
-                    };
-                    return <n-tag type={typeMap[row.status] || 'default'} size="small">{row.status}</n-tag>;
-                  }
-                },
-                {
-                  title: '操作',
-                  key: 'actions',
-                  width: 120,
-                  render(row: any) {
-                    return (
-                      <NSpace size="small">
-                        <n-button text type="primary" size="small" onClick={() => handleView(row)}>查看</n-button>
-                        <n-button text type="primary" size="small">编辑</n-button>
-                      </NSpace>
-                    );
-                  }
-                }
-              ]"
+              :columns="acceptanceColumns"
               :data="acceptanceData"
               :row-key="(row: any) => row.id"
               size="small"

@@ -557,6 +557,13 @@ function handleStatusFilterChange(value: WorkOrderStatus | 'all') {
     <!-- 工单详情/新建抽屉 -->
     <NDrawer v-model:show="drawerVisible" :width="560" placement="right">
       <NDrawerContent :title="drawerTitle" closable>
+        <!-- 底部操作区：具名插槽必须是 NDrawerContent 的直接子节点，不可嵌在 v-if 模板内 -->
+        <template #footer>
+          <NSpace justify="end">
+            <NButton @click="drawerVisible = false">取消</NButton>
+            <NButton v-if="!currentWorkOrder" type="primary" @click="handleSubmitForm">提交工单</NButton>
+          </NSpace>
+        </template>
         <!-- 新建工单表单 -->
         <template v-if="!currentWorkOrder">
           <NForm
@@ -616,13 +623,6 @@ function handleStatusFilterChange(value: WorkOrderStatus | 'all') {
               />
             </NFormItem>
           </NForm>
-
-          <template #footer>
-            <NSpace justify="end">
-              <NButton @click="drawerVisible = false">取消</NButton>
-              <NButton type="primary" @click="handleSubmitForm">提交工单</NButton>
-            </NSpace>
-          </template>
         </template>
 
         <!-- 工单详情 -->
