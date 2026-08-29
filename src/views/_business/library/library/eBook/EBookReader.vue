@@ -314,7 +314,7 @@ defineExpose({ loadEbookDetail });
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
 }
 
 .reader-header {
@@ -322,7 +322,7 @@ defineExpose({ loadEbookDetail });
   align-items: center;
   justify-content: space-between;
   padding: 12px 24px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-bottom: 1px solid #f0f0f0;
   position: sticky;
   top: 0;
@@ -360,7 +360,7 @@ defineExpose({ loadEbookDetail });
 .reader-body {
   width: 100%;
   max-width: 800px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   padding: 40px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
@@ -473,7 +473,7 @@ defineExpose({ loadEbookDetail });
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 
@@ -498,7 +498,7 @@ defineExpose({ loadEbookDetail });
 
 .reader-footer {
   padding: 12px 24px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-top: 1px solid #f0f0f0;
   text-align: center;
 }

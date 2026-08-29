@@ -684,7 +684,7 @@ function handleAction(action: string) {
 .view-switcher {
   display: flex;
   gap: 4px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   padding: 2px;
   border-radius: 6px;
 }
@@ -712,7 +712,7 @@ function handleAction(action: string) {
   font-weight: 600;
   font-size: 12px;
   color: #6b7280;
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 
 .wbs-table :deep(.n-data-table-td) {

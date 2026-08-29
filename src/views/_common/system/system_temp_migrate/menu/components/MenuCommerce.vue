@@ -154,7 +154,7 @@ onMounted(() => {
 
 <style scoped lang="scss">
 .menu-commerce {
-  background: #fff;
+  background: var(--container-bg-color);
   padding: 16px;
   border-radius: 12px;
   margin: 0 auto;
@@ -224,7 +224,7 @@ onMounted(() => {
   height: 180px;
   border-radius: 8px 8px 0 0;
   overflow: hidden;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 
   img {
     width: 100%;

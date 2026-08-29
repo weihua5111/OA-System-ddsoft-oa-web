@@ -426,7 +426,7 @@ const simpleMarkdownToHtml = (content: string): string => {
 
 .publish-card {
   border-radius: 12px;
-  background: #fff;
+  background: var(--container-bg-color);
   max-width: 900px;
   margin: 0 auto;
 }

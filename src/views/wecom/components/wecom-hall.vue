@@ -1475,7 +1475,7 @@ function onPhone() {
   align-items: center;
   justify-content: space-between;
   padding: 14px 20px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-bottom: 1px solid var(--hall-border);
 }
 .hall-shell .hall-top-left {
@@ -1543,7 +1543,7 @@ function onPhone() {
   display: flex;
   gap: 8px;
   padding: 10px 20px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-bottom: 1px solid var(--hall-border);
 }
 .hall-shell .hall-tab {
@@ -1594,7 +1594,7 @@ function onPhone() {
 
 /* ========== 顶部通栏 ========== */
 .hall-shell .top-bar {
-  background: #ffffff;
+  background: var(--container-bg-color);
   border-bottom: 1px solid var(--hall-border);
   font-size: 12px;
   color: var(--hall-text-3);
@@ -3529,7 +3529,7 @@ function onPhone() {
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: #fff;
+  background: var(--container-bg-color);
   box-shadow: var(--hall-shadow-md);
   display: flex;
   align-items: center;

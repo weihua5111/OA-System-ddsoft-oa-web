@@ -430,7 +430,7 @@ onMounted(() => {
 .app-count {
   font-size: 12px;
   color: #999;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   padding: 2px 8px;
   border-radius: 10px;
 }
@@ -460,7 +460,7 @@ onMounted(() => {
   border-radius: 12px;
   cursor: pointer;
   transition: all 0.3s ease;
-  background: #fff;
+  background: var(--container-bg-color);
   border: 1px solid transparent;
 }
 
@@ -587,7 +587,7 @@ onMounted(() => {
 }
 
 .app-grid-container::-webkit-scrollbar-track {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 3px;
 }
 

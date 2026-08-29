@@ -195,7 +195,7 @@ onMounted(() => {
 .tag {
   padding: 10px 28px;
   border-radius: 20px;
-  background: #fff;
+  background: var(--container-bg-color);
   color: #666;
   font-size: 14px;
   cursor: pointer;

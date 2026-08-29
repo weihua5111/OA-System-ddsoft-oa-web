@@ -711,7 +711,7 @@ onMounted(async () => {
 }
 
 .project-card {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   overflow: hidden;
   cursor: pointer;
@@ -792,7 +792,7 @@ onMounted(async () => {
 }
 
 .task-count {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   padding: 2px 8px;
   border-radius: 4px;
 }

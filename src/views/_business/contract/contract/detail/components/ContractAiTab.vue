@@ -1118,13 +1118,13 @@ onMounted(() => {
 .contract-ai-tab {
   height: 100%;
   padding: 16px;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
 }
 
 .ai-container {
   display: flex;
   height: 100%;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
   overflow: hidden;
@@ -1313,7 +1313,7 @@ onMounted(() => {
 }
 
 .message-item.assistant .message-bubble {
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   color: #303133;
   border-bottom-left-radius: 4px;
 }
@@ -1390,7 +1390,7 @@ onMounted(() => {
 }
 
 .suggestion-item {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   padding: 12px;
   border-left: 3px solid;
@@ -1469,7 +1469,7 @@ onMounted(() => {
 }
 
 .similar-item {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   padding: 12px;
   cursor: pointer;
@@ -1533,13 +1533,13 @@ onMounted(() => {
 .quick-bar {
   padding: 0 16px 12px;
   border-top: 1px solid #f0f0f0;
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 
 /* 输入区域 */
 .input-area {
   padding: 16px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-top: 1px solid #f0f0f0;
 }
 
@@ -1547,7 +1547,7 @@ onMounted(() => {
   display: flex;
   align-items: flex-end;
   gap: 12px;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   border-radius: 12px;
   padding: 8px 12px;
 }

@@ -274,7 +274,7 @@ onMounted(() => {
 
 <style scoped lang="scss">
 .favorite-files-card {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
 }
 

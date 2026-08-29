@@ -517,12 +517,12 @@ onMounted(() => {
   width: 400px;
   flex-shrink: 0;
   border-right: 1px solid #e8e8e8;
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 
 .task-header {
   display: flex;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-bottom: 2px solid #e8e8e8;
   height: 50px;
   align-items: center;
@@ -532,7 +532,7 @@ onMounted(() => {
 }
 
 .task-body {
-  background: #fff;
+  background: var(--container-bg-color);
 }
 
 .task-row {
@@ -543,11 +543,11 @@ onMounted(() => {
 }
 
 .task-row:hover {
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 
 .child-task {
-  background: #fafafa;
+  background: var(--hover-bg-color);
   padding-left: 20px;
 }
 
@@ -637,7 +637,7 @@ onMounted(() => {
 
 .time-header {
   display: flex;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-bottom: 2px solid #e8e8e8;
   height: 50px;
   position: sticky;
@@ -666,7 +666,7 @@ onMounted(() => {
 
 .time-body {
   position: relative;
-  background: #fff;
+  background: var(--container-bg-color);
 }
 
 .grid-lines {
@@ -708,7 +708,7 @@ onMounted(() => {
 }
 
 .child-bar {
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 
 .task-bar {

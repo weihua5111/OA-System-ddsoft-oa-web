@@ -678,7 +678,7 @@ onMounted(() => {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   margin-bottom: 16px;
 }
@@ -787,7 +787,7 @@ onMounted(() => {
 
 .question-item {
   padding: 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border: 1px solid #f0f0f0;
   border-radius: 8px;
   margin-bottom: 12px;
@@ -879,7 +879,7 @@ onMounted(() => {
 
 .stat-question-card {
   padding: 20px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border: 1px solid #f0f0f0;
   border-radius: 12px;
 }

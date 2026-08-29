@@ -544,7 +544,7 @@ const formatPercent = (used: number, max: number) => {
                     <span>已使用内存</span>
                   </div>
                   <div class="legend-item">
-                    <div class="legend-color" style="background: #e8e8e8;"></div>
+                    <div class="legend-color" style="background: var(--hover-bg-color);"></div>
                     <span>可用内存</span>
                   </div>
                 </div>
@@ -570,7 +570,7 @@ const formatPercent = (used: number, max: number) => {
 <style scoped>
 .heap-monitor {
   padding: 16px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   min-height: calc(100vh - 120px);
 }
 

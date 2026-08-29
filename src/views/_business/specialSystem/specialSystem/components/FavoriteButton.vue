@@ -70,7 +70,7 @@ function handleClick() {
 }
 
 .favorite-btn:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   color: #667eea;
 }
 

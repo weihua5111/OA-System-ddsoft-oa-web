@@ -118,7 +118,7 @@ onMounted(() => {
 }
 
 .notice-item:hover {
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 
 .notice-indicator {

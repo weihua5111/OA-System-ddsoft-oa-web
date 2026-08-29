@@ -258,7 +258,7 @@ watch(() => props.userInfo?.id, () => { avatarLoaded.value = false; if (props.us
   background-size: 70%;
   background-position: center;
   background-repeat: no-repeat;
-  background-color: #f5f5f5;
+  background-color: var(--hover-bg-color);
   overflow: hidden;
   border: 3px solid #fff;
   box-shadow: 0 0 6px 1px #ddd;

@@ -817,7 +817,7 @@ onMounted(() => {
   .setting-item {
     margin-bottom: 12px;
     padding: 12px;
-    background: #fafafa;
+    background: var(--hover-bg-color);
     border-radius: 4px;
     transition: background 0.3s;
     overflow: visible;
@@ -855,7 +855,7 @@ onMounted(() => {
     align-items: center;
     justify-content: center;
     padding: 16px;
-    background: #fafafa;
+    background: var(--hover-bg-color);
     border-radius: 4px;
     border: 1px dashed #d9d9d9;
     cursor: pointer;
@@ -863,7 +863,7 @@ onMounted(() => {
 
     &:hover {
       border-color: #1890ff;
-      background: #f5f7fa;
+      background: var(--surface-bg-color);
 
       .icon-btn {
         color: #1890ff;

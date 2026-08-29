@@ -733,7 +733,7 @@ watch(() => props.taskId, () => {
 
 .task-comment {
   padding: 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   word-wrap: break-word;
   word-break: break-all;
@@ -755,7 +755,7 @@ watch(() => props.taskId, () => {
 }
 
 .user-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .user-item.selectable {
@@ -798,7 +798,7 @@ watch(() => props.taskId, () => {
   align-items: center;
   gap: 8px;
   padding: 8px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 4px;
   color: #1890ff;
   text-decoration: none;

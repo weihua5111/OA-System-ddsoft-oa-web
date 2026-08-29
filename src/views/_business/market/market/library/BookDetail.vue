@@ -590,12 +590,12 @@ const formatRating = (rating?: number) => {
 <style scoped>
 .book-detail {
   min-height: 100vh;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   padding-bottom: 40px;
 }
 
 .breadcrumb-wrapper {
-  background: #fff;
+  background: var(--container-bg-color);
 }
 
 .breadcrumb-container {
@@ -709,7 +709,7 @@ const formatRating = (rating?: number) => {
   display: flex;
   gap: 32px;
   padding: 20px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 12px;
   margin-bottom: 24px;
 }
@@ -796,7 +796,7 @@ const formatRating = (rating?: number) => {
   align-items: center;
   gap: 16px;
   padding: 14px 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 10px;
   cursor: pointer;
   transition: all 0.3s;
@@ -1011,7 +1011,7 @@ const formatRating = (rating?: number) => {
 }
 
 .share-item:hover {
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
 }
 
 .share-icon {

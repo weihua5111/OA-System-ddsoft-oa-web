@@ -376,7 +376,7 @@ onMounted(() => {
   display: flex;
   gap: 16px;
   padding: 16px;
-  background: #fff;
+  background: var(--container-bg-color);
   border: 1px solid #f0f0f0;
   border-radius: 8px;
   cursor: pointer;

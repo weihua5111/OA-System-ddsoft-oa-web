@@ -783,7 +783,7 @@ onMounted(() => {
     align-items: center;
     gap: 12px;
     padding: 12px 16px;
-    background: #fafafa;
+    background: var(--hover-bg-color);
     border-radius: 8px;
     cursor: pointer;
     transition: all 0.2s ease;
@@ -843,7 +843,7 @@ onMounted(() => {
 }
 
 .user-card {
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 12px;
   padding: 20px;
   cursor: pointer;

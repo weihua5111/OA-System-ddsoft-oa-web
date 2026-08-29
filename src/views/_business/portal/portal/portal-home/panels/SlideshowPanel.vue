@@ -168,7 +168,7 @@ onMounted(() => {
   flex: 1;
   display: flex;
   flex-direction: column;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 12px;
   overflow: hidden;
   cursor: pointer;

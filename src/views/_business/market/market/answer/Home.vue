@@ -583,7 +583,7 @@ const handlePublishSuccess = () => {
 
 .search-card {
   border-radius: 12px;
-  background: #fff;
+  background: var(--container-bg-color);
 }
 
 .category-section {
@@ -592,7 +592,7 @@ const handlePublishSuccess = () => {
 
 .category-card {
   border-radius: 12px;
-  background: #fff;
+  background: var(--container-bg-color);
 }
 
 .category-tabs {
@@ -637,7 +637,7 @@ const handlePublishSuccess = () => {
 .expert-card,
 .quick-card {
   border-radius: 12px;
-  background: #fff;
+  background: var(--container-bg-color);
   margin-bottom: 16px;
 }
 

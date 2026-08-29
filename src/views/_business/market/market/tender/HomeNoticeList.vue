@@ -122,7 +122,7 @@ onMounted(() => {
 
 <style scoped>
 .home-notice-list {
-  background: #ffffff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   padding: 20px;
 }

@@ -288,7 +288,7 @@ defineExpose({
   transition: background-color 0.2s;
 
   &:hover {
-    background-color: #f5f5f5;
+    background-color: var(--hover-bg-color);
   }
 }
 

@@ -892,7 +892,7 @@ watch([searchKeyword, searchMonth, searchStatus], () => {
 }
 
 .detail-summary {
-  background: #f7f8fa;
+  background: var(--surface-bg-color);
   border-radius: 8px;
   padding: 16px;
   margin-bottom: 16px;

@@ -348,7 +348,7 @@ watch(searchValue, (val) => {
 }
 
 .user-item:hover:not(.is-disabled) {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .user-item.is-selected {
@@ -421,7 +421,7 @@ watch(searchValue, (val) => {
 }
 
 .selected-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .selected-name {

@@ -171,7 +171,7 @@ onMounted(() => {
 <style scoped lang="scss">
 .office-preview-container {
   width: 100%;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   overflow: hidden;
   position: relative;

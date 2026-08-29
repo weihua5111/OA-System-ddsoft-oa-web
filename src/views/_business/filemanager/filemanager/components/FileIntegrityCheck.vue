@@ -1055,7 +1055,7 @@ function downloadFile() {
         justify-content: space-between;
         align-items: center;
         padding: 12px 16px;
-        background: #fafafa;
+        background: var(--hover-bg-color);
         border-bottom: 1px solid #f0f0f0;
         font-weight: 500;
       }

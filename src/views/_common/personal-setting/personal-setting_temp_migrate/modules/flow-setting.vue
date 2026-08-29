@@ -813,6 +813,6 @@ onMounted(() => {
   border-radius: 8px;
 }
 .bg-gray-50 {
-  background-color: #fafafa;
+  background-color: var(--hover-bg-color);
 }
 </style>

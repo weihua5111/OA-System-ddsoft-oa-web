@@ -276,7 +276,7 @@ export default {
 .heng-line {
   width: 100%;
   height: 2px;
-  background-color: #e8e8e8;
+  background-color: var(--hover-bg-color);
   display: block;
 }
 
@@ -286,7 +286,7 @@ export default {
 }
 
 th {
-  background: #fff;
+  background: var(--container-bg-color);
   height: 40px;
   line-height: 40px;
   text-align: center;
@@ -295,7 +295,7 @@ th {
 }
 
 td {
-  background: #fff;
+  background: var(--container-bg-color);
   padding: 8px;
   text-align: center;
 }
@@ -376,9 +376,9 @@ td {
 .status-danger { color: #f56c6c; }
 .status-success { color: #67c23a; }
 
-.leve-0 { background: #fafafa; font-weight: 600; }
-.leve-1 { background: #f5f5f5; }
-.leve-2 { background: #fff; }
+.leve-0 { background: var(--hover-bg-color); font-weight: 600; }
+.leve-1 { background: var(--hover-bg-color); }
+.leve-2 { background: var(--container-bg-color); }
 
 .other-node {
   margin-left: 24px;
@@ -393,7 +393,7 @@ td {
   position: absolute;
   width: 1px;
   height: 40px;
-  background-color: #e8e8e8;
+  background-color: var(--hover-bg-color);
   border: none;
   left: -12px;
   top: -20px;
@@ -405,7 +405,7 @@ td {
   position: absolute;
   left: -11px;
   right: auto;
-  background-color: #e8e8e8;
+  background-color: var(--hover-bg-color);
   height: 1px;
   top: 19px;
   width: 16px;

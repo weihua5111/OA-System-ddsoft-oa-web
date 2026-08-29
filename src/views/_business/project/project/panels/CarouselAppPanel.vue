@@ -78,7 +78,7 @@ function handleRefresh() {
   align-items: center;
   gap: 8px;
   padding: 16px 8px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.2s;

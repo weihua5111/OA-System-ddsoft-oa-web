@@ -107,7 +107,7 @@ function getImageUrl(url: string) {
   transition: transform 0.2s, box-shadow 0.2s;
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: var(--container-bg-color);
   height: 100%;
 }
 
@@ -120,7 +120,7 @@ function getImageUrl(url: string) {
   width: 100%;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   flex-shrink: 0;
 }
 
@@ -131,7 +131,7 @@ function getImageUrl(url: string) {
 
 .text-content {
   padding: 12px;
-  background: #fff;
+  background: var(--container-bg-color);
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -155,7 +155,7 @@ function getImageUrl(url: string) {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   color: #909399;
   font-size: 14px;
 }

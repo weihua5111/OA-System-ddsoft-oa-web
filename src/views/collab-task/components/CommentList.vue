@@ -120,7 +120,7 @@ function mention(name: string) {
 }
 .comment-item.reply {
   margin-left: 24px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 6px;
 }
 .comment-head {

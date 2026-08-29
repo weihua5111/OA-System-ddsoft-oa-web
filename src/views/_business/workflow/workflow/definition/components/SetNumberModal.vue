@@ -548,7 +548,7 @@ watch(() => props.visible, (newVal) => {
 .expression-helper {
   width: 100%;
   padding: 12px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 4px;
 }
 
@@ -586,7 +586,7 @@ watch(() => props.visible, (newVal) => {
 .example-content {
   margin-top: 8px;
   padding: 8px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 4px;
   color: #666;
 }

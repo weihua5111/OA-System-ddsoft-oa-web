@@ -611,7 +611,7 @@ const getFileIconColor = (fileName: string) => {
   padding: 40px 20px;
   border: 2px dashed #dcdfe6;
   border-radius: 8px;
-  background-color: #fafafa;
+  background-color: var(--hover-bg-color);
   cursor: pointer;
   transition: all 0.3s ease;
 
@@ -658,10 +658,10 @@ const getFileIconColor = (fileName: string) => {
   border: 1px solid #ebeef5;
   border-radius: 4px;
   margin-bottom: 8px;
-  background-color: #fff;
+  background-color: var(--container-bg-color);
 
   &:hover {
-    background-color: #f5f7fa;
+    background-color: var(--surface-bg-color);
   }
 
   .item-info {

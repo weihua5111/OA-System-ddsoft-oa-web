@@ -485,7 +485,7 @@ const goToDetail = (id: string | number) => {
 }
 
 .stat-card {
-  background: #ffffff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   padding: 24px;
   display: flex;

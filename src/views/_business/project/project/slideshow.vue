@@ -215,7 +215,7 @@ onBeforeUnmount(() => {
 }
 
 .indicator.active {
-  background: #fff;
+  background: var(--container-bg-color);
   transform: scale(1.2);
 }
 </style>

@@ -300,7 +300,7 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   margin-bottom: 12px;
   padding: 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 
@@ -326,7 +326,7 @@ onBeforeUnmount(() => {
   gap: 6px;
   margin-bottom: 12px;
   padding: 8px 12px;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   border-radius: 8px;
   flex-wrap: wrap;
 }

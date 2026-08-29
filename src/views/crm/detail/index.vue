@@ -597,14 +597,14 @@ loadCustomerDetail();
 <style scoped>
 .customer-details-page {
   padding: 16px;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   min-height: 100%;
 }
 
 .no-customer {
   padding: 100px;
   text-align: center;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
 }
 
@@ -679,7 +679,7 @@ loadCustomerDetail();
 
 .info-item {
   padding: 8px 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 6px;
 }
 
@@ -829,7 +829,7 @@ loadCustomerDetail();
 
 .followup-item {
   padding: 10px 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 6px;
 }
 

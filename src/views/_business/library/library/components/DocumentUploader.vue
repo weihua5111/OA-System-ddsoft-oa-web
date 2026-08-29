@@ -449,7 +449,7 @@ defineExpose({
   text-align: center;
   cursor: pointer;
   transition: all 0.3s;
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 
 .drop-zone:hover {
@@ -503,7 +503,7 @@ defineExpose({
   align-items: center;
   gap: 12px;
   padding: 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   transition: all 0.3s;
 }

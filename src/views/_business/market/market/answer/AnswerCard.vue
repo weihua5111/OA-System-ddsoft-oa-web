@@ -197,7 +197,7 @@ const handleAccept = () => {
 
 <style scoped>
 .answer-card {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   padding: 20px;
   margin-bottom: 16px;
@@ -263,7 +263,7 @@ const handleAccept = () => {
 }
 
 .answer-content :deep(pre) {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   padding: 12px;
   border-radius: 6px;
   overflow-x: auto;
@@ -302,7 +302,7 @@ const handleAccept = () => {
 }
 
 .action-item:hover {
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   color: #667eea;
 }
 

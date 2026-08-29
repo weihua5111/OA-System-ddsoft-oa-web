@@ -119,7 +119,7 @@ defineExpose({ open });
         <NButton v-else @click="showPublish = false">取消</NButton>
       </div>
 
-      <div v-if="showPublish" style="padding: 12px; background: #f5f5f5; border-radius: 4px">
+      <div v-if="showPublish" style="padding: 12px; background: var(--hover-bg-color); border-radius: 4px">
         <NInput
           v-model:value="newContent"
           type="textarea"
@@ -138,7 +138,7 @@ defineExpose({ open });
           <div
             v-for="item in announcements"
             :key="item.id"
-            style="padding: 12px; background: #fff; border: 1px solid #e8e8e8; border-radius: 4px"
+            style="padding: 12px; background: var(--container-bg-color); border: 1px solid #e8e8e8; border-radius: 4px"
           >
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px">
               <span style="font-size: 12px; color: #999">{{ item.publisherName }} · {{ formatTime(item.publishTime) }}</span>

@@ -551,7 +551,7 @@ onMounted(() => {
 .search-form {
   margin-bottom: 16px;
   padding: 16px;
-  background: #f7f8fa;
+  background: var(--surface-bg-color);
   border-radius: 8px;
 }
 
@@ -572,7 +572,7 @@ onMounted(() => {
   gap: 24px;
   margin-top: 16px;
   padding: 12px 16px;
-  background: #f7f8fa;
+  background: var(--surface-bg-color);
   border-radius: 8px;
   font-size: 12px;
   color: #86909c;
@@ -598,11 +598,11 @@ onMounted(() => {
 }
 
 :deep(.carousel-row:hover) {
-  background-color: #f7f8fa;
+  background-color: var(--surface-bg-color);
 }
 
 :deep(.n-data-table-th) {
-  background: #fafafa !important;
+  background: var(--hover-bg-color) !important;
 }
 
 :deep(.n-data-table-td) {

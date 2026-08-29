@@ -231,7 +231,7 @@ onUnmounted(() => {
 .banner-container {
   display: flex;
   gap: 16px;
-  background: #ffffff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   padding: 20px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
@@ -265,7 +265,7 @@ onUnmounted(() => {
 }
 
 .carousel-area {
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 10px;
   padding: 16px 0 16px;
 }
@@ -503,7 +503,7 @@ onUnmounted(() => {
 
 .ad-banner {
   height: 80px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   display: flex;
   flex-direction: column;

@@ -300,7 +300,7 @@ const formatPercent = (value: number) => {
 <style scoped lang="scss">
 .ppt-preview-container {
   width: 100%;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   overflow: hidden;
   position: relative;
@@ -340,7 +340,7 @@ const formatPercent = (value: number) => {
 .ppt-content {
   flex: 1;
   overflow: auto;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .ppt-iframe {

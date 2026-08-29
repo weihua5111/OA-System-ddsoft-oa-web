@@ -150,13 +150,13 @@ function handleKickOut() {
   align-items: flex-start;
   gap: 16px;
   padding: 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 12px;
   border: 1px solid #f0f0f0;
   transition: all 0.3s ease;
 
   &:hover {
-    background: #f5f7fa;
+    background: var(--surface-bg-color);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
   }
 

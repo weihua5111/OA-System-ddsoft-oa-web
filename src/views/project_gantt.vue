@@ -533,7 +533,7 @@ onMounted(() => {
 .project-gantt-page {
   padding: 16px;
   min-height: calc(100vh - 120px);
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
 }
 
 .page-header {
@@ -650,7 +650,7 @@ onMounted(() => {
 .table-header,
 .chart-header {
   display: flex;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   border-bottom: 1px solid #e8e8e8;
   position: sticky;
   top: 0;
@@ -667,7 +667,7 @@ onMounted(() => {
 }
 
 .header-cell.is-weekend {
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 
 .task-name-col {
@@ -705,7 +705,7 @@ onMounted(() => {
 }
 
 .table-row.is-parent {
-  background: #fafafa;
+  background: var(--hover-bg-color);
   font-weight: 600;
 }
 
@@ -745,7 +745,7 @@ onMounted(() => {
 }
 
 .chart-row.is-parent {
-  background: #fafafa;
+  background: var(--hover-bg-color);
   min-height: 44px;
 }
 

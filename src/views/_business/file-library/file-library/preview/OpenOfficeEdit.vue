@@ -270,7 +270,7 @@ watch(
   height: 100%;
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: var(--container-bg-color);
 }
 
 .toolbar {
@@ -278,7 +278,7 @@ watch(
   justify-content: space-between;
   align-items: center;
   padding: 8px 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-bottom: 1px solid #e8e8e8;
 
   .edit-mode-indicator {
@@ -316,7 +316,7 @@ watch(
   left: 0;
   width: 100%;
   height: 100%;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   display: flex;
   justify-content: center;
   align-items: center;

@@ -340,7 +340,7 @@ onMounted(() => {
 
 .stat-card {
   padding: 20px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   text-align: center;
 }
@@ -361,7 +361,7 @@ onMounted(() => {
 }
 
 .project-card {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   overflow: hidden;
   cursor: pointer;
@@ -432,7 +432,7 @@ onMounted(() => {
   align-items: center;
   gap: 8px;
   padding: 20px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.2s;

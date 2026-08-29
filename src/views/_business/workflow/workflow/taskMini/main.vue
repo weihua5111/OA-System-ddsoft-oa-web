@@ -750,7 +750,7 @@ function handleRefresh() {
 }
 
 .data-preview {
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   padding: 12px;
   margin-bottom: 12px;

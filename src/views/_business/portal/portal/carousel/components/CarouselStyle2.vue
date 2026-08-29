@@ -106,7 +106,7 @@ function getImageUrl(url: string) {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   aspect-ratio: 16 / 10;
 }
 
@@ -145,7 +145,7 @@ function getImageUrl(url: string) {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   color: #909399;
   font-size: 14px;
 }

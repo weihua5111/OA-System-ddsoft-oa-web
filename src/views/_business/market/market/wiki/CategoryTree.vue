@@ -127,7 +127,7 @@ const handleExpand = (keys: string[]) => {
 }
 
 :deep(.n-tree-node-content:hover) {
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
 }
 
 :deep(.n-tree-node--selected .n-tree-node-content) {

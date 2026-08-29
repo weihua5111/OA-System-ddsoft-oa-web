@@ -148,7 +148,7 @@ watch(
 <style scoped>
 .message-preview {
   padding: 12px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   margin-bottom: 16px;
 }
@@ -194,7 +194,7 @@ watch(
 }
 
 .read-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .user-avatar {

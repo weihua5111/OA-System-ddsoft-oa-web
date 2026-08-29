@@ -178,7 +178,7 @@ function handleDblClick(file: FileItem) {
     border: 2px solid transparent;
     
     &:hover {
-      background: #f5f5f5;
+      background: var(--hover-bg-color);
     }
     
     &.is-selected {

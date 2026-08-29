@@ -922,12 +922,12 @@ onMounted(async () => {
 }
 
 :deep(.n-data-table-th) {
-  background: #fafafa;
+  background: var(--hover-bg-color);
   font-weight: 600;
 }
 
 :deep(.n-data-table-tr:hover) {
-  background: #f5f5f5 !important;
+  background: var(--hover-bg-color) !important;
 }
 
 /* 响应式 */

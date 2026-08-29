@@ -1470,7 +1470,7 @@ onMounted(async () => {
 }
 
 .editor-card {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   padding: 24px 32px;
 }

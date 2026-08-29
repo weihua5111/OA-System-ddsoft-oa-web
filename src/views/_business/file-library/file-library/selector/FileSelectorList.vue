@@ -294,7 +294,7 @@ onMounted(() => {
   font-weight: 500;
   color: #666;
   font-size: 13px;
-  background-color: #fafafa;
+  background-color: var(--hover-bg-color);
   position: sticky;
   top: 0;
   z-index: 1;

@@ -229,7 +229,7 @@ const displayedTotal = computed(() => displayedList.value.length);
 
   width: 100%;
   padding: 24px 28px;
-  background: #fff;
+  background: var(--container-bg-color);
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
@@ -290,7 +290,7 @@ const displayedTotal = computed(() => displayedList.value.length);
   color: #6b7280;
 }
 .search-bar:focus-within {
-  background: #fff;
+  background: var(--container-bg-color);
   /* 20260812-主题色联动：搜索聚焦 2px 浅蓝 outline + 文字 蓝 → 主题派生 18% 软底 + 主题色 */
   box-shadow: var(--tr-soft-18-fb);                         /* fb 兜底 */
   box-shadow: 0 0 0 2px var(--tr-soft-18);                 /* 覆盖层：透明主题色 */
@@ -323,7 +323,7 @@ const displayedTotal = computed(() => displayedList.value.length);
 .card {
   border-radius: 12px;
   overflow: hidden;
-  background: #fff;
+  background: var(--container-bg-color);
   box-shadow: 0 1px 6px rgba(0, 0, 0, 0.06);
   transition: all 0.22s ease;
   cursor: pointer;
@@ -447,7 +447,7 @@ const displayedTotal = computed(() => displayedList.value.length);
 .page-number {
   padding: 6px 14px;
   border-radius: 6px;
-  background: #fff;
+  background: var(--container-bg-color);
   border: 1px solid #e5e7eb;
   cursor: pointer;
   font-size: 13px;

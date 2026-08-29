@@ -320,7 +320,7 @@ const handleBack = () => {
 
 .form-card {
   border-radius: 12px;
-  background: #fff;
+  background: var(--container-bg-color);
 }
 
 .rich-editor {

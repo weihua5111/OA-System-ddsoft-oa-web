@@ -498,7 +498,7 @@ watch(() => props.visible, (val) => {
   border-radius: 6px;
   cursor: pointer;
   transition: all 0.2s;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .selector-item:hover {

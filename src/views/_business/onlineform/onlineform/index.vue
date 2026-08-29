@@ -784,7 +784,7 @@ onMounted(() => {
 .search-bar {
   margin-bottom: 16px;
   padding: 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 4px;
 }
 

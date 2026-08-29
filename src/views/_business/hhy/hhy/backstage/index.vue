@@ -477,7 +477,7 @@ onMounted(async () => {
 
 .left-menu {
   width: 220px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-right: 1px solid #e8ecf0;
   padding: 16px 0;
 }
@@ -501,7 +501,7 @@ onMounted(async () => {
 }
 
 .tab-content {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   padding: 20px;
   min-height: 100%;
@@ -541,7 +541,7 @@ onMounted(async () => {
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   color: #666;
 }
@@ -557,7 +557,7 @@ onMounted(async () => {
 
 .review-content {
   padding: 12px;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   border-radius: 8px;
   color: #666;
 }

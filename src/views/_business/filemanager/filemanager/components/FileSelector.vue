@@ -461,7 +461,7 @@ watch(dialogVisible, (val) => {
 
 .path-nav {
   padding: 10px;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   border-radius: 4px;
   margin-bottom: 15px;
   cursor: pointer;
@@ -497,7 +497,7 @@ watch(dialogVisible, (val) => {
 }
 
 .file-grid-item:hover {
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
 }
 
 .file-grid-item.selected {

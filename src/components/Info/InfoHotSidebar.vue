@@ -81,7 +81,7 @@ function rankClass(index: number) {
 }
 
 .hot-item:hover {
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 
 .hot-rank {

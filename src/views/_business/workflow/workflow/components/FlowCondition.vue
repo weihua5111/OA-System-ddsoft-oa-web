@@ -493,7 +493,7 @@ function showSecondValue(operator: string): boolean {
 
 <style scoped>
 .flow-condition {
-  background: #fff;
+  background: var(--container-bg-color);
 }
 
 .condition-container {
@@ -503,7 +503,7 @@ function showSecondValue(operator: string): boolean {
 .condition-group {
   margin-bottom: 16px;
   padding: 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 
@@ -511,7 +511,7 @@ function showSecondValue(operator: string): boolean {
   position: relative;
   padding: 12px;
   margin-bottom: 8px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 6px;
   border: 1px solid #e8e8e8;
 }

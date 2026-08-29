@@ -204,7 +204,7 @@ onBeforeUnmount(() => {
 .checkin-btn {
   width: 120px;
   padding: 24px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 16px;
   cursor: pointer;
   transition: all 0.3s;
@@ -243,7 +243,7 @@ onBeforeUnmount(() => {
 .status-section {
   flex: 1;
   padding: 24px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 12px;
 }
 

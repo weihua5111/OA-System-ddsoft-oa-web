@@ -111,7 +111,7 @@ function handleClose() {
 <style scoped lang="scss">
 .progress-info {
   padding: 12px 16px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 

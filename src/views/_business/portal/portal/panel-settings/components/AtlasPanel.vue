@@ -153,7 +153,7 @@ onMounted(() => {
 
 .style-preview {
   padding: 12px;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   border-radius: 8px;
 }
 
@@ -174,7 +174,7 @@ onMounted(() => {
   align-items: center;
   gap: 8px;
   padding: 12px 16px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   cursor: pointer;
   border: 2px solid transparent;

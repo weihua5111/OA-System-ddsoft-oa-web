@@ -346,7 +346,7 @@ onMounted(() => {
 
   .preview-header {
     flex-shrink: 0;
-    background: #fff;
+    background: var(--container-bg-color);
     
     .header-content {
       display: flex;
@@ -381,7 +381,7 @@ onMounted(() => {
       width: 100%;
       height: 100%;
       padding: 20px;
-      background: #fff;
+      background: var(--container-bg-color);
       overflow: auto;
       
       pre {

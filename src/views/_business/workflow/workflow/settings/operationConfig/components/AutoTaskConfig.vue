@@ -314,7 +314,7 @@ watch(config, () => {
     align-items: center;
     gap: 8px;
     padding: 16px;
-    background: #f5f7fa;
+    background: var(--surface-bg-color);
     border-radius: 6px;
     color: #666;
     font-size: 14px;

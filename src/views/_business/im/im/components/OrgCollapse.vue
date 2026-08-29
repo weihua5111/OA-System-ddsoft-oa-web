@@ -630,7 +630,7 @@ onMounted(() => {
 }
 
 .user-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .user-item.is-disabled {

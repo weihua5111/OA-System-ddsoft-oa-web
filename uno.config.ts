@@ -268,8 +268,28 @@ export default defineConfig<Theme>({
       'icon-xl': '2rem'
     }
   },
+  // macOS layered shadows — the 0.5px hairline spread gives edges definition
+  // without a visible border. This is the signature of the Apple look.
+  rules: [
+    ['mac-shadow-card', { 'box-shadow': '0 0 0 0.5px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.06)' }],
+    ['mac-shadow-pop', { 'box-shadow': '0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 4px 16px rgba(0, 0, 0, 0.1)' }],
+    [
+      'mac-shadow-window',
+      {
+        'box-shadow':
+          '0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 2px 8px rgba(0, 0, 0, 0.08), 0 8px 30px rgba(0, 0, 0, 0.14), 0 24px 60px rgba(0, 0, 0, 0.08)'
+      }
+    ]
+  ],
   shortcuts: {
-    'card-wrapper': 'rd-8px shadow-sm'
+    // Upgraded from `rd-8px shadow-sm` — same radius, layered macOS shadow
+    'card-wrapper': 'rd-8px mac-shadow-card',
+    // Vibrancy for sidebars / toolbars / floating panels (pair with a translucent bg)
+    'mac-vibrancy': 'backdrop-blur-20 backdrop-saturate-180',
+    // Floating panel: window radius + vibrancy + heavy layered shadow
+    'mac-panel': 'rd-12px mac-vibrancy mac-shadow-window',
+    // <kbd> hint box for shortcut display
+    'mac-kbd': 'inline-flex items-center rounded-4px px-6px py-2px text-11px'
   },
   transformers: [transformerDirectives(), transformerVariantGroup()],
   presets: [

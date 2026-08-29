@@ -720,7 +720,7 @@ const formatScale = (value: number) => {
 
 .preview-container {
   padding: 16px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 </style>

@@ -372,7 +372,7 @@ onMounted(async () => {
 
 .conversation-list {
   width: 280px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-right: 1px solid #e8ecf0;
   display: flex;
   flex-direction: column;
@@ -399,7 +399,7 @@ onMounted(async () => {
 }
 
 .conversation-item:hover {
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
 }
 
 .conversation-item.active {
@@ -452,7 +452,7 @@ onMounted(async () => {
   flex: 1;
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: var(--container-bg-color);
 }
 
 .chat-header {
@@ -528,7 +528,7 @@ onMounted(async () => {
 }
 
 .other .message-bubble {
-  background: #f0f2f5;
+  background: var(--surface-bg-color);
   color: #333;
   border-bottom-left-radius: 4px;
 }

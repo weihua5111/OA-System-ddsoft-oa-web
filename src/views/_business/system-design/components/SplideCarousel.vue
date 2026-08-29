@@ -196,7 +196,7 @@ defineExpose({
 .splide-carousel {
   position: relative;
   overflow: hidden;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .splide {
@@ -246,7 +246,7 @@ defineExpose({
   transition: all 0.3s;
 
   &:hover {
-    background: rgba(255, 255, 255, 1);
+    background: var(--container-bg-color);
     transform: scale(1.1);
   }
 }

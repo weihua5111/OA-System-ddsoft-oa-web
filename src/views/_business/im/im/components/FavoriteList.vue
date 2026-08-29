@@ -226,7 +226,7 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: #fff;
+  background: var(--container-bg-color);
 }
 
 /* 搜索框 */
@@ -240,7 +240,7 @@ onMounted(async () => {
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   border-radius: 8px;
 }
 
@@ -298,7 +298,7 @@ onMounted(async () => {
 }
 
 .favorite-item:hover {
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 
 .favorite-item:last-child {
@@ -388,6 +388,6 @@ onMounted(async () => {
   font-size: 12px;
   color: #999;
   text-align: center;
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 </style>

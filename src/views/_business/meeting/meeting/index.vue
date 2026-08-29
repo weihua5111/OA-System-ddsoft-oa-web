@@ -653,7 +653,7 @@ onMounted(async () => {
             :collapsed-width="64"
             collapse-mode="width"
             bordered
-            style="background: #fff; border-radius: 8px;"
+            style="background: var(--container-bg-color); border-radius: 8px;"
           >
             <NMenu
               :collapsed-width="64"
@@ -663,7 +663,7 @@ onMounted(async () => {
               @update:value="handleCalendarMenuSelect"
             />
           </NLayoutSider>
-          <NLayoutContent style="padding-left: 16px; background: #fff; border-radius: 8px;">
+          <NLayoutContent style="padding-left: 16px; background: var(--container-bg-color); border-radius: 8px;">
             <CalendarView
               :events="getCalendarEvents()"
               @event-click="handleCalendarEventClick"

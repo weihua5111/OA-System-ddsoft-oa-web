@@ -162,7 +162,7 @@ onMounted(async () => {
 }
 
 .article-panel {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   padding: 20px;
 }

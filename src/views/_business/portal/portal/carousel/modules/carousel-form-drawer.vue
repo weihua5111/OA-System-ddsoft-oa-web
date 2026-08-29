@@ -470,7 +470,7 @@ function handleClose() {
   align-items: flex-start;
   gap: 12px;
   padding: 12px;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   border-radius: 6px;
   margin-bottom: 8px;
 }
@@ -485,7 +485,7 @@ function handleClose() {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #fff;
+  background: var(--container-bg-color);
   border: 1px dashed #dcdfe6;
   border-radius: 4px;
   color: #c0c4cc;
@@ -504,7 +504,7 @@ function handleClose() {
   text-align: center;
   color: #909399;
   font-size: 14px;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   border-radius: 6px;
 }
 </style>

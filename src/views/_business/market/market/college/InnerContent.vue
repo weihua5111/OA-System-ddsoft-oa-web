@@ -283,7 +283,7 @@ onMounted(() => {
 <style scoped>
 .inner-content {
   min-height: 100vh;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   padding-bottom: 40px;
 }
 
@@ -376,7 +376,7 @@ onMounted(() => {
   gap: 16px;
   margin-bottom: 20px;
   padding: 16px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 
@@ -392,7 +392,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
 }
 
@@ -418,7 +418,7 @@ onMounted(() => {
   gap: 12px;
   margin-bottom: 20px;
   padding: 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 

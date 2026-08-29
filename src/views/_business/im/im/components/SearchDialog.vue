@@ -671,7 +671,7 @@ watch(searchType, () => {
   width: 40px;
   height: 40px;
   border-radius: 4px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -756,7 +756,7 @@ watch(searchType, () => {
   gap: 8px;
   font-size: 13px;
   color: #666;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   padding: 8px 12px;
   border-radius: 4px;
 }
@@ -823,7 +823,7 @@ watch(searchType, () => {
   font-size: 12px;
   color: #999;
   padding: 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 </style>

@@ -478,7 +478,7 @@ function handleDownloadErrorReport() {
 }
 
 .tips {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   padding: 16px;
   border-radius: 6px;
 }
@@ -539,7 +539,7 @@ function handleDownloadErrorReport() {
   align-items: center;
   gap: 12px;
   padding: 16px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 6px;
   margin-top: 16px;
 }

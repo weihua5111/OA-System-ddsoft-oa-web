@@ -957,7 +957,7 @@ function handleResize() {
           </n-layout-sider>
           
           <n-layout-content 
-            style="margin-left: 16px; background: #fff; border-radius: 12px; padding: 16px;"
+            style="margin-left: 16px; background: var(--container-bg-color); border-radius: 12px; padding: 16px;"
           >
             <div class="calendar-toolbar">
               <n-radio-group :value="calendarView" @update:value="handleCalendarViewChange">
@@ -1053,7 +1053,7 @@ function handleResize() {
   justify-content: space-between;
   align-items: center;
   padding: 16px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   margin-top: 16px;
 }

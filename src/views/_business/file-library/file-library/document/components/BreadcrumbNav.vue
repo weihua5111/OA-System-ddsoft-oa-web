@@ -65,7 +65,7 @@ function handleNavigate(item: PathCrumbItem) {
 <style scoped lang="scss">
 .breadcrumb-nav {
   padding: 12px 16px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
 
   .nav-item {

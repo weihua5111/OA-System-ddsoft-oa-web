@@ -508,7 +508,7 @@ onUnmounted(() => {
 
 .deadlock-explanation {
   padding: 12px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 4px;
 }
 

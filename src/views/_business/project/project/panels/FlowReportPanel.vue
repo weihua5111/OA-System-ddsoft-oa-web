@@ -646,7 +646,7 @@ import { nextTick, onUnmounted } from 'vue';
   align-items: center;
   padding: 16px;
   border-radius: 8px;
-  background: #fff;
+  background: var(--container-bg-color);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
   transition: all 0.3s;
 }
@@ -710,7 +710,7 @@ import { nextTick, onUnmounted } from 'vue';
 }
 
 .chart-card {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   padding: 16px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
@@ -739,7 +739,7 @@ import { nextTick, onUnmounted } from 'vue';
 
 /* 详细数据 */
 .detail-section {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   padding: 16px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
@@ -764,7 +764,7 @@ import { nextTick, onUnmounted } from 'vue';
   display: flex;
   align-items: center;
   padding: 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   transition: all 0.2s;
 }
@@ -802,7 +802,7 @@ import { nextTick, onUnmounted } from 'vue';
 
 .rank-4,
 .rank-5 {
-  background: #e8e8e8;
+  background: var(--hover-bg-color);
   color: #666;
 }
 

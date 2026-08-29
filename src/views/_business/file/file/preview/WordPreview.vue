@@ -283,7 +283,7 @@ onUnmounted(() => {
 <style scoped lang="scss">
 .word-preview-container {
   width: 100%;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   overflow: hidden;
   position: relative;
@@ -296,7 +296,7 @@ onUnmounted(() => {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-bottom: 1px solid #f0f0f0;
 
   .toolbar-left {

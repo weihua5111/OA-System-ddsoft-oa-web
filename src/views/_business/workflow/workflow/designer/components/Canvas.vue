@@ -524,7 +524,7 @@ defineExpose({
   position: relative;
   width: 100%;
   height: 100%;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   overflow: hidden;
 }
 
@@ -563,7 +563,7 @@ defineExpose({
   left: 16px;
   width: 200px;
   height: 150px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
   overflow: hidden;
@@ -574,7 +574,7 @@ defineExpose({
   padding: 6px 10px;
   font-size: 12px;
   color: #909399;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   border-bottom: 1px solid #ebeef5;
 }
 
@@ -684,7 +684,7 @@ defineExpose({
 
 /* 自定义 Palette 样式 */
 .djs-palette {
-  background: #ffffff !important;
+  background: var(--container-bg-color) !important;
   border: 1px solid #e8e8e8 !important;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08) !important;
   border-radius: 8px !important;
@@ -700,7 +700,7 @@ defineExpose({
 
 /* 自定义 ContextPad 样式 */
 .djs-context-pad {
-  background: #ffffff !important;
+  background: var(--container-bg-color) !important;
   border: 1px solid #e8e8e8 !important;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12) !important;
   border-radius: 8px !important;
@@ -713,7 +713,7 @@ defineExpose({
 }
 
 .djs-context-pad .entry:hover {
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
 }
 
 /* 确保连接线可见 */
@@ -802,10 +802,10 @@ svg defs marker path {
 
 /* 小地图样式覆盖 */
 .bpmn-js-minimap {
-  background: #fafafa !important;
+  background: var(--hover-bg-color) !important;
 }
 
 .bpmn-js-minimap .minimap-svg {
-  background: #fafafa !important;
+  background: var(--hover-bg-color) !important;
 }
 </style>

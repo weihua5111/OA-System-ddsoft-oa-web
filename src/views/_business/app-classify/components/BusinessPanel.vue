@@ -339,7 +339,7 @@ onMounted(() => {
 
 <style scoped>
 .business-panel {
-  background: #fff;
+  background: var(--container-bg-color);
 }
 
 .panel-header {

@@ -477,7 +477,7 @@ onMounted(() => {
 
 .stat-card {
   padding: 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 12px;
   cursor: pointer;
   transition: all 0.2s;
@@ -592,7 +592,7 @@ onMounted(() => {
 /* 待办区域 */
 .pending-section {
   padding: 12px;
-  background: #fff;
+  background: var(--container-bg-color);
   border: 1px solid #f0f0f0;
   border-radius: 12px;
 }
@@ -632,7 +632,7 @@ onMounted(() => {
   align-items: center;
   justify-content: space-between;
   padding: 10px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.2s;

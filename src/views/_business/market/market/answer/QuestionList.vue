@@ -243,7 +243,7 @@ const goToDetail = (id: string | number) => {
 .sort-card,
 .list-card {
   border-radius: 12px;
-  background: #fff;
+  background: var(--container-bg-color);
 }
 
 .filter-label {
@@ -270,7 +270,7 @@ const goToDetail = (id: string | number) => {
 }
 
 .sort-tab:hover {
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   color: #667eea;
 }
 

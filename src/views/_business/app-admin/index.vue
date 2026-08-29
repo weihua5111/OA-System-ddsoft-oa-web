@@ -1541,7 +1541,7 @@ onMounted(async () => {
   justify-content: space-between;
   align-items: center;
   padding: 10px 16px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   margin-bottom: 12px;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
@@ -1579,7 +1579,7 @@ onMounted(async () => {
 }
 
 .app-tile:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 /* 编辑/删除图标覆盖层 */
@@ -1628,7 +1628,7 @@ onMounted(async () => {
 
 .legacy-list-wrap {
   padding: 16px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
 }
 
@@ -1726,7 +1726,7 @@ onMounted(async () => {
   border: 1px dashed #d9d9d9;
   border-radius: 4px;
   overflow: hidden;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1924,7 +1924,7 @@ onMounted(async () => {
   height: 160px;
   overflow: hidden;
   margin: -16px -16px 12px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .shelves {

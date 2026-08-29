@@ -542,7 +542,7 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   padding: 12px 16px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-bottom: 1px solid #e0e0e0;
 }
 
@@ -555,7 +555,7 @@ onMounted(() => {
 .component-palette {
   width: 220px;
   border-right: 1px solid #e0e0e0;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   overflow-y: auto;
 }
 
@@ -569,7 +569,7 @@ onMounted(() => {
   gap: 8px;
   padding: 10px 12px;
   margin-bottom: 6px;
-  background: white;
+  background: var(--container-bg-color);
   border: 1px solid #e0e0e0;
   border-radius: 4px;
   cursor: grab;
@@ -604,7 +604,7 @@ onMounted(() => {
 .canvas-content {
   display: grid;
   gap: v-bind('gridGap + "px"');
-  background: white;
+  background: var(--container-bg-color);
   padding: 16px;
   border-radius: 4px;
   min-height: 400px;
@@ -619,7 +619,7 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   min-height: 80px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border: 2px dashed #d0d0d0;
   border-radius: 4px;
   transition: all 0.2s;
@@ -633,7 +633,7 @@ onMounted(() => {
 .canvas-cell.has-component {
   border-style: solid;
   border-color: #18a058;
-  background: white;
+  background: var(--container-bg-color);
   flex-direction: column;
   align-items: stretch;
   justify-content: flex-start;
@@ -661,7 +661,7 @@ onMounted(() => {
 .property-panel {
   width: 300px;
   border-left: 1px solid #e0e0e0;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   overflow-y: auto;
 }
 

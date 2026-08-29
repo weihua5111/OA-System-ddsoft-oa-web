@@ -435,7 +435,7 @@ onMounted(() => {
 }
 
 .quick-entry {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   padding: 16px;
 }
@@ -483,7 +483,7 @@ onMounted(() => {
 }
 
 .ranking-item:hover {
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
 }
 
 .ranking-item.top {
@@ -539,7 +539,7 @@ onMounted(() => {
 }
 
 .my-app-item:hover {
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
 }
 
 .my-app-name {
@@ -561,7 +561,7 @@ onMounted(() => {
 }
 
 .app-card {
-  background: #fff;
+  background: var(--container-bg-color);
   border: 1px solid #f0f0f0;
   border-radius: 12px;
   padding: 16px;

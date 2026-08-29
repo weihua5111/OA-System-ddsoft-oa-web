@@ -249,7 +249,7 @@ onMounted(() => {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   margin-bottom: 16px;
 }
@@ -264,7 +264,7 @@ onMounted(() => {
 .report-sidebar {
   width: 280px;
   flex-shrink: 0;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   padding: 16px;
 }
@@ -288,7 +288,7 @@ onMounted(() => {
 }
 
 .report-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .report-item.active {
@@ -364,7 +364,7 @@ onMounted(() => {
 
 .section-content {
   padding: 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 6px;
   line-height: 1.8;
   color: #333;
@@ -413,7 +413,7 @@ onMounted(() => {
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 4px;
   transition: background 0.2s;
 }

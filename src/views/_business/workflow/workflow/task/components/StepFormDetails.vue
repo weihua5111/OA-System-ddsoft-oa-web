@@ -430,7 +430,7 @@ function formatTime(time?: string): string {
   padding: 16px;
   border: 1px solid #e8e8e8;
   border-radius: 8px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 
 .form-detail {
@@ -467,7 +467,7 @@ function formatTime(time?: string): string {
 }
 
 .version-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .version-item.active {

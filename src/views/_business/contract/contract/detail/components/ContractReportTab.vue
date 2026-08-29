@@ -601,7 +601,7 @@ function handleExportSelect(key: string): void {
 }
 
 .filter-card {
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 
 .filter-item {
@@ -739,7 +739,7 @@ function handleExportSelect(key: string): void {
   transform: translate(-50%, -50%);
   width: 80px;
   height: 80px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 50%;
   display: flex;
   align-items: center;

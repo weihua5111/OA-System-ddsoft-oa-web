@@ -1093,7 +1093,7 @@ function getRiskTagStyle(level: RiskLevel): Record<string, string> {
 .trend-header {
   display: flex;
   padding: 8px 12px;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   border-radius: 4px;
   font-weight: 500;
   color: #666;

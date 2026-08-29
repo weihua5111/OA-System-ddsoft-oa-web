@@ -678,7 +678,7 @@ onMounted(() => {
 }
 
 :deep(.n-data-table-th) {
-  background: #fafafa !important;
+  background: var(--hover-bg-color) !important;
   font-weight: 500;
 }
 

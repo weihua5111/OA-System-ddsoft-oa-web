@@ -313,7 +313,7 @@ const openApp = (app: any) => {
   align-items: center;
   justify-content: space-between;
   padding: 16px 20px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   margin-bottom: 20px;
 }
@@ -389,7 +389,7 @@ const openApp = (app: any) => {
   align-items: center;
   gap: 16px;
   padding: 20px 24px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   cursor: pointer;
   transition: all 0.3s;
@@ -429,7 +429,7 @@ const openApp = (app: any) => {
   gap: 16px;
   margin-bottom: 24px;
   padding: 20px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
 }
 
@@ -439,7 +439,7 @@ const openApp = (app: any) => {
 
 .recent-apps-section,
 .app-list-section {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   padding: 20px;
   margin-bottom: 20px;

@@ -721,7 +721,7 @@ onMounted(() => {
 
 .comment-input-wrapper {
   padding: 12px 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-bottom: 1px solid #f0f0f0;
 }
 
@@ -802,7 +802,7 @@ onMounted(() => {
 .reply-list {
   margin-top: 12px;
   padding: 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 
@@ -849,7 +849,7 @@ onMounted(() => {
 .reply-input-wrapper {
   margin-top: 12px;
   padding: 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 
@@ -871,7 +871,7 @@ onMounted(() => {
 }
 
 .article-item:hover {
-  background: #fafafa;
+  background: var(--hover-bg-color);
   margin: 0 -16px;
   padding: 12px 16px;
 }

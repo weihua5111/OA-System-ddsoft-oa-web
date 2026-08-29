@@ -681,7 +681,7 @@ const handlePublishSuccess = () => {
 }
 
 .question-content :deep(pre) {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   padding: 12px;
   border-radius: 6px;
   overflow-x: auto;

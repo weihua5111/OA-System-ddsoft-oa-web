@@ -1044,7 +1044,7 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
   top: 0;
   bottom: 0;
   width: 1px;
-  background: #e8e8e8;
+  background: var(--hover-bg-color);
 }
 
 .gantt-body {
@@ -1248,7 +1248,7 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
 .eval-comment {
   margin-top: 16px;
   padding: 12px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   font-size: 13px;
   color: #666;

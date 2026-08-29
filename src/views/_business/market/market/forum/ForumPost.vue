@@ -575,7 +575,7 @@ const searchTopic = (topic: string) => {
 
 .post-card {
   border-radius: 12px;
-  background: #fff;
+  background: var(--container-bg-color);
 }
 
 .post-header {
@@ -685,7 +685,7 @@ const searchTopic = (topic: string) => {
 
 .reply-card {
   border-radius: 12px;
-  background: #fff;
+  background: var(--container-bg-color);
 }
 
 .reply-header {
@@ -710,7 +710,7 @@ const searchTopic = (topic: string) => {
   display: flex;
   gap: 16px;
   padding: 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 12px;
   position: relative;
 }
@@ -756,7 +756,7 @@ const searchTopic = (topic: string) => {
 
 .reply-input-card {
   border-radius: 12px;
-  background: #fff;
+  background: var(--container-bg-color);
 }
 
 .input-header {
@@ -789,7 +789,7 @@ const searchTopic = (topic: string) => {
 .related-card,
 .hot-card {
   border-radius: 12px;
-  background: #fff;
+  background: var(--container-bg-color);
   position: sticky;
   top: 24px;
 }
@@ -862,7 +862,7 @@ const searchTopic = (topic: string) => {
 }
 
 .related-item:hover {
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
 }
 
 .related-title {
@@ -890,7 +890,7 @@ const searchTopic = (topic: string) => {
 }
 
 .hot-item:hover {
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
 }
 
 .hot-rank {

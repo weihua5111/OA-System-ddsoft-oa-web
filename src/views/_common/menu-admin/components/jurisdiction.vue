@@ -553,7 +553,7 @@ function getVerifyTypeName(type: number): string {
   flex-wrap: wrap;
   gap: 8px;
   padding: 8px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 

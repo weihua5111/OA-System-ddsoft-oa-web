@@ -1307,7 +1307,7 @@ onUnmounted(() => {
   font-family: 'Monaco', 'Menlo', monospace;
   font-size: 12px;
   color: #666;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   padding: 2px 8px;
   border-radius: 4px;
 }

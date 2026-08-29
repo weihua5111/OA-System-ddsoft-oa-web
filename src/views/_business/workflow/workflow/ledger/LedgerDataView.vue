@@ -594,7 +594,7 @@ defineExpose({
 <style scoped>
 .ledger-data-view {
   padding: 16px;
-  background: #fff;
+  background: var(--container-bg-color);
   min-height: 100vh;
 }
 

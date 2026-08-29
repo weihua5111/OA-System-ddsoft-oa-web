@@ -441,7 +441,7 @@ watch(() => props.visible, (v) => {
           </div>
         </div>
         <!-- 2026-06-08 从j前端旧tr迁移：预览面板 -->
-        <div class="preview-panel" style="width: 180px; background: #f5f5f5; padding: 16px; border-radius: 8px">
+        <div class="preview-panel" style="width: 180px; background: var(--hover-bg-color); padding: 16px; border-radius: 8px">
           <h4 style="text-align: center; margin-bottom: 12px">{{ $t('workflow.iconSelector.preview') }}</h4>
           <div style="text-align: center; min-height: 80px">
             <NImage
@@ -499,7 +499,7 @@ watch(() => props.visible, (v) => {
   cursor: pointer;
   transition: all 0.3s;
   position: relative;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .icon-item:hover {

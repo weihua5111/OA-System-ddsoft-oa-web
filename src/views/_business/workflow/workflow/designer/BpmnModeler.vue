@@ -2336,7 +2336,7 @@ export default defineComponent({
   height: 100vh;
   display: flex;
   flex-direction: column;
-  background: #f0f2f5;
+  background: var(--surface-bg-color);
   overflow: hidden;
 }
 
@@ -2344,13 +2344,13 @@ export default defineComponent({
   flex: 1;
   display: flex;
   overflow: hidden;
-  background: #ffffff;
+  background: var(--container-bg-color);
 }
 
 .xml-preview {
   max-height: 500px;
   overflow: auto;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 4px;
   padding: 12px;
 }
@@ -2392,13 +2392,13 @@ export default defineComponent({
   justify-content: space-between;
   align-items: center;
   padding: 12px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 6px;
   transition: background 0.2s;
 }
 
 .template-item:hover {
-  background: #e8e8e8;
+  background: var(--hover-bg-color);
 }
 
 .template-info {
@@ -2445,7 +2445,7 @@ export default defineComponent({
 
 .history-item {
   padding: 12px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 6px;
   cursor: pointer;
   transition: all 0.2s;
@@ -2453,7 +2453,7 @@ export default defineComponent({
 }
 
 .history-item:hover {
-  background: #e8e8e8;
+  background: var(--hover-bg-color);
 }
 
 .history-current {

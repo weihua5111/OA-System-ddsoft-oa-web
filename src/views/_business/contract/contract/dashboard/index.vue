@@ -424,7 +424,7 @@ onMounted(() => {
 
 .price-divider {
   height: 1px;
-  background: #e8e8e8;
+  background: var(--hover-bg-color);
   margin: 8px 0;
 }
 

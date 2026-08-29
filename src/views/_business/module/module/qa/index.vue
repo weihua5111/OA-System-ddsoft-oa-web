@@ -398,12 +398,12 @@ const handleDelete = async (row: any) => {
 .filter-card {
   margin-bottom: 16px;
   border-radius: 12px;
-  background: #fff;
+  background: var(--container-bg-color);
 }
 
 .table-card {
   border-radius: 12px;
-  background: #fff;
+  background: var(--container-bg-color);
 }
 
 .question-cell {

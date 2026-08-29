@@ -543,7 +543,7 @@ function openMenu(e: MouseEvent, item: any) {
 
   const menuEl = document.createElement('div');
   menuEl.className = 'im-context-menu';
-  menuEl.style.cssText = `position:fixed;left:${e.clientX}px;top:${e.clientY}px;background:#fff;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.15);z-index:9999;min-width:150px;padding:4px 0;`;
+  menuEl.style.cssText = `position:fixed;left:${e.clientX}px;top:${e.clientY}px;background:var(--container-bg-color);border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.15);z-index:9999;min-width:150px;padding:4px 0;`;
 
   const menuItems = [
     { label: hasUnread ? '标记已读' : '标记未读', onClick: () => store.markSessionRead(item.fromid || item.id) },
@@ -769,7 +769,7 @@ defineExpose({ init: createGroup, loadData });
         :native-scrollbar="false"
         bordered
         content-style="padding: 0; overflow: hidden;"
-        style="border-right: 1px solid #f3f3f3; background: #fff;"
+        style="border-right: 1px solid #f3f3f3; background: var(--container-bg-color);"
       >
         <NTabs v-model:value="tabValue" type="line" animated @update:value="changeTab" :style="{ height: '100%' }">
           <!-- 消息 Tab -->
@@ -949,7 +949,7 @@ defineExpose({ init: createGroup, loadData });
       </NLayoutSider>
 
       <!-- ========== 中间聊天区域 (对齐j前端 content.vue) ========== -->
-      <div style="flex: 1; overflow: hidden; display: flex; flex-direction: column; background: #fff; border-left: 1px solid #f3f3f3; border-right: 1px solid #f3f3f3;">
+      <div style="flex: 1; overflow: hidden; display: flex; flex-direction: column; background: var(--container-bg-color); border-left: 1px solid #f3f3f3; border-right: 1px solid #f3f3f3;">
         <MessageArea
           v-if="selectMsgIndex"
           :session-id="selectMsgIndex"
@@ -973,7 +973,7 @@ defineExpose({ init: createGroup, loadData });
         :native-scrollbar="false"
         bordered
         content-style="padding: 0; overflow: auto;"
-        style="background: #fff;"
+        style="background: var(--container-bg-color);"
       >
         <!-- 群聊时: 群公告 + 群应用 + 群成员 -->
         <template v-if="selectMsgType === 'group'">
@@ -1083,7 +1083,7 @@ defineExpose({ init: createGroup, loadData });
 
 <style scoped>
 .im {
-  background: #fff;
+  background: var(--container-bg-color);
   height: 100%;
   overflow: hidden;
   border-radius: 10px;
@@ -1110,7 +1110,7 @@ defineExpose({ init: createGroup, loadData });
 
 /* 搜索框样式对齐j前端 */
 .left-content :deep(.n-input) {
-  background: #f5f5f5 !important;
+  background: var(--hover-bg-color) !important;
   border-radius: 10px;
 }
 
@@ -1126,7 +1126,7 @@ defineExpose({ init: createGroup, loadData });
 }
 
 .left-custom-icon:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .center-content {
@@ -1231,7 +1231,7 @@ defineExpose({ init: createGroup, loadData });
 }
 
 .im-select-bg {
-  background: #fff;
+  background: var(--container-bg-color);
 }
 
 .is-selected {
@@ -1333,7 +1333,7 @@ defineExpose({ init: createGroup, loadData });
 }
 
 .contact-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .fav-icon-star {
@@ -1358,7 +1358,7 @@ defineExpose({ init: createGroup, loadData });
   font-size: 13px;
   color: #666;
   cursor: pointer;
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 
 .dept-arrow {
@@ -1381,7 +1381,7 @@ defineExpose({ init: createGroup, loadData });
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 
 /* 右侧栏 */
@@ -1415,7 +1415,7 @@ defineExpose({ init: createGroup, loadData });
   align-items: center;
   gap: 8px;
   padding: 6px 8px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 6px;
   cursor: pointer;
   font-size: 13px;
@@ -1477,7 +1477,7 @@ defineExpose({ init: createGroup, loadData });
 }
 
 .app-card-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .app-card-info {

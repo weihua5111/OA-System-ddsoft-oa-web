@@ -423,7 +423,7 @@ function getSeverityType(severity: string): 'success' | 'warning' | 'error' | 'i
 <style scoped>
 .resource-leak {
   padding: 16px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   min-height: calc(100vh - 120px);
 }
 

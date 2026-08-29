@@ -260,7 +260,7 @@ defineExpose({
   padding: 8px 12px;
   border: 1px dashed #d9d9d9;
   border-radius: 4px;
-  background: white;
+  background: var(--container-bg-color);
   outline: none;
   line-height: 1.5;
   font-size: 14px;

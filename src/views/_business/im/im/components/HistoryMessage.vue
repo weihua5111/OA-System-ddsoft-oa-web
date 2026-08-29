@@ -1076,7 +1076,7 @@ watch(activeTab, () => {
 
 /* 消息气泡 - 与聊天页面一致 */
 .message-bubble {
-  background: #fff;
+  background: var(--container-bg-color);
   padding: 10px 14px;
   border-radius: 8px;
   position: relative;
@@ -1182,7 +1182,7 @@ watch(activeTab, () => {
 /* 合并转发卡片样式 - 与 MessageArea.vue 一致 */
 .merge-forward-card {
   width: 260px;
-  background: #fff;
+  background: var(--container-bg-color);
   border: 1px solid #ececec;
   border-radius: 8px;
   padding: 10px 12px;
@@ -1302,14 +1302,14 @@ watch(activeTab, () => {
   align-items: center;
   gap: 10px;
   padding: 8px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 6px;
   cursor: pointer;
   transition: background 0.2s;
 }
 
 .merge-forward-file:hover {
-  background: #e8e8e8;
+  background: var(--hover-bg-color);
 }
 
 .merge-forward-file-icon {

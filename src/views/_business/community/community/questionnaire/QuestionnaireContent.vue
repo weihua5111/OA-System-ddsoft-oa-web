@@ -283,7 +283,7 @@ defineExpose({
 
 .question-item {
   padding: 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border: 1px solid #f0f0f0;
   border-radius: 8px;
   transition: border-color 0.2s;

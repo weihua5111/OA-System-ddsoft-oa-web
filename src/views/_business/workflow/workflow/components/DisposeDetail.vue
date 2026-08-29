@@ -916,7 +916,7 @@ watch(
 .dd-opinion {
   margin-top: 6px;
   padding: 4px 6px;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   border-left: 3px solid #409eff;
   border-radius: 2px;
   color: #303133;

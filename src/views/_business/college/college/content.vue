@@ -479,7 +479,7 @@ const handleSaveNote = async () => {
 }
 
 .breadcrumb {
-  background: #fff;
+  background: var(--container-bg-color);
   padding: 16px 24px;
   border-bottom: 1px solid #eee;
 }
@@ -494,7 +494,7 @@ const handleSaveNote = async () => {
 
 .sidebar {
   width: 320px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   flex-shrink: 0;
   transition: width 0.3s;
@@ -557,7 +557,7 @@ const handleSaveNote = async () => {
   border-radius: 6px;
   cursor: pointer;
   transition: all 0.3s;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
 }
 
 .section-item:hover {

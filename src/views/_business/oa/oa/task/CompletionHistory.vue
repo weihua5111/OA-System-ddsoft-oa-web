@@ -204,7 +204,7 @@ function handleViewDetail(record: TaskFinishRecord) {
         h('div', { style: 'margin-bottom: 12px;' }, [
           h('strong', null, '申请内容: '),
           h('div', {
-            style: 'margin-top: 8px; padding: 12px; background: #f5f5f5; border-radius: 4px;',
+            style: 'margin-top: 8px; padding: 12px; background: var(--hover-bg-color); border-radius: 4px;',
             innerHTML: record.content
           })
         ])

@@ -346,7 +346,7 @@ function getQuestionTypeLabel(type: string): string {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   margin-bottom: 16px;
 }
@@ -401,7 +401,7 @@ function getQuestionTypeLabel(type: string): string {
 }
 
 .stat-card {
-  background: white;
+  background: var(--container-bg-color);
   border: 1px solid #f0f0f0;
   border-radius: 12px;
   padding: 20px;

@@ -283,7 +283,7 @@ const handleRead = (ebook: EBook) => {
 .ebook-sidebar {
   width: 200px;
   flex-shrink: 0;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   overflow: hidden;
   height: fit-content;
@@ -319,7 +319,7 @@ const handleRead = (ebook: EBook) => {
 }
 
 .menu-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   color: #1890ff;
 }
 
@@ -332,7 +332,7 @@ const handleRead = (ebook: EBook) => {
 .ebook-main {
   flex: 1;
   min-width: 0;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   padding: 20px;
 }

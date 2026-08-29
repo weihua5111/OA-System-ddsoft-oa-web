@@ -569,7 +569,7 @@ onMounted(() => {
   justify-content: center;
   align-items: center;
   gap: 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 
@@ -595,7 +595,7 @@ onMounted(() => {
   display: flex;
   justify-content: center;
   align-items: center;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 </style>

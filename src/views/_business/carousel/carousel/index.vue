@@ -466,7 +466,7 @@ onMounted(() => {
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.2s;
-  background: #f7f8fa;
+  background: var(--surface-bg-color);
 }
 
 .preview-item:hover {
@@ -487,7 +487,7 @@ onMounted(() => {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  background: #e8e8e8;
+  background: var(--hover-bg-color);
 }
 
 .preview-overlay {
@@ -579,7 +579,7 @@ onMounted(() => {
   gap: 8px;
   padding: 24px 16px;
   border-radius: 12px;
-  background: #f7f8fa;
+  background: var(--surface-bg-color);
   cursor: pointer;
   transition: all 0.3s;
 }

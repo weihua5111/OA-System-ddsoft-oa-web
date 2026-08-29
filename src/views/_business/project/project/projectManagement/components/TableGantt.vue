@@ -285,7 +285,7 @@ import { h } from 'vue';
 .table-gantt-container {
   width: 100%;
   min-height: 400px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   padding: 16px;
 }
@@ -302,20 +302,20 @@ import { h } from 'vue';
 }
 
 :deep(.level-0) {
-  background: #fafafa;
+  background: var(--hover-bg-color);
   font-weight: 600;
 }
 
 :deep(.level-1) {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 :deep(.level-2) {
-  background: #fff;
+  background: var(--container-bg-color);
 }
 
 :deep(.n-data-table-th) {
-  background: #fafafa !important;
+  background: var(--hover-bg-color) !important;
   font-weight: 600;
 }
 

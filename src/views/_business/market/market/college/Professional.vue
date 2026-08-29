@@ -215,7 +215,7 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.professional-container { padding: 16px; background: #f5f5f5; min-height: calc(100vh - 120px); }
+.professional-container { padding: 16px; background: var(--hover-bg-color); min-height: calc(100vh - 120px); }
 .banner-card { border-radius: 8px; margin-bottom: 16px; }
 .main-carousel { text-align: center; }
 .banner-slide { border-radius: 8px; overflow: hidden; cursor: pointer; }
@@ -227,9 +227,9 @@ onMounted(() => {
 .filter-card { border-radius: 8px; margin-bottom: 16px; }
 .filter-header { margin-bottom: 12px; }
 .filter-title { font-size: 16px; font-weight: 600; color: #333; }
-.sort-wrap { margin-bottom: 16px; background: #fff; border-radius: 8px; padding: 12px 16px; }
+.sort-wrap { margin-bottom: 16px; background: var(--container-bg-color); border-radius: 8px; padding: 12px 16px; }
 .sort-label { font-size: 14px; color: #333; font-weight: 600; margin-right: 16px; }
-.course-list-wrap { background: #fff; border-radius: 8px; padding: 16px; }
+.course-list-wrap { background: var(--container-bg-color); border-radius: 8px; padding: 16px; }
 .course-card { border-radius: 6px; cursor: pointer; }
 .card-cover { position: relative; height: 163px; border-radius: 6px; overflow: hidden; margin-bottom: 12px; background: #e0e0e0; }
 .cover-img { width: 100%; height: 100%; object-fit: cover; }

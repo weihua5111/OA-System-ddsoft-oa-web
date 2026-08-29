@@ -418,7 +418,7 @@ function handleCancel() {
 }
 
 .question-item {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   padding: 16px;
   margin-bottom: 16px;
   border-radius: 8px;

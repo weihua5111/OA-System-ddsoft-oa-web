@@ -158,7 +158,7 @@ function clearSelection() {
     align-items: center;
     gap: 8px;
     padding: 16px;
-    background: #f5f5f5;
+    background: var(--hover-bg-color);
     border-radius: 8px;
     min-height: 520px;
 
@@ -167,7 +167,7 @@ function clearSelection() {
       align-items: center;
       justify-content: center;
       gap: 12px;
-      background: #fff;
+      background: var(--container-bg-color);
       border: 2px dashed #d9d9d9;
       border-radius: 4px;
       cursor: pointer;

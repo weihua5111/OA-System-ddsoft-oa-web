@@ -315,7 +315,7 @@ onMounted(async () => {
 
 .message-popup-container {
   width: 380px;
-  background-color: #fff;
+  background-color: var(--container-bg-color);
   border-radius: 8px;
   overflow: hidden;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);

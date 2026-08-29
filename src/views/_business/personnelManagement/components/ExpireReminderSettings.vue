@@ -194,7 +194,7 @@ function formatFrequency(val: string): string {
   gap: 8px;
   min-height: 32px;
   padding: 8px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 4px;
 }
 

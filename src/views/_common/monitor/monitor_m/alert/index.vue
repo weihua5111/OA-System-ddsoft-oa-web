@@ -430,7 +430,7 @@ onUnmounted(() => {
 <style scoped>
 .alert-center {
   padding: 16px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   min-height: calc(100vh - 120px);
 }
 
@@ -481,7 +481,7 @@ onUnmounted(() => {
   align-items: center;
   justify-content: space-between;
   padding: 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   transition: background 0.3s;
 }

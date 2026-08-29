@@ -481,7 +481,7 @@ function getStatusType(status: string): 'success' | 'warning' | 'error' | 'defau
 <style scoped>
 .model-debug {
   padding: 16px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   min-height: calc(100vh - 120px);
 }
 
@@ -553,7 +553,7 @@ function getStatusType(status: string): 'success' | 'warning' | 'error' | 'defau
   align-items: center;
   gap: 16px;
   padding: 32px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   border: 2px dashed #e8e8e8;
 }

@@ -996,7 +996,7 @@ onMounted(async () => {
 
 .service-card {
   position: relative;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
   overflow: hidden;
@@ -1115,7 +1115,7 @@ onMounted(async () => {
   gap: 8px;
   margin-right: 8px;
   margin-bottom: 8px;
-  background: #fff;
+  background: var(--container-bg-color);
   border: 1px solid #e6e8eb;
   padding: 6px 16px;
   border-radius: 6px;
@@ -1147,7 +1147,7 @@ onMounted(async () => {
 
 /* active 态下 NTag 反色：白底 + 主题色字 + 无边框，数字清晰可见 */
 .classify-tag.active :deep(.n-tag) {
-  background: #fff !important;
+  background: var(--container-bg-color) !important;
   border: none !important;
   color: rgb(var(--primary-color)) !important;
 }
@@ -1165,7 +1165,7 @@ onMounted(async () => {
  * ================================================== */
 .timeline-card,
 .circle-card {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
   border: 1px solid #eef0f3;
@@ -1291,7 +1291,7 @@ onMounted(async () => {
 
 .timeline-item-card:hover {
   border-color: rgb(var(--primary-color));
-  background: #fff;
+  background: var(--container-bg-color);
   box-shadow: 0 4px 12px rgba(var(--primary-color), 0.12);
 }
 

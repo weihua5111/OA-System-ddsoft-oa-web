@@ -257,7 +257,7 @@ watch(showPopover, (v) => {
   padding: 0 10px;
   border: 1px solid var(--n-border-color, #d9d9d9);
   border-radius: 4px;
-  background: #fff;
+  background: var(--container-bg-color);
   cursor: pointer;
   transition: border-color 0.2s;
   gap: 8px;
@@ -318,7 +318,7 @@ watch(showPopover, (v) => {
 
 .step-multi-select-popover {
   width: 320px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 4px;
 }
 .popover-header {
@@ -359,7 +359,7 @@ watch(showPopover, (v) => {
   transition: background 0.15s;
 }
 .step-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 .step-label {
   flex: 1;

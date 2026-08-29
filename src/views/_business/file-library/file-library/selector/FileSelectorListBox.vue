@@ -110,7 +110,7 @@ function handleDblClick() {
   transition: background-color 0.2s;
 
   &:hover {
-    background-color: #fafafa;
+    background-color: var(--hover-bg-color);
   }
 
   &.target-box {

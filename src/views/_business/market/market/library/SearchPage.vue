@@ -435,7 +435,7 @@ onMounted(() => {
 
 .history-tag {
   cursor: pointer;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   color: #666;
   transition: all 0.2s;
 }
@@ -456,7 +456,7 @@ onMounted(() => {
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.2s;
@@ -576,7 +576,7 @@ onMounted(() => {
   display: flex;
   gap: 20px;
   padding: 20px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 12px;
   cursor: pointer;
   transition: all 0.3s;

@@ -497,7 +497,7 @@ watch(() => props.meetingId, (id) => {
 .agenda-text {
   white-space: pre-wrap;
   padding: 8px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 4px;
 }
 

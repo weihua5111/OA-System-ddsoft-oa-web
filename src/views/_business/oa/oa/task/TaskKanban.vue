@@ -330,7 +330,7 @@ function handleCreate() {
   flex: 0 0 280px;
   min-height: 400px;
   max-height: calc(100vh - 320px);
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   display: flex;
   flex-direction: column;
@@ -375,7 +375,7 @@ function handleCreate() {
 }
 
 .kanban-card {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   padding: 12px;
   cursor: grab;

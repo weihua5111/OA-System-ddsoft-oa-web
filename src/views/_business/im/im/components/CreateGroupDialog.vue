@@ -569,7 +569,7 @@ watch(
 }
 
 .selected-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .selected-name {
@@ -624,7 +624,7 @@ watch(
   gap: 8px;
   min-height: 32px;
   padding: 8px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 4px;
 }
 
@@ -633,7 +633,7 @@ watch(
   align-items: center;
   gap: 6px;
   padding: 4px 10px;
-  background: #fff;
+  background: var(--container-bg-color);
   border: 1px solid #d9d9d9;
   border-radius: 4px;
   font-size: 12px;
@@ -694,7 +694,7 @@ watch(
 }
 
 .app-select-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .app-select-item.is-selected {

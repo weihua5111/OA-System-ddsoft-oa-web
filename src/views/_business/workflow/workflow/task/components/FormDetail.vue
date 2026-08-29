@@ -281,7 +281,7 @@ function getAttachmentIcon(item: AttachmentItem): string {
   padding: 16px;
   border: 1px solid #e8e8e8;
   border-radius: 8px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   overflow: auto;
 }
 
@@ -333,7 +333,7 @@ function getAttachmentIcon(item: AttachmentItem): string {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   margin-right: 12px;
   color: #666;

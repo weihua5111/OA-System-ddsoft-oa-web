@@ -1045,7 +1045,7 @@ onUnmounted(() => {
   background: #f9fafb;
   transition: all 0.2s;
 }
-.sh-search:focus-within { border-color: #2563eb; background: #fff; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+.sh-search:focus-within { border-color: #2563eb; background: var(--container-bg-color); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
 .sh-search-icon { color: #9ca3af; flex-shrink: 0; }
 .sh-search-input {
   flex: 1;
@@ -1155,7 +1155,7 @@ onUnmounted(() => {
   height: 52px;
   padding: 0 8px 0 18px;
   border-radius: 14px;
-  background: #fff;
+  background: var(--container-bg-color);
   border: 1px solid #e5e7eb;
   box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
   transition: all 0.2s;
@@ -1202,7 +1202,7 @@ onUnmounted(() => {
   border-radius: 10px;
   font-size: 13px;
   color: #4b5563;
-  background: #fff;
+  background: var(--container-bg-color);
   cursor: pointer;
   transition: all 0.18s;
 }
@@ -1226,7 +1226,7 @@ onUnmounted(() => {
   gap: 6px;
   transition: all 0.2s;
 }
-.sh-hero-stat:hover { background: #fff; box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08); transform: translateY(-2px); }
+.sh-hero-stat:hover { background: var(--container-bg-color); box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08); transform: translateY(-2px); }
 /* 图标与数值同一行（横向排列） */
 .sh-hero-stat-top { display: flex; align-items: center; gap: 12px; }
 .sh-hero-stat-icon { color: #2563eb; flex-shrink: 0; }
@@ -1236,7 +1236,7 @@ onUnmounted(() => {
 /* Hero 右侧卡片（轮播图 + 通知公告 整合为同一张卡片，占满整列高度） */
 .sh-hero-right { display: flex; flex-direction: column; gap: 16px; }
 .sh-hero-card {
-  background: #fff;
+  background: var(--container-bg-color);
   border: 1px solid #eef0f4;
   border-radius: 18px;
   padding: 20px;
@@ -1408,7 +1408,7 @@ onUnmounted(() => {
    区块本身左右留 24px 边距，内部 .sh-main 变为白色圆角卡片 */
 .sh-section-inset { padding: 0 24px 24px; }
 .sh-main-card {
-  background: #fff;
+  background: var(--container-bg-color);
   border: 1px solid #eef0f4;
   border-radius: 18px;
   padding: 28px 24px;
@@ -1466,7 +1466,7 @@ onUnmounted(() => {
 .sh-service-side {
   width: 240px;
   flex-shrink: 0;
-  background: #fff;
+  background: var(--container-bg-color);
   border: 1px solid #eef0f4;
   border-radius: 16px;
   padding: 12px;
@@ -1509,7 +1509,7 @@ onUnmounted(() => {
 .sh-service-list {
   flex: 1;
   min-width: 0;
-  background: #fff;
+  background: var(--container-bg-color);
   border: 1px solid #eef0f4;
   border-radius: 16px;
   overflow: hidden;
@@ -1602,7 +1602,7 @@ onUnmounted(() => {
 }
 .sh-process-step {
   flex: 1;
-  background: #fff;
+  background: var(--container-bg-color);
   border: 1px solid #eef0f4;
   border-radius: 16px;
   padding: 26px 20px;
@@ -1671,7 +1671,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 14px;
-  background: #fff;
+  background: var(--container-bg-color);
   border: 1px solid #eef0f4;
   border-radius: 16px;
   padding: 18px;
@@ -1733,7 +1733,7 @@ onUnmounted(() => {
   height: 44px;
   border: none;
   border-radius: 50%;
-  background: #fff;
+  background: var(--container-bg-color);
   color: #2563eb;
   box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
   cursor: pointer;

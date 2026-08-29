@@ -1,0 +1,202 @@
+{
+  "name": "macOS",
+  "desc": "Native macOS design system — SF typography at 13px, layered shadows, background-level hierarchy instead of borders",
+  "i18nkey": "theme.appearance.preset.macos",
+  "version": "1.0.0",
+  "sort": 45,
+  "themeScheme": "light",
+  "grayscale": false,
+  "colourWeakness": false,
+  "recommendColor": false,
+  "themeColor": "#007AFF",
+  "otherColor": {
+    "info": "#007AFF",
+    "success": "#34C759",
+    "warning": "#FF9500",
+    "error": "#FF3B30"
+  },
+  "themeRadius": 8,
+  "isInfoFollowPrimary": true,
+  "layout": {
+    "mode": "vertical",
+    "scrollMode": "content"
+  },
+  "page": {
+    "animate": true,
+    "animateMode": "fade-slide"
+  },
+  "header": {
+    "height": 52,
+    "breadcrumb": {
+      "visible": true,
+      "showIcon": true
+    },
+    "multilingual": {
+      "visible": true
+    },
+    "globalSearch": {
+      "visible": true
+    }
+  },
+  "tab": {
+    "visible": true,
+    "cache": true,
+    "height": 40,
+    "mode": "chrome",
+    "closeTabByMiddleClick": true
+  },
+  "fixedHeaderAndTab": true,
+  "sider": {
+    "inverted": false,
+    "width": 220,
+    "collapsedWidth": 64,
+    "mixWidth": 90,
+    "mixCollapsedWidth": 64,
+    "mixChildMenuWidth": 200,
+    "autoSelectFirstMenu": false
+  },
+  "footer": {
+    "visible": true,
+    "fixed": false,
+    "height": 48,
+    "right": true
+  },
+  "watermark": {
+    "visible": false,
+    "text": "RuoYi-Plus-Soybean",
+    "enableUserName": true,
+    "enableTime": false,
+    "timeFormat": "YYYY-MM-DD HH:mm"
+  },
+  "table": {
+    "bordered": false,
+    "bottomBordered": true,
+    "singleColumn": false,
+    "singleLine": false,
+    "size": "small",
+    "striped": false
+  },
+  "tokens": {
+    "light": {
+      "colors": {
+        "container": "rgb(255, 255, 255)",
+        "layout": "rgb(242, 242, 247)",
+        "inverted": "rgb(28, 28, 30)",
+        "base-text": "rgb(29, 29, 31)"
+      },
+      "boxShadow": {
+        "header": "0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.05)",
+        "sider": "0 0 0 0.5px rgba(0, 0, 0, 0.05), 1px 0 4px rgba(0, 0, 0, 0.04)",
+        "tab": "0 0 0 0.5px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.04)"
+      }
+    },
+    "dark": {
+      "colors": {
+        "container": "rgb(44, 44, 46)",
+        "layout": "rgb(28, 28, 30)",
+        "base-text": "rgb(245, 245, 247)"
+      }
+    }
+  },
+  "naiveui": {
+    "common": {
+      "fontSize": "14px",
+      "fontSizeSmall": "13px",
+      "fontSizeMedium": "14px",
+      "fontSizeLarge": "15px",
+      "lineHeight": "1.5",
+      "borderRadius": "8px",
+      "borderRadiusSmall": "6px",
+      "heightSmall": "26px",
+      "heightMedium": "30px",
+      "heightLarge": "34px"
+    },
+    "Card": {
+      "borderRadius": "8px",
+      "borderColor": "rgba(128, 128, 128, 0.16)",
+      "boxShadow": "0 0 0 0.5px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.06)",
+      "paddingSmall": "12px",
+      "paddingMedium": "16px",
+      "paddingLarge": "20px"
+    },
+    "Modal": {
+      "borderRadius": "12px",
+      "boxShadow": "0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 2px 8px rgba(0, 0, 0, 0.08), 0 8px 30px rgba(0, 0, 0, 0.14), 0 24px 60px rgba(0, 0, 0, 0.08)"
+    },
+    "Dialog": {
+      "borderRadius": "12px",
+      "boxShadow": "0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 2px 8px rgba(0, 0, 0, 0.08), 0 8px 30px rgba(0, 0, 0, 0.14), 0 24px 60px rgba(0, 0, 0, 0.08)"
+    },
+    "Drawer": {
+      "borderRadius": "12px",
+      "boxShadow": "0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 8px 30px rgba(0, 0, 0, 0.14)"
+    },
+    "Button": {
+      "borderRadius": "6px",
+      "borderRadiusSmall": "6px",
+      "borderRadiusMedium": "6px",
+      "borderRadiusLarge": "6px"
+    },
+    "Input": {
+      "borderRadius": "6px",
+      "borderColor": "rgba(128, 128, 128, 0.2)",
+      "borderColorHover": "rgba(128, 128, 128, 0.32)",
+      "borderColorFocus": "#007AFF"
+    },
+    "DataTable": {
+      "borderRadius": "8px",
+      "borderColor": "rgba(128, 128, 128, 0.16)",
+      "thPaddingSmall": "8px 12px",
+      "thPaddingMedium": "10px 12px",
+      "tdPaddingSmall": "8px 12px",
+      "tdPaddingMedium": "10px 12px"
+    },
+    "Table": {
+      "borderRadius": "8px",
+      "borderColor": "rgba(128, 128, 128, 0.16)",
+      "thPaddingSmall": "8px 12px",
+      "thPaddingMedium": "10px 12px",
+      "tdPaddingSmall": "8px 12px",
+      "tdPaddingMedium": "10px 12px"
+    },
+    "Menu": {
+      "borderRadius": "6px",
+      "itemHeight": "32px"
+    },
+    "Tag": {
+      "borderRadius": "4px"
+    },
+    "Popover": {
+      "borderRadius": "8px",
+      "boxShadow": "0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 4px 16px rgba(0, 0, 0, 0.1)"
+    },
+    "Dropdown": {
+      "borderRadius": "8px",
+      "boxShadow": "0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 4px 16px rgba(0, 0, 0, 0.1)"
+    },
+    "Select": {
+      "borderRadius": "6px"
+    },
+    "Form": {
+      "labelFontSizeSmall": "14px",
+      "labelFontSizeMedium": "14px",
+      "labelFontSizeLarge": "14px",
+      "feedbackFontSizeSmall": "13px",
+      "feedbackFontSizeMedium": "13px",
+      "feedbackFontSizeLarge": "13px"
+    },
+    "Message": {
+      "borderRadius": "8px",
+      "boxShadow": "0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 4px 16px rgba(0, 0, 0, 0.1)",
+      "fontSize": "14px"
+    },
+    "Notification": {
+      "borderRadius": "12px",
+      "boxShadow": "0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 8px 30px rgba(0, 0, 0, 0.12)"
+    },
+    "Tooltip": {
+      "borderRadius": "6px",
+      "fontSize": "13px"
+    }
+  }
+}

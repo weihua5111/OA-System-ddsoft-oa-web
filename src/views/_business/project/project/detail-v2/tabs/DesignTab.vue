@@ -656,7 +656,7 @@ function handleDownloadDoc(row: any) {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   border: 1px solid #e8ecf0;
 }
@@ -688,7 +688,7 @@ function handleDownloadDoc(row: any) {
   align-items: center;
   gap: 12px;
   padding: 16px 14px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   border: 1px solid #e8ecf0;
   transition: all 0.2s;

@@ -283,7 +283,7 @@ onMounted(() => {
 
 .selected-tasks {
   padding: 12px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 
@@ -326,7 +326,7 @@ onMounted(() => {
 }
 
 .task-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .task-item.selected {
@@ -382,7 +382,7 @@ onMounted(() => {
 }
 
 .task-status.status-1 { background: #fff7e6; color: #fa8c16; }
-.task-status.status-2 { background: #f5f5f5; color: #999; }
+.task-status.status-2 { background: var(--hover-bg-color); color: #999; }
 .task-status.status-3 { background: #e6f7ff; color: #1890ff; }
 .task-status.status-4 { background: #fff1f0; color: #f5212d; }
 .task-status.status-5 { background: #f6ffed; color: #52c41a; }

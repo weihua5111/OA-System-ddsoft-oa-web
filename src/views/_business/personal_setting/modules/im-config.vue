@@ -1918,7 +1918,7 @@ onMounted(() => {
 
 .config-item {
   padding: 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   margin-bottom: 8px;
 }

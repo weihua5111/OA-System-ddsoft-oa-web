@@ -715,7 +715,7 @@ function handleClose() {
       justify-content: space-between;
       align-items: center;
       padding: 8px 12px;
-      background: #f5f7fa;
+      background: var(--surface-bg-color);
       border-bottom: 1px solid #e4e7ed;
 
       .section-title {
@@ -764,7 +764,7 @@ function handleClose() {
       align-items: center;
       padding: 12px 16px;
       margin-bottom: 8px;
-      background: #f5f7fa;
+      background: var(--surface-bg-color);
       border-radius: 4px;
 
       .batch-label {

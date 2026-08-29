@@ -158,7 +158,7 @@ console.log(`[EmojiPicker] 加载常用表情共 ${TOTAL_COUNT.value} 个`);
 .emoji-picker {
   width: 540px;
   max-height: 480px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   overflow: hidden;
   display: flex;
@@ -204,7 +204,7 @@ console.log(`[EmojiPicker] 加载常用表情共 ${TOTAL_COUNT.value} 个`);
   margin-bottom: 6px;
   position: sticky;
   top: 0;
-  background: #fff;
+  background: var(--container-bg-color);
   z-index: 1;
 }
 .emoji-group-icon {

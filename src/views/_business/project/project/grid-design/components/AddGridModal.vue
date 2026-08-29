@@ -229,7 +229,7 @@ function selectComponent(component: GridComponentOption) {
   flex-direction: column;
   gap: 8px;
   padding: 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border: 2px solid transparent;
   border-radius: 8px;
   cursor: pointer;

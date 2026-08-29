@@ -607,7 +607,7 @@ const formatRating = (rating?: number) => {
 <style scoped>
 .library-detail {
   min-height: 100vh;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   padding: 0 0 40px;
 }
 
@@ -714,7 +714,7 @@ const formatRating = (rating?: number) => {
   gap: 32px;
   margin-bottom: 24px;
   padding: 20px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 12px;
 }
 
@@ -779,7 +779,7 @@ const formatRating = (rating?: number) => {
   display: flex;
   align-items: center;
   padding: 12px 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 10px;
   cursor: pointer;
   transition: all 0.3s;
@@ -1071,7 +1071,7 @@ const formatRating = (rating?: number) => {
 }
 
 .share-item:hover {
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
 }
 
 .share-icon {

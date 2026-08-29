@@ -358,7 +358,7 @@ onMounted(() => {
 }
 
 .contact-card {
-  background: #fff;
+  background: var(--container-bg-color);
   border: 1px solid #f0f0f0;
   border-radius: 12px;
   padding: 20px 16px;

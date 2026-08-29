@@ -578,7 +578,7 @@ defineExpose({
           :key="index"
           label="筛选条件"
         >
-          <div style="flex: 1; padding: 12px; background: #f5f5f5; border-radius: 4px;">
+          <div style="flex: 1; padding: 12px; background: var(--hover-bg-color); border-radius: 4px;">
             <NInput
               v-model:value="item.filterColumn"
               placeholder="请输入筛选列"

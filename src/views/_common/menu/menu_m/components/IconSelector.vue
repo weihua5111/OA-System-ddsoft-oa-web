@@ -307,7 +307,7 @@ function handleClose() {
 
   &:hover {
     border-color: #18a058;
-    background: #f5f5f5;
+    background: var(--hover-bg-color);
   }
 
   &.active {

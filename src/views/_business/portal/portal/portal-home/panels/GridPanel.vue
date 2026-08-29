@@ -126,7 +126,7 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   padding: 20px 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 12px;
   cursor: pointer;
   transition: all 0.3s;

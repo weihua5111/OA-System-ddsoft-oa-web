@@ -171,7 +171,7 @@ defineExpose({
 }
 
 .app-item:hover {
-  background: rgba(255, 255, 255, 1);
+  background: var(--container-bg-color);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
   transform: translateY(-2px);
 }

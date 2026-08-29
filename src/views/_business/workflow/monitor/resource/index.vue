@@ -576,7 +576,7 @@ const formatUsage = (value?: number) => {
 <style scoped>
 .resource-management {
   padding: 16px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   min-height: calc(100vh - 120px);
 }
 
@@ -702,7 +702,7 @@ const formatUsage = (value?: number) => {
   align-items: center;
   justify-content: center;
   min-height: 200px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 </style>

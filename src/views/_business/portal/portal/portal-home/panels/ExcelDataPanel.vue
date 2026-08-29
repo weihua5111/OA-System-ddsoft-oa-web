@@ -390,7 +390,7 @@ onMounted(() => {
 }
 
 .selector-sider {
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 

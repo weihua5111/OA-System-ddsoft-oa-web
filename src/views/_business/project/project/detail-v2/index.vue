@@ -311,7 +311,7 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
 }
 
 /* 顶部项目信息栏 */
@@ -320,7 +320,7 @@ onMounted(() => {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-bottom: 1px solid #e8ecf0;
   flex-shrink: 0;
 }
@@ -388,7 +388,7 @@ onMounted(() => {
 
 /* 标签导航栏 */
 .tab-nav-wrapper {
-  background: #fff;
+  background: var(--container-bg-color);
   border-bottom: 1px solid #e8ecf0;
   flex-shrink: 0;
 }

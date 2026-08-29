@@ -457,7 +457,7 @@ const todoData = ref({ todo: 12, done: 86, cc: 5 })
   height: 100%;
   display: flex;
   flex-direction: column;
-  background: #F5F7FA;
+  background: var(--surface-bg-color);
   overflow: hidden;
   transition: all 0.3s;
 }
@@ -633,7 +633,7 @@ const todoData = ref({ todo: 12, done: 86, cc: 5 })
   color: #ccc;
 }
 .seg-item.active {
-  background: #fff;
+  background: var(--container-bg-color);
   color: #2D5BFF;
   font-weight: 500;
   box-shadow: 0 2px 4px rgba(0,0,0,0.06);
@@ -936,7 +936,7 @@ const todoData = ref({ todo: 12, done: 86, cc: 5 })
 }
 .btn-view {
   border: 1px solid #DCDFE6;
-  background: #fff;
+  background: var(--container-bg-color);
   color: #4E5969;
   border-radius: 6px;
   padding: 6px 12px;

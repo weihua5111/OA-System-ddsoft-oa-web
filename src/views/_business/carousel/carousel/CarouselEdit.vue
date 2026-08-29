@@ -531,7 +531,7 @@ onMounted(() => {
 .header-divider {
   width: 1px;
   height: 20px;
-  background: #e8e8e8;
+  background: var(--hover-bg-color);
   margin: 0 8px;
 }
 
@@ -559,7 +559,7 @@ onMounted(() => {
   color: #86909c;
   margin-top: -8px;
   padding: 8px 12px;
-  background: #f7f8fa;
+  background: var(--surface-bg-color);
   border-radius: 4px;
 }
 
@@ -582,12 +582,12 @@ onMounted(() => {
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.3s;
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 
 .upload-placeholder:hover {
   border-color: #667eea;
-  background: #f7f8fa;
+  background: var(--surface-bg-color);
 }
 
 .upload-text {
@@ -621,7 +621,7 @@ onMounted(() => {
 .upload-tips {
   margin-top: 16px;
   padding: 12px;
-  background: #f7f8fa;
+  background: var(--surface-bg-color);
   border-radius: 8px;
 }
 

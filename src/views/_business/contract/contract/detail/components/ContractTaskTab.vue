@@ -977,7 +977,7 @@ function getGanttBarStyle(task: TaskItem) {
   align-items: center;
   margin-bottom: 16px;
   padding: 12px 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 
@@ -1044,7 +1044,7 @@ function getGanttBarStyle(task: TaskItem) {
 }
 
 .gantt-row:hover {
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 
 .gantt-label {
@@ -1069,7 +1069,7 @@ function getGanttBarStyle(task: TaskItem) {
   flex: 1;
   height: 24px;
   position: relative;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 4px;
   margin: 0 8px;
 }
@@ -1148,7 +1148,7 @@ function getGanttBarStyle(task: TaskItem) {
   flex: 1;
   color: #333;
   line-height: 1.6;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   padding: 8px 12px;
   border-radius: 4px;
   margin-top: 4px;

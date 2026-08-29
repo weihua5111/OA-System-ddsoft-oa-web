@@ -216,7 +216,7 @@ watch(audioSrc, () => {
 }
 
 .voice-message:hover {
-  background: #e8e8e8;
+  background: var(--hover-bg-color);
 }
 
 .voice-message.is-mine {

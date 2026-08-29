@@ -182,7 +182,7 @@ function handleClose() {
   justify-content: center;
   margin-bottom: 16px;
   padding: 16px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 </style>

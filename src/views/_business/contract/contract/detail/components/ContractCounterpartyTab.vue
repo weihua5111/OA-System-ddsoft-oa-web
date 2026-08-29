@@ -1197,7 +1197,7 @@ function getQualificationTagType(status: 'valid' | 'expiring' | 'expired'): 'suc
   display: flex;
   gap: 16px;
   padding: 12px;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   border-radius: 8px;
 }
 
@@ -1231,7 +1231,7 @@ function getQualificationTagType(status: 'valid' | 'expiring' | 'expired'): 'suc
 
 .qualification-card {
   padding: 12px;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   border-radius: 8px;
 }
 
@@ -1267,7 +1267,7 @@ function getQualificationTagType(status: 'valid' | 'expiring' | 'expired'): 'suc
 
 .coop-stat-item {
   padding: 16px;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   border-radius: 8px;
   text-align: center;
 }
@@ -1288,7 +1288,7 @@ function getQualificationTagType(status: 'valid' | 'expiring' | 'expired'): 'suc
 /* 信用记录 */
 .credit-overview {
   padding: 20px;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   border-radius: 8px;
   margin-bottom: 16px;
 }

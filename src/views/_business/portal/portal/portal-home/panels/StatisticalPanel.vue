@@ -112,7 +112,7 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   padding: 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 12px;
   transition: all 0.2s;
 }

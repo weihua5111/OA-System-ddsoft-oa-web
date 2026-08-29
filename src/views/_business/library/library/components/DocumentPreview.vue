@@ -338,7 +338,7 @@ onMounted(() => {
 <style scoped lang="scss">
 .document-preview-container {
   width: 100%;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   border-radius: 8px;
   overflow: hidden;
   position: relative;
@@ -361,7 +361,7 @@ onMounted(() => {
   justify-content: space-between;
   align-items: center;
   padding: 8px 12px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-bottom: 1px solid #eee;
   flex-shrink: 0;
 }
@@ -439,7 +439,7 @@ onMounted(() => {
   align-items: center;
   padding: 20px;
   overflow: auto;
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 
 .preview-image {
@@ -457,6 +457,6 @@ onMounted(() => {
   width: 100%;
   height: 100%;
   border: none;
-  background: #fff;
+  background: var(--container-bg-color);
 }
 </style>

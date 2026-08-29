@@ -84,7 +84,7 @@ const handleFolderSelect = (folders: any[]) => {
 .result {
   margin-top: 20px;
   padding: 15px;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   border-radius: 4px;
 }
 

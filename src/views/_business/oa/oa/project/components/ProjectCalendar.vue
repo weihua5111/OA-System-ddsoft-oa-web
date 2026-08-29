@@ -490,7 +490,7 @@ onMounted(() => {
 .calendar-header {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-bottom: 1px solid #f0f0f0;
 }
 
@@ -515,7 +515,7 @@ onMounted(() => {
 }
 
 .calendar-cell.is-other-month {
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 
 .calendar-cell.is-today {
@@ -690,7 +690,7 @@ onMounted(() => {
 
 .day-header {
   display: flex;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-bottom: 1px solid #f0f0f0;
 }
 

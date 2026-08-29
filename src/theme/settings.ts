@@ -4,13 +4,14 @@ export const themeSettings: App.Theme.ThemeSetting = {
   grayscale: false,
   colourWeakness: false,
   recommendColor: false,
-  themeColor: '#0E42D2',
-  themeRadius: 6,
+  // macOS design system: system accent colors (see doc/macOS风格UI改造方案.md)
+  themeColor: '#007AFF',
+  themeRadius: 8,
   otherColor: {
-    info: '#0E42D2',
-    success: '#009A29',
-    warning: '#D25F00',
-    error: '#CB2634'
+    info: '#007AFF',
+    success: '#34C759',
+    warning: '#FF9500',
+    error: '#FF3B30'
   },
   isInfoFollowPrimary: true,
   layout: {
@@ -22,7 +23,7 @@ export const themeSettings: App.Theme.ThemeSetting = {
     animateMode: 'fade-slide'
   },
   header: {
-    height: 56,
+    height: 52,
     breadcrumb: {
       visible: true,
       showIcon: true
@@ -37,14 +38,14 @@ export const themeSettings: App.Theme.ThemeSetting = {
   tab: {
     visible: true,
     cache: true,
-    height: 44,
+    height: 40,
     mode: 'chrome',
     closeTabByMiddleClick: true
   },
   fixedHeaderAndTab: true,
   sider: {
     inverted: false,
-    width: 230,
+    width: 220,
     collapsedWidth: 64,
     mixWidth: 90,
     mixCollapsedWidth: 64,
@@ -65,32 +66,38 @@ export const themeSettings: App.Theme.ThemeSetting = {
     timeFormat: 'YYYY-MM-DD HH:mm'
   },
   table: {
-    bordered: true,
+    // macOS relies on background-level hierarchy rather than borders
+    bordered: false,
     bottomBordered: true,
     singleColumn: false,
-    singleLine: true,
+    singleLine: false,
     size: 'small',
     striped: false
   },
   tokens: {
+    // macOS layering: light mode keeps levels close, dark mode spreads them apart.
+    // Never mirror/invert — each mode is designed independently.
     light: {
       colors: {
+        // window background #F2F2F7, cards stay pure white
         container: 'rgb(255, 255, 255)',
-        layout: 'rgb(247, 250, 252)',
-        inverted: 'rgb(0, 20, 40)',
-        'base-text': 'rgb(31, 31, 31)'
+        layout: 'rgb(242, 242, 247)',
+        inverted: 'rgb(28, 28, 30)',
+        'base-text': 'rgb(29, 29, 31)'
       },
+      // Layered shadows with the signature 0.5px hairline edge
       boxShadow: {
-        header: '0 1px 2px rgb(0, 21, 41, 0.08)',
-        sider: '2px 0 8px 0 rgb(29, 35, 41, 0.05)',
-        tab: '0 1px 2px rgb(0, 21, 41, 0.08)'
+        header: '0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.05)',
+        sider: '0 0 0 0.5px rgba(0, 0, 0, 0.05), 1px 0 4px rgba(0, 0, 0, 0.04)',
+        tab: '0 0 0 0.5px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.04)'
       }
     },
     dark: {
       colors: {
-        container: 'rgb(28, 28, 28)',
-        layout: 'rgb(18, 18, 18)',
-        'base-text': 'rgb(224, 224, 224)'
+        // #2C2C2E surface over #1C1C1E window background — spread apart for depth
+        container: 'rgb(44, 44, 46)',
+        layout: 'rgb(28, 28, 30)',
+        'base-text': 'rgb(245, 245, 247)'
       }
     }
   }

@@ -135,7 +135,7 @@ function openApp(app: { id: number; name: string }) {
 <style scoped>
 .wecom-apps {
   height: 100%;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   display: flex;
   flex-direction: column;
@@ -236,7 +236,7 @@ function openApp(app: { id: number; name: string }) {
   gap: 5px;
   padding: 6px 14px;
   border: 1.5px solid #eee;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 20px;
   cursor: pointer;
   font-size: 13px;
@@ -311,7 +311,7 @@ function openApp(app: { id: number; name: string }) {
   align-items: center;
   gap: 14px;
   padding: 14px 16px;
-  background:rgb(255, 255, 255);
+  background:var(--container-bg-color);
   border: 1px solid #f0f0f5;
   border-radius: 14px;
   cursor: pointer;
@@ -324,7 +324,7 @@ function openApp(app: { id: number; name: string }) {
 .app-tile:hover {
   transform: translateY(-2px);
   box-shadow: 0 6px 10px #e6f7ee;
-  background: #fff;
+  background: var(--container-bg-color);
   border-color: #e6f7ee;
 }
 
@@ -346,7 +346,7 @@ function openApp(app: { id: number; name: string }) {
   font-size: 9px;
   font-weight: 700;
   color: #ff4d4f;
-  background: #fff;
+  background: var(--container-bg-color);
   padding: 1px 4px;
   border-radius: 4px;
   border: 1px solid #ff4d4f;

@@ -604,12 +604,12 @@ onMounted(() => {
   border-radius: 16px;
   cursor: pointer;
   transition: all 0.2s;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   font-size: 13px;
 }
 
 .status-tab:hover {
-  background: #e8e8e8;
+  background: var(--hover-bg-color);
 }
 
 .status-tab.active {
@@ -633,7 +633,7 @@ onMounted(() => {
   grid-template-columns: repeat(4, 1fr);
   gap: 12px;
   padding: 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   margin: 0 16px 16px;
   border-radius: 8px;
 }
@@ -643,7 +643,7 @@ onMounted(() => {
   align-items: center;
   gap: 12px;
   padding: 16px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
   cursor: pointer;
@@ -725,7 +725,7 @@ onMounted(() => {
 }
 
 :deep(.n-data-table-th) {
-  background: #fafafa !important;
+  background: var(--hover-bg-color) !important;
   font-weight: 500;
 }
 
@@ -734,7 +734,7 @@ onMounted(() => {
 }
 
 :deep(.n-data-table-tr:hover) {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 :deep(.n-badge-sup) {

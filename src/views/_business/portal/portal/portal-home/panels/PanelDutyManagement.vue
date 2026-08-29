@@ -545,7 +545,7 @@ onMounted(() => {
   align-items: center;
   gap: 16px;
   padding: 14px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 10px;
   transition: all 0.2s;
 }
@@ -657,7 +657,7 @@ onMounted(() => {
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.2s;
@@ -665,7 +665,7 @@ onMounted(() => {
 }
 
 .user-item:hover {
-  background: #e8e8e8;
+  background: var(--hover-bg-color);
 }
 
 .user-item.selected {

@@ -546,7 +546,7 @@ watch(() => props.visible, (val) => {
     align-items: center;
     gap: 6px;
     padding: 4px 8px;
-    background: #f5f5f5;
+    background: var(--hover-bg-color);
     border-radius: 4px;
 
     &.small {

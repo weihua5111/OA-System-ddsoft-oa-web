@@ -1343,7 +1343,7 @@ onMounted(async () => {
 }
 
 .config-card {
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 
 .sub-section {

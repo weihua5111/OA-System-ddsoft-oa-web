@@ -482,10 +482,10 @@ function getRowProps(row: Record<string, any>, index: number) {
 }
 
 :deep(.even-row) {
-  background-color: #fafafa;
+  background-color: var(--hover-bg-color);
 }
 
 :deep(.odd-row) {
-  background-color: #ffffff;
+  background-color: var(--container-bg-color);
 }
 </style>

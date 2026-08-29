@@ -83,7 +83,7 @@ function pickExpert(expert: ExpertItem) {
   align-items: center;
   gap: 12px;
   padding: 14px;
-  background: #fff;
+  background: var(--container-bg-color);
   border: 1px solid #e8ecf1;
   border-radius: 10px;
   cursor: pointer;

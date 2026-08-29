@@ -303,7 +303,7 @@ onMounted(() => {
   align-items: center;
   margin-bottom: 16px;
   padding: 8px 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 
@@ -331,7 +331,7 @@ onMounted(() => {
 .gantt-header {
   display: flex;
   border-bottom: 1px solid #e8e8e8;
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 
 .header-task {
@@ -387,7 +387,7 @@ onMounted(() => {
 }
 
 .task-name:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .task-info {
@@ -410,7 +410,7 @@ onMounted(() => {
   flex: 1;
   position: relative;
   height: 60px;
-  background: #fff;
+  background: var(--container-bg-color);
 }
 
 .task-bar {

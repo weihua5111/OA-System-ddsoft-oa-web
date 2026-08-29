@@ -218,7 +218,7 @@ function handleQrCode() {
 }
 
 .qr-code-btn:hover {
-  background-color: #f5f5f5;
+  background-color: var(--hover-bg-color);
 }
 
 .user-avatar {

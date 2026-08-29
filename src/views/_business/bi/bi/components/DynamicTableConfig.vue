@@ -1187,7 +1187,7 @@ watch(() => props.visible, (val) => {
   flex-direction: column;
   gap: 8px;
   padding: 12px;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   border-radius: 6px;
 }
 

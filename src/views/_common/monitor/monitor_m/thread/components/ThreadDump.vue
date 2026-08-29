@@ -580,7 +580,7 @@ const formatCpuTime = (cpuTimeNanos?: number) => {
   align-items: center;
   gap: 8px;
   padding: 4px 8px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 4px;
 }
 
@@ -609,7 +609,7 @@ const formatCpuTime = (cpuTimeNanos?: number) => {
 }
 
 .stack-content {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 4px;
   padding: 12px;
   max-height: 400px;

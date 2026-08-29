@@ -419,7 +419,7 @@ onMounted(async () => {
   border-bottom: none;
 }
 .wb-source-head {
-  background: #f7f8fa;
+  background: var(--surface-bg-color);
   font-size: 13px;
   font-weight: 600;
   color: #4b5563;

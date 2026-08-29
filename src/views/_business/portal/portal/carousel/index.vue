@@ -544,7 +544,7 @@ function resetConfigDrag() {
 .list-header, .section-header { display: flex; justify-content: space-between; align-items: center; padding: 15px 20px; border-bottom: 1px solid #e4e7ed; font-weight: 600; }
 .list-body { height: calc(100% - 59px); padding: 10px; box-sizing: border-box; }
 .list-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 15px; margin-bottom: 8px; border: 1px solid transparent; border-radius: 6px; cursor: pointer; }
-.list-item:hover { background: #f5f7fa; }
+.list-item:hover { background: var(--surface-bg-color); }
 .list-item.active { background: #ecf5ff; border-color: #409eff; }
 .item-info { min-width: 0; }
 .item-name { font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -556,17 +556,17 @@ function resetConfigDrag() {
 .detail-content { height: 100%; display: flex; flex-direction: column; }
 .preview-section { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
 .carousel-container { flex: 1; padding: 20px; overflow: hidden; }
-.info-section { padding: 20px; border-top: 1px solid #e4e7ed; background: #fafafa; }
+.info-section { padding: 20px; border-top: 1px solid #e4e7ed; background: var(--hover-bg-color); }
 .info-item { display: flex; margin-bottom: 10px; font-size: 14px; }
 .info-item label { width: 100px; color: #909399; }
 .empty-detail { height: 100%; display: flex; align-items: center; justify-content: center; }
 .image-manager { width: 100%; }
 .image-list { max-height: 400px; margin-top: 10px; overflow-y: auto; }
-.image-item { display: grid; grid-template-columns: 120px 1fr; gap: 10px; margin-bottom: 15px; padding: 15px; border: 1px solid #e4e7ed; border-radius: 4px; background: #f5f7fa; }
-.image-preview { width: 120px; height: 120px; display: flex; align-items: center; justify-content: center; border: 1px dashed #dcdfe6; background: #fff; cursor: pointer; overflow: hidden; }
+.image-item { display: grid; grid-template-columns: 120px 1fr; gap: 10px; margin-bottom: 15px; padding: 15px; border: 1px solid #e4e7ed; border-radius: 4px; background: var(--surface-bg-color); }
+.image-preview { width: 120px; height: 120px; display: flex; align-items: center; justify-content: center; border: 1px dashed #dcdfe6; background: var(--container-bg-color); cursor: pointer; overflow: hidden; }
 .image-preview img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .image-controls { display: flex; flex-direction: column; gap: 10px; }
-.preview-dialog { min-height: 400px; display: flex; align-items: center; justify-content: center; background: #f5f7fa; }
+.preview-dialog { min-height: 400px; display: flex; align-items: center; justify-content: center; background: var(--surface-bg-color); }
 
 /* 可拖拽弹窗：标题栏显示移动光标，提示用户可拖拽 */
 .config-dialog :deep(.n-card-header) { cursor: move; user-select: none; }

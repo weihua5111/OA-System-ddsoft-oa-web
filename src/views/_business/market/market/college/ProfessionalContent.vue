@@ -255,7 +255,7 @@ const formatRating = (rating?: number) => {
 <style scoped>
 .professional-content {
   min-height: 100vh;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   padding-bottom: 40px;
 }
 
@@ -359,7 +359,7 @@ const formatRating = (rating?: number) => {
   gap: 12px;
   margin-bottom: 20px;
   padding: 12px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 
@@ -441,7 +441,7 @@ const formatRating = (rating?: number) => {
   align-items: center;
   gap: 12px;
   padding: 10px 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 6px;
   cursor: pointer;
   transition: all 0.3s;

@@ -313,7 +313,7 @@ function deleteIcon(index: number) {
 .custom-icon-section {
   margin-top: 20px;
   padding: 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 4px;
 }
 
@@ -360,7 +360,7 @@ function deleteIcon(index: number) {
 .default-icon-tip {
   margin-top: 12px;
   padding: 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 4px;
   color: var(--n-text-color-2);
 }

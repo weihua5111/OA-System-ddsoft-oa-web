@@ -1040,7 +1040,7 @@ onBeforeUnmount(() => {
 /* 顶部操作栏：固定高度，不再被 NCard header 占用垂直空间 */
 .editor-topbar {
   flex: 0 0 auto;
-  background: #ffffff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   padding: 8px 16px;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
@@ -1087,7 +1087,7 @@ onBeforeUnmount(() => {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  background: #ffffff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   overflow: hidden;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
@@ -1109,7 +1109,7 @@ onBeforeUnmount(() => {
 .editor-card-body :deep(.editor-body) {
   border: 1px solid var(--n-border-color, #e5e7eb);
   border-radius: 4px;
-  background: #ffffff;
+  background: var(--container-bg-color);
 }
 
 .header-bar {
@@ -1156,7 +1156,7 @@ onBeforeUnmount(() => {
   justify-content: center;
   align-items: center;
   gap: 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 

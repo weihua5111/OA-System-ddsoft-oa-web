@@ -242,7 +242,7 @@ function addLog(type: 'info' | 'error' | 'success', content: string) {
 }
 
 .log-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .log-error {

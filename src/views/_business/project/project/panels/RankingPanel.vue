@@ -376,7 +376,7 @@ onMounted(() => {
 }
 
 :deep(.n-list-item:hover) {
-  background-color: #fafafa;
+  background-color: var(--hover-bg-color);
 }
 
 /* 排名徽章 */
@@ -451,7 +451,7 @@ onMounted(() => {
 }
 
 .ranking-content::-webkit-scrollbar-track {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 3px;
 }
 

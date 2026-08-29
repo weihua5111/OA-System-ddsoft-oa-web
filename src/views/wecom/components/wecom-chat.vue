@@ -459,7 +459,7 @@ const statusLabelMap: Record<string, string> = {
 /* 左侧会话列表 */
 .chat-sidebar {
   width: 265px; min-width: 265px;
-  background:rgb(255, 255, 255); border-right: 1px solid #e8e9f0;
+  background:var(--container-bg-color); border-right: 1px solid #e8e9f0;
   display: flex; flex-direction: column;
 }
 .search-bar { display: flex; align-items: center; margin: 12px 14px 8px; padding: 0 12px; height: 36px; background: #f4f5f9; border-radius: 10px; gap: 8px; }
@@ -488,7 +488,7 @@ const statusLabelMap: Record<string, string> = {
 .empty-state { display: flex; flex-direction: column; align-items: center; padding: 60px 0; gap: 10px; color: #b0b8b0; }
 .empty-state p { font-size: 13px; color: #b0b8b0; }
 /* 右侧对话窗口 */
-.chat-main { flex: 1; display: flex; flex-direction: row; background: #ffffff; min-width: 0; overflow: hidden; position: relative; }
+.chat-main { flex: 1; display: flex; flex-direction: row; background: var(--container-bg-color); min-width: 0; overflow: hidden; position: relative; }
 /* 20260809-重构：左侧消息区 + 输入框，作为 chat-main 的 flex-sibling 与右侧 SessionInfoPanel 并排 */
 .left-chat { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
 .message-area-wrapper { flex: 1; min-height: 0; overflow: hidden; }
@@ -497,7 +497,7 @@ const statusLabelMap: Record<string, string> = {
 .no-chat-selected h3 { font-size: 16px; font-weight: 500; margin-bottom: 6px; color: #999; }
 .no-chat-selected p { font-size: 13px; color: #bbb; }
 /* 头部 */
-.chat-header { display: flex; align-items: center; justify-content: space-between; padding: 11px 15px; background:rgb(255, 255, 255); border-bottom: 1px solid #e8e9f0; min-height: 62px; flex-shrink: 0; }
+.chat-header { display: flex; align-items: center; justify-content: space-between; padding: 11px 15px; background:var(--container-bg-color); border-bottom: 1px solid #e8e9f0; min-height: 62px; flex-shrink: 0; }
 .header-left { display: flex; align-items: center; gap: 12px; }
 .header-avatar { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 16px; font-weight: 600; }
 .header-info { display: flex; flex-direction: column; gap: 2px; }
@@ -509,7 +509,7 @@ const statusLabelMap: Record<string, string> = {
 .header-right > :deep(.n-button) { color: #333; padding: 4px 6px; }
 .header-right > :deep(.n-button:hover) { color: #1890ff; }
 /* 右键菜单 */
-.context-menu { position: fixed; z-index: 1000; background: #fff; border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,0.12),0 0 0 1px rgba(0,0,0,0.04); padding: 6px 0; min-width: 160px; font-size: 13px; user-select: none; animation: ctx-fade-in 0.15s ease; }
+.context-menu { position: fixed; z-index: 1000; background: var(--container-bg-color); border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,0.12),0 0 0 1px rgba(0,0,0,0.04); padding: 6px 0; min-width: 160px; font-size: 13px; user-select: none; animation: ctx-fade-in 0.15s ease; }
 @keyframes ctx-fade-in { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
 .ctx-item { display: flex; align-items: center; gap: 10px; padding: 9px 16px; cursor: pointer; transition: background 0.15s; color: #333; }
 .ctx-item:hover { background: #f5f6fa; }

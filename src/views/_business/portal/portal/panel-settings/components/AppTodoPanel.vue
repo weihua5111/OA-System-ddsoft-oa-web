@@ -331,7 +331,7 @@ onMounted(() => {
 .list-item {
   position: relative;
   padding: 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   margin-bottom: 8px;
 }

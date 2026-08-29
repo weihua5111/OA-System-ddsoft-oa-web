@@ -218,7 +218,7 @@ defineExpose({
     width: 100%;
     min-height: 32px;
     padding: 8px 12px;
-    background-color: #f5f7fa;
+    background-color: var(--surface-bg-color);
     border-radius: 4px;
     word-break: break-all;
   }

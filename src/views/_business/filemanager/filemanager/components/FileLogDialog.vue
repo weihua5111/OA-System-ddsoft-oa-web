@@ -345,7 +345,7 @@ const handlePageChange = () => {
 .log-stats {
   margin-bottom: 16px;
   padding: 12px;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   border-radius: 4px;
 
   .stat-item {

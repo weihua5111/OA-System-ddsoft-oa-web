@@ -525,7 +525,7 @@ watch(
   align-items: center;
   justify-content: space-between;
   padding: 8px 12px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 6px;
   border: 1px solid #e8e8e8;
 }

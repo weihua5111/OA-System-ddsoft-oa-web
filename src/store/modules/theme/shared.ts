@@ -292,19 +292,122 @@ export function getNaiveTheme(
 ) {
   const { primary: colorLoading } = colors;
 
+  // macOS hairline edge — a 0.5px neutral border that reads on both light and dark,
+  // replacing the heavy opaque borders typical of web admin templates.
+  const hairline = '0 0 0 0.5px rgba(0, 0, 0, 0.05)';
+  const borderColor = 'rgba(128, 128, 128, 0.16)';
+  const shadowCard = `${hairline}, 0 1px 2px rgba(0, 0, 0, 0.06)`;
+  const shadowPopover = '0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 4px 16px rgba(0, 0, 0, 0.1)';
+  const shadowWindow =
+    '0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 2px 8px rgba(0, 0, 0, 0.08), 0 8px 30px rgba(0, 0, 0, 0.14), 0 24px 60px rgba(0, 0, 0, 0.08)';
+
   const theme: GlobalThemeOverrides = {
     common: {
       ...getNaiveThemeColors(colors, settings.recommendColor),
-      borderRadius: `${settings.themeRadius}px`
+      borderRadius: `${settings.themeRadius}px`,
+      // macOS type scale adjusted per review: 14px body (up from Apple HIG 13px for CJK legibility)
+      fontSize: '14px',
+      fontSizeSmall: '13px',
+      fontSizeMedium: '14px',
+      fontSizeLarge: '15px',
+      lineHeight: '1.5',
+      // Apple uses 28px; +2px keeps CJK glyphs from crowding
+      heightSmall: '26px',
+      heightMedium: '30px',
+      heightLarge: '34px'
     },
     LoadingBar: {
       colorLoading
     },
-    Tag: {
-      borderRadius: `${settings.themeRadius}px`
+    Card: {
+      borderRadius: '8px',
+      borderColor,
+      boxShadow: shadowCard,
+      paddingSmall: '12px',
+      paddingMedium: '16px',
+      paddingLarge: '20px'
+    },
+    Modal: {
+      borderRadius: '12px',
+      boxShadow: shadowWindow
+    },
+    Dialog: {
+      borderRadius: '12px',
+      boxShadow: shadowWindow
+    },
+    Drawer: {
+      borderRadius: '12px',
+      boxShadow: '0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 8px 30px rgba(0, 0, 0, 0.14)'
     },
     Button: {
-      textColorPrimary: '#ffffff'
+      textColorPrimary: '#ffffff',
+      borderRadius: '6px',
+      borderRadiusSmall: '6px',
+      borderRadiusMedium: '6px',
+      borderRadiusLarge: '6px'
+    },
+    Input: {
+      borderRadius: '6px',
+      borderColor: 'rgba(128, 128, 128, 0.2)',
+      borderColorHover: 'rgba(128, 128, 128, 0.32)',
+      borderColorFocus: colors.primary
+    },
+    // 20260829-fix: thColor/tdColor 不能硬编码白色，会覆盖 Naive UI 暗色模式默认色，
+    // 导致表格行在暗色下仍是白块。交由 Naive 的 light/dark 自动处理。
+    DataTable: {
+      borderRadius: '8px',
+      borderColor,
+      thPaddingSmall: '8px 12px',
+      thPaddingMedium: '10px 12px',
+      tdPaddingSmall: '8px 12px',
+      tdPaddingMedium: '10px 12px'
+    },
+    Table: {
+      borderRadius: '8px',
+      borderColor,
+      thPaddingSmall: '8px 12px',
+      thPaddingMedium: '10px 12px',
+      tdPaddingSmall: '8px 12px',
+      tdPaddingMedium: '10px 12px'
+    },
+    Menu: {
+      borderRadius: '6px',
+      itemHeight: '32px'
+    },
+    Tag: {
+      borderRadius: '4px'
+    },
+    Popover: {
+      borderRadius: '8px',
+      boxShadow: shadowPopover
+    },
+    Dropdown: {
+      borderRadius: '8px',
+      boxShadow: shadowPopover
+    },
+    Select: {
+      borderRadius: '6px'
+    },
+    Form: {
+      labelFontSizeSmall: '14px',
+      labelFontSizeMedium: '14px',
+      labelFontSizeLarge: '14px',
+      feedbackFontSizeSmall: '13px',
+      feedbackFontSizeMedium: '13px',
+      feedbackFontSizeLarge: '13px'
+    },
+    Message: {
+      borderRadius: '8px',
+      boxShadow: shadowPopover,
+      fontSize: '14px'
+    },
+    Notification: {
+      borderRadius: '12px',
+      boxShadow: '0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 8px 30px rgba(0, 0, 0, 0.12)'
+    },
+    Tooltip: {
+      borderRadius: '6px',
+      fontSize: '13px'
     }
   };
 

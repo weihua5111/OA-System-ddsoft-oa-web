@@ -135,7 +135,7 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.specific-container { padding: 16px; background: #f5f5f5; min-height: calc(100vh - 120px); }
+.specific-container { padding: 16px; background: var(--hover-bg-color); min-height: calc(100vh - 120px); }
 .banner-wrap { margin-bottom: 24px; }
 .banner-card { border-radius: 8px; overflow: hidden; }
 .course-carousel { text-align: center; }

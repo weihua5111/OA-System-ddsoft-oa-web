@@ -223,7 +223,7 @@ onMounted(() => {
   align-items: center;
   gap: 12px;
   padding: 16px 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 12px;
   cursor: pointer;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);

@@ -128,7 +128,7 @@ function handleEnter() {
   min-width: 80px;
 
   &:hover {
-    background: #f5f5f5;
+    background: var(--hover-bg-color);
   }
 
   &.is-checked {
@@ -155,7 +155,7 @@ function handleEnter() {
     display: flex;
     justify-content: center;
     align-items: center;
-    background: #f5f5f5;
+    background: var(--hover-bg-color);
     border-radius: 8px;
     margin-bottom: 4px;
   }

@@ -377,7 +377,7 @@ defineExpose({
   max-height: 300px;
   overflow-y: auto;
   padding: 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 
@@ -399,7 +399,7 @@ defineExpose({
   align-items: center;
   gap: 8px;
   padding: 6px 12px 6px 6px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 24px;
   transition: all 0.3s;
   cursor: default;
@@ -436,7 +436,7 @@ defineExpose({
 }
 
 :deep(.n-avatar) {
-  background: #f0f2f5;
+  background: var(--surface-bg-color);
 }
 
 :deep(.n-tag) {

@@ -103,7 +103,7 @@ const handleExpertClick = (expert: Expert) => {
 }
 
 .expert-card:hover {
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
 }
 
 .expert-card:last-child {

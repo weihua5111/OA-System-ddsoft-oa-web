@@ -604,7 +604,7 @@ function createBudgetSummary(pageData: any[]) {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   border: 1px solid #e8ecf0;
 }
@@ -630,7 +630,7 @@ function createBudgetSummary(pageData: any[]) {
   align-items: center;
   gap: 14px;
   padding: 18px 16px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   border: 1px solid #e8ecf0;
   transition: all 0.2s;
@@ -842,7 +842,7 @@ function createBudgetSummary(pageData: any[]) {
   flex: 1;
   height: 20px;
   position: relative;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 4px;
   overflow: hidden;
 }

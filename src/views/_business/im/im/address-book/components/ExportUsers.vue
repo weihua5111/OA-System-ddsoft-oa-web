@@ -172,7 +172,7 @@ watch(
 .export-tip {
   margin-top: 16px;
   padding: 12px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 6px;
   font-size: 13px;
   color: #666;

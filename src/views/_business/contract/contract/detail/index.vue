@@ -749,7 +749,7 @@ onMounted(() => {
 .no-contract {
   padding: 100px;
   text-align: center;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
 }
 
@@ -831,7 +831,7 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   padding: 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 
@@ -936,7 +936,7 @@ onMounted(() => {
   top: 16px;
   bottom: -16px;
   width: 1px;
-  background: #e8e8e8;
+  background: var(--hover-bg-color);
 }
 
 .activity-dot {
@@ -974,7 +974,7 @@ onMounted(() => {
   padding: 40px;
   text-align: center;
   color: #999;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 

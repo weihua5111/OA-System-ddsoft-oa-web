@@ -664,7 +664,7 @@ watch(visible, () => {
                   <img
                     v-if="model.userSignature"
                     :src="model.userSignature"
-                    style="max-height: 100px; max-width: 300px; object-fit: contain; border: 1px solid #ddd; border-radius: 4px; padding: 4px; background: #fff;"
+                    style="max-height: 100px; max-width: 300px; object-fit: contain; border: 1px solid #ddd; border-radius: 4px; padding: 4px; background: var(--container-bg-color);"
                     alt="用户签名"
                   />
                   <NUpload

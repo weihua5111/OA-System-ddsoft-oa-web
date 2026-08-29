@@ -45,7 +45,7 @@ function handleDownload() {
   align-items: center;
   justify-content: center;
   width: 100%;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 </style>

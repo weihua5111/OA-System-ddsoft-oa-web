@@ -235,7 +235,7 @@ onMounted(() => {
 <style scoped>
 .tree-table {
   width: 100%;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
 }
 
@@ -244,7 +244,7 @@ onMounted(() => {
 }
 
 :deep(.n-data-table-th) {
-  background: #fafafa;
+  background: var(--hover-bg-color);
   font-weight: 600;
 }
 

@@ -67,9 +67,11 @@ const isCollapse = breakpoints.smaller('lg');
 </template>
 
 <style scoped>
+/* 20260829-macOS：字号对齐 Apple 类型阶梯（Title 3 = 15px / 正文 = 13px），
+   分割线 1px → 0.5px 发丝线 */
 .title {
   font-weight: 500;
-  font-size: 16px;
+  font-size: 15px;
   transition: color 0.3s var(--n-bezier);
   flex: 1;
   min-width: 0;
@@ -78,11 +80,11 @@ const isCollapse = breakpoints.smaller('lg');
 
 .sider-title {
   font-weight: 500;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--n-title-text-color);
   margin-bottom: 12px;
   padding-bottom: 8px;
-  border-bottom: 1px solid var(--n-border-color);
+  border-bottom: 0.5px solid var(--n-border-color);
 }
 
 .content {
@@ -95,7 +97,8 @@ const isCollapse = breakpoints.smaller('lg');
 
 :deep(.n-layout-content) {
   background-color: transparent;
-  padding-left: 25px;
+  /* 20260829-macOS：25px → 24px，对齐 8px 网格 */
+  padding-left: 24px;
 }
 
 :deep(.n-layout-sider) {

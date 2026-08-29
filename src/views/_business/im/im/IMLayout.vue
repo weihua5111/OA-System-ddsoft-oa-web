@@ -300,7 +300,7 @@ function handleShowHistory() {
 .im-layout {
   width: 100%;
   height: 100%;
-  background: #fff;
+  background: var(--container-bg-color);
 }
 
 .im-layout.is-fullscreen {
@@ -342,7 +342,7 @@ function handleShowHistory() {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 
 .empty-content {
@@ -367,7 +367,7 @@ function handleShowHistory() {
 }
 
 .call-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .call-item .i-carbon-phone,

@@ -548,7 +548,7 @@ defineExpose({
   align-items: center;
   justify-content: space-between;
   padding: 0 16px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-bottom: 1px solid #f0f0f0;
 }
 
@@ -606,7 +606,7 @@ defineExpose({
 /* ==================== 表格容器样式 ==================== */
 .table-container {
   min-height: 200px;
-  background: #fff;
+  background: var(--container-bg-color);
 }
 
 :deep(.n-data-table) {
@@ -617,7 +617,7 @@ defineExpose({
 
 /* 表头样式 - 对齐j前端 */
 :deep(.n-data-table-th) {
-  background: #fafafa !important;
+  background: var(--hover-bg-color) !important;
   font-weight: 500;
   font-size: 13px;
   color: #666;
@@ -638,7 +638,7 @@ defineExpose({
 }
 
 .table-row:hover {
-  background-color: #f5f5f5;
+  background-color: var(--hover-bg-color);
 }
 
 /* 操作按钮 */

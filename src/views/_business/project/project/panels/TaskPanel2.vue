@@ -423,7 +423,7 @@ onMounted(() => {
 }
 
 .task-card {
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   padding: 12px;
   cursor: pointer;

@@ -646,7 +646,7 @@ async function handleCreateGroupSuccess(group: any) {
 .contact-sidebar {
   width: 265px;
   min-width: 265px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-right: 1px solid #eeeef3;
   display: flex;
   flex-direction: column;
@@ -1002,7 +1002,7 @@ async function handleCreateGroupSuccess(group: any) {
 .action-btn {
   display: flex; flex-direction: column; align-items: center; gap: 6px;
   padding: 14px 8px; border: none; border-radius: 12px; cursor: pointer;
-  transition: all 0.2s; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  transition: all 0.2s; background: var(--container-bg-color); box-shadow: 0 1px 3px rgba(0,0,0,0.05);
 }
 .action-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
 .action-btn.primary:hover { background: color-mix(in srgb, rgb(var(--primary-color)) 8%, white); }
@@ -1013,7 +1013,7 @@ async function handleCreateGroupSuccess(group: any) {
 
 .company-card {
   display: flex; align-items: center; gap: 10px;
-  padding: 14px 16px; background: #fff;
+  padding: 14px 16px; background: var(--container-bg-color);
   border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);
 }
 .company-name { font-size: 14px; font-weight: 500; color: #333; }

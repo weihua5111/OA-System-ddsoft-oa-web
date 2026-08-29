@@ -1126,7 +1126,7 @@ function insertMention(mentionText: string) {
 .im-send-box {
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: var(--container-bg-color);
   border-top: 1px solid #f0f0f0;
   position: relative;
   flex-shrink: 0;
@@ -1148,7 +1148,7 @@ function insertMention(mentionText: string) {
   align-items: center;
   justify-content: space-between;
   padding: 8px 16px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-bottom: 1px solid #e8e8e8;
 }
 
@@ -1240,7 +1240,7 @@ function insertMention(mentionText: string) {
 /* 表情选择器面板 */
 .emoji-panel {
   width: 320px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-top: solid 1px #f3f3f3;
   padding: 10px 10px;
 }
@@ -1285,7 +1285,7 @@ function insertMention(mentionText: string) {
 }
 
 .call-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .call-item i {
@@ -1337,7 +1337,7 @@ function insertMention(mentionText: string) {
 .message-input.is-disabled {
   cursor: not-allowed;
   opacity: 0.6;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 /* 发送栏 */
@@ -1385,7 +1385,7 @@ function insertMention(mentionText: string) {
   bottom: 100%;
   left: 0;
   right: 0;
-  background: #fff;
+  background: var(--container-bg-color);
   border: 1px solid #f0f0f0;
   border-radius: 8px;
   box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.1);
@@ -1409,7 +1409,7 @@ function insertMention(mentionText: string) {
 }
 
 .tip-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .tip-item:deep(a) {
@@ -1427,7 +1427,7 @@ function insertMention(mentionText: string) {
   bottom: 100%;
   left: 16px;
   right: 16px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.1);
   padding: 16px;
@@ -1514,7 +1514,7 @@ function insertMention(mentionText: string) {
   min-height: 300px;
   max-height: 500px;
   overflow: auto;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 

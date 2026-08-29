@@ -291,13 +291,13 @@ if (versions.value.length === 0) {
 .marker-line {
   flex: 1;
   width: 2px;
-  background: #e8e8e8;
+  background: var(--hover-bg-color);
   margin-top: 8px;
 }
 
 .timeline-content {
   flex: 1;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 12px;
   padding: 16px;
   border: 1px solid #eee;
@@ -347,7 +347,7 @@ if (versions.value.length === 0) {
   color: #666;
   margin-bottom: 12px;
   padding: 8px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 6px;
 }
 

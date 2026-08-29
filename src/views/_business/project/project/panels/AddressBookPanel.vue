@@ -575,7 +575,7 @@ onMounted(() => {
   width: 220px;
   border-right: 1px solid #f0f0f0;
   padding: 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   flex-shrink: 0;
 }
 
@@ -682,7 +682,7 @@ onMounted(() => {
 }
 
 :deep(.n-data-table-th) {
-  background: #fafafa !important;
+  background: var(--hover-bg-color) !important;
   font-weight: 500;
 }
 

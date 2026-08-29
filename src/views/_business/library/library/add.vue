@@ -623,7 +623,7 @@ const handleCancel = () => {
 
 .form-card {
   border-radius: 12px;
-  background: #fff;
+  background: var(--container-bg-color);
 }
 
 .card-header {
@@ -674,7 +674,7 @@ const handleCancel = () => {
 .tips-card,
 .category-info-card {
   border-radius: 12px;
-  background: #fff;
+  background: var(--container-bg-color);
   position: sticky;
   top: 24px;
 }

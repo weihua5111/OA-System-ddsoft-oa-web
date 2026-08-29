@@ -510,7 +510,7 @@ defineExpose({
 }
 
 .user-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .user-item.is-selected {
@@ -567,7 +567,7 @@ defineExpose({
 }
 
 .dept-title:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .dept-count {
@@ -614,7 +614,7 @@ defineExpose({
 }
 
 .selected-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .selected-name {
@@ -664,7 +664,7 @@ defineExpose({
 }
 
 .cancel-btn {
-  background: #fff;
+  background: var(--container-bg-color);
   border: 1px solid #d9d9d9;
   color: #666;
 }

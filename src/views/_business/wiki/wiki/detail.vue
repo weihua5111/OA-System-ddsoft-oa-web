@@ -475,7 +475,7 @@ const formatDate = (date: string) => {
 .history-card,
 .quick-card {
   border-radius: 12px;
-  background: #fff;
+  background: var(--container-bg-color);
   position: sticky;
   top: 24px;
 }
@@ -514,7 +514,7 @@ const formatDate = (date: string) => {
 }
 
 .toc-item:hover {
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   color: #667eea;
 }
 
@@ -530,7 +530,7 @@ const formatDate = (date: string) => {
 
 .content-card {
   border-radius: 12px;
-  background: #fff;
+  background: var(--container-bg-color);
   margin-bottom: 16px;
 }
 
@@ -629,7 +629,7 @@ const formatDate = (date: string) => {
 }
 
 .entry-content :deep(code) {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   padding: 2px 6px;
   border-radius: 4px;
   font-family: 'Monaco', 'Menlo', monospace;
@@ -637,7 +637,7 @@ const formatDate = (date: string) => {
 }
 
 .entry-content :deep(pre) {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   padding: 16px;
   border-radius: 8px;
   overflow-x: auto;
@@ -669,7 +669,7 @@ const formatDate = (date: string) => {
 
 .related-card {
   border-radius: 12px;
-  background: #fff;
+  background: var(--container-bg-color);
 }
 
 .related-list {
@@ -690,7 +690,7 @@ const formatDate = (date: string) => {
 }
 
 .related-item:hover {
-  background: #f0f2f5;
+  background: var(--surface-bg-color);
 }
 
 .related-title {

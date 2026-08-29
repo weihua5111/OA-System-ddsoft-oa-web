@@ -106,7 +106,7 @@ onMounted(() => {
 
 .stat-card {
   padding: 20px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 

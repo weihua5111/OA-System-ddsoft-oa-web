@@ -646,12 +646,12 @@ onMounted(() => {
 /* 状态统计容器 */
 .status-container {
   padding: 20px 24px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-bottom: 1px solid #f0f0f0;
 }
 
 .status-item {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   padding: 16px 12px 12px;
   border: 1px solid #f0f0f0;
@@ -710,7 +710,7 @@ onMounted(() => {
   justify-content: space-between;
   padding: 12px 16px;
   border-bottom: 1px solid #f0f0f0;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   flex-wrap: wrap;
   gap: 12px;
 }
@@ -738,7 +738,7 @@ onMounted(() => {
 }
 
 .project-table-row:hover {
-  background-color: #f5f5f5;
+  background-color: var(--hover-bg-color);
 }
 
 .list-title-cell {
@@ -767,7 +767,7 @@ onMounted(() => {
 /* 项目卡片 */
 .project-card {
   position: relative;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   overflow: hidden;
   cursor: pointer;
@@ -786,7 +786,7 @@ onMounted(() => {
   position: relative;
   height: 120px;
   overflow: hidden;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .cover-image {
@@ -930,7 +930,7 @@ onMounted(() => {
 }
 
 .project-grid::-webkit-scrollbar-track {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 3px;
 }
 

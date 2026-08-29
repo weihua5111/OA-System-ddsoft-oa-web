@@ -240,7 +240,7 @@ const selectedRow = computed(() => {
 .list-sidebar {
   width: 280px;
   flex-shrink: 0;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   display: flex;
   flex-direction: column;
@@ -283,7 +283,7 @@ const selectedRow = computed(() => {
 }
 
 .carousel-item:hover {
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
 }
 
 .carousel-item.active {
@@ -301,7 +301,7 @@ const selectedRow = computed(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   border-radius: 4px;
   color: #c0c4cc;
   font-size: 12px;
@@ -336,7 +336,7 @@ const selectedRow = computed(() => {
 
 .list-content {
   flex: 1;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   overflow: hidden;
   display: flex;
@@ -375,13 +375,13 @@ const selectedRow = computed(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 
 .info-section {
   padding: 16px;
   border-top: 1px solid #f0f0f0;
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 
 .info-item {

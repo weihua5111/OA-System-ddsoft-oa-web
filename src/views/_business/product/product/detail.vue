@@ -336,7 +336,7 @@ const mergeRowMethod = ({ row, rowIndex, column, visibleData }: any) => {
   align-items: center;
   margin-bottom: 20px;
   padding: 20px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
 }
 
@@ -379,7 +379,7 @@ const mergeRowMethod = ({ row, rowIndex, column, visibleData }: any) => {
   flex: 0 0 65%;
   border-radius: 12px;
   overflow: hidden;
-  background: #fff;
+  background: var(--container-bg-color);
 }
 
 .carousel-img {
@@ -414,7 +414,7 @@ const mergeRowMethod = ({ row, rowIndex, column, visibleData }: any) => {
 
 .product-desc {
   flex: 1;
-  background: #fff;
+  background: var(--container-bg-color);
   padding: 16px;
   border-radius: 12px;
   overflow-y: auto;
@@ -430,7 +430,7 @@ const mergeRowMethod = ({ row, rowIndex, column, visibleData }: any) => {
 .version-card {
   flex: 1;
   min-width: 200px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   padding: 20px;
   text-align: center;
@@ -528,7 +528,7 @@ const mergeRowMethod = ({ row, rowIndex, column, visibleData }: any) => {
 }
 
 .detail-tabs {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   padding: 16px;
 }

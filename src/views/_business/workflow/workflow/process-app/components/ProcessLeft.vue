@@ -64,7 +64,7 @@ const tabKey = ref<number>(0);
 
 .card-box {
   :deep(.n-tabs-nav) {
-    background: #ffffff;
+    background: var(--container-bg-color);
     margin: 0;
     border-radius: 12px 12px 0 0;
   }
@@ -98,7 +98,7 @@ const tabKey = ref<number>(0);
 }
 
 .box-content {
-  background: #ffffff;
+  background: var(--container-bg-color);
   padding: 20px;
   margin-bottom: 15px;
   border-radius: 0 0 12px 12px;

@@ -197,7 +197,7 @@ onMounted(async () => {
         :collapsed-width="64"
         collapse-mode="width"
         bordered
-        style="background: #fff; border-radius: 8px; margin-right: 16px;"
+        style="background: var(--container-bg-color); border-radius: 8px; margin-right: 16px;"
       >
         <NMenu
           :collapsed-width="64"
@@ -209,7 +209,7 @@ onMounted(async () => {
       </NLayoutSider>
 
       <!-- 日历内容 -->
-      <NLayoutContent style="background: #fff; border-radius: 8px; padding: 16px;">
+      <NLayoutContent style="background: var(--container-bg-color); border-radius: 8px; padding: 16px;">
         <!-- 图例和视图切换 -->
         <div class="calendar-toolbar">
           <NSpace>
@@ -294,7 +294,7 @@ onMounted(async () => {
   }
 
   &.free {
-    background: #fff;
+    background: var(--container-bg-color);
     border: 1px solid #d2d4d9;
   }
 

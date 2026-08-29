@@ -668,7 +668,7 @@ onMounted(async () => {
   justify-content: space-between;
   align-items: center;
   padding: 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.3s ease;
@@ -754,7 +754,7 @@ onMounted(async () => {
   align-items: center;
   gap: 8px;
   padding: 10px 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 6px;
   cursor: pointer;
   transition: all 0.3s ease;

@@ -1082,7 +1082,7 @@ const handleRole = (e: any) => {
   position: relative;
   padding: 12px;
   margin-bottom: 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border: 1px solid #e8e8e8;
   border-radius: 4px;
 }

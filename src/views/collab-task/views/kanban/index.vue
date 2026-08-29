@@ -99,7 +99,7 @@ const priorityOptions = (Object.entries(PRIORITY_LABEL) as [string, string][]).m
 
 <style scoped>
 .kanban-card {
-  background: #fff;
+  background: var(--container-bg-color);
   border: 1px solid #ececec;
   border-radius: 8px;
   padding: 10px;

@@ -825,7 +825,7 @@ function viewMilestoneDetail(name: string) {
 .bar-track {
   flex: 1;
   height: 6px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 3px;
   overflow: hidden;
 }
@@ -985,7 +985,7 @@ function viewMilestoneDetail(name: string) {
   gap: 10px;
   padding: 10px 12px;
   border-radius: 8px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   cursor: pointer;
   transition: all 0.2s;
 }

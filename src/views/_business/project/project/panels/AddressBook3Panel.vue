@@ -370,7 +370,7 @@ onMounted(() => {
 }
 
 .contact-item:hover {
-  background-color: #f5f5f5;
+  background-color: var(--hover-bg-color);
 }
 
 .item-avatar {

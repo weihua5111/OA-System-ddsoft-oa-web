@@ -90,7 +90,7 @@ defineExpose({ focus: () => {} });
 <style scoped>
 .comment-input {
   padding: 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 

@@ -62,7 +62,7 @@ onMounted(() => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   color: #666;
 }

@@ -46,7 +46,7 @@ function handleClosePanel() {
       bordered
       :width="300"
       :native-scrollbar="false"
-      style="background: #fff;"
+      style="background: var(--container-bg-color);"
     >
       <NScrollbar style="height: 100%">
         <OrgCollapse @select="handleSelectUser" />
@@ -54,7 +54,7 @@ function handleClosePanel() {
     </NLayoutSider>
 
     <!-- 右侧：用户信息 -->
-    <NLayoutContent style="background: #f5f7fa;">
+    <NLayoutContent style="background: var(--surface-bg-color);">
       <UserInfoPanel
         v-if="selectedUser"
         :user-info="selectedUser"
@@ -73,7 +73,7 @@ function handleClosePanel() {
 <style scoped>
 .contacts-page {
   height: 100%;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   overflow: hidden;
 }

@@ -582,7 +582,7 @@ const handleClose = () => {
   align-items: center;
   gap: 8px;
   padding: 12px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 6px;
   cursor: pointer;
   transition: all 0.3s;
@@ -601,7 +601,7 @@ const handleClose = () => {
 }
 
 .questionnaire-header {
-  background: #fff;
+  background: var(--container-bg-color);
   padding: 16px;
   border-radius: 8px;
 }
@@ -612,7 +612,7 @@ const handleClose = () => {
 
 .empty-questions {
   padding: 60px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   border: 2px dashed #1890ff;
 }
@@ -624,7 +624,7 @@ const handleClose = () => {
 }
 
 .question-item {
-  background: #fff;
+  background: var(--container-bg-color);
   padding: 16px;
   border-radius: 8px;
 }

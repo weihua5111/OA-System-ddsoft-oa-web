@@ -435,7 +435,7 @@ function getStatusText(status: string): string {
 }
 
 .task-item:hover {
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 
 .task-actions {

@@ -297,7 +297,7 @@ watch(
   flex-wrap: wrap;
   gap: 8px;
   padding: 12px;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   border-radius: 8px;
 
   .label {

@@ -398,7 +398,7 @@ function resetConfig() {
 
 .current-config {
   padding: 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 

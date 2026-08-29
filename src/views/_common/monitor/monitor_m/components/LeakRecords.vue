@@ -502,7 +502,7 @@ defineExpose({
 
 .detail-item {
   padding: 8px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 6px;
 }
 
@@ -529,7 +529,7 @@ defineExpose({
 }
 
 .detail-pre {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   padding: 12px;
   border-radius: 6px;
   font-size: 12px;

@@ -482,7 +482,7 @@ onMounted(() => {
 <style scoped lang="scss">
 .role-list-container {
   padding: 16px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   min-height: calc(100vh - 64px);
 }
@@ -496,7 +496,7 @@ onMounted(() => {
 }
 
 .role-info-card {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 
@@ -522,7 +522,7 @@ onMounted(() => {
     color: #333;
     margin-bottom: 8px;
     padding: 8px;
-    background: #f5f5f5;
+    background: var(--hover-bg-color);
     border-radius: 4px;
   }
 }

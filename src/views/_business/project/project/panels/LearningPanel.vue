@@ -141,7 +141,7 @@ onMounted(() => {
   display: flex;
   gap: 12px;
   padding: 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   margin-bottom: 12px;
   cursor: pointer;

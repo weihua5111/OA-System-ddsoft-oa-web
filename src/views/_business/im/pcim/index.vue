@@ -635,7 +635,7 @@ watch(currentSessionId, () => {
 .im-sidebar {
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: var(--container-bg-color);
   height: 100%;
 }
 
@@ -686,7 +686,7 @@ watch(currentSessionId, () => {
 }
 
 .group-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .group-item.is-active {
@@ -738,7 +738,7 @@ watch(currentSessionId, () => {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
 }
 
 /* 聊天头部 */
@@ -747,7 +747,7 @@ watch(currentSessionId, () => {
   align-items: center;
   justify-content: space-between;
   padding: 12px 16px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-bottom: 1px solid #f0f0f0;
 }
 
@@ -784,7 +784,7 @@ watch(currentSessionId, () => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 
 /* 会话操作菜单 */

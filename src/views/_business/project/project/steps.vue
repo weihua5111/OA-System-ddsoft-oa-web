@@ -108,7 +108,7 @@ function handleSubmit() {
 .step-content {
   margin: 40px 0;
   padding: 24px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   min-height: 150px;
 }

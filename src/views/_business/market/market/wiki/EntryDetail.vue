@@ -316,7 +316,7 @@ onMounted(() => {
 
 .entry-content :deep(blockquote) {
   border-left: 3px solid #667eea;
-  background: #f7f8fa;
+  background: var(--surface-bg-color);
   padding: 12px 16px;
   margin: 16px 0;
   border-radius: 4px;

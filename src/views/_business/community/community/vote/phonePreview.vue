@@ -269,7 +269,7 @@ watch(() => props.visible, (val) => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: white;
+  background: var(--container-bg-color);
   color: #667eea;
   border-radius: 50%;
   font-size: 10px;

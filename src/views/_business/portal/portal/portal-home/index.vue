@@ -258,7 +258,7 @@ onMounted(() => {
 .portal-toolbar {
   margin-bottom: 16px;
   padding: 12px 16px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
@@ -284,7 +284,7 @@ onMounted(() => {
   justify-content: center;
   height: 200px;
   color: #999;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 

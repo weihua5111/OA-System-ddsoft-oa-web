@@ -307,7 +307,7 @@ const handleBack = () => {
 
 .form-card {
   border-radius: 12px;
-  background: #fff;
+  background: var(--container-bg-color);
 }
 
 .rich-editor {
@@ -321,7 +321,7 @@ const handleBack = () => {
 }
 
 .reference-item {
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   border-radius: 8px;
   padding: 12px;
 }

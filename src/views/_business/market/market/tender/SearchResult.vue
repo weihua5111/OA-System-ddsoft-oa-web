@@ -286,7 +286,7 @@ onMounted(() => {
 }
 
 .search-header {
-  background: #ffffff;
+  background: var(--container-bg-color);
   padding: 20px;
   border-radius: 12px;
   margin-bottom: 16px;
@@ -318,7 +318,7 @@ onMounted(() => {
 }
 
 .list-toolbar {
-  background: #ffffff;
+  background: var(--container-bg-color);
   padding: 16px 20px;
   border-radius: 12px;
   margin-bottom: 16px;
@@ -336,7 +336,7 @@ onMounted(() => {
 }
 
 .search-content {
-  background: #ffffff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   padding: 20px;
   min-height: 400px;
@@ -358,7 +358,7 @@ onMounted(() => {
 }
 
 .result-item:hover {
-  background: #ffffff;
+  background: var(--container-bg-color);
   border-color: #667eea;
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);

@@ -419,7 +419,7 @@ defineExpose({
     img {
       width: 100%;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
-      background: #fff;
+      background: var(--container-bg-color);
       margin-bottom: 20px;
     }
   }
@@ -474,7 +474,7 @@ defineExpose({
 .pdf-page {
   margin-bottom: 20px;
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
-  background: #fff;
+  background: var(--container-bg-color);
 }
 
 .pdf-error {

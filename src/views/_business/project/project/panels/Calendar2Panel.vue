@@ -570,7 +570,7 @@ onMounted(() => {
   width: 180px;
   padding: 12px;
   border-right: 1px solid #f0f0f0;
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 
 .search-box {
@@ -696,7 +696,7 @@ onMounted(() => {
 }
 
 .calendar-day:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .calendar-day.other-month {
@@ -751,7 +751,7 @@ onMounted(() => {
   width: 200px;
   padding: 12px;
   border-left: 1px solid #f0f0f0;
-  background: #fff;
+  background: var(--container-bg-color);
 }
 
 .event-header {

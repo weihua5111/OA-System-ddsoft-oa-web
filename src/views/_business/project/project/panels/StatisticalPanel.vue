@@ -469,7 +469,7 @@ onUnmounted(() => {
 
 .data-item {
   padding: 12px 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   transition: all 0.2s;
 }
@@ -518,7 +518,7 @@ onUnmounted(() => {
 .bar-track {
   flex: 1;
   height: 8px;
-  background: #f0f2f5;
+  background: var(--surface-bg-color);
   border-radius: 4px;
   overflow: hidden;
 }

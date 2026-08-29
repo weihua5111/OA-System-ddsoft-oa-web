@@ -528,7 +528,7 @@ defineExpose({
             <div
               v-for="(item, index) in conditionList"
               :key="index"
-              style="margin-bottom: 12px; padding: 12px; background: #f5f5f5; border-radius: 4px;"
+              style="margin-bottom: 12px; padding: 12px; background: var(--hover-bg-color); border-radius: 4px;"
             >
               <span style="color: red; margin-right: 4px;">*</span>
               条件{{ index + 1 }}：

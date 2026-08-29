@@ -60,7 +60,7 @@ const statItems = computed(() => [
 }
 
 .stat-card {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   padding: 16px;
   display: flex;

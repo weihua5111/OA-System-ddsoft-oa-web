@@ -185,7 +185,7 @@ onMounted(() => {
 .test-page {
   width: 100%;
   min-height: 100vh;
-  background: #f0f2f5;
+  background: var(--surface-bg-color);
   padding: 20px;
 }
 
@@ -211,7 +211,7 @@ onMounted(() => {
 
 .param-code {
   font-size: 12px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   padding: 2px 6px;
   border-radius: 4px;
   font-family: Consolas, monospace;
@@ -233,7 +233,7 @@ onMounted(() => {
   align-items: center;
   gap: 12px;
   padding: 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   transition: all 0.3s;
 }
@@ -270,7 +270,7 @@ onMounted(() => {
   align-items: center;
   gap: 8px;
   padding: 20px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   transition: all 0.3s;
 }

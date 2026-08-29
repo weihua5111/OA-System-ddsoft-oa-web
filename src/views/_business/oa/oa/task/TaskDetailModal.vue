@@ -770,7 +770,7 @@ watch(() => props.taskId, () => {
 }
 
 .user-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .user-info {

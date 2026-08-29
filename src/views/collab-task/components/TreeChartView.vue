@@ -93,7 +93,7 @@ function toggleCollapse(id: string) {
       <NTag size="small" :bordered="false" :color="{ color: '#18a0581a', textColor: '#18a058' }">点击节点收起/展开</NTag>
     </div>
     <NEmpty v-if="!tree.length" description="暂无任务" />
-    <svg v-else :width="W" :height="(Math.max(...tree.map(n => n.y)) + 120)" :viewBox="`0 0 ${W} ${Math.max(...tree.map(n => n.y)) + 120}`" style="max-width: 100%; background: #fafafa; border-radius: 6px">
+    <svg v-else :width="W" :height="(Math.max(...tree.map(n => n.y)) + 120)" :viewBox="`0 0 ${W} ${Math.max(...tree.map(n => n.y)) + 120}`" style="max-width: 100%; background: var(--hover-bg-color); border-radius: 6px">
       <!-- 连接线 -->
       <line v-for="(l, i) in links" :key="'l' + i" :x1="l.x1" :y1="l.y1" :x2="l.x2" :y2="l.y2" stroke="#d9d9d9" stroke-width="1.5" />
       <!-- 节点卡片 -->

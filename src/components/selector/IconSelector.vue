@@ -610,7 +610,7 @@ function renderPreviewPanel() {
   max-height: 380px;
   overflow-y: auto;
   padding: 8px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 
@@ -621,7 +621,7 @@ function renderPreviewPanel() {
   justify-content: center;
   width: 76px;
   height: 76px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 4px;
   cursor: pointer;
   transition: all 0.2s;
@@ -647,7 +647,7 @@ function renderPreviewPanel() {
 
 .preview-panel {
   width: 200px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   padding: 16px;
   border-radius: 8px;
   flex-shrink: 0;
@@ -685,7 +685,7 @@ function renderPreviewPanel() {
   align-items: center;
   justify-content: center;
   min-height: 90px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   padding: 16px;
   margin-bottom: 16px;

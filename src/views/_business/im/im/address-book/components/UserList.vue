@@ -237,7 +237,7 @@ function handlePageSizeChange(size: number) {
 
 <style scoped>
 .user-list-container {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 0 0 8px 8px;
   padding: 16px;
   flex: 1;

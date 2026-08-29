@@ -151,7 +151,7 @@ const formatPercent = (finished: number, total: number) => {
 .stat-item {
   text-align: center;
   padding: 12px 8px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 
@@ -185,7 +185,7 @@ const formatPercent = (finished: number, total: number) => {
 
 .completion-rate {
   padding: 12px 16px;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   border-radius: 8px;
 }
 

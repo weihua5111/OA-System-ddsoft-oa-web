@@ -541,7 +541,7 @@ const goToAppDetail = (id: number) => {
   display: flex;
   gap: 16px;
   padding: 16px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 
@@ -564,7 +564,7 @@ const goToAppDetail = (id: number) => {
 
 .review-summary {
   padding: 20px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   margin-bottom: 20px;
 }
@@ -677,7 +677,7 @@ const goToAppDetail = (id: number) => {
 }
 
 .similar-app-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .similar-app-info {

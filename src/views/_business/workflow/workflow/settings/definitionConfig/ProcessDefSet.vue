@@ -7676,7 +7676,7 @@ watch(
 .batch-step-list {
   padding: 8px 12px;
   margin-bottom: 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 6px;
   flex-shrink: 0;
 }
@@ -7744,7 +7744,7 @@ watch(
 :deep(.n-tabs-nav) {
   flex-shrink: 0;
   padding: 3px 0;
-  background: #fff;
+  background: var(--container-bg-color);
   border-bottom-width: 0px;
   border-bottom-color: rgba(0, 0, 0, 0);
   border-bottom-style: none;
@@ -7807,7 +7807,7 @@ watch(
 .config-card :deep(.n-tabs-tab--active),
 .config-card :deep(.n-tabs-tab--active:hover) {
   color: #0E42D2;
-  background: #fff;
+  background: var(--container-bg-color);
   font-weight: 500;
   border-bottom-color: #0E42D2 !important;
   position: relative;
@@ -7838,7 +7838,7 @@ watch(
 :deep(.config-group-card .n-card-header) {
   padding: 12px 16px;
   font-weight: 600;
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 
 :deep(.config-group-card .n-card__content) {
@@ -8034,7 +8034,7 @@ watch(
   align-items: center;
   justify-content: center;
   min-height: 400px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
 }
 </style>

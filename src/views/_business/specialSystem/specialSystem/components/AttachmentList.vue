@@ -208,7 +208,7 @@ function getFileTypeLabel(fileName: string): string {
 }
 
 .file-item:hover {
-  background: #f0f2f5;
+  background: var(--surface-bg-color);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
 }
 

@@ -655,7 +655,7 @@ function handleStatusSelect(key: string) {
 }
 
 :deep(.n-data-table .n-data-table-th) {
-  background: #fafafa;
+  background: var(--hover-bg-color);
   font-weight: 500;
   color: #374151;
 }

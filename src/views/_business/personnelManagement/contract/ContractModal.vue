@@ -758,7 +758,7 @@ watch(showModal, (val) => {
   align-items: center;
   justify-content: space-between;
   padding: 8px 12px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 6px;
 }
 

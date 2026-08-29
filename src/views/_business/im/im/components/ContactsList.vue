@@ -349,7 +349,7 @@ onMounted(() => {
   font-weight: 500;
   color: #999;
   padding: 8px 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 
 .contacts-list {
@@ -367,7 +367,7 @@ onMounted(() => {
 }
 
 .contact-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .contact-info {

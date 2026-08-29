@@ -1291,7 +1291,7 @@ watch(
   margin-bottom: 12px;
   flex-wrap: wrap;
   padding: 8px 12px;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   border-radius: 6px;
 }
 

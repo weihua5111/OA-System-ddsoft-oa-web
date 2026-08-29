@@ -174,7 +174,7 @@ loadData();
 
 <style scoped>
 .nav-left {
-  background: #ffffff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   padding: 20px;
   min-height: 400px;
@@ -219,7 +219,7 @@ loadData();
 }
 
 .nav-item:hover {
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   color: #667eea;
 }
 
@@ -232,7 +232,7 @@ loadData();
 .nav-count {
   font-size: 12px;
   color: #999;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   padding: 2px 8px;
   border-radius: 10px;
 }

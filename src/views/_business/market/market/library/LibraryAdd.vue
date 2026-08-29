@@ -445,7 +445,7 @@ initColumns();
 
 .add-tag-btn {
   cursor: pointer;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-style: dashed;
 }
 </style>

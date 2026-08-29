@@ -263,7 +263,7 @@ onMounted(() => {
 .kanban-column {
   flex-shrink: 0;
   width: 280px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   display: flex;
   flex-direction: column;
@@ -307,7 +307,7 @@ onMounted(() => {
 }
 
 .task-card {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 6px;
   padding: 12px;
   cursor: grab;

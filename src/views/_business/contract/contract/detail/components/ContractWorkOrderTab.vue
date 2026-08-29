@@ -789,7 +789,7 @@ function handleStatusFilterChange(value: WorkOrderStatus | 'all') {
   gap: 12px;
   padding: 16px;
   border-radius: 8px;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
 }
 
 .stat-item .n-icon {
@@ -888,7 +888,7 @@ function handleStatusFilterChange(value: WorkOrderStatus | 'all') {
 
 .detail-description {
   padding: 12px;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   border-radius: 6px;
   color: #666;
   line-height: 1.6;

@@ -303,7 +303,7 @@ function copyToClipboard(text: string, label: string) {
 }
 
 .detail-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .item-icon {

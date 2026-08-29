@@ -453,7 +453,7 @@ onMounted(async () => {
 
 .history-tag {
   cursor: pointer;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .history-tag:hover {
@@ -475,7 +475,7 @@ onMounted(async () => {
   align-items: center;
   gap: 12px;
   padding: 8px 12px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.2s;
@@ -513,7 +513,7 @@ onMounted(async () => {
 
 /* 应用卡片通用样式 */
 .app-card {
-  background: #fff;
+  background: var(--container-bg-color);
   border: 1px solid #f0f0f0;
   border-radius: 12px;
   padding: 16px;

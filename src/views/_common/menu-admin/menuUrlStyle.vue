@@ -182,7 +182,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .menu-url-style {
-  background: #fff;
+  background: var(--container-bg-color);
   padding: 16px;
   border-radius: 12px;
   overflow: auto;

@@ -1159,7 +1159,7 @@ function moveSignatoryDown(index: number) {
   align-items: center;
   gap: 12px;
   padding: 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 12px;
   border: 1px solid #f0f0f0;
   transition: all 0.2s ease;

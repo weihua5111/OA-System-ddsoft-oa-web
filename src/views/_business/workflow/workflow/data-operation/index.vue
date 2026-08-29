@@ -614,7 +614,7 @@ watch(() => props.config, (val) => {
 
 <style scoped>
 .data-operation {
-  background: #fff;
+  background: var(--container-bg-color);
 }
 
 .mb-4 {
@@ -659,7 +659,7 @@ watch(() => props.config, (val) => {
 .condition-item {
   padding: 8px;
   margin-bottom: 8px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 6px;
 }
 

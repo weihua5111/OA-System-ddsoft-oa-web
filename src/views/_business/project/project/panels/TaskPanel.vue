@@ -499,7 +499,7 @@ onMounted(() => {
   font-weight: 500;
   font-size: 13px;
   color: #666;
-  background: #fafafa !important;
+  background: var(--hover-bg-color) !important;
   padding: 14px 16px;
 }
 
@@ -514,7 +514,7 @@ onMounted(() => {
 }
 
 .task-table-row:hover {
-  background-color: #f5f5f5;
+  background-color: var(--hover-bg-color);
 }
 
 /* 任务名称单元格 */

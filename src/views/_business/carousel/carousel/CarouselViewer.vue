@@ -173,7 +173,7 @@ function getImageUrl(item: CarouselItem) {
   display: flex;
   gap: 8px;
   padding: 12px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   overflow-x: auto;
 }
 
@@ -211,7 +211,7 @@ function getImageUrl(item: CarouselItem) {
   padding: 8px 12px;
   font-size: 12px;
   color: #999;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 0 0 8px 8px;
 }
 </style>

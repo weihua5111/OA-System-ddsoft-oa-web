@@ -387,7 +387,7 @@ watch(
   flex-wrap: wrap;
   gap: 8px;
   padding: 8px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 4px;
 }
 
@@ -396,7 +396,7 @@ watch(
   align-items: center;
   gap: 8px;
   padding: 6px 12px;
-  background: #fff;
+  background: var(--container-bg-color);
   border: 1px solid #e8e8e8;
   border-radius: 4px;
 }

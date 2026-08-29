@@ -331,7 +331,7 @@ const handleReset = () => {
 }
 
 .filter-option:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   color: #667eea;
 }
 
@@ -371,7 +371,7 @@ const handleReset = () => {
 }
 
 .rating-option:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .rating-option.active {

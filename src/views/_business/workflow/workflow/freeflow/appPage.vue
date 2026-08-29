@@ -391,7 +391,7 @@ watch(() => route.query.first, () => {
   flex-direction: column;
   align-items: center;
   padding: 20px 16px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   cursor: pointer;
   transition: all 0.3s ease;
@@ -448,7 +448,7 @@ watch(() => route.query.first, () => {
   flex-direction: column;
   align-items: center;
   padding: 20px 12px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   cursor: pointer;
   transition: all 0.3s ease;
@@ -490,7 +490,7 @@ watch(() => route.query.first, () => {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
   z-index: 10;
@@ -508,7 +508,7 @@ watch(() => route.query.first, () => {
 }
 
 .popover-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   color: #18a058;
 }
 
@@ -540,7 +540,7 @@ watch(() => route.query.first, () => {
 
 .style-6-category-item:hover {
   color: #18a058;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .style-6-category-item.active {
@@ -579,7 +579,7 @@ watch(() => route.query.first, () => {
 }
 
 .style-7-sidebar-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   color: #333;
 }
 

@@ -68,7 +68,7 @@ onMounted(() => {
   width: 1280px;
   max-width: 100%;
   margin: 0 auto;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   overflow: hidden;
 

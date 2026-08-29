@@ -136,7 +136,7 @@ onMounted(() => {
 <style scoped>
 .user-filters {
   padding: 12px 16px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-bottom: 1px solid #f0f0f0;
 }
 </style>

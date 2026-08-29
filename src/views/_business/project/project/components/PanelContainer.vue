@@ -88,7 +88,7 @@ const bodyStyleStr = computed(() => {
 
 <style scoped>
 .project-panel {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
   overflow: hidden;
@@ -107,7 +107,7 @@ const bodyStyleStr = computed(() => {
   justify-content: space-between;
   padding: 12px 16px;
   border-bottom: 1px solid #f0f0f0;
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 
 .panel-title {

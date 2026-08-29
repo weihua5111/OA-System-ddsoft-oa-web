@@ -152,7 +152,7 @@ function handleCheckboxChange(e: Event) {
   border: 1px solid transparent;
   
   &:hover {
-    background: #f5f5f5;
+    background: var(--hover-bg-color);
   }
   
   &.is-folder {

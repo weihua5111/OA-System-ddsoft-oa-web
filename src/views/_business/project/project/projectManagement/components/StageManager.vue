@@ -167,7 +167,7 @@ defineExpose({
 
 .stage-item {
   padding: 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.2s;
@@ -208,7 +208,7 @@ defineExpose({
 
 .child-stage {
   padding: 8px 12px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 6px;
 }
 

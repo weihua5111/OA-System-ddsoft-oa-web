@@ -263,7 +263,7 @@ onMounted(() => {
 
 <style scoped lang="scss">
 .recent-files-card {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
 }
 

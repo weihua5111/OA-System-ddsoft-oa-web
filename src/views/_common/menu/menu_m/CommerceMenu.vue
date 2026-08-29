@@ -230,7 +230,7 @@ onMounted(() => {
 
 <style scoped lang="scss">
 .commerce-menu-container {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   min-height: calc(100vh - 32px);
   overflow: hidden;
@@ -275,7 +275,7 @@ onMounted(() => {
 
 .main-layout {
   height: 97vh;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
 }
 
@@ -332,7 +332,7 @@ onMounted(() => {
 }
 
 .content-area {
-  background: #fff;
+  background: var(--container-bg-color);
   height: 100%;
   border-radius: 0 12px 12px 0;
   padding: 60px 50px;
@@ -348,7 +348,7 @@ onMounted(() => {
   transition: all 0.3s;
 
   &:hover {
-    background: #f5f5f5;
+    background: var(--hover-bg-color);
   }
 
   .card-icon {

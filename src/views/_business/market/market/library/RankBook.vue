@@ -192,7 +192,7 @@ const formatRating = (rating?: number) => {
 
 <style scoped>
 .rank-book {
-  background: #ffffff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   padding: 20px;
 }
@@ -219,7 +219,7 @@ const formatRating = (rating?: number) => {
   gap: 8px;
   margin-bottom: 20px;
   padding: 4px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 
@@ -254,7 +254,7 @@ const formatRating = (rating?: number) => {
   align-items: center;
   gap: 12px;
   padding: 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 10px;
   cursor: pointer;
   transition: all 0.2s;
@@ -266,7 +266,7 @@ const formatRating = (rating?: number) => {
 }
 
 .rank-item.top {
-  background: #fff;
+  background: var(--container-bg-color);
   border: 1px solid #f0f0f0;
 }
 

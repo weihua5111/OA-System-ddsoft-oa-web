@@ -32,14 +32,19 @@ html {
   -webkit-text-size-adjust: 100%; /* 2 */
   -moz-tab-size: 4; /* 3 */
   tab-size: 4; /* 3 */
+  /* macOS design system: -apple-system first so macOS resolves to SF Pro,
+     with PingFang SC as the CJK fallback (was falling through to sans-serif). */
   font-family:
-    ui-sans-serif,
-    system-ui,
     -apple-system,
     BlinkMacSystemFont,
+    'SF Pro Text',
+    'SF Pro Display',
     'Segoe UI',
     Roboto,
     'Helvetica Neue',
+    'PingFang SC',
+    'Hiragino Sans GB',
+    'Microsoft YaHei',
     Arial,
     'Noto Sans',
     sans-serif,
@@ -57,6 +62,10 @@ html {
 body {
   margin: 0; /* 1 */
   line-height: inherit; /* 2 */
+
+  /* Review adjustment: keep 14px body for CJK legibility while still using
+     -apple-system/SF Pro for macOS feel. html font-size remains the 16px rem base. */
+  font-size: 14px;
 }
 
 /*

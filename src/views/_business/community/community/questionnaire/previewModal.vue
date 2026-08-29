@@ -540,7 +540,7 @@ function formatTime(time?: string) {
 /* 问卷说明 */
 .questionnaire-description {
   padding: 16px 20px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   margin-bottom: 20px;
 }
@@ -560,7 +560,7 @@ function formatTime(time?: string) {
 
 .question-item {
   padding: 24px;
-  background: white;
+  background: var(--container-bg-color);
   border: 1px solid var(--n-border-color);
   border-radius: 12px;
   transition: box-shadow 0.2s;

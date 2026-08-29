@@ -405,7 +405,7 @@ function panelSide(state: RuntimeState): string {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--container-bg-color);
   color: #86868b;
   display: flex;
   align-items: center;
@@ -429,7 +429,7 @@ function panelSide(state: RuntimeState): string {
   gap: 6px;
   min-width: 120px;
   padding: 8px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 10px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
 }

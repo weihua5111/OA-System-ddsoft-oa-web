@@ -277,7 +277,7 @@ loadHome();
 }
 
 .panel-card {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
 }
 

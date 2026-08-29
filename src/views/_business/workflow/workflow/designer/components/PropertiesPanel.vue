@@ -2526,7 +2526,7 @@ return days > 3;"
 <style scoped>
 .properties-panel-wrapper {
   width: 320px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-left: 1px solid #e8e8e8;
   display: flex;
   flex-direction: column;
@@ -2559,7 +2559,7 @@ return days > 3;"
       align-items: center;
       gap: 8px;
       padding: 8px 12px;
-      background: #f5f5f5;
+      background: var(--hover-bg-color);
       border-radius: 4px;
       margin-bottom: 16px;
 
@@ -2646,7 +2646,7 @@ return days > 3;"
   border: 1px solid #e8e8e8;
   border-radius: 4px;
   padding: 8px 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   transition: all 0.2s;
 
   &:hover {

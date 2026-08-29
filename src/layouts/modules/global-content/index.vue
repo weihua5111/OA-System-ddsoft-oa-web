@@ -71,7 +71,7 @@ function resetScroll() {
               <Skeleton type="text" :height="'18px'" width="30%" />
               <Skeleton type="rect" :height="'32px'" width="120px" />
             </div>
-            <div class="content-skeleton__card">
+            <div class="content-skeleton__card bg-container">
               <Skeleton type="text" :height="'14px'" width="60%" />
               <Skeleton type="text" :height="'14px'" />
               <Skeleton type="text" :height="'14px'" />
@@ -106,12 +106,13 @@ function resetScroll() {
   gap: 12px;
 }
 
+/* 20260829-macOS：background 由硬编码 #fff 改为 bg-container 类（走主题变量），
+   否则暗色模式下骨架屏是一块突兀的白色。圆角 8px 已符合 macOS 卡片规范。 */
 .content-skeleton__card {
   display: flex;
   flex-direction: column;
   gap: 12px;
   padding: 16px;
-  background: #fff;
   border-radius: 8px;
 }
 </style>

@@ -309,7 +309,7 @@ watch(() => props.visible, (newVal) => {
 }
 
 .type-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .type-item.active {
@@ -348,7 +348,7 @@ watch(() => props.visible, (newVal) => {
   justify-content: space-between;
   padding: 6px 8px;
   margin-bottom: 4px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 4px;
   font-size: 13px;
 }

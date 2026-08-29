@@ -99,7 +99,7 @@ onMounted(() => {
 
 .stat-card {
   padding: 20px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   text-align: center;
 }
@@ -118,7 +118,7 @@ onMounted(() => {
 
 .completion-section {
   padding: 16px;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   border-radius: 8px;
 }
 

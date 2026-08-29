@@ -190,7 +190,7 @@ onMounted(() => {
 }
 
 .app-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .app-icon {
@@ -204,12 +204,12 @@ onMounted(() => {
 }
 
 .more-icon {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   color: #666;
 }
 
 .app-item:hover .more-icon {
-  background: #e8e8e8;
+  background: var(--hover-bg-color);
 }
 
 .app-name {
@@ -236,7 +236,7 @@ onMounted(() => {
 }
 
 .more-app-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .more-icon-wrap {

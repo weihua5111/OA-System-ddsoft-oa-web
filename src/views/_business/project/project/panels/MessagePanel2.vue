@@ -493,7 +493,7 @@ onMounted(() => {
   align-items: center;
   justify-content: space-between;
   padding: 8px 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-bottom: 1px solid #f0f0f0;
 }
 

@@ -479,7 +479,7 @@ function getDateCellRender(date: Date) {
 }
 
 .category-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .category-check {

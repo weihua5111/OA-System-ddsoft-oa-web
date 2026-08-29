@@ -663,7 +663,7 @@ onUnmounted(() => {
   width: 100%;
   height: 800px;
   max-height: 90vh;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 10px;
   display: flex;
   flex-direction: column;
@@ -698,7 +698,7 @@ onUnmounted(() => {
   width: 232px;
   min-width: 232px;
   border-right: 1px solid #f3f3f3;
-  background: #fff;
+  background: var(--container-bg-color);
   overflow: hidden;
 }
 
@@ -708,7 +708,7 @@ onUnmounted(() => {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: var(--container-bg-color);
   overflow: hidden;
   padding-top: 15px;
 }
@@ -727,7 +727,7 @@ onUnmounted(() => {
   width: 220px;
   min-width: 220px;
   border-left: 1px solid #f3f3f3;
-  background: #fff;
+  background: var(--container-bg-color);
   overflow: hidden;
 }
 

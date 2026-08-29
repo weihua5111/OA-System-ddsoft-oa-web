@@ -125,7 +125,7 @@ const getListChild = (childId: string, columnId: string) => {
   position: absolute;
   width: 1288px;
   z-index: 3;
-  background: #ffffff;
+  background: var(--container-bg-color);
   border-radius: 10px;
   box-shadow: -9px 0px 18px 18px rgba(219, 214, 214, 0.14);
   top: -50px;

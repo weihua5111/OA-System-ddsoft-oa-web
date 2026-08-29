@@ -420,7 +420,7 @@ function handlePublishSuccess() {
 }
 
 .question-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .question-rank {
@@ -550,7 +550,7 @@ function handlePublishSuccess() {
 }
 
 .leaderboard-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .leaderboard-item .rank {

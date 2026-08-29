@@ -303,7 +303,7 @@ onMounted(() => {
   height: 48px;
   margin: 0 auto 8px;
   border-radius: 12px;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
 }
 
 .feature-title {

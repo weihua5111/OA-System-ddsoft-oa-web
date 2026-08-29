@@ -296,7 +296,7 @@ defineExpose({
 .gantt-chart-container {
   width: 100%;
   min-height: 400px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   padding: 16px;
 }
@@ -387,7 +387,7 @@ defineExpose({
 .install-tip {
   margin-top: 16px;
   padding: 12px;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   border-radius: 6px;
   font-size: 12px;
   color: #666;
@@ -397,7 +397,7 @@ defineExpose({
   display: block;
   margin-top: 8px;
   padding: 8px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 4px;
   color: #0088fe;
 }

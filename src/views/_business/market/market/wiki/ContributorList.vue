@@ -200,7 +200,7 @@ const getAvatarText = (name: string) => {
 .contributor-progress {
   width: 100%;
   height: 4px;
-  background: #e8e8e8;
+  background: var(--hover-bg-color);
   border-radius: 2px;
   margin-top: 12px;
   overflow: hidden;

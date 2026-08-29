@@ -240,5 +240,5 @@ onMounted(loadData);
 .section-title { font-size: 16px; font-weight: 600; }
 .empty-state { padding: 40px 0; text-align: center; }
 .permission-list { display: flex; flex-direction: column; gap: 16px; }
-.permission-item { padding: 16px; background: #fafafa; border-radius: 8px; border: 1px solid var(--n-border-color); }
+.permission-item { padding: 16px; background: var(--hover-bg-color); border-radius: 8px; border: 1px solid var(--n-border-color); }
 </style>

@@ -88,7 +88,7 @@ onMounted(() => {
 }
 
 .doc-category-card {
-  background: #ffffff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   padding: 24px 24px 16px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
@@ -143,7 +143,7 @@ onMounted(() => {
   cursor: pointer;
   padding: 3px 10px;
   border-radius: 12px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   transition: all 0.2s;
 }
 

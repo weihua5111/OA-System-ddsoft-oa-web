@@ -423,7 +423,7 @@ watch(exportDataType, val => {
 
 .columns-group {
   padding: 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   max-height: 180px;
   overflow-y: auto;

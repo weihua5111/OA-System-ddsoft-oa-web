@@ -61,7 +61,7 @@ const rootStyle = computed(() => ({
 <style scoped>
 .login-minimal {
   min-height: 100vh;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -70,7 +70,7 @@ const rootStyle = computed(() => ({
 .login-container {
   width: 420px;
   padding: 48px 44px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 4px;
 }
 .brand-section {
@@ -223,7 +223,7 @@ const rootStyle = computed(() => ({
 .divider-line {
   flex: 1;
   height: 1px;
-  background: #e8e8e8;
+  background: var(--hover-bg-color);
 }
 .divider-text {
   font-size: 12px;
@@ -238,7 +238,7 @@ const rootStyle = computed(() => ({
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -286,8 +286,8 @@ export function renderStaticHtml(config: LoginTemplateConfig): string {
   return `<!DOCTYPE html><html><head><meta charset="utf-8" /><style>
 :root{--primary:${primary};}
 *{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Helvetica Neue',sans-serif;}
-body{min-height:100vh;display:flex;align-items:center;justify-content:center;background:#fafafa;}
-.login-container{width:420px;padding:48px 44px;background:#fff;border-radius:4px;}
+body{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--hover-bg-color);}
+.login-container{width:420px;padding:48px 44px;background:var(--container-bg-color);border-radius:4px;}
 .brand-section{text-align:center;margin-bottom:40px;}
 .logo-wrapper{margin-bottom:14px;}
 .logo-mark{display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;background:var(--primary);color:#fff;font-size:20px;font-weight:600;border-radius:8px;}
@@ -312,10 +312,10 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;bac
 .signup-row{text-align:center;margin-top:20px;font-size:13px;color:#888;}
 .signup-link{color:var(--primary);text-decoration:none;font-weight:500;margin-left:4px;}
 .divider-row{display:flex;align-items:center;gap:12px;margin:28px 0 18px;}
-.divider-line{flex:1;height:1px;background:#e8e8e8;}
+.divider-line{flex:1;height:1px;background:var(--hover-bg-color);}
 .divider-text{font-size:12px;color:#aaa;}
 .social-row{display:flex;justify-content:center;gap:16px;}
-.social-btn{width:40px;height:40px;border-radius:50%;background:#f5f5f5;display:flex;align-items:center;justify-content:center;color:#666;text-decoration:none;font-size:13px;font-weight:500;transition:all 0.2s;}
+.social-btn{width:40px;height:40px;border-radius:50%;background:var(--hover-bg-color);display:flex;align-items:center;justify-content:center;color:#666;text-decoration:none;font-size:13px;font-weight:500;transition:all 0.2s;}
 .social-btn:hover{background:var(--primary);color:#fff;}
 .footer-section{text-align:center;font-size:12px;color:#aaa;}
 .footer-link{color:#888;text-decoration:none;margin-left:4px;}

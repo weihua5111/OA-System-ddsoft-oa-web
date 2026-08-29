@@ -604,7 +604,7 @@ const showAnnouncementDetail = () => {
 
 .sidebar-card {
   border-radius: 12px;
-  background: #fff;
+  background: var(--container-bg-color);
   position: sticky;
   top: 24px;
 }
@@ -635,7 +635,7 @@ const showAnnouncementDetail = () => {
 }
 
 .category-item:hover {
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
 }
 
 .category-item.active {
@@ -661,7 +661,7 @@ const showAnnouncementDetail = () => {
 
 .content-card {
   border-radius: 12px;
-  background: #fff;
+  background: var(--container-bg-color);
 }
 
 .list-header {
@@ -680,7 +680,7 @@ const showAnnouncementDetail = () => {
   display: flex;
   gap: 16px;
   padding: 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 12px;
   cursor: pointer;
   transition: all 0.3s;
@@ -760,7 +760,7 @@ const showAnnouncementDetail = () => {
 }
 
 .post-card {
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 12px;
   padding: 16px;
   cursor: pointer;

@@ -140,7 +140,7 @@ function getComponentName() {
 .taskmini-sider {
   width: 210px;
   flex-shrink: 0;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 10px;
   overflow: hidden;
 }

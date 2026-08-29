@@ -106,7 +106,7 @@ function handleClick(item: any) {
 }
 
 .fa-menu-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .fa-menu-icon {

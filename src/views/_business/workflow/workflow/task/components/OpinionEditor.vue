@@ -340,7 +340,7 @@ defineExpose({
   display: flex;
   gap: 12px;
   padding: 12px 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 
 .attachment-list {
@@ -353,7 +353,7 @@ defineExpose({
   align-items: center;
   padding: 8px 12px;
   margin-bottom: 8px;
-  background: #fff;
+  background: var(--container-bg-color);
   border: 1px solid #e8e8e8;
   border-radius: 6px;
   cursor: pointer;

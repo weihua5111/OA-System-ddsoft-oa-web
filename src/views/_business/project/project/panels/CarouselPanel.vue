@@ -197,7 +197,7 @@ onMounted(() => {
 }
 
 :deep(.n-carousel__dots-item--active) {
-  background: #fff;
+  background: var(--container-bg-color);
   width: 20px;
   border-radius: 4px;
 }

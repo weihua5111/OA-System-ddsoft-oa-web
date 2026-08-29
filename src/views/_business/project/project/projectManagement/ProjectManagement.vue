@@ -741,7 +741,7 @@ onMounted(async () => {
 <style scoped>
 .project-management {
   padding: 16px;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   min-height: 100%;
 }
 

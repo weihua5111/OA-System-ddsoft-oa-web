@@ -518,7 +518,7 @@ const formatFileSize = (size?: number) => {
   align-items: center;
   gap: 12px;
   padding: 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 
@@ -565,7 +565,7 @@ const formatFileSize = (size?: number) => {
   justify-content: space-between;
   align-items: center;
   padding: 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 
@@ -580,7 +580,7 @@ const formatFileSize = (size?: number) => {
 
 .task-item {
   padding: 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 
@@ -615,7 +615,7 @@ const formatFileSize = (size?: number) => {
   align-items: center;
   gap: 12px;
   padding: 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 
@@ -634,7 +634,7 @@ const formatFileSize = (size?: number) => {
   align-items: center;
   gap: 12px;
   padding: 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 
@@ -655,7 +655,7 @@ const formatFileSize = (size?: number) => {
   display: flex;
   gap: 12px;
   padding: 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 

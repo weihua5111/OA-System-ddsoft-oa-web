@@ -968,14 +968,14 @@ const methodOptions = [
 
 .config-sub-content {
   padding: 16px;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   border-radius: 6px;
   border: 1px dashed #d9d9d9;
   min-height: 60px;
 }
 
 .condition-list {
-  background: #fafafa;
+  background: var(--hover-bg-color);
   padding: 12px;
   border-radius: 4px;
 }
@@ -997,7 +997,7 @@ const methodOptions = [
 /* 定时提交样式 */
 .timing-section {
   padding: 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 6px;
 }
 
@@ -1021,7 +1021,7 @@ const methodOptions = [
 }
 
 .timing-rule-card {
-  background: #fff;
+  background: var(--container-bg-color);
   border: 1px solid #e8e8e8;
   border-radius: 6px;
   padding: 16px;

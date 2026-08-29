@@ -1001,7 +1001,7 @@ onMounted(() => {
 
 .add-card {
   border: 2px dashed #dcdfe6;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1067,7 +1067,7 @@ onMounted(() => {
   gap: 30px;
   margin-bottom: 20px;
   padding: 15px;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   border-radius: 4px;
 }
 
@@ -1090,7 +1090,7 @@ onMounted(() => {
 .upload-section {
   margin-top: 20px;
   padding: 15px;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   border-radius: 4px;
 }
 

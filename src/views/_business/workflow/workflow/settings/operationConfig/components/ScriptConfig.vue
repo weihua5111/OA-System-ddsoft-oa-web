@@ -592,7 +592,7 @@ watch(config, () => {
   .variable-list {
     width: 100%;
     padding: 12px;
-    background: #fafafa;
+    background: var(--hover-bg-color);
     border-radius: 4px;
   }
 

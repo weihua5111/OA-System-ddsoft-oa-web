@@ -367,7 +367,7 @@ onMounted(() => {
 }
 
 .message-item:hover {
-  background-color: #f5f5f5;
+  background-color: var(--hover-bg-color);
 }
 
 .message-item:last-child {
@@ -490,7 +490,7 @@ onMounted(() => {
 }
 
 .view-all:hover {
-  background-color: #f5f5f5;
+  background-color: var(--hover-bg-color);
 }
 
 :deep(.n-tabs) {

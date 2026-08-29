@@ -395,7 +395,7 @@ defineExpose({
 .grid-design-body {
   width: 100%;
   min-height: 400px;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   border-radius: 8px;
   padding: 16px;
   position: relative;
@@ -405,7 +405,7 @@ defineExpose({
 .grid-container {
   position: relative;
   width: 100%;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
@@ -430,7 +430,7 @@ defineExpose({
 
 .grid-item {
   position: absolute;
-  background: #fff;
+  background: var(--container-bg-color);
   border: 1px solid #e8e8e8;
   border-radius: 8px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
@@ -458,7 +458,7 @@ defineExpose({
 }
 
 .grid-item.is-static {
-  background: #fafafa;
+  background: var(--hover-bg-color);
   cursor: default;
 }
 
@@ -480,7 +480,7 @@ defineExpose({
   justify-content: center;
   width: 100%;
   height: 100%;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   color: #999;
 }
 

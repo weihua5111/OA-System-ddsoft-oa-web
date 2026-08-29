@@ -922,7 +922,7 @@ import { h } from 'vue';
 }
 
 .preview-code {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   padding: 16px;
   border-radius: 8px;
   font-family: 'Monaco', 'Menlo', monospace;

@@ -135,7 +135,7 @@ function parseBackgroundStyle(styleStr: string): Record<string, string> {
   const style: Record<string, string> = {};
   if (!styleStr) return style;
 
-  // 解析 CSS 样式字符串，如 "background: #fff; color: #333;"
+  // 解析 CSS 样式字符串，如 "background: var(--container-bg-color); color: #333;"
   const parts = styleStr.split(';').filter(Boolean);
   parts.forEach((part) => {
     const [key, value] = part.split(':').map((s) => s.trim());
@@ -772,7 +772,7 @@ watch(inputText, () => {
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
 }
 
 /* 头部 */
@@ -781,7 +781,7 @@ watch(inputText, () => {
   align-items: center;
   justify-content: space-between;
   padding: 12px 16px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-bottom: 1px solid #f0f0f0;
 }
 
@@ -894,7 +894,7 @@ watch(inputText, () => {
 
 /* 消息气泡 */
 .message-bubble {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   padding: 10px 14px;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
@@ -1091,7 +1091,7 @@ watch(inputText, () => {
   display: flex;
   gap: 12px;
   padding: 12px 16px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-top: 1px solid #f0f0f0;
 }
 
@@ -1117,7 +1117,7 @@ watch(inputText, () => {
 }
 
 .message-input:disabled {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   cursor: not-allowed;
 }
 
@@ -1128,7 +1128,7 @@ watch(inputText, () => {
   right: 0;
   bottom: 100%;
   margin-bottom: 4px;
-  background: #fff;
+  background: var(--container-bg-color);
   border: 1px solid #f0f0f0;
   border-radius: 8px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
@@ -1146,7 +1146,7 @@ watch(inputText, () => {
 
 .tip-item:hover,
 .tip-item.is-selected {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .tip-msg {

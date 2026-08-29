@@ -374,7 +374,7 @@ function getFileSizeDisplay(fileName?: string): string {
   align-items: center;
   gap: 12px;
   padding: 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border: 1px solid #f0f0f0;
   border-radius: 8px;
   transition: all 0.2s;
@@ -382,7 +382,7 @@ function getFileSizeDisplay(fileName?: string): string {
 
 .file-item:hover {
   border-color: #e0e0e0;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .file-icon {

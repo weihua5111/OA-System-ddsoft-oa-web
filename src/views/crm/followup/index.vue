@@ -1783,11 +1783,11 @@ onUnmounted(() => {
 .followup-container {
   height: 100%;
   overflow: auto;
-  background-color: #f5f7fa;
+  background-color: var(--surface-bg-color);
 }
 
 .bg-white {
-  background-color: white;
+  background-color: var(--container-bg-color);
 }
 
 .rounded-xl {

@@ -161,7 +161,7 @@ onMounted(() => {
   min-width: 200px;
   height: 50px;
   padding: 0 16px;
-  background-color: #ffffff;
+  background-color: var(--container-bg-color);
   border: 1px solid var(--border-color);
   border-radius: 25px;
   box-shadow: 1px 1px 50px rgba(0, 0, 0, 0.3);

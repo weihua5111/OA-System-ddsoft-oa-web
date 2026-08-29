@@ -470,7 +470,7 @@ onMounted(() => {
 
 .kanban-column {
   flex: 0 0 300px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   display: flex;
   flex-direction: column;
@@ -518,7 +518,7 @@ onMounted(() => {
 }
 
 .kanban-task {
-  background: white;
+  background: var(--container-bg-color);
   border-radius: 8px;
   padding: 12px;
   cursor: grab;

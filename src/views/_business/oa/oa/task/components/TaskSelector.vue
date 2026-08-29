@@ -266,7 +266,7 @@ watch(() => props.show, (val) => {
   justify-content: space-between;
   align-items: center;
   padding: 8px 12px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 4px;
   margin-bottom: 8px;
 }
@@ -286,7 +286,7 @@ watch(() => props.show, (val) => {
 }
 
 .task-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .task-item.selected {

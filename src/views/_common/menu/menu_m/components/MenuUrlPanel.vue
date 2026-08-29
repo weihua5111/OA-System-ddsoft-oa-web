@@ -367,7 +367,7 @@ onMounted(() => {
   flex-direction: column;
   gap: 8px;
   padding: 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   margin-bottom: 16px;
 }
@@ -384,14 +384,14 @@ onMounted(() => {
 
 .url-preview {
   padding: 12px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 
 .url-value {
   margin-top: 8px;
   padding: 8px;
-  background: #fff;
+  background: var(--container-bg-color);
   border: 1px solid #e8e8e8;
   border-radius: 4px;
   word-break: break-all;

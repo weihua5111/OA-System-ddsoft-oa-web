@@ -1042,7 +1042,7 @@ watch(() => props.visible, (val) => {
 
 .structure-preview {
   padding: 8px;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   border-radius: 6px;
   max-height: 300px;
   overflow-y: auto;

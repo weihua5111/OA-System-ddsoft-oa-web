@@ -573,7 +573,7 @@ loadConfig();
 
 .file-section {
   padding: 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   margin-bottom: 16px;
 }
@@ -624,7 +624,7 @@ loadConfig();
 
 .filter-item {
   padding: 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 

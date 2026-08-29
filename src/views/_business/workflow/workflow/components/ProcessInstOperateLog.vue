@@ -516,7 +516,7 @@ defineExpose({
 
 /* 日志卡片 */
 .log-card {
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border: 1px solid #f0f0f0;
   border-radius: 6px;
   padding: 12px 16px;

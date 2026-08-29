@@ -454,7 +454,7 @@ onMounted(() => {
 
 .category-item {
   padding: 6px 16px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 16px;
   font-size: 13px;
   color: #666;
@@ -464,7 +464,7 @@ onMounted(() => {
 }
 
 .category-item:hover {
-  background: #e8e8e8;
+  background: var(--hover-bg-color);
 }
 
 .category-item.active {
@@ -482,7 +482,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   padding: 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.2s;

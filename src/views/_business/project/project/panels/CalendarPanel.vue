@@ -615,7 +615,7 @@ onMounted(() => {
 
 /* 日历网格 */
 .calendar-grid {
-  background: #fff;
+  background: var(--container-bg-color);
 }
 
 .calendar-week {
@@ -638,7 +638,7 @@ onMounted(() => {
 }
 
 .calendar-day:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .calendar-day.other-month {

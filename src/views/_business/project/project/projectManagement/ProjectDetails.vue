@@ -552,7 +552,7 @@ onMounted(() => {
 .no-project {
   padding: 100px;
   text-align: center;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
 }
 
@@ -679,7 +679,7 @@ onMounted(() => {
 
 .target-item {
   padding: 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 
@@ -721,14 +721,14 @@ onMounted(() => {
   align-items: center;
   gap: 8px;
   padding: 8px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 4px;
 }
 
 .sub-target-num {
   width: 20px;
   height: 20px;
-  background: #e8e8e8;
+  background: var(--hover-bg-color);
   color: #666;
   border-radius: 50%;
   display: flex;

@@ -195,7 +195,7 @@ watch(() => props.visible, (val) => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   overflow: auto;
 }
@@ -217,7 +217,7 @@ watch(() => props.visible, (val) => {
   flex: 1;
   width: 100%;
   border-radius: 8px;
-  background: #fff;
+  background: var(--container-bg-color);
   border: 1px solid #e8e8e8;
 }
 </style>

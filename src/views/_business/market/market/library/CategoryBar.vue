@@ -42,7 +42,7 @@ const handleClick = (category: Category) => {
 
 <style scoped>
 .category-bar {
-  background: #ffffff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   padding: 16px 20px;
   margin-bottom: 24px;
@@ -82,7 +82,7 @@ const handleClick = (category: Category) => {
   cursor: pointer;
   transition: all 0.3s;
   white-space: nowrap;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .category-item:hover {

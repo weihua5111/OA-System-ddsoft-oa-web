@@ -800,7 +800,7 @@ const hasPartyBContact = computed(() => {
   align-items: center;
   gap: 12px;
   padding: 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 
@@ -1042,7 +1042,7 @@ const hasPartyBContact = computed(() => {
 
 /* 元数据区域 */
 .meta-card {
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 
 .meta-grid {

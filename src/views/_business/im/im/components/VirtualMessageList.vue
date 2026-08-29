@@ -267,7 +267,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 4px;
   padding: 8px 12px;
-  background: #fff;
+  background: var(--container-bg-color);
   border: 1px solid #e8e8e8;
   border-radius: 20px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
@@ -294,7 +294,7 @@ onUnmounted(() => {
 }
 
 .scroll-bottom-btn:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   transform: translateY(-2px);
 }
 </style>

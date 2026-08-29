@@ -238,7 +238,7 @@ watch(
 .stats-info {
   margin-bottom: 16px;
   padding: 12px 16px;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   border-radius: 6px;
 }
 

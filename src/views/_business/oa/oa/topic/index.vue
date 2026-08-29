@@ -123,7 +123,7 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.oa-topic-container { padding: 16px; background: #f5f5f5; }
+.oa-topic-container { padding: 16px; background: var(--hover-bg-color); }
 .topic-card { border-radius: 8px; }
 .card-header { display: flex; justify-content: space-between; align-items: center; }
 .card-header .title { font-size: 18px; font-weight: 600; }

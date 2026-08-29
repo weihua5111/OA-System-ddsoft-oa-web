@@ -1319,7 +1319,7 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: #ffffff;
+  background: var(--container-bg-color);
   position: relative;
   flex: 1;
   min-height: 0;
@@ -1335,7 +1335,7 @@ onMounted(() => {
   padding: 8px;
   color: #b4b4b4;
   font-size: 12px;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
 }
 
 .message-list {
@@ -1349,7 +1349,7 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   height: 200px;
-  background: #ffffff;
+  background: var(--container-bg-color);
 }
 
 .message-item {
@@ -1477,7 +1477,7 @@ onMounted(() => {
 }
 
 .message-bubble {
-  background: #fff;
+  background: var(--container-bg-color);
   padding: 9px 12px;
   border-radius: 6px;
   position: relative;
@@ -1589,7 +1589,7 @@ onMounted(() => {
   align-items: center;
   gap: 8px;
   padding: 8px;
-  background: #fff;
+  background: var(--container-bg-color);
   border: 1px solid #e8e8e8;
   border-radius: 4px;
   cursor: pointer;
@@ -1597,7 +1597,7 @@ onMounted(() => {
 }
 
 .file-content:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-color: #d9d9d9;
 }
 
@@ -1663,7 +1663,7 @@ onMounted(() => {
   bottom: 20px;
   left: 50%;
   transform: translateX(-50%);
-  background: #fff;
+  background: var(--container-bg-color);
   padding: 8px 16px;
   border-radius: 20px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
@@ -1676,7 +1676,7 @@ onMounted(() => {
 
 .context-menu {
   position: fixed;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 4px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
   z-index: 1000;
@@ -1691,7 +1691,7 @@ onMounted(() => {
 }
 
 .context-menu-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .multi-select-toolbar {
@@ -1703,14 +1703,14 @@ onMounted(() => {
   justify-content: space-between;
   gap: 12px;
   padding: 8px 16px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-bottom: 1px solid #eee;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
 }
 
 .merge-forward-card {
   width: 260px;
-  background: #fff;
+  background: var(--container-bg-color);
   border: 1px solid #ececec;
   border-radius: 8px;
   padding: 10px 12px;
@@ -1838,7 +1838,7 @@ onMounted(() => {
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   cursor: pointer;
   margin-top: 8px;
@@ -1846,7 +1846,7 @@ onMounted(() => {
 }
 
 .merge-forward-file:hover {
-  background: #e8e8e8;
+  background: var(--hover-bg-color);
 }
 
 .merge-forward-file-icon {

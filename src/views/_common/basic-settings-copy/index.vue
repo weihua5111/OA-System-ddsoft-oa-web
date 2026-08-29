@@ -123,7 +123,7 @@ function onMenuClick(item) {
   width: 100vw;
   height: 100vh;
   display: flex;
-  background: #ffffff;
+  background: var(--container-bg-color);
   margin: 0;
   padding: 0;
   box-sizing: border-box;
@@ -145,7 +145,7 @@ function onMenuClick(item) {
 .settings-window {
   width: 100%;
   height: 100%;
-  background: #ffffff;
+  background: var(--container-bg-color);
   border-radius: 0;
   box-shadow: none;
   overflow: hidden;
@@ -249,7 +249,7 @@ function onMenuClick(item) {
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  background: #ffffff;
+  background: var(--container-bg-color);
   min-width: 0;
 }
 
@@ -264,7 +264,7 @@ function onMenuClick(item) {
 .framed-view {
   border: 1px solid #e0e0e6;
   border-radius: 8px;
-  background: #ffffff;
+  background: var(--container-bg-color);
 }
 
 /* 去除这 4 个页面根容器的 16px 内边距与灰底，让内容贴满内容区边缘（不改原页面文件） */

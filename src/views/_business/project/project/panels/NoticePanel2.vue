@@ -420,7 +420,7 @@ onMounted(() => {
   align-items: flex-start;
   gap: 12px;
   padding: 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.2s;
@@ -438,7 +438,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   color: #0088fe;
 }

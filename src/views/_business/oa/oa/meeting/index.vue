@@ -1216,7 +1216,7 @@ onUnmounted(() => {
 /* 日历视图 */
 .calendar-view {
   padding: 16px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
 }
 
@@ -1235,7 +1235,7 @@ onUnmounted(() => {
   padding: 2px 4px;
   font-size: 11px;
   border-left: 2px solid;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 2px;
   cursor: pointer;
   display: flex;
@@ -1276,12 +1276,12 @@ onUnmounted(() => {
 }
 
 :deep(.n-data-table-th) {
-  background: #fafafa;
+  background: var(--hover-bg-color);
   font-weight: 600;
 }
 
 :deep(.n-data-table-tr:hover) {
-  background: #f5f5f5 !important;
+  background: var(--hover-bg-color) !important;
 }
 </style>
 

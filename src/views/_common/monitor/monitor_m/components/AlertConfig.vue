@@ -280,7 +280,7 @@ const formatRound = (value: number) => {
 .stat-item {
   text-align: center;
   padding: 8px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 6px;
 }
 

@@ -329,7 +329,7 @@ onMounted(() => {
   gap: 16px;
 }
 .shortcut-key {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   padding: 4px 12px;
   border-radius: 4px;
   font-family: monospace;

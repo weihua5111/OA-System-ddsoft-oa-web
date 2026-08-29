@@ -369,7 +369,7 @@ defineExpose({
   justify-content: center;
   color: #999;
   font-size: 14px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 

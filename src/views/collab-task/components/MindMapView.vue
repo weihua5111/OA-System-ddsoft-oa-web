@@ -89,7 +89,7 @@ const nodeById = (id: string) => mind.value.find(n => n.id === id);
       <NTag size="small" :bordered="false" :color="{ color: '#2080f01a', textColor: '#2080f0' }">点击节点跳转详情</NTag>
     </div>
     <NEmpty v-if="!mind.length" description="暂无任务" />
-    <svg v-else :width="W" :height="H" :viewBox="`0 0 ${W} ${H}`" style="max-width: 100%; background: #fafafa; border-radius: 6px">
+    <svg v-else :width="W" :height="H" :viewBox="`0 0 ${W} ${H}`" style="max-width: 100%; background: var(--hover-bg-color); border-radius: 6px">
       <!-- 连线 -->
       <line v-for="(l, i) in links" :key="'l' + i" :x1="l.x1" :y1="l.y1" :x2="l.x2" :y2="l.y2" stroke="#d9d9d9" stroke-width="1.5" />
       <!-- 节点 -->

@@ -295,7 +295,7 @@ function printPreview() {
     flex-direction: column;
     gap: 8px;
     padding: 12px;
-    background: #f5f5f5;
+    background: var(--hover-bg-color);
     border-radius: 8px;
     min-height: 100px;
 
@@ -304,7 +304,7 @@ function printPreview() {
       align-items: center;
       gap: 12px;
       padding: 12px 16px;
-      background: #fff;
+      background: var(--container-bg-color);
       border: 1px solid #e8e8e8;
       border-radius: 4px;
       cursor: pointer;
@@ -337,14 +337,14 @@ function printPreview() {
       align-items: center;
       gap: 8px;
       padding: 16px;
-      background: #f5f5f5;
+      background: var(--hover-bg-color);
       border-radius: 8px;
 
       .structure-header,
       .structure-footer {
         width: 100%;
         padding: 12px;
-        background: #e8e8e8;
+        background: var(--hover-bg-color);
         border-radius: 4px;
         text-align: center;
         font-size: 12px;
@@ -371,7 +371,7 @@ function printPreview() {
         .structure-content {
           flex: 1;
           padding: 20px 8px;
-          background: #fff;
+          background: var(--container-bg-color);
           border: 2px dashed #d9d9d9;
           border-radius: 4px;
           text-align: center;
@@ -387,7 +387,7 @@ function printPreview() {
     flex-wrap: wrap;
     gap: 12px;
     padding: 12px;
-    background: #f5f5f5;
+    background: var(--hover-bg-color);
     border-radius: 8px;
     min-height: 100px;
 
@@ -396,7 +396,7 @@ function printPreview() {
       align-items: center;
       gap: 8px;
       padding: 12px 16px;
-      background: #fff;
+      background: var(--container-bg-color);
       border: 1px solid #e8e8e8;
       border-radius: 4px;
 
@@ -409,7 +409,7 @@ function printPreview() {
 
   .style-preview {
     padding: 20px;
-    background: #fff;
+    background: var(--container-bg-color);
     border: 1px solid var(--n-border-color);
     border-radius: 8px;
 

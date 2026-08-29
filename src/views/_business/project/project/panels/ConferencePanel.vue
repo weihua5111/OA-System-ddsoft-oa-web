@@ -575,7 +575,7 @@ onMounted(() => {
 /* 会议卡片 - 对齐j前端 a-card view-item */
 .meeting-card {
   width: calc(50% - 8px);
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   position: relative;
   cursor: pointer;
@@ -747,7 +747,7 @@ onMounted(() => {
 }
 
 .meeting-list::-webkit-scrollbar-track {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 3px;
 }
 

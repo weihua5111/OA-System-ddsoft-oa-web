@@ -211,7 +211,7 @@ function handlePageChange(page: number) {
 }
 
 .selected-section {
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   border-radius: 8px;
   padding: 12px;
 }
@@ -233,7 +233,7 @@ function handlePageChange(page: number) {
   align-items: center;
   gap: 6px;
   padding: 4px 10px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 4px;
   cursor: pointer;
   transition: all 0.2s;

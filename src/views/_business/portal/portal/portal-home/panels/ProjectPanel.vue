@@ -170,7 +170,7 @@ onMounted(async () => {
   flex-direction: column;
   gap: 8px;
   padding: 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.2s;

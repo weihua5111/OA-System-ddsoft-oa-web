@@ -156,7 +156,7 @@ watch(() => props.visible, (val) => {
 .log-memo {
   margin-top: 8px;
   padding: 8px 12px;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   border-radius: 6px;
   color: #666;
   font-size: 14px;

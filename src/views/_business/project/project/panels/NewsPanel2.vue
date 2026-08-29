@@ -286,7 +286,7 @@ onMounted(() => {
 .hot-news-section {
   width: 200px;
   flex-shrink: 0;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   padding: 12px;
 }
@@ -324,7 +324,7 @@ onMounted(() => {
 }
 
 .hot-news-item:hover {
-  background-color: #f5f5f5;
+  background-color: var(--hover-bg-color);
 }
 
 .rank-number {
@@ -423,7 +423,7 @@ onMounted(() => {
 /* 新闻列表 */
 .news-list-section {
   flex: 1;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   padding: 12px;
 }
@@ -444,7 +444,7 @@ onMounted(() => {
 }
 
 .news-item:hover {
-  background-color: #f5f5f5;
+  background-color: var(--hover-bg-color);
 }
 
 .news-cover {

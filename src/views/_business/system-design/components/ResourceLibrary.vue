@@ -277,14 +277,14 @@ onMounted(() => {
 .resource-library {
   display: flex;
   height: 100%;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   overflow: hidden;
 }
 
 .sidebar {
   width: 200px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-right: 1px solid #f0f0f0;
   flex-shrink: 0;
 
@@ -376,7 +376,7 @@ onMounted(() => {
   margin-bottom: 12px;
   border-radius: 4px;
   overflow: hidden;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 
   .thumbnail-image {
     width: 100%;
@@ -418,6 +418,6 @@ onMounted(() => {
 .action-bar {
   padding: 16px;
   border-top: 1px solid #f0f0f0;
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 </style>

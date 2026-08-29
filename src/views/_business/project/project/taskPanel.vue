@@ -308,6 +308,6 @@ onMounted(() => {
 :deep(.n-data-table-th) {
   font-size: 12px;
   color: #999;
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 </style>

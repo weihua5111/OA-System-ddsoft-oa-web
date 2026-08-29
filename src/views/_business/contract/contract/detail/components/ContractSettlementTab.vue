@@ -883,7 +883,7 @@ function formatAmount(value: number | undefined): string {
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   border-radius: 4px;
   font-size: 13px;
 }

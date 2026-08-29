@@ -932,7 +932,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
 <style scoped>
 .contract-archive-tab {
   padding: 16px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 /* Stats Grid */
@@ -982,7 +982,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
 
 /* Tabs Container */
 .tabs-container {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   padding: 16px;
 }
@@ -1004,7 +1004,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
 /* Borrow Item */
 .borrow-item {
   padding: 8px 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 6px;
   border: 1px solid #f0f0f0;
 }
@@ -1045,7 +1045,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
   align-items: center;
   justify-content: center;
   padding: 48px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   border: 2px dashed #e0e0e0;
   color: #999;
@@ -1108,6 +1108,6 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
 
 :deep(.n-descriptions-item-label) {
   width: 120px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 </style>

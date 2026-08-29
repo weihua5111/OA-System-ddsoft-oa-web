@@ -288,7 +288,7 @@ onMounted(() => {
   .consult-a {
     margin-left: 44px;
     padding: 12px 16px;
-    background: #f5f7fa;
+    background: var(--surface-bg-color);
     border-radius: 8px;
     border-left: 3px solid #1890ff;
 
@@ -319,7 +319,7 @@ onMounted(() => {
   .consult-pending {
     margin-left: 44px;
     padding: 12px 16px;
-    background: #fafafa;
+    background: var(--hover-bg-color);
     border-radius: 8px;
     border-left: 3px solid #d9d9d9;
   }

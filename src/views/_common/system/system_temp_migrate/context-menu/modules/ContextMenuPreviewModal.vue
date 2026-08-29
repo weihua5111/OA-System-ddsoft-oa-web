@@ -92,7 +92,7 @@ const isEmpty = computed(() => {
 
 <style scoped lang="scss">
 .context-menu-preview {
-  background: #fff;
+  background: var(--container-bg-color);
   border: 1px solid #e0e0e0;
   border-radius: 8px;
   padding: 8px 0;

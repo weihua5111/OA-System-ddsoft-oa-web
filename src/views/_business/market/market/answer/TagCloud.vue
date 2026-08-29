@@ -94,7 +94,7 @@ const handleTagClick = (tag: string) => {
   border-radius: 16px;
   cursor: pointer;
   transition: all 0.3s;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .tag-item:hover {

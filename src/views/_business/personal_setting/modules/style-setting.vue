@@ -709,6 +709,6 @@ onMounted(() => {
 }
 
 .skin-card {
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 </style>

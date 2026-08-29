@@ -456,7 +456,7 @@ onMounted(() => {
   width: 200px;
   border-right: 1px solid #f0f0f0;
   padding: 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 
 .sidebar-header {

@@ -402,7 +402,7 @@ function handleClose() {
 }
 
 .column-header {
-  background: #fafafa;
+  background: var(--hover-bg-color);
   padding: 12px 16px;
   border-bottom: 1px solid var(--n-border-color);
 }
@@ -436,7 +436,7 @@ function handleClose() {
 .column-footer {
   padding: 12px 16px;
   border-top: 1px solid var(--n-border-color);
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 
 .modal-footer {

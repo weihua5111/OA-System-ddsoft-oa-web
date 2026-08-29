@@ -100,7 +100,7 @@ function getStatusLabel(status?: number) {
                     v-if="serviceInfo.images.length > 5"
                     :width="64"
                     :height="64"
-                    style="border-radius: 4px; background: #f5f5f5; display: flex; align-items: center; justify-content: center;"
+                    style="border-radius: 4px; background: var(--hover-bg-color); display: flex; align-items: center; justify-content: center;"
                   >
                     <template #placeholder>
                       <NText>+{{ serviceInfo.images.length - 4 }}</NText>
@@ -221,7 +221,7 @@ function getStatusLabel(status?: number) {
   .cover-placeholder {
     width: 280px;
     height: 200px;
-    background: #f5f5f5;
+    background: var(--hover-bg-color);
     border-radius: 8px;
     display: flex;
     flex-direction: column;

@@ -199,7 +199,7 @@ onMounted(() => {
 <style scoped lang="scss">
 .commerce-menu {
   position: relative;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   overflow: hidden;
   height: 100%;
@@ -303,7 +303,7 @@ onMounted(() => {
 
 .middle-content {
   flex: 1;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 0 12px 12px 0;
   padding: 40px 50px;
   overflow: auto;
@@ -328,7 +328,7 @@ onMounted(() => {
   transition: background-color 0.2s;
 
   &:hover {
-    background-color: #f5f5f5;
+    background-color: var(--hover-bg-color);
   }
 }
 

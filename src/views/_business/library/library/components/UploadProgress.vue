@@ -94,7 +94,7 @@ const formatSize = (bytes?: number) => {
 }
 
 .upload-item {
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   padding: 12px 16px;
   transition: all 0.3s;

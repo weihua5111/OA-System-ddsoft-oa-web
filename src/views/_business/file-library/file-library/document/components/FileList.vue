@@ -386,7 +386,7 @@ function handleLogClick(file: FileItem) {
     transition: background 0.2s;
 
     &:hover {
-      background: #f5f5f5;
+      background: var(--hover-bg-color);
     }
   }
 

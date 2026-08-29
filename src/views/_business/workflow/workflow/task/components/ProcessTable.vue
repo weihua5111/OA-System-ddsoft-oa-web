@@ -439,17 +439,17 @@ export interface QueryParams {
   gap: 12px;
   align-items: center;
   padding: 16px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   margin-bottom: 16px;
 }
 
 :deep(.n-data-table) {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
 }
 
 :deep(.n-data-table-th) {
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 </style>

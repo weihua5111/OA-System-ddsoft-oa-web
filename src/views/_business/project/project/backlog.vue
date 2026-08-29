@@ -495,13 +495,13 @@ onMounted(() => {
   align-items: center;
   justify-content: space-between;
   padding: 12px 16px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   transition: all 0.2s;
 }
 
 .todo-item:hover {
-  background: #fafafa;
+  background: var(--hover-bg-color);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
 }
 

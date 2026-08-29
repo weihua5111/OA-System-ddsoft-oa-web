@@ -350,7 +350,7 @@ watch(() => props.visible, (val) => {
 .preview-result {
   margin-top: 12px;
   padding: 16px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 6px;
   text-align: center;
 }

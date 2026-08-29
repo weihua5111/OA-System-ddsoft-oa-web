@@ -1375,7 +1375,7 @@ function exportAllRecords() {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 
@@ -1395,7 +1395,7 @@ function exportAllRecords() {
 .stamp-placeholder.large {
   width: 120px;
   height: 120px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 12px;
 }
 
@@ -1443,7 +1443,7 @@ function exportAllRecords() {
 .stamp-scope {
   font-size: 11px;
   color: #94a3b8;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   padding: 2px 8px;
   border-radius: 4px;
   display: inline-block;
@@ -1474,7 +1474,7 @@ function exportAllRecords() {
 
 .stamp-detail-image img {
   border-radius: 12px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   padding: 16px;
 }
 

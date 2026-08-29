@@ -48,6 +48,6 @@ function handleDownload() {
   align-items: center;
   justify-content: center;
   height: 100%;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 </style>

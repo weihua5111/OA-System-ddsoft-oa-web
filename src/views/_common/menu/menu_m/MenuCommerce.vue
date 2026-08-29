@@ -176,7 +176,7 @@ onMounted(() => {
 
 <style scoped lang="scss">
 .menu-commerce-container {
-  background: #fff;
+  background: var(--container-bg-color);
   padding: 16px;
   border-radius: 12px;
   margin: 0 auto;
@@ -221,7 +221,7 @@ onMounted(() => {
   }
   
   .n-tag--checked {
-    background-color: #fff;
+    background-color: var(--container-bg-color);
     color: #18a058;
     border-color: #18a058;
   }
@@ -236,7 +236,7 @@ onMounted(() => {
 .menu-card {
   border-radius: 8px;
   overflow: hidden;
-  background: #fff;
+  background: var(--container-bg-color);
   border: 1px solid #f3f3f3;
   transition: all 0.3s;
 

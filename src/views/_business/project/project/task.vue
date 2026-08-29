@@ -256,7 +256,7 @@ onMounted(() => {
   align-items: center;
   margin-bottom: 16px;
   padding: 12px 16px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
 }
 
@@ -299,7 +299,7 @@ onMounted(() => {
 .gantt-header {
   display: flex;
   border-bottom: 1px solid #f0f0f0;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   position: sticky;
   top: 0;
   z-index: 10;
@@ -351,7 +351,7 @@ onMounted(() => {
 }
 
 .gantt-row:hover {
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 
 .row-left {

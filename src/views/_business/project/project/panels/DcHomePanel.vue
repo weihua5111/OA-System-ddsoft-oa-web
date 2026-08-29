@@ -82,7 +82,7 @@ const formatAbs = (value: number) => {
 
 .stat-card {
   padding: 16px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 

@@ -409,6 +409,6 @@ export default {
 
 .edit-form-card {
   margin-bottom: 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 </style>

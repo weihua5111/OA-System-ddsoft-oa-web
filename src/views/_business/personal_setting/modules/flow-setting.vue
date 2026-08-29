@@ -2039,14 +2039,14 @@ onMounted(() => {
   border-radius: 8px;
 }
 .bg-gray-50 {
-  background-color: #fafafa;
+  background-color: var(--hover-bg-color);
 }
 .planning-item {
   padding: 16px;
   border: 1px solid #f0f0f0;
   border-radius: 8px;
   margin-bottom: 16px;
-  background-color: #fafafa;
+  background-color: var(--hover-bg-color);
 }
 .planning-row {
   display: flex;

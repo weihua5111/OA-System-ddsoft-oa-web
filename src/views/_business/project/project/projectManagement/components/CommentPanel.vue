@@ -322,7 +322,7 @@ onMounted(() => {
 <style scoped>
 .comment-panel {
   padding: 16px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
 }
 

@@ -916,7 +916,7 @@ onMounted(() => {
   height: 100%;
   
   .left-sider {
-    background: #fff;
+    background: var(--container-bg-color);
     border-radius: 12px;
   }
   
@@ -927,7 +927,7 @@ onMounted(() => {
       height: 100%;
       display: flex;
       flex-direction: column;
-      background: #fff;
+      background: var(--container-bg-color);
       border-radius: 12px;
       padding: 16px;
       
@@ -981,7 +981,7 @@ onMounted(() => {
           border: 2px solid transparent;
           
           &:hover {
-            background: #f5f5f5;
+            background: var(--hover-bg-color);
           }
           
           &.is-selected {
@@ -991,7 +991,7 @@ onMounted(() => {
           
           &.new-folder {
             border: 1px dashed #d9d9d9;
-            background: #fafafa;
+            background: var(--hover-bg-color);
             
             &:hover {
               border-color: #2080f0;

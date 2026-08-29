@@ -87,6 +87,6 @@ function handleMenuClick(item: typeof menuItems[0]) {
 }
 
 .menu-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 </style>

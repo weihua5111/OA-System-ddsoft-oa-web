@@ -236,7 +236,7 @@ onMounted(() => {
 <style scoped>
 .column-content {
   min-height: 100vh;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   padding-bottom: 40px;
 }
 
@@ -320,7 +320,7 @@ onMounted(() => {
   gap: 12px;
   margin-bottom: 20px;
   padding: 12px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 
@@ -389,7 +389,7 @@ onMounted(() => {
   align-items: center;
   gap: 16px;
   padding: 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.3s;
@@ -484,7 +484,7 @@ onMounted(() => {
 
 .related-info {
   padding: 8px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 
 .related-title {

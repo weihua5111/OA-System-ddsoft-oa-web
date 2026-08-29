@@ -1286,7 +1286,7 @@ const uploadData = { direName: 'userAvatar' };
 }
 
 .dept-sider {
-  background: #fff;
+  background: var(--container-bg-color);
 }
 
 .dept-card {
@@ -1324,7 +1324,7 @@ const uploadData = { direName: 'userAvatar' };
 }
 
 .dept-node:hover {
-  background-color: #f5f5f5;
+  background-color: var(--hover-bg-color);
 }
 
 .dept-name {

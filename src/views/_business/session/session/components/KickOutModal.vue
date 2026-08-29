@@ -142,7 +142,7 @@ function handleCancel() {
 }
 
 .kickout-info {
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   padding: 16px;
   text-align: left;

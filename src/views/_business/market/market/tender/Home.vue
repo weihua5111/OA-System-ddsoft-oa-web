@@ -582,11 +582,11 @@ const getAvatarText = (name: string) => {
 
 .search-card {
   border-radius: 12px;
-  background: #fff;
+  background: var(--container-bg-color);
 }
 
 .category-section {
-  background: #fff;
+  background: var(--container-bg-color);
   padding: 0 24px;
   margin-bottom: 24px;
   border-radius: 12px;
@@ -602,7 +602,7 @@ const getAvatarText = (name: string) => {
 .quick-card,
 .notice-card {
   border-radius: 12px;
-  background: #fff;
+  background: var(--container-bg-color);
 }
 
 .list-card {
@@ -812,7 +812,7 @@ const getAvatarText = (name: string) => {
 }
 
 .favorite-item:hover {
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
 }
 
 .favorite-title {

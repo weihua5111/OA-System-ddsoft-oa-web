@@ -345,7 +345,7 @@ watch(() => props.visible, (val) => {
     flex: 1;
     text-align: center;
     padding: 16px;
-    background: #fafafa;
+    background: var(--hover-bg-color);
     border-radius: 8px;
 
     .stat-value {

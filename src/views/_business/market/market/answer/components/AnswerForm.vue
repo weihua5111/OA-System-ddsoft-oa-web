@@ -390,7 +390,7 @@ defineExpose({
 
 <style scoped>
 .answer-form {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
 }
 

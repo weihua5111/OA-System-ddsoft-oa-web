@@ -320,7 +320,7 @@ onMounted(() => {
 <style scoped>
 .project-configure {
   padding: 16px;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   min-height: 100%;
 }
 
@@ -347,7 +347,7 @@ onMounted(() => {
   align-items: center;
   gap: 12px;
   padding: 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   transition: background 0.3s;
 }
@@ -375,7 +375,7 @@ onMounted(() => {
   height: 80px;
   color: #999;
   font-size: 13px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 

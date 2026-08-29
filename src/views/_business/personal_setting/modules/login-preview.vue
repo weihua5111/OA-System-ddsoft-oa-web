@@ -615,7 +615,7 @@ function handlePreview() {
 }
 
 .title-color-picker {
-  background-color: #fff;
+  background-color: var(--container-bg-color);
   position: absolute;
   top: -10px;
   right: -10px;
@@ -644,7 +644,7 @@ function handlePreview() {
 }
 
 .bg-color-picker {
-  background-color: #fff;
+  background-color: var(--container-bg-color);
   position: absolute;
   top: -10px;
   right: -10px;
@@ -652,7 +652,7 @@ function handlePreview() {
 }
 
 .bg-color-picker-right {
-  background-color: #fff;
+  background-color: var(--container-bg-color);
   position: absolute;
   top: -10px;
   right: -10px;
@@ -672,7 +672,7 @@ function handlePreview() {
 .container {
   width: 1920px;
   height: 1080px;
-  background: #ffffff;
+  background: var(--container-bg-color);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -710,7 +710,7 @@ function handlePreview() {
 .middle3 .middle-right,
 .middle4 .middle-right {
   flex: 1;
-  background: #ffffff;
+  background: var(--container-bg-color);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -780,7 +780,7 @@ function handlePreview() {
 
 .middle5 .middle-left {
   flex: 1;
-  background: #ffffff;
+  background: var(--container-bg-color);
   padding: 80px 80px 80px 50px;
 }
 

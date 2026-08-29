@@ -1303,7 +1303,7 @@ watch(
   align-items: center;
   gap: 4px;
   padding: 8px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   position: relative;
 }
@@ -1377,7 +1377,7 @@ watch(
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 4px;
   margin-bottom: 8px;
 }

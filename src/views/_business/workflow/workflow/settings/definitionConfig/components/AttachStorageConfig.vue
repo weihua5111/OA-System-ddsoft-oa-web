@@ -549,7 +549,7 @@ function handleSave() {
 
 .tag-section {
   padding: 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   min-height: 200px;
 }

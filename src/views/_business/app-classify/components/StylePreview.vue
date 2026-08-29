@@ -342,7 +342,7 @@ const gridItemStyle = computed(() => ({
     display: flex;
     justify-content: center;
     padding: 24px;
-    background: #f5f5f5;
+    background: var(--hover-bg-color);
     border-radius: 8px;
     min-height: 150px;
     align-items: center;

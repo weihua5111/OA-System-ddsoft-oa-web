@@ -474,7 +474,7 @@ function handleRectify(row: any) {
   align-items: center;
   gap: 10px;
   padding: 12px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   border: 1px solid #eef0f3;
 }

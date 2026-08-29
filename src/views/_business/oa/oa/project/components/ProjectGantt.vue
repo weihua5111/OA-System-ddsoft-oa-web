@@ -432,7 +432,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   padding: 0 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-bottom: 1px solid #f0f0f0;
   font-weight: 600;
 }
@@ -452,7 +452,7 @@ onMounted(() => {
 }
 
 .gantt-row:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .task-info {
@@ -481,7 +481,7 @@ onMounted(() => {
 .gantt-timeline-header {
   display: flex;
   height: 50px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-bottom: 1px solid #f0f0f0;
 }
 
@@ -496,7 +496,7 @@ onMounted(() => {
 }
 
 .timeline-cell.is-weekend {
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 
 .timeline-cell.is-today {
@@ -534,7 +534,7 @@ onMounted(() => {
 }
 
 .grid-cell.is-weekend {
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 
 .grid-cell.is-today {

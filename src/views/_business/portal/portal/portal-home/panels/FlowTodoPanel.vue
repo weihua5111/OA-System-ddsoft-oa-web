@@ -332,7 +332,7 @@ onMounted(() => {
 }
 
 .flow-card {
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 12px;
   padding: 16px;
   cursor: pointer;

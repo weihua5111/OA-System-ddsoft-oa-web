@@ -169,7 +169,7 @@ function selectComponent(component: GridComponentOption) {
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: #fff;
+  background: var(--container-bg-color);
   border-right: 1px solid #e8e8e8;
 }
 
@@ -219,7 +219,7 @@ function selectComponent(component: GridComponentOption) {
   align-items: center;
   gap: 6px;
   padding: 12px 8px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border: 1px solid transparent;
   border-radius: 6px;
   cursor: grab;
@@ -271,7 +271,7 @@ function selectComponent(component: GridComponentOption) {
   color: #999;
   text-align: center;
   border-top: 1px solid #e8e8e8;
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 
 :deep(.n-collapse-item__header) {

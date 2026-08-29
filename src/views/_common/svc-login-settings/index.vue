@@ -149,7 +149,7 @@ async function handleSave() {
   overflow-x: hidden;
 }
 .page-header {
-  background: #fff;
+  background: var(--container-bg-color);
   border-bottom: 1px solid #e5e5ea;
   padding: 20px 32px;
   display: flex;
@@ -195,7 +195,7 @@ async function handleSave() {
   align-content: start;
 }
 .template-card {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 14px;
   border: 2px solid transparent;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);

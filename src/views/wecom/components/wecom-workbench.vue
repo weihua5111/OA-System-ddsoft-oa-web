@@ -1236,7 +1236,7 @@ function materialNextPage() {
   display: flex;
   align-items: center;
   gap: 8px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   padding: 4px 4px 4px 12px;
   margin-top: 8px;
@@ -1375,7 +1375,7 @@ function materialNextPage() {
 .carousel-dot.active {
   width: 24px;
   border-radius: 4px;
-  background: #fff;
+  background: var(--container-bg-color);
 }
 
 /* ═══ Banner ═══ */
@@ -1623,7 +1623,7 @@ function materialNextPage() {
 
 /* 卡片基础样式：统一内边距（使标题与内容自带间距，不与容器贴合） */
 .main-card {
-  background: #fff !important;
+  background: var(--container-bg-color) !important;
   border-radius: 14px;
   padding: 16px 18px;
   border: 1px solid #eef0f5;
@@ -1639,7 +1639,7 @@ function materialNextPage() {
 }
 
 .right-card {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 14px;
   padding: 16px 18px;
   border: 1px solid #eef0f5;
@@ -1682,7 +1682,7 @@ function materialNextPage() {
   display: flex;
   align-items: center;
   gap: 10px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   padding: 14px 16px;
   border: 1px solid #eef0f5;
@@ -1792,7 +1792,7 @@ function materialNextPage() {
 }
 .todo-read-btn:hover { color: rgb(var(--primary-color)); }
 .todo-read-btn.active {
-  background: #fff;
+  background: var(--container-bg-color);
   color: rgb(var(--primary-color));
   box-shadow: 0 1px 4px rgba(0,0,0,0.08);
   font-weight: 600;
@@ -1846,7 +1846,7 @@ function materialNextPage() {
 }
 .todo-tab-btn:hover { color: rgb(var(--primary-color)); }
 .todo-tab-btn.active {
-  background: #fff;
+  background: var(--container-bg-color);
   color: rgb(var(--primary-color));
   box-shadow: 0 1px 4px rgba(0,0,0,0.08);
   font-weight: 600;
@@ -1887,7 +1887,7 @@ function materialNextPage() {
 }
 .cal-filter-btn:hover { color: rgb(var(--primary-color)); }
 .cal-filter-btn.active {
-  background: #fff;
+  background: var(--container-bg-color);
   color: rgb(var(--primary-color));
   box-shadow: 0 1px 3px rgba(0,0,0,0.08);
 }
@@ -1904,7 +1904,7 @@ function materialNextPage() {
 
 .cal-inner {
   display: flex; gap: 14px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   flex: 1;
   min-height: 200px;
@@ -2204,7 +2204,7 @@ function materialNextPage() {
 .quick-page-btn {
   width: 26px; height: 26px;
   display: flex; align-items: center; justify-content: center;
-  border: 1px solid #e5e7eb; background: #fff;
+  border: 1px solid #e5e7eb; background: var(--container-bg-color);
   border-radius: 6px; cursor: pointer;
   transition: all 0.15s ease;
 }
@@ -2238,7 +2238,7 @@ function materialNextPage() {
   position: relative;
   display: flex; align-items: center; gap: 5px;
   padding: 7px 14px;
-  border: 1.5px solid #eee; background: #fff;
+  border: 1.5px solid #eee; background: var(--container-bg-color);
   border-radius: 20px; cursor: pointer;
   font-size: 13px; color: #666; white-space: nowrap;
   transition: all 0.25s ease; font-weight: 500;
@@ -2285,7 +2285,7 @@ function materialNextPage() {
   align-items: center;
   gap: 12px;
   padding: 14px 16px 14px 14px;
-  background: #fff;
+  background: var(--container-bg-color);
   border: 1px solid #e8eaef;
   border-radius: 16px;
   overflow: hidden;
@@ -2312,7 +2312,7 @@ function materialNextPage() {
 .app-tile-new {
   position: absolute; top: -4px; right: -6px;
   font-size: 9px; font-weight: 700; color: #ff4d4f;
-  background: #fff; padding: 1px 4px;
+  background: var(--container-bg-color); padding: 1px 4px;
   border-radius: 4px; border: 1px solid #ff4d4f; line-height: 1.3;
 }
 .app-tile-badge {
@@ -2366,7 +2366,7 @@ function materialNextPage() {
 }
 /* 内层白色卡片：统一内边距，使标题与内容自带间距 */
 .material-card {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 14px;
   padding: 16px 18px;
   border: 1px solid #eef0f5;
@@ -2417,7 +2417,7 @@ function materialNextPage() {
 }
 .view-toggle-btn:hover { background: #e8e9f0; }
 .view-toggle-btn.active {
-  background: #fff;
+  background: var(--container-bg-color);
   box-shadow: 0 1px 3px rgba(0,0,0,0.08);
 }
 
@@ -2502,7 +2502,7 @@ function materialNextPage() {
 .material-page-btn {
   display: flex; align-items: center; justify-content: center;
   width: 28px; height: 28px;
-  border: 1px solid #e0e0e6; background: #fff;
+  border: 1px solid #e0e0e6; background: var(--container-bg-color);
   border-radius: 6px; cursor: pointer;
   transition: all 0.15s;
 }

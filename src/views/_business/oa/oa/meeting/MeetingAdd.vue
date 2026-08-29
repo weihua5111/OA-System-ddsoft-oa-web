@@ -1345,7 +1345,7 @@ watch(() => [props.show, props.meetingId], async ([show, id]) => {
   align-items: center;
   justify-content: space-between;
   padding: 8px 12px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 4px;
   margin-top: 8px;
 }

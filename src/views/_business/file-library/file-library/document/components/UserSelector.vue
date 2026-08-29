@@ -272,7 +272,7 @@ watch(() => props.visible, (visible) => {
   gap: 12px;
   margin-bottom: 16px;
   padding: 12px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 
@@ -306,7 +306,7 @@ watch(() => props.visible, (visible) => {
   transition: background 0.2s;
 
   &:hover {
-    background: #f5f5f5;
+    background: var(--hover-bg-color);
   }
 }
 </style>

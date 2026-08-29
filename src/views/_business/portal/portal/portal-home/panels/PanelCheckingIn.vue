@@ -545,7 +545,7 @@ onBeforeUnmount(() => {
   right: 4px;
   width: 20px;
   height: 20px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -572,7 +572,7 @@ onBeforeUnmount(() => {
 
 .record-item {
   padding: 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   margin-bottom: 8px;
   transition: all 0.2s;
@@ -633,7 +633,7 @@ onBeforeUnmount(() => {
   font-size: 12px;
   color: #999;
   padding: 8px 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 6px;
 }
 

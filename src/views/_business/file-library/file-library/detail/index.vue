@@ -620,7 +620,7 @@ onMounted(() => {
   .file-box {
     border-radius: 12px;
     overflow: hidden;
-    background: #fff;
+    background: var(--container-bg-color);
     cursor: pointer;
     transition: all 0.3s;
     border: 1px solid #e8e8e8;
@@ -635,7 +635,7 @@ onMounted(() => {
       display: flex;
       align-items: center;
       justify-content: center;
-      background: #f5f5f5;
+      background: var(--hover-bg-color);
       position: relative;
       overflow: hidden;
 
@@ -669,7 +669,7 @@ onMounted(() => {
 }
 
 .file-list-view {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   padding: 16px;
 
@@ -682,7 +682,7 @@ onMounted(() => {
     transition: background 0.2s;
 
     &:hover {
-      background: #f5f7fa;
+      background: var(--surface-bg-color);
     }
 
     &:last-child {
@@ -725,7 +725,7 @@ onMounted(() => {
 
 .empty-state {
   padding: 100px 0;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
 }
 

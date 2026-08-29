@@ -212,7 +212,7 @@ onMounted(() => {
   align-items: center;
   margin-bottom: 16px;
   padding: 12px 16px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
 }
 
@@ -234,7 +234,7 @@ onMounted(() => {
 .panel-type-selector {
   margin-bottom: 16px;
   padding: 16px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
 }
 
@@ -277,7 +277,7 @@ onMounted(() => {
 
 .panel-layout {
   padding: 16px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   min-height: 400px;
 }
@@ -294,7 +294,7 @@ onMounted(() => {
 
 .panel-card {
   height: 100%;
-  background: #fff;
+  background: var(--container-bg-color);
   border: 1px solid #f0f0f0;
   border-radius: 8px;
   overflow: hidden;
@@ -312,7 +312,7 @@ onMounted(() => {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-bottom: 1px solid #f0f0f0;
 }
 

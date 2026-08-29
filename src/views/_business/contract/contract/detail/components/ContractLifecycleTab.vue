@@ -939,7 +939,7 @@ const formatPercent = (value: number) => {
   right: -2px;
   width: 16px;
   height: 16px;
-  background-color: #fff;
+  background-color: var(--container-bg-color);
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -1111,7 +1111,7 @@ const formatPercent = (value: number) => {
   border: 1px solid #f0f0f0;
   border-radius: 8px;
   overflow: hidden;
-  background-color: #fafafa;
+  background-color: var(--hover-bg-color);
   transition: border-color 0.2s, box-shadow 0.2s;
 }
 
@@ -1123,7 +1123,7 @@ const formatPercent = (value: number) => {
 .document-thumb {
   width: 100%;
   height: 60px;
-  background-color: #f5f5f5;
+  background-color: var(--hover-bg-color);
   display: flex;
   align-items: center;
   justify-content: center;

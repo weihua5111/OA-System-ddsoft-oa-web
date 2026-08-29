@@ -189,7 +189,7 @@ function handleAppClick(item: AppListItem) {
 }
 
 .content-block {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   padding: 20px;
   margin-bottom: 16px;
@@ -272,7 +272,7 @@ function handleAppClick(item: AppListItem) {
   align-items: center;
   gap: 4px;
   padding: 4px 12px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 4px;
   color: #1890ff;
   font-size: 12px;

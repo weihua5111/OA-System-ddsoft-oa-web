@@ -682,7 +682,7 @@ watch(() => [formData.name, formData.type, formData.department], () => {
   align-items: center;
   padding: 12px 16px;
   margin-bottom: 16px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 6px;
 }
 
@@ -716,7 +716,7 @@ watch(() => [formData.name, formData.type, formData.department], () => {
   align-items: center;
   justify-content: space-between;
   padding: 8px 12px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 4px;
   margin-bottom: 8px;
 }

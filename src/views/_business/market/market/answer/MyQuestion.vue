@@ -312,7 +312,7 @@ const handleCreate = () => {
 }
 
 .tabs-section {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   padding: 0 20px;
   margin-bottom: 16px;

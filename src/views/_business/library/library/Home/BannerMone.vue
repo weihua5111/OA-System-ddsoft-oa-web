@@ -210,7 +210,7 @@ const goDetail = (id: string) => {
 .order-bom-box {
   width: 994px;
   height: 209px;
-  background: #ffffff;
+  background: var(--container-bg-color);
   border-radius: 10px;
   margin-top: 16px;
 }
@@ -242,7 +242,7 @@ const goDetail = (id: string) => {
   margin-left: 10px;
   width: 284px;
   height: 363px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 6px;
   display: flex;
   flex-direction: column;

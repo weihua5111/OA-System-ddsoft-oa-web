@@ -191,7 +191,7 @@ onMounted(() => {
 
 .qrcode-wrapper {
   padding: 16px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
 }

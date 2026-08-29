@@ -527,7 +527,7 @@ const handlePrint = () => {
 }
 
 .search-area {
-  background: #fff;
+  background: var(--container-bg-color);
   padding: 16px 20px;
   border-radius: 8px;
   margin-bottom: 16px;

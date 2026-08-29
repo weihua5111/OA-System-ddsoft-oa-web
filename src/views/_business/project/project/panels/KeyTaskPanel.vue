@@ -796,13 +796,13 @@ onMounted(() => {
   border-radius: 16px;
   cursor: pointer;
   transition: all 0.2s;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   font-size: 13px;
   color: #666;
 }
 
 .status-tab:hover {
-  background: #e8e8e8;
+  background: var(--hover-bg-color);
 }
 
 .status-tab.active {
@@ -831,7 +831,7 @@ onMounted(() => {
 
 .task-item {
   display: flex;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   overflow: hidden;
   cursor: pointer;
@@ -952,12 +952,12 @@ onMounted(() => {
   cursor: pointer;
   padding: 2px 8px 2px 2px;
   border-radius: 12px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   transition: background 0.2s;
 }
 
 .task-executor:hover {
-  background: #e8e8e8;
+  background: var(--hover-bg-color);
 }
 
 .executor-name {
@@ -983,7 +983,7 @@ onMounted(() => {
 }
 
 .task-list::-webkit-scrollbar-track {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 3px;
 }
 

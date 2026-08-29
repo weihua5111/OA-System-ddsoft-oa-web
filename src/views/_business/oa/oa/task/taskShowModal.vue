@@ -424,7 +424,7 @@ watch(() => props.taskId, () => {
 .task-comment {
   margin-bottom: 24px;
   padding: 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   line-height: 1.8;
   color: #333;
@@ -465,7 +465,7 @@ watch(() => props.taskId, () => {
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 6px;
 }
 
@@ -519,7 +519,7 @@ watch(() => props.taskId, () => {
 
 .file-item {
   padding: 6px 12px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 4px;
   color: #1890ff;
   font-size: 13px;

@@ -578,7 +578,7 @@ function getStatusType(status: string): 'success' | 'warning' | 'error' {
 <style scoped>
 .log-monitoring {
   padding: 16px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   min-height: calc(100vh - 120px);
 }
 
@@ -619,7 +619,7 @@ function getStatusType(status: string): 'success' | 'warning' | 'error' {
   align-items: center;
   gap: 24px;
   padding: 12px 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 

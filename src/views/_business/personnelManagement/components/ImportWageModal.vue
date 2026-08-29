@@ -856,7 +856,7 @@ function generateTemplateContent(): string {
 }
 
 .uploaded-file {
-  background: #f7f8fa;
+  background: var(--surface-bg-color);
   border-radius: 8px;
   padding: 20px;
   border: 1px solid #e8e8e8;
@@ -891,7 +891,7 @@ function generateTemplateContent(): string {
 }
 
 .mapping-item {
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 6px;
   padding: 12px;
   border: 1px solid #f0f0f0;

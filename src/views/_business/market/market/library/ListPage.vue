@@ -445,7 +445,7 @@ onMounted(() => {
 }
 
 .category-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .category-item.active {
@@ -481,7 +481,7 @@ onMounted(() => {
 }
 
 .sub-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   color: #667eea;
 }
 
@@ -503,7 +503,7 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: #fff;
+  background: var(--container-bg-color);
   padding: 16px 20px;
   border-radius: 12px;
   margin-bottom: 20px;
@@ -561,7 +561,7 @@ onMounted(() => {
   display: flex;
   gap: 20px;
   padding: 20px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   cursor: pointer;
   transition: all 0.3s;

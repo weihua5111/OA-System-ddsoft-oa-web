@@ -1604,7 +1604,7 @@ function handleLibraryCreate() {
 }
 
 .uploaded-preview {
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-color: #e5e7eb;
 }
 

@@ -159,7 +159,7 @@ function handleMenuSelect(key: string) {
 .tab-bar {
   display: flex;
   align-items: center;
-  background: #ffffff;
+  background: var(--container-bg-color);
   border-bottom: 1px solid var(--border-color);
   padding: 0 8px;
   height: 36px;
@@ -202,7 +202,7 @@ function handleMenuSelect(key: string) {
 }
 
 .tab-item.active {
-  background: #ffffff;
+  background: var(--container-bg-color);
   color: var(--primary-color);
   border-color: var(--border-color);
   border-bottom: 1px solid #ffffff;

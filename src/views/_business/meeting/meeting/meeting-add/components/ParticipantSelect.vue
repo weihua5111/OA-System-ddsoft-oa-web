@@ -105,14 +105,14 @@ function handleAvatarError(e: Event) {
   padding: 4px 8px;
   border: 1px dashed #d9d9d9;
   border-radius: 4px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
 
   .user-item {
     display: flex;
     align-items: center;
     gap: 6px;
     padding: 4px 8px;
-    background: #fff;
+    background: var(--container-bg-color);
     border-radius: 4px;
     border: 1px solid #e8e8e8;
 

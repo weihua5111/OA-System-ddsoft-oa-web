@@ -353,7 +353,7 @@ onMounted(() => {
 .bar-track {
   flex: 1;
   height: 8px;
-  background: #f0f2f5;
+  background: var(--surface-bg-color);
   border-radius: 4px;
   overflow: hidden;
 }

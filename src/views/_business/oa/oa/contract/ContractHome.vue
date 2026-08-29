@@ -925,7 +925,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 8px;
   padding: 10px 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 6px;
   cursor: pointer;
   transition: all 0.3s ease;

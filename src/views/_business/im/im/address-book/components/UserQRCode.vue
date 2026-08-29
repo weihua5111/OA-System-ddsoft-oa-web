@@ -109,7 +109,7 @@ watch(qrCodeUrl, (url) => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border: 1px solid #f0f0f0;
   border-radius: 8px;
   margin-bottom: 16px;

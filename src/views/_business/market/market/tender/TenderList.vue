@@ -179,7 +179,7 @@ onMounted(() => {
   align-items: center;
   margin-bottom: 16px;
   padding: 16px 20px;
-  background: #ffffff;
+  background: var(--container-bg-color);
   border-radius: 12px;
 }
 
@@ -206,7 +206,7 @@ onMounted(() => {
 }
 
 .list-content {
-  background: #ffffff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   padding: 20px;
   min-height: 400px;

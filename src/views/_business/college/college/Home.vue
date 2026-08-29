@@ -441,7 +441,7 @@ const formatRating = (rating?: number) => {
 }
 
 .tab-section {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   padding: 0 20px;
   margin-bottom: 20px;
@@ -454,7 +454,7 @@ const formatRating = (rating?: number) => {
 .category-filter {
   display: flex;
   align-items: center;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   padding: 16px 20px;
   margin-bottom: 20px;
@@ -474,7 +474,7 @@ const formatRating = (rating?: number) => {
 }
 
 .section {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   padding: 20px;
   margin-bottom: 20px;
@@ -696,14 +696,14 @@ const formatRating = (rating?: number) => {
   align-items: center;
   gap: 16px;
   padding: 12px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.3s;
 }
 
 .ranking-item:hover {
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   transform: translateX(4px);
 }
 

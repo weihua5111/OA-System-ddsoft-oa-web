@@ -306,7 +306,7 @@ defineExpose({ show });
         </div>
       </NGi>
       <NGi>
-        <div class="selected-panel" style="background: #fafafa; padding: 12px; border-radius: 8px; height: 100%">
+        <div class="selected-panel" style="background: var(--hover-bg-color); padding: 12px; border-radius: 8px; height: 100%">
           <div style="font-weight: 600; margin-bottom: 12px">
             {{ $t('workflow.appSelector.selectedApps') }}
             <NTag v-if="selectedApps.length > 0" size="small" type="info" style="margin-left: 8px">
@@ -319,7 +319,7 @@ defineExpose({ show });
               v-for="app in selectedApps"
               :key="app.id"
               class="selected-item"
-              style="display: flex; align-items: center; justify-content: space-between; padding: 8px; background: #fff; margin-bottom: 8px; border-radius: 4px"
+              style="display: flex; align-items: center; justify-content: space-between; padding: 8px; background: var(--container-bg-color); margin-bottom: 8px; border-radius: 4px"
             >
               <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ app.appName }}</span>
               <NIcon><CloseCircleOutline /></NIcon>

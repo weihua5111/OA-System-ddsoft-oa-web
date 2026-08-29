@@ -1294,7 +1294,7 @@ loadData();
 }
 
 .category-item:hover {
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
 }
 
 .category-item.active {
@@ -1309,7 +1309,7 @@ loadData();
 .category-count {
   font-size: 12px;
   color: #999;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   padding: 2px 8px;
   border-radius: 10px;
 }
@@ -1325,7 +1325,7 @@ loadData();
   align-items: center;
   gap: 8px;
   padding: 10px 12px;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   border-radius: 6px;
   cursor: pointer;
   transition: all 0.2s;

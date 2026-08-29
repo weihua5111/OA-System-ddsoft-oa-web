@@ -385,7 +385,7 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   padding: 12px 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-top: 1px solid #f0f0f0;
   border-bottom: 1px solid #f0f0f0;
 }
@@ -421,7 +421,7 @@ onMounted(() => {
 .stat-divider {
   width: 1px;
   height: 30px;
-  background: #e8e8e8;
+  background: var(--hover-bg-color);
 }
 
 /* Tab筛选 */
@@ -461,14 +461,14 @@ onMounted(() => {
   display: flex;
   gap: 16px;
   padding: 14px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   margin-bottom: 10px;
   transition: all 0.2s;
 }
 
 .duty-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
 }
 

@@ -306,7 +306,7 @@ onMounted(() => {
 <style scoped>
 .book-list {
   min-height: 100vh;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   padding: 20px 0;
 }
 
@@ -334,7 +334,7 @@ onMounted(() => {
 }
 
 .list-content {
-  background: #ffffff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   padding: 24px;
 }
@@ -376,7 +376,7 @@ onMounted(() => {
   display: flex;
   gap: 20px;
   padding: 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 12px;
   cursor: pointer;
   transition: all 0.3s;

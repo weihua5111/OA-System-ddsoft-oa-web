@@ -70,7 +70,7 @@ function handleClick(app: QuickApp) {
   align-items: center;
   gap: 12px;
   padding: 24px 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 12px;
   cursor: pointer;
   transition: all 0.2s;
@@ -79,7 +79,7 @@ function handleClick(app: QuickApp) {
 .quick-app-item:hover {
   transform: translateY(-4px);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
-  background: #fff;
+  background: var(--container-bg-color);
 }
 
 .app-icon {

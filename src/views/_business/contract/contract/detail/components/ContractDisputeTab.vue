@@ -1322,7 +1322,7 @@ function handleCloseDetail() {
   text-align: center;
   padding: 12px;
   border-radius: 8px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .stat-item.warning {
@@ -1334,7 +1334,7 @@ function handleCloseDetail() {
 }
 
 .stat-item.default {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .stat-item.success {
@@ -1372,7 +1372,7 @@ function handleCloseDetail() {
   align-items: center;
   margin-bottom: 16px;
   padding: 8px 12px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 4px;
 }
 

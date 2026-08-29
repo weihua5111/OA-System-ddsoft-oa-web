@@ -907,7 +907,7 @@ function handleRefresh() {
 
 .memo-item {
   padding: 8px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 4px;
   margin-bottom: 8px;
 }
@@ -915,7 +915,7 @@ function handleRefresh() {
 .memo-content {
   margin: 0;
   padding: 12px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 4px;
   white-space: pre-wrap;
   word-wrap: break-word;

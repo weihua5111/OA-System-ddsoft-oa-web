@@ -274,7 +274,7 @@ onUnmounted(() => {
   justify-content: space-between;
   height: 44px;
   padding: 0 16px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px 12px 0 0;
   border-bottom: 1px solid #eeeef3;
   flex-shrink: 0;
@@ -376,7 +376,7 @@ onUnmounted(() => {
   flex: 1;
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 0 0 12px 12px;
   overflow: hidden;
   height: 100%;

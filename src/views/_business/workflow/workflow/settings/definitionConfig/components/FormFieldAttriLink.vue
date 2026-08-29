@@ -769,7 +769,7 @@ defineExpose({
             <div
               v-for="(item, index) in filters"
               :key="index"
-              style="margin-left: 20px; margin-top: 10px; width: 1050px; padding: 12px; background: #f5f5f5; border-radius: 4px;"
+              style="margin-left: 20px; margin-top: 10px; width: 1050px; padding: 12px; background: var(--hover-bg-color); border-radius: 4px;"
             >
               <span style="color: red;">*&nbsp;</span>
               筛选值来源：
@@ -908,7 +908,7 @@ defineExpose({
             <div
               v-for="(item, index) in processValFilters"
               :key="index"
-              style="margin-left: 10px; margin-top: 10px; width: 1050px; padding: 12px; background: #f5f5f5; border-radius: 4px;"
+              style="margin-left: 10px; margin-top: 10px; width: 1050px; padding: 12px; background: var(--hover-bg-color); border-radius: 4px;"
             >
               <span style="color: red;">*&nbsp;</span>
               传值组件：

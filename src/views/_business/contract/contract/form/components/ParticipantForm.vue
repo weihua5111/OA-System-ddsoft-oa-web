@@ -450,7 +450,7 @@ function isUserSelected(userId: string): boolean {
   align-items: center;
   gap: 8px;
   padding: 8px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 
@@ -474,7 +474,7 @@ function isUserSelected(userId: string): boolean {
   align-items: center;
   gap: 12px;
   padding: 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border: 1px solid #f0f0f0;
   border-radius: 8px;
   cursor: pointer;

@@ -1104,7 +1104,7 @@ onMounted(() => {
 .service-container {
   height: 100%;
   overflow: auto;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .col-span-2 {

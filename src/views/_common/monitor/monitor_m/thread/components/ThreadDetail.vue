@@ -284,7 +284,7 @@ const formatCpuTime = (cpuTimeNanos?: number) => {
 }
 
 .stack-container {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 4px;
   padding: 12px;
 }

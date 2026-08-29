@@ -385,7 +385,7 @@ function handleInputChange() {
 
 <style scoped>
 .flow-button-config {
-  background: #fff;
+  background: var(--container-bg-color);
 }
 
 .section-title {
@@ -422,7 +422,7 @@ function handleInputChange() {
 .custom-button-item {
   padding: 12px;
   margin-bottom: 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 

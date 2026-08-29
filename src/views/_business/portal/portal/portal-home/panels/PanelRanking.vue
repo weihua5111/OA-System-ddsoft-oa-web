@@ -318,14 +318,14 @@ onMounted(() => {
   padding: 8px 12px;
   font-size: 13px;
   color: #666;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 20px;
   cursor: pointer;
   transition: all 0.2s;
 }
 
 .tab-item:hover {
-  background: #e8e8e8;
+  background: var(--hover-bg-color);
 }
 
 .tab-item.active {
@@ -376,7 +376,7 @@ onMounted(() => {
   align-items: center;
   gap: 12px;
   padding: 10px 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 10px;
   transition: all 0.2s;
   cursor: pointer;

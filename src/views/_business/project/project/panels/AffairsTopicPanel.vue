@@ -391,7 +391,7 @@ onMounted(() => {
 }
 
 .topic-card {
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   padding: 16px;
   transition: all 0.2s;
@@ -462,7 +462,7 @@ onMounted(() => {
 
 .item-tag {
   padding: 4px 12px;
-  background: #fff;
+  background: var(--container-bg-color);
   border: 1px solid #e8e8e8;
   border-radius: 4px;
   font-size: 12px;
@@ -479,7 +479,7 @@ onMounted(() => {
 
 .more-items {
   padding: 4px 12px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 4px;
   font-size: 12px;
   color: #999;

@@ -335,7 +335,7 @@ const formatDate = (date: string) => {
 }
 
 .search-area {
-  background: #fff;
+  background: var(--container-bg-color);
   padding: 20px;
   border-radius: 8px;
   margin-bottom: 16px;
@@ -372,7 +372,7 @@ const formatDate = (date: string) => {
 }
 
 .category-tabs {
-  background: #fff;
+  background: var(--container-bg-color);
   padding: 0 20px;
   border-radius: 8px;
   margin-bottom: 16px;

@@ -64,7 +64,7 @@ const goDetail = (id: string) => {
 }
 
 .recommend-box {
-  background: #ffffff;
+  background: var(--container-bg-color);
   border-radius: 10px;
   padding: 24px;
 }

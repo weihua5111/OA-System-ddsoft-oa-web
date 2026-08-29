@@ -109,7 +109,7 @@ onMounted(() => {
   align-items: center;
   gap: 12px;
   padding: 8px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   transition: background 0.2s;
 }

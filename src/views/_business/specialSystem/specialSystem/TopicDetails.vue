@@ -640,7 +640,7 @@ onMounted(() => {
 }
 
 .tool-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   color: #667eea;
 }
 
@@ -723,7 +723,7 @@ onMounted(() => {
 }
 
 .related-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .related-cover {
@@ -817,7 +817,7 @@ onMounted(() => {
 }
 
 .section-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .section-title {

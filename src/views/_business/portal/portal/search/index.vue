@@ -788,7 +788,7 @@ function handleFavoritesSelect(key: number) {
   justify-content: space-between;
   padding: 12px 24px;
   border-bottom: 1px solid var(--n-border-color, #f0f0f0);
-  background-color: #ffffff;
+  background-color: var(--container-bg-color);
 }
 
 .toolbar-left {
@@ -815,7 +815,7 @@ function handleFavoritesSelect(key: number) {
   gap: 6px;
   padding: 6px 12px;
   border: 1px solid var(--n-border-color, #f0f0f0);
-  background: #ffffff;
+  background: var(--container-bg-color);
   border-radius: 6px;
   font-size: 13px;
   color: var(--n-text-color, #666);
@@ -855,7 +855,7 @@ function handleFavoritesSelect(key: number) {
 /* 主搜索区域 */
 .main-search {
   padding: 32px 24px 24px;
-  background: #ffffff !important;
+  background: var(--container-bg-color) !important;
 }
 
 .search-box {
@@ -867,7 +867,7 @@ function handleFavoritesSelect(key: number) {
   border: 2px solid var(--n-primary-color, #1890ff);
   border-radius: 25px;
   transition: all 0.2s;
-  background: #fff;
+  background: var(--container-bg-color);
   position: relative;
 }
 
@@ -905,7 +905,7 @@ function handleFavoritesSelect(key: number) {
   left: 0;
   width: 140px !important;
   max-width: 140px !important;
-  background: #fff;
+  background: var(--container-bg-color);
   border: 1px solid #e8e8e8;
   border-radius: 6px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
@@ -926,7 +926,7 @@ function handleFavoritesSelect(key: number) {
 }
 
 .type-option:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .type-option.active {
@@ -1023,7 +1023,7 @@ function handleFavoritesSelect(key: number) {
 .content-area {
   flex: 1;
   padding: 0 24px 24px;
-  background: #ffffff !important;
+  background: var(--container-bg-color) !important;
 }
 
 /* 结果视图 */

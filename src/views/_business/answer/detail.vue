@@ -526,7 +526,7 @@ function formatDate(date?: string) {
 .answer-item {
   padding: 16px;
   border-radius: 8px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 
 .accepted-answer {
@@ -626,7 +626,7 @@ function formatDate(date?: string) {
 }
 
 .related-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .related-title {

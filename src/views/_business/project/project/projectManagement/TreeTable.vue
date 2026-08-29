@@ -93,7 +93,7 @@ function handleExpand(model: GanttTaskNode) {
 
 .table-header {
   display: flex;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-bottom: 2px solid #e8e8e8;
   font-weight: 500;
 }

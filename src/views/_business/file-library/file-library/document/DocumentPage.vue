@@ -1636,13 +1636,13 @@ onBeforeUnmount(() => {
 }
 
 .left-side {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   padding: 10px;
 }
 
 .main-content {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
 }
 

@@ -641,7 +641,7 @@ watch(() => props.mode, () => {
   align-items: flex-start;
   justify-content: space-between;
   padding: 12px 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-bottom: 1px solid #f0f0f0;
 }
 
@@ -670,14 +670,14 @@ watch(() => props.mode, () => {
   align-items: center;
   justify-content: space-between;
   padding: 8px 12px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 6px;
   cursor: pointer;
   transition: all 0.2s;
 }
 
 .group-header:hover {
-  background: #e8e8e8;
+  background: var(--hover-bg-color);
 }
 
 .group-header.disabled {
@@ -774,7 +774,7 @@ watch(() => props.mode, () => {
   justify-content: space-between;
   padding: 12px 16px;
   border-top: 1px solid #f0f0f0;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 0 0 12px 12px;
 }
 

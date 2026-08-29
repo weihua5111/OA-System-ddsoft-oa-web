@@ -1215,7 +1215,7 @@ defineExpose({
 
 .wf-blockss {
   margin-bottom: 12px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 6px;
 }
 
@@ -1223,7 +1223,7 @@ defineExpose({
   display: flex;
   align-items: center;
   height: 40px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-bottom: 1px solid #e5e7eb;
   border-radius: 6px 6px 0 0;
   font-size: 14px;
@@ -1279,7 +1279,7 @@ defineExpose({
 
 // ============== 表单区 ==============
 .wf-frmbody {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 6px;
   padding: 10px 20px;
 }

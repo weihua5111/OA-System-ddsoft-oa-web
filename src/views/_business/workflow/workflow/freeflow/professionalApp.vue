@@ -348,7 +348,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   padding: 16px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   box-shadow: 0 2px 9px rgba(0, 122, 255, 0.1);
   cursor: pointer;
@@ -424,14 +424,14 @@ onMounted(() => {
   flex-direction: column;
   align-items: center;
   padding: 16px 8px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.3s ease;
 }
 
 .style3-card:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .style3-name {

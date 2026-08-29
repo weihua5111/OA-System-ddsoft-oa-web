@@ -26,7 +26,7 @@ import WecomTraining from '@/views/wecom/components/wecom-training.vue';
 }
 .wecom-training-page > :deep(.video-library) {
   flex: 1;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   margin: 16px;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);

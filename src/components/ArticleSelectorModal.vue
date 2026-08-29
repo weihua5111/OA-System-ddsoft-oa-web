@@ -312,7 +312,7 @@ function fmtTime(t?: string): string {
   transition: background 0.15s;
 }
 .row:last-child { border-bottom: none; }
-.row:hover { background: #f5f7fa; }
+.row:hover { background: var(--surface-bg-color); }
 .row.active { background: #e6f0ff; }
 
 .row-main { flex: 1; min-width: 0; }

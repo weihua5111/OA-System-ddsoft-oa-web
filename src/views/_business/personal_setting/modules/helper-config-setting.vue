@@ -1126,7 +1126,7 @@ onMounted(() => {
 
 .reception-item {
   padding: 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   margin-bottom: 12px;
 }

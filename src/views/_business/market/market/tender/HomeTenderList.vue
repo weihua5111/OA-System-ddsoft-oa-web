@@ -156,13 +156,13 @@ onMounted(() => {
 
 <style scoped>
 .home-tender-list {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   padding: 24px;
   border-radius: 12px;
 }
 
 .category-tabs {
-  background: #ffffff;
+  background: var(--container-bg-color);
   padding: 0 24px;
   margin-bottom: 16px;
   border-radius: 12px;

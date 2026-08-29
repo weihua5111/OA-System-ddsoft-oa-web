@@ -439,7 +439,7 @@ onMounted(() => {
   align-items: center;
   margin-bottom: 16px;
   padding: 12px 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 
@@ -495,7 +495,7 @@ onMounted(() => {
 
     .detail-content {
       padding: 12px;
-      background: #f5f5f5;
+      background: var(--hover-bg-color);
       border-radius: 8px;
 
       .content-title {

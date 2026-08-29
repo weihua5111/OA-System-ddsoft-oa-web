@@ -206,7 +206,7 @@ loadTabs('');
 }
 
 .section-card {
-  background: #ffffff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   padding: 24px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
@@ -241,7 +241,7 @@ loadTabs('');
 
 .tab-btn {
   padding: 6px 16px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 20px;
   font-size: 14px;
   color: #222;
@@ -383,7 +383,7 @@ loadTabs('');
   display: flex;
   align-items: center;
   gap: 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   padding: 10px;
 }

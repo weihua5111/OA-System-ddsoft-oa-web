@@ -89,7 +89,7 @@ function formatDate(dateStr?: string): string {
 }
 
 .reply-to {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   padding: 8px 12px;
   border-radius: 4px;
   margin-bottom: 8px;

@@ -99,11 +99,11 @@ function handleExpand() {
 }
 
 .tree-row.root {
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 
 .tree-row.child {
-  background: #fff;
+  background: var(--container-bg-color);
   padding-left: 30px;
 }
 

@@ -421,7 +421,7 @@ onUnmounted(() => {
 
 .remarks-content {
   padding: 12px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 6px;
   line-height: 1.8;
   color: #333;
@@ -438,13 +438,13 @@ onUnmounted(() => {
   align-items: center;
   justify-content: space-between;
   padding: 12px 16px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 6px;
   transition: background 0.3s;
 }
 
 .file-item:hover {
-  background: #e8e8e8;
+  background: var(--hover-bg-color);
 }
 
 .file-info {

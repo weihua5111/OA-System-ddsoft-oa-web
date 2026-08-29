@@ -336,7 +336,7 @@ onMounted(() => {
   align-items: center;
   height: 36px;
   padding: 0 8px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-bottom: 1px solid #f0f0f0;
   font-size: 13px;
   font-weight: 500;

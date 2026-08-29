@@ -349,7 +349,7 @@ watch(() => props.modalVisible, (newVal) => {
   flex-wrap: wrap;
   gap: 4px;
   padding: 8px 12px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 4px;
   font-size: 13px;
 }

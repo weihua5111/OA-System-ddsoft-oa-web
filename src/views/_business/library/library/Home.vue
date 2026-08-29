@@ -521,7 +521,7 @@ const goToDetail = (id: string | number) => {
 }
 
 .category-item:hover {
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
 }
 
 .category-item.active {
@@ -668,7 +668,7 @@ const goToDetail = (id: string | number) => {
   cursor: pointer;
   font-size: 14px;
   color: #666;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   transition: all 0.3s;
 }
 
@@ -691,7 +691,7 @@ const goToDetail = (id: string | number) => {
   display: flex;
   align-items: center;
   padding: 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 10px;
   cursor: pointer;
   transition: all 0.3s;
@@ -798,7 +798,7 @@ const goToDetail = (id: string | number) => {
 .recommend-item {
   display: flex;
   padding: 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 12px;
   cursor: pointer;
   transition: all 0.3s;

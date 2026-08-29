@@ -291,7 +291,7 @@ defineExpose({
   border-radius: 18px;
   cursor: pointer;
   transition: all 0.3s;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   user-select: none;
 }
 
@@ -357,7 +357,7 @@ defineExpose({
 }
 
 .tag-list-item:hover {
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
 }
 
 .tag-list-item.active {

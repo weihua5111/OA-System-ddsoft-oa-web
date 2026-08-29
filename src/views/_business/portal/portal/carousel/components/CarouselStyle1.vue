@@ -124,7 +124,7 @@ function getImageUrl(url: string) {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   color: #909399;
   font-size: 14px;
 }

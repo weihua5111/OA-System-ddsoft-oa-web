@@ -824,7 +824,7 @@ watch(() => props.stairDetailData, (data) => {
   flex-wrap: wrap;
   margin-bottom: 8px;
   padding: 10px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 4px;
   border: 1px solid #e8e8e8;
 }

@@ -102,3 +102,21 @@ body,
   opacity: 0 !important;
   pointer-events: none !important;
 }
+
+/* 20260829-macOS dark-mode helpers: semantic fill tokens.
+   These are intentionally static (not coupled to the dynamic theme store) so
+   batch-migration of legacy #fafafa/#f5f5f5 hardcodes keeps zero light-mode
+   visual regression while giving dark mode a proper surface/hover color. */
+:root {
+  --surface-bg-color: rgb(255, 255, 255);
+  --hover-bg-color: rgba(0, 0, 0, 0.04);
+  --active-bg-color: rgba(0, 122, 255, 0.10);
+  --disabled-bg-color: rgba(0, 0, 0, 0.02);
+}
+
+html.dark {
+  --surface-bg-color: rgb(44, 44, 46);
+  --hover-bg-color: rgba(255, 255, 255, 0.06);
+  --active-bg-color: rgba(10, 132, 255, 0.20);
+  --disabled-bg-color: rgba(255, 255, 255, 0.04);
+}

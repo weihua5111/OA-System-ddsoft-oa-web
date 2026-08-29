@@ -449,7 +449,7 @@ onMounted(() => {
 .add-components {
   margin-bottom: 16px;
   padding: 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 

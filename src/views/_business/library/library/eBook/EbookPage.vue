@@ -244,12 +244,12 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
 }
 
 .left-menu {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   overflow: hidden;
 }
@@ -280,7 +280,7 @@ onMounted(() => {
 }
 
 .menu-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   color: #1890ff;
 }
 

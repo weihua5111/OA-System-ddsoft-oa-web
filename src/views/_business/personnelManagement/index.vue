@@ -355,7 +355,7 @@ onMounted(() => {
   gap: 8px;
   padding: 20px;
   border-radius: 12px;
-  background: #f7f8fa;
+  background: var(--surface-bg-color);
   cursor: pointer;
   transition: all 0.3s;
 }

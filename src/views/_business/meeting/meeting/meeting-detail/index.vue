@@ -560,7 +560,7 @@ onMounted(async () => {
 
     .content-body {
       padding: 12px;
-      background: #fafafa;
+      background: var(--hover-bg-color);
       border-radius: 4px;
       min-height: 100px;
     }

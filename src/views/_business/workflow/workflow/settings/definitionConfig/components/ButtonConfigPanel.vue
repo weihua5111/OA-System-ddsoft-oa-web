@@ -1503,7 +1503,7 @@ initDefaultButtons();
   font-weight: 600;
   color: #1890ff;
   padding: 8px 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-left: 3px solid #1890ff;
   margin: 15px 0 10px 0;
   border-radius: 2px;

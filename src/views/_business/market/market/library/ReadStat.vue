@@ -149,7 +149,7 @@ const achievements = ref([
 
 <style scoped>
 .read-stat {
-  background: #ffffff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   padding: 24px;
   margin-top: 24px;
@@ -193,7 +193,7 @@ const achievements = ref([
   align-items: center;
   gap: 12px;
   padding: 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 12px;
   transition: all 0.3s;
 }
@@ -240,7 +240,7 @@ const achievements = ref([
 .chart-card {
   flex: 1;
   padding: 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 12px;
 }
 
@@ -292,7 +292,7 @@ const achievements = ref([
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 12px;
   min-width: 200px;
   opacity: 0.5;

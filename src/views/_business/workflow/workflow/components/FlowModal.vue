@@ -229,11 +229,11 @@ defineExpose({
     positive-text="确定"
     negative-text="取消"
   >
-    <NLayout has-sider style="height: 600px; background: #fff; border-radius: 12px">
+    <NLayout has-sider style="height: 600px; background: var(--container-bg-color); border-radius: 12px">
       <!-- 左侧分类树 -->
       <NLayoutSider
         :width="180"
-        style="height: 600px; overflow: auto; background: #fff; border-radius: 12px"
+        style="height: 600px; overflow: auto; background: var(--container-bg-color); border-radius: 12px"
         content-style="padding: 12px;"
       >
         <NTree
@@ -248,7 +248,7 @@ defineExpose({
 
       <!-- 右侧流程列表 -->
       <NLayoutContent
-        style="background: #fff; margin-left: 16px; height: 600px; overflow: auto; border-radius: 12px"
+        style="background: var(--container-bg-color); margin-left: 16px; height: 600px; overflow: auto; border-radius: 12px"
         content-style="padding: 0;"
       >
         <!-- 搜索工具栏 -->

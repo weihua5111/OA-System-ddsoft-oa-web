@@ -15,19 +15,15 @@ defineProps<Props>();
 </template>
 
 <style scoped>
+/* A hardcoded white background lived here. Because scoped styles carry higher
+   specificity than the UnoCSS `bg-container` class, it overrode the theme token
+   (var(--container-bg-color)) and pinned header / sider / tab / footer to white —
+   breaking dark mode and any vibrancy. Background is now left to the theme. */
 .bg-container {
-	background-color: rgba(255, 255, 255, 1);
-	border: 1px solid rgba(245, 247, 250, 1);
-	border-image: none;
-	border-top-color: rgba(245, 247, 250, 1);
-	border-right-width: 0;
-	border-right-color: rgba(0, 0, 0, 0);
-	border-right-style: none;
-	border-bottom-width: 0;
-	border-bottom-color: rgba(0, 0, 0, 0);
-	border-bottom-style: none;
-	border-left-width: 0;
-	border-left-color: rgba(0, 0, 0, 0);
-	border-left-style: none;
+  /* macOS hairline: 0.5px neutral edge instead of the previous 1px light border */
+  border: 0.5px solid rgba(128, 128, 128, 0.16);
+  border-right-width: 0;
+  border-bottom-width: 0;
+  border-left-width: 0;
 }
 </style>

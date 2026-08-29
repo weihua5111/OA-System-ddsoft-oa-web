@@ -428,6 +428,6 @@ function handleAddCategory() {
 }
 
 :deep(.n-tree-node-content:hover) {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 </style>

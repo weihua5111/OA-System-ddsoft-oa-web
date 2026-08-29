@@ -709,7 +709,7 @@ watch(
 .group-panel {
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: var(--container-bg-color);
 }
 
 /* 群信息头部 */
@@ -791,7 +791,7 @@ watch(
 }
 
 .app-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .app-name {
@@ -826,7 +826,7 @@ watch(
 }
 
 .article-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .article-item i {

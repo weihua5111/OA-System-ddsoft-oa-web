@@ -285,7 +285,7 @@ onMounted(async () => {
 
 .error-panel {
   max-width: 560px;
-  background: #fff;
+  background: var(--container-bg-color);
   border: 1px solid #f5c2c7;
   border-radius: 10px;
   padding: 20px;
@@ -324,7 +324,7 @@ onMounted(async () => {
 }
 
 .right-box {
-  background: #ffffff;
+  background: var(--container-bg-color);
   margin-top: 18px;
   border-radius: 12px;
   overflow: hidden;

@@ -875,7 +875,7 @@ const getAvatarText = (name: string | undefined) => {
 .contact-card,
 .tips-card {
   border-radius: 12px;
-  background: #fff;
+  background: var(--container-bg-color);
   margin-bottom: 16px;
 }
 
@@ -1045,7 +1045,7 @@ const getAvatarText = (name: string | undefined) => {
 }
 
 .attachment-item:hover {
-  background: #f0f2f5;
+  background: var(--surface-bg-color);
 }
 
 .attachment-icon {
@@ -1099,7 +1099,7 @@ const getAvatarText = (name: string | undefined) => {
 }
 
 .notice-item:hover {
-  background: #f0f2f5;
+  background: var(--surface-bg-color);
 }
 
 .notice-icon {
@@ -1155,7 +1155,7 @@ const getAvatarText = (name: string | undefined) => {
 }
 
 .related-item:hover {
-  background: #f0f2f5;
+  background: var(--surface-bg-color);
 }
 
 .related-content {

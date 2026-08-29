@@ -45,7 +45,7 @@ onMounted(() => {
 }
 
 .hot-card {
-  background: #ffffff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   padding: 18px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
@@ -71,7 +71,7 @@ onMounted(() => {
 
 .hot-tag {
   padding: 5px 14px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 14px;
   font-size: 13px;
   color: #222;

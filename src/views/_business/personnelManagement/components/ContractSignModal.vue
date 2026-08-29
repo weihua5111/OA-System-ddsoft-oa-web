@@ -173,11 +173,11 @@ function handleCancel() {
 
 <style scoped>
 .sign-card {
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 
 .contract-info {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   padding: 16px;
   margin-bottom: 16px;
@@ -214,7 +214,7 @@ function handleCancel() {
 }
 
 .signature-section {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   padding: 16px;
 }

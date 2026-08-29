@@ -443,15 +443,15 @@ function formatDate(date: string | undefined): string {
 }
 
 :deep(.n-data-table-th) {
-  background: #fafafa;
+  background: var(--hover-bg-color);
   font-weight: 600;
 }
 
 :deep(.n-data-table-tr:hover) {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 :deep(.n-data-table-tr--striped) {
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 </style>

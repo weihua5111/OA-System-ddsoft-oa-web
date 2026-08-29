@@ -1513,7 +1513,7 @@ function formatDate(dateStr: string | undefined): string {
   gap: 12px;
   padding: 48px;
   color: #999;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   border: 2px dashed #e0e0e0;
 }

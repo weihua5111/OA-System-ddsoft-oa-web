@@ -644,7 +644,7 @@ function onHelpSearchSubmit() {
 }
 
 .card-btn {
-  background: #fff;
+  background: var(--container-bg-color);
   border: none;
   padding: 8px 22px;
   border-radius: 20px;
@@ -685,7 +685,7 @@ function onHelpSearchSubmit() {
 /* OA信息卡片（站点设置：Logo上传 + 设置图标右上角 + 输入行） */
 .oa-card--stack {
   box-sizing: border-box;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   padding: 16px 20px;
   display: flex;
@@ -713,7 +713,7 @@ function onHelpSearchSubmit() {
   border-radius: 8px;
   overflow: hidden;
   cursor: pointer;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   transition: border-color 0.2s;
 }
 
@@ -800,7 +800,7 @@ function onHelpSearchSubmit() {
   font-size: 14px;
   outline: none;
   color: #374151;
-  background: #fff;
+  background: var(--container-bg-color);
   transition: border-color 0.2s;
 }
 
@@ -834,7 +834,7 @@ function onHelpSearchSubmit() {
 
 /* 功能导航栏 */
 .func-nav {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   padding: 24px 20px;
   display: flex;
@@ -899,7 +899,7 @@ function onHelpSearchSubmit() {
 
 /* 功能推荐区块 */
 .feature-block {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   padding: 20px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
@@ -1006,7 +1006,7 @@ function onHelpSearchSubmit() {
 }
 
 .side-card {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   padding: 16px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);

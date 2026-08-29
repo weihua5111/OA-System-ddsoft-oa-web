@@ -404,7 +404,7 @@ onMounted(() => {
   padding: 6px 14px;
   font-size: 12px;
   color: #666;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 16px;
   cursor: pointer;
   transition: all 0.2s;
@@ -412,7 +412,7 @@ onMounted(() => {
 }
 
 .category-tab:hover {
-  background: #e8e8e8;
+  background: var(--hover-bg-color);
 }
 
 .category-tab.active {
@@ -443,7 +443,7 @@ onMounted(() => {
 }
 
 .entry-item:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .entry-item:hover .entry-icon {

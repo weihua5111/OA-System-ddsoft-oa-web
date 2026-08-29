@@ -772,7 +772,7 @@ function stopAutoRefresh() {
 <style scoped>
 .system-compare {
   padding: 16px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   min-height: calc(100vh - 120px);
 }
 
@@ -819,7 +819,7 @@ function stopAutoRefresh() {
 .charts-container {
   position: relative;
   padding: 16px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
 }
 
@@ -872,7 +872,7 @@ function stopAutoRefresh() {
 
 .threshold-item {
   padding: 12px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 6px;
 }
 

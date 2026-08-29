@@ -256,7 +256,7 @@ function getCategoryColor(category: string): string {
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: #fff;
+  background: var(--container-bg-color);
   border-right: 1px solid #e8e8e8;
 }
 
@@ -303,7 +303,7 @@ function getCategoryColor(category: string): string {
   align-items: center;
   justify-content: space-between;
   padding: 8px 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-left: 3px solid;
   border-radius: 4px;
   margin-bottom: 12px;
@@ -326,7 +326,7 @@ function getCategoryColor(category: string): string {
   align-items: center;
   gap: 12px;
   padding: 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border: 1px solid transparent;
   border-radius: 8px;
   cursor: grab;
@@ -411,7 +411,7 @@ function getCategoryColor(category: string): string {
   color: #999;
   text-align: center;
   border-top: 1px solid #e8e8e8;
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 
 :deep(.n-collapse-item__header) {

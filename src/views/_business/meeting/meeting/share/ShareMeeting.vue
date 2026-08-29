@@ -221,7 +221,7 @@ async function handleSubmit() {
   gap: 12px;
   align-items: center;
   padding: 12px;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   border-radius: 8px;
   min-height: 60px;
 
@@ -230,7 +230,7 @@ async function handleSubmit() {
     align-items: center;
     gap: 8px;
     padding: 4px 8px;
-    background: #fff;
+    background: var(--container-bg-color);
     border-radius: 20px;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
 

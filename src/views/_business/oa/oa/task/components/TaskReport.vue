@@ -481,7 +481,7 @@ onMounted(() => {
 
 .content-text {
   padding: 12px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 6px;
   line-height: 1.6;
   color: #333;

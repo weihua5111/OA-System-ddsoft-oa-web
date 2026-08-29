@@ -1292,7 +1292,7 @@ function openFolderSelector() {
   .progress-stats {
     margin: 16px 0;
     padding: 16px;
-    background: #f5f5f5;
+    background: var(--hover-bg-color);
     border-radius: 8px;
   }
 
@@ -1320,7 +1320,7 @@ function openFolderSelector() {
       display: flex;
       justify-content: space-between;
       padding: 12px 16px;
-      background: #fafafa;
+      background: var(--hover-bg-color);
       border-bottom: 1px solid #e8e8e8;
     }
 
@@ -1375,7 +1375,7 @@ function openFolderSelector() {
   .breadcrumb-bar {
     margin-bottom: 12px;
     padding: 8px 12px;
-    background: #f5f5f5;
+    background: var(--hover-bg-color);
     border-radius: 4px;
   }
 

@@ -588,7 +588,7 @@ watch(() => props.visible, (val) => {
 <style scoped>
 .column-toolbar {
   padding: 12px 16px;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   border-radius: 4px;
 }
 

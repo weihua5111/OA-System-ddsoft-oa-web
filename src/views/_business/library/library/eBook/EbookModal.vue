@@ -285,7 +285,7 @@ defineExpose({ show });
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 6px;
   color: #1890ff;
   text-decoration: none;

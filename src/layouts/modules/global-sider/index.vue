@@ -35,8 +35,9 @@ const menuWrapperClass = computed(() => (showLogo.value ? 'flex-1-hidden' : 'h-f
 </template>
 
 <style scoped>
-/* 20260819-侧边栏 Logo 底部加一条浅分割线，使其与下方菜单区视觉分隔（与顶部 Header 阴影分割风格一致） */
+/* 侧边栏 Logo 底部加一条浅分割线，使其与下方菜单区视觉分隔（与顶部 Header 阴影分割风格一致）
+   20260829-macOS：1px → 0.5px 发丝线，透明度 0.22 → 0.16，与其他 hairline 统一 */
 .global-sider-logo {
-  border-bottom: 1px solid rgba(128, 128, 128, 0.22);
+  border-bottom: 0.5px solid rgba(128, 128, 128, 0.16);
 }
 </style>

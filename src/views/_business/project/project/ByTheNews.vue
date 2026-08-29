@@ -115,7 +115,7 @@ onMounted(() => {
 }
 
 .news-item:hover {
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 
 .news-item:last-child {
@@ -126,7 +126,7 @@ onMounted(() => {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   display: flex;
   align-items: center;
   justify-content: center;

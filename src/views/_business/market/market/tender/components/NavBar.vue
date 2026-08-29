@@ -174,7 +174,7 @@ const handleUserMenuSelect = (key: string) => {
   position: sticky;
   top: 0;
   z-index: 1000;
-  background: #ffffff;
+  background: var(--container-bg-color);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 
@@ -236,7 +236,7 @@ const handleUserMenuSelect = (key: string) => {
 }
 
 .menu-item:hover {
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   color: #667eea;
 }
 
@@ -266,7 +266,7 @@ const handleUserMenuSelect = (key: string) => {
 }
 
 .user-trigger:hover {
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
 }
 
 .user-name {

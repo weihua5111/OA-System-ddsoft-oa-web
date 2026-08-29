@@ -114,7 +114,7 @@ onMounted(() => {
 
 .task-item {
   padding: 12px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 8px;
   transition: background 0.2s;
 }

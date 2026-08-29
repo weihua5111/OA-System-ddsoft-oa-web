@@ -394,7 +394,7 @@ function getIconUrl(iconPath: string): string {
 }
 
 .more-menu-3:hover {
-  background: #fff;
+  background: var(--container-bg-color);
   box-shadow: 0px 2px 9px 1px rgba(0, 122, 255, 0.2);
 }
 
@@ -475,7 +475,7 @@ function getIconUrl(iconPath: string): string {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  background: #fff;
+  background: var(--container-bg-color);
 }
 
 /* 通用 */

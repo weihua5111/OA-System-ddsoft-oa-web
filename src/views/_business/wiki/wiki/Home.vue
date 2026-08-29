@@ -459,7 +459,7 @@ const getAvatarText = (name: string) => {
 
 .sidebar-card {
   border-radius: 12px;
-  background: #fff;
+  background: var(--container-bg-color);
   position: sticky;
   top: 24px;
 }
@@ -503,7 +503,7 @@ const getAvatarText = (name: string) => {
 }
 
 .category-item:hover {
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
 }
 
 .category-item.active {
@@ -519,14 +519,14 @@ const getAvatarText = (name: string) => {
 .category-count {
   font-size: 12px;
   color: #999;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
   padding: 2px 8px;
   border-radius: 10px;
 }
 
 .content-card {
   border-radius: 12px;
-  background: #fff;
+  background: var(--container-bg-color);
   min-height: 500px;
 }
 
@@ -654,7 +654,7 @@ const getAvatarText = (name: string) => {
 }
 
 .ranking-item:hover {
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
 }
 
 .rank-number {
@@ -722,7 +722,7 @@ const getAvatarText = (name: string) => {
 }
 
 .latest-item:hover {
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
 }
 
 .latest-title {

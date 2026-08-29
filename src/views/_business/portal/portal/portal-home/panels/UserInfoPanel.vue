@@ -542,7 +542,7 @@ onBeforeUnmount(() => {
 .flow-stats {
   display: flex;
   justify-content: space-around;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 9px;
   padding: 15px;
   cursor: pointer;

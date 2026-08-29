@@ -676,7 +676,7 @@ function handleJumpToMessage(data: { sessionId: string; sessionType: string; msg
 }
 
 .im {
-  background: #fff;
+  background: var(--container-bg-color);
   height: inherit;
   min-width: 1140px;
   overflow: hidden;
@@ -685,7 +685,7 @@ function handleJumpToMessage(data: { sessionId: string; sessionType: string; msg
 
 .ws-alert {
   padding: 8px 16px;
-  background: #fff;
+  background: var(--container-bg-color);
 }
 
 .im-header {
@@ -703,7 +703,7 @@ function handleJumpToMessage(data: { sessionId: string; sessionType: string; msg
 
 .im-header .left-content :deep(.n-input) {
   height: 30px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border: none;
   border-radius: 10px;
 }
@@ -790,7 +790,7 @@ function handleJumpToMessage(data: { sessionId: string; sessionType: string; msg
   min-width: 250px;
   border-left: 1px solid #f3f3f3;
   overflow: hidden;
-  background: #fafafa;
+  background: var(--hover-bg-color);
 }
 
 .right-app-content {

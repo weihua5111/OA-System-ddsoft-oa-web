@@ -465,7 +465,7 @@ onMounted(() => {
 }
 
 .calendar-day:hover {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
 }
 
 .calendar-day.other-month {
@@ -509,7 +509,7 @@ onMounted(() => {
 }
 
 .calendar-day.selected .schedule-indicator {
-  background: #fff;
+  background: var(--container-bg-color);
 }
 
 .today-schedule {
@@ -533,7 +533,7 @@ onMounted(() => {
 .schedule-count {
   font-size: 12px;
   color: #999;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   padding: 2px 8px;
   border-radius: 10px;
 }
@@ -556,7 +556,7 @@ onMounted(() => {
   display: flex;
   gap: 12px;
   padding: 10px;
-  background: #fafafa;
+  background: var(--hover-bg-color);
   border-radius: 6px;
   border-left: 3px solid;
   cursor: pointer;

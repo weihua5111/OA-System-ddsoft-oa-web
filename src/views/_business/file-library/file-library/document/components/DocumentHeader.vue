@@ -322,7 +322,7 @@ function renderSortIcon() {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   margin-bottom: 16px;
 

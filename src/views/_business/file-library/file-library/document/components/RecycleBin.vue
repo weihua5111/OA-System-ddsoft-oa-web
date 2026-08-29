@@ -325,7 +325,7 @@ watch(() => props.visible, (visible) => {
 .toolbar {
   margin-bottom: 16px;
   padding: 12px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 8px;
 }
 </style>

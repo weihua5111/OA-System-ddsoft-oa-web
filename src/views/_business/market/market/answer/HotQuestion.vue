@@ -82,7 +82,7 @@ const handleItemClick = (item: Question) => {
 
 <style scoped>
 .hot-question {
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   padding: 20px;
   margin-bottom: 16px;
@@ -117,7 +117,7 @@ const handleItemClick = (item: Question) => {
 }
 
 .ranking-item:hover {
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
 }
 
 .rank-number {

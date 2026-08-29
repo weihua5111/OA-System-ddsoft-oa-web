@@ -437,7 +437,7 @@ watch(() => props.expression, (val) => {
 }
 
 .example-item code {
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   padding: 2px 8px;
   border-radius: 4px;
   font-family: monospace;

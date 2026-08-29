@@ -504,7 +504,7 @@ onMounted(() => {
 <style scoped>
 .contract-list {
   padding: 16px;
-  background: #f5f7fa;
+  background: var(--surface-bg-color);
 }
 
 .status-stats-card {
@@ -517,7 +517,7 @@ onMounted(() => {
   align-items: center;
   gap: 12px;
   padding: 12px;
-  background: #fff;
+  background: var(--container-bg-color);
   border-radius: 8px;
   cursor: pointer;
   transition: box-shadow 0.2s;

@@ -158,7 +158,7 @@ watch(() => props.columnId, (val) => {
 }
 
 .section-card {
-  background: #ffffff;
+  background: var(--container-bg-color);
   border-radius: 12px;
   padding: 24px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
@@ -193,7 +193,7 @@ watch(() => props.columnId, (val) => {
 
 .tab-btn {
   padding: 6px 16px;
-  background: #f5f5f5;
+  background: var(--hover-bg-color);
   border-radius: 20px;
   font-size: 14px;
   color: #222;
