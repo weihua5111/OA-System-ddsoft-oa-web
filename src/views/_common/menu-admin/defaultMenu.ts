@@ -16,6 +16,8 @@
 import { h } from 'vue';
 import type { MenuItem } from '@/service/api/system/menu-admin';
 import { useSvgIcon } from '@/hooks/common/icon';
+// 20260830-陈伟华-引入 SmartIcon 组件，用于在侧边栏统一渲染 iconify:// 和 library:// 前缀的图标
+import SmartIcon from '@/components/business/smart-icon/SmartIcon.vue';
 
 /** SvgIcon 渲染器：把菜单节点的 icon 字符串转成 NMenu 的图标 render 函数 */
 const { SvgIconVNode } = useSvgIcon();
@@ -54,6 +56,7 @@ function normalizeIconUrl(iconPath: string): string {
 /**
  * 把后端菜单节点的图标信息转成 NMenu 的图标 render 函数。
  * 优先按 structure=1/2 且 structureValue 不为空时渲染为图片图标；
+ * 支持 iconify://name#color 和 library://url 两种前缀格式（MenuIconUploader 生成的标准格式）；
  * 否则按 icon 字段解析本地/Iconify 图标；
  * 未配置图标（空值或 '#'）时返回 undefined，由 NMenu 不渲染图标，避免出现占位图标。
  */
@@ -63,6 +66,18 @@ function resolveMenuIcon(node: MenuItem): AppMenuOption['icon'] {
 
   // 图片/图文结构：structureValue 是图片路径，渲染为 img 图标
   if ((structure === 1 || structure === 2) && structureValue) {
+    // 20260830-陈伟华-新增：支持 iconify:// 和 library:// 前缀
+    if (structureValue.startsWith('iconify://')) {
+      const rest = structureValue.slice('iconify://'.length);
+      const [name, color] = rest.split('#');
+      if (name) {
+        return () => h(SmartIcon, { icon: `iconify://${name}#${color || '#333333'}`, size: 20 });
+      }
+    }
+    if (structureValue.startsWith('library://')) {
+      const url = structureValue.slice('library://'.length);
+      return () => h('img', { src: normalizeIconUrl(url), alt: '', style: { width: '20px', height: '20px', objectFit: 'contain', display: 'block' } });
+    }
     const src = normalizeIconUrl(structureValue);
     return () =>
       h('img', {
@@ -76,6 +91,19 @@ function resolveMenuIcon(node: MenuItem): AppMenuOption['icon'] {
   // '#' 与空值均表示未配置图标
   if (!iconStr || iconStr === '#') {
     return undefined;
+  }
+  // 20260830-陈伟华-新增：支持 iconify:// 前缀（来自 MenuIconUploader 的 iconify 图标）
+  if (iconStr.startsWith('iconify://')) {
+    const rest = iconStr.slice('iconify://'.length);
+    const [name, color] = rest.split('#');
+    if (name) {
+      return () => h(SmartIcon, { icon: `iconify://${name}#${color || '#333333'}`, size: 20 });
+    }
+  }
+  // 20260830-陈伟华-新增：支持 library:// 前缀（来自 IconLibrarySelector 的图标库）
+  if (iconStr.startsWith('library://')) {
+    const url = iconStr.slice('library://'.length);
+    return () => h('img', { src: normalizeIconUrl(url), alt: '', style: { width: '20px', height: '20px', objectFit: 'contain', display: 'block' } });
   }
   // 本地图标：'local-icon-xxx' → localIcon 'menu-xxx'
   if (iconStr.startsWith('local-icon-')) {

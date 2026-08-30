@@ -104,27 +104,172 @@ const iconifyCategory = ref('all');
 /** 当前预览用的有效 iconify 名称 */
 const validIconifyName = ref(config.value.iconifyName || '');
 
-// ==================== 预置常用 iconify 图标 ====================
+// ==================== 预置常用 iconify 图标（200+，覆盖多图标集） ====================
+// 图标名格式为 "set:name"，@iconify/vue 的 Icon 组件会自动从 Iconify API 按需加载。
 
 const COMMON_ICONIFY_ICONS = [
-  'mdi:home', 'mdi:menu', 'mdi:arrow-left', 'mdi:arrow-right', 'mdi:arrow-up', 'mdi:arrow-down',
+  // === Material Design Icons (mdi:) ===
+  'mdi:home', 'mdi:home-outline', 'mdi:menu', 'mdi:menu-open',
+  'mdi:arrow-left', 'mdi:arrow-right', 'mdi:arrow-up', 'mdi:arrow-down',
   'mdi:chevron-left', 'mdi:chevron-right', 'mdi:chevron-up', 'mdi:chevron-down',
-  'mdi:close', 'mdi:check', 'mdi:plus', 'mdi:minus', 'mdi:refresh', 'mdi:reload',
-  'mdi:account', 'mdi:account-group', 'mdi:account-plus', 'mdi:account-circle', 'mdi:account-settings',
-  'mdi:lock', 'mdi:lock-open', 'mdi:key', 'mdi:shield-check', 'mdi:shield',
-  'mdi:file', 'mdi:file-document', 'mdi:folder', 'mdi:folder-open',
-  'mdi:image', 'mdi:picture', 'mdi:video', 'mdi:music',
-  'mdi:pencil', 'mdi:delete', 'mdi:magnify', 'mdi:filter', 'mdi:sort',
-  'mdi:mail', 'mdi:send', 'mdi:phone', 'mdi:message', 'mdi:chat',
-  'mdi:bell', 'mdi:bell-ring', 'mdi:cog', 'mdi:cogs', 'mdi:wrench',
-  'mdi:chart-bar', 'mdi:chart-line', 'mdi:chart-pie', 'mdi:table', 'mdi:database', 'mdi:server', 'mdi:cloud',
-  'mdi:cart', 'mdi:shopping', 'mdi:wallet', 'mdi:cash', 'mdi:credit-card',
-  'mdi:map-marker', 'mdi:location', 'mdi:navigation', 'mdi:compass',
-  'mdi:calendar', 'mdi:calendar-check', 'mdi:clock', 'mdi:timer',
-  'mdi:star', 'mdi:heart', 'mdi:thumb-up', 'mdi:flag',
-  'mdi:printer', 'mdi:download', 'mdi:upload', 'mdi:share',
-  'mdi:eye', 'mdi:help-circle', 'mdi:information',
-  'mdi:lightbulb', 'mdi:monitor', 'mdi:laptop', 'mdi:cellphone',
+  'mdi:close', 'mdi:check', 'mdi:check-circle', 'mdi:check-circle-outline',
+  'mdi:plus', 'mdi:plus-circle', 'mdi:minus', 'mdi:minus-circle',
+  'mdi:refresh', 'mdi:reload', 'mdi:sync',
+  'mdi:account', 'mdi:account-outline', 'mdi:account-group',
+  'mdi:account-plus', 'mdi:account-circle', 'mdi:account-circle-outline',
+  'mdi:account-settings', 'mdi:account-key',
+  'mdi:lock', 'mdi:lock-open', 'mdi:lock-open-outline', 'mdi:key',
+  'mdi:shield-check', 'mdi:shield', 'mdi:shield-outline',
+  'mdi:file', 'mdi:file-outline', 'mdi:file-document',
+  'mdi:folder', 'mdi:folder-open', 'mdi:folder-outline',
+  'mdi:image', 'mdi:image-outline', 'mdi:picture',
+  'mdi:video', 'mdi:music', 'mdi:music-note',
+  'mdi:pencil', 'mdi:pencil-outline', 'mdi:delete',
+  'mdi:delete-outline', 'mdi:magnify', 'mdi:filter',
+  'mdi:filter-outline', 'mdi:sort',
+  'mdi:mail', 'mdi:mail-outline', 'mdi:send',
+  'mdi:phone', 'mdi:phone-outline', 'mdi:message', 'mdi:message-outline',
+  'mdi:chat', 'mdi:bell', 'mdi:bell-outline', 'mdi:bell-ring',
+  'mdi:cog', 'mdi:cog-outline', 'mdi:cogs', 'mdi:wrench',
+  'mdi:wrench-outline',
+  'mdi:chart-bar', 'mdi:chart-line', 'mdi:chart-pie',
+  'mdi:table', 'mdi:database', 'mdi:server', 'mdi:cloud',
+  'mdi:cloud-outline', 'mdi:cloud-upload', 'mdi:cloud-download',
+  'mdi:cart', 'mdi:cart-outline', 'mdi:shopping',
+  'mdi:wallet', 'mdi:cash', 'mdi:credit-card',
+  'mdi:map-marker', 'mdi:location', 'mdi:navigation',
+  'mdi:compass', 'mdi:calendar', 'mdi:calendar-check',
+  'mdi:calendar-outline', 'mdi:clock', 'mdi:clock-outline',
+  'mdi:timer', 'mdi:alarm',
+  'mdi:star', 'mdi:star-outline', 'mdi:heart',
+  'mdi:heart-outline', 'mdi:thumb-up', 'mdi:thumb-up-outline',
+  'mdi:flag', 'mdi:flag-outline',
+  'mdi:printer', 'mdi:printer-outline', 'mdi:download',
+  'mdi:upload', 'mdi:share', 'mdi:share-variant',
+  'mdi:eye', 'mdi:eye-outline', 'mdi:help-circle',
+  'mdi:help-circle-outline', 'mdi:information',
+  'mdi:information-outline',
+  'mdi:lightbulb', 'mdi:monitor', 'mdi:monitor-dashboard',
+  'mdi:laptop', 'mdi:cellphone', 'mdi:cellphone-link',
+
+  // === Phosphor Icons (ph:) ===
+  'ph:house', 'ph:house-line', 'ph:house-simple',
+  'ph:house-bold', 'ph:house-duotone',
+  'ph:gear', 'ph:gear-fine', 'ph:gear-six',
+  'ph:user', 'ph:user-circle', 'ph:users',
+  'ph:users-three', 'ph:lock-key', 'ph:lock-key-open',
+  'ph:file-text', 'ph:folder', 'ph:folder-open',
+  'ph:image', 'ph:images', 'ph:video-camera',
+  'ph:music-notes', 'ph:pencil-simple',
+  'ph:pencil-simple-line', 'ph:trash',
+  'ph:magnifying-glass', 'ph:funnel',
+  'ph:envelope', 'ph:envelope-simple',
+  'ph:paper-plane-right', 'ph:phone',
+  'ph:chat-circle', 'ph:bell', 'ph:bell-ringing',
+  'ph:chart-bar', 'ph:chart-line-up',
+  'ph:table', 'ph:database', 'ph:hard-drives',
+  'ph:cloud', 'ph:shopping-cart',
+  'ph:credit-card', 'ph:map-pin', 'ph:map-pin-line',
+  'ph:calendar', 'ph:calendar-check',
+  'ph:clock', 'ph:alarm', 'ph:star',
+  'ph:heart', 'ph:thumbs-up',
+  'ph:printer', 'ph:download-simple',
+  'ph:upload-simple', 'ph:share-network',
+  'ph:eye', 'ph:question',
+  'ph:info', 'ph:lightbulb',
+  'ph:desktop', 'ph:device-mobile',
+
+  // === Carbon Icons (carbon:) ===
+  'carbon:home', 'carbon:settings', 'carbon:settings-adjust',
+  'carbon:user', 'carbon:user-profile',
+  'carbon:document', 'carbon:folder',
+  'carbon:image', 'carbon:video',
+  'carbon:edit', 'carbon:trash-can',
+  'carbon:search', 'carbon:filter',
+  'carbon:email', 'carbon:send',
+  'carbon:phone', 'carbon:chat',
+  'carbon:notification', 'carbon:notification-new',
+  'carbon:chart-bar', 'carbon:chart-line',
+  'carbon:chart-pie', 'carbon:table',
+  'carbon:cloud', 'carbon:shopping-cart',
+  'carbon:location', 'carbon:map',
+  'carbon:calendar', 'carbon:time',
+  'carbon:star', 'carbon:star-filled',
+  'carbon:download', 'carbon:upload',
+  'carbon:view', 'carbon:help',
+  'carbon:information', 'carbon:light',
+  'carbon:screen', 'carbon:laptop',
+
+  // === Fluent Icons (fluent:) ===
+  'fluent:home-24-regular', 'fluent:settings-24-regular',
+  'fluent:person-24-regular', 'fluent:people-24-regular',
+  'fluent:document-24-regular', 'fluent:folder-24-regular',
+  'fluent:image-24-regular', 'fluent:video-24-regular',
+  'fluent:edit-24-regular', 'fluent:delete-24-regular',
+  'fluent:search-24-regular', 'fluent:filter-24-regular',
+  'fluent:mail-24-regular', 'fluent:send-24-regular',
+  'fluent:phone-24-regular', 'fluent:chat-24-regular',
+  'fluent:alert-24-regular', 'fluent:chart-24-regular',
+  'fluent:table-24-regular', 'fluent:cloud-24-regular',
+  'fluent:cart-24-regular', 'fluent:location-24-regular',
+  'fluent:calendar-24-regular', 'fluent:clock-24-regular',
+  'fluent:star-24-regular', 'fluent:arrow-download-24-regular',
+  'fluent:arrow-upload-24-regular', 'fluent:eye-24-regular',
+  'fluent:info-24-regular', 'fluent:lightbulb-24-regular',
+
+  // === IconPark (ic:) ===
+  'ic:baseline-home', 'ic:baseline-settings',
+  'ic:baseline-person', 'ic:baseline-people',
+  'ic:baseline-description', 'ic:baseline-folder',
+  'ic:baseline-image', 'ic:baseline-videocam',
+  'ic:baseline-edit', 'ic:baseline-delete',
+  'ic:baseline-search', 'ic:baseline-filter-alt',
+  'ic:baseline-email', 'ic:baseline-send',
+  'ic:baseline-phone', 'ic:baseline-chat',
+  'ic:baseline-notifications', 'ic:baseline-bar-chart',
+  'ic:baseline-table-chart', 'ic:baseline-cloud',
+  'ic:baseline-shopping-cart', 'ic:baseline-location-on',
+  'ic:baseline-calendar-today', 'ic:baseline-access-time',
+  'ic:baseline-star', 'ic:baseline-download',
+  'ic:baseline-upload', 'ic:baseline-visibility',
+  'ic:baseline-help', 'ic:baseline-info',
+  'ic:baseline-lightbulb', 'ic:baseline-computer',
+
+  // === Boxicons (bx:) ===
+  'bx:bx-home', 'bx:bx-cog', 'bx:bx-user',
+  'bx:bx-group', 'bx:bx-file', 'bx:bx-folder',
+  'bx:bx-image', 'bx:bx-video', 'bx:bx-music',
+  'bx:bx-edit', 'bx:bx-trash', 'bx:bx-search',
+  'bx:bx-filter', 'bx:bx-envelope',
+  'bx:bx-send', 'bx:bx-phone', 'bx:bx-chat',
+  'bx:bx-bell', 'bx:bx-bar-chart',
+  'bx:bx-pie-chart', 'bx:bx-table',
+  'bx:bx-cloud', 'bx:bx-cart',
+  'bx:bx-map', 'bx:bx-calendar',
+  'bx:bx-time', 'bx:bx-star',
+  'bx:bx-download', 'bx:bx-upload',
+  'bx:bx-show', 'bx:bx-help-circle',
+  'bx:bx-info-circle', 'bx:bx-bulb',
+  'bx:bx-laptop', 'bx:bx-mobile',
+
+  // === Remix Icons (ri:) ===
+  'ri:home-line', 'ri:home-fill', 'ri:settings-line',
+  'ri:settings-fill', 'ri:user-line', 'ri:user-fill',
+  'ri:group-line', 'ri:file-line', 'ri:folder-line',
+  'ri:image-line', 'ri:video-line', 'ri:music-line',
+  'ri:edit-line', 'ri:delete-bin-line',
+  'ri:search-line', 'ri:filter-line',
+  'ri:mail-line', 'ri:send-plane-line',
+  'ri:phone-line', 'ri:chat-1-line',
+  'ri:notification-line', 'ri:bar-chart-line',
+  'ri:pie-chart-line', 'ri:table-line',
+  'ri:cloud-line', 'ri:shopping-cart-line',
+  'ri:map-pin-line', 'ri:calendar-line',
+  'ri:time-line', 'ri:star-line',
+  'ri:download-line', 'ri:upload-line',
+  'ri:eye-line', 'ri:question-line',
+  'ri:information-line', 'ri:lightbulb-line',
+  'ri:computer-line', 'ri:smartphone-line',
 ];
 
 const iconifyCategories = [
@@ -139,21 +284,41 @@ const iconifyCategories = [
   { label: '商务/金融', value: 'biz' },
   { label: '位置/交通', value: 'loc' },
   { label: '时间/日历', value: 'time' },
+  { label: '反馈/提示', value: 'feedback' },
   { label: '其他', value: 'other' },
 ];
 
+/**
+ * 分类关键词映射。
+ * 匹配规则：图标名中包含任一关键词即归入该分类（不区分大小写）。
+ * 也支持按集合前缀过滤（如 "ph:" 只匹配 phosphor 图标）。
+ */
 const iconifyCategoryMap: Record<string, string[]> = {
-  nav: ['home', 'menu', 'arrow', 'chevron', 'close', 'check', 'plus', 'minus', 'refresh', 'reload'],
-  user: ['account', 'lock', 'key', 'shield'],
-  file: ['file', 'folder', 'image', 'picture', 'video', 'music'],
-  edit: ['pencil', 'delete', 'magnify', 'filter', 'sort'],
-  comm: ['mail', 'send', 'phone', 'message', 'chat', 'bell'],
-  tool: ['cog', 'wrench'],
-  data: ['chart', 'table', 'database', 'server', 'cloud'],
-  biz: ['cart', 'shopping', 'wallet', 'cash', 'credit', 'bank'],
-  loc: ['map', 'location', 'navigation', 'compass'],
-  time: ['calendar', 'clock', 'timer'],
-  other: ['star', 'heart', 'thumb', 'flag', 'printer', 'download', 'upload', 'share', 'eye', 'help', 'information', 'lightbulb', 'monitor', 'laptop', 'cellphone'],
+  nav: ['home', 'menu', 'arrow', 'chevron', 'close', 'check', 'plus', 'minus', 'refresh', 'reload', 'sync'],
+  user: ['account', 'user', 'person', 'people', 'users', 'group', 'lock', 'key', 'shield', 'profile'],
+  file: ['file', 'document', 'folder', 'image', 'picture', 'images', 'video', 'music', 'note'],
+  edit: ['pencil', 'edit', 'delete', 'trash', 'magnif', 'filter', 'sort', 'search'],
+  comm: ['mail', 'email', 'envelope', 'send', 'phone', 'message', 'chat', 'bell', 'notification', 'alert'],
+  tool: ['cog', 'gear', 'settings', 'wrench', 'config'],
+  data: ['chart', 'graph', 'table', 'database', 'server', 'cloud', 'hard-drives', 'dashboard'],
+  biz: ['cart', 'shopping', 'wallet', 'cash', 'credit', 'bank', 'money', 'payment'],
+  loc: ['map', 'location', 'navigation', 'compass', 'pin'],
+  time: ['calendar', 'clock', 'time', 'timer', 'alarm', 'schedule'],
+  feedback: ['star', 'heart', 'thumb', 'flag', 'eye', 'view', 'help', 'info', 'question', 'lightbulb', 'notification'],
+  other: ['printer', 'download', 'upload', 'share', 'monitor', 'desktop', 'laptop', 'computer', 'cellphone', 'mobile', 'device', 'screen', 'light', 'bulb'],
+};
+
+/**
+ * 图标集合前缀映射（用于按图标集快速筛选）
+ */
+const iconSetPrefixes: Record<string, string> = {
+  mdi: 'mdi:',
+  ph: 'ph:',
+  carbon: 'carbon:',
+  fluent: 'fluent:',
+  ic: 'ic:',
+  bx: 'bx:',
+  ri: 'ri:',
 };
 
 /** 过滤后的图标列表 */
@@ -161,11 +326,19 @@ const filteredIconifyIcons = computed(() => {
   let list = COMMON_ICONIFY_ICONS;
   const kw = iconifySearch.value.trim().toLowerCase();
   if (kw) {
-    list = list.filter(name => name.toLowerCase().includes(kw));
+    // 搜索支持：图标名包含关键词 或 匹配集合前缀（如 "ph:" 只显示 phosphor 图标）
+    list = list.filter(name => {
+      const lowerName = name.toLowerCase();
+      if (lowerName.includes(kw)) return true;
+      // 支持 "set:name" 格式的前缀搜索（如 "mdi" 匹配所有 mdi: 图标）
+      const setPrefix = kw.endsWith(':') ? kw : kw + ':';
+      if (lowerName.startsWith(setPrefix)) return true;
+      return false;
+    });
   }
   if (iconifyCategory.value !== 'all') {
     const keywords = iconifyCategoryMap[iconifyCategory.value] || [];
-    list = list.filter(name => keywords.some(k => name.includes(k)));
+    list = list.filter(name => keywords.some(k => name.toLowerCase().includes(k)));
   }
   return list;
 });
