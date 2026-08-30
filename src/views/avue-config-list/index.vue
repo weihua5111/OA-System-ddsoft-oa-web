@@ -121,18 +121,26 @@ function handlePreview(row: AvueConfigRecord) {
 }
 
 /** 删除配置 */
+const deletingIds = ref<Set<string>>(new Set());
+
 async function handleDelete(row: AvueConfigRecord) {
-  const { error } = await fetchDeleteAvueConfig([row.id]);
-  if (error) {
-    message.error(error.message || '删除失败');
-    return;
+  if (deletingIds.value.has(row.id)) return; // 防止重复点击
+  deletingIds.value.add(row.id);
+  try {
+    const { error } = await fetchDeleteAvueConfig([row.id]);
+    if (error) {
+      message.error(error.message || '删除失败');
+      return;
+    }
+    message.success('删除成功');
+    // 强制刷新：先清空当前数据再重新加载，避免视觉残留
+    tableData.value = [];
+    total.value = 0;
+    await nextTick();
+    loadData();
+  } finally {
+    deletingIds.value.delete(row.id);
   }
-  message.success('删除成功');
-  // 强制刷新：先清空当前数据再重新加载，避免视觉残留
-  tableData.value = [];
-  total.value = 0;
-  await nextTick();
-  loadData();
 }
 
 // ===================== 表格列定义 =====================
