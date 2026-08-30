@@ -1,24 +1,25 @@
 <script setup lang="ts">
 /**
  * 信息平台 - 文章详情页
- * 功能：富文本正文渲染、视频播放、阅读上报、点赞/收藏/分享、两级回复(一级+二级追评)
- * 数据：fetchInfoArticleDetail / saveInfoRead / saveInfoLike / saveInfoCollect /
- *       saveInfoArticleShare / fetchInfoReplyPage / saveInfoReply / deleteInfoReply
+ * 功能：富文本正文渲染、视频播放、阅读上报、点赞/收藏/分享、
+ *       大纲导航(outlineList H2/H3)、两级回复(一级+二级追评)、回复点赞/审核/置顶/加精
  */
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, nextTick } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NIcon, NInput, NButton, NTag, NAvatar, NSpin, NEmpty } from 'naive-ui';
+import { NIcon, NInput, NButton, NTag, NAvatar, NSpin, NEmpty, NPopover } from 'naive-ui';
 import { fetchInfoArticleDetail } from '@/service/api/info/article';
 import { saveInfoRead, saveInfoLike, saveInfoCollect } from '@/service/api/info/interaction';
 import { saveInfoArticleShare } from '@/service/api/info/article';
-import { fetchInfoReplyPage, saveInfoReply, deleteInfoReply } from '@/service/api/info/reply';
+import { fetchInfoReplyPage, saveInfoReply, deleteInfoReply, saveInfoReplyLike, saveInfoReplyAudit, saveInfoReplyTop, saveInfoReplyElite } from '@/service/api/info/reply';
 import type { InfoArticle, InfoReply } from '@/service/api/info/types';
 import { formatTime, resolveMediaUrl, stripHtml } from '@/utils/info';
+import { useAuth } from '@/hooks/business/auth';
 
 defineOptions({ name: 'InfoArticleDetail' });
 
 const route = useRoute();
 const router = useRouter();
+const auth = useAuth();
 const articleId = computed(() => String(route.params.id || ''));
 
 /** 文章详情 */
@@ -47,12 +48,22 @@ const replyPage = ref(1);
 const replyPageSize = 20;
 const replyLoading = ref(false);
 
-/** 回复输入框（一级回复直接提交；点击"回复"进入二级输入） */
+/** 回复输入框 */
 const replyContent = ref('');
 const replyPlaceholder = ref('友善评论，理性发言');
-const parentReplyId = ref(''); // 空=一级回复，有值=对某条一级回复追评
-const replyTargetName = ref(''); // 追评对象昵称展示
+const parentReplyId = ref('');
+const replyTargetName = ref('');
 const submitting = ref(false);
+
+/** 是否管理员（可审核/置顶/加精回复） */
+const canManage = computed(() => auth.hasRole(['admin', 'superadmin']));
+
+/** 大纲导航数据 */
+interface OutlineItem { id: string; text: string; level: number; }
+const outlineList = ref<OutlineItem[]>([]);
+
+/** 正文容器引用（用于锚点滚动） */
+const contentRef = ref<HTMLElement>();
 
 /** 加载文章详情 */
 async function loadDetail() {
@@ -63,12 +74,36 @@ async function loadDetail() {
     collected.value = article.value?.collectionFlag === '1';
     likeCount.value = article.value?.likeCount || 0;
     collectCount.value = article.value?.collectCount ?? 0;
+    // 正文加载后提取大纲
+    await nextTick();
+    extractOutline();
   } catch (error) {
     console.error('文章详情加载失败', error);
     window.$message.error('文章加载失败');
   } finally {
     loading.value = false;
   }
+}
+
+/** 从正文中提取 H1-H4 标题生成大纲导航（对齐旧系统 parsingHtml） */
+function extractOutline() {
+  if (!contentRef.value) return;
+  const headings = contentRef.value.querySelectorAll('h1, h2, h3, h4');
+  outlineList.value = Array.from(headings).map((h, i) => {
+    const id = `outline-${i}`;
+    h.setAttribute('id', id);
+    return {
+      id,
+      text: h.textContent || '',
+      level: Number(h.tagName.replace('H', ''))
+    };
+  });
+}
+
+/** 点击大纲项滚动到对应位置 */
+function scrollToOutline(item: OutlineItem) {
+  const el = document.getElementById(item.id);
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 /** 阅读上报（幂等，进详情页调用一次） */
@@ -116,7 +151,7 @@ async function toggleCollect() {
   }
 }
 
-/** 分享计数 +1（分享文案由浏览器原生处理） */
+/** 分享计数 +1 */
 async function handleShare() {
   try {
     await saveInfoArticleShare(articleId.value);
@@ -124,7 +159,6 @@ async function handleShare() {
     /* 分享计数失败不影响 */
   }
   const url = window.location.href;
-  // 优先使用浏览器原生分享面板，兜底复制链接
   if (navigator.share) {
     navigator.share({ title: article.value?.articleTitle || '', url }).catch(() => {});
   } else {
@@ -132,7 +166,7 @@ async function handleShare() {
   }
 }
 
-/** 开始输入回复：一级或追评 */
+/** 开始输入回复 */
 function startReply(item?: InfoReply) {
   if (item) {
     parentReplyId.value = item.id;
@@ -164,7 +198,6 @@ async function submitReply() {
     parentReplyId.value = '';
     replyTargetName.value = '';
     replyPlaceholder.value = '友善评论，理性发言';
-    // 刷新回复列表（追评后也回到第一页保证可见）
     replyPage.value = 1;
     await loadReplies();
   } catch (error) {
@@ -175,7 +208,7 @@ async function submitReply() {
   }
 }
 
-/** 删除回复（本人，级联删除子回复） */
+/** 删除回复 */
 async function handleDeleteReply(id: string) {
   try {
     await deleteInfoReply(id);
@@ -187,6 +220,60 @@ async function handleDeleteReply(id: string) {
   }
 }
 
+/** 回复点赞/取消点赞 */
+async function handleReplyLike(item: InfoReply) {
+  try {
+    const result = await saveInfoReplyLike(item.id);
+    // result: 1=已点赞 0=已取消
+    const isLiked = result === 1;
+    // 更新本地点赞状态和数量
+    item.isZan = isLiked ? '1' : '0';
+    item.likeNum = (item.likeNum || 0) + (isLiked ? 1 : -1);
+    if (item.likeNum < 0) item.likeNum = 0;
+  } catch {
+    window.$message.error('操作失败');
+  }
+}
+
+/** 审核回复 */
+async function handleReplyAudit(item: InfoReply, status: string) {
+  try {
+    await saveInfoReplyAudit({ id: item.id, auditStatus: status });
+    window.$message.success(status === 'approved' ? '已通过审核' : '已拒绝');
+    replyPage.value = 1;
+    await loadReplies();
+  } catch {
+    window.$message.error('审核失败');
+  }
+}
+
+/** 置顶/取消置顶回复 */
+async function handleReplyTop(item: InfoReply) {
+  const flag = item.topFlag === '1' ? '0' : '1';
+  try {
+    await saveInfoReplyTop(item.id, flag);
+    item.topFlag = flag;
+    window.$message.success(flag === '1' ? '已置顶' : '已取消置顶');
+  } catch {
+    window.$message.error('操作失败');
+  }
+}
+
+/** 加精/取消加精回复 */
+async function handleReplyElite(item: InfoReply) {
+  const flag = item.eliteFlag === '1' ? '0' : '1';
+  try {
+    await saveInfoReplyElite(item.id, flag);
+    item.eliteFlag = flag;
+    window.$message.success(flag === '1' ? '已加精' : '已取消加精');
+  } catch {
+    window.$message.error('操作失败');
+  }
+}
+
+/** 评论区是否关闭（coverType=comment_close 时关闭评论，对齐旧系统 commentSwitch） */
+const commentClosed = computed(() => article.value?.coverType === 'comment_close');
+
 /** 加载更多回复 */
 function loadMoreReplies() {
   if (replyLoading.value || replyList.value.length >= replyTotal.value) return;
@@ -194,8 +281,36 @@ function loadMoreReplies() {
   loadReplies();
 }
 
-/** 展示富文本正文（编辑器输出的 HTML，安全清洗由后端/编辑器约束，此处仅原样渲染） */
+/** 展示富文本正文 */
 const articleContent = computed(() => article.value?.articleContent || '');
+
+/** 标题颜色 */
+const titleStyle = computed(() => {
+  const c = article.value?.color;
+  if (!c) return {};
+  const colorMap: Record<string, string> = {
+    red: '#e64340', green: '#52c41a', blue: '#2b5de9', yellow: '#faad14', orange: '#fa8c16'
+  };
+  return { color: colorMap[c] || c };
+});
+
+/** 附件列表（从 article.files JSON 解析） */
+interface AttachItem { name?: string; fileName?: string; url?: string; fileUrl?: string; size?: number; type?: string }
+const attachList = computed<AttachItem[]>(() => {
+  const raw = article.value?.files;
+  if (!raw) return [];
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return [];
+  }
+});
+
+/** 打开附件（新窗口下载） */
+function openAttach(item: AttachItem) {
+  const url = resolveMediaUrl(item.url || item.fileUrl || '');
+  if (url) window.open(url, '_blank');
+}
 
 onMounted(async () => {
   await loadDetail();
@@ -209,15 +324,29 @@ onMounted(async () => {
     <n-spin :show="loading">
       <!-- 正文区 -->
       <div v-if="article" class="detail-main">
+        <!-- 大纲导航（有 H2/H3 时才显示） -->
+        <div v-if="outlineList.length" class="outline-nav">
+          <div class="outline-title">目录</div>
+          <div
+            v-for="item in outlineList"
+            :key="item.id"
+            class="outline-item"
+            :class="`outline-l${item.level}`"
+            @click="scrollToOutline(item)"
+          >
+            {{ item.text }}
+          </div>
+        </div>
+
         <div class="detail-header">
-          <h1 class="detail-title">{{ article.articleTitle }}</h1>
+          <h1 class="detail-title" :style="titleStyle">{{ article.articleTitle }}</h1>
           <div class="detail-tags">
             <n-tag v-if="article.topFlag === '1'" type="warning" size="small">置顶</n-tag>
             <n-tag v-if="article.eliteFlag === '1'" type="success" size="small">精华</n-tag>
             <n-tag v-if="isVideo" type="info" size="small">视频</n-tag>
           </div>
           <div class="detail-meta">
-            <n-avatar v-if="article.userPhoto" :src="article.userPhoto" :size="28" round />
+            <n-avatar v-if="article.userPhoto" :src="resolveMediaUrl(article.userPhoto)" :size="28" round />
             <n-avatar v-else :size="28" round>
               <NIcon><i class="i-ant-design-user-outlined" /></NIcon>
             </n-avatar>
@@ -229,25 +358,41 @@ onMounted(async () => {
           </div>
         </div>
 
-        <!-- 视频区（视频文章） -->
+        <!-- 视频区 -->
         <div v-if="isVideo && videoSrc" class="detail-video">
           <video :src="videoSrc" controls class="detail-video-player" />
         </div>
 
         <!-- 正文 -->
-        <div class="detail-content" v-html="articleContent" />
+        <div ref="contentRef" class="detail-content" v-html="articleContent" />
+
+        <!-- 附件下载区（对齐旧系统 article.files） -->
+        <div v-if="attachList.length" class="attach-section">
+          <div class="attach-title">附件（{{ attachList.length }}）</div>
+          <div class="attach-list">
+            <div
+              v-for="(item, i) in attachList"
+              :key="i"
+              class="attach-item"
+              @click="openAttach(item)"
+            >
+              <NIcon class="attach-icon"><i class="i-ant-design-paper-clip-outlined" /></NIcon>
+              <span class="attach-name">{{ item.name || item.fileName || '未命名文件' }}</span>
+            </div>
+          </div>
+        </div>
 
         <!-- 互动栏 -->
         <div class="detail-actions">
           <n-button :type="liked ? 'primary' : 'default'" @click="toggleLike">
             <template #icon>
-              <NIcon><i class="i-ant-design-like-outlined" /></NIcon>
+              <NIcon><i :class="liked ? 'i-ant-design-like-filled' : 'i-ant-design-like-outlined'" /></NIcon>
             </template>
             {{ liked ? '已赞' : '点赞' }} {{ likeCount }}
           </n-button>
           <n-button :type="collected ? 'warning' : 'default'" @click="toggleCollect">
             <template #icon>
-              <NIcon><i class="i-ant-design-star-outlined" /></NIcon>
+              <NIcon><i :class="collected ? 'i-ant-design-star-filled' : 'i-ant-design-star-outlined'" /></NIcon>
             </template>
             {{ collected ? '已收藏' : '收藏' }} {{ collectCount }}
           </n-button>
@@ -259,8 +404,8 @@ onMounted(async () => {
           </n-button>
         </div>
 
-        <!-- 回复区 -->
-        <div class="reply-section">
+        <!-- 回复区（coverType=comment_close 时隐藏评论区） -->
+        <div v-if="!commentClosed" class="reply-section">
           <div class="reply-title">评论（{{ replyTotal }}）</div>
           <div class="reply-input">
             <n-input
@@ -293,21 +438,61 @@ onMounted(async () => {
               <div v-for="item in replyList" :key="item.id" class="reply-item">
                 <div class="reply-main">
                   <div class="reply-head">
+                    <n-tag v-if="item.topFlag === '1'" type="warning" size="tiny">置顶</n-tag>
+                    <n-tag v-if="item.eliteFlag === '1'" type="success" size="tiny">精华</n-tag>
                     <span class="reply-name">{{ item.userName || '匿名' }}</span>
                     <span class="reply-time">{{ formatTime(item.createTime) }}</span>
-                    <n-button size="tiny" quaternary @click="startReply(item)">回复</n-button>
-                    <n-button size="tiny" quaternary type="error" @click="handleDeleteReply(item.id)">
-                      删除
-                    </n-button>
+
+                    <!-- 回复操作按钮组 -->
+                    <div class="reply-actions">
+                      <!-- 点赞 -->
+                      <span
+                        class="reply-action"
+                        :class="{ 'reply-action-liked': item.isZan === '1' }"
+                        @click="handleReplyLike(item)"
+                      >
+                        <NIcon><i :class="item.isZan === '1' ? 'i-ant-design-like-filled' : 'i-ant-design-like-outlined'" /></NIcon>
+                        {{ item.likeNum ?? 0 }}
+                      </span>
+                      <!-- 回复 -->
+                      <span class="reply-action" @click="startReply(item)">回复</span>
+                      <!-- 删除（本人或管理员） -->
+                      <span class="reply-action reply-action-danger" @click="handleDeleteReply(item.id)">删除</span>
+
+                      <!-- 管理操作（仅管理员可见） -->
+                      <n-popover v-if="canManage" trigger="click" placement="bottom-end">
+                        <template #trigger>
+                          <span class="reply-action">管理</span>
+                        </template>
+                        <div class="reply-manage-pop">
+                          <n-button size="tiny" quaternary block @click="handleReplyTop(item)">
+                            {{ item.topFlag === '1' ? '取消置顶' : '置顶' }}
+                          </n-button>
+                          <n-button size="tiny" quaternary block @click="handleReplyElite(item)">
+                            {{ item.eliteFlag === '1' ? '取消加精' : '加精' }}
+                          </n-button>
+                          <n-button size="tiny" quaternary block @click="handleReplyAudit(item, 'approved')">通过审核</n-button>
+                          <n-button size="tiny" quaternary block type="error" @click="handleReplyAudit(item, 'rejected')">拒绝审核</n-button>
+                        </div>
+                      </n-popover>
+                    </div>
                   </div>
                   <div class="reply-content">{{ item.content }}</div>
 
-                  <!-- 二级回复（追评） -->
+                  <!-- 二级回复 -->
                   <div v-if="item.replyChildren && item.replyChildren.length" class="sub-reply-list">
                     <div v-for="sub in item.replyChildren" :key="sub.id" class="sub-reply-item">
                       <span class="sub-reply-name">{{ sub.userName || '匿名' }}</span>：
                       <span class="sub-reply-content">{{ sub.content }}</span>
                       <span class="sub-reply-time">{{ formatTime(sub.createTime) }}</span>
+                      <span
+                        class="sub-reply-action"
+                        :class="{ 'reply-action-liked': sub.isZan === '1' }"
+                        @click="handleReplyLike(sub)"
+                      >
+                        <NIcon><i :class="sub.isZan === '1' ? 'i-ant-design-like-filled' : 'i-ant-design-like-outlined'" /></NIcon>
+                        {{ sub.likeNum ?? 0 }}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -342,6 +527,49 @@ onMounted(async () => {
   padding: 24px 32px;
 }
 
+/* ===== 大纲导航 ===== */
+.outline-nav {
+  position: sticky;
+  top: 16px;
+  float: right;
+  width: 200px;
+  max-height: 400px;
+  overflow-y: auto;
+  background: #f9fafb;
+  border-radius: 6px;
+  padding: 12px;
+  margin-left: 16px;
+  font-size: 13px;
+}
+
+.outline-title {
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #eee;
+}
+
+.outline-item {
+  cursor: pointer;
+  padding: 4px 0;
+  color: #666;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 0.2s;
+}
+
+.outline-item:hover {
+  color: #2b5de9;
+}
+
+.outline-l3 {
+  padding-left: 16px;
+  font-size: 12px;
+}
+
+/* ===== 文章头部 ===== */
 .detail-title {
   font-size: 26px;
   font-weight: 700;
@@ -374,6 +602,7 @@ onMounted(async () => {
   color: #999;
 }
 
+/* ===== 视频区 ===== */
 .detail-video {
   margin: 20px 0;
 }
@@ -385,6 +614,7 @@ onMounted(async () => {
   background: #000;
 }
 
+/* ===== 正文 ===== */
 .detail-content {
   padding: 20px 0;
   font-size: 15px;
@@ -401,6 +631,7 @@ onMounted(async () => {
   margin: 10px 0;
 }
 
+/* ===== 互动栏 ===== */
 .detail-actions {
   display: flex;
   gap: 12px;
@@ -409,6 +640,54 @@ onMounted(async () => {
   justify-content: center;
 }
 
+/* ===== 附件区 ===== */
+.attach-section {
+  padding: 16px 0;
+  border-top: 1px solid #f0f0f0;
+}
+
+.attach-title {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.attach-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.attach-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #2b5de9;
+  cursor: pointer;
+  padding: 6px 12px;
+  border-radius: 4px;
+  background: #f0f5ff;
+  transition: background 0.2s;
+  width: fit-content;
+}
+
+.attach-item:hover {
+  background: #d6e4ff;
+}
+
+.attach-icon {
+  font-size: 14px;
+}
+
+.attach-name {
+  max-width: 300px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ===== 回复区 ===== */
 .reply-section {
   margin-top: 8px;
   padding-top: 20px;
@@ -447,6 +726,7 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
 .reply-name {
@@ -460,6 +740,43 @@ onMounted(async () => {
   flex: 1;
 }
 
+/* 回复操作按钮组 */
+.reply-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.reply-action {
+  font-size: 12px;
+  color: #999;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: color 0.2s;
+}
+
+.reply-action:hover {
+  color: #2b5de9;
+}
+
+.reply-action-liked {
+  color: #e64340;
+}
+
+.reply-action-liked:hover {
+  color: #e64340;
+}
+
+.reply-action-danger {
+  color: #999;
+}
+
+.reply-action-danger:hover {
+  color: #e64340;
+}
+
 .reply-content {
   margin-top: 6px;
   color: #444;
@@ -467,6 +784,15 @@ onMounted(async () => {
   font-size: 14px;
 }
 
+/* 管理操作弹层 */
+.reply-manage-pop {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 120px;
+}
+
+/* 二级回复 */
 .sub-reply-list {
   background: #f9fafb;
   border-radius: 6px;
@@ -478,6 +804,10 @@ onMounted(async () => {
   padding: 4px 0;
   font-size: 13px;
   color: #555;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
 }
 
 .sub-reply-name {
@@ -485,10 +815,30 @@ onMounted(async () => {
   font-weight: 500;
 }
 
+.sub-reply-content {
+  flex: 1;
+}
+
 .sub-reply-time {
   color: #bbb;
   font-size: 12px;
-  margin-left: 8px;
+}
+
+.sub-reply-action {
+  font-size: 12px;
+  color: #999;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.sub-reply-action:hover {
+  color: #2b5de9;
+}
+
+.reply-action-liked {
+  color: #e64340;
 }
 
 .load-more {

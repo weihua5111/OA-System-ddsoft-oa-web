@@ -191,6 +191,7 @@ onMounted(() => {
     </template>
 
     <!-- 底部操作（父级是普通 div 而非组件，不能用具名插槽，改为普通容器） -->
+    <!-- 底部操作 -->
     <div class="share-footer">
       <n-space justify="end">
         <n-button @click="emit('close')">关闭</n-button>

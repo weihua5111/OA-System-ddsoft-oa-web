@@ -40,7 +40,7 @@
   <a ref="resultLink" :href="resultURL" :download="downloadFileName"></a>
 </template>
 
-<script lang="ts" setup>
+<script lang="ts">
 import { ref, onMounted, Ref, computed, nextTick, watch, defineExpose, onUnmounted, defineComponent } from 'vue'
 import { useMatting, useMattingBoard } from './composables/useMatting'
 import useMattingCursor from './composables/useMattingCursor'

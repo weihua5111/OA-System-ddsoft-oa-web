@@ -80,6 +80,7 @@
     "@sa/hooks": "workspace:*",
     "@sa/materials": "workspace:*",
     "@sa/utils": "workspace:*",
+    "@smallwei/avue": "^3.9.4",
     "@tiptap/extension-highlight": "^2.3.0",
     "@tiptap/extension-image": "^2.3.0",
     "@tiptap/extension-link": "^2.3.0",

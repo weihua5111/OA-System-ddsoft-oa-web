@@ -181,7 +181,7 @@ import {
   createLibraryDoc,
   type LibraryFolderNode
 } from '@/service/api/market';
-import { getToken } from '@/utils/auth';
+import { getToken } from '@/store/modules/auth/shared';
 
 interface UploadFile {
   id: string;

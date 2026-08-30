@@ -655,7 +655,7 @@ import {
 import type { UploadFileInfo } from 'naive-ui';
 ;
 
-import { getAccessToken } from '@/utils/auth';
+import { getToken as getAccessToken } from '@/store/modules/auth/shared';
 import {
   getFormDesignList,
   getFormFields,

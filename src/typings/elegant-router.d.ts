@@ -35,6 +35,10 @@ declare module "@elegant-router/types" {
     "app-admin": "/app-admin";
     "app-classify": "/app-classify";
     "app-special": "/app-special";
+    "avue-config": "/avue-config";
+    "avue-config-list": "/avue-config-list";
+    "avue-config-preview": "/avue-config-preview";
+    "avue-demo": "/avue-demo";
     "backup": "/backup";
     "basic-settings": "/basic-settings";
     "basic-settings-copy": "/basic-settings-copy";
@@ -446,6 +450,10 @@ declare module "@elegant-router/types" {
     | "app-admin"
     | "app-classify"
     | "app-special"
+    | "avue-config"
+    | "avue-config-list"
+    | "avue-config-preview"
+    | "avue-demo"
     | "backup"
     | "basic-settings"
     | "basic-settings-copy"
@@ -771,6 +779,10 @@ declare module "@elegant-router/types" {
     | "system_system_temp_migrate_tenant"
     | "system_system_temp_migrate_user"
     | "ai-project"
+    | "avue-config-list"
+    | "avue-config-preview"
+    | "avue-config"
+    | "avue-demo"
     | "collab-task_collab_collab"
     | "collab-task_collab_files"
     | "collab-task_collab_notify"

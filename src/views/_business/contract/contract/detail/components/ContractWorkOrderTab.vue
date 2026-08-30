@@ -732,6 +732,13 @@ function handleStatusFilterChange(value: WorkOrderStatus | 'all') {
             </NInputGroup>
           </div>
         </template>
+
+        <template #footer>
+          <NSpace v-if="!currentWorkOrder" justify="end">
+            <NButton @click="drawerVisible = false">取消</NButton>
+            <NButton type="primary" @click="handleSubmitForm">提交工单</NButton>
+          </NSpace>
+        </template>
       </NDrawerContent>
     </NDrawer>
 

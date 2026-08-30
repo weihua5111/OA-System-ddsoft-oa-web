@@ -88,7 +88,7 @@ onMounted(() => {
         <div v-if="isShowSearch" class="search-area">
           <NInputSearch
             v-model:value="searchValue"
-            placeholder="鎼滀竴鎼?
+            placeholder="搜索"
             style="width: 250px"
             @search="handleSearch"
           />

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, h } from 'vue';
+import { ref, h, computed } from 'vue';
 import type { DataTableColumns } from 'naive-ui';
 import { NTag, NDivider } from 'naive-ui';
 import { useAuth } from '@/hooks/business/auth';
@@ -32,6 +32,11 @@ interface Emits {
 }
 
 const emit = defineEmits<Emits>();
+
+const checkedRowKeys = computed({
+  get: () => props.checkedRowKeys,
+  set: (val: CommonType.IdType[]) => emit('update:checkedRowKeys', val)
+});
 
 const { hasAuth } = useAuth();
 

@@ -400,6 +400,77 @@ const PROJECT_DETAIL_V2_ROUTE: CustomRoute = {
   }
 };
 
+// 20260829-Avue CRUD 试点页面（constant 免登录，layout.base 带系统框架）
+const AVUE_DEMO_ROUTE: CustomRoute = {
+  name: 'avue-demo',
+  path: '/avue-demo',
+  component: 'layout.base$view.avue-demo',
+  meta: {
+    title: 'Avue CRUD 试点',
+    icon: 'lucide:table',
+    constant: true,
+    hideInMenu: true,
+    keepAlive: false
+  }
+};
+
+// 20260829-Avue CRUD 可视化配置器（constant 免登录，layout.base 带系统框架）
+// 注意：component 分隔符必须用 $ 而非 &，transformElegantRoutesToVueRoutes 按 $ 切分 layout 和 view
+const AVUE_CONFIG_ROUTE: CustomRoute = {
+  name: 'avue-config',
+  path: '/avue-config',
+  component: 'layout.base$view.avue-config',
+  meta: {
+    title: 'Avue 配置器',
+    icon: 'lucide:settings',
+    constant: true,
+    hideInMenu: true,
+    keepAlive: false
+  }
+};
+
+// Avue 配置列表页（管理所有配置实例，支持增删改查）
+const AVUE_CONFIG_LIST_ROUTE: CustomRoute = {
+  name: 'avue-config-list',
+  path: '/avue-config-list',
+  component: 'layout.base$view.avue-config-list',
+  meta: {
+    title: 'Avue 配置管理',
+    icon: 'lucide:list',
+    constant: true,
+    hideInMenu: false,
+    keepAlive: false
+  }
+};
+
+// Avue 配置编辑器（带可选 ID 参数，编辑已有配置）—— layout.blank 纯内容页，不带系统导航
+const AVUE_CONFIG_EDITOR_ROUTE: CustomRoute = {
+  name: 'avue-config-editor',
+  path: '/avue-config/editor/:id?',
+  component: 'layout.blank$view.avue-config',
+  meta: {
+    title: 'Avue 配置编辑',
+    icon: 'lucide:edit',
+    constant: true,
+    hideInMenu: true,
+    keepAlive: false
+  }
+};
+
+// Avue 配置预览页（通过 ID 加载已保存配置，渲染 Avue Crud 实例）—— layout.blank 纯内容页，不带系统导航
+const AVUE_CONFIG_PREVIEW_ROUTE: CustomRoute = {
+  name: 'avue-config-preview',
+  path: '/avue-config/preview/:id',
+  component: 'layout.blank$view.avue-config-preview',
+  meta: {
+    title: 'Avue 配置预览',
+    icon: 'lucide:eye',
+    constant: true,
+    hideInMenu: true,
+    keepAlive: false
+  }
+};
+
 /** builtin routes, it must be constant and setup in vue-router */
 const builtinRoutes: CustomRoute[] = [
   ROOT_ROUTE,
@@ -407,6 +478,11 @@ const builtinRoutes: CustomRoute[] = [
   SYSTEM_ROLE_ROUTE,
   WECOM_TRAINING_ROUTE,
   PROJECT_DETAIL_V2_ROUTE,
+  AVUE_DEMO_ROUTE,
+  AVUE_CONFIG_ROUTE,
+  AVUE_CONFIG_LIST_ROUTE,
+  AVUE_CONFIG_EDITOR_ROUTE,
+  AVUE_CONFIG_PREVIEW_ROUTE,
   SVC_BASIC_ROUTE,
   SVC_BASIC_COPY_ROUTE,
   SVC_BACKUP_ROUTE,

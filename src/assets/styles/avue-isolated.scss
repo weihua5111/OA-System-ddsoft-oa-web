@@ -1,0 +1,11 @@
+/**
+ * Avue CRUD 页面样式隔离
+ * Avue 依赖 Element Plus 全局组件，通过 .avue-crud-container 类名隔离
+ * 注意：不要使用 all: revert，那会清除 EP 自身的样式导致按钮变回浏览器原生样式
+ */
+
+/* 表格字体与项目一致 */
+.avue-crud-container .el-table {
+  font-family: inherit;
+  font-size: 14px;
+}

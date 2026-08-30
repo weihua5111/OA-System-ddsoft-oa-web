@@ -366,6 +366,12 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   'info_special_detail': () => import('@/views/info/special/detail/index.vue'),
 
   // === 20260825-项目详情V2（全功能模块：26个标签页） ===
-  'project_detail_v2': () => import('@/views/_business/project/project/detail-v2/index.vue')
+  'project_detail_v2': () => import('@/views/_business/project/project/detail-v2/index.vue'),
+
+  // === 20260829-Avue CRUD 试点页面 ===
+  'avue-demo': () => import('@/views/avue-demo/index.vue'),
+  'avue-config': () => import('@/views/avue-config/index.vue'),
+  'avue-config-list': () => import('@/views/avue-config-list/index.vue'),
+  'avue-config-preview': () => import('@/views/avue-config-preview/index.vue')
 };
 

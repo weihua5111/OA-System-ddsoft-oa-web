@@ -1123,7 +1123,7 @@ watch(
                       />
                     </NFormItem>
                   </NGi>
-                </NSpace>
+                </NGrid>
 
                 <!-- 存档字段配置 -->
                 <NFormItem label="存档字段">
@@ -1177,7 +1177,7 @@ watch(
                       <NText depth="3" style="margin-left: 8px">天</NText>
                     </NFormItem>
                   </NGi>
-                </NSpace>
+                </NGrid>
 
                 <NText depth="3" style="padding-left: 8px;">
                   0表示永久保留

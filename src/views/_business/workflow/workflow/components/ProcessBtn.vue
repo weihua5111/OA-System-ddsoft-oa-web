@@ -101,7 +101,7 @@
                 <NTag
                   v-for="opinion in quickOpinions"
                   :key="opinion"
-                  : closable
+                  closable
                   @click="appendOpinion(opinion)"
                 >
                   {{ opinion }}

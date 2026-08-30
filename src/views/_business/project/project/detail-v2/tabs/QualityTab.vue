@@ -131,6 +131,7 @@ const acceptanceData = ref([
 ]);
 
 /** 质量巡检表格列（含 JSX 渲染列，必须在 script 中定义，不可内联到模板属性） */
+/** 质量巡检表格列（从模板内联移到 script，避免 JSX 在模板属性中无法编译） */
 const inspectionColumns = [
   { title: '序号', key: 'id', width: 60, align: 'center' as const },
   { title: '巡检名称', key: 'name' },
@@ -149,6 +150,7 @@ const inspectionColumns = [
         '待开始': 'default'
       };
       return <NTag type={typeMap[row.status] || 'default'} size="small">{row.status}</NTag>;
+      return <n-tag type={typeMap[row.status] || 'default'} size="small">{row.status}</n-tag>;
     }
   },
   {
@@ -160,6 +162,8 @@ const inspectionColumns = [
         <NSpace size="small">
           <NButton text type="primary" size="small" onClick={() => handleView(row)}>查看</NButton>
           <NButton text type="primary" size="small">编辑</NButton>
+          <n-button text type="primary" size="small" onClick={() => handleView(row)}>查看</n-button>
+          <n-button text type="primary" size="small">编辑</n-button>
         </NSpace>
       );
     }
@@ -167,6 +171,7 @@ const inspectionColumns = [
 ];
 
 /** 质量报验表格列（含 JSX 渲染列，必须在 script 中定义，不可内联到模板属性） */
+/** 质量报验表格列（从模板内联移到 script，避免 JSX 在模板属性中无法编译） */
 const acceptanceColumns = [
   { title: '序号', key: 'id', width: 60, align: 'center' as const },
   { title: '报验名称', key: 'name' },
@@ -186,6 +191,7 @@ const acceptanceColumns = [
         '已驳回': 'warning'
       };
       return <NTag type={typeMap[row.status] || 'default'} size="small">{row.status}</NTag>;
+      return <n-tag type={typeMap[row.status] || 'default'} size="small">{row.status}</n-tag>;
     }
   },
   {
@@ -197,6 +203,8 @@ const acceptanceColumns = [
         <NSpace size="small">
           <NButton text type="primary" size="small" onClick={() => handleView(row)}>查看</NButton>
           <NButton text type="primary" size="small">编辑</NButton>
+          <n-button text type="primary" size="small" onClick={() => handleView(row)}>查看</n-button>
+          <n-button text type="primary" size="small">编辑</n-button>
         </NSpace>
       );
     }

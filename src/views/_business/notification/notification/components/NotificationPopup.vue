@@ -625,7 +625,6 @@ watch(
       ref="taskRef"
       @update="handleUpdate"
     />
-  </div>
 </template>
 
 <style scoped lang="scss">

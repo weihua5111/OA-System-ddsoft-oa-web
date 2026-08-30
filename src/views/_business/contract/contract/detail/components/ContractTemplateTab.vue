@@ -51,22 +51,22 @@ import type { DataTableColumns, SelectOption } from 'naive-ui';
 /**
  * 范本分类枚举
  */
-export type TemplateCategory = 'purchase' | 'sale' | 'service' | 'lease' | 'investment' | 'labor' | 'other';
+type TemplateCategory = 'purchase' | 'sale' | 'service' | 'lease' | 'investment' | 'labor' | 'other';
 
 /**
  * 范本状态枚举
  */
-export type TemplateStatus = 'draft' | 'published' | 'archived';
+type TemplateStatus = 'draft' | 'published' | 'archived';
 
 /**
  * 变量类型枚举
  */
-export type VariableType = 'text' | 'number' | 'date' | 'select';
+type VariableType = 'text' | 'number' | 'date' | 'select';
 
 /**
  * 范本变量
  */
-export interface TemplateVariable {
+interface TemplateVariable {
   /** 变量键名 */
   key: string;
   /** 显示标签 */
@@ -84,7 +84,7 @@ export interface TemplateVariable {
 /**
  * 合同范本
  */
-export interface ContractTemplate {
+interface ContractTemplate {
   /** 范本ID */
   id: string;
   /** 范本名称 */
@@ -116,7 +116,7 @@ export interface ContractTemplate {
 /**
  * 范本分类树节点
  */
-export interface CategoryTreeNode {
+interface CategoryTreeNode {
   /** 分类编码 */
   value: TemplateCategory | 'all';
   /** 分类名称 */
@@ -130,7 +130,7 @@ export interface CategoryTreeNode {
 /**
  * 范本统计
  */
-export interface TemplateStats {
+interface TemplateStats {
   /** 范本总数 */
   totalCount: number;
   /** 使用总次数 */
@@ -142,7 +142,7 @@ export interface TemplateStats {
 /**
  * 条款片段
  */
-export interface ClauseItem {
+interface ClauseItem {
   /** 条款ID */
   id: string;
   /** 条款标题 */
@@ -160,7 +160,7 @@ export interface ClauseItem {
 /**
  * 分类映射
  */
-export const CATEGORY_MAP: Record<TemplateCategory, { label: string; color: string }> = {
+const CATEGORY_MAP: Record<TemplateCategory, { label: string; color: string }> = {
   purchase: { label: '采购合同', color: '#0088fe' },
   sale: { label: '销售合同', color: '#67c23a' },
   service: { label: '服务合同', color: '#9b59b6' },
@@ -173,7 +173,7 @@ export const CATEGORY_MAP: Record<TemplateCategory, { label: string; color: stri
 /**
  * 状态映射
  */
-export const STATUS_MAP: Record<TemplateStatus, { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }> = {
+const STATUS_MAP: Record<TemplateStatus, { label: string; type: 'default' | 'info' | 'success' | 'warning' | 'error' }> = {
   draft: { label: '草稿', type: 'default' },
   published: { label: '已发布', type: 'success' },
   archived: { label: '已归档', type: 'warning' }
@@ -182,7 +182,7 @@ export const STATUS_MAP: Record<TemplateStatus, { label: string; type: 'default'
 /**
  * 分类选项（用于下拉选择）
  */
-export const CATEGORY_OPTIONS: SelectOption[] = [
+const CATEGORY_OPTIONS: SelectOption[] = [
   { label: '采购合同', value: 'purchase' },
   { label: '销售合同', value: 'sale' },
   { label: '服务合同', value: 'service' },
@@ -195,7 +195,7 @@ export const CATEGORY_OPTIONS: SelectOption[] = [
 /**
  * 状态选项（用于下拉选择）
  */
-export const STATUS_OPTIONS: SelectOption[] = [
+const STATUS_OPTIONS: SelectOption[] = [
   { label: '草稿', value: 'draft' },
   { label: '已发布', value: 'published' },
   { label: '已归档', value: 'archived' }

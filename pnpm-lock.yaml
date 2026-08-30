@@ -68,6 +68,9 @@ importers:
       '@sa/utils':
         specifier: workspace:*
         version: link:packages/utils
+      '@smallwei/avue':
+        specifier: ^3.9.4
+        version: 3.9.4(@element-plus/icons-vue@2.3.2(vue@3.5.26(typescript@4.9.5)))(element-plus@2.13.6(typescript@4.9.5)(vue@3.5.26(typescript@4.9.5)))(vue@3.5.26(typescript@4.9.5))
       '@tiptap/extension-highlight':
         specifier: ^2.3.0
         version: 2.27.2(@tiptap/core@2.27.2(@tiptap/pm@2.27.2))
@@ -2617,6 +2620,13 @@ packages:
     resolution: {integrity: sha512-tlqY9xq5ukxTUZBmoOp+m61cqwQD5pHJtFY3Mn8CA8ps6yghLH/Hw8UPdqg4OLmFW3IFlcXnQNmo/dh8HzXYIQ==}
     engines: {node: '>=18'}
 
+  '@smallwei/avue@3.9.4':
+    resolution: {integrity: sha512-I9veG4llX7/s4Tdqfr8KkPvVVBhX/c2G36D0ix3SQrDvkJWbB8R6OuXuc9ku6Wf8c5HikUzCUrLHVazvirAeQA==}
+    peerDependencies:
+      '@element-plus/icons-vue': '>=2.0.0'
+      element-plus: '>=2.2.0'
+      vue: '>=3.2.0'
+
   '@soybeanjs/changelog@0.3.25':
     resolution: {integrity: sha512-WtntSBlZ8w4i5pW95GShb6JFwZ2+8LzDYtRa7448vlZBge/mUa4ZekA4Mk8G8isy/VYiBMF/cB3aalWMtSPPTg==}
     engines: {node: '>=16', pnpm: '>=9'}
@@ -4169,6 +4179,9 @@ packages:
     peerDependencies:
       axios: 0.x || 1.x
 
+  axios@0.21.4:
+    resolution: {integrity: sha512-ut5vewkiu8jjGBdqpM44XxjuCjq9LAKeHVmoVfHVzy8eHgxxq8SbAVQNovDA8mVi05kP0Ea/n/UzcSHcTJQfNg==}
+
   axios@1.13.2:
     resolution: {integrity: sha512-VPk9ebNqPcy5lRGuSlKx752IlDatOjT9paPlm8A7yOuW2Fbvp4X3JznJtT4f0GzGLLiWE9W8onz51SqLYwzGaA==}
 
@@ -4636,6 +4649,9 @@ packages:
     peerDependenciesMeta:
       typescript:
         optional: true
+
+  countup.js@1.9.3:
+    resolution: {integrity: sha512-UHf2P/mFKaESqdPq+UdBJm/1y8lYdlcDd0nTZHNC8cxWoJwZr1Eldm1PpWui446vDl5Pd8PtRYkr3q6K4+Qa5A==}
 
   crc-32@1.2.2:
     resolution: {integrity: sha512-ROmzCKrTnOwybPcJApAA6WBWij23HVfGVNKqqrZpuyZOHqK2CwHSvpGuyt/UNNvaIjEd8X5IFGp4Mh+Ie1IHJQ==}
@@ -7679,6 +7695,9 @@ packages:
   punycode@2.3.1:
     resolution: {integrity: sha512-vYt7UD1U9Wg6138shLtLOvdAu+8DsC/ilFtEVHcH+wydcSpNE20AfSOduf6MkRFahL5FY7X1oU7nKVZFtfq8Fg==}
     engines: {node: '>=6'}
+
+  qrcode-generator@2.0.4:
+    resolution: {integrity: sha512-mZSiP6RnbHl4xL2Ap5HfkjLnmxfKcPWpWe/c+5XxCuetEenqmNFf1FH/ftXPCtFG5/TDobjsjz6sSNL0Sr8Z9g==}
 
   qrcode-svg@1.1.0:
     resolution: {integrity: sha512-XyQCIXux1zEIA3NPb0AeR8UMYvXZzWEhgdBgBjH9gO7M48H9uoHzviNz8pXw3UzrAcxRRRn9gxHewAVK7bn9qw==}
@@ -11394,6 +11413,20 @@ snapshots:
 
   '@sindresorhus/merge-streams@4.0.0': {}
 
+  '@smallwei/avue@3.9.4(@element-plus/icons-vue@2.3.2(vue@3.5.26(typescript@4.9.5)))(element-plus@2.13.6(typescript@4.9.5)(vue@3.5.26(typescript@4.9.5)))(vue@3.5.26(typescript@4.9.5))':
+    dependencies:
+      '@element-plus/icons-vue': 2.3.2(vue@3.5.26(typescript@4.9.5))
+      axios: 0.21.4
+      countup.js: 1.9.3
+      dayjs: 1.11.19
+      element-plus: 2.13.6(typescript@4.9.5)(vue@3.5.26(typescript@4.9.5))
+      lodash: 4.18.1
+      lodash-es: 4.18.1
+      qrcode-generator: 2.0.4
+      vue: 3.5.26(typescript@4.9.5)
+    transitivePeerDependencies:
+      - debug
+
   '@soybeanjs/changelog@0.3.25(@types/eslint@9.6.1)(@typescript-eslint/utils@8.58.0(eslint@9.39.4(jiti@1.21.7))(typescript@4.9.5))(@unocss/eslint-config@66.5.10(eslint@9.39.4(jiti@2.6.1))(typescript@4.9.5))(eslint-plugin-vue@9.33.0(eslint@9.39.4(jiti@2.6.1)))(eslint@9.39.4(jiti@2.6.1))(svelte-eslint-parser@1.6.0(svelte@5.55.10(@typescript-eslint/types@8.58.0)))(typescript@4.9.5)(vue-eslint-parser@9.4.3(eslint@9.39.4(jiti@2.6.1)))':
     dependencies:
       '@soybeanjs/eslint-config': 1.7.4(@types/eslint@9.6.1)(@typescript-eslint/utils@8.58.0(eslint@9.39.4(jiti@1.21.7))(typescript@4.9.5))(@unocss/eslint-config@66.5.10(eslint@9.39.4(jiti@2.6.1))(typescript@4.9.5))(eslint-plugin-vue@9.33.0(eslint@9.39.4(jiti@2.6.1)))(eslint@9.39.4(jiti@2.6.1))(svelte-eslint-parser@1.6.0(svelte@5.55.10(@typescript-eslint/types@8.58.0)))(typescript@4.9.5)(vue-eslint-parser@9.4.3(eslint@9.39.4(jiti@2.6.1)))
@@ -13370,6 +13403,12 @@ snapshots:
       axios: 1.13.2
       is-retry-allowed: 2.2.0
 
+  axios@0.21.4:
+    dependencies:
+      follow-redirects: 1.16.0
+    transitivePeerDependencies:
+      - debug
+
   axios@1.13.2:
     dependencies:
       follow-redirects: 1.15.11
@@ -13957,6 +13996,8 @@ snapshots:
       parse-json: 5.2.0
     optionalDependencies:
       typescript: 4.9.5
+
+  countup.js@1.9.3: {}
 
   crc-32@1.2.2: {}
 
@@ -17511,6 +17552,8 @@ snapshots:
   punycode.js@2.3.1: {}
 
   punycode@2.3.1: {}
+
+  qrcode-generator@2.0.4: {}
 
   qrcode-svg@1.1.0: {}
 

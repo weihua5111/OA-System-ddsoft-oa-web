@@ -19,7 +19,7 @@ import {
 import {
   ServerOutline
 } from '@vicons/ionicons5';;;
-import { getAccessToken } from '@/utils/auth';
+import { getToken as getAccessToken } from '@/store/modules/auth/shared';
 import { uploadFile, deleteFile } from '@/service/api/file';
 
 defineOptions({ name: 'OpinionEditor' });

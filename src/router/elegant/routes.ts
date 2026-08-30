@@ -145,6 +145,42 @@ export const generatedRoutes: GeneratedRoute[] = [
     }
   },
   {
+    name: 'avue-config',
+    path: '/avue-config',
+    component: 'layout.base$view.avue-config',
+    meta: {
+      title: 'avue-config',
+      i18nKey: 'route.avue-config'
+    }
+  },
+  {
+    name: 'avue-config-list',
+    path: '/avue-config-list',
+    component: 'layout.base$view.avue-config-list',
+    meta: {
+      title: 'avue-config-list',
+      i18nKey: 'route.avue-config-list'
+    }
+  },
+  {
+    name: 'avue-config-preview',
+    path: '/avue-config-preview',
+    component: 'layout.base$view.avue-config-preview',
+    meta: {
+      title: 'avue-config-preview',
+      i18nKey: 'route.avue-config-preview'
+    }
+  },
+  {
+    name: 'avue-demo',
+    path: '/avue-demo',
+    component: 'layout.base$view.avue-demo',
+    meta: {
+      title: 'avue-demo',
+      i18nKey: 'route.avue-demo'
+    }
+  },
+  {
     name: 'backup',
     path: '/backup',
     component: 'layout.base$view.backup',

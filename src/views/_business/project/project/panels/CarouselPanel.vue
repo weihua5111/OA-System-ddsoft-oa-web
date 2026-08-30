@@ -202,7 +202,7 @@ onMounted(() => {
   border-radius: 4px;
 }
 
-:deep(.n-carousel__dots-item:hover:not(.n-carousel__dots-item--active) {
+:deep(.n-carousel__dots-item:hover:not(.n-carousel__dots-item--active)) {
   background: rgba(255, 255, 255, 0.8);
 }
 

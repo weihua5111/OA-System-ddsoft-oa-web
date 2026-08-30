@@ -332,6 +332,8 @@ function syncListToJson<T>(list: T[], toJson: (item: T) => any) {
   return JSON.stringify(list.map(toJson));
 }
 
+/** 标签：新增/删除（inline 输入 + 回车提交） — onAddTag 已在上方定义 */
+
 /** 封面背景图片上传 */
 async function handleCoverBgUpload({ file }: { file: UploadFileInfo }) {
   const rawFile = file.file as File;

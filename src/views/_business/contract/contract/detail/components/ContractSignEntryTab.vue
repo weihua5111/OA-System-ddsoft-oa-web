@@ -29,10 +29,10 @@ import {
 // ==================== 类型定义 ====================
 
 /** 签署状态枚举 */
-export type SignStatus = 'unsigned' | 'pending' | 'signed' | 'rejected' | 'expired';
+type SignStatus = 'unsigned' | 'pending' | 'signed' | 'rejected' | 'expired';
 
 /** 签署状态配置 */
-export const SIGN_STATUS_MAP: Record<SignStatus, { label: string; color: string; bgColor: string; description: string }> = {
+const SIGN_STATUS_MAP: Record<SignStatus, { label: string; color: string; bgColor: string; description: string }> = {
   unsigned: {
     label: '未发起',
     color: '#909399',

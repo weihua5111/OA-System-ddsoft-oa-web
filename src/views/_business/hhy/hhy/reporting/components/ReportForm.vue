@@ -121,7 +121,7 @@ import {
 } from 'naive-ui';
 ;
 import { useMessage } from 'naive-ui';
-import { getToken } from '@/utils/auth';
+import { getToken } from '@/store/modules/auth/shared';
 
 const props = defineProps<{
   visible: boolean;

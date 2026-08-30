@@ -1,0 +1,2451 @@
+<script setup lang="ts">
+import { computed, getCurrentInstance, onMounted, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { useMessage } from 'naive-ui';
+import { Crud as AvueCrud } from '@smallwei/avue';
+import '@smallwei/avue/lib/index.css';
+import '@/assets/styles/avue-isolated.scss';
+import { ensureElementPlusReady } from '@/plugins/deferredBootstrap';
+import { fetchAvueConfigDetail, fetchCreateAvueConfig, fetchUpdateAvueConfig } from '@/service/api/avue/config';
+import {
+  ALIGN_OPTIONS,
+  COLUMN_TYPES,
+  CONTROLS_POSITION_OPTIONS,
+  DATE_TYPES,
+  DIALOG_TYPE_OPTIONS,
+  FIXED_OPTIONS,
+  LABEL_POSITION_OPTIONS,
+  MENU_TYPE_OPTIONS,
+  NUMBER_TYPES,
+  SEARCH_TYPE_OPTIONS,
+  SIZE_OPTIONS,
+  SORTABLE_OPTIONS,
+  TIP_PLACEMENT_OPTIONS,
+  UPLOAD_TYPES,
+  createDefaultColumn
+} from './constants';
+
+defineOptions({ name: 'AvueConfig' });
+
+const ready = ref(false);
+
+const message = useMessage();
+
+onMounted(async () => {
+  const { appContext } = getCurrentInstance()!;
+  await ensureElementPlusReady();
+  const check = () => {
+    if (appContext.config.globalProperties.$AVUE) {
+      ready.value = true;
+    } else {
+      setTimeout(check, 200);
+    }
+  };
+  check();
+  // 如果路由有 ID 参数，从后端加载配置
+  const id = route.params.id;
+  if (id) {
+    await loadConfigFromBackend(id as string);
+  }
+});
+
+// ===================== 全局配置 =====================
+const globalConfig = ref({
+  // 基础
+  size: 'default',
+  title: '',
+  // 表格外观
+  height: '',
+  maxHeight: 0,
+  stripe: true,
+  border: true,
+  fit: true,
+  showHeader: true,
+  header: false,
+  highlightCurrentRow: false,
+  rowKey: 'id',
+  emptyText: '暂无数据',
+  calcHeight: 300,
+  showOverflowTooltip: false,
+  // 虚拟滚动（3.7.0+，大数据量时启用）
+  virtualize: false,
+  // 序号列
+  index: true,
+  indexWidth: 50,
+  indexFixed: 'left',
+  indexLabel: '#',
+  // 选择框
+  selection: false,
+  selectionWidth: 50,
+  selectionFixed: 'left',
+  reserveSelection: false,
+  // 展开行
+  expand: false,
+  expandWidth: 60,
+  expandFixed: 'left',
+  defaultExpandAll: false,
+  // 操作栏
+  menu: true,
+  menuWidth: 220,
+  menuTitle: '操作',
+  menuFixed: 'right',
+  menuType: 'text',
+  menuAlign: 'center',
+  menuHeaderAlign: 'center',
+  // 功能按钮
+  addBtn: true,
+  addBtnText: '新增',
+  addBtnIcon: '',
+  editBtn: true,
+  editBtnText: '编辑',
+  editBtnIcon: '',
+  delBtn: true,
+  delBtnText: '删除',
+  delBtnIcon: '',
+  viewBtn: false,
+  viewBtnText: '查看',
+  viewBtnIcon: '',
+  updateBtn: true,
+  saveBtn: true,
+  cancelBtn: true,
+  searchBtn: true,
+  searchBtnText: '搜索',
+  refreshBtn: true,
+  columnBtn: true,
+  filterBtn: false,
+  gridBtn: true,
+  dateBtn: false,
+  addRowBtn: false,
+  showColumnBtn: false,
+  // 排序与合计
+  showSummary: false,
+  sortable: false,
+  columnSort: false,
+  // 列状态持久化（3.9.2+）
+  columnState: false,
+  columnStateKey: '',
+  // 树形
+  lazy: false,
+  // 树形父级节点 key
+  rowParentKey: '',
+  // 卡片
+  grid: false,
+  gridSpan: 8,
+  // 卡片高度
+  gridHeight: 0,
+  // 卡片背景
+  gridBackground: '',
+  // 弹窗表单
+  dialogType: 'dialog',
+  dialogWidth: '60%',
+  dialogTop: '12vh',
+  // 表单宽度（如 '600px'）
+  formWidth: '',
+  labelWidth: 80,
+  labelPosition: 'right',
+  gutter: 20,
+  submitText: '确定',
+  emptyBtn: true,
+  emptyBtnText: '清空',
+  menuPosition: 'center',
+  dialogDrag: false,
+  dialogClickModal: false,
+  dialogFullscreen: false,
+  // 搜索
+  searchSpan: 6,
+  searchGutter: 20,
+  searchIcon: false,
+  searchLabelWidth: 80,
+  // ===== 全局对齐 =====
+  // 全局列对齐方式
+  align: '',
+  // 全局表头对齐方式
+  headerAlign: '',
+  // ===== 默认排序 =====
+  // 默认排序字段名
+  defaultSortProp: '',
+  // 默认排序方向
+  defaultSortOrder: '',
+  // ===== 树形配置 =====
+  // 树形子节点字段名
+  treePropsChildren: 'children',
+  // 树形是否有子节点字段名
+  treePropsHasChildren: 'hasChildren',
+  // ===== 样式类名 =====
+  // 行样式类名（函数体代码，如 "return row.id % 2 === 0 ? 'row-even' : 'row-odd'"）
+  rowClassNameCode: '',
+  // 单元格样式类名
+  cellClassNameCode: '',
+  // 表头行样式类名
+  headerRowClassName: '',
+  // ===== 回调方法 =====
+  // 弹窗打开前回调（函数体代码）
+  beforeOpenCode: '',
+  // 弹窗关闭前回调（函数体代码）
+  beforeCloseCode: '',
+  // 合并行/列方法（函数体代码，如 "return { rowspan: 2, colspan: 1 }"）
+  spanMethodCode: '',
+  // 合计行计算方法（函数体代码）
+  summaryMethodCode: '',
+  // ===== 导出打印 =====
+  // 打印按钮
+  printBtn: false,
+  // 导出 Excel 按钮
+  excelBtn: false,
+  // 水印文字
+  canvasText: '',
+  // 水印透明度
+  canvasOpacity: 0.2,
+  // ===== 按钮文案（补充） =====
+  // 保存按钮文案
+  saveBtnText: '保存',
+  // 修改按钮文案（弹窗内）
+  updateBtnText: '修改',
+  // 取消按钮文案（弹窗内）
+  cancelBtnText: '取消',
+  // ===== 全局字典 =====
+  // 全局字典数据（JSON，如 {"role":[{"label":"管理员","value":"admin"}]}）
+  globalDicData: ''
+});
+
+// ===================== 列配置 =====================
+const columns = ref<any[]>([
+  { ...createDefaultColumn(1), label: '用户名', prop: 'name', search: true, required: true },
+  { ...createDefaultColumn(2), label: '账号', prop: 'account', search: true, required: true },
+  {
+    ...createDefaultColumn(3),
+    label: '角色',
+    prop: 'role',
+    type: 'select',
+    search: true,
+    dicData: '管理员,admin\n普通用户,user'
+  },
+  { ...createDefaultColumn(4), label: '状态', prop: 'status', type: 'select', search: true, dicData: '启用,0\n禁用,1' },
+  {
+    ...createDefaultColumn(5),
+    label: '创建时间',
+    prop: 'createTime',
+    type: 'datetime',
+    width: '180',
+    addDisplay: false,
+    editDisplay: false
+  }
+]);
+
+const selectedIndex = ref(0);
+
+function addColumn() {
+  columns.value.push(createDefaultColumn(columns.value.length + 1));
+  selectedIndex.value = columns.value.length - 1;
+}
+
+function removeColumn(idx: number) {
+  columns.value.splice(idx, 1);
+  if (selectedIndex.value >= columns.value.length) selectedIndex.value = columns.value.length - 1;
+}
+
+function moveColumn(idx: number, dir: -1 | 1) {
+  const t = idx + dir;
+  if (t < 0 || t >= columns.value.length) return;
+  [columns.value[idx], columns.value[t]] = [columns.value[t], columns.value[idx]];
+  selectedIndex.value = t;
+}
+
+// ===================== 生成 option =====================
+
+/**
+ * 将代码字符串安全转为函数（统一封装，避免多处 eslint no-new-func 告警）
+ * @param args  形参名列表
+ * @param code  函数体代码
+ * @returns 编译后的函数，若编译失败返回 undefined
+ */
+function makeFn(args: string, code: string): any {
+  if (!code || !code.trim()) return undefined;
+  try {
+    // eslint-disable-next-line no-new-func
+    return new Function(...args.split(','), code);
+  } catch {
+    return undefined;
+  }
+}
+
+/** 安全解析 JSON 字符串，失败时返回 undefined */
+function parseJSON(raw: string): any {
+  if (!raw || !raw.trim()) return undefined;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return undefined;
+  }
+}
+
+function parseDicData(raw: string) {
+  if (!raw || !raw.trim()) return undefined;
+  return raw
+    .split('\n')
+    .filter(l => l.trim())
+    .map(l => {
+      const [label, value] = l.split(',').map(s => s.trim());
+      return { label: label || '', value: value ?? label };
+    });
+}
+
+// eslint-disable-next-line complexity
+const generatedOption = computed(() => {
+  const g = globalConfig.value;
+  const opt: Record<string, any> = {};
+  // 基础
+  if (g.size !== 'small') opt.size = g.size;
+  if (g.title) opt.title = g.title;
+  // 表格外观
+  if (g.height) opt.height = g.height;
+  if (g.maxHeight) opt.maxHeight = g.maxHeight;
+  if (g.stripe) opt.stripe = true;
+  if (g.border) opt.border = true;
+  if (!g.fit) opt.fit = false;
+  if (!g.showHeader) opt.showHeader = false;
+  if (g.header) opt.header = true;
+  if (g.highlightCurrentRow) opt.highlightCurrentRow = true;
+  if (g.rowKey !== 'id') opt.rowKey = g.rowKey;
+  if (g.emptyText !== '暂无数据') opt.emptyText = g.emptyText;
+  if (g.calcHeight) opt.calcHeight = g.calcHeight;
+  if (g.showOverflowTooltip) opt.showOverflowTooltip = true;
+  if (g.virtualize) opt.virtualize = true;
+  // 序号列
+  if (g.index) opt.index = true;
+  if (g.indexWidth !== 50) opt.indexWidth = g.indexWidth;
+  if (g.indexFixed !== 'left') opt.indexFixed = g.indexFixed;
+  if (g.indexLabel !== '#') opt.indexLabel = g.indexLabel;
+  // 选择框
+  if (g.selection) opt.selection = true;
+  if (g.selectionWidth !== 50) opt.selectionWidth = g.selectionWidth;
+  if (g.selectionFixed !== 'left') opt.selectionFixed = g.selectionFixed;
+  if (g.reserveSelection) opt.reserveSelection = true;
+  // 展开行
+  if (g.expand) opt.expand = true;
+  if (g.expandWidth !== 60) opt.expandWidth = g.expandWidth;
+  if (g.expandFixed !== 'left') opt.expandFixed = g.expandFixed;
+  if (g.defaultExpandAll) opt.defaultExpandAll = true;
+  // 操作栏
+  if (!g.menu) opt.menu = false;
+  if (g.menuWidth !== 220) opt.menuWidth = g.menuWidth;
+  if (g.menuTitle !== '操作') opt.menuTitle = g.menuTitle;
+  if (g.menuFixed !== 'right') opt.menuFixed = g.menuFixed;
+  if (g.menuType !== 'text') opt.menuType = g.menuType;
+  if (g.menuAlign !== 'center') opt.menuAlign = g.menuAlign;
+  if (g.menuHeaderAlign !== 'center') opt.menuHeaderAlign = g.menuHeaderAlign;
+  // 功能按钮
+  if (!g.addBtn) opt.addBtn = false;
+  if (g.addBtnText !== '新增') opt.addBtnText = g.addBtnText;
+  if (g.addBtnIcon) opt.addBtnIcon = g.addBtnIcon;
+  if (!g.editBtn) opt.editBtn = false;
+  if (g.editBtnText !== '编辑') opt.editBtnText = g.editBtnText;
+  if (g.editBtnIcon) opt.editBtnIcon = g.editBtnIcon;
+  if (!g.delBtn) opt.delBtn = false;
+  if (g.delBtnText !== '删除') opt.delBtnText = g.delBtnText;
+  if (g.delBtnIcon) opt.delBtnIcon = g.delBtnIcon;
+  if (g.viewBtn) opt.viewBtn = true;
+  if (g.viewBtnText !== '查看') opt.viewBtnText = g.viewBtnText;
+  if (g.viewBtnIcon) opt.viewBtnIcon = g.viewBtnIcon;
+  if (!g.updateBtn) opt.updateBtn = false;
+  if (!g.saveBtn) opt.saveBtn = false;
+  if (!g.cancelBtn) opt.cancelBtn = false;
+  if (!g.searchBtn) opt.searchBtn = false;
+  if (g.searchBtnText !== '搜索') opt.searchBtnText = g.searchBtnText;
+  if (!g.refreshBtn) opt.refreshBtn = false;
+  if (!g.columnBtn) opt.columnBtn = false;
+  if (!g.filterBtn) opt.filterBtn = false;
+  if (g.gridBtn) opt.gridBtn = true;
+  if (g.dateBtn) opt.dateBtn = true;
+  if (g.addRowBtn) opt.addRowBtn = true;
+  if (g.showColumnBtn) opt.showColumnBtn = true;
+  // 排序与合计
+  if (g.showSummary) opt.showSummary = true;
+  if (g.sortable) opt.sortable = true;
+  if (g.columnSort) opt.columnSort = true;
+  if (g.columnState) opt.columnState = true;
+  if (g.columnStateKey) opt.columnStateKey = g.columnStateKey;
+  // 树形
+  if (g.lazy) opt.lazy = true;
+  if (g.rowParentKey) opt.rowParentKey = g.rowParentKey;
+  // 卡片
+  if (g.grid) opt.grid = true;
+  if (g.gridSpan !== 8) opt.gridSpan = g.gridSpan;
+  if (g.gridHeight) opt.gridHeight = g.gridHeight;
+  if (g.gridBackground) opt.gridBackground = g.gridBackground;
+  // 弹窗表单
+  if (g.dialogType !== 'dialog') opt.dialogType = g.dialogType;
+  if (g.dialogWidth !== '60%') opt.dialogWidth = g.dialogWidth;
+  if (g.dialogTop !== '12vh') opt.dialogTop = g.dialogTop;
+  if (g.formWidth) opt.formWidth = g.formWidth;
+  if (g.labelWidth !== 80) opt.labelWidth = g.labelWidth;
+  if (g.labelPosition !== 'right') opt.labelPosition = g.labelPosition;
+  if (g.gutter !== 20) opt.gutter = g.gutter;
+  if (g.submitText !== '确定') opt.submitText = g.submitText;
+  if (!g.emptyBtn) opt.emptyBtn = false;
+  if (g.emptyBtnText !== '清空') opt.emptyBtnText = g.emptyBtnText;
+  if (g.menuPosition !== 'center') opt.menuPosition = g.menuPosition;
+  if (g.dialogDrag) opt.dialogDrag = true;
+  if (g.dialogClickModal) opt.dialogClickModal = true;
+  if (g.dialogFullscreen) opt.dialogFullscreen = true;
+  // 搜索
+  if (g.searchSpan !== 6) opt.searchSpan = g.searchSpan;
+  if (g.searchGutter !== 20) opt.searchGutter = g.searchGutter;
+  if (g.searchIcon) opt.searchIcon = true;
+  if (g.searchLabelWidth !== 80) opt.searchLabelWidth = g.searchLabelWidth;
+
+  // ===== 全局对齐 =====
+  if (g.align) opt.align = g.align;
+  if (g.headerAlign) opt.headerAlign = g.headerAlign;
+  // ===== 默认排序 =====
+  if (g.defaultSortProp) opt.defaultSort = { prop: g.defaultSortProp, order: g.defaultSortOrder || 'ascending' };
+  // ===== 树形配置 =====
+  if (g.treePropsChildren !== 'children' || g.treePropsHasChildren !== 'hasChildren') {
+    opt.treeProps = { children: g.treePropsChildren, hasChildren: g.treePropsHasChildren };
+  }
+  // ===== 样式类名（代码转函数） =====
+  const rowClassName = makeFn('row,rowIndex', g.rowClassNameCode);
+  if (rowClassName) opt.rowClassName = rowClassName;
+  const cellClassName = makeFn('row,column,rowIndex,columnIndex', g.cellClassNameCode);
+  if (cellClassName) opt.cellClassName = cellClassName;
+  if (g.headerRowClassName) opt.headerRowClassName = g.headerRowClassName;
+  // ===== 回调方法（代码转函数） =====
+  const beforeOpen = makeFn('done,type', g.beforeOpenCode);
+  if (beforeOpen) opt.beforeOpen = beforeOpen;
+  const beforeClose = makeFn('done,type', g.beforeCloseCode);
+  if (beforeClose) opt.beforeClose = beforeClose;
+  const spanMethod = makeFn('param', g.spanMethodCode);
+  if (spanMethod) opt.spanMethod = spanMethod;
+  const summaryMethod = makeFn('param', g.summaryMethodCode);
+  if (summaryMethod) opt.summaryMethod = summaryMethod;
+  // ===== 导出打印 =====
+  if (g.printBtn) opt.printBtn = true;
+  if (g.excelBtn) opt.excelBtn = true;
+  if (g.canvasText) opt.canvasOption = { text: g.canvasText, opacity: g.canvasOpacity };
+  // ===== 按钮文案（补充） =====
+  if (g.saveBtnText !== '保存') opt.saveBtnText = g.saveBtnText;
+  if (g.updateBtnText !== '修改') opt.updateBtnText = g.updateBtnText;
+  if (g.cancelBtnText !== '取消') opt.cancelBtnText = g.cancelBtnText;
+  // ===== 全局字典 =====
+  const globalDic = parseJSON(g.globalDicData);
+  if (globalDic) opt.dicData = globalDic;
+
+  // 列
+  // eslint-disable-next-line complexity
+  opt.column = columns.value.map(c => {
+    const col: Record<string, any> = { label: c.label, prop: c.prop };
+    if (c.type !== 'input') col.type = c.type;
+    if (c.width) col.width = c.width;
+    if (c.minWidth) col.minWidth = c.minWidth;
+    if (c.fixed !== false) col.fixed = c.fixed;
+    if (c.align !== 'left') col.align = c.align;
+    if (c.headerAlign) col.headerAlign = c.headerAlign;
+    if (c.resizable !== true) col.resizable = c.resizable;
+    if (c.sortable !== false) col.sortable = c.sortable;
+    if (c.overHidden) col.overHidden = true;
+    if (c.ellipsis) col.ellipsis = true;
+    if (c.startPlaceholder) col.startPlaceholder = c.startPlaceholder;
+    if (c.endPlaceholder) col.endPlaceholder = c.endPlaceholder;
+    // 原生属性绑定（JSON 解析）
+    const bind = parseJSON(c.bind);
+    if (bind) col.bind = bind;
+    // 样式类名
+    if (c.className) col.className = c.className;
+    if (c.labelClassName) col.labelClassName = c.labelClassName;
+    if (c.cellClassName) col.cellClassName = c.cellClassName;
+    // 搜索
+    if (c.search) col.search = true;
+    if (c.searchValue) col.searchValue = c.searchValue;
+    if (c.searchPlaceholder) col.searchPlaceholder = c.searchPlaceholder;
+    if (c.searchSpan !== 6) col.searchSpan = c.searchSpan;
+    if (c.searchRange) col.searchRange = true;
+    if (c.searchClearable) col.searchClearable = true;
+    if (c.searchMultiple) col.searchMultiple = true;
+    if (c.searchLabelWidth !== 80) col.searchLabelWidth = c.searchLabelWidth;
+    if (c.searchLabelPosition) col.searchLabelPosition = c.searchLabelPosition;
+    if (c.searchTags) col.searchTags = true;
+    if (c.searchOrder) col.searchOrder = c.searchOrder;
+    if (c.searchType) col.searchType = c.searchType;
+    // 表单显隐
+    if (!c.display) col.display = false;
+    if (!c.addDisplay) col.addDisplay = false;
+    if (!c.editDisplay) col.editDisplay = false;
+    if (!c.viewDisplay) col.viewDisplay = false;
+    if (c.disabled) col.disabled = true;
+    if (c.addDisabled) col.addDisabled = true;
+    if (c.editDisabled) col.editDisabled = true;
+    if (c.viewDisabled) col.viewDisabled = true;
+    if (c.hide) col.hide = true;
+    // 表单
+    if (c.value) col.value = c.value;
+    // 校验规则：优先使用自定义规则代码，否则用 required 快捷生成
+    const rules = makeFn('form', c.rulesCode);
+    if (rules) {
+      col.rules = rules();
+    } else if (c.required) {
+      const isSelect = [
+        'select',
+        'radio',
+        'checkbox',
+        'cascader',
+        'tree',
+        'selectTree',
+        'date',
+        'datetime',
+        'daterange',
+        'datetimerange',
+        'time',
+        'timerange',
+        'upload',
+        'uploadFile',
+        'uploadImg'
+      ].includes(c.type);
+      col.rules = [
+        {
+          required: true,
+          message: `${isSelect ? '请选择' : '请输入'}${c.label}`,
+          trigger: isSelect ? 'change' : 'blur'
+        }
+      ];
+    }
+    if (c.span !== 12) col.span = c.span;
+    if (c.placeholder) col.placeholder = c.placeholder;
+    if (c.maxlength) col.maxlength = c.maxlength;
+    // 格式化（代码转函数）
+    const formatter = makeFn('row,column,cellValue,index', c.formatterCode);
+    if (formatter) col.formatter = formatter;
+    if (c.html) col.html = true;
+    const displayAs = makeFn('row,column,cellValue,index', c.displayAsCode);
+    if (displayAs) col.displayAs = displayAs;
+    // 字典
+    const dd = parseDicData(c.dicData);
+    if (dd) col.dicData = dd;
+    if (c.dicMethod) col.dicMethod = c.dicMethod;
+    if (c.dicUrl) col.dicUrl = c.dicUrl;
+    if (c.dicFlag) col.dicFlag = true;
+    if (c.filterable) col.filterable = true;
+    if (c.multiple) col.multiple = true;
+    if (c.allowCreate) col.allowCreate = true;
+    if (c.defaultFirstOption) col.defaultFirstOption = true;
+    if (c.checkStrictly) col.checkStrictly = true;
+    if (c.accordion) col.accordion = true;
+    if (c.expandTrigger) col.expandTrigger = c.expandTrigger;
+    if (!c.showAllLevels) col.showAllLevels = false;
+    if (c.separator !== '/') col.separator = c.separator;
+    if (c.clearable) col.clearable = true;
+    if (c.collapseTags) col.collapseTags = true;
+    if (!c.emitPath) col.emitPath = false;
+    // 字典高级（JSON 解析）
+    const props = parseJSON(c.dicProps);
+    if (props) col.props = props;
+    const dicQuery = parseJSON(c.dicQuery);
+    if (dicQuery) col.dicQuery = dicQuery;
+    const dicHeaders = parseJSON(c.dicHeaders);
+    if (dicHeaders) col.dicHeaders = dicHeaders;
+    const dicFormatter = makeFn('res', c.dicFormatterCode);
+    if (dicFormatter) col.dicFormatter = dicFormatter;
+    // 插槽（注意：Avue 官方属性为全小写 searchslot）
+    if (c.slot) col.slot = c.slot;
+    if (c.formslot) col.formslot = true;
+    if (c.searchSlot) col.searchslot = true;
+    // 数字
+    if (NUMBER_TYPES.includes(c.type)) {
+      if (c.min !== 0) col.min = c.min;
+      if (c.max !== 999) col.max = c.max;
+      if (c.step !== 1) col.step = c.step;
+      if (c.precision !== 0) col.precision = c.precision;
+      if (!c.controls) col.controls = false;
+      if (c.controlsPosition === 'right') col.controlsPosition = 'right';
+    }
+    // 日期
+    if (DATE_TYPES.includes(c.type)) {
+      if (c.format) col.format = c.format;
+      if (c.valueFormat) col.valueFormat = c.valueFormat;
+    }
+    // 开关
+    if (c.type === 'switch') {
+      if (c.activeText) col.activeText = c.activeText;
+      if (c.inactiveText) col.inactiveText = c.inactiveText;
+      if (c.activeValue !== 1) col.activeValue = c.activeValue;
+      if (c.inactiveValue !== 0) col.inactiveValue = c.inactiveValue;
+    }
+    // 上传
+    if (UPLOAD_TYPES.includes(c.type)) {
+      if (c.accept) col.accept = c.accept;
+      if (c.fileSize !== 10) col.fileSize = c.fileSize;
+      if (c.limit !== 3) col.limit = c.limit;
+      if (c.fileType) col.fileType = c.fileType;
+      if (c.action) col.action = c.action;
+      if (c.listType) col.listType = c.listType;
+      const headers = parseJSON(c.headers);
+      if (headers) col.headers = headers;
+      const uploadData = parseJSON(c.uploadData);
+      if (uploadData) col.data = uploadData;
+      // 上传高级（OSS 配置，JSON 解析）
+      const oss = parseJSON(c.oss);
+      if (oss) col.oss = oss;
+      const qiniu = parseJSON(c.qiniu);
+      if (qiniu) col.qiniu = qiniu;
+      const ali = parseJSON(c.ali);
+      if (ali) col.ali = ali;
+    }
+    // 文本域
+    if (c.type === 'textarea') {
+      if (c.minRows !== 2) col.minRows = c.minRows;
+      if (c.maxRows !== 4) col.maxRows = c.maxRows;
+    }
+    // 提示
+    if (c.tip) col.tip = c.tip;
+    if (c.tipPlacement !== 'top') col.tipPlacement = c.tipPlacement;
+    return col;
+  });
+
+  return opt;
+});
+
+/**
+ * 将 option 对象序列化为 JS 代码字符串
+ * 递归处理，函数类型直接输出函数体（不包裹引号），避免 JSON.stringify 丢失函数
+ * 同时过滤 undefined/null 值，保持输出干净
+ */
+function serializeOption(obj: Record<string, any>, indent = 0): string {
+  const pad = '  '.repeat(indent);
+  const entries = Object.entries(obj).filter(([, v]) => v !== undefined && v !== null);
+  if (entries.length === 0) return '{}';
+  const lines = entries.map(([key, val]) => {
+    const k = /^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(key) ? key : `"${key}"`;
+    if (typeof val === 'function') return `${pad}  ${k}: ${val.toString()}`;
+    if (Array.isArray(val)) return `${pad}  ${k}: ${JSON.stringify(val)}`;
+    if (typeof val === 'object') return `${pad}  ${k}: ${serializeOption(val, indent + 1)}`;
+    return `${pad}  ${k}: ${JSON.stringify(val)}`;
+  });
+  return `{\n${lines.join(',\n')}\n${pad}}`;
+}
+
+const generatedCode = computed(() => serializeOption(generatedOption.value));
+
+// ===================== 预览 =====================
+const previewData = ref([
+  { id: 1, name: '张三', account: 'zhangsan', role: 'admin', status: '0', createTime: '2026-01-01 10:00:00' },
+  { id: 2, name: '李四', account: 'lisi', role: 'user', status: '1', createTime: '2026-02-15 14:30:00' },
+  { id: 3, name: '王五', account: 'wangwu', role: 'user', status: '0', createTime: '2026-03-20 09:15:00' }
+]);
+
+const previewPage = ref({ currentPage: 1, pageSize: 10, total: 3 });
+const previewSearch = ref<Record<string, any>>({});
+
+function onPreviewLoad(pg: any) {
+  previewPage.value.currentPage = pg.currentPage;
+  previewPage.value.pageSize = pg.pageSize;
+}
+
+function onPreviewSave(row: any, done: () => void) {
+  const newId = Math.max(...previewData.value.map(d => d.id), 0) + 1;
+  previewData.value.unshift({ ...row, id: newId });
+  done();
+  previewPage.value.total = previewData.value.length;
+}
+
+function onPreviewUpdate(row: any, _i: number, done: () => void) {
+  const idx = previewData.value.findIndex(d => d.id === row.id);
+  if (idx !== -1) previewData.value[idx] = { ...row };
+  done();
+}
+
+function onPreviewDel(row: any) {
+  const idx = previewData.value.findIndex(d => d.id === row.id);
+  if (idx !== -1) {
+    previewData.value.splice(idx, 1);
+    previewPage.value.total = previewData.value.length;
+  }
+}
+
+function onPreviewSearch(form: any, done: () => void) {
+  previewSearch.value = form;
+  done();
+}
+
+// ===================== 导入/复制 =====================
+const importText = ref('');
+const showImport = ref(false);
+
+function doImport() {
+  try {
+    const opt = JSON.parse(importText.value);
+    if (opt.column && Array.isArray(opt.column)) {
+      columns.value = opt.column.map((c: any) => {
+        // Avue 的 data 属性在内部用 uploadData 存储，避免与 dicData 混淆
+        const { data: uploadData, ...rest } = c;
+        return {
+          ...createDefaultColumn(0),
+          ...rest,
+          uploadData: uploadData ? JSON.stringify(uploadData) : '',
+          dicData: Array.isArray(c.dicData) ? c.dicData.map((d: any) => `${d.label},${d.value}`).join('\n') : ''
+        };
+      });
+      const g = globalConfig.value;
+      Object.keys(opt).forEach(k => {
+        if (k !== 'column' && k in g) (g as any)[k] = opt[k];
+      });
+      showImport.value = false;
+      importText.value = '';
+      selectedIndex.value = 0;
+    }
+  } catch {
+    // ignore
+  }
+}
+
+const copied = ref(false);
+function copyCode() {
+  navigator.clipboard.writeText(generatedCode.value).then(() => {
+    copied.value = true;
+    setTimeout(() => {
+      copied.value = false;
+    }, 2000);
+  });
+}
+
+// ===================== 后端保存/加载 =====================
+const route = useRoute();
+const router = useRouter();
+
+/** 当前编辑的配置ID（新增时为 null） */
+const configId = ref<string | null>(null);
+/** 配置名称 */
+const saveName = ref('');
+/** 配置描述 */
+const saveDesc = ref('');
+/** 保存中 */
+const saving = ref(false);
+
+/** 保存配置到后端 */
+async function saveConfig() {
+  if (!saveName.value.trim()) {
+    message.error('请输入配置名称');
+    return;
+  }
+  saving.value = true;
+  try {
+    const optionJson = JSON.stringify(generatedOption.value);
+    if (configId.value) {
+      // 修改
+      const { error } = await fetchUpdateAvueConfig({
+        id: configId.value,
+        configName: saveName.value,
+        configDesc: saveDesc.value,
+        optionJson
+      });
+      if (error) {
+        message.error(error.message || '保存失败');
+        return;
+      }
+      message.success('保存成功');
+    } else {
+      // 新增
+      const { data, error } = await fetchCreateAvueConfig({
+        configName: saveName.value,
+        configDesc: saveDesc.value,
+        optionJson
+      });
+      if (error) {
+        message.error(error.message || '保存失败');
+        return;
+      }
+      // data 为字符串 ID（后端已转 String 避免精度丢失）
+      if (data) {
+        configId.value = data;
+        // 保存成功后更新 URL，使刷新页面时不丢失编辑状态
+        router.replace(`/avue-config/editor/${data}`);
+      }
+      message.success('保存成功');
+    }
+  } finally {
+    saving.value = false;
+  }
+}
+
+/** 从后端加载配置 */
+async function loadConfigFromBackend(id: string | number) {
+  const { data, error } = await fetchAvueConfigDetail(id);
+  if (error || !data) {
+    message.error(error?.message || '加载配置失败');
+    return;
+  }
+  configId.value = data.id;
+  saveName.value = data.configName || '';
+  saveDesc.value = data.configDesc || '';
+  // 解析 option JSON 并回填到配置器
+  try {
+    const opt = JSON.parse(data.optionJson);
+    applyOptionToConfig(opt);
+  } catch {
+    message.error('配置 JSON 解析失败');
+  }
+}
+
+/** 将后端 option JSON 回填到配置器的 globalConfig 和 columns */
+function applyOptionToConfig(opt: Record<string, any>) {
+  // 回填全局配置（仅覆盖存在的字段）
+  const g = globalConfig.value;
+  Object.keys(opt).forEach((key) => {
+    if (key === 'column') return;
+    if (key in g) {
+      (g as any)[key] = opt[key];
+    }
+  });
+  // 回填列配置
+  if (Array.isArray(opt.column)) {
+    columns.value = opt.column.map((c: any) => ({ ...createDefaultColumn(), ...c }));
+  }
+}
+
+// ===================== 标签页 =====================
+const globalTab = ref('基础');
+// 全局配置标签页 — 覆盖 Option 全部官方配置项
+const GLOBAL_TABS = [
+  '基础',
+  '表格外观',
+  '序号列',
+  '选择框',
+  '展开行',
+  '操作栏',
+  '功能按钮',
+  '排序合计',
+  '树形卡片',
+  '弹窗表单',
+  '搜索配置',
+  '全局对齐',
+  '默认排序',
+  '样式类名',
+  '回调方法',
+  '导出打印',
+  '按钮文案',
+  '全局字典'
+];
+const columnTab = ref('基础');
+// 列配置标签页 — 覆盖 Column 全部官方配置项
+const COLUMN_TABS = [
+  '基础',
+  '搜索',
+  '表单显隐',
+  '字典',
+  '数字日期',
+  '上传文本',
+  '提示',
+  '格式化',
+  '样式类名',
+  '插槽',
+  '高级',
+  '字典高级'
+];
+</script>
+
+<template>
+  <div v-if="ready" class="avue-config-root avue-crud-container">
+    <div class="cfg-header">
+      <h3>Avue CRUD 可视化配置器{{ configId ? ' (编辑中 #' + configId + ')' : '' }}</h3>
+      <span class="cfg-meta" v-if="saveName">
+        <strong>{{ saveName }}</strong>
+        <span v-if="saveDesc" style="margin-left:8px;color:#999">{{ saveDesc }}</span>
+      </span>
+      <div class="cfg-header-inputs">
+        <input v-model="saveName" type="text" placeholder="配置名称 *" style="width:160px" />
+        <input v-model="saveDesc" type="text" placeholder="配置描述" style="width:140px" />
+        <button class="cfg-btn cfg-btn-primary" :disabled="saving" @click="saveConfig">{{ saving ? '保存中...' : (configId ? '保存配置' : '保存到后端') }}</button>
+      </div>
+      <div class="cfg-header-actions">
+        <button class="cfg-btn" @click="showImport = true">导入 JSON</button>
+        <button class="cfg-btn" @click="copyCode">{{ copied ? '已复制!' : '复制 option 代码' }}</button>
+      </div>
+    </div>
+
+    <div class="cfg-body">
+      <!-- 左栏 -->
+      <div class="cfg-left">
+        <div class="panel">
+          <div class="panel-tabs">
+            <button
+              v-for="tab in GLOBAL_TABS"
+              :key="tab"
+              class="tab-btn"
+              :class="{ active: globalTab === tab }"
+              @click="globalTab = tab"
+            >
+              {{ tab }}
+            </button>
+          </div>
+          <div class="panel-body">
+            <!-- 基础 -->
+            <template v-if="globalTab === '基础'">
+              <div class="cfg-row">
+                <label>尺寸</label>
+                <select v-model="globalConfig.size">
+                  <option v-for="o in SIZE_OPTIONS" :key="o.value" :value="o.value">{{ o.label }}</option>
+                </select>
+              </div>
+              <div class="cfg-row">
+                <label>表格标题</label>
+                <input v-model="globalConfig.title" type="text" />
+              </div>
+            </template>
+            <!-- 表格外观 -->
+            <template v-else-if="globalTab === '表格外观'">
+              <div class="cfg-row">
+                <label>表格高度</label>
+                <input v-model="globalConfig.height" type="text" placeholder="如 auto 或 400" />
+              </div>
+              <div class="cfg-row">
+                <label>最大高度</label>
+                <input v-model.number="globalConfig.maxHeight" type="number" />
+              </div>
+              <div class="cfg-row">
+                <label>行数据 Key</label>
+                <input v-model="globalConfig.rowKey" type="text" />
+              </div>
+              <div class="cfg-row">
+                <label>空数据文本</label>
+                <input v-model="globalConfig.emptyText" type="text" />
+              </div>
+              <div class="cfg-row">
+                <label>高度补偿(calcHeight)</label>
+                <input v-model.number="globalConfig.calcHeight" type="number" />
+              </div>
+              <div class="cfg-checks">
+                <label>
+                  <input v-model="globalConfig.stripe" type="checkbox" />
+                  斑马纹
+                </label>
+                <label>
+                  <input v-model="globalConfig.border" type="checkbox" />
+                  纵向边框
+                </label>
+                <label>
+                  <input v-model="globalConfig.fit" type="checkbox" />
+                  列宽自撑开
+                </label>
+                <label>
+                  <input v-model="globalConfig.showHeader" type="checkbox" />
+                  显示表头
+                </label>
+                <label>
+                  <input v-model="globalConfig.header" type="checkbox" />
+                  隐藏头部操作
+                </label>
+                <label>
+                  <input v-model="globalConfig.highlightCurrentRow" type="checkbox" />
+                  高亮当前行
+                </label>
+                <label>
+                  <input v-model="globalConfig.showOverflowTooltip" type="checkbox" />
+                  内容过长提示
+                </label>
+                <label>
+                  <input v-model="globalConfig.virtualize" type="checkbox" />
+                  虚拟滚动
+                </label>
+              </div>
+            </template>
+            <!-- 序号列 -->
+            <template v-else-if="globalTab === '序号列'">
+              <div class="cfg-checks">
+                <label>
+                  <input v-model="globalConfig.index" type="checkbox" />
+                  显示序号列
+                </label>
+              </div>
+              <div class="cfg-row">
+                <label>序号列宽度</label>
+                <input v-model.number="globalConfig.indexWidth" type="number" />
+              </div>
+              <div class="cfg-row">
+                <label>序号列冻结</label>
+                <select v-model="globalConfig.indexFixed">
+                  <option :value="true">冻结</option>
+                  <option :value="false">不冻结</option>
+                </select>
+              </div>
+              <div class="cfg-row">
+                <label>序号列标题</label>
+                <input v-model="globalConfig.indexLabel" type="text" />
+              </div>
+            </template>
+            <!-- 选择框 -->
+            <template v-else-if="globalTab === '选择框'">
+              <div class="cfg-checks">
+                <label>
+                  <input v-model="globalConfig.selection" type="checkbox" />
+                  显示选择框
+                </label>
+              </div>
+              <div class="cfg-row">
+                <label>选择框宽度</label>
+                <input v-model.number="globalConfig.selectionWidth" type="number" />
+              </div>
+              <div class="cfg-row">
+                <label>选择框冻结</label>
+                <select v-model="globalConfig.selectionFixed">
+                  <option :value="true">冻结</option>
+                  <option :value="false">不冻结</option>
+                </select>
+              </div>
+              <div class="cfg-checks">
+                <label>
+                  <input v-model="globalConfig.reserveSelection" type="checkbox" />
+                  保留选中
+                </label>
+              </div>
+            </template>
+            <!-- 展开行 -->
+            <template v-else-if="globalTab === '展开行'">
+              <div class="cfg-checks">
+                <label>
+                  <input v-model="globalConfig.expand" type="checkbox" />
+                  展开行
+                </label>
+              </div>
+              <div class="cfg-row">
+                <label>展开列宽度</label>
+                <input v-model.number="globalConfig.expandWidth" type="number" />
+              </div>
+              <div class="cfg-row">
+                <label>展开列冻结</label>
+                <select v-model="globalConfig.expandFixed">
+                  <option :value="true">冻结</option>
+                  <option :value="false">不冻结</option>
+                </select>
+              </div>
+              <div class="cfg-checks">
+                <label>
+                  <input v-model="globalConfig.defaultExpandAll" type="checkbox" />
+                  默认全展开
+                </label>
+              </div>
+            </template>
+            <!-- 操作栏 -->
+            <template v-else-if="globalTab === '操作栏'">
+              <div class="cfg-checks">
+                <label>
+                  <input v-model="globalConfig.menu" type="checkbox" />
+                  显示操作栏
+                </label>
+              </div>
+              <div class="cfg-row">
+                <label>操作栏宽度</label>
+                <input v-model.number="globalConfig.menuWidth" type="number" />
+              </div>
+              <div class="cfg-row">
+                <label>操作栏标题</label>
+                <input v-model="globalConfig.menuTitle" type="text" />
+              </div>
+              <div class="cfg-row">
+                <label>操作列冻结</label>
+                <select v-model="globalConfig.menuFixed">
+                  <option :value="false">不冻结</option>
+                  <option :value="true">冻结</option>
+                  <option value="left">左冻结</option>
+                  <option value="right">右冻结</option>
+                </select>
+              </div>
+              <div class="cfg-row">
+                <label>按钮样式</label>
+                <select v-model="globalConfig.menuType">
+                  <option v-for="o in MENU_TYPE_OPTIONS" :key="o.value" :value="o.value">{{ o.label }}</option>
+                </select>
+              </div>
+              <div class="cfg-row">
+                <label>按钮对齐</label>
+                <select v-model="globalConfig.menuAlign">
+                  <option v-for="o in ALIGN_OPTIONS" :key="o.value" :value="o.value">{{ o.label }}</option>
+                </select>
+              </div>
+              <div class="cfg-row">
+                <label>表头对齐</label>
+                <select v-model="globalConfig.menuHeaderAlign">
+                  <option v-for="o in ALIGN_OPTIONS" :key="o.value" :value="o.value">{{ o.label }}</option>
+                </select>
+              </div>
+            </template>
+            <!-- 功能按钮 -->
+            <template v-else-if="globalTab === '功能按钮'">
+              <div class="cfg-row">
+                <label>新增按钮文案</label>
+                <input v-model="globalConfig.addBtnText" type="text" />
+              </div>
+              <div class="cfg-row">
+                <label>编辑按钮文案</label>
+                <input v-model="globalConfig.editBtnText" type="text" />
+              </div>
+              <div class="cfg-row">
+                <label>删除按钮文案</label>
+                <input v-model="globalConfig.delBtnText" type="text" />
+              </div>
+              <div class="cfg-row">
+                <label>查看按钮文案</label>
+                <input v-model="globalConfig.viewBtnText" type="text" />
+              </div>
+              <div class="cfg-row">
+                <label>新增按钮图标</label>
+                <input v-model="globalConfig.addBtnIcon" type="text" placeholder="如 el-icon-plus" />
+              </div>
+              <div class="cfg-row">
+                <label>编辑按钮图标</label>
+                <input v-model="globalConfig.editBtnIcon" type="text" placeholder="如 el-icon-edit" />
+              </div>
+              <div class="cfg-row">
+                <label>删除按钮图标</label>
+                <input v-model="globalConfig.delBtnIcon" type="text" placeholder="如 el-icon-delete" />
+              </div>
+              <div class="cfg-row">
+                <label>查看按钮图标</label>
+                <input v-model="globalConfig.viewBtnIcon" type="text" placeholder="如 el-icon-view" />
+              </div>
+              <div class="cfg-row">
+                <label>搜索按钮文案</label>
+                <input v-model="globalConfig.searchBtnText" type="text" />
+              </div>
+              <div class="cfg-row">
+                <label>清空按钮文案</label>
+                <input v-model="globalConfig.emptyBtnText" type="text" />
+              </div>
+              <div class="cfg-row">
+                <label>弹窗确定文案</label>
+                <input v-model="globalConfig.submitText" type="text" />
+              </div>
+              <div class="cfg-checks">
+                <label>
+                  <input v-model="globalConfig.addBtn" type="checkbox" />
+                  新增
+                </label>
+                <label>
+                  <input v-model="globalConfig.editBtn" type="checkbox" />
+                  编辑
+                </label>
+                <label>
+                  <input v-model="globalConfig.delBtn" type="checkbox" />
+                  删除
+                </label>
+                <label>
+                  <input v-model="globalConfig.viewBtn" type="checkbox" />
+                  查看
+                </label>
+                <label>
+                  <input v-model="globalConfig.updateBtn" type="checkbox" />
+                  弹窗修改
+                </label>
+                <label>
+                  <input v-model="globalConfig.saveBtn" type="checkbox" />
+                  弹窗保存
+                </label>
+                <label>
+                  <input v-model="globalConfig.cancelBtn" type="checkbox" />
+                  弹窗取消
+                </label>
+                <label>
+                  <input v-model="globalConfig.searchBtn" type="checkbox" />
+                  搜索
+                </label>
+                <label>
+                  <input v-model="globalConfig.refreshBtn" type="checkbox" />
+                  刷新
+                </label>
+                <label>
+                  <input v-model="globalConfig.columnBtn" type="checkbox" />
+                  列显隐
+                </label>
+                <label>
+                  <input v-model="globalConfig.filterBtn" type="checkbox" />
+                  过滤
+                </label>
+                <label>
+                  <input v-model="globalConfig.gridBtn" type="checkbox" />
+                  卡片切换
+                </label>
+                <label>
+                  <input v-model="globalConfig.dateBtn" type="checkbox" />
+                  日期
+                </label>
+                <label>
+                  <input v-model="globalConfig.addRowBtn" type="checkbox" />
+                  行新增
+                </label>
+                <label>
+                  <input v-model="globalConfig.showColumnBtn" type="checkbox" />
+                  列状态保存
+                </label>
+                <label>
+                  <input v-model="globalConfig.emptyBtn" type="checkbox" />
+                  清空
+                </label>
+              </div>
+            </template>
+            <!-- 排序合计 -->
+            <template v-else-if="globalTab === '排序合计'">
+              <div class="cfg-checks">
+                <label>
+                  <input v-model="globalConfig.showSummary" type="checkbox" />
+                  表尾合计行
+                </label>
+                <label>
+                  <input v-model="globalConfig.sortable" type="checkbox" />
+                  全局列排序
+                </label>
+                <label>
+                  <input v-model="globalConfig.columnSort" type="checkbox" />
+                  列拖拽排序
+                </label>
+                <label>
+                  <input v-model="globalConfig.columnState" type="checkbox" />
+                  列状态持久化
+                </label>
+              </div>
+              <div class="cfg-row">
+                <label>列状态 Key</label>
+                <input v-model="globalConfig.columnStateKey" type="text" placeholder="如 avue_column_state" />
+              </div>
+            </template>
+            <!-- 树形卡片 -->
+            <template v-else-if="globalTab === '树形卡片'">
+              <div class="cfg-row">
+                <label>卡片栅格</label>
+                <input v-model.number="globalConfig.gridSpan" type="number" />
+              </div>
+              <div class="cfg-checks">
+                <label>
+                  <input v-model="globalConfig.lazy" type="checkbox" />
+                  懒加载子节点
+                </label>
+                <label>
+                  <input v-model="globalConfig.grid" type="checkbox" />
+                  卡片模式
+                </label>
+              </div>
+              <div class="cfg-row">
+                <label>父级节点 Key</label>
+                <input v-model="globalConfig.rowParentKey" type="text" placeholder="如 parentId" />
+              </div>
+              <div class="cfg-row">
+                <label>卡片高度</label>
+                <input v-model.number="globalConfig.gridHeight" type="number" placeholder="0 为自适应" />
+              </div>
+              <div class="cfg-row">
+                <label>卡片背景</label>
+                <input v-model="globalConfig.gridBackground" type="text" placeholder="如 #f5f5f5" />
+              </div>
+            </template>
+            <!-- 弹窗表单 -->
+            <template v-else-if="globalTab === '弹窗表单'">
+              <div class="cfg-row">
+                <label>弹窗类型</label>
+                <select v-model="globalConfig.dialogType">
+                  <option v-for="o in DIALOG_TYPE_OPTIONS" :key="o.value" :value="o.value">{{ o.label }}</option>
+                </select>
+              </div>
+              <div class="cfg-row">
+                <label>弹窗宽度</label>
+                <input v-model="globalConfig.dialogWidth" type="text" placeholder="如 50%" />
+              </div>
+              <div class="cfg-row">
+                <label>弹窗顶部距离</label>
+                <input v-model="globalConfig.dialogTop" type="text" />
+              </div>
+              <div class="cfg-row">
+                <label>表单宽度</label>
+                <input v-model="globalConfig.formWidth" type="text" placeholder="如 600px" />
+              </div>
+              <div class="cfg-row">
+                <label>标签宽度</label>
+                <input v-model.number="globalConfig.labelWidth" type="number" />
+              </div>
+              <div class="cfg-row">
+                <label>标签位置</label>
+                <select v-model="globalConfig.labelPosition">
+                  <option v-for="o in LABEL_POSITION_OPTIONS" :key="o.value" :value="o.value">{{ o.label }}</option>
+                </select>
+              </div>
+              <div class="cfg-row">
+                <label>表单项间距</label>
+                <input v-model.number="globalConfig.gutter" type="number" />
+              </div>
+              <div class="cfg-row">
+                <label>按钮位置</label>
+                <select v-model="globalConfig.menuPosition">
+                  <option value="left">左对齐</option>
+                  <option value="center">居中</option>
+                  <option value="right">右对齐</option>
+                </select>
+              </div>
+              <div class="cfg-checks">
+                <label>
+                  <input v-model="globalConfig.dialogDrag" type="checkbox" />
+                  弹窗可拖拽
+                </label>
+                <label>
+                  <input v-model="globalConfig.dialogClickModal" type="checkbox" />
+                  点击遮罩关闭
+                </label>
+                <label>
+                  <input v-model="globalConfig.dialogFullscreen" type="checkbox" />
+                  弹窗全屏
+                </label>
+              </div>
+            </template>
+            <!-- 搜索配置 -->
+            <template v-else-if="globalTab === '搜索配置'">
+              <div class="cfg-row">
+                <label>搜索项栅列</label>
+                <input v-model.number="globalConfig.searchSpan" type="number" />
+              </div>
+              <div class="cfg-row">
+                <label>搜索项间距</label>
+                <input v-model.number="globalConfig.searchGutter" type="number" />
+              </div>
+              <div class="cfg-row">
+                <label>搜索标签宽度</label>
+                <input v-model.number="globalConfig.searchLabelWidth" type="number" />
+              </div>
+              <div class="cfg-checks">
+                <label>
+                  <input v-model="globalConfig.searchIcon" type="checkbox" />
+                  搜索图标
+                </label>
+              </div>
+            </template>
+
+            <!-- ===== 全局对齐：统一设置列内容和表头对齐方式 ===== -->
+            <template v-else-if="globalTab === '全局对齐'">
+              <div class="cfg-row">
+                <label>全局列对齐 (align)</label>
+                <select v-model="globalConfig.align">
+                  <option value="">默认</option>
+                  <option v-for="o in ALIGN_OPTIONS" :key="o.value" :value="o.value">{{ o.label }}</option>
+                </select>
+              </div>
+              <div class="cfg-row">
+                <label>全局表头对齐 (headerAlign)</label>
+                <select v-model="globalConfig.headerAlign">
+                  <option value="">默认</option>
+                  <option v-for="o in ALIGN_OPTIONS" :key="o.value" :value="o.value">{{ o.label }}</option>
+                </select>
+              </div>
+            </template>
+
+            <!-- ===== 默认排序：表格加载时的默认排序列与方向 ===== -->
+            <template v-else-if="globalTab === '默认排序'">
+              <div class="cfg-row">
+                <label>排序列名 (defaultSort.prop)</label>
+                <input v-model="globalConfig.defaultSortProp" type="text" placeholder="如 createTime" />
+              </div>
+              <div class="cfg-row">
+                <label>排序方向 (defaultSort.order)</label>
+                <select v-model="globalConfig.defaultSortOrder">
+                  <option value="ascending">升序</option>
+                  <option value="descending">降序</option>
+                </select>
+              </div>
+            </template>
+
+            <!-- ===== 样式类名：通过代码自定义行/单元格样式 ===== -->
+            <template v-else-if="globalTab === '样式类名'">
+              <div class="cfg-row">
+                <label>行类名函数 (rowClassName)</label>
+                <textarea
+                  v-model.lazy="globalConfig.rowClassNameCode"
+                  rows="3"
+                  placeholder="return rowIndex % 2 === 0 ? 'row-even' : 'row-odd';"
+                ></textarea>
+              </div>
+              <div class="cfg-row">
+                <label>单元格类名函数 (cellClassName)</label>
+                <textarea
+                  v-model.lazy="globalConfig.cellClassNameCode"
+                  rows="3"
+                  placeholder="return column.property === 'status' ? 'cell-status' : '';"
+                ></textarea>
+              </div>
+              <div class="cfg-row">
+                <label>表头行类名 (headerRowClassName)</label>
+                <input v-model="globalConfig.headerRowClassName" type="text" />
+              </div>
+            </template>
+
+            <!-- ===== 回调方法：弹窗打开/关闭前、合并行/列、合计行计算 ===== -->
+            <template v-else-if="globalTab === '回调方法'">
+              <div class="cfg-row">
+                <label>弹窗打开前 (beforeOpen)</label>
+                <textarea
+                  v-model.lazy="globalConfig.beforeOpenCode"
+                  rows="3"
+                  placeholder="done(); // 调用 done() 继续打开弹窗"
+                ></textarea>
+              </div>
+              <div class="cfg-row">
+                <label>弹窗关闭前 (beforeClose)</label>
+                <textarea
+                  v-model.lazy="globalConfig.beforeCloseCode"
+                  rows="3"
+                  placeholder="done(); // 调用 done() 继续关闭弹窗"
+                ></textarea>
+              </div>
+              <div class="cfg-row">
+                <label>合并行/列方法 (spanMethod)</label>
+                <textarea
+                  v-model.lazy="globalConfig.spanMethodCode"
+                  rows="3"
+                  placeholder="const { rowIndex, columnIndex } = param;"
+                ></textarea>
+              </div>
+              <div class="cfg-row">
+                <label>合计行计算 (summaryMethod)</label>
+                <textarea
+                  v-model.lazy="globalConfig.summaryMethodCode"
+                  rows="3"
+                  placeholder="const { columns, data } = param;"
+                ></textarea>
+              </div>
+            </template>
+
+            <!-- ===== 导出打印：打印按钮、Excel 导出、水印配置 ===== -->
+            <template v-else-if="globalTab === '导出打印'">
+              <div class="cfg-checks">
+                <label>
+                  <input v-model="globalConfig.printBtn" type="checkbox" />
+                  打印按钮
+                </label>
+                <label>
+                  <input v-model="globalConfig.excelBtn" type="checkbox" />
+                  Excel 导出按钮
+                </label>
+              </div>
+              <div class="cfg-row">
+                <label>水印文字 (canvasOption.text)</label>
+                <input v-model="globalConfig.canvasText" type="text" />
+              </div>
+              <div class="cfg-row">
+                <label>水印透明度 (0-1)</label>
+                <input v-model.number="globalConfig.canvasOpacity" type="number" step="0.1" min="0" max="1" />
+              </div>
+            </template>
+
+            <!-- ===== 按钮文案：弹窗保存/修改/取消按钮的自定义文字 ===== -->
+            <template v-else-if="globalTab === '按钮文案'">
+              <div class="cfg-row">
+                <label>保存按钮文案 (saveBtnText)</label>
+                <input v-model="globalConfig.saveBtnText" type="text" />
+              </div>
+              <div class="cfg-row">
+                <label>修改按钮文案 (updateBtnText)</label>
+                <input v-model="globalConfig.updateBtnText" type="text" />
+              </div>
+              <div class="cfg-row">
+                <label>取消按钮文案 (cancelBtnText)</label>
+                <input v-model="globalConfig.cancelBtnText" type="text" />
+              </div>
+            </template>
+
+            <!-- ===== 全局字典：配置全局通用字典数据 ===== -->
+            <template v-else-if="globalTab === '全局字典'">
+              <div class="cfg-row">
+                <label>全局字典数据 (JSON 格式)</label>
+                <textarea
+                  v-model="globalConfig.globalDicData"
+                  rows="8"
+                  placeholder='{"sex": [{"label":"男","value":0},{"label":"女","value":1}]}'
+                ></textarea>
+              </div>
+            </template>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">
+            <span>列配置</span>
+            <button class="cfg-btn cfg-btn-sm cfg-btn-primary" @click="addColumn">+ 添加列</button>
+          </div>
+          <div class="column-list">
+            <div
+              v-for="(col, idx) in columns"
+              :key="idx"
+              class="column-item"
+              :class="{ active: selectedIndex === idx }"
+              @click="selectedIndex = idx"
+            >
+              <span class="col-idx">{{ idx + 1 }}</span>
+              <span class="col-label">{{ col.label }}</span>
+              <span class="col-type">{{ COLUMN_TYPES.find(t => t.value === col.type)?.label || col.type }}</span>
+              <span class="col-actions">
+                <button class="cfg-btn cfg-btn-sm" :disabled="idx === 0" @click.stop="moveColumn(idx, -1)">↑</button>
+                <button
+                  class="cfg-btn cfg-btn-sm"
+                  :disabled="idx === columns.length - 1"
+                  @click.stop="moveColumn(idx, 1)"
+                >
+                  ↓
+                </button>
+                <button class="cfg-btn cfg-btn-sm cfg-btn-danger" @click.stop="removeColumn(idx)">×</button>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 中栏：列详情 -->
+      <div class="cfg-center">
+        <div class="panel">
+          <div class="panel-title">列详情 - {{ columns[selectedIndex]?.label || '无' }}</div>
+          <div v-if="columns[selectedIndex]" class="panel-body">
+            <div class="panel-tabs">
+              <button
+                v-for="tab in COLUMN_TABS"
+                :key="tab"
+                class="tab-btn"
+                :class="{ active: columnTab === tab }"
+                @click="columnTab = tab"
+              >
+                {{ tab }}
+              </button>
+            </div>
+
+            <!-- 基础 -->
+            <template v-if="columnTab === '基础'">
+              <div class="cfg-row">
+                <label>列标题 (label)</label>
+                <input v-model="columns[selectedIndex].label" type="text" />
+              </div>
+              <div class="cfg-row">
+                <label>字段名 (prop)</label>
+                <input v-model="columns[selectedIndex].prop" type="text" />
+              </div>
+              <div class="cfg-row">
+                <label>类型 (type)</label>
+                <select v-model="columns[selectedIndex].type">
+                  <option v-for="o in COLUMN_TYPES" :key="o.value" :value="o.value">{{ o.label }}</option>
+                </select>
+              </div>
+              <div class="cfg-row">
+                <label>列宽 (width)</label>
+                <input v-model="columns[selectedIndex].width" type="text" placeholder="如 180" />
+              </div>
+              <div class="cfg-row">
+                <label>最小宽度 (minWidth)</label>
+                <input v-model="columns[selectedIndex].minWidth" type="text" />
+              </div>
+              <div class="cfg-row">
+                <label>列冻结 (fixed)</label>
+                <select v-model="columns[selectedIndex].fixed">
+                  <option v-for="o in FIXED_OPTIONS" :key="String(o.value)" :value="o.value">{{ o.label }}</option>
+                </select>
+              </div>
+              <div class="cfg-row">
+                <label>对齐 (align)</label>
+                <select v-model="columns[selectedIndex].align">
+                  <option v-for="o in ALIGN_OPTIONS" :key="o.value" :value="o.value">{{ o.label }}</option>
+                </select>
+              </div>
+              <div class="cfg-row">
+                <label>表头对齐</label>
+                <select v-model="columns[selectedIndex].headerAlign">
+                  <option value="">默认</option>
+                  <option v-for="o in ALIGN_OPTIONS" :key="o.value" :value="o.value">{{ o.label }}</option>
+                </select>
+              </div>
+              <div class="cfg-row">
+                <label>表单跨度 (span)</label>
+                <input v-model.number="columns[selectedIndex].span" type="number" min="1" max="24" />
+              </div>
+              <div class="cfg-row">
+                <label>默认值 (value)</label>
+                <input v-model="columns[selectedIndex].value" type="text" />
+              </div>
+              <div class="cfg-row">
+                <label>占位文本</label>
+                <input v-model="columns[selectedIndex].placeholder" type="text" />
+              </div>
+              <div class="cfg-row">
+                <label>起始占位符</label>
+                <input v-model="columns[selectedIndex].startPlaceholder" type="text" placeholder="范围选择时" />
+              </div>
+              <div class="cfg-row">
+                <label>结束占位符</label>
+                <input v-model="columns[selectedIndex].endPlaceholder" type="text" placeholder="范围选择时" />
+              </div>
+              <div class="cfg-row">
+                <label>最大输入长度</label>
+                <input v-model.number="columns[selectedIndex].maxlength" type="number" />
+              </div>
+              <div class="cfg-checks">
+                <label>
+                  <input v-model="columns[selectedIndex].resizable" type="checkbox" />
+                  可拖动宽度
+                </label>
+                <div class="cfg-row cfg-mt">
+                  <label>排序 (sortable)</label>
+                  <select v-model="columns[selectedIndex].sortable">
+                    <option v-for="o in SORTABLE_OPTIONS" :key="String(o.value)" :value="o.value">{{ o.label }}</option>
+                  </select>
+                </div>
+                <label>
+                  <input v-model="columns[selectedIndex].overHidden" type="checkbox" />
+                  超长提示
+                </label>
+                <label>
+                  <input v-model="columns[selectedIndex].ellipsis" type="checkbox" />
+                  超长省略号
+                </label>
+                <label>
+                  <input v-model="columns[selectedIndex].required" type="checkbox" />
+                  必填
+                </label>
+                <label>
+                  <input v-model="columns[selectedIndex].hide" type="checkbox" />
+                  表格隐藏
+                </label>
+              </div>
+            </template>
+
+            <!-- 搜索 -->
+            <template v-if="columnTab === '搜索'">
+              <div class="cfg-checks">
+                <label>
+                  <input v-model="columns[selectedIndex].search" type="checkbox" />
+                  是否为搜索项
+                </label>
+              </div>
+              <div class="cfg-row">
+                <label>搜索初始值</label>
+                <input v-model="columns[selectedIndex].searchValue" type="text" />
+              </div>
+              <div class="cfg-row">
+                <label>搜索占位文本</label>
+                <input v-model="columns[selectedIndex].searchPlaceholder" type="text" />
+              </div>
+              <div class="cfg-row">
+                <label>搜索项栅列</label>
+                <input v-model.number="columns[selectedIndex].searchSpan" type="number" />
+              </div>
+              <div class="cfg-row">
+                <label>搜索标签宽度</label>
+                <input v-model.number="columns[selectedIndex].searchLabelWidth" type="number" />
+              </div>
+              <div class="cfg-row">
+                <label>搜索标签位置</label>
+                <select v-model="columns[selectedIndex].searchLabelPosition">
+                  <option value="">默认</option>
+                  <option v-for="o in LABEL_POSITION_OPTIONS" :key="o.value" :value="o.value">{{ o.label }}</option>
+                </select>
+              </div>
+              <div class="cfg-checks">
+                <label>
+                  <input v-model="columns[selectedIndex].searchRange" type="checkbox" />
+                  范围搜索
+                </label>
+                <label>
+                  <input v-model="columns[selectedIndex].searchClearable" type="checkbox" />
+                  可清除
+                </label>
+                <label>
+                  <input v-model="columns[selectedIndex].searchMultiple" type="checkbox" />
+                  多选
+                </label>
+                <label>
+                  <input v-model="columns[selectedIndex].searchTags" type="checkbox" />
+                  标签模式
+                </label>
+              </div>
+              <!-- 搜索排序：控制搜索项在搜索栏中的排列顺序 -->
+              <div class="cfg-row">
+                <label>搜索排序 (searchOrder)</label>
+                <input v-model.number="columns[selectedIndex].searchOrder" type="number" />
+              </div>
+              <!-- 搜索类型：覆盖搜索时的组件类型，如 select 改为 input -->
+              <div class="cfg-row">
+                <label>搜索类型 (searchType)</label>
+                <select v-model="columns[selectedIndex].searchType">
+                  <option value="">默认</option>
+                  <option v-for="o in SEARCH_TYPE_OPTIONS" :key="o.value" :value="o.value">{{ o.label }}</option>
+                </select>
+              </div>
+            </template>
+
+            <!-- 表单显隐 -->
+            <template v-if="columnTab === '表单显隐'">
+              <div class="cfg-checks">
+                <label>
+                  <input v-model="columns[selectedIndex].display" type="checkbox" />
+                  弹窗显示
+                </label>
+                <label>
+                  <input v-model="columns[selectedIndex].addDisplay" type="checkbox" />
+                  新增时显示
+                </label>
+                <label>
+                  <input v-model="columns[selectedIndex].editDisplay" type="checkbox" />
+                  编辑时显示
+                </label>
+                <label>
+                  <input v-model="columns[selectedIndex].viewDisplay" type="checkbox" />
+                  查看时显示
+                </label>
+                <label>
+                  <input v-model="columns[selectedIndex].disabled" type="checkbox" />
+                  禁用
+                </label>
+                <label>
+                  <input v-model="columns[selectedIndex].addDisabled" type="checkbox" />
+                  新增时禁用
+                </label>
+                <label>
+                  <input v-model="columns[selectedIndex].editDisabled" type="checkbox" />
+                  编辑时禁用
+                </label>
+                <label>
+                  <input v-model="columns[selectedIndex].viewDisabled" type="checkbox" />
+                  查看时禁用
+                </label>
+              </div>
+            </template>
+
+            <!-- 字典 -->
+            <template v-if="columnTab === '字典'">
+              <div class="cfg-row">
+                <label>字典数据 (每行一个，格式: 标签,值)</label>
+                <textarea
+                  v-model="columns[selectedIndex].dicData"
+                  rows="5"
+                  placeholder="管理员,admin&#10;普通用户,user"
+                ></textarea>
+              </div>
+              <div class="cfg-row">
+                <label>字典请求方式</label>
+                <select v-model="columns[selectedIndex].dicMethod">
+                  <option value="">不请求</option>
+                  <option value="get">GET</option>
+                  <option value="post">POST</option>
+                </select>
+              </div>
+              <div class="cfg-row">
+                <label>字典接口 URL</label>
+                <input v-model="columns[selectedIndex].dicUrl" type="text" />
+              </div>
+              <div class="cfg-checks">
+                <label>
+                  <input v-model="columns[selectedIndex].dicFlag" type="checkbox" />
+                  打开表单时重新请求
+                </label>
+                <label>
+                  <input v-model="columns[selectedIndex].filterable" type="checkbox" />
+                  可筛选
+                </label>
+                <label>
+                  <input v-model="columns[selectedIndex].multiple" type="checkbox" />
+                  多选
+                </label>
+                <label>
+                  <input v-model="columns[selectedIndex].allowCreate" type="checkbox" />
+                  允许创建
+                </label>
+                <label>
+                  <input v-model="columns[selectedIndex].defaultFirstOption" type="checkbox" />
+                  首选项默认选中
+                </label>
+                <label>
+                  <input v-model="columns[selectedIndex].checkStrictly" type="checkbox" />
+                  父子不关联
+                </label>
+                <label>
+                  <input v-model="columns[selectedIndex].accordion" type="checkbox" />
+                  手风琴模式
+                </label>
+                <label>
+                  <input v-model="columns[selectedIndex].showAllLevels" type="checkbox" />
+                  显示全部级别
+                </label>
+              </div>
+              <div class="cfg-row">
+                <label>展开触发方式</label>
+                <select v-model="columns[selectedIndex].expandTrigger">
+                  <option value="">默认</option>
+                  <option value="hover">悬停</option>
+                  <option value="click">点击</option>
+                </select>
+              </div>
+              <div class="cfg-row">
+                <label>分隔符</label>
+                <input v-model="columns[selectedIndex].separator" type="text" />
+              </div>
+              <!-- 以下为选择类组件通用属性 -->
+              <div class="cfg-checks">
+                <label>
+                  <input v-model="columns[selectedIndex].clearable" type="checkbox" />
+                  可清空
+                </label>
+                <label>
+                  <input v-model="columns[selectedIndex].collapseTags" type="checkbox" />
+                  折叠标签
+                </label>
+                <label>
+                  <input v-model="columns[selectedIndex].emitPath" type="checkbox" />
+                  返回完整路径(级联)
+                </label>
+              </div>
+            </template>
+
+            <!-- 数字日期 -->
+            <template v-if="columnTab === '数字日期'">
+              <template v-if="NUMBER_TYPES.includes(columns[selectedIndex].type)">
+                <div class="cfg-row">
+                  <label>最小值</label>
+                  <input v-model.number="columns[selectedIndex].min" type="number" />
+                </div>
+                <div class="cfg-row">
+                  <label>最大值</label>
+                  <input v-model.number="columns[selectedIndex].max" type="number" />
+                </div>
+                <div class="cfg-row">
+                  <label>步长</label>
+                  <input v-model.number="columns[selectedIndex].step" type="number" />
+                </div>
+                <div class="cfg-row">
+                  <label>精度</label>
+                  <input v-model.number="columns[selectedIndex].precision" type="number" />
+                </div>
+                <div class="cfg-checks">
+                  <label>
+                    <input v-model="columns[selectedIndex].controls" type="checkbox" />
+                    显示控制按钮
+                  </label>
+                </div>
+                <!-- 控制按钮位置：right 为只在右侧显示，默认两侧 -->
+                <div class="cfg-row">
+                  <label>控制按钮位置</label>
+                  <select v-model="columns[selectedIndex].controlsPosition">
+                    <option value="">两侧(默认)</option>
+                    <option v-for="o in CONTROLS_POSITION_OPTIONS" :key="o.value" :value="o.value">
+                      {{ o.label }}
+                    </option>
+                  </select>
+                </div>
+              </template>
+              <template v-if="DATE_TYPES.includes(columns[selectedIndex].type)">
+                <div class="cfg-row">
+                  <label>显示格式 (format)</label>
+                  <input v-model="columns[selectedIndex].format" type="text" placeholder="如 yyyy-MM-dd" />
+                </div>
+                <div class="cfg-row">
+                  <label>值格式 (valueFormat)</label>
+                  <input v-model="columns[selectedIndex].valueFormat" type="text" placeholder="如 yyyy-MM-dd" />
+                </div>
+              </template>
+              <template v-if="columns[selectedIndex].type === 'switch'">
+                <div class="cfg-row">
+                  <label>开启文字</label>
+                  <input v-model="columns[selectedIndex].activeText" type="text" />
+                </div>
+                <div class="cfg-row">
+                  <label>关闭文字</label>
+                  <input v-model="columns[selectedIndex].inactiveText" type="text" />
+                </div>
+                <div class="cfg-row">
+                  <label>开启值</label>
+                  <input v-model.number="columns[selectedIndex].activeValue" type="number" />
+                </div>
+                <div class="cfg-row">
+                  <label>关闭值</label>
+                  <input v-model.number="columns[selectedIndex].inactiveValue" type="number" />
+                </div>
+              </template>
+              <p
+                v-if="
+                  !NUMBER_TYPES.includes(columns[selectedIndex].type) &&
+                  !DATE_TYPES.includes(columns[selectedIndex].type) &&
+                  columns[selectedIndex].type !== 'switch'
+                "
+                class="empty-tip"
+              >
+                当前列类型无数字/日期配置项
+              </p>
+            </template>
+
+            <!-- 上传文本 -->
+            <template v-if="columnTab === '上传文本'">
+              <template v-if="UPLOAD_TYPES.includes(columns[selectedIndex].type)">
+                <div class="cfg-row">
+                  <label>接受的文件类型</label>
+                  <input v-model="columns[selectedIndex].accept" type="text" placeholder="如 image/png" />
+                </div>
+                <div class="cfg-row">
+                  <label>文件大小限制(MB)</label>
+                  <input v-model.number="columns[selectedIndex].fileSize" type="number" />
+                </div>
+                <div class="cfg-row">
+                  <label>上传数量限制</label>
+                  <input v-model.number="columns[selectedIndex].limit" type="number" />
+                </div>
+                <div class="cfg-row">
+                  <label>文件类型限制</label>
+                  <input v-model="columns[selectedIndex].fileType" type="text" placeholder="如 png,jpg" />
+                </div>
+                <div class="cfg-row">
+                  <label>上传地址</label>
+                  <input v-model="columns[selectedIndex].action" type="text" />
+                </div>
+                <div class="cfg-row">
+                  <label>列表展示类型</label>
+                  <select v-model="columns[selectedIndex].listType">
+                    <option value="">默认</option>
+                    <option value="picture-card">卡片图片</option>
+                    <option value="picture">图片列表</option>
+                    <option value="text">文件列表</option>
+                  </select>
+                </div>
+                <div class="cfg-row">
+                  <label>上传请求头 (headers, JSON)</label>
+                  <textarea
+                    v-model="columns[selectedIndex].headers"
+                    rows="2"
+                    placeholder='{"Authorization":"Bearer xxx"}'
+                  ></textarea>
+                </div>
+                <div class="cfg-row">
+                  <label>上传附加数据 (data, JSON)</label>
+                  <textarea
+                    v-model="columns[selectedIndex].uploadData"
+                    rows="2"
+                    placeholder='{"key":"value"}'
+                  ></textarea>
+                </div>
+                <!-- OSS 配置：阿里云/七牛云/自建 OSS，JSON 格式 -->
+                <div class="cfg-row">
+                  <label>OSS 配置 (oss, JSON)</label>
+                  <textarea
+                    v-model="columns[selectedIndex].oss"
+                    rows="3"
+                    placeholder='{"region":"oss-cn-hangzhou","bucket":"xxx"}'
+                  ></textarea>
+                </div>
+                <div class="cfg-row">
+                  <label>七牛云配置 (qiniu, JSON)</label>
+                  <textarea
+                    v-model="columns[selectedIndex].qiniu"
+                    rows="3"
+                    placeholder='{"AK":"xxx","SK":"xxx","bucket":"xxx"}'
+                  ></textarea>
+                </div>
+                <div class="cfg-row">
+                  <label>阿里云配置 (ali, JSON)</label>
+                  <textarea
+                    v-model="columns[selectedIndex].ali"
+                    rows="3"
+                    placeholder='{"region":"oss-cn-hangzhou","bucket":"xxx","endpoint":"xxx"}'
+                  ></textarea>
+                </div>
+              </template>
+              <template v-if="columns[selectedIndex].type === 'textarea'">
+                <div class="cfg-row">
+                  <label>最小行数</label>
+                  <input v-model.number="columns[selectedIndex].minRows" type="number" />
+                </div>
+                <div class="cfg-row">
+                  <label>最大行数</label>
+                  <input v-model.number="columns[selectedIndex].maxRows" type="number" />
+                </div>
+              </template>
+              <p
+                v-if="!UPLOAD_TYPES.includes(columns[selectedIndex].type) && columns[selectedIndex].type !== 'textarea'"
+                class="empty-tip"
+              >
+                当前列类型无上传/文本域配置项
+              </p>
+            </template>
+
+            <!-- 提示 -->
+            <template v-if="columnTab === '提示'">
+              <div class="cfg-row">
+                <label>提示文字</label>
+                <input v-model="columns[selectedIndex].tip" type="text" />
+              </div>
+              <div class="cfg-row">
+                <label>提示位置</label>
+                <select v-model="columns[selectedIndex].tipPlacement">
+                  <option v-for="o in TIP_PLACEMENT_OPTIONS" :key="o.value" :value="o.value">{{ o.label }}</option>
+                </select>
+              </div>
+            </template>
+
+            <!-- ===== 格式化：自定义单元格显示内容和条件显示 ===== -->
+            <template v-if="columnTab === '格式化'">
+              <!-- formatter：格式化单元格值，参数为 row, column, cellValue, index -->
+              <div class="cfg-row">
+                <label>格式化函数 (formatter)</label>
+                <textarea
+                  v-model.lazy="columns[selectedIndex].formatterCode"
+                  rows="4"
+                  placeholder="return cellValue;"
+                ></textarea>
+              </div>
+              <!-- displayAs：条件控制单元格是否显示 -->
+              <div class="cfg-row">
+                <label>条件显示函数 (displayAs)</label>
+                <textarea
+                  v-model.lazy="columns[selectedIndex].displayAsCode"
+                  rows="4"
+                  placeholder="return true;"
+                ></textarea>
+              </div>
+              <!-- html：是否以 HTML 方式渲染单元格内容 -->
+              <div class="cfg-checks">
+                <label>
+                  <input v-model="columns[selectedIndex].html" type="checkbox" />
+                  渲染 HTML
+                </label>
+              </div>
+            </template>
+
+            <!-- ===== 样式类名：列级别的行/单元格/标签样式 ===== -->
+            <template v-if="columnTab === '样式类名'">
+              <div class="cfg-row">
+                <label>列类名 (className)</label>
+                <input v-model="columns[selectedIndex].className" type="text" />
+              </div>
+              <div class="cfg-row">
+                <label>标签类名 (labelClassName)</label>
+                <input v-model="columns[selectedIndex].labelClassName" type="text" />
+              </div>
+              <div class="cfg-row">
+                <label>单元格类名 (cellClassName)</label>
+                <input v-model="columns[selectedIndex].cellClassName" type="text" />
+              </div>
+            </template>
+
+            <!-- ===== 插槽：自定义列的表格/表单/搜索区域渲染 ===== -->
+            <template v-if="columnTab === '插槽'">
+              <div class="cfg-row">
+                <label>表格插槽名 (slot)</label>
+                <input v-model="columns[selectedIndex].slot" type="text" placeholder="如 statusSlot" />
+              </div>
+              <div class="cfg-checks">
+                <label>
+                  <input v-model="columns[selectedIndex].formslot" type="checkbox" />
+                  表单插槽 (formslot)
+                </label>
+                <label>
+                  <input v-model="columns[selectedIndex].searchSlot" type="checkbox" />
+                  搜索插槽 (searchSlot)
+                </label>
+              </div>
+            </template>
+
+            <!-- ===== 高级：原生属性绑定和校验规则代码 ===== -->
+            <template v-if="columnTab === '高级'">
+              <!-- bind：直接绑定到 Element Plus 组件的原生属性，JSON 格式 -->
+              <div class="cfg-row">
+                <label>原生属性绑定 (bind, JSON)</label>
+                <textarea
+                  v-model="columns[selectedIndex].bind"
+                  rows="3"
+                  placeholder='{"autocomplete":"off"}'
+                ></textarea>
+              </div>
+              <!-- rulesCode：自定义校验规则代码，返回 rules 数组 -->
+              <div class="cfg-row">
+                <label>校验规则代码 (rules)</label>
+                <textarea
+                  v-model.lazy="columns[selectedIndex].rulesCode"
+                  rows="5"
+                  placeholder="return [{ required: true, message: '必填', trigger: 'blur' }];"
+                ></textarea>
+              </div>
+            </template>
+
+            <!-- ===== 字典高级：props 映射、请求参数、请求头、格式化 ===== -->
+            <template v-if="columnTab === '字典高级'">
+              <!-- props：字典数据的 label/value 映射，JSON 格式 -->
+              <div class="cfg-row">
+                <label>字段映射 (props, JSON)</label>
+                <textarea
+                  v-model="columns[selectedIndex].dicProps"
+                  rows="3"
+                  placeholder='{"label":"name","value":"id"}'
+                ></textarea>
+              </div>
+              <!-- dicQuery：字典请求的额外参数，JSON 格式 -->
+              <div class="cfg-row">
+                <label>请求参数 (dicQuery, JSON)</label>
+                <textarea v-model="columns[selectedIndex].dicQuery" rows="3" placeholder='{"type":"user"}'></textarea>
+              </div>
+              <!-- dicHeaders：字典请求的自定义请求头，JSON 格式 -->
+              <div class="cfg-row">
+                <label>请求头 (dicHeaders, JSON)</label>
+                <textarea
+                  v-model="columns[selectedIndex].dicHeaders"
+                  rows="3"
+                  placeholder='{"Authorization":"Bearer xxx"}'
+                ></textarea>
+              </div>
+              <!-- dicFormatter：字典响应数据的自定义处理函数 -->
+              <div class="cfg-row">
+                <label>响应格式化 (dicFormatter)</label>
+                <textarea
+                  v-model.lazy="columns[selectedIndex].dicFormatterCode"
+                  rows="4"
+                  placeholder="return res.data;"
+                ></textarea>
+              </div>
+            </template>
+          </div>
+          <div v-else class="panel-body"><p class="empty-tip">请添加或选择一个列</p></div>
+        </div>
+      </div>
+
+      <!-- 右栏 -->
+      <div class="cfg-right">
+        <div class="panel panel-preview">
+          <div class="panel-title">实时预览</div>
+          <div class="panel-body panel-body-preview">
+            <component
+              :is="AvueCrud"
+              :search="previewSearch"
+              :data="previewData"
+              :option="generatedOption"
+              :page="previewPage"
+              @update:search="previewSearch = $event"
+              @update:page="previewPage = $event"
+              @on-load="onPreviewLoad"
+              @row-save="onPreviewSave"
+              @row-update="onPreviewUpdate"
+              @row-del="onPreviewDel"
+              @search-change="onPreviewSearch"
+            />
+          </div>
+        </div>
+        <div class="panel panel-code">
+          <div class="panel-title">
+            <span>生成代码 (option)</span>
+            <button class="cfg-btn cfg-btn-sm" @click="copyCode">{{ copied ? '已复制!' : '复制' }}</button>
+          </div>
+          <div class="panel-body code-wrap">
+            <pre class="code-block"><code>{{ generatedCode }}</code></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="showImport" class="import-overlay" @click.self="showImport = false">
+      <div class="import-dialog">
+        <h4>导入 option JSON</h4>
+        <textarea v-model="importText" rows="15" placeholder="粘贴 option JSON"></textarea>
+        <div class="import-actions">
+          <button class="cfg-btn" @click="showImport = false">取消</button>
+          <button class="cfg-btn cfg-btn-primary" @click="doImport">导入</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div v-else class="h-200px flex items-center justify-center">
+    <span class="text-gray-400">正在加载 Avue CRUD 配置器...</span>
+  </div>
+</template>
+
+<style scoped>
+.avue-config-root {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  gap: 12px;
+}
+.cfg-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-shrink: 0;
+}
+.cfg-header h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+.cfg-header .cfg-meta {
+  flex: 1;
+  margin-left: 12px;
+  font-size: 14px;
+}
+.cfg-header-actions {
+  display: flex;
+  gap: 8px;
+}
+.cfg-body {
+  flex: 1;
+  display: flex;
+  gap: 12px;
+  overflow: hidden;
+}
+.cfg-left {
+  width: 300px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+}
+.cfg-center {
+  width: 340px;
+  flex-shrink: 0;
+  overflow-y: auto;
+}
+.cfg-right {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: hidden;
+}
+.panel {
+  background: #fff;
+  border-radius: 8px;
+  border: 1px solid #ebeef5;
+  display: flex;
+  flex-direction: column;
+}
+.panel-title {
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  border-bottom: 1px solid #ebeef5;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-shrink: 0;
+}
+.panel-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 8px 8px 0;
+  border-bottom: 1px solid #ebeef5;
+}
+.tab-btn {
+  padding: 4px 10px;
+  border: none;
+  background: none;
+  font-size: 12px;
+  cursor: pointer;
+  border-radius: 4px 4px 0 0;
+  color: #606266;
+  transition: all 0.2s;
+}
+.tab-btn:hover {
+  background: #f5f7fa;
+}
+.tab-btn.active {
+  background: #409eff;
+  color: #fff;
+}
+.panel-body {
+  padding: 12px 14px;
+}
+.cfg-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+.cfg-mt {
+  margin-top: 8px;
+}
+.cfg-row label {
+  font-size: 12px;
+  color: #606266;
+  font-weight: 500;
+}
+.cfg-row input,
+.cfg-row select,
+.cfg-row textarea {
+  padding: 6px 8px;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.cfg-row input:focus,
+.cfg-row select:focus,
+.cfg-row textarea:focus {
+  border-color: #409eff;
+}
+.cfg-row textarea {
+  font-family: monospace;
+  resize: vertical;
+}
+.cfg-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-top: 4px;
+}
+.cfg-checks label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  cursor: pointer;
+  color: #606266;
+}
+.cfg-checks input[type='checkbox'] {
+  width: 14px;
+  height: 14px;
+  cursor: pointer;
+}
+.column-list {
+  padding: 6px;
+}
+.column-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+  transition: background 0.15s;
+}
+.column-item:hover {
+  background: #f5f7fa;
+}
+.column-item.active {
+  background: #ecf5ff;
+  color: #409eff;
+}
+.col-idx {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #e4e7ed;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+.column-item.active .col-idx {
+  background: #409eff;
+  color: #fff;
+}
+.col-label {
+  flex: 1;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.col-type {
+  font-size: 11px;
+  color: #909399;
+  background: #f4f4f5;
+  padding: 1px 6px;
+  border-radius: 3px;
+}
+.col-actions {
+  display: flex;
+  gap: 2px;
+}
+.empty-tip {
+  color: #999;
+  text-align: center;
+  padding: 40px 0;
+}
+.cfg-btn {
+  padding: 4px 12px;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+  background: #fff;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  color: #606266;
+}
+.cfg-btn:hover {
+  border-color: #409eff;
+  color: #409eff;
+}
+.cfg-btn-sm {
+  padding: 2px 6px;
+  font-size: 11px;
+}
+.cfg-btn-primary {
+  background: #409eff;
+  border-color: #409eff;
+  color: #fff;
+}
+.cfg-btn-primary:hover {
+  background: #66b1ff;
+  border-color: #66b1ff;
+  color: #fff;
+}
+.cfg-btn-danger:hover {
+  border-color: #f56c6c;
+  color: #f56c6c;
+}
+.panel-preview {
+  flex: 1;
+  overflow: hidden;
+}
+.panel-body-preview {
+  overflow: auto;
+  padding: 8px;
+}
+.panel-code {
+  height: 280px;
+  flex-shrink: 0;
+}
+.code-wrap {
+  overflow: auto;
+  padding: 0;
+}
+.code-block {
+  margin: 0;
+  padding: 12px;
+  font-size: 12px;
+  font-family: 'Courier New', monospace;
+  background: #1e1e1e;
+  color: #d4d4d4;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.import-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+}
+.import-dialog {
+  background: #fff;
+  border-radius: 8px;
+  padding: 20px;
+  width: 500px;
+  max-width: 90%;
+}
+.import-dialog h4 {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+.import-dialog textarea {
+  width: 100%;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+  padding: 8px;
+  font-size: 13px;
+  font-family: monospace;
+  resize: vertical;
+}
+.import-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+</style>

@@ -1,3 +1,4 @@
+<script setup lang="ts">
 /**
  * 文件上传组件
  * 支持拖拽上传和点击上传
@@ -5,7 +6,6 @@
 import { ref, computed, watch } from 'vue';
 import { NUpload, NUploadDragger, NButton, NProgress, NIcon, useMessage } from 'naive-ui';
 import type { UploadFile, UploadRequestOptions } from 'naive-ui';
-;
 
 defineOptions({
   name: 'FileUploader'
@@ -67,28 +67,28 @@ function getToken(): string {
 }
 
 // 上传前校验
-function beforeUpload = (options: { file: UploadFile }) => {
+function beforeUpload(options: { file: UploadFile }) {
   const { file } = options;
-  
+
   // 检查文件大小
   const fileSizeMB = file.file?.size ? file.file.size / 1024 / 1024 : 0;
   if (fileSizeMB > props.maxSize) {
     message.warning(`文件 ${file.name} 大小超过 ${props.maxSize}MB 限制`);
     return false;
   }
-  
+
   return true;
-};
+}
 
 // 自定义上传
 async function customRequest(options: UploadRequestOptions) {
   const { file, onProgress, onFinish, onError } = options;
-  
+
   try {
     const token = getToken();
     const formData = new FormData();
     formData.append('upfile', file as any);
-    
+
     if (props.parentId) {
       formData.append('parentId', String(props.parentId));
     }
@@ -96,17 +96,17 @@ async function customRequest(options: UploadRequestOptions) {
       formData.append('path', props.path);
     }
     formData.append('type', 'normal');
-    
+
     const xhr = new XMLHttpRequest();
-    
+
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable) {
         const percent = Math.round((e.loaded / e.total) * 100);
-        onProgress?.(percent);
+        onProgress?.({ event: e, percent } as any);
         emit('progress', percent, file as UploadFile);
       }
     };
-    
+
     xhr.onload = () => {
       if (xhr.status >= 200 && xhr.status < 300) {
         const res = JSON.parse(xhr.responseText);
@@ -125,18 +125,18 @@ async function customRequest(options: UploadRequestOptions) {
         emit('error', xhr);
       }
     };
-    
+
     xhr.onerror = () => {
       message.error('上传请求失败');
       onError?.(new Error('上传请求失败'));
       emit('error', xhr);
     };
-    
+
     xhr.open('POST', '/api/fe/file_upload/direct');
     xhr.setRequestHeader('Access-Token', token);
     xhr.setRequestHeader('userAccessToken', token);
     xhr.send(formData);
-    
+
   } catch (error) {
     console.error('上传异常:', error);
     message.error('上传异常');
@@ -162,3 +162,44 @@ function removeFile(file: UploadFile) {
     fileList.value.splice(index, 1);
   }
 }
+
+defineExpose({ clearFiles, removeFile, fileList });
+</script>
+
+<template>
+  <div class="file-uploader">
+    <NUpload
+      v-model:file-list="fileList"
+      :custom-request="customRequest"
+      :before-upload="beforeUpload"
+      :accept="accept"
+      :disabled="disabled"
+      :max="999"
+    >
+      <template v-if="showDragger">
+        <NUploadDragger>
+          <div style="padding: 20px 0">
+            <NIcon size="48" depth="3">
+              <span style="font-size: 48px">📁</span>
+            </NIcon>
+            <p style="margin: 8px 0 0">
+              点击或者拖拽文件到该区域来上传
+            </p>
+            <p style="margin: 4px 0 0; font-size: 13px; color: #999">
+              {{ uploadTip }}
+            </p>
+          </div>
+        </NUploadDragger>
+      </template>
+      <NButton v-if="showButton" type="primary" :disabled="disabled">
+        {{ buttonText }}
+      </NButton>
+    </NUpload>
+  </div>
+</template>
+
+<style scoped>
+.file-uploader {
+  display: inline-block;
+}
+</style>

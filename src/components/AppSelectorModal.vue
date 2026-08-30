@@ -420,3 +420,4 @@ function handleCancel() {
 .app-inline-item:hover { border-color: #2080f0; color: #2080f0; }
 .app-inline-item.active { background: #2080f0; color: #fff; border-color: #2080f0; }
 </style>
+</style>

@@ -131,6 +131,11 @@ const props = defineProps<Props>();
 const emit = defineEmits<Emits>();
 const message = useMessage();
 
+const visible = computed({
+  get: () => props.visible,
+  set: (val: boolean) => emit('update:visible', val)
+});
+
 const isEdit = computed(() => !!props.productData?.id);
 const submitting = ref(false);
 const formRef = ref();

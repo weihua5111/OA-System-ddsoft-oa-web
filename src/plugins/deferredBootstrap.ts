@@ -46,10 +46,15 @@ export function startDeferredBootstrap(app: App): void {
     })
     .then(({ default: FcDesigner }) => {
       app.use(FcDesigner);
+      // Avue 依赖 Element Plus 全局组件，必须在 EP 之后安装
+      return Promise.all([import('@smallwei/avue'), import('@smallwei/avue/lib/index.css')]);
+    })
+    .then(([{ default: Avue }]) => {
+      app.use(Avue, { size: 'default', menuType: 'text' });
     })
     .catch(e => {
       // 失败不抛出：首屏与非设计器页面不依赖它们，仅记录告警
-      console.warn('[deferredBootstrap] Element Plus / FormCreate 后台安装失败:', e);
+      console.warn('[deferredBootstrap] Element Plus / FormCreate / Avue 后台安装失败:', e);
     });
 
   // Umo Editor：FcUmoEditor 组件在 onMounted 时会 await window.__umoBootstrapPromise，

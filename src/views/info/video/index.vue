@@ -2,44 +2,71 @@
 /**
  * 信息平台 - 视频列表页
  * 路由：/info/video
- * 功能：按 videoFlag='1' 查询视频文章，网格卡片展示，点击进详情
+ * 功能：左侧栏目导航（videoFlag 过滤）+ 网格视频卡片 + 触底加载
+ * 对齐旧系统 videoBody.vue 的栏目导航+角标+视频网格
  */
-import { ref, onMounted } from 'vue';
+import { ref, reactive, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import { NSpin, NEmpty, NButton } from 'naive-ui';
-import { fetchInfoArticlePage } from '@/service/api/info/article';
-import type { InfoArticle } from '@/service/api/info/types';
+import { NSpin, NEmpty, NButton, NCard } from 'naive-ui';
+import { fetchInfoHomeIndex, fetchInfoPortalArticles } from '@/service/api/info/home';
+import type { InfoArticle, InfoColumn } from '@/service/api/info/types';
 import { formatTime, resolveMediaUrl, stripHtml } from '@/utils/info';
+import InfoColumnTree from '@/components/Info/InfoColumnTree.vue';
 
 defineOptions({ name: 'InfoVideoList' });
 
 const router = useRouter();
 
+/** 栏目树 */
+const columnList = ref<InfoColumn[]>([]);
+
+/** 视频列表 */
 const list = ref<InfoArticle[]>([]);
 const total = ref(0);
 const page = ref(1);
 const pageSize = 20;
 const loading = ref(true);
 
-/** 视频封面：无封面字段时用渐变底色占位 */
-function coverStyle(item: InfoArticle): Record<string, string> {
-  return {
-    background: 'linear-gradient(135deg, #2080f0, #7c3aed)'
-  };
+/** 筛选条件 */
+const query = reactive({
+  columnId: '',
+  classId: ''
+});
+
+/** 视频封面：有 videoCover 用之，否则用 article.image，都没有用渐变色 */
+function coverUrl(item: InfoArticle): string {
+  if (item.videoCover) return resolveMediaUrl(item.videoCover);
+  if (item.image) return resolveMediaUrl(item.image);
+  return '';
 }
 
-/** 视频地址（在线地址优先，其次本地上传） */
-function videoUrl(item: InfoArticle): string {
-  return resolveMediaUrl(item.onlineVideo || item.videoUrl || '');
+/** 视频时长格式化（秒 -> mm:ss） */
+function formatDuration(sec?: number): string {
+  if (!sec || sec <= 0) return '';
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
+/** 加载栏目树 */
+async function loadColumns() {
+  try {
+    const data = await fetchInfoHomeIndex();
+    columnList.value = data.columnList || [];
+  } catch {
+    // 静默失败，不影响视频列表
+  }
+}
+
+/** 加载视频列表 */
 async function loadList(reset = false) {
   if (reset) page.value = 1;
   loading.value = true;
   try {
-    const res = await fetchInfoArticlePage({
+    const res = await fetchInfoPortalArticles({
       videoFlag: '1',
-      queryType: 'portal',
+      columnId: query.columnId || undefined,
+      classId: query.classId || undefined,
       pageNo: page.value,
       pageSize
     });
@@ -53,6 +80,18 @@ async function loadList(reset = false) {
   }
 }
 
+/** 栏目切换 */
+function handleColumnChange(val: string) {
+  query.columnId = val;
+  loadList(true);
+}
+
+/** 分类切换 */
+function handleClassChange(val: string) {
+  query.classId = val;
+  loadList(true);
+}
+
 /** 触底加载更多 */
 function handleLoadMore() {
   if (loading.value || list.value.length >= total.value) return;
@@ -61,6 +100,7 @@ function handleLoadMore() {
 }
 
 onMounted(() => {
+  loadColumns();
   loadList(true);
 });
 </script>
@@ -72,40 +112,62 @@ onMounted(() => {
       <span class="page-sub">共 {{ total }} 个视频</span>
     </div>
 
-    <n-spin :show="loading && list.length === 0">
-      <n-empty v-if="list.length === 0 && !loading" description="暂无视频" />
-      <div v-else class="video-grid">
-        <div
-          v-for="item in list"
-          :key="item.id"
-          class="video-card"
-          @click="router.push(`/info/article/detail/${item.id}`)"
-        >
-          <div class="video-cover" :style="coverStyle(item)">
-            <i class="i-ant-design-play-circle-filled video-play-icon" />
-            <span class="video-duration">视频</span>
-          </div>
-          <div class="video-body">
-            <div class="video-title">{{ item.articleTitle }}</div>
-            <div class="video-desc">{{ stripHtml(item.articleContent, 80) }}</div>
-            <div class="video-meta">
-              <span>{{ item.createByName || '匿名' }}</span>
-              <span>{{ formatTime(item.createTime) }}</span>
-              <span>播放 {{ item.readCount || 0 }}</span>
+    <div class="main-layout">
+      <!-- 左侧栏目导航 -->
+      <div class="left-panel">
+        <n-card :bordered="false" class="panel-card">
+          <InfoColumnTree
+            :columns="columnList"
+            :column-id="query.columnId"
+            :class-id="query.classId"
+            video-flag
+            @update:column-id="handleColumnChange"
+            @update:class-id="handleClassChange"
+          />
+        </n-card>
+      </div>
+
+      <!-- 视频网格 -->
+      <div class="center-panel">
+        <n-spin :show="loading && list.length === 0">
+          <n-empty v-if="list.length === 0 && !loading" description="暂无视频" />
+          <div v-else class="video-grid">
+            <div
+              v-for="item in list"
+              :key="item.id"
+              class="video-card"
+              @click="router.push(`/info/article/detail/${item.id}`)"
+            >
+              <div class="video-cover" :style="!coverUrl(item) ? { background: 'linear-gradient(135deg, #2080f0, #7c3aed)' } : {}">
+                <img v-if="coverUrl(item)" :src="coverUrl(item)" alt="" class="video-cover-img" />
+                <i class="i-ant-design-play-circle-filled video-play-icon" />
+                <span v-if="formatDuration(item.videoDuration)" class="video-duration">
+                  {{ formatDuration(item.videoDuration) }}
+                </span>
+              </div>
+              <div class="video-body">
+                <div class="video-title">{{ item.articleTitle }}</div>
+                <div class="video-desc">{{ stripHtml(item.articleContent, 80) }}</div>
+                <div class="video-meta">
+                  <span>{{ item.createByName || '匿名' }}</span>
+                  <span>{{ formatTime(item.createTime) }}</span>
+                  <span>播放 {{ item.readCount || 0 }}</span>
+                </div>
+              </div>
             </div>
           </div>
-        </div>
+          <div v-if="list.length > 0 && list.length < total" class="load-more">
+            <n-button :loading="loading" @click="handleLoadMore">加载更多</n-button>
+          </div>
+        </n-spin>
       </div>
-      <div v-if="list.length > 0 && list.length < total" class="load-more">
-        <n-button :loading="loading" @click="handleLoadMore">加载更多</n-button>
-      </div>
-    </n-spin>
+    </div>
   </div>
 </template>
 
 <style scoped>
 .video-page {
-  max-width: 1100px;
+  max-width: 1200px;
   margin: 0 auto;
   padding: 24px 16px;
 }
@@ -125,9 +187,28 @@ onMounted(() => {
   font-size: 13px;
 }
 
+.main-layout {
+  display: flex;
+  gap: 16px;
+}
+
+.left-panel {
+  flex-shrink: 0;
+  width: 240px;
+}
+
+.center-panel {
+  flex: 1;
+  min-width: 0;
+}
+
+.panel-card {
+  border-radius: 8px;
+}
+
 .video-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 16px;
 }
 
@@ -149,11 +230,20 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   position: relative;
+  overflow: hidden;
+}
+
+.video-cover-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .video-play-icon {
   font-size: 44px;
   color: rgba(255, 255, 255, 0.9);
+  position: absolute;
+  z-index: 1;
 }
 
 .video-duration {
@@ -165,6 +255,7 @@ onMounted(() => {
   font-size: 11px;
   padding: 2px 6px;
   border-radius: 4px;
+  z-index: 1;
 }
 
 .video-body {

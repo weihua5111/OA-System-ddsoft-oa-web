@@ -34,6 +34,10 @@ function useMixMenu() {
   function getActiveFirstLevelMenuKey() {
     const currentKey = selectedKey.value;
 
+    if (!currentKey) {
+      return;
+    }
+
     const firstLevelMenu = allMenus.value.find(menu => {
       if (menu.key === currentKey) {
         return true;
@@ -97,6 +101,10 @@ function useMixMenu() {
   }
 
   function getActiveSecondLevelMenuKey() {
+    if (!selectedKey.value) {
+      setActiveSecondLevelMenuKey('');
+      return;
+    }
     const keys = selectedKey.value.split('_');
 
     if (keys.length < 2) {

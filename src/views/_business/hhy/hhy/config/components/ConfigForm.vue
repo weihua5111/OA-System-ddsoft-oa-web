@@ -252,7 +252,7 @@ import {
 } from 'naive-ui';
 ;
 import { useMessage } from 'naive-ui';
-import { getToken } from '@/utils/auth';
+import { getToken } from '@/store/modules/auth/shared';
 import { fetchGetBusinessTypeList } from '@/service/api/app-classify';
 
 const props = defineProps<{

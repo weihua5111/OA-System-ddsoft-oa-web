@@ -430,6 +430,10 @@ export interface InfoReply {
   createTime?: string;
   /** 回复正文 */
   content?: string;
+  /** 回复点赞数 */
+  likeNum?: number;
+  /** 当前用户是否已点赞(0否 1是) */
+  isZan?: string;
   /** 子回复列表（二级回复） */
   replyChildren?: InfoReply[];
 }
@@ -664,4 +668,28 @@ export interface InfoHomeIndex {
 export interface InfoPendingCount {
   /** 待审核文章数 */
   pendingArticle: number;
+}
+
+// ============================================================
+// 栏目 / 分类角标
+// ============================================================
+
+/** 栏目角标（对齐旧系统 getInfoColumnNum 返回） */
+export interface InfoColumnCount {
+  /** 栏目ID */
+  columnId: string;
+  /** 文章总数 */
+  counts: number;
+  /** 未读数 */
+  unRead: number;
+}
+
+/** 分类角标（对齐旧系统 getInfoClassNum 返回） */
+export interface InfoClassCount {
+  /** 分类ID */
+  classId: string;
+  /** 文章总数 */
+  counts: number;
+  /** 未读数 */
+  unRead: number;
 }

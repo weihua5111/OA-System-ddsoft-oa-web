@@ -325,6 +325,11 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits(['update:visible', 'ok', 'success'])
 
+const visible = computed({
+  get: () => props.visible,
+  set: (val) => emit('update:visible', val)
+})
+
 const message = useMessage()
 const formRef = ref()
 const confirmLoading = ref(false)

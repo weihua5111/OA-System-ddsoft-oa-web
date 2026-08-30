@@ -36,6 +36,13 @@ interface Props {
 
 const props = defineProps<Props>();
 
+const emit = defineEmits(['update:loading']);
+
+const loading = computed({
+  get: () => props.loading,
+  set: (val: boolean) => emit('update:loading', val)
+});
+
 const columns = computed<DataTableColumns<FlowDefinition>>(() => [
   {
     title: '序号',
