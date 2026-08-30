@@ -98,6 +98,7 @@ import {
   AddOutline,
   CreateOutline,
   DownloadOutline,
+  CheckmarkCircle,
   SearchOutline,
   TrashOutline
 } from '@vicons/ionicons5';
@@ -380,9 +381,10 @@ watch(
               class="icon-card"
             >
               <!-- 预览 -->
+              <!-- 20260830-陈伟华-改进：单击即可选中图标（原来只有双击和 tiny 按钮可选中，用户不易发现） -->
               <div
-                class="icon-preview-wrap"
-                @dblclick="handleSelect(icon)"
+                class="icon-preview-wrap icon-selectable"
+                @click="handleSelect(icon)"
               >
                 <img
                   v-if="showImage(icon)"
@@ -435,20 +437,21 @@ watch(
                   下载到本地
                 </NTooltip>
 
+                <!-- 20260830-陈伟华-改进：选择按钮从 tiny 无文字改为带文字的 size="small" 按钮 -->
                 <NTooltip v-if="showImage(icon)" trigger="hover" :show-arrow="true">
                   <template #trigger>
                     <NButton
-                      size="tiny"
-                      text
+                      size="small"
                       type="primary"
-                      @click="handleSelect(icon)"
+                      @click.stop="handleSelect(icon)"
                     >
                       <template #icon>
-                        <NIcon><SearchOutline /></NIcon>
+                        <NIcon><CheckmarkCircle /></NIcon>
                       </template>
+                      选择
                     </NButton>
                   </template>
-                  选择使用
+                  点击选择此图标
                 </NTooltip>
 
                 <template v-if="enableEdit">
@@ -582,6 +585,21 @@ watch(
   background-position: 0 0, 0 8px, 8px -8px, -8px 0;
   border-radius: 8px;
   cursor: pointer;
+}
+
+/* 20260830-陈伟华-改进：可选中图标的悬停效果，让用户知道点击即可选中 */
+.icon-selectable {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  position: relative;
+}
+
+.icon-selectable:hover {
+  transform: scale(1.08);
+  box-shadow: 0 0 0 3px var(--n-primary-color, #1890ff);
+}
+
+.icon-selectable:active {
+  transform: scale(0.95);
 }
 
 .icon-preview {

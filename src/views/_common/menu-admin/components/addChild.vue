@@ -39,6 +39,8 @@ import {
 import type { MenuType, MenuNode } from '@/service/api/system/menu-admin';
 // 20260816-陈伟华-统一附件上传：结构图片/选中图标改用统一附件上传向导上传（见 docs/20260812-统一附件上传使用指南.md）
 import { uploadFile } from '@/service/api/system/personal-setting';
+// 20260830-陈伟华-新增菜单图标选择器（本地上传/图标库/在线图标三合一）
+import MenuIconUploader, { type MenuIconConfig } from '@/components/business/menu-icon-uploader/MenuIconUploader.vue';
 
 const props = defineProps<{
   /** 父级菜单类型ID */
@@ -228,6 +230,53 @@ async function handleSelectedIconUpload({ file }: { file: UploadFileInfo }) {
     window.$message?.error('选中图标上传失败');
   }
 }
+
+// 20260830-陈伟华-菜单图标选择器适配层
+// 将 MenuIconConfig 对象与字符串字段互相转换，保持后端零改动
+// 序列化约定：
+//   upload  → 直接存 url（向后兼容旧数据）
+//   library → library://url
+//   iconify → iconify://name#color
+function iconConfigToString(config: MenuIconConfig | string): string {
+  if (typeof config === 'string') return config;
+  switch (config.type) {
+    case 'upload':
+      return config.url || '';
+    case 'library':
+      return config.url ? `library://${config.url}` : '';
+    case 'iconify':
+      return config.iconifyName ? `iconify://${config.iconifyName}#${config.color || ''}` : '';
+    default:
+      return '';
+  }
+}
+
+function parseIconValue(val: string | undefined): MenuIconConfig | string {
+  if (!val) return '';
+  if (val.startsWith('iconify://')) {
+    const rest = val.slice('iconify://'.length);
+    const [name, color] = rest.split('#');
+    return { type: 'iconify', iconifyName: name, color: color || '#333333' };
+  }
+  if (val.startsWith('library://')) {
+    const url = val.slice('library://'.length);
+    return { type: 'library', url };
+  }
+  // 普通路径 → 原样返回，MenuIconUploader 内部自动识别为 upload
+  return val;
+}
+
+/** 结构图片图标配置（字符串 ↔ MenuIconConfig 双向适配） */
+const structureIconConfig = computed<MenuIconConfig | string>({
+  get: () => parseIconValue(formMenu.value.structureValue),
+  set: (val) => { formMenu.value.structureValue = iconConfigToString(val); }
+});
+
+/** 选中图标配置 */
+const selectedIconConfig = computed<MenuIconConfig | string>({
+  get: () => parseIconValue(formMenu.value.selectedIcon),
+  set: (val) => { formMenu.value.selectedIcon = iconConfigToString(val); }
+});
 
 
 // 链接类型选项
@@ -1680,35 +1729,29 @@ watch(() => formMenu.value.linkHref, () => {
             />
           </NFormItem>
         </NGi>
-        <!-- 20260816-陈伟华-统一附件上传：结构图片/选中图标通过统一附件上传 custom-request 上传 -->
-        <!-- 20260822-修复：改用 v-model:file-list，避免受控 :file-list 导致 mergedFileList 恒为空、custom-request 不触发 -->
-        <NGi v-if="formMenu.structure === 1 || formMenu.structure === 2">
+        <!-- 20260830-陈伟华-菜单图标选择器（本地上传/图标库/在线图标三合一） -->
+        <!-- 20260830-修复：使用 structureSelectValue（已转 Number）替代 formMenu.structure 直接比较，避免字符串"2" !== 数字2 导致结构图片区域不渲染 -->
+        <NGi v-if="structureSelectValue === 1 || structureSelectValue === 2">
           <NFormItem label="结构图片">
             <NSpace align="start" :size="16">
               <div>
                 <div style="margin-bottom: 8px">主图</div>
-                <NUpload
-                  list-type="image-card"
-                  :max="1"
-                  accept="image/*"
-                  v-model:file-list="structureFileList"
-                  :custom-request="handleStructureUpload"
+                <MenuIconUploader
+                  v-model="structureIconConfig"
+                  label="主图"
                 />
               </div>
               <div>
                 <div style="margin-bottom: 8px">选中图标</div>
-                <NUpload
-                  list-type="image-card"
-                  :max="1"
-                  accept="image/*"
-                  v-model:file-list="selectedIconFileList"
-                  :custom-request="handleSelectedIconUpload"
+                <MenuIconUploader
+                  v-model="selectedIconConfig"
+                  label="选中图标"
                 />
               </div>
             </NSpace>
           </NFormItem>
         </NGi>
-        <NGi v-if="formMenu.structure !== 1">
+        <NGi v-if="structureSelectValue !== 1">
           <NFormItem label="结构内容">
             <NInput
               v-model:value="formMenu.structureValue"
@@ -1719,7 +1762,7 @@ watch(() => formMenu.value.linkHref, () => {
             />
           </NFormItem>
         </NGi>
-        <NGi v-if="formMenu.structure === 2">
+        <NGi v-if="structureSelectValue === 2">
           <NFormItem label="文本内容">
             <NInput
               v-model:value="formMenu.name"

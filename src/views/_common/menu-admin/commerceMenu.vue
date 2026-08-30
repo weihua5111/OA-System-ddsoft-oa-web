@@ -8,6 +8,8 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { useRoute } from 'vue-router';
 import { NSpin, NCarousel, NTag, NImage } from 'naive-ui';
 import { fetchGetMenuTypeList, fetchGetMenuByMenuType, type MenuItem } from '@/service/api/system/menu-admin';
+// 20260830-陈伟华-智能图标组件，支持三种图标类型统一渲染
+import SmartIcon from '@/components/business/smart-icon/SmartIcon.vue';
 
 defineOptions({
   name: 'CommerceMenu'
@@ -239,15 +241,10 @@ onBeforeUnmount(() => {
           @click="handleClick(item)"
         >
           <div class="menu-card-img">
-            <NImage
-              v-if="item.structureValue"
-              :src="getIconUrl(item.structureValue)"
-              object-fit="cover"
-              preview-disabled
+            <SmartIcon
+              :icon="item.structureValue"
+              :fallback="item.name?.charAt(0) || '?'"
             />
-            <div v-else class="menu-card-placeholder">
-              <span>{{ item.name?.charAt(0) || '?' }}</span>
-            </div>
           </div>
           <div class="menu-card-info">
             <div class="menu-card-title">{{ item.name }}</div>

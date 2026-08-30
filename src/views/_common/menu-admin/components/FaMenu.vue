@@ -5,6 +5,8 @@
  */
 <script setup lang="ts">
 import { computed } from 'vue';
+// 20260830-陈伟华-智能图标组件，支持三种图标类型统一渲染
+import SmartIcon from '@/components/business/smart-icon/SmartIcon.vue';
 
 defineOptions({
   name: 'FaMenu'
@@ -56,14 +58,11 @@ function handleClick(item: any) {
         @click="handleClick(item)"
       >
         <div class="fa-menu-icon">
-          <img 
-            v-if="item.icon || item.structureValue" 
-            :src="getIconUrl(item.icon || item.structureValue)" 
-            alt=""
+          <SmartIcon
+            :icon="item.icon || item.structureValue"
+            :size="48"
+            :fallback="item.name?.charAt(0) || '?'"
           />
-          <div v-else class="fa-menu-icon-placeholder">
-            {{ item.name?.charAt(0) || '?' }}
-          </div>
         </div>
         <div class="fa-menu-label">{{ item.name }}</div>
         <div v-if="showBadge && item.badge" class="fa-menu-badge">

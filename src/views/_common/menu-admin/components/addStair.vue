@@ -27,6 +27,9 @@ import { fetchAddMenuType, fetchGetMenuTypeList } from '@/service/api/system/men
 import type { MenuType } from '@/service/api/system/menu-admin';
 // 20260816-陈伟华-统一附件上传：图标/背景图改用统一上传接口（见 docs/20260812-统一附件上传使用指南.md）
 import { uploadFile } from '@/service/api/system/personal-setting';
+// 20260830-陈伟华-图标库选择器（一级菜单图标支持从图标库选择）
+import IconLibrarySelector from '@/components/business/icon-library/IconLibrarySelector.vue';
+import type { SysIcon } from '@/service/api/system/icon';
 
 const props = defineProps<{
   /** 编辑时传入的菜单类型ID */
@@ -70,6 +73,9 @@ const fileList = ref<any[]>([]);
 
 // 背景图列表
 const backgroundList = ref<any[]>([]);
+
+// 20260830-陈伟华-图标库选择弹窗
+const libraryVisible = ref(false);
 
 // 预定义颜色
 const predefineColors = [
@@ -249,6 +255,23 @@ async function handleBgChange({ file }: { file: UploadFileInfo }) {
 function handleIconRemove() {
   formMenu.value.iconPath = '';
   fileList.value = [];
+}
+
+/**
+ * 20260830-陈伟华-图标库选择回调
+ * 选中图标后把 URL 追加到 iconPath（逗号分隔），与本地上传行为一致
+ */
+function handleLibrarySelect(icon: SysIcon, imageUrl: string) {
+  if (!imageUrl) return;
+  formMenu.value.iconPath = formMenu.value.iconPath
+    ? `${formMenu.value.iconPath},${imageUrl}`
+    : imageUrl;
+  fileList.value = [
+    ...fileList.value,
+    { uid: Date.now(), name: icon.name || '图标库图标', url: getIconUrl(imageUrl), status: 'done' }
+  ];
+  libraryVisible.value = false;
+  message.success(`已选择图标：${icon.name || ''}`);
 }
 
 /** 删除背景图 */
@@ -702,6 +725,10 @@ watch(() => props.stairDetailData, (data) => {
                   上传图标
                 </NButton>
               </NUpload>
+              <!-- 20260830-陈伟华-从图标库选择 -->
+              <NButton size="small" @click="libraryVisible = true">
+                从图标库选择
+              </NButton>
               <NButton
                 v-if="fileList.length > 0"
                 size="small"
@@ -778,6 +805,13 @@ watch(() => props.stairDetailData, (data) => {
         </NButton>
       </div>
     </NForm>
+    <!-- 20260830-陈伟华-图标库选择弹窗 -->
+    <IconLibrarySelector
+      v-model:show="libraryVisible"
+      title="选择图标"
+      :enable-edit="false"
+      @select="handleLibrarySelect"
+    />
   </div>
 </template>
 

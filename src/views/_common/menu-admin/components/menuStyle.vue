@@ -6,6 +6,8 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue';
 import { NCarousel } from 'naive-ui';
+// 20260830-陈伟华-统一图标渲染：支持 upload/library/iconify 三种类型
+import SmartIcon from '@/components/business/smart-icon/SmartIcon.vue';
 
 defineOptions({
   name: 'MenuStyle'
@@ -89,13 +91,7 @@ function getIconUrl(iconPath: string): string {
           @click="handleClick(item)"
         >
           <div class="menu-img">
-            <img 
-              width="100%" 
-              height="100%" 
-              :src="getIconUrl(item.structureValue)" 
-              alt="" 
-              @click.stop 
-            />
+            <SmartIcon :icon="item.structureValue" :fallback="item.name?.charAt(0) || '?'" />
           </div>
           <div class="menu-info">
             <span class="menu-info-title">{{ item.name }}</span>
@@ -141,13 +137,7 @@ function getIconUrl(iconPath: string): string {
             @click="handleClick(item)"
           >
             <div class="menu-img">
-              <img 
-                width="100%" 
-                height="100%" 
-                :src="getIconUrl(item.structureValue)" 
-                alt="" 
-                @click.stop 
-              />
+              <SmartIcon :icon="item.structureValue" :fallback="item.name?.charAt(0) || '?'" />
             </div>
             <div class="menu-info">
               <span class="menu-info-title">{{ item.name }}</span>
@@ -176,12 +166,11 @@ function getIconUrl(iconPath: string): string {
                 class="more-menu-1" 
                 @click="handleClick(child)"
               >
-                <img 
+                <SmartIcon 
                   v-if="child.structureValue && child.structure != 0" 
-                  :src="getIconUrl(child.structureValue)" 
-                  alt="" 
-                  class="menu-icon"
-                  @click.stop 
+                  :icon="child.structureValue"
+                  :size="18"
+                  :fallback="child.name?.charAt(0) || ''"
                 />
                 <span v-if="child.structure != 1" class="more-menu-1-name">
                   {{ child.name }}
@@ -210,13 +199,7 @@ function getIconUrl(iconPath: string): string {
                 @click="handleClick(child)"
               >
                 <div class="menu-img">
-                  <img 
-                    width="100%" 
-                    height="100%" 
-                    :src="getIconUrl(child.structureValue)" 
-                    alt="" 
-                    @click.stop 
-                  />
+                  <SmartIcon :icon="child.structureValue" :fallback="child.name?.charAt(0) || '?'" />
                 </div>
                 <div class="menu-info">
                   <span class="menu-info-title">{{ child.name }}</span>
@@ -234,12 +217,11 @@ function getIconUrl(iconPath: string): string {
                 class="more-menu-5" 
                 @click="handleClick(child)"
               >
-                <img 
+                <SmartIcon 
                   v-if="child.structureValue && child.structure != 0" 
-                  :src="getIconUrl(child.structureValue)" 
-                  alt="" 
-                  class="menu-icon"
-                  @click.stop 
+                  :icon="child.structureValue"
+                  :size="18"
+                  :fallback="child.name?.charAt(0) || ''"
                 />
                 {{ child.name }}
               </div>
@@ -253,12 +235,10 @@ function getIconUrl(iconPath: string): string {
                 class="more-menu-6" 
                 @click="handleClick(child)"
               >
-                <img 
-                  width="50" 
-                  height="50" 
-                  :src="getIconUrl(child.structureValue)" 
-                  alt="" 
-                  @click.stop 
+                <SmartIcon 
+                  :icon="child.structureValue"
+                  :size="50"
+                  :fallback="child.name?.charAt(0) || '?'"
                 />
                 <div class="menu-info6">
                   <div class="menu-info-title">{{ child.name }}</div>
@@ -274,12 +254,10 @@ function getIconUrl(iconPath: string): string {
                 class="more-menu-8" 
                 @click="handleClick(child)"
               >
-                <img 
-                  height="150" 
-                  width="100%" 
-                  :src="getIconUrl(child.structureValue)" 
-                  alt="" 
-                  @click.stop 
+                <SmartIcon 
+                  :icon="child.structureValue"
+                  :fallback="child.subNameOne?.charAt(0) || child.name?.charAt(0) || '?'"
+                  style="width: 100%; height: 150px; border-radius: 8px 8px 0 0"
                 />
                 <div class="menu-info8">
                   <div 
