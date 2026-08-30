@@ -409,7 +409,6 @@ watch(
                 :icon="validIconifyName"
                 :width="48"
                 :height="48"
-                :style="{ color: iconifyColor, fill: 'currentColor' }"
               />
             </div>
             <NColorPicker
@@ -628,21 +627,6 @@ watch(
   justify-content: center;
   width: 56px;
   height: 56px;
-  transition: color 0.2s ease;
-}
-
-/* 强制 SVG 内部元素使用 currentColor，确保颜色设置生效 */
-.iconify-preview :deep(svg) {
-  color: inherit;
-  fill: currentColor;
-}
-
-.iconify-preview :deep(svg path),
-.iconify-preview :deep(svg circle),
-.iconify-preview :deep(svg rect),
-.iconify-preview :deep(svg polygon),
-.iconify-preview :deep(svg *) {
-  fill: currentColor !important;
 }
 
 .iconify-empty {
@@ -717,5 +701,26 @@ watch(
   .iconify-picker-grid {
     grid-template-columns: repeat(5, 1fr);
   }
+}
+</style>
+
+<style>
+/* @iconify/vue 动态生成的 SVG 元素不携带 scoped 属性，必须用全局样式 */
+.iconify-preview svg,
+.iconify-picker-item svg {
+  color: inherit;
+  fill: currentColor;
+}
+.iconify-preview svg path,
+.iconify-preview svg circle,
+.iconify-preview svg rect,
+.iconify-preview svg polygon,
+.iconify-preview svg *,
+.iconify-picker-item svg path,
+.iconify-picker-item svg circle,
+.iconify-picker-item svg rect,
+.iconify-picker-item svg polygon,
+.iconify-picker-item svg * {
+  fill: currentColor !important;
 }
 </style>

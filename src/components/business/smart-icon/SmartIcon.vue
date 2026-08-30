@@ -93,13 +93,12 @@ const iconifyStyle = computed(() => {
   <div
     v-else-if="resolved.type === 'iconify' && resolved.name"
     class="iconify-wrap"
-    :style="{ ...iconifyStyle, color: resolved.color }"
+    :style="{ color: resolved.color }"
   >
     <Icon
       :icon="resolved.name"
       :width="size || '100%'"
       :height="size || '100%'"
-      :style="{ color: resolved.color, fill: 'currentColor' }"
     />
   </div>
 
@@ -120,20 +119,6 @@ const iconifyStyle = computed(() => {
   justify-content: center;
 }
 
-/* 强制 SVG 内部元素使用 currentColor，确保颜色设置生效 */
-.iconify-wrap :deep(svg) {
-  color: inherit;
-  fill: currentColor;
-}
-
-.iconify-wrap :deep(svg path),
-.iconify-wrap :deep(svg circle),
-.iconify-wrap :deep(svg rect),
-.iconify-wrap :deep(svg polygon),
-.iconify-wrap :deep(svg *) {
-  fill: currentColor !important;
-}
-
 .no-icon-placeholder {
   display: inline-flex;
   align-items: center;
@@ -142,5 +127,20 @@ const iconifyStyle = computed(() => {
   border-radius: 6px;
   color: #999;
   font-size: 12px;
+}
+</style>
+
+<style>
+/* @iconify/vue 动态生成的 SVG 元素不携带 scoped 属性，必须用全局样式 */
+.iconify-wrap svg {
+  color: inherit;
+  fill: currentColor;
+}
+.iconify-wrap svg path,
+.iconify-wrap svg circle,
+.iconify-wrap svg rect,
+.iconify-wrap svg polygon,
+.iconify-wrap svg * {
+  fill: currentColor !important;
 }
 </style>
