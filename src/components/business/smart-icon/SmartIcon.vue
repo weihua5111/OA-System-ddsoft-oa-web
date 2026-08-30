@@ -74,9 +74,9 @@ const imgStyle = computed(() => {
 
 const iconifyStyle = computed(() => {
   if (props.size) {
-    return { fontSize: `${props.size}px`, color: resolved.value.type === 'iconify' ? resolved.value.color : '#333' };
+    return { width: `${props.size}px`, height: `${props.size}px` };
   }
-  return { width: '100%', height: '100%', color: resolved.value.type === 'iconify' ? resolved.value.color : '#333' };
+  return { width: '100%', height: '100%' };
 });
 </script>
 
@@ -93,9 +93,14 @@ const iconifyStyle = computed(() => {
   <div
     v-else-if="resolved.type === 'iconify' && resolved.name"
     class="iconify-wrap"
-    :style="iconifyStyle"
+    :style="{ ...iconifyStyle, color: resolved.color }"
   >
-    <Icon :icon="resolved.name" :width="size || '100%'" :height="size || '100%'" />
+    <Icon
+      :icon="resolved.name"
+      :width="size || '100%'"
+      :height="size || '100%'"
+      :style="{ color: resolved.color, fill: 'currentColor' }"
+    />
   </div>
 
   <!-- 无图标占位 -->
@@ -113,6 +118,20 @@ const iconifyStyle = computed(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+
+/* 强制 SVG 内部元素使用 currentColor，确保颜色设置生效 */
+.iconify-wrap :deep(svg) {
+  color: inherit;
+  fill: currentColor;
+}
+
+.iconify-wrap :deep(svg path),
+.iconify-wrap :deep(svg circle),
+.iconify-wrap :deep(svg rect),
+.iconify-wrap :deep(svg polygon),
+.iconify-wrap :deep(svg *) {
+  fill: currentColor !important;
 }
 
 .no-icon-placeholder {
