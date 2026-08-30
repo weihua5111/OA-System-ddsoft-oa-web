@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { h, onMounted, ref } from 'vue';
+import { h, nextTick, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NButton, NCard, NDataTable, NInput, NPopconfirm, NSpace, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
@@ -128,6 +128,10 @@ async function handleDelete(row: AvueConfigRecord) {
     return;
   }
   message.success('删除成功');
+  // 强制刷新：先清空当前数据再重新加载，避免视觉残留
+  tableData.value = [];
+  total.value = 0;
+  await nextTick();
   loadData();
 }
 

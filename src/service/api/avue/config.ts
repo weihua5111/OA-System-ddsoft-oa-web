@@ -68,6 +68,8 @@ export function fetchUpdateAvueConfig(data: Partial<AvueConfigRecord>) {
 export function fetchDeleteAvueConfig(ids: (number | string)[]) {
   return request<boolean>({
     url: `/avue/config/${ids.join(',')}`,
-    method: 'delete'
+    method: 'delete',
+    // 删除后禁用缓存，确保下次列表请求获取最新数据
+    headers: { 'Cache-Control': 'no-cache' }
   });
 }

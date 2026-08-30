@@ -850,8 +850,8 @@ const COLUMN_TABS = [
         <span v-if="saveDesc" style="margin-left:8px;color:#999">{{ saveDesc }}</span>
       </span>
       <div class="cfg-header-inputs">
-        <input v-model="saveName" type="text" placeholder="配置名称 *" style="width:160px" />
-        <input v-model="saveDesc" type="text" placeholder="配置描述" style="width:140px" />
+        <input v-model="saveName" type="text" placeholder="配置名称 *" style="width:160px;margin-right:8px" />
+        <input v-model="saveDesc" type="text" placeholder="配置描述" style="width:140px;margin-right:8px" />
         <button class="cfg-btn cfg-btn-primary" :disabled="saving" @click="saveConfig">{{ saving ? '保存中...' : (configId ? '保存配置' : '保存到后端') }}</button>
       </div>
       <div class="cfg-header-actions">
