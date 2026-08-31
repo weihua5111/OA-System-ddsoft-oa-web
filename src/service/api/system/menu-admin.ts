@@ -135,6 +135,8 @@ export interface MenuItem {
   urlOpen?: string;
   /** 20260718-陈伟华-新增：菜单点击后打开方式（self/newPage/tab） */
   openWay?: string;
+  /** 20260831-新增：vue router 路由名，后端 route_name 列的驼峰别名 */
+  routeName?: string;
   target?: string;
   structureValue?: string;
   icon?: string;
@@ -143,6 +145,8 @@ export interface MenuItem {
   fontSize?: string;
   isShow?: string | number;
   sort?: number;
+  /** 允许后端返回的 snake_case 原始列名透传 */
+  [key: string]: any;
 }
 
 /** 获取菜单类型列表 */

@@ -129,7 +129,9 @@ function resolveMenuIcon(node: MenuItem): AppMenuOption['icon'] {
  */
 export function isInternalMenuNode(node: MenuItem): boolean {
   if (!node) return false;
-  if (typeof node.routeName === 'string' && node.routeName.trim()) {
+  // 优先读 camelCase routeName，降级读 snake_case route_name
+  const raw = node.routeName ?? (node as Record<string, unknown>).route_name;
+  if (typeof raw === 'string' && raw.trim()) {
     return true;
   }
   // type=1 且 urlCorresponding 非空时视为内部路由
@@ -138,8 +140,10 @@ export function isInternalMenuNode(node: MenuItem): boolean {
 
 /** 从节点读取可点击的 vue 路由 name，无则返回 undefined */
 export function getNodeRouteName(node: MenuItem): string | undefined {
-  if (typeof node.routeName === 'string' && node.routeName.trim()) {
-    return node.routeName.trim();
+  // 优先读 camelCase routeName（后端别名），降级读 snake_case route_name（原始 DB 列名）
+  const raw = node.routeName ?? (node as Record<string, unknown>).route_name;
+  if (typeof raw === 'string' && raw.trim()) {
+    return raw.trim();
   }
   // 兼容：urlCorresponding 可能是路由名（不含 /path），使用时优先尝试按 name 跳转
   const candidate = String(node.urlCorresponding ?? '').trim();

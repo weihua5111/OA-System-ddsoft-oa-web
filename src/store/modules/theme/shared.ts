@@ -167,8 +167,9 @@ function getCssVarByTokens(tokens: App.Theme.BaseToken) {
 
       if (key === 'colors') {
         cssVarsKey = removeRgbPrefix(cssVarsKey);
-        // 20260831-陈伟华-修复：transparent 被 getRgb 解析为黑色(0,0,0)，rgba 被丢弃 alpha
-        if (cssValue === 'transparent') {
+        // 20260831-陈伟华-修复：空字符串/undefined 被 getRgb 解析为黑色；transparent 和 rgba 的 alpha 也需特殊处理
+        if (!cssValue || cssValue === '' || cssValue === 'transparent') {
+          // 空值或 transparent → 写入完全透明，避免残留上次主题的颜色
           cssValue = '0 0 0 / 0';
         } else if (cssValue.startsWith('rgba(')) {
           const rgbaMatch = cssValue.match(/rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([\d.]+)\s*\)/);
