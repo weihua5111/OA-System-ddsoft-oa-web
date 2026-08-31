@@ -84,6 +84,7 @@ export const themeSettings: App.Theme.ThemeSetting = {
     position: 'center'
   },
   menuIconSize: 18,
+  menuItemHeight: 40,
   watermark: {
     visible: import.meta.env.VITE_WATERMARK === 'Y',
     text: 'RuoYi-Plus-Soybean',

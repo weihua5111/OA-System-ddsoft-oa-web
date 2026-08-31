@@ -251,6 +251,10 @@ const local: App.I18n.Schema = {
         tab: 'Tab Font Size',
         content: 'Content Font Size'
       },
+      menuHeight: {
+        title: 'Menu Height',
+        item: 'Menu Item Height'
+      },
       background: {
         title: 'Global Background',
         type: 'Background Type',

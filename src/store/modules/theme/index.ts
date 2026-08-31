@@ -406,7 +406,18 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
     );
   });
 
-  /** On scope dispose */
+    // 20260831-陈伟华-修复：字号/背景/菜单背景等深层属性变更不触发主题刷新
+    // 原因：toRefs 只追踪顶层属性 identity，对嵌套对象属性变更不敏感
+    // 方案：deep watcher 监听整个 settings，任何变更都重新生成 CSS 变量和 NaiveTheme
+    watch(
+      () => settings.value,
+      () => {
+        setupThemeVarsToGlobal();
+      },
+      { deep: true }
+    );
+
+    /** On scope dispose */
   onScopeDispose(() => {
     scope.stop();
   });

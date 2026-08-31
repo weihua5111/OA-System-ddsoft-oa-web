@@ -162,6 +162,8 @@ declare namespace App {
       };
       /** Menu icon size (px) */
       menuIconSize: number;
+      /** Menu item height (px) */
+      menuItemHeight: number;
       /** Watermark */
       watermark: {
         /** Whether to show the watermark */

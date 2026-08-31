@@ -384,7 +384,8 @@ export function getNaiveTheme(
     },
     Menu: {
       borderRadius: '6px',
-      itemHeight: '32px'
+      // 20260831-陈伟华-菜单高度联动：从 settings 读取 menuItemHeight 覆盖 NaiveUI Menu 项高
+      itemHeight: `${settings.menuItemHeight || 32}px`
     },
     Tag: {
       borderRadius: '4px'

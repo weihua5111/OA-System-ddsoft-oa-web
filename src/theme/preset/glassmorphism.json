@@ -101,6 +101,7 @@
     "position": "center"
   },
   "menuIconSize": 20,
+  "menuItemHeight": 40,
   "tokens": {
     "light": {
       "colors": {

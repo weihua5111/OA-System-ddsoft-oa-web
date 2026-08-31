@@ -314,6 +314,10 @@ const local: App.I18n.Schema = {
         tab: '标签页字号',
         content: '内容区域字号'
       },
+      menuHeight: {
+        title: '菜单高度',
+        item: '菜单项目高度'
+      },
       background: {
         title: '通用背景设置',
         type: '背景类型',
