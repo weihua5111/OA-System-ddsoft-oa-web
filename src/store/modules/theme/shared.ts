@@ -167,8 +167,18 @@ function getCssVarByTokens(tokens: App.Theme.BaseToken) {
 
       if (key === 'colors') {
         cssVarsKey = removeRgbPrefix(cssVarsKey);
-        const { r, g, b } = getRgb(cssValue);
-        cssValue = `${r} ${g} ${b}`;
+        // 20260831-陈伟华-修复：transparent 被 getRgb 解析为黑色(0,0,0)，rgba 被丢弃 alpha
+        if (cssValue === 'transparent') {
+          cssValue = '0 0 0 / 0';
+        } else if (cssValue.startsWith('rgba(')) {
+          const rgbaMatch = cssValue.match(/rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([\d.]+)\s*\)/);
+          if (rgbaMatch) {
+            cssValue = `${rgbaMatch[1]} ${rgbaMatch[2]} ${rgbaMatch[3]} / ${rgbaMatch[4]}`;
+          }
+        } else {
+          const { r, g, b } = getRgb(cssValue);
+          cssValue = `${r} ${g} ${b}`;
+        }
       }
 
       styles.push(`${cssVarsKey}: ${cssValue}`);
