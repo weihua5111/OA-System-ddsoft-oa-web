@@ -83,7 +83,7 @@
     "content": 14
   },
   "background": {
-    "type": "gradient",
+    "type": "none",
     "color": "#f0f2f5",
     "gradient": "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
     "image": "",
@@ -92,7 +92,7 @@
     "position": "center"
   },
   "menuBackground": {
-    "type": "gradient",
+    "type": "none",
     "color": "rgba(255,255,255,0.65)",
     "gradient": "linear-gradient(180deg, rgba(255,255,255,0.15) 0%, rgba(255,255,255,0.05) 100%)",
     "image": "",
