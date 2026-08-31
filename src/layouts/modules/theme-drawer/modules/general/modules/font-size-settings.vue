@@ -10,13 +10,24 @@ defineOptions({
 const themeStore = useThemeStore();
 
 const fontSizeOptions = [
-  { label: '12px', value: 12 },
-  { label: '13px', value: 13 },
-  { label: '14px (标准)', value: 14 },
-  { label: '15px', value: 15 },
-  { label: '16px', value: 16 },
-  { label: '18px', value: 18 }
+  { label: '12px', value: '12' },
+  { label: '13px', value: '13' },
+  { label: '14px (标准)', value: '14' },
+  { label: '15px', value: '15' },
+  { label: '16px', value: '16' },
+  { label: '18px', value: '18' },
+  { label: '20px', value: '20' }
 ];
+
+function handleFontSizeChange(
+  key: 'base' | 'header' | 'sider' | 'tab' | 'content',
+  val: string | number
+) {
+  const num = typeof val === 'string' ? parseInt(val, 10) : val;
+  if (!Number.isNaN(num) && num >= 8 && num <= 72) {
+    themeStore.fontSize[key] = num;
+  }
+}
 </script>
 
 <template>
@@ -24,46 +35,61 @@ const fontSizeOptions = [
   <div class="flex-col-stretch gap-12px">
     <SettingItem :label="$t('theme.general.fontSize.base')">
       <NSelect
-        v-model:value="themeStore.fontSize.base"
+        :value="String(themeStore.fontSize.base)"
         :options="fontSizeOptions"
+        filterable
+        tag
         size="small"
         class="w-140px"
+        @update:value="(val: string | number) => handleFontSizeChange('base', val)"
       />
     </SettingItem>
 
     <SettingItem :label="$t('theme.general.fontSize.header')">
       <NSelect
-        v-model:value="themeStore.fontSize.header"
+        :value="String(themeStore.fontSize.header)"
         :options="fontSizeOptions"
+        filterable
+        tag
         size="small"
         class="w-140px"
+        @update:value="(val: string | number) => handleFontSizeChange('header', val)"
       />
     </SettingItem>
 
     <SettingItem :label="$t('theme.general.fontSize.sider')">
       <NSelect
-        v-model:value="themeStore.fontSize.sider"
+        :value="String(themeStore.fontSize.sider)"
         :options="fontSizeOptions"
+        filterable
+        tag
         size="small"
         class="w-140px"
+        @update:value="(val: string | number) => handleFontSizeChange('sider', val)"
       />
     </SettingItem>
 
     <SettingItem :label="$t('theme.general.fontSize.tab')">
       <NSelect
-        v-model:value="themeStore.fontSize.tab"
+        :value="String(themeStore.fontSize.tab)"
         :options="fontSizeOptions"
+        filterable
+        tag
         size="small"
         class="w-140px"
+        @update:value="(val: string | number) => handleFontSizeChange('tab', val)"
       />
     </SettingItem>
 
     <SettingItem :label="$t('theme.general.fontSize.content')">
       <NSelect
-        v-model:value="themeStore.fontSize.content"
+        :value="String(themeStore.fontSize.content)"
         :options="fontSizeOptions"
+        filterable
+        tag
         size="small"
         class="w-140px"
+        @update:value="(val: string | number) => handleFontSizeChange('content', val)"
       />
     </SettingItem>
   </div>

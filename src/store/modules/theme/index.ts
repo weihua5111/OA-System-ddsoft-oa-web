@@ -6,6 +6,7 @@ import { getPaletteColorByNumber } from '@sa/color';
 import { localStg } from '@/utils/storage';
 import { SetupStoreId } from '@/enum';
 import { useAuthStore } from '../auth';
+import { getToken } from '../auth/shared';
 import {
   addThemeVarsToGlobal,
   createThemeToken,
@@ -243,6 +244,14 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
   }
 
   /**
+   * 20260831-陈伟华-从外部加载主题设置（后端同步入口）
+   * 用 Object.assign 合并到当前 settings，保留 reactive 引用并触发 deep watcher
+   */
+  function loadThemeSettings(newSettings: Partial<App.Theme.ThemeSetting>) {
+    Object.assign(settings.value, newSettings);
+  }
+
+  /**
    * Set NaiveUI theme overrides
    *
    * @param overrides NaiveUI theme overrides or undefined to clear
@@ -265,13 +274,12 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
 
   /** Cache theme settings */
   function cacheThemeSettings() {
-    const isProd = import.meta.env.PROD;
-
-    if (!isProd) return;
-
+    // 20260831-陈伟华-dev 模式也写入 localStorage（initThemeSettings 已支持 dev 读取）
     localStg.set('themeSettings', settings.value);
 
-    // 20260608-保存主题设置到后端
+    // 20260608-保存主题设置到后端（beforeunload 兜底，防抖未触发时补存）
+    // 未登录时跳过后端保存，避免 401
+    if (!getToken()) return;
     const themeSettingsJson = JSON.stringify(settings.value);
     authStore.saveUserSettings(undefined, themeSettingsJson);
   }
@@ -327,11 +335,12 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
     } else if (e.key === themeSchemeStorageKey) {
       applyCrossTabThemeScheme(parseStorageValue(e.newValue));
     } else if (e.key === themeSettingsStorageKey) {
-      // 整份设置被其它标签持久化时(离开页面前的 cacheThemeSettings)，同步主色 + 深浅色
+      // 20260831-陈伟华-跨标签完整主题设置同步（而不仅是主色+深浅色）
+      // 场景：用户在 A 标签改了字号/背景/菜单高度并保存，B 标签应实时同步
       try {
         const parsed = JSON.parse(e.newValue) as App.Theme.ThemeSetting;
-        applyCrossTabThemeColor(parsed?.themeColor);
-        applyCrossTabThemeScheme(parsed?.themeScheme);
+        // 浅层合并：保留当前引用避免打断 reactive，新值覆盖旧值
+        Object.assign(settings.value, parsed);
       } catch {}
     }
   });
@@ -404,18 +413,30 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
       },
       { immediate: true }
     );
-  });
 
-    // 20260831-陈伟华-修复：字号/背景/菜单背景等深层属性变更不触发主题刷新
-    // 原因：toRefs 只追踪顶层属性 identity，对嵌套对象属性变更不敏感
-    // 方案：deep watcher 监听整个 settings，任何变更都重新生成 CSS 变量和 NaiveTheme
+    // 20260831-陈伟华-【主题设置实时保存】deep watcher 监听整个 settings，
+    // 任何属性变更都重新生成 CSS 变量，同时防抖保存到后端
+    let saveTimer: ReturnType<typeof setTimeout> | null = null;
+    let lastSavedJson = ''; // 记录上次保存的 JSON，避免跨标签同步导致的重复保存
     watch(
       () => settings.value,
       () => {
         setupThemeVarsToGlobal();
+        // 防抖 1.5s 后保存到后端，避免频繁拖拽/输入时多次请求
+        if (saveTimer) clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => {
+          // 未登录时跳过后端保存，避免 401 重定向干扰登录流程
+          if (!getToken()) return;
+          const json = JSON.stringify(settings.value);
+          // 内容未变则跳过（跨标签同步会触发 watcher 但数据相同）
+          if (json === lastSavedJson) return;
+          lastSavedJson = json;
+          authStore.saveUserSettings(undefined, json).catch(() => {});
+        }, 1500);
       },
       { deep: true }
     );
+  });
 
     /** On scope dispose */
   onScopeDispose(() => {
@@ -441,6 +462,7 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
     setThemeLayout,
     setWatermarkEnableUserName,
     setWatermarkEnableTime,
-    setNaiveThemeOverrides
+    setNaiveThemeOverrides,
+    loadThemeSettings
   };
 });

@@ -486,14 +486,22 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
     // 更新 appStore locale ref
     appStore.locale = finalLocale;
 
-    // 同步主题设置
+    // 20260831-陈伟华-同步主题设置：写入 localStorage + 应用到已初始化的 themeStore
     if (user.themeSettings) {
       try {
-        const themeSettings = JSON.parse(user.themeSettings);
-        localStg.set('themeSettings', themeSettings);
-        console.log('[authStore] 同步主题设置从后端成功');
+        const parsed = JSON.parse(user.themeSettings);
+        // 校验基本结构（至少有 themeScheme 和 themeColor 才能认为是合法主题设置）
+        if (parsed && typeof parsed === 'object' && parsed.themeScheme !== undefined) {
+          localStg.set('themeSettings', parsed);
+          // 同时应用到已初始化的 themeStore（解决登录后 store 已用默认值初始化的问题）
+          // themeStore 已在函数顶部导入，此处直接复用
+          themeStore.loadThemeSettings?.(parsed);
+          console.log('[authStore] 主题设置已从后端同步并应用到 store');
+        } else {
+          console.warn('[authStore] 后端 themeSettings 格式非法，忽略:', parsed);
+        }
       } catch (e) {
-        console.error('[authStore] 解析后端主题设置失败:', e);
+        console.error('[authStore] 解析后端 themeSettings 失败:', e);
       }
     }
   }

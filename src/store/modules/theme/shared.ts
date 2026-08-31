@@ -38,6 +38,13 @@ function applyDevRuntimeTheme(base: App.Theme.ThemeSetting): App.Theme.ThemeSett
 
   const overrides: Partial<App.Theme.ThemeSetting> = {};
 
+  // 20260831-陈伟华-dev 模式也读取 localStorage 中的完整主题设置
+  // 这样后端同步到 localStorage 的 fontSize/menuItemHeight/background 等配置在 dev 下也能生效
+  const cachedSettings = localStg.get('themeSettings');
+  if (cachedSettings && typeof cachedSettings === 'object') {
+    Object.assign(overrides, cachedSettings);
+  }
+
   const cachedColor = localStg.get('themeColor');
   if (cachedColor) {
     overrides.themeColor = cachedColor;
