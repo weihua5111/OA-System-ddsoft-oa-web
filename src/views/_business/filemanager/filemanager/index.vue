@@ -660,13 +660,17 @@ const menuOptions = computed(() => [
     icon: () => h(NIcon, null, { default: () => h(Share) })
   },
   {
-    label: () => h('div', { style: 'display: inline-flex; align-items: center;' }, () => {
-      const children: ReturnType<typeof h>[] = ['分享给我的'];
+    // 20260831-修复：Naive UI NMenu 的 label 渲染函数必须返回 VNode；
+    // 原代码把 children 写成第三个参数的函数，导致渲染为空，左侧只显示图标没有文字。
+    label: () => {
+      const children: ReturnType<typeof h>[] = [h('span', null, '分享给我的')];
       if (unReadCount.value > 0) {
-        children.push(h(NBadge, { value: unReadCount.value, max: 99 }));
+        children.push(
+          h(NBadge, { value: unReadCount.value, max: 99, style: 'margin-left: 6px;' })
+        );
       }
-      return children;
-    }),
+      return h('div', { style: 'display: inline-flex; align-items: center;' }, children);
+    },
     key: 'share-to-me',
     icon: () => h(NIcon, null, { default: () => h(Promotion) })
   },
@@ -1760,6 +1764,12 @@ const getFileTypeName = (type: string) => {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  // 20260831-新增：主内容区卡片化，跟随系统主题背景色与主题圆角；
+  // 亮色主题下呈现白底卡片，暗色主题下自动切换为容器背景色，保持可读性。
+  margin: 16px;
+  background: rgb(var(--container-bg-color));
+  border-radius: var(--n-border-radius);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
 }
 
 .file-toolbar {

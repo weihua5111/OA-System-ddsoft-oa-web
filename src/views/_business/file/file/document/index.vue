@@ -60,6 +60,10 @@ import {
   fetchAddFileUserRecently
 } from '@/service/api/file';
 import type { FileItem, FileAuthRel, PathCrumbItem } from '@/types/api/file';
+// 20260831-修复：本文件在 setup 中使用 useRoute / useRouter，但此前未从 'vue-router' 导入，
+// 导致进入 /file/file/document 时抛 ReferenceError: useRoute is not defined，
+// 组件 setup 直接抛错 -> 渲染出 undefined vnode -> 页面白屏。
+import { useRouter, useRoute } from 'vue-router';
 
 defineOptions({
   name: 'DocumentPage'
