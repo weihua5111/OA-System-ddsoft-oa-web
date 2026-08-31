@@ -1278,6 +1278,15 @@ export const generatedRoutes: GeneratedRoute[] = [
             ]
           }
         ]
+      },
+      {
+        name: 'demo_glassmorphism-demo',
+        path: '/demo/glassmorphism-demo',
+        component: 'view.demo_glassmorphism-demo',
+        meta: {
+          title: 'demo_glassmorphism-demo',
+          i18nKey: 'route.demo_glassmorphism-demo'
+        }
       }
     ]
   },

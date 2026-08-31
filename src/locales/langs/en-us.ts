@@ -148,6 +148,10 @@ const local: App.I18n.Schema = {
         refactoringui: {
           name: 'Refactoring UI',
           desc: "Modern theme based on Adam Wathan's design system — balanced typography, intentional color, functional shadows, and deliberate hierarchy"
+        },
+        glassmorphism: {
+          name: 'Glassmorphism',
+          desc: 'Glassmorphism UI — frosted glass blur, translucent surfaces, gradient backgrounds, light/dark themes with auto fallback'
         }
       }
     },
@@ -239,6 +243,64 @@ const local: App.I18n.Schema = {
     },
     general: {
       title: 'General Settings',
+      fontSize: {
+        title: 'Font Size Settings',
+        base: 'Base Font Size',
+        header: 'Header Font Size',
+        sider: 'Menu Font Size',
+        tab: 'Tab Font Size',
+        content: 'Content Font Size'
+      },
+      background: {
+        title: 'Global Background',
+        type: 'Background Type',
+        color: 'Background Color',
+        gradient: 'Background Gradient',
+        imageUrl: 'Image URL',
+        repeat: 'Image Repeat',
+        size: 'Image Size',
+        upload: 'Upload Image',
+        uploadBtn: 'Upload Background',
+        typeNone: 'None',
+        typeColor: 'Solid Color',
+        typeGradient: 'Gradient',
+        typeImage: 'Image',
+        repeatNo: 'No Repeat',
+        repeatYes: 'Repeat',
+        repeatX: 'Repeat X',
+        repeatY: 'Repeat Y',
+        sizeCover: 'Cover',
+        sizeContain: 'Contain',
+        sizeAuto: 'Auto'
+      },
+      menuBackground: {
+        title: 'Menu Background',
+        type: 'Background Type',
+        color: 'Background Color',
+        gradient: 'Background Gradient',
+        imageUrl: 'Image URL',
+        repeat: 'Image Repeat',
+        size: 'Image Size',
+        upload: 'Upload Image',
+        uploadBtn: 'Upload Menu Background',
+        typeNone: 'None',
+        typeColor: 'Solid Color',
+        typeGradient: 'Gradient',
+        typeImage: 'Image',
+        repeatNo: 'No Repeat',
+        repeatYes: 'Repeat',
+        repeatX: 'Repeat X',
+        repeatY: 'Repeat Y',
+        sizeCover: 'Cover',
+        sizeContain: 'Contain',
+        sizeAuto: 'Auto'
+      },
+      menuSettings: {
+        title: 'Menu Settings',
+        siderWidth: 'Menu Width',
+        collapsedWidth: 'Collapsed Menu Width',
+        iconSize: 'Menu Icon Size'
+      },
       watermark: {
         title: 'Watermark Settings',
         visible: 'Watermark Full Screen Visible',

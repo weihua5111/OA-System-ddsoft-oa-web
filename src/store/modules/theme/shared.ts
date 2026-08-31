@@ -301,20 +301,21 @@ export function getNaiveTheme(
   const shadowWindow =
     '0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 2px 8px rgba(0, 0, 0, 0.08), 0 8px 30px rgba(0, 0, 0, 0.14), 0 24px 60px rgba(0, 0, 0, 0.08)';
 
+  const fs = settings.fontSize || {};
   const theme: GlobalThemeOverrides = {
     common: {
       ...getNaiveThemeColors(colors, settings.recommendColor),
       borderRadius: `${settings.themeRadius}px`,
-      // macOS type scale adjusted per review: 14px body (up from Apple HIG 13px for CJK legibility)
-      fontSize: '14px',
-      fontSizeSmall: '13px',
-      fontSizeMedium: '14px',
-      fontSizeLarge: '15px',
-      lineHeight: '1.5',
-      // Apple uses 28px; +2px keeps CJK glyphs from crowding
-      heightSmall: '26px',
-      heightMedium: '30px',
-      heightLarge: '34px'
+      // 20260831-陈伟华-字号联动：按通用设置中各区域字号动态覆盖
+      fontSize: `${fs.base || 14}px`,
+      fontSizeSmall: `${Math.max(12, (fs.base || 14) - 1)}px`,
+      fontSizeMedium: `${fs.base || 14}px`,
+      fontSizeLarge: `${Math.min(18, (fs.base || 14) + 2)}px`,
+      lineHeight: '1.6',
+      // Refactoring UI 高度阶梯：28/32/38
+      heightSmall: `${(fs.base || 14) + 14}px`,
+      heightMedium: `${(fs.base || 14) + 18}px`,
+      heightLarge: `${(fs.base || 14) + 24}px`
     },
     LoadingBar: {
       colorLoading

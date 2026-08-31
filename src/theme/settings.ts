@@ -58,6 +58,32 @@ export const themeSettings: App.Theme.ThemeSetting = {
     height: 48,
     right: true
   },
+  fontSize: {
+    base: 14,
+    header: 14,
+    sider: 14,
+    tab: 14,
+    content: 14
+  },
+  background: {
+    type: 'none',
+    color: '#F5F5F5',
+    gradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+    image: '',
+    repeat: 'no-repeat',
+    size: 'cover',
+    position: 'center'
+  },
+  menuBackground: {
+    type: 'none',
+    color: '#ffffff',
+    gradient: 'linear-gradient(180deg, #1a1a2e 0%, #16213e 100%)',
+    image: '',
+    repeat: 'no-repeat',
+    size: 'cover',
+    position: 'center'
+  },
+  menuIconSize: 18,
   watermark: {
     visible: import.meta.env.VITE_WATERMARK === 'Y',
     text: 'RuoYi-Plus-Soybean',

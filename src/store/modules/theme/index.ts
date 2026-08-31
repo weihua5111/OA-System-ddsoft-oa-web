@@ -58,6 +58,46 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
   /** Naive theme */
   const naiveTheme = computed(() => getNaiveTheme(themeColors.value, settings.value, naiveThemeOverrides.value));
 
+  /** Background style CSS */
+  const backgroundStyle = computed(() => {
+    const { background } = settings.value;
+    switch (background.type) {
+      case 'color':
+        return { background: background.color };
+      case 'gradient':
+        return { background: background.gradient };
+      case 'image':
+        return {
+          backgroundImage: background.image ? `url(${background.image})` : 'none',
+          backgroundRepeat: background.repeat,
+          backgroundSize: background.size,
+          backgroundPosition: background.position
+        };
+      default:
+        return {};
+    }
+  });
+
+  /** Menu background style CSS */
+  const menuBackgroundStyle = computed(() => {
+    const { menuBackground } = settings.value;
+    switch (menuBackground.type) {
+      case 'color':
+        return { background: menuBackground.color };
+      case 'gradient':
+        return { background: menuBackground.gradient };
+      case 'image':
+        return {
+          backgroundImage: menuBackground.image ? `url(${menuBackground.image})` : 'none',
+          backgroundRepeat: menuBackground.repeat,
+          backgroundSize: menuBackground.size,
+          backgroundPosition: menuBackground.position
+        };
+      default:
+        return {};
+    }
+  });
+
   /**
    * Settings json
    *
@@ -378,6 +418,9 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
     naiveTheme,
     settingsJson,
     watermarkContent,
+    // 20260831-陈伟华-导出背景样式和菜单背景样式的计算属性
+    backgroundStyle,
+    menuBackgroundStyle,
     setGrayscale,
     setColourWeakness,
     resetStore,

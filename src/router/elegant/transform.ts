@@ -303,6 +303,7 @@ const routeMap: RouteMap = {
   "demo_demo_m": "/demo/demo/m",
   "demo_demo_m_demo": "/demo/demo/m/demo",
   "demo_demo_m_tree": "/demo/demo/m/tree",
+  "demo_glassmorphism-demo": "/demo/glassmorphism-demo",
   "file": "/file",
   "file_file": "/file/file",
   "file_file_document": "/file/file/document",

@@ -211,6 +211,10 @@ const local: App.I18n.Schema = {
         refactoringui: {
           name: 'Refactoring UI',
           desc: '基于 Adam Wathan 设计体系的现代主题——平衡排版、意向配色、功能阴影、明确层次'
+        },
+        glassmorphism: {
+          name: '玻璃拟态',
+          desc: 'Glassmorphism UI — 毛玻璃模糊效果、半透明表面、渐变背景，支持亮暗双主题与自动降级'
         }
       }
     },
@@ -302,6 +306,64 @@ const local: App.I18n.Schema = {
     },
     general: {
       title: '通用设置',
+      fontSize: {
+        title: '字号设置',
+        base: '全局基础字号',
+        header: '头部区域字号',
+        sider: '菜单区域字号',
+        tab: '标签页字号',
+        content: '内容区域字号'
+      },
+      background: {
+        title: '通用背景设置',
+        type: '背景类型',
+        color: '背景颜色',
+        gradient: '背景渐变',
+        imageUrl: '背景图片地址',
+        repeat: '图片重复方式',
+        size: '图片填充方式',
+        upload: '上传图片',
+        uploadBtn: '上传背景图',
+        typeNone: '无背景',
+        typeColor: '纯色',
+        typeGradient: '渐变',
+        typeImage: '背景图',
+        repeatNo: '不重复',
+        repeatYes: '重复',
+        repeatX: '水平重复',
+        repeatY: '垂直重复',
+        sizeCover: '覆盖',
+        sizeContain: '包含',
+        sizeAuto: '自动'
+      },
+      menuBackground: {
+        title: '菜单背景设置',
+        type: '背景类型',
+        color: '背景颜色',
+        gradient: '背景渐变',
+        imageUrl: '背景图片地址',
+        repeat: '图片重复方式',
+        size: '图片填充方式',
+        upload: '上传图片',
+        uploadBtn: '上传菜单背景图',
+        typeNone: '无背景',
+        typeColor: '纯色',
+        typeGradient: '渐变',
+        typeImage: '背景图',
+        repeatNo: '不重复',
+        repeatYes: '重复',
+        repeatX: '水平重复',
+        repeatY: '垂直重复',
+        sizeCover: '覆盖',
+        sizeContain: '包含',
+        sizeAuto: '自动'
+      },
+      menuSettings: {
+        title: '菜单设置',
+        siderWidth: '侧边栏展开宽度',
+        collapsedWidth: '侧边栏折叠宽度',
+        iconSize: '菜单图标大小'
+      },
       watermark: {
         title: '水印设置',
         visible: '水印全屏可见',

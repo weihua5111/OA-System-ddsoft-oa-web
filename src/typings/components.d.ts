@@ -99,6 +99,7 @@ declare module 'vue' {
     FlowSelectorModal: typeof import('./../components/FlowSelectorModal.vue')['default']
     FormTip: typeof import('./../components/custom/form-tip.vue')['default']
     FullScreen: typeof import('./../components/common/full-screen.vue')['default']
+    GlassCard: typeof import('./../components/business/glass-card/GlassCard.vue')['default']
     GuideCreate: typeof import('./../components/workflow/GuideCreate.vue')['default']
     Icon: typeof import('./../components/common/Icon.vue')['default']
     IconAntDesignReloadOutlined: typeof import('~icons/ant-design/reload-outlined')['default']

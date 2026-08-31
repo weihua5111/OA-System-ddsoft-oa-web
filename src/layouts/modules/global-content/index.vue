@@ -36,6 +36,9 @@ const footerVar = computed(() => themeStore.footer.visible);
 /** 企业微信纯路由子页面（/wecom/workbench、/wecom/services 等，不含 /wecom 主页）统一 10px 边距 */
 const isWecomDetailPage = computed(() => route.path.startsWith('/wecom/'));
 
+/** 20260831-陈伟华-绑定通用背景样式（纯色/渐变/图片） */
+const bgStyle = computed(() => themeStore.backgroundStyle);
+
 function resetScroll() {
   const el = document.querySelector(`#${LAYOUT_SCROLL_EL_ID}`);
 
@@ -45,7 +48,7 @@ function resetScroll() {
 
 <template>
   <!-- 纵向 flex + min-h-0：子路由（如设计器）才能在 flex 容器内正确限高，避免整页被撑高后出现双滚动条 -->
-  <div class="h-full min-h-0 flex flex-col" :class="{ 'p-10px': isWecomDetailPage }" v-bind="$attrs">
+  <div class="h-full min-h-0 flex flex-col" :class="{ 'p-10px': isWecomDetailPage }" :style="bgStyle" v-bind="$attrs">
     <RouterView v-slot="{ Component, route }">
       <Transition
         :name="transitionName"
@@ -58,7 +61,7 @@ function resetScroll() {
              这通常发生在动态导入的组件还没加载完成时就尝试渲染 -->
         <!-- 20260822-性能优化：增加 :max="15" 缓存上限。
              此前 KeepAlive 无上限，配合全量缓存名单导致长会话内存无限膨胀；
-             超过 15 个缓存页时，Vue 自动销毁“最久未被访问”的缓存组件（标准 LRU 行为），
+             超过 15 个缓存页时，Vue 自动销毁"最久未被访问"的缓存组件（标准 LRU 行为），
              被销毁的页面下次进入时重新加载，对日常使用几乎无感。 -->
         <KeepAlive v-if="Component" :include="routeStore.cacheRoutes" :exclude="routeStore.excludeCacheRoutes" :max="15">
           <component

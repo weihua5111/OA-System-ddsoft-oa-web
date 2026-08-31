@@ -113,6 +113,55 @@ declare namespace App {
          */
         right: boolean;
       };
+      /** Font size settings for different areas */
+      fontSize: {
+        /** Base font size (px) */
+        base: number;
+        /** Header area font size (px) */
+        header: number;
+        /** Sider/menu area font size (px) */
+        sider: number;
+        /** Tab area font size (px) */
+        tab: number;
+        /** Content area font size (px) */
+        content: number;
+      };
+      /** Global background settings */
+      background: {
+        /** Background type */
+        type: 'color' | 'gradient' | 'image' | 'none';
+        /** Background color (when type is 'color') */
+        color?: string;
+        /** Background gradient (when type is 'gradient') */
+        gradient?: string;
+        /** Background image URL (when type is 'image') */
+        image?: string;
+        /** Background repeat */
+        repeat?: 'no-repeat' | 'repeat' | 'repeat-x' | 'repeat-y';
+        /** Background size */
+        size?: 'cover' | 'contain' | 'auto';
+        /** Background position */
+        position?: string;
+      };
+      /** Menu (sider) background settings */
+      menuBackground: {
+        /** Background type */
+        type: 'color' | 'gradient' | 'image' | 'none';
+        /** Background color */
+        color?: string;
+        /** Background gradient */
+        gradient?: string;
+        /** Background image URL */
+        image?: string;
+        /** Background repeat */
+        repeat?: 'no-repeat' | 'repeat' | 'repeat-x' | 'repeat-y';
+        /** Background size */
+        size?: 'cover' | 'contain' | 'auto';
+        /** Background position */
+        position?: string;
+      };
+      /** Menu icon size (px) */
+      menuIconSize: number;
       /** Watermark */
       watermark: {
         /** Whether to show the watermark */
