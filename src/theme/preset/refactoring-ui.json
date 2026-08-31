@@ -1,0 +1,242 @@
+{
+  "name": "Refactoring UI",
+  "desc": "Professional design system inspired by Adam Wathan's Refactoring UI — balanced typography, intentional color, functional shadows, and deliberate hierarchy",
+  "i18nkey": "theme.appearance.preset.refactoringui",
+  "version": "1.0.0",
+  "sort": 25,
+  "themeScheme": "light",
+  "grayscale": false,
+  "colourWeakness": false,
+  "recommendColor": false,
+  "themeColor": "#2563EB",
+  "otherColor": {
+    "info": "#2563EB",
+    "success": "#10B981",
+    "warning": "#F59E0B",
+    "error": "#EF4444"
+  },
+  "themeRadius": 8,
+  "isInfoFollowPrimary": true,
+  "layout": {
+    "mode": "vertical",
+    "scrollMode": "content"
+  },
+  "page": {
+    "animate": true,
+    "animateMode": "fade-slide"
+  },
+  "header": {
+    "height": 56,
+    "breadcrumb": {
+      "visible": true,
+      "showIcon": true
+    },
+    "multilingual": {
+      "visible": true
+    },
+    "globalSearch": {
+      "visible": true
+    }
+  },
+  "tab": {
+    "visible": true,
+    "cache": true,
+    "height": 44,
+    "mode": "chrome",
+    "closeTabByMiddleClick": false
+  },
+  "fixedHeaderAndTab": true,
+  "sider": {
+    "inverted": false,
+    "width": 230,
+    "collapsedWidth": 64,
+    "mixWidth": 90,
+    "mixCollapsedWidth": 64,
+    "mixChildMenuWidth": 200
+  },
+  "footer": {
+    "visible": true,
+    "fixed": false,
+    "height": 48,
+    "right": true
+  },
+  "watermark": {
+    "visible": false,
+    "text": "SoybeanAdmin",
+    "enableUserName": false,
+    "enableTime": false,
+    "timeFormat": "YYYY-MM-DD HH:mm"
+  },
+  "table": {
+    "bordered": false,
+    "bottomBordered": true,
+    "singleColumn": false,
+    "singleLine": false,
+    "size": "small",
+    "striped": true
+  },
+  "tokens": {
+    "light": {
+      "colors": {
+        "container": "rgb(255, 255, 255)",
+        "layout": "rgb(248, 250, 252)",
+        "inverted": "rgb(15, 23, 42)",
+        "base-text": "rgb(30, 41, 59)"
+      },
+      "boxShadow": {
+        "header": "0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04)",
+        "sider": "1px 0 3px rgba(0, 0, 0, 0.04)",
+        "tab": "0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04)"
+      }
+    },
+    "dark": {
+      "colors": {
+        "container": "rgb(30, 41, 59)",
+        "layout": "rgb(15, 23, 42)",
+        "base-text": "rgb(241, 245, 249)"
+      }
+    }
+  },
+  "naiveui": {
+    "common": {
+      "fontSize": "14px",
+      "fontSizeSmall": "13px",
+      "fontSizeMedium": "14px",
+      "fontSizeLarge": "16px",
+      "fontSizeHuge": "18px",
+      "lineHeight": "1.6",
+      "borderRadius": "8px",
+      "borderRadiusSmall": "6px",
+      "borderRadiusMedium": "8px",
+      "borderRadiusLarge": "12px",
+      "heightSmall": "28px",
+      "heightMedium": "32px",
+      "heightLarge": "38px"
+    },
+    "Card": {
+      "borderRadius": "12px",
+      "borderColor": "rgba(148, 163, 184, 0.2)",
+      "boxShadow": "0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04)",
+      "paddingSmall": "12px",
+      "paddingMedium": "16px",
+      "paddingLarge": "24px",
+      "paddingHuge": "32px"
+    },
+    "Modal": {
+      "borderRadius": "12px",
+      "boxShadow": "0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -1px rgba(0, 0, 0, 0.04), 0 20px 25px -5px rgba(0, 0, 0, 0.08)"
+    },
+    "Dialog": {
+      "borderRadius": "12px",
+      "boxShadow": "0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -1px rgba(0, 0, 0, 0.04), 0 20px 25px -5px rgba(0, 0, 0, 0.08)"
+    },
+    "Drawer": {
+      "borderRadius": "0px"
+    },
+    "Button": {
+      "borderRadius": "6px",
+      "borderRadiusSmall": "4px",
+      "borderRadiusMedium": "6px",
+      "borderRadiusLarge": "8px"
+    },
+    "Input": {
+      "borderRadius": "8px",
+      "borderColor": "rgba(148, 163, 184, 0.3)",
+      "borderColorHover": "rgba(100, 116, 139, 0.4)",
+      "borderColorFocus": "#2563EB",
+      "borderColorError": "#EF4444",
+      "borderColorWarning": "#F59E0B",
+      "boxShadowFocus": "0 0 0 2px rgba(37, 99, 235, 0.15)"
+    },
+    "Select": {
+      "borderRadius": "8px",
+      "borderColor": "rgba(148, 163, 184, 0.3)",
+      "borderColorHover": "rgba(100, 116, 139, 0.4)",
+      "borderColorFocus": "#2563EB"
+    },
+    "DataTable": {
+      "borderRadius": "8px",
+      "borderColor": "rgba(148, 163, 184, 0.15)",
+      "thPaddingSmall": "8px 14px",
+      "thPaddingMedium": "10px 16px",
+      "tdPaddingSmall": "8px 14px",
+      "tdPaddingMedium": "10px 16px"
+    },
+    "Table": {
+      "borderRadius": "8px",
+      "borderColor": "rgba(148, 163, 184, 0.15)",
+      "thPaddingSmall": "8px 14px",
+      "thPaddingMedium": "10px 16px",
+      "tdPaddingSmall": "8px 14px",
+      "tdPaddingMedium": "10px 16px"
+    },
+    "Menu": {
+      "borderRadius": "6px",
+      "itemHeight": "36px"
+    },
+    "Tag": {
+      "borderRadius": "4px"
+    },
+    "Popover": {
+      "borderRadius": "8px",
+      "boxShadow": "0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -1px rgba(0, 0, 0, 0.04)"
+    },
+    "Dropdown": {
+      "borderRadius": "8px",
+      "boxShadow": "0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -1px rgba(0, 0, 0, 0.04)"
+    },
+    "Form": {
+      "labelFontSizeSmall": "13px",
+      "labelFontSizeMedium": "14px",
+      "labelFontSizeLarge": "16px",
+      "feedbackFontSizeSmall": "12px",
+      "feedbackFontSizeMedium": "13px",
+      "feedbackFontSizeLarge": "14px",
+      "labelPaddingVertical": "0 0 6px 2px"
+    },
+    "Message": {
+      "borderRadius": "8px",
+      "boxShadow": "0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -1px rgba(0, 0, 0, 0.04)",
+      "fontSize": "14px"
+    },
+    "Notification": {
+      "borderRadius": "12px",
+      "boxShadow": "0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.04)"
+    },
+    "Tooltip": {
+      "borderRadius": "6px",
+      "fontSize": "13px",
+      "padding": "6px 10px"
+    },
+    "Alert": {
+      "borderRadius": "8px",
+      "padding": "12px 16px"
+    },
+    "Badge": {
+      "borderRadius": "10px"
+    },
+    "Pagination": {
+      "borderRadius": "6px",
+      "itemSize": "32px"
+    },
+    "Radio": {
+      "buttonBorderRadius": "6px"
+    },
+    "Checkbox": {
+      "borderRadius": "4px"
+    },
+    "Switch": {
+      "borderRadius": "10px"
+    },
+    "Tabs": {
+      "tabBorderRadius": "6px",
+      "tabGap": "4px"
+    },
+    "DatePicker": {
+      "borderRadius": "8px"
+    },
+    "TimePicker": {
+      "borderRadius": "8px"
+    }
+  }
+}

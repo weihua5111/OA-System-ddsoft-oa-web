@@ -144,6 +144,10 @@ const local: App.I18n.Schema = {
         azir: {
           name: "Azir's Preset",
           desc: 'It is a cold and elegant preset that Azir likes'
+        },
+        refactoringui: {
+          name: 'Refactoring UI',
+          desc: "Modern theme based on Adam Wathan's design system — balanced typography, intentional color, functional shadows, and deliberate hierarchy"
         }
       }
     },

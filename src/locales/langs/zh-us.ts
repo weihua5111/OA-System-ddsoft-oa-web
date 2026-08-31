@@ -207,6 +207,10 @@ const local: App.I18n.Schema = {
         azir: {
           name: 'Azir的预设',
           desc: 'Azir喜欢的冷峻优雅预设'
+        },
+        refactoringui: {
+          name: 'Refactoring UI',
+          desc: '基于 Adam Wathan 设计体系的现代主题——平衡排版、意向配色、功能阴影、明确层次'
         }
       }
     },
