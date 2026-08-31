@@ -767,12 +767,20 @@ async function saveConfig() {
 
 /** 从后端加载配置 */
 async function loadConfigFromBackend(id: string | number) {
-  const { data, error } = await fetchAvueConfigDetail(id);
+  // 强制转字符串：防止 Vue Router 在某些场景下将数值型 path param 转为 Number 导致精度丢失
+  const idStr = String(id).trim();
+  if (!idStr || idStr === 'undefined' || idStr === 'null') {
+    message.error('无效的配置ID');
+    return;
+  }
+  const { data, error } = await fetchAvueConfigDetail(idStr);
   if (error || !data) {
     message.error(error?.message || '加载配置失败');
     return;
   }
-  configId.value = data.id;
+  // data.id 已由后端 @JsonSerialize(ToStringSerializer) 保障为字符串
+  // 再次 String() 兜底，防止中间层序列化反转时意外转为 Number
+  configId.value = String(data.id);
   saveName.value = data.configName || '';
   saveDesc.value = data.configDesc || '';
   // 解析 option JSON 并回填到配置器
@@ -844,19 +852,25 @@ const COLUMN_TABS = [
 <template>
   <div v-if="ready" class="avue-config-root avue-crud-container">
     <div class="cfg-header">
-      <h3>Avue CRUD 可视化配置器{{ configId ? ' (编辑中 #' + configId + ')' : '' }}</h3>
-      <span class="cfg-meta" v-if="saveName">
-        <strong>{{ saveName }}</strong>
-        <span v-if="saveDesc" style="margin-left:8px;color:#999">{{ saveDesc }}</span>
-      </span>
-      <div class="cfg-header-inputs">
-        <input v-model="saveName" type="text" placeholder="配置名称 *" style="width:160px;margin-right:8px" />
-        <input v-model="saveDesc" type="text" placeholder="配置描述" style="width:140px;margin-right:8px" />
-        <button class="cfg-btn cfg-btn-primary" :disabled="saving" @click="saveConfig">{{ saving ? '保存中...' : (configId ? '保存配置' : '保存到后端') }}</button>
+      <!-- 左侧：标题 + 配置名（始终靠左） -->
+      <div class="cfg-header-left">
+        <h3>Avue CRUD 可视化配置器{{ configId ? ' (编辑中 #' + configId + ')' : '' }}</h3>
+        <span class="cfg-meta" v-if="saveName">
+          <strong>{{ saveName }}</strong>
+          <span v-if="saveDesc" style="margin-left:8px;color:#999">{{ saveDesc }}</span>
+        </span>
       </div>
-      <div class="cfg-header-actions">
-        <button class="cfg-btn" @click="showImport = true">导入 JSON</button>
-        <button class="cfg-btn" @click="copyCode">{{ copied ? '已复制!' : '复制 option 代码' }}</button>
+      <!-- 右侧：输入框 + 操作按钮（始终靠右，输入框与按钮之间有统一间距） -->
+      <div class="cfg-header-right">
+        <div class="cfg-header-inputs">
+          <input v-model="saveName" type="text" placeholder="配置名称 *" class="cfg-input" />
+          <input v-model="saveDesc" type="text" placeholder="配置描述" class="cfg-input" />
+          <button class="cfg-btn cfg-btn-primary" :disabled="saving" @click="saveConfig">{{ saving ? '保存中...' : (configId ? '保存配置' : '保存到后端') }}</button>
+        </div>
+        <div class="cfg-header-actions">
+          <button class="cfg-btn" @click="showImport = true">导入 JSON</button>
+          <button class="cfg-btn" @click="copyCode">{{ copied ? '已复制!' : '复制 option 代码' }}</button>
+        </div>
       </div>
     </div>
 
@@ -2160,19 +2174,57 @@ const COLUMN_TABS = [
   align-items: center;
   flex-shrink: 0;
 }
+/* 左侧区域：标题 + 配置名信息，始终靠左 */
+.cfg-header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+  min-width: 0; /* 允许内容收缩，避免撑开 */
+}
 .cfg-header h3 {
   margin: 0;
   font-size: 18px;
   font-weight: 600;
+  white-space: nowrap; /* 标题不换行 */
 }
 .cfg-header .cfg-meta {
-  flex: 1;
-  margin-left: 12px;
   font-size: 14px;
+  max-width: 300px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.cfg-header-actions {
+/* 右侧区域：输入框 + 操作按钮，始终靠右 */
+.cfg-header-right {
   display: flex;
-  gap: 8px;
+  align-items: center;
+  gap: 16px; /* 输入框组与操作按钮之间的间距 */
+  margin-left: auto; /* 关键：始终推到右侧，不受左侧内容显隐影响 */
+  flex-shrink: 0;
+}
+.cfg-header-inputs {
+  display: flex;
+  gap: 12px; /* 输入框之间、输入框与按钮之间的统一间距 */
+  align-items: center;
+}
+/* 配置名称/描述输入框统一样式 */
+.cfg-input {
+  width: 160px;
+  padding: 6px 10px;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.2s;
+  box-sizing: border-box;
+}
+.cfg-input:focus {
+  border-color: #409eff;
+  box-shadow: 0 0 0 2px rgba(64, 158, 255, 0.1);
+}
+.cfg-input::placeholder {
+  color: #c0c4cc;
 }
 .cfg-body {
   flex: 1;

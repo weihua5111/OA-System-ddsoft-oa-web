@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { h, nextTick, onMounted, ref } from 'vue';
+import { h, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NButton, NCard, NDataTable, NInput, NPopconfirm, NSpace, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
@@ -28,51 +28,45 @@ const pageSize = ref(10);
 // 搜索参数
 const searchName = ref('');
 
-/**
- * 带超时的 fetch 封装
- * 3 秒无响应则自动拒绝，避免骨架屏永远挂起
- */
-async function fetchWithTimeout<T>(fn: () => Promise<T>, ms = 3000): Promise<T> {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => {
-      reject(new Error(`请求超时（>${ms}ms），后端未响应`));
-    }, ms);
-    fn()
-      .then((res) => {
-        clearTimeout(timer);
-        resolve(res);
-      })
-      .catch((err) => {
-        clearTimeout(timer);
-        reject(err);
-      });
-  });
-}
-
 /** 查询列表 */
 async function loadData() {
   loading.value = true;
   hasError.value = false;
   errorMsg.value = '';
   try {
-    const { data, error } = await fetchWithTimeout(
-      () => fetchAvueConfigList({
-        pageNum: pageNum.value,
-        pageSize: pageSize.value,
-        configName: searchName.value || undefined
-      }),
-      5000
-    );
-    if (error) {
+    // 直接调用 API，不封装超时（axios 自身有 timeout 配置，业务层二次超时会导致状态机混乱）
+    const result = await fetchAvueConfigList({
+      pageNum: pageNum.value,
+      pageSize: pageSize.value,
+      configName: searchName.value || undefined
+    });
+
+    // createFlatRequest 返回 { data, error } 结构
+    // 列表接口因响应含 rows 字段，transform 返回整个 R 对象 {code, msg, total, rows}
+    if (result.error) {
       hasError.value = true;
-      errorMsg.value = error.message || '查询失败';
+      errorMsg.value = result.error.message || '查询失败';
       message.error(errorMsg.value);
       return;
     }
-    tableData.value = data?.rows ?? [];
-    total.value = data?.total ?? 0;
+
+    // 兼容两种响应格式：
+    // 1) R 对象直接返回（含 rows）：{ code, msg, total, rows }
+    // 2) 内层 data 提取后（含 list）：{ total, list }
+    const payload = result.data;
+    if (payload && 'rows' in payload && Array.isArray(payload.rows)) {
+      tableData.value = payload.rows;
+      total.value = payload.total ?? 0;
+    } else if (payload && 'list' in payload && Array.isArray(payload.list)) {
+      tableData.value = payload.list;
+      total.value = payload.total ?? 0;
+    } else {
+      // 兜底：data 本身是数组（非标准格式）
+      tableData.value = Array.isArray(payload) ? payload : [];
+      total.value = tableData.value.length;
+    }
   } catch (e: any) {
-    hasError.value = true;
+    hasError = true;
     errorMsg.value = e?.message || '请求异常';
     message.error(errorMsg.value);
     console.error('[AvueConfigList] loadData error:', e);
@@ -108,8 +102,9 @@ function handleAdd() {
   window.open(url, '_blank');
 }
 
-/** 编辑配置 — 新标签页打开并传 ID */
+/** 编辑配置 — 新标签页打开并传 ID（ID 保持字符串避免精度丢失） */
 function handleEdit(row: AvueConfigRecord) {
+  // row.id 已是字符串（后端 @JsonSerialize(ToStringSerializer) + 前端 interface 定义为 string）
   const url = `${window.location.origin}/avue-config/editor/${row.id}`;
   window.open(url, '_blank');
 }
@@ -127,17 +122,16 @@ async function handleDelete(row: AvueConfigRecord) {
   if (deletingIds.value.has(row.id)) return; // 防止重复点击
   deletingIds.value.add(row.id);
   try {
-    const { error } = await fetchDeleteAvueConfig([row.id]);
-    if (error) {
-      message.error(error.message || '删除失败');
+    const result = await fetchDeleteAvueConfig([row.id]);
+    if (result.error) {
+      message.error(result.error.message || '删除失败');
       return;
     }
     message.success('删除成功');
     // 强制刷新：先清空当前数据再重新加载，避免视觉残留
     tableData.value = [];
     total.value = 0;
-    await nextTick();
-    loadData();
+    await loadData(); // 直接重新加载，不依赖 nextTick 时序
   } finally {
     deletingIds.value.delete(row.id);
   }
@@ -198,7 +192,7 @@ onMounted(loadData);
         </NSpace>
       </template>
 
-      <!-- 表格 — 有错误时显示占位，不再永远 skeleton -->
+      <!-- 数据表格 -->
       <NDataTable
         :columns="columns"
         :data="tableData"
