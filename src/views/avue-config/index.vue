@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, getCurrentInstance, onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useMessage } from 'naive-ui';
 import { Crud as AvueCrud } from '@smallwei/avue';
@@ -30,18 +30,14 @@ defineOptions({ name: 'AvueConfig' });
 const ready = ref(false);
 
 const message = useMessage();
+const route = useRoute();
+const router = useRouter();
 
 onMounted(async () => {
-  const { appContext } = getCurrentInstance()!;
+  // 等待 Element Plus + Avue 后台安装完成（deferredBootstrap 已在 app.mount 后启动）
   await ensureElementPlusReady();
-  const check = () => {
-    if (appContext.config.globalProperties.$AVUE) {
-      ready.value = true;
-    } else {
-      setTimeout(check, 200);
-    }
-  };
-  check();
+  // 安装完成后直接标记就绪——组件已通过 import { Crud } 直接引入 Avue，无需依赖 $AVUE 全局属性
+  ready.value = true;
   // 如果路由有 ID 参数，从后端加载配置
   const id = route.params.id;
   if (id) {
@@ -707,8 +703,6 @@ function copyCode() {
 }
 
 // ===================== 后端保存/加载 =====================
-const route = useRoute();
-const router = useRouter();
 
 /** 当前编辑的配置ID（新增时为 null） */
 const configId = ref<string | null>(null);
@@ -2206,6 +2200,12 @@ const COLUMN_TABS = [
 .cfg-header-inputs {
   display: flex;
   gap: 12px; /* 输入框之间、输入框与按钮之间的统一间距 */
+  align-items: center;
+}
+/* 操作按钮组样式 */
+.cfg-header-actions {
+  display: flex;
+  gap: 8px;
   align-items: center;
 }
 /* 配置名称/描述输入框统一样式 */

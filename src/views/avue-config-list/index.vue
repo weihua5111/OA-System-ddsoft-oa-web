@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { h, onMounted, ref } from 'vue';
+import { h, onActivated, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NButton, NCard, NDataTable, NInput, NPopconfirm, NSpace, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
@@ -104,7 +104,6 @@ function handleAdd() {
 
 /** 编辑配置 — 新标签页打开并传 ID（ID 保持字符串避免精度丢失） */
 function handleEdit(row: AvueConfigRecord) {
-  // row.id 已是字符串（后端 @JsonSerialize(ToStringSerializer) + 前端 interface 定义为 string）
   const url = `${window.location.origin}/avue-config/editor/${row.id}`;
   window.open(url, '_blank');
 }
@@ -131,7 +130,7 @@ async function handleDelete(row: AvueConfigRecord) {
     // 强制刷新：先清空当前数据再重新加载，避免视觉残留
     tableData.value = [];
     total.value = 0;
-    await loadData(); // 直接重新加载，不依赖 nextTick 时序
+    await loadData();
   } finally {
     deletingIds.value.delete(row.id);
   }
@@ -171,12 +170,22 @@ const columns: DataTableColumns<AvueConfigRecord> = [
   }
 ];
 
+// ===================== 生命周期 =====================
+// 首次挂载时加载数据
 onMounted(loadData);
+// KeepAlive 缓存激活时重新加载数据（解决：标签页切换回来后数据不刷新的问题）
+// global-content/index.vue 使用 <KeepAlive :include="cacheRoutes"> 包裹路由组件，
+// avue-config-list 被缓存后，再次切换到该标签不会触发 onMounted，只会触发 onActivated
+onActivated(() => {
+  // 每次激活都重新加载，确保数据最新（删除/其他标签页修改后能及时反映）
+  loadData();
+});
 </script>
 
 <template>
+  <!-- flex 布局：适配父级 .flex-grow.min-h-0 容器，确保 NDataTable 有正确的高度上下文 -->
   <div class="avue-config-list">
-    <NCard title="Avue CRUD 配置管理" :bordered="false">
+    <NCard title="Avue CRUD 配置管理" :bordered="false" class="list-card">
       <!-- 搜索栏 + 操作按钮 -->
       <template #header-extra>
         <NSpace>
@@ -192,23 +201,26 @@ onMounted(loadData);
         </NSpace>
       </template>
 
-      <!-- 数据表格 -->
-      <NDataTable
-        :columns="columns"
-        :data="tableData"
-        :loading="loading"
-        :pagination="{
-          page: pageNum,
-          pageSize,
-          itemCount: total,
-          showSizePicker: true,
-          pageSizes: [10, 20, 50],
-          onChange: handlePageChange,
-          onUpdatePageSize: handlePageSizeChange
-        }"
-        :scroll-x="1100"
-        remote
-      />
+      <!-- 数据表格：flex:1 让表格撑满卡片剩余空间，避免在 tab 容器中高度塌陷 -->
+      <div class="table-wrapper">
+        <NDataTable
+          :columns="columns"
+          :data="tableData"
+          :loading="loading"
+          :pagination="{
+            page: pageNum,
+            pageSize,
+            itemCount: total,
+            showSizePicker: true,
+            pageSizes: [10, 20, 50],
+            onChange: handlePageChange,
+            onUpdatePageSize: handlePageSizeChange
+          }"
+          :scroll-x="1100"
+          remote
+          :flex-height="true"
+        />
+      </div>
 
       <!-- 请求异常兜底提示 -->
       <div v-if="!loading && hasError" class="error-tip">
@@ -226,8 +238,33 @@ onMounted(loadData);
 </template>
 
 <style scoped>
+/* 根容器：flex 纵向布局，撑满父级高度 */
 .avue-config-list {
+  display: flex;
+  flex-direction: column;
   padding: 16px;
+  height: 100%;
+  box-sizing: border-box;
+}
+/* 卡片：flex:1 撑满剩余空间，内部也是 flex 纵向 */
+.list-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0; /* 关键：允许 flex 子项收缩，避免内容溢出 */
+}
+.list-card :deep(.n-card__content) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+/* 表格包装器：flex:1 让 NDataTable 撑满剩余空间 */
+.table-wrapper {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
 }
 .error-tip {
   text-align: center;
