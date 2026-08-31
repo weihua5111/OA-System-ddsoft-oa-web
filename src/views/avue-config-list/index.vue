@@ -1,17 +1,15 @@
 <script setup lang="ts">
 import { h, onActivated, onMounted, ref } from 'vue';
-import { useRouter } from 'vue-router';
 import { NButton, NCard, NDataTable, NInput, NPopconfirm, NSpace, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import {
+  type AvueConfigRecord,
   fetchAvueConfigList,
-  fetchDeleteAvueConfig,
-  type AvueConfigRecord
+  fetchDeleteAvueConfig
 } from '@/service/api/avue/config';
 
 defineOptions({ name: 'AvueConfigList' });
 
-const router = useRouter();
 const message = useMessage();
 
 // ===================== 列表数据 =====================
@@ -53,8 +51,8 @@ async function loadData() {
     if (loading.value) {
       console.warn('[AvueConfigList] 安全超时触发，强制解除 loading 状态');
       loading.value = false;
-      hasError = true;
-      errorMsg = '请求超时，请点击刷新重试';
+      hasError.value = true;
+      errorMsg.value = '请求超时，请点击刷新重试';
     }
   }, 10000);
 
@@ -100,10 +98,10 @@ async function loadData() {
     // AbortError 是主动取消，不显示为错误
     if (e?.name === 'AbortError') {
       console.warn('[AvueConfigList] 请求被超时取消');
-      hasError = true;
-      errorMsg = '请求超时，请点击刷新重试';
+      hasError.value = true;
+      errorMsg.value = '请求超时，请点击刷新重试';
     } else {
-      hasError = true;
+      hasError.value = true;
       errorMsg.value = e?.message || '请求异常';
       console.error('[AvueConfigList] loadData error:', e);
       message.error(errorMsg.value);
@@ -233,10 +231,11 @@ onActivated(() => {
       <template #header-extra>
         <NSpace>
           <NInput
-            v-model:value="searchName"
+            :value="searchName"
             placeholder="配置名称搜索"
             clearable
             style="width: 200px"
+            @update:value="searchName = $event"
             @keyup.enter="handleSearch"
           />
           <NButton type="info" @click="handleSearch">搜索</NButton>
@@ -261,7 +260,7 @@ onActivated(() => {
         }"
         :scroll-x="1100"
         remote
-        :max-height="calc(100vh - 280px)"
+        max-height="calc(100vh - 280px)"
       />
 
       <!-- 请求异常兜底提示 -->

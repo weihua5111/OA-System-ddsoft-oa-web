@@ -6,7 +6,7 @@ import { Crud as AvueCrud } from '@smallwei/avue';
 import '@smallwei/avue/lib/index.css';
 import '@/assets/styles/avue-isolated.scss';
 import { ensureElementPlusReady } from '@/plugins/deferredBootstrap';
-import { fetchAvueConfigDetail, type AvueConfigRecord } from '@/service/api/avue/config';
+import { type AvueConfigRecord, fetchAvueConfigDetail } from '@/service/api/avue/config';
 
 defineOptions({ name: 'AvueConfigPreview' });
 

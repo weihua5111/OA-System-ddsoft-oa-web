@@ -193,3 +193,23 @@ html.dark {
 .n-modal-mask {
   background: rgba(0, 0, 0, 0.25) !important;
 }
+
+/**
+ * 20260831-TableSiderLayout 左右两侧统一卡片化。
+ * 文件管理、文件库等"侧边栏 + 主内容"类页面要求：
+ * 1) 亮色主题：左侧 sider 卡片 + 右侧主内容卡片均为纯白（避免 NCard 默认背景在
+ *    macOS/Azir 主题下透出 #F2F2F7 灰底导致左右颜色不一致）；
+ * 2) 暗色主题：统一走 token，避免变量未注入时出现浅蓝/灰黑。
+ * 3) 用 :where() 降特异性为 0，业务页面需要时可覆盖。
+ * 4) 兜底色 255 255 255 解决某些极端情况下 --container-bg-color 未注入导致
+ *    rgb() 解析失败回退到 Naive UI 默认浅蓝/灰底的问题。
+ */
+:where(.sider-layout-card) {
+  background: rgb(var(--container-bg-color, 255 255 255)) !important;
+  border-radius: var(--n-border-radius) !important;
+}
+
+/* 右侧 NLayoutContent 也加兜底，避免外层透色让 .file-content 卡片看起来带蓝底 */
+:where(.n-layout-content) {
+  background-color: transparent;
+}

@@ -1764,10 +1764,11 @@ const getFileTypeName = (type: string) => {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  // 20260831-新增：主内容区卡片化，跟随系统主题背景色与主题圆角；
-  // 亮色主题下呈现白底卡片，暗色主题下自动切换为容器背景色，保持可读性。
+  // 20260831-补充：主内容区卡片化。显式 fallback 255 255 255，亮色主题下
+  // 即使 --container-bg-color 变量未注入也保持纯白卡片；
+  // 暗色主题走 44 44 46，与全局 token 一致。
   margin: 16px;
-  background: rgb(var(--container-bg-color));
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: var(--n-border-radius);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
 }
