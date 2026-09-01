@@ -271,6 +271,16 @@ html:not(.dark) .file-page .n-layout-content {
   padding-left: 16px !important;
 }
 
+/* 让 TableSiderLayout 的 NLayout 高度链条撑满 .file-page（其父 flex 容器已是全高），
+   否则 NLayout 是 auto(内容)高，卡片里的 calc(100% - 16px) 解析不到祖先定高而塌陷，
+   导致左右卡片都只到内容高、底部露出一大段空白 */
+html:not(.dark) .file-page .n-layout,
+html:not(.dark) .file-page .n-layout-sider,
+html:not(.dark) .file-page .n-layout-sider-scroll-container,
+html:not(.dark) .file-page .n-layout-content {
+  height: 100% !important;
+}
+
 /* 卡片内部子区块保持白底，避免 Naive UI 子组件默认背景从卡片里透出 */
 html:not(.dark) .file-content,
 html:not(.dark) .file-toolbar,
