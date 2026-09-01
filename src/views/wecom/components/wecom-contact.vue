@@ -332,7 +332,7 @@ async function handleCreateGroupSuccess(group: any) {
           :class="{ active: activeTab === tab.key }"
           @click="activeTab = tab.key; clearSelection(); activeDeptId = ''; keyword = ''"
         >
-          <WecomIcon :name="tab.icon" :size="14" :color="activeTab === tab.key ? 'rgb(var(--primary-color))' : '#999'" />
+          <WecomIcon :name="tab.icon" :size="14" />
           <span>{{ tab.label }}</span>
           <span class="tab-count">{{ tab.count }}</span>
         </button>
@@ -653,51 +653,55 @@ async function handleCreateGroupSuccess(group: any) {
   overflow: hidden;
 }
 
-/* Tab 切换 */
+/* Tab 切换：胶囊式分段控件，与工作台待办、消息页子 Tab 同一套样式 */
 .contact-tabs {
   display: flex;
-  padding: 10px 14px;
-  gap: 18px;
-  border-bottom: 1px solid var(--line-color);
+  align-items: center;
+  gap: 4px;
+  background: var(--fill-2);
+  padding: 3px;
+  margin: 6px 12px;
+  border-radius: 9px;
+  height: 30px;
+  box-sizing: border-box;
+  flex-shrink: 0;
 }
 .contact-tab {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 0;
+  padding: 2px 24px;
   border: none;
   background: transparent;
-  font-size: 14px;
-  color: var(--text-3);
-  cursor: pointer;
+  font-size: 13px;
   font-weight: 500;
-  position: relative;
-  padding-bottom: 10px;
-  margin-bottom: -10px;
-  transition: color 0.2s;
+  color: var(--text-2);
+  cursor: pointer;
+  border-radius: 6px;
+  line-height: 1;
+  height: 24px;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  transition: background 0.2s, color 0.2s;
 }
-.contact-tab:hover { color: var(--text-2); }
-.contact-tab.active { color: var(--text-1); font-weight: 700; }
-.contact-tab.active::after {
-  content: '';
-  position: absolute;
-  bottom: 1px;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: rgb(var(--primary-color));
-  border-radius: 2px 2px 0 0;
+.contact-tab:hover { color: rgb(var(--primary-color)); }
+.contact-tab.active {
+  background: rgb(var(--container-bg-color));
+  color: rgb(var(--primary-color));
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  font-weight: 600;
 }
+.contact-tab.active::after { display: none; }
 .tab-count {
-  font-size: 11px;
-  color: var(--text-4);
-  font-weight: 400;
+  font-size: 10px;
+  color: var(--text-3);
+  font-weight: 500;
   min-width: 16px;
   text-align: center;
-  background: var(--fill-2);
-  border-radius: 10px;
   padding: 0 5px;
-  line-height: 17px;
+  line-height: 15px;
+  background: var(--fill-3);
+  border-radius: 9px;
 }
 .contact-tab.active .tab-count {
   background: color-mix(in srgb, rgb(var(--primary-color)) 10%, transparent);

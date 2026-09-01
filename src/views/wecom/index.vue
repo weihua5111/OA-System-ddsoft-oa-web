@@ -13,6 +13,7 @@ import { useAuthStore } from '@/store/modules/auth';
 import { useWecomIm } from './composables/useWecomIm';
 import { todoList, typeLabelMap } from './data';
 import WecomSideNav from './components/wecom-side-nav.vue';
+import WecomIcon from './components/WecomIcon.vue';
 import WecomChat from './components/wecom-chat.vue';
 import WecomContact from './components/wecom-contact.vue';
 import WecomWorkbench from './components/wecom-workbench.vue';
@@ -138,6 +139,7 @@ onUnmounted(() => {
               :class="{ active: chatSubTab === 'chat' }"
               @click="chatSubTab = 'chat'"
             >
+              <WecomIcon name="message" :size="15" />
               消息
               <span
                 v-if="totalUnread > 0"
@@ -150,6 +152,7 @@ onUnmounted(() => {
               :class="{ active: chatSubTab === 'todo' }"
               @click="chatSubTab = 'todo'"
             >
+              <WecomIcon name="list-checks" :size="15" />
               待办
               <span
                 v-if="todoCount > 0"
@@ -162,6 +165,7 @@ onUnmounted(() => {
               :class="{ active: chatSubTab === 'workbench' }"
               @click="chatSubTab = 'workbench'"
             >
+              <WecomIcon name="grid" :size="15" />
               工作台
               <span
                 v-if="workbenchTodoCount > 0"
@@ -287,56 +291,68 @@ onUnmounted(() => {
   border-radius: 0 0 12px 12px !important;
 }
 
+/* 子Tab容器：与工作台 todo-read-tabs 一致的胶囊式分段控件 */
 .chat-sub-tabs {
   display: flex;
-  gap: 4px;
-  height: 100%;
   align-items: center;
+  gap: 4px;
+  background: var(--fill-2);
+  padding: 3px;
+  border-radius: 9px;
+  height: 30px;
+  box-sizing: border-box;
+  flex-shrink: 0;
 }
 
 .chat-sub-tab {
-  padding: 6px 16px;
-  font-size: 14px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 24px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--text-2);
+  background: transparent;
   cursor: pointer;
-  border-radius: 8px;
-  transition: all 0.2s ease;
+  border: none;
+  border-radius: 6px;
+  transition: all 0.2s;
+  line-height: 1;
+  height: 24px;
+  box-sizing: border-box;
+  flex-shrink: 0;
   user-select: none;
 }
 
 .chat-sub-tab:hover {
-  color: var(--text-1);
-  background: var(--fill-2);
+  color: rgb(var(--primary-color));
 }
 
 .chat-sub-tab.active {
+  background: rgb(var(--container-bg-color));
   color: rgb(var(--primary-color));
-  background: color-mix(in srgb, rgb(var(--primary-color)) 8%, var(--mix-base));
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
   font-weight: 600;
-  box-shadow: 0 1px 4px color-mix(in srgb, rgb(var(--primary-color)) 10%, transparent);
 }
 
-/* 子Tab右上角角标（与 unread-num / todo-tab-badge 同款红底白字胶囊） */
-.chat-sub-tab {
-  position: relative;
-}
+/* 子Tab右上角角标（与工作台 todo-read-badge 同款红底白字胶囊） */
 .chat-sub-badge {
   position: absolute;
-  top: -6px;
-  right: -8px;
+  top: -4px;
+  right: -4px;
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: #ff4d4f;
+  background: #ef4444;
   color: #ffffff;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   border-radius: 9px;
-  line-height: 1;
+  line-height: 18px;
   flex-shrink: 0;
   box-sizing: border-box;
   z-index: 1;

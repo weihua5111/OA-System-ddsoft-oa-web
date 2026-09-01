@@ -510,13 +510,30 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
    * 20260608-保存用户设置到后端
    * @param locale 语言设置
    * @param themeSettings 主题设置（JSON字符串）
+   *
+   * 20260901-修复【不允许重复提交，请稍候再试 / 设置保存失败】：
+   * 直接访问 /wecom/workbench?_nav=1 等双模式路由（整页加载）时，
+   * beforeunload 兜底保存 + 页面启动后 authStore 同步后端主题触发 deep watcher 保存，
+   * 会在很短时间内对完全相同的载荷连续 PUT /system/user/settings，
+   * 后端幂等校验将第二次判为重复提交并拒绝 → 前端 catch 弹出"设置保存失败"。
+   * 这里对相同载荷做去重：5s 内已成功保存过完全相同内容则直接跳过，不再重复请求。
    */
   async function saveUserSettings(locale?: string, themeSettings?: string) {
+    const payload = {
+      locale: locale || localStg.get('lang') || 'zh-CN',
+      themeSettings: themeSettings || localStg.get('themeSettings')
+    };
+    const sig = JSON.stringify(payload);
+    const now = Date.now();
+    const USER_SETTINGS_SAVE_DEDUP_MS = 5000;
+    // 读取 localStorage 里的最近一次成功保存记录，相同内容在窗口期内跳过（含跨整页刷新场景）
+    const last = localStg.get('userSettingsLastSave');
+    if (last && last.sig === sig && now - last.time < USER_SETTINGS_SAVE_DEDUP_MS) {
+      return;
+    }
     try {
-      await fetchUpdateUserSettings({
-        locale: locale || localStg.get('lang') || 'zh-CN',
-        themeSettings: themeSettings || localStg.get('themeSettings')
-      });
+      await fetchUpdateUserSettings(payload);
+      localStg.set('userSettingsLastSave', { sig, time: now });
       console.log('[authStore] 用户设置已保存到后端');
       window.$message?.success('设置已保存');
     } catch (e) {

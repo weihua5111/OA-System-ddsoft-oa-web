@@ -1,4 +1,4 @@
-﻿/** The storage namespace */
+/** The storage namespace */
 declare namespace StorageType {
   interface Session {
     /** The theme color */
@@ -58,5 +58,10 @@ declare namespace StorageType {
     tenantId: CommonType.IdType;
     /** Whether the EULA has been agreed */
     eulaAgreed: boolean;
+    /**
+     * 用户设置防重复提交记录：最近一次成功保存到后端的载荷签名与时间戳，
+     * 用于避免页面加载 / beforeunload 期间对相同内容重复 PUT 触发后端"不允许重复提交"。
+     */
+    userSettingsLastSave: { sig: string; time: number };
   }
 }
