@@ -1,6 +1,6 @@
 <template>
   <!-- .file-page 命名空间用于在 global.css 中精准限定本页面样式，不影响其他 TableSiderLayout 业务页 -->
-  <div class="file-page h-full">
+  <div class="file-page h-full" :style="pageBgStyle">
   <TableSiderLayout sider-title="文件管理">
     <!-- 左侧菜单 -->
     <template #sider>
@@ -495,6 +495,12 @@ import { fetchGetAllRoleList as fetchRoleList } from '@/service/api/system/role'
 // 统一附件上传：复用 personal-setting 提供的 uploadFile（见 docs/20260812-统一附件上传使用指南.md）
 import { uploadFile as uploadUnifiedFile } from '@/service/api/system/personal-setting';
 import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
+
+// 页面背景用内联样式直接写在根节点上：内联样式的优先级高于任何选择器，
+// 不会再被 Naive UI/全局样式/主题渐变覆盖。亮色统一 #f0f2f5，暗色不覆盖走主题 token。
+import { useThemeStore } from '@/store/modules/theme';
+const themeStore = useThemeStore();
+const pageBgStyle = computed(() => (themeStore.darkMode ? undefined : { backgroundColor: '#f0f2f5' }));
 
 // ✅ 20260604-替换为Naive UI：Message, Dialog, Notification
 const message = useMessage();
