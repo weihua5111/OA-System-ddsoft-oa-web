@@ -334,7 +334,7 @@ async function handleCreateGroupSuccess(group: any) {
         >
           <WecomIcon :name="tab.icon" :size="14" />
           <span>{{ tab.label }}</span>
-          <span class="tab-count">{{ tab.count }}</span>
+          <span v-if="tab.count" class="tab-count">{{ tab.count }}</span>
         </button>
       </div>
 
@@ -669,8 +669,11 @@ async function handleCreateGroupSuccess(group: any) {
 .contact-tab {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 2px 24px;
+  justify-content: center;
+  gap: 4px;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 2px 4px;
   border: none;
   background: transparent;
   font-size: 13px;
@@ -681,7 +684,6 @@ async function handleCreateGroupSuccess(group: any) {
   line-height: 1;
   height: 24px;
   box-sizing: border-box;
-  flex-shrink: 0;
   transition: background 0.2s, color 0.2s;
 }
 .contact-tab:hover { color: rgb(var(--primary-color)); }
@@ -696,12 +698,13 @@ async function handleCreateGroupSuccess(group: any) {
   font-size: 10px;
   color: var(--text-3);
   font-weight: 500;
-  min-width: 16px;
+  min-width: 14px;
   text-align: center;
-  padding: 0 5px;
-  line-height: 15px;
+  padding: 0 4px;
+  line-height: 14px;
   background: var(--fill-3);
   border-radius: 9px;
+  flex-shrink: 0;
 }
 .contact-tab.active .tab-count {
   background: color-mix(in srgb, rgb(var(--primary-color)) 10%, transparent);
