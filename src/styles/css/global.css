@@ -239,12 +239,17 @@ html.dark {
    卡片白底由上面的 :where(.sider-layout-card) 全局规则与 index.vue 的 .file-content 共同保证）。
    不再叠加 .file-page 层的灰色/外边距/高度覆盖，避免上下左右间距错乱。 */
 
+/* 文件管理页页面底色统一为 #f0f2f5(亮色)：覆盖主题 bg-layout(当前解析为白色)，
+   使整页呈浅灰，与需求图 DevTools 里期望的 #F0F2F5 一致。暗色走 token，不在此覆盖。 */
+html:not(.dark) .file-page {
+  background-color: #f0f2f5 !important;
+}
+
 /* 文件管理页单独处理：右侧内容列(NLayoutContent 及其内层滚动容器)背景设为透明，
-  让它透出 .file-page 上的 bg-layout(即 rgb(var(--layout-bg-color)))，
-   左右两卡中缝因此与页面背景色完全一致、无色差，且自动适配亮/暗主题。
+   让它透出上面 .file-page 的 #f0f2f5 底色，
+   左右两卡中缝因此与页面背景色完全一致、无色差。
    以 .file-page 根为作用域，仅对本页生效、不继承其父级/其他页。
-   (原先硬编码 #f0f2f5 会与 bg-layout 产生色差，故改为透明继承。)
-   仅亮色主题需显式声明；暗色走 token，同层 transparent 逻辑同样成立。 */
+   暗色时 .file-page 走 token，同层 transparent 逻辑同样成立。 */
 :where(.file-page) :where(.n-layout-content),
 :where(.file-page) :where(.n-layout-content .n-scrollbar-container),
 :where(.file-page) :where(.n-layout-content .n-scrollbar-content),
