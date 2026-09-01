@@ -239,6 +239,16 @@ html.dark {
    卡片白底由上面的 :where(.sider-layout-card) 全局规则与 index.vue 的 .file-content 共同保证）。
    不再叠加 .file-page 层的灰色/外边距/高度覆盖，避免上下左右间距错乱。 */
 
+/* 让文件管理页 NLayout 高度链撑满 .file-page（其父 flex 容器已是全高）：
+   否则 NLayout 是 auto(内容)高，右卡空状态时 height:100% 解析不到祖先定高而塌陷，
+   卡片只到内容高、底部露出一大段空白。此规则只管高度，不影响四周留白。 */
+html:not(.dark) .file-page .n-layout,
+html:not(.dark) .file-page .n-layout-sider,
+html:not(.dark) .file-page .n-layout-sider-scroll-container,
+html:not(.dark) .file-page .n-layout-content {
+  height: 100% !important;
+}
+
 /* 卡片内部子区块保持白底，避免 Naive UI 子组件默认背景从卡片里透出 */
 html:not(.dark) .file-content,
 html:not(.dark) .file-toolbar,
