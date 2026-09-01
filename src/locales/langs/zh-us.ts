@@ -653,6 +653,11 @@ const local: App.I18n.Schema = {
     'file-library_file-library_preview': '预览',
     filemanager: '文件管理器',
     filemanager_filemanager: '文件管理器',
+    // 20260901-补齐 avue 配置相关路由的中文文案，避免中文下面包屑显示原始 key
+    'avue-config': 'Avue 配置',
+    'avue-config-list': 'Avue 配置列表',
+    'avue-config-preview': 'Avue 配置预览',
+    'avue-demo': 'Avue 演示',
     'form-market': '表单市场',
     'form-market_form-market': '表单市场',
     'form-template': '表单模板',

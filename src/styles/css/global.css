@@ -220,3 +220,18 @@ html.dark {
 :where(.n-layout-content) {
   background-color: transparent;
 }
+
+/* 20260901-白色主题统一：把 TableSiderLayout 内的 NCard（sider-layout-card）所有层级
+   都设为与 .file-content 一致的纯白 fallback。
+   亮色主题下 --container-bg-color = 255 255 255；变量未注入时也走 fallback 255 255 255。
+   暗色主题下走 44 44 46；全局 token 兜底。 */
+:where(.sider-layout-card),
+:where(.sider-layout-card .n-card),
+:where(.sider-layout-card .n-card__content),
+:where(.sider-layout-card .n-card__action),
+:where(.sider-layout-card .n-card-header),
+:where(.n-layout-sider),
+:where(.n-layout-sider-scroll-container) {
+  background: rgb(var(--container-bg-color, 255 255 255)) !important;
+  background-color: rgb(var(--container-bg-color, 255 255 255)) !important;
+}

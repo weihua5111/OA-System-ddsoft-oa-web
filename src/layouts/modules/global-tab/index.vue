@@ -164,6 +164,11 @@ async function handleContextMenu(e: MouseEvent, tabId: string) {
 
 function init() {
   tabStore.initTabStore(route);
+
+  // 【2026-09-01 修复】initTabStore 从 localStorage 恢复 tabs 时会用 $t 重算 label，
+  //   但 getTabByRoute 在 init 时拿到的 menu.label 可能是上一次的旧值。
+  //   这里在初次初始化之后强制再刷一次，确保所有 tab.label 都基于最新 i18n locale。
+  tabStore.updateTabsByLocale();
 }
 
 function removeFocus() {

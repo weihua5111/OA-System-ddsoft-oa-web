@@ -4,6 +4,7 @@ import { setupAppVersionNotification, setupDayjs, setupIconifyOffline, setupLoad
 import { setupStore } from './store';
 import { setupRouter } from './router';
 import { setupI18n } from './locales';
+import { useRouteStore, useTabStore } from './store';
 import App from './App.vue';
 import { setAppInstance } from '@/router/guard/design';
 import { appState } from '@/store/appState';
@@ -75,7 +76,19 @@ async function setupApp() {
   // 【2026-08-22 性能优化】mount 前只等 i18n（首屏文案必需）。
   // 原先这里还 await 了 elementPlusPromise —— Element Plus 只有表单设计器等低频页面使用，
   // 让它阻塞所有页面的挂载并不划算，已改为 mount 后后台加载（见 startDeferredBootstrap）。
+  // 【2026-09-01 修复】setupStore 内部 pinia store 已注册，appStore 的
+  //   watch(locale, ..., {immediate:true}) 会立即触发一次回调，
+  //   此时 await setupI18n 还没执行，$t 取到的是原 key 并被写入 menu.label/tab.label。
+  //   setupI18n 完成（messages 装好）后，locale 并未改变，原 watch 不会再次触发刷新。
+  //   这里主动再触发一次刷新，确保菜单与标签页的 label 在挂载前已是翻译后的字符串，
+  //   修复中文下面包屑/标签页仍显示 route.xxx 的问题。
   await setupI18n(app);
+  try {
+    useRouteStore().updateGlobalMenusByLocale();
+    useTabStore().updateTabsByLocale();
+  } catch (err) {
+    console.warn('[i18n] post-setup refresh failed:', err);
+  }
 
   // 20260428-陈伟华：注册设计器 store（Pinia 需先 use 再注册模块）已移至路由守卫懒加载
 

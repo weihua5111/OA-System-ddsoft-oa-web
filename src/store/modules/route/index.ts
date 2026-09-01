@@ -572,6 +572,12 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
 
     getGlobalMenus(sortRoutes);
 
+    // 【2026-09-01 修复】getGlobalMenus 在调用时基于当时的 i18n locale 计算 menu.label；
+    //   若调用瞬间 i18n.messages 尚未就绪（例如 setupStore 在 setupI18n 之前触发，
+    //   或 initAuthRoute 之前 layout 已读取过 menus），label 会被定格成原 key。
+    //   这里在 menus 生成后强制用当前 i18n 状态再重算一次 label，保证菜单/面包屑的中文显示。
+    updateGlobalMenusByLocale();
+
     getCacheRoutes(vueRoutes);
 
     // 【20260811-新增】动态计算根路由 redirect：取后端菜单的第一个叶子项。
