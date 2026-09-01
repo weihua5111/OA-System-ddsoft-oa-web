@@ -252,11 +252,11 @@ html:not(.dark) .file-page,
 html:not(.dark) .file-page .n-layout,
 html:not(.dark) .file-page .n-layout-sider,
 html:not(.dark) .file-page .n-layout-sider-scroll-container,
-html:not(.dark) .file-page .n-layout-content,
-html:not(.dark) .file-page .n-layout-toggle-bar {
+html:not(.dark) .file-page .n-layout-content {
   background: #f0f2f5 !important;
   background-color: #f0f2f5 !important;
 }
+/* 折叠触发条(toggle-bar)不覆盖背景，保留 Naive 默认空白，避免中间多出一条色带 */
 
 /* 左侧菜单卡：白底 + 圆角 + 阴影；顶部/左右留 16px 间隙浮在底色上，底部贴齐不留空 */
 html:not(.dark) .file-page .n-layout-sider .sider-layout-card,
