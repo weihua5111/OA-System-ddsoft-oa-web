@@ -237,55 +237,29 @@ html.dark {
 }
 
 /**
- * 20260901-【仅文件管理 /filemanager/filemanager】白色主题「整片白底 + 双卡片」
+ * 20260901-【仅文件管理 /filemanager/filemanager】亮色主题「双卡片浮在底色上」
  *
- * 用户最终诉求（第五次确认）：整个文件管理可视区 = 整片纯白底（不再有任何
- * macOS 紫调/浅灰从外层透出）。但视觉上仍要能看出左右两张独立卡片
- * （左侧 NCard.sider-layout-card + 右侧 .file-content）。
+ * 参考 Avue CRUD 配置管理（src/views/avue-config-list/index.vue）：
+ *   - 页面底色 = macOS 紫调（GlobalContent 的 bg-layout，亮色 token = rgb(242,242,247)）
+ *   - 内容卡 = 白色 + 圆角 + 阴影，四周 margin:16px，自然浮在底色上
  *
- * 实现策略：
- *   1) 把 .file-page 下所有 NLayout 容器背景全部染白 →
- *      红框范围（含两块卡片上下左右的空白区）= 100% #ffffff。
- *   2) 卡片自身白底 + 圆角 + 阴影保留，但去掉"留缝"和"中间描边"，
- *      不再人为制造"中间那条线"——卡片边界完全靠 NCard 自身的
- *      圆角/阴影区分，相邻区域同样是白底（这正是用户要的效果）。
- *   3) html:not(.dark) 限定仅亮色主题生效；暗色继续走 token。
+ * 这里的关键：**只让卡片本身是白的**，不要再把 NLayout 父级 / .file-page 染白。
+ * 否则卡片下方的空白区域也变白，与"双卡片浮在底色上"的标准视觉不一致。
+ *
+ * 实现：
+ *   1) 卡片自身（左侧 NCard.sider-layout-card + 右侧 .file-content）：白底 + 圆角 +
+ *      阴影 + 四周 margin，让卡片浮在底色上。
+ *   2) 卡片内部各子区块（toolbar / breadcrumb / list / pagination 等）继承卡片白底。
+ *   3) 不再覆盖 .file-page / .n-layout* 等父级背景 → 让页面底色正常透出。
+ *   4) html:not(.dark) 限定仅亮色主题生效；暗色继续走 token。
  */
-html:not(.dark) .file-page .n-layout,
-html:not(.dark) .file-page .n-layout-content,
-html:not(.dark) .file-page .n-layout-scroll-container,
-html:not(.dark) .file-page .n-layout-sider,
-html:not(.dark) .file-page .n-layout-sider-scroll-container {
-  background: #ffffff !important;
-  background-color: #ffffff !important;
-}
 
-/* 20260901-【文件管理】根容器整片白。
-   组件根 <div class="file-page h-full"> 外层被 GlobalContent 包了 bg-layout 类
-   （亮色主题 token = macOS 紫调 rgb(242,242,247)），导致卡片下方的空白区域
-   露出浅灰。
-
-   思路：
-   - .bg-layout 是 <component> 根 class（由 GlobalContent 注入），
-     是 .file-page 的父级。
-   - 用 :has() 反向匹配：找到"内部有 .file-page"的 .bg-layout 容器并染白。
-   - 同时 .file-page 自身也染白（防 h-full 失效时露出父级）。
-   - :has() 在现代 Chromium / Edge 都支持，符合项目浏览器要求。
-   - 同时把内联 style 兜底也加上（页面组件 root 自带 style="background:#ffffff"）。 */
-html:not(.dark) .bg-layout:has(.file-page),
-html:not(.dark) .file-page,
-html:not(.dark) [class*="bg-layout"]:has(.file-page) {
-  background: #ffffff !important;
-  background-color: #ffffff !important;
-}
-
-/* 左侧 NCard（sider-layout-card）：撑满 NLayoutSider 的可视区，
-   白底 + 圆角 + 阴影成独立卡；margin:0 / padding:0 让卡四周贴合
-   NLayoutSider 整片白底，没有"中间留缝"的灰底透出 */
+/* 左侧菜单卡：白底 + 圆角 + 阴影，四周 margin 让卡片浮在底色上 */
 html:not(.dark) .file-page .n-layout-sider .sider-layout-card,
 html:not(.dark) .file-page .sider-layout-card {
-  margin: 0 !important;
-  height: 100% !important;
+  margin: 16px !important;
+  /* 高度扣掉上下 margin，让卡片在 NLayoutSider 内贴顶贴底 */
+  height: calc(100% - 32px) !important;
   background: #ffffff !important;
   background-color: #ffffff !important;
   border-radius: var(--n-border-radius) !important;
@@ -293,17 +267,23 @@ html:not(.dark) .file-page .sider-layout-card {
   overflow: hidden;
 }
 
-/* 右侧 .file-content：撑满 NLayoutContent 内部，纯白+圆角+阴影成独立卡 */
+/* 右侧主内容卡：白底 + 圆角 + 阴影 + margin，自然高度（与 Avue CRUD 一致） */
 html:not(.dark) .file-page .file-content {
-  margin: 0 !important;
-  height: 100% !important;
+  margin: 16px !important;
+  /* 不强制 height:100%，让卡片按内容自然撑开，结束后露出页面底色（与参考页一致） */
   background: #ffffff !important;
   background-color: #ffffff !important;
   border-radius: var(--n-border-radius) !important;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
 }
 
-/* 卡片内部各子区块继续保持纯白，避免 Naive UI 子组件默认背景透出 */
+/* 覆盖 TableSiderLayout scoped 里的 padding-left:24px，统一四周间距与 .file-content 的
+   margin:16px 对齐（否则左间距会变成 24px + 16px = 40px，明显大于其他三边的 16px） */
+html:not(.dark) .file-page .n-layout-content {
+  padding-left: 16px !important;
+}
+
+/* 卡片内部各子区块继续白底，避免 Naive UI 子组件默认背景透出 */
 html:not(.dark) .file-content,
 html:not(.dark) .file-toolbar,
 html:not(.dark) .file-breadcrumb,
