@@ -209,6 +209,13 @@ html.dark {
   border-radius: var(--n-border-radius) !important;
 }
 
+/* 20260901-补充：.sider-layout-card 内部 __content 也保持同色，
+   避免 NCard 默认浅色使左侧菜单/文件管理列表区域在亮色主题下显示灰底。
+   兜底 255 255 255，处理变量未注入场景。 */
+:where(.sider-layout-card .n-card__content) {
+  background: rgb(var(--container-bg-color, 255 255 255)) !important;
+}
+
 /* 右侧 NLayoutContent 也加兜底，避免外层透色让 .file-content 卡片看起来带蓝底 */
 :where(.n-layout-content) {
   background-color: transparent;

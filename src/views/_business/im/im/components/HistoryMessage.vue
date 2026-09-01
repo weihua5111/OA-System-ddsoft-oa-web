@@ -481,7 +481,7 @@ function getFilePreviewUrl(url: string): string {
   if (url.startsWith('http://localhost:8080/') || url.startsWith('https://localhost:8080/')) {
     try {
       const parsed = new URL(url);
-      if (parsed.pathname.startsWith('/files/') || parsed.pathname.startsWith('/upload/')) {
+      if (parsed.pathname.startsWith('/files/') || parsed.pathname.startsWith('/upload/') || parsed.pathname.startsWith('/im/')) {
         return `/dev-api${parsed.pathname}${parsed.search}`;
       }
       if (parsed.pathname.startsWith('/api/files/')) {
@@ -495,8 +495,8 @@ function getFilePreviewUrl(url: string): string {
   if (url.startsWith('/dev-api') || url.startsWith('/prod-api') || url.startsWith('/test-api')) {
     return url;
   }
-  // 20260901-修复：/upload/ 也要走 dev-api 代理（新增的上传通道）
-  if (url.startsWith('/files/') || url.startsWith('/upload/')) return `/dev-api${url}`;
+  // 20260901-修复：/upload/、/im/ 也要走 dev-api 代理（新增的上传通道）
+  if (url.startsWith('/files/') || url.startsWith('/upload/') || url.startsWith('/im/')) return `/dev-api${url}`;
   // Already has /api prefix - convert to /dev-api/files/
   if (url.startsWith('/api/files/')) return url.replace('/api/files/', '/dev-api/files/');
   // Convert relative path to /dev-api/files/ URL
@@ -512,7 +512,7 @@ function normalizeMediaUrl(raw: any): string {
   if (/^https?:\/\//i.test(url)) {
     try {
       const parsed = new URL(url);
-      if (parsed.pathname.startsWith('/files/') || parsed.pathname.startsWith('/upload/')) {
+      if (parsed.pathname.startsWith('/files/') || parsed.pathname.startsWith('/upload/') || parsed.pathname.startsWith('/im/')) {
         return `/dev-api${parsed.pathname}${parsed.search}`;
       }
       return parsed.pathname.startsWith('/api') || parsed.pathname.startsWith('/dev-api') ? parsed.pathname : url;

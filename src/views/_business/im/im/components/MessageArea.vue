@@ -497,7 +497,9 @@ function getFilePreviewUrl(url: string): string {
   if (url.startsWith('http://localhost:8080/') || url.startsWith('https://localhost:8080/')) {
     try {
       const parsed = new URL(url);
-      if (parsed.pathname.startsWith('/files/') || parsed.pathname.startsWith('/upload/')) {
+      // 20260901：上传通道返回 /im/yyyy-MM/xxx（ruoyi-admin 映射 /im/** 到存储根），
+      // /files/ 与 /upload/ 同为项目内静态资源前缀，统一走 /dev-api 代理。
+      if (parsed.pathname.startsWith('/files/') || parsed.pathname.startsWith('/upload/') || parsed.pathname.startsWith('/im/')) {
         return `/dev-api${parsed.pathname}${parsed.search}`;
       }
       if (parsed.pathname.startsWith('/api/files/')) {
@@ -511,8 +513,8 @@ function getFilePreviewUrl(url: string): string {
   if (url.startsWith('/dev-api') || url.startsWith('/prod-api') || url.startsWith('/test-api')) {
     return url;
   }
-  // 20260901-修复：/upload/im/yyyy-MM/xxx 也需走 /dev-api 代理（新增上传通道）
-  if (url.startsWith('/files/') || url.startsWith('/upload/')) return `/dev-api${url}`;
+  // 20260901-修复：/upload/im/、/im/ 也需走 /dev-api 代理（新增上传通道）
+  if (url.startsWith('/files/') || url.startsWith('/upload/') || url.startsWith('/im/')) return `/dev-api${url}`;
   // Already has /api prefix - convert to /dev-api/files/
   if (url.startsWith('/api/files/')) return url.replace('/api/files/', '/dev-api/files/');
   // Convert relative path to /dev-api/files/ URL
@@ -621,12 +623,12 @@ function getMediaUrl(msg: any): string {
   if (!url || url === 'blob:' || url === '/api') return '';
   if (url.startsWith('data:') || url.startsWith('blob:')) return url;
 
-  // 后端静态文件实际挂载在 /files 或 /upload（20260901-新增的上传通道走 /upload/im/yyyy-MM/...），
+  // 后端静态资源前缀：/files、/upload、/im（20260901-上传通道返回 /im/yyyy-MM/xxx）；
   // 不在 /api/files；开发环境通过 /dev-api 代理到后端，避免 CSP 跨源拦截和 404。
   if (/^https?:\/\//i.test(url)) {
     try {
       const parsed = new URL(url);
-      if (parsed.pathname.startsWith('/files/') || parsed.pathname.startsWith('/upload/')) {
+      if (parsed.pathname.startsWith('/files/') || parsed.pathname.startsWith('/upload/') || parsed.pathname.startsWith('/im/')) {
         return `/dev-api${parsed.pathname}`;
       }
       return parsed.pathname.startsWith('/api') || parsed.pathname.startsWith('/dev-api') ? parsed.pathname : url;
@@ -635,7 +637,7 @@ function getMediaUrl(msg: any): string {
     }
   }
   if (url.startsWith('/dev-api') || url.startsWith('/api')) return url;
-  if (url.startsWith('/files/') || url.startsWith('/upload/')) return `/dev-api${url}`;
+  if (url.startsWith('/files/') || url.startsWith('/upload/') || url.startsWith('/im/')) return `/dev-api${url}`;
   return url.startsWith('/') ? url : `/dev-api/files/im/${url}`;
 }
 

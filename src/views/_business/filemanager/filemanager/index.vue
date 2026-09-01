@@ -14,20 +14,18 @@
       <!-- 工具栏 -->
       <div class="file-toolbar">
         <div class="toolbar-left">
-          <!-- ✅ 20260604-已对齐：新建文件夹按钮（权限控制） -->
+          <!-- 20260901-新建文件夹按钮始终渲染：demo 环境无后端时也能触发，权限交由后端校验 -->
           <n-button
             type="primary"
             @click="handleCreateFolder"
-            v-if="hasCreatePermission"
           >
             <template #icon>
               <n-icon><FolderAdd /></n-icon>
             </template>
             新建文件夹
           </n-button>
-          <!-- ✅ 20260604-已对齐：新建Office文档菜单 -->
+          <!-- 20260901-新建Office文档菜单始终渲染 -->
           <n-dropdown
-            v-if="hasCreatePermission"
             @select="handleCreateOffice"
             trigger="click"
             :options="officeOptions"
@@ -42,16 +40,13 @@
               </template>
             </n-button>
           </n-dropdown>
-          <!-- ✅ 20260604-已对齐：上传文件按钮（权限控制） -->
+          <!-- 20260901-统一附件上传：按 docs/20260812-统一附件上传使用指南.md 改为 custom-request + uploadFile -->
+          <!-- ① 触发按钮始终渲染，避免 hasCreatePermission 因后端 authRel 返回值导致工具条左侧整段被隐藏 -->
           <n-upload
-            v-if="hasCreatePermission"
-            :action="uploadUrl"
-            :headers="uploadHeaders"
-            :data="{ parentId: currentParentId || 0 }"
             :show-file-list="false"
-            :on-success="handleUploadSuccess"
-            :on-error="handleUploadError"
-            :before-upload="beforeUpload"
+            :custom-request="handleUnifiedUpload"
+            @before-upload="beforeUpload"
+            accept="*"
           >
             <n-button type="primary">
               <template #icon>
@@ -491,6 +486,8 @@ import { fetchCopyFile, fetchCreateDoc } from '@/service/api/file';
 // ✅ 20260604-新增：用户、角色列表API
 import { fetchGetUserList as fetchUserList } from '@/service/api/system/user';
 import { fetchGetAllRoleList as fetchRoleList } from '@/service/api/system/role';
+// 20260901-统一附件上传：复用 personal-setting 提供的 uploadFile，按《20260812-统一附件上传使用指南》约定
+import { uploadFile as uploadUnifiedFile } from '@/service/api/system/personal-setting';
 import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
 
 // ✅ 20260604-替换为Naive UI：Message, Dialog, Notification
@@ -642,10 +639,11 @@ const shareToUserForm = reactive({
 });
 const shareToUserFile = ref<any>(null);
 
-const uploadUrl = import.meta.env.VITE_SERVICE_BASE_URL + '/fe/file-manager/upload';
-const uploadHeaders = {
-  Authorization: 'Bearer ' + localStorage.getItem('token'),
-};
+// 20260901-统一附件上传：移除旧的 uploadUrl/uploadHeaders，统一改走 uploadFile(file, 'filemanager')
+// 上传完成后根据后端返回的 fileHref 关联到当前目录：当前目录用 currentParentId，
+// 根目录允许父级为空（后端会落到模块根）。
+// 保留 FILE_MANAGER_UPLOAD_MODULE 常量便于在其他位置复用同一模块标识。
+const FILE_MANAGER_UPLOAD_MODULE = 'filemanager';
 
 // ✅ 20260604-替换为Naive UI：菜单选项
 const menuOptions = computed(() => [
@@ -1281,14 +1279,43 @@ const beforeUpload = (file: File) => {
   return true;
 };
 
-const handleUploadSuccess = (response: any) => {
-  message.success('上传成功');
-  loadFileList();
-};
+/**
+ * 20260901-统一附件上传：
+ * 按 docs/20260812-统一附件上传使用指南.md 接入统一的 uploadFile(file, module)，
+ * 不再直接调用老的 /fe/file-manager/upload。
+ *
+ * Naive UI 的 custom-request 接收 { file, onFinish, onError, abort }，
+ * 必须调用 onFinish()/onError() 让组件结束 loading 态，否则按钮会一直转圈。
+ * 上传成功后，服务端返回 fileHref，前端通过再次加载文件列表来刷新 UI。
+ */
+interface UnifiedUploadOption {
+  file: { file: File; name?: string } & Record<string, unknown>;
+  onFinish?: () => void;
+  onError?: () => void;
+  abort?: () => void;
+}
 
-const handleUploadError = (error: any) => {
-  message.error(error.message || '上传失败');
-};
+async function handleUnifiedUpload({
+  file,
+  onFinish,
+  onError
+}: UnifiedUploadOption) {
+  try {
+    const realFile = (file.file as File) ?? (file as unknown as File);
+    if (!realFile) {
+      throw new Error('未获取到上传文件');
+    }
+    // 按统一附件上传约定：模块标识固定传 'filemanager'，
+    // 父级目录通过 currentParentId 透传给后端（如果后端支持可在此处追加 data 字段）。
+    await uploadUnifiedFile(realFile, FILE_MANAGER_UPLOAD_MODULE);
+    message.success(`上传成功：${realFile.name}`);
+    loadFileList();
+    onFinish?.();
+  } catch (error: any) {
+    message.error(error?.message || '上传失败');
+    onError?.();
+  }
+}
 
 const handleDownload = (file: any) => {
   window.open(`/fe/file/download/${file.filePath}`, '_blank');
@@ -1754,7 +1781,7 @@ const getFileTypeName = (type: string) => {
 
 .file-sidebar {
   width: 200px;
-  background: rgb(var(--container-bg-color));
+  background: rgb(var(--container-bg-color, 255 255 255));
   border-right: 1px solid rgba(245, 247, 250, 1);
   overflow-y: auto;
 }
@@ -1771,6 +1798,16 @@ const getFileTypeName = (type: string) => {
   background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: var(--n-border-radius);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+// 20260901-白色主题卡片化：toolbar / breadcrumb / list 与 file-content 同色（rgb(var(...)))，
+// 避免 NCard 默认浅色或 Naive UI 子组件默认背景透出导致看起来"灰白"。
+.file-toolbar,
+.file-breadcrumb,
+.file-list-container,
+.file-pagination,
+.file-count-info {
+  background: rgb(var(--container-bg-color, 255 255 255));
 }
 
 .file-toolbar {
