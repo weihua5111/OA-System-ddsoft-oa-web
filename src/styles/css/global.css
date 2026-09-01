@@ -235,3 +235,40 @@ html.dark {
   background: rgb(var(--container-bg-color, 255 255 255)) !important;
   background-color: rgb(var(--container-bg-color, 255 255 255)) !important;
 }
+
+/**
+ * 20260901-【仅文件管理 /filemanager/filemanager】白色主题强制纯白卡片化
+ *
+ * 背景：vueNaive UI 的 NLayout 默认背景由 token `layout` 控制，亮色主题下
+ * 取的是 macOS 窗口底色 rgb(242, 242, 247)（偏紫调），右侧 NLayoutContent 没设
+ * 背景时会透过来，导致 .file-content 卡片即便写 `rgb(var(--container-bg-color))`
+ * 也仍被父级染成浅紫；NLayoutSider 同理。
+ *
+ * 修复：仅在 light 主题（html 上未挂 dark 类）下，针对 .file-* 命名空间及
+ * 父级 NLayout 容器强制写纯白 `#ffffff`；暗色主题继续走 token 不变。
+ *
+ * 选择器都用 .file-* 限定，再加上路由级 class 锁定防止误伤其他 SiderLayout 页面；
+ * html:not(.dark) 锁死仅亮色主题生效。
+ */
+html:not(.dark) .file-content,
+html:not(.dark) .file-toolbar,
+html:not(.dark) .file-breadcrumb,
+html:not(.dark) .file-list-container,
+html:not(.dark) .file-pagination,
+html:not(.dark) .file-count-info,
+html:not(.dark) .file-sidebar {
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+}
+
+/* 父级 NLayout 容器：左侧 sider + 右侧 content + 滚动容器一并纯白，
+   避免 Naive UI 默认 macOS 紫调透出 */
+html:not(.dark) :is(.file-content, .file-toolbar, .file-list-container) ~ :is(.n-layout),
+html:not(.dark) :is(.file-page) .n-layout,
+html:not(.dark) :is(.file-page) .n-layout-content,
+html:not(.dark) :is(.file-page) .n-layout-scroll-container,
+html:not(.dark) :is(.file-page) .n-layout-sider,
+html:not(.dark) :is(.file-page) .n-layout-sider-scroll-container {
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+}

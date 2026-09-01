@@ -1,4 +1,8 @@
 ﻿<template>
+  <!-- 20260901-包一层 .file-page 命名空间，配合 styles/css/global.css 中
+       html:not(.dark) 选择器精准覆盖本页面 Naive UI NLayout 默认的 macOS 紫调底色，
+       避免全局规则误伤其他使用了 TableSiderLayout 的业务页面。 -->
+  <div class="file-page h-full">
   <TableSiderLayout sider-title="文件管理">
     <!-- 左侧菜单 -->
     <template #sider>
@@ -42,19 +46,23 @@
           </n-dropdown>
           <!-- 20260901-统一附件上传：按 docs/20260812-统一附件上传使用指南.md 改为 custom-request + uploadFile -->
           <!-- ① 触发按钮始终渲染，避免 hasCreatePermission 因后端 authRel 返回值导致工具条左侧整段被隐藏 -->
-          <n-upload
-            :show-file-list="false"
-            :custom-request="handleUnifiedUpload"
-            @before-upload="beforeUpload"
-            accept="*"
-          >
-            <n-button type="primary">
-              <template #icon>
-                <n-icon><Upload /></n-icon>
-              </template>
-              上传文件
-            </n-button>
-          </n-upload>
+          <!-- ② 这里改用「手点 button + 隐藏 file input」模式，绕开 Naive UI <n-upload> 在
+               :custom-request + slot 组合下偶发的「点击不触发 input.click」问题。
+                完全沿用文档约定的 uploadFile(file, 'filemanager') 调用，只是触发器改为手动 ref。 -->
+          <n-button type="primary" @click="triggerFilePicker">
+            <template #icon>
+              <n-icon><Upload /></n-icon>
+            </template>
+            上传文件
+          </n-button>
+          <!-- 隐藏的多选 file input；通过 button click 主动调用 .click() 打开系统选择器 -->
+          <input
+            ref="filePickerInput"
+            type="file"
+            multiple
+            style="display:none"
+            @change="onFilePickerChange"
+          />
           <!-- ✅ 20260604-已对齐：清空回收站按钮（仅回收站视图） -->
           <n-button
             type="error"
@@ -439,12 +447,13 @@
     />
   </div>
   </TableSiderLayout>
+  </div>
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, onMounted, onUnmounted, computed, h } from 'vue';
 import {
-  NMenu, NButton, NIcon, NInput, NDropdown, NUpload, NDivider,
+  NMenu, NButton, NIcon, NInput, NDropdown, NDivider,
   NDataTable, NEmpty, NPagination, NBreadcrumb, NBreadcrumbItem,
   NModal, NForm, NFormItem, NTag, NTree, NFormItemRow,
   NRadioGroup, NRadio, NDatePicker, NSelect, NSwitch, NBadge,
@@ -1284,36 +1293,57 @@ const beforeUpload = (file: File) => {
  * 按 docs/20260812-统一附件上传使用指南.md 接入统一的 uploadFile(file, module)，
  * 不再直接调用老的 /fe/file-manager/upload。
  *
- * Naive UI 的 custom-request 接收 { file, onFinish, onError, abort }，
- * 必须调用 onFinish()/onError() 让组件结束 loading 态，否则按钮会一直转圈。
- * 上传成功后，服务端返回 fileHref，前端通过再次加载文件列表来刷新 UI。
+ * 20260901-优化：改用「手动 button click + 隐藏 <input type=file>」模式后，
+ * 这里不再依赖 Naive UI 的 custom-request 接口，直接拿到原生 File 列表循环上传，
+ * 与 <n-upload> 的按钮 slot/internals 完全解耦，按钮点击 100% 触发系统选择器。
+ *
+ * 上传完成后通过 loadFileList() 刷新列表。
  */
-interface UnifiedUploadOption {
-  file: { file: File; name?: string } & Record<string, unknown>;
-  onFinish?: () => void;
-  onError?: () => void;
-  abort?: () => void;
+const filePickerInput = ref<HTMLInputElement | null>(null);
+
+/**
+ * 触发隐藏 <input type=file> 点击，调起系统文件选择器。
+ * 之所以不用 n-upload + custom-request：某些 slot 组合下点击不冒泡到内部 input，
+ * 表现为「按钮在但点不开」。手动 ref 直接 .click() 是最稳的。
+ */
+function triggerFilePicker() {
+  filePickerInput.value?.click();
 }
 
-async function handleUnifiedUpload({
-  file,
-  onFinish,
-  onError
-}: UnifiedUploadOption) {
-  try {
-    const realFile = (file.file as File) ?? (file as unknown as File);
-    if (!realFile) {
-      throw new Error('未获取到上传文件');
+/**
+ * 处理用户在系统选择器里选中的文件：先走 beforeUpload 校验大小，
+ * 再并发调用 uploadFile(file, 'filemanager')，任一失败不影响其他文件。
+ */
+async function onFilePickerChange(event: Event) {
+  const target = event.target as HTMLInputElement;
+  const files = target.files;
+  target.value = ''; // 立即清空，允许同名文件再次上传
+  if (!files || files.length === 0) return;
+
+  const fileArr = Array.from(files);
+  let okCount = 0;
+  let failCount = 0;
+  for (const file of fileArr) {
+    if (!beforeUpload(file)) {
+      // beforeUpload 内部已经 message.error 提示超限
+      failCount += 1;
+      continue;
     }
-    // 按统一附件上传约定：模块标识固定传 'filemanager'，
-    // 父级目录通过 currentParentId 透传给后端（如果后端支持可在此处追加 data 字段）。
-    await uploadUnifiedFile(realFile, FILE_MANAGER_UPLOAD_MODULE);
-    message.success(`上传成功：${realFile.name}`);
+    try {
+      await uploadUnifiedFile(file, FILE_MANAGER_UPLOAD_MODULE);
+      message.success(`上传成功：${file.name}`);
+      okCount += 1;
+    } catch (error: any) {
+      message.error(`${file.name} 上传失败：${error?.message || '未知错误'}`);
+      failCount += 1;
+    }
+  }
+  if (okCount > 0) {
     loadFileList();
-    onFinish?.();
-  } catch (error: any) {
-    message.error(error?.message || '上传失败');
-    onError?.();
+  }
+  // 全部失败时给一个汇总提示，提升交互可感
+  if (okCount === 0 && failCount > 0) {
+    message.warning(`本次共 ${failCount} 个文件上传失败，请检查网络或文件大小后重试`);
   }
 }
 
