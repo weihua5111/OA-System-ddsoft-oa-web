@@ -1909,7 +1909,20 @@ export function delAppUrlSettin(params: { id: string | number }) {
 }
 
 /**
- * 上传文件。
+ * 上传文件 —— 全系统统一附件上传入口。
+ *
+ * <p><b>统一约定</b>（见《docs/20260812-统一附件上传使用指南.md》）：所有业务模块的文件上传都复用本函数，
+ * 不要各自新写上传请求或手工拼 FormData。</p>
+ *
+ * <p>请求参数：</p>
+ * <ul>
+ *   <li>{@code upfile}/{@code file}：文件本体（两个字段都提交，兼容后端不同收参名）。</li>
+ *   <li>{@code type}/{@code module}：模块标识（如 im、workflow、avatar）。后端 /admin/file_upload/direct
+ *       按 {@code type} 路由到 {@code {basePath}/{type}/{yyyy-MM}/}，这里两者都发，后端升级时前端零改动。</li>
+ * </ul>
+ *
+ * <p>返回：已归一化为 {@link FileInfo}（{@code {id, fileName, fileSize, fileType, fileHref}}），
+ * {@code fileHref} 是相对访问路径（如 {@code /im/2026-09/xxx.png}），图片/文件展示直接用它。</p>
  *
  * 兼容说明：
  * 1. 后端历史上有的接口收 `upfile`，有的接口收 `file`；这里同时提交两个字段，
@@ -1920,6 +1933,8 @@ export async function uploadFile(file: File, module: string = LOGIN_SETTINGS_UPL
   const formData = new FormData();
   formData.append('upfile', file);
   formData.append('file', file);
+  // 后端 AdminFileUploadController 以 type 字段路由模块目录；module 仅作兼容保留。
+  formData.append('type', module);
   formData.append('module', module);
 
   try {

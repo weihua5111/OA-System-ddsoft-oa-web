@@ -1382,7 +1382,9 @@ export const useSystemDesignStore = defineStore('systemDesign', {
         }
         this.addMessageToSession(placeholderMsg);
 
-        // 20260901-修复：V2 消息接口不接收 multipart 文件，需要先调 /fe/im/message/upload 拿到 fileUrl 再发消息。
+        // 20260901-修复：V2 消息接口不接收 multipart 文件，需要先调 uploadImFile 拿到 fileUrl 再发消息。
+        // 说明：uploadImFile 已按《20260812-统一附件上传使用指南》走统一上传入口 /admin/file_upload/direct(im)，
+        //      返回 {url,name,size}，其中 url 即 fileHref（相对路径）。未来新增文件上传请复用 uploadFile(file, module)。
         let uploadedFile: { fileName: string; fileSize: number; fileUrl: string } | undefined;
         if (params.file) {
           try {

@@ -199,21 +199,40 @@ export function clearChatHistory(params: { toUserId: string; type?: string }) {
   });
 }
 
+/** IM 模块标识（对应 FileStorageUtils.MODULE_IM，存储 {basePath}/im/{yyyy-MM}/） */
+export const IM_UPLOAD_MODULE = 'im';
+
 /**
- * 20260901-新增：上传 IM 文件（图片/文件/视频/语音），返回 {url,name,size}。
- * 前端 /wecom 与浮动 IM 发送图片/文件消息需要先拿到 fileUrl 再走 sendMsg。
- * 后端对应 POST /fe/im/message/upload (multipart/form-data, field=file)。
+ * 20260901-上传 IM 文件（图片/文件/视频/语音），返回 {url,name,size}。
+ *
+ * <p><b>统一上传约定</b>（见《docs/20260812-统一附件上传使用指南.md》）：
+ * 全系统上传统一走 {@code POST /admin/file_upload/direct}，复用
+ * {@code uploadFile(file, module)}（src/service/api/system/personal-setting.ts）。
+ * 这里不再各自拼 FormData 调后端 /fe/im/message/upload，而是委托统一上传入口、
+ * 指定模块标识 {@code im}，并把统一返回的 {@code fileHref}（相对路径，如 /im/2026-09/xxx.png）
+ * 映射成 IM 消息所需的 {@code url}。</p>
  */
-export function uploadImFile(file: File) {
-  const fd = new FormData();
-  fd.append('file', file);
-  return request<{ url: string; name: string; size: number }>({
-    url: '/fe/im/message/upload',
-    method: 'post',
-    data: fd,
-    // 上传不显式设置 Content-Type，让 axios 自动加 boundary
-    headers: { 'Content-Type': undefined as any },
-  });
+export async function uploadImFile(file: File) {
+  const { uploadFile } = await import('@/service/api/system/personal-setting');
+  const uploaded = await uploadFile(file, IM_UPLOAD_MODULE);
+  const fileInfo = Array.isArray(uploaded)
+    ? uploaded[0]
+    : uploaded;
+  // uploadFile 已把 {data:[...]} 归一到 FileInfo（{fileName,fileSize,fileType,fileHref}）；
+  // 保持与旧 {url,name,size} 契约一致，方便 store 无感复用。
+  if (fileInfo && (fileInfo as any).fileHref) {
+    return {
+      url: (fileInfo as any).fileHref as string,
+      name: (fileInfo as any).fileName ?? file.name,
+      size: Number((fileInfo as any).fileSize) || 0
+    };
+  }
+  // 兼容旧通道返回（极端兜底，正常走统一上传不会到这里）
+  const raw = (uploaded as any)?.data ?? uploaded;
+  if (raw?.url || raw?.fileHref) {
+    return { url: raw.url || raw.fileHref, name: raw.name || file.name, size: Number(raw.size) || 0 };
+  }
+  throw new Error('上传失败：未返回有效文件地址');
 }
 
 /**
