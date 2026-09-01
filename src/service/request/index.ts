@@ -272,7 +272,9 @@ function handleRepeatSubmit(config: InternalAxiosRequestConfig) {
       const s_url = sessionObj.url; // 请求地址
       const s_data = sessionObj.data; // 请求数据
       const s_time = sessionObj.time; // 请求时间
-      const interval = 500; // 间隔时间(ms)，小于此时间视为重复提交
+      // 20260901-与后端幂等窗口期对齐：后端 RepeatSubmitAspect 用 SETNX 占位 5 秒，
+      // 前端 500ms 阈值太短，刷新等场景两次请求间隔约 1s 会漏拦，故同步调整为 5 秒。
+      const interval = 5000; // 间隔时间(ms)，小于此时间视为重复提交
       if (s_data === requestObj.data && requestObj.time - s_time < interval && s_url === requestObj.url) {
         const message = '数据正在处理，请勿重复提交';
         // eslint-disable-next-line no-console

@@ -516,7 +516,9 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
    * beforeunload 兜底保存 + 页面启动后 authStore 同步后端主题触发 deep watcher 保存，
    * 会在很短时间内对完全相同的载荷连续 PUT /system/user/settings，
    * 后端幂等校验将第二次判为重复提交并拒绝 → 前端 catch 弹出"设置保存失败"。
-   * 这里对相同载荷做去重：5s 内已成功保存过完全相同内容则直接跳过，不再重复请求。
+   * 这里对相同载荷做去重：**进入函数即记录时间戳**，5s 内再次进入且载荷完全相同则直接跳过；
+   * 不再依赖"上次是否成功保存"，避免刷新场景下两次保存间隔 >5s 导致去重失效。
+   * 防重是后端正常策略，不应当作错误反馈给用户。
    */
   async function saveUserSettings(locale?: string, themeSettings?: string) {
     const payload = {
@@ -526,19 +528,24 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
     const sig = JSON.stringify(payload);
     const now = Date.now();
     const USER_SETTINGS_SAVE_DEDUP_MS = 5000;
-    // 读取 localStorage 里的最近一次成功保存记录，相同内容在窗口期内跳过（含跨整页刷新场景）
+    // 进入函数即读取上一次调用记录；相同载荷在窗口期内直接跳过（覆盖整页刷新跨页面场景）
     const last = localStg.get('userSettingsLastSave');
     if (last && last.sig === sig && now - last.time < USER_SETTINGS_SAVE_DEDUP_MS) {
       return;
     }
+    // 无论后续是否成功，都立即记录本次时间戳，保证刷新等场景下窗口期去重生效
+    localStg.set('userSettingsLastSave', { sig, time: now });
     try {
       await fetchUpdateUserSettings(payload);
-      localStg.set('userSettingsLastSave', { sig, time: now });
       console.log('[authStore] 用户设置已保存到后端');
-      window.$message?.success('设置已保存');
-    } catch (e) {
+    } catch (e: any) {
+      // 防重是后端正常策略（同一载荷短时间内重复提交），静默忽略；
+      // 其他网络错误只记日志、不弹错，避免打扰用户。
+      const msg = e?.msg || e?.message || '';
+      if (msg.includes('重复提交')) {
+        return;
+      }
       console.error('[authStore] 保存用户设置到后端失败:', e);
-      window.$message?.error('设置保存失败');
     }
   }
 
