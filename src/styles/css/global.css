@@ -209,22 +209,20 @@ html.dark {
   border-radius: var(--n-border-radius) !important;
 }
 
-/* 20260901-补充：.sider-layout-card 内部 __content 也保持同色，
-   避免 NCard 默认浅色使左侧菜单/文件管理列表区域在亮色主题下显示灰底。
-   兜底 255 255 255，处理变量未注入场景。 */
+/* .sider-layout-card 内部 __content 也保持同色，避免 NCard 默认浅色让左侧菜单区域在亮色主题下显示灰底；
+   兜底 255 255 255 处理变量未注入的场景 */
 :where(.sider-layout-card .n-card__content) {
   background: rgb(var(--container-bg-color, 255 255 255)) !important;
 }
 
-/* 右侧 NLayoutContent 也加兜底，避免外层透色让 .file-content 卡片看起来带蓝底 */
+/* 右侧 NLayoutContent 透出色让 .file-content 卡片自带的背景显示 */
 :where(.n-layout-content) {
   background-color: transparent;
 }
 
-/* 20260901-白色主题统一：把 TableSiderLayout 内的 NCard（sider-layout-card）所有层级
-   都设为与 .file-content 一致的纯白 fallback。
-   亮色主题下 --container-bg-color = 255 255 255；变量未注入时也走 fallback 255 255 255。
-   暗色主题下走 44 44 46；全局 token 兜底。 */
+/* TableSiderLayout 内的 NCard（sider-layout-card）所有层级都与 .file-content 一致；
+   亮色主题下 --container-bg-color = 255 255 255，变量未注入时走 fallback 255 255 255。
+   暗色主题下走 44 44 46，由全局 token 控制，这里兜底。 */
 :where(.sider-layout-card),
 :where(.sider-layout-card .n-card),
 :where(.sider-layout-card .n-card__content),
@@ -237,28 +235,18 @@ html.dark {
 }
 
 /**
- * 20260901-【仅文件管理 /filemanager/filemanager】亮色主题「双卡片浮在底色上」
+ * 【文件管理 /filemanager/filemanager】亮色主题「双卡片」样式
  *
- * 参考 Avue CRUD 配置管理（src/views/avue-config-list/index.vue）：
- *   - 页面底色 = macOS 紫调（GlobalContent 的 bg-layout，亮色 token = rgb(242,242,247)）
- *   - 内容卡 = 白色 + 圆角 + 阴影，四周 margin:16px，自然浮在底色上
+ * 整片页面底色保持默认的 macOS 紫调（来自 GlobalContent 的 bg-layout token），
+ * 左右两张白底卡片浮在底色上，卡片之间与卡片下方都露出页面底色作为分隔。
  *
- * 这里的关键：**只让卡片本身是白的**，不要再把 NLayout 父级 / .file-page 染白。
- * 否则卡片下方的空白区域也变白，与"双卡片浮在底色上"的标准视觉不一致。
- *
- * 实现：
- *   1) 卡片自身（左侧 NCard.sider-layout-card + 右侧 .file-content）：白底 + 圆角 +
- *      阴影 + 四周 margin，让卡片浮在底色上。
- *   2) 卡片内部各子区块（toolbar / breadcrumb / list / pagination 等）继承卡片白底。
- *   3) 不再覆盖 .file-page / .n-layout* 等父级背景 → 让页面底色正常透出。
- *   4) html:not(.dark) 限定仅亮色主题生效；暗色继续走 token。
+ * html:not(.dark) 限定仅亮色主题生效；暗色继续走 token，不受影响。
  */
 
 /* 左侧菜单卡：白底 + 圆角 + 阴影，四周 margin 让卡片浮在底色上 */
 html:not(.dark) .file-page .n-layout-sider .sider-layout-card,
 html:not(.dark) .file-page .sider-layout-card {
   margin: 16px !important;
-  /* 高度扣掉上下 margin，让卡片在 NLayoutSider 内贴顶贴底 */
   height: calc(100% - 32px) !important;
   background: #ffffff !important;
   background-color: #ffffff !important;
@@ -267,23 +255,23 @@ html:not(.dark) .file-page .sider-layout-card {
   overflow: hidden;
 }
 
-/* 右侧主内容卡：白底 + 圆角 + 阴影 + margin，自然高度（与 Avue CRUD 一致） */
+/* 右侧主内容卡：与左侧菜单卡同高（撑满可视区），四周 margin 浮在底色上 */
 html:not(.dark) .file-page .file-content {
   margin: 16px !important;
-  /* 不强制 height:100%，让卡片按内容自然撑开，结束后露出页面底色（与参考页一致） */
+  height: calc(100% - 32px) !important;
   background: #ffffff !important;
   background-color: #ffffff !important;
   border-radius: var(--n-border-radius) !important;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
 }
 
-/* 覆盖 TableSiderLayout scoped 里的 padding-left:24px，统一四周间距与 .file-content 的
-   margin:16px 对齐（否则左间距会变成 24px + 16px = 40px，明显大于其他三边的 16px） */
+/* 覆盖 TableSiderLayout scoped 里 n-layout-content 的 padding-left:24px，
+   与 .file-content 自身的 margin:16px 对齐，避免左间距叠加成 40px */
 html:not(.dark) .file-page .n-layout-content {
   padding-left: 16px !important;
 }
 
-/* 卡片内部各子区块继续白底，避免 Naive UI 子组件默认背景透出 */
+/* 卡片内部子区块保持白底，避免 Naive UI 子组件默认背景从卡片里透出 */
 html:not(.dark) .file-content,
 html:not(.dark) .file-toolbar,
 html:not(.dark) .file-breadcrumb,
@@ -295,11 +283,7 @@ html:not(.dark) .file-sidebar {
   background-color: #ffffff !important;
 }
 
-/**
- * 20260901-【文件管理】上传用隐藏 input。
- * 用 hidden 属性 + display:none !important 双保险，防止某些主题/编译器把它改回可见。
- */
-html:not(.dark) .file-picker-input,
+/* 上传用隐藏 input：class + !important 双保险防 inline style 被复位 */
 .file-picker-input {
   display: none !important;
 }

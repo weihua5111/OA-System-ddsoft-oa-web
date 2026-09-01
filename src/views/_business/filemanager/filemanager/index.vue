@@ -1,10 +1,5 @@
 ﻿<template>
-  <!-- 20260901-包一层 .file-page 命名空间，配合 styles/css/global.css 中
-       html:not(.dark) 选择器精准覆盖本页面 Naive UI NLayout 默认的 macOS 紫调底色，
-       避免全局规则误伤其他使用了 TableSiderLayout 的业务页面。
-
-       整片页面底色保持 macOS 紫调透出（与参考页 Avue CRUD 一致），
-       仅让左右两张卡片（sider-layout-card / .file-content）白底浮在底色上。 -->
+  <!-- .file-page 命名空间用于在 global.css 中精准限定本页面样式，不影响其他 TableSiderLayout 业务页 -->
   <div class="file-page h-full">
   <TableSiderLayout sider-title="文件管理">
     <!-- 左侧菜单 -->
@@ -21,7 +16,7 @@
       <!-- 工具栏 -->
       <div class="file-toolbar">
         <div class="toolbar-left">
-          <!-- 20260901-新建文件夹按钮始终渲染：demo 环境无后端时也能触发，权限交由后端校验 -->
+          <!-- 新建文件夹：demo 环境无后端时也保留可见，权限交由后端接口校验 -->
           <n-button
             type="primary"
             @click="handleCreateFolder"
@@ -31,7 +26,7 @@
             </template>
             新建文件夹
           </n-button>
-          <!-- 20260901-新建Office文档菜单始终渲染 -->
+          <!-- 新建 Office 文档下拉菜单：同上，权限交由后端校验 -->
           <n-dropdown
             @select="handleCreateOffice"
             trigger="click"
@@ -47,20 +42,17 @@
               </template>
             </n-button>
           </n-dropdown>
-          <!-- 20260901-统一附件上传：按 docs/20260812-统一附件上传使用指南.md 改为 custom-request + uploadFile -->
-          <!-- ① 触发按钮始终渲染，避免 hasCreatePermission 因后端 authRel 返回值导致工具条左侧整段被隐藏 -->
-          <!-- ② 这里改用「手点 button + 隐藏 file input」模式，绕开 Naive UI <n-upload> 在
-               :custom-request + slot 组合下偶发的「点击不触发 input.click」问题。
-                完全沿用文档约定的 uploadFile(file, 'filemanager') 调用，只是触发器改为手动 ref。 -->
+          <!-- 上传文件：手点 button 触发隐藏 input.click()，绕开 Naive UI n-upload 在
+               :custom-request + slot 组合下「点击不触发 input」的偶发问题；
+               文件提交走统一的 uploadFile(file, 'filemanager')（见 docs/20260812-统一附件上传使用指南.md） -->
           <n-button type="primary" @click="triggerFilePicker">
             <template #icon>
               <n-icon><Upload /></n-icon>
             </template>
             上传文件
           </n-button>
-          <!-- 隐藏的多选 file input；通过 button click 主动调用 .click() 打开系统选择器
-               用 hidden + display:none !important 兜底，防止 Vue/Naive UI 主题把 style 复位
-               同时绑 ref 让 .click() 可调用 -->
+          <!-- 隐藏的多选 file input：通过 button @click 主动调用 .click() 打开系统选择器；
+               class="file-picker-input" + global.css 里 display:none !important 双保险防样式复位 -->
           <input
             ref="filePickerInput"
             type="file"
@@ -500,7 +492,7 @@ import { fetchCopyFile, fetchCreateDoc } from '@/service/api/file';
 // ✅ 20260604-新增：用户、角色列表API
 import { fetchGetUserList as fetchUserList } from '@/service/api/system/user';
 import { fetchGetAllRoleList as fetchRoleList } from '@/service/api/system/role';
-// 20260901-统一附件上传：复用 personal-setting 提供的 uploadFile，按《20260812-统一附件上传使用指南》约定
+// 统一附件上传：复用 personal-setting 提供的 uploadFile（见 docs/20260812-统一附件上传使用指南.md）
 import { uploadFile as uploadUnifiedFile } from '@/service/api/system/personal-setting';
 import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
 
@@ -653,10 +645,9 @@ const shareToUserForm = reactive({
 });
 const shareToUserFile = ref<any>(null);
 
-// 20260901-统一附件上传：移除旧的 uploadUrl/uploadHeaders，统一改走 uploadFile(file, 'filemanager')
-// 上传完成后根据后端返回的 fileHref 关联到当前目录：当前目录用 currentParentId，
-// 根目录允许父级为空（后端会落到模块根）。
-// 保留 FILE_MANAGER_UPLOAD_MODULE 常量便于在其他位置复用同一模块标识。
+// 统一附件上传：调用 uploadFile(file, 'filemanager') 走后端统一上传端点，
+// 上传完成后用返回的 fileHref 关联到当前目录（根目录允许父级为空）。
+// 抽出 FILE_MANAGER_UPLOAD_MODULE 常量便于在其它位置复用同一模块标识。
 const FILE_MANAGER_UPLOAD_MODULE = 'filemanager';
 
 // ✅ 20260604-替换为Naive UI：菜单选项
@@ -1294,15 +1285,9 @@ const beforeUpload = (file: File) => {
 };
 
 /**
- * 20260901-统一附件上传：
- * 按 docs/20260812-统一附件上传使用指南.md 接入统一的 uploadFile(file, module)，
- * 不再直接调用老的 /fe/file-manager/upload。
- *
- * 20260901-优化：改用「手动 button click + 隐藏 <input type=file>」模式后，
- * 这里不再依赖 Naive UI 的 custom-request 接口，直接拿到原生 File 列表循环上传，
- * 与 <n-upload> 的按钮 slot/internals 完全解耦，按钮点击 100% 触发系统选择器。
- *
- * 上传完成后通过 loadFileList() 刷新列表。
+ * 文件选择器 change 处理：拿到原生 File 列表逐个走 uploadFile(file, 'filemanager') 上传。
+ * 这里彻底脱离 n-upload 的 custom-request 接口（直接拿原生 File 更可控），上传完成后
+ * 调 loadFileList() 刷新列表。
  */
 const filePickerInput = ref<HTMLInputElement | null>(null);
 
@@ -1835,8 +1820,7 @@ const getFileTypeName = (type: string) => {
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
 }
 
-// 20260901-白色主题卡片化：toolbar / breadcrumb / list 与 file-content 同色（rgb(var(...)))，
-// 避免 NCard 默认浅色或 Naive UI 子组件默认背景透出导致看起来"灰白"。
+// toolbar / breadcrumb / list 与 file-content 卡片同色，避免 Naive UI 子组件默认背景透出导致看起来"灰白"
 .file-toolbar,
 .file-breadcrumb,
 .file-list-container,
