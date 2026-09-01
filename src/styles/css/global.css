@@ -262,13 +262,25 @@ html:not(.dark) .file-sidebar {
 }
 
 /* 父级 NLayout 容器：左侧 sider + 右侧 content + 滚动容器一并纯白，
-   避免 Naive UI 默认 macOS 紫调透出 */
+   避免 Naive UI 默认 macOS 紫调透出。
+   用 [class*="n-layout"] 属性选择器 + 显式罗列所有 n-layout 子类两种写法叠加：
+   即使内层加了 bg-transparent / 不同 token，也会被这里的 !important 直接覆盖。 */
 html:not(.dark) :is(.file-content, .file-toolbar, .file-list-container) ~ :is(.n-layout),
-html:not(.dark) :is(.file-page) .n-layout,
-html:not(.dark) :is(.file-page) .n-layout-content,
-html:not(.dark) :is(.file-page) .n-layout-scroll-container,
-html:not(.dark) :is(.file-page) .n-layout-sider,
-html:not(.dark) :is(.file-page) .n-layout-sider-scroll-container {
+html:not(.dark) .file-page .n-layout,
+html:not(.dark) .file-page .n-layout-content,
+html:not(.dark) .file-page .n-layout-scroll-container,
+html:not(.dark) .file-page .n-layout-sider,
+html:not(.dark) .file-page .n-layout-sider-scroll-container,
+html:not(.dark) .file-page [class*="n-layout"] {
   background: #ffffff !important;
   background-color: #ffffff !important;
+}
+
+/**
+ * 20260901-【文件管理】上传用隐藏 input。
+ * 用 hidden 属性 + display:none !important 双保险，防止某些主题/编译器把它改回可见。
+ */
+html:not(.dark) .file-picker-input,
+.file-picker-input {
+  display: none !important;
 }

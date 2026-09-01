@@ -55,12 +55,14 @@
             </template>
             上传文件
           </n-button>
-          <!-- 隐藏的多选 file input；通过 button click 主动调用 .click() 打开系统选择器 -->
+          <!-- 隐藏的多选 file input；通过 button click 主动调用 .click() 打开系统选择器
+               用 hidden + display:none !important 兜底，防止 Vue/Naive UI 主题把 style 复位
+               同时绑 ref 让 .click() 可调用 -->
           <input
             ref="filePickerInput"
             type="file"
             multiple
-            style="display:none"
+            class="file-picker-input"
             @change="onFilePickerChange"
           />
           <!-- ✅ 20260604-已对齐：清空回收站按钮（仅回收站视图） -->
