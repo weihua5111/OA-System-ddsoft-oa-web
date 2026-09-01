@@ -618,15 +618,6 @@ export const generatedRoutes: GeneratedRoute[] = [
         },
         children: [
           {
-            name: 'collab-task_monitor_logs',
-            path: '/collab-task/monitor/logs',
-            component: 'view.collab-task_monitor_logs',
-            meta: {
-              title: 'collab-task_monitor_logs',
-              i18nKey: 'route.collab-task_monitor_logs'
-            }
-          },
-          {
             name: 'collab-task_monitor_ops',
             path: '/collab-task/monitor/ops',
             component: 'view.collab-task_monitor_ops',
@@ -2103,15 +2094,6 @@ export const generatedRoutes: GeneratedRoute[] = [
                 meta: {
                   title: 'monitor_monitor_m_dashboard',
                   i18nKey: 'route.monitor_monitor_m_dashboard'
-                }
-              },
-              {
-                name: 'monitor_monitor_m_logs',
-                path: '/monitor/monitor/m/logs',
-                component: 'view.monitor_monitor_m_logs',
-                meta: {
-                  title: 'monitor_monitor_m_logs',
-                  i18nKey: 'route.monitor_monitor_m_logs'
                 }
               },
               {

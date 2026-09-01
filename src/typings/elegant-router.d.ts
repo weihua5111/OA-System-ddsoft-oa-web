@@ -86,7 +86,6 @@ declare module "@elegant-router/types" {
     "collab-task_lifecycle_structure": "/collab-task/lifecycle/structure";
     "collab-task_lifecycle_update": "/collab-task/lifecycle/update";
     "collab-task_monitor": "/collab-task/monitor";
-    "collab-task_monitor_logs": "/collab-task/monitor/logs";
     "collab-task_monitor_ops": "/collab-task/monitor/ops";
     "collab-task_monitor_query": "/collab-task/monitor/query";
     "collab-task_monitor_risk": "/collab-task/monitor/risk";
@@ -243,7 +242,6 @@ declare module "@elegant-router/types" {
     "monitor_monitor_m_alert": "/monitor/monitor/m/alert";
     "monitor_monitor_m_cache": "/monitor/monitor/m/cache";
     "monitor_monitor_m_dashboard": "/monitor/monitor/m/dashboard";
-    "monitor_monitor_m_logs": "/monitor/monitor/m/logs";
     "monitor_monitor_m_online": "/monitor/monitor/m/online";
     "monitor_monitor_m_operlog": "/monitor/monitor/m/operlog";
     "monitor_monitor_m_redis": "/monitor/monitor/m/redis";
@@ -754,7 +752,6 @@ declare module "@elegant-router/types" {
     | "monitor_monitor_m_alert"
     | "monitor_monitor_m_cache"
     | "monitor_monitor_m_dashboard"
-    | "monitor_monitor_m_logs"
     | "monitor_monitor_m_online"
     | "monitor_monitor_m_operlog"
     | "monitor_monitor_m_redis"
@@ -799,7 +796,6 @@ declare module "@elegant-router/types" {
     | "collab-task_lifecycle_status"
     | "collab-task_lifecycle_structure"
     | "collab-task_lifecycle_update"
-    | "collab-task_monitor_logs"
     | "collab-task_monitor_ops"
     | "collab-task_monitor_query"
     | "collab-task_monitor_risk"
