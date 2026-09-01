@@ -237,11 +237,24 @@ html.dark {
 /**
  * 【文件管理 /filemanager/filemanager】亮色主题「双卡片」样式
  *
- * 整片页面底色保持默认的 macOS 紫调（来自 GlobalContent 的 bg-layout token），
- * 左右两张白底卡片浮在底色上，卡片之间与卡片下方都露出页面底色作为分隔。
+ * 整片页面底色改为中性灰（覆盖 GlobalContent 的 bg-layout 浅紫调 token），
+ * 左右两张白底卡片浮在灰色底色上，卡片之间与卡片下方都露出灰色作为分隔，
+ * 中缝宽度即为 NLayout 折叠触发条（toggle-bar）所占的间距。
  *
  * html:not(.dark) 限定仅亮色主题生效；暗色继续走 token，不受影响。
  */
+
+/* 整页底色改中性灰（去掉 macOS 浅紫调，与折叠触发条灰色一致） */
+html:not(.dark) .file-page {
+  background: #f0f2f5 !important;
+  background-color: #f0f2f5 !important;
+}
+
+/* 折叠触发条也用同款灰，使其与页面底色融为一体，仅作为两卡之间的间隔 */
+html:not(.dark) .file-page .n-layout-toggle-bar {
+  background: #f0f2f5 !important;
+  background-color: #f0f2f5 !important;
+}
 
 /* 左侧菜单卡：白底 + 圆角 + 阴影；顶部/左右留 16px 间隙浮在底色上，底部贴齐不留空 */
 html:not(.dark) .file-page .n-layout-sider .sider-layout-card,
