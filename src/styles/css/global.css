@@ -257,6 +257,22 @@ html:not(.dark) .file-page {
   background-color: transparent !important;
 }
 
+/* 折叠触发条(toggle-bar)本身默认是偏深的 #bfbfbf 竖条，会破坏“中间是背景色”的干净分隔；
+   让其透明，中缝整段透出 .file-page 的背景色，形成统一的中缝。保留折叠点击区。 */
+html:not(.dark) .file-page .n-layout-toggle-bar,
+html:not(.dark) .file-page .n-layout-toggle-bar__top,
+html:not(.dark) .file-page .n-layout-toggle-bar__bottom {
+  background-color: transparent !important;
+  border-radius: 0 !important;
+}
+
+/* 让左右两张卡片边界清晰：白底 + 细边框 + 轻阴影，即使页面底色很浅也能一眼看出是两张卡 */
+html:not(.dark) .file-page .sider-layout-card,
+html:not(.dark) .file-page .file-content {
+  border: 1px solid #e3e8ef;
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.08);
+}
+
 /* 让文件管理页 NLayout 高度链撑满 .file-page（其父 flex 容器已是全高）：
    否则 NLayout 是 auto(内容)高，右卡空状态时 height:100% 解析不到祖先定高而塌陷，
    卡片只到内容高、底部露出一大段空白。此规则只管高度，不影响四周留白。 */
