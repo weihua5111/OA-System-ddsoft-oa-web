@@ -243,11 +243,11 @@ html.dark {
  * html:not(.dark) 限定仅亮色主题生效；暗色继续走 token，不受影响。
  */
 
-/* 左侧菜单卡：白底 + 圆角 + 阴影，四周 margin 让卡片浮在底色上 */
+/* 左侧菜单卡：白底 + 圆角 + 阴影；顶部/左右留 16px 间隙浮在底色上，底部贴齐不留空 */
 html:not(.dark) .file-page .n-layout-sider .sider-layout-card,
 html:not(.dark) .file-page .sider-layout-card {
-  margin: 16px !important;
-  height: calc(100% - 32px) !important;
+  margin: 16px 16px 0 16px !important;
+  height: calc(100% - 16px) !important;
   background: #ffffff !important;
   background-color: #ffffff !important;
   border-radius: var(--n-border-radius) !important;
@@ -255,10 +255,10 @@ html:not(.dark) .file-page .sider-layout-card {
   overflow: hidden;
 }
 
-/* 右侧主内容卡：与左侧菜单卡同高（撑满可视区），四周 margin 浮在底色上 */
+/* 右侧主内容卡：与左侧菜单卡同高、同底色，底部同样贴齐不留空 */
 html:not(.dark) .file-page .file-content {
-  margin: 16px !important;
-  height: calc(100% - 32px) !important;
+  margin: 16px 16px 0 16px !important;
+  height: calc(100% - 16px) !important;
   background: #ffffff !important;
   background-color: #ffffff !important;
   border-radius: var(--n-border-radius) !important;
