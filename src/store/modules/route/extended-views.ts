@@ -349,7 +349,6 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   'collab-task_monitor_view': () => import('@/views/collab-task/monitor/view/index.vue'),
   'collab-task_monitor_ops': () => import('@/views/collab-task/monitor/ops/index.vue'),
   'collab-task_monitor_query': () => import('@/views/collab-task/monitor/query/index.vue'),
-  'collab-task_monitor_logs': () => import('@/views/collab-task/monitor/logs/index.vue'),
   'collab-task_monitor_risk': () => import('@/views/collab-task/monitor/risk/index.vue'),
   'collab-task_report_report': () => import('@/views/collab-task/report/report/index.vue'),
   'collab-task_report_detail-table': () => import('@/views/collab-task/report/detail-table/index.vue'),
