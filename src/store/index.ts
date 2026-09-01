@@ -27,6 +27,10 @@ export { useUserStore } from './plugins/userStoreCompat';
 /** useAuthStore 单独导出（需要直接访问认证状态时使用） */
 export { useAuthStore } from './modules/auth';
 
+/** 路由与标签页 store 导出（main.ts 需要在 i18n 就绪后按语言刷新菜单/标签页） */
+export { useRouteStore } from './modules/route';
+export { useTabStore } from './modules/tab';
+
 /**
  * 20260421-性能优化：懒加载设计器 store 模块（仅在设计器路由首次访问时调用）
  * 内部动态导入避免入口文件同步依赖重磅 design store
