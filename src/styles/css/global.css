@@ -239,6 +239,18 @@ html.dark {
    卡片白底由上面的 :where(.sider-layout-card) 全局规则与 index.vue 的 .file-content 共同保证）。
    不再叠加 .file-page 层的灰色/外边距/高度覆盖，避免上下左右间距错乱。 */
 
+/* 文件管理页单独处理：右侧内容列(NLayoutContent 及其内层滚动容器)强制铺 #f0f2f5 灰底，
+   覆盖 TableSiderLayout / 全局 :where 上的 transparent，令左右两卡中缝透出该灰，
+   形成双卡片分隔感。以 .file-page 根为作用域，仅对本页生效、不继承其父级/其他页。
+   高优先级 + !important，穿透 scoped(:deep 与 html:not(.dark) 前缀组合会被 Vue 转换破坏，
+   故改在全局样式里通过真实根类 .file-page 精准命中，最稳妥)。仅亮色生效，暗色走 token。 */
+html:not(.dark) .file-page .n-layout-content,
+html:not(.dark) .file-page .n-layout-content .n-scrollbar-container,
+html:not(.dark) .file-page .n-layout-content .n-scrollbar-content,
+html:not(.dark) .file-page .n-layout-content .n-layout-scroll-container {
+  background-color: #f0f2f5 !important;
+}
+
 /* 让文件管理页 NLayout 高度链撑满 .file-page（其父 flex 容器已是全高）：
    否则 NLayout 是 auto(内容)高，右卡空状态时 height:100% 解析不到祖先定高而塌陷，
    卡片只到内容高、底部露出一大段空白。此规则只管高度，不影响四周留白。 */

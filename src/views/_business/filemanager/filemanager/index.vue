@@ -1823,12 +1823,8 @@ const getFileTypeName = (type: string) => {
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
 }
 
-// 与需求图一致：内容列(右栏)本身铺 #f0f2f5 灰底，配合 padding-left:24px，
-// 左右两张白卡之间的中缝即透出该灰，形成双卡片分隔感(仅亮色生效，暗色走 token)。
-html:not(.dark) :deep(.n-layout-content) {
-  background-color: #f0f2f5;
-  padding-left: 24px;
-}
+// 右侧内容列的中缝灰底由 global.css 里 .file-page 作用域统一处理
+// （:deep 与 html:not(.dark) 前缀组合会被 Vue scoped 转换破坏，故不在此处写）
 
 // toolbar / breadcrumb / list 与 file-content 卡片同色，避免 Naive UI 子组件默认背景透出导致看起来"灰白"
 .file-toolbar,
