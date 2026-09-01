@@ -21,6 +21,7 @@ import MessageArea from '@/views/_business/im/im/components/MessageArea.vue';
 import SendBox from '@/views/_business/im/im/components/SendBox.vue';
 import SearchDialog from '@/views/_business/im/im/components/SearchDialog.vue';
 import HistoryMessage from '@/views/_business/im/im/components/HistoryMessage.vue';
+import ForwardDialog from '@/views/_business/im/im/components/ForwardDialog.vue';
 // 20260809-新增：右侧浮动的聊天对象信息卡片（仿医联体医生主页样式）
 import SessionInfoPanel from './SessionInfoPanel.vue';
 // ↓↓↓ 桥接层：连接 /wecom 与共享 Pinia Store
@@ -51,6 +52,9 @@ const searchType = ref<'all' | 'session'>('all');
 
 // 历史消息弹窗
 const historyVisible = ref(false);
+
+// 20260901-新增：SendBox 引用，用于父组件直接调用 setReplyMessage 进入"回复 X"模式
+const sendBoxRef = ref<{ setReplyMessage?: (msg: any) => void; cancelReply?: () => void } | null>(null);
 
 // 浮动信息卡片（右侧）显隐状态：默认 true，自动展开
 const sessionInfoVisible = ref(true);
@@ -183,6 +187,44 @@ async function handleSend(
   } catch (e) {
     console.error('[wecom-chat] 发送失败:', e);
   }
+}
+
+/* ────────── 20260901-新增：监听 MessageArea 的右键菜单事件（撤回/转发/回复/多选转发） ────────── */
+/**
+ * 之前 wecom-chat 直接 <MessageArea /> 没有监听 emit，导致右键"撤回/转发/回复/多选转发"点了没反应。
+ * 现在接通：监听 forward/recall/reply 事件，真正调用 store 行为。
+ */
+
+async function handleMessageRecall(msg: any) {
+  const msgId = msg?.msgId || msg?.cid || msg?.id;
+  if (!msgId) return;
+  try {
+    await im.store.recallMessageAction(msgId);
+  } catch (e) {
+    console.error('[wecom-chat] 撤回失败:', e);
+  }
+}
+
+function handleMessageReply(msg: any) {
+  // 通过 SendBox 引用的 setReplyMessage 进入"回复 X"模式；
+  // SendBox 内部会把 replyMessage 设置后，回车发送时会自动带 replyInfo 给 sendMessageAction。
+  sendBoxRef.value?.setReplyMessage?.(msg);
+}
+
+/** 单条/多选/合并转发统一进转发弹窗 */
+function handleMessageForward(payload: any) {
+  if (!payload) return;
+  if (Array.isArray(payload)) {
+    forwardMessages.value = payload;
+    forwardMode.value = 'single';
+  } else if (payload.messages) {
+    forwardMessages.value = payload.messages;
+    forwardMode.value = payload.mode || 'single';
+  } else {
+    forwardMessages.value = [payload];
+    forwardMode.value = 'single';
+  }
+  forwardDialogVisible.value = true;
 }
 
 /* ────────── 右键菜单 ────────── */
@@ -408,16 +450,22 @@ const statusLabelMap: Record<string, string> = {
 
         <!-- MessageArea: 消息列表（含撤回/转发/回复/多选/右键菜单/已读回执等全套功能） -->
         <div class="message-area-wrapper">
-          <MessageArea height="100%" />
+          <MessageArea
+            height="100%"
+            @recall="handleMessageRecall"
+            @reply="handleMessageReply"
+            @forward="handleMessageForward"
+          />
         </div>
 
         <!-- SendBox: 输入框（含表情/GIF/文件/图片/语音录制/截图/@成员等全套功能） -->
         <div class="sendbox-wrapper">
-          <SendBox
-            :disabled="!im.activeSessionId"
-            :session-type="activeSessionType"
-            @send="handleSend"
-          />
+<SendBox
+          ref="sendBoxRef"
+          :disabled="!im.activeSessionId"
+          :session-type="activeSessionType"
+          @send="handleSend"
+        />
         </div>
         </div>
 
@@ -444,6 +492,14 @@ const statusLabelMap: Record<string, string> = {
       :session-name="activeSessionName"
       :session-id="String(im.activeSessionId || '')"
       :session-type="activeSessionType"
+    />
+
+    <!-- 20260901-新增：转发弹窗（MessageArea 的"转发 / 多选逐条 / 多选合并"emit 触发） -->
+    <ForwardDialog
+      v-model:visible="forwardDialogVisible"
+      :messages="forwardMessages"
+      :mode="forwardMode"
+      :from-name="activeSessionName"
     />
   </div>
 </template>

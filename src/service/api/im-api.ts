@@ -187,14 +187,32 @@ export function markSessionUnread(params: { toUserId: string; badge?: number; ty
 
 /**
  * 清空会话聊天记录
- * 20260807-迁移到 V2：/admin/mmLayIMData/clearChatHistory(GET) → DELETE /fe/im/session/delete?toUserId&type
- * 参数修复：V2 用 toUserId 定位会话（旧接口传 sessionId），调用方需传真实聊天目标 ID。
+ * 20260807-迁移到 V2：原 /admin/mmLayIMData/clearChatHistory(GET) → DELETE /fe/im/session/delete?toUserId&type
+ * 20260901-修复：session/delete 实际删除的是会话本身（连同会话一并清空），不是用户要的"只清空消息、保留会话"。
+ * 改为对接后端新增的 /fe/im/message/clear?toUserId&type，对标微信/企微的"清空聊天记录"语义。
  */
 export function clearChatHistory(params: { toUserId: string; type?: string }) {
   return request({
-    url: '/fe/im/session/delete',
-    method: 'delete',
+    url: '/fe/im/message/clear',
+    method: 'post',
     params: { toUserId: params.toUserId, type: params.type || 'friend' },
+  });
+}
+
+/**
+ * 20260901-新增：上传 IM 文件（图片/文件/视频/语音），返回 {url,name,size}。
+ * 前端 /wecom 与浮动 IM 发送图片/文件消息需要先拿到 fileUrl 再走 sendMsg。
+ * 后端对应 POST /fe/im/message/upload (multipart/form-data, field=file)。
+ */
+export function uploadImFile(file: File) {
+  const fd = new FormData();
+  fd.append('file', file);
+  return request<{ url: string; name: string; size: number }>({
+    url: '/fe/im/message/upload',
+    method: 'post',
+    data: fd,
+    // 上传不显式设置 Content-Type，让 axios 自动加 boundary
+    headers: { 'Content-Type': undefined as any },
   });
 }
 

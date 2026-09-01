@@ -18,6 +18,7 @@ import {
   setUnread,
   markSessionUnread as markSessionUnreadApi,
   clearChatHistory,
+  uploadImFile,
   getPersistConfig,
   getPersistDebugInfo,
   getSessionList,
@@ -1381,15 +1382,44 @@ export const useSystemDesignStore = defineStore('systemDesign', {
         }
         this.addMessageToSession(placeholderMsg);
 
+        // 20260901-修复：V2 消息接口不接收 multipart 文件，需要先调 /fe/im/message/upload 拿到 fileUrl 再发消息。
+        let uploadedFile: { fileName: string; fileSize: number; fileUrl: string } | undefined;
+        if (params.file) {
+          try {
+            const upRes: any = await uploadImFile(params.file);
+            const upData = upRes?.data || upRes;
+            if (upData && (upData.url || upData.fileUrl)) {
+              uploadedFile = {
+                fileName: upData.name || params.file.name,
+                fileSize: Number(upData.size ?? params.file.size) || 0,
+                fileUrl: upData.url || upData.fileUrl,
+              };
+            } else {
+              throw new Error(upRes?.msg || upRes?.message || '文件上传失败');
+            }
+          } catch (e: any) {
+            // 上传失败：把占位消息标记为失败
+            const failSession = this.messageList.find((s: any) => getMessageSessionId(s) === this.selectMsgIndex || s.id === this.selectMsgIndex);
+            if (failSession && Array.isArray(failSession.message)) {
+              const failMsg = failSession.message.find((m: any) => m.msgId === localMsgId);
+              if (failMsg) { failMsg.status = 'error'; failMsg.fileStatus = 'error'; }
+            }
+            throw e;
+          }
+        }
+
         const res = await sendMsg({
-          content: params.content,
+          content: params.content || (uploadedFile?.fileUrl ?? ''),
           contentType: params.contentType || 'TEXT',
           // 发送接口仍需要目标用户/群 ID；当前 selectMsgIndex 是 session_id，不能直接当 toUserId 发送。
           toUserId: getSessionTargetId(this.messageList.find((s: any) => getMessageSessionId(s) === this.selectMsgIndex || s.id === this.selectMsgIndex)),
           type: this.selectMsgType || 'friend',
           msgId: localMsgId,
-          file: params.file,
           replyInfo: params.replyInfo,
+          // 20260901-修复：把上传结果一并回传给 sendMsg
+          fileName: uploadedFile?.fileName,
+          fileSize: uploadedFile?.fileSize,
+          fileUrl: uploadedFile?.fileUrl,
         });
         // 20260515-陈伟华-修复：请求拦截器 transform 可能返回包装对象 {data, error, response}，需要解构
         const messageDTO = res?.data || res;

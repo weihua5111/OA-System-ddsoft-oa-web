@@ -497,7 +497,7 @@ function getFilePreviewUrl(url: string): string {
   if (url.startsWith('http://localhost:8080/') || url.startsWith('https://localhost:8080/')) {
     try {
       const parsed = new URL(url);
-      if (parsed.pathname.startsWith('/files/')) {
+      if (parsed.pathname.startsWith('/files/') || parsed.pathname.startsWith('/upload/')) {
         return `/dev-api${parsed.pathname}${parsed.search}`;
       }
       if (parsed.pathname.startsWith('/api/files/')) {
@@ -511,8 +511,8 @@ function getFilePreviewUrl(url: string): string {
   if (url.startsWith('/dev-api') || url.startsWith('/prod-api') || url.startsWith('/test-api')) {
     return url;
   }
-  // Already has /files/ pattern (correct for proxy)
-  if (url.startsWith('/files/')) return url;
+  // 20260901-修复：/upload/im/yyyy-MM/xxx 也需走 /dev-api 代理（新增上传通道）
+  if (url.startsWith('/files/') || url.startsWith('/upload/')) return `/dev-api${url}`;
   // Already has /api prefix - convert to /dev-api/files/
   if (url.startsWith('/api/files/')) return url.replace('/api/files/', '/dev-api/files/');
   // Convert relative path to /dev-api/files/ URL
@@ -621,11 +621,12 @@ function getMediaUrl(msg: any): string {
   if (!url || url === 'blob:' || url === '/api') return '';
   if (url.startsWith('data:') || url.startsWith('blob:')) return url;
 
-  // 后端静态文件实际挂载在 /files，不在 /api/files；开发环境通过 /dev-api 代理到后端，避免 CSP 跨源拦截和 404。
+  // 后端静态文件实际挂载在 /files 或 /upload（20260901-新增的上传通道走 /upload/im/yyyy-MM/...），
+  // 不在 /api/files；开发环境通过 /dev-api 代理到后端，避免 CSP 跨源拦截和 404。
   if (/^https?:\/\//i.test(url)) {
     try {
       const parsed = new URL(url);
-      if (parsed.pathname.startsWith('/files/')) {
+      if (parsed.pathname.startsWith('/files/') || parsed.pathname.startsWith('/upload/')) {
         return `/dev-api${parsed.pathname}`;
       }
       return parsed.pathname.startsWith('/api') || parsed.pathname.startsWith('/dev-api') ? parsed.pathname : url;
@@ -634,7 +635,7 @@ function getMediaUrl(msg: any): string {
     }
   }
   if (url.startsWith('/dev-api') || url.startsWith('/api')) return url;
-  if (url.startsWith('/files/')) return `/dev-api${url}`;
+  if (url.startsWith('/files/') || url.startsWith('/upload/')) return `/dev-api${url}`;
   return url.startsWith('/') ? url : `/dev-api/files/im/${url}`;
 }
 
@@ -1091,16 +1092,20 @@ onMounted(() => {
                 <div v-else-if="getContentType(msg) === 'TEXT'" class="text-content" v-html="renderTextContent(getMessageText(msg))" />
                 <div v-else-if="getContentType(msg) === 'IMAGE'" class="image-content">
                   <NImage
-                    v-if="msg.fileStatus !== 'sending'"
+                    v-if="msg.fileStatus !== 'sending' && getMediaUrl(msg)"
                     :src="getMediaUrl(msg)"
                     width="200"
                     object-fit="cover"
                   />
                   <!-- 上传中显示进度 -->
-                  <div v-else class="image-uploading">
+                  <div v-else-if="msg.fileStatus === 'sending'" class="image-uploading">
                     <i class="i-carbon-loading text-2xl" />
                     <span>{{ msg.parcent || 0 }}%</span>
                   </div>
+                  <!-- 20260901-修复【图片消息发出后是空白蓝块】：
+                       url 为空（后端未返回 fileUrl/url，或本地预览失败）时降级展示一个明显的"图片不可用"占位。
+                       避免气泡只显示纯色块让用户看不出消息已发出去。 -->
+                  <div v-else class="image-failed">图片不可用</div>
                 </div>
                 <div v-else-if="getContentType(msg) === 'FILE'" class="file-content" @click.stop="handleDownload(msg)">
                   <div v-if="msg.fileStatus === 'sending'" class="file-uploading">
@@ -1191,16 +1196,20 @@ onMounted(() => {
                 <div v-else-if="getContentType(msg) === 'TEXT'" class="text-content mine-text" v-html="renderTextContent(getMessageText(msg))" />
                 <div v-else-if="getContentType(msg) === 'IMAGE'" class="image-content">
                   <NImage
-                    v-if="msg.fileStatus !== 'sending'"
+                    v-if="msg.fileStatus !== 'sending' && getMediaUrl(msg)"
                     :src="getMediaUrl(msg)"
                     width="200"
                     object-fit="cover"
                   />
                   <!-- 上传中显示进度 -->
-                  <div v-else class="image-uploading">
+                  <div v-else-if="msg.fileStatus === 'sending'" class="image-uploading">
                     <i class="i-carbon-loading text-2xl" />
                     <span>{{ msg.parcent || 0 }}%</span>
                   </div>
+                  <!-- 20260901-修复【图片消息发出后是空白蓝块】：
+                       url 为空（后端未返回 fileUrl/url，或本地预览失败）时降级展示一个明显的"图片不可用"占位。
+                       避免气泡只显示纯色块让用户看不出消息已发出去。 -->
+                  <div v-else class="image-failed">图片不可用</div>
                 </div>
                 <div v-else-if="getContentType(msg) === 'FILE'" class="file-content" @click.stop="handleDownload(msg)">
                   <div v-if="msg.fileStatus === 'sending'" class="file-uploading">
@@ -1584,6 +1593,20 @@ onMounted(() => {
   max-width: 300px;
 }
 
+/* 20260901-修复：图片消息 url 为空时降级占位，避免气泡内出现纯色空白蓝块 */
+.image-failed {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 200px;
+  height: 120px;
+  background: #f5f5f5;
+  border: 1px dashed #d9d9d9;
+  border-radius: 8px;
+  color: var(--text-3);
+  font-size: 13px;
+}
+
 .file-content {
   display: flex;
   align-items: center;
@@ -1597,8 +1620,11 @@ onMounted(() => {
 }
 
 .file-content:hover {
-  background: var(--hover-bg-color);
-  border-color: #d9d9d9;
+  background: #e6f0ff;
+  border-color: #91caff;
+}
+.file-content:hover .file-name {
+  color: #0958d9;
 }
 
 .file-icon {

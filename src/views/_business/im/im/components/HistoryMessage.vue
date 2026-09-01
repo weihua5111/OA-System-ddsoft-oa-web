@@ -481,7 +481,7 @@ function getFilePreviewUrl(url: string): string {
   if (url.startsWith('http://localhost:8080/') || url.startsWith('https://localhost:8080/')) {
     try {
       const parsed = new URL(url);
-      if (parsed.pathname.startsWith('/files/')) {
+      if (parsed.pathname.startsWith('/files/') || parsed.pathname.startsWith('/upload/')) {
         return `/dev-api${parsed.pathname}${parsed.search}`;
       }
       if (parsed.pathname.startsWith('/api/files/')) {
@@ -495,59 +495,65 @@ function getFilePreviewUrl(url: string): string {
   if (url.startsWith('/dev-api') || url.startsWith('/prod-api') || url.startsWith('/test-api')) {
     return url;
   }
-  // Already has /files/ pattern (correct for proxy)
-  if (url.startsWith('/files/')) return url;
+  // 20260901-修复：/upload/ 也要走 dev-api 代理（新增的上传通道）
+  if (url.startsWith('/files/') || url.startsWith('/upload/')) return `/dev-api${url}`;
   // Already has /api prefix - convert to /dev-api/files/
   if (url.startsWith('/api/files/')) return url.replace('/api/files/', '/dev-api/files/');
   // Convert relative path to /dev-api/files/ URL
   return `/dev-api/files${url.startsWith('/') ? url : '/' + url}`;
 }
 
+/** 通用 URL 归一化（与 getMediaUrl 一致） */
+function normalizeMediaUrl(raw: any): string {
+  if (!raw) return '';
+  const url = String(raw).trim();
+  if (!url || url === 'blob:' || url === '/api') return '';
+  if (url.startsWith('data:') || url.startsWith('blob:')) return url;
+  if (/^https?:\/\//i.test(url)) {
+    try {
+      const parsed = new URL(url);
+      if (parsed.pathname.startsWith('/files/') || parsed.pathname.startsWith('/upload/')) {
+        return `/dev-api${parsed.pathname}${parsed.search}`;
+      }
+      return parsed.pathname.startsWith('/api') || parsed.pathname.startsWith('/dev-api') ? parsed.pathname : url;
+    } catch {
+      return '';
+    }
+  }
+  return getFilePreviewUrl(url);
+}
+
 /** 获取消息内容 */
 function getMessageContent(msg: any): any {
   const contentType = getContentType(msg);
-  const content = msg?.content ?? msg?.msgContent ?? msg?.message ?? msg?.text ?? '';
+  // 20260901-修复：图片/文件消息的 url 字段要兜底（后端历史接口把 url 放在 fileUrl/url/msgContent/content 都可能）
+  const rawUrl = msg?.fileUrl ?? msg?.url ?? msg?.content ?? msg?.msgContent ?? msg?.message ?? msg?.text ?? '';
+  const fileName = msg?.fileName ?? msg?.filename ?? extractFileName(String(rawUrl)) ?? '文件';
 
   switch (contentType) {
     case 'IMAGE':
-      // 图片消息：content 可能是 http://localhost:8080/files/xxx 或 /files/xxx
-      let imgUrl = content;
-      if (imgUrl.startsWith('http://localhost:8080')) {
-        imgUrl = '/dev-api' + imgUrl.replace('http://localhost:8080', '');
-      } else if (imgUrl.startsWith('/files/')) {
-        imgUrl = '/dev-api' + imgUrl;
-      }
-      return { type: 'image', url: imgUrl };
+      return { type: 'image', url: normalizeMediaUrl(rawUrl) };
     case 'FILE':
-      // 文件消息
-      let fileUrl = content;
-      if (fileUrl.startsWith('http://localhost:8080')) {
-        fileUrl = '/dev-api' + fileUrl.replace('http://localhost:8080', '');
-      } else if (fileUrl.startsWith('/files/')) {
-        fileUrl = '/dev-api' + fileUrl;
-      }
-      // 获取文件大小 - 优先使用后端返回的 fileSize 字段
-      const fileSize = msg.fileSize || msg.filesize || msg.size || 0;
       return {
         type: 'file',
-        url: fileUrl,
-        name: msg.fileName || msg.filename || extractFileName(content) || '文件',
-        size: formatFileSize(fileSize),
+        url: normalizeMediaUrl(rawUrl),
+        name: fileName,
+        size: formatFileSize(getMessageFileSize(msg)),
       };
     case 'MERGE_FORWARD':
-      return { type: 'merge_forward', content: content };
+      return { type: 'merge_forward', content: rawUrl };
     case 'DATA':
     case 'article':
-      return { type: 'data', content: content };
+      return { type: 'data', content: rawUrl };
     case 'SYS_HELPER':
-      return { type: 'sys_helper', content: content };
+      return { type: 'sys_helper', content: rawUrl };
     default:
       // 检查是否是合并转发（旧格式：以 {"title": 开头）
-      const trimmed = content.trim();
+      const trimmed = String(rawUrl).trim();
       if (trimmed.startsWith('{"title":')) {
-        return { type: 'merge_forward', content: content };
+        return { type: 'merge_forward', content: rawUrl };
       }
-      return { type: 'text', content: content };
+      return { type: 'text', content: rawUrl };
   }
 }
 
