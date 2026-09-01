@@ -247,6 +247,13 @@ html:not(.dark) .file-page {
   background: #f0f2f5 !important;
   background-color: #f0f2f5 !important;
 }
+/* GlobalContent 根容器(jacket)背景来自主题 backgroundStyle 的内联渐变，普通层级盖不住；
+   这里用 :has 命中当前路由正是文件管理页时的根容器，把底色一并置为 #F0F2F5，
+   与 DevTools 里 .layout-content 显示的期望值一致，确保页面四边/中缝都是该灰。 */
+html:not(.dark) .h-full.min-h-0.flex.flex-col:has(.file-page) {
+  background: #f0f2f5 !important;
+  background-color: #f0f2f5 !important;
+}
 
 /* 让文件管理页 NLayout 高度链撑满 .file-page（其父 flex 容器已是全高）：
    否则 NLayout 是 auto(内容)高，右卡空状态时 height:100% 解析不到祖先定高而塌陷，
