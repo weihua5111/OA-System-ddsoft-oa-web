@@ -234,67 +234,10 @@ html.dark {
   background-color: rgb(var(--container-bg-color, 255 255 255)) !important;
 }
 
-/**
- * 【文件管理 /filemanager/filemanager】亮色主题「双卡片」样式
- *
- * 整片页面底色改为中性灰（覆盖 GlobalContent 的 bg-layout 浅紫调 token），
- * 左右两张白底卡片浮在灰色底色上，卡片之间与卡片下方都露出灰色作为分隔，
- * 中缝宽度即为 NLayout 折叠触发条（toggle-bar）所占的间距。
- *
- * html:not(.dark) 限定仅亮色主题生效；暗色继续走 token，不受影响。
- */
-
-/* 整页底色改中性灰（去掉 macOS 紫调与主题背景渐变）。
-   页面背景来自 GlobalContent 包裹层的 backgroundStyle 主题渐变（内联样式），
-   内层 .file-page 及其 NLayout 高度链统一铺上中性灰，把上层渐变彻底盖住，
-   只露出两张白卡之间/四周的灰色作为分隔。 */
-html:not(.dark) .file-page,
-html:not(.dark) .file-page .n-layout,
-html:not(.dark) .file-page .n-layout-sider,
-html:not(.dark) .file-page .n-layout-sider-scroll-container,
-html:not(.dark) .file-page .n-layout-content {
-  background: #f0f2f5 !important;
-  background-color: #f0f2f5 !important;
-}
-/* 折叠触发条(toggle-bar)不覆盖背景，保留 Naive 默认空白，避免中间多出一条色带 */
-
-/* 左侧菜单卡：白底 + 圆角 + 阴影；顶部/左右留 16px 间隙浮在底色上，底部贴齐不留空 */
-html:not(.dark) .file-page .n-layout-sider .sider-layout-card,
-html:not(.dark) .file-page .sider-layout-card {
-  margin: 16px 16px 0 16px !important;
-  height: calc(100% - 16px) !important;
-  background: #ffffff !important;
-  background-color: #ffffff !important;
-  border-radius: var(--n-border-radius) !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
-  overflow: hidden;
-}
-
-/* 右侧主内容卡：与左侧菜单卡同高、同底色，底部同样贴齐不留空 */
-html:not(.dark) .file-page .file-content {
-  margin: 16px 16px 0 16px !important;
-  height: calc(100% - 16px) !important;
-  background: #ffffff !important;
-  background-color: #ffffff !important;
-  border-radius: var(--n-border-radius) !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
-}
-
-/* 覆盖 TableSiderLayout scoped 里 n-layout-content 的 padding-left:24px，
-   与 .file-content 自身的 margin:16px 对齐，避免左间距叠加成 40px */
-html:not(.dark) .file-page .n-layout-content {
-  padding-left: 16px !important;
-}
-
-/* 让 TableSiderLayout 的 NLayout 高度链条撑满 .file-page（其父 flex 容器已是全高），
-   否则 NLayout 是 auto(内容)高，卡片里的 calc(100% - 16px) 解析不到祖先定高而塌陷，
-   导致左右卡片都只到内容高、底部露出一大段空白 */
-html:not(.dark) .file-page .n-layout,
-html:not(.dark) .file-page .n-layout-sider,
-html:not(.dark) .file-page .n-layout-sider-scroll-container,
-html:not(.dark) .file-page .n-layout-content {
-  height: 100% !important;
-}
+/* 文件管理页与 /workflow/workflow/approval 保持一致：直接复用 TableSiderLayout 内置间距
+   （GlobalContent 的 p-16px 页面四周留白 + n-layout-content padding-left:24px 的中缝，
+   卡片白底由上面的 :where(.sider-layout-card) 全局规则与 index.vue 的 .file-content 共同保证）。
+   不再叠加 .file-page 层的灰色/外边距/高度覆盖，避免上下左右间距错乱。 */
 
 /* 卡片内部子区块保持白底，避免 Naive UI 子组件默认背景从卡片里透出 */
 html:not(.dark) .file-content,

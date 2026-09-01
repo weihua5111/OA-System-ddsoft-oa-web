@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <!-- .file-page 命名空间用于在 global.css 中精准限定本页面样式，不影响其他 TableSiderLayout 业务页 -->
   <div class="file-page h-full">
   <TableSiderLayout sider-title="文件管理">
@@ -1807,14 +1807,17 @@ const getFileTypeName = (type: string) => {
 }
 
 .file-content {
+  // 与 /workflow/workflow/approval 页面一致：右栏白卡直接填充 NLayoutContent，
+  // 四周留白由 GlobalContent 的 p-16px 提供、左右中缝由 n-layout-content padding-left:24px 提供，
+  // 因此这里不再加 margin，否则会与页面内边距叠加导致上下左右间距错乱。
   flex: 1;
+  height: 100%;
   display: flex;
   flex-direction: column;
   overflow: hidden;
   // 20260831-补充：主内容区卡片化。显式 fallback 255 255 255，亮色主题下
   // 即使 --container-bg-color 变量未注入也保持纯白卡片；
   // 暗色主题走 44 44 46，与全局 token 一致。
-  margin: 16px;
   background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: var(--n-border-radius);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
