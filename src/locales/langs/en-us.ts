@@ -373,6 +373,7 @@ const local: App.I18n.Schema = {
     'social-callback': 'Social Callback',
     demo: 'Demo',
     demo_demo: 'Demo Table',
+    'demo_glassmorphism-demo': 'Glassmorphism Demo',
     demo_tree: 'Demo Tree',
     exception: 'Exception',
     exception_403: '403',
@@ -658,6 +659,14 @@ const local: App.I18n.Schema = {
     'menu-admin_group-app-center2': 'App Center',
     'form-market_form-market': 'Form Market',
     'form-template_form-template': 'Form Template',
+    // 20260901-补齐 avue 路由的英文文案，避免英文下面包屑显示原始 key
+    'avue-config': 'Avue Config',
+    'avue-config-list': 'Avue Config List',
+    'avue-config-preview': 'Avue Config Preview',
+    'avue-demo': 'Avue Demo',
+    // 20260901-补齐文件管理路由英文文案
+    filemanager: 'File Manager',
+    filemanager_filemanager: 'File Manager'
   },
   menu: {
     system_tenant: 'Tenant Management',

@@ -459,8 +459,14 @@ const local: App.I18n.Schema = {
     'affair-progress': '办件进度',
     // 20260821-AI 项目中心（/ai-project：新建项目 + 项目列表）
     'ai-project': 'AI项目',
+    // 20260901-补齐 avue 配置相关路由的 zh 文案，避免面包屑显示 route.xxx
+    'avue-config': 'Avue 配置',
+    'avue-config-list': 'Avue 配置列表',
+    'avue-config-preview': 'Avue 配置预览',
+    'avue-demo': 'Avue 演示',
     demo: '示例',
     demo_demo: '示例表格',
+    'demo_glassmorphism-demo': '玻璃拟态演示',
     demo_tree: '示例树形',
     exception: '异常',
     exception_403: '403',
