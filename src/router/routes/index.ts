@@ -1086,7 +1086,6 @@ const customRoutes: CustomRoute[] = [
           { name: 'collab-task_monitor_view', path: '/collab-task/monitor/view', component: 'view.collab-task_monitor_view', meta: { title: '上级查看' } },
           { name: 'collab-task_monitor_ops', path: '/collab-task/monitor/ops', component: 'view.collab-task_monitor_ops', meta: { title: '管控操作' } },
           { name: 'collab-task_monitor_query', path: '/collab-task/monitor/query', component: 'view.collab-task_monitor_query', meta: { title: '任务查询' } },
-          { name: 'collab-task_monitor_logs', path: '/collab-task/monitor/logs', component: 'view.collab-task_monitor_logs', meta: { title: '任务日志' } },
           { name: 'collab-task_monitor_risk', path: '/collab-task/monitor/risk', component: 'view.collab-task_monitor_risk', meta: { title: '风险监控' } }
         ]
       },

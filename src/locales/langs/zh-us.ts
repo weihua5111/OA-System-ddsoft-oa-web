@@ -923,7 +923,6 @@ const local: App.I18n.Schema = {
     'collab-task_lifecycle_structure': '结构',
     'collab-task_lifecycle_update': '更新',
     'collab-task_monitor': '监控',
-    'collab-task_monitor_logs': '日志',
     'collab-task_monitor_ops': '运维',
     'collab-task_monitor_query': '查询',
     'collab-task_monitor_risk': '风险',
