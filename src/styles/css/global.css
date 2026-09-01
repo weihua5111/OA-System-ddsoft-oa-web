@@ -244,13 +244,15 @@ html.dark {
  * html:not(.dark) 限定仅亮色主题生效；暗色继续走 token，不受影响。
  */
 
-/* 整页底色改中性灰（去掉 macOS 浅紫调，与折叠触发条灰色一致） */
-html:not(.dark) .file-page {
-  background: #f0f2f5 !important;
-  background-color: #f0f2f5 !important;
-}
-
-/* 折叠触发条也用同款灰，使其与页面底色融为一体，仅作为两卡之间的间隔 */
+/* 整页底色改中性灰（去掉 macOS 紫调与主题背景渐变）。
+   页面背景来自 GlobalContent 包裹层的 backgroundStyle 主题渐变（内联样式），
+   内层 .file-page 及其 NLayout 高度链统一铺上中性灰，把上层渐变彻底盖住，
+   只露出两张白卡之间/四周的灰色作为分隔。 */
+html:not(.dark) .file-page,
+html:not(.dark) .file-page .n-layout,
+html:not(.dark) .file-page .n-layout-sider,
+html:not(.dark) .file-page .n-layout-sider-scroll-container,
+html:not(.dark) .file-page .n-layout-content,
 html:not(.dark) .file-page .n-layout-toggle-bar {
   background: #f0f2f5 !important;
   background-color: #f0f2f5 !important;
