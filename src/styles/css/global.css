@@ -239,6 +239,15 @@ html.dark {
    卡片白底由上面的 :where(.sider-layout-card) 全局规则与 index.vue 的 .file-content 共同保证）。
    不再叠加 .file-page 层的灰色/外边距/高度覆盖，避免上下左右间距错乱。 */
 
+/* 文件管理页容器铺一个中性灰底面：GlobalContent 在这层之上用的是主题渐变背景(内联)，
+   而 n-layout-content 本身透明，左右两卡之间的中缝与页面四边会透出这里的底色，
+   从而形成"两张白卡浮在灰底上、中间是背景色"的双卡片视觉(对照图片效果)。
+   仅限亮色主题；暗色走 token，不受影响。 */
+html:not(.dark) .file-page {
+  background: #f0f2f5 !important;
+  background-color: #f0f2f5 !important;
+}
+
 /* 让文件管理页 NLayout 高度链撑满 .file-page（其父 flex 容器已是全高）：
    否则 NLayout 是 auto(内容)高，右卡空状态时 height:100% 解析不到祖先定高而塌陷，
    卡片只到内容高、底部露出一大段空白。此规则只管高度，不影响四周留白。 */
