@@ -1,8 +1,11 @@
 ﻿<template>
-  <!-- 20260901-包一层 .file-page 命名空间，配合 styles/css/global.css 中
-       html:not(.dark) 选择器精准覆盖本页面 Naive UI NLayout 默认的 macOS 紫调底色，
-       避免全局规则误伤其他使用了 TableSiderLayout 的业务页面。 -->
-  <div class="file-page h-full">
+  <!-- 20260901-根容器包一层 .file-page 命名空间 + inline style 强制白底。
+       组件被 GlobalContent 用 <component class="flex-grow min-h-0 bg-layout"> 包裹，
+       bg-layout 走主题 token（亮色下 = macOS 紫调 rgb(242,242,247)）。
+       这层紫调会从 .file-page h-full 失效时的空白区透出，因此根 div
+       自身用 inline style 强制 background:#ffffff 兜底，inline 比
+       <style scoped> 特异性更高，能覆盖父级 .bg-layout 的所有后代选择器。 -->
+  <div class="file-page h-full" style="background:#ffffff;background-color:#ffffff;min-height:100%;">
   <TableSiderLayout sider-title="文件管理">
     <!-- 左侧菜单 -->
     <template #sider>
