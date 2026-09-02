@@ -398,8 +398,10 @@ export function getNaiveTheme(
       itemHeight: `${settings.menuItemHeight || 32}px`,
       // 20260902-陈伟华-菜单区域字号联动：让“菜单区域字号”真正作用到菜单文字，而不只是 Logo
       fontSize: `${fs.sider || 14}px`,
-      // 20260902-陈伟华-菜单文字颜色：设置了自定义文字色时统一覆盖各级菜单文字，
-      // 便于用户把菜单背景设置成深色渐变后搭配浅色字体；为空时不覆盖，保持系统默认色
+      // 20260902-陈伟华-菜单文字/图标颜色：设置了自定义文字色时统一覆盖各级菜单文字与图标颜色，
+      // 便于用户把菜单背景设置成深色渐变后搭配浅色字体；为空时不覆盖，保持系统默认色。
+      // 关键点：Naive Menu 的图标颜色走独立的 --n-item-icon-color 变量，并不随文字色变化，
+      // 因此必须把 itemIconColor 系列也一并覆盖，SVG 图标(currentColor)才会跟文字同色。
       ...(settings.menuTextColor
         ? {
             itemTextColor: settings.menuTextColor,
@@ -413,7 +415,22 @@ export function getNaiveTheme(
             itemTextColorActiveInverted: settings.menuTextColor,
             itemTextColorActiveHoverInverted: settings.menuTextColor,
             itemTextColorChildActiveInverted: settings.menuTextColor,
-            itemTextColorChildActiveHoverInverted: settings.menuTextColor
+            itemTextColorChildActiveHoverInverted: settings.menuTextColor,
+            // 图标与文字同色
+            itemIconColor: settings.menuTextColor,
+            itemIconColorHover: settings.menuTextColor,
+            itemIconColorActive: settings.menuTextColor,
+            itemIconColorActiveHover: settings.menuTextColor,
+            itemIconColorChildActive: settings.menuTextColor,
+            itemIconColorChildActiveHover: settings.menuTextColor,
+            itemIconColorCollapsed: settings.menuTextColor,
+            itemIconColorInverted: settings.menuTextColor,
+            itemIconColorHoverInverted: settings.menuTextColor,
+            itemIconColorActiveInverted: settings.menuTextColor,
+            itemIconColorActiveHoverInverted: settings.menuTextColor,
+            itemIconColorChildActiveInverted: settings.menuTextColor,
+            itemIconColorChildActiveHoverInverted: settings.menuTextColor,
+            itemIconColorCollapsedInverted: settings.menuTextColor
           }
         : {})
     },
