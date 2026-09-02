@@ -206,7 +206,20 @@ html.dark {
  */
 :where(.sider-layout-card) {
   background: rgb(var(--container-bg-color, 255 255 255)) !important;
-  border-radius: var(--n-border-radius) !important;
+  border-radius: var(--app-radius, var(--n-border-radius, 8px)) !important;
+}
+
+/* 20260902：NLayoutSider 外层容器及滚动链统一圆角 + overflow:hidden，
+   否则外层是直角容器会把内部 NCard(sider-layout-card) 的圆角裁切盖住，
+   导致左上/左下/右上/右下视觉上仍是直角，与右侧卡片不一致。
+   圆角与右侧卡片一致使用 --app-radius 全局主题变量。 */
+:where(.n-layout-sider),
+:where(.n-layout-sider-scroll-container),
+:where(.n-layout-sider > .n-scrollbar),
+:where(.n-layout-sider > .n-scrollbar > .n-scrollbar-container),
+:where(.n-layout-sider > .n-scrollbar > .n-scrollbar-container > .n-scrollbar-content) {
+  border-radius: var(--app-radius, var(--n-border-radius, 8px)) !important;
+  overflow: hidden !important;
 }
 
 /* .sider-layout-card 内部 __content 也保持同色，避免 NCard 默认浅色让左侧菜单区域在亮色主题下显示灰底；
