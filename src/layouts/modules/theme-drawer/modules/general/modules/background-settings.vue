@@ -5,6 +5,7 @@ import { $t } from '@/locales';
 import { uploadFile } from '@/service/api/system/personal-setting';
 import type { UploadFileInfo } from 'naive-ui';
 import SettingItem from '../../../components/setting-item.vue';
+import GradientEditor from '../../../components/gradient-editor.vue';
 
 defineOptions({
   name: 'BackgroundSettings'
@@ -46,10 +47,6 @@ const gradientPresets = [
   'linear-gradient(135deg, #fa709a 0%, #fee140 100%)'
 ];
 
-function applyGradient(preset: string) {
-  themeStore.background.gradient = preset;
-}
-
 /** 20260831-陈伟华-背景图本地上传 */
 async function handleBgUpload({ file }: { file: UploadFileInfo }) {
   const raw = file.file as File;
@@ -90,24 +87,8 @@ async function handleBgUpload({ file }: { file: UploadFileInfo }) {
     </template>
 
     <template v-if="themeStore.background.type === 'gradient'">
-      <SettingItem :label="$t('theme.general.background.gradient')">
-        <NInput
-          v-model:value="themeStore.background.gradient"
-          size="small"
-          class="w-180px"
-          placeholder="linear-gradient(...)"
-        />
-      </SettingItem>
-      <div class="flex flex-wrap gap-6px">
-        <div
-          v-for="preset in gradientPresets"
-          :key="preset"
-          class="h-24px w-24px cursor-pointer border border-primary/10 rounded-4px transition-transform hover:scale-110"
-          :style="{ background: preset }"
-          :class="{ 'ring-2 ring-primary': themeStore.background.gradient === preset }"
-          @click="applyGradient(preset)"
-        />
-      </div>
+      <!-- 渐变可视化编辑：取色器 + 方向 + 角度，结果回写 gradient 字段 -->
+      <GradientEditor v-model:value="themeStore.background.gradient" :presets="gradientPresets" />
     </template>
 
     <template v-if="themeStore.background.type === 'image'">

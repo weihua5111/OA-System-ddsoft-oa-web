@@ -5,6 +5,7 @@ import { $t } from '@/locales';
 import { uploadFile } from '@/service/api/system/personal-setting';
 import type { UploadFileInfo } from 'naive-ui';
 import SettingItem from '../../../components/setting-item.vue';
+import GradientEditor from '../../../components/gradient-editor.vue';
 
 defineOptions({
   name: 'MenuBackgroundSettings'
@@ -43,10 +44,6 @@ const gradientPresets = [
   'linear-gradient(180deg, #0f2027 0%, #203a43 50%, #2c5364 100%)',
   'linear-gradient(180deg, #141e30 0%, #243b55 100%)'
 ];
-
-function applyGradient(preset: string) {
-  themeStore.menuBackground.gradient = preset;
-}
 
 /** 20260831-陈伟华-菜单背景图本地上传 */
 async function handleMenuBgUpload({ file }: { file: UploadFileInfo }) {
@@ -91,24 +88,8 @@ async function handleMenuBgUpload({ file }: { file: UploadFileInfo }) {
 
     <!-- 渐变背景 -->
     <template v-if="themeStore.menuBackground.type === 'gradient'">
-      <SettingItem :label="$t('theme.general.menuBackground.gradient')">
-        <NInput
-          v-model:value="themeStore.menuBackground.gradient"
-          size="small"
-          class="w-180px"
-          placeholder="linear-gradient(...)"
-        />
-      </SettingItem>
-      <div class="flex flex-wrap gap-6px">
-        <div
-          v-for="preset in gradientPresets"
-          :key="preset"
-          class="h-24px w-24px cursor-pointer border border-primary/10 rounded-4px transition-transform hover:scale-110"
-          :style="{ background: preset }"
-          :class="{ 'ring-2 ring-primary': themeStore.menuBackground.gradient === preset }"
-          @click="applyGradient(preset)"
-        />
-      </div>
+      <!-- 渐变可视化编辑：取色器 + 方向 + 角度，结果回写 gradient 字段 -->
+      <GradientEditor v-model:value="themeStore.menuBackground.gradient" :presets="gradientPresets" />
     </template>
 
     <!-- 背景图 -->

@@ -69,6 +69,11 @@ function handleFontSizeChange(
       />
     </SettingItem>
 
+    <!-- 20260902-陈伟华-菜单文字颜色：方便设置菜单背景时搭配字体颜色；为空保持系统默认色 -->
+    <SettingItem :label="$t('theme.general.fontSize.menuTextColor')">
+      <NColorPicker v-model:value="themeStore.menuTextColor" size="small" class="w-140px" :show-alpha="false" />
+    </SettingItem>
+
     <SettingItem :label="$t('theme.general.fontSize.tab')">
       <NSelect
         :value="String(themeStore.fontSize.tab)"

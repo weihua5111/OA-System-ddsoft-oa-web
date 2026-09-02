@@ -312,11 +312,29 @@ const local: App.I18n.Schema = {
         header: '头部区域字号',
         sider: '菜单区域字号',
         tab: '标签页字号',
-        content: '内容区域字号'
+        content: '内容区域字号',
+        menuTextColor: '菜单文字颜色'
       },
       menuHeight: {
         title: '菜单高度',
         item: '菜单项目高度'
+      },
+      gradientEditor: {
+        startColor: '起始颜色',
+        endColor: '结束颜色',
+        direction: '渐变方向',
+        angle: '渐变角度(°)',
+        custom: '自定义',
+        dirOptions: {
+          bottom: '向下',
+          top: '向上',
+          right: '向右',
+          left: '向左',
+          bottomRight: '右下',
+          bottomLeft: '左下',
+          topRight: '右上',
+          topLeft: '左上'
+        }
       },
       background: {
         title: '通用背景设置',

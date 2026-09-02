@@ -249,11 +249,29 @@ const local: App.I18n.Schema = {
         header: 'Header Font Size',
         sider: 'Menu Font Size',
         tab: 'Tab Font Size',
-        content: 'Content Font Size'
+        content: 'Content Font Size',
+        menuTextColor: 'Menu Text Color'
       },
       menuHeight: {
         title: 'Menu Height',
         item: 'Menu Item Height'
+      },
+      gradientEditor: {
+        startColor: 'Start Color',
+        endColor: 'End Color',
+        direction: 'Gradient Direction',
+        angle: 'Gradient Angle (°)',
+        custom: 'Custom',
+        dirOptions: {
+          bottom: 'To Bottom',
+          top: 'To Top',
+          right: 'To Right',
+          left: 'To Left',
+          bottomRight: 'To Bottom Right',
+          bottomLeft: 'To Bottom Left',
+          topRight: 'To Top Right',
+          topLeft: 'To Top Left'
+        }
       },
       background: {
         title: 'Global Background',

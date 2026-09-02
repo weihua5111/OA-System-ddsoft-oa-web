@@ -320,10 +320,13 @@ export function getNaiveTheme(
     '0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 2px 8px rgba(0, 0, 0, 0.08), 0 8px 30px rgba(0, 0, 0, 0.14), 0 24px 60px rgba(0, 0, 0, 0.08)';
 
   const fs = settings.fontSize || {};
+  // 20260902-圆角统一：所有卡片/弹窗/抽屉/表格统一使用主题设置中的圆角度 themeRadius，
+  // 不再各自硬编码 8px/12px，确保 /svc/backup 等页面卡片随主题圆角变化。
+  const themeRadius = `${settings.themeRadius || 8}px`;
   const theme: GlobalThemeOverrides = {
     common: {
       ...getNaiveThemeColors(colors, settings.recommendColor),
-      borderRadius: `${settings.themeRadius}px`,
+      borderRadius: themeRadius,
       // 20260831-陈伟华-字号联动：按通用设置中各区域字号动态覆盖
       fontSize: `${fs.base || 14}px`,
       fontSizeSmall: `${Math.max(12, (fs.base || 14) - 1)}px`,
@@ -339,7 +342,7 @@ export function getNaiveTheme(
       colorLoading
     },
     Card: {
-      borderRadius: '8px',
+      borderRadius: themeRadius,
       borderColor,
       boxShadow: shadowCard,
       paddingSmall: '12px',
@@ -347,15 +350,15 @@ export function getNaiveTheme(
       paddingLarge: '20px'
     },
     Modal: {
-      borderRadius: '12px',
+      borderRadius: themeRadius,
       boxShadow: shadowWindow
     },
     Dialog: {
-      borderRadius: '12px',
+      borderRadius: themeRadius,
       boxShadow: shadowWindow
     },
     Drawer: {
-      borderRadius: '12px',
+      borderRadius: themeRadius,
       boxShadow: '0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 8px 30px rgba(0, 0, 0, 0.14)'
     },
     Button: {
@@ -374,7 +377,7 @@ export function getNaiveTheme(
     // 20260829-fix: thColor/tdColor 不能硬编码白色，会覆盖 Naive UI 暗色模式默认色，
     // 导致表格行在暗色下仍是白块。交由 Naive 的 light/dark 自动处理。
     DataTable: {
-      borderRadius: '8px',
+      borderRadius: themeRadius,
       borderColor,
       thPaddingSmall: '8px 12px',
       thPaddingMedium: '10px 12px',
@@ -382,7 +385,7 @@ export function getNaiveTheme(
       tdPaddingMedium: '10px 12px'
     },
     Table: {
-      borderRadius: '8px',
+      borderRadius: themeRadius,
       borderColor,
       thPaddingSmall: '8px 12px',
       thPaddingMedium: '10px 12px',
@@ -392,17 +395,37 @@ export function getNaiveTheme(
     Menu: {
       borderRadius: '6px',
       // 20260831-陈伟华-菜单高度联动：从 settings 读取 menuItemHeight 覆盖 NaiveUI Menu 项高
-      itemHeight: `${settings.menuItemHeight || 32}px`
+      itemHeight: `${settings.menuItemHeight || 32}px`,
+      // 20260902-陈伟华-菜单区域字号联动：让“菜单区域字号”真正作用到菜单文字，而不只是 Logo
+      fontSize: `${fs.sider || 14}px`,
+      // 20260902-陈伟华-菜单文字颜色：设置了自定义文字色时统一覆盖各级菜单文字，
+      // 便于用户把菜单背景设置成深色渐变后搭配浅色字体；为空时不覆盖，保持系统默认色
+      ...(settings.menuTextColor
+        ? {
+            itemTextColor: settings.menuTextColor,
+            itemTextColorHover: settings.menuTextColor,
+            itemTextColorActive: settings.menuTextColor,
+            itemTextColorActiveHover: settings.menuTextColor,
+            itemTextColorChildActive: settings.menuTextColor,
+            itemTextColorChildActiveHover: settings.menuTextColor,
+            itemTextColorInverted: settings.menuTextColor,
+            itemTextColorHoverInverted: settings.menuTextColor,
+            itemTextColorActiveInverted: settings.menuTextColor,
+            itemTextColorActiveHoverInverted: settings.menuTextColor,
+            itemTextColorChildActiveInverted: settings.menuTextColor,
+            itemTextColorChildActiveHoverInverted: settings.menuTextColor
+          }
+        : {})
     },
     Tag: {
       borderRadius: '4px'
     },
     Popover: {
-      borderRadius: '8px',
+      borderRadius: themeRadius,
       boxShadow: shadowPopover
     },
     Dropdown: {
-      borderRadius: '8px',
+      borderRadius: themeRadius,
       boxShadow: shadowPopover
     },
     Select: {
@@ -417,12 +440,12 @@ export function getNaiveTheme(
       feedbackFontSizeLarge: '13px'
     },
     Message: {
-      borderRadius: '8px',
+      borderRadius: themeRadius,
       boxShadow: shadowPopover,
       fontSize: '14px'
     },
     Notification: {
-      borderRadius: '12px',
+      borderRadius: themeRadius,
       boxShadow: '0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 8px 30px rgba(0, 0, 0, 0.12)'
     },
     Tooltip: {

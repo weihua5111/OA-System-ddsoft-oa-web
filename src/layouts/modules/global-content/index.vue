@@ -143,12 +143,12 @@ function resetScroll() {
 }
 
 /* 20260829-macOS：background 由硬编码 #fff 改为 bg-container 类（走主题变量），
-   否则暗色模式下骨架屏是一块突兀的白色。圆角 8px 已符合 macOS 卡片规范。 */
+   否则暗色模式下骨架屏是一块突兀的白色。圆角跟随主题 themeRadius（Naive 注入 --n-border-radius）。 */
 .content-skeleton__card {
   display: flex;
   flex-direction: column;
   gap: 12px;
   padding: 16px;
-  border-radius: 8px;
+  border-radius: var(--n-border-radius, 8px);
 }
 </style>
