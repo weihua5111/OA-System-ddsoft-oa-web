@@ -128,7 +128,8 @@ function handleClose() {
 
 <style scoped>
 .panel-card {
-  border-radius: 12px;
+  /* 圆角跟随主题设置，避免各页硬编码 8px/12px */
+  border-radius: var(--n-border-radius);
   transition: all 0.3s ease;
 }
 

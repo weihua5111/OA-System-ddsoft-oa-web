@@ -251,15 +251,18 @@ onMounted(() => {
 
 <style scoped>
 .portal-home {
-  padding: 16px;
-  min-height: calc(100vh - 120px);
+  /* 全局 padding 由 GlobalContent 的 p-16px 统一控制，页面自身不再叠加 */
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .portal-toolbar {
   margin-bottom: 16px;
   padding: 12px 16px;
   background: rgb(var(--container-bg-color));
-  border-radius: 8px;
+  border-radius: var(--n-border-radius);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
 

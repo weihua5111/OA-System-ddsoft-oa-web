@@ -193,7 +193,7 @@ const handleSuccess = () => {
 
 <style scoped>
 .column-list {
-  padding: 16px;
+  /* 外层 tab-content 已统一 16px padding，子组件不再叠加 */
 }
 
 .toolbar {

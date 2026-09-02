@@ -381,6 +381,7 @@ html.has-custom-bg :where(
    触发：页面级容器透明后，NTabs 默认继承透明背景，会透出系统渐变背景。
    策略：强制 NTabs 标签栏使用主题容器背景色（亮色白/暗色容器灰），
          独立视觉页（设计器/表单设计器）排除，保留其自身设计。
+   20260902-追加：Tab 文字增加一点左内边距，避免直接贴左边缘（每页统一）
 --------------------------------------------------------------------------- */
 html.has-custom-bg .n-tabs .n-tabs-nav:not(.standalone-visual *),
 html.has-custom-bg .n-tabs .n-tabs-tab-pad:not(.standalone-visual *),
@@ -391,4 +392,45 @@ html.has-custom-bg .n-tabs .n-tabs-tab:not(.standalone-visual *) {
 /* segment/card/bar 类型 NTabs 的容器本身也避免透明 */
 html.has-custom-bg .n-tabs:not(.standalone-visual *) {
   background-color: rgb(var(--container-bg-color)) !important;
+}
+
+/* Tab 左侧内边距：每个 Tab 文字增加一点左间距，避免 Tab 字符贴 padding 容器左边缘 */
+.n-tabs-nav .n-tabs-tab-pad {
+  padding-left: 8px;
+}
+
+/* ---------------------------------------------------------------------------
+   20260902-主题圆角全系统兜底
+   触发：部分页面（如 /question/question、/portal/portal/search）的容器
+         未使用 NCard，自定义 div 的 border-radius 写死 8px/12px/25px 等字面量，
+         不跟随 themeRadius 主题设置。
+   策略：默认所有常见"内容型容器"（带边框 + 背景色的卡片层）走主题圆角，
+         需要特殊形状（胶囊搜索框 / 圆形头像 / 标签）的元素用 :not() 排除。
+   注意：用 :where() 降特异性为 0，业务页面需要时可覆盖。
+--------------------------------------------------------------------------- */
+:where(.search-page .result-group,
+       .search-page .empty-view,
+       .result-group,
+       .empty-view,
+       .tab-content,
+       .panel-toolbar,
+       .toolbar-card) {
+  border-radius: var(--n-border-radius, 8px);
+}
+
+/* 排除常见需要保持特殊形状的元素 */
+:where(.search-box,
+       .avatar,
+       .avatar-img,
+       .tag-pill,
+       .badge-dot,
+       .n-tag,
+       .n-badge-sup) {
+  border-radius: revert;
+}
+
+/* 工具栏/卡片底部"按钮组" 圆角跟随 */
+:where(.toolbar-actions button,
+       .toolbar .n-button) {
+  border-radius: var(--n-border-radius, 8px);
 }

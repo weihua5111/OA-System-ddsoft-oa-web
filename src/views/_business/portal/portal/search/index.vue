@@ -797,7 +797,7 @@ function handleFavoritesSelect(key: number) {
   padding: 6px 12px;
   border: 1px solid var(--n-border-color, #f0f0f0);
   background: rgb(var(--container-bg-color));
-  border-radius: 6px;
+  border-radius: var(--n-border-radius);
   font-size: 13px;
   color: var(--n-text-color, #666);
   cursor: pointer;
@@ -982,7 +982,7 @@ function handleFavoritesSelect(key: number) {
   padding: 8px 16px;
   border: 1px solid var(--n-border-color, #d9d9d9);
   background: transparent;
-  border-radius: 6px;
+  border-radius: var(--n-border-radius);
   font-size: 14px;
   color: var(--n-text-color-2, #666);
   cursor: pointer;
@@ -1029,7 +1029,7 @@ function handleFavoritesSelect(key: number) {
   padding: 6px 12px;
   border: 1px solid var(--n-border-color, #d9d9d9);
   background: transparent;
-  border-radius: 6px;
+  border-radius: var(--n-border-radius);
   font-size: 13px;
   color: var(--n-text-color-2, #666);
   cursor: pointer;
@@ -1069,7 +1069,7 @@ function handleFavoritesSelect(key: number) {
 .result-group {
   background: var(--n-card-color, #fff);
   border: 1px solid var(--n-border-color, #f0f0f0);
-  border-radius: 8px;
+  border-radius: var(--n-border-radius);
   overflow: hidden;
 }
 
@@ -1166,7 +1166,7 @@ function handleFavoritesSelect(key: number) {
   padding: 60px 20px;
   background: var(--n-card-color, #fff);
   border: 1px solid var(--n-border-color, #f0f0f0);
-  border-radius: 8px;
+  border-radius: var(--n-border-radius);
 }
 
 .empty-icon {
@@ -1201,7 +1201,7 @@ function handleFavoritesSelect(key: number) {
   padding: 6px 14px;
   border: 1px solid var(--n-border-color, #d9d9d9);
   background: transparent;
-  border-radius: 4px;
+  border-radius: var(--n-border-radius);
   font-size: 14px;
   color: var(--n-primary-color, #1890ff);
   cursor: pointer;
