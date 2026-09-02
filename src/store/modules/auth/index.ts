@@ -511,14 +511,17 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
    * @param locale 语言设置
    * @param themeSettings 主题设置（JSON字符串）
    *
-   * 20260901-修复【不允许重复提交，请稍候再试 / 设置保存失败】：
+   * 20260901-修复【不允许重复提交 / 设置保存失败】：
    * 直接访问 /wecom/workbench?_nav=1 等双模式路由（整页加载）时，
    * beforeunload 兜底保存 + 页面启动后 authStore 同步后端主题触发 deep watcher 保存，
-   * 会在很短时间内对完全相同的载荷连续 PUT /system/user/settings，
-   * 后端幂等校验将第二次判为重复提交并拒绝 → 前端 catch 弹出"设置保存失败"。
-   * 这里对相同载荷做去重：**进入函数即记录时间戳**，5s 内再次进入且载荷完全相同则直接跳过；
-   * 不再依赖"上次是否成功保存"，避免刷新场景下两次保存间隔 >5s 导致去重失效。
-   * 防重是后端正常策略，不应当作错误反馈给用户。
+   * 会在很短时间内对完全相同的载荷连续 PUT /system/user/settings。
+   *
+   * 20260902-节流升级 + 配合后端去掉 updateUserSettings 的 @RepeatSubmit：
+   * - 相同载荷 5s 内跳过（原方案 A）
+   * - 不同载荷但也极短间隔内（<800ms）也跳过，避免"单位时间内一直提交"：
+   *   多标签页同时刷新时，各标签 beforeunload 并发补发同内容甚至接近的内容，
+   *   后端已不做防重，但大量重复写请求是浪费；deep watcher 会在用户停手约 1.5s 后
+   *   补发最新值，故这里节流丢掉的中间态不会被真正丢失。
    */
   async function saveUserSettings(locale?: string, themeSettings?: string) {
     const payload = {
@@ -527,24 +530,25 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
     };
     const sig = JSON.stringify(payload);
     const now = Date.now();
-    const USER_SETTINGS_SAVE_DEDUP_MS = 5000;
-    // 进入函数即读取上一次调用记录；相同载荷在窗口期内直接跳过（覆盖整页刷新跨页面场景）
+    const SAME_SIG_WINDOW_MS = 5000; // 相同载荷的窗口期
+    const MIN_SEND_GAP_MS = 800; // 任意载荷的最小发送间隔（节流）
+    // 读取最近一次调用记录（含 sig、发送时间）。localStorage 跨页面共享，可拦多标签并发
     const last = localStg.get('userSettingsLastSave');
-    if (last && last.sig === sig && now - last.time < USER_SETTINGS_SAVE_DEDUP_MS) {
-      return;
+    if (last) {
+      const sameSigInWindow = last.sig === sig && now - last.time < SAME_SIG_WINDOW_MS;
+      const tooSoon = now - last.time < MIN_SEND_GAP_MS;
+      if (sameSigInWindow || tooSoon) {
+        // 窗口期内的重复调用直接放弃；deep watcher 会在静默后补发最新主题，不会丢最终态
+        return;
+      }
     }
-    // 无论后续是否成功，都立即记录本次时间戳，保证刷新等场景下窗口期去重生效
+    // 无论后续是否成功，都立即记录本次时间戳，保证刷新/并发场景下节流生效
     localStg.set('userSettingsLastSave', { sig, time: now });
     try {
       await fetchUpdateUserSettings(payload);
       console.log('[authStore] 用户设置已保存到后端');
     } catch (e: any) {
-      // 防重是后端正常策略（同一载荷短时间内重复提交），静默忽略；
-      // 其他网络错误只记日志、不弹错，避免打扰用户。
-      const msg = e?.msg || e?.message || '';
-      if (msg.includes('重复提交')) {
-        return;
-      }
+      // 网络错误静默记录，不弹窗打扰用户（历史防重报错也在此被吞掉，现后端已去防重）
       console.error('[authStore] 保存用户设置到后端失败:', e);
     }
   }
