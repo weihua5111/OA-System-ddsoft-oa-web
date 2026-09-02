@@ -379,13 +379,35 @@ html.has-custom-bg :where(
 }
 
 /* ---------------------------------------------------------------------------
-   20260902-卡片高度到底部：页面级主卡片默认撑满父容器
-   触发：/svc/user、/svc/dict、/svc/backup、/portal/portal/carousel 等页面
-         内部 NCard 未设 h-full，底部留空。
-   策略：GlobalContent 已给内容包裹层打上 .page-host；page-host 的直接子元素
-         （页面根）默认占满高度，其直接子 NCard（或 div 内的首层 NCard）也撑满。
-   注意：只作用于 page-host 下直接层级，避免卡片嵌套卡片时层层撑满。
+   20260902-卡片高度到底部：页面级主卡片自适应占满"可用剩余空间"（height:100% → flex:1）
+   触发：/menu-admin/home（有顶部 top-bar + NCard 两个兄弟元素）原来
+         .page-host > div > .n-card { height:100% } 会让 NCard 高度=父容器 100%，
+         再加上 top-bar 52px → 整体超底部 52px，页面最下间距被顶没。
+         /svc/user 等只有 NCard 单孩子的页面 height:100% 本来 OK，
+         但用 flex:1 更通用，两种布局都不溢出、不空白。
+   策略（两层配合）：
+     A) 页面根（.page-host 的直接 div/section）：flex:1 min-height:0 + flex-column
+        → page-host 本身已是 flex flex-col (见 GlobalContent)，
+           flex:1 让页面根只占 page-host 的"剩余空间"（= 自动扣掉了 p-16px 上下间距），
+           不再写死 height:100% / min-height:calc(100vh-xxx)，
+           根本上解决"内容不多却被强行拉高 → 超过底部"的问题。
+     B) 页面根下直接/间接的 NCard：flex:1 min-height:0 + flex-column
+        → NCard 占"页面根内除兄弟节点外的剩余高度"：
+           有 top-bar → 自动减去 top-bar 高度，兄弟之间不打架；
+           只有 NCard → 填充整个页面根高度（相当于原来的 h-100% 效果）；
+           内容太多 → min-height:0 允许内部 NDataTable 产生滚动，不下溢出。
+   注意：依旧只作用于 page-host 下直接 1~3 层，避免卡片嵌套卡片时层层撑满。
 --------------------------------------------------------------------------- */
+/* A) 页面根（page-host 的直接 div/section 孩子）：flex 占剩余 + 传高给子 */
+.page-host > div,
+.page-host > section {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* B) 页面级主卡片：flex:1 替代 height:100%（不跟兄弟打架 + 内容多内部滚动） */
 .page-host > .n-card,
 .page-host > div > .n-card,
 .page-host > section > .n-card,
@@ -396,12 +418,17 @@ html.has-custom-bg :where(
 .page-host > .n-layout > .n-layout-sider > .n-card,
 .n-layout-content.table-sider-content > .n-card,
 .n-layout-content.table-sider-content > div > .n-card {
-  height: 100%;
+  /* 20260902：height:100% → flex:1 自适应"容器内剩余高度"，
+     避免兄弟元素(如top-bar)叠加导致总高度溢出，也避免内容少被强行撑出底部空白。
+     min-height:0 是 flex 子项能正确触发内部滚动条的关键。 */
+  flex: 1;
+  min-height: 0;
+  height: auto;
   display: flex;
   flex-direction: column;
-  /* 20260902：页面级主卡片统一使用 --app-radius 主题圆角，
-     并开启 overflow:hidden 裁切四角，避免内部背景色（灰色搜索栏/表头）把圆角盖住。
-     修复 /formdesign、/svc/user 等单卡片页面只有下方两个圆角、上方两个角是直角的问题。 */
+  /* 页面级主卡片统一使用 --app-radius 主题圆角，
+     overflow:hidden 裁切四角，避免内部背景色（灰色搜索栏/表头）把圆角盖住。
+     修复 /formdesign、/svc/user 等单卡片页面只有下方两个圆角、上方两个角是直角。 */
   border-radius: var(--app-radius, var(--n-border-radius, 8px)) !important;
   overflow: hidden !important;
 }
