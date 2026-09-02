@@ -34,7 +34,7 @@
  * - 重型子组件通过 defineAsyncComponent 懒加载
  * - 手动控制意见列表 / 意见编辑 / 公共附件 / 相关数据的折叠状态
  */
-import { defineOptions, toRaw, isRef } from 'vue';
+import { toRaw, isRef } from 'vue';
 import {
   computed,
   reactive,
@@ -53,22 +53,12 @@ import { useRoute, useRouter } from 'vue-router';
 import {
   NCard,
   NButton,
-  NSpace,
   NTag,
   NSpin,
-  NDrawer,
-  NDrawerContent,
   NModal,
-  NEmpty,
-  NDivider,
   NPopover,
   NAvatar,
   NDropdown,
-  NSelect,
-  NInput,
-  NTooltip,
-  NIcon,
-  NPopconfirm,
   NSteps,
   NStep,
   useMessage,
