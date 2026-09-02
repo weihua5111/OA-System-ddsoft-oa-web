@@ -67,12 +67,11 @@ const isFullscreenContent = computed(() => {
 });
 
 /**
- * 【20260819-全局统一边距】全屏模式下是否注入 16px 内容边距：
- * 全屏设计页（外壳/设计器/登录/错误页）与双模式独立访问页（门户/大厅等）不加边距（自身铺满全屏），
- * 其余业务页面在全屏模式下也注入边距，保证直接访问与框架访问视觉一致。
+ * 【20260902-全局统一边距】全屏模式下是否注入 16px 内容边距：
+ * 不再区分双模式独立访问页（门户/大厅等），所有页面统一注入边距，
+ * 仅全屏设计页（外壳/设计器/登录/错误页）自身铺满全屏不加边距。
  */
 const fullscreenShowPadding = computed(() => {
-  if (DUAL_MODE_ROUTE_NAMES.has(String(route.name))) return false;
   return !FULLSCREEN_NO_PADDING_PREFIXES.some(prefix => {
     // 20260902-/wecom 主页是全屏外壳不加边距，/wecom/xxx 业务子页按常规页面加边距
     if (prefix === '/wecom') return route.path === '/wecom';
