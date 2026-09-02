@@ -2,6 +2,9 @@
  * GlobalContent 组件测试
  * @author chenweihua
  */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import process from 'node:process';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('@/store/modules/app', () => ({
@@ -203,5 +206,52 @@ describe('GlobalContent - Props继承测试', () => {
     const attrs = { class: 'custom-class', id: 'content' };
     expect(attrs.class).toBe('custom-class');
     expect(attrs.id).toBe('content');
+  });
+});
+
+// ============================================================================
+// 20260902-新增：偶发空白页（绿屏）结构级回归测试
+// 现象：点侧边菜单，tab 正常出现但内容区绿屏空白，刷新浏览器才显示。
+// 根因：<KeepAlive v-if="Component"> + <Transition mode="out-in"> + v-else 骨架屏
+//       三子竞争，异步路由加载时 KeepAlive 被销毁重建，造成 vnode 渲染失配。
+// 测试方式：直接读取 .vue 源文件，正则校验模板结构是否符合约定。
+// ============================================================================
+function readGlobalContentTemplateTags(): string {
+  // vitest 下 __dirname 与实际物理路径可能不一致，使用 process.cwd() 作为项目根基准
+  const filePath = resolve(process.cwd(), 'src/layouts/modules/global-content/index.vue');
+  const raw = readFileSync(filePath, 'utf-8');
+  // 只提取 <template> 段，再剔除 HTML 注释，避免注释里的示例文字干扰结构校验
+  const templateMatch = raw.match(/<template>([\s\S]*)<\/template>/);
+  if (!templateMatch) throw new Error('未找到 <template> 段');
+  return templateMatch[1].replace(/<!--[\s\S]*?-->/g, '');
+}
+
+describe('GlobalContent - KeepAlive 结构正确性测试（修复偶发白屏绿屏）', () => {
+  const template = readGlobalContentTemplateTags();
+
+  it('【反模式-禁止】KeepAlive 不得有 v-if="Component" 条件渲染（否则路由切换时缓存被销毁，造成偶发 vnode 失配空白）', () => {
+    // 匹配 <KeepAlive v-if="Component" 或 <keep-alive v-if="Component"
+    const antiPattern = /<(?:KeepAlive|keep-alive)\s+[^>]*\bv-if\s*=\s*"Component"/;
+    expect(antiPattern.test(template)).toBe(false);
+  });
+
+  it('【反模式-禁止】骨架屏不得作为 KeepAlive 的 v-else 兄弟节点（否则与 Transition out-in 形成三子竞争）', () => {
+    // 骨架屏的祖先 div 不得使用 v-else（隐式依赖 v-if 分支与 KeepAlive 竞争），
+    // 必须使用独立显式的 v-if 条件。检测任何出现在骨架屏容器上的 v-else。
+    const antiPattern = /<div\s+v-else\b[\s\S]*?content-skeleton/;
+    expect(antiPattern.test(template)).toBe(false);
+  });
+
+  it('【正确模式】KeepAlive 必须作为永久节点存在（仅带 :max 的 LRU 上限，不依赖 include 组件名匹配）', () => {
+    // KeepAlive 标签存在（不带 v-if 反模式）且包含 :max="15" LRU 限制
+    const keepAlivePattern = /<(?:KeepAlive|keep-alive)\b(?![^>]*\bv-if\b)[^>]*:max\s*=\s*"15"/;
+    expect(keepAlivePattern.test(template)).toBe(true);
+  });
+
+  it('【正确模式】骨架屏必须使用独立显式条件（如 v-if="!Component"），不得依赖 v-else 与 KeepAlive 竞争', () => {
+    // 骨架屏（带 content-skeleton 类名的祖先 div 上）必须有明确的 v-if 条件，
+    // 且条件必须包含 Component 或 reloadFlag 的否定判断（不能是隐式 v-else）
+    const skeletonWithIndependentCondition = /<div\s+v-if\s*=\s*"[^"]*!\s*(?:Component|appStore\.reloadFlag)/;
+    expect(skeletonWithIndependentCondition.test(template)).toBe(true);
   });
 });
