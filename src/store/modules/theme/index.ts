@@ -228,7 +228,9 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
       settings.value.tokens,
       settings.value.recommendColor
     );
-    addThemeVarsToGlobal(themeTokens, darkThemeTokens);
+    // 20260902-把当前主题圆角一并注入到 :root 上的 --app-radius 全局变量，
+    // 让普通 div 也能拿到主题圆角（NCard 用 --n-border-radius，普通 div 用 --app-radius）
+    addThemeVarsToGlobal(themeTokens, darkThemeTokens, settings.value.themeRadius);
   }
 
   /**

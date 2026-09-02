@@ -203,19 +203,29 @@ function getCssVarByTokens(tokens: App.Theme.BaseToken) {
  *
  * @param tokens
  */
-export function addThemeVarsToGlobal(tokens: App.Theme.BaseToken, darkTokens: App.Theme.BaseToken) {
+export function addThemeVarsToGlobal(tokens: App.Theme.BaseToken, darkTokens: App.Theme.BaseToken, radius?: number) {
   const cssVarStr = getCssVarByTokens(tokens);
   const darkCssVarStr = getCssVarByTokens(darkTokens);
+
+  // 20260902-把主题圆角额外暴露成 :root 上的全局 CSS 变量 --app-radius，
+  // 让普通 div（没有用 NCard 等 Naive 组件）的自定义容器也能拿到主题圆角。
+  // 关键点：Naive UI 的 --n-border-radius 是 Naive 组件自己在渲染时注入到自身根元素的，
+  // CSS 变量在普通 div 上没有祖先可继承，必须显式在 :root 上注入。
+  const themeRadiusPx = `${radius ?? themeSettings.themeRadius ?? 8}px`;
 
   const css = `
     :root {
       ${cssVarStr}
+      --app-radius: ${themeRadiusPx};
+      --app-radius-sm: ${themeRadiusPx};
     }
   `;
 
   const darkCss = `
     html.${DARK_CLASS} {
       ${darkCssVarStr}
+      --app-radius: ${themeRadiusPx};
+      --app-radius-sm: ${themeRadiusPx};
     }
   `;
 

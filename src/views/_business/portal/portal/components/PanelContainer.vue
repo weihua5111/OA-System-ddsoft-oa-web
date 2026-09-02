@@ -129,7 +129,7 @@ function handleClose() {
 <style scoped>
 .panel-card {
   /* 圆角跟随主题设置，避免各页硬编码 8px/12px */
-  border-radius: var(--n-border-radius);
+  border-radius: var(--app-radius, var(--n-border-radius, 8px));
   transition: all 0.3s ease;
 }
 

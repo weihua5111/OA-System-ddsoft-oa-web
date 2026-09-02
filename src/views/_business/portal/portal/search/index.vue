@@ -755,6 +755,13 @@ function handleFavoritesSelect(key: number) {
   color: var(--n-text-color, #333);
   position: relative;
   z-index: 1;
+  /* 20260902-让整个搜索页面卡片化：边框 + 圆角 + 阴影，让圆角视觉上可见。
+     内部各 section 用 border-bottom 分隔，与外圆角 + 阴影共同构成卡片层次。 */
+  background: rgb(var(--container-bg-color, 255 255 255));
+  border: 1px solid rgba(128, 128, 128, 0.16);
+  border-radius: var(--app-radius, var(--n-border-radius, 8px));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  overflow: hidden;
 }
 
 /* 覆盖父级 bg-layout 背景 */
@@ -762,14 +769,13 @@ function handleFavoritesSelect(key: number) {
   background-color: #f6f6f6 !important;
 }
 
-/* 顶部工具栏 - 白色背景 */
+/* 顶部工具栏 - 不再各自刷白底，由 .search-page 统一卡片化 */
 .search-toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 12px 24px;
   border-bottom: 1px solid var(--n-border-color, #f0f0f0);
-  background-color: rgb(var(--container-bg-color));
 }
 
 .toolbar-left {
@@ -797,7 +803,7 @@ function handleFavoritesSelect(key: number) {
   padding: 6px 12px;
   border: 1px solid var(--n-border-color, #f0f0f0);
   background: rgb(var(--container-bg-color));
-  border-radius: var(--n-border-radius);
+  border-radius: var(--app-radius, var(--n-border-radius, 8px));
   font-size: 13px;
   color: var(--n-text-color, #666);
   cursor: pointer;
@@ -833,10 +839,9 @@ function handleFavoritesSelect(key: number) {
   background: rgba(255, 255, 255, 0.3);
 }
 
-/* 主搜索区域 */
+/* 主搜索区域 - 不再各自刷白底 */
 .main-search {
   padding: 32px 24px 24px;
-  background: rgb(var(--container-bg-color)) !important;
 }
 
 .search-box {
@@ -888,7 +893,7 @@ function handleFavoritesSelect(key: number) {
   max-width: 140px !important;
   background: rgb(var(--container-bg-color));
   border: 1px solid #e8e8e8;
-  border-radius: 6px;
+  border-radius: var(--app-radius, var(--n-border-radius, 8px));
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
   z-index: 1000;
   overflow: hidden;
@@ -982,7 +987,7 @@ function handleFavoritesSelect(key: number) {
   padding: 8px 16px;
   border: 1px solid var(--n-border-color, #d9d9d9);
   background: transparent;
-  border-radius: var(--n-border-radius);
+  border-radius: var(--app-radius, var(--n-border-radius, 8px));
   font-size: 14px;
   color: var(--n-text-color-2, #666);
   cursor: pointer;
@@ -1000,11 +1005,10 @@ function handleFavoritesSelect(key: number) {
   color: #fff;
 }
 
-/* 内容区域 */
+/* 内容区域 - 不再刷白底 */
 .content-area {
   flex: 1;
   padding: 0 24px 24px;
-  background: rgb(var(--container-bg-color)) !important;
 }
 
 /* 结果视图 */
@@ -1029,7 +1033,7 @@ function handleFavoritesSelect(key: number) {
   padding: 6px 12px;
   border: 1px solid var(--n-border-color, #d9d9d9);
   background: transparent;
-  border-radius: var(--n-border-radius);
+  border-radius: var(--app-radius, var(--n-border-radius, 8px));
   font-size: 13px;
   color: var(--n-text-color-2, #666);
   cursor: pointer;
@@ -1056,7 +1060,7 @@ function handleFavoritesSelect(key: number) {
   color: var(--n-text-color-3, #999);
   padding: 4px 10px;
   background: var(--n-color-hover, #f5f5f5);
-  border-radius: 12px;
+  border-radius: var(--app-radius, var(--n-border-radius, 8px));
 }
 
 /* 结果列表 */
@@ -1069,7 +1073,7 @@ function handleFavoritesSelect(key: number) {
 .result-group {
   background: var(--n-card-color, #fff);
   border: 1px solid var(--n-border-color, #f0f0f0);
-  border-radius: var(--n-border-radius);
+  border-radius: var(--app-radius, var(--n-border-radius, 8px));
   overflow: hidden;
 }
 
@@ -1141,7 +1145,7 @@ function handleFavoritesSelect(key: number) {
   height: 32px;
   border: none;
   background: transparent;
-  border-radius: 6px;
+  border-radius: var(--app-radius, var(--n-border-radius, 8px));
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -1166,7 +1170,7 @@ function handleFavoritesSelect(key: number) {
   padding: 60px 20px;
   background: var(--n-card-color, #fff);
   border: 1px solid var(--n-border-color, #f0f0f0);
-  border-radius: var(--n-border-radius);
+  border-radius: var(--app-radius, var(--n-border-radius, 8px));
 }
 
 .empty-icon {
@@ -1201,7 +1205,7 @@ function handleFavoritesSelect(key: number) {
   padding: 6px 14px;
   border: 1px solid var(--n-border-color, #d9d9d9);
   background: transparent;
-  border-radius: var(--n-border-radius);
+  border-radius: var(--app-radius, var(--n-border-radius, 8px));
   font-size: 14px;
   color: var(--n-primary-color, #1890ff);
   cursor: pointer;

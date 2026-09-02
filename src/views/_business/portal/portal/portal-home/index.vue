@@ -262,7 +262,7 @@ onMounted(() => {
   margin-bottom: 16px;
   padding: 12px 16px;
   background: rgb(var(--container-bg-color));
-  border-radius: var(--n-border-radius);
+  border-radius: var(--app-radius, var(--n-border-radius, 8px));
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
 

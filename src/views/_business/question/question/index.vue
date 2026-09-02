@@ -42,9 +42,8 @@ const handleColumnRefresh = () => {
 /* Tab 栏自身卡片化：跟随主题圆角，加细描边，避免与下方内容连成一片 */
 .question-tabs {
   margin-bottom: 16px;
-  border-radius: var(--n-border-radius);
+  border-radius: var(--app-radius, var(--n-border-radius, 8px));
   background: rgb(var(--container-bg-color));
-  padding-left: 8px;
 }
 
 /* 内容卡片：加深色边框让卡片层次清晰；圆角跟主题；高度撑满剩余空间 */
@@ -54,7 +53,7 @@ const handleColumnRefresh = () => {
   display: flex;
   flex-direction: column;
   background: rgb(var(--container-bg-color));
-  border-radius: var(--n-border-radius);
+  border-radius: var(--app-radius, var(--n-border-radius, 8px));
   border: 1px solid rgba(128, 128, 128, 0.16);
   padding: 16px;
   overflow: hidden;

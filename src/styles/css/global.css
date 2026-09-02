@@ -415,7 +415,7 @@ html.has-custom-bg .n-tabs:not(.standalone-visual *) {
        .tab-content,
        .panel-toolbar,
        .toolbar-card) {
-  border-radius: var(--n-border-radius, 8px);
+  border-radius: var(--app-radius, var(--n-border-radius, 8px));
 }
 
 /* 排除常见需要保持特殊形状的元素 */
@@ -432,5 +432,5 @@ html.has-custom-bg .n-tabs:not(.standalone-visual *) {
 /* 工具栏/卡片底部"按钮组" 圆角跟随 */
 :where(.toolbar-actions button,
        .toolbar .n-button) {
-  border-radius: var(--n-border-radius, 8px);
+  border-radius: var(--app-radius, var(--n-border-radius, 8px));
 }
