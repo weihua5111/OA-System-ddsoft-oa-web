@@ -463,6 +463,9 @@ watch(
   --n-item-color-active-inverted: var(--sider-menu-active-bg) !important;
   --n-item-color-active-hover-inverted: var(--sider-menu-active-bg) !important;
   --n-item-color-active-collapsed-inverted: var(--sider-menu-active-bg) !important;
+  /* 悬停(未选中)背景也跟随选中背景色，保证划过菜单即可预览选中样式 */
+  --n-item-color-hover: var(--sider-menu-active-bg) !important;
+  --n-item-color-hover-inverted: var(--sider-menu-active-bg) !important;
 }
 
 #__GLOBAL_SIDER_MENU__ .has-active-text .n-menu {
@@ -486,5 +489,12 @@ watch(
   --n-arrow-color-active-hover: var(--sider-menu-active-text) !important;
   --n-arrow-color-active-inverted: var(--sider-menu-active-text) !important;
   --n-arrow-color-active-hover-inverted: var(--sider-menu-active-text) !important;
+  /* 悬停(未选中)文字/图标也跟随选中文字色 */
+  --n-item-text-color-hover: var(--sider-menu-active-text) !important;
+  --n-item-text-color-hover-inverted: var(--sider-menu-active-text) !important;
+  --n-item-icon-color-hover: var(--sider-menu-active-text) !important;
+  --n-item-icon-color-hover-inverted: var(--sider-menu-active-text) !important;
+  --n-arrow-color-hover: var(--sider-menu-active-text) !important;
+  --n-arrow-color-hover-inverted: var(--sider-menu-active-text) !important;
 }
 </style>
