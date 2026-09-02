@@ -53,9 +53,20 @@ const isStandaloneVisualPage = computed(() =>
   STANDALONE_VISUAL_PAGE_PREFIXES.some(prefix => route.path.startsWith(prefix))
 );
 
-const componentClass = computed(() => ({
+/**
+ * 内容包裹层（page-host）上的布局类：间距、底部留白、背景兜底。
+ * 20260902-统一间距改为在 page-host 这一层注入，而不是依赖 <component :is> 的
+ * $attrs 透传到页面根元素。原因：不少页面根元素是组件（NDialogProvider / 业务包装组件）
+ * 或 scoped 写了 padding:0，导致 class 透传丢失或被覆盖，统一 16px 间距对这些页面失效
+ * （典型：/portal/portal/carousel、/wecom/edit、/icon-generator）。
+ * 把 padding 上移到 page-host 后，无论页面根元素是什么都能稳定拿到四周统一间距。
+ */
+const hostClass = computed(() => ({
   'p-16px': props.showPadding,
-  'footer-var': footerVar,
+  'footer-var': footerVar
+}));
+
+const componentClass = computed(() => ({
   'flex-grow min-h-0 transition-300': true,
   'bg-layout': !hasCustomBackground.value,
   // 页面根标记：global.css 据此在"用户设置了系统背景"时去掉页面自身的实色底
@@ -73,8 +84,9 @@ function resetScroll() {
 </script>
 
 <template>
-  <!-- 纵向 flex + min-h-0：子路由（如设计器）才能在 flex 容器内正确限高，避免整页被撑高后出现双滚动条 -->
-  <div class="page-host h-full min-h-0 flex flex-col" :style="bgStyle" v-bind="$attrs">
+  <!-- 纵向 flex + min-h-0：子路由（如设计器）才能在 flex 容器内正确限高，避免整页被撑高后出现双滚动条。
+       20260902-统一间距（p-16px）改在此容器注入，不依赖页面根元素 $attrs 透传，见 hostClass 注释 -->
+  <div class="page-host h-full min-h-0 flex flex-col" :class="hostClass" :style="bgStyle" v-bind="$attrs">
     <RouterView v-slot="{ Component, route }">
       <Transition
         :name="transitionName"
