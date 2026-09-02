@@ -209,17 +209,29 @@ html.dark {
   border-radius: var(--app-radius, var(--n-border-radius, 8px)) !important;
 }
 
-/* 20260902：NLayoutSider 外层容器及滚动链统一圆角 + overflow:hidden，
-   否则外层是直角容器会把内部 NCard(sider-layout-card) 的圆角裁切盖住，
-   导致左上/左下/右上/右下视觉上仍是直角，与右侧卡片不一致。
-   圆角与右侧卡片一致使用 --app-radius 全局主题变量。 */
+/* 20260902：左侧卡片圆角链（不裁掉 Sider 右侧的收起展开 trigger bar）。
+   收起展开按钮(trigger bar)是绝对定位突出在 sider 右边缘外部的，
+   因此 .n-layout-sider 本身绝对不能加 overflow:hidden（否则 trigger bar 直接被裁消失）。
+   圆角与裁切交给真正承载白底的内层容器：scroll-container / scrollbar 链 / NCard，
+   它们的范围与白底一致，overflow:hidden 裁切后 4 个圆角正确露出，
+   trigger bar 挂在 .n-layout-sider 上依然可见。 */
 :where(.n-layout-sider),
 :where(.n-layout-sider-scroll-container),
 :where(.n-layout-sider > .n-scrollbar),
 :where(.n-layout-sider > .n-scrollbar > .n-scrollbar-container),
 :where(.n-layout-sider > .n-scrollbar > .n-scrollbar-container > .n-scrollbar-content) {
   border-radius: var(--app-radius, var(--n-border-radius, 8px)) !important;
+}
+/* 只有内层容器允许裁切，外层 .n-layout-sider 保留 overflow:visible 让 trigger bar 突出显示 */
+:where(.n-layout-sider-scroll-container),
+:where(.n-layout-sider > .n-scrollbar),
+:where(.n-layout-sider > .n-scrollbar > .n-scrollbar-container),
+:where(.n-layout-sider > .n-scrollbar > .n-scrollbar-container > .n-scrollbar-content) {
   overflow: hidden !important;
+}
+/* .n-layout-sider 自身：保证溢出可见以显示中缝的收起展开触发条 */
+:where(.n-layout-sider) {
+  overflow: visible !important;
 }
 
 /* .sider-layout-card 内部 __content 也保持同色，避免 NCard 默认浅色让左侧菜单区域在亮色主题下显示灰底；
