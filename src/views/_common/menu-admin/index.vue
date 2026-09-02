@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { reactive, ref, onMounted, h } from 'vue';
 import {
   NCard,
@@ -577,7 +577,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="h-full p-24px">
+  <div class="h-full">
     <NCard :bordered="false" class="h-full">
       <template #header>
         <div class="flex items-center justify-between">

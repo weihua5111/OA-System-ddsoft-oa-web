@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 菜单管理主页
 
@@ -532,8 +532,8 @@ onMounted(() => {
 </template>
 
 <style scoped>
+/* 间距交由 page-host 容器统一注入（p-16px），页面自身不再加 padding，避免间距加倍 */
 .menu-admin-home {
-  padding: 16px;
   background: transparent;
   color: inherit;
   min-height: calc(100vh - 120px);
