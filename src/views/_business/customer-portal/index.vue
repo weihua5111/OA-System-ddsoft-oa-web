@@ -1025,7 +1025,7 @@ onUnmounted(() => {
   height: 36px;
   padding: 0 16px;
   border: none;
-  border-radius: var(--n-border-radius);
+  border-radius: var(--app-radius);
   font-size: 13px;
   font-weight: 600;
   color: #fff;
@@ -1101,7 +1101,7 @@ onUnmounted(() => {
   max-width: 560px;
   height: 52px;
   padding: 0 8px 0 18px;
-  border-radius: var(--n-border-radius);
+  border-radius: var(--app-radius);
   background: rgb(var(--container-bg-color));
   border: 1px solid #e5e7eb;
   box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
@@ -1125,7 +1125,7 @@ onUnmounted(() => {
   height: 38px;
   padding: 0 18px;
   border: none;
-  border-radius: var(--n-border-radius);
+  border-radius: var(--app-radius);
   font-size: 14px;
   font-weight: 600;
   color: #fff;
@@ -1164,7 +1164,7 @@ onUnmounted(() => {
 .cp-hero-stat {
   background: rgba(255, 255, 255, 0.75);
   border: 1px solid #eef0f4;
-  border-radius: var(--n-border-radius);
+  border-radius: var(--app-radius);
   padding: 14px 16px;
   display: flex;
   flex-direction: column;
@@ -1186,7 +1186,7 @@ onUnmounted(() => {
 .cp-hero-card {
   background: rgb(var(--container-bg-color));
   border: 1px solid #eef0f4;
-  border-radius: var(--n-border-radius);
+  border-radius: var(--app-radius);
   padding: 20px;
   box-shadow: 0 12px 32px rgba(15, 23, 42, 0.07);
 }
@@ -1210,7 +1210,7 @@ onUnmounted(() => {
 .cp-hero-card-more:hover { color: #4f7cff; }
 
 /* 办事能力总览：窄卡下压缩圆环与列表 */
-.cp-hero-card-main { display: flex; flex-direction: column; padding: 16px; }
+.cp-hero-card-main { display: flex; flex-direction: column; padding: 16px; border-radius: var(--app-radius); }
 .cp-hero-card-body { display: flex; align-items: center; gap: 14px; }
 .cp-hero-ring {
   width: 88px;
@@ -1360,7 +1360,7 @@ onUnmounted(() => {
   gap: 14px;
   padding: 18px;
   border: 1px solid #eef0f4;
-  border-radius: var(--n-border-radius);
+  border-radius: var(--app-radius);
   background: rgb(var(--container-bg-color));
   cursor: pointer;
   text-align: left;
@@ -1405,7 +1405,7 @@ onUnmounted(() => {
 .cp-service-card {
   background: rgb(var(--container-bg-color));
   border: 1px solid #eef0f4;
-  border-radius: var(--n-border-radius);
+  border-radius: var(--app-radius);
   padding: 20px;
   display: flex;
   flex-direction: column;
@@ -1505,7 +1505,7 @@ onUnmounted(() => {
   gap: 14px;
   background: rgb(var(--container-bg-color));
   border: 1px solid #eef0f4;
-  border-radius: var(--n-border-radius);
+  border-radius: var(--app-radius);
   padding: 16px 18px;
   transition: all 0.2s;
 }
@@ -1533,7 +1533,7 @@ onUnmounted(() => {
   gap: 16px;
   background: rgb(var(--container-bg-color));
   border: 1px solid #eef0f4;
-  border-radius: var(--n-border-radius);
+  border-radius: var(--app-radius);
   padding: 18px 20px;
   cursor: pointer;
   transition: all 0.18s;
@@ -1575,7 +1575,7 @@ onUnmounted(() => {
   flex: 1;
   background: rgb(var(--container-bg-color));
   border: 1px solid #eef0f4;
-  border-radius: var(--n-border-radius);
+  border-radius: var(--app-radius);
   padding: 26px 20px;
   text-align: center;
   position: relative;
@@ -1618,7 +1618,7 @@ onUnmounted(() => {
   gap: 14px;
   background: rgb(var(--container-bg-color));
   border: 1px solid #eef0f4;
-  border-radius: var(--n-border-radius);
+  border-radius: var(--app-radius);
   padding: 18px;
   cursor: pointer;
   transition: all 0.2s;
