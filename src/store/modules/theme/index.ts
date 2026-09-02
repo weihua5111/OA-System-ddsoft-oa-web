@@ -79,6 +79,20 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
     }
   });
 
+  /**
+   * 用户是否设置了有效的主题背景（color / gradient / image）。
+   * image 类型但图片地址为空时等价于未设置，按未设置处理。
+   * 用途：页面级容器（NLayout 等）会刷一层实色底，把系统背景完全盖住，
+   *       只有确认"用户设置了背景"时才让这些容器透明，避免未设背景时改变原有观感。
+   */
+  const hasCustomBackground = computed(() => {
+    const style = backgroundStyle.value;
+    if (Object.keys(style).length === 0) return false;
+    // image 类型但 URL 为空 → backgroundImage: 'none'，按未设处理
+    if (style.backgroundImage === 'none') return false;
+    return true;
+  });
+
   /** Menu background style CSS */
   const menuBackgroundStyle = computed(() => {
     const { menuBackground } = settings.value;
@@ -453,6 +467,8 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
     // 20260831-陈伟华-导出背景样式和菜单背景样式的计算属性
     backgroundStyle,
     menuBackgroundStyle,
+    // 20260902-用户是否设置了主题背景：控制页面级容器是否让位给系统背景
+    hasCustomBackground,
     setGrayscale,
     setColourWeakness,
     resetStore,

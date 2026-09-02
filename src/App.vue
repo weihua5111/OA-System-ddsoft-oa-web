@@ -87,6 +87,21 @@ const naiveThemeOverrides = computed<GlobalThemeOverrides>(() => ({
   common: {}
 }));
 
+/** 主题背景样式（纯色/渐变/图片）：铺到应用根容器，保证整屏（含内容区之外的边角）一致 */
+const bgStyle = computed(() => themeStore.backgroundStyle);
+
+/**
+ * 用户设置背景后给 <html> 打标记，供 global.css 把页面级实色容器（NLayout 系列等）
+ * 改成透明，让系统背景完整透出；未设背景时保持原有观感，不产生回归。
+ */
+watch(
+  () => themeStore.hasCustomBackground,
+  has => {
+    document.documentElement.classList.toggle('has-custom-bg', has);
+  },
+  { immediate: true }
+);
+
 const hljsInstance = hljs;
 
 // 20260602-修复：标记应用已卸载，防止 WebSocket 等异步任务在卸载后更新导致报错
@@ -103,9 +118,10 @@ onUnmounted(() => {
     :date-locale="naiveDateLocale"
     :hljs="hljsInstance"
     class="h-full"
+    :style="bgStyle"
   >
     <AppProvider>
-      <RouterView class="h-full min-h-0 bg-layout" />
+      <RouterView class="h-full min-h-0" :class="{ 'bg-layout': !themeStore.hasCustomBackground }" />
       <NWatermark v-if="themeStore.watermark.visible" v-bind="watermarkProps" />
     </AppProvider>
   </NConfigProvider>

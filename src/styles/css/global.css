@@ -283,3 +283,34 @@ html:not(.dark) .file-sidebar {
 .file-picker-input {
   display: none !important;
 }
+
+/* ---------------------------------------------------------------------------
+   20260902-主题背景真正覆盖全系统
+   背景：Naive UI 的 NLayout 系列自带一层不透明底色（亮色 #fff / 暗色近黑），
+   以它作为页面根/骨架的页面（典型：/svc/user、/svc/dict 走 TableSiderLayout，
+   内部即 <NLayout has-sider>）会把系统背景整片盖住，只有外层 16px 留白能看见，
+   表现为"同一套主题背景，部分页面生效、部分不生效"。
+
+   做法：用户设置系统背景后，App.vue 会给 <html> 打上 .has-custom-bg，
+   此时把布局骨架统一改为透明，让系统背景从根容器一路透到页面内容；
+   卡片（NCard / .sider-layout-card / .file-content 等）仍是白卡，保留层次感。
+   未设置背景时不加类 → 本段规则全部不生效，维持原有观感，零回归。
+--------------------------------------------------------------------------- */
+html.has-custom-bg :where(.n-layout):not(.standalone-visual *),
+html.has-custom-bg :where(.n-layout-sider):not(.standalone-visual *),
+html.has-custom-bg :where(.n-layout-content):not(.standalone-visual *),
+html.has-custom-bg :where(.n-layout-header):not(.standalone-visual *),
+html.has-custom-bg :where(.n-layout-footer):not(.standalone-visual *),
+html.has-custom-bg :where(.n-layout-scroll-container):not(.standalone-visual *),
+html.has-custom-bg :where(.n-layout-sider-scroll-container):not(.standalone-visual *) {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+/* 页面根自身刷了实色底的（如 .settings-app / .role-list-container / .file-page 用
+   --container-bg-color 铺满整页），同样让位给系统背景；
+   以 NCard 为根的页面（.n-card）保留卡片白底，维持"白卡片 + 系统背景"的层次。 */
+html.has-custom-bg .page-root:not(.n-card) {
+  background-color: transparent !important;
+  background-image: none !important;
+}

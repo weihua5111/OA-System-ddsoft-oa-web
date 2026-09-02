@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, computed, nextTick } from 'vue';
+import { ref, onMounted, computed } from 'vue';
 import {
   NSpin,
   useMessage,
@@ -81,24 +81,6 @@ onMounted(() => {
     }
   });
 
-  // 强制设置灰色背景 - 覆盖父级 bg-layout
-  nextTick(() => {
-    const el = document.querySelector('.search-page');
-    if (el) {
-      // 修改自身
-      (el as HTMLElement).style.setProperty('background-color', '#f6f6f6', 'important');
-      (el as HTMLElement).style.setProperty('--n-color', '#f6f6f6', 'important');
-
-      // 修改所有祖先元素
-      let parent = el.parentElement;
-      while (parent) {
-        if (parent.classList.contains('bg-layout') || parent.classList.contains('n-layout-content')) {
-          parent.style.backgroundColor = '#f6f6f6';
-        }
-        parent = parent.parentElement;
-      }
-    }
-  });
 });
 
 async function handleSearch() {
@@ -767,7 +749,6 @@ function handleFavoritesSelect(key: number) {
 .search-page {
   --n-color: #f6f6f6 !important;
   --n-color-hover: #f0f0f0 !important;
-  background: #f6f6f6 !important;
   min-height: 100%;
   display: flex;
   flex-direction: column;

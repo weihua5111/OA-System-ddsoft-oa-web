@@ -233,7 +233,11 @@ watch(isFullscreenContent, fullscreen => {
 
     <!-- 全屏模式（_full=1 新浏览器窗口 / 独立访问页无 _nav / 任意路由直接访问）：隐藏系统布局，仅渲染页面内容；
          20260819-全屏设计页不加边距，其余业务页面统一注入 16px 边距（见 fullscreenShowPadding） -->
-    <div v-else-if="isFullscreenContent" class="h-full min-h-0 flex-1 overflow-y-auto bg-layout">
+    <div
+      v-else-if="isFullscreenContent"
+      class="h-full min-h-0 flex-1 overflow-y-auto"
+      :class="{ 'bg-layout': !themeStore.hasCustomBackground }"
+    >
       <GlobalContent :show-padding="fullscreenShowPadding" />
     </div>
 

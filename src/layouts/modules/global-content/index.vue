@@ -39,21 +39,33 @@ const isWecomDetailPage = computed(() => route.path.startsWith('/wecom/'));
 /** 通用背景样式（纯色/渐变/图片），用户未设时返回空对象——空对象时仍由 <component> 上的 bg-layout 兜底 */
 const bgStyle = computed(() => themeStore.backgroundStyle);
 
-/** 用户是否设置了背景：有 backgroundStyle 时移除子级 bg-layout 实色覆盖，让父级 bgStyle 透出；未设置时保留 bg-layout 兜底（macOS 紫调/暗色）
-   注意：image 类型但 image 字段为空时 backgroundImage='none'，等价于无背景，按未设处理 */
-const hasCustomBackground = computed(() => {
-  const style = themeStore.backgroundStyle;
-  if (Object.keys(style).length === 0) return false;
-  // image 类型但 URL 为空，按未设处理
-  if (style.backgroundImage === 'none') return false;
-  return true;
-});
+/**
+ * 用户设置了主题背景时，移除子级 bg-layout 实色覆盖，让根容器的背景透出；
+ * 未设置时保留 bg-layout 兜底（亮色 macOS 紫调 / 暗色 28 28 30）。
+ * 判定逻辑统一收敛在 themeStore.hasCustomBackground（image 类型但地址为空按未设处理）。
+ */
+const hasCustomBackground = computed(() => themeStore.hasCustomBackground);
+
+/**
+ * 自带全屏独立视觉的页面：登录页、可视化设计器、表单设计器。
+ * 这些页面的首屏背景属于自身设计，不参与"页面根让位给系统背景"，否则会破坏观感。
+ */
+const STANDALONE_VISUAL_PAGE_PREFIXES = ['/login', '/design', '/form-create', '/svc/formdesign'];
+
+const isStandaloneVisualPage = computed(() =>
+  STANDALONE_VISUAL_PAGE_PREFIXES.some(prefix => route.path.startsWith(prefix))
+);
 
 const componentClass = computed(() => ({
   'p-16px': props.showPadding,
   'footer-var': footerVar,
   'flex-grow min-h-0 transition-300': true,
-  'bg-layout': !hasCustomBackground.value
+  'bg-layout': !hasCustomBackground.value,
+  // 页面根标记：global.css 据此在"用户设置了系统背景"时去掉页面自身的实色底
+  'page-root': !isStandaloneVisualPage.value,
+  // 独立视觉页标记：global.css 据此把 NLayout 等骨架的透明规则排除在它及其后代之外，
+  // 避免设计器/表单设计器自身的画布底色被系统背景顶掉
+  'standalone-visual': isStandaloneVisualPage.value
 }));
 
 function resetScroll() {
