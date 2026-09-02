@@ -20,7 +20,7 @@ interface Props {
   showPadding?: boolean;
 }
 
-withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<Props>(), {
   showPadding: true
 });
 
@@ -36,8 +36,25 @@ const footerVar = computed(() => themeStore.footer.visible);
 /** 企业微信纯路由子页面（/wecom/workbench、/wecom/services 等，不含 /wecom 主页）统一 10px 边距 */
 const isWecomDetailPage = computed(() => route.path.startsWith('/wecom/'));
 
-/** 20260831-陈伟华-绑定通用背景样式（纯色/渐变/图片） */
+/** 通用背景样式（纯色/渐变/图片），用户未设时返回空对象——空对象时仍由 <component> 上的 bg-layout 兜底 */
 const bgStyle = computed(() => themeStore.backgroundStyle);
+
+/** 用户是否设置了背景：有 backgroundStyle 时移除子级 bg-layout 实色覆盖，让父级 bgStyle 透出；未设置时保留 bg-layout 兜底（macOS 紫调/暗色）
+   注意：image 类型但 image 字段为空时 backgroundImage='none'，等价于无背景，按未设处理 */
+const hasCustomBackground = computed(() => {
+  const style = themeStore.backgroundStyle;
+  if (Object.keys(style).length === 0) return false;
+  // image 类型但 URL 为空，按未设处理
+  if (style.backgroundImage === 'none') return false;
+  return true;
+});
+
+const componentClass = computed(() => ({
+  'p-16px': props.showPadding,
+  'footer-var': footerVar,
+  'flex-grow min-h-0 transition-300': true,
+  'bg-layout': !hasCustomBackground.value
+}));
 
 function resetScroll() {
   const el = document.querySelector(`#${LAYOUT_SCROLL_EL_ID}`);
@@ -68,8 +85,7 @@ function resetScroll() {
             :is="Component"
             v-if="appStore.reloadFlag"
             :key="tabStore.getTabIdByRoute(route)"
-            :class="{ 'p-16px': showPadding, 'footer-var': footerVar }"
-            class="flex-grow min-h-0 bg-layout transition-300"
+            :class="componentClass"
           />
         </KeepAlive>
         <!-- 20260817-性能优化（4-H）：组件 chunk 加载时的内容区骨架屏（替代 NSpin 转圈，感知性能更好） -->

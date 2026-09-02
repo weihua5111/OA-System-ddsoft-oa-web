@@ -280,7 +280,7 @@ function handleFavoritesSelect(key: number) {
 </script>
 
 <template>
-  <div class="search-page" style="--n-color: #f6f6f6 !important; background-color: #f6f6f6 !important;">
+  <div class="search-page" style="--n-color: #f6f6f6;">
     <!-- 顶部工具栏 -->
     <div class="search-toolbar">
       <div class="toolbar-left">
