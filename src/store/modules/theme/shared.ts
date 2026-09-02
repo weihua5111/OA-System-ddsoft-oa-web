@@ -416,7 +416,10 @@ export function getNaiveTheme(
             itemIconColorCollapsed: settings.menuTextColor,
             itemIconColorInverted: settings.menuTextColor,
             itemIconColorHoverInverted: settings.menuTextColor,
-            itemIconColorCollapsedInverted: settings.menuTextColor
+            itemIconColorCollapsedInverted: settings.menuTextColor,
+            // 展开/折叠箭头(子菜单符号)默认色也跟随菜单文字颜色
+            arrowColor: settings.menuTextColor,
+            arrowColorInverted: settings.menuTextColor
           }
         : {}),
       // ===== 选中态文字/图标：优先 activeTextColor，为空回退 menuTextColor =====
