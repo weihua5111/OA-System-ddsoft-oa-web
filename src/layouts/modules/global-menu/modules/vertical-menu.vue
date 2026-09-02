@@ -409,4 +409,15 @@ watch(
 #__GLOBAL_SIDER_MENU__ .vertical-menu-loading {
   color: #888;
 }
+
+/* 20260902-陈伟华-SVG 图标颜色跟随菜单文字颜色
+   菜单里的 SVG 图标（iconify:// 在线图标走 SmartIcon 的 .iconify-wrap）默认带着上传时烘焙的
+   #color（缺省 #333333），不会随主题"菜单文字颜色"变化。这里强制其随菜单项文字色(currentColor)：
+   - 只作用于侧边栏菜单区域，不影响页面里 SmartIcon 的其它用途
+   - .iconify-wrap svg * { fill: currentColor !important } 已由 SmartIcon 全局样式保证，
+     这里把 wrap 的 color 改为继承菜单项文字颜色即可让图标与文字同色
+   - <img> 类非 SVG 图标不受影响（命中不到 svg/iconify-wrap），符合"非 SVG 不管"的要求 */
+#__GLOBAL_SIDER_MENU__ .n-menu .iconify-wrap {
+  color: inherit !important;
+}
 </style>
