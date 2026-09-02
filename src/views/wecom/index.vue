@@ -257,6 +257,13 @@ onUnmounted(() => {
   display: flex;
   overflow: hidden;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  /* 20260903-隔离 global.css 的 .page-host > div 干预。
+     9601c3c 给 page-host 直接子 div 加了 flex:1 + flex-direction:column，
+     目的是让普通后台页面的卡片自适应剩余高度；但 wecom 是独立全屏应用布局
+    （左侧固定导航 + 右侧内容区），必须保持 row 方向，且不参与 flex 伸缩分配。
+     加 !important 确保不被全局样式覆盖。 */
+  flex-direction: row !important;
+  flex: none !important;
 }
 
 /* ─── 内容主区域 ─── */
