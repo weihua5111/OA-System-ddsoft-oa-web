@@ -39,6 +39,32 @@ const { selectedKey } = useMenu();
 
 const inverted = computed(() => !themeStore.darkMode && themeStore.sider.inverted);
 
+/**
+ * 20260902-菜单项选中文字/背景颜色：选中态颜色稳定生效的处理。
+ * Naive Menu 的选中态背景画在 .n-menu-item-content--selected::before，
+ * 且深浅色(inverted)复用的是同一组 --n-* 变量；这些变量以内联样式写在 .n-menu 根元素上，
+ * 仅在容器的 :style 里设置会被它盖掉。因此这里先把“生效值”写成自定义变量挂到菜单外层容器，
+ * 再用带守卫类的样式规则以 !important 覆盖到 .n-menu 上（important 声明优先级高于 Naive 的内联普通声明）。
+ * - 选中文字：优先 activeTextColor，为空回退 菜单文字颜色 menuTextColor
+ * - 选中背景：仅当设置了 activeBgColor 才覆盖，为空保持 Naive 默认选中底色
+ */
+const siderMenuActiveVars = computed(() => {
+  const vars: Record<string, string> = {};
+  const activeText = themeStore.activeTextColor || themeStore.menuTextColor || '';
+  if (activeText) {
+    vars['--sider-menu-active-text'] = activeText;
+  }
+  if (themeStore.activeBgColor) {
+    vars['--sider-menu-active-bg'] = themeStore.activeBgColor;
+  }
+  return vars;
+});
+
+/** 是否显式设置了选中背景色：基于此决定是否加载覆盖 .n-menu 选中底色的 !important 规则 */
+const hasActiveBg = computed(() => Boolean(themeStore.activeBgColor));
+/** 是否显式设置了选中文字色：基于此决定是否加载覆盖 .n-menu 选中文字的 !important 规则 */
+const hasActiveText = computed(() => Boolean(themeStore.activeTextColor || themeStore.menuTextColor));
+
 const expandedKeys = ref<string[]>([]);
 
 // ============================================================================
@@ -361,7 +387,11 @@ watch(
 
 <template>
   <Teleport :to="`#${GLOBAL_SIDER_MENU_ID}`">
-    <div class="relative h-full">
+    <div
+      class="relative h-full"
+      :class="{ 'has-active-bg': hasActiveBg, 'has-active-text': hasActiveText }"
+      :style="siderMenuActiveVars"
+    >
       <!-- 加载中遮罩（不阻塞菜单，避免首屏布局抖动） -->
       <div v-if="loading" class="vertical-menu-loading">
         <NSpin size="small" />
@@ -419,5 +449,42 @@ watch(
    - <img> 类非 SVG 图标不受影响（命中不到 svg/iconify-wrap），符合"非 SVG 不管"的要求 */
 #__GLOBAL_SIDER_MENU__ .n-menu .iconify-wrap {
   color: inherit !important;
+}
+
+/* 20260902-选中文字/背景颜色强制生效：Naive 把选中态 --n-* 变量以内联样式写在 .n-menu 根上，
+   这里用带守卫类的 !important 规则覆盖回显设置的选中色（important 优先于内联普通声明）。
+   守卫类仅当对应颜色被显式设置时才挂在容器上，未设置时规则不生效，保持 Naive 默认选中样式。
+   注意：侧边菜单可能以 inverted 模式渲染（深底浅字），此时实际生效的是带 -inverted 后缀的变量，
+   因此普通与 inverted 两套变量都要一并覆盖，否则 inverted 模式下设置的选中色会被 Naive 默认值盖掉。 */
+#__GLOBAL_SIDER_MENU__ .has-active-bg .n-menu {
+  --n-item-color-active: var(--sider-menu-active-bg) !important;
+  --n-item-color-active-hover: var(--sider-menu-active-bg) !important;
+  --n-item-color-active-collapsed: var(--sider-menu-active-bg) !important;
+  --n-item-color-active-inverted: var(--sider-menu-active-bg) !important;
+  --n-item-color-active-hover-inverted: var(--sider-menu-active-bg) !important;
+  --n-item-color-active-collapsed-inverted: var(--sider-menu-active-bg) !important;
+}
+
+#__GLOBAL_SIDER_MENU__ .has-active-text .n-menu {
+  --n-item-text-color-active: var(--sider-menu-active-text) !important;
+  --n-item-text-color-active-hover: var(--sider-menu-active-text) !important;
+  --n-item-text-color-child-active: var(--sider-menu-active-text) !important;
+  --n-item-text-color-child-active-hover: var(--sider-menu-active-text) !important;
+  --n-item-text-color-active-inverted: var(--sider-menu-active-text) !important;
+  --n-item-text-color-active-hover-inverted: var(--sider-menu-active-text) !important;
+  --n-item-text-color-child-active-inverted: var(--sider-menu-active-text) !important;
+  --n-item-text-color-child-active-hover-inverted: var(--sider-menu-active-text) !important;
+  --n-item-icon-color-active: var(--sider-menu-active-text) !important;
+  --n-item-icon-color-active-hover: var(--sider-menu-active-text) !important;
+  --n-item-icon-color-child-active: var(--sider-menu-active-text) !important;
+  --n-item-icon-color-child-active-hover: var(--sider-menu-active-text) !important;
+  --n-item-icon-color-active-inverted: var(--sider-menu-active-text) !important;
+  --n-item-icon-color-active-hover-inverted: var(--sider-menu-active-text) !important;
+  --n-item-icon-color-child-active-inverted: var(--sider-menu-active-text) !important;
+  --n-item-icon-color-child-active-hover-inverted: var(--sider-menu-active-text) !important;
+  --n-arrow-color-active: var(--sider-menu-active-text) !important;
+  --n-arrow-color-active-hover: var(--sider-menu-active-text) !important;
+  --n-arrow-color-active-inverted: var(--sider-menu-active-text) !important;
+  --n-arrow-color-active-hover-inverted: var(--sider-menu-active-text) !important;
 }
 </style>
