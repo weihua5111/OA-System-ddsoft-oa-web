@@ -496,11 +496,14 @@ import { fetchGetAllRoleList as fetchRoleList } from '@/service/api/system/role'
 import { uploadFile as uploadUnifiedFile } from '@/service/api/system/personal-setting';
 import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
 
-// 页面背景用内联样式直接写在根节点上：内联样式的优先级高于任何选择器，
-// 不会再被 Naive UI/全局样式/主题渐变覆盖。亮色统一 #f0f2f5，暗色不覆盖走主题 token。
+// 页面底色：用户设置了系统背景时让位给系统背景，否则亮色保持 #f0f2f5、暗色走主题 token。
+// 左右两张白卡（.sider-layout-card / .file-content）不受影响，始终是卡片色。
 import { useThemeStore } from '@/store/modules/theme';
 const themeStore = useThemeStore();
-const pageBgStyle = computed(() => (themeStore.darkMode ? undefined : { backgroundColor: '#f0f2f5' }));
+const pageBgStyle = computed(() => {
+  if (themeStore.hasCustomBackground) return undefined;
+  return themeStore.darkMode ? undefined : { backgroundColor: '#f0f2f5' };
+});
 
 // ✅ 20260604-替换为Naive UI：Message, Dialog, Notification
 const message = useMessage();
@@ -983,15 +986,21 @@ const loadFileList = async () => {
   listLoadingFlag.value = true;
   loading.value = true;
   try {
-    let res;
+    let res: any;
     // ✅ 20260604-100%对齐：使用旧系统API路径
+    // ✅ 20260902-修复：request 拦截器 transform 会把 R 响应的外层 code/msg 剥掉，
+    // 所以这里拿到的 res 可能是「剥层后的 data」或「完整 R 对象」两种形态，
+    // 统一用 unify 兜底：优先取 res.data（完整 R），否则取 res 本身（已剥层）。
     if (activeMenu.value === 'all') {
       if (currentParentId.value === null) {
         // ✅ 20260604-100%对齐：获取根目录
         res = await fileManagerRoot();
         // ✅ 20260604-100%对齐：处理返回结构 res.data.fileDatas.map(item => item.fileManager)
-        if (res.code === '0' || res.code === 0 || res.code === 200) {
-          const data = res.data || {};
+        // 兼容完整 R({code,data}) 与剥层后({fileDatas,rootPath,authRel})两种形态
+        const data: any = res?.data && typeof res.data === 'object' && 'fileDatas' in res.data
+          ? res.data
+          : res;
+        if (data && (data.fileDatas || data.rows || res?.code === 200 || res?.code === '0' || res?.code === 0)) {
           fileList.value = (data.fileDatas || []).map((item: any) => {
             return item.fileManager ? { ...item.fileManager } : { ...item };
           });
@@ -1011,20 +1020,22 @@ const loadFileList = async () => {
       } else {
         // ✅ 20260604-100%对齐：获取文件夹内容
         res = await fileManagerGetFileInfoById(currentParentId.value);
-        if (res.code === '0' || res.code === 0 || res.code === 200) {
-          const data = res.data || {};
+        const data: any = res?.data && typeof res.data === 'object' && 'fileDatas' in res.data
+          ? res.data
+          : res;
+        if (data && (data.fileDatas || data.rows || res?.code === 200 || res?.code === '0' || res?.code === 0)) {
           fileList.value = (data.fileDatas || []).map((item: any) => {
             return item.fileManager ? { ...item.fileManager } : { ...item };
           });
           // ✅ 20260604-100%对齐：加载文件权限
-          await loadFileAuths(res.data || []);
+          await loadFileAuths(data.fileDatas || data.rows || []);
         }
       }
     } else if (activeMenu.value === 'recent') {
       // ✅ 20260604-100%对齐：最近使用（使用rows结构）
       res = await fileRecently();
-      if (res.code === '0' || res.code === 0 || res.code === 200) {
-        const data = res.data || {};
+      const data: any = res?.data && typeof res.data === 'object' && 'rows' in res.data ? res.data : res;
+      if (data && (data.rows || res?.code === 200 || res?.code === '0' || res?.code === 0)) {
         fileList.value = (data.rows || []).map((item: any) => {
           return item.fileManager ? { ...item.fileManager } : { ...item };
         });
@@ -1032,8 +1043,8 @@ const loadFileList = async () => {
     } else if (activeMenu.value === 'common') {
       // ✅ 20260604-100%对齐：常用文件（使用rows结构）
       res = await fileCommonUse();
-      if (res.code === '0' || res.code === 0 || res.code === 200) {
-        const data = res.data || {};
+      const data: any = res?.data && typeof res.data === 'object' && 'rows' in res.data ? res.data : res;
+      if (data && (data.rows || res?.code === 200 || res?.code === '0' || res?.code === 0)) {
         fileList.value = (data.rows || []).map((item: any) => {
           return item.fileManager ? { ...item.fileManager } : { ...item };
         });
@@ -1041,8 +1052,8 @@ const loadFileList = async () => {
     } else if (activeMenu.value === 'favorite') {
       // ✅ 20260604-100%对齐：我的收藏（使用rows结构）
       res = await fileFavorite();
-      if (res.code === '0' || res.code === 0 || res.code === 200) {
-        const data = res.data || {};
+      const data: any = res?.data && typeof res.data === 'object' && 'rows' in res.data ? res.data : res;
+      if (data && (data.rows || res?.code === 200 || res?.code === '0' || res?.code === 0)) {
         fileList.value = (data.rows || []).map((item: any) => {
           return item.fileManager ? { ...item.fileManager } : { ...item };
         });
@@ -1050,14 +1061,14 @@ const loadFileList = async () => {
     } else if (activeMenu.value === 'recycle') {
       // ✅ 20260604-100%对齐：回收站
       res = await fileManagerRecycleList();
-      if (res.code === '0' || res.code === 0 || res.code === 200) {
-        fileList.value = res.data || [];
-      }
+      // 回收站接口返回 R.ok(List)，transform 剥层后 res 本身就是数组
+      const recycleData: any = res?.data ?? res;
+      fileList.value = Array.isArray(recycleData) ? recycleData : [];
     } else if (activeMenu.value === 'share-my') {
       // ✅ 20260604-100%对齐：我分享的
       res = await fileManagerGetMeShareFile();
-      if (res.code === '0' || res.code === 0 || res.code === 200) {
-        const data = res.data || {};
+      const data: any = res?.data && typeof res.data === 'object' && 'fileDatas' in res.data ? res.data : res;
+      if (data && (data.fileDatas || res?.code === 200 || res?.code === '0' || res?.code === 0)) {
         fileList.value = (data.fileDatas || []).map((item: any) => {
           return item.fileManager ? { ...item.fileManager } : { ...item };
         });
@@ -1065,8 +1076,8 @@ const loadFileList = async () => {
     } else if (activeMenu.value === 'share-to-me') {
       // ✅ 20260604-100%对齐：分享给我的
       res = await fileManagerGetToMeShare();
-      if (res.code === '0' || res.code === 0 || res.code === 200) {
-        const data = res.data || {};
+      const data: any = res?.data && typeof res.data === 'object' && 'fileDatas' in res.data ? res.data : res;
+      if (data && (data.fileDatas || res?.code === 200 || res?.code === '0' || res?.code === 0)) {
         const list = data.fileDatas || [];
         fileList.value = list.map((item: any) => {
           return item.fileManager ? { ...item.fileManager } : { ...item };
@@ -1246,16 +1257,23 @@ const confirmCreateOffice = async () => {
     return;
   }
   try {
-    await fetchCreateDoc({
+    const res = await fetchCreateDoc({
       fileName: officeForm.fileName,
       parentId: currentParentId.value || undefined,
       fileType: officeForm.fileType as 'docx' | 'xlsx' | 'pptx' | 'txt'
     });
+    // ✅ 20260902-修复：新建文档返回未校验。后端 create-doc 返回 R.ok({id})，失败会走 catch，
+    // 这里拿到返回即视为成功，但仍校验一下非空以防后端返回异常结构。
+    const docId = (res as any)?.id ?? (res as any)?.data?.id;
+    if (docId == null) {
+      message.error('创建失败：服务端未返回有效文档ID');
+      return;
+    }
     message.success('创建成功');
     createOfficeDialogVisible.value = false;
     loadFileList();
   } catch (error: any) {
-    message.error(error.message || '创建失败');
+    message.error(error?.message || error?.msg || '创建失败');
   }
 };
 
@@ -1266,18 +1284,16 @@ const confirmCreateFolder = async () => {
       newFolderName.value,
       currentParentId.value ? String(currentParentId.value) : undefined
     );
-    // ✅ 20260604-100%对齐：使用服务端返回的message
-    if (res.code === 0 || res.code === '0' || res.code === 200 || res.code === '200' || res.code == null) {
-      message.success('创建新文件夹成功');
-      createFolderDialogVisible.value = false;
-      loadFileList();
-    } else {
-      // ✅ 20260604-100%对齐：创建文件夹失败提示
-      message.error('创建文件夹失败，' + (res.message || '未知错误'));
-    }
+    // ✅ 20260902-修复：request 拦截器 transform 会剥掉 code/msg，拿到的是 data 或完整 R。
+    // 后端 createFile 失败会走 catch（R.fail 由 isBackendSuccess 判定后进 onBackendFail），
+    // 因此这里只要没抛异常即视为成功，不再用 res.code == null 去误判。
+    // 后端 R.fail 场景由 axios 层统一拦截并抛出，不会走到这里。
+    message.success('创建新文件夹成功');
+    createFolderDialogVisible.value = false;
+    loadFileList();
   } catch (error: any) {
     // ✅ 20260604-100%对齐：创建文件夹失败提示
-    message.error('创建文件夹失败，' + (error.message || '未知错误'));
+    message.error('创建文件夹失败，' + (error?.message || error?.msg || '未知错误'));
   }
 };
 
@@ -1326,11 +1342,18 @@ async function onFilePickerChange(event: Event) {
       continue;
     }
     try {
-      await uploadUnifiedFile(file, FILE_MANAGER_UPLOAD_MODULE);
-      message.success(`上传成功：${file.name}`);
-      okCount += 1;
+      const uploadRes = await uploadUnifiedFile(file, FILE_MANAGER_UPLOAD_MODULE);
+      // ✅ 20260902-修复：上传"乐观成功"——之前不校验返回值直接提示成功。
+      // 现在校验返回结果：只要拿到非空的 fileHref/id 才算成功，否则视为失败。
+      if (uploadRes && (uploadRes.fileHref || uploadRes.id || (uploadRes as any)?.data)) {
+        message.success(`上传成功：${file.name}`);
+        okCount += 1;
+      } else {
+        message.error(`${file.name} 上传失败：服务端未返回有效结果`);
+        failCount += 1;
+      }
     } catch (error: any) {
-      message.error(`${file.name} 上传失败：${error?.message || '未知错误'}`);
+      message.error(`${file.name} 上传失败：${error?.message || error?.msg || '未知错误'}`);
       failCount += 1;
     }
   }
