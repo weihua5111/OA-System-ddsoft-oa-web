@@ -375,11 +375,11 @@ watch(
             style="padding: 60px 0"
           />
           <div v-else class="icon-grid">
-            <div
-              v-for="icon in filteredIcons"
-              :key="icon.id ?? icon.image"
-              class="icon-card"
-            >
+            <template v-for="icon in filteredIcons" :key="icon.id ?? icon.image">
+              <div
+                v-if="icon"
+                class="icon-card"
+              >
               <!-- 预览 -->
               <!-- 20260830-陈伟华-改进：单击即可选中图标（原来只有双击和 tiny 按钮可选中，用户不易发现） -->
               <div
@@ -501,6 +501,7 @@ watch(
                 <span v-if="isSystemIcon(icon)" class="system-badge">系统内置</span>
               </div>
             </div>
+            </template>
           </div>
         </NSpin>
       </div>

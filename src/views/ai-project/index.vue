@@ -370,15 +370,16 @@ onMounted(loadProjects);
         </template>
         <template v-else>
           <NGrid :cols="4" :x-gap="16" :y-gap="16" class="project-grid">
-            <NGi v-for="project in projectList" :key="project.id">
-              <NCard hoverable class="project-card" @click="openEditor(project)">
-                <NTooltip trigger="hover" placement="bottom" :show-arrow="false">
-                  <template #trigger>
-                    <div class="project-card-main">
-                      <div class="project-name">{{ project.name }}</div>
-                      <div class="project-desc">{{ project.description || '暂无说明' }}</div>
-                    </div>
-                  </template>
+            <template v-for="project in projectList" :key="project.id">
+              <NGi v-if="project">
+                <NCard hoverable class="project-card" @click="openEditor(project)">
+                  <NTooltip trigger="hover" placement="bottom" :show-arrow="false">
+                    <template #trigger>
+                      <div class="project-card-main">
+                        <div class="project-name">{{ project.name }}</div>
+                        <div class="project-desc">{{ project.description || '暂无说明' }}</div>
+                      </div>
+                    </template>
                   <!-- 悬停展示完整配置信息，卡片默认仅展示名称与说明 -->
                   <div class="project-hover-info">
                     <div class="hover-row">
@@ -417,6 +418,7 @@ onMounted(loadProjects);
                 </div>
               </NCard>
             </NGi>
+            </template>
           </NGrid>
         </template>
       </NSpin>
@@ -467,16 +469,17 @@ onMounted(loadProjects);
               选择部门
             </NButton>
             <div v-if="formData.departments.length" class="selected-wrap">
-              <NTag
-                v-for="dept in formData.departments"
-                :key="String(dept.id)"
-                closable
-                type="info"
-                :bordered="false"
-                @close="removeDept(dept)"
-              >
-                {{ dept.name }}
-              </NTag>
+              <template v-for="dept in formData.departments" :key="String(dept.id)">
+                <NTag
+                  v-if="dept"
+                  closable
+                  type="info"
+                  :bordered="false"
+                  @close="removeDept(dept)"
+                >
+                  {{ dept.name }}
+                </NTag>
+              </template>
             </div>
             <span v-else class="field-placeholder">请选择使用部门</span>
           </div>
@@ -490,16 +493,17 @@ onMounted(loadProjects);
               选择人员
             </NButton>
             <div v-if="formData.users.length" class="selected-wrap">
-              <NTag
-                v-for="user in formData.users"
-                :key="String(user.id)"
-                closable
-                type="info"
-                :bordered="false"
-                @close="removeUser('users', user)"
-              >
-                {{ user.name }}
-              </NTag>
+              <template v-for="user in formData.users" :key="String(user.id)">
+                <NTag
+                  v-if="user"
+                  closable
+                  type="info"
+                  :bordered="false"
+                  @close="removeUser('users', user)"
+                >
+                  {{ user.name }}
+                </NTag>
+              </template>
             </div>
             <span v-else class="field-placeholder">请选择使用人员</span>
           </div>
@@ -534,16 +538,17 @@ onMounted(loadProjects);
               选择人员
             </NButton>
             <div v-if="formData.maintainers.length" class="selected-wrap">
-              <NTag
-                v-for="user in formData.maintainers"
-                :key="String(user.id)"
-                closable
-                type="info"
-                :bordered="false"
-                @close="removeUser('maintainers', user)"
-              >
-                {{ user.name }}
-              </NTag>
+              <template v-for="user in formData.maintainers" :key="String(user.id)">
+                <NTag
+                  v-if="user"
+                  closable
+                  type="info"
+                  :bordered="false"
+                  @close="removeUser('maintainers', user)"
+                >
+                  {{ user.name }}
+                </NTag>
+              </template>
             </div>
             <span v-else class="field-placeholder">请选择维护人员</span>
           </div>

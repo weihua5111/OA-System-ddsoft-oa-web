@@ -132,29 +132,30 @@ onMounted(() => {
         <n-spin :show="loading && list.length === 0">
           <n-empty v-if="list.length === 0 && !loading" description="暂无视频" />
           <div v-else class="video-grid">
-            <div
-              v-for="item in list"
-              :key="item.id"
-              class="video-card"
-              @click="router.push(`/info/article/detail/${item.id}`)"
-            >
-              <div class="video-cover" :style="!coverUrl(item) ? { background: 'linear-gradient(135deg, #2080f0, #7c3aed)' } : {}">
-                <img v-if="coverUrl(item)" :src="coverUrl(item)" alt="" class="video-cover-img" />
-                <i class="i-ant-design-play-circle-filled video-play-icon" />
-                <span v-if="formatDuration(item.videoDuration)" class="video-duration">
-                  {{ formatDuration(item.videoDuration) }}
-                </span>
-              </div>
-              <div class="video-body">
-                <div class="video-title">{{ item.articleTitle }}</div>
-                <div class="video-desc">{{ stripHtml(item.articleContent, 80) }}</div>
-                <div class="video-meta">
-                  <span>{{ item.createByName || '匿名' }}</span>
-                  <span>{{ formatTime(item.createTime) }}</span>
-                  <span>播放 {{ item.readCount || 0 }}</span>
+            <template v-for="item in list" :key="item.id">
+              <div
+                v-if="item"
+                class="video-card"
+                @click="router.push(`/info/article/detail/${item.id}`)"
+              >
+                <div class="video-cover" :style="!coverUrl(item) ? { background: 'linear-gradient(135deg, #2080f0, #7c3aed)' } : {}">
+                  <img v-if="coverUrl(item)" :src="coverUrl(item)" alt="" class="video-cover-img" />
+                  <i class="i-ant-design-play-circle-filled video-play-icon" />
+                  <span v-if="formatDuration(item.videoDuration)" class="video-duration">
+                    {{ formatDuration(item.videoDuration) }}
+                  </span>
+                </div>
+                <div class="video-body">
+                  <div class="video-title">{{ item.articleTitle }}</div>
+                  <div class="video-desc">{{ stripHtml(item.articleContent, 80) }}</div>
+                  <div class="video-meta">
+                    <span>{{ item.createByName || '匿名' }}</span>
+                    <span>{{ formatTime(item.createTime) }}</span>
+                    <span>播放 {{ item.readCount || 0 }}</span>
+                  </div>
                 </div>
               </div>
-            </div>
+            </template>
           </div>
           <div v-if="list.length > 0 && list.length < total" class="load-more">
             <n-button :loading="loading" @click="handleLoadMore">加载更多</n-button>

@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { breakpointsTailwind, useBreakpoints } from '@vueuse/core';
 
 defineOptions({
@@ -104,19 +104,85 @@ const isCollapse = breakpoints.smaller('lg');
 }
 
 :deep(.n-layout-sider) {
-  background-color: transparent;
+  /* 让 NCard 自身作为白底圆角容器；sider 透明避免被 html.has-custom-bg 的 !important 透明规则反向覆盖
+     （实测：sider 背景会被 global.css 的 .has-custom-bg 强制 transparent，写这里没用） */
+  overflow: hidden;
+  border-radius: var(--app-radius);
+  display: flex;
+  flex-direction: column;
+}
+
+/* Naive UI NLayoutSider 内部用 NScrollbar 包装滚动，scrollbar 默认是 block 布局，
+   子元素不自动撑满，需要把整条 flex 链拉起来让 NCard 撑到底部 */
+:deep(.n-layout-sider > .n-scrollbar) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+}
+:deep(.n-layout-sider > .n-scrollbar > .n-scrollbar-container) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+:deep(.n-layout-sider > .n-scrollbar > .n-scrollbar-container > .n-scrollbar-content) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+/* 左侧卡片：白底 + 圆角 + flex 撑满高度（不再依赖 NLayoutSider 提供背景/圆角） */
+:deep(.n-card.sider-layout-card) {
+  background-color: #fff;
+  border-radius: var(--app-radius);
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* NLayout 撑满视口高度，替代 h-full 的 height:100% */
+:deep(.n-layout.n-layout--has-sider) {
+  min-height: calc(100vh - 196px - var(--calc-footer-height, 0px));
+}
+
+/* 保证 NGrid 模式下父容器高度足够 */
+.min-h-500px {
+  min-height: 500px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* NGridItem 需要 flex 拉伸 */
+:deep(.n-grid-item) {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
 }
 
 /* 隐藏侧边栏滚动条 */
-:deep(.n-layout-sider-scroll-container),
-:deep(.n-layout-sider > .n-card > .n-card__content) {
+/* 滚动容器：flex 撑满 NLayoutSider，内部卡片 flex 拉伸 */
+:deep(.n-layout-sider-scroll-container) {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   overflow-y: auto;
 }
-:deep(.n-layout-sider-scroll-container::-webkit-scrollbar),
-:deep(.n-layout-sider > .n-card > .n-card__content::-webkit-scrollbar) {
+:deep(.n-layout-sider-scroll-container)::-webkit-scrollbar,
+:deep(.n-card.sider-layout-card .n-card__content)::-webkit-scrollbar {
   width: 0 !important;
   height: 0 !important;
   display: none !important;
+}
+:deep(.n-card.sider-layout-card .n-card__content) {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
 }
 :deep(.n-layout-sider-scroll-container) {
   scrollbar-width: none !important;

@@ -502,13 +502,14 @@ onUnmounted(() => {
 
         <!-- 锚点导航 -->
         <nav class="cp-nav">
-          <a
-            v-for="item in navItems"
-            :key="item.key"
-            class="cp-nav-item"
-            :class="{ active: activeSection === item.key }"
-            @click.prevent="scrollToSection(item.key)"
-          >{{ item.label }}</a>
+          <template v-for="item in navItems" :key="item.key">
+            <a
+              v-if="item"
+              class="cp-nav-item"
+              :class="{ active: activeSection === item.key }"
+              @click.prevent="scrollToSection(item.key)"
+            >{{ item.label }}</a>
+          </template>
         </nav>
 
         <!-- 右侧：搜索 / 通知 / 用户 -->
@@ -587,11 +588,13 @@ onUnmounted(() => {
 
           <!-- 办事大厅统计 -->
           <div class="cp-hero-stats">
-            <div v-for="s in hallStats" :key="s.label" class="cp-hero-stat">
+            <template v-for="s in hallStats" :key="s.label">
+            <div v-if="s" class="cp-hero-stat">
               <Icon :icon="s.icon" :width="18" class="cp-hero-stat-icon" />
               <div class="cp-hero-stat-num">{{ s.value }}</div>
               <div class="cp-hero-stat-label">{{ s.label }}</div>
             </div>
+          </template>
           </div>
         </div>
 
@@ -609,16 +612,17 @@ onUnmounted(() => {
                 </span>
               </div>
               <div class="cp-notice-compact">
-                <div
-                  v-for="n in notices.slice(0, 4)"
-                  :key="'hero-' + n.text"
-                  class="cp-notice-item"
-                  @click="window.$message?.info?.('演示环境：公告详情待接入')"
-                >
-                  <span class="cp-notice-type">{{ n.type }}</span>
-                  <span class="cp-notice-title">{{ n.text }}</span>
-                  <span class="cp-notice-date">{{ n.date }}</span>
-                </div>
+                <template v-for="n in notices.slice(0, 4)" :key="'hero-' + (n?.text || '')">
+                  <div
+                    v-if="n"
+                    class="cp-notice-item"
+                    @click="window.$message?.info?.('演示环境：公告详情待接入')"
+                  >
+                    <span class="cp-notice-type">{{ n.type }}</span>
+                    <span class="cp-notice-title">{{ n.text }}</span>
+                    <span class="cp-notice-date">{{ n.date }}</span>
+                  </div>
+                </template>
               </div>
             </div>
 
@@ -671,22 +675,23 @@ onUnmounted(() => {
         </div>
 
         <div class="cp-category-grid">
-          <button
-            v-for="c in categories"
-            :key="c.key"
-            class="cp-category-card"
-            @click="scrollToSection('service')"
-          >
-            <span class="cp-category-icon" :style="{ color: c.color, background: c.bg }">
-              <Icon :icon="c.icon" :width="26" />
-            </span>
-            <div class="cp-category-info">
-              <span class="cp-category-name">{{ c.name }}</span>
-              <span class="cp-category-desc">{{ c.desc }}</span>
-            </div>
-            <span class="cp-category-count">{{ c.count }} 项</span>
-            <Icon icon="mdi:chevron-right" :width="18" class="cp-category-arrow" />
-          </button>
+          <template v-for="c in categories" :key="c.key">
+            <button
+              v-if="c"
+              class="cp-category-card"
+              @click="scrollToSection('service')"
+            >
+              <span class="cp-category-icon" :style="{ color: c.color, background: c.bg }">
+                <Icon :icon="c.icon" :width="26" />
+              </span>
+              <div class="cp-category-info">
+                <span class="cp-category-name">{{ c.name }}</span>
+                <span class="cp-category-desc">{{ c.desc }}</span>
+              </div>
+              <span class="cp-category-count">{{ c.count }} 项</span>
+              <Icon icon="mdi:chevron-right" :width="18" class="cp-category-arrow" />
+            </button>
+          </template>
         </div>
       </div>
     </section>
@@ -703,7 +708,8 @@ onUnmounted(() => {
         </div>
 
         <div class="cp-service-grid">
-          <div v-for="s in filteredServices" :key="s.name" class="cp-service-card">
+          <template v-for="s in filteredServices" :key="s?.name || ''">
+            <div v-if="s" class="cp-service-card">
             <div class="cp-service-top">
               <span class="cp-service-icon" :style="{ color: s.color, background: s.bg }">
                 <Icon :icon="s.icon" :width="24" />
@@ -724,7 +730,7 @@ onUnmounted(() => {
                 <Icon icon="mdi:arrow-right" :width="14" />
               </button>
             </div>
-          </div>
+          </template>
         </div>
 
         <!-- 无搜索结果占位 -->
@@ -751,49 +757,52 @@ onUnmounted(() => {
 
         <!-- 办件状态统计 -->
         <div class="cp-affair-stats">
-          <div v-for="st in affairStats" :key="st.key" class="cp-affair-stat">
-            <span class="cp-affair-stat-icon" :style="{ color: st.color, background: st.bg }">
-              <Icon :icon="st.icon" :width="20" />
-            </span>
-            <div class="cp-affair-stat-num">{{ st.count }}</div>
-            <div class="cp-affair-stat-label">{{ st.label }}</div>
-          </div>
+          <template v-for="st in affairStats" :key="st.key">
+            <div v-if="st" class="cp-affair-stat">
+              <span class="cp-affair-stat-icon" :style="{ color: st.color, background: st.bg }">
+                <Icon :icon="st.icon" :width="20" />
+              </span>
+              <div class="cp-affair-stat-num">{{ st.count }}</div>
+              <div class="cp-affair-stat-label">{{ st.label }}</div>
+            </div>
+          </template>
         </div>
 
         <!-- 办件列表 -->
         <div class="cp-affair-list">
-          <div
-            v-for="a in myAffairs"
-            :key="a.no"
-            class="cp-affair-item"
-            @click="handleViewAffair(a.title)"
-          >
-            <div class="cp-affair-info">
-              <div class="cp-affair-title-row">
-                <span class="cp-affair-title">{{ a.title }}</span>
-                <span
-                  class="cp-affair-status"
-                  :class="'cp-status-' + a.status"
-                >{{ a.status === 'processing' ? '办理中' : a.status === 'approved' ? '已受理' : '已办结' }}</span>
-              </div>
-              <div class="cp-affair-meta">
-                <span>单号：{{ a.no }}</span>
-                <span>类型：{{ a.type }}</span>
-                <span>提交：{{ a.date }}</span>
-              </div>
-              <div class="cp-affair-progress">
-                <div class="cp-affair-progress-track">
-                  <div
-                    class="cp-affair-progress-bar"
-                    :class="'cp-progress-' + a.status"
-                    :style="{ width: a.progress + '%' }"
-                  ></div>
+          <template v-for="a in myAffairs" :key="a.no">
+            <div
+              v-if="a"
+              class="cp-affair-item"
+              @click="handleViewAffair(a.title)"
+            >
+              <div class="cp-affair-info">
+                <div class="cp-affair-title-row">
+                  <span class="cp-affair-title">{{ a.title }}</span>
+                  <span
+                    class="cp-affair-status"
+                    :class="'cp-status-' + a.status"
+                  >{{ a.status === 'processing' ? '办理中' : a.status === 'approved' ? '已受理' : '已办结' }}</span>
                 </div>
-                <span class="cp-affair-progress-num">{{ a.progress }}%</span>
+                <div class="cp-affair-meta">
+                  <span>单号：{{ a.no }}</span>
+                  <span>类型：{{ a.type }}</span>
+                  <span>提交：{{ a.date }}</span>
+                </div>
+                <div class="cp-affair-progress">
+                  <div class="cp-affair-progress-track">
+                    <div
+                      class="cp-affair-progress-bar"
+                      :class="'cp-progress-' + a.status"
+                      :style="{ width: a.progress + '%' }"
+                    ></div>
+                  </div>
+                  <span class="cp-affair-progress-num">{{ a.progress }}%</span>
+                </div>
               </div>
+              <Icon icon="mdi:chevron-right" :width="20" class="cp-affair-arrow" />
             </div>
-            <Icon icon="mdi:chevron-right" :width="20" class="cp-affair-arrow" />
-          </div>
+          </template>
         </div>
       </div>
     </section>
@@ -809,8 +818,8 @@ onUnmounted(() => {
         </div>
 
         <div class="cp-process-flow">
-          <template v-for="(step, idx) in steps" :key="step.title">
-            <div class="cp-process-step">
+          <template v-for="(step, idx) in steps" :key="step?.title || idx">
+            <div v-if="step" class="cp-process-step">
               <span class="cp-process-icon">
                 <Icon :icon="step.icon" :width="26" />
               </span>
@@ -837,7 +846,8 @@ onUnmounted(() => {
         </div>
 
         <div class="cp-support-grid">
-          <div v-for="ch in supportChannels" :key="ch.name" class="cp-support-card">
+          <template v-for="ch in supportChannels" :key="ch?.name || ''">
+            <div v-if="ch" class="cp-support-card">
             <span class="cp-support-icon" :style="{ color: ch.color, background: ch.bg }">
               <Icon :icon="ch.icon" :width="24" />
             </span>
@@ -847,6 +857,7 @@ onUnmounted(() => {
             </div>
             <Icon icon="mdi:chevron-right" :width="18" class="cp-support-arrow" />
           </div>
+          </template>
         </div>
       </div>
     </section>

@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 用户中心 - User Center
  *
@@ -538,82 +538,84 @@ import { h } from 'vue';
             <!-- 社交账号 -->
             <NTabPane name="social" tab="社交账号">
               <div class="social-accounts mt-4">
-                <div
-                  v-for="account in socialAccounts"
-                  :key="account.id"
-                  class="account-item"
-                >
-                  <div class="account-info">
-                    <NTag :type="account.bound ? 'success' : 'default'" size="small">
-                      {{ account.platformName }}
-                    </NTag>
-                    <div class="account-detail">
-                      <div v-if="account.bound" class="account-bound">
-                        <span class="nickname">{{ account.nickname }}</span>
-                        <span class="bind-time">绑定于 {{ formatTime(account.bindTime) }}</span>
-                      </div>
-                      <div v-else class="account-unbound">
-                        未绑定
+                <template v-for="account in socialAccounts" :key="account.id">
+                  <div
+                    v-if="account"
+                    class="account-item"
+                  >
+                    <div class="account-info">
+                      <NTag :type="account.bound ? 'success' : 'default'" size="small">
+                        {{ account.platformName }}
+                      </NTag>
+                      <div class="account-detail">
+                        <div v-if="account.bound" class="account-bound">
+                          <span class="nickname">{{ account.nickname }}</span>
+                          <span class="bind-time">绑定于 {{ formatTime(account.bindTime) }}</span>
+                        </div>
+                        <div v-else class="account-unbound">
+                          未绑定
+                        </div>
                       </div>
                     </div>
+                    <div class="account-action">
+                      <NButton
+                        v-if="account.bound"
+                        type="error"
+                        size="small"
+                        @click="handleUnbindSocial(account)"
+                      >
+                        解绑
+                      </NButton>
+                      <NButton v-else type="primary" size="small">
+                        绑定
+                      </NButton>
+                    </div>
                   </div>
-                  <div class="account-action">
-                    <NButton
-                      v-if="account.bound"
-                      type="error"
-                      size="small"
-                      @click="handleUnbindSocial(account)"
-                    >
-                      解绑
-                    </NButton>
-                    <NButton v-else type="primary" size="small">
-                      绑定
-                    </NButton>
-                  </div>
-                </div>
+                </template>
               </div>
             </NTabPane>
 
             <!-- 在线设备 -->
             <NTabPane name="devices" tab="在线设备">
               <div class="devices-list mt-4">
-                <div
-                  v-for="device in onlineDevices"
-                  :key="device.id"
-                  class="device-item"
-                  :class="{ current: device.isCurrent }"
-                >
-                  <div class="device-icon">
-                    <Icon :icon="getDeviceIcon(device.deviceType)" :size="32" :color="getDeviceColor(device)" />
-                  </div>
-                  <div class="device-info">
-                    <div class="device-name">
-                      {{ device.deviceName }}
-                      <NTag v-if="device.isCurrent" type="success" size="small">
-                        当前设备
-                      </NTag>
+                <template v-for="device in onlineDevices" :key="device.id">
+                  <div
+                    v-if="device"
+                    class="device-item"
+                    :class="{ current: device.isCurrent }"
+                  >
+                    <div class="device-icon">
+                      <Icon :icon="getDeviceIcon(device.deviceType)" :size="32" :color="getDeviceColor(device)" />
                     </div>
-                    <div class="device-detail">
-                      <span>{{ device.browser }}</span>
-                      <span>{{ device.os }}</span>
-                      <span>{{ device.ip }}</span>
-                      <span>{{ device.location }}</span>
+                    <div class="device-info">
+                      <div class="device-name">
+                        {{ device.deviceName }}
+                        <NTag v-if="device.isCurrent" type="success" size="small">
+                          当前设备
+                        </NTag>
+                      </div>
+                      <div class="device-detail">
+                        <span>{{ device.browser }}</span>
+                        <span>{{ device.os }}</span>
+                        <span>{{ device.ip }}</span>
+                        <span>{{ device.location }}</span>
+                      </div>
+                      <div class="device-time">
+                        登录时间: {{ formatTime(device.loginTime) }}
+                      </div>
                     </div>
-                    <div class="device-time">
-                      登录时间: {{ formatTime(device.loginTime) }}
+                    <div class="device-action">
+                      <NButton
+                        v-if="!device.isCurrent"
+                        type="error"
+                        size="small"
+                        @click="handleLogoutDevice(device)"
+                      >
+                        踢出
+                      </NButton>
                     </div>
                   </div>
-                  <div class="device-action">
-                    <NButton
-                      v-if="!device.isCurrent"
-                      type="error"
-                      size="small"
-                      @click="handleLogoutDevice(device)"
-                    >
-                      踢出
-                    </NButton>
-                  </div>
-                </div>
+                </template>
               </div>
 
               <NAlert type="warning" class="mt-4" v-if="onlineDevices.length > 1">

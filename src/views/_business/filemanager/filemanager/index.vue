@@ -133,13 +133,14 @@
       <!-- 文件路径导航 -->
       <div class="file-breadcrumb">
         <n-breadcrumb separator="/">
-          <n-breadcrumb-item
-            v-for="(item, index) in breadcrumbList"
-            :key="index"
-            @click="handleBreadcrumbClick(index)"
-          >
-            {{ item.name }}
-          </n-breadcrumb-item>
+          <template v-for="(item, index) in breadcrumbList" :key="index">
+            <n-breadcrumb-item
+              v-if="item"
+              @click="handleBreadcrumbClick(index)"
+            >
+              {{ item.name }}
+            </n-breadcrumb-item>
+          </template>
         </n-breadcrumb>
       </div>
 

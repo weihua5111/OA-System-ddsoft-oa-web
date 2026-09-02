@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * DataSelector - 相关数据选择器占位组件
  *
@@ -49,19 +49,20 @@ function handleOk() {
       <NInput v-model:value="keyword" :placeholder="$t('common.keyword') + $t('common.search')" clearable />
       <NScrollbar style="max-height: 300px">
         <NSpace v-if="mockData.length" vertical>
-          <NCard
-            v-for="item in mockData"
-            :key="item.id"
-            size="small"
-            hoverable
-            :class="{ 'border-primary': selected?.id === item.id }"
-            @click="selected = item"
-          >
-            <NSpace justify="space-between" align="center">
-              <span>{{ item.name }}</span>
-              <NTag v-if="item.type" size="small">{{ item.type }}</NTag>
-            </NSpace>
-          </NCard>
+          <template v-for="item in mockData" :key="item.id">
+            <NCard
+              v-if="item"
+              size="small"
+              hoverable
+              :class="{ 'border-primary': selected?.id === item.id }"
+              @click="selected = item"
+            >
+              <NSpace justify="space-between" align="center">
+                <span>{{ item.name }}</span>
+                <NTag v-if="item.type" size="small">{{ item.type }}</NTag>
+              </NSpace>
+            </NCard>
+          </template>
         </NSpace>
         <NEmpty v-else :description="$t('common.noData')" />
       </NScrollbar>

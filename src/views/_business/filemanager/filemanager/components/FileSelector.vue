@@ -40,15 +40,16 @@
     <!-- 路径导航 -->
     <div class="path-nav">
       <n-breadcrumb separator="/">
-        <n-breadcrumb-item
-          v-for="(folder, index) in breadcrumbList"
-          :key="folder.id"
-          @click="navigateTo(index)"
-        >
-          <span :class="{ 'current': index === breadcrumbList.length - 1 }">
-            {{ folder.name }}
-          </span>
-        </n-breadcrumb-item>
+        <template v-for="(folder, index) in breadcrumbList" :key="folder.id">
+          <n-breadcrumb-item
+            v-if="folder"
+            @click="navigateTo(index)"
+          >
+            <span :class="{ 'current': index === breadcrumbList.length - 1 }">
+              {{ folder.name }}
+            </span>
+          </n-breadcrumb-item>
+        </template>
       </n-breadcrumb>
     </div>
 
