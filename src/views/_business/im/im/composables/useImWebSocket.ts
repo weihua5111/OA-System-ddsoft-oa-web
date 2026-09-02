@@ -554,9 +554,10 @@ function handleMessage(data: any) {
   switch (data.type) {
     case 'friend': {
       const content = parseMessageContent(data.content || '', data.contentType);
-      if (vuexStore) {
-        vuexStore.commit('systemDesign/receiveMessage', { ...data, ...content, mine: data.fromid === userId });
-      }
+      const mine = data.fromid === userId;
+      // 会话对方：消息里不是"我"的那一方（收到=fromid，自己发送的回显=id）。
+      // 后端 friend 消息只有 id(接收方)/fromid(发送方)，没有 sessionId，须按此推导。
+      const peerId = mine ? data.id : data.fromid;
 
       const imStore = useImStore();
       const msgObj = {
@@ -564,29 +565,32 @@ function handleMessage(data: any) {
         fromId: data.fromid,
         fromName: data.username,
         fromAvatar: data.avatar,
-        toUserId: data.id,
-        msgSourceId: data.id,
+        toUserId: peerId,
+        msgSourceId: peerId,
         type: 'friend',
         content: content.content,
         contentType: data.contentType,
         timestamp: data.timestamp,
-        readState: data.fromid === userId ? 0 : 1,
+        readState: mine ? 0 : 1,
         msgReceiveType: 0,
         msgSourceType: 1,
         isWithdraw: data.contentType === 'withdraw' ? '1' : '0',
-        mine: data.fromid === userId,
+        mine,
         cid: data.cid,
         status: 'ok',
         replyInfo: data.replyInfo,
         ...content,
       };
 
-      const currentSessionId = vuexStore?.state?.systemDesign?.selectMsgIndex;
-      if (currentSessionId === data.id) {
+      // 20260902-修复：currentSessionId 原来从 window.$store（从未赋值的 Vuex 兼容层）取，
+      // 恒为 undefined，`imStore.messageList` 追加永不执行，浮动 IM 收不到实时消息。
+      // 改为从 imStore 当前会话取；同时同步写入 /wecom 共享 store（内部按 msgId/cid 去重）。
+      if (imStore.currentSessionId === peerId) {
         imStore.messageList = [...imStore.messageList, msgObj];
       }
+      systemDesignStore.addMessageToSession(msgObj);
 
-      if (!imStore.imVisible && data.fromid !== userId) {
+      if (!imStore.imVisible && !mine) {
         showNotification(data.username || '新消息', content.content || '[消息]');
       }
       break;
@@ -594,37 +598,39 @@ function handleMessage(data: any) {
 
     case 'group': {
       const content = parseMessageContent(data.content || '', data.contentType);
-      if (vuexStore) {
-        vuexStore.commit('systemDesign/receiveGroupMessage', { ...data, ...content, mine: data.fromid === userId });
-      }
+      const mine = data.fromid === userId;
+      // 后端 group 消息的 id 字段就是群 ID（无独立 groupId 字段），据此定位群会话。
+      const groupId = String(data.id || data.groupId || '');
 
       const imStore = useImStore();
-      const currentSessionId = vuexStore?.state?.systemDesign?.selectMsgIndex;
+      const msgObj = {
+        msgId: data.cid,
+        fromId: data.fromid,
+        fromName: data.username,
+        fromAvatar: data.avatar,
+        toUserId: groupId,
+        msgSourceId: groupId,
+        type: 'group',
+        content: content.content,
+        contentType: data.contentType,
+        timestamp: data.timestamp,
+        readState: 1,
+        msgReceiveType: 0,
+        msgSourceType: 1,
+        isWithdraw: data.contentType === 'withdraw' ? '1' : '0',
+        mine,
+        cid: data.cid,
+        status: 'ok',
+        replyInfo: data.replyInfo,
+        ...content,
+      };
 
-      if (currentSessionId === data.id) {
-        const msgObj = {
-          msgId: data.cid,
-          fromId: data.fromid,
-          fromName: data.username,
-          fromAvatar: data.avatar,
-          toUserId: data.groupId,
-          msgSourceId: data.id,
-          type: 'group',
-          content: content.content,
-          contentType: data.contentType,
-          timestamp: data.timestamp,
-          readState: 1,
-          msgReceiveType: 0,
-          msgSourceType: 1,
-          isWithdraw: data.contentType === 'withdraw' ? '1' : '0',
-          mine: data.fromid === userId,
-          cid: data.cid,
-          status: 'ok',
-          replyInfo: data.replyInfo,
-          ...content,
-        };
+      // 20260902-修复：currentSessionId 原从 window.$store（死代码）取，消息永不追加；
+      // toUserId 原来取 data.groupId（后端并不推该字段，恒为 undefined）。两处一并修正。
+      if (imStore.currentSessionId === groupId) {
         imStore.messageList = [...imStore.messageList, msgObj];
       }
+      systemDesignStore.addMessageToSession(msgObj);
       break;
     }
 
