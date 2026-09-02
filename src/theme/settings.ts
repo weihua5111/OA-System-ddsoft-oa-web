@@ -87,6 +87,10 @@ export const themeSettings: App.Theme.ThemeSetting = {
   menuItemHeight: 40,
   // 20260902-陈伟华-菜单文字颜色：为空表示跟随系统默认色，仅在手动设置时覆盖各级菜单文字
   menuTextColor: '',
+  // 菜单选中态文字颜色：为空时回退使用 menuTextColor；二者皆空则用系统默认
+  activeTextColor: '',
+  // 菜单选中态背景颜色：为空表示使用系统默认选中背景色
+  activeBgColor: '',
   watermark: {
     visible: import.meta.env.VITE_WATERMARK === 'Y',
     text: 'RuoYi-Plus-Soybean',

@@ -166,6 +166,10 @@ declare namespace App {
       menuItemHeight: number;
       /** Menu (sider) text color: empty means keep the system default color */
       menuTextColor: string;
+      /** Menu active text color: empty falls back to menuTextColor */
+      activeTextColor: string;
+      /** Menu active background color: empty means keep the system default active background */
+      activeBgColor: string;
       /** Watermark */
       watermark: {
         /** Whether to show the watermark */

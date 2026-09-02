@@ -313,7 +313,9 @@ const local: App.I18n.Schema = {
         sider: '菜单区域字号',
         tab: '标签页字号',
         content: '内容区域字号',
-        menuTextColor: '菜单文字颜色'
+        menuTextColor: '菜单文字颜色',
+        activeTextColor: '菜单选中文字颜色',
+        activeBgColor: '菜单选中背景颜色'
       },
       menuHeight: {
         title: '菜单高度',

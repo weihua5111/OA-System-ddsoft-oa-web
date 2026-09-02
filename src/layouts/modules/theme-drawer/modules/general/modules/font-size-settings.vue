@@ -74,6 +74,16 @@ function handleFontSizeChange(
       <NColorPicker v-model:value="themeStore.menuTextColor" size="small" class="w-140px" :show-alpha="false" />
     </SettingItem>
 
+    <!-- 20260902-陈伟华-菜单选中文字颜色：区分选中态，与默认态分开；为空回退到菜单文字颜色 -->
+    <SettingItem :label="$t('theme.general.fontSize.activeTextColor')">
+      <NColorPicker v-model:value="themeStore.activeTextColor" size="small" class="w-140px" :show-alpha="false" />
+    </SettingItem>
+
+    <!-- 20260902-陈伟华-菜单选中背景颜色：高亮当前选中项；为空使用系统默认选中背景 -->
+    <SettingItem :label="$t('theme.general.fontSize.activeBgColor')">
+      <NColorPicker v-model:value="themeStore.activeBgColor" size="small" class="w-140px" :show-alpha="false" />
+    </SettingItem>
+
     <SettingItem :label="$t('theme.general.fontSize.tab')">
       <NSelect
         :value="String(themeStore.fontSize.tab)"

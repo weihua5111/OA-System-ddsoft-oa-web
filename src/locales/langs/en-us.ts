@@ -250,7 +250,9 @@ const local: App.I18n.Schema = {
         sider: 'Menu Font Size',
         tab: 'Tab Font Size',
         content: 'Content Font Size',
-        menuTextColor: 'Menu Text Color'
+        menuTextColor: 'Menu Text Color',
+        activeTextColor: 'Menu Active Text Color',
+        activeBgColor: 'Menu Active Background Color'
       },
       menuHeight: {
         title: 'Menu Height',
