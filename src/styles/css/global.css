@@ -399,6 +399,11 @@ html.has-custom-bg :where(
   height: 100%;
   display: flex;
   flex-direction: column;
+  /* 20260902：页面级主卡片统一使用 --app-radius 主题圆角，
+     并开启 overflow:hidden 裁切四角，避免内部背景色（灰色搜索栏/表头）把圆角盖住。
+     修复 /formdesign、/svc/user 等单卡片页面只有下方两个圆角、上方两个角是直角的问题。 */
+  border-radius: var(--app-radius, var(--n-border-radius, 8px)) !important;
+  overflow: hidden !important;
 }
 
 /* ---------------------------------------------------------------------------

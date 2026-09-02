@@ -444,7 +444,11 @@ onMounted(() => {
 
 <style scoped>
 .form-list-container {
-  border-radius: 12px;
+  /* 20260902：圆角跟随全局主题 --app-radius（不在此硬编码 12px），
+     overflow:hidden 配合 global.css 页面级卡片裁切规则，保证四角正确圆角。
+     scoped 内 !important 作为兜底避免被其他规则覆盖。 */
+  border-radius: var(--app-radius, var(--n-border-radius, 8px)) !important;
+  overflow: hidden !important;
 }
 
 .search-wrapper {
