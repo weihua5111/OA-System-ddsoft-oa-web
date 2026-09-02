@@ -167,6 +167,21 @@ export function setUnread(params: { toUserId: string; badge?: number; type?: str
 }
 
 /**
+ * 标记消息已读（触发已读回执）
+ * 20260902-新增：/fe/im/session/clearUnread 只清会话未读数，不会把 im_message.is_read 置 1，
+ * 也不会向对方推送已读回执。这里单独对接 /fe/im/message/read，由后端 markAsRead
+ * 落库 is_read + 主动 push msg_state 给发送方，打通「已读回执」链路。
+ * 后端 controller 用 @RequestParam（query/form），不是 @RequestBody。
+ */
+export function markMessageRead(params: { fromUserId: string; type?: string }) {
+  return request({
+    url: '/fe/im/message/read',
+    method: 'post',
+    params: { fromUserId: params.fromUserId, type: params.type || 'friend' },
+  });
+}
+
+/**
  * 将会话标记为未读
  * 20260808-新增：用于"右键【标为未读】"持久化场景。
  * 原 setUnread 仅清除未读，无法满足该需求；后端新增 POST /fe/im/session/markUnread 接口，

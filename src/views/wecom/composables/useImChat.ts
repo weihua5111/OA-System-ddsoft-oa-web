@@ -103,7 +103,7 @@ function imMsgToChatMsg(m: ImMessage, currentUserId: string): ChatMessage {
     content: m.isWithdrawn === '1' ? '[消息已撤回]' : (m.content || ''),
     time: formatTime(m.timestamp || m.sendTime),
     isSelf: isMe,
-    isRead: m.readState === 1,
+    isRead: m.readState === 1 || (m.readState as any) === '1',
     senderName: m.username || m.fromUsername || '',
     senderAvatar: m.avatar || m.fromUserPhoto || '',
     fileInfo: m.fileName ? {

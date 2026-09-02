@@ -660,9 +660,10 @@ function handleMessage(data: any) {
     }
 
     case 'msg_state': {
-      if (vuexStore) {
-        vuexStore.commit('systemDesign/updateReadStatus', data);
-      }
+      // 20260902-修复：原实现只 commit 到 window.$store（Vuex 兼容层），但该全局对象在
+      // Pinia 化后从未被赋值，是死代码——对方发来的已读回执被静默丢弃，界面上永远看不到"已读"。
+      // 改为真实更新两套消息存储的 readState。
+      handleReadReceipt(data);
       break;
     }
 
@@ -681,6 +682,48 @@ function handleMessage(data: any) {
       }
     }
   }
+}
+
+/**
+ * 20260902-新增：处理已读回执（msg_state）。
+ * 后端字段：fromid=已读者，end_cid=已读位点，touserid=消息发送者（本端）。
+ * 语义：对方读到了 end_cid（含）之前的所有消息，把本端发给对方的消息统一标为已读。
+ * 两套消息存储都更新：浮动 IM 的 imStore 与 /wecom 共享的 systemDesignStore，保证两条入口一致。
+ */
+function handleReadReceipt(data: any) {
+  const readerId = String(data?.fromid || data?.id || '');
+  if (!readerId) return;
+
+  const myId = getSessionId();
+  const imStore = useImStore();
+  const systemDesignStore = useSystemDesignStore();
+
+  // 判断某条消息是否「本端发给 readerId」：自己发 + 目标用户匹配。
+  // fromid/fromId 两种字段名都兼容，避免浮动 IM 与 /wecom 两套消息结构不同导致漏标。
+  const isMineToReader = (m: any) => {
+    const toId = String(m.toUserId ?? m.toid ?? '');
+    const mine = m.mine === true || String(m.fromId ?? m.fromid ?? '') === myId;
+    return mine && toId === readerId;
+  };
+
+  // 1) 浮动 IM：当前会话消息列表（shallowRef，整体替换触发刷新）
+  imStore.messageList = imStore.messageList.map((m: any) =>
+    isMineToReader(m) && m.readState !== 1 ? { ...m, readState: 1 } : m
+  );
+
+  // 2) /wecom：共享 Store 的会话消息数组
+  let changed = false;
+  systemDesignStore.messageList.forEach((s: any) => {
+    if (!Array.isArray(s.message)) return;
+    s.message = s.message.map((m: any) => {
+      if (isMineToReader(m) && m.readState !== 1) {
+        changed = true;
+        return { ...m, readState: 1, isRead: true };
+      }
+      return m;
+    });
+  });
+  if (changed) systemDesignStore.saveStateToStorage();
 }
 
 function showNotification(title: string, body: string) {

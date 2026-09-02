@@ -1238,7 +1238,9 @@ onMounted(() => {
               <div class="message-time mine-time">{{ formatTime(msg.timestamp || msg.sendTime || msg.date) }}</div>
               <div class="message-status">
                 <i v-if="msg.status === 'sending'" class="i-carbon-loading" />
-                <span v-else-if="currentSessionType === 'friend' && msg.readstate === '0'">
+                <!-- 20260902-修复：字段名是 readState（驼峰）不是 readstate，且 1=已读。
+                     之前 readstate === '0' 既写错字段名、又把「未读」当「已读」，绿色对勾永远不显示。 -->
+                <span v-else-if="currentSessionType === 'friend' && (msg.readState === 1 || msg.readState === '1')">
                   <i class="i-carbon-checkmark" style="color: #52c41a" />
                 </span>
               </div>

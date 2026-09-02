@@ -134,7 +134,7 @@ export function useWecomIm() {
       content: msg.content || '',
       time: formatRelativeTime(msg.timestamp || msg.time),
       isSelf: !!(msg.mine || msg.isSelf),
-      isRead: msg.readState === '0' || msg.isRead === true,
+      isRead: msg.readState === 1 || msg.readState === '1' || msg.isRead === true,
     };
   }
 

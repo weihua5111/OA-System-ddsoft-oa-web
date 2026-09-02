@@ -16,6 +16,7 @@ import {
   cancelMsgTop,
   setNotDisturb,
   setUnread,
+  markMessageRead,
   markSessionUnread as markSessionUnreadApi,
   clearChatHistory,
   uploadImFile,
@@ -786,33 +787,6 @@ export const useSystemDesignStore = defineStore('systemDesign', {
           this.totalUnread = this.messageList.reduce((sum: number, s: any) => sum + (s.badge || 0), 0);
         }
         this.saveStateToStorage();
-      }
-    },
-
-    // 标记会话已读（含后端持久化）
-    async markSessionRead(sessionId: string) {
-      if (!sessionId) return false;
-      const session = this.messageList.find((s: any) => getMessageSessionId(s) === sessionId || String(s.id) === String(sessionId));
-      if (!session) return false;
-
-      const prevBadge = Number(session.badge || session.unRead || 0);
-      session.badge = 0;
-      session.unRead = 0;
-      this.totalUnread = this.messageList.reduce((sum: number, s: any) => sum + Number(s.badge || s.unRead || 0), 0);
-      this.saveStateToStorage();
-
-      try {
-        const toUserId = String(getSessionTargetId(session) || sessionId);
-        const res = await setUnread({ toUserId, badge: 0 });
-        const ok = isOk(res);
-        if (!ok) throw new Error(res?.msg || res?.message || '标记已读失败');
-        return true;
-      } catch (e) {
-        session.badge = prevBadge;
-        session.unRead = prevBadge;
-        this.totalUnread = this.messageList.reduce((sum: number, s: any) => sum + Number(s.badge || s.unRead || 0), 0);
-        this.saveStateToStorage();
-        throw e;
       }
     },
 
@@ -1671,6 +1645,15 @@ export const useSystemDesignStore = defineStore('systemDesign', {
         const res = await setUnread({ toUserId, badge: 0 });
         const ok = isOk(res);
         if (!ok) throw new Error(res?.msg || res?.message || '标记已读失败');
+        // 20260902-修复【已读回执】：
+        // clearUnread 只清会话未读数，不落 im_message.is_read 也不推回执。
+        // 这里补调 /fe/im/message/read，后端 markAsRead 会置 is_read 并向对方推 msg_state，
+        // 让对方界面上能看到「已读」。回执失败只记日志，不阻断标记已读主流程。
+        markMessageRead({ fromUserId: toUserId, type: session.type || session.sessionType || 'friend' })
+          .then((r: any) => {
+            if (!isOk(r)) console.warn('[IM] 已读回执发送失败:', r?.msg || r?.message);
+          })
+          .catch((err: any) => console.warn('[IM] 已读回执发送异常:', err));
         return true;
       } catch (e) {
         session.badge = prevBadge;
