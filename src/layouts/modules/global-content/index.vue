@@ -95,43 +95,36 @@ function resetScroll() {
         @after-leave="resetScroll"
         @after-enter="appStore.setContentXScrollable(false)"
       >
-        <!-- 20260902-修复偶发白屏（绿屏）：
-             此前 <KeepAlive v-if="Component"> + <div v-else>骨架屏 都作为 Transition mode="out-in" 的
-             直接子节点。点菜单跳转时懒加载 chunk 未就绪 → Component 短暂为 undefined →
-             v-if 变 false 使 KeepAlive 被整体销毁（缓存全丢），同帧 v-else 骨架屏插入；
-             chunk 就绪后 Component 变 truthy → KeepAlive 又被重建。out-in 的离开动画未结束时
-             v-if/v-else 换子导致 vnode 渲染失配，页面偶尔渲染成空白，刷新才恢复。
-             修复：KeepAlive 改为永久节点（v-if 下移到内层 <component>），缓存不再随组件加载态销毁；
-             "只渲染有效组件"由 <component :is="Component" v-if="Component && reloadFlag"> 保证，
-             避免 "Invalid vnode type ... undefined" 警告 -->
-        <!-- 20260822-性能优化：增加 :max="15" 缓存上限（标准 LRU 行为，超过 15 个缓存页时
-             自动销毁最久未访问的缓存组件，防止长会话内存无限膨胀）。 -->
-        <KeepAlive :include="routeStore.cacheRoutes" :exclude="routeStore.excludeCacheRoutes" :max="15">
+        <!-- 20260718-陈伟华-修复：只渲染有效的组件，避免 "Invalid vnode type when creating vnode: undefined" 警告
+             这通常发生在动态导入的组件还没加载完成时就尝试渲染 -->
+        <!-- 20260822-性能优化：增加 :max="15" 缓存上限。
+             此前 KeepAlive 无上限，配合全量缓存名单导致长会话内存无限膨胀；
+             超过 15 个缓存页时，Vue 自动销毁"最久未被访问"的缓存组件（标准 LRU 行为），
+             被销毁的页面下次进入时重新加载，对日常使用几乎无感。 -->
+        <KeepAlive v-if="Component" :include="routeStore.cacheRoutes" :exclude="routeStore.excludeCacheRoutes" :max="15">
           <component
             :is="Component"
-            v-if="Component && appStore.reloadFlag"
+            v-if="appStore.reloadFlag"
             :key="tabStore.getTabIdByRoute(route)"
             :class="componentClass"
           />
         </KeepAlive>
-      </Transition>
-      <!-- 20260817-性能优化（4-H）：组件 chunk 加载时的内容区骨架屏（替代 NSpin 转圈）。
-           20260902-骨架屏改为 Transition 外层的独立 v-if，不再作为 KeepAlive 的 v-else 兄弟，
-           避免与 out-in 过渡形成多子节点竞争 -->
-      <div v-if="!Component || !appStore.reloadFlag" class="flex-grow min-h-0 bg-layout overflow-hidden">
-        <div class="content-skeleton">
-          <div class="content-skeleton__header">
-            <Skeleton type="text" :height="'18px'" width="30%" />
-            <Skeleton type="rect" :height="'32px'" width="120px" />
-          </div>
-          <div class="content-skeleton__card bg-container">
-            <Skeleton type="text" :height="'14px'" width="60%" />
-            <Skeleton type="text" :height="'14px'" />
-            <Skeleton type="text" :height="'14px'" />
-            <Skeleton type="text" :height="'14px'" width="80%" />
+        <!-- 20260817-性能优化（4-H）：组件 chunk 加载时的内容区骨架屏（替代 NSpin 转圈，感知性能更好） -->
+        <div v-else class="flex-grow min-h-0 bg-layout overflow-hidden">
+          <div class="content-skeleton">
+            <div class="content-skeleton__header">
+              <Skeleton type="text" :height="'18px'" width="30%" />
+              <Skeleton type="rect" :height="'32px'" width="120px" />
+            </div>
+            <div class="content-skeleton__card bg-container">
+              <Skeleton type="text" :height="'14px'" width="60%" />
+              <Skeleton type="text" :height="'14px'" />
+              <Skeleton type="text" :height="'14px'" />
+              <Skeleton type="text" :height="'14px'" width="80%" />
+            </div>
           </div>
         </div>
-      </div>
+      </Transition>
     </RouterView>
   </div>
 </template>
