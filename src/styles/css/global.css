@@ -314,3 +314,41 @@ html.has-custom-bg .page-root:not(.n-card) {
   background-color: transparent !important;
   background-image: none !important;
 }
+
+/* 多根组件 / 设了 inheritAttrs:false 的页面，Vue 不会把 page-root 透传到根元素，
+   上面的 .page-root 规则对它们无效，实色底仍会盖住系统背景。
+   这里显式枚举这些页面的根类，统一让位给系统背景；
+   注意：只针对"页面根"，不动 .n-card / .sider-layout-card / .n-dialog（白卡与弹框保留）。
+   --container-bg-color 不能全局覆盖，因为它同时被白卡/侧栏/对话框复用。 */
+html.has-custom-bg :where(
+  .ai-project-page,
+  .questionnaire-fill-page,
+  .word-preview-container,
+  .iframe-preview-container,
+  .office-preview-container,
+  .openoffice-edit-container,
+  .ppt-preview-container,
+  .file-page,
+  .im-layout,
+  .im,
+  .doc-ranking,
+  .answer-card,
+  .hot-question,
+  .question-card,
+  .course-card,
+  .category-bar,
+  .hot-book,
+  .new-book,
+  .rank-book,
+  .read-stat,
+  .role-list-container,
+  .ledger-data-view,
+  .settings-app,
+  .commerce-menu-container,
+  .menu-commerce-container,
+  .commerce-menu,
+  .menu-url-style
+) {
+  background-color: transparent !important;
+  background-image: none !important;
+}
