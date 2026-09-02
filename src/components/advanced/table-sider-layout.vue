@@ -48,7 +48,7 @@ const isCollapse = breakpoints.smaller('lg');
       <slot />
     </NGridItem>
   </NGrid>
-  <NLayout v-else has-sider>
+  <NLayout v-else has-sider class="h-full">
     <NLayoutSider collapse-mode="transform" :collapsed-width="0" :width="260" :native-scrollbar="false" show-trigger="bar">
       <NCard
         :bordered="false"
@@ -60,8 +60,10 @@ const isCollapse = breakpoints.smaller('lg');
         <slot name="sider" />
       </NCard>
     </NLayoutSider>
-    <NLayoutContent content-class="bg-transparent">
-      <slot />
+    <NLayoutContent content-class="bg-transparent h-full" class="table-sider-content">
+      <div class="h-full">
+        <slot />
+      </div>
     </NLayoutContent>
   </NLayout>
 </template>

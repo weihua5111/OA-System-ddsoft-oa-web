@@ -73,7 +73,11 @@ const isFullscreenContent = computed(() => {
  */
 const fullscreenShowPadding = computed(() => {
   if (DUAL_MODE_ROUTE_NAMES.has(String(route.name))) return false;
-  return !FULLSCREEN_NO_PADDING_PREFIXES.some(prefix => route.path.startsWith(prefix));
+  return !FULLSCREEN_NO_PADDING_PREFIXES.some(prefix => {
+    // 20260902-/wecom 主页是全屏外壳不加边距，/wecom/xxx 业务子页按常规页面加边距
+    if (prefix === '/wecom') return route.path === '/wecom';
+    return route.path.startsWith(prefix);
+  });
 });
 
 const GlobalMenu = defineAsyncComponent(() => import('../modules/global-menu/index.vue'));

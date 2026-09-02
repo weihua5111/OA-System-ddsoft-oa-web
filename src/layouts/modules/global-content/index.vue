@@ -33,9 +33,6 @@ const route = useRoute();
 const transitionName = computed(() => (themeStore.page.animate ? themeStore.page.animateMode : ''));
 const footerVar = computed(() => themeStore.footer.visible);
 
-/** 企业微信纯路由子页面（/wecom/workbench、/wecom/services 等，不含 /wecom 主页）统一 10px 边距 */
-const isWecomDetailPage = computed(() => route.path.startsWith('/wecom/'));
-
 /** 通用背景样式（纯色/渐变/图片），用户未设时返回空对象——空对象时仍由 <component> 上的 bg-layout 兜底 */
 const bgStyle = computed(() => themeStore.backgroundStyle);
 
@@ -77,7 +74,7 @@ function resetScroll() {
 
 <template>
   <!-- 纵向 flex + min-h-0：子路由（如设计器）才能在 flex 容器内正确限高，避免整页被撑高后出现双滚动条 -->
-  <div class="h-full min-h-0 flex flex-col" :class="{ 'p-10px': isWecomDetailPage }" :style="bgStyle" v-bind="$attrs">
+  <div class="page-host h-full min-h-0 flex flex-col" :style="bgStyle" v-bind="$attrs">
     <RouterView v-slot="{ Component, route }">
       <Transition
         :name="transitionName"

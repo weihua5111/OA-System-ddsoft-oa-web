@@ -420,7 +420,7 @@ function resetConfigDrag() {
   <NDialogProvider>
     <div class="carousel-page">
       <div class="page-content">
-        <NCard class="carousel-list" :bordered="false" content-style="padding: 0; height: 100%;">
+        <NCard class="carousel-list h-full" :bordered="false" content-style="padding: 0; height: 100%;">
           <div class="list-header">
             <span>轮播图列表 ({{ carouselList.length }})</span>
             <NButton type="primary" size="small" @click="addCarousel">新建</NButton>
@@ -446,7 +446,7 @@ function resetConfigDrag() {
           </NScrollbar>
         </NCard>
 
-        <NCard class="carousel-detail" :bordered="false" content-style="padding: 0; height: 100%;">
+        <NCard class="carousel-detail h-full" :bordered="false" content-style="padding: 0; height: 100%;">
           <div v-if="currentCarousel && currentDetail" class="detail-content">
             <div class="preview-section">
               <div class="section-header">
@@ -538,7 +538,7 @@ function resetConfigDrag() {
 </template>
 
 <style scoped>
-.carousel-page { height: calc(100vh - 120px); padding: 16px; box-sizing: border-box; }
+.carousel-page { height: 100%; padding: 0; box-sizing: border-box; }
 .page-content { height: 100%; display: flex; gap: 20px; overflow: hidden; }
 .carousel-list { width: 280px; flex-shrink: 0; }
 .list-header, .section-header { display: flex; justify-content: space-between; align-items: center; padding: 15px 20px; border-bottom: 1px solid #e4e7ed; font-weight: 600; }

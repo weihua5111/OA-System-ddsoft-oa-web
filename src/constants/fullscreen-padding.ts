@@ -12,7 +12,7 @@
  * DUAL_MODE_ROUTE_NAMES 单独判断，无需重复加入本名单。
  */
 export const FULLSCREEN_NO_PADDING_PREFIXES = [
-  '/wecom', // 企业微信外壳（工作台/编辑/大厅/培训/服务）
+  '/wecom', // 企业微信主页外壳（不加边距）；/wecom/xxx 业务子页按常规页面处理
   '/home', // 首页外壳
   '/design', // 页面设计器
   '/svc/login-editor', // 登录页设计编辑器（全屏拖拽）

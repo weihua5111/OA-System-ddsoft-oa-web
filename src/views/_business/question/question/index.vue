@@ -34,15 +34,22 @@ const handleColumnRefresh = () => {
 
 <style scoped>
 .question-container {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
 }
 
 .question-tabs {
-  margin-bottom: 20px;
+  margin-bottom: 16px;
+  border-radius: var(--n-border-radius);
+  background: rgb(var(--container-bg-color));
 }
 
 .tab-content {
+  flex: 1;
+  min-height: 0;
   background: rgb(var(--container-bg-color));
-  border-radius: 8px;
-  padding: 20px;
+  border-radius: var(--n-border-radius);
+  padding: 16px;
 }
 </style>

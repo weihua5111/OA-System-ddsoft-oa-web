@@ -18,7 +18,12 @@ const route = useRoute();
  * 名单统一维护在 constants/fullscreen-padding.ts（见 FULLSCREEN_NO_PADDING_PREFIXES）。
  */
 const showPadding = computed(
-  () => !FULLSCREEN_NO_PADDING_PREFIXES.some(prefix => route.path.startsWith(prefix))
+  () =>
+    !FULLSCREEN_NO_PADDING_PREFIXES.some(prefix => {
+      // 20260902-/wecom 主页是全屏外壳不加边距，/wecom/xxx 业务子页按常规页面加边距
+      if (prefix === '/wecom') return route.path === '/wecom';
+      return route.path.startsWith(prefix);
+    })
 );
 
 /**

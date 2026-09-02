@@ -635,7 +635,7 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.service-editor-page { min-height: 100vh; background: var(--fill-3); padding: 16px 18px 24px; color: var(--text-1); }
+.service-editor-page { min-height: 100%; background: var(--fill-3); padding: 0; color: var(--text-1); }
 .modal-body { max-height: 70vh; overflow-y: auto; }
 .form-section { display: grid; grid-template-columns: 110px 1fr; align-items: start; }
 .section-label { padding-top: 6px; font-size: 14px; font-weight: 600; color: var(--text-1); text-align: right; padding-right: 14px; white-space: nowrap; }
