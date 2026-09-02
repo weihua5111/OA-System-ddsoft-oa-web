@@ -449,6 +449,13 @@
 </template>
 
 <script setup lang="ts">
+// 20260903-方案A：显式命名组件。script setup 匿名组件的 name 会被推断为文件名 "index"，
+// 与其他页面全部撞名，KeepAlive 的 include/exclude 按组件名匹配时行为不可控；
+// 显式声明后名称稳定唯一，缓存/排除逻辑（如 resetRouteCache）可精准命中本页
+defineOptions({
+  name: 'FileManager'
+});
+
 import { ref, reactive, onMounted, onUnmounted, computed, h } from 'vue';
 import {
   NMenu, NButton, NIcon, NInput, NDropdown, NDivider,

@@ -88,9 +88,13 @@ function resetScroll() {
        20260902-统一间距（p-16px）改在此容器注入，不依赖页面根元素 $attrs 透传，见 hostClass 注释 -->
   <div class="page-host h-full min-h-0 flex flex-col" :class="hostClass" :style="bgStyle" v-bind="$attrs">
     <RouterView v-slot="{ Component, route }">
+      <!-- 20260903-方案A：去掉 mode="out-in"。out-in 要求旧节点离开动画完全结束后才挂载新节点，
+           与懒加载 chunk 就绪时序、<component> 上的 v-if 状态翻转三者叠加，
+           在动画未结束就换子的窗口里会出现渲染失配，内容区偶发卡空白、刷新浏览器才恢复。
+           改为默认的"同帧交叉过渡"（新旧同时淡入淡出）后，新旧节点在同一帧内完成交接，
+           不存在等待窗口，从时序上消除竞争。观感上从"先出后进"变为"交叉淡化"，幅度轻微。 -->
       <Transition
         :name="transitionName"
-        mode="out-in"
         @before-leave="appStore.setContentXScrollable(true)"
         @after-leave="resetScroll"
         @after-enter="appStore.setContentXScrollable(false)"
