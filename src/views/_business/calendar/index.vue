@@ -3,42 +3,46 @@
  * 全功能日历页（WPS 风格）
  *
  * 路由：/calendar
- * 左侧栏：小日历（点击月/日联动主日历）、添加日程按钮、搜索联系人/会议室、"我的日历"分类勾选。
- * 主区域：自定义工具栏（今天/上月/下月 + 年月标题 + 视图切换）+ FullCalendar（@fullcalendar/vue3），
+ * 左侧栏：小日历（点击月/日联动主日历）、添加日程按钮、"我的日历"分类勾选、主题切换。
+ * 主区域：自定义工具栏（今日/上月/下月 + 年月标题 + 视图切换）+ FullCalendar（@fullcalendar/vue3），
  *         每个日格额外渲染农历日（通过 dayCellDidMount 注入）；
- *         事件按"我的日历"分类着色（绿色/橙色），未勾选的分类会被隐藏。
+ *         事件按"我的日历"分类着色（oa系统继承的日历/待办/特别假/童文），未勾选的分类会被隐藏。
  *
  * 数据：当前用内存中的 mockEvents 演示，后续对接受控日历服务。
  */
-import { computed, h, onMounted, ref } from 'vue';
+import { computed, h, ref } from 'vue';
+import { NButton, useDialog, useMessage } from 'naive-ui';
 import { addDays, format } from 'date-fns';
 import FullCalendar from '@fullcalendar/vue3';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
 import type { CalendarOptions, EventInput } from '@fullcalendar/core';
-import { NButton, NCheckbox, NInput, NTooltip, useDialog, useMessage } from 'naive-ui';
+import { useThemeStore } from '@/store/modules/theme';
 import { getLunarLabel } from '@/utils/lunar';
 
 defineOptions({ name: 'CalendarMain' });
 
 const message = useMessage();
 const dialog = useDialog();
+const themeStore = useThemeStore();
 
 /** 日历视图切换枚举（与 FullCalendar initialView 对应） */
 type CalendarViewKey = 'timeGridDay' | 'timeGridWeek' | 'dayGridMonth' | 'splitView';
 const currentView = ref<CalendarViewKey>('dayGridMonth');
 
-/** "我的日历"分类配置（绿色 = 重要事项，橙色 = 待办） */
+/** "我的日历"分类配置（4 项，方形色块复选框） */
 interface CalendarCategory {
   id: string;
   label: string;
   enabled: boolean;
-  color: string; // 事件背景色（视觉与 WPS 一致）
+  color: string; // 复选框边框/勾选填充色
 }
 const categories = ref<CalendarCategory[]>([
-  { id: 'green', label: '绿色', enabled: true, color: '#39b54a' },
-  { id: 'todo', label: '待办', enabled: true, color: '#f59e0b' }
+  { id: 'oa', label: 'oa系统继承的日历', enabled: true, color: '#3a6df0' },
+  { id: 'todo', label: '待办', enabled: false, color: '#f59e0b' },
+  { id: 'special', label: '陪我华特别假', enabled: false, color: '#52c41a' },
+  { id: 'child', label: '童文', enabled: false, color: '#13c2c2' }
 ]);
 
 /** 演示事件数据（真实接入后从日历服务读取） */
@@ -47,31 +51,31 @@ const mockEvents = ref<EventInput[]>([
     id: 'evt-1',
     title: '产品评审',
     start: '2026-09-25',
-    backgroundColor: '#39b54a',
-    borderColor: '#39b54a',
+    backgroundColor: '#3a6df0',
+    borderColor: '#3a6df0',
     textColor: '#fff',
-    classNames: ['evt-green'],
-    extendedProps: { categoryId: 'green' }
+    classNames: ['evt-oa'],
+    extendedProps: { categoryId: 'oa' }
   },
   {
     id: 'evt-2',
     title: '客户回访',
     start: '2026-09-25',
-    backgroundColor: '#39b54a',
-    borderColor: '#39b54a',
+    backgroundColor: '#3a6df0',
+    borderColor: '#3a6df0',
     textColor: '#fff',
-    classNames: ['evt-green'],
-    extendedProps: { categoryId: 'green' }
+    classNames: ['evt-oa'],
+    extendedProps: { categoryId: 'oa' }
   },
   {
     id: 'evt-3',
     title: '周报',
     start: '2026-09-26',
-    backgroundColor: '#39b54a',
-    borderColor: '#39b54a',
+    backgroundColor: '#3a6df0',
+    borderColor: '#3a6df0',
     textColor: '#fff',
-    classNames: ['evt-green'],
-    extendedProps: { categoryId: 'green' }
+    classNames: ['evt-oa'],
+    extendedProps: { categoryId: 'oa' }
   },
   {
     id: 'evt-4',
@@ -219,9 +223,9 @@ function switchView(view: CalendarViewKey) {
   const cal = calendarRef.value?.getApi();
   if (!cal) return;
   if (view === 'splitView') {
-    // WPS "拆分视图"在 FC 中用 dayGridMonth + timeGridWeek 叠加；这里采用单视图降级为月
+    // WPS "四分图"在 FC 中用 dayGridMonth + timeGridWeek 叠加；这里采用单视图降级为月
     cal.changeView('dayGridMonth');
-    message.info('"拆分视图"在 FullCalendar 中降级为月视图');
+    message.info('"四分图"在 FullCalendar 中降级为月视图');
   } else {
     cal.changeView(view);
   }
@@ -275,7 +279,7 @@ const miniCells = computed<MiniCell[][]>(() => {
   return rows;
 });
 
-/** 小日历 - 上一年/上/下个月/下一年 */
+/** 小日历翻页：deltaMonth 为 -1 上一月，+1 下一月（按当前激活日期所在月偏移） */
 function miniShift(deltaMonth: number) {
   const next = new Date(activeDate.value);
   next.setDate(1);
@@ -298,24 +302,17 @@ const viewTabs = [
   { key: 'timeGridDay' as const, label: '日' },
   { key: 'timeGridWeek' as const, label: '周' },
   { key: 'dayGridMonth' as const, label: '月' },
-  { key: 'splitView' as const, label: '拆分视图' }
+  { key: 'splitView' as const, label: '四分图' }
 ];
-
-/** FullCalendar onMount 后获取 api，绑定到 ref */
-function onCalendarReady() {
-  // vue3 包装器没有显式 callback，calendarRef.value 会自动填充
-}
 
 /** 添加日程占位 */
 function onAddSchedule() {
   message.info('新增日程 → 待接入日历服务');
 }
+/** 切换视图占位 */
 function onJump() {
   message.info('快捷切换视图');
 }
-onMounted(() => {
-  // 默认切到当前真实日期（非演示）；如果当前日期不在演示数据范围内，仍保留演示状态
-});
 </script>
 
 <template>
@@ -325,16 +322,15 @@ onMounted(() => {
       <div class="wps-sidebar-header">
         <span class="wps-sidebar-title">日历</span>
         <div class="wps-sidebar-actions">
-          <NTooltip>
-            <template #trigger>
-              <button class="wps-icon-btn" type="button" @click="onJump">
-                <span class="wps-iconfont">⇆ 切换</span>
-              </button>
-            </template>
-            切换视图类型
-          </NTooltip>
-          <button class="wps-icon-btn" type="button" aria-label="更多">
-            <span class="wps-iconfont">⋮</span>
+          <button class="wps-link-btn" type="button" @click="onJump">切换</button>
+          <button
+            class="wps-icon-btn"
+            type="button"
+            aria-label="切换主题"
+            :title="themeStore.darkMode ? '切换到浅色' : '切换到深色'"
+            @click="themeStore.toggleThemeScheme()"
+          >
+            <span class="wps-iconfont">{{ themeStore.darkMode ? '☀' : '☾' }}</span>
           </button>
         </div>
       </div>
@@ -346,14 +342,12 @@ onMounted(() => {
         <div class="wps-mini-cal-head">
           <span class="wps-mini-cal-title">{{ miniYearMonth.year }}年{{ miniYearMonth.month + 1 }}月</span>
           <div class="wps-mini-cal-nav">
-            <button class="wps-icon-btn" type="button" aria-label="上一年" @click="miniShift(-12)">«</button>
             <button class="wps-icon-btn" type="button" aria-label="上个月" @click="miniShift(-1)">‹</button>
             <button class="wps-icon-btn" type="button" aria-label="下个月" @click="miniShift(1)">›</button>
-            <button class="wps-icon-btn" type="button" aria-label="下一年" @click="miniShift(12)">»</button>
           </div>
         </div>
         <div class="wps-mini-cal-grid">
-          <div v-for="wd in ['一','二','三','四','五','六','日']" :key="wd" class="wps-mini-cal-wd">{{ wd }}</div>
+          <div v-for="wd in ['一', '二', '三', '四', '五', '六', '日']" :key="wd" class="wps-mini-cal-wd">{{ wd }}</div>
           <div
             v-for="(cell, idx) in miniCells.flat()"
             :key="idx"
@@ -370,16 +364,6 @@ onMounted(() => {
         </div>
       </div>
 
-      <!-- 联系人/会议室搜索 -->
-      <div class="wps-mini-search">
-        <NInput
-          size="small"
-          placeholder="搜索联系人/会议室"
-          clearable
-        />
-        <button class="wps-plus-btn" type="button" aria-label="新增">+</button>
-      </div>
-
       <!-- 我的日历分类 -->
       <div class="wps-mini-categories">
         <div class="wps-mini-categories-head">
@@ -387,14 +371,15 @@ onMounted(() => {
           <span>我的日历</span>
           <button class="wps-icon-btn wps-mini-cat-add" type="button" aria-label="新增分类">+</button>
         </div>
-        <div
-          v-for="c in categories"
-          :key="c.id"
-          class="wps-mini-cat-row"
-          @click="c.enabled = !c.enabled"
-        >
-          <NCheckbox :checked="c.enabled" @click.stop="c.enabled = !c.enabled" />
-          <span class="wps-mini-cat-dot" :style="{ background: c.color }" />
+        <div v-for="c in categories" :key="c.id" class="wps-mini-cat-row" @click="c.enabled = !c.enabled">
+          <span
+            class="wps-mini-cat-box"
+            :class="{ 'is-checked': c.enabled }"
+            :style="{ borderColor: c.color, background: c.enabled ? c.color : 'transparent' }"
+            @click.stop="c.enabled = !c.enabled"
+          >
+            <span v-if="c.enabled" class="wps-mini-cat-tick" aria-hidden="true">✓</span>
+          </span>
           <span class="wps-mini-cat-label">{{ c.label }}</span>
         </div>
       </div>
@@ -404,7 +389,7 @@ onMounted(() => {
     <main class="wps-main">
       <div class="wps-toolbar">
         <div class="wps-toolbar-left">
-          <NButton size="small" tertiary @click="gotoToday">今</NButton>
+          <NButton size="small" tertiary @click="gotoToday">今日</NButton>
           <button class="wps-icon-btn" type="button" aria-label="上一段" @click="gotoPrev">‹</button>
           <button class="wps-icon-btn" type="button" aria-label="下一段" @click="gotoNext">›</button>
           <span class="wps-toolbar-title">{{ headerTitle }}</span>
@@ -423,17 +408,12 @@ onMounted(() => {
             </button>
           </div>
           <button class="wps-icon-btn" type="button" aria-label="搜索">🔍</button>
-          <button class="wps-icon-btn" type="button" aria-label="刷新">↻</button>
           <button class="wps-icon-btn" type="button" aria-label="更多">⋯</button>
         </div>
       </div>
 
       <div class="wps-fc-wrap">
-        <FullCalendar
-          ref="calendarRef"
-          :options="calendarOptions"
-          @datesSet="syncActiveDate"
-        />
+        <FullCalendar ref="calendarRef" :options="calendarOptions" @datesSet="syncActiveDate" />
       </div>
     </main>
   </div>
@@ -564,24 +544,17 @@ onMounted(() => {
   background: #3a6df0;
 }
 
-/* 搜索行 */
-.wps-mini-search {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-}
-.wps-plus-btn {
-  border: 1px solid #e0e0e0;
-  background: #fafafa;
-  border-radius: 4px;
-  width: 28px;
-  height: 28px;
-  cursor: pointer;
-  color: #777;
-}
-.wps-plus-btn:hover {
-  border-color: #3a6df0;
+/* 侧栏链接按钮（"切换"） */
+.wps-link-btn {
+  background: transparent;
+  border: 0;
   color: #3a6df0;
+  font-size: 13px;
+  padding: 4px 6px;
+  cursor: pointer;
+}
+.wps-link-btn:hover {
+  color: #2d59d1;
 }
 
 /* 分类勾选 */
@@ -611,11 +584,26 @@ onMounted(() => {
 .wps-mini-cat-row:hover {
   background: #f6f6f6;
 }
-.wps-mini-cat-dot {
-  display: inline-block;
+/* 彩色方框复选框：边框=分类色；勾选后填充为分类色 + 白色 √ */
+.wps-mini-cat-box {
+  flex: 0 0 14px;
   width: 14px;
   height: 14px;
-  border-radius: 3px;
+  border: 1.5px solid;
+  border-radius: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.wps-mini-cat-tick {
+  color: #fff;
+  font-size: 10px;
+  line-height: 1;
+  font-weight: 700;
 }
 .wps-mini-cat-label {
   color: #333;
