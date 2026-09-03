@@ -1,9 +1,18 @@
 import process from 'node:process';
 import { URL, fileURLToPath } from 'node:url';
+// 20260903-陈伟华-改名为 .mts 的原因：vite 4.5 启动 dev 时会先用 esbuild 把配置编译为 CJS
+//   再用 require() 加载。@vitejs/plugin-vue-jsx@5.x 与 @unocss/vite 是 ESM-only 包，
+//   没有 CJS 导出，esbuild 在 externalize-deps 阶段报
+//   "ESM file cannot be loaded by require" 直接退出。把 vite.config 改为 .mts 后
+//   Vite 走原生 ESM loader，绕开 esbuild 的 CJS 包装，错误消失；构建产物构建逻辑零变化。
+import path from 'node:path';
 import { defineConfig, loadEnv } from 'vite';
 import { setupVitePlugins } from './build/plugins';
 import { createViteProxy, createDesignProxy, getBuildTime } from './build/config';
-import path from 'node:path';
+
+// 20260903-陈伟华-ESM 模式下没有 __dirname / __filename，
+//   从 import.meta.url 还原当前文件目录，保持下方 fcUtilsAlias 与运行时一致。
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // pnpm 传递依赖：@form-create/utils lib/ 子路径没有 exports 字段，Vite 无法解析
 const fcUtilsLib = path.resolve(__dirname, 'node_modules/@form-create/utils/lib');
