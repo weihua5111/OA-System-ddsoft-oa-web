@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 数据中心面板组件
  * j前端参考: 旧tr/src/views/disz/EchartsPage.vue 及各子组件
@@ -18,6 +17,7 @@ import {
 } from 'naive-ui';
 ;
 import * as echarts from 'echarts';
+import { getLocale } from '@/utils/format';
 
 interface Props {
   /** 是否显示加载状态 */

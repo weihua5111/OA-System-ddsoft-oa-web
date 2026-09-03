@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 客户营销页面
  * @author chenweihua
@@ -37,6 +36,7 @@ import {
   NTabPane
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'CrmMarketing' });
 

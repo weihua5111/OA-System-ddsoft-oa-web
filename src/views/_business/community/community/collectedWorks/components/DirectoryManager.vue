@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 作品目录管理组件
  * 支持章节的增删改、排序、拖拽
@@ -12,6 +11,7 @@ import {
   fetchWorkChapterDelete
 } from '@/service/api/community';
 import type { CommunityCollectedWorkChapter, CommunityCollectedWorkChapterCreateDTO } from '@/service/api/community/types';
+import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'DirectoryManager' });
 

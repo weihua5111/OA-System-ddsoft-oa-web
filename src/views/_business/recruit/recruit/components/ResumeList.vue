@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 简历列表组件
  * @author chenweihua
@@ -13,6 +12,7 @@ import { NCard, NSpace, NButton, NTag, NDataTable, NEmpty, NPagination, NPopconf
 import type { DataTableColumns } from 'naive-ui';
 import { useI18n } from 'vue-i18n';
 import { SvgIcon } from '@/components/common';
+import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'ResumeList' });
 

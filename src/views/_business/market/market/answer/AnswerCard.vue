@@ -78,7 +78,6 @@
 </template>
 
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 import { ref } from 'vue';
 import { useMessage } from 'naive-ui';
 import {
@@ -88,6 +87,7 @@ import {
   CheckmarkCircleOutline,
   FlagOutline
 } from '@vicons/ionicons5';;;
+import { getLocale } from '@/utils/format';
 
 interface Answer {
   id: string | number;

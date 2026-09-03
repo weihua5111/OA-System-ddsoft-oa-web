@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * CPU监控页面 - CPU Monitoring
  *
@@ -48,6 +47,7 @@ import {
   fetchCpuHealth,
   fetchCpuConfig
 } from '@/service/api/workflow/workflow-monitor';
+import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'WorkflowCpuMonitor' });
 

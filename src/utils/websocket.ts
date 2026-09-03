@@ -1,8 +1,8 @@
-import { getLocale } from '@/utils/format';
 import { useWebSocket } from '@vueuse/core';
 import useNoticeStore from '@/store/modules/notice';
 import { localStg } from './storage';
 import { router } from '@/router';
+import { getLocale } from '@/utils/format';
 
 const IM_SOCKET_DEBUG = import.meta.env.DEV && localStorage.getItem('imSocketDebug') === '1';
 

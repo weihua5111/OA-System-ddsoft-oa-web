@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 付款管理标签页
  * 功能：项目付款管理页面，包含付款统计、付款计划、付款记录
@@ -26,6 +25,7 @@ import {
   RefreshOutline,
   WalletOutline
 } from '@vicons/ionicons5';
+import { getLocale } from '@/utils/format';
 
 // Mock数据
 import { payableList } from '../mock';

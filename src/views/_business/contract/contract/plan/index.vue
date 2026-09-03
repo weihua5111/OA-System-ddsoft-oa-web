@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 合同计划管理页面
  *
@@ -25,6 +24,7 @@ import {
   useMessage,
   NTabsPaneBar
 } from 'naive-ui';
+import { getLocale } from '@/utils/format';
 ;
 import { PlanList, ReminderSettings, FollowupRecord } from './components';
 import type { ContractDetail, PaymentPlanItem, PaymentRecord } from '../types';

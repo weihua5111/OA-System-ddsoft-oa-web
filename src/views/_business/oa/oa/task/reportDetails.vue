@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 汇报详情页面组件
  * @author chenweihua
@@ -24,6 +23,7 @@ import {
   TimeOutline,
   ArrowBackOutline
 } from '@vicons/ionicons5';;;
+import { getLocale } from '@/utils/format';
 import {
   fetchTaskReportList,
   type TaskReport,

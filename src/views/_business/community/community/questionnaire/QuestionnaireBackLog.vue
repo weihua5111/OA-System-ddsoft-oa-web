@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 问卷待填提醒列表
  * FlowEngine 社区问卷模块
@@ -23,6 +22,7 @@ import {
   fetchQuestionnaireBackLog,
   markAsRead
 } from '@/service/api/community';
+import { getLocale } from '@/utils/format';
 
 /** 问卷待填提醒项 */
 interface QuestionnaireBackLogItem {

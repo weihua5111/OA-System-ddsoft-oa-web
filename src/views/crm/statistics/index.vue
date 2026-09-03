@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * CRM数据分析页面
  * @author chenweihua
@@ -158,6 +157,7 @@ const formatRevenue = (value: number) => {
 
 // 导入h
 import { h } from 'vue';
+import { getLocale } from '@/utils/format';
 </script>
 
 <template>

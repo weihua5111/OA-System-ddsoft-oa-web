@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 服务咨询组件 - ServiceConsult.vue
  * @author chenweihua
@@ -22,6 +21,7 @@ import {
   fetchServiceConsults,
   submitServiceConsult
 } from '@/service/api/modules/service';
+import { getLocale } from '@/utils/format';
 import type { ServiceConsultDTO } from '../types';
 
 defineOptions({

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 付款记录组件
  *
@@ -118,6 +117,7 @@ const tableColumns = computed(() => {
 });
 
 import { computed } from 'vue';
+import { getLocale } from '@/utils/format';
 </script>
 
 <template>

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 服务工单组件 - ServiceWorkOrders.vue
  * @author chenweihua
@@ -29,6 +28,7 @@ import {
   fetchServiceWorkOrders,
   createServiceWorkOrder
 } from '@/service/api/modules/service';
+import { getLocale } from '@/utils/format';
 import type { ServiceWorkOrderDTO } from '../types';
 
 defineOptions({

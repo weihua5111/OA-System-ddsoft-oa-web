@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 工时管理标签页
  * 功能：项目工时管理页面，包含工时统计排行榜、工时占比分析、工时日报/周报
@@ -30,6 +29,7 @@ import {
   CashOutline,
   TrophyOutline
 } from '@vicons/ionicons5';
+import { getLocale } from '@/utils/format';
 
 // Mock数据
 import { workhourStats, workhourPieData, workhourList } from '../mock';

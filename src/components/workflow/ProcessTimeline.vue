@@ -8,7 +8,6 @@
  * 4. 支持加载更多
  */
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 import { ref, computed, watch, onMounted } from 'vue';
 import {
   NCard,
@@ -25,6 +24,7 @@ import {
 } from 'naive-ui';
 import type { TimelineItem, TimelineItemType, TimelineStatus } from '@/service/api/workflow/types';
 import { fetchProcessTimeline } from '@/service/api/workflow';
+import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'ProcessTimeline' });
 

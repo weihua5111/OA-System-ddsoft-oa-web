@@ -6,10 +6,10 @@
  * - 记录最近访问任务（个人工作台「最近访问」数据源）；
  * - 维护变更版本号：任何视图写入数据后 bump()，其余视图 watch 后自动刷新（多视图同源）。
  */
-import { getLocale } from '@/utils/format';
 import { ref } from 'vue';
 import { defineStore } from 'pinia';
 import type { TaskQuery, Task } from '@/types/api/collab-task';
+import { getLocale } from '@/utils/format';
 
 export const useCollabTaskStore = defineStore('collab-task', () => {
   /** 当前查询条件（列表/看板/甘特等视图共享） */

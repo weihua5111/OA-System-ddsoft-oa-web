@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 流程发起页面 (ProcessOneStart6)
  * 完整流程发起功能：分类选择、流程选择、表单填写、草稿保存
@@ -39,6 +38,7 @@ import {
   fetchProcStepList
 } from '@/service/api/workflow';
 import type { FlowDefinition, FlowCategory } from '@/service/api/workflow/types';
+import { getLocale } from '@/utils/format';
 
 const props = defineProps<{
   processKey?: string;

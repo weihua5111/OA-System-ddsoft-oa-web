@@ -5,7 +5,6 @@
  * @author chenweihua
  */
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 import { ref, reactive, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
@@ -29,6 +28,7 @@ import type {
   CommunityQuestionnaireQuestion,
   CommunityQuestionnaireAnswerDTO
 } from '@/service/api/community/types';
+import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'CommunityQuestionnaireFillPage' });
 

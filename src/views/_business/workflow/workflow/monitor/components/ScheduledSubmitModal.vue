@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 定时提交管理组件
  * @description 管理流程实例的定时提交任务
@@ -313,6 +312,7 @@ function handleTimeChange(value: number | null) {
 
 /** 监听显示状态变化 */
 import { watch } from 'vue';
+import { getLocale } from '@/utils/format';
 watch(() => props.visible, (val) => {
   if (val) {
     loadTaskList();

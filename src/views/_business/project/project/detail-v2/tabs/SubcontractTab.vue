@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 分包管理标签页
  * 功能：项目分包管理页面，包含统计卡片、分包合同列表、分包结算、分包奖罚、产值汇报
@@ -32,6 +31,7 @@ import {
   AddOutline,
   EyeOutline
 } from '@vicons/ionicons5';
+import { getLocale } from '@/utils/format';
 
 // Mock数据
 import { subcontractList } from '../mock';

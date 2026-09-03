@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 指标表格组件 - MetricTable
  *
@@ -31,6 +30,7 @@ import {
   CloseCircleOutline
 } from '@vicons/ionicons5';;;
 import type { SystemMetrics, AlertThreshold } from '@/service/api/system-compare';
+import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'MetricTable' });
 

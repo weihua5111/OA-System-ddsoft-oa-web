@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 手机端投票预览组件
  * @author chenweihua
@@ -76,6 +75,7 @@ function getStatusTag(state: string | number) {
 
 // 监听 visible 变化
 import { watch } from 'vue';
+import { getLocale } from '@/utils/format';
 watch(() => props.visible, (val) => {
   if (val) {
     loadData();

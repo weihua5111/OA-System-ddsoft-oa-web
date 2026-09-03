@@ -12,8 +12,8 @@
  * @module performance/performance-monitor
  */
 
-import { getLocale } from '@/utils/format';
 import type { AxiosRequestConfig } from 'axios';
+import { getLocale } from '@/utils/format';
 
 // ============= 类型定义 =============
 

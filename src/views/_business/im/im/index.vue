@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * FlowEngine IM 主容器组件 - 100% 对齐j前端布局
  * j前端: im.vue + leftSider.vue + content.vue + rightSider.vue + userInfo2.vue
@@ -27,6 +26,7 @@ import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import { connect, disconnect, addConnectionListener, removeConnectionListener } from './composables/useImWebSocket';
 import { fetchUserSelectorList, fetchSetUserFavcate } from './api';
 import { request } from '@/service/request';
+import { getLocale } from '@/utils/format';
 import { isOk, extractList } from '@/utils/response';
 import MessageArea from './components/MessageArea.vue';
 import SendBox from './components/SendBox.vue';

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 服务事项中心 - Service Center（合并版）
  *
@@ -28,6 +27,7 @@ import { getLocale } from '@/utils/format';
  */
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { Icon } from '@iconify/vue';
+import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'ServiceCenter' });
 

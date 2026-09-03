@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 数据报表页面
  * @author chenweihua
@@ -38,6 +37,7 @@ import {
   type IndicatorReport,
   type WarningHistory
 } from '@/service/api/onlineform/indicator';
+import { getLocale } from '@/utils/format';
 import { $t } from '@/locales';
 
 defineOptions({

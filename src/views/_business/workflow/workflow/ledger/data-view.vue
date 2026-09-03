@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 台账数据查看页面
  * 对应j前端 LedgerDataView.vue
@@ -18,6 +17,7 @@ import {
   useMessage,
   type DataTableColumns
 } from 'naive-ui';
+import { getLocale } from '@/utils/format';
 import { $t } from '@/locales';
 import { fetchLedgerData, fetchLedgerConfig, fetchExportLedger } from '@/service/api/workflow';
 import type { LedgerConfig, LedgerDataResp } from '@/service/api/workflow/types';

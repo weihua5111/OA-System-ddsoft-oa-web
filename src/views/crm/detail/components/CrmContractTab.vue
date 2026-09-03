@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * CRM客户详情页 - 关联合同Tab组件
  *
@@ -455,6 +454,7 @@ defineExpose({
 <script lang="ts">
 // 补充CashOutline图标导入（如果NaiveUI内置图标没有）
 import { CashOutline } from '@vicons/ionicons5';
+import { getLocale } from '@/utils/format';
 export default {
   components: { CashOutline }
 };

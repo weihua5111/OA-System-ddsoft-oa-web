@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 任务详情页（§6.6.4 / §6.6.5⑥ 标签页式布局 + 固定快捷操作栏）
  * 标签页：基础信息 / 子任务 / 检查事项 / 工时成本 / 附件文档 / 评论协作 / 操作日志 / 关联关系
@@ -10,6 +9,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { fetchTaskDetail, fetchCheckItems, fetchTaskLogs, fetchWorklogs, fetchCosts, fetchRelations, fetchComments, addComment, fetchViewTree, updateCheckItem, updateTaskProgress } from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';
 import type { Task, CheckItem, TaskLog, Worklog, CostItem, TaskRelation, TaskComment } from '@/types/api/collab-task';
+import { getLocale } from '@/utils/format';
 import TaskStatusTag from '@/views/collab-task/components/TaskStatusTag.vue';
 import TaskPriorityTag from '@/views/collab-task/components/TaskPriorityTag.vue';
 import CommentList from '@/views/collab-task/components/CommentList.vue';

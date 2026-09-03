@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 客户订单页面
  * @author chenweihua
@@ -31,6 +30,7 @@ import {
   useDialog
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import { getLocale } from '@/utils/format';
 import OrderForm from '../components/OrderForm.vue';
 
 /* ================ Types ================ */

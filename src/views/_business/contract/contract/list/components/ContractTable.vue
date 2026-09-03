@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 合同表格组件
  *
@@ -18,6 +17,7 @@ import {
   NPopover
 } from 'naive-ui';
 import type { DataTableColumns, RowKey } from 'naive-ui';
+import { getLocale } from '@/utils/format';
 ;
 import type { ContractDetail, ContractType, PaymentType } from '../../types';
 

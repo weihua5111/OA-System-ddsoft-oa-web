@@ -1,5 +1,4 @@
 ﻿<script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * Druid监控组件 - System Monitor (Druid)
  *
@@ -33,6 +32,7 @@ import {
   TrashOutline,
   TimerOutline
 } from '@vicons/ionicons5';;;
+import { getLocale } from '@/utils/format';
 import ConnectionPoolChart from './ConnectionPoolChart.vue';
 import MemoryChart from './MemoryChart.vue';
 import ThreadChart from './ThreadChart.vue';

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 跟进详情抽屉组件 - 原样复制自跟进记录页面
  */
@@ -11,6 +10,7 @@ import {
   NTag,
   NDivider
 } from 'naive-ui';
+import { getLocale } from '@/utils/format';
 
 const props = defineProps<{
   visible: boolean;

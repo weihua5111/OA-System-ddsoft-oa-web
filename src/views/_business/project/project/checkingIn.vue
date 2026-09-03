@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 打卡签到视图
  * j前端参考: checkingIn.vue
@@ -13,6 +12,7 @@ import { NCard, NButton, NIcon, NTag, NSteps, NStep, useMessage } from 'naive-ui
 ;
 import { fetchCheckInList, addCheckIn } from '@/service/api/project';
 import type { CheckInRecord } from '@/types/api/project';
+import { getLocale } from '@/utils/format';
 
 const message = useMessage();
 const currentTime = ref(new Date());

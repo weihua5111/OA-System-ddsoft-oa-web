@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 费用管理标签页
  * 功能：项目费用管理页面，包含费用统计、费用分类饼图、费用列表
@@ -26,6 +25,7 @@ import {
   RefreshOutline,
   DocumentTextOutline
 } from '@vicons/ionicons5';
+import { getLocale } from '@/utils/format';
 
 // Mock数据
 import { expenseList } from '../mock';

@@ -3,7 +3,6 @@
  * 提供模板、图片、图标等资源的分类浏览
  */
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 import { computed, onMounted, ref } from 'vue';
 import {
   NAvatar,
@@ -22,6 +21,7 @@ import {
   NTabPane,
   useMessage
 } from 'naive-ui';
+import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'ResourceLibrary' });
 

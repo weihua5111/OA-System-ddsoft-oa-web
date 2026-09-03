@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 合同签订执行中管理Tab组件
  *
@@ -47,6 +46,7 @@ import {
   useDialog
 } from 'naive-ui';
 import type { DataTableColumns, SelectOption, FormItemRule } from 'naive-ui';
+import { getLocale } from '@/utils/format';
 ;
 
 // ==================== 类型定义 ====================

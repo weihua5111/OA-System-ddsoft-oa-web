@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 审批表单打印组件 - StepFormPrint
  *
@@ -58,6 +57,7 @@ import type {
   FlowAttachment,
   HeadField,
 } from '@/service/api/workflow/types';
+import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'StepFormPrint' });
 

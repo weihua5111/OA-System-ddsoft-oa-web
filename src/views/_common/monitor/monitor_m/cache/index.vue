@@ -1,9 +1,9 @@
 ﻿<script setup lang="ts">
-import { getLocale } from '@/utils/format';
 import { nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { useLoading } from '@sa/hooks';
 import { fetchGetMonitorCacheInfo } from '@/service/api/monitor/cache';
 import { useEcharts } from '@/hooks/common/echarts';
+import { getLocale } from '@/utils/format';
 
 const { loading, startLoading, endLoading } = useLoading();
 const cacheInfo = ref<Api.Monitor.CacheInfo>();

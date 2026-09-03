@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 天气面板组件
  * 实时天气展示
@@ -28,6 +27,7 @@ import {
 } from '@vicons/ionicons5';;;
 import PanelContainer from '../../components/PanelContainer.vue';
 import type { WeatherInfo } from '@/types/api/portal-panel-enhanced';
+import { getLocale } from '@/utils/format';
 
 // ========== Props & Emits ==========
 

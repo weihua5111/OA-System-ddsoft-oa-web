@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 效率评价展示组件
  */
 import { computed } from 'vue';
 import { NSpace, NText, NRate, NTag } from 'naive-ui';
+import { getLocale } from '@/utils/format';
 
 interface EfficiencyData {
   score?: number;

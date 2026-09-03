@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 提醒面板组件
  * @author chenweihua
  */
 import { ref } from 'vue';
+import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'ReminderPanel' });
 

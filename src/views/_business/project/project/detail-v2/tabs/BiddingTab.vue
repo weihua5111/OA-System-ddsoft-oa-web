@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 投标管理标签页
  * 功能：投标保证金管理页面
@@ -30,6 +29,7 @@ import {
   CheckmarkCircleOutline,
   TimeOutline
 } from '@vicons/ionicons5';
+import { getLocale } from '@/utils/format';
 
 // Mock数据
 import { biddingList, biddingStats } from '../mock';

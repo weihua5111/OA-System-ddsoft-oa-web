@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 售后管理标签页
  * 功能：项目售后管理页面，包含售后统计、饼图分析、工单列表
@@ -32,6 +31,7 @@ import {
   CheckmarkCircleOutline,
   BuildOutline
 } from '@vicons/ionicons5';
+import { getLocale } from '@/utils/format';
 
 // Mock数据
 import { aftersaleStats, aftersalePieData, aftersaleList } from '../mock';

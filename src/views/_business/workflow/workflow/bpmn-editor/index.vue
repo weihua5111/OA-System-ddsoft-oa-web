@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * BpmnEditorPage - BPMN编辑器页面（新版编辑器）
  * 对应j前端 editProcessBpmnjs 方法
@@ -28,6 +27,7 @@ import {
 } from 'naive-ui';
 import Icon from '@/components/common/Icon.vue';
 import BpmnEditor from '@/components/workflow/BpmnEditor.vue';
+import { getLocale } from '@/utils/format';
 import { $t } from '@/locales';
 import {
   fetchModelDetail,

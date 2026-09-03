@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 合同收付款Tab组件
  *
@@ -32,6 +31,7 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns, FormRules, SelectOption } from 'naive-ui';
+import { getLocale } from '@/utils/format';
 ;
 import type { PaymentPlanItem, PaymentRecord, ContractDetail } from '../../types';
 import {

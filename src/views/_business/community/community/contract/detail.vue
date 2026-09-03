@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 合同详情页面
  * @author chenweihua
@@ -48,6 +47,7 @@ import {
   fetchContractSubmit,
   type CommunityContract
 } from '@/service/api/community';
+import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'CommunityContractDetail' });
 

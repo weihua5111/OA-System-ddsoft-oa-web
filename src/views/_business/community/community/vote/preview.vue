@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 投票预览页面
  * @author chenweihua
@@ -7,6 +6,7 @@ import { getLocale } from '@/utils/format';
 import { ref, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import type { CommunityVoteStatistics } from '@/service/api/community/types';
+import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'CommunityVotePreview' });
 

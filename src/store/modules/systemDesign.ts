@@ -3,7 +3,6 @@
  * 旧jees-系统 IM 模块状态管理（从 Vuex 迁移到 Pinia）
  * @author chenweihua
  */
-import { getLocale } from '@/utils/format';
 import { defineStore } from 'pinia';
 import {
   getMsgList,
@@ -31,6 +30,7 @@ import { getUserSelectorTree, getUserSelectorList } from '@/service/api/systemDe
 import { getImAppList as fetchImAppList, getImMsgSettingByUserId, getImTopLeftCornerCustomByUserId } from '@/service/api/im-app';
 import { fetchGetUserList } from '@/service/api/system';
 import { request } from '@/service/request';
+import { getLocale } from '@/utils/format';
 import { fetchChatHistoryCompat } from '@/views/_business/im/im/api';
 import { extractList, extractTotal, isOk } from '@/utils/response';
 

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 合同列表管理页面
  *
@@ -31,6 +30,7 @@ import {
   NDataTable
 } from 'naive-ui';
 import type { RowKey, DataTableColumns } from 'naive-ui';
+import { getLocale } from '@/utils/format';
 ;
 import { SearchFilters, ContractTable, BatchActions } from './components';
 import type { ContractDetail, ContractQuery, ContractStatusItem } from '../types';

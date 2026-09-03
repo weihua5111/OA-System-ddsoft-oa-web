@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 添加工资弹窗
  * FlowEngine 人事管理模块
@@ -22,6 +21,7 @@ import {
   useMessage
 } from 'naive-ui';
 import type { EmployeePO } from '@/types/api/personnel';
+import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'AddWageModal' });
 

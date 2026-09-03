@@ -4,7 +4,6 @@
  * 展示合同关联的任务列表，支持新建、编辑、评论和甘特图视图
  */
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 import { ref, computed, h } from 'vue';
 import {
   NCard,
@@ -33,6 +32,7 @@ import {
   NPagination
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import { getLocale } from '@/utils/format';
 ;
 import type {
   TaskItem,

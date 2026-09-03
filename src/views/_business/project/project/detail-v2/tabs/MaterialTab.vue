@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 材料/库存管理标签页
  * 功能：材料库存管理页面，包含库存统计、分类树、库存列表等
@@ -34,6 +33,7 @@ import {
   SearchOutline,
   FilterOutline
 } from '@vicons/ionicons5';
+import { getLocale } from '@/utils/format';
 
 // Mock数据
 import { materialStats, inventoryList, materialCategoryTree, productList } from '../mock';

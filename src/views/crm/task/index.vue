@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * CRM客户任务页面
  * @author chenweihua
@@ -31,6 +30,7 @@ import {
   type DataTableColumns,
   type PaginationProps
 } from 'naive-ui';
+import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'CrmTask' });
 

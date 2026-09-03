@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * AttachmentManager - 流程附件管理组件
  *
@@ -39,6 +38,7 @@ import {
   type UploadFileInfo,
   type UploadCustomRequestOptions
 } from 'naive-ui';
+import { getLocale } from '@/utils/format';
 import { $t } from '@/locales';
 // 20260729-对齐 doc/FILE_UPLOAD_GUIDE.md：上传到 /flowengine/file/upload 后，再调 addattach 写流程实例附件表
 import { fetchUploadAttachment, fetchDeleteAttachment } from '@/service/api/workflow';

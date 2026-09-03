@@ -146,7 +146,6 @@
 </template>
 
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 import { ref, computed, nextTick, onMounted } from 'vue';
 import {
   NInput, NIcon, NAvatar, NBadge, NEmpty, NButton, NTooltip,
@@ -158,6 +157,7 @@ import {
   HappyOutline
 } from '@vicons/ionicons5';;;
 import { fetchPcImConfig } from '@/service/api/market';
+import { getLocale } from '@/utils/format';
 
 interface Message {
   id: string;

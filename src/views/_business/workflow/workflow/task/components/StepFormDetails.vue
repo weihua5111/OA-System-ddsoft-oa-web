@@ -5,7 +5,6 @@
  * @author 2026-06-08
  */
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 import { ref, computed, watch } from 'vue';
 import {
   NModal,
@@ -27,6 +26,7 @@ import DynamicRenderer from '@/views/_business/form-designer/form-designer/compo
 import '../../styles/flow-module.scss';
 // 2026-06-08 从j前端tr迁移：引入API
 import { fetchOpinionList, fetchGetFlowLogList } from '@/service/api/workflow';
+import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'StepFormDetails' });
 

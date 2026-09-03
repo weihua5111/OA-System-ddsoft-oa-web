@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 合同签订前管理Tab组件
  *
@@ -56,6 +55,7 @@ import {
   NCard as NModalCard
 } from 'naive-ui';
 import type { DataTableColumns, SelectOption, FormItemRule } from 'naive-ui';
+import { getLocale } from '@/utils/format';
 ;
 
 // ==================== 类型定义 ====================

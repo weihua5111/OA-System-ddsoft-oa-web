@@ -1,5 +1,4 @@
 ﻿<script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * RelatedDataManager - 关联数据管理组件
  *
@@ -36,6 +35,7 @@ import {
   useMessage,
   type DataTableColumns
 } from 'naive-ui';
+import { getLocale } from '@/utils/format';
 import { $t } from '@/locales';
 import type { FlowRelatedData } from '@/service/api/workflow/types';
 

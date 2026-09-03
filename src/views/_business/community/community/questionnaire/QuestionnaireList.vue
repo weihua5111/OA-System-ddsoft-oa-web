@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 问卷列表管理页面
  * FlowEngine 社区问卷模块
@@ -29,6 +28,7 @@ import {
   closeQuestionnaire
 } from '@/service/api/community';
 import type { CommunityQuestionnaire } from '@/service/api/community/types';
+import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'CommunityQuestionnaireList' });
 

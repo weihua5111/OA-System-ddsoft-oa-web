@@ -255,7 +255,6 @@
 </template>
 
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
@@ -270,6 +269,7 @@ import {
   fetchCollegeMyLearning,
   fetchCollegeUpdateProgress
 } from '@/service/api/market';
+import { getLocale } from '@/utils/format';
 
 const route = useRoute();
 const router = useRouter();

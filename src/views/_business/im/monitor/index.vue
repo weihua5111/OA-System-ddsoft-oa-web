@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * FlowEngine IM 监控页面
  * 完整实现：IM 实时通信监控、连接状态、消息统计
@@ -7,6 +6,7 @@ import { getLocale } from '@/utils/format';
  */
 import { ref, onMounted, onUnmounted } from 'vue';
 import { NCard, NStatistic, NTag, NButton, NTable } from 'naive-ui';
+import { getLocale } from '@/utils/format';
 import { getConnectionStats } from '../im/composables/useImWebSocket';
 
 interface Props {

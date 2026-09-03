@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 指标图表组件1 - 单值指标卡片
  * @author chenweihua
@@ -9,6 +8,7 @@ import { computed, ref, onMounted, onUnmounted, watch } from 'vue';
 import { NCard, NNumberAnimation, NTag, NSpace, NText, NIcon } from 'naive-ui';
 ;
 import type { OneFieldData } from '@/service/api/onlineform/indicator';
+import { getLocale } from '@/utils/format';
 
 interface Props {
   /** 单值数据 */

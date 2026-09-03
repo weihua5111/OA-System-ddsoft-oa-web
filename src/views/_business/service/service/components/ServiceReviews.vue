@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 服务评价组件 - ServiceReviews.vue
  * @author chenweihua
@@ -27,6 +26,7 @@ import {
   fetchServiceReviews,
   submitServiceReview
 } from '@/service/api/modules/service';
+import { getLocale } from '@/utils/format';
 import type { ServiceReviewDTO } from '../types';
 
 defineOptions({

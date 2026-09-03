@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 项目日历视图组件
  * 源文件: 旧tr/src/views/project/calendar.vue
@@ -15,6 +14,7 @@ import {
   NCard, NCalendar, NTag, NList, NListItem, NAvatar, NEmpty, 
   useMessage, NIcon, NButton
 } from 'naive-ui';
+import { getLocale } from '@/utils/format';
 ;
 
 const router = useRouter();

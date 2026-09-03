@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * Contract Post-Fulfill Management Tab Component
  *
@@ -45,6 +44,7 @@ import {
   NDivider
 } from 'naive-ui';
 import type { DataTableColumns, SelectOption } from 'naive-ui';
+import { getLocale } from '@/utils/format';
 ;
 
 // ==================== Type Definitions ====================

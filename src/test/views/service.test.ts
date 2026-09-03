@@ -4,7 +4,6 @@
  *
  * @author chenweihua
  */
-import { getLocale } from '@/utils/format';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { mount, flushPromises } from '@vue/test-utils';
 import { createRouter, createWebHistory } from 'vue-router';
@@ -147,6 +146,7 @@ import {
 } from '@/service/api/service';
 
 import type { Component } from 'vue';
+import { getLocale } from '@/utils/format';
 
 // ==================== 类型定义 ====================
 interface ServiceItem {

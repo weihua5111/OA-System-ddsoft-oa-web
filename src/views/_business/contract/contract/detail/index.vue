@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 合同详情页面
  *
@@ -122,6 +121,7 @@ const PAYMENT_TYPE_MAP: Record<PaymentType, { label: string; color: string }> = 
 // ==================== 组件导入 ====================
 
 import { h } from 'vue';
+import { getLocale } from '@/utils/format';
 import {
   BasicInfo,
   PaymentTab,

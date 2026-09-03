@@ -217,7 +217,6 @@
 </template>
 
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 import { ref, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '@/store/modules/auth';
@@ -235,6 +234,7 @@ import {
   StarOutline,
   FlagOutline
 } from '@vicons/ionicons5';;;
+import { getLocale } from '@/utils/format';
 import AnswerCard from './AnswerCard.vue';
 import AnswerForm from './components/AnswerForm.vue';
 import ExpertList from './ExpertList.vue';

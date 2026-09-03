@@ -4,10 +4,10 @@
  * @author chenweihua
  */
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 import { ref, computed, onMounted } from 'vue';
 import { NIcon } from 'naive-ui';
 import type { CommunityWeiboComment } from '@/service/api/community/types';
+import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'CommentList' });
 

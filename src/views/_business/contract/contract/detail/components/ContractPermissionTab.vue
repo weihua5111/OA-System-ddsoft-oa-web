@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * Contract Permission Tab Component
  *
@@ -42,6 +41,7 @@ import {
   NStatistic
 } from 'naive-ui';
 import type { DataTableColumns, SelectOption, FormItemRule } from 'naive-ui';
+import { getLocale } from '@/utils/format';
 ;
 
 // ==================== Type Definitions ====================

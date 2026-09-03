@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 排行榜面板组件
  * 排名榜单
@@ -22,6 +21,7 @@ import { NIcon, NAvatar, NTag, NSpin, NEmpty } from 'naive-ui';
 ;
 import PanelContainer from '../../components/PanelContainer.vue';
 import type { RankingItem, RankingResponse } from '@/types/api/portal-panel-enhanced';
+import { getLocale } from '@/utils/format';
 
 // ========== Props & Emits ==========
 

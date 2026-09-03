@@ -3,7 +3,6 @@
  * @description 流程列表展示组件，支持筛选、分页、排序
  */
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 import { ref, computed, onMounted, watch } from 'vue';
 import {
   NCard,
@@ -345,6 +344,7 @@ onMounted(() => {
 // 导入h和VNode
 import { h } from 'vue';
 import type { VNode } from 'vue';
+import { getLocale } from '@/utils/format';
 
 /** 查询参数接口 */
 export interface QueryParams {

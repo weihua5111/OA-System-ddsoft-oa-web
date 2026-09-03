@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 绩效管理标签页
  * 功能：项目绩效管理页面，包含绩效统计、成员排行、分布分析、趋势图、奖惩记录
@@ -32,6 +31,7 @@ import {
   GiftOutline,
   CloseCircleOutline
 } from '@vicons/ionicons5';
+import { getLocale } from '@/utils/format';
 
 const message = useMessage();
 

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 订单表单组件（可复用）
  * @author chenweihua
@@ -25,6 +24,7 @@ import {
   NSpace,
   useMessage
 } from 'naive-ui';
+import { getLocale } from '@/utils/format';
 
 // 订单表单数据类型
 export interface OrderFormData {

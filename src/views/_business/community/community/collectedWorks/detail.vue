@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 文集/作品集详情页面
  * @author chenweihua
@@ -11,6 +10,7 @@ import {
   fetchWorkChapterDetail
 } from '@/service/api/community';
 import type { CommunityCollectedWork, CommunityCollectedWorkChapter } from '@/service/api/community/types';
+import { getLocale } from '@/utils/format';
 import DirectoryManager from './components/DirectoryManager.vue';
 import FavoriteButton from './components/FavoriteButton.vue';
 import RatingDisplay from './components/RatingDisplay.vue';

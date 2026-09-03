@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 堆内存监控页面 - Heap Memory Monitoring
  *
@@ -46,6 +45,7 @@ import {
   fetchHeapReport,
   fetchHeapHistory
 } from '@/service/api/workflow/workflow-monitor';
+import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'WorkflowHeapMonitor' });
 

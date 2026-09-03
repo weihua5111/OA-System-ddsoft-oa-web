@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 合同发票管理Tab组件
  *
@@ -37,6 +36,7 @@ import {
 import type { DataTableColumns } from 'naive-ui';
 ;
 import { useI18n } from 'vue-i18n';
+import { getLocale } from '@/utils/format';
 
 // ============ 类型定义 ============
 

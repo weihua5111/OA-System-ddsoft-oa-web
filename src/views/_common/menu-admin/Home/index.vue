@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 菜单管理主页
 
@@ -26,6 +25,7 @@ import AddChild from '../components/addChild.vue';
 import NodeTable from '../components/nodeTable.vue';
 import { fetchGetMenuTypeList, fetchDeleteMenuType, fetchCopyMenuType, fetchSetDefaultMenuType } from '@/service/api/system/menu-admin';
 import type { MenuType } from '@/service/api/system/menu-admin';
+import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'MenuAdminHome' });
 

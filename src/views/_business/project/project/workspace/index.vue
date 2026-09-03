@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 项目工作台 - 工作台首页
  * 源文件: 旧tr/src/views/project/workspace/index.vue
@@ -282,6 +281,7 @@ async function loadNoticeList() {
 
 /** 导入h函数用于渲染 */
 import { h } from 'vue';
+import { getLocale } from '@/utils/format';
 
 onMounted(async () => {
   // 初始化工作台数据

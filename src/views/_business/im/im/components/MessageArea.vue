@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * FlowEngine IM 消息区域组件
  * 完整实现：消息展示、已读回执、发送状态、Rich Content、系统消息类型
@@ -13,6 +12,7 @@ import ImEmpty from './ImEmpty.vue';
 import VideoMessage from './VideoMessage.vue';
 import VoiceMessage from './VoiceMessage.vue';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
+import { getLocale } from '@/utils/format';
 import { getDefaultAvatarBySex, normalizeSexValue } from '@/utils/avatar';
 import '../styles/im-module.scss';
 

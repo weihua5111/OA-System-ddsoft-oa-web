@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 问卷列表页面
  * @author chenweihua
@@ -9,6 +8,7 @@ import { NIcon } from 'naive-ui';
 import { useRouter } from 'vue-router';
 import type { CommunityQuestionnaire } from '@/service/api/community/types';
 import PullRefresh from '@/components/common/PullRefresh.vue';
+import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'CommunityQuestionnaireIndex' });
 

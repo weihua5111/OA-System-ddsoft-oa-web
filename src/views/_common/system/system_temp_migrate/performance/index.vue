@@ -1,5 +1,4 @@
 ﻿<script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 性能监控主页 - Performance Monitor
  *
@@ -35,6 +34,7 @@ import {
   RefreshOutline,
   AnalyticsOutline
 } from '@vicons/ionicons5';;;
+import { getLocale } from '@/utils/format';
 import SystemMonitor from './components/SystemMonitor.vue';
 import ActuatorMonitor from './components/ActuatorMonitor.vue';
 import SystemCompare from './components/SystemCompare.vue';

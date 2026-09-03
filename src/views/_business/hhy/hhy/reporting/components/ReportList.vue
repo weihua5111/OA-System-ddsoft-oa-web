@@ -16,7 +16,6 @@
 </template>
 
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 import { ref, reactive, onMounted, h, computed } from 'vue';
 import {
   NDataTable, NButton, NTag, NSpace, NIcon, NPopconfirm,
@@ -24,6 +23,7 @@ import {
 } from 'naive-ui';
 ;
 import { useMessage } from 'naive-ui';
+import { getLocale } from '@/utils/format';
 
 interface ReportItem {
   ureportId: string | number;

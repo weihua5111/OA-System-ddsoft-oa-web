@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 采购及分包管理标签页
  * 功能：采购管理页面，包含采购合同、分包管理等
@@ -34,6 +33,7 @@ import {
   AddOutline,
   SearchOutline
 } from '@vicons/ionicons5';
+import { getLocale } from '@/utils/format';
 
 // Mock数据
 import { purchaseList, purchaseStats, subcontractList } from '../mock';

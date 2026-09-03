@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 公共附件上传组件
  */
@@ -35,6 +34,7 @@ import type { UploadFile, UploadCustomRequestOptions } from 'naive-ui';
 import { fetchUploadAttachment, fetchDeleteAttachment } from '@/service/api/workflow';
 // 20260729-对齐 doc/FILE_UPLOAD_GUIDE.md：统一鉴权 + 统一上传
 import { getAuthorization } from '@/service/request/shared';
+import { getLocale } from '@/utils/format';
 
 interface AttachmentRecord {
   id: string;

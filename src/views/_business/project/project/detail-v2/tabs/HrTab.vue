@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 人力管理标签页
  * 功能：项目人力资源管理页面，包含统计卡片、工时排行、成本趋势、角色分布
@@ -31,6 +30,7 @@ import {
   BarChartOutline,
   PersonOutline
 } from '@vicons/ionicons5';
+import { getLocale } from '@/utils/format';
 
 const message = useMessage();
 

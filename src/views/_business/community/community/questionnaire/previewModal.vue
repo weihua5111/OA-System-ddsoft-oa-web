@@ -5,7 +5,6 @@
  * @description 参考j前端 previewModal.vue + preview.vue 实现
  */
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 问卷预览弹窗
  * @description 用于预览问卷内容，支持查看问卷统计结果和提交答案
@@ -14,6 +13,7 @@ import { ref, reactive, computed, watch } from 'vue';
 import { NModal, NCard, NButton, NRadioGroup, NRadio, NCheckboxGroup, NCheckbox, NProgress, NSpace, NAvatar, NSpin, NResult } from 'naive-ui';
 import { fetchQuestionnaireDetail, fetchQuestionnaireSubmit, fetchQuestionnaireStatistics } from '@/service/api/community';
 import type { CommunityQuestionnaire, CommunityQuestionnaireSubmitDTO, CommunityQuestionnaireAnswerDTO } from '@/service/api/community/types';
+import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'CommunityQuestionnairePreviewModal' });
 

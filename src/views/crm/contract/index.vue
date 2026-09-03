@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * CRM合同管理页面
  * @author chenweihua
@@ -36,6 +35,7 @@ import {
   useDialog
 } from 'naive-ui';
 import type { DataTableColumns, PaginationProps } from 'naive-ui';
+import { getLocale } from '@/utils/format';
 import {
   fetchContractList,
   fetchContractDetail,

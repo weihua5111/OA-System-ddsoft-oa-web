@@ -8,7 +8,6 @@
  * 4. 支持设置默认签章
  */
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 import { ref, computed, onMounted } from 'vue';
 import {
   NButton,
@@ -45,6 +44,7 @@ import {
   fetchStepStampList,
   fetchDeleteStampUsage
 } from '@/service/api/workflow';
+import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'StampManager' });
 

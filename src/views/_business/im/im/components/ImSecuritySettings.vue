@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * FlowEngine IM 安全设置组件
  * 端到端加密 + 云同步设置界面
@@ -8,6 +7,7 @@ import { getLocale } from '@/utils/format';
 import { ref, computed, onMounted } from 'vue';
 import { NSwitch, NButton, NCard, NSpace, NText, NSpin, NTag, NTooltip } from 'naive-ui';
 import { useImSecurity } from '@/composables/useImSecurity';
+import { getLocale } from '@/utils/format';
 
 const {
   state,

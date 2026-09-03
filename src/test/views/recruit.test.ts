@@ -4,7 +4,6 @@
  *
  * @author chenweihua
  */
-import { getLocale } from '@/utils/format';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { mount, flushPromises } from '@vue/test-utils';
 import { createRouter, createWebHistory } from 'vue-router';
@@ -144,6 +143,7 @@ import {
   type Resume,
   type ResumeQuery
 } from '@/service/api/recruit';
+import { getLocale } from '@/utils/format';
 
 // ==================== 测试数据 ====================
 const mockRecruitList: RecruitPost[] = [

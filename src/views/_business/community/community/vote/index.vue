@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 投票列表页面
  * @author chenweihua
@@ -10,6 +9,7 @@ import { useRouter } from 'vue-router';
 import { fetchVoteList, fetchVoteDelete, fetchVotePublish, fetchVoteEnd } from '@/service/api/community';
 import type { CommunityVote } from '@/service/api/community/types';
 import PullRefresh from '@/components/common/PullRefresh.vue';
+import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'CommunityVoteIndex' });
 

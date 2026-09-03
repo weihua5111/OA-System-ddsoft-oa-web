@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 收款管理标签页
  * 功能：项目收款管理页面，包含收款统计、收款计划、收款记录
@@ -26,6 +25,7 @@ import {
   RefreshOutline,
   ReceiptOutline
 } from '@vicons/ionicons5';
+import { getLocale } from '@/utils/format';
 
 // Mock数据
 import { receivableList } from '../mock';

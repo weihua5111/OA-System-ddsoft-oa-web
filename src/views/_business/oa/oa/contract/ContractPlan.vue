@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 合同计划页面
  * 
@@ -40,6 +39,7 @@ import {
   type Contract,
   type PaymentPlanItem
 } from '@/service/api/oa';
+import { getLocale } from '@/utils/format';
 
 // Props定义
 interface Props {

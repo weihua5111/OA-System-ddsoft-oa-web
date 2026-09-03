@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * Contract Purchase Tab Component
  *
@@ -46,6 +45,7 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns, SelectOption, FormItemRule } from 'naive-ui';
+import { getLocale } from '@/utils/format';
 ;
 
 // ==================== Type Definitions ====================

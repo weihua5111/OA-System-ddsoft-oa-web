@@ -4,7 +4,6 @@
  *
  * @author chenweihua
  */
-import { getLocale } from '@/utils/format';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { mount, flushPromises } from '@vue/test-utils';
 import { createRouter, createWebHistory } from 'vue-router';
@@ -106,6 +105,7 @@ import {
   fetchContractSave,
   fetchContractHomeStats
 } from '@/service/api/contract';
+import { getLocale } from '@/utils/format';
 
 // ==================== 测试数据 ====================
 const mockContractList = {

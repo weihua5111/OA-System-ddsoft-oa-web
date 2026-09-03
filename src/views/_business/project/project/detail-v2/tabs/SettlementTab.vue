@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 结算管理标签页
  * 功能：项目结算管理页面，包含统计卡片、结算汇总、结算列表
@@ -33,6 +32,7 @@ import {
   DownloadOutline,
   AddOutline
 } from '@vicons/ionicons5';
+import { getLocale } from '@/utils/format';
 
 const message = useMessage();
 

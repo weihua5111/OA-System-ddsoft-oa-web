@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 付款计划表单组件
  *
@@ -205,6 +204,7 @@ const columns: DataTableColumns<PaymentPlanItem> = [
 ];
 
 import { h } from 'vue';
+import { getLocale } from '@/utils/format';
 
 /** 总批次 */
 const totalBatches = computed(() => paymentPlanList.value.length);

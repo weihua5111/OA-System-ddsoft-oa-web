@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 工资条视图
  * j前端参考: wages.vue
@@ -17,6 +16,7 @@ function formatNumber(value: number | undefined | null): string {
 }
 ;
 import type { DataTableColumns } from 'naive-ui';
+import { getLocale } from '@/utils/format';
 
 const message = useMessage();
 const loading = ref(false);

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * CRM高级能力页面 - 数据分析高级功能展示
  * @author chenweihua
@@ -27,6 +26,7 @@ import {
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { h } from 'vue';
+import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'CrmAdvanced' });
 

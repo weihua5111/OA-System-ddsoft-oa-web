@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 文章详情页面
  * @author chenweihua
@@ -9,6 +8,7 @@ import { NIcon } from 'naive-ui';
 import { useRoute, useRouter } from 'vue-router';
 import { fetchArticleDetail, fetchArticleLike, fetchArticleComment } from '@/service/api/community';
 import type { CommunityArticle, CommunityComment } from '@/service/api/community/types';
+import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'CommunityArticleDetail' });
 

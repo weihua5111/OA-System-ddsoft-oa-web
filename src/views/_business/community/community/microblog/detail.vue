@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 微博/微播详情页面
  * @author chenweihua
@@ -13,6 +12,7 @@ import {
   fetchWeiboCommentList
 } from '@/service/api/community';
 import type { CommunityWeibo, CommunityWeiboComment } from '@/service/api/community/types';
+import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'CommunityMicroblogDetail' });
 

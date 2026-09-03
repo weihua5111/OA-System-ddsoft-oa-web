@@ -1,5 +1,4 @@
 <script lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * BpmnModeler - BPMN 流程设计器主组件
  *
@@ -44,6 +43,7 @@ import {
 } from '@/service/api/workflow/model';
 import type { BpmnModeler as BpmnModelerType } from 'bpmn-js';
 import type { Element as BpmnElement, Modeling } from 'bpmn-js';
+import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'BpmnModeler' });
 

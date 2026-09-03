@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 轮播图管理首页
  * FlowEngine 工具与配置模块
@@ -26,6 +25,7 @@ import {
   getCarouselShareUrl
 } from '@/service/api/carousel';
 import type { HomeCarousel } from '@/types/api/carousel';
+import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'CarouselIndex' });
 

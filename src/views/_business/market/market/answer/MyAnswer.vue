@@ -204,7 +204,6 @@
 </template>
 
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useMessage } from 'naive-ui';
@@ -222,6 +221,7 @@ import {
   TimeOutline,
   StarOutline
 } from '@vicons/ionicons5';;;
+import { getLocale } from '@/utils/format';
 
 interface Answer {
   id: string;

@@ -59,7 +59,6 @@
 </template>
 
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import {
@@ -71,6 +70,7 @@ import {
 } from 'naive-ui';
 ;
 import { fetchLibraryBookList } from '@/service/api/market';
+import { getLocale } from '@/utils/format';
 
 interface Book {
   id: string | number;

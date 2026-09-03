@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 系统卡片组件 - SystemCard
  *
@@ -23,6 +22,7 @@ import {
   ServerOutline
 } from '@vicons/ionicons5';;;
 import type { SystemInfo, SystemMetrics, AlertThreshold } from '@/service/api/system-compare';
+import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'SystemCard' });
 

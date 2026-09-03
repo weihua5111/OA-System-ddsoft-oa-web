@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 项目甘特图视图
  * j前端参考: task.vue
@@ -19,6 +18,7 @@ import {
 import PanelContainer from './components/PanelContainer.vue';
 import { fetchGanttData } from '@/service/api/project';
 import type { GanttTask, GanttConfig } from '@/types/api/project';
+import { getLocale } from '@/utils/format';
 
 const router = useRouter();
 const message = useMessage();

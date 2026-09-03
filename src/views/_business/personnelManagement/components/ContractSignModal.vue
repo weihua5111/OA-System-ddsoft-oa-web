@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 合同签署组件
  * FlowEngine - 合同管理模块
@@ -29,6 +28,7 @@ import {
   DocumentTextOutline,
   TimeOutline
 } from '@vicons/ionicons5';;;
+import { getLocale } from '@/utils/format';
 import SignatureUpload from './SignatureUpload.vue';
 
 defineOptions({ name: 'ContractSignModal' });

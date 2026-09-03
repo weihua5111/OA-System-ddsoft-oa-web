@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 日工作纪实组件
  * j前端参考: 旧tr/src/views/adAndDocSum/components/Day.vue
@@ -28,6 +27,7 @@ import {
   type DocSumQuery,
   type DocSumItem
 } from '@/service/api/adAndDocSum';
+import { getLocale } from '@/utils/format';
 
 const message = useMessage();
 

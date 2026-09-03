@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 预算/成本管理标签页
  * 功能：项目预算成本管理页面，包含预算汇总、明细、饼图分析、预算监控
@@ -29,6 +28,7 @@ import {
   RefreshOutline,
   AlertCircleOutline
 } from '@vicons/ionicons5';
+import { getLocale } from '@/utils/format';
 
 // Mock数据
 import { budgetSummary, budgetBreakdown, budgetCostPieData, budgetMonitorData } from '../mock';

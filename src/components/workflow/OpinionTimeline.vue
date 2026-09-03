@@ -1,5 +1,4 @@
-﻿<script setup lang="ts">
-import { getLocale } from '@/utils/format';
+<script setup lang="ts">
 /**
  * OpinionTimeline - 意见时间线显示组件
  *
@@ -30,8 +29,9 @@ import {
   NImageGroup,
   useMessage
 } from 'naive-ui';
-import { $t } from '@/locales';
 import type { FlowOpinion } from '@/service/api/workflow/types';
+import { getLocale } from '@/utils/format';
+import { $t } from '@/locales';
 
 defineOptions({ name: 'OpinionTimeline' });
 

@@ -198,7 +198,6 @@
 </template>
 
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 import { ref, reactive, computed, onMounted } from 'vue';
 import {
   NButton, NIcon, NInput, NSelect, NCard, NSpace, NDataTable,
@@ -212,6 +211,7 @@ import {
   SearchOutline
 } from '@vicons/ionicons5';;;
 import { fetchLineTableList, fetchLineTableConfig } from '@/service/api/market';
+import { getLocale } from '@/utils/format';
 
 interface FieldConfig {
   name: string;

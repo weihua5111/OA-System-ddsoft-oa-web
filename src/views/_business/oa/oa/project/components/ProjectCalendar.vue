@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 项目日历视图组件
  * FlowEngine Reborn 前端项目
@@ -23,6 +22,7 @@ import {
   ChevronForwardOutline,
   ChevronBackOutline
 } from '@vicons/ionicons5';;;
+import { getLocale } from '@/utils/format';
 import type { CalendarEvent, CalendarViewMode, Project } from '../types';
 import { fetchCalendarEvents } from '../api';
 

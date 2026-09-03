@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 合同列表管理页面
  * @author chenweihua
@@ -17,6 +16,7 @@ import type {
   ContractListQuery,
   ContractStatusStat
 } from '@/service/api/contract-types';
+import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'ContractList' });
 

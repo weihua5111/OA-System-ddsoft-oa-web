@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 合同供货管理Tab组件
  *
@@ -45,6 +44,7 @@ import {
   NStatistic
 } from 'naive-ui';
 import type { DataTableColumns, SelectOption } from 'naive-ui';
+import { getLocale } from '@/utils/format';
 ;
 
 // ==================== 类型定义 ====================

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * FlowEngine IM 群公告管理弹窗
  * 功能：查看/发布/删除群公告
@@ -8,6 +7,7 @@ import { getLocale } from '@/utils/format';
 import { ref, computed } from 'vue';
 import { NModal, NCard, NButton, NInput, NScrollbar, NEmpty, NSpace, NPopconfirm, useMessage } from 'naive-ui';
 import { request } from '@/service/request';
+import { getLocale } from '@/utils/format';
 import { isOk, extractList } from '@/utils/response';
 
 interface Announcement {

@@ -65,7 +65,6 @@
 </template>
 
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { useMessage } from 'naive-ui';
@@ -78,6 +77,7 @@ import {
 } from '@vicons/ionicons5';;;
 import type { TenderItem } from '@/service/api/market';
 import { fetchTenderFavorite, fetchTenderUnfavorite } from '@/service/api/market';
+import { getLocale } from '@/utils/format';
 
 interface Props {
   tender: TenderItem;

@@ -1,5 +1,4 @@
 ﻿<script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 项目甘特图页面
  * @author chenweihua
@@ -31,6 +30,7 @@ import {
 } from '@vicons/ionicons5';;;
 import { fetchGanttTreeData } from '@/service/api/modules/project';
 import type { GanttNode } from '@/types/api/project';
+import { getLocale } from '@/utils/format';
 
 defineOptions({
   name: 'ProjectGantt'

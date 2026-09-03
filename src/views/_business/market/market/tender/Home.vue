@@ -281,7 +281,6 @@
 </template>
 
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useMessage } from 'naive-ui';
@@ -307,6 +306,7 @@ import {
   fetchTenderFavorite,
   fetchTenderMyFavorites
 } from '@/service/api/market';
+import { getLocale } from '@/utils/format';
 
 const router = useRouter();
 const message = useMessage();

@@ -8,7 +8,6 @@
  * 4. 看板视图集成
  */
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
@@ -29,6 +28,7 @@ import {
 ;
 import FlowKanban from '@/views/_business/workflow/workflow/task/components/FlowKanban.vue';
 import { fetchFlowSubscribe } from '@/service/api/workflow';
+import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'ProcessStartTabs' });
 

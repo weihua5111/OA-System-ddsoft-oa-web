@@ -1,5 +1,4 @@
 ﻿<script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * FlowEngine IM 已读回执组件
  * 显示消息已读状态和已读人员列表
@@ -7,6 +6,7 @@ import { getLocale } from '@/utils/format';
  */
 import { ref, computed, watch } from 'vue';
 import { NModal, NCard, NAvatar, NImage, NSpin, NButton, NTag } from 'naive-ui';
+import { getLocale } from '@/utils/format';
 import type { ReadRecord } from '../types/im';
 import * as imApi from '../api/index';
 import ImEmpty from './ImEmpty.vue';

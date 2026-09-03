@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * CRM客户产品管理页面
  * @author chenweihua
@@ -29,6 +28,7 @@ import {
   useDialog
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import { getLocale } from '@/utils/format';
 
 // ==================== 类型定义 ====================
 

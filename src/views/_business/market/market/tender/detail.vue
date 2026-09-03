@@ -428,7 +428,6 @@
 </template>
 
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { useMessage, useDialog } from 'naive-ui';
@@ -468,6 +467,7 @@ import {
   fetchTenderNoticeList
 } from '@/service/api/market';
 import type { MarketTenderDetail, MarketTenderAttachment, MarketTenderNotice } from '@/service/api/market/types';
+import { getLocale } from '@/utils/format';
 
 // 相关招标项接口
 export interface RelatedTender {

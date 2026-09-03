@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * CRM客户列表页面
  * @author chenweihua
@@ -81,6 +80,7 @@ import FollowupRecordForm, { type FollowupRecordFormData } from '../components/F
 import FollowupDetailDrawer from '../components/FollowupDetailDrawer.vue';
 import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
 import { useAuthStore } from '@/store/modules/auth';
+import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'CrmCustomerList' });
 

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * CRM工作台 - 仪表盘
  * @author chenweihua
@@ -22,6 +21,7 @@ import {
   NEmpty
 } from 'naive-ui';
 import { h, defineComponent } from 'vue';
+import { getLocale } from '@/utils/format';
 ;
 import SalesFunnelChart from './components/SalesFunnelChart.vue';
 import MiniTrendChart from './components/MiniTrendChart.vue';

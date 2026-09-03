@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 导出面板组件
  * 提供多种导出格式和选项配置
@@ -33,6 +32,7 @@ import type {
   StatisticsQuery
 } from '@/types/api/bi';
 import { saveAs } from 'file-saver';
+import { getLocale } from '@/utils/format';
 // 20260822-性能优化：移除顶层静态引入的 xlsx（约 1MB）与 jspdf（约 350KB），
 // 改为在用户点击“导出”时才动态加载（见 exportToExcel / exportToPDF / exportToCSV 内部）。
 // BI 报表弹窗打开频率不高，但本组件所在 chunk 此前会无条件携带这两个大库。

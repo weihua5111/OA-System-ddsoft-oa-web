@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 日志监控页面 - Log Monitoring
  *
@@ -555,6 +554,7 @@ onMounted(() => {
 
 <script lang="ts">
 import { h } from 'vue';
+import { getLocale } from '@/utils/format';
 
 function getLevelType(level: string): 'success' | 'warning' | 'error' | 'info' | 'default' {
   const map: Record<string, 'success' | 'warning' | 'error' | 'info' | 'default'> = {

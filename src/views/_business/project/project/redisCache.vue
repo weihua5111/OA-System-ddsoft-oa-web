@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * Redis缓存视图
  * j前端参考: redisCache.vue
@@ -10,6 +9,7 @@ import { getLocale } from '@/utils/format';
  */
 import { ref, onMounted } from 'vue';
 import { NCard, NButton, NIcon, NTag, NStatistic, NGrid, NGi, NProgress, useMessage } from 'naive-ui';
+import { getLocale } from '@/utils/format';
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';

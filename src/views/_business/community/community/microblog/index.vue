@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 微博/微播列表页面
  * @author chenweihua
@@ -11,6 +10,7 @@ import type { CommunityWeibo, CommunityWeiboComment } from '@/service/api/commun
 import CommentList from './components/CommentList.vue';
 import CommentInput from './components/CommentInput.vue';
 import PullRefresh from '@/components/common/PullRefresh.vue';
+import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'CommunityMicroblogIndex' });
 

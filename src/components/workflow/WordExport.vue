@@ -8,7 +8,6 @@
  * 4. 支持预览和下载
  */
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 import { ref, computed, watch } from 'vue';
 import {
   NButton,
@@ -26,6 +25,7 @@ import {
 // 用于函数签名与 emit 类型；真正的运行时类在各构建函数内通过 loadDocx() 按需获取。
 import type { Document, Paragraph, Table, TableCell } from 'docx';
 import { saveAs } from 'file-saver';
+import { getLocale } from '@/utils/format';
 
 /** docx 模块单例缓存：首次导出时下载，之后复用 */
 let docxPromise: Promise<typeof import('docx')> | null = null;

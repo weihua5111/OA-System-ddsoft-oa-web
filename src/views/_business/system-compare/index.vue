@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 系统对比主页 - System Compare
  *
@@ -46,6 +45,7 @@ import {
   AlertCircleOutline,
   SpeedometerOutline
 } from '@vicons/ionicons5';;;
+import { getLocale } from '@/utils/format';
 import { $t } from '@/locales';
 import {
   fetchSystemList,

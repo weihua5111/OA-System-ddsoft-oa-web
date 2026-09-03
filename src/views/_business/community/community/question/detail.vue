@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 问答详情页面
  * @author chenweihua
@@ -14,6 +13,7 @@ import {
 } from '@/service/api/community';
 import type { CommunityQuestion, CommunityAnswer } from '@/service/api/community/types';
 import { useAuthStore } from '@/store/modules/auth';
+import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'CommunityQuestionDetail' });
 

@@ -349,7 +349,6 @@
 </template>
 
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 import { ref, reactive, computed } from 'vue';
 import { useRouter } from 'vue-router';
 
@@ -374,6 +373,7 @@ import {
   CheckmarkCircleOutline
 } from '@vicons/ionicons5';;;
 import { fetchTenderPublish } from '@/service/api/market';
+import { getLocale } from '@/utils/format';
 
 const router = useRouter();
 const message = useMessage();

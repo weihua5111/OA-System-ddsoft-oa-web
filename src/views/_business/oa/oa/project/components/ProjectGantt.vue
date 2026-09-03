@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 项目甘特图组件
  * FlowEngine Reborn 前端项目
@@ -23,6 +22,7 @@ import {
   ChevronBackOutline,
   TimeOutline
 } from '@vicons/ionicons5';;;
+import { getLocale } from '@/utils/format';
 import type { GanttTask, GanttConfig, Project } from '../types';
 import { PROJECT_STATUS_MAP } from '../types';
 import {

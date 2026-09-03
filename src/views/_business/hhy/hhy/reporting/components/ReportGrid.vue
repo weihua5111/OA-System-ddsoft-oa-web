@@ -86,7 +86,6 @@
 </template>
 
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 import { ref, reactive, onMounted, computed } from 'vue';
 import {
   NCard, NGrid, NGi, NImage, NIcon, NTag, NSpace,
@@ -94,6 +93,7 @@ import {
 } from 'naive-ui';
 ;
 import { useMessage } from 'naive-ui';
+import { getLocale } from '@/utils/format';
 
 interface ReportItem {
   ureportId: string | number;

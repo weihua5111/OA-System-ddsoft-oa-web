@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 会议管理视图
  * 源文件: 旧tr/src/views/project/conference.vue
@@ -81,6 +80,7 @@ function goToToday() {
 }
 
 import { h } from 'vue';
+import { getLocale } from '@/utils/format';
 
 onMounted(() => {
   selectedDate.value = new Date();

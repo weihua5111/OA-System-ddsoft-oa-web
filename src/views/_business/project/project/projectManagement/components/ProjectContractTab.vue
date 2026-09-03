@@ -8,7 +8,6 @@
  * 4. 合同到期提醒
  */
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 import { ref, computed, onMounted, watch, h } from 'vue';
 import { useRouter } from 'vue-router';
 import {
@@ -29,6 +28,7 @@ import {
   type DataTableColumns
 } from 'naive-ui';
 import type { RowKey } from 'naive-ui';
+import { getLocale } from '@/utils/format';
 ;
 import {
   fetchContractList

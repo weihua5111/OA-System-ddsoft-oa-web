@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * CRM跟进记录页面
  * @author chenweihua
@@ -40,6 +39,7 @@ import {
   AddOutline,
   SearchOutline
 } from '@vicons/ionicons5';;;
+import { getLocale } from '@/utils/format';
 import FollowupRecordForm from '../components/FollowupRecordForm.vue';
 import FollowupDetailDrawer from '../components/FollowupDetailDrawer.vue';
 

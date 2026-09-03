@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 合同结算管理组件
  *
@@ -47,6 +46,7 @@ import {
   NSkeleton
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import { getLocale } from '@/utils/format';
 ;
 import type {
   SettlementItem,

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 合同纠纷案件管理Tab组件
  *
@@ -949,6 +948,7 @@ function handleCloseDetail() {
         <NTabPane name="evidence-materials" tab="Evidence Materials">
           <NAlert v-if="!currentDisputeId" type="info" :bordered="false">
             Please select a dispute case from "Case List" tab to manage evidence materials.
+import { getLocale } from '@/utils/format';
           </NAlert>
           <template v-else>
             <div class="evidence-header">

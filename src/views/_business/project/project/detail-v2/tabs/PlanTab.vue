@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 项目计划标签页
  * 项目计划/WBS管理页面
@@ -34,6 +33,7 @@ import {
   AlertCircleOutline
 } from '@vicons/ionicons5';
 import type { DataTableColumns, DataTableInst } from 'naive-ui';
+import { getLocale } from '@/utils/format';
 
 // Mock数据
 import { wbsList, progressStats } from '../mock';

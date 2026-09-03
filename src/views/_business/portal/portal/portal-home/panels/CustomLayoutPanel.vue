@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 自定义布局面板组件
  * 支持用户自定义拖拽布局，整合多种自定义组件
@@ -21,6 +20,7 @@ import {
   NSwitch,
   useMessage
 } from 'naive-ui';
+import { getLocale } from '@/utils/format';
 ;
 import PanelContainer from '../../components/PanelContainer.vue';
 

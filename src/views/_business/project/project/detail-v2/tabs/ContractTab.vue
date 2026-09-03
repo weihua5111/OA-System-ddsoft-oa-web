@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 合同管理标签页
  * 功能：项目合同管理页面，包含统计卡片、合同列表、合同360°看板弹窗
@@ -32,6 +31,7 @@ import {
   ReceiptOutline,
   RefreshOutline
 } from '@vicons/ionicons5';
+import { getLocale } from '@/utils/format';
 
 // Mock数据
 import { contractList, contractStats } from '../mock';

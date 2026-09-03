@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 客户项目管理页面
  * @author chenweihua
@@ -35,6 +34,7 @@ import {
 } from 'naive-ui';
 import type { DataTableColumns, PaginationProps } from 'naive-ui';
 import { DeleteOutlined, PlusOutlined, SearchOutlined, TeamOutlined, FlagOutlined } from '@vicons/antd';
+import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'CrmProject' });
 

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 投票参与名单页面
  * @author chenweihua
@@ -8,6 +7,7 @@ import { ref, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { fetchVoteDetail} from '@/service/api/community';
 import type { CommunityVote, CommunityVoteParticipant } from '@/service/api/community/types';
+import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'CommunityVoteParticipation' });
 

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 回款计划表单组件（可复用）
  * @author chenweihua
@@ -31,6 +30,7 @@ import {
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { h } from 'vue';
+import { getLocale } from '@/utils/format';
 ;
 
 defineOptions({ name: 'PaymentPlanForm' });

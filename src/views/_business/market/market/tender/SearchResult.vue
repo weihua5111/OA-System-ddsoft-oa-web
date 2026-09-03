@@ -116,7 +116,6 @@
 </template>
 
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 import { ref, computed, onMounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
@@ -132,6 +131,7 @@ import {
 } from '@vicons/ionicons5';;;
 import { fetchTenderList } from '@/service/api/market';
 import type { TenderItem } from '@/service/api/market';
+import { getLocale } from '@/utils/format';
 
 const router = useRouter();
 const route = useRoute();

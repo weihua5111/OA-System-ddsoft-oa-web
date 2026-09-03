@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 履约记录组件
  *
@@ -32,6 +31,7 @@ import {
 import type { DataTableColumns } from 'naive-ui';
 ;
 import { h } from 'vue';
+import { getLocale } from '@/utils/format';
 import type { PaymentRecord } from '../../types';
 import {
   fetchPaymentRecordList,

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 意见编辑/删除组件
  */
@@ -19,6 +18,7 @@ import {
   NRate
 } from 'naive-ui';
 import { Icon } from '@iconify/vue';;
+import { getLocale } from '@/utils/format';
 
 interface OpinionRecord {
   id: string;

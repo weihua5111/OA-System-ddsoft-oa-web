@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 微博首页
  * @author chenweihua
@@ -38,6 +37,7 @@ import {
   type CommunityWeibo,
   type CommunityWeiboQuery
 } from '@/service/api/community';
+import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'CommunityWeiboIndex' });
 

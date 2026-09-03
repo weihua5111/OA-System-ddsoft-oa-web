@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * CRM工单管理页面
  * @author chenweihua
@@ -40,6 +39,7 @@ import {
 import { Icon } from '@iconify/vue';;
 import type { UploadFileInfo, DataTableColumns, PaginationProps } from 'naive-ui';
 import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
+import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'CrmWorkOrder' });
 

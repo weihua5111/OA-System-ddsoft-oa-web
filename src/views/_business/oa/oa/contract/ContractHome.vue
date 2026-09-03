@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 合同首页/仪表盘
  * 
@@ -40,6 +39,7 @@ import {
   type ContractStatus,
   CONTRACT_STATUS_MAP
 } from '@/service/api/oa';
+import { getLocale } from '@/utils/format';
 
 // Props定义
 interface Props {

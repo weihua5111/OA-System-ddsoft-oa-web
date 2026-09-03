@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 投票待办页面 - 首页面板
  * @author chenweihua
@@ -8,6 +7,7 @@ import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { fetchVoteHomeTotalNum, fetchVoteHomeMyParticipate, fetchVoteHomeMyCreate } from '@/service/api/community';
 import type { CommunityVoteHomeTotalNum, CommunityVote } from '@/service/api/community/types';
+import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'CommunityVoteBackLog' });
 

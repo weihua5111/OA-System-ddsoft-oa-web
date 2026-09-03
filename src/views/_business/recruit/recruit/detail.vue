@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 招聘管理 - 招聘详情页
  * @author chenweihua
@@ -12,6 +11,7 @@ import { useLoading } from '@/hooks';
 import { NCard, NSpace, NButton, NTag, NDescriptions, NDescriptionsItem, NDivider, NEmpty, NSpin, NModal, useMessage, useDialog } from 'naive-ui';
 import { SvgIcon } from '@/components/common';
 import { useI18n } from 'vue-i18n';
+import { getLocale } from '@/utils/format';
 import ResumeForm from './components/ResumeForm.vue';
 
 defineOptions({ name: 'RecruitDetail' });

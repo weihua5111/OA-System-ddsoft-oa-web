@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 导出工具函数
  * @description 提供 Excel、CSV、PDF、HTML 等多种格式的导出功能
  */
@@ -6,7 +6,6 @@
 // 原实现在模块顶层静态 import：xlsx 约 1MB、jspdf 约 350KB，
 // 任何引用本文件的页面（哪怕用户从不导出）都会把它们打进自己的 chunk。
 // 现在改为带单例缓存的动态 import：首次导出时才下载，之后复用模块缓存。
-import { getLocale } from '@/utils/format';
 import type { ExportConfig } from '../views/_business/onlineform/onlineform/components/ExportPanel.vue'
 import { saveAs } from 'file-saver'
 
@@ -477,6 +476,13 @@ function escapeHtml(str: string): string {
 
 import { ref } from 'vue'
 import { useMessage } from 'naive-ui'
+import { getLocale } from '@/utils/format'
+
+
+
+
+
+
 
 /**
  * 导出 Hook

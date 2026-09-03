@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 合同基础信息组件
  *
@@ -26,6 +25,7 @@ import {
   NSpin
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import { getLocale } from '@/utils/format';
 ;
 import type {
   ContractDetail,

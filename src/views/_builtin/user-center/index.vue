@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 用户中心 - User Center
  *
@@ -344,6 +343,7 @@ onMounted(() => {
 
 // 导入h函数
 import { h } from 'vue';
+import { getLocale } from '@/utils/format';
 </script>
 
 <template>

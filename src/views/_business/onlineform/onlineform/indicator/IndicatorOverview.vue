@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 指标汇总页面
  * @author chenweihua
@@ -36,6 +35,7 @@ import {
   type IndicatorCard,
   type TreeNode
 } from '@/service/api/onlineform/indicator';
+import { getLocale } from '@/utils/format';
 import { $t } from '@/locales';
 
 defineOptions({

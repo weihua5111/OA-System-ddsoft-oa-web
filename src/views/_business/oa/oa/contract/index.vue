@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 合同管理主入口页面
  * 
@@ -51,6 +50,7 @@ import {
   type Contract,
   type ContractHomeStat
 } from '@/service/api/oa';
+import { getLocale } from '@/utils/format';
 
 // 路由
 const router = useRouter();

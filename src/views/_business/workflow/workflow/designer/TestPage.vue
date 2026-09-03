@@ -3,7 +3,6 @@
  * @description BPMN流程设计器的测试页面，用于验证模型渲染和交互功能
  */
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 import { ref, onMounted, computed } from 'vue';
 import { useRoute } from 'vue-router';
 import {
@@ -24,6 +23,7 @@ import {
   ChevronBackOutline,
   DocumentTextOutline
 } from '@vicons/ionicons5';;;
+import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'TestPage' });
 

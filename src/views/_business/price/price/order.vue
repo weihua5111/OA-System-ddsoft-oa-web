@@ -332,7 +332,6 @@
 </template>
 
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import Vue from 'vue';
@@ -350,6 +349,7 @@ import {
   writeOffOrder, refundOrder, approveRefund, updateOrderPrice, fetchPriceLog
 } from '@/service/api/modules/product';
 import type { OrderItem } from '@/types/api/product';
+import { getLocale } from '@/utils/format';
 import PriceLogModal from './PriceLogModal.vue';
 
 const router = useRouter();

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getLocale } from '@/utils/format';
 /**
  * 客户详情页
  * @author chenweihua
@@ -32,6 +31,7 @@ import {
 } from 'naive-ui';
 ;
 import type { DataTableColumns } from 'naive-ui';
+import { getLocale } from '@/utils/format';
 import { fetchCustomerDetail } from '../api';
 import CrmContractTab from './components/CrmContractTab.vue';
 import {
