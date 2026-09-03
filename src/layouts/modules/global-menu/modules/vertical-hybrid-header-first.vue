@@ -44,16 +44,6 @@ const inverted = computed(() => !themeStore.darkMode && themeStore.sider.inverte
 
 const showDrawer = computed(() => hasChildLevelMenus.value && (drawerVisible.value || appStore.mixSiderFixed));
 
-/**
- * 20260903-陈伟华-系统菜单通用设置统一下发：守卫类与全局 CSS 对应，
- * 仅在用户显式设置了对应项时才挂上，避免未设置时覆盖 Naive 默认观感。
- */
-const containerClass = computed(() => ({
-  'sys-menu-has-active-bg': themeStore.systemMenuFlags.hasActiveBg,
-  'sys-menu-has-active-text': themeStore.systemMenuFlags.hasActiveText,
-  'sys-menu-has-text': themeStore.systemMenuFlags.hasTextColor
-}));
-
 function handleSelectMixMenu(key: RouteKey) {
   handleSelectSecondLevelMenu(key);
 
@@ -121,29 +111,17 @@ watch(
 
 <template>
   <Teleport :to="`#${GLOBAL_HEADER_MENU_ID}`">
-    <!--
-      20260903-陈伟华-顶层 div 用于承载系统菜单 CSS 变量与守卫类，
-      让通用设置在左侧混合顶部优先布局下也生效。
-      背景样式由 global-header 上的容器 div 承载。
-    -->
-    <div class="relative h-full flex-1-hidden" :class="containerClass" :style="themeStore.systemMenuVars">
-      <NMenu
-        mode="horizontal"
-        :value="activeFirstLevelMenuKey"
-        :options="firstLevelMenus"
-        :indent="18"
-        responsive
-        @update:value="handleSelectMenu"
-      />
-    </div>
+    <NMenu
+      mode="horizontal"
+      :value="activeFirstLevelMenuKey"
+      :options="firstLevelMenus"
+      :indent="18"
+      responsive
+      @update:value="handleSelectMenu"
+    />
   </Teleport>
   <Teleport :to="`#${GLOBAL_SIDER_MENU_ID}`">
-    <!--
-      20260903-陈伟华-侧栏侧承载 FirstLevelMenu + 抽屉：父 div 接收守卫类与
-      通用菜单变量，背景与守卫类由 global-sider 承载；抽屉内的菜单背景单独
-      走 menuBackgroundStyle 以贴合"用户自定义背景"诉求。
-    -->
-    <div class="h-full flex" :class="containerClass" :style="themeStore.systemMenuVars" @mouseleave="handleResetActiveMenu">
+    <div class="h-full flex" @mouseleave="handleResetActiveMenu">
       <FirstLevelMenu
         :menus="secondLevelMenus"
         :active-menu-key="activeSecondLevelMenuKey"
@@ -162,6 +140,10 @@ watch(
           width: appStore.mixSiderFixed && hasChildLevelMenus ? themeStore.sider.mixChildMenuWidth + 'px' : '0px'
         }"
       >
+        <!--
+          20260903-陈伟华-抽屉是三级菜单的实际展示面板，菜单背景需要单独落到它身上，
+          否则用户设置的菜单背景只会显示在一级菜单列（由 global-sider 承载）。
+        -->
         <DarkModeContainer
           class="absolute-lt h-full flex-col-stretch nowrap-hidden shadow-sm transition-all-300"
           :inverted="inverted"

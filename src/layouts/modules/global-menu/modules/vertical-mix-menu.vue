@@ -40,16 +40,6 @@ const hasChildMenus = computed(() => secondLevelMenus.value.length > 0);
 
 const showDrawer = computed(() => hasChildMenus.value && (drawerVisible.value || appStore.mixSiderFixed));
 
-/**
- * 20260903-陈伟华-系统菜单通用设置统一下发：守卫类与全局 CSS 对应，
- * 仅在用户显式设置了对应项时才挂上，避免未设置时覆盖 Naive 默认观感。
- */
-const containerClass = computed(() => ({
-  'sys-menu-has-active-bg': themeStore.systemMenuFlags.hasActiveBg,
-  'sys-menu-has-active-text': themeStore.systemMenuFlags.hasActiveText,
-  'sys-menu-has-text': themeStore.systemMenuFlags.hasTextColor
-}));
-
 function handleSelectMenu(key: RouteKey) {
   handleSelectFirstLevelMenu(key);
 
@@ -87,12 +77,7 @@ watch(
 
 <template>
   <Teleport :to="`#${GLOBAL_SIDER_MENU_ID}`">
-    <!--
-      20260903-陈伟华-顶层 div 用于承载系统菜单 CSS 变量与守卫类
-      （FirstLevelMenu 内部不接 :class 与 :style，因此挂在父容器上）。
-      注意：背景样式由 global-sider 承载，避免与 FirstLevelMenu 视觉割裂。
-    -->
-    <div class="h-full flex" :class="containerClass" :style="themeStore.systemMenuVars" @mouseleave="handleResetActiveMenu">
+    <div class="h-full flex" @mouseleave="handleResetActiveMenu">
       <FirstLevelMenu
         :menus="firstLevelMenus"
         :active-menu-key="activeFirstLevelMenuKey"
@@ -109,6 +94,10 @@ watch(
         class="relative h-full transition-width-300"
         :style="{ width: appStore.mixSiderFixed && hasChildMenus ? themeStore.sider.mixChildMenuWidth + 'px' : '0px' }"
       >
+        <!--
+          20260903-陈伟华-抽屉是二级菜单的实际展示面板，菜单背景需要单独落到它身上，
+          否则用户设置的菜单背景只会显示在一级菜单列（由 global-sider 承载）。
+        -->
         <DarkModeContainer
           class="absolute-lt h-full flex-col-stretch nowrap-hidden shadow-sm transition-all-300"
           :inverted="inverted"

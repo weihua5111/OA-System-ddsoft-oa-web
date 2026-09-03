@@ -39,19 +39,9 @@ const { selectedKey } = useMenu();
 
 const inverted = computed(() => !themeStore.darkMode && themeStore.sider.inverted);
 
-/**
- * 20260903-陈伟华-【通用菜单设置统一下发】
- * 此前变量只在当前组件内通过自定义 CSS 覆盖 Naive 默认值；现在改为下发到
- * themeStore.systemMenuVars，由全局 CSS（src/styles/css/global.css 中
- * 系统菜单规则）统一映射到 Naive 的 --n-*，六种布局共用同一套覆盖逻辑。
- * 守卫类（sys-menu-has-*）与全局 CSS 对应，仅在用户显式设置时才挂上，
- * 未设置的项目不会覆盖 Naive 默认观感。
- */
-const containerClass = computed(() => ({
-  'sys-menu-has-active-bg': themeStore.systemMenuFlags.hasActiveBg,
-  'sys-menu-has-active-text': themeStore.systemMenuFlags.hasActiveText,
-  'sys-menu-has-text': themeStore.systemMenuFlags.hasTextColor
-}));
+// 20260903-陈伟华-通用菜单设置（文字色 / 选中色 / 高度 / 字号 / 图标大小 / 背景）
+// 统一由 #__GLOBAL_SIDER_MENU__ 容器下发（见 global-sider 与 global.css 的同名段落），
+// 本组件只负责渲染菜单本身，不再各自挂变量与守卫类，避免不同布局之间出现漏挂。
 
 const expandedKeys = ref<string[]>([]);
 
@@ -375,11 +365,7 @@ watch(
 
 <template>
   <Teleport :to="`#${GLOBAL_SIDER_MENU_ID}`">
-    <div
-      class="relative h-full"
-      :class="containerClass"
-      :style="themeStore.systemMenuVars"
-    >
+    <div class="relative h-full">
       <!-- 加载中遮罩（不阻塞菜单，避免首屏布局抖动） -->
       <div v-if="loading" class="vertical-menu-loading">
         <NSpin size="small" />
