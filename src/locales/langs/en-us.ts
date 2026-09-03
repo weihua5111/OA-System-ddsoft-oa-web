@@ -152,6 +152,10 @@ const local: App.I18n.Schema = {
         glassmorphism: {
           name: 'Glassmorphism',
           desc: 'Glassmorphism UI — frosted glass blur, translucent surfaces, gradient backgrounds, light/dark themes with auto fallback'
+        },
+        editorial: {
+          name: 'Editorial',
+          desc: 'A warm editorial-magazine theme — ivory canvas, terracotta accent, refined typography and soft layered shadows, evoking a print-like atmosphere'
         }
       }
     },

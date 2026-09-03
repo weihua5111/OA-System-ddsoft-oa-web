@@ -215,6 +215,10 @@ const local: App.I18n.Schema = {
         glassmorphism: {
           name: '玻璃拟态',
           desc: 'Glassmorphism UI — 毛玻璃模糊效果、半透明表面、渐变背景，支持亮暗双主题与自动降级'
+        },
+        editorial: {
+          name: '编辑部',
+          desc: '暖调杂志风主题——象牙白画布、赭陶土主色、精致排版与柔和层叠阴影，营造现代网页的印刷质感'
         }
       }
     },
