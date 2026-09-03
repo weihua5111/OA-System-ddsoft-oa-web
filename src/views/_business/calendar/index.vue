@@ -12,6 +12,7 @@
  */
 import { computed, h, ref } from 'vue';
 import { NButton, useDialog, useMessage } from 'naive-ui';
+
 import { addDays, format } from 'date-fns';
 import FullCalendar from '@fullcalendar/vue3';
 import dayGridPlugin from '@fullcalendar/daygrid';
@@ -429,10 +430,13 @@ function onJump() {
 .wps-calendar {
   display: flex;
   width: 100%;
-  height: calc(100vh - 86px); /* 减 BaseLayout 顶部 logo + tab 高 */
+  /* 跟随父容器（BaseLayout/GlobalContent 提供的 flex-grow 高度）而非写死 100vh；
+     写死 100vh 会被父容器实际高度截断，导致左栏底部内容（"我的日历"）看不到。 */
+  height: 100%;
   background: #fff;
   font-size: 14px;
   color: #2a2a2a;
+  overflow: hidden;
 }
 
 /* ---------- 左侧栏 ---------- */
@@ -445,6 +449,7 @@ function onJump() {
   flex-direction: column;
   gap: 14px;
   overflow-y: auto;
+  min-height: 0;
 }
 .wps-sidebar-header {
   display: flex;
@@ -613,9 +618,13 @@ function onJump() {
 .wps-main {
   flex: 1;
   min-width: 0;
+  /* min-height: 0 让 flex 子项可以收缩到比内容（FullCalendar）自然高度更小，
+     否则 FullCalendar 的 expandRows 会把主区域撑高、与左栏高度不一致 */
+  min-height: 0;
   display: flex;
   flex-direction: column;
   background: #fff;
+  overflow: hidden;
 }
 
 /* 工具栏 */
