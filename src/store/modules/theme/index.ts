@@ -114,6 +114,58 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
   });
 
   /**
+   * 20260903-陈伟华-系统菜单统一下发 CSS 变量
+   * 背景：通用菜单设置此前通过 NConfigProvider 的 Menu 主题覆盖下发，会影响页面内
+   *   所有 NMenu（例如 /filemanager/filemanager 的内嵌左侧菜单），不符合"通用设置
+   *   只作用于框架/系统菜单"的边界要求。
+   * 方案：把通用设置下沉为 --sys-menu-* 系列 CSS 变量，仅由系统菜单容器
+   *   （#__GLOBAL_SIDER_MENU__ / #__GLOBAL_HEADER_MENU__）承载，再由全局样式
+   *   把 --sys-menu-* 映射回 Naive 的 --n-*。业务页面的 NMenu 不在上述容器内，
+   *   自动不受影响。
+   */
+  const systemMenuVars = computed(() => {
+    const vars: Record<string, string> = {};
+    const { menuTextColor, activeTextColor, activeBgColor, menuItemHeight, menuIconSize, fontSize } = settings.value;
+
+    // 菜单背景样式：合并成 background 系列属性直接挂在容器 style 上
+    const bg = menuBackgroundStyle.value;
+    if (bg.background) vars['--sys-menu-bg-color'] = bg.background;
+    if (bg.backgroundImage && bg.backgroundImage !== 'none') vars['--sys-menu-bg-image'] = bg.backgroundImage;
+    if (bg.backgroundRepeat) vars['--sys-menu-bg-repeat'] = bg.backgroundRepeat;
+    if (bg.backgroundSize) vars['--sys-menu-bg-size'] = bg.backgroundSize;
+    if (bg.backgroundPosition) vars['--sys-menu-bg-position'] = bg.backgroundPosition;
+
+    // 默认态文字色（菜单文字颜色）：仅在用户显式设置时下发，避免覆盖系统默认
+    if (menuTextColor) vars['--sys-menu-text-color'] = menuTextColor;
+
+    // 选中态文字色：优先 activeTextColor，为空时回退到 menuTextColor（与原逻辑保持一致）
+    const activeText = activeTextColor || menuTextColor;
+    if (activeText) vars['--sys-menu-active-text'] = activeText;
+
+    // 选中态背景色：仅在用户显式设置时下发
+    if (activeBgColor) vars['--sys-menu-active-bg'] = activeBgColor;
+
+    // 菜单项高度 / 区域字号 / 图标大小：始终下发默认值，保证设置变更能立即生效
+    vars['--sys-menu-item-height'] = `${menuItemHeight || 40}px`;
+    vars['--sys-menu-font-size'] = `${fontSize?.sider || 14}px`;
+    vars['--sys-menu-icon-size'] = `${menuIconSize || 18}px`;
+
+    return vars;
+  });
+
+  /**
+   * 守卫类集合：依据当前通用设置是否被显式赋值动态计算，
+   * 全局 CSS 通过判断守卫类是否挂在容器上决定是否应用对应的 --sys-* 变量。
+   * 这样未设置的项目不会意外覆盖 Naive 的默认观感。
+   */
+  const systemMenuFlags = computed(() => ({
+    hasActiveBg: Boolean(settings.value.activeBgColor),
+    hasActiveText: Boolean(settings.value.activeTextColor || settings.value.menuTextColor),
+    hasTextColor: Boolean(settings.value.menuTextColor),
+    hasMenuBg: settings.value.menuBackground.type !== 'none'
+  }));
+
+  /**
    * Settings json
    *
    * It is for copy settings
@@ -471,6 +523,9 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
     menuBackgroundStyle,
     // 20260902-用户是否设置了主题背景：控制页面级容器是否让位给系统背景
     hasCustomBackground,
+    // 20260903-陈伟华-通用菜单设置统一下发：CSS 变量 + 守卫类，仅作用于系统菜单
+    systemMenuVars,
+    systemMenuFlags,
     setGrayscale,
     setColourWeakness,
     resetStore,

@@ -1,5 +1,5 @@
 ﻿<script setup lang="ts">
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { SimpleScrollbar } from '@sa/materials';
 import type { RouteKey } from '@elegant-router/types';
@@ -31,6 +31,16 @@ const { selectedKey } = useMenu();
 const expandedKeys = ref<string[]>([]);
 
 /**
+ * 20260903-陈伟华-系统菜单通用设置统一下发：守卫类与全局 CSS 对应，
+ * 仅在用户显式设置了对应项时才挂上，避免未设置时覆盖 Naive 默认观感。
+ */
+const containerClass = computed(() => ({
+  'sys-menu-has-active-bg': themeStore.systemMenuFlags.hasActiveBg,
+  'sys-menu-has-active-text': themeStore.systemMenuFlags.hasActiveText,
+  'sys-menu-has-text': themeStore.systemMenuFlags.hasTextColor
+}));
+
+/**
  * Handle first level menu select
  * @param key RouteKey
  */
@@ -60,16 +70,28 @@ watch(
 
 <template>
   <Teleport :to="`#${GLOBAL_HEADER_MENU_ID}`">
-    <NMenu
-      mode="horizontal"
-      :value="activeFirstLevelMenuKey"
-      :options="firstLevelMenus"
-      :indent="18"
-      responsive
-      @update:value="handleSelectMenu"
-    />
+    <!--
+      20260903-陈伟华-顶层 div 用于承载系统菜单 CSS 变量与守卫类，
+      让通用设置在水平顶栏菜单（顶栏菜单模式 / 顶栏侧边优先 / 顶栏头部优先）下也生效。
+      背景样式由 global-header 上的容器 div 承载，避免污染顶栏其他元素。
+    -->
+    <div class="relative h-full" :class="containerClass" :style="themeStore.systemMenuVars">
+      <NMenu
+        mode="horizontal"
+        :value="activeFirstLevelMenuKey"
+        :options="firstLevelMenus"
+        :indent="18"
+        responsive
+        @update:value="handleSelectMenu"
+      />
+    </div>
   </Teleport>
   <Teleport :to="`#${GLOBAL_SIDER_MENU_ID}`">
+    <!--
+      20260903-陈伟华-侧栏侧的 NMenu 仍在 global-sider 内（global-sider 已承载
+      菜单背景与守卫类），因此这里无需重复套 div；通用设置会通过
+      themeStore.systemMenuVars + 全局 CSS 自然落到 NMenu 上。
+    -->
     <SimpleScrollbar>
       <NMenu
         v-model:expanded-keys="expandedKeys"

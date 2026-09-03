@@ -427,3 +427,14 @@ input[type='button'] {
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
+
+/*
+弹层内容区禁止滚动链锁：内部滚动到底不会传递到背景页面。
+Naive UI Modal / Drawer / Popover 的可滚动内容区统一设置。
+*/
+.n-modal__body,
+.n-drawer-body-content,
+.n-popover,
+.n-dropdown {
+  overscroll-behavior: contain;
+}

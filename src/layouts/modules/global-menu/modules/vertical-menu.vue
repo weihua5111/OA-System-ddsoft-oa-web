@@ -40,30 +40,18 @@ const { selectedKey } = useMenu();
 const inverted = computed(() => !themeStore.darkMode && themeStore.sider.inverted);
 
 /**
- * 20260902-菜单项选中文字/背景颜色：选中态颜色稳定生效的处理。
- * Naive Menu 的选中态背景画在 .n-menu-item-content--selected::before，
- * 且深浅色(inverted)复用的是同一组 --n-* 变量；这些变量以内联样式写在 .n-menu 根元素上，
- * 仅在容器的 :style 里设置会被它盖掉。因此这里先把“生效值”写成自定义变量挂到菜单外层容器，
- * 再用带守卫类的样式规则以 !important 覆盖到 .n-menu 上（important 声明优先级高于 Naive 的内联普通声明）。
- * - 选中文字：优先 activeTextColor，为空回退 菜单文字颜色 menuTextColor
- * - 选中背景：仅当设置了 activeBgColor 才覆盖，为空保持 Naive 默认选中底色
+ * 20260903-陈伟华-【通用菜单设置统一下发】
+ * 此前变量只在当前组件内通过自定义 CSS 覆盖 Naive 默认值；现在改为下发到
+ * themeStore.systemMenuVars，由全局 CSS（src/styles/css/global.css 中
+ * 系统菜单规则）统一映射到 Naive 的 --n-*，六种布局共用同一套覆盖逻辑。
+ * 守卫类（sys-menu-has-*）与全局 CSS 对应，仅在用户显式设置时才挂上，
+ * 未设置的项目不会覆盖 Naive 默认观感。
  */
-const siderMenuActiveVars = computed(() => {
-  const vars: Record<string, string> = {};
-  const activeText = themeStore.activeTextColor || themeStore.menuTextColor || '';
-  if (activeText) {
-    vars['--sider-menu-active-text'] = activeText;
-  }
-  if (themeStore.activeBgColor) {
-    vars['--sider-menu-active-bg'] = themeStore.activeBgColor;
-  }
-  return vars;
-});
-
-/** 是否显式设置了选中背景色：基于此决定是否加载覆盖 .n-menu 选中底色的 !important 规则 */
-const hasActiveBg = computed(() => Boolean(themeStore.activeBgColor));
-/** 是否显式设置了选中文字色：基于此决定是否加载覆盖 .n-menu 选中文字的 !important 规则 */
-const hasActiveText = computed(() => Boolean(themeStore.activeTextColor || themeStore.menuTextColor));
+const containerClass = computed(() => ({
+  'sys-menu-has-active-bg': themeStore.systemMenuFlags.hasActiveBg,
+  'sys-menu-has-active-text': themeStore.systemMenuFlags.hasActiveText,
+  'sys-menu-has-text': themeStore.systemMenuFlags.hasTextColor
+}));
 
 const expandedKeys = ref<string[]>([]);
 
@@ -389,8 +377,8 @@ watch(
   <Teleport :to="`#${GLOBAL_SIDER_MENU_ID}`">
     <div
       class="relative h-full"
-      :class="{ 'has-active-bg': hasActiveBg, 'has-active-text': hasActiveText }"
-      :style="siderMenuActiveVars"
+      :class="containerClass"
+      :style="themeStore.systemMenuVars"
     >
       <!-- 加载中遮罩（不阻塞菜单，避免首屏布局抖动） -->
       <div v-if="loading" class="vertical-menu-loading">
@@ -455,46 +443,9 @@ watch(
    这里用带守卫类的 !important 规则覆盖回显设置的选中色（important 优先于内联普通声明）。
    守卫类仅当对应颜色被显式设置时才挂在容器上，未设置时规则不生效，保持 Naive 默认选中样式。
    注意：侧边菜单可能以 inverted 模式渲染（深底浅字），此时实际生效的是带 -inverted 后缀的变量，
-   因此普通与 inverted 两套变量都要一并覆盖，否则 inverted 模式下设置的选中色会被 Naive 默认值盖掉。 */
-#__GLOBAL_SIDER_MENU__ .has-active-bg .n-menu {
-  --n-item-color-active: var(--sider-menu-active-bg) !important;
-  --n-item-color-active-hover: var(--sider-menu-active-bg) !important;
-  --n-item-color-active-collapsed: var(--sider-menu-active-bg) !important;
-  --n-item-color-active-inverted: var(--sider-menu-active-bg) !important;
-  --n-item-color-active-hover-inverted: var(--sider-menu-active-bg) !important;
-  --n-item-color-active-collapsed-inverted: var(--sider-menu-active-bg) !important;
-  /* 悬停(未选中)背景也跟随选中背景色，保证划过菜单即可预览选中样式 */
-  --n-item-color-hover: var(--sider-menu-active-bg) !important;
-  --n-item-color-hover-inverted: var(--sider-menu-active-bg) !important;
-}
-
-#__GLOBAL_SIDER_MENU__ .has-active-text .n-menu {
-  --n-item-text-color-active: var(--sider-menu-active-text) !important;
-  --n-item-text-color-active-hover: var(--sider-menu-active-text) !important;
-  --n-item-text-color-child-active: var(--sider-menu-active-text) !important;
-  --n-item-text-color-child-active-hover: var(--sider-menu-active-text) !important;
-  --n-item-text-color-active-inverted: var(--sider-menu-active-text) !important;
-  --n-item-text-color-active-hover-inverted: var(--sider-menu-active-text) !important;
-  --n-item-text-color-child-active-inverted: var(--sider-menu-active-text) !important;
-  --n-item-text-color-child-active-hover-inverted: var(--sider-menu-active-text) !important;
-  --n-item-icon-color-active: var(--sider-menu-active-text) !important;
-  --n-item-icon-color-active-hover: var(--sider-menu-active-text) !important;
-  --n-item-icon-color-child-active: var(--sider-menu-active-text) !important;
-  --n-item-icon-color-child-active-hover: var(--sider-menu-active-text) !important;
-  --n-item-icon-color-active-inverted: var(--sider-menu-active-text) !important;
-  --n-item-icon-color-active-hover-inverted: var(--sider-menu-active-text) !important;
-  --n-item-icon-color-child-active-inverted: var(--sider-menu-active-text) !important;
-  --n-item-icon-color-child-active-hover-inverted: var(--sider-menu-active-text) !important;
-  --n-arrow-color-active: var(--sider-menu-active-text) !important;
-  --n-arrow-color-active-hover: var(--sider-menu-active-text) !important;
-  --n-arrow-color-active-inverted: var(--sider-menu-active-text) !important;
-  --n-arrow-color-active-hover-inverted: var(--sider-menu-active-text) !important;
-  /* 悬停(未选中)文字/图标也跟随选中文字色 */
-  --n-item-text-color-hover: var(--sider-menu-active-text) !important;
-  --n-item-text-color-hover-inverted: var(--sider-menu-active-text) !important;
-  --n-item-icon-color-hover: var(--sider-menu-active-text) !important;
-  --n-item-icon-color-hover-inverted: var(--sider-menu-active-text) !important;
-  --n-arrow-color-hover: var(--sider-menu-active-text) !important;
-  --n-arrow-color-hover-inverted: var(--sider-menu-active-text) !important;
-}
+   因此普通与 inverted 两套变量都要一并覆盖，否则 inverted 模式下设置的选中色会被 Naive 默认值盖掉。
+ *
+ 20260903-合并-选中文字/背景颜色的 !important 规则已上移到
+   src/styles/css/global.css 的"系统菜单通用设置统一下发"段落（选择器覆盖六种布局），
+   此处不再重复，避免特异性叠加导致未来调整困难。 */
 </style>
