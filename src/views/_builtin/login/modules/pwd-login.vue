@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 20260325-陈伟华：原生密码登录组件
  * 功能：用户名密码登录，支持记住密码、租户选择、验证码
@@ -252,18 +252,21 @@ const formatFloor = (value: number) => {
       :show-label="false"
       @keyup.enter="() => !authStore.loginLoading && handleSubmit()"
     >
+      <!-- 20260903-陈伟华-补 autocomplete 提升表单可访问性，租户选择器用 organization -->
       <NFormItem v-if="tenantEnabled" path="tenantId">
         <NSelect
           v-model:value="model.tenantId"
           :placeholder="$t('page.login.common.tenantPlaceholder')"
           :options="tenantOption"
           :loading="tenantLoading"
+          autocomplete="organization"
         />
       </NFormItem>
       <NFormItem path="username">
-        <NInput 
-          v-model:value="model.username" 
-          :placeholder="props.loginConfig?.usernamePlaceholder || $t('page.login.common.userNamePlaceholder')" 
+        <NInput
+          v-model:value="model.username"
+          :placeholder="props.loginConfig?.usernamePlaceholder || $t('page.login.common.userNamePlaceholder')"
+          autocomplete="username"
         />
       </NFormItem>
       <NFormItem path="password">
@@ -272,11 +275,12 @@ const formatFloor = (value: number) => {
           type="password"
           show-password-on="click"
           :placeholder="props.loginConfig?.passwordPlaceholder || $t('page.login.common.passwordPlaceholder')"
+          autocomplete="current-password"
         />
       </NFormItem>
       <NFormItem v-if="captchaEnabled" path="code">
         <div class="w-full flex-y-center gap-16px">
-          <NInput v-model:value="model.code" :placeholder="$t('page.login.common.codePlaceholder')" />
+          <NInput v-model:value="model.code" :placeholder="$t('page.login.common.codePlaceholder')" autocomplete="off" />
           <NSpin :show="codeLoading" :size="28" class="h-42px">
             <NButton :focusable="false" class="login-code h-42px" @click="handleFetchCaptchaCode">
               <img v-if="codeUrl" :src="codeUrl" alt="" />

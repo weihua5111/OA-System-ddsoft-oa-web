@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed, reactive } from 'vue';
 import { useRouterPush } from '@/hooks/common/router';
 import { useFormRules, useNaiveForm } from '@/hooks/common/form';
@@ -52,10 +52,10 @@ async function handleSubmit() {
     <div class="pb-18px text-16px text-#858585">请输入您的手机号，我们将发送验证码到您的手机</div>
     <NForm ref="formRef" :model="model" :rules="rules" size="large" :show-label="false" @keyup.enter="handleSubmit">
       <NFormItem path="phone">
-        <NInput v-model:value="model.phone" :placeholder="$t('page.login.common.phonePlaceholder')" />
+        <NInput v-model:value="model.phone" :placeholder="$t('page.login.common.phonePlaceholder')" autocomplete="tel" />
       </NFormItem>
       <NFormItem path="code">
-        <NInput v-model:value="model.code" :placeholder="$t('page.login.common.codePlaceholder')" />
+        <NInput v-model:value="model.code" :placeholder="$t('page.login.common.codePlaceholder')" autocomplete="one-time-code" />
       </NFormItem>
       <NFormItem path="password">
         <NInput
@@ -63,6 +63,7 @@ async function handleSubmit() {
           type="password"
           show-password-on="click"
           :placeholder="$t('page.login.common.passwordPlaceholder')"
+          autocomplete="new-password"
         />
       </NFormItem>
       <NFormItem path="confirmPassword">
@@ -71,6 +72,7 @@ async function handleSubmit() {
           type="password"
           show-password-on="click"
           :placeholder="$t('page.login.common.confirmPasswordPlaceholder')"
+          autocomplete="new-password"
         />
       </NFormItem>
       <NSpace vertical :size="20" class="w-full">

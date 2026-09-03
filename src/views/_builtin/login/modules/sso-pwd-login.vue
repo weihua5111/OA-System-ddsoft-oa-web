@@ -26,6 +26,7 @@
       <n-input
         v-model:value="form.username"
         placeholder="请输入用户名"
+        autocomplete="username"
         @keydown.enter="handleLogin"
       >
         <template #prefix>
@@ -41,6 +42,7 @@
         v-model:value="form.password"
         type="password"
         placeholder="请输入密码"
+        autocomplete="current-password"
         show-password-on="mousedown"
         @keydown.enter="handleLogin"
       >
