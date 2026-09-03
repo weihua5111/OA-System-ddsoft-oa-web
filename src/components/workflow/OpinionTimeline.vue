@@ -14,8 +14,7 @@
  * - 图片懒加载
  * - 按需渲染
  */
-import { defineOptions } from 'vue';
-import { ref, computed, h } from 'vue';
+import { computed, defineOptions } from 'vue';
 import {
   NCard,
   NScrollbar,
@@ -26,8 +25,7 @@ import {
   NSpace,
   NButton,
   NImage,
-  NImageGroup,
-  useMessage
+  NImageGroup
 } from 'naive-ui';
 import type { FlowOpinion } from '@/service/api/workflow/types';
 import { getLocale } from '@/utils/format';
@@ -64,20 +62,7 @@ const emit = defineEmits<{
   (e: 'imagePreview', url: string): void;
 }>();
 
-const message = useMessage();
 
-// ==================== 状态 ====================
-
-/** 滚动容器引用 */
-const scrollContainerRef = ref<HTMLElement | null>(null);
-
-/** 滚动位置 */
-const scrollTop = ref(0);
-
-/** 容器高度 */
-const containerHeight = computed(() => {
-  return parseInt(props.height) || 400;
-});
 
 // ==================== 计算属性 ====================
 
@@ -155,10 +140,6 @@ function formatTime(time?: string): string {
   });
 }
 
-/** 处理图片预览 */
-function handleImagePreview(url: string) {
-  emit('imagePreview', url);
-}
 </script>
 
 <template>
@@ -204,7 +185,11 @@ function handleImagePreview(url: string) {
                 class="timeline-item"
                 :class="{ 'timeline-item--last': index === group.opinions.length - 1 }"
                 @click="emit('click', opinion)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                role="button"
+                tabindex="0"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <!-- 时间线节点 -->
                 <div class="timeline-node">
                   <div

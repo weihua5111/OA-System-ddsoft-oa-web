@@ -17,8 +17,7 @@
  * - 只读
  * - 最大数量
  */
-import { defineOptions } from 'vue';
-import { ref, computed, watch } from 'vue';
+import { computed, defineOptions, ref, watch } from 'vue';
 import {
   NCard,
   NUpload,

@@ -22,7 +22,7 @@ import {
   NTooltip,
   useMessage
 } from 'naive-ui';
-import type { TimelineItem, TimelineItemType, TimelineStatus } from '@/service/api/workflow/types';
+import type { TimelineItem, TimelineItemType } from '@/service/api/workflow/types';
 import { fetchProcessTimeline } from '@/service/api/workflow';
 import { getLocale } from '@/utils/format';
 
@@ -85,14 +85,6 @@ const typeConfig: Record<TimelineItemType, { icon: string; color: string; label:
   activate: { icon: 'material-symbols:play-circle', color: '#1890ff', label: '激活' }
 };
 
-// 状态配置
-const statusConfig: Record<TimelineStatus, { color: string; bg: string }> = {
-  pending: { color: '#8c8c8c', bg: '#f5f5f5' },
-  current: { color: '#1890ff', bg: '#e6f7ff' },
-  completed: { color: '#52c41a', bg: '#f6ffed' },
-  rejected: { color: '#ff4d4f', bg: '#fff2f0' },
-  skipped: { color: '#faad14', bg: '#fffbe6' }
-};
 
 // 合并数据
 const mergedData = computed(() => {
@@ -111,10 +103,6 @@ function getTypeConfig(type: TimelineItemType) {
   return typeConfig[type] || typeConfig.approve;
 }
 
-// 获取状态配置
-function getStatusConfig(status: TimelineStatus) {
-  return statusConfig[status] || statusConfig.pending;
-}
 
 // 加载时间线数据
 async function loadTimeline() {
@@ -124,8 +112,7 @@ async function loadTimeline() {
   try {
     const data = await fetchProcessTimeline(props.instId);
     timelineData.value = data || [];
-  } catch (error) {
-    console.error('加载时间线失败', error);
+  } catch {
     message.error('加载时间线失败');
   } finally {
     internalLoading.value = false;
@@ -265,7 +252,11 @@ defineExpose({
           class="timeline-item"
           :class="{ 'is-last': index === mergedData.length - 1 }"
           @click="handleItemClick(item)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          role="button"
+          tabindex="0"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <!-- 时间线 -->
           <div class="timeline-line" v-if="index < mergedData.length - 1" />
 
