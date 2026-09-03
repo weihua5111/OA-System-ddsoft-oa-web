@@ -1,10 +1,10 @@
-{
+﻿{
   "name": "ddsoft-web",
   "type": "module",
   "version": "2.0.0",
   "description": "DDSoft OA 前端管理后台 (Vue3 + Vite + Naive UI)",
   "author": "陈伟华",
-  "license": "UNLICENSED",
+  "license": "SEE LICENSE IN LICENSE",
   "homepage": "https://github.com/llm52283/oa-pc",
   "repository": {
     "url": "https://github.com/llm52283/oa-pc.git"
@@ -260,7 +260,6 @@
     "pre-commit": "pnpm typecheck && pnpm lint && git diff --exit-code"
   },
   "website": "https://github.com/llm52283/oa-pc",
-  "main": "eslint.config.js",
   "directories": {
     "doc": "docs",
     "test": "tests"

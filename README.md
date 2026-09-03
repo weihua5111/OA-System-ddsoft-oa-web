@@ -1,4 +1,4 @@
-# DDSoft Web
+﻿# DDSoft Web
 
 > DDSoft OA 办公系统 · 前端管理后台
 
@@ -212,7 +212,7 @@ pnpm test:e2e      # Playwright 端到端测试
 ## 📮 联系与备案
 
 - 项目地址：<https://github.com/llm52283/oa-pc>
-- 企业备案系统：<请填写备案系统地址>
+- 企业备案系统：https://github.com/llm52283/oa-pc/issues（通过 Issue 提交备案信息）
 - 问题反馈：<https://github.com/llm52283/oa-pc/issues>
 
 ---
