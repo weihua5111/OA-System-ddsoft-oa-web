@@ -39,7 +39,11 @@ export default defineConfig(configEnv => {
   if (enableProxy) {
     const backendUrl = viteEnv.VITE_SERVICE_BASE_URL || 'http://localhost:8083';
     // 静态资源模块列表（与后端 WebMvcConfig 保持一致）
+    // /image：前端 public/image/ 下的静态图片（touxiang.svg、n.svg 等），
+    // dev 模式由 Vite proxy 代理到后端，后端从 classpath:/static/image/ 返回；
+    // 生产环境前端 build 后 dist/image/ 部署到后端 Tomcat 同目录即可
     const staticModules = [
+      '/image',
       '/filemanager',
       '/im',
       '/workflow',
