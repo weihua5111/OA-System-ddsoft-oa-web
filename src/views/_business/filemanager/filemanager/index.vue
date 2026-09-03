@@ -226,7 +226,7 @@
       </div>
       <!-- 粘贴（有复制/剪切内容时显示） -->
       <!-- ✅ 20260604-100%对齐：使用 fileType === 'dir' 判断文件夹 -->
-      <div class="context-menu-item" @click="handlePaste" v-if="clipboardFiles.length  role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"> 0 && contextMenuFile?.fileType === 'dir'">
+      <div class="context-menu-item" @click="handlePaste" v-if="clipboardFiles.length > 0 && contextMenuFile?.fileType === 'dir'" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <n-icon aria-hidden="true"><Document /></n-icon>粘贴
       </div>
       <n-divider style="margin: 4px 0" />
