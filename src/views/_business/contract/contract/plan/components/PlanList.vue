@@ -252,13 +252,13 @@ async function handleDelete(id: string) {
     <div class="action-bar">
       <NButton size="small" type="primary" @click="handleAdd">
         <template #icon>
-          <NIcon :component="AddOutline" />
+          <NIcon :component="AddOutline" aria-hidden="true" />
         </template>
         添加计划
       </NButton>
       <NButton size="small" @click="handleRefresh">
         <template #icon>
-          <NIcon :component="RefreshOutline" />
+          <NIcon :component="RefreshOutline" aria-hidden="true" />
         </template>
         刷新
       </NButton>

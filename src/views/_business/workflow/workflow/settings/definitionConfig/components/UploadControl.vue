@@ -74,7 +74,7 @@ const uploadProps: UploadProps = {
     <NUpload v-bind="uploadProps" :file-list="fileList" :max="props.limit || 1">
       <NButton size="small">
         <template #icon>
-          <NIcon><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 16h6v-6h4l-7-7-7 7h4v6zm-4 2h14v2H5v-2z"/></svg></NIcon>
+          <NIcon aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 16h6v-6h4l-7-7-7 7h4v6zm-4 2h14v2H5v-2z"/></svg></NIcon>
         </template>
         上传
       </NButton>

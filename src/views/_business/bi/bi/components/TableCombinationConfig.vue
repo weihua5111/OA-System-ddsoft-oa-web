@@ -718,15 +718,15 @@ watch(() => props.visible, (val) => {
               <template #header-extra>
                 <NSpace :size="4">
                   <NButton size="tiny" type="primary" @click="addDatasourceNode">
-                    <template #icon><NIcon><i class="i-ant-design-plus-outlined" /></NIcon></template>
+                    <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon></template>
                     数据源
                   </NButton>
                   <NButton size="tiny" @click="addTableNode" :disabled="selectedKeys.length === 0">
-                    <template #icon><NIcon><i class="i-ant-design-table-outlined" /></NIcon></template>
+                    <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-table-outlined" /></NIcon></template>
                     表格
                   </NButton>
                   <NButton size="tiny" @click="addColumnNode" :disabled="selectedKeys.length === 0">
-                    <template #icon><NIcon><i class="i-ant-design-appstore-outlined" /></NIcon></template>
+                    <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-appstore-outlined" /></NIcon></template>
                     列
                   </NButton>
                 </NSpace>
@@ -959,12 +959,12 @@ watch(() => props.visible, (val) => {
                 <div class="structure-preview">
                   <template v-for="ds in tableTreeData" :key="ds.id">
                     <div class="preview-node datasource">
-                      <NIcon><i class="i-ant-design-database-outlined" /></NIcon>
+                      <NIcon aria-hidden="true"><i class="i-ant-design-database-outlined" /></NIcon>
                       {{ ds.name }}
                     </div>
                     <template v-for="table in ds.children || []" :key="table.id">
                       <div class="preview-node table">
-                        <NIcon><i class="i-ant-design-table-outlined" /></NIcon>
+                        <NIcon aria-hidden="true"><i class="i-ant-design-table-outlined" /></NIcon>
                         {{ table.name }}
                         <NTag size="tiny" v-if="table.tableConfig?.isMain" style="margin-left: 4px">主表</NTag>
                       </div>
@@ -973,7 +973,7 @@ watch(() => props.visible, (val) => {
                         :key="column.id"
                         class="preview-node column"
                       >
-                        <NIcon><i class="i-ant-design-appstore-outlined" /></NIcon>
+                        <NIcon aria-hidden="true"><i class="i-ant-design-appstore-outlined" /></NIcon>
                         {{ column.name }}
                       </div>
                     </template>
@@ -990,7 +990,7 @@ watch(() => props.visible, (val) => {
         <NCard size="small">
           <template #header-extra>
             <NButton type="primary" size="small" @click="addRelation">
-              <template #icon><NIcon><i class="i-ant-design-plus-outlined" /></NIcon></template>
+              <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon></template>
               添加关系
             </NButton>
           </template>
@@ -1016,7 +1016,7 @@ watch(() => props.visible, (val) => {
                     <NPopconfirm @positive-click="deleteRelation(relation.id)">
                       <template #trigger>
                         <NButton size="tiny" type="error" text>
-                          <NIcon><i class="i-ant-design-delete-outlined" /></NIcon>
+                          <NIcon aria-hidden="true"><i class="i-ant-design-delete-outlined" /></NIcon>
                         </NButton>
                       </template>
                       <template #default><span>确认删除此关系？</span></template>

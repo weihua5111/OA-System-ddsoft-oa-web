@@ -2,7 +2,7 @@
   <n-card hoverable class="form-market-card" @click="handleClick">
     <div class="card-cover">
       <img v-if="form.coverImage" :src="form.coverImage" :alt="form.formName" />
-      <n-icon v-else size="48" class="default-icon"><Apps /></n-icon>
+      <n-icon v-else size="48" class="default-icon" aria-hidden="true"><Apps /></n-icon>
 
       <!-- 市场属性标签 -->
       <div class="card-tags">
@@ -20,7 +20,7 @@
 
       <!-- 收藏按钮 -->
       <div class="favorite-btn" @click.stop="handleFavorite" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <n-icon :size="20" :class="{ 'is-favorited': form.isFavorited }">
+        <n-icon :size="20" :class="{ 'is-favorited': form.isFavorited }" aria-hidden="true">
           <Heart v-if="form.isFavorited" />
           <HeartOutline v-else />
         </n-icon>
@@ -28,7 +28,7 @@
 
       <!-- 评分角标 -->
       <div v-if="form.score && form.score > 0" class="card-score">
-        <n-icon size="14"><Star /></n-icon>
+        <n-icon size="14" aria-hidden="true"><Star /></n-icon>
         {{ formatScore(form.score) }}
       </div>
     </div>
@@ -42,15 +42,15 @@
       </n-text>
       <div class="card-meta">
         <n-text depth="3" style="font-size: 12px">
-          <n-icon><EyeOutline /></n-icon>
+          <n-icon aria-hidden="true"><EyeOutline /></n-icon>
           {{ form.viewCount || 0 }}
         </n-text>
         <n-text depth="3" style="font-size: 12px">
-          <n-icon><ReorderTwoOutline /></n-icon>
+          <n-icon aria-hidden="true"><ReorderTwoOutline /></n-icon>
           {{ form.useCount || 0 }}
         </n-text>
         <n-text depth="3" style="font-size: 12px">
-          <n-icon><HeartOutline /></n-icon>
+          <n-icon aria-hidden="true"><HeartOutline /></n-icon>
           {{ form.favoriteCount || 0 }}
         </n-text>
       </div>

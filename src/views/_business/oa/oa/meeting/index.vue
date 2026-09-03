@@ -709,7 +709,7 @@ onUnmounted(() => {
         <n-card class="stat-card" @click="searchParams.status = ''; handleSearch()">
           <div class="stat-content">
             <div class="stat-icon" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%)">
-              <n-icon :component="CalendarOutline" :size="24" />
+              <n-icon :component="CalendarOutline" :size="24" aria-hidden="true" />
             </div>
             <div class="stat-info">
               <div class="stat-value">{{ stats.all }}</div>
@@ -722,7 +722,7 @@ onUnmounted(() => {
         <n-card class="stat-card" @click="searchParams.status = 'scheduled'; handleSearch()">
           <div class="stat-content">
             <div class="stat-icon" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%)">
-              <n-icon :component="TimeOutline" :size="24" />
+              <n-icon :component="TimeOutline" :size="24" aria-hidden="true" />
             </div>
             <div class="stat-info">
               <div class="stat-value">{{ stats.scheduled }}</div>
@@ -735,7 +735,7 @@ onUnmounted(() => {
         <n-card class="stat-card" @click="searchParams.status = 'inProgress'; handleSearch()">
           <div class="stat-content">
             <div class="stat-icon" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)">
-              <n-icon :component="VideocamOutline" :size="24" />
+              <n-icon :component="VideocamOutline" :size="24" aria-hidden="true" />
             </div>
             <div class="stat-info">
               <div class="stat-value">{{ stats.inProgress }}</div>
@@ -748,7 +748,7 @@ onUnmounted(() => {
         <n-card class="stat-card" @click="searchParams.status = 'completed'; handleSearch()">
           <div class="stat-content">
             <div class="stat-icon" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)">
-              <n-icon :component="CheckmarkCircleOutline" :size="24" />
+              <n-icon :component="CheckmarkCircleOutline" :size="24" aria-hidden="true" />
             </div>
             <div class="stat-info">
               <div class="stat-value">{{ stats.completed }}</div>
@@ -775,7 +775,7 @@ onUnmounted(() => {
                   @click="viewMode = 'list'"
                 >
                   <template #icon>
-                    <n-icon :component="ListOutline" />
+                    <n-icon :component="ListOutline" aria-hidden="true" />
                   </template>
                 </n-button>
                 <n-button 
@@ -783,7 +783,7 @@ onUnmounted(() => {
                   @click="viewMode = 'card'"
                 >
                   <template #icon>
-                    <n-icon :component="GridOutline" />
+                    <n-icon :component="GridOutline" aria-hidden="true" />
                   </template>
                 </n-button>
                 <n-button 
@@ -791,14 +791,14 @@ onUnmounted(() => {
                   @click="viewMode = 'calendar'"
                 >
                   <template #icon>
-                    <n-icon :component="CalendarOutline" />
+                    <n-icon :component="CalendarOutline" aria-hidden="true" />
                   </template>
                 </n-button>
               </n-button-group>
               
               <n-button type="primary" @click="handleAdd">
                 <template #icon>
-                  <n-icon :component="AddOutline" />
+                  <n-icon :component="AddOutline" aria-hidden="true" />
                 </template>
                 新建会议
               </n-button>
@@ -818,7 +818,7 @@ onUnmounted(() => {
             @input="handleSearch"
           >
             <template #prefix>
-              <n-icon :component="SearchOutline" />
+              <n-icon :component="SearchOutline" aria-hidden="true" />
             </template>
           </n-input>
           
@@ -863,7 +863,7 @@ onUnmounted(() => {
           <n-button @click="handleReset">重置</n-button>
           <n-button type="primary" ghost @click="handleRefresh">
             <template #icon>
-              <n-icon :component="RefreshOutline" />
+              <n-icon :component="RefreshOutline" aria-hidden="true" />
             </template>
           </n-button>
         </n-space>
@@ -903,19 +903,19 @@ onUnmounted(() => {
               
               <div class="card-content">
                 <div class="info-row">
-                  <n-icon :component="LocationOutline" :size="14" />
+                  <n-icon :component="LocationOutline" :size="14" aria-hidden="true" />
                   <span>{{ meeting.roomName || '-' }}</span>
                 </div>
                 <div class="info-row">
-                  <n-icon :component="TimeOutline" :size="14" />
+                  <n-icon :component="TimeOutline" :size="14" aria-hidden="true" />
                   <span>{{ dayjs(meeting.startTime).format('MM-DD HH:mm') }} - {{ dayjs(meeting.endTime).format('HH:mm') }}</span>
                 </div>
                 <div class="info-row">
-                  <n-icon :component="PersonOutline" :size="14" />
+                  <n-icon :component="PersonOutline" :size="14" aria-hidden="true" />
                   <span>{{ meeting.hostUser?.name || '-' }}</span>
                 </div>
                 <div class="info-row">
-                  <n-icon :component="PeopleOutline" :size="14" />
+                  <n-icon :component="PeopleOutline" :size="14" aria-hidden="true" />
                   <span>{{ meeting.participantIds?.length || 0 }}人</span>
                 </div>
               </div>

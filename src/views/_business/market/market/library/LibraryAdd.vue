@@ -37,7 +37,7 @@
           >
             <n-button :disabled="!!fileList.length">
               <template #icon>
-                <n-icon><UploadIcon /></n-icon>
+                <n-icon aria-hidden="true"><UploadIcon /></n-icon>
               </template>
               选择文件
             </n-button>
@@ -91,7 +91,7 @@
             @update:file-list="handleCoverChange"
             @finish="handleCoverFinish"
           >
-            <n-icon v-if="coverList.length === 0"><AddIcon /></n-icon>
+            <n-icon v-if="coverList.length === 0" aria-hidden="true"><AddIcon /></n-icon>
           </n-upload>
           <div class="upload-tip">上传封面图片（选填），支持 JPG/PNG 格式</div>
         </n-form-item>
@@ -144,7 +144,7 @@
               @click="showTagInput"
             >
               <template #icon>
-                <n-icon><AddIcon /></n-icon>
+                <n-icon aria-hidden="true"><AddIcon /></n-icon>
               </template>
               新标签
             </n-tag>

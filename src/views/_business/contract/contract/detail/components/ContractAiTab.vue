@@ -828,7 +828,7 @@ onMounted(() => {
       <!-- 左侧功能菜单 -->
       <div class="ai-sidebar">
         <div class="sidebar-header">
-          <NIcon :component="SparklesOutline" :size="20" />
+          <NIcon :component="SparklesOutline" :size="20" aria-hidden="true" />
           <span>AI助手</span>
         </div>
 
@@ -842,7 +842,7 @@ onMounted(() => {
               @click="selectFunction(func.key)"
              role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="function-icon">
-                <NIcon :component="func.icon" :size="20" />
+                <NIcon :component="func.icon" :size="20" aria-hidden="true" />
                 <NBadge
                   v-if="func.badge"
                   :value="func.badge"
@@ -857,7 +857,7 @@ onMounted(() => {
               <NIcon
                 :component="ChevronForwardOutline"
                 :size="16"
-                class="function-arrow"
+                class="function-arrow" aria-hidden="true"
               />
             </div>
           </div>
@@ -870,7 +870,7 @@ onMounted(() => {
             @click="createNewSession"
           >
             <template #icon>
-              <NIcon :component="AddOutline" />
+              <NIcon :component="AddOutline" aria-hidden="true" />
             </template>
             New Chat
           </NButton>
@@ -889,7 +889,7 @@ onMounted(() => {
               class="welcome-empty"
             >
               <template #icon>
-                <NIcon :component="ChatbubblesOutline" :size="48" />
+                <NIcon :component="ChatbubblesOutline" :size="48" aria-hidden="true" />
               </template>
               <template #extra>
                 <NSpace vertical :size="12">
@@ -944,7 +944,7 @@ onMounted(() => {
               <!-- AI建议列表 -->
               <div v-if="aiSuggestions.length > 0" class="suggestions-panel">
                 <div class="suggestions-title">
-                  <NIcon :component="SparklesOutline" :size="16" />
+                  <NIcon :component="SparklesOutline" :size="16" aria-hidden="true" />
                   <span>AI Suggestions</span>
                 </div>
                 <div class="suggestions-list">
@@ -959,19 +959,19 @@ onMounted(() => {
                         v-if="suggestion.type === 'risk'"
                         :component="WarningOutline"
                         :size="16"
-                        class="risk-icon"
+                        class="risk-icon" aria-hidden="true"
                       />
                       <NIcon
                         v-else-if="suggestion.type === 'suggestion'"
                         :component="AlertCircleOutline"
                         :size="16"
-                        class="suggestion-icon"
+                        class="suggestion-icon" aria-hidden="true"
                       />
                       <NIcon
                         v-else
                         :component="CheckmarkCircleOutline"
                         :size="16"
-                        class="info-icon"
+                        class="info-icon" aria-hidden="true"
                       />
                       <span class="suggestion-title">{{ suggestion.title }}</span>
                       <NProgress
@@ -1000,7 +1000,7 @@ onMounted(() => {
               <!-- 相似合同列表 -->
               <div v-if="similarContracts.length > 0" class="similar-panel">
                 <div class="similar-title">
-                  <NIcon :component="CopyOutline" :size="16" />
+                  <NIcon :component="CopyOutline" :size="16" aria-hidden="true" />
                   <span>Similar Contracts</span>
                 </div>
                 <div class="similar-list">
@@ -1040,7 +1040,7 @@ onMounted(() => {
               <div v-if="isStreaming" class="stop-button">
                 <NButton size="small" @click="stopStreaming">
                   <template #icon>
-                    <NIcon :component="PauseOutline" />
+                    <NIcon :component="PauseOutline" aria-hidden="true" />
                   </template>
                   Stop
                 </NButton>
@@ -1087,7 +1087,7 @@ onMounted(() => {
                     :disabled="isSending"
                   >
                     <template #icon>
-                      <NIcon :component="TrashOutline" />
+                      <NIcon :component="TrashOutline" aria-hidden="true" />
                     </template>
                   </NButton>
                 </template>
@@ -1100,7 +1100,7 @@ onMounted(() => {
                 @click="handleSendMessage"
               >
                 <template #icon>
-                  <NIcon :component="SendOutline" />
+                  <NIcon :component="SendOutline" aria-hidden="true" />
                 </template>
               </NButton>
             </div>

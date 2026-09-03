@@ -485,11 +485,11 @@ function handleExport() {
     <div class="filter-bar">
       <div class="filter-left">
         <div class="page-title">
-          <NIcon :component="BarChartOutline" size="20" style="color: #1890ff;" />
+          <NIcon :component="BarChartOutline" size="20" style="color: #1890ff;" aria-hidden="true" />
           <span>统计报表</span>
         </div>
         <div class="filter-select">
-          <NIcon :component="FilterOutline" size="14" style="color: #6b7280;" />
+          <NIcon :component="FilterOutline" size="14" style="color: #6b7280;" aria-hidden="true" />
           <NSelect
             v-model:value="selectedProject"
             :options="projectOptions"
@@ -502,13 +502,13 @@ function handleExport() {
       <NSpace size="small">
         <NButton size="small" quaternary @click="handleRefresh">
           <template #icon>
-            <NIcon :component="RefreshOutline" />
+            <NIcon :component="RefreshOutline" aria-hidden="true" />
           </template>
           刷新
         </NButton>
         <NButton size="small" type="primary" @click="handleExport">
           <template #icon>
-            <NIcon :component="BarChartOutline" />
+            <NIcon :component="BarChartOutline" aria-hidden="true" />
           </template>
           导出报表
         </NButton>
@@ -523,7 +523,7 @@ function handleExport() {
         class="metric-card"
       >
         <div class="metric-card-icon" :style="{ background: card.color + '15', color: card.color }">
-          <NIcon :component="card.icon" size="24" />
+          <NIcon :component="card.icon" size="24" aria-hidden="true" />
         </div>
         <div class="metric-card-content">
           <div class="metric-card-label">{{ card.label }}</div>
@@ -542,7 +542,7 @@ function handleExport() {
           <template #header>
             <div class="card-header">
               <div class="card-title-wrap">
-                <NIcon :component="PieChartOutline" size="16" style="color: #1890ff;" />
+                <NIcon :component="PieChartOutline" size="16" style="color: #1890ff;" aria-hidden="true" />
                 <span class="card-title">项目状态分布</span>
               </div>
             </div>
@@ -581,7 +581,7 @@ function handleExport() {
           <template #header>
             <div class="card-header">
               <div class="card-title-wrap">
-                <NIcon :component="TrendingUpOutline" size="16" style="color: #1890ff;" />
+                <NIcon :component="TrendingUpOutline" size="16" style="color: #1890ff;" aria-hidden="true" />
                 <span class="card-title">月度项目趋势</span>
               </div>
               <div class="bar-legend">
@@ -685,7 +685,7 @@ function handleExport() {
       <template #header>
         <div class="card-header">
           <div class="card-title-wrap">
-            <NIcon :component="TrophyOutline" size="16" style="color: #faad14;" />
+            <NIcon :component="TrophyOutline" size="16" style="color: #faad14;" aria-hidden="true" />
             <span class="card-title">成员工作量排行</span>
           </div>
           <NTag size="small" type="info">共 {{ memberWorkloadRanking.length }} 人</NTag>
@@ -708,7 +708,7 @@ function handleExport() {
           <template #header>
             <div class="card-header">
               <div class="card-title-wrap">
-                <NIcon :component="CashOutline" size="16" style="color: #52c41a;" />
+                <NIcon :component="CashOutline" size="16" style="color: #52c41a;" aria-hidden="true" />
                 <span class="card-title">项目利润分析</span>
               </div>
               <div class="line-legend">
@@ -841,7 +841,7 @@ function handleExport() {
           <template #header>
             <div class="card-header">
               <div class="card-title-wrap">
-                <NIcon :component="WalletOutline" size="16" style="color: #722ed1;" />
+                <NIcon :component="WalletOutline" size="16" style="color: #722ed1;" aria-hidden="true" />
                 <span class="card-title">成本构成分析</span>
               </div>
             </div>

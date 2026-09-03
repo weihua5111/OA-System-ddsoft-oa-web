@@ -589,7 +589,7 @@ watch(activeKey, (newKey) => {
   <div class="authority-settings-page">
     <!-- 右上角关闭按钮（弹框模式） -->
     <div v-if="isDrawerMode" class="modal-close-btn" @click="emit('close')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-      <Icon icon="material-symbols:close" />
+      <Icon icon="material-symbols:close" aria-hidden="true" />
     </div>
 
     <!-- 页面头部（非弹框模式） -->
@@ -598,7 +598,7 @@ watch(activeKey, (newKey) => {
         <div class="header-left">
           <NButton quaternary @click="handleBack">
             <template #icon>
-              <Icon icon="material-symbols:arrow-back" />
+              <Icon icon="material-symbols:arrow-back" aria-hidden="true" />
             </template>
             {{ isDrawerMode ? '关闭' : '返回' }}
           </NButton>

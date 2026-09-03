@@ -204,7 +204,7 @@ function showMinTwo(operator: EfficiencyOperator): boolean {
                       @click="addRule"
                     >
                       <template #icon>
-                        <Icon icon="ant-design:plus-outlined" />
+                        <Icon icon="ant-design:plus-outlined" aria-hidden="true" />
                       </template>
                     </NButton>
 
@@ -215,7 +215,7 @@ function showMinTwo(operator: EfficiencyOperator): boolean {
                       @click="deleteRule(index)"
                     >
                       <template #icon>
-                        <Icon icon="ant-design:delete-outlined" />
+                        <Icon icon="ant-design:delete-outlined" aria-hidden="true" />
                       </template>
                     </NButton>
                   </NSpace>

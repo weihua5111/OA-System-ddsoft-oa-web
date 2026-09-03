@@ -31,11 +31,11 @@
         @update:value="handleDateChange"
       />
       <NButton type="primary" style="margin-left: 10px" @click="handleSearch">
-        <template #icon><Icon icon="ri:search-line" /></template>
+        <template #icon><Icon icon="ri:search-line" aria-hidden="true" /></template>
         查询
       </NButton>
       <NButton style="margin-left: 10px" @click="handleReset">
-        <template #icon><Icon icon="ri:refresh-line" /></template>
+        <template #icon><Icon icon="ri:refresh-line" aria-hidden="true" /></template>
         重置
       </NButton>
     </div>

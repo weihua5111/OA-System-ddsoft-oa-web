@@ -19,7 +19,7 @@
           <NTag type="info">{{ currentColumn?.desc }}</NTag>
         </div>
         <NSpace class="time-hint" align="center">
-          <NIcon><TimeOutline /></NIcon>
+          <NIcon aria-hidden="true"><TimeOutline /></NIcon>
           <span>{{ currentColumn?.duration || '30分钟' }}</span>
           <NTag size="small" type="warning" v-if="currentColumn?.countDown">
             距开始 {{ currentColumn.countDown }} 天
@@ -32,7 +32,7 @@
                 <div class="card-cover">
                   <img :src="item.homePageImag || '/placeholder.png'" :alt="item.articleTitle" />
                   <div v-if="item.locked" class="lock-overlay">
-                    <NIcon><LockClosedOutline /></NIcon>
+                    <NIcon aria-hidden="true"><LockClosedOutline /></NIcon>
                   </div>
                 </div>
                 <div class="card-body">

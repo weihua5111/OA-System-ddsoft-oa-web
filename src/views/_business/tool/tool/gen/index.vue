@@ -281,13 +281,13 @@ getDataNames();
               @click="() => { handleGenCode() }"
             >
               <template #icon>
-                <n-icon><i class="i-material-symbols-download-rounded" /></n-icon>
+                <n-icon aria-hidden="true"><i class="i-material-symbols-download-rounded" /></n-icon>
               </template>
               生成代码
             </NButton>
             <NButton size="small" ghost type="primary" @click="handleImport">
               <template #icon>
-                <n-icon><i class="i-material-symbols-upload-rounded" /></n-icon>
+                <n-icon aria-hidden="true"><i class="i-material-symbols-upload-rounded" /></n-icon>
               </template>
               导入
             </NButton>

@@ -31,7 +31,7 @@
                 <div class="course-cover">
                   <img :src="course.homePageImag || '/placeholder-course.png'" :alt="course.articleTitle" />
                   <div v-if="course.locked" class="course-locked">
-                    <NIcon><LockClosedOutline /></NIcon>
+                    <NIcon aria-hidden="true"><LockClosedOutline /></NIcon>
                   </div>
                 </div>
                 <div class="course-info">

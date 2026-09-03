@@ -283,25 +283,25 @@ onMounted(async () => {
           <div class="toolbar-right">
             <NButton @click="handleRefresh">
               <template #icon>
-                <NIcon :component="RefreshOutline" />
+                <NIcon :component="RefreshOutline" aria-hidden="true" />
               </template>
               刷新
             </NButton>
             <NButton @click="handleBatchExport">
               <template #icon>
-                <NIcon :component="DownloadOutline" />
+                <NIcon :component="DownloadOutline" aria-hidden="true" />
               </template>
               导出
             </NButton>
             <NButton type="info">
               <template #icon>
-                <NIcon :component="UploadOutline" />
+                <NIcon :component="UploadOutline" aria-hidden="true" />
               </template>
               导入
             </NButton>
             <NButton type="primary" @click="goToAddContract">
               <template #icon>
-                <NIcon :component="AddOutline" />
+                <NIcon :component="AddOutline" aria-hidden="true" />
               </template>
               新建合同
             </NButton>

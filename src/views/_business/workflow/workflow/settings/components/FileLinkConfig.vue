@@ -4,8 +4,8 @@
     <n-form-item label="选择筛选数据表">
       <n-popover trigger="hover" placement="bottom-start">
         <template #trigger>
-          <n-icon :style="{ fontSize: '15px', color: '#18a058' }">
-            <Icon icon="ion:-help-circle" />
+          <n-icon :style="{ fontSize: '15px', color: '#18a058' }" aria-hidden="true">
+            <Icon icon="ion:-help-circle" aria-hidden="true" />
           </n-icon>
         </template>
         <n-space vertical>
@@ -135,15 +135,15 @@
           <n-icon
             style="font-size: 18px; cursor: pointer; color: #18a058"
             @click="copyFilter(index)"
-          >
-            <Icon icon="ion:-add-circle" />
+           aria-hidden="true">
+            <Icon icon="ion:-add-circle" aria-hidden="true" />
           </n-icon>
           <n-icon
-            v-if="localFilters.length > 1"
+            v-if="localFilters.length  aria-hidden="true"> 1"
             style="font-size: 18px; cursor: pointer; color: #d03050"
             @click="removeFilter(index)"
           >
-            <Icon icon="ion:-remove-circle" />
+            <Icon icon="ion:-remove-circle" aria-hidden="true" />
           </n-icon>
         </n-space>
       </n-space>

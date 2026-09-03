@@ -74,7 +74,7 @@ function isImage(fileName?: string): boolean {
       <div v-if="list.length > 0" class="file-items">
         <div v-for="file in list" :key="file.id" class="file-item">
           <div class="file-icon" :style="{ color: getFileTypeColor(file.fileName) }">
-            <NIcon :component="DocumentOutline" :size="32" />
+            <NIcon :component="DocumentOutline" :size="32" aria-hidden="true" />
           </div>
           <div class="file-info">
             <div class="file-name" :title="file.fileName">
@@ -88,7 +88,7 @@ function isImage(fileName?: string): boolean {
                 @click="emit('preview', file)"
               >
                 <template #icon>
-                  <NIcon :component="EyeOutline" />
+                  <NIcon :component="EyeOutline" aria-hidden="true" />
                 </template>
                 查看
               </NButton>
@@ -99,7 +99,7 @@ function isImage(fileName?: string): boolean {
                 @click="emit('download', file)"
               >
                 <template #icon>
-                  <NIcon :component="DownloadOutline" />
+                  <NIcon :component="DownloadOutline" aria-hidden="true" />
                 </template>
                 下载
               </NButton>
@@ -111,7 +111,7 @@ function isImage(fileName?: string): boolean {
                 @click="emit('delete', file)"
               >
                 <template #icon>
-                  <NIcon :component="TrashOutline" />
+                  <NIcon :component="TrashOutline" aria-hidden="true" />
                 </template>
                 删除
               </NButton>

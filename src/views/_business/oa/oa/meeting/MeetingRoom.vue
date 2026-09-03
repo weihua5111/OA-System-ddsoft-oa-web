@@ -347,7 +347,7 @@ onMounted(async () => {
       
       <n-button type="primary" @click="handleAdd">
         <template #icon>
-          <n-icon :component="AddOutline" />
+          <n-icon :component="AddOutline" aria-hidden="true" />
         </template>
         新建会议室
       </n-button>

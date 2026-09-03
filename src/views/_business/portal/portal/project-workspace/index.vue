@@ -134,7 +134,7 @@ function getIcon(icon: string) {
             <div class="stat-top">
               <div class="stat-title">{{ card.title }}</div>
               <div class="stat-icon-wrap" :style="{ background: card.bg }">
-                <NIcon :component="getIcon(card.icon)" :size="28" :color="card.color" />
+                <NIcon :component="getIcon(card.icon)" :size="28" :color="card.color" aria-hidden="true" />
               </div>
             </div>
             <div class="stat-number-row">

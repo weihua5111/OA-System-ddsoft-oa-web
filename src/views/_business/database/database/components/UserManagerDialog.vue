@@ -176,7 +176,7 @@ watch(() => props.visible, (v) => {
         <NSpace vertical>
           <NSpace>
             <NButton @click="loadUsers" type="primary">
-              <template #icon><n-icon><i class="i-material-symbols-refresh" /></n-icon></template>
+              <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-refresh" /></n-icon></template>
               刷新
             </NButton>
             <NTag :bordered="false" type="info">共 {{ userList.length }} 个用户</NTag>
@@ -208,7 +208,7 @@ watch(() => props.visible, (v) => {
             </NFormItem>
             <NFormItem>
               <NButton type="primary" @click="handleCreateUser">
-                <template #icon><n-icon><i class="i-material-symbols-person-add" /></n-icon></template>
+                <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-person-add" /></n-icon></template>
                 创建用户
               </NButton>
             </NFormItem>
@@ -230,7 +230,7 @@ watch(() => props.visible, (v) => {
             </NFormItem>
             <NFormItem>
               <NButton type="primary" @click="handleChangePassword">
-                <template #icon><n-icon><i class="i-material-symbols-key" /></n-icon></template>
+                <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-key" /></n-icon></template>
                 修改密码
               </NButton>
             </NFormItem>
@@ -264,7 +264,7 @@ watch(() => props.visible, (v) => {
             </NFormItem>
             <NFormItem>
               <NButton type="primary" @click="handleGrant">
-                <template #icon><n-icon><i class="i-material-symbols-verified-user" /></n-icon></template>
+                <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-verified-user" /></n-icon></template>
                 授权
               </NButton>
             </NFormItem>

@@ -949,7 +949,7 @@ onBeforeUnmount(() => {
                - 顶部常驻显示，让用户对"要部署的是哪个版本"有直观预期
                - 部署后会自动 +1（refreshCollabHint 轮询时更新） -->
           <span class="version-tag" data-cursor-element-id="header-version-tag">
-            <Icon icon="material-symbols:numbers" :size="14" />
+            <Icon icon="material-symbols:numbers" :size="14" aria-hidden="true" />
             当前版本 v{{ latestProcVersion }}
           </span>
           <!-- 20260730-best practice：协作状态指示器
@@ -960,14 +960,14 @@ onBeforeUnmount(() => {
             class="collab-hint"
             :class="{ 'collab-warning': isConcurrentEdit }"
           >
-            <Icon icon="material-symbols:group" :size="14" />
+            <Icon icon="material-symbols:group" :size="14" aria-hidden="true" />
             {{ collaborationHint }}
           </span>
         </div>
         <NSpace>
           <NButton :disabled="!editorRef?.isReady" @click="handleDownload">
             <template #icon>
-              <Icon icon="material-symbols:download" />
+              <Icon icon="material-symbols:download" aria-hidden="true" />
             </template>
             下载XML
           </NButton>
@@ -977,7 +977,7 @@ onBeforeUnmount(() => {
             @click="editorRef?.save()"
           >
             <template #icon>
-              <Icon icon="material-symbols:save" />
+              <Icon icon="material-symbols:save" aria-hidden="true" />
             </template>
             保存
           </NButton>
@@ -988,7 +988,7 @@ onBeforeUnmount(() => {
             @click="confirmAndDeploy"
           >
             <template #icon>
-              <Icon icon="material-symbols:publish" />
+              <Icon icon="material-symbols:publish" aria-hidden="true" />
             </template>
             部署
           </NButton>
@@ -1009,7 +1009,7 @@ onBeforeUnmount(() => {
         @save="(xml: string) => handleSave(xml)"
       />
       <div v-else-if="!definitionId" class="empty-state">
-        <Icon icon="material-symbols:warning" :size="48" class="empty-icon" />
+        <Icon icon="material-symbols:warning" :size="48" class="empty-icon" aria-hidden="true" />
         <p class="empty-text">缺少流程定义ID</p>
         <p class="empty-tip">请从流程定义列表进入编辑器</p>
         <NButton type="primary" @click="handleBack">

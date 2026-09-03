@@ -149,7 +149,7 @@ function handleDelete(opinion: OpinionRecord) {
               size="tiny"
               @click="handleEdit(opinion)"
             >
-              <Icon icon="ion:-edit-outline" />
+              <Icon icon="ion:-edit-outline" aria-hidden="true" />
             </NButton>
             <NPopconfirm
               v-if="canDelete(opinion)"
@@ -157,7 +157,7 @@ function handleDelete(opinion: OpinionRecord) {
             >
               <template #trigger>
                 <NButton text size="tiny" type="error">
-                  <Icon icon="ion:-delete-outline" />
+                  <Icon icon="ion:-delete-outline" aria-hidden="true" />
                 </NButton>
               </template>
               <template #default><span>确定删除这条意见吗？</span></template>

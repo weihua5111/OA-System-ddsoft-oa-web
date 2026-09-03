@@ -22,7 +22,7 @@
             @click="selectedTmpl = tmpl"
            role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="tmpl-icon">
-              <n-icon :size="40" :component="tmpl.icon" :color="tmpl.color" />
+              <n-icon :size="40" :component="tmpl.icon" :color="tmpl.color" aria-hidden="true" />
             </div>
             <div class="tmpl-name">{{ tmpl.name }}</div>
             <div class="tmpl-desc">{{ tmpl.desc }}</div>
@@ -30,14 +30,14 @@
               <n-tag v-for="tag in tmpl.tags" :key="tag" size="tiny">{{ tag }}</n-tag>
             </div>
             <div v-if="selectedTmpl?.id === tmpl.id" class="tmpl-selected-badge">
-              <n-icon :component="CheckmarkCircle" color="#667eea" :size="20" />
+              <n-icon :component="CheckmarkCircle" color="#667eea" :size="20" aria-hidden="true" />
             </div>
           </div>
         </n-gi>
       </n-grid>
       <div class="step-actions">
         <n-button type="primary" size="large" :disabled="!selectedTmpl" @click="currentStep = 1">
-          下一步 <template #icon><n-icon :component="ArrowForward" /></template>
+          下一步 <template #icon><n-icon :component="ArrowForward" aria-hidden="true" /></template>
         </n-button>
       </div>
     </n-card>
@@ -88,7 +88,7 @@
       <div class="step-actions">
         <n-button size="large" @click="currentStep = 0">上一步</n-button>
         <n-button type="primary" size="large" :loading="building" @click="handleBuild">
-          开始构建 <template #icon><n-icon :component="Build" /></template>
+          开始构建 <template #icon><n-icon :component="Build" aria-hidden="true" /></template>
         </n-button>
       </div>
     </n-card>
@@ -129,11 +129,11 @@
               <template #header>直接下载</template>
               <n-space vertical>
                 <n-button type="primary" size="large" @click="handleDownload('android')">
-                  <template #icon><n-icon :component="LogoAndroid" /></template>
+                  <template #icon><n-icon :component="LogoAndroid" aria-hidden="true" /></template>
                   下载 Android APK ({{ formData.appName || '应用' }})
                 </n-button>
                 <n-button type="info" size="large" disabled>
-                  <template #icon><n-icon :component="LogoApple" /></template>
+                  <template #icon><n-icon :component="LogoApple" aria-hidden="true" /></template>
                   iOS 即将支持
                 </n-button>
               </n-space>

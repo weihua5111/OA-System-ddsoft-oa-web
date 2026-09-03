@@ -203,7 +203,7 @@ onMounted(() => {
           <span class="header-title">专题中心</span>
           <NButton type="primary" size="small" @click="goToCreate">
             <template #icon>
-              <Icon icon="material-symbols:add" />
+              <Icon icon="material-symbols:add" aria-hidden="true" />
             </template>
             创建专题
           </NButton>
@@ -227,7 +227,7 @@ onMounted(() => {
                       preview-disabled
                     />
                     <div v-else class="cover-placeholder">
-                      <NIcon size="48">
+                      <NIcon size="48" aria-hidden="true">
                         <i class="i-ant-design-picture-outlined" />
                       </NIcon>
                     </div>
@@ -256,7 +256,7 @@ onMounted(() => {
                     </div>
                     <div class="special-meta">
                       <span class="study-count">
-                        <NIcon size="14">
+                        <NIcon size="14" aria-hidden="true">
                           <i class="i-ant-design-team-outlined" />
                         </NIcon>
                         {{ item.studyCount || 0 }} 人学习
@@ -289,7 +289,7 @@ onMounted(() => {
                       preview-disabled
                     />
                     <div v-else class="cover-placeholder">
-                      <NIcon size="48">
+                      <NIcon size="48" aria-hidden="true">
                         <i class="i-ant-design-picture-outlined" />
                       </NIcon>
                     </div>
@@ -318,7 +318,7 @@ onMounted(() => {
                     </div>
                     <div class="special-meta">
                       <span class="study-count">
-                        <NIcon size="14">
+                        <NIcon size="14" aria-hidden="true">
                           <i class="i-ant-design-team-outlined" />
                         </NIcon>
                         {{ item.studyCount || 0 }} 人学习

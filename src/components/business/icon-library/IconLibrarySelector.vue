@@ -361,7 +361,7 @@ watch(
           @clear="loadIcons"
         >
           <template #prefix>
-            <NIcon><SearchOutline /></NIcon>
+            <NIcon aria-hidden="true"><SearchOutline /></NIcon>
           </template>
         </NInput>
       </div>
@@ -430,7 +430,7 @@ watch(
                       @click="handleDownload(icon)"
                     >
                       <template #icon>
-                        <NIcon><DownloadOutline /></NIcon>
+                        <NIcon aria-hidden="true"><DownloadOutline /></NIcon>
                       </template>
                     </NButton>
                   </template>
@@ -446,7 +446,7 @@ watch(
                       @click.stop="handleSelect(icon)"
                     >
                       <template #icon>
-                        <NIcon><CheckmarkCircle /></NIcon>
+                        <NIcon aria-hidden="true"><CheckmarkCircle /></NIcon>
                       </template>
                       选择
                     </NButton>
@@ -464,7 +464,7 @@ watch(
                         @click="handleEdit(icon)"
                       >
                         <template #icon>
-                          <NIcon><CreateOutline /></NIcon>
+                          <NIcon aria-hidden="true"><CreateOutline /></NIcon>
                         </template>
                       </NButton>
                     </template>
@@ -487,7 +487,7 @@ watch(
                         <template #trigger>
                           <NButton size="tiny" text type="error">
                             <template #icon>
-                              <NIcon><TrashOutline /></NIcon>
+                              <NIcon aria-hidden="true"><TrashOutline /></NIcon>
                             </template>
                           </NButton>
                         </template>

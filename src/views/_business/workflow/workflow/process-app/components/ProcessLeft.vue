@@ -23,7 +23,7 @@
                 <n-grid :cols="4" :x-gap="12" :y-gap="8">
                   <n-gi v-for="att in i.fileList" :key="att.id">
                     <a :href="att.url" target="_blank" class="file-link">
-                      <n-icon><Icon icon="ion:-attach-outline" /></n-icon>
+                      <n-icon aria-hidden="true"><Icon icon="ion:-attach-outline" aria-hidden="true" /></n-icon>
                       {{ att.name }}
                     </a>
                   </n-gi>

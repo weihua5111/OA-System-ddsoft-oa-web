@@ -8,7 +8,7 @@
         </n-tag>
         <span class="publish-time">{{ publishDate }}</span>
       </div>
-      <n-icon size="16" color="#ccc" class="arrow-icon"><NIcon><ChevronForwardOutline /></NIcon></n-icon>
+      <n-icon size="16" color="#ccc" class="arrow-icon" aria-hidden="true"><NIcon aria-hidden="true"><ChevronForwardOutline /></NIcon></n-icon>
     </div>
 
     <!-- 标题 -->
@@ -20,15 +20,15 @@
     <!-- 底部信息 -->
     <div class="card-footer">
       <div class="author" v-if="notice.author">
-        <n-icon size="14" color="#999"><NIcon><PersonOutline /></NIcon></n-icon>
+        <n-icon size="14" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><PersonOutline /></NIcon></n-icon>
         <span>{{ notice.author }}</span>
       </div>
       <div class="read-count">
-        <n-icon size="14" color="#999"><NIcon><EyeOutline /></NIcon></n-icon>
+        <n-icon size="14" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></n-icon>
         <span>{{ notice.readCount || 0 }}</span>
       </div>
       <div class="detail-link" v-if="showDetail">
-        查看详情 <n-icon size="12"><NIcon><ChevronForwardOutline /></NIcon></n-icon>
+        查看详情 <n-icon size="12" aria-hidden="true"><NIcon aria-hidden="true"><ChevronForwardOutline /></NIcon></n-icon>
       </div>
     </div>
 

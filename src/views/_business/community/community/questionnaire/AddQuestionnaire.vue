@@ -224,7 +224,7 @@ onMounted(() => {
           <NSpace>
             <NButton @click="handleCancel">
               <template #icon>
-                <Icon icon="material-symbols:arrow-back" />
+                <Icon icon="material-symbols:arrow-back" aria-hidden="true" />
               </template>
               返回
             </NButton>
@@ -317,7 +317,7 @@ onMounted(() => {
                     :disabled="formData.questions.length <= 1"
                   >
                     <template #icon>
-                      <Icon icon="material-symbols:delete" />
+                      <Icon icon="material-symbols:delete" aria-hidden="true" />
                     </template>
                   </NButton>
                 </NSpace>
@@ -350,13 +350,13 @@ onMounted(() => {
                     :disabled="question.options.length <= 2"
                   >
                     <template #icon>
-                      <Icon icon="material-symbols:close" />
+                      <Icon icon="material-symbols:close" aria-hidden="true" />
                     </template>
                   </NButton>
                 </div>
                 <NButton dashed size="small" @click="addOption(qIndex)">
                   <template #icon>
-                    <Icon icon="material-symbols:add" />
+                    <Icon icon="material-symbols:add" aria-hidden="true" />
                   </template>
                   添加选项
                 </NButton>
@@ -365,7 +365,7 @@ onMounted(() => {
 
             <NButton dashed block @click="addQuestion">
               <template #icon>
-                <Icon icon="material-symbols:add" />
+                <Icon icon="material-symbols:add" aria-hidden="true" />
               </template>
               添加题目
             </NButton>

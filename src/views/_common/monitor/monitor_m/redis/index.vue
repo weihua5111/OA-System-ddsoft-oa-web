@@ -607,7 +607,7 @@ const keyColumns: DataTableColumns<Api.Redis.KeyInfo> = [
         </NText>
         <NTooltip v-slots={{ default: () => '复制键名' }}>
           <NButton quaternary size='tiny' onClick={(e) => { e.stopPropagation(); copyKey(row.key); }}>
-            <NIcon><CopyOutline /></NIcon>
+            <NIcon aria-hidden="true"><CopyOutline /></NIcon>
           </NButton>
         </NTooltip>
       </NSpace>
@@ -628,22 +628,22 @@ const keyColumns: DataTableColumns<Api.Redis.KeyInfo> = [
       <NSpace size='small'>
         <NTooltip v-slots={{ default: () => '查看' }}>
           <NButton size='tiny' onClick={() => viewKey(row.key)}>
-            <NIcon><InformationCircleOutline /></NIcon>
+            <NIcon aria-hidden="true"><InformationCircleOutline /></NIcon>
           </NButton>
         </NTooltip>
         <NTooltip v-slots={{ default: () => 'TTL' }}>
           <NButton size='tiny' onClick={() => openTtlModal(row.key)}>
-            <NIcon><TimeOutline /></NIcon>
+            <NIcon aria-hidden="true"><TimeOutline /></NIcon>
           </NButton>
         </NTooltip>
         <NTooltip v-slots={{ default: () => '编辑' }}>
           <NButton size='tiny' onClick={() => openEditModal(row.key)}>
-            <NIcon><CreateOutline /></NIcon>
+            <NIcon aria-hidden="true"><CreateOutline /></NIcon>
           </NButton>
         </NTooltip>
         <NTooltip v-slots={{ default: () => '删除' }}>
           <NButton size='tiny' type='error' onClick={() => deleteKey(row.key)}>
-            <NIcon><TrashOutline /></NIcon>
+            <NIcon aria-hidden="true"><TrashOutline /></NIcon>
           </NButton>
         </NTooltip>
       </NSpace>
@@ -732,7 +732,7 @@ onUnmounted(() => { stopAutoRefresh(); });
               {{ autoRefresh ? '5s刷新中' : '已停止' }}
             </NSwitch>
             <NButton size="small" @click="loadServerInfo">
-              <template #icon><NIcon><RefreshOutline /></NIcon></template>刷新
+              <template #icon><NIcon aria-hidden="true"><RefreshOutline /></NIcon></template>刷新
             </NButton>
           </NSpace>
         </template>
@@ -792,30 +792,30 @@ onUnmounted(() => { stopAutoRefresh(); });
           <NSpace align="center" :size="12">
             <NInputGroup>
               <NInput v-model:value="searchPattern" placeholder="匹配模式，如: user:*" style="width: 250px" clearable @keyup.enter="handleSearch">
-                <template #prefix><NIcon><SearchOutline /></NIcon></template>
+                <template #prefix><NIcon aria-hidden="true"><SearchOutline /></NIcon></template>
               </NInput>
               <NButton type="primary" @click="handleSearch">搜索</NButton>
             </NInputGroup>
             <NButton type="primary" @click="openNewKeyModal">
-              <template #icon><NIcon><AddOutline /></NIcon></template>新建键
+              <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>新建键
             </NButton>
             <NButton @click="showBatchDeleteModal = true">
-              <template #icon><NIcon><TrashOutline /></NIcon></template>批量删除
+              <template #icon><NIcon aria-hidden="true"><TrashOutline /></NIcon></template>批量删除
             </NButton>
             <NButton @click="loadKeys">
-              <template #icon><NIcon><RefreshOutline /></NIcon></template>刷新
+              <template #icon><NIcon aria-hidden="true"><RefreshOutline /></NIcon></template>刷新
             </NButton>
             <NButton type="info" @click="showScriptModal = true">
-              <template #icon><NIcon><CodeSlashOutline /></NIcon></template>LUA脚本
+              <template #icon><NIcon aria-hidden="true"><CodeSlashOutline /></NIcon></template>LUA脚本
             </NButton>
             <NButton @click="showExportModal = true">
-              <template #icon><NIcon><CloudDownloadOutline /></NIcon></template>导出
+              <template #icon><NIcon aria-hidden="true"><CloudDownloadOutline /></NIcon></template>导出
             </NButton>
             <NButton @click="showImportModal = true">
-              <template #icon><NIcon><CloudUploadOutline /></NIcon></template>导入
+              <template #icon><NIcon aria-hidden="true"><CloudUploadOutline /></NIcon></template>导入
             </NButton>
             <NButton type="warning" @click="showTerminal = true">
-              <template #icon><NIcon><TerminalOutline /></NIcon></template>CLI终端
+              <template #icon><NIcon aria-hidden="true"><TerminalOutline /></NIcon></template>CLI终端
             </NButton>
           </NSpace>
         </template>
@@ -867,25 +867,25 @@ onUnmounted(() => { stopAutoRefresh(); });
               </NTabPane>
               <NTabPane name="list" tab="列表操作" display-directive="show" v-if="keyValueData.type === 'list'">
                 <NSpace class="mb-3">
-                  <NButton size="small" type="primary" @click="openAddModal(selectedKey!, 'list')"><template #icon><NIcon><AddOutline /></NIcon></template>添加元素</NButton>
+                  <NButton size="small" type="primary" @click="openAddModal(selectedKey!, 'list')"><template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>添加元素</NButton>
                 </NSpace>
                 <NDataTable :columns="listColumns(selectedKey!)" :data="(Array.isArray(keyValueData.value) ? keyValueData.value : []).map((v, i) => ({ index: i, value: v }))" size="small" scroll-x="400" :pagination="{ pageSize: 20 }" />
               </NTabPane>
               <NTabPane name="set" tab="集合操作" display-directive="show" v-if="keyValueData.type === 'set'">
                 <NSpace class="mb-3">
-                  <NButton size="small" type="primary" @click="openAddModal(selectedKey!, 'set')"><template #icon><NIcon><AddOutline /></NIcon></template>添加元素</NButton>
+                  <NButton size="small" type="primary" @click="openAddModal(selectedKey!, 'set')"><template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>添加元素</NButton>
                 </NSpace>
                 <NDataTable :columns="setColumns(selectedKey!)" :data="(Array.isArray(keyValueData.value) ? keyValueData.value : []).map(v => ({ value: v }))" size="small" scroll-x="400" :pagination="{ pageSize: 20 }" />
               </NTabPane>
               <NTabPane name="zset" tab="有序集合操作" display-directive="show" v-if="keyValueData.type === 'zset'">
                 <NSpace class="mb-3">
-                  <NButton size="small" type="primary" @click="openAddModal(selectedKey!, 'zset')"><template #icon><NIcon><AddOutline /></NIcon></template>添加元素</NButton>
+                  <NButton size="small" type="primary" @click="openAddModal(selectedKey!, 'zset')"><template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>添加元素</NButton>
                 </NSpace>
                 <NDataTable :columns="zsetColumns(selectedKey!)" :data="(Array.isArray(keyValueData.value) ? keyValueData.value : []).map(v => ({ value: v, score: 0 }))" size="small" scroll-x="500" :pagination="{ pageSize: 20 }" />
               </NTabPane>
               <NTabPane name="hash" tab="Hash 操作" display-directive="show" v-if="keyValueData.type === 'hash'">
                 <NSpace class="mb-3">
-                  <NButton size="small" type="primary" @click="openAddModal(selectedKey!, 'hash')"><template #icon><NIcon><AddOutline /></NIcon></template>添加字段</NButton>
+                  <NButton size="small" type="primary" @click="openAddModal(selectedKey!, 'hash')"><template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>添加字段</NButton>
                 </NSpace>
                 <NDataTable :columns="hashColumns(selectedKey!)" :data="Object.entries(keyValueData.value as Record<string, string> || {}).map(([field, value]) => ({ field, value }))" size="small" scroll-x="600" :pagination="{ pageSize: 20 }" />
               </NTabPane>
@@ -988,7 +988,7 @@ onUnmounted(() => { stopAutoRefresh(); });
         <NSpace justify="end">
           <NButton @click="showScriptModal = false">关闭</NButton>
           <NButton type="primary" :loading="scriptLoading" @click="executeScript">
-            <template #icon><NIcon><PlayOutline /></NIcon></template>执行
+            <template #icon><NIcon aria-hidden="true"><PlayOutline /></NIcon></template>执行
           </NButton>
         </NSpace>
 
@@ -1018,7 +1018,7 @@ onUnmounted(() => { stopAutoRefresh(); });
         <NSpace justify="end">
           <NButton @click="showExportModal = false">取消</NButton>
           <NButton type="primary" :loading="exportLoading" @click="doExport">
-            <template #icon><NIcon><CloudDownloadOutline /></NIcon></template>导出
+            <template #icon><NIcon aria-hidden="true"><CloudDownloadOutline /></NIcon></template>导出
           </NButton>
         </NSpace>
       </template>
@@ -1044,7 +1044,7 @@ onUnmounted(() => { stopAutoRefresh(); });
         <NSpace justify="end">
           <NButton @click="showImportModal = false">关闭</NButton>
           <NButton type="primary" :loading="importLoading" @click="doImport">
-            <template #icon><NIcon><CloudUploadOutline /></NIcon></template>导入
+            <template #icon><NIcon aria-hidden="true"><CloudUploadOutline /></NIcon></template>导入
           </NButton>
         </NSpace>
       </template>

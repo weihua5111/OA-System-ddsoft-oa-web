@@ -456,7 +456,7 @@ onMounted(() => {
             <div class="toolbar-left">
               <NButton text @click="goBack">
                 <template #icon>
-                  <NIcon :component="ArrowBackOutline" />
+                  <NIcon :component="ArrowBackOutline" aria-hidden="true" />
                 </template>
                 返回
               </NButton>
@@ -488,7 +488,7 @@ onMounted(() => {
               <NSpace>
                 <NButton size="small" @click="handleRefresh">
                   <template #icon>
-                    <NIcon :component="RefreshOutline" />
+                    <NIcon :component="RefreshOutline" aria-hidden="true" />
                   </template>
                   刷新
                 </NButton>
@@ -499,13 +499,13 @@ onMounted(() => {
                   @click="handleComplete"
                 >
                   <template #icon>
-                    <NIcon :component="CheckmarkCircleOutline" />
+                    <NIcon :component="CheckmarkCircleOutline" aria-hidden="true" />
                   </template>
                   完成
                 </NButton>
                 <NButton size="small" type="primary" @click="goToEdit">
                   <template #icon>
-                    <NIcon :component="CreateOutline" />
+                    <NIcon :component="CreateOutline" aria-hidden="true" />
                   </template>
                   编辑
                 </NButton>
@@ -538,7 +538,7 @@ onMounted(() => {
 
                 <div class="contract-meta">
                   <div class="meta-item">
-                    <NIcon :component="TimeOutline" />
+                    <NIcon :component="TimeOutline" aria-hidden="true" />
                     <span>签署日期：{{ contractDetail?.signTime?.substring(0, 10) || contractDetail?.signingDate?.substring(0, 10) || '-' }}</span>
                     <span class="meta-separator">|</span>
                     <span>开始：{{ contractDetail?.startTime?.substring(0, 10) || contractDetail?.startDate?.substring(0, 10) || '-' }}</span>
@@ -546,13 +546,13 @@ onMounted(() => {
                     <span>结束：{{ contractDetail?.endTime?.substring(0, 10) || contractDetail?.endDate?.substring(0, 10) || '-' }}</span>
                   </div>
                   <div class="meta-item">
-                    <NIcon :component="PersonOutline" />
+                    <NIcon :component="PersonOutline" aria-hidden="true" />
                     <span>负责人：{{ contractDetail?.principalName || '-' }}</span>
                     <span class="meta-separator">|</span>
                     <span>部门：{{ contractDetail?.deptName || '-' }}</span>
                   </div>
                   <div class="meta-item">
-                    <NIcon :component="DocumentTextOutline" />
+                    <NIcon :component="DocumentTextOutline" aria-hidden="true" />
                     <span>甲方：{{ contractDetail?.partyA || '-' }}</span>
                     <span class="meta-separator">|</span>
                     <span>乙方：{{ contractDetail?.partyB || '-' }}</span>
@@ -674,31 +674,31 @@ onMounted(() => {
               <div class="quick-actions">
                 <NButton block style="margin-bottom: 8px;">
                   <template #icon>
-                    <NIcon :component="AddOutline" />
+                    <NIcon :component="AddOutline" aria-hidden="true" />
                   </template>
                   新建任务
                 </NButton>
                 <NButton block style="margin-bottom: 8px;">
                   <template #icon>
-                    <NIcon :component="CashOutline" />
+                    <NIcon :component="CashOutline" aria-hidden="true" />
                   </template>
                   添加收款记录
                 </NButton>
                 <NButton block style="margin-bottom: 8px;">
                   <template #icon>
-                    <NIcon :component="CardOutline" />
+                    <NIcon :component="CardOutline" aria-hidden="true" />
                   </template>
                   添加付款记录
                 </NButton>
                 <NButton block style="margin-bottom: 8px;">
                   <template #icon>
-                    <NIcon :component="ReceiptOutline" />
+                    <NIcon :component="ReceiptOutline" aria-hidden="true" />
                   </template>
                   添加发票
                 </NButton>
                 <NButton block>
                   <template #icon>
-                    <NIcon :component="DocumentTextOutline" />
+                    <NIcon :component="DocumentTextOutline" aria-hidden="true" />
                   </template>
                   上传附件
                 </NButton>

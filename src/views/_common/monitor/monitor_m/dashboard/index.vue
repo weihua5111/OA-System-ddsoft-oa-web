@@ -690,7 +690,7 @@ onUnmounted(() => {
               @click="handleAutoRefreshChange(!autoRefresh)"
             >
               <template #icon>
-                <NIcon><RefreshOutline /></NIcon>
+                <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
               </template>
               {{ autoRefresh ? '自动刷新中' : '已暂停' }}
             </NButton>
@@ -700,29 +700,29 @@ onUnmounted(() => {
             >
               <NButton size="small">
                 <template #icon>
-                  <NIcon><AlertCircleOutline /></NIcon>
+                  <NIcon aria-hidden="true"><AlertCircleOutline /></NIcon>
                 </template>
                 告警管理
                 <template #arrow>
-                  <NIcon><ChevronDownOutline /></NIcon>
+                  <NIcon aria-hidden="true"><ChevronDownOutline /></NIcon>
                 </template>
               </NButton>
             </NDropdown>
             <NButton size="small" @click="handleViewLogs">
               <template #icon>
-                <NIcon><CloudDownloadOutline /></NIcon>
+                <NIcon aria-hidden="true"><CloudDownloadOutline /></NIcon>
               </template>
               查看日志
             </NButton>
             <NButton size="small" @click="handleCleanupThreads">
               <template #icon>
-                <NIcon><TimerOutline /></NIcon>
+                <NIcon aria-hidden="true"><TimerOutline /></NIcon>
               </template>
               清理线程
             </NButton>
             <NButton size="small" type="primary" @click="handleRefresh">
               <template #icon>
-                <NIcon><RefreshOutline /></NIcon>
+                <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
               </template>
               刷新
             </NButton>
@@ -740,7 +740,7 @@ onUnmounted(() => {
         >
           <template #header>
             <div class="flex items-center gap-2">
-              <NIcon size="18">
+              <NIcon size="18" aria-hidden="true">
                 <CheckmarkCircleOutline v-if="healthStatus.status === 'UP'" />
                 <AlertCircleOutline v-else-if="healthStatus.status === 'DEGRADED'" />
                 <CloseCircleOutline v-else />
@@ -770,7 +770,7 @@ onUnmounted(() => {
             <NCard size="small" hoverable>
               <NStatistic label="线程数" :value="systemStatus.threadCount || 0">
                 <template #prefix>
-                  <NIcon><ServerOutline /></NIcon>
+                  <NIcon aria-hidden="true"><ServerOutline /></NIcon>
                 </template>
                 <template #suffix>
                   <span class="text-xs text-gray-500">/ {{ systemStatus.maxThreadCount || 0 }}</span>
@@ -790,7 +790,7 @@ onUnmounted(() => {
                     <span class="text-xs text-gray-500">/ {{ systemStatus.memoryMax || 0 }} MB</span>
                   </div>
                 </div>
-                <NIcon><HardwareChipOutline /></NIcon>
+                <NIcon aria-hidden="true"><HardwareChipOutline /></NIcon>
               </div>
               <NProgress
                 type="line"
@@ -811,7 +811,7 @@ onUnmounted(() => {
             <NCard size="small" hoverable>
               <NStatistic label="CPU核心" :value="systemStatus.cpuCount || 0">
                 <template #prefix>
-                  <NIcon><CellularOutline /></NIcon>
+                  <NIcon aria-hidden="true"><CellularOutline /></NIcon>
                 </template>
                 <template #suffix>
                   <span class="text-xs">核</span>
@@ -831,7 +831,7 @@ onUnmounted(() => {
                     <span class="text-xs text-gray-500">/ {{ systemStatus.diskTotal || 0 }} GB</span>
                   </div>
                 </div>
-                <NIcon color="#faad14" size="24">
+                <NIcon color="#faad14" size="24" aria-hidden="true">
                   <DiskOutline />
                 </NIcon>
               </div>

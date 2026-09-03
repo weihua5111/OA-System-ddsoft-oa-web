@@ -95,7 +95,7 @@ onMounted(() => {
       <template #header>
         <div class="card-header">
           <span class="card-title">项目管理</span>
-          <NIcon :component="EllipsisHorizontalOutline" class="more-icon" />
+          <NIcon :component="EllipsisHorizontalOutline" class="more-icon" aria-hidden="true" />
         </div>
       </template>
 
@@ -117,7 +117,7 @@ onMounted(() => {
         <NButton text type="primary" @click="viewMore">
           全部项目
           <template #icon>
-            <NIcon :component="ArrowForwardOutline" />
+            <NIcon :component="ArrowForwardOutline" aria-hidden="true" />
           </template>
         </NButton>
       </div>

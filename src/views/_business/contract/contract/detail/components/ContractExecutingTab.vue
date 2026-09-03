@@ -933,7 +933,7 @@ function formatDate(dateStr: string | undefined): string {
           <div class="status-label">Execution Status</div>
           <NTag :type="statusInfo.type" size="large" round>
             <template #icon>
-              <NIcon :component="status.status === 'executing' ? PlayOutline : status.status === 'paused' ? PauseOutline : status.status === 'completed' ? CheckmarkCircleOutline : TimeOutline" />
+              <NIcon :component="status.status === 'executing' ? PlayOutline : status.status === 'paused' ? PauseOutline : status.status === 'completed' ? CheckmarkCircleOutline : TimeOutline" aria-hidden="true" />
             </template>
             {{ statusInfo.label }}
           </NTag>
@@ -978,7 +978,7 @@ function formatDate(dateStr: string | undefined): string {
             @click="handlePause"
           >
             <template #icon>
-              <NIcon :component="PauseOutline" />
+              <NIcon :component="PauseOutline" aria-hidden="true" />
             </template>
             Pause
           </NButton>
@@ -988,7 +988,7 @@ function formatDate(dateStr: string | undefined): string {
             @click="handleResume"
           >
             <template #icon>
-              <NIcon :component="PlayOutline" />
+              <NIcon :component="PlayOutline" aria-hidden="true" />
             </template>
             Resume
           </NButton>
@@ -1014,7 +1014,7 @@ function formatDate(dateStr: string | undefined): string {
                   :time="item.actualEndDate || item.planEndDate"
                 >
                   <template #icon>
-                    <NIcon :component="item.status === 'completed' ? CheckmarkCircleOutline : item.status === 'overdue' ? AlertCircleOutline : TimeOutline" />
+                    <NIcon :component="item.status === 'completed' ? CheckmarkCircleOutline : item.status === 'overdue' ? AlertCircleOutline : TimeOutline" aria-hidden="true" />
                   </template>
                   <div class="timeline-progress">
                     <NProgress type="line" :percentage="item.progress" :height="8" :show-indicator="false" />
@@ -1028,7 +1028,7 @@ function formatDate(dateStr: string | undefined): string {
             <!-- Gantt Chart Placeholder -->
             <NCard title="Gantt Chart" :bordered="false" size="small" class="gantt-card">
               <div class="gantt-placeholder">
-                <NIcon :component="TimeOutline" :size="48" />
+                <NIcon :component="TimeOutline" :size="48" aria-hidden="true" />
                 <NText depth="3">Gantt chart visualization</NText>
                 <NText depth="3" style="font-size: 12px;">{{ milestones.length }} milestones</NText>
               </div>
@@ -1043,7 +1043,7 @@ function formatDate(dateStr: string | undefined): string {
               <NText depth="3">Total {{ milestones.length }} milestones</NText>
               <NButton v-if="editable" type="primary" size="small" @click="openMilestoneDrawer()">
                 <template #icon>
-                  <NIcon :component="AddOutline" />
+                  <NIcon :component="AddOutline" aria-hidden="true" />
                 </template>
                 Add Milestone
               </NButton>
@@ -1092,7 +1092,7 @@ function formatDate(dateStr: string | undefined): string {
               </NText>
               <NButton v-if="editable" type="primary" size="small" @click="openIssueDrawer()">
                 <template #icon>
-                  <NIcon :component="AddOutline" />
+                  <NIcon :component="AddOutline" aria-hidden="true" />
                 </template>
                 Report Issue
               </NButton>
@@ -1116,7 +1116,7 @@ function formatDate(dateStr: string | undefined): string {
               <NText depth="3">Total {{ deliverables.length }} deliverables</NText>
               <NButton v-if="editable" type="primary" size="small" @click="openDeliverableDrawer()">
                 <template #icon>
-                  <NIcon :component="CloudUploadOutline" />
+                  <NIcon :component="CloudUploadOutline" aria-hidden="true" />
                 </template>
                 Submit Deliverable
               </NButton>
@@ -1330,7 +1330,7 @@ function formatDate(dateStr: string | undefined): string {
             >
               <NButton>
                 <template #icon>
-                  <NIcon :component="CloudUploadOutline" />
+                  <NIcon :component="CloudUploadOutline" aria-hidden="true" />
                 </template>
                 Upload Files
               </NButton>

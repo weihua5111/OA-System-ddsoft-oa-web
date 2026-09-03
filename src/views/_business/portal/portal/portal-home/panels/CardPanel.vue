@@ -158,19 +158,19 @@ onMounted(() => {
           <div class="card-actions">
             <NButton text size="tiny" @click.stop="toggleLike(card)">
               <template #icon>
-                <NIcon :component="card.liked ? Heart : HeartOutline" :color="card.liked ? '#d03050' : '#999'" />
+                <NIcon :component="card.liked ? Heart : HeartOutline" :color="card.liked ? '#d03050' : '#999'" aria-hidden="true" />
               </template>
               {{ card.likes }}
             </NButton>
             <NButton text size="tiny">
               <template #icon>
-                <NIcon :component="ChatboxEllipsesOutline" color="#999" />
+                <NIcon :component="ChatboxEllipsesOutline" color="#999" aria-hidden="true" />
               </template>
               {{ card.comments }}
             </NButton>
             <NButton text size="tiny">
               <template #icon>
-                <NIcon :component="ShareOutline" color="#999" />
+                <NIcon :component="ShareOutline" color="#999" aria-hidden="true" />
               </template>
               分享
             </NButton>

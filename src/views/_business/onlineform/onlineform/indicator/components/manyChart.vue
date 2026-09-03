@@ -133,7 +133,7 @@ function handleResize() {
   <n-card class="many-chart-card" :content-style="{ padding: '12px' }">
     <template #header>
       <n-space align="center">
-        <n-icon size="18" color="#1890ff">
+        <n-icon size="18" color="#1890ff" aria-hidden="true">
           <pie-icon />
         </n-icon>
         <n-text strong>组成分析</n-text>

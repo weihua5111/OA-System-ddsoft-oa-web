@@ -11,7 +11,7 @@
         />
         <n-button type="primary" @click="handleSearch">
           <template #icon>
-            <n-icon><search-icon /></n-icon>
+            <n-icon aria-hidden="true"><search-icon /></n-icon>
           </template>
           搜索
         </n-button>
@@ -19,7 +19,7 @@
       <n-button text type="primary" class="look-more" @click="goToMarket">
         查看更多
         <template #icon>
-          <n-icon><arrow-right-icon /></n-icon>
+          <n-icon aria-hidden="true"><arrow-right-icon /></n-icon>
         </template>
       </n-button>
     </div>
@@ -45,7 +45,7 @@
       <div class="stat-cards">
         <div class="stat-item" @click="goToInstalled" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="stat-icon" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%)">
-            <n-icon size="24" color="#fff"><apps-icon /></n-icon>
+            <n-icon size="24" color="#fff" aria-hidden="true"><apps-icon /></n-icon>
           </div>
           <div class="stat-info">
             <div class="stat-value">{{ stats.installed }}</div>
@@ -54,7 +54,7 @@
         </div>
         <div class="stat-item" @click="goToUsing" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="stat-icon" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%)">
-            <n-icon size="24" color="#fff"><play-circle-icon /></n-icon>
+            <n-icon size="24" color="#fff" aria-hidden="true"><play-circle-icon /></n-icon>
           </div>
           <div class="stat-info">
             <div class="stat-value">{{ stats.using }}</div>
@@ -63,7 +63,7 @@
         </div>
         <div class="stat-item" @click="goToOrders" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="stat-icon" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)">
-            <n-icon size="24" color="#fff"><document-text-icon /></n-icon>
+            <n-icon size="24" color="#fff" aria-hidden="true"><document-text-icon /></n-icon>
           </div>
           <div class="stat-info">
             <div class="stat-value">{{ stats.totalOrders }}</div>
@@ -77,19 +77,19 @@
     <div class="quick-actions">
       <n-button size="large" @click="goRecharge">
         <template #icon>
-          <n-icon><wallet-icon /></n-icon>
+          <n-icon aria-hidden="true"><wallet-icon /></n-icon>
         </template>
         充值
       </n-button>
       <n-button size="large" @click="goRenew">
         <template #icon>
-          <n-icon><refresh-icon /></n-icon>
+          <n-icon aria-hidden="true"><refresh-icon /></n-icon>
         </template>
         续费
       </n-button>
       <n-button size="large" @click="goService">
         <template #icon>
-          <n-icon><headset-icon /></n-icon>
+          <n-icon aria-hidden="true"><headset-icon /></n-icon>
         </template>
         联系客服
       </n-button>

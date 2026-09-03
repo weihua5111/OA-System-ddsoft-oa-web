@@ -225,7 +225,7 @@ watch(visible, () => {
           <span class="text-16px font-500">菜单栏列表</span>
           <NButton type="primary" size="small" @click="handleAddItem">
             <template #icon>
-              <n-icon><i class="i-material-symbols-add" /></n-icon>
+              <n-icon aria-hidden="true"><i class="i-material-symbols-add" /></n-icon>
             </template>
             添加菜单项
           </NButton>

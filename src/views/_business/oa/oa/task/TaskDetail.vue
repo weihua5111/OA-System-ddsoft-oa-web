@@ -341,11 +341,11 @@ watch(() => props.taskId, () => {
           <!-- 操作按钮 -->
           <div v-if="canOperate" class="task-actions">
             <NButton v-if="canFinish" type="primary" @click="handleFinish">
-              <template #icon><Icon icon="ion:-checkmark-done-outline" /></template>
+              <template #icon><Icon icon="ion:-checkmark-done-outline" aria-hidden="true" /></template>
               完成
             </NButton>
             <NButton v-if="canPause" type="warning" @click="handlePause">
-              <template #icon><NIcon><PauseOutline /></NIcon></template>
+              <template #icon><NIcon aria-hidden="true"><PauseOutline /></NIcon></template>
               暂停
             </NButton>
             <NButton v-if="canResume" type="info" @click="handleResume">
@@ -454,7 +454,7 @@ watch(() => props.taskId, () => {
                     target="_blank"
                     class="attachment-item"
                   >
-                    <NIcon :component="CloudUploadOutline" />
+                    <NIcon :component="CloudUploadOutline" aria-hidden="true" />
                     {{ file.fileName }}
                   </a>
                   <NEmpty v-if="!taskDetail?.dataFileList?.length" description="暂无附件" />

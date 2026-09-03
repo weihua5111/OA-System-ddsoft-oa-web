@@ -155,7 +155,7 @@ function handleResize() {
   <n-card class="chart3-card" :content-style="{ padding: '16px' }">
     <template #header>
       <n-space align="center">
-        <n-icon size="18" color="#1890ff">
+        <n-icon size="18" color="#1890ff" aria-hidden="true">
           <trend-icon />
         </n-icon>
         <n-text strong>年度趋势</n-text>

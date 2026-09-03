@@ -44,7 +44,7 @@
               <n-button @click="handleReset">重置</n-button>
               <n-button type="primary" @click="handleCreate">
                 <template #icon>
-                  <n-icon><NIcon><AddOutline /></NIcon></n-icon>
+                  <n-icon aria-hidden="true"><NIcon aria-hidden="true"><AddOutline /></NIcon></n-icon>
                 </template>
                 新建
               </n-button>

@@ -135,7 +135,7 @@ onMounted(() => {
             <div class="app-icon">
               <img v-if="appData.webIcon" :src="imgUrl + appData.webIcon" alt="应用图标" class="icon-img" />
               <div v-else class="icon-placeholder">
-                <n-icon><i class="i-material-symbols:app-logo-alt-outline" /></n-icon>
+                <n-icon aria-hidden="true"><i class="i-material-symbols:app-logo-alt-outline" /></n-icon>
               </div>
             </div>
             <div class="app-info">
@@ -154,7 +154,7 @@ onMounted(() => {
             <div class="app-actions">
               <NButton type="primary" size="large" :loading="installLoading" @click="handleInstall">
                 <template #icon>
-                  <n-icon><i class="i-material-symbols:download" /></n-icon>
+                  <n-icon aria-hidden="true"><i class="i-material-symbols:download" /></n-icon>
                 </template>
                 安装
               </NButton>
@@ -163,7 +163,7 @@ onMounted(() => {
               </NButton>
               <NButton size="large" @click="openCustomerService">
                 <template #icon>
-                  <n-icon><i class="i-material-symbols:chat-outline" /></n-icon>
+                  <n-icon aria-hidden="true"><i class="i-material-symbols:chat-outline" /></n-icon>
                 </template>
                 在线客服
               </NButton>

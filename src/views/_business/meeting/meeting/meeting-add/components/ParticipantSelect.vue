@@ -73,7 +73,7 @@ function handleAvatarError(e: Event) {
         <NIcon
           :component="CloseOutline"
           class="remove-icon"
-          @click="handleRemove(index)"
+          @click="handleRemove(index)" aria-hidden="true"
         />
       </div>
 
@@ -83,7 +83,7 @@ function handleAvatarError(e: Event) {
         @click="handleAdd"
       >
         <template #icon>
-          <NIcon :component="AddOutline" />
+          <NIcon :component="AddOutline" aria-hidden="true" />
         </template>
         添加
       </NButton>

@@ -757,7 +757,7 @@ onMounted(() => {
     >
       <n-spin :show="siderLoading">
         <div class="sider-title">
-          <n-icon size="18"><i class="i-ant-design-apartment-outlined" /></n-icon>
+          <n-icon size="18" aria-hidden="true"><i class="i-ant-design-apartment-outlined" /></n-icon>
           <span>组织机构</span>
         </div>
         <n-scrollbar style="max-height: calc(100vh - 180px)">
@@ -781,7 +781,7 @@ onMounted(() => {
         <div class="page-header">
           <div class="header-left">
             <h1 class="page-title">
-              <n-icon size="24" color="#667eea"><i class="i-ant-design-idcard-outlined" /></n-icon>
+              <n-icon size="24" color="#667eea" aria-hidden="true"><i class="i-ant-design-idcard-outlined" /></n-icon>
               员工档案管理
             </h1>
             <n-tag v-if="permission.maintainFlag" type="success" size="small">维护权限</n-tag>
@@ -794,7 +794,7 @@ onMounted(() => {
               @click="handleBatchExport"
             >
               <template #icon>
-                <n-icon><i class="i-ant-design-download-outlined" /></n-icon>
+                <n-icon aria-hidden="true"><i class="i-ant-design-download-outlined" /></n-icon>
               </template>
               批量导出
             </n-button>
@@ -804,7 +804,7 @@ onMounted(() => {
               @click="handleOpenImport"
             >
               <template #icon>
-                <n-icon><i class="i-ant-design-upload-outlined" /></n-icon>
+                <n-icon aria-hidden="true"><i class="i-ant-design-upload-outlined" /></n-icon>
               </template>
               批量导入
             </n-button>
@@ -814,7 +814,7 @@ onMounted(() => {
               @click="handleAdd"
             >
               <template #icon>
-                <n-icon><i class="i-ant-design-plus-outlined" /></n-icon>
+                <n-icon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></n-icon>
               </template>
               新建档案
             </n-button>
@@ -863,7 +863,7 @@ onMounted(() => {
                   <n-button text type="primary" @click="advancedSearchVisible = !advancedSearchVisible">
                     {{ advancedSearchVisible ? '收起' : '展开' }}
                     <template #icon>
-                      <n-icon>
+                      <n-icon aria-hidden="true">
                         <i :class="advancedSearchVisible ? 'i-ant-design-up-outlined' : 'i-ant-design-down-outlined'" />
                       </n-icon>
                     </template>
@@ -1182,7 +1182,7 @@ onMounted(() => {
       <n-space>
         <n-button size="small" @click="handleDownloadTemplate">
           <template #icon>
-            <n-icon><i class="i-ant-design-download-outlined" /></n-icon>
+            <n-icon aria-hidden="true"><i class="i-ant-design-download-outlined" /></n-icon>
           </template>
           下载导入模板
         </n-button>
@@ -1198,7 +1198,7 @@ onMounted(() => {
       >
         <n-button>
           <template #icon>
-            <n-icon><i class="i-ant-design-upload-outlined" /></n-icon>
+            <n-icon aria-hidden="true"><i class="i-ant-design-upload-outlined" /></n-icon>
           </template>
           选择文件
         </n-button>

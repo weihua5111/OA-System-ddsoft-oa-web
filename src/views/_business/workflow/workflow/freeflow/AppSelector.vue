@@ -138,7 +138,7 @@ watch(() => props.visible, (val) => {
         clearable
       >
         <template #prefix>
-          <Icon icon="material-symbols:search" />
+          <Icon icon="material-symbols:search" aria-hidden="true" />
         </template>
       </NInput>
     </div>

@@ -161,13 +161,13 @@ function handleClose() {
         <NButton @click="handleClose">关闭</NButton>
         <NButton type="primary" @click="handleShare">
           <template #icon>
-            <Icon icon="ion:-share-alt" />
+            <Icon icon="ion:-share-alt" aria-hidden="true" />
           </template>
           分享
         </NButton>
         <NButton v-if="props.file?.fileType !== 'dir'" type="info" @click="handleDownload">
           <template #icon>
-            <Icon icon="ion:-download" />
+            <Icon icon="ion:-download" aria-hidden="true" />
           </template>
           下载
         </NButton>

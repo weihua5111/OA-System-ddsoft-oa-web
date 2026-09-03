@@ -87,7 +87,7 @@ function handleViewAffair(title: string) {
       <div class="ap-card">
         <!-- 受理编号查询 -->
         <div class="ap-query-card">
-          <span class="ap-query-icon"><Icon icon="mdi:progress-clock" :width="22" /></span>
+          <span class="ap-query-icon"><Icon icon="mdi:progress-clock" :width="22" aria-hidden="true" /></span>
           <div class="ap-query-info">
             <b>办件进度查询</b>
             <i>输入受理编号，查询办事进度与办理结果</i>
@@ -100,7 +100,7 @@ function handleViewAffair(title: string) {
               @keyup.enter="handleQueryReceipt"
             />
             <button class="ap-query-btn" @click="handleQueryReceipt">
-              <Icon icon="mdi:magnify" :width="16" />
+              <Icon icon="mdi:magnify" :width="16" aria-hidden="true" />
               查询
             </button>
           </div>
@@ -110,7 +110,7 @@ function handleViewAffair(title: string) {
         <div class="ap-affair-stats">
           <div v-for="st in affairStats" :key="st.key" class="ap-affair-stat">
             <span class="ap-affair-stat-icon" :style="{ color: st.color, background: st.bg }">
-              <Icon :icon="st.icon" :width="20" />
+              <Icon :icon="st.icon" :width="20" aria-hidden="true" />
             </span>
             <div class="ap-affair-stat-num">{{ st.count }}</div>
             <div class="ap-affair-stat-label">{{ st.label }}</div>
@@ -149,7 +149,7 @@ function handleViewAffair(title: string) {
                 <span class="ap-affair-progress-num">{{ a.progress }}%</span>
               </div>
             </div>
-            <Icon icon="mdi:chevron-right" :width="20" class="ap-affair-arrow" />
+            <Icon icon="mdi:chevron-right" :width="20" class="ap-affair-arrow" aria-hidden="true" />
           </div>
         </div>
       </div>

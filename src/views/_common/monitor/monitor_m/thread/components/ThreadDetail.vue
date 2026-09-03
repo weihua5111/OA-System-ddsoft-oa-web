@@ -226,13 +226,13 @@ const formatCpuTime = (cpuTimeNanos?: number) => {
           <NSpace>
             <NButton size="small" @click="copyStack">
               <template #icon>
-                <NIcon><CopyOutline /></NIcon>
+                <NIcon aria-hidden="true"><CopyOutline /></NIcon>
               </template>
               复制
             </NButton>
             <NButton size="small" @click="handleRefresh">
               <template #icon>
-                <NIcon><RefreshOutline /></NIcon>
+                <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
               </template>
               刷新
             </NButton>

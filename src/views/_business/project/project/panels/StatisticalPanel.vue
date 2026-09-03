@@ -422,7 +422,7 @@ onUnmounted(() => {
         <NButton text type="primary" size="small" @click="goToStatistics">
           查看更多统计
           <template #icon>
-            <NIcon :component="ChevronForwardOutline" :size="14" />
+            <NIcon :component="ChevronForwardOutline" :size="14" aria-hidden="true" />
           </template>
         </NButton>
       </div>

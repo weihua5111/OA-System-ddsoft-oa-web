@@ -17,7 +17,7 @@
         style="display: none"
         @change="handleFileChange"
       />
-      <n-icon class="upload-icon"><Upload /></n-icon>
+      <n-icon class="upload-icon" aria-hidden="true"><Upload /></n-icon>
       <div class="upload-text">
         <p>将文件拖拽到此处，或<span class="link">点击上传</span></p>
         <p class="hint">支持大文件分片上传，自动秒传（相同文件不重复上传）</p>
@@ -49,7 +49,7 @@
           <template v-else-if="item.status === 'quick'">
             <n-tag type="success" size="small">
               <template #icon>
-                <n-icon><Check /></n-icon>
+                <n-icon aria-hidden="true"><Check /></n-icon>
               </template>
               秒传成功
             </n-tag>
@@ -80,7 +80,7 @@
           <template v-else-if="item.status === 'success'">
             <n-tag type="success" size="small">
               <template #icon>
-                <n-icon><Check /></n-icon>
+                <n-icon aria-hidden="true"><Check /></n-icon>
               </template>
               上传成功
             </n-tag>

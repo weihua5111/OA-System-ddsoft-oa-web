@@ -312,7 +312,7 @@ function handleInputChange() {
                 @click="addCustomButton"
               >
                 <template #icon>
-                  <Icon icon="ion:-plus-outlined" />
+                  <Icon icon="ion:-plus-outlined" aria-hidden="true" />
                 </template>
               </NButton>
               <NButton
@@ -323,7 +323,7 @@ function handleInputChange() {
                 @click="deleteCustomButton(index)"
               >
                 <template #icon>
-                  <NIcon><MinusOutlined /></NIcon>
+                  <NIcon aria-hidden="true"><MinusOutlined /></NIcon>
                 </template>
               </NButton>
             </NSpace>

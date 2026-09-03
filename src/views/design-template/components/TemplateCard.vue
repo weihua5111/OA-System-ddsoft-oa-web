@@ -5,7 +5,7 @@
       <div class="cover-wrapper">
         <img v-if="coverImage" :src="coverImage" class="cover-image" alt="" />
         <div v-else class="cover-placeholder">
-          <n-icon size="48"><template-icon /></n-icon>
+          <n-icon size="48" aria-hidden="true"><template-icon /></n-icon>
         </div>
         <div v-if="template.isSystem === '1'" class="system-badge">系统</div>
       </div>
@@ -27,11 +27,11 @@
         <!-- 统计数据 -->
         <div class="stats-row">
           <span class="stat-item">
-            <n-icon><eye /></n-icon>
+            <n-icon aria-hidden="true"><eye /></n-icon>
             {{ template.useCount || 0 }}
           </span>
           <span class="stat-item">
-            <n-icon><star /></n-icon>
+            <n-icon aria-hidden="true"><star /></n-icon>
             {{ template.collectCount || 0 }}
           </span>
           <n-rate
@@ -54,7 +54,7 @@
               @click.stop="handleCollect"
             >
               <template #icon>
-                <n-icon>
+                <n-icon aria-hidden="true">
                   <component :is="template.collected ? 'heart' : 'heart-outline'" />
                 </n-icon>
               </template>

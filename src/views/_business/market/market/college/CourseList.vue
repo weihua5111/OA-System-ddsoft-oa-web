@@ -10,7 +10,7 @@
         style="width: 240px"
       >
         <template #prefix>
-          <n-icon><search-icon /></n-icon>
+          <n-icon aria-hidden="true"><search-icon /></n-icon>
         </template>
       </n-input>
 

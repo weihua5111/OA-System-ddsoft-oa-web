@@ -114,7 +114,7 @@ onMounted(() => {
         <div class="card-header">
           <NButton quaternary @click="handleBack">
             <template #icon>
-              <NIcon><ArrowLeftOutlined /></NIcon>
+              <NIcon aria-hidden="true"><ArrowLeftOutlined /></NIcon>
             </template>
             返回
           </NButton>

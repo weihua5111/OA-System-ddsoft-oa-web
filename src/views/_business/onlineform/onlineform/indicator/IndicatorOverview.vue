@@ -360,7 +360,7 @@ function renderIndicatorCard(card: IndicatorCard) {
               <n-space justify="center">
                 <n-button size="small" @click="handleRefresh">
                   <template #icon>
-                    <n-icon><refresh-icon /></n-icon>
+                    <n-icon aria-hidden="true"><refresh-icon /></n-icon>
                   </template>
                   刷新
                 </n-button>
@@ -437,7 +437,7 @@ function renderIndicatorCard(card: IndicatorCard) {
                 @keyup.enter="handleSearch"
               >
                 <template #prefix>
-                  <n-icon><search-icon /></n-icon>
+                  <n-icon aria-hidden="true"><search-icon /></n-icon>
                 </template>
               </n-input>
               <n-button type="primary" @click="handleSearch">搜索</n-button>
@@ -475,7 +475,7 @@ function renderIndicatorCard(card: IndicatorCard) {
                         @click="handleToggleFollow(card)"
                       >
                         <template #icon>
-                          <n-icon>
+                          <n-icon aria-hidden="true">
                             <heart-filled-icon
                               v-if="card.isFollowed"
                               style="color: #f5222d"
@@ -510,13 +510,13 @@ function renderIndicatorCard(card: IndicatorCard) {
                     <n-space justify="end" :size="8">
                       <n-button size="small" type="primary" @click="handleViewReport(card)">
                         <template #icon>
-                          <n-icon><analytics-icon /></n-icon>
+                          <n-icon aria-hidden="true"><analytics-icon /></n-icon>
                         </template>
                         报表
                       </n-button>
                       <n-button size="small" @click="handleConfig(card)">
                         <template #icon>
-                          <n-icon><edit-icon /></n-icon>
+                          <n-icon aria-hidden="true"><edit-icon /></n-icon>
                         </template>
                         配置
                       </n-button>
@@ -529,7 +529,7 @@ function renderIndicatorCard(card: IndicatorCard) {
             <!-- 空状态 -->
             <n-empty v-else description="暂无指标数据" style="margin-top: 48px">
               <template #icon>
-                <n-icon size="48" color="#ccc">
+                <n-icon size="48" color="#ccc" aria-hidden="true">
                   <folder-icon />
                 </n-icon>
               </template>

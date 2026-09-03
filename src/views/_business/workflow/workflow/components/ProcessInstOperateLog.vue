@@ -415,7 +415,7 @@ defineExpose({
     <NDrawerContent :title="drawerTitle" :native-scrollbar="false" closable>
       <template #header>
         <div class="drawer-header">
-          <NIcon><TimeOutline /></NIcon>
+          <NIcon aria-hidden="true"><TimeOutline /></NIcon>
           <span>{{ drawerTitle }}</span>
         </div>
       </template>
@@ -436,7 +436,7 @@ defineExpose({
               :time="item.date"
             >
               <template #icon>
-                <NIcon>
+                <NIcon aria-hidden="true">
                   <component :is="getTimelineIcon(item)" />
                 </NIcon>
               </template>

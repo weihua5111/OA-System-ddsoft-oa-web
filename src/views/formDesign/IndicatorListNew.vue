@@ -76,7 +76,7 @@
           />
           <n-button type="primary" @click="getTableList">
             <template #icon>
-              <n-icon><search-icon /></n-icon>
+              <n-icon aria-hidden="true"><search-icon /></n-icon>
             </template>
             查询
           </n-button>

@@ -326,28 +326,28 @@ const formatFloor = (value: number) => {
     <div v-if="hasThirdPartyLogin" class="w-full flex-y-center gap-16px">
       <NButton v-if="props.loginConfig?.wechatEnabled" class="flex-1" @click="handleSocialLogin('wechat')">
         <template #icon>
-          <n-icon v-if="props.loginConfig?.wechatIcon">
+          <n-icon v-if="props.loginConfig?.wechatIcon" aria-hidden="true">
             <img :src="props.loginConfig.wechatIcon" alt="WeChat" style="width: 20px; height: 20px;" />
           </n-icon>
-          <n-icon v-else><i class="i-mdi-wechat" /></n-icon>
+          <n-icon v-else aria-hidden="true"><i class="i-mdi-wechat" /></n-icon>
         </template>
         <span class="ml-6px">微信</span>
       </NButton>
       <NButton v-if="props.loginConfig?.qqEnabled" class="flex-1" @click="handleSocialLogin('qq')">
         <template #icon>
-          <n-icon v-if="props.loginConfig?.qqIcon">
+          <n-icon v-if="props.loginConfig?.qqIcon" aria-hidden="true">
             <img :src="props.loginConfig.qqIcon" alt="QQ" style="width: 20px; height: 20px;" />
           </n-icon>
-          <n-icon v-else><i class="i-mdi-qqchat" /></n-icon>
+          <n-icon v-else aria-hidden="true"><i class="i-mdi-qqchat" /></n-icon>
         </template>
         <span class="ml-6px">QQ</span>
       </NButton>
       <NButton v-if="props.loginConfig?.weiboEnabled" class="flex-1" @click="handleSocialLogin('weibo')">
         <template #icon>
-          <n-icon v-if="props.loginConfig?.weiboIcon">
+          <n-icon v-if="props.loginConfig?.weiboIcon" aria-hidden="true">
             <img :src="props.loginConfig.weiboIcon" alt="Weibo" style="width: 20px; height: 20px;" />
           </n-icon>
-          <n-icon v-else><i class="i-mdi-sina-weibo" /></n-icon>
+          <n-icon v-else aria-hidden="true"><i class="i-mdi-sina-weibo" /></n-icon>
         </template>
         <span class="ml-6px">微博</span>
       </NButton>

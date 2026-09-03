@@ -1060,7 +1060,7 @@ function clearIcon(field: string) {
                     {{ autoUserList.map(u => u.name).join('、') }}
                   </NTag>
                   <NButton size="small" @click="openUserSelector('autoUser')">
-                    <template #icon><Icon icon="ant-design:plus-outlined" /></template>
+                    <template #icon><Icon icon="ant-design:plus-outlined" aria-hidden="true" /></template>
                     自动@人员
                   </NButton>
                 </div>
@@ -1069,7 +1069,7 @@ function clearIcon(field: string) {
                     {{ timeOutFeedbackUserList.map(u => u.name).join('、') }}
                   </NTag>
                   <NButton size="small" @click="openUserSelector('timeOutFeedbackUser')">
-                    <template #icon><Icon icon="ant-design:plus-outlined" /></template>
+                    <template #icon><Icon icon="ant-design:plus-outlined" aria-hidden="true" /></template>
                     超时抄送人
                   </NButton>
                 </div>
@@ -1393,7 +1393,7 @@ function clearIcon(field: string) {
                 {{ assignUserList.map(u => u.name).join('、') }}
               </NTag>
               <NButton size="small" @click="openUserSelector('assignUser')">
-                <template #icon><Icon icon="ant-design:plus-outlined" /></template>
+                <template #icon><Icon icon="ant-design:plus-outlined" aria-hidden="true" /></template>
                 选择人员
               </NButton>
             </div>
@@ -1488,12 +1488,12 @@ function clearIcon(field: string) {
               <NCheckbox v-model:checked="otherStepEdit[index]">在线编辑</NCheckbox>
               <NCheckbox v-model:checked="otherStepRead[index]">仅阅读</NCheckbox>
               <NCheckbox v-model:checked="otherStepDownload[index]">仅下载</NCheckbox>
-              <Icon icon="plus-circle" theme="twoTone" @click="copyPublicAttOtherStep(index)" />
+              <Icon icon="plus-circle" theme="twoTone" @click="copyPublicAttOtherStep(index)" aria-hidden="true" />
               <Icon
                 icon="minus-circle"
                 theme="twoTone"
                 two-tone-color="red"
-                v-if="publicAtt?.otherStep?.length > 1"
+                v-if="publicAtt?.otherStep?.length  aria-hidden="true"> 1"
                 @click="deletePublicAttOtherStep(index)"
               />
             </div>
@@ -1544,11 +1544,11 @@ function clearIcon(field: string) {
                 @update:value="val => updateStepOpinionEfficiency(index, 'starAlias', val)" />
               <NColorPicker :value="item.starAliasColor" style="width: 95px"
                 @update:value="val => updateStepOpinionEfficiency(index, 'starAliasColor', val)" />
-              <Icon icon="plus-circle" theme="twoTone" @click="copyStepOpinionEfficiency" />
+              <Icon icon="plus-circle" theme="twoTone" @click="copyStepOpinionEfficiency" aria-hidden="true" />
               <Icon icon="minus-circle"
                 theme="twoTone"
                 two-tone-color="red"
-                v-if="stepOpinionEfficiency.length > 1"
+                v-if="stepOpinionEfficiency.length  aria-hidden="true"> 1"
                 @click="deleteStepOpinionEfficiency(index)"
               />
             </div>
@@ -1585,12 +1585,12 @@ function clearIcon(field: string) {
                   @click="triggerIconUpload('imgurl')"
                   title="点击替换，长按删除"
                 />
-                <Icon v-else icon="ant-design:plus-circle-outlined" @click="triggerIconUpload('imgurl')" />
+                <Icon v-else icon="ant-design:plus-circle-outlined" @click="triggerIconUpload('imgurl')" aria-hidden="true" />
                 <Icon
                   v-if="stepIconList.imgurl"
                   icon="ant-design:close-circle-filled"
                   class="icon-delete-btn"
-                  @click.stop="clearIcon('imgurl')"
+                  @click.stop="clearIcon('imgurl')" aria-hidden="true"
                 />
               </div>
               <input type="file" ref="iconUploadInput" style="display: none" accept="image/*" />
@@ -1607,12 +1607,12 @@ function clearIcon(field: string) {
                   @click="triggerIconUpload('imgurl2')"
                   title="点击替换，长按删除"
                 />
-                <Icon v-else icon="ant-design:plus-circle-outlined" @click="triggerIconUpload('imgurl2')" />
+                <Icon v-else icon="ant-design:plus-circle-outlined" @click="triggerIconUpload('imgurl2')" aria-hidden="true" />
                 <Icon
                   v-if="stepIconList.imgurl2"
                   icon="ant-design:close-circle-filled"
                   class="icon-delete-btn"
-                  @click.stop="clearIcon('imgurl2')"
+                  @click.stop="clearIcon('imgurl2')" aria-hidden="true"
                 />
               </div>
               <input type="file" ref="iconUploadInput2" style="display: none" accept="image/*" />
@@ -1629,12 +1629,12 @@ function clearIcon(field: string) {
                   @click="triggerIconUpload('imgurl3')"
                   title="点击替换，长按删除"
                 />
-                <Icon v-else icon="ant-design:plus-circle-outlined" @click="triggerIconUpload('imgurl3')" />
+                <Icon v-else icon="ant-design:plus-circle-outlined" @click="triggerIconUpload('imgurl3')" aria-hidden="true" />
                 <Icon
                   v-if="stepIconList.imgurl3"
                   icon="ant-design:close-circle-filled"
                   class="icon-delete-btn"
-                  @click.stop="clearIcon('imgurl3')"
+                  @click.stop="clearIcon('imgurl3')" aria-hidden="true"
                 />
               </div>
               <input type="file" ref="iconUploadInput3" style="display: none" accept="image/*" />

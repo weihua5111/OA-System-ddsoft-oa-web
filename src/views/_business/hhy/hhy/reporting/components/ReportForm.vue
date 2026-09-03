@@ -60,7 +60,7 @@
           <n-form-item label="可查看成员">
             <n-space vertical>
               <n-button size="small" @click="showUserSelector = true">
-                <template #icon><n-icon :component="PersonAddOutline" /></template>
+                <template #icon><n-icon :component="PersonAddOutline" aria-hidden="true" /></template>
                 选择成员
               </n-button>
               <n-space v-if="selectedUsers.length > 0" size="small">

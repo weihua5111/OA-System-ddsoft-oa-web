@@ -380,20 +380,20 @@ function handleReset() {
     <div class="page-header">
       <div class="page-title">
         <div class="title-left">
-          <NIcon :component="ListOutline" size="20" style="color: #1890ff;" />
+          <NIcon :component="ListOutline" size="20" style="color: #1890ff;" aria-hidden="true" />
           <span>任务管理</span>
         </div>
       </div>
       <NSpace size="small">
         <NButton size="small" quaternary @click="handleRefresh">
           <template #icon>
-            <NIcon :component="RefreshOutline" />
+            <NIcon :component="RefreshOutline" aria-hidden="true" />
           </template>
           刷新
         </NButton>
         <NButton size="small" type="primary" @click="handleAddTask">
           <template #icon>
-            <NIcon :component="AddOutline" />
+            <NIcon :component="AddOutline" aria-hidden="true" />
           </template>
           新建任务
         </NButton>
@@ -408,7 +408,7 @@ function handleReset() {
         class="stat-card"
       >
         <div class="stat-card-icon" :style="{ background: card.color + '15', color: card.color }">
-          <NIcon :component="card.icon" size="22" />
+          <NIcon :component="card.icon" size="22" aria-hidden="true" />
         </div>
         <div class="stat-card-content">
           <div class="stat-card-label">{{ card.label }}</div>
@@ -425,7 +425,7 @@ function handleReset() {
       <template #header>
         <div class="card-header">
           <div class="card-title-wrap">
-            <NIcon :component="ListOutline" size="16" style="color: #1890ff;" />
+            <NIcon :component="ListOutline" size="16" style="color: #1890ff;" aria-hidden="true" />
             <span class="card-title">任务列表</span>
           </div>
           <NTabs v-model:value="activeTab" type="line" size="small" class="task-tabs">
@@ -449,7 +449,7 @@ function handleReset() {
             @keyup.enter="handleSearch"
           >
             <template #prefix>
-              <NIcon :component="SearchOutline" size="16" />
+              <NIcon :component="SearchOutline" size="16" aria-hidden="true" />
             </template>
           </NInput>
 
@@ -464,7 +464,7 @@ function handleReset() {
 
           <NButton size="small" @click="handleSearch">
             <template #icon>
-              <NIcon :component="FilterOutline" />
+              <NIcon :component="FilterOutline" aria-hidden="true" />
             </template>
             筛选
           </NButton>
@@ -483,7 +483,7 @@ function handleReset() {
             @click="handleBatchDelete"
           >
             <template #icon>
-              <NIcon :component="TrashOutline" />
+              <NIcon :component="TrashOutline" aria-hidden="true" />
             </template>
             批量删除
           </NButton>

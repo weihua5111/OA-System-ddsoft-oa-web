@@ -162,7 +162,7 @@ onMounted(() => {
         <div class="header-actions">
           <NButton quaternary circle @click="handleRefresh">
             <template #icon>
-              <NIcon :component="EllipsisVerticalOutline" />
+              <NIcon :component="EllipsisVerticalOutline" aria-hidden="true" />
             </template>
           </NButton>
         </div>

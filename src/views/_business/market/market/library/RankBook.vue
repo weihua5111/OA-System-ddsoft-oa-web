@@ -40,7 +40,7 @@
               <span>{{ formatRating(book.rating) }}</span>
             </div>
             <div class="meta-stat">
-              <n-icon><eye-icon /></n-icon>
+              <n-icon aria-hidden="true"><eye-icon /></n-icon>
               {{ formatCount(book.readCount) }}
             </div>
           </div>
@@ -64,7 +64,7 @@
       <n-button text type="primary" @click="$emit('more')">
         查看完整榜单
         <template #icon>
-          <n-icon><ArrowDownIcon /></n-icon>
+          <n-icon aria-hidden="true"><ArrowDownIcon /></n-icon>
         </template>
       </n-button>
     </div>

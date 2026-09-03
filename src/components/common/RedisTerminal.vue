@@ -218,11 +218,11 @@ onUnmounted(() => {
       </NSpace>
       <NSpace>
         <NButton size="tiny" :disabled="wsStatus === 'connected'" @click="connectWebSocket">
-          <template #icon><NIcon><RefreshOutline /></NIcon></template>
+          <template #icon><NIcon aria-hidden="true"><RefreshOutline /></NIcon></template>
           重连
         </NButton>
         <NButton size="tiny" @click="clearTerminal">
-          <template #icon><NIcon><TrashOutline /></NIcon></template>
+          <template #icon><NIcon aria-hidden="true"><TrashOutline /></NIcon></template>
           清屏
         </NButton>
       </NSpace>

@@ -9,11 +9,11 @@
           <span class="customer-name">{{ userInfo.name }}</span>
           <n-tooltip trigger="hover">
             <template #trigger>
-              <n-icon size="20" class="action-icon"><phone-portrait-icon /></n-icon>
+              <n-icon size="20" class="action-icon" aria-hidden="true"><phone-portrait-icon /></n-icon>
             </template>
             {{ userInfo.phone }}
           </n-tooltip>
-          <n-icon size="20" class="action-icon" @click="goToChat"><chatbox-icon /></n-icon>
+          <n-icon size="20" class="action-icon" @click="goToChat" aria-hidden="true"><chatbox-icon /></n-icon>
         </div>
       </div>
 
@@ -26,10 +26,10 @@
             </div>
             <template #arrow="{ prev, next }">
               <div class="custom-arrow" @click="prev" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                <n-icon><chevron-back-icon /></n-icon>
+                <n-icon aria-hidden="true"><chevron-back-icon /></n-icon>
               </div>
               <div class="custom-arrow" @click="next" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                <n-icon><chevron-forward-icon /></n-icon>
+                <n-icon aria-hidden="true"><chevron-forward-icon /></n-icon>
               </div>
             </template>
           </n-carousel>
@@ -47,7 +47,7 @@
         >
           <div class="recommend-badge" v-if="item.recommend">推荐</div>
           <div class="version-actions" v-if="item.url">
-            <n-button text @click="viewDetail(item.url)">查看详情 <n-icon><arrow-down-icon /></n-icon></n-button>
+            <n-button text @click="viewDetail(item.url)">查看详情 <n-icon aria-hidden="true"><arrow-down-icon /></n-icon></n-button>
           </div>
           <div class="version-name">{{ item.name }}</div>
           <div class="version-comment">{{ item.comment }}</div>
@@ -94,7 +94,7 @@
                 <span v-html="row.name"></span>
                 <n-tooltip trigger="hover" v-if="row.tip">
                   <template #trigger>
-                    <n-icon size="14"><information-circle-icon /></n-icon>
+                    <n-icon size="14" aria-hidden="true"><information-circle-icon /></n-icon>
                   </template>
                   {{ row.tip }}
                 </n-tooltip>

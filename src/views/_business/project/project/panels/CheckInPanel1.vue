@@ -276,7 +276,7 @@ onBeforeUnmount(() => {
             <div class="detail-card in">
               <div class="detail-row">
                 <span class="detail-label">上班打卡</span>
-                <NIcon v-if="startTime" :component="CheckmarkCircle" :size="16" color="#3186fb" />
+                <NIcon v-if="startTime" :component="CheckmarkCircle" :size="16" color="#3186fb" aria-hidden="true" />
                 <span class="detail-time">{{ startTime || '--:--' }}</span>
               </div>
               <div class="detail-info">
@@ -289,7 +289,7 @@ onBeforeUnmount(() => {
             <div class="detail-card out">
               <div class="detail-row">
                 <span class="detail-label">下班打卡</span>
-                <NIcon v-if="endTime" :component="CheckmarkCircle" :size="16" color="#3186fb" />
+                <NIcon v-if="endTime" :component="CheckmarkCircle" :size="16" color="#3186fb" aria-hidden="true" />
                 <span class="detail-time">{{ endTime || '--:--' }}</span>
               </div>
               <div class="detail-info">

@@ -151,7 +151,7 @@ function handleClose() {
       <!-- 已选用户 -->
       <div v-if="selectedUsers.length > 0" class="selected-users">
         <div class="section-title">
-          <Icon icon="ion:-share-outline" />
+          <Icon icon="ion:-share-outline" aria-hidden="true" />
           <span>已选择 {{ selectedUsers.length }} 人</span>
         </div>
         <div class="selected-user-tags">
@@ -176,7 +176,7 @@ function handleClose() {
           size="small"
         >
           <template #prefix>
-            <Icon icon="ion:-person-add-outline" />
+            <Icon icon="ion:-person-add-outline" aria-hidden="true" />
           </template>
         </NInput>
       </div>
@@ -198,7 +198,7 @@ function handleClose() {
             <div class="user-name">{{ user.name }}</div>
             <div class="user-nick">@{{ user.nickName }}</div>
           </div>
-          <Icon icon="ion:-checkmark-circle" />
+          <Icon icon="ion:-checkmark-circle" aria-hidden="true" />
         </div>
       </div>
     </div>

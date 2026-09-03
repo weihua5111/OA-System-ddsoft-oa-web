@@ -716,8 +716,8 @@ onMounted(async () => {
               <div v-for="(item, index) in imConfig.imMsgSetting" :key="index" class="config-row">
                 <NSelect v-model:value="item.xianshi" :options="showTypeOptions" style="width: 180px" />
                 <NButton type="link">权限设置</NButton>
-                <NButton text @click="addConfig('imMsgSetting')"><NIcon><i class="ant-design:plus-outlined" /></NIcon></NButton>
-                <NButton v-if="imConfig.imMsgSetting.length > 1" text type="error" @click="delConfig('imMsgSetting', index)"><NIcon><i class="ant-design:minus-outlined" /></NIcon></NButton>
+                <NButton text @click="addConfig('imMsgSetting')"><NIcon aria-hidden="true"><i class="ant-design:plus-outlined" /></NIcon></NButton>
+                <NButton v-if="imConfig.imMsgSetting.length > 1" text type="error" @click="delConfig('imMsgSetting', index)"><NIcon aria-hidden="true"><i class="ant-design:minus-outlined" /></NIcon></NButton>
                 <NButton type="primary" size="small" @click="onSave('imMsgSetting', index)">保存</NButton>
               </div>
             </NCollapseItem>
@@ -731,8 +731,8 @@ onMounted(async () => {
                 <NInput v-if="item.msgSaveType === 4" v-model:value="item.msgSaveTypeName" placeholder="请选择指定部门" readonly style="width: 300px" />
                 <NInput v-model:value="item.msgSaveLongTime" placeholder="输入0永久" style="width: 100px" />
                 <NSelect v-model:value="item.msgSaveUnit" :options="[{ label: '月', value: 1 }, { label: '年', value: 2 }]" style="width: 80px" />
-                <NButton text @click="addConfig('msgSaveTime')"><NIcon><i class="ant-design-plus-outlined" /></NIcon></NButton>
-                <NButton v-if="msgSaveTime.length > 1" text type="error" @click="delConfig('msgSaveTime', index)"><NIcon><i class="ant-design-minus-outlined" /></NIcon></NButton>
+                <NButton text @click="addConfig('msgSaveTime')"><NIcon aria-hidden="true"><i class="ant-design-plus-outlined" /></NIcon></NButton>
+                <NButton v-if="msgSaveTime.length > 1" text type="error" @click="delConfig('msgSaveTime', index)"><NIcon aria-hidden="true"><i class="ant-design-minus-outlined" /></NIcon></NButton>
                 <NButton type="primary" size="small" @click="onSave('msgSaveTime', index)">保存</NButton>
               </div>
             </NCollapseItem>
@@ -747,8 +747,8 @@ onMounted(async () => {
                 <NInputNumber v-model:value="item.msgRecallLongTime" placeholder="可撤回时间(分钟)" style="width: 120px" :min="1" />
                 <NSwitch v-model:value="item.msgRecallIfTrace" checked-value="1" unchecked-value="0" />
                 <span style="margin-left: 8px">显示撤回痕迹</span>
-                <NButton text @click="addConfig('recallSet')"><NIcon><i class="ant-design-plus-outlined" /></NIcon></NButton>
-                <NButton v-if="recallSet.length > 1" text type="error" @click="delConfig('recallSet', index)"><NIcon><i class="ant-design-minus-outlined" /></NIcon></NButton>
+                <NButton text @click="addConfig('recallSet')"><NIcon aria-hidden="true"><i class="ant-design-plus-outlined" /></NIcon></NButton>
+                <NButton v-if="recallSet.length > 1" text type="error" @click="delConfig('recallSet', index)"><NIcon aria-hidden="true"><i class="ant-design-minus-outlined" /></NIcon></NButton>
                 <NButton type="primary" size="small" @click="onSave('recallSet', index)">保存</NButton>
               </div>
             </NCollapseItem>
@@ -777,8 +777,8 @@ onMounted(async () => {
                 <NInput v-if="item.msgJinyanType === 2" v-model:value="item.msgJinyanTypeName" placeholder="请选择指定人" readonly style="width: 300px" @click="openUserSelector('msgjinYanSet', index)" />
                 <NInput v-if="item.msgJinyanType === 3" v-model:value="item.msgJinyanTypeName" placeholder="请选择指定角色" readonly style="width: 300px" />
                 <NInput v-if="item.msgJinyanType === 4" v-model:value="item.msgJinyanTypeName" placeholder="请选择指定部门" readonly style="width: 300px" />
-                <NButton text @click="addConfig('msgjinYanSet')"><NIcon><i class="ant-design-plus-outlined" /></NIcon></NButton>
-                <NButton v-if="msgjinYanSet.length > 1" text type="error" @click="delConfig('msgjinYanSet', index)"><NIcon><i class="ant-design-minus-outlined" /></NIcon></NButton>
+                <NButton text @click="addConfig('msgjinYanSet')"><NIcon aria-hidden="true"><i class="ant-design-plus-outlined" /></NIcon></NButton>
+                <NButton v-if="msgjinYanSet.length > 1" text type="error" @click="delConfig('msgjinYanSet', index)"><NIcon aria-hidden="true"><i class="ant-design-minus-outlined" /></NIcon></NButton>
               </div>
             </NCollapseItem>
 
@@ -789,8 +789,8 @@ onMounted(async () => {
                 <NInput v-if="item.msgForbiddenType === 2" v-model:value="item.msgForbiddenTypeName" placeholder="请选择指定人" readonly style="width: 300px" @click="openUserSelector('forbiddenSet', index)" />
                 <NInput v-if="item.msgForbiddenType === 3" v-model:value="item.msgForbiddenTypeName" placeholder="请选择指定角色" readonly style="width: 300px" />
                 <NInput v-if="item.msgForbiddenType === 4" v-model:value="item.msgForbiddenTypeName" placeholder="请选择指定部门" readonly style="width: 300px" />
-                <NButton text @click="addConfig('forbiddenSet')"><NIcon><i class="ant-design-plus-outlined" /></NIcon></NButton>
-                <NButton v-if="forbiddenSet.length > 1" text type="error" @click="delConfig('forbiddenSet', index)"><NIcon><i class="ant-design-minus-outlined" /></NIcon></NButton>
+                <NButton text @click="addConfig('forbiddenSet')"><NIcon aria-hidden="true"><i class="ant-design-plus-outlined" /></NIcon></NButton>
+                <NButton v-if="forbiddenSet.length > 1" text type="error" @click="delConfig('forbiddenSet', index)"><NIcon aria-hidden="true"><i class="ant-design-minus-outlined" /></NIcon></NButton>
               </div>
             </NCollapseItem>
 

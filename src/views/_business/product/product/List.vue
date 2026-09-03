@@ -496,7 +496,7 @@ function stripHtml(html: string): string {
         <n-card class="stat-card" hoverable>
           <n-statistic label="产品总数" :value="stats.total">
             <template #prefix>
-              <n-icon size="24" color="#18a058">
+              <n-icon size="24" color="#18a058" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="currentColor">
                   <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
                 </svg>
@@ -509,7 +509,7 @@ function stripHtml(html: string): string {
         <n-card class="stat-card" hoverable>
           <n-statistic label="在售产品" :value="stats.online">
             <template #prefix>
-              <n-icon size="24" color="#18a058">
+              <n-icon size="24" color="#18a058" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="currentColor">
                   <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" />
                 </svg>
@@ -522,7 +522,7 @@ function stripHtml(html: string): string {
         <n-card class="stat-card" hoverable>
           <n-statistic label="已下架" :value="stats.offShelf">
             <template #prefix>
-              <n-icon size="24" color="#d03050">
+              <n-icon size="24" color="#d03050" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="currentColor">
                   <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41z" />
                 </svg>
@@ -535,7 +535,7 @@ function stripHtml(html: string): string {
         <n-card class="stat-card" hoverable>
           <n-statistic label="本月新增">
             <template #prefix>
-              <n-icon size="24" color="#2080f0">
+              <n-icon size="24" color="#2080f0" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="currentColor">
                   <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
                 </svg>
@@ -561,7 +561,7 @@ function stripHtml(html: string): string {
                 @keyup.enter="handleSearch"
               >
                 <template #prefix>
-                  <n-icon><search-icon /></n-icon>
+                  <n-icon aria-hidden="true"><search-icon /></n-icon>
                 </template>
               </n-input>
               <n-button type="primary" @click="handleSearch">
@@ -582,7 +582,7 @@ function stripHtml(html: string): string {
           <n-space align="center">
             <n-button @click="handleRefresh">
               <template #icon>
-                <n-icon><refresh-icon /></n-icon>
+                <n-icon aria-hidden="true"><refresh-icon /></n-icon>
               </template>
             </n-button>
             <n-button @click="handleOpenCategoryModal('add')">
@@ -590,7 +590,7 @@ function stripHtml(html: string): string {
             </n-button>
             <n-button type="primary" @click="handleAdd">
               <template #icon>
-                <n-icon><add-icon /></n-icon>
+                <n-icon aria-hidden="true"><add-icon /></n-icon>
               </template>
               {{ $t('page.product.addProduct') }}
             </n-button>

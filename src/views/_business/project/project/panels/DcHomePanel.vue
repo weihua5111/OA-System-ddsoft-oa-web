@@ -64,7 +64,7 @@ const formatAbs = (value: number) => {
                 <span v-if="item.unit" class="stat-unit">{{ item.unit }}</span>
               </div>
               <div v-if="item.trend !== undefined" class="stat-trend" :style="{ color: getTrendColor(item.trend) }">
-                <NIcon :component="getTrendIcon(item.trend)" :size="14" />
+                <NIcon :component="getTrendIcon(item.trend)" :size="14" aria-hidden="true" />
                 {{ formatAbs(item.trend) }}%
               </div>
             </div>

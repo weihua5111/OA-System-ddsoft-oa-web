@@ -3427,7 +3427,7 @@ function onFoldedButtonSelect(key: string) {
               icon="material-symbols:pause-circle"
               :size="22"
               color="#faad14"
-              style="position: relative; top: 4px; padding-left: 20px"
+              style="position: relative; top: 4px; padding-left: 20px" aria-hidden="true"
             />
           </div>
 
@@ -3622,7 +3622,7 @@ function onFoldedButtonSelect(key: string) {
           >
             <NButton ghost type="primary" size="small" circle>
               <template #icon>
-                <Icon icon="material-symbols:expand-more" />
+                <Icon icon="material-symbols:expand-more" aria-hidden="true" />
               </template>
             </NButton>
           </NDropdown>
@@ -3639,7 +3639,7 @@ function onFoldedButtonSelect(key: string) {
           >
             <NButton quaternary size="small">
               <template #icon>
-                <Icon icon="material-symbols:menu" style="font-size: 20px" />
+                <Icon icon="material-symbols:menu" style="font-size: 20px" aria-hidden="true" />
               </template>
             </NButton>
           </NDropdown>
@@ -3680,15 +3680,15 @@ function onFoldedButtonSelect(key: string) {
                     <template v-if="!step.stepIconList || step.stepIconList.iconType === '1' || step.stepIconList.iconType === 1">
                       <Icon
                         v-if="getStepStatus(step) === 'finish'"
-                        icon="material-symbols:check-circle"
+                        icon="material-symbols:check-circle" aria-hidden="true"
                       />
                       <Icon
                         v-else-if="getStepStatus(step) === 'process'"
-                        icon="material-symbols:progress-activity"
+                        icon="material-symbols:progress-activity" aria-hidden="true"
                       />
                       <Icon
                         v-else-if="getStepStatus(step) === 'wait'"
-                        icon="material-symbols:circle-outline"
+                        icon="material-symbols:circle-outline" aria-hidden="true"
                       />
                     </template>
                     <!-- 否则用后端返回的图标 -->
@@ -3740,7 +3740,7 @@ function onFoldedButtonSelect(key: string) {
                         :src="getStepIcon(step, getStepStatus(step)) || ''"
                         @error="onAvatarError"
                       />
-                      <Icon v-else :icon="statusIconName(getStepStatus(step))" />
+                      <Icon v-else :icon="statusIconName(getStepStatus(step))" aria-hidden="true" />
                       <span style="margin-left: 6px">{{ step.name }}</span>
                     </div>
                   </template>

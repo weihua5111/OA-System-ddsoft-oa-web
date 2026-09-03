@@ -176,7 +176,7 @@ onMounted(() => {
     >
       <template #trigger>
         <span class="urge-timer">
-          <NIcon><TimeOutline /></NIcon>
+          <NIcon aria-hidden="true"><TimeOutline /></NIcon>
           {{ formatRemainTime(urgeStatus.remainTime) }}
         </span>
       </template>
@@ -195,7 +195,7 @@ onMounted(() => {
         @click="handleUrgeAll"
       >
         <template #icon>
-          <Icon icon="ion:-noti-outline" />
+          <Icon icon="ion:-noti-outline" aria-hidden="true" />
         </template>
         催办所有人
       </NButton>
@@ -214,11 +214,11 @@ onMounted(() => {
           :disabled="loadingStatus || (urgeStatus && !urgeStatus.canUrge)"
         >
           <template #icon>
-            <Icon icon="ion:-noti-outline" />
+            <Icon icon="ion:-noti-outline" aria-hidden="true" />
           </template>
           催办
           <template #arrow>
-            <NIcon><ChevronDownOutline /></NIcon>
+            <NIcon aria-hidden="true"><ChevronDownOutline /></NIcon>
           </template>
         </NButton>
       </NDropdown>
@@ -231,7 +231,7 @@ onMounted(() => {
         @click="emit('history')"
       >
         <template #icon>
-          <NIcon><ListOutline /></NIcon>
+          <NIcon aria-hidden="true"><ListOutline /></NIcon>
         </template>
         历史
       </NButton>

@@ -4,12 +4,12 @@
     <div class="sso-section">
       <n-button type="primary" size="large" block :loading="ssoLoading" @click="handleSSOLogin">
         <template #icon>
-          <n-icon><Key /></n-icon>
+          <n-icon aria-hidden="true"><Key /></n-icon>
         </template>
         事业统一登录 (SSO)
       </n-button>
       <p class="sso-tip">
-        <n-icon size="14"><Info /></n-icon>
+        <n-icon size="14" aria-hidden="true"><Info /></n-icon>
         使用事业账号一键登录
       </p>
     </div>
@@ -29,7 +29,7 @@
             @keydown.enter="handleLocalLogin"
           >
             <template #prefix>
-              <n-icon><User /></n-icon>
+              <n-icon aria-hidden="true"><User /></n-icon>
             </template>
           </n-input>
         </n-form-item>
@@ -43,7 +43,7 @@
             @keydown.enter="handleLocalLogin"
           >
             <template #prefix>
-              <n-icon><Lock /></n-icon>
+              <n-icon aria-hidden="true"><Lock /></n-icon>
             </template>
           </n-input>
         </n-form-item>

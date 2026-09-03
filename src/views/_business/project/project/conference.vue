@@ -112,18 +112,18 @@ onMounted(() => {
           <div class="toolbar-left">
             <NButton quaternary circle @click="prevMonth">
               <template #icon>
-                <NIcon :component="ChevronBackOutline" />
+                <NIcon :component="ChevronBackOutline" aria-hidden="true" />
               </template>
             </NButton>
             <NButton @click="goToToday">
               <template #icon>
-                <NIcon :component="TodayOutline" />
+                <NIcon :component="TodayOutline" aria-hidden="true" />
               </template>
               今天
             </NButton>
             <NButton quaternary circle @click="nextMonth">
               <template #icon>
-                <NIcon :component="ChevronForwardOutline" />
+                <NIcon :component="ChevronForwardOutline" aria-hidden="true" />
               </template>
             </NButton>
           </div>

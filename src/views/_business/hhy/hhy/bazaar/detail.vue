@@ -23,15 +23,15 @@
             <div class="app-meta">
               <n-tag v-if="appDetail.categoryName" size="small">{{ appDetail.categoryName }}</n-tag>
               <span class="meta-item">
-                <n-icon :component="StarOutline" />
+                <n-icon :component="StarOutline" aria-hidden="true" />
                 {{ formatRating(appDetail.rating) }} 分
               </span>
               <span class="meta-item">
-                <n-icon :component="DownloadOutline" />
+                <n-icon :component="DownloadOutline" aria-hidden="true" />
                 {{ formatCount(appDetail.downloadCount) }} 次下载
               </span>
               <span class="meta-item">
-                <n-icon :component="TimeOutline" />
+                <n-icon :component="TimeOutline" aria-hidden="true" />
                 {{ appDetail.createTime?.slice(0, 10) || '-' }}
               </span>
             </div>
@@ -45,7 +45,7 @@
               @click="handleInstall"
             >
               <template #icon>
-                <n-icon :component="CloudDownloadOutline" />
+                <n-icon :component="CloudDownloadOutline" aria-hidden="true" />
               </template>
               {{ appDetail.installed ? '已安装' : '立即安装' }}
             </n-button>
@@ -54,7 +54,7 @@
             </n-button>
             <n-button size="large" @click="handleCustomer">
               <template #icon>
-                <n-icon :component="ChatbubblesOutline" />
+                <n-icon :component="ChatbubblesOutline" aria-hidden="true" />
               </template>
               在线客服
             </n-button>
@@ -63,7 +63,7 @@
       </template>
       <template #extra>
         <n-button text @click="$router.go(-1)">
-          <n-icon :component="ArrowBackOutline" />
+          <n-icon :component="ArrowBackOutline" aria-hidden="true" />
           返回
         </n-button>
       </template>
@@ -123,7 +123,7 @@
                 >
                   <template #action>
                     <span key="like" @click.stop="handleLikeComment(c)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                      <n-icon :component="ThumbsUpOutline" />
+                      <n-icon :component="ThumbsUpOutline" aria-hidden="true" />
                       {{ c.likeCount || 0 }}
                     </span>
                   </template>

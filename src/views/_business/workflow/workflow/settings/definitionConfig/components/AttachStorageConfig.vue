@@ -376,7 +376,7 @@ function handleSave() {
               <span class="section-title">存储标签</span>
               <NButton size="small" @click="openStorageTagModal">
                 <template #icon>
-                  <Icon icon="material-symbols:add" />
+                  <Icon icon="material-symbols:add" aria-hidden="true" />
                 </template>
                 添加标签
               </NButton>
@@ -403,7 +403,7 @@ function handleSave() {
               <span class="section-title">默认值标签</span>
               <NButton size="small" @click="openChooseTagModal">
                 <template #icon>
-                  <Icon icon="material-symbols:add" />
+                  <Icon icon="material-symbols:add" aria-hidden="true" />
                 </template>
                 添加标签
               </NButton>
@@ -428,7 +428,7 @@ function handleSave() {
       <div class="save-section">
         <NButton type="primary" @click="handleSave">
           <template #icon>
-            <Icon icon="material-symbols:save" />
+            <Icon icon="material-symbols:save" aria-hidden="true" />
           </template>
           保存配置
         </NButton>
@@ -504,7 +504,7 @@ function handleSave() {
         <NFormItem label=" ">
           <NButton type="primary" @click="insertTag">
             <template #icon>
-              <Icon icon="material-symbols:add" />
+              <Icon icon="material-symbols:add" aria-hidden="true" />
             </template>
             插入标签
           </NButton>

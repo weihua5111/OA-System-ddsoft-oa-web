@@ -250,7 +250,7 @@ onMounted(() => {
         <div class="page-header">
           <div class="header-content">
             <h1 class="page-title">
-              <NIcon><SearchOutline /></NIcon>
+              <NIcon aria-hidden="true"><SearchOutline /></NIcon>
               {{ $t('workflow.external.query') }}
             </h1>
             <p class="page-desc">请输入您的流水号查询流程办理进度</p>
@@ -269,19 +269,19 @@ onMounted(() => {
             @keyup.enter="handleQuery"
           >
             <template #prefix>
-              <NIcon><SearchOutline /></NIcon>
+              <NIcon aria-hidden="true"><SearchOutline /></NIcon>
             </template>
           </NInput>
           <NSpace class="mt-4">
             <NButton type="primary" size="large" :loading="loading" @click="handleQuery">
               <template #icon>
-                <NIcon><SearchOutline /></NIcon>
+                <NIcon aria-hidden="true"><SearchOutline /></NIcon>
               </template>
               查询
             </NButton>
             <NButton size="large" @click="handleReset">
               <template #icon>
-                <NIcon><RefreshOutline /></NIcon>
+                <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
               </template>
               重置
             </NButton>
@@ -391,7 +391,7 @@ onMounted(() => {
               <span>流程进度</span>
               <NButton text size="small" @click="handleRefresh">
                 <template #icon>
-                  <NIcon><RefreshOutline /></NIcon>
+                  <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
                 </template>
                 刷新
               </NButton>

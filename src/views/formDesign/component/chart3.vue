@@ -4,8 +4,8 @@
       <span class="header-title">趋势分析</span>
       <n-tooltip placement="right">
         <template #trigger>
-          <n-icon v-if="chartObj.documentsPrompt" class="cursor-pointer">
-            <NIcon><InformationCircleOutline /></NIcon>
+          <n-icon v-if="chartObj.documentsPrompt" class="cursor-pointer" aria-hidden="true">
+            <NIcon aria-hidden="true"><InformationCircleOutline /></NIcon>
           </n-icon>
         </template>
         {{ chartObj.documentsPrompt }}

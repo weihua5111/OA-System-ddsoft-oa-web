@@ -17,8 +17,8 @@
                 </span>
                 <n-tooltip trigger="hover" v-if="chartObj.introduce" placement="right">
                   <template #trigger>
-                    <n-icon size="14" style="cursor: pointer; margin-left: 10px">
-                      <Icon icon="ion:-info-circle-outline" />
+                    <n-icon size="14" style="cursor: pointer; margin-left: 10px" aria-hidden="true">
+                      <Icon icon="ion:-info-circle-outline" aria-hidden="true" />
                     </n-icon>
                   </template>
                   <div v-html="chartObj.introduce"></div>
@@ -28,7 +28,7 @@
                   size="14"
                   style="cursor: pointer; margin-left: 10px"
                   @click="handleLike"
-                >
+                 aria-hidden="true">
                   <component :is="ifFollowWithInterest ? Heart : HeartOutline" />
                 </n-icon>
               </div>
@@ -112,8 +112,8 @@
               <span class="header-title">单位分析</span>
               <n-tooltip trigger="hover" v-if="chartObj.unitPrompt">
                 <template #trigger>
-                  <n-icon size="14">
-                    <Icon icon="ion:-info-circle-outline" />
+                  <n-icon size="14" aria-hidden="true">
+                    <Icon icon="ion:-info-circle-outline" aria-hidden="true" />
                   </n-icon>
                 </template>
                 {{ chartObj.unitPrompt }}
@@ -153,8 +153,8 @@
               <span class="header-title">个人分析</span>
               <n-tooltip trigger="hover" v-if="chartObj.personPrompt">
                 <template #trigger>
-                  <n-icon size="14">
-                    <Icon icon="ion:-info-circle-outline" />
+                  <n-icon size="14" aria-hidden="true">
+                    <Icon icon="ion:-info-circle-outline" aria-hidden="true" />
                   </n-icon>
                 </template>
                 {{ chartObj.personPrompt }}

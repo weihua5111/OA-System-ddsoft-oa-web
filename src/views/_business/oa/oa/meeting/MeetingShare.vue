@@ -226,7 +226,7 @@ watch(() => props.meetingId, (val) => {
             </div>
             <n-button circle @click="handleOpenUserSelector">
               <template #icon>
-                <n-icon :component="AddOutline" />
+                <n-icon :component="AddOutline" aria-hidden="true" />
               </template>
             </n-button>
           </n-space>

@@ -720,7 +720,7 @@ watch(() => props.stairDetailData, (data) => {
               >
                 <NButton size="small">
                   <template #icon>
-                    <NIcon><CloudUploadOutline /></NIcon>
+                    <NIcon aria-hidden="true"><CloudUploadOutline /></NIcon>
                   </template>
                   上传图标
                 </NButton>
@@ -765,7 +765,7 @@ watch(() => props.stairDetailData, (data) => {
               >
                 <NButton size="small">
                   <template #icon>
-                    <NIcon><CloudUploadOutline /></NIcon>
+                    <NIcon aria-hidden="true"><CloudUploadOutline /></NIcon>
                   </template>
                   上传背景图
                 </NButton>

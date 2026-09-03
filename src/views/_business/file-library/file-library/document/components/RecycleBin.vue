@@ -267,7 +267,7 @@ watch(() => props.visible, (visible) => {
           @click="handleRestoreSelected"
         >
           <template #icon>
-            <Icon icon="ion:-undo" />
+            <Icon icon="ion:-undo" aria-hidden="true" />
           </template>
           还原
         </NButton>
@@ -278,20 +278,20 @@ watch(() => props.visible, (visible) => {
           @click="handleDeleteSelected"
         >
           <template #icon>
-            <Icon icon="ion:-trash" />
+            <Icon icon="ion:-trash" aria-hidden="true" />
           </template>
           删除
         </NButton>
         <NDivider vertical />
         <NButton size="small" @click="handleRefresh">
           <template #icon>
-            <Icon icon="ion:-refresh" />
+            <Icon icon="ion:-refresh" aria-hidden="true" />
           </template>
           刷新
         </NButton>
         <NButton size="small" type="error" @click="handleClear">
           <template #icon>
-            <Icon icon="ion:-trash" />
+            <Icon icon="ion:-trash" aria-hidden="true" />
           </template>
           清空回收站
         </NButton>

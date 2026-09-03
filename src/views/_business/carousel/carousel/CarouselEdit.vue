@@ -250,7 +250,7 @@ onMounted(() => {
           <NSpace align="center">
             <NButton @click="goBack" quaternary>
               <template #icon>
-                <Icon icon="material-symbols:arrow-back" />
+                <Icon icon="material-symbols:arrow-back" aria-hidden="true" />
               </template>
               返回
             </NButton>
@@ -328,7 +328,7 @@ onMounted(() => {
                   clearable
                 >
                   <template #prefix>
-                    <NIcon>
+                    <NIcon aria-hidden="true">
                       <i class="i-ant-design-link-outlined" />
                     </NIcon>
                   </template>
@@ -344,7 +344,7 @@ onMounted(() => {
               </NFormItem>
 
               <div class="link-tips">
-                <NIcon color="#86909c" size="14">
+                <NIcon color="#86909c" size="14" aria-hidden="true">
                   <i class="i-ant-design-info-circle-outlined" />
                 </NIcon>
                 <span>内部路由示例：/workflow/start，外部URL示例：https://www.example.com</span>
@@ -364,7 +364,7 @@ onMounted(() => {
               </NFormItem>
 
               <div class="time-tips">
-                <NIcon color="#86909c" size="14">
+                <NIcon color="#86909c" size="14" aria-hidden="true">
                   <i class="i-ant-design-info-circle-outlined" />
                 </NIcon>
                 <span>设置轮播图的显示时间段，超出时间将自动隐藏</span>
@@ -421,7 +421,7 @@ onMounted(() => {
               class="upload-area"
             >
               <div class="upload-placeholder">
-                <NIcon size="64" color="#c0c0c0">
+                <NIcon size="64" color="#c0c0c0" aria-hidden="true">
                   <i class="i-ant-design-cloud-upload-outlined" />
                 </NIcon>
                 <p class="upload-text">点击或拖拽上传图片</p>
@@ -432,19 +432,19 @@ onMounted(() => {
             <!-- 图片要求说明 -->
             <div class="upload-tips">
               <div class="tip-item">
-                <NIcon color="#86909c" size="14">
+                <NIcon color="#86909c" size="14" aria-hidden="true">
                   <i class="i-ant-design-check-circle-outlined" />
                 </NIcon>
                 <span>建议图片尺寸 1920 x 600 像素</span>
               </div>
               <div class="tip-item">
-                <NIcon color="#86909c" size="14">
+                <NIcon color="#86909c" size="14" aria-hidden="true">
                   <i class="i-ant-design-check-circle-outlined" />
                 </NIcon>
                 <span>支持 JPG、PNG、WebP 格式</span>
               </div>
               <div class="tip-item">
-                <NIcon color="#86909c" size="14">
+                <NIcon color="#86909c" size="14" aria-hidden="true">
                   <i class="i-ant-design-check-circle-outlined" />
                 </NIcon>
                 <span>单张图片不超过 5MB</span>

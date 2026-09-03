@@ -158,7 +158,7 @@ const formatPercent = (value: number) => {
           @click="handlePrev"
         >
           <template #icon>
-            <NIcon><ChevronBackOutline /></NIcon>
+            <NIcon aria-hidden="true"><ChevronBackOutline /></NIcon>
           </template>
         </NButton>
         
@@ -173,7 +173,7 @@ const formatPercent = (value: number) => {
           @click="handleNext"
         >
           <template #icon>
-            <NIcon><ChevronForwardOutline /></NIcon>
+            <NIcon aria-hidden="true"><ChevronForwardOutline /></NIcon>
           </template>
         </NButton>
         
@@ -181,7 +181,7 @@ const formatPercent = (value: number) => {
         
         <NButton size="small" :disabled="scale <= 0.25" @click="handleZoomOut">
           <template #icon>
-            <Icon icon="ion:-zoom-out-outline" />
+            <Icon icon="ion:-zoom-out-outline" aria-hidden="true" />
           </template>
         </NButton>
         
@@ -191,7 +191,7 @@ const formatPercent = (value: number) => {
         
         <NButton size="small" :disabled="scale >= 3" @click="handleZoomIn">
           <template #icon>
-            <Icon icon="ion:-zoom-in-outline" />
+            <Icon icon="ion:-zoom-in-outline" aria-hidden="true" />
           </template>
         </NButton>
         
@@ -199,13 +199,13 @@ const formatPercent = (value: number) => {
         
         <NButton size="small" @click="handleFullscreen">
           <template #icon>
-            <NIcon><ExpandOutline /></NIcon>
+            <NIcon aria-hidden="true"><ExpandOutline /></NIcon>
           </template>
         </NButton>
         
         <NButton size="small" @click="handleDownload">
           <template #icon>
-            <NIcon><DownloadOutline /></NIcon>
+            <NIcon aria-hidden="true"><DownloadOutline /></NIcon>
           </template>
           下载
         </NButton>

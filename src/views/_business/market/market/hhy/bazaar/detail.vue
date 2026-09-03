@@ -2,7 +2,7 @@
   <div class="detail-container">
     <!-- 返回按钮 -->
     <n-button quaternary @click="goBack" class="back-btn">
-      <template #icon><n-icon><arrow-back-icon /></n-icon></template>
+      <template #icon><n-icon aria-hidden="true"><arrow-back-icon /></n-icon></template>
       返回
     </n-button>
 
@@ -10,7 +10,7 @@
     <n-card class="app-header-card" :bordered="false">
       <div class="app-header">
         <div class="app-icon-large">
-          <n-icon size="56" color="#5566d4">
+          <n-icon size="56" color="#5566d4" aria-hidden="true">
             <component :is="currentApp.icon" />
           </n-icon>
         </div>
@@ -19,7 +19,7 @@
           <p class="app-version">版本: {{ currentApp.version || '1.0.0' }}</p>
           <div class="app-stats">
             <span class="stat-item">
-              <n-icon color="#f0a020"><star-icon /></n-icon>
+              <n-icon color="#f0a020" aria-hidden="true"><star-icon /></n-icon>
               {{ currentApp.rating }}
             </span>
             <span class="stat-item">{{ currentApp.installCount }} 次安装</span>
@@ -32,15 +32,15 @@
         </div>
         <div class="app-actions">
           <n-button type="primary" size="large" @click="handleInstall">
-            <template #icon><n-icon><download-icon /></n-icon></template>
+            <template #icon><n-icon aria-hidden="true"><download-icon /></n-icon></template>
             立即安装
           </n-button>
           <n-button size="large" @click="handleFavorite">
-            <template #icon><n-icon><heart-icon /></n-icon></template>
+            <template #icon><n-icon aria-hidden="true"><heart-icon /></n-icon></template>
             收藏
           </n-button>
           <n-button size="large" @click="handleTrial">
-            <template #icon><n-icon><play-icon /></n-icon></template>
+            <template #icon><n-icon aria-hidden="true"><play-icon /></n-icon></template>
             免费试用
           </n-button>
         </div>
@@ -71,7 +71,7 @@
               <n-gi v-for="feature in features" :key="feature.title">
                 <n-card class="feature-card" hoverable>
                   <div class="feature-icon">
-                    <n-icon size="28" :color="feature.color">
+                    <n-icon size="28" :color="feature.color" aria-hidden="true">
                       <component :is="feature.icon" />
                     </n-icon>
                   </div>

@@ -573,7 +573,7 @@ const isScopeSpecified = computed(() => formData.value.pageScope.mode === 'speci
                 accept="image/*"
               >
                 <NUploadDragger class="upload-trigger">
-                  <NIcon size="20">
+                  <NIcon size="20" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="currentColor">
                       <path d="M12 2a1 1 0 0 1 .7.29l4 4a1 1 0 1 1-1.4 1.42L13 5.4V14a1 1 0 1 1-2 0V5.4L8.7 7.71A1 1 0 0 1 7.3 6.29l4-4A1 1 0 0 1 12 2z" />
                       <path d="M4 14a1 1 0 0 1 1 1v5h14v-5a1 1 0 1 1 2 0v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1z" />

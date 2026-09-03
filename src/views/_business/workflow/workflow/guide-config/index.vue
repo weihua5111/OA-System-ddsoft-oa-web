@@ -715,18 +715,18 @@ watch(
                     :size="20"
                     class="circle"
                     @click="copyList('btn')"
-                  >
-                    <NIcon><AddCircleOutline /></NIcon>
+                   aria-hidden="true">
+                    <NIcon aria-hidden="true"><AddCircleOutline /></NIcon>
                   </NIcon>
 
                   <!-- 删除按钮 -->
                   <NIcon
-                    v-if="formData.headSetting.length > 1"
+                    v-if="formData.headSetting.length  aria-hidden="true"> 1"
                     :size="20"
                     class="circle"
                     @click="removeList(index, 'btn')"
                   >
-                    <NIcon><RemoveCircleOutline /></NIcon>
+                    <NIcon aria-hidden="true"><RemoveCircleOutline /></NIcon>
                   </NIcon>
                 </div>
 
@@ -817,18 +817,18 @@ watch(
                     :size="20"
                     class="circle"
                     @click="copyList('tab')"
-                  >
-                    <NIcon><AddCircleOutline /></NIcon>
+                   aria-hidden="true">
+                    <NIcon aria-hidden="true"><AddCircleOutline /></NIcon>
                   </NIcon>
 
                   <!-- 删除Tab按钮 -->
                   <NIcon
-                    v-if="formData.tabSetting.length > 1"
+                    v-if="formData.tabSetting.length  aria-hidden="true"> 1"
                     :size="20"
                     class="circle"
                     @click="removeList(tabIndex, 'tab')"
                   >
-                    <NIcon><RemoveCircleOutline /></NIcon>
+                    <NIcon aria-hidden="true"><RemoveCircleOutline /></NIcon>
                   </NIcon>
                 </div>
 
@@ -848,18 +848,18 @@ watch(
                       :size="20"
                       class="circle"
                       @click="copyTabList(tabIndex)"
-                    >
-                      <NIcon><AddCircleOutline /></NIcon>
+                     aria-hidden="true">
+                      <NIcon aria-hidden="true"><AddCircleOutline /></NIcon>
                     </NIcon>
 
                     <!-- 删除步骤按钮 -->
                     <NIcon
-                      v-if="tab.tabList.length > 1"
+                      v-if="tab.tabList.length  aria-hidden="true"> 1"
                       :size="20"
                       class="circle"
                       @click="removeTabList(tabIndex, index)"
                     >
-                      <NIcon><RemoveCircleOutline /></NIcon>
+                      <NIcon aria-hidden="true"><RemoveCircleOutline /></NIcon>
                     </NIcon>
                   </div>
 
@@ -910,18 +910,18 @@ watch(
                     :size="20"
                     class="circle"
                     @click="copyList('right')"
-                  >
-                    <NIcon><AddCircleOutline /></NIcon>
+                   aria-hidden="true">
+                    <NIcon aria-hidden="true"><AddCircleOutline /></NIcon>
                   </NIcon>
 
                   <!-- 删除按钮 -->
                   <NIcon
-                    v-if="formData.rightSetting.length > 1"
+                    v-if="formData.rightSetting.length  aria-hidden="true"> 1"
                     :size="20"
                     class="circle"
                     @click="removeList(rightIndex, 'right')"
                   >
-                    <NIcon><RemoveCircleOutline /></NIcon>
+                    <NIcon aria-hidden="true"><RemoveCircleOutline /></NIcon>
                   </NIcon>
                 </div>
 
@@ -965,18 +965,18 @@ watch(
                     :size="20"
                     class="circle"
                     @click="copybtnList(rightIndex)"
-                  >
-                    <NIcon><AddCircleOutline /></NIcon>
+                   aria-hidden="true">
+                    <NIcon aria-hidden="true"><AddCircleOutline /></NIcon>
                   </NIcon>
 
                   <!-- 删除按钮 -->
                   <NIcon
-                    v-if="right.btnList.length > 1"
+                    v-if="right.btnList.length  aria-hidden="true"> 1"
                     :size="20"
                     class="circle"
                     @click="removebtnList(rightIndex, btnIdx)"
                   >
-                    <NIcon><RemoveCircleOutline /></NIcon>
+                    <NIcon aria-hidden="true"><RemoveCircleOutline /></NIcon>
                   </NIcon>
                 </div>
               </div>

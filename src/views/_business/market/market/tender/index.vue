@@ -32,7 +32,7 @@
         />
         <n-button type="primary" @click="handleSearch">
           <template #icon>
-            <n-icon><search-icon /></n-icon>
+            <n-icon aria-hidden="true"><search-icon /></n-icon>
           </template>
           搜索
         </n-button>
@@ -44,7 +44,7 @@
       <n-gi>
         <n-card class="stat-card" hoverable>
           <div class="stat-content">
-            <n-icon size="32" color="#18a058"><document-text-icon /></n-icon>
+            <n-icon size="32" color="#18a058" aria-hidden="true"><document-text-icon /></n-icon>
             <div class="stat-info">
               <div class="stat-value">{{ stats.total }}</div>
               <div class="stat-label">招标总数</div>
@@ -55,7 +55,7 @@
       <n-gi>
         <n-card class="stat-card" hoverable>
           <div class="stat-content">
-            <n-icon size="32" color="#2080f0"><time-icon /></n-icon>
+            <n-icon size="32" color="#2080f0" aria-hidden="true"><time-icon /></n-icon>
             <div class="stat-info">
               <div class="stat-value">{{ stats.pending }}</div>
               <div class="stat-label">报名中</div>
@@ -66,7 +66,7 @@
       <n-gi>
         <n-card class="stat-card" hoverable>
           <div class="stat-content">
-            <n-icon size="32" color="#f0a020"><checkmark-circle-icon /></n-icon>
+            <n-icon size="32" color="#f0a020" aria-hidden="true"><checkmark-circle-icon /></n-icon>
             <div class="stat-info">
               <div class="stat-value">{{ stats.ongoing }}</div>
               <div class="stat-label">进行中</div>
@@ -77,7 +77,7 @@
       <n-gi>
         <n-card class="stat-card" hoverable>
           <div class="stat-content">
-            <n-icon size="32" color="#d03050"><star-icon /></n-icon>
+            <n-icon size="32" color="#d03050" aria-hidden="true"><star-icon /></n-icon>
             <div class="stat-info">
               <div class="stat-value">{{ stats.myFavorites }}</div>
               <div class="stat-label">我的收藏</div>
@@ -113,7 +113,7 @@
               <n-tag :type="getStatusType(item.status)" size="small">
                 {{ getStatusText(item.status) }}
               </n-tag>
-              <n-icon class="favorite-icon" @click.stop="handleFavorite(item.id)">
+              <n-icon class="favorite-icon" @click.stop="handleFavorite(item.id)" aria-hidden="true">
                 <heart-outline-icon />
               </n-icon>
             </div>
@@ -122,15 +122,15 @@
             <h3 class="tender-title">{{ item.tenderTitle }}</h3>
             <div class="tender-info">
               <div class="info-row">
-                <n-icon size="14"><location-icon /></n-icon>
+                <n-icon size="14" aria-hidden="true"><location-icon /></n-icon>
                 <span>{{ item.region || '全国' }}</span>
               </div>
               <div class="info-row">
-                <n-icon size="14"><cash-icon /></n-icon>
+                <n-icon size="14" aria-hidden="true"><cash-icon /></n-icon>
                 <span>{{ item.budget || '面议' }}</span>
               </div>
               <div class="info-row">
-                <n-icon size="14"><calendar-icon /></n-icon>
+                <n-icon size="14" aria-hidden="true"><calendar-icon /></n-icon>
                 <span>截止: {{ item.deadline || '长期' }}</span>
               </div>
             </div>
@@ -166,7 +166,7 @@
     <!-- 发布按钮 -->
     <n-button type="primary" class="publish-btn" circle @click="goToPublish">
       <template #icon>
-        <n-icon><add-icon /></n-icon>
+        <n-icon aria-hidden="true"><add-icon /></n-icon>
       </template>
     </n-button>
   </div>

@@ -530,7 +530,7 @@ onUnmounted(() => {
               <span class="stat-title">{{ card.title }}</span>
               <NTooltip trigger="hover">
                 <template #trigger>
-                  <NIcon :component="InformationCircleOutline" :size="16" class="info-icon" />
+                  <NIcon :component="InformationCircleOutline" :size="16" class="info-icon" aria-hidden="true" />
                 </template>
                 指标说明
               </NTooltip>
@@ -549,7 +549,7 @@ onUnmounted(() => {
                 :key="i"
                 class="trend-item"
               >
-                <NIcon :component="getTrendIcon(t.direction)" :size="14" :style="{ color: getTrendColor(t.direction) }" />
+                <NIcon :component="getTrendIcon(t.direction)" :size="14" :style="{ color: getTrendColor(t.direction) }" aria-hidden="true" />
                 {{ t.label }}
                 <span :style="{ color: getTrendColor(t.direction) }">{{ t.value }}%</span>
               </span>
@@ -574,7 +574,7 @@ onUnmounted(() => {
                 v-if="card.footerIcon"
                 :component="getFooterIcon(card.footerIcon)!"
                 class="footer-icon"
-                :style="{ color: card.footerColor }"
+                :style="{ color: card.footerColor }" aria-hidden="true"
               />
             </div>
           </NCard>
@@ -659,7 +659,7 @@ onUnmounted(() => {
                   @select="handleDropdownSelect"
                 >
                   <NButton text>
-                    <NIcon :component="EllipsisVerticalOutline" :size="18" />
+                    <NIcon :component="EllipsisVerticalOutline" :size="18" aria-hidden="true" />
                   </NButton>
                 </NDropdown>
               </div>

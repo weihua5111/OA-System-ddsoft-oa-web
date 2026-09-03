@@ -216,7 +216,7 @@ onMounted(() => {
         >
           <NButton quaternary size="small">
             <template #icon>
-              <NIcon :component="AddOutline" />
+              <NIcon :component="AddOutline" aria-hidden="true" />
             </template>
             附件
           </NButton>
@@ -243,7 +243,7 @@ onMounted(() => {
               <span class="action-btn" @click="handleLike(comment)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <NIcon
                   :component="ThumbsUpOutline"
-                  :style="{ color: comment.like ? '#1890ff' : '#999' }"
+                  :style="{ color: comment.like ? '#1890ff' : '#999' }" aria-hidden="true"
                 />
                 {{ comment.likeCount || 0 }}
               </span>

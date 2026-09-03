@@ -259,7 +259,7 @@ const formatPercent = (value: number) => {
           @click="handlePrevSlide"
         >
           <template #icon>
-            <Icon icon="ion:-caret-left" />
+            <Icon icon="ion:-caret-left" aria-hidden="true" />
           </template>
         </NButton>
         
@@ -273,7 +273,7 @@ const formatPercent = (value: number) => {
           @click="handleNextSlide"
         >
           <template #icon>
-            <Icon icon="ion:-caret-right" />
+            <Icon icon="ion:-caret-right" aria-hidden="true" />
           </template>
         </NButton>
         
@@ -281,7 +281,7 @@ const formatPercent = (value: number) => {
         
         <NButton size="small" @click="handleZoomOut">
           <template #icon>
-            <Icon icon="ion:-zoom-out" />
+            <Icon icon="ion:-zoom-out" aria-hidden="true" />
           </template>
         </NButton>
         
@@ -289,7 +289,7 @@ const formatPercent = (value: number) => {
         
         <NButton size="small" @click="handleZoomIn">
           <template #icon>
-            <Icon icon="ion:-zoom-in" />
+            <Icon icon="ion:-zoom-in" aria-hidden="true" />
           </template>
         </NButton>
       </NSpace>

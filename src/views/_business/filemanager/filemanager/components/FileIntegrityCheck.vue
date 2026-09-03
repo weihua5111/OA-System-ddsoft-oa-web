@@ -728,24 +728,24 @@ function downloadFile() {
             @click="openFolderSelector"
           >
             <template #prefix>
-              <NIcon :component="FolderOpenOutline" />
+              <NIcon :component="FolderOpenOutline" aria-hidden="true" />
             </template>
           </NInput>
           <NButton @click="openFolderSelector">
             <template #icon>
-              <NIcon :component="FolderOpenOutline" />
+              <NIcon :component="FolderOpenOutline" aria-hidden="true" />
             </template>
             选择文件夹
           </NButton>
           <NButton type="primary" :loading="loading" @click="checkIntegrity">
             <template #icon>
-              <NIcon :component="SearchOutline" />
+              <NIcon :component="SearchOutline" aria-hidden="true" />
             </template>
             开始检查
           </NButton>
           <NButton v-if="selectedPath" @click="clearSelection">
             <template #icon>
-              <NIcon :component="CloseOutline" />
+              <NIcon :component="CloseOutline" aria-hidden="true" />
             </template>
             清除选择
           </NButton>
@@ -780,21 +780,21 @@ function downloadFile() {
         <NCol :span="8">
           <NStatistic label="总文件数" :value="checkResults.totalCount">
             <template #prefix>
-              <NIcon :component="FileTrayOutline" />
+              <NIcon :component="FileTrayOutline" aria-hidden="true" />
             </template>
           </NStatistic>
         </NCol>
         <NCol :span="8">
           <NStatistic label="存在的文件" :value="checkResults.existingCount">
             <template #prefix>
-              <NIcon :component="CheckCircleOutline" />
+              <NIcon :component="CheckCircleOutline" aria-hidden="true" />
             </template>
           </NStatistic>
         </NCol>
         <NCol :span="8">
           <NStatistic label="缺失的文件" :value="checkResults.missingCount">
             <template #prefix>
-              <NIcon :component="WarningOutline" />
+              <NIcon :component="WarningOutline" aria-hidden="true" />
             </template>
           </NStatistic>
         </NCol>

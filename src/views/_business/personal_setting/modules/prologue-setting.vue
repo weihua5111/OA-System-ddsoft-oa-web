@@ -550,7 +550,7 @@ onMounted(() => {
     <template #header-extra>
       <NButton type="primary" size="small" @click="addPrologue">
         <template #icon>
-          <NIcon><PlusCircleOutline /></NIcon>
+          <NIcon aria-hidden="true"><PlusCircleOutline /></NIcon>
         </template>
         新增
       </NButton>
@@ -673,7 +673,7 @@ onMounted(() => {
             <!-- 添加按钮 + - 对齐j前端 -->
             <NButton size="small" @click="addPrologue">
               <template #icon>
-                <NIcon><PlusCircleOutline /></NIcon>
+                <NIcon aria-hidden="true"><PlusCircleOutline /></NIcon>
               </template>
             </NButton>
             <!-- 删除按钮 - 仅列表长度>1时显示，对齐j前端 v-if="prologueList.length > 1" -->
@@ -684,7 +684,7 @@ onMounted(() => {
               <template #trigger>
                 <NButton type="error" size="small" text>
                   <template #icon>
-                    <NIcon><MinusCircleOutline /></NIcon>
+                    <NIcon aria-hidden="true"><MinusCircleOutline /></NIcon>
                   </template>
                 </NButton>
               </template>

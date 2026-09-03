@@ -336,7 +336,7 @@ watch(() => props.visible, (val) => {
             <NText strong>定时提交任务列表</NText>
             <NButton type="primary" @click="currentTab = 'create'">
               <template #icon>
-                <NIcon><AddOutline /></NIcon>
+                <NIcon aria-hidden="true"><AddOutline /></NIcon>
               </template>
               创建定时任务
             </NButton>
@@ -412,7 +412,7 @@ watch(() => props.visible, (val) => {
               <NButton @click="currentTab = 'tasks'">取消</NButton>
               <NButton type="primary" :loading="submitting" @click="handleCreateTask">
                 <template #icon>
-                  <Icon icon="ion:-clock-outline" />
+                  <Icon icon="ion:-clock-outline" aria-hidden="true" />
                 </template>
                 创建定时任务
               </NButton>

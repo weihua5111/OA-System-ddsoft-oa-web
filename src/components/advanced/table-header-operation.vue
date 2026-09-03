@@ -65,7 +65,7 @@ function handleImport() {
     <slot name="default">
       <NButton v-if="showAdd" :disabled="disableAdd" size="small" ghost type="primary" @click="add">
         <template #icon>
-          <n-icon><i class="i-lucide-plus" /></n-icon>
+          <n-icon aria-hidden="true"><i class="i-lucide-plus" /></n-icon>
         </template>
         {{ $t('common.add') }}
       </NButton>
@@ -73,7 +73,7 @@ function handleImport() {
         <template #trigger>
           <NButton size="small" ghost type="error" :disabled="disabledDelete">
             <template #icon>
-              <n-icon><i class="i-lucide-trash-2" /></n-icon>
+              <n-icon aria-hidden="true"><i class="i-lucide-trash-2" /></n-icon>
             </template>
             {{ $t('common.batchDelete') }}
           </NButton>
@@ -82,13 +82,13 @@ function handleImport() {
       </NPopconfirm>
       <NButton v-if="showExport" size="small" ghost @click="handleExport">
         <template #icon>
-          <n-icon><i class="i-lucide-download" /></n-icon>
+          <n-icon aria-hidden="true"><i class="i-lucide-download" /></n-icon>
         </template>
         {{ $t('common.export') }}
       </NButton>
       <NButton v-if="showImport" size="small" ghost @click="handleImport">
         <template #icon>
-          <n-icon><i class="i-lucide-upload" /></n-icon>
+          <n-icon aria-hidden="true"><i class="i-lucide-upload" /></n-icon>
         </template>
         {{ $t('common.import') }}
       </NButton>
@@ -96,7 +96,7 @@ function handleImport() {
     <slot name="after"></slot>
     <NButton size="small" @click="refresh">
       <template #icon>
-        <n-icon><i class="i-lucide-refresh-cw" :class="{ 'animate-spin': loading }" /></n-icon>
+        <n-icon aria-hidden="true"><i class="i-lucide-refresh-cw" :class="{ 'animate-spin': loading }" /></n-icon>
       </template>
       {{ $t('common.refresh') }}
     </NButton>

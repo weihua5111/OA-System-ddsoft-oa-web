@@ -314,26 +314,26 @@ watch(() => props.visible, (val) => {
         <NSpace>
           <NButton type="primary" size="small" @click="showAddForm = true">
             <template #icon>
-              <Icon icon="material-symbols:add" />
+              <Icon icon="material-symbols:add" aria-hidden="true" />
             </template>
             新增列
           </NButton>
           <NButton size="small" @click="handleBatchDelete" :disabled="selectedRows.length === 0">
             <template #icon>
-              <Icon icon="material-symbols:delete-outline" />
+              <Icon icon="material-symbols:delete-outline" aria-hidden="true" />
             </template>
             批量删除
           </NButton>
           <NDivider vertical />
           <NButton size="small" @click="handleMoveToLeft(0)" :disabled="selectedRows.length !== 1">
             <template #icon>
-              <Icon icon="material-symbols:keyboard-double-arrow-left" />
+              <Icon icon="material-symbols:keyboard-double-arrow-left" aria-hidden="true" />
             </template>
             置左
           </NButton>
           <NButton size="small" @click="handleMoveToRight(dataSource.length - 1)" :disabled="selectedRows.length !== 1">
             <template #icon>
-              <Icon icon="material-symbols:keyboard-double-arrow-right" />
+              <Icon icon="material-symbols:keyboard-double-arrow-right" aria-hidden="true" />
             </template>
             置右
           </NButton>
@@ -470,7 +470,7 @@ watch(() => props.visible, (val) => {
                     @click.stop="handleMoveUp(index)"
                   >
                     <template #icon>
-                      <Icon icon="material-symbols:keyboard-arrow-up" />
+                      <Icon icon="material-symbols:keyboard-arrow-up" aria-hidden="true" />
                     </template>
                   </NButton>
                   <NButton
@@ -481,7 +481,7 @@ watch(() => props.visible, (val) => {
                     @click.stop="handleMoveDown(index)"
                   >
                     <template #icon>
-                      <Icon icon="material-symbols:keyboard-arrow-down" />
+                      <Icon icon="material-symbols:keyboard-arrow-down" aria-hidden="true" />
                     </template>
                   </NButton>
                 </NSpace>
@@ -493,7 +493,7 @@ watch(() => props.visible, (val) => {
                   <template #trigger>
                     <NButton size="tiny" quaternary circle type="error" @click.stop>
                       <template #icon>
-                        <Icon icon="material-symbols:delete-outline" />
+                        <Icon icon="material-symbols:delete-outline" aria-hidden="true" />
                       </template>
                     </NButton>
                   </template>

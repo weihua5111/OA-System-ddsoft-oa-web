@@ -5,7 +5,7 @@
       <div class="back-nav">
         <n-button text @click="$router.back()">
           <template #icon>
-            <n-icon><arrow-back /></n-icon>
+            <n-icon aria-hidden="true"><arrow-back /></n-icon>
           </template>
           返回培训
         </n-button>
@@ -35,7 +35,7 @@
             <div class="training-info">
               <div class="info-item">
                 <div class="info-icon">
-                  <n-icon size="24" color="#667eea"><calendar-icon /></n-icon>
+                  <n-icon size="24" color="#667eea" aria-hidden="true"><calendar-icon /></n-icon>
                 </div>
                 <div class="info-content">
                   <span class="info-label">培训时间</span>
@@ -44,7 +44,7 @@
               </div>
               <div class="info-item">
                 <div class="info-icon">
-                  <n-icon size="24" color="#667eea"><location-icon /></n-icon>
+                  <n-icon size="24" color="#667eea" aria-hidden="true"><location-icon /></n-icon>
                 </div>
                 <div class="info-content">
                   <span class="info-label">培训地点</span>
@@ -53,7 +53,7 @@
               </div>
               <div class="info-item">
                 <div class="info-icon">
-                  <n-icon size="24" color="#667eea"><time-icon /></n-icon>
+                  <n-icon size="24" color="#667eea" aria-hidden="true"><time-icon /></n-icon>
                 </div>
                 <div class="info-content">
                   <span class="info-label">培训时长</span>
@@ -62,7 +62,7 @@
               </div>
               <div class="info-item">
                 <div class="info-icon">
-                  <n-icon size="24" color="#667eea"><people-icon /></n-icon>
+                  <n-icon size="24" color="#667eea" aria-hidden="true"><people-icon /></n-icon>
                 </div>
                 <div class="info-content">
                   <span class="info-label">报名人数</span>
@@ -95,13 +95,13 @@
                 @click="handleSignup"
               >
                 <template #icon>
-                  <n-icon><checkmark-icon /></n-icon>
+                  <n-icon aria-hidden="true"><checkmark-icon /></n-icon>
                 </template>
                 {{ signupText }}
               </n-button>
               <n-button size="large" @click="handleCollect">
                 <template #icon>
-                  <n-icon><heart-icon /></n-icon>
+                  <n-icon aria-hidden="true"><heart-icon /></n-icon>
                 </template>
                 {{ isCollected ? '已收藏' : '收藏' }}
               </n-button>
@@ -138,19 +138,19 @@
           </template>
           <div class="notice-list">
             <div class="notice-item">
-              <n-icon size="20" color="#52c41a"><checkmark-circle-icon /></n-icon>
+              <n-icon size="20" color="#52c41a" aria-hidden="true"><checkmark-circle-icon /></n-icon>
               <span>培训前请准时参加，迟到超过15分钟将被视为放弃培训资格</span>
             </div>
             <div class="notice-item">
-              <n-icon size="20" color="#52c41a"><checkmark-circle-icon /></n-icon>
+              <n-icon size="20" color="#52c41a" aria-hidden="true"><checkmark-circle-icon /></n-icon>
               <span>培训完成后需完成在线测试，合格后方可获得培训证书</span>
             </div>
             <div class="notice-item">
-              <n-icon size="20" color="#52c41a"><checkmark-circle-icon /></n-icon>
+              <n-icon size="20" color="#52c41a" aria-hidden="true"><checkmark-circle-icon /></n-icon>
               <span>培训资料可在培训后下载，请注意保护知识产权</span>
             </div>
             <div class="notice-item">
-              <n-icon size="20" color="#52c41a"><checkmark-circle-icon /></n-icon>
+              <n-icon size="20" color="#52c41a" aria-hidden="true"><checkmark-circle-icon /></n-icon>
               <span>如有特殊情况无法参加，请提前24小时请假</span>
             </div>
           </div>

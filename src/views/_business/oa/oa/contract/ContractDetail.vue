@@ -301,7 +301,7 @@ onMounted(() => {
             <div class="header-left">
               <n-button text @click="handleBack" v-if="mode === 'view'">
                 <template #icon>
-                  <n-icon :component="ArrowBackOutline" />
+                  <n-icon :component="ArrowBackOutline" aria-hidden="true" />
                 </template>
               </n-button>
               <span class="contract-title">{{ contractDetail.title || contractDetail.name }}</span>
@@ -313,7 +313,7 @@ onMounted(() => {
               <n-space>
                 <n-button type="primary" @click="handleEdit">
                   <template #icon>
-                    <n-icon :component="CreateOutline" />
+                    <n-icon :component="CreateOutline" aria-hidden="true" />
                   </template>
                   编辑
                 </n-button>
@@ -321,7 +321,7 @@ onMounted(() => {
                   <template #trigger>
                     <n-button type="error">
                       <template #icon>
-                        <n-icon :component="TrashOutline" />
+                        <n-icon :component="TrashOutline" aria-hidden="true" />
                       </template>
                         删除
                       </n-button>
@@ -402,7 +402,7 @@ onMounted(() => {
                   <!-- 负责人 -->
                   <div class="person-section" v-if="contractDetail.principalName">
                     <div class="person-label">
-                      <n-icon :component="PersonOutline" />
+                      <n-icon :component="PersonOutline" aria-hidden="true" />
                       <span>负责人</span>
                     </div>
                     <n-popover trigger="hover" placement="right">
@@ -428,7 +428,7 @@ onMounted(() => {
                   <!-- 合同成员 -->
                   <div class="person-section" v-if="contractDetail.contractMember && contractDetail.contractMember.length > 0">
                     <div class="person-label">
-                      <n-icon :component="PersonOutline" />
+                      <n-icon :component="PersonOutline" aria-hidden="true" />
                       <span>合同成员</span>
                     </div>
                     <div class="person-list">
@@ -461,7 +461,7 @@ onMounted(() => {
                   <!-- 抄送成员 -->
                   <div class="person-section" v-if="contractDetail.cCpersonnel && contractDetail.cCpersonnel.length > 0">
                     <div class="person-label">
-                      <n-icon :component="PersonOutline" />
+                      <n-icon :component="PersonOutline" aria-hidden="true" />
                       <span>抄送成员</span>
                     </div>
                     <div class="person-list">
@@ -517,7 +517,7 @@ onMounted(() => {
                   :key="file.id"
                   class="file-item"
                 >
-                  <n-icon :component="AttachOutline" :size="16" />
+                  <n-icon :component="AttachOutline" :size="16" aria-hidden="true" />
                   <a :href="file.filePath" target="_blank" class="file-name">
                     {{ file.fileName }}
                   </a>
@@ -528,7 +528,7 @@ onMounted(() => {
                     @click="handleDownload(file)"
                   >
                     <template #icon>
-                      <n-icon :component="CloudDownloadOutline" />
+                      <n-icon :component="CloudDownloadOutline" aria-hidden="true" />
                     </template>
                   </n-button>
                 </div>

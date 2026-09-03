@@ -3,7 +3,7 @@
     <!-- 公告栏 -->
     <n-alert type="info" class="notice-bar">
       <template #icon>
-        <n-icon><component :is="VolumeIconRaw" /></n-icon>
+        <n-icon aria-hidden="true"><component :is="VolumeIconRaw" /></n-icon>
       </template>
       欢迎来到技术论坛！分享经验、解决问题、共同成长。
     </n-alert>
@@ -20,7 +20,7 @@
     <!-- 精华帖推荐区 -->
     <div v-if="essencePosts.length > 0" class="essence-section">
       <div class="section-title">
-        <n-icon size="18" color="#667eea"><component :is="StarIconRaw" /></n-icon>
+        <n-icon size="18" color="#667eea" aria-hidden="true"><component :is="StarIconRaw" /></n-icon>
         <span>精华推荐</span>
       </div>
       <n-grid :cols="2" :x-gap="16" :y-gap="16" responsive="screen" :item-responsive="true">
@@ -30,9 +30,9 @@
               <n-tag type="warning" size="small" class="essence-tag">精华</n-tag>
               <span class="essence-title">{{ post.title }}</span>
               <div class="essence-meta">
-                <span><n-icon><component :is="UserIconRaw" /></n-icon> {{ post.author }}</span>
-                <span><n-icon><component :is="MessageIconRaw" /></n-icon> {{ post.replyCount }}</span>
-                <span><n-icon><component :is="EyeIconRaw" /></n-icon> {{ post.viewCount }}</span>
+                <span><n-icon aria-hidden="true"><component :is="UserIconRaw" /></n-icon> {{ post.author }}</span>
+                <span><n-icon aria-hidden="true"><component :is="MessageIconRaw" /></n-icon> {{ post.replyCount }}</span>
+                <span><n-icon aria-hidden="true"><component :is="EyeIconRaw" /></n-icon> {{ post.viewCount }}</span>
               </div>
             </div>
           </n-card>
@@ -63,7 +63,7 @@
     <div class="publish-btn-wrapper">
       <n-button type="primary" class="publish-btn" @click="goToPublish">
         <template #icon>
-          <n-icon><component :is="EditIconRaw" /></n-icon>
+          <n-icon aria-hidden="true"><component :is="EditIconRaw" /></n-icon>
         </template>
         我要发帖
       </n-button>

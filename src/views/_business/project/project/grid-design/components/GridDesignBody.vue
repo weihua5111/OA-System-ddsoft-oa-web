@@ -342,7 +342,7 @@ defineExpose({
             @click.stop="handleRemove(index)"
           >
             <template #icon>
-              <NIcon :component="CloseOutline" />
+              <NIcon :component="CloseOutline" aria-hidden="true" />
             </template>
           </NButton>
           
@@ -355,7 +355,7 @@ defineExpose({
             class="lock-btn"
           >
             <template #icon>
-              <NIcon :component="LockClosedOutline" />
+              <NIcon :component="LockClosedOutline" aria-hidden="true" />
             </template>
           </NButton>
           

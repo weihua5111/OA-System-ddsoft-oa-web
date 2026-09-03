@@ -420,7 +420,7 @@ onMounted(() => {
     <!-- 页面标题 -->
     <div class="page-header">
       <h1 class="page-title">
-        <n-icon size="24" color="#18a058">
+        <n-icon size="24" color="#18a058" aria-hidden="true">
           <i class="i-ant-design-file-text-outlined" />
         </n-icon>
         合同管理
@@ -428,13 +428,13 @@ onMounted(() => {
       <n-space>
         <n-button @click="handleExport">
           <template #icon>
-            <n-icon><i class="i-ant-design-download-outlined" /></n-icon>
+            <n-icon aria-hidden="true"><i class="i-ant-design-download-outlined" /></n-icon>
           </template>
           导出
         </n-button>
         <n-button type="primary" @click="handleAdd">
           <template #icon>
-            <n-icon><i class="i-ant-design-plus-outlined" /></n-icon>
+            <n-icon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></n-icon>
           </template>
           新建合同
         </n-button>

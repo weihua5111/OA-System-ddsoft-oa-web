@@ -35,7 +35,7 @@
       style="margin-top: 8px"
     >
       <template #icon>
-        <n-icon><expand-icon /></n-icon>
+        <n-icon aria-hidden="true"><expand-icon /></n-icon>
       </template>
       {{ functionItem.name || '展开功能项' }}
     </n-button>

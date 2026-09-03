@@ -298,7 +298,7 @@ function setWeekDayExclude(values: number[]) {
           @click="openUserSelector"
         >
           <template #prefix>
-            <Icon icon="material-symbols:person" />
+            <Icon icon="material-symbols:person" aria-hidden="true" />
           </template>
         </NInput>
       </div>

@@ -25,7 +25,7 @@
           />
           <n-button type="primary" @click="handleSearch">
             <template #icon>
-              <n-icon><NIcon><SearchOutline /></NIcon></n-icon>
+              <n-icon aria-hidden="true"><NIcon aria-hidden="true"><SearchOutline /></NIcon></n-icon>
             </template>
             搜索
           </n-button>
@@ -43,7 +43,7 @@
             :class="['category-tab', { active: activeCategory === cat.value }]"
             @click="handleCategoryChange(cat.value)"
            role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <n-icon size="24" :color="activeCategory === cat.value ? '#667eea' : '#666'">
+            <n-icon size="24" :color="activeCategory === cat.value ? '#667eea' : '#666'" aria-hidden="true">
               <component :is="cat.icon" />
             </n-icon>
             <span>{{ cat.label }}</span>
@@ -61,7 +61,7 @@
           <n-card class="ranking-card" :bordered="false">
             <template #header>
               <div class="card-header">
-                <n-icon size="20" color="#667eea"><Icon icon="ion:-trophy-outline" /></n-icon>
+                <n-icon size="20" color="#667eea" aria-hidden="true"><Icon icon="ion:-trophy-outline" aria-hidden="true" /></n-icon>
                 <span>问答排行榜</span>
                 <n-tabs
                   v-model:value="rankingType"
@@ -98,7 +98,7 @@
             <template #header>
               <div class="list-header">
                 <span class="list-title">
-                  <n-icon size="20" color="#667eea"><Icon icon="ion:-help-circle-outline" /></n-icon>
+                  <n-icon size="20" color="#667eea" aria-hidden="true"><Icon icon="ion:-help-circle-outline" aria-hidden="true" /></n-icon>
                   问题列表
                 </span>
                 <div class="sort-tabs">
@@ -146,7 +146,7 @@
           <n-card class="stat-card" :bordered="false">
             <template #header>
               <div class="card-header">
-                <n-icon size="20" color="#667eea"><NIcon><BarChartOutline /></NIcon></n-icon>
+                <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><BarChartOutline /></NIcon></n-icon>
                 <span>问答统计</span>
               </div>
             </template>
@@ -174,7 +174,7 @@
           <n-card class="tag-card" :bordered="false">
             <template #header>
               <div class="card-header">
-                <n-icon size="20" color="#667eea"><Icon icon="ion:-prism-outline" /></n-icon>
+                <n-icon size="20" color="#667eea" aria-hidden="true"><Icon icon="ion:-prism-outline" aria-hidden="true" /></n-icon>
                 <span>热门标签</span>
               </div>
             </template>
@@ -185,7 +185,7 @@
           <n-card class="expert-card" :bordered="false">
             <template #header>
               <div class="card-header">
-                <n-icon size="20" color="#667eea"><NIcon><StarOutline /></NIcon></n-icon>
+                <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><StarOutline /></NIcon></n-icon>
                 <span>问答达人</span>
               </div>
             </template>
@@ -196,26 +196,26 @@
           <n-card class="quick-card" :bordered="false">
             <template #header>
               <div class="card-header">
-                <n-icon size="20" color="#667eea"><NIcon><RocketOutline /></NIcon></n-icon>
+                <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><RocketOutline /></NIcon></n-icon>
                 <span>快速入口</span>
               </div>
             </template>
             <div class="quick-actions">
               <n-button type="primary" block @click="goToPublish">
                 <template #icon>
-                  <n-icon><NIcon><AddOutline /></NIcon></n-icon>
+                  <n-icon aria-hidden="true"><NIcon aria-hidden="true"><AddOutline /></NIcon></n-icon>
                 </template>
                 发布问题
               </n-button>
               <n-button block @click="goToMyQuestions">
                 <template #icon>
-                  <n-icon><NIcon><DocumentTextOutline /></NIcon></n-icon>
+                  <n-icon aria-hidden="true"><NIcon aria-hidden="true"><DocumentTextOutline /></NIcon></n-icon>
                 </template>
                 我的提问
               </n-button>
               <n-button block @click="goToMyAnswers">
                 <template #icon>
-                  <n-icon><Icon icon="ion:-chatbox-ellipses-outline" /></n-icon>
+                  <n-icon aria-hidden="true"><Icon icon="ion:-chatbox-ellipses-outline" aria-hidden="true" /></n-icon>
                 </template>
                 我的回答
               </n-button>

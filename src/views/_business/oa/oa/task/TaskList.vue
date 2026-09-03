@@ -448,11 +448,11 @@ defineExpose({
     <div class="list-toolbar">
       <NSpace>
         <NButton type="primary" @click="handleCreate">
-          <template #icon><NIcon><AddOutline /></NIcon></template>
+          <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
           新建任务
         </NButton>
         <NButton @click="handleRefresh">
-          <template #icon><NIcon><RefreshOutline /></NIcon></template>
+          <template #icon><NIcon aria-hidden="true"><RefreshOutline /></NIcon></template>
           刷新
         </NButton>
       </NSpace>
@@ -461,10 +461,10 @@ defineExpose({
         <!-- 视图切换 -->
         <NRadioGroup v-model:value="currentViewMode" size="small">
           <NRadioButton value="table">
-            <NIcon><ListOutline /></NIcon>
+            <NIcon aria-hidden="true"><ListOutline /></NIcon>
           </NRadioButton>
           <NRadioButton value="card">
-            <NIcon><GridOutline /></NIcon>
+            <NIcon aria-hidden="true"><GridOutline /></NIcon>
           </NRadioButton>
         </NRadioGroup>
 
@@ -478,7 +478,7 @@ defineExpose({
           @update:value="handleSearch"
         >
           <template #prefix>
-            <NIcon><SearchOutline /></NIcon>
+            <NIcon aria-hidden="true"><SearchOutline /></NIcon>
           </template>
         </NInput>
 
@@ -547,7 +547,7 @@ defineExpose({
                 {{ task.title }}
               </span>
               <NTooltip v-if="isOverdue(task)">
-                <NIcon :component="AlertCircleOutline" class="overdue-icon" />
+                <NIcon :component="AlertCircleOutline" class="overdue-icon" aria-hidden="true" />
                 <span>任务已超时</span>
               </NTooltip>
             </div>

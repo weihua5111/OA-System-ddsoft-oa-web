@@ -406,7 +406,7 @@ onMounted(() => {
         />
         <NButton type="primary" @click="openAddStair">
           <template #icon>
-            <NIcon><AddOutline /></NIcon>
+            <NIcon aria-hidden="true"><AddOutline /></NIcon>
           </template>
           新增
         </NButton>
@@ -475,7 +475,7 @@ onMounted(() => {
           <span>节点菜单</span>
           <NButton type="primary" size="small" @click="openAddChild">
             <template #icon>
-              <NIcon><AddOutline /></NIcon>
+              <NIcon aria-hidden="true"><AddOutline /></NIcon>
             </template>
             新增节点
           </NButton>

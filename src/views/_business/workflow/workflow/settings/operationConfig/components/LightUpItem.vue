@@ -437,10 +437,10 @@ function handleAdd() {
       <NFormItem label="操作：">
         <NSpace>
           <NButton size="small" quaternary type="info" @click="handleAdd">
-            <template #icon><Icon icon="material-symbols:add" /></template>
+            <template #icon><Icon icon="material-symbols:add" aria-hidden="true" /></template>
           </NButton>
           <NButton v-if="total > 1" size="small" quaternary type="error" @click="handleDelete">
-            <template #icon><Icon icon="material-symbols:remove" /></template>
+            <template #icon><Icon icon="material-symbols:remove" aria-hidden="true" /></template>
           </NButton>
         </NSpace>
       </NFormItem>

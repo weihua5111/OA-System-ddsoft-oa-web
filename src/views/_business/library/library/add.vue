@@ -15,8 +15,8 @@
         <n-card class="form-card" :bordered="false">
           <template #header>
             <div class="card-header">
-              <n-icon size="24" color="#667eea">
-                <NIcon><CloudUploadOutline /></NIcon>
+              <n-icon size="24" color="#667eea" aria-hidden="true">
+                <NIcon aria-hidden="true"><CloudUploadOutline /></NIcon>
               </n-icon>
               <span>{{ isEdit ? '编辑文档' : '上传新文档' }}</span>
             </div>
@@ -124,7 +124,7 @@
                   @change="handleCoverChange"
                   @remove="handleCoverRemove"
                 >
-                  <n-icon><NIcon><AddOutline /></NIcon></n-icon>
+                  <n-icon aria-hidden="true"><NIcon aria-hidden="true"><AddOutline /></NIcon></n-icon>
                 </n-upload>
                 <div class="cover-tip">
                   <p>支持 JPG、PNG 格式</p>
@@ -182,7 +182,7 @@
                 />
                 <n-button text type="primary" size="small" @click="handleAddTag">
                   <template #icon>
-                    <n-icon><NIcon><AddOutline /></NIcon></n-icon>
+                    <n-icon aria-hidden="true"><NIcon aria-hidden="true"><AddOutline /></NIcon></n-icon>
                   </template>
                   添加
                 </n-button>
@@ -210,8 +210,8 @@
         <n-card class="tips-card" :bordered="false">
           <template #header>
             <div class="tips-header">
-              <n-icon size="20" color="#667eea">
-                <Icon icon="ion:-bulb-outline" />
+              <n-icon size="20" color="#667eea" aria-hidden="true">
+                <Icon icon="ion:-bulb-outline" aria-hidden="true" />
               </n-icon>
               <span>上传指南</span>
             </div>
@@ -253,8 +253,8 @@
         <n-card class="category-info-card" :bordered="false" style="margin-top: 16px;">
           <template #header>
             <div class="tips-header">
-              <n-icon size="20" color="#667eea">
-                <NIcon><FolderOutline /></NIcon>
+              <n-icon size="20" color="#667eea" aria-hidden="true">
+                <NIcon aria-hidden="true"><FolderOutline /></NIcon>
               </n-icon>
               <span>分类说明</span>
             </div>

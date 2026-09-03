@@ -14,7 +14,7 @@
         <div class="modal-header">
           <span>部门选择器</span>
           <n-button text @click="handleClose">
-            <Icon icon="material-symbols:close" />
+            <Icon icon="material-symbols:close" aria-hidden="true" />
           </n-button>
         </div>
       </template>
@@ -29,7 +29,7 @@
             @input="debounceSearch"
           >
             <template #prefix>
-              <Icon icon="material-symbols:search" />
+              <Icon icon="material-symbols:search" aria-hidden="true" />
             </template>
           </n-input>
         </div>

@@ -154,7 +154,7 @@ onMounted(() => {
           <template #trigger>
             <NButton size="small" quaternary @click="downloadExcel">
               <template #icon>
-                <Icon icon="material-symbols:download" />
+                <Icon icon="material-symbols:download" aria-hidden="true" />
               </template>
             </NButton>
           </template>

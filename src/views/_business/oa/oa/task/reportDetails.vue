@@ -119,12 +119,12 @@ onMounted(() => {
     <!-- 头部导航 -->
     <div class="details-header">
       <NButton quaternary @click="emit('back')">
-        <template #icon><NIcon><ArrowBackOutline /></NIcon></template>
+        <template #icon><NIcon aria-hidden="true"><ArrowBackOutline /></NIcon></template>
         返回
       </NButton>
       <NSpace>
         <NButton size="small" @click="printReport">
-          <template #icon><Icon icon="ion:-print-outline" /></template>
+          <template #icon><Icon icon="ion:-print-outline" aria-hidden="true" /></template>
           打印
         </NButton>
       </NSpace>
@@ -182,7 +182,7 @@ onMounted(() => {
                     <span>{{ getReporterName(currentReport) }}</span>
                   </NSpace>
                   <NSpace align="center" :size="6">
-                    <NIcon><TimeOutline /></NIcon>
+                    <NIcon aria-hidden="true"><TimeOutline /></NIcon>
                     <span>{{ formatDate(currentReport.reportDate || currentReport.createDate) }}</span>
                   </NSpace>
                 </NSpace>
@@ -220,7 +220,7 @@ onMounted(() => {
                   :key="file.id || file.fileName"
                   class="file-item"
                 >
-                  <NIcon><CloudDownloadOutline /></NIcon>
+                  <NIcon aria-hidden="true"><CloudDownloadOutline /></NIcon>
                   <span class="file-name">{{ file.fileName }}</span>
                   <NButton text size="small" @click="downloadFile(file)">
                     下载

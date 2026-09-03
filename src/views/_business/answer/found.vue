@@ -19,7 +19,7 @@
         <n-card class="content-card" :bordered="false">
           <template #header>
             <div class="card-header">
-              <n-icon size="20" color="#ff6b6b"><FireOutline /></n-icon>
+              <n-icon size="20" color="#ff6b6b" aria-hidden="true"><FireOutline /></n-icon>
               <span class="card-title">热门问题</span>
             </div>
           </template>
@@ -59,7 +59,7 @@
         <n-card class="content-card" :bordered="false">
           <template #header>
             <div class="card-header">
-              <n-icon size="20" color="#1890ff"><TimeOutline /></n-icon>
+              <n-icon size="20" color="#1890ff" aria-hidden="true"><TimeOutline /></n-icon>
               <span class="card-title">最新问题</span>
             </div>
           </template>
@@ -85,15 +85,15 @@
                 <div class="question-content">{{ item.content }}</div>
                 <div class="question-footer">
                   <span class="stat">
-                    <n-icon><ChatboxEllipsesOutline /></n-icon>
+                    <n-icon aria-hidden="true"><ChatboxEllipsesOutline /></n-icon>
                     {{ item.answerCount || 0 }}
                   </span>
                   <span class="stat">
-                    <n-icon><EyeOutline /></n-icon>
+                    <n-icon aria-hidden="true"><EyeOutline /></n-icon>
                     {{ item.viewCount || 0 }}
                   </span>
                   <span class="stat">
-                    <n-icon><HeartOutline /></n-icon>
+                    <n-icon aria-hidden="true"><HeartOutline /></n-icon>
                     {{ item.likeCount || 0 }}
                   </span>
                   <n-tag v-if="(item.rewardPoints || 0) > 0" type="warning" size="small">
@@ -111,7 +111,7 @@
         <n-card class="sidebar-card" :bordered="false">
           <template #header>
             <div class="card-header">
-              <n-icon size="20" color="#faad14"><TrophyOutline /></n-icon>
+              <n-icon size="20" color="#faad14" aria-hidden="true"><TrophyOutline /></n-icon>
               <span class="card-title">悬赏排行榜</span>
             </div>
           </template>
@@ -132,7 +132,7 @@
                   <span class="username">{{ item.userName }}</span>
                 </div>
                 <div class="reward">
-                  <n-icon color="#faad14"><StarOutline /></n-icon>
+                  <n-icon color="#faad14" aria-hidden="true"><StarOutline /></n-icon>
                   {{ item.rewardPoints || 0 }}
                 </div>
               </div>
@@ -158,19 +158,19 @@
           <div class="quick-actions">
             <n-button quaternary block @click="goToPublish">
               <template #icon>
-                <n-icon><AddCircleOutline /></n-icon>
+                <n-icon aria-hidden="true"><AddCircleOutline /></n-icon>
               </template>
               发布问题
             </n-button>
             <n-button quaternary block @click="goToMyAnswers">
               <template #icon>
-                <n-icon><ChatboxOutline /></n-icon>
+                <n-icon aria-hidden="true"><ChatboxOutline /></n-icon>
               </template>
               我的回答
             </n-button>
             <n-button quaternary block @click="goToSquare">
               <template #icon>
-                <n-icon><HelpCircleOutline /></n-icon>
+                <n-icon aria-hidden="true"><HelpCircleOutline /></n-icon>
               </template>
               问答广场
             </n-button>

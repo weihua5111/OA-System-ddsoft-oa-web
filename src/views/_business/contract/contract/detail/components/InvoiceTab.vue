@@ -584,7 +584,7 @@ loadInvoiceList();
         <NCard size="small" hoverable>
           <NStatistic label="Pending Certify" :value="invoiceStats.pendingCertifyCount">
             <template #icon>
-              <NIcon :component="TimeOutline" class="text-warning" />
+              <NIcon :component="TimeOutline" class="text-warning" aria-hidden="true" />
             </template>
           </NStatistic>
         </NCard>
@@ -593,7 +593,7 @@ loadInvoiceList();
         <NCard size="small" hoverable>
           <NStatistic label="Red Flushed" :value="invoiceStats.redFlushCount">
             <template #icon>
-              <NIcon :component="AlertCircleOutline" class="text-error" />
+              <NIcon :component="AlertCircleOutline" class="text-error" aria-hidden="true" />
             </template>
           </NStatistic>
         </NCard>
@@ -621,7 +621,7 @@ loadInvoiceList();
 
       <NButton type="primary" @click="handleAdd">
         <template #icon>
-          <NIcon :component="AddOutline" />
+          <NIcon :component="AddOutline" aria-hidden="true" />
         </template>
         Add Invoice
       </NButton>
@@ -672,13 +672,13 @@ loadInvoiceList();
             <NRadioGroup v-model:value="formData.type" name="invoiceCategory">
               <NRadioButton value="issue">
                 <NSpace align="center" :size="4">
-                  <NIcon :component="CreateOutline" />
+                  <NIcon :component="CreateOutline" aria-hidden="true" />
                   <span>Issue Invoice</span>
                 </NSpace>
               </NRadioButton>
               <NRadioButton value="receive">
                 <NSpace align="center" :size="4">
-                  <NIcon :component="ReceiptOutline" />
+                  <NIcon :component="ReceiptOutline" aria-hidden="true" />
                   <span>Receive Invoice</span>
                 </NSpace>
               </NRadioButton>
@@ -785,7 +785,7 @@ loadInvoiceList();
     <div class="floating-add-btn">
       <NButton circle type="primary" size="large" @click="handleAdd">
         <template #icon>
-          <NIcon :component="AddOutline" />
+          <NIcon :component="AddOutline" aria-hidden="true" />
         </template>
       </NButton>
     </div>

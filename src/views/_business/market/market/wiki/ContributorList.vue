@@ -9,9 +9,9 @@
       >
         <!-- 排名 -->
         <div class="rank-badge" :class="getRankClass(contributor.rank)">
-          <n-icon v-if="contributor.rank === 1" size="20"><medal-rank-1 /></n-icon>
-          <n-icon v-else-if="contributor.rank === 2" size="20"><medal-rank-2 /></n-icon>
-          <n-icon v-else-if="contributor.rank === 3" size="20"><medal-rank-3 /></n-icon>
+          <n-icon v-if="contributor.rank === 1" size="20" aria-hidden="true"><medal-rank-1 /></n-icon>
+          <n-icon v-else-if="contributor.rank === 2" size="20" aria-hidden="true"><medal-rank-2 /></n-icon>
+          <n-icon v-else-if="contributor.rank === 3" size="20" aria-hidden="true"><medal-rank-3 /></n-icon>
           <span v-else>{{ contributor.rank }}</span>
         </div>
 
@@ -30,11 +30,11 @@
           <div class="contributor-name">{{ contributor.name }}</div>
           <div class="contributor-stats">
             <span class="stat-item">
-              <n-icon size="12"><NIcon><DocumentTextOutline /></NIcon></n-icon>
+              <n-icon size="12" aria-hidden="true"><NIcon aria-hidden="true"><DocumentTextOutline /></NIcon></n-icon>
               {{ contributor.entryCount }}词条
             </span>
             <span class="stat-item">
-              <n-icon size="12"><NIcon><CreateOutline /></NIcon></n-icon>
+              <n-icon size="12" aria-hidden="true"><NIcon aria-hidden="true"><CreateOutline /></NIcon></n-icon>
               {{ contributor.editCount }}次编辑
             </span>
           </div>

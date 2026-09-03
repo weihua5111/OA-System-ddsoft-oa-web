@@ -89,7 +89,7 @@ defineExpose({ loadComments });
 <template>
   <div class="comment-list">
     <div v-if="comments.length === 0 && !loading" class="empty-comments">
-      <NIcon class="empty-icon"><i class="i-icon-park-outline-comment" /></NIcon>
+      <NIcon class="empty-icon" aria-hidden="true"><i class="i-icon-park-outline-comment" /></NIcon>
       <p>暂无评论，快来发表第一个评论吧</p>
     </div>
 
@@ -98,7 +98,7 @@ defineExpose({ loadComments });
         <div class="comment-avatar" @click="$emit('go-user', comment.userId)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <n-avatar v-if="comment.userPhoto" :src="comment.userPhoto" :size="36" round />
           <n-avatar v-else :size="36" round>
-            <NIcon><i class="i-icon-park-outline-user" /></NIcon>
+            <NIcon aria-hidden="true"><i class="i-icon-park-outline-user" /></NIcon>
           </n-avatar>
         </div>
         <div class="comment-body">
@@ -115,11 +115,11 @@ defineExpose({ loadComments });
               :class="{ 'is-liked': comment.liked }"
               @click="handleLikeComment(comment)"
              role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <NIcon :class="{ 'liked': comment.liked }"><i class="i-icon-park-outline-like" /></NIcon>
+              <NIcon :class="{ 'liked': comment.liked }" aria-hidden="true"><i class="i-icon-park-outline-like" /></NIcon>
               {{ comment.likeCount || 0 }}
             </span>
             <span class="action-btn" @click="handleReply(comment)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <NIcon><i class="i-icon-park-outline-replay-one" /></NIcon>
+              <NIcon aria-hidden="true"><i class="i-icon-park-outline-replay-one" /></NIcon>
               回复
             </span>
           </div>

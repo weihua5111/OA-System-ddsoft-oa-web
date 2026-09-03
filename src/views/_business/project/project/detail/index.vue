@@ -105,20 +105,20 @@ onMounted(() => {
     <div class="detail-header">
       <NButton quaternary @click="goBack">
         <template #icon>
-          <NIcon :component="ArrowBackOutline" />
+          <NIcon :component="ArrowBackOutline" aria-hidden="true" />
         </template>
         返回
       </NButton>
       <NSpace>
         <NButton type="primary" @click="handleEdit">
           <template #icon>
-            <NIcon :component="EditOutline" />
+            <NIcon :component="EditOutline" aria-hidden="true" />
           </template>
           编辑
         </NButton>
         <NButton @click="handleAddTask">
           <template #icon>
-            <NIcon :component="AddOutline" />
+            <NIcon :component="AddOutline" aria-hidden="true" />
           </template>
           添加任务
         </NButton>

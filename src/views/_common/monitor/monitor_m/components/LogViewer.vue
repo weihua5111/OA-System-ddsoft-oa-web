@@ -275,13 +275,13 @@ watch(() => props.modalVisible, (newVal) => {
           @click="handleGoBack"
         >
           <template #icon>
-            <NIcon><HomeOutline /></NIcon>
+            <NIcon aria-hidden="true"><HomeOutline /></NIcon>
           </template>
           返回上级
         </NButton>
         <NButton size="tiny" @click="handleRefresh" :loading="loading">
           <template #icon>
-            <NIcon><RefreshOutline /></NIcon>
+            <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
           </template>
           刷新
         </NButton>

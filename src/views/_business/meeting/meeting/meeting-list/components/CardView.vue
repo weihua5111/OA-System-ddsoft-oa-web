@@ -88,7 +88,7 @@ function handleCardClick(meeting: MeetingDetail) {
             >
               <NButton quaternary circle size="small" @click.stop>
                 <template #icon>
-                  <NIcon :component="EllipsisVerticalOutline" />
+                  <NIcon :component="EllipsisVerticalOutline" aria-hidden="true" />
                 </template>
               </NButton>
             </NDropdown>
@@ -99,22 +99,22 @@ function handleCardClick(meeting: MeetingDetail) {
 
         <div class="card-meta">
           <div class="meta-item">
-            <NIcon :component="PersonOutline" :size="14" />
+            <NIcon :component="PersonOutline" :size="14" aria-hidden="true" />
             <span>新建人：</span>
             <span class="meta-value">{{ meeting.createBy?.name }}</span>
           </div>
           <div class="meta-item">
-            <NIcon :component="CalendarOutline" :size="14" />
+            <NIcon :component="CalendarOutline" :size="14" aria-hidden="true" />
             <span>会议类型：</span>
             <span class="meta-value">{{ meeting.typeName || meeting.type }}</span>
           </div>
           <div class="meta-item">
-            <NIcon :component="PersonOutline" :size="14" />
+            <NIcon :component="PersonOutline" :size="14" aria-hidden="true" />
             <span>参与人数：</span>
             <span class="meta-value highlight">{{ meeting.userCount }}人</span>
           </div>
           <div class="meta-item">
-            <NIcon :component="TimeOutline" :size="14" />
+            <NIcon :component="TimeOutline" :size="14" aria-hidden="true" />
             <span>总时长：</span>
             <span class="meta-value">{{ meeting.duration || 0 }}分钟</span>
           </div>

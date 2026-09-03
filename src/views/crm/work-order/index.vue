@@ -999,7 +999,7 @@ onMounted(() => {
                 >
                   <NButton quaternary size="small">
                     <template #icon>
-                      <Icon icon="ion:-attach-outline" />
+                      <Icon icon="ion:-attach-outline" aria-hidden="true" />
                     </template>
                     添加附件
                   </NButton>

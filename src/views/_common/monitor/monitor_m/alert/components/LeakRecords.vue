@@ -297,13 +297,13 @@ function confirmClear() {
         <NSpace>
           <NButton size="tiny" @click="handleClearRecords">
             <template #icon>
-              <NIcon><TrashOutline /></NIcon>
+              <NIcon aria-hidden="true"><TrashOutline /></NIcon>
             </template>
             清除记录
           </NButton>
           <NButton size="tiny" type="primary" @click="handleTrigger">
             <template #icon>
-              <NIcon><PlayCircleOutline /></NIcon>
+              <NIcon aria-hidden="true"><PlayCircleOutline /></NIcon>
             </template>
             手动检测
           </NButton>

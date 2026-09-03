@@ -1450,7 +1450,7 @@ onUnmounted(() => {
                 @keyup.enter="handleSearch"
               >
                 <template #prefix>
-                  <NIcon><SearchOutline /></NIcon>
+                  <NIcon aria-hidden="true"><SearchOutline /></NIcon>
                 </template>
               </NInput>
 
@@ -1501,7 +1501,7 @@ onUnmounted(() => {
 
               <NButton type="primary" @click="handleAddRecord">
                 <template #icon>
-                  <NIcon><AddOutline /></NIcon>
+                  <NIcon aria-hidden="true"><AddOutline /></NIcon>
                 </template>
                 记录跟进
               </NButton>
@@ -1554,7 +1554,7 @@ onUnmounted(() => {
                 @keyup.enter="handleSearch"
               >
                 <template #prefix>
-                  <NIcon><SearchOutline /></NIcon>
+                  <NIcon aria-hidden="true"><SearchOutline /></NIcon>
                 </template>
               </NInput>
 
@@ -1605,7 +1605,7 @@ onUnmounted(() => {
 
               <NButton type="primary" @click="handleAddPlan">
                 <template #icon>
-                  <NIcon><AddOutline /></NIcon>
+                  <NIcon aria-hidden="true"><AddOutline /></NIcon>
                 </template>
                 新建计划
               </NButton>

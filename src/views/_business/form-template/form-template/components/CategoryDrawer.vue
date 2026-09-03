@@ -13,7 +13,7 @@
         <div class="panel-header">
           <span class="panel-title">分类树</span>
           <n-button text type="primary" @click="handleAddRootCategory">
-            <template #icon><n-icon><add-icon /></n-icon></template>
+            <template #icon><n-icon aria-hidden="true"><add-icon /></n-icon></template>
             新增
           </n-button>
         </div>

@@ -135,7 +135,7 @@ watch(() => props.meetingId, (val) => {
       >
         <template #header>
           <n-space align="center">
-            <n-icon :component="PersonOutline" />
+            <n-icon :component="PersonOutline" aria-hidden="true" />
             <n-text depth="3">【{{ log.userName }}】</n-text>
             <n-text>{{ log.memo }}</n-text>
           </n-space>

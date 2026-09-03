@@ -106,7 +106,7 @@
                   <span v-html="item.appName" class="item-text"></span>
                   <n-button text @click="removeApp(index)">
                     <template #icon>
-                      <n-icon><CloseIcon /></n-icon>
+                      <n-icon aria-hidden="true"><CloseIcon /></n-icon>
                     </template>
                   </n-button>
                 </div>
@@ -123,7 +123,7 @@
                   <span v-html="item.name" class="item-text"></span>
                   <n-button text @click="removeArticle(index)">
                     <template #icon>
-                      <n-icon><CloseIcon /></n-icon>
+                      <n-icon aria-hidden="true"><CloseIcon /></n-icon>
                     </template>
                   </n-button>
                 </div>
@@ -140,7 +140,7 @@
                   <span v-html="item.name" class="item-text"></span>
                   <n-button text @click="removeMenu(index)">
                     <template #icon>
-                      <n-icon><CloseIcon /></n-icon>
+                      <n-icon aria-hidden="true"><CloseIcon /></n-icon>
                     </template>
                   </n-button>
                 </div>
@@ -157,7 +157,7 @@
                   <span v-html="item.fileShowName" class="item-text"></span>
                   <n-button text @click="removeFile(index)">
                     <template #icon>
-                      <n-icon><CloseIcon /></n-icon>
+                      <n-icon aria-hidden="true"><CloseIcon /></n-icon>
                     </template>
                   </n-button>
                 </div>
@@ -175,7 +175,7 @@
                   <span v-html="item.dataContent" class="item-text"></span>
                   <n-button text @click="removeRelevant(index)">
                     <template #icon>
-                      <n-icon><CloseIcon /></n-icon>
+                      <n-icon aria-hidden="true"><CloseIcon /></n-icon>
                     </template>
                   </n-button>
                 </div>
@@ -192,7 +192,7 @@
                   <span v-html="item.name" class="item-text"></span>
                   <n-button text @click="removeFlow(index)">
                     <template #icon>
-                      <n-icon><CloseIcon /></n-icon>
+                      <n-icon aria-hidden="true"><CloseIcon /></n-icon>
                     </template>
                   </n-button>
                 </div>

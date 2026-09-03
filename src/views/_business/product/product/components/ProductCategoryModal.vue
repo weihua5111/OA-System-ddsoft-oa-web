@@ -287,7 +287,7 @@ function handleAddCategory() {
           <template #header-extra>
             <n-button size="small" type="primary" @click="handleAddCategory">
               <template #icon>
-                <n-icon><add-icon /></n-icon>
+                <n-icon aria-hidden="true"><add-icon /></n-icon>
               </template>
               {{ $t('common.add') }}
             </n-button>

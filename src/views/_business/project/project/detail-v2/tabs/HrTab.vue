@@ -526,19 +526,19 @@ function handleExport() {
     <!-- 顶部标题栏 -->
     <div class="page-header">
       <div class="page-title">
-        <NIcon :component="PeopleOutline" size="20" style="color: #1890ff;" />
+        <NIcon :component="PeopleOutline" size="20" style="color: #1890ff;" aria-hidden="true" />
         <span>项目人力管理</span>
       </div>
       <NSpace size="small">
         <NButton size="small" quaternary @click="handleRefresh">
           <template #icon>
-            <NIcon :component="RefreshOutline" />
+            <NIcon :component="RefreshOutline" aria-hidden="true" />
           </template>
           刷新
         </NButton>
         <NButton size="small" quaternary @click="handleExport">
           <template #icon>
-            <NIcon :component="DownloadOutline" />
+            <NIcon :component="DownloadOutline" aria-hidden="true" />
           </template>
           导出
         </NButton>
@@ -553,7 +553,7 @@ function handleExport() {
         class="stat-card"
       >
         <div class="stat-card-icon" :style="{ background: card.color + '15', color: card.color }">
-          <NIcon :component="card.icon" size="20" />
+          <NIcon :component="card.icon" size="20" aria-hidden="true" />
         </div>
         <div class="stat-card-content">
           <div class="stat-card-label">{{ card.label }}</div>
@@ -570,7 +570,7 @@ function handleExport() {
       <template #header>
         <div class="card-header">
           <div class="card-title-wrap">
-            <NIcon :component="TrophyOutline" size="16" style="color: #faad14;" />
+            <NIcon :component="TrophyOutline" size="16" style="color: #faad14;" aria-hidden="true" />
             <span class="card-title">成员工时排行</span>
           </div>
           <NTag type="info" size="small">共 {{ memberWorkhourData.length }} 人</NTag>
@@ -593,7 +593,7 @@ function handleExport() {
           <template #header>
             <div class="card-header">
               <div class="card-title-wrap">
-                <NIcon :component="TrendingUpOutline" size="16" style="color: #1890ff;" />
+                <NIcon :component="TrendingUpOutline" size="16" style="color: #1890ff;" aria-hidden="true" />
                 <span class="card-title">人力成本趋势</span>
               </div>
               <div class="line-legend">
@@ -687,7 +687,7 @@ function handleExport() {
           <template #header>
             <div class="card-header">
               <div class="card-title-wrap">
-                <NIcon :component="PieChartOutline" size="16" style="color: #52c41a;" />
+                <NIcon :component="PieChartOutline" size="16" style="color: #52c41a;" aria-hidden="true" />
                 <span class="card-title">角色分布</span>
               </div>
             </div>

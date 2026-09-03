@@ -5,7 +5,7 @@
       <h2>问答管理</h2>
       <n-button type="primary" @click="handleAdd">
         <template #icon>
-          <n-icon><add-icon /></n-icon>
+          <n-icon aria-hidden="true"><add-icon /></n-icon>
         </template>
         发布问题
       </n-button>
@@ -22,7 +22,7 @@
             @keyup.enter="handleSearch"
           >
             <template #prefix>
-              <n-icon><search-icon /></n-icon>
+              <n-icon aria-hidden="true"><search-icon /></n-icon>
             </template>
           </n-input>
         </n-gi>

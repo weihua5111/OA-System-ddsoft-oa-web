@@ -11,7 +11,7 @@
           @keyup.enter="handleSearch"
         />
         <n-button type="primary" size="large" @click="handleSearch">
-          <template #icon><n-icon><search-icon /></n-icon></template>
+          <template #icon><n-icon aria-hidden="true"><search-icon /></n-icon></template>
           搜索
         </n-button>
       </n-input-group>
@@ -66,7 +66,7 @@
         <n-gi v-for="app in searchResults" :key="app.id">
           <n-card class="app-card" hoverable @click="goToDetail(app.id)">
             <div class="app-icon">
-              <n-icon size="40" :color="app.iconColor">
+              <n-icon size="40" :color="app.iconColor" aria-hidden="true">
                 <component :is="app.icon" />
               </n-icon>
             </div>

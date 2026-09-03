@@ -344,13 +344,13 @@ onUnmounted(() => {
               @click="handleAutoRefreshChange(!autoRefresh)"
             >
               <template #icon>
-                <NIcon><RefreshOutline /></NIcon>
+                <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
               </template>
               {{ autoRefresh ? '自动刷新中' : '已暂停' }}
             </NButton>
             <NButton size="small" type="primary" @click="handleRefresh">
               <template #icon>
-                <NIcon><RefreshOutline /></NIcon>
+                <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
               </template>
               刷新
             </NButton>
@@ -367,7 +367,7 @@ onUnmounted(() => {
         >
           <template #header>
             <div class="flex items-center gap-2">
-              <NIcon size="18">
+              <NIcon size="18" aria-hidden="true">
                 <CheckmarkCircleOutline v-if="healthStatus.status === 'UP'" />
                 <AlertCircleOutline v-else />
               </NIcon>
@@ -387,7 +387,7 @@ onUnmounted(() => {
             <NCard size="small" hoverable>
               <NStatistic label="CPU使用率" :value="cpuUsagePercent + '%'">
                 <template #prefix>
-                  <NIcon><HardwareChipOutline /></NIcon>
+                  <NIcon aria-hidden="true"><HardwareChipOutline /></NIcon>
                 </template>
                 <template #suffix>
                   <NProgress
@@ -409,7 +409,7 @@ onUnmounted(() => {
             <NCard size="small" hoverable>
               <NStatistic label="CPU核心数" :value="cpuStatus.cores">
                 <template #prefix>
-                  <NIcon><HardwareChipOutline /></NIcon>
+                  <NIcon aria-hidden="true"><HardwareChipOutline /></NIcon>
                 </template>
               </NStatistic>
             </NCard>
@@ -420,7 +420,7 @@ onUnmounted(() => {
             <NCard size="small" hoverable>
               <NStatistic label="系统负载" :value="systemLoadDisplay">
                 <template #prefix>
-                  <NIcon><ServerOutline /></NIcon>
+                  <NIcon aria-hidden="true"><ServerOutline /></NIcon>
                 </template>
               </NStatistic>
             </NCard>
@@ -431,7 +431,7 @@ onUnmounted(() => {
             <NCard size="small" hoverable>
               <NStatistic label="进程负载" :value="processLoadDisplay">
                 <template #prefix>
-                  <NIcon><HardwareChipOutline /></NIcon>
+                  <NIcon aria-hidden="true"><HardwareChipOutline /></NIcon>
                 </template>
               </NStatistic>
             </NCard>

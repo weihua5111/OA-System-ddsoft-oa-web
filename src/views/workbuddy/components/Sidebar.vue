@@ -186,7 +186,7 @@ onBeforeUnmount(() => {
        role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <div class="nav-left">
           <span class="nav-icon">
-            <Icon :icon="item.icon" />
+            <Icon :icon="item.icon" aria-hidden="true" />
           </span>
           <span class="nav-label">{{ item.label }}</span>
         </div>
@@ -197,7 +197,7 @@ onBeforeUnmount(() => {
     <!-- 会话分组标题 -->
     <div class="workbuddy-sidebar__section">
       <span class="section-caret">
-        <Icon icon="ion:chevron-down-outline" />
+        <Icon icon="ion:chevron-down-outline" aria-hidden="true" />
       </span>
       <span class="section-label">会话</span>
       <span class="section-count">({{ sessions.length }})</span>
@@ -239,15 +239,15 @@ onBeforeUnmount(() => {
         @contextmenu.prevent.stop
       >
         <div class="workbuddy-contextmenu__item" @click="handleContextPin" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <Icon icon="ion:pin-outline" />
+          <Icon icon="ion:pin-outline" aria-hidden="true" />
           <span>{{ contextMenu.session.pinned ? '取消置顶' : '置顶' }}</span>
         </div>
         <div class="workbuddy-contextmenu__item is-danger" @click="handleContextRemove" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <Icon icon="ion:trash-outline" />
+          <Icon icon="ion:trash-outline" aria-hidden="true" />
           <span>删除</span>
         </div>
         <div class="workbuddy-contextmenu__item" @click="handleContextRename" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <Icon icon="ion:create-outline" />
+          <Icon icon="ion:create-outline" aria-hidden="true" />
           <span>重命名</span>
         </div>
       </div>
@@ -272,7 +272,7 @@ onBeforeUnmount(() => {
         :title="collapsed ? '展开侧边栏' : '收起侧边栏'"
         @click.stop="collapsed = !collapsed"
        role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <Icon :icon="collapsed ? 'ion:chevron-forward-outline' : 'ion:chevron-back-outline'" />
+        <Icon :icon="collapsed ? 'ion:chevron-forward-outline' : 'ion:chevron-back-outline'" aria-hidden="true" />
       </span>
     </div>
   </aside>

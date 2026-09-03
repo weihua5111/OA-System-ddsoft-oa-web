@@ -681,7 +681,7 @@ defineExpose({
               <template #trigger>
                 <NIcon
                   :component="HelpCircleOutline"
-                  style="font-size: 15px; color: #08c; cursor: pointer; margin-left: 5px;"
+                  style="font-size: 15px; color: #08c; cursor: pointer; margin-left: 5px;" aria-hidden="true"
                 />
               </template>
               <template #content>
@@ -749,7 +749,7 @@ defineExpose({
               <template #trigger>
                 <NIcon
                   :component="HelpCircleOutline"
-                  style="font-size: 15px; color: #08c; cursor: pointer; margin-left: 5px;"
+                  style="font-size: 15px; color: #08c; cursor: pointer; margin-left: 5px;" aria-hidden="true"
                 />
               </template>
               <template #content>
@@ -871,13 +871,13 @@ defineExpose({
                 style="width: 270px; margin-left: 5px"
               >
                 <template #prefix>
-                  <NIcon :component="PlayCircleOutline" />
+                  <NIcon :component="PlayCircleOutline" aria-hidden="true" />
                 </template>
                 <template #suffix>
                   <NIcon
                     :component="AddCircleOutline"
                     style="cursor: pointer;"
-                    @click="changeFlowModel"
+                    @click="changeFlowModel" aria-hidden="true"
                   />
                 </template>
               </NInput>
@@ -891,7 +891,7 @@ defineExpose({
               <template #trigger>
                 <NIcon
                   :component="HelpCircleOutline"
-                  style="font-size: 15px; color: #08c; cursor: pointer; margin-left: 5px;"
+                  style="font-size: 15px; color: #08c; cursor: pointer; margin-left: 5px;" aria-hidden="true"
                 />
               </template>
               <template #content>

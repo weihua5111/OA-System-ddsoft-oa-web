@@ -84,10 +84,10 @@ onMounted(() => {
          role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="course-cover">
             <div class="cover-placeholder">
-              <NIcon :component="BookOutline" :size="32" />
+              <NIcon :component="BookOutline" :size="32" aria-hidden="true" />
             </div>
             <div class="play-btn">
-              <NIcon :component="PlayCircleOutline" :size="24" />
+              <NIcon :component="PlayCircleOutline" :size="24" aria-hidden="true" />
             </div>
           </div>
           

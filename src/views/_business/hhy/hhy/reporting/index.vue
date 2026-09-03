@@ -13,7 +13,7 @@
               @keyup.enter="handleSearch"
             >
               <template #prefix>
-                <n-icon :component="SearchOutline" />
+                <n-icon :component="SearchOutline" aria-hidden="true" />
               </template>
             </n-input>
             <n-select
@@ -30,7 +30,7 @@
               style="width: 120px"
             />
             <n-button type="primary" @click="handleAdd">
-              <template #icon><n-icon :component="AddOutline" /></template>
+              <template #icon><n-icon :component="AddOutline" aria-hidden="true" /></template>
               新建
             </n-button>
           </n-space>
@@ -40,7 +40,7 @@
       <!-- 批量操作栏 -->
       <transition name="fade">
         <div v-if="showBatchBar" class="batch-bar">
-          <n-icon :component="InformationCircleOutline" />
+          <n-icon :component="InformationCircleOutline" aria-hidden="true" />
           <span>已选择 {{ selectedRows.length }} 项</span>
           <n-button text type="primary" @click="handleBatchEdit">编辑</n-button>
           <n-button text type="error" @click="handleBatchDelete">删除</n-button>

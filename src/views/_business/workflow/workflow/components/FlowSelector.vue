@@ -226,7 +226,7 @@ onMounted(() => {
         @keyup.enter="handleSearch"
       >
         <template #prefix>
-          <Icon icon="material-symbols:search" />
+          <Icon icon="material-symbols:search" aria-hidden="true" />
         </template>
       </NInput>
       <NSpace>

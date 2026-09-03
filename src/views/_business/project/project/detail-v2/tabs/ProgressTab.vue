@@ -186,17 +186,17 @@ function viewMilestoneDetail(name: string) {
           <div class="date-row">
             <div class="date-item">
               <div class="date-label">
-                <NIcon :size="14" :component="CalendarOutline" />
+                <NIcon :size="14" :component="CalendarOutline" aria-hidden="true" />
                 计划开始
               </div>
               <div class="date-value">{{ progressOverview.planStartDate }}</div>
             </div>
             <div class="date-arrow">
-              <NIcon :size="16" :component="ChevronForwardOutline" />
+              <NIcon :size="16" :component="ChevronForwardOutline" aria-hidden="true" />
             </div>
             <div class="date-item">
               <div class="date-label">
-                <NIcon :size="14" :component="CalendarOutline" />
+                <NIcon :size="14" :component="CalendarOutline" aria-hidden="true" />
                 计划结束
               </div>
               <div class="date-value">{{ progressOverview.planEndDate }}</div>
@@ -205,17 +205,17 @@ function viewMilestoneDetail(name: string) {
           <div class="date-row">
             <div class="date-item">
               <div class="date-label actual">
-                <NIcon :size="14" :component="FlagOutline" />
+                <NIcon :size="14" :component="FlagOutline" aria-hidden="true" />
                 实际开始
               </div>
               <div class="date-value">{{ progressOverview.actualStartDate }}</div>
             </div>
             <div class="date-arrow">
-              <NIcon :size="16" :component="ChevronForwardOutline" />
+              <NIcon :size="16" :component="ChevronForwardOutline" aria-hidden="true" />
             </div>
             <div class="date-item">
               <div class="date-label predict">
-                <NIcon :size="14" :component="TrendingUpOutline" />
+                <NIcon :size="14" :component="TrendingUpOutline" aria-hidden="true" />
                 预测结束
               </div>
               <div class="date-value warn">{{ progressOverview.predictEndDate }}</div>
@@ -228,7 +228,7 @@ function viewMilestoneDetail(name: string) {
           <div class="duration-card">
             <div class="duration-item">
               <div class="duration-icon" style="background: #e6f4ff; color: #1890ff;">
-                <NIcon :size="18" :component="TimeOutline" />
+                <NIcon :size="18" :component="TimeOutline" aria-hidden="true" />
               </div>
               <div class="duration-info">
                 <div class="duration-value">{{ progressOverview.totalDays }}</div>
@@ -237,7 +237,7 @@ function viewMilestoneDetail(name: string) {
             </div>
             <div class="duration-item">
               <div class="duration-icon" style="background: #f6ffed; color: #52c41a;">
-                <NIcon :size="18" :component="CheckmarkCircleOutline" />
+                <NIcon :size="18" :component="CheckmarkCircleOutline" aria-hidden="true" />
               </div>
               <div class="duration-info">
                 <div class="duration-value" style="color: #52c41a;">{{ progressOverview.usedDays }}</div>
@@ -246,7 +246,7 @@ function viewMilestoneDetail(name: string) {
             </div>
             <div class="duration-item">
               <div class="duration-icon" style="background: #fff7e6; color: #faad14;">
-                <NIcon :size="18" :component="ClockOutline" />
+                <NIcon :size="18" :component="ClockOutline" aria-hidden="true" />
               </div>
               <div class="duration-info">
                 <div class="duration-value" style="color: #faad14;">{{ progressOverview.remainingDays }}</div>
@@ -369,11 +369,11 @@ function viewMilestoneDetail(name: string) {
                 <div class="task-name">{{ task.name }}</div>
                 <div class="task-meta">
                   <span class="task-assignee">
-                    <NIcon :size="12" :component="PeopleOutline" />
+                    <NIcon :size="12" :component="PeopleOutline" aria-hidden="true" />
                     {{ task.assignee }}
                   </span>
                   <span class="task-date">
-                    <NIcon :size="12" :component="CalendarOutline" />
+                    <NIcon :size="12" :component="CalendarOutline" aria-hidden="true" />
                     {{ task.planDate }}
                   </span>
                 </div>

@@ -850,12 +850,12 @@ const deleteflowSet = (idx: number) => {
               class="mgr10"
             />
           </template>
-          <n-icon :component="AddOutline" style="margin-left: 5px" @click="copyOperation(idx, index)" />
+          <n-icon :component="AddOutline" style="margin-left: 5px" @click="copyOperation(idx, index)" aria-hidden="true" />
           <n-icon
             :component="RemoveOutline"
             style="margin-left: 5px"
             :style="{ color: 'red' }"
-            v-if="items.conditionList.length > 1"
+            v-if="items.conditionList.length  aria-hidden="true"> 1"
             @click="deleteStepRouter(idx, index)"
           />
         </template>
@@ -947,12 +947,12 @@ const deleteflowSet = (idx: number) => {
         ref="connectConfig"
       />
       <div style="margin-top: 20px">
-        <n-icon :component="AddOutline" style="margin-left: 5px" @click="copyFlowSet" />
+        <n-icon :component="AddOutline" style="margin-left: 5px" @click="copyFlowSet" aria-hidden="true" />
         <n-icon
           :component="RemoveOutline"
           style="margin-left: 5px"
           :style="{ color: 'red' }"
-          v-if="flowSet.length > 1"
+          v-if="flowSet.length  aria-hidden="true"> 1"
           @click="deleteflowSet(idx)"
         />
       </div>

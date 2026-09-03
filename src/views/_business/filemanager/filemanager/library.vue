@@ -22,7 +22,7 @@
             <n-dropdown trigger="click" @select="(key: any) => handleDropdownSelect(key, lib)">
               <n-button quaternary circle size="small">
                 <template #icon>
-                  <n-icon><MoreFilled /></n-icon>
+                  <n-icon aria-hidden="true"><MoreFilled /></n-icon>
                 </template>
               </n-button>
               <template #dropdown>
@@ -39,8 +39,8 @@
         <div class="card-body">
           <p class="description">{{ lib.description || '暂无描述' }}</p>
           <div class="stats">
-            <span><n-icon><Folder /></n-icon> {{ lib.fileCount || 0 }} 个文件</span>
-            <span><n-icon><Document /></n-icon> {{ lib.columnCount || 0 }} 个栏目</span>
+            <span><n-icon aria-hidden="true"><Folder /></n-icon> {{ lib.fileCount || 0 }} 个文件</span>
+            <span><n-icon aria-hidden="true"><Document /></n-icon> {{ lib.columnCount || 0 }} 个栏目</span>
           </div>
         </div>
       </n-card>
@@ -48,7 +48,7 @@
       <!-- 创建文库卡片 -->
       <n-card class="library-card add-card" hoverable @click="showCreateDialog = true">
         <div class="add-content">
-          <n-icon><Plus /></n-icon>
+          <n-icon aria-hidden="true"><Plus /></n-icon>
           <span>创建文库</span>
         </div>
       </n-card>
@@ -158,7 +158,7 @@
       </div>
 
       <div v-if="checking" class="checking">
-        <n-icon class="is-loading"><Loading /></n-icon>
+        <n-icon class="is-loading" aria-hidden="true"><Loading /></n-icon>
         <span>检查中...</span>
       </div>
     </n-modal>
@@ -183,7 +183,7 @@
                 <template #suffix>
                   <n-button quaternary size="small" @click="handleSearch">
                     <template #icon>
-                      <n-icon><Search /></n-icon>
+                      <n-icon aria-hidden="true"><Search /></n-icon>
                     </template>
                   </n-button>
                 </template>
@@ -215,7 +215,7 @@
                 multiple
                 :show-file-list="false"
               >
-                <n-icon class="upload-icon"><UploadFilled /></n-icon>
+                <n-icon class="upload-icon" aria-hidden="true"><UploadFilled /></n-icon>
                 <div class="upload-text">拖拽文件到此处，或 <em>点击上传</em></div>
               </n-upload>
               <div v-if="uploading" class="upload-progress">
@@ -267,7 +267,7 @@
       <div class="preview-container">
         <template v-if="previewLoading">
           <div class="preview-loading">
-            <n-icon class="is-loading"><Loading /></n-icon>
+            <n-icon class="is-loading" aria-hidden="true"><Loading /></n-icon>
             <span>加载中...</span>
           </div>
         </template>
@@ -282,7 +282,7 @@
         </template>
         <template v-else>
           <div class="preview-unsupported">
-            <n-icon :size="60"><Document /></n-icon>
+            <n-icon :size="60" aria-hidden="true"><Document /></n-icon>
             <p>该文件类型暂不支持预览</p>
             <n-button type="primary" @click="handleDownloadFile(previewFile)">下载文件</n-button>
           </div>

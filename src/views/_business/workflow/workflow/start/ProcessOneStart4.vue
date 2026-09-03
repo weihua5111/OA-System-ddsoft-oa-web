@@ -450,7 +450,7 @@ onMounted(() => {
               <div class="step-content">
                 <div class="flex items-center gap-1">
                   <img v-if="cate.icon" :src="getIconUrl(cate.icon)" alt="" class="w-4 h-4 rounded object-cover" />
-                  <Icon v-else icon="material-symbols:folder-outline" class="text-xs" />
+                  <Icon v-else icon="material-symbols:folder-outline" class="text-xs" aria-hidden="true" />
                   <span class="text-xs font-medium whitespace-nowrap">{{ cate.name }}<span class="opacity-60">({{ cate.processes?.length || 0 }})</span></span>
                 </div>
               </div>
@@ -476,7 +476,7 @@ onMounted(() => {
           style="width: 240px"
         >
           <template #prefix>
-            <Icon icon="material-symbols:search" />
+            <Icon icon="material-symbols:search" aria-hidden="true" />
           </template>
         </NInput>
       </div>
@@ -563,7 +563,7 @@ onMounted(() => {
         <!-- 动态表单区域 -->
         <div v-if="formConfig?.fields?.length" class="dynamic-form-section">
           <div class="form-section-title">
-            <Icon icon="material-symbols:edit-document-outline" class="mr-2" />
+            <Icon icon="material-symbols:edit-document-outline" class="mr-2" aria-hidden="true" />
             表单信息
           </div>
           <NSpin :show="formLoading">

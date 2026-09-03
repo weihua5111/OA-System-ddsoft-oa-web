@@ -317,7 +317,7 @@ onMounted(() => {
             style="width: 200px"
           >
             <template #prefix>
-              <NIcon><SearchOutline /></NIcon>
+              <NIcon aria-hidden="true"><SearchOutline /></NIcon>
             </template>
           </NInput>
           <NSelect
@@ -360,7 +360,7 @@ onMounted(() => {
                       <template #trigger>
                         <NButton size="tiny" quaternary @click.stop="handleCopy(icon)">
                           <template #icon>
-                            <NIcon><CopyOutline /></NIcon>
+                            <NIcon aria-hidden="true"><CopyOutline /></NIcon>
                           </template>
                         </NButton>
                       </template>
@@ -374,7 +374,7 @@ onMounted(() => {
                           @click.stop="handleToggleCollection(icon)"
                         >
                           <template #icon>
-                            <NIcon>
+                            <NIcon aria-hidden="true">
                               <Heart v-if="isCollected(icon)" />
                               <HeartOutline v-else />
                             </NIcon>
@@ -402,7 +402,7 @@ onMounted(() => {
           <NSpace class="mb-4">
             <NButton type="primary" @click="uploadVisible = true">
               <template #icon>
-                <NIcon><CloudUploadOutline /></NIcon>
+                <NIcon aria-hidden="true"><CloudUploadOutline /></NIcon>
               </template>
               上传图标
             </NButton>
@@ -420,7 +420,7 @@ onMounted(() => {
                       <template #trigger>
                         <NButton size="tiny" quaternary @click.stop="handleCopy(icon)">
                           <template #icon>
-                            <NIcon><CopyOutline /></NIcon>
+                            <NIcon aria-hidden="true"><CopyOutline /></NIcon>
                           </template>
                         </NButton>
                       </template>
@@ -434,7 +434,7 @@ onMounted(() => {
                           @click.stop="handleToggleCollection(icon)"
                         >
                           <template #icon>
-                            <NIcon>
+                            <NIcon aria-hidden="true">
                               <Heart v-if="isCollected(icon)" />
                               <HeartOutline v-else />
                             </NIcon>
@@ -447,7 +447,7 @@ onMounted(() => {
                       <template #trigger>
                         <NButton size="tiny" quaternary @click.stop="handleDelete(icon)">
                           <template #icon>
-                            <NIcon><TrashOutline /></NIcon>
+                            <NIcon aria-hidden="true"><TrashOutline /></NIcon>
                           </template>
                         </NButton>
                       </template>
@@ -482,7 +482,7 @@ onMounted(() => {
                       <template #trigger>
                         <NButton size="tiny" quaternary @click.stop="handleCopy(icon)">
                           <template #icon>
-                            <NIcon><CopyOutline /></NIcon>
+                            <NIcon aria-hidden="true"><CopyOutline /></NIcon>
                           </template>
                         </NButton>
                       </template>
@@ -497,7 +497,7 @@ onMounted(() => {
                           type="warning"
                         >
                           <template #icon>
-                            <Icon icon="ion:-heart" />
+                            <Icon icon="ion:-heart" aria-hidden="true" />
                           </template>
                         </NButton>
                       </template>
@@ -531,13 +531,13 @@ onMounted(() => {
         <NSpace>
           <NButton type="primary" @click="handleCopy(previewIcon!)">
             <template #icon>
-              <NIcon><CopyOutline /></NIcon>
+              <NIcon aria-hidden="true"><CopyOutline /></NIcon>
             </template>
             复制代码
           </NButton>
           <NButton @click="handleToggleCollection(previewIcon!)">
             <template #icon>
-              <NIcon>
+              <NIcon aria-hidden="true">
                 <Heart v-if="isCollected(previewIcon!)" />
                 <HeartOutline v-else />
               </NIcon>

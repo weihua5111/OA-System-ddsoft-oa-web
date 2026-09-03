@@ -263,7 +263,7 @@ onBeforeUnmount(() => {
                 class="checkin-btn"
               >
                 <template #icon>
-                  <NIcon><HomeOutline /></NIcon>
+                  <NIcon aria-hidden="true"><HomeOutline /></NIcon>
                 </template>
               </NButton>
               <div class="checkin-btn-label">
@@ -286,7 +286,7 @@ onBeforeUnmount(() => {
                 class="checkin-btn"
               >
                 <template #icon>
-                  <NIcon><TimeOutline /></NIcon>
+                  <NIcon aria-hidden="true"><TimeOutline /></NIcon>
                 </template>
               </NButton>
               <div class="checkin-btn-label">
@@ -302,7 +302,7 @@ onBeforeUnmount(() => {
           <div class="text-center mt-16px">
             <NButton type="info" ghost @click="openOutsideModal">
               <template #icon>
-                <NIcon><LocationOutline /></NIcon>
+                <NIcon aria-hidden="true"><LocationOutline /></NIcon>
               </template>
               外勤打卡
             </NButton>
@@ -334,19 +334,19 @@ onBeforeUnmount(() => {
         <NCard title="打卡说明" size="small">
           <div class="text-14px space-y-12px">
             <div class="flex items-start gap-8px">
-              <NIcon><CheckmarkCircleOutline /></NIcon>
+              <NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon>
               <span>上班打卡时间范围：上班时间前30分钟至下班时间</span>
             </div>
             <div class="flex items-start gap-8px">
-              <NIcon><CheckmarkCircleOutline /></NIcon>
+              <NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon>
               <span>下班打卡时间范围：上班时间后30分钟至次日上班时间</span>
             </div>
             <div class="flex items-start gap-8px">
-              <NIcon><AlertCircleOutline /></NIcon>
+              <NIcon aria-hidden="true"><AlertCircleOutline /></NIcon>
               <span>超出考勤地点范围时，请使用外勤打卡</span>
             </div>
             <div class="flex items-start gap-8px">
-              <NIcon><AddOutline /></NIcon>
+              <NIcon aria-hidden="true"><AddOutline /></NIcon>
               <span>如有异常，请联系管理员处理</span>
             </div>
           </div>

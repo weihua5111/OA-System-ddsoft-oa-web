@@ -356,7 +356,7 @@ onMounted(async () => {
           @keyup.enter="handleSearch"
         >
           <template #prefix>
-            <n-icon><i class="i-material-symbols:search" /></n-icon>
+            <n-icon aria-hidden="true"><i class="i-material-symbols:search" /></n-icon>
           </template>
         </NInput>
       </NSpace>

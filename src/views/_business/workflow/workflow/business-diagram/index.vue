@@ -389,12 +389,12 @@ onMounted(() => {
         <div class="toolbar-left">
           <NButton quaternary @click="handleBack">
             <template #icon>
-              <Icon icon="material-symbols:arrow-back" />
+              <Icon icon="material-symbols:arrow-back" aria-hidden="true" />
             </template>
             返回
           </NButton>
           <div class="toolbar-title">
-            <Icon icon="material-symbols:account-tree" />
+            <Icon icon="material-symbols:account-tree" aria-hidden="true" />
             <span class="title-text">业务图编辑器</span>
             <span v-if="processName" class="process-name">{{ processName }}</span>
           </div>
@@ -402,25 +402,25 @@ onMounted(() => {
         <NSpace>
           <NButton @click="handleDownload">
             <template #icon>
-              <Icon icon="material-symbols:download" />
+              <Icon icon="material-symbols:download" aria-hidden="true" />
             </template>
             下载XML
           </NButton>
           <NButton @click="handleRefresh">
             <template #icon>
-              <Icon icon="material-symbols:refresh" />
+              <Icon icon="material-symbols:refresh" aria-hidden="true" />
             </template>
             刷新
           </NButton>
           <NButton :loading="saving" @click="handleSave">
             <template #icon>
-              <Icon icon="material-symbols:save" />
+              <Icon icon="material-symbols:save" aria-hidden="true" />
             </template>
             保存
           </NButton>
           <NButton type="primary" :loading="deploying" :disabled="!definitionId" @click="confirmAndDeploy">
             <template #icon>
-              <Icon icon="material-symbols:publish" />
+              <Icon icon="material-symbols:publish" aria-hidden="true" />
             </template>
             部署
           </NButton>
@@ -458,7 +458,7 @@ onMounted(() => {
           <!-- 未指定流程定义ID时显示提示 -->
           <template v-else-if="!definitionId">
             <div class="empty-state">
-              <Icon icon="material-symbols:warning" :size="48" class="empty-icon" />
+              <Icon icon="material-symbols:warning" :size="48" class="empty-icon" aria-hidden="true" />
               <p class="empty-text">缺少流程定义ID</p>
               <p class="empty-tip">请从流程定义列表进入业务图编辑器</p>
               <NButton type="primary" @click="handleBack">

@@ -259,13 +259,13 @@ async function handleExport() {
           <template #prefix>
             <NButton v-if="isSuperAdmin" ghost size="small" @click="handleSyncTenantDict">
               <template #icon>
-                <n-icon><i class="i-material-symbols-sync-outline" /></n-icon>
+                <n-icon aria-hidden="true"><i class="i-material-symbols-sync-outline" /></n-icon>
               </template>
               同步租户字典
             </NButton>
             <NButton v-if="isSuperAdmin" ghost size="small" @click="handleSyncTenantConfig">
               <template #icon>
-                <n-icon><i class="i-material-symbols-sync-outline" /></n-icon>
+                <n-icon aria-hidden="true"><i class="i-material-symbols-sync-outline" /></n-icon>
               </template>
               同步租户参数配置
             </NButton>

@@ -13,11 +13,11 @@
               @keyup.enter="handleSearch"
             >
               <template #prefix>
-                <n-icon :component="SearchOutline" />
+                <n-icon :component="SearchOutline" aria-hidden="true" />
               </template>
             </n-input>
             <n-button type="primary" @click="handleAdd">
-              <template #icon><n-icon :component="AddOutline" /></template>
+              <template #icon><n-icon :component="AddOutline" aria-hidden="true" /></template>
               新建
             </n-button>
           </n-space>

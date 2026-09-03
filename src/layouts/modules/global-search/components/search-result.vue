@@ -46,7 +46,7 @@ function handleTo() {
           <span class="ml-5px flex-1">
             {{ (item.i18nKey && $t(item.i18nKey)) || item.label }}
           </span>
-          <n-icon><i class="i-ant-design-enter-outlined" /></n-icon>
+          <n-icon aria-hidden="true"><i class="i-ant-design-enter-outlined" /></n-icon>
         </div>
       </template>
     </div>

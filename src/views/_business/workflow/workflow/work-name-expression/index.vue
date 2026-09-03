@@ -30,7 +30,7 @@ function handleSaved() {
         <div class="header-left">
           <NButton quaternary @click="handleBack">
             <template #icon>
-              <Icon icon="material-symbols:arrow-back" />
+              <Icon icon="material-symbols:arrow-back" aria-hidden="true" />
             </template>
             返回
           </NButton>
@@ -39,7 +39,7 @@ function handleSaved() {
         <NSpace>
           <NButton @click="router.go(0)">
             <template #icon>
-              <Icon icon="material-symbols:refresh" />
+              <Icon icon="material-symbols:refresh" aria-hidden="true" />
             </template>
             刷新
           </NButton>

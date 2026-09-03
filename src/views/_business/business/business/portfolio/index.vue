@@ -260,11 +260,11 @@ onMounted(() => {
     <!-- 页面标题 -->
     <div class="page-header">
       <h1 class="page-title">
-        <n-icon size="24" color="#667eea"><i class="i-ant-design-deploymentunit-outlined" /></n-icon>
+        <n-icon size="24" color="#667eea" aria-hidden="true"><i class="i-ant-design-deploymentunit-outlined" /></n-icon>
         业务配置管理
       </h1>
       <n-button type="primary" @click="handleEdit()">
-        <template #icon><n-icon><i class="i-ant-design-plus-outlined" /></n-icon></template>
+        <template #icon><n-icon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></n-icon></template>
         新建配置
       </n-button>
     </div>
@@ -401,7 +401,7 @@ onMounted(() => {
               <n-gi>
                 <n-card title="主表副表配置" size="small" hoverable @click="openMainSubTable(currentItem!)">
                   <template #header-extra>
-                    <n-icon><i class="i-ant-design-setting-outlined" /></n-icon>
+                    <n-icon aria-hidden="true"><i class="i-ant-design-setting-outlined" /></n-icon>
                   </template>
                   <n-text depth="3">配置主表副表字段映射和联动关系</n-text>
                 </n-card>
@@ -409,7 +409,7 @@ onMounted(() => {
               <n-gi>
                 <n-card title="自动标题配置" size="small" hoverable @click="openWorkNameExpression(currentItem!)">
                   <template #header-extra>
-                    <n-icon><i class="i-ant-design-setting-outlined" /></n-icon>
+                    <n-icon aria-hidden="true"><i class="i-ant-design-setting-outlined" /></n-icon>
                   </template>
                   <n-text depth="3">配置自动编号和标题表达式</n-text>
                 </n-card>
@@ -417,7 +417,7 @@ onMounted(() => {
               <n-gi>
                 <n-card title="业务审核配置" size="small" hoverable @click="openAuditConfig(currentItem!)">
                   <template #header-extra>
-                    <n-icon><i class="i-ant-design-setting-outlined" /></n-icon>
+                    <n-icon aria-hidden="true"><i class="i-ant-design-setting-outlined" /></n-icon>
                   </template>
                   <n-text depth="3">配置业务审核流程和自由审核</n-text>
                 </n-card>
@@ -425,7 +425,7 @@ onMounted(() => {
               <n-gi>
                 <n-card title="字段摘要配置" size="small" hoverable @click="openFieldSummary(currentItem!)">
                   <template #header-extra>
-                    <n-icon><i class="i-ant-design-setting-outlined" /></n-icon>
+                    <n-icon aria-hidden="true"><i class="i-ant-design-setting-outlined" /></n-icon>
                   </template>
                   <n-text depth="3">配置列表和详情页显示字段</n-text>
                 </n-card>
@@ -433,7 +433,7 @@ onMounted(() => {
               <n-gi>
                 <n-card title="自定义Tab配置" size="small" hoverable @click="openCustomTab(currentItem!)">
                   <template #header-extra>
-                    <n-icon><i class="i-ant-design-setting-outlined" /></n-icon>
+                    <n-icon aria-hidden="true"><i class="i-ant-design-setting-outlined" /></n-icon>
                   </template>
                   <n-text depth="3">配置详情页Tab页签</n-text>
                 </n-card>
@@ -441,7 +441,7 @@ onMounted(() => {
               <n-gi>
                 <n-card title="权限设置" size="small" hoverable @click="openAuthorityDrawer(currentItem!)">
                   <template #header-extra>
-                    <n-icon><i class="i-ant-design-setting-outlined" /></n-icon>
+                    <n-icon aria-hidden="true"><i class="i-ant-design-setting-outlined" /></n-icon>
                   </template>
                   <n-text depth="3">配置人员、部门、角色权限</n-text>
                 </n-card>

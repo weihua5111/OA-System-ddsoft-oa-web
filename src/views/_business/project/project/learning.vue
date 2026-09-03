@@ -44,10 +44,10 @@ onMounted(() => {
         <div v-for="course in courses" :key="course.id" class="course-card" @click="startLearning(course)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="course-cover">
             <div class="cover-placeholder">
-              <NIcon :component="BookOutline" :size="48" />
+              <NIcon :component="BookOutline" :size="48" aria-hidden="true" />
             </div>
             <div class="play-btn">
-              <NIcon :component="PlayCircleOutline" :size="32" />
+              <NIcon :component="PlayCircleOutline" :size="32" aria-hidden="true" />
             </div>
           </div>
           

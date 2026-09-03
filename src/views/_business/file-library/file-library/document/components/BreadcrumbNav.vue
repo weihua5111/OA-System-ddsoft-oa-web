@@ -47,7 +47,7 @@ function handleNavigate(item: PathCrumbItem) {
       <!-- 首页 -->
       <n-breadcrumb-item>
         <div class="nav-item" @click="handleNavigate({ id: '', name: 'root' })" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <n-icon v-if="props.showIcon"><Icon icon="ion:-home" /></n-icon>
+          <n-icon v-if="props.showIcon" aria-hidden="true"><Icon icon="ion:-home" aria-hidden="true" /></n-icon>
           <span>全部文件</span>
         </div>
       </n-breadcrumb-item>

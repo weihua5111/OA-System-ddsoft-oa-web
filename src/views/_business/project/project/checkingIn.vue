@@ -113,7 +113,7 @@ onBeforeUnmount(() => {
               @click="handleCheckIn"
              role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="btn-icon">
-                <NIcon :component="CheckmarkOutline" :size="32" />
+                <NIcon :component="CheckmarkOutline" :size="32" aria-hidden="true" />
               </div>
               <div class="btn-text">上班打卡</div>
               <div class="btn-time" v-if="checkInTime">{{ checkInTime }}</div>
@@ -124,7 +124,7 @@ onBeforeUnmount(() => {
               @click="handleCheckOut"
              role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="btn-icon">
-                <NIcon :component="CheckmarkOutline" :size="32" />
+                <NIcon :component="CheckmarkOutline" :size="32" aria-hidden="true" />
               </div>
               <div class="btn-text">下班打卡</div>
               <div class="btn-time" v-if="checkOutTime">{{ checkOutTime }}</div>

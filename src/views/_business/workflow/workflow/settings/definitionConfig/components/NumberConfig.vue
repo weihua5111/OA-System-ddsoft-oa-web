@@ -418,7 +418,7 @@ loadConfig();
           @click="saveConfig"
         >
           <template #icon>
-            <Icon icon="material-symbols:save" />
+            <Icon icon="material-symbols:save" aria-hidden="true" />
           </template>
           保存配置
         </NButton>

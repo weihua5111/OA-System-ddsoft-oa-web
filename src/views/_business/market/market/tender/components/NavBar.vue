@@ -5,7 +5,7 @@
       <div class="navbar-logo" @click="goHome" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <img src="@/assets/logo.png" alt="logo" class="logo-img" v-if="logo" />
         <div class="logo-text" v-else>
-          <n-icon size="28" color="#667eea"><Icon icon="ion:-briefcase-outline" /></n-icon>
+          <n-icon size="28" color="#667eea" aria-hidden="true"><Icon icon="ion:-briefcase-outline" aria-hidden="true" /></n-icon>
         </div>
         <span class="logo-title">{{ title }}</span>
       </div>
@@ -18,7 +18,7 @@
           :class="['menu-item', { active: currentMenu === item.key }]"
           @click="handleMenuClick(item)"
          role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <n-icon size="18" :color="currentMenu === item.key ? '#667eea' : '#666'">
+          <n-icon size="18" :color="currentMenu === item.key ? '#667eea' : '#666'" aria-hidden="true">
             <component :is="item.icon" />
           </n-icon>
           <span>{{ item.name }}</span>
@@ -31,7 +31,7 @@
         <n-badge :value="messageCount" :max="99" :show="messageCount > 0">
           <n-button quaternary circle @click="goToMessages">
             <template #icon>
-              <n-icon size="20"><Icon icon="ion:-notifications-outline" /></n-icon>
+              <n-icon size="20" aria-hidden="true"><Icon icon="ion:-notifications-outline" aria-hidden="true" /></n-icon>
             </template>
           </n-button>
         </n-badge>
@@ -44,7 +44,7 @@
                 {{ userName ? userName.substring(0, 1) : 'U' }}
               </n-avatar>
               <span class="user-name">{{ userName || '用户' }}</span>
-              <n-icon size="14"><NIcon><ChevronDownOutline /></NIcon></n-icon>
+              <n-icon size="14" aria-hidden="true"><NIcon aria-hidden="true"><ChevronDownOutline /></NIcon></n-icon>
             </div>
           </n-dropdown>
         </div>

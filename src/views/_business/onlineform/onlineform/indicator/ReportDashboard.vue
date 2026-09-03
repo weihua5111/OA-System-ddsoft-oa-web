@@ -551,7 +551,7 @@ const warningHistoryColumns: DataTableColumns<WarningHistory> = [
           <n-space align="center">
             <n-button quaternary @click="handleBack">
               <template #icon>
-                <n-icon><back-icon /></n-icon>
+                <n-icon aria-hidden="true"><back-icon /></n-icon>
               </template>
             </n-button>
             <n-text strong style="font-size: 18px">
@@ -559,7 +559,7 @@ const warningHistoryColumns: DataTableColumns<WarningHistory> = [
             </n-text>
             <n-tooltip v-if="reportData.introduce">
               <template #trigger>
-                <n-icon size="18" color="#999" style="cursor: pointer">
+                <n-icon size="18" color="#999" style="cursor: pointer" aria-hidden="true">
                   <component :is="'info-circle'" />
                 </n-icon>
               </template>
@@ -572,7 +572,7 @@ const warningHistoryColumns: DataTableColumns<WarningHistory> = [
               @click="handleToggleFollow"
             >
               <template #icon>
-                <n-icon>
+                <n-icon aria-hidden="true">
                   <heart-filled-icon v-if="isFollowed" style="color: #f5222d" />
                   <heart-icon v-else />
                 </n-icon>
@@ -621,13 +621,13 @@ const warningHistoryColumns: DataTableColumns<WarningHistory> = [
 
             <n-button @click="handleRefresh">
               <template #icon>
-                <n-icon><refresh-icon /></n-icon>
+                <n-icon aria-hidden="true"><refresh-icon /></n-icon>
               </template>
             </n-button>
 
             <n-button type="primary" @click="handleExport">
               <template #icon>
-                <n-icon><download-icon /></n-icon>
+                <n-icon aria-hidden="true"><download-icon /></n-icon>
               </template>
               导出
             </n-button>

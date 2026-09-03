@@ -5,7 +5,7 @@
         <div class="card-header">
           <div class="header-left">
             <n-space align="center">
-              <n-icon size="24" color="#18a058">
+              <n-icon size="24" color="#18a058" aria-hidden="true">
                 <table-grid />
               </n-icon>
               <span class="title">在线表格</span>
@@ -15,19 +15,19 @@
             <n-space>
               <n-button type="primary" @click="handleCreate">
                 <template #icon>
-                  <n-icon><add /></n-icon>
+                  <n-icon aria-hidden="true"><add /></n-icon>
                 </template>
                 新建表格
               </n-button>
               <n-button @click="handleImport">
                 <template #icon>
-                  <n-icon><upload /></n-icon>
+                  <n-icon aria-hidden="true"><upload /></n-icon>
                 </template>
                 导入Excel
               </n-button>
               <n-button @click="handleBatchExport">
                 <template #icon>
-                  <n-icon><download /></n-icon>
+                  <n-icon aria-hidden="true"><download /></n-icon>
                 </template>
                 批量导出
               </n-button>
@@ -60,13 +60,13 @@
             <n-space>
               <n-button type="primary" @click="handleQuery">
                 <template #icon>
-                  <n-icon><search /></n-icon>
+                  <n-icon aria-hidden="true"><search /></n-icon>
                 </template>
                 搜索
               </n-button>
               <n-button @click="handleReset">
                 <template #icon>
-                  <n-icon><refresh /></n-icon>
+                  <n-icon aria-hidden="true"><refresh /></n-icon>
                 </template>
                 重置
               </n-button>
@@ -152,7 +152,7 @@
         >
           <n-button>
             <template #icon>
-              <n-icon><upload /></n-icon>
+              <n-icon aria-hidden="true"><upload /></n-icon>
             </template>
             选择Excel文件
           </n-button>

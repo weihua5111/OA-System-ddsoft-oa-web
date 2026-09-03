@@ -339,7 +339,7 @@ function formatDate(date: string | undefined): string {
                 @keyup.enter="handleSearch"
               >
                 <template #prefix>
-                  <n-icon><search-icon /></n-icon>
+                  <n-icon aria-hidden="true"><search-icon /></n-icon>
                 </template>
               </n-input>
               <n-button type="primary" @click="handleSearch">
@@ -358,14 +358,14 @@ function formatDate(date: string | undefined): string {
 
             <n-button @click="handleRefresh">
               <template #icon>
-                <n-icon><refresh-icon /></n-icon>
+                <n-icon aria-hidden="true"><refresh-icon /></n-icon>
               </template>
             </n-button>
           </n-space>
 
           <n-button type="primary" @click="handleAdd">
             <template #icon>
-              <n-icon><add-icon /></n-icon>
+              <n-icon aria-hidden="true"><add-icon /></n-icon>
             </template>
             {{ $t('common.add') }}
           </n-button>

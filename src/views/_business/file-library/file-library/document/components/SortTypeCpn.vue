@@ -6,10 +6,10 @@
   >
     <n-button text>
       <template #icon>
-        <n-icon><Icon icon="ion:-sort-asc" /></n-icon>
+        <n-icon aria-hidden="true"><Icon icon="ion:-sort-asc" aria-hidden="true" /></n-icon>
       </template>
       {{ currentSortLabel }}
-      <n-icon size="12"><Icon icon="ion:-chevron-down" /></n-icon>
+      <n-icon size="12" aria-hidden="true"><Icon icon="ion:-chevron-down" aria-hidden="true" /></n-icon>
     </n-button>
   </n-dropdown>
 </template>

@@ -415,7 +415,7 @@ const tableTitle = computed(() => {
             <template #prefix>
               <NButton ghost size="small" @click="handleRefreshCache">
                 <template #icon>
-                  <n-icon><i class="i-material-symbols-refresh-rounded" /></n-icon>
+                  <n-icon aria-hidden="true"><i class="i-material-symbols-refresh-rounded" /></n-icon>
                 </template>
                 {{ $t('page.system.dict.refreshCache') }}
               </NButton>

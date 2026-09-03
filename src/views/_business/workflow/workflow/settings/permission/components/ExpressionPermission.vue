@@ -107,13 +107,13 @@ async function copyExpression() {
       <div class="action-buttons">
         <NButton size="small" @click="copyExpression">
           <template #icon>
-            <Icon icon="ph:copy-bold" />
+            <Icon icon="ph:copy-bold" aria-hidden="true" />
           </template>
           复制
         </NButton>
         <NButton size="small" type="error" @click="clearExpression">
           <template #icon>
-            <Icon icon="ph:trash-bold" />
+            <Icon icon="ph:trash-bold" aria-hidden="true" />
           </template>
           清空
         </NButton>
@@ -122,7 +122,7 @@ async function copyExpression() {
       <!-- 常用表达式模板 -->
       <div class="template-section">
         <div class="section-title">
-          <Icon icon="ph:template-bold" />
+          <Icon icon="ph:template-bold" aria-hidden="true" />
           <span>常用表达式模板</span>
         </div>
 
@@ -151,7 +151,7 @@ async function copyExpression() {
       <NAlert type="info" :show-icon="false">
         <template #header>
           <div class="help-header">
-            <Icon icon="ph:info-bold" />
+            <Icon icon="ph:info-bold" aria-hidden="true" />
             <span>表达式说明</span>
           </div>
         </template>

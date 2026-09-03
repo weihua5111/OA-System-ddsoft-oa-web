@@ -255,7 +255,7 @@ watch(
       <!-- 添加统计字段按钮 -->
       <NButton type="primary" @click="addStatistics" class="mt-3">
         <template #icon>
-          <Icon icon="material-symbols:add" />
+          <Icon icon="material-symbols:add" aria-hidden="true" />
         </template>
         添加统计字段
       </NButton>

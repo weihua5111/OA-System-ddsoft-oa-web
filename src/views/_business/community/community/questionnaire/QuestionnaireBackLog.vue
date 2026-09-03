@@ -198,7 +198,7 @@ onMounted(() => {
             <NButton @click="handleMarkAllRead">全部标为已读</NButton>
             <NButton @click="handleRefresh">
               <template #icon>
-                <Icon icon="material-symbols:refresh" />
+                <Icon icon="material-symbols:refresh" aria-hidden="true" />
               </template>
               刷新
             </NButton>

@@ -116,13 +116,13 @@ function handleReset() {
         <NSpace>
           <NButton type="primary" @click="handleSearch">
             <template #icon>
-              <NIcon :component="SearchOutline" />
+              <NIcon :component="SearchOutline" aria-hidden="true" />
             </template>
             搜索
           </NButton>
           <NButton @click="handleReset">
             <template #icon>
-              <NIcon :component="CloseOutline" />
+              <NIcon :component="CloseOutline" aria-hidden="true" />
             </template>
             重置
           </NButton>

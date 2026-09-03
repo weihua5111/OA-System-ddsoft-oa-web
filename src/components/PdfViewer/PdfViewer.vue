@@ -758,7 +758,7 @@ export default defineComponent({
                   @click="prevPage"
                 >
                   <template #icon>
-                    <Icon icon="material-symbols:chevron-left" />
+                    <Icon icon="material-symbols:chevron-left" aria-hidden="true" />
                   </template>
                 </NButton>
               </template>
@@ -788,7 +788,7 @@ export default defineComponent({
                   @click="nextPage"
                 >
                   <template #icon>
-                    <Icon icon="material-symbols:chevron-right" />
+                    <Icon icon="material-symbols:chevron-right" aria-hidden="true" />
                   </template>
                 </NButton>
               </template>
@@ -802,7 +802,7 @@ export default defineComponent({
               <template #trigger>
                 <NButton quaternary :disabled="scale <= minScale" @click="zoomOut">
                   <template #icon>
-                    <Icon icon="material-symbols:zoom-out" />
+                    <Icon icon="material-symbols:zoom-out" aria-hidden="true" />
                   </template>
                 </NButton>
               </template>
@@ -820,7 +820,7 @@ export default defineComponent({
               <template #trigger>
                 <NButton quaternary :disabled="scale >= maxScale" @click="zoomIn">
                   <template #icon>
-                    <Icon icon="material-symbols:zoom-in" />
+                    <Icon icon="material-symbols:zoom-in" aria-hidden="true" />
                   </template>
                 </NButton>
               </template>
@@ -831,7 +831,7 @@ export default defineComponent({
               <template #trigger>
                 <NButton quaternary @click="fitWidth">
                   <template #icon>
-                    <Icon icon="material-symbols:fit-width" />
+                    <Icon icon="material-symbols:fit-width" aria-hidden="true" />
                   </template>
                 </NButton>
               </template>
@@ -842,7 +842,7 @@ export default defineComponent({
               <template #trigger>
                 <NButton quaternary @click="fitHeight">
                   <template #icon>
-                    <Icon icon="material-symbols:fit-screen" />
+                    <Icon icon="material-symbols:fit-screen" aria-hidden="true" />
                   </template>
                 </NButton>
               </template>
@@ -860,7 +860,7 @@ export default defineComponent({
                   @click="displayMode = 'single'"
                 >
                   <template #icon>
-                    <Icon icon="material-symbols:preview" />
+                    <Icon icon="material-symbols:preview" aria-hidden="true" />
                   </template>
                 </NButton>
               </template>
@@ -875,7 +875,7 @@ export default defineComponent({
                   @click="displayMode = 'continuous'"
                 >
                   <template #icon>
-                    <Icon icon="material-symbols:view-day" />
+                    <Icon icon="material-symbols:view-day" aria-hidden="true" />
                   </template>
                 </NButton>
               </template>
@@ -889,7 +889,7 @@ export default defineComponent({
               <template #trigger>
                 <NButton size="small" quaternary @click="printPdf">
                   <template #icon>
-                    <Icon icon="material-symbols:print" />
+                    <Icon icon="material-symbols:print" aria-hidden="true" />
                   </template>
                 </NButton>
               </template>
@@ -900,7 +900,7 @@ export default defineComponent({
               <template #trigger>
                 <NButton size="small" quaternary @click="downloadPdf">
                   <template #icon>
-                    <Icon icon="material-symbols:download" />
+                    <Icon icon="material-symbols:download" aria-hidden="true" />
                   </template>
                 </NButton>
               </template>
@@ -911,7 +911,7 @@ export default defineComponent({
               <template #trigger>
                 <NButton size="small" quaternary @click="toggleFullscreen">
                   <template #icon>
-                    <Icon :icon="isFullscreen ? 'material-symbols:fullscreen-exit' : 'material-symbols:fullscreen'" />
+                    <Icon :icon="isFullscreen ? 'material-symbols:fullscreen-exit' : 'material-symbols:fullscreen'" aria-hidden="true" />
                   </template>
                 </NButton>
               </template>
@@ -955,7 +955,7 @@ export default defineComponent({
           style="margin-top: 100px;"
         >
           <template #icon>
-            <Icon icon="material-symbols:picture-as-pdf" style="font-size: 64px; color: var(--n-text-color-3);" />
+            <Icon icon="material-symbols:picture-as-pdf" style="font-size: 64px; color: var(--n-text-color-3);" aria-hidden="true" />
           </template>
         </NEmpty>
 

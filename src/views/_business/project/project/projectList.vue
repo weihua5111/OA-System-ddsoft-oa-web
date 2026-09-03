@@ -450,7 +450,7 @@ onMounted(async () => {
             @keyup.enter="handleSearch"
           >
             <template #prefix>
-              <NIcon :component="SearchOutline" />
+              <NIcon :component="SearchOutline" aria-hidden="true" />
             </template>
           </NInput>
           
@@ -465,7 +465,7 @@ onMounted(async () => {
           
           <NButton @click="handleSearch">
             <template #icon>
-              <NIcon :component="SearchOutline" />
+              <NIcon :component="SearchOutline" aria-hidden="true" />
             </template>
             搜索
           </NButton>
@@ -480,7 +480,7 @@ onMounted(async () => {
               @click="toggleViewMode('card')"
             >
               <template #icon>
-                <NIcon :component="GridOutline" />
+                <NIcon :component="GridOutline" aria-hidden="true" />
               </template>
             </NButton>
             <NButton 
@@ -489,21 +489,21 @@ onMounted(async () => {
               @click="toggleViewMode('table')"
             >
               <template #icon>
-                <NIcon :component="ListOutline" />
+                <NIcon :component="ListOutline" aria-hidden="true" />
               </template>
             </NButton>
           </NSpace>
           
           <NButton @click="handleRefresh">
             <template #icon>
-              <NIcon :component="RefreshOutline" />
+              <NIcon :component="RefreshOutline" aria-hidden="true" />
             </template>
             刷新
           </NButton>
           
           <NButton type="primary" @click="openCreateModal">
             <template #icon>
-              <NIcon :component="AddOutline" />
+              <NIcon :component="AddOutline" aria-hidden="true" />
             </template>
             新建项目
           </NButton>
@@ -579,7 +579,7 @@ onMounted(async () => {
                 >
                   <NButton quaternary circle size="small" @click.stop>
                     <template #icon>
-                      <NIcon :component="EllipsisVerticalOutline" />
+                      <NIcon :component="EllipsisVerticalOutline" aria-hidden="true" />
                     </template>
                   </NButton>
                 </NDropdown>

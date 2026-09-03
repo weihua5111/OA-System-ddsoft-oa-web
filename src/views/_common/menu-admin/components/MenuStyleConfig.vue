@@ -358,7 +358,7 @@ const formatScale = (value: number) => {
       <template #header-extra>
         <NButton size="tiny" @click="resetToDefault">
           <template #icon>
-            <NIcon><RefreshOutline /></NIcon>
+            <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
           </template>
           重置为默认
         </NButton>
@@ -371,7 +371,7 @@ const formatScale = (value: number) => {
           @click="applyPreset(index)"
         >
           <template #icon>
-            <NIcon><CheckmarkOutline /></NIcon>
+            <NIcon aria-hidden="true"><CheckmarkOutline /></NIcon>
           </template>
           {{ template.name }}
         </NButton>
@@ -677,11 +677,11 @@ const formatScale = (value: number) => {
     <NCard title="实时预览" size="small" class="mb-4">
       <div class="preview-container">
         <div :style="previewStyle">
-          <NIcon><TextOutline /></NIcon>
+          <NIcon aria-hidden="true"><TextOutline /></NIcon>
           <span>菜单项文本</span>
         </div>
         <div :style="previewStyle" class="mt-2">
-          <NIcon><TextOutline /></NIcon>
+          <NIcon aria-hidden="true"><TextOutline /></NIcon>
           <span>激活的菜单项</span>
         </div>
       </div>
@@ -691,13 +691,13 @@ const formatScale = (value: number) => {
     <NSpace justify="end">
       <NButton @click="copyConfig">
         <template #icon>
-          <NIcon><CopyOutline /></NIcon>
+          <NIcon aria-hidden="true"><CopyOutline /></NIcon>
         </template>
         复制配置
       </NButton>
       <NButton @click="importConfig">
         <template #icon>
-          <NIcon><DownloadOutline /></NIcon>
+          <NIcon aria-hidden="true"><DownloadOutline /></NIcon>
         </template>
         导入配置
       </NButton>

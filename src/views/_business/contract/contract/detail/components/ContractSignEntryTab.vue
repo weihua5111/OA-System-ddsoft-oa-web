@@ -164,7 +164,7 @@ function handleRemindSign() {
           <div class="status-section">
             <NTag :color="{ color: statusConfig.bgColor, textColor: statusConfig.color, borderColor: statusConfig.color }" round size="large">
               <template #icon>
-                <NIcon :component="signStatus === 'signed' ? CheckmarkCircleOutline : signStatus === 'pending' ? TimeOutline : AlertCircleOutline" />
+                <NIcon :component="signStatus === 'signed' ? CheckmarkCircleOutline : signStatus === 'pending' ? TimeOutline : AlertCircleOutline" aria-hidden="true" />
               </template>
               {{ statusConfig.label }}
             </NTag>
@@ -201,13 +201,13 @@ function handleRemindSign() {
           <template v-if="canInitiateSign">
             <NResult status="info" title="尚未发起签署" description="请确认合同内容无误后发起签署流程">
               <template #icon>
-                <NIcon :component="DocumentTextOutline" :size="64" color="#0088fe" />
+                <NIcon :component="DocumentTextOutline" :size="64" color="#0088fe" aria-hidden="true" />
               </template>
               <template #footer>
                 <NSpace justify="center">
                   <NButton type="primary" size="large" @click="handleInitiateSign">
                     <template #icon>
-                      <NIcon :component="CreateOutline" />
+                      <NIcon :component="CreateOutline" aria-hidden="true" />
                     </template>
                     发起签署
                   </NButton>
@@ -223,7 +223,7 @@ function handleRemindSign() {
           <template v-else-if="isSigning">
             <NAlert type="info" title="签署流程进行中" class="sign-alert">
               <template #icon>
-                <NIcon :component="TimeOutline" />
+                <NIcon :component="TimeOutline" aria-hidden="true" />
               </template>
               等待各签署方完成签署操作，您可以通过下方签署方列表查看详情。
             </NAlert>
@@ -233,7 +233,7 @@ function handleRemindSign() {
             <div class="signers-list">
               <div v-for="signer in signers" :key="signer.id" class="signer-item">
                 <div class="signer-info">
-                  <NIcon :component="PersonOutline" :size="20" />
+                  <NIcon :component="PersonOutline" :size="20" aria-hidden="true" />
                   <div class="signer-details">
                     <span class="signer-name">{{ signer.name }}</span>
                     <span class="signer-org">{{ signer.organization }}</span>
@@ -260,13 +260,13 @@ function handleRemindSign() {
           <template v-else-if="signStatus === 'signed'">
             <NResult status="success" title="签署已完成" description="所有签署方已完成签署操作">
               <template #icon>
-                <NIcon :component="CheckmarkCircleOutline" :size="64" color="#67c23a" />
+                <NIcon :component="CheckmarkCircleOutline" :size="64" color="#67c23a" aria-hidden="true" />
               </template>
               <template #footer>
                 <NSpace justify="center">
                   <NButton type="primary" @click="handleViewSignDetail">
                     <template #icon>
-                      <NIcon :component="CloudUploadOutline" />
+                      <NIcon :component="CloudUploadOutline" aria-hidden="true" />
                     </template>
                     下载签署文件
                   </NButton>
@@ -280,7 +280,7 @@ function handleRemindSign() {
           <template v-else-if="signStatus === 'expired'">
             <NResult status="warning" title="签署链接已过期" description="请重新发起签署流程">
               <template #icon>
-                <NIcon :component="AlertCircleOutline" :size="64" color="#e6a23c" />
+                <NIcon :component="AlertCircleOutline" :size="64" color="#e6a23c" aria-hidden="true" />
               </template>
               <template #footer>
                 <NSpace justify="center">
@@ -302,7 +302,7 @@ function handleRemindSign() {
       </template>
       <NEmpty description="暂无签署进度记录">
         <template #icon>
-          <NIcon :component="TimeOutline" :size="48" color="#c0c4cc" />
+          <NIcon :component="TimeOutline" :size="48" color="#c0c4cc" aria-hidden="true" />
         </template>
       </NEmpty>
     </NCard>

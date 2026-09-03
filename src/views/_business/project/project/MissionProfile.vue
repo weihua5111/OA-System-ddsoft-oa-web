@@ -107,7 +107,7 @@ onMounted(() => {
         <div class="section-title">附件 ({{ mission.attachments }})</div>
         <div class="attachments">
           <div v-for="i in mission.attachments" :key="i" class="attachment-item">
-            <NIcon :component="FileOutline" :size="20" />
+            <NIcon :component="FileOutline" :size="20" aria-hidden="true" />
             <span>附件{{ i }}</span>
           </div>
         </div>

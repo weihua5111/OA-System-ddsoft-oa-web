@@ -360,7 +360,7 @@ function handleStatusSelect(key: string) {
         <NCard :bordered="false" size="small" class="stat-card stat-card-primary">
           <div class="stat-content">
             <div class="stat-icon-wrapper">
-              <NIcon :component="CashOutline" class="stat-icon" />
+              <NIcon :component="CashOutline" class="stat-icon" aria-hidden="true" />
             </div>
             <div class="stat-info">
               <div class="stat-value">
@@ -376,7 +376,7 @@ function handleStatusSelect(key: string) {
         <NCard :bordered="false" size="small" class="stat-card stat-card-danger">
           <div class="stat-content">
             <div class="stat-icon-wrapper icon-danger">
-              <NIcon :component="AlertCircleOutline" class="stat-icon" />
+              <NIcon :component="AlertCircleOutline" class="stat-icon" aria-hidden="true" />
             </div>
             <div class="stat-info">
               <div class="stat-value">
@@ -392,7 +392,7 @@ function handleStatusSelect(key: string) {
         <NCard :bordered="false" size="small" class="stat-card stat-card-warning">
           <div class="stat-content">
             <div class="stat-icon-wrapper icon-warning">
-              <NIcon :component="TimeOutline" class="stat-icon" />
+              <NIcon :component="TimeOutline" class="stat-icon" aria-hidden="true" />
             </div>
             <div class="stat-info">
               <div class="stat-value">
@@ -408,7 +408,7 @@ function handleStatusSelect(key: string) {
         <NCard :bordered="false" size="small" class="stat-card stat-card-success">
           <div class="stat-content">
             <div class="stat-icon-wrapper icon-success">
-              <NIcon :component="CheckmarkCircleOutline" class="stat-icon" />
+              <NIcon :component="CheckmarkCircleOutline" class="stat-icon" aria-hidden="true" />
             </div>
             <div class="stat-info">
               <div class="stat-value">
@@ -450,14 +450,14 @@ function handleStatusSelect(key: string) {
               <NButton size="small" type="primary">
                 管理
                 <template #icon>
-                  <NIcon :component="ChevronDownOutline" />
+                  <NIcon :component="ChevronDownOutline" aria-hidden="true" />
                 </template>
               </NButton>
             </NDropdown>
             <NDropdown :options="statusOptions" @select="handleStatusSelect">
               <NButton size="small" quaternary>
                 <template #icon>
-                  <NIcon :component="FilterOutline" />
+                  <NIcon :component="FilterOutline" aria-hidden="true" />
                 </template>
                 {{ statusFilter }}
               </NButton>
@@ -473,7 +473,7 @@ function handleStatusSelect(key: string) {
             style="width: 260px;"
           >
             <template #prefix>
-              <NIcon :component="SearchOutline" />
+              <NIcon :component="SearchOutline" aria-hidden="true" />
             </template>
           </NInput>
         </div>

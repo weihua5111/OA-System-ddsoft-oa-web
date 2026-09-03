@@ -225,7 +225,7 @@ onUnmounted(() => {
     <div class="header-bg">
       <div class="header-content">
         <n-button text @click="handleBack" style="color: #fff">
-          <n-icon size="20"><i class="i-ant-design-arrow-left-outlined" /></n-icon>
+          <n-icon size="20" aria-hidden="true"><i class="i-ant-design-arrow-left-outlined" /></n-icon>
           返回列表
         </n-button>
 
@@ -253,7 +253,7 @@ onUnmounted(() => {
             <n-space>
               <n-button type="primary" @click="handleSign">
                 <template #icon>
-                  <n-icon><i class="i-ant-design-edit-outlined" /></n-icon>
+                  <n-icon aria-hidden="true"><i class="i-ant-design-edit-outlined" /></n-icon>
                 </template>
                 签署合同
               </n-button>
@@ -325,18 +325,18 @@ onUnmounted(() => {
               class="file-item"
             >
               <div class="file-info">
-                <n-icon size="20" color="#1890ff">
+                <n-icon size="20" color="#1890ff" aria-hidden="true">
                   <i class="i-ant-design-paper-clip-outlined" />
                 </n-icon>
                 <span class="file-name">{{ file.fileName }}</span>
               </div>
               <n-space>
                 <n-button text type="primary" @click="handlePreviewFile(file)">
-                  <n-icon><i class="i-ant-design-eye-outlined" /></n-icon>
+                  <n-icon aria-hidden="true"><i class="i-ant-design-eye-outlined" /></n-icon>
                   预览
                 </n-button>
                 <n-button text type="primary" @click="handleDownload(file)">
-                  <n-icon><i class="i-ant-design-download-outlined" /></n-icon>
+                  <n-icon aria-hidden="true"><i class="i-ant-design-download-outlined" /></n-icon>
                   下载
                 </n-button>
               </n-space>

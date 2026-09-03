@@ -250,19 +250,19 @@ onMounted(() => {
         <n-space :size="8">
           <n-button size="small" quaternary @click="handleReload">
             <template #icon>
-              <n-icon><RefreshIcon /></n-icon>
+              <n-icon aria-hidden="true"><RefreshIcon /></n-icon>
             </template>
             刷新
           </n-button>
           <n-button size="small" quaternary @click="handleDownload">
             <template #icon>
-              <n-icon><DownloadIcon /></n-icon>
+              <n-icon aria-hidden="true"><DownloadIcon /></n-icon>
             </template>
             下载
           </n-button>
           <n-button size="small" quaternary @click="toggleFullscreen">
             <template #icon>
-              <n-icon>
+              <n-icon aria-hidden="true">
                 <ContractIcon v-if="isFullscreen" />
                 <ExpandIcon v-else />
               </n-icon>

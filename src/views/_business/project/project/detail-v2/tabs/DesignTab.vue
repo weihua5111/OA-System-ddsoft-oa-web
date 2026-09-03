@@ -489,14 +489,14 @@ function handleDownloadDoc(row: any) {
     <div class="page-header">
       <div class="page-title">
         <div class="title-left">
-          <NIcon :component="ColorPaletteOutline" size="20" style="color: #1890ff;" />
+          <NIcon :component="ColorPaletteOutline" size="20" style="color: #1890ff;" aria-hidden="true" />
           <span>设计管理</span>
         </div>
       </div>
       <NSpace size="small">
         <NButton size="small" quaternary @click="handleRefresh">
           <template #icon>
-            <NIcon :component="RefreshOutline" />
+            <NIcon :component="RefreshOutline" aria-hidden="true" />
           </template>
           刷新
         </NButton>
@@ -511,7 +511,7 @@ function handleDownloadDoc(row: any) {
         class="stat-card"
       >
         <div class="stat-card-icon" :style="{ background: card.color + '15', color: card.color }">
-          <NIcon :component="card.icon" size="22" />
+          <NIcon :component="card.icon" size="22" aria-hidden="true" />
         </div>
         <div class="stat-card-content">
           <div class="stat-card-label">{{ card.label }}</div>
@@ -528,7 +528,7 @@ function handleDownloadDoc(row: any) {
       <template #header>
         <div class="card-header">
           <div class="card-title-wrap">
-            <NIcon :component="ConstructOutline" size="16" style="color: #1890ff;" />
+            <NIcon :component="ConstructOutline" size="16" style="color: #1890ff;" aria-hidden="true" />
             <span class="card-title">设计阶段进度</span>
           </div>
         </div>
@@ -564,7 +564,7 @@ function handleDownloadDoc(row: any) {
       <template #header>
         <div class="card-header">
           <div class="card-title-wrap">
-            <NIcon :component="DocumentTextOutline" size="16" style="color: #1890ff;" />
+            <NIcon :component="DocumentTextOutline" size="16" style="color: #1890ff;" aria-hidden="true" />
             <span class="card-title">设计详情</span>
           </div>
           <NTabs v-model:value="activeTab" type="line" size="small" class="design-tabs">

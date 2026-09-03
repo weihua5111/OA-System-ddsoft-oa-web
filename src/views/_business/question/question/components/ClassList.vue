@@ -3,7 +3,7 @@
     <div class="toolbar">
       <n-button type="primary" @click="handleAdd">
         <template #icon>
-          <n-icon><add-icon /></n-icon>
+          <n-icon aria-hidden="true"><add-icon /></n-icon>
         </template>
         新建类型
       </n-button>

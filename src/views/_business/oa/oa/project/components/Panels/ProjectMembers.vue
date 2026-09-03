@@ -69,7 +69,7 @@ onMounted(() => {
     <template #header-extra>
       <NButton text type="primary" size="small">
         <template #icon>
-          <Icon icon="ion:-person-add-outline" />
+          <Icon icon="ion:-person-add-outline" aria-hidden="true" />
         </template>
         添加
       </NButton>

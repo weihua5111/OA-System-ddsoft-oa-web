@@ -2,7 +2,7 @@
   <div class="hot-question">
     <!-- 排行榜头部 -->
     <div class="ranking-header">
-      <n-icon size="20" color="#f0a020"><NIcon><FlameOutline /></NIcon></n-icon>
+      <n-icon size="20" color="#f0a020" aria-hidden="true"><NIcon aria-hidden="true"><FlameOutline /></NIcon></n-icon>
       <span>热门问题排行榜</span>
     </div>
 
@@ -21,11 +21,11 @@
           <div class="rank-title">{{ item.questionTitle }}</div>
           <div class="rank-meta">
             <span class="meta-item">
-              <n-icon size="12"><Icon icon="ion:-chatbox-ellipses-outline" /></n-icon>
+              <n-icon size="12" aria-hidden="true"><Icon icon="ion:-chatbox-ellipses-outline" aria-hidden="true" /></n-icon>
               {{ item.answerCount || 0 }} 回答
             </span>
             <span class="meta-item hot-index">
-              <n-icon size="12"><NIcon><FlameOutline /></NIcon></n-icon>
+              <n-icon size="12" aria-hidden="true"><NIcon aria-hidden="true"><FlameOutline /></NIcon></n-icon>
               热度 {{ getHotIndex(item) }}
             </span>
           </div>

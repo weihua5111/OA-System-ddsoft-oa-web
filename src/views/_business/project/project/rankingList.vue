@@ -94,7 +94,7 @@ onMounted(() => {
       <template #header>
         <div class="card-header">
           <span class="card-title">排行榜</span>
-          <NIcon :component="EllipsisHorizontalOutline" class="more-icon" />
+          <NIcon :component="EllipsisHorizontalOutline" class="more-icon" aria-hidden="true" />
         </div>
       </template>
 

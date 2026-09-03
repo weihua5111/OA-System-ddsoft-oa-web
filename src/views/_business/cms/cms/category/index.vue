@@ -236,7 +236,7 @@ fetchTree();
             @click="handleEdit"
           >
             <template #icon>
-              <NIcon><i class="i-material-symbols:edit-outline" /></NIcon>
+              <NIcon aria-hidden="true"><i class="i-material-symbols:edit-outline" /></NIcon>
             </template>
             {{ $t('common.edit') }}
           </NButton>
@@ -247,7 +247,7 @@ fetchTree();
             <template #trigger>
               <NButton size="small" type="error" ghost>
                 <template #icon>
-                  <NIcon><i class="i-material-symbols:delete-outline" /></NIcon>
+                  <NIcon aria-hidden="true"><i class="i-material-symbols:delete-outline" /></NIcon>
                 </template>
                 {{ $t('common.delete') }}
               </NButton>

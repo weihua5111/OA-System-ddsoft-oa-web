@@ -5,7 +5,7 @@
       <h2>百科词条管理</h2>
       <n-button type="primary" @click="handleAdd">
         <template #icon>
-          <n-icon><add-icon /></n-icon>
+          <n-icon aria-hidden="true"><add-icon /></n-icon>
         </template>
         创建词条
       </n-button>
@@ -22,7 +22,7 @@
             @keyup.enter="handleSearch"
           >
             <template #prefix>
-              <n-icon><search-icon /></n-icon>
+              <n-icon aria-hidden="true"><search-icon /></n-icon>
             </template>
           </n-input>
         </n-gi>

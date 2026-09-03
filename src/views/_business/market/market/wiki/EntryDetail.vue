@@ -125,7 +125,7 @@ onMounted(() => {
           <!-- 返回 -->
           <div class="back-bar">
             <n-button text @click="router.back()">
-              <template #icon><n-icon><i class="i-ant-design-arrow-left-outlined" /></n-icon></template>
+              <template #icon><n-icon aria-hidden="true"><i class="i-ant-design-arrow-left-outlined" /></n-icon></template>
               返回百科首页
             </n-button>
           </div>
@@ -140,7 +140,7 @@ onMounted(() => {
                   text
                   @click="handleLike"
                 >
-                  <template #icon><n-icon><i class="i-ant-design-like-outlined" /></n-icon></template>
+                  <template #icon><n-icon aria-hidden="true"><i class="i-ant-design-like-outlined" /></n-icon></template>
                   {{ likeCount }}
                 </n-button>
                 <n-button
@@ -148,11 +148,11 @@ onMounted(() => {
                   text
                   @click="handleFavorite"
                 >
-                  <template #icon><n-icon><i class="i-ant-design-star-outlined" /></n-icon></template>
+                  <template #icon><n-icon aria-hidden="true"><i class="i-ant-design-star-outlined" /></n-icon></template>
                   {{ favoriteCount }}
                 </n-button>
                 <n-button type="primary" size="small">
-                  <template #icon><n-icon><i class="i-ant-design-edit-outlined" /></n-icon></template>
+                  <template #icon><n-icon aria-hidden="true"><i class="i-ant-design-edit-outlined" /></n-icon></template>
                   编辑词条
                 </n-button>
               </div>

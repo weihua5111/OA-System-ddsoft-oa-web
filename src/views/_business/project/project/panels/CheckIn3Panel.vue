@@ -124,7 +124,7 @@ onMounted(() => {
       <template #header>
         <div class="panel-header">
           <span class="panel-title">考勤打卡</span>
-          <NIcon :component="CalendarOutline" :size="18" color="#878f9e" />
+          <NIcon :component="CalendarOutline" :size="18" color="#878f9e" aria-hidden="true" />
         </div>
       </template>
 

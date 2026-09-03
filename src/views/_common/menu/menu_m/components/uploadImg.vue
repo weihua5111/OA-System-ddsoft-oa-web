@@ -15,7 +15,7 @@
       >
         <n-button v-if="fileList.length < 1">
           <template #icon>
-            <NIcon><AddOutline /></NIcon>
+            <NIcon aria-hidden="true"><AddOutline /></NIcon>
           </template>
           上传图片
         </n-button>

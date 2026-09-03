@@ -208,12 +208,12 @@ onMounted(() => {
           <div class="toolbar-right">
             <NButton quaternary circle size="small" @click="prevPeriod">
               <template #icon>
-                <NIcon :component="ChevronBackOutline" />
+                <NIcon :component="ChevronBackOutline" aria-hidden="true" />
               </template>
             </NButton>
             <NButton quaternary circle size="small" @click="nextPeriod">
               <template #icon>
-                <NIcon :component="ChevronForwardOutline" />
+                <NIcon :component="ChevronForwardOutline" aria-hidden="true" />
               </template>
             </NButton>
           </div>

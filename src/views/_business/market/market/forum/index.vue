@@ -3,7 +3,7 @@
     <!-- 页面标题 -->
     <div class="page-header">
       <h1>
-        <n-icon size="32" color="#667eea"><NIcon><ChatbubblesOutline /></NIcon></n-icon>
+        <n-icon size="32" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><ChatbubblesOutline /></NIcon></n-icon>
         技术论坛
       </h1>
       <p class="subtitle">分享经验、交流技术、共同成长</p>
@@ -12,7 +12,7 @@
     <!-- 论坛公告 -->
     <n-card class="announcement-card" :bordered="false">
       <div class="announcement-content">
-        <n-icon size="24" color="#d03050"><Icon icon="ion:-megaphone-outline" /></n-icon>
+        <n-icon size="24" color="#d03050" aria-hidden="true"><Icon icon="ion:-megaphone-outline" aria-hidden="true" /></n-icon>
         <div class="announcement-text">
           <span class="announcement-label">公告</span>
           <span class="announcement-title">{{ announcement.title }}</span>
@@ -41,7 +41,7 @@
         />
         <n-button type="primary" @click="handleSearch">
           <template #icon>
-            <n-icon><NIcon><SearchOutline /></NIcon></n-icon>
+            <n-icon aria-hidden="true"><NIcon aria-hidden="true"><SearchOutline /></NIcon></n-icon>
           </template>
           搜索
         </n-button>
@@ -56,7 +56,7 @@
         <n-card class="sidebar-card" :bordered="false">
           <template #header>
             <div class="card-header">
-              <n-icon size="20" color="#667eea"><NIcon><GridOutline /></NIcon></n-icon>
+              <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><GridOutline /></NIcon></n-icon>
               <span>帖子分类</span>
             </div>
           </template>
@@ -68,7 +68,7 @@
               :class="{ active: selectedCategory === cat.value }"
               @click="handleCategorySelect(cat.value)"
              role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <n-icon size="18" :color="selectedCategory === cat.value ? '#667eea' : '#666'">
+              <n-icon size="18" :color="selectedCategory === cat.value ? '#667eea' : '#666'" aria-hidden="true">
                 <component :is="cat.icon" />
               </n-icon>
               <span class="category-name">{{ cat.label }}</span>
@@ -81,7 +81,7 @@
         <n-card class="sidebar-card" :bordered="false" style="margin-top: 16px">
           <n-button type="primary" block size="large" @click="goToPublish">
             <template #icon>
-              <n-icon size="20"><NIcon><AddOutline /></NIcon></n-icon>
+              <n-icon size="20" aria-hidden="true"><NIcon aria-hidden="true"><AddOutline /></NIcon></n-icon>
             </template>
             发布新帖
           </n-button>
@@ -91,7 +91,7 @@
         <n-card class="sidebar-card" :bordered="false" style="margin-top: 16px">
           <template #header>
             <div class="card-header">
-              <n-icon size="20" color="#667eea"><Icon icon="ion:-pricetags-outline" /></n-icon>
+              <n-icon size="20" color="#667eea" aria-hidden="true"><Icon icon="ion:-pricetags-outline" aria-hidden="true" /></n-icon>
               <span>热门标签</span>
             </div>
           </template>
@@ -115,7 +115,7 @@
         <n-card class="content-card" :bordered="false">
           <template #header>
             <div class="card-header">
-              <n-icon size="20" color="#667eea"><NIcon><StarOutline /></NIcon></n-icon>
+              <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><StarOutline /></NIcon></n-icon>
               <span>精华帖推荐</span>
             </div>
           </template>
@@ -127,7 +127,7 @@
               @click="goToDetail(post.id)"
              role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="featured-badge">
-                <n-icon color="#f0a020"><Icon icon="ion:-star" /></n-icon>
+                <n-icon color="#f0a020" aria-hidden="true"><Icon icon="ion:-star" aria-hidden="true" /></n-icon>
                 精华
               </div>
               <div class="featured-content">
@@ -142,11 +142,11 @@
                   <span class="meta-time">{{ formatDate(post.createTime) }}</span>
                   <span class="meta-dot">·</span>
                   <span class="meta-count">
-                    <n-icon size="12"><NIcon><EyeOutline /></NIcon></n-icon>
+                    <n-icon size="12" aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></n-icon>
                     {{ post.viewCount }}
                   </span>
                   <span class="meta-count">
-                    <n-icon size="12"><Icon icon="ion:-chatbubble-outline" /></n-icon>
+                    <n-icon size="12" aria-hidden="true"><Icon icon="ion:-chatbubble-outline" aria-hidden="true" /></n-icon>
                     {{ post.replyCount }}
                   </span>
                 </div>
@@ -160,7 +160,7 @@
           <template #header>
             <div class="list-header">
               <div class="card-header">
-                <n-icon size="20" color="#667eea"><NIcon><TimeOutline /></NIcon></n-icon>
+                <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><TimeOutline /></NIcon></n-icon>
                 <span>最新帖子</span>
               </div>
               <n-tabs v-model:value="sortType" type="line" size="small" @update:value="handleSortChange">
@@ -219,15 +219,15 @@
                   </div>
                   <div class="post-stats">
                     <span class="stat-item">
-                      <n-icon size="12"><NIcon><EyeOutline /></NIcon></n-icon>
+                      <n-icon size="12" aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></n-icon>
                       {{ post.viewCount }}
                     </span>
                     <span class="stat-item">
-                      <n-icon size="12"><Icon icon="ion:-chatbubble-outline" /></n-icon>
+                      <n-icon size="12" aria-hidden="true"><Icon icon="ion:-chatbubble-outline" aria-hidden="true" /></n-icon>
                       {{ post.replyCount }}
                     </span>
                     <span class="stat-item">
-                      <n-icon size="12"><NIcon><HeartOutline /></NIcon></n-icon>
+                      <n-icon size="12" aria-hidden="true"><NIcon aria-hidden="true"><HeartOutline /></NIcon></n-icon>
                       {{ post.likeCount }}
                     </span>
                   </div>

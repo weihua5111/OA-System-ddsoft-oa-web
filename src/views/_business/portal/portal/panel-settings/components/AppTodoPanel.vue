@@ -250,7 +250,7 @@ onMounted(() => {
         <span>自定义列配置</span>
         <NButton size="small" @click="handleAddList">
           <template #icon>
-            <NIcon :component="AddOutline" />
+            <NIcon :component="AddOutline" aria-hidden="true" />
           </template>
           添加
         </NButton>
@@ -272,7 +272,7 @@ onMounted(() => {
         <div v-if="formData.list.length > 1" class="list-remove">
           <NButton size="small" type="error" ghost @click="handleRemoveList(index)">
             <template #icon>
-              <NIcon :component="RemoveOutline" />
+              <NIcon :component="RemoveOutline" aria-hidden="true" />
             </template>
           </NButton>
         </div>

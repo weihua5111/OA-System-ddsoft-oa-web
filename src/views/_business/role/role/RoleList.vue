@@ -4,14 +4,14 @@
       <NSpace justify="space-between" align="center">
         <NButton type="primary" @click="handleEdit(null)">
           <template #icon>
-            <NIcon><AddOutline /></NIcon>
+            <NIcon aria-hidden="true"><AddOutline /></NIcon>
           </template>
           新建角色
         </NButton>
         <NSpace>
           <NButton @click="loadRoleList">
             <template #icon>
-              <NIcon><RefreshOutline /></NIcon>
+              <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
             </template>
             刷新
           </NButton>

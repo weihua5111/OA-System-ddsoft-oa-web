@@ -63,14 +63,14 @@
     <n-icon
       style="font-size: 20px; margin-left: 15px; cursor: pointer; color: var(--primary-color)"
       @click="emit('add', index)"
-    >
+     aria-hidden="true">
       <AddCircleFilled />
     </n-icon>
     <n-icon
       v-if="canDelete"
       style="font-size: 20px; margin-left: 8px; cursor: pointer; color: #ff4d4f"
       @click="emit('remove', index)"
-    >
+     aria-hidden="true">
       <CloseCircleFilled />
     </n-icon>
   </div>

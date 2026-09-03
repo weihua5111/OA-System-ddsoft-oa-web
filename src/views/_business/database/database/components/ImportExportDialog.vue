@@ -192,7 +192,7 @@ watch(() => props.visible, (v) => {
             <NInput v-model:value="exportForm.fileName" placeholder="默认使用表名+时间戳" style="width: 240px" />
           </NSpace>
           <NButton type="primary" :loading="working" :disabled="!exportForm.tableName" @click="handleExport">
-            <template #icon><n-icon><i class="i-material-symbols-download" /></n-icon></template>
+            <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-download" /></n-icon></template>
             立即导出
           </NButton>
         </NSpace>
@@ -220,7 +220,7 @@ watch(() => props.visible, (v) => {
               @change="onFileChange"
             >
               <NButton>
-                <template #icon><n-icon><i class="i-material-symbols-upload-file" /></n-icon></template>
+                <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-upload-file" /></n-icon></template>
                 选择文件
               </NButton>
             </NUpload>
@@ -230,7 +230,7 @@ watch(() => props.visible, (v) => {
             <NCheckbox v-model:checked="importForm.hasHeader">首行为表头</NCheckbox>
           </NSpace>
           <NButton type="primary" :loading="working" :disabled="!importForm.file || !importForm.tableName" @click="handleImport">
-            <template #icon><n-icon><i class="i-material-symbols-upload" /></n-icon></template>
+            <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-upload" /></n-icon></template>
             立即导入
           </NButton>
         </NSpace>

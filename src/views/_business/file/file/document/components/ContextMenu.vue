@@ -91,7 +91,7 @@ const dropdownOptions = computed<DropdownOption[]>(() => {
       label: '编辑属性',
       key: 'edit-attribute',
       icon: () => (
-        <NIcon><DocumentTextOutline /></NIcon>
+        <NIcon aria-hidden="true"><DocumentTextOutline /></NIcon>
       )
     });
     options.push({ type: 'divider', key: 'd1' });
@@ -103,7 +103,7 @@ const dropdownOptions = computed<DropdownOption[]>(() => {
       label: '分享',
       key: 'share',
       icon: () => (
-        <Icon icon="ion:-share-outline" />
+        <Icon icon="ion:-share-outline" aria-hidden="true" />
       )
     });
   }
@@ -115,8 +115,8 @@ const dropdownOptions = computed<DropdownOption[]>(() => {
       label: isCollected ? '取消收藏' : '收藏',
       key: 'favorite',
       icon: () => (
-        <NIcon size={16}>
-          {isCollected ? <Icon icon="ion:-heart" /> : <NIcon><HeartOutline /></NIcon>}
+        <NIcon size={16} aria-hidden="true">
+          {isCollected ? <Icon icon="ion:-heart" aria-hidden="true" /> : <NIcon aria-hidden="true"><HeartOutline /></NIcon>}
         </NIcon>
       )
     });
@@ -128,7 +128,7 @@ const dropdownOptions = computed<DropdownOption[]>(() => {
       label: props.target?.commonUseType === 1 ? '取消常用' : '添加到常用',
       key: 'common-use',
       icon: () => (
-        <NIcon><TimeOutline /></NIcon>
+        <NIcon aria-hidden="true"><TimeOutline /></NIcon>
       )
     });
   }
@@ -141,7 +141,7 @@ const dropdownOptions = computed<DropdownOption[]>(() => {
       label: '权限管理',
       key: 'authority',
       icon: () => (
-        <NIcon><LockClosedOutline /></NIcon>
+        <NIcon aria-hidden="true"><LockClosedOutline /></NIcon>
       )
     });
   }
@@ -152,7 +152,7 @@ const dropdownOptions = computed<DropdownOption[]>(() => {
       label: '操作日志',
       key: 'log',
       icon: () => (
-        <NIcon><DocumentTextOutline /></NIcon>
+        <NIcon aria-hidden="true"><DocumentTextOutline /></NIcon>
       )
     });
   }
@@ -165,7 +165,7 @@ const dropdownOptions = computed<DropdownOption[]>(() => {
       label: '重命名',
       key: 'rename',
       icon: () => (
-        <NIcon><CreateOutline /></NIcon>
+        <NIcon aria-hidden="true"><CreateOutline /></NIcon>
       )
     });
   }
@@ -176,7 +176,7 @@ const dropdownOptions = computed<DropdownOption[]>(() => {
       label: '删除',
       key: 'delete',
       icon: () => (
-        <NIcon><TrashOutline /></NIcon>
+        <NIcon aria-hidden="true"><TrashOutline /></NIcon>
       )
     });
   }

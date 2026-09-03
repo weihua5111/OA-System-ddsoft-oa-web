@@ -246,11 +246,11 @@ watch(() => props.taskId, () => {
       <NSpace justify="end">
         <NButton @click="handleClose">关闭</NButton>
         <NButton @click="handleEdit">
-          <template #icon><NIcon><CreateOutline /></NIcon></template>
+          <template #icon><NIcon aria-hidden="true"><CreateOutline /></NIcon></template>
           编辑
         </NButton>
         <NButton type="error" @click="handleDelete">
-          <template #icon><NIcon><TrashOutline /></NIcon></template>
+          <template #icon><NIcon aria-hidden="true"><TrashOutline /></NIcon></template>
           删除
         </NButton>
       </NSpace>

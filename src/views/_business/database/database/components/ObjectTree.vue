@@ -293,13 +293,13 @@ function handleMenuSelect(key: string) {
         clearable
       >
         <template #prefix>
-          <n-icon><i class="i-material-symbols-search" /></n-icon>
+          <n-icon aria-hidden="true"><i class="i-material-symbols-search" /></n-icon>
         </template>
       </NInput>
       <NTooltip>
         <template #trigger>
           <NButton size="tiny" @click="loadObjects">
-            <n-icon><i class="i-material-symbols-refresh" /></n-icon>
+            <n-icon aria-hidden="true"><i class="i-material-symbols-refresh" /></n-icon>
           </NButton>
         </template>
         刷新对象

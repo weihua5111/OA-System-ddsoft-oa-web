@@ -427,7 +427,7 @@ function showSecondValue(operator: string): boolean {
               <NSpace>
                 <NButton size="small" @click="addCondition(groupIndex)">
                   <template #icon>
-                    <Icon icon="ion:-plus-outlined" />
+                    <Icon icon="ion:-plus-outlined" aria-hidden="true" />
                   </template>
                 </NButton>
                 <NButton
@@ -437,7 +437,7 @@ function showSecondValue(operator: string): boolean {
                   @click="deleteCondition(groupIndex, itemIndex)"
                 >
                   <template #icon>
-                    <NIcon><MinusOutlined /></NIcon>
+                    <NIcon aria-hidden="true"><MinusOutlined /></NIcon>
                   </template>
                 </NButton>
               </NSpace>
@@ -447,7 +447,7 @@ function showSecondValue(operator: string): boolean {
           <!-- 帮助提示 -->
           <NPopover trigger="hover" placement="top">
             <template #trigger>
-              <Icon icon="ion:-question-circle-outlined" />
+              <Icon icon="ion:-question-circle-outlined" aria-hidden="true" />
             </template>
             <div class="help-content">
               <p>日期格式: yyyy-MM-dd</p>

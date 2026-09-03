@@ -133,7 +133,7 @@ const leftOffset = computed(() => {
               :class="{ 'tree-open': model.isExpand }"
               @click.stop="handlerExpand"
              role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <NIcon :component="model.isExpand ? ChevronDownOutline : ChevronForwardOutline" />
+              <NIcon :component="model.isExpand ? ChevronDownOutline : ChevronForwardOutline" aria-hidden="true" />
             </span>
             <span class="node-name" :title="model.name">{{ model.name }}</span>
           </div>
@@ -194,7 +194,7 @@ const leftOffset = computed(() => {
               :class="{ 'tree-open': model.isExpand }"
               @click.stop="handlerExpand"
              role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <NIcon :component="model.isExpand ? ChevronDownOutline : ChevronForwardOutline" />
+              <NIcon :component="model.isExpand ? ChevronDownOutline : ChevronForwardOutline" aria-hidden="true" />
             </span>
             <span class="node-name" :title="model.name">{{ model.name }}</span>
           </div>

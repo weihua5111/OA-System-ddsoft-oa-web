@@ -487,12 +487,12 @@ onMounted(() => {
                             <NAvatar v-if="user.photo" :src="getImageUrl(user.photo)" :size="32" round />
                             <NTag v-else type="info" round>{{ user.name }}</NTag>
                             <NButton text type="error" size="small" @click="removeUser(index, userIdx)">
-                              <template #icon><NIcon><TrashOutline /></NIcon></template>
+                              <template #icon><NIcon aria-hidden="true"><TrashOutline /></NIcon></template>
                             </NButton>
                           </NSpace>
                         </template>
                         <NButton type="primary" size="small" @click="openUserSelector(index)">
-                          <template #icon><NIcon><AddCircleOutline /></NIcon></template>
+                          <template #icon><NIcon aria-hidden="true"><AddCircleOutline /></NIcon></template>
                           添加用户
                         </NButton>
                       </NSpace>
@@ -507,12 +507,12 @@ onMounted(() => {
                           <NSpace align="center">
                             <NTag type="warning">{{ dept.title || dept.name || dept.deptName || '' }}</NTag>
                             <NButton text type="error" size="small" @click="removeDept(index, deptIdx)">
-                              <template #icon><NIcon><TrashOutline /></NIcon></template>
+                              <template #icon><NIcon aria-hidden="true"><TrashOutline /></NIcon></template>
                             </NButton>
                           </NSpace>
                         </template>
                         <NButton type="default" size="small" @click="openDeptSelector(index)">
-                          <template #icon><NIcon><AddCircleOutline /></NIcon></template>
+                          <template #icon><NIcon aria-hidden="true"><AddCircleOutline /></NIcon></template>
                           添加部门
                         </NButton>
                       </NSpace>
@@ -524,11 +524,11 @@ onMounted(() => {
                 <NSpace style="margin-top: 12px">
                   <NButton type="primary" size="small" :loading="saving" @click="onSaveSkinRow(index)">保存</NButton>
                   <NButton type="default" size="small" @click="addSkinRow(index)">
-                    <template #icon><NIcon><AddCircleOutline /></NIcon></template>
+                    <template #icon><NIcon aria-hidden="true"><AddCircleOutline /></NIcon></template>
                     添加行
                   </NButton>
                   <NButton v-if="skinList.length > 1" type="error" size="small" @click="deleteSkinRow(index, item.id)">
-                    <template #icon><NIcon><RemoveCircleOutline /></NIcon></template>
+                    <template #icon><NIcon aria-hidden="true"><RemoveCircleOutline /></NIcon></template>
                     删除行
                   </NButton>
                 </NSpace>
@@ -610,14 +610,14 @@ onMounted(() => {
                     <NSpace v-if="collapseIcon">
                       <NImage :src="getImageUrl(collapseIcon)" width="60" height="60" object-fit="cover" />
                       <NButton text @click="openImagePreview(getImageUrl(collapseIcon))">
-                        <template #icon><NIcon><EyeOutline /></NIcon></template>
+                        <template #icon><NIcon aria-hidden="true"><EyeOutline /></NIcon></template>
                       </NButton>
                       <NButton text type="error" @click="deleteIcon">
-                        <template #icon><NIcon><TrashOutline /></NIcon></template>
+                        <template #icon><NIcon aria-hidden="true"><TrashOutline /></NIcon></template>
                       </NButton>
                     </NSpace>
                     <NButton v-else type="primary" size="small">
-                      <template #icon><NIcon><CloudUploadOutline /></NIcon></template>
+                      <template #icon><NIcon aria-hidden="true"><CloudUploadOutline /></NIcon></template>
                       上传图标
                     </NButton>
                   </NUpload>

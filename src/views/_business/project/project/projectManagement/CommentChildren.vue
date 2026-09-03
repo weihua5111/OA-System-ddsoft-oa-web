@@ -49,7 +49,7 @@ function formatDate(dateStr?: string): string {
         <span class="action-btn" @click="handleLike" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <NIcon
             :component="ThumbsUpOutline"
-            :style="{ color: data.like ? '#1890ff' : '#999' }"
+            :style="{ color: data.like ? '#1890ff' : '#999' }" aria-hidden="true"
           />
           {{ data.likeCount || 0 }}
         </span>

@@ -14,11 +14,11 @@
         <n-card title="问卷题型" :bordered="false">
           <div class="type-buttons">
             <div class="type-btn" @click="handleAddQuestion(1)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <n-icon size="24"><document-outline /></n-icon>
+              <n-icon size="24" aria-hidden="true"><document-outline /></n-icon>
               <span>单选题</span>
             </div>
             <div class="type-btn" @click="handleAddQuestion(2)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <n-icon size="24"><checkbox-outline /></n-icon>
+              <n-icon size="24" aria-hidden="true"><checkbox-outline /></n-icon>
               <span>多选题</span>
             </div>
           </div>
@@ -59,7 +59,7 @@
                 type="error"
                 @click="handleDeleteQuestion(index)"
               >
-                <n-icon><trash-outline /></n-icon>
+                <n-icon aria-hidden="true"><trash-outline /></n-icon>
               </n-button>
             </div>
 
@@ -87,7 +87,7 @@
                   text
                   @click="handleDeleteOption(index, optIndex)"
                 >
-                  <n-icon><close-outline /></n-icon>
+                  <n-icon aria-hidden="true"><close-outline /></n-icon>
                 </n-button>
               </div>
               <n-button
@@ -95,7 +95,7 @@
                 @click="handleAddOption(index)"
                 style="margin-top: 8px"
               >
-                <n-icon><add-outline /></n-icon>
+                <n-icon aria-hidden="true"><add-outline /></n-icon>
                 添加选项
               </n-button>
               <div class="answer-setting">
@@ -126,7 +126,7 @@
                   text
                   @click="handleDeleteOption(index, optIndex)"
                 >
-                  <n-icon><close-outline /></n-icon>
+                  <n-icon aria-hidden="true"><close-outline /></n-icon>
                 </n-button>
               </div>
               <n-button
@@ -134,7 +134,7 @@
                 @click="handleAddOption(index)"
                 style="margin-top: 8px"
               >
-                <n-icon><add-outline /></n-icon>
+                <n-icon aria-hidden="true"><add-outline /></n-icon>
                 添加选项
               </n-button>
               <div class="multi-settings">
@@ -212,7 +212,7 @@
                   {{ user.name }}
                 </n-tag>
                 <n-button size="small" @click="handleSelectUsers">
-                  <n-icon><add-outline /></n-icon>
+                  <n-icon aria-hidden="true"><add-outline /></n-icon>
                   添加
                 </n-button>
               </div>

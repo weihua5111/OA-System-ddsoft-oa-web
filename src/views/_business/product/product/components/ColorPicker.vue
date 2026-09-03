@@ -4,7 +4,7 @@
       <template #trigger>
         <div class="color-trigger" :style="{ backgroundColor: modelValue || '#ffffff' }">
           <span class="color-value">{{ modelValue || '选择颜色' }}</span>
-          <n-icon><color-palette-icon /></n-icon>
+          <n-icon aria-hidden="true"><color-palette-icon /></n-icon>
         </div>
       </template>
       <div class="color-picker-content">

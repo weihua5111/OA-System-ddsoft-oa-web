@@ -52,8 +52,8 @@ const menuOptions = computed<MenuOption[]>(() => [
     label: '全部文件',
     key: 'all-files',
     icon: () => (
-      <NIcon size={18}>
-        {currentKey.value === 'all-files' ? <Icon icon="ion:-folder-open" /> : <Icon icon="ion:-folder" />}
+      <NIcon size={18} aria-hidden="true">
+        {currentKey.value === 'all-files' ? <Icon icon="ion:-folder-open" aria-hidden="true" /> : <Icon icon="ion:-folder" aria-hidden="true" />}
       </NIcon>
     )
   },
@@ -61,7 +61,7 @@ const menuOptions = computed<MenuOption[]>(() => [
     label: '我分享的',
     key: 'shared-by-me',
     icon: () => (
-      <Icon icon="ion:-share" />
+      <Icon icon="ion:-share" aria-hidden="true" />
     )
   },
   {
@@ -75,14 +75,14 @@ const menuOptions = computed<MenuOption[]>(() => [
     ),
     key: 'shared-to-me',
     icon: () => (
-      <Icon icon="ion:-share-outline" />
+      <Icon icon="ion:-share-outline" aria-hidden="true" />
     )
   },
   {
     label: '回收站',
     key: 'recycle-bin',
     icon: () => (
-      <Icon icon="ion:-trash" />
+      <Icon icon="ion:-trash" aria-hidden="true" />
     )
   },
   {
@@ -93,15 +93,15 @@ const menuOptions = computed<MenuOption[]>(() => [
     label: '最近使用',
     key: 'recent-files',
     icon: () => (
-      <Icon icon="ion:-time" />
+      <Icon icon="ion:-time" aria-hidden="true" />
     )
   },
   {
     label: '我的收藏',
     key: 'favorite-files',
     icon: () => (
-      <NIcon size={18}>
-        {currentKey.value === 'favorite-files' ? <Icon icon="ion:-star" /> : <NIcon><StarOutline /></NIcon>}
+      <NIcon size={18} aria-hidden="true">
+        {currentKey.value === 'favorite-files' ? <Icon icon="ion:-star" aria-hidden="true" /> : <NIcon aria-hidden="true"><StarOutline /></NIcon>}
       </NIcon>
     )
   },
@@ -113,14 +113,14 @@ const menuOptions = computed<MenuOption[]>(() => [
     label: '常用文件夹',
     key: 'common-use',
     icon: () => (
-      <Icon icon="ion:-documents" />
+      <Icon icon="ion:-documents" aria-hidden="true" />
     ),
     children: props.commonUseList.slice(0, 5).map((file) => ({
       label: file.fileShowName,
       key: `common-${file.id}`,
       icon: () => (
-        <NIcon size={16}>
-          {file.fileType === 'dir' ? <Icon icon="ion:-folder" /> : <Icon icon="ion:-document-lock-outline" />}
+        <NIcon size={16} aria-hidden="true">
+          {file.fileType === 'dir' ? <Icon icon="ion:-folder" aria-hidden="true" /> : <Icon icon="ion:-document-lock-outline" aria-hidden="true" />}
         </NIcon>
       )
     }))
@@ -197,7 +197,7 @@ defineExpose({
         <template #trigger>
           <NButton quaternary size="small" @click="handleClick">
             <template #icon>
-              <Icon icon="ion:-documents" />
+              <Icon icon="ion:-documents" aria-hidden="true" />
             </template>
           </NButton>
         </template>

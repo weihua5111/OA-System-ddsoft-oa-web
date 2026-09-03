@@ -128,7 +128,7 @@ onMounted(() => {
           class="app-icon" 
           :style="{ backgroundColor: app.color + '15', color: app.color }"
         >
-          <NIcon :component="app.icon" :size="28" />
+          <NIcon :component="app.icon" :size="28" aria-hidden="true" />
         </div>
         <div class="app-name">{{ app.name }}</div>
       </div>
@@ -142,7 +142,7 @@ onMounted(() => {
         <template #trigger>
           <div class="app-item more-item">
             <div class="app-icon more-icon">
-              <NIcon :component="EllipsisVerticalOutline" :size="28" />
+              <NIcon :component="EllipsisVerticalOutline" :size="28" aria-hidden="true" />
             </div>
             <div class="app-name">更多</div>
           </div>
@@ -158,7 +158,7 @@ onMounted(() => {
               class="more-icon-wrap" 
               :style="{ backgroundColor: app.color + '15', color: app.color }"
             >
-              <NIcon :component="app.icon" :size="18" />
+              <NIcon :component="app.icon" :size="18" aria-hidden="true" />
             </div>
             <span>{{ app.name }}</span>
           </div>

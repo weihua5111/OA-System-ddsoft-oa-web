@@ -12,7 +12,7 @@
             @keyup.enter="handleSearch"
           >
             <template #prefix>
-              <n-icon><search /></n-icon>
+              <n-icon aria-hidden="true"><search /></n-icon>
             </template>
           </n-input>
           <n-button type="primary" @click="handleSearch">

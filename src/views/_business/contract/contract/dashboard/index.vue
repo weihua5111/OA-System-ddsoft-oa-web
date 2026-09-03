@@ -270,13 +270,13 @@ onMounted(() => {
               <div class="card-footer-actions">
                 <NButton type="primary" size="small" @click="goToAddContract">
                   <template #icon>
-                    <NIcon :component="DocumentTextOutline" />
+                    <NIcon :component="DocumentTextOutline" aria-hidden="true" />
                   </template>
                   新建合同
                 </NButton>
                 <NButton size="small" @click="handleRefresh">
                   <template #icon>
-                    <NIcon :component="RefreshOutline" />
+                    <NIcon :component="RefreshOutline" aria-hidden="true" />
                   </template>
                   刷新
                 </NButton>

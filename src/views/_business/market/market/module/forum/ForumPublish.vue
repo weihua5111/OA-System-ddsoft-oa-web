@@ -3,7 +3,7 @@
     <n-card class="publish-card">
       <template #header>
         <div class="card-header">
-          <n-icon size="24" color="#667eea"><component :is="CreateIcon" /></n-icon>
+          <n-icon size="24" color="#667eea" aria-hidden="true"><component :is="CreateIcon" /></n-icon>
           <span>发布帖子</span>
         </div>
       </template>
@@ -66,7 +66,7 @@
           >
             <n-button quaternary>
               <template #icon>
-                <n-icon><component :is="CloudUploadIcon" /></n-icon>
+                <n-icon aria-hidden="true"><component :is="CloudUploadIcon" /></n-icon>
               </template>
               上传附件
             </n-button>
@@ -79,7 +79,7 @@
           <n-space justify="space-between" align="center">
             <n-button tertiary @click="saveDraft" :loading="draftLoading">
               <template #icon>
-                <n-icon><component :is="SaveIcon" /></n-icon>
+                <n-icon aria-hidden="true"><component :is="SaveIcon" /></n-icon>
               </template>
               保存草稿
             </n-button>
@@ -87,7 +87,7 @@
               <n-button @click="cancelPublish">取消</n-button>
               <n-button type="primary" @click="handleSubmit" :loading="submitLoading" :disabled="!isFormValid">
                 <template #icon>
-                  <n-icon><component :is="SendIcon" /></n-icon>
+                  <n-icon aria-hidden="true"><component :is="SendIcon" /></n-icon>
                 </template>
                 发布帖子
               </n-button>
@@ -101,7 +101,7 @@
     <n-card class="tips-card">
       <template #header>
         <div class="tips-header">
-          <n-icon color="#667eea"><component :is="InformationCircleIcon" /></n-icon>
+          <n-icon color="#667eea" aria-hidden="true"><component :is="InformationCircleIcon" /></n-icon>
           <span>发帖须知</span>
         </div>
       </template>

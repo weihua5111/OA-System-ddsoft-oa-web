@@ -382,7 +382,7 @@ onMounted(() => {
         <NSpace>
           <NButton type="primary" @click="handleCreate">
             <template #icon>
-              <NIcon><AddOutline /></NIcon>
+              <NIcon aria-hidden="true"><AddOutline /></NIcon>
             </template>
             新建主题
           </NButton>
@@ -444,7 +444,7 @@ onMounted(() => {
                     <template #trigger>
                       <NButton size="small" quaternary @click="handlePreview(row)">
                         <template #icon>
-                          <NIcon><EyeOutline /></NIcon>
+                          <NIcon aria-hidden="true"><EyeOutline /></NIcon>
                         </template>
                       </NButton>
                     </template>
@@ -454,7 +454,7 @@ onMounted(() => {
                     <template #trigger>
                       <NButton size="small" quaternary @click="handleSetDefault(row)">
                         <template #icon>
-                          <NIcon><StarOutline /></NIcon>
+                          <NIcon aria-hidden="true"><StarOutline /></NIcon>
                         </template>
                       </NButton>
                     </template>
@@ -464,7 +464,7 @@ onMounted(() => {
                     <template #trigger>
                       <NButton size="small" quaternary @click="handleEdit(row)">
                         <template #icon>
-                          <NIcon><CreateOutline /></NIcon>
+                          <NIcon aria-hidden="true"><CreateOutline /></NIcon>
                         </template>
                       </NButton>
                     </template>
@@ -474,7 +474,7 @@ onMounted(() => {
                     <template #trigger>
                       <NButton size="small" quaternary type="error" @click="handleDelete(row)">
                         <template #icon>
-                          <NIcon><TrashOutline /></NIcon>
+                          <NIcon aria-hidden="true"><TrashOutline /></NIcon>
                         </template>
                       </NButton>
                     </template>

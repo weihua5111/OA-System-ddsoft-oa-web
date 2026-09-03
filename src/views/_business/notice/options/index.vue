@@ -432,7 +432,7 @@ onMounted(() => {
             style="width: 200px"
           >
             <template #prefix>
-              <NIcon><SettingsOutline /></NIcon>
+              <NIcon aria-hidden="true"><SettingsOutline /></NIcon>
             </template>
           </NInput>
           <NSelect
@@ -444,7 +444,7 @@ onMounted(() => {
           />
           <NButton type="primary" @click="handleCreate">
             <template #icon>
-              <NIcon><CreateOutline /></NIcon>
+              <NIcon aria-hidden="true"><CreateOutline /></NIcon>
             </template>
             新建选项
           </NButton>
@@ -480,7 +480,7 @@ onMounted(() => {
         <NTabPane name="user-settings" tab="用户通知设置">
           <template #tab>
             <NSpace>
-              <NIcon><PersonOutline /></NIcon>
+              <NIcon aria-hidden="true"><PersonOutline /></NIcon>
               我的通知设置
             </NSpace>
           </template>
@@ -488,13 +488,13 @@ onMounted(() => {
             <NSpace vertical>
               <NButton type="primary" @click="handleBatchSave" :loading="editLoading">
                 <template #icon>
-                  <NIcon><SaveOutline /></NIcon>
+                  <NIcon aria-hidden="true"><SaveOutline /></NIcon>
                 </template>
                 保存设置
               </NButton>
               <NButton @click="handleInitUserOptions">
                 <template #icon>
-                  <NIcon><RefreshOutline /></NIcon>
+                  <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
                 </template>
                 恢复默认
               </NButton>

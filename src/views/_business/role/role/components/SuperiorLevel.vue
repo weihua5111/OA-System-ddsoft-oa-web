@@ -26,7 +26,7 @@
                       @click="handleRemoveUser(index, user)"
                     >
                       <template #icon>
-                        <Icon icon="ion:-close" />
+                        <Icon icon="ion:-close" aria-hidden="true" />
                       </template>
                     </NButton>
                   </div>
@@ -36,7 +36,7 @@
                     @click="handleAddUser('user', index)"
                   >
                     <template #icon>
-                      <Icon icon="ion:-add" />
+                      <Icon icon="ion:-add" aria-hidden="true" />
                     </template>
                     添加用户
                   </NButton>
@@ -63,7 +63,7 @@
                       @click="handleRemoveChild(index, user)"
                     >
                       <template #icon>
-                        <Icon icon="ion:-close" />
+                        <Icon icon="ion:-close" aria-hidden="true" />
                       </template>
                     </NButton>
                   </div>
@@ -73,7 +73,7 @@
                     @click="handleAddUser('child', index)"
                   >
                     <template #icon>
-                      <Icon icon="ion:-add" />
+                      <Icon icon="ion:-add" aria-hidden="true" />
                     </template>
                     添加上级
                   </NButton>
@@ -84,7 +84,7 @@
               <NSpace vertical align="end" style="height: 100%">
                 <NButton @click="handleCopyRow(index)" quaternary>
                   <template #icon>
-                    <NIcon><CopyOutline /></NIcon>
+                    <NIcon aria-hidden="true"><CopyOutline /></NIcon>
                   </template>
                   复制
                 </NButton>
@@ -95,7 +95,7 @@
                   quaternary
                 >
                   <template #icon>
-                    <NIcon><TrashOutline /></NIcon>
+                    <NIcon aria-hidden="true"><TrashOutline /></NIcon>
                   </template>
                   删除
                 </NButton>

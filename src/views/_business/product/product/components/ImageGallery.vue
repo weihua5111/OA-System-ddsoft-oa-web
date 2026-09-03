@@ -25,7 +25,7 @@
                     @click="handleSetCover(index)"
                   >
                     <template #icon>
-                      <n-icon><star-icon /></n-icon>
+                      <n-icon aria-hidden="true"><star-icon /></n-icon>
                     </template>
                   </n-button>
                 </template>
@@ -35,7 +35,7 @@
                 <template #trigger>
                   <n-button size="tiny" quaternary circle type="default" @click="handleMoveLeft(index)" :disabled="index === 0">
                     <template #icon>
-                      <n-icon><arrow-back-icon /></n-icon>
+                      <n-icon aria-hidden="true"><arrow-back-icon /></n-icon>
                     </template>
                   </n-button>
                 </template>
@@ -45,7 +45,7 @@
                 <template #trigger>
                   <n-button size="tiny" quaternary circle type="default" @click="handleMoveRight(index)" :disabled="index === imageList.length - 1">
                     <template #icon>
-                      <n-icon><arrow-forward-icon /></n-icon>
+                      <n-icon aria-hidden="true"><arrow-forward-icon /></n-icon>
                     </template>
                   </n-button>
                 </template>
@@ -55,7 +55,7 @@
                 <template #trigger>
                   <n-button size="tiny" quaternary circle type="error" @click="handleRemove(index)">
                     <template #icon>
-                      <n-icon><close-icon /></n-icon>
+                      <n-icon aria-hidden="true"><close-icon /></n-icon>
                     </template>
                   </n-button>
                 </template>
@@ -69,7 +69,7 @@
         <!-- 上传按钮 -->
         <n-gi v-if="imageList.length < maxCount">
           <div class="upload-trigger" @click="handleUploadClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <n-icon size="32" color="#999"><add-icon /></n-icon>
+            <n-icon size="32" color="#999" aria-hidden="true"><add-icon /></n-icon>
             <n-text depth="3" style="margin-top: 8px">上传图片</n-text>
           </div>
         </n-gi>

@@ -2,7 +2,7 @@
   <div class="form-detail-container">
     <!-- 返回按钮 -->
     <n-button quaternary @click="goBack" class="back-btn">
-      <template #icon><n-icon><arrow-back-icon /></n-icon></template>
+      <template #icon><n-icon aria-hidden="true"><arrow-back-icon /></n-icon></template>
       返回
     </n-button>
 
@@ -18,22 +18,22 @@
           </div>
           <div class="form-stats">
             <span class="stat-item">
-              <n-icon><list-icon /></n-icon>
+              <n-icon aria-hidden="true"><list-icon /></n-icon>
               {{ currentForm.fieldCount }} 字段
             </span>
             <span class="stat-item">
-              <n-icon><people-icon /></n-icon>
+              <n-icon aria-hidden="true"><people-icon /></n-icon>
               {{ currentForm.usageCount }} 次使用
             </span>
           </div>
         </div>
         <div class="form-actions">
           <n-button type="primary" size="large" @click="handleUse">
-            <template #icon><n-icon><play-icon /></n-icon></template>
+            <template #icon><n-icon aria-hidden="true"><play-icon /></n-icon></template>
             立即使用
           </n-button>
           <n-button size="large" @click="handleFavorite">
-            <template #icon><n-icon><heart-icon /></n-icon></template>
+            <template #icon><n-icon aria-hidden="true"><heart-icon /></n-icon></template>
             收藏
           </n-button>
         </div>

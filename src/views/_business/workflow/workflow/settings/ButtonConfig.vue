@@ -402,7 +402,7 @@ onMounted(() => {
             type="primary"
             @click="copyCustomButton(index)"
           >
-            <Icon icon="material-symbols:content-copy" />
+            <Icon icon="material-symbols:content-copy" aria-hidden="true" />
             复制
           </NButton>
           <NButton
@@ -412,7 +412,7 @@ onMounted(() => {
             style="margin-left: 8px"
             @click="removeCustomButton(index)"
           >
-            <Icon icon="material-symbols:delete" />
+            <Icon icon="material-symbols:delete" aria-hidden="true" />
             删除
           </NButton>
         </div>
@@ -475,7 +475,7 @@ onMounted(() => {
       <!-- 添加按钮 -->
       <NButton type="primary" dashed @click="addCustomButton" style="margin-top: 12px">
         <template #icon>
-          <Icon icon="material-symbols:add" />
+          <Icon icon="material-symbols:add" aria-hidden="true" />
         </template>
         添加自定义按钮
       </NButton>
@@ -520,7 +520,7 @@ onMounted(() => {
       @click="onSave"
     >
       <template #icon>
-        <Icon icon="material-symbols:save" />
+        <Icon icon="material-symbols:save" aria-hidden="true" />
       </template>
       保存
     </NButton>

@@ -186,7 +186,7 @@ onMounted(() => {
                   <template #trigger>
                     <NButton size="small" quaternary type="error">
                       <template #icon>
-                        <NIcon :component="CloseOutline" />
+                        <NIcon :component="CloseOutline" aria-hidden="true" />
                       </template>
                     </NButton>
                   </template>
@@ -209,7 +209,7 @@ onMounted(() => {
               />
               <NButton type="primary" size="small" @click="addMaintain">
                 <template #icon>
-                  <NIcon :component="AddOutline" />
+                  <NIcon :component="AddOutline" aria-hidden="true" />
                 </template>
                 添加
               </NButton>
@@ -250,7 +250,7 @@ onMounted(() => {
                   <template #trigger>
                     <NButton size="small" quaternary type="error">
                       <template #icon>
-                        <NIcon :component="CloseOutline" />
+                        <NIcon :component="CloseOutline" aria-hidden="true" />
                       </template>
                     </NButton>
                   </template>
@@ -273,7 +273,7 @@ onMounted(() => {
               />
               <NButton type="primary" size="small" @click="addMonitor">
                 <template #icon>
-                  <NIcon :component="AddOutline" />
+                  <NIcon :component="AddOutline" aria-hidden="true" />
                 </template>
                 添加
               </NButton>

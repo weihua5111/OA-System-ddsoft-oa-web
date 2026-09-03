@@ -179,7 +179,7 @@ defineExpose({ clearFiles, removeFile, fileList });
       <template v-if="showDragger">
         <NUploadDragger>
           <div style="padding: 20px 0">
-            <NIcon size="48" depth="3">
+            <NIcon size="48" depth="3" aria-hidden="true">
               <span style="font-size: 48px">📁</span>
             </NIcon>
             <p style="margin: 8px 0 0">

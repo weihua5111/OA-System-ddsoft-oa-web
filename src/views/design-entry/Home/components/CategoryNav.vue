@@ -72,7 +72,7 @@
     <div v-if="hasActiveFilter" class="filter-actions">
       <NButton text type="primary" @click="handleReset">
         <template #icon>
-          <n-icon><i class="i-material-symbols:refresh" /></n-icon>
+          <n-icon aria-hidden="true"><i class="i-material-symbols:refresh" /></n-icon>
         </template>
         重置筛选
       </NButton>

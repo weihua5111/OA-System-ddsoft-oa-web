@@ -104,7 +104,7 @@ registerShortcut();
     <NInputGroup>
       <NInput v-model:value="keyword" clearable :placeholder="$t('common.keywordSearch')" @input="handleSearch">
         <template #prefix>
-          <n-icon><i class="i-uil-search" /></n-icon>
+          <n-icon aria-hidden="true"><i class="i-uil-search" /></n-icon>
         </template>
       </NInput>
       <NButton v-if="isMobile" type="primary" ghost @click="handleClose">{{ $t('common.cancel') }}</NButton>

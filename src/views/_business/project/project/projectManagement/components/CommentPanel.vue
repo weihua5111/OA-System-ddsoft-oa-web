@@ -262,13 +262,13 @@ onMounted(() => {
                 <div class="comment-actions-row">
                   <NButton text @click="handleLike(comment)">
                     <template #icon>
-                      <NIcon :component="comment.like ? Heart : HeartOutline" />
+                      <NIcon :component="comment.like ? Heart : HeartOutline" aria-hidden="true" />
                     </template>
                     {{ comment.likeCount || 0 }}
                   </NButton>
                   <NButton text @click="showReply(comment.id!)">
                     <template #icon>
-                      <NIcon :component="ChatboxEllipsesOutline" />
+                      <NIcon :component="ChatboxEllipsesOutline" aria-hidden="true" />
                     </template>
                     回复
                   </NButton>
@@ -302,7 +302,7 @@ onMounted(() => {
                       <div class="comment-actions-row">
                         <NButton text @click="handleLike(child)">
                           <template #icon>
-                            <NIcon :component="child.like ? Heart : HeartOutline" />
+                            <NIcon :component="child.like ? Heart : HeartOutline" aria-hidden="true" />
                           </template>
                           {{ child.likeCount || 0 }}
                         </NButton>

@@ -99,7 +99,7 @@ function handleMemoryCardClick() {
     <NCard class="status-card" hoverable @click="handleMemoryCardClick">
       <div class="card-content">
         <div class="card-icon" style="background: rgba(24, 144, 255, 0.1);">
-          <NIcon><ServerOutline /></NIcon>
+          <NIcon aria-hidden="true"><ServerOutline /></NIcon>
         </div>
         <div class="card-info">
           <div class="card-label">线程数</div>
@@ -114,7 +114,7 @@ function handleMemoryCardClick() {
     <NCard class="status-card" hoverable @click="handleMemoryCardClick">
       <div class="card-content">
         <div class="card-icon" style="background: rgba(82, 196, 26, 0.1);">
-          <NIcon><ServerOutline /></NIcon>
+          <NIcon aria-hidden="true"><ServerOutline /></NIcon>
         </div>
         <div class="card-info">
           <div class="card-label">内存使用</div>
@@ -140,7 +140,7 @@ function handleMemoryCardClick() {
     <NCard class="status-card" hoverable>
       <div class="card-content">
         <div class="card-icon" style="background: rgba(250, 173, 20, 0.1);">
-          <NIcon><HardwareChipOutline /></NIcon>
+          <NIcon aria-hidden="true"><HardwareChipOutline /></NIcon>
         </div>
         <div class="card-info">
           <div class="card-label">CPU核心</div>
@@ -158,7 +158,7 @@ function handleMemoryCardClick() {
     <NCard class="status-card" hoverable>
       <div class="card-content">
         <div class="card-icon" style="background: rgba(114, 46, 209, 0.1);">
-          <NIcon><SpeedometerOutline /></NIcon>
+          <NIcon aria-hidden="true"><SpeedometerOutline /></NIcon>
         </div>
         <div class="card-info">
           <div class="card-label">系统状态</div>

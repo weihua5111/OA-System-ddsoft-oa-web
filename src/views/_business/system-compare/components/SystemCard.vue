@@ -186,7 +186,7 @@ const formatRound = (value: number) => {
     <template #header>
       <div class="card-header">
         <div class="system-info">
-          <NIcon><ServerOutline /></NIcon>
+          <NIcon aria-hidden="true"><ServerOutline /></NIcon>
           <div class="system-name">
             <span class="name">{{ system.name }}</span>
             <NTag :color="{ color: statusColor, textColor: '#fff' }" size="small">
@@ -198,7 +198,7 @@ const formatRound = (value: number) => {
           <NTooltip>
             <template #trigger>
               <NButton text @click="emit('refresh')">
-                <NIcon><RefreshOutline /></NIcon>
+                <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
               </NButton>
             </template>
             刷新
@@ -206,7 +206,7 @@ const formatRound = (value: number) => {
           <NTooltip>
             <template #trigger>
               <NButton text @click="emit('remove')">
-                <NIcon><TrashOutline /></NIcon>
+                <NIcon aria-hidden="true"><TrashOutline /></NIcon>
               </NButton>
             </template>
             移除
@@ -221,7 +221,7 @@ const formatRound = (value: number) => {
       <div class="metric-item">
         <div class="metric-header">
           <span class="metric-label">CPU使用率</span>
-          <NIcon :color="getStatusColor(cpuStatus)" size="16">
+          <NIcon :color="getStatusColor(cpuStatus)" size="16" aria-hidden="true">
             <component :is="getStatusIcon(cpuStatus)" />
           </NIcon>
         </div>
@@ -239,7 +239,7 @@ const formatRound = (value: number) => {
       <div class="metric-item">
         <div class="metric-header">
           <span class="metric-label">内存使用率</span>
-          <NIcon :color="getStatusColor(memoryStatus)" size="16">
+          <NIcon :color="getStatusColor(memoryStatus)" size="16" aria-hidden="true">
             <component :is="getStatusIcon(memoryStatus)" />
           </NIcon>
         </div>
@@ -256,7 +256,7 @@ const formatRound = (value: number) => {
       <div class="metric-item">
         <div class="metric-header">
           <span class="metric-label">磁盘使用率</span>
-          <NIcon :color="getStatusColor(diskStatus)" size="16">
+          <NIcon :color="getStatusColor(diskStatus)" size="16" aria-hidden="true">
             <component :is="getStatusIcon(diskStatus)" />
           </NIcon>
         </div>
@@ -273,7 +273,7 @@ const formatRound = (value: number) => {
       <div class="metric-item">
         <div class="metric-header">
           <span class="metric-label">响应时间</span>
-          <NIcon :color="getStatusColor(responseStatus)" size="16">
+          <NIcon :color="getStatusColor(responseStatus)" size="16" aria-hidden="true">
             <component :is="getStatusIcon(responseStatus)" />
           </NIcon>
         </div>

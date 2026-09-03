@@ -458,7 +458,7 @@ function handleUploadChange(options: { file: unknown; fileList: unknown[] }) {
         <NCard size="small" :bordered="false" class="stat-card stat-card--pending">
           <NStatistic label="Pending Approval" :value="stats?.pendingCount ?? 0">
             <template #prefix>
-              <NIcon :component="DocumentTextOutline" :size="20" />
+              <NIcon :component="DocumentTextOutline" :size="20" aria-hidden="true" />
             </template>
           </NStatistic>
         </NCard>
@@ -467,7 +467,7 @@ function handleUploadChange(options: { file: unknown; fileList: unknown[] }) {
         <NCard size="small" :bordered="false" class="stat-card stat-card--approved">
           <NStatistic label="Approved" :value="stats?.approvedCount ?? 0">
             <template #prefix>
-              <NIcon :component="DocumentTextOutline" :size="20" />
+              <NIcon :component="DocumentTextOutline" :size="20" aria-hidden="true" />
             </template>
           </NStatistic>
         </NCard>
@@ -476,7 +476,7 @@ function handleUploadChange(options: { file: unknown; fileList: unknown[] }) {
         <NCard size="small" :bordered="false" class="stat-card stat-card--rejected">
           <NStatistic label="Rejected" :value="stats?.rejectedCount ?? 0">
             <template #prefix>
-              <NIcon :component="DocumentTextOutline" :size="20" />
+              <NIcon :component="DocumentTextOutline" :size="20" aria-hidden="true" />
             </template>
           </NStatistic>
         </NCard>
@@ -504,7 +504,7 @@ function handleUploadChange(options: { file: unknown; fileList: unknown[] }) {
       <div class="action-bar__right">
         <NButton v-if="editable" type="primary" @click="openApplyDrawer">
           <template #icon>
-            <NIcon :component="AddOutline" />
+            <NIcon :component="AddOutline" aria-hidden="true" />
           </template>
           New Change
         </NButton>
@@ -525,7 +525,7 @@ function handleUploadChange(options: { file: unknown; fileList: unknown[] }) {
 
       <NEmpty v-if="list.length === 0" description="No change records" class="empty-state">
         <template #icon>
-          <NIcon :component="DocumentTextOutline" :size="48" />
+          <NIcon :component="DocumentTextOutline" :size="48" aria-hidden="true" />
         </template>
         <template #extra>
           <NButton v-if="editable" type="primary" size="small" @click="openApplyDrawer">

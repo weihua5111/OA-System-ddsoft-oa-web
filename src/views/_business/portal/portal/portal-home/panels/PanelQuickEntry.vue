@@ -344,7 +344,7 @@ onMounted(() => {
               class="entry-icon" 
               :style="{ background: shortcut.color + '18', color: shortcut.color }"
             >
-              <NIcon :size="24">
+              <NIcon :size="24" aria-hidden="true">
                 <component :is="getIconComponent(shortcut.icon)" />
               </NIcon>
             </div>
@@ -352,7 +352,7 @@ onMounted(() => {
             
             <!-- 系统标记 -->
             <div v-if="shortcut.isSystem" class="system-badge">
-              <NIcon><StarOutline /></NIcon>
+              <NIcon aria-hidden="true"><StarOutline /></NIcon>
             </div>
           </div>
         </div>

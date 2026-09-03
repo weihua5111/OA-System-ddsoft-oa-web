@@ -613,11 +613,11 @@ watch(() => props.visible, (val) => {
               <template #header-extra>
                 <NSpace :size="4">
                   <NButton size="tiny" type="primary" @click="addRootNode">
-                    <template #icon><NIcon><i class="i-ant-design-plus-outlined" /></NIcon></template>
+                    <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon></template>
                     根节点
                   </NButton>
                   <NButton size="tiny" @click="addChildNode" :disabled="selectedKeys.length === 0">
-                    <template #icon><NIcon><i class="i-ant-design-node-index-outlined" /></NIcon></template>
+                    <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-node-index-outlined" /></NIcon></template>
                     子节点
                   </NButton>
                 </NSpace>
@@ -777,17 +777,17 @@ watch(() => props.visible, (val) => {
                 <div class="structure-preview">
                   <template v-for="root in businessTreeData" :key="root.id">
                     <div class="preview-node root">
-                      <NIcon><i class="i-ant-design-appstore-outlined" /></NIcon>
+                      <NIcon aria-hidden="true"><i class="i-ant-design-appstore-outlined" /></NIcon>
                       {{ root.name }}
                     </div>
                     <template v-for="module in root.children || []" :key="module.id">
                       <div class="preview-node module">
-                        <NIcon><i class="i-ant-design-folder-outlined" /></NIcon>
+                        <NIcon aria-hidden="true"><i class="i-ant-design-folder-outlined" /></NIcon>
                         {{ module.name }}
                       </div>
                       <template v-for="service in module.children || []" :key="service.id">
                         <div class="preview-node service">
-                          <NIcon><i class="i-ant-design-setting-outlined" /></NIcon>
+                          <NIcon aria-hidden="true"><i class="i-ant-design-setting-outlined" /></NIcon>
                           {{ service.name }}
                           <NTag size="tiny" v-if="service.businessName" style="margin-left: 4px">
                             {{ service.businessName }}
@@ -798,7 +798,7 @@ watch(() => props.visible, (val) => {
                           :key="process.id"
                           class="preview-node process"
                         >
-                          <NIcon><i class="i-ant-design-play-circle-outlined" /></NIcon>
+                          <NIcon aria-hidden="true"><i class="i-ant-design-play-circle-outlined" /></NIcon>
                           {{ process.name }}
                         </div>
                       </template>
@@ -816,7 +816,7 @@ watch(() => props.visible, (val) => {
         <NCard size="small">
           <template #header-extra>
             <NButton type="primary" size="small" @click="addRule">
-              <template #icon><NIcon><i class="i-ant-design-plus-outlined" /></NIcon></template>
+              <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon></template>
               添加规则
             </NButton>
           </template>
@@ -843,7 +843,7 @@ watch(() => props.visible, (val) => {
                     <NPopconfirm @positive-click="deleteRule(rule.id)">
                       <template #trigger>
                         <NButton size="tiny" type="error" text>
-                          <NIcon><i class="i-ant-design-delete-outlined" /></NIcon>
+                          <NIcon aria-hidden="true"><i class="i-ant-design-delete-outlined" /></NIcon>
                         </NButton>
                       </template>
                       <template #default><span>确认删除此规则？</span></template>
@@ -912,7 +912,7 @@ watch(() => props.visible, (val) => {
         <NCard size="small">
           <template #header-extra>
             <NButton type="primary" size="small" @click="addDependency">
-              <template #icon><NIcon><i class="i-ant-design-plus-outlined" /></NIcon></template>
+              <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon></template>
               添加依赖
             </NButton>
           </template>

@@ -63,13 +63,13 @@ function handlePublish() {
       <div class="form-actions">
         <NButton @click="handleSave">
           <template #icon>
-            <NIcon :component="SaveOutline" />
+            <NIcon :component="SaveOutline" aria-hidden="true" />
           </template>
           保存
         </NButton>
         <NButton type="primary" @click="handlePublish">
           <template #icon>
-            <NIcon :component="SendOutline" />
+            <NIcon :component="SendOutline" aria-hidden="true" />
           </template>
           发布
         </NButton>

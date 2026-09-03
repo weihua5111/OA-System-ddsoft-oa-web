@@ -67,7 +67,7 @@ onMounted(() => {
         <NButton @click="handleReset">重置</NButton>
         <NButton type="primary" @click="handleSave">
           <template #icon>
-            <NIcon :component="SaveOutline" />
+            <NIcon :component="SaveOutline" aria-hidden="true" />
           </template>
           保存
         </NButton>

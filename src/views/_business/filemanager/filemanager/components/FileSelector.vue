@@ -17,7 +17,7 @@
         @input="handleSearch"
       >
         <template #prefix>
-          <n-icon><Search /></n-icon>
+          <n-icon aria-hidden="true"><Search /></n-icon>
         </template>
       </n-input>
       

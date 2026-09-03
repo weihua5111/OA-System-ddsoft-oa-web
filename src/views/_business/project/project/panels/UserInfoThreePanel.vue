@@ -170,7 +170,7 @@ onBeforeUnmount(() => {
               <NIcon 
                 :component="QrCodeOutline" 
                 class="header-icon" 
-                @click="viewQrCode"
+                @click="viewQrCode" aria-hidden="true"
               />
             </template>
             我的二维码
@@ -181,7 +181,7 @@ onBeforeUnmount(() => {
                 v-if="showEditIcon" 
                 :component="EditOutline" 
                 class="header-icon" 
-                @click="editUser"
+                @click="editUser" aria-hidden="true"
               />
             </template>
             编辑资料
@@ -209,12 +209,12 @@ onBeforeUnmount(() => {
                 {{ userInfo.name }}
               </span>
               <div class="time-badge" :style="{ color: fontColor }">
-                <NIcon :component="TimeOutline" :size="14" />
+                <NIcon :component="TimeOutline" :size="14" aria-hidden="true" />
                 <span>{{ currentTime }}</span>
               </div>
             </div>
             <div class="user-info-row" :style="{ color: fontColor }">
-              <NIcon :component="PersonOutline" :size="14" />
+              <NIcon :component="PersonOutline" :size="14" aria-hidden="true" />
               <span>{{ userInfo.officeName || '部门' }} - {{ userInfo.positionName || '职位' }}</span>
               <span class="user-day">{{ currentDay }}</span>
             </div>

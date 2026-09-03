@@ -278,7 +278,7 @@ fetchLibraryList();
                 @update:value="handleSearchChange"
               >
                 <template #prefix>
-                  <n-icon><i class="i-material-symbols:search" /></n-icon>
+                  <n-icon aria-hidden="true"><i class="i-material-symbols:search" /></n-icon>
                 </template>
               </NInput>
             </NInputGroup>
@@ -287,13 +287,13 @@ fetchLibraryList();
             <NSpace>
               <NButton type="primary" @click="fetchLibraryList">
                 <template #icon>
-                  <n-icon><i class="i-material-symbols:search" /></n-icon>
+                  <n-icon aria-hidden="true"><i class="i-material-symbols:search" /></n-icon>
                 </template>
                 查询
               </NButton>
               <NButton @click="handleReset">
                 <template #icon>
-                  <n-icon><i class="i-material-symbols:refresh" /></n-icon>
+                  <n-icon aria-hidden="true"><i class="i-material-symbols:refresh" /></n-icon>
                 </template>
                 重置
               </NButton>
@@ -314,7 +314,7 @@ fetchLibraryList();
             @click="handleAdd"
           >
             <template #icon>
-              <n-icon><i class="i-material-symbols-add" /></n-icon>
+              <n-icon aria-hidden="true"><i class="i-material-symbols-add" /></n-icon>
             </template>
             新增文件库
           </NButton>
@@ -325,7 +325,7 @@ fetchLibraryList();
             @click="handleIntegrityCheck"
           >
             <template #icon>
-              <n-icon><i class="i-material-symbols:verified-outline" /></n-icon>
+              <n-icon aria-hidden="true"><i class="i-material-symbols:verified-outline" /></n-icon>
             </template>
             完整性校验
           </NButton>
@@ -336,7 +336,7 @@ fetchLibraryList();
             @click="handleBatchDelete"
           >
             <template #icon>
-              <n-icon><i class="i-material-symbols:delete-outline" /></n-icon>
+              <n-icon aria-hidden="true"><i class="i-material-symbols:delete-outline" /></n-icon>
             </template>
             批量删除
           </NButton>

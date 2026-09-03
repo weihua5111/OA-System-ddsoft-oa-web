@@ -106,7 +106,7 @@ const renderLocalIcon = computed(() => props.localIcon || !props.icon);
     </svg>
   </template>
   <template v-else>
-    <Icon v-if="normalizedIcon" :icon="normalizedIcon" v-bind="bindAttrs" />
+    <Icon v-if="normalizedIcon" :icon="normalizedIcon" v-bind="bindAttrs" aria-hidden="true" />
   </template>
 </template>
 

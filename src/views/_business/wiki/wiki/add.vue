@@ -17,7 +17,7 @@
         <n-card class="form-card" :bordered="false">
           <template #header>
             <div class="card-header">
-              <n-icon size="24" color="#667eea"><NIcon><DocumentTextOutline /></NIcon></n-icon>
+              <n-icon size="24" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><DocumentTextOutline /></NIcon></n-icon>
               <span>{{ isEdit ? '编辑词条' : '创建新词条' }}</span>
             </div>
           </template>
@@ -98,7 +98,7 @@
                 <span>参考资料</span>
                 <n-button text type="primary" size="small" @click="handleAddReference">
                   <template #icon>
-                    <n-icon><NIcon><AddOutline /></NIcon></n-icon>
+                    <n-icon aria-hidden="true"><NIcon aria-hidden="true"><AddOutline /></NIcon></n-icon>
                   </template>
                   添加引用
                 </n-button>
@@ -127,7 +127,7 @@
                   />
                   <n-button text type="error" @click="handleRemoveReference(index)">
                     <template #icon>
-                      <n-icon><NIcon><TrashOutline /></NIcon></n-icon>
+                      <n-icon aria-hidden="true"><NIcon aria-hidden="true"><TrashOutline /></NIcon></n-icon>
                     </template>
                   </n-button>
                 </div>
@@ -164,7 +164,7 @@
         <n-card class="tips-card" :bordered="false">
           <template #header>
             <div class="tips-header">
-              <n-icon size="20" color="#667eea"><Icon icon="ion:-bulb-outline" /></n-icon>
+              <n-icon size="20" color="#667eea" aria-hidden="true"><Icon icon="ion:-bulb-outline" aria-hidden="true" /></n-icon>
               <span>编辑指南</span>
             </div>
           </template>
@@ -204,7 +204,7 @@
         <n-card class="category-info-card" :bordered="false">
           <template #header>
             <div class="tips-header">
-              <n-icon size="20" color="#667eea"><NIcon><FolderOutline /></NIcon></n-icon>
+              <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><FolderOutline /></NIcon></n-icon>
               <span>分类说明</span>
             </div>
           </template>

@@ -315,7 +315,7 @@ defineExpose({
             @click="handleAdd"
           >
             <template #icon>
-              <Icon icon="material-symbols:add" />
+              <Icon icon="material-symbols:add" aria-hidden="true" />
             </template>
             {{ $t('common.add') }}
           </NButton>
@@ -324,7 +324,7 @@ defineExpose({
             @click="handleRefresh"
           >
             <template #icon>
-              <Icon icon="material-symbols:refresh" />
+              <Icon icon="material-symbols:refresh" aria-hidden="true" />
             </template>
             {{ $t('common.refresh') }}
           </NButton>
@@ -349,7 +349,7 @@ defineExpose({
         class="data-empty"
       >
         <template #icon>
-          <Icon icon="material-symbols:link" />
+          <Icon icon="material-symbols:link" aria-hidden="true" />
         </template>
         <template #extra>
           <NButton

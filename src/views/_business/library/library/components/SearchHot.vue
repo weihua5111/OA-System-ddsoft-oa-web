@@ -4,7 +4,7 @@
       <span class="icon-redu"></span>
       <span class="title-text">热门搜索</span>
       <span class="refresh" @click="handleRefresh" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <n-icon size="14"><refresh /></n-icon>
+        <n-icon size="14" aria-hidden="true"><refresh /></n-icon>
       </span>
     </div>
     <div class="hot-list">

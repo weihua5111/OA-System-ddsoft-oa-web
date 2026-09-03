@@ -235,13 +235,13 @@ watch(() => props.visible, (val) => {
           >
             <NRadioButton value="free">
               <NSpace align="center" :size="6">
-                <NIcon><i class="i-ant-design-edit-outlined" /></NIcon>
+                <NIcon aria-hidden="true"><i class="i-ant-design-edit-outlined" /></NIcon>
                 <span>自由审核</span>
               </NSpace>
             </NRadioButton>
             <NRadioButton value="workflow">
               <NSpace align="center" :size="6">
-                <NIcon><i class="i-ant-design-branches-outlined" /></NIcon>
+                <NIcon aria-hidden="true"><i class="i-ant-design-branches-outlined" /></NIcon>
                 <span>流程审核</span>
               </NSpace>
             </NRadioButton>
@@ -269,7 +269,7 @@ watch(() => props.visible, (val) => {
 
             <NFormItem>
               <NButton type="primary" dashed @click="handleSelectWorkflow">
-                <template #icon><NIcon><i class="i-ant-design-search-outlined" /></NIcon></template>
+                <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-search-outlined" /></NIcon></template>
                 打开工作流选择器
               </NButton>
             </NFormItem>

@@ -357,7 +357,7 @@ onMounted(() => {
             <NButton text type="primary" @click="goToCalendar">
               全屏
               <template #icon>
-                <NIcon :component="ChevronForwardOutline" />
+                <NIcon :component="ChevronForwardOutline" aria-hidden="true" />
               </template>
             </NButton>
           </div>
@@ -376,7 +376,7 @@ onMounted(() => {
               @keyup.enter="handleSearch"
             >
               <template #prefix>
-                <NIcon :component="SearchOutline" />
+                <NIcon :component="SearchOutline" aria-hidden="true" />
               </template>
             </NInput>
           </div>
@@ -389,7 +389,7 @@ onMounted(() => {
             @click="addSchedule"
           >
             <template #icon>
-              <NIcon :component="AddOutline" />
+              <NIcon :component="AddOutline" aria-hidden="true" />
             </template>
             新建日程
           </NButton>
@@ -400,7 +400,7 @@ onMounted(() => {
               <span>分类管理</span>
               <NButton text size="small" type="primary">
                 <template #icon>
-                  <NIcon :component="AddOutline" />
+                  <NIcon :component="AddOutline" aria-hidden="true" />
                 </template>
                 新建
               </NButton>
@@ -419,13 +419,13 @@ onMounted(() => {
                       class="category-check" 
                       :style="{ background: tag.check ? tag.color : '#d9d9d9' }"
                     >
-                      <NIcon v-if="tag.check" :component="CheckmarkOutline" :size="12" color="#fff" />
+                      <NIcon v-if="tag.check" :component="CheckmarkOutline" :size="12" color="#fff" aria-hidden="true" />
                     </div>
                     <span :style="{ color: tag.color }">{{ tag.title }}</span>
                   </div>
                   <div class="category-actions">
-                    <NIcon :component="CreateOutline" :size="14" style="color: #3186fd; cursor: pointer;" />
-                    <NIcon :component="TrashOutline" :size="14" style="color: #f5222d; cursor: pointer;" />
+                    <NIcon :component="CreateOutline" :size="14" style="color: #3186fd; cursor: pointer;" aria-hidden="true" />
+                    <NIcon :component="TrashOutline" :size="14" style="color: #f5222d; cursor: pointer;" aria-hidden="true" />
                   </div>
                 </div>
               </div>
@@ -439,13 +439,13 @@ onMounted(() => {
           <div class="calendar-nav">
             <NButton text @click="prevMonth">
               <template #icon>
-                <NIcon :component="ChevronBackOutline" />
+                <NIcon :component="ChevronBackOutline" aria-hidden="true" />
               </template>
             </NButton>
             <span class="month-year">{{ currentMonthYear }}</span>
             <NButton text @click="nextMonth">
               <template #icon>
-                <NIcon :component="ChevronForward" />
+                <NIcon :component="ChevronForward" aria-hidden="true" />
               </template>
             </NButton>
           </div>
@@ -523,7 +523,7 @@ onMounted(() => {
                   <span class="event-title">{{ event.title }}</span>
                 </div>
                 <div v-if="event.time" class="event-time" :style="{ color: event.color }">
-                  <NIcon :component="TimeOutline" :size="12" />
+                  <NIcon :component="TimeOutline" :size="12" aria-hidden="true" />
                   {{ event.time }}
                 </div>
               </div>

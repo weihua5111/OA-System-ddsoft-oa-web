@@ -12,7 +12,7 @@
             @keyup.enter="handleSearch"
           >
             <template #prefix>
-              <n-icon><SearchIcon /></n-icon>
+              <n-icon aria-hidden="true"><SearchIcon /></n-icon>
             </template>
           </n-input>
           <n-button type="primary" size="large" @click="handleSearch">搜索</n-button>
@@ -23,13 +23,13 @@
           </n-tag>
           <n-button secondary size="large" @click="goToAuthor">
             <template #icon>
-              <n-icon><PersonIcon /></n-icon>
+              <n-icon aria-hidden="true"><PersonIcon /></n-icon>
             </template>
             我的积分
           </n-button>
           <n-button type="primary" size="large" @click="goToPublish">
             <template #icon>
-              <n-icon><AddIcon /></n-icon>
+              <n-icon aria-hidden="true"><AddIcon /></n-icon>
             </template>
             发布问题
           </n-button>
@@ -47,7 +47,7 @@
                 :class="['category-item', { active: activeCategory === item.id }]"
                 @click="handleCategoryChange(item.id)"
                role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                <n-icon><FolderIcon /></n-icon>
+                <n-icon aria-hidden="true"><FolderIcon /></n-icon>
                 <span>{{ item.name }}</span>
               </div>
             </div>
@@ -113,9 +113,9 @@
                   </n-tag>
                 </div>
                 <div class="question-stats">
-                  <span><n-icon><ChatboxIcon /></n-icon> {{ item.answerCount || 0 }} 回答</span>
-                  <span><n-icon><EyeIcon /></n-icon> {{ item.viewCount || 0 }} 浏览</span>
-                  <span><n-icon><HeartIcon /></n-icon> {{ item.likeCount || 0 }} 点赞</span>
+                  <span><n-icon aria-hidden="true"><ChatboxIcon /></n-icon> {{ item.answerCount || 0 }} 回答</span>
+                  <span><n-icon aria-hidden="true"><EyeIcon /></n-icon> {{ item.viewCount || 0 }} 浏览</span>
+                  <span><n-icon aria-hidden="true"><HeartIcon /></n-icon> {{ item.likeCount || 0 }} 点赞</span>
                   <n-tag v-if="item.hasAccepted === '1'" type="success" size="small">已采纳</n-tag>
                 </div>
               </n-card>

@@ -114,7 +114,7 @@ onMounted(() => {
     <NCard :bordered="false" class="mb-4">
       <template #header>
         <div class="section-header">
-          <n-icon><i class="i-material-symbols:star" /></n-icon>
+          <n-icon aria-hidden="true"><i class="i-material-symbols:star" /></n-icon>
           <span class="section-title">精品应用</span>
         </div>
       </template>
@@ -160,7 +160,7 @@ onMounted(() => {
     <NCard :bordered="false">
       <template #header>
         <div class="section-header">
-          <n-icon><i class="i-material-symbols:recommend" /></n-icon>
+          <n-icon aria-hidden="true"><i class="i-material-symbols:recommend" /></n-icon>
           <span class="section-title">小编推荐</span>
         </div>
       </template>

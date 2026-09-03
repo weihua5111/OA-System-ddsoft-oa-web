@@ -550,7 +550,7 @@ const formatPercent = (value: number) => {
           />
           <NButton size="tiny" quaternary circle @click="handleRefresh">
             <template #icon>
-              <NIcon :component="TrendingUpOutline" />
+              <NIcon :component="TrendingUpOutline" aria-hidden="true" />
             </template>
           </NButton>
         </NSpace>
@@ -575,21 +575,21 @@ const formatPercent = (value: number) => {
             }"
           >
             <NTooltip>
-              <NIcon :component="stage.icon" />
+              <NIcon :component="stage.icon" aria-hidden="true" />
               <div>
                 <div>{{ stage.name }}</div>
                 <div v-if="getStageData(stage.code)" class="tooltip-status">
                   {{ getStageStatusConfig(getStageData(stage.code)!.status).label }}
                 </div>
                 <div v-if="getStageData(stage.code)?.anomalyCount" class="tooltip-anomaly">
-                  <NIcon :component="AlertCircleOutline" />
+                  <NIcon :component="AlertCircleOutline" aria-hidden="true" />
                   {{ getStageData(stage.code)?.anomalyCount }} 个异常
                 </div>
               </div>
             </NTooltip>
             <!-- 完成勾选 -->
             <div v-if="isStageCompleted(stage.code) && !isStageActive(stage.code)" class="stage-check">
-              <NIcon :component="CheckmarkCircleOutline" :size="12" />
+              <NIcon :component="CheckmarkCircleOutline" :size="12" aria-hidden="true" />
             </div>
             <!-- 异常标记 -->
             <NBadge
@@ -626,7 +626,7 @@ const formatPercent = (value: number) => {
               <NGi>
                 <div class="stage-header">
                   <div class="stage-icon" :style="{ backgroundColor: getStageStatusConfig(getStageData(stage.code)?.status ?? 'pending' as StageStatus).color }">
-                    <NIcon :component="stage.icon" />
+                    <NIcon :component="stage.icon" aria-hidden="true" />
                   </div>
                   <div class="stage-info">
                     <div class="stage-title">
@@ -648,11 +648,11 @@ const formatPercent = (value: number) => {
               <NGi>
                 <div class="stage-stats">
                   <div class="stat-item">
-                    <NIcon :component="DocumentTextOutline" />
+                    <NIcon :component="DocumentTextOutline" aria-hidden="true" />
                     <span>{{ getStageData(stage.code)?.events.length ?? 0 }} 个事件</span>
                   </div>
                   <div class="stat-item">
-                    <NIcon :component="AttachOutline" />
+                    <NIcon :component="AttachOutline" aria-hidden="true" />
                     <span>{{ getStageData(stage.code)?.documents.length ?? 0 }} 个文档</span>
                   </div>
                 </div>
@@ -667,12 +667,12 @@ const formatPercent = (value: number) => {
                     size="small"
                     :show-icon="false"
                   >
-                    <NIcon :component="AlertCircleOutline" />
+                    <NIcon :component="AlertCircleOutline" aria-hidden="true" />
                     {{ getStageData(stage.code)?.anomalyCount }} 个异常待处理
                   </NAlert>
                   <NButton size="small" type="primary" quaternary>
                     <template #icon>
-                      <NIcon :component="ChevronForwardOutline" />
+                      <NIcon :component="ChevronForwardOutline" aria-hidden="true" />
                     </template>
                     查看详情
                   </NButton>
@@ -704,7 +704,7 @@ const formatPercent = (value: number) => {
             <NIcon
               v-if="selectedStage"
               :component="getStageConfig(selectedStage.code)?.icon"
-              :size="20"
+              :size="20" aria-hidden="true"
             />
             <span>{{ selectedStage ? getStageConfig(selectedStage.code)?.name : '' }}</span>
             <NTag
@@ -753,7 +753,7 @@ const formatPercent = (value: number) => {
                   <NSpace align="center">
                     <NIcon
                       :component="getAnomalyTypeConfig(anomaly.type).icon"
-                      :color="getAnomalyTypeConfig(anomaly.type).color"
+                      :color="getAnomalyTypeConfig(anomaly.type).color" aria-hidden="true"
                     />
                     <span class="anomaly-title">{{ anomaly.title }}</span>
                     <NTag size="tiny" :type="anomaly.handleStatus === 'resolved' ? 'success' : 'error'">
@@ -790,7 +790,7 @@ const formatPercent = (value: number) => {
                     <NSpace align="center" :size="8">
                       <NButton size="tiny" quaternary @click="handleViewEventDetail(event)">
                         <template #icon>
-                          <NIcon :component="EyeOutline" />
+                          <NIcon :component="EyeOutline" aria-hidden="true" />
                         </template>
                         详情
                       </NButton>
@@ -818,7 +818,7 @@ const formatPercent = (value: number) => {
                       object-fit="cover"
                     />
                     <div v-else class="document-icon">
-                      <NIcon :component="DocumentTextOutline" :size="24" />
+                      <NIcon :component="DocumentTextOutline" :size="24" aria-hidden="true" />
                     </div>
                   </div>
                   <div class="document-info">
@@ -829,7 +829,7 @@ const formatPercent = (value: number) => {
                     <NTooltip>
                       <template #trigger>
                         <NButton size="tiny" circle quaternary @click="handleViewDocument(doc)">
-                          <NIcon :component="EyeOutline" />
+                          <NIcon :component="EyeOutline" aria-hidden="true" />
                         </NButton>
                       </template>
                       <span>预览</span>
@@ -837,7 +837,7 @@ const formatPercent = (value: number) => {
                     <NTooltip>
                       <template #trigger>
                         <NButton size="tiny" circle quaternary @click="handleDownloadDocument(doc)">
-                          <NIcon :component="CloudDownloadOutline" />
+                          <NIcon :component="CloudDownloadOutline" aria-hidden="true" />
                         </NButton>
                       </template>
                       <span>下载</span>

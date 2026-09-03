@@ -12,7 +12,7 @@
           @keyup.enter="handleSearch"
         >
           <template #prefix>
-            <n-icon><search-icon /></n-icon>
+            <n-icon aria-hidden="true"><search-icon /></n-icon>
           </template>
         </n-input>
         <n-button type="primary" size="large" @click="handleSearch">搜索</n-button>
@@ -99,9 +99,9 @@
                 <div class="book-author">{{ item.author }}</div>
                 <div class="book-desc">{{ item.description }}</div>
                 <div class="book-stats">
-                  <span><n-icon><eye-icon /></n-icon> {{ item.readCount || 0 }}</span>
-                  <span><n-icon><heart-icon /></n-icon> {{ item.favoriteCount || 0 }}</span>
-                  <span><n-icon><star-icon /></n-icon> {{ formatRating(item.rating) }}</span>
+                  <span><n-icon aria-hidden="true"><eye-icon /></n-icon> {{ item.readCount || 0 }}</span>
+                  <span><n-icon aria-hidden="true"><heart-icon /></n-icon> {{ item.favoriteCount || 0 }}</span>
+                  <span><n-icon aria-hidden="true"><star-icon /></n-icon> {{ formatRating(item.rating) }}</span>
                 </div>
               </div>
             </n-card>

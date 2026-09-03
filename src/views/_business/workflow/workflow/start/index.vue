@@ -975,7 +975,7 @@ function removeAriaHiddenFocusGuard() {
     <template #header-extra>
       <NButton size="tiny" quaternary @click="loadCategoryTree">
         <template #icon>
-          <Icon icon="material-symbols:refresh" />
+          <Icon icon="material-symbols:refresh" aria-hidden="true" />
         </template>
       </NButton>
     </template>
@@ -994,7 +994,7 @@ function removeAriaHiddenFocusGuard() {
                   <div class="text-2xl font-bold text-primary">{{ counts.recent }}</div>
                 </div>
                 <div class="text-3xl opacity-20">
-                  <Icon icon="material-symbols:history" />
+                  <Icon icon="material-symbols:history" aria-hidden="true" />
                 </div>
               </div>
             </NCard>
@@ -1007,7 +1007,7 @@ function removeAriaHiddenFocusGuard() {
                   <div class="text-2xl font-bold text-info">{{ counts.query }}</div>
                 </div>
                 <div class="text-3xl opacity-20">
-                  <Icon icon="material-symbols:apps" />
+                  <Icon icon="material-symbols:apps" aria-hidden="true" />
                 </div>
               </div>
             </NCard>
@@ -1020,7 +1020,7 @@ function removeAriaHiddenFocusGuard() {
                   <div class="text-2xl font-bold text-warning">{{ counts.favorite }}</div>
                 </div>
                 <div class="text-3xl opacity-20">
-                  <Icon icon="material-symbols:star" />
+                  <Icon icon="material-symbols:star" aria-hidden="true" />
                 </div>
               </div>
             </NCard>
@@ -1033,7 +1033,7 @@ function removeAriaHiddenFocusGuard() {
                   <div class="text-2xl font-bold text-success">订阅</div>
                 </div>
                 <div class="text-3xl opacity-20">
-                  <Icon icon="material-symbols:notifications-outline" />
+                  <Icon icon="material-symbols:notifications-outline" aria-hidden="true" />
                 </div>
               </div>
             </NCard>
@@ -1085,7 +1085,7 @@ function removeAriaHiddenFocusGuard() {
               @keyup.enter="handleSearch"
             >
               <template #prefix>
-                <Icon icon="material-symbols:search" />
+                <Icon icon="material-symbols:search" aria-hidden="true" />
               </template>
             </NInput>
 
@@ -1095,7 +1095,7 @@ function removeAriaHiddenFocusGuard() {
               </NButton>
               <NButton @click="handleRefresh">
                 <template #icon>
-                  <Icon icon="material-symbols:refresh" />
+                  <Icon icon="material-symbols:refresh" aria-hidden="true" />
                 </template>
                 {{ $t('common.refresh') }}
               </NButton>

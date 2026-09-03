@@ -334,7 +334,7 @@ watch(() => props.visible, (val) => {
           <NTag type="success">共 {{ tabData.length }} 个Tab</NTag>
         </NSpace>
         <NButton type="primary" @click="addTab">
-          <template #icon><NIcon><i class="i-ant-design-plus-outlined" /></NIcon></template>
+          <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon></template>
           新建Tab
         </NButton>
       </NSpace>
@@ -411,7 +411,7 @@ watch(() => props.visible, (val) => {
                     style="width: 260px"
                   />
                   <NButton @click="handleSelectSource">
-                    <template #icon><NIcon><i class="i-ant-design-search-outlined" /></NIcon></template>
+                    <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-search-outlined" /></NIcon></template>
                     选择
                   </NButton>
                 </NSpace>

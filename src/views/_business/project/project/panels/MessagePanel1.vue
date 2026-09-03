@@ -255,7 +255,7 @@ onMounted(() => {
           <div class="header-actions">
             <NButton quaternary circle @click="goToMessagePage">
               <template #icon>
-                <NIcon :component="EllipsisVerticalOutline" />
+                <NIcon :component="EllipsisVerticalOutline" aria-hidden="true" />
               </template>
             </NButton>
           </div>
@@ -282,7 +282,7 @@ onMounted(() => {
                   class="avatar-img"
                 />
                 <div v-else class="avatar-placeholder">
-                  <NIcon :component="MailOutline" />
+                  <NIcon :component="MailOutline" aria-hidden="true" />
                 </div>
                 <!-- 未读红点 -->
                 <span v-if="item.readFlag === '0'" class="red-dot"></span>

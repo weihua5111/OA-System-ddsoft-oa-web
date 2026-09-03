@@ -17,7 +17,7 @@
         <div class="sidebar-header">
           <h3>课程目录</h3>
           <n-button text @click="showSidebar = !showSidebar">
-            <n-icon>
+            <n-icon aria-hidden="true">
               <chevron-back-icon v-if="showSidebar" />
               <chevron-forward-icon v-else />
             </n-icon>
@@ -42,7 +42,7 @@
                   </div>
                 </template>
                 <div class="chapter-duration">
-                  <n-icon><time-icon /></n-icon>
+                  <n-icon aria-hidden="true"><time-icon /></n-icon>
                   {{ chapter.duration || 0 }}分钟
                 </div>
                 <div
@@ -52,7 +52,7 @@
                   @click="playSection(section)"
                  role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <div class="section-info">
-                    <n-icon size="14">
+                    <n-icon size="14" aria-hidden="true">
                       <play-icon v-if="currentSectionId !== section.id" />
                       <pause-icon v-else />
                     </n-icon>
@@ -60,7 +60,7 @@
                   </div>
                   <div class="section-meta">
                     <span>{{ section.duration || 0 }}'</span>
-                    <n-icon v-if="section.isCompleted" size="14" color="#52c41a">
+                    <n-icon v-if="section.isCompleted" size="14" color="#52c41a" aria-hidden="true">
                       <checkmark-circle-icon />
                     </n-icon>
                   </div>
@@ -77,7 +77,7 @@
         <div class="video-section">
           <div class="video-player">
             <div class="player-placeholder" v-if="!currentSectionId">
-              <n-icon size="64" color="#ccc"><play-circle-icon /></n-icon>
+              <n-icon size="64" color="#ccc" aria-hidden="true"><play-circle-icon /></n-icon>
               <p>选择一个章节开始学习</p>
             </div>
             <video
@@ -108,7 +108,7 @@
               <n-button-group size="small">
                 <n-button @click="togglePlay">
                   <template #icon>
-                    <n-icon><play-icon v-if="!isPlaying" /><pause-icon v-else /></n-icon>
+                    <n-icon aria-hidden="true"><play-icon v-if="!isPlaying" /><pause-icon v-else /></n-icon>
                   </template>
                 </n-button>
               </n-button-group>
@@ -130,9 +130,9 @@
             <div class="course-details">
               <h1 class="course-title">{{ courseInfo.courseName }}</h1>
               <div class="course-meta">
-                <span><n-icon><people-icon /></n-icon> {{ courseInfo.studentCount || 0 }}人在学</span>
-                <span><n-icon><star-icon /></n-icon> {{ formatRating(courseInfo.rating) }}分</span>
-                <span><n-icon><time-icon /></n-icon> {{ courseInfo.duration || 0 }}分钟</span>
+                <span><n-icon aria-hidden="true"><people-icon /></n-icon> {{ courseInfo.studentCount || 0 }}人在学</span>
+                <span><n-icon aria-hidden="true"><star-icon /></n-icon> {{ formatRating(courseInfo.rating) }}分</span>
+                <span><n-icon aria-hidden="true"><time-icon /></n-icon> {{ courseInfo.duration || 0 }}分钟</span>
               </div>
               <div class="course-tags">
                 <n-tag v-if="courseInfo.isFree" type="success" size="small">免费课程</n-tag>
@@ -142,13 +142,13 @@
             <div class="course-actions">
               <n-button type="primary" size="large" @click="handleCollect">
                 <template #icon>
-                  <n-icon><bookmark-icon /></n-icon>
+                  <n-icon aria-hidden="true"><bookmark-icon /></n-icon>
                 </template>
                 {{ isCollected ? '已收藏' : '收藏课程' }}
               </n-button>
               <n-button size="large" @click="handleShare">
                 <template #icon>
-                  <n-icon><share-icon /></n-icon>
+                  <n-icon aria-hidden="true"><share-icon /></n-icon>
                 </template>
                 分享
               </n-button>
@@ -187,12 +187,12 @@
                 <div class="outline-list">
                   <div v-for="chapter in chapterList" :key="chapter.id" class="outline-chapter">
                     <div class="outline-chapter-title">
-                      <n-icon><folder-icon /></n-icon>
+                      <n-icon aria-hidden="true"><folder-icon /></n-icon>
                       {{ chapter.chapterName }}
                       <span class="outline-duration">{{ chapter.duration || 0 }}分钟</span>
                     </div>
                     <div v-for="section in chapter.sections || []" :key="section.id" class="outline-section">
-                      <n-icon><play-icon /></n-icon>
+                      <n-icon aria-hidden="true"><play-icon /></n-icon>
                       {{ section.sectionName }}
                       <span class="outline-duration">{{ section.duration || 0 }}分钟</span>
                     </div>

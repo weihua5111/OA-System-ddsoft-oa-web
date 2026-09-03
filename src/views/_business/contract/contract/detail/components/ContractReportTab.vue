@@ -386,7 +386,7 @@ function handleExportSelect(key: string): void {
           <NSpace justify="end">
             <NButton size="small" @click="handleRefresh">
               <template #icon>
-                <NIcon><RefreshOutline /></NIcon>
+                <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
               </template>
               刷新
             </NButton>
@@ -396,11 +396,11 @@ function handleExportSelect(key: string): void {
             >
               <NButton size="small" type="primary">
                 <template #icon>
-                  <NIcon><DownloadOutline /></NIcon>
+                  <NIcon aria-hidden="true"><DownloadOutline /></NIcon>
                 </template>
                 导出
                 <template #arrow>
-                  <NIcon><ChevronDownOutline /></NIcon>
+                  <NIcon aria-hidden="true"><ChevronDownOutline /></NIcon>
                 </template>
               </NButton>
             </NDropdown>

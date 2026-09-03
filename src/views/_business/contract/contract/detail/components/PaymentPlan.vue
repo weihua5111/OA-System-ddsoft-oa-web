@@ -170,7 +170,7 @@ import { h, computed } from 'vue';
     <template #header-extra>
       <NButton v-if="editable" size="small" type="primary" @click="emit('add')">
         <template #icon>
-          <NIcon :component="AddOutline" />
+          <NIcon :component="AddOutline" aria-hidden="true" />
         </template>
         添加计划
       </NButton>

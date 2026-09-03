@@ -49,7 +49,7 @@ function handleClick(app: QuickApp) {
             @click="handleClick(app)"
            role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="app-icon">
-              <NIcon :component="app.icon" :size="28" />
+              <NIcon :component="app.icon" :size="28" aria-hidden="true" />
             </div>
             <div class="app-name">{{ app.name }}</div>
           </div>

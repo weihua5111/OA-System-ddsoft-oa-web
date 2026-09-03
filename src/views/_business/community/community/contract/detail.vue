@@ -199,7 +199,7 @@ const formatAbs = (value: number) => {
       <div class="flex justify-between items-center">
         <NSpace>
           <NButton @click="goBack">
-            <template #icon><NIcon><ArrowBackOutline /></NIcon></template>
+            <template #icon><NIcon aria-hidden="true"><ArrowBackOutline /></NIcon></template>
             返回
           </NButton>
           <NDivider vertical />
@@ -207,18 +207,18 @@ const formatAbs = (value: number) => {
         </NSpace>
         <NSpace>
           <NButton @click="handleExport">
-            <template #icon><NIcon><DownloadOutline /></NIcon></template>
+            <template #icon><NIcon aria-hidden="true"><DownloadOutline /></NIcon></template>
             导出
           </NButton>
           <NButton v-if="contractData?.status === 'draft'" type="primary" :loading="submitting" @click="handleSubmit">
             提交审批
           </NButton>
           <NButton type="warning" @click="goEdit">
-            <template #icon><NIcon><CreateOutline /></NIcon></template>
+            <template #icon><NIcon aria-hidden="true"><CreateOutline /></NIcon></template>
             编辑
           </NButton>
           <NButton type="error" @click="handleDelete">
-            <template #icon><NIcon><TrashOutline /></NIcon></template>
+            <template #icon><NIcon aria-hidden="true"><TrashOutline /></NIcon></template>
             删除
           </NButton>
         </NSpace>
@@ -273,7 +273,7 @@ const formatAbs = (value: number) => {
             <NGi>
               <div class="p-16px bg-gray-50 rounded-8px">
                 <div class="flex items-center mb-8px">
-                  <NIcon><BusinessOutline /></NIcon>
+                  <NIcon aria-hidden="true"><BusinessOutline /></NIcon>
                   <span class="text-14px text-gray-500">甲方</span>
                 </div>
                 <div class="text-16px font-medium">{{ contractData.partyA || '-' }}</div>
@@ -282,7 +282,7 @@ const formatAbs = (value: number) => {
             <NGi>
               <div class="p-16px bg-gray-50 rounded-8px">
                 <div class="flex items-center mb-8px">
-                  <NIcon><BusinessOutline /></NIcon>
+                  <NIcon aria-hidden="true"><BusinessOutline /></NIcon>
                   <span class="text-14px text-gray-500">乙方</span>
                 </div>
                 <div class="text-16px font-medium">{{ contractData.partyB || '-' }}</div>
@@ -297,7 +297,7 @@ const formatAbs = (value: number) => {
             <NGi>
               <NDescriptions-item label="签订日期">
                 <div class="flex items-center">
-                  <NIcon><CalendarOutline /></NIcon>
+                  <NIcon aria-hidden="true"><CalendarOutline /></NIcon>
                   {{ contractData.signDate?.substring(0, 10) || '-' }}
                 </div>
               </NDescriptions-item>
@@ -305,7 +305,7 @@ const formatAbs = (value: number) => {
             <NGi>
               <NDescriptions-item label="开始日期">
                 <div class="flex items-center">
-                  <NIcon><CalendarOutline /></NIcon>
+                  <NIcon aria-hidden="true"><CalendarOutline /></NIcon>
                   {{ contractData.startDate?.substring(0, 10) || '-' }}
                 </div>
               </NDescriptions-item>
@@ -313,7 +313,7 @@ const formatAbs = (value: number) => {
             <NGi>
               <NDescriptions-item label="到期日期">
                 <div class="flex items-center">
-                  <NIcon><CalendarOutline /></NIcon>
+                  <NIcon aria-hidden="true"><CalendarOutline /></NIcon>
                   {{ contractData.endDate?.substring(0, 10) || '-' }}
                   <NTag
                     v-if="daysLeft !== null"

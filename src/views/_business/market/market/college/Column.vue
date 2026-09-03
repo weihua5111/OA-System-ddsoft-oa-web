@@ -19,7 +19,7 @@
           style="width: 280px"
         >
           <template #prefix>
-            <n-icon><search-icon /></n-icon>
+            <n-icon aria-hidden="true"><search-icon /></n-icon>
           </template>
         </n-input>
         <n-select
@@ -63,7 +63,7 @@
                   <span>{{ item.teacherName || '未知讲师' }}</span>
                 </div>
                 <div class="subscribe-count">
-                  <n-icon><people-icon /></n-icon>
+                  <n-icon aria-hidden="true"><people-icon /></n-icon>
                   <span>{{ item.studentCount || 0 }} 订阅</span>
                 </div>
               </div>

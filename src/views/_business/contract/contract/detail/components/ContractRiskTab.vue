@@ -536,7 +536,7 @@ function getRiskTagStyle(level: RiskLevel): Record<string, string> {
             <div class="stat-value">{{ stats.totalRisks }}</div>
           </div>
           <div class="stat-icon">
-            <NIcon :component="AlertCircleOutline" :size="28" />
+            <NIcon :component="AlertCircleOutline" :size="28" aria-hidden="true" />
           </div>
         </NCard>
       </NGi>
@@ -548,7 +548,7 @@ function getRiskTagStyle(level: RiskLevel): Record<string, string> {
             <div class="stat-value danger">{{ stats.extremeRisks }}</div>
           </div>
           <div class="stat-icon">
-            <NIcon :component="WarningOutline" :size="28" />
+            <NIcon :component="WarningOutline" :size="28" aria-hidden="true" />
           </div>
         </NCard>
       </NGi>
@@ -560,7 +560,7 @@ function getRiskTagStyle(level: RiskLevel): Record<string, string> {
             <div class="stat-value warning">{{ stats.highRisks }}</div>
           </div>
           <div class="stat-icon">
-            <NIcon :component="AlertCircleOutline" :size="28" />
+            <NIcon :component="AlertCircleOutline" :size="28" aria-hidden="true" />
           </div>
         </NCard>
       </NGi>
@@ -572,7 +572,7 @@ function getRiskTagStyle(level: RiskLevel): Record<string, string> {
             <div class="stat-value info">{{ stats.mediumRisks }}</div>
           </div>
           <div class="stat-icon">
-            <NIcon :component="TimeOutline" :size="28" />
+            <NIcon :component="TimeOutline" :size="28" aria-hidden="true" />
           </div>
         </NCard>
       </NGi>
@@ -584,7 +584,7 @@ function getRiskTagStyle(level: RiskLevel): Record<string, string> {
             <div class="stat-value warning">{{ handlingCount }}</div>
           </div>
           <div class="stat-icon">
-            <NIcon :component="TrendingUpOutline" :size="28" />
+            <NIcon :component="TrendingUpOutline" :size="28" aria-hidden="true" />
           </div>
         </NCard>
       </NGi>
@@ -597,7 +597,7 @@ function getRiskTagStyle(level: RiskLevel): Record<string, string> {
             <div class="stat-sub">{{ resolveRateDisplay }}解决率</div>
           </div>
           <div class="stat-icon">
-            <NIcon :component="CheckmarkCircleOutline" :size="28" />
+            <NIcon :component="CheckmarkCircleOutline" :size="28" aria-hidden="true" />
           </div>
         </NCard>
       </NGi>
@@ -611,13 +611,13 @@ function getRiskTagStyle(level: RiskLevel): Record<string, string> {
       <div class="action-right">
         <NButton size="small" @click="handleRefresh">
           <template #icon>
-            <NIcon :component="RefreshOutline" />
+            <NIcon :component="RefreshOutline" aria-hidden="true" />
           </template>
           刷新
         </NButton>
         <NButton v-if="canAdd" size="small" type="primary" @click="openAddDrawer">
           <template #icon>
-            <NIcon :component="AddOutline" />
+            <NIcon :component="AddOutline" aria-hidden="true" />
           </template>
           添加风险
         </NButton>

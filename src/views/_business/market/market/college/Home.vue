@@ -17,7 +17,7 @@
             <n-button text type="primary" @click="$router.push('/college/my-learning')">
               查看详情
               <template #icon>
-                <n-icon><chevron-forward /></n-icon>
+                <n-icon aria-hidden="true"><chevron-forward /></n-icon>
               </template>
             </n-button>
           </div>
@@ -76,7 +76,7 @@
           <n-button text type="primary" @click="$router.push(`/college/${activeCategory}`)">
             查看更多
             <template #icon>
-              <n-icon><chevron-forward /></n-icon>
+              <n-icon aria-hidden="true"><chevron-forward /></n-icon>
             </template>
           </n-button>
         </div>
@@ -97,7 +97,7 @@
           <n-button text type="primary" @click="$router.push('/college/my-courses')">
             查看全部
             <template #icon>
-              <n-icon><chevron-forward /></n-icon>
+              <n-icon aria-hidden="true"><chevron-forward /></n-icon>
             </template>
           </n-button>
         </div>

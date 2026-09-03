@@ -203,7 +203,7 @@ onMounted(() => {
     <template #header-actions>
       <NButton quaternary circle size="tiny" @click="goToNoticeCenter">
         <template #icon>
-          <NIcon :component="EllipsisVerticalOutline" />
+          <NIcon :component="EllipsisVerticalOutline" aria-hidden="true" />
         </template>
       </NButton>
     </template>
@@ -259,9 +259,9 @@ onMounted(() => {
                role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="notice-icon">
                   <NBadge v-if="notice.readStatus === 0" dot color="#ff4d4f">
-                    <Icon icon="ion:-notification-outline" />
+                    <Icon icon="ion:-notification-outline" aria-hidden="true" />
                   </NBadge>
-                  <Icon icon="ion:-notification-outline" />
+                  <Icon icon="ion:-notification-outline" aria-hidden="true" />
                 </div>
                 
                 <div class="notice-body">
@@ -272,7 +272,7 @@ onMounted(() => {
                       type="error"
                     >
                       <template #icon>
-                        <NIcon :component="PinOutline" :size="12" />
+                        <NIcon :component="PinOutline" :size="12" aria-hidden="true" />
                       </template>
                       置顶
                     </NTag>
@@ -290,11 +290,11 @@ onMounted(() => {
                       {{ notice.publisher }}
                     </span>
                     <span class="notice-time">
-                      <NIcon><TimeOutline /></NIcon>
+                      <NIcon aria-hidden="true"><TimeOutline /></NIcon>
                       {{ formatDate(notice.publishTime) }}
                     </span>
                     <span class="notice-views">
-                      <NIcon><EyeOutline /></NIcon>
+                      <NIcon aria-hidden="true"><EyeOutline /></NIcon>
                     </span>
                   </div>
                 </div>
@@ -306,7 +306,7 @@ onMounted(() => {
               <NButton type="primary" text @click="goToNoticeCenter">
                 查看全部
                 <template #icon>
-                  <NIcon :component="ChevronRightOutline" />
+                  <NIcon :component="ChevronRightOutline" aria-hidden="true" />
                 </template>
               </NButton>
             </div>

@@ -12,7 +12,7 @@
             alt="avatar"
           />
           <div class="avatar-placeholder" v-else>
-            <n-icon size="20"><PersonIcon /></n-icon>
+            <n-icon size="20" aria-hidden="true"><PersonIcon /></n-icon>
           </div>
         </div>
         <div class="author-info">
@@ -91,7 +91,7 @@
           <div class="follow-avatar">
             <img v-if="item.photo" :src="buildImgUrl(item.photo)" alt="avatar" />
             <div class="avatar-placeholder" v-else>
-              <n-icon size="14"><PersonIcon /></n-icon>
+              <n-icon size="14" aria-hidden="true"><PersonIcon /></n-icon>
             </div>
           </div>
           <div class="follow-info">

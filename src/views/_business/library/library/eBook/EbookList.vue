@@ -7,7 +7,7 @@
       <div class="header-right">
         <n-button type="primary" size="small" @click="handleAdd">
           <template #icon>
-            <n-icon><NIcon><AddOutline /></NIcon></n-icon>
+            <n-icon aria-hidden="true"><NIcon aria-hidden="true"><AddOutline /></NIcon></n-icon>
           </template>
           新建电子书
         </n-button>
@@ -33,13 +33,13 @@
                 class="cover-image"
               />
               <div v-else class="cover-placeholder">
-                <n-icon size="48" color="#ccc">
-                  <NIcon><BookOutline /></NIcon>
+                <n-icon size="48" color="#ccc" aria-hidden="true">
+                  <NIcon aria-hidden="true"><BookOutline /></NIcon>
                 </n-icon>
               </div>
               <div class="cover-overlay">
-                <n-icon size="32" color="#fff">
-                  <NIcon><EyeOutline /></NIcon>
+                <n-icon size="32" color="#fff" aria-hidden="true">
+                  <NIcon aria-hidden="true"><EyeOutline /></NIcon>
                 </n-icon>
               </div>
             </div>
@@ -51,7 +51,7 @@
                 <span class="class-tag" v-if="item.className">{{ item.className }}</span>
               </div>
               <div class="book-stats">
-                <span><n-icon size="14"><NIcon><EyeOutline /></NIcon></n-icon> {{ item.readCount || 0 }}</span>
+                <span><n-icon size="14" aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></n-icon> {{ item.readCount || 0 }}</span>
               </div>
             </div>
           </div>
@@ -59,13 +59,13 @@
             <div class="card-actions">
               <n-button text size="small" @click.stop="handlePreview(item)">
                 <template #icon>
-                  <n-icon><NIcon><EyeOutline /></NIcon></n-icon>
+                  <n-icon aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></n-icon>
                 </template>
                 查看
               </n-button>
               <n-button text size="small" type="primary" @click.stop="handleEdit(item)">
                 <template #icon>
-                  <n-icon><NIcon><CreateOutline /></NIcon></n-icon>
+                  <n-icon aria-hidden="true"><NIcon aria-hidden="true"><CreateOutline /></NIcon></n-icon>
                 </template>
                 编辑
               </n-button>
@@ -73,7 +73,7 @@
                 <template #trigger>
                   <n-button text size="small" type="error">
                     <template #icon>
-                      <n-icon><NIcon><TrashOutline /></NIcon></n-icon>
+                      <n-icon aria-hidden="true"><NIcon aria-hidden="true"><TrashOutline /></NIcon></n-icon>
                     </template>
                     删除
                   </n-button>

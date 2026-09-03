@@ -93,7 +93,7 @@ function selectComponent(component: GridComponentOption) {
   <div class="template-library">
     <!-- 标题 -->
     <div class="library-header">
-      <NIcon :component="GridOutline" :size="18" />
+      <NIcon :component="GridOutline" :size="18" aria-hidden="true" />
       <span>组件库</span>
     </div>
     
@@ -106,7 +106,7 @@ function selectComponent(component: GridComponentOption) {
         size="small"
       >
         <template #prefix>
-          <NIcon><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" width="14" height="14"><path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd" /></svg></NIcon>
+          <NIcon aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" width="14" height="14"><path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd" /></svg></NIcon>
         </template>
       </NInput>
     </div>

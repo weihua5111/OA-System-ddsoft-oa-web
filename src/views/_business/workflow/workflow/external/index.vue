@@ -278,7 +278,7 @@ onMounted(() => {
           <div class="filter-actions">
             <NButton size="small" quaternary @click="handleReset">
               <template #icon>
-                <NIcon><ReloadOutline /></NIcon>
+                <NIcon aria-hidden="true"><ReloadOutline /></NIcon>
               </template>
               重置
             </NButton>
@@ -294,7 +294,7 @@ onMounted(() => {
               <template #trigger>
                 <NButton type="primary" size="small">
                   <template #icon>
-                    <NIcon><SearchOutline /></NIcon>
+                    <NIcon aria-hidden="true"><SearchOutline /></NIcon>
                   </template>
                   搜索
                 </NButton>
@@ -332,7 +332,7 @@ onMounted(() => {
                     @click="viewMode = 'list'"
                   >
                     <template #icon>
-                      <NIcon><ListOutline /></NIcon>
+                      <NIcon aria-hidden="true"><ListOutline /></NIcon>
                     </template>
                   </NButton>
                 </template>
@@ -347,7 +347,7 @@ onMounted(() => {
                     @click="viewMode = 'grid'"
                   >
                     <template #icon>
-                      <NIcon><GridOutline /></NIcon>
+                      <NIcon aria-hidden="true"><GridOutline /></NIcon>
                     </template>
                   </NButton>
                 </template>
@@ -410,7 +410,7 @@ onMounted(() => {
                   <div class="flow-actions">
                     <NButton text type="primary" size="small" @click.stop="handleStartFlow(flow)">
                       <template #icon>
-                        <NIcon><AddOutline /></NIcon>
+                        <NIcon aria-hidden="true"><AddOutline /></NIcon>
                       </template>
                       发起
                     </NButton>

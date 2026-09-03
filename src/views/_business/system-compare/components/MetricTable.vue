@@ -363,19 +363,19 @@ function getRowProps(row: Record<string, any>, index: number) {
           <div class="legend">
             <NTag type="success" size="small">
               <template #icon>
-                <NIcon><CheckmarkCircleOutline /></NIcon>
+                <NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon>
               </template>
               正常
             </NTag>
             <NTag type="warning" size="small">
               <template #icon>
-                <NIcon><AlertCircleOutline /></NIcon>
+                <NIcon aria-hidden="true"><AlertCircleOutline /></NIcon>
               </template>
               警告
             </NTag>
             <NTag type="error" size="small">
               <template #icon>
-                <NIcon><CloseCircleOutline /></NIcon>
+                <NIcon aria-hidden="true"><CloseCircleOutline /></NIcon>
               </template>
               危险
             </NTag>

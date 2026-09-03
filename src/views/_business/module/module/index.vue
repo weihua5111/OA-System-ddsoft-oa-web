@@ -20,7 +20,7 @@
             :class="['nav-item', { active: activeNav === item.key }]"
             @click="handleNavChange(item.key)"
            role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <n-icon size="20"><component :is="item.icon" /></n-icon>
+            <n-icon size="20" aria-hidden="true"><component :is="item.icon" /></n-icon>
             <span>{{ item.label }}</span>
             <n-badge :value="item.count" :max="99" v-if="item.count > 0" />
           </div>
@@ -28,7 +28,7 @@
 
         <!-- 设置入口 -->
         <div class="settings-link">
-          <n-icon><settings-icon /></n-icon>
+          <n-icon aria-hidden="true"><settings-icon /></n-icon>
           <span>系统设置</span>
         </div>
       </n-card>
@@ -41,7 +41,7 @@
         <n-gi>
           <n-card class="stat-card" hoverable>
             <div class="stat-content">
-              <n-icon size="32" color="#18a058"><school-icon /></n-icon>
+              <n-icon size="32" color="#18a058" aria-hidden="true"><school-icon /></n-icon>
               <div class="stat-info">
                 <div class="stat-value">{{ stats.collegeCount }}</div>
                 <div class="stat-label">学院总数</div>
@@ -52,7 +52,7 @@
         <n-gi>
           <n-card class="stat-card" hoverable>
             <div class="stat-content">
-              <n-icon size="32" color="#2080f0"><chatbox-icon /></n-icon>
+              <n-icon size="32" color="#2080f0" aria-hidden="true"><chatbox-icon /></n-icon>
               <div class="stat-info">
                 <div class="stat-value">{{ stats.answerCount }}</div>
                 <div class="stat-label">问答总数</div>
@@ -63,7 +63,7 @@
         <n-gi>
           <n-card class="stat-card" hoverable>
             <div class="stat-content">
-              <n-icon size="32" color="#f0a020"><book-icon /></n-icon>
+              <n-icon size="32" color="#f0a020" aria-hidden="true"><book-icon /></n-icon>
               <div class="stat-info">
                 <div class="stat-value">{{ stats.wikiCount }}</div>
                 <div class="stat-label">百科词条</div>
@@ -74,7 +74,7 @@
         <n-gi>
           <n-card class="stat-card" hoverable>
             <div class="stat-content">
-              <n-icon size="32" color="#d03050"><people-icon /></n-icon>
+              <n-icon size="32" color="#d03050" aria-hidden="true"><people-icon /></n-icon>
               <div class="stat-info">
                 <div class="stat-value">{{ stats.forumCount }}</div>
                 <div class="stat-label">论坛帖子</div>

@@ -197,7 +197,7 @@ async function handleCleanOperLog() {
               @click="handleCleanOperLog"
             >
               <template #icon>
-                <n-icon><i class="i-material-symbols-warning-outline-rounded" /></n-icon>
+                <n-icon aria-hidden="true"><i class="i-material-symbols-warning-outline-rounded" /></n-icon>
               </template>
               清空
             </NButton>

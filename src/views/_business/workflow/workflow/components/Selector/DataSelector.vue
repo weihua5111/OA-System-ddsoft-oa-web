@@ -514,7 +514,7 @@ watch(() => props.visible, (v) => {
            role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <Icon
               :icon="MODULE_REGISTRY[mod.moduleCode]?.icon || 'mdi:database'"
-              class="module-icon"
+              class="module-icon" aria-hidden="true"
             />
             <span class="module-name">{{ mod.moduleName }}</span>
           </div>

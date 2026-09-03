@@ -10,8 +10,8 @@
           @click="emit('showFlowModal')"
         >
           <template #suffix>
-            <n-icon style="cursor: pointer" @click.stop="emit('showFlowModal')">
-              <Icon icon="ion:-add-circle" />
+            <n-icon style="cursor: pointer" @click.stop="emit('showFlowModal')" aria-hidden="true">
+              <Icon icon="ion:-add-circle" aria-hidden="true" />
             </n-icon>
           </template>
         </n-input>
@@ -23,8 +23,8 @@
     <n-form-item label="传值组件配置">
       <n-popover trigger="hover" placement="bottom-start">
         <template #trigger>
-          <n-icon :style="{ fontSize: '15px', color: '#18a058' }">
-            <Icon icon="ion:-help-circle" />
+          <n-icon :style="{ fontSize: '15px', color: '#18a058' }" aria-hidden="true">
+            <Icon icon="ion:-help-circle" aria-hidden="true" />
           </n-icon>
         </template>
         <n-space vertical>
@@ -68,15 +68,15 @@
         <n-icon
           style="font-size: 18px; cursor: pointer; color: #18a058"
           @click="copyFilter"
-        >
-          <Icon icon="ion:-add-circle" />
+         aria-hidden="true">
+          <Icon icon="ion:-add-circle" aria-hidden="true" />
         </n-icon>
         <n-icon
-          v-if="localConfig.valFilters.length > 1"
+          v-if="localConfig.valFilters.length  aria-hidden="true"> 1"
           style="font-size: 18px; cursor: pointer; color: #d03050"
           @click="removeFilter(index)"
         >
-          <Icon icon="ion:-remove-circle" />
+          <Icon icon="ion:-remove-circle" aria-hidden="true" />
         </n-icon>
       </n-space>
     </n-form-item>

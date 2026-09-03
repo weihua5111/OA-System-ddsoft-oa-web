@@ -130,14 +130,14 @@ onMounted(() => {
               <NSpace>
                 <NButton v-if="isEditing" type="primary" @click="handleSave">
                   <template #icon>
-                    <NIcon :component="SaveOutline" />
+                    <NIcon :component="SaveOutline" aria-hidden="true" />
                   </template>
                   保存
                 </NButton>
                 <NButton v-if="isEditing" @click="handleCancel">取消</NButton>
                 <NButton v-else type="primary" @click="handleEdit">
                   <template #icon>
-                    <NIcon :component="PersonOutline" />
+                    <NIcon :component="PersonOutline" aria-hidden="true" />
                   </template>
                   编辑资料
                 </NButton>
@@ -201,7 +201,7 @@ onMounted(() => {
       <div class="security-section">
         <div class="security-item">
           <div class="security-info">
-            <NIcon :component="LockClosedOutline" :size="24" />
+            <NIcon :component="LockClosedOutline" :size="24" aria-hidden="true" />
             <div class="security-text">
               <div class="security-title">登录密码</div>
               <div class="security-desc">定期更换密码可以保护账户安全</div>
@@ -214,7 +214,7 @@ onMounted(() => {
         
         <div class="security-item">
           <div class="security-info">
-            <NIcon :component="PhoneLandscapeOutline" :size="24" />
+            <NIcon :component="PhoneLandscapeOutline" :size="24" aria-hidden="true" />
             <div class="security-text">
               <div class="security-title">手机绑定</div>
               <div class="security-desc">已绑定手机: {{ userInfo.phone }}</div>
@@ -227,7 +227,7 @@ onMounted(() => {
         
         <div class="security-item">
           <div class="security-info">
-            <NIcon :component="MailOutline" :size="24" />
+            <NIcon :component="MailOutline" :size="24" aria-hidden="true" />
             <div class="security-text">
               <div class="security-title">邮箱绑定</div>
               <div class="security-desc">已绑定邮箱: {{ userInfo.email }}</div>

@@ -15,7 +15,7 @@
           @keyup.enter="handleSearch"
         >
           <template #prefix>
-            <n-icon><NIcon><SearchOutline /></NIcon></n-icon>
+            <n-icon aria-hidden="true"><NIcon aria-hidden="true"><SearchOutline /></NIcon></n-icon>
           </template>
         </n-input>
         <n-button type="primary" size="large" @click="handleSearch">搜索</n-button>
@@ -48,7 +48,7 @@
               :class="['category-item', { active: activeCategory === item.id }]"
               @click="handleCategoryChange(item.id)"
              role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <n-icon size="18" :color="activeCategory === item.id ? '#667eea' : '#666'">
+              <n-icon size="18" :color="activeCategory === item.id ? '#667eea' : '#666'" aria-hidden="true">
                 <component :is="getCategoryIcon(item.icon)" />
               </n-icon>
               <span class="category-name">{{ item.name }}</span>
@@ -60,7 +60,7 @@
         <!-- 贡献入口 -->
         <n-card class="sidebar-card contribute-card" :bordered="false">
           <div class="contribute-content">
-            <n-icon size="48" color="#667eea"><NIcon><CreateOutline /></NIcon></n-icon>
+            <n-icon size="48" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><CreateOutline /></NIcon></n-icon>
             <h4>编辑词条</h4>
             <p>完善内容，共享知识</p>
             <n-button type="primary" block @click="goToCreate">开始编辑</n-button>
@@ -78,7 +78,7 @@
               <n-button text type="primary" @click="handleCategoryChange('all')">
                 查看全部
                 <template #icon>
-                  <n-icon><NIcon><ChevronForwardOutline /></NIcon></n-icon>
+                  <n-icon aria-hidden="true"><NIcon aria-hidden="true"><ChevronForwardOutline /></NIcon></n-icon>
                 </template>
               </n-button>
             </div>
@@ -142,7 +142,7 @@
               <div class="rank-content">
                 <span class="rank-title">{{ item.entryTitle }}</span>
                 <span class="rank-count">
-                  <n-icon size="12"><NIcon><EyeOutline /></NIcon></n-icon>
+                  <n-icon size="12" aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></n-icon>
                   {{ item.readCount || 0 }}
                 </span>
               </div>

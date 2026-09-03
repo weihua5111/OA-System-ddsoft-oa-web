@@ -46,7 +46,7 @@
           />
           <n-button type="primary" @click="handleSearch">
             <template #icon>
-              <n-icon><NIcon><SearchOutline /></NIcon></n-icon>
+              <n-icon aria-hidden="true"><NIcon aria-hidden="true"><SearchOutline /></NIcon></n-icon>
             </template>
             搜索
           </n-button>
@@ -74,7 +74,7 @@
             <template #header>
               <div class="list-header">
                 <span class="list-title">
-                  <n-icon size="20" color="#667eea"><NIcon><DocumentTextOutline /></NIcon></n-icon>
+                  <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><DocumentTextOutline /></NIcon></n-icon>
                   招标信息
                 </span>
                 <span class="list-count">共 {{ totalCount }} 条</span>
@@ -97,8 +97,8 @@
                       {{ getStatusText(item.status) }}
                     </n-tag>
                     <n-button text @click.stop="handleFavorite(item)" class="favorite-btn">
-                      <n-icon size="20" :color="item.favorited ? '#667eea' : '#999'">
-                        <NIcon><HeartOutline /></NIcon>
+                      <n-icon size="20" :color="item.favorited ? '#667eea' : '#999'" aria-hidden="true">
+                        <NIcon aria-hidden="true"><HeartOutline /></NIcon>
                       </n-icon>
                     </n-button>
                   </div>
@@ -108,21 +108,21 @@
 
                   <div class="card-info">
                     <div class="info-row">
-                      <n-icon size="14" color="#999"><NIcon><LocationOutline /></NIcon></n-icon>
+                      <n-icon size="14" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><LocationOutline /></NIcon></n-icon>
                       <span>{{ item.region || '全国' }}</span>
                     </div>
                     <div class="info-row">
-                      <n-icon size="14" color="#999"><NIcon><BusinessOutline /></NIcon></n-icon>
+                      <n-icon size="14" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><BusinessOutline /></NIcon></n-icon>
                       <span>{{ item.industry || '-' }}</span>
                     </div>
                     <div class="info-row">
-                      <n-icon size="14" color="#999"><NIcon><CashOutline /></NIcon></n-icon>
+                      <n-icon size="14" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><CashOutline /></NIcon></n-icon>
                       <span class="budget">
                         {{ item.budgetAmount ? `¥${formatMoney(item.budgetAmount)}` : '面议' }}
                       </span>
                     </div>
                     <div class="info-row deadline">
-                      <n-icon size="14" color="#999"><NIcon><CalendarOutline /></NIcon></n-icon>
+                      <n-icon size="14" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><CalendarOutline /></NIcon></n-icon>
                       <span>截止: {{ item.deadline || '长期' }}</span>
                     </div>
                   </div>
@@ -174,7 +174,7 @@
           <n-card class="stat-card" :bordered="false">
             <template #header>
               <div class="card-header">
-                <n-icon size="20" color="#667eea"><NIcon><BarChartOutline /></NIcon></n-icon>
+                <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><BarChartOutline /></NIcon></n-icon>
                 <span>招标统计</span>
               </div>
             </template>
@@ -202,7 +202,7 @@
           <n-card class="favorite-card" :bordered="false">
             <template #header>
               <div class="card-header">
-                <n-icon size="20" color="#667eea"><NIcon><HeartOutline /></NIcon></n-icon>
+                <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><HeartOutline /></NIcon></n-icon>
                 <span>我的收藏</span>
               </div>
             </template>
@@ -226,26 +226,26 @@
           <n-card class="quick-card" :bordered="false">
             <template #header>
               <div class="card-header">
-                <n-icon size="20" color="#667eea"><NIcon><RocketOutline /></NIcon></n-icon>
+                <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><RocketOutline /></NIcon></n-icon>
                 <span>快速入口</span>
               </div>
             </template>
             <div class="quick-actions">
               <n-button type="primary" block @click="goToPublish">
                 <template #icon>
-                  <n-icon><NIcon><AddOutline /></NIcon></n-icon>
+                  <n-icon aria-hidden="true"><NIcon aria-hidden="true"><AddOutline /></NIcon></n-icon>
                 </template>
                 发布招标
               </n-button>
               <n-button block @click="goToMyTenders">
                 <template #icon>
-                  <n-icon><NIcon><DocumentTextOutline /></NIcon></n-icon>
+                  <n-icon aria-hidden="true"><NIcon aria-hidden="true"><DocumentTextOutline /></NIcon></n-icon>
                 </template>
                 我的招标
               </n-button>
               <n-button block @click="goToMyFavorites">
                 <template #icon>
-                  <n-icon><NIcon><HeartOutline /></NIcon></n-icon>
+                  <n-icon aria-hidden="true"><NIcon aria-hidden="true"><HeartOutline /></NIcon></n-icon>
                 </template>
                 收藏管理
               </n-button>
@@ -256,13 +256,13 @@
           <n-card class="notice-card" :bordered="false">
             <template #header>
               <div class="card-header">
-                <n-icon size="20" color="#667eea"><Icon icon="ion:-notifications-outline" /></n-icon>
+                <n-icon size="20" color="#667eea" aria-hidden="true"><Icon icon="ion:-notifications-outline" aria-hidden="true" /></n-icon>
                 <span>最新公告</span>
               </div>
             </template>
             <div class="notice-list">
               <div v-for="item in noticeList" :key="item.id" class="notice-item">
-                <n-icon size="14" color="#667eea"><Icon icon="ion:-megaphone-outline" /></n-icon>
+                <n-icon size="14" color="#667eea" aria-hidden="true"><Icon icon="ion:-megaphone-outline" aria-hidden="true" /></n-icon>
                 <span class="notice-title">{{ item.title }}</span>
               </div>
             </div>
@@ -274,7 +274,7 @@
     <!-- 发布按钮 -->
     <n-button type="primary" class="publish-fab" circle @click="goToPublish">
       <template #icon>
-        <n-icon size="24"><NIcon><AddOutline /></NIcon></n-icon>
+        <n-icon size="24" aria-hidden="true"><NIcon aria-hidden="true"><AddOutline /></NIcon></n-icon>
       </template>
     </n-button>
   </div>

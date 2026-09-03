@@ -187,7 +187,7 @@ const userSelectorRef = ref<InstanceType<typeof UserSelector> | null>(null);
               @click="handleOpenUserSelector"
             >
               <template #icon>
-                <n-icon><i class="i-material-symbols-person-add-outline" /></n-icon>
+                <n-icon aria-hidden="true"><i class="i-material-symbols-person-add-outline" /></n-icon>
               </template>
               添加用户
             </NButton>

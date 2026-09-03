@@ -31,7 +31,7 @@
             />
             <n-button type="primary" @click="handleSearch">
               <template #icon>
-                <n-icon><NIcon><SearchOutline /></NIcon></n-icon>
+                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><SearchOutline /></NIcon></n-icon>
               </template>
               搜索
             </n-button>
@@ -50,7 +50,7 @@
             :class="['sort-tab', { active: sortBy === sort.value }]"
             @click="handleSortChange(sort.value)"
            role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <n-icon size="16">
+            <n-icon size="16" aria-hidden="true">
               <component :is="sort.icon" />
             </n-icon>
             {{ sort.label }}

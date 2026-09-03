@@ -447,19 +447,19 @@ function handleRefresh() {
     <!-- 顶部标题栏 -->
     <div class="page-header">
       <div class="page-title">
-        <NIcon :component="TimeOutline" size="20" style="color: #1890ff;" />
+        <NIcon :component="TimeOutline" size="20" style="color: #1890ff;" aria-hidden="true" />
         <span>项目工时管理</span>
       </div>
       <NSpace size="small">
         <NButton size="small" quaternary @click="handleRefresh">
           <template #icon>
-            <NIcon :component="RefreshOutline" />
+            <NIcon :component="RefreshOutline" aria-hidden="true" />
           </template>
           刷新
         </NButton>
         <NButton size="small" quaternary @click="handleExport">
           <template #icon>
-            <NIcon :component="DownloadOutline" />
+            <NIcon :component="DownloadOutline" aria-hidden="true" />
           </template>
           导出
         </NButton>
@@ -474,7 +474,7 @@ function handleRefresh() {
         class="stat-card"
       >
         <div class="stat-card-icon" :style="{ background: card.color + '15', color: card.color }">
-          <NIcon :component="card.icon" size="22" />
+          <NIcon :component="card.icon" size="22" aria-hidden="true" />
         </div>
         <div class="stat-card-content">
           <div class="stat-card-label">{{ card.label }}</div>
@@ -491,7 +491,7 @@ function handleRefresh() {
       <template #header>
         <div class="card-header">
           <div class="card-title-wrap">
-            <NIcon :component="TrophyOutline" size="16" style="color: #faad14;" />
+            <NIcon :component="TrophyOutline" size="16" style="color: #faad14;" aria-hidden="true" />
             <span class="card-title">工时排行榜</span>
           </div>
           <NTag type="info" size="small">共 {{ workhourStats.length }} 人</NTag>
@@ -514,7 +514,7 @@ function handleRefresh() {
           <template #header>
             <div class="card-header">
               <div class="card-title-wrap">
-                <NIcon :component="PieChartOutline" size="16" style="color: #1890ff;" />
+                <NIcon :component="PieChartOutline" size="16" style="color: #1890ff;" aria-hidden="true" />
                 <span class="card-title">项目人工工时占比分析</span>
               </div>
             </div>
@@ -555,7 +555,7 @@ function handleRefresh() {
           <template #header>
             <div class="card-header">
               <div class="card-title-wrap">
-                <NIcon :component="PersonOutline" size="16" style="color: #52c41a;" />
+                <NIcon :component="PersonOutline" size="16" style="color: #52c41a;" aria-hidden="true" />
                 <span class="card-title">项目各级别工时占比分析</span>
               </div>
             </div>

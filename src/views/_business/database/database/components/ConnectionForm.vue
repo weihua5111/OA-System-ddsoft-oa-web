@@ -331,7 +331,7 @@ defineExpose({
       <div class="left-actions">
         <NButton size="small" @click="resetToDefault" :disabled="!modelValue.type">
           <template #icon>
-            <n-icon><i class="i-material-symbols-restart-alt" /></n-icon>
+            <n-icon aria-hidden="true"><i class="i-material-symbols-restart-alt" /></n-icon>
           </template>
           恢复默认配置
         </NButton>
@@ -339,7 +339,7 @@ defineExpose({
       <div class="right-actions">
         <NButton :loading="testing" :disabled="!modelValue.type || !modelValue.host || !modelValue.port || !modelValue.database || !modelValue.username" @click="handleTestConnection">
           <template #icon>
-            <n-icon><i class="i-material-symbols-wifi-find" /></n-icon>
+            <n-icon aria-hidden="true"><i class="i-material-symbols-wifi-find" /></n-icon>
           </template>
           测试连接
         </NButton>

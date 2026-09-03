@@ -198,7 +198,7 @@ defineExpose({
             @click="submitComment"
           >
             <template #icon>
-              <NIcon :component="SendOutline" />
+              <NIcon :component="SendOutline" aria-hidden="true" />
             </template>
             发布
           </NButton>
@@ -226,7 +226,7 @@ defineExpose({
           @click="submitReply"
         >
           <template #icon>
-            <NIcon :component="SendOutline" />
+            <NIcon :component="SendOutline" aria-hidden="true" />
           </template>
           回复
         </NButton>
@@ -266,7 +266,7 @@ defineExpose({
                   @click="handleLike(comment)"
                 >
                   <template #icon>
-                    <NIcon :component="comment.isLiked ? Heart : HeartOutline" />
+                    <NIcon :component="comment.isLiked ? Heart : HeartOutline" aria-hidden="true" />
                   </template>
                   {{ comment.likeCount || 0 }}
                 </NButton>
@@ -276,7 +276,7 @@ defineExpose({
                   @click="showReplyInput(comment)"
                 >
                   <template #icon>
-                    <NIcon :component="ChatboxEllipsesOutline" />
+                    <NIcon :component="ChatboxEllipsesOutline" aria-hidden="true" />
                   </template>
                   回复
                 </NButton>
@@ -311,7 +311,7 @@ defineExpose({
                     @click="handleLike(reply)"
                   >
                     <template #icon>
-                      <NIcon :component="reply.isLiked ? Heart : HeartOutline" />
+                      <NIcon :component="reply.isLiked ? Heart : HeartOutline" aria-hidden="true" />
                     </template>
                     {{ reply.likeCount || 0 }}
                   </NButton>
@@ -321,7 +321,7 @@ defineExpose({
                     @click="showReplyInput(comment)"
                   >
                     <template #icon>
-                      <NIcon :component="ChatboxEllipsesOutline" />
+                      <NIcon :component="ChatboxEllipsesOutline" aria-hidden="true" />
                     </template>
                     回复
                   </NButton>

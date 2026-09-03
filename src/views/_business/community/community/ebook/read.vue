@@ -104,7 +104,7 @@ onMounted(async () => {
     <!-- 顶部工具栏 -->
     <div class="toolbar">
       <n-button text @click="goBack">
-        <template #icon><NIcon><i class="i-icon-park-outline-left" /></NIcon></template>
+        <template #icon><NIcon aria-hidden="true"><i class="i-icon-park-outline-left" /></NIcon></template>
         返回
       </n-button>
       <div class="toolbar-title">
@@ -115,11 +115,11 @@ onMounted(async () => {
       </div>
       <n-space>
         <n-button v-if="!isInShelf" @click="handleAddToShelf">
-          <template #icon><NIcon><i class="i-icon-park-outline-bookshelf" /></NIcon></template>
+          <template #icon><NIcon aria-hidden="true"><i class="i-icon-park-outline-bookshelf" /></NIcon></template>
           加入书架
         </n-button>
         <n-button @click="drawerVisible = true">
-          <template #icon><NIcon><i class="i-icon-park-outline-list-view" /></NIcon></template>
+          <template #icon><NIcon aria-hidden="true"><i class="i-icon-park-outline-list-view" /></NIcon></template>
           目录
         </n-button>
       </n-space>
@@ -133,7 +133,7 @@ onMounted(async () => {
           <div class="chapter-body" v-html="currentChapter.chapterContent"></div>
         </div>
         <div v-else class="empty-content">
-          <NIcon class="empty-icon"><i class="i-icon-park-outline-book-one" /></NIcon>
+          <NIcon class="empty-icon" aria-hidden="true"><i class="i-icon-park-outline-book-one" /></NIcon>
           <p>暂无内容</p>
         </div>
       </n-spin>
@@ -145,7 +145,7 @@ onMounted(async () => {
         :disabled="!currentChapter.prevChapterId"
         @click="goPrevChapter"
       >
-        <template #icon><NIcon><i class="i-icon-park-outline-left" /></NIcon></template>
+        <template #icon><NIcon aria-hidden="true"><i class="i-icon-park-outline-left" /></NIcon></template>
         上一章
       </n-button>
       <span class="chapter-info">
@@ -156,7 +156,7 @@ onMounted(async () => {
         @click="goNextChapter"
       >
         下一章
-        <template #icon><NIcon><i class="i-icon-park-outline-right" /></NIcon></template>
+        <template #icon><NIcon aria-hidden="true"><i class="i-icon-park-outline-right" /></NIcon></template>
       </n-button>
     </div>
 

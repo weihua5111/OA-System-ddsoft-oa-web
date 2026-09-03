@@ -171,11 +171,11 @@ watch(() => props.visible, (v) => {
         <NSpace vertical>
           <NSpace>
             <NButton type="primary" @click="newReport">
-              <template #icon><n-icon><i class="i-material-symbols-add" /></n-icon></template>
+              <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-add" /></n-icon></template>
               新建报表
             </NButton>
             <NButton @click="loadReports">
-              <template #icon><n-icon><i class="i-material-symbols-refresh" /></n-icon></template>
+              <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-refresh" /></n-icon></template>
               刷新
             </NButton>
           </NSpace>
@@ -200,7 +200,7 @@ watch(() => props.visible, (v) => {
             <span>图表：</span>
             <NSelect v-model:value="formData.chartType" :options="chartTypeOptions" style="width: 120px" />
             <NButton type="primary" @click="handlePreview" :loading="previewing">
-              <template #icon><n-icon><i class="i-material-symbols-play-arrow" /></n-icon></template>
+              <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-play-arrow" /></n-icon></template>
               预览
             </NButton>
             <NButton @click="handleSave">保存</NButton>
@@ -227,7 +227,7 @@ watch(() => props.visible, (v) => {
               size="small"
             />
             <div v-if="formData.chartType !== 'table'" class="chart-placeholder">
-              <n-icon size="48"><i class="i-material-symbols-bar-chart" /></n-icon>
+              <n-icon size="48" aria-hidden="true"><i class="i-material-symbols-bar-chart" /></n-icon>
               <p>图表类型：{{ chartTypeOptions.find(o => o.value === formData.chartType)?.label }}</p>
               <p class="hint">（需安装图表库 ECharts 等；当前以表格展示数据）</p>
             </div>

@@ -31,11 +31,11 @@
           @click="handleSelectItem(item)"
          role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="option-selector">
-            <n-icon v-if="isRadioType" :size="20">
+            <n-icon v-if="isRadioType" :size="20" aria-hidden="true">
               <CircleOutline v-if="!isItemSelected(item.id)" />
               <CheckmarkCircle v-else />
             </n-icon>
-            <n-icon v-else :size="20">
+            <n-icon v-else :size="20" aria-hidden="true">
               <SquareOutline v-if="!isItemSelected(item.id)" />
               <Checkbox v-else />
             </n-icon>

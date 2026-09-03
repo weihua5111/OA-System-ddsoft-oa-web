@@ -712,7 +712,7 @@ function handleResize() {
             @click="handleViewModeChange(1)"
           >
             <template #icon>
-              <n-icon :component="BarsOutline" />
+              <n-icon :component="BarsOutline" aria-hidden="true" />
             </template>
             列表模式
           </n-button>
@@ -723,7 +723,7 @@ function handleResize() {
             @click="handleViewModeChange(2)"
           >
             <template #icon>
-              <n-icon :component="GridOutline" />
+              <n-icon :component="GridOutline" aria-hidden="true" />
             </template>
             视图模式
           </n-button>
@@ -734,7 +734,7 @@ function handleResize() {
             @click="handleViewModeChange(3)"
           >
             <template #icon>
-              <n-icon :component="CalendarOutline" />
+              <n-icon :component="CalendarOutline" aria-hidden="true" />
             </template>
             日历视图
           </n-button>
@@ -811,7 +811,7 @@ function handleResize() {
       
       <n-button type="primary" @click="handleCreate">
         <template #icon>
-          <n-icon :component="AddOutline" />
+          <n-icon :component="AddOutline" aria-hidden="true" />
         </template>
         新建会议
       </n-button>
@@ -931,7 +931,7 @@ function handleResize() {
                   @select="(key) => handleAction(key as string, meeting)"
                 >
                   <n-button text size="small">
-                    <n-icon :component="EllipsisHorizontalOutline" />
+                    <n-icon :component="EllipsisHorizontalOutline" aria-hidden="true" />
                   </n-button>
                 </n-dropdown>
               </n-space>
@@ -969,7 +969,7 @@ function handleResize() {
 
               <n-button type="primary" @click="handleCreate">
                 <template #icon>
-                  <n-icon :component="AddOutline" />
+                  <n-icon :component="AddOutline" aria-hidden="true" />
                 </template>
                 新建会议
               </n-button>
@@ -1001,7 +1001,7 @@ function handleResize() {
         <n-space justify="space-between" align="center">
           <span class="card-title">{{ scheduleData.title }}</span>
           <n-button text @click="handleScheduleClose">
-            <n-icon :component="EllipsisHorizontalOutline" />
+            <n-icon :component="EllipsisHorizontalOutline" aria-hidden="true" />
           </n-button>
         </n-space>
       </template>

@@ -289,7 +289,7 @@ defineExpose({
       <NSpace>
         <NButton size="tiny" @click="loadAlertConfig" :loading="configLoading">
           <template #icon>
-            <NIcon><RefreshOutline /></NIcon>
+            <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
           </template>
           刷新配置
         </NButton>
@@ -299,11 +299,11 @@ defineExpose({
         >
           <NButton size="tiny">
             <template #icon>
-              <NIcon><AlertCircleOutline /></NIcon>
+              <NIcon aria-hidden="true"><AlertCircleOutline /></NIcon>
             </template>
             告警操作
             <template #arrow>
-              <NIcon><ChevronDownOutline /></NIcon>
+              <NIcon aria-hidden="true"><ChevronDownOutline /></NIcon>
             </template>
           </NButton>
         </NDropdown>
@@ -408,7 +408,7 @@ defineExpose({
             @click="handleIgnoreAlert"
           >
             <template #icon>
-              <Icon icon="ion:-stop-outline" />
+              <Icon icon="ion:-stop-outline" aria-hidden="true" />
             </template>
             屏蔽告警
           </NButton>
@@ -416,7 +416,7 @@ defineExpose({
             <template #trigger>
               <NButton size="small">
                 <template #icon>
-                  <Icon icon="ion:-reload-outline" />
+                  <Icon icon="ion:-reload-outline" aria-hidden="true" />
                 </template>
                 重置基线
               </NButton>
@@ -429,7 +429,7 @@ defineExpose({
             @click="handleClearAlerts"
           >
             <template #icon>
-              <NIcon><TrashOutline /></NIcon>
+              <NIcon aria-hidden="true"><TrashOutline /></NIcon>
             </template>
             清除告警
           </NButton>
@@ -438,7 +438,7 @@ defineExpose({
             @click="handleViewAlertConfig"
           >
             <template #icon>
-              <NIcon><SettingsOutline /></NIcon>
+              <NIcon aria-hidden="true"><SettingsOutline /></NIcon>
             </template>
             查看配置
           </NButton>

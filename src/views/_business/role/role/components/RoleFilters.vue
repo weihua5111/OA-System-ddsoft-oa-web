@@ -118,13 +118,13 @@ function getDataScopeLabel(value: string | undefined): string {
           <NSpace>
             <NButton type="primary" @click="handleSearch">
               <template #icon>
-                <n-icon><search-outline /></n-icon>
+                <n-icon aria-hidden="true"><search-outline /></n-icon>
               </template>
               搜索
             </NButton>
             <NButton @click="handleReset">
               <template #icon>
-                <n-icon><close-outline /></n-icon>
+                <n-icon aria-hidden="true"><close-outline /></n-icon>
               </template>
               重置
             </NButton>

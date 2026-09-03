@@ -148,7 +148,7 @@ loadDictData();
         <NSpace>
           <NButton v-if="!isEditMode" size="small" @click="toggleEditMode">
             <template #icon>
-              <NIcon :component="SettingsOutline" />
+              <NIcon :component="SettingsOutline" aria-hidden="true" />
             </template>
             编辑配置
           </NButton>
@@ -236,7 +236,7 @@ loadDictData();
           <NButton @click="toggleEditMode">取消</NButton>
           <NButton type="primary" @click="handleSave">
             <template #icon>
-              <NIcon :component="SaveOutline" />
+              <NIcon :component="SaveOutline" aria-hidden="true" />
             </template>
             保存配置
           </NButton>

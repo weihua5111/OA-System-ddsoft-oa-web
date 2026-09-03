@@ -522,7 +522,7 @@ watch(() => props.config, (val) => {
                 <NGridItem>
                   <NSpace>
                     <NButton size="tiny" @click="addCondition(index)">
-                      <template #icon><Icon icon="ion:-plus-outlined" /></template>
+                      <template #icon><Icon icon="ion:-plus-outlined" aria-hidden="true" /></template>
                     </NButton>
                     <NButton
                       size="tiny"
@@ -530,7 +530,7 @@ watch(() => props.config, (val) => {
                       :disabled="item.conditionList.length <= 1"
                       @click="deleteCondition(index, condIndex)"
                     >
-                      <template #icon><NIcon><MinusOutlined /></NIcon></template>
+                      <template #icon><NIcon aria-hidden="true"><MinusOutlined /></NIcon></template>
                     </NButton>
                   </NSpace>
                 </NGridItem>
@@ -562,7 +562,7 @@ watch(() => props.config, (val) => {
                     @click="showConfigModal(index)"
                   >
                     <template #suffix>
-                      <Icon icon="ion:-setting-outlined" />
+                      <Icon icon="ion:-setting-outlined" aria-hidden="true" />
                     </template>
                   </NInput>
                 </NFormItem>
@@ -585,7 +585,7 @@ watch(() => props.config, (val) => {
           <div class="item-actions">
             <NSpace>
               <NButton size="small" @click="addDataOperation">
-                <template #icon><Icon icon="ion:-plus-outlined" /></template>
+                <template #icon><Icon icon="ion:-plus-outlined" aria-hidden="true" /></template>
                 添加数据操作
               </NButton>
               <NButton
@@ -594,7 +594,7 @@ watch(() => props.config, (val) => {
                 :disabled="flowSet.length <= 1"
                 @click="deleteDataOperation(index)"
               >
-                <template #icon><NIcon><MinusOutlined /></NIcon></template>
+                <template #icon><NIcon aria-hidden="true"><MinusOutlined /></NIcon></template>
                 删除
               </NButton>
             </NSpace>

@@ -679,11 +679,11 @@ onMounted(() => {
             <!-- 视图切换 -->
             <NRadioGroup :value="viewMode" size="small" @update:value="handleViewChange">
               <NRadioButton value="list">
-                <NIcon><ListOutline /></NIcon>
+                <NIcon aria-hidden="true"><ListOutline /></NIcon>
                 列表
               </NRadioButton>
               <NRadioButton value="kanban">
-                <NIcon><GridOutline /></NIcon>
+                <NIcon aria-hidden="true"><GridOutline /></NIcon>
                 看板
               </NRadioButton>
             </NRadioGroup>
@@ -715,12 +715,12 @@ onMounted(() => {
               @update:value="handleSearch"
             >
               <template #prefix>
-                <NIcon><ListOutline /></NIcon>
+                <NIcon aria-hidden="true"><ListOutline /></NIcon>
               </template>
             </NInput>
             
             <NButton type="primary" @click="openCreate">
-              <template #icon><NIcon><AddOutline /></NIcon></template>
+              <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
               新建任务
             </NButton>
           </NSpace>
@@ -910,11 +910,11 @@ onMounted(() => {
                     <NIcon
                       :component="CloseOutline"
                       @click="selectedExecutor = null"
-                      style="cursor: pointer; margin-left: 8px"
+                      style="cursor: pointer; margin-left: 8px" aria-hidden="true"
                     />
                   </div>
                   <NButton v-else size="small" @click="openUserSelector('executor')">
-                    <NIcon><PersonOutline /></NIcon>
+                    <NIcon aria-hidden="true"><PersonOutline /></NIcon>
                     选择负责人
                   </NButton>
                 </div>
@@ -931,11 +931,11 @@ onMounted(() => {
                     <NIcon
                       :component="CloseOutline"
                       @click="selectedOperator = null"
-                      style="cursor: pointer; margin-left: 8px"
+                      style="cursor: pointer; margin-left: 8px" aria-hidden="true"
                     />
                   </div>
                   <NButton v-else size="small" @click="openUserSelector('operator')">
-                    <NIcon><PersonOutline /></NIcon>
+                    <NIcon aria-hidden="true"><PersonOutline /></NIcon>
                     选择完成人
                   </NButton>
                 </div>
@@ -951,12 +951,12 @@ onMounted(() => {
                     <span>{{ user.name }}</span>
                     <NIcon
                       :component="CloseOutline"
-                      @click="participantList = participantList.filter(p => p.id !== user.id)"
+                      @click="participantList = participantList.filter(p = aria-hidden="true"> p.id !== user.id)"
                       style="cursor: pointer"
                     />
                   </div>
                   <NButton size="small" @click="openUserSelector('participant')">
-                    <NIcon><AddOutline /></NIcon>
+                    <NIcon aria-hidden="true"><AddOutline /></NIcon>
                     添加参与人
                   </NButton>
                 </div>
@@ -972,12 +972,12 @@ onMounted(() => {
                     <span>{{ user.name }}</span>
                     <NIcon
                       :component="CloseOutline"
-                      @click="copyUserList = copyUserList.filter(c => c.id !== user.id)"
+                      @click="copyUserList = copyUserList.filter(c = aria-hidden="true"> c.id !== user.id)"
                       style="cursor: pointer"
                     />
                   </div>
                   <NButton size="small" @click="openUserSelector('copyUser')">
-                    <NIcon><AddOutline /></NIcon>
+                    <NIcon aria-hidden="true"><AddOutline /></NIcon>
                     添加抄送人
                   </NButton>
                 </div>
@@ -1013,7 +1013,7 @@ onMounted(() => {
                     @keyup.enter="handleTagInputConfirm"
                   />
                   <NButton v-else size="small" text @click="showTagInput">
-                    <NIcon><AddOutline /></NIcon>
+                    <NIcon aria-hidden="true"><AddOutline /></NIcon>
                     新标签
                   </NButton>
                 </div>

@@ -289,7 +289,7 @@ function handleCancel() {
           </NButton>
           <NButton type="primary" :loading="loading" @click="handleSubmit">
             <template #icon>
-              <Icon icon="ion:-save-outline" />
+              <Icon icon="ion:-save-outline" aria-hidden="true" />
             </template>
             {{ isEdit ? '保存' : '创建' }}
           </NButton>

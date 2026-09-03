@@ -635,7 +635,7 @@ onMounted(() => {
       <div class="action-bar">
         <NButton type="primary" @click="handleAdd">
           <template #icon>
-            <NIcon><AddCircleOutline /></NIcon>
+            <NIcon aria-hidden="true"><AddCircleOutline /></NIcon>
           </template>
           新建
         </NButton>
@@ -821,7 +821,7 @@ onMounted(() => {
                 <NTooltip>
                   <template #trigger>
                     <NButton text type="primary" @click="addReception(index)">
-                      <NIcon><AddCircleOutline /></NIcon>
+                      <NIcon aria-hidden="true"><AddCircleOutline /></NIcon>
                     </NButton>
                   </template>
                   添加接待设置
@@ -829,7 +829,7 @@ onMounted(() => {
                 <NTooltip v-if="formData.receptionList.length > 1">
                   <template #trigger>
                     <NButton text type="error" @click="deleteReception(index)">
-                      <NIcon><RemoveCircleOutline /></NIcon>
+                      <NIcon aria-hidden="true"><RemoveCircleOutline /></NIcon>
                     </NButton>
                   </template>
                   删除接待设置
@@ -878,10 +878,10 @@ onMounted(() => {
                   <img :src="formData.backgroundImage" alt="背景图片" />
                   <div class="preview-mask">
                     <NButton text @click="previewImage(formData.backgroundImage)">
-                      <NIcon><EyeOutline /></NIcon>
+                      <NIcon aria-hidden="true"><EyeOutline /></NIcon>
                     </NButton>
                     <NButton text type="error" @click="deleteImage('backgroundImage')">
-                      <NIcon><TrashOutline /></NIcon>
+                      <NIcon aria-hidden="true"><TrashOutline /></NIcon>
                     </NButton>
                   </div>
                 </div>
@@ -894,7 +894,7 @@ onMounted(() => {
                 >
                   <NButton :loading="uploadLoading">
                     <template #icon>
-                      <NIcon><AddCircleOutline /></NIcon>
+                      <NIcon aria-hidden="true"><AddCircleOutline /></NIcon>
                     </template>
                     上传图片
                   </NButton>
@@ -1001,10 +1001,10 @@ onMounted(() => {
                   <img :src="formData.logoImageAddress" alt="Logo图标" />
                   <div class="preview-mask">
                     <NButton text @click="previewImage(formData.logoImageAddress)">
-                      <NIcon><EyeOutline /></NIcon>
+                      <NIcon aria-hidden="true"><EyeOutline /></NIcon>
                     </NButton>
                     <NButton text type="error" @click="deleteImage('logoImageAddress')">
-                      <NIcon><TrashOutline /></NIcon>
+                      <NIcon aria-hidden="true"><TrashOutline /></NIcon>
                     </NButton>
                   </div>
                 </div>
@@ -1017,7 +1017,7 @@ onMounted(() => {
                 >
                   <NButton :loading="uploadLoading">
                     <template #icon>
-                      <NIcon><AddCircleOutline /></NIcon>
+                      <NIcon aria-hidden="true"><AddCircleOutline /></NIcon>
                     </template>
                     上传Logo
                   </NButton>
@@ -1032,10 +1032,10 @@ onMounted(() => {
                   <img :src="formData.robotImageAddress" alt="机器人图标" />
                   <div class="preview-mask">
                     <NButton text @click="previewImage(formData.robotImageAddress)">
-                      <NIcon><EyeOutline /></NIcon>
+                      <NIcon aria-hidden="true"><EyeOutline /></NIcon>
                     </NButton>
                     <NButton text type="error" @click="deleteImage('robotImageAddress')">
-                      <NIcon><TrashOutline /></NIcon>
+                      <NIcon aria-hidden="true"><TrashOutline /></NIcon>
                     </NButton>
                   </div>
                 </div>
@@ -1048,7 +1048,7 @@ onMounted(() => {
                 >
                   <NButton :loading="uploadLoading">
                     <template #icon>
-                      <NIcon><AddCircleOutline /></NIcon>
+                      <NIcon aria-hidden="true"><AddCircleOutline /></NIcon>
                     </template>
                     上传图标
                   </NButton>

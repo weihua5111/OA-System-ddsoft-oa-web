@@ -120,7 +120,7 @@ function handleCheckboxChange(e: Event) {
     @dblclick="handleDblClick"
    role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
     <div class="file-icon">
-      <NIcon :size="24" :color="getFileIconColor()">
+      <NIcon :size="24" :color="getFileIconColor()" aria-hidden="true">
         <component :is="getFileIcon()" />
       </NIcon>
     </div>

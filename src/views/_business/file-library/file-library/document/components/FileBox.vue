@@ -408,7 +408,7 @@ function handleNext() {
 
         <!-- 文件图标 -->
         <div class="file-icon-wrapper">
-          <NIcon :color="getFileIconColor(file.fileType, file.fileShowName)" size="48">
+          <NIcon :color="getFileIconColor(file.fileType, file.fileShowName)" size="48" aria-hidden="true">
             <component :is="getFileIcon(file.fileType, file.fileShowName)" />
           </NIcon>
         </div>

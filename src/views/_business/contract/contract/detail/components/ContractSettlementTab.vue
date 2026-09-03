@@ -394,7 +394,7 @@ function formatAmount(value: number | undefined): string {
             <div class="stat-value">{{ formatAmount(statsComputed.totalAmount) }}</div>
           </div>
           <div class="stat-icon">
-            <NIcon :component="ReceiptOutline" :size="32" />
+            <NIcon :component="ReceiptOutline" :size="32" aria-hidden="true" />
           </div>
         </NCard>
       </NGi>
@@ -419,7 +419,7 @@ function formatAmount(value: number | undefined): string {
             <div class="stat-percent">{{ settlementPercentDisplay }}</div>
           </div>
           <div class="stat-icon">
-            <NIcon :component="CheckmarkCircleOutline" :size="32" />
+            <NIcon :component="CheckmarkCircleOutline" :size="32" aria-hidden="true" />
           </div>
         </NCard>
       </NGi>
@@ -431,7 +431,7 @@ function formatAmount(value: number | undefined): string {
             <div class="stat-value warning">{{ formatAmount(statsComputed.pendingAmount) }}</div>
           </div>
           <div class="stat-icon">
-            <NIcon :component="ArrowUndoOutline" :size="32" />
+            <NIcon :component="ArrowUndoOutline" :size="32" aria-hidden="true" />
           </div>
         </NCard>
       </NGi>
@@ -443,7 +443,7 @@ function formatAmount(value: number | undefined): string {
             <div class="stat-value danger">{{ formatAmount(statsComputed.unsettledAmount) }}</div>
           </div>
           <div class="stat-icon">
-            <NIcon :component="RefreshOutline" :size="32" />
+            <NIcon :component="RefreshOutline" :size="32" aria-hidden="true" />
           </div>
         </NCard>
       </NGi>
@@ -457,7 +457,7 @@ function formatAmount(value: number | undefined): string {
       <div class="action-right">
         <NButton size="small" @click="handleRefresh">
           <template #icon>
-            <NIcon :component="RefreshOutline" />
+            <NIcon :component="RefreshOutline" aria-hidden="true" />
           </template>
           刷新
         </NButton>
@@ -468,7 +468,7 @@ function formatAmount(value: number | undefined): string {
           @click="openApplyDrawer"
         >
           <template #icon>
-            <NIcon :component="AddOutline" />
+            <NIcon :component="AddOutline" aria-hidden="true" />
           </template>
           申请结算
         </NButton>
@@ -571,7 +571,7 @@ function formatAmount(value: number | undefined): string {
                 :key="index"
                 class="attachment-item"
               >
-                <NIcon :component="ReceiptOutline" />
+                <NIcon :component="ReceiptOutline" aria-hidden="true" />
                 <span class="attachment-name">{{ file.name }}</span>
               </div>
             </div>

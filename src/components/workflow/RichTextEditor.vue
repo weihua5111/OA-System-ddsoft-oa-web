@@ -336,7 +336,7 @@ defineExpose({
                 @click="handleToolbarClick(item)"
               >
                 <template #icon>
-                  <Icon :icon="item.icon" />
+                  <Icon :icon="item.icon" aria-hidden="true" />
                 </template>
               </NButton>
             </template>

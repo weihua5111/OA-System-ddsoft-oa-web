@@ -295,7 +295,7 @@ onBeforeUnmount(() => {
                 <span class="detail-ip">{{ startIP }}</span>
               </div>
               <div class="detail-info">
-                <NIcon :component="LaptopOutline" :size="14" />
+                <NIcon :component="LaptopOutline" :size="14" aria-hidden="true" />
                 <span>{{ startAddress || '暂无地址' }}</span>
                 <span>{{ startTypeName }}</span>
               </div>
@@ -309,7 +309,7 @@ onBeforeUnmount(() => {
                 <span class="detail-ip">{{ endIP }}</span>
               </div>
               <div class="detail-info">
-                <NIcon :component="LaptopOutline" :size="14" />
+                <NIcon :component="LaptopOutline" :size="14" aria-hidden="true" />
                 <span>{{ endAddress || '暂无地址' }}</span>
                 <span>{{ endTypeName }}</span>
               </div>

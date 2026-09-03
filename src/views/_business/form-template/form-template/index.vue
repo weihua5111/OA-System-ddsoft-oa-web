@@ -5,7 +5,7 @@
       <div class="sidebar-header">
         <span class="sidebar-title">表单分类</span>
         <n-button text type="primary" @click="openCategoryDrawer">
-          <template #icon><n-icon><SettingsIcon /></n-icon></template>
+          <template #icon><n-icon aria-hidden="true"><SettingsIcon /></n-icon></template>
           管理分类
         </n-button>
       </div>
@@ -39,13 +39,13 @@
             style="width: 180px"
           />
           <n-button type="primary" @click="handleSearch">
-            <template #icon><n-icon><SearchIcon /></n-icon></template>
+            <template #icon><n-icon aria-hidden="true"><SearchIcon /></n-icon></template>
             搜索
           </n-button>
         </n-input-group>
         <n-button style="margin-left: 8px" @click="resetSearch">重置</n-button>
         <n-button type="primary" @click="openCreateModal" style="float: right">
-          <template #icon><n-icon><AddIcon /></n-icon></template>
+          <template #icon><n-icon aria-hidden="true"><AddIcon /></n-icon></template>
           新建
         </n-button>
       </div>
@@ -55,7 +55,7 @@
         <n-gi>
           <n-card class="stat-card" hoverable>
             <div class="stat-content">
-              <n-icon size="32" color="#18a058"><DocumentTextIcon /></n-icon>
+              <n-icon size="32" color="#18a058" aria-hidden="true"><DocumentTextIcon /></n-icon>
               <div class="stat-info">
                 <div class="stat-value">{{ stats.total }}</div>
                 <div class="stat-label">表单总数</div>
@@ -66,7 +66,7 @@
         <n-gi>
           <n-card class="stat-card" hoverable>
             <div class="stat-content">
-              <n-icon size="32" color="#2080f0"><LayersIcon /></n-icon>
+              <n-icon size="32" color="#2080f0" aria-hidden="true"><LayersIcon /></n-icon>
               <div class="stat-info">
                 <div class="stat-value">{{ stats.version }}</div>
                 <div class="stat-label">最新版本</div>
@@ -77,7 +77,7 @@
         <n-gi>
           <n-card class="stat-card" hoverable>
             <div class="stat-content">
-              <n-icon size="32" color="#f0a020"><TimeIcon /></n-icon>
+              <n-icon size="32" color="#f0a020" aria-hidden="true"><TimeIcon /></n-icon>
               <div class="stat-info">
                 <div class="stat-value">{{ stats.recentlyUpdated }}</div>
                 <div class="stat-label">本月更新</div>
@@ -88,7 +88,7 @@
         <n-gi>
           <n-card class="stat-card" hoverable>
             <div class="stat-content">
-              <n-icon size="32" color="#d03050"><StarIcon /></n-icon>
+              <n-icon size="32" color="#d03050" aria-hidden="true"><StarIcon /></n-icon>
               <div class="stat-info">
                 <div class="stat-value">{{ stats.marketCount }}</div>
                 <div class="stat-label">上架市场</div>

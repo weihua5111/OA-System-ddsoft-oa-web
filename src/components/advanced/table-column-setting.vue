@@ -16,7 +16,7 @@ const columns = defineModel<NaiveUI.TableColumnCheck[]>('columns', {
     <template #trigger>
       <NButton size="small">
         <template #icon>
-          <n-icon><i class="i-ant-design-setting-outlined" /></n-icon>
+          <n-icon aria-hidden="true"><i class="i-ant-design-setting-outlined" /></n-icon>
         </template>
         {{ $t('common.columnSetting') }}
       </NButton>
@@ -28,7 +28,7 @@ const columns = defineModel<NaiveUI.TableColumnCheck[]>('columns', {
         class="h-36px flex-y-center rd-4px hover:(bg-primary bg-opacity-20)"
         :class="{ hidden: !item.visible }"
       >
-        <n-icon><i class="i-mdi-drag" /></n-icon>
+        <n-icon aria-hidden="true"><i class="i-mdi-drag" /></n-icon>
         <NCheckbox v-model:checked="item.checked" class="none_draggable flex-1">
           <template v-if="typeof item.title === 'function'">
             <component :is="item.title" />

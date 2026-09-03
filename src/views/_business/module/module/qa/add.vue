@@ -4,7 +4,7 @@
     <div class="page-header">
       <n-button @click="handleBack">
         <template #icon>
-          <n-icon><arrow-back-icon /></n-icon>
+          <n-icon aria-hidden="true"><arrow-back-icon /></n-icon>
         </template>
         返回列表
       </n-button>
@@ -102,7 +102,7 @@
                 <template #suffix>积分</template>
               </n-input-number>
               <div class="reward-tips">
-                <n-icon><information-circle-icon /></n-icon>
+                <n-icon aria-hidden="true"><information-circle-icon /></n-icon>
                 <span>悬赏积分越高，回答者积极性越高</span>
               </div>
             </n-form-item>

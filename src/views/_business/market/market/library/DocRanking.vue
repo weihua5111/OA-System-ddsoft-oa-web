@@ -38,7 +38,7 @@
                   :alt="item.title || item.fileName"
                 />
                 <div class="doc-placeholder" v-else>
-                  <n-icon size="28"><DocumentIcon /></n-icon>
+                  <n-icon size="28" aria-hidden="true"><DocumentIcon /></n-icon>
                 </div>
                 <div class="file-badge">
                   <FileTypeIcon :type="item.fileShowNames || item.fileType" />

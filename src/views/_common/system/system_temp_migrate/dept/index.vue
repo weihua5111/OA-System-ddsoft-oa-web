@@ -212,13 +212,13 @@ function addInRow(row: Api.System.Dept) {
           <template #prefix>
             <NButton v-if="!isCollapse" :disabled="!data.length" size="small" @click="expandAll">
               <template #icon>
-                <n-icon><i class="i-quill-expand" /></n-icon>
+                <n-icon aria-hidden="true"><i class="i-quill-expand" /></n-icon>
               </template>
               {{ $t('page.system.dept.expandAll') }}
             </NButton>
             <NButton v-if="isCollapse" :disabled="!data.length" size="small" @click="collapseAll">
               <template #icon>
-                <n-icon><i class="i-quill-collapse" /></n-icon>
+                <n-icon aria-hidden="true"><i class="i-quill-collapse" /></n-icon>
               </template>
               {{ $t('page.system.dept.collapseAll') }}
             </NButton>
@@ -226,7 +226,7 @@ function addInRow(row: Api.System.Dept) {
           <template #suffix>
             <NButton v-if="hasAuth('system:dept:import')" size="small" @click="openImportModal">
               <template #icon>
-                <n-icon><i class="i-material-symbols-upload-outline" /></n-icon>
+                <n-icon aria-hidden="true"><i class="i-material-symbols-upload-outline" /></n-icon>
               </template>
               {{ $t('common.import') }}
             </NButton>

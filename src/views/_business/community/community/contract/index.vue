@@ -303,7 +303,7 @@ onMounted(() => {
           <NSpace>
             <NButton type="primary" @click="handleCreate">
               <template #icon>
-                <NIcon><i class="i-icon-park-outline-add" /></NIcon>
+                <NIcon aria-hidden="true"><i class="i-icon-park-outline-add" /></NIcon>
               </template>
               新建合同
             </NButton>

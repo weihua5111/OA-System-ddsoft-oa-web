@@ -12,7 +12,7 @@
             @keyup.enter="handleSearch"
           >
             <template #prefix>
-              <n-icon><SearchIcon /></n-icon>
+              <n-icon aria-hidden="true"><SearchIcon /></n-icon>
             </template>
           </n-input>
           <n-button type="primary" size="large" @click="handleSearch">搜索</n-button>
@@ -115,8 +115,8 @@
               </div>
               <p class="item-desc">{{ book.description || '暂无简介' }}</p>
               <div class="item-meta">
-                <span><n-icon><eye-icon /></n-icon> {{ formatCount(book.readCount) }} 阅读</span>
-                <span><n-icon><heart-icon /></n-icon> {{ formatCount(book.favoriteCount) }} 收藏</span>
+                <span><n-icon aria-hidden="true"><eye-icon /></n-icon> {{ formatCount(book.readCount) }} 阅读</span>
+                <span><n-icon aria-hidden="true"><heart-icon /></n-icon> {{ formatCount(book.favoriteCount) }} 收藏</span>
                 <n-tag v-if="book.categoryName" size="small" type="info">{{ book.categoryName }}</n-tag>
               </div>
             </div>

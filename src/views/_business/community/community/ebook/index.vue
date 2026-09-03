@@ -128,7 +128,7 @@ loadData();
               @keyup.enter="handleSearch"
             >
               <template #prefix>
-                <NIcon><i class="i-icon-park-outline-search" /></NIcon>
+                <NIcon aria-hidden="true"><i class="i-icon-park-outline-search" /></NIcon>
               </template>
             </n-input>
             <n-button @click="handleSearch">搜索</n-button>
@@ -140,7 +140,7 @@ loadData();
           <PullRefresh v-model:refreshing="refreshing" @refresh="handleRefresh">
             <n-spin :show="loading && ebookList.length === 0">
               <div v-if="ebookList.length === 0 && !loading" class="empty">
-                <NIcon class="empty-icon"><i class="i-icon-park-outline-book-one" /></NIcon>
+                <NIcon class="empty-icon" aria-hidden="true"><i class="i-icon-park-outline-book-one" /></NIcon>
                 <p>暂无电子书</p>
               </div>
               <div v-else class="ebook-grid">
@@ -153,15 +153,15 @@ loadData();
                   <div class="ebook-cover">
                     <img v-if="item.coverImage" :src="item.coverImage" :alt="item.ebookName" />
                     <div v-else class="cover-placeholder">
-                      <NIcon><i class="i-icon-park-outline-book-one" /></NIcon>
+                      <NIcon aria-hidden="true"><i class="i-icon-park-outline-book-one" /></NIcon>
                     </div>
                   </div>
                   <div class="ebook-info">
                     <h3 class="ebook-name">{{ item.ebookName }}</h3>
                     <p class="ebook-author">{{ item.author || '未知作者' }}</p>
                     <div class="ebook-meta">
-                      <span><NIcon><i class="i-icon-park-outline-book-one" /></NIcon> {{ item.chapterCount || 0 }} 章</span>
-                      <span><NIcon><i class="i-icon-park-outline-eye" /></NIcon> {{ item.readCount || 0 }}</span>
+                      <span><NIcon aria-hidden="true"><i class="i-icon-park-outline-book-one" /></NIcon> {{ item.chapterCount || 0 }} 章</span>
+                      <span><NIcon aria-hidden="true"><i class="i-icon-park-outline-eye" /></NIcon> {{ item.readCount || 0 }}</span>
                     </div>
                   </div>
                 </div>
@@ -178,7 +178,7 @@ loadData();
         <n-card class="list-card">
           <PullRefresh v-model:refreshing="refreshing" @refresh="handleRefresh">
             <div v-if="bookshelfList.length === 0" class="empty">
-              <NIcon class="empty-icon"><i class="i-icon-park-outline-bookshelf" /></NIcon>
+              <NIcon class="empty-icon" aria-hidden="true"><i class="i-icon-park-outline-bookshelf" /></NIcon>
               <p>书架空空如也，快去添加书籍吧</p>
             </div>
             <div v-else class="ebook-list">
@@ -189,7 +189,7 @@ loadData();
               >
                 <div class="item-cover" @click="goToDetail(item.ebook.id)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <img v-if="item.ebook.coverImage" :src="item.ebook.coverImage" :alt="item.ebook.ebookName" />
-                  <div v-else class="cover-placeholder"><NIcon><i class="i-icon-park-outline-book-one" /></NIcon></div>
+                  <div v-else class="cover-placeholder"><NIcon aria-hidden="true"><i class="i-icon-park-outline-book-one" /></NIcon></div>
                 </div>
                 <div class="item-info">
                   <h3 class="item-name" @click="goToDetail(item.ebook.id)">{{ item.ebook.ebookName }}</h3>

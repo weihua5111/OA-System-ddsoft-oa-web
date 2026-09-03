@@ -182,13 +182,13 @@ watch(() => props.visible, (visible) => {
       <NSpace>
         <NButton size="small" @click="handleRefresh" :loading="loading">
           <template #icon>
-            <Icon icon="ion:-refresh" />
+            <Icon icon="ion:-refresh" aria-hidden="true" />
           </template>
           刷新
         </NButton>
         <NButton size="small" type="info" @click="handleExport">
           <template #icon>
-            <Icon icon="ion:-download" />
+            <Icon icon="ion:-download" aria-hidden="true" />
           </template>
           导出日志
         </NButton>

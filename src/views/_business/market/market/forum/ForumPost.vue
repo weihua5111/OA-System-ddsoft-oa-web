@@ -4,7 +4,7 @@
     <div class="back-bar">
       <n-button text @click="goBack">
         <template #icon>
-          <n-icon><NIcon><ArrowBackOutline /></NIcon></n-icon>
+          <n-icon aria-hidden="true"><NIcon aria-hidden="true"><ArrowBackOutline /></NIcon></n-icon>
         </template>
         返回论坛
       </n-button>
@@ -37,11 +37,11 @@
               </div>
               <div class="post-stats">
                 <span class="stat-item">
-                  <n-icon size="16"><NIcon><EyeOutline /></NIcon></n-icon>
+                  <n-icon size="16" aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></n-icon>
                   {{ post.viewCount }} 浏览
                 </span>
                 <span class="stat-item">
-                  <n-icon size="16"><Icon icon="ion:-chatbubble-outline" /></n-icon>
+                  <n-icon size="16" aria-hidden="true"><Icon icon="ion:-chatbubble-outline" aria-hidden="true" /></n-icon>
                   {{ post.replyCount }} 回复
                 </span>
               </div>
@@ -63,19 +63,19 @@
             <n-button-group>
               <n-button @click="handleLike" :type="liked ? 'primary' : 'default'">
                 <template #icon>
-                  <n-icon><Heart v-if="liked" /><HeartOutline v-else /></n-icon>
+                  <n-icon aria-hidden="true"><Heart v-if="liked" /><HeartOutline v-else /></n-icon>
                 </template>
                 {{ liked ? '已赞' : '点赞' }} ({{ post.likeCount + (liked ? 1 : 0) }})
               </n-button>
               <n-button @click="handleFavorite" :type="favorited ? 'primary' : 'default'">
                 <template #icon>
-                  <n-icon><Bookmark v-if="favorited" /><BookmarkOutline v-else /></n-icon>
+                  <n-icon aria-hidden="true"><Bookmark v-if="favorited" /><BookmarkOutline v-else /></n-icon>
                 </template>
                 {{ favorited ? '已收藏' : '收藏' }}
               </n-button>
               <n-button @click="handleShare">
                 <template #icon>
-                  <n-icon><Icon icon="ion:-share-social-outline" /></n-icon>
+                  <n-icon aria-hidden="true"><Icon icon="ion:-share-social-outline" aria-hidden="true" /></n-icon>
                 </template>
                 分享
               </n-button>
@@ -135,15 +135,15 @@
 
                 <div class="reply-actions">
                   <n-button text size="small" @click="handleReplyLike(reply)">
-                    <n-icon size="14"><HeartOutline v-if="!reply.liked" /><Heart v-else /></n-icon>
+                    <n-icon size="14" aria-hidden="true"><HeartOutline v-if="!reply.liked" /><Heart v-else /></n-icon>
                     {{ reply.likeCount + (reply.liked ? 1 : 0) }}
                   </n-button>
                   <n-button text size="small" @click="handleReplyReply(reply)">
-                    <n-icon size="14"><Icon icon="ion:-chatbubble-outline" /></n-icon>
+                    <n-icon size="14" aria-hidden="true"><Icon icon="ion:-chatbubble-outline" aria-hidden="true" /></n-icon>
                     回复
                   </n-button>
                   <n-button text size="small" type="error" v-if="reply.canDelete" @click="handleDeleteReply(reply)">
-                    <n-icon size="14"><NIcon><TrashOutline /></NIcon></n-icon>
+                    <n-icon size="14" aria-hidden="true"><NIcon aria-hidden="true"><TrashOutline /></NIcon></n-icon>
                     删除
                   </n-button>
                 </div>
@@ -171,7 +171,7 @@
           <div class="input-footer">
             <div class="input-tools">
               <n-button text @click="handleInsertEmoji">
-                <n-icon size="20"><NIcon><HappyOutline /></NIcon></n-icon>
+                <n-icon size="20" aria-hidden="true"><NIcon aria-hidden="true"><HappyOutline /></NIcon></n-icon>
               </n-button>
             </div>
             <n-button type="primary" @click="submitReply" :loading="submitting">

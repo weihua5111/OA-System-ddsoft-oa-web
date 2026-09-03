@@ -475,7 +475,7 @@ defineExpose({
           >
             <n-button size="small">
               <template #icon>
-                <n-icon :component="UploadOutline" />
+                <n-icon :component="UploadOutline" aria-hidden="true" />
               </template>
               上传
             </n-button>

@@ -168,7 +168,7 @@ function getAvatarColor(index: number): string {
         </NDescriptionsItem>
         <NDescriptionsItem label="项目地点">
           <span class="desc-value flex items-center gap-1">
-            <NIcon :size="14" :component="LocationOutline" />
+            <NIcon :size="14" :component="LocationOutline" aria-hidden="true" />
             {{ project.location }}
           </span>
         </NDescriptionsItem>
@@ -177,25 +177,25 @@ function getAvatarColor(index: number): string {
         </NDescriptionsItem>
         <NDescriptionsItem label="计划开始">
           <span class="desc-value flex items-center gap-1">
-            <NIcon :size="14" :component="CalendarOutline" />
+            <NIcon :size="14" :component="CalendarOutline" aria-hidden="true" />
             {{ project.startDate }}
           </span>
         </NDescriptionsItem>
         <NDescriptionsItem label="计划结束">
           <span class="desc-value flex items-center gap-1">
-            <NIcon :size="14" :component="CalendarOutline" />
+            <NIcon :size="14" :component="CalendarOutline" aria-hidden="true" />
             {{ project.endDate }}
           </span>
         </NDescriptionsItem>
         <NDescriptionsItem label="计划工期">
           <span class="desc-value flex items-center gap-1">
-            <NIcon :size="14" :component="TimeOutline" />
+            <NIcon :size="14" :component="TimeOutline" aria-hidden="true" />
             {{ project.planDays }} 天
           </span>
         </NDescriptionsItem>
         <NDescriptionsItem label="客户联系人">
           <span class="desc-value flex items-center gap-1">
-            <NIcon :size="14" :component="PersonOutline" />
+            <NIcon :size="14" :component="PersonOutline" aria-hidden="true" />
             {{ project.customerContact }}（{{ project.customerPhone }}）
           </span>
         </NDescriptionsItem>
@@ -207,7 +207,7 @@ function getAvatarColor(index: number): string {
       <NGi v-for="(stat, index) in stats" :key="stat.key">
         <div class="stat-card" :style="{ borderTopColor: stat.color }">
           <div class="stat-icon" :style="{ background: stat.color + '15', color: stat.color }">
-            <NIcon :size="22" :component="statIconMap[stat.icon]" />
+            <NIcon :size="22" :component="statIconMap[stat.icon]" aria-hidden="true" />
           </div>
           <div class="stat-content">
             <div class="stat-value">
@@ -334,7 +334,7 @@ function getAvatarColor(index: number): string {
               class="attachment-item"
             >
               <div class="attachment-icon">
-                <NIcon :size="20" :component="AttachOutline" />
+                <NIcon :size="20" :component="AttachOutline" aria-hidden="true" />
               </div>
               <div class="attachment-info">
                 <div class="attachment-name" @click="viewAttachment(item.name)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
@@ -347,12 +347,12 @@ function getAvatarColor(index: number): string {
               <div class="attachment-actions">
                 <NButton quaternary size="tiny" @click="viewAttachment(item.name)">
                   <template #icon>
-                    <NIcon :size="14" :component="EyeOutline" />
+                    <NIcon :size="14" :component="EyeOutline" aria-hidden="true" />
                   </template>
                 </NButton>
                 <NButton quaternary size="tiny" @click="downloadAttachment(item.name)">
                   <template #icon>
-                    <NIcon :size="14" :component="DownloadOutline" />
+                    <NIcon :size="14" :component="DownloadOutline" aria-hidden="true" />
                   </template>
                 </NButton>
               </div>
@@ -373,7 +373,7 @@ function getAvatarColor(index: number): string {
                 @click="handleQuickAction(action.key)"
                role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="action-icon">
-                  <NIcon :size="22" :component="action.icon" />
+                  <NIcon :size="22" :component="action.icon" aria-hidden="true" />
                 </div>
                 <span class="action-label">{{ action.label }}</span>
               </div>

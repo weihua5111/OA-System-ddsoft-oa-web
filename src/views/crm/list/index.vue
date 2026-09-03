@@ -1653,10 +1653,10 @@ onMounted(() => {
             <span>客户详情</span>
             <div class="flex items-center gap-2">
               <NButton quaternary circle @click="handleEdit">
-                <template #icon><NIcon><CreateOutline /></NIcon></template>
+                <template #icon><NIcon aria-hidden="true"><CreateOutline /></NIcon></template>
               </NButton>
               <NButton quaternary circle style="background-color: rgba(0,0,0,0.05);" @click="closeDetail">
-                <template #icon><NIcon><CloseOutline /></NIcon></template>
+                <template #icon><NIcon aria-hidden="true"><CloseOutline /></NIcon></template>
               </NButton>
             </div>
           </div>
@@ -1752,7 +1752,7 @@ onMounted(() => {
                 class="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-700"
               >
                 <span>{{ salesInfoExpanded ? '收起' : '展开' }}</span>
-                <NIcon><ChevronDown v-if="!salesInfoExpanded" /><ChevronUp v-else /></NIcon>
+                <NIcon aria-hidden="true"><ChevronDown v-if="!salesInfoExpanded" /><ChevronUp v-else /></NIcon>
               </button>
             </div>
           </div>
@@ -1782,7 +1782,7 @@ onMounted(() => {
               <div class="flex justify-between items-center mb-3">
                 <span class="text-sm text-gray-600">共 {{ contactList.length }} 个联系人</span>
                 <NButton size="small" type="primary" @click="handleAddContact()">
-                  <template #icon><NIcon><AddOutline /></NIcon></template>
+                  <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
                   新建
                 </NButton>
               </div>
@@ -1816,7 +1816,7 @@ onMounted(() => {
               <div class="flex justify-between items-center mb-3">
                 <span class="text-sm text-gray-600">共 {{ followupList.length }} 条跟进记录</span>
                 <NButton size="small" type="primary" @click="handleAddFollowup()">
-                  <template #icon><NIcon><AddOutline /></NIcon></template>
+                  <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
                   记录跟进
                 </NButton>
               </div>
@@ -1836,7 +1836,7 @@ onMounted(() => {
                         class="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
                         :style="{ backgroundColor: followupMethodColors[record.method] + '20' }"
                       >
-                        <NIcon :size="16" :style="{ color: followupMethodColors[record.method] }">
+                        <NIcon :size="16" :style="{ color: followupMethodColors[record.method] }" aria-hidden="true">
                           <component :is="record.method === 'phone' ? CallOutline : record.method === 'visit' ? BusinessOutline : SearchOutline" />
                         </NIcon>
                       </div>
@@ -1883,7 +1883,7 @@ onMounted(() => {
               <div class="flex justify-between items-center mb-3">
                 <span class="text-sm text-gray-600">共 {{ opportunityList.length }} 个商机</span>
                 <NButton size="small" type="primary" @click="handleAddOpportunity()">
-                  <template #icon><NIcon><AddOutline /></NIcon></template>
+                  <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
                   新建
                 </NButton>
               </div>
@@ -1928,7 +1928,7 @@ onMounted(() => {
               <div class="flex justify-between items-center mb-3">
                 <span class="text-sm text-gray-600">共 {{ contractList.length }} 份合同</span>
                 <NButton size="small" type="primary" @click="handleAddContract()">
-                  <template #icon><NIcon><AddOutline /></NIcon></template>
+                  <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
                   新建
                 </NButton>
               </div>
@@ -1967,7 +1967,7 @@ onMounted(() => {
               <div class="flex justify-between items-center mb-3">
                 <span class="text-sm text-gray-600">共 {{ orderList.length }} 个订单</span>
                 <NButton size="small" type="primary" @click="handleAddOrder()">
-                  <template #icon><NIcon><AddOutline /></NIcon></template>
+                  <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
                   新建
                 </NButton>
               </div>
@@ -2006,7 +2006,7 @@ onMounted(() => {
               <div class="flex justify-between items-center mb-3">
                 <span class="text-sm text-gray-600">共 {{ projectList.length }} 个项目</span>
                 <NButton size="small" type="primary" @click="message.info('关联项目')">
-                  <template #icon><NIcon><AddOutline /></NIcon></template>
+                  <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
                   关联
                 </NButton>
               </div>
@@ -2049,7 +2049,7 @@ onMounted(() => {
               <div class="flex justify-between items-center mb-3">
                 <span class="text-sm text-gray-600">共 {{ taskList.length }} 个任务</span>
                 <NButton size="small" type="primary" @click="handleAddTask()">
-                  <template #icon><NIcon><AddOutline /></NIcon></template>
+                  <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
                   新建
                 </NButton>
               </div>
@@ -2085,7 +2085,7 @@ onMounted(() => {
               <div class="flex justify-between items-center mb-3">
                 <span class="text-sm text-gray-600">共 {{ serviceList.length }} 条服务记录</span>
                 <NButton size="small" type="primary" @click="handleAddService()">
-                  <template #icon><NIcon><AddOutline /></NIcon></template>
+                  <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
                   新建
                 </NButton>
               </div>
@@ -2128,7 +2128,7 @@ onMounted(() => {
               <div class="flex justify-between items-center mb-3">
                 <span class="text-sm text-gray-600">共 {{ leadList.length }} 条线索</span>
                 <NButton size="small" type="primary" @click="handleAddLead()">
-                  <template #icon><NIcon><AddOutline /></NIcon></template>
+                  <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
                   新建
                 </NButton>
               </div>
@@ -2171,7 +2171,7 @@ onMounted(() => {
               <div class="flex justify-between items-center mb-3">
                 <span class="text-sm text-gray-600">共 {{ productList.length }} 个产品</span>
                 <NButton size="small" type="primary" @click="handleAddProduct()">
-                  <template #icon><NIcon><AddOutline /></NIcon></template>
+                  <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
                   添加
                 </NButton>
               </div>
@@ -2212,7 +2212,7 @@ onMounted(() => {
               <div class="flex justify-between items-center mb-3">
                 <span class="text-sm text-gray-600">共 {{ workorderList.length }} 个工单</span>
                 <NButton size="small" type="primary" @click="handleAddWorkorder()">
-                  <template #icon><NIcon><AddOutline /></NIcon></template>
+                  <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
                   新建
                 </NButton>
               </div>
@@ -2259,7 +2259,7 @@ onMounted(() => {
               <div class="flex justify-between items-center mb-3">
                 <span class="text-sm text-gray-600">共 {{ marketingList.length }} 个营销活动</span>
                 <NButton size="small" type="primary" @click="handleAddMarketing()">
-                  <template #icon><NIcon><AddOutline /></NIcon></template>
+                  <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
                   新建
                 </NButton>
               </div>
@@ -2302,7 +2302,7 @@ onMounted(() => {
               <div class="flex justify-between items-center mb-3">
                 <span class="text-sm text-gray-600">共 {{ purchaseList.length }} 条采购记录</span>
                 <NButton size="small" type="primary" @click="handleAddPurchase()">
-                  <template #icon><NIcon><AddOutline /></NIcon></template>
+                  <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
                   新建
                 </NButton>
               </div>
@@ -2720,7 +2720,7 @@ onMounted(() => {
           >
             <NButton size="small">
               <template #icon>
-                <Icon icon="carbon:upload" />
+                <Icon icon="carbon:upload" aria-hidden="true" />
               </template>
               上传附件
             </NButton>

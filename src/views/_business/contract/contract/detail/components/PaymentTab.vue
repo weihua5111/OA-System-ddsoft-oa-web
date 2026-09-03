@@ -593,7 +593,7 @@ const formatDiff = (diff: number) => {
             @click="openAddPlanDrawer"
           >
             <template #icon>
-              <NIcon :component="AddOutline" />
+              <NIcon :component="AddOutline" aria-hidden="true" />
             </template>
             添加计划
           </NButton>
@@ -626,7 +626,7 @@ const formatDiff = (diff: number) => {
             @click="openAddRecordDrawer"
           >
             <template #icon>
-              <NIcon :component="AddOutline" />
+              <NIcon :component="AddOutline" aria-hidden="true" />
             </template>
             添加记录
           </NButton>
@@ -657,7 +657,7 @@ const formatDiff = (diff: number) => {
             <NCard size="small" class="stat-card">
               <div class="stat-content">
                 <div class="stat-icon primary">
-                  <NIcon :component="CashOutline" :size="24" />
+                  <NIcon :component="CashOutline" :size="24" aria-hidden="true" />
                 </div>
                 <div class="stat-info">
                   <div class="stat-label">应收金额</div>
@@ -671,7 +671,7 @@ const formatDiff = (diff: number) => {
             <NCard size="small" class="stat-card">
               <div class="stat-content">
                 <div class="stat-icon success">
-                  <NIcon :component="CashOutline" :size="24" />
+                  <NIcon :component="CashOutline" :size="24" aria-hidden="true" />
                 </div>
                 <div class="stat-info">
                   <div class="stat-label">已收金额</div>
@@ -693,7 +693,7 @@ const formatDiff = (diff: number) => {
             <NCard size="small" class="stat-card">
               <div class="stat-content">
                 <div class="stat-icon warning">
-                  <NIcon :component="TimeOutline" :size="24" />
+                  <NIcon :component="TimeOutline" :size="24" aria-hidden="true" />
                 </div>
                 <div class="stat-info">
                   <div class="stat-label">待收金额</div>
@@ -707,7 +707,7 @@ const formatDiff = (diff: number) => {
             <NCard size="small" class="stat-card" :class="{ 'overdue-card': overdueAmount > 0 }">
               <div class="stat-content">
                 <div class="stat-icon error">
-                  <NIcon :component="AlertCircleOutline" :size="24" />
+                  <NIcon :component="AlertCircleOutline" :size="24" aria-hidden="true" />
                 </div>
                 <div class="stat-info">
                   <div class="stat-label">已逾期金额</div>

@@ -2,7 +2,7 @@
   <div class="details-container">
     <!-- 返回按钮 -->
     <n-button quaternary @click="goBack" class="back-btn">
-      <template #icon><n-icon><arrow-back-icon /></n-icon></template>
+      <template #icon><n-icon aria-hidden="true"><arrow-back-icon /></n-icon></template>
       返回
     </n-button>
 
@@ -14,7 +14,7 @@
           <n-carousel :interval="3000" effect="card" show-arrow>
             <div class="carousel-item" v-for="i in 4" :key="i">
               <div class="screenshot-placeholder">
-                <n-icon size="64" color="#ccc"><image-icon /></n-icon>
+                <n-icon size="64" color="#ccc" aria-hidden="true"><image-icon /></n-icon>
                 <span>应用截图 {{ i }}</span>
               </div>
             </div>
@@ -69,20 +69,20 @@
 
           <div class="app-buttons">
             <n-button type="primary" size="large" block @click="handleInstall">
-              <template #icon><n-icon><download-icon /></n-icon></template>
+              <template #icon><n-icon aria-hidden="true"><download-icon /></n-icon></template>
               {{ appData.price === 0 ? '免费安装' : '立即购买' }}
             </n-button>
             <n-button size="large" block @click="handleTrial" v-if="appData.price > 0">
-              <template #icon><n-icon><play-icon /></n-icon></template>
+              <template #icon><n-icon aria-hidden="true"><play-icon /></n-icon></template>
               免费试用7天
             </n-button>
             <n-space justify="space-between">
               <n-button quaternary @click="handleFavorite">
-                <template #icon><n-icon><heart-icon /></n-icon></template>
+                <template #icon><n-icon aria-hidden="true"><heart-icon /></n-icon></template>
                 收藏
               </n-button>
               <n-button quaternary @click="handleShare">
-                <template #icon><n-icon><share-icon /></n-icon></template>
+                <template #icon><n-icon aria-hidden="true"><share-icon /></n-icon></template>
                 分享
               </n-button>
             </n-space>
@@ -94,11 +94,11 @@
           <template #header>资质认证</template>
           <n-space vertical>
             <n-tag type="success">
-              <template #icon><n-icon><shield-icon /></n-icon></template>
+              <template #icon><n-icon aria-hidden="true"><shield-icon /></n-icon></template>
               官方认证
             </n-tag>
             <n-tag type="info">
-              <template #icon><n-icon><checkmark-icon /></n-icon></template>
+              <template #icon><n-icon aria-hidden="true"><checkmark-icon /></n-icon></template>
               安全检测通过
             </n-tag>
           </n-space>

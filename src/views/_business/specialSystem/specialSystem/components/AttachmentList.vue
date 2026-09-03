@@ -118,7 +118,7 @@ function getFileTypeLabel(fileName: string): string {
         :loading="loading"
       >
         <template #icon>
-          <NIcon><i class="i-ant-design-download-outlined" /></NIcon>
+          <NIcon aria-hidden="true"><i class="i-ant-design-download-outlined" /></NIcon>
         </template>
         批量下载
       </NButton>
@@ -132,7 +132,7 @@ function getFileTypeLabel(fileName: string): string {
         class="file-item"
       >
         <div class="file-info">
-          <NIcon size="32" :class="['file-icon', getFileIcon(file.fileName)]">
+          <NIcon size="32" :class="['file-icon', getFileIcon(file.fileName)]" aria-hidden="true">
             <i :class="getFileIcon(file.fileName)" />
           </NIcon>
           <div class="file-details">
@@ -154,7 +154,7 @@ function getFileTypeLabel(fileName: string): string {
             @click="handleDownload(file)"
           >
             <template #icon>
-              <NIcon><i class="i-ant-design-download-outlined" /></NIcon>
+              <NIcon aria-hidden="true"><i class="i-ant-design-download-outlined" /></NIcon>
             </template>
             下载
           </NButton>

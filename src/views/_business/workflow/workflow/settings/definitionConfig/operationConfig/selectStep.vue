@@ -39,14 +39,14 @@
         :filter="filterOption"
         class="mgr10"
       />
-      <NIcon><AddOutline /></NIcon>
+      <NIcon aria-hidden="true"><AddOutline /></NIcon>
       <NIcon
-        v-if="list.length > 1"
+        v-if="list.length  aria-hidden="true"> 1"
         :size="18"
         style="margin-left: 5px; color: red; cursor: pointer"
         @click="deleteList(index)"
       >
-        <NIcon><RemoveOutline /></NIcon>
+        <NIcon aria-hidden="true"><RemoveOutline /></NIcon>
       </NIcon>
     </div>
     <template #footer>

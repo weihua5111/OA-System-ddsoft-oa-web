@@ -120,12 +120,12 @@ function handleCancel() {
       <!-- 合同信息 -->
       <div class="contract-info">
         <div class="info-item">
-          <NIcon><DocumentTextOutline /></NIcon>
+          <NIcon aria-hidden="true"><DocumentTextOutline /></NIcon>
           <span class="label">合同名称：</span>
           <span class="value">{{ contractTitle || '-' }}</span>
         </div>
         <div class="info-item">
-          <NIcon><TimeOutline /></NIcon>
+          <NIcon aria-hidden="true"><TimeOutline /></NIcon>
           <span class="label">签署时间：</span>
           <span class="value">{{ currentDateTime }}</span>
         </div>
@@ -162,7 +162,7 @@ function handleCancel() {
           @click="handleSign"
         >
           <template #icon>
-            <NIcon><CheckmarkOutline /></NIcon>
+            <NIcon aria-hidden="true"><CheckmarkOutline /></NIcon>
           </template>
           确认签署
         </NButton>

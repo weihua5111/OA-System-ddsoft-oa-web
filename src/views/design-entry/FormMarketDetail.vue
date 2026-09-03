@@ -123,7 +123,7 @@ onMounted(() => {
             <div class="form-icon">
               <img v-if="formData.cover" :src="imgUrl + formData.cover" alt="表单封面" class="icon-img" />
               <div v-else class="icon-placeholder">
-                <n-icon><i class="i-material-symbols:article-outline" /></n-icon>
+                <n-icon aria-hidden="true"><i class="i-material-symbols:article-outline" /></n-icon>
               </div>
             </div>
             <div class="form-info">
@@ -142,7 +142,7 @@ onMounted(() => {
             <div class="form-actions">
               <NButton type="primary" size="large" :loading="installLoading" @click="handleInstall">
                 <template #icon>
-                  <n-icon><i class="i-material-symbols:download" /></n-icon>
+                  <n-icon aria-hidden="true"><i class="i-material-symbols:download" /></n-icon>
                 </template>
                 安装
               </NButton>
@@ -151,7 +151,7 @@ onMounted(() => {
               </NButton>
               <NButton size="large" @click="openCustomerService">
                 <template #icon>
-                  <n-icon><i class="i-material-symbols:chat-outline" /></n-icon>
+                  <n-icon aria-hidden="true"><i class="i-material-symbols:chat-outline" /></n-icon>
                 </template>
                 在线客服
               </NButton>

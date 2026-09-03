@@ -298,7 +298,7 @@ onMounted(() => {
         
         <!-- 天气图标 -->
         <div class="weather-icon">
-          <NIcon :size="56" color="#fff">
+          <NIcon :size="56" color="#fff" aria-hidden="true">
             <component :is="getWeatherIcon(weatherData.wea)" />
           </NIcon>
         </div>
@@ -323,7 +323,7 @@ onMounted(() => {
       <div class="weather-details">
         <!-- 体感温度 -->
         <div class="detail-item">
-          <NIcon><WaterOutline /></NIcon>
+          <NIcon aria-hidden="true"><WaterOutline /></NIcon>
           <div class="detail-content">
             <span class="detail-label">体感</span>
             <span class="detail-value">{{ weatherData.tem }}°</span>
@@ -332,7 +332,7 @@ onMounted(() => {
         
         <!-- 湿度 -->
         <div class="detail-item">
-          <NIcon><WaterOutline /></NIcon>
+          <NIcon aria-hidden="true"><WaterOutline /></NIcon>
           <div class="detail-content">
             <span class="detail-label">湿度</span>
             <span class="detail-value">{{ weatherData.humidity || 0 }}%</span>
@@ -341,7 +341,7 @@ onMounted(() => {
         
         <!-- 风力 -->
         <div class="detail-item">
-          <NIcon><SpeedometerOutline /></NIcon>
+          <NIcon aria-hidden="true"><SpeedometerOutline /></NIcon>
           <div class="detail-content">
             <span class="detail-label">风力</span>
             <span class="detail-value">{{ weatherData.win }} {{ weatherData.winSpeed }}</span>
@@ -350,7 +350,7 @@ onMounted(() => {
         
         <!-- 空气质量 -->
         <div class="detail-item">
-          <NIcon><EyeOutline /></NIcon>
+          <NIcon aria-hidden="true"><EyeOutline /></NIcon>
           <div class="detail-content">
             <span class="detail-label">空气</span>
             <span class="detail-value" :style="{ color: getAqiColor(weatherData.air) }">
@@ -362,7 +362,7 @@ onMounted(() => {
 
       <!-- 更新时间 -->
       <div class="weather-footer">
-        <NIcon><RefreshOutline /></NIcon>
+        <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
         <span>更新于 {{ weatherData.updateTime }}</span>
       </div>
     </div>

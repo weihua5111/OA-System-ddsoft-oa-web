@@ -426,7 +426,7 @@ onMounted(async () => {
         <div class="header-left">
           <n-button text @click="handleBack">
             <template #icon>
-              <n-icon :component="CloseOutline" />
+              <n-icon :component="CloseOutline" aria-hidden="true" />
             </template>
           </n-button>
           <span class="page-title">合同计划</span>
@@ -439,7 +439,7 @@ onMounted(async () => {
             <n-button @click="handleCancel">取消</n-button>
             <n-button type="primary" :loading="loading" @click="handleSaveAll">
               <template #icon>
-                <n-icon :component="SaveOutline" />
+                <n-icon :component="SaveOutline" aria-hidden="true" />
               </template>
               保存
             </n-button>
@@ -534,7 +534,7 @@ onMounted(async () => {
             @click="addPaymentPlanRow"
           >
             <template #icon>
-              <n-icon :component="AddOutline" />
+              <n-icon :component="AddOutline" aria-hidden="true" />
             </template>
             添加批次
           </n-button>

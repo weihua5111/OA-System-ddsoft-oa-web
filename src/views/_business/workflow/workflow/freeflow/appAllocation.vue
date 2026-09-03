@@ -327,13 +327,13 @@ onMounted(() => {
         <NSpace>
           <NButton type="primary" @click="openAdd">
             <template #icon>
-              <Icon icon="material-symbols:add" />
+              <Icon icon="material-symbols:add" aria-hidden="true" />
             </template>
             新增快捷应用
           </NButton>
           <NButton @click="handleRefresh">
             <template #icon>
-              <Icon icon="material-symbols:refresh" />
+              <Icon icon="material-symbols:refresh" aria-hidden="true" />
             </template>
             刷新
           </NButton>

@@ -223,13 +223,13 @@ onMounted(() => {
         <NSpace>
           <NButton type="primary" @click="handleSearch">
             <template #icon>
-              <NIcon><SearchOutline /></NIcon>
+              <NIcon aria-hidden="true"><SearchOutline /></NIcon>
             </template>
             查询
           </NButton>
           <NButton @click="handleReset">
             <template #icon>
-              <Icon icon="ion:-reload-outline" />
+              <Icon icon="ion:-reload-outline" aria-hidden="true" />
             </template>
             重置
           </NButton>

@@ -154,7 +154,7 @@ function handleReset() {
         <!-- 到期前提醒 -->
         <div class="setting-section">
           <div class="section-header">
-            <NIcon :component="AlertOutline" :size="20" />
+            <NIcon :component="AlertOutline" :size="20" aria-hidden="true" />
             <span>到期前提醒</span>
           </div>
 
@@ -202,7 +202,7 @@ function handleReset() {
         <!-- 超期提醒 -->
         <div class="setting-section">
           <div class="section-header">
-            <NIcon :component="AlertOutline" :size="20" />
+            <NIcon :component="AlertOutline" :size="20" aria-hidden="true" />
             <span>超期提醒</span>
             <NSwitch v-model:value="reminderSettings.out" size="small" />
           </div>
@@ -240,7 +240,7 @@ function handleReset() {
         <!-- 质保提醒 -->
         <div class="setting-section">
           <div class="section-header">
-            <NIcon :component="AlertOutline" :size="20" />
+            <NIcon :component="AlertOutline" :size="20" aria-hidden="true" />
             <span>质保提醒</span>
             <NSwitch v-model:value="reminderSettings.quality" size="small" />
           </div>
@@ -304,7 +304,7 @@ function handleReset() {
           <NButton @click="handleReset">重置</NButton>
           <NButton type="primary" :loading="saving" @click="handleSave">
             <template #icon>
-              <NIcon :component="CheckmarkCircleOutline" />
+              <NIcon :component="CheckmarkCircleOutline" aria-hidden="true" />
             </template>
             保存设置
           </NButton>

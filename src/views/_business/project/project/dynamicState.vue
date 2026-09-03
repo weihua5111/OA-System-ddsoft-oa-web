@@ -63,18 +63,18 @@ onMounted(() => {
             <div class="dynamic-text">{{ dynamic.content }}</div>
             <div class="dynamic-meta">
               <span class="time">
-                <NIcon :component="TimeOutline" :size="12" />
+                <NIcon :component="TimeOutline" :size="12" aria-hidden="true" />
                 {{ dynamic.time }}
               </span>
               <NButton text size="small" @click="handleLike(dynamic)">
                 <template #icon>
-                  <NIcon :component="HeartOutline" :size="14" />
+                  <NIcon :component="HeartOutline" :size="14" aria-hidden="true" />
                 </template>
                 {{ dynamic.likes }}
               </NButton>
               <NButton text size="small" @click="handleComment(dynamic)">
                 <template #icon>
-                  <NIcon :component="ChatbubbleOutline" :size="14" />
+                  <NIcon :component="ChatbubbleOutline" :size="14" aria-hidden="true" />
                 </template>
                 {{ dynamic.comments }}
               </NButton>

@@ -114,7 +114,7 @@ onMounted(() => {
         <div v-else class="todo-items">
           <div v-for="todo in pendingTodos" :key="todo.id" class="todo-item" @click="toggleTodo(todo.id)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="todo-checkbox">
-              <NIcon :size="20" :depth="3">
+              <NIcon :size="20" :depth="3" aria-hidden="true">
                 <component :is="CircleOutline" />
               </NIcon>
             </div>
@@ -125,7 +125,7 @@ onMounted(() => {
                   {{ getPriorityText(todo.priority) }}优先
                 </NTag>
                 <span class="todo-deadline">
-                  <NIcon><TimeOutline /></NIcon>
+                  <NIcon aria-hidden="true"><TimeOutline /></NIcon>
                   {{ todo.deadline }}
                 </span>
               </div>
@@ -139,7 +139,7 @@ onMounted(() => {
         <div class="completed-header">已完成</div>
         <div v-for="todo in completedTodos" :key="todo.id" class="todo-item completed" @click="toggleTodo(todo.id)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="todo-checkbox">
-            <NIcon :size="20" color="#18a058">
+            <NIcon :size="20" color="#18a058" aria-hidden="true">
               <component :is="CheckmarkCircleOutline" />
             </NIcon>
           </div>
@@ -154,7 +154,7 @@ onMounted(() => {
         <NButton text type="primary" size="small" @click="goToTaskCenter">
           查看全部
           <template #icon>
-            <NIcon :component="ArrowForwardOutline" />
+            <NIcon :component="ArrowForwardOutline" aria-hidden="true" />
           </template>
         </NButton>
       </div>

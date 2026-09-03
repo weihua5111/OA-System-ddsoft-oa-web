@@ -8,7 +8,7 @@
         :class="['ranking-tab', { active: activeTab === tab.value }]"
         @click="handleTabChange(tab.value)"
        role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <n-icon size="16" v-if="tab.icon">
+        <n-icon size="16" v-if="tab.icon" aria-hidden="true">
           <component :is="tab.icon" />
         </n-icon>
         <span>{{ tab.label }}</span>
@@ -22,7 +22,7 @@
         <span class="header-tip" v-if="headerTip">{{ headerTip }}</span>
         <span class="header-action" v-if="showMore" @click="handleMore" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           查看更多
-          <n-icon size="14"><NIcon><ChevronForwardOutline /></NIcon></n-icon>
+          <n-icon size="14" aria-hidden="true"><NIcon aria-hidden="true"><ChevronForwardOutline /></NIcon></n-icon>
         </span>
       </div>
 
@@ -69,7 +69,7 @@
             <!-- 排名 -->
             <div :class="['rank-number', { 'rank-gold': index === 0, 'rank-silver': index === 1, 'rank-bronze': index === 2 }]">
               <span class="rank-text">{{ index + 1 }}</span>
-              <n-icon v-if="index < 3" size="12" class="rank-icon">
+              <n-icon v-if="index < 3" size="12" class="rank-icon" aria-hidden="true">
                 <component :is="getRankIcon(index)" />
               </n-icon>
             </div>
@@ -105,11 +105,11 @@
                   </div>
                   <div class="item-meta">
                     <span>
-                      <n-icon size="12"><Icon icon="ion:-chatbox-ellipses-outline" /></n-icon>
+                      <n-icon size="12" aria-hidden="true"><Icon icon="ion:-chatbox-ellipses-outline" aria-hidden="true" /></n-icon>
                       {{ item.answerCount || 0 }} 回答
                     </span>
                     <span>
-                      <n-icon size="12"><NIcon><EyeOutline /></NIcon></n-icon>
+                      <n-icon size="12" aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></n-icon>
                       {{ item.readCount || 0 }} 浏览
                     </span>
                   </div>
@@ -119,7 +119,7 @@
 
             <!-- 热度值 -->
             <div class="item-hot" v-if="showHotValue">
-              <n-icon size="14" color="#f0a020"><NIcon><FlameOutline /></NIcon></n-icon>
+              <n-icon size="14" color="#f0a020" aria-hidden="true"><NIcon aria-hidden="true"><FlameOutline /></NIcon></n-icon>
               <span class="hot-value">{{ getHotValue(item) }}</span>
             </div>
           </template>
@@ -139,7 +139,7 @@
     <!-- 底部操作 -->
     <div class="ranking-footer" v-if="showFooter">
       <div class="footer-tip">
-        <n-icon size="14" color="#999"><NIcon><InformationCircleOutline /></NIcon></n-icon>
+        <n-icon size="14" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><InformationCircleOutline /></NIcon></n-icon>
         <span>排行榜每{{ refreshInterval }}分钟更新一次</span>
       </div>
     </div>

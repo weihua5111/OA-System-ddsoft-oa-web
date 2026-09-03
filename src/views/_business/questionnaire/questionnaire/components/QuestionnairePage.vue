@@ -10,7 +10,7 @@
     <div class="questionnaire-page" v-if="questionnaireData">
       <!-- 倒计时 -->
       <div v-if="remainingTime > 0 && questionnaireData.usageTime > 0" class="countdown">
-        <n-icon size="20"><time-outline /></n-icon>
+        <n-icon size="20" aria-hidden="true"><time-outline /></n-icon>
         <span>剩余时间：{{ formatTime(remainingTime) }}</span>
       </div>
 

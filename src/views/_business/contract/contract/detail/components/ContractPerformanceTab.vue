@@ -520,7 +520,7 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
         <NCard size="small" :bordered="false" class="stat-card stat-card--completed">
           <NStatistic label="Completed">
             <template #prefix>
-              <NIcon :component="CheckmarkCircleOutline" :size="18" />
+              <NIcon :component="CheckmarkCircleOutline" :size="18" aria-hidden="true" />
             </template>
           </NStatistic>
           <div class="stat-value stat-value--success">
@@ -532,7 +532,7 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
         <NCard size="small" :bordered="false" class="stat-card stat-card--progress">
           <NStatistic label="In Progress">
             <template #prefix>
-              <NIcon :component="TimeOutline" :size="18" />
+              <NIcon :component="TimeOutline" :size="18" aria-hidden="true" />
             </template>
           </NStatistic>
           <div class="stat-value stat-value--primary">
@@ -544,7 +544,7 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
         <NCard size="small" :bordered="false" class="stat-card stat-card--overdue">
           <NStatistic label="Overdue">
             <template #prefix>
-              <NIcon :component="AlertCircleOutline" :size="18" />
+              <NIcon :component="AlertCircleOutline" :size="18" aria-hidden="true" />
             </template>
           </NStatistic>
           <div class="stat-value stat-value--danger">
@@ -575,7 +575,7 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
           </NTag>
           <NButton v-if="editable" type="primary" size="small" @click="handleAddMilestone">
             <template #icon>
-              <NIcon :component="AddOutline" />
+              <NIcon :component="AddOutline" aria-hidden="true" />
             </template>
             Add Milestone
           </NButton>
@@ -883,7 +883,7 @@ const kpiValueDisplay = computed(() => (kpi: KpiData) => kpi.value.toFixed(1));
                 <NCard size="small" :bordered="false" class="kpi-card">
                   <div class="kpi-header">
                     <span class="kpi-label">{{ kpi.label }}</span>
-                    <NIcon :component="TrendingUpOutline" :size="16" :color="getKpiColor(kpi.value, kpi.target)" />
+                    <NIcon :component="TrendingUpOutline" :size="16" :color="getKpiColor(kpi.value, kpi.target)" aria-hidden="true" />
                   </div>
                   <div class="kpi-body">
                     <span class="kpi-value" :style="{ color: getKpiColor(kpi.value, kpi.target) }">

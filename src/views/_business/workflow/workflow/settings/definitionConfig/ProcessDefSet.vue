@@ -7041,7 +7041,7 @@ watch(
             @click="toggleBatchMode"
           >
           <template #icon>
-            <Icon :icon="showBatchSet ? 'material-symbols:close' : 'material-symbols:checklist'" />
+            <Icon :icon="showBatchSet ? 'material-symbols:close' : 'material-symbols:checklist'" aria-hidden="true" />
           </template>
           {{ showBatchSet ? '退出批量选择' : '批量设置' }}
         </NButton>
@@ -7355,7 +7355,7 @@ watch(
             <NButton @click="$emit('update:visible', false)">取消</NButton>
             <NButton type="primary" :loading="saveLoading" @click="openSaveConfirm">
               <template #icon>
-                <Icon icon="material-symbols:save" />
+                <Icon icon="material-symbols:save" aria-hidden="true" />
               </template>
               保存配置
             </NButton>

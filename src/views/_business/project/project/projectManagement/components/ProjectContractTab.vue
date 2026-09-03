@@ -362,7 +362,7 @@ const formatAbs = (value: number) => {
         style="margin-bottom: 16px;"
       >
         <template #icon>
-          <NIcon :component="TimeOutline" />
+          <NIcon :component="TimeOutline" aria-hidden="true" />
         </template>
         <div v-if="expiringContracts.length > 0" class="alert-item">
           <span class="alert-label">即将到期：</span>
@@ -400,14 +400,14 @@ const formatAbs = (value: number) => {
           <NGi>
             <NStatistic label="合同总数" :value="statistics.contractCount">
               <template #prefix>
-                <NIcon :component="DocumentTextOutline" style="margin-right: 4px;" />
+                <NIcon :component="DocumentTextOutline" style="margin-right: 4px;" aria-hidden="true" />
               </template>
             </NStatistic>
           </NGi>
           <NGi>
             <NStatistic label="合同总金额">
               <template #prefix>
-                <NIcon :component="TrendingUpOutline" style="margin-right: 4px;" />
+                <NIcon :component="TrendingUpOutline" style="margin-right: 4px;" aria-hidden="true" />
               </template>
               <template #default>
                 ¥{{ statistics.totalAmount.toLocaleString() }}
@@ -417,7 +417,7 @@ const formatAbs = (value: number) => {
           <NGi>
             <NStatistic label="已收款/已付款" class="stat-amount">
               <template #prefix>
-                <NIcon :component="WalletOutline" style="margin-right: 4px;" />
+                <NIcon :component="WalletOutline" style="margin-right: 4px;" aria-hidden="true" />
               </template>
               <template #default>
                 <span class="amount-received">收 ¥{{ statistics.receivedAmount.toLocaleString() }}</span>
@@ -429,7 +429,7 @@ const formatAbs = (value: number) => {
           <NGi>
             <NStatistic label="待收/待付金额">
               <template #prefix>
-                <NIcon :component="TrendingUpOutline" style="margin-right: 4px;" />
+                <NIcon :component="TrendingUpOutline" style="margin-right: 4px;" aria-hidden="true" />
               </template>
               <template #default>
                 <span :class="statistics.pendingAmount > 0 ? 'pending-positive' : ''">
@@ -450,13 +450,13 @@ const formatAbs = (value: number) => {
           <div class="toolbar-right">
             <NButton size="small" @click="handleRefresh">
               <template #icon>
-                <NIcon :component="RefreshOutline" />
+                <NIcon :component="RefreshOutline" aria-hidden="true" />
               </template>
               刷新
             </NButton>
             <NButton type="primary" size="small" @click="goToAddContract">
               <template #icon>
-                <NIcon :component="AddOutline" />
+                <NIcon :component="AddOutline" aria-hidden="true" />
               </template>
               新建合同
             </NButton>

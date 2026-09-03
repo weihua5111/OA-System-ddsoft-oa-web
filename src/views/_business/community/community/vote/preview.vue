@@ -125,7 +125,7 @@ onMounted(() => {
           >
             <div class="option-header">
               <n-checkbox v-if="!isExpired && !isNotStarted && !item.voted" :value="item.id" disabled />
-              <n-icon v-else-if="item.voted" class="voted-icon" color="#18a058">
+              <n-icon v-else-if="item.voted" class="voted-icon" color="#18a058" aria-hidden="true">
                 <icon-park-outline-check-circle />
               </n-icon>
               <span class="option-index">{{ index + 1 }}</span>

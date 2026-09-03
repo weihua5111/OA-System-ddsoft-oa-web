@@ -227,7 +227,7 @@ watch(() => props.expression, (val) => {
             @click="insertVariable(item.value)"
           >
             <template #icon>
-              <Icon icon="material-symbols:schedule" />
+              <Icon icon="material-symbols:schedule" aria-hidden="true" />
             </template>
             {{ item.label }}
           </NButton>
@@ -250,7 +250,7 @@ watch(() => props.expression, (val) => {
             @click="insertVariable(item.value)"
           >
             <template #icon>
-              <Icon icon="material-symbols:person" />
+              <Icon icon="material-symbols:person" aria-hidden="true" />
             </template>
             {{ item.label }}
           </NButton>
@@ -273,7 +273,7 @@ watch(() => props.expression, (val) => {
             @click="insertVariable(item.value)"
           >
             <template #icon>
-              <Icon icon="material-symbols:account-tree" />
+              <Icon icon="material-symbols:account-tree" aria-hidden="true" />
             </template>
             {{ item.label }}
           </NButton>
@@ -296,7 +296,7 @@ watch(() => props.expression, (val) => {
             @click="insertVariable(item.value)"
           >
             <template #icon>
-              <Icon icon="material-symbols:description" />
+              <Icon icon="material-symbols:description" aria-hidden="true" />
             </template>
             {{ item.label }}
           </NButton>
@@ -319,7 +319,7 @@ watch(() => props.expression, (val) => {
             @click="insertVariable(item.value)"
           >
             <template #icon>
-              <Icon icon="material-symbols:numbers" />
+              <Icon icon="material-symbols:numbers" aria-hidden="true" />
             </template>
             {{ item.label }}
           </NButton>
@@ -342,7 +342,7 @@ watch(() => props.expression, (val) => {
             @click="insertVariable(item.value)"
           >
             <template #icon>
-              <Icon icon="material-symbols:step" />
+              <Icon icon="material-symbols:step" aria-hidden="true" />
             </template>
             {{ item.label }}
           </NButton>

@@ -349,7 +349,7 @@ function handleOpenPermission() {
         <NButton size="small" quaternary type="primary" @click="handleOpenLightUp" class="mr-2">亮灯预警设置</NButton>
         <NButton size="small" quaternary type="primary" @click="handleOpenPermission" class="mr-2">权限设置</NButton>
         <NButton size="small" quaternary type="error" @click="handleDelete">
-          <template #icon><Icon icon="material-symbols:remove" /></template>
+          <template #icon><Icon icon="material-symbols:remove" aria-hidden="true" /></template>
         </NButton>
       </NFormItem>
     </NForm>

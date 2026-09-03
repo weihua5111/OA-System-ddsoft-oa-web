@@ -10,7 +10,7 @@
           @keyup.enter="handleSearch"
         >
           <template #prefix>
-            <n-icon :component="SearchOutline" />
+            <n-icon :component="SearchOutline" aria-hidden="true" />
           </template>
         </n-input>
         <n-button type="primary" @click="handleSearch">
@@ -18,7 +18,7 @@
         </n-button>
         <a class="look-more" @click="$router.push('/hhy/config')">
           查看更多
-          <n-icon :component="ChevronForwardOutline" />
+          <n-icon :component="ChevronForwardOutline" aria-hidden="true" />
         </a>
       </div>
     </n-card>
@@ -32,7 +32,7 @@
         <n-card :bordered="false" class="module-card" v-if="classItem.group && classItem.group.length > 0">
           <template #header>
             <div class="type-name">
-              <n-icon :component="getCategoryIcon(classItem.value)" :color="getCategoryColor(classItem.value)" />
+              <n-icon :component="getCategoryIcon(classItem.value)" :color="getCategoryColor(classItem.value)" aria-hidden="true" />
               <span>{{ classItem.name }}</span>
             </div>
           </template>

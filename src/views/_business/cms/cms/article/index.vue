@@ -385,13 +385,13 @@ fetchData();
             <NSpace>
               <NButton type="primary" @click="handleSearch">
                 <template #icon>
-                  <n-icon><i class="i-material-symbols:search" /></n-icon>
+                  <n-icon aria-hidden="true"><i class="i-material-symbols:search" /></n-icon>
                 </template>
                 {{ $t('common.search') }}
               </NButton>
               <NButton @click="handleReset">
                 <template #icon>
-                  <n-icon><i class="i-material-symbols:refresh" /></n-icon>
+                  <n-icon aria-hidden="true"><i class="i-material-symbols:refresh" /></n-icon>
                 </template>
                 {{ $t('common.reset') }}
               </NButton>
@@ -417,7 +417,7 @@ fetchData();
             @click="handleAdd"
           >
             <template #icon>
-              <n-icon><i class="i-material-symbols:add-rounded" /></n-icon>
+              <n-icon aria-hidden="true"><i class="i-material-symbols:add-rounded" /></n-icon>
             </template>
             {{ $t('common.add') }}
           </NButton>
@@ -429,7 +429,7 @@ fetchData();
                 :disabled="selectedRowKeys.length === 0"
               >
                 <template #icon>
-                  <n-icon><i class="i-material-symbols:delete-outline" /></n-icon>
+                  <n-icon aria-hidden="true"><i class="i-material-symbols:delete-outline" /></n-icon>
                 </template>
                 {{ $t('common.batchDelete') }}
               </NButton>

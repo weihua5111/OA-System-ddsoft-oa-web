@@ -28,8 +28,8 @@
             <div class="section-title">选择动作类型</div>
             <NTooltip placement="top" :show-arrow="true">
               <template #trigger>
-                <NIcon class="section-title-hint-trigger" :size="14">
-                  <Icon icon="ant-design:question-circle-outlined" />
+                <NIcon class="section-title-hint-trigger" :size="14" aria-hidden="true">
+                  <Icon icon="ant-design:question-circle-outlined" aria-hidden="true" />
                 </NIcon>
               </template>
               决定本次提交的目标步骤范围与人员处理方式
@@ -52,8 +52,8 @@
             <div class="section-title">选择下一步骤</div>
             <NTooltip placement="top" :show-arrow="true">
               <template #trigger>
-                <NIcon class="section-title-hint-trigger" :size="14">
-                  <Icon icon="ant-design:question-circle-outlined" />
+                <NIcon class="section-title-hint-trigger" :size="14" aria-hidden="true">
+                  <Icon icon="ant-design:question-circle-outlined" aria-hidden="true" />
                 </NIcon>
               </template>
               列出当前任务按流程图可流转到的下一步骤（一个或多个），单选其一作为本步骤提交后的目标步骤
@@ -87,7 +87,7 @@
                 <div style="margin-top: 6px">taskId: <NText code>{{ flowInfo.taskId || '(空)' }}</NText></div>
               </div>
               <NButton size="tiny" style="margin-top: 8px" @click="reloadStepData">
-                <template #icon><Icon icon="ant-design:reload-outlined" /></template>
+                <template #icon><Icon icon="ant-design:reload-outlined" aria-hidden="true" /></template>
                 重新加载
               </NButton>
             </NAlert>
@@ -102,8 +102,8 @@
             <div class="section-title">选择退回方式</div>
             <NTooltip placement="top" :show-arrow="true">
               <template #trigger>
-                <NIcon class="section-title-hint-trigger" :size="14">
-                  <Icon icon="ant-design:question-circle-outlined" />
+                <NIcon class="section-title-hint-trigger" :size="14" aria-hidden="true">
+                  <Icon icon="ant-design:question-circle-outlined" aria-hidden="true" />
                 </NIcon>
               </template>
               选择本步骤驳回到哪个步骤：默认退回上一步，或明确指定流程前面某个审批步骤
@@ -169,8 +169,8 @@
             <!-- 20260803-新增：标题旁的 ? 图标 + tooltip，hover 展示说明文字，与 next/reject 区域一致 -->
             <NTooltip placement="top" :show-arrow="true">
               <template #trigger>
-                <NIcon class="section-title-hint-trigger" :size="14">
-                  <Icon icon="ant-design:question-circle-outlined" />
+                <NIcon class="section-title-hint-trigger" :size="14" aria-hidden="true">
+                  <Icon icon="ant-design:question-circle-outlined" aria-hidden="true" />
                 </NIcon>
               </template>
               列出当前流程图中所有可选的 UserTask 步骤（不仅限于流程图直接可达的下一节点），单选其一作为本步骤提交后的目标步骤；常用于跨节点跳转或特殊审批路由。
@@ -208,7 +208,7 @@
                 <div style="margin-top: 6px">taskId: <NText code>{{ flowInfo.taskId || '(空)' }}</NText></div>
               </div>
               <NButton size="tiny" style="margin-top: 8px" @click="reloadFreeSteps">
-                <template #icon><Icon icon="ant-design:reload-outlined" /></template>
+                <template #icon><Icon icon="ant-design:reload-outlined" aria-hidden="true" /></template>
                 重新加载
               </NButton>
             </NAlert>
@@ -223,8 +223,8 @@
               <span>选择主办人</span>
               <NTooltip placement="top" :show-arrow="true">
                 <template #trigger>
-                  <NIcon class="section-title-hint-trigger" :size="12">
-                    <Icon icon="ant-design:question-circle-outlined" />
+                  <NIcon class="section-title-hint-trigger" :size="12" aria-hidden="true">
+                    <Icon icon="ant-design:question-circle-outlined" aria-hidden="true" />
                   </NIcon>
                 </template>
                 主办理人，最多 1 人
@@ -238,7 +238,7 @@
                 :disabled="!!selectedSponsor"
                 @click="emitAddUser('sponsor')"
               >
-                <template #icon><Icon icon="ant-design:plus-outlined" /></template>
+                <template #icon><Icon icon="ant-design:plus-outlined" aria-hidden="true" /></template>
                 添加
               </NButton>
             </div>
@@ -277,7 +277,7 @@
                     :title="selectedSponsor === String(user.id) ? '移除该主办人候选' : '清除该候选'"
                     @click="removeSponsor(String(user.id))"
                   >
-                    <template #icon><Icon icon="ant-design:close-circle-filled" /></template>
+                    <template #icon><Icon icon="ant-design:close-circle-filled" aria-hidden="true" /></template>
                   </NButton>
                   </div>
                 </div>
@@ -287,7 +287,7 @@
               暂无默认主办人{{ canAddSponsor ? '，请点击上方"添加"按钮选择' : '（步骤未配置默认经办人，将提交至系统兜底）' }}
               <!-- 20260802-新增：数据为空时给出重试按钮，区分后端接口问题 vs 配置问题 -->
               <NButton v-if="canReloadFromBackend" size="tiny" style="margin-top: 6px" @click="reloadStepData">
-                <template #icon><Icon icon="ant-design:reload-outlined" /></template>
+                <template #icon><Icon icon="ant-design:reload-outlined" aria-hidden="true" /></template>
                 重新加载人员配置
               </NButton>
             </NAlert>
@@ -299,8 +299,8 @@
               <span>选择经办人</span>
               <NTooltip placement="top" :show-arrow="true">
                 <template #trigger>
-                  <NIcon class="section-title-hint-trigger" :size="12">
-                    <Icon icon="ant-design:question-circle-outlined" />
+                  <NIcon class="section-title-hint-trigger" :size="12" aria-hidden="true">
+                    <Icon icon="ant-design:question-circle-outlined" aria-hidden="true" />
                   </NIcon>
                 </template>
                 协办人员，可多选
@@ -313,7 +313,7 @@
                 style="margin-left: 8px"
                 @click="emitAddUser('participant')"
               >
-                <template #icon><Icon icon="ant-design:plus-outlined" /></template>
+                <template #icon><Icon icon="ant-design:plus-outlined" aria-hidden="true" /></template>
                 添加
               </NButton>
             </div>
@@ -361,7 +361,7 @@
                         :title="selectedParticipants.includes(String(user.id)) ? '移除该经办人' : '清除该候选'"
                         @click="removeParticipant(String(user.id))"
                       >
-                        <template #icon><Icon icon="ant-design:close-circle-filled" /></template>
+                        <template #icon><Icon icon="ant-design:close-circle-filled" aria-hidden="true" /></template>
                       </NButton>
                     </div>
                   </div>
@@ -371,7 +371,7 @@
             <NAlert v-else type="info" :show-icon="false" class="compact-alert" style="font-size: 12px">
               暂无默认经办人{{ canAddParticipant ? '，请点击上方"添加"按钮选择' : '（未配置默认经办人，将提交至系统兜底）' }}
               <NButton v-if="canReloadFromBackend" size="tiny" style="margin-top: 4px" @click="reloadStepData">
-                <template #icon><Icon icon="ant-design:reload-outlined" /></template>
+                <template #icon><Icon icon="ant-design:reload-outlined" aria-hidden="true" /></template>
                 重新加载人员配置
               </NButton>
             </NAlert>
@@ -383,8 +383,8 @@
               <span>选择抄送人</span>
               <NTooltip placement="top" :show-arrow="true">
                 <template #trigger>
-                  <NIcon class="section-title-hint-trigger" :size="12">
-                    <Icon icon="ant-design:question-circle-outlined" />
+                  <NIcon class="section-title-hint-trigger" :size="12" aria-hidden="true">
+                    <Icon icon="ant-design:question-circle-outlined" aria-hidden="true" />
                   </NIcon>
                 </template>
                 提交后通知，可多选
@@ -397,7 +397,7 @@
                 style="margin-left: 8px"
                 @click="emitAddUser('copy')"
               >
-                <template #icon><Icon icon="ant-design:plus-outlined" /></template>
+                <template #icon><Icon icon="ant-design:plus-outlined" aria-hidden="true" /></template>
                 添加
               </NButton>
             </div>
@@ -432,7 +432,7 @@
                         :title="selectedCopyUsers.includes(String(user.id)) ? '移除该抄送人' : '清除该候选'"
                         @click="removeCopyUser(String(user.id))"
                       >
-                        <template #icon><Icon icon="ant-design:close-circle-filled" /></template>
+                        <template #icon><Icon icon="ant-design:close-circle-filled" aria-hidden="true" /></template>
                       </NButton>
                     </div>
                   </div>
@@ -442,7 +442,7 @@
             <NAlert v-else type="info" :show-icon="false" class="compact-alert" style="font-size: 12px">
               暂无默认抄送人{{ canAddCopy ? '，请点击上方"添加"按钮选择' : '（未配置默认人员，无法自选）' }}
               <NButton v-if="canReloadFromBackend" size="tiny" style="margin-top: 4px" @click="reloadStepData">
-                <template #icon><Icon icon="ant-design:reload-outlined" /></template>
+                <template #icon><Icon icon="ant-design:reload-outlined" aria-hidden="true" /></template>
                 重新加载人员配置
               </NButton>
             </NAlert>
@@ -484,7 +484,7 @@
           >
             <NButton size="small">
               <template #icon>
-                <Icon icon="ant-design:upload-outlined" />
+                <Icon icon="ant-design:upload-outlined" aria-hidden="true" />
               </template>
               上传图片附件
             </NButton>

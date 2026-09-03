@@ -10,7 +10,7 @@
           @keyup.enter="handleSearch"
         />
         <n-button type="primary" @click="handleSearch">
-          <template #icon><n-icon><SearchIcon /></n-icon></template>
+          <template #icon><n-icon aria-hidden="true"><SearchIcon /></n-icon></template>
           搜索
         </n-button>
       </n-input-group>
@@ -34,7 +34,7 @@
       <n-gi v-for="app in appList" :key="app.id">
         <n-card class="app-card" hoverable @click="goToDetail(app.id)">
           <div class="app-icon">
-            <n-icon size="40" :color="app.iconColor">
+            <n-icon size="40" :color="app.iconColor" aria-hidden="true">
               <component :is="app.icon" />
             </n-icon>
           </div>
@@ -42,7 +42,7 @@
           <div class="app-summary">{{ app.summary }}</div>
           <div class="app-meta">
             <span class="app-rating">
-              <n-icon size="14" color="#f0a020"><StarIcon /></n-icon>
+              <n-icon size="14" color="#f0a020" aria-hidden="true"><StarIcon /></n-icon>
               {{ app.rating }}
             </span>
             <span class="app-installs">{{ app.installCount }}次安装</span>

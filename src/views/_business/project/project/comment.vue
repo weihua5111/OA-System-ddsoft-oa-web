@@ -80,7 +80,7 @@ onMounted(() => {
         <div class="input-actions">
           <NButton type="primary" @click="handleSubmit">
             <template #icon>
-              <NIcon :component="SendOutline" />
+              <NIcon :component="SendOutline" aria-hidden="true" />
             </template>
             发布
           </NButton>
@@ -102,13 +102,13 @@ onMounted(() => {
               <div class="comment-actions">
                 <NButton text :type="comment.isLiked ? 'error' : 'default'" @click="handleLike(comment)">
                   <template #icon>
-                    <NIcon :component="HeartOutline" />
+                    <NIcon :component="HeartOutline" aria-hidden="true" />
                   </template>
                   {{ comment.likeCount }}
                 </NButton>
                 <NButton text>
                   <template #icon>
-                    <NIcon :component="ChatbubbleOutline" />
+                    <NIcon :component="ChatbubbleOutline" aria-hidden="true" />
                   </template>
                   回复
                 </NButton>

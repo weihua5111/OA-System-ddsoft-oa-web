@@ -266,7 +266,7 @@ defineExpose({ open, close });
         <NFormItem>
           <NButton @click="handleCreate">
             <template #icon>
-              <NIcon :component="AddOutline" />
+              <NIcon :component="AddOutline" aria-hidden="true" />
             </template>
             新建
           </NButton>

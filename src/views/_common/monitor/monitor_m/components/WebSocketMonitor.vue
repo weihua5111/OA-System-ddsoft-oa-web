@@ -356,13 +356,13 @@ defineExpose({
       <NSpace>
         <NButton size="tiny" @click="handleRefresh" :loading="loading">
           <template #icon>
-            <NIcon><RefreshOutline /></NIcon>
+            <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
           </template>
           刷新
         </NButton>
         <NButton size="tiny" type="error" @click="handleCleanup" :loading="cleanupLoading">
           <template #icon>
-            <NIcon><TrashOutline /></NIcon>
+            <NIcon aria-hidden="true"><TrashOutline /></NIcon>
           </template>
           清理连接
         </NButton>
@@ -380,7 +380,7 @@ defineExpose({
               </span>
             </template>
             <template #prefix>
-              <NIcon><ChatbubblesOutline /></NIcon>
+              <NIcon aria-hidden="true"><ChatbubblesOutline /></NIcon>
             </template>
           </NStatistic>
         </NCard>
@@ -394,7 +394,7 @@ defineExpose({
               </span>
             </template>
             <template #prefix>
-              <Icon icon="ion:-notifications-outline" />
+              <Icon icon="ion:-notifications-outline" aria-hidden="true" />
             </template>
           </NStatistic>
         </NCard>
@@ -408,7 +408,7 @@ defineExpose({
               </span>
             </template>
             <template #prefix>
-              <Icon icon="ion:-git-network-outline" />
+              <Icon icon="ion:-git-network-outline" aria-hidden="true" />
             </template>
           </NStatistic>
         </NCard>
@@ -422,7 +422,7 @@ defineExpose({
               </span>
             </template>
             <template #prefix>
-              <NIcon><LinkOutline /></NIcon>
+              <NIcon aria-hidden="true"><LinkOutline /></NIcon>
             </template>
           </NStatistic>
           <div class="mt-2">

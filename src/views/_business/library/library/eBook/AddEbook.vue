@@ -54,7 +54,7 @@
             :max="1"
           >
             <div v-if="!formData.coverPath">
-              <n-icon :size="24"><NIcon><AddOutline /></NIcon></n-icon>
+              <n-icon :size="24" aria-hidden="true"><NIcon aria-hidden="true"><AddOutline /></NIcon></n-icon>
               <div style="margin-top: 8px">上传封面</div>
             </div>
           </n-upload>
@@ -105,7 +105,7 @@
         >
           <n-button>
             <template #icon>
-              <n-icon><Icon icon="ion:-attach-outline" /></n-icon>
+              <n-icon aria-hidden="true"><Icon icon="ion:-attach-outline" aria-hidden="true" /></n-icon>
             </template>
             选择文件
           </n-button>

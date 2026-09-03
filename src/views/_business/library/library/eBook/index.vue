@@ -11,7 +11,7 @@
             :class="['menu-item', { active: currentColumn === '全部' }]"
             @click="handleColumnChange('全部')"
            role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <n-icon size="18"><NIcon><AppsOutline /></NIcon></n-icon>
+            <n-icon size="18" aria-hidden="true"><NIcon aria-hidden="true"><AppsOutline /></NIcon></n-icon>
             <span>全部</span>
           </div>
           <div
@@ -20,7 +20,7 @@
             :class="['menu-item', { active: currentColumn === item.name }]"
             @click="handleColumnChange(item.name, item.id)"
            role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <n-icon size="18"><NIcon><FolderOutline /></NIcon></n-icon>
+            <n-icon size="18" aria-hidden="true"><NIcon aria-hidden="true"><FolderOutline /></NIcon></n-icon>
             <span>{{ item.name }}</span>
           </div>
         </div>
@@ -36,7 +36,7 @@
           <div class="header-actions">
             <n-button type="primary" @click="handleAddEbook">
               <template #icon>
-                <n-icon><NIcon><AddOutline /></NIcon></n-icon>
+                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><AddOutline /></NIcon></n-icon>
               </template>
               新建电子书
             </n-button>

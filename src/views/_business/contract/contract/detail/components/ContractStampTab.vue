@@ -699,7 +699,7 @@ function exportAllRecords() {
         <NCard :bordered="false" class="stat-card stat-card--total">
           <div class="stat-content">
             <div class="stat-icon">
-              <NIcon :component="StampOutline" :size="32" />
+              <NIcon :component="StampOutline" :size="32" aria-hidden="true" />
             </div>
             <div class="stat-info">
               <div class="stat-value">
@@ -714,7 +714,7 @@ function exportAllRecords() {
         <NCard :bordered="false" class="stat-card stat-card--active">
           <div class="stat-content">
             <div class="stat-icon">
-              <NIcon :component="CheckmarkCircleOutline" :size="32" />
+              <NIcon :component="CheckmarkCircleOutline" :size="32" aria-hidden="true" />
             </div>
             <div class="stat-info">
               <div class="stat-value">
@@ -729,7 +729,7 @@ function exportAllRecords() {
         <NCard :bordered="false" class="stat-card stat-card--borrowed">
           <div class="stat-content">
             <div class="stat-icon">
-              <NIcon :component="TimeOutline" :size="32" />
+              <NIcon :component="TimeOutline" :size="32" aria-hidden="true" />
             </div>
             <div class="stat-info">
               <div class="stat-value">
@@ -744,7 +744,7 @@ function exportAllRecords() {
         <NCard :bordered="false" class="stat-card stat-card--pending">
           <div class="stat-content">
             <div class="stat-icon">
-              <NIcon :component="AlertCircleOutline" :size="32" />
+              <NIcon :component="AlertCircleOutline" :size="32" aria-hidden="true" />
             </div>
             <div class="stat-info">
               <div class="stat-value">
@@ -764,7 +764,7 @@ function exportAllRecords() {
         <NTabPane name="stamps" tab="Stamps">
           <template #tab>
             <NSpace align="center" :size="4">
-              <NIcon :component="StampOutline" :size="16" />
+              <NIcon :component="StampOutline" :size="16" aria-hidden="true" />
               <span>Stamps</span>
               <NTag v-if="stampList.length > 0" size="small" round type="info">
                 {{ stampList.length }}
@@ -782,7 +782,7 @@ function exportAllRecords() {
               <div class="action-bar__right" v-if="editable">
                 <NButton type="primary" @click="handleAddStamp">
                   <template #icon>
-                    <NIcon :component="AddOutline" />
+                    <NIcon :component="AddOutline" aria-hidden="true" />
                   </template>
                   Add Stamp
                 </NButton>
@@ -825,12 +825,12 @@ function exportAllRecords() {
                         >
                           <template #placeholder>
                             <div class="stamp-placeholder">
-                              <NIcon :component="StampOutline" :size="32" />
+                              <NIcon :component="StampOutline" :size="32" aria-hidden="true" />
                             </div>
                           </template>
                         </NImage>
                         <div v-else class="stamp-placeholder">
-                          <NIcon :component="StampOutline" :size="32" />
+                          <NIcon :component="StampOutline" :size="32" aria-hidden="true" />
                         </div>
                         <div
                           class="stamp-status-dot"
@@ -841,11 +841,11 @@ function exportAllRecords() {
                         <div class="stamp-name">{{ stamp.name }}</div>
                         <div class="stamp-meta">
                           <span class="meta-item">
-                            <NIcon :component="PersonOutline" :size="12" />
+                            <NIcon :component="PersonOutline" :size="12" aria-hidden="true" />
                             {{ stamp.keeperName || 'Unassigned' }}
                           </span>
                           <span class="meta-item">
-                            <NIcon :component="BusinessOutline" :size="12" />
+                            <NIcon :component="BusinessOutline" :size="12" aria-hidden="true" />
                             {{ stamp.keeperDept || '-' }}
                           </span>
                         </div>
@@ -861,25 +861,25 @@ function exportAllRecords() {
                       <div class="stamp-actions">
                         <NButton size="small" text type="info" @click="viewStampDetail(stamp)">
                           <template #icon>
-                            <NIcon :component="EyeOutline" />
+                            <NIcon :component="EyeOutline" aria-hidden="true" />
                           </template>
                           View
                         </NButton>
                         <NButton v-if="editable && stamp.status === 'active'" size="small" text type="warning" @click="handleBorrowStamp(stamp)">
                           <template #icon>
-                            <NIcon :component="RemoveOutline" />
+                            <NIcon :component="RemoveOutline" aria-hidden="true" />
                           </template>
                           Borrow
                         </NButton>
                         <NButton v-if="editable && stamp.status === 'borrowed'" size="small" text type="success" @click="handleReturnStamp(stamp)">
                           <template #icon>
-                            <NIcon :component="CheckmarkCircleOutline" />
+                            <NIcon :component="CheckmarkCircleOutline" aria-hidden="true" />
                           </template>
                           Return
                         </NButton>
                         <NButton v-if="editable" size="small" text type="primary" @click="handleEditStamp(stamp)">
                           <template #icon>
-                            <NIcon :component="CreateOutline" />
+                            <NIcon :component="CreateOutline" aria-hidden="true" />
                           </template>
                           Edit
                         </NButton>
@@ -904,7 +904,7 @@ function exportAllRecords() {
         <NTabPane name="applications" tab="Applications">
           <template #tab>
             <NSpace align="center" :size="4">
-              <NIcon :component="DocumentTextOutline" :size="16" />
+              <NIcon :component="DocumentTextOutline" :size="16" aria-hidden="true" />
               <span>Applications</span>
               <NTag v-if="applyStatistics.pending > 0" size="small" round type="warning">
                 {{ applyStatistics.pending }}
@@ -922,7 +922,7 @@ function exportAllRecords() {
               <div class="action-bar__right">
                 <NButton type="primary" @click="openApplyDrawer">
                   <template #icon>
-                    <NIcon :component="AddOutline" />
+                    <NIcon :component="AddOutline" aria-hidden="true" />
                   </template>
                   New Application
                 </NButton>
@@ -953,7 +953,7 @@ function exportAllRecords() {
         <NTabPane name="records" tab="Records">
           <template #tab>
             <NSpace align="center" :size="4">
-              <NIcon :component="TimeOutline" :size="16" />
+              <NIcon :component="TimeOutline" :size="16" aria-hidden="true" />
               <span>Records</span>
               <NTag v-if="recordList.length > 0" size="small" round type="info">
                 {{ recordList.length }}
@@ -971,7 +971,7 @@ function exportAllRecords() {
               <div class="action-bar__right">
                 <NButton @click="openExportModal" :disabled="recordList.length === 0">
                   <template #icon>
-                    <NIcon :component="DownloadOutline" />
+                    <NIcon :component="DownloadOutline" aria-hidden="true" />
                   </template>
                   导出记录
                 </NButton>
@@ -1102,12 +1102,12 @@ function exportAllRecords() {
             >
               <template #placeholder>
                 <div class="stamp-placeholder large">
-                  <NIcon :component="StampOutline" :size="48" />
+                  <NIcon :component="StampOutline" :size="48" aria-hidden="true" />
                 </div>
               </template>
             </NImage>
             <div v-else class="stamp-placeholder large">
-              <NIcon :component="StampOutline" :size="48" />
+              <NIcon :component="StampOutline" :size="48" aria-hidden="true" />
             </div>
           </div>
 

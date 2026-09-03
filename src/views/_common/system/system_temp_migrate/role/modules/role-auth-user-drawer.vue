@@ -233,13 +233,13 @@ function reset() {
               <NSpace class="w-full" justify="end">
                 <NButton @click="reset">
                   <template #icon>
-                    <n-icon><i class="i-ic-round-refresh" /></n-icon>
+                    <n-icon aria-hidden="true"><i class="i-ic-round-refresh" /></n-icon>
                   </template>
                   {{ $t('common.reset') }}
                 </NButton>
                 <NButton type="primary" ghost @click="() => { getDataByPage() }">
                   <template #icon>
-                    <n-icon><i class="i-ic-round-search" /></n-icon>
+                    <n-icon aria-hidden="true"><i class="i-ic-round-search" /></n-icon>
                   </template>
                   {{ $t('common.search') }}
                 </NButton>

@@ -99,7 +99,7 @@ onMounted(() => {
               {{ item.name }}
               <NTooltip v-if="item.tip" trigger="hover">
                 <template #trigger>
-                  <NIcon :component="InformationCircleOutline" :size="14" class="trends-tip" />
+                  <NIcon :component="InformationCircleOutline" :size="14" class="trends-tip" aria-hidden="true" />
                 </template>
                 {{ item.tip }}
               </NTooltip>
@@ -116,7 +116,7 @@ onMounted(() => {
                 {{ item.name }}
                 <NTooltip v-if="item.tip" trigger="hover">
                   <template #trigger>
-                    <NIcon :component="InformationCircleOutline" :size="14" class="trends-tip" />
+                    <NIcon :component="InformationCircleOutline" :size="14" class="trends-tip" aria-hidden="true" />
                   </template>
                   {{ item.tip }}
                 </NTooltip>
@@ -133,7 +133,7 @@ onMounted(() => {
                 {{ item.name }}
                 <NTooltip v-if="item.tip" trigger="hover">
                   <template #trigger>
-                    <NIcon :component="InformationCircleOutline" :size="14" class="trends-tip" />
+                    <NIcon :component="InformationCircleOutline" :size="14" class="trends-tip" aria-hidden="true" />
                   </template>
                   {{ item.tip }}
                 </NTooltip>

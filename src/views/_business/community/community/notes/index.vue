@@ -313,7 +313,7 @@ onMounted(() => {
             <NInput v-model:value="searchKeyword" placeholder="搜索笔记..." style="width: 200px"
               @keyup.enter="handleSearch" />
             <NButton @click="handleSearch">
-              <template #icon><NIcon><SearchOutline /></NIcon></template>
+              <template #icon><NIcon aria-hidden="true"><SearchOutline /></NIcon></template>
             </NButton>
           </NInputGroup>
           <NSelect v-model:value="selectedLabelId" :options="getLabelOptions()"
@@ -321,11 +321,11 @@ onMounted(() => {
         </NSpace>
         <NSpace>
           <NButton @click="openLabelModal">
-            <template #icon><NIcon><BookOutline /></NIcon></template>
+            <template #icon><NIcon aria-hidden="true"><BookOutline /></NIcon></template>
             管理标签
           </NButton>
           <NButton type="primary" @click="handleAdd">
-            <template #icon><NIcon><AddOutline /></NIcon></template>
+            <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
             新建笔记
           </NButton>
         </NSpace>

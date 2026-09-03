@@ -5,7 +5,7 @@
       <h1 class="page-title">我的提问</h1>
       <n-button type="primary" @click="handleCreate">
         <template #icon>
-          <n-icon><NIcon><AddOutline /></NIcon></n-icon>
+          <n-icon aria-hidden="true"><NIcon aria-hidden="true"><AddOutline /></NIcon></n-icon>
         </template>
         发起提问
       </n-button>
@@ -33,7 +33,7 @@
             @keyup.enter="handleSearch"
           >
             <template #prefix>
-              <n-icon><NIcon><SearchOutline /></NIcon></n-icon>
+              <n-icon aria-hidden="true"><NIcon aria-hidden="true"><SearchOutline /></NIcon></n-icon>
             </template>
           </n-input>
           <n-button type="primary" @click="handleSearch">

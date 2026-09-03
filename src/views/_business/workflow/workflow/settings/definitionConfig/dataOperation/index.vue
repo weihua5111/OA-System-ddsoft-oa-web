@@ -1570,8 +1570,8 @@ function getColumnsWithRender(items: any, idx: number) {
             <n-select placeholder="请选择字段" style="width: 100px" v-model:value="item.formFieldIdBetween" :options="item.formFieldListBetween" @update:value="updateConfig" clearable filterable :filter="filterOption" />
           </template>
         </template>
-        <n-icon :component="AddOutline" style="cursor: pointer; font-size: 18px" @click="copyOperation(idx, index)" />
-        <n-icon v-if="items.conditionList.length > 1" :component="RemoveOutline" style="cursor: pointer; font-size: 18px; color: red" @click="deleteStepRouter(idx, index)" />
+        <n-icon :component="AddOutline" style="cursor: pointer; font-size: 18px" @click="copyOperation(idx, index)" aria-hidden="true" />
+        <n-icon v-if="items.conditionList.length  aria-hidden="true"> 1" :component="RemoveOutline" style="cursor: pointer; font-size: 18px; color: red" @click="deleteStepRouter(idx, index)" />
       </div>
 
       <!-- ========== 选择动作 ========== -->
@@ -1669,8 +1669,8 @@ function getColumnsWithRender(items: any, idx: number) {
           <!-- action列自定义渲染 -->
           <template #action="{ row, index }">
             <div>
-              <n-icon :component="AddOutline" style="margin-right: 8px; cursor: pointer; font-size: 18px" @click="copyTableData(idx, index)" />
-              <n-icon :component="RemoveOutline" style="cursor: pointer; font-size: 18px; color: red" @click="deleteTableData(idx, index)" />
+              <n-icon :component="AddOutline" style="margin-right: 8px; cursor: pointer; font-size: 18px" @click="copyTableData(idx, index)" aria-hidden="true" />
+              <n-icon :component="RemoveOutline" style="cursor: pointer; font-size: 18px; color: red" @click="deleteTableData(idx, index)" aria-hidden="true" />
             </div>
           </template>
         </n-data-table>
@@ -1686,11 +1686,11 @@ function getColumnsWithRender(items: any, idx: number) {
 
       <!-- ========== 添加/删除数据操作卡片 ========== -->
       <div style="margin-top: 20px">
-        <n-icon :component="AddOutline" style="margin-left: 5px; cursor: pointer; font-size: 18px" @click="copyFlowSet" />
+        <n-icon :component="AddOutline" style="margin-left: 5px; cursor: pointer; font-size: 18px" @click="copyFlowSet" aria-hidden="true" />
         <n-icon
           :component="RemoveOutline"
           style="margin-left: 5px; cursor: pointer; font-size: 18px; color: red"
-          v-if="flowSet.length > 1"
+          v-if="flowSet.length  aria-hidden="true"> 1"
           @click="deleteflowSet(idx)"
         />
       </div>

@@ -193,7 +193,7 @@ const formatPercent = (value?: number) => {
           <template #header-extra>
             <NButton text @click="refresh">
               <template #icon>
-                <NIcon :component="RefreshOutline" />
+                <NIcon :component="RefreshOutline" aria-hidden="true" />
               </template>
             </NButton>
           </template>

@@ -68,7 +68,7 @@ function handleSave() {
       <div class="form-footer">
         <NButton type="primary" @click="handleSave">
           <template #icon>
-            <NIcon :component="SaveOutline" />
+            <NIcon :component="SaveOutline" aria-hidden="true" />
           </template>
           保存
         </NButton>

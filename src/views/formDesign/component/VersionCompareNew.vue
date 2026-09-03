@@ -8,7 +8,7 @@
       </div>
 
       <div class="compare-arrow">
-        <n-icon size="24"><ArrowRightOutlined /></n-icon>
+        <n-icon size="24" aria-hidden="true"><ArrowRightOutlined /></n-icon>
       </div>
 
       <div class="version-info right">
@@ -54,7 +54,7 @@
           <template v-for="field in allChanges" :key="field.fieldId">
             <div class="diff-item" :class="getDiffClass(field.diffType)">
               <div class="diff-icon">
-                <n-icon>{{ getDiffIcon(field.diffType) }}</n-icon>
+                <n-icon aria-hidden="true">{{ getDiffIcon(field.diffType) }}</n-icon>
               </div>
               <div class="diff-content">
                 <div class="diff-header">
@@ -89,7 +89,7 @@
         <div class="diff-list">
           <template v-for="field in diffResult.addedFields" :key="field.fieldId">
             <div class="diff-item added">
-              <div class="diff-icon"><n-icon><PlusCircleOutlined /></n-icon></div>
+              <div class="diff-icon"><n-icon aria-hidden="true"><PlusCircleOutlined /></n-icon></div>
               <div class="diff-content">
                 <div class="diff-header">
                   <span class="field-label">{{ field.fieldLabel || field.fieldId }}</span>
@@ -106,7 +106,7 @@
         <div class="diff-list">
           <template v-for="field in diffResult.removedFields" :key="field.fieldId">
             <div class="diff-item removed">
-              <div class="diff-icon"><n-icon><MinusCircleOutlined /></n-icon></div>
+              <div class="diff-icon"><n-icon aria-hidden="true"><MinusCircleOutlined /></n-icon></div>
               <div class="diff-content">
                 <div class="diff-header">
                   <span class="field-label">{{ field.fieldLabel || field.fieldId }}</span>
@@ -123,7 +123,7 @@
         <div class="diff-list">
           <template v-for="field in diffResult.modifiedFields" :key="field.fieldId">
             <div class="diff-item modified">
-              <div class="diff-icon"><n-icon><EditOutlined /></n-icon></div>
+              <div class="diff-icon"><n-icon aria-hidden="true"><EditOutlined /></n-icon></div>
               <div class="diff-content">
                 <div class="diff-header">
                   <span class="field-label">{{ field.fieldLabel || field.fieldId }}</span>

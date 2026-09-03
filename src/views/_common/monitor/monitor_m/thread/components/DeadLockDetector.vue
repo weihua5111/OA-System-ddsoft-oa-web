@@ -366,7 +366,7 @@ onUnmounted(() => {
         @click="detectDeadLock"
       >
         <template #icon>
-          <NIcon><RefreshOutline /></NIcon>
+          <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
         </template>
         重新检测
       </NButton>
@@ -381,7 +381,7 @@ onUnmounted(() => {
     >
       <template #header>
         <div class="flex items-center gap-2">
-          <NIcon><AlertCircleOutline /></NIcon>
+          <NIcon aria-hidden="true"><AlertCircleOutline /></NIcon>
           <span>检测到死锁</span>
         </div>
       </template>

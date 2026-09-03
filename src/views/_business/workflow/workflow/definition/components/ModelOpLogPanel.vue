@@ -234,7 +234,7 @@ onMounted(() => {
           style="width: 200px"
           @keyup.enter="handleSearch"
         >
-          <template #prefix><Icon icon="material-symbols:search" /></template>
+          <template #prefix><Icon icon="material-symbols:search" aria-hidden="true" /></template>
         </NInput>
 
         <NSelect
@@ -265,15 +265,15 @@ onMounted(() => {
 
         <NSpace>
           <NButton type="primary" @click="handleSearch">
-            <template #icon><Icon icon="material-symbols:search" /></template>
+            <template #icon><Icon icon="material-symbols:search" aria-hidden="true" /></template>
             搜索
           </NButton>
           <NButton @click="handleReset">
-            <template #icon><Icon icon="material-symbols:close" /></template>
+            <template #icon><Icon icon="material-symbols:close" aria-hidden="true" /></template>
             重置
           </NButton>
           <NButton type="success" @click="handleExport">
-            <template #icon><Icon icon="material-symbols:download" /></template>
+            <template #icon><Icon icon="material-symbols:download" aria-hidden="true" /></template>
             导出
           </NButton>
         </NSpace>

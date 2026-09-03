@@ -2,7 +2,7 @@
   <div class="answer-card">
     <!-- 采纳标记 -->
     <div class="accepted-banner" v-if="answer.accepted">
-      <n-icon size="14"><NIcon><CheckmarkCircleOutline /></NIcon></n-icon>
+      <n-icon size="14" aria-hidden="true"><NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon></n-icon>
       <span>提问者采纳</span>
     </div>
 
@@ -19,7 +19,7 @@
       </div>
       <n-tag v-if="answer.accepted" type="success" size="small">
         <template #icon>
-          <n-icon><NIcon><CheckmarkCircleOutline /></NIcon></n-icon>
+          <n-icon aria-hidden="true"><NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon></n-icon>
         </template>
         已采纳
       </n-tag>
@@ -32,14 +32,14 @@
     <div class="action-bar">
       <div class="action-left">
         <div class="action-item like" :class="{ active: isLiked }" @click="handleLike" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <n-icon size="18">
+          <n-icon size="18" aria-hidden="true">
             <ThumbsUpOutline v-if="!isLiked" />
             <ThumbsUp v-else />
           </n-icon>
           <span>{{ answer.likeCount || 0 }}</span>
         </div>
         <div class="action-item dislike" :class="{ active: isDisliked }" @click="handleDislike" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <n-icon size="18">
+          <n-icon size="18" aria-hidden="true">
             <ThumbsDownOutline v-if="!isDisliked" />
             <ThumbsDown v-else />
           </n-icon>
@@ -48,18 +48,18 @@
       </div>
       <div class="action-right">
         <div class="action-item" @click="handleFavorite" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <n-icon size="18" :color="isFavorited ? '#667eea' : ''">
+          <n-icon size="18" :color="isFavorited ? '#667eea' : ''" aria-hidden="true">
             <Bookmark v-if="isFavorited" />
             <BookmarkOutline v-else />
           </n-icon>
           <span>收藏</span>
         </div>
         <div class="action-item" @click="handleShare" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <n-icon size="18"><Icon icon="ion:-share-outline" /></n-icon>
+          <n-icon size="18" aria-hidden="true"><Icon icon="ion:-share-outline" aria-hidden="true" /></n-icon>
           <span>分享</span>
         </div>
         <div class="action-item" @click="handleReport" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <n-icon size="18"><NIcon><FlagOutline /></NIcon></n-icon>
+          <n-icon size="18" aria-hidden="true"><NIcon aria-hidden="true"><FlagOutline /></NIcon></n-icon>
           <span>举报</span>
         </div>
       </div>
@@ -69,7 +69,7 @@
     <div class="accept-section" v-if="showAcceptButton && !answer.accepted">
       <n-button type="primary" size="small" @click="handleAccept">
         <template #icon>
-          <n-icon><NIcon><CheckmarkCircleOutline /></NIcon></n-icon>
+          <n-icon aria-hidden="true"><NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon></n-icon>
         </template>
         采纳此回答
       </n-button>

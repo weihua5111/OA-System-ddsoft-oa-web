@@ -24,14 +24,14 @@
             :class="['nav-item', { active: activeNav === item.key }]"
             @click="handleNavChange(item.key)"
            role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <n-icon size="20"><component :is="item.icon" /></n-icon>
+            <n-icon size="20" aria-hidden="true"><component :is="item.icon" /></n-icon>
             <span>{{ item.label }}</span>
           </div>
         </div>
 
         <!-- 设置入口 -->
         <div class="settings-link">
-          <n-icon><settings-icon /></n-icon>
+          <n-icon aria-hidden="true"><settings-icon /></n-icon>
           <span>开发者设置</span>
         </div>
       </n-card>

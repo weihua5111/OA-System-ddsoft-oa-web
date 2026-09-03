@@ -38,7 +38,7 @@ function gotoAppLication() {
       <template #header>
         <div class="card-header">
           <span class="title">快捷应用</span>
-          <Icon icon="ion:-ellipsis-horizontal-outline" />
+          <Icon icon="ion:-ellipsis-horizontal-outline" aria-hidden="true" />
         </div>
       </template>
 

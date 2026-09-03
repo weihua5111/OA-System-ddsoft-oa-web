@@ -250,7 +250,7 @@ onMounted(async () => {
           />
           <NButton type="primary" @click="handleSearch">
             <template #icon>
-              <NIcon :component="SearchOutline" />
+              <NIcon :component="SearchOutline" aria-hidden="true" />
             </template>
             搜索
           </NButton>
@@ -259,13 +259,13 @@ onMounted(async () => {
         <div class="toolbar-right">
           <NButton @click="loadRoomList">
             <template #icon>
-              <NIcon :component="RefreshOutline" />
+              <NIcon :component="RefreshOutline" aria-hidden="true" />
             </template>
             刷新
           </NButton>
           <NButton type="primary" @click="handleAdd">
             <template #icon>
-              <NIcon :component="AddOutline" />
+              <NIcon :component="AddOutline" aria-hidden="true" />
             </template>
             新建会议室
           </NButton>

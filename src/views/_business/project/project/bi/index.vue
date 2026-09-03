@@ -325,7 +325,7 @@ const formatPercent = (value?: number) => {
               <span class="card-title">项目年报</span>
               <NButton size="small" quaternary @click="handleRefresh">
                 <template #icon>
-                  <NIcon :component="RefreshOutline" />
+                  <NIcon :component="RefreshOutline" aria-hidden="true" />
                 </template>
                 刷新
               </NButton>

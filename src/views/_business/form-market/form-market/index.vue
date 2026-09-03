@@ -12,19 +12,19 @@
             @keyup.enter="handleSearch"
           >
             <template #prefix>
-              <n-icon><NIcon><SearchOutline /></NIcon></n-icon>
+              <n-icon aria-hidden="true"><NIcon aria-hidden="true"><SearchOutline /></NIcon></n-icon>
             </template>
           </n-input>
           <n-space>
             <n-button @click="loadFormList">
               <template #icon>
-                <n-icon><NIcon><RefreshOutline /></NIcon></n-icon>
+                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><RefreshOutline /></NIcon></n-icon>
               </template>
               刷新
             </n-button>
             <n-button type="primary" @click="handleOpenFormManage">
               <template #icon>
-                <n-icon><NIcon><SettingsOutline /></NIcon></n-icon>
+                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><SettingsOutline /></NIcon></n-icon>
               </template>
               表单管理
             </n-button>

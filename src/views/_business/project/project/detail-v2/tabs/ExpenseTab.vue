@@ -339,25 +339,25 @@ const subTableColumns: Record<string, any[]> = {
     <!-- 顶部标题栏 -->
     <div class="page-header">
       <div class="page-title">
-        <NIcon :component="DocumentTextOutline" size="20" style="color: #1890ff;" />
+        <NIcon :component="DocumentTextOutline" size="20" style="color: #1890ff;" aria-hidden="true" />
         <span>费用管理</span>
       </div>
       <NSpace size="small">
         <NButton size="small" quaternary>
           <template #icon>
-            <NIcon :component="RefreshOutline" />
+            <NIcon :component="RefreshOutline" aria-hidden="true" />
           </template>
           刷新
         </NButton>
         <NButton size="small" quaternary>
           <template #icon>
-            <NIcon :component="DownloadOutline" />
+            <NIcon :component="DownloadOutline" aria-hidden="true" />
           </template>
           导出
         </NButton>
         <NButton size="small" type="primary">
           <template #icon>
-            <NIcon :component="AddOutline" />
+            <NIcon :component="AddOutline" aria-hidden="true" />
           </template>
           新增报销
         </NButton>
@@ -372,7 +372,7 @@ const subTableColumns: Record<string, any[]> = {
         class="stat-card"
       >
         <div class="stat-card-icon" :style="{ background: card.color + '15', color: card.color }">
-          <NIcon :component="card.icon" size="22" />
+          <NIcon :component="card.icon" size="22" aria-hidden="true" />
         </div>
         <div class="stat-card-content">
           <div class="stat-card-label">{{ card.label }}</div>

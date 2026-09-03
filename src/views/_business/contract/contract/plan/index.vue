@@ -185,14 +185,14 @@ onMounted(async () => {
         <div class="toolbar">
           <div class="toolbar-left">
             <h2 class="page-title">
-              <NIcon :component="CalendarOutline" :size="24" />
+              <NIcon :component="CalendarOutline" :size="24" aria-hidden="true" />
               合同计划管理
             </h2>
           </div>
           <div class="toolbar-right">
             <NButton @click="handleRefresh">
               <template #icon>
-                <NIcon :component="RefreshOutline" />
+                <NIcon :component="RefreshOutline" aria-hidden="true" />
               </template>
               刷新
             </NButton>
@@ -206,7 +206,7 @@ onMounted(async () => {
           <NCard :bordered="false" class="stat-card pending-payment">
             <div class="stat-content">
               <div class="stat-icon">
-                <NIcon :component="DocumentTextOutline" :size="28" />
+                <NIcon :component="DocumentTextOutline" :size="28" aria-hidden="true" />
               </div>
               <div class="stat-info">
                 <div class="stat-value">￥{{ formatNumber(statsData.pendingPayment) }}</div>
@@ -219,7 +219,7 @@ onMounted(async () => {
           <NCard :bordered="false" class="stat-card pending-receipt">
             <div class="stat-content">
               <div class="stat-icon">
-                <NIcon :component="DocumentTextOutline" :size="28" />
+                <NIcon :component="DocumentTextOutline" :size="28" aria-hidden="true" />
               </div>
               <div class="stat-info">
                 <div class="stat-value">￥{{ formatNumber(statsData.pendingReceipt) }}</div>
@@ -232,7 +232,7 @@ onMounted(async () => {
           <NCard :bordered="false" class="stat-card expiring-soon">
             <div class="stat-content">
               <div class="stat-icon">
-                <NIcon :component="AlertOutline" :size="28" />
+                <NIcon :component="AlertOutline" :size="28" aria-hidden="true" />
               </div>
               <div class="stat-info">
                 <div class="stat-value">{{ statsData.expiringSoon }}</div>
@@ -245,7 +245,7 @@ onMounted(async () => {
           <NCard :bordered="false" class="stat-card at-risk">
             <div class="stat-content">
               <div class="stat-icon">
-                <NIcon :component="AlertOutline" :size="28" />
+                <NIcon :component="AlertOutline" :size="28" aria-hidden="true" />
               </div>
               <div class="stat-info">
                 <div class="stat-value">{{ statsData.atRisk }}</div>

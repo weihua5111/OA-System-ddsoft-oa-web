@@ -458,7 +458,7 @@ onMounted(() => {
           <div class="header-left">
             <NButton quaternary @click="handleBack">
               <template #icon>
-                <Icon icon="material-symbols:arrow-back" />
+                <Icon icon="material-symbols:arrow-back" aria-hidden="true" />
               </template>
               返回
             </NButton>
@@ -467,7 +467,7 @@ onMounted(() => {
           <NSpace>
             <NButton type="primary" @click="handleSaveAll">
               <template #icon>
-                <Icon icon="material-symbols:save" />
+                <Icon icon="material-symbols:save" aria-hidden="true" />
               </template>
               保存设置
             </NButton>
@@ -502,7 +502,7 @@ onMounted(() => {
         <NTabPane name="start" tab="发起权限">
           <template #tab>
             <span class="tab-label">
-              <Icon icon="material-symbols:play-arrow" />
+              <Icon icon="material-symbols:play-arrow" aria-hidden="true" />
               发起权限
             </span>
           </template>
@@ -511,7 +511,7 @@ onMounted(() => {
         <NTabPane name="view" tab="查看权限">
           <template #tab>
             <span class="tab-label">
-              <Icon icon="material-symbols:visibility" />
+              <Icon icon="material-symbols:visibility" aria-hidden="true" />
               查看权限
             </span>
           </template>
@@ -520,7 +520,7 @@ onMounted(() => {
         <NTabPane name="delete" tab="删除权限">
           <template #tab>
             <span class="tab-label">
-              <Icon icon="material-symbols:delete" />
+              <Icon icon="material-symbols:delete" aria-hidden="true" />
               删除权限
             </span>
           </template>
@@ -529,7 +529,7 @@ onMounted(() => {
         <NTabPane name="admin" tab="管理员权限">
           <template #tab>
             <span class="tab-label">
-              <Icon icon="material-symbols:admin-panel-settings" />
+              <Icon icon="material-symbols:admin-panel-settings" aria-hidden="true" />
               管理员权限
             </span>
           </template>
@@ -541,7 +541,7 @@ onMounted(() => {
         <div class="content-header">
           <NButton type="primary" @click="handleAdd">
             <template #icon>
-              <Icon icon="material-symbols:add" />
+              <Icon icon="material-symbols:add" aria-hidden="true" />
             </template>
             添加权限
           </NButton>
@@ -563,7 +563,7 @@ onMounted(() => {
             class="empty-wrapper"
           >
             <template #icon>
-              <Icon icon="material-symbols:security" />
+              <Icon icon="material-symbols:security" aria-hidden="true" />
             </template>
             <template #extra>
               <NButton type="primary" @click="handleAdd">

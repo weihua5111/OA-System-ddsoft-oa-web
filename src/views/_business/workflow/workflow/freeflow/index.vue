@@ -67,7 +67,7 @@ function navigateTo(path: string) {
     <NCard :bordered="false" class="mb-4">
       <template #header>
         <div class="flex items-center">
-          <NIcon size="24" class="mr-2">
+          <NIcon size="24" class="mr-2" aria-hidden="true">
             <span class="material-symbols:apps"></span>
           </NIcon>
           <span class="text-lg font-bold">自由流程</span>
@@ -92,7 +92,7 @@ function navigateTo(path: string) {
               class="icon-wrapper"
               :style="{ backgroundColor: item.color + '15', color: item.color }"
             >
-              <NIcon size="32">
+              <NIcon size="32" aria-hidden="true">
                 <span :class="item.icon"></span>
               </NIcon>
             </div>
@@ -106,7 +106,7 @@ function navigateTo(path: string) {
               <NButton text type="primary">
                 进入
                 <template #icon>
-                  <NIcon>
+                  <NIcon aria-hidden="true">
                     <span class="material-symbols:arrow-forward"></span>
                   </NIcon>
                 </template>

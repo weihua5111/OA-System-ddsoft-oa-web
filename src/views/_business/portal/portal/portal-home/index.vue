@@ -195,13 +195,13 @@ onMounted(() => {
       <NSpace justify="end">
         <NButton v-if="editMode" type="primary" @click="selectorVisible = true">
           <template #icon>
-            <NIcon :component="AddOutline" />
+            <NIcon :component="AddOutline" aria-hidden="true" />
           </template>
           添加面板
         </NButton>
         <NButton :type="editMode ? 'success' : 'default'" @click="toggleEditMode">
           <template #icon>
-            <NIcon :component="editMode ? SaveOutline : SettingsOutline" />
+            <NIcon :component="editMode ? SaveOutline : SettingsOutline" aria-hidden="true" />
           </template>
           {{ editMode ? '保存布局' : '编辑布局' }}
         </NButton>

@@ -295,7 +295,7 @@ onMounted(() => {
               @keyup.enter="handleSearch(searchKeyword)"
             >
               <template #prefix>
-                <NIcon :component="SearchOutline" :size="14" />
+                <NIcon :component="SearchOutline" :size="14" aria-hidden="true" />
               </template>
             </NInput>
 
@@ -317,13 +317,13 @@ onMounted(() => {
               @click="handleRefresh"
             >
               <template #icon>
-                <NIcon :component="RefreshOutline" />
+                <NIcon :component="RefreshOutline" aria-hidden="true" />
               </template>
             </NButton>
 
             <!-- 更多按钮 -->
             <NButton text type="default" @click="$emit('more')">
-              <NIcon :component="EllipsisHorizontalOutline" :size="20" />
+              <NIcon :component="EllipsisHorizontalOutline" :size="20" aria-hidden="true" />
             </NButton>
           </div>
         </div>
@@ -345,7 +345,7 @@ onMounted(() => {
                 class="app-icon"
                 :style="{ background: getIconStyle(app).bg }"
               >
-                <NIcon :component="getAppIcon(app.icon)" :size="28" :style="{ color: getIconStyle(app).text }" />
+                <NIcon :component="getAppIcon(app.icon)" :size="28" :style="{ color: getIconStyle(app).text }" aria-hidden="true" />
                 
                 <!-- 热门标签 -->
                 <div v-if="app.hot" class="hot-badge">
@@ -360,7 +360,7 @@ onMounted(() => {
 
               <!-- 使用次数 -->
               <div class="app-usage">
-                <NIcon :component="TimeOutline" :size="12" />
+                <NIcon :component="TimeOutline" :size="12" aria-hidden="true" />
                 <span>{{ app.useCount }}次</span>
               </div>
 
@@ -393,7 +393,7 @@ onMounted(() => {
       <div v-if="showRefresh" class="refresh-btn-fixed">
         <NButton quaternary circle size="small" @click="handleRefresh">
           <template #icon>
-            <NIcon :component="RefreshOutline" />
+            <NIcon :component="RefreshOutline" aria-hidden="true" />
           </template>
         </NButton>
       </div>

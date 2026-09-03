@@ -426,7 +426,7 @@ onBeforeUnmount(() => {
             @click="handleModeChange(mode)"
            role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <span class="mode-icon">
-              <Icon :icon="mode.icon" />
+              <Icon :icon="mode.icon" aria-hidden="true" />
             </span>
             <span>{{ mode.label }}</span>
           </div>
@@ -466,7 +466,7 @@ onBeforeUnmount(() => {
             }"
             @click="toggleFormTag(tag.key)"
            role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <Icon :icon="tag.icon" />
+            <Icon :icon="tag.icon" aria-hidden="true" />
             <span>{{ tag.label }}</span>
           </div>
         </div>
@@ -496,7 +496,7 @@ onBeforeUnmount(() => {
                 <span class="connector-icon">{{ conn.icon }}</span>
                 <span>{{ conn.name }}</span>
                 <span class="connector-check">
-                  <Icon v-if="taskConnectorKeys.includes(conn.key)" icon="ion:checkmark-outline" />
+                  <Icon v-if="taskConnectorKeys.includes(conn.key)" icon="ion:checkmark-outline" aria-hidden="true" />
                   <span v-else class="connector-check__box" />
                 </span>
               </div>
@@ -556,7 +556,7 @@ onBeforeUnmount(() => {
               style="width: 110px;"
             />
             <button class="icon-btn" type="button" title="循环">
-              <Icon icon="ion:repeat-outline" />
+              <Icon icon="ion:repeat-outline" aria-hidden="true" />
             </button>
           </div>
 
@@ -625,7 +625,7 @@ onBeforeUnmount(() => {
                 @click="handleModeChange(mode)"
                role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <span class="mode-icon">
-                  <Icon :icon="mode.icon" />
+                  <Icon :icon="mode.icon" aria-hidden="true" />
                 </span>
                 <span>{{ mode.label }}</span>
               </div>
@@ -636,7 +636,7 @@ onBeforeUnmount(() => {
               title="开始一段新对话"
               @click="resetConversation"
             >
-              <Icon icon="ion:add-outline" />
+              <Icon icon="ion:add-outline" aria-hidden="true" />
               <span>新对话</span>
             </button>
           </div>
@@ -652,7 +652,7 @@ onBeforeUnmount(() => {
             >
               <!-- 智能体头像（仅助理消息显示） -->
               <div v-if="msg.role === 'assistant'" class="message__avatar">
-                <Icon icon="ion:sparkles-outline" />
+                <Icon icon="ion:sparkles-outline" aria-hidden="true" />
               </div>
               <div class="message__content">
                 <div class="message__bubble">{{ msg.content }}</div>
@@ -663,7 +663,7 @@ onBeforeUnmount(() => {
             <!-- 智能体"思考中"打字动画 -->
             <div v-if="isAgentThinking" class="message message--assistant">
               <div class="message__avatar">
-                <Icon icon="ion:sparkles-outline" />
+                <Icon icon="ion:sparkles-outline" aria-hidden="true" />
               </div>
               <div class="message__content">
                 <div class="message__bubble">
@@ -704,7 +704,7 @@ onBeforeUnmount(() => {
                     title="添加文件 / 模式 / 专家 / 技能 / 连接器"
                     @click.stop="togglePlusMenu"
                   >
-                    <Icon icon="ion:add-outline" />
+                    <Icon icon="ion:add-outline" aria-hidden="true" />
                   </button>
                   <!-- 弹出菜单 -->
                   <div
@@ -726,11 +726,11 @@ onBeforeUnmount(() => {
                 <div style="position: relative; display: inline-block;" data-skill-btn>
                   <button class="select-btn" type="button" @click.stop="toggleSkillPopover">
                     <span class="select-icon">
-                      <Icon :icon="activeSkill.icon" />
+                      <Icon :icon="activeSkill.icon" aria-hidden="true" />
                     </span>
                     <span>{{ activeSkill.label }}</span>
                     <span class="select-caret">
-                      <Icon icon="ion:chevron-down-outline" />
+                      <Icon icon="ion:chevron-down-outline" aria-hidden="true" />
                     </span>
                   </button>
 
@@ -748,11 +748,11 @@ onBeforeUnmount(() => {
                       @click="selectSkill(skill)"
                      role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                       <span class="skill-item__icon">
-                        <Icon :icon="skill.icon" />
+                        <Icon :icon="skill.icon" aria-hidden="true" />
                       </span>
                       <span class="skill-item__name">{{ skill.label }}</span>
                       <span v-if="activeSkillKey === skill.key" class="skill-item__check">
-                        <Icon icon="ion:checkmark" />
+                        <Icon icon="ion:checkmark" aria-hidden="true" />
                       </span>
                     </div>
                   </div>
@@ -762,11 +762,11 @@ onBeforeUnmount(() => {
                 <div style="position: relative; display: inline-block;" data-model-btn>
                   <button class="select-btn" type="button" @click.stop="openModelPopover">
                     <span class="select-icon">
-                      <Icon :icon="activeModel.icon" />
+                      <Icon :icon="activeModel.icon" aria-hidden="true" />
                     </span>
                     <span>{{ activeModel.label }}</span>
                     <span class="select-caret">
-                      <Icon icon="ion:chevron-down-outline" />
+                      <Icon icon="ion:chevron-down-outline" aria-hidden="true" />
                     </span>
                   </button>
 
@@ -792,7 +792,7 @@ onBeforeUnmount(() => {
                       <div class="model-item__right">
                         <span v-if="model.desc" class="model-item__desc">{{ model.desc }}</span>
                         <span v-if="activeModelKey === model.key" class="model-item__check">
-                          <Icon icon="ion:checkmark-circle" />
+                          <Icon icon="ion:checkmark-circle" aria-hidden="true" />
                         </span>
                       </div>
                     </div>
@@ -800,7 +800,7 @@ onBeforeUnmount(() => {
                     <div class="model-popover__divider" />
 
                     <div class="model-popover__custom" @click="openCustomModelModal" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                      <Icon icon="ion:add-circle-outline" />
+                      <Icon icon="ion:add-circle-outline" aria-hidden="true" />
                       <span>配置自定义模型</span>
                     </div>
                   </div>
@@ -808,7 +808,7 @@ onBeforeUnmount(() => {
 
                 <!-- 语音输入按钮 -->
                 <button class="icon-btn" type="button" title="语音输入">
-                  <Icon icon="ion:mic-outline" />
+                  <Icon icon="ion:mic-outline" aria-hidden="true" />
                 </button>
 
                 <!-- 发送按钮（有内容时高亮可发送） -->
@@ -819,7 +819,7 @@ onBeforeUnmount(() => {
                   title="发送 (Enter)"
                   @click="handleSend"
                 >
-                  <Icon icon="ion:send-outline" />
+                  <Icon icon="ion:send-outline" aria-hidden="true" />
                 </button>
               </div>
             </div>

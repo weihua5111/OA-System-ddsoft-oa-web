@@ -216,7 +216,7 @@ onMounted(() => {
           placeholder="请输入URL地址"
         >
           <template #prefix>
-            <NIcon><LinkOutline /></NIcon>
+            <NIcon aria-hidden="true"><LinkOutline /></NIcon>
           </template>
         </NInput>
       </NFormItem>

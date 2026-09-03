@@ -37,15 +37,15 @@
 
             <div class="card-footer">
               <div class="author" v-if="item.author">
-                <n-icon size="14" color="#999"><NIcon><PersonOutline /></NIcon></n-icon>
+                <n-icon size="14" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><PersonOutline /></NIcon></n-icon>
                 <span>{{ item.author }}</span>
               </div>
               <div class="publish-time">
-                <n-icon size="14" color="#999"><NIcon><TimeOutline /></NIcon></n-icon>
+                <n-icon size="14" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><TimeOutline /></NIcon></n-icon>
                 <span>{{ formatDate(item.publishTime) }}</span>
               </div>
               <div class="read-count">
-                <n-icon size="14" color="#999"><NIcon><EyeOutline /></NIcon></n-icon>
+                <n-icon size="14" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></n-icon>
                 <span>{{ item.readCount || 0 }}</span>
               </div>
             </div>

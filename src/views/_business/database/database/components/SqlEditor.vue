@@ -210,7 +210,7 @@ defineExpose({
           <template #trigger>
             <NButton size="small" :disabled="readonly" @click="handleUpperCase">
               <template #icon>
-                <NIcon><i class="i-material-symbols-text-fields" /></NIcon>
+                <NIcon aria-hidden="true"><i class="i-material-symbols-text-fields" /></NIcon>
               </template>
               大写
             </NButton>
@@ -222,7 +222,7 @@ defineExpose({
           <template #trigger>
             <NButton size="small" :disabled="readonly" @click="handleLowerCase">
               <template #icon>
-                <NIcon><i class="i-material-symbols-text-fields" /></NIcon>
+                <NIcon aria-hidden="true"><i class="i-material-symbols-text-fields" /></NIcon>
               </template>
               小写
             </NButton>
@@ -234,7 +234,7 @@ defineExpose({
           <template #trigger>
             <NButton size="small" :disabled="readonly" @click="handleFormat">
               <template #icon>
-                <NIcon><i class="i-material-symbols-auto-fix-high" /></NIcon>
+                <NIcon aria-hidden="true"><i class="i-material-symbols-auto-fix-high" /></NIcon>
               </template>
               格式化
             </NButton>
@@ -246,7 +246,7 @@ defineExpose({
           <template #trigger>
             <NButton size="small" :disabled="readonly" @click="handleClear">
               <template #icon>
-                <NIcon><i class="i-material-symbols-clear-all" /></NIcon>
+                <NIcon aria-hidden="true"><i class="i-material-symbols-clear-all" /></NIcon>
               </template>
               清空
             </NButton>
@@ -258,7 +258,7 @@ defineExpose({
           <template #trigger>
             <NButton size="small">
               <template #icon>
-                <NIcon><i class="i-material-symbols-code" /></NIcon>
+                <NIcon aria-hidden="true"><i class="i-material-symbols-code" /></NIcon>
               </template>
               模板
             </NButton>
@@ -279,7 +279,7 @@ defineExpose({
           <template #trigger>
             <NButton type="primary" :disabled="readonly" @click="handleExecute">
               <template #icon>
-                <NIcon><i class="i-material-symbols-play-arrow" /></NIcon>
+                <NIcon aria-hidden="true"><i class="i-material-symbols-play-arrow" /></NIcon>
               </template>
               执行
             </NButton>

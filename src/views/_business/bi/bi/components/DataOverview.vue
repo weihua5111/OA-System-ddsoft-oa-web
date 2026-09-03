@@ -161,7 +161,7 @@ const formatRound = (value: number) => {
         <NCard :bordered="false" style="border-radius: 12px;" body-style="padding: 20px;">
           <div class="overview-card">
             <div class="card-icon gradient-blue">
-              <NIcon :component="ConstructOutline" :size="26" />
+              <NIcon :component="ConstructOutline" :size="26" aria-hidden="true" />
             </div>
             <div class="card-content">
               <div class="card-value">{{ data.totalProjects }}</div>
@@ -174,7 +174,7 @@ const formatRound = (value: number) => {
         <NCard :bordered="false" style="border-radius: 12px;" body-style="padding: 20px;">
           <div class="overview-card">
             <div class="card-icon gradient-green">
-              <NIcon :component="TrendingUpOutline" :size="26" />
+              <NIcon :component="TrendingUpOutline" :size="26" aria-hidden="true" />
             </div>
             <div class="card-content">
               <div class="card-value">{{ data.activeProjects }}</div>
@@ -187,7 +187,7 @@ const formatRound = (value: number) => {
         <NCard :bordered="false" style="border-radius: 12px;" body-style="padding: 20px;">
           <div class="overview-card">
             <div class="card-icon gradient-purple">
-              <NIcon :component="CheckmarkCircleOutline" :size="26" />
+              <NIcon :component="CheckmarkCircleOutline" :size="26" aria-hidden="true" />
             </div>
             <div class="card-content">
               <div class="card-value">{{ data.completedProjects }}</div>
@@ -200,7 +200,7 @@ const formatRound = (value: number) => {
         <NCard :bordered="false" style="border-radius: 12px;" body-style="padding: 20px;">
           <div class="overview-card">
             <div class="card-icon gradient-orange">
-              <NIcon :component="AlertCircleOutline" :size="26" />
+              <NIcon :component="AlertCircleOutline" :size="26" aria-hidden="true" />
             </div>
             <div class="card-content">
               <div class="card-value">{{ data.overdueProjects }}</div>
@@ -217,7 +217,7 @@ const formatRound = (value: number) => {
         <NCard :bordered="false" style="border-radius: 12px;" body-style="padding: 20px;">
           <div class="overview-card">
             <div class="card-icon gradient-cyan">
-              <NIcon :component="AnalyticsOutline" :size="26" />
+              <NIcon :component="AnalyticsOutline" :size="26" aria-hidden="true" />
             </div>
             <div class="card-content">
               <div class="card-value">{{ data.totalTasks }}</div>
@@ -230,7 +230,7 @@ const formatRound = (value: number) => {
         <NCard :bordered="false" style="border-radius: 12px;" body-style="padding: 20px;">
           <div class="overview-card">
             <div class="card-icon gradient-teal">
-              <NIcon :component="CheckmarkCircleOutline" :size="26" />
+              <NIcon :component="CheckmarkCircleOutline" :size="26" aria-hidden="true" />
             </div>
             <div class="card-content">
               <div class="card-value">{{ data.completedTasks }}</div>
@@ -243,7 +243,7 @@ const formatRound = (value: number) => {
         <NCard :bordered="false" style="border-radius: 12px;" body-style="padding: 20px;">
           <div class="overview-card">
             <div class="card-icon gradient-pink">
-              <NIcon :component="TimeOutline" :size="26" />
+              <NIcon :component="TimeOutline" :size="26" aria-hidden="true" />
             </div>
             <div class="card-content">
               <div class="card-value">{{ data.pendingTasks }}</div>
@@ -256,7 +256,7 @@ const formatRound = (value: number) => {
         <NCard :bordered="false" style="border-radius: 12px;" body-style="padding: 20px;">
           <div class="overview-card">
             <div class="card-icon gradient-red">
-              <NIcon :component="AlertCircleOutline" :size="26" />
+              <NIcon :component="AlertCircleOutline" :size="26" aria-hidden="true" />
             </div>
             <div class="card-content">
               <div class="card-value">{{ data.overdueTasks }}</div>

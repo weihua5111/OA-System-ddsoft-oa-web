@@ -347,13 +347,13 @@ watch(config, () => {
                   <NSpace style="margin-top: 8px;">
                     <NButton size="small" @click="generateSampleScript">
                       <template #icon>
-                        <NIcon><Icon icon="material-symbols:auto-awesome" /></NIcon>
+                        <NIcon aria-hidden="true"><Icon icon="material-symbols:auto-awesome" aria-hidden="true" /></NIcon>
                       </template>
                       生成示例
                     </NButton>
                     <NButton size="small" @click="formatScript">
                       <template #icon>
-                        <NIcon><Icon icon="material-symbols:format-align-left" /></NIcon>
+                        <NIcon aria-hidden="true"><Icon icon="material-symbols:format-align-left" aria-hidden="true" /></NIcon>
                       </template>
                       格式化
                     </NButton>
@@ -400,7 +400,7 @@ watch(config, () => {
               <NSpace vertical>
                 <NButton size="small" @click="addInput">
                   <template #icon>
-                    <NIcon><Icon icon="material-symbols:add" /></NIcon>
+                    <NIcon aria-hidden="true"><Icon icon="material-symbols:add" aria-hidden="true" /></NIcon>
                   </template>
                   添加输入变量
                 </NButton>
@@ -457,7 +457,7 @@ watch(config, () => {
                         @click="removeInput(index)"
                       >
                         <template #icon>
-                          <NIcon><Icon icon="material-symbols:delete" /></NIcon>
+                          <NIcon aria-hidden="true"><Icon icon="material-symbols:delete" aria-hidden="true" /></NIcon>
                         </template>
                       </NButton>
                     </NGi>
@@ -479,7 +479,7 @@ watch(config, () => {
               <NSpace vertical>
                 <NButton size="small" @click="addOutput">
                   <template #icon>
-                    <NIcon><Icon icon="material-symbols:add" /></NIcon>
+                    <NIcon aria-hidden="true"><Icon icon="material-symbols:add" aria-hidden="true" /></NIcon>
                   </template>
                   添加输出变量
                 </NButton>
@@ -525,7 +525,7 @@ watch(config, () => {
                         @click="removeOutput(index)"
                       >
                         <template #icon>
-                          <NIcon><Icon icon="material-symbols:delete" /></NIcon>
+                          <NIcon aria-hidden="true"><Icon icon="material-symbols:delete" aria-hidden="true" /></NIcon>
                         </template>
                       </NButton>
                     </NGi>
@@ -572,7 +572,7 @@ watch(config, () => {
         <!-- 测试按钮 -->
         <NButton type="primary" @click="testScript" block>
           <template #icon>
-            <NIcon><Icon icon="material-symbols:play-arrow" /></NIcon>
+            <NIcon aria-hidden="true"><Icon icon="material-symbols:play-arrow" aria-hidden="true" /></NIcon>
           </template>
           测试脚本
         </NButton>

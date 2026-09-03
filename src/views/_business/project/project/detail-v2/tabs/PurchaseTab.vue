@@ -428,7 +428,7 @@ function createSubcontractSummary(pageData: any[]) {
     <!-- 顶部AI智能识别&智能审核标签 -->
     <div class="ai-bar">
       <span class="ai-label">
-        <NIcon :component="CartOutline" size="16" style="color: #1890ff;" />
+        <NIcon :component="CartOutline" size="16" style="color: #1890ff;" aria-hidden="true" />
         AI智能识别 &amp; 智能审核
       </span>
       <div class="ai-tags">
@@ -438,7 +438,7 @@ function createSubcontractSummary(pageData: any[]) {
           class="ai-tag"
           :style="{ borderColor: tag.color + '40', background: tag.color + '08' }"
         >
-          <NIcon :component="tag.icon" :size="14" :style="{ color: tag.color }" />
+          <NIcon :component="tag.icon" :size="14" :style="{ color: tag.color }" aria-hidden="true" />
           <span :style="{ color: tag.color }">{{ tag.label }}</span>
         </div>
       </div>
@@ -452,7 +452,7 @@ function createSubcontractSummary(pageData: any[]) {
         class="purchase-stat-card"
       >
         <div class="stat-card-icon" :style="{ background: card.color + '15', color: card.color }">
-          <NIcon :component="card.icon" size="22" />
+          <NIcon :component="card.icon" size="22" aria-hidden="true" />
         </div>
         <div class="stat-card-content">
           <div class="stat-card-label">{{ card.label }}</div>
@@ -469,7 +469,7 @@ function createSubcontractSummary(pageData: any[]) {
       <template #header>
         <div class="card-header">
           <div class="card-title">
-            <NIcon :component="DocumentTextOutline" size="16" style="color: #1890ff;" />
+            <NIcon :component="DocumentTextOutline" size="16" style="color: #1890ff;" aria-hidden="true" />
             <span>采购合同列表</span>
             <NTag type="info" size="small" style="margin-left: 8px;">
               共 {{ purchaseList.length }} 笔
@@ -478,19 +478,19 @@ function createSubcontractSummary(pageData: any[]) {
           <NSpace size="small">
             <NButton size="small" quaternary>
               <template #icon>
-                <NIcon :component="SearchOutline" />
+                <NIcon :component="SearchOutline" aria-hidden="true" />
               </template>
               搜索
             </NButton>
             <NButton size="small" quaternary>
               <template #icon>
-                <NIcon :component="DownloadOutline" />
+                <NIcon :component="DownloadOutline" aria-hidden="true" />
               </template>
               导出
             </NButton>
             <NButton size="small" type="primary">
               <template #icon>
-                <NIcon :component="AddOutline" />
+                <NIcon :component="AddOutline" aria-hidden="true" />
               </template>
               新增采购
             </NButton>
@@ -519,7 +519,7 @@ function createSubcontractSummary(pageData: any[]) {
       <template #header>
         <div class="card-header">
           <div class="card-title">
-            <NIcon :component="PeopleOutline" size="16" style="color: #722ed1;" />
+            <NIcon :component="PeopleOutline" size="16" style="color: #722ed1;" aria-hidden="true" />
             <span>分包管理</span>
           </div>
         </div>
@@ -554,7 +554,7 @@ function createSubcontractSummary(pageData: any[]) {
             <!-- 其他子Tab占位 -->
             <template v-else>
               <div class="empty-tab">
-                <NIcon :component="DocumentTextOutline" size="48" style="color: #d9d9d9;" />
+                <NIcon :component="DocumentTextOutline" size="48" style="color: #d9d9d9;" aria-hidden="true" />
                 <div class="empty-text">{{ tab.label }}功能开发中...</div>
               </div>
             </template>

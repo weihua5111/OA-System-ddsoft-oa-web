@@ -294,7 +294,7 @@ onBeforeUnmount(() => {
 
       <!-- 刷新按钮 -->
       <div class="refresh-btn" @click="refreshWeather" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <NIcon :component="RefreshOutline" :size="14" />
+        <NIcon :component="RefreshOutline" :size="14" aria-hidden="true" />
       </div>
     </NCard>
 

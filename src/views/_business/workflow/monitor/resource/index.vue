@@ -467,13 +467,13 @@ const formatUsage = (value?: number) => {
               @click="handleAutoRefreshChange(!autoRefresh)"
             >
               <template #icon>
-                <NIcon><RefreshOutline /></NIcon>
+                <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
               </template>
               {{ autoRefresh ? '自动刷新中' : '已暂停' }}
             </NButton>
             <NButton size="small" type="primary" @click="handleRefresh">
               <template #icon>
-                <NIcon><RefreshOutline /></NIcon>
+                <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
               </template>
               刷新
             </NButton>
@@ -489,7 +489,7 @@ const formatUsage = (value?: number) => {
               <div class="resource-stat">
                 <div class="stat-header">
                   <div class="stat-label">{{ stat.label }}</div>
-                  <NIcon :color="getResourceColor(stat.usage)" size="18">
+                  <NIcon :color="getResourceColor(stat.usage)" size="18" aria-hidden="true">
                     <component :is="getResourceIcon(stat.label)" />
                   </NIcon>
                 </div>
@@ -509,7 +509,7 @@ const formatUsage = (value?: number) => {
                 <div class="stat-footer">
                   <span class="usage-percent">{{ formatUsage(stat.usage) }}%</span>
                   <div class="trend-info" :class="stat.trend">
-                    <Icon icon="ion:-trending-up-outline" />
+                    <Icon icon="ion:-trending-up-outline" aria-hidden="true" />
                     <span>{{ stat.trend === 'up' ? '+' : '-' }}{{ stat.trendValue }}%</span>
                   </div>
                 </div>
@@ -530,7 +530,7 @@ const formatUsage = (value?: number) => {
             <div class="chart-placeholder">
               <NEmpty description="趋势图表区域" size="small">
                 <template #icon>
-                  <NIcon><AnalyticsOutline /></NIcon>
+                  <NIcon aria-hidden="true"><AnalyticsOutline /></NIcon>
                 </template>
               </NEmpty>
             </div>
@@ -554,7 +554,7 @@ const formatUsage = (value?: number) => {
         <NCard title="热点资源" size="small">
           <template #header-extra>
             <NSpace :size="12">
-              <NIcon><FlameOutline /></NIcon>
+              <NIcon aria-hidden="true"><FlameOutline /></NIcon>
               <NText depth="3">Top {{ hotResources.length }} 热点资源</NText>
             </NSpace>
           </template>

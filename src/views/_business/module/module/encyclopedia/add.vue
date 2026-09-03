@@ -4,7 +4,7 @@
     <div class="page-header">
       <n-button @click="handleBack">
         <template #icon>
-          <n-icon><arrow-back-icon /></n-icon>
+          <n-icon aria-hidden="true"><arrow-back-icon /></n-icon>
         </template>
         返回列表
       </n-button>
@@ -59,7 +59,7 @@
             <template #header-extra>
               <n-button type="primary" size="small" @click="handleAddReference">
                 <template #icon>
-                  <n-icon><add-icon /></n-icon>
+                  <n-icon aria-hidden="true"><add-icon /></n-icon>
                 </template>
                 添加来源
               </n-button>
@@ -87,7 +87,7 @@
                       text
                       @click="handleRemoveReference(index)"
                     >
-                      <n-icon><trash-icon /></n-icon>
+                      <n-icon aria-hidden="true"><trash-icon /></n-icon>
                     </n-button>
                   </n-gi>
                 </n-grid>

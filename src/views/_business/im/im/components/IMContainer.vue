@@ -422,7 +422,7 @@ function handleJumpToMessage(data: { sessionId: string; sessionType: string; msg
             style="width: 200px; margin-right: 8px"
           >
             <template #prefix>
-              <NIcon><i class="i-carbon-search" /></NIcon>
+              <NIcon aria-hidden="true"><i class="i-carbon-search" /></NIcon>
             </template>
           </NInput>
 
@@ -441,7 +441,7 @@ function handleJumpToMessage(data: { sessionId: string; sessionType: string; msg
 
           <!-- 添加按钮 -->
           <NDropdown trigger="click" :options="addMenuOptions" @select="handleAddMenuSelect">
-            <NIcon class="cursor-pointer" style="color: #b2b2b2; font-size: 18px; position: relative; top: 1px">
+            <NIcon class="cursor-pointer" style="color: #b2b2b2; font-size: 18px; position: relative; top: 1px" aria-hidden="true">
               <i class="i-carbon-add-circle" />
             </NIcon>
           </NDropdown>
@@ -453,7 +453,7 @@ function handleJumpToMessage(data: { sessionId: string; sessionType: string; msg
                 class="cursor-pointer search-icon-btn"
                 style="color: #b2b2b2; font-size: 18px"
                 @click="openSearchDialog"
-              >
+               aria-hidden="true">
                 <i class="i-carbon-search" />
               </NIcon>
             </template>
@@ -466,7 +466,7 @@ function handleJumpToMessage(data: { sessionId: string; sessionType: string; msg
           <!-- 返回按钮 -->
           <div v-if="false" class="flex items-center gap-3">
             <span style="color: #1890ff">{{ messageList?.name }}</span>
-            <NIcon class="cursor-pointer"><i class="i-carbon-undo" /></NIcon>
+            <NIcon class="cursor-pointer" aria-hidden="true"><i class="i-carbon-undo" /></NIcon>
           </div>
 
           <!-- 用户/群资料 -->
@@ -510,7 +510,7 @@ function handleJumpToMessage(data: { sessionId: string; sessionType: string; msg
 
           <!-- 关闭按钮 -->
           <div class="close-icon" @click="handleClose" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <NIcon style="font-size: 25px; cursor: pointer"><i class="i-ant-design-close-circle-outlined" /></NIcon>
+            <NIcon style="font-size: 25px; cursor: pointer" aria-hidden="true"><i class="i-ant-design-close-circle-outlined" /></NIcon>
           </div>
         </div>
       </div>

@@ -438,7 +438,7 @@ loadThreadList();
           style="width: 250px"
         >
           <template #prefix>
-            <NIcon><SearchOutline /></NIcon>
+            <NIcon aria-hidden="true"><SearchOutline /></NIcon>
           </template>
         </NInput>
         <NSelect
@@ -452,13 +452,13 @@ loadThreadList();
       <NSpace>
         <NButton size="small" @click="handleReset">
           <template #icon>
-            <NIcon><RefreshOutline /></NIcon>
+            <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
           </template>
           重置
         </NButton>
         <NButton size="small" type="primary" :loading="tableLoading" @click="handleRefresh">
           <template #icon>
-            <NIcon><RefreshOutline /></NIcon>
+            <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
           </template>
           刷新
         </NButton>

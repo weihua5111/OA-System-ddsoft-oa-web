@@ -110,7 +110,7 @@ function getStatusLabel(status?: number) {
               </NSpace>
             </NImageGroup>
             <div v-else class="cover-placeholder">
-              <NIcon :size="64" depth="4">
+              <NIcon :size="64" depth="4" aria-hidden="true">
                 <icon-material-symbols-image-outline />
               </NIcon>
               <NText depth="3">暂无封面</NText>
@@ -186,7 +186,7 @@ function getStatusLabel(status?: number) {
               <NSpace>
                 <NButton type="primary" size="large" @click="emit('apply')">
                   <template #icon>
-                    <NIcon><icon-material-symbols-check /></NIcon>
+                    <NIcon aria-hidden="true"><icon-material-symbols-check /></NIcon>
                   </template>
                   立即申请
                 </NButton>

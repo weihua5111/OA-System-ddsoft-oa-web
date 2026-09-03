@@ -455,7 +455,7 @@ function handleStatusFilterChange(value: WorkOrderStatus | 'all') {
     <template #header-extra>
       <NButton v-if="canCreate" size="small" type="primary" @click="handleOpenCreate">
         <template #icon>
-          <NIcon :component="AddOutline" />
+          <NIcon :component="AddOutline" aria-hidden="true" />
         </template>
         新建工单
       </NButton>
@@ -464,28 +464,28 @@ function handleStatusFilterChange(value: WorkOrderStatus | 'all') {
     <!-- 统计数据卡片 -->
     <div class="stats-row">
       <div class="stat-item stat-total">
-        <NIcon :component="DocumentTextOutline" size="24" />
+        <NIcon :component="DocumentTextOutline" size="24" aria-hidden="true" />
         <div class="stat-info">
           <span class="stat-value">{{ statistics.total }}</span>
           <span class="stat-label">工单总数</span>
         </div>
       </div>
       <div class="stat-item stat-processing">
-        <NIcon :component="TimeOutline" size="24" />
+        <NIcon :component="TimeOutline" size="24" aria-hidden="true" />
         <div class="stat-info">
           <span class="stat-value">{{ statistics.processing }}</span>
           <span class="stat-label">处理中</span>
         </div>
       </div>
       <div class="stat-item stat-completed">
-        <NIcon :component="CheckmarkCircleOutline" size="24" />
+        <NIcon :component="CheckmarkCircleOutline" size="24" aria-hidden="true" />
         <div class="stat-info">
           <span class="stat-value">{{ statistics.completed }}</span>
           <span class="stat-label">已完成</span>
         </div>
       </div>
       <div class="stat-item stat-closed">
-        <NIcon :component="CloseCircleOutline" size="24" />
+        <NIcon :component="CloseCircleOutline" size="24" aria-hidden="true" />
         <div class="stat-info">
           <span class="stat-value">{{ statistics.closed }}</span>
           <span class="stat-label">已关闭</span>
@@ -629,7 +629,7 @@ function handleStatusFilterChange(value: WorkOrderStatus | 'all') {
         <template v-else>
           <NAlert v-if="currentWorkOrder.slaOverdue" type="error" class="sla-alert">
             <template #icon>
-              <NIcon :component="AlertCircleOutline" />
+              <NIcon :component="AlertCircleOutline" aria-hidden="true" />
             </template>
             此工单已超过SLA约定时间，请尽快处理！
           </NAlert>
@@ -692,7 +692,7 @@ function handleStatusFilterChange(value: WorkOrderStatus | 'all') {
           <!-- 评论列表 -->
           <NDivider>
             <NSpace align="center">
-              <NIcon :component="ChatbubbleOutline" />
+              <NIcon :component="ChatbubbleOutline" aria-hidden="true" />
               <span>评论 ({{ commentList.length }})</span>
             </NSpace>
           </NDivider>
@@ -726,7 +726,7 @@ function handleStatusFilterChange(value: WorkOrderStatus | 'all') {
               />
               <NButton type="primary" @click="handleSubmitComment">
                 <template #icon>
-                  <NIcon :component="SendOutline" />
+                  <NIcon :component="SendOutline" aria-hidden="true" />
                 </template>
               </NButton>
             </NInputGroup>
@@ -740,7 +740,7 @@ function handleStatusFilterChange(value: WorkOrderStatus | 'all') {
       <NDrawerContent title="满意度评价" closable>
         <div class="rate-form">
           <div class="rate-score-label">
-            <NIcon :component="StarOutline" size="20" />
+            <NIcon :component="StarOutline" size="20" aria-hidden="true" />
             <span>请对本次服务评分</span>
           </div>
           <NRate v-model:value="rateScore" />

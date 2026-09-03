@@ -258,7 +258,7 @@ function getAttachmentIcon(item: AttachmentItem): string {
             @click="previewAttachment(item)"
            role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="attachment-icon">
-              <NIcon size="24" />
+              <NIcon size="24" aria-hidden="true" />
             </div>
             <div class="attachment-info">
               <div class="attachment-name">{{ item.name }}</div>

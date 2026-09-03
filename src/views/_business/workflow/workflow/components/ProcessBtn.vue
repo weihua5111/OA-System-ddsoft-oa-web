@@ -9,7 +9,7 @@
       @click="handleStart"
     >
       <template #icon>
-        <Icon :icon="icon || 'carbon:play'" />
+        <Icon :icon="icon || 'carbon:play'" aria-hidden="true" />
       </template>
       {{ text || '发起流程' }}
     </NButton>
@@ -23,7 +23,7 @@
       @click="handleSubmit"
     >
       <template #icon>
-        <Icon :icon="icon || 'carbon:checkmark'" />
+        <Icon :icon="icon || 'carbon:checkmark'" aria-hidden="true" />
       </template>
       {{ text || '提交' }}
     </NButton>
@@ -37,7 +37,7 @@
       @click="handleApprove"
     >
       <template #icon>
-        <Icon :icon="icon || 'carbon:checkmark-filled'" />
+        <Icon :icon="icon || 'carbon:checkmark-filled'" aria-hidden="true" />
       </template>
       {{ text || '同意' }}
     </NButton>
@@ -51,7 +51,7 @@
       @click="handleReject"
     >
       <template #icon>
-        <Icon :icon="icon || 'carbon:close'" />
+        <Icon :icon="icon || 'carbon:close'" aria-hidden="true" />
       </template>
       {{ text || '拒绝' }}
     </NButton>
@@ -64,7 +64,7 @@
     >
       <NButton :loading="loading" :disabled="disabled">
         <template #icon>
-          <Icon :icon="icon || 'carbon:arrows-horizontal'" />
+          <Icon :icon="icon || 'carbon:arrows-horizontal'" aria-hidden="true" />
         </template>
         {{ text || '转交' }}
       </NButton>
@@ -78,7 +78,7 @@
     >
       <NButton :loading="loading" :disabled="disabled">
         <template #icon>
-          <Icon :icon="icon || 'carbon:undo'" />
+          <Icon :icon="icon || 'carbon:undo'" aria-hidden="true" />
         </template>
         {{ text || '退回' }}
       </NButton>

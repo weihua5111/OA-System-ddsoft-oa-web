@@ -294,7 +294,7 @@ defineExpose({
             @click="showAddInput = !showAddInput"
           >
             <template #icon>
-              <Icon icon="material-symbols:add" />
+              <Icon icon="material-symbols:add" aria-hidden="true" />
             </template>
             {{ $t('common.add') }}
           </NButton>
@@ -370,7 +370,7 @@ defineExpose({
                 @click.stop="handleScore(opinion)"
               >
                 <template #icon>
-                  <Icon icon="material-symbols:star" :class="{ 'star-active': opinion.score && opinion.score > 0 }" />
+                  <Icon icon="material-symbols:star" :class="{ 'star-active': opinion.score && opinion.score  aria-hidden="true"> 0 }" />
                 </template>
                 <span v-if="opinion.score" class="score-text">{{ opinion.score }}分</span>
               </NButton>
@@ -383,7 +383,7 @@ defineExpose({
                 @click.stop="handleEdit(opinion)"
               >
                 <template #icon>
-                  <Icon icon="material-symbols:edit" />
+                  <Icon icon="material-symbols:edit" aria-hidden="true" />
                 </template>
               </NButton>
 
@@ -395,7 +395,7 @@ defineExpose({
                 <template #trigger>
                   <NButton text size="tiny" type="error">
                     <template #icon>
-                      <Icon icon="material-symbols:delete" />
+                      <Icon icon="material-symbols:delete" aria-hidden="true" />
                     </template>
                   </NButton>
                 </template>

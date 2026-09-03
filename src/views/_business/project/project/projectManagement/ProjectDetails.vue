@@ -294,31 +294,31 @@ onMounted(() => {
               <NSpace>
                 <NButton size="small" @click="handleRefresh">
                   <template #icon>
-                    <NIcon :component="RefreshOutline" />
+                    <NIcon :component="RefreshOutline" aria-hidden="true" />
                   </template>
                   刷新
                 </NButton>
                 <NButton size="small" @click="handleResume" v-if="projectDetail?.status === '4'">
                   <template #icon>
-                    <NIcon :component="PlayOutline" />
+                    <NIcon :component="PlayOutline" aria-hidden="true" />
                   </template>
                   启动
                 </NButton>
                 <NButton size="small" @click="handlePause" v-if="projectDetail?.status !== '4'">
                   <template #icon>
-                    <NIcon :component="PauseOutline" />
+                    <NIcon :component="PauseOutline" aria-hidden="true" />
                   </template>
                   暂停
                 </NButton>
                 <NButton size="small" type="success" @click="handleComplete" v-if="projectDetail?.status !== '3'">
                   <template #icon>
-                    <NIcon :component="CheckmarkCircleOutline" />
+                    <NIcon :component="CheckmarkCircleOutline" aria-hidden="true" />
                   </template>
                   完成
                 </NButton>
                 <NButton size="small" type="primary">
                   <template #icon>
-                    <NIcon :component="AddOutline" />
+                    <NIcon :component="AddOutline" aria-hidden="true" />
                   </template>
                   新建任务
                 </NButton>
@@ -340,13 +340,13 @@ onMounted(() => {
 
               <div class="project-meta">
                 <div class="meta-item">
-                  <NIcon :component="TimeOutline" />
+                  <NIcon :component="TimeOutline" aria-hidden="true" />
                   <span>开始：{{ projectDetail?.beginDate?.substring(0, 10) || '-' }}</span>
                   <span class="meta-separator">|</span>
                   <span>结束：{{ projectDetail?.endDate?.substring(0, 10) || '-' }}</span>
                 </div>
                 <div class="meta-item" v-if="projectDetail?.client">
-                  <NIcon :component="PersonOutline" />
+                  <NIcon :component="PersonOutline" aria-hidden="true" />
                   <span>客户：{{ projectDetail.client }}</span>
                 </div>
               </div>

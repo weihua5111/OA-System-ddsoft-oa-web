@@ -45,7 +45,7 @@
           @click="onSaveDraft"
         >
           <template #icon>
-            <NIcon><SaveIcon /></NIcon>
+            <NIcon aria-hidden="true"><SaveIcon /></NIcon>
           </template>
           保存草稿
           <NTag v-if="hasUnsaved" size="tiny" type="warning" style="margin-left: 6px">
@@ -60,7 +60,7 @@
           @click="onPublishClick"
         >
           <template #icon>
-            <NIcon><UploadIcon /></NIcon>
+            <NIcon aria-hidden="true"><UploadIcon /></NIcon>
           </template>
           发布新版本
         </NButton>
@@ -72,7 +72,7 @@
           @click="onForkClick"
         >
           <template #icon>
-            <NIcon><CopyIcon /></NIcon>
+            <NIcon aria-hidden="true"><CopyIcon /></NIcon>
           </template>
           复制到新草稿
         </NButton>

@@ -289,7 +289,7 @@ defineExpose({
         >
           <NButton size="small">
             <template #icon>
-              <Icon icon="ion:-paper-clip-outlined" />
+              <Icon icon="ion:-paper-clip-outlined" aria-hidden="true" />
             </template>
             附件
           </NButton>
@@ -297,7 +297,7 @@ defineExpose({
 
         <NButton size="small" @click="openDataSelector">
           <template #icon>
-            <NIcon><ServerOutline /></NIcon>
+            <NIcon aria-hidden="true"><ServerOutline /></NIcon>
           </template>
           数据选择器
         </NButton>
@@ -311,7 +311,7 @@ defineExpose({
           class="attachment-item"
           @click="previewFile(item)"
          role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <NIcon size="20" class="attachment-icon" />
+          <NIcon size="20" class="attachment-icon" aria-hidden="true" />
           <div class="attachment-info">
             <div class="attachment-name">{{ item.name }}</div>
             <div class="attachment-size">{{ formatFileSize(item.size) }}</div>

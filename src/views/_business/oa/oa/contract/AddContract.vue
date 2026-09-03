@@ -760,7 +760,7 @@ watch(
         <div class="header-left">
           <n-button text @click="handleCancel">
             <template #icon>
-              <n-icon :component="CloseOutline" />
+              <n-icon :component="CloseOutline" aria-hidden="true" />
             </template>
           </n-button>
           <span class="page-title">{{ pageTitle }}</span>
@@ -770,7 +770,7 @@ watch(
             <n-button @click="handleCancel">取消</n-button>
             <n-button type="primary" :loading="saving" @click="handleSave">
               <template #icon>
-                <n-icon :component="SaveOutline" />
+                <n-icon :component="SaveOutline" aria-hidden="true" />
               </template>
               保存
             </n-button>
@@ -910,12 +910,12 @@ watch(
                       @click="removeUser('principal', index)"
                     >
                       <template #icon>
-                        <n-icon :component="RemoveCircleOutline" />
+                        <n-icon :component="RemoveCircleOutline" aria-hidden="true" />
                       </template>
                     </n-button>
                   </div>
                   <div class="add-user-btn" @click="openUserSelector('principal')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                    <n-icon :component="PlusOutline" :size="24" />
+                    <n-icon :component="PlusOutline" :size="24" aria-hidden="true" />
                     <span>添加</span>
                   </div>
                 </n-space>
@@ -940,12 +940,12 @@ watch(
                       @click="removeUser('member', index)"
                     >
                       <template #icon>
-                        <n-icon :component="RemoveCircleOutline" />
+                        <n-icon :component="RemoveCircleOutline" aria-hidden="true" />
                       </template>
                     </n-button>
                   </div>
                   <div class="add-user-btn" @click="openUserSelector('member')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                    <n-icon :component="PlusOutline" :size="24" />
+                    <n-icon :component="PlusOutline" :size="24" aria-hidden="true" />
                     <span>添加</span>
                   </div>
                 </n-space>
@@ -970,12 +970,12 @@ watch(
                       @click="removeUser('cc', index)"
                     >
                       <template #icon>
-                        <n-icon :component="RemoveCircleOutline" />
+                        <n-icon :component="RemoveCircleOutline" aria-hidden="true" />
                       </template>
                     </n-button>
                   </div>
                   <div class="add-user-btn" @click="openUserSelector('cc')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                    <n-icon :component="PlusOutline" :size="24" />
+                    <n-icon :component="PlusOutline" :size="24" aria-hidden="true" />
                     <span>添加</span>
                   </div>
                 </n-space>
@@ -1076,7 +1076,7 @@ watch(
           >
             <n-upload-dragger>
               <div class="upload-content">
-                <n-icon :component="CloudUploadOutline" :size="48" />
+                <n-icon :component="CloudUploadOutline" :size="48" aria-hidden="true" />
                 <p class="upload-text">点击或拖拽文件到此处上传</p>
                 <p class="upload-hint">支持 Word、Excel、PDF、图片等文件</p>
               </div>
@@ -1090,7 +1090,7 @@ watch(
               :key="index"
               class="file-item"
             >
-              <n-icon :component="DocumentOutline" :size="16" />
+              <n-icon :component="DocumentOutline" :size="16" aria-hidden="true" />
               <span class="file-name">{{ file.name }}</span>
               <n-button
                 text
@@ -1099,7 +1099,7 @@ watch(
                 @click="handleRemoveFile(index)"
               >
                 <template #icon>
-                  <n-icon :component="TrashOutline" />
+                  <n-icon :component="TrashOutline" aria-hidden="true" />
                 </template>
               </n-button>
             </div>
@@ -1213,7 +1213,7 @@ watch(
             <template #header-extra>
               <n-button type="primary" size="small" @click="addPaymentPlan">
                 <template #icon>
-                  <n-icon :component="PlusOutline" />
+                  <n-icon :component="PlusOutline" aria-hidden="true" />
                 </template>
                 添加批次
               </n-button>

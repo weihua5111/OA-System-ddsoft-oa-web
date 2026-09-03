@@ -413,7 +413,7 @@ onMounted(() => {
               <template #trigger>
                 <NButton type="error" size="small" ghost>
                   <template #icon>
-                    <n-icon><i class="i-material-symbols-delete-outline" /></n-icon>
+                    <n-icon aria-hidden="true"><i class="i-material-symbols-delete-outline" /></n-icon>
                   </template>
                   批量删除
                 </NButton>
@@ -428,7 +428,7 @@ onMounted(() => {
               @click="openAddModal"
             >
               <template #icon>
-                <n-icon><i class="i-material-symbols-add" /></n-icon>
+                <n-icon aria-hidden="true"><i class="i-material-symbols-add" /></n-icon>
               </template>
               新增连接
             </NButton>

@@ -126,7 +126,7 @@ function renderUser(user?: { name?: string }) {
       <span>会议议程</span>
       <NButton type="primary" text @click="addAgenda">
         <template #icon>
-          <NIcon :component="PlusOutline" />
+          <NIcon :component="PlusOutline" aria-hidden="true" />
         </template>
         新建议题
       </NButton>

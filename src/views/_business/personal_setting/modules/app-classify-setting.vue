@@ -1048,7 +1048,7 @@ onMounted(() => {
               <NSpace>
                 <NButton size="small" @click="addItem(homePage, 'homePage')">
                   <template #icon>
-                    <NIcon><i class="ri-add-circle-fill"></i></NIcon>
+                    <NIcon aria-hidden="true"><i class="ri-add-circle-fill"></i></NIcon>
                   </template>
                   添加
                 </NButton>
@@ -1059,7 +1059,7 @@ onMounted(() => {
                   <template #trigger>
                     <NButton size="small" type="error">
                       <template #icon>
-                        <NIcon><i class="ri-delete-bin-line"></i></NIcon>
+                        <NIcon aria-hidden="true"><i class="ri-delete-bin-line"></i></NIcon>
                       </template>
                       删除
                     </NButton>
@@ -1089,7 +1089,7 @@ onMounted(() => {
               <NSpace>
                 <NButton size="small" @click="addItem(newsData, 'newsData')">
                   <template #icon>
-                    <NIcon><i class="ri-add-circle-fill"></i></NIcon>
+                    <NIcon aria-hidden="true"><i class="ri-add-circle-fill"></i></NIcon>
                   </template>
                   添加
                 </NButton>
@@ -1100,7 +1100,7 @@ onMounted(() => {
                   <template #trigger>
                     <NButton size="small" type="error">
                       <template #icon>
-                        <NIcon><i class="ri-delete-bin-line"></i></NIcon>
+                        <NIcon aria-hidden="true"><i class="ri-delete-bin-line"></i></NIcon>
                       </template>
                       删除
                     </NButton>
@@ -1129,7 +1129,7 @@ onMounted(() => {
               <NSpace>
                 <NButton size="small" @click="addItem(personalPanelList, 'personalPanelList')">
                   <template #icon>
-                    <NIcon><i class="ri-add-circle-fill"></i></NIcon>
+                    <NIcon aria-hidden="true"><i class="ri-add-circle-fill"></i></NIcon>
                   </template>
                   添加
                 </NButton>
@@ -1140,7 +1140,7 @@ onMounted(() => {
                   <template #trigger>
                     <NButton size="small" type="error">
                       <template #icon>
-                        <NIcon><i class="ri-delete-bin-line"></i></NIcon>
+                        <NIcon aria-hidden="true"><i class="ri-delete-bin-line"></i></NIcon>
                       </template>
                       删除
                     </NButton>
@@ -1192,7 +1192,7 @@ onMounted(() => {
               <NSpace>
                 <NButton size="small" @click="addItem(IMList, 'IMList')">
                   <template #icon>
-                    <NIcon><i class="ri-add-circle-fill"></i></NIcon>
+                    <NIcon aria-hidden="true"><i class="ri-add-circle-fill"></i></NIcon>
                   </template>
                   添加
                 </NButton>
@@ -1203,7 +1203,7 @@ onMounted(() => {
                   <template #trigger>
                     <NButton size="small" type="error">
                       <template #icon>
-                        <NIcon><i class="ri-delete-bin-line"></i></NIcon>
+                        <NIcon aria-hidden="true"><i class="ri-delete-bin-line"></i></NIcon>
                       </template>
                       删除
                     </NButton>
@@ -1260,7 +1260,7 @@ onMounted(() => {
               <NSpace>
                 <NButton size="small" @click="addItem(suspensionList, 'suspensionList')">
                   <template #icon>
-                    <NIcon><i class="ri-add-circle-fill"></i></NIcon>
+                    <NIcon aria-hidden="true"><i class="ri-add-circle-fill"></i></NIcon>
                   </template>
                   添加
                 </NButton>
@@ -1271,7 +1271,7 @@ onMounted(() => {
                   <template #trigger>
                     <NButton size="small" type="error">
                       <template #icon>
-                        <NIcon><i class="ri-delete-bin-line"></i></NIcon>
+                        <NIcon aria-hidden="true"><i class="ri-delete-bin-line"></i></NIcon>
                       </template>
                       删除
                     </NButton>
@@ -1314,7 +1314,7 @@ onMounted(() => {
               <NSpace>
                 <NButton size="small" @click="addItem(partyList, 'partyList')">
                   <template #icon>
-                    <NIcon><i class="ri-add-circle-fill"></i></NIcon>
+                    <NIcon aria-hidden="true"><i class="ri-add-circle-fill"></i></NIcon>
                   </template>
                   添加
                 </NButton>
@@ -1325,7 +1325,7 @@ onMounted(() => {
                   <template #trigger>
                     <NButton size="small" type="error">
                       <template #icon>
-                        <NIcon><i class="ri-delete-bin-line"></i></NIcon>
+                        <NIcon aria-hidden="true"><i class="ri-delete-bin-line"></i></NIcon>
                       </template>
                       删除
                     </NButton>
@@ -1368,7 +1368,7 @@ onMounted(() => {
               <NSpace>
                 <NButton size="small" @click="addItem(appHomeList, 'appHomeList')">
                   <template #icon>
-                    <NIcon><i class="ri-add-circle-fill"></i></NIcon>
+                    <NIcon aria-hidden="true"><i class="ri-add-circle-fill"></i></NIcon>
                   </template>
                   添加
                 </NButton>
@@ -1379,7 +1379,7 @@ onMounted(() => {
                   <template #trigger>
                     <NButton size="small" type="error">
                       <template #icon>
-                        <NIcon><i class="ri-delete-bin-line"></i></NIcon>
+                        <NIcon aria-hidden="true"><i class="ri-delete-bin-line"></i></NIcon>
                       </template>
                       删除
                     </NButton>
@@ -1426,7 +1426,7 @@ onMounted(() => {
                   >
                     <NButton v-if="!item.img" size="small">
                       <template #icon>
-                        <NIcon><i class="ri-upload-cloud-line"></i></NIcon>
+                        <NIcon aria-hidden="true"><i class="ri-upload-cloud-line"></i></NIcon>
                       </template>
                       上传图片
                     </NButton>
@@ -1457,7 +1457,7 @@ onMounted(() => {
               <NSpace>
                 <NButton size="small" @click="addItem(specialColumnList, 'specialColumnList')">
                   <template #icon>
-                    <NIcon><i class="ri-add-circle-fill"></i></NIcon>
+                    <NIcon aria-hidden="true"><i class="ri-add-circle-fill"></i></NIcon>
                   </template>
                   添加
                 </NButton>
@@ -1468,7 +1468,7 @@ onMounted(() => {
                   <template #trigger>
                     <NButton size="small" type="error">
                       <template #icon>
-                        <NIcon><i class="ri-delete-bin-line"></i></NIcon>
+                        <NIcon aria-hidden="true"><i class="ri-delete-bin-line"></i></NIcon>
                       </template>
                       删除
                     </NButton>
@@ -1519,7 +1519,7 @@ onMounted(() => {
               <NSpace>
                 <NButton size="small" @click="addItem(appPageList, 'appPageList')">
                   <template #icon>
-                    <NIcon><i class="ri-add-circle-fill"></i></NIcon>
+                    <NIcon aria-hidden="true"><i class="ri-add-circle-fill"></i></NIcon>
                   </template>
                   添加
                 </NButton>
@@ -1530,7 +1530,7 @@ onMounted(() => {
                   <template #trigger>
                     <NButton size="small" type="error">
                       <template #icon>
-                        <NIcon><i class="ri-delete-bin-line"></i></NIcon>
+                        <NIcon aria-hidden="true"><i class="ri-delete-bin-line"></i></NIcon>
                       </template>
                       删除
                     </NButton>
@@ -1584,7 +1584,7 @@ onMounted(() => {
               <NSpace>
                 <NButton size="small" @click="addItem(specialAppList, 'specialAppList')">
                   <template #icon>
-                    <NIcon><i class="ri-add-circle-fill"></i></NIcon>
+                    <NIcon aria-hidden="true"><i class="ri-add-circle-fill"></i></NIcon>
                   </template>
                   添加
                 </NButton>
@@ -1595,7 +1595,7 @@ onMounted(() => {
                   <template #trigger>
                     <NButton size="small" type="error">
                       <template #icon>
-                        <NIcon><i class="ri-delete-bin-line"></i></NIcon>
+                        <NIcon aria-hidden="true"><i class="ri-delete-bin-line"></i></NIcon>
                       </template>
                       删除
                     </NButton>
@@ -1633,7 +1633,7 @@ onMounted(() => {
                   >
                     <NButton v-if="!item.img" size="small">
                       <template #icon>
-                        <NIcon><i class="ri-upload-cloud-line"></i></NIcon>
+                        <NIcon aria-hidden="true"><i class="ri-upload-cloud-line"></i></NIcon>
                       </template>
                       上传图片
                     </NButton>
@@ -1673,7 +1673,7 @@ onMounted(() => {
               <NSpace>
                 <NButton size="small" @click="addItem(specialList, 'specialList')">
                   <template #icon>
-                    <NIcon><i class="ri-add-circle-fill"></i></NIcon>
+                    <NIcon aria-hidden="true"><i class="ri-add-circle-fill"></i></NIcon>
                   </template>
                   添加
                 </NButton>
@@ -1684,7 +1684,7 @@ onMounted(() => {
                   <template #trigger>
                     <NButton size="small" type="error">
                       <template #icon>
-                        <NIcon><i class="ri-delete-bin-line"></i></NIcon>
+                        <NIcon aria-hidden="true"><i class="ri-delete-bin-line"></i></NIcon>
                       </template>
                       删除
                     </NButton>
@@ -1719,7 +1719,7 @@ onMounted(() => {
                   >
                     <NButton v-if="!item.img" size="small">
                       <template #icon>
-                        <NIcon><i class="ri-upload-cloud-line"></i></NIcon>
+                        <NIcon aria-hidden="true"><i class="ri-upload-cloud-line"></i></NIcon>
                       </template>
                       上传图片
                     </NButton>
@@ -1762,7 +1762,7 @@ onMounted(() => {
               <NSpace>
                 <NButton size="small" @click="addItem(appPictureList, 'appPictureList')">
                   <template #icon>
-                    <NIcon><i class="ri-add-circle-fill"></i></NIcon>
+                    <NIcon aria-hidden="true"><i class="ri-add-circle-fill"></i></NIcon>
                   </template>
                   添加
                 </NButton>
@@ -1773,7 +1773,7 @@ onMounted(() => {
                   <template #trigger>
                     <NButton size="small" type="error">
                       <template #icon>
-                        <NIcon><i class="ri-delete-bin-line"></i></NIcon>
+                        <NIcon aria-hidden="true"><i class="ri-delete-bin-line"></i></NIcon>
                       </template>
                       删除
                     </NButton>

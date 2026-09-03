@@ -101,14 +101,14 @@ const priorityLabel = computed(() => {
       <!-- 时间信息 -->
       <NDescriptionsItem label="开始日期">
         <NSpace size="small">
-          <NIcon><TimeOutline /></NIcon>
+          <NIcon aria-hidden="true"><TimeOutline /></NIcon>
           <span>{{ project.startDate || '未设置' }}</span>
         </NSpace>
       </NDescriptionsItem>
 
       <NDescriptionsItem label="截止日期">
         <NSpace size="small">
-          <NIcon><TimeOutline /></NIcon>
+          <NIcon aria-hidden="true"><TimeOutline /></NIcon>
           <span>{{ project.endDate || project.deadline || '未设置' }}</span>
         </NSpace>
       </NDescriptionsItem>

@@ -13,7 +13,7 @@
       <n-card class="announcement-card" v-if="announcement">
         <template #header>
           <div class="announcement-header">
-            <n-icon size="20" color="#faad14"><megaphone-icon /></n-icon>
+            <n-icon size="20" color="#faad14" aria-hidden="true"><megaphone-icon /></n-icon>
             <span>培训公告</span>
           </div>
         </template>
@@ -21,7 +21,7 @@
           <h3 class="announcement-title">{{ announcement.title }}</h3>
           <p class="announcement-desc">{{ announcement.content }}</p>
           <div class="announcement-meta">
-            <span><n-icon size="14"><time-icon /></n-icon> 发布时间：{{ announcement.createTime }}</span>
+            <span><n-icon size="14" aria-hidden="true"><time-icon /></n-icon> 发布时间：{{ announcement.createTime }}</span>
           </div>
         </div>
       </n-card>
@@ -36,7 +36,7 @@
           style="width: 280px"
         >
           <template #prefix>
-            <n-icon><search-icon /></n-icon>
+            <n-icon aria-hidden="true"><search-icon /></n-icon>
           </template>
         </n-input>
         <n-select
@@ -76,21 +76,21 @@
               <p class="course-desc">{{ item.courseDesc || '暂无简介' }}</p>
               <div class="course-meta">
                 <div class="meta-item">
-                  <n-icon size="16"><calendar-icon /></n-icon>
+                  <n-icon size="16" aria-hidden="true"><calendar-icon /></n-icon>
                   <span>{{ item.trainingDate || '待定' }}</span>
                 </div>
                 <div class="meta-item">
-                  <n-icon size="16"><location-icon /></n-icon>
+                  <n-icon size="16" aria-hidden="true"><location-icon /></n-icon>
                   <span>{{ item.trainingLocation || '线上' }}</span>
                 </div>
                 <div class="meta-item">
-                  <n-icon size="16"><person-icon /></n-icon>
+                  <n-icon size="16" aria-hidden="true"><person-icon /></n-icon>
                   <span>{{ item.teacherName || '内部讲师' }}</span>
                 </div>
               </div>
               <div class="course-stats">
                 <span class="stat-item">
-                  <n-icon size="14"><people-icon /></n-icon>
+                  <n-icon size="14" aria-hidden="true"><people-icon /></n-icon>
                   {{ item.studentCount || 0 }}/{{ item.maxStudents || 50 }} 人
                 </span>
                 <n-tag v-if="item.type" :type="getTypeTag(item.type)" size="small">
@@ -134,7 +134,7 @@
           <n-list-item v-for="item in materials" :key="item.id">
             <div class="material-item">
               <div class="material-icon">
-                <n-icon size="24" color="#667eea"><document-icon /></n-icon>
+                <n-icon size="24" color="#667eea" aria-hidden="true"><document-icon /></n-icon>
               </div>
               <div class="material-info">
                 <span class="material-name">{{ item.name }}</span>
@@ -142,7 +142,7 @@
               </div>
               <n-button size="small" @click="handleDownload(item)">
                 <template #icon>
-                  <n-icon><download-icon /></n-icon>
+                  <n-icon aria-hidden="true"><download-icon /></n-icon>
                 </template>
                 下载
               </n-button>

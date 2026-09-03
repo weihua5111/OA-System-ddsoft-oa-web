@@ -809,7 +809,7 @@ function handleCloseNegotiationDrawer() {
               <div class="action-bar__right">
                 <NButton v-if="editable" type="primary" @click="openIntentDrawer">
                   <template #icon>
-                    <NIcon :component="AddOutline" />
+                    <NIcon :component="AddOutline" aria-hidden="true" />
                   </template>
                   New Intent
                 </NButton>
@@ -829,7 +829,7 @@ function handleCloseNegotiationDrawer() {
 
             <NEmpty v-if="intentLetters.length === 0" description="No Letter of Intent" class="empty-state">
               <template #icon>
-                <NIcon :component="DocumentTextOutline" :size="48" />
+                <NIcon :component="DocumentTextOutline" :size="48" aria-hidden="true" />
               </template>
               <template #extra>
                 <NButton v-if="editable" type="primary" size="small" @click="openIntentDrawer">
@@ -853,7 +853,7 @@ function handleCloseNegotiationDrawer() {
               <div class="action-bar__right">
                 <NButton v-if="editable" type="primary" @click="openNegotiationDrawer">
                   <template #icon>
-                    <NIcon :component="AddOutline" />
+                    <NIcon :component="AddOutline" aria-hidden="true" />
                   </template>
                   New Record
                 </NButton>
@@ -873,7 +873,7 @@ function handleCloseNegotiationDrawer() {
 
             <NEmpty v-if="negotiationRecords.length === 0" description="No Negotiation Records" class="empty-state">
               <template #icon>
-                <NIcon :component="CreateOutline" :size="48" />
+                <NIcon :component="CreateOutline" :size="48" aria-hidden="true" />
               </template>
               <template #extra>
                 <NButton v-if="editable" type="primary" size="small" @click="openNegotiationDrawer">
@@ -900,7 +900,7 @@ function handleCloseNegotiationDrawer() {
                   <template #icon>
                     <NIcon
                       :component="approval.status === 'approved' ? CheckmarkCircleOutline : approval.status === 'rejected' ? CloseCircleOutline : TimeOutline"
-                      :size="20"
+                      :size="20" aria-hidden="true"
                     />
                   </template>
                   <div class="approval-detail">
@@ -958,7 +958,7 @@ function handleCloseNegotiationDrawer() {
               <template #header-extra>
                 <NButton v-if="editable" type="primary" size="small" @click="openCostDrawer">
                   <template #icon>
-                    <NIcon :component="AddOutline" />
+                    <NIcon :component="AddOutline" aria-hidden="true" />
                   </template>
                   Add Item
                 </NButton>

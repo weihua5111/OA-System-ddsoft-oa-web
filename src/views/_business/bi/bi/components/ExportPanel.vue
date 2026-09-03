@@ -393,7 +393,7 @@ watch(exportDataType, val => {
         <NButton @click="handleClose">取消</NButton>
         <NButton type="primary" @click="handleExport" :loading="exporting">
           <template #icon>
-            <NIcon :component="DownloadOutline" />
+            <NIcon :component="DownloadOutline" aria-hidden="true" />
           </template>
           导出
         </NButton>

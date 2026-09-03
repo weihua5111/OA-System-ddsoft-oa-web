@@ -116,7 +116,7 @@ function handleCancel() {
           @click="handleAdd"
         >
           <template #icon>
-            <NIcon><AddOutline /></NIcon>
+            <NIcon aria-hidden="true"><AddOutline /></NIcon>
           </template>
           新建
         </NButton>
@@ -127,7 +127,7 @@ function handleCancel() {
           @click="handleSave"
         >
           <template #icon>
-            <NIcon><CheckmarkOutline /></NIcon>
+            <NIcon aria-hidden="true"><CheckmarkOutline /></NIcon>
           </template>
           保存
         </NButton>
@@ -215,15 +215,15 @@ function handleCancel() {
           <td v-if="editable">
             <NSpace v-if="editIndex === index">
               <NButton text type="primary" size="tiny" @click="handleSave">
-                <NIcon><CheckmarkOutline /></NIcon>
+                <NIcon aria-hidden="true"><CheckmarkOutline /></NIcon>
               </NButton>
             </NSpace>
             <NSpace v-else>
               <NButton text type="primary" size="tiny" @click="handleEdit(index)">
-                <NIcon><CreateOutline /></NIcon>
+                <NIcon aria-hidden="true"><CreateOutline /></NIcon>
               </NButton>
               <NButton text type="error" size="tiny" @click="handleDelete(index)">
-                <NIcon><CloseOutline /></NIcon>
+                <NIcon aria-hidden="true"><CloseOutline /></NIcon>
               </NButton>
             </NSpace>
           </td>

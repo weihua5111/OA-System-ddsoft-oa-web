@@ -256,7 +256,7 @@ onMounted(() => {
           <NButton text type="primary" @click="goToFileSystem" class="more-btn">
             更多
             <template #icon>
-              <NIcon :component="ChevronForwardOutline" />
+              <NIcon :component="ChevronForwardOutline" aria-hidden="true" />
             </template>
           </NButton>
         </div>

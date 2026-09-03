@@ -132,7 +132,7 @@ onMounted(() => {
     <template #header-actions>
       <NButton quaternary circle size="tiny" @click="goToNews">
         <template #icon>
-          <NIcon :component="EllipsisVerticalOutline" />
+          <NIcon :component="EllipsisVerticalOutline" aria-hidden="true" />
         </template>
       </NButton>
     </template>

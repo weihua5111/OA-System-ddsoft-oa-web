@@ -180,7 +180,7 @@ function isUserSelected(userId: string): boolean {
           <template #header-extra>
             <NButton size="tiny" type="primary" @click="openUserSelector('principal')">
               <template #icon>
-                <NIcon :component="AddOutline" />
+                <NIcon :component="AddOutline" aria-hidden="true" />
               </template>
               选择
             </NButton>
@@ -206,7 +206,7 @@ function isUserSelected(userId: string): boolean {
                 <template #trigger>
                   <NButton size="tiny" text type="error">
                     <template #icon>
-                      <NIcon :component="TrashOutline" />
+                      <NIcon :component="TrashOutline" aria-hidden="true" />
                     </template>
                   </NButton>
                 </template>
@@ -223,7 +223,7 @@ function isUserSelected(userId: string): boolean {
           <template #header-extra>
             <NButton size="tiny" type="primary" @click="openUserSelector('member')">
               <template #icon>
-                <NIcon :component="AddOutline" />
+                <NIcon :component="AddOutline" aria-hidden="true" />
               </template>
               添加
             </NButton>
@@ -249,7 +249,7 @@ function isUserSelected(userId: string): boolean {
                 <template #trigger>
                   <NButton size="tiny" text type="error">
                     <template #icon>
-                      <NIcon :component="TrashOutline" />
+                      <NIcon :component="TrashOutline" aria-hidden="true" />
                     </template>
                   </NButton>
                 </template>
@@ -266,7 +266,7 @@ function isUserSelected(userId: string): boolean {
           <template #header-extra>
             <NButton size="tiny" type="primary" @click="openUserSelector('cc')">
               <template #icon>
-                <NIcon :component="AddOutline" />
+                <NIcon :component="AddOutline" aria-hidden="true" />
               </template>
               添加
             </NButton>
@@ -292,7 +292,7 @@ function isUserSelected(userId: string): boolean {
                 <template #trigger>
                   <NButton size="tiny" text type="error">
                     <template #icon>
-                      <NIcon :component="TrashOutline" />
+                      <NIcon :component="TrashOutline" aria-hidden="true" />
                     </template>
                   </NButton>
                 </template>
@@ -330,7 +330,7 @@ function isUserSelected(userId: string): boolean {
               <span class="selected-name">{{ user.name }}</span>
               <NButton size="tiny" text @click="handleRemoveUser(index)">
                 <template #icon>
-                  <NIcon :component="TrashOutline" />
+                  <NIcon :component="TrashOutline" aria-hidden="true" />
                 </template>
               </NButton>
             </div>

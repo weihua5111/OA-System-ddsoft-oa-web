@@ -243,7 +243,7 @@ defineExpose({
       @click="handleAdd"
     >
       <template #icon>
-        <NIcon :component="AddOutline" />
+        <NIcon :component="AddOutline" aria-hidden="true" />
       </template>
       添加回款计划
     </NButton>

@@ -278,7 +278,7 @@ onUnmounted(() => {
             </NButton>
             <NButton size="small" type="primary" @click="handleRefresh">
               <template #icon>
-                <NIcon><RefreshOutline /></NIcon>
+                <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
               </template>
               刷新
             </NButton>
@@ -291,7 +291,7 @@ onUnmounted(() => {
         <NAlert :type="healthStatusType" class="mb-4" closable>
           <template #header>
             <div class="flex items-center gap-2">
-              <NIcon size="18">
+              <NIcon size="18" aria-hidden="true">
                 <CheckmarkCircleOutline v-if="healthStatus === 'normal'" />
                 <AlertCircleOutline v-else />
               </NIcon>
@@ -316,7 +316,7 @@ onUnmounted(() => {
             <NCard size="small" hoverable>
               <NStatistic label="告警配置" :value="statistics.totalConfigs">
                 <template #prefix>
-                  <NIcon><ServerOutline /></NIcon>
+                  <NIcon aria-hidden="true"><ServerOutline /></NIcon>
                 </template>
               </NStatistic>
             </NCard>
@@ -327,7 +327,7 @@ onUnmounted(() => {
             <NCard size="small" hoverable>
               <NStatistic label="已启用" :value="statistics.enabledConfigs">
                 <template #prefix>
-                  <NIcon><CheckmarkCircleOutline /></NIcon>
+                  <NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon>
                 </template>
               </NStatistic>
             </NCard>
@@ -338,7 +338,7 @@ onUnmounted(() => {
             <NCard size="small" hoverable>
               <NStatistic label="已禁用" :value="statistics.disabledConfigs">
                 <template #prefix>
-                  <NIcon><ServerOutline /></NIcon>
+                  <NIcon aria-hidden="true"><ServerOutline /></NIcon>
                 </template>
               </NStatistic>
             </NCard>
@@ -349,7 +349,7 @@ onUnmounted(() => {
             <NCard size="small" hoverable>
               <NStatistic label="告警总数" :value="statistics.alertCount">
                 <template #prefix>
-                  <NIcon><AlertCircleOutline /></NIcon>
+                  <NIcon aria-hidden="true"><AlertCircleOutline /></NIcon>
                 </template>
               </NStatistic>
             </NCard>
@@ -360,7 +360,7 @@ onUnmounted(() => {
             <NCard size="small" hoverable>
               <NStatistic label="严重告警" :value="statistics.criticalCount">
                 <template #prefix>
-                  <NIcon><AlertCircleOutline /></NIcon>
+                  <NIcon aria-hidden="true"><AlertCircleOutline /></NIcon>
                 </template>
                 <template #label>
                   <span class="text-red-500">严重</span>
@@ -374,7 +374,7 @@ onUnmounted(() => {
             <NCard size="small" hoverable>
               <NStatistic label="警告告警" :value="statistics.warningCount">
                 <template #prefix>
-                  <NIcon><AlertCircleOutline /></NIcon>
+                  <NIcon aria-hidden="true"><AlertCircleOutline /></NIcon>
                 </template>
               </NStatistic>
             </NCard>

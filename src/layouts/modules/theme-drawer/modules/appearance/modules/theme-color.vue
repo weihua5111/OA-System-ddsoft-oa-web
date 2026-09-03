@@ -41,7 +41,7 @@ const swatches: string[] = [
         <NTooltip>
           <template #trigger>
             <span class="cursor-help">
-              <NIcon :size="16"><i class="i-material-symbols-help-outline" /></NIcon>
+              <NIcon :size="16" aria-hidden="true"><i class="i-material-symbols-help-outline" /></NIcon>
             </span>
           </template>
           <p>

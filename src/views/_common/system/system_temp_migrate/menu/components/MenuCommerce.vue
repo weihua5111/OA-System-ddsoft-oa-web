@@ -136,7 +136,7 @@ onMounted(() => {
                     loading="lazy"
                   />
                   <div v-else class="placeholder-image">
-                    <n-icon><i class="i-material-symbols:image-outline" /></n-icon>
+                    <n-icon aria-hidden="true"><i class="i-material-symbols:image-outline" /></n-icon>
                   </div>
                 </div>
                 <div class="card-info">

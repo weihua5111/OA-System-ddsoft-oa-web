@@ -140,7 +140,7 @@ onMounted(() => {
     <template #header-actions>
       <NButton quaternary circle size="tiny" @click="goToNoticeCenter">
         <template #icon>
-          <NIcon :component="EllipsisVerticalOutline" />
+          <NIcon :component="EllipsisVerticalOutline" aria-hidden="true" />
         </template>
       </NButton>
     </template>
@@ -159,9 +159,9 @@ onMounted(() => {
             <!-- 左侧图标区域 -->
             <div class="notice-icon">
               <NBadge v-if="notice.readStatus === 0" dot color="#ff4d4f">
-                <Icon icon="ion:-notification-outline" />
+                <Icon icon="ion:-notification-outline" aria-hidden="true" />
               </NBadge>
-              <Icon icon="ion:-notification-outline" />
+              <Icon icon="ion:-notification-outline" aria-hidden="true" />
             </div>
             
             <!-- 右侧内容区域 -->
@@ -170,7 +170,7 @@ onMounted(() => {
                 <!-- 置顶标签 -->
                 <NTag v-if="notice.isTop" size="small" type="error">
                   <template #icon>
-                    <NIcon :component="PinOutline" :size="12" />
+                    <NIcon :component="PinOutline" :size="12" aria-hidden="true" />
                   </template>
                   置顶
                 </NTag>
@@ -192,7 +192,7 @@ onMounted(() => {
                   {{ notice.publisher }}
                 </span>
                 <span class="notice-time">
-                  <NIcon><TimeOutline /></NIcon>
+                  <NIcon aria-hidden="true"><TimeOutline /></NIcon>
                   {{ formatDate(notice.publishTime) }}
                 </span>
               </div>
@@ -206,7 +206,7 @@ onMounted(() => {
         <NButton text type="primary" size="small" @click="goToNoticeCenter">
           查看全部
           <template #icon>
-            <NIcon :component="ArrowForwardOutline" />
+            <NIcon :component="ArrowForwardOutline" aria-hidden="true" />
           </template>
         </NButton>
       </div>

@@ -172,7 +172,7 @@ function renderSortIcon() {
           @click="handleUpload"
         >
           <template #icon>
-            <Icon icon="ion:-cloud-upload" />
+            <Icon icon="ion:-cloud-upload" aria-hidden="true" />
           </template>
           上传
         </NButton>
@@ -183,7 +183,7 @@ function renderSortIcon() {
           @click="handleNewFolder"
         >
           <template #icon>
-            <Icon icon="ion:-folder-add" />
+            <Icon icon="ion:-folder-add" aria-hidden="true" />
           </template>
           新建文件夹
         </NButton>
@@ -196,7 +196,7 @@ function renderSortIcon() {
           <template #trigger>
             <NButton @click="handleOpenRecycleBin">
               <template #icon>
-                <Icon icon="ion:-trash" />
+                <Icon icon="ion:-trash" aria-hidden="true" />
               </template>
             </NButton>
           </template>
@@ -209,7 +209,7 @@ function renderSortIcon() {
             <NBadge v-model:value="props.hasUnreadShare" :dot="true" :offset="[-2, 2]">
               <NButton @click="handleOpenShare">
                 <template #icon>
-                  <Icon icon="ion:-share-alt" />
+                  <Icon icon="ion:-share-alt" aria-hidden="true" />
                 </template>
               </NButton>
             </NBadge>
@@ -231,7 +231,7 @@ function renderSortIcon() {
           style="width: 180px"
         >
           <template #prefix>
-            <Icon icon="ion:-search" />
+            <Icon icon="ion:-search" aria-hidden="true" />
           </template>
         </NInput>
         <NButton size="small" @click="handleSearch">搜索</NButton>
@@ -256,7 +256,7 @@ function renderSortIcon() {
               @click="handleSortChange(props.sortKey)"
             >
               <template #icon>
-                <NIcon :component="renderSortIcon()" />
+                <NIcon :component="renderSortIcon()" aria-hidden="true" />
               </template>
             </NButton>
           </template>
@@ -274,7 +274,7 @@ function renderSortIcon() {
             @click="handleViewChange('box')"
           >
             <template #icon>
-              <Icon icon="ion:-grid" />
+              <Icon icon="ion:-grid" aria-hidden="true" />
             </template>
           </NButton>
           <NButton
@@ -283,7 +283,7 @@ function renderSortIcon() {
             @click="handleViewChange('list')"
           >
             <template #icon>
-              <Icon icon="ion:-list" />
+              <Icon icon="ion:-list" aria-hidden="true" />
             </template>
           </NButton>
         </NSpace>
@@ -293,7 +293,7 @@ function renderSortIcon() {
           <template #trigger>
             <NButton size="small" @click="handleRefresh">
               <template #icon>
-                <Icon icon="ion:-refresh" />
+                <Icon icon="ion:-refresh" aria-hidden="true" />
               </template>
             </NButton>
           </template>
@@ -307,7 +307,7 @@ function renderSortIcon() {
         >
           <NButton size="small">
             <template #icon>
-              <Icon icon="ion:-more-vertical" />
+              <Icon icon="ion:-more-vertical" aria-hidden="true" />
             </template>
           </NButton>
         </NDropdown>

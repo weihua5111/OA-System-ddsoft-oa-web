@@ -492,7 +492,7 @@ defineExpose({
           drag
         >
           <div class="upload-content">
-            <Icon icon="material-symbols:cloud-upload" class="upload-icon" />
+            <Icon icon="material-symbols:cloud-upload" class="upload-icon" aria-hidden="true" />
             <p class="upload-text">
               将文件拖拽到此处，或<span class="upload-link">点击上传</span>
             </p>
@@ -510,7 +510,7 @@ defineExpose({
           :key="item.id"
           class="uploading-item"
         >
-          <Icon :icon="getFileIcon(item.name)" class="file-icon" />
+          <Icon :icon="getFileIcon(item.name)" class="file-icon" aria-hidden="true" />
           <span class="file-name">{{ item.name }}</span>
           <NProgress
             v-if="item.status === 'uploading'"
@@ -550,7 +550,7 @@ defineExpose({
                 style="border-radius: 6px"
               />
               <div v-else class="file-icon-wrapper" :class="`file-icon--${getFileType(attachment.fileName)}`">
-                <Icon :icon="getFileIcon(attachment.fileName)" class="thumb-icon" />
+                <Icon :icon="getFileIcon(attachment.fileName)" class="thumb-icon" aria-hidden="true" />
               </div>
             </div>
 
@@ -578,7 +578,7 @@ defineExpose({
                     @click="handlePreview(attachment)"
                   >
                     <template #icon>
-                      <Icon icon="material-symbols:visibility" />
+                      <Icon icon="material-symbols:visibility" aria-hidden="true" />
                     </template>
                   </NButton>
                 </template>
@@ -594,7 +594,7 @@ defineExpose({
                     @click="handleDownload(attachment)"
                   >
                     <template #icon>
-                      <Icon icon="material-symbols:download" />
+                      <Icon icon="material-symbols:download" aria-hidden="true" />
                     </template>
                   </NButton>
                 </template>
@@ -610,7 +610,7 @@ defineExpose({
                     @click="handleCopyLink(attachment)"
                   >
                     <template #icon>
-                      <Icon icon="material-symbols:content-copy" />
+                      <Icon icon="material-symbols:content-copy" aria-hidden="true" />
                     </template>
                   </NButton>
                 </template>
@@ -629,7 +629,7 @@ defineExpose({
                     type="error"
                   >
                     <template #icon>
-                      <Icon icon="material-symbols:delete" />
+                      <Icon icon="material-symbols:delete" aria-hidden="true" />
                     </template>
                   </NButton>
                 </template>
@@ -647,7 +647,7 @@ defineExpose({
         class="attachment-empty"
       >
         <template #icon>
-          <Icon icon="material-symbols:folder-open" />
+          <Icon icon="material-symbols:folder-open" aria-hidden="true" />
         </template>
       </NEmpty>
     </NCard>
@@ -681,7 +681,7 @@ defineExpose({
           v-else-if="previewFile && isOfficeFile(previewFile.fileName)"
           class="office-preview"
         >
-          <Icon :icon="getFileIcon(previewFile.fileName)" class="office-icon" />
+          <Icon :icon="getFileIcon(previewFile.fileName)" class="office-icon" aria-hidden="true" />
           <p class="office-text">正在预览 {{ previewFile.fileName }}...</p>
           <NButton
             type="primary"
@@ -693,7 +693,7 @@ defineExpose({
           </NButton>
           <NButton @click="handleDownload(previewFile)">
             <template #icon>
-              <Icon icon="material-symbols:download" />
+              <Icon icon="material-symbols:download" aria-hidden="true" />
             </template>
             下载文件
           </NButton>
@@ -701,12 +701,12 @@ defineExpose({
 
         <!-- 其他文件 -->
         <div v-else class="other-preview">
-          <Icon :icon="getFileIcon(previewFile?.fileName || '')" class="file-icon-large" />
+          <Icon :icon="getFileIcon(previewFile?.fileName || '')" class="file-icon-large" aria-hidden="true" />
           <p>{{ previewFile?.fileName }}</p>
           <NSpace>
             <NButton @click="handleDownload(previewFile!)">
               <template #icon>
-                <Icon icon="material-symbols:download" />
+                <Icon icon="material-symbols:download" aria-hidden="true" />
               </template>
               下载
             </NButton>

@@ -18,7 +18,7 @@
           <span :class="['title', { active: !dateSort }]">综合排序</span>
           <div @click="clickTime" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <span :class="{ active: dateSort }">时间</span>
-            <n-icon class="time-swap"><swap /></n-icon>
+            <n-icon class="time-swap" aria-hidden="true"><swap /></n-icon>
           </div>
         </div>
       </div>

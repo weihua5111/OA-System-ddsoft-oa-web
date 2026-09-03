@@ -877,7 +877,7 @@ onMounted(() => {
     <template #header-extra>
       <NButton size="tiny" quaternary @click="loadCategoryTree">
         <template #icon>
-          <NIcon><ClockCircleOutlined /></NIcon>
+          <NIcon aria-hidden="true"><ClockCircleOutlined /></NIcon>
         </template>
       </NButton>
     </template>
@@ -954,19 +954,19 @@ onMounted(() => {
           <NSpace>
             <NButton type="primary" @click="handleSearch">
               <template #icon>
-                <NIcon><ClockCircleOutlined /></NIcon>
+                <NIcon aria-hidden="true"><ClockCircleOutlined /></NIcon>
               </template>
               {{ $t("common.search") }}
             </NButton>
             <NButton @click="handleReset">
               <template #icon>
-                <NIcon><UndoOutlined /></NIcon>
+                <NIcon aria-hidden="true"><UndoOutlined /></NIcon>
               </template>
               {{ $t("common.reset") }}
             </NButton>
             <NButton @click="handleRefresh">
               <template #icon>
-                <NIcon><ClockCircleOutlined /></NIcon>
+                <NIcon aria-hidden="true"><ClockCircleOutlined /></NIcon>
               </template>
               {{ $t("common.refresh") }}
             </NButton>
@@ -974,7 +974,7 @@ onMounted(() => {
           <NSpace class="ml-auto">
             <NButton type="primary" @click="handleCreate">
               <template #icon>
-                <NIcon><SendOutlined /></NIcon>
+                <NIcon aria-hidden="true"><SendOutlined /></NIcon>
               </template>
               {{ $t("workflow.startProcess") }}
             </NButton>

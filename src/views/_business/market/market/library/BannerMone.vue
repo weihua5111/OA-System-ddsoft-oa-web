@@ -24,7 +24,7 @@
           </div>
           <div class="carousel-wrapper">
             <div class="carousel-nav left" @click="handlePrev" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <n-icon size="16"><ChevronBackIcon /></n-icon>
+              <n-icon size="16" aria-hidden="true"><ChevronBackIcon /></n-icon>
             </div>
             <div class="carousel-track">
               <div
@@ -55,7 +55,7 @@
               </div>
             </div>
             <div class="carousel-nav right" @click="handleNext" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <n-icon size="16"><ChevronForwardIcon /></n-icon>
+              <n-icon size="16" aria-hidden="true"><ChevronForwardIcon /></n-icon>
             </div>
           </div>
           <!-- 指示器 -->
@@ -81,7 +81,7 @@
               alt="avatar"
             />
             <div class="avatar-placeholder" v-else>
-              <n-icon size="24"><PersonIcon /></n-icon>
+              <n-icon size="24" aria-hidden="true"><PersonIcon /></n-icon>
             </div>
           </div>
           <div class="user-detail">
@@ -127,7 +127,7 @@
 
         <!-- 广告占位 -->
         <div class="ad-banner">
-          <n-icon size="32" color="#999"><MegaphoneIcon /></n-icon>
+          <n-icon size="32" color="#999" aria-hidden="true"><MegaphoneIcon /></n-icon>
           <span>广告位</span>
         </div>
       </div>

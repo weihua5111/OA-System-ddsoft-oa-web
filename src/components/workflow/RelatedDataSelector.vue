@@ -243,13 +243,13 @@ defineExpose({
           @keyup.enter="handleSearch"
         >
           <template #prefix>
-            <Icon icon="material-symbols:search" />
+            <Icon icon="material-symbols:search" aria-hidden="true" />
           </template>
         </NInput>
         <NSpace>
           <NButton @click="handleRefresh">
             <template #icon>
-              <Icon icon="material-symbols:refresh" />
+              <Icon icon="material-symbols:refresh" aria-hidden="true" />
             </template>
           </NButton>
         </NSpace>
@@ -362,7 +362,7 @@ defineExpose({
             class="data-empty"
           >
             <template #icon>
-              <Icon icon="material-symbols:search-off" />
+              <Icon icon="material-symbols:search-off" aria-hidden="true" />
             </template>
           </NEmpty>
         </NScrollbar>

@@ -53,7 +53,7 @@ onMounted(() => {
       <NSpin :show="loading">
         <div class="demo-content">
           <div class="demo-placeholder">
-            <NIcon :component="PlayOutline" :size="64" class="demo-icon" />
+            <NIcon :component="PlayOutline" :size="64" class="demo-icon" aria-hidden="true" />
             <div class="demo-text">点击开始演示</div>
             <NButton type="primary" @click="handleStartDemo">
               开始演示

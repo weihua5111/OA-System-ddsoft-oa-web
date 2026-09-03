@@ -245,14 +245,14 @@ onMounted(() => {
               @keyup.enter="handleSearch(searchKeyword)"
             >
               <template #prefix>
-                <NIcon :component="SearchOutline" :size="16" />
+                <NIcon :component="SearchOutline" :size="16" aria-hidden="true" />
               </template>
             </NInput>
             <NIcon
               :component="EllipsisHorizontalOutline"
               :size="26"
               class="more-icon"
-              @click="gotoAffairsCenter"
+              @click="gotoAffairsCenter" aria-hidden="true"
             />
           </div>
         </div>
@@ -285,7 +285,7 @@ onMounted(() => {
             >
               <div class="topic-header" @click="openTopicDetail(topic)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="topic-icon" :style="{ backgroundColor: topic.color + '15', color: topic.color }">
-                  <NIcon :component="getIconComponent(topic.icon)" :size="28" />
+                  <NIcon :component="getIconComponent(topic.icon)" :size="28" aria-hidden="true" />
                 </div>
                 <div class="topic-info">
                   <div class="topic-title">
@@ -299,7 +299,7 @@ onMounted(() => {
                   </div>
                   <div class="topic-desc">{{ topic.description }}</div>
                 </div>
-                <NIcon :component="ChevronForwardOutline" :size="18" class="topic-arrow" />
+                <NIcon :component="ChevronForwardOutline" :size="18" class="topic-arrow" aria-hidden="true" />
               </div>
 
               <div class="topic-items">

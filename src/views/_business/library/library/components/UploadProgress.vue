@@ -2,21 +2,21 @@
   <div class="upload-progress">
     <div class="upload-item" v-for="item in uploadList" :key="item.uid">
       <div class="file-info">
-        <n-icon size="20" :component="getFileIcon(item.name)" />
+        <n-icon size="20" :component="getFileIcon(item.name)" aria-hidden="true" />
         <div class="file-detail">
           <span class="file-name">{{ item.name }}</span>
           <span class="file-size">{{ formatSize(item.size) }}</span>
         </div>
         <div class="file-status">
           <n-spin v-if="item.status === 'uploading'" :size="16" />
-          <n-icon v-else-if="item.status === 'done'" size="18" color="#52c41a">
-            <NIcon><CheckmarkCircleOutline /></NIcon>
+          <n-icon v-else-if="item.status === 'done'" size="18" color="#52c41a" aria-hidden="true">
+            <NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon>
           </n-icon>
-          <n-icon v-else-if="item.status === 'error'" size="18" color="#ff4d4f">
-            <NIcon><CloseCircleOutline /></NIcon>
+          <n-icon v-else-if="item.status === 'error'" size="18" color="#ff4d4f" aria-hidden="true">
+            <NIcon aria-hidden="true"><CloseCircleOutline /></NIcon>
           </n-icon>
-          <n-icon v-else-if="item.status === 'removed'" size="18" color="#999">
-            <NIcon><RemoveCircleOutline /></NIcon>
+          <n-icon v-else-if="item.status === 'removed'" size="18" color="#999" aria-hidden="true">
+            <NIcon aria-hidden="true"><RemoveCircleOutline /></NIcon>
           </n-icon>
         </div>
       </div>

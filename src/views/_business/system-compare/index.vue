@@ -517,7 +517,7 @@ function stopAutoRefresh() {
         <div class="header">
           <div class="header-left">
             <div class="flex items-center gap-3">
-              <Icon icon="ion:-git-compare-outline" />
+              <Icon icon="ion:-git-compare-outline" aria-hidden="true" />
               <span class="text-lg font-medium">系统对比</span>
               <NTooltip>
                 <template #trigger>
@@ -563,7 +563,7 @@ function stopAutoRefresh() {
                     @click="autoRefresh = !autoRefresh"
                   >
                     <template #icon>
-                      <NIcon><RefreshOutline /></NIcon>
+                      <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
                     </template>
                   </NButton>
                 </template>
@@ -573,7 +573,7 @@ function stopAutoRefresh() {
               <!-- 刷新 -->
               <NButton size="small" @click="handleRefresh">
                 <template #icon>
-                  <NIcon><RefreshOutline /></NIcon>
+                  <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
                 </template>
                 刷新
               </NButton>
@@ -589,10 +589,10 @@ function stopAutoRefresh() {
               >
                 <NButton size="small" type="primary" :loading="exporting">
                   <template #icon>
-                    <NIcon><DownloadOutline /></NIcon>
+                    <NIcon aria-hidden="true"><DownloadOutline /></NIcon>
                   </template>
                   导出
-                  <NIcon><ChevronDownOutline /></NIcon>
+                  <NIcon aria-hidden="true"><ChevronDownOutline /></NIcon>
                 </NButton>
               </NDropdown>
 
@@ -601,7 +601,7 @@ function stopAutoRefresh() {
                 <template #trigger>
                   <NButton size="small" @click="openThresholdModal">
                     <template #icon>
-                      <NIcon><SettingsOutline /></NIcon>
+                      <NIcon aria-hidden="true"><SettingsOutline /></NIcon>
                     </template>
                     告警阈值
                   </NButton>
@@ -643,7 +643,7 @@ function stopAutoRefresh() {
 
         <NEmpty v-else description="请从上方选择系统添加到对比列表" class="my-8">
           <template #icon>
-            <NIcon><AddOutline /></NIcon>
+            <NIcon aria-hidden="true"><AddOutline /></NIcon>
           </template>
         </NEmpty>
 
@@ -658,7 +658,7 @@ function stopAutoRefresh() {
             closable
           >
             <template #icon>
-              <NIcon><AlertCircleOutline /></NIcon>
+              <NIcon aria-hidden="true"><AlertCircleOutline /></NIcon>
             </template>
           </NAlert>
 
@@ -707,7 +707,7 @@ function stopAutoRefresh() {
         <template v-else-if="selectedSystems.length > 0">
           <NAlert type="info" class="mt-4">
             <template #icon>
-              <NIcon><SpeedometerOutline /></NIcon>
+              <NIcon aria-hidden="true"><SpeedometerOutline /></NIcon>
             </template>
             请至少添加 {{ 2 - selectedSystems.length }} 个系统以进行对比分析
           </NAlert>

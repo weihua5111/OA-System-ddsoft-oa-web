@@ -339,19 +339,19 @@ defineExpose({
       <NSpace>
         <NButton size="tiny" @click="handleClearRecords">
           <template #icon>
-            <NIcon><TrashOutline /></NIcon>
+            <NIcon aria-hidden="true"><TrashOutline /></NIcon>
           </template>
           清除记录
         </NButton>
         <NButton size="tiny" type="primary" @click="handleTrigger">
           <template #icon>
-            <NIcon><PlayCircleOutline /></NIcon>
+            <NIcon aria-hidden="true"><PlayCircleOutline /></NIcon>
           </template>
           手动检测
         </NButton>
         <NButton size="tiny" @click="handleRefresh" :loading="loading">
           <template #icon>
-            <NIcon><RefreshOutline /></NIcon>
+            <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
           </template>
           刷新
         </NButton>

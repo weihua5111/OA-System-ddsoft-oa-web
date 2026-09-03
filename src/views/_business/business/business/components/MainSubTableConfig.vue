@@ -427,7 +427,7 @@ watch(() => props.visible, (val) => {
           <NCard title="副表列表" size="small">
             <template #header-extra>
               <NButton size="tiny" type="primary" @click="addSubTable">
-                <template #icon><NIcon><i class="i-ant-design-plus-outlined" /></NIcon></template>
+                <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon></template>
                 添加副表
               </NButton>
             </template>
@@ -452,7 +452,7 @@ watch(() => props.visible, (val) => {
                   type="error"
                   @click.stop="deleteSubTable(sub.id)"
                 >
-                  <NIcon size="14"><i class="i-ant-design-delete-outlined" /></NIcon>
+                  <NIcon size="14" aria-hidden="true"><i class="i-ant-design-delete-outlined" /></NIcon>
                 </NButton>
               </div>
 

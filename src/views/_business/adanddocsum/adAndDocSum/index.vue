@@ -27,7 +27,7 @@ const activeTab = ref('day');
         <NTabPane name="day">
           <template #tab>
             <div class="tab-label">
-              <NIcon><CalendarOutline /></NIcon>
+              <NIcon aria-hidden="true"><CalendarOutline /></NIcon>
               <span>日工作纪实</span>
             </div>
           </template>
@@ -37,7 +37,7 @@ const activeTab = ref('day');
         <NTabPane name="week">
           <template #tab>
             <div class="tab-label">
-              <NIcon><BarChartOutline /></NIcon>
+              <NIcon aria-hidden="true"><BarChartOutline /></NIcon>
               <span>周工作纪实</span>
             </div>
           </template>
@@ -47,7 +47,7 @@ const activeTab = ref('day');
         <NTabPane name="month">
           <template #tab>
             <div class="tab-label">
-              <NIcon><DocumentTextOutline /></NIcon>
+              <NIcon aria-hidden="true"><DocumentTextOutline /></NIcon>
               <span>月工作纪实</span>
             </div>
           </template>
@@ -57,7 +57,7 @@ const activeTab = ref('day');
         <NTabPane name="quarter">
           <template #tab>
             <div class="tab-label">
-              <NIcon><TimeOutline /></NIcon>
+              <NIcon aria-hidden="true"><TimeOutline /></NIcon>
               <span>季度工作纪实</span>
             </div>
           </template>

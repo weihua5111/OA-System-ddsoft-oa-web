@@ -352,7 +352,7 @@ onMounted(() => {
               <NSpace>
                 <NButton type="primary" :loading="submitting" @click="handleSubmit">
                   <template #icon>
-                    <NIcon><SendOutlined /></NIcon>
+                    <NIcon aria-hidden="true"><SendOutlined /></NIcon>
                   </template>
                   提交审批
                 </NButton>

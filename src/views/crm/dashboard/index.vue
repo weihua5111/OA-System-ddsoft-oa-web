@@ -358,23 +358,23 @@ onMounted(() => {
         </div>
         <div class="flex items-center gap-3">
           <NButton type="primary" size="small" round @click="handleAction('addCustomer')">
-            <template #icon><NIcon :component="PersonAddOutline" /></template>
+            <template #icon><NIcon :component="PersonAddOutline" aria-hidden="true" /></template>
             新建客户
           </NButton>
           <NButton type="info" size="small" round @click="handleAction('addFollowup')">
-            <template #icon><NIcon :component="CallOutline" /></template>
+            <template #icon><NIcon :component="CallOutline" aria-hidden="true" /></template>
             新建跟进
           </NButton>
           <NButton type="warning" size="small" round @click="handleAction('addOpportunity')">
-            <template #icon><NIcon :component="DocumentTextOutline" /></template>
+            <template #icon><NIcon :component="DocumentTextOutline" aria-hidden="true" /></template>
             新建商机
           </NButton>
           <NButton type="success" size="small" round @click="handleAction('addContract')">
-            <template #icon><NIcon :component="FileTrayOutline" /></template>
+            <template #icon><NIcon :component="FileTrayOutline" aria-hidden="true" /></template>
             新建合同
           </NButton>
           <NButton type="default" size="small" round @click="handleAction('viewReport')">
-            <template #icon><NIcon :component="BarChartOutline" /></template>
+            <template #icon><NIcon :component="BarChartOutline" aria-hidden="true" /></template>
             数据报表
           </NButton>
         </div>
@@ -436,7 +436,7 @@ onMounted(() => {
       <div class="flex justify-center mb-4">
         <NButton text @click="showSecondRow = !showSecondRow" type="primary" size="small">
           <template #icon>
-            <NIcon :component="CaretDownOutline" :class="{ 'rotate-180': showSecondRow }" class="transition-transform duration-300" />
+            <NIcon :component="CaretDownOutline" :class="{ 'rotate-180': showSecondRow }" class="transition-transform duration-300" aria-hidden="true" />
           </template>
           {{ showSecondRow ? '收起' : '展开' }}趋势统计
         </NButton>
@@ -504,11 +504,11 @@ onMounted(() => {
               <div class="mini-calendar border-r border-gray-100 pr-3 pl-2 w-[300px] shrink-0">
                 <div class="calendar-header">
                   <NButton text size="tiny" @click="prevCalendarMonth" class="!px-1">
-                    <template #icon><NIcon :component="ChevronBackOutline" /></template>
+                    <template #icon><NIcon :component="ChevronBackOutline" aria-hidden="true" /></template>
                   </NButton>
                   <span class="calendar-title">{{ calendarYear }}年{{ calendarMonth }}月</span>
                   <NButton text size="tiny" @click="nextCalendarMonth" class="!px-1">
-                    <template #icon><NIcon :component="ChevronForwardOutline" /></template>
+                    <template #icon><NIcon :component="ChevronForwardOutline" aria-hidden="true" /></template>
                   </NButton>
                 </div>
                 <div class="week-header">

@@ -28,7 +28,7 @@ function navigate(path: string) {
           <NCard hoverable @click="navigate(m.path)" class="module-card">
             <div class="module-content">
               <div class="module-icon" :style="{ backgroundColor: m.color + '15', color: m.color }">
-                <NIcon :size="32"><component :is="m.icon" /></NIcon>
+                <NIcon :size="32" aria-hidden="true"><component :is="m.icon" /></NIcon>
               </div>
               <div class="module-info">
                 <NText strong style="font-size: 16px">{{ m.name }}</NText>

@@ -267,11 +267,11 @@ function handleAIAnalysis() {
     <!-- 顶部AI标签栏 -->
     <div class="page-header">
       <div class="page-title">
-        <NIcon :component="FolderOutline" size="20" style="color: #1890ff;" />
+        <NIcon :component="FolderOutline" size="20" style="color: #1890ff;" aria-hidden="true" />
         <span>项目文档管理</span>
         <NTag type="info" size="small" class="ai-tag" @click="handleAIAnalysis">
           <template #icon>
-            <NIcon :component="SparklesOutline" />
+            <NIcon :component="SparklesOutline" aria-hidden="true" />
           </template>
           AI文档解析
         </NTag>
@@ -285,7 +285,7 @@ function handleAIAnalysis() {
           style="width: 200px;"
         >
           <template #prefix>
-            <NIcon :component="SearchOutline" />
+            <NIcon :component="SearchOutline" aria-hidden="true" />
           </template>
         </NInput>
       </NSpace>
@@ -293,7 +293,7 @@ function handleAIAnalysis() {
 
     <!-- 提示文字 -->
     <div class="tip-bar">
-      <NIcon :component="DocumentTextOutline" size="14" style="color: #1890ff;" />
+      <NIcon :component="DocumentTextOutline" size="14" style="color: #1890ff;" aria-hidden="true" />
       <span class="tip-text">提示：文档的归档是指按照项目阶段及目录大类对项目全流程文档进行归档。</span>
     </div>
 
@@ -305,7 +305,7 @@ function handleAIAnalysis() {
         class="stat-card"
       >
         <div class="stat-card-icon" :style="{ background: card.color + '15', color: card.color }">
-          <NIcon :component="card.icon" size="22" />
+          <NIcon :component="card.icon" size="22" aria-hidden="true" />
         </div>
         <div class="stat-card-content">
           <div class="stat-card-label">{{ card.label }}</div>
@@ -324,7 +324,7 @@ function handleAIAnalysis() {
         <template #header>
           <div class="card-header">
             <div class="card-title-wrap">
-              <NIcon :component="FolderOutline" size="16" style="color: #1890ff;" />
+              <NIcon :component="FolderOutline" size="16" style="color: #1890ff;" aria-hidden="true" />
               <span class="card-title">文档分类</span>
             </div>
             <NTag type="info" size="small">自定义知识分类</NTag>
@@ -348,7 +348,7 @@ function handleAIAnalysis() {
         <template #header>
           <div class="card-header">
             <div class="card-title-wrap">
-              <NIcon :component="DocumentTextOutline" size="16" style="color: #1890ff;" />
+              <NIcon :component="DocumentTextOutline" size="16" style="color: #1890ff;" aria-hidden="true" />
               <span class="card-title">文档列表</span>
             </div>
             <NSpace size="small">

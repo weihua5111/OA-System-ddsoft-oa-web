@@ -229,7 +229,7 @@ onBeforeUnmount(() => {
           @keyup.enter="handleSearch"
         >
           <template #prefix>
-            <NIcon :component="SearchOutline" />
+            <NIcon :component="SearchOutline" aria-hidden="true" />
           </template>
         </NInput>
         <NButton size="small" @click="handleSearch">搜索</NButton>

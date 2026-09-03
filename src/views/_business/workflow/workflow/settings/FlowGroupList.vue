@@ -342,7 +342,7 @@ onMounted(() => {
         <template #header-extra>
           <NButton size="tiny" quaternary @click="loadCategoryTree">
             <template #icon>
-              <Icon icon="material-symbols:refresh" />
+              <Icon icon="material-symbols:refresh" aria-hidden="true" />
             </template>
           </NButton>
         </template>
@@ -375,13 +375,13 @@ onMounted(() => {
             <NSpace>
               <NButton type="primary" @click="handleCreate">
                 <template #icon>
-                  <Icon icon="material-symbols:add" />
+                  <Icon icon="material-symbols:add" aria-hidden="true" />
                 </template>
                 新建业务分类
               </NButton>
               <NButton @click="handleRefresh">
                 <template #icon>
-                  <Icon icon="material-symbols:refresh" />
+                  <Icon icon="material-symbols:refresh" aria-hidden="true" />
                 </template>
                 刷新
               </NButton>
@@ -399,7 +399,7 @@ onMounted(() => {
             @keyup.enter="handleSearch"
           >
             <template #prefix>
-              <Icon icon="material-symbols:search" />
+              <Icon icon="material-symbols:search" aria-hidden="true" />
             </template>
           </NInput>
 

@@ -237,12 +237,12 @@ function handleCreate() {
                 class="card-deadline"
                 :class="{ 'is-overdue': isOverdue(task) }"
               >
-                <NIcon :component="TimeOutline" />
+                <NIcon :component="TimeOutline" aria-hidden="true" />
                 <span>{{ task.deadline }}</span>
                 <NIcon
                   v-if="isOverdue(task)"
                   :component="AlertCircleOutline"
-                  class="overdue-icon"
+                  class="overdue-icon" aria-hidden="true"
                 />
               </div>
 
@@ -266,7 +266,7 @@ function handleCreate() {
                   {{ task.executor.name }}
                 </NTooltip>
                 <div v-else class="no-executor">
-                  <NIcon :component="PersonOutline" />
+                  <NIcon :component="PersonOutline" aria-hidden="true" />
                 </div>
 
                 <!-- 操作按钮 -->
@@ -278,7 +278,7 @@ function handleCreate() {
                     <template #trigger>
                       <NButton size="tiny" quaternary circle @click.stop>
                         <template #icon>
-                          <Icon icon="ion:-checkmark-done-outline" />
+                          <Icon icon="ion:-checkmark-done-outline" aria-hidden="true" />
                         </template>
                       </NButton>
                     </template>
@@ -292,7 +292,7 @@ function handleCreate() {
                     <template #trigger>
                       <NButton size="tiny" quaternary circle @click.stop>
                         <template #icon>
-                          <NIcon><PlayOutline /></NIcon>
+                          <NIcon aria-hidden="true"><PlayOutline /></NIcon>
                         </template>
                       </NButton>
                     </template>
@@ -304,7 +304,7 @@ function handleCreate() {
 
             <!-- 添加任务按钮 -->
             <div class="add-task-btn" @click="handleCreate" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <NIcon :component="AddOutline" />
+              <NIcon :component="AddOutline" aria-hidden="true" />
               <span>添加任务</span>
             </div>
           </div>

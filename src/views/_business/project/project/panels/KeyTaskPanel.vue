@@ -557,7 +557,7 @@ onMounted(() => {
       <template #header>
         <div class="panel-header">
           <div class="header-left">
-            <NIcon :component="StarOutline" :size="18" color="#f0a020" />
+            <NIcon :component="StarOutline" :size="18" color="#f0a020" aria-hidden="true" />
             <span class="panel-title">{{ title }}</span>
             <NBadge
               :value="stats.all"
@@ -575,7 +575,7 @@ onMounted(() => {
               @click="handleRefresh"
             >
               <template #icon>
-                <NIcon :component="RefreshOutline" />
+                <NIcon :component="RefreshOutline" aria-hidden="true" />
               </template>
             </NButton>
 
@@ -585,7 +585,7 @@ onMounted(() => {
               type="default"
               @click="handleMore"
             >
-              <NIcon :component="EllipsisHorizontalOutline" :size="20" />
+              <NIcon :component="EllipsisHorizontalOutline" :size="20" aria-hidden="true" />
             </NButton>
           </div>
         </div>
@@ -675,7 +675,7 @@ onMounted(() => {
                       class="task-deadline-wrapper"
                       :class="{ 'is-overdue': isOverdue(task.deadline, task.status) }"
                     >
-                      <NIcon :component="ClockOutline" :size="14" />
+                      <NIcon :component="ClockOutline" :size="14" aria-hidden="true" />
                       <span>{{ formatDate(task.deadline) }}</span>
                       <span v-if="getRemainingTime(task.deadline)" class="remaining-text">
                         ({{ getRemainingTime(task.deadline) }})

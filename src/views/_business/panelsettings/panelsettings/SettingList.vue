@@ -189,7 +189,7 @@ defineExpose({
           <template #extra>
             <NButton type="primary" size="small" @click="openAddModal">
               <template #icon>
-                <NIcon><AddOutline /></NIcon>
+                <NIcon aria-hidden="true"><AddOutline /></NIcon>
               </template>
               创建第一个面板
             </NButton>

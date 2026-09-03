@@ -262,7 +262,7 @@ const subTableData = computed(() => ({
         class="stat-card"
       >
         <div class="stat-card-icon" :style="{ background: card.color + '15', color: card.color }">
-          <NIcon :component="card.icon" size="20" />
+          <NIcon :component="card.icon" size="20" aria-hidden="true" />
         </div>
         <div class="stat-card-content">
           <div class="stat-card-label">{{ card.label }}</div>
@@ -279,7 +279,7 @@ const subTableData = computed(() => ({
       <template #header>
         <div class="card-header">
           <div class="card-title-wrap">
-            <NIcon :component="CalculatorOutline" size="18" style="color: #1890ff;" />
+            <NIcon :component="CalculatorOutline" size="18" style="color: #1890ff;" aria-hidden="true" />
             <span class="card-title">项目结算汇总</span>
           </div>
         </div>
@@ -289,7 +289,7 @@ const subTableData = computed(() => ({
         <!-- 收入明细 -->
         <div class="summary-section">
           <div class="section-title">
-            <NIcon :component="ArrowUpOutline" size="16" style="color: #52c41a;" />
+            <NIcon :component="ArrowUpOutline" size="16" style="color: #52c41a;" aria-hidden="true" />
             <span>收入明细</span>
           </div>
           <div class="section-items">
@@ -322,7 +322,7 @@ const subTableData = computed(() => ({
         <!-- 支出明细 -->
         <div class="summary-section">
           <div class="section-title">
-            <NIcon :component="ArrowDownOutline" size="16" style="color: #f5222d;" />
+            <NIcon :component="ArrowDownOutline" size="16" style="color: #f5222d;" aria-hidden="true" />
             <span>支出明细</span>
           </div>
           <div class="section-items">
@@ -359,7 +359,7 @@ const subTableData = computed(() => ({
         <!-- 利润 -->
         <div class="summary-section profit-section">
           <div class="section-title">
-            <NIcon :component="WalletOutline" size="16" style="color: #1890ff;" />
+            <NIcon :component="WalletOutline" size="16" style="color: #1890ff;" aria-hidden="true" />
             <span>利润</span>
           </div>
           <div class="profit-items">
@@ -395,19 +395,19 @@ const subTableData = computed(() => ({
           <NSpace size="small">
             <NButton size="small" quaternary>
               <template #icon>
-                <NIcon :component="FilterOutline" />
+                <NIcon :component="FilterOutline" aria-hidden="true" />
               </template>
               筛选
             </NButton>
             <NButton size="small" quaternary>
               <template #icon>
-                <NIcon :component="DownloadOutline" />
+                <NIcon :component="DownloadOutline" aria-hidden="true" />
               </template>
               导出
             </NButton>
             <NButton size="small" type="primary">
               <template #icon>
-                <NIcon :component="AddOutline" />
+                <NIcon :component="AddOutline" aria-hidden="true" />
               </template>
               新增结算
             </NButton>

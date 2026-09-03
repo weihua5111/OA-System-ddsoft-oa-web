@@ -172,7 +172,7 @@ function getCategoryColor(category: string): string {
   <div class="component-library">
     <!-- 标题 -->
     <div class="library-header">
-      <NIcon :component="GridOutline" :size="18" />
+      <NIcon :component="GridOutline" :size="18" aria-hidden="true" />
       <span>组件库</span>
     </div>
     
@@ -185,7 +185,7 @@ function getCategoryColor(category: string): string {
         size="small"
       >
         <template #prefix>
-          <NIcon :component="SearchOutline" />
+          <NIcon :component="SearchOutline" aria-hidden="true" />
         </template>
       </NInput>
     </div>
@@ -236,7 +236,7 @@ function getCategoryColor(category: string): string {
                 </div>
               </div>
               <div class="component-add" @click.stop="addComponent(comp)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                <NIcon :component="AddOutline" :size="14" />
+                <NIcon :component="AddOutline" :size="14" aria-hidden="true" />
               </div>
             </div>
           </div>

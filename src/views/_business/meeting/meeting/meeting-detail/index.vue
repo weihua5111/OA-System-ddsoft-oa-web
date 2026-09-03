@@ -314,7 +314,7 @@ onMounted(async () => {
           <NSpace>
             <NButton quaternary @click="handleBack">
               <template #icon>
-                <NIcon :component="ArrowBackOutline" />
+                <NIcon :component="ArrowBackOutline" aria-hidden="true" />
               </template>
               返回
             </NButton>

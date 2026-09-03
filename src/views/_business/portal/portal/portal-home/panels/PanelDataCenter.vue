@@ -290,7 +290,7 @@ onMounted(() => {
         <!-- 任务统计卡片 -->
         <div class="stat-card" @click="goToDataCenter" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="stat-header">
-            <Icon icon="ion:-task-outline" />
+            <Icon icon="ion:-task-outline" aria-hidden="true" />
             <span class="stat-title">我的任务</span>
           </div>
           <div class="stat-value">{{ statistics?.tasks?.total || 0 }}</div>
@@ -318,7 +318,7 @@ onMounted(() => {
         <!-- 项目统计卡片 -->
         <div class="stat-card" @click="goToDataCenter" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="stat-header">
-            <NIcon><FolderOutline /></NIcon>
+            <NIcon aria-hidden="true"><FolderOutline /></NIcon>
             <span class="stat-title">我的项目</span>
           </div>
           <div class="stat-value">{{ statistics?.projects?.total || 0 }}</div>
@@ -365,7 +365,7 @@ onMounted(() => {
       <!-- 待办事项区域 -->
       <div class="pending-section" v-if="pendingItems.length > 0 || !loading">
         <div class="section-header">
-          <Icon icon="ion:-trending-up-outline" />
+          <Icon icon="ion:-trending-up-outline" aria-hidden="true" />
           <span>待办事项</span>
           <span class="pending-count" v-if="pendingItems.length > 0">{{ pendingItems.length }}</span>
         </div>
@@ -406,7 +406,7 @@ onMounted(() => {
                 {{ getPriorityText(item.priority) }}
               </NTag>
               <span class="pending-deadline">
-                <NIcon><TimeOutline /></NIcon>
+                <NIcon aria-hidden="true"><TimeOutline /></NIcon>
                 {{ item.deadline }}
               </span>
             </div>
@@ -419,7 +419,7 @@ onMounted(() => {
 
       <!-- 会议统计 -->
       <div class="meeting-stats" v-if="statistics?.meetings">
-        <NIcon><CalendarOutline /></NIcon>
+        <NIcon aria-hidden="true"><CalendarOutline /></NIcon>
         <span class="meeting-label">本月会议</span>
         <div class="meeting-counts">
           <span class="meeting-count">
@@ -442,7 +442,7 @@ onMounted(() => {
         <NButton text type="primary" size="small" @click="goToDataCenter">
           查看全部数据
           <template #icon>
-            <NIcon><ArrowForwardOutline /></NIcon>
+            <NIcon aria-hidden="true"><ArrowForwardOutline /></NIcon>
           </template>
         </NButton>
       </div>

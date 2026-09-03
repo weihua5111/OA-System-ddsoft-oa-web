@@ -321,7 +321,7 @@ defineExpose({
         <NCard size="small" class="stat-card stat-total">
           <div class="stat-content">
             <div class="stat-icon">
-              <NIcon :component="DocumentTextOutline" />
+              <NIcon :component="DocumentTextOutline" aria-hidden="true" />
             </div>
             <div class="stat-info">
               <div class="stat-value">{{ contractList.length }}</div>
@@ -334,7 +334,7 @@ defineExpose({
         <NCard size="small" class="stat-card stat-amount">
           <div class="stat-content">
             <div class="stat-icon">
-              <NIcon :component="CashOutline" />
+              <NIcon :component="CashOutline" aria-hidden="true" />
             </div>
             <div class="stat-info">
               <div class="stat-value">{{ formatMoney(statistics?.totalAmount || 0) }}</div>
@@ -347,7 +347,7 @@ defineExpose({
         <NCard size="small" class="stat-card stat-received">
           <div class="stat-content">
             <div class="stat-icon">
-              <NIcon :component="CashOutline" />
+              <NIcon :component="CashOutline" aria-hidden="true" />
             </div>
             <div class="stat-info">
               <div class="stat-value">{{ formatMoney(statistics?.receivedAmount || 0) }}</div>
@@ -360,7 +360,7 @@ defineExpose({
         <NCard size="small" class="stat-card stat-pending">
           <div class="stat-content">
             <div class="stat-icon">
-              <NIcon :component="CashOutline" />
+              <NIcon :component="CashOutline" aria-hidden="true" />
             </div>
             <div class="stat-info">
               <div class="stat-value">{{ formatMoney(statistics?.pendingAmount || 0) }}</div>
@@ -379,7 +379,7 @@ defineExpose({
       :title="'合同到期提醒'"
     >
       <template #icon>
-        <NIcon :component="AlertCircleOutline" />
+        <NIcon :component="AlertCircleOutline" aria-hidden="true" />
       </template>
       <div class="reminder-content">
         <span v-if="expiredContractsCount > 0" class="reminder-item">
@@ -401,13 +401,13 @@ defineExpose({
       <div class="toolbar-right">
         <NButton size="small" @click="handleRefresh">
           <template #icon>
-            <NIcon :component="RefreshOutline" />
+            <NIcon :component="RefreshOutline" aria-hidden="true" />
           </template>
           刷新
         </NButton>
         <NButton type="primary" size="small" @click="handleCreateContract">
           <template #icon>
-            <NIcon :component="AddOutline" />
+            <NIcon :component="AddOutline" aria-hidden="true" />
           </template>
           新建合同
         </NButton>

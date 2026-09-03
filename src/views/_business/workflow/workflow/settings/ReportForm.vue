@@ -40,7 +40,7 @@
               @click="showFlowModal = true"
             >
               <template #suffix>
-                <n-icon><Icon icon="ion:-search" /></n-icon>
+                <n-icon aria-hidden="true"><Icon icon="ion:-search" aria-hidden="true" /></n-icon>
               </template>
             </n-input>
           </n-form-item>
@@ -75,7 +75,7 @@
       <n-space vertical>
         <n-input v-model:value="searchKeyword" placeholder="搜索业务名称" clearable>
           <template #prefix>
-            <n-icon><Icon icon="ion:-search" /></n-icon>
+            <n-icon aria-hidden="true"><Icon icon="ion:-search" aria-hidden="true" /></n-icon>
           </template>
         </n-input>
         <n-data-table

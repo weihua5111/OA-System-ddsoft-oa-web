@@ -287,17 +287,17 @@ function getDateCellRender(date: Date) {
             @input="handleSearch"
           >
             <template #prefix>
-              <NIcon name="search" />
+              <NIcon name="search" aria-hidden="true" />
             </template>
             <template #suffix>
               <NIcon
                 v-if="searchTitle"
                 name="close-circle"
                 class="clear-icon"
-                @click="handleClearSearch"
+                @click="handleClearSearch" aria-hidden="true"
               />
               <NIcon
-                :name="searchUserList.length > 0 ? 'filter' : 'filter-outline'"
+                :name="searchUserList.length  aria-hidden="true"> 0 ? 'filter' : 'filter-outline'"
                 :style="{ color: searchUserList.length > 0 ? '#0065ff' : undefined }"
                 @click="handleChangeUser"
               />
@@ -305,7 +305,7 @@ function getDateCellRender(date: Date) {
           </NInput>
 
           <NButton circle type="primary" @click="handleAddTask">
-            <NIcon name="plus" />
+            <NIcon name="plus" aria-hidden="true" />
           </NButton>
 
           <NInput
@@ -315,10 +315,10 @@ function getDateCellRender(date: Date) {
             placeholder="选择人员"
           >
             <template #prefix>
-              <NIcon name="user" />
+              <NIcon name="user" aria-hidden="true" />
             </template>
             <template #suffix>
-              <NIcon name="close" @click="handleClearUser" />
+              <NIcon name="close" @click="handleClearUser" aria-hidden="true" />
             </template>
           </NInput>
         </div>
@@ -340,7 +340,7 @@ function getDateCellRender(date: Date) {
           <div class="category-header">
             <NTag type="info">分类管理</NTag>
             <NButton text type="primary" @click="handleAddCategory">
-              <NIcon name="plus" />
+              <NIcon name="plus" aria-hidden="true" />
               新建分类
             </NButton>
           </div>
@@ -362,8 +362,8 @@ function getDateCellRender(date: Date) {
                   </span>
                 </div>
                 <div class="category-actions">
-                  <NIcon name="edit" @click="handleEditCategory(item)" />
-                  <NIcon name="delete" @click="handleDeleteCategory(item)" />
+                  <NIcon name="edit" @click="handleEditCategory(item)" aria-hidden="true" />
+                  <NIcon name="delete" @click="handleDeleteCategory(item)" aria-hidden="true" />
                 </div>
               </div>
 

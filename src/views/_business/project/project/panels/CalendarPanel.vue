@@ -408,7 +408,7 @@ onMounted(() => {
           <div class="header-left">
             <NButton text size="small" @click="prevMonth" title="上个月">
               <template #icon>
-                <NIcon :component="ChevronBackOutline" />
+                <NIcon :component="ChevronBackOutline" aria-hidden="true" />
               </template>
             </NButton>
           </div>
@@ -423,7 +423,7 @@ onMounted(() => {
           <div class="header-right">
             <NButton text size="small" @click="nextMonth" title="下个月">
               <template #icon>
-                <NIcon :component="ChevronForward" />
+                <NIcon :component="ChevronForward" aria-hidden="true" />
               </template>
             </NButton>
           </div>
@@ -485,7 +485,7 @@ onMounted(() => {
               title="刷新"
             >
               <template #icon>
-                <NIcon :component="RefreshOutline" />
+                <NIcon :component="RefreshOutline" aria-hidden="true" />
               </template>
             </NButton>
             <NButton 
@@ -496,7 +496,7 @@ onMounted(() => {
               @click="addSchedule"
             >
               <template #icon>
-                <NIcon :component="AddOutline" />
+                <NIcon :component="AddOutline" aria-hidden="true" />
               </template>
               添加
             </NButton>
@@ -527,10 +527,10 @@ onMounted(() => {
                 >
                   {{ schedule.title }}
                 </span>
-                <NIcon :component="RightOutline" class="arrow-icon" />
+                <NIcon :component="RightOutline" class="arrow-icon" aria-hidden="true" />
               </div>
               <div class="item-meta">
-                <NIcon :component="TimeOutline" :size="12" />
+                <NIcon :component="TimeOutline" :size="12" aria-hidden="true" />
                 <span>{{ formatDateTimeDesc(schedule.startTime, schedule.endTime) }}</span>
               </div>
             </div>
@@ -542,7 +542,7 @@ onMounted(() => {
           <NButton text type="primary" @click="handleViewMore">
             查看全部日程
             <template #icon>
-              <NIcon :component="ChevronForwardOutline" />
+              <NIcon :component="ChevronForwardOutline" aria-hidden="true" />
             </template>
           </NButton>
         </div>

@@ -299,11 +299,11 @@ fetchData();
           <NFormItem>
             <NSpace>
               <NButton type="primary" @click="handleSearch">
-                <template #icon><n-icon><i class="i-material-symbols:search" /></n-icon></template>
+                <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols:search" /></n-icon></template>
                 {{ $t('common.search') }}
               </NButton>
               <NButton @click="handleReset">
-                <template #icon><n-icon><i class="i-material-symbols:refresh" /></n-icon></template>
+                <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols:refresh" /></n-icon></template>
                 {{ $t('common.reset') }}
               </NButton>
             </NSpace>
@@ -321,7 +321,7 @@ fetchData();
       </template>
       <template #header-extra>
         <NButton v-if="hasAuth('cms:partner:add')" type="primary" size="small" @click="handleAdd">
-          <template #icon><n-icon><i class="i-material-symbols:add-rounded" /></n-icon></template>
+          <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols:add-rounded" /></n-icon></template>
           {{ $t('common.add') }}
         </NButton>
       </template>

@@ -113,7 +113,7 @@ loadData();
         <n-button @click="goToMyArticles">我的文章</n-button>
         <n-button type="primary" @click="goToPublish">
           <template #icon>
-            <NIcon><i class="i-icon-park-outline-edit-one" /></NIcon>
+            <NIcon aria-hidden="true"><i class="i-icon-park-outline-edit-one" /></NIcon>
           </template>
           发布文章
         </n-button>
@@ -130,7 +130,7 @@ loadData();
           @keyup.enter="handleSearch"
         >
           <template #prefix>
-            <NIcon><i class="i-icon-park-outline-search" /></NIcon>
+            <NIcon aria-hidden="true"><i class="i-icon-park-outline-search" /></NIcon>
           </template>
         </n-input>
         <n-select
@@ -154,7 +154,7 @@ loadData();
       <PullRefresh v-model:refreshing="refreshing" @refresh="handleRefresh">
         <n-spin :show="loading && articleList.length === 0">
           <div v-if="articleList.length === 0 && !loading" class="empty">
-            <NIcon class="empty-icon"><i class="i-icon-park-outline-edit-one" /></NIcon>
+            <NIcon class="empty-icon" aria-hidden="true"><i class="i-icon-park-outline-edit-one" /></NIcon>
             <p>暂无文章，快来发表第一篇吧</p>
             <n-button type="primary" @click="goToPublish">发布文章</n-button>
           </div>
@@ -178,7 +178,7 @@ loadData();
                 <div class="article-meta">
                   <div class="meta-left">
                     <n-avatar v-if="item.userPhoto" :src="item.userPhoto" :size="24" round />
-                    <n-avatar v-else :size="24" round><NIcon><i class="i-icon-park-outline-user" /></NIcon></n-avatar>
+                    <n-avatar v-else :size="24" round><NIcon aria-hidden="true"><i class="i-icon-park-outline-user" /></NIcon></n-avatar>
                     <span class="author">{{ item.userName }}</span>
                     <span class="time">{{ formatTime(item.createTime) }}</span>
                     <n-tag :type="getAuditStatusTag(item.auditStatus).type as any" size="small">
@@ -186,9 +186,9 @@ loadData();
                     </n-tag>
                   </div>
                   <div class="meta-right">
-                    <span class="stat"><NIcon><i class="i-icon-park-outline-eye" /></NIcon> {{ item.readCount || 0 }}</span>
-                    <span class="stat"><NIcon><i class="i-icon-park-outline-like" /></NIcon> {{ item.likeCount || 0 }}</span>
-                    <span class="stat"><NIcon><i class="i-icon-park-outline-comment" /></NIcon> {{ item.commentCount || 0 }}</span>
+                    <span class="stat"><NIcon aria-hidden="true"><i class="i-icon-park-outline-eye" /></NIcon> {{ item.readCount || 0 }}</span>
+                    <span class="stat"><NIcon aria-hidden="true"><i class="i-icon-park-outline-like" /></NIcon> {{ item.likeCount || 0 }}</span>
+                    <span class="stat"><NIcon aria-hidden="true"><i class="i-icon-park-outline-comment" /></NIcon> {{ item.commentCount || 0 }}</span>
                   </div>
                 </div>
               </div>

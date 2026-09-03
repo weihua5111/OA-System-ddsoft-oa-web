@@ -247,7 +247,7 @@ import { h } from 'vue';
                 @click="handleAction(btn.key)"
               >
                 <template #icon>
-                  <NIcon :component="btn.icon" />
+                  <NIcon :component="btn.icon" aria-hidden="true" />
                 </template>
                 {{ btn.label }}
               </NButton>
@@ -258,7 +258,7 @@ import { h } from 'vue';
               >
                 <NButton text size="small">
                   <template #icon>
-                    <NIcon :component="MoreOutline" :size="20" />
+                    <NIcon :component="MoreOutline" :size="20" aria-hidden="true" />
                   </template>
                 </NButton>
               </NDropdown>
@@ -338,7 +338,7 @@ import { h } from 'vue';
               <div class="info-row">
                 <span class="row-label">时间范围：</span>
                 <NSpace align="center">
-                  <NIcon :component="TimeOutline" />
+                  <NIcon :component="TimeOutline" aria-hidden="true" />
                   <span>{{ taskDetail?.beginDate || '-' }} 至 {{ taskDetail?.endDate || '-' }}</span>
                 </NSpace>
               </div>

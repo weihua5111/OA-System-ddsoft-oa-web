@@ -8,7 +8,7 @@
               <n-text strong>我的收藏应用</n-text>
               <n-button size="small" @click="handleRefresh">
                 <template #icon>
-                  <n-icon><refresh /></n-icon>
+                  <n-icon aria-hidden="true"><refresh /></n-icon>
                 </template>
                 刷新
               </n-button>
@@ -25,7 +25,7 @@
                 <div class="app-card-content">
                   <div class="app-icon">
                     <img v-if="app.icon" :src="app.icon" :alt="app.appName" />
-                    <n-icon v-else size="40"><apps /></n-icon>
+                    <n-icon v-else size="40" aria-hidden="true"><apps /></n-icon>
                   </div>
                   <div class="app-info">
                     <n-text strong class="app-name">{{ app.appName }}</n-text>
@@ -53,7 +53,7 @@
               <n-text strong>最近使用的应用</n-text>
               <n-button size="small" @click="handleRefresh">
                 <template #icon>
-                  <n-icon><refresh /></n-icon>
+                  <n-icon aria-hidden="true"><refresh /></n-icon>
                 </template>
                 刷新
               </n-button>
@@ -66,7 +66,7 @@
                 <div class="app-card-content">
                   <div class="app-icon">
                     <img v-if="app.icon" :src="app.icon" :alt="app.appName" />
-                    <n-icon v-else size="40"><apps /></n-icon>
+                    <n-icon v-else size="40" aria-hidden="true"><apps /></n-icon>
                   </div>
                   <div class="app-info">
                     <n-text strong class="app-name">{{ app.appName }}</n-text>

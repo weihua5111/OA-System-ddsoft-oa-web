@@ -220,7 +220,7 @@ onMounted(() => {
       >
         <NButton size="small" quaternary>
           <template #icon>
-            <NIcon :component="CloudUploadOutline" />
+            <NIcon :component="CloudUploadOutline" aria-hidden="true" />
           </template>
           导入
         </NButton>
@@ -259,7 +259,7 @@ onMounted(() => {
                 @keyup.enter="handleSearch"
               >
                 <template #prefix>
-                  <NIcon :component="SearchOutline" />
+                  <NIcon :component="SearchOutline" aria-hidden="true" />
                 </template>
               </NInput>
               <NButton size="small" type="primary" @click="handleSearch">
@@ -267,7 +267,7 @@ onMounted(() => {
               </NButton>
               <NButton size="small" quaternary @click="handleReset">
                 <template #icon>
-                  <NIcon :component="ReloadOutline" />
+                  <NIcon :component="ReloadOutline" aria-hidden="true" />
                 </template>
                 重置
               </NButton>
@@ -318,7 +318,7 @@ onMounted(() => {
               @keyup.enter="handleSearch"
             >
               <template #prefix>
-                <NIcon :component="SearchOutline" />
+                <NIcon :component="SearchOutline" aria-hidden="true" />
               </template>
             </NInput>
             <NButton size="small" type="primary" @click="handleSearch">
@@ -326,7 +326,7 @@ onMounted(() => {
             </NButton>
             <NButton size="small" quaternary @click="handleReset">
               <template #icon>
-                <NIcon :component="ReloadOutline" />
+                <NIcon :component="ReloadOutline" aria-hidden="true" />
               </template>
               重置
             </NButton>
@@ -365,7 +365,7 @@ onMounted(() => {
 
       <!-- 空状态 -->
       <div v-if="excelData.length === 0 && !loading" class="empty-state">
-        <Icon icon="ion:-qr-code-outline" />
+        <Icon icon="ion:-qr-code-outline" aria-hidden="true" />
         <p>暂无数据</p>
         <p class="empty-hint">点击上方"导入"按钮上传Excel文件</p>
       </div>

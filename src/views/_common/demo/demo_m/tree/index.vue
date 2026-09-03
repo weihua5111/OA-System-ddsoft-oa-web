@@ -194,13 +194,13 @@ function handleExport() {
           <template #prefix>
             <NButton v-if="!isCollapse" :disabled="!data.length" size="small" @click="expandAll">
               <template #icon>
-                <n-icon><i class="i-quill-expand" /></n-icon>
+                <n-icon aria-hidden="true"><i class="i-quill-expand" /></n-icon>
               </template>
               全部展开
             </NButton>
             <NButton v-if="isCollapse" :disabled="!data.length" size="small" @click="collapseAll">
               <template #icon>
-                <n-icon><i class="i-quill-collapse" /></n-icon>
+                <n-icon aria-hidden="true"><i class="i-quill-collapse" /></n-icon>
               </template>
               全部收起
             </NButton>

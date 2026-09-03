@@ -214,13 +214,13 @@ onMounted(() => {
         <NSpace>
           <NButton type="primary" @click="openAddModal">
             <template #icon>
-              <NIcon><AddOutline /></NIcon>
+              <NIcon aria-hidden="true"><AddOutline /></NIcon>
             </template>
             {{ t('page.paneltable.newPanel') }}
           </NButton>
           <NButton @click="loadData">
             <template #icon>
-              <NIcon><RefreshOutline /></NIcon>
+              <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
             </template>
             {{ t('page.paneltable.refresh') }}
           </NButton>

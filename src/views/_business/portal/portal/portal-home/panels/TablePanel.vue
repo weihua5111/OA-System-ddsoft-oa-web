@@ -137,7 +137,7 @@ onMounted(() => {
 
         <NButton text @click="goToTable" class="more-btn">
           <template #icon>
-            <NIcon :component="EllipsisHorizontalOutline" :size="20" />
+            <NIcon :component="EllipsisHorizontalOutline" :size="20" aria-hidden="true" />
           </template>
         </NButton>
       </div>

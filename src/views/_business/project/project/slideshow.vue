@@ -96,10 +96,10 @@ onBeforeUnmount(() => {
 
         <!-- 左右箭头 -->
         <button class="carousel-btn prev" @click="prev">
-          <NIcon :component="ChevronBackOutline" :size="24" />
+          <NIcon :component="ChevronBackOutline" :size="24" aria-hidden="true" />
         </button>
         <button class="carousel-btn next" @click="next">
-          <NIcon :component="ChevronForwardOutline" :size="24" />
+          <NIcon :component="ChevronForwardOutline" :size="24" aria-hidden="true" />
         </button>
 
         <!-- 指示器 -->

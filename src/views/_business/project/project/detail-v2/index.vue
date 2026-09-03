@@ -170,7 +170,7 @@ onMounted(() => {
       <div class="header-left">
         <NButton quaternary size="small" @click="goBack" class="back-btn">
           <template #icon>
-            <NIcon :component="ArrowBackOutline" />
+            <NIcon :component="ArrowBackOutline" aria-hidden="true" />
           </template>
           返回
         </NButton>
@@ -199,26 +199,26 @@ onMounted(() => {
             <NButton size="small">
               管理
               <template #icon>
-                <NIcon :component="ChevronDownOutline" />
+                <NIcon :component="ChevronDownOutline" aria-hidden="true" />
               </template>
             </NButton>
           </NDropdown>
           <NButton size="small" quaternary>
             <template #icon>
-              <NIcon :component="StarOutline" />
+              <NIcon :component="StarOutline" aria-hidden="true" />
             </template>
             收藏
           </NButton>
           <NButton size="small" quaternary>
             <template #icon>
-              <NIcon :component="ShareOutline" />
+              <NIcon :component="ShareOutline" aria-hidden="true" />
             </template>
             分享
           </NButton>
           <NDropdown :options="moreOptions" @select="handleMoreSelect">
             <NButton size="small" quaternary>
               <template #icon>
-                <NIcon :component="MoreHorizontalOutline" />
+                <NIcon :component="MoreHorizontalOutline" aria-hidden="true" />
               </template>
             </NButton>
           </NDropdown>

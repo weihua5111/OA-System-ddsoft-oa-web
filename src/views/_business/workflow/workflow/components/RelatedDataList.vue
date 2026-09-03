@@ -96,7 +96,7 @@ function handleRowClick(row: RelatedDataRecord) {
       <NSpace>
         <NButton v-if="refreshable" size="small" :loading="loading" @click="handleRefresh">
           <template #icon>
-            <Icon icon="ion:-reload-outline" />
+            <Icon icon="ion:-reload-outline" aria-hidden="true" />
           </template>
           刷新
         </NButton>

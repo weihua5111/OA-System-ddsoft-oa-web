@@ -222,7 +222,7 @@ onMounted(() => {
         <NSpace align="center">
           <NButton quaternary @click="handleBack">
             <template #icon>
-              <NIcon><ArrowBackOutline /></NIcon>
+              <NIcon aria-hidden="true"><ArrowBackOutline /></NIcon>
             </template>
           </NButton>
           
@@ -234,25 +234,25 @@ onMounted(() => {
         <NSpace align="center">
           <NButton quaternary @click="handleFavorite">
             <template #icon>
-              <NIcon><HeartOutline /></NIcon>
+              <NIcon aria-hidden="true"><HeartOutline /></NIcon>
             </template>
           </NButton>
           
           <NButton quaternary @click="handleShare">
             <template #icon>
-              <Icon icon="ion:-share-outline" />
+              <Icon icon="ion:-share-outline" aria-hidden="true" />
             </template>
           </NButton>
           
           <NButton quaternary @click="handleDownload">
             <template #icon>
-              <NIcon><DownloadOutline /></NIcon>
+              <NIcon aria-hidden="true"><DownloadOutline /></NIcon>
             </template>
           </NButton>
           
           <NButton quaternary @click="handleRefresh">
             <template #icon>
-              <NIcon><RefreshOutline /></NIcon>
+              <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
             </template>
           </NButton>
         </NSpace>
@@ -324,11 +324,11 @@ onMounted(() => {
         
         <!-- 不支持的类型 -->
         <div v-else class="unsupported-preview">
-          <NIcon><DocumentOutline /></NIcon>
+          <NIcon aria-hidden="true"><DocumentOutline /></NIcon>
           <NText depth="3">暂不支持预览此文件类型: {{ fileExtension }}</NText>
           <NButton type="primary" @click="handleDownload">
             <template #icon>
-              <NIcon><DownloadOutline /></NIcon>
+              <NIcon aria-hidden="true"><DownloadOutline /></NIcon>
             </template>
             下载文件
           </NButton>

@@ -1049,7 +1049,7 @@ onMounted(() => {
     <template #header-extra>
       <NButton size="tiny" quaternary @click="loadCategoryTree">
         <template #icon>
-          <Icon icon="material-symbols:refresh" />
+          <Icon icon="material-symbols:refresh" aria-hidden="true" />
         </template>
       </NButton>
     </template>
@@ -1066,7 +1066,7 @@ onMounted(() => {
             style="width: 240px"
             @keyup.enter="handleSearch"
           >
-            <template #prefix><Icon icon="material-symbols:search" /></template>
+            <template #prefix><Icon icon="material-symbols:search" aria-hidden="true" /></template>
           </NInput>
           <NButton @click="handleSearch">{{ $t('common.search') }}</NButton>
           <NButton @click="handleReset">{{ $t('common.reset') }}</NButton>
@@ -1075,15 +1075,15 @@ onMounted(() => {
       <template #header-extra>
         <NSpace>
           <NButton type="primary" @click="handleCreate">
-            <template #icon><Icon icon="material-symbols:add" /></template>
+            <template #icon><Icon icon="material-symbols:add" aria-hidden="true" /></template>
             新建业务
           </NButton>
           <NButton type="info" @click="handleRefresh">
-            <template #icon><Icon icon="material-symbols:refresh" /></template>
+            <template #icon><Icon icon="material-symbols:refresh" aria-hidden="true" /></template>
             {{ $t('common.refresh') }}
           </NButton>
           <NButton type="info" @click="openOpLogModal">
-            <template #icon><Icon icon="material-symbols:history" /></template>
+            <template #icon><Icon icon="material-symbols:history" aria-hidden="true" /></template>
             日志
           </NButton>
         </NSpace>

@@ -342,7 +342,7 @@ onBeforeUnmount(() => {
             
             <!-- 已打卡标记 -->
             <div v-if="hasCheckedIn" class="check-badge">
-              <NIcon><CheckmarkCircleOutline /></NIcon>
+              <NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon>
             </div>
           </div>
 
@@ -364,7 +364,7 @@ onBeforeUnmount(() => {
             
             <!-- 已打卡标记 -->
             <div v-if="hasCheckedOut" class="check-badge out-badge">
-              <NIcon><CheckmarkCircleOutline /></NIcon>
+              <NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon>
             </div>
           </div>
         </div>
@@ -372,7 +372,7 @@ onBeforeUnmount(() => {
         <!-- 打卡记录 -->
         <div class="check-records">
           <div class="records-title">
-            <NIcon><TimeOutline /></NIcon>
+            <NIcon aria-hidden="true"><TimeOutline /></NIcon>
             <span>打卡记录</span>
           </div>
           
@@ -393,7 +393,7 @@ onBeforeUnmount(() => {
               </NTag>
             </div>
             <div v-if="hasCheckedIn" class="record-detail">
-              <NIcon :size="14" :depth="3">
+              <NIcon :size="14" :depth="3" aria-hidden="true">
                 <component :is="getDeviceIcon(checkInRecord?.checkInDevice)" />
               </NIcon>
               <span class="record-address">
@@ -422,7 +422,7 @@ onBeforeUnmount(() => {
               </NTag>
             </div>
             <div v-if="hasCheckedOut" class="record-detail">
-              <NIcon :size="14" :depth="3">
+              <NIcon :size="14" :depth="3" aria-hidden="true">
                 <component :is="getDeviceIcon(checkInRecord?.checkOutDevice)" />
               </NIcon>
               <span class="record-address">
@@ -438,7 +438,7 @@ onBeforeUnmount(() => {
 
         <!-- 打卡地点提示 -->
         <div v-if="locationInfo?.locAddress" class="location-tip">
-          <NIcon><LocationOutline /></NIcon>
+          <NIcon aria-hidden="true"><LocationOutline /></NIcon>
           <span>打卡地点：{{ locationInfo.locAddress }}</span>
         </div>
       </div>

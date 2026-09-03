@@ -1086,8 +1086,8 @@ watch(() => props.appendFunConfig, (newVal) => {
               @click="selectAssignUser('assignButton-assignUser', index)"
             >
               <template #suffix>
-                <Icon icon="ph:user" />
-                <Icon icon="ant-design:plus-circle-outlined" @click.stop="selectAssignUser('assignButton-assignUser', index)" />
+                <Icon icon="ph:user" aria-hidden="true" />
+                <Icon icon="ant-design:plus-circle-outlined" @click.stop="selectAssignUser('assignButton-assignUser', index)" aria-hidden="true" />
               </template>
             </NInput>
           </div>
@@ -1107,8 +1107,8 @@ watch(() => props.appendFunConfig, (newVal) => {
               @click="selectStartFlow('assignButton', index)"
             >
               <template #suffix>
-                <Icon icon="ant-design:play-circle-outlined" />
-                <Icon icon="ant-design:plus-circle-outlined" @click.stop="selectStartFlow('assignButton', index)" />
+                <Icon icon="ant-design:play-circle-outlined" aria-hidden="true" />
+                <Icon icon="ant-design:plus-circle-outlined" @click.stop="selectStartFlow('assignButton', index)" aria-hidden="true" />
               </template>
             </NInput>
             <NSelect
@@ -1221,9 +1221,9 @@ watch(() => props.appendFunConfig, (newVal) => {
             </div>
 
             <!-- 复制/删除图标 - 【对齐旧tr】 -->
-            <Icon icon="ant-design:plus-circle-outlined" theme="twoTone" style="cursor: pointer; font-size: 18px" @click="copyStepAppendFun('assignButton', index)" />
+            <Icon icon="ant-design:plus-circle-outlined" theme="twoTone" style="cursor: pointer; font-size: 18px" @click="copyStepAppendFun('assignButton', index)" aria-hidden="true" />
             <Icon
-              v-if="assignButtonList.length > 1"
+              v-if="assignButtonList.length  aria-hidden="true"> 1"
               icon="ant-design:minus-circle-outlined"
               theme="twoTone"
               style="cursor: pointer; font-size: 18px; color: #f56c6c"
@@ -1300,7 +1300,7 @@ watch(() => props.appendFunConfig, (newVal) => {
             />
             <NPopover v-if="item.valType === 'fixedVal'" trigger="hover">
               <template #trigger>
-                <Icon icon="ant-design:question-circle-outlined" style="font-size: 14px; color: #08c; margin-left: 5px" />
+                <Icon icon="ant-design:question-circle-outlined" style="font-size: 14px; color: #08c; margin-left: 5px" aria-hidden="true" />
               </template>
               <template #content>
                 <div>
@@ -1325,7 +1325,7 @@ watch(() => props.appendFunConfig, (newVal) => {
                 <Icon
                   icon="ant-design:check-circle-outlined"
                   style="margin-left: 5px; cursor: pointer; color: #08c"
-                  @click="getExcelOneCellVal(item.cellValOne)"
+                  @click="getExcelOneCellVal(item.cellValOne)" aria-hidden="true"
                 />
               </template>
               验证表达式是否正确
@@ -1380,7 +1380,7 @@ watch(() => props.appendFunConfig, (newVal) => {
               />
               <NPopover v-if="item.valType === 'fixedVal'" trigger="hover">
                 <template #trigger>
-                  <Icon icon="ant-design:question-circle-outlined" style="font-size: 14px; color: #08c; margin-left: 5px" />
+                  <Icon icon="ant-design:question-circle-outlined" style="font-size: 14px; color: #08c; margin-left: 5px" aria-hidden="true" />
                 </template>
                 <template #content>
                   <div>
@@ -1403,7 +1403,7 @@ watch(() => props.appendFunConfig, (newVal) => {
                   <Icon
                     icon="ant-design:check-circle-outlined"
                     style="margin-left: 5px; cursor: pointer; color: #08c"
-                    @click="getExcelOneCellVal(item.cellValTwo)"
+                    @click="getExcelOneCellVal(item.cellValTwo)" aria-hidden="true"
                   />
                 </template>
                 验证表达式是否正确
@@ -1467,7 +1467,7 @@ watch(() => props.appendFunConfig, (newVal) => {
             />
             <NPopover trigger="hover">
               <template #trigger>
-                <Icon icon="ant-design:question-circle-outlined" style="font-size: 14px; color: #08c; margin-left: 5px" />
+                <Icon icon="ant-design:question-circle-outlined" style="font-size: 14px; color: #08c; margin-left: 5px" aria-hidden="true" />
               </template>
               <template #content>
                 <div>
@@ -1529,8 +1529,8 @@ watch(() => props.appendFunConfig, (newVal) => {
                 @click="selectAssignUser('stepRead-assignUser', index)"
               >
                 <template #suffix>
-                  <Icon icon="ph:user" />
-                  <Icon icon="ant-design:plus-circle-outlined" @click.stop="selectAssignUser('stepRead-assignUser', index)" />
+                  <Icon icon="ph:user" aria-hidden="true" />
+                  <Icon icon="ant-design:plus-circle-outlined" @click.stop="selectAssignUser('stepRead-assignUser', index)" aria-hidden="true" />
                 </template>
               </NInput>
             </template>
@@ -1546,8 +1546,8 @@ watch(() => props.appendFunConfig, (newVal) => {
               @click="selectStartFlow('stepRead', index)"
             >
               <template #suffix>
-                <Icon icon="ant-design:play-circle-outlined" />
-                <Icon icon="ant-design:plus-circle-outlined" @click.stop="selectStartFlow('stepRead', index)" />
+                <Icon icon="ant-design:play-circle-outlined" aria-hidden="true" />
+                <Icon icon="ant-design:plus-circle-outlined" @click.stop="selectStartFlow('stepRead', index)" aria-hidden="true" />
               </template>
             </NInput>
             <NSelect
@@ -1669,9 +1669,9 @@ watch(() => props.appendFunConfig, (newVal) => {
             </template>
           </template>
 
-          <Icon icon="ant-design:plus-circle-outlined" theme="twoTone" style="margin-left: 5px; cursor: pointer; font-size: 18px" @click="copyStepAppendFun('stepRead', index)" />
+          <Icon icon="ant-design:plus-circle-outlined" theme="twoTone" style="margin-left: 5px; cursor: pointer; font-size: 18px" @click="copyStepAppendFun('stepRead', index)" aria-hidden="true" />
           <Icon
-            v-if="stepReadList.length > 1"
+            v-if="stepReadList.length  aria-hidden="true"> 1"
             icon="ant-design:minus-circle-outlined"
             theme="twoTone"
             style="margin-left: 5px; cursor: pointer; font-size: 18px; color: #f56c6c"
@@ -1730,8 +1730,8 @@ watch(() => props.appendFunConfig, (newVal) => {
                 @click="selectAssignUser('stepArrive-assignUser', index)"
               >
                 <template #suffix>
-                  <Icon icon="ph:user" />
-                  <Icon icon="ant-design:plus-circle-outlined" @click.stop="selectAssignUser('stepArrive-assignUser', index)" />
+                  <Icon icon="ph:user" aria-hidden="true" />
+                  <Icon icon="ant-design:plus-circle-outlined" @click.stop="selectAssignUser('stepArrive-assignUser', index)" aria-hidden="true" />
                 </template>
               </NInput>
             </template>
@@ -1747,8 +1747,8 @@ watch(() => props.appendFunConfig, (newVal) => {
               @click="selectStartFlow('stepArrive', index)"
             >
               <template #suffix>
-                <Icon icon="ant-design:play-circle-outlined" />
-                <Icon icon="ant-design:plus-circle-outlined" @click.stop="selectStartFlow('stepArrive', index)" />
+                <Icon icon="ant-design:play-circle-outlined" aria-hidden="true" />
+                <Icon icon="ant-design:plus-circle-outlined" @click.stop="selectStartFlow('stepArrive', index)" aria-hidden="true" />
               </template>
             </NInput>
             <NSelect
@@ -1870,9 +1870,9 @@ watch(() => props.appendFunConfig, (newVal) => {
             </template>
           </template>
 
-          <Icon icon="ant-design:plus-circle-outlined" theme="twoTone" style="margin-left: 5px; cursor: pointer; font-size: 18px" @click="copyStepAppendFun('stepArrive', index)" />
+          <Icon icon="ant-design:plus-circle-outlined" theme="twoTone" style="margin-left: 5px; cursor: pointer; font-size: 18px" @click="copyStepAppendFun('stepArrive', index)" aria-hidden="true" />
           <Icon
-            v-if="stepArriveList.length > 1"
+            v-if="stepArriveList.length  aria-hidden="true"> 1"
             icon="ant-design:minus-circle-outlined"
             theme="twoTone"
             style="margin-left: 5px; cursor: pointer; font-size: 18px; color: #f56c6c"
@@ -1931,8 +1931,8 @@ watch(() => props.appendFunConfig, (newVal) => {
                     @click="selectAssignUser('stepOut-assignUser', index)"
                   >
                     <template #suffix>
-                      <Icon icon="ph:user" />
-                      <Icon icon="ant-design:plus-circle-outlined" @click.stop="selectAssignUser('stepOut-assignUser', index)" />
+                      <Icon icon="ph:user" aria-hidden="true" />
+                      <Icon icon="ant-design:plus-circle-outlined" @click.stop="selectAssignUser('stepOut-assignUser', index)" aria-hidden="true" />
                     </template>
                   </NInput>
                 </template>
@@ -1948,8 +1948,8 @@ watch(() => props.appendFunConfig, (newVal) => {
                   @click="selectStartFlow('stepOut', index)"
                 >
                   <template #suffix>
-                    <Icon icon="ant-design:play-circle-outlined" />
-                    <Icon icon="ant-design:plus-circle-outlined" @click.stop="selectStartFlow('stepOut', index)" />
+                    <Icon icon="ant-design:play-circle-outlined" aria-hidden="true" />
+                    <Icon icon="ant-design:plus-circle-outlined" @click.stop="selectStartFlow('stepOut', index)" aria-hidden="true" />
                   </template>
                 </NInput>
                 <NSelect
@@ -2071,9 +2071,9 @@ watch(() => props.appendFunConfig, (newVal) => {
                 </template>
               </template>
 
-              <Icon icon="ant-design:plus-circle-outlined" theme="twoTone" style="margin-left: 5px; cursor: pointer; font-size: 18px" @click="copyStepAppendFun('stepOut', index)" />
+              <Icon icon="ant-design:plus-circle-outlined" theme="twoTone" style="margin-left: 5px; cursor: pointer; font-size: 18px" @click="copyStepAppendFun('stepOut', index)" aria-hidden="true" />
               <Icon
-                v-if="stepOutList.length > 1"
+                v-if="stepOutList.length  aria-hidden="true"> 1"
                 icon="ant-design:minus-circle-outlined"
                 theme="twoTone"
                 style="margin-left: 5px; cursor: pointer; font-size: 18px; color: #f56c6c"
@@ -2132,8 +2132,8 @@ watch(() => props.appendFunConfig, (newVal) => {
                 @click="selectAssignUser('stepTimeOut-assignUser', index)"
               >
                 <template #suffix>
-                  <Icon icon="ph:user" />
-                  <Icon icon="ant-design:plus-circle-outlined" @click.stop="selectAssignUser('stepTimeOut-assignUser', index)" />
+                  <Icon icon="ph:user" aria-hidden="true" />
+                  <Icon icon="ant-design:plus-circle-outlined" @click.stop="selectAssignUser('stepTimeOut-assignUser', index)" aria-hidden="true" />
                 </template>
               </NInput>
             </template>
@@ -2149,8 +2149,8 @@ watch(() => props.appendFunConfig, (newVal) => {
               @click="selectStartFlow('stepTimeOut', index)"
             >
               <template #suffix>
-                <Icon icon="ant-design:play-circle-outlined" />
-                <Icon icon="ant-design:plus-circle-outlined" @click.stop="selectStartFlow('stepTimeOut', index)" />
+                <Icon icon="ant-design:play-circle-outlined" aria-hidden="true" />
+                <Icon icon="ant-design:plus-circle-outlined" @click.stop="selectStartFlow('stepTimeOut', index)" aria-hidden="true" />
               </template>
             </NInput>
             <NSelect
@@ -2272,9 +2272,9 @@ watch(() => props.appendFunConfig, (newVal) => {
             </template>
           </template>
 
-          <Icon icon="ant-design:plus-circle-outlined" theme="twoTone" style="margin-left: 5px; cursor: pointer; font-size: 18px" @click="copyStepAppendFun('stepTimeOut', index)" />
+          <Icon icon="ant-design:plus-circle-outlined" theme="twoTone" style="margin-left: 5px; cursor: pointer; font-size: 18px" @click="copyStepAppendFun('stepTimeOut', index)" aria-hidden="true" />
           <Icon
-            v-if="stepTimeOutList.length > 1"
+            v-if="stepTimeOutList.length  aria-hidden="true"> 1"
             icon="ant-design:minus-circle-outlined"
             theme="twoTone"
             style="margin-left: 5px; cursor: pointer; font-size: 18px; color: #f56c6c"
@@ -2333,8 +2333,8 @@ watch(() => props.appendFunConfig, (newVal) => {
                 @click="selectAssignUser('stepFirstSubmitOpinion-assignUser', index)"
               >
                 <template #suffix>
-                  <Icon icon="ph:user" />
-                  <Icon icon="ant-design:plus-circle-outlined" @click.stop="selectAssignUser('stepFirstSubmitOpinion-assignUser', index)" />
+                  <Icon icon="ph:user" aria-hidden="true" />
+                  <Icon icon="ant-design:plus-circle-outlined" @click.stop="selectAssignUser('stepFirstSubmitOpinion-assignUser', index)" aria-hidden="true" />
                 </template>
               </NInput>
             </template>
@@ -2350,8 +2350,8 @@ watch(() => props.appendFunConfig, (newVal) => {
               @click="selectStartFlow('stepFirstSubmitOpinion', index)"
             >
               <template #suffix>
-                <Icon icon="ant-design:play-circle-outlined" />
-                <Icon icon="ant-design:plus-circle-outlined" @click.stop="selectStartFlow('stepFirstSubmitOpinion', index)" />
+                <Icon icon="ant-design:play-circle-outlined" aria-hidden="true" />
+                <Icon icon="ant-design:plus-circle-outlined" @click.stop="selectStartFlow('stepFirstSubmitOpinion', index)" aria-hidden="true" />
               </template>
             </NInput>
             <NSelect
@@ -2473,9 +2473,9 @@ watch(() => props.appendFunConfig, (newVal) => {
             </template>
           </template>
 
-          <Icon icon="ant-design:plus-circle-outlined" theme="twoTone" style="margin-left: 5px; cursor: pointer; font-size: 18px" @click="copyStepAppendFun('stepFirstSubmitOpinion', index)" />
+          <Icon icon="ant-design:plus-circle-outlined" theme="twoTone" style="margin-left: 5px; cursor: pointer; font-size: 18px" @click="copyStepAppendFun('stepFirstSubmitOpinion', index)" aria-hidden="true" />
           <Icon
-            v-if="stepFirstSubmitOpinionList.length > 1"
+            v-if="stepFirstSubmitOpinionList.length  aria-hidden="true"> 1"
             icon="ant-design:minus-circle-outlined"
             theme="twoTone"
             style="margin-left: 5px; cursor: pointer; font-size: 18px; color: #f56c6c"

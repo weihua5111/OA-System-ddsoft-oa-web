@@ -210,7 +210,7 @@ onMounted(() => {
         <div class="flex justify-between items-center">
           <span class="text-16px font-medium">考勤地点管理</span>
           <NButton type="primary" @click="handleAdd">
-            <template #icon><NIcon><AddOutline /></NIcon></template>
+            <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
             新建地点
           </NButton>
         </div>

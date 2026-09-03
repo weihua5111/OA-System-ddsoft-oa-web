@@ -110,13 +110,13 @@ onMounted(() => {
           <div class="toolbar-right">
             <NButton quaternary circle size="small" @click="prevMonth">
               <template #icon>
-                <NIcon :component="ChevronBackOutline" />
+                <NIcon :component="ChevronBackOutline" aria-hidden="true" />
               </template>
             </NButton>
             <NButton size="small" @click="goToToday">今天</NButton>
             <NButton quaternary circle size="small" @click="nextMonth">
               <template #icon>
-                <NIcon :component="ChevronForwardOutline" />
+                <NIcon :component="ChevronForwardOutline" aria-hidden="true" />
               </template>
             </NButton>
           </div>
@@ -141,7 +141,7 @@ onMounted(() => {
             <span v-if="panelConfig.isShowTitle">{{ panelConfig.title }}</span>
             <span class="schedule-more" v-if="panelConfig.isShowMore">
               {{ panelConfig.moreTitle }}
-              <NIcon :component="ChevronForwardOutline" />
+              <NIcon :component="ChevronForwardOutline" aria-hidden="true" />
             </span>
           </div>
         </template>

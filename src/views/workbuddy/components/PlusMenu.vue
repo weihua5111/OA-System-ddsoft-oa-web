@@ -96,12 +96,12 @@ defineExpose({
      role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
       <div class="item-left">
         <span class="item-icon">
-          <Icon :icon="item.icon" />
+          <Icon :icon="item.icon" aria-hidden="true" />
         </span>
         <span class="item-label">{{ item.label }}</span>
       </div>
       <span v-if="item.hasChildren" class="item-arrow">
-        <Icon icon="ion:chevron-forward-outline" />
+        <Icon icon="ion:chevron-forward-outline" aria-hidden="true" />
       </span>
     </div>
 
@@ -109,7 +109,7 @@ defineExpose({
 
     <div class="plus-menu-popover__close">
       <span class="close-btn" title="关闭">
-        <Icon icon="ion:close-outline" />
+        <Icon icon="ion:close-outline" aria-hidden="true" />
       </span>
     </div>
   </div>
@@ -118,7 +118,7 @@ defineExpose({
   <div v-else-if="activeSubmenu === 'expert'" class="submenu-popover">
     <div class="submenu-popover__search">
       <span class="search-icon">
-        <Icon icon="ion:search-outline" />
+        <Icon icon="ion:search-outline" aria-hidden="true" />
       </span>
       <input
         v-model="searchKeyword"
@@ -149,7 +149,7 @@ defineExpose({
     <div class="submenu-popover__footer">
       <div class="footer-btn" @click="handleBack" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <span class="footer-icon">
-          <Icon icon="ion:add-outline" />
+          <Icon icon="ion:add-outline" aria-hidden="true" />
         </span>
         <span>召唤更多专家</span>
       </div>
@@ -160,7 +160,7 @@ defineExpose({
   <div v-else-if="activeSubmenu === 'skill'" class="submenu-popover">
     <div class="submenu-popover__search">
       <span class="search-icon">
-        <Icon icon="ion:search-outline" />
+        <Icon icon="ion:search-outline" aria-hidden="true" />
       </span>
       <input
         v-model="searchKeyword"
@@ -192,13 +192,13 @@ defineExpose({
     <div class="submenu-popover__footer">
       <div class="footer-btn">
         <span class="footer-icon">
-          <Icon icon="ion:arrow-up-outline" />
+          <Icon icon="ion:arrow-up-outline" aria-hidden="true" />
         </span>
         <span>从本地添加技能</span>
       </div>
       <div class="footer-btn">
         <span class="footer-icon">
-          <Icon icon="ion:settings-outline" />
+          <Icon icon="ion:settings-outline" aria-hidden="true" />
         </span>
         <span>管理技能</span>
       </div>
@@ -209,7 +209,7 @@ defineExpose({
   <div v-else-if="activeSubmenu === 'connector'" class="submenu-popover">
     <div class="submenu-popover__search">
       <span class="search-icon">
-        <Icon icon="ion:search-outline" />
+        <Icon icon="ion:search-outline" aria-hidden="true" />
       </span>
       <input
         v-model="searchKeyword"
@@ -237,7 +237,7 @@ defineExpose({
     <div class="submenu-popover__footer">
       <div class="footer-btn">
         <span class="footer-icon">
-          <Icon icon="ion:construct-outline" />
+          <Icon icon="ion:construct-outline" aria-hidden="true" />
         </span>
         <span>管理连接器</span>
       </div>
@@ -249,7 +249,7 @@ defineExpose({
     <div class="submenu-popover__list">
       <div class="submenu-popover__item" @click="handleBack" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <span class="item-icon">
-          <Icon icon="ion:briefcase-outline" />
+          <Icon icon="ion:briefcase-outline" aria-hidden="true" />
         </span>
         <div class="item-content">
           <div class="item-name">日常办公</div>
@@ -257,7 +257,7 @@ defineExpose({
       </div>
       <div class="submenu-popover__item" @click="handleBack" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <span class="item-icon">
-          <Icon icon="ion:code-slash-outline" />
+          <Icon icon="ion:code-slash-outline" aria-hidden="true" />
         </span>
         <div class="item-content">
           <div class="item-name">代码开发</div>
@@ -265,7 +265,7 @@ defineExpose({
       </div>
       <div class="submenu-popover__item" @click="handleBack" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <span class="item-icon">
-          <Icon icon="ion:color-palette-outline" />
+          <Icon icon="ion:color-palette-outline" aria-hidden="true" />
         </span>
         <div class="item-content">
           <div class="item-name">设计创意</div>
@@ -279,7 +279,7 @@ defineExpose({
     <div class="submenu-popover__list">
       <div class="submenu-popover__item">
         <span class="item-icon">
-          <Icon icon="ion:document-outline" />
+          <Icon icon="ion:document-outline" aria-hidden="true" />
         </span>
         <div class="item-content">
           <div class="item-name">从本地选择文件</div>
@@ -288,7 +288,7 @@ defineExpose({
       </div>
       <div class="submenu-popover__item">
         <span class="item-icon">
-          <Icon icon="ion:cloud-outline" />
+          <Icon icon="ion:cloud-outline" aria-hidden="true" />
         </span>
         <div class="item-content">
           <div class="item-name">从云文档导入</div>
@@ -297,7 +297,7 @@ defineExpose({
       </div>
       <div class="submenu-popover__item">
         <span class="item-icon">
-          <Icon icon="ion:image-outline" />
+          <Icon icon="ion:image-outline" aria-hidden="true" />
         </span>
         <div class="item-content">
           <div class="item-name">添加图片</div>

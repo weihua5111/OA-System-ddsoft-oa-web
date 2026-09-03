@@ -301,7 +301,7 @@ const formatFileSize = (size?: number) => {
         <NGrid :cols="4" :x-gap="16">
           <NGi>
             <div class="stat-item">
-              <NIcon><DocumentTextOutline /></NIcon>
+              <NIcon aria-hidden="true"><DocumentTextOutline /></NIcon>
               <div class="stat-content">
                 <div class="stat-value">{{ projectStats.totalTasks }}</div>
                 <div class="stat-label">总任务数</div>
@@ -310,7 +310,7 @@ const formatFileSize = (size?: number) => {
           </NGi>
           <NGi>
             <div class="stat-item">
-              <NIcon><CheckmarkCircleOutline /></NIcon>
+              <NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon>
               <div class="stat-content">
                 <div class="stat-value">{{ projectStats.completedTasks }}</div>
                 <div class="stat-label">已完成</div>
@@ -319,7 +319,7 @@ const formatFileSize = (size?: number) => {
           </NGi>
           <NGi>
             <div class="stat-item">
-              <NIcon><PersonOutline /></NIcon>
+              <NIcon aria-hidden="true"><PersonOutline /></NIcon>
               <div class="stat-content">
                 <div class="stat-value">{{ projectStats.memberCount }}</div>
                 <div class="stat-label">成员数</div>
@@ -328,7 +328,7 @@ const formatFileSize = (size?: number) => {
           </NGi>
           <NGi>
             <div class="stat-item">
-              <NIcon><FolderOutline /></NIcon>
+              <NIcon aria-hidden="true"><FolderOutline /></NIcon>
               <div class="stat-content">
                 <div class="stat-value">{{ projectStats.fileCount }}</div>
                 <div class="stat-label">文件数</div>
@@ -348,7 +348,7 @@ const formatFileSize = (size?: number) => {
                 <span>项目阶段</span>
                 <NButton size="small" type="primary" quaternary>
                   <template #icon>
-                    <NIcon><AddOutline /></NIcon>
+                    <NIcon aria-hidden="true"><AddOutline /></NIcon>
                   </template>
                   添加阶段
                 </NButton>
@@ -374,7 +374,7 @@ const formatFileSize = (size?: number) => {
                 <span>项目任务</span>
                 <NButton size="small" type="primary" quaternary>
                   <template #icon>
-                    <NIcon><AddOutline /></NIcon>
+                    <NIcon aria-hidden="true"><AddOutline /></NIcon>
                   </template>
                   创建任务
                 </NButton>
@@ -386,7 +386,7 @@ const formatFileSize = (size?: number) => {
                   <div class="task-meta">
                     <NTag size="small">{{ getTaskStatusText(task.status) }}</NTag>
                     <span v-if="task.deadline" class="task-deadline">
-                      <NIcon><TimeOutline /></NIcon>
+                      <NIcon aria-hidden="true"><TimeOutline /></NIcon>
                       {{ task.deadline }}
                     </span>
                   </div>
@@ -405,7 +405,7 @@ const formatFileSize = (size?: number) => {
                 <span>项目成员</span>
                 <NButton size="small" type="primary" quaternary>
                   <template #icon>
-                    <NIcon><AddOutline /></NIcon>
+                    <NIcon aria-hidden="true"><AddOutline /></NIcon>
                   </template>
                   添加成员
                 </NButton>
@@ -434,7 +434,7 @@ const formatFileSize = (size?: number) => {
                 <span>项目文件</span>
                 <NButton size="small" type="primary" quaternary>
                   <template #icon>
-                    <NIcon><AddOutline /></NIcon>
+                    <NIcon aria-hidden="true"><AddOutline /></NIcon>
                   </template>
                   上传文件
                 </NButton>
@@ -442,7 +442,7 @@ const formatFileSize = (size?: number) => {
               <NEmpty v-if="files.length === 0" description="暂无文件" />
               <div v-else class="file-list">
                 <div v-for="file in files" :key="file.id" class="file-item">
-                  <NIcon><DocumentTextOutline /></NIcon>
+                  <NIcon aria-hidden="true"><DocumentTextOutline /></NIcon>
                   <div class="file-info">
                     <div class="file-name">{{ file.fileName }}</div>
                     <div class="file-size" v-if="file.fileSize">
@@ -461,7 +461,7 @@ const formatFileSize = (size?: number) => {
                 <span>项目讨论</span>
                 <NButton size="small" type="primary" quaternary>
                   <template #icon>
-                    <NIcon><AddOutline /></NIcon>
+                    <NIcon aria-hidden="true"><AddOutline /></NIcon>
                   </template>
                   发布讨论
                 </NButton>

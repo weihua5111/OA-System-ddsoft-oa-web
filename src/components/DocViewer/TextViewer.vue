@@ -181,7 +181,7 @@ onMounted(() => {
           <template #trigger>
             <NButton size="small" quaternary @click="copyToClipboard">
               <template #icon>
-                <Icon icon="material-symbols:content-copy" />
+                <Icon icon="material-symbols:content-copy" aria-hidden="true" />
               </template>
             </NButton>
           </template>
@@ -191,7 +191,7 @@ onMounted(() => {
           <template #trigger>
             <NButton size="small" quaternary @click="printDocument">
               <template #icon>
-                <Icon icon="material-symbols:print" />
+                <Icon icon="material-symbols:print" aria-hidden="true" />
               </template>
             </NButton>
           </template>
@@ -201,7 +201,7 @@ onMounted(() => {
           <template #trigger>
             <NButton size="small" quaternary @click="downloadText">
               <template #icon>
-                <Icon icon="material-symbols:download" />
+                <Icon icon="material-symbols:download" aria-hidden="true" />
               </template>
             </NButton>
           </template>

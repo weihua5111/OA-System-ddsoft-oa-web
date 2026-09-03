@@ -58,7 +58,7 @@ async function handleSocialHome() {
     @click="handleSocialHome"
   >
     <template #icon>
-      <NIcon><GlobeOutline /></NIcon>
+      <NIcon aria-hidden="true"><GlobeOutline /></NIcon>
     </template>
     社交主页
   </NButton>

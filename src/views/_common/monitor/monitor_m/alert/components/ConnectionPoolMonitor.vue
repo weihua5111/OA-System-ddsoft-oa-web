@@ -330,7 +330,7 @@ onUnmounted(() => {
         <NCard size="small" hoverable>
           <NStatistic label="活动连接" :value="poolStats.activeCount">
             <template #prefix>
-              <NIcon><ServerOutline /></NIcon>
+              <NIcon aria-hidden="true"><ServerOutline /></NIcon>
             </template>
             <template #suffix>
               <span class="text-xs text-gray-500">/ {{ poolStats.maxPoolSize }}</span>
@@ -344,7 +344,7 @@ onUnmounted(() => {
         <NCard size="small" hoverable>
           <NStatistic label="空闲连接" :value="poolStats.idleCount">
             <template #prefix>
-              <NIcon><WaterOutline /></NIcon>
+              <NIcon aria-hidden="true"><WaterOutline /></NIcon>
             </template>
           </NStatistic>
         </NCard>
@@ -355,7 +355,7 @@ onUnmounted(() => {
         <NCard size="small" hoverable>
           <NStatistic label="最大连接" :value="poolStats.maxPoolSize">
             <template #prefix>
-              <NIcon><ServerOutline /></NIcon>
+              <NIcon aria-hidden="true"><ServerOutline /></NIcon>
             </template>
           </NStatistic>
         </NCard>
@@ -366,8 +366,8 @@ onUnmounted(() => {
         <NCard size="small" hoverable>
           <NStatistic label="等待线程" :value="poolStats.waitingCount">
             <template #prefix>
-              <NIcon :color="poolStats.waitingCount > 0 ? '#faad14' : '#52c41a'" size="20">
-                <NIcon><AlertCircleOutline /></NIcon>
+              <NIcon :color="poolStats.waitingCount  aria-hidden="true"> 0 ? '#faad14' : '#52c41a'" size="20">
+                <NIcon aria-hidden="true"><AlertCircleOutline /></NIcon>
               </NIcon>
             </template>
           </NStatistic>
@@ -398,7 +398,7 @@ onUnmounted(() => {
         <NSpace>
           <NButton size="tiny" @click="handleRefresh" :loading="loading">
             <template #icon>
-              <NIcon><RefreshOutline /></NIcon>
+              <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
             </template>
             刷新
           </NButton>

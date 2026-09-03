@@ -338,7 +338,7 @@ defineExpose({
           @click="uploadVisible = true"
         >
           <template #icon>
-            <Icon icon="material-symbols:add" />
+            <Icon icon="material-symbols:add" aria-hidden="true" />
           </template>
           上传签章
         </NButton>
@@ -393,7 +393,7 @@ defineExpose({
                       @click.stop="handleSetDefault(stamp)"
                     >
                       <template #icon>
-                        <Icon icon="material-symbols:star-outline" />
+                        <Icon icon="material-symbols:star-outline" aria-hidden="true" />
                       </template>
                     </NButton>
                   </template>
@@ -404,7 +404,7 @@ defineExpose({
                   <template #trigger>
                     <NButton size="tiny" quaternary type="error">
                       <template #icon>
-                        <Icon icon="material-symbols:delete-outline" />
+                        <Icon icon="material-symbols:delete-outline" aria-hidden="true" />
                       </template>
                     </NButton>
                   </template>
@@ -434,7 +434,7 @@ defineExpose({
           @click="useStamp"
         >
           <template #icon>
-            <Icon icon="material-symbols:approval" />
+            <Icon icon="material-symbols:approval" aria-hidden="true" />
           </template>
           使用签章
         </NButton>
@@ -478,7 +478,7 @@ defineExpose({
             @click="deleteUsage(usage)"
           >
             <template #icon>
-              <Icon icon="material-symbols:close" />
+              <Icon icon="material-symbols:close" aria-hidden="true" />
             </template>
           </NButton>
         </div>
@@ -513,7 +513,7 @@ defineExpose({
           >
             <NUploadDragger>
               <div style="padding: 20px 0">
-                <Icon icon="material-symbols:upload" style="font-size: 48px;" />
+                <Icon icon="material-symbols:upload" style="font-size: 48px;" aria-hidden="true" />
                 <p style="margin-top: 8px;">点击或拖拽上传签章图片</p>
                 <p style="font-size: 12px; color: var(--n-text-color-3);">
                   支持 JPG、PNG 格式，建议尺寸 200x200

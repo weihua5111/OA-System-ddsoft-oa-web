@@ -352,7 +352,7 @@ defineExpose({
                     class="detail-status"
                     :style="{ color: getNodeColor(node).text }"
                   >
-                    <Icon :icon="statusIcons[node.status]" />
+                    <Icon :icon="statusIcons[node.status]" aria-hidden="true" />
                     {{ statusText[node.status] }}
                   </span>
                 </template>

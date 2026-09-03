@@ -3,7 +3,7 @@
     <!-- 页面标题 -->
     <div class="page-header">
       <h1>
-        <n-icon size="32" color="#667eea"><NIcon><BookOutline /></NIcon></n-icon>
+        <n-icon size="32" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><BookOutline /></NIcon></n-icon>
         百科知识库
       </h1>
       <p class="subtitle">开放、共享的知识百科全书</p>
@@ -20,7 +20,7 @@
         />
         <n-button type="primary" @click="handleSearch">
           <template #icon>
-            <n-icon><NIcon><SearchOutline /></NIcon></n-icon>
+            <n-icon aria-hidden="true"><NIcon aria-hidden="true"><SearchOutline /></NIcon></n-icon>
           </template>
           搜索
         </n-button>
@@ -32,7 +32,7 @@
       <n-gi>
         <n-card class="stat-card" :bordered="false">
           <div class="stat-content">
-            <n-icon size="40" color="#667eea"><NIcon><DocumentTextOutline /></NIcon></n-icon>
+            <n-icon size="40" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><DocumentTextOutline /></NIcon></n-icon>
             <div class="stat-info">
               <div class="stat-value">{{ stats.entryCount }}</div>
               <div class="stat-label">词条总数</div>
@@ -43,7 +43,7 @@
       <n-gi>
         <n-card class="stat-card" :bordered="false">
           <div class="stat-content">
-            <n-icon size="40" color="#18a058"><NIcon><EyeOutline /></NIcon></n-icon>
+            <n-icon size="40" color="#18a058" aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></n-icon>
             <div class="stat-info">
               <div class="stat-value">{{ stats.viewCount }}</div>
               <div class="stat-label">总浏览量</div>
@@ -54,7 +54,7 @@
       <n-gi>
         <n-card class="stat-card" :bordered="false">
           <div class="stat-content">
-            <n-icon size="40" color="#d03050"><NIcon><CreateOutline /></NIcon></n-icon>
+            <n-icon size="40" color="#d03050" aria-hidden="true"><NIcon aria-hidden="true"><CreateOutline /></NIcon></n-icon>
             <div class="stat-info">
               <div class="stat-value">{{ stats.editCount }}</div>
               <div class="stat-label">编辑次数</div>
@@ -65,7 +65,7 @@
       <n-gi>
         <n-card class="stat-card" :bordered="false">
           <div class="stat-content">
-            <n-icon size="40" color="#f0a020"><NIcon><PeopleOutline /></NIcon></n-icon>
+            <n-icon size="40" color="#f0a020" aria-hidden="true"><NIcon aria-hidden="true"><PeopleOutline /></NIcon></n-icon>
             <div class="stat-info">
               <div class="stat-value">{{ stats.contributorCount }}</div>
               <div class="stat-label">贡献者</div>
@@ -82,7 +82,7 @@
         <n-card class="category-card" :bordered="false">
           <template #header>
             <div class="card-header">
-              <n-icon size="20" color="#667eea"><NIcon><GridOutline /></NIcon></n-icon>
+              <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><GridOutline /></NIcon></n-icon>
               <span>词条分类</span>
             </div>
           </template>
@@ -100,7 +100,7 @@
         <n-card class="content-card" :bordered="false">
           <template #header>
             <div class="card-header">
-              <n-icon size="20" color="#667eea"><NIcon><FlameOutline /></NIcon></n-icon>
+              <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><FlameOutline /></NIcon></n-icon>
               <span>热门词条</span>
             </div>
           </template>
@@ -118,7 +118,7 @@
         <n-card class="content-card" :bordered="false" style="margin-top: 20px">
           <template #header>
             <div class="card-header">
-              <n-icon size="20" color="#667eea"><NIcon><TimeOutline /></NIcon></n-icon>
+              <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><TimeOutline /></NIcon></n-icon>
               <span>最新词条</span>
             </div>
           </template>
@@ -149,7 +149,7 @@
     <n-card class="contributor-card" :bordered="false" style="margin-top: 24px">
       <template #header>
         <div class="card-header">
-          <n-icon size="20" color="#667eea"><Icon icon="ion:-trophy-outline" /></n-icon>
+          <n-icon size="20" color="#667eea" aria-hidden="true"><Icon icon="ion:-trophy-outline" aria-hidden="true" /></n-icon>
           <span>贡献者排行榜</span>
         </div>
       </template>
@@ -159,7 +159,7 @@
     <!-- 创建词条按钮 -->
     <n-button type="primary" class="create-fab" circle @click="goToCreate">
       <template #icon>
-        <n-icon size="24"><NIcon><AddOutline /></NIcon></n-icon>
+        <n-icon size="24" aria-hidden="true"><NIcon aria-hidden="true"><AddOutline /></NIcon></n-icon>
       </template>
     </n-button>
   </div>

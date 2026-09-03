@@ -286,13 +286,13 @@ onMounted(() => {
           <NSpace>
             <NButton type="primary" @click="handleSearch">
               <template #icon>
-                <NIcon :component="Search" />
+                <NIcon :component="Search" aria-hidden="true" />
               </template>
               查询
             </NButton>
             <NButton @click="handleReset">
               <template #icon>
-                <NIcon :component="Refresh" />
+                <NIcon :component="Refresh" aria-hidden="true" />
               </template>
               重置
             </NButton>

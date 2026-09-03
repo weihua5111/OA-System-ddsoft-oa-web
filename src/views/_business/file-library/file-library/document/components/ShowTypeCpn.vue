@@ -6,7 +6,7 @@
       @click="handleChange('box')"
     >
       <template #icon>
-        <n-icon><Icon icon="ion:-apps" /></n-icon>
+        <n-icon aria-hidden="true"><Icon icon="ion:-apps" aria-hidden="true" /></n-icon>
       </template>
     </n-button>
     <n-button
@@ -15,7 +15,7 @@
       @click="handleChange('list')"
     >
       <template #icon>
-        <n-icon><Icon icon="ion:-list" /></n-icon>
+        <n-icon aria-hidden="true"><Icon icon="ion:-list" aria-hidden="true" /></n-icon>
       </template>
     </n-button>
   </n-button-group>

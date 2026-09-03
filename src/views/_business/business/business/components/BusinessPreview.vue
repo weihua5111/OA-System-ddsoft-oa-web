@@ -226,7 +226,7 @@ watch(() => props.visible, (val) => {
             size="large"
           >
             <template #icon>
-              <NIcon><i class="i-ant-design-field-string-outlined" /></NIcon>
+              <NIcon aria-hidden="true"><i class="i-ant-design-field-string-outlined" /></NIcon>
             </template>
             {{ field.label }}：{{ field.value }}
           </NTag>

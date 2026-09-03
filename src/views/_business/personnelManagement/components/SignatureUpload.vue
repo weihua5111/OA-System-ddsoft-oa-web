@@ -144,13 +144,13 @@ function handlePreview() {
         <div v-if="editable" class="signature-actions">
           <NButton size="small" type="primary" @click="handlePreview">
             <template #icon>
-              <NIcon><EyeOutline /></NIcon>
+              <NIcon aria-hidden="true"><EyeOutline /></NIcon>
             </template>
             预览
           </NButton>
           <NButton size="small" type="error" @click="handleDelete">
             <template #icon>
-              <NIcon><CloseOutline /></NIcon>
+              <NIcon aria-hidden="true"><CloseOutline /></NIcon>
             </template>
             删除
           </NButton>
@@ -166,7 +166,7 @@ function handlePreview() {
             style="display: none"
             @change="handleFileChange"
           />
-          <NIcon><CloudUploadOutline /></NIcon>
+          <NIcon aria-hidden="true"><CloudUploadOutline /></NIcon>
           <span class="upload-text">点击上传签名</span>
           <span class="upload-hint">支持 jpg、png，大小不超过 2MB</span>
         </label>

@@ -38,7 +38,7 @@
                   :alt="item.title || item.fileName"
                 />
                 <div class="doc-placeholder" v-else>
-                  <n-icon size="24"><DocumentIcon /></n-icon>
+                  <n-icon size="24" aria-hidden="true"><DocumentIcon /></n-icon>
                 </div>
               </div>
               <div class="doc-meg">

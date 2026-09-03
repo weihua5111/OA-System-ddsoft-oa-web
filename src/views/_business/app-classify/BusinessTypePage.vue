@@ -267,7 +267,7 @@ const columns: DataTableColumns<BusinessType> = [
             <span>业务类型列表</span>
             <n-button type="primary" @click="handleAdd">
               <template #icon>
-                <n-icon :component="AddOutline" />
+                <n-icon :component="AddOutline" aria-hidden="true" />
               </template>
               新增
             </n-button>

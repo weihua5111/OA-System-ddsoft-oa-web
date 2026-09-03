@@ -159,7 +159,7 @@ function formatFrequency(val: string): string {
           </div>
           <NButton size="small" type="primary" @click="handleAddMember">
             <template #icon>
-              <NIcon><AddOutline /></NIcon>
+              <NIcon aria-hidden="true"><AddOutline /></NIcon>
             </template>
             选择人员
           </NButton>

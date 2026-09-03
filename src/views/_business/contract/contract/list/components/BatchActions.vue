@@ -54,7 +54,7 @@ function handleCancel() {
     <NSpace>
       <NButton size="small" @click="handleCancel">
         <template #icon>
-          <NIcon :component="CloseOutline" />
+          <NIcon :component="CloseOutline" aria-hidden="true" />
         </template>
         取消
       </NButton>
@@ -65,7 +65,7 @@ function handleCancel() {
         <template #trigger>
           <NButton size="small" type="error">
             <template #icon>
-              <NIcon :component="TrashOutline" />
+              <NIcon :component="TrashOutline" aria-hidden="true" />
             </template>
             批量删除
           </NButton>

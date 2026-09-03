@@ -13,7 +13,7 @@
             @keyup.enter="handleSearch"
           >
             <template #prefix>
-              <n-icon><search-icon /></n-icon>
+              <n-icon aria-hidden="true"><search-icon /></n-icon>
             </template>
           </n-input>
           <n-button type="primary" size="large" @click="handleSearch">搜索</n-button>
@@ -60,12 +60,12 @@
           <div class="carousel-controls">
             <n-button quaternary circle size="small" @click="prevSlide">
               <template #icon>
-                <n-icon><chevron-back-icon /></n-icon>
+                <n-icon aria-hidden="true"><chevron-back-icon /></n-icon>
               </template>
             </n-button>
             <n-button quaternary circle size="small" @click="nextSlide">
               <template #icon>
-                <n-icon><chevron-forward-icon /></n-icon>
+                <n-icon aria-hidden="true"><chevron-forward-icon /></n-icon>
               </template>
             </n-button>
           </div>
@@ -135,8 +135,8 @@
               <h5 class="rank-title">{{ book.bookName }}</h5>
               <p class="rank-author">{{ book.author }}</p>
               <div class="rank-stats">
-                <span><n-icon><eye-icon /></n-icon> {{ book.readCount || 0 }}</span>
-                <span><n-icon><heart-icon /></n-icon> {{ book.favoriteCount || 0 }}</span>
+                <span><n-icon aria-hidden="true"><eye-icon /></n-icon> {{ book.readCount || 0 }}</span>
+                <span><n-icon aria-hidden="true"><heart-icon /></n-icon> {{ book.favoriteCount || 0 }}</span>
               </div>
             </div>
           </div>
@@ -153,7 +153,7 @@
           <n-button text type="primary" @click="loadMoreRecommend">
             查看更多
             <template #icon>
-              <n-icon><arrow-forward-icon /></n-icon>
+              <n-icon aria-hidden="true"><arrow-forward-icon /></n-icon>
             </template>
           </n-button>
         </div>
@@ -185,7 +185,7 @@
         <n-button v-if="hasMore" size="large" @click="loadMore">
           加载更多
           <template #icon>
-            <n-icon><refresh-icon /></n-icon>
+            <n-icon aria-hidden="true"><refresh-icon /></n-icon>
           </template>
         </n-button>
         <n-empty v-else description="没有更多图书了" />

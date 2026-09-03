@@ -141,7 +141,7 @@ function handleViewContract() {
     <template #header>
       <div class="card-header">
         <NSpace align="center" :size="12">
-          <NIcon size="20" :component="DocumentTextOutline" />
+          <NIcon size="20" :component="DocumentTextOutline" aria-hidden="true" />
           <span class="header-title">合同审批节点</span>
           <NTag :type="statusConfig.type" size="small" round>
             {{ statusConfig.label }}
@@ -158,7 +158,7 @@ function handleViewContract() {
       size="small"
     >
       <template #icon>
-        <NIcon :component="statusConfig.icon" />
+        <NIcon :component="statusConfig.icon" aria-hidden="true" />
       </template>
       <template v-if="!readonly && (status === 'pending' || status === 'processing')">
         请填写审批意见并完成审批操作
@@ -249,7 +249,7 @@ function handleViewContract() {
       <div class="flowable-placeholder">
         <NAlert type="info" size="small">
           <template #icon>
-            <NIcon :component="SyncOutline" />
+            <NIcon :component="SyncOutline" aria-hidden="true" />
           </template>
           <div>Flowable集成占位区域</div>
           <div class="placeholder-info">

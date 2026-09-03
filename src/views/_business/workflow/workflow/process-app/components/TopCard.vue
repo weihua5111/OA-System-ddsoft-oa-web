@@ -118,7 +118,7 @@ function getCurrentMonthTimestamp(): number {
             class="top-btn"
             @click="handleButtonClick(btn.action || '')"
            role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <Icon :icon="btn.icon || 'material-symbols:circle'" class="btn-icon" />
+            <Icon :icon="btn.icon || 'material-symbols:circle'" class="btn-icon" aria-hidden="true" />
             <span>{{ btn.title }}</span>
           </div>
         </div>
@@ -139,7 +139,7 @@ function getCurrentMonthTimestamp(): number {
         <div class="stats-grid">
           <div v-for="stat in stats" :key="stat.label" class="stat-item">
             <div class="stat-icon-wrapper">
-              <Icon :icon="stat.icon" class="stat-icon" />
+              <Icon :icon="stat.icon" class="stat-icon" aria-hidden="true" />
             </div>
             <div class="stat-info">
               <span class="stat-value">{{ stat.value }}</span>

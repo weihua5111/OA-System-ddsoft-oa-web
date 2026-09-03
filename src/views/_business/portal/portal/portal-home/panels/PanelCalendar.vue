@@ -297,7 +297,7 @@ onMounted(() => {
       <div class="calendar-header">
         <NButton text @click="prevMonth" :disabled="loading">
           <template #icon>
-            <NIcon :component="ChevronBackOutline" />
+            <NIcon :component="ChevronBackOutline" aria-hidden="true" />
           </template>
         </NButton>
         
@@ -305,7 +305,7 @@ onMounted(() => {
           <span class="year-month">{{ year }}年{{ month }}月</span>
           <NButton text size="small" @click="goToToday" :disabled="loading">
             <template #icon>
-              <NIcon :component="TodayOutline" />
+              <NIcon :component="TodayOutline" aria-hidden="true" />
             </template>
             今天
           </NButton>
@@ -313,7 +313,7 @@ onMounted(() => {
         
         <NButton text @click="nextMonth" :disabled="loading">
           <template #icon>
-            <NIcon :component="ChevronForwardOutline" />
+            <NIcon :component="ChevronForwardOutline" aria-hidden="true" />
           </template>
         </NButton>
       </div>

@@ -163,7 +163,7 @@ onMounted(() => {
     <template #header-actions>
       <NButton quaternary circle size="tiny" @click="goToNews">
         <template #icon>
-          <NIcon :component="EllipsisVerticalOutline" />
+          <NIcon :component="EllipsisVerticalOutline" aria-hidden="true" />
         </template>
       </NButton>
     </template>
@@ -173,7 +173,7 @@ onMounted(() => {
         <!-- 左侧：热点新闻排行 -->
         <div class="hot-news-section">
           <div class="section-header">
-            <NIcon :component="FlameOutline" class="section-icon" />
+            <NIcon :component="FlameOutline" class="section-icon" aria-hidden="true" />
             <span>热点新闻</span>
           </div>
           
@@ -263,7 +263,7 @@ onMounted(() => {
               <NButton type="primary" text @click="goToNews">
                 查看更多
                 <template #icon>
-                  <NIcon :component="ChevronRightOutline" />
+                  <NIcon :component="ChevronRightOutline" aria-hidden="true" />
                 </template>
               </NButton>
             </div>

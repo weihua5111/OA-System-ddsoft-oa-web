@@ -495,7 +495,7 @@ onUnmounted(() => {
         <!-- Logo + 平台名 -->
         <div class="cp-logo" @click="scrollToSection('home')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <span class="cp-logo-icon">
-            <Icon icon="mdi:handshake" :width="22" />
+            <Icon icon="mdi:handshake" :width="22" aria-hidden="true" />
           </span>
           <span class="cp-logo-text">客户服务与合作平台</span>
         </div>
@@ -516,7 +516,7 @@ onUnmounted(() => {
         <div class="cp-header-actions">
           <!-- 搜索框（输入回车聚焦服务事项） -->
           <div class="cp-search">
-            <Icon icon="mdi:magnify" :width="16" class="cp-search-icon" />
+            <Icon icon="mdi:magnify" :width="16" class="cp-search-icon" aria-hidden="true" />
             <input
               v-model="searchText"
               class="cp-search-input"
@@ -526,15 +526,15 @@ onUnmounted(() => {
           </div>
           <!-- 通知铃铛 -->
           <button class="cp-header-icon-btn" title="通知" @click="scrollToSection('notice')">
-            <Icon icon="mdi:bell-outline" :width="20" />
+            <Icon icon="mdi:bell-outline" :width="20" aria-hidden="true" />
           </button>
           <!-- 登录 / 用户 -->
           <button v-if="!isLogin" class="cp-login-btn" @click="handleLogin">
-            <Icon icon="mdi:login" :width="16" />
+            <Icon icon="mdi:login" :width="16" aria-hidden="true" />
             登录 / 注册
           </button>
           <div v-else class="cp-user">
-            <span class="cp-avatar"><Icon icon="mdi:account" :width="18" /></span>
+            <span class="cp-avatar"><Icon icon="mdi:account" :width="18" aria-hidden="true" /></span>
             <span class="cp-user-name">{{ userName }}</span>
           </div>
         </div>
@@ -546,7 +546,7 @@ onUnmounted(() => {
       <div class="cp-hero-inner cp-main">
         <div class="cp-hero-left">
           <span class="cp-hero-badge">
-            <Icon icon="mdi:star-four-points-outline" :width="14" />
+            <Icon icon="mdi:star-four-points-outline" :width="14" aria-hidden="true" />
             网上办事大厅
           </span>
           <h1 class="cp-hero-title">{{ greeting }}，欢迎使用客户服务与合作平台</h1>
@@ -557,7 +557,7 @@ onUnmounted(() => {
 
           <!-- 办事大搜索框 -->
           <div class="cp-hero-search">
-            <Icon icon="mdi:magnify" :width="20" class="cp-hero-search-icon" />
+            <Icon icon="mdi:magnify" :width="20" class="cp-hero-search-icon" aria-hidden="true" />
             <input
               v-model="searchText"
               class="cp-hero-search-input"
@@ -565,7 +565,7 @@ onUnmounted(() => {
               @keyup.enter="handleGoDo"
             />
             <button class="cp-hero-search-btn" @click="handleGoDo">
-              <Icon icon="mdi:arrow-right" :width="16" />
+              <Icon icon="mdi:arrow-right" :width="16" aria-hidden="true" />
               我要办事
             </button>
           </div>
@@ -573,15 +573,15 @@ onUnmounted(() => {
           <!-- 快速入口 -->
           <div class="cp-hero-quick">
             <button class="cp-quick-btn" @click="scrollToSection('affairs')">
-              <Icon icon="mdi:progress-clock" :width="16" />
+              <Icon icon="mdi:progress-clock" :width="16" aria-hidden="true" />
               办事进度查询
             </button>
             <button class="cp-quick-btn" @click="scrollToSection('process')">
-              <Icon icon="mdi:clipboard-text-search-outline" :width="16" />
+              <Icon icon="mdi:clipboard-text-search-outline" :width="16" aria-hidden="true" />
               办事流程指南
             </button>
             <button class="cp-quick-btn" @click="scrollToSection('support')">
-              <Icon icon="mdi:headset" :width="16" />
+              <Icon icon="mdi:headset" :width="16" aria-hidden="true" />
               在线客服支持
             </button>
           </div>
@@ -590,7 +590,7 @@ onUnmounted(() => {
           <div class="cp-hero-stats">
             <template v-for="s in hallStats" :key="s.label">
             <div v-if="s" class="cp-hero-stat">
-              <Icon :icon="s.icon" :width="18" class="cp-hero-stat-icon" />
+              <Icon :icon="s.icon" :width="18" class="cp-hero-stat-icon" aria-hidden="true" />
               <div class="cp-hero-stat-num">{{ s.value }}</div>
               <div class="cp-hero-stat-label">{{ s.label }}</div>
             </div>
@@ -605,10 +605,10 @@ onUnmounted(() => {
             <!-- 最新公告（自原「最新公告」区块上移而来，保留 id="notice" 供顶栏铃铛锚点） -->
             <div id="notice" class="cp-hero-card cp-hero-card-notice">
               <div class="cp-hero-card-head">
-                <Icon icon="mdi:bullhorn-outline" :width="18" />
+                <Icon icon="mdi:bullhorn-outline" :width="18" aria-hidden="true" />
                 最新公告
                 <span class="cp-hero-card-more" title="查看全部公告" @click="scrollToSection('home')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                  <Icon icon="mdi:chevron-right" :width="14" />
+                  <Icon icon="mdi:chevron-right" :width="14" aria-hidden="true" />
                 </span>
               </div>
               <div class="cp-notice-compact">
@@ -629,7 +629,7 @@ onUnmounted(() => {
             <!-- 办事能力总览（原卡保留，置于公告右侧、收窄展示） -->
             <div class="cp-hero-card cp-hero-card-main">
               <div class="cp-hero-card-head">
-                <Icon icon="mdi:apps" :width="18" />
+                <Icon icon="mdi:apps" :width="18" aria-hidden="true" />
                 办事能力总览
               </div>
               <div class="cp-hero-card-body">
@@ -638,10 +638,10 @@ onUnmounted(() => {
                   <span class="cp-hero-ring-label">服务事项</span>
                 </div>
                 <ul class="cp-hero-card-list">
-                  <li><Icon icon="mdi:file-sign" :width="15" />合同服务 <em>12</em></li>
-                  <li><Icon icon="mdi:calculator-variant-outline" :width="15" />对账结算 <em>8</em></li>
-                  <li><Icon icon="mdi:truck-outline" :width="15" />订单物流 <em>9</em></li>
-                  <li><Icon icon="mdi:certificate-outline" :width="15" />资质认证 <em>5</em></li>
+                  <li><Icon icon="mdi:file-sign" :width="15" aria-hidden="true" />合同服务 <em>12</em></li>
+                  <li><Icon icon="mdi:calculator-variant-outline" :width="15" aria-hidden="true" />对账结算 <em>8</em></li>
+                  <li><Icon icon="mdi:truck-outline" :width="15" aria-hidden="true" />订单物流 <em>9</em></li>
+                  <li><Icon icon="mdi:certificate-outline" :width="15" aria-hidden="true" />资质认证 <em>5</em></li>
                 </ul>
               </div>
             </div>
@@ -650,13 +650,13 @@ onUnmounted(() => {
           <!-- 行 2：日期卡 -->
           <div class="cp-hero-card cp-hero-card-side">
             <div class="cp-hero-card-head">
-              <Icon icon="mdi:calendar-month-outline" :width="18" />
+              <Icon icon="mdi:calendar-month-outline" :width="18" aria-hidden="true" />
               {{ todayText }}
             </div>
             <div class="cp-hero-card-side-body">
-              <div><Icon icon="mdi:check-decagram-outline" :width="15" />今日已办结 <b>128</b> 件</div>
-              <div><Icon icon="mdi:clock-outline" :width="15" />平均办理时长 <b>1.8</b> 天</div>
-              <div><Icon icon="mdi:thumb-up-outline" :width="15" />服务满意度 <b>98.6%</b></div>
+              <div><Icon icon="mdi:check-decagram-outline" :width="15" aria-hidden="true" />今日已办结 <b>128</b> 件</div>
+              <div><Icon icon="mdi:clock-outline" :width="15" aria-hidden="true" />平均办理时长 <b>1.8</b> 天</div>
+              <div><Icon icon="mdi:thumb-up-outline" :width="15" aria-hidden="true" />服务满意度 <b>98.6%</b></div>
             </div>
           </div>
         </div>
@@ -671,7 +671,7 @@ onUnmounted(() => {
             <h2 class="cp-section-title">服务事项分类</h2>
             <p class="cp-section-sub">按业务域快速定位所需服务，点击进入对应事项</p>
           </div>
-          <span class="cp-section-tip"><Icon icon="mdi:information-outline" :width="14" />共 {{ categories.length }} 大类</span>
+          <span class="cp-section-tip"><Icon icon="mdi:information-outline" :width="14" aria-hidden="true" />共 {{ categories.length }} 大类</span>
         </div>
 
         <div class="cp-category-grid">
@@ -682,14 +682,14 @@ onUnmounted(() => {
               @click="scrollToSection('service')"
             >
               <span class="cp-category-icon" :style="{ color: c.color, background: c.bg }">
-                <Icon :icon="c.icon" :width="26" />
+                <Icon :icon="c.icon" :width="26" aria-hidden="true" />
               </span>
               <div class="cp-category-info">
                 <span class="cp-category-name">{{ c.name }}</span>
                 <span class="cp-category-desc">{{ c.desc }}</span>
               </div>
               <span class="cp-category-count">{{ c.count }} 项</span>
-              <Icon icon="mdi:chevron-right" :width="18" class="cp-category-arrow" />
+              <Icon icon="mdi:chevron-right" :width="18" class="cp-category-arrow" aria-hidden="true" />
             </button>
           </template>
         </div>
@@ -704,7 +704,7 @@ onUnmounted(() => {
             <h2 class="cp-section-title">热门服务事项</h2>
             <p class="cp-section-sub">常用办事事项，点击「在线办理」即刻发起</p>
           </div>
-          <span class="cp-section-tip"><Icon icon="mdi:magnify" :width="14" />已显示 {{ filteredServices.length }} 项</span>
+          <span class="cp-section-tip"><Icon icon="mdi:magnify" :width="14" aria-hidden="true" />已显示 {{ filteredServices.length }} 项</span>
         </div>
 
         <div class="cp-service-grid">
@@ -712,22 +712,22 @@ onUnmounted(() => {
             <div v-if="s" class="cp-service-card">
             <div class="cp-service-top">
               <span class="cp-service-icon" :style="{ color: s.color, background: s.bg }">
-                <Icon :icon="s.icon" :width="24" />
+                <Icon :icon="s.icon" :width="24" aria-hidden="true" />
               </span>
-              <span v-if="s.hot" class="cp-service-hot"><Icon icon="mdi:fire" :width="12" />热门</span>
+              <span v-if="s.hot" class="cp-service-hot"><Icon icon="mdi:fire" :width="12" aria-hidden="true" />热门</span>
             </div>
             <h4 class="cp-service-name">{{ s.name }}</h4>
             <p class="cp-service-desc">{{ s.desc }}</p>
             <div class="cp-service-meta">
-              <span><Icon icon="mdi:tag-outline" :width="13" />{{ s.category }}</span>
-              <span><Icon icon="mdi:clock-outline" :width="13" />{{ s.time }}</span>
-              <span><Icon icon="mdi:file-document-outline" :width="13" />{{ s.materials }} 份材料</span>
+              <span><Icon icon="mdi:tag-outline" :width="13" aria-hidden="true" />{{ s.category }}</span>
+              <span><Icon icon="mdi:clock-outline" :width="13" aria-hidden="true" />{{ s.time }}</span>
+              <span><Icon icon="mdi:file-document-outline" :width="13" aria-hidden="true" />{{ s.materials }} 份材料</span>
             </div>
             <div class="cp-service-foot">
               <span class="cp-service-tag" :class="'cp-tag-' + s.tag">{{ s.tag }}</span>
               <button class="cp-service-btn" @click="handleStartService(s.name)">
                 在线办理
-                <Icon icon="mdi:arrow-right" :width="14" />
+                <Icon icon="mdi:arrow-right" :width="14" aria-hidden="true" />
               </button>
             </div>
           </template>
@@ -735,7 +735,7 @@ onUnmounted(() => {
 
         <!-- 无搜索结果占位 -->
         <div v-if="filteredServices.length === 0" class="cp-empty">
-          <Icon icon="mdi:file-search-outline" :width="40" />
+          <Icon icon="mdi:file-search-outline" :width="40" aria-hidden="true" />
           <p>未找到相关服务事项，换个关键词试试</p>
         </div>
       </div>
@@ -751,7 +751,7 @@ onUnmounted(() => {
           </div>
           <button class="cp-section-link" @click="handleLogin">
             查看全部办件
-            <Icon icon="mdi:chevron-right" :width="16" />
+            <Icon icon="mdi:chevron-right" :width="16" aria-hidden="true" />
           </button>
         </div>
 
@@ -760,7 +760,7 @@ onUnmounted(() => {
           <template v-for="st in affairStats" :key="st.key">
             <div v-if="st" class="cp-affair-stat">
               <span class="cp-affair-stat-icon" :style="{ color: st.color, background: st.bg }">
-                <Icon :icon="st.icon" :width="20" />
+                <Icon :icon="st.icon" :width="20" aria-hidden="true" />
               </span>
               <div class="cp-affair-stat-num">{{ st.count }}</div>
               <div class="cp-affair-stat-label">{{ st.label }}</div>
@@ -800,7 +800,7 @@ onUnmounted(() => {
                   <span class="cp-affair-progress-num">{{ a.progress }}%</span>
                 </div>
               </div>
-              <Icon icon="mdi:chevron-right" :width="20" class="cp-affair-arrow" />
+              <Icon icon="mdi:chevron-right" :width="20" class="cp-affair-arrow" aria-hidden="true" />
             </div>
           </template>
         </div>
@@ -821,14 +821,14 @@ onUnmounted(() => {
           <template v-for="(step, idx) in steps" :key="step?.title || idx">
             <div v-if="step" class="cp-process-step">
               <span class="cp-process-icon">
-                <Icon :icon="step.icon" :width="26" />
+                <Icon :icon="step.icon" :width="26" aria-hidden="true" />
               </span>
               <span class="cp-process-stepno">STEP {{ idx + 1 }}</span>
               <h4 class="cp-process-title">{{ step.title }}</h4>
               <p class="cp-process-desc">{{ step.desc }}</p>
             </div>
             <span v-if="idx < steps.length - 1" class="cp-process-arrow">
-              <Icon icon="mdi:arrow-right" :width="22" />
+              <Icon icon="mdi:arrow-right" :width="22" aria-hidden="true" />
             </span>
           </template>
         </div>
@@ -849,13 +849,13 @@ onUnmounted(() => {
           <template v-for="ch in supportChannels" :key="ch?.name || ''">
             <div v-if="ch" class="cp-support-card">
             <span class="cp-support-icon" :style="{ color: ch.color, background: ch.bg }">
-              <Icon :icon="ch.icon" :width="24" />
+              <Icon :icon="ch.icon" :width="24" aria-hidden="true" />
             </span>
             <div class="cp-support-info">
               <h4 class="cp-support-name">{{ ch.name }}</h4>
               <p class="cp-support-desc">{{ ch.desc }}</p>
             </div>
-            <Icon icon="mdi:chevron-right" :width="18" class="cp-support-arrow" />
+            <Icon icon="mdi:chevron-right" :width="18" class="cp-support-arrow" aria-hidden="true" />
           </div>
           </template>
         </div>
@@ -867,7 +867,7 @@ onUnmounted(() => {
       <div class="cp-footer-inner cp-main">
         <div class="cp-footer-brand">
           <span class="cp-logo-icon">
-            <Icon icon="mdi:handshake" :width="22" />
+            <Icon icon="mdi:handshake" :width="22" aria-hidden="true" />
           </span>
           <span>客户服务与合作平台</span>
         </div>
@@ -885,7 +885,7 @@ onUnmounted(() => {
     <!-- 返回顶部 -->
     <Transition name="cp-fade">
       <button v-if="showBackTop" class="cp-backtop" title="返回顶部" @click="backToTop">
-        <Icon icon="mdi:arrow-up" :width="20" />
+        <Icon icon="mdi:arrow-up" :width="20" aria-hidden="true" />
       </button>
     </Transition>
   </div>

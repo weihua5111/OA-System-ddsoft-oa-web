@@ -46,7 +46,7 @@ const colSpan = computed(() => {
 <template>
   <div class="process-table">
     <div class="table-header">
-      <Icon icon="material-symbols:info-outline" class="header-icon" />
+      <Icon icon="material-symbols:info-outline" class="header-icon" aria-hidden="true" />
       <span class="header-title">{{ title }}</span>
     </div>
 

@@ -327,11 +327,11 @@
               <n-text tag="a" style="color: #1890ff; cursor: pointer;" @click="showLightUp(item, index)">亮灯预警设置</n-text>
 
               <n-text tag="a" style="color: #1890ff; cursor: pointer;" @click="showPermissions(item, index)">权限设置</n-text>
-              <n-icon :component="AddOutline" style="margin-left: 5px; cursor: pointer;" @click="copyKanban(index)" />
+              <n-icon :component="AddOutline" style="margin-left: 5px; cursor: pointer;" @click="copyKanban(index)" aria-hidden="true" />
               <n-icon
                 :component="RemoveOutline"
                 style="margin-left: 5px; cursor: pointer; color: red"
-                v-if="flowkbSet.statistics.length > 1"
+                v-if="flowkbSet.statistics.length  aria-hidden="true"> 1"
                 @click="deleteKanban(index)"
               />
             </div>

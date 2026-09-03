@@ -325,12 +325,12 @@ function removeTrendItem(index: number) {
                     @click="removeTrendItem(index)"
                   >
                     <template #icon>
-                      <NIcon><RemoveCircleOutline /></NIcon>
+                      <NIcon aria-hidden="true"><RemoveCircleOutline /></NIcon>
                     </template>
                   </NButton>
                   <NButton type="primary" size="small" @click="addTrendItem">
                     <template #icon>
-                      <NIcon><AddCircleOutline /></NIcon>
+                      <NIcon aria-hidden="true"><AddCircleOutline /></NIcon>
                     </template>
                   </NButton>
                 </NSpace>

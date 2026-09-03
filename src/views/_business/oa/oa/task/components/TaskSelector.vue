@@ -172,7 +172,7 @@ watch(() => props.show, (val) => {
           @update:value="handleSearch"
         >
           <template #prefix>
-            <NIcon><SearchOutline /></NIcon>
+            <NIcon aria-hidden="true"><SearchOutline /></NIcon>
           </template>
         </NInput>
       </div>
@@ -227,7 +227,7 @@ watch(() => props.show, (val) => {
                 </div>
               </div>
               <div v-if="isSelected(task)" class="item-check">
-                <NIcon><CheckmarkCircleOutline /></NIcon>
+                <NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon>
               </div>
             </div>
           </div>

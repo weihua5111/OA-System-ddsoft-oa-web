@@ -5,19 +5,19 @@
       <n-space>
         <n-button type="primary" :loading="saving" @click="handleSave">
           <template #icon>
-            <n-icon><save /></n-icon>
+            <n-icon aria-hidden="true"><save /></n-icon>
           </template>
           保存
         </n-button>
         <n-button @click="handlePreview">
           <template #icon>
-            <n-icon><eye /></n-icon>
+            <n-icon aria-hidden="true"><eye /></n-icon>
           </template>
           预览
         </n-button>
         <n-button @click="handleReset">
           <template #icon>
-            <n-icon><refresh /></n-icon>
+            <n-icon aria-hidden="true"><refresh /></n-icon>
           </template>
           重置
         </n-button>
@@ -41,7 +41,7 @@
                 draggable="true"
                 @dragstart="handleDragStart($event, comp)"
               >
-                <n-icon size="24"><component :is="getIcon(comp.icon)" /></n-icon>
+                <n-icon size="24" aria-hidden="true"><component :is="getIcon(comp.icon)" /></n-icon>
                 <span>{{ comp.componentName }}</span>
               </div>
             </div>
@@ -55,7 +55,7 @@
                 draggable="true"
                 @dragstart="handleDragStart($event, comp)"
               >
-                <n-icon size="24"><component :is="getIcon(comp.icon)" /></n-icon>
+                <n-icon size="24" aria-hidden="true"><component :is="getIcon(comp.icon)" /></n-icon>
                 <span>{{ comp.componentName }}</span>
               </div>
             </div>
@@ -69,7 +69,7 @@
                 draggable="true"
                 @dragstart="handleDragStart($event, comp)"
               >
-                <n-icon size="24"><component :is="getIcon(comp.icon)" /></n-icon>
+                <n-icon size="24" aria-hidden="true"><component :is="getIcon(comp.icon)" /></n-icon>
                 <span>{{ comp.componentName }}</span>
               </div>
             </div>
@@ -83,7 +83,7 @@
                 draggable="true"
                 @dragstart="handleDragStart($event, comp)"
               >
-                <n-icon size="24"><component :is="getIcon(comp.icon)" /></n-icon>
+                <n-icon size="24" aria-hidden="true"><component :is="getIcon(comp.icon)" /></n-icon>
                 <span>{{ comp.componentName }}</span>
               </div>
             </div>
@@ -97,7 +97,7 @@
                 draggable="true"
                 @dragstart="handleDragStart($event, comp)"
               >
-                <n-icon size="24"><component :is="getIcon(comp.icon)" /></n-icon>
+                <n-icon size="24" aria-hidden="true"><component :is="getIcon(comp.icon)" /></n-icon>
                 <span>{{ comp.componentName }}</span>
               </div>
             </div>
@@ -115,7 +115,7 @@
           <n-text strong>画布区域</n-text>
           <n-space size="small">
             <n-button size="tiny" @click="addGridRow">
-              <template #icon><n-icon><add-row-bottom /></n-icon></template>
+              <template #icon><n-icon aria-hidden="true"><add-row-bottom /></n-icon></template>
               添加行
             </n-button>
           </n-space>
@@ -136,14 +136,14 @@
               <template v-if="col">
                 <div class="canvas-component">
                   <div class="component-header">
-                    <n-icon size="16"><component :is="getIcon(col.icon)" /></n-icon>
+                    <n-icon size="16" aria-hidden="true"><component :is="getIcon(col.icon)" /></n-icon>
                     <span>{{ col.componentName }}</span>
                     <n-space size="small" class="component-actions">
                       <n-button size="tiny" quaternary @click.stop="editComponentConfig(col)">
-                        <template #icon><n-icon><settings /></n-icon></template>
+                        <template #icon><n-icon aria-hidden="true"><settings /></n-icon></template>
                       </n-button>
                       <n-button size="tiny" quaternary type="error" @click.stop="removeComponent(rowIndex, colIndex)">
-                        <template #icon><n-icon><close /></n-icon></template>
+                        <template #icon><n-icon aria-hidden="true"><close /></n-icon></template>
                       </n-button>
                     </n-space>
                   </div>

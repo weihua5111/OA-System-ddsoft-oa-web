@@ -341,7 +341,7 @@ watch(formVisible, (val) => {
     <template #header-extra>
       <NButton size="tiny" quaternary @click="handleAdd">
         <template #icon>
-          <Icon icon="material-symbols:add" />
+          <Icon icon="material-symbols:add" aria-hidden="true" />
         </template>
       </NButton>
     </template>
@@ -354,13 +354,13 @@ watch(formVisible, (val) => {
           <NSpace>
             <NButton type="primary" @click="handleAdd">
               <template #icon>
-                <Icon icon="material-symbols:add" />
+                <Icon icon="material-symbols:add" aria-hidden="true" />
               </template>
               {{ $t('workflow.addCategory') }}
             </NButton>
             <NButton @click="handleRefresh">
               <template #icon>
-                <Icon icon="material-symbols:refresh" />
+                <Icon icon="material-symbols:refresh" aria-hidden="true" />
               </template>
               {{ $t('common.refresh') }}
             </NButton>
@@ -378,7 +378,7 @@ watch(formVisible, (val) => {
           @keyup.enter="handleSearch"
         >
           <template #prefix>
-            <Icon icon="material-symbols:search" />
+            <Icon icon="material-symbols:search" aria-hidden="true" />
           </template>
         </NInput>
         <NButton type="primary" @click="handleSearch">{{ $t('common.search') }}</NButton>

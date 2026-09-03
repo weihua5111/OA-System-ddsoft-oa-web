@@ -139,7 +139,7 @@ onMounted(() => {
 
         <NButton text @click="goToMeeting" class="more-btn">
           <template #icon>
-            <NIcon :component="EllipsisHorizontalOutline" :size="20" />
+            <NIcon :component="EllipsisHorizontalOutline" :size="20" aria-hidden="true" />
           </template>
         </NButton>
       </div>
@@ -159,11 +159,11 @@ onMounted(() => {
             <div class="meeting-title">{{ item.title }}</div>
             <div class="meeting-meta">
               <span class="meeting-room">
-                <NIcon :component="LocationOutline" :size="14" />
+                <NIcon :component="LocationOutline" :size="14" aria-hidden="true" />
                 {{ item.room.name }}
               </span>
               <span class="meeting-time">
-                <NIcon :component="TimeOutline" :size="14" />
+                <NIcon :component="TimeOutline" :size="14" aria-hidden="true" />
                 {{ item.beginDate }}
               </span>
             </div>

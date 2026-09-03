@@ -68,12 +68,12 @@
             <n-button-group size="small">
               <n-button :type="viewMode === 'grid' ? 'primary' : 'default'" @click="viewMode = 'grid'">
                 <template #icon>
-                  <n-icon><grid-icon /></n-icon>
+                  <n-icon aria-hidden="true"><grid-icon /></n-icon>
                 </template>
               </n-button>
               <n-button :type="viewMode === 'list' ? 'primary' : 'default'" @click="viewMode = 'list'">
                 <template #icon>
-                  <n-icon><list-icon /></n-icon>
+                  <n-icon aria-hidden="true"><list-icon /></n-icon>
                 </template>
               </n-button>
             </n-button-group>
@@ -111,8 +111,8 @@
               </div>
               <p class="book-desc">{{ book.description || '暂无简介' }}</p>
               <div class="book-meta">
-                <span><n-icon><eye-icon /></n-icon> {{ formatCount(book.readCount) }}</span>
-                <span><n-icon><heart-icon /></n-icon> {{ formatCount(book.favoriteCount) }}</span>
+                <span><n-icon aria-hidden="true"><eye-icon /></n-icon> {{ formatCount(book.readCount) }}</span>
+                <span><n-icon aria-hidden="true"><heart-icon /></n-icon> {{ formatCount(book.favoriteCount) }}</span>
                 <n-tag v-if="book.categoryName" size="small" type="info">{{ book.categoryName }}</n-tag>
               </div>
             </div>

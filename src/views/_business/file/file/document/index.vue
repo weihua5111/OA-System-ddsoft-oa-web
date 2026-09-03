@@ -218,7 +218,7 @@ const listColumns: DataTableColumns<FileItem> = [
     render: (row) => (
       <NSpace size="small">
         <NButton size="small" text onClick={() => handleFileDownload(row)}>
-          <NIcon><DownloadOutline /></NIcon>
+          <NIcon aria-hidden="true"><DownloadOutline /></NIcon>
         </NButton>
         <NDropdown
           trigger="click"
@@ -226,7 +226,7 @@ const listColumns: DataTableColumns<FileItem> = [
           onSelect={(key: string) => handleFileAction(key, row)}
         >
           <NButton size="small" text>
-            <Icon icon="ion:-more-vertical-outline" />
+            <Icon icon="ion:-more-vertical-outline" aria-hidden="true" />
           </NButton>
         </NDropdown>
       </NSpace>
@@ -297,9 +297,9 @@ function formatDateTime(dateStr: string): string {
 // 获取文件操作菜单
 function getFileActions(file: FileItem): NDropdownOption[] {
   return [
-    { label: '重命名', key: 'rename', icon: () => <NIcon><CreateOutline /></NIcon> },
-    { label: '分享', key: 'share', icon: () => <Icon icon="ion:-share-outline" /> },
-    { label: '删除', key: 'delete', icon: () => <NIcon><TrashOutline /></NIcon> }
+    { label: '重命名', key: 'rename', icon: () => <NIcon aria-hidden="true"><CreateOutline /></NIcon> },
+    { label: '分享', key: 'share', icon: () => <Icon icon="ion:-share-outline" aria-hidden="true" /> },
+    { label: '删除', key: 'delete', icon: () => <NIcon aria-hidden="true"><TrashOutline /></NIcon> }
   ];
 }
 
@@ -712,7 +712,7 @@ onMounted(() => {
               @click="handleAddFolder"
             >
               <template #icon>
-                <NIcon><AddOutline /></NIcon>
+                <NIcon aria-hidden="true"><AddOutline /></NIcon>
               </template>
               新建文件夹
             </NButton>
@@ -731,7 +731,7 @@ onMounted(() => {
             <!-- 刷新 -->
             <NButton size="small" @click="refreshFileList">
               <template #icon>
-                <NIcon><RefreshOutline /></NIcon>
+                <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
               </template>
             </NButton>
 
@@ -742,7 +742,7 @@ onMounted(() => {
               @click="recycleBinVisible = true"
             >
               <template #icon>
-                <NIcon><TrashOutline /></NIcon>
+                <NIcon aria-hidden="true"><TrashOutline /></NIcon>
               </template>
               回收站
             </NButton>
@@ -757,7 +757,7 @@ onMounted(() => {
               size="small"
             >
               <template #prefix>
-                <Icon icon="ion:-search" />
+                <Icon icon="ion:-search" aria-hidden="true" />
               </template>
             </NInput>
           </NInputGroup>

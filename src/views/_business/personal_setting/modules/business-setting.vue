@@ -854,7 +854,7 @@ onMounted(async () => {
                         <NAvatar v-if="user.photo" :src="user.photo" :size="32" round />
                         <NTag v-else type="info" round>{{ user.name }}</NTag>
                         <NButton text type="error" size="small" @click="removeUser('wageMaintain', 0, idx)">
-                          <template #icon><NIcon><TrashOutline /></NIcon></template>
+                          <template #icon><NIcon aria-hidden="true"><TrashOutline /></NIcon></template>
                         </NButton>
                       </NSpace>
                     </template>
@@ -870,7 +870,7 @@ onMounted(async () => {
                         <NAvatar v-if="user.photo" :src="user.photo" :size="32" round />
                         <NTag v-else type="info" round>{{ user.name }}</NTag>
                         <NButton text type="error" size="small" @click="removeUser('wageMonitor', 0, idx)">
-                          <template #icon><NIcon><TrashOutline /></NIcon></template>
+                          <template #icon><NIcon aria-hidden="true"><TrashOutline /></NIcon></template>
                         </NButton>
                       </NSpace>
                     </template>
@@ -897,7 +897,7 @@ onMounted(async () => {
                         <NAvatar v-if="user.photo" :src="user.photo" :size="32" round />
                         <NTag v-else type="info" round>{{ user.name }}</NTag>
                         <NButton text type="error" size="small" @click="removeUser('contractMaintain', 0, idx)">
-                          <template #icon><NIcon><TrashOutline /></NIcon></template>
+                          <template #icon><NIcon aria-hidden="true"><TrashOutline /></NIcon></template>
                         </NButton>
                       </NSpace>
                     </template>
@@ -913,7 +913,7 @@ onMounted(async () => {
                         <NAvatar v-if="user.photo" :src="user.photo" :size="32" round />
                         <NTag v-else type="info" round>{{ user.name }}</NTag>
                         <NButton text type="error" size="small" @click="removeUser('contractMonitor', 0, idx)">
-                          <template #icon><NIcon><TrashOutline /></NIcon></template>
+                          <template #icon><NIcon aria-hidden="true"><TrashOutline /></NIcon></template>
                         </NButton>
                       </NSpace>
                     </template>
@@ -940,7 +940,7 @@ onMounted(async () => {
                         <NAvatar v-if="user.photo" :src="user.photo" :size="32" round />
                         <NTag v-else type="info" round>{{ user.name }}</NTag>
                         <NButton text type="error" size="small" @click="removeUser('recordMaintain', 0, idx)">
-                          <template #icon><NIcon><TrashOutline /></NIcon></template>
+                          <template #icon><NIcon aria-hidden="true"><TrashOutline /></NIcon></template>
                         </NButton>
                       </NSpace>
                     </template>
@@ -956,7 +956,7 @@ onMounted(async () => {
                         <NAvatar v-if="user.photo" :src="user.photo" :size="32" round />
                         <NTag v-else type="info" round>{{ user.name }}</NTag>
                         <NButton text type="error" size="small" @click="removeUser('recordMonitor', 0, idx)">
-                          <template #icon><NIcon><TrashOutline /></NIcon></template>
+                          <template #icon><NIcon aria-hidden="true"><TrashOutline /></NIcon></template>
                         </NButton>
                       </NSpace>
                     </template>
@@ -1001,7 +1001,7 @@ onMounted(async () => {
                     <NAvatar v-if="user.photo" :src="user.photo" :size="32" round />
                     <NTag v-else type="info" round>{{ user.name }}</NTag>
                     <NButton text type="error" size="small" @click="removeUser('allCompanyUser', 0, idx)">
-                      <template #icon><NIcon><TrashOutline /></NIcon></template>
+                      <template #icon><NIcon aria-hidden="true"><TrashOutline /></NIcon></template>
                     </NButton>
                   </NSpace>
                 </template>
@@ -1032,7 +1032,7 @@ onMounted(async () => {
                         <NSpace align="center">
                           <NTag type="info" round>{{ user.name }}</NTag>
                           <NButton text type="error" size="small" @click="removeUser('assignCompanyUser', idx, userIdx)">
-                            <template #icon><NIcon><TrashOutline /></NIcon></template>
+                            <template #icon><NIcon aria-hidden="true"><TrashOutline /></NIcon></template>
                           </NButton>
                         </NSpace>
                       </template>
@@ -1046,7 +1046,7 @@ onMounted(async () => {
                 </NSpace>
               </div>
               <NButton type="default" size="small" @click="addCompanyUserRow" style="margin-top: 8px">
-                <template #icon><NIcon><AddCircleOutline /></NIcon></template>
+                <template #icon><NIcon aria-hidden="true"><AddCircleOutline /></NIcon></template>
                 添加公司权限
               </NButton>
             </div>
@@ -1104,7 +1104,7 @@ onMounted(async () => {
                 </NSpace>
               </div>
               <NButton type="default" size="small" @click="addCompanyRoleRow" style="margin-top: 8px">
-                <template #icon><NIcon><AddCircleOutline /></NIcon></template>
+                <template #icon><NIcon aria-hidden="true"><AddCircleOutline /></NIcon></template>
                 添加公司权限
               </NButton>
             </div>
@@ -1130,7 +1130,7 @@ onMounted(async () => {
                       <NSpace align="center">
                         <NTag type="info" round>{{ user.name }}</NTag>
                         <NButton text type="error" size="small" @click="removeUser('addressBookLook', idx, userIdx)">
-                          <template #icon><NIcon><TrashOutline /></NIcon></template>
+                          <template #icon><NIcon aria-hidden="true"><TrashOutline /></NIcon></template>
                         </NButton>
                       </NSpace>
                     </template>
@@ -1142,7 +1142,7 @@ onMounted(async () => {
                   </NSpace>
                 </div>
                 <NButton type="default" size="small" @click="addAddressBookRow('look')" style="margin-top: 8px">
-                  <template #icon><NIcon><AddCircleOutline /></NIcon></template>
+                  <template #icon><NIcon aria-hidden="true"><AddCircleOutline /></NIcon></template>
                   添加查看权限
                 </NButton>
               </NGi>
@@ -1162,7 +1162,7 @@ onMounted(async () => {
                       <NSpace align="center">
                         <NTag type="warning" round>{{ user.name }}</NTag>
                         <NButton text type="error" size="small" @click="removeUser('addressBookEdit', idx, userIdx)">
-                          <template #icon><NIcon><TrashOutline /></NIcon></template>
+                          <template #icon><NIcon aria-hidden="true"><TrashOutline /></NIcon></template>
                         </NButton>
                       </NSpace>
                     </template>
@@ -1174,7 +1174,7 @@ onMounted(async () => {
                   </NSpace>
                 </div>
                 <NButton type="default" size="small" @click="addAddressBookRow('edit')" style="margin-top: 8px">
-                  <template #icon><NIcon><AddCircleOutline /></NIcon></template>
+                  <template #icon><NIcon aria-hidden="true"><AddCircleOutline /></NIcon></template>
                   添加编辑权限
                 </NButton>
               </NGi>

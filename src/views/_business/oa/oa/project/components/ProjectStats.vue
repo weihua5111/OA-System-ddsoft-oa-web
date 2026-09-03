@@ -143,7 +143,7 @@ onMounted(() => {
           <NCard size="small" class="stat-card">
             <div class="stat-content">
               <div class="stat-icon" style="background: rgba(24, 144, 255, 0.1);">
-                <NIcon><BarChartOutline /></NIcon>
+                <NIcon aria-hidden="true"><BarChartOutline /></NIcon>
               </div>
               <div class="stat-info">
                 <div class="stat-value">{{ projectStats.total }}</div>
@@ -158,7 +158,7 @@ onMounted(() => {
           <NCard size="small" class="stat-card">
             <div class="stat-content">
               <div class="stat-icon" style="background: rgba(82, 196, 26, 0.1);">
-                <Icon icon="ion:-trending-up-outline" />
+                <Icon icon="ion:-trending-up-outline" aria-hidden="true" />
               </div>
               <div class="stat-info">
                 <div class="stat-value">{{ projectStats.inProgress }}</div>
@@ -173,7 +173,7 @@ onMounted(() => {
           <NCard size="small" class="stat-card">
             <div class="stat-content">
               <div class="stat-icon" style="background: rgba(250, 173, 20, 0.1);">
-                <NIcon><CheckmarkCircleOutline /></NIcon>
+                <NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon>
               </div>
               <div class="stat-info">
                 <div class="stat-value">{{ projectStats.completed }}</div>
@@ -188,7 +188,7 @@ onMounted(() => {
           <NCard size="small" class="stat-card">
             <div class="stat-content">
               <div class="stat-icon" style="background: rgba(255, 77, 79, 0.1);">
-                <NIcon><TimeOutline /></NIcon>
+                <NIcon aria-hidden="true"><TimeOutline /></NIcon>
               </div>
               <div class="stat-info">
                 <div class="stat-value">{{ projectStats.overdue }}</div>

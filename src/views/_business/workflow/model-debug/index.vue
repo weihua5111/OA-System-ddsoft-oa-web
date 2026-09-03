@@ -297,7 +297,7 @@ onMounted(() => {
           <NSpace>
             <NButton size="small" @click="handleRefresh">
               <template #icon>
-                <NIcon><RefreshOutline /></NIcon>
+                <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
               </template>
               刷新
             </NButton>
@@ -374,7 +374,7 @@ onMounted(() => {
               @click="handleDeploy"
             >
               <template #icon>
-                <NIcon><RocketOutline /></NIcon>
+                <NIcon aria-hidden="true"><RocketOutline /></NIcon>
               </template>
               部署
             </NButton>
@@ -384,7 +384,7 @@ onMounted(() => {
               @click="handleVerify"
             >
               <template #icon>
-                <NIcon><CheckmarkCircleOutline /></NIcon>
+                <NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon>
               </template>
               验证
             </NButton>
@@ -393,7 +393,7 @@ onMounted(() => {
               @click="handleExport"
             >
               <template #icon>
-                <NIcon><DownloadOutline /></NIcon>
+                <NIcon aria-hidden="true"><DownloadOutline /></NIcon>
               </template>
               导出
             </NButton>
@@ -448,7 +448,7 @@ onMounted(() => {
             >
               <NButton>
                 <template #icon>
-                  <NIcon><CloudUploadOutline /></NIcon>
+                  <NIcon aria-hidden="true"><CloudUploadOutline /></NIcon>
                 </template>
                 选择BPMN文件
               </NButton>

@@ -26,7 +26,7 @@
             <n-space>
               <n-button type="primary" @click="handleSearch">
                 <template #icon>
-                  <n-icon><SearchIcon /></n-icon>
+                  <n-icon aria-hidden="true"><SearchIcon /></n-icon>
                 </template>
                 搜索
               </n-button>
@@ -36,7 +36,7 @@
           <n-form-item style="margin-left: auto">
             <n-button type="primary" @click="handleAdd">
               <template #icon>
-                <n-icon><PlusIcon /></n-icon>
+                <n-icon aria-hidden="true"><PlusIcon /></n-icon>
               </template>
               新建投票
             </n-button>

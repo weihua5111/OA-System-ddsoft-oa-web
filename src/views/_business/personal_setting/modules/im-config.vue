@@ -1120,7 +1120,7 @@ onMounted(() => {
               <NSpace>
                 <NButton type="primary" size="small" :loading="saving" @click="onSaveImMsgSetting(index)">保存</NButton>
                 <NButton type="default" size="small" @click="addConfig('imMsgSetting')">
-                  <template #icon><NIcon><AddCircleOutline /></NIcon></template>
+                  <template #icon><NIcon aria-hidden="true"><AddCircleOutline /></NIcon></template>
                   新增
                 </NButton>
                 <NPopconfirm
@@ -1129,7 +1129,7 @@ onMounted(() => {
                 >
                   <template #trigger>
                     <NButton type="error" size="small">
-                      <template #icon><NIcon><RemoveCircleOutline /></NIcon></template>
+                      <template #icon><NIcon aria-hidden="true"><RemoveCircleOutline /></NIcon></template>
                       删除
                     </NButton>
                   </template>
@@ -1201,7 +1201,7 @@ onMounted(() => {
               <NSpace>
                 <NButton type="primary" size="small" :loading="saving" @click="onSaveMsgSaveTime(index)">保存</NButton>
                 <NButton type="default" size="small" @click="addConfig('msgSaveTime')">
-                  <template #icon><NIcon><AddCircleOutline /></NIcon></template>
+                  <template #icon><NIcon aria-hidden="true"><AddCircleOutline /></NIcon></template>
                   新增
                 </NButton>
                 <NPopconfirm
@@ -1210,7 +1210,7 @@ onMounted(() => {
                 >
                   <template #trigger>
                     <NButton type="error" size="small">
-                      <template #icon><NIcon><RemoveCircleOutline /></NIcon></template>
+                      <template #icon><NIcon aria-hidden="true"><RemoveCircleOutline /></NIcon></template>
                       删除
                     </NButton>
                   </template>
@@ -1286,7 +1286,7 @@ onMounted(() => {
               <NSpace>
                 <NButton type="primary" size="small" :loading="saving" @click="onSaveRecall(index)">保存</NButton>
                 <NButton type="default" size="small" @click="addConfig('recall')">
-                  <template #icon><NIcon><AddCircleOutline /></NIcon></template>
+                  <template #icon><NIcon aria-hidden="true"><AddCircleOutline /></NIcon></template>
                   新增
                 </NButton>
                 <NPopconfirm
@@ -1295,7 +1295,7 @@ onMounted(() => {
                 >
                   <template #trigger>
                     <NButton type="error" size="small">
-                      <template #icon><NIcon><RemoveCircleOutline /></NIcon></template>
+                      <template #icon><NIcon aria-hidden="true"><RemoveCircleOutline /></NIcon></template>
                       删除
                     </NButton>
                   </template>
@@ -1408,7 +1408,7 @@ onMounted(() => {
               <NSpace>
                 <NButton type="primary" size="small" :loading="saving" @click="onSaveMonitoring(index)">保存</NButton>
                 <NButton type="default" size="small" @click="addConfig('monitoring')">
-                  <template #icon><NIcon><AddCircleOutline /></NIcon></template>
+                  <template #icon><NIcon aria-hidden="true"><AddCircleOutline /></NIcon></template>
                   新增
                 </NButton>
                 <NPopconfirm
@@ -1417,7 +1417,7 @@ onMounted(() => {
                 >
                   <template #trigger>
                     <NButton type="error" size="small">
-                      <template #icon><NIcon><RemoveCircleOutline /></NIcon></template>
+                      <template #icon><NIcon aria-hidden="true"><RemoveCircleOutline /></NIcon></template>
                       删除
                     </NButton>
                   </template>
@@ -1482,7 +1482,7 @@ onMounted(() => {
               <NSpace>
                 <NButton type="primary" size="small" :loading="saving" @click="onSaveJinyan(index)">保存</NButton>
                 <NButton type="default" size="small" @click="addConfig('jinyan')">
-                  <template #icon><NIcon><AddCircleOutline /></NIcon></template>
+                  <template #icon><NIcon aria-hidden="true"><AddCircleOutline /></NIcon></template>
                   新增
                 </NButton>
                 <NPopconfirm
@@ -1491,7 +1491,7 @@ onMounted(() => {
                 >
                   <template #trigger>
                     <NButton type="error" size="small">
-                      <template #icon><NIcon><RemoveCircleOutline /></NIcon></template>
+                      <template #icon><NIcon aria-hidden="true"><RemoveCircleOutline /></NIcon></template>
                       删除
                     </NButton>
                   </template>
@@ -1556,7 +1556,7 @@ onMounted(() => {
               <NSpace>
                 <NButton type="primary" size="small" :loading="saving" @click="onSaveForbidden(index)">保存</NButton>
                 <NButton type="default" size="small" @click="addConfig('forbidden')">
-                  <template #icon><NIcon><AddCircleOutline /></NIcon></template>
+                  <template #icon><NIcon aria-hidden="true"><AddCircleOutline /></NIcon></template>
                   新增
                 </NButton>
                 <NPopconfirm
@@ -1565,7 +1565,7 @@ onMounted(() => {
                 >
                   <template #trigger>
                     <NButton type="error" size="small">
-                      <template #icon><NIcon><RemoveCircleOutline /></NIcon></template>
+                      <template #icon><NIcon aria-hidden="true"><RemoveCircleOutline /></NIcon></template>
                       删除
                     </NButton>
                   </template>
@@ -1594,10 +1594,10 @@ onMounted(() => {
                       <NSpace v-if="item.photo">
                         <NImage :src="getImageUrl(item.photo)" width="40" height="40" />
                         <NButton text @click="openImagePreview(getImageUrl(item.photo))">
-                          <NIcon><EyeOutline /></NIcon>
+                          <NIcon aria-hidden="true"><EyeOutline /></NIcon>
                         </NButton>
                         <NButton text type="error" @click="deleteImage(index, 'custom')">
-                          <NIcon><TrashOutline /></NIcon>
+                          <NIcon aria-hidden="true"><TrashOutline /></NIcon>
                         </NButton>
                       </NSpace>
                       <NButton v-else type="primary" size="small">上传图标</NButton>
@@ -1671,7 +1671,7 @@ onMounted(() => {
               <NSpace>
                 <NButton type="primary" size="small" :loading="saving" @click="onSaveCustomList(index)">保存</NButton>
                 <NButton type="default" size="small" @click="addConfig('custom')">
-                  <template #icon><NIcon><AddCircleOutline /></NIcon></template>
+                  <template #icon><NIcon aria-hidden="true"><AddCircleOutline /></NIcon></template>
                   新增
                 </NButton>
                 <NPopconfirm
@@ -1680,7 +1680,7 @@ onMounted(() => {
                 >
                   <template #trigger>
                     <NButton type="error" size="small">
-                      <template #icon><NIcon><RemoveCircleOutline /></NIcon></template>
+                      <template #icon><NIcon aria-hidden="true"><RemoveCircleOutline /></NIcon></template>
                       删除
                     </NButton>
                   </template>
@@ -1693,7 +1693,7 @@ onMounted(() => {
               <NText depth="3">暂无配置，点击下方按钮添加</NText>
               <div style="margin-top: 12px">
                 <NButton type="primary" @click="addConfig('custom')">
-                  <template #icon><NIcon><AddCircleOutline /></NIcon></template>
+                  <template #icon><NIcon aria-hidden="true"><AddCircleOutline /></NIcon></template>
                   添加配置
                 </NButton>
               </div>
@@ -1718,10 +1718,10 @@ onMounted(() => {
                       <NSpace v-if="item.photo">
                         <NImage :src="getImageUrl(item.photo)" width="40" height="40" />
                         <NButton text @click="openImagePreview(getImageUrl(item.photo))">
-                          <NIcon><EyeOutline /></NIcon>
+                          <NIcon aria-hidden="true"><EyeOutline /></NIcon>
                         </NButton>
                         <NButton text type="error" @click="deleteImage(index, 'leftCorner')">
-                          <NIcon><TrashOutline /></NIcon>
+                          <NIcon aria-hidden="true"><TrashOutline /></NIcon>
                         </NButton>
                       </NSpace>
                       <NButton v-else type="primary" size="small">上传图标</NButton>
@@ -1808,7 +1808,7 @@ onMounted(() => {
               <NSpace>
                 <NButton type="primary" size="small" :loading="saving" @click="onSaveLeftCorner(index)">保存</NButton>
                 <NButton type="default" size="small" @click="addConfig('leftCorner')">
-                  <template #icon><NIcon><AddCircleOutline /></NIcon></template>
+                  <template #icon><NIcon aria-hidden="true"><AddCircleOutline /></NIcon></template>
                   新增
                 </NButton>
                 <NPopconfirm
@@ -1817,7 +1817,7 @@ onMounted(() => {
                 >
                   <template #trigger>
                     <NButton type="error" size="small">
-                      <template #icon><NIcon><RemoveCircleOutline /></NIcon></template>
+                      <template #icon><NIcon aria-hidden="true"><RemoveCircleOutline /></NIcon></template>
                       删除
                     </NButton>
                   </template>
@@ -1830,7 +1830,7 @@ onMounted(() => {
               <NText depth="3">暂无配置，点击下方按钮添加</NText>
               <div style="margin-top: 12px">
                 <NButton type="primary" @click="addConfig('leftCorner')">
-                  <template #icon><NIcon><AddCircleOutline /></NIcon></template>
+                  <template #icon><NIcon aria-hidden="true"><AddCircleOutline /></NIcon></template>
                   添加配置
                 </NButton>
               </div>

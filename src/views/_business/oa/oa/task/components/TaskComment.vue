@@ -231,7 +231,7 @@ onMounted(() => {
                 <NSpace>
                   <NButton text @click="handleLike(comment)">
                     <template #icon>
-                      <NIcon>
+                      <NIcon aria-hidden="true">
                         <HeartOutline v-if="false" />
                         <HeartOutline v-else />
                       </NIcon>
@@ -239,7 +239,7 @@ onMounted(() => {
                     {{ comment.likeNum || 0 }}
                   </NButton>
                   <NButton text @click="handleReply(comment)">
-                    <template #icon><Icon icon="ion:-chatbubble-ellipses-outline" /></template>
+                    <template #icon><Icon icon="ion:-chatbubble-ellipses-outline" aria-hidden="true" /></template>
                     回复
                   </NButton>
                 </NSpace>

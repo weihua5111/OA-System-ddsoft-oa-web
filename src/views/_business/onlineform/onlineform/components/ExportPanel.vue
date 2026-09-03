@@ -209,7 +209,7 @@
         <n-space justify="space-between">
           <n-button @click="handlePreview">
             <template #icon>
-              <n-icon><eye /></n-icon>
+              <n-icon aria-hidden="true"><eye /></n-icon>
             </template>
             预览
           </n-button>
@@ -218,7 +218,7 @@
             <n-button @click="handleCancel">取消</n-button>
             <n-button type="primary" :loading="exporting" @click="handleExport">
               <template #icon>
-                <n-icon><download /></n-icon>
+                <n-icon aria-hidden="true"><download /></n-icon>
               </template>
               导出
             </n-button>

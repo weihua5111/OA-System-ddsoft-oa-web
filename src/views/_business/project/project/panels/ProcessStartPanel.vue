@@ -409,12 +409,12 @@ onMounted(() => {
                 @keyup.enter="handleSearch"
               >
                 <template #prefix>
-                  <NIcon :component="SearchOutline" />
+                  <NIcon :component="SearchOutline" aria-hidden="true" />
                 </template>
               </NInput>
               <NButton quaternary circle @click="handleRefresh">
                 <template #icon>
-                  <NIcon :component="RefreshOutline" />
+                  <NIcon :component="RefreshOutline" aria-hidden="true" />
                 </template>
               </NButton>
             </div>

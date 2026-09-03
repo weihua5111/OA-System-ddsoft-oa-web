@@ -259,7 +259,7 @@ onMounted(() => {
     <div class="stats-cards">
       <NCard size="small" class="stat-card">
         <div class="stat-content">
-          <NIcon :component="TimeOutline" :size="24" class="stat-icon total" />
+          <NIcon :component="TimeOutline" :size="24" class="stat-icon total" aria-hidden="true" />
           <div class="stat-info">
             <div class="stat-value">{{ stats.total }}</div>
             <div class="stat-label">总申请</div>
@@ -268,7 +268,7 @@ onMounted(() => {
       </NCard>
       <NCard size="small" class="stat-card">
         <div class="stat-content">
-          <NIcon :component="CheckmarkCircleOutline" :size="24" class="stat-icon passed" />
+          <NIcon :component="CheckmarkCircleOutline" :size="24" class="stat-icon passed" aria-hidden="true" />
           <div class="stat-info">
             <div class="stat-value">{{ stats.passed }}</div>
             <div class="stat-label">已通过</div>
@@ -277,7 +277,7 @@ onMounted(() => {
       </NCard>
       <NCard size="small" class="stat-card">
         <div class="stat-content">
-          <NIcon :component="AlertCircleOutline" :size="24" class="stat-icon pending" />
+          <NIcon :component="AlertCircleOutline" :size="24" class="stat-icon pending" aria-hidden="true" />
           <div class="stat-info">
             <div class="stat-value">{{ stats.pending }}</div>
             <div class="stat-label">待审批</div>

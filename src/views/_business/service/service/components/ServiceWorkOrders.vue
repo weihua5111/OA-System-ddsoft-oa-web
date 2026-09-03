@@ -270,7 +270,7 @@ onMounted(() => {
       </NSpace>
       <NButton type="primary" @click="openCreateDrawer">
         <template #icon>
-          <n-icon><i class="i-material-symbols-add" /></n-icon>
+          <n-icon aria-hidden="true"><i class="i-material-symbols-add" /></n-icon>
         </template>
         新建工单
       </NButton>

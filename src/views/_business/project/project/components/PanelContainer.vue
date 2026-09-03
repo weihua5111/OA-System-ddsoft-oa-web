@@ -60,17 +60,17 @@ const bodyStyleStr = computed(() => {
           @click="emit('close')"
         >
           <template #icon>
-            <NIcon :component="CloseOutline" />
+            <NIcon :component="CloseOutline" aria-hidden="true" />
           </template>
         </NButton>
         <NButton quaternary circle size="tiny" @click="emit('collapse')">
           <template #icon>
-            <NIcon :component="collapsed ? ChevronDownOutline : ChevronUpOutline" />
+            <NIcon :component="collapsed ? ChevronDownOutline : ChevronUpOutline" aria-hidden="true" />
           </template>
         </NButton>
         <NButton quaternary circle size="tiny" @click="emit('refresh')">
           <template #icon>
-            <NIcon :component="RefreshOutline" :class="{ 'is-loading': loading }" />
+            <NIcon :component="RefreshOutline" :class="{ 'is-loading': loading }" aria-hidden="true" />
           </template>
         </NButton>
       </div>

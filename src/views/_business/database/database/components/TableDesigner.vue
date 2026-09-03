@@ -537,7 +537,7 @@ watch(() => props.visible, (v) => {
           <NSpace vertical>
             <NSpace>
               <NButton type="primary" size="small" @click="addColumn">
-                <template #icon><n-icon><i class="i-material-symbols-add" /></n-icon></template>
+                <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-add" /></n-icon></template>
                 添加字段
               </NButton>
               <NTag :bordered="false" type="info">共 {{ columnList.length }} 个字段</NTag>
@@ -557,7 +557,7 @@ watch(() => props.visible, (v) => {
           <NSpace vertical>
             <NSpace>
               <NButton type="primary" size="small" @click="addIndex">
-                <template #icon><n-icon><i class="i-material-symbols-add" /></n-icon></template>
+                <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-add" /></n-icon></template>
                 添加索引
               </NButton>
               <NTag :bordered="false" type="info">共 {{ indexList.length }} 个索引</NTag>
@@ -576,7 +576,7 @@ watch(() => props.visible, (v) => {
           <NSpace vertical>
             <NSpace>
               <NButton type="primary" size="small" @click="addForeignKey">
-                <template #icon><n-icon><i class="i-material-symbols-add" /></n-icon></template>
+                <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-add" /></n-icon></template>
                 添加外键
               </NButton>
               <NTag :bordered="false" type="info">共 {{ foreignKeyList.length }} 个外键</NTag>

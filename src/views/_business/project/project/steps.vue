@@ -68,7 +68,7 @@ function handleSubmit() {
           @click="prev"
         >
           <template #icon>
-            <NIcon :component="ChevronBackOutline" />
+            <NIcon :component="ChevronBackOutline" aria-hidden="true" />
           </template>
           上一步
         </NButton>
@@ -80,7 +80,7 @@ function handleSubmit() {
         >
           下一步
           <template #icon>
-            <NIcon :component="ChevronForwardOutline" />
+            <NIcon :component="ChevronForwardOutline" aria-hidden="true" />
           </template>
         </NButton>
         
@@ -90,7 +90,7 @@ function handleSubmit() {
           @click="handleSubmit"
         >
           <template #icon>
-            <NIcon :component="CheckmarkOutline" />
+            <NIcon :component="CheckmarkOutline" aria-hidden="true" />
           </template>
           完成
         </NButton>

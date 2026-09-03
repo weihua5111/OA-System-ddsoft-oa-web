@@ -85,7 +85,7 @@ onMounted(() => {
       <NSpace>
         <NButton @click="handleBack">
           <template #icon>
-            <Icon icon="material-symbols:arrow-back" />
+            <Icon icon="material-symbols:arrow-back" aria-hidden="true" />
           </template>
           返回
         </NButton>
@@ -96,13 +96,13 @@ onMounted(() => {
         <NTabs v-model:value="previewMode" type="segment">
           <NTabPane name="pc" tab="PC端预览">
             <template #tab>
-              <Icon icon="material-symbols:desktop-windows" />
+              <Icon icon="material-symbols:desktop-windows" aria-hidden="true" />
               PC端
             </template>
           </NTabPane>
           <NTabPane name="phone" tab="手机端预览">
             <template #tab>
-              <Icon icon="material-symbols:phone-android" />
+              <Icon icon="material-symbols:phone-android" aria-hidden="true" />
               手机端
             </template>
           </NTabPane>
@@ -125,15 +125,15 @@ onMounted(() => {
           </div>
           <div class="questionnaire-info">
             <span class="info-item">
-              <Icon icon="material-symbols:schedule" />
+              <Icon icon="material-symbols:schedule" aria-hidden="true" />
               {{ formatTime(questionnaire.endTime) }}
             </span>
             <span class="info-item">
-              <Icon icon="material-symbols:people" />
+              <Icon icon="material-symbols:people" aria-hidden="true" />
               {{ questionnaire.submittedCount || 0 }} 人已填写
             </span>
             <span v-if="questionnaire.anonymous" class="info-item anonymous">
-              <Icon icon="material-symbols:visibility-off" />
+              <Icon icon="material-symbols:visibility-off" aria-hidden="true" />
               匿名参与
             </span>
           </div>

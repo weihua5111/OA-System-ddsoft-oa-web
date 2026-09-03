@@ -250,7 +250,7 @@ onMounted(() => {
               <NIcon 
                 :size="item.rank === 1 ? 24 : 20" 
                 :color="getRankIcon(item.rank)?.color"
-              >
+               aria-hidden="true">
                 <component :is="getRankIcon(item.rank)?.icon" />
               </NIcon>
             </template>
@@ -275,7 +275,7 @@ onMounted(() => {
               <span class="user-name">{{ item.userName || '未知用户' }}</span>
               <!-- 趋势 -->
               <span v-if="item.trend" :class="['user-trend', getTrendClass(item.trend)]">
-                <NIcon :size="14">
+                <NIcon :size="14" aria-hidden="true">
                   <component :is="getTrendIcon(item.trend)" />
                 </NIcon>
               </span>

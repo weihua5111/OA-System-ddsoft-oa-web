@@ -137,7 +137,7 @@ watch(() => props.visible, (val) => {
       <n-space>
         <n-button size="small" @click="handleDownload">
           <template #icon>
-            <n-icon><i class="i-ant-design-download-outlined" /></n-icon>
+            <n-icon aria-hidden="true"><i class="i-ant-design-download-outlined" /></n-icon>
           </template>
           下载
         </n-button>

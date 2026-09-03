@@ -202,8 +202,8 @@ onBeforeUnmount(() => {
         @mouseleave="handleMouseLeave"
       >
         <div class="style1-header">
-          <NIcon :component="QrCodeOutline" class="header-icon" @click="viewQrCode" />
-          <NIcon v-if="showEdit" :component="EditOutline" class="header-icon edit-icon" @click="editUser" />
+          <NIcon :component="QrCodeOutline" class="header-icon" @click="viewQrCode" aria-hidden="true" />
+          <NIcon v-if="showEdit" :component="EditOutline" class="header-icon edit-icon" @click="editUser" aria-hidden="true" />
         </div>
         <div class="style1-content">
           <div class="style1-left">
@@ -249,9 +249,9 @@ onBeforeUnmount(() => {
         @mouseleave="handleMouseLeave"
       >
         <div class="style2-header">
-          <NIcon :component="QrCodeOutline" class="header-icon" @click="viewQrCode" />
+          <NIcon :component="QrCodeOutline" class="header-icon" @click="viewQrCode" aria-hidden="true" />
           <span class="edit-wrapper">
-            <NIcon v-if="showEdit" :component="EditOutline" class="header-icon edit-icon" @click="editUser" />
+            <NIcon v-if="showEdit" :component="EditOutline" class="header-icon edit-icon" @click="editUser" aria-hidden="true" />
           </span>
         </div>
         <div class="style2-content">
@@ -326,8 +326,8 @@ onBeforeUnmount(() => {
         @mouseleave="handleMouseLeave"
       >
         <div class="style3-header">
-          <NIcon :component="QrCodeOutline" class="header-icon" @click="viewQrCode" />
-          <NIcon v-if="showEdit" :component="EditOutline" class="header-icon edit-icon" @click="editUser" />
+          <NIcon :component="QrCodeOutline" class="header-icon" @click="viewQrCode" aria-hidden="true" />
+          <NIcon v-if="showEdit" :component="EditOutline" class="header-icon edit-icon" @click="editUser" aria-hidden="true" />
         </div>
         <div class="style3-content">
           <div class="style3-left">

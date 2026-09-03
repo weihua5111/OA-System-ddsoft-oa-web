@@ -338,7 +338,7 @@ defineExpose({
           <template #trigger>
             <NButton size="small" quaternary @click="downloadFile">
               <template #icon>
-                <Icon icon="material-symbols:download" />
+                <Icon icon="material-symbols:download" aria-hidden="true" />
               </template>
             </NButton>
           </template>
@@ -349,7 +349,7 @@ defineExpose({
           <template #trigger>
             <NButton size="small" quaternary @click="refreshEditor">
               <template #icon>
-                <Icon icon="material-symbols:refresh" />
+                <Icon icon="material-symbols:refresh" aria-hidden="true" />
               </template>
             </NButton>
           </template>
@@ -360,7 +360,7 @@ defineExpose({
           <template #trigger>
             <NButton size="small" quaternary @click="openFullscreen">
               <template #icon>
-                <Icon icon="material-symbols:fullscreen" />
+                <Icon icon="material-symbols:fullscreen" aria-hidden="true" />
               </template>
             </NButton>
           </template>
@@ -401,7 +401,7 @@ defineExpose({
       <template #header-extra>
         <NButton size="small" quaternary @click="closeFullscreen">
           <template #icon>
-            <Icon icon="material-symbols:close" />
+            <Icon icon="material-symbols:close" aria-hidden="true" />
           </template>
         </NButton>
       </template>

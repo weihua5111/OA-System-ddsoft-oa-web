@@ -19,7 +19,7 @@
               class="mb-10"
             >
               <template #prefix>
-                <NIcon><SearchOutline /></NIcon>
+                <NIcon aria-hidden="true"><SearchOutline /></NIcon>
               </template>
             </NInput>
             <NSpin :show="categoryLoading">
@@ -46,7 +46,7 @@
                 @update:value="handleFlowSearch"
               >
                 <template #prefix>
-                  <NIcon><SearchOutline /></NIcon>
+                  <NIcon aria-hidden="true"><SearchOutline /></NIcon>
                 </template>
               </NInput>
             </div>

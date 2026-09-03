@@ -283,7 +283,7 @@ const btnColumns: DataTableColumns<Api.System.Menu> = [
         <NButton circle type="primary" size="small" onClick={() => addBtnMenu()}>
           {{
             icon: () => (
-              <NIcon>
+              <NIcon aria-hidden="true">
                 <SvgIcon icon="ic-round-plus" />
               </NIcon>
             )
@@ -473,7 +473,7 @@ const renderIframeQuery = (queryParam: string) => {
                 @click="handleAddMenu(currentMenu.menuId!)"
               >
                 <template #icon>
-                  <n-icon><i class="i-material-symbols-add-rounded" /></n-icon>
+                  <n-icon aria-hidden="true"><i class="i-material-symbols-add-rounded" /></n-icon>
                 </template>
                 {{ $t('page.system.menu.addChildMenu') }}
               </NButton>
@@ -486,13 +486,13 @@ const renderIframeQuery = (queryParam: string) => {
                 @click="handleOpenCopyMenu"
               >
                 <template #icon>
-                  <n-icon><i class="i-material-symbols-content-copy" /></n-icon>
+                  <n-icon aria-hidden="true"><i class="i-material-symbols-content-copy" /></n-icon>
                 </template>
                 {{ $t('page.system.menu.copyMenu') }}
               </NButton>
               <NButton v-if="hasAuth('system:menu:edit')" size="small" ghost type="primary" @click="handleUpdateMenu">
                 <template #icon>
-                  <n-icon><i class="i-material-symbols-drive-file-rename-outline-outline" /></n-icon>
+                  <n-icon aria-hidden="true"><i class="i-material-symbols-drive-file-rename-outline-outline" /></n-icon>
                 </template>
                 {{ $t('common.edit') }}
               </NButton>
@@ -506,7 +506,7 @@ const renderIframeQuery = (queryParam: string) => {
                     :disabled="btnData.length > 0 || btnLoading"
                   >
                     <template #icon>
-                      <n-icon><i class="i-material-symbols-delete-outline" /></n-icon>
+                      <n-icon aria-hidden="true"><i class="i-material-symbols-delete-outline" /></n-icon>
                     </template>
                     {{ $t('common.delete') }}
                   </NButton>

@@ -296,7 +296,7 @@ function canPreview(attachment: AttachmentRecord): boolean {
       >
         <NButton type="primary" :loading="uploading">
           <template #icon>
-            <NIcon><CloudUploadOutlined /></NIcon>
+            <NIcon aria-hidden="true"><CloudUploadOutlined /></NIcon>
           </template>
           上传附件
         </NButton>
@@ -308,7 +308,7 @@ function canPreview(attachment: AttachmentRecord): boolean {
       <div v-for="attachment in attachments" :key="attachment.id" class="attachment-item">
         <!-- 文件图标 -->
         <div class="attachment-icon">
-          <NIcon :size="32" :component="getFileIconComponent(attachment.fileName)" />
+          <NIcon :size="32" :component="getFileIconComponent(attachment.fileName)" aria-hidden="true" />
         </div>
 
         <!-- 文件信息 -->
@@ -328,13 +328,13 @@ function canPreview(attachment: AttachmentRecord): boolean {
         <!-- 操作按钮 -->
         <div class="attachment-actions">
           <NButton v-if="canPreview(attachment)" text size="small" @click="handlePreview(attachment)">
-            <NIcon><EyeOutlined /></NIcon>
+            <NIcon aria-hidden="true"><EyeOutlined /></NIcon>
           </NButton>
           <NButton text size="small" @click="handleDownload(attachment)">
-            <NIcon><DownloadOutlined /></NIcon>
+            <NIcon aria-hidden="true"><DownloadOutlined /></NIcon>
           </NButton>
           <NButton v-if="!readonly && deletable" text size="small" type="error" @click="handleDelete(attachment)">
-            <NIcon><DeleteOutlined /></NIcon>
+            <NIcon aria-hidden="true"><DeleteOutlined /></NIcon>
           </NButton>
         </div>
       </div>

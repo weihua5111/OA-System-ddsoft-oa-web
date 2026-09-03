@@ -7,7 +7,7 @@
   >
     <NButton size="tiny" quaternary style="margin-left: 4px">
       <template #icon>
-        <NIcon><FilterOutlined /></NIcon>
+        <NIcon aria-hidden="true"><FilterOutlined /></NIcon>
       </template>
     </NButton>
   </NDropdown>

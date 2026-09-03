@@ -25,7 +25,7 @@
                 <template #trigger>
                   <n-button size="small" type="warning" ghost>
                     <template #icon>
-                      <n-icon><NIcon><RefreshOutline /></NIcon></n-icon>
+                      <n-icon aria-hidden="true"><NIcon aria-hidden="true"><RefreshOutline /></NIcon></n-icon>
                     </template>
                     回滚
                   </n-button>
@@ -51,21 +51,21 @@
           </div>
 
           <div class="version-summary">
-            <n-icon size="14" color="#666"><NIcon><DocumentTextOutline /></NIcon></n-icon>
+            <n-icon size="14" color="#666" aria-hidden="true"><NIcon aria-hidden="true"><DocumentTextOutline /></NIcon></n-icon>
             <span>{{ version.changeContent || '无修改摘要' }}</span>
           </div>
 
           <div class="version-stats">
             <span class="stat-item">
-              <n-icon size="12"><NIcon><EyeOutline /></NIcon></n-icon>
+              <n-icon size="12" aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></n-icon>
               {{ version.viewDiff > 0 ? '+' : '' }}{{ version.viewDiff }}
             </span>
             <span class="stat-item">
-              <n-icon size="12"><NIcon><AddOutline /></NIcon></n-icon>
+              <n-icon size="12" aria-hidden="true"><NIcon aria-hidden="true"><AddOutline /></NIcon></n-icon>
               {{ version.additions }} 字
             </span>
             <span class="stat-item">
-              <n-icon size="12"><NIcon><RemoveOutline /></NIcon></n-icon>
+              <n-icon size="12" aria-hidden="true"><NIcon aria-hidden="true"><RemoveOutline /></NIcon></n-icon>
               {{ version.deletions }} 字
             </span>
           </div>

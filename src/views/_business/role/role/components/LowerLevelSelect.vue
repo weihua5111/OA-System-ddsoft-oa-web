@@ -127,7 +127,7 @@ function handlePageSizeChange(pageSize: number) {
         <template #trigger>
           <NButton type="primary" @click="handleSearch">
             <template #icon>
-              <n-icon><search-outline /></n-icon>
+              <n-icon aria-hidden="true"><search-outline /></n-icon>
             </template>
             搜索
           </NButton>

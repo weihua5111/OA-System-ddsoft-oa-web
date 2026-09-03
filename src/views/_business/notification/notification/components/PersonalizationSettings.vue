@@ -201,7 +201,7 @@ function getModuleIcon(code: string): string {
       <div class="settings-container">
         <!-- 说明文字 -->
         <div class="settings-tip">
-          <NIcon size="16" color="var(--primary-color)">
+          <NIcon size="16" color="var(--primary-color)" aria-hidden="true">
             <SvgIcon local-icon="info" />
           </NIcon>
           <span>{{ $t('page.notification.settingsTip') }}</span>

@@ -588,7 +588,7 @@ onBeforeUnmount(() => {
           <n-card class="stat-card" hoverable>
             <div class="stat-card-content">
               <div class="stat-icon" :style="{ background: item.color }">
-                <n-icon :component="item.icon" :size="20" />
+                <n-icon :component="item.icon" :size="20" aria-hidden="true" />
               </div>
               <div class="stat-info">
                 <div class="stat-value" :style="{ color: item.color }">
@@ -618,7 +618,7 @@ onBeforeUnmount(() => {
               <n-button text type="primary" size="small" @click="handleViewMore">
                 查看更多
                 <template #icon>
-                  <n-icon :component="ChevronForwardOutline" />
+                  <n-icon :component="ChevronForwardOutline" aria-hidden="true" />
                 </template>
               </n-button>
             </template>
@@ -654,7 +654,7 @@ onBeforeUnmount(() => {
               </n-tabs>
             </template>
             <template #header-extra>
-              <n-icon :component="EllipsisHorizontalOutline" :size="20" style="cursor: pointer; color: #ccc" />
+              <n-icon :component="EllipsisHorizontalOutline" :size="20" style="cursor: pointer; color: #ccc" aria-hidden="true" />
             </template>
             
             <!-- 收付款提醒 -->
@@ -662,7 +662,7 @@ onBeforeUnmount(() => {
               <n-alert v-if="homeStat.jiangdaoqi > 0" type="warning" :show-icon="false">
                 <template #header>
                   <div class="alert-title">
-                    <n-icon :component="WarningOutline" color="#fa8c16" />
+                    <n-icon :component="WarningOutline" color="#fa8c16" aria-hidden="true" />
                     <span>{{ homeStat.jiangdaoqi }} 份合同即将到期</span>
                   </div>
                 </template>
@@ -672,7 +672,7 @@ onBeforeUnmount(() => {
               <n-alert v-if="homeStat.fengxian > 0" type="error" :show-icon="false" style="margin-top: 8px;">
                 <template #header>
                   <div class="alert-title">
-                    <n-icon :component="AlertCircleOutline" color="#f5222d" />
+                    <n-icon :component="AlertCircleOutline" color="#f5222d" aria-hidden="true" />
                     <span>{{ homeStat.fengxian }} 份合同存在风险</span>
                   </div>
                 </template>
@@ -698,25 +698,25 @@ onBeforeUnmount(() => {
             <n-grid :cols="2" :x-gap="8" :y-gap="8">
               <n-gi>
                 <div class="category-item" @click="() => {}">
-                  <n-icon :component="DocumentTextOutline" :size="18" color="#1890FF" />
+                  <n-icon :component="DocumentTextOutline" :size="18" color="#1890FF" aria-hidden="true" />
                   <span>收入合同</span>
                 </div>
               </n-gi>
               <n-gi>
                 <div class="category-item" @click="() => {}">
-                  <n-icon :component="DocumentTextOutline" :size="18" color="#52C41A" />
+                  <n-icon :component="DocumentTextOutline" :size="18" color="#52C41A" aria-hidden="true" />
                   <span>支出合同</span>
                 </div>
               </n-gi>
               <n-gi>
                 <div class="category-item" @click="() => {}">
-                  <n-icon :component="DocumentTextOutline" :size="18" color="#722ED1" />
+                  <n-icon :component="DocumentTextOutline" :size="18" color="#722ED1" aria-hidden="true" />
                   <span>劳动合同</span>
                 </div>
               </n-gi>
               <n-gi>
                 <div class="category-item" @click="() => {}">
-                  <n-icon :component="DocumentTextOutline" :size="18" color="#FA8C16" />
+                  <n-icon :component="DocumentTextOutline" :size="18" color="#FA8C16" aria-hidden="true" />
                   <span>采购合同</span>
                 </div>
               </n-gi>

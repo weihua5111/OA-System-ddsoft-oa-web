@@ -419,13 +419,13 @@ defineExpose({
                 style="width: 270px; margin-left: 5px"
               >
                 <template #prefix>
-                  <NIcon :component="PlayCircleOutline" />
+                  <NIcon :component="PlayCircleOutline" aria-hidden="true" />
                 </template>
                 <template #suffix>
                   <NIcon
                     :component="AddCircleOutline"
                     style="cursor: pointer"
-                    @click="changeFlowModel"
+                    @click="changeFlowModel" aria-hidden="true"
                   />
                 </template>
               </NInput>
@@ -520,7 +520,7 @@ defineExpose({
               style="margin-bottom: 8px;"
             >
               <template #icon>
-                <NIcon :component="AddCircleOutline" />
+                <NIcon :component="AddCircleOutline" aria-hidden="true" />
               </template>
               添加条件
             </NButton>
@@ -596,7 +596,7 @@ defineExpose({
                 @click="deleteCondition(index)"
               >
                 <template #icon>
-                  <NIcon :component="RemoveCircleOutline" />
+                  <NIcon :component="RemoveCircleOutline" aria-hidden="true" />
                 </template>
               </NButton>
             </div>

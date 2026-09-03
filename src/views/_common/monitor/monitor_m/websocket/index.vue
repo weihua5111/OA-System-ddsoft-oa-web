@@ -800,13 +800,13 @@ onUnmounted(() => {
                 <NSpace>
                   <NButton @click="handleRefresh" :loading="loading" size="small">
                     <template #icon>
-                      <NIcon><RefreshOutline /></NIcon>
+                      <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
                     </template>
                     刷新
                   </NButton>
                   <NButton type="error" @click="handleCleanup" :loading="cleanupLoading" size="small">
                     <template #icon>
-                      <NIcon><TrashOutline /></NIcon>
+                      <NIcon aria-hidden="true"><TrashOutline /></NIcon>
                     </template>
                     清理连接
                   </NButton>
@@ -827,7 +827,7 @@ onUnmounted(() => {
                   </span>
                 </template>
                 <template #prefix>
-                  <NIcon><ChatbubblesOutline /></NIcon>
+                  <NIcon aria-hidden="true"><ChatbubblesOutline /></NIcon>
                 </template>
                 <template #suffix>
                   <NTag :type="imChatWarning ? 'error' : 'success'" size="small" class="ml-2">
@@ -846,7 +846,7 @@ onUnmounted(() => {
                   </span>
                 </template>
                 <template #prefix>
-                  <Icon icon="ion:-notifications-outline" />
+                  <Icon icon="ion:-notifications-outline" aria-hidden="true" />
                 </template>
                 <template #suffix>
                   <NTag :type="notificationWarning ? 'error' : 'success'" size="small" class="ml-2">
@@ -865,7 +865,7 @@ onUnmounted(() => {
                   </span>
                 </template>
                 <template #prefix>
-                  <Icon icon="ion:-git-network-outline" />
+                  <Icon icon="ion:-git-network-outline" aria-hidden="true" />
                 </template>
                 <template #suffix>
                   <NTag :type="proxyWarning ? 'error' : 'success'" size="small" class="ml-2">
@@ -884,7 +884,7 @@ onUnmounted(() => {
                   </span>
                 </template>
                 <template #prefix>
-                  <NIcon><LinkOutline /></NIcon>
+                  <NIcon aria-hidden="true"><LinkOutline /></NIcon>
                 </template>
                 <template #suffix>
                   <NTag :type="connectionStatusType" size="small" class="ml-2">
@@ -916,7 +916,7 @@ onUnmounted(() => {
           <template #header-extra>
             <NButton size="small" @click="loadOnlineUsers" :loading="onlineLoading">
               <template #icon>
-                <NIcon><RefreshOutline /></NIcon>
+                <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
               </template>
               刷新
             </NButton>
@@ -944,19 +944,19 @@ onUnmounted(() => {
             <NSpace>
               <NButton @click="loadConfigList" :loading="configLoading" secondary>
                 <template #icon>
-                  <NIcon><RefreshOutline /></NIcon>
+                  <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
                 </template>
                 刷新
               </NButton>
               <NButton @click="handleRefreshCache" :loading="refreshing" secondary type="info">
                 <template #icon>
-                  <Icon icon="ion:-refresh-circle-outline" />
+                  <Icon icon="ion:-refresh-circle-outline" aria-hidden="true" />
                 </template>
                 刷新缓存
               </NButton>
               <NButton type="warning" secondary @click="handleResetAll" :loading="resetting">
                 <template #icon>
-                  <NIcon><RocketOutline /></NIcon>
+                  <NIcon aria-hidden="true"><RocketOutline /></NIcon>
                 </template>
                 重置全部
               </NButton>

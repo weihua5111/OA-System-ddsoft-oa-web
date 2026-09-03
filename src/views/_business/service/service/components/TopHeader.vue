@@ -222,7 +222,7 @@ function handleMineClick() {
                 @keyup.enter="handleSearch"
               >
                 <template #suffix>
-                  <NIcon class="search-icon">
+                  <NIcon class="search-icon" aria-hidden="true">
                     <icon-material-symbols-search />
                   </NIcon>
                 </template>
@@ -238,7 +238,7 @@ function handleMineClick() {
               >
                 <NText class="month-text">
                   {{ currentMonth }}
-                  <NIcon>
+                  <NIcon aria-hidden="true">
                     <icon-material-symbols-expand-more />
                   </NIcon>
                 </NText>

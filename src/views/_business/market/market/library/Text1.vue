@@ -27,7 +27,7 @@
           >
             <n-button :disabled="docFileListState">
               <template #icon>
-                <n-icon><Upload /></n-icon>
+                <n-icon aria-hidden="true"><Upload /></n-icon>
               </template>
               选择文件
             </n-button>
@@ -62,7 +62,7 @@
           >
             <n-button v-if="fileList.length < 1">
               <template #icon>
-                <n-icon><Plus /></n-icon>
+                <n-icon aria-hidden="true"><Plus /></n-icon>
               </template>
               上传封面
             </n-button>
@@ -120,7 +120,7 @@
                   @keyup.enter="confirmTag"
                 />
                 <n-button v-else size="small" text @click="showTagInput">
-                  <n-icon><Add /></n-icon>
+                  <n-icon aria-hidden="true"><Add /></n-icon>
                   新标签
                 </n-button>
               </div>

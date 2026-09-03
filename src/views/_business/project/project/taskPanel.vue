@@ -218,7 +218,7 @@ onMounted(() => {
               </template>
             </NTabPane>
           </NTabs>
-          <NIcon :component="EllipsisHorizontalOutline" class="more-icon" />
+          <NIcon :component="EllipsisHorizontalOutline" class="more-icon" aria-hidden="true" />
         </div>
       </template>
 
@@ -240,7 +240,7 @@ onMounted(() => {
         <NButton text type="primary" @click="viewMore">
           查看全部
           <template #icon>
-            <NIcon :component="ArrowForwardOutline" />
+            <NIcon :component="ArrowForwardOutline" aria-hidden="true" />
           </template>
         </NButton>
       </div>

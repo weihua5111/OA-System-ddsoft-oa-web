@@ -206,7 +206,7 @@ onMounted(async () => {
         <NBadge :value="String(totalBadge)" :overflow-count="99" :show="totalBadge > 0" type="warning">
           <NButton quaternary circle size="large">
             <template #icon>
-              <NIcon :size="18">
+              <NIcon :size="18" aria-hidden="true">
                 <SvgIcon :local-icon="messageIcon || 'bell'" />
               </NIcon>
             </template>

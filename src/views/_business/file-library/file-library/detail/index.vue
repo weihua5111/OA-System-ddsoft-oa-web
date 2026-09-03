@@ -355,7 +355,7 @@ onMounted(() => {
               @keyup.enter="handleSearch"
             >
               <template #prefix>
-                <NIcon><icon-material-symbols:search /></NIcon>
+                <NIcon aria-hidden="true"><icon-material-symbols:search /></NIcon>
               </template>
             </NInput>
             <NButton type="primary" @click="handleSearch">搜索</NButton>
@@ -413,7 +413,7 @@ onMounted(() => {
                   :alt="file.fileShowName"
                   @error="(e) => (e.target as HTMLImageElement).style.display = 'none'"
                 />
-                <NIcon size="48" class="file-icon">
+                <NIcon size="48" class="file-icon" aria-hidden="true">
                   <icon-material-symbols:unknown-document />
                 </NIcon>
               </div>
@@ -430,7 +430,7 @@ onMounted(() => {
             class="file-list-item"
             @click="handleFileClick(file)"
            role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <NIcon size="32" class="file-list-icon">
+            <NIcon size="32" class="file-list-icon" aria-hidden="true">
               <icon-material-symbols:unknown-document />
             </NIcon>
             <div class="file-list-info">
@@ -487,7 +487,7 @@ onMounted(() => {
                       :alt="file.fileShowName"
                       @error="(e) => (e.target as HTMLImageElement).style.display = 'none'"
                     />
-                    <NIcon size="48" class="file-icon">
+                    <NIcon size="48" class="file-icon" aria-hidden="true">
                       <icon-material-symbols:unknown-document />
                     </NIcon>
                   </div>
@@ -519,7 +519,7 @@ onMounted(() => {
                 class="file-list-item"
                 @click="handleFileClick(file)"
                role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                <NIcon size="32" class="file-list-icon">
+                <NIcon size="32" class="file-list-icon" aria-hidden="true">
                   <icon-material-symbols:unknown-document />
                 </NIcon>
                 <div class="file-list-info">

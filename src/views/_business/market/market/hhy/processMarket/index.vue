@@ -11,7 +11,7 @@
         />
         <n-button type="primary" @click="handleSearch">
           <!-- 修复：正确闭合图标插槽，避免按钮模板编译失败 -->
-          <template #icon><n-icon><SearchIcon /></n-icon></template>
+          <template #icon><n-icon aria-hidden="true"><SearchIcon /></n-icon></template>
           搜索
         </n-button>
       </n-input-group>
@@ -42,12 +42,12 @@
           <div class="process-meta">
             <span class="meta-item">
               <!-- 修复：使用已导入的 PascalCase 图标组件，避免模板解析异常 -->
-              <n-icon size="14"><NodesIcon /></n-icon>
+              <n-icon size="14" aria-hidden="true"><NodesIcon /></n-icon>
               {{ process.nodeCount }} 节点
             </span>
             <span class="meta-item">
               <!-- 修复：使用已导入的 PascalCase 图标组件，避免模板解析异常 -->
-              <n-icon size="14"><PeopleIcon /></n-icon>
+              <n-icon size="14" aria-hidden="true"><PeopleIcon /></n-icon>
               {{ process.usageCount }} 使用
             </span>
           </div>
@@ -57,7 +57,7 @@
             </n-button>
             <n-button size="small" @click.stop="handleFavorite(process)">
               <!-- 修复：正确闭合图标插槽并使用已导入图标组件 -->
-              <template #icon><n-icon><HeartIcon /></n-icon></template>
+              <template #icon><n-icon aria-hidden="true"><HeartIcon /></n-icon></template>
             </n-button>
           </div>
         </n-card>

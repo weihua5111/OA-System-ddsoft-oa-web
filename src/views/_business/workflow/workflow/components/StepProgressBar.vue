@@ -196,7 +196,7 @@ onMounted(() => {
     <NSpin :show="loading">
       <!-- 提示信息 -->
       <div class="success-tip">
-        <Icon icon="ant-design:check-circle-filled" class="success-icon" />
+        <Icon icon="ant-design:check-circle-filled" class="success-icon" aria-hidden="true" />
         <span>提交成功！流程已流转至下一步。</span>
       </div>
 
@@ -213,17 +213,17 @@ onMounted(() => {
             <Icon
               v-if="step.status === 2"
               icon="ant-design:check-circle-filled"
-              class="text-green-500"
+              class="text-green-500" aria-hidden="true"
             />
             <Icon
               v-else-if="step.status === 1"
               icon="ant-design:loading-3-quarters-outlined"
-              class="text-yellow-500 animate-spin"
+              class="text-yellow-500 animate-spin" aria-hidden="true"
             />
             <Icon
               v-else
               icon="ant-design:clock-circle-outlined"
-              class="text-gray-400"
+              class="text-gray-400" aria-hidden="true"
             />
           </template>
 
@@ -233,7 +233,7 @@ onMounted(() => {
                 {{ getStatusTag(step).text }}
               </NTag>
               <span v-if="step.assigneeName" class="ml-2 text-xs text-gray-500">
-                <Icon icon="material-symbols:person-outline" class="mr-1" />
+                <Icon icon="material-symbols:person-outline" class="mr-1" aria-hidden="true" />
                 {{ step.assigneeName }}
               </span>
               <span v-if="step.dealTime" class="ml-2 text-xs text-gray-400">
@@ -254,7 +254,7 @@ onMounted(() => {
       <NSpace justify="space-between">
         <NButton @click="handleRefresh">
           <template #icon>
-            <Icon icon="material-symbols:refresh" />
+            <Icon icon="material-symbols:refresh" aria-hidden="true" />
           </template>
           刷新
         </NButton>

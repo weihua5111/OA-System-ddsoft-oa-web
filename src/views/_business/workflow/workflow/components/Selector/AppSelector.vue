@@ -322,7 +322,7 @@ defineExpose({ show });
               style="display: flex; align-items: center; justify-content: space-between; padding: 8px; background: rgb(var(--container-bg-color)); margin-bottom: 8px; border-radius: 4px"
             >
               <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ app.appName }}</span>
-              <NIcon><CloseCircleOutline /></NIcon>
+              <NIcon aria-hidden="true"><CloseCircleOutline /></NIcon>
             </div>
             <NButton v-if="selectedApps.length > 0" text type="error" size="small" block style="margin-top: 12px" @click="handleClearAll">
               清空全部

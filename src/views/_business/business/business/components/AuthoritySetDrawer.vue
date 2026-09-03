@@ -219,7 +219,7 @@ watch(() => props.visible, (val) => {
     <NDrawerContent title="权限设置" :native-scrollbar="false" closable>
       <template #header>
         <div class="drawer-header">
-          <NIcon size="20" color="#667eea"><i class="i-ant-design-safety-outlined" /></NIcon>
+          <NIcon size="20" color="#667eea" aria-hidden="true"><i class="i-ant-design-safety-outlined" /></NIcon>
           <span>业务配置权限设置</span>
         </div>
       </template>
@@ -229,7 +229,7 @@ watch(() => props.visible, (val) => {
         <NCard size="small" class="auth-card">
           <template #header>
             <div class="auth-card-header">
-              <NIcon size="16" color="#18a058"><i class="i-ant-design-user-outlined" /></NIcon>
+              <NIcon size="16" color="#18a058" aria-hidden="true"><i class="i-ant-design-user-outlined" /></NIcon>
               <span>授权人员</span>
               <NTag type="success" size="small" round>{{ selectedUsers.length }}</NTag>
             </div>
@@ -256,7 +256,7 @@ watch(() => props.visible, (val) => {
                 清空
               </NButton>
               <NButton type="primary" size="small" @click="openUserSelector">
-                <template #icon><NIcon><i class="i-ant-design-plus-outlined" /></NIcon></template>
+                <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon></template>
                 添加人员
               </NButton>
             </NSpace>
@@ -269,7 +269,7 @@ watch(() => props.visible, (val) => {
         <NCard size="small" class="auth-card">
           <template #header>
             <div class="auth-card-header">
-              <NIcon size="16" color="#d46b08"><i class="i-ant-design-bank-outlined" /></NIcon>
+              <NIcon size="16" color="#d46b08" aria-hidden="true"><i class="i-ant-design-bank-outlined" /></NIcon>
               <span>授权部门</span>
               <NTag type="warning" size="small" round>{{ selectedDepts.length }}</NTag>
             </div>
@@ -296,7 +296,7 @@ watch(() => props.visible, (val) => {
                 清空
               </NButton>
               <NButton type="primary" size="small" @click="openDeptSelector">
-                <template #icon><NIcon><i class="i-ant-design-plus-outlined" /></NIcon></template>
+                <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon></template>
                 添加部门
               </NButton>
             </NSpace>
@@ -309,7 +309,7 @@ watch(() => props.visible, (val) => {
         <NCard size="small" class="auth-card">
           <template #header>
             <div class="auth-card-header">
-              <NIcon size="16" color="#722ed1"><i class="i-ant-design-safety-certificate-outlined" /></NIcon>
+              <NIcon size="16" color="#722ed1" aria-hidden="true"><i class="i-ant-design-safety-certificate-outlined" /></NIcon>
               <span>授权角色</span>
               <NTag type="error" size="small" round>{{ selectedRoles.length }}</NTag>
             </div>
@@ -336,7 +336,7 @@ watch(() => props.visible, (val) => {
                 清空
               </NButton>
               <NButton type="primary" size="small" @click="openRoleSelector">
-                <template #icon><NIcon><i class="i-ant-design-plus-outlined" /></NIcon></template>
+                <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon></template>
                 添加角色
               </NButton>
             </NSpace>
@@ -369,7 +369,7 @@ watch(() => props.visible, (val) => {
             :class="['selector-item', { selected: isUserSelected(user.id) }]"
             @click="handleUserClick(user.id)"
            role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <NIcon v-if="isUserSelected(user.id)" size="16" color="#18a058">
+            <NIcon v-if="isUserSelected(user.id)" size="16" color="#18a058" aria-hidden="true">
               <i class="i-ant-design-check-circle-filled" />
             </NIcon>
             <span v-else class="checkbox-placeholder"></span>
@@ -403,7 +403,7 @@ watch(() => props.visible, (val) => {
             :class="['selector-item', { selected: isDeptSelected(dept.id) }]"
             @click="handleDeptClick(dept.id)"
            role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <NIcon v-if="isDeptSelected(dept.id)" size="16" color="#18a058">
+            <NIcon v-if="isDeptSelected(dept.id)" size="16" color="#18a058" aria-hidden="true">
               <i class="i-ant-design-check-circle-filled" />
             </NIcon>
             <span v-else class="checkbox-placeholder"></span>
@@ -436,7 +436,7 @@ watch(() => props.visible, (val) => {
             :class="['selector-item', { selected: isRoleSelected(role.id) }]"
             @click="handleRoleClick(role.id)"
            role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <NIcon v-if="isRoleSelected(role.id)" size="16" color="#18a058">
+            <NIcon v-if="isRoleSelected(role.id)" size="16" color="#18a058" aria-hidden="true">
               <i class="i-ant-design-check-circle-filled" />
             </NIcon>
             <span v-else class="checkbox-placeholder"></span>

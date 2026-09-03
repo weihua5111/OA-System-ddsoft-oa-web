@@ -412,13 +412,13 @@ const formatMB = (value?: number) => {
         <NSpace>
           <NTag v-if="hasUnresolvedAlerts" type="warning" size="large">
             <template #icon>
-              <NIcon><AlertCircleOutline /></NIcon>
+              <NIcon aria-hidden="true"><AlertCircleOutline /></NIcon>
             </template>
             {{ unresolvedCount }} 个待处理告警
           </NTag>
           <NButton :loading="refreshing" @click="handleRefresh">
             <template #icon>
-              <NIcon><RefreshOutline /></NIcon>
+              <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
             </template>
             刷新
           </NButton>
@@ -518,13 +518,13 @@ const formatMB = (value?: number) => {
               <NSpace>
                 <NButton type="warning" @click="handleTriggerCleanup">
                   <template #icon>
-                    <NIcon><TrashOutline /></NIcon>
+                    <NIcon aria-hidden="true"><TrashOutline /></NIcon>
                   </template>
                   执行清理
                 </NButton>
                 <NButton type="error" @click="handleClearAllAlerts" :disabled="alertList.length === 0">
                   <template #icon>
-                    <NIcon><AlertCircleOutline /></NIcon>
+                    <NIcon aria-hidden="true"><AlertCircleOutline /></NIcon>
                   </template>
                   清除告警
                 </NButton>
@@ -547,7 +547,7 @@ const formatMB = (value?: number) => {
             </NButton>
             <NButton @click="loadAlerts">
               <template #icon>
-                <NIcon><RefreshOutline /></NIcon>
+                <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
               </template>
               刷新
             </NButton>
@@ -568,13 +568,13 @@ const formatMB = (value?: number) => {
           <NSpace class="mb-4">
             <NButton type="warning" @click="handleTriggerCleanup">
               <template #icon>
-                <NIcon><TrashOutline /></NIcon>
+                <NIcon aria-hidden="true"><TrashOutline /></NIcon>
               </template>
               执行清理
             </NButton>
             <NButton @click="loadCleanupHistory">
               <template #icon>
-                <NIcon><RefreshOutline /></NIcon>
+                <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
               </template>
               刷新
             </NButton>

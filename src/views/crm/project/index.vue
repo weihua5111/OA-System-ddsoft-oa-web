@@ -753,7 +753,7 @@ onMounted(() => {
               <p class="text-2xl font-bold text-gray-800 mt-1">{{ stats.total }}</p>
             </div>
             <div class="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center">
-              <n-icon size="20" color="#3b82f6">
+              <n-icon size="20" color="#3b82f6" aria-hidden="true">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="#3b82f6">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                 </svg>
@@ -769,7 +769,7 @@ onMounted(() => {
               <p class="text-2xl font-bold text-blue-600 mt-1">{{ stats.inProgress }}</p>
             </div>
             <div class="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center">
-              <n-icon size="20" color="#3b82f6">
+              <n-icon size="20" color="#3b82f6" aria-hidden="true">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="#3b82f6">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
                 </svg>
@@ -785,7 +785,7 @@ onMounted(() => {
               <p class="text-2xl font-bold text-green-600 mt-1">{{ stats.completed }}</p>
             </div>
             <div class="w-10 h-10 rounded-lg bg-green-100 flex items-center justify-center">
-              <n-icon size="20" color="#22c55e">
+              <n-icon size="20" color="#22c55e" aria-hidden="true">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="#22c55e">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
@@ -801,7 +801,7 @@ onMounted(() => {
               <p class="text-2xl font-bold text-orange-600 mt-1">{{ stats.atRisk }}</p>
             </div>
             <div class="w-10 h-10 rounded-lg bg-orange-100 flex items-center justify-center">
-              <n-icon size="20" color="#f59e0b">
+              <n-icon size="20" color="#f59e0b" aria-hidden="true">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="#f59e0b">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                 </svg>
@@ -822,7 +822,7 @@ onMounted(() => {
             @keyup.enter="handleSearch"
           >
             <template #prefix>
-              <n-icon :component="SearchOutlined" />
+              <n-icon :component="SearchOutlined" aria-hidden="true" />
             </template>
           </NInput>
           <NInput
@@ -844,7 +844,7 @@ onMounted(() => {
           <div class="flex-1"></div>
           <NButton type="primary" @click="handleAdd">
             <template #icon>
-              <n-icon :component="PlusOutlined" />
+              <n-icon :component="PlusOutlined" aria-hidden="true" />
             </template>
             新建项目
           </NButton>
@@ -992,7 +992,7 @@ onMounted(() => {
                     class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold"
                     :class="milestone.status === 'completed' ? 'bg-green-100 text-green-600' : milestone.status === 'in_progress' ? 'bg-blue-100 text-blue-600' : 'bg-gray-100 text-gray-400'"
                   >
-                    <n-icon v-if="milestone.status === 'completed'" :component="FlagOutlined" :size="14" />
+                    <n-icon v-if="milestone.status === 'completed'" :component="FlagOutlined" :size="14" aria-hidden="true" />
                     <span v-else>{{ index + 1 }}</span>
                   </div>
                   <div class="flex-1">

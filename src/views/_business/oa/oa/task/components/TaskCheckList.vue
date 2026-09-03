@@ -171,7 +171,7 @@ async function handleDelete(target: TaskTarget) {
       </div>
       <div v-if="!readonly" class="header-right">
         <NButton size="small" @click="openCreate">
-          <template #icon><NIcon><AddOutline /></NIcon></template>
+          <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
           添加
         </NButton>
       </div>
@@ -213,10 +213,10 @@ async function handleDelete(target: TaskTarget) {
           <div v-if="!readonly" class="item-actions">
             <NSpace>
               <NButton text size="tiny" @click="openEdit(target)">
-                <NIcon><CreateOutline /></NIcon>
+                <NIcon aria-hidden="true"><CreateOutline /></NIcon>
               </NButton>
               <NButton text size="tiny" type="error" @click="handleDelete(target)">
-                <NIcon><TrashOutline /></NIcon>
+                <NIcon aria-hidden="true"><TrashOutline /></NIcon>
               </NButton>
             </NSpace>
           </div>

@@ -448,7 +448,7 @@ const detailsRef = ref();
             text
             @click="handleToggleFav"
           >
-            <NIcon :name="searchForm.favorites === '1' ? 'star' : 'star-outline'" />
+            <NIcon :name="searchForm.favorites === '1' ? 'star' : 'star-outline'" aria-hidden="true" />
           </NButton>
         </NFormItem>
 
@@ -462,7 +462,7 @@ const detailsRef = ref();
           >
             <NButton type="primary">
               导出
-              <NIcon name="chevron-down" />
+              <NIcon name="chevron-down" aria-hidden="true" />
             </NButton>
           </NDropdown>
         </NFormItem>
@@ -526,11 +526,11 @@ const detailsRef = ref();
        role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <span v-if="!doneFlag">
           展开已完成
-          <NIcon name="chevron-down" />
+          <NIcon name="chevron-down" aria-hidden="true" />
         </span>
         <span v-else>
           收起已完成 ({{ taskMiniStore.doneCount }})
-          <NIcon name="chevron-up" />
+          <NIcon name="chevron-up" aria-hidden="true" />
         </span>
       </div>
 

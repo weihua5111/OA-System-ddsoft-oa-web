@@ -646,15 +646,15 @@ watch(() => props.visible, (val) => {
               <template #header-extra>
                 <NSpace :size="4">
                   <NButton size="tiny" @click="addGroupNode">
-                    <template #icon><NIcon><i class="i-ant-design-folder-add-outlined" /></NIcon></template>
+                    <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-folder-add-outlined" /></NIcon></template>
                     分组
                   </NButton>
                   <NButton size="tiny" @click="addFormNode">
-                    <template #icon><NIcon><i class="i-ant-design-file-add-outlined" /></NIcon></template>
+                    <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-file-add-outlined" /></NIcon></template>
                     表单
                   </NButton>
                   <NButton size="tiny" @click="addFieldNode">
-                    <template #icon><NIcon><i class="i-ant-design-plus-outlined" /></NIcon></template>
+                    <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon></template>
                     字段
                   </NButton>
                 </NSpace>
@@ -811,13 +811,13 @@ watch(() => props.visible, (val) => {
                 <div class="tree-preview">
                   <template v-for="group in formTreeData" :key="group.id">
                     <div class="preview-item group">
-                      <NIcon><i class="i-ant-design-folder-outlined" /></NIcon>
+                      <NIcon aria-hidden="true"><i class="i-ant-design-folder-outlined" /></NIcon>
                       {{ group.name }}
                       <NTag size="tiny" type="warning">分组</NTag>
                     </div>
                     <template v-for="form in group.children || []" :key="form.id">
                       <div class="preview-item form">
-                        <NIcon><i class="i-ant-design-file-outlined" /></NIcon>
+                        <NIcon aria-hidden="true"><i class="i-ant-design-file-outlined" /></NIcon>
                         {{ form.name }}
                         <NTag size="tiny" type="success">表单</NTag>
                       </div>
@@ -826,7 +826,7 @@ watch(() => props.visible, (val) => {
                         :key="field.id"
                         class="preview-item field"
                       >
-                        <NIcon><i class="i-ant-design-appstore-outlined" /></NIcon>
+                        <NIcon aria-hidden="true"><i class="i-ant-design-appstore-outlined" /></NIcon>
                         {{ field.name }}
                         <NTag size="tiny" type="info">字段</NTag>
                       </div>
@@ -844,7 +844,7 @@ watch(() => props.visible, (val) => {
         <NCard size="small">
           <template #header-extra>
             <NButton type="primary" size="small" @click="addRule">
-              <template #icon><NIcon><i class="i-ant-design-plus-outlined" /></NIcon></template>
+              <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon></template>
               添加规则
             </NButton>
           </template>
@@ -871,7 +871,7 @@ watch(() => props.visible, (val) => {
                     <NPopconfirm @positive-click="deleteRule(rule.id)">
                       <template #trigger>
                         <NButton size="tiny" type="error" text>
-                          <NIcon><i class="i-ant-design-delete-outlined" /></NIcon>
+                          <NIcon aria-hidden="true"><i class="i-ant-design-delete-outlined" /></NIcon>
                         </NButton>
                       </template>
                       <template #default><span>确认删除此规则？</span></template>
@@ -914,7 +914,7 @@ watch(() => props.visible, (val) => {
         <NCard size="small">
           <template #header-extra>
             <NButton type="primary" size="small" @click="addMapping">
-              <template #icon><NIcon><i class="i-ant-design-plus-outlined" /></NIcon></template>
+              <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon></template>
               添加映射
             </NButton>
           </template>
@@ -936,7 +936,7 @@ watch(() => props.visible, (val) => {
                   <NPopconfirm @positive-click="deleteMapping(mapping.id)">
                     <template #trigger>
                       <NButton size="tiny" type="error" text>
-                        <NIcon><i class="i-ant-design-delete-outlined" /></NIcon>
+                        <NIcon aria-hidden="true"><i class="i-ant-design-delete-outlined" /></NIcon>
                       </NButton>
                     </template>
                     <template #default><span>确认删除此映射？</span></template>
@@ -966,7 +966,7 @@ watch(() => props.visible, (val) => {
 
                 <NSpace vertical :size="8" style="width: 100%">
                   <NButton size="small" @click="addFieldMapping">
-                    <template #icon><NIcon><i class="i-ant-design-plus-outlined" /></NIcon></template>
+                    <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon></template>
                     添加字段映射
                   </NButton>
 

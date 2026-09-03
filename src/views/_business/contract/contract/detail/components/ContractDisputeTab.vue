@@ -868,7 +868,7 @@ function handleCloseDetail() {
           @click="openDisputeDrawer"
         >
           <template #icon>
-            <NIcon><AddOutline /></NIcon>
+            <NIcon aria-hidden="true"><AddOutline /></NIcon>
           </template>
           New Dispute Case
         </NButton>
@@ -882,7 +882,7 @@ function handleCloseDetail() {
         <NTabPane name="case-list" tab="Case List">
           <NEmpty v-if="disputeList.length === 0" description="No dispute cases yet" style="margin-top: 48px;">
             <template #icon>
-              <NIcon><DocumentTextOutline /></NIcon>
+              <NIcon aria-hidden="true"><DocumentTextOutline /></NIcon>
             </template>
             <template #extra>
               <NButton v-if="editable" type="primary" @click="openDisputeDrawer">
@@ -959,7 +959,7 @@ function handleCloseDetail() {
                 @click="handleAddEvidence(currentDispute!)"
               >
                 <template #icon>
-                  <NIcon><CloudUploadOutline /></NIcon>
+                  <NIcon aria-hidden="true"><CloudUploadOutline /></NIcon>
                 </template>
                 Upload Evidence
               </NButton>
@@ -1142,7 +1142,7 @@ function handleCloseDetail() {
           >
             <NUploadDragger>
               <div style="padding: 20px 0;">
-                <NIcon><CloudUploadOutline /></NIcon>
+                <NIcon aria-hidden="true"><CloudUploadOutline /></NIcon>
                 <NText>Click or drag file to this area to upload</NText>
               </div>
             </NUploadDragger>

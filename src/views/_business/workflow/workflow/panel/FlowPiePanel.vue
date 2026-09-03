@@ -261,7 +261,7 @@ defineExpose({
         <NGi :span="1">
           <div class="chart-section">
             <div class="section-header">
-              <Icon icon="material-symbols:pie-chart-outline" class="section-icon" />
+              <Icon icon="material-symbols:pie-chart-outline" class="section-icon" aria-hidden="true" />
               <span class="section-title">流程分类占比</span>
             </div>
             <div ref="pieDomRef" class="pie-chart-container"></div>
@@ -272,7 +272,7 @@ defineExpose({
         <NGi :span="1">
           <div class="chart-section">
             <div class="section-header">
-              <Icon icon="material-symbols:bar-chart" class="section-icon" />
+              <Icon icon="material-symbols:bar-chart" class="section-icon" aria-hidden="true" />
               <span class="section-title">月度流程趋势</span>
             </div>
             <div ref="barDomRef" class="bar-chart-container"></div>

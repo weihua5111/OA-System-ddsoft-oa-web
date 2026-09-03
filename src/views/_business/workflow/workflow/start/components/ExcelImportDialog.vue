@@ -663,7 +663,7 @@ defineExpose({
             <NSpace style="margin-left: 8px">
               <NButton size="small" @click="addFilterParam">
                 <template #icon>
-                  <Icon icon="ion:-plus-outlined" />
+                  <Icon icon="ion:-plus-outlined" aria-hidden="true" />
                 </template>
               </NButton>
               <NButton
@@ -672,7 +672,7 @@ defineExpose({
                 @click="deleteFilterParam(index)"
               >
                 <template #icon>
-                  <NIcon><MinusOutlined /></NIcon>
+                  <NIcon aria-hidden="true"><MinusOutlined /></NIcon>
                 </template>
               </NButton>
             </NSpace>

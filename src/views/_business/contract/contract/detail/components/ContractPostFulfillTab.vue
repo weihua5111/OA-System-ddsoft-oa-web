@@ -594,7 +594,7 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
                 <NIcon
                   :component="summaryStats.acceptanceResult === 'qualified' ? CheckmarkCircleOutline : summaryStats.acceptanceResult === 'unqualified' ? CloseCircleOutline : TimeOutline"
                   :size="20"
-                  :style="{ color: ACCEPTANCE_RESULT_MAP[summaryStats.acceptanceResult].color }"
+                  :style="{ color: ACCEPTANCE_RESULT_MAP[summaryStats.acceptanceResult].color }" aria-hidden="true"
                 />
                 <NText :style="{ color: ACCEPTANCE_RESULT_MAP[summaryStats.acceptanceResult].color }">
                   {{ ACCEPTANCE_RESULT_MAP[summaryStats.acceptanceResult].label }}
@@ -656,7 +656,7 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
       style="margin-top: 16px;"
     >
       <template #icon v-if="daysUntilExpiry <= 30">
-        <NIcon :component="TimeOutline" :size="20" />
+        <NIcon :component="TimeOutline" :size="20" aria-hidden="true" />
       </template>
       <template #header>Renewal Reminder</template>
       {{ getExpiryText() }}
@@ -692,7 +692,7 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
               <NText depth="3">Acceptance Report Management</NText>
               <NButton v-if="editable" type="primary" @click="handleGenerateReport">
                 <template #icon>
-                  <NIcon :component="DocumentTextOutline" />
+                  <NIcon :component="DocumentTextOutline" aria-hidden="true" />
                 </template>
                 Generate Report
               </NButton>
@@ -739,7 +739,7 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
               <div class="report-actions">
                 <NButton @click="handleViewReport">
                   <template #icon>
-                    <NIcon :component="EyeOutline" />
+                    <NIcon :component="EyeOutline" aria-hidden="true" />
                   </template>
                   View Full Report
                 </NButton>
@@ -829,7 +829,7 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
               <NText depth="3">Satisfaction Evaluation</NText>
               <NButton v-if="editable" type="primary" @click="openEvaluationDrawer">
                 <template #icon>
-                  <NIcon :component="StarOutline" />
+                  <NIcon :component="StarOutline" aria-hidden="true" />
                 </template>
                 Add Evaluation
               </NButton>
@@ -977,19 +977,19 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
               <NSpace>
                 <NButton @click="handleExportLedger('excel')">
                   <template #icon>
-                    <NIcon :component="DownloadOutline" />
+                    <NIcon :component="DownloadOutline" aria-hidden="true" />
                   </template>
                   Export Excel
                 </NButton>
                 <NButton @click="handleExportLedger('pdf')">
                   <template #icon>
-                    <NIcon :component="DownloadOutline" />
+                    <NIcon :component="DownloadOutline" aria-hidden="true" />
                   </template>
                   Export PDF
                 </NButton>
                 <NButton @click="handleExportLedger('csv')">
                   <template #icon>
-                    <NIcon :component="DownloadOutline" />
+                    <NIcon :component="DownloadOutline" aria-hidden="true" />
                   </template>
                   Export CSV
                 </NButton>
@@ -1031,13 +1031,13 @@ function getExpiryAlertType(): 'warning' | 'error' | 'info' {
               <NSpace v-if="editable">
                 <NButton type="success" @click="openExperienceDrawer('best_practice')">
                   <template #icon>
-                    <NIcon :component="BulbOutline" />
+                    <NIcon :component="BulbOutline" aria-hidden="true" />
                   </template>
                   Add Best Practice
                 </NButton>
                 <NButton type="warning" @click="openExperienceDrawer('lesson_learned')">
                   <template #icon>
-                    <NIcon :component="BulbOutline" />
+                    <NIcon :component="BulbOutline" aria-hidden="true" />
                   </template>
                   Add Lesson Learned
                 </NButton>

@@ -233,23 +233,23 @@ watch(
         />
 
         <div class="file-error" v-if="file.status === 'error'">
-          <n-icon><i class="i-material-symbols:error-outline" /></n-icon>
+          <n-icon aria-hidden="true"><i class="i-material-symbols:error-outline" /></n-icon>
           <span>上传失败</span>
         </div>
 
         <div class="file-actions">
           <NButton size="tiny" quaternary @click.stop="handlePreview(index)">
-            <n-icon><i class="i-material-symbols:visibility-outline" /></n-icon>
+            <n-icon aria-hidden="true"><i class="i-material-symbols:visibility-outline" /></n-icon>
           </NButton>
           <NButton size="tiny" quaternary type="error" @click.stop="handleRemove(file.id)">
-            <n-icon><i class="i-material-symbols:close" /></n-icon>
+            <n-icon aria-hidden="true"><i class="i-material-symbols:close" /></n-icon>
           </NButton>
         </div>
       </div>
 
       <div v-if="canAddMore" class="upload-trigger" @click="handleClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <div class="empty-state">
-          <n-icon><i class="i-material-symbols:add-photo-alternate-outline" /></n-icon>
+          <n-icon aria-hidden="true"><i class="i-material-symbols:add-photo-alternate-outline" /></n-icon>
           <span class="upload-text">添加图片</span>
           <span class="upload-hint">最多{{ maxCount }}张</span>
         </div>

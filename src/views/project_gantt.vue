@@ -285,8 +285,8 @@ onMounted(() => {
     <!-- 页面标题 -->
     <div class="page-header">
       <div class="header-left">
-        <n-icon size="28" color="#67c23a">
-          <NIcon><TimerOutline /></NIcon>
+        <n-icon size="28" color="#67c23a" aria-hidden="true">
+          <NIcon aria-hidden="true"><TimerOutline /></NIcon>
         </n-icon>
         <h2 class="page-title">甘特图视图</h2>
       </div>
@@ -294,13 +294,13 @@ onMounted(() => {
         <n-space>
           <n-button @click="prevRange">
             <template #icon>
-              <n-icon><NIcon><ChevronBackOutline /></NIcon></n-icon>
+              <n-icon aria-hidden="true"><NIcon aria-hidden="true"><ChevronBackOutline /></NIcon></n-icon>
             </template>
           </n-button>
           <n-button @click="goToToday">今天</n-button>
           <n-button @click="nextRange">
             <template #icon>
-              <n-icon><NIcon><ChevronForwardOutline /></NIcon></n-icon>
+              <n-icon aria-hidden="true"><NIcon aria-hidden="true"><ChevronForwardOutline /></NIcon></n-icon>
             </template>
           </n-button>
           <n-dropdown
@@ -309,7 +309,7 @@ onMounted(() => {
           >
             <n-button>
               {{ viewModeOptions.find(o => o.value === viewMode)?.label }}
-              <n-icon><NIcon><ChevronForwardOutline /></NIcon></n-icon>
+              <n-icon aria-hidden="true"><NIcon aria-hidden="true"><ChevronForwardOutline /></NIcon></n-icon>
             </n-button>
           </n-dropdown>
         </n-space>
@@ -321,7 +321,7 @@ onMounted(() => {
       <n-gi>
         <n-card class="stat-card" hoverable>
           <div class="stat-content">
-            <n-icon size="28" color="#333"><NIcon><TimerOutline /></NIcon></n-icon>
+            <n-icon size="28" color="#333" aria-hidden="true"><NIcon aria-hidden="true"><TimerOutline /></NIcon></n-icon>
             <div class="stat-info">
               <div class="stat-value">{{ stats.total }}</div>
               <div class="stat-label">全部任务</div>
@@ -332,7 +332,7 @@ onMounted(() => {
       <n-gi>
         <n-card class="stat-card" hoverable>
           <div class="stat-content">
-            <n-icon size="28" color="#909399">
+            <n-icon size="28" color="#909399" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="currentColor">
                 <circle cx="12" cy="12" r="10"/>
               </svg>
@@ -347,7 +347,7 @@ onMounted(() => {
       <n-gi>
         <n-card class="stat-card" hoverable>
           <div class="stat-content">
-            <n-icon size="28" color="#0088fe">
+            <n-icon size="28" color="#0088fe" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="currentColor">
                 <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
               </svg>
@@ -362,7 +362,7 @@ onMounted(() => {
       <n-gi>
         <n-card class="stat-card" hoverable>
           <div class="stat-content">
-            <n-icon size="28" color="#f56c6c"><NIcon><AlertCircleOutline /></NIcon></n-icon>
+            <n-icon size="28" color="#f56c6c" aria-hidden="true"><NIcon aria-hidden="true"><AlertCircleOutline /></NIcon></n-icon>
             <div class="stat-info">
               <div class="stat-value">{{ stats.overdue }}</div>
               <div class="stat-label">已逾期</div>
@@ -373,7 +373,7 @@ onMounted(() => {
       <n-gi>
         <n-card class="stat-card" hoverable>
           <div class="stat-content">
-            <n-icon size="28" color="#67c23a"><NIcon><CheckmarkCircleOutline /></NIcon></n-icon>
+            <n-icon size="28" color="#67c23a" aria-hidden="true"><NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon></n-icon>
             <div class="stat-info">
               <div class="stat-value">{{ stats.completed }}</div>
               <div class="stat-label">已完成</div>

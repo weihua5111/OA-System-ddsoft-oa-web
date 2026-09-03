@@ -247,7 +247,7 @@ onMounted(() => {
           style="border-radius: 24px; height: 30px; width: 160px"
         >
           <template #prefix>
-            <NIcon :component="SearchOutline" :size="16" />
+            <NIcon :component="SearchOutline" :size="16" aria-hidden="true" />
           </template>
         </NInput>
       </template>
@@ -312,7 +312,7 @@ onMounted(() => {
                           class="app-icon default-icon"
                           :style="{ width: getAppSize(), height: getAppSize() }"
                         >
-                          <NIcon :component="SearchOutline" :size="24" />
+                          <NIcon :component="SearchOutline" :size="24" aria-hidden="true" />
                         </div>
                       </div>
                     </NBadge>

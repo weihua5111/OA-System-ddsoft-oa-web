@@ -301,13 +301,13 @@ onMounted(async () => {
           <div class="stat-top">
             <div class="stat-title">{{ card.title }}</div>
             <div class="stat-icon-wrap" :style="{ background: card.bg }">
-              <NIcon :component="card.icon" :size="28" :style="{ color: card.color }" />
+              <NIcon :component="card.icon" :size="28" :style="{ color: card.color }" aria-hidden="true" />
             </div>
           </div>
           <div class="stat-number-row">
             <span class="stat-number">{{ card.total }}</span>
-            <NIcon v-if="card.trend === 'up'" :component="ChevronForwardOutline" class="up-icon" />
-            <NIcon v-else-if="card.trend === 'down'" :component="ChevronForwardOutline" class="down-icon" />
+            <NIcon v-if="card.trend === 'up'" :component="ChevronForwardOutline" class="up-icon" aria-hidden="true" />
+            <NIcon v-else-if="card.trend === 'down'" :component="ChevronForwardOutline" class="down-icon" aria-hidden="true" />
           </div>
           <div class="stat-footer">
             <div class="stat-sub">{{ card.sub }}</div>
@@ -370,7 +370,7 @@ onMounted(async () => {
               class="quick-item"
               @click="handleQuickClick(item)"
              role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <NIcon :component="item.icon" :size="24" />
+              <NIcon :component="item.icon" :size="24" aria-hidden="true" />
               <span class="quick-name">{{ item.name }}</span>
               <span class="quick-desc">{{ item.desc }}</span>
             </div>

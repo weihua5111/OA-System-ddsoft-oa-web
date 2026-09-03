@@ -127,7 +127,7 @@ loadData();
       </div>
       <n-button type="primary" @click="goToCreate">
         <template #icon>
-          <NIcon><i class="i-icon-park-outline-file-search" /></NIcon>
+          <NIcon aria-hidden="true"><i class="i-icon-park-outline-file-search" /></NIcon>
         </template>
         创建问卷
       </n-button>
@@ -144,7 +144,7 @@ loadData();
           @keyup.enter="handleSearch"
         >
           <template #prefix>
-            <NIcon><i class="i-icon-park-outline-search" /></NIcon>
+            <NIcon aria-hidden="true"><i class="i-icon-park-outline-search" /></NIcon>
           </template>
         </n-input>
         <n-select
@@ -161,7 +161,7 @@ loadData();
         />
         <n-button @click="handleSearch">
           <template #icon>
-            <NIcon><i class="i-icon-park-outline-search" /></NIcon>
+            <NIcon aria-hidden="true"><i class="i-icon-park-outline-search" /></NIcon>
           </template>
           搜索
         </n-button>
@@ -175,7 +175,7 @@ loadData();
       <PullRefresh v-model:refreshing="refreshing" @refresh="handleRefresh">
         <n-spin :show="loading && questionnaireList.length === 0">
           <div v-if="questionnaireList.length === 0 && !loading" class="empty">
-            <NIcon class="empty-icon"><i class="i-icon-park-outline-file-search" /></NIcon>
+            <NIcon class="empty-icon" aria-hidden="true"><i class="i-icon-park-outline-file-search" /></NIcon>
             <p>暂无问卷，试试创建问卷吧</p>
             <n-button type="primary" @click="goToCreate">创建问卷</n-button>
           </div>
@@ -201,13 +201,13 @@ loadData();
               <div class="item-meta">
                 <div class="meta-left">
                   <span class="meta-item">
-                    <NIcon><i class="i-icon-park-outline-calendar" /></NIcon>
+                    <NIcon aria-hidden="true"><i class="i-icon-park-outline-calendar" /></NIcon>
                     {{ formatTime(item.startTime) }} - {{ formatTime(item.endTime) || '无限制' }}
                   </span>
                 </div>
                 <div class="meta-right">
                   <span class="meta-item">
-                    <NIcon><i class="i-icon-park-outline-people" /></NIcon>
+                    <NIcon aria-hidden="true"><i class="i-icon-park-outline-people" /></NIcon>
                     {{ item.submittedCount || 0 }} 人已填写
                   </span>
                   <n-button

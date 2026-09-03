@@ -174,7 +174,7 @@ onMounted(() => {
 
         <NButton text @click="goToFile" class="more-btn">
           <template #icon>
-            <NIcon :component="EllipsisHorizontalOutline" :size="20" />
+            <NIcon :component="EllipsisHorizontalOutline" :size="20" aria-hidden="true" />
           </template>
         </NButton>
       </div>
@@ -192,7 +192,7 @@ onMounted(() => {
            role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <NBadge :value="item.childTotal" :max="99" :offset="[10, -5]">
               <div class="file-thumbnail" :class="getFileType(item.fileShowName)">
-                <NIcon :component="getFileIcon(item.fileShowName)" :size="32" :color="getFileTypeColor(item.fileShowName)" />
+                <NIcon :component="getFileIcon(item.fileShowName)" :size="32" :color="getFileTypeColor(item.fileShowName)" aria-hidden="true" />
               </div>
             </NBadge>
             <div class="file-name" :title="item.fileShowName">{{ item.fileShowName }}</div>
@@ -212,7 +212,7 @@ onMounted(() => {
             @click="openFile(item)"
            role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <NAvatar :size="24" :style="{ backgroundColor: getFileTypeColor(item.fileShowName) }">
-              <NIcon :component="getFileIcon(item.fileShowName)" :size="14" />
+              <NIcon :component="getFileIcon(item.fileShowName)" :size="14" aria-hidden="true" />
             </NAvatar>
             <span class="file-list-name">{{ item.fileShowName }}</span>
             <NTooltip v-if="item.childTotal > 0">

@@ -490,7 +490,7 @@ onMounted(() => {
             @click="showCommentInput = !showCommentInput"
           >
             <template #icon>
-              <NIcon :component="CreateOutline" />
+              <NIcon :component="CreateOutline" aria-hidden="true" />
             </template>
             发表
           </NButton>
@@ -549,7 +549,7 @@ onMounted(() => {
                   >
                     <NButton text size="small">
                       <template #icon>
-                        <NIcon :component="MoreHorizontalOutline" />
+                        <NIcon :component="MoreHorizontalOutline" aria-hidden="true" />
                       </template>
                     </NButton>
                   </NDropdown>
@@ -565,7 +565,7 @@ onMounted(() => {
                     @click="handleLike(comment)"
                   >
                     <template #icon>
-                      <NIcon :component="comment.isLiked ? HeartSharp : HeartOutline" />
+                      <NIcon :component="comment.isLiked ? HeartSharp : HeartOutline" aria-hidden="true" />
                     </template>
                     {{ comment.likeCount }}
                   </NButton>
@@ -576,7 +576,7 @@ onMounted(() => {
                     @click="showReplyInput(comment.id)"
                   >
                     <template #icon>
-                      <NIcon :component="ChatbubbleOutline" />
+                      <NIcon :component="ChatbubbleOutline" aria-hidden="true" />
                     </template>
                     回复
                     <span v-if="comment.replyCount" class="reply-count">({{ comment.replyCount }})</span>
@@ -584,7 +584,7 @@ onMounted(() => {
                   
                   <NButton text size="small">
                     <template #icon>
-                      <NIcon :component="ShareOutline" />
+                      <NIcon :component="ShareOutline" aria-hidden="true" />
                     </template>
                     分享
                   </NButton>
@@ -674,19 +674,19 @@ onMounted(() => {
               
               <div class="article-meta">
                 <span class="meta-item">
-                  <NIcon :component="PersonOutline" :size="12" />
+                  <NIcon :component="PersonOutline" :size="12" aria-hidden="true" />
                   {{ article.author?.name || '未知' }}
                 </span>
                 <span class="meta-item">
-                  <NIcon :component="TimeOutline" :size="12" />
+                  <NIcon :component="TimeOutline" :size="12" aria-hidden="true" />
                   {{ formatTime(article.createTime || '') }}
                 </span>
                 <span class="meta-item">
-                  <NIcon :component="HeartOutline" :size="12" />
+                  <NIcon :component="HeartOutline" :size="12" aria-hidden="true" />
                   {{ article.likeCount || 0 }}
                 </span>
                 <span class="meta-item">
-                  <NIcon :component="ChatbubbleOutline" :size="12" />
+                  <NIcon :component="ChatbubbleOutline" :size="12" aria-hidden="true" />
                   {{ article.commentCount || 0 }}
                 </span>
               </div>
@@ -699,7 +699,7 @@ onMounted(() => {
       <div class="refresh-btn">
         <NButton quaternary circle size="small" @click="handleRefresh">
           <template #icon>
-            <NIcon :component="RefreshOutline" />
+            <NIcon :component="RefreshOutline" aria-hidden="true" />
           </template>
         </NButton>
       </div>

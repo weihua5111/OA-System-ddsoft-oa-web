@@ -451,7 +451,7 @@ onMounted(() => {
                       v-else
                       :component="getFileIcon(file)" 
                       :size="32" 
-                      class="file-default-icon"
+                      class="file-default-icon" aria-hidden="true"
                     />
                   </div>
                   
@@ -522,7 +522,7 @@ onMounted(() => {
                       v-else
                       :component="getFileIcon(file)" 
                       :size="32" 
-                      class="file-default-icon"
+                      class="file-default-icon" aria-hidden="true"
                     />
                   </div>
                   
@@ -585,7 +585,7 @@ onMounted(() => {
       <template #header-extra>
         <NButton quaternary circle size="small" @click="previewVisible = false">
           <template #icon>
-            <NIcon :component="() => null" />
+            <NIcon :component="() = aria-hidden="true"> null" />
           </template>
         </NButton>
       </template>

@@ -81,7 +81,7 @@ onMounted(() => {
       <template #header-extra>
         <NButton @click="handleRefresh">
           <template #icon>
-            <NIcon :component="RefreshOutline" />
+            <NIcon :component="RefreshOutline" aria-hidden="true" />
           </template>
           刷新
         </NButton>

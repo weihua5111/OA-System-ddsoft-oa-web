@@ -216,7 +216,7 @@ const formatPercent = (value: number) => {
           @click="handlePrevPage"
         >
           <template #icon>
-            <Icon icon="ion:-chevron-back-circle-outline" />
+            <Icon icon="ion:-chevron-back-circle-outline" aria-hidden="true" />
           </template>
         </NButton>
         
@@ -230,7 +230,7 @@ const formatPercent = (value: number) => {
           @click="handleNextPage"
         >
           <template #icon>
-            <Icon icon="ion:-chevron-forward-circle-outline" />
+            <Icon icon="ion:-chevron-forward-circle-outline" aria-hidden="true" />
           </template>
         </NButton>
         
@@ -238,7 +238,7 @@ const formatPercent = (value: number) => {
         
         <NButton size="small" :disabled="scale >= 3" @click="handleZoomOut">
           <template #icon>
-            <Icon icon="ion:-zoom-out-outline" />
+            <Icon icon="ion:-zoom-out-outline" aria-hidden="true" />
           </template>
         </NButton>
         
@@ -246,7 +246,7 @@ const formatPercent = (value: number) => {
         
         <NButton size="small" :disabled="scale <= 0.5" @click="handleZoomIn">
           <template #icon>
-            <Icon icon="ion:-zoom-in-outline" />
+            <Icon icon="ion:-zoom-in-outline" aria-hidden="true" />
           </template>
         </NButton>
         
@@ -254,13 +254,13 @@ const formatPercent = (value: number) => {
         
         <NButton size="small" @click="handleDownload">
           <template #icon>
-            <NIcon><DownloadOutline /></NIcon>
+            <NIcon aria-hidden="true"><DownloadOutline /></NIcon>
           </template>
         </NButton>
         
         <NButton size="small" @click="handlePrint">
           <template #icon>
-            <Icon icon="ion:-print-outline" />
+            <Icon icon="ion:-print-outline" aria-hidden="true" />
           </template>
         </NButton>
       </NSpace>

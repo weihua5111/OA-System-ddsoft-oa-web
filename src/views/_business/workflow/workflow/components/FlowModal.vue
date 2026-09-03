@@ -261,7 +261,7 @@ defineExpose({
             @keyup.enter="handleSearch"
           >
             <template #prefix>
-              <NIcon :component="SearchOutline" />
+              <NIcon :component="SearchOutline" aria-hidden="true" />
             </template>
           </NInput>
           <NButton type="primary" style="margin-left: 8px" @click="handleSearch">

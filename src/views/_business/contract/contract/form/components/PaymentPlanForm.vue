@@ -302,7 +302,7 @@ const totalAmount = computed(() => {
       <template #header-extra>
         <NButton size="small" type="primary" @click="handleAdd">
           <template #icon>
-            <NIcon :component="AddOutline" />
+            <NIcon :component="AddOutline" aria-hidden="true" />
           </template>
           添加计划
         </NButton>

@@ -350,7 +350,7 @@ onMounted(async () => {
         <n-gi>
           <n-card class="quick-action-card primary" hoverable @click="handleAdd">
             <div class="quick-action-content">
-              <n-icon :component="AddOutline" :size="28" />
+              <n-icon :component="AddOutline" :size="28" aria-hidden="true" />
               <span class="quick-action-text">新建合同</span>
             </div>
           </n-card>
@@ -358,7 +358,7 @@ onMounted(async () => {
         <n-gi>
           <n-card class="quick-action-card" hoverable @click="handleGoList">
             <div class="quick-action-content">
-              <n-icon :component="ListOutline" :size="28" />
+              <n-icon :component="ListOutline" :size="28" aria-hidden="true" />
               <span class="quick-action-text">合同列表</span>
             </div>
           </n-card>
@@ -366,7 +366,7 @@ onMounted(async () => {
         <n-gi>
           <n-card class="quick-action-card" hoverable @click="() => {}">
             <div class="quick-action-content">
-              <n-icon :component="TrendingUpOutline" :size="28" />
+              <n-icon :component="TrendingUpOutline" :size="28" aria-hidden="true" />
               <span class="quick-action-text">合同统计</span>
             </div>
           </n-card>
@@ -374,7 +374,7 @@ onMounted(async () => {
         <n-gi>
           <n-card class="quick-action-card" hoverable @click="handleRefresh">
             <div class="quick-action-content">
-              <n-icon :component="RefreshOutline" :size="28" />
+              <n-icon :component="RefreshOutline" :size="28" aria-hidden="true" />
               <span class="quick-action-text">刷新数据</span>
             </div>
           </n-card>
@@ -387,7 +387,7 @@ onMounted(async () => {
           <n-card class="stat-card" hoverable @click="handleStatCardClick(stat)">
             <div class="stat-card-content">
               <div class="stat-icon" :style="{ background: stat.color }">
-                <n-icon :component="stat.icon" :size="20" color="#fff" />
+                <n-icon :component="stat.icon" :size="20" color="#fff" aria-hidden="true" />
               </div>
               <div class="stat-info">
                 <div class="stat-value" :style="{ color: stat.color }">
@@ -455,11 +455,11 @@ onMounted(async () => {
             
             <div class="remind-list">
               <div v-if="homeStat.jiangdaoqi > 0" class="remind-item warning">
-                <n-icon :component="WarningOutline" :size="16" />
+                <n-icon :component="WarningOutline" :size="16" aria-hidden="true" />
                 <span>{{ homeStat.jiangdaoqi }} 份合同即将到期</span>
               </div>
               <div v-if="homeStat.fengxian > 0" class="remind-item danger">
-                <n-icon :component="WarningOutline" :size="16" />
+                <n-icon :component="WarningOutline" :size="16" aria-hidden="true" />
                 <span>{{ homeStat.fengxian }} 份合同存在风险</span>
               </div>
               <n-empty v-if="homeStat.jiangdaoqi === 0 && homeStat.fengxian === 0" description="暂无提醒" size="small" />
@@ -471,25 +471,25 @@ onMounted(async () => {
             <n-grid :cols="2" :x-gap="8" :y-gap="8">
               <n-gi>
                 <div class="category-item" @click="() => {}">
-                  <n-icon :component="DocumentTextOutline" :size="20" color="#1890FF" />
+                  <n-icon :component="DocumentTextOutline" :size="20" color="#1890FF" aria-hidden="true" />
                   <span>收入合同</span>
                 </div>
               </n-gi>
               <n-gi>
                 <div class="category-item" @click="() => {}">
-                  <n-icon :component="DocumentTextOutline" :size="20" color="#52C41A" />
+                  <n-icon :component="DocumentTextOutline" :size="20" color="#52C41A" aria-hidden="true" />
                   <span>支出合同</span>
                 </div>
               </n-gi>
               <n-gi>
                 <div class="category-item" @click="() => {}">
-                  <n-icon :component="DocumentTextOutline" :size="20" color="#722ED1" />
+                  <n-icon :component="DocumentTextOutline" :size="20" color="#722ED1" aria-hidden="true" />
                   <span>劳动合同</span>
                 </div>
               </n-gi>
               <n-gi>
                 <div class="category-item" @click="() => {}">
-                  <n-icon :component="DocumentTextOutline" :size="20" color="#FA8C16" />
+                  <n-icon :component="DocumentTextOutline" :size="20" color="#FA8C16" aria-hidden="true" />
                   <span>采购合同</span>
                 </div>
               </n-gi>

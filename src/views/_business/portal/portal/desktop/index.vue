@@ -128,7 +128,7 @@ function getIconClass(icon?: string) {
                 class="shortcut-card"
               >
                 <NSpace vertical align="center" :size="8">
-                  <NIcon size="32" :depth="2">
+                  <NIcon size="32" :depth="2" aria-hidden="true">
                     <span :class="getIconClass(item.icon)" />
                   </NIcon>
                   <span class="shortcut-name">{{ item.name }}</span>
@@ -169,7 +169,7 @@ function getIconClass(icon?: string) {
             size="small"
           >
             <NSpace align="center">
-              <NIcon size="24">
+              <NIcon size="24" aria-hidden="true">
                 <span :class="getIconClass(item.icon)" />
               </NIcon>
               <NInput

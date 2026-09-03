@@ -619,7 +619,7 @@ function getQualificationTagType(status: 'valid' | 'expiring' | 'expired'): 'suc
         <NCard class="info-card" :bordered="false">
           <div class="info-header">
             <div class="info-avatar">
-              <NIcon :component="BusinessOutline" :size="32" />
+              <NIcon :component="BusinessOutline" :size="32" aria-hidden="true" />
             </div>
             <div class="info-title">
               <h3>{{ counterparty.name }}</h3>
@@ -635,19 +635,19 @@ function getQualificationTagType(status: 'valid' | 'expiring' | 'expired'): 'suc
           </div>
           <div class="info-detail">
             <div class="info-item">
-              <NIcon :component="PersonOutline" :size="16" />
+              <NIcon :component="PersonOutline" :size="16" aria-hidden="true" />
               <span>{{ counterparty.contactPerson }}</span>
             </div>
             <div class="info-item">
-              <NIcon :component="CallOutline" :size="16" />
+              <NIcon :component="CallOutline" :size="16" aria-hidden="true" />
               <span>{{ counterparty.contactPhone }}</span>
             </div>
             <div class="info-item">
-              <NIcon :component="MailOutline" :size="16" />
+              <NIcon :component="MailOutline" :size="16" aria-hidden="true" />
               <span>{{ counterparty.contactEmail || '-' }}</span>
             </div>
             <div class="info-item">
-              <NIcon :component="LocationOutline" :size="16" />
+              <NIcon :component="LocationOutline" :size="16" aria-hidden="true" />
               <span>{{ counterparty.address || '-' }}</span>
             </div>
           </div>
@@ -659,7 +659,7 @@ function getQualificationTagType(status: 'valid' | 'expiring' | 'expired'): 'suc
         <NCard class="credit-card" :bordered="false">
           <div class="credit-header">
             <div class="credit-title">
-              <NIcon :component="StarOutline" :size="20" />
+              <NIcon :component="StarOutline" :size="20" aria-hidden="true" />
               <span>信用评分</span>
             </div>
             <NTag
@@ -690,7 +690,7 @@ function getQualificationTagType(status: 'valid' | 'expiring' | 'expired'): 'suc
       <NGi>
         <NCard class="stats-card" :bordered="false">
           <div class="stats-header">
-            <NIcon :component="TrendingUpOutline" :size="20" />
+            <NIcon :component="TrendingUpOutline" :size="20" aria-hidden="true" />
             <span>合作概况</span>
           </div>
           <div class="stats-grid-inner">
@@ -744,11 +744,11 @@ function getQualificationTagType(status: 'valid' | 'expiring' | 'expired'): 'suc
             <!-- 证照提醒 -->
             <div v-if="expiringQualifications.length > 0 || expiredQualifications.length > 0" class="qualification-alerts">
               <div v-if="expiringQualifications.length > 0" class="alert-item alert-warning">
-                <NIcon :component="WarningOutline" :size="18" />
+                <NIcon :component="WarningOutline" :size="18" aria-hidden="true" />
                 <span>有 {{ expiringQualifications.length }} 项资质即将到期</span>
               </div>
               <div v-if="expiredQualifications.length > 0" class="alert-item alert-danger">
-                <NIcon :component="WarningOutline" :size="18" />
+                <NIcon :component="WarningOutline" :size="18" aria-hidden="true" />
                 <span>有 {{ expiredQualifications.length }} 项资质已过期</span>
               </div>
             </div>
@@ -756,7 +756,7 @@ function getQualificationTagType(status: 'valid' | 'expiring' | 'expired'): 'suc
             <!-- 营业执照 -->
             <div v-if="counterparty.businessLicenseUrl" class="license-section">
               <h4 class="section-title">
-                <NIcon :component="CardOutline" :size="18" />
+                <NIcon :component="CardOutline" :size="18" aria-hidden="true" />
                 营业执照
               </h4>
               <div class="license-preview">
@@ -770,7 +770,7 @@ function getQualificationTagType(status: 'valid' | 'expiring' | 'expired'): 'suc
             <!-- 资质证书列表 -->
             <div class="qualification-list">
               <h4 class="section-title">
-                <NIcon :component="RibbonOutline" :size="18" />
+                <NIcon :component="RibbonOutline" :size="18" aria-hidden="true" />
                 资质证书
               </h4>
               <div v-if="counterparty.qualifications.length === 0" class="empty-list">
@@ -858,7 +858,7 @@ function getQualificationTagType(status: 'valid' | 'expiring' | 'expired'): 'suc
             </div>
 
             <h4 class="subsection-title">
-              <NIcon :component="TimeOutline" :size="16" />
+              <NIcon :component="TimeOutline" :size="16" aria-hidden="true" />
               信用评分历史
             </h4>
             <NDataTable
@@ -872,7 +872,7 @@ function getQualificationTagType(status: 'valid' | 'expiring' | 'expired'): 'suc
             <NEmpty v-if="creditRecords.length === 0" description="暂无信用记录" size="small" />
 
             <h4 class="subsection-title">
-              <NIcon :component="WarningOutline" :size="16" />
+              <NIcon :component="WarningOutline" :size="16" aria-hidden="true" />
               历史风险事件
             </h4>
             <NDataTable
@@ -896,7 +896,7 @@ function getQualificationTagType(status: 'valid' | 'expiring' | 'expired'): 'suc
                     :key="i"
                     :component="i <= satisfactionStars ? ThumbsUpOutline : ThumbsDownOutline"
                     :size="24"
-                    :color="i <= satisfactionStars ? '#f0ad4e' : '#d0d0d0'"
+                    :color="i <= satisfactionStars ? '#f0ad4e' : '#d0d0d0'" aria-hidden="true"
                   />
                 </div>
                 <span class="satisfaction-score">{{ counterparty?.avgSatisfaction }}%</span>
@@ -923,7 +923,7 @@ function getQualificationTagType(status: 'valid' | 'expiring' | 'expired'): 'suc
       <NText depth="3">相对方ID：{{ counterparty.id }}</NText>
       <NButton size="small" @click="handleRefresh">
         <template #icon>
-          <NIcon :component="RefreshOutline" />
+          <NIcon :component="RefreshOutline" aria-hidden="true" />
         </template>
         刷新
       </NButton>

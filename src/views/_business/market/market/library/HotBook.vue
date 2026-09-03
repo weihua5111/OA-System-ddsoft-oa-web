@@ -8,7 +8,7 @@
       <n-button text type="primary" @click="$emit('more')">
         查看更多
         <template #icon>
-          <n-icon><ArrowForwardIcon /></n-icon>
+          <n-icon aria-hidden="true"><ArrowForwardIcon /></n-icon>
         </template>
       </n-button>
     </div>
@@ -36,7 +36,7 @@
             <span class="rating-value">{{ formatRating(book.rating) }}</span>
           </div>
           <div class="book-stats">
-            <span><n-icon><eye-icon /></n-icon> {{ formatCount(book.readCount) }}</span>
+            <span><n-icon aria-hidden="true"><eye-icon /></n-icon> {{ formatCount(book.readCount) }}</span>
           </div>
         </div>
       </div>
@@ -58,8 +58,8 @@
           <h4 class="item-title">{{ book.bookName }}</h4>
           <p class="item-author">{{ book.author }}</p>
           <div class="item-stats">
-            <span><n-icon><eye-icon /></n-icon> {{ formatCount(book.readCount) }}</span>
-            <span><n-icon><heart-icon /></n-icon> {{ formatCount(book.favoriteCount) }}</span>
+            <span><n-icon aria-hidden="true"><eye-icon /></n-icon> {{ formatCount(book.readCount) }}</span>
+            <span><n-icon aria-hidden="true"><heart-icon /></n-icon> {{ formatCount(book.favoriteCount) }}</span>
           </div>
         </div>
       </div>

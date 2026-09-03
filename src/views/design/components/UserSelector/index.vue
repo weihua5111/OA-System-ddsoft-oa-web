@@ -291,7 +291,7 @@
             >
               <span class="select-name" :class="{ actives: item.actives }">{{ item.name }}</span>
               <label @click="removeSelected(item.id)">
-                  <NIcon :class="{ actives: item.actives }" :size="14">
+                  <NIcon :class="{ actives: item.actives }" :size="14" aria-hidden="true">
                     <CloseCircle />
                   </NIcon>
               </label>
@@ -344,7 +344,7 @@
         />
         <span class="select-name" :class="{ actives: item.actives }">{{ item.name }}</span>
         <label @click="removeGroupSelected(item.id)">
-                  <NIcon :class="{ actives: item.actives }" :size="14">
+                  <NIcon :class="{ actives: item.actives }" :size="14" aria-hidden="true">
                     <CloseCircle />
                   </NIcon>
         </label>

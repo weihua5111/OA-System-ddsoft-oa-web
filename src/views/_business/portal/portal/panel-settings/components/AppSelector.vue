@@ -122,7 +122,7 @@ function handleClose() {
           <template #prefix>
             <NButton quaternary circle size="small" @click.stop>
               <template #icon>
-                <NIcon :component="SearchOutline" />
+                <NIcon :component="SearchOutline" aria-hidden="true" />
               </template>
             </NButton>
           </template>
@@ -141,7 +141,7 @@ function handleClose() {
            role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <NAvatar :size="24" :src="app.webIcon" />
             <span class="app-name">{{ app.appName }}</span>
-            <NIcon :component="CloseOutline" size="14" class="close-icon" />
+            <NIcon :component="CloseOutline" size="14" class="close-icon" aria-hidden="true" />
           </div>
         </div>
       </div>

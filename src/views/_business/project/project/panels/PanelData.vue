@@ -105,7 +105,7 @@ onMounted(() => {
               v-if="getTrendIcon(item.trend)" 
               :component="getTrendIcon(item.trend)!" 
               :size="14"
-              :style="{ color: getTrendColor(item.trend) }"
+              :style="{ color: getTrendColor(item.trend) }" aria-hidden="true"
             />
             <span :style="{ color: getTrendColor(item.trend) }">
               {{ item.trend === 'up' ? '+' : '' }}{{ item.trendValue }}{{ item.trend === 'up' || item.trend === 'down' ? '%' : '' }}

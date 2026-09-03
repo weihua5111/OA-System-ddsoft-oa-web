@@ -282,13 +282,13 @@
             class="action-icon add"
             @click="copySplicing(index)"
             title="复制"
-          >
+           aria-hidden="true">
             <AddOutline />
           </n-icon>
           <n-icon
             :size="18"
             class="action-icon delete"
-            v-if="localSplicingSet.length > 1"
+            v-if="localSplicingSet.length  aria-hidden="true"> 1"
             @click="deleteSplicing(index)"
             title="删除"
           >
@@ -305,7 +305,7 @@
         @click="addNewSplicing"
       >
         <template #icon>
-          <n-icon><AddOutline /></n-icon>
+          <n-icon aria-hidden="true"><AddOutline /></n-icon>
         </template>
         添加拼接规则
       </n-button>

@@ -165,11 +165,11 @@ onMounted(() => {
     <!-- 页面标题 -->
     <div class="page-header">
       <h1 class="page-title">
-        <n-icon size="24" color="#667eea"><i class="i-ant-design-appstore-outlined" /></n-icon>
+        <n-icon size="24" color="#667eea" aria-hidden="true"><i class="i-ant-design-appstore-outlined" /></n-icon>
         业务专题管理
       </h1>
       <n-button type="primary" @click="handleEdit()">
-        <template #icon><n-icon><i class="i-ant-design-plus-outlined" /></n-icon></template>
+        <template #icon><n-icon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></n-icon></template>
         新建专题
       </n-button>
     </div>
@@ -179,7 +179,7 @@ onMounted(() => {
       <n-gi>
         <n-card size="small" class="stat-card" hoverable @click="activeTab = 'service'; loadData()">
           <div class="stat-content">
-            <n-icon size="32" color="#667eea"><i class="i-ant-design-cloud-server-outlined" /></n-icon>
+            <n-icon size="32" color="#667eea" aria-hidden="true"><i class="i-ant-design-cloud-server-outlined" /></n-icon>
             <div class="stat-info">
               <div class="stat-value">{{ serviceData.length }}</div>
               <div class="stat-label">服务专题</div>
@@ -190,7 +190,7 @@ onMounted(() => {
       <n-gi>
         <n-card size="small" class="stat-card" hoverable @click="activeTab = 'work'; loadData()">
           <div class="stat-content">
-            <n-icon size="32" color="#18a058"><i class="i-ant-design-branches-outlined" /></n-icon>
+            <n-icon size="32" color="#18a058" aria-hidden="true"><i class="i-ant-design-branches-outlined" /></n-icon>
             <div class="stat-info">
               <div class="stat-value">{{ workData.length }}</div>
               <div class="stat-label">办事专题</div>
@@ -201,7 +201,7 @@ onMounted(() => {
       <n-gi>
         <n-card size="small" class="stat-card" hoverable @click="activeTab = 'app'; loadData()">
           <div class="stat-content">
-            <n-icon size="32" color="#d46b08"><i class="i-ant-design-desktop-outlined" /></n-icon>
+            <n-icon size="32" color="#d46b08" aria-hidden="true"><i class="i-ant-design-desktop-outlined" /></n-icon>
             <div class="stat-info">
               <div class="stat-value">{{ appData.length }}</div>
               <div class="stat-label">系统专题</div>

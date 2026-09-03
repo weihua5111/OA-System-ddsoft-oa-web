@@ -173,7 +173,7 @@ watch(
       <NSpace>
         <NButton size="small" @click="loadRecords" :loading="loading">
           <template #icon>
-            <NIcon><TimeOutline /></NIcon>
+            <NIcon aria-hidden="true"><TimeOutline /></NIcon>
           </template>
           刷新
         </NButton>
@@ -185,15 +185,15 @@ watch(
       <div class="stats-info">
         <NSpace>
           <div class="stat-item">
-            <NIcon><TimeOutline /></NIcon>
+            <NIcon aria-hidden="true"><TimeOutline /></NIcon>
             <span>催办次数：{{ recordList.length }}</span>
           </div>
           <div class="stat-item">
-            <NIcon><PersonOutline /></NIcon>
+            <NIcon aria-hidden="true"><PersonOutline /></NIcon>
             <span>催办人数：{{ new Set(recordList.map(r => r.operatorId)).size }}</span>
           </div>
           <div class="stat-item">
-            <NIcon><DocumentTextOutline /></NIcon>
+            <NIcon aria-hidden="true"><DocumentTextOutline /></NIcon>
             <span>被催办人数：{{ new Set(recordList.map(r => r.urgedUserId)).size }}</span>
           </div>
         </NSpace>

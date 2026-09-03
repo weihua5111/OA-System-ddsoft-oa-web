@@ -5,7 +5,7 @@
       <div class="back-nav">
         <n-button text @click="$router.back()">
           <template #icon>
-            <n-icon><arrow-back /></n-icon>
+            <n-icon aria-hidden="true"><arrow-back /></n-icon>
           </template>
           返回课程
         </n-button>
@@ -17,7 +17,7 @@
           <div class="course-cover">
             <img :src="courseDetail.coverImage || '/placeholder.png'" :alt="courseDetail.courseName" />
             <div class="cover-overlay" @click="handlePlayPreview" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <n-icon size="64" color="#fff"><play-circle-icon /></n-icon>
+              <n-icon size="64" color="#fff" aria-hidden="true"><play-circle-icon /></n-icon>
             </div>
           </div>
           <div class="course-info">
@@ -35,15 +35,15 @@
             </div>
             <div class="course-stats">
               <div class="stat-item">
-                <n-icon size="20"><people-icon /></n-icon>
+                <n-icon size="20" aria-hidden="true"><people-icon /></n-icon>
                 <span>{{ courseDetail.studentCount || 0 }} 人在学</span>
               </div>
               <div class="stat-item">
-                <n-icon size="20"><star-icon /></n-icon>
+                <n-icon size="20" aria-hidden="true"><star-icon /></n-icon>
                 <span>{{ formatRating(courseDetail.rating) }} 评分</span>
               </div>
               <div class="stat-item">
-                <n-icon size="20"><time-icon /></n-icon>
+                <n-icon size="20" aria-hidden="true"><time-icon /></n-icon>
                 <span>{{ courseDetail.duration || 0 }} 分钟</span>
               </div>
             </div>
@@ -63,13 +63,13 @@
               </div>
               <n-button type="primary" size="large" @click="handleStartLearn">
                 <template #icon>
-                  <n-icon><play-icon /></n-icon>
+                  <n-icon aria-hidden="true"><play-icon /></n-icon>
                 </template>
                 {{ hasStarted ? '继续学习' : '开始学习' }}
               </n-button>
               <n-button size="large" @click="handleCollect">
                 <template #icon>
-                  <n-icon><heart-icon /></n-icon>
+                  <n-icon aria-hidden="true"><heart-icon /></n-icon>
                 </template>
                 {{ isCollected ? '已收藏' : '收藏' }}
               </n-button>
@@ -105,8 +105,8 @@
                   @click="handleSectionClick(section)"
                  role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <div class="section-icon">
-                    <n-icon v-if="section.learned" size="18" color="#52c41a"><checkmark-circle /></n-icon>
-                    <n-icon v-else size="18"><play-circle /></n-icon>
+                    <n-icon v-if="section.learned" size="18" color="#52c41a" aria-hidden="true"><checkmark-circle /></n-icon>
+                    <n-icon v-else size="18" aria-hidden="true"><play-circle /></n-icon>
                   </div>
                   <div class="section-info">
                     <span class="section-name">{{ section.chapterName }}</span>

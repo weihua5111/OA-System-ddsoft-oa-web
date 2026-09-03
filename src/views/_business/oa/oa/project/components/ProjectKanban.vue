@@ -327,7 +327,7 @@ onMounted(() => {
             >
               <NButton quaternary size="small">
                 <template #icon>
-                  <Icon icon="ion:-ellipsis-horizontal-outline" />
+                  <Icon icon="ion:-ellipsis-horizontal-outline" aria-hidden="true" />
                 </template>
               </NButton>
             </NDropdown>
@@ -366,13 +366,13 @@ onMounted(() => {
                   
                   <!-- 截止日期 -->
                   <span v-if="task.deadline" class="task-deadline">
-                    <NIcon><TimeOutline /></NIcon>
+                    <NIcon aria-hidden="true"><TimeOutline /></NIcon>
                     {{ task.deadline }}
                   </span>
                   
                   <!-- 子任务进度 -->
                   <span v-if="task.subtasks" class="task-subtasks">
-                    <NIcon><CheckmarkCircleOutline /></NIcon>
+                    <NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon>
                     {{ task.subtasks.completed }}/{{ task.subtasks.total }}
                   </span>
                 </div>
@@ -389,17 +389,17 @@ onMounted(() => {
                     {{ task.assignee.name?.charAt(0) }}
                   </NAvatar>
                   <div v-else class="task-unassigned">
-                    <NIcon><PersonOutline /></NIcon>
+                    <NIcon aria-hidden="true"><PersonOutline /></NIcon>
                   </div>
                   
                   <!-- 任务统计 -->
                   <div class="task-stats">
                     <span v-if="task.comments" class="task-stat">
-                      <Icon icon="ion:-chatbox-ellipses-outline" />
+                      <Icon icon="ion:-chatbox-ellipses-outline" aria-hidden="true" />
                       {{ task.comments }}
                     </span>
                     <span v-if="task.attachments" class="task-stat">
-                      <Icon icon="ion:-attach-outline" />
+                      <Icon icon="ion:-attach-outline" aria-hidden="true" />
                       {{ task.attachments }}
                     </span>
                   </div>
@@ -414,7 +414,7 @@ onMounted(() => {
               >
                 <NButton quaternary size="tiny" class="task-action" @click.stop>
                   <template #icon>
-                    <Icon icon="ion:-ellipsis-horizontal-outline" />
+                    <Icon icon="ion:-ellipsis-horizontal-outline" aria-hidden="true" />
                   </template>
                 </NButton>
               </NDropdown>
@@ -426,7 +426,7 @@ onMounted(() => {
             <!-- 添加任务 -->
             <NButton quaternary block class="add-task-btn" @click="message.info('添加任务功能')">
               <template #icon>
-                <NIcon><AddOutline /></NIcon>
+                <NIcon aria-hidden="true"><AddOutline /></NIcon>
               </template>
               添加任务
             </NButton>
@@ -435,7 +435,7 @@ onMounted(() => {
         
         <!-- 添加列 -->
         <div class="kanban-column add-column" @click="handleAddColumn" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <NIcon size="24" color="#8c8c8c" />
+          <NIcon size="24" color="#8c8c8c" aria-hidden="true" />
           <span>添加列</span>
         </div>
       </div>

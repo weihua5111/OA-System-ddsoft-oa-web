@@ -328,7 +328,7 @@ onMounted(() => {
             <NButton text type="primary" @click="goToCalendar">
               更多
               <template #icon>
-                <NIcon :component="ChevronForwardOutline" />
+                <NIcon :component="ChevronForwardOutline" aria-hidden="true" />
               </template>
             </NButton>
           </div>
@@ -341,13 +341,13 @@ onMounted(() => {
         <div class="calendar-nav">
           <NButton text @click="prevMonth">
             <template #icon>
-              <NIcon :component="ChevronBackOutline" />
+              <NIcon :component="ChevronBackOutline" aria-hidden="true" />
             </template>
           </NButton>
           <span class="month-year">{{ currentMonthYear }}</span>
           <NButton text @click="nextMonth">
             <template #icon>
-              <NIcon :component="ChevronForward" />
+              <NIcon :component="ChevronForward" aria-hidden="true" />
             </template>
           </NButton>
         </div>
@@ -383,7 +383,7 @@ onMounted(() => {
             <span class="schedule-date">{{ selectedDateStr }}</span>
             <NButton text type="primary" size="small" @click="addSchedule">
               <template #icon>
-                <NIcon :component="AddOutline" />
+                <NIcon :component="AddOutline" aria-hidden="true" />
               </template>
               添加
             </NButton>
@@ -410,7 +410,7 @@ onMounted(() => {
                   <span class="schedule-title">{{ schedule.title }}</span>
                 </div>
                 <div class="schedule-time" :style="{ color: schedule.color }">
-                  <NIcon :component="TimeOutline" :size="12" />
+                  <NIcon :component="TimeOutline" :size="12" aria-hidden="true" />
                   {{ formatTime(schedule.startTime) }}
                   <span v-if="schedule.endTime"> - {{ formatTime(schedule.endTime) }}</span>
                 </div>

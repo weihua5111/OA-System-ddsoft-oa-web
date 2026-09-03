@@ -133,7 +133,7 @@ function handleCancel() {
             />
             <span class="user-name">{{ user.name }}</span>
             <span v-if="user.check" class="check-icon">
-              <NIcon name="check-circle" />
+              <NIcon name="check-circle" aria-hidden="true" />
             </span>
           </div>
         </div>

@@ -304,20 +304,20 @@ function handleClose() {
     <div class="page-header">
       <div class="page-title">
         <div class="title-left">
-          <NIcon :component="BugOutline" size="20" style="color: #1890ff;" />
+          <NIcon :component="BugOutline" size="20" style="color: #1890ff;" aria-hidden="true" />
           <span>问题管理</span>
         </div>
       </div>
       <NSpace size="small">
         <NButton size="small" quaternary @click="handleRefresh">
           <template #icon>
-            <NIcon :component="RefreshOutline" />
+            <NIcon :component="RefreshOutline" aria-hidden="true" />
           </template>
           刷新
         </NButton>
         <NButton size="small" type="primary" @click="handleAddIssue">
           <template #icon>
-            <NIcon :component="AddOutline" />
+            <NIcon :component="AddOutline" aria-hidden="true" />
           </template>
           新增问题
         </NButton>
@@ -332,7 +332,7 @@ function handleClose() {
         class="stat-card"
       >
         <div class="stat-card-icon" :style="{ background: card.color + '15', color: card.color }">
-          <NIcon :component="card.icon" size="22" />
+          <NIcon :component="card.icon" size="22" aria-hidden="true" />
         </div>
         <div class="stat-card-content">
           <div class="stat-card-label">{{ card.label }}</div>
@@ -349,7 +349,7 @@ function handleClose() {
       <template #header>
         <div class="card-header">
           <div class="card-title-wrap">
-            <NIcon :component="AlertCircleOutline" size="16" style="color: #1890ff;" />
+            <NIcon :component="AlertCircleOutline" size="16" style="color: #1890ff;" aria-hidden="true" />
             <span class="card-title">问题列表</span>
           </div>
           <NTabs v-model:value="activeTab" type="line" size="small" class="issue-tabs">
@@ -383,7 +383,7 @@ function handleClose() {
       <NDrawerContent>
         <NDrawerHeader>
           <div class="drawer-header">
-            <NIcon :component="BugOutline" size="18" style="color: #1890ff;" />
+            <NIcon :component="BugOutline" size="18" style="color: #1890ff;" aria-hidden="true" />
             <span>问题详情</span>
           </div>
         </NDrawerHeader>
@@ -435,7 +435,7 @@ function handleClose() {
             <!-- 问题描述 -->
             <div class="detail-section">
               <div class="section-title">
-                <NIcon :component="ChatbubbleEllipsesOutline" size="14" />
+                <NIcon :component="ChatbubbleEllipsesOutline" size="14" aria-hidden="true" />
                 <span>问题描述</span>
               </div>
               <div class="detail-desc">
@@ -446,7 +446,7 @@ function handleClose() {
             <!-- 处理过程 -->
             <div class="detail-section">
               <div class="section-title">
-                <NIcon :component="TimeOutline" size="14" />
+                <NIcon :component="TimeOutline" size="14" aria-hidden="true" />
                 <span>处理过程</span>
               </div>
               <div class="process-timeline">
@@ -463,7 +463,7 @@ function handleClose() {
                       <span class="timeline-time">{{ record.time }}</span>
                     </div>
                     <div class="timeline-operator">
-                      <NIcon :component="PeopleOutline" size="12" />
+                      <NIcon :component="PeopleOutline" size="12" aria-hidden="true" />
                       {{ record.operator }}
                     </div>
                     <div class="timeline-text">{{ record.content }}</div>
@@ -475,7 +475,7 @@ function handleClose() {
             <!-- 附件 -->
             <div class="detail-section">
               <div class="section-title">
-                <NIcon :component="AttachOutline" size="14" />
+                <NIcon :component="AttachOutline" size="14" aria-hidden="true" />
                 <span>附件 ({{ mockAttachments.length }})</span>
               </div>
               <div class="attachment-list">
@@ -485,7 +485,7 @@ function handleClose() {
                   class="attachment-item"
                 >
                   <div class="attachment-icon">
-                    <NIcon :component="AttachOutline" size="16" />
+                    <NIcon :component="AttachOutline" size="16" aria-hidden="true" />
                   </div>
                   <div class="attachment-info">
                     <div class="attachment-name">{{ file.name }}</div>

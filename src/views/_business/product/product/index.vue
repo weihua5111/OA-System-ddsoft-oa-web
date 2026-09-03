@@ -52,7 +52,7 @@ function handleTabChange(tabName: string) {
     <!-- 页面标题 -->
     <div class="page-header">
       <h2 class="page-title">
-        <n-icon size="28" color="#18a058">
+        <n-icon size="28" color="#18a058" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="currentColor">
             <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
           </svg>
@@ -61,7 +61,7 @@ function handleTabChange(tabName: string) {
       </h2>
       <n-tag type="success" round>
         <template #icon>
-          <n-icon><cube-icon /></n-icon>
+          <n-icon aria-hidden="true"><cube-icon /></n-icon>
         </template>
         {{ $t('page.product.subtitle') }}
       </n-tag>
@@ -79,7 +79,7 @@ function handleTabChange(tabName: string) {
         <n-tab-pane name="product">
           <template #tab>
             <n-space align="center" :size="8">
-              <n-icon><product-icon /></n-icon>
+              <n-icon aria-hidden="true"><product-icon /></n-icon>
               <span>{{ $t('page.product.productManagement') }}</span>
             </n-space>
           </template>
@@ -90,7 +90,7 @@ function handleTabChange(tabName: string) {
         <n-tab-pane name="item">
           <template #tab>
             <n-space align="center" :size="8">
-              <n-icon><item-icon /></n-icon>
+              <n-icon aria-hidden="true"><item-icon /></n-icon>
               <span>{{ $t('page.product.itemManagement') }}</span>
             </n-space>
           </template>
@@ -101,7 +101,7 @@ function handleTabChange(tabName: string) {
         <n-tab-pane name="category">
           <template #tab>
             <n-space align="center" :size="8">
-              <n-icon><category-icon /></n-icon>
+              <n-icon aria-hidden="true"><category-icon /></n-icon>
               <span>{{ $t('page.product.categoryManagement') }}</span>
             </n-space>
           </template>

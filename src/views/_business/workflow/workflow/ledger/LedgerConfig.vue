@@ -10,7 +10,7 @@
           style="width: 500px"
         >
           <template #prefix>
-            <n-icon><Icon icon="ion:-link" /></n-icon>
+            <n-icon aria-hidden="true"><Icon icon="ion:-link" aria-hidden="true" /></n-icon>
           </template>
         </n-input>
         <n-button type="primary" text @click="openUrl" :disabled="!ledgerUrl">打开</n-button>
@@ -42,10 +42,10 @@
         @click="selectUsers('viewAll')"
       >
         <template #prefix>
-          <n-icon><User /></n-icon>
+          <n-icon aria-hidden="true"><User /></n-icon>
         </template>
         <template #suffix>
-          <n-icon @click.stop="selectUsers('viewAll')" style="cursor: pointer">
+          <n-icon @click.stop="selectUsers('viewAll')" style="cursor: pointer" aria-hidden="true">
             <PlusCircle />
           </n-icon>
         </template>
@@ -63,10 +63,10 @@
           @click="selectUsers('exportAll')"
         >
           <template #prefix>
-            <n-icon><User /></n-icon>
+            <n-icon aria-hidden="true"><User /></n-icon>
           </template>
           <template #suffix>
-            <n-icon @click.stop="selectUsers('exportAll')" style="cursor: pointer">
+            <n-icon @click.stop="selectUsers('exportAll')" style="cursor: pointer" aria-hidden="true">
               <PlusCircle />
             </n-icon>
           </template>

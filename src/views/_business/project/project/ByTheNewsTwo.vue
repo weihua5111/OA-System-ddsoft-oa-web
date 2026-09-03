@@ -63,7 +63,7 @@ onMounted(() => {
           <NTabPane v-for="tab in tabOptions" :key="tab.value" :name="tab.value">
             <template #tab>
               <NBadge :dot="tab.value === 'notice' && notices.some(n => n.unread)">
-                <NIcon :component="tab.icon" :size="18" />
+                <NIcon :component="tab.icon" :size="18" aria-hidden="true" />
                 <span style="margin-left: 4px;">{{ tab.label }}</span>
               </NBadge>
             </template>

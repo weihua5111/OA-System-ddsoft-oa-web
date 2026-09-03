@@ -23,7 +23,7 @@
           <n-card class="toc-card" :bordered="false">
             <template #header>
               <div class="toc-header">
-                <n-icon size="18" color="#667eea"><NIcon><ListOutline /></NIcon></n-icon>
+                <n-icon size="18" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><ListOutline /></NIcon></n-icon>
                 <span>目录</span>
               </div>
             </template>
@@ -51,19 +51,19 @@
               <div class="header-actions">
                 <n-button text @click="handleLike">
                   <template #icon>
-                    <n-icon :color="liked ? '#d03050' : '#666'"><NIcon><HeartOutline /></NIcon></n-icon>
+                    <n-icon :color="liked ? '#d03050' : '#666'" aria-hidden="true"><NIcon aria-hidden="true"><HeartOutline /></NIcon></n-icon>
                   </template>
                   {{ detail.likeCount || 0 }}
                 </n-button>
                 <n-button text @click="handleFavorite">
                   <template #icon>
-                    <n-icon :color="favorited ? '#667eea' : '#666'"><NIcon><StarOutline /></NIcon></n-icon>
+                    <n-icon :color="favorited ? '#667eea' : '#666'" aria-hidden="true"><NIcon aria-hidden="true"><StarOutline /></NIcon></n-icon>
                   </template>
                   收藏
                 </n-button>
                 <n-button text @click="handleShare">
                   <template #icon>
-                    <n-icon><Icon icon="ion:-share-social-outline" /></n-icon>
+                    <n-icon aria-hidden="true"><Icon icon="ion:-share-social-outline" aria-hidden="true" /></n-icon>
                   </template>
                   分享
                 </n-button>
@@ -82,7 +82,7 @@
                 <span class="version">版本 v{{ detail.version || 1 }}</span>
               </div>
               <div class="meta-right">
-                <n-icon size="14"><NIcon><EyeOutline /></NIcon></n-icon>
+                <n-icon size="14" aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></n-icon>
                 <span>{{ detail.readCount || 0 }} 次阅读</span>
               </div>
             </div>
@@ -102,13 +102,13 @@
           <div class="entry-actions">
             <n-button type="primary" @click="handleEdit">
               <template #icon>
-                <n-icon><NIcon><CreateOutline /></NIcon></n-icon>
+                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><CreateOutline /></NIcon></n-icon>
               </template>
               编辑词条
             </n-button>
             <n-button @click="handleHistory">
               <template #icon>
-                <n-icon><NIcon><TimeOutline /></NIcon></n-icon>
+                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><TimeOutline /></NIcon></n-icon>
               </template>
               版本历史
             </n-button>
@@ -119,7 +119,7 @@
         <n-card class="related-card" :bordered="false">
           <template #header>
             <div class="card-header">
-              <n-icon size="20" color="#667eea"><NIcon><AppsOutline /></NIcon></n-icon>
+              <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><AppsOutline /></NIcon></n-icon>
               <span>相关词条</span>
             </div>
           </template>
@@ -146,7 +146,7 @@
         <n-card class="info-card" :bordered="false">
           <template #header>
             <div class="card-header">
-              <n-icon size="20" color="#667eea"><NIcon><InformationCircleOutline /></NIcon></n-icon>
+              <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><InformationCircleOutline /></NIcon></n-icon>
               <span>词条信息</span>
             </div>
           </template>
@@ -182,7 +182,7 @@
         <n-card class="history-card" :bordered="false">
           <template #header>
             <div class="card-header">
-              <n-icon size="20" color="#667eea"><NIcon><TimeOutline /></NIcon></n-icon>
+              <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><TimeOutline /></NIcon></n-icon>
               <span>版本历史</span>
             </div>
           </template>
@@ -203,26 +203,26 @@
         <n-card class="quick-card" :bordered="false">
           <template #header>
             <div class="card-header">
-              <n-icon size="20" color="#667eea"><NIcon><FlashOutline /></NIcon></n-icon>
+              <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><FlashOutline /></NIcon></n-icon>
               <span>快捷操作</span>
             </div>
           </template>
           <div class="quick-actions">
             <n-button block @click="handleEdit">
               <template #icon>
-                <n-icon><NIcon><CreateOutline /></NIcon></n-icon>
+                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><CreateOutline /></NIcon></n-icon>
               </template>
               编辑词条
             </n-button>
             <n-button block @click="handleAddRelated">
               <template #icon>
-                <n-icon><NIcon><LinkOutline /></NIcon></n-icon>
+                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><LinkOutline /></NIcon></n-icon>
               </template>
               添加相关词条
             </n-button>
             <n-button block @click="handleReport">
               <template #icon>
-                <n-icon><NIcon><FlagOutline /></NIcon></n-icon>
+                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><FlagOutline /></NIcon></n-icon>
               </template>
               举报错误
             </n-button>

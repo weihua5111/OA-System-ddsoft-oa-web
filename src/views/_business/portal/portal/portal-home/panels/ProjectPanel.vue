@@ -121,11 +121,11 @@ onMounted(async () => {
             <div class="project-title">{{ project.title }}</div>
             <div class="project-meta">
               <span class="project-manager">
-                <NIcon :component="PersonOutline" :size="14" />
+                <NIcon :component="PersonOutline" :size="14" aria-hidden="true" />
                 {{ project.name }}
               </span>
               <span class="project-date">
-                <NIcon :component="TimeOutline" :size="14" />
+                <NIcon :component="TimeOutline" :size="14" aria-hidden="true" />
                 {{ project.updateDate }}
               </span>
             </div>

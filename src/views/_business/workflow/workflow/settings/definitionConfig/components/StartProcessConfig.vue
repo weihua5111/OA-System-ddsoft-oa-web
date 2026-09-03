@@ -207,7 +207,7 @@ function resetConfig() {
       <template #header-extra>
         <NButton type="primary" size="small" @click="visible = true">
           <template #icon>
-            <Icon icon="material-symbols:add" />
+            <Icon icon="material-symbols:add" aria-hidden="true" />
           </template>
           配置启动业务
         </NButton>
@@ -258,7 +258,7 @@ function resetConfig() {
             />
             <NSpace>
               <NButton size="tiny" quaternary @click="addParam">
-                <Icon icon="material-symbols:add" />
+                <Icon icon="material-symbols:add" aria-hidden="true" />
               </NButton>
               <NButton
                 v-if="processParams.length > 1"
@@ -267,7 +267,7 @@ function resetConfig() {
                 type="error"
                 @click="removeParam(index)"
               >
-                <Icon icon="material-symbols:delete" />
+                <Icon icon="material-symbols:delete" aria-hidden="true" />
               </NButton>
             </NSpace>
           </div>
@@ -305,7 +305,7 @@ function resetConfig() {
                 @click="selectBusiness"
               >
                 <template #prefix>
-                  <Icon icon="material-symbols:play-circle" />
+                  <Icon icon="material-symbols:play-circle" aria-hidden="true" />
                 </template>
               </NInput>
               <NButton @click="selectBusiness">
@@ -318,7 +318,7 @@ function resetConfig() {
           <NFormItem label="关系说明">
             <NPopover trigger="hover">
               <template #trigger>
-                <Icon icon="material-symbols:help" class="help-icon" />
+                <Icon icon="material-symbols:help" class="help-icon" aria-hidden="true" />
               </template>
               <template #content>
                 <div class="help-content">
@@ -364,7 +364,7 @@ function resetConfig() {
                 />
 
                 <NButton size="tiny" quaternary @click="addParam">
-                  <Icon icon="material-symbols:add" />
+                  <Icon icon="material-symbols:add" aria-hidden="true" />
                 </NButton>
                 <NButton
                   v-if="processParams.length > 1"
@@ -373,7 +373,7 @@ function resetConfig() {
                   type="error"
                   @click="removeParam(index)"
                 >
-                  <Icon icon="material-symbols:delete" />
+                  <Icon icon="material-symbols:delete" aria-hidden="true" />
                 </NButton>
               </div>
             </div>

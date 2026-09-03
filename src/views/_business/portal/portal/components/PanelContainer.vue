@@ -76,7 +76,7 @@ function handleClose() {
       <div class="panel-header">
         <div class="panel-header-left">
           <slot name="header">
-            <NIcon v-if="icon" :size="18" class="panel-icon">
+            <NIcon v-if="icon" :size="18" class="panel-icon" aria-hidden="true">
               <span :class="icon" />
             </NIcon>
             <span class="panel-title">{{ title }}</span>
@@ -88,7 +88,7 @@ function handleClose() {
             <template #trigger>
               <NButton text @click="handleRefresh" :loading="loading" size="small">
                 <template #icon>
-                  <NIcon :component="RefreshOutline" />
+                  <NIcon :component="RefreshOutline" aria-hidden="true" />
                 </template>
               </NButton>
             </template>
@@ -98,7 +98,7 @@ function handleClose() {
             <template #trigger>
               <NButton text size="small" @click="handleCollapse">
                 <template #icon>
-                  <NIcon :component="localCollapsed ? ExpandOutline : CollapseOutline" />
+                  <NIcon :component="localCollapsed ? ExpandOutline : CollapseOutline" aria-hidden="true" />
                 </template>
               </NButton>
             </template>
@@ -108,7 +108,7 @@ function handleClose() {
             <template #trigger>
               <NButton text size="small" @click="handleClose">
                 <template #icon>
-                  <NIcon :component="CloseOutline" />
+                  <NIcon :component="CloseOutline" aria-hidden="true" />
                 </template>
               </NButton>
             </template>

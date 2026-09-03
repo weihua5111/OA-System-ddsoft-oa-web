@@ -483,7 +483,7 @@ function handleAction(action: string) {
           :class="{ 'with-progress': card.progress !== undefined }"
         >
           <div class="stat-icon" :style="{ background: card.color + '15', color: card.color }">
-            <NIcon :size="18" :component="card.icon" />
+            <NIcon :size="18" :component="card.icon" aria-hidden="true" />
           </div>
           <div class="stat-info">
             <div class="stat-label">{{ card.label }}</div>
@@ -508,7 +508,7 @@ function handleAction(action: string) {
         <div class="toolbar-left">
           <NButton size="small" @click="handleAction('export')">
             <template #icon>
-              <NIcon :size="14" :component="DownloadOutline" />
+              <NIcon :size="14" :component="DownloadOutline" aria-hidden="true" />
             </template>
             导出
           </NButton>
@@ -523,7 +523,7 @@ function handleAction(action: string) {
               @click="switchViewMode(action.key)"
             >
               <template #icon>
-                <NIcon :size="14" :component="action.icon" />
+                <NIcon :size="14" :component="action.icon" aria-hidden="true" />
               </template>
               {{ action.label }}
             </NButton>
@@ -540,14 +540,14 @@ function handleAction(action: string) {
               @click="handleAction(action.key)"
             >
               <template #icon>
-                <NIcon :size="14" :component="action.icon" />
+                <NIcon :size="14" :component="action.icon" aria-hidden="true" />
               </template>
               {{ action.label }}
             </NButton>
 
             <NButton size="small" @click="handleAction('owner')">
               <template #icon>
-                <NIcon :size="14" :component="PeopleOutline" />
+                <NIcon :size="14" :component="PeopleOutline" aria-hidden="true" />
               </template>
               负责人变更
             </NButton>
@@ -566,7 +566,7 @@ function handleAction(action: string) {
 
             <NButton size="small" @click="handleAction('keyTask')">
               <template #icon>
-                <NIcon :size="14" :component="StarOutline" />
+                <NIcon :size="14" :component="StarOutline" aria-hidden="true" />
               </template>
               关键任务设置
             </NButton>

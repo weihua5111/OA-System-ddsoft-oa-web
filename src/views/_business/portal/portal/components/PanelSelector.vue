@@ -157,11 +157,11 @@ function getCategoryColor(category: string) {
         >
           <div class="panel-item-content">
             <div class="panel-item-header">
-              <NIcon :size="24" :depth="2">
+              <NIcon :size="24" :depth="2" aria-hidden="true">
                 <span :class="panel.icon || 'i-carbon-dashboard'" />
               </NIcon>
               <div v-if="isSelected(panel.panelCode)" class="selected-badge">
-                <NIcon :component="CheckmarkOutline" :size="16" color="#fff" />
+                <NIcon :component="CheckmarkOutline" :size="16" color="#fff" aria-hidden="true" />
               </div>
             </div>
             <div class="panel-item-info">

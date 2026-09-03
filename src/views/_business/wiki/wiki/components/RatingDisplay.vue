@@ -16,7 +16,7 @@
           @mouseleave="handleStarLeave"
           @click="handleStarClick(i)"
         >
-          <n-icon size="20" color="#ffd700">
+          <n-icon size="20" color="#ffd700" aria-hidden="true">
             <Star v-if="i <= fullStars" />
             <StarHalf v-else-if="i === halfStar && hasHalfStar" />
             <StarOutline v-else />

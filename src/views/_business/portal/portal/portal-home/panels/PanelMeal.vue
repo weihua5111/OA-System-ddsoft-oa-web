@@ -386,7 +386,7 @@ onBeforeUnmount(() => {
         <div class="panel-header">
           <div class="header-left">
             <span class="panel-title">
-              <NIcon :component="RestaurantOutline" :size="18" style="margin-right: 8px; color: #ff9743;" />
+              <NIcon :component="RestaurantOutline" :size="18" style="margin-right: 8px; color: #ff9743;" aria-hidden="true" />
               今日订餐
             </span>
           </div>
@@ -404,7 +404,7 @@ onBeforeUnmount(() => {
           <!-- 午餐区域 -->
           <div class="meal-item" v-if="mealConfig?.enableLunch !== false">
             <div class="meal-icon lunch-icon">
-              <NIcon :size="24" :component="RestaurantOutline" />
+              <NIcon :size="24" :component="RestaurantOutline" aria-hidden="true" />
             </div>
             <div class="meal-info">
               <div class="meal-title">午餐</div>
@@ -413,7 +413,7 @@ onBeforeUnmount(() => {
                 <span class="stat-not-ordered">{{ mealStats.lunch.notOrdered }}人未订</span>
               </div>
               <div class="meal-deadline" v-if="mealConfig?.lunchDeadline">
-                <NIcon :size="12" :component="TimeOutline" />
+                <NIcon :size="12" :component="TimeOutline" aria-hidden="true" />
                 <span>截止 {{ formatTime(lunchDeadlineMinutes) }}</span>
               </div>
             </div>
@@ -440,7 +440,7 @@ onBeforeUnmount(() => {
           <!-- 晚餐区域 -->
           <div class="meal-item" v-if="mealConfig?.enableDinner !== false">
             <div class="meal-icon dinner-icon">
-              <NIcon :size="24" :component="RestaurantOutline" />
+              <NIcon :size="24" :component="RestaurantOutline" aria-hidden="true" />
             </div>
             <div class="meal-info">
               <div class="meal-title">晚餐</div>
@@ -449,7 +449,7 @@ onBeforeUnmount(() => {
                 <span class="stat-not-ordered">{{ mealStats.dinner.notOrdered }}人未订</span>
               </div>
               <div class="meal-deadline" v-if="mealConfig?.dinnerDeadline">
-                <NIcon :size="12" :component="TimeOutline" />
+                <NIcon :size="12" :component="TimeOutline" aria-hidden="true" />
                 <span>截止 {{ formatTime(dinnerDeadlineMinutes) }}</span>
               </div>
             </div>

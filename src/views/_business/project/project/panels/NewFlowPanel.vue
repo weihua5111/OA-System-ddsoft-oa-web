@@ -527,12 +527,12 @@ onMounted(() => {
               @keyup.enter="handleSearch(searchKeyword)"
             >
               <template #prefix>
-                <NIcon :component="SearchOutline" :size="16" />
+                <NIcon :component="SearchOutline" :size="16" aria-hidden="true" />
               </template>
             </NInput>
             <NButton text type="primary" size="small" @click="handleRefresh">
               <template #icon>
-                <NIcon :component="RefreshOutline" :size="16" />
+                <NIcon :component="RefreshOutline" :size="16" aria-hidden="true" />
               </template>
               刷新
             </NButton>

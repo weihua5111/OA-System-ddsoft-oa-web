@@ -14,7 +14,7 @@
             size="large"
           >
             <template #prefix>
-              <n-icon><search-icon /></n-icon>
+              <n-icon aria-hidden="true"><search-icon /></n-icon>
             </template>
           </n-input>
           <n-button type="primary" size="large" @click="handleSearch">搜索</n-button>
@@ -55,13 +55,13 @@
       <div class="section">
         <div class="section-header">
           <h3 class="section-title">
-            <n-icon><book-icon /></n-icon>
+            <n-icon aria-hidden="true"><book-icon /></n-icon>
             {{ activeTabName }}课程
           </h3>
           <n-button text type="primary" @click="goToList">
             查看更多
             <template #icon>
-              <n-icon><arrow-forward-icon /></n-icon>
+              <n-icon aria-hidden="true"><arrow-forward-icon /></n-icon>
             </template>
           </n-button>
         </div>
@@ -79,13 +79,13 @@
                 <div class="course-cover">
                   <img :src="item.coverUrl || '/placeholder.png'" :alt="item.courseName" />
                   <div class="course-overlay">
-                    <n-icon size="40" color="#fff"><play-icon /></n-icon>
+                    <n-icon size="40" color="#fff" aria-hidden="true"><play-icon /></n-icon>
                   </div>
                   <n-tag class="course-tag" :type="item.isFree ? 'success' : 'warning'" size="small">
                     {{ item.isFree ? '免费' : '付费' }}
                   </n-tag>
                   <div class="course-duration">
-                    <n-icon size="12"><time-icon /></n-icon>
+                    <n-icon size="12" aria-hidden="true"><time-icon /></n-icon>
                     {{ item.duration || 0 }}分钟
                   </div>
                 </div>
@@ -100,9 +100,9 @@
                   </span>
                 </div>
                 <div class="course-stats">
-                  <span><n-icon><people-icon /></n-icon> {{ item.studentCount || 0 }}</span>
-                  <span><n-icon><star-icon /></n-icon> {{ formatRating(item.rating) }}</span>
-                  <span v-if="item.chapterCount"><n-icon><list-icon /></n-icon> {{ item.chapterCount }}章</span>
+                  <span><n-icon aria-hidden="true"><people-icon /></n-icon> {{ item.studentCount || 0 }}</span>
+                  <span><n-icon aria-hidden="true"><star-icon /></n-icon> {{ formatRating(item.rating) }}</span>
+                  <span v-if="item.chapterCount"><n-icon aria-hidden="true"><list-icon /></n-icon> {{ item.chapterCount }}章</span>
                 </div>
               </div>
             </n-card>
@@ -114,7 +114,7 @@
       <div class="section">
         <div class="section-header">
           <h3 class="section-title">
-            <n-icon><person-icon /></n-icon>
+            <n-icon aria-hidden="true"><person-icon /></n-icon>
             名师推荐
           </h3>
         </div>
@@ -141,7 +141,7 @@
       <div class="section ranking-section">
         <div class="section-header">
           <h3 class="section-title">
-            <n-icon><trophy-icon /></n-icon>
+            <n-icon aria-hidden="true"><trophy-icon /></n-icon>
             课程排行榜
           </h3>
         </div>
@@ -173,8 +173,8 @@
               <div class="rank-info">
                 <h4 class="rank-name">{{ item.courseName }}</h4>
                 <div class="rank-meta">
-                  <span><n-icon><people-icon /></n-icon> {{ item.studentCount || 0 }}</span>
-                  <span><n-icon><star-icon /></n-icon> {{ formatRating(item.rating) }}</span>
+                  <span><n-icon aria-hidden="true"><people-icon /></n-icon> {{ item.studentCount || 0 }}</span>
+                  <span><n-icon aria-hidden="true"><star-icon /></n-icon> {{ formatRating(item.rating) }}</span>
                 </div>
               </div>
             </div>
@@ -186,7 +186,7 @@
       <div class="section">
         <div class="section-header">
           <h3 class="section-title">
-            <n-icon><rocket-icon /></n-icon>
+            <n-icon aria-hidden="true"><rocket-icon /></n-icon>
             最新课程
           </h3>
         </div>
@@ -203,7 +203,7 @@
                 <div class="course-cover">
                   <img :src="item.coverUrl || '/placeholder.png'" :alt="item.courseName" />
                   <div class="course-overlay">
-                    <n-icon size="40" color="#fff"><play-icon /></n-icon>
+                    <n-icon size="40" color="#fff" aria-hidden="true"><play-icon /></n-icon>
                   </div>
                   <n-tag class="course-tag" type="info" size="small">
                     最新
@@ -219,7 +219,7 @@
                   </span>
                 </div>
                 <div class="course-stats">
-                  <span><n-icon><time-icon /></n-icon> {{ item.duration || 0 }}分钟</span>
+                  <span><n-icon aria-hidden="true"><time-icon /></n-icon> {{ item.duration || 0 }}分钟</span>
                 </div>
               </div>
             </n-card>

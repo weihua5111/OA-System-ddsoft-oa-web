@@ -121,7 +121,7 @@ onMounted(() => {
       <!-- 左侧文件夹 -->
       <div class="folder-panel">
         <div class="folder-title">
-          <n-icon><i class="i-material-symbols-folder" /></n-icon>
+          <n-icon aria-hidden="true"><i class="i-material-symbols-folder" /></n-icon>
           <span>分组</span>
         </div>
         <div
@@ -129,7 +129,7 @@ onMounted(() => {
           :class="{ active: !selectedFolder }"
           @click="selectedFolder = null"
          role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <n-icon><i class="i-material-symbols-list" /></n-icon>
+          <n-icon aria-hidden="true"><i class="i-material-symbols-list" /></n-icon>
           <span>全部</span>
           <NTag :bordered="false" size="small">{{ queryList.length }}</NTag>
         </div>
@@ -140,7 +140,7 @@ onMounted(() => {
           :class="{ active: selectedFolder === f }"
           @click="selectedFolder = f"
          role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <n-icon><i class="i-material-symbols-folder" /></n-icon>
+          <n-icon aria-hidden="true"><i class="i-material-symbols-folder" /></n-icon>
           <span>{{ f }}</span>
         </div>
         <div v-if="!folders.length" class="empty-hint">暂无分组</div>
@@ -156,7 +156,7 @@ onMounted(() => {
             style="width: 240px"
           />
           <NButton @click="loadList">
-            <template #icon><n-icon><i class="i-material-symbols-refresh" /></n-icon></template>
+            <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-refresh" /></n-icon></template>
             刷新
           </NButton>
           <span class="text-12px text-gray-500">提示：双击使用、点击编辑/删除</span>
@@ -183,7 +183,7 @@ onMounted(() => {
         <NPopconfirm @positive-click="(q: any) => handleDelete(q)" :disabled="!filteredList.length">
           <template #trigger>
             <NButton type="error" size="small" :disabled="!filteredList.length">
-              <template #icon><n-icon><i class="i-material-symbols-delete" /></n-icon></template>
+              <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-delete" /></n-icon></template>
               删除所选
             </NButton>
           </template>

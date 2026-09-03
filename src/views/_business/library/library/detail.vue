@@ -37,15 +37,15 @@
               <h1 class="book-title">{{ bookInfo.bookName }}</h1>
               <div class="book-meta">
                 <span class="author">
-                  <n-icon><person-icon /></n-icon>
+                  <n-icon aria-hidden="true"><person-icon /></n-icon>
                   {{ bookInfo.author }}
                 </span>
                 <span class="publisher">
-                  <n-icon><business-icon /></n-icon>
+                  <n-icon aria-hidden="true"><business-icon /></n-icon>
                   {{ bookInfo.publisher || '未知出版社' }}
                 </span>
                 <span class="publish-date">
-                  <n-icon><calendar-icon /></n-icon>
+                  <n-icon aria-hidden="true"><calendar-icon /></n-icon>
                   {{ bookInfo.publishDate || '2024-01' }}
                 </span>
               </div>
@@ -71,13 +71,13 @@
               <div class="book-actions">
                 <n-button type="primary" size="large" @click="handleRead">
                   <template #icon>
-                    <n-icon><book-icon /></n-icon>
+                    <n-icon aria-hidden="true"><book-icon /></n-icon>
                   </template>
                   开始阅读
                 </n-button>
                 <n-button size="large" @click="handleFavorite">
                   <template #icon>
-                    <n-icon>
+                    <n-icon aria-hidden="true">
                       <heart-outline-icon v-if="!isFavorite" />
                       <heart-icon v-else />
                     </n-icon>
@@ -86,13 +86,13 @@
                 </n-button>
                 <n-button size="large" @click="handleDownload">
                   <template #icon>
-                    <n-icon><download-icon /></n-icon>
+                    <n-icon aria-hidden="true"><download-icon /></n-icon>
                   </template>
                   下载
                 </n-button>
                 <n-button size="large" @click="handleShare">
                   <template #icon>
-                    <n-icon><share-icon /></n-icon>
+                    <n-icon aria-hidden="true"><share-icon /></n-icon>
                   </template>
                   分享
                 </n-button>
@@ -107,7 +107,7 @@
             <n-button text type="primary" @click="toggleIntro">
               {{ showFullIntro ? '收起' : '展开' }}
               <template #icon>
-                <n-icon>
+                <n-icon aria-hidden="true">
                   <chevron-up-icon v-if="showFullIntro" />
                   <chevron-down-icon v-else />
                 </n-icon>

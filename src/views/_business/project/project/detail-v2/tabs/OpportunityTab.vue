@@ -507,13 +507,13 @@ onBeforeUnmount(() => {
           <NSpace size="small">
             <NButton size="small" type="primary" @click="handleAddFollow">
               <template #icon>
-                <NIcon :component="AddOutline" />
+                <NIcon :component="AddOutline" aria-hidden="true" />
               </template>
               新增跟进
             </NButton>
             <NButton size="small" quaternary>
               <template #icon>
-                <NIcon :component="FilterOutline" />
+                <NIcon :component="FilterOutline" aria-hidden="true" />
               </template>
               筛选
             </NButton>
@@ -528,7 +528,7 @@ onBeforeUnmount(() => {
             style="width: 220px;"
           >
             <template #prefix>
-              <NIcon :component="SearchOutline" />
+              <NIcon :component="SearchOutline" aria-hidden="true" />
             </template>
           </NInput>
         </div>

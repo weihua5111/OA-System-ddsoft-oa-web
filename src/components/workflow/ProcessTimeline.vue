@@ -274,7 +274,7 @@ defineExpose({
               class="node-icon"
               :style="{ backgroundColor: getTypeConfig(item.type).color }"
             >
-              <Icon :icon="getTypeConfig(item.type).icon" />
+              <Icon :icon="getTypeConfig(item.type).icon" aria-hidden="true" />
             </div>
           </div>
 
@@ -328,7 +328,7 @@ defineExpose({
                   <template #trigger>
                     <NTag type="warning" size="small">
                       <template #icon>
-                        <Icon icon="material-symbols:schedule" />
+                        <Icon icon="material-symbols:schedule" aria-hidden="true" />
                       </template>
                       已超时
                     </NTag>
@@ -375,7 +375,7 @@ defineExpose({
                     target="_blank"
                   >
                     <template #icon>
-                      <Icon icon="material-symbols:attach-file" />
+                      <Icon icon="material-symbols:attach-file" aria-hidden="true" />
                     </template>
                     {{ attachment.fileName }}
                   </NButton>

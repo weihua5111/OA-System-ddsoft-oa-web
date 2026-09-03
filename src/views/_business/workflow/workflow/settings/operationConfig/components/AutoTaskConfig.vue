@@ -195,7 +195,7 @@ watch(config, () => {
                   style="width: 100%;"
                 >
                   <template #prefix>
-                    <NIcon><Icon icon="material-symbols:link" /></NIcon>
+                    <NIcon aria-hidden="true"><Icon icon="material-symbols:link" aria-hidden="true" /></NIcon>
                   </template>
                 </NInput>
               </NFormItem>
@@ -221,7 +221,7 @@ watch(config, () => {
                   />
                   <NButton size="small" @click="addHeader" style="margin-top: 8px;">
                     <template #icon>
-                      <NIcon><Icon icon="material-symbols:add" /></NIcon>
+                      <NIcon aria-hidden="true"><Icon icon="material-symbols:add" aria-hidden="true" /></NIcon>
                     </template>
                     格式化JSON
                   </NButton>
@@ -249,7 +249,7 @@ watch(config, () => {
       <!-- 非HTTP任务提示 -->
       <template v-else>
         <div class="task-type-hint">
-          <NIcon :size="20"><Icon icon="material-symbols:info" /></NIcon>
+          <NIcon :size="20" aria-hidden="true"><Icon icon="material-symbols:info" aria-hidden="true" /></NIcon>
           <span>
             {{ config.taskType === 'message' ? '发送消息功能配置' :
                config.taskType === 'updateData' ? '更新数据功能配置' : '调用服务功能配置' }}开发中...

@@ -349,25 +349,25 @@ onUnmounted(() => {
         <NSpace>
           <NButton type="primary" @click="handleRefresh" :loading="loading">
             <template #icon>
-              <NIcon><RefreshOutline /></NIcon>
+              <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
             </template>
             刷新数据
           </NButton>
           <NButton @click="handlePoolShrink">
             <template #icon>
-              <NIcon><TrashOutline /></NIcon>
+              <NIcon aria-hidden="true"><TrashOutline /></NIcon>
             </template>
             清理连接池
           </NButton>
           <NButton @click="handleHealthCheck">
             <template #icon>
-              <Icon icon="ion:-bug-outline" />
+              <Icon icon="ion:-bug-outline" aria-hidden="true" />
             </template>
             健康检查
           </NButton>
           <NButton @click="handleGC" :loading="gcLoading">
             <template #icon>
-              <NIcon><TimerOutline /></NIcon>
+              <NIcon aria-hidden="true"><TimerOutline /></NIcon>
             </template>
             手动GC
           </NButton>

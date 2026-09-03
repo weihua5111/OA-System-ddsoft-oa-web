@@ -211,7 +211,7 @@ onMounted(() => {
           @update:value="handleSearch"
         >
           <template #prefix>
-            <NIcon><SearchOutline /></NIcon>
+            <NIcon aria-hidden="true"><SearchOutline /></NIcon>
           </template>
         </NInput>
         <NSelect
@@ -258,7 +258,7 @@ onMounted(() => {
                   </span>
                 </div>
               </div>
-              <NIcon v-if="isSelected(task)" :component="CheckmarkCircleOutline" class="check-icon" />
+              <NIcon v-if="isSelected(task)" :component="CheckmarkCircleOutline" class="check-icon" aria-hidden="true" />
             </div>
           </div>
         </NSpin>

@@ -896,10 +896,10 @@ function materialNextPage() {
                     </div>
                   </div>
                   <button class="sh-carousel-arrow sh-carousel-prev" title="上一张" @click.stop="noticeCarouselPrev">
-                    <Icon icon="mdi:chevron-left" :width="18" />
+                    <Icon icon="mdi:chevron-left" :width="18" aria-hidden="true" />
                   </button>
                   <button class="sh-carousel-arrow sh-carousel-next" title="下一张" @click.stop="noticeCarouselNext">
-                    <Icon icon="mdi:chevron-right" :width="18" />
+                    <Icon icon="mdi:chevron-right" :width="18" aria-hidden="true" />
                   </button>
                   <!-- 指示点：覆盖在轮播图 slide 底部中央 -->
                   <div class="sh-carousel-dots">
@@ -923,7 +923,7 @@ function materialNextPage() {
                   :class="{ active: activeNoticeTab === t.key }"
                   @click="activeNoticeTab = t.key"
                 >
-                  <Icon :icon="t.icon" :width="15" />
+                  <Icon :icon="t.icon" :width="15" aria-hidden="true" />
                   {{ t.label }}(<em class="sh-hero-tab-count">{{ t.count }}</em>)
                 </button>
               </div>

@@ -175,13 +175,13 @@ loadData();
                 <NSpace justify="end">
                   <NButton @click="handleReset">
                     <template #icon>
-                      <n-icon><i class="i-ic-round-refresh" /></n-icon>
+                      <n-icon aria-hidden="true"><i class="i-ic-round-refresh" /></n-icon>
                     </template>
                     {{ $t('common.reset') }}
                   </NButton>
                   <NButton type="primary" ghost @click="handleSearch">
                     <template #icon>
-                      <n-icon><i class="i-ic-round-search" /></n-icon>
+                      <n-icon aria-hidden="true"><i class="i-ic-round-search" /></n-icon>
                     </template>
                     {{ $t('common.search') }}
                   </NButton>
@@ -207,7 +207,7 @@ loadData();
             @click="handleAdd"
           >
             <template #icon>
-              <n-icon><i class="i-material-symbols-add" /></n-icon>
+              <n-icon aria-hidden="true"><i class="i-material-symbols-add" /></n-icon>
             </template>
             {{ $t('page.tools.dictionary.addDict') }}
           </NButton>
@@ -220,13 +220,13 @@ loadData();
             @click="handleBatchDelete"
           >
             <template #icon>
-              <n-icon><i class="i-material-symbols-delete-outline" /></n-icon>
+              <n-icon aria-hidden="true"><i class="i-material-symbols-delete-outline" /></n-icon>
             </template>
             {{ $t('common.batchDelete') }}
           </NButton>
           <NButton size="small" @click="handleRefresh">
             <template #icon>
-              <n-icon><i class="i-material-symbols-refresh-rounded" /></n-icon>
+              <n-icon aria-hidden="true"><i class="i-material-symbols-refresh-rounded" /></n-icon>
             </template>
             {{ $t('common.refresh') }}
           </NButton>

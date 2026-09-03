@@ -97,7 +97,7 @@ function handleError() {
         </span>
         <NSpace>
           <NButton text @click="handleClose">
-            <NIcon><CloseOutline /></NIcon>
+            <NIcon aria-hidden="true"><CloseOutline /></NIcon>
           </NButton>
         </NSpace>
       </div>
@@ -111,7 +111,7 @@ function handleError() {
           circle
           @click="prev"
         >
-          <NIcon><ChevronBackOutline /></NIcon>
+          <NIcon aria-hidden="true"><ChevronBackOutline /></NIcon>
         </NButton>
 
         <!-- 图片 -->
@@ -131,7 +131,7 @@ function handleError() {
           circle
           @click="next"
         >
-          <NIcon><ChevronForwardOutline /></NIcon>
+          <NIcon aria-hidden="true"><ChevronForwardOutline /></NIcon>
         </NButton>
       </div>
 

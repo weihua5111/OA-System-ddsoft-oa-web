@@ -227,7 +227,7 @@ onMounted(() => {
     <NCard class="mb-16px">
       <div class="flex justify-between items-center">
         <NButton @click="goBack">
-          <template #icon><NIcon><ArrowBackOutline /></NIcon></template>
+          <template #icon><NIcon aria-hidden="true"><ArrowBackOutline /></NIcon></template>
           返回
         </NButton>
         <NSpace>
@@ -354,7 +354,7 @@ onMounted(() => {
             <div class="flex gap-8px">
               <NInput v-model:value="responsiblePersonInput" placeholder="输入后回车添加" @keyup.enter="addPerson('responsiblePersons', responsiblePersonInput)" />
               <NButton @click="addPerson('responsiblePersons', responsiblePersonInput)">
-                <template #icon><NIcon><AddOutline /></NIcon></template>
+                <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
               </NButton>
             </div>
           </NFormItem>
@@ -375,7 +375,7 @@ onMounted(() => {
             <div class="flex gap-8px">
               <NInput v-model:value="memberInput" placeholder="输入后回车添加" @keyup.enter="addPerson('members', memberInput)" />
               <NButton @click="addPerson('members', memberInput)">
-                <template #icon><NIcon><AddOutline /></NIcon></template>
+                <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
               </NButton>
             </div>
           </NFormItem>
@@ -396,7 +396,7 @@ onMounted(() => {
             <div class="flex gap-8px">
               <NInput v-model:value="copyPersonInput" placeholder="输入后回车添加" @keyup.enter="addPerson('copyPersons', copyPersonInput)" />
               <NButton @click="addPerson('copyPersons', copyPersonInput)">
-                <template #icon><NIcon><AddOutline /></NIcon></template>
+                <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
               </NButton>
             </div>
           </NFormItem>
@@ -425,7 +425,7 @@ onMounted(() => {
         >
           <NUploadDragger>
             <div class="p-16px text-center">
-              <NIcon><CloudUploadOutline /></NIcon>
+              <NIcon aria-hidden="true"><CloudUploadOutline /></NIcon>
               <p class="text-14px text-gray-500">点击或拖拽文件到此处上传</p>
               <p class="text-12px text-gray-400">支持任意格式文件</p>
             </div>

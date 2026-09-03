@@ -22,7 +22,7 @@
             @click="handleCreateFolder"
           >
             <template #icon>
-              <n-icon><FolderAdd /></n-icon>
+              <n-icon aria-hidden="true"><FolderAdd /></n-icon>
             </template>
             新建文件夹
           </n-button>
@@ -34,11 +34,11 @@
           >
             <n-button type="primary">
               <template #icon>
-                <n-icon><Document /></n-icon>
+                <n-icon aria-hidden="true"><Document /></n-icon>
               </template>
               新建文档
               <template #suffix>
-                <n-icon><ArrowDown /></n-icon>
+                <n-icon aria-hidden="true"><ArrowDown /></n-icon>
               </template>
             </n-button>
           </n-dropdown>
@@ -47,7 +47,7 @@
                文件提交走统一的 uploadFile(file, 'filemanager')（见 docs/20260812-统一附件上传使用指南.md） -->
           <n-button type="primary" @click="triggerFilePicker">
             <template #icon>
-              <n-icon><Upload /></n-icon>
+              <n-icon aria-hidden="true"><Upload /></n-icon>
             </template>
             上传文件
           </n-button>
@@ -67,7 +67,7 @@
             v-if="activeMenu === 'recycle' && fileList.length > 0"
           >
             <template #icon>
-              <n-icon><Delete /></n-icon>
+              <n-icon aria-hidden="true"><Delete /></n-icon>
             </template>
             清空回收站
           </n-button>
@@ -82,16 +82,16 @@
             clearable
           >
             <template #prefix>
-              <n-icon><Search /></n-icon>
+              <n-icon aria-hidden="true"><Search /></n-icon>
             </template>
           </n-input>
           <!-- ✅ 20260604-已对齐：排序功能 -->
           <div class="sort-selector">
             <n-dropdown @select="handleSortChange" trigger="click" :options="sortOptions">
               <span class="sort-trigger">
-                <n-icon><Sort /></n-icon>
+                <n-icon aria-hidden="true"><Sort /></n-icon>
                 {{ currentSortLabel }}
-                <n-icon><ArrowDown /></n-icon>
+                <n-icon aria-hidden="true"><ArrowDown /></n-icon>
               </span>
             </n-dropdown>
             <!-- 升序/降序切换 -->
@@ -101,7 +101,7 @@
               :title="sortOrder === 'asc' ? '升序' : '降序'"
             >
               <template #icon>
-                <n-icon>
+                <n-icon aria-hidden="true">
                   <Top v-if="sortOrder === 'asc'" />
                   <Bottom v-else />
                 </n-icon>
@@ -115,7 +115,7 @@
               @click="viewMode = 'list'"
             >
               <template #icon>
-                <n-icon><List /></n-icon>
+                <n-icon aria-hidden="true"><List /></n-icon>
               </template>
             </n-button>
             <n-button
@@ -123,7 +123,7 @@
               @click="viewMode = 'grid'"
             >
               <template #icon>
-                <n-icon><Grid /></n-icon>
+                <n-icon aria-hidden="true"><Grid /></n-icon>
               </template>
             </n-button>
           </n-button-group>
@@ -147,7 +147,7 @@
       <!-- 加载状态 -->
       <!-- ✅ 20260604-100%对齐：使用listLoadingFlag加载状态 -->
       <div v-if="listLoadingFlag" class="loading-wrapper">
-        <n-icon class="is-loading"><Loading /></n-icon>
+        <n-icon class="is-loading" aria-hidden="true"><Loading /></n-icon>
         <span>文件加载中...</span>
       </div>
 
@@ -214,75 +214,75 @@
       >
       <!-- 下载 -->
       <div class="context-menu-item" @click="handleDownload(contextMenuFile)" v-if="hasDownloadPermission(contextMenuFile)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <n-icon><Download /></n-icon>下载
+        <n-icon aria-hidden="true"><Download /></n-icon>下载
       </div>
       <!-- 复制 -->
       <div class="context-menu-item" @click="handleCopy(contextMenuFile)" v-if="hasEditPermission(contextMenuFile)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <n-icon><DocumentCopy /></n-icon>复制
+        <n-icon aria-hidden="true"><DocumentCopy /></n-icon>复制
       </div>
       <!-- 剪切 -->
       <div class="context-menu-item" @click="handleCut(contextMenuFile)" v-if="hasEditPermission(contextMenuFile)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <n-icon><Scissor /></n-icon>剪切
+        <n-icon aria-hidden="true"><Scissor /></n-icon>剪切
       </div>
       <!-- 粘贴（有复制/剪切内容时显示） -->
       <!-- ✅ 20260604-100%对齐：使用 fileType === 'dir' 判断文件夹 -->
       <div class="context-menu-item" @click="handlePaste" v-if="clipboardFiles.length  role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"> 0 && contextMenuFile?.fileType === 'dir'">
-        <n-icon><Document /></n-icon>粘贴
+        <n-icon aria-hidden="true"><Document /></n-icon>粘贴
       </div>
       <n-divider style="margin: 4px 0" />
       <!-- 重命名 -->
       <div class="context-menu-item" @click="handleRename(contextMenuFile)" v-if="hasEditPermission(contextMenuFile)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <n-icon><Edit /></n-icon>重命名
+        <n-icon aria-hidden="true"><Edit /></n-icon>重命名
       </div>
       <!-- ✅ 20260604-已对齐：操作日志 -->
       <div class="context-menu-item" @click="handleShowLog(contextMenuFile)" v-if="hasLogPermission(contextMenuFile)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <n-icon><Files /></n-icon>查看日志
+        <n-icon aria-hidden="true"><Files /></n-icon>查看日志
       </div>
       <!-- ✅ 20260604-已对齐：设置权限 -->
       <div class="context-menu-item" @click="handleShowAuthority(contextMenuFile)" v-if="hasOwnerPermission(contextMenuFile)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <n-icon><Key /></n-icon>设置权限
+        <n-icon aria-hidden="true"><Key /></n-icon>设置权限
       </div>
       <!-- 分享 -->
       <div class="context-menu-item" @click="handleShare(contextMenuFile)" v-if="hasEditPermission(contextMenuFile)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <n-icon><Share /></n-icon>分享
+        <n-icon aria-hidden="true"><Share /></n-icon>分享
       </div>
       <!-- ✅ 20260604-100%对齐：分享给用户 -->
       <div class="context-menu-item" @click="handleShowShareToUser(contextMenuFile)" v-if="hasEditPermission(contextMenuFile)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <n-icon><Share /></n-icon>分享给用户
+        <n-icon aria-hidden="true"><Share /></n-icon>分享给用户
       </div>
       <!-- 移动到 -->
       <div class="context-menu-item" @click="handleMove(contextMenuFile)" v-if="hasEditPermission(contextMenuFile)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <n-icon><FolderOpened /></n-icon>移动到
+        <n-icon aria-hidden="true"><FolderOpened /></n-icon>移动到
       </div>
       <n-divider style="margin: 4px 0" />
       <!-- 收藏/取消收藏 -->
       <div class="context-menu-item" @click="handleFavorite(contextMenuFile)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <n-icon><Star /></n-icon>{{ isFavorite(contextMenuFile?.id) ? '取消收藏' : '收藏' }}
+        <n-icon aria-hidden="true"><Star /></n-icon>{{ isFavorite(contextMenuFile?.id) ? '取消收藏' : '收藏' }}
       </div>
       <!-- 常用文件 -->
       <div class="context-menu-item" @click="handleCommonUse(contextMenuFile)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <n-icon><Collection /></n-icon>{{ isCommonUse(contextMenuFile?.id) ? '取消常用' : '设为常用' }}
+        <n-icon aria-hidden="true"><Collection /></n-icon>{{ isCommonUse(contextMenuFile?.id) ? '取消常用' : '设为常用' }}
       </div>
       <!-- ✅ 20260604-已对齐：右键菜单-我分享的-取消分享 -->
       <div class="context-menu-item" @click="handleCancelShare(contextMenuFile)" v-if="activeMenu === 'share-my'" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <n-icon><Share /></n-icon>取消分享
+        <n-icon aria-hidden="true"><Share /></n-icon>取消分享
       </div>
       <!-- ✅ 20260604-已对齐：右键菜单-分享给我的-标记已读 -->
       <div class="context-menu-item" @click="handleMarkShareRead(contextMenuFile)" v-if="activeMenu === 'share-to-me' && contextMenuFile?.shareFileType === 'folder'" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <n-icon><Check /></n-icon>标记已读
+        <n-icon aria-hidden="true"><Check /></n-icon>标记已读
       </div>
       <n-divider style="margin: 4px 0" />
       <!-- 删除（正常视图） -->
       <div class="context-menu-item" @click="handleDelete(contextMenuFile)" v-if="contextMenuFile?.recycleFlag !== '1' && hasDeletePermission(contextMenuFile)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <n-icon><Delete /></n-icon>删除
+        <n-icon aria-hidden="true"><Delete /></n-icon>删除
       </div>
       <!-- ✅ 20260604-已对齐：还原（回收站视图） -->
       <div class="context-menu-item" @click="handleRestore(contextMenuFile)" v-if="contextMenuFile?.recycleFlag === '1'" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <n-icon><Refresh /></n-icon>还原
+        <n-icon aria-hidden="true"><Refresh /></n-icon>还原
       </div>
       <!-- ✅ 20260604-已对齐：彻底删除（回收站视图） -->
       <div class="context-menu-item danger" @click="handlePermanentDelete(contextMenuFile)" v-if="contextMenuFile?.recycleFlag === '1' && hasDeletePermission(contextMenuFile)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <n-icon><DeleteFilled /></n-icon>彻底删除
+        <n-icon aria-hidden="true"><DeleteFilled /></n-icon>彻底删除
       </div>
     </div>
 

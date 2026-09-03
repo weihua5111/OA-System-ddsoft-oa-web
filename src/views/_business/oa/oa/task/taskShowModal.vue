@@ -227,7 +227,7 @@ watch(() => props.taskId, () => {
               <template #trigger>
                 <NButton quaternary circle size="small" @click="handleToggleFav">
                   <template #icon>
-                    <NIcon>
+                    <NIcon aria-hidden="true">
                       <StarOutline v-if="taskDetail.favorites" />
                       <StarOutline v-else />
                     </NIcon>
@@ -240,7 +240,7 @@ watch(() => props.taskId, () => {
               <template #trigger>
                 <NButton quaternary circle size="small" @click="handleToggleSubscribe">
                   <template #icon>
-                    <NIcon><EyeOutline /></NIcon>
+                    <NIcon aria-hidden="true"><EyeOutline /></NIcon>
                   </template>
                 </NButton>
               </template>
@@ -378,7 +378,7 @@ watch(() => props.taskId, () => {
             size="small"
             @click="handleFinish"
           >
-            <template #icon><Icon icon="ion:-checkmark-done-outline" /></template>
+            <template #icon><Icon icon="ion:-checkmark-done-outline" aria-hidden="true" /></template>
             完成
           </NButton>
           <NButton

@@ -315,19 +315,19 @@ function handleToOssConfig() {
 
             <NButton size="small" ghost @click="handleUpload('file')">
               <template #icon>
-                <n-icon><i class="i-material-symbols-upload-rounded" /></n-icon>
+                <n-icon aria-hidden="true"><i class="i-material-symbols-upload-rounded" /></n-icon>
               </template>
               上传文件
             </NButton>
             <NButton size="small" ghost @click="handleUpload('image')">
               <template #icon>
-                <n-icon><i class="i-material-symbols-image-outline" /></n-icon>
+                <n-icon aria-hidden="true"><i class="i-material-symbols-image-outline" /></n-icon>
               </template>
               上传图片
             </NButton>
             <NButton type="primary" size="small" ghost @click="handleToOssConfig">
               <template #icon>
-                <n-icon><i class="i-hugeicons-configuration-01" /></n-icon>
+                <n-icon aria-hidden="true"><i class="i-hugeicons-configuration-01" /></n-icon>
               </template>
               配置管理
             </NButton>

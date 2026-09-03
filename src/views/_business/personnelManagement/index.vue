@@ -93,7 +93,7 @@ onMounted(() => {
     <!-- 页面标题 -->
     <div class="page-header">
       <h1 class="page-title">
-        <n-icon size="28" color="#667eea"><i class="i-ant-design-team-outlined" /></n-icon>
+        <n-icon size="28" color="#667eea" aria-hidden="true"><i class="i-ant-design-team-outlined" /></n-icon>
         人事管理
       </h1>
       <p class="page-subtitle">员工档案 / 工资管理 / 合同管理</p>
@@ -105,7 +105,7 @@ onMounted(() => {
         <n-card class="stat-card stat-primary" hoverable>
           <div class="stat-content">
             <div class="stat-icon-wrapper" style="background: rgba(102, 126, 234, 0.1)">
-              <n-icon size="28" color="#667eea"><i class="i-ant-design-team-outlined" /></n-icon>
+              <n-icon size="28" color="#667eea" aria-hidden="true"><i class="i-ant-design-team-outlined" /></n-icon>
             </div>
             <div class="stat-info">
               <div class="stat-label">试用期/总人数</div>
@@ -124,7 +124,7 @@ onMounted(() => {
         <n-card class="stat-card stat-success" hoverable>
           <div class="stat-content">
             <div class="stat-icon-wrapper" style="background: rgba(24, 160, 88, 0.1)">
-              <n-icon size="28" color="#18a058"><i class="i-ant-design-user-add-outlined" /></n-icon>
+              <n-icon size="28" color="#18a058" aria-hidden="true"><i class="i-ant-design-user-add-outlined" /></n-icon>
             </div>
             <div class="stat-info">
               <div class="stat-label">新招人员/离职人员</div>
@@ -143,7 +143,7 @@ onMounted(() => {
         <n-card class="stat-card stat-warning" hoverable>
           <div class="stat-content">
             <div class="stat-icon-wrapper" style="background: rgba(212, 107, 8, 0.1)">
-              <n-icon size="28" color="#d46b08"><i class="i-ant-design-wallet-outlined" /></n-icon>
+              <n-icon size="28" color="#d46b08" aria-hidden="true"><i class="i-ant-design-wallet-outlined" /></n-icon>
             </div>
             <div class="stat-info">
               <div class="stat-label">人月人力成本/本月人力成本</div>
@@ -162,7 +162,7 @@ onMounted(() => {
         <n-card class="stat-card stat-info" hoverable>
           <div class="stat-content">
             <div class="stat-icon-wrapper" style="background: rgba(102, 126, 234, 0.1)">
-              <n-icon size="28" color="#667eea"><i class="i-ant-design-shopping-outlined" /></n-icon>
+              <n-icon size="28" color="#667eea" aria-hidden="true"><i class="i-ant-design-shopping-outlined" /></n-icon>
             </div>
             <div class="stat-info">
               <div class="stat-label">在岗人数/待招人数</div>
@@ -191,7 +191,7 @@ onMounted(() => {
               @click="navigateTo(item.path)"
              role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="shortcut-icon">
-                <Icon :icon="item.icon" size="32" />
+                <Icon :icon="item.icon" size="32" aria-hidden="true" />
               </div>
               <span class="shortcut-label">{{ item.label }}</span>
             </div>

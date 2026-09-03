@@ -400,13 +400,13 @@ export interface QueryParams {
       <NSpace>
         <NButton type="primary" @click="handleSearch">
           <template #icon>
-            <NIcon><SearchOutline /></NIcon>
+            <NIcon aria-hidden="true"><SearchOutline /></NIcon>
           </template>
           查询
         </NButton>
         <NButton @click="handleReset">
           <template #icon>
-            <Icon icon="ion:-reload-outlined" />
+            <Icon icon="ion:-reload-outlined" aria-hidden="true" />
           </template>
           重置
         </NButton>

@@ -133,7 +133,7 @@ function handleRefresh() {
       <div class="toolbar-actions">
         <NButton v-if="showActions" size="tiny" @click="handleRefresh">
           <template #icon>
-            <NIcon><RefreshOutline /></NIcon>
+            <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
           </template>
         </NButton>
       </div>

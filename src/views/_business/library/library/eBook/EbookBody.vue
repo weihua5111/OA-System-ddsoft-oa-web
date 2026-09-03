@@ -34,13 +34,13 @@
                 class="cover-image"
               />
               <div v-else class="cover-placeholder">
-                <n-icon size="48" color="#ccc">
-                  <NIcon><BookOutline /></NIcon>
+                <n-icon size="48" color="#ccc" aria-hidden="true">
+                  <NIcon aria-hidden="true"><BookOutline /></NIcon>
                 </n-icon>
               </div>
               <div class="cover-overlay">
-                <n-icon size="32" color="#fff">
-                  <NIcon><EyeOutline /></NIcon>
+                <n-icon size="32" color="#fff" aria-hidden="true">
+                  <NIcon aria-hidden="true"><EyeOutline /></NIcon>
                 </n-icon>
               </div>
             </div>

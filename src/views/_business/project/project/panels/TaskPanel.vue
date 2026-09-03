@@ -424,7 +424,7 @@ onMounted(() => {
           
           <NButton text type="primary" @click="goToTaskList" class="more-btn">
             <template #icon>
-              <NIcon :component="EllipsisHorizontalOutline" />
+              <NIcon :component="EllipsisHorizontalOutline" aria-hidden="true" />
             </template>
             更多
           </NButton>

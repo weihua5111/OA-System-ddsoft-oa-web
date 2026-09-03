@@ -27,15 +27,15 @@
             <div class="action-buttons">
               <n-button @click="handleFavorite" :type="detail.favorited ? 'primary' : 'default'">
                 <template #icon>
-                  <n-icon :color="detail.favorited ? '#fff' : '#667eea'">
-                    <NIcon><HeartOutline /></NIcon>
+                  <n-icon :color="detail.favorited ? '#fff' : '#667eea'" aria-hidden="true">
+                    <NIcon aria-hidden="true"><HeartOutline /></NIcon>
                   </n-icon>
                 </template>
                 {{ detail.favorited ? '已收藏' : '收藏' }}
               </n-button>
               <n-button @click="handleShare">
                 <template #icon>
-                  <n-icon><Icon icon="ion:-share-social-outline" /></n-icon>
+                  <n-icon aria-hidden="true"><Icon icon="ion:-share-social-outline" aria-hidden="true" /></n-icon>
                 </template>
                 分享
               </n-button>
@@ -86,15 +86,15 @@
           <!-- 统计信息 -->
           <div class="stats-bar">
             <div class="stat-item">
-              <n-icon size="16" color="#999"><NIcon><EyeOutline /></NIcon></n-icon>
+              <n-icon size="16" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></n-icon>
               <span>{{ detail.readCount || 0 }} 次浏览</span>
             </div>
             <div class="stat-item">
-              <n-icon size="16" color="#999"><NIcon><HeartOutline /></NIcon></n-icon>
+              <n-icon size="16" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><HeartOutline /></NIcon></n-icon>
               <span>{{ detail.favoriteCount || 0 }} 次收藏</span>
             </div>
             <div class="stat-item">
-              <n-icon size="16" color="#999"><NIcon><PersonOutline /></NIcon></n-icon>
+              <n-icon size="16" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><PersonOutline /></NIcon></n-icon>
               <span>{{ detail.applyCount || 0 }} 次报名</span>
             </div>
           </div>
@@ -104,7 +104,7 @@
         <n-card class="content-card" :bordered="false">
           <template #header>
             <div class="card-header">
-              <n-icon size="20" color="#667eea"><NIcon><DocumentTextOutline /></NIcon></n-icon>
+              <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><DocumentTextOutline /></NIcon></n-icon>
               <span>招标内容</span>
             </div>
           </template>
@@ -116,7 +116,7 @@
         <n-card class="requirements-card" :bordered="false" v-if="detail.requirements">
           <template #header>
             <div class="card-header">
-              <n-icon size="20" color="#667eea"><NIcon><ListOutline /></NIcon></n-icon>
+              <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><ListOutline /></NIcon></n-icon>
               <span>招标要求</span>
             </div>
           </template>
@@ -128,7 +128,7 @@
         <n-card class="attachment-card" :bordered="false">
           <template #header>
             <div class="card-header">
-              <n-icon size="20" color="#667eea"><Icon icon="ion:-attach-outline" /></n-icon>
+              <n-icon size="20" color="#667eea" aria-hidden="true"><Icon icon="ion:-attach-outline" aria-hidden="true" /></n-icon>
               <span>附件下载</span>
               <span class="attachment-count" v-if="attachmentList.length > 0">（{{ attachmentList.length }}个文件）</span>
             </div>
@@ -141,8 +141,8 @@
               class="attachment-item"
             >
               <div class="attachment-icon">
-                <n-icon size="24" :color="getFileIconColor(item.type)">
-                  <NIcon><DocumentOutline /></NIcon>
+                <n-icon size="24" :color="getFileIconColor(item.type)" aria-hidden="true">
+                  <NIcon aria-hidden="true"><DocumentOutline /></NIcon>
                 </n-icon>
               </div>
               <div class="attachment-info">
@@ -155,13 +155,13 @@
               <div class="attachment-actions">
                 <n-button size="small" type="primary" @click="handleDownload(item)">
                   <template #icon>
-                    <n-icon><NIcon><DownloadOutline /></NIcon></n-icon>
+                    <n-icon aria-hidden="true"><NIcon aria-hidden="true"><DownloadOutline /></NIcon></n-icon>
                   </template>
                   下载
                 </n-button>
                 <n-button size="small" @click="handlePreview(item)">
                   <template #icon>
-                    <n-icon><NIcon><EyeOutline /></NIcon></n-icon>
+                    <n-icon aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></n-icon>
                   </template>
                   预览
                 </n-button>
@@ -175,7 +175,7 @@
         <n-card class="notice-card" :bordered="false" v-if="noticeList.length > 0">
           <template #header>
             <div class="card-header">
-              <n-icon size="20" color="#667eea"><Icon icon="ion:-megaphone-outline" /></n-icon>
+              <n-icon size="20" color="#667eea" aria-hidden="true"><Icon icon="ion:-megaphone-outline" aria-hidden="true" /></n-icon>
               <span>招标公告</span>
             </div>
           </template>
@@ -188,7 +188,7 @@
               @click="handleNoticeClick(item)"
              role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="notice-icon">
-                <n-icon size="20" color="#667eea"><NIcon><ChevronForwardOutline /></NIcon></n-icon>
+                <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><ChevronForwardOutline /></NIcon></n-icon>
               </div>
               <div class="notice-content">
                 <span class="notice-title">{{ item.title }}</span>
@@ -205,7 +205,7 @@
         <n-card class="related-card" :bordered="false">
           <template #header>
             <div class="card-header">
-              <n-icon size="20" color="#667eea"><NIcon><AppsOutline /></NIcon></n-icon>
+              <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><AppsOutline /></NIcon></n-icon>
               <span>相关招标</span>
             </div>
           </template>
@@ -240,7 +240,7 @@
         <n-card class="action-card" :bordered="false">
           <template #header>
             <div class="card-header">
-              <n-icon size="20" color="#667eea"><NIcon><RocketOutline /></NIcon></n-icon>
+              <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><RocketOutline /></NIcon></n-icon>
               <span>快捷操作</span>
             </div>
           </template>
@@ -248,27 +248,27 @@
           <div class="action-buttons-vertical">
             <n-button type="primary" block size="large" @click="handleApply" :disabled="!canApply">
               <template #icon>
-                <n-icon><Icon icon="ion:-send-outline" /></n-icon>
+                <n-icon aria-hidden="true"><Icon icon="ion:-send-outline" aria-hidden="true" /></n-icon>
               </template>
               {{ isEnrolled ? '已报名' : '立即报名' }}
             </n-button>
             <n-button block @click="handleFavorite">
               <template #icon>
-                <n-icon :color="detail.favorited ? '#667eea' : undefined">
-                  <NIcon><HeartOutline /></NIcon>
+                <n-icon :color="detail.favorited ? '#667eea' : undefined" aria-hidden="true">
+                  <NIcon aria-hidden="true"><HeartOutline /></NIcon>
                 </n-icon>
               </template>
               {{ detail.favorited ? '已收藏' : '收藏招标' }}
             </n-button>
             <n-button block @click="handleShare">
               <template #icon>
-                <n-icon><Icon icon="ion:-share-social-outline" /></n-icon>
+                <n-icon aria-hidden="true"><Icon icon="ion:-share-social-outline" aria-hidden="true" /></n-icon>
               </template>
               分享招标
             </n-button>
             <n-button block @click="handleReport">
               <template #icon>
-                <n-icon><NIcon><FlagOutline /></NIcon></n-icon>
+                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><FlagOutline /></NIcon></n-icon>
               </template>
               举报问题
             </n-button>
@@ -279,7 +279,7 @@
         <n-card class="publisher-card" :bordered="false">
           <template #header>
             <div class="card-header">
-              <n-icon size="20" color="#667eea"><NIcon><PersonOutline /></NIcon></n-icon>
+              <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><PersonOutline /></NIcon></n-icon>
               <span>发布者信息</span>
             </div>
           </template>
@@ -314,29 +314,29 @@
         <n-card class="contact-card" :bordered="false">
           <template #header>
             <div class="card-header">
-              <n-icon size="20" color="#667eea"><NIcon><CallOutline /></NIcon></n-icon>
+              <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><CallOutline /></NIcon></n-icon>
               <span>联系方式</span>
             </div>
           </template>
 
           <div class="contact-list">
             <div class="contact-item" v-if="detail.contactPerson">
-              <n-icon size="16" color="#999"><NIcon><PersonOutline /></NIcon></n-icon>
+              <n-icon size="16" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><PersonOutline /></NIcon></n-icon>
               <span>{{ detail.contactPerson }}</span>
             </div>
             <div class="contact-item" v-if="detail.contactPhone">
-              <n-icon size="16" color="#999"><NIcon><CallOutline /></NIcon></n-icon>
+              <n-icon size="16" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><CallOutline /></NIcon></n-icon>
               <span>{{ detail.contactPhone }}</span>
               <n-button text size="tiny" @click="handleCopy(detail.contactPhone)">
-                <template #icon><n-icon size="12"><NIcon><CopyOutline /></NIcon></n-icon></template>
+                <template #icon><n-icon size="12" aria-hidden="true"><NIcon aria-hidden="true"><CopyOutline /></NIcon></n-icon></template>
               </n-button>
             </div>
             <div class="contact-item" v-if="detail.contactEmail">
-              <n-icon size="16" color="#999"><NIcon><MailOutline /></NIcon></n-icon>
+              <n-icon size="16" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><MailOutline /></NIcon></n-icon>
               <span>{{ detail.contactEmail }}</span>
             </div>
             <div class="contact-item" v-if="detail.contactAddress">
-              <n-icon size="16" color="#999"><NIcon><LocationOutline /></NIcon></n-icon>
+              <n-icon size="16" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><LocationOutline /></NIcon></n-icon>
               <span>{{ detail.contactAddress }}</span>
             </div>
           </div>
@@ -346,26 +346,26 @@
         <n-card class="tips-card" :bordered="false">
           <template #header>
             <div class="card-header">
-              <n-icon size="20" color="#667eea"><Icon icon="ion:-bulb-outline" /></n-icon>
+              <n-icon size="20" color="#667eea" aria-hidden="true"><Icon icon="ion:-bulb-outline" aria-hidden="true" /></n-icon>
               <span>注意事项</span>
             </div>
           </template>
 
           <div class="tips-list">
             <div class="tips-item">
-              <n-icon size="14" color="#18a058"><NIcon><CheckmarkCircleOutline /></NIcon></n-icon>
+              <n-icon size="14" color="#18a058" aria-hidden="true"><NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon></n-icon>
               <span>请仔细阅读招标要求</span>
             </div>
             <div class="tips-item">
-              <n-icon size="14" color="#18a058"><NIcon><CheckmarkCircleOutline /></NIcon></n-icon>
+              <n-icon size="14" color="#18a058" aria-hidden="true"><NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon></n-icon>
               <span>确保材料真实有效</span>
             </div>
             <div class="tips-item">
-              <n-icon size="14" color="#18a058"><NIcon><CheckmarkCircleOutline /></NIcon></n-icon>
+              <n-icon size="14" color="#18a058" aria-hidden="true"><NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon></n-icon>
               <span>按时提交完整材料</span>
             </div>
             <div class="tips-item">
-              <n-icon size="14" color="#f0a020"><NIcon><AlertCircleOutline /></NIcon></n-icon>
+              <n-icon size="14" color="#f0a020" aria-hidden="true"><NIcon aria-hidden="true"><AlertCircleOutline /></NIcon></n-icon>
               <span>注意截止时间</span>
             </div>
           </div>

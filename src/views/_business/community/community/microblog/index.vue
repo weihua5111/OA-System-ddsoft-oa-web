@@ -276,7 +276,7 @@ onMounted(() => {
       </div>
       <n-button type="primary" @click="goToPublish">
         <template #icon>
-          <NIcon><i class="i-icon-park-outline-edit-one" /></NIcon>
+          <NIcon aria-hidden="true"><i class="i-icon-park-outline-edit-one" /></NIcon>
         </template>
         发布动态
       </n-button>
@@ -293,7 +293,7 @@ onMounted(() => {
           @keyup.enter="handleSearch"
         >
           <template #prefix>
-            <NIcon><i class="i-icon-park-outline-search" /></NIcon>
+            <NIcon aria-hidden="true"><i class="i-icon-park-outline-search" /></NIcon>
           </template>
         </n-input>
         <n-button @click="handleSearch">搜索</n-button>
@@ -310,7 +310,7 @@ onMounted(() => {
     <!-- 筛选按钮 -->
     <div class="filter-bar">
       <n-button text @click="openFilter">
-        <template #icon><NIcon><i class="i-icon-park-outline-filter" /></NIcon></template>
+        <template #icon><NIcon aria-hidden="true"><i class="i-icon-park-outline-filter" /></NIcon></template>
         筛选
       </n-button>
       <n-tag v-if="selectedTags.length > 0" closable size="small" @close="selectedTags = []">
@@ -328,7 +328,7 @@ onMounted(() => {
         <n-spin :show="loading && weiboList.length === 0">
           <!-- 空状态 -->
           <div v-if="weiboList.length === 0 && !loading" class="empty">
-            <NIcon class="empty-icon"><i class="i-icon-park-outline-edit-one" /></NIcon>
+            <NIcon class="empty-icon" aria-hidden="true"><i class="i-icon-park-outline-edit-one" /></NIcon>
             <p>暂无动态，快来发表第一条动态吧</p>
             <n-button type="primary" @click="goToPublish">发布动态</n-button>
           </div>
@@ -352,7 +352,7 @@ onMounted(() => {
                     class="avatar"
                   />
                   <n-avatar v-else :size="44" round class="avatar">
-                    <NIcon><i class="i-icon-park-outline-user" /></NIcon>
+                    <NIcon aria-hidden="true"><i class="i-icon-park-outline-user" /></NIcon>
                   </n-avatar>
                   <div class="user-detail">
                     <span class="user-name">{{ weibo.userName || '匿名用户' }}</span>
@@ -366,7 +366,7 @@ onMounted(() => {
                     size="small"
                     class="repost-badge"
                   >
-                    <NIcon><i class="i-icon-park-outline-share-one" /></NIcon>
+                    <NIcon aria-hidden="true"><i class="i-icon-park-outline-share-one" /></NIcon>
                     转发
                   </n-button>
                   <n-button
@@ -376,7 +376,7 @@ onMounted(() => {
                     type="error"
                     @click="handleDelete(weibo, $event)"
                   >
-                    <NIcon><i class="i-icon-park-outline-delete" /></NIcon>
+                    <NIcon aria-hidden="true"><i class="i-icon-park-outline-delete" /></NIcon>
                   </n-button>
                 </div>
               </div>
@@ -386,7 +386,7 @@ onMounted(() => {
                 <!-- 转发的原动态 -->
                 <div v-if="weibo.forwardId && weibo.forwardContent" class="forwarded-content">
                   <div class="forwarded-header">
-                    <NIcon class="forward-icon"><i class="i-icon-park-outline-share-one" /></NIcon>
+                    <NIcon class="forward-icon" aria-hidden="true"><i class="i-icon-park-outline-share-one" /></NIcon>
                     <span>@{{ weibo.forwardUserId }}</span>
                   </div>
                   <div class="forwarded-text">{{ weibo.forwardContent }}</div>
@@ -440,7 +440,7 @@ onMounted(() => {
               <div class="weibo-footer">
                 <div class="footer-left">
                   <span class="stat-item">
-                    <NIcon><i class="i-icon-park-outline-eye" /></NIcon>
+                    <NIcon aria-hidden="true"><i class="i-icon-park-outline-eye" /></NIcon>
                     {{ weibo.readCount || 0 }}
                   </span>
                 </div>
@@ -450,15 +450,15 @@ onMounted(() => {
                     :class="{ 'is-liked': weibo.liked }"
                     @click.stop="handleLike(weibo, $event)"
                    role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                    <NIcon :class="{ 'liked': weibo.liked }"><i class="i-icon-park-outline-like" /></NIcon>
+                    <NIcon :class="{ 'liked': weibo.liked }" aria-hidden="true"><i class="i-icon-park-outline-like" /></NIcon>
                     {{ weibo.likeCount || 0 }}
                   </span>
                   <span class="action-btn" @click.stop="openComments(weibo, $event)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                    <NIcon><i class="i-icon-park-outline-comment" /></NIcon>
+                    <NIcon aria-hidden="true"><i class="i-icon-park-outline-comment" /></NIcon>
                     {{ weibo.commentCount || 0 }}
                   </span>
                   <span class="action-btn" @click.stop="openForwardHistory(weibo, $event)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                    <NIcon><i class="i-icon-park-outline-share-one" /></NIcon>
+                    <NIcon aria-hidden="true"><i class="i-icon-park-outline-share-one" /></NIcon>
                     {{ weibo.forwardCount || 0 }}
                   </span>
                 </div>

@@ -2,7 +2,7 @@
   <div class="process-detail-container">
     <!-- 返回按钮 -->
     <n-button quaternary @click="goBack" class="back-btn">
-      <template #icon><n-icon><arrow-back-icon /></n-icon></template>
+      <template #icon><n-icon aria-hidden="true"><arrow-back-icon /></n-icon></template>
       返回
     </n-button>
 
@@ -18,22 +18,22 @@
           </div>
           <div class="process-stats">
             <span class="stat-item">
-              <n-icon><nodes-icon /></n-icon>
+              <n-icon aria-hidden="true"><nodes-icon /></n-icon>
               {{ currentProcess.nodeCount }} 节点
             </span>
             <span class="stat-item">
-              <n-icon><people-icon /></n-icon>
+              <n-icon aria-hidden="true"><people-icon /></n-icon>
               {{ currentProcess.usageCount }} 次使用
             </span>
           </div>
         </div>
         <div class="process-actions">
           <n-button type="primary" size="large" @click="handleUse">
-            <template #icon><n-icon><play-icon /></n-icon></template>
+            <template #icon><n-icon aria-hidden="true"><play-icon /></n-icon></template>
             立即使用
           </n-button>
           <n-button size="large" @click="handleFavorite">
-            <template #icon><n-icon><heart-icon /></n-icon></template>
+            <template #icon><n-icon aria-hidden="true"><heart-icon /></n-icon></template>
             收藏
           </n-button>
         </div>
@@ -45,7 +45,7 @@
       <n-card class="flowchart-card" :bordered="false">
         <template #header>流程图预览</template>
         <div class="flowchart-placeholder">
-          <n-icon size="80" color="#ccc"><git-branch-icon /></n-icon>
+          <n-icon size="80" color="#ccc" aria-hidden="true"><git-branch-icon /></n-icon>
           <p>流程图预览区域</p>
           <p class="hint">流程将在这里展示节点和连接关系</p>
         </div>
@@ -66,7 +66,7 @@
                 <div class="node-name">{{ node.name }}</div>
                 <div class="node-desc">{{ node.description }}</div>
                 <div class="node-approver" v-if="node.approver">
-                  <n-icon size="14"><person-icon /></n-icon>
+                  <n-icon size="14" aria-hidden="true"><person-icon /></n-icon>
                   审批人: {{ node.approver }}
                 </div>
               </div>

@@ -98,7 +98,7 @@ const iconifyStyle = computed(() => {
     <Icon
       :icon="resolved.name"
       :width="size || '100%'"
-      :height="size || '100%'"
+      :height="size || '100%'" aria-hidden="true"
     />
   </div>
 

@@ -262,11 +262,11 @@ onMounted(() => {
         <!-- 月份切换 -->
         <div class="month-selector">
           <NButton text @click="prevMonth" :disabled="loading">
-            <NIcon :component="ChevronLeftOutline" />
+            <NIcon :component="ChevronLeftOutline" aria-hidden="true" />
           </NButton>
           <span class="month-display">{{ monthDisplay }}</span>
           <NButton text @click="nextMonth" :disabled="loading">
-            <NIcon :component="ChevronRightOutline" />
+            <NIcon :component="ChevronRightOutline" aria-hidden="true" />
           </NButton>
         </div>
         
@@ -303,7 +303,7 @@ onMounted(() => {
         >
           <!-- 日期 -->
           <div class="duty-date">
-            <NIcon><CalendarOutline /></NIcon>
+            <NIcon aria-hidden="true"><CalendarOutline /></NIcon>
             <span>{{ formatDate(duty.date || duty.time) }}</span>
           </div>
           
@@ -319,7 +319,7 @@ onMounted(() => {
           <div class="duty-persons">
             <div class="person-group">
               <span class="person-label">
-                <NIcon><PersonOutline /></NIcon>
+                <NIcon aria-hidden="true"><PersonOutline /></NIcon>
                 带班：
               </span>
               <div class="person-avatars">
@@ -341,7 +341,7 @@ onMounted(() => {
             </div>
             <div class="person-group">
               <span class="person-label">
-                <NIcon><PersonOutline /></NIcon>
+                <NIcon aria-hidden="true"><PersonOutline /></NIcon>
                 值班：
               </span>
               <div class="person-avatars">
@@ -400,7 +400,7 @@ onMounted(() => {
             <!-- 带班领导 -->
             <div class="select-section">
               <div class="section-label">
-                <NIcon><PersonOutline /></NIcon>
+                <NIcon aria-hidden="true"><PersonOutline /></NIcon>
                 <span>带班领导</span>
               </div>
               <div class="selected-list">
@@ -437,7 +437,7 @@ onMounted(() => {
             <!-- 值班人员 -->
             <div class="select-section">
               <div class="section-label">
-                <NIcon><PersonOutline /></NIcon>
+                <NIcon aria-hidden="true"><PersonOutline /></NIcon>
                 <span>值班人员</span>
               </div>
               <div class="selected-list">

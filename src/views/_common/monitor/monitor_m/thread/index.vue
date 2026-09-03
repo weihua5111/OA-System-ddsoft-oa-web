@@ -259,19 +259,19 @@ const formatPercent = (value?: number) => {
               @click="handleAutoRefreshChange(!autoRefresh)"
             >
               <template #icon>
-                <NIcon><RefreshOutline /></NIcon>
+                <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
               </template>
               {{ autoRefresh ? '自动刷新中' : '已暂停' }}
             </NButton>
             <NButton size="small" @click="handleExportDump">
               <template #icon>
-                <NIcon><DownloadOutline /></NIcon>
+                <NIcon aria-hidden="true"><DownloadOutline /></NIcon>
               </template>
               导出Dump
             </NButton>
             <NButton size="small" type="primary" @click="handleRefresh">
               <template #icon>
-                <NIcon><RefreshOutline /></NIcon>
+                <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
               </template>
               刷新
             </NButton>
@@ -288,7 +288,7 @@ const formatPercent = (value?: number) => {
         >
           <template #header>
             <div class="flex items-center gap-2">
-              <NIcon size="18">
+              <NIcon size="18" aria-hidden="true">
                 <CheckmarkCircleOutline v-if="!deadLockResult.hasDeadLock" />
                 <AlertCircleOutline v-else />
               </NIcon>
@@ -317,7 +317,7 @@ const formatPercent = (value?: number) => {
             <NCard size="small" hoverable>
               <NStatistic label="总线程数" :value="threadOverview.totalThreads">
                 <template #prefix>
-                  <NIcon><ServerOutline /></NIcon>
+                  <NIcon aria-hidden="true"><ServerOutline /></NIcon>
                 </template>
                 <template #suffix>
                   <span class="text-xs text-gray-500">/ {{ threadOverview.peakThreads }}</span>
@@ -331,7 +331,7 @@ const formatPercent = (value?: number) => {
             <NCard size="small" hoverable>
               <NStatistic label="活跃线程" :value="threadOverview.activeThreads">
                 <template #prefix>
-                  <NIcon><ServerOutline /></NIcon>
+                  <NIcon aria-hidden="true"><ServerOutline /></NIcon>
                 </template>
               </NStatistic>
             </NCard>
@@ -342,7 +342,7 @@ const formatPercent = (value?: number) => {
             <NCard size="small" hoverable>
               <NStatistic label="守护线程" :value="threadOverview.daemonThreads">
                 <template #prefix>
-                  <NIcon><ServerOutline /></NIcon>
+                  <NIcon aria-hidden="true"><ServerOutline /></NIcon>
                 </template>
               </NStatistic>
             </NCard>
@@ -353,7 +353,7 @@ const formatPercent = (value?: number) => {
             <NCard size="small" hoverable>
               <NStatistic label="峰值线程" :value="threadOverview.peakThreads">
                 <template #prefix>
-                  <NIcon><ServerOutline /></NIcon>
+                  <NIcon aria-hidden="true"><ServerOutline /></NIcon>
                 </template>
               </NStatistic>
             </NCard>
@@ -378,7 +378,7 @@ const formatPercent = (value?: number) => {
                 <NIcon
                   :color="deadLockResult.hasDeadLock ? '#f5222d' : '#52c41a'"
                   size="24"
-                >
+                 aria-hidden="true">
                   <AlertCircleOutline v-if="deadLockResult.hasDeadLock" />
                   <CheckmarkCircleOutline v-else />
                 </NIcon>

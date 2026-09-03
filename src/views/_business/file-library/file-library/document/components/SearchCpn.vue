@@ -85,7 +85,7 @@ const mockResults = [
       style="width: 200px"
     >
       <template #prefix>
-        <n-icon><Icon icon="ion:-search" /></n-icon>
+        <n-icon aria-hidden="true"><Icon icon="ion:-search" aria-hidden="true" /></n-icon>
       </template>
     </n-input>
     <n-button

@@ -275,7 +275,7 @@ onMounted(() => {
           <template #trigger>
             <NButton size="small" quaternary @click="printDocument">
               <template #icon>
-                <Icon icon="material-symbols:print" />
+                <Icon icon="material-symbols:print" aria-hidden="true" />
               </template>
             </NButton>
           </template>
@@ -286,7 +286,7 @@ onMounted(() => {
           <template #trigger>
             <NButton size="small" quaternary @click="downloadDocument">
               <template #icon>
-                <Icon icon="material-symbols:download" />
+                <Icon icon="material-symbols:download" aria-hidden="true" />
               </template>
             </NButton>
           </template>
@@ -297,7 +297,7 @@ onMounted(() => {
           <template #trigger>
             <NButton size="small" quaternary @click="toggleFullscreen">
               <template #icon>
-                <Icon :icon="isFullscreen ? 'material-symbols:fullscreen-exit' : 'material-symbols:fullscreen'" />
+                <Icon :icon="isFullscreen ? 'material-symbols:fullscreen-exit' : 'material-symbols:fullscreen'" aria-hidden="true" />
               </template>
             </NButton>
           </template>
@@ -416,7 +416,7 @@ onMounted(() => {
       <template #header-extra>
         <NButton size="small" quaternary @click="closeFullscreen">
           <template #icon>
-            <Icon icon="material-symbols:close" />
+            <Icon icon="material-symbols:close" aria-hidden="true" />
           </template>
         </NButton>
       </template>

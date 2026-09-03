@@ -871,24 +871,24 @@ watch(
             style="width: 400px;"
           >
             <template #prefix>
-              <NIcon><Icon icon="material-symbols:link" /></NIcon>
+              <NIcon aria-hidden="true"><Icon icon="material-symbols:link" aria-hidden="true" /></NIcon>
             </template>
           </NInput>
           <NButton type="primary" text @click="openUrl" :disabled="!ledgerUrl">
             <template #icon>
-              <NIcon><Icon icon="material-symbols:open-in-new" /></NIcon>
+              <NIcon aria-hidden="true"><Icon icon="material-symbols:open-in-new" aria-hidden="true" /></NIcon>
             </template>
             打开
           </NButton>
           <NButton type="primary" text @click="copyUrl" :disabled="!ledgerUrl">
             <template #icon>
-              <NIcon><Icon icon="material-symbols:content-copy" /></NIcon>
+              <NIcon aria-hidden="true"><Icon icon="material-symbols:content-copy" aria-hidden="true" /></NIcon>
             </template>
             复制
           </NButton>
           <NButton type="primary" text @click="refreshUrl" :disabled="!configId">
             <template #icon>
-              <NIcon><Icon icon="material-symbols:refresh" /></NIcon>
+              <NIcon aria-hidden="true"><Icon icon="material-symbols:refresh" aria-hidden="true" /></NIcon>
             </template>
             刷新
           </NButton>
@@ -921,14 +921,14 @@ watch(
             @click="openUserSelector('viewAll')"
           >
             <template #prefix>
-              <NIcon><Icon icon="material-symbols:person" /></NIcon>
+              <NIcon aria-hidden="true"><Icon icon="material-symbols:person" aria-hidden="true" /></NIcon>
             </template>
             <template #suffix>
               <NIcon
                 class="cursor-pointer"
                 @click.stop="openUserSelector('viewAll')"
-              >
-                <Icon icon="material-symbols:add-circle" />
+               aria-hidden="true">
+                <Icon icon="material-symbols:add-circle" aria-hidden="true" />
               </NIcon>
             </template>
           </NInput>
@@ -948,14 +948,14 @@ watch(
             @click="openUserSelector('exportAll')"
           >
             <template #prefix>
-              <NIcon><Icon icon="material-symbols:person" /></NIcon>
+              <NIcon aria-hidden="true"><Icon icon="material-symbols:person" aria-hidden="true" /></NIcon>
             </template>
             <template #suffix>
               <NIcon
                 class="cursor-pointer"
                 @click.stop="openUserSelector('exportAll')"
-              >
-                <Icon icon="material-symbols:add-circle" />
+               aria-hidden="true">
+                <Icon icon="material-symbols:add-circle" aria-hidden="true" />
               </NIcon>
             </template>
           </NInput>
@@ -1058,7 +1058,7 @@ watch(
             style="margin-left: 15px;"
           >
             <template #icon>
-              <NIcon><Icon icon="material-symbols:add-circle" /></NIcon>
+              <NIcon aria-hidden="true"><Icon icon="material-symbols:add-circle" aria-hidden="true" /></NIcon>
             </template>
           </NButton>
           <NButton
@@ -1068,7 +1068,7 @@ watch(
             @click="removeColumn(index)"
           >
             <template #icon>
-              <NIcon><Icon icon="material-symbols:close-circle" /></NIcon>
+              <NIcon aria-hidden="true"><Icon icon="material-symbols:close-circle" aria-hidden="true" /></NIcon>
             </template>
           </NButton>
         </div>
@@ -1130,7 +1130,7 @@ watch(
                   <NSpace vertical>
                     <NButton size="small" type="primary" @click="addArchiveField">
                       <template #icon>
-                        <NIcon><Icon icon="material-symbols:add" /></NIcon>
+                        <NIcon aria-hidden="true"><Icon icon="material-symbols:add" aria-hidden="true" /></NIcon>
                       </template>
                       添加字段
                     </NButton>

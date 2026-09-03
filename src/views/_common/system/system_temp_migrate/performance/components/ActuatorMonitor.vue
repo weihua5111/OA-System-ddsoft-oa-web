@@ -322,7 +322,7 @@ onUnmounted(() => {
         closable
       >
         <template #icon>
-          <NIcon size="20">
+          <NIcon size="20" aria-hidden="true">
             <CheckmarkCircleOutline v-if="healthData.status === 'UP'" />
             <AlertCircleOutline v-else />
           </NIcon>
@@ -411,13 +411,13 @@ onUnmounted(() => {
         <NSpace>
           <NButton type="primary" @click="handleRefresh" :loading="loading">
             <template #icon>
-              <NIcon><RefreshOutline /></NIcon>
+              <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
             </template>
             刷新数据
           </NButton>
           <NButton @click="handleHealthCheck">
             <template #icon>
-              <NIcon><CheckmarkCircleOutline /></NIcon>
+              <NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon>
             </template>
             健康检查
           </NButton>

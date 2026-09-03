@@ -14,7 +14,7 @@
             :src="coverImage"
             class="preview-image" alt="" />
           <div v-else class="preview-placeholder">
-            <n-icon size="80"><cube /></n-icon>
+            <n-icon size="80" aria-hidden="true"><cube /></n-icon>
             <n-text>暂无预览图</n-text>
           </div>
         </div>

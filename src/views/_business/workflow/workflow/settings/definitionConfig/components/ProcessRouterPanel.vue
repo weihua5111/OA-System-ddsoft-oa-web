@@ -935,7 +935,7 @@ watch(
                 height="40"
               />
               <!-- 【对齐旧tr: plus-circle 上传占位图标】 -->
-              <Icon v-else icon="ant-design:plus-circle-outlined" style="position: relative; top: 0px; left: 0px; color: rgba(151, 152, 152, 1); font-size: 28px;" />
+              <Icon v-else icon="ant-design:plus-circle-outlined" style="position: relative; top: 0px; left: 0px; color: rgba(151, 152, 152, 1); font-size: 28px;" aria-hidden="true" />
             </NUpload>
           </span>
         </div>
@@ -1047,7 +1047,7 @@ watch(
                 class="clickable-icon"
                 style="margin-left: 5px; color: #08c; font-size: 16px"
                 title="验证单元格值"
-                @click="getExcelOneCellVal(item.cellValOne, routerIndex)"
+                @click="getExcelOneCellVal(item.cellValOne, routerIndex)" aria-hidden="true"
               />
 
               <!-- 表单字段值 - 第一组 -->
@@ -1112,7 +1112,7 @@ watch(
                   class="clickable-icon"
                   style="margin-left: 5px; color: #08c; font-size: 16px"
                   title="验证单元格值"
-                  @click="getExcelOneCellVal(item.cellValTwo, routerIndex)"
+                  @click="getExcelOneCellVal(item.cellValTwo, routerIndex)" aria-hidden="true"
                 />
                 <NSelect
                   placeholder="选择步骤"
@@ -1165,11 +1165,11 @@ watch(
                 icon="ant-design:plus-circle-outlined"
                 class="clickable-icon"
                 style="margin-left: 5px; color: #18a058; font-size: 16px"
-                @click="copyStepRouter(index, routerIndex)"
+                @click="copyStepRouter(index, routerIndex)" aria-hidden="true"
               />
               <!-- 减号按钮 - 【对齐旧tr: minus-circle, twoToneColor=red】 -->
               <Icon
-                v-if="routerItem.conditionList.length > 1"
+                v-if="routerItem.conditionList.length  aria-hidden="true"> 1"
                 icon="ant-design:minus-circle-outlined"
                 class="clickable-icon"
                 style="margin-left: 5px; color: #d03050; font-size: 16px"
@@ -1179,7 +1179,7 @@ watch(
               <!-- 帮助提示 - 使用 #trigger 和 #content slot -->
               <NPopover title="指定表格单元格规则说明" trigger="hover" v-if="item.valType == 'cellVal'">
                 <template #trigger>
-                  <Icon icon="ant-design:question-circle-outlined" class="clickable-icon" style="font-size: 14px; color: #08c; margin-left: 5px" />
+                  <Icon icon="ant-design:question-circle-outlined" class="clickable-icon" style="font-size: 14px; color: #08c; margin-left: 5px" aria-hidden="true" />
                 </template>
                 <template #content>
                   <p>示例：考勤统计表.xlsx.F000020!软件部员工考勤!C2</p>
@@ -1190,7 +1190,7 @@ watch(
 
               <NPopover title="日期格式说明" trigger="hover" v-if="item.valType == 'fixedVal'">
                 <template #trigger>
-                  <Icon icon="ant-design:question-circle-outlined" class="clickable-icon" style="font-size: 14px; color: #08c; margin-left: 5px" />
+                  <Icon icon="ant-design:question-circle-outlined" class="clickable-icon" style="font-size: 14px; color: #08c; margin-left: 5px" aria-hidden="true" />
                 </template>
                 <template #content>
                   <p>日期格式：yyyy-MM-dd（2020-05-20）</p>
@@ -1278,14 +1278,14 @@ watch(
                       icon="ant-design:plus-circle-outlined"
                       class="clickable-icon"
                       style="color: #18a058; font-size: 16px"
-                      @click="addRouterResult(routerIndex, 'resultTrue')"
+                      @click="addRouterResult(routerIndex, 'resultTrue')" aria-hidden="true"
                     />
                     <span v-if="routerItem.resultTrue.resultFieldList.length > 1" style="padding-left: 6px">
                       <Icon
                         icon="ant-design:minus-circle-outlined"
                         class="clickable-icon"
                         style="color: #d03050; font-size: 16px"
-                        @click="delRouterResult(routerIndex, trueIndex, 'resultTrue')"
+                        @click="delRouterResult(routerIndex, trueIndex, 'resultTrue')" aria-hidden="true"
                       />
                     </span>
                   </div>
@@ -1339,7 +1339,7 @@ watch(
                   >
                     <!-- 【对齐旧tr: plus-circle】 -->
                     <template #suffix>
-                      <Icon icon="ant-design:plus-circle-outlined" class="clickable-icon" @click="setRouterCcUser('stepRouter-resultTrue-ccUser', routerIndex)" />
+                      <Icon icon="ant-design:plus-circle-outlined" class="clickable-icon" @click="setRouterCcUser('stepRouter-resultTrue-ccUser', routerIndex)" aria-hidden="true" />
                     </template>
                   </NInput>
                   <NInput
@@ -1360,7 +1360,7 @@ watch(
                   >
                     <template #suffix>
                       <!-- 【对齐旧tr: plus-circle】 -->
-                      <Icon icon="ant-design:plus-circle-outlined" class="clickable-icon" @click="setRouterNoticeUser('stepRouter-resultTrue-noticeUser', routerIndex)" />
+                      <Icon icon="ant-design:plus-circle-outlined" class="clickable-icon" @click="setRouterNoticeUser('stepRouter-resultTrue-noticeUser', routerIndex)" aria-hidden="true" />
                     </template>
                   </NInput>
 
@@ -1382,8 +1382,8 @@ watch(
                   >
                     <!-- 【对齐旧tr: play-circle + plus-circle】 -->
                     <template #suffix>
-                      <Icon icon="ant-design:play-circle-outlined" class="clickable-icon" style="margin-right: 4px" />
-                      <Icon icon="ant-design:plus-circle-outlined" class="clickable-icon" @click="changeFlowModel(1, routerIndex)" />
+                      <Icon icon="ant-design:play-circle-outlined" class="clickable-icon" style="margin-right: 4px" aria-hidden="true" />
+                      <Icon icon="ant-design:plus-circle-outlined" class="clickable-icon" @click="changeFlowModel(1, routerIndex)" aria-hidden="true" />
                     </template>
                   </NInput>
               </div>
@@ -1451,14 +1451,14 @@ watch(
                       icon="ant-design:plus-circle-outlined"
                       class="clickable-icon"
                       style="color: #18a058; font-size: 16px"
-                      @click="addRouterResult(routerIndex, 'resultFalse')"
+                      @click="addRouterResult(routerIndex, 'resultFalse')" aria-hidden="true"
                     />
                     <span v-if="routerItem.resultFalse.resultFieldList.length > 1" style="padding-left: 6px">
                       <Icon
                         icon="ant-design:minus-circle-outlined"
                         class="clickable-icon"
                         style="color: #d03050; font-size: 16px"
-                        @click="delRouterResult(routerIndex, trueIndex, 'resultFalse')"
+                        @click="delRouterResult(routerIndex, trueIndex, 'resultFalse')" aria-hidden="true"
                       />
                     </span>
                   </div>
@@ -1508,7 +1508,7 @@ watch(
                   >
                     <!-- 【对齐旧tr: plus-circle】 -->
                     <template #suffix>
-                      <Icon icon="ant-design:plus-circle-outlined" class="clickable-icon" @click="setRouterCcUser('stepRouter-resultFalse-ccUser', routerIndex)" />
+                      <Icon icon="ant-design:plus-circle-outlined" class="clickable-icon" @click="setRouterCcUser('stepRouter-resultFalse-ccUser', routerIndex)" aria-hidden="true" />
                     </template>
                   </NInput>
 
@@ -1530,7 +1530,7 @@ watch(
                   >
                     <!-- 【对齐旧tr: plus-circle】 -->
                     <template #suffix>
-                      <Icon icon="ant-design:plus-circle-outlined" class="clickable-icon" @click="setRouterNoticeUser('stepRouter-resultFalse-noticeUser', routerIndex)" />
+                      <Icon icon="ant-design:plus-circle-outlined" class="clickable-icon" @click="setRouterNoticeUser('stepRouter-resultFalse-noticeUser', routerIndex)" aria-hidden="true" />
                     </template>
                   </NInput>
 
@@ -1552,8 +1552,8 @@ watch(
                   >
                     <!-- 【对齐旧tr: play-circle + plus-circle】 -->
                     <template #suffix>
-                      <Icon icon="ant-design:play-circle-outlined" class="clickable-icon" style="margin-right: 4px" />
-                      <Icon icon="ant-design:plus-circle-outlined" class="clickable-icon" @click="changeFlowModel(2, routerIndex)" />
+                      <Icon icon="ant-design:play-circle-outlined" class="clickable-icon" style="margin-right: 4px" aria-hidden="true" />
+                      <Icon icon="ant-design:plus-circle-outlined" class="clickable-icon" @click="changeFlowModel(2, routerIndex)" aria-hidden="true" />
                     </template>
                   </NInput>
 
@@ -1564,11 +1564,11 @@ watch(
                       icon="ant-design:plus-circle-outlined"
                       class="clickable-icon"
                       style="color: #18a058; font-size: 16px"
-                      @click="addRouterConfig"
+                      @click="addRouterConfig" aria-hidden="true"
                     />
                     <!-- 减号按钮 -->
                     <Icon
-                      v-if="processRouterInitConfig.length > 1"
+                      v-if="processRouterInitConfig.length  aria-hidden="true"> 1"
                       icon="ant-design:minus-circle-outlined"
                       class="clickable-icon"
                       style="color: #d03050; font-size: 16px"

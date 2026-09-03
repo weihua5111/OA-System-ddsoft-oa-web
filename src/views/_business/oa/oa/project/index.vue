@@ -503,7 +503,7 @@ onMounted(() => {
         <NGi v-for="stat in statCards" :key="stat.key" span="0:5/800:2/1200:1">
           <div class="stat-item" :style="{ '--stat-color': stat.color }">
             <div class="stat-icon">
-              <NIcon :size="24" :color="stat.color">
+              <NIcon :size="24" :color="stat.color" aria-hidden="true">
                 <component :is="stat.icon" />
               </NIcon>
             </div>
@@ -530,7 +530,7 @@ onMounted(() => {
               @click="handleViewChange(view.value as ViewType)"
             >
               <template #icon>
-                <NIcon><component :is="view.icon" /></NIcon>
+                <NIcon aria-hidden="true"><component :is="view.icon" /></NIcon>
               </template>
               {{ view.label }}
             </NButton>
@@ -558,7 +558,7 @@ onMounted(() => {
               @update:value="handleSearch"
             >
               <template #prefix>
-                <NIcon><SearchOutline /></NIcon>
+                <NIcon aria-hidden="true"><SearchOutline /></NIcon>
               </template>
             </NInput>
             
@@ -579,7 +579,7 @@ onMounted(() => {
             <!-- 新建项目 -->
             <NButton type="primary" @click="openCreateModal()">
               <template #icon>
-                <NIcon><AddOutline /></NIcon>
+                <NIcon aria-hidden="true"><AddOutline /></NIcon>
               </template>
               新建项目
             </NButton>

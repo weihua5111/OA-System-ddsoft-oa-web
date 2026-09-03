@@ -245,7 +245,7 @@ function formatBytes(bytes?: number): string {
           <NSpace align="center">
             <NInput v-model:value="varSearch" placeholder="搜索变量..." clearable style="width: 240px" />
             <NButton @click="loadVariables">
-              <template #icon><n-icon><i class="i-material-symbols-refresh" /></n-icon></template>
+              <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-refresh" /></n-icon></template>
               刷新
             </NButton>
           </NSpace>
@@ -264,7 +264,7 @@ function formatBytes(bytes?: number): string {
         <NSpace vertical>
           <NSpace>
             <NButton @click="loadProcesses" type="primary">
-              <template #icon><n-icon><i class="i-material-symbols-refresh" /></n-icon></template>
+              <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-refresh" /></n-icon></template>
               刷新
             </NButton>
             <NTag :bordered="false" type="info">共 {{ processes.length }} 个进程</NTag>
@@ -299,7 +299,7 @@ function formatBytes(bytes?: number): string {
                 style="width: 140px"
               />
               <NButton type="primary" @click="handleCreateDb">
-                <template #icon><n-icon><i class="i-material-symbols-add" /></n-icon></template>
+                <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-add" /></n-icon></template>
                 创建
               </NButton>
             </NSpace>

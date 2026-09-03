@@ -11,7 +11,7 @@
           size="large"
         >
           <template #prefix>
-            <n-icon><search-icon /></n-icon>
+            <n-icon aria-hidden="true"><search-icon /></n-icon>
           </template>
         </n-input>
         <n-button type="primary" size="large" @click="handleSearch">搜索</n-button>
@@ -60,7 +60,7 @@
               :class="['category-item', { active: activeCategory === item.id }]"
               @click="handleCategoryChange(item.id)"
              role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <n-icon><folder-icon /></n-icon>
+              <n-icon aria-hidden="true"><folder-icon /></n-icon>
               <span>{{ item.name }}</span>
               <span class="count">({{ item.count }})</span>
             </div>
@@ -92,7 +92,7 @@
                 <div class="course-cover">
                   <img :src="item.coverUrl || '/placeholder.png'" :alt="item.courseName" />
                   <div class="course-overlay">
-                    <n-icon size="32" color="#fff"><play-icon /></n-icon>
+                    <n-icon size="32" color="#fff" aria-hidden="true"><play-icon /></n-icon>
                   </div>
                   <n-tag class="course-tag" :type="item.isFree ? 'success' : 'warning'" size="small">
                     {{ item.isFree ? '免费' : '付费' }}
@@ -102,12 +102,12 @@
               <div class="course-info">
                 <h4 class="course-name">{{ item.courseName }}</h4>
                 <div class="course-meta">
-                  <span><n-icon><person-icon /></n-icon> {{ item.teacherName }}</span>
-                  <span><n-icon><time-icon /></n-icon> {{ item.duration || 0 }}分钟</span>
+                  <span><n-icon aria-hidden="true"><person-icon /></n-icon> {{ item.teacherName }}</span>
+                  <span><n-icon aria-hidden="true"><time-icon /></n-icon> {{ item.duration || 0 }}分钟</span>
                 </div>
                 <div class="course-stats">
-                  <span><n-icon><people-icon /></n-icon> {{ item.studentCount || 0 }}</span>
-                  <span><n-icon><star-icon /></n-icon> {{ formatRating(item.rating) }}</span>
+                  <span><n-icon aria-hidden="true"><people-icon /></n-icon> {{ item.studentCount || 0 }}</span>
+                  <span><n-icon aria-hidden="true"><star-icon /></n-icon> {{ formatRating(item.rating) }}</span>
                 </div>
               </div>
             </n-card>

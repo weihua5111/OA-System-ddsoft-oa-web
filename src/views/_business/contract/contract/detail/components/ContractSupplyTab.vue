@@ -797,7 +797,7 @@ function handleRefresh() {
         <NCard size="small" :bordered="false" class="stat-card stat-card--plan">
           <NStatistic label="Total Plans" :value="stats.totalPlanCount">
             <template #prefix>
-              <NIcon :component="DocumentTextOutline" :size="20" />
+              <NIcon :component="DocumentTextOutline" :size="20" aria-hidden="true" />
             </template>
           </NStatistic>
         </NCard>
@@ -818,7 +818,7 @@ function handleRefresh() {
         <NCard size="small" :bordered="false" class="stat-card stat-card--pending">
           <NStatistic label="Pending Qty" :value="stats.pendingQuantity">
             <template #prefix>
-              <NIcon :component="TruckOutline" :size="20" />
+              <NIcon :component="TruckOutline" :size="20" aria-hidden="true" />
             </template>
           </NStatistic>
         </NCard>
@@ -868,13 +868,13 @@ function handleRefresh() {
       <div class="action-bar__right">
         <NButton @click="handleRefresh">
           <template #icon>
-            <NIcon :component="RefreshOutline" />
+            <NIcon :component="RefreshOutline" aria-hidden="true" />
           </template>
           Refresh
         </NButton>
         <NButton v-if="editable" type="primary" @click="openPlanDrawer" style="margin-left: 8px;">
           <template #icon>
-            <NIcon :component="AddOutline" />
+            <NIcon :component="AddOutline" aria-hidden="true" />
           </template>
           New Plan
         </NButton>
@@ -897,7 +897,7 @@ function handleRefresh() {
           />
           <NEmpty v-if="filteredPlanList.length === 0" description="No supply plans" class="empty-state">
             <template #icon>
-              <NIcon :component="TruckOutline" :size="48" />
+              <NIcon :component="TruckOutline" :size="48" aria-hidden="true" />
             </template>
             <template #extra>
               <NButton v-if="editable" type="primary" size="small" @click="openPlanDrawer">
@@ -920,7 +920,7 @@ function handleRefresh() {
           />
           <NEmpty v-if="recordList.length === 0" description="No supply records" class="empty-state">
             <template #icon>
-              <NIcon :component="DocumentTextOutline" :size="48" />
+              <NIcon :component="DocumentTextOutline" :size="48" aria-hidden="true" />
             </template>
           </NEmpty>
         </NTabPane>
@@ -938,7 +938,7 @@ function handleRefresh() {
           />
           <NEmpty v-if="issueList.length === 0" description="No quality issues" class="empty-state">
             <template #icon>
-              <NIcon :component="AlertCircleOutline" :size="48" />
+              <NIcon :component="AlertCircleOutline" :size="48" aria-hidden="true" />
             </template>
           </NEmpty>
         </NTabPane>

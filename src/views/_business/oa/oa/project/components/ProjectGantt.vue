@@ -254,18 +254,18 @@ onMounted(() => {
         <NButtonGroup>
           <NButton @click="handlePrev">
             <template #icon>
-              <NIcon><ChevronBackOutline /></NIcon>
+              <NIcon aria-hidden="true"><ChevronBackOutline /></NIcon>
             </template>
           </NButton>
           <NButton @click="handleToday">
             <template #icon>
-              <Icon icon="ion:-today-outline" />
+              <Icon icon="ion:-today-outline" aria-hidden="true" />
             </template>
             今天
           </NButton>
           <NButton @click="handleNext">
             <template #icon>
-              <NIcon><ChevronForwardOutline /></NIcon>
+              <NIcon aria-hidden="true"><ChevronForwardOutline /></NIcon>
             </template>
           </NButton>
         </NButtonGroup>
@@ -295,7 +295,7 @@ onMounted(() => {
                role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="task-info">
                   <!-- 里程碑标记 -->
-                  <NIcon><TimeOutline /></NIcon>
+                  <NIcon aria-hidden="true"><TimeOutline /></NIcon>
                   <span class="task-name">{{ task.title || task.name }}</span>
                   <NTag v-if="task.isCritical" size="small" type="error">关键</NTag>
                 </div>

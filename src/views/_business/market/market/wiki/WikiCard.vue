@@ -7,13 +7,13 @@
       </n-tag>
       <div class="card-actions">
         <n-button text size="small" @click.stop="handleLike">
-          <n-icon size="18" :color="liked ? '#d03050' : '#999'">
+          <n-icon size="18" :color="liked ? '#d03050' : '#999'" aria-hidden="true">
             <HeartOutline v-if="!liked" />
             <Heart v-else />
           </n-icon>
         </n-button>
         <n-button text size="small" @click.stop="handleFavorite">
-          <n-icon size="18" :color="favorited ? '#667eea' : '#999'">
+          <n-icon size="18" :color="favorited ? '#667eea' : '#999'" aria-hidden="true">
             <BookmarkOutline v-if="!favorited" />
             <Bookmark v-else />
           </n-icon>
@@ -37,15 +37,15 @@
     <!-- 卡片统计 -->
     <div class="card-stats">
       <div class="stat-item">
-        <n-icon size="14" color="#999"><NIcon><EyeOutline /></NIcon></n-icon>
+        <n-icon size="14" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></n-icon>
         <span>{{ formatCount(entry.viewCount) }}</span>
       </div>
       <div class="stat-item">
-        <n-icon size="14" color="#999"><NIcon><CreateOutline /></NIcon></n-icon>
+        <n-icon size="14" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><CreateOutline /></NIcon></n-icon>
         <span>{{ entry.editCount }}次</span>
       </div>
       <div class="stat-item">
-        <n-icon size="14" color="#999"><NIcon><PersonOutline /></NIcon></n-icon>
+        <n-icon size="14" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><PersonOutline /></NIcon></n-icon>
         <span>{{ entry.contributorCount }}人</span>
       </div>
     </div>

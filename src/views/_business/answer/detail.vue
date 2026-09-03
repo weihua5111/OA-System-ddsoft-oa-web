@@ -44,7 +44,7 @@
               @click="handleLike"
             >
               <template #icon>
-                <n-icon><HeartOutline /></n-icon>
+                <n-icon aria-hidden="true"><HeartOutline /></n-icon>
               </template>
               点赞 {{ question.likeCount || 0 }}
             </n-button>
@@ -54,13 +54,13 @@
               @click="handleCollect"
             >
               <template #icon>
-                <n-icon><StarOutline /></n-icon>
+                <n-icon aria-hidden="true"><StarOutline /></n-icon>
               </template>
               {{ question.isCollected ? '已收藏' : '收藏' }} {{ question.collectCount || 0 }}
             </n-button>
             <n-button quaternary @click="handleShare">
               <template #icon>
-                <n-icon><ShareOutline /></n-icon>
+                <n-icon aria-hidden="true"><ShareOutline /></n-icon>
               </template>
               分享
             </n-button>
@@ -101,7 +101,7 @@
                 <div class="answer-badge">
                   <n-tag type="success" size="small">
                     <template #icon>
-                      <n-icon><CheckmarkCircleOutline /></n-icon>
+                      <n-icon aria-hidden="true"><CheckmarkCircleOutline /></n-icon>
                     </template>
                     采纳答案
                   </n-tag>

@@ -375,7 +375,7 @@ const formatCpuTime = (cpuTimeNanos?: number) => {
           style="width: 250px"
         >
           <template #prefix>
-            <NIcon><SearchOutline /></NIcon>
+            <NIcon aria-hidden="true"><SearchOutline /></NIcon>
           </template>
         </NInput>
         <div class="flex items-center gap-2">
@@ -386,13 +386,13 @@ const formatCpuTime = (cpuTimeNanos?: number) => {
       <NSpace>
         <NButton size="small" @click="handleExportDump">
           <template #icon>
-            <NIcon><DownloadOutline /></NIcon>
+            <NIcon aria-hidden="true"><DownloadOutline /></NIcon>
           </template>
           导出Dump
         </NButton>
         <NButton size="small" type="primary" :loading="loading" @click="handleRefresh">
           <template #icon>
-            <NIcon><RefreshOutline /></NIcon>
+            <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
           </template>
           刷新
         </NButton>
@@ -509,13 +509,13 @@ const formatCpuTime = (cpuTimeNanos?: number) => {
         <NSpace>
           <NButton @click="copyDump">
             <template #icon>
-              <NIcon><CopyOutline /></NIcon>
+              <NIcon aria-hidden="true"><CopyOutline /></NIcon>
             </template>
             复制
           </NButton>
           <NButton @click="downloadDump">
             <template #icon>
-              <NIcon><DownloadOutline /></NIcon>
+              <NIcon aria-hidden="true"><DownloadOutline /></NIcon>
             </template>
             下载
           </NButton>

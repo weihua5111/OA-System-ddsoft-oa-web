@@ -4,7 +4,7 @@
     <div class="back-bar">
       <n-button text @click="goBack">
         <template #icon>
-          <n-icon><arrow-back-icon /></n-icon>
+          <n-icon aria-hidden="true"><arrow-back-icon /></n-icon>
         </template>
         返回
       </n-button>
@@ -30,7 +30,7 @@
               {{ appDetail.rating || 0 }}分
             </span>
             <span class="app-downloads">
-              <n-icon><cloud-download-icon /></n-icon>
+              <n-icon aria-hidden="true"><cloud-download-icon /></n-icon>
               {{ appDetail.downloadCount || 0 }}次下载
             </span>
           </div>
@@ -47,7 +47,7 @@
           <div class="action-buttons">
             <n-button type="primary" size="large" @click="handleInstall" :loading="installing">
               <template #icon>
-                <n-icon><download-icon /></n-icon>
+                <n-icon aria-hidden="true"><download-icon /></n-icon>
               </template>
               安装
             </n-button>
@@ -56,7 +56,7 @@
             </n-button>
             <n-button size="large" @click="handleService">
               <template #icon>
-                <n-icon><chatbox-icon /></n-icon>
+                <n-icon aria-hidden="true"><chatbox-icon /></n-icon>
               </template>
               在线客服
             </n-button>
@@ -113,7 +113,7 @@
             <div class="features-list">
               <div v-for="feature in appDetail.features" :key="feature.id" class="feature-item">
                 <div class="feature-icon">
-                  <n-icon size="24" color="#667eea"><checkmark-circle-icon /></n-icon>
+                  <n-icon size="24" color="#667eea" aria-hidden="true"><checkmark-circle-icon /></n-icon>
                 </div>
                 <div class="feature-content">
                   <h4>{{ feature.name }}</h4>
@@ -166,7 +166,7 @@
                 <div class="review-actions">
                   <n-button text size="small" @click="handleLike(review)">
                     <template #icon>
-                      <n-icon><thumbs-up-icon /></n-icon>
+                      <n-icon aria-hidden="true"><thumbs-up-icon /></n-icon>
                     </template>
                     {{ review.likeCount || 0 }}
                   </n-button>

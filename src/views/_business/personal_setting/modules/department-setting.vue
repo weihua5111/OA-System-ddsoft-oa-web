@@ -155,7 +155,7 @@ onMounted(loadData);
               @click="openDefaultDeptSelector"
             >
               <template #suffix>
-                <NIcon><BusinessOutline /></NIcon>
+                <NIcon aria-hidden="true"><BusinessOutline /></NIcon>
               </template>
             </NInput>
             <NButton
@@ -176,7 +176,7 @@ onMounted(loadData);
       <div class="section-header">
         <span class="section-title">部门权限配置</span>
         <NButton type="primary" size="small" @click="addDeptPermission">
-          <template #icon><NIcon><AddCircleOutline /></NIcon></template>
+          <template #icon><NIcon aria-hidden="true"><AddCircleOutline /></NIcon></template>
           添加部门权限
         </NButton>
       </div>

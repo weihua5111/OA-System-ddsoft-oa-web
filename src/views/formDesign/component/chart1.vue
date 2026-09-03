@@ -4,8 +4,8 @@
       <span class="header-title">{{ chartObj.oneFieldName }}</span>
       <n-tooltip placement="right">
         <template #trigger>
-          <n-icon v-if="chartObj.firstPrompt" class="cursor-pointer">
-            <NIcon><InformationCircleOutline /></NIcon>
+          <n-icon v-if="chartObj.firstPrompt" class="cursor-pointer" aria-hidden="true">
+            <NIcon aria-hidden="true"><InformationCircleOutline /></NIcon>
           </n-icon>
         </template>
         {{ chartObj.firstPrompt }}

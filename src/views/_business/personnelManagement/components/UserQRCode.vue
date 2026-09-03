@@ -138,7 +138,7 @@ onMounted(() => {
   >
     <template #header>
       <div class="header">
-        <Icon icon="ion:-qr-code-outline" />
+        <Icon icon="ion:-qr-code-outline" aria-hidden="true" />
         <span>个人二维码</span>
       </div>
     </template>
@@ -158,13 +158,13 @@ onMounted(() => {
       <NSpace justify="center">
         <NButton size="small" :disabled="!qrCodeUrl" @click="handleDownload">
           <template #icon>
-            <NIcon><DownloadOutline /></NIcon>
+            <NIcon aria-hidden="true"><DownloadOutline /></NIcon>
           </template>
           下载
         </NButton>
         <NButton size="small" :disabled="!qrCodeUrl" @click="handlePrint">
           <template #icon>
-            <Icon icon="ion:-print-outline" />
+            <Icon icon="ion:-print-outline" aria-hidden="true" />
           </template>
           打印
         </NButton>

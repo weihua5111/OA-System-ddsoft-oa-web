@@ -177,7 +177,7 @@ onMounted(() => {
       <template #header>
         <div class="panel-header">
           <div class="header-title">
-            <NIcon :component="PersonOutline" :size="20" />
+            <NIcon :component="PersonOutline" :size="20" aria-hidden="true" />
             <span>通讯录</span>
           </div>
 
@@ -190,13 +190,13 @@ onMounted(() => {
               @keyup.enter="handleSearch"
             >
               <template #prefix>
-                <NIcon :component="SearchOutline" />
+                <NIcon :component="SearchOutline" aria-hidden="true" />
               </template>
             </NInput>
 
             <NButton quaternary circle @click="handleRefresh">
               <template #icon>
-                <NIcon :component="RefreshOutline" />
+                <NIcon :component="RefreshOutline" aria-hidden="true" />
               </template>
             </NButton>
           </div>
@@ -254,7 +254,7 @@ onMounted(() => {
                 {{ contact.positionName }}
               </NTag>
               <div class="contact-dept">
-                <NIcon :component="BusinessOutline" :size="14" />
+                <NIcon :component="BusinessOutline" :size="14" aria-hidden="true" />
                 {{ contact.officeName }}
               </div>
             </div>
@@ -265,7 +265,7 @@ onMounted(() => {
                 <template #trigger>
                   <NButton size="small" quaternary @click="startChat(contact)">
                     <template #icon>
-                      <NIcon :component="ChatbubbleOutline" />
+                      <NIcon :component="ChatbubbleOutline" aria-hidden="true" />
                     </template>
                   </NButton>
                 </template>
@@ -276,7 +276,7 @@ onMounted(() => {
                 <template #trigger>
                   <NButton size="small" quaternary @click="makeCall(contact.mobile)">
                     <template #icon>
-                      <NIcon :component="CallOutline" />
+                      <NIcon :component="CallOutline" aria-hidden="true" />
                     </template>
                   </NButton>
                 </template>
@@ -287,7 +287,7 @@ onMounted(() => {
                 <template #trigger>
                   <NButton size="small" quaternary @click="sendEmail(contact.email)">
                     <template #icon>
-                      <NIcon :component="MailOutline" />
+                      <NIcon :component="MailOutline" aria-hidden="true" />
                     </template>
                   </NButton>
                 </template>

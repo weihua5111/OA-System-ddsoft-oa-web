@@ -358,7 +358,7 @@ onMounted(() => {
         <!-- 左侧部门导航 -->
         <div class="left-sidebar">
           <div class="sidebar-header">
-            <NIcon :component="BusinessOutline" :size="18" />
+            <NIcon :component="BusinessOutline" :size="18" aria-hidden="true" />
             <span>部门导航</span>
           </div>
           <NScrollbar style="max-height: calc(100% - 50px);">
@@ -388,7 +388,7 @@ onMounted(() => {
               @keyup.enter="handleSearch"
             >
               <template #prefix>
-                <NIcon :component="SearchOutline" />
+                <NIcon :component="SearchOutline" aria-hidden="true" />
               </template>
             </NInput>
 
@@ -415,7 +415,7 @@ onMounted(() => {
 
             <NButton quaternary circle @click="handleRefresh">
               <template #icon>
-                <NIcon :component="RefreshOutline" />
+                <NIcon :component="RefreshOutline" aria-hidden="true" />
               </template>
             </NButton>
           </div>
@@ -474,7 +474,7 @@ onMounted(() => {
             <template #trigger>
               <NButton type="primary" quaternary @click="startChat(drawerData)">
                 <template #icon>
-                  <NIcon :component="ChatbubbleOutline" />
+                  <NIcon :component="ChatbubbleOutline" aria-hidden="true" />
                 </template>
                 发起聊天
               </NButton>
@@ -486,7 +486,7 @@ onMounted(() => {
             <template #trigger>
               <NButton type="primary" quaternary @click="makeCall(drawerData.mobile)">
                 <template #icon>
-                  <NIcon :component="CallOutline" />
+                  <NIcon :component="CallOutline" aria-hidden="true" />
                 </template>
                 打电话
               </NButton>
@@ -498,7 +498,7 @@ onMounted(() => {
             <template #trigger>
               <NButton type="primary" quaternary @click="sendEmail(drawerData.email)">
                 <template #icon>
-                  <NIcon :component="MailOutline" />
+                  <NIcon :component="MailOutline" aria-hidden="true" />
                 </template>
                 发邮件
               </NButton>
@@ -512,15 +512,15 @@ onMounted(() => {
         <div class="info-section">
           <div class="section-title">联系方式</div>
           <div class="info-item">
-            <NIcon :component="MailOutline" :size="16" />
+            <NIcon :component="MailOutline" :size="16" aria-hidden="true" />
             <span>{{ drawerData.email || '-' }}</span>
           </div>
           <div class="info-item">
-            <NIcon :component="CallOutline" :size="16" />
+            <NIcon :component="CallOutline" :size="16" aria-hidden="true" />
             <span>{{ drawerData.phone || '-' }}</span>
           </div>
           <div class="info-item">
-            <NIcon :component="CallOutline" :size="16" />
+            <NIcon :component="CallOutline" :size="16" aria-hidden="true" />
             <span>{{ drawerData.mobile || '-' }}</span>
           </div>
           <div class="info-item" v-if="drawerData.wechatId">

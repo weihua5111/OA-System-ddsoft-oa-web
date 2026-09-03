@@ -220,12 +220,12 @@ watch(() => props.visible, (val) => {
             @click="handleGoBack"
           >
             <template #icon>
-              <NIcon><ArrowBackOutline /></NIcon>
+              <NIcon aria-hidden="true"><ArrowBackOutline /></NIcon>
             </template>
           </NButton>
           <NButton size="tiny" @click="handleGoRoot">
             <template #icon>
-              <NIcon><HomeOutline /></NIcon>
+              <NIcon aria-hidden="true"><HomeOutline /></NIcon>
             </template>
           </NButton>
         </NSpace>
@@ -238,7 +238,7 @@ watch(() => props.visible, (val) => {
           style="width: 200px;"
         >
           <template #prefix>
-            <NIcon><SearchOutline /></NIcon>
+            <NIcon aria-hidden="true"><SearchOutline /></NIcon>
           </template>
         </NInput>
       </div>
@@ -275,7 +275,7 @@ watch(() => props.visible, (val) => {
 
       <!-- 已选文件 -->
       <div v-if="selectedFile" class="selected-info">
-        <NIcon><DocumentOutline /></NIcon>
+        <NIcon aria-hidden="true"><DocumentOutline /></NIcon>
         <span>已选择: {{ selectedFile.fileShowName }}</span>
       </div>
     </div>

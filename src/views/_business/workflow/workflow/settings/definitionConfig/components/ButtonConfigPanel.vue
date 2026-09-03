@@ -956,14 +956,14 @@ initDefaultButtons();
                   text type="primary"
                   @click="copybtnList(roleConfigs[0])"
                 >
-                  <template #icon><Icon icon="ant-design:plus-outlined" /></template>
+                  <template #icon><Icon icon="ant-design:plus-outlined" aria-hidden="true" /></template>
                 </NButton>
                 <NButton
                   v-if="getBtnList(roleConfigs[0]).length > 1"
                   text type="error"
                   @click="removebtnList(roleConfigs[0], index)"
                 >
-                  <template #icon><Icon icon="ant-design:minus-outlined" /></template>
+                  <template #icon><Icon icon="ant-design:minus-outlined" aria-hidden="true" /></template>
                 </NButton>
               </div>
             </div>
@@ -1054,10 +1054,10 @@ initDefaultButtons();
                   <NRadio value="2">下</NRadio>
                 </NRadioGroup>
                 <NButton v-if="index === 0" text type="primary" @click="copybtnList(roleConfigs[1])">
-                  <template #icon><Icon icon="ant-design:plus-outlined" /></template>
+                  <template #icon><Icon icon="ant-design:plus-outlined" aria-hidden="true" /></template>
                 </NButton>
                 <NButton v-if="getBtnList(roleConfigs[1]).length > 1" text type="error" @click="removebtnList(roleConfigs[1], index)">
-                  <template #icon><Icon icon="ant-design:minus-outlined" /></template>
+                  <template #icon><Icon icon="ant-design:minus-outlined" aria-hidden="true" /></template>
                 </NButton>
               </div>
             </div>
@@ -1149,10 +1149,10 @@ initDefaultButtons();
                   <NRadio value="2">下</NRadio>
                 </NRadioGroup>
                 <NButton v-if="index === 0" text type="primary" @click="copybtnList(roleConfigs[2])">
-                  <template #icon><Icon icon="ant-design:plus-outlined" /></template>
+                  <template #icon><Icon icon="ant-design:plus-outlined" aria-hidden="true" /></template>
                 </NButton>
                 <NButton v-if="getBtnList(roleConfigs[2]).length > 1" text type="error" @click="removebtnList(roleConfigs[2], index)">
-                  <template #icon><Icon icon="ant-design:minus-outlined" /></template>
+                  <template #icon><Icon icon="ant-design:minus-outlined" aria-hidden="true" /></template>
                 </NButton>
               </div>
             </div>
@@ -1244,10 +1244,10 @@ initDefaultButtons();
                   <NRadio value="2">下</NRadio>
                 </NRadioGroup>
                 <NButton v-if="index === 0" text type="primary" @click="copybtnList(roleConfigs[3])">
-                  <template #icon><Icon icon="ant-design:plus-outlined" /></template>
+                  <template #icon><Icon icon="ant-design:plus-outlined" aria-hidden="true" /></template>
                 </NButton>
                 <NButton v-if="getBtnList(roleConfigs[3]).length > 1" text type="error" @click="removebtnList(roleConfigs[3], index)">
-                  <template #icon><Icon icon="ant-design:minus-outlined" /></template>
+                  <template #icon><Icon icon="ant-design:minus-outlined" aria-hidden="true" /></template>
                 </NButton>
               </div>
             </div>
@@ -1339,10 +1339,10 @@ initDefaultButtons();
                   <NRadio value="2">下</NRadio>
                 </NRadioGroup>
                 <NButton v-if="index === 0" text type="primary" @click="copybtnList(roleConfigs[4])">
-                  <template #icon><Icon icon="ant-design:plus-outlined" /></template>
+                  <template #icon><Icon icon="ant-design:plus-outlined" aria-hidden="true" /></template>
                 </NButton>
                 <NButton v-if="getBtnList(roleConfigs[4]).length > 1" text type="error" @click="removebtnList(roleConfigs[4], index)">
-                  <template #icon><Icon icon="ant-design:minus-outlined" /></template>
+                  <template #icon><Icon icon="ant-design:minus-outlined" aria-hidden="true" /></template>
                 </NButton>
               </div>
             </div>
@@ -1361,9 +1361,9 @@ initDefaultButtons();
                 :readonly="true"
                 @click="setFunConfigAssignUser"
               >
-                <template #prefix><Icon icon="ant-design:user-outlined" /></template>
+                <template #prefix><Icon icon="ant-design:user-outlined" aria-hidden="true" /></template>
                 <template #suffix>
-                  <Icon icon="ant-design:plus-circle-outlined" @click="setFunConfigAssignUser" />
+                  <Icon icon="ant-design:plus-circle-outlined" @click="setFunConfigAssignUser" aria-hidden="true" />
                 </template>
               </NInput>
             </div>

@@ -304,7 +304,7 @@ onMounted(() => {
             <div class="status-item">
               <div class="status-main">
                 <div class="status-icon">
-                  <img src="/image/projectIcon/info.png" alt="info" />
+                  <img :src="'/image/projectIcon/info.png'" alt="info" />
                 </div>
                 <div class="status-info">
                   <div class="status-num" style="color: #85888f;">{{ projectCount.notStarted }}</div>
@@ -330,7 +330,7 @@ onMounted(() => {
             <div class="status-item">
               <div class="status-main">
                 <div class="status-icon">
-                  <img src="/image/projectIcon/primary.png" alt="primary" />
+                  <img :src="'/image/projectIcon/primary.png'" alt="primary" />
                 </div>
                 <div class="status-info">
                   <div class="status-num" style="color: #1890ff;">{{ projectCount.ongoing }}</div>
@@ -356,7 +356,7 @@ onMounted(() => {
             <div class="status-item">
               <div class="status-main">
                 <div class="status-icon">
-                  <img src="/image/projectIcon/timeout.png" alt="timeout" />
+                  <img :src="'/image/projectIcon/timeout.png'" alt="timeout" />
                 </div>
                 <div class="status-info">
                   <div class="status-num" style="color: #ff0e00;">{{ projectCount.timedOut }}</div>
@@ -382,7 +382,7 @@ onMounted(() => {
             <div class="status-item">
               <div class="status-main">
                 <div class="status-icon">
-                  <img src="/image/projectIcon/strop.png" alt="strop" />
+                  <img :src="'/image/projectIcon/strop.png'" alt="strop" />
                 </div>
                 <div class="status-info">
                   <div class="status-num" style="color: #d99a39;">{{ projectCount.paused }}</div>
@@ -408,7 +408,7 @@ onMounted(() => {
             <div class="status-item">
               <div class="status-main">
                 <div class="status-icon">
-                  <img src="/image/projectIcon/success.png" alt="success" />
+                  <img :src="'/image/projectIcon/success.png'" alt="success" />
                 </div>
                 <div class="status-info">
                   <div class="status-num" style="color: #6cb834;">{{ projectCount.completed }}</div>
@@ -437,13 +437,13 @@ onMounted(() => {
         <div class="header-left">
           <NButton type="primary" size="small" @click="handleCreate">
             <template #icon>
-              <NIcon :component="AddOutline" />
+              <NIcon :component="AddOutline" aria-hidden="true" />
             </template>
             新建项目
           </NButton>
           <NButton size="small" @click="handleCreate" style="margin-left: 8px;">
             <template #icon>
-              <NIcon :component="PersonAddOutline" />
+              <NIcon :component="PersonAddOutline" aria-hidden="true" />
             </template>
             新建空白项目
           </NButton>
@@ -466,7 +466,7 @@ onMounted(() => {
             @keyup.enter="handleSearch"
           >
             <template #prefix>
-              <NIcon :component="SearchOutline" />
+              <NIcon :component="SearchOutline" aria-hidden="true" />
             </template>
           </NInput>
 
@@ -485,7 +485,7 @@ onMounted(() => {
               title="刷新"
             >
               <template #icon>
-                <NIcon :component="RefreshOutline" />
+                <NIcon :component="RefreshOutline" aria-hidden="true" />
               </template>
             </NButton>
 
@@ -498,7 +498,7 @@ onMounted(() => {
               title="宫格视图"
             >
               <template #icon>
-                <NIcon :component="GridOutline" />
+                <NIcon :component="GridOutline" aria-hidden="true" />
               </template>
             </NButton>
 
@@ -511,13 +511,13 @@ onMounted(() => {
               title="列表视图"
             >
               <template #icon>
-                <NIcon :component="ListOutline" />
+                <NIcon :component="ListOutline" aria-hidden="true" />
               </template>
             </NButton>
 
             <NButton quaternary circle size="small" @click="() => { window.open('/project/list', '_blank') }" title="更多">
               <template #icon>
-                <NIcon :component="ChevronForwardOutline" />
+                <NIcon :component="ChevronForwardOutline" aria-hidden="true" />
               </template>
             </NButton>
           </NSpace>
@@ -558,7 +558,7 @@ onMounted(() => {
                     class="cover-image"
                   />
                   <div v-else class="cover-placeholder">
-                    <NIcon :component="CreateOutline" :size="40" />
+                    <NIcon :component="CreateOutline" :size="40" aria-hidden="true" />
                   </div>
                   <!-- 类型标签 -->
                   <div class="type-badge">{{ project.type || '默认项目' }}</div>
@@ -600,7 +600,7 @@ onMounted(() => {
                   <!-- 项目信息 -->
                   <div class="project-meta">
                     <div class="meta-item">
-                      <NIcon :component="CreateOutline" :size="12" />
+                      <NIcon :component="CreateOutline" :size="12" aria-hidden="true" />
                       <span>{{ project.createDate || project.createTime || '未知' }}</span>
                     </div>
                   </div>

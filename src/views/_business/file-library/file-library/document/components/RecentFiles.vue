@@ -219,7 +219,7 @@ onMounted(() => {
   <n-card class="recent-files-card" :bordered="false" size="small">
     <template #header v-if="props.showHeader">
       <div class="card-header">
-        <n-icon size="18"><Icon icon="ion:-clock" /></n-icon>
+        <n-icon size="18" aria-hidden="true"><Icon icon="ion:-clock" aria-hidden="true" /></n-icon>
         <span>最近使用</span>
       </div>
     </template>
@@ -228,7 +228,7 @@ onMounted(() => {
     <div class="toolbar">
       <n-button size="tiny" @click="handleRefresh" :loading="loading">
         <template #icon>
-          <n-icon><Icon icon="ion:-refresh" /></n-icon>
+          <n-icon aria-hidden="true"><Icon icon="ion:-refresh" aria-hidden="true" /></n-icon>
         </template>
         刷新
       </n-button>

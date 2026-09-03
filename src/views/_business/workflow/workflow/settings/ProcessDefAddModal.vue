@@ -1215,7 +1215,7 @@ defineExpose({
         <!-- 市场配置 -->
         <div class="form-section">
           <div class="section-title">
-            <Icon icon="material-symbols:storefront" />
+            <Icon icon="material-symbols:storefront" aria-hidden="true" />
             <span>市场配置</span>
           </div>
           <div class="checkbox-group">
@@ -1231,7 +1231,7 @@ defineExpose({
         <!-- 定价配置 -->
         <div class="form-section">
           <div class="section-title">
-            <Icon icon="material-symbols:sell" />
+            <Icon icon="material-symbols:sell" aria-hidden="true" />
             <span>定价配置</span>
           </div>
           <NGrid :cols="4" :x-gap="16">
@@ -1280,7 +1280,7 @@ defineExpose({
         <!-- 分类标签 -->
         <div class="form-section">
           <div class="section-title">
-            <Icon icon="material-symbols:label" />
+            <Icon icon="material-symbols:label" aria-hidden="true" />
             <span>分类标签</span>
           </div>
           <NGrid :cols="3" :x-gap="16">
@@ -1320,7 +1320,7 @@ defineExpose({
         <!-- 图片上传 -->
         <div class="form-section image-upload-section">
           <div class="section-title">
-            <Icon icon="material-symbols:image" />
+            <Icon icon="material-symbols:image" aria-hidden="true" />
             <span>图片上传</span>
             <span class="section-subtitle">封面与图标用于列表展示，预览图用于详情页，最多 3 张</span>
           </div>
@@ -1328,7 +1328,7 @@ defineExpose({
             <!-- 封面图：建议尺寸 800×450，支持 JPG/PNG/GIF，≤ 5MB -->
             <div class="upload-cell">
               <div class="upload-cell-header">
-                <Icon icon="material-symbols:crop-landscape" class="upload-cell-icon" />
+                <Icon icon="material-symbols:crop-landscape" class="upload-cell-icon" aria-hidden="true" />
                 <span class="upload-cell-title">封面图</span>
                 <span class="upload-cell-tip">建议 800×450，≤ 5MB</span>
               </div>
@@ -1344,7 +1344,7 @@ defineExpose({
                   @change="handleCoverUploadChange"
                 >
                   <div class="upload-placeholder">
-                    <Icon icon="material-symbols:cloud-upload-outline" class="upload-placeholder-icon" />
+                    <Icon icon="material-symbols:cloud-upload-outline" class="upload-placeholder-icon" aria-hidden="true" />
                     <span class="upload-placeholder-text">点击上传封面图</span>
                     <span class="upload-placeholder-hint">支持 JPG / PNG / GIF</span>
                   </div>
@@ -1362,12 +1362,12 @@ defineExpose({
                   <div class="upload-preview-mask">
                     <NButton size="small" quaternary circle @click="handlePreviewImage(coverPreviewUrl)">
                       <template #icon>
-                        <Icon icon="material-symbols:zoom-in" />
+                        <Icon icon="material-symbols:zoom-in" aria-hidden="true" />
                       </template>
                     </NButton>
                     <NButton size="small" quaternary circle type="error" @click="deleteCover">
                       <template #icon>
-                        <Icon icon="material-symbols:delete-outline" />
+                        <Icon icon="material-symbols:delete-outline" aria-hidden="true" />
                       </template>
                     </NButton>
                   </div>
@@ -1378,7 +1378,7 @@ defineExpose({
             <!-- 图标：用于卡片角标，建议方形，支持 JPG/PNG/GIF/SVG，≤ 50KB -->
             <div class="upload-cell">
               <div class="upload-cell-header">
-                <Icon icon="material-symbols:apps" class="upload-cell-icon" />
+                <Icon icon="material-symbols:apps" class="upload-cell-icon" aria-hidden="true" />
                 <span class="upload-cell-title">图标</span>
                 <span class="upload-cell-tip">建议方形，≤ 50KB</span>
               </div>
@@ -1394,7 +1394,7 @@ defineExpose({
                   @change="handleIconUploadChange"
                 >
                   <div class="upload-placeholder">
-                    <Icon icon="material-symbols:cloud-upload-outline" class="upload-placeholder-icon" />
+                    <Icon icon="material-symbols:cloud-upload-outline" class="upload-placeholder-icon" aria-hidden="true" />
                     <span class="upload-placeholder-text">点击上传图标</span>
                     <span class="upload-placeholder-hint">支持 JPG / PNG / GIF / SVG</span>
                   </div>
@@ -1412,12 +1412,12 @@ defineExpose({
                   <div class="upload-preview-mask">
                     <NButton size="small" quaternary circle @click="handlePreviewImage(iconPreviewUrl)">
                       <template #icon>
-                        <Icon icon="material-symbols:zoom-in" />
+                        <Icon icon="material-symbols:zoom-in" aria-hidden="true" />
                       </template>
                     </NButton>
                     <NButton size="small" quaternary circle type="error" @click="deleteIcon">
                       <template #icon>
-                        <Icon icon="material-symbols:delete-outline" />
+                        <Icon icon="material-symbols:delete-outline" aria-hidden="true" />
                       </template>
                     </NButton>
                   </div>
@@ -1428,7 +1428,7 @@ defineExpose({
             <!-- 预览图：详情页顶部轮播图，最多 3 张 -->
             <div class="upload-cell preview-cell">
               <div class="upload-cell-header">
-                <Icon icon="material-symbols:photo-library" class="upload-cell-icon" />
+                <Icon icon="material-symbols:photo-library" class="upload-cell-icon" aria-hidden="true" />
                 <span class="upload-cell-title">预览图</span>
                 <span class="upload-cell-tip">最多 3 张</span>
                 <span class="upload-cell-count">{{ previewUrls.filter((u) => u).length }} / 3</span>
@@ -1445,7 +1445,7 @@ defineExpose({
                     @change="handlePreviewUploadChange"
                   >
                     <div class="upload-placeholder mini">
-                      <Icon icon="material-symbols:add" class="upload-placeholder-icon" />
+                      <Icon icon="material-symbols:add" class="upload-placeholder-icon" aria-hidden="true" />
                       <span class="upload-placeholder-text">上传</span>
                     </div>
                   </NUpload>
@@ -1462,12 +1462,12 @@ defineExpose({
                     <div class="upload-preview-mask">
                       <NButton size="small" quaternary circle @click="handlePreviewImage(url)">
                         <template #icon>
-                          <Icon icon="material-symbols:zoom-in" />
+                          <Icon icon="material-symbols:zoom-in" aria-hidden="true" />
                         </template>
                       </NButton>
                       <NButton size="small" quaternary circle type="error" @click="deletePreview(index)">
                         <template #icon>
-                          <Icon icon="material-symbols:delete-outline" />
+                          <Icon icon="material-symbols:delete-outline" aria-hidden="true" />
                         </template>
                       </NButton>
                     </div>
@@ -1483,7 +1483,7 @@ defineExpose({
         <!-- 业务描述 -->
         <div class="form-section">
           <div class="section-title">
-            <Icon icon="material-symbols:description" />
+            <Icon icon="material-symbols:description" aria-hidden="true" />
             <span>业务描述</span>
           </div>
           <RichTextEditor

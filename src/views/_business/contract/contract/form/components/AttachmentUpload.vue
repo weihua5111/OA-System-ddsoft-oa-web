@@ -232,7 +232,7 @@ function getFileSizeDisplay(fileName?: string): string {
       >
         <NUploadDragger>
           <div class="upload-area">
-            <NIcon :component="CloudUploadOutline" :size="48" depth="3" />
+            <NIcon :component="CloudUploadOutline" :size="48" depth="3" aria-hidden="true" />
             <p class="upload-text">点击或拖拽文件到此区域上传</p>
             <p class="upload-hint">支持所有文件类型，单个文件不超过 50MB</p>
           </div>
@@ -243,7 +243,7 @@ function getFileSizeDisplay(fileName?: string): string {
       <div v-if="uploadingFiles.length > 0" class="uploading-list">
         <div class="section-title">上传中</div>
         <div v-for="(item, index) in uploadingFiles" :key="index" class="uploading-item">
-          <NIcon :component="DocumentOutline" :size="20" />
+          <NIcon :component="DocumentOutline" :size="20" aria-hidden="true" />
           <span class="file-name">{{ item.name }}</span>
           <NProgress
             type="line"
@@ -261,7 +261,7 @@ function getFileSizeDisplay(fileName?: string): string {
         <div class="file-list">
           <div v-for="(file, index) in fileList" :key="file.id || index" class="file-item">
             <div class="file-icon" :style="{ color: getFileColor(file.fileName) }">
-              <NIcon :component="DocumentOutline" :size="32" />
+              <NIcon :component="DocumentOutline" :size="32" aria-hidden="true" />
             </div>
             <div class="file-info">
               <div class="file-name" :title="file.fileName">
@@ -275,13 +275,13 @@ function getFileSizeDisplay(fileName?: string): string {
             <div class="file-actions">
               <NButton size="tiny" text type="primary" @click="handlePreview(file)">
                 <template #icon>
-                  <NIcon :component="EyeOutline" />
+                  <NIcon :component="EyeOutline" aria-hidden="true" />
                 </template>
                 查看
               </NButton>
               <NButton size="tiny" text type="info" @click="handleDownload(file)">
                 <template #icon>
-                  <NIcon :component="DownloadOutline" />
+                  <NIcon :component="DownloadOutline" aria-hidden="true" />
                 </template>
                 下载
               </NButton>
@@ -291,7 +291,7 @@ function getFileSizeDisplay(fileName?: string): string {
                 <template #trigger>
                   <NButton size="tiny" text type="error">
                     <template #icon>
-                      <NIcon :component="TrashOutline" />
+                      <NIcon :component="TrashOutline" aria-hidden="true" />
                     </template>
                     删除
                   </NButton>

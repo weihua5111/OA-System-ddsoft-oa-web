@@ -5,7 +5,7 @@
       <div class="header-left">
         <n-button text @click="handleBack">
           <template #icon>
-            <n-icon><NIcon><ArrowBackOutline /></NIcon></n-icon>
+            <n-icon aria-hidden="true"><NIcon aria-hidden="true"><ArrowBackOutline /></NIcon></n-icon>
           </template>
           返回
         </n-button>
@@ -17,7 +17,7 @@
         <n-button-group size="small">
           <n-button @click="handleZoomOut" :disabled="scale <= 0.5">
             <template #icon>
-              <n-icon><NIcon><RemoveOutline /></NIcon></n-icon>
+              <n-icon aria-hidden="true"><NIcon aria-hidden="true"><RemoveOutline /></NIcon></n-icon>
             </template>
           </n-button>
           <n-button disabled>
@@ -25,13 +25,13 @@
           </n-button>
           <n-button @click="handleZoomIn" :disabled="scale >= 2">
             <template #icon>
-              <n-icon><NIcon><AddOutline /></NIcon></n-icon>
+              <n-icon aria-hidden="true"><NIcon aria-hidden="true"><AddOutline /></NIcon></n-icon>
             </template>
           </n-button>
         </n-button-group>
         <n-button text size="small" @click="handleFullscreen">
           <template #icon>
-            <n-icon><NIcon><ExpandOutline /></NIcon></n-icon>
+            <n-icon aria-hidden="true"><NIcon aria-hidden="true"><ExpandOutline /></NIcon></n-icon>
           </template>
           全屏
         </n-button>
@@ -48,8 +48,8 @@
             :alt="ebookData.title"
           />
           <div v-else class="cover-placeholder">
-            <n-icon size="120" color="#ccc">
-              <NIcon><BookOutline /></NIcon>
+            <n-icon size="120" color="#ccc" aria-hidden="true">
+              <NIcon aria-hidden="true"><BookOutline /></NIcon>
             </n-icon>
           </div>
         </div>
@@ -61,19 +61,19 @@
             <span v-if="ebookData.className"> / {{ ebookData.className }}</span>
           </div>
           <div class="info-stats">
-            <span><n-icon><NIcon><EyeOutline /></NIcon></n-icon> {{ ebookData.readCount || 0 }}</span>
-            <span><n-icon><NIcon><HeartOutline /></NIcon></n-icon> {{ ebookData.favoriteCount || 0 }}</span>
+            <span><n-icon aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></n-icon> {{ ebookData.readCount || 0 }}</span>
+            <span><n-icon aria-hidden="true"><NIcon aria-hidden="true"><HeartOutline /></NIcon></n-icon> {{ ebookData.favoriteCount || 0 }}</span>
           </div>
           <div class="info-actions">
             <n-button type="primary" @click="handleReadOnline">
               <template #icon>
-                <n-icon><NIcon><BookOutline /></NIcon></n-icon>
+                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><BookOutline /></NIcon></n-icon>
               </template>
               在线阅读
             </n-button>
             <n-button @click="handleFavorite">
               <template #icon>
-                <n-icon>
+                <n-icon aria-hidden="true">
                   <HeartOutline v-if="!isFavorite" />
                   <Heart v-else />
                 </n-icon>
@@ -94,7 +94,7 @@
               :key="file.id"
               class="file-item"
             >
-              <n-icon size="20"><NIcon><DocumentTextOutline /></NIcon></n-icon>
+              <n-icon size="20" aria-hidden="true"><NIcon aria-hidden="true"><DocumentTextOutline /></NIcon></n-icon>
               <span class="file-name">{{ file.fileName }}</span>
               <n-button text type="primary" size="small" @click="handleDownload(file)">
                 下载

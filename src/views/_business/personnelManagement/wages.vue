@@ -483,24 +483,24 @@ watch([searchKeyword, searchMonth, searchStatus], () => {
     <!-- 页面标题 -->
     <div class="page-header">
       <h1 class="page-title">
-        <n-icon size="24" color="#18a058"><i class="i-ant-design-wallet-outlined" /></n-icon>
+        <n-icon size="24" color="#18a058" aria-hidden="true"><i class="i-ant-design-wallet-outlined" /></n-icon>
         工资管理
       </h1>
       <n-space>
         <NButton @click="resetFilters">
-          <template #icon><n-icon><i class="i-ant-design-clear-outlined" /></n-icon></template>
+          <template #icon><n-icon aria-hidden="true"><i class="i-ant-design-clear-outlined" /></n-icon></template>
           重置
         </NButton>
         <NButton @click="handleOpenExportModal" :disabled="tableData.length === 0">
-          <template #icon><n-icon><i class="i-ant-design-upload-outlined" /></n-icon></template>
+          <template #icon><n-icon aria-hidden="true"><i class="i-ant-design-upload-outlined" /></n-icon></template>
           批量导出
         </NButton>
         <NButton @click="handleExportTemplate">
-          <template #icon><n-icon><i class="i-ant-design-download-outlined" /></n-icon></template>
+          <template #icon><n-icon aria-hidden="true"><i class="i-ant-design-download-outlined" /></n-icon></template>
           导出模板
         </NButton>
         <NButton type="primary" @click="createVisible = true">
-          <template #icon><n-icon><i class="i-ant-design-plus-outlined" /></n-icon></template>
+          <template #icon><n-icon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></n-icon></template>
           新建工资单
         </NButton>
       </n-space>
@@ -639,11 +639,11 @@ watch([searchKeyword, searchMonth, searchStatus], () => {
             size="small"
             @click="handleImport(currentWage!.id!, currentWage!.title)"
           >
-            <template #icon><n-icon><i class="i-ant-design-upload-outlined" /></n-icon></template>
+            <template #icon><n-icon aria-hidden="true"><i class="i-ant-design-upload-outlined" /></n-icon></template>
             导入数据
           </n-button>
           <n-button size="small" @click="handleExportWage(currentWage!.id!)">
-            <template #icon><n-icon><i class="i-ant-design-download-outlined" /></n-icon></template>
+            <template #icon><n-icon aria-hidden="true"><i class="i-ant-design-download-outlined" /></n-icon></template>
             导出
           </n-button>
         </n-space>
@@ -815,7 +815,7 @@ watch([searchKeyword, searchMonth, searchStatus], () => {
             :loading="exportLoading"
             @click="handleExport"
           >
-            <template #icon><n-icon><i class="i-ant-design-download-outlined" /></n-icon></template>
+            <template #icon><n-icon aria-hidden="true"><i class="i-ant-design-download-outlined" /></n-icon></template>
             确认导出
           </n-button>
         </n-space>

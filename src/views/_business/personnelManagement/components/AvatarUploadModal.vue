@@ -139,7 +139,7 @@ function handleConfirm() {
         >
           <NButton type="primary" :loading="uploading">
             <template #icon>
-              <NIcon><CloudUploadOutline /></NIcon>
+              <NIcon aria-hidden="true"><CloudUploadOutline /></NIcon>
             </template>
             点击上传头像
           </NButton>

@@ -18,7 +18,7 @@
         <NDropdown :options="tableAlignDropdownOptions" @select="(key: string) => onTableAlignSelect(key)">
           <NButton>
             表格对齐
-            <NIcon style="margin-left: 4px">
+            <NIcon style="margin-left: 4px" aria-hidden="true">
               <ChevronDown />
             </NIcon>
           </NButton>
@@ -45,7 +45,7 @@
         />
         <div class="editor-divider" />
 
-        <NIcon :style="{ color: bgColor, fontSize: '25px' }" style="margin-right: 6px">
+        <NIcon :style="{ color: bgColor, fontSize: '25px' }" style="margin-right: 6px" aria-hidden="true">
           <Brush />
         </NIcon>
         <el-color-picker
@@ -76,7 +76,7 @@
         <NDropdown :options="borderDropdownOptions" @select="(key: string) => onBorderSelect(key)">
           <NButton>
             边框设置
-            <NIcon style="margin-left: 4px">
+            <NIcon style="margin-left: 4px" aria-hidden="true">
               <ChevronDown />
             </NIcon>
           </NButton>
@@ -86,7 +86,7 @@
         <NDropdown :options="alignDropdownOptions" @select="(key: string) => onAlignSelect(key)">
           <NButton>
             内容对齐
-            <NIcon style="margin-left: 4px">
+            <NIcon style="margin-left: 4px" aria-hidden="true">
               <ChevronDown />
             </NIcon>
           </NButton>
@@ -96,7 +96,7 @@
         <NDropdown :options="rowColDropdownOptions" @select="(key: string) => onRowColSelect(key)">
           <NButton>
             编辑行列
-            <NIcon style="margin-left: 4px">
+            <NIcon style="margin-left: 4px" aria-hidden="true">
               <ChevronDown />
             </NIcon>
           </NButton>

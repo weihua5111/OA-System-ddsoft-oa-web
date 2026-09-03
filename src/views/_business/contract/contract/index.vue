@@ -74,7 +74,7 @@ const currentRouteName = computed(() => route.name as string);
     <!-- 顶部标题 -->
     <div class="page-header">
       <div class="header-icon">
-        <NIcon :component="DocumentTextOutline" :size="32" />
+        <NIcon :component="DocumentTextOutline" :size="32" aria-hidden="true" />
       </div>
       <div class="header-content">
         <h1 class="header-title">合同管理</h1>
@@ -94,7 +94,7 @@ const currentRouteName = computed(() => route.name as string);
         >
           <div class="entry-content">
             <div class="entry-icon" :style="{ background: item.bgColor }">
-              <NIcon :component="item.icon" :size="28" :color="item.color" />
+              <NIcon :component="item.icon" :size="28" :color="item.color" aria-hidden="true" />
             </div>
             <div class="entry-info">
               <h3 class="entry-title">{{ item.title }}</h3>

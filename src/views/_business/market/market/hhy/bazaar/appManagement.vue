@@ -12,7 +12,7 @@
             <n-gi v-for="app in installedApps" :key="app.id">
               <n-card class="app-card" hoverable>
                 <div class="app-icon">
-                  <n-icon size="40" :color="app.iconColor">
+                  <n-icon size="40" :color="app.iconColor" aria-hidden="true">
                     <component :is="app.icon" />
                   </n-icon>
                 </div>
@@ -45,7 +45,7 @@
             <n-gi v-for="app in inUseApps" :key="app.id">
               <n-card class="app-card" hoverable>
                 <div class="app-icon">
-                  <n-icon size="40" :color="app.iconColor">
+                  <n-icon size="40" :color="app.iconColor" aria-hidden="true">
                     <component :is="app.icon" />
                   </n-icon>
                 </div>
@@ -69,7 +69,7 @@
             <n-gi v-for="app in favoriteApps" :key="app.id">
               <n-card class="app-card" hoverable>
                 <div class="app-icon">
-                  <n-icon size="40" :color="app.iconColor">
+                  <n-icon size="40" :color="app.iconColor" aria-hidden="true">
                     <component :is="app.icon" />
                   </n-icon>
                 </div>

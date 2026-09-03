@@ -12,7 +12,7 @@
           style="width: 500px;"
         >
           <template #prefix>
-            <n-icon :component="LinkOutline" />
+            <n-icon :component="LinkOutline" aria-hidden="true" />
           </template>
         </n-input>
         <n-button text @click="openUrl" :disabled="!ledgerUrl">打开</n-button>
@@ -47,10 +47,10 @@
           style="width: 500px; cursor: pointer;"
         >
           <template #prefix>
-            <n-icon :component="PersonOutline" />
+            <n-icon :component="PersonOutline" aria-hidden="true" />
           </template>
           <template #suffix>
-            <n-icon :component="AddCircle" @click.stop="selectUsers('viewAll')" style="cursor: pointer;" />
+            <n-icon :component="AddCircle" @click.stop="selectUsers('viewAll')" style="cursor: pointer;" aria-hidden="true" />
           </template>
         </n-input>
       </div>
@@ -68,10 +68,10 @@
           style="width: 500px; cursor: pointer;"
         >
           <template #prefix>
-            <n-icon :component="PersonOutline" />
+            <n-icon :component="PersonOutline" aria-hidden="true" />
           </template>
           <template #suffix>
-            <n-icon :component="AddCircle" @click.stop="selectUsers('exportAll')" style="cursor: pointer;" />
+            <n-icon :component="AddCircle" @click.stop="selectUsers('exportAll')" style="cursor: pointer;" aria-hidden="true" />
           </template>
         </n-input>
         <span class="item-tip">只能导出自己发起与经手的数据，授权后可导出全部</span>
@@ -167,13 +167,13 @@
         <n-icon 
           :component="AddCircle"
           style="font-size: 20px; margin-left: 15px; cursor: pointer; color: #1890ff;"
-          @click="addColumn(index)"
+          @click="addColumn(index)" aria-hidden="true"
         />
         <!-- 删除按钮：当columns.length > 1时显示，使用关闭圆圈图标，颜色#ff4d4f -->
         <n-icon 
           :component="CloseCircle"
           style="font-size: 20px; margin-left: 8px; cursor: pointer; color: #ff4d4f;"
-          v-if="columns.length > 1"
+          v-if="columns.length  aria-hidden="true"> 1"
           @click="removeColumn(index)"
         />
       </div>

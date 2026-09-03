@@ -212,25 +212,25 @@ watch([automationType, autoTaskConfig, webhookConfig, messageConfig, scriptConfi
         <NRadioGroup v-model:value="automationType">
           <NRadio value="autoTask">
             <span class="radio-label">
-              <NIcon><Icon icon="material-symbols:bolt" /></NIcon>
+              <NIcon aria-hidden="true"><Icon icon="material-symbols:bolt" aria-hidden="true" /></NIcon>
               自动任务
             </span>
           </NRadio>
           <NRadio value="webhook">
             <span class="radio-label">
-              <NIcon><Icon icon="material-symbols:webhook" /></NIcon>
+              <NIcon aria-hidden="true"><Icon icon="material-symbols:webhook" aria-hidden="true" /></NIcon>
               Webhook
             </span>
           </NRadio>
           <NRadio value="message">
             <span class="radio-label">
-              <NIcon><Icon icon="material-symbols:notifications" /></NIcon>
+              <NIcon aria-hidden="true"><Icon icon="material-symbols:notifications" aria-hidden="true" /></NIcon>
               消息通知
             </span>
           </NRadio>
           <NRadio value="script">
             <span class="radio-label">
-              <NIcon><Icon icon="material-symbols:code" /></NIcon>
+              <NIcon aria-hidden="true"><Icon icon="material-symbols:code" aria-hidden="true" /></NIcon>
               脚本
             </span>
           </NRadio>

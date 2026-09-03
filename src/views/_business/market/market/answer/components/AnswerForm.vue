@@ -16,44 +16,44 @@
           <n-space>
             <n-button size="small" quaternary @click="handleFormat('bold')" title="加粗">
               <template #icon>
-                <n-icon><NIcon><TextOutline /></NIcon></n-icon>
+                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><TextOutline /></NIcon></n-icon>
               </template>
             </n-button>
             <n-button size="small" quaternary @click="handleFormat('italic')" title="斜体">
               <template #icon>
-                <n-icon><NIcon><CreateOutline /></NIcon></n-icon>
+                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><CreateOutline /></NIcon></n-icon>
               </template>
             </n-button>
             <n-button size="small" quaternary @click="handleFormat('underline')" title="下划线">
               <template #icon>
-                <n-icon><Icon icon="ion:-underline-outline" /></n-icon>
+                <n-icon aria-hidden="true"><Icon icon="ion:-underline-outline" aria-hidden="true" /></n-icon>
               </template>
             </n-button>
             <n-divider vertical />
             <n-button size="small" quaternary @click="handleInsert('ul')" title="无序列表">
               <template #icon>
-                <n-icon><NIcon><ListOutline /></NIcon></n-icon>
+                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><ListOutline /></NIcon></n-icon>
               </template>
             </n-button>
             <n-button size="small" quaternary @click="handleInsert('ol')" title="有序列表">
               <template #icon>
-                <n-icon><NIcon><ListOutline /></NIcon></n-icon>
+                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><ListOutline /></NIcon></n-icon>
               </template>
             </n-button>
             <n-divider vertical />
             <n-button size="small" quaternary @click="handleInsert('code')" title="代码">
               <template #icon>
-                <n-icon><NIcon><CodeSlashOutline /></NIcon></n-icon>
+                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><CodeSlashOutline /></NIcon></n-icon>
               </template>
             </n-button>
             <n-button size="small" quaternary @click="handleInsert('quote')" title="引用">
               <template #icon>
-                <n-icon><Icon icon="ion:-chatbox-ellipses-outline" /></n-icon>
+                <n-icon aria-hidden="true"><Icon icon="ion:-chatbox-ellipses-outline" aria-hidden="true" /></n-icon>
               </template>
             </n-button>
             <n-button size="small" quaternary @click="handleInsert('link')" title="链接">
               <template #icon>
-                <n-icon><NIcon><LinkOutline /></NIcon></n-icon>
+                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><LinkOutline /></NIcon></n-icon>
               </template>
             </n-button>
           </n-space>
@@ -72,7 +72,7 @@
         />
 
         <div class="editor-tips" v-if="showTips">
-          <n-icon size="14" color="#666"><NIcon><InformationCircleOutline /></NIcon></n-icon>
+          <n-icon size="14" color="#666" aria-hidden="true"><NIcon aria-hidden="true"><InformationCircleOutline /></NIcon></n-icon>
           <span>支持 Markdown 语法，输入 <code>/</code> 可插入代码块</span>
         </div>
       </div>
@@ -80,7 +80,7 @@
       <!-- 附件上传 -->
       <div class="attachment-section" v-if="showAttachment">
         <div class="attachment-header">
-          <n-icon size="16"><Icon icon="ion:-attach-outline" /></n-icon>
+          <n-icon size="16" aria-hidden="true"><Icon icon="ion:-attach-outline" aria-hidden="true" /></n-icon>
           <span>添加附件</span>
         </div>
         <n-upload
@@ -94,7 +94,7 @@
         >
           <n-button size="small">
             <template #icon>
-              <n-icon><NIcon><CloudUploadOutline /></NIcon></n-icon>
+              <n-icon aria-hidden="true"><NIcon aria-hidden="true"><CloudUploadOutline /></NIcon></n-icon>
             </template>
             上传附件
           </n-button>
@@ -105,7 +105,7 @@
             :key="index"
             class="attachment-item"
           >
-            <n-icon size="16"><NIcon><DocumentOutline /></NIcon></n-icon>
+            <n-icon size="16" aria-hidden="true"><NIcon aria-hidden="true"><DocumentOutline /></NIcon></n-icon>
             <span class="file-name">{{ file.name }}</span>
             <span class="file-size">{{ formatFileSize(file.size) }}</span>
             <n-button
@@ -116,7 +116,7 @@
               @click="removeAttachment(index)"
             >
               <template #icon>
-                <n-icon><NIcon><CloseOutline /></NIcon></n-icon>
+                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><CloseOutline /></NIcon></n-icon>
               </template>
             </n-button>
           </div>

@@ -83,7 +83,7 @@ onMounted(() => {
       <NGrid :cols="2" :x-gap="12" :y-gap="12" class="stats-grid">
         <NGi>
           <div class="stat-item">
-            <NIcon><TimeOutline /></NIcon>
+            <NIcon aria-hidden="true"><TimeOutline /></NIcon>
             <div class="stat-content">
               <div class="stat-value">{{ taskStats.total }}</div>
               <div class="stat-label">总任务数</div>
@@ -92,7 +92,7 @@ onMounted(() => {
         </NGi>
         <NGi>
           <div class="stat-item">
-            <NIcon><AlertCircleOutline /></NIcon>
+            <NIcon aria-hidden="true"><AlertCircleOutline /></NIcon>
             <div class="stat-content">
               <div class="stat-value">{{ taskStats.unstarted }}</div>
               <div class="stat-label">未开始</div>
@@ -101,7 +101,7 @@ onMounted(() => {
         </NGi>
         <NGi>
           <div class="stat-item">
-            <NIcon><TimeOutline /></NIcon>
+            <NIcon aria-hidden="true"><TimeOutline /></NIcon>
             <div class="stat-content">
               <div class="stat-value">{{ taskStats.ongoing }}</div>
               <div class="stat-label">进行中</div>
@@ -110,7 +110,7 @@ onMounted(() => {
         </NGi>
         <NGi>
           <div class="stat-item">
-            <NIcon><TimeOutline /></NIcon>
+            <NIcon aria-hidden="true"><TimeOutline /></NIcon>
             <div class="stat-content">
               <div class="stat-value">{{ taskStats.overdue }}</div>
               <div class="stat-label">已逾期</div>

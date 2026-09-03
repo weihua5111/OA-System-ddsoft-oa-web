@@ -343,7 +343,7 @@ onMounted(() => {
     <!-- 页面头部 -->
     <div class="page-header">
       <div class="header-left">
-        <NIcon :component="AnalyticsOutline" :size="32" class="header-icon" />
+        <NIcon :component="AnalyticsOutline" :size="32" class="header-icon" aria-hidden="true" />
         <div class="header-title">
           <h1>商业智能</h1>
           <p>数据驱动决策，全面掌握项目状态</p>
@@ -376,14 +376,14 @@ onMounted(() => {
         
         <NButton @click="handleRefresh" :loading="loading">
           <template #icon>
-            <NIcon :component="RefreshOutline" />
+            <NIcon :component="RefreshOutline" aria-hidden="true" />
           </template>
           刷新
         </NButton>
         
         <NButton type="primary" @click="handleOpenExport" :loading="exporting">
           <template #icon>
-            <NIcon :component="DownloadOutline" />
+            <NIcon :component="DownloadOutline" aria-hidden="true" />
           </template>
           导出报表
         </NButton>

@@ -52,7 +52,7 @@
         <n-button text type="primary" size="small" @click="handleMoreTags">
           查看更多
           <template #icon>
-            <n-icon><NIcon><ChevronForwardOutline /></NIcon></n-icon>
+            <n-icon aria-hidden="true"><NIcon aria-hidden="true"><ChevronForwardOutline /></NIcon></n-icon>
           </template>
         </n-button>
       </div>
@@ -66,7 +66,7 @@
           @click="handleTagClick(tag)"
         >
           <template #icon>
-            <n-icon size="12"><NIcon><FlameOutline /></NIcon></n-icon>
+            <n-icon size="12" aria-hidden="true"><NIcon aria-hidden="true"><FlameOutline /></NIcon></n-icon>
           </template>
           {{ tag }}
         </n-tag>

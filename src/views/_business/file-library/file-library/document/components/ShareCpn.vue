@@ -177,7 +177,7 @@ onMounted(() => {
           <div class="form-content">
             <n-button type="primary" @click="openUserSelector">
               <template #icon>
-                <n-icon><Icon icon="ion:-plus" /></n-icon>
+                <n-icon aria-hidden="true"><Icon icon="ion:-plus" aria-hidden="true" /></n-icon>
               </template>
               添加用户
             </n-button>

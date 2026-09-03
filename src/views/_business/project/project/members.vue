@@ -301,7 +301,7 @@ onMounted(async () => {
     <!-- 页面头部 -->
     <div class="page-header">
       <div class="header-left">
-        <NIcon :component="PeopleOutline" :size="28" class="header-icon" />
+        <NIcon :component="PeopleOutline" :size="28" class="header-icon" aria-hidden="true" />
         <div class="header-title">
           <h2>团队成员管理</h2>
           <p>管理项目团队成员及权限</p>
@@ -367,7 +367,7 @@ onMounted(async () => {
             @keyup.enter="handleSearch"
           >
             <template #prefix>
-              <NIcon :component="SearchOutline" />
+              <NIcon :component="SearchOutline" aria-hidden="true" />
             </template>
           </NInput>
           
@@ -384,14 +384,14 @@ onMounted(async () => {
         <div class="toolbar-right">
           <NButton @click="handleRefresh">
             <template #icon>
-              <NIcon :component="RefreshOutline" />
+              <NIcon :component="RefreshOutline" aria-hidden="true" />
             </template>
             刷新
           </NButton>
           
           <NButton type="primary" @click="openAddModal">
             <template #icon>
-              <NIcon :component="AddOutline" />
+              <NIcon :component="AddOutline" aria-hidden="true" />
             </template>
             添加成员
           </NButton>

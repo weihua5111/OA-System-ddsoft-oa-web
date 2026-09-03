@@ -572,27 +572,27 @@ function handleSelectUser() {
           <div class="owner-name">{{ currentOwner.name }}</div>
           <div class="owner-meta">
             <span v-if="currentOwner.position" class="meta-item">
-              <NIcon :component="PersonOutline" :size="14" />
+              <NIcon :component="PersonOutline" :size="14" aria-hidden="true" />
               {{ currentOwner.position }}
             </span>
             <span v-if="currentOwner.department" class="meta-item">
-              <NIcon :component="BusinessOutline" :size="14" />
+              <NIcon :component="BusinessOutline" :size="14" aria-hidden="true" />
               {{ currentOwner.department }}
             </span>
             <span v-if="currentOwner.phone" class="meta-item">
-              <NIcon :component="CallOutline" :size="14" />
+              <NIcon :component="CallOutline" :size="14" aria-hidden="true" />
               {{ currentOwner.phone }}
             </span>
           </div>
           <div class="owner-dates" v-if="currentOwner.startDate">
-            <NIcon :component="TimeOutline" :size="14" />
+            <NIcon :component="TimeOutline" :size="14" aria-hidden="true" />
             Start Date: {{ currentOwner.startDate }}
           </div>
         </div>
         <div class="owner-actions" v-if="editable">
           <NButton type="primary" @click="openChangeDrawer">
             <template #icon>
-              <NIcon :component="PersonAddOutline" />
+              <NIcon :component="PersonAddOutline" aria-hidden="true" />
             </template>
             Change Owner
           </NButton>
@@ -607,7 +607,7 @@ function handleSelectUser() {
         <NTabPane name="history" tab="History">
           <template #tab>
             <NSpace align="center" :size="4">
-              <NIcon :component="TimeOutline" :size="16" />
+              <NIcon :component="TimeOutline" :size="16" aria-hidden="true" />
               <span>History</span>
               <NTag v-if="historyList.length > 0" size="small" round type="info">
                 {{ historyList.length }}
@@ -668,7 +668,7 @@ function handleSelectUser() {
         <NTabPane name="permissions" tab="Permissions">
           <template #tab>
             <NSpace align="center" :size="4">
-              <NIcon :component="ShieldOutline" :size="16" />
+              <NIcon :component="ShieldOutline" :size="16" aria-hidden="true" />
               <span>Permissions</span>
               <NTag v-if="permissionList.length > 0" size="small" round type="info">
                 {{ permissionList.length }}
@@ -686,7 +686,7 @@ function handleSelectUser() {
               <div class="action-bar__right" v-if="editable">
                 <NButton type="primary" @click="handleSelectUser">
                   <template #icon>
-                    <NIcon :component="AddOutline" />
+                    <NIcon :component="AddOutline" aria-hidden="true" />
                   </template>
                   Add User
                 </NButton>
@@ -717,7 +717,7 @@ function handleSelectUser() {
         <NTabPane name="handover" tab="Handover">
           <template #tab>
             <NSpace align="center" :size="4">
-              <NIcon :component="DocumentTextOutline" :size="16" />
+              <NIcon :component="DocumentTextOutline" :size="16" aria-hidden="true" />
               <span>Handover</span>
               <NTag v-if="handoverList.length > 0" size="small" round type="warning">
                 {{ pendingHandoverCount || '' }}
@@ -735,7 +735,7 @@ function handleSelectUser() {
               <div class="action-bar__right" v-if="editable">
                 <NButton type="primary" @click="openHandoverDrawer">
                   <template #icon>
-                    <NIcon :component="AddOutline" />
+                    <NIcon :component="AddOutline" aria-hidden="true" />
                   </template>
                   New Handover
                 </NButton>
@@ -766,7 +766,7 @@ function handleSelectUser() {
         <NTabPane name="notifications" tab="Notifications">
           <template #tab>
             <NSpace align="center" :size="4">
-              <NIcon :component="AlertCircleOutline" :size="16" />
+              <NIcon :component="AlertCircleOutline" :size="16" aria-hidden="true" />
               <span>Notifications</span>
             </NSpace>
           </template>

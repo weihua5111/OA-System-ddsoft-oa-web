@@ -169,7 +169,7 @@ const systemRequirements = {
     <div class="page-header">
       <div class="header-content">
         <h1 class="page-title">
-          <NIcon class="title-icon"><i class="i-icon-park-outline-download-four" /></NIcon>
+          <NIcon class="title-icon" aria-hidden="true"><i class="i-icon-park-outline-download-four" /></NIcon>
           客户端下载
         </h1>
         <p class="page-desc">FlowEngine 全平台客户端 | 随时随地，高效办公</p>
@@ -205,13 +205,13 @@ const systemRequirements = {
           <div class="download-buttons">
             <n-button type="primary" size="large" block @click="openDownload(currentPlatform.downloadUrl)">
               <template #icon>
-                <NIcon><i class="i-icon-park-outline-download-four" /></NIcon>
+                <NIcon aria-hidden="true"><i class="i-icon-park-outline-download-four" /></NIcon>
               </template>
               立即下载 ({{ currentPlatform.size }})
             </n-button>
             <n-button size="large" block @click="copyLink(currentPlatform.downloadUrl)">
               <template #icon>
-                <NIcon><i class="i-icon-park-outline-copy" /></NIcon>
+                <NIcon aria-hidden="true"><i class="i-icon-park-outline-copy" /></NIcon>
               </template>
               复制下载链接
             </n-button>
@@ -222,19 +222,19 @@ const systemRequirements = {
             <span class="md5-label">MD5:</span>
             <span class="md5-value">{{ currentPlatform.md5 }}</span>
             <n-button text size="tiny" @click="copyLink(currentPlatform.md5)">
-              <NIcon><i class="i-icon-park-outline-copy" /></NIcon>
+              <NIcon aria-hidden="true"><i class="i-icon-park-outline-copy" /></NIcon>
             </n-button>
           </div>
 
           <!-- 功能特性 -->
           <div class="features-section">
             <h3 class="section-title">
-              <NIcon><i class="i-icon-park-outline-check-one" /></NIcon>
+              <NIcon aria-hidden="true"><i class="i-icon-park-outline-check-one" /></NIcon>
               功能特性
             </h3>
             <ul class="feature-list">
               <li v-for="f in currentPlatform.features" :key="f">
-                <NIcon class="feature-icon"><i class="i-icon-park-outline-check-circle" /></NIcon>
+                <NIcon class="feature-icon" aria-hidden="true"><i class="i-icon-park-outline-check-circle" /></NIcon>
                 {{ f }}
               </li>
             </ul>
@@ -243,12 +243,12 @@ const systemRequirements = {
           <!-- 更新日志 -->
           <div class="whats-new-section">
             <h3 class="section-title">
-              <NIcon><i class="i-icon-park-outline-history" /></NIcon>
+              <NIcon aria-hidden="true"><i class="i-icon-park-outline-history" /></NIcon>
               本次更新
             </h3>
             <ul class="whats-new-list">
               <li v-for="item in currentPlatform.whatsNew" :key="item">
-                <NIcon class="whats-new-icon"><i class="i-icon-park-outline-sparkle" /></NIcon>
+                <NIcon class="whats-new-icon" aria-hidden="true"><i class="i-icon-park-outline-sparkle" /></NIcon>
                 {{ item }}
               </li>
             </ul>
@@ -281,12 +281,12 @@ const systemRequirements = {
           <div class="qr-list">
             <div v-for="qr in qrCodeData" :key="qr.label" class="qr-item">
               <div class="qr-placeholder">
-                <NIcon class="qr-icon"><i class="i-icon-park-outline-qr-code" /></NIcon>
+                <NIcon class="qr-icon" aria-hidden="true"><i class="i-icon-park-outline-qr-code" /></NIcon>
                 <p>{{ qr.label }}</p>
               </div>
               <p class="qr-label">{{ qr.label }} 扫码下载</p>
               <n-button text size="small" @click="copyLink(qr.url)">
-                <NIcon><i class="i-icon-park-outline-copy" /></NIcon> 复制链接
+                <NIcon aria-hidden="true"><i class="i-icon-park-outline-copy" /></NIcon> 复制链接
               </n-button>
             </div>
           </div>
@@ -299,15 +299,15 @@ const systemRequirements = {
           </template>
           <n-space vertical>
             <n-button block @click="openDownload('#')">
-              <template #icon><NIcon><i class="i-icon-park-outline-cloud-download" /></NIcon></template>
+              <template #icon><NIcon aria-hidden="true"><i class="i-icon-park-outline-cloud-download" /></NIcon></template>
               官网下载页
             </n-button>
             <n-button block @click="openDownload('#')">
-              <template #icon><NIcon><i class="i-icon-park-outline-shopping-bag" /></NIcon></template>
+              <template #icon><NIcon aria-hidden="true"><i class="i-icon-park-outline-shopping-bag" /></NIcon></template>
               应用商店搜索
             </n-button>
             <n-button block @click="openDownload('#')">
-              <template #icon><NIcon><i class="i-icon-park-outline-link-circle" /></NIcon></template>
+              <template #icon><NIcon aria-hidden="true"><i class="i-icon-park-outline-link-circle" /></NIcon></template>
               镜像站下载（海外用户）
             </n-button>
           </n-space>
@@ -327,7 +327,7 @@ const systemRequirements = {
               <n-tag>📞 400-888-8888</n-tag>
             </n-space>
             <n-button type="primary" text @click="openDownload('#')">
-              <NIcon><i class="i-icon-park-outline-help" /></NIcon> 查看常见问题
+              <NIcon aria-hidden="true"><i class="i-icon-park-outline-help" /></NIcon> 查看常见问题
             </n-button>
           </n-space>
         </n-card>

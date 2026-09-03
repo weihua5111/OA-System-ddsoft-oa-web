@@ -36,7 +36,7 @@ function handleMenuClick(item: typeof menuItems[0]) {
       <template #trigger>
         <NButton type="primary" circle size="large" class="suspension-btn">
           <template #icon>
-            <NIcon :component="AddOutline" :size="24" />
+            <NIcon :component="AddOutline" :size="24" aria-hidden="true" />
           </template>
         </NButton>
       </template>
@@ -48,7 +48,7 @@ function handleMenuClick(item: typeof menuItems[0]) {
           class="menu-item"
           @click="handleMenuClick(item)"
          role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <NIcon :component="item.icon" :size="20" />
+          <NIcon :component="item.icon" :size="20" aria-hidden="true" />
           <span>{{ item.name }}</span>
         </div>
       </div>

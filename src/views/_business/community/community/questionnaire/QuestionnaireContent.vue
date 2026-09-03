@@ -168,7 +168,7 @@ defineExpose({
             :disabled="qIndex === 0"
           >
             <template #icon>
-              <Icon icon="material-symbols:keyboard-arrow-up" />
+              <Icon icon="material-symbols:keyboard-arrow-up" aria-hidden="true" />
             </template>
           </NButton>
           <NButton
@@ -179,12 +179,12 @@ defineExpose({
             :disabled="qIndex === questions.length - 1"
           >
             <template #icon>
-              <Icon icon="material-symbols:keyboard-arrow-down" />
+              <Icon icon="material-symbols:keyboard-arrow-down" aria-hidden="true" />
             </template>
           </NButton>
           <NButton quaternary circle size="tiny" @click="copyQuestion(question)">
             <template #icon>
-              <Icon icon="material-symbols:content-copy" />
+              <Icon icon="material-symbols:content-copy" aria-hidden="true" />
             </template>
           </NButton>
           <NButton
@@ -196,7 +196,7 @@ defineExpose({
             :disabled="questions.length <= 1"
           >
             <template #icon>
-              <Icon icon="material-symbols:delete" />
+              <Icon icon="material-symbols:delete" aria-hidden="true" />
             </template>
           </NButton>
         </NSpace>
@@ -240,13 +240,13 @@ defineExpose({
             :disabled="question.options.length <= 2"
           >
             <template #icon>
-              <Icon icon="material-symbols:close" />
+              <Icon icon="material-symbols:close" aria-hidden="true" />
             </template>
           </NButton>
         </div>
         <NButton dashed size="small" @click="addOption(qIndex)">
           <template #icon>
-            <Icon icon="material-symbols:add" />
+            <Icon icon="material-symbols:add" aria-hidden="true" />
           </template>
           添加选项
         </NButton>
@@ -255,11 +255,11 @@ defineExpose({
       <!-- 问答题/填空题提示 -->
       <div v-else class="text-hint">
         <span v-if="question.questionType === 'textarea'">
-          <Icon icon="material-symbols:text-fields" />
+          <Icon icon="material-symbols:text-fields" aria-hidden="true" />
           参与者将输入文本回答
         </span>
         <span v-else-if="question.questionType === 'input'">
-          <Icon icon="material-symbols:short-text" />
+          <Icon icon="material-symbols:short-text" aria-hidden="true" />
           参与者将输入简短文字
         </span>
       </div>
@@ -267,7 +267,7 @@ defineExpose({
 
     <NButton dashed block @click="addQuestion">
       <template #icon>
-        <Icon icon="material-symbols:add" />
+        <Icon icon="material-symbols:add" aria-hidden="true" />
       </template>
       添加题目
     </NButton>

@@ -15,7 +15,7 @@
           {{ getAvatarText(expert.userName) }}
         </n-avatar>
         <div class="expert-badge" v-if="index < 3">
-          <n-icon size="12" color="#fff"><Icon icon="ion:-star" /></n-icon>
+          <n-icon size="12" color="#fff" aria-hidden="true"><Icon icon="ion:-star" aria-hidden="true" /></n-icon>
         </div>
       </div>
       <div class="expert-info">
@@ -25,7 +25,7 @@
         </div>
         <div class="expert-stats">
           <span class="stat-item">
-            <n-icon size="12"><Icon icon="ion:-chatbox-ellipses-outline" /></n-icon>
+            <n-icon size="12" aria-hidden="true"><Icon icon="ion:-chatbox-ellipses-outline" aria-hidden="true" /></n-icon>
             {{ expert.answerCount || 0 }}
           </span>
           <span class="stat-item acceptance">

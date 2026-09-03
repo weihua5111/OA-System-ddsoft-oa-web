@@ -731,7 +731,7 @@ watch(() => [props.show, props.meetingId], ([show, id]) => {
           <n-button text type="primary" size="small" @click="toggleContent">
             {{ isContentExpanded ? '收起全文' : '阅读全文' }}
             <template #icon>
-              <n-icon :component="isContentExpanded ? 'chevron-up' : 'chevron-down'" />
+              <n-icon :component="isContentExpanded ? 'chevron-up' : 'chevron-down'" aria-hidden="true" />
             </template>
           </n-button>
         </div>
@@ -834,7 +834,7 @@ watch(() => [props.show, props.meetingId], ([show, id]) => {
           <n-tab-pane name="file" tab="附件文件">
             <n-list v-if="fileList.length > 0">
               <n-list-item v-for="file in fileList" :key="file.id">
-                <n-icon :component="AttachOutline" />
+                <n-icon :component="AttachOutline" aria-hidden="true" />
                 <a :href="file.filePath" target="_blank" style="margin-left: 8px">
                   {{ file.fileName }}
                 </a>

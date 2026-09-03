@@ -808,7 +808,7 @@ onMounted(() => {
     <template #header-extra>
       <NButton size="tiny" quaternary @click="loadCategoryTree">
         <template #icon>
-          <NIcon><ClockCircleOutlined /></NIcon>
+          <NIcon aria-hidden="true"><ClockCircleOutlined /></NIcon>
         </template>
       </NButton>
     </template>
@@ -821,13 +821,13 @@ onMounted(() => {
           <NSpace>
             <NButton @click="showOperateLog">
               <template #icon>
-                <NIcon><FileTextOutlined /></NIcon>
+                <NIcon aria-hidden="true"><FileTextOutlined /></NIcon>
               </template>
               操作日志
             </NButton>
             <NButton @click="handleRefresh">
               <template #icon>
-                <NIcon><ClockCircleOutlined /></NIcon>
+                <NIcon aria-hidden="true"><ClockCircleOutlined /></NIcon>
               </template>
               {{ $t('common.refresh') }}
             </NButton>
@@ -868,7 +868,7 @@ onMounted(() => {
           <NSpace>
             <NButton type="primary" @click="handleSearch">
               <template #icon>
-                <NIcon><ClockCircleOutlined /></NIcon>
+                <NIcon aria-hidden="true"><ClockCircleOutlined /></NIcon>
               </template>
               {{ $t('common.search') }}
             </NButton>
@@ -935,7 +935,7 @@ onMounted(() => {
         <NSpace>
           <NButton type="primary" @click="handleLogSearch">
             <template #icon>
-              <NIcon><ClockCircleOutlined /></NIcon>
+              <NIcon aria-hidden="true"><ClockCircleOutlined /></NIcon>
             </template>
             查询
           </NButton>

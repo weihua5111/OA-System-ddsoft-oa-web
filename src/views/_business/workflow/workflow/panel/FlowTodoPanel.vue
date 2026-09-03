@@ -267,7 +267,7 @@ onMounted(() => {
               <span class="card-title">待办工作</span>
               <NTooltip trigger="hover">
                 <template #trigger>
-                  <Icon icon="material-symbols:info-outline" class="info-icon" />
+                  <Icon icon="material-symbols:info-outline" class="info-icon" aria-hidden="true" />
                 </template>
                 待办中的工作
               </NTooltip>
@@ -286,7 +286,7 @@ onMounted(() => {
             <!-- 月增加 -->
             <div class="card-right">
               <span class="month-add" :style="{ color: getTrendColor(todoWorkData.monthAdd) }">
-                <Icon :icon="getTrendIcon(todoWorkData.monthAdd)" class="trend-icon" />
+                <Icon :icon="getTrendIcon(todoWorkData.monthAdd)" class="trend-icon" aria-hidden="true" />
                 {{ todoWorkData.monthAdd }}
               </span>
               <span class="month-label">月增加</span>
@@ -322,7 +322,7 @@ onMounted(() => {
               <span class="card-title">在办工作</span>
               <NTooltip trigger="hover">
                 <template #trigger>
-                  <Icon icon="material-symbols:info-outline" class="info-icon" />
+                  <Icon icon="material-symbols:info-outline" class="info-icon" aria-hidden="true" />
                 </template>
                 已办业务中的进行中的部分
               </NTooltip>
@@ -352,7 +352,7 @@ onMounted(() => {
             <!-- 办结率 -->
             <div class="card-right">
               <span class="month-add" :style="{ color: cardColors.doing }">
-                <Icon icon="material-symbols:trending-up" class="trend-icon" />
+                <Icon icon="material-symbols:trending-up" class="trend-icon" aria-hidden="true" />
                 {{ doingWorkData.completionRate }}%
               </span>
               <span class="month-label">办结率</span>
@@ -385,7 +385,7 @@ onMounted(() => {
               <span class="card-title">待阅工作</span>
               <NTooltip trigger="hover">
                 <template #trigger>
-                  <Icon icon="material-symbols:info-outline" class="info-icon" />
+                  <Icon icon="material-symbols:info-outline" class="info-icon" aria-hidden="true" />
                 </template>
                 待我阅读的数据
               </NTooltip>
@@ -404,7 +404,7 @@ onMounted(() => {
             <!-- 月增加 -->
             <div class="card-right">
               <span class="month-add" :style="{ color: getTrendColor(readWorkData.monthAdd) }">
-                <Icon :icon="getTrendIcon(readWorkData.monthAdd)" class="trend-icon" />
+                <Icon :icon="getTrendIcon(readWorkData.monthAdd)" class="trend-icon" aria-hidden="true" />
                 {{ readWorkData.monthAdd }}
               </span>
               <span class="month-label">月增加</span>
@@ -437,7 +437,7 @@ onMounted(() => {
               <span class="card-title">已办工作</span>
               <NTooltip trigger="hover">
                 <template #trigger>
-                  <Icon icon="material-symbols:info-outline" class="info-icon" />
+                  <Icon icon="material-symbols:info-outline" class="info-icon" aria-hidden="true" />
                 </template>
                 我已办理的工作
               </NTooltip>
@@ -452,13 +452,13 @@ onMounted(() => {
 
             <!-- 空图表占位 -->
             <div class="empty-chart-placeholder">
-              <Icon icon="material-symbols:check-circle-outline" class="placeholder-icon" />
+              <Icon icon="material-symbols:check-circle-outline" class="placeholder-icon" aria-hidden="true" />
             </div>
 
             <!-- 月完成 -->
             <div class="card-right">
               <span class="month-add" :style="{ color: cardColors.done }">
-                <Icon icon="material-symbols:trending-up" class="trend-icon" />
+                <Icon icon="material-symbols:trending-up" class="trend-icon" aria-hidden="true" />
                 {{ doneWorkData.monthDone }}
               </span>
               <span class="month-label">本月完成</span>
@@ -468,7 +468,7 @@ onMounted(() => {
           <template #footer>
             <div class="card-footer single">
               <span class="footer-item">
-                <Icon icon="material-symbols:history" class="footer-icon" />
+                <Icon icon="material-symbols:history" class="footer-icon" aria-hidden="true" />
                 查看历史记录
               </span>
             </div>

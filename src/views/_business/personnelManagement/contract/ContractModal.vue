@@ -683,7 +683,7 @@ watch(showModal, (val) => {
           >
             <n-button>
               <template #icon>
-                <n-icon><i class="i-ant-design-upload-outlined" /></n-icon>
+                <n-icon aria-hidden="true"><i class="i-ant-design-upload-outlined" /></n-icon>
               </template>
               点击上传
             </n-button>
@@ -700,17 +700,17 @@ watch(showModal, (val) => {
                 :download="file.fileName"
                 class="file-name"
               >
-                <n-icon><i class="i-ant-design-paper-clip-outlined" /></n-icon>
+                <n-icon aria-hidden="true"><i class="i-ant-design-paper-clip-outlined" /></n-icon>
                 {{ file.fileName }}
               </a>
               <n-space :size="8">
                 <n-button text size="tiny" @click="handlePreviewFile(file)">
-                  <n-icon><i class="i-ant-design-eye-outlined" /></n-icon>
+                  <n-icon aria-hidden="true"><i class="i-ant-design-eye-outlined" /></n-icon>
                 </n-button>
                 <n-popconfirm @positive-click="handleRemoveFile(file, index)">
                   <template #trigger>
                     <n-button text size="tiny" type="error">
-                      <n-icon><i class="i-ant-design-delete-outlined" /></n-icon>
+                      <n-icon aria-hidden="true"><i class="i-ant-design-delete-outlined" /></n-icon>
                     </n-button>
                   </template>
                   <template #default><span>确认删除该附件？</span></template>

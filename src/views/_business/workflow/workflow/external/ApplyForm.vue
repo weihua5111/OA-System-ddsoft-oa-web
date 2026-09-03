@@ -504,7 +504,7 @@ import {
             :description="`您的流水号是：${submitResult.sn}`"
           >
             <template #icon>
-              <NIcon><CheckmarkCircleOutline /></NIcon>
+              <NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon>
             </template>
             <template #footer>
               <NSpace vertical :size="16">
@@ -520,19 +520,19 @@ import {
                 <NSpace justify="center">
                   <NButton type="primary" @click="handleViewQuery">
                     <template #icon>
-                      <NIcon><SearchOutline /></NIcon>
+                      <NIcon aria-hidden="true"><SearchOutline /></NIcon>
                     </template>
                     查询进度
                   </NButton>
                   <NButton @click="handleApplyAgain">
                     <template #icon>
-                      <NIcon><RefreshOutline /></NIcon>
+                      <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
                     </template>
                     再次申请
                   </NButton>
                   <NButton @click="handleBack">
                     <template #icon>
-                      <NIcon><ArrowBackOutline /></NIcon>
+                      <NIcon aria-hidden="true"><ArrowBackOutline /></NIcon>
                     </template>
                     返回首页
                   </NButton>
@@ -550,7 +550,7 @@ import {
           <div class="page-header">
             <div class="header-content">
               <h1 class="page-title">
-                <NIcon><CloudUploadOutline /></NIcon>
+                <NIcon aria-hidden="true"><CloudUploadOutline /></NIcon>
                 {{ isPreview ? '流程预览' : $t('workflow.external.apply') }}
               </h1>
               <p class="page-desc">
@@ -560,13 +560,13 @@ import {
             <NSpace>
               <NButton @click="handleBack">
                 <template #icon>
-                  <NIcon><ArrowBackOutline /></NIcon>
+                  <NIcon aria-hidden="true"><ArrowBackOutline /></NIcon>
                 </template>
                 返回
               </NButton>
               <NButton v-if="!isPreview" @click="handleReset">
                 <template #icon>
-                  <NIcon><RefreshOutline /></NIcon>
+                  <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
                 </template>
                 重置
               </NButton>
@@ -700,7 +700,7 @@ import {
                 @click="handleSubmit"
               >
                 <template #icon>
-                  <NIcon><CloudUploadOutline /></NIcon>
+                  <NIcon aria-hidden="true"><CloudUploadOutline /></NIcon>
                 </template>
                 提交申请
               </NButton>

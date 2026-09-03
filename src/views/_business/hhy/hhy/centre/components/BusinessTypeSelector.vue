@@ -306,7 +306,7 @@ import { h } from 'vue';
             <span>业务类型管理</span>
             <n-button type="primary" size="small" @click="handleAdd">
               <template #icon>
-                <n-icon :component="AddOutline" />
+                <n-icon :component="AddOutline" aria-hidden="true" />
               </template>
               新增
             </n-button>

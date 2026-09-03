@@ -215,7 +215,7 @@ watch(() => props.visible, (visible) => {
         style="width: 240px"
       >
         <template #prefix>
-          <Icon icon="ion:-search" />
+          <Icon icon="ion:-search" aria-hidden="true" />
         </template>
       </NInput>
       <NButton type="primary" @click="handleSearch">搜索</NButton>

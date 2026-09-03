@@ -127,7 +127,7 @@ function getLogTypeTag(log: LogItem): string {
         :time="log.createDate"
       >
         <template #icon>
-          <NIcon>
+          <NIcon aria-hidden="true">
             <component :is="getLogIcon(log)" />
           </NIcon>
         </template>

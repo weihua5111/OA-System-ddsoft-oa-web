@@ -434,7 +434,7 @@ import { nextTick, onUnmounted } from 'vue';
       <template #header>
         <div class="panel-header">
           <span class="panel-title">
-            <NIcon :component="DocumentTextOutline" class="title-icon" />
+            <NIcon :component="DocumentTextOutline" class="title-icon" aria-hidden="true" />
             流程报表
           </span>
           <div class="header-actions">
@@ -454,7 +454,7 @@ import { nextTick, onUnmounted } from 'vue';
             />
             <NButton quaternary circle @click="handleRefresh">
               <template #icon>
-                <NIcon :component="RefreshOutline" />
+                <NIcon :component="RefreshOutline" aria-hidden="true" />
               </template>
             </NButton>
           </div>
@@ -469,7 +469,7 @@ import { nextTick, onUnmounted } from 'vue';
               <NGi>
                 <div class="stat-card stat-primary">
                   <div class="stat-icon">
-                    <NIcon :component="PlayCircleOutline" />
+                    <NIcon :component="PlayCircleOutline" aria-hidden="true" />
                   </div>
                   <div class="stat-info">
                     <div class="stat-value">{{ statistics.totalCount }}</div>
@@ -480,7 +480,7 @@ import { nextTick, onUnmounted } from 'vue';
               <NGi>
                 <div class="stat-card stat-warning">
                   <div class="stat-icon">
-                    <NIcon :component="TimeOutline" />
+                    <NIcon :component="TimeOutline" aria-hidden="true" />
                   </div>
                   <div class="stat-info">
                     <div class="stat-value">{{ statistics.pendingCount }}</div>
@@ -491,7 +491,7 @@ import { nextTick, onUnmounted } from 'vue';
               <NGi>
                 <div class="stat-card stat-success">
                   <div class="stat-icon">
-                    <NIcon :component="CheckmarkCircleOutline" />
+                    <NIcon :component="CheckmarkCircleOutline" aria-hidden="true" />
                   </div>
                   <div class="stat-info">
                     <div class="stat-value">{{ statistics.completedCount }}</div>
@@ -502,7 +502,7 @@ import { nextTick, onUnmounted } from 'vue';
               <NGi>
                 <div class="stat-card stat-info">
                   <div class="stat-icon">
-                    <NIcon :component="TrendingUpOutline" />
+                    <NIcon :component="TrendingUpOutline" aria-hidden="true" />
                   </div>
                   <div class="stat-info">
                     <div class="stat-value">{{ statistics.completionRate }}%</div>

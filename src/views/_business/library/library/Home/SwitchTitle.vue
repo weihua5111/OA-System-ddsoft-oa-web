@@ -18,7 +18,7 @@
         @click="goMore"
        role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         更多
-        <n-icon size="14"><chevron-forward /></n-icon>
+        <n-icon size="14" aria-hidden="true"><chevron-forward /></n-icon>
       </div>
     </div>
   </div>

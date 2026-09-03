@@ -315,11 +315,11 @@ defineExpose({
     <div class="tree-toolbar">
       <NSpace>
         <NButton type="primary" @click="handleCreate()">
-          <template #icon><NIcon><AddOutline /></NIcon></template>
+          <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
           新建任务
         </NButton>
         <NButton @click="handleRefresh">
-          <template #icon><NIcon><RefreshOutline /></NIcon></template>
+          <template #icon><NIcon aria-hidden="true"><RefreshOutline /></NIcon></template>
           刷新
         </NButton>
       </NSpace>
@@ -332,7 +332,7 @@ defineExpose({
         @update:value="handleSearch"
       >
         <template #prefix>
-          <NIcon><SearchOutline /></NIcon>
+          <NIcon aria-hidden="true"><SearchOutline /></NIcon>
         </template>
       </NInput>
     </div>
@@ -360,13 +360,13 @@ defineExpose({
               <span class="node-title">{{ node.label }}</span>
               <NSpace v-if="(node.rawNode as TaskTreeNode).id" class="node-actions" size="4">
                 <NButton size="tiny" quaternary @click="handleDetail((node.rawNode as TaskTreeNode).raw as Task)">
-                  <NIcon><EyeOutline /></NIcon>
+                  <NIcon aria-hidden="true"><EyeOutline /></NIcon>
                 </NButton>
                 <NButton size="tiny" quaternary @click="handleEdit((node.rawNode as TaskTreeNode).raw as Task)">
-                  <NIcon><CreateOutline /></NIcon>
+                  <NIcon aria-hidden="true"><CreateOutline /></NIcon>
                 </NButton>
                 <NButton size="tiny" quaternary @click="handleCreate((node.rawNode as TaskTreeNode).id)">
-                  <NIcon><AddOutline /></NIcon>
+                  <NIcon aria-hidden="true"><AddOutline /></NIcon>
                 </NButton>
                 <NDropdown
                   trigger="click"
@@ -374,7 +374,7 @@ defineExpose({
                   @select="(key: string) => handleAction(key, (node.rawNode as TaskTreeNode).raw as Task)"
                 >
                   <NButton size="tiny" quaternary>
-                    <Icon icon="ion:-ellipsis-horizontal-outline" />
+                    <Icon icon="ion:-ellipsis-horizontal-outline" aria-hidden="true" />
                   </NButton>
                 </NDropdown>
               </NSpace>

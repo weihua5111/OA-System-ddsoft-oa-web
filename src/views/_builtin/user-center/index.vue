@@ -378,7 +378,7 @@ import { h } from 'vue';
                 >
                   <NButton size="tiny" circle>
                     <template #icon>
-                      <NIcon><CameraOutline /></NIcon>
+                      <NIcon aria-hidden="true"><CameraOutline /></NIcon>
                     </template>
                   </NButton>
                 </NUpload>
@@ -395,17 +395,17 @@ import { h } from 'vue';
           <!-- 详细信息 -->
           <div class="info-list">
             <div class="info-item">
-              <NIcon><PersonOutline /></NIcon>
+              <NIcon aria-hidden="true"><PersonOutline /></NIcon>
               <span class="info-label">姓名:</span>
               <span class="info-value">{{ userForm.nickName || '-' }}</span>
             </div>
             <div class="info-item">
-              <NIcon><MailOutline /></NIcon>
+              <NIcon aria-hidden="true"><MailOutline /></NIcon>
               <span class="info-label">邮箱:</span>
               <span class="info-value">{{ userForm.email || '-' }}</span>
             </div>
             <div class="info-item">
-              <NIcon><CallOutline /></NIcon>
+              <NIcon aria-hidden="true"><CallOutline /></NIcon>
               <span class="info-label">手机:</span>
               <span class="info-value">{{ userForm.phoneNumber || '-' }}</span>
             </div>
@@ -585,7 +585,7 @@ import { h } from 'vue';
                     :class="{ current: device.isCurrent }"
                   >
                     <div class="device-icon">
-                      <Icon :icon="getDeviceIcon(device.deviceType)" :size="32" :color="getDeviceColor(device)" />
+                      <Icon :icon="getDeviceIcon(device.deviceType)" :size="32" :color="getDeviceColor(device)" aria-hidden="true" />
                     </div>
                     <div class="device-info">
                       <div class="device-name">

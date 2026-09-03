@@ -459,7 +459,7 @@ onUnmounted(() => {
         <!-- Logo + 平台名 -->
         <div class="sc-logo" @click="scrollToSection('home')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <span class="sc-logo-icon">
-            <Icon icon="mdi:handshake" :width="22" />
+            <Icon icon="mdi:handshake" :width="22" aria-hidden="true" />
           </span>
           <span class="sc-logo-text">服务事项中心</span>
         </div>
@@ -478,7 +478,7 @@ onUnmounted(() => {
         <!-- 右侧：搜索 / 登录 -->
         <div class="sc-header-actions">
           <div class="sc-search">
-            <Icon icon="mdi:magnify" :width="16" class="sc-search-icon" />
+            <Icon icon="mdi:magnify" :width="16" class="sc-search-icon" aria-hidden="true" />
             <input
               v-model="searchText"
               class="sc-search-input"
@@ -487,11 +487,11 @@ onUnmounted(() => {
             />
           </div>
           <button v-if="!isLogin" class="sc-login-btn" @click="handleLogin">
-            <Icon icon="mdi:login" :width="16" />
+            <Icon icon="mdi:login" :width="16" aria-hidden="true" />
             登录 / 注册
           </button>
           <div v-else class="sc-user">
-            <span class="sc-avatar"><Icon icon="mdi:account" :width="18" /></span>
+            <span class="sc-avatar"><Icon icon="mdi:account" :width="18" aria-hidden="true" /></span>
             <span class="sc-user-name">{{ userName }}</span>
           </div>
         </div>
@@ -503,7 +503,7 @@ onUnmounted(() => {
       <div class="sc-hero-inner sc-main">
         <div class="sc-hero-left">
           <span class="sc-hero-badge">
-            <Icon icon="mdi:star-four-points-outline" :width="14" />
+            <Icon icon="mdi:star-four-points-outline" :width="14" aria-hidden="true" />
             网上办事大厅 · 服务事项中心
           </span>
           <h1 class="sc-hero-title">{{ greeting }}，欢迎使用服务事项中心</h1>
@@ -514,7 +514,7 @@ onUnmounted(() => {
 
           <!-- 我要办事大搜索 -->
           <div class="sc-hero-search">
-            <Icon icon="mdi:magnify" :width="20" class="sc-hero-search-icon" />
+            <Icon icon="mdi:magnify" :width="20" class="sc-hero-search-icon" aria-hidden="true" />
             <input
               v-model="searchText"
               class="sc-hero-search-input"
@@ -522,7 +522,7 @@ onUnmounted(() => {
               @keyup.enter="handleGoDo"
             />
             <button class="sc-hero-search-btn" @click="handleGoDo">
-              <Icon icon="mdi:arrow-right" :width="16" />
+              <Icon icon="mdi:arrow-right" :width="16" aria-hidden="true" />
               我要办事
             </button>
           </div>
@@ -530,11 +530,11 @@ onUnmounted(() => {
           <!-- 快捷入口 -->
           <div class="sc-hero-quick">
             <button class="sc-quick-btn" @click="scrollToSection('service')">
-              <Icon icon="mdi:fire" :width="16" />
+              <Icon icon="mdi:fire" :width="16" aria-hidden="true" />
               热门服务
             </button>
             <button class="sc-quick-btn" @click="selectCategory('all'); scrollToSection('service')">
-              <Icon icon="mdi:apps" :width="16" />
+              <Icon icon="mdi:apps" :width="16" aria-hidden="true" />
               全部事项
             </button>
           </div>
@@ -542,7 +542,7 @@ onUnmounted(() => {
           <!-- 办理数据 -->
           <div class="sc-hero-stats">
             <div v-for="s in hallStats" :key="s.label" class="sc-hero-stat">
-              <Icon :icon="s.icon" :width="18" class="sc-hero-stat-icon" />
+              <Icon :icon="s.icon" :width="18" class="sc-hero-stat-icon" aria-hidden="true" />
               <div class="sc-hero-stat-num">{{ s.value }}</div>
               <div class="sc-hero-stat-label">{{ s.label }}</div>
             </div>
@@ -553,7 +553,7 @@ onUnmounted(() => {
         <div class="sc-hero-right">
           <div class="sc-hero-card">
             <div class="sc-hero-card-head">
-              <Icon icon="mdi:fire" :width="18" />
+              <Icon icon="mdi:fire" :width="18" aria-hidden="true" />
               热门事项
               <span class="sc-hero-card-more" @click="scrollToSection('service')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">更多</span>
             </div>
@@ -572,13 +572,13 @@ onUnmounted(() => {
           </div>
           <div class="sc-hero-card sc-hero-card-date">
             <div class="sc-hero-card-head">
-              <Icon icon="mdi:calendar-month-outline" :width="18" />
+              <Icon icon="mdi:calendar-month-outline" :width="18" aria-hidden="true" />
               {{ new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' }) }}
             </div>
             <div class="sc-hero-date-body">
-              <div><Icon icon="mdi:check-decagram-outline" :width="15" />今日已办结 <b>128</b> 件</div>
-              <div><Icon icon="mdi:clock-outline" :width="15" />平均办理时长 <b>1.8</b> 天</div>
-              <div><Icon icon="mdi:thumb-up-outline" :width="15" />服务满意度 <b>98.6%</b></div>
+              <div><Icon icon="mdi:check-decagram-outline" :width="15" aria-hidden="true" />今日已办结 <b>128</b> 件</div>
+              <div><Icon icon="mdi:clock-outline" :width="15" aria-hidden="true" />平均办理时长 <b>1.8</b> 天</div>
+              <div><Icon icon="mdi:thumb-up-outline" :width="15" aria-hidden="true" />服务满意度 <b>98.6%</b></div>
             </div>
           </div>
         </div>
@@ -594,7 +594,7 @@ onUnmounted(() => {
             <p class="sc-section-sub">按业务分类查找事项，热门服务卡片直达，全部事项清单可查</p>
           </div>
           <span class="sc-section-tip">
-            <Icon icon="mdi:information-outline" :width="14" />
+            <Icon icon="mdi:information-outline" :width="14" aria-hidden="true" />
             当前分类「{{ activeCategoryName }}」，共 {{ listServices.length }} 项
           </span>
         </div>
@@ -604,7 +604,7 @@ onUnmounted(() => {
           <div class="sc-block-head">
             <div>
               <h3 class="sc-block-title">
-                <Icon icon="mdi:fire" :width="18" />
+                <Icon icon="mdi:fire" :width="18" aria-hidden="true" />
                 热门服务
               </h3>
               <p class="sc-block-sub">常用办事事项，点击「在线办理」即刻发起</p>
@@ -616,21 +616,21 @@ onUnmounted(() => {
             <div v-for="s in wallServices" :key="'wall-' + s.no" class="sc-wall-card">
               <div class="sc-wall-top">
                 <span class="sc-wall-icon" :style="{ color: s.color, background: s.bg }">
-                  <Icon :icon="s.icon" :width="24" />
+                  <Icon :icon="s.icon" :width="24" aria-hidden="true" />
                 </span>
-                <span v-if="s.hot" class="sc-wall-hot"><Icon icon="mdi:fire" :width="12" />热门</span>
+                <span v-if="s.hot" class="sc-wall-hot"><Icon icon="mdi:fire" :width="12" aria-hidden="true" />热门</span>
               </div>
               <h4 class="sc-wall-name">{{ s.name }}</h4>
               <p class="sc-wall-desc">{{ s.desc }}</p>
               <div class="sc-wall-meta">
-                <span><Icon icon="mdi:clock-outline" :width="13" />{{ s.time }}</span>
-                <span><Icon icon="mdi:file-document-outline" :width="13" />{{ s.materials }} 份材料</span>
+                <span><Icon icon="mdi:clock-outline" :width="13" aria-hidden="true" />{{ s.time }}</span>
+                <span><Icon icon="mdi:file-document-outline" :width="13" aria-hidden="true" />{{ s.materials }} 份材料</span>
               </div>
               <div class="sc-wall-foot">
                 <span class="sc-wall-tag" :class="'sc-tag-' + s.type">{{ tagLabelMap[s.type] }}</span>
                 <button class="sc-wall-btn" @click="handleStartService(s.name)">
                   在线办理
-                  <Icon icon="mdi:arrow-right" :width="14" />
+                  <Icon icon="mdi:arrow-right" :width="14" aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -638,7 +638,7 @@ onUnmounted(() => {
 
           <!-- 卡片墙无结果占位 -->
           <div v-if="wallServices.length === 0" class="sc-empty">
-            <Icon icon="mdi:file-search-outline" :width="40" />
+            <Icon icon="mdi:file-search-outline" :width="40" aria-hidden="true" />
             <p>未找到相关服务事项，换个关键词或分类试试</p>
           </div>
         </div>
@@ -655,7 +655,7 @@ onUnmounted(() => {
               @click="selectCategory(c.key)"
             >
               <span class="sc-cat-icon" :style="activeCategory === c.key ? { color: '#fff', background: '#2563eb' } : c.color ? { color: c.color, background: c.bg } : { color: '#2563eb', background: '#eff6ff' }">
-                <Icon :icon="c.icon" :width="18" />
+                <Icon :icon="c.icon" :width="18" aria-hidden="true" />
               </span>
               <span class="sc-cat-info">
                 <span class="sc-cat-name">{{ c.name }}</span>
@@ -670,7 +670,7 @@ onUnmounted(() => {
               <div class="sc-block-head">
                 <div>
                   <h3 class="sc-block-title">
-                    <Icon icon="mdi:clipboard-list-outline" :width="18" />
+                    <Icon icon="mdi:clipboard-list-outline" :width="18" aria-hidden="true" />
                     全部事项
                   </h3>
                   <p class="sc-block-sub">当前分类下的完整事项清单</p>
@@ -703,14 +703,14 @@ onUnmounted(() => {
                   <span class="sc-list-col-op">
                     <button class="sc-go-btn" @click="handleStartService(s.name)">
                       在线办理
-                      <Icon icon="mdi:arrow-right" :width="14" />
+                      <Icon icon="mdi:arrow-right" :width="14" aria-hidden="true" />
                     </button>
                   </span>
                 </div>
 
                 <!-- 清单表无结果占位 -->
                 <div v-if="listServices.length === 0" class="sc-empty">
-                  <Icon icon="mdi:file-search-outline" :width="40" />
+                  <Icon icon="mdi:file-search-outline" :width="40" aria-hidden="true" />
                   <p>未找到相关服务事项，换个关键词或分类试试</p>
                 </div>
               </div>
@@ -725,7 +725,7 @@ onUnmounted(() => {
       <div class="sc-footer-inner sc-main">
         <div class="sc-footer-brand">
           <span class="sc-logo-icon">
-            <Icon icon="mdi:handshake" :width="22" />
+            <Icon icon="mdi:handshake" :width="22" aria-hidden="true" />
           </span>
           <span>服务事项中心</span>
         </div>
@@ -743,7 +743,7 @@ onUnmounted(() => {
     <!-- 返回顶部 -->
     <Transition name="sc-fade">
       <button v-if="showBackTop" class="sc-backtop" title="返回顶部" @click="backToTop">
-        <Icon icon="mdi:arrow-up" :width="20" />
+        <Icon icon="mdi:arrow-up" :width="20" aria-hidden="true" />
       </button>
     </Transition>
   </div>

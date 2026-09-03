@@ -589,7 +589,7 @@ onUnmounted(() => {
         <!-- Logo + 平台名 -->
         <div class="sh-logo" @click="scrollToSection('home')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <span class="sh-logo-icon">
-            <Icon icon="mdi:handshake" :width="22" />
+            <Icon icon="mdi:handshake" :width="22" aria-hidden="true" />
           </span>
           <span class="sh-logo-text">客户网上办事大厅</span>
           <span class="sh-logo-tag">一网通办</span>
@@ -609,7 +609,7 @@ onUnmounted(() => {
         <!-- 右侧：搜索 / 通知 / 用户 -->
         <div class="sh-header-actions">
           <div class="sh-search">
-            <Icon icon="mdi:magnify" :width="16" class="sh-search-icon" />
+            <Icon icon="mdi:magnify" :width="16" class="sh-search-icon" aria-hidden="true" />
             <input
               v-model="searchText"
               class="sh-search-input"
@@ -618,14 +618,14 @@ onUnmounted(() => {
             />
           </div>
           <button class="sh-header-icon-btn" title="通知" @click="scrollToSection('notice')">
-            <Icon icon="mdi:bell-outline" :width="20" />
+            <Icon icon="mdi:bell-outline" :width="20" aria-hidden="true" />
           </button>
           <button v-if="!isLogin" class="sh-login-btn" @click="handleLogin">
-            <Icon icon="mdi:login" :width="16" />
+            <Icon icon="mdi:login" :width="16" aria-hidden="true" />
             登录 / 注册
           </button>
           <div v-else class="sh-user">
-            <span class="sh-avatar"><Icon icon="mdi:account" :width="18" /></span>
+            <span class="sh-avatar"><Icon icon="mdi:account" :width="18" aria-hidden="true" /></span>
             <span class="sh-user-name">{{ userName }}</span>
           </div>
         </div>
@@ -637,7 +637,7 @@ onUnmounted(() => {
       <div class="sh-hero-inner sh-main">
         <div class="sh-hero-left">
           <span class="sh-hero-badge">
-            <Icon icon="mdi:star-four-points-outline" :width="14" />
+            <Icon icon="mdi:star-four-points-outline" :width="14" aria-hidden="true" />
             网上办事大厅 · 一网通办
           </span>
           <h1 class="sh-hero-title">{{ greeting }}，欢迎登录客户网上办事大厅</h1>
@@ -648,7 +648,7 @@ onUnmounted(() => {
 
           <!-- 我要办事大搜索 -->
           <div class="sh-hero-search">
-            <Icon icon="mdi:magnify" :width="20" class="sh-hero-search-icon" />
+            <Icon icon="mdi:magnify" :width="20" class="sh-hero-search-icon" aria-hidden="true" />
             <input
               v-model="searchText"
               class="sh-hero-search-input"
@@ -656,7 +656,7 @@ onUnmounted(() => {
               @keyup.enter="handleGoDo"
             />
             <button class="sh-hero-search-btn" @click="handleGoDo">
-              <Icon icon="mdi:arrow-right" :width="16" />
+              <Icon icon="mdi:arrow-right" :width="16" aria-hidden="true" />
               我要办事
             </button>
           </div>
@@ -664,15 +664,15 @@ onUnmounted(() => {
           <!-- 快捷入口 -->
           <div class="sh-hero-quick">
             <button class="sh-quick-btn" @click="goAffairProgress">
-              <Icon icon="mdi:progress-clock" :width="16" />
+              <Icon icon="mdi:progress-clock" :width="16" aria-hidden="true" />
               办件进度查询
             </button>
             <button class="sh-quick-btn" @click="scrollToSection('guide')">
-              <Icon icon="mdi:clipboard-text-search-outline" :width="16" />
+              <Icon icon="mdi:clipboard-text-search-outline" :width="16" aria-hidden="true" />
               办事指南
             </button>
             <button class="sh-quick-btn" @click="scrollToSection('contact')">
-              <Icon icon="mdi:headset" :width="16" />
+              <Icon icon="mdi:headset" :width="16" aria-hidden="true" />
               咨询与投诉
             </button>
           </div>
@@ -682,7 +682,7 @@ onUnmounted(() => {
             <div v-for="s in hallStats" :key="s.label" class="sh-hero-stat">
               <!-- 图标与数值同一行 -->
               <div class="sh-hero-stat-top">
-                <Icon :icon="s.icon" :width="28" class="sh-hero-stat-icon" />
+                <Icon :icon="s.icon" :width="28" class="sh-hero-stat-icon" aria-hidden="true" />
                 <div class="sh-hero-stat-num">{{ s.value }}</div>
               </div>
               <!-- 标签：单独一行，与图标左对齐（开始位置一致） -->
@@ -716,10 +716,10 @@ onUnmounted(() => {
                   </div>
                 </div>
                 <button class="sh-carousel-arrow sh-carousel-prev" title="上一张" @click.stop="carouselPrev">
-                  <Icon icon="mdi:chevron-left" :width="18" />
+                  <Icon icon="mdi:chevron-left" :width="18" aria-hidden="true" />
                 </button>
                 <button class="sh-carousel-arrow sh-carousel-next" title="下一张" @click.stop="carouselNext">
-                  <Icon icon="mdi:chevron-right" :width="18" />
+                  <Icon icon="mdi:chevron-right" :width="18" aria-hidden="true" />
                 </button>
                 <!-- 指示点：覆盖在轮播图 slide 底部中央（随轮播图整体显示，不再位于其下方） -->
                 <div class="sh-carousel-dots">
@@ -743,7 +743,7 @@ onUnmounted(() => {
                 :class="{ active: activeNoticeTab === t.key }"
                 @click="activeNoticeTab = t.key"
               >
-                <Icon :icon="t.icon" :width="15" />
+                <Icon :icon="t.icon" :width="15" aria-hidden="true" />
                 {{ t.label }}(<em class="sh-hero-tab-count">{{ t.count }}</em>)
               </button>
             </div>
@@ -773,7 +773,7 @@ onUnmounted(() => {
             <p class="sh-section-sub">按业务分类查找事项，点击「在线办理」即刻发起</p>
           </div>
           <span class="sh-section-tip">
-            <Icon icon="mdi:information-outline" :width="14" />
+            <Icon icon="mdi:information-outline" :width="14" aria-hidden="true" />
             当前显示 {{ filteredServices.length }} 项
           </span>
         </div>
@@ -789,7 +789,7 @@ onUnmounted(() => {
               @click="selectCategory(c.key)"
             >
               <span class="sh-cat-icon" :style="activeCategory === c.key ? { color: '#fff', background: '#2563eb' } : c.color ? { color: c.color, background: c.bg } : { color: '#2563eb', background: '#eff6ff' }">
-                <Icon :icon="c.icon" :width="18" />
+                <Icon :icon="c.icon" :width="18" aria-hidden="true" />
               </span>
               <span class="sh-cat-info">
                 <span class="sh-cat-name">{{ c.name }}</span>
@@ -824,14 +824,14 @@ onUnmounted(() => {
               <span class="sh-list-col-op">
                 <button class="sh-go-btn" @click="handleStartService(s.name)">
                   在线办理
-                  <Icon icon="mdi:arrow-right" :width="14" />
+                  <Icon icon="mdi:arrow-right" :width="14" aria-hidden="true" />
                 </button>
               </span>
             </div>
 
             <!-- 无结果占位 -->
             <div v-if="filteredServices.length === 0" class="sh-empty">
-              <Icon icon="mdi:file-search-outline" :width="40" />
+              <Icon icon="mdi:file-search-outline" :width="40" aria-hidden="true" />
               <p>未找到相关服务事项，换个关键词或分类试试</p>
             </div>
           </div>
@@ -853,14 +853,14 @@ onUnmounted(() => {
           <template v-for="(step, idx) in steps" :key="step.title">
             <div class="sh-process-step">
               <span class="sh-process-icon">
-                <Icon :icon="step.icon" :width="26" />
+                <Icon :icon="step.icon" :width="26" aria-hidden="true" />
               </span>
               <span class="sh-process-stepno">STEP {{ idx + 1 }}</span>
               <h4 class="sh-process-title">{{ step.title }}</h4>
               <p class="sh-process-desc">{{ step.desc }}</p>
             </div>
             <span v-if="idx < steps.length - 1" class="sh-process-arrow">
-              <Icon icon="mdi:arrow-right" :width="22" />
+              <Icon icon="mdi:arrow-right" :width="22" aria-hidden="true" />
             </span>
           </template>
         </div>
@@ -880,14 +880,14 @@ onUnmounted(() => {
         <div class="sh-contact-grid">
           <div v-for="ch in contactChannels" :key="ch.name" class="sh-contact-card" @click="handleLogin" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <span class="sh-contact-icon" :style="{ color: ch.color, background: ch.bg }">
-              <Icon :icon="ch.icon" :width="24" />
+              <Icon :icon="ch.icon" :width="24" aria-hidden="true" />
             </span>
             <div class="sh-contact-info">
               <h4 class="sh-contact-name">{{ ch.name }}</h4>
               <p class="sh-contact-desc">{{ ch.desc }}</p>
               <span class="sh-contact-value" :style="{ color: ch.color }">{{ ch.value }}</span>
             </div>
-            <Icon icon="mdi:chevron-right" :width="18" class="sh-contact-arrow" />
+            <Icon icon="mdi:chevron-right" :width="18" class="sh-contact-arrow" aria-hidden="true" />
           </div>
         </div>
       </div>
@@ -898,7 +898,7 @@ onUnmounted(() => {
       <div class="sh-footer-inner sh-main">
         <div class="sh-footer-brand">
           <span class="sh-logo-icon">
-            <Icon icon="mdi:handshake" :width="22" />
+            <Icon icon="mdi:handshake" :width="22" aria-hidden="true" />
           </span>
           <span>客户网上办事大厅</span>
         </div>
@@ -916,7 +916,7 @@ onUnmounted(() => {
     <!-- 返回顶部 -->
     <Transition name="sh-fade">
       <button v-if="showBackTop" class="sh-backtop" title="返回顶部" @click="backToTop">
-        <Icon icon="mdi:arrow-up" :width="20" />
+        <Icon icon="mdi:arrow-up" :width="20" aria-hidden="true" />
       </button>
     </Transition>
   </div>

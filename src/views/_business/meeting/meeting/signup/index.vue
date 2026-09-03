@@ -208,13 +208,13 @@ watch(() => props.visible, (val) => {
                 @click="handleRemoveJoinUser(index)"
               >
                 <template #icon>
-                  <NIcon :component="CloseOutline" />
+                  <NIcon :component="CloseOutline" aria-hidden="true" />
                 </template>
               </NButton>
             </div>
             <NButton quaternary @click="handleAddJoinUser">
               <template #icon>
-                <NIcon :component="AddOutline" />
+                <NIcon :component="AddOutline" aria-hidden="true" />
               </template>
               添加
             </NButton>
@@ -239,13 +239,13 @@ watch(() => props.visible, (val) => {
                 @click="handleRemoveLeaveUser(index)"
               >
                 <template #icon>
-                  <NIcon :component="CloseOutline" />
+                  <NIcon :component="CloseOutline" aria-hidden="true" />
                 </template>
               </NButton>
             </div>
             <NButton quaternary @click="handleAddLeaveUser">
               <template #icon>
-                <NIcon :component="AddOutline" />
+                <NIcon :component="AddOutline" aria-hidden="true" />
               </template>
               添加
             </NButton>

@@ -254,13 +254,13 @@ onUnmounted(() => {
           <NSpace>
             <NButton size="small" type="primary" @click="handleScan" :loading="leakStatus === 'scanning'">
               <template #icon>
-                <NIcon><RefreshOutline /></NIcon>
+                <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
               </template>
               立即检测
             </NButton>
             <NButton size="small" @click="handleRefresh">
               <template #icon>
-                <NIcon><RefreshOutline /></NIcon>
+                <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
               </template>
               刷新
             </NButton>
@@ -295,7 +295,7 @@ onUnmounted(() => {
             <NCard size="small" hoverable>
               <NStatistic label="泄漏数量" :value="leakList.length">
                 <template #prefix>
-                  <NIcon><WarningOutline /></NIcon>
+                  <NIcon aria-hidden="true"><WarningOutline /></NIcon>
                 </template>
               </NStatistic>
             </NCard>
@@ -306,7 +306,7 @@ onUnmounted(() => {
             <NCard size="small" hoverable>
               <NStatistic label="高危泄漏" :value="leakStats.high">
                 <template #prefix>
-                  <NIcon><AlertCircleOutline /></NIcon>
+                  <NIcon aria-hidden="true"><AlertCircleOutline /></NIcon>
                 </template>
               </NStatistic>
             </NCard>
@@ -318,7 +318,7 @@ onUnmounted(() => {
               <NStatistic label="最后扫描">
                 <template #default>
                   <div class="flex items-center gap-2">
-                    <NIcon><TimeOutline /></NIcon>
+                    <NIcon aria-hidden="true"><TimeOutline /></NIcon>
                     <span class="text-sm">{{ lastScanTime || '未扫描' }}</span>
                   </div>
                 </template>
@@ -385,7 +385,7 @@ onUnmounted(() => {
           />
           <NEmpty v-else description="暂无泄漏数据">
             <template #icon>
-              <NIcon><ShieldCheckmarkOutline /></NIcon>
+              <NIcon aria-hidden="true"><ShieldCheckmarkOutline /></NIcon>
             </template>
           </NEmpty>
         </NCard>

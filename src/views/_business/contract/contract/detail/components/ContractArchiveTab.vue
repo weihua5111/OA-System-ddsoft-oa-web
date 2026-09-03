@@ -453,7 +453,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
         <NCard size="small" :bordered="false" class="stat-card stat-card--total">
           <NStatistic label="Total Archives">
             <template #prefix>
-              <NIcon :component="ArchiveOutline" :size="18" />
+              <NIcon :component="ArchiveOutline" :size="18" aria-hidden="true" />
             </template>
             <template #default>
               {{ stats?.totalArchives ?? 0 }}
@@ -465,7 +465,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
         <NCard size="small" :bordered="false" class="stat-card stat-card--electronic">
           <NStatistic label="Electronic">
             <template #prefix>
-              <NIcon :component="CloudUploadOutline" :size="18" />
+              <NIcon :component="CloudUploadOutline" :size="18" aria-hidden="true" />
             </template>
             <template #default>
               {{ stats?.electronicArchives ?? 0 }}
@@ -477,7 +477,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
         <NCard size="small" :bordered="false" class="stat-card stat-card--physical">
           <NStatistic label="Physical">
             <template #prefix>
-              <NIcon :component="DocumentTextOutline" :size="18" />
+              <NIcon :component="DocumentTextOutline" :size="18" aria-hidden="true" />
             </template>
             <template #default>
               {{ stats?.physicalArchives ?? 0 }}
@@ -489,7 +489,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
         <NCard size="small" :bordered="false" class="stat-card stat-card--pending">
           <NStatistic label="Pending">
             <template #prefix>
-              <NIcon :component="TimeOutline" :size="18" />
+              <NIcon :component="TimeOutline" :size="18" aria-hidden="true" />
             </template>
             <template #default>
               {{ stats?.pendingArchives ?? 0 }}
@@ -501,7 +501,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
         <NCard size="small" :bordered="false" class="stat-card stat-card--borrowing">
           <NStatistic label="Borrowing">
             <template #prefix>
-              <NIcon :component="BookOutline" :size="18" />
+              <NIcon :component="BookOutline" :size="18" aria-hidden="true" />
             </template>
             <template #default>
               {{ stats?.borrowingCount ?? 0 }}
@@ -513,7 +513,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
         <NCard size="small" :bordered="false" class="stat-card stat-card--overdue">
           <NStatistic label="Overdue">
             <template #prefix>
-              <NIcon :component="AlertCircleOutline" :size="18" />
+              <NIcon :component="AlertCircleOutline" :size="18" aria-hidden="true" />
             </template>
             <template #default>
               {{ stats?.overdueCount ?? 0 }}
@@ -533,19 +533,19 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
               <NSpace>
                 <NButton v-if="archiveInfo?.archiveStatus === 'archived'" type="info" size="small" @click="handleViewArchive">
                   <template #icon>
-                    <NIcon :component="EyeOutline" />
+                    <NIcon :component="EyeOutline" aria-hidden="true" />
                   </template>
                   View Archive
                 </NButton>
                 <NButton v-if="archiveInfo?.archiveStatus === 'archived' && archiveInfo?.electronicFileId" type="default" size="small" @click="handleDownloadFile">
                   <template #icon>
-                    <NIcon :component="DocumentAttachOutline" />
+                    <NIcon :component="DocumentAttachOutline" aria-hidden="true" />
                   </template>
                   Download
                 </NButton>
                 <NButton v-if="editable && archiveInfo?.archiveStatus !== 'archived'" type="primary" size="small" @click="handleApplyArchive">
                   <template #icon>
-                    <NIcon :component="ArchiveOutline" />
+                    <NIcon :component="ArchiveOutline" aria-hidden="true" />
                   </template>
                   Apply Archive
                 </NButton>
@@ -570,20 +570,20 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
                 </NDescriptionsItem>
                 <NDescriptionsItem label="Archivist">
                   <NSpace :size="4">
-                    <NIcon :component="PersonOutline" :size="14" />
+                    <NIcon :component="PersonOutline" :size="14" aria-hidden="true" />
                     <span>{{ archiveInfo.archivePerson }}</span>
                   </NSpace>
                 </NDescriptionsItem>
                 <NDescriptionsItem label="Location">
                   <NSpace :size="4">
-                    <NIcon :component="LocationOutline" :size="14" />
+                    <NIcon :component="LocationOutline" :size="14" aria-hidden="true" />
                     <span>{{ archiveInfo.archiveLocation || '-' }}</span>
                   </NSpace>
                 </NDescriptionsItem>
                 <NDescriptionsItem label="Electronic Path" :span="2">
                   <NInput v-if="archiveInfo.electronicPath" :value="archiveInfo.electronicPath" readonly size="small">
                     <template #prefix>
-                      <NIcon :component="CloudUploadOutline" />
+                      <NIcon :component="CloudUploadOutline" aria-hidden="true" />
                     </template>
                   </NInput>
                   <span v-else>-</span>
@@ -605,7 +605,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
                   </NTooltip>
                   <NButton v-if="editable" text type="primary" size="small" @click="openTagManagement">
                     <template #icon>
-                      <NIcon :component="PricetagsOutline" :size="14" />
+                      <NIcon :component="PricetagsOutline" :size="14" aria-hidden="true" />
                     </template>
                     Manage Tags
                   </NButton>
@@ -623,7 +623,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
             <template #header-extra>
               <NButton v-if="editable && archiveInfo?.archiveStatus === 'archived'" type="primary" @click="openBorrowDrawer">
                 <template #icon>
-                  <NIcon :component="BookOutline" />
+                  <NIcon :component="BookOutline" aria-hidden="true" />
                 </template>
                 Apply Borrow
               </NButton>
@@ -710,7 +710,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
             <template #header-extra>
               <NButton v-if="archiveInfo?.electronicFileId" type="default" size="small" @click="handleDownloadFile">
                 <template #icon>
-                  <NIcon :component="DocumentAttachOutline" />
+                  <NIcon :component="DocumentAttachOutline" aria-hidden="true" />
                 </template>
                 Download PDF
               </NButton>
@@ -721,7 +721,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
               <div class="search-section">
                 <NInputGroup>
                   <NInputGroupLabel>
-                    <NIcon :component="SearchOutline" />
+                    <NIcon :component="SearchOutline" aria-hidden="true" />
                   </NInputGroupLabel>
                   <NInput
                     v-model:value="searchKeyword"
@@ -741,13 +741,13 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
                   <template #header-extra>
                     <NTag type="success" size="small">
                       <template #icon>
-                        <NIcon :component="CheckmarkCircleOutline" :size="14" />
+                        <NIcon :component="CheckmarkCircleOutline" :size="14" aria-hidden="true" />
                       </template>
                       Available
                     </NTag>
                   </template>
                   <div class="preview-placeholder">
-                    <NIcon :component="DocumentTextOutline" :size="64" />
+                    <NIcon :component="DocumentTextOutline" :size="64" aria-hidden="true" />
                     <p>Electronic archive PDF preview</p>
                     <p class="preview-hint">Click download to view full document</p>
                   </div>
@@ -786,7 +786,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
       <NDrawerContent title="Apply for Borrow" closable>
         <template #header>
           <div class="drawer-header">
-            <NIcon :component="BookOutline" :size="20" />
+            <NIcon :component="BookOutline" :size="20" aria-hidden="true" />
             <span style="margin-left: 8px;">Apply for Borrow</span>
           </div>
         </template>
@@ -832,7 +832,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
               maxlength="11"
             >
               <template #prefix>
-                <NIcon :component="PersonOutline" />
+                <NIcon :component="PersonOutline" aria-hidden="true" />
               </template>
             </NInput>
           </NFormItem>
@@ -895,7 +895,7 @@ function getStatusBadgeType(status: ArchiveStatus): 'success' | 'warning' | 'inf
           </NFormItem>
           <NButton type="primary" size="small" @click="handleAddTag">
             <template #icon>
-              <NIcon :component="CreateOutline" />
+              <NIcon :component="CreateOutline" aria-hidden="true" />
             </template>
             Add Tag
           </NButton>

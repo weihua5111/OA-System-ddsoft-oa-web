@@ -317,13 +317,13 @@ onMounted(() => {
           />
           <NButton size="small" quaternary @click="prevPeriod">
             <template #icon>
-              <NIcon :component="ChevronBackOutline" />
+              <NIcon :component="ChevronBackOutline" aria-hidden="true" />
             </template>
           </NButton>
           <NButton size="small" quaternary @click="goToToday">今天</NButton>
           <NButton size="small" quaternary @click="nextPeriod">
             <template #icon>
-              <NIcon :component="ChevronForwardOutline" />
+              <NIcon :component="ChevronForwardOutline" aria-hidden="true" />
             </template>
           </NButton>
         </div>
@@ -354,7 +354,7 @@ onMounted(() => {
                           :class="{ expanded: isExpanded(task.id) }"
                           @click="hasChildren(task) && toggleExpand(task.id)"
                          role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                          <NIcon v-if="hasChildren(task)" :component="hasChildren(task) && isExpanded(task.id) ? ChevronDownOutline : ChevronForwardOutline" />
+                          <NIcon v-if="hasChildren(task)" :component="hasChildren(task) && isExpanded(task.id) ? ChevronDownOutline : ChevronForwardOutline" aria-hidden="true" />
                         </span>
                       </template>
                       <span>确认开始此任务？</span>

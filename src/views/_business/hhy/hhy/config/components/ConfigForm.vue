@@ -173,7 +173,7 @@
           @click="showUserSelector = true"
         >
           <template #suffix>
-            <n-icon :component="PersonOutline" style="cursor: pointer" @click="showUserSelector = true" />
+            <n-icon :component="PersonOutline" style="cursor: pointer" @click="showUserSelector = true" aria-hidden="true" />
           </template>
         </n-input>
       </n-form-item>
@@ -186,7 +186,7 @@
           @click="showDeptSelector = true"
         >
           <template #suffix>
-            <n-icon :component="BusinessOutline" style="cursor: pointer" @click="showDeptSelector = true" />
+            <n-icon :component="BusinessOutline" style="cursor: pointer" @click="showDeptSelector = true" aria-hidden="true" />
           </template>
         </n-input>
       </n-form-item>

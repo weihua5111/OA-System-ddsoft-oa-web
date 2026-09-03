@@ -553,7 +553,7 @@ onMounted(async () => {
         <div class="toolbar-left">
           <NButton type="primary" @click="handleCreate">
             <template #icon>
-              <NIcon :component="AddOutline" />
+              <NIcon :component="AddOutline" aria-hidden="true" />
             </template>
             新建项目
           </NButton>
@@ -586,7 +586,7 @@ onMounted(async () => {
 
           <NButton type="primary" @click="handleSearch">
             <template #icon>
-              <NIcon :component="SearchOutline" />
+              <NIcon :component="SearchOutline" aria-hidden="true" />
             </template>
             搜索
           </NButton>
@@ -600,7 +600,7 @@ onMounted(async () => {
               @click="handleViewChange('block')"
             >
               <template #icon>
-                <NIcon :component="GridOutline" />
+                <NIcon :component="GridOutline" aria-hidden="true" />
               </template>
             </NButton>
             <NButton
@@ -609,14 +609,14 @@ onMounted(async () => {
               @click="handleViewChange('list')"
             >
               <template #icon>
-                <NIcon :component="ListOutline" />
+                <NIcon :component="ListOutline" aria-hidden="true" />
               </template>
             </NButton>
           </NSpace>
 
           <NButton @click="handleRefresh">
             <template #icon>
-              <NIcon :component="RefreshOutline" />
+              <NIcon :component="RefreshOutline" aria-hidden="true" />
             </template>
             刷新
           </NButton>

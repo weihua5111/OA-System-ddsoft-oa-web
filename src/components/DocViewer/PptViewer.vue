@@ -136,13 +136,13 @@ onMounted(() => {
         <div class="slide-nav" v-if="slideCount > 0">
           <NButton size="small" quaternary :disabled="currentSlide <= 1" @click="prevSlide">
             <template #icon>
-              <Icon icon="material-symbols:chevron-left" />
+              <Icon icon="material-symbols:chevron-left" aria-hidden="true" />
             </template>
           </NButton>
           <span class="slide-info">{{ currentSlide }} / {{ slideCount }}</span>
           <NButton size="small" quaternary :disabled="currentSlide >= slideCount" @click="nextSlide">
             <template #icon>
-              <Icon icon="material-symbols:chevron-right" />
+              <Icon icon="material-symbols:chevron-right" aria-hidden="true" />
             </template>
           </NButton>
         </div>
@@ -152,7 +152,7 @@ onMounted(() => {
           <template #trigger>
             <NButton size="small" quaternary @click="printDocument">
               <template #icon>
-                <Icon icon="material-symbols:print" />
+                <Icon icon="material-symbols:print" aria-hidden="true" />
               </template>
             </NButton>
           </template>
@@ -162,7 +162,7 @@ onMounted(() => {
           <template #trigger>
             <NButton size="small" quaternary @click="downloadPpt">
               <template #icon>
-                <Icon icon="material-symbols:download" />
+                <Icon icon="material-symbols:download" aria-hidden="true" />
               </template>
             </NButton>
           </template>
@@ -176,7 +176,7 @@ onMounted(() => {
         <div v-if="!loading && !errorMessage && slideCount > 0" class="slide-preview">
           <div class="slide-placeholder">
             <div class="placeholder-icon">
-              <Icon icon="material-symbols:slideshow" style="font-size: 64px; color: #c5c5c5" />
+              <Icon icon="material-symbols:slideshow" style="font-size: 64px; color: #c5c5c5" aria-hidden="true" />
             </div>
             <div class="placeholder-text">
               <p>第{{ currentSlide }}页 / 共{{ slideCount }}页</p>

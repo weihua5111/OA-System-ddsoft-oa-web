@@ -442,7 +442,7 @@ defineExpose({
         @click="showPreviewModal"
       >
         <template #icon>
-          <Icon icon="material-symbols:preview" />
+          <Icon icon="material-symbols:preview" aria-hidden="true" />
         </template>
         预览
       </NButton>
@@ -453,7 +453,7 @@ defineExpose({
         @click="exportWord"
       >
         <template #icon>
-          <Icon icon="material-symbols:download" />
+          <Icon icon="material-symbols:download" aria-hidden="true" />
         </template>
         导出 Word
       </NButton>
@@ -470,7 +470,7 @@ defineExpose({
       <template #header-extra>
         <NButton type="primary" size="small" @click="exportWord">
           <template #icon>
-            <Icon icon="material-symbols:download" />
+            <Icon icon="material-symbols:download" aria-hidden="true" />
           </template>
           导出
         </NButton>

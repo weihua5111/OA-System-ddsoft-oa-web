@@ -289,7 +289,7 @@ onMounted(() => {
             @click="goToTaskList"
           >
             <template #icon>
-              <NIcon :component="ChevronForwardOutline" />
+              <NIcon :component="ChevronForwardOutline" aria-hidden="true" />
             </template>
             更多
           </NButton>

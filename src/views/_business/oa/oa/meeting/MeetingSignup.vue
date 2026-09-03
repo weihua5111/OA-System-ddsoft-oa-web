@@ -266,7 +266,7 @@ defineExpose({
           />
           <n-button circle @click="handleSelectUser('1')">
             <template #icon>
-              <n-icon :component="AddOutline" />
+              <n-icon :component="AddOutline" aria-hidden="true" />
             </template>
           </n-button>
         </n-space>
@@ -284,7 +284,7 @@ defineExpose({
           />
           <n-button circle @click="handleSelectUser('2')">
             <template #icon>
-              <n-icon :component="AddOutline" />
+              <n-icon :component="AddOutline" aria-hidden="true" />
             </template>
           </n-button>
         </n-space>

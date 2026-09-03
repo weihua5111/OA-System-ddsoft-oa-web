@@ -224,7 +224,7 @@ onMounted(() => {
   <n-card class="favorite-files-card" :bordered="false" size="small">
     <template #header v-if="props.showHeader">
       <div class="card-header">
-        <n-icon size="18" color="#faad14"><Icon icon="ion:-star" /></n-icon>
+        <n-icon size="18" color="#faad14" aria-hidden="true"><Icon icon="ion:-star" aria-hidden="true" /></n-icon>
         <span>我的收藏</span>
       </div>
     </template>
@@ -233,7 +233,7 @@ onMounted(() => {
     <div class="toolbar">
       <n-button size="tiny" @click="handleRefresh" :loading="loading">
         <template #icon>
-          <n-icon><Icon icon="ion:-refresh" /></n-icon>
+          <n-icon aria-hidden="true"><Icon icon="ion:-refresh" aria-hidden="true" /></n-icon>
         </template>
         刷新
       </n-button>

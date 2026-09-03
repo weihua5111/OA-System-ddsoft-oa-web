@@ -124,7 +124,7 @@ onMounted(() => {
           :component="EllipsisHorizontalOutline"
           :size="26"
           class="more-icon"
-          @click="gotoApplication"
+          @click="gotoApplication" aria-hidden="true"
         />
       </template>
 
@@ -146,7 +146,7 @@ onMounted(() => {
                     class="app-icon"
                     @error="onAvatarError" alt="" />
                   <div v-else class="app-icon default-icon">
-                    <NIcon :component="AppsOutline" :size="24" />
+                    <NIcon :component="AppsOutline" :size="24" aria-hidden="true" />
                   </div>
                 </div>
               </NBadge>

@@ -3,7 +3,7 @@
     <n-card :bordered="false" class="publish-card">
       <template #header>
         <div class="page-header">
-          <n-icon size="24" color="#667eea"><Icon icon="ion:-help-circle-outline" /></n-icon>
+          <n-icon size="24" color="#667eea" aria-hidden="true"><Icon icon="ion:-help-circle-outline" aria-hidden="true" /></n-icon>
           <h1 class="page-title">{{ isEditing ? '编辑问题' : '发布问题' }}</h1>
         </div>
       </template>
@@ -43,27 +43,27 @@
               <n-space>
                 <n-button size="small" quaternary @click="handleFormat('bold')" title="加粗">
                   <template #icon>
-                    <n-icon><NIcon><TextOutline /></NIcon></n-icon>
+                    <n-icon aria-hidden="true"><NIcon aria-hidden="true"><TextOutline /></NIcon></n-icon>
                   </template>
                 </n-button>
                 <n-button size="small" quaternary @click="handleFormat('italic')" title="斜体">
                   <template #icon>
-                    <n-icon><NIcon><CreateOutline /></NIcon></n-icon>
+                    <n-icon aria-hidden="true"><NIcon aria-hidden="true"><CreateOutline /></NIcon></n-icon>
                   </template>
                 </n-button>
                 <n-button size="small" quaternary @click="handleInsert('ul')" title="无序列表">
                   <template #icon>
-                    <n-icon><NIcon><ListOutline /></NIcon></n-icon>
+                    <n-icon aria-hidden="true"><NIcon aria-hidden="true"><ListOutline /></NIcon></n-icon>
                   </template>
                 </n-button>
                 <n-button size="small" quaternary @click="handleInsert('code')" title="代码">
                   <template #icon>
-                    <n-icon><NIcon><CodeSlashOutline /></NIcon></n-icon>
+                    <n-icon aria-hidden="true"><NIcon aria-hidden="true"><CodeSlashOutline /></NIcon></n-icon>
                   </template>
                 </n-button>
                 <n-button size="small" quaternary @click="handleInsert('quote')" title="引用">
                   <template #icon>
-                    <n-icon><Icon icon="ion:-chatbox-ellipses-outline" /></n-icon>
+                    <n-icon aria-hidden="true"><Icon icon="ion:-chatbox-ellipses-outline" aria-hidden="true" /></n-icon>
                   </template>
                 </n-button>
               </n-space>
@@ -79,7 +79,7 @@
             />
           </div>
           <div class="editor-tips">
-            <n-icon size="14" color="#999"><NIcon><InformationCircleOutline /></NIcon></n-icon>
+            <n-icon size="14" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><InformationCircleOutline /></NIcon></n-icon>
             <span>详细描述问题可获得更精准的回答</span>
           </div>
         </n-form-item>
@@ -147,7 +147,7 @@
               <template #trigger>
                 <n-button text type="primary" size="small">
                   <template #icon>
-                    <n-icon><Icon icon="ion:-help-circle-outline" /></n-icon>
+                    <n-icon aria-hidden="true"><Icon icon="ion:-help-circle-outline" aria-hidden="true" /></n-icon>
                   </template>
                   什么是悬赏？
                 </n-button>
@@ -167,7 +167,7 @@
           >
             <n-button>
               <template #icon>
-                <n-icon><NIcon><CloudUploadOutline /></NIcon></n-icon>
+                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><CloudUploadOutline /></NIcon></n-icon>
               </template>
               上传附件
             </n-button>
@@ -181,7 +181,7 @@
               :key="index"
               class="attachment-item"
             >
-              <n-icon size="16"><NIcon><DocumentOutline /></NIcon></n-icon>
+              <n-icon size="16" aria-hidden="true"><NIcon aria-hidden="true"><DocumentOutline /></NIcon></n-icon>
               <span class="file-name">{{ file.name }}</span>
               <span class="file-size">{{ formatFileSize(file.size) }}</span>
               <n-button
@@ -192,7 +192,7 @@
                 @click="removeAttachment(index)"
               >
                 <template #icon>
-                  <n-icon><NIcon><CloseOutline /></NIcon></n-icon>
+                  <n-icon aria-hidden="true"><NIcon aria-hidden="true"><CloseOutline /></NIcon></n-icon>
                 </template>
               </n-button>
             </div>

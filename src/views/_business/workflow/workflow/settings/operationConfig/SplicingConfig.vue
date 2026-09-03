@@ -183,7 +183,7 @@ watch(
       <div class="add-button">
         <NButton type="primary" @click="addSplicing">
           <template #icon>
-            <Icon icon="material-symbols:add" />
+            <Icon icon="material-symbols:add" aria-hidden="true" />
           </template>
           添加拼接规则
         </NButton>

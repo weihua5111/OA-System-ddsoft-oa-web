@@ -69,7 +69,7 @@
           <n-button @click="visible = false">取消</n-button>
           <n-button type="primary" @click="handleConfirm">
             <template #icon>
-              <n-icon><download /></n-icon>
+              <n-icon aria-hidden="true"><download /></n-icon>
             </template>
             确认导出
           </n-button>

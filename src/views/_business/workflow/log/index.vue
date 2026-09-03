@@ -363,13 +363,13 @@ onMounted(() => {
           <NSpace>
             <NButton size="small" @click="exportAllLogs">
               <template #icon>
-                <NIcon><CloudDownloadOutline /></NIcon>
+                <NIcon aria-hidden="true"><CloudDownloadOutline /></NIcon>
               </template>
               导出日志
             </NButton>
             <NButton size="small" type="primary" @click="handleRefresh">
               <template #icon>
-                <NIcon><RefreshOutline /></NIcon>
+                <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
               </template>
               刷新
             </NButton>
@@ -400,7 +400,7 @@ onMounted(() => {
                   <NCard size="small" hoverable>
                     <NStatistic label="日志总数" :value="logStats.totalLogs">
                       <template #prefix>
-                        <NIcon color="#1890ff" size="20">
+                        <NIcon color="#1890ff" size="20" aria-hidden="true">
                           <DocumentTextOutline />
                         </NIcon>
                       </template>
@@ -411,7 +411,7 @@ onMounted(() => {
                   <NCard size="small" hoverable>
                     <NStatistic label="今日大小" :value="logStats.todaySize">
                       <template #prefix>
-                        <NIcon color="#722ed1" size="20">
+                        <NIcon color="#722ed1" size="20" aria-hidden="true">
                           <FileTrayFullOutline />
                         </NIcon>
                       </template>
@@ -451,13 +451,13 @@ onMounted(() => {
               <div class="quick-actions">
                 <NButton size="small" type="primary" @click="handleLogToggle(true)">
                   <template #icon>
-                    <NIcon><PlayCircleOutline /></NIcon>
+                    <NIcon aria-hidden="true"><PlayCircleOutline /></NIcon>
                   </template>
                   启用日志
                 </NButton>
                 <NButton size="small" @click="handleLogToggle(false)">
                   <template #icon>
-                    <NIcon><PauseCircleOutline /></NIcon>
+                    <NIcon aria-hidden="true"><PauseCircleOutline /></NIcon>
                   </template>
                   禁用日志
                 </NButton>
@@ -535,7 +535,7 @@ onMounted(() => {
           <span>日志详情</span>
           <NButton size="small" @click="copyLogContent">
             <template #icon>
-              <NIcon><CopyOutline /></NIcon>
+              <NIcon aria-hidden="true"><CopyOutline /></NIcon>
             </template>
             复制
           </NButton>

@@ -276,13 +276,13 @@ onUnmounted(() => {
       <template #header>
         <div class="header-content">
           <div class="header-left">
-            <NIcon><AnalyticsOutline /></NIcon>
+            <NIcon aria-hidden="true"><AnalyticsOutline /></NIcon>
             <span class="header-title">系统性能监控与优化管理</span>
           </div>
           <NSpace>
             <NButton type="primary" @click="handleRefresh" :loading="loading">
               <template #icon>
-                <NIcon><RefreshOutline /></NIcon>
+                <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
               </template>
               刷新数据
             </NButton>

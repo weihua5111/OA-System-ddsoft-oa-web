@@ -218,7 +218,7 @@ watch(
         <NSpace>
           <NButton @click="handleRefresh">
             <template #icon>
-              <Icon icon="material-symbols:refresh" />
+              <Icon icon="material-symbols:refresh" aria-hidden="true" />
             </template>
             刷新
           </NButton>

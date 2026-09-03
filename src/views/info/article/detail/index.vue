@@ -348,7 +348,7 @@ onMounted(async () => {
           <div class="detail-meta">
             <n-avatar v-if="article.userPhoto" :src="resolveMediaUrl(article.userPhoto)" :size="28" round />
             <n-avatar v-else :size="28" round>
-              <NIcon><i class="i-ant-design-user-outlined" /></NIcon>
+              <NIcon aria-hidden="true"><i class="i-ant-design-user-outlined" /></NIcon>
             </n-avatar>
             <span class="meta-author">{{ article.createByName || article.userName || '匿名' }}</span>
             <span class="meta-text">{{ formatTime(article.createTime) }}</span>
@@ -376,7 +376,7 @@ onMounted(async () => {
               class="attach-item"
               @click="openAttach(item)"
              role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <NIcon class="attach-icon"><i class="i-ant-design-paper-clip-outlined" /></NIcon>
+              <NIcon class="attach-icon" aria-hidden="true"><i class="i-ant-design-paper-clip-outlined" /></NIcon>
               <span class="attach-name">{{ item.name || item.fileName || '未命名文件' }}</span>
             </div>
           </div>
@@ -386,19 +386,19 @@ onMounted(async () => {
         <div class="detail-actions">
           <n-button :type="liked ? 'primary' : 'default'" @click="toggleLike">
             <template #icon>
-              <NIcon><i :class="liked ? 'i-ant-design-like-filled' : 'i-ant-design-like-outlined'" /></NIcon>
+              <NIcon aria-hidden="true"><i :class="liked ? 'i-ant-design-like-filled' : 'i-ant-design-like-outlined'" /></NIcon>
             </template>
             {{ liked ? '已赞' : '点赞' }} {{ likeCount }}
           </n-button>
           <n-button :type="collected ? 'warning' : 'default'" @click="toggleCollect">
             <template #icon>
-              <NIcon><i :class="collected ? 'i-ant-design-star-filled' : 'i-ant-design-star-outlined'" /></NIcon>
+              <NIcon aria-hidden="true"><i :class="collected ? 'i-ant-design-star-filled' : 'i-ant-design-star-outlined'" /></NIcon>
             </template>
             {{ collected ? '已收藏' : '收藏' }} {{ collectCount }}
           </n-button>
           <n-button @click="handleShare">
             <template #icon>
-              <NIcon><i class="i-ant-design-share-alt-outlined" /></NIcon>
+              <NIcon aria-hidden="true"><i class="i-ant-design-share-alt-outlined" /></NIcon>
             </template>
             分享
           </n-button>
@@ -451,7 +451,7 @@ onMounted(async () => {
                         :class="{ 'reply-action-liked': item.isZan === '1' }"
                         @click="handleReplyLike(item)"
                        role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                        <NIcon><i :class="item.isZan === '1' ? 'i-ant-design-like-filled' : 'i-ant-design-like-outlined'" /></NIcon>
+                        <NIcon aria-hidden="true"><i :class="item.isZan === '1' ? 'i-ant-design-like-filled' : 'i-ant-design-like-outlined'" /></NIcon>
                         {{ item.likeNum ?? 0 }}
                       </span>
                       <!-- 回复 -->
@@ -490,7 +490,7 @@ onMounted(async () => {
                         :class="{ 'reply-action-liked': sub.isZan === '1' }"
                         @click="handleReplyLike(sub)"
                        role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                        <NIcon><i :class="sub.isZan === '1' ? 'i-ant-design-like-filled' : 'i-ant-design-like-outlined'" /></NIcon>
+                        <NIcon aria-hidden="true"><i :class="sub.isZan === '1' ? 'i-ant-design-like-filled' : 'i-ant-design-like-outlined'" /></NIcon>
                         {{ sub.likeNum ?? 0 }}
                       </span>
                     </div>

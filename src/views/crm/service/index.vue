@@ -1002,7 +1002,7 @@ onMounted(() => {
           >
             <NButton size="small">
               <template #icon>
-                <Icon icon="carbon:upload" />
+                <Icon icon="carbon:upload" aria-hidden="true" />
               </template>
               上传附件
             </NButton>
@@ -1059,7 +1059,7 @@ onMounted(() => {
           >
             <NButton size="small">
               <template #icon>
-                <Icon icon="carbon:upload" />
+                <Icon icon="carbon:upload" aria-hidden="true" />
               </template>
               上传附件
             </NButton>

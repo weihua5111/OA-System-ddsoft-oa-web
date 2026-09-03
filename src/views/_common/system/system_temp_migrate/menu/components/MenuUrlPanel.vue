@@ -119,7 +119,7 @@ function handleOpenWindow() {
           <span class="link-preview">{{ localConfig.href }}</span>
           <NButton size="small" @click="handleOpenWindow">
             <template #icon>
-              <n-icon><i class="i-material-symbols-open-in-new" /></n-icon>
+              <n-icon aria-hidden="true"><i class="i-material-symbols-open-in-new" /></n-icon>
             </template>
             预览
           </NButton>

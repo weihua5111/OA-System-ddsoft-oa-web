@@ -406,7 +406,7 @@ watch(() => props.meetingId, (id) => {
             <n-list v-if="fileList.length > 0">
               <n-list-item v-for="file in fileList" :key="file.id">
                 <template #prefix>
-                  <n-icon :component="AttachOutline" />
+                  <n-icon :component="AttachOutline" aria-hidden="true" />
                 </template>
                 <a :href="file.filePath" target="_blank">
                   {{ file.fileName }}
@@ -420,7 +420,7 @@ watch(() => props.meetingId, (id) => {
             <n-list v-if="dataList.length > 0">
               <n-list-item v-for="(item, index) in dataList" :key="index">
                 <template #prefix>
-                  <n-icon :component="LinkOutline" />
+                  <n-icon :component="LinkOutline" aria-hidden="true" />
                 </template>
                 <a :href="item.dataUrl" target="_blank">
                   【{{ item.dataSources }}】{{ item.dataName }}

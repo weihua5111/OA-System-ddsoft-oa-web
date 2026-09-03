@@ -26,7 +26,7 @@
         />
         <n-button type="primary" @click="handleSearch">
           <template #icon>
-            <n-icon><search-icon /></n-icon>
+            <n-icon aria-hidden="true"><search-icon /></n-icon>
           </template>
           {{ $t('common.search') }}
         </n-button>
@@ -35,7 +35,7 @@
       <n-space>
         <n-button type="primary" @click="openModal()">
           <template #icon>
-            <n-icon><add-icon /></n-icon>
+            <n-icon aria-hidden="true"><add-icon /></n-icon>
           </template>
           {{ $t('page.price.addPrice') }}
         </n-button>
@@ -47,7 +47,7 @@
       <n-gi>
         <n-card class="stat-card" hoverable>
           <div class="stat-content">
-            <n-icon size="36" color="#18a058"><pricetag-icon /></n-icon>
+            <n-icon size="36" color="#18a058" aria-hidden="true"><pricetag-icon /></n-icon>
             <div class="stat-info">
               <div class="stat-value">{{ stats.total }}</div>
               <div class="stat-label">{{ $t('page.price.total') }}</div>
@@ -58,7 +58,7 @@
       <n-gi>
         <n-card class="stat-card" hoverable>
           <div class="stat-content">
-            <n-icon size="36" color="#00d300"><checkmark-circle-icon /></n-icon>
+            <n-icon size="36" color="#00d300" aria-hidden="true"><checkmark-circle-icon /></n-icon>
             <div class="stat-info">
               <div class="stat-value">{{ stats.online }}</div>
               <div class="stat-label">{{ $t('page.price.onlineTotal') }}</div>
@@ -69,7 +69,7 @@
       <n-gi>
         <n-card class="stat-card" hoverable>
           <div class="stat-content">
-            <n-icon size="36" color="#d03050"><pause-circle-icon /></n-icon>
+            <n-icon size="36" color="#d03050" aria-hidden="true"><pause-circle-icon /></n-icon>
             <div class="stat-info">
               <div class="stat-value">{{ stats.offline }}</div>
               <div class="stat-label">{{ $t('page.price.offlineTotal') }}</div>
@@ -103,13 +103,13 @@
         <n-space>
           <n-button size="small" @click="handleExport">
             <template #icon>
-              <n-icon><download-icon /></n-icon>
+              <n-icon aria-hidden="true"><download-icon /></n-icon>
             </template>
             {{ $t('common.export') }}
           </n-button>
           <n-button size="small" @click="handlePrint">
             <template #icon>
-              <n-icon><print-icon /></n-icon>
+              <n-icon aria-hidden="true"><print-icon /></n-icon>
             </template>
             {{ $t('common.print') }}
           </n-button>

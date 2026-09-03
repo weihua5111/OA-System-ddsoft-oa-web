@@ -76,7 +76,7 @@ async function handleOpenChat() {
     @click="handleOpenChat"
   >
     <template #icon>
-      <NIcon><ChatbubblesOutline /></NIcon>
+      <NIcon aria-hidden="true"><ChatbubblesOutline /></NIcon>
     </template>
     聊天
   </NButton>

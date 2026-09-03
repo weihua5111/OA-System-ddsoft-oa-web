@@ -4,7 +4,7 @@
     <div class="back-bar">
       <n-button text @click="goBack">
         <template #icon>
-          <n-icon><NIcon><ArrowBackOutline /></NIcon></n-icon>
+          <n-icon aria-hidden="true"><NIcon aria-hidden="true"><ArrowBackOutline /></NIcon></n-icon>
         </template>
         返回论坛
       </n-button>
@@ -14,7 +14,7 @@
     <n-card class="publish-card" :bordered="false">
       <template #header>
         <div class="publish-header">
-          <n-icon size="24" color="#667eea"><NIcon><CreateOutline /></NIcon></n-icon>
+          <n-icon size="24" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><CreateOutline /></NIcon></n-icon>
           <span>{{ isEdit ? '编辑帖子' : '发布新帖' }}</span>
         </div>
       </template>
@@ -61,7 +61,7 @@
                 支持 Markdown 格式，支持代码块（``` 语言名称）
               </n-text>
               <n-button text size="tiny" @click="showMarkdownHelp">
-                <n-icon size="14"><Icon icon="ion:-help-circle-outline" /></n-icon>
+                <n-icon size="14" aria-hidden="true"><Icon icon="ion:-help-circle-outline" aria-hidden="true" /></n-icon>
                 Markdown 语法帮助
               </n-button>
             </n-space>
@@ -117,7 +117,7 @@
           >
             <n-button>
               <template #icon>
-                <n-icon><NIcon><CloudUploadOutline /></NIcon></n-icon>
+                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><CloudUploadOutline /></NIcon></n-icon>
               </template>
               上传附件
             </n-button>
@@ -135,19 +135,19 @@
               <n-space>
                 <n-radio value="public">
                   <n-space>
-                    <n-icon size="16"><Icon icon="ion:-earth-outline" /></n-icon>
+                    <n-icon size="16" aria-hidden="true"><Icon icon="ion:-earth-outline" aria-hidden="true" /></n-icon>
                     公开
                   </n-space>
                 </n-radio>
                 <n-radio value="followers">
                   <n-space>
-                    <n-icon size="16"><NIcon><PeopleOutline /></NIcon></n-icon>
+                    <n-icon size="16" aria-hidden="true"><NIcon aria-hidden="true"><PeopleOutline /></NIcon></n-icon>
                     仅粉丝
                   </n-space>
                 </n-radio>
                 <n-radio value="private">
                   <n-space>
-                    <n-icon size="16"><NIcon><LockClosedOutline /></NIcon></n-icon>
+                    <n-icon size="16" aria-hidden="true"><NIcon aria-hidden="true"><LockClosedOutline /></NIcon></n-icon>
                     私密
                   </n-space>
                 </n-radio>
@@ -169,7 +169,7 @@
           <n-space>
             <n-button @click="handleSaveDraft" :loading="draftLoading">
               <template #icon>
-                <n-icon><Icon icon="ion:-save-outline" /></n-icon>
+                <n-icon aria-hidden="true"><Icon icon="ion:-save-outline" aria-hidden="true" /></n-icon>
               </template>
               保存草稿
             </n-button>
@@ -179,7 +179,7 @@
           </n-space>
           <n-button type="primary" @click="handlePublish" :loading="publishLoading">
             <template #icon>
-              <n-icon><Icon icon="ion:-send-outline" /></n-icon>
+              <n-icon aria-hidden="true"><Icon icon="ion:-send-outline" aria-hidden="true" /></n-icon>
             </template>
             {{ isEdit ? '保存修改' : '立即发布' }}
           </n-button>

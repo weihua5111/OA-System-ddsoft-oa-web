@@ -384,7 +384,7 @@ onMounted(async () => {
                   <span class="user-name">{{ user.name ? user.name : user.userName }}</span>
                 </div>
                 <div class="user-list-add" @click="changeUser(pcUserRole.userList, 'pc')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                  <NIcon><AddOutline /></NIcon>
+                  <NIcon aria-hidden="true"><AddOutline /></NIcon>
                 </div>
               </div>
             </div>
@@ -407,7 +407,7 @@ onMounted(async () => {
                   >，</span>
                 </div>
                 <div class="dept-list-add" @click="changeDept(pcUserRole.deptList, 'pc')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                  <NIcon><AddOutline /></NIcon>
+                  <NIcon aria-hidden="true"><AddOutline /></NIcon>
                 </div>
               </div>
             </div>
@@ -463,7 +463,7 @@ onMounted(async () => {
                   <span class="user-name">{{ user.name ? user.name : user.userName }}</span>
                 </div>
                 <div class="user-list-add" @click="changeUser(zmUserRole.userList, 'zm')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                  <NIcon><AddOutline /></NIcon>
+                  <NIcon aria-hidden="true"><AddOutline /></NIcon>
                 </div>
               </div>
             </div>
@@ -486,7 +486,7 @@ onMounted(async () => {
                   >，</span>
                 </div>
                 <div class="dept-list-add" @click="changeDept(zmUserRole.deptList, 'zm')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                  <NIcon><AddOutline /></NIcon>
+                  <NIcon aria-hidden="true"><AddOutline /></NIcon>
                 </div>
               </div>
             </div>
@@ -542,7 +542,7 @@ onMounted(async () => {
                   <span class="user-name">{{ user.name ? user.name : user.userName }}</span>
                 </div>
                 <div class="user-list-add" @click="changeUser(iphoneUserRole.userList, 'phone')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                  <NIcon><AddOutline /></NIcon>
+                  <NIcon aria-hidden="true"><AddOutline /></NIcon>
                 </div>
               </div>
             </div>
@@ -565,7 +565,7 @@ onMounted(async () => {
                   >，</span>
                 </div>
                 <div class="dept-list-add" @click="changeDept(iphoneUserRole.deptList, 'phone')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                  <NIcon><AddOutline /></NIcon>
+                  <NIcon aria-hidden="true"><AddOutline /></NIcon>
                 </div>
               </div>
             </div>

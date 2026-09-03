@@ -7,7 +7,7 @@
         <!-- 返回按钮 -->
         <n-button quaternary @click="handleBack" style="margin-bottom: 16px">
           <template #icon>
-            <n-icon><NIcon><ArrowBackOutline /></NIcon></n-icon>
+            <n-icon aria-hidden="true"><NIcon aria-hidden="true"><ArrowBackOutline /></NIcon></n-icon>
           </template>
           返回
         </n-button>
@@ -20,7 +20,7 @@
                 <div class="cover-wrapper">
                   <img v-if="formData.coverImage" :src="formData.coverImage" :alt="formData.formName" />
                   <div v-else class="default-cover">
-                    <n-icon size="64"><Icon icon="ion:apps" /></n-icon>
+                    <n-icon size="64" aria-hidden="true"><Icon icon="ion:apps" aria-hidden="true" /></n-icon>
                     <n-text>表单封面</n-text>
                   </div>
                 </div>
@@ -88,7 +88,7 @@
                   <n-button type="primary" block @click="handleUse">立即使用</n-button>
                   <n-button block @click="handleFavorite">
                     <template #icon>
-                      <n-icon>
+                      <n-icon aria-hidden="true">
                         <Heart v-if="formData.isFavorited" />
                         <HeartOutline v-else />
                       </n-icon>

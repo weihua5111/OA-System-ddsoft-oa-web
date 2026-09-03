@@ -134,7 +134,7 @@ onUnmounted(() => {
   <div class="contract-countdown">
     <NTag :type="statusTagType" size="large" class="countdown-tag">
       <template #icon>
-        <NIcon><TimeOutline /></NIcon>
+        <NIcon aria-hidden="true"><TimeOutline /></NIcon>
       </template>
       {{ statusText }}
     </NTag>

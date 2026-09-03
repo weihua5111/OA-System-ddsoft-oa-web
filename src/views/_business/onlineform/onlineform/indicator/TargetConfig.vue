@@ -254,7 +254,7 @@ const rules: Record<string, FormItemRule[]> = {
         <n-space align="center">
           <n-button quaternary @click="handleBack">
             <template #icon>
-              <n-icon><back-icon /></n-icon>
+              <n-icon aria-hidden="true"><back-icon /></n-icon>
             </template>
           </n-button>
           <n-text strong style="font-size: 18px">
@@ -270,7 +270,7 @@ const rules: Record<string, FormItemRule[]> = {
             @click="handleToggleFollow"
           >
             <template #icon>
-              <n-icon>
+              <n-icon aria-hidden="true">
                 <heart-filled-icon v-if="isFollowed" style="color: #f5222d" />
                 <heart-icon v-else />
               </n-icon>
@@ -280,7 +280,7 @@ const rules: Record<string, FormItemRule[]> = {
 
           <n-button type="primary" :loading="saving" @click="handleSave">
             <template #icon>
-              <n-icon><save-icon /></n-icon>
+              <n-icon aria-hidden="true"><save-icon /></n-icon>
             </template>
             保存
           </n-button>
@@ -487,7 +487,7 @@ const rules: Record<string, FormItemRule[]> = {
                         @click="handleRemoveWarningRule(rule.id)"
                       >
                         <template #icon>
-                          <n-icon><delete-icon /></n-icon>
+                          <n-icon aria-hidden="true"><delete-icon /></n-icon>
                         </template>
                       </n-button>
                     </n-space>
@@ -496,7 +496,7 @@ const rules: Record<string, FormItemRule[]> = {
 
                 <n-button type="primary" dashed @click="handleAddWarningRule">
                   <template #icon>
-                    <n-icon><add-icon /></n-icon>
+                    <n-icon aria-hidden="true"><add-icon /></n-icon>
                   </template>
                   添加预警规则
                 </n-button>

@@ -478,7 +478,7 @@ defineExpose({
             @click="handleAdd"
           >
             <template #icon>
-              <NIcon :component="AddOutline" />
+              <NIcon :component="AddOutline" aria-hidden="true" />
             </template>
             新建
           </NButton>
@@ -491,7 +491,7 @@ defineExpose({
             @click="handleRefresh"
           >
             <template #icon>
-              <NIcon :component="RefreshOutline" />
+              <NIcon :component="RefreshOutline" aria-hidden="true" />
             </template>
             刷新
           </NButton>
@@ -504,7 +504,7 @@ defineExpose({
             class="more-btn"
             @click="handleMore"
           >
-            <NIcon :component="EllipsisHorizontalOutline" :size="18" />
+            <NIcon :component="EllipsisHorizontalOutline" :size="18" aria-hidden="true" />
           </NButton>
         </div>
       </div>

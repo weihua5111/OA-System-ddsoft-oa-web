@@ -429,7 +429,7 @@ watch(() => props.visible, (v) => {
                     @click="selectIcon(icon)"
                    role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     <NImage :src="icon.image" :width="50" :height="50" object-fit="contain" />
-                    <NIcon v-if="icon.selected" class="check-icon" :component="CheckCircleFilled" />
+                    <NIcon v-if="icon.selected" class="check-icon" :component="CheckCircleFilled" aria-hidden="true" />
                   </div>
                 </NGi>
               </NGrid>
@@ -456,7 +456,7 @@ watch(() => props.visible, (v) => {
             <template #trigger>
               <NIcon
                 :class="['favorite-icon', { active: iconForm.collection }]"
-                @click="toggleFavorite"
+                @click="toggleFavorite" aria-hidden="true"
               />
             </template>
             {{ iconForm.collection ? '取消收藏' : '添加收藏' }}

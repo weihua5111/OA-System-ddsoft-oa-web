@@ -113,7 +113,7 @@ const logList = computed(() => {
     <!-- 空状态 -->
     <NEmpty v-if="!logList || logList.length === 0" description="暂无操作记录">
       <template #icon>
-        <NIcon size="48">
+        <NIcon size="48" aria-hidden="true">
           <icon-material-symbols:history />
         </NIcon>
       </template>
@@ -130,7 +130,7 @@ const logList = computed(() => {
       >
         <template #header>
           <div class="log-header">
-            <NIcon size="18" :class="`log-icon-${log.typeColor}`">
+            <NIcon size="18" :class="`log-icon-${log.typeColor}`" aria-hidden="true">
               <component :is="log.icon" />
             </NIcon>
             <span class="log-type">{{ log.typeLabel }}</span>

@@ -202,11 +202,11 @@ watch(() => props.visible, (v) => {
     <NSpace vertical>
       <NSpace>
         <NButton type="primary" @click="openCreate">
-          <template #icon><n-icon><i class="i-material-symbols-add" /></n-icon></template>
+          <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-add" /></n-icon></template>
           新建定时任务
         </NButton>
         <NButton @click="loadTasks">
-          <template #icon><n-icon><i class="i-material-symbols-refresh" /></n-icon></template>
+          <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-refresh" /></n-icon></template>
           刷新
         </NButton>
       </NSpace>

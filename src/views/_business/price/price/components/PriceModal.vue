@@ -64,11 +64,11 @@
             <n-input v-model:value="level.userStarLevel" placeholder="等级名称" style="width: 120px" />
             <n-input-number v-model:value="level.userLevelPrice" :min="0" placeholder="单价" />
             <n-button quaternary circle type="error" @click="removeLevel(idx)">
-              <template #icon><n-icon><remove-icon /></n-icon></template>
+              <template #icon><n-icon aria-hidden="true"><remove-icon /></n-icon></template>
             </n-button>
           </n-space>
           <n-button type="primary" text @click="addLevel">
-            <template #icon><n-icon><add-circle-icon /></n-icon></template>
+            <template #icon><n-icon aria-hidden="true"><add-circle-icon /></n-icon></template>
             添加等级
           </n-button>
         </n-space>
@@ -84,11 +84,11 @@
             <n-input-number v-model:value="spec.paramPrice" :min="0" placeholder="单价" />
             <n-input v-model:value="spec.paramUnit" placeholder="单位" style="width: 80px" />
             <n-button quaternary circle type="error" @click="removeSpec(idx)">
-              <template #icon><n-icon><remove-icon /></n-icon></template>
+              <template #icon><n-icon aria-hidden="true"><remove-icon /></n-icon></template>
             </n-button>
           </n-space>
           <n-button type="primary" text @click="addSpec">
-            <template #icon><n-icon><add-circle-icon /></n-icon></template>
+            <template #icon><n-icon aria-hidden="true"><add-circle-icon /></n-icon></template>
             添加规格
           </n-button>
         </n-space>

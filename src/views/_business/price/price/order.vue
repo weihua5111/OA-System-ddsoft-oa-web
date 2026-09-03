@@ -29,7 +29,7 @@
         />
         <n-button type="primary" @click="handleSearch">
           <template #icon>
-            <n-icon><search-icon /></n-icon>
+            <n-icon aria-hidden="true"><search-icon /></n-icon>
           </template>
           搜索
         </n-button>
@@ -41,7 +41,7 @@
       <n-gi>
         <n-card class="stat-card" hoverable>
           <div class="stat-content">
-            <n-icon size="32" color="#18a058"><document-text-icon /></n-icon>
+            <n-icon size="32" color="#18a058" aria-hidden="true"><document-text-icon /></n-icon>
             <div class="stat-info">
               <div class="stat-value">{{ stats.total }}</div>
               <div class="stat-label">全部订单</div>
@@ -52,7 +52,7 @@
       <n-gi>
         <n-card class="stat-card" hoverable>
           <div class="stat-content">
-            <n-icon size="32" color="#f0a020"><time-icon /></n-icon>
+            <n-icon size="32" color="#f0a020" aria-hidden="true"><time-icon /></n-icon>
             <div class="stat-info">
               <div class="stat-value">{{ stats.pending }}</div>
               <div class="stat-label">待支付</div>
@@ -63,7 +63,7 @@
       <n-gi>
         <n-card class="stat-card" hoverable>
           <div class="stat-content">
-            <n-icon size="32" color="#00d300"><checkmark-circle-icon /></n-icon>
+            <n-icon size="32" color="#00d300" aria-hidden="true"><checkmark-circle-icon /></n-icon>
             <div class="stat-info">
               <div class="stat-value">{{ stats.paid }}</div>
               <div class="stat-label">已支付</div>
@@ -74,7 +74,7 @@
       <n-gi>
         <n-card class="stat-card" hoverable>
           <div class="stat-content">
-            <n-icon size="32" color="#d03050"><card-icon /></n-icon>
+            <n-icon size="32" color="#d03050" aria-hidden="true"><card-icon /></n-icon>
             <div class="stat-info">
               <div class="stat-value">{{ stats.refunded }}</div>
               <div class="stat-label">已退款</div>

@@ -28,13 +28,13 @@ function handleRefresh() {
         <NSpace>
           <NButton type="primary" @click="settingListRef?.openAddModal()">
             <template #icon>
-              <NIcon><AddOutline /></NIcon>
+              <NIcon aria-hidden="true"><AddOutline /></NIcon>
             </template>
             新建
           </NButton>
           <NButton @click="handleRefresh">
             <template #icon>
-              <NIcon><RefreshOutline /></NIcon>
+              <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
             </template>
             刷新
           </NButton>

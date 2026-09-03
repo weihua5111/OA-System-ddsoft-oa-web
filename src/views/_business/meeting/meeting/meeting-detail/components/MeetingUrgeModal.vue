@@ -240,7 +240,7 @@ watch(() => props.visible, (val) => {
       <!-- 未读部门列表 -->
       <div class="urge-section" v-if="urgeType === 'unread'">
         <div class="section-title">
-          <NIcon :component="NotificationsOutline" />
+          <NIcon :component="NotificationsOutline" aria-hidden="true" />
           <span>未读部门 ({{ unreadDeptList.length }})</span>
         </div>
         <div class="dept-tags" v-if="unreadDeptList.length > 0">
@@ -256,7 +256,7 @@ watch(() => props.visible, (val) => {
         <NEmpty v-else description="暂无未读部门" size="small" />
 
         <div class="section-title" style="margin-top: 16px;">
-          <NIcon :component="NotificationsOutline" />
+          <NIcon :component="NotificationsOutline" aria-hidden="true" />
           <span>未读人员 ({{ unreadPersonList.length }})</span>
         </div>
         <div class="person-tags" v-if="unreadPersonList.length > 0">
@@ -275,7 +275,7 @@ watch(() => props.visible, (val) => {
       <!-- 未报名列表 -->
       <div class="urge-section" v-else>
         <div class="section-title">
-          <NIcon :component="NotificationsOutline" />
+          <NIcon :component="NotificationsOutline" aria-hidden="true" />
           <span>未报名部门 ({{ unSignedDeptList.length }})</span>
         </div>
         <div class="dept-tags" v-if="unSignedDeptList.length > 0">
@@ -291,7 +291,7 @@ watch(() => props.visible, (val) => {
         <NEmpty v-else description="暂无未报名部门" size="small" />
 
         <div class="section-title" style="margin-top: 16px;">
-          <NIcon :component="NotificationsOutline" />
+          <NIcon :component="NotificationsOutline" aria-hidden="true" />
           <span>未报名人员 ({{ unSignedPersonList.length }})</span>
         </div>
         <div class="person-tags" v-if="unSignedPersonList.length > 0">

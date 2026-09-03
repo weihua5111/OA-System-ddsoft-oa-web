@@ -892,14 +892,14 @@ onMounted(() => {
                     <NSpace v-if="globalStyle.indexBgImage">
                       <NImage :src="getImageUrl(globalStyle.indexBgImage)" width="60" height="30" object-fit="cover" />
                       <NButton text @click="openImagePreview(getImageUrl(globalStyle.indexBgImage))">
-                        <NIcon><EyeOutline /></NIcon>
+                        <NIcon aria-hidden="true"><EyeOutline /></NIcon>
                       </NButton>
                       <NButton text type="error" @click="deleteIndexBg">
-                        <NIcon><TrashOutline /></NIcon>
+                        <NIcon aria-hidden="true"><TrashOutline /></NIcon>
                       </NButton>
                     </NSpace>
                     <NButton v-else type="primary" size="small">
-                      <template #icon><NIcon><CloudUploadOutline /></NIcon></template>
+                      <template #icon><NIcon aria-hidden="true"><CloudUploadOutline /></NIcon></template>
                       上传图片
                     </NButton>
                   </NUpload>
@@ -955,14 +955,14 @@ onMounted(() => {
                     <NSpace v-if="globalStyle.contentBgImage">
                       <NImage :src="getImageUrl(globalStyle.contentBgImage)" width="60" height="30" object-fit="cover" />
                       <NButton text @click="openImagePreview(getImageUrl(globalStyle.contentBgImage))">
-                        <NIcon><EyeOutline /></NIcon>
+                        <NIcon aria-hidden="true"><EyeOutline /></NIcon>
                       </NButton>
                       <NButton text type="error" @click="deleteContentBg">
-                        <NIcon><TrashOutline /></NIcon>
+                        <NIcon aria-hidden="true"><TrashOutline /></NIcon>
                       </NButton>
                     </NSpace>
                     <NButton v-else type="primary" size="small">
-                      <template #icon><NIcon><CloudUploadOutline /></NIcon></template>
+                      <template #icon><NIcon aria-hidden="true"><CloudUploadOutline /></NIcon></template>
                       上传图片
                     </NButton>
                   </NUpload>
@@ -1101,11 +1101,11 @@ onMounted(() => {
                         {{ user.userName || user.name }}
                       </NTooltip>
                       <NButton text type="error" @click="deleteSmsUser(idx)">
-                        <NIcon><TrashOutline /></NIcon>
+                        <NIcon aria-hidden="true"><TrashOutline /></NIcon>
                       </NButton>
                     </template>
                     <NButton type="primary" size="small" @click="openSmsUserSelector">
-                      <template #icon><NIcon><AddOutline /></NIcon></template>
+                      <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
                       添加用户
                     </NButton>
                   </NSpace>
@@ -1165,11 +1165,11 @@ onMounted(() => {
                           {{ user.userName || user.name }}
                         </NTooltip>
                         <NButton text type="error" @click="deleteBootUser(index, idx)">
-                          <NIcon><TrashOutline /></NIcon>
+                          <NIcon aria-hidden="true"><TrashOutline /></NIcon>
                         </NButton>
                       </template>
                       <NButton type="primary" size="small" @click="openBootUserSelector(index)">
-                        <template #icon><NIcon><AddOutline /></NIcon></template>
+                        <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
                         添加用户
                       </NButton>
                     </NSpace>
@@ -1179,11 +1179,11 @@ onMounted(() => {
               <NSpace style="margin-top: 8px">
                 <NButton size="small" type="primary" :loading="saving" @click="onSaveBootPage(index)">保存</NButton>
                 <NButton v-if="bootPageList.length > 1" size="small" type="error" @click="deleteBootPage(index)">
-                  <template #icon><NIcon><RemoveOutline /></NIcon></template>
+                  <template #icon><NIcon aria-hidden="true"><RemoveOutline /></NIcon></template>
                   删除
                 </NButton>
                 <NButton v-if="index === bootPageList.length - 1" size="small" type="default" @click="addBootPage">
-                  <template #icon><NIcon><AddOutline /></NIcon></template>
+                  <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
                   添加
                 </NButton>
               </NSpace>
@@ -1264,14 +1264,14 @@ onMounted(() => {
                     <NSpace v-if="otherConfig.cardImage">
                       <NImage :src="getImageUrl(otherConfig.cardImage)" width="60" height="60" object-fit="cover" />
                       <NButton text @click="openImagePreview(getImageUrl(otherConfig.cardImage))">
-                        <NIcon><EyeOutline /></NIcon>
+                        <NIcon aria-hidden="true"><EyeOutline /></NIcon>
                       </NButton>
                       <NButton text type="error" @click="deleteCard">
-                        <NIcon><TrashOutline /></NIcon>
+                        <NIcon aria-hidden="true"><TrashOutline /></NIcon>
                       </NButton>
                     </NSpace>
                     <NButton v-else type="primary" size="small">
-                      <template #icon><NIcon><CloudUploadOutline /></NIcon></template>
+                      <template #icon><NIcon aria-hidden="true"><CloudUploadOutline /></NIcon></template>
                       上传名片
                     </NButton>
                   </NUpload>
@@ -1294,14 +1294,14 @@ onMounted(() => {
                     <NSpace v-if="otherConfig.appLogo">
                       <NImage :src="getImageUrl(otherConfig.appLogo)" width="60" height="60" object-fit="cover" />
                       <NButton text @click="openImagePreview(getImageUrl(otherConfig.appLogo))">
-                        <NIcon><EyeOutline /></NIcon>
+                        <NIcon aria-hidden="true"><EyeOutline /></NIcon>
                       </NButton>
                       <NButton text type="error" @click="deleteAppLogo">
-                        <NIcon><TrashOutline /></NIcon>
+                        <NIcon aria-hidden="true"><TrashOutline /></NIcon>
                       </NButton>
                     </NSpace>
                     <NButton v-else type="primary" size="small">
-                      <template #icon><NIcon><CloudUploadOutline /></NIcon></template>
+                      <template #icon><NIcon aria-hidden="true"><CloudUploadOutline /></NIcon></template>
                       上传Logo
                     </NButton>
                   </NUpload>
@@ -1332,11 +1332,11 @@ onMounted(() => {
                     <NSpace v-if="otherConfig.browserIcon">
                       <NImage :src="getImageUrl(otherConfig.browserIcon)" width="32" height="32" object-fit="cover" />
                       <NButton text type="error" @click="deleteIcon">
-                        <NIcon><TrashOutline /></NIcon>
+                        <NIcon aria-hidden="true"><TrashOutline /></NIcon>
                       </NButton>
                     </NSpace>
                     <NButton v-else type="default" size="small">
-                      <template #icon><NIcon><CloudUploadOutline /></NIcon></template>
+                      <template #icon><NIcon aria-hidden="true"><CloudUploadOutline /></NIcon></template>
                       上传Icon
                     </NButton>
                   </NUpload>

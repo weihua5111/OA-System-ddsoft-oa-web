@@ -256,7 +256,7 @@ onMounted(() => {
     <div class="report-header">
       <span class="report-title">汇报记录</span>
       <NButton type="primary" size="small" @click="handleCreate">
-        <template #icon><NIcon><AddOutline /></NIcon></template>
+        <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
         新增汇报
       </NButton>
     </div>
@@ -363,7 +363,7 @@ onMounted(() => {
           >
             <NButton>
               <template #icon>
-                <NIcon><CloudUploadOutline /></NIcon>
+                <NIcon aria-hidden="true"><CloudUploadOutline /></NIcon>
               </template>
               上传附件
             </NButton>

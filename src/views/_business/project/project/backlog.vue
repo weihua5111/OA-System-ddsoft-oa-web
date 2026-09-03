@@ -250,13 +250,13 @@ onMounted(() => {
       <div class="header-actions">
         <NButton @click="handleRefresh">
           <template #icon>
-            <NIcon :component="RefreshOutline" />
+            <NIcon :component="RefreshOutline" aria-hidden="true" />
           </template>
           刷新
         </NButton>
         <NButton type="primary" @click="openAddModal">
           <template #icon>
-            <NIcon :component="AddOutline" />
+            <NIcon :component="AddOutline" aria-hidden="true" />
           </template>
           新建待办
         </NButton>
@@ -319,11 +319,11 @@ onMounted(() => {
                     </div>
                     <div class="todo-meta">
                       <span v-if="todo.projectName" class="meta-item">
-                        <NIcon :component="EllipsisVerticalOutline" :size="12" />
+                        <NIcon :component="EllipsisVerticalOutline" :size="12" aria-hidden="true" />
                         {{ todo.projectName }}
                       </span>
                       <span v-if="todo.deadline" class="meta-item deadline" :class="{ overdue: todo.status === 'timeout' }">
-                        <NIcon :component="TimeOutline" :size="12" />
+                        <NIcon :component="TimeOutline" :size="12" aria-hidden="true" />
                         {{ todo.deadline }}
                       </span>
                       <span v-if="todo.responsibleUser" class="meta-item">
@@ -339,7 +339,7 @@ onMounted(() => {
                 >
                   <NButton quaternary circle size="small">
                     <template #icon>
-                      <NIcon :component="EllipsisVerticalOutline" />
+                      <NIcon :component="EllipsisVerticalOutline" aria-hidden="true" />
                     </template>
                   </NButton>
                 </NDropdown>
@@ -371,7 +371,7 @@ onMounted(() => {
                 </div>
                 <NButton quaternary circle size="small" type="error" @click="handleDeleteTodo(todo)">
                   <template #icon>
-                    <NIcon :component="TrashOutline" />
+                    <NIcon :component="TrashOutline" aria-hidden="true" />
                   </template>
                 </NButton>
               </div>

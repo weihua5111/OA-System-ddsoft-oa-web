@@ -103,7 +103,7 @@
       <div class="expand" @click="toggleExpand" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <span class="expand-text">
           {{ expanded ? '收起选项' : '展开选项' }}
-          <NIcon :component="expanded ? CaretUpOutline : CaretDownOutline" />
+          <NIcon :component="expanded ? CaretUpOutline : CaretDownOutline" aria-hidden="true" />
         </span>
       </div>
     </NCard>
@@ -114,7 +114,7 @@
           <span class="sort">排序:</span>
           <span class="rule">
             最多安装
-            <NIcon :component="CaretDownOutline" />
+            <NIcon :component="CaretDownOutline" aria-hidden="true" />
           </span>
         </div>
       </template>

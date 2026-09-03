@@ -606,7 +606,7 @@ watch(() => [formData.name, formData.type, formData.department], () => {
         >
           <NButton type="primary" :loading="fileUploading">
             <template #icon>
-              <NIcon><CloudUploadOutline /></NIcon>
+              <NIcon aria-hidden="true"><CloudUploadOutline /></NIcon>
             </template>
             上传文件
           </NButton>
@@ -620,11 +620,11 @@ watch(() => [formData.name, formData.type, formData.department], () => {
           <span class="file-name">{{ file.fileName }}</span>
           <NSpace>
             <NButton text type="primary" @click="handlePreviewFile(file)">
-              <NIcon><EyeOutline /></NIcon>
+              <NIcon aria-hidden="true"><EyeOutline /></NIcon>
               预览
             </NButton>
             <NButton text type="error" @click="handleRemoveFile(file, index)">
-              <NIcon><CloseOutline /></NIcon>
+              <NIcon aria-hidden="true"><CloseOutline /></NIcon>
               删除
             </NButton>
           </NSpace>

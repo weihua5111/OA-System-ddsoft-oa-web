@@ -3,7 +3,7 @@
     <!-- 卡片头部 -->
     <div class="card-header">
       <div class="category-badge" v-if="question.categoryName">
-        <n-icon size="14"><NIcon><FolderOutline /></NIcon></n-icon>
+        <n-icon size="14" aria-hidden="true"><NIcon aria-hidden="true"><FolderOutline /></NIcon></n-icon>
         {{ question.categoryName }}
       </div>
       <div class="status-badge" :type="statusType">
@@ -37,7 +37,7 @@
 
     <!-- 悬赏信息 -->
     <div class="reward-info" v-if="question.rewardPoints && question.rewardPoints > 0">
-      <n-icon size="14" color="#f0a020"><NIcon><StarOutline /></NIcon></n-icon>
+      <n-icon size="14" color="#f0a020" aria-hidden="true"><NIcon aria-hidden="true"><StarOutline /></NIcon></n-icon>
       <span>悬赏 {{ question.rewardPoints }} 积分</span>
     </div>
 
@@ -51,15 +51,15 @@
       </div>
       <div class="meta-info">
         <span class="meta-item">
-          <n-icon size="14"><NIcon><EyeOutline /></NIcon></n-icon>
+          <n-icon size="14" aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></n-icon>
           {{ formatCount(question.readCount || 0) }}
         </span>
         <span class="meta-item">
-          <n-icon size="14"><Icon icon="ion:-chatbox-ellipses-outline" /></n-icon>
+          <n-icon size="14" aria-hidden="true"><Icon icon="ion:-chatbox-ellipses-outline" aria-hidden="true" /></n-icon>
           {{ formatCount(question.answerCount || 0) }}
         </span>
         <span class="meta-item time">
-          <n-icon size="14"><NIcon><TimeOutline /></NIcon></n-icon>
+          <n-icon size="14" aria-hidden="true"><NIcon aria-hidden="true"><TimeOutline /></NIcon></n-icon>
           {{ formatTime(question.createTime) }}
         </span>
       </div>
@@ -67,7 +67,7 @@
 
     <!-- 采纳标记 -->
     <div class="accepted-mark" v-if="question.accepted">
-      <n-icon size="16"><NIcon><CheckmarkCircleOutline /></NIcon></n-icon>
+      <n-icon size="16" aria-hidden="true"><NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon></n-icon>
       已采纳
     </div>
   </div>

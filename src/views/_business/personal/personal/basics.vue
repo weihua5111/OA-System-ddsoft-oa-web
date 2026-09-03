@@ -324,15 +324,15 @@ onMounted(() => {
                   <div class="upload-box" @click="() => {}">
                     <img v-if="item.filePath" :src="item.filePath" alt="logo" class="upload-img" />
                     <div v-else class="upload-placeholder">
-                      <NIcon><i class="ant-design:plus-outlined" /></NIcon>
+                      <NIcon aria-hidden="true"><i class="ant-design:plus-outlined" /></NIcon>
                       <span>上传</span>
                     </div>
                     <div v-if="item.filePath" class="upload-mask">
                       <NButton text @click.stop="openImagePreview(item.filePath!)">
-                        <NIcon><i class="ant-design:eye-outlined" /></NIcon>
+                        <NIcon aria-hidden="true"><i class="ant-design:eye-outlined" /></NIcon>
                       </NButton>
                       <NButton text @click.stop="deleteLogo(index, 'home')">
-                        <NIcon><i class="ant-design:delete-outlined" /></NIcon>
+                        <NIcon aria-hidden="true"><i class="ant-design:delete-outlined" /></NIcon>
                       </NButton>
                     </div>
                   </div>
@@ -343,15 +343,15 @@ onMounted(() => {
                   <div class="upload-box" @click="() => {}">
                     <img v-if="item.mobileFilepath" :src="item.mobileFilepath" alt="logo" class="upload-img" />
                     <div v-else class="upload-placeholder">
-                      <NIcon><i class="ant-design:plus-outlined" /></NIcon>
+                      <NIcon aria-hidden="true"><i class="ant-design:plus-outlined" /></NIcon>
                       <span>上传</span>
                     </div>
                     <div v-if="item.mobileFilepath" class="upload-mask">
                       <NButton text @click.stop="openImagePreview(item.mobileFilepath!)">
-                        <NIcon><i class="ant-design:eye-outlined" /></NIcon>
+                        <NIcon aria-hidden="true"><i class="ant-design:eye-outlined" /></NIcon>
                       </NButton>
                       <NButton text @click.stop="deleteLogo(index, 'app')">
-                        <NIcon><i class="ant-design:delete-outlined" /></NIcon>
+                        <NIcon aria-hidden="true"><i class="ant-design:delete-outlined" /></NIcon>
                       </NButton>
                     </div>
                   </div>
@@ -361,7 +361,7 @@ onMounted(() => {
                 <NFormItem label="操作">
                   <NSpace>
                     <NButton size="small" type="primary" ghost @click="addHomeLogoList(index)">
-                      <template #icon><NIcon><i class="ant-design:plus-outlined" /></NIcon></template>
+                      <template #icon><NIcon aria-hidden="true"><i class="ant-design:plus-outlined" /></NIcon></template>
                       新增
                     </NButton>
                     <NButton
@@ -371,7 +371,7 @@ onMounted(() => {
                       ghost
                       @click="delHomeLogoList(index)"
                     >
-                      <template #icon><NIcon><i class="ant-design:minus-outlined" /></NIcon></template>
+                      <template #icon><NIcon aria-hidden="true"><i class="ant-design:minus-outlined" /></NIcon></template>
                       删除
                     </NButton>
                   </NSpace>
@@ -408,10 +408,10 @@ onMounted(() => {
               <NGi>
                 <NSpace>
                   <NButton size="small" @click="addNavigationItem(index)">
-                    <template #icon><NIcon><i class="ant-design:plus-outlined" /></NIcon></template>
+                    <template #icon><NIcon aria-hidden="true"><i class="ant-design:plus-outlined" /></NIcon></template>
                   </NButton>
                   <NButton v-if="navigationItemList.length > 1" size="small" type="error" @click="delNavigationItem(index)">
-                    <template #icon><NIcon><i class="ant-design:minus-outlined" /></NIcon></template>
+                    <template #icon><NIcon aria-hidden="true"><i class="ant-design:minus-outlined" /></NIcon></template>
                   </NButton>
                 </NSpace>
               </NGi>

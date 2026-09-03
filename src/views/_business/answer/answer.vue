@@ -8,7 +8,7 @@
         </div>
         <n-button type="primary" @click="goToSquare">
           <template #icon>
-            <n-icon><AddOutline /></n-icon>
+            <n-icon aria-hidden="true"><AddOutline /></n-icon>
           </template>
           去问答广场
         </n-button>
@@ -57,11 +57,11 @@
 
             <div class="answer-stats">
               <span class="stat-item">
-                <n-icon><HeartOutline /></n-icon>
+                <n-icon aria-hidden="true"><HeartOutline /></n-icon>
                 {{ item.likeCount || 0 }} 点赞
               </span>
               <span class="stat-item">
-                <n-icon><TimeOutline /></n-icon>
+                <n-icon aria-hidden="true"><TimeOutline /></n-icon>
                 {{ item.createTime }}
               </span>
             </div>

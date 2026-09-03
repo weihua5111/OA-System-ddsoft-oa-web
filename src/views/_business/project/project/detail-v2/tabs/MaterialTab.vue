@@ -274,7 +274,7 @@ function createSummary(pageData: any[]) {
     <!-- 顶部AI智能填表标签 -->
     <div class="ai-fill-bar">
       <span class="ai-fill-label">
-        <NIcon :component="CubeOutline" size="16" style="color: #1890ff;" />
+        <NIcon :component="CubeOutline" size="16" style="color: #1890ff;" aria-hidden="true" />
         AI智能填表
       </span>
       <div class="ai-fill-tags">
@@ -284,7 +284,7 @@ function createSummary(pageData: any[]) {
           class="ai-fill-tag"
           :style="{ borderColor: tag.color + '40', background: tag.color + '08' }"
         >
-          <NIcon :component="tag.icon" :size="14" :style="{ color: tag.color }" />
+          <NIcon :component="tag.icon" :size="14" :style="{ color: tag.color }" aria-hidden="true" />
           <span :style="{ color: tag.color }">{{ tag.label }}</span>
         </div>
       </div>
@@ -298,7 +298,7 @@ function createSummary(pageData: any[]) {
         class="stat-card"
       >
         <div class="stat-card-icon" :style="{ background: card.color + '15', color: card.color }">
-          <NIcon :component="card.icon" size="20" />
+          <NIcon :component="card.icon" size="20" aria-hidden="true" />
         </div>
         <div class="stat-card-content">
           <div class="stat-card-label">{{ card.label }}</div>
@@ -338,7 +338,7 @@ function createSummary(pageData: any[]) {
                       clearable
                     >
                       <template #prefix>
-                        <NIcon :component="SearchOutline" size="14" />
+                        <NIcon :component="SearchOutline" size="14" aria-hidden="true" />
                       </template>
                     </NInput>
                   </div>
@@ -369,13 +369,13 @@ function createSummary(pageData: any[]) {
                       <NSpace size="small">
                         <NButton size="small" quaternary>
                           <template #icon>
-                            <NIcon :component="FilterOutline" />
+                            <NIcon :component="FilterOutline" aria-hidden="true" />
                           </template>
                           筛选
                         </NButton>
                         <NButton size="small" quaternary>
                           <template #icon>
-                            <NIcon :component="SearchOutline" />
+                            <NIcon :component="SearchOutline" aria-hidden="true" />
                           </template>
                           搜索
                         </NButton>
@@ -404,7 +404,7 @@ function createSummary(pageData: any[]) {
             <!-- 其他子Tab占位内容 -->
             <template v-else>
               <div class="empty-tab">
-                <NIcon :component="CubeOutline" size="48" style="color: #d9d9d9;" />
+                <NIcon :component="CubeOutline" size="48" style="color: #d9d9d9;" aria-hidden="true" />
                 <div class="empty-text">{{ tab.label }}功能开发中...</div>
               </div>
             </template>

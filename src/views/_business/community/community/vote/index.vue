@@ -256,7 +256,7 @@ loadData();
       </div>
       <n-button type="primary" @click="goToCreate">
         <template #icon>
-          <NIcon><i class="i-icon-park-outline-ballot" /></NIcon>
+          <NIcon aria-hidden="true"><i class="i-icon-park-outline-ballot" /></NIcon>
         </template>
         创建投票
       </n-button>
@@ -273,7 +273,7 @@ loadData();
           @keyup.enter="handleSearch"
         >
           <template #prefix>
-            <NIcon><i class="i-icon-park-outline-search" /></NIcon>
+            <NIcon aria-hidden="true"><i class="i-icon-park-outline-search" /></NIcon>
           </template>
         </n-input>
         <n-select
@@ -290,7 +290,7 @@ loadData();
         />
         <n-button @click="handleSearch">
           <template #icon>
-            <NIcon><i class="i-icon-park-outline-search" /></NIcon>
+            <NIcon aria-hidden="true"><i class="i-icon-park-outline-search" /></NIcon>
           </template>
           搜索
         </n-button>
@@ -304,7 +304,7 @@ loadData();
       <PullRefresh v-model:refreshing="refreshing" @refresh="handleRefresh">
         <n-spin :show="loading && voteList.length === 0">
           <div v-if="voteList.length === 0 && !loading" class="empty">
-            <NIcon class="empty-icon"><i class="i-icon-park-outline-ballot" /></NIcon>
+            <NIcon class="empty-icon" aria-hidden="true"><i class="i-icon-park-outline-ballot" /></NIcon>
             <p>暂无投票，试试发起投票吧</p>
             <n-button type="primary" @click="goToCreate">创建投票</n-button>
           </div>
@@ -330,15 +330,15 @@ loadData();
                 </p>
                 <div class="vote-meta">
                   <div class="meta-item">
-                    <NIcon><i class="i-icon-park-outline-user" /></NIcon>
+                    <NIcon aria-hidden="true"><i class="i-icon-park-outline-user" /></NIcon>
                     <span>{{ item.createUserName || '匿名' }}</span>
                   </div>
                   <div class="meta-item">
-                    <NIcon><i class="i-icon-park-outline-people" /></NIcon>
+                    <NIcon aria-hidden="true"><i class="i-icon-park-outline-people" /></NIcon>
                     <span>{{ item.voteCount || 0 }} 人投票</span>
                   </div>
                   <div class="meta-item">
-                    <NIcon><i class="i-icon-park-outline-time" /></NIcon>
+                    <NIcon aria-hidden="true"><i class="i-icon-park-outline-time" /></NIcon>
                     <span v-if="isExpired(item.endTime)">已结束</span>
                     <span v-else-if="item.endTime">截止 {{ formatTime(item.endTime) }}</span>
                     <span v-else>无截止时间</span>

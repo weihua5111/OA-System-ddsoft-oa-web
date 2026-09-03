@@ -185,7 +185,7 @@ defineExpose({
       @change="handleChange"
     >
       <div v-if="showButton" class="upload-trigger">
-        <Icon icon="ion:-cloud-upload" />
+        <Icon icon="ion:-cloud-upload" aria-hidden="true" />
         <NText depth="3" style="margin-top: 8px;">
           {{ text || '点击或拖拽文件到此处上传' }}
         </NText>
@@ -203,7 +203,7 @@ defineExpose({
           <NIcon
             :color="getStatusColor(uploadStatus[fileId])"
             size="16"
-          >
+           aria-hidden="true">
             <component :is="getStatusIcon(uploadStatus[fileId])" />
           </NIcon>
           <span class="file-name">{{ fileId }}</span>

@@ -277,7 +277,7 @@ onMounted(() => {
             @click="() => { window.open('/project/index', '_blank') }"
           >
             <template #icon>
-              <NIcon :component="ChevronForwardOutline" />
+              <NIcon :component="ChevronForwardOutline" aria-hidden="true" />
             </template>
             更多
           </NButton>
@@ -335,7 +335,7 @@ onMounted(() => {
             <div class="card-footer">
               <div class="footer-left">
                 <div v-if="task.deadline" class="meta-item">
-                  <NIcon :component="TimeOutline" :size="12" />
+                  <NIcon :component="TimeOutline" :size="12" aria-hidden="true" />
                   <span>{{ task.deadline }}</span>
                 </div>
               </div>

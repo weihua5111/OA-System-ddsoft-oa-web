@@ -176,10 +176,10 @@
             </div>
           </div>
           <n-input v-model:value="item.prompt" placeholder="风险提示" style="width: 200px" />
-          <n-icon :component="AddOutline" style="margin-left: 5px; cursor: pointer;" @click="copy(index)" />
+          <n-icon :component="AddOutline" style="margin-left: 5px; cursor: pointer;" @click="copy(index)" aria-hidden="true" />
           <n-icon
             :component="RemoveOutline"
-            v-if="lightWarningList.length > 1"
+            v-if="lightWarningList.length  aria-hidden="true"> 1"
             style="margin-left: 5px; color: red; cursor: pointer;"
             @click="deleteLight(index)"
           />

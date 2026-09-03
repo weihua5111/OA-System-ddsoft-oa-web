@@ -142,7 +142,7 @@ function handleDblClick(file: FileItem) {
       @dblclick="handleDblClick(file)"
      role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
       <div class="file-icon-wrapper">
-        <NIcon :size="32" :color="getFileIconColor(file)">
+        <NIcon :size="32" :color="getFileIconColor(file)" aria-hidden="true">
           <component :is="getFileIcon(file)" />
         </NIcon>
       </div>

@@ -281,7 +281,7 @@ defineExpose({
                 @click="switchMode('embed')"
               >
                 <template #icon>
-                  <Icon icon="material-symbols:integration-instructions" />
+                  <Icon icon="material-symbols:integration-instructions" aria-hidden="true" />
                 </template>
               </NButton>
             </template>
@@ -296,7 +296,7 @@ defineExpose({
                 @click="switchMode('conversion')"
               >
                 <template #icon>
-                  <Icon icon="material-symbols:transform" />
+                  <Icon icon="material-symbols:transform" aria-hidden="true" />
                 </template>
               </NButton>
             </template>
@@ -311,7 +311,7 @@ defineExpose({
                 @click="switchMode('pdf')"
               >
                 <template #icon>
-                  <Icon icon="material-symbols:picture-as-pdf" />
+                  <Icon icon="material-symbols:picture-as-pdf" aria-hidden="true" />
                 </template>
               </NButton>
             </template>
@@ -324,7 +324,7 @@ defineExpose({
             <template #trigger>
               <NButton size="small" quaternary @click="downloadFile">
                 <template #icon>
-                  <Icon icon="material-symbols:download" />
+                  <Icon icon="material-symbols:download" aria-hidden="true" />
                 </template>
               </NButton>
             </template>
@@ -335,7 +335,7 @@ defineExpose({
             <template #trigger>
               <NButton size="small" quaternary @click="toggleFullscreen">
                 <template #icon>
-                  <Icon icon="material-symbols:fullscreen" />
+                  <Icon icon="material-symbols:fullscreen" aria-hidden="true" />
                 </template>
               </NButton>
             </template>
@@ -416,7 +416,7 @@ defineExpose({
       <template #header-extra>
         <NButton size="small" quaternary @click="closeFullscreen">
           <template #icon>
-            <Icon icon="material-symbols:close" />
+            <Icon icon="material-symbols:close" aria-hidden="true" />
           </template>
         </NButton>
       </template>

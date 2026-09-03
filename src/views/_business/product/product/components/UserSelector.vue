@@ -65,7 +65,7 @@
       @click="visible = true"
     >
       <template #suffix>
-        <n-icon><person-icon /></n-icon>
+        <n-icon aria-hidden="true"><person-icon /></n-icon>
       </template>
     </n-input>
   </div>

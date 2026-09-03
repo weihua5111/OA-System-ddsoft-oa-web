@@ -5,7 +5,7 @@
       <h1 class="page-title">我的回答</h1>
       <n-button type="primary" @click="goToAnswerList">
         <template #icon>
-          <n-icon><NIcon><AddOutline /></NIcon></n-icon>
+          <n-icon aria-hidden="true"><NIcon aria-hidden="true"><AddOutline /></NIcon></n-icon>
         </template>
         去回答问题
       </n-button>
@@ -17,7 +17,7 @@
         <n-gi>
           <n-card class="stat-card" :bordered="false">
             <div class="stat-content">
-              <n-icon size="32" color="#667eea"><Icon icon="ion:-chatbox-ellipses-outline" /></n-icon>
+              <n-icon size="32" color="#667eea" aria-hidden="true"><Icon icon="ion:-chatbox-ellipses-outline" aria-hidden="true" /></n-icon>
               <div class="stat-info">
                 <div class="stat-value">{{ stats.totalAnswers }}</div>
                 <div class="stat-label">回答总数</div>
@@ -28,7 +28,7 @@
         <n-gi>
           <n-card class="stat-card" :bordered="false">
             <div class="stat-content">
-              <n-icon size="32" color="#18a058"><NIcon><CheckmarkCircleOutline /></NIcon></n-icon>
+              <n-icon size="32" color="#18a058" aria-hidden="true"><NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon></n-icon>
               <div class="stat-info">
                 <div class="stat-value">{{ stats.acceptedAnswers }}</div>
                 <div class="stat-label">被采纳数</div>
@@ -39,7 +39,7 @@
         <n-gi>
           <n-card class="stat-card" :bordered="false">
             <div class="stat-content">
-              <n-icon size="32" color="#f0a020"><Icon icon="ion:-thumbs-up-outline" /></n-icon>
+              <n-icon size="32" color="#f0a020" aria-hidden="true"><Icon icon="ion:-thumbs-up-outline" aria-hidden="true" /></n-icon>
               <div class="stat-info">
                 <div class="stat-value">{{ stats.totalLikes }}</div>
                 <div class="stat-label">获赞总数</div>
@@ -50,7 +50,7 @@
         <n-gi>
           <n-card class="stat-card" :bordered="false">
             <div class="stat-content">
-              <n-icon size="32" color="#d03050"><NIcon><StarOutline /></NIcon></n-icon>
+              <n-icon size="32" color="#d03050" aria-hidden="true"><NIcon aria-hidden="true"><StarOutline /></NIcon></n-icon>
               <div class="stat-info">
                 <div class="stat-value">{{ stats.rewardPoints }}</div>
                 <div class="stat-label">获得积分</div>
@@ -99,7 +99,7 @@
             @keyup.enter="handleSearch"
           >
             <template #prefix>
-              <n-icon><NIcon><SearchOutline /></NIcon></n-icon>
+              <n-icon aria-hidden="true"><NIcon aria-hidden="true"><SearchOutline /></NIcon></n-icon>
             </template>
           </n-input>
         </n-space>
@@ -126,13 +126,13 @@
               <div class="question-info">
                 <n-tag v-if="answer.accepted" type="success" size="small">
                   <template #icon>
-                    <n-icon><NIcon><CheckmarkCircleOutline /></NIcon></n-icon>
+                    <n-icon aria-hidden="true"><NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon></n-icon>
                   </template>
                   已采纳
                 </n-tag>
                 <span class="question-title">{{ answer.questionTitle }}</span>
               </div>
-              <n-icon size="16" color="#999"><NIcon><ChevronForwardOutline /></NIcon></n-icon>
+              <n-icon size="16" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><ChevronForwardOutline /></NIcon></n-icon>
             </div>
 
             <!-- 回答内容 -->
@@ -144,15 +144,15 @@
             <div class="answer-meta">
               <div class="meta-left">
                 <span class="meta-item">
-                  <n-icon size="14"><NIcon><TimeOutline /></NIcon></n-icon>
+                  <n-icon size="14" aria-hidden="true"><NIcon aria-hidden="true"><TimeOutline /></NIcon></n-icon>
                   {{ formatTime(answer.createTime) }}
                 </span>
                 <span class="meta-item">
-                  <n-icon size="14"><NIcon><EyeOutline /></NIcon></n-icon>
+                  <n-icon size="14" aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></n-icon>
                   {{ answer.readCount }} 阅读
                 </span>
                 <span class="meta-item">
-                  <n-icon size="14"><Icon icon="ion:-thumbs-up-outline" /></n-icon>
+                  <n-icon size="14" aria-hidden="true"><Icon icon="ion:-thumbs-up-outline" aria-hidden="true" /></n-icon>
                   {{ answer.likeCount }} 点赞
                 </span>
               </div>

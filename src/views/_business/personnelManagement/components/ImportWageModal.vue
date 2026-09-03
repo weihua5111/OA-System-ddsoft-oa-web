@@ -582,7 +582,7 @@ function generateTemplateContent(): string {
     <template #header-extra>
       <n-space>
         <NButton size="small" @click="handleDownloadTemplate">
-          <template #icon><NIcon><i class="i-ant-design-download-outlined" /></NIcon></template>
+          <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-download-outlined" /></NIcon></template>
           下载模板
         </NButton>
       </n-space>
@@ -622,7 +622,7 @@ function generateTemplateContent(): string {
             <NUploadDragger>
               <NSpin :show="uploadLoading">
                 <div style="padding: 30px">
-                  <NIcon size="48" color="#18a058">
+                  <NIcon size="48" color="#18a058" aria-hidden="true">
                     <i class="i-ant-design-cloud-upload-outlined" />
                   </NIcon>
                   <p style="margin-top: 16px; font-size: 16px; color: #333">
@@ -639,20 +639,20 @@ function generateTemplateContent(): string {
           <!-- 已上传文件展示 -->
           <div v-else class="uploaded-file">
             <div class="file-info">
-              <NIcon size="40" color="#18a058">
+              <NIcon size="40" color="#18a058" aria-hidden="true">
                 <i class="i-ant-design-file-excel-outlined" />
               </NIcon>
               <div class="file-detail">
                 <div class="file-name">{{ uploadedFile.name }}</div>
                 <div class="file-size" style="color: #18a058">
-                  <NIcon><i class="i-ant-design-check-circle-outlined" /></NIcon>
+                  <NIcon aria-hidden="true"><i class="i-ant-design-check-circle-outlined" /></NIcon>
                   上传成功
                 </div>
               </div>
               <NPopconfirm @positive-click="handleRemoveFile">
                 <template #trigger>
                   <NButton size="small" type="error" ghost>
-                    <template #icon><NIcon><i class="i-ant-design-delete-outlined" /></NIcon></template>
+                    <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-delete-outlined" /></NIcon></template>
                     移除
                   </NButton>
                 </template>
@@ -812,7 +812,7 @@ function generateTemplateContent(): string {
       <NSpace justify="space-between">
         <NSpace>
           <NButton v-if="currentStep > 0 && currentStep < 3" @click="handlePrev">
-            <template #icon><NIcon><i class="i-ant-design-left-outlined" /></NIcon></template>
+            <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-left-outlined" /></NIcon></template>
             上一步
           </NButton>
         </NSpace>
@@ -826,7 +826,7 @@ function generateTemplateContent(): string {
             @click="handleNext"
           >
             下一步
-            <template #icon><NIcon><i class="i-ant-design-right-outlined" /></NIcon></template>
+            <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-right-outlined" /></NIcon></template>
           </NButton>
           <NButton
             v-if="currentStep === 2"
@@ -835,7 +835,7 @@ function generateTemplateContent(): string {
             :loading="importLoading"
             @click="handleNext"
           >
-            <template #icon><NIcon><i class="i-ant-design-check-outlined" /></NIcon></template>
+            <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-check-outlined" /></NIcon></template>
             确认导入
           </NButton>
         </NSpace>

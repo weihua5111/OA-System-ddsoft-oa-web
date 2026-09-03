@@ -206,7 +206,7 @@ defineExpose({
           :width="220"
           content-style="text-align: center; padding: 16px"
         >
-          <NIcon size="50" color="#52c41a">
+          <NIcon size="50" color="#52c41a" aria-hidden="true">
             <CheckCircleFilled />
           </NIcon>
           <div class="success-title">提交成功</div>

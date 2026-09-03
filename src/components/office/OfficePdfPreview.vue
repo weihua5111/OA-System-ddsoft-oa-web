@@ -357,7 +357,7 @@ defineExpose({
                 @click="prevPage"
               >
                 <template #icon>
-                  <Icon icon="material-symbols:chevron-left" />
+                  <Icon icon="material-symbols:chevron-left" aria-hidden="true" />
                 </template>
               </NButton>
             </template>
@@ -388,7 +388,7 @@ defineExpose({
                 @click="nextPage"
               >
                 <template #icon>
-                  <Icon icon="material-symbols:chevron-right" />
+                  <Icon icon="material-symbols:chevron-right" aria-hidden="true" />
                 </template>
               </NButton>
             </template>
@@ -402,7 +402,7 @@ defineExpose({
             <template #trigger>
               <NButton quaternary :disabled="scale <= minScale" @click="zoomOut">
                 <template #icon>
-                  <Icon icon="material-symbols:zoom-out" />
+                  <Icon icon="material-symbols:zoom-out" aria-hidden="true" />
                 </template>
               </NButton>
             </template>
@@ -417,7 +417,7 @@ defineExpose({
             <template #trigger>
               <NButton quaternary :disabled="scale >= maxScale" @click="zoomIn">
                 <template #icon>
-                  <Icon icon="material-symbols:zoom-in" />
+                  <Icon icon="material-symbols:zoom-in" aria-hidden="true" />
                 </template>
               </NButton>
             </template>
@@ -428,7 +428,7 @@ defineExpose({
             <template #trigger>
               <NButton quaternary @click="fitWidth">
                 <template #icon>
-                  <Icon icon="material-symbols:fit-width" />
+                  <Icon icon="material-symbols:fit-width" aria-hidden="true" />
                 </template>
               </NButton>
             </template>
@@ -439,7 +439,7 @@ defineExpose({
             <template #trigger>
               <NButton quaternary @click="fitPage">
                 <template #icon>
-                  <Icon icon="material-symbols:fit-screen" />
+                  <Icon icon="material-symbols:fit-screen" aria-hidden="true" />
                 </template>
               </NButton>
             </template>
@@ -453,7 +453,7 @@ defineExpose({
             <template #trigger>
               <NButton size="small" quaternary @click="downloadPdf">
                 <template #icon>
-                  <Icon icon="material-symbols:download" />
+                  <Icon icon="material-symbols:download" aria-hidden="true" />
                 </template>
               </NButton>
             </template>
@@ -464,7 +464,7 @@ defineExpose({
             <template #trigger>
               <NButton size="small" quaternary @click="openFullscreen">
                 <template #icon>
-                  <Icon icon="material-symbols:fullscreen" />
+                  <Icon icon="material-symbols:fullscreen" aria-hidden="true" />
                 </template>
               </NButton>
             </template>

@@ -385,7 +385,7 @@ watch(() => props.taskId, () => {
                 size="small"
                 @click="handleFinish"
               >
-                <template #icon><Icon icon="ion:-checkmark-done-outline" /></template>
+                <template #icon><Icon icon="ion:-checkmark-done-outline" aria-hidden="true" /></template>
                 完成
               </NButton>
               <NButton
@@ -394,7 +394,7 @@ watch(() => props.taskId, () => {
                 size="small"
                 @click="handlePause"
               >
-                <template #icon><NIcon><PauseOutline /></NIcon></template>
+                <template #icon><NIcon aria-hidden="true"><PauseOutline /></NIcon></template>
                 暂停
               </NButton>
               <NButton
@@ -403,7 +403,7 @@ watch(() => props.taskId, () => {
                 size="small"
                 @click="handleResume"
               >
-                <template #icon><NIcon><PlayOutline /></NIcon></template>
+                <template #icon><NIcon aria-hidden="true"><PlayOutline /></NIcon></template>
                 恢复
               </NButton>
               <NButton
@@ -412,7 +412,7 @@ watch(() => props.taskId, () => {
                 size="small"
                 @click="showFinishApplyModal = true"
               >
-                <template #icon><Icon icon="ion:-checkmark-done-outline" /></template>
+                <template #icon><Icon icon="ion:-checkmark-done-outline" aria-hidden="true" /></template>
                 完工申请
               </NButton>
               <NButton
@@ -420,7 +420,7 @@ watch(() => props.taskId, () => {
                 size="small"
                 @click="showAssignModal = true"
               >
-                <template #icon><NIcon><PersonOutline /></NIcon></template>
+                <template #icon><NIcon aria-hidden="true"><PersonOutline /></NIcon></template>
                 指派
               </NButton>
               <NButton
@@ -428,7 +428,7 @@ watch(() => props.taskId, () => {
                 size="small"
                 @click="showUrgeModal = true"
               >
-                <template #icon><Icon icon="ion:-notifications-outline" /></template>
+                <template #icon><Icon icon="ion:-notifications-outline" aria-hidden="true" /></template>
                 催办
               </NButton>
               <NButton
@@ -436,7 +436,7 @@ watch(() => props.taskId, () => {
                 size="small"
                 @click="handleDelete"
               >
-                <template #icon><NIcon><TrashOutline /></NIcon></template>
+                <template #icon><NIcon aria-hidden="true"><TrashOutline /></NIcon></template>
               </NButton>
             </NSpace>
           </div>

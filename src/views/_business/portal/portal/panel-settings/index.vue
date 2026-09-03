@@ -72,7 +72,7 @@ onMounted(() => {
             <NSpace vertical>
               <NButton block type="primary" @click="handleAdd">
                 <template #icon>
-                  <NIcon :component="AddOutline" />
+                  <NIcon :component="AddOutline" aria-hidden="true" />
                 </template>
                 新建面板设置
               </NButton>

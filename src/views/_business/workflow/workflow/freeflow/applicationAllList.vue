@@ -311,7 +311,7 @@ onMounted(() => {
           @keyup.enter="handleSearch"
         >
           <template #prefix>
-            <Icon icon="material-symbols:search" />
+            <Icon icon="material-symbols:search" aria-hidden="true" />
           </template>
         </NInput>
 
@@ -324,7 +324,7 @@ onMounted(() => {
           </NButton>
           <NButton @click="handleRefresh">
             <template #icon>
-              <Icon icon="material-symbols:refresh" />
+              <Icon icon="material-symbols:refresh" aria-hidden="true" />
             </template>
             {{ $t('common.refresh') }}
           </NButton>

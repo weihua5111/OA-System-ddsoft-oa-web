@@ -209,7 +209,7 @@ function openFile() {
         class="file-thumbnail"
         @error="($event.target as HTMLImageElement).style.display = 'none'"
       />
-      <NIcon v-else :component="fileIcon" :size="28" :style="{ color: iconColor }" />
+      <NIcon v-else :component="fileIcon" :size="28" :style="{ color: iconColor }" aria-hidden="true" />
     </div>
     
     <!-- 文件名 -->

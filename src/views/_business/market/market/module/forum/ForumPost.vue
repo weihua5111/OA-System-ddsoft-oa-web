@@ -3,7 +3,7 @@
     <!-- 返回按钮 -->
     <n-button quaternary @click="goBack" class="back-btn">
       <template #icon>
-        <n-icon><component :is="ArrowBackIcon" /></n-icon>
+        <n-icon aria-hidden="true"><component :is="ArrowBackIcon" /></n-icon>
       </template>
       返回列表
     </n-button>
@@ -22,11 +22,11 @@
             <h1 class="post-title">{{ post.title }}</h1>
             <div class="post-meta">
               <span class="meta-item">
-                <n-icon><component :is="CalendarIcon" /></n-icon>
+                <n-icon aria-hidden="true"><component :is="CalendarIcon" /></n-icon>
                 {{ post.createTime }}
               </span>
               <span class="meta-item">
-                <n-icon><component :is="EyeIcon" /></n-icon>
+                <n-icon aria-hidden="true"><component :is="EyeIcon" /></n-icon>
                 {{ post.viewCount }} 次浏览
               </span>
             </div>
@@ -50,19 +50,19 @@
             <n-space>
               <n-button quaternary @click="handleLike">
                 <template #icon>
-                  <n-icon><component :is="liked ? HeartIcon : HeartOutlineIcon" :class="{ 'liked': liked }" /></n-icon>
+                  <n-icon aria-hidden="true"><component :is="liked ? HeartIcon : HeartOutlineIcon" :class="{ 'liked': liked }" /></n-icon>
                 </template>
                 {{ likeCount }} 点赞
               </n-button>
               <n-button quaternary @click="handleFavorite">
                 <template #icon>
-                  <n-icon><component :is="favorite ? StarIcon : StarOutlineIcon" :class="{ 'favorited': favorite }" /></n-icon>
+                  <n-icon aria-hidden="true"><component :is="favorite ? StarIcon : StarOutlineIcon" :class="{ 'favorited': favorite }" /></n-icon>
                 </template>
                 {{ favorite ? '已收藏' : '收藏' }}
               </n-button>
               <n-button quaternary @click="handleShare">
                 <template #icon>
-                  <n-icon><component :is="ShareIcon" /></n-icon>
+                  <n-icon aria-hidden="true"><component :is="ShareIcon" /></n-icon>
                 </template>
                 分享
               </n-button>
@@ -108,7 +108,7 @@
                 <div class="reply-footer">
                   <n-button quaternary size="tiny" @click="likeReply(reply.id)">
                     <template #icon>
-                      <n-icon size="14"><component :is="HeartOutlineIcon" /></n-icon>
+                      <n-icon size="14" aria-hidden="true"><component :is="HeartOutlineIcon" /></n-icon>
                     </template>
                     {{ reply.likeCount }}
                   </n-button>

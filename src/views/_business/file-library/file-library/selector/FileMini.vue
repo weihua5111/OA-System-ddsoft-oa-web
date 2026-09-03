@@ -100,7 +100,7 @@ function handleEnter() {
    role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
     <!-- 文件图标 -->
     <div class="file-icon">
-      <NIcon :size="24" :color="getFileIconColor(props.file.fileType, props.file.fileShowName)">
+      <NIcon :size="24" :color="getFileIconColor(props.file.fileType, props.file.fileShowName)" aria-hidden="true">
         <component :is="getFileIcon(props.file.fileType, props.file.fileShowName)" />
       </NIcon>
     </div>

@@ -116,7 +116,7 @@ onMounted(() => {
                 preview-disabled
               />
               <div v-else class="slide-placeholder">
-                <NIcon :size="48" :depth="3">
+                <NIcon :size="48" :depth="3" aria-hidden="true">
                   <span class="i-carbon-image" />
                 </NIcon>
               </div>
@@ -133,13 +133,13 @@ onMounted(() => {
       <div class="custom-arrows">
         <NButton text circle size="small" @click="prev" :disabled="currentPage === 0">
           <template #icon>
-            <NIcon :component="ChevronBackOutline" :size="18" />
+            <NIcon :component="ChevronBackOutline" :size="18" aria-hidden="true" />
           </template>
         </NButton>
         <span class="page-indicator">{{ currentPage + 1 }} / {{ pages.length }}</span>
         <NButton text circle size="small" @click="next" :disabled="currentPage === pages.length - 1">
           <template #icon>
-            <NIcon :component="ChevronForwardOutline" :size="18" />
+            <NIcon :component="ChevronForwardOutline" :size="18" aria-hidden="true" />
           </template>
         </NButton>
       </div>

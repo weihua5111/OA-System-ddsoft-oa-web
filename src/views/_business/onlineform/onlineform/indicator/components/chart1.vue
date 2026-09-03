@@ -122,7 +122,7 @@ function formatPercent(val: number | undefined): string {
         <div class="value-trends">
           <n-space :size="12">
             <n-space :size="4" align="center">
-              <n-icon :size="14" :color="getTrendColor(item.yoy)">
+              <n-icon :size="14" :color="getTrendColor(item.yoy)" aria-hidden="true">
                 <component :is="getTrendIcon(item.yoy)" />
               </n-icon>
               <span class="trend-text" :style="{ color: getTrendColor(item.yoy) }">
@@ -130,7 +130,7 @@ function formatPercent(val: number | undefined): string {
               </span>
             </n-space>
             <n-space :size="4" align="center">
-              <n-icon :size="14" :color="getTrendColor(item.qoq)">
+              <n-icon :size="14" :color="getTrendColor(item.qoq)" aria-hidden="true">
                 <component :is="getTrendIcon(item.qoq)" />
               </n-icon>
               <span class="trend-text" :style="{ color: getTrendColor(item.qoq) }">

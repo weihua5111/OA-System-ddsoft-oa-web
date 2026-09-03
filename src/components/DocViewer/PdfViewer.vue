@@ -189,7 +189,7 @@ onBeforeUnmount(() => {
             <template #trigger>
               <NButton :disabled="currentPage <= 1" quaternary @click="prevPage">
                 <template #icon>
-                  <Icon icon="material-symbols:chevron-left" />
+                  <Icon icon="material-symbols:chevron-left" aria-hidden="true" />
                 </template>
               </NButton>
             </template>
@@ -216,7 +216,7 @@ onBeforeUnmount(() => {
             <template #trigger>
               <NButton :disabled="currentPage >= pageCount" quaternary @click="nextPage">
                 <template #icon>
-                  <Icon icon="material-symbols:chevron-right" />
+                  <Icon icon="material-symbols:chevron-right" aria-hidden="true" />
                 </template>
               </NButton>
             </template>
@@ -229,7 +229,7 @@ onBeforeUnmount(() => {
             <template #trigger>
               <NButton quaternary :disabled="scale <= minScale" @click="zoomOut">
                 <template #icon>
-                  <Icon icon="material-symbols:zoom-out" />
+                  <Icon icon="material-symbols:zoom-out" aria-hidden="true" />
                 </template>
               </NButton>
             </template>
@@ -247,7 +247,7 @@ onBeforeUnmount(() => {
             <template #trigger>
               <NButton quaternary :disabled="scale >= maxScale" @click="zoomIn">
                 <template #icon>
-                  <Icon icon="material-symbols:zoom-in" />
+                  <Icon icon="material-symbols:zoom-in" aria-hidden="true" />
                 </template>
               </NButton>
             </template>
@@ -258,7 +258,7 @@ onBeforeUnmount(() => {
             <template #trigger>
               <NButton quaternary @click="fitWidth">
                 <template #icon>
-                  <Icon icon="material-symbols:fit-width" />
+                  <Icon icon="material-symbols:fit-width" aria-hidden="true" />
                 </template>
               </NButton>
             </template>
@@ -272,7 +272,7 @@ onBeforeUnmount(() => {
           <template #trigger>
             <NButton size="small" quaternary @click="downloadPdf">
               <template #icon>
-                <Icon icon="material-symbols:download" />
+                <Icon icon="material-symbols:download" aria-hidden="true" />
               </template>
             </NButton>
           </template>

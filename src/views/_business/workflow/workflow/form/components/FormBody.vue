@@ -948,12 +948,12 @@ defineExpose({
           @change="(opt: any) => onUploadChange(opt, 'public')"
         >
           <a class="wf-upload-link">
-            <Icon icon="material-symbols:paper-clip" />
+            <Icon icon="material-symbols:paper-clip" aria-hidden="true" />
             添加附件
           </a>
         </NUpload>
         <span class="wf-Afold" @click="emit('toggle-public-att')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <Icon :icon="publicAttUnfold ? foldUp : foldDown" />
+          <Icon :icon="publicAttUnfold ? foldUp : foldDown" aria-hidden="true" />
         </span>
       </div>
       <div v-if="publicAttUnfold" class="wf-padten">
@@ -965,13 +965,13 @@ defineExpose({
             class="wf-att-item"
           >
             <a :href="att.fileurl ? `${formhost}${att.fileurl}` : 'javascript:;'" target="_blank">
-              <Icon icon="material-symbols:paper-clip" />
+              <Icon icon="material-symbols:paper-clip" aria-hidden="true" />
               {{ att.filename + '(' + (att.username || '-') + ' ' + (att.uploadtime || '-') + ')' }}
             </a>
 
             <!-- 下载按钮 -->
             <a class="wf-att-action" @click="downloadAtt(att)" title="下载">
-              <Icon icon="material-symbols:download" />
+              <Icon icon="material-symbols:download" aria-hidden="true" />
             </a>
 
             <!-- 删除按钮：仅非只读 + 当前步骤 + 未挂起 时显示 -->
@@ -981,17 +981,17 @@ defineExpose({
               @click="removeAtt(att)"
               title="删除"
             >
-              <Icon icon="material-symbols:close" />
+              <Icon icon="material-symbols:close" aria-hidden="true" />
             </a>
 
             <!-- 已读 -->
             <a v-if="att.read" class="wf-att-action" @click="readAtt(att)" title="已阅">
-              <Icon icon="material-symbols:drafts" />
+              <Icon icon="material-symbols:drafts" aria-hidden="true" />
             </a>
 
             <!-- 编辑 -->
             <a v-if="att.edit" class="wf-att-action" @click="editAtt(att)" title="编辑">
-              <Icon icon="material-symbols:edit" />
+              <Icon icon="material-symbols:edit" aria-hidden="true" />
             </a>
           </div>
           <NEmpty v-if="!safeAttachmentList.length && readOnly" description="暂无附件" size="small" />
@@ -1016,11 +1016,11 @@ defineExpose({
           class="wf-upload-link"
           @click="emit('add-relevant-data')"
         >
-          <Icon icon="material-symbols:add" />
+          <Icon icon="material-symbols:add" aria-hidden="true" />
           添加相关数据
         </a>
         <span class="wf-Afold" @click="emit('toggle-relevant-data')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <Icon :icon="relevantDataUnfold ? foldUp : foldDown" />
+          <Icon :icon="relevantDataUnfold ? foldUp : foldDown" aria-hidden="true" />
         </span>
       </div>
       <div v-if="relevantDataUnfold" class="wf-padten">
@@ -1035,7 +1035,7 @@ defineExpose({
             title="删除"
             @click="emit('remove-relevant-data', idx)"
           >
-            <Icon icon="material-symbols:close" />
+            <Icon icon="material-symbols:close" aria-hidden="true" />
           </a>
         </div>
         <NEmpty v-if="!safeRelatedDataList.length" description="暂无相关数据" size="small" />
@@ -1051,7 +1051,7 @@ defineExpose({
       <div class="wf-capt">
         <span style="padding-left: 6px">意见反馈</span>
         <span class="wf-Afold" @click="emit('toggle-opinion-list')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <Icon :icon="opinionListUnfold ? foldUp : foldDown" />
+          <Icon :icon="opinionListUnfold ? foldUp : foldDown" aria-hidden="true" />
         </span>
       </div>
       <div v-if="opinionListUnfold" class="wf-padten">
@@ -1117,7 +1117,7 @@ defineExpose({
       <div class="wf-capt">
         <span style="padding-left: 10px">意见反馈</span>
         <span class="wf-Afold" @click="emit('toggle-opinion-edit')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <Icon :icon="opinionEditUnfold ? foldUp : foldDown" />
+          <Icon :icon="opinionEditUnfold ? foldUp : foldDown" aria-hidden="true" />
         </span>
       </div>
       <div v-if="opinionEditUnfold" class="wf-padten">
@@ -1160,7 +1160,7 @@ defineExpose({
             >
               <NButton size="small">
                 <template #icon>
-                  <Icon icon="material-symbols:paper-clip" />
+                  <Icon icon="material-symbols:paper-clip" aria-hidden="true" />
                 </template>
                 附件
               </NButton>

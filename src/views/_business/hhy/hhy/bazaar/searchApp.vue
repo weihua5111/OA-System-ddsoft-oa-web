@@ -13,7 +13,7 @@
             @keyup.enter="handleSearch"
           >
             <template #prefix>
-              <n-icon :component="SearchOutline" />
+              <n-icon :component="SearchOutline" aria-hidden="true" />
             </template>
           </n-input>
           <n-button type="primary" size="large" @click="handleSearch">搜索</n-button>
@@ -46,7 +46,7 @@
         <div v-if="searchHistory.length > 0" class="history-section">
           <div class="section-header">
             <span class="section-title">
-              <n-icon :component="HistoryOutline" />
+              <n-icon :component="HistoryOutline" aria-hidden="true" />
               搜索历史
             </span>
             <n-button text size="small" @click="clearHistory">清空</n-button>
@@ -68,7 +68,7 @@
         <div class="hot-section">
           <div class="section-header">
             <span class="section-title">
-              <n-icon :component="HotOutline" />
+              <n-icon :component="HotOutline" aria-hidden="true" />
               热搜词
             </span>
           </div>
@@ -89,7 +89,7 @@
         <div class="recommend-section">
           <div class="section-header">
             <span class="section-title">
-              <n-icon :component="StarOutline" />
+              <n-icon :component="StarOutline" aria-hidden="true" />
               热门应用推荐
             </span>
           </div>
@@ -103,11 +103,11 @@
                   <div class="app-card-name">{{ app.appName }}</div>
                   <div class="app-card-meta">
                     <span>
-                      <n-icon :component="DownloadOutline" size="12" />
+                      <n-icon :component="DownloadOutline" size="12" aria-hidden="true" />
                       {{ formatCount(app.downloadCount) }}
                     </span>
                     <span>
-                      <n-icon :component="StarOutline" size="12" />
+                      <n-icon :component="StarOutline" size="12" aria-hidden="true" />
                       {{ formatRating(app.rating) }}
                     </span>
                   </div>
@@ -140,7 +140,7 @@
                 <div class="app-card-footer">
                   <div class="app-card-meta">
                     <span>
-                      <n-icon :component="DownloadOutline" size="12" />
+                      <n-icon :component="DownloadOutline" size="12" aria-hidden="true" />
                       {{ formatCount(app.downloadCount) }}
                     </span>
                     <n-tag size="tiny" type="info">{{ app.categoryName || '未分类' }}</n-tag>
@@ -165,7 +165,7 @@
 
         <n-empty v-else-if="!loading" description="未找到相关应用" size="huge">
           <template #icon>
-            <n-icon :component="SearchOutline" size="48" />
+            <n-icon :component="SearchOutline" size="48" aria-hidden="true" />
           </template>
           <template #extra>
             <n-button size="small" @click="searchKeyword = ''; hasSearched = false">

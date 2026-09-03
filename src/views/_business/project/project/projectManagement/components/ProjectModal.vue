@@ -481,12 +481,12 @@ watch(() => props.visible, (val) => {
                   <NIcon
                     :component="CloseOutline"
                     class="remove-icon"
-                    @click="formData.directors = formData.directors?.filter(u => u.id !== user.id)"
+                    @click="formData.directors = formData.directors?.filter(u = aria-hidden="true"> u.id !== user.id)"
                   />
                 </div>
                 <NButton size="small" quaternary @click="selectDirectors">
                   <template #icon>
-                    <NIcon :component="AddOutline" />
+                    <NIcon :component="AddOutline" aria-hidden="true" />
                   </template>
                   添加
                 </NButton>
@@ -502,12 +502,12 @@ watch(() => props.visible, (val) => {
                   <NIcon
                     :component="CloseOutline"
                     class="remove-icon"
-                    @click="formData.monitors = formData.monitors?.filter(u => u.id !== user.id)"
+                    @click="formData.monitors = formData.monitors?.filter(u = aria-hidden="true"> u.id !== user.id)"
                   />
                 </div>
                 <NButton size="small" quaternary @click="selectDirectors">
                   <template #icon>
-                    <NIcon :component="AddOutline" />
+                    <NIcon :component="AddOutline" aria-hidden="true" />
                   </template>
                   添加
                 </NButton>
@@ -523,12 +523,12 @@ watch(() => props.visible, (val) => {
                   <NIcon
                     :component="CloseOutline"
                     class="remove-icon"
-                    @click="formData.copyUsers = formData.copyUsers?.filter(u => u.id !== user.id)"
+                    @click="formData.copyUsers = formData.copyUsers?.filter(u = aria-hidden="true"> u.id !== user.id)"
                   />
                 </div>
                 <NButton size="small" quaternary @click="selectDirectors">
                   <template #icon>
-                    <NIcon :component="AddOutline" />
+                    <NIcon :component="AddOutline" aria-hidden="true" />
                   </template>
                   添加
                 </NButton>
@@ -544,12 +544,12 @@ watch(() => props.visible, (val) => {
                   <NIcon
                     :component="CloseOutline"
                     class="remove-icon"
-                    @click="formData.members = formData.members?.filter(u => u.id !== user.id)"
+                    @click="formData.members = formData.members?.filter(u = aria-hidden="true"> u.id !== user.id)"
                   />
                 </div>
                 <NButton size="small" quaternary @click="selectDirectors">
                   <template #icon>
-                    <NIcon :component="AddOutline" />
+                    <NIcon :component="AddOutline" aria-hidden="true" />
                   </template>
                   添加
                 </NButton>
@@ -573,7 +573,7 @@ watch(() => props.visible, (val) => {
                       @click="addTarget"
                     >
                       <template #icon>
-                        <NIcon :component="AddOutline" />
+                        <NIcon :component="AddOutline" aria-hidden="true" />
                       </template>
                     </NButton>
                     <NButton
@@ -584,7 +584,7 @@ watch(() => props.visible, (val) => {
                       @click="removeTarget(index)"
                     >
                       <template #icon>
-                        <NIcon :component="CloseOutline" />
+                        <NIcon :component="CloseOutline" aria-hidden="true" />
                       </template>
                     </NButton>
                   </div>
@@ -607,7 +607,7 @@ watch(() => props.visible, (val) => {
                         @click="addSubTarget(index)"
                       >
                         <template #icon>
-                          <NIcon :component="AddOutline" />
+                          <NIcon :component="AddOutline" aria-hidden="true" />
                         </template>
                       </NButton>
                       <NButton
@@ -618,7 +618,7 @@ watch(() => props.visible, (val) => {
                         @click="removeSubTarget(index, subIndex)"
                       >
                         <template #icon>
-                          <NIcon :component="CloseOutline" />
+                          <NIcon :component="CloseOutline" aria-hidden="true" />
                         </template>
                       </NButton>
                     </div>
@@ -681,7 +681,7 @@ watch(() => props.visible, (val) => {
                 >
                   <NButton size="small">
                     <template #icon>
-                      <NIcon :component="ImageOutline" />
+                      <NIcon :component="ImageOutline" aria-hidden="true" />
                     </template>
                     上传封面
                   </NButton>
@@ -699,7 +699,7 @@ watch(() => props.visible, (val) => {
               >
                 <NButton size="small">
                   <template #icon>
-                    <NIcon :component="AddOutline" />
+                    <NIcon :component="AddOutline" aria-hidden="true" />
                   </template>
                   上传附件
                 </NButton>

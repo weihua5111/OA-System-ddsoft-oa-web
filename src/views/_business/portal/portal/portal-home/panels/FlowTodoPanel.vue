@@ -155,7 +155,7 @@ onMounted(() => {
               <span class="flow-card-title">待办工作</span>
               <NTooltip trigger="hover">
                 <template #trigger>
-                  <NIcon :component="InformationCircleOutline" class="info-icon" />
+                  <NIcon :component="InformationCircleOutline" class="info-icon" aria-hidden="true" />
                 </template>
                 待办中的工作
               </NTooltip>
@@ -169,7 +169,7 @@ onMounted(() => {
             <div class="flow-card-footer">
               <span class="trend" :class="{ positive: daiBanTrend }">
                 月增加
-                <NIcon :component="daiBanTrend ? CaretUpOutline : CaretDownOutline" />
+                <NIcon :component="daiBanTrend ? CaretUpOutline : CaretDownOutline" aria-hidden="true" />
                 {{ daiBan.monthAdd }}
               </span>
             </div>
@@ -188,7 +188,7 @@ onMounted(() => {
               <span class="flow-card-title">在办工作</span>
               <NTooltip trigger="hover">
                 <template #trigger>
-                  <NIcon :component="InformationCircleOutline" class="info-icon" />
+                  <NIcon :component="InformationCircleOutline" class="info-icon" aria-hidden="true" />
                 </template>
                 已办业务中的进行中的部分
               </NTooltip>
@@ -211,7 +211,7 @@ onMounted(() => {
             <div class="flow-card-footer">
               <span class="trend" :class="{ positive: yiBanTrend }">
                 办结率
-                <NIcon :component="yiBanTrend ? CaretUpOutline : CaretDownOutline" />
+                <NIcon :component="yiBanTrend ? CaretUpOutline : CaretDownOutline" aria-hidden="true" />
                 {{ yiBan.yiBanEfficiency }}%
               </span>
             </div>
@@ -229,7 +229,7 @@ onMounted(() => {
               <span class="flow-card-title">待阅工作</span>
               <NTooltip trigger="hover">
                 <template #trigger>
-                  <NIcon :component="InformationCircleOutline" class="info-icon" />
+                  <NIcon :component="InformationCircleOutline" class="info-icon" aria-hidden="true" />
                 </template>
                 待我阅读的数据
               </NTooltip>
@@ -243,7 +243,7 @@ onMounted(() => {
             <div class="flow-card-footer">
               <span class="trend" :class="{ positive: daiYueTrend }">
                 月增加
-                <NIcon :component="daiYueTrend ? CaretUpOutline : CaretDownOutline" />
+                <NIcon :component="daiYueTrend ? CaretUpOutline : CaretDownOutline" aria-hidden="true" />
                 {{ daiYue.monthAdd }}
               </span>
             </div>

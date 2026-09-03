@@ -383,7 +383,7 @@ function handleResetSearch() {
             <template #after>
               <NButton v-if="hasAuth('system:user:import')" size="small" ghost @click="handleImport">
                 <template #icon>
-                  <n-icon><i class="i-material-symbols-upload-rounded" /></n-icon>
+                  <n-icon aria-hidden="true"><i class="i-material-symbols-upload-rounded" /></n-icon>
                 </template>
                 {{ $t('common.import') }}
               </NButton>

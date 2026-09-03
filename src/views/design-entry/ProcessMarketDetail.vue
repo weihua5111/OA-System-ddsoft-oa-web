@@ -173,7 +173,7 @@ onMounted(async () => {
             <div class="process-icon">
               <img v-if="processData.cover" :src="imgUrl + processData.cover" alt="流程封面" class="icon-img" />
               <div v-else class="icon-placeholder">
-                <n-icon><i class="i-material-symbols:account-tree-outline" /></n-icon>
+                <n-icon aria-hidden="true"><i class="i-material-symbols:account-tree-outline" /></n-icon>
               </div>
             </div>
             <div class="process-info">
@@ -192,7 +192,7 @@ onMounted(async () => {
             <div class="process-actions">
               <NButton type="primary" size="large" :loading="installLoading" @click="handleInstall">
                 <template #icon>
-                  <n-icon><i class="i-material-symbols:download" /></n-icon>
+                  <n-icon aria-hidden="true"><i class="i-material-symbols:download" /></n-icon>
                 </template>
                 安装
               </NButton>
@@ -201,7 +201,7 @@ onMounted(async () => {
               </NButton>
               <NButton size="large" @click="openCustomerService">
                 <template #icon>
-                  <n-icon><i class="i-material-symbols:chat-outline" /></n-icon>
+                  <n-icon aria-hidden="true"><i class="i-material-symbols:chat-outline" /></n-icon>
                 </template>
                 在线客服
               </NButton>

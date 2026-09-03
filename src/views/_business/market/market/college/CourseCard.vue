@@ -3,7 +3,7 @@
     <div class="card-cover">
       <img :src="course.coverImage || '/placeholder.png'" :alt="course.courseName" />
       <div class="cover-overlay">
-        <n-icon size="32" color="#fff"><play-circle-icon /></n-icon>
+        <n-icon size="32" color="#fff" aria-hidden="true"><play-circle-icon /></n-icon>
       </div>
       <div class="cover-tags">
         <n-tag v-if="course.isFree" class="free-tag" type="success" size="small">
@@ -27,7 +27,7 @@
           <span>{{ course.teacherName || '未知讲师' }}</span>
         </div>
         <div class="duration">
-          <n-icon size="14"><time-icon /></n-icon>
+          <n-icon size="14" aria-hidden="true"><time-icon /></n-icon>
           <span>{{ course.duration || 0 }}分钟</span>
         </div>
       </div>
@@ -35,11 +35,11 @@
       <div class="course-stats">
         <div class="stat-left">
           <span class="stat-item">
-            <n-icon size="14"><people-icon /></n-icon>
+            <n-icon size="14" aria-hidden="true"><people-icon /></n-icon>
             {{ course.studentCount || 0 }}
           </span>
           <span class="stat-item">
-            <n-icon size="14"><star-icon /></n-icon>
+            <n-icon size="14" aria-hidden="true"><star-icon /></n-icon>
             {{ formatRating(course.rating) }}
           </span>
         </div>
@@ -77,7 +77,7 @@
         </n-button>
         <n-button size="small" @click.stop="handleFavorite">
           <template #icon>
-            <n-icon>
+            <n-icon aria-hidden="true">
               <heart-icon v-if="isFavorite" color="#f5222d" />
               <heart-outline-icon v-else />
             </n-icon>

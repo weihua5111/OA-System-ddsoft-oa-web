@@ -356,7 +356,7 @@ onMounted(() => {
               <NSpace>
                 <NButton quaternary @click="handleBack">
                   <template #icon>
-                    <NIcon><icon-material-symbols-arrow-back /></NIcon>
+                    <NIcon aria-hidden="true"><icon-material-symbols-arrow-back /></NIcon>
                   </template>
                   返回
                 </NButton>
@@ -368,7 +368,7 @@ onMounted(() => {
                   @click="handleToggleFavorite"
                 >
                   <template #icon>
-                    <NIcon>
+                    <NIcon aria-hidden="true">
                       <icon-material-symbols-favorite v-if="isFavorite" />
                       <icon-material-symbols-favorite-outline v-else />
                     </NIcon>
@@ -377,7 +377,7 @@ onMounted(() => {
                 </NButton>
                 <NButton @click="handleShare">
                   <template #icon>
-                    <NIcon><icon-material-symbols-share /></NIcon>
+                    <NIcon aria-hidden="true"><icon-material-symbols-share /></NIcon>
                   </template>
                   分享
                 </NButton>

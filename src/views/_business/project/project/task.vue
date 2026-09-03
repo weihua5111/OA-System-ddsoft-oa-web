@@ -140,18 +140,18 @@ onMounted(() => {
       <div class="toolbar-center">
         <NButton quaternary circle @click="prevMonth">
           <template #icon>
-            <NIcon :component="ChevronBackOutline" />
+            <NIcon :component="ChevronBackOutline" aria-hidden="true" />
           </template>
         </NButton>
         <span class="current-date">{{ currentDate.toLocaleDateString() }}</span>
         <NButton quaternary circle @click="nextMonth">
           <template #icon>
-            <NIcon :component="ChevronForwardOutline" />
+            <NIcon :component="ChevronForwardOutline" aria-hidden="true" />
           </template>
         </NButton>
         <NButton @click="goToToday">
           <template #icon>
-            <NIcon :component="TodayOutline" />
+            <NIcon :component="TodayOutline" aria-hidden="true" />
           </template>
           今天
         </NButton>
@@ -167,7 +167,7 @@ onMounted(() => {
         />
         <NButton @click="handleRefresh">
           <template #icon>
-            <NIcon :component="RefreshOutline" />
+            <NIcon :component="RefreshOutline" aria-hidden="true" />
           </template>
           刷新
         </NButton>

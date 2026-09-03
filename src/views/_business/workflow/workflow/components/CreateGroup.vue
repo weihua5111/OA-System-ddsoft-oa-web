@@ -307,7 +307,7 @@ defineExpose({
         <NFormItem label="选择人员">
           <NButton type="primary" @click="showUserSelector">
             <template #icon>
-              <NIcon><AddOutline /></NIcon>
+              <NIcon aria-hidden="true"><AddOutline /></NIcon>
             </template>
             选择人员
           </NButton>
@@ -334,7 +334,7 @@ defineExpose({
               :src="photoUrl + member.photo"
               @error="handleAvatarError"
             >
-              <NIcon><PersonOutline /></NIcon>
+              <NIcon aria-hidden="true"><PersonOutline /></NIcon>
             </NAvatar>
             <span
               class="member-name"
@@ -349,7 +349,7 @@ defineExpose({
               @click="removeMember(member.id)"
             >
               <template #icon>
-                <Icon icon="ion:-close-circle" />
+                <Icon icon="ion:-close-circle" aria-hidden="true" />
               </template>
             </NTag>
           </div>

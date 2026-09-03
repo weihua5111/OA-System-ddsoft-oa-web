@@ -53,7 +53,7 @@ function getAvatarUrl(photo?: string): string {
     <NBadge v-if="isShowNotice" :value="0" :max="99" class="operate-item">
       <NButton quaternary circle @click="console.log('Notice clicked')">
         <template #icon>
-          <n-icon><i class="i-material-symbols:notifications-outline" /></n-icon>
+          <n-icon aria-hidden="true"><i class="i-material-symbols:notifications-outline" /></n-icon>
         </template>
       </NButton>
     </NBadge>
@@ -62,7 +62,7 @@ function getAvatarUrl(photo?: string): string {
     <NBadge v-if="isShowMessage" :value="0" :max="99" class="operate-item">
       <NButton quaternary circle @click="console.log('Message clicked')">
         <template #icon>
-          <n-icon><i class="i-material-symbols:chat-outline" /></n-icon>
+          <n-icon aria-hidden="true"><i class="i-material-symbols:chat-outline" /></n-icon>
         </template>
       </NButton>
     </NBadge>

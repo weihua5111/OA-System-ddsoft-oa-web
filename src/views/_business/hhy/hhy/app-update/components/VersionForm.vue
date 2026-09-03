@@ -50,7 +50,7 @@
           <n-button>点击上传</n-button>
         </n-upload>
         <div v-if="formData.downloadUrl" class="uploaded-file">
-          <n-icon :component="CloudDownloadOutline" />
+          <n-icon :component="CloudDownloadOutline" aria-hidden="true" />
           <span>{{ formData.fileName || '已上传文件' }}</span>
         </div>
       </n-form-item>

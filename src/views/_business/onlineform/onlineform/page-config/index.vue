@@ -3,7 +3,7 @@
     <template #header>
       <div class="page-header">
         <n-space align="center">
-          <n-icon size="24" color="#18a058">
+          <n-icon size="24" color="#18a058" aria-hidden="true">
             <grid />
           </n-icon>
           <span class="title">页面配置</span>

@@ -26,7 +26,7 @@
             <n-space>
               <n-button type="primary" @click="handleSearch">
                 <template #icon>
-                  <n-icon><SearchIcon /></n-icon>
+                  <n-icon aria-hidden="true"><SearchIcon /></n-icon>
                 </template>
                 搜索
               </n-button>

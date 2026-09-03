@@ -19,7 +19,7 @@
           </div>
           <div class="order-banner">
             <div class="left-circle" @click="handlePrev" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <n-icon><chevron-back-icon /></n-icon>
+              <n-icon aria-hidden="true"><chevron-back-icon /></n-icon>
             </div>
             <n-carousel
               :loop="true"
@@ -47,7 +47,7 @@
               </div>
             </n-carousel>
             <div class="right-circle" @click="handleNext" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <n-icon><chevron-forward-icon /></n-icon>
+              <n-icon aria-hidden="true"><chevron-forward-icon /></n-icon>
             </div>
           </div>
         </div>

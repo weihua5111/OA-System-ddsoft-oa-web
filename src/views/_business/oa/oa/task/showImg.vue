@@ -207,39 +207,39 @@ const formatPercent = (value: number) => {
             
             <div class="toolbar-center">
               <NButton quaternary circle size="small" :disabled="!hasPrev" @click="handlePrev">
-                <template #icon><NIcon><ChevronBackOutline /></NIcon></template>
+                <template #icon><NIcon aria-hidden="true"><ChevronBackOutline /></NIcon></template>
               </NButton>
               
               <NButton quaternary circle size="small" @click="handleZoomOut" :disabled="scale <= 0.25">
-                <template #icon><NIcon><ContractOutline /></NIcon></template>
+                <template #icon><NIcon aria-hidden="true"><ContractOutline /></NIcon></template>
               </NButton>
               
               <span class="scale-text">{{ formatPercent(scale) }}%</span>
               
               <NButton quaternary circle size="small" @click="handleZoomIn" :disabled="scale >= 5">
-                <template #icon><NIcon><ExpandOutline /></NIcon></template>
+                <template #icon><NIcon aria-hidden="true"><ExpandOutline /></NIcon></template>
               </NButton>
               
               <NButton quaternary circle size="small" @click="handleRotate('left')">
-                <template #icon><NIcon><RefreshOutline /></NIcon></template>
+                <template #icon><NIcon aria-hidden="true"><RefreshOutline /></NIcon></template>
               </NButton>
               
               <NButton quaternary circle size="small" @click="handleReset">
-                <template #icon><NIcon><ContractOutline /></NIcon></template>
+                <template #icon><NIcon aria-hidden="true"><ContractOutline /></NIcon></template>
                 重置
               </NButton>
               
               <NButton quaternary circle size="small" :disabled="!hasNext" @click="handleNext">
-                <template #icon><NIcon><ChevronForwardOutline /></NIcon></template>
+                <template #icon><NIcon aria-hidden="true"><ChevronForwardOutline /></NIcon></template>
               </NButton>
             </div>
             
             <div class="toolbar-right">
               <NButton quaternary circle size="small" @click="handleDownload">
-                <template #icon><NIcon><CloudDownloadOutline /></NIcon></template>
+                <template #icon><NIcon aria-hidden="true"><CloudDownloadOutline /></NIcon></template>
               </NButton>
               <NButton quaternary circle size="small" @click="handleClose">
-                <template #icon><NIcon><CloseOutline /></NIcon></template>
+                <template #icon><NIcon aria-hidden="true"><CloseOutline /></NIcon></template>
               </NButton>
             </div>
           </div>

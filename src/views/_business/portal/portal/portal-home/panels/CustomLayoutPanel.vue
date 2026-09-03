@@ -287,7 +287,7 @@ onMounted(() => {
     <template #actions>
       <NButton size="small" quaternary @click="editMode = !editMode">
         <template #icon>
-          <NIcon :component="SettingsOutline" />
+          <NIcon :component="SettingsOutline" aria-hidden="true" />
         </template>
         {{ editMode ? '完成编辑' : '编辑布局' }}
       </NButton>
@@ -304,7 +304,7 @@ onMounted(() => {
             @click="addCustomItem(comp.value)"
           >
             <template #icon>
-              <NIcon :component="AddOutline" />
+              <NIcon :component="AddOutline" aria-hidden="true" />
             </template>
             {{ comp.label }}
           </NButton>
@@ -336,12 +336,12 @@ onMounted(() => {
                 <NSpace v-if="editMode" size="small">
                   <NButton text size="tiny" @click="openConfig(item)">
                     <template #icon>
-                      <NIcon :component="SettingsOutline" />
+                      <NIcon :component="SettingsOutline" aria-hidden="true" />
                     </template>
                   </NButton>
                   <NButton text size="tiny" @click="removeItem(item.id)">
                     <template #icon>
-                      <NIcon :component="CloseOutline" />
+                      <NIcon :component="CloseOutline" aria-hidden="true" />
                     </template>
                   </NButton>
                 </NSpace>
@@ -391,7 +391,7 @@ onMounted(() => {
 
               <!-- 拖拽指示器 -->
               <div v-if="editMode" class="drag-handle">
-                <NIcon :component="MoveOutline" />
+                <NIcon :component="MoveOutline" aria-hidden="true" />
               </div>
             </div>
           </NGi>
@@ -401,7 +401,7 @@ onMounted(() => {
         <div v-if="customItems.length === 0" class="empty-state">
           <NButton type="primary" @click="editMode = true">
             <template #icon>
-              <NIcon :component="AddOutline" />
+              <NIcon :component="AddOutline" aria-hidden="true" />
             </template>
             添加组件
           </NButton>

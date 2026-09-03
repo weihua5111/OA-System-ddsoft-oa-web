@@ -16,13 +16,13 @@
             <n-space>
               <n-button type="primary" @click="handleSearch">
                 <template #icon>
-                  <n-icon><search /></n-icon>
+                  <n-icon aria-hidden="true"><search /></n-icon>
                 </template>
                 查询
               </n-button>
               <n-button @click="handleReset">
                 <template #icon>
-                  <n-icon><refresh /></n-icon>
+                  <n-icon aria-hidden="true"><refresh /></n-icon>
                 </template>
                 重置
               </n-button>
@@ -38,7 +38,7 @@
           <n-text strong>组件模板列表</n-text>
           <n-button type="primary" size="small" @click="handleAdd">
             <template #icon>
-              <n-icon><add /></n-icon>
+              <n-icon aria-hidden="true"><add /></n-icon>
             </template>
             新建模板
           </n-button>

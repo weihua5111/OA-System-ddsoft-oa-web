@@ -25,7 +25,7 @@
       <n-card v-show="currentStep === 0" class="form-card" :bordered="false">
         <template #header>
           <div class="card-header">
-            <n-icon size="24" color="#667eea"><NIcon><DocumentTextOutline /></NIcon></n-icon>
+            <n-icon size="24" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><DocumentTextOutline /></NIcon></n-icon>
             <span>填写招标信息</span>
           </div>
         </template>
@@ -187,7 +187,7 @@
             >
               <n-button>
                 <template #icon>
-                  <n-icon><NIcon><CloudUploadOutline /></NIcon></n-icon>
+                  <n-icon aria-hidden="true"><NIcon aria-hidden="true"><CloudUploadOutline /></NIcon></n-icon>
                 </template>
                 点击上传附件
               </n-button>
@@ -204,7 +204,7 @@
           <n-button type="primary" size="large" @click="handleNext">
             下一步，预览确认
             <template #icon>
-              <n-icon><NIcon><ChevronForwardOutline /></NIcon></n-icon>
+              <n-icon aria-hidden="true"><NIcon aria-hidden="true"><ChevronForwardOutline /></NIcon></n-icon>
             </template>
           </n-button>
         </div>
@@ -214,7 +214,7 @@
       <n-card v-show="currentStep === 1" class="preview-card" :bordered="false">
         <template #header>
           <div class="card-header">
-            <n-icon size="24" color="#667eea"><NIcon><EyeOutline /></NIcon></n-icon>
+            <n-icon size="24" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></n-icon>
             <span>预览确认</span>
           </div>
         </template>
@@ -303,7 +303,7 @@
                 :key="file.id"
                 class="preview-attachment"
               >
-                <n-icon size="20" color="#667eea"><NIcon><DocumentOutline /></NIcon></n-icon>
+                <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><DocumentOutline /></NIcon></n-icon>
                 <span>{{ file.name }}</span>
                 <span class="attachment-size">{{ formatFileSize(file.size) }}</span>
               </div>
@@ -315,7 +315,7 @@
         <div class="form-actions">
           <n-button size="large" @click="handleBack">
             <template #icon>
-              <n-icon><NIcon><ChevronBackOutline /></NIcon></n-icon>
+              <n-icon aria-hidden="true"><NIcon aria-hidden="true"><ChevronBackOutline /></NIcon></n-icon>
             </template>
             返回修改
           </n-button>
@@ -328,7 +328,7 @@
       <!-- 步骤3：发布成功 -->
       <n-card v-show="currentStep === 2" class="success-card" :bordered="false">
         <div class="success-content">
-          <n-icon size="80" color="#18a058"><NIcon><CheckmarkCircleOutline /></NIcon></n-icon>
+          <n-icon size="80" color="#18a058" aria-hidden="true"><NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon></n-icon>
           <h2>发布成功</h2>
           <p>您的招标信息已成功发布！</p>
           <div class="success-info">

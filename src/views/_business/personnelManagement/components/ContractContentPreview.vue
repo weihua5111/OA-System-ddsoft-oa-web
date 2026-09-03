@@ -237,7 +237,7 @@ import { h } from 'vue';
           <div class="batch-actions">
             <NButton size="small" @click="handleBatchDownload">
               <template #icon>
-                <NIcon><DownloadOutline /></NIcon>
+                <NIcon aria-hidden="true"><DownloadOutline /></NIcon>
               </template>
               批量下载
             </NButton>

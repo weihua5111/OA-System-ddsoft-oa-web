@@ -6,7 +6,7 @@
         {{ statusText }}
       </n-tag>
       <n-button text @click.stop="handleFavorite" class="favorite-btn">
-        <n-icon size="20" :color="isFavorited ? '#667eea' : '#ccc'">
+        <n-icon size="20" :color="isFavorited ? '#667eea' : '#ccc'" aria-hidden="true">
           <component :is="isFavorited ? 'Heart' : 'HeartOutline'" />
         </n-icon>
       </n-button>
@@ -17,19 +17,19 @@
 
     <div class="card-info">
       <div class="info-row">
-        <n-icon size="14" color="#999"><NIcon><LocationOutline /></NIcon></n-icon>
+        <n-icon size="14" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><LocationOutline /></NIcon></n-icon>
         <span>{{ tender.region || '全国' }}</span>
       </div>
       <div class="info-row">
-        <n-icon size="14" color="#999"><NIcon><BusinessOutline /></NIcon></n-icon>
+        <n-icon size="14" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><BusinessOutline /></NIcon></n-icon>
         <span>{{ tender.industry || '-' }}</span>
       </div>
       <div class="info-row budget">
-        <n-icon size="14" color="#18a058"><NIcon><CashOutline /></NIcon></n-icon>
+        <n-icon size="14" color="#18a058" aria-hidden="true"><NIcon aria-hidden="true"><CashOutline /></NIcon></n-icon>
         <span>{{ budgetText }}</span>
       </div>
       <div class="info-row deadline">
-        <n-icon size="14" color="#d03050"><NIcon><CalendarOutline /></NIcon></n-icon>
+        <n-icon size="14" color="#d03050" aria-hidden="true"><NIcon aria-hidden="true"><CalendarOutline /></NIcon></n-icon>
         <span>截止: {{ tender.deadline || '长期' }}</span>
       </div>
     </div>

@@ -159,7 +159,7 @@ function formatSex(value: string | undefined): string {
           @click="handleEdit"
         >
           <template #icon>
-            <NIcon><CreateOutline /></NIcon>
+            <NIcon aria-hidden="true"><CreateOutline /></NIcon>
           </template>
           编辑
         </NButton>
@@ -170,7 +170,7 @@ function formatSex(value: string | undefined): string {
           @click="handleSave"
         >
           <template #icon>
-            <NIcon><CheckmarkOutline /></NIcon>
+            <NIcon aria-hidden="true"><CheckmarkOutline /></NIcon>
           </template>
           保存
         </NButton>

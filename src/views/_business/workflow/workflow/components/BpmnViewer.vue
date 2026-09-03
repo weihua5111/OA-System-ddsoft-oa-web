@@ -158,19 +158,19 @@ defineExpose({ zoomToFit, downloadBpmn, downloadSvg, getModeler: () => bpmnModel
       <NSpace v-if="showToolbar">
         <NButton size="small" @click="zoomToFit">
           <template #icon>
-            <Icon icon="ion:-fullscreen-outline" />
+            <Icon icon="ion:-fullscreen-outline" aria-hidden="true" />
           </template>
           {{ $t('workflow.bpmn.fitView') }}
         </NButton>
         <NButton size="small" @click="downloadBpmn">
           <template #icon>
-            <NIcon><DownloadOutline /></NIcon>
+            <NIcon aria-hidden="true"><DownloadOutline /></NIcon>
           </template>
           {{ $t('workflow.bpmn.downloadBpmn') }}
         </NButton>
         <NButton size="small" @click="downloadSvg">
           <template #icon>
-            <NIcon><ImageOutline /></NIcon>
+            <NIcon aria-hidden="true"><ImageOutline /></NIcon>
           </template>
           {{ $t('workflow.bpmn.downloadSvg') }}
         </NButton>

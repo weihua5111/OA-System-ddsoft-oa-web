@@ -198,7 +198,7 @@ onMounted(() => {
       </div>
       <n-button type="primary" @click="goToEditor()">
         <template #icon>
-          <NIcon><i class="i-icon-park-outline-edit-one" /></NIcon>
+          <NIcon aria-hidden="true"><i class="i-icon-park-outline-edit-one" /></NIcon>
         </template>
         创建作品
       </n-button>
@@ -215,7 +215,7 @@ onMounted(() => {
           @keyup.enter="handleSearch"
         >
           <template #prefix>
-            <NIcon><i class="i-icon-park-outline-search" /></NIcon>
+            <NIcon aria-hidden="true"><i class="i-icon-park-outline-search" /></NIcon>
           </template>
         </n-input>
         <n-button @click="handleSearch">搜索</n-button>
@@ -248,7 +248,7 @@ onMounted(() => {
       <n-spin :show="loading && workList.length === 0">
         <!-- 空状态 -->
         <div v-if="workList.length === 0 && !loading" class="empty">
-          <NIcon class="empty-icon"><i class="i-icon-park-outline-edit-one" /></NIcon>
+          <NIcon class="empty-icon" aria-hidden="true"><i class="i-icon-park-outline-edit-one" /></NIcon>
           <p>暂无作品，快来创作第一部作品吧</p>
           <n-button type="primary" @click="goToEditor()">创建作品</n-button>
         </div>
@@ -264,7 +264,7 @@ onMounted(() => {
             <!-- 封面 -->
             <div class="work-cover" :style="getCoverStyle(work.coverImage)">
               <div v-if="!work.coverImage" class="cover-placeholder">
-                <NIcon><i class="i-icon-park-outline-book-one" /></NIcon>
+                <NIcon aria-hidden="true"><i class="i-icon-park-outline-book-one" /></NIcon>
               </div>
               <div v-if="work.isRecommend === '1'" class="cover-badge">
                 <n-tag type="warning" size="small">推荐</n-tag>
@@ -286,7 +286,7 @@ onMounted(() => {
                     round
                   />
                   <n-avatar v-else :size="20" round>
-                    <NIcon><i class="i-icon-park-outline-user" /></NIcon>
+                    <NIcon aria-hidden="true"><i class="i-icon-park-outline-user" /></NIcon>
                   </n-avatar>
                   <span class="author-name">{{ work.userName || '匿名' }}</span>
                 </div>
@@ -310,18 +310,18 @@ onMounted(() => {
               <!-- 统计 -->
               <div class="work-stats">
                 <span class="stat">
-                  <NIcon><i class="i-icon-park-outline-eye" /></NIcon>
+                  <NIcon aria-hidden="true"><i class="i-icon-park-outline-eye" /></NIcon>
                   {{ work.viewCount || 0 }}
                 </span>
                 <span class="stat">
-                  <NIcon><i class="i-icon-park-outline-book-open" /></NIcon>
+                  <NIcon aria-hidden="true"><i class="i-icon-park-outline-book-open" /></NIcon>
                   {{ work.chapterCount || 0 }}章
                 </span>
                 <span class="stat rating-stat">
                   <RatingDisplay :score="work.scoreAvg" size="small" :show-count="false" />
                 </span>
                 <span class="stat">
-                  <NIcon><i class="i-icon-park-outline-bookmark" /></NIcon>
+                  <NIcon aria-hidden="true"><i class="i-icon-park-outline-bookmark" /></NIcon>
                   {{ work.collectCount || 0 }}
                 </span>
               </div>
@@ -336,7 +336,7 @@ onMounted(() => {
                 type="primary"
                 @click="goToEditor(work.id)"
               >
-                <NIcon><i class="i-icon-park-outline-edit-one" /></NIcon> 编辑
+                <NIcon aria-hidden="true"><i class="i-icon-park-outline-edit-one" /></NIcon> 编辑
               </n-button>
               <n-button
                 v-if="activeTab === 'my'"
@@ -345,7 +345,7 @@ onMounted(() => {
                 type="error"
                 @click="handleDelete(work, $event)"
               >
-                <NIcon><i class="i-icon-park-outline-delete" /></NIcon> 删除
+                <NIcon aria-hidden="true"><i class="i-icon-park-outline-delete" /></NIcon> 删除
               </n-button>
               <n-button
                 v-if="activeTab === 'public'"
@@ -354,7 +354,7 @@ onMounted(() => {
                 :type="work.favorited ? 'warning' : 'default'"
                 @click="handleFavorite(work, $event)"
               >
-                <NIcon><i :class="work.favorited ? 'i-icon-park-outline-like-fill' : 'i-icon-park-outline-like'" /></NIcon>
+                <NIcon aria-hidden="true"><i :class="work.favorited ? 'i-icon-park-outline-like-fill' : 'i-icon-park-outline-like'" /></NIcon>
                 {{ work.collectCount || 0 }}
               </n-button>
             </div>

@@ -80,7 +80,7 @@
                 <n-icon
                   size="12"
                   :color="i <= user.rating ? '#ffd700' : '#e0e0e0'"
-                >
+                 aria-hidden="true">
                   <Star v-if="i <= user.rating" />
                   <StarOutline v-else />
                 </n-icon>

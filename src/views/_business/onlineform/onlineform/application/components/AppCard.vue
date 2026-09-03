@@ -4,7 +4,7 @@
       <div class="card-header">
         <div class="app-icon">
           <img v-if="app.icon" :src="app.icon" :alt="app.appName" />
-          <n-icon v-else size="32"><apps /></n-icon>
+          <n-icon v-else size="32" aria-hidden="true"><apps /></n-icon>
         </div>
         <n-badge v-if="badgeCount && badgeCount > 0" :value="badgeCount" :max="99" class="badge" />
       </div>

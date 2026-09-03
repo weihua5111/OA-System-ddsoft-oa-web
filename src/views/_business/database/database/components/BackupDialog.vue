@@ -236,7 +236,7 @@ watch(() => props.visible, (v) => {
           </NSpace>
           <NSpace>
             <NButton type="primary" :loading="creating" :disabled="!databaseName" @click="handleCreateBackup">
-              <template #icon><n-icon><i class="i-material-symbols-backup" /></n-icon></template>
+              <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-backup" /></n-icon></template>
               立即备份
             </NButton>
             <NTag :bordered="false" type="warning">提示：备份文件存储于服务器，备份完成后可下载</NTag>
@@ -258,7 +258,7 @@ watch(() => props.visible, (v) => {
             </NSpace>
           <NSpace>
             <NButton type="primary" :loading="dumping" :disabled="!databaseName" @click="handleDump">
-              <template #icon><n-icon><i class="i-material-symbols-download" /></n-icon></template>
+              <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-download" /></n-icon></template>
               下载 .sql 文件
             </NButton>
           </NSpace>
@@ -270,7 +270,7 @@ watch(() => props.visible, (v) => {
         <NSpace vertical>
           <NSpace>
             <NButton size="small" @click="loadBackups">
-              <template #icon><n-icon><i class="i-material-symbols-refresh" /></n-icon></template>
+              <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-refresh" /></n-icon></template>
               刷新
             </NButton>
           </NSpace>

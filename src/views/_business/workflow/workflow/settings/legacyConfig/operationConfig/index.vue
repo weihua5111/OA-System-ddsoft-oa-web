@@ -194,10 +194,10 @@ function userSelectorFun(data: any[]) {
                 @click="changeStepAppendFunFlowModel('assignButton', index)"
               >
                 <template #prefix>
-                  <n-icon :component="PlayCircleOutline" />
+                  <n-icon :component="PlayCircleOutline" aria-hidden="true" />
                 </template>
                 <template #suffix>
-                  <n-icon :component="AddOutline" @click.stop="changeStepAppendFunFlowModel('assignButton', index)" />
+                  <n-icon :component="AddOutline" @click.stop="changeStepAppendFunFlowModel('assignButton', index)" aria-hidden="true" />
                 </template>
               </n-input>
               <n-select
@@ -222,10 +222,10 @@ function userSelectorFun(data: any[]) {
               </template>
             </template>
             <n-input v-model:value="item.tips" placeholder="提示文案" style="width: 300px; margin-left: 5px" />
-            <n-icon :component="AddOutline" style="margin-left: 5px" @click="copyAssignButton" />
+            <n-icon :component="AddOutline" style="margin-left: 5px" @click="copyAssignButton" aria-hidden="true" />
             <n-icon
               :component="RemoveOutline"
-              v-if="operationSet.assignButton.length > 1"
+              v-if="operationSet.assignButton.length  aria-hidden="true"> 1"
               style="margin-left: 5px; color: red"
               @click="deleteAssignButton(index)"
             />

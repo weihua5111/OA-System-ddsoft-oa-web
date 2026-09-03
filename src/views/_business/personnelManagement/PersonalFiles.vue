@@ -1194,7 +1194,7 @@ onMounted(() => {
                 {{ userInfo.name?.charAt(0) || '用' }}
               </NAvatar>
               <div class="avatar-overlay">
-                <NIcon><CameraOutline /></NIcon>
+                <NIcon aria-hidden="true"><CameraOutline /></NIcon>
                 <span>更换头像</span>
               </div>
             </div>
@@ -1206,49 +1206,49 @@ onMounted(() => {
               <div class="name-row">
                 <span class="name">{{ userInfo.name }}</span>
                 <NTag v-if="userInfo.verified" color="success" size="small">
-                  <template #icon><NIcon><ShieldCheckmarkOutline /></NIcon></template>
+                  <template #icon><NIcon aria-hidden="true"><ShieldCheckmarkOutline /></NIcon></template>
                   已实名认证
                 </NTag>
               </div>
               <div class="qrcode-btn" @click="handleViewQrCode" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                <Icon icon="ion:-qr-code-outline" />
+                <Icon icon="ion:-qr-code-outline" aria-hidden="true" />
               </div>
             </div>
 
             <div class="meta-row">
               <span class="meta-item">
-                <NIcon><BusinessOutline /></NIcon>
+                <NIcon aria-hidden="true"><BusinessOutline /></NIcon>
                 {{ companyName }}
               </span>
               <span class="meta-item">
-                <NIcon><CalendarOutline /></NIcon>
+                <NIcon aria-hidden="true"><CalendarOutline /></NIcon>
                 入职时间：{{ infoForm.entryDate || '未知' }}
               </span>
               <span class="meta-item" v-if="infoSelectData.degree">
-                <NIcon><SchoolOutline /></NIcon>
+                <NIcon aria-hidden="true"><SchoolOutline /></NIcon>
                 {{ infoSelectData.degree }}
               </span>
               <span class="meta-item">
-                <NIcon><TimeOutline /></NIcon>
+                <NIcon aria-hidden="true"><TimeOutline /></NIcon>
                 {{ secretary }}司龄
               </span>
             </div>
 
             <div class="contact-row">
               <span class="contact-item">
-                <NIcon><PersonOutline /></NIcon>
+                <NIcon aria-hidden="true"><PersonOutline /></NIcon>
                 账号：{{ userInfo.loginName || userInfo.no }}
               </span>
               <span class="contact-item">
-                <Icon icon="ion:-id-card-outline" />
+                <Icon icon="ion:-id-card-outline" aria-hidden="true" />
                 {{ userInfo.no || '-' }}
               </span>
               <span class="contact-item">
-                <Icon icon="ion:-phone-portrait-outline" />
+                <Icon icon="ion:-phone-portrait-outline" aria-hidden="true" />
                 {{ infoForm.mobile || '-' }}
               </span>
               <span class="contact-item">
-                <NIcon><MailOutline /></NIcon>
+                <NIcon aria-hidden="true"><MailOutline /></NIcon>
                 {{ infoForm.email || '-' }}
               </span>
             </div>
@@ -1262,7 +1262,7 @@ onMounted(() => {
             size="small"
             @click="handleResetPassword"
           >
-            <template #icon><NIcon><KeyOutline /></NIcon></template>
+            <template #icon><NIcon aria-hidden="true"><KeyOutline /></NIcon></template>
             重置密码
           </NButton>
           <NButton
@@ -1271,7 +1271,7 @@ onMounted(() => {
             size="small"
             @click="handlePersonalSettings"
           >
-            <template #icon><NIcon><SettingsOutline /></NIcon></template>
+            <template #icon><NIcon aria-hidden="true"><SettingsOutline /></NIcon></template>
             个人设置
           </NButton>
           <NButton
@@ -1279,7 +1279,7 @@ onMounted(() => {
             @click="handleLogout"
             type="warning"
           >
-            <template #icon><NIcon><LogOutOutline /></NIcon></template>
+            <template #icon><NIcon aria-hidden="true"><LogOutOutline /></NIcon></template>
             退出登录
           </NButton>
         </div>
@@ -1287,15 +1287,15 @@ onMounted(() => {
         <!-- 功能按钮 -->
         <div class="function-toolbar">
           <NButton size="small" @click="handleHomePage">
-            <template #icon><NIcon><HomeOutline /></NIcon></template>
+            <template #icon><NIcon aria-hidden="true"><HomeOutline /></NIcon></template>
             主页
           </NButton>
           <NButton size="small" @click="handleSocialHome">
-            <template #icon><NIcon><GlobeOutline /></NIcon></template>
+            <template #icon><NIcon aria-hidden="true"><GlobeOutline /></NIcon></template>
             社区主页
           </NButton>
           <NButton size="small" type="info" @click="handleIM">
-            <template #icon><NIcon><ChatbubblesOutline /></NIcon></template>
+            <template #icon><NIcon aria-hidden="true"><ChatbubblesOutline /></NIcon></template>
             聊天
           </NButton>
         </div>
@@ -1316,7 +1316,7 @@ onMounted(() => {
                     type="primary"
                     @click="infoFlag = false"
                   >
-                    <template #icon><NIcon><CreateOutline /></NIcon></template>
+                    <template #icon><NIcon aria-hidden="true"><CreateOutline /></NIcon></template>
                     编辑
                   </NButton>
                   <NButton
@@ -1325,7 +1325,7 @@ onMounted(() => {
                     type="success"
                     @click="handleSaveInfo"
                   >
-                    <template #icon><NIcon><CheckmarkOutline /></NIcon></template>
+                    <template #icon><NIcon aria-hidden="true"><CheckmarkOutline /></NIcon></template>
                     保存
                   </NButton>
                 </div>
@@ -1501,7 +1501,7 @@ onMounted(() => {
                     type="primary"
                     @click="handleAddEdu"
                   >
-                    <template #icon><NIcon><AddOutline /></NIcon></template>
+                    <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
                     新建
                   </NButton>
                   <NButton
@@ -1510,7 +1510,7 @@ onMounted(() => {
                     type="primary"
                     @click="eduFlag = false"
                   >
-                    <template #icon><NIcon><CreateOutline /></NIcon></template>
+                    <template #icon><NIcon aria-hidden="true"><CreateOutline /></NIcon></template>
                     编辑
                   </NButton>
                   <NButton
@@ -1519,7 +1519,7 @@ onMounted(() => {
                     type="success"
                     @click="handleSaveEdu"
                   >
-                    <template #icon><NIcon><CheckmarkOutline /></NIcon></template>
+                    <template #icon><NIcon aria-hidden="true"><CheckmarkOutline /></NIcon></template>
                     保存
                   </NButton>
                 </div>
@@ -1599,7 +1599,7 @@ onMounted(() => {
                           @finish="(options: any) => handleCertUpload(options, index)"
                         >
                           <NButton size="small">
-                            <template #icon><NIcon><CloudUploadOutline /></NIcon></template>
+                            <template #icon><NIcon aria-hidden="true"><CloudUploadOutline /></NIcon></template>
                             {{ item.dataFileList?.length ? '查看' : '上传' }}
                           </NButton>
                         </NUpload>
@@ -1656,7 +1656,7 @@ onMounted(() => {
                     type="primary"
                     @click="handleAddWork"
                   >
-                    <template #icon><NIcon><AddOutline /></NIcon></template>
+                    <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
                     新建
                   </NButton>
                   <NButton
@@ -1665,7 +1665,7 @@ onMounted(() => {
                     type="primary"
                     @click="workFlag = false"
                   >
-                    <template #icon><NIcon><CreateOutline /></NIcon></template>
+                    <template #icon><NIcon aria-hidden="true"><CreateOutline /></NIcon></template>
                     编辑
                   </NButton>
                   <NButton
@@ -1674,7 +1674,7 @@ onMounted(() => {
                     type="success"
                     @click="handleSaveWork"
                   >
-                    <template #icon><NIcon><CheckmarkOutline /></NIcon></template>
+                    <template #icon><NIcon aria-hidden="true"><CheckmarkOutline /></NIcon></template>
                     保存
                   </NButton>
                 </div>
@@ -1767,7 +1767,7 @@ onMounted(() => {
                     type="primary"
                     @click="handleAddContacts"
                   >
-                    <template #icon><NIcon><AddOutline /></NIcon></template>
+                    <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
                     新建
                   </NButton>
                   <NButton
@@ -1776,7 +1776,7 @@ onMounted(() => {
                     type="primary"
                     @click="contactsFlag = false"
                   >
-                    <template #icon><NIcon><CreateOutline /></NIcon></template>
+                    <template #icon><NIcon aria-hidden="true"><CreateOutline /></NIcon></template>
                     编辑
                   </NButton>
                   <NButton
@@ -1785,7 +1785,7 @@ onMounted(() => {
                     type="success"
                     @click="handleSaveContacts"
                   >
-                    <template #icon><NIcon><CheckmarkOutline /></NIcon></template>
+                    <template #icon><NIcon aria-hidden="true"><CheckmarkOutline /></NIcon></template>
                     保存
                   </NButton>
                 </div>
@@ -1872,7 +1872,7 @@ onMounted(() => {
                     type="primary"
                     @click="handleAddOther"
                   >
-                    <template #icon><NIcon><AddOutline /></NIcon></template>
+                    <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
                     新建
                   </NButton>
                   <NButton
@@ -1881,7 +1881,7 @@ onMounted(() => {
                     type="primary"
                     @click="otherFlag = false"
                   >
-                    <template #icon><NIcon><CreateOutline /></NIcon></template>
+                    <template #icon><NIcon aria-hidden="true"><CreateOutline /></NIcon></template>
                     编辑
                   </NButton>
                   <NButton
@@ -1890,7 +1890,7 @@ onMounted(() => {
                     type="success"
                     @click="handleSaveOther"
                   >
-                    <template #icon><NIcon><CheckmarkOutline /></NIcon></template>
+                    <template #icon><NIcon aria-hidden="true"><CheckmarkOutline /></NIcon></template>
                     保存
                   </NButton>
                 </div>
@@ -1992,7 +1992,7 @@ onMounted(() => {
           list-type="picture-card"
         >
           <div class="upload-trigger">
-            <NIcon><CloudUploadOutline /></NIcon>
+            <NIcon aria-hidden="true"><CloudUploadOutline /></NIcon>
             <span>点击上传</span>
           </div>
         </NUpload>

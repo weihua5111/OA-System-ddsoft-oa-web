@@ -1107,7 +1107,7 @@ defineExpose({
             <template #trigger>
               <NButton quaternary @click="save" :disabled="readonly">
                 <template #icon>
-                  <Icon icon="material-symbols:save" />
+                  <Icon icon="material-symbols:save" aria-hidden="true" />
                 </template>
               </NButton>
             </template>
@@ -1118,7 +1118,7 @@ defineExpose({
             <template #trigger>
               <NButton quaternary @click="triggerFileInput">
                 <template #icon>
-                  <Icon icon="material-symbols:upload" />
+                  <Icon icon="material-symbols:upload" aria-hidden="true" />
                 </template>
               </NButton>
             </template>
@@ -1129,7 +1129,7 @@ defineExpose({
             <template #trigger>
               <NButton quaternary @click="downloadXml">
                 <template #icon>
-                  <Icon icon="material-symbols:download" />
+                  <Icon icon="material-symbols:download" aria-hidden="true" />
                 </template>
               </NButton>
             </template>
@@ -1140,7 +1140,7 @@ defineExpose({
             <template #trigger>
               <NButton quaternary @click="exportFlowableJson">
                 <template #icon>
-                  <Icon icon="material-symbols:file-download-outline" />
+                  <Icon icon="material-symbols:file-download-outline" aria-hidden="true" />
                 </template>
               </NButton>
             </template>
@@ -1160,7 +1160,7 @@ defineExpose({
               :disabled="!element"
             >
               <template #icon>
-                <Icon icon="material-symbols:tune" />
+                <Icon icon="material-symbols:tune" aria-hidden="true" />
               </template>
               Flowable属性
             </NButton>
@@ -1176,7 +1176,7 @@ defineExpose({
             <template #trigger>
               <NButton quaternary :disabled="readonly" @click="undo">
                 <template #icon>
-                  <Icon icon="material-symbols:undo" />
+                  <Icon icon="material-symbols:undo" aria-hidden="true" />
                 </template>
               </NButton>
             </template>
@@ -1187,7 +1187,7 @@ defineExpose({
             <template #trigger>
               <NButton quaternary :disabled="readonly" @click="redo">
                 <template #icon>
-                  <Icon icon="material-symbols:redo" />
+                  <Icon icon="material-symbols:redo" aria-hidden="true" />
                 </template>
               </NButton>
             </template>
@@ -1203,7 +1203,7 @@ defineExpose({
             <template #trigger>
               <NButton quaternary @click="addStartEvent">
                 <template #icon>
-                  <Icon icon="material-symbols:play-arrow" />
+                  <Icon icon="material-symbols:play-arrow" aria-hidden="true" />
                 </template>
               </NButton>
             </template>
@@ -1214,7 +1214,7 @@ defineExpose({
             <template #trigger>
               <NButton quaternary @click="addEndEvent">
                 <template #icon>
-                  <Icon icon="material-symbols:stop-circle-outline" />
+                  <Icon icon="material-symbols:stop-circle-outline" aria-hidden="true" />
                 </template>
               </NButton>
             </template>
@@ -1225,7 +1225,7 @@ defineExpose({
             <template #trigger>
               <NButton quaternary @click="addUserTask">
                 <template #icon>
-                  <Icon icon="material-symbols:person-outline" />
+                  <Icon icon="material-symbols:person-outline" aria-hidden="true" />
                 </template>
               </NButton>
             </template>
@@ -1236,7 +1236,7 @@ defineExpose({
             <template #trigger>
               <NButton quaternary @click="addParallelUserTask">
                 <template #icon>
-                  <Icon icon="material-symbols:group-add" />
+                  <Icon icon="material-symbols:group-add" aria-hidden="true" />
                 </template>
               </NButton>
             </template>
@@ -1247,7 +1247,7 @@ defineExpose({
             <template #trigger>
               <NButton quaternary @click="addScriptTask">
                 <template #icon>
-                  <Icon icon="material-symbols:code" />
+                  <Icon icon="material-symbols:code" aria-hidden="true" />
                 </template>
               </NButton>
             </template>
@@ -1258,7 +1258,7 @@ defineExpose({
             <template #trigger>
               <NButton quaternary @click="addServiceTask">
                 <template #icon>
-                  <Icon icon="material-symbols:settings" />
+                  <Icon icon="material-symbols:settings" aria-hidden="true" />
                 </template>
               </NButton>
             </template>
@@ -1269,7 +1269,7 @@ defineExpose({
             <template #trigger>
               <NButton quaternary @click="addSendTask">
                 <template #icon>
-                  <Icon icon="material-symbols:send" />
+                  <Icon icon="material-symbols:send" aria-hidden="true" />
                 </template>
               </NButton>
             </template>
@@ -1280,7 +1280,7 @@ defineExpose({
             <template #trigger>
               <NButton quaternary @click="addReceiveTask">
                 <template #icon>
-                  <Icon icon="material-symbols:inbox" />
+                  <Icon icon="material-symbols:inbox" aria-hidden="true" />
                 </template>
               </NButton>
             </template>
@@ -1291,7 +1291,7 @@ defineExpose({
             <template #trigger>
               <NButton quaternary @click="addManualTask">
                 <template #icon>
-                  <Icon icon="material-symbols:handyman" />
+                  <Icon icon="material-symbols:handyman" aria-hidden="true" />
                 </template>
               </NButton>
             </template>
@@ -1302,7 +1302,7 @@ defineExpose({
             <template #trigger>
               <NButton quaternary @click="addBusinessRuleTask">
                 <template #icon>
-                  <Icon icon="material-symbols:rule" />
+                  <Icon icon="material-symbols:rule" aria-hidden="true" />
                 </template>
               </NButton>
             </template>
@@ -1313,7 +1313,7 @@ defineExpose({
             <template #trigger>
               <NButton quaternary @click="addCallActivity">
                 <template #icon>
-                  <Icon icon="material-symbols:call" />
+                  <Icon icon="material-symbols:call" aria-hidden="true" />
                 </template>
               </NButton>
             </template>
@@ -1324,7 +1324,7 @@ defineExpose({
             <template #trigger>
               <NButton quaternary @click="addInclusiveGateway">
                 <template #icon>
-                  <Icon icon="material-symbols:circle" />
+                  <Icon icon="material-symbols:circle" aria-hidden="true" />
                 </template>
               </NButton>
             </template>
@@ -1335,7 +1335,7 @@ defineExpose({
             <template #trigger>
               <NButton quaternary @click="addEventBasedGateway">
                 <template #icon>
-                  <Icon icon="material-symbols:bolt" />
+                  <Icon icon="material-symbols:bolt" aria-hidden="true" />
                 </template>
               </NButton>
             </template>
@@ -1346,7 +1346,7 @@ defineExpose({
             <template #trigger>
               <NButton quaternary @click="addEventBasedGateway">
                 <template #icon>
-                  <Icon icon="material-symbols:bolt" />
+                  <Icon icon="material-symbols:bolt" aria-hidden="true" />
                 </template>
               </NButton>
             </template>
@@ -1362,7 +1362,7 @@ defineExpose({
             <template #trigger>
               <NButton quaternary @click="zoomOut">
                 <template #icon>
-                  <Icon icon="material-symbols:zoom-out" />
+                  <Icon icon="material-symbols:zoom-out" aria-hidden="true" />
                 </template>
               </NButton>
             </template>
@@ -1375,7 +1375,7 @@ defineExpose({
             <template #trigger>
               <NButton quaternary @click="zoomIn">
                 <template #icon>
-                  <Icon icon="material-symbols:zoom-in" />
+                  <Icon icon="material-symbols:zoom-in" aria-hidden="true" />
                 </template>
               </NButton>
             </template>
@@ -1386,7 +1386,7 @@ defineExpose({
             <template #trigger>
               <NButton quaternary @click="zoomReset">
                 <template #icon>
-                  <Icon icon="material-symbols:restart-alt" />
+                  <Icon icon="material-symbols:restart-alt" aria-hidden="true" />
                 </template>
               </NButton>
             </template>
@@ -1397,7 +1397,7 @@ defineExpose({
             <template #trigger>
               <NButton quaternary @click="fitViewport">
                 <template #icon>
-                  <Icon icon="material-symbols:fit-screen" />
+                  <Icon icon="material-symbols:fit-screen" aria-hidden="true" />
                 </template>
               </NButton>
             </template>
@@ -1421,7 +1421,7 @@ defineExpose({
               @click="deleteElement"
             >
               <template #icon>
-                <Icon icon="material-symbols:delete-outline" />
+                <Icon icon="material-symbols:delete-outline" aria-hidden="true" />
               </template>
             </NButton>
           </template>
@@ -1433,7 +1433,7 @@ defineExpose({
           <template #trigger>
             <NButton quaternary @click="toggleFullscreen">
               <template #icon>
-                <Icon :icon="isFullscreen ? 'material-symbols:fullscreen-exit' : 'material-symbols:fullscreen'" />
+                <Icon :icon="isFullscreen ? 'material-symbols:fullscreen-exit' : 'material-symbols:fullscreen'" aria-hidden="true" />
               </template>
             </NButton>
           </template>
@@ -1484,7 +1484,7 @@ defineExpose({
             :title="propertiesPanelCollapsed ? '展开属性面板' : '收起属性面板'"
             @click="togglePropertiesPanel"
           >
-            <Icon :icon="propertiesPanelCollapsed ? 'material-symbols:chevron-left' : 'material-symbols:chevron-right'" />
+            <Icon :icon="propertiesPanelCollapsed ? 'material-symbols:chevron-left' : 'material-symbols:chevron-right'" aria-hidden="true" />
           </button>
         </div>
 
@@ -1496,7 +1496,7 @@ defineExpose({
           <div class="flowable-panel-header">
             <span>Flowable扩展属性</span>
             <NButton text @click="flowablePropsVisible = false">
-              <Icon icon="material-symbols:close" />
+              <Icon icon="material-symbols:close" aria-hidden="true" />
             </NButton>
           </div>
           <div class="flowable-panel-content">

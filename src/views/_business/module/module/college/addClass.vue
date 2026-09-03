@@ -4,7 +4,7 @@
     <div class="page-header">
       <n-button @click="handleBack">
         <template #icon>
-          <n-icon><arrow-back-icon /></n-icon>
+          <n-icon aria-hidden="true"><arrow-back-icon /></n-icon>
         </template>
         返回列表
       </n-button>
@@ -93,7 +93,7 @@
             <template #header-extra>
               <n-button type="primary" size="small" @click="handleAddChapter">
                 <template #icon>
-                  <n-icon><add-icon /></n-icon>
+                  <n-icon aria-hidden="true"><add-icon /></n-icon>
                 </template>
                 添加章节
               </n-button>
@@ -108,7 +108,7 @@
                 class="chapter-item"
               >
                 <div class="chapter-header">
-                  <n-icon><folder-icon /></n-icon>
+                  <n-icon aria-hidden="true"><folder-icon /></n-icon>
                   <span class="chapter-no">第 {{ index + 1 }} 章</span>
                   <n-button
                     type="error"
@@ -116,7 +116,7 @@
                     text
                     @click="handleRemoveChapter(index)"
                   >
-                    <n-icon><trash-icon /></n-icon>
+                    <n-icon aria-hidden="true"><trash-icon /></n-icon>
                   </n-button>
                 </div>
                 <div class="chapter-body">

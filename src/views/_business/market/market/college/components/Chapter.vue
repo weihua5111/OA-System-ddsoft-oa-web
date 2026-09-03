@@ -6,7 +6,7 @@
           <NTooltip placement="left">
             <template #trigger>
               <NButton quaternary circle @click="handleReturn">
-                <template #icon><NIcon><ArrowBackOutline /></NIcon></template>
+                <template #icon><NIcon aria-hidden="true"><ArrowBackOutline /></NIcon></template>
               </NButton>
             </template>
             返回
@@ -17,7 +17,7 @@
           <div v-for="(chapter, ci) in chapterList" :key="ci" class="chapter-item">
             <div class="chapter-title" @click="toggleChapter(chapter)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <span>{{ chapter.title }}</span>
-              <NIcon>
+              <NIcon aria-hidden="true">
                 <ChevronDownOutline v-if="chapter.expanded" />
                 <ChevronForwardOutline v-else />
               </NIcon>
@@ -31,7 +31,7 @@
                   :class="{ active: child.infoId === currentId, watched: child.watched }"
                   @click="selectChild(child)"
                  role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                  <NIcon><PlayCircleOutline /></NIcon>
+                  <NIcon aria-hidden="true"><PlayCircleOutline /></NIcon>
                   <span class="child-title">{{ child.title }}</span>
                   <NTag v-if="child.watched" size="tiny" :bordered="false" class="watched-tag">已看</NTag>
                 </div>
@@ -42,7 +42,7 @@
       </div>
     </Transition>
     <div class="toggle-btn" @click="toggleSidebar" :style="{ left: visible ? '434px' : '0' }" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-      <NIcon :size="16">
+      <NIcon :size="16" aria-hidden="true">
         <ChevronForwardOutline v-if="visible" />
         <ChevronBackOutline v-else />
       </NIcon>

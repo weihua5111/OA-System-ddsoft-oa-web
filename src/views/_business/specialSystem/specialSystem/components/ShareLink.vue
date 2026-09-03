@@ -42,7 +42,7 @@ async function copyLink() {
       placeholder="分享链接"
     >
       <template #prefix>
-        <NIcon>
+        <NIcon aria-hidden="true">
           <i class="i-ant-design-link-outlined" />
         </NIcon>
       </template>

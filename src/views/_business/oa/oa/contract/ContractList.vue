@@ -698,7 +698,7 @@ onMounted(async () => {
               @input="handleSearch"
             >
               <template #prefix>
-                <n-icon :component="SearchOutline" />
+                <n-icon :component="SearchOutline" aria-hidden="true" />
               </template>
             </n-input>
             
@@ -730,7 +730,7 @@ onMounted(async () => {
             
             <n-button type="primary" @click="handleSearch">
               <template #icon>
-                <n-icon :component="SearchOutline" />
+                <n-icon :component="SearchOutline" aria-hidden="true" />
               </template>
               搜索
             </n-button>
@@ -738,7 +738,7 @@ onMounted(async () => {
             <n-button @click="toggleAdvanced">
               {{ advanced ? '收起' : '展开' }}
               <template #icon>
-                <n-icon :component="advanced ? ArrowUpOutline : ArrowDownOutline" />
+                <n-icon :component="advanced ? ArrowUpOutline : ArrowDownOutline" aria-hidden="true" />
               </template>
             </n-button>
             
@@ -746,7 +746,7 @@ onMounted(async () => {
             <n-space style="margin-left: auto;">
               <n-button type="primary" @click="handleAdd">
                 <template #icon>
-                  <n-icon :component="AddOutline" />
+                  <n-icon :component="AddOutline" aria-hidden="true" />
                 </template>
                 新建合同
               </n-button>
@@ -754,13 +754,13 @@ onMounted(async () => {
               <n-button-group>
                 <n-button @click="handleExport">
                   <template #icon>
-                    <n-icon :component="CloudDownloadOutline" />
+                    <n-icon :component="CloudDownloadOutline" aria-hidden="true" />
                   </template>
                   导出
                 </n-button>
                 <n-button>
                   <template #icon>
-                    <n-icon :component="CloudUploadOutline" />
+                    <n-icon :component="CloudUploadOutline" aria-hidden="true" />
                   </template>
                   导入
                 </n-button>
@@ -817,7 +817,7 @@ onMounted(async () => {
             
             <n-button @click="handleReset">
               <template #icon>
-                <n-icon :component="RefreshOutline" />
+                <n-icon :component="RefreshOutline" aria-hidden="true" />
               </template>
               重置
             </n-button>

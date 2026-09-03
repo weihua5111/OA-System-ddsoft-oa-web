@@ -81,7 +81,7 @@ onMounted(() => {
               <span class="stat-unit">{{ stat.unit }}</span>
             </div>
             <div class="stat-trend" :style="{ color: getTrendColor(stat.trend) }">
-              <NIcon :component="getTrendIcon(stat.trend)" :size="14" />
+              <NIcon :component="getTrendIcon(stat.trend)" :size="14" aria-hidden="true" />
               <span>{{ stat.trendValue }}%</span>
               <span class="trend-label">较上月</span>
             </div>
@@ -93,7 +93,7 @@ onMounted(() => {
         <NButton text type="primary" size="small" @click="goToStatistics">
           查看更多统计
           <template #icon>
-            <NIcon :component="EllipsisHorizontalOutline" :size="14" />
+            <NIcon :component="EllipsisHorizontalOutline" :size="14" aria-hidden="true" />
           </template>
         </NButton>
       </div>

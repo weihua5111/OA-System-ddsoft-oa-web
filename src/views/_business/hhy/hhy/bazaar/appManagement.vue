@@ -21,15 +21,15 @@
               @keyup.enter="handleSearch"
             >
               <template #prefix>
-                <n-icon :component="SearchOutline" />
+                <n-icon :component="SearchOutline" aria-hidden="true" />
               </template>
             </n-input>
             <n-button type="primary" @click="handleSearch">
-              <template #icon><n-icon :component="SearchOutline" /></template>
+              <template #icon><n-icon :component="SearchOutline" aria-hidden="true" /></template>
               搜索
             </n-button>
             <n-button @click="handleRefresh">
-              <template #icon><n-icon :component="RefreshOutline" /></template>
+              <template #icon><n-icon :component="RefreshOutline" aria-hidden="true" /></template>
               刷新
             </n-button>
           </n-space>

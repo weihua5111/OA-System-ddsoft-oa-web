@@ -188,7 +188,7 @@ function handleImagePreview(url: string) {
           >
             <!-- 步骤标题 -->
             <div class="step-header">
-              <Icon icon="material-symbols:account-tree" class="step-icon" />
+              <Icon icon="material-symbols:account-tree" class="step-icon" aria-hidden="true" />
               <span class="step-name">{{ group.stepName }}</span>
               <NTag type="info" size="tiny" round>
                 {{ group.opinions.length }}
@@ -277,7 +277,7 @@ function handleImagePreview(url: string) {
                   <!-- 附件 -->
                   <div v-if="showAttachments && opinion.attachments?.length" class="opinion-attachments">
                     <span class="attachments-label">
-                      <Icon icon="material-symbols:attach-file" />
+                      <Icon icon="material-symbols:attach-file" aria-hidden="true" />
                       附件:
                     </span>
                     <NImageGroup>
@@ -301,7 +301,7 @@ function handleImagePreview(url: string) {
                             target="_blank"
                           >
                             <template #icon>
-                              <Icon icon="material-symbols:description" />
+                              <Icon icon="material-symbols:description" aria-hidden="true" />
                             </template>
                             {{ att.fileName }}
                           </NButton>
@@ -322,7 +322,7 @@ function handleImagePreview(url: string) {
         class="timeline-empty"
       >
         <template #icon>
-          <Icon icon="material-symbols:chat-bubble-outline" />
+          <Icon icon="material-symbols:chat-bubble-outline" aria-hidden="true" />
         </template>
       </NEmpty>
     </NCard>

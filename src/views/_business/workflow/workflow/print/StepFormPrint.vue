@@ -350,13 +350,13 @@ defineExpose({
         <NSpace align="center" :wrap="true">
           <NButton type="primary" @click="handlePrint">
             <template #icon>
-              <Icon icon="ion:-printer-outlined" />
+              <Icon icon="ion:-printer-outlined" aria-hidden="true" />
             </template>
             打印
           </NButton>
           <NButton @click="handlePrintPreview">
             <template #icon>
-              <NIcon><ClockCircleOutlined /></NIcon>
+              <NIcon aria-hidden="true"><ClockCircleOutlined /></NIcon>
             </template>
             打印预览
           </NButton>
@@ -450,13 +450,13 @@ defineExpose({
         <div v-if="showAttachment && attachments.length > 0" class="print-section attachment-section">
           <div class="section-header">
             <h3 class="section-title">
-              <Icon icon="ion:-paper-clip-outlined" />
+              <Icon icon="ion:-paper-clip-outlined" aria-hidden="true" />
               公共附件
             </h3>
           </div>
           <div class="attachment-list">
             <div v-for="att in attachments" :key="att.id" class="attachment-item">
-              <Icon icon="ion:-paper-clip-outlined" />
+              <Icon icon="ion:-paper-clip-outlined" aria-hidden="true" />
               <a :href="att.fileUrl" target="_blank" class="attachment-link">
                 {{ att.fileName }}
               </a>

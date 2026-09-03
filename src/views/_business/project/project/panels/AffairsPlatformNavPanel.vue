@@ -327,12 +327,12 @@ onMounted(() => {
               style="width: 140px; margin-right: 8px;"
             >
               <template #prefix>
-                <NIcon :component="SearchOutline" :size="16" />
+                <NIcon :component="SearchOutline" :size="16" aria-hidden="true" />
               </template>
             </NInput>
             <NButton text type="primary" size="small" @click="gotoPlatformManage">
               <template #icon>
-                <NIcon :component="AddOutline" :size="16" />
+                <NIcon :component="AddOutline" :size="16" aria-hidden="true" />
               </template>
               管理
             </NButton>
@@ -366,7 +366,7 @@ onMounted(() => {
                 <NIcon
                   :component="getIconComponent(platform.icon)"
                   :size="24"
-                  :style="{ color: platform.color }"
+                  :style="{ color: platform.color }" aria-hidden="true"
                 />
               </div>
               <div class="platform-info">
@@ -376,7 +376,7 @@ onMounted(() => {
                     v-if="platform.isExternal"
                     :component="LinkOutline"
                     :size="12"
-                    style="color: #999; margin-left: 4px;"
+                    style="color: #999; margin-left: 4px;" aria-hidden="true"
                   />
                 </div>
                 <div class="platform-desc">{{ platform.description }}</div>
@@ -388,7 +388,7 @@ onMounted(() => {
                       :component="isFavorite(platform.id) ? Star : StarOutline"
                       :size="18"
                       :class="['favorite-icon', { active: isFavorite(platform.id) }]"
-                      @click="toggleFavorite(platform, $event)"
+                      @click="toggleFavorite(platform, $event)" aria-hidden="true"
                     />
                   </template>
                   {{ isFavorite(platform.id) ? '取消收藏' : '添加收藏' }}

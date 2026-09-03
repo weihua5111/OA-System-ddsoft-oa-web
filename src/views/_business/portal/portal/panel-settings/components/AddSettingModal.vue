@@ -271,7 +271,7 @@ function getTypeName(type: string): string {
             <span>动态数据配置</span>
             <NButton size="small" @click="handleAddTrend">
               <template #icon>
-                <NIcon :component="AddOutline" />
+                <NIcon :component="AddOutline" aria-hidden="true" />
               </template>
               添加数据项
             </NButton>
@@ -360,7 +360,7 @@ function getTypeName(type: string): string {
               <div v-if="trendList.length > 1" class="trend-remove">
                 <NButton size="small" type="error" ghost @click="handleRemoveTrend(index)">
                   <template #icon>
-                    <NIcon :component="RemoveOutline" />
+                    <NIcon :component="RemoveOutline" aria-hidden="true" />
                   </template>
                 </NButton>
               </div>
@@ -400,7 +400,7 @@ function getTypeName(type: string): string {
         <NButton @click="handleClose">取消</NButton>
         <NButton type="primary" :loading="loading" @click="handleSubmit">
           <template #icon>
-            <NIcon :component="CheckmarkOutline" />
+            <NIcon :component="CheckmarkOutline" aria-hidden="true" />
           </template>
           确定
         </NButton>

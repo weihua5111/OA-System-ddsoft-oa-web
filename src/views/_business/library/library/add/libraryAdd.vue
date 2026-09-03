@@ -33,7 +33,7 @@
         >
           <n-button>
             <template #icon>
-              <n-icon><cloud-upload-outline /></n-icon>
+              <n-icon aria-hidden="true"><cloud-upload-outline /></n-icon>
             </template>
             选择文件
           </n-button>
@@ -89,7 +89,7 @@
         >
           <n-button v-if="coverFileList.length < 1">
             <template #icon>
-              <n-icon><add-outline /></n-icon>
+              <n-icon aria-hidden="true"><add-outline /></n-icon>
             </template>
             上传封面
           </n-button>
@@ -150,7 +150,7 @@
           />
           <n-button v-else size="small" tertiary @click="showTagInput">
             <template #icon>
-              <n-icon><add-outline /></n-icon>
+              <n-icon aria-hidden="true"><add-outline /></n-icon>
             </template>
             新标签
           </n-button>

@@ -302,7 +302,7 @@ function handleDownloadErrorReport() {
           <template #header-extra>
             <NButton type="primary" :loading="loading" @click="handleDownloadTemplate">
               <template #icon>
-                <NIcon><DownloadOutline /></NIcon>
+                <NIcon aria-hidden="true"><DownloadOutline /></NIcon>
               </template>
               下载模板
             </NButton>
@@ -356,7 +356,7 @@ function handleDownloadErrorReport() {
               @finish="handleUploadFinish"
             >
               <div class="upload-trigger">
-                <NIcon><CloudUploadOutline /></NIcon>
+                <NIcon aria-hidden="true"><CloudUploadOutline /></NIcon>
                 <div class="upload-text">点击或拖拽上传 Excel 文件</div>
                 <div class="upload-tip">支持 .xlsx、.xls 格式</div>
               </div>
@@ -364,7 +364,7 @@ function handleDownloadErrorReport() {
           </div>
 
           <div v-if="uploadedFile" class="uploaded-file">
-            <NIcon><DocumentTextOutline /></NIcon>
+            <NIcon aria-hidden="true"><DocumentTextOutline /></NIcon>
             <div class="file-info">
               <div class="file-name">{{ uploadedFile.name }}</div>
               <div class="file-size">{{ formatFileSize(uploadedFile.size) }}</div>
@@ -378,17 +378,17 @@ function handleDownloadErrorReport() {
         <NCard title="导入结果" size="small">
           <div class="result-summary">
             <div class="result-item success">
-              <NIcon><CheckmarkCircleOutline /></NIcon>
+              <NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon>
               <div class="result-num">{{ importResult?.successCount || 0 }}</div>
               <div class="result-label">成功</div>
             </div>
             <div class="result-item error">
-              <NIcon><CloseCircleOutline /></NIcon>
+              <NIcon aria-hidden="true"><CloseCircleOutline /></NIcon>
               <div class="result-num">{{ importResult?.failCount || 0 }}</div>
               <div class="result-label">失败</div>
             </div>
             <div class="result-item total">
-              <NIcon><DocumentTextOutline /></NIcon>
+              <NIcon aria-hidden="true"><DocumentTextOutline /></NIcon>
               <div class="result-num">{{ importResult?.totalCount || 0 }}</div>
               <div class="result-label">总计</div>
             </div>
@@ -401,7 +401,7 @@ function handleDownloadErrorReport() {
             <div class="error-actions">
               <NButton size="small" @click="handleDownloadErrorReport">
                 <template #icon>
-                  <NIcon><DownloadOutline /></NIcon>
+                  <NIcon aria-hidden="true"><DownloadOutline /></NIcon>
                 </template>
                 下载错误报告
               </NButton>

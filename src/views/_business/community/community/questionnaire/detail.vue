@@ -397,7 +397,7 @@ onMounted(() => {
       <NSpace>
         <NButton @click="goBack">
           <template #icon>
-            <Icon icon="material-symbols:arrow-back" />
+            <Icon icon="material-symbols:arrow-back" aria-hidden="true" />
           </template>
           返回
         </NButton>
@@ -409,7 +409,7 @@ onMounted(() => {
         <template v-if="isAdmin">
           <NButton @click="handleEdit">
             <template #icon>
-              <Icon icon="material-symbols:edit" />
+              <Icon icon="material-symbols:edit" aria-hidden="true" />
             </template>
             编辑
           </NButton>
@@ -419,7 +419,7 @@ onMounted(() => {
             @click="handlePublish"
           >
             <template #icon>
-              <Icon icon="material-symbols:publish" />
+              <Icon icon="material-symbols:publish" aria-hidden="true" />
             </template>
             发布
           </NButton>
@@ -429,13 +429,13 @@ onMounted(() => {
             @click="handleClose"
           >
             <template #icon>
-              <Icon icon="material-symbols:stop" />
+              <Icon icon="material-symbols:stop" aria-hidden="true" />
             </template>
             结束
           </NButton>
           <NButton @click="handleExport">
             <template #icon>
-              <Icon icon="material-symbols:download" />
+              <Icon icon="material-symbols:download" aria-hidden="true" />
             </template>
             导出
           </NButton>
@@ -443,7 +443,7 @@ onMounted(() => {
             <template #trigger>
               <NButton type="error">
                 <template #icon>
-                  <Icon icon="material-symbols:delete" />
+                  <Icon icon="material-symbols:delete" aria-hidden="true" />
                 </template>
                 删除
               </NButton>
@@ -459,7 +459,7 @@ onMounted(() => {
           @click="handleParticipate"
         >
           <template #icon>
-            <Icon icon="material-symbols:how-to-reg" />
+            <Icon icon="material-symbols:how-to-reg" aria-hidden="true" />
           </template>
           参与问卷
         </NButton>
@@ -526,15 +526,15 @@ onMounted(() => {
                     <h1 class="questionnaire-title">{{ questionnaire.title }}</h1>
                     <div class="questionnaire-meta">
                       <span class="meta-item">
-                        <Icon icon="material-symbols:person" />
+                        <Icon icon="material-symbols:person" aria-hidden="true" />
                         {{ questionnaire.createUser || '系统管理员' }}
                       </span>
                       <span class="meta-item">
-                        <Icon icon="material-symbols:schedule" />
+                        <Icon icon="material-symbols:schedule" aria-hidden="true" />
                         {{ formatTime(questionnaire.startTime) }} - {{ formatTime(questionnaire.endTime) }}
                       </span>
                       <span v-if="questionnaire.anonymous" class="meta-item anonymous">
-                        <Icon icon="material-symbols:visibility-off" />
+                        <Icon icon="material-symbols:visibility-off" aria-hidden="true" />
                         匿名参与
                       </span>
                     </div>

@@ -6,7 +6,7 @@
         <n-card class="stat-card" hoverable @click="handleGoBacklog">
           <div class="stat-content">
             <div class="stat-icon">
-              <n-icon size="48" color="#1890ff"><clipboard-outline /></n-icon>
+              <n-icon size="48" color="#1890ff" aria-hidden="true"><clipboard-outline /></n-icon>
             </div>
             <div class="stat-info">
               <div class="stat-number">{{ notSubmitCount }}</div>
@@ -21,7 +21,7 @@
         <n-card class="stat-card" hoverable @click="handleGoParticipation(1)">
           <div class="stat-content">
             <div class="stat-icon">
-              <n-icon size="48" color="#52c41a"><checkmark-circle-outline /></n-icon>
+              <n-icon size="48" color="#52c41a" aria-hidden="true"><checkmark-circle-outline /></n-icon>
             </div>
             <div class="stat-info">
               <div class="stat-number">{{ submitCompleteCount }}</div>
@@ -36,7 +36,7 @@
         <n-card class="stat-card" hoverable @click="handleGoList">
           <div class="stat-content">
             <div class="stat-icon">
-              <n-icon size="48" color="#faad14"><construct-outline /></n-icon>
+              <n-icon size="48" color="#faad14" aria-hidden="true"><construct-outline /></n-icon>
             </div>
             <div class="stat-info">
               <div class="stat-number">{{ myCreateCount }}</div>

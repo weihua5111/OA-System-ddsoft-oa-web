@@ -4,8 +4,8 @@
       <span class="header-title" v-if="processedData.length > 0">{{ processedData[0].fieldName }}分析</span>
       <n-tooltip placement="right">
         <template #trigger>
-          <n-icon v-if="chartData[0]?.prompt" class="cursor-pointer">
-            <NIcon><InformationCircleOutline /></NIcon>
+          <n-icon v-if="chartData[0]?.prompt" class="cursor-pointer" aria-hidden="true">
+            <NIcon aria-hidden="true"><InformationCircleOutline /></NIcon>
           </n-icon>
         </template>
         {{ chartData[0]?.prompt }}

@@ -431,7 +431,7 @@ loadConfig();
           <span class="section-title">筛选条件</span>
           <NButton size="small" type="primary" @click="addFilterParam">
             <template #icon>
-              <Icon icon="material-symbols:add" />
+              <Icon icon="material-symbols:add" aria-hidden="true" />
             </template>
             添加条件
           </NButton>
@@ -506,7 +506,7 @@ loadConfig();
                 @focus="showExpressionInputHint"
               >
                 <template #suffix>
-                  <Icon icon="material-symbols:edit" style="cursor: pointer;" />
+                  <Icon icon="material-symbols:edit" style="cursor: pointer;" aria-hidden="true" />
                 </template>
               </NInput>
 
@@ -532,7 +532,7 @@ loadConfig();
 
               <NSpace>
                 <NButton size="tiny" quaternary @click="addFilterParam">
-                  <Icon icon="material-symbols:add" />
+                  <Icon icon="material-symbols:add" aria-hidden="true" />
                 </NButton>
                 <NButton
                   v-if="filterParamList.length > 1"
@@ -541,7 +541,7 @@ loadConfig();
                   type="error"
                   @click="deleteFilterParam(index)"
                 >
-                  <Icon icon="material-symbols:delete" />
+                  <Icon icon="material-symbols:delete" aria-hidden="true" />
                 </NButton>
               </NSpace>
             </div>
@@ -553,7 +553,7 @@ loadConfig();
       <div class="save-section">
         <NButton type="primary" @click="handleSave">
           <template #icon>
-            <Icon icon="material-symbols:save" />
+            <Icon icon="material-symbols:save" aria-hidden="true" />
           </template>
           保存配置
         </NButton>

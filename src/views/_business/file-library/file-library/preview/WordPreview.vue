@@ -217,7 +217,7 @@ onUnmounted(() => {
     <!-- 顶部操作栏 -->
     <div class="word-toolbar">
       <div class="toolbar-left">
-        <NIcon size="20" class="doc-icon">
+        <NIcon size="20" class="doc-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="currentColor">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 1.5L18.5 9H14V3.5zM8.5 16h7v1.5h-7V16zm0-3h7v1.5h-7V13zm0-3h7V11.5h-7V10z"/>
           </svg>
@@ -228,7 +228,7 @@ onUnmounted(() => {
       <div class="toolbar-right">
         <NButton size="small" @click="handleGoBack">
           <template #icon>
-            <NIcon>
+            <NIcon aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="currentColor">
                 <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
               </svg>
@@ -238,7 +238,7 @@ onUnmounted(() => {
         </NButton>
         <NButton size="small" type="primary" @click="handleDownload">
           <template #icon>
-            <NIcon>
+            <NIcon aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="currentColor">
                 <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>
               </svg>

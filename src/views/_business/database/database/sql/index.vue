@@ -465,7 +465,7 @@ async function fetchUserSqlHistory(_limit: number) {
         <div class="flex items-center gap-12px">
           <NButton size="small" @click="router.push('/database')">
             <template #icon>
-              <n-icon><i class="i-material-symbols-arrow-back" /></n-icon>
+              <n-icon aria-hidden="true"><i class="i-material-symbols-arrow-back" /></n-icon>
             </template>
             返回
           </NButton>
@@ -481,42 +481,42 @@ async function fetchUserSqlHistory(_limit: number) {
             {{ DATABASE_TYPE_LABELS[selectedConnection.type!] }}
           </NTag>
           <NTag v-if="selectedTable" :bordered="false" type="success">
-            <n-icon><i class="i-material-symbols-table" /></n-icon>
+            <n-icon aria-hidden="true"><i class="i-material-symbols-table" /></n-icon>
             {{ selectedTable.name }}
           </NTag>
         </div>
 
         <NSpace>
           <NButton size="small" @click="openConfigModal">
-            <template #icon><n-icon><i class="i-material-symbols-settings" /></n-icon></template>
+            <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-settings" /></n-icon></template>
             连接配置
           </NButton>
           <NButton size="small" @click="openImportExport" :disabled="!selectedConnectionId">
-            <template #icon><n-icon><i class="i-material-symbols-import-export" /></n-icon></template>
+            <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-import-export" /></n-icon></template>
             导入/导出
           </NButton>
           <NButton size="small" @click="openBackup" :disabled="!selectedConnectionId">
-            <template #icon><n-icon><i class="i-material-symbols-backup" /></n-icon></template>
+            <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-backup" /></n-icon></template>
             备份/转存
           </NButton>
           <NButton size="small" @click="openSchedule">
-            <template #icon><n-icon><i class="i-material-symbols-schedule" /></n-icon></template>
+            <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-schedule" /></n-icon></template>
             定时任务
           </NButton>
           <NButton size="small" @click="openReport" :disabled="!selectedConnectionId">
-            <template #icon><n-icon><i class="i-material-symbols-bar-chart" /></n-icon></template>
+            <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-bar-chart" /></n-icon></template>
             数据报表
           </NButton>
           <NButton size="small" @click="openSavedQuery">
-            <template #icon><n-icon><i class="i-material-symbols-bookmark" /></n-icon></template>
+            <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-bookmark" /></n-icon></template>
             收藏的查询
           </NButton>
           <NButton size="small" @click="openMonitor" :disabled="!selectedConnectionId">
-            <template #icon><n-icon><i class="i-material-symbols-monitor-heart" /></n-icon></template>
+            <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-monitor-heart" /></n-icon></template>
             服务器监控
           </NButton>
           <NButton size="small" @click="openUserManager" :disabled="!selectedConnectionId">
-            <template #icon><n-icon><i class="i-material-symbols-manage-accounts" /></n-icon></template>
+            <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-manage-accounts" /></n-icon></template>
             用户管理
           </NButton>
         </NSpace>
@@ -530,7 +530,7 @@ async function fetchUserSqlHistory(_limit: number) {
           <span class="panel-title">对象</span>
           <NSpace :size="4">
             <NButton text size="small" @click="handleNewTable" :disabled="!selectedConnectionId">
-              <n-icon><i class="i-material-symbols-add" /></n-icon>
+              <n-icon aria-hidden="true"><i class="i-material-symbols-add" /></n-icon>
             </NButton>
           </NSpace>
         </div>
@@ -587,11 +587,11 @@ async function fetchUserSqlHistory(_limit: number) {
               {{ showExplain ? '显示结果' : '显示 EXPLAIN' }}
             </NButton>
             <NButton size="tiny" :disabled="!activeSql" @click="explainSql" :loading="executing">
-              <template #icon><n-icon><i class="i-material-symbols-query-stats" /></n-icon></template>
+              <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-query-stats" /></n-icon></template>
               EXPLAIN
             </NButton>
             <NButton size="tiny" :disabled="!activeSql" @click="handleSaveAsQuery">
-              <template #icon><n-icon><i class="i-material-symbols-bookmark-add" /></n-icon></template>
+              <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-bookmark-add" /></n-icon></template>
               收藏
             </NButton>
           </div>
@@ -626,7 +626,7 @@ async function fetchUserSqlHistory(_limit: number) {
             <NPopconfirm @positive-click="clearHistory">
               <template #trigger>
                 <NButton text size="small">
-                  <n-icon><i class="i-material-symbols-delete-outline" /></n-icon>
+                  <n-icon aria-hidden="true"><i class="i-material-symbols-delete-outline" /></n-icon>
                 </NButton>
               </template>
               <template #default><span>确定清空历史记录？</span></template>
@@ -660,17 +660,17 @@ async function fetchUserSqlHistory(_limit: number) {
         </div>
         <NSpace vertical size="small">
           <NButton size="small" block :disabled="!selectedTable" @click="handleEditCurrentTable">
-            <template #icon><n-icon><i class="i-material-symbols-edit" /></n-icon></template>
+            <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-edit" /></n-icon></template>
             设计表
           </NButton>
           <NButton size="small" block :disabled="!selectedTable" @click="loadTableData(selectedTable!.name)">
-            <template #icon><n-icon><i class="i-material-symbols-table-view" /></n-icon></template>
+            <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-table-view" /></n-icon></template>
             预览数据
           </NButton>
           <NPopconfirm @positive-click="handleTruncateTable" :disabled="!selectedTable">
             <template #trigger>
               <NButton size="small" block :disabled="!selectedTable">
-                <template #icon><n-icon><i class="i-material-symbols-cleaning-services" /></n-icon></template>
+                <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-cleaning-services" /></n-icon></template>
                 清空表
               </NButton>
             </template>
@@ -679,14 +679,14 @@ async function fetchUserSqlHistory(_limit: number) {
           <NPopconfirm @positive-click="handleDropTable" :disabled="!selectedTable">
             <template #trigger>
               <NButton size="small" block type="error" :disabled="!selectedTable">
-                <template #icon><n-icon><i class="i-material-symbols-delete" /></n-icon></template>
+                <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-delete" /></n-icon></template>
                 删除表
               </NButton>
             </template>
             <template #default><span>确定删除表 {{ selectedTable?.name }}？此操作不可恢复！</span></template>
           </NPopconfirm>
           <NButton size="small" block @click="handleNewTable" :disabled="!selectedConnectionId">
-            <template #icon><n-icon><i class="i-material-symbols-add-circle" /></n-icon></template>
+            <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-add-circle" /></n-icon></template>
             新建表
           </NButton>
         </NSpace>

@@ -414,7 +414,7 @@ onMounted(() => {
       <template #header>
         <div class="card-header">
           <div class="header-left">
-            <NIcon size="24" color="#667eea">
+            <NIcon size="24" color="#667eea" aria-hidden="true">
               <i class="i-ant-design-ordered-list-outlined" />
             </NIcon>
             <span class="header-title">轮播图列表</span>

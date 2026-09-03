@@ -76,7 +76,7 @@ onMounted(() => {
           
           <div v-for="news in newsList" :key="news.id" class="news-item" @click="markAsRead(news)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div :class="['news-icon', { unread: !news.isRead }]">
-              <NIcon :component="NotificationsOutline" :size="20" />
+              <NIcon :component="NotificationsOutline" :size="20" aria-hidden="true" />
             </div>
             <div class="news-content">
               <div class="news-header">
@@ -85,7 +85,7 @@ onMounted(() => {
               </div>
               <div class="news-text">{{ news.content }}</div>
               <div class="news-time">
-                <NIcon :component="TimeOutline" :size="12" />
+                <NIcon :component="TimeOutline" :size="12" aria-hidden="true" />
                 {{ news.createTime }}
               </div>
             </div>

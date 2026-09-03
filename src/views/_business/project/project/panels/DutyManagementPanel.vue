@@ -180,19 +180,19 @@ onMounted(() => {
         <div class="panel-header">
           <div class="header-left">
             <span class="panel-title">
-              <NIcon :component="CalendarOutline" :size="18" style="margin-right: 8px; color: #0088fe;" />
+              <NIcon :component="CalendarOutline" :size="18" style="margin-right: 8px; color: #0088fe;" aria-hidden="true" />
               值班安排
             </span>
             <div class="month-nav">
               <NButton quaternary circle size="tiny" @click="prevMonth">
                 <template #icon>
-                  <NIcon :component="ChevronBackOutline" :size="16" />
+                  <NIcon :component="ChevronBackOutline" :size="16" aria-hidden="true" />
                 </template>
               </NButton>
               <span class="month-text">{{ monthDisplay }}</span>
               <NButton quaternary circle size="tiny" @click="nextMonth">
                 <template #icon>
-                  <NIcon :component="ChevronForwardOutline" :size="16" />
+                  <NIcon :component="ChevronForwardOutline" :size="16" aria-hidden="true" />
                 </template>
               </NButton>
             </div>
@@ -200,12 +200,12 @@ onMounted(() => {
           <div class="header-right">
             <NButton quaternary circle size="tiny" @click="goToToday">
               <template #icon>
-                <NIcon :component="TodayOutline" :size="16" />
+                <NIcon :component="TodayOutline" :size="16" aria-hidden="true" />
               </template>
             </NButton>
             <NButton quaternary circle size="tiny" @click="handleRefresh">
               <template #icon>
-                <NIcon :component="RefreshOutline" :size="16" :class="{ 'is-loading': loading }" />
+                <NIcon :component="RefreshOutline" :size="16" :class="{ 'is-loading': loading }" aria-hidden="true" />
               </template>
             </NButton>
           </div>
@@ -274,7 +274,7 @@ onMounted(() => {
               <!-- 带班领导 -->
               <div v-if="record.leaderList && record.leaderList.length > 0" class="duty-leaders">
                 <span class="duty-label">
-                  <NIcon :component="PersonOutline" :size="12" />
+                  <NIcon :component="PersonOutline" :size="12" aria-hidden="true" />
                   带班领导：
                 </span>
                 <div class="leader-avatars">
@@ -302,7 +302,7 @@ onMounted(() => {
               <!-- 值班人员 -->
               <div v-if="record.ontudyList && record.ontudyList.length > 0" class="duty-persons">
                 <span class="duty-label">
-                  <NIcon :component="PersonOutline" :size="12" />
+                  <NIcon :component="PersonOutline" :size="12" aria-hidden="true" />
                   值班人员：
                 </span>
                 <div class="person-avatars">

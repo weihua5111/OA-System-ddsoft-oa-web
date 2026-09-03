@@ -230,7 +230,7 @@ watch(
             style="width: 300px"
           >
             <template #prefix>
-              <NIcon>
+              <NIcon aria-hidden="true">
                 <icon-material-symbols:search />
               </NIcon>
             </template>

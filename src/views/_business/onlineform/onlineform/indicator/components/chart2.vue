@@ -165,7 +165,7 @@ function handleResize() {
       style="margin-top: 12px"
     >
       <template #icon>
-        <n-icon><warning-icon /></n-icon>
+        <n-icon aria-hidden="true"><warning-icon /></n-icon>
       </template>
       {{ chartObj.warningPrompt }}
     </n-alert>

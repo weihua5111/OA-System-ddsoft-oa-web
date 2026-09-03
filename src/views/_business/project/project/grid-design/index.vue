@@ -390,7 +390,7 @@ watch(() => route.query, (query) => {
       <div class="toolbar">
         <!-- 左侧：面板选择 -->
         <div class="toolbar-left">
-          <NIcon :component="GridOutline" :size="20" class="toolbar-icon" />
+          <NIcon :component="GridOutline" :size="20" class="toolbar-icon" aria-hidden="true" />
           <NSelect
             v-model:value="panelId"
             :options="panelList.map(p => ({ label: p.panelName, value: p.panelId }))"
@@ -414,13 +414,13 @@ watch(() => route.query, (query) => {
           <NSpace>
             <NButton size="small" @click="createNewPanel">
               <template #icon>
-                <NIcon :component="AddOutline" />
+                <NIcon :component="AddOutline" aria-hidden="true" />
               </template>
               新建
             </NButton>
             <NButton size="small" @click="addGridModalVisible = true">
               <template #icon>
-                <NIcon :component="AddOutline" />
+                <NIcon :component="AddOutline" aria-hidden="true" />
               </template>
               添加组件
             </NButton>
@@ -430,13 +430,13 @@ watch(() => route.query, (query) => {
               @click="handleSave"
             >
               <template #icon>
-                <NIcon :component="SaveOutline" />
+                <NIcon :component="SaveOutline" aria-hidden="true" />
               </template>
               保存
             </NButton>
             <NButton size="small" @click="togglePreview">
               <template #icon>
-                <NIcon :component="EyeOutline" />
+                <NIcon :component="EyeOutline" aria-hidden="true" />
               </template>
               预览
             </NButton>
@@ -473,7 +473,7 @@ watch(() => route.query, (query) => {
               <NButton size="small" quaternary>
                 更多
                 <template #icon>
-                  <NIcon :component="ChevronDownOutline" />
+                  <NIcon :component="ChevronDownOutline" aria-hidden="true" />
                 </template>
               </NButton>
             </NDropdown>
@@ -487,7 +487,7 @@ watch(() => route.query, (query) => {
       <span>预览模式</span>
       <NButton size="small" type="primary" @click="exitPreview">
         <template #icon>
-          <NIcon :component="CloseOutline" />
+          <NIcon :component="CloseOutline" aria-hidden="true" />
         </template>
         退出预览
       </NButton>

@@ -500,7 +500,7 @@ function handleDeptSelected(depts: { key: string; title: string }[]) {
         <n-space justify="center">
           <n-button size="small" @click="handleRefresh">
             <template #icon>
-              <n-icon><refresh-icon /></n-icon>
+              <n-icon aria-hidden="true"><refresh-icon /></n-icon>
             </template>
             {{ $t('common.refresh') }}
           </n-button>
@@ -524,7 +524,7 @@ function handleDeptSelected(depts: { key: string; title: string }[]) {
                   @keyup.enter="handleSearch"
                 >
                   <template #prefix>
-                    <n-icon><search-icon /></n-icon>
+                    <n-icon aria-hidden="true"><search-icon /></n-icon>
                   </template>
                 </n-input>
               </n-input-group>
@@ -571,7 +571,7 @@ function handleDeptSelected(depts: { key: string; title: string }[]) {
 
             <n-button type="primary" @click="handleCreate">
               <template #icon>
-                <n-icon><add-icon /></n-icon>
+                <n-icon aria-hidden="true"><add-icon /></n-icon>
               </template>
               新建指标
             </n-button>

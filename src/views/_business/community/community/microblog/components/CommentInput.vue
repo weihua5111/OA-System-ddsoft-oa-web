@@ -58,7 +58,7 @@ defineExpose({ focus: () => {} });
     <div v-if="replyTo" class="reply-hint">
       <span>回复 @{{ replyTo.userName }}</span>
       <n-button text size="small" @click="emit('cancel-reply')">
-        <NIcon><i class="i-carbon-close" /></NIcon>
+        <NIcon aria-hidden="true"><i class="i-carbon-close" /></NIcon>
       </n-button>
     </div>
     <n-input

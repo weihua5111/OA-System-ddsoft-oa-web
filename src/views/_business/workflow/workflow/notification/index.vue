@@ -309,7 +309,7 @@ onMounted(() => {
             </NButton>
             <NButton size="small" @click="handleRefresh">
               <template #icon>
-                <Icon icon="material-symbols:refresh" />
+                <Icon icon="material-symbols:refresh" aria-hidden="true" />
               </template>
               {{ $t('common.refresh') }}
             </NButton>

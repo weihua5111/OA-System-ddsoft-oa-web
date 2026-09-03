@@ -47,14 +47,14 @@ function pickTemplate(tpl: TemplateItem) {
           @click="pickTemplate(tpl)"
          role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <span class="template-card__icon">
-            <Icon :icon="tpl.icon" />
+            <Icon :icon="tpl.icon" aria-hidden="true" />
           </span>
           <div class="template-card__body">
             <div class="template-card__name">{{ tpl.name }}</div>
             <div class="template-card__desc">{{ tpl.desc }}</div>
           </div>
           <span class="template-card__use">
-            <Icon icon="ion:arrow-forward-circle-outline" />
+            <Icon icon="ion:arrow-forward-circle-outline" aria-hidden="true" />
           </span>
         </div>
       </div>

@@ -328,7 +328,7 @@ watch(
         :class="{ active: activeType === 'upload' }"
         @click="switchType('upload')"
        role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <NIcon size="14"><ImageOutline /></NIcon>
+        <NIcon size="14" aria-hidden="true"><ImageOutline /></NIcon>
         <span>本地上传</span>
       </div>
       <div
@@ -336,7 +336,7 @@ watch(
         :class="{ active: activeType === 'library' }"
         @click="switchType('library')"
        role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <NIcon size="14"><LibraryOutline /></NIcon>
+        <NIcon size="14" aria-hidden="true"><LibraryOutline /></NIcon>
         <span>图标库</span>
       </div>
       <div
@@ -344,7 +344,7 @@ watch(
         :class="{ active: activeType === 'iconify' }"
         @click="switchType('iconify')"
        role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <NIcon size="14"><GlobeOutline /></NIcon>
+        <NIcon size="14" aria-hidden="true"><GlobeOutline /></NIcon>
         <span>在线图标</span>
       </div>
     </div>
@@ -371,13 +371,13 @@ watch(
               更换图标
             </NButton>
             <NButton size="tiny" text type="error" @click="handleClear">
-              <template #icon><NIcon><TrashOutline /></NIcon></template>
+              <template #icon><NIcon aria-hidden="true"><TrashOutline /></NIcon></template>
               清除
             </NButton>
           </div>
         </div>
         <div v-else class="empty-library" @click="libraryVisible = true" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <NIcon size="32" :depth="3"><LibraryOutline /></NIcon>
+          <NIcon size="32" :depth="3" aria-hidden="true"><LibraryOutline /></NIcon>
           <span class="empty-text">点击从图标库选择</span>
         </div>
       </div>
@@ -393,11 +393,11 @@ watch(
               @update:value="onIconifyInputChange"
             >
               <template #prefix>
-                <NIcon><GlobeOutline /></NIcon>
+                <NIcon aria-hidden="true"><GlobeOutline /></NIcon>
               </template>
               <template #suffix>
                 <NButton size="tiny" text type="primary" @click="openIconifyPicker">
-                  <template #icon><NIcon><SearchOutline /></NIcon></template>
+                  <template #icon><NIcon aria-hidden="true"><SearchOutline /></NIcon></template>
                   图标库
                 </NButton>
               </template>
@@ -408,7 +408,7 @@ watch(
               <Icon
                 :icon="validIconifyName"
                 :width="48"
-                :height="48"
+                :height="48" aria-hidden="true"
               />
             </div>
             <NColorPicker
@@ -419,7 +419,7 @@ watch(
               @update:value="onIconifyColorChange"
             />
             <NButton size="tiny" text type="error" @click="handleClear">
-              <template #icon><NIcon><TrashOutline /></NIcon></template>
+              <template #icon><NIcon aria-hidden="true"><TrashOutline /></NIcon></template>
               清除
             </NButton>
           </div>
@@ -455,7 +455,7 @@ watch(
             style="width: 220px"
           >
             <template #prefix>
-              <NIcon><SearchOutline /></NIcon>
+              <NIcon aria-hidden="true"><SearchOutline /></NIcon>
             </template>
           </NInput>
           <NTabs
@@ -483,7 +483,7 @@ watch(
             :class="{ active: validIconifyName === name }"
             @click="selectIconifyIcon(name)"
            role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <Icon :icon="name" width="28" height="28" />
+            <Icon :icon="name" width="28" height="28" aria-hidden="true" />
             <span class="iconify-picker-label">{{ name.split(':')[1] || name }}</span>
           </div>
           <div v-if="filteredIconifyIcons.length === 0" class="iconify-picker-empty">

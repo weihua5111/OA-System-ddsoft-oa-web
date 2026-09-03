@@ -125,7 +125,7 @@ const formatRound = (value: number) => {
     <template #header-extra>
       <NButton size="tiny" @click="handleRefresh" :loading="loading">
         <template #icon>
-          <NIcon><RefreshOutline /></NIcon>
+          <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
         </template>
         刷新
       </NButton>
@@ -221,7 +221,7 @@ const formatRound = (value: number) => {
               <NIcon
                 :color="alertConfig.autoCleanupEnabled ? '#52c41a' : '#f5222d'"
                 size="16"
-              >
+               aria-hidden="true">
                 <component :is="alertConfig.autoCleanupEnabled ? CheckmarkCircleOutline : AlertCircleOutline" />
               </NIcon>
               <span>{{ alertConfig.autoCleanupEnabled ? '自动清理已启用' : '自动清理已禁用' }}</span>

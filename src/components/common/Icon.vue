@@ -4,7 +4,7 @@
  * 提供统一的图标渲染方式
  *
  * 【关键】import 别名：不能直接 import { Icon }，因为本组件自身也叫 Icon，
- * 模板里的 <Icon> 会被解析成自身（resolveComponent 在自身内总返回自身），
+ * 模板里的 <Icon aria-hidden="true"> 会被解析成自身（resolveComponent 在自身内总返回自身），
  * 导致 v-if="icon" 满足时无限递归渲染自身，最终 Vue 抛
  * "Invalid vnode type when creating vnode: undefined"。
  * 用 as 别名 + 局部变量解决。

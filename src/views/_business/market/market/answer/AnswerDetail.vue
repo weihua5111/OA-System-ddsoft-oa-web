@@ -12,7 +12,7 @@
               <div class="question-actions">
                 <n-button quaternary @click="handleFollow" :type="isFollowing ? 'primary' : 'default'">
                   <template #icon>
-                    <n-icon>
+                    <n-icon aria-hidden="true">
                       <Star v-if="isFollowing" />
                       <StarOutline v-else />
                     </n-icon>
@@ -21,13 +21,13 @@
                 </n-button>
                 <n-button quaternary @click="handleShare">
                   <template #icon>
-                    <n-icon><Icon icon="ion:-share-social-outline" /></n-icon>
+                    <n-icon aria-hidden="true"><Icon icon="ion:-share-social-outline" aria-hidden="true" /></n-icon>
                   </template>
                   分享
                 </n-button>
                 <n-button quaternary @click="handleReport">
                   <template #icon>
-                    <n-icon><NIcon><FlagOutline /></NIcon></n-icon>
+                    <n-icon aria-hidden="true"><NIcon aria-hidden="true"><FlagOutline /></NIcon></n-icon>
                   </template>
                   举报
                 </n-button>
@@ -44,7 +44,7 @@
                   <span class="author-name">{{ question.userName }}</span>
                   <n-tag v-if="question.isExpert" type="warning" size="small">
                     <template #icon>
-                      <n-icon size="12"><Icon icon="ion:-ribbon-outline" /></n-icon>
+                      <n-icon size="12" aria-hidden="true"><Icon icon="ion:-ribbon-outline" aria-hidden="true" /></n-icon>
                     </template>
                     问答达人
                   </n-tag>
@@ -78,22 +78,22 @@
             <!-- 问题统计 -->
             <div class="question-stats">
               <div class="stats-item">
-                <n-icon size="18" color="#667eea"><NIcon><EyeOutline /></NIcon></n-icon>
+                <n-icon size="18" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></n-icon>
                 <span>{{ question.readCount || 0 }} 次阅读</span>
               </div>
               <div class="stats-item">
-                <n-icon size="18" color="#667eea"><Icon icon="ion:-chatbox-ellipses-outline" /></n-icon>
+                <n-icon size="18" color="#667eea" aria-hidden="true"><Icon icon="ion:-chatbox-ellipses-outline" aria-hidden="true" /></n-icon>
                 <span>{{ question.answerCount || 0 }} 个回答</span>
               </div>
               <div class="stats-item">
-                <n-icon size="18" color="#667eea"><NIcon><PersonOutline /></NIcon></n-icon>
+                <n-icon size="18" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><PersonOutline /></NIcon></n-icon>
                 <span>{{ question.followCount || 0 }} 人关注</span>
               </div>
             </div>
 
             <!-- 悬赏信息 -->
             <div class="reward-info" v-if="question.rewardPoints && question.rewardPoints > 0">
-              <n-icon size="18" color="#f0a020"><NIcon><StarOutline /></NIcon></n-icon>
+              <n-icon size="18" color="#f0a020" aria-hidden="true"><NIcon aria-hidden="true"><StarOutline /></NIcon></n-icon>
               <span>悬赏 {{ question.rewardPoints }} 积分</span>
               <n-tag type="warning" size="small" v-if="!question.rewardDistributed">
                 待采纳
@@ -154,7 +154,7 @@
         <n-card class="sidebar-card" :bordered="false">
           <template #header>
             <div class="card-header">
-              <n-icon size="18" color="#667eea"><NIcon><DocumentTextOutline /></NIcon></n-icon>
+              <n-icon size="18" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><DocumentTextOutline /></NIcon></n-icon>
               <span>相关问题</span>
             </div>
           </template>
@@ -175,7 +175,7 @@
         <n-card class="sidebar-card" :bordered="false">
           <template #header>
             <div class="card-header">
-              <n-icon size="18" color="#667eea"><NIcon><StarOutline /></NIcon></n-icon>
+              <n-icon size="18" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><StarOutline /></NIcon></n-icon>
               <span>回答达人</span>
             </div>
           </template>
@@ -186,26 +186,26 @@
         <n-card class="sidebar-card" :bordered="false">
           <template #header>
             <div class="card-header">
-              <n-icon size="18" color="#667eea"><NIcon><RocketOutline /></NIcon></n-icon>
+              <n-icon size="18" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><RocketOutline /></NIcon></n-icon>
               <span>快捷入口</span>
             </div>
           </template>
           <div class="quick-actions">
             <n-button block @click="goToMyQuestions">
               <template #icon>
-                <n-icon><NIcon><DocumentTextOutline /></NIcon></n-icon>
+                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><DocumentTextOutline /></NIcon></n-icon>
               </template>
               我的提问
             </n-button>
             <n-button block @click="goToMyAnswers">
               <template #icon>
-                <n-icon><Icon icon="ion:-chatbox-outline" /></n-icon>
+                <n-icon aria-hidden="true"><Icon icon="ion:-chatbox-outline" aria-hidden="true" /></n-icon>
               </template>
               我的回答
             </n-button>
             <n-button type="primary" block @click="goToPublish">
               <template #icon>
-                <n-icon><NIcon><AddOutline /></NIcon></n-icon>
+                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><AddOutline /></NIcon></n-icon>
               </template>
               发布问题
             </n-button>

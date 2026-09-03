@@ -123,7 +123,7 @@ loadData();
       </div>
       <n-button type="primary" @click="goToAsk">
         <template #icon>
-          <NIcon><i class="i-icon-park-outline-add-text" /></NIcon>
+          <NIcon aria-hidden="true"><i class="i-icon-park-outline-add-text" /></NIcon>
         </template>
         提问
       </n-button>
@@ -141,7 +141,7 @@ loadData();
             @keyup.enter="handleSearch"
           >
             <template #prefix>
-              <NIcon><i class="i-icon-park-outline-search" /></NIcon>
+              <NIcon aria-hidden="true"><i class="i-icon-park-outline-search" /></NIcon>
             </template>
           </n-input>
           <n-input
@@ -153,7 +153,7 @@ loadData();
           />
           <n-button @click="handleSearch">
             <template #icon>
-              <NIcon><i class="i-icon-park-outline-search" /></NIcon>
+              <NIcon aria-hidden="true"><i class="i-icon-park-outline-search" /></NIcon>
             </template>
             搜索
           </n-button>
@@ -172,7 +172,7 @@ loadData();
       <PullRefresh v-model:refreshing="refreshing" @refresh="handleRefresh">
         <n-spin :show="loading && questionList.length === 0">
           <div v-if="questionList.length === 0 && !loading" class="empty">
-            <NIcon class="empty-icon"><i class="i-icon-park-outline-comment-search" /></NIcon>
+            <NIcon class="empty-icon" aria-hidden="true"><i class="i-icon-park-outline-comment-search" /></NIcon>
             <p>暂无问题，试试发起提问吧</p>
             <n-button type="primary" @click="goToAsk">立即提问</n-button>
           </div>
@@ -201,7 +201,7 @@ loadData();
                       round
                     />
                     <n-avatar v-else :size="24" round>
-                      <NIcon><i class="i-icon-park-outline-user" /></NIcon>
+                      <NIcon aria-hidden="true"><i class="i-icon-park-outline-user" /></NIcon>
                     </n-avatar>
                     <span class="author-name">{{ item.userName }}</span>
                     <span class="time">{{ formatTime(item.createTime) }}</span>
@@ -209,15 +209,15 @@ loadData();
                   </div>
                   <div class="meta-right">
                     <span class="stat">
-                      <NIcon><i class="i-icon-park-outline-comment" /></NIcon>
+                      <NIcon aria-hidden="true"><i class="i-icon-park-outline-comment" /></NIcon>
                       {{ item.answerCount || 0 }} 回答
                     </span>
                     <span class="stat">
-                      <NIcon><i class="i-icon-park-outline-eye" /></NIcon>
+                      <NIcon aria-hidden="true"><i class="i-icon-park-outline-eye" /></NIcon>
                       {{ item.readCount || 0 }} 浏览
                     </span>
                     <span class="stat">
-                      <NIcon><i class="i-icon-park-outline-like" /></NIcon>
+                      <NIcon aria-hidden="true"><i class="i-icon-park-outline-like" /></NIcon>
                       {{ item.likeCount || 0 }} 点赞
                     </span>
                   </div>

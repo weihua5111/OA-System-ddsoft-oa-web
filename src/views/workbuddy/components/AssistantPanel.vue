@@ -44,7 +44,7 @@ function pickExpert(expert: ExpertItem) {
         <div class="assistant-card__info">
           <div class="assistant-card__name">{{ expert.name }}</div>
           <div class="assistant-card__action">
-            <Icon icon="ion:sparkles-outline" />
+            <Icon icon="ion:sparkles-outline" aria-hidden="true" />
             <span>开始对话</span>
           </div>
         </div>

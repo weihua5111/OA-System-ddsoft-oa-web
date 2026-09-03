@@ -914,7 +914,7 @@ loadData();
             <div class="stat-value">{{ stats.totalCount }}</div>
           </div>
           <div class="stat-icon">
-            <NIcon :component="DocumentTextOutline" :size="36" />
+            <NIcon :component="DocumentTextOutline" :size="36" aria-hidden="true" />
           </div>
         </NCard>
       </NGi>
@@ -926,7 +926,7 @@ loadData();
             <div class="stat-value primary">{{ stats.totalUseCount }}</div>
           </div>
           <div class="stat-icon">
-            <NIcon :component="RocketOutline" :size="36" />
+            <NIcon :component="RocketOutline" :size="36" aria-hidden="true" />
           </div>
         </NCard>
       </NGi>
@@ -938,7 +938,7 @@ loadData();
             <div class="stat-value success">+{{ stats.monthlyNew }}</div>
           </div>
           <div class="stat-icon">
-            <NIcon :component="AddOutline" :size="36" />
+            <NIcon :component="AddOutline" :size="36" aria-hidden="true" />
           </div>
         </NCard>
       </NGi>
@@ -951,7 +951,7 @@ loadData();
         <template #1>
           <div class="category-panel">
             <div class="panel-header">
-              <NIcon :component="FolderOutline" :size="16" />
+              <NIcon :component="FolderOutline" :size="16" aria-hidden="true" />
               <span>范本分类</span>
             </div>
             <NScrollbar>
@@ -973,9 +973,9 @@ loadData();
 
             <!-- 条款库入口 -->
             <div class="clause-entry" @click="openClauseDrawer" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <NIcon :component="PricetagsOutline" :size="16" />
+              <NIcon :component="PricetagsOutline" :size="16" aria-hidden="true" />
               <span>条款库</span>
-              <NIcon :component="ChevronForwardOutline" :size="14" />
+              <NIcon :component="ChevronForwardOutline" :size="14" aria-hidden="true" />
             </div>
           </div>
         </template>
@@ -993,7 +993,7 @@ loadData();
                   style="width: 200px"
                 >
                   <template #prefix>
-                    <NIcon :component="SearchOutline" />
+                    <NIcon :component="SearchOutline" aria-hidden="true" />
                   </template>
                 </NInput>
               </NInputGroup>
@@ -1001,13 +1001,13 @@ loadData();
               <NSpace>
                 <NButton size="small" @click="handleRefresh">
                   <template #icon>
-                    <NIcon :component="RefreshOutline" />
+                    <NIcon :component="RefreshOutline" aria-hidden="true" />
                   </template>
                   刷新
                 </NButton>
                 <NButton size="small" type="primary" @click="createModalVisible = true">
                   <template #icon>
-                    <NIcon :component="AddOutline" />
+                    <NIcon :component="AddOutline" aria-hidden="true" />
                   </template>
                   新建范本
                 </NButton>
@@ -1045,7 +1045,7 @@ loadData();
             <template #1>
               <div class="variable-panel">
                 <div class="panel-title">
-                  <NIcon :component="CreateOutline" :size="16" />
+                  <NIcon :component="CreateOutline" :size="16" aria-hidden="true" />
                   <span>填写变量</span>
                 </div>
 
@@ -1101,14 +1101,14 @@ loadData();
             <template #2>
               <div class="preview-panel">
                 <div class="panel-title">
-                  <NIcon :component="EyeOutline" :size="16" />
+                  <NIcon :component="EyeOutline" :size="16" aria-hidden="true" />
                   <span>预览效果</span>
                   <NSpace class="panel-actions">
                     <NTooltip>
                       <template #trigger>
                         <NButton size="tiny" quaternary circle @click="copyContent">
                           <template #icon>
-                            <NIcon :component="CopyOutline" />
+                            <NIcon :component="CopyOutline" aria-hidden="true" />
                           </template>
                         </NButton>
                       </template>
@@ -1118,7 +1118,7 @@ loadData();
                       <template #trigger>
                         <NButton size="tiny" quaternary circle @click="exportTemplate">
                           <template #icon>
-                            <NIcon :component="DownloadOutline" />
+                            <NIcon :component="DownloadOutline" aria-hidden="true" />
                           </template>
                         </NButton>
                       </template>
@@ -1140,7 +1140,7 @@ loadData();
             <NButton @click="closePreviewDrawer">取消</NButton>
             <NButton type="primary" @click="handleUse(previewTemplate!)">
               <template #icon>
-                <NIcon :component="RocketOutline" />
+                <NIcon :component="RocketOutline" aria-hidden="true" />
               </template>
               使用此范本
             </NButton>
@@ -1170,12 +1170,12 @@ loadData();
             <div class="clause-content">{{ clause.content }}</div>
             <div class="clause-footer">
               <span class="use-count">
-                <NIcon :component="StatsChartOutline" :size="12" />
+                <NIcon :component="StatsChartOutline" :size="12" aria-hidden="true" />
                 使用 {{ clause.useCount }} 次
               </span>
               <NButton size="tiny" quaternary @click="() => { navigator.clipboard.writeText(clause.content); message.success('已复制'); }">
                 <template #icon>
-                  <NIcon :component="CopyOutline" :size="14" />
+                  <NIcon :component="CopyOutline" :size="14" aria-hidden="true" />
                 </template>
                 复制
               </NButton>

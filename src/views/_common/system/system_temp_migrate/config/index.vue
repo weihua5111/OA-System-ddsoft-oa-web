@@ -207,7 +207,7 @@ async function handleRefreshCache() {
           <template #prefix>
             <NButton v-if="hasAuth('system:config:remove')" ghost size="small" @click="handleRefreshCache">
               <template #icon>
-                <n-icon><i class="i-material-symbols-sync-outline" /></n-icon>
+                <n-icon aria-hidden="true"><i class="i-material-symbols-sync-outline" /></n-icon>
               </template>
               {{ $t('page.system.config.refreshCache') }}
             </NButton>

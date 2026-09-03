@@ -16,7 +16,7 @@
               <n-text strong>我创建的模板</n-text>
               <n-button type="primary" size="small" @click="handleCreate">
                 <template #icon>
-                  <n-icon><add /></n-icon>
+                  <n-icon aria-hidden="true"><add /></n-icon>
                 </template>
                 创建模板
               </n-button>
@@ -71,7 +71,7 @@
               <n-text strong>我收藏的模板</n-text>
               <n-button size="small" @click="loadCollectedTemplates">
                 <template #icon>
-                  <n-icon><refresh /></n-icon>
+                  <n-icon aria-hidden="true"><refresh /></n-icon>
                 </template>
                 刷新
               </n-button>

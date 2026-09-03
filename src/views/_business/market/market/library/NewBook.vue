@@ -8,12 +8,12 @@
       <div class="carousel-controls">
         <n-button quaternary circle size="small" @click="prevSlide">
           <template #icon>
-            <n-icon><ChevronBackIcon /></n-icon>
+            <n-icon aria-hidden="true"><ChevronBackIcon /></n-icon>
           </template>
         </n-button>
         <n-button quaternary circle size="small" @click="nextSlide">
           <template #icon>
-            <n-icon><ChevronForwardIcon /></n-icon>
+            <n-icon aria-hidden="true"><ChevronForwardIcon /></n-icon>
           </template>
         </n-button>
       </div>
@@ -48,7 +48,7 @@
               <span class="rating">{{ formatRating(book.rating) }}</span>
             </div>
             <div class="book-date">
-              <n-icon><CalendarIcon /></n-icon>
+              <n-icon aria-hidden="true"><CalendarIcon /></n-icon>
               {{ formatDate(book.createTime) }}
             </div>
           </div>

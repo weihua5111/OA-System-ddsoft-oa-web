@@ -586,7 +586,7 @@ function moveSignatoryDown(index: number) {
       <div class="status-overview">
         <div class="status-left">
           <div class="status-icon" :class="`status-icon--${props.signingStatus}`">
-            <NIcon :component="PenOutline" :size="32" />
+            <NIcon :component="PenOutline" :size="32" aria-hidden="true" />
           </div>
           <div class="status-info">
             <div class="status-title">
@@ -599,11 +599,11 @@ function moveSignatoryDown(index: number) {
             </div>
             <div class="status-meta">
               <span class="meta-item">
-                <NIcon :component="PersonOutline" :size="14" />
+                <NIcon :component="PersonOutline" :size="14" aria-hidden="true" />
                 {{ signatoryList.length }} signatories
               </span>
               <span v-if="signingConfig?.signingDeadline" class="meta-item">
-                <NIcon :component="TimeOutline" :size="14" />
+                <NIcon :component="TimeOutline" :size="14" aria-hidden="true" />
                 Deadline: {{ signingConfig.signingDeadline }}
               </span>
             </div>
@@ -628,28 +628,28 @@ function moveSignatoryDown(index: number) {
           <NSpace>
             <NButton v-if="props.signingStatus === 'not_started' && signatoryList.length > 0 && editable" type="primary" @click="handleInitiateSigning">
               <template #icon>
-                <NIcon :component="CloudUploadOutline" />
+                <NIcon :component="CloudUploadOutline" aria-hidden="true" />
               </template>
               Initiate Signing
             </NButton>
 
             <NButton v-if="props.signingStatus === 'in_progress' && editable" type="warning" @click="handleCancelSigning">
               <template #icon>
-                <NIcon :component="StopCircleOutline" />
+                <NIcon :component="StopCircleOutline" aria-hidden="true" />
               </template>
               Cancel
             </NButton>
 
             <NButton v-if="props.signingStatus === 'completed' && editable" type="default" @click="openConfigDrawer">
               <template #icon>
-                <NIcon :component="RefreshOutline" />
+                <NIcon :component="RefreshOutline" aria-hidden="true" />
               </template>
               New Signing
             </NButton>
 
             <NButton v-if="editable && signatoryList.length === 0" type="primary" @click="openAddSignatoryDrawer">
               <template #icon>
-                <NIcon :component="AddOutline" />
+                <NIcon :component="AddOutline" aria-hidden="true" />
               </template>
               Add Signatory
             </NButton>
@@ -677,7 +677,7 @@ function moveSignatoryDown(index: number) {
         <NTabPane name="signatories" tab="Signatories">
           <template #tab>
             <NSpace align="center" :size="4">
-              <NIcon :component="PersonOutline" :size="16" />
+              <NIcon :component="PersonOutline" :size="16" aria-hidden="true" />
               <span>Signatories</span>
               <NTag v-if="signatoryList.length > 0" size="small" round type="info">
                 {{ signatoryList.length }}
@@ -701,7 +701,7 @@ function moveSignatoryDown(index: number) {
               <div class="action-bar__right" v-if="editable && props.signingStatus === 'not_started'">
                 <NButton type="primary" @click="openAddSignatoryDrawer">
                   <template #icon>
-                    <NIcon :component="AddOutline" />
+                    <NIcon :component="AddOutline" aria-hidden="true" />
                   </template>
                   Add Signatory
                 </NButton>
@@ -725,7 +725,7 @@ function moveSignatoryDown(index: number) {
                       :disabled="index === 0"
                       @click="moveSignatoryUp(index)"
                     >
-                      <NIcon :component="ArrowForwardOutline" :style="{ transform: 'rotate(-90deg)' }" />
+                      <NIcon :component="ArrowForwardOutline" :style="{ transform: 'rotate(-90deg)' }" aria-hidden="true" />
                     </NButton>
                     <NButton
                       size="tiny"
@@ -733,7 +733,7 @@ function moveSignatoryDown(index: number) {
                       :disabled="index === signatoryList.length - 1"
                       @click="moveSignatoryDown(index)"
                     >
-                      <NIcon :component="ArrowForwardOutline" :style="{ transform: 'rotate(90deg)' }" />
+                      <NIcon :component="ArrowForwardOutline" :style="{ transform: 'rotate(90deg)' }" aria-hidden="true" />
                     </NButton>
                   </NSpace>
                 </div>
@@ -747,7 +747,7 @@ function moveSignatoryDown(index: number) {
                       <div class="signatory-name">{{ signatory.name }}</div>
                       <div class="signatory-meta">
                         <span v-if="signatory.organization" class="meta-item">
-                          <NIcon :component="CellularOutline" :size="12" />
+                          <NIcon :component="CellularOutline" :size="12" aria-hidden="true" />
                           {{ signatory.organization }}
                         </span>
                         <span v-if="signatory.position" class="meta-item">
@@ -770,18 +770,18 @@ function moveSignatoryDown(index: number) {
                       bordered
                     >
                       <template #icon>
-                        <NIcon :component="STATUS_MAP[signatory.status].icon" :size="14" />
+                        <NIcon :component="STATUS_MAP[signatory.status].icon" :size="14" aria-hidden="true" />
                       </template>
                       {{ STATUS_MAP[signatory.status].label }}
                     </NTag>
 
                     <div v-if="signatory.signedTime" class="signed-info">
                       <div class="signed-time">
-                        <NIcon :component="TimeOutline" :size="12" />
+                        <NIcon :component="TimeOutline" :size="12" aria-hidden="true" />
                         {{ signatory.signedTime.substring(0, 16) }}
                       </div>
                       <div v-if="signatory.ipAddress" class="signed-ip">
-                        <NIcon :component="CellularOutline" :size="12" />
+                        <NIcon :component="CellularOutline" :size="12" aria-hidden="true" />
                         {{ signatory.ipAddress }}
                       </div>
                     </div>
@@ -796,7 +796,7 @@ function moveSignatoryDown(index: number) {
                       @click="handleSendReminder(signatory.id)"
                     >
                       <template #icon>
-                        <NIcon :component="AlertCircleOutline" :size="14" />
+                        <NIcon :component="AlertCircleOutline" :size="14" aria-hidden="true" />
                       </template>
                       Remind
                     </NButton>
@@ -814,7 +814,7 @@ function moveSignatoryDown(index: number) {
 
                 <!-- Arrow to next -->
                 <div v-if="index < signatoryList.length - 1" class="signatory-arrow">
-                  <NIcon :component="ArrowForwardOutline" :size="20" />
+                  <NIcon :component="ArrowForwardOutline" :size="20" aria-hidden="true" />
                 </div>
               </div>
             </div>
@@ -834,7 +834,7 @@ function moveSignatoryDown(index: number) {
         <NTabPane name="records" tab="Records">
           <template #tab>
             <NSpace align="center" :size="4">
-              <NIcon :component="DocumentTextOutline" :size="16" />
+              <NIcon :component="DocumentTextOutline" :size="16" aria-hidden="true" />
               <span>Signing Records</span>
               <NTag v-if="signingRecords.length > 0" size="small" round type="info">
                 {{ signingRecords.length }}
@@ -861,7 +861,7 @@ function moveSignatoryDown(index: number) {
         <NTabPane name="config" tab="Configuration">
           <template #tab>
             <NSpace align="center" :size="4">
-              <NIcon :component="shieldOutline" :size="16" />
+              <NIcon :component="shieldOutline" :size="16" aria-hidden="true" />
               <span>Configuration</span>
             </NSpace>
           </template>
@@ -987,7 +987,7 @@ function moveSignatoryDown(index: number) {
 
           <NButton type="primary" block @click="handleSelectUser">
             <template #icon>
-              <NIcon :component="PersonOutline" />
+              <NIcon :component="PersonOutline" aria-hidden="true" />
             </template>
             Select from User List
           </NButton>

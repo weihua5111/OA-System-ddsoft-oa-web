@@ -560,7 +560,7 @@ onUnmounted(() => {
         <NTabPane name="online" tab="在线用户">
           <template #tab>
             <div class="flex items-center gap-2">
-              <NIcon><i class="i-carbon-user-multiple" /></NIcon>
+              <NIcon aria-hidden="true"><i class="i-carbon-user-multiple" /></NIcon>
               <span>在线用户</span>
               <NTag v-if="onlineCount > 0" size="small" type="success" round>
                 {{ onlineCount }}
@@ -600,7 +600,7 @@ onUnmounted(() => {
         <NTabPane name="login" tab="登录日志">
           <template #tab>
             <div class="flex items-center gap-2">
-              <NIcon><i class="i-material-symbols-history" /></NIcon>
+              <NIcon aria-hidden="true"><i class="i-material-symbols-history" /></NIcon>
               <span>登录日志</span>
               <NTag v-if="loginCount > 0" size="small" type="info" round>
                 {{ loginCount }}
@@ -634,7 +634,7 @@ onUnmounted(() => {
                       @click="handleCleanLoginInfor"
                     >
                       <template #icon>
-                        <NIcon><i class="i-material-symbols-warning-outline-rounded" /></NIcon>
+                        <NIcon aria-hidden="true"><i class="i-material-symbols-warning-outline-rounded" /></NIcon>
                       </template>
                       清空
                     </NButton>
@@ -662,7 +662,7 @@ onUnmounted(() => {
         <NTabPane name="websocket" tab="WebSocket连接">
           <template #tab>
             <div class="flex items-center gap-2">
-              <NIcon><i class="i-material-symbols-wifi-find" /></NIcon>
+              <NIcon aria-hidden="true"><i class="i-material-symbols-wifi-find" /></NIcon>
               <span>WebSocket连接</span>
               <NTag size="small" :type="wsStats.totalCount > 50 ? 'warning' : 'success'" round>
                 {{ wsStats.totalCount }}
@@ -678,7 +678,7 @@ onUnmounted(() => {
                 <NCard size="small" hoverable>
                   <NStatistic label="IM聊天连接" :value="wsStats.imChatCount">
                     <template #prefix>
-                      <NIcon><ChatbubblesOutline /></NIcon>
+                      <NIcon aria-hidden="true"><ChatbubblesOutline /></NIcon>
                     </template>
                   </NStatistic>
                 </NCard>
@@ -687,7 +687,7 @@ onUnmounted(() => {
                 <NCard size="small" hoverable>
                   <NStatistic label="消息通知连接" :value="wsStats.messageNotificationCount">
                     <template #prefix>
-                      <Icon icon="ion:-notifications-outline" />
+                      <Icon icon="ion:-notifications-outline" aria-hidden="true" />
                     </template>
                   </NStatistic>
                 </NCard>
@@ -696,7 +696,7 @@ onUnmounted(() => {
                 <NCard size="small" hoverable>
                   <NStatistic label="代理连接" :value="wsStats.proxyCount">
                     <template #prefix>
-                      <Icon icon="ion:-git-network-outline" />
+                      <Icon icon="ion:-git-network-outline" aria-hidden="true" />
                     </template>
                   </NStatistic>
                 </NCard>
@@ -705,7 +705,7 @@ onUnmounted(() => {
                 <NCard size="small" hoverable>
                   <NStatistic label="总连接数" :value="wsStats.totalCount">
                     <template #prefix>
-                      <NIcon><LinkOutline /></NIcon>
+                      <NIcon aria-hidden="true"><LinkOutline /></NIcon>
                     </template>
                     <template #suffix>
                       <NTag size="small" :type="wsStats.totalCount > 50 ? 'warning' : 'success'">
@@ -726,11 +726,11 @@ onUnmounted(() => {
                 </div>
                 <NSpace>
                   <NButton size="small" @click="loadWsStats" :loading="wsLoading">
-                    <template #icon><NIcon><RefreshOutline /></NIcon></template>
+                    <template #icon><NIcon aria-hidden="true"><RefreshOutline /></NIcon></template>
                     刷新
                   </NButton>
                   <NButton type="error" size="small" @click="handleWsCleanup" :loading="wsCleanupLoading">
-                    <template #icon><NIcon><TrashOutline /></NIcon></template>
+                    <template #icon><NIcon aria-hidden="true"><TrashOutline /></NIcon></template>
                     清理连接
                   </NButton>
                 </NSpace>

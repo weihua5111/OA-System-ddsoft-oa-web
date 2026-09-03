@@ -17,7 +17,7 @@
               :alt="item.title"
             />
             <div class="cover-placeholder" v-else>
-              <n-icon size="20"><BookIcon /></n-icon>
+              <n-icon size="20" aria-hidden="true"><BookIcon /></n-icon>
             </div>
           </div>
           <div class="course-text">{{ item.title || item.fileName }}</div>

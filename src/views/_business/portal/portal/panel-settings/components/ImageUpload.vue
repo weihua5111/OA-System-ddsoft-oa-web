@@ -119,7 +119,7 @@ defineExpose({ setUrls });
       @remove="handleRemove"
     >
       <div v-if="canUpload" class="upload-trigger">
-        <NIcon :component="AddOutline" :size="24" />
+        <NIcon :component="AddOutline" :size="24" aria-hidden="true" />
         <span>点击上传</span>
       </div>
     </NUpload>
@@ -141,12 +141,12 @@ defineExpose({ setUrls });
         <div class="file-actions">
           <NButton quaternary circle size="tiny" @click.stop="handlePreview(file)">
             <template #icon>
-              <NIcon :component="ImageOutline" />
+              <NIcon :component="ImageOutline" aria-hidden="true" />
             </template>
           </NButton>
           <NButton quaternary circle size="tiny" type="error" @click.stop="handleRemove({ file })">
             <template #icon>
-              <NIcon :component="CloseOutline" />
+              <NIcon :component="CloseOutline" aria-hidden="true" />
             </template>
           </NButton>
         </div>

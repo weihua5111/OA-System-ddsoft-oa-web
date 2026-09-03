@@ -532,7 +532,7 @@ interface CreateProcessData {
               @click="prevStep"
             >
               <template #icon>
-                <Icon icon="material-symbols:chevron-left" />
+                <Icon icon="material-symbols:chevron-left" aria-hidden="true" />
               </template>
               上一步
             </NButton>
@@ -544,7 +544,7 @@ interface CreateProcessData {
               @click="submit"
             >
               <template #icon>
-                <Icon icon="material-symbols:check" />
+                <Icon icon="material-symbols:check" aria-hidden="true" />
               </template>
               完成创建
             </NButton>
@@ -556,7 +556,7 @@ interface CreateProcessData {
             >
               下一步
               <template #icon>
-                <Icon icon="material-symbols:chevron-right" />
+                <Icon icon="material-symbols:chevron-right" aria-hidden="true" />
               </template>
             </NButton>
           </NSpace>

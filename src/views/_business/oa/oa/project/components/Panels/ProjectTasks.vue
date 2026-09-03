@@ -74,7 +74,7 @@ onMounted(() => {
     <template #header-extra>
       <NButton text type="primary" size="small">
         <template #icon>
-          <NIcon><AddOutline /></NIcon>
+          <NIcon aria-hidden="true"><AddOutline /></NIcon>
         </template>
         创建
       </NButton>
@@ -93,7 +93,7 @@ onMounted(() => {
                   {{ getStatusConfig(task.status).label }}
                 </NTag>
                 <span v-if="task.deadline" class="task-deadline">
-                  <NIcon><TimeOutline /></NIcon>
+                  <NIcon aria-hidden="true"><TimeOutline /></NIcon>
                   {{ task.deadline }}
                 </span>
               </div>

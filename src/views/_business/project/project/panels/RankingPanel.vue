@@ -221,7 +221,7 @@ onMounted(() => {
       <template #header>
         <div class="panel-header">
           <span class="panel-title">
-            <NIcon :component="TrophyOutline" :size="18" class="title-icon" />
+            <NIcon :component="TrophyOutline" :size="18" class="title-icon" aria-hidden="true" />
             {{ title }}
           </span>
         </div>
@@ -230,7 +230,7 @@ onMounted(() => {
       <!-- 更多按钮 - 右上角绝对定位 -->
       <div v-if="showMoreButton" class="more-button" @click="handleMore" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <NButton text>
-          <NIcon :component="EllipsisHorizontalOutline" :size="26" />
+          <NIcon :component="EllipsisHorizontalOutline" :size="26" aria-hidden="true" />
         </NButton>
       </div>
 
@@ -257,12 +257,12 @@ onMounted(() => {
                   <NIcon
                     v-if="index === 0"
                     :component="TrophyOutline"
-                    :size="14"
+                    :size="14" aria-hidden="true"
                   />
                   <NIcon
                     v-else
                     :component="MedalOutline"
-                    :size="14"
+                    :size="14" aria-hidden="true"
                   />
                 </span>
                 <span v-else>{{ index + 1 }}</span>

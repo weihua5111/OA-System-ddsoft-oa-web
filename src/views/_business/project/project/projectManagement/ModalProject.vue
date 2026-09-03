@@ -596,7 +596,7 @@ watch(
                   >
                     <NButton>
                       <template #icon>
-                        <NIcon :component="AddOutline" />
+                        <NIcon :component="AddOutline" aria-hidden="true" />
                       </template>
                       上传附件
                     </NButton>
@@ -639,7 +639,7 @@ watch(
                     </div>
                     <NButton size="small" quaternary @click="selectDirector">
                       <template #icon>
-                        <NIcon :component="AddOutline" />
+                        <NIcon :component="AddOutline" aria-hidden="true" />
                       </template>
                     </NButton>
                   </div>
@@ -653,7 +653,7 @@ watch(
                     </div>
                     <NButton size="small" quaternary @click="selectMonitor">
                       <template #icon>
-                        <NIcon :component="AddOutline" />
+                        <NIcon :component="AddOutline" aria-hidden="true" />
                       </template>
                     </NButton>
                   </div>
@@ -667,7 +667,7 @@ watch(
                     </div>
                     <NButton size="small" quaternary @click="selectCopy">
                       <template #icon>
-                        <NIcon :component="AddOutline" />
+                        <NIcon :component="AddOutline" aria-hidden="true" />
                       </template>
                     </NButton>
                   </div>
@@ -681,7 +681,7 @@ watch(
                     </div>
                     <NButton size="small" quaternary @click="selectMember">
                       <template #icon>
-                        <NIcon :component="AddOutline" />
+                        <NIcon :component="AddOutline" aria-hidden="true" />
                       </template>
                     </NButton>
                   </div>
@@ -707,7 +707,7 @@ watch(
                     @click="addTarget"
                   >
                     <template #icon>
-                      <NIcon :component="AddOutline" />
+                      <NIcon :component="AddOutline" aria-hidden="true" />
                     </template>
                   </NButton>
                   <NButton
@@ -718,7 +718,7 @@ watch(
                     @click="removeTarget(index)"
                   >
                     <template #icon>
-                      <NIcon :component="CloseOutline" />
+                      <NIcon :component="CloseOutline" aria-hidden="true" />
                     </template>
                   </NButton>
                 </div>
@@ -746,7 +746,7 @@ watch(
                       @click="addTargetResult(index)"
                     >
                       <template #icon>
-                        <NIcon :component="AddOutline" />
+                        <NIcon :component="AddOutline" aria-hidden="true" />
                       </template>
                     </NButton>
                     <NButton
@@ -758,7 +758,7 @@ watch(
                       @click="removeTargetResult(index, resultIndex)"
                     >
                       <template #icon>
-                        <NIcon :component="CloseOutline" />
+                        <NIcon :component="CloseOutline" aria-hidden="true" />
                       </template>
                     </NButton>
                   </div>

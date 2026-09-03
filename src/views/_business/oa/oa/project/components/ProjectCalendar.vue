@@ -299,18 +299,18 @@ onMounted(() => {
         <NButtonGroup>
           <NButton @click="handlePrev">
             <template #icon>
-              <NIcon><ChevronBackOutline /></NIcon>
+              <NIcon aria-hidden="true"><ChevronBackOutline /></NIcon>
             </template>
           </NButton>
           <NButton @click="handleToday">
             <template #icon>
-              <Icon icon="ion:-today-outline" />
+              <Icon icon="ion:-today-outline" aria-hidden="true" />
             </template>
             今天
           </NButton>
           <NButton @click="handleNext">
             <template #icon>
-              <NIcon><ChevronForwardOutline /></NIcon>
+              <NIcon aria-hidden="true"><ChevronForwardOutline /></NIcon>
             </template>
           </NButton>
         </NButtonGroup>
@@ -320,7 +320,7 @@ onMounted(() => {
       
       <NButton type="primary">
         <template #icon>
-          <NIcon><AddOutline /></NIcon>
+          <NIcon aria-hidden="true"><AddOutline /></NIcon>
         </template>
         新建日程
       </NButton>

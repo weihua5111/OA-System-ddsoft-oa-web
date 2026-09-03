@@ -6,7 +6,7 @@
           <span class="header-title">学习进度</span>
           <n-button text size="small" @click="refreshData">
             <template #icon>
-              <n-icon><refresh-icon /></n-icon>
+              <n-icon aria-hidden="true"><refresh-icon /></n-icon>
             </template>
             刷新
           </n-button>
@@ -26,21 +26,21 @@
           </div>
           <div class="progress-detail">
             <div class="detail-item">
-              <n-icon size="24" color="#667eea"><book-icon /></n-icon>
+              <n-icon size="24" color="#667eea" aria-hidden="true"><book-icon /></n-icon>
               <div class="detail-content">
                 <span class="detail-value">{{ progressData.courseCount }}</span>
                 <span class="detail-label">在读课程</span>
               </div>
             </div>
             <div class="detail-item">
-              <n-icon size="24" color="#52c41a"><checkmark-circle-icon /></n-icon>
+              <n-icon size="24" color="#52c41a" aria-hidden="true"><checkmark-circle-icon /></n-icon>
               <div class="detail-content">
                 <span class="detail-value">{{ progressData.completedCount }}</span>
                 <span class="detail-label">已完结</span>
               </div>
             </div>
             <div class="detail-item">
-              <n-icon size="24" color="#fa8c16"><time-icon /></n-icon>
+              <n-icon size="24" color="#fa8c16" aria-hidden="true"><time-icon /></n-icon>
               <div class="detail-content">
                 <span class="detail-value">{{ progressData.totalHours }}</span>
                 <span class="detail-label">总学时(h)</span>
@@ -57,7 +57,7 @@
           <div class="week-stats">
             <div class="week-item">
               <div class="week-icon" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
-                <n-icon size="20" color="#fff"><calendar-icon /></n-icon>
+                <n-icon size="20" color="#fff" aria-hidden="true"><calendar-icon /></n-icon>
               </div>
               <div class="week-info">
                 <span class="week-value">{{ progressData.weekHours }}</span>
@@ -66,7 +66,7 @@
             </div>
             <div class="week-item">
               <div class="week-icon" style="background: linear-gradient(135deg, #52c41a 0%, #73d13d 100%);">
-                <n-icon size="20" color="#fff"><play-circle-icon /></n-icon>
+                <n-icon size="20" color="#fff" aria-hidden="true"><play-circle-icon /></n-icon>
               </div>
               <div class="week-info">
                 <span class="week-value">{{ progressData.weekCourses }}</span>
@@ -75,7 +75,7 @@
             </div>
             <div class="week-item">
               <div class="week-icon" style="background: linear-gradient(135deg, #fa8c16 0%, #ffc53d 100%);">
-                <n-icon size="20" color="#fff"><flame-icon /></n-icon>
+                <n-icon size="20" color="#fff" aria-hidden="true"><flame-icon /></n-icon>
               </div>
               <div class="week-info">
                 <span class="week-value">{{ progressData.continueDays }}</span>
@@ -96,13 +96,13 @@
         <div class="calendar-header">
           <n-button text @click="prevMonth">
             <template #icon>
-              <n-icon><chevron-back-icon /></n-icon>
+              <n-icon aria-hidden="true"><chevron-back-icon /></n-icon>
             </template>
           </n-button>
           <span class="calendar-title">{{ currentYear }}年 {{ currentMonth + 1 }}月</span>
           <n-button text @click="nextMonth">
             <template #icon>
-              <n-icon><chevron-forward-icon /></n-icon>
+              <n-icon aria-hidden="true"><chevron-forward-icon /></n-icon>
             </template>
           </n-button>
         </div>
@@ -149,7 +149,7 @@
             <span class="course-name">{{ item.courseName }}</span>
             <span class="course-date">完成于 {{ item.completedDate }}</span>
           </div>
-          <n-icon size="20" color="#52c41a"><checkmark-circle-icon /></n-icon>
+          <n-icon size="20" color="#52c41a" aria-hidden="true"><checkmark-circle-icon /></n-icon>
         </div>
       </div>
       <n-empty v-else description="暂无已完成的课程" size="small" />

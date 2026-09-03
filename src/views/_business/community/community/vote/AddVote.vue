@@ -84,7 +84,7 @@
           >
             <n-button size="small">
               <template #icon>
-                <n-icon><NIcon><CloudUploadOutline /></NIcon></n-icon>
+                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><CloudUploadOutline /></NIcon></n-icon>
               </template>
               上传背景图
             </n-button>

@@ -11,7 +11,7 @@
         />
         <n-button type="primary" @click="handleSearch">
           <!-- 20260605-修复表单市场页动态导入 500：正确闭合图标插槽，并直接使用已导入的 PascalCase 图标组件 -->
-          <template #icon><n-icon><SearchIcon /></n-icon></template>
+          <template #icon><n-icon aria-hidden="true"><SearchIcon /></n-icon></template>
           搜索
         </n-button>
       </n-input-group>
@@ -40,12 +40,12 @@
           <div class="form-meta">
             <span class="meta-item">
               <!-- 20260605-修复表单市场页动态导入 500：直接使用已导入的 PascalCase 图标组件，避免模板解析异常 -->
-              <n-icon size="14"><ListIcon /></n-icon>
+              <n-icon size="14" aria-hidden="true"><ListIcon /></n-icon>
               {{ form.fieldCount }} 字段
             </span>
             <span class="meta-item">
               <!-- 20260605-修复表单市场页动态导入 500：直接使用已导入的 PascalCase 图标组件，避免模板解析异常 -->
-              <n-icon size="14"><PeopleIcon /></n-icon>
+              <n-icon size="14" aria-hidden="true"><PeopleIcon /></n-icon>
               {{ form.usageCount }} 使用
             </span>
           </div>
@@ -55,7 +55,7 @@
             </n-button>
             <n-button size="small" @click.stop="handleFavorite(form)">
               <!-- 20260605-修复表单市场页动态导入 500：正确闭合图标插槽，并直接使用已导入的 PascalCase 图标组件 -->
-              <template #icon><n-icon><HeartIcon /></n-icon></template>
+              <template #icon><n-icon aria-hidden="true"><HeartIcon /></n-icon></template>
             </n-button>
           </div>
         </n-card>

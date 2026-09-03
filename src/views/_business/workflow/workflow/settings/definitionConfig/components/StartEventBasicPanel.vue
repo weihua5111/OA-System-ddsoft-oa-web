@@ -582,7 +582,7 @@ const methodOptions = [
             <span class="section-title">定时规则</span>
             <NButton type="primary" size="small" dashed @click="addTimingRule">
               <template #icon>
-                <Icon icon="ant-design:plus-outlined" />
+                <Icon icon="ant-design:plus-outlined" aria-hidden="true" />
               </template>
               添加定时规则
             </NButton>
@@ -597,7 +597,7 @@ const methodOptions = [
               <span class="rule-title">规则 {{ index + 1 }}</span>
               <NButton quaternary circle type="error" size="small" @click="removeTimingRule(index)">
                 <template #icon>
-                  <Icon icon="ant-design:delete-outlined" />
+                  <Icon icon="ant-design:delete-outlined" aria-hidden="true" />
                 </template>
               </NButton>
             </div>
@@ -713,7 +713,7 @@ const methodOptions = [
 
           <NButton v-if="timingRules.length > 0" type="primary" size="small" dashed @click="addTimingRule">
             <template #icon>
-              <Icon icon="ant-design:plus-outlined" />
+              <Icon icon="ant-design:plus-outlined" aria-hidden="true" />
             </template>
             添加定时规则
           </NButton>
@@ -724,7 +724,7 @@ const methodOptions = [
             <span class="section-title">步骤字段默认值</span>
             <NButton type="primary" size="small" dashed @click="addStepDefault">
               <template #icon>
-                <Icon icon="ant-design:plus-outlined" />
+                <Icon icon="ant-design:plus-outlined" aria-hidden="true" />
               </template>
               添加步骤默认值
             </NButton>
@@ -739,7 +739,7 @@ const methodOptions = [
               <span class="rule-title">步骤 {{ index + 1 }}</span>
               <NButton quaternary circle type="error" size="small" @click="removeStepDefault(index)">
                 <template #icon>
-                  <Icon icon="ant-design:delete-outlined" />
+                  <Icon icon="ant-design:delete-outlined" aria-hidden="true" />
                 </template>
               </NButton>
             </div>
@@ -822,7 +822,7 @@ const methodOptions = [
                 @click="removeCondition(index)"
               >
                 <template #icon>
-                  <Icon icon="ant-design:delete-outlined" />
+                  <Icon icon="ant-design:delete-outlined" aria-hidden="true" />
                 </template>
               </NButton>
             </div>
@@ -831,7 +831,7 @@ const methodOptions = [
           <div class="add-condition">
             <NButton type="primary" dashed @click="addCondition">
               <template #icon>
-                <Icon icon="ant-design:plus-outlined" />
+                <Icon icon="ant-design:plus-outlined" aria-hidden="true" />
               </template>
               添加条件
             </NButton>

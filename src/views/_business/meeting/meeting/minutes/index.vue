@@ -339,10 +339,10 @@ watch(() => props.visible, (val) => {
                 <div v-for="(person, index) in formData.personList" :key="person.id" class="person-item">
                   <NAvatar :size="32">{{ person.name?.charAt(0) || person.nickName?.charAt(0) || 'U' }}</NAvatar>
                   <span>{{ person.name || person.nickName || person.userName }}</span>
-                  <NIcon :component="CloseOutline" class="remove-icon" @click="handleRemovePerson(index)" />
+                  <NIcon :component="CloseOutline" class="remove-icon" @click="handleRemovePerson(index)" aria-hidden="true" />
                 </div>
                 <NButton quaternary @click="handleAddPerson">
-                  <template #icon><NIcon :component="PlusOutline" /></template>
+                  <template #icon><NIcon :component="PlusOutline" aria-hidden="true" /></template>
                   添加
                 </NButton>
               </div>
@@ -459,11 +459,11 @@ watch(() => props.visible, (val) => {
                               <NIcon
                                 :component="CloseOutline"
                                 class="remove-icon"
-                                @click="handleRemoveMatterPerson(agendaIndex, matterIndex, pIndex)"
+                                @click="handleRemoveMatterPerson(agendaIndex, matterIndex, pIndex)" aria-hidden="true"
                               />
                             </div>
                             <NButton size="small" quaternary @click="handleAddMatterPerson(agendaIndex, matterIndex)">
-                              <template #icon><NIcon :component="PlusOutline" /></template>
+                              <template #icon><NIcon :component="PlusOutline" aria-hidden="true" /></template>
                               添加
                             </NButton>
                           </div>
@@ -475,24 +475,24 @@ watch(() => props.visible, (val) => {
                               :key="tIndex"
                               class="task-item"
                             >
-                              <NIcon :component="LinkOutline" class="task-icon" />
+                              <NIcon :component="LinkOutline" class="task-icon" aria-hidden="true" />
                               <span class="task-name">{{ task.dataName }}</span>
                               <NTag size="small" type="info">{{ task.dataSources }}</NTag>
                               <NIcon
                                 :component="TrashOutline"
                                 class="remove-icon"
-                                @click="handleRemoveTask(agendaIndex, matterIndex, tIndex)"
+                                @click="handleRemoveTask(agendaIndex, matterIndex, tIndex)" aria-hidden="true"
                               />
                             </div>
                             <NButton size="small" quaternary @click="handleAddTask(agendaIndex, matterIndex)">
-                              <template #icon><NIcon :component="PlusOutline" /></template>
+                              <template #icon><NIcon :component="PlusOutline" aria-hidden="true" /></template>
                               关联任务
                             </NButton>
                           </div>
                         </NFormItem>
                       </div>
                       <NButton @click="addMatter(agenda)">
-                        <template #icon><NIcon :component="PlusOutline" /></template>
+                        <template #icon><NIcon :component="PlusOutline" aria-hidden="true" /></template>
                         添加交办事项
                       </NButton>
                     </div>

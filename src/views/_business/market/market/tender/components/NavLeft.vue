@@ -3,7 +3,7 @@
     <!-- 分类导航 -->
     <div class="nav-section">
       <div class="section-title">
-        <n-icon size="16" color="#667eea"><NIcon><AppsOutline /></NIcon></n-icon>
+        <n-icon size="16" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><AppsOutline /></NIcon></n-icon>
         <span>分类导航</span>
       </div>
       <div class="nav-list">
@@ -22,7 +22,7 @@
     <!-- 地区导航 -->
     <div class="nav-section">
       <div class="section-title">
-        <n-icon size="16" color="#667eea"><NIcon><LocationOutline /></NIcon></n-icon>
+        <n-icon size="16" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><LocationOutline /></NIcon></n-icon>
         <span>地区导航</span>
       </div>
       <div class="nav-list">
@@ -41,7 +41,7 @@
     <!-- 热门标签 -->
     <div class="nav-section">
       <div class="section-title">
-        <n-icon size="16" color="#667eea"><NIcon><FlameOutline /></NIcon></n-icon>
+        <n-icon size="16" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><FlameOutline /></NIcon></n-icon>
         <span>热门标签</span>
       </div>
       <div class="tag-list">

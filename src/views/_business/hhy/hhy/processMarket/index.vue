@@ -17,7 +17,7 @@
           @keyup.enter="handleSearch"
         >
           <template #prefix>
-            <n-icon><NIcon><SearchOutline /></NIcon></n-icon>
+            <n-icon aria-hidden="true"><NIcon aria-hidden="true"><SearchOutline /></NIcon></n-icon>
           </template>
         </n-input>
         <n-button @click="handleSearch">搜索</n-button>
@@ -65,7 +65,7 @@
             </div>
             <div class="cover-overlay">
               <n-button size="small" type="primary" @click="handlePreview(item)">
-                <template #icon><n-icon><NIcon><EyeOutline /></NIcon></n-icon></template>
+                <template #icon><n-icon aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></n-icon></template>
                 预览
               </n-button>
             </div>
@@ -79,11 +79,11 @@
           <div class="card-meta">
             <div class="meta-left">
               <span class="meta-item">
-                <n-icon><NIcon><DocumentTextOutline /></NIcon></n-icon>
+                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><DocumentTextOutline /></NIcon></n-icon>
                 {{ item.usageCount }} 使用
               </span>
               <span class="meta-item rating">
-                <n-icon color="#f5a623"><Icon icon="ion:-star" /></n-icon>
+                <n-icon color="#f5a623" aria-hidden="true"><Icon icon="ion:-star" aria-hidden="true" /></n-icon>
                 {{ item.rating }}
               </span>
             </div>
@@ -92,22 +92,22 @@
 
           <div class="card-info">
             <div class="info-item">
-              <n-icon><NIcon><GitBranchOutline /></NIcon></n-icon>
+              <n-icon aria-hidden="true"><NIcon aria-hidden="true"><GitBranchOutline /></NIcon></n-icon>
               <span>{{ item.nodeCount }} 个节点</span>
             </div>
             <div class="info-item">
-              <n-icon><NIcon><PersonOutline /></NIcon></n-icon>
+              <n-icon aria-hidden="true"><NIcon aria-hidden="true"><PersonOutline /></NIcon></n-icon>
               <span>{{ item.approvers }} 级审批</span>
             </div>
           </div>
 
           <div class="card-actions">
             <n-button size="small" quaternary @click="handlePreview(item)">
-              <template #icon><n-icon><NIcon><EyeOutline /></NIcon></n-icon></template>
+              <template #icon><n-icon aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></n-icon></template>
               预览
             </n-button>
             <n-button size="small" type="primary" @click="handleInstall(item)">
-              <template #icon><n-icon><NIcon><CloudDownloadOutline /></NIcon></n-icon></template>
+              <template #icon><n-icon aria-hidden="true"><NIcon aria-hidden="true"><CloudDownloadOutline /></NIcon></n-icon></template>
               安装
             </n-button>
             <n-button
@@ -116,7 +116,7 @@
               quaternary
               @click="handleFavorite(item)"
             >
-              <template #icon><n-icon><Icon icon="ion:-heart" /></n-icon></template>
+              <template #icon><n-icon aria-hidden="true"><Icon icon="ion:-heart" aria-hidden="true" /></n-icon></template>
             </n-button>
           </div>
         </div>
@@ -166,7 +166,7 @@
                   {{ currentItem.rating || 0 }}分
                 </span>
                 <span class="app-downloads">
-                  <n-icon><cloud-download-icon /></n-icon>
+                  <n-icon aria-hidden="true"><cloud-download-icon /></n-icon>
                   {{ currentItem.usageCount || 0 }}次使用
                 </span>
               </div>
@@ -180,13 +180,13 @@
               <div class="action-buttons">
                 <n-button type="primary" size="large" @click="handleInstall(currentItem)" :loading="installing">
                   <template #icon>
-                    <n-icon><download-icon /></n-icon>
+                    <n-icon aria-hidden="true"><download-icon /></n-icon>
                   </template>
                   安装
                 </n-button>
                 <n-button size="large" @click="handleFavorite(currentItem)">
                   <template #icon>
-                    <n-icon><heart-icon /></n-icon>
+                    <n-icon aria-hidden="true"><heart-icon /></n-icon>
                   </template>
                   收藏
                 </n-button>
@@ -211,7 +211,7 @@
             </div>
             <div class="node">
               <div class="node-rect">
-                <n-icon><NIcon><ShieldCheckmarkOutline /></NIcon></n-icon>
+                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><ShieldCheckmarkOutline /></NIcon></n-icon>
                 <span>{{ currentItem.approvers || 1 }}级审批</span>
               </div>
               <div class="node-label">{{ getCategoryName(currentItem.category) }}</div>
@@ -253,8 +253,8 @@
                     class="feature-item"
                   >
                     <div class="feature-icon">
-                      <n-icon size="24" color="#667eea">
-                        <NIcon><CheckmarkCircleOutline /></NIcon>
+                      <n-icon size="24" color="#667eea" aria-hidden="true">
+                        <NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon>
                       </n-icon>
                     </div>
                     <div class="feature-content">
@@ -310,7 +310,7 @@
                     <div class="review-actions">
                       <n-button text size="small">
                         <template #icon>
-                          <n-icon><Icon icon="ion:thumbs-up-outline" /></n-icon>
+                          <n-icon aria-hidden="true"><Icon icon="ion:thumbs-up-outline" aria-hidden="true" /></n-icon>
                         </template>
                         {{ review.likeCount || 0 }}
                       </n-button>

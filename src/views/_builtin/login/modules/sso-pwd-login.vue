@@ -4,14 +4,14 @@
     <div class="sso-section">
       <n-button type="primary" size="large" block :disabled="!eulaAgreed" :loading="ssoLoading" @click="handleSSOLogin">
         <template #icon>
-          <n-icon>
+          <n-icon aria-hidden="true">
             <Key />
           </n-icon>
         </template>
         企业统一登录 (SSO)
       </n-button>
       <p class="sso-tip">
-        <n-icon size="14"><Info /></n-icon>
+        <n-icon size="14" aria-hidden="true"><Info /></n-icon>
         使用企业账号一键登录
       </p>
     </div>
@@ -29,7 +29,7 @@
         @keydown.enter="handleLogin"
       >
         <template #prefix>
-          <n-icon>
+          <n-icon aria-hidden="true">
             <User />
           </n-icon>
         </template>
@@ -45,7 +45,7 @@
         @keydown.enter="handleLogin"
       >
         <template #prefix>
-          <n-icon>
+          <n-icon aria-hidden="true">
             <Lock />
           </n-icon>
         </template>

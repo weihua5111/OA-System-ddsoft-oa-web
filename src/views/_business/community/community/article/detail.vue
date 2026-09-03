@@ -94,7 +94,7 @@ onMounted(() => {
     <n-spin :show="loading">
       <div class="back-bar">
         <n-button text @click="goBack">
-          <template #icon><NIcon><i class="i-icon-park-outline-left" /></NIcon></template>
+          <template #icon><NIcon aria-hidden="true"><i class="i-icon-park-outline-left" /></NIcon></template>
           返回列表
         </n-button>
       </div>
@@ -109,7 +109,7 @@ onMounted(() => {
             </h1>
             <div class="article-meta">
               <n-avatar v-if="article.userPhoto" :src="article.userPhoto" :size="32" round />
-              <n-avatar v-else :size="32" round><NIcon><i class="i-icon-park-outline-user" /></NIcon></n-avatar>
+              <n-avatar v-else :size="32" round><NIcon aria-hidden="true"><i class="i-icon-park-outline-user" /></NIcon></n-avatar>
               <span class="author">{{ article.userName }}</span>
               <span class="time">{{ formatTime(article.createTime) }}</span>
               <n-tag :type="getAuditStatusTag(article.auditStatus).type as any" size="small">
@@ -124,11 +124,11 @@ onMounted(() => {
         <div class="article-actions">
           <n-space>
             <n-button size="small" @click="handleLike">
-              <template #icon><NIcon><i class="i-icon-park-outline-like" /></NIcon></template>
+              <template #icon><NIcon aria-hidden="true"><i class="i-icon-park-outline-like" /></NIcon></template>
               点赞 {{ article.likeCount || 0 }}
             </n-button>
             <n-button size="small">
-              <template #icon><NIcon><i class="i-icon-park-outline-share" /></NIcon></template>
+              <template #icon><NIcon aria-hidden="true"><i class="i-icon-park-outline-share" /></NIcon></template>
               分享 {{ article.shareCount || 0 }}
             </n-button>
           </n-space>
@@ -147,7 +147,7 @@ onMounted(() => {
         <div v-else class="comments-list">
           <div v-for="comment in article.comments" :key="comment.id" class="comment-item">
             <n-avatar v-if="comment.userPhoto" :src="comment.userPhoto" :size="32" round />
-            <n-avatar v-else :size="32" round><NIcon><i class="i-icon-park-outline-user" /></NIcon></n-avatar>
+            <n-avatar v-else :size="32" round><NIcon aria-hidden="true"><i class="i-icon-park-outline-user" /></NIcon></n-avatar>
             <div class="comment-content">
               <div class="comment-header">
                 <span class="comment-author">{{ comment.userName }}</span>

@@ -123,7 +123,7 @@ onMounted(() => {
       <div class="toolbar-left">
         <NButton type="primary" @click="refreshPanels">
           <template #icon>
-            <NIcon :component="RefreshOutline" />
+            <NIcon :component="RefreshOutline" aria-hidden="true" />
           </template>
           刷新
         </NButton>
@@ -143,7 +143,7 @@ onMounted(() => {
           class="panel-type-card"
           @click="addPanel(panel)"
          role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <NIcon :component="panel.icon" :size="24" />
+          <NIcon :component="panel.icon" :size="24" aria-hidden="true" />
           <span class="panel-type-name">{{ panel.label }}</span>
         </div>
       </div>
@@ -154,7 +154,7 @@ onMounted(() => {
       <NSpin :show="loading">
         <NEmpty v-if="layout.length === 0" description="暂无面板，点击上方添加">
           <template #icon>
-            <NIcon :component="GridOutline" :size="48" />
+            <NIcon :component="GridOutline" :size="48" aria-hidden="true" />
           </template>
         </NEmpty>
 
@@ -171,7 +171,7 @@ onMounted(() => {
             <div class="panel-card">
               <div class="panel-header">
                 <div class="panel-title">
-                  <NIcon :component="getPanelIcon(panel.name)" :size="18" />
+                  <NIcon :component="getPanelIcon(panel.name)" :size="18" aria-hidden="true" />
                   <span>{{ getPanelLabel(panel.name) }}</span>
                 </div>
                 <NButton 
@@ -181,14 +181,14 @@ onMounted(() => {
                   @click.stop="removePanel(panel.i)"
                 >
                   <template #icon>
-                    <NIcon :component="AddOutline" :size="16" style="transform: rotate(45deg);" />
+                    <NIcon :component="AddOutline" :size="16" style="transform: rotate(45deg);" aria-hidden="true" />
                   </template>
                 </NButton>
               </div>
               <div class="panel-content">
                 <!-- 这里可以动态加载实际的组件内容 -->
                 <div class="panel-placeholder">
-                  <NIcon :component="getPanelIcon(panel.name)" :size="32" />
+                  <NIcon :component="getPanelIcon(panel.name)" :size="32" aria-hidden="true" />
                   <span>{{ getPanelLabel(panel.name) }}内容区域</span>
                 </div>
               </div>

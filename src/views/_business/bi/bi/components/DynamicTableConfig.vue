@@ -747,7 +747,7 @@ watch(() => props.visible, (val) => {
         <NCard size="small">
           <template #header-extra>
             <NButton type="primary" size="small" @click="addColumn">
-              <template #icon><NIcon><i class="i-ant-design-plus-outlined" /></NIcon></template>
+              <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon></template>
               添加列
             </NButton>
           </template>
@@ -834,7 +834,7 @@ watch(() => props.visible, (val) => {
 
             <NSpace vertical :size="8">
               <NButton size="small" @click="addParam">
-                <template #icon><NIcon><i class="i-ant-design-plus-outlined" /></NIcon></template>
+                <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon></template>
                 添加参数
               </NButton>
 
@@ -866,7 +866,7 @@ watch(() => props.visible, (val) => {
                     text
                     @click="removeParam(String(key))"
                   >
-                    <NIcon><i class="i-ant-design-close-outlined" /></NIcon>
+                    <NIcon aria-hidden="true"><i class="i-ant-design-close-outlined" /></NIcon>
                   </NButton>
                 </div>
               </div>
@@ -880,7 +880,7 @@ watch(() => props.visible, (val) => {
         <NCard size="small">
           <template #header-extra>
             <NButton type="primary" size="small" @click="addEvent">
-              <template #icon><NIcon><i class="i-ant-design-plus-outlined" /></NIcon></template>
+              <template #icon><NIcon aria-hidden="true"><i class="i-ant-design-plus-outlined" /></NIcon></template>
               添加事件
             </NButton>
           </template>
@@ -907,7 +907,7 @@ watch(() => props.visible, (val) => {
                     <NPopconfirm @positive-click="deleteEvent(event.id)">
                       <template #trigger>
                         <NButton size="tiny" type="error" text>
-                          <NIcon><i class="i-ant-design-delete-outlined" /></NIcon>
+                          <NIcon aria-hidden="true"><i class="i-ant-design-delete-outlined" /></NIcon>
                         </NButton>
                       </template>
                       <template #default><span>确认删除此事件？</span></template>

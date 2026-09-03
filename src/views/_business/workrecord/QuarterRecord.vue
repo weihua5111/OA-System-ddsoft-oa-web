@@ -296,13 +296,13 @@ onMounted(() => {
           <NSpace>
             <NButton type="primary" @click="handleSearch">
               <template #icon>
-                <NIcon :component="SearchOutline" />
+                <NIcon :component="SearchOutline" aria-hidden="true" />
               </template>
               查询
             </NButton>
             <NButton @click="handleReset">
               <template #icon>
-                <NIcon :component="RefreshOutline" />
+                <NIcon :component="RefreshOutline" aria-hidden="true" />
               </template>
               重置
             </NButton>

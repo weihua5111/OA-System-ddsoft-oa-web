@@ -215,7 +215,7 @@ onMounted(() => {
           <NTag type="info">共 {{ statCount }} 个专题</NTag>
           <NButton type="primary" @click="handleAdd">
             <template #icon>
-              <n-icon><i class="i-material-symbols-add" /></n-icon>
+              <n-icon aria-hidden="true"><i class="i-material-symbols-add" /></n-icon>
             </template>
             新建
           </NButton>

@@ -1036,7 +1036,7 @@ watch(() => [props.show, props.meetingId], async ([show, id]) => {
                 />
                 <n-button circle @click="handleSelectUser('hostUser', 1)">
                   <template #icon>
-                    <n-icon :component="AddOutline" />
+                    <n-icon :component="AddOutline" aria-hidden="true" />
                   </template>
                 </n-button>
               </n-space>
@@ -1056,7 +1056,7 @@ watch(() => [props.show, props.meetingId], async ([show, id]) => {
                 />
                 <n-button circle @click="handleSelectUser('logUser', 1)">
                   <template #icon>
-                    <n-icon :component="AddOutline" />
+                    <n-icon :component="AddOutline" aria-hidden="true" />
                   </template>
                 </n-button>
               </n-space>
@@ -1076,7 +1076,7 @@ watch(() => [props.show, props.meetingId], async ([show, id]) => {
                 />
                 <n-button circle @click="handleSelectUser('oaMeetingPersonList', 0)">
                   <template #icon>
-                    <n-icon :component="AddOutline" />
+                    <n-icon :component="AddOutline" aria-hidden="true" />
                   </template>
                 </n-button>
               </n-space>
@@ -1097,7 +1097,7 @@ watch(() => [props.show, props.meetingId], async ([show, id]) => {
                 </n-tag>
                 <n-button @click="handleSelectDept('oaMeetingDeptList', 0)">
                   <template #icon>
-                    <n-icon :component="AddOutline" />
+                    <n-icon :component="AddOutline" aria-hidden="true" />
                   </template>
                   部门
                 </n-button>
@@ -1132,7 +1132,7 @@ watch(() => [props.show, props.meetingId], async ([show, id]) => {
               >
                 <n-button>
                   <template #icon>
-                    <n-icon :component="AttachOutline" />
+                    <n-icon :component="AttachOutline" aria-hidden="true" />
                   </template>
                   上传附件
                 </n-button>
@@ -1147,7 +1147,7 @@ watch(() => [props.show, props.meetingId], async ([show, id]) => {
                 <n-space>
                   <n-button @click="handleSelectData">
                     <template #icon>
-                      <n-icon :component="LinkOutline" />
+                      <n-icon :component="LinkOutline" aria-hidden="true" />
                     </template>
                     添加数据
                   </n-button>
@@ -1158,7 +1158,7 @@ watch(() => [props.show, props.meetingId], async ([show, id]) => {
                   </a>
                   <n-button text type="error" size="small" @click="handleDeleteSysData(index)">
                     <template #icon>
-                      <n-icon :component="CloseOutline" />
+                      <n-icon :component="CloseOutline" aria-hidden="true" />
                     </template>
                   </n-button>
                 </div>
@@ -1173,7 +1173,7 @@ watch(() => [props.show, props.meetingId], async ([show, id]) => {
                 <n-space justify="end">
                   <n-button type="primary" @click="handleAddAgenda">
                     <template #icon>
-                      <n-icon :component="AddOutline" />
+                      <n-icon :component="AddOutline" aria-hidden="true" />
                     </template>
                     新建议题
                   </n-button>
@@ -1304,7 +1304,7 @@ watch(() => [props.show, props.meetingId], async ([show, id]) => {
             />
             <n-button circle @click="handleSelectUser('agenda.reportUser', 1)">
               <template #icon>
-                <n-icon :component="AddOutline" />
+                <n-icon :component="AddOutline" aria-hidden="true" />
               </template>
             </n-button>
           </n-space>

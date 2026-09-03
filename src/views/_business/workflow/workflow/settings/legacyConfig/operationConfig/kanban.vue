@@ -306,12 +306,12 @@
               <n-text tag="a" style="color: #1890ff; cursor: pointer;" @click="showLightUp(item, index)">亮灯预警设置</n-text>
 
               <n-text tag="a" style="color: #1890ff; cursor: pointer;" @click="showPermissions(item, index)">权限设置</n-text>
-              <NIcon :component="AddOutline" style="margin-left: 5px" @click="copyKanban(index)" />
+              <NIcon :component="AddOutline" style="margin-left: 5px" @click="copyKanban(index)" aria-hidden="true" />
               <NIcon
                 :component="RemoveOutline"
                 style="margin-left: 5px"
                 :style="{ color: 'red' }"
-                v-if="flowkbSet.statistics.length > 1"
+                v-if="flowkbSet.statistics.length  aria-hidden="true"> 1"
                 @click="deleteKanban(index)"
               />
             </div>

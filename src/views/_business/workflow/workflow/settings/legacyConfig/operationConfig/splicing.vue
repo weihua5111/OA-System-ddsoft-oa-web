@@ -197,16 +197,16 @@
         class="mgr10"
       />
       </n-input>
-      <n-icon :size="16" style="margin-left: 5px; cursor: pointer; color: #18a058;" @click="copySplicing(index)">
-        <NIcon><AddOutline /></NIcon>
+      <n-icon :size="16" style="margin-left: 5px; cursor: pointer; color: #18a058;" @click="copySplicing(index)" aria-hidden="true">
+        <NIcon aria-hidden="true"><AddOutline /></NIcon>
       </n-icon>
       <n-icon
         :size="16"
         style="margin-left: 5px; cursor: pointer; color: #d03050;"
-        v-if="splicingSet.length > 1"
+        v-if="splicingSet.length  aria-hidden="true"> 1"
         @click="deleteSplicing(index)"
       >
-        <NIcon><RemoveOutline /></NIcon>
+        <NIcon aria-hidden="true"><RemoveOutline /></NIcon>
       </n-icon>
     </div>
     </div>

@@ -1010,20 +1010,20 @@ function handleLibraryCreate() {
           <NSpace>
             <NButton type="default" @click="librarySelectorVisible = true">
               <template #icon>
-                <NIcon><AppsOutline /></NIcon>
+                <NIcon aria-hidden="true"><AppsOutline /></NIcon>
               </template>
               图标库
             </NButton>
             <NButton type="info" @click="openSaveModal">
               <template #icon>
-                <NIcon><CheckmarkCircleOutline /></NIcon>
+                <NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon>
               </template>
               {{ editingIconId != null ? '更新到图标库' : '保存到图标库' }}
             </NButton>
             <NButton type="default" @click="handleReset">重置</NButton>
             <NButton type="primary" :loading="exporting" @click="handleExport">
               <template #icon>
-                <NIcon><CloudDownloadOutline /></NIcon>
+                <NIcon aria-hidden="true"><CloudDownloadOutline /></NIcon>
               </template>
               下载 {{ form.downloadFormat.toUpperCase() }}
             </NButton>
@@ -1037,7 +1037,7 @@ function handleLibraryCreate() {
           <NCard class="preview-card">
             <template #header>
               <div class="flex items-center gap-2">
-                <NIcon size="18"><LayersOutline /></NIcon>
+                <NIcon size="18" aria-hidden="true"><LayersOutline /></NIcon>
                 <span>实时预览</span>
               </div>
             </template>
@@ -1065,7 +1065,7 @@ function handleLibraryCreate() {
                       :icon="form.iconifyName"
                       :width="computedCenterIconSizePx()"
                       :height="computedCenterIconSizePx()"
-                      :color="form.centerIconColor"
+                      :color="form.centerIconColor" aria-hidden="true"
                     />
                   </template>
                   <template v-else-if="form.uploadedIconData">
@@ -1081,7 +1081,7 @@ function handleLibraryCreate() {
                   </template>
                   <template v-else>
                     <div class="empty-icon">
-                      <NIcon size="24" color="rgba(255,255,255,0.6)">
+                      <NIcon size="24" color="rgba(255,255,255,0.6)" aria-hidden="true">
                         <ImageOutline />
                       </NIcon>
                     </div>
@@ -1131,7 +1131,7 @@ function handleLibraryCreate() {
                           :icon="form.iconifyName"
                           :width="Math.floor(sz * (form.centerIconSizePercent / 100))"
                           :height="Math.floor(sz * (form.centerIconSizePercent / 100))"
-                          :color="form.centerIconColor"
+                          :color="form.centerIconColor" aria-hidden="true"
                         />
                       </template>
                       <template v-else-if="form.uploadedIconData">
@@ -1156,7 +1156,7 @@ function handleLibraryCreate() {
           <NCard class="settings-card">
             <template #header>
               <div class="flex items-center gap-2">
-                <NIcon size="18"><SparklesOutline /></NIcon>
+                <NIcon size="18" aria-hidden="true"><SparklesOutline /></NIcon>
                 <span>设置</span>
               </div>
             </template>
@@ -1182,7 +1182,7 @@ function handleLibraryCreate() {
 
               <NDivider>
                 <div class="flex items-center gap-2 text-sm">
-                  <NIcon size="16"><ColorPaletteOutline /></NIcon>
+                  <NIcon size="16" aria-hidden="true"><ColorPaletteOutline /></NIcon>
                   <span>背景设置</span>
                 </div>
               </NDivider>
@@ -1219,7 +1219,7 @@ function handleLibraryCreate() {
 
               <NDivider>
                 <div class="flex items-center gap-2 text-sm">
-                  <NIcon size="16"><ImageOutline /></NIcon>
+                  <NIcon size="16" aria-hidden="true"><ImageOutline /></NIcon>
                   <span>中间图标</span>
                 </div>
               </NDivider>
@@ -1251,13 +1251,13 @@ function handleLibraryCreate() {
                         :icon="form.iconifyName"
                         width="26"
                         height="26"
-                        :color="form.centerIconColor"
+                        :color="form.centerIconColor" aria-hidden="true"
                       />
                     </div>
                     <NInput v-model:value="form.iconifyName" style="flex: 1" placeholder="如 mdi:home" />
                     <NButton type="default" @click="iconPickerVisible = true">
                       <template #icon>
-                        <NIcon><SearchOutline /></NIcon>
+                        <NIcon aria-hidden="true"><SearchOutline /></NIcon>
                       </template>
                       图库
                     </NButton>
@@ -1284,7 +1284,7 @@ function handleLibraryCreate() {
                     >
                       <NButton type="default">
                         <template #icon>
-                          <NIcon><AddOutline /></NIcon>
+                          <NIcon aria-hidden="true"><AddOutline /></NIcon>
                         </template>
                         选择图片
                       </NButton>
@@ -1319,7 +1319,7 @@ function handleLibraryCreate() {
 
               <NDivider>
                 <div class="flex items-center gap-2 text-sm">
-                  <NIcon size="16"><CloudDownloadOutline /></NIcon>
+                  <NIcon size="16" aria-hidden="true"><CloudDownloadOutline /></NIcon>
                   <span>导出设置</span>
                 </div>
               </NDivider>
@@ -1354,7 +1354,7 @@ function handleLibraryCreate() {
             style="flex: 1"
           >
             <template #prefix>
-              <NIcon><SearchOutline /></NIcon>
+              <NIcon aria-hidden="true"><SearchOutline /></NIcon>
             </template>
           </NInput>
           <NSelect
@@ -1373,7 +1373,7 @@ function handleLibraryCreate() {
             :class="{ active: iconName === form.iconifyName }"
             @click="pickIconify(iconName)"
            role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <Icon :icon="iconName" width="28" height="28" />
+            <Icon :icon="iconName" width="28" height="28" aria-hidden="true" />
             <div class="icon-name">{{ iconName.split(':').pop() }}</div>
           </div>
           <NEmpty v-if="filteredCategoryIcons().length === 0" description="没有匹配的图标" />
@@ -1428,7 +1428,7 @@ function handleLibraryCreate() {
                     :icon="form.iconifyName"
                     :width="Math.floor(64 * (form.centerIconSizePercent / 100))"
                     :height="Math.floor(64 * (form.centerIconSizePercent / 100))"
-                    :color="form.centerIconColor"
+                    :color="form.centerIconColor" aria-hidden="true"
                   />
                 </template>
                 <template v-else-if="form.uploadedIconData">

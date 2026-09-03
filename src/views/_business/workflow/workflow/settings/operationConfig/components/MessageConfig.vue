@@ -251,7 +251,7 @@ watch(config, () => {
                       :value="type.value"
                     >
                       <span class="checkbox-label">
-                        <NIcon><Icon :icon="type.icon" /></NIcon>
+                        <NIcon aria-hidden="true"><Icon :icon="type.icon" aria-hidden="true" /></NIcon>
                         {{ type.label }}
                       </span>
                     </NCheckbox>
@@ -342,7 +342,7 @@ watch(config, () => {
                   <NGi>
                     <NButton size="small" @click="generateTemplate('sms')">
                       <template #icon>
-                        <NIcon><Icon icon="material-symbols:auto-awesome" /></NIcon>
+                        <NIcon aria-hidden="true"><Icon icon="material-symbols:auto-awesome" aria-hidden="true" /></NIcon>
                       </template>
                       生成示例
                     </NButton>
@@ -371,7 +371,7 @@ watch(config, () => {
                     />
                     <NButton size="small" @click="generateTemplate('email')" style="margin-top: 8px;">
                       <template #icon>
-                        <NIcon><Icon icon="material-symbols:auto-awesome" /></NIcon>
+                        <NIcon aria-hidden="true"><Icon icon="material-symbols:auto-awesome" aria-hidden="true" /></NIcon>
                       </template>
                       生成示例
                     </NButton>
@@ -400,7 +400,7 @@ watch(config, () => {
                     />
                     <NButton size="small" @click="generateTemplate('wechat')" style="margin-top: 8px;">
                       <template #icon>
-                        <NIcon><Icon icon="material-symbols:auto-awesome" /></NIcon>
+                        <NIcon aria-hidden="true"><Icon icon="material-symbols:auto-awesome" aria-hidden="true" /></NIcon>
                       </template>
                       生成示例
                     </NButton>
@@ -429,7 +429,7 @@ watch(config, () => {
                     />
                     <NButton size="small" @click="generateTemplate('dingtalk')" style="margin-top: 8px;">
                       <template #icon>
-                        <NIcon><Icon icon="material-symbols:auto-awesome" /></NIcon>
+                        <NIcon aria-hidden="true"><Icon icon="material-symbols:auto-awesome" aria-hidden="true" /></NIcon>
                       </template>
                       生成示例
                     </NButton>
@@ -450,7 +450,7 @@ watch(config, () => {
                     />
                     <NButton size="small" @click="generateTemplate('internal')" style="margin-top: 8px;">
                       <template #icon>
-                        <NIcon><Icon icon="material-symbols:auto-awesome" /></NIcon>
+                        <NIcon aria-hidden="true"><Icon icon="material-symbols:auto-awesome" aria-hidden="true" /></NIcon>
                       </template>
                       生成示例
                     </NButton>
@@ -504,7 +504,7 @@ watch(config, () => {
         <!-- 测试按钮 -->
         <NButton type="primary" @click="testMessage" block>
           <template #icon>
-            <NIcon><Icon icon="material-symbols:send" /></NIcon>
+            <NIcon aria-hidden="true"><Icon icon="material-symbols:send" aria-hidden="true" /></NIcon>
           </template>
           测试消息发送
         </NButton>

@@ -26,7 +26,7 @@
                   preview-disabled
                 />
                 <div v-else class="default-cover">
-                  <n-icon :component="GridOutline" size="48" />
+                  <n-icon :component="GridOutline" size="48" aria-hidden="true" />
                 </div>
               </div>
             </template>
@@ -42,11 +42,11 @@
               </div>
               <div class="report-stats">
                 <span class="stat-item">
-                  <n-icon :component="HeartOutline" />
+                  <n-icon :component="HeartOutline" aria-hidden="true" />
                   {{ item.likeCount || 0 }}
                 </span>
                 <span class="stat-item">
-                  <n-icon :component="EyeOutline" />
+                  <n-icon :component="EyeOutline" aria-hidden="true" />
                   {{ item.viewCount || 0 }}
                 </span>
               </div>

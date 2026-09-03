@@ -6,7 +6,7 @@
         <n-card class="carousel-card" :bordered="false">
           <template #header-extra>
             <n-button text type="primary" @click="handleSearch">
-              <template #icon><n-icon :component="SearchOutline" /></template>
+              <template #icon><n-icon :component="SearchOutline" aria-hidden="true" /></template>
               搜索应用
             </n-button>
           </template>
@@ -37,7 +37,7 @@
           <n-gi v-for="item in quickEntries" :key="item.key">
             <div class="quick-entry-item" @click="handleQuickEntry(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <n-badge :value="item.badge" :max="99" :show="!!item.badge">
-                <n-icon size="32" :component="item.icon" :color="item.color" />
+                <n-icon size="32" :component="item.icon" :color="item.color" aria-hidden="true" />
               </n-badge>
               <span class="quick-entry-label">{{ item.label }}</span>
             </div>
@@ -75,13 +75,13 @@
                   <div class="ranking-name">{{ app.appName }}</div>
                   <div class="ranking-meta">
                     <span v-if="rankingType === 'download'">
-                      <n-icon :component="DownloadOutline" /> {{ formatCount(app.downloadCount) }}
+                      <n-icon :component="DownloadOutline" aria-hidden="true" /> {{ formatCount(app.downloadCount) }}
                     </span>
                     <span v-else-if="rankingType === 'rating'">
-                      <n-icon :component="StarOutline" /> {{ formatRating(app.rating) }}
+                      <n-icon :component="StarOutline" aria-hidden="true" /> {{ formatRating(app.rating) }}
                     </span>
                     <span v-else>
-                      <n-icon :component="TimeOutline" /> {{ app.createTime?.slice(0, 10) }}
+                      <n-icon :component="TimeOutline" aria-hidden="true" /> {{ app.createTime?.slice(0, 10) }}
                     </span>
                   </div>
                 </div>
@@ -132,7 +132,7 @@
             @update:value="loadAppList"
           />
           <n-button size="small" @click="$router.push('/hhy/app/management')">
-            <template #icon><n-icon :component="AddOutline" /></template>
+            <template #icon><n-icon :component="AddOutline" aria-hidden="true" /></template>
             发布应用
           </n-button>
         </n-space>
@@ -157,11 +157,11 @@
             <div class="app-card-desc">{{ app.appDesc || '暂无描述' }}</div>
             <div class="app-card-footer">
               <span class="app-card-meta">
-                <n-icon :component="DownloadOutline" />
+                <n-icon :component="DownloadOutline" aria-hidden="true" />
                 {{ formatCount(app.downloadCount) }}
               </span>
               <span class="app-card-meta">
-                <n-icon :component="StarOutline" />
+                <n-icon :component="StarOutline" aria-hidden="true" />
                 {{ formatRating(app.rating) }}
               </span>
               <n-button

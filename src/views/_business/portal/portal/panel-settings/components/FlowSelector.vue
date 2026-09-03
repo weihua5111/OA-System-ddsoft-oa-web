@@ -127,7 +127,7 @@ function handlePageChange(page: number) {
           clearable
         >
           <template #prefix>
-            <NIcon :component="SearchOutline" />
+            <NIcon :component="SearchOutline" aria-hidden="true" />
           </template>
         </NInput>
       </div>
@@ -143,7 +143,7 @@ function handlePageChange(page: number) {
             @click="handleFlowClick(flow)"
            role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <span class="flow-name">{{ flow.flowName }}</span>
-            <NIcon :component="CloseOutline" size="14" class="close-icon" />
+            <NIcon :component="CloseOutline" size="14" class="close-icon" aria-hidden="true" />
           </div>
         </div>
       </div>

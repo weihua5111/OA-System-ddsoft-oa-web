@@ -105,7 +105,7 @@ onMounted(() => {
     <!-- 页面头部 -->
     <div class="page-header">
       <div class="header-left">
-        <NIcon :component="ConstructOutline" :size="28" class="header-icon" />
+        <NIcon :component="ConstructOutline" :size="28" class="header-icon" aria-hidden="true" />
         <div class="header-title">
           <h1>项目管理</h1>
           <p>统一管理项目、任务、成员，高效协同</p>
@@ -114,12 +114,12 @@ onMounted(() => {
       <div class="header-actions">
         <NButton quaternary circle @click="handleRefresh">
           <template #icon>
-            <NIcon :component="RefreshOutline" />
+            <NIcon :component="RefreshOutline" aria-hidden="true" />
           </template>
         </NButton>
         <NButton type="primary" @click="handleCreateProject">
           <template #icon>
-            <NIcon :component="CreateOutline" />
+            <NIcon :component="CreateOutline" aria-hidden="true" />
           </template>
           新建项目
         </NButton>
@@ -136,7 +136,7 @@ onMounted(() => {
             @click="handleQuickEntry(item)"
            role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="entry-icon">
-              <NIcon :component="item.icon" :size="32" />
+              <NIcon :component="item.icon" :size="32" aria-hidden="true" />
             </div>
             <div class="entry-name">{{ item.name }}</div>
           </div>
@@ -167,13 +167,13 @@ onMounted(() => {
       <template #header>
         <div class="card-header">
           <div class="header-title">
-            <NIcon :component="DocumentTextOutline" :size="20" />
+            <NIcon :component="DocumentTextOutline" :size="20" aria-hidden="true" />
             <span>我的项目</span>
           </div>
           <NButton text type="primary" @click="handleViewMoreProjects">
             查看更多
             <template #icon>
-              <NIcon :component="RocketOutline" />
+              <NIcon :component="RocketOutline" aria-hidden="true" />
             </template>
           </NButton>
         </div>
@@ -225,25 +225,25 @@ onMounted(() => {
       <NGrid :cols="4" :x-gap="12" :y-gap="12">
         <NGi>
           <div class="action-item" @click="router.push('/project/backlog')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <NIcon :component="RocketOutline" :size="24" color="#0088fe" />
+            <NIcon :component="RocketOutline" :size="24" color="#0088fe" aria-hidden="true" />
             <span>待办事项</span>
           </div>
         </NGi>
         <NGi>
           <div class="action-item" @click="router.push('/project/calendar')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <NIcon :component="CalendarOutline" :size="24" color="#52c41a" />
+            <NIcon :component="CalendarOutline" :size="24" color="#52c41a" aria-hidden="true" />
             <span>日程安排</span>
           </div>
         </NGi>
         <NGi>
           <div class="action-item" @click="router.push('/project/statistical')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <NIcon :component="AnalyticsOutline" :size="24" color="#fa8c16" />
+            <NIcon :component="AnalyticsOutline" :size="24" color="#fa8c16" aria-hidden="true" />
             <span>数据统计</span>
           </div>
         </NGi>
         <NGi>
           <div class="action-item" @click="router.push('/project/members')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <NIcon :component="PeopleOutline" :size="24" color="#722ed1" />
+            <NIcon :component="PeopleOutline" :size="24" color="#722ed1" aria-hidden="true" />
             <span>团队成员</span>
           </div>
         </NGi>

@@ -510,7 +510,7 @@ import { h } from 'vue';
                         style="width: 100%;"
                       >
                         <template #prefix>
-                          <NIcon><Icon icon="material-symbols:link" /></NIcon>
+                          <NIcon aria-hidden="true"><Icon icon="material-symbols:link" aria-hidden="true" /></NIcon>
                         </template>
                       </NInput>
                     </NFormItem>
@@ -520,7 +520,7 @@ import { h } from 'vue';
                     <NFormItem label=" " label-placement="left">
                       <NButton type="primary" :loading="testing" @click="testWebhook" :disabled="!config.url">
                         <template #icon>
-                          <NIcon><Icon icon="material-symbols:play-arrow" /></NIcon>
+                          <NIcon aria-hidden="true"><Icon icon="material-symbols:play-arrow" aria-hidden="true" /></NIcon>
                         </template>
                         测试
                       </NButton>
@@ -660,13 +660,13 @@ import { h } from 'vue';
                     <NSpace style="margin-top: 8px;">
                       <NButton size="small" @click="generateSampleBody">
                         <template #icon>
-                          <NIcon><Icon icon="material-symbols:auto-awesome" /></NIcon>
+                          <NIcon aria-hidden="true"><Icon icon="material-symbols:auto-awesome" aria-hidden="true" /></NIcon>
                         </template>
                         生成示例
                       </NButton>
                       <NButton size="small" @click="previewExpressions">
                         <template #icon>
-                          <NIcon><Icon icon="material-symbols:preview" /></NIcon>
+                          <NIcon aria-hidden="true"><Icon icon="material-symbols:preview" aria-hidden="true" /></NIcon>
                         </template>
                         预览变量
                       </NButton>
@@ -771,7 +771,7 @@ import { h } from 'vue';
             <NText strong>Webhook调用历史记录</NText>
             <NButton size="small" @click="refreshLogsAndStats">
               <template #icon>
-                <Icon icon="ion:-reload-outline" />
+                <Icon icon="ion:-reload-outline" aria-hidden="true" />
               </template>
               刷新
             </NButton>
@@ -802,7 +802,7 @@ import { h } from 'vue';
               <NCard>
                 <NStatistic label="总调用次数" :value="stats.totalCalls">
                   <template #prefix>
-                    <NIcon><DocumentTextOutline /></NIcon>
+                    <NIcon aria-hidden="true"><DocumentTextOutline /></NIcon>
                   </template>
                 </NStatistic>
               </NCard>
@@ -811,7 +811,7 @@ import { h } from 'vue';
               <NCard>
                 <NStatistic label="成功次数" :value="stats.successCount">
                   <template #prefix>
-                    <NIcon><CheckmarkCircleOutline /></NIcon>
+                    <NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon>
                   </template>
                 </NStatistic>
               </NCard>
@@ -820,7 +820,7 @@ import { h } from 'vue';
               <NCard>
                 <NStatistic label="失败次数" :value="stats.failedCount">
                   <template #prefix>
-                    <NIcon><AlertCircleOutline /></NIcon>
+                    <NIcon aria-hidden="true"><AlertCircleOutline /></NIcon>
                   </template>
                 </NStatistic>
               </NCard>
@@ -829,7 +829,7 @@ import { h } from 'vue';
               <NCard>
                 <NStatistic label="重试次数" :value="stats.retryCount">
                   <template #prefix>
-                    <NIcon><TimeOutline /></NIcon>
+                    <NIcon aria-hidden="true"><TimeOutline /></NIcon>
                   </template>
                 </NStatistic>
               </NCard>

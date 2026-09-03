@@ -126,7 +126,7 @@ onMounted(() => {
     <div class="page-header">
       <div class="header-left">
         <h1 class="page-title">
-          <NIcon size="28" color="#667eea">
+          <NIcon size="28" color="#667eea" aria-hidden="true">
             <i class="i-ant-design-picture-outlined" />
           </NIcon>
           轮播图管理
@@ -135,7 +135,7 @@ onMounted(() => {
       </div>
       <NButton type="primary" size="large" @click="goToCreate">
         <template #icon>
-          <Icon icon="material-symbols:add" />
+          <Icon icon="material-symbols:add" aria-hidden="true" />
         </template>
         创建轮播图
       </NButton>
@@ -146,7 +146,7 @@ onMounted(() => {
       <NGi>
         <NCard class="stat-card stat-primary" hoverable @click="goToList">
           <div class="stat-content">
-            <NIcon size="40" color="#667eea">
+            <NIcon size="40" color="#667eea" aria-hidden="true">
               <i class="i-ant-design-picture-outlined" />
             </NIcon>
             <div class="stat-info">
@@ -160,7 +160,7 @@ onMounted(() => {
       <NGi>
         <NCard class="stat-card stat-success" hoverable @click="goToList">
           <div class="stat-content">
-            <NIcon size="40" color="#18a058">
+            <NIcon size="40" color="#18a058" aria-hidden="true">
               <i class="i-ant-design-check-circle-outlined" />
             </NIcon>
             <div class="stat-info">
@@ -174,7 +174,7 @@ onMounted(() => {
       <NGi>
         <NCard class="stat-card stat-warning" hoverable>
           <div class="stat-content">
-            <NIcon size="40" color="#d46b08">
+            <NIcon size="40" color="#d46b08" aria-hidden="true">
               <i class="i-ant-design-close-circle-outlined" />
             </NIcon>
             <div class="stat-info">
@@ -188,7 +188,7 @@ onMounted(() => {
       <NGi>
         <NCard class="stat-card stat-info" hoverable @click="goToCreate">
           <div class="stat-content">
-            <NIcon size="40" color="#667eea">
+            <NIcon size="40" color="#667eea" aria-hidden="true">
               <i class="i-ant-design-plus-circle-outlined" />
             </NIcon>
             <div class="stat-info">
@@ -271,7 +271,7 @@ onMounted(() => {
           <div class="quick-actions">
             <div class="action-item" @click="goToCreate" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="action-icon bg-primary">
-                <NIcon size="28" color="#fff">
+                <NIcon size="28" color="#fff" aria-hidden="true">
                   <i class="i-ant-design-plus-outlined" />
                 </NIcon>
               </div>
@@ -281,7 +281,7 @@ onMounted(() => {
 
             <div class="action-item" @click="goToList" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="action-icon bg-success">
-                <NIcon size="28" color="#fff">
+                <NIcon size="28" color="#fff" aria-hidden="true">
                   <i class="i-ant-design-ordered-list-outlined" />
                 </NIcon>
               </div>
@@ -291,7 +291,7 @@ onMounted(() => {
 
             <div class="action-item" @click="() => { router.push('/system/oss') }">
               <div class="action-icon bg-warning">
-                <NIcon size="28" color="#fff">
+                <NIcon size="28" color="#fff" aria-hidden="true">
                   <i class="i-ant-design-cloud-upload-outlined" />
                 </NIcon>
               </div>
@@ -301,7 +301,7 @@ onMounted(() => {
 
             <div class="action-item" @click="() => { router.push('/portal/portal-home') }">
               <div class="action-icon bg-info">
-                <NIcon size="28" color="#fff">
+                <NIcon size="28" color="#fff" aria-hidden="true">
                   <i class="i-ant-design-home-outlined" />
                 </NIcon>
               </div>
@@ -314,7 +314,7 @@ onMounted(() => {
         <!-- 使用提示 -->
         <NCard title="使用提示" class="tips-card">
           <template #header-extra>
-            <NIcon color="#888">
+            <NIcon color="#888" aria-hidden="true">
               <i class="i-ant-design-info-circle-outlined" />
             </NIcon>
           </template>

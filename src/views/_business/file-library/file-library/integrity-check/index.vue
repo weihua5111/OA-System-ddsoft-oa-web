@@ -939,7 +939,7 @@ function openFolderSelector() {
               @click="handleOpenFolderSelector"
             >
               <template #prefix>
-                <NIcon><icon- /></NIcon>
+                <NIcon aria-hidden="true"><icon- /></NIcon>
               </template>
             </NInput>
             <NButton @click="handleOpenFolderSelector">
@@ -982,7 +982,7 @@ function openFolderSelector() {
             <NCard size="small">
               <NStatistic label="总文件数" :value="checkResults.totalCount">
                 <template #prefix>
-                  <NIcon><icon- /></NIcon>
+                  <NIcon aria-hidden="true"><icon- /></NIcon>
                 </template>
               </NStatistic>
             </NCard>
@@ -991,7 +991,7 @@ function openFolderSelector() {
             <NCard size="small">
               <NStatistic label="存在的文件" :value="checkResults.existingCount">
                 <template #prefix>
-                  <NIcon><icon- /></NIcon>
+                  <NIcon aria-hidden="true"><icon- /></NIcon>
                 </template>
               </NStatistic>
             </NCard>
@@ -1000,7 +1000,7 @@ function openFolderSelector() {
             <NCard size="small">
               <NStatistic label="缺失的文件" :value="checkResults.missingCount">
                 <template #prefix>
-                  <NIcon><icon- /></NIcon>
+                  <NIcon aria-hidden="true"><icon- /></NIcon>
                 </template>
               </NStatistic>
             </NCard>
@@ -1141,7 +1141,7 @@ function openFolderSelector() {
                 @click="handleFolderClick(item)"
                 @dblclick="enterFolder(item)"
                role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                <NIcon size="32" class="folder-icon">
+                <NIcon size="32" class="folder-icon" aria-hidden="true">
                   <icon-material-symbols:folder />
                 </NIcon>
                 <span class="folder-name" :title="item.fileShowName">{{ item.fileShowName }}</span>
@@ -1205,7 +1205,7 @@ function openFolderSelector() {
         </NGrid>
 
         <div v-if="currentFileName" class="current-file">
-          <NIcon v-if="isProcessing" class="loading-icon">
+          <NIcon v-if="isProcessing" class="loading-icon" aria-hidden="true">
             <icon-material-symbols:progress-activity />
           </NIcon>
           <NText strong>当前处理：</NText>

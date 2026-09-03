@@ -310,19 +310,19 @@ loadCustomerDetail();
               <NSpace>
                 <NButton size="small" @click="handleRefresh">
                   <template #icon>
-                    <NIcon :component="AddOutline" />
+                    <NIcon :component="AddOutline" aria-hidden="true" />
                   </template>
                   刷新
                 </NButton>
                 <NButton size="small" type="primary">
                   <template #icon>
-                    <NIcon :component="AddOutline" />
+                    <NIcon :component="AddOutline" aria-hidden="true" />
                   </template>
                   编辑客户
                 </NButton>
                 <NButton size="small">
                   <template #icon>
-                    <NIcon :component="AddOutline" />
+                    <NIcon :component="AddOutline" aria-hidden="true" />
                   </template>
                   新建跟进
                 </NButton>
@@ -344,15 +344,15 @@ loadCustomerDetail();
 
               <div class="customer-meta">
                 <div class="meta-item" v-if="customerDetail?.industry">
-                  <NIcon :component="BusinessOutline" />
+                  <NIcon :component="BusinessOutline" aria-hidden="true" />
                   <span>行业：{{ customerDetail.industry }}</span>
                 </div>
                 <div class="meta-item" v-if="customerDetail?.region">
-                  <NIcon :component="PersonOutline" />
+                  <NIcon :component="PersonOutline" aria-hidden="true" />
                   <span>地区：{{ customerDetail.region }}</span>
                 </div>
                 <div class="meta-item" v-if="customerDetail?.city">
-                  <NIcon :component="PersonOutline" />
+                  <NIcon :component="PersonOutline" aria-hidden="true" />
                   <span>城市：{{ customerDetail.city }}</span>
                 </div>
               </div>
@@ -505,7 +505,7 @@ loadCustomerDetail();
               <div class="stats-grid">
                 <div class="stat-item stat-blue">
                   <div class="stat-icon">
-                    <NIcon :component="PeopleOutline" />
+                    <NIcon :component="PeopleOutline" aria-hidden="true" />
                   </div>
                   <div class="stat-content">
                     <div class="stat-value">{{ stats.contactCount }}</div>
@@ -515,7 +515,7 @@ loadCustomerDetail();
 
                 <div class="stat-item stat-green">
                   <div class="stat-icon">
-                    <NIcon :component="DocumentTextOutline" />
+                    <NIcon :component="DocumentTextOutline" aria-hidden="true" />
                   </div>
                   <div class="stat-content">
                     <div class="stat-value">{{ stats.contractCount }}</div>
@@ -525,7 +525,7 @@ loadCustomerDetail();
 
                 <div class="stat-item stat-orange">
                   <div class="stat-icon">
-                    <NIcon :component="CalendarOutline" />
+                    <NIcon :component="CalendarOutline" aria-hidden="true" />
                   </div>
                   <div class="stat-content">
                     <div class="stat-value">{{ stats.followupCount }}</div>
@@ -535,7 +535,7 @@ loadCustomerDetail();
 
                 <div class="stat-item stat-purple">
                   <div class="stat-icon">
-                    <NIcon :component="CashOutline" />
+                    <NIcon :component="CashOutline" aria-hidden="true" />
                   </div>
                   <div class="stat-content">
                     <div class="stat-value">{{ formatMoney(stats.dealAmount) }}</div>
@@ -549,19 +549,19 @@ loadCustomerDetail();
             <NCard title="快捷操作" :bordered="false" style="margin-top: 16px;">
               <div class="quick-actions">
                 <div class="quick-action-item">
-                  <NIcon :component="AddOutline" size="20" />
+                  <NIcon :component="AddOutline" size="20" aria-hidden="true" />
                   <span>新建联系人</span>
                 </div>
                 <div class="quick-action-item">
-                  <NIcon :component="DocumentTextOutline" size="20" />
+                  <NIcon :component="DocumentTextOutline" size="20" aria-hidden="true" />
                   <span>新建合同</span>
                 </div>
                 <div class="quick-action-item">
-                  <NIcon :component="CalendarOutline" size="20" />
+                  <NIcon :component="CalendarOutline" size="20" aria-hidden="true" />
                   <span>新建跟进</span>
                 </div>
                 <div class="quick-action-item">
-                  <NIcon :component="CardOutline" size="20" />
+                  <NIcon :component="CardOutline" size="20" aria-hidden="true" />
                   <span>新建商机</span>
                 </div>
               </div>

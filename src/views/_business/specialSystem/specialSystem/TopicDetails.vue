@@ -291,7 +291,7 @@ onMounted(() => {
               preview-disabled
             />
             <div v-else class="cover-placeholder">
-              <NIcon size="64">
+              <NIcon size="64" aria-hidden="true">
                 <i class="i-ant-design-picture-outlined" />
               </NIcon>
               <span>暂无封面</span>
@@ -324,19 +324,19 @@ onMounted(() => {
 
             <div class="meta-info">
               <div class="meta-item">
-                <NIcon size="16">
+                <NIcon size="16" aria-hidden="true">
                   <i class="i-ant-design-team-outlined" />
                 </NIcon>
                 <span>{{ detail?.studyCount || 0 }} 人学习</span>
               </div>
               <div class="meta-item">
-                <NIcon size="16">
+                <NIcon size="16" aria-hidden="true">
                   <i class="i-ant-design-file-text-outlined" />
                 </NIcon>
                 <span>{{ catalogList.length }} 个章节</span>
               </div>
               <div class="meta-item" v-if="fileList.length > 0">
-                <NIcon size="16">
+                <NIcon size="16" aria-hidden="true">
                   <i class="i-ant-design-paper-clip-outlined" />
                 </NIcon>
                 <span>{{ fileList.length }} 个附件</span>
@@ -346,13 +346,13 @@ onMounted(() => {
             <div class="action-row">
               <NButton type="primary" size="large" @click="handleStudy">
                 <template #icon>
-                  <Icon icon="material-symbols:play-arrow" />
+                  <Icon icon="material-symbols:play-arrow" aria-hidden="true" />
                 </template>
                 我要学习
               </NButton>
               <NButton size="large" @click="goBack">
                 <template #icon>
-                  <Icon icon="material-symbols:arrow-back" />
+                  <Icon icon="material-symbols:arrow-back" aria-hidden="true" />
                 </template>
                 返回列表
               </NButton>
@@ -367,7 +367,7 @@ onMounted(() => {
               @toggle="toggleCollect"
             />
             <div class="tool-item" @click="openShareModal" title="分享" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <NIcon size="24">
+              <NIcon size="24" aria-hidden="true">
                 <i class="i-ant-design-share-alt-outlined" />
               </NIcon>
               <span class="tool-label">分享</span>
@@ -416,7 +416,7 @@ onMounted(() => {
                         @click="handleStudy"
                       >
                         <span class="section-title">{{ section.title }}</span>
-                        <NIcon size="16" class="play-icon">
+                        <NIcon size="16" class="play-icon" aria-hidden="true">
                           <i class="i-ant-design-play-circle-outlined" />
                         </NIcon>
                       </li>
@@ -455,7 +455,7 @@ onMounted(() => {
               </div>
               <NButton type="primary" block @click="handleFollow">
                 <template #icon>
-                  <Icon icon="material-symbols:add" />
+                  <Icon icon="material-symbols:add" aria-hidden="true" />
                 </template>
                 关注
               </NButton>
@@ -493,7 +493,7 @@ onMounted(() => {
                     preview-disabled
                   />
                   <div v-else class="related-placeholder">
-                    <NIcon size="24">
+                    <NIcon size="24" aria-hidden="true">
                       <i class="i-ant-design-picture-outlined" />
                     </NIcon>
                   </div>

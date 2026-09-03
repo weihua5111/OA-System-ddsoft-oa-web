@@ -239,7 +239,7 @@ watch(() => props.visible, (visible) => {
       <NSpace>
         <NButton size="small" type="primary" @click="handleAddUser">
           <template #icon>
-            <Icon icon="ion:-user-add" />
+            <Icon icon="ion:-user-add" aria-hidden="true" />
           </template>
           添加用户
         </NButton>
@@ -250,7 +250,7 @@ watch(() => props.visible, (visible) => {
           @click="handleSave"
         >
           <template #icon>
-            <Icon icon="ion:-save" />
+            <Icon icon="ion:-save" aria-hidden="true" />
           </template>
           保存设置
         </NButton>

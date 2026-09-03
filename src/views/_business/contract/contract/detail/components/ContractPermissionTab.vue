@@ -720,7 +720,7 @@ function handleUserSearch(query: string) {
         <NCard size="small" :bordered="false" class="stat-card stat-card--total">
           <NStatistic label="Total Users" :value="stats.totalUsers">
             <template #prefix>
-              <NIcon :component="PersonOutline" :size="20" />
+              <NIcon :component="PersonOutline" :size="20" aria-hidden="true" />
             </template>
           </NStatistic>
         </NCard>
@@ -729,7 +729,7 @@ function handleUserSearch(query: string) {
         <NCard size="small" :bordered="false" class="stat-card stat-card--admin">
           <NStatistic label="Admins" :value="stats.adminCount">
             <template #prefix>
-              <NIcon :component="ShieldOutline" :size="20" />
+              <NIcon :component="ShieldOutline" :size="20" aria-hidden="true" />
             </template>
           </NStatistic>
         </NCard>
@@ -738,7 +738,7 @@ function handleUserSearch(query: string) {
         <NCard size="small" :bordered="false" class="stat-card stat-card--participant">
           <NStatistic label="Participants" :value="stats.participantCount">
             <template #prefix>
-              <NIcon :component="PersonAddOutline" :size="20" />
+              <NIcon :component="PersonAddOutline" :size="20" aria-hidden="true" />
             </template>
           </NStatistic>
         </NCard>
@@ -747,7 +747,7 @@ function handleUserSearch(query: string) {
         <NCard size="small" :bordered="false" class="stat-card stat-card--viewer">
           <NStatistic label="Viewers" :value="stats.viewerCount">
             <template #prefix>
-              <NIcon :component="EyeOutline" :size="20" />
+              <NIcon :component="EyeOutline" :size="20" aria-hidden="true" />
             </template>
           </NStatistic>
         </NCard>
@@ -756,7 +756,7 @@ function handleUserSearch(query: string) {
         <NCard size="small" :bordered="false" class="stat-card stat-card--dept">
           <NStatistic label="Departments" :value="stats.deptCount">
             <template #prefix>
-              <NIcon :component="BusinessOutline" :size="20" />
+              <NIcon :component="BusinessOutline" :size="20" aria-hidden="true" />
             </template>
           </NStatistic>
         </NCard>
@@ -770,7 +770,7 @@ function handleUserSearch(query: string) {
         <NTabPane name="user" tab="User Permissions">
           <template #tab>
             <div class="tab-header">
-              <NIcon :component="PersonOutline" />
+              <NIcon :component="PersonOutline" aria-hidden="true" />
               <span>User Permissions</span>
             </div>
           </template>
@@ -785,13 +785,13 @@ function handleUserSearch(query: string) {
             <div class="action-bar__right">
               <NButton v-if="canManage" type="default" @click="openBatchModal">
                 <template #icon>
-                  <NIcon :component="RefreshOutline" />
+                  <NIcon :component="RefreshOutline" aria-hidden="true" />
                 </template>
                 Batch Authorization
               </NButton>
               <NButton v-if="canManage" type="primary" @click="openAddDrawer">
                 <template #icon>
-                  <NIcon :component="AddOutline" />
+                  <NIcon :component="AddOutline" aria-hidden="true" />
                 </template>
                 Add Permission
               </NButton>
@@ -811,7 +811,7 @@ function handleUserSearch(query: string) {
 
           <NEmpty v-if="userPermissions.length === 0" description="No user permissions configured" class="empty-state">
             <template #icon>
-              <NIcon :component="PersonOutline" :size="48" />
+              <NIcon :component="PersonOutline" :size="48" aria-hidden="true" />
             </template>
             <template #extra>
               <NButton v-if="canManage" type="primary" size="small" @click="openAddDrawer">
@@ -825,7 +825,7 @@ function handleUserSearch(query: string) {
         <NTabPane name="role" tab="Role Permissions">
           <template #tab>
             <div class="tab-header">
-              <NIcon :component="ShieldOutline" />
+              <NIcon :component="ShieldOutline" aria-hidden="true" />
               <span>Role Permissions</span>
             </div>
           </template>
@@ -849,7 +849,7 @@ function handleUserSearch(query: string) {
         <NTabPane name="dept" tab="Department Permissions">
           <template #tab>
             <div class="tab-header">
-              <NIcon :component="BusinessOutline" />
+              <NIcon :component="BusinessOutline" aria-hidden="true" />
               <span>Department Permissions</span>
             </div>
           </template>
@@ -863,7 +863,7 @@ function handleUserSearch(query: string) {
             <div class="action-bar__right">
               <NButton v-if="canManage" type="primary">
                 <template #icon>
-                  <NIcon :component="AddOutline" />
+                  <NIcon :component="AddOutline" aria-hidden="true" />
                 </template>
                 Add Department
               </NButton>
@@ -882,7 +882,7 @@ function handleUserSearch(query: string) {
 
           <NEmpty v-if="deptPermissions.length === 0" description="No department permissions configured" class="empty-state">
             <template #icon>
-              <NIcon :component="BusinessOutline" :size="48" />
+              <NIcon :component="BusinessOutline" :size="48" aria-hidden="true" />
             </template>
           </NEmpty>
         </NTabPane>
@@ -891,7 +891,7 @@ function handleUserSearch(query: string) {
         <NTabPane name="log" tab="Permission Logs">
           <template #tab>
             <div class="tab-header">
-              <NIcon :component="TimeOutline" />
+              <NIcon :component="TimeOutline" aria-hidden="true" />
               <span>Permission Logs</span>
             </div>
           </template>
@@ -916,7 +916,7 @@ function handleUserSearch(query: string) {
 
           <NEmpty v-if="permissionLogs.length === 0" description="No permission change logs" class="empty-state">
             <template #icon>
-              <NIcon :component="TimeOutline" :size="48" />
+              <NIcon :component="TimeOutline" :size="48" aria-hidden="true" />
             </template>
           </NEmpty>
         </NTabPane>
@@ -928,7 +928,7 @@ function handleUserSearch(query: string) {
       <NDrawerContent :title="userDrawerTitle" closable>
         <template #header>
           <div class="drawer-header">
-            <NIcon :component="PersonOutline" :size="20" />
+            <NIcon :component="PersonOutline" :size="20" aria-hidden="true" />
             <span>{{ userDrawerTitle }}</span>
           </div>
         </template>
@@ -947,7 +947,7 @@ function handleUserSearch(query: string) {
               @update:value="handleUserSearch"
             >
               <template #prefix>
-                <NIcon :component="PersonOutline" />
+                <NIcon :component="PersonOutline" aria-hidden="true" />
               </template>
             </NInput>
           </NFormItem>

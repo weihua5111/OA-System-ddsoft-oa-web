@@ -73,14 +73,14 @@ function goToModule(path: string) {
         @click="goToModule(module.path)"
        role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <div class="module-icon">
-          <Icon :icon="module.icon" />
+          <Icon :icon="module.icon" aria-hidden="true" />
         </div>
         <div class="module-content">
           <h3 class="module-title">{{ module.title }}</h3>
           <p class="module-desc">{{ module.desc }}</p>
         </div>
         <div class="module-arrow">
-          <Icon icon="icon-park-outline:right" />
+          <Icon icon="icon-park-outline:right" aria-hidden="true" />
         </div>
       </div>
     </div>

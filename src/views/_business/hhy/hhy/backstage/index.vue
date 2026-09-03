@@ -4,7 +4,7 @@
       <!-- 左侧菜单 -->
       <aside class="left-menu">
         <div class="menu-header">
-          <n-icon><NIcon><SettingsOutline /></NIcon></n-icon>
+          <n-icon aria-hidden="true"><NIcon aria-hidden="true"><SettingsOutline /></NIcon></n-icon>
           <span>管理中心</span>
         </div>
         <n-menu
@@ -28,7 +28,7 @@
                 @keyup.enter="loadAppList"
               >
                 <template #prefix>
-                  <n-icon><NIcon><SearchOutline /></NIcon></n-icon>
+                  <n-icon aria-hidden="true"><NIcon aria-hidden="true"><SearchOutline /></NIcon></n-icon>
                 </template>
               </n-input>
               <n-select
@@ -40,7 +40,7 @@
               />
             </div>
             <n-button type="primary" @click="openAppModal('add')">
-              <template #icon><n-icon><NIcon><AddOutline /></NIcon></n-icon></template>
+              <template #icon><n-icon aria-hidden="true"><NIcon aria-hidden="true"><AddOutline /></NIcon></n-icon></template>
               新增应用
             </n-button>
           </div>
@@ -60,28 +60,28 @@
             <n-card class="stat-card">
               <n-statistic label="总应用数" :value="stats.totalApps">
                 <template #prefix>
-                  <n-icon><NIcon><AppsOutline /></NIcon></n-icon>
+                  <n-icon aria-hidden="true"><NIcon aria-hidden="true"><AppsOutline /></NIcon></n-icon>
                 </template>
               </n-statistic>
             </n-card>
             <n-card class="stat-card">
               <n-statistic label="总下载量" :value="stats.totalDownloads">
                 <template #prefix>
-                  <n-icon><NIcon><DownloadOutline /></NIcon></n-icon>
+                  <n-icon aria-hidden="true"><NIcon aria-hidden="true"><DownloadOutline /></NIcon></n-icon>
                 </template>
               </n-statistic>
             </n-card>
             <n-card class="stat-card">
               <n-statistic label="平均评分" :value="stats.avgRating">
                 <template #prefix>
-                  <n-icon><NIcon><StarOutline /></NIcon></n-icon>
+                  <n-icon aria-hidden="true"><NIcon aria-hidden="true"><StarOutline /></NIcon></n-icon>
                 </template>
               </n-statistic>
             </n-card>
             <n-card class="stat-card">
               <n-statistic label="待审核" :value="stats.pendingReviews">
                 <template #prefix>
-                  <n-icon><NIcon><TimeOutline /></NIcon></n-icon>
+                  <n-icon aria-hidden="true"><NIcon aria-hidden="true"><TimeOutline /></NIcon></n-icon>
                 </template>
               </n-statistic>
             </n-card>
@@ -89,7 +89,7 @@
 
           <n-card title="近7天趋势" class="chart-card">
             <div class="chart-placeholder">
-              <n-icon size="48" color="#667eea"><Icon icon="ion:-trending-up-outline" /></n-icon>
+              <n-icon size="48" color="#667eea" aria-hidden="true"><Icon icon="ion:-trending-up-outline" aria-hidden="true" /></n-icon>
               <p>近7天应用下载趋势图</p>
               <p class="chart-tip">ECharts / N-ECharts 图表区域</p>
             </div>
@@ -106,7 +106,7 @@
               style="width: 280px"
             >
               <template #prefix>
-                <n-icon><NIcon><SearchOutline /></NIcon></n-icon>
+                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><SearchOutline /></NIcon></n-icon>
               </template>
             </n-input>
           </div>
@@ -123,7 +123,7 @@
         <div v-else-if="activeMenu === 'service'" class="tab-content">
           <n-empty description="客服管理功能开发中...">
             <template #icon>
-              <n-icon><NIcon><HeadsetOutline /></NIcon></n-icon>
+              <n-icon aria-hidden="true"><NIcon aria-hidden="true"><HeadsetOutline /></NIcon></n-icon>
             </template>
           </n-empty>
         </div>

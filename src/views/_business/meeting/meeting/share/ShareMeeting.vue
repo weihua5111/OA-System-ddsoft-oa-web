@@ -163,13 +163,13 @@ async function handleSubmit() {
               @click="handleRemoveUser(index)"
             >
               <template #icon>
-                <NIcon :component="CloseOutline" />
+                <NIcon :component="CloseOutline" aria-hidden="true" />
               </template>
             </NButton>
           </div>
           <NButton quaternary @click="handleAddUser">
             <template #icon>
-              <NIcon :component="AddOutline" />
+              <NIcon :component="AddOutline" aria-hidden="true" />
             </template>
             添加
           </NButton>

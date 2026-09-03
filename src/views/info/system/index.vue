@@ -165,7 +165,7 @@ loadHome();
           @keyup.enter="handleSearch"
         >
           <template #prefix>
-            <NIcon><i class="i-ant-design-search-outlined" /></NIcon>
+            <NIcon aria-hidden="true"><i class="i-ant-design-search-outlined" /></NIcon>
           </template>
         </n-input>
         <n-button type="primary" @click="handleSearch">搜索</n-button>
@@ -173,13 +173,13 @@ loadHome();
       <div class="top-right">
         <n-button quaternary @click="goVideo">
           <template #icon>
-            <NIcon><i class="i-ant-design-play-circle-outlined" /></NIcon>
+            <NIcon aria-hidden="true"><i class="i-ant-design-play-circle-outlined" /></NIcon>
           </template>
           视频
         </n-button>
         <n-button quaternary @click="goSpecial">
           <template #icon>
-            <NIcon><i class="i-ant-design-appstore-outlined" /></NIcon>
+            <NIcon aria-hidden="true"><i class="i-ant-design-appstore-outlined" /></NIcon>
           </template>
           专题
         </n-button>
@@ -187,7 +187,7 @@ loadHome();
         <n-button @click="goMy">我的</n-button>
         <n-button type="primary" @click="goPublish">
           <template #icon>
-            <NIcon><i class="i-ant-design-edit-outlined" /></NIcon>
+            <NIcon aria-hidden="true"><i class="i-ant-design-edit-outlined" /></NIcon>
           </template>
           发布文章
         </n-button>
@@ -215,7 +215,7 @@ loadHome();
         <PullRefresh v-model:refreshing="refreshing" @refresh="handleRefresh">
           <n-spin :show="loading && articleList.length === 0">
             <div v-if="articleList.length === 0 && !loading" class="empty">
-              <NIcon class="empty-icon"><i class="i-ant-design-file-text-outlined" /></NIcon>
+              <NIcon class="empty-icon" aria-hidden="true"><i class="i-ant-design-file-text-outlined" /></NIcon>
               <p>暂无文章</p>
             </div>
             <div v-else class="article-list">

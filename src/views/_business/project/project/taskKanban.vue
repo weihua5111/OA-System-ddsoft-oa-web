@@ -129,13 +129,13 @@ onMounted(() => {
       <div class="toolbar-actions">
         <NButton @click="handleRefresh">
           <template #icon>
-            <NIcon :component="RefreshOutline" />
+            <NIcon :component="RefreshOutline" aria-hidden="true" />
           </template>
           刷新
         </NButton>
         <NButton type="primary" @click="handleAddTask">
           <template #icon>
-            <NIcon :component="AddOutline" />
+            <NIcon :component="AddOutline" aria-hidden="true" />
           </template>
           新建任务
         </NButton>
@@ -193,7 +193,7 @@ onMounted(() => {
               <!-- 底部信息 -->
               <div class="card-footer">
                 <div v-if="task.deadline" class="card-deadline">
-                  <NIcon :component="TimeOutline" :size="12" />
+                  <NIcon :component="TimeOutline" :size="12" aria-hidden="true" />
                   <span>{{ task.deadline }}</span>
                 </div>
                 
@@ -220,7 +220,7 @@ onMounted(() => {
             
             <!-- 添加任务按钮 -->
             <div class="add-task-btn" @click="handleAddTaskToColumn(column)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <NIcon :component="AddOutline" :size="16" />
+              <NIcon :component="AddOutline" :size="16" aria-hidden="true" />
               <span>添加任务</span>
             </div>
           </div>

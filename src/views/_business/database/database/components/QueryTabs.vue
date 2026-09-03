@@ -109,7 +109,7 @@ function handleMenuSelect(key: string) {
         @contextmenu="(e) = role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"> handleContextMenu(e, tab)"
         @dblclick="startEdit(tab)"
       >
-        <NIcon size="14" class="tab-icon">
+        <NIcon size="14" class="tab-icon" aria-hidden="true">
           <i class="i-material-symbols-code-blocks" />
         </NIcon>
         <NInput
@@ -131,14 +131,14 @@ function handleMenuSelect(key: string) {
           class="tab-close"
           @click="(e) => handleClose(e, tab)"
         >
-          <NIcon size="12"><i class="i-material-symbols-close" /></NIcon>
+          <NIcon size="12" aria-hidden="true"><i class="i-material-symbols-close" /></NIcon>
         </span>
       </div>
     </div>
     <NTooltip>
       <template #trigger>
         <NButton text size="small" class="new-tab-btn" @click="emit('new-tab')">
-          <NIcon size="14"><i class="i-material-symbols-add" /></NIcon>
+          <NIcon size="14" aria-hidden="true"><i class="i-material-symbols-add" /></NIcon>
         </NButton>
       </template>
       新建查询

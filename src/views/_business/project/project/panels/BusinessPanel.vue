@@ -461,7 +461,7 @@ onMounted(() => {
             <NButton text type="primary" @click="goToBusiness">
               更多
               <template #icon>
-                <NIcon :component="ChevronForwardOutline" />
+                <NIcon :component="ChevronForwardOutline" aria-hidden="true" />
               </template>
             </NButton>
           </div>
@@ -494,7 +494,7 @@ onMounted(() => {
       <div class="stats-overview">
         <div class="stats-card" @click="goToBusiness" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="stats-icon todo">
-            <NIcon :component="DocumentTextOutline" :size="20" />
+            <NIcon :component="DocumentTextOutline" :size="20" aria-hidden="true" />
           </div>
           <div class="stats-info">
             <div class="stats-value">{{ stats.todoTotal || stats.doNum }}</div>
@@ -504,7 +504,7 @@ onMounted(() => {
 
         <div class="stats-card" @click="handleTabChange('2')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="stats-icon done">
-            <NIcon :component="CheckmarkCircleOutline" :size="20" />
+            <NIcon :component="CheckmarkCircleOutline" :size="20" aria-hidden="true" />
           </div>
           <div class="stats-info">
             <div class="stats-value">{{ stats.doneTotal || stats.dealNum }}</div>
@@ -514,7 +514,7 @@ onMounted(() => {
 
         <div class="stats-card">
           <div class="stats-icon today">
-            <NIcon :component="TimeOutline" :size="20" />
+            <NIcon :component="TimeOutline" :size="20" aria-hidden="true" />
           </div>
           <div class="stats-info">
             <div class="stats-value">{{ stats.todayTodo || stats.timingOutNum }}</div>
@@ -524,7 +524,7 @@ onMounted(() => {
 
         <div class="stats-card">
           <div class="stats-icon urgent">
-            <NIcon :component="AlertCircleOutline" :size="20" />
+            <NIcon :component="AlertCircleOutline" :size="20" aria-hidden="true" />
           </div>
           <div class="stats-info">
             <div class="stats-value">{{ stats.timedOutNum }}</div>
@@ -554,7 +554,7 @@ onMounted(() => {
       <div class="refresh-btn">
         <NButton quaternary circle size="small" @click="handleRefresh">
           <template #icon>
-            <NIcon :component="RefreshOutline" />
+            <NIcon :component="RefreshOutline" aria-hidden="true" />
           </template>
         </NButton>
       </div>

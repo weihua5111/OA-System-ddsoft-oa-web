@@ -375,7 +375,7 @@ onUnmounted(() => {
           <div class="si-head-right">
             <!-- 关键词搜索（独立页内搜索，无需依赖外部顶栏） -->
             <div class="si-search">
-              <Icon icon="mdi:magnify" :width="16" class="si-search-icon" />
+              <Icon icon="mdi:magnify" :width="16" class="si-search-icon" aria-hidden="true" />
               <input
                 v-model="searchText"
                 class="si-search-input"
@@ -383,7 +383,7 @@ onUnmounted(() => {
               />
             </div>
             <span class="si-section-tip">
-              <Icon icon="mdi:information-outline" :width="14" />
+              <Icon icon="mdi:information-outline" :width="14" aria-hidden="true" />
               当前分类「{{ activeCategoryName }}」，共 {{ listServices.length }} 项
             </span>
           </div>
@@ -394,7 +394,7 @@ onUnmounted(() => {
           <div class="si-block-head">
             <div>
               <h3 class="si-block-title">
-                <Icon icon="mdi:fire" :width="18" />
+                <Icon icon="mdi:fire" :width="18" aria-hidden="true" />
                 热门服务
               </h3>
               <p class="si-block-sub">常用办事事项，点击「在线办理」即刻发起</p>
@@ -407,23 +407,23 @@ onUnmounted(() => {
               <!-- 头行：图标 div + 标题 h4 + 描述 p 三者在同一行；图标为系统灰色底 -->
               <div class="si-wall-head">
                 <span class="si-wall-icon" :style="{ color: s.color }">
-                  <Icon :icon="s.icon" :width="22" />
+                  <Icon :icon="s.icon" :width="22" aria-hidden="true" />
                 </span>
                 <div class="si-wall-titles">
                   <h4 class="si-wall-name">{{ s.name }}</h4>
                   <p class="si-wall-desc">{{ s.desc }}</p>
                 </div>
-                <span v-if="s.hot" class="si-wall-hot"><Icon icon="mdi:fire" :width="12" />热门</span>
+                <span v-if="s.hot" class="si-wall-hot"><Icon icon="mdi:fire" :width="12" aria-hidden="true" />热门</span>
               </div>
               <div class="si-wall-meta">
-                <span><Icon icon="mdi:clock-outline" :width="13" />{{ s.time }}</span>
-                <span><Icon icon="mdi:file-document-outline" :width="13" />{{ s.materials }} 份材料</span>
+                <span><Icon icon="mdi:clock-outline" :width="13" aria-hidden="true" />{{ s.time }}</span>
+                <span><Icon icon="mdi:file-document-outline" :width="13" aria-hidden="true" />{{ s.materials }} 份材料</span>
               </div>
               <div class="si-wall-foot">
                 <span class="si-wall-tag" :class="'si-tag-' + s.type">{{ tagLabelMap[s.type] }}</span>
                 <button class="si-wall-btn" @click="handleStartService(s.name)">
                   在线办理
-                  <Icon icon="mdi:arrow-right" :width="14" />
+                  <Icon icon="mdi:arrow-right" :width="14" aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -431,7 +431,7 @@ onUnmounted(() => {
 
           <!-- 卡片墙无结果占位 -->
           <div v-if="wallServices.length === 0" class="si-empty">
-            <Icon icon="mdi:file-search-outline" :width="40" />
+            <Icon icon="mdi:file-search-outline" :width="40" aria-hidden="true" />
             <p>未找到相关服务事项，换个关键词或分类试试</p>
           </div>
         </div>
@@ -451,7 +451,7 @@ onUnmounted(() => {
                 class="si-cat-icon"
                 :style="activeCategory === c.key ? { color: '#fff', background: '#2563eb' } : c.color ? { color: c.color, background: c.bg } : { color: '#2563eb', background: '#eff6ff' }"
               >
-                <Icon :icon="c.icon" :width="18" />
+                <Icon :icon="c.icon" :width="18" aria-hidden="true" />
               </span>
               <span class="si-cat-info">
                 <span class="si-cat-name">{{ c.name }}</span>
@@ -466,7 +466,7 @@ onUnmounted(() => {
               <div class="si-block-head">
                 <div>
                   <h3 class="si-block-title">
-                    <Icon icon="mdi:clipboard-list-outline" :width="18" />
+                    <Icon icon="mdi:clipboard-list-outline" :width="18" aria-hidden="true" />
                     全部事项
                   </h3>
                   <p class="si-block-sub">当前分类下的完整事项清单</p>
@@ -499,14 +499,14 @@ onUnmounted(() => {
                   <span class="si-list-col-op">
                     <button class="si-go-btn" @click="handleStartService(s.name)">
                       在线办理
-                      <Icon icon="mdi:arrow-right" :width="14" />
+                      <Icon icon="mdi:arrow-right" :width="14" aria-hidden="true" />
                     </button>
                   </span>
                 </div>
 
                 <!-- 清单表无结果占位 -->
                 <div v-if="listServices.length === 0" class="si-empty">
-                  <Icon icon="mdi:file-search-outline" :width="40" />
+                  <Icon icon="mdi:file-search-outline" :width="40" aria-hidden="true" />
                   <p>未找到相关服务事项，换个关键词或分类试试</p>
                 </div>
               </div>
@@ -519,7 +519,7 @@ onUnmounted(() => {
     <!-- 返回顶部 -->
     <Transition name="si-fade">
       <button v-if="showBackTop" class="si-backtop" title="返回顶部" @click="backToTop">
-        <Icon icon="mdi:arrow-up" :width="20" />
+        <Icon icon="mdi:arrow-up" :width="20" aria-hidden="true" />
       </button>
     </Transition>
   </div>

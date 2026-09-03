@@ -992,7 +992,7 @@ function handleStorageSubmit() {
         <NCard size="small" :bordered="false" class="stat-card stat-card--draft">
           <NStatistic label="Draft" :value="statistics.draftCount">
             <template #prefix>
-              <NIcon :component="DocumentTextOutline" :size="20" />
+              <NIcon :component="DocumentTextOutline" :size="20" aria-hidden="true" />
             </template>
           </NStatistic>
         </NCard>
@@ -1001,7 +1001,7 @@ function handleStorageSubmit() {
         <NCard size="small" :bordered="false" class="stat-card stat-card--pending">
           <NStatistic label="Pending Approval" :value="statistics.pendingCount">
             <template #prefix>
-              <NIcon :component="SendOutline" :size="20" />
+              <NIcon :component="SendOutline" :size="20" aria-hidden="true" />
             </template>
           </NStatistic>
         </NCard>
@@ -1010,7 +1010,7 @@ function handleStorageSubmit() {
         <NCard size="small" :bordered="false" class="stat-card stat-card--ordered">
           <NStatistic label="Ordered" :value="statistics.orderedCount">
             <template #prefix>
-              <NIcon :component="CartOutline" :size="20" />
+              <NIcon :component="CartOutline" :size="20" aria-hidden="true" />
             </template>
           </NStatistic>
         </NCard>
@@ -1019,7 +1019,7 @@ function handleStorageSubmit() {
         <NCard size="small" :bordered="false" class="stat-card stat-card--warehoused">
           <NStatistic label="Warehoused" :value="statistics.warehousedCount">
             <template #prefix>
-              <NIcon :component="CubeOutline" :size="20" />
+              <NIcon :component="CubeOutline" :size="20" aria-hidden="true" />
             </template>
           </NStatistic>
         </NCard>
@@ -1037,13 +1037,13 @@ function handleStorageSubmit() {
         <NSpace>
           <NButton size="small" @click="openSupplierDrawer">
             <template #icon>
-              <NIcon :component="BusinessOutline" />
+              <NIcon :component="BusinessOutline" aria-hidden="true" />
             </template>
             Suppliers
           </NButton>
           <NButton v-if="canInitiate" type="primary" @click="openApplyDrawer">
             <template #icon>
-              <NIcon :component="AddOutline" />
+              <NIcon :component="AddOutline" aria-hidden="true" />
             </template>
             New Purchase
           </NButton>
@@ -1068,7 +1068,7 @@ function handleStorageSubmit() {
 
           <NEmpty v-if="applyList.length === 0" description="No purchase applications" class="empty-state">
             <template #icon>
-              <NIcon :component="CartOutline" :size="48" />
+              <NIcon :component="CartOutline" :size="48" aria-hidden="true" />
             </template>
             <template #extra>
               <NButton v-if="canInitiate" type="primary" size="small" @click="openApplyDrawer">
@@ -1092,7 +1092,7 @@ function handleStorageSubmit() {
 
           <NEmpty v-if="orderList.length === 0" description="No purchase orders" class="empty-state">
             <template #icon>
-              <NIcon :component="DocumentTextOutline" :size="48" />
+              <NIcon :component="DocumentTextOutline" :size="48" aria-hidden="true" />
             </template>
           </NEmpty>
         </NTabPane>
@@ -1111,7 +1111,7 @@ function handleStorageSubmit() {
 
           <NEmpty v-if="acceptanceList.length === 0" description="No acceptance records" class="empty-state">
             <template #icon>
-              <NIcon :component="CheckmarkCircleOutline" :size="48" />
+              <NIcon :component="CheckmarkCircleOutline" :size="48" aria-hidden="true" />
             </template>
           </NEmpty>
         </NTabPane>
@@ -1130,7 +1130,7 @@ function handleStorageSubmit() {
 
           <NEmpty v-if="storageList.length === 0" description="No storage records" class="empty-state">
             <template #icon>
-              <NIcon :component="CubeOutline" :size="48" />
+              <NIcon :component="CubeOutline" :size="48" aria-hidden="true" />
             </template>
           </NEmpty>
         </NTabPane>
@@ -1537,7 +1537,7 @@ function handleStorageSubmit() {
 
         <NEmpty v-if="supplierList.length === 0" description="No suppliers available" class="empty-state">
           <template #icon>
-            <NIcon :component="BusinessOutline" :size="48" />
+            <NIcon :component="BusinessOutline" :size="48" aria-hidden="true" />
           </template>
         </NEmpty>
 

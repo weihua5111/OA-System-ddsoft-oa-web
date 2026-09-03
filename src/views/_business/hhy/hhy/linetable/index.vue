@@ -7,7 +7,7 @@
         <span class="page-desc">管理系统数据表结构配置</span>
       </div>
       <n-button type="primary" @click="openModal('add')">
-        <template #icon><n-icon><NIcon><AddOutline /></NIcon></n-icon></template>
+        <template #icon><n-icon aria-hidden="true"><NIcon aria-hidden="true"><AddOutline /></NIcon></n-icon></template>
         新建行表
       </n-button>
     </div>
@@ -23,7 +23,7 @@
           @keyup.enter="handleSearch"
         >
           <template #prefix>
-            <n-icon><NIcon><SearchOutline /></NIcon></n-icon>
+            <n-icon aria-hidden="true"><NIcon aria-hidden="true"><SearchOutline /></NIcon></n-icon>
           </template>
         </n-input>
         <n-select
@@ -131,13 +131,13 @@
               </div>
               <div class="field-col action">
                 <n-button size="small" quaternary type="error" @click="removeField(index)">
-                  <template #icon><n-icon><NIcon><TrashOutline /></NIcon></n-icon></template>
+                  <template #icon><n-icon aria-hidden="true"><NIcon aria-hidden="true"><TrashOutline /></NIcon></n-icon></template>
                 </n-button>
               </div>
             </div>
 
             <n-button size="small" dashed @click="addField">
-              <template #icon><n-icon><NIcon><AddOutline /></NIcon></n-icon></template>
+              <template #icon><n-icon aria-hidden="true"><NIcon aria-hidden="true"><AddOutline /></NIcon></n-icon></template>
               添加字段
             </n-button>
           </div>

@@ -314,12 +314,12 @@ function userSelectorFun(data: any[]) {
               @click="changeStepAppendFunFlowModel('assignButton', index)"
             >
               <template #prefix>
-                <n-icon :component="PlayCircleOutline" />
+                <n-icon :component="PlayCircleOutline" aria-hidden="true" />
               </template>
               <template #suffix>
                 <n-icon
                   :component="AddOutline"
-                  @click.stop="changeStepAppendFunFlowModel('assignButton', index)"
+                  @click.stop="changeStepAppendFunFlowModel('assignButton', index)" aria-hidden="true"
                 />
               </template>
             </n-input>
@@ -357,12 +357,12 @@ function userSelectorFun(data: any[]) {
             <n-icon
               :component="AddOutline"
               style="margin-left: 5px; cursor: pointer"
-              @click="copyAssignButton"
+              @click="copyAssignButton" aria-hidden="true"
             />
 
             <!-- 删除按钮 - 【对齐旧tr: a-icon type="minus-circle" v-if="operationSet.assignButton.length > 1" @click="deleteAssignButton"】 -->
             <n-icon
-              v-if="safeLocalConfig.assignButton.length > 1"
+              v-if="safeLocalConfig.assignButton.length  aria-hidden="true"> 1"
               :component="RemoveOutline"
               style="margin-left: 5px; color: red; cursor: pointer"
               @click="deleteAssignButton(index)"

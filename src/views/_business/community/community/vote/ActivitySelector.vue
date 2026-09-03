@@ -17,7 +17,7 @@
             @keyup.enter="handleSearch"
           >
             <template #prefix>
-              <n-icon><SearchIcon /></n-icon>
+              <n-icon aria-hidden="true"><SearchIcon /></n-icon>
             </template>
           </n-input>
         </n-form-item>

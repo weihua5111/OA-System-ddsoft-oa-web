@@ -57,7 +57,7 @@
         >
           {{ s.label }}
           <template #icon v-if="currentSort === s.value">
-            <Icon icon="ion:-caret-down-outline" />
+            <Icon icon="ion:-caret-down-outline" aria-hidden="true" />
           </template>
         </NButton>
       </NSpace>
@@ -80,12 +80,12 @@
                 <div class="card-title">{{ item.articleTitle }}</div>
                 <div class="card-meta">
                   <span class="meta-item">
-                    <NIcon><TimeOutline /></NIcon>
+                    <NIcon aria-hidden="true"><TimeOutline /></NIcon>
                     {{ item.data || '' }} {{ item.classHour ? item.classHour + '课时' : '' }}
                   </span>
                 </div>
                 <div class="card-lecturer">
-                  <NIcon><PersonOutline /></NIcon>
+                  <NIcon aria-hidden="true"><PersonOutline /></NIcon>
                   讲师：
                   <span v-for="(l, li) in (item.lectureList || [])" :key="li">
                     {{ l }}{{ li < (item.lectureList.length - 1) ? ', ' : '' }}

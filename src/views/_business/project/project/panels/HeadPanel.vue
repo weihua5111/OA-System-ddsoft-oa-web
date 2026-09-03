@@ -84,11 +84,11 @@ function handleRefresh() {
           </div>
           <div class="project-meta">
             <span v-if="project?.leaderName" class="meta-item">
-              <NIcon :component="PersonOutline" :size="14" />
+              <NIcon :component="PersonOutline" :size="14" aria-hidden="true" />
               {{ project.leaderName }}
             </span>
             <span v-if="project?.startDate" class="meta-item">
-              <NIcon :component="TimeOutline" :size="14" />
+              <NIcon :component="TimeOutline" :size="14" aria-hidden="true" />
               {{ project.startDate }}
             </span>
           </div>

@@ -261,7 +261,7 @@ function formatTime(time?: string): string {
         @click="editUeditor"
       >
         <template #icon>
-          <Icon icon="ion:-edit-outlined" />
+          <Icon icon="ion:-edit-outlined" aria-hidden="true" />
         </template>
         编辑
       </NButton>
@@ -272,7 +272,7 @@ function formatTime(time?: string): string {
         @click="addPdf"
       >
         <template #icon>
-          <Icon icon="ion:-file-pdf-outlined" />
+          <Icon icon="ion:-file-pdf-outlined" aria-hidden="true" />
         </template>
         生成PDF
       </NButton>
@@ -283,7 +283,7 @@ function formatTime(time?: string): string {
         @click="getLogList"
       >
         <template #icon>
-          <Icon icon="ion:-history-outlined" />
+          <Icon icon="ion:-history-outlined" aria-hidden="true" />
         </template>
         审阅
       </NButton>
@@ -294,7 +294,7 @@ function formatTime(time?: string): string {
         @click="changeStamp"
       >
         <template #icon>
-          <Icon icon="ion:-eye-outlined" />
+          <Icon icon="ion:-eye-outlined" aria-hidden="true" />
         </template>
         签章
       </NButton>
@@ -305,7 +305,7 @@ function formatTime(time?: string): string {
         @click="getVersionHistory"
       >
         <template #icon>
-          <Icon icon="ion:-history-outlined" />
+          <Icon icon="ion:-history-outlined" aria-hidden="true" />
         </template>
         版本
       </NButton>

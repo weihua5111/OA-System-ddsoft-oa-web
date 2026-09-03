@@ -382,13 +382,13 @@ const formatPercent = (used: number, max: number) => {
               @click="handleAutoRefreshChange(!autoRefresh)"
             >
               <template #icon>
-                <NIcon><RefreshOutline /></NIcon>
+                <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
               </template>
               {{ autoRefresh ? '自动刷新中' : '已暂停' }}
             </NButton>
             <NButton size="small" type="primary" @click="handleRefresh">
               <template #icon>
-                <NIcon><RefreshOutline /></NIcon>
+                <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
               </template>
               刷新
             </NButton>
@@ -405,7 +405,7 @@ const formatPercent = (used: number, max: number) => {
         >
           <template #header>
             <div class="flex items-center gap-2">
-              <NIcon size="18">
+              <NIcon size="18" aria-hidden="true">
                 <CheckmarkCircleOutline v-if="heapUsagePercent <= 70" />
                 <AlertCircleOutline v-else />
               </NIcon>
@@ -430,7 +430,7 @@ const formatPercent = (used: number, max: number) => {
             <NCard size="small" hoverable>
               <NStatistic label="已使用堆内存" :value="heapUsedGB + ' GB'">
                 <template #prefix>
-                  <NIcon><BarChartOutline /></NIcon>
+                  <NIcon aria-hidden="true"><BarChartOutline /></NIcon>
                 </template>
               </NStatistic>
             </NCard>
@@ -441,7 +441,7 @@ const formatPercent = (used: number, max: number) => {
             <NCard size="small" hoverable>
               <NStatistic label="最大堆内存" :value="heapMaxGB + ' GB'">
                 <template #prefix>
-                  <NIcon><BarChartOutline /></NIcon>
+                  <NIcon aria-hidden="true"><BarChartOutline /></NIcon>
                 </template>
               </NStatistic>
             </NCard>
@@ -452,7 +452,7 @@ const formatPercent = (used: number, max: number) => {
             <NCard size="small" hoverable>
               <NStatistic label="堆内存使用率" :value="heapUsagePercent + '%'">
                 <template #prefix>
-                  <NIcon><BarChartOutline /></NIcon>
+                  <NIcon aria-hidden="true"><BarChartOutline /></NIcon>
                 </template>
                 <template #suffix>
                   <NProgress
@@ -475,7 +475,7 @@ const formatPercent = (used: number, max: number) => {
             <NCard size="small" hoverable>
               <NStatistic label="GC总次数" :value="heapStatus.gcCount">
                 <template #prefix>
-                  <NIcon><RefreshOutline /></NIcon>
+                  <NIcon aria-hidden="true"><RefreshOutline /></NIcon>
                 </template>
               </NStatistic>
             </NCard>
@@ -489,7 +489,7 @@ const formatPercent = (used: number, max: number) => {
             <NCard size="small" hoverable>
               <NStatistic label="GC总耗时" :value="(heapStatus.gcTime / 1000).toFixed(2) + ' s'">
                 <template #prefix>
-                  <NIcon><ServerOutline /></NIcon>
+                  <NIcon aria-hidden="true"><ServerOutline /></NIcon>
                 </template>
               </NStatistic>
             </NCard>
@@ -500,7 +500,7 @@ const formatPercent = (used: number, max: number) => {
             <NCard size="small" hoverable>
               <NStatistic label="Young GC次数" :value="heapStatus.youngGcCount">
                 <template #prefix>
-                  <NIcon><BarChartOutline /></NIcon>
+                  <NIcon aria-hidden="true"><BarChartOutline /></NIcon>
                 </template>
               </NStatistic>
             </NCard>
@@ -511,7 +511,7 @@ const formatPercent = (used: number, max: number) => {
             <NCard size="small" hoverable>
               <NStatistic label="Old GC次数" :value="heapStatus.oldGcCount">
                 <template #prefix>
-                  <NIcon><BarChartOutline /></NIcon>
+                  <NIcon aria-hidden="true"><BarChartOutline /></NIcon>
                 </template>
               </NStatistic>
             </NCard>

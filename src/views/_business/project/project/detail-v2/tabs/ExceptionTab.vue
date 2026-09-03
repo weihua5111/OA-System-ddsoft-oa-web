@@ -339,18 +339,18 @@ function handleRefresh() {
     <div class="page-header">
       <div class="page-title">
         <div class="title-left">
-          <NIcon :component="AlertCircleOutline" size="20" style="color: #f5222d;" />
+          <NIcon :component="AlertCircleOutline" size="20" style="color: #f5222d;" aria-hidden="true" />
           <span>异常管理</span>
         </div>
         <NTag class="ai-tag" size="small" type="info" round>
-          <NIcon :component="RocketOutline" size="12" style="margin-right: 4px;" />
+          <NIcon :component="RocketOutline" size="12" style="margin-right: 4px;" aria-hidden="true" />
           AI异常预警
         </NTag>
       </div>
       <NSpace size="small">
         <NButton size="small" quaternary @click="handleRefresh">
           <template #icon>
-            <NIcon :component="RefreshOutline" />
+            <NIcon :component="RefreshOutline" aria-hidden="true" />
           </template>
           刷新
         </NButton>
@@ -365,7 +365,7 @@ function handleRefresh() {
         class="stat-card"
       >
         <div class="stat-card-icon" :style="{ background: card.color + '15', color: card.color }">
-          <NIcon :component="card.icon" size="22" />
+          <NIcon :component="card.icon" size="22" aria-hidden="true" />
         </div>
         <div class="stat-card-content">
           <div class="stat-card-label">{{ card.label }}</div>
@@ -384,7 +384,7 @@ function handleRefresh() {
           <template #header>
             <div class="card-header">
               <div class="card-title-wrap">
-                <NIcon :component="PieChartOutline" size="16" style="color: #1890ff;" />
+                <NIcon :component="PieChartOutline" size="16" style="color: #1890ff;" aria-hidden="true" />
                 <span class="card-title">异常类型分布</span>
               </div>
             </div>
@@ -452,7 +452,7 @@ function handleRefresh() {
           <template #header>
             <div class="card-header">
               <div class="card-title-wrap">
-                <NIcon :component="TrendingUpOutline" size="16" style="color: #1890ff;" />
+                <NIcon :component="TrendingUpOutline" size="16" style="color: #1890ff;" aria-hidden="true" />
                 <span class="card-title">异常趋势（近30天）</span>
               </div>
             </div>
@@ -539,7 +539,7 @@ function handleRefresh() {
       <template #header>
         <div class="card-header">
           <div class="card-title-wrap">
-            <NIcon :component="WarningOutline" size="16" style="color: #faad14;" />
+            <NIcon :component="WarningOutline" size="16" style="color: #faad14;" aria-hidden="true" />
             <span class="card-title">异常列表</span>
           </div>
           <NSpace size="small">

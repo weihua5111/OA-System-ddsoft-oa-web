@@ -17,7 +17,7 @@
           @keyup.enter="handleSearch"
         >
           <template #prefix>
-            <n-icon><NIcon><SearchOutline /></NIcon></n-icon>
+            <n-icon aria-hidden="true"><NIcon aria-hidden="true"><SearchOutline /></NIcon></n-icon>
           </template>
         </n-input>
         <n-button @click="handleSearch">搜索</n-button>
@@ -49,7 +49,7 @@
             <img :src="item.cover" :alt="item.name" />
             <div class="cover-overlay">
               <n-button size="small" type="primary" @click="handlePreview(item)">
-                <template #icon><n-icon><NIcon><EyeOutline /></NIcon></n-icon></template>
+                <template #icon><n-icon aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></n-icon></template>
                 预览
               </n-button>
             </div>
@@ -63,11 +63,11 @@
           <div class="card-meta">
             <div class="meta-left">
               <span class="meta-item">
-                <n-icon><NIcon><DocumentTextOutline /></NIcon></n-icon>
+                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><DocumentTextOutline /></NIcon></n-icon>
                 {{ item.usageCount }} 使用
               </span>
               <span class="meta-item rating">
-                <n-icon color="#f5a623"><Icon icon="ion:-star" /></n-icon>
+                <n-icon color="#f5a623" aria-hidden="true"><Icon icon="ion:-star" aria-hidden="true" /></n-icon>
                 {{ item.rating }}
               </span>
             </div>
@@ -76,11 +76,11 @@
 
           <div class="card-actions">
             <n-button size="small" quaternary @click="handlePreview(item)">
-              <template #icon><n-icon><NIcon><EyeOutline /></NIcon></n-icon></template>
+              <template #icon><n-icon aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></n-icon></template>
               预览
             </n-button>
             <n-button size="small" type="primary" @click="handleInstall(item)">
-              <template #icon><n-icon><NIcon><CloudDownloadOutline /></NIcon></n-icon></template>
+              <template #icon><n-icon aria-hidden="true"><NIcon aria-hidden="true"><CloudDownloadOutline /></NIcon></n-icon></template>
               安装
             </n-button>
             <n-button
@@ -89,7 +89,7 @@
               quaternary
               @click="handleFavorite(item)"
             >
-              <template #icon><n-icon><Icon icon="ion:-heart" /></n-icon></template>
+              <template #icon><n-icon aria-hidden="true"><Icon icon="ion:-heart" aria-hidden="true" /></n-icon></template>
             </n-button>
           </div>
         </div>
@@ -139,7 +139,7 @@
                   {{ currentItem.rating || 0 }}分
                 </span>
                 <span class="app-downloads">
-                  <n-icon><cloud-download-icon /></n-icon>
+                  <n-icon aria-hidden="true"><cloud-download-icon /></n-icon>
                   {{ currentItem.usageCount || 0 }}次使用
                 </span>
               </div>
@@ -153,13 +153,13 @@
               <div class="action-buttons">
                 <n-button type="primary" size="large" @click="handleInstall(currentItem)" :loading="installing">
                   <template #icon>
-                    <n-icon><download-icon /></n-icon>
+                    <n-icon aria-hidden="true"><download-icon /></n-icon>
                   </template>
                   安装
                 </n-button>
                 <n-button size="large" @click="handleFavorite(currentItem)">
                   <template #icon>
-                    <n-icon><heart-icon /></n-icon>
+                    <n-icon aria-hidden="true"><heart-icon /></n-icon>
                   </template>
                   收藏
                 </n-button>
@@ -176,7 +176,7 @@
           <div class="form-designer-placeholder">
             <div class="designer-header">
               <div class="drag-handle">
-                <n-icon><Icon icon="ion:-reorder-four" /></n-icon>
+                <n-icon aria-hidden="true"><Icon icon="ion:-reorder-four" aria-hidden="true" /></n-icon>
               </div>
               <div class="field-input">
                 <n-input placeholder="单行文本" disabled size="large" />
@@ -184,7 +184,7 @@
             </div>
             <div class="designer-field">
               <div class="drag-handle">
-                <n-icon><Icon icon="ion:-reorder-four" /></n-icon>
+                <n-icon aria-hidden="true"><Icon icon="ion:-reorder-four" aria-hidden="true" /></n-icon>
               </div>
               <div class="field-input">
                 <n-input placeholder="多行文本" disabled />
@@ -192,7 +192,7 @@
             </div>
             <div class="designer-field">
               <div class="drag-handle">
-                <n-icon><Icon icon="ion:-reorder-four" /></n-icon>
+                <n-icon aria-hidden="true"><Icon icon="ion:-reorder-four" aria-hidden="true" /></n-icon>
               </div>
               <div class="field-input">
                 <n-select placeholder="下拉选择" disabled />
@@ -200,14 +200,14 @@
             </div>
             <div class="designer-field">
               <div class="drag-handle">
-                <n-icon><Icon icon="ion:-reorder-four" /></n-icon>
+                <n-icon aria-hidden="true"><Icon icon="ion:-reorder-four" aria-hidden="true" /></n-icon>
               </div>
               <div class="field-input">
                 <n-date-picker type="date" placeholder="选择日期" disabled style="width: 100%" />
               </div>
             </div>
             <div class="preview-tip">
-              <n-icon size="20"><NIcon><InformationCircleOutline /></NIcon></n-icon>
+              <n-icon size="20" aria-hidden="true"><NIcon aria-hidden="true"><InformationCircleOutline /></NIcon></n-icon>
               <span>表单设计器预览区域 - 实际效果以安装后的为准</span>
             </div>
           </div>
@@ -239,8 +239,8 @@
                     class="feature-item"
                   >
                     <div class="feature-icon">
-                      <n-icon size="24" color="#667eea">
-                        <NIcon><CheckmarkCircleOutline /></NIcon>
+                      <n-icon size="24" color="#667eea" aria-hidden="true">
+                        <NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon>
                       </n-icon>
                     </div>
                     <div class="feature-content">
@@ -296,7 +296,7 @@
                     <div class="review-actions">
                       <n-button text size="small">
                         <template #icon>
-                          <n-icon><Icon icon="ion:thumbs-up-outline" /></n-icon>
+                          <n-icon aria-hidden="true"><Icon icon="ion:thumbs-up-outline" aria-hidden="true" /></n-icon>
                         </template>
                         {{ review.likeCount || 0 }}
                       </n-button>

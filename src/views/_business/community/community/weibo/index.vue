@@ -308,7 +308,7 @@ onMounted(() => {
                 trigger="click"
               >
                 <NButton quaternary circle size="small">
-                  <template #icon><Icon icon="ion:-ellipsis-horizontal-outline" /></template>
+                  <template #icon><Icon icon="ion:-ellipsis-horizontal-outline" aria-hidden="true" /></template>
                 </NButton>
               </NDropdown>
             </div>
@@ -338,16 +338,16 @@ onMounted(() => {
         <div class="flex justify-between items-center mt-12px pt-12px border-t border-gray-100">
           <div class="flex items-center gap-24px">
             <NButton text @click="handleShare(weibo)">
-              <template #icon><Icon icon="ion:-share-outline" /></template>
+              <template #icon><Icon icon="ion:-share-outline" aria-hidden="true" /></template>
               <span class="ml-4px">{{ weibo.forwardCount || 0 }}</span>
             </NButton>
             <NButton text @click="handleOpenComment(weibo)">
-              <template #icon><Icon icon="ion:-chatbubble-outline" /></template>
+              <template #icon><Icon icon="ion:-chatbubble-outline" aria-hidden="true" /></template>
               <span class="ml-4px">{{ weibo.commentCount || 0 }}</span>
             </NButton>
             <NButton text @click="handleLike(weibo)">
               <template #icon>
-                <NIcon>
+                <NIcon aria-hidden="true">
                   <Heart v-if="weibo.isLiked" class="text-red" />
                   <HeartOutline v-else />
                 </NIcon>

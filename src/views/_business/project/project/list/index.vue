@@ -121,7 +121,7 @@ onMounted(() => {
       <template #header-actions>
         <NButton type="primary" @click="handleCreate">
           <template #icon>
-            <NIcon :component="AddOutline" />
+            <NIcon :component="AddOutline" aria-hidden="true" />
           </template>
           新建项目
         </NButton>
@@ -135,7 +135,7 @@ onMounted(() => {
           style="width: 300px;"
         >
           <template #prefix>
-            <NIcon :component="SearchOutline" />
+            <NIcon :component="SearchOutline" aria-hidden="true" />
           </template>
         </NInput>
       </div>

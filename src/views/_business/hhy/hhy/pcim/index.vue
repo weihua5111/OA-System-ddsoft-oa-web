@@ -10,7 +10,7 @@
           @keyup.enter="handleSearch"
         >
           <template #prefix>
-            <n-icon><NIcon><SearchOutline /></NIcon></n-icon>
+            <n-icon aria-hidden="true"><NIcon aria-hidden="true"><SearchOutline /></NIcon></n-icon>
           </template>
         </n-input>
       </div>
@@ -61,7 +61,7 @@
           <n-tooltip>
             <template #trigger>
               <n-button quaternary circle @click="handleVoiceCall">
-                <template #icon><n-icon><NIcon><CallOutline /></NIcon></n-icon></template>
+                <template #icon><n-icon aria-hidden="true"><NIcon aria-hidden="true"><CallOutline /></NIcon></n-icon></template>
               </n-button>
             </template>
             语音通话
@@ -69,7 +69,7 @@
           <n-tooltip>
             <template #trigger>
               <n-button quaternary circle @click="handleVideoCall">
-                <template #icon><n-icon><Icon icon="ion:-videocam-outline" /></n-icon></template>
+                <template #icon><n-icon aria-hidden="true"><Icon icon="ion:-videocam-outline" aria-hidden="true" /></n-icon></template>
               </n-button>
             </template>
             视频通话
@@ -102,7 +102,7 @@
           <n-tooltip>
             <template #trigger>
               <n-button quaternary circle @click="showEmoji = !showEmoji">
-                <template #icon><n-icon><NIcon><HappyOutline /></NIcon></n-icon></template>
+                <template #icon><n-icon aria-hidden="true"><NIcon aria-hidden="true"><HappyOutline /></NIcon></n-icon></template>
               </n-button>
             </template>
             表情
@@ -110,7 +110,7 @@
           <n-tooltip>
             <template #trigger>
               <n-button quaternary circle @click="handleFileUpload">
-                <template #icon><n-icon><Icon icon="ion:-attach-outline" /></n-icon></template>
+                <template #icon><n-icon aria-hidden="true"><Icon icon="ion:-attach-outline" aria-hidden="true" /></n-icon></template>
               </n-button>
             </template>
             文件
@@ -118,7 +118,7 @@
           <n-tooltip>
             <template #trigger>
               <n-button quaternary circle @click="handleScreenshot">
-                <template #icon><n-icon><Icon icon="ion:-scan-outline" /></n-icon></template>
+                <template #icon><n-icon aria-hidden="true"><Icon icon="ion:-scan-outline" aria-hidden="true" /></n-icon></template>
               </n-button>
             </template>
             截图
@@ -136,7 +136,7 @@
         <div class="input-actions">
           <span class="tip">Enter 发送，Shift+Enter 换行</span>
           <n-button type="primary" :disabled="!inputMessage.trim()" @click="handleSendMessage">
-            <template #icon><n-icon><Icon icon="ion:-send-outline" /></n-icon></template>
+            <template #icon><n-icon aria-hidden="true"><Icon icon="ion:-send-outline" aria-hidden="true" /></n-icon></template>
             发送
           </n-button>
         </div>

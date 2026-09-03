@@ -52,19 +52,19 @@
           <h3 class="item-title">{{ item.tenderTitle }}</h3>
           <div class="item-meta">
             <span class="meta-item">
-              <n-icon size="14"><NIcon><LocationOutline /></NIcon></n-icon>
+              <n-icon size="14" aria-hidden="true"><NIcon aria-hidden="true"><LocationOutline /></NIcon></n-icon>
               {{ item.region || '全国' }}
             </span>
             <span class="meta-item">
-              <n-icon size="14"><NIcon><BusinessOutline /></NIcon></n-icon>
+              <n-icon size="14" aria-hidden="true"><NIcon aria-hidden="true"><BusinessOutline /></NIcon></n-icon>
               {{ item.industry || '-' }}
             </span>
             <span class="meta-item budget">
-              <n-icon size="14"><NIcon><CashOutline /></NIcon></n-icon>
+              <n-icon size="14" aria-hidden="true"><NIcon aria-hidden="true"><CashOutline /></NIcon></n-icon>
               {{ item.budgetAmount ? `¥${formatMoney(item.budgetAmount)}` : '面议' }}
             </span>
             <span class="meta-item deadline">
-              <n-icon size="14"><NIcon><CalendarOutline /></NIcon></n-icon>
+              <n-icon size="14" aria-hidden="true"><NIcon aria-hidden="true"><CalendarOutline /></NIcon></n-icon>
               截止: {{ item.deadline || '长期' }}
             </span>
           </div>
@@ -95,7 +95,7 @@
     <n-card class="related-search" :bordered="false" v-if="relatedSearches.length > 0">
       <template #header>
         <div class="card-header">
-          <n-icon size="18" color="#667eea"><NIcon><SearchOutline /></NIcon></n-icon>
+          <n-icon size="18" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><SearchOutline /></NIcon></n-icon>
           <span>相关搜索</span>
         </div>
       </template>

@@ -266,7 +266,7 @@ const hasPartyBContact = computed(() => {
                       <template #icon>
                         <NIcon
                           :component="copySuccess ? CheckmarkCircleOutline : CopyOutline"
-                          :class="{ 'copy-success': copySuccess }"
+                          :class="{ 'copy-success': copySuccess }" aria-hidden="true"
                         />
                       </template>
                     </NButton>
@@ -331,7 +331,7 @@ const hasPartyBContact = computed(() => {
               <div class="date-grid">
                 <div class="date-item">
                   <div class="date-icon">
-                    <NIcon :component="TimeOutline" />
+                    <NIcon :component="TimeOutline" aria-hidden="true" />
                   </div>
                   <div class="date-content">
                     <div class="date-label">签订日期</div>
@@ -340,7 +340,7 @@ const hasPartyBContact = computed(() => {
                 </div>
                 <div class="date-item">
                   <div class="date-icon">
-                    <NIcon :component="TimeOutline" />
+                    <NIcon :component="TimeOutline" aria-hidden="true" />
                   </div>
                   <div class="date-content">
                     <div class="date-label">生效日期</div>
@@ -349,7 +349,7 @@ const hasPartyBContact = computed(() => {
                 </div>
                 <div class="date-item">
                   <div class="date-icon">
-                    <NIcon :component="TimeOutline" />
+                    <NIcon :component="TimeOutline" aria-hidden="true" />
                   </div>
                   <div class="date-content">
                     <div class="date-label">到期日期</div>
@@ -358,7 +358,7 @@ const hasPartyBContact = computed(() => {
                 </div>
                 <div class="date-item">
                   <div class="date-icon warning">
-                    <NIcon :component="TimeOutline" />
+                    <NIcon :component="TimeOutline" aria-hidden="true" />
                   </div>
                   <div class="date-content">
                     <div class="date-label">质保期</div>
@@ -471,11 +471,11 @@ const hasPartyBContact = computed(() => {
                   <div class="party-name">{{ partyAContact }}</div>
                   <div v-if="hasPartyAContact" class="party-contact">
                     <span v-if="data.partyAContact">
-                      <NIcon :component="PersonOutline" />
+                      <NIcon :component="PersonOutline" aria-hidden="true" />
                       {{ data.partyAContact }}
                     </span>
                     <span v-if="data.partyAPhone">
-                      <NIcon :component="CallOutline" />
+                      <NIcon :component="CallOutline" aria-hidden="true" />
                       {{ data.partyAPhone }}
                     </span>
                   </div>
@@ -493,11 +493,11 @@ const hasPartyBContact = computed(() => {
                   <div class="party-name">{{ partyBContact }}</div>
                   <div v-if="hasPartyBContact" class="party-contact">
                     <span v-if="data.partyBContact">
-                      <NIcon :component="PersonOutline" />
+                      <NIcon :component="PersonOutline" aria-hidden="true" />
                       {{ data.partyBContact }}
                     </span>
                     <span v-if="data.partyBPhone">
-                      <NIcon :component="CallOutline" />
+                      <NIcon :component="CallOutline" aria-hidden="true" />
                       {{ data.partyBPhone }}
                     </span>
                   </div>
@@ -548,7 +548,7 @@ const hasPartyBContact = computed(() => {
               <NDivider />
               <div class="section-block">
                 <div class="section-title">
-                  <NIcon :component="DocumentTextOutline" />
+                  <NIcon :component="DocumentTextOutline" aria-hidden="true" />
                   重要条款
                 </div>
                 <div class="section-content">{{ data.important }}</div>
@@ -559,7 +559,7 @@ const hasPartyBContact = computed(() => {
               <NDivider />
               <div class="section-block">
                 <div class="section-title">
-                  <NIcon :component="DocumentTextOutline" />
+                  <NIcon :component="DocumentTextOutline" aria-hidden="true" />
                   说明备注
                 </div>
                 <div class="section-content">{{ data.remarks || data.remark }}</div>
@@ -573,7 +573,7 @@ const hasPartyBContact = computed(() => {
               <!-- 关联项目 -->
               <div class="relation-item">
                 <div class="relation-label">
-                  <NIcon :component="BusinessOutline" />
+                  <NIcon :component="BusinessOutline" aria-hidden="true" />
                   关联项目
                 </div>
                 <div class="relation-content">
@@ -583,7 +583,7 @@ const hasPartyBContact = computed(() => {
                       @click="goToProject(data.belongProject || data.projectId)"
                      role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                       {{ data.projectName || '查看项目' }}
-                      <NIcon :component="ArrowForwardOutline" />
+                      <NIcon :component="ArrowForwardOutline" aria-hidden="true" />
                     </span>
                   </template>
                   <span v-else class="relation-empty">暂无关联项目</span>
@@ -595,7 +595,7 @@ const hasPartyBContact = computed(() => {
               <!-- 子合同 -->
               <div class="relation-item">
                 <div class="relation-label">
-                  <NIcon :component="DocumentTextOutline" />
+                  <NIcon :component="DocumentTextOutline" aria-hidden="true" />
                   子合同
                 </div>
                 <div class="relation-content">
@@ -608,7 +608,7 @@ const hasPartyBContact = computed(() => {
                         @click="goToSubContract(sub.contractId)"
                        role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                         {{ sub.contractName || sub.contractId }}
-                        <NIcon :component="ArrowForwardOutline" />
+                        <NIcon :component="ArrowForwardOutline" aria-hidden="true" />
                       </span>
                     </div>
                   </template>

@@ -41,7 +41,7 @@ onMounted(() => {
   <div class="meal-view">
     <div class="page-header">
       <div class="header-icon">
-        <NIcon :component="RestaurantOutline" :size="32" />
+        <NIcon :component="RestaurantOutline" :size="32" aria-hidden="true" />
       </div>
       <div class="header-info">
         <h2>餐饮食堂</h2>
@@ -64,7 +64,7 @@ onMounted(() => {
       <div class="menu-grid">
         <div v-for="item in todayMenu" :key="item.id" class="menu-item">
           <div class="menu-icon">
-            <NIcon :component="RestaurantOutline" :size="32" />
+            <NIcon :component="RestaurantOutline" :size="32" aria-hidden="true" />
           </div>
           <div class="menu-info">
             <div class="menu-name">{{ item.name }}</div>

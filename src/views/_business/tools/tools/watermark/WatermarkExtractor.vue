@@ -243,7 +243,7 @@ function extractByFrequency() {
   <div class="watermark-extractor">
     <NCard :bordered="false">
       <template #header>
-        <NIcon><i class="i-material-symbols:image-outline" /></NIcon>
+        <NIcon aria-hidden="true"><i class="i-material-symbols:image-outline" /></NIcon>
         {{ $t('page.tools.watermark.title') }}
       </template>
 
@@ -277,7 +277,7 @@ function extractByFrequency() {
         drag
       >
         <div class="upload-area">
-          <NIcon><i class="i-material-symbols:upload" /></NIcon>
+          <NIcon aria-hidden="true"><i class="i-material-symbols:upload" /></NIcon>
           <div class="text-gray-600">{{ $t('page.tools.watermark.uploadTip') }}</div>
           <div class="text-gray-400 text-12px mt-8px">{{ $t('page.tools.watermark.uploadFormat') }}</div>
         </div>
@@ -309,7 +309,7 @@ function extractByFrequency() {
           </NRadioGroup>
           <NButton type="primary" @click="extractWatermark" :loading="processing">
             <template #icon>
-              <NIcon><i class="i-material-symbols:auto-awesome" /></NIcon>
+              <NIcon aria-hidden="true"><i class="i-material-symbols:auto-awesome" /></NIcon>
             </template>
             {{ $t('page.tools.watermark.extract') }}
           </NButton>

@@ -9,7 +9,7 @@
       >
         <NButton quaternary size="small">
           <template #icon>
-            <NIcon><LanguageOutline /></NIcon>
+            <NIcon aria-hidden="true"><LanguageOutline /></NIcon>
           </template>
           {{ currentLanguageLabel }}
         </NButton>
@@ -19,7 +19,7 @@
       <NBadge v-if="showMessage" :value="unreadCount" :max="99">
         <NButton quaternary size="small" @click="handleMessageClick">
           <template #icon>
-            <Icon icon="ion:-notifications-outline" />
+            <Icon icon="ion:-notifications-outline" aria-hidden="true" />
           </template>
         </NButton>
       </NBadge>
@@ -33,7 +33,7 @@
       >
         <NButton quaternary size="small">
           <template #icon>
-            <NIcon><AppsOutline /></NIcon>
+            <NIcon aria-hidden="true"><AppsOutline /></NIcon>
           </template>
           应用
         </NButton>
@@ -43,7 +43,7 @@
       <NButton v-if="showUserInfo" quaternary size="small" @click="handleUserClick">
         <template #icon>
           <NAvatar :size="24" round :src="userAvatar" fallback-src="/image/touxiang.svg">
-            <NIcon><PersonOutline /></NIcon>
+            <NIcon aria-hidden="true"><PersonOutline /></NIcon>
           </NAvatar>
         </template>
         <span class="user-name">{{ userName }}</span>

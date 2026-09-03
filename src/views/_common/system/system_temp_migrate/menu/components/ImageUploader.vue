@@ -151,7 +151,7 @@ watch(
         <NProgress type="circle" :percentage="uploadProgress" :status="uploadProgress === 100 ? 'success' : 'default'" />
       </div>
       <div v-else class="empty-state">
-        <n-icon><i class="i-material-symbols:add-photo-alternate-outline" /></n-icon>
+        <n-icon aria-hidden="true"><i class="i-material-symbols:add-photo-alternate-outline" /></n-icon>
         <span class="upload-text">点击上传</span>
         <span class="upload-hint">建议尺寸 200x200，最大 {{ maxSize }}MB</span>
       </div>
@@ -169,13 +169,13 @@ watch(
       <div class="preview-actions">
         <NButton size="small" @click="handlePreview">
           <template #icon>
-            <n-icon><i class="i-material-symbols:visibility-outline" /></n-icon>
+            <n-icon aria-hidden="true"><i class="i-material-symbols:visibility-outline" /></n-icon>
           </template>
           预览
         </NButton>
         <NButton size="small" type="error" @click="handleRemove">
           <template #icon>
-            <n-icon><i class="i-material-symbols:delete-outline" /></n-icon>
+            <n-icon aria-hidden="true"><i class="i-material-symbols:delete-outline" /></n-icon>
           </template>
           删除
         </NButton>

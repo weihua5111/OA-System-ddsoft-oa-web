@@ -373,13 +373,13 @@ onMounted(() => {
               @click="handleMarkAllAsRead"
             >
               <template #icon>
-                <NIcon :component="CheckmarkDoneOutline" />
+                <NIcon :component="CheckmarkDoneOutline" aria-hidden="true" />
               </template>
               全部已读
             </NButton>
             <NButton quaternary circle size="small" @click="handleRefresh">
               <template #icon>
-                <NIcon :component="RefreshOutline" />
+                <NIcon :component="RefreshOutline" aria-hidden="true" />
               </template>
             </NButton>
           </div>
@@ -430,7 +430,7 @@ onMounted(() => {
                   class="avatar-img"
                 />
                 <div v-else class="avatar-placeholder">
-                  <NIcon :component="item.readFlag === '0' ? MailOutline : MailOpenOutline" />
+                  <NIcon :component="item.readFlag === '0' ? MailOutline : MailOpenOutline" aria-hidden="true" />
                 </div>
                 <!-- 未读红点 -->
                 <span v-if="item.readFlag === '0'" class="red-dot"></span>

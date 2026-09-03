@@ -192,13 +192,13 @@ onBeforeUnmount(() => {
           <NIcon 
             :component="QrCodeOutline" 
             class="header-icon" 
-            @click="viewQrCode"
+            @click="viewQrCode" aria-hidden="true"
           />
           <NIcon 
             v-if="showEditIcon" 
             :component="EditOutline" 
             class="header-icon edit-icon" 
-            @click="editUser"
+            @click="editUser" aria-hidden="true"
           />
         </div>
 

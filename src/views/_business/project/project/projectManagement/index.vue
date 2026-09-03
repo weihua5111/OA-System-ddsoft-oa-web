@@ -446,7 +446,7 @@ onMounted(async () => {
         <NCard :bordered="false" hoverable class="stat-card">
           <div class="stat-content">
             <div class="stat-icon" style="background: #909399;">
-              <NIcon :component="GridOutline" :size="24" />
+              <NIcon :component="GridOutline" :size="24" aria-hidden="true" />
             </div>
             <div class="stat-info">
               <div class="stat-value">{{ statistics.notStarted || 0 }}</div>
@@ -467,7 +467,7 @@ onMounted(async () => {
         <NCard :bordered="false" hoverable class="stat-card">
           <div class="stat-content">
             <div class="stat-icon" style="background: #0088fe;">
-              <NIcon :component="PlayOutline" :size="24" />
+              <NIcon :component="PlayOutline" :size="24" aria-hidden="true" />
             </div>
             <div class="stat-info">
               <div class="stat-value" style="color: #0088fe;">{{ statistics.ongoing || 0 }}</div>
@@ -488,7 +488,7 @@ onMounted(async () => {
         <NCard :bordered="false" hoverable class="stat-card">
           <div class="stat-content">
             <div class="stat-icon" style="background: #f56c6c;">
-              <NIcon :component="TimeOutline" :size="24" />
+              <NIcon :component="TimeOutline" :size="24" aria-hidden="true" />
             </div>
             <div class="stat-info">
               <div class="stat-value" style="color: #f56c6c;">{{ statistics.timedOut || 0 }}</div>
@@ -509,7 +509,7 @@ onMounted(async () => {
         <NCard :bordered="false" hoverable class="stat-card">
           <div class="stat-content">
             <div class="stat-icon" style="background: #e6a23c;">
-              <NIcon :component="PauseOutline" :size="24" />
+              <NIcon :component="PauseOutline" :size="24" aria-hidden="true" />
             </div>
             <div class="stat-info">
               <div class="stat-value" style="color: #e6a23c;">{{ statistics.paused || 0 }}</div>
@@ -530,7 +530,7 @@ onMounted(async () => {
         <NCard :bordered="false" hoverable class="stat-card">
           <div class="stat-content">
             <div class="stat-icon" style="background: #67c23a;">
-              <NIcon :component="CheckmarkCircleOutline" :size="24" />
+              <NIcon :component="CheckmarkCircleOutline" :size="24" aria-hidden="true" />
             </div>
             <div class="stat-info">
               <div class="stat-value" style="color: #67c23a;">{{ statistics.done || 0 }}</div>
@@ -561,7 +561,7 @@ onMounted(async () => {
             @keyup.enter="handleSearch"
           >
             <template #prefix>
-              <NIcon :component="SearchOutline" />
+              <NIcon :component="SearchOutline" aria-hidden="true" />
             </template>
           </NInput>
           
@@ -585,7 +585,7 @@ onMounted(async () => {
           
           <NButton @click="handleSearch">
             <template #icon>
-              <NIcon :component="SearchOutline" />
+              <NIcon :component="SearchOutline" aria-hidden="true" />
             </template>
             搜索
           </NButton>
@@ -600,7 +600,7 @@ onMounted(async () => {
               @click="toggleViewMode('card')"
             >
               <template #icon>
-                <NIcon :component="GridOutline" />
+                <NIcon :component="GridOutline" aria-hidden="true" />
               </template>
             </NButton>
             <NButton
@@ -609,21 +609,21 @@ onMounted(async () => {
               @click="toggleViewMode('table')"
             >
               <template #icon>
-                <NIcon :component="ListOutline" />
+                <NIcon :component="ListOutline" aria-hidden="true" />
               </template>
             </NButton>
           </NSpace>
           
           <NButton @click="handleRefresh">
             <template #icon>
-              <NIcon :component="RefreshOutline" />
+              <NIcon :component="RefreshOutline" aria-hidden="true" />
             </template>
             刷新
           </NButton>
           
           <NButton type="primary" @click="openCreateModal">
             <template #icon>
-              <NIcon :component="AddOutline" />
+              <NIcon :component="AddOutline" aria-hidden="true" />
             </template>
             新建项目
           </NButton>
@@ -638,7 +638,7 @@ onMounted(async () => {
         <NSpace>
           <NButton size="small" @click="cancelSelect">
             <template #icon>
-              <NIcon :component="CloseOutline" />
+              <NIcon :component="CloseOutline" aria-hidden="true" />
             </template>
             取消
           </NButton>
@@ -646,7 +646,7 @@ onMounted(async () => {
             <template #trigger>
               <NButton size="small" type="error">
                 <template #icon>
-                  <NIcon :component="TrashOutline" />
+                  <NIcon :component="TrashOutline" aria-hidden="true" />
                 </template>
                 批量删除
               </NButton>
@@ -689,7 +689,7 @@ onMounted(async () => {
                 >
                   <NButton quaternary circle size="small" @click.stop>
                     <template #icon>
-                      <NIcon :component="EllipsisVerticalOutline" />
+                      <NIcon :component="EllipsisVerticalOutline" aria-hidden="true" />
                     </template>
                   </NButton>
                 </NDropdown>

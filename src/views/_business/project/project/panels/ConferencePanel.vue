@@ -383,17 +383,17 @@ onMounted(() => {
           <div class="header-actions">
             <NButton quaternary circle size="small" @click="handleRefresh" title="刷新">
               <template #icon>
-                <NIcon :component="RefreshOutline" />
+                <NIcon :component="RefreshOutline" aria-hidden="true" />
               </template>
             </NButton>
             <NButton quaternary circle size="small" @click="createMeeting" title="新建会议">
               <template #icon>
-                <NIcon :component="AddOutline" />
+                <NIcon :component="AddOutline" aria-hidden="true" />
               </template>
             </NButton>
             <NButton quaternary circle size="small" @click="goToMeeting" title="更多">
               <template #icon>
-                <NIcon :component="ChevronForwardOutline" />
+                <NIcon :component="ChevronForwardOutline" aria-hidden="true" />
               </template>
             </NButton>
           </div>
@@ -475,7 +475,7 @@ onMounted(() => {
               </div>
 
               <div class="view-flex-box">
-                <NIcon :component="LocationOutline" :size="14" />
+                <NIcon :component="LocationOutline" :size="14" aria-hidden="true" />
                 <span class="room-name">{{ meeting.roomName || '未指定会议室' }}</span>
               </div>
 
@@ -497,7 +497,7 @@ onMounted(() => {
                 >
                   <NButton size="small">
                     <template #icon>
-                      <NIcon :component="EllipsisHorizontalOutline" />
+                      <NIcon :component="EllipsisHorizontalOutline" aria-hidden="true" />
                     </template>
                   </NButton>
                   <template #dropdown>
@@ -522,7 +522,7 @@ onMounted(() => {
       <div class="refresh-btn">
         <NButton quaternary circle size="small" @click="handleRefresh">
           <template #icon>
-            <NIcon :component="RefreshOutline" />
+            <NIcon :component="RefreshOutline" aria-hidden="true" />
           </template>
         </NButton>
       </div>

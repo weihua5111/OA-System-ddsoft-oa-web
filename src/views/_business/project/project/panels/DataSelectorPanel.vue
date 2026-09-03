@@ -434,14 +434,14 @@ watch(() => props.mode, () => {
             >
               {{ mode === 'single' ? '单选' : '多选' }}
               <template #icon>
-                <NIcon :component="ChevronForwardOutline" />
+                <NIcon :component="ChevronForwardOutline" aria-hidden="true" />
               </template>
             </NButton>
 
             <!-- 展开/收起 -->
             <NButton text size="small" @click="collapsed = !collapsed">
               <template #icon>
-                <NIcon :component="collapsed ? ArrowDownOutline : ArrowUpOutline" />
+                <NIcon :component="collapsed ? ArrowDownOutline : ArrowUpOutline" aria-hidden="true" />
               </template>
               {{ collapsed ? '展开' : '收起' }}
             </NButton>
@@ -458,7 +458,7 @@ watch(() => props.mode, () => {
           size="small"
         >
           <template #prefix>
-            <NIcon :component="SearchOutline" :size="14" />
+            <NIcon :component="SearchOutline" :size="14" aria-hidden="true" />
           </template>
         </NInput>
       </div>
@@ -480,7 +480,7 @@ watch(() => props.mode, () => {
         </div>
         <NButton text size="tiny" type="error" @click="clearSelection">
           <template #icon>
-            <NIcon :component="TrashOutline" :size="12" />
+            <NIcon :component="TrashOutline" :size="12" aria-hidden="true" />
           </template>
           清空
         </NButton>
@@ -504,7 +504,7 @@ watch(() => props.mode, () => {
               <div class="group-info">
                 <NIcon
                   :component="expandedKeys.includes(group.id) ? ChevronDownOutline : ChevronForwardOutline"
-                  :size="14"
+                  :size="14" aria-hidden="true"
                 />
                 <span class="group-label">{{ group.label }}</span>
                 <NTag v-if="group.disabled" size="tiny" type="default">
@@ -559,7 +559,7 @@ watch(() => props.mode, () => {
                   v-if="isSelected(option.value)"
                   :component="CheckmarkOutline"
                   :size="16"
-                  class="check-icon"
+                  class="check-icon" aria-hidden="true"
                 />
               </div>
             </div>

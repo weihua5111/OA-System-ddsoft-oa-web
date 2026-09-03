@@ -5,7 +5,7 @@
       <div class="back-nav">
         <n-button text @click="$router.back()">
           <template #icon>
-            <n-icon><arrow-back /></n-icon>
+            <n-icon aria-hidden="true"><arrow-back /></n-icon>
           </template>
           返回专栏
         </n-button>
@@ -29,15 +29,15 @@
             </div>
             <div class="column-stats">
               <div class="stat-item">
-                <n-icon size="20"><people-icon /></n-icon>
+                <n-icon size="20" aria-hidden="true"><people-icon /></n-icon>
                 <span>{{ columnDetail.studentCount || 0 }} 订阅</span>
               </div>
               <div class="stat-item">
-                <n-icon size="20"><book-icon /></n-icon>
+                <n-icon size="20" aria-hidden="true"><book-icon /></n-icon>
                 <span>{{ chapters.length }} 节课程</span>
               </div>
               <div class="stat-item">
-                <n-icon size="20"><time-icon /></n-icon>
+                <n-icon size="20" aria-hidden="true"><time-icon /></n-icon>
                 <span>{{ totalDuration }} 分钟</span>
               </div>
             </div>
@@ -86,7 +86,7 @@
               <div class="chapter-info">
                 <h4 class="chapter-name">{{ chapter.chapterName }}</h4>
                 <div class="chapter-meta">
-                  <span><n-icon size="14"><time-icon /></n-icon> {{ chapter.duration || 0 }}分钟</span>
+                  <span><n-icon size="14" aria-hidden="true"><time-icon /></n-icon> {{ chapter.duration || 0 }}分钟</span>
                   <span v-if="chapter.progress" class="progress-tag">
                     已学习 {{ chapter.progress }}%
                   </span>
@@ -100,10 +100,10 @@
                   circle
                 >
                   <template #icon>
-                    <n-icon><play-icon /></n-icon>
+                    <n-icon aria-hidden="true"><play-icon /></n-icon>
                   </template>
                 </n-button>
-                <n-icon v-else size="20" color="#999"><lock-icon /></n-icon>
+                <n-icon v-else size="20" color="#999" aria-hidden="true"><lock-icon /></n-icon>
               </div>
             </div>
           </div>

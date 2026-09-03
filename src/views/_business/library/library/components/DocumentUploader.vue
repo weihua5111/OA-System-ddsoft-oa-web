@@ -18,8 +18,8 @@
         hidden
       />
       <div class="drop-zone-content">
-        <n-icon size="48" color="#999">
-          <NIcon><CloudUploadOutline /></NIcon>
+        <n-icon size="48" color="#999" aria-hidden="true">
+          <NIcon aria-hidden="true"><CloudUploadOutline /></NIcon>
         </n-icon>
         <p class="drop-text">将文件拖拽到此处，或<span class="link">点击选择文件</span></p>
         <p class="hint-text">支持 {{ acceptText }} 格式，单个文件不超过 {{ maxSize }}MB</p>
@@ -41,7 +41,7 @@
             <img :src="file.previewUrl" :alt="file.name" />
           </div>
           <div class="file-icon" v-else>
-            <n-icon size="32" :component="getFileIcon(file.name)" />
+            <n-icon size="32" :component="getFileIcon(file.name)" aria-hidden="true" />
           </div>
           <div class="file-info">
             <div class="file-name">{{ file.name }}</div>
@@ -69,7 +69,7 @@
               @click="handlePreview(file)"
             >
               <template #icon>
-                <n-icon><NIcon><EyeOutline /></NIcon></n-icon>
+                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></n-icon>
               </template>
             </n-button>
             <n-button
@@ -79,7 +79,7 @@
               :disabled="file.status === 'uploading'"
             >
               <template #icon>
-                <n-icon><NIcon><TrashOutline /></NIcon></n-icon>
+                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><TrashOutline /></NIcon></n-icon>
               </template>
             </n-button>
           </div>

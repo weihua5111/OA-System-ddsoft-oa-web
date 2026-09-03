@@ -13,7 +13,7 @@
             @keyup.enter="handleSearch"
           >
             <template #prefix>
-              <n-icon><SearchOutlined /></n-icon>
+              <n-icon aria-hidden="true"><SearchOutlined /></n-icon>
             </template>
           </n-input>
           <n-button type="primary" size="large" @click="handleSearch">搜索</n-button>
@@ -81,7 +81,7 @@
                 <div class="wiki-summary">{{ item.entryContent }}</div>
                 <div class="wiki-meta">
                   <span class="category" v-if="item.categoryName">
-                    <n-icon><FolderOutlined /></n-icon> {{ item.categoryName }}
+                    <n-icon aria-hidden="true"><FolderOutlined /></n-icon> {{ item.categoryName }}
                   </span>
                   <span class="editor">
                     <n-avatar :src="item.editorAvatar" size="tiny" />
@@ -89,9 +89,9 @@
                   </span>
                 </div>
                 <div class="wiki-stats">
-                  <span><n-icon><EyeOutlined /></n-icon> {{ item.readCount || 0 }}</span>
-                  <span><n-icon><HeartOutlined /></n-icon> {{ item.favoriteCount || 0 }}</span>
-                  <span><n-icon><EditOutlined /></n-icon> v{{ item.version || 1 }}</span>
+                  <span><n-icon aria-hidden="true"><EyeOutlined /></n-icon> {{ item.readCount || 0 }}</span>
+                  <span><n-icon aria-hidden="true"><HeartOutlined /></n-icon> {{ item.favoriteCount || 0 }}</span>
+                  <span><n-icon aria-hidden="true"><EditOutlined /></n-icon> v{{ item.version || 1 }}</span>
                 </div>
               </div>
             </n-card>

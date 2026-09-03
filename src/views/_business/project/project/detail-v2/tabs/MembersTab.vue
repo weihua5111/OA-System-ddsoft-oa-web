@@ -277,7 +277,7 @@ function handleRemove(row: any) {
             @keyup.enter="handleSearch"
           >
             <template #prefix>
-              <NIcon :component="SearchOutline" size="16" />
+              <NIcon :component="SearchOutline" size="16" aria-hidden="true" />
             </template>
           </NInput>
         </div>
@@ -285,19 +285,19 @@ function handleRemove(row: any) {
           <NSpace size="small">
             <NButton size="small" type="primary" @click="handleAdd">
               <template #icon>
-                <NIcon :component="AddOutline" />
+                <NIcon :component="AddOutline" aria-hidden="true" />
               </template>
               添加成员
             </NButton>
             <NButton size="small" @click="handleImport">
               <template #icon>
-                <NIcon :component="UploadOutline" />
+                <NIcon :component="UploadOutline" aria-hidden="true" />
               </template>
               导入
             </NButton>
             <NButton size="small" @click="handleExport">
               <template #icon>
-                <NIcon :component="DownloadOutline" />
+                <NIcon :component="DownloadOutline" aria-hidden="true" />
               </template>
               导出
             </NButton>
@@ -311,7 +311,7 @@ function handleRemove(row: any) {
       <template #header>
         <div class="table-header">
           <span class="table-title">
-            <NIcon :component="PeopleOutline" size="16" class="title-icon" />
+            <NIcon :component="PeopleOutline" size="16" class="title-icon" aria-hidden="true" />
             成员列表
             <NTag size="small" type="info" class="count-tag">
               {{ filteredData.length }} 人

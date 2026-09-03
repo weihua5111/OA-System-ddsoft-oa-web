@@ -172,7 +172,7 @@ onMounted(() => {
               </div>
               <NButton quaternary circle size="tiny">
                 <template #icon>
-                  <NIcon :component="EllipsisHorizontalOutline" />
+                  <NIcon :component="EllipsisHorizontalOutline" aria-hidden="true" />
                 </template>
               </NButton>
             </div>

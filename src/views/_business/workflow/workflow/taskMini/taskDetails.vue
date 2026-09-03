@@ -769,7 +769,7 @@ function handleRefresh() {
             {{ user.name }}
           </NTag>
           <NButton text @click="handleSelectUser('handle')">
-            <NIcon name="plus" />
+            <NIcon name="plus" aria-hidden="true" />
           </NButton>
         </div>
       </NFormItem>
@@ -785,7 +785,7 @@ function handleRefresh() {
             {{ user.name }}
           </NTag>
           <NButton text @click="handleSelectUser('cc')">
-            <NIcon name="plus" />
+            <NIcon name="plus" aria-hidden="true" />
           </NButton>
         </div>
       </NFormItem>

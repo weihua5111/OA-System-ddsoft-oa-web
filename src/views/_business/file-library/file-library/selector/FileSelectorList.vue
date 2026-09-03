@@ -209,7 +209,7 @@ onMounted(() => {
         @keydown.enter="handleSearch"
       >
         <template #prefix>
-          <n-icon><icon-ant-design-search-outlined /></n-icon>
+          <n-icon aria-hidden="true"><icon-ant-design-search-outlined /></n-icon>
         </template>
       </n-input>
     </div>

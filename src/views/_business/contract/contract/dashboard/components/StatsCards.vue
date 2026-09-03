@@ -111,7 +111,7 @@ function handleCardClick(type: string) {
         >
           <div class="stat-content">
             <div class="stat-icon" :style="{ background: item.bgColor }">
-              <NIcon :component="item.icon" :size="24" :color="item.color" />
+              <NIcon :component="item.icon" :size="24" :color="item.color" aria-hidden="true" />
             </div>
             <div class="stat-info">
               <div class="stat-value" :style="{ color: item.color }">

@@ -311,24 +311,24 @@ function handleRefresh() {
     <div class="page-header">
       <div class="page-title">
         <div class="title-left">
-          <NIcon :component="AlertCircleOutline" size="20" style="color: #f5222d;" />
+          <NIcon :component="AlertCircleOutline" size="20" style="color: #f5222d;" aria-hidden="true" />
           <span>项目风险管理</span>
         </div>
         <NTag class="ai-tag" size="small" type="info" round>
-          <NIcon :component="RocketOutline" size="12" style="margin-right: 4px;" />
+          <NIcon :component="RocketOutline" size="12" style="margin-right: 4px;" aria-hidden="true" />
           AI风险识别
         </NTag>
       </div>
       <NSpace size="small">
         <NButton size="small" quaternary @click="handleRefresh">
           <template #icon>
-            <NIcon :component="RefreshOutline" />
+            <NIcon :component="RefreshOutline" aria-hidden="true" />
           </template>
           刷新
         </NButton>
         <NButton size="small" type="primary" @click="handleAddRisk">
           <template #icon>
-            <NIcon :component="AddOutline" />
+            <NIcon :component="AddOutline" aria-hidden="true" />
           </template>
           新增风险
         </NButton>
@@ -343,7 +343,7 @@ function handleRefresh() {
         class="stat-card"
       >
         <div class="stat-card-icon" :style="{ background: card.color + '15', color: card.color }">
-          <NIcon :component="card.icon" size="22" />
+          <NIcon :component="card.icon" size="22" aria-hidden="true" />
         </div>
         <div class="stat-card-content">
           <div class="stat-card-label">{{ card.label }}</div>
@@ -360,7 +360,7 @@ function handleRefresh() {
       <template #header>
         <div class="card-header">
           <div class="card-title-wrap">
-            <NIcon :component="WarningOutline" size="16" style="color: #faad14;" />
+            <NIcon :component="WarningOutline" size="16" style="color: #faad14;" aria-hidden="true" />
             <span class="card-title">风险列表</span>
           </div>
           <NSpace size="small">
@@ -394,7 +394,7 @@ function handleRefresh() {
       <NDrawerContent>
         <NDrawerHeader>
           <div class="drawer-header">
-            <NIcon :component="SettingsOutline" size="18" style="color: #1890ff;" />
+            <NIcon :component="SettingsOutline" size="18" style="color: #1890ff;" aria-hidden="true" />
             <span>绑定提醒规则</span>
           </div>
         </NDrawerHeader>
@@ -415,7 +415,7 @@ function handleRefresh() {
               <!-- 提醒时间区间 -->
               <div class="form-section">
                 <div class="section-title">
-                  <NIcon :component="TimeOutline" size="14" />
+                  <NIcon :component="TimeOutline" size="14" aria-hidden="true" />
                   <span>提醒时间区间</span>
                 </div>
                 <NGrid :cols="2" :x-gap="12">
@@ -449,7 +449,7 @@ function handleRefresh() {
               <!-- 周期提醒设置 -->
               <div class="form-section">
                 <div class="section-title">
-                  <NIcon :component="NotificationsOutline" size="14" />
+                  <NIcon :component="NotificationsOutline" size="14" aria-hidden="true" />
                   <span>周期提醒设置</span>
                 </div>
                 <div class="cycle-setting">
@@ -474,7 +474,7 @@ function handleRefresh() {
               <!-- 提醒人员设置 -->
               <div class="form-section">
                 <div class="section-title">
-                  <NIcon :component="EyeOutline" size="14" />
+                  <NIcon :component="EyeOutline" size="14" aria-hidden="true" />
                   <span>提醒哪些人员</span>
                 </div>
                 <NRadioGroup v-model:value="ruleForm.remindType">

@@ -435,11 +435,11 @@ function handleAIWorkOrder() {
     <!-- 顶部标题栏 -->
     <div class="page-header">
       <div class="page-title">
-        <NIcon :component="ConstructOutline" size="20" style="color: #1890ff;" />
+        <NIcon :component="ConstructOutline" size="20" style="color: #1890ff;" aria-hidden="true" />
         <span>项目售后管理</span>
         <NTag type="info" size="small" class="ai-tag" @click="handleAIWorkOrder">
           <template #icon>
-            <NIcon :component="SparklesOutline" />
+            <NIcon :component="SparklesOutline" aria-hidden="true" />
           </template>
           AI智能工单
         </NTag>
@@ -447,13 +447,13 @@ function handleAIWorkOrder() {
       <NSpace size="small">
         <NButton size="small" quaternary @click="handleRefresh">
           <template #icon>
-            <NIcon :component="RefreshOutline" />
+            <NIcon :component="RefreshOutline" aria-hidden="true" />
           </template>
           刷新
         </NButton>
         <NButton size="small" quaternary @click="handleExport">
           <template #icon>
-            <NIcon :component="DownloadOutline" />
+            <NIcon :component="DownloadOutline" aria-hidden="true" />
           </template>
           导出
         </NButton>
@@ -468,7 +468,7 @@ function handleAIWorkOrder() {
           <template #header>
             <div class="card-header">
               <div class="card-title-wrap">
-                <NIcon :component="BuildOutline" size="16" style="color: #1890ff;" />
+                <NIcon :component="BuildOutline" size="16" style="color: #1890ff;" aria-hidden="true" />
                 <span class="card-title">产品售后统计</span>
               </div>
               <NTag type="info" size="small">共 {{ productStatsData.length }} 项</NTag>
@@ -491,7 +491,7 @@ function handleAIWorkOrder() {
           <template #header>
             <div class="card-header">
               <div class="card-title-wrap">
-                <NIcon :component="PieChartOutline" size="16" style="color: #52c41a;" />
+                <NIcon :component="PieChartOutline" size="16" style="color: #52c41a;" aria-hidden="true" />
                 <span class="card-title">售后大类别占比分析</span>
               </div>
             </div>
@@ -534,7 +534,7 @@ function handleAIWorkOrder() {
           <template #header>
             <div class="card-header">
               <div class="card-title-wrap">
-                <NIcon :component="PersonOutline" size="16" style="color: #722ed1;" />
+                <NIcon :component="PersonOutline" size="16" style="color: #722ed1;" aria-hidden="true" />
                 <span class="card-title">处理人工时统计</span>
               </div>
             </div>

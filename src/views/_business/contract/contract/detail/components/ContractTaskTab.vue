@@ -521,7 +521,7 @@ function getGanttBarStyle(task: TaskItem) {
       <NGi>
         <NCard size="small" class="stat-card">
           <div class="stat-content">
-            <NIcon :component="ListOutline" size="24" color="#909399" />
+            <NIcon :component="ListOutline" size="24" color="#909399" aria-hidden="true" />
             <div class="stat-info">
               <div class="stat-value">{{ taskStats.total }}</div>
               <div class="stat-label">任务总数</div>
@@ -532,7 +532,7 @@ function getGanttBarStyle(task: TaskItem) {
       <NGi>
         <NCard size="small" class="stat-card">
           <div class="stat-content">
-            <NIcon :component="TimeOutline" size="24" color="#0088fe" />
+            <NIcon :component="TimeOutline" size="24" color="#0088fe" aria-hidden="true" />
             <div class="stat-info">
               <div class="stat-value">{{ taskStats.processing }}</div>
               <div class="stat-label">进行中</div>
@@ -543,7 +543,7 @@ function getGanttBarStyle(task: TaskItem) {
       <NGi>
         <NCard size="small" class="stat-card">
           <div class="stat-content">
-            <NIcon :component="CheckmarkCircleOutline" size="24" color="#67c23a" />
+            <NIcon :component="CheckmarkCircleOutline" size="24" color="#67c23a" aria-hidden="true" />
             <div class="stat-info">
               <div class="stat-value">{{ taskStats.completed }}</div>
               <div class="stat-label">已完成</div>
@@ -554,7 +554,7 @@ function getGanttBarStyle(task: TaskItem) {
       <NGi>
         <NCard size="small" class="stat-card" :class="{ 'overdue': taskStats.overdue > 0 }">
           <div class="stat-content">
-            <NIcon :component="AlertCircleOutline" size="24" :color="taskStats.overdue > 0 ? '#f56c6c' : '#909399'" />
+            <NIcon :component="AlertCircleOutline" size="24" :color="taskStats.overdue  aria-hidden="true"> 0 ? '#f56c6c' : '#909399'" />
             <div class="stat-info">
               <div class="stat-value">{{ taskStats.overdue }}</div>
               <div class="stat-label">已逾期</div>
@@ -574,7 +574,7 @@ function getGanttBarStyle(task: TaskItem) {
             @click="viewMode = 'list'"
           >
             <template #icon>
-              <NIcon :component="ListOutline" />
+              <NIcon :component="ListOutline" aria-hidden="true" />
             </template>
             列表
           </NButton>
@@ -583,7 +583,7 @@ function getGanttBarStyle(task: TaskItem) {
             @click="viewMode = 'gantt'"
           >
             <template #icon>
-              <NIcon :component="BarChartOutline" />
+              <NIcon :component="BarChartOutline" aria-hidden="true" />
             </template>
             甘特图
           </NButton>
@@ -620,7 +620,7 @@ function getGanttBarStyle(task: TaskItem) {
 
       <NButton v-if="editable" type="primary" size="small" @click="openCreateDrawer">
         <template #icon>
-          <NIcon :component="AddOutline" />
+          <NIcon :component="AddOutline" aria-hidden="true" />
         </template>
         新建任务
       </NButton>
@@ -640,7 +640,7 @@ function getGanttBarStyle(task: TaskItem) {
       <div v-if="paginatedTaskList.length === 0" class="empty-container">
         <NEmpty description="暂无任务数据">
           <template #icon>
-            <NIcon :component="CreateOutline" size="48" />
+            <NIcon :component="CreateOutline" size="48" aria-hidden="true" />
           </template>
           <template #extra>
             <NButton v-if="editable" type="primary" size="small" @click="openCreateDrawer">
@@ -871,7 +871,7 @@ function getGanttBarStyle(task: TaskItem) {
           <!-- 评论列表 -->
           <div class="comment-section">
             <h4 class="section-title">
-              <NIcon :component="ChatbubbleOutline" />
+              <NIcon :component="ChatbubbleOutline" aria-hidden="true" />
               评论 ({{ taskComments.length }})
             </h4>
 
@@ -909,14 +909,14 @@ function getGanttBarStyle(task: TaskItem) {
           <NSpace justify="space-between">
             <NButton v-if="editable" type="error" @click="handleDeleteTask(detailTask!)">
               <template #icon>
-                <NIcon :component="TrashOutline" />
+                <NIcon :component="TrashOutline" aria-hidden="true" />
               </template>
               删除任务
             </NButton>
             <div v-else />
             <NButton v-if="editable" type="primary" @click="openEditDrawer(detailTask!)">
               <template #icon>
-                <NIcon :component="CreateOutline" />
+                <NIcon :component="CreateOutline" aria-hidden="true" />
               </template>
               编辑任务
             </NButton>

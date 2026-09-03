@@ -100,14 +100,14 @@
         >
           <n-button v-if="!coverImg" size="small">
             <template #icon>
-              <n-icon><add-icon /></n-icon>
+              <n-icon aria-hidden="true"><add-icon /></n-icon>
             </template>
             上传封面
           </n-button>
           <div v-else class="picture-box">
             <img :src="coverImg" alt="picture" style="width: 100%; height: 100%" />
             <div class="picture-mask">
-              <n-icon size="20" @click.stop="deleteCoverImg"><delete-icon /></n-icon>
+              <n-icon size="20" @click.stop="deleteCoverImg" aria-hidden="true"><delete-icon /></n-icon>
             </div>
           </div>
         </n-upload>
@@ -129,12 +129,12 @@
             <div v-if="viewImg" class="picture-box">
               <img :src="imageUrl + viewImg" alt="picture" style="width: 100%; height: 100%" />
               <div class="picture-mask">
-                <n-icon size="20" @click.stop="deleteViewImg(idx)"><delete-icon /></n-icon>
+                <n-icon size="20" @click.stop="deleteViewImg(idx)" aria-hidden="true"><delete-icon /></n-icon>
               </div>
             </div>
             <n-button v-else size="small">
               <template #icon>
-                <n-icon><add-icon /></n-icon>
+                <n-icon aria-hidden="true"><add-icon /></n-icon>
               </template>
               上传
             </n-button>
@@ -243,7 +243,7 @@
             />
             <n-tag v-else class="add-tag" @click="showInput">
               <template #icon>
-                <n-icon><add-icon /></n-icon>
+                <n-icon aria-hidden="true"><add-icon /></n-icon>
               </template>
               新标签
             </n-tag>
@@ -362,11 +362,11 @@
               style="width: 200px"
             />
             <n-space>
-              <n-icon size="18" color="#18a058" style="cursor: pointer" @click="copyList('compose')">
+              <n-icon size="18" color="#18a058" style="cursor: pointer" @click="copyList('compose')" aria-hidden="true">
                 <add-circle-icon />
               </n-icon>
               <n-icon
-                v-if="compose.length > 1"
+                v-if="compose.length  aria-hidden="true"> 1"
                 size="18"
                 color="#d03050"
                 style="cursor: pointer"
@@ -400,11 +400,11 @@
                 label-field="fieldName"
                 value-field="fieldId"
               />
-              <n-icon size="18" color="#18a058" style="cursor: pointer" @click="copyList('relevance')">
+              <n-icon size="18" color="#18a058" style="cursor: pointer" @click="copyList('relevance')" aria-hidden="true">
                 <add-circle-icon />
               </n-icon>
               <n-icon
-                v-if="relevance.length > 1"
+                v-if="relevance.length  aria-hidden="true"> 1"
                 size="18"
                 color="#d03050"
                 style="cursor: pointer"

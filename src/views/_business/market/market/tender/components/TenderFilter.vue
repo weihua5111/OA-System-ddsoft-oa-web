@@ -90,7 +90,7 @@
       <div class="filter-actions">
         <n-button type="primary" @click="handleSearch">
           <template #icon>
-            <n-icon><NIcon><SearchOutline /></NIcon></n-icon>
+            <n-icon aria-hidden="true"><NIcon aria-hidden="true"><SearchOutline /></NIcon></n-icon>
           </template>
           搜索
         </n-button>

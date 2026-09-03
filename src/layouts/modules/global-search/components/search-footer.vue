@@ -7,16 +7,16 @@ defineOptions({ name: 'SearchFooter' });
 <template>
   <div class="h-44px flex-y-center gap-14px px-24px">
     <span class="flex-y-center">
-      <n-icon><i class="i-mdi-keyboard-return" /></n-icon>
+      <n-icon aria-hidden="true"><i class="i-mdi-keyboard-return" /></n-icon>
       <span>{{ $t('common.confirm') }}</span>
     </span>
     <span class="flex-y-center">
-      <n-icon><i class="i-mdi-arrow-up-thin" /></n-icon>
-      <n-icon><i class="i-mdi-arrow-down-thin" /></n-icon>
+      <n-icon aria-hidden="true"><i class="i-mdi-arrow-up-thin" /></n-icon>
+      <n-icon aria-hidden="true"><i class="i-mdi-arrow-down-thin" /></n-icon>
       <span>{{ $t('common.switch') }}</span>
     </span>
     <span class="flex-y-center">
-      <n-icon><i class="i-mdi-keyboard-esc" /></n-icon>
+      <n-icon aria-hidden="true"><i class="i-mdi-keyboard-esc" /></n-icon>
       <span>{{ $t('common.close') }}</span>
     </span>
   </div>

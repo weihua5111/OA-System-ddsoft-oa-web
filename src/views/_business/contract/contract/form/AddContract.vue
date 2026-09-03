@@ -289,7 +289,7 @@ onMounted(() => {
           <div class="toolbar-left">
             <NButton text @click="goBack">
               <template #icon>
-                <NIcon :component="ArrowBackOutline" />
+                <NIcon :component="ArrowBackOutline" aria-hidden="true" />
               </template>
               返回
             </NButton>
@@ -299,7 +299,7 @@ onMounted(() => {
             <NButton @click="goBack">取消</NButton>
             <NButton type="primary" :loading="saving" @click="handleSave">
               <template #icon>
-                <NIcon :component="SaveOutline" />
+                <NIcon :component="SaveOutline" aria-hidden="true" />
               </template>
               保存
             </NButton>

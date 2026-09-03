@@ -19,11 +19,11 @@
       </div>
       <div class="book-stats" v-if="!compact">
         <span class="stat-item">
-          <n-icon><EyeIcon /></n-icon>
+          <n-icon aria-hidden="true"><EyeIcon /></n-icon>
           {{ formatCount(book.readCount) }}
         </span>
         <span class="stat-item">
-          <n-icon><HeartIcon /></n-icon>
+          <n-icon aria-hidden="true"><HeartIcon /></n-icon>
           {{ formatCount(book.favoriteCount) }}
         </span>
       </div>
@@ -35,7 +35,7 @@
       <n-button size="small" @click.stop="$emit('read', book)">阅读</n-button>
       <n-button size="small" type="primary" ghost @click.stop="$emit('favorite', book)">
         <template #icon>
-          <n-icon><HeartOutlineIcon /></n-icon>
+          <n-icon aria-hidden="true"><HeartOutlineIcon /></n-icon>
         </template>
       </n-button>
     </div>

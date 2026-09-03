@@ -49,7 +49,7 @@
                 <n-button @click="handleReset">重置</n-button>
                 <n-button type="primary" @click="handleCreate">
                   <template #icon>
-                    <n-icon><add-icon /></n-icon>
+                    <n-icon aria-hidden="true"><add-icon /></n-icon>
                   </template>
                   新建
                 </n-button>

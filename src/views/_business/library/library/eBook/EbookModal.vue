@@ -17,8 +17,8 @@
           class="cover-img"
         />
         <div v-else class="cover-placeholder">
-          <n-icon size="64" color="#ccc">
-            <NIcon><BookOutline /></NIcon>
+          <n-icon size="64" color="#ccc" aria-hidden="true">
+            <NIcon aria-hidden="true"><BookOutline /></NIcon>
           </n-icon>
         </div>
       </div>
@@ -54,7 +54,7 @@
               target="_blank"
               class="file-item"
             >
-              <n-icon size="16"><NIcon><DocumentTextOutline /></NIcon></n-icon>
+              <n-icon size="16" aria-hidden="true"><NIcon aria-hidden="true"><DocumentTextOutline /></NIcon></n-icon>
               <span>{{ file.fileName }}</span>
             </a>
           </div>
@@ -63,14 +63,14 @@
         <!-- 统计数据 -->
         <div class="detail-stats">
           <div class="stat-item">
-            <n-icon size="18" color="#666">
-              <NIcon><EyeOutline /></NIcon>
+            <n-icon size="18" color="#666" aria-hidden="true">
+              <NIcon aria-hidden="true"><EyeOutline /></NIcon>
             </n-icon>
             <span>{{ ebookData.readCount || 0 }} 阅读</span>
           </div>
           <div class="stat-item">
-            <n-icon size="18" color="#666">
-              <NIcon><HeartOutline /></NIcon>
+            <n-icon size="18" color="#666" aria-hidden="true">
+              <NIcon aria-hidden="true"><HeartOutline /></NIcon>
             </n-icon>
             <span>{{ ebookData.favoriteCount || 0 }} 收藏</span>
           </div>
@@ -88,7 +88,7 @@
         <n-button @click="handleClose">关闭</n-button>
         <n-button type="primary" @click="handleRead" :disabled="!ebookData">
           <template #icon>
-            <n-icon><NIcon><BookOutline /></NIcon></n-icon>
+            <n-icon aria-hidden="true"><NIcon aria-hidden="true"><BookOutline /></NIcon></n-icon>
           </template>
           在线阅读
         </n-button>

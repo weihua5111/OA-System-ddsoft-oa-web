@@ -330,7 +330,7 @@ const settlementData = {
     <!-- 顶部AI功能标签 -->
     <div class="ai-feature-bar">
       <div class="ai-feature-title">
-        <NIcon :component="SparklesOutline" size="18" style="color: #1890ff;" />
+        <NIcon :component="SparklesOutline" size="18" style="color: #1890ff;" aria-hidden="true" />
         <span>AI+合同管理</span>
       </div>
       <div class="ai-feature-tags">
@@ -340,7 +340,7 @@ const settlementData = {
           class="ai-feature-tag"
           :style="{ borderColor: feature.color + '40', color: feature.color }"
         >
-          <NIcon :component="feature.icon" size="14" />
+          <NIcon :component="feature.icon" size="14" aria-hidden="true" />
           <span>{{ feature.label }}</span>
         </div>
       </div>
@@ -354,7 +354,7 @@ const settlementData = {
         class="stat-card"
       >
         <div class="stat-card-icon" :style="{ background: card.color + '15', color: card.color }">
-          <NIcon :component="card.icon" size="20" />
+          <NIcon :component="card.icon" size="20" aria-hidden="true" />
         </div>
         <div class="stat-card-content">
           <div class="stat-card-label">{{ card.label }}</div>
@@ -377,19 +377,19 @@ const settlementData = {
           <NSpace size="small">
             <NButton size="small" quaternary>
               <template #icon>
-                <NIcon :component="FilterOutline" />
+                <NIcon :component="FilterOutline" aria-hidden="true" />
               </template>
               筛选
             </NButton>
             <NButton size="small" quaternary>
               <template #icon>
-                <NIcon :component="DownloadOutline" />
+                <NIcon :component="DownloadOutline" aria-hidden="true" />
               </template>
               导出
             </NButton>
             <NButton size="small" type="primary">
               <template #icon>
-                <NIcon :component="AddOutline" />
+                <NIcon :component="AddOutline" aria-hidden="true" />
               </template>
               新增合同
             </NButton>

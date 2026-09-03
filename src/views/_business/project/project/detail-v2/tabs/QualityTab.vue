@@ -241,7 +241,7 @@ function handleRectify(row: any) {
       <NGi v-for="stat in qualityStats" :key="stat.label">
         <div class="stat-card">
           <div class="stat-icon" :style="{ background: stat.color + '15', color: stat.color }">
-            <NIcon :component="stat.icon" :size="20" />
+            <NIcon :component="stat.icon" :size="20" aria-hidden="true" />
           </div>
           <div class="stat-content">
             <div class="stat-value">
@@ -309,7 +309,7 @@ function handleRectify(row: any) {
                   style="width: 200px;"
                 >
                   <template #prefix>
-                    <NIcon :component="SearchOutline" />
+                    <NIcon :component="SearchOutline" aria-hidden="true" />
                   </template>
                 </NInput>
                 <NSelect
@@ -326,7 +326,7 @@ function handleRectify(row: any) {
                 />
                 <NButton quaternary size="small">
                   <template #icon>
-                    <NIcon :component="RefreshOutline" />
+                    <NIcon :component="RefreshOutline" aria-hidden="true" />
                   </template>
                   刷新
                 </NButton>
@@ -334,7 +334,7 @@ function handleRectify(row: any) {
               <NSpace size="small">
                 <NButton type="primary" size="small" @click="handleAddIssue">
                   <template #icon>
-                    <NIcon :component="AddOutline" />
+                    <NIcon :component="AddOutline" aria-hidden="true" />
                   </template>
                   新增问题
                 </NButton>
@@ -369,14 +369,14 @@ function handleRectify(row: any) {
               <NSpace size="small">
                 <NInput placeholder="搜索巡检名称" clearable style="width: 200px;">
                   <template #prefix>
-                    <NIcon :component="SearchOutline" />
+                    <NIcon :component="SearchOutline" aria-hidden="true" />
                   </template>
                 </NInput>
                 <NSelect placeholder="巡检类型" clearable style="width: 140px;" :options="[]" />
               </NSpace>
               <NButton type="primary" size="small">
                 <template #icon>
-                  <NIcon :component="AddOutline" />
+                  <NIcon :component="AddOutline" aria-hidden="true" />
                 </template>
                 新建巡检
               </NButton>
@@ -398,14 +398,14 @@ function handleRectify(row: any) {
               <NSpace size="small">
                 <NInput placeholder="搜索报验名称" clearable style="width: 200px;">
                   <template #prefix>
-                    <NIcon :component="SearchOutline" />
+                    <NIcon :component="SearchOutline" aria-hidden="true" />
                   </template>
                 </NInput>
                 <NSelect placeholder="报验类型" clearable style="width: 140px;" :options="[]" />
               </NSpace>
               <NButton type="primary" size="small">
                 <template #icon>
-                  <NIcon :component="AddOutline" />
+                  <NIcon :component="AddOutline" aria-hidden="true" />
                 </template>
                 新建报验
               </NButton>
@@ -424,7 +424,7 @@ function handleRectify(row: any) {
         <NTabPane name="final" tab="质量验收">
           <div class="tab-content-inner">
             <div class="empty-placeholder">
-              <NIcon :component="DocumentTextOutline" :size="48" style="color: #d1d5db;" />
+              <NIcon :component="DocumentTextOutline" :size="48" style="color: #d1d5db;" aria-hidden="true" />
               <p class="empty-text">质量验收数据</p>
               <p class="empty-desc">暂无质量验收记录</p>
             </div>

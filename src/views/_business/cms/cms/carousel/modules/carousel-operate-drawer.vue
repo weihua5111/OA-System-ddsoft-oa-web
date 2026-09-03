@@ -191,7 +191,7 @@ function handlePreviewImage() {
                         "
                       >
                         <NButton type="primary" size="small">
-                          <template #icon><n-icon><i class="i-material-symbols:add-photo-alternate" /></n-icon></template>
+                          <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols:add-photo-alternate" /></n-icon></template>
                           上传图片
                         </NButton>
                       </NUpload>

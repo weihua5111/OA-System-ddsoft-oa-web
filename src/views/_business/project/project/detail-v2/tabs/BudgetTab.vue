@@ -396,25 +396,25 @@ function createBudgetSummary(pageData: any[]) {
     <!-- 顶部标题栏 -->
     <div class="page-header">
       <div class="page-title">
-        <NIcon :component="WalletOutline" size="20" style="color: #1890ff;" />
+        <NIcon :component="WalletOutline" size="20" style="color: #1890ff;" aria-hidden="true" />
         <span>项目（实施）预算总表</span>
       </div>
       <NSpace size="small">
         <NButton size="small" quaternary>
           <template #icon>
-            <NIcon :component="RefreshOutline" />
+            <NIcon :component="RefreshOutline" aria-hidden="true" />
           </template>
           刷新
         </NButton>
         <NButton size="small" quaternary>
           <template #icon>
-            <NIcon :component="DownloadOutline" />
+            <NIcon :component="DownloadOutline" aria-hidden="true" />
           </template>
           导出
         </NButton>
         <NButton size="small" quaternary>
           <template #icon>
-            <NIcon :component="SettingsOutline" />
+            <NIcon :component="SettingsOutline" aria-hidden="true" />
           </template>
           设置
         </NButton>
@@ -429,7 +429,7 @@ function createBudgetSummary(pageData: any[]) {
         class="summary-card"
       >
         <div class="summary-card-icon" :style="{ background: card.color + '15', color: card.color }">
-          <NIcon :component="card.icon" size="22" />
+          <NIcon :component="card.icon" size="22" aria-hidden="true" />
         </div>
         <div class="summary-card-content">
           <div class="summary-card-label">{{ card.label }}</div>

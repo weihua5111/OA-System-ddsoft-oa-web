@@ -127,7 +127,7 @@ function handleMessage(event: MessageEvent) {
         
         <NButton size="small" @click="handleDownload">
           <template #icon>
-            <NIcon><DownloadOutline /></NIcon>
+            <NIcon aria-hidden="true"><DownloadOutline /></NIcon>
           </template>
           下载
         </NButton>

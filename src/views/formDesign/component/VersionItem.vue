@@ -17,7 +17,7 @@
 
         <n-tag v-if="version.isLocked" type="warning" size="small">
           <template #icon>
-            <n-icon><LockOutlined /></n-icon>
+            <n-icon aria-hidden="true"><LockOutlined /></n-icon>
           </template>
           已锁定
         </n-tag>
@@ -27,11 +27,11 @@
 
       <div class="version-meta">
         <span class="meta-item">
-          <n-icon><UserOutlined /></n-icon>
+          <n-icon aria-hidden="true"><UserOutlined /></n-icon>
           {{ version.createByName || version.createBy }}
         </span>
         <span class="meta-item">
-          <n-icon><ClockCircleOutlined /></n-icon>
+          <n-icon aria-hidden="true"><ClockCircleOutlined /></n-icon>
           {{ formatTime(version.createTime) }}
         </span>
         <span v-if="version.contentSize" class="meta-item">
