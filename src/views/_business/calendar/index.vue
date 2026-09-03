@@ -12,7 +12,6 @@
  */
 import { computed, h, ref } from 'vue';
 import { NButton, useDialog, useMessage } from 'naive-ui';
-
 import { addDays, format } from 'date-fns';
 import FullCalendar from '@fullcalendar/vue3';
 import dayGridPlugin from '@fullcalendar/daygrid';
@@ -421,17 +420,20 @@ function onJump() {
 </template>
 
 <style scoped>
-/* ============================================================
- * WPS 风格日历布局
- * - 主容器 flex 横排：固定宽侧栏 + 自适应主区
+/** ============================================================
+ * 布局说明：
+ * - 主容器 grid 两列：固定宽侧栏 (280px) + 自适应主区 (minmax(0, 1fr))
+ * - 用 grid 而非 flex 是为了避免父容器宽度不足时左栏被收缩成窄条
  * - 主区域再分：工具栏 + 日历网格
  * - 自定义农历/事件 chip 直接覆盖 FullCalendar 默认 UI
  * ============================================================ */
 .wps-calendar {
-  display: flex;
+  /* Grid 两列布局：左栏固定 280px，右栏自动占满剩余空间。
+     用 grid 而非 flex 是为了避免父容器宽度不足时左栏被 flex 收缩成窄条、
+     工具栏被挤到下一行，变成「上下两块卡片」而不是「左右两块卡片」。 */
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
   width: 100%;
-  /* 跟随父容器（BaseLayout/GlobalContent 提供的 flex-grow 高度）而非写死 100vh；
-     写死 100vh 会被父容器实际高度截断，导致左栏底部内容（"我的日历"）看不到。 */
   height: 100%;
   background: #fff;
   font-size: 14px;
@@ -442,7 +444,6 @@ function onJump() {
 /* ---------- 左侧栏 ---------- */
 .wps-sidebar {
   width: 280px;
-  flex: 0 0 280px;
   border-right: 1px solid #ececec;
   padding: 14px 14px 20px;
   display: flex;
@@ -616,7 +617,7 @@ function onJump() {
 
 /* ---------- 主区域 ---------- */
 .wps-main {
-  flex: 1;
+  /* grid-template-columns: 280px minmax(0, 1fr) 已经分配了列宽，这里不再用 flex: 1 */
   min-width: 0;
   /* min-height: 0 让 flex 子项可以收缩到比内容（FullCalendar）自然高度更小，
      否则 FullCalendar 的 expandRows 会把主区域撑高、与左栏高度不一致 */
