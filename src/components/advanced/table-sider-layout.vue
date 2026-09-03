@@ -49,7 +49,7 @@ const isCollapse = breakpoints.smaller('lg');
     </NGridItem>
   </NGrid>
   <NLayout v-else has-sider class="h-full">
-    <NLayoutSider collapse-mode="transform" :collapsed-width="0" :width="260" :native-scrollbar="false" show-trigger="bar">
+    <NLayoutSider collapse-mode="width" :collapsed-width="0" :width="260" :native-scrollbar="false" show-trigger="bar">
       <NCard
         :bordered="false"
         size="small"
