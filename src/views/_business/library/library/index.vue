@@ -60,7 +60,7 @@
               class="recommend-item"
               @click="goToBookDetail(book.id)"
             >
-              <img :src="book.coverUrl || '/placeholder.png'" class="recommend-cover" />
+              <img :src="book.coverUrl || '/placeholder.png'" class="recommend-cover" alt="" />
               <div class="recommend-info">
                 <div class="recommend-name">{{ book.bookName }}</div>
                 <div class="recommend-author">{{ book.author }}</div>
@@ -329,7 +329,7 @@ const formatRating = (rating?: number) => {
   padding: 10px 12px;
   border-radius: 6px;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
   color: #666;
 }
 
@@ -399,7 +399,7 @@ const formatRating = (rating?: number) => {
 
 .book-card {
   cursor: pointer;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
   border-radius: 8px;
   overflow: hidden;
 }

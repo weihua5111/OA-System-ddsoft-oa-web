@@ -380,7 +380,7 @@ onMounted(async () => {
 
 .stat-card {
   border-radius: 8px;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
 }
 
 .stat-card:hover {
@@ -456,7 +456,7 @@ onMounted(async () => {
   background: #f9f9f9;
   border-radius: 8px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
   border: 2px solid transparent;
 }
 

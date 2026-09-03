@@ -673,7 +673,7 @@ watch(() => props.mode, () => {
   background: var(--hover-bg-color);
   border-radius: 6px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .group-header:hover {
@@ -713,7 +713,7 @@ watch(() => props.mode, () => {
   padding: 10px 12px;
   border-radius: 6px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
   margin-bottom: 4px;
 }
 
@@ -748,7 +748,7 @@ watch(() => props.mode, () => {
   height: 12px;
   border: 2px solid #d9d9d9;
   border-radius: 50%;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .radio-dot.active {

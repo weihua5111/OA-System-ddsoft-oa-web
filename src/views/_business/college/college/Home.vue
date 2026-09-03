@@ -509,7 +509,7 @@ const formatRating = (rating?: number) => {
 
 .course-card {
   cursor: pointer;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
   border-radius: 12px;
   overflow: hidden;
 }
@@ -625,7 +625,7 @@ const formatRating = (rating?: number) => {
 .teacher-card {
   border-radius: 12px;
   text-align: center;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
 }
 
 .teacher-card:hover {
@@ -699,7 +699,7 @@ const formatRating = (rating?: number) => {
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
 }
 
 .ranking-item:hover {

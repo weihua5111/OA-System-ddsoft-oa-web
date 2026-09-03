@@ -131,7 +131,7 @@ const rootStyle = computed(() => ({
   background: rgb(var(--container-bg-color));
   outline: none;
   box-sizing: border-box;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 .input:focus {
   border-color: var(--primary, #0066ff);
@@ -156,7 +156,7 @@ const rootStyle = computed(() => ({
   background: rgb(var(--container-bg-color));
   cursor: pointer;
   position: relative;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 .custom-checkbox:checked {
   background: var(--primary, #0066ff);
@@ -315,10 +315,10 @@ export function renderStaticHtml(config: LoginTemplateConfig): string {
   .logo-placeholder { display:inline-flex; align-items:center; justify-content:center; width:52px; height:52px; background:linear-gradient(135deg,var(--primary),#00a6ff); color:#fff; font-weight:700; font-size:22px; border-radius:12px; box-shadow:0 6px 18px color-mix(in srgb,var(--primary) 35%,transparent); }
   .system-name { font-size:18px; font-weight:600; color:#1d1d1f; margin-top:12px; }
   .input-wrap { margin-bottom:14px; }
-  .input { width:100%; height:42px; padding:0 14px; border:1px solid #d2d2d7; border-radius:10px; font-size:14px; color:#1d1d1f; background:rgb(var(--container-bg-color)); outline:none; box-sizing:border-box; transition:all 0.2s; }
+  .input { width:100%; height:42px; padding:0 14px; border:1px solid #d2d2d7; border-radius:10px; font-size:14px; color:#1d1d1f; background:rgb(var(--container-bg-color)); outline:none; box-sizing:border-box; transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s; }
   .input:focus { border-color:var(--primary); box-shadow:0 0 0 4px color-mix(in srgb,var(--primary) 10%,transparent); }
   .checkbox-row { display:flex; align-items:center; gap:8px; font-size:13px; color:#1d1d1f; margin:12px 0 20px; cursor:pointer; }
-  .custom-checkbox { appearance:none; -webkit-appearance:none; width:18px; height:18px; border:1.5px solid #d2d2d7; border-radius:4px; background:rgb(var(--container-bg-color)); cursor:pointer; position:relative; transition:all 0.2s; }
+  .custom-checkbox { appearance:none; -webkit-appearance:none; width:18px; height:18px; border:1.5px solid #d2d2d7; border-radius:4px; background:rgb(var(--container-bg-color)); cursor:pointer; position:relative; transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s; }
   .custom-checkbox:checked { background:var(--primary); border-color:var(--primary); }
   .custom-checkbox:checked::after { content:''; position:absolute; left:5px; top:2px; width:5px; height:9px; border:solid #fff; border-width:0 2px 2px 0; transform:rotate(45deg); }
   .forget-link { margin-left:auto; color:var(--primary); text-decoration:none; font-size:13px; font-weight:500; }

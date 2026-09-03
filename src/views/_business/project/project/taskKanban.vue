@@ -319,7 +319,7 @@ function handleAddTaskToColumn(column: { id: string; name: string }) {
   border-radius: 8px;
   margin-bottom: 8px;
   cursor: grab;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
@@ -396,7 +396,7 @@ function handleAddTaskToColumn(column: { id: string; name: string }) {
   color: #999;
   font-size: 13px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .add-task-btn:hover {

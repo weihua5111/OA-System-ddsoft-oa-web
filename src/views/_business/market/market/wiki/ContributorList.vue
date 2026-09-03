@@ -120,7 +120,7 @@ const getAvatarText = (name: string) => {
   padding: 20px 16px;
   background: #f9fafb;
   border-radius: 12px;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
   position: relative;
 }
 

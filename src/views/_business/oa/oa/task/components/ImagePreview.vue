@@ -117,12 +117,10 @@ function handleError() {
         <!-- 图片 -->
         <div class="preview-image-wrapper">
           <NSpin :show="loading">
-            <img
-              :src="currentImage"
+            <img :src="currentImage"
               class="preview-image"
               @load="handleLoad"
-              @error="handleError"
-            />
+              @error="handleError" alt="" />
           </NSpin>
         </div>
 

@@ -349,7 +349,7 @@ function panelSide(state: RuntimeState): string {
             @click="clickItem(item)"
             :title="item.text"
           >
-            <img v-if="item.icon" :src="item.icon" class="fw-menu-icon-img" />
+            <img v-if="item.icon" :src="item.icon" class="fw-menu-icon-img" alt="" />
             <span v-else class="fw-menu-icon-text">{{ item.text.charAt(0) }}</span>
             <span class="fw-menu-text">{{ item.text }}</span>
           </div>

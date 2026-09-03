@@ -279,7 +279,7 @@ const formatFloor = (value: number) => {
           <NInput v-model:value="model.code" :placeholder="$t('page.login.common.codePlaceholder')" />
           <NSpin :show="codeLoading" :size="28" class="h-42px">
             <NButton :focusable="false" class="login-code h-42px" @click="handleFetchCaptchaCode">
-              <img v-if="codeUrl" :src="codeUrl" />
+              <img v-if="codeUrl" :src="codeUrl" alt="" />
               <NEmpty v-if="!codeUrl" :show-icon="false" :description="$t('page.login.common.noCaptcha')" />
             </NButton>
           </NSpin>

@@ -290,7 +290,7 @@ watch(configList, () => {
       @click="onItemClick(item)"
     >
       <!-- 图标：自定义上传 > 默认 SVG > 首字符 -->
-      <img v-if="item.icon" :src="item.icon" class="cm-context-icon-img" />
+      <img v-if="item.icon" :src="item.icon" class="cm-context-icon-img" alt="" />
       <svg
         v-else-if="item.actionKey"
         viewBox="0 0 24 24"

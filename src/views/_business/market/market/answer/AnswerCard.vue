@@ -202,7 +202,7 @@ const handleAccept = () => {
   padding: 20px;
   margin-bottom: 16px;
   border: 1px solid #f0f0f0;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
 }
 
 .answer-card:hover {
@@ -296,7 +296,7 @@ const handleAccept = () => {
   font-size: 13px;
   color: #666;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
   padding: 4px 8px;
   border-radius: 4px;
 }

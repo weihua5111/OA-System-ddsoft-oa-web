@@ -1459,7 +1459,7 @@ function onPhone() {
   --hall-radius-sm: 4px;
   --hall-radius-md: 8px;
   --hall-radius-lg: 12px;
-  --hall-transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  --hall-transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1), color 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 
   /* 关键修复：撑满 wecom-main 的剩余高度，让内部 hall-content 可滚动 */
   flex: 1;

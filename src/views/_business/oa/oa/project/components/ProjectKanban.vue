@@ -475,7 +475,7 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   max-height: calc(100vh - 280px);
-  transition: all 0.3s ease;
+  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
 }
 
 .kanban-column.drag-over {
@@ -523,7 +523,7 @@ onMounted(() => {
   padding: 12px;
   cursor: grab;
   position: relative;
-  transition: all 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
@@ -643,7 +643,7 @@ onMounted(() => {
   justify-content: center;
   gap: 8px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .add-column:hover {

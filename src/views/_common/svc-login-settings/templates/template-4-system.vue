@@ -209,7 +209,7 @@ const rootStyle = computed(() => ({
   outline: none;
   box-sizing: border-box;
   margin-bottom: 16px;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 .input:focus {
   border-color: var(--primary, #0e42d2);
@@ -306,7 +306,7 @@ const rootStyle = computed(() => ({
   color: #6b7280;
   background: #f3f4f6;
   text-decoration: none;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 .third-icon:hover {
   color: var(--primary, #0e42d2);
@@ -391,7 +391,7 @@ export function renderStaticHtml(config: LoginTemplateConfig): string {
   .form-header { margin-bottom:28px; }
   .form-title { font-size:32px; font-weight:600; color:#1f2937; margin:0 0 8px; }
   .form-subtitle { font-size:16px; color:#858585; margin:0; }
-  .input { width:100%; height:40px; padding:0 12px; border:1px solid #d1d5db; border-radius:4px; font-size:14px; background:rgb(var(--container-bg-color)); outline:none; box-sizing:border-box; margin-bottom:16px; transition:all 0.2s; }
+  .input { width:100%; height:40px; padding:0 12px; border:1px solid #d1d5db; border-radius:4px; font-size:14px; background:rgb(var(--container-bg-color)); outline:none; box-sizing:border-box; margin-bottom:16px; transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s; }
   .input:focus { border-color:var(--primary); box-shadow:0 0 0 2px rgba(14,66,210,0.1); }
   .form-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; font-size:14px; }
   .remember { display:flex; align-items:center; gap:6px; color:#6b7280; cursor:pointer; }
@@ -406,7 +406,7 @@ export function renderStaticHtml(config: LoginTemplateConfig): string {
   .divider::before, .divider::after { content:''; position:absolute; top:50%; width:35%; height:1px; background:#e5e7eb; }
   .divider::before { left:0; } .divider::after { right:0; }
   .third-icons { display:flex; justify-content:center; gap:16px; }
-  .third-icon { width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#6b7280; background:#f3f4f6; text-decoration:none; transition:all 0.2s; }
+  .third-icon { width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#6b7280; background:#f3f4f6; text-decoration:none; transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s; }
   .third-icon:hover { color:var(--primary); background:color-mix(in srgb, var(--primary) 10%, transparent); }
   .footer { position:absolute; bottom:24px; left:0; right:0; text-align:center; font-size:14px; color:#999; }
   .footer-link { color:var(--primary); text-decoration:none; margin-left:4px; }

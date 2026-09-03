@@ -1036,10 +1036,8 @@ onMounted(() => {
               />
             </div>
             <div class="message-avatar">
-              <img
-                :src="getAvatarUrl(msg) || getDefaultAvatarBySexForMessage(msg)"
-                class="avatar-img"
-              />
+              <img :src="getAvatarUrl(msg) || getDefaultAvatarBySexForMessage(msg)"
+                class="avatar-img" alt="" />
             </div>
             <div class="message-content-wrapper">
               <div v-if="currentSessionType === 'group'" class="sender-name">
@@ -1246,10 +1244,8 @@ onMounted(() => {
               </div>
             </div>
             <div class="message-avatar">
-              <img
-                :src="currentUserAvatar || getMyDefaultAvatar()"
-                class="avatar-img"
-              />
+              <img :src="currentUserAvatar || getMyDefaultAvatar()"
+                class="avatar-img" alt="" />
             </div>
           </div>
         </div>
@@ -1620,7 +1616,7 @@ onMounted(() => {
   border: 1px solid var(--line-color);
   border-radius: 4px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .file-content:hover {
@@ -1745,7 +1741,7 @@ onMounted(() => {
   border-radius: 8px;
   padding: 10px 12px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .merge-forward-card:hover {

@@ -446,7 +446,7 @@ const getAvatarText = (name: string) => {
 
 .hot-tag {
   cursor: pointer;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
 }
 
 .hot-tag:hover {
@@ -498,7 +498,7 @@ const getAvatarText = (name: string) => {
   padding: 10px 12px;
   border-radius: 8px;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
   color: #666;
 }
 
@@ -557,7 +557,7 @@ const getAvatarText = (name: string) => {
   border-radius: 12px;
   padding: 16px;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
   border: 1px solid transparent;
 }
 
@@ -650,7 +650,7 @@ const getAvatarText = (name: string) => {
   padding: 8px;
   border-radius: 8px;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
 }
 
 .ranking-item:hover {
@@ -718,7 +718,7 @@ const getAvatarText = (name: string) => {
   padding: 8px;
   border-radius: 8px;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
 }
 
 .latest-item:hover {

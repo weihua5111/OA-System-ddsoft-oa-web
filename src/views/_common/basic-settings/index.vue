@@ -829,7 +829,7 @@ const menuList = [
   cursor: pointer;
   font-size: 14.5px;
   color: #1d1d1f;
-  transition: all 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
   /* SVG 用 stroke="currentColor"，这里把 color 继承到 .menu-icon → .menu-text → svg，
      主题色一改，图标和文字立即同步变色，无需给 svg 单独写样式。 */
 }
@@ -957,7 +957,7 @@ const menuList = [
   background: rgb(var(--container-bg-color));
   cursor: pointer;
   position: relative;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 .custom-checkbox:checked {
   background: #0066ff;
@@ -986,7 +986,7 @@ const menuList = [
   background: rgb(var(--container-bg-color));
   cursor: pointer;
   position: relative;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 .custom-radio:checked {
   border-color: #0066ff;
@@ -1027,7 +1027,7 @@ const menuList = [
   flex-direction: column;
   gap: 8px;
   border: 2px solid transparent;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 .theme-card input:checked + .theme-preview {
   border-color: #0066ff;
@@ -1076,7 +1076,7 @@ const menuList = [
   border-radius: 50%;
   cursor: pointer;
   border: 3px solid transparent;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
   position: relative;
 }
 .color-dot.active {
@@ -1110,7 +1110,7 @@ const menuList = [
   display: flex;
   flex-direction: column;
   gap: 8px;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 .layout-card input:checked + .layout-preview {
   border-color: #0066ff;
@@ -1155,7 +1155,7 @@ const menuList = [
   background: rgb(var(--container-bg-color));
   cursor: pointer;
   outline: none;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
   appearance: none;
   -webkit-appearance: none;
   background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2386868b' stroke-width='2'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
@@ -1249,7 +1249,7 @@ const menuList = [
   color: #1d1d1f;
   background: rgb(var(--container-bg-color));
   outline: none;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 .site-input:focus {
   border-color: #0066ff;
@@ -1530,7 +1530,7 @@ const menuList = [
   border: 1px solid #d2d2d7;
   background: rgb(var(--container-bg-color));
   color: #1d1d1f;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 .acc-btn--primary {
   background: #0e42d2;

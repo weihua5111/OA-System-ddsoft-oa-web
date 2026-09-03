@@ -519,7 +519,7 @@ watch(
   cursor: pointer;
   font-size: 13px;
   color: var(--n-text-color-2);
-  transition: all 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
   user-select: none;
 }
 
@@ -586,7 +586,7 @@ watch(
   border: 1px dashed var(--n-border-color);
   border-radius: 8px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
   color: var(--n-text-color-3);
   width: fit-content;
 }
@@ -665,7 +665,7 @@ watch(
   padding: 10px 6px;
   border-radius: 8px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   border: 1px solid transparent;
 }
 

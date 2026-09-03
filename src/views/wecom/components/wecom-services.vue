@@ -780,7 +780,7 @@ function onHelpSearchSubmit() {
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
   opacity: 0;
   visibility: hidden;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
   z-index: 30;
   pointer-events: none;
 }
@@ -825,7 +825,7 @@ function onHelpSearchSubmit() {
   border-radius: 6px;
   color: rgb(var(--primary-color));
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .oa-setting-icon:hover {
@@ -920,7 +920,7 @@ function onHelpSearchSubmit() {
   padding-bottom: 10px;
   border-bottom: 2px solid transparent;
   margin-bottom: -13px;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .tab.active {
@@ -943,7 +943,7 @@ function onHelpSearchSubmit() {
   gap: 16px;
   align-items: flex-start;
   border: 1px solid var(--line-color);
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
   cursor: pointer;
 }
 
@@ -1120,7 +1120,7 @@ function onHelpSearchSubmit() {
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.55);
   cursor: pointer;
-  transition: all 0.25s ease;
+  transition: transform 0.25s ease, opacity 0.25s ease, background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
 }
 .ai-dot:hover {
   background: rgba(255, 255, 255, 0.85);
@@ -1253,7 +1253,7 @@ function onHelpSearchSubmit() {
   border-radius: 50%;
   background: var(--fill-3);
   cursor: pointer;
-  transition: all 0.18s ease;
+  transition: transform 0.18s ease, opacity 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
 }
 .help-search-icon:hover {
   background: #eff6ff;

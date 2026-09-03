@@ -302,7 +302,7 @@ watch(() => props.visible, (newVal) => {
   padding: 8px 12px;
   border-radius: 6px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

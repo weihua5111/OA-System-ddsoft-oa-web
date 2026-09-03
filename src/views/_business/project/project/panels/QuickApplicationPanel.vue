@@ -141,12 +141,10 @@ onMounted(() => {
             >
               <NBadge :value="item.num" :max="99" :show="!!item.num && item.num > 0">
                 <div class="app-icon-wrapper">
-                  <img
-                    v-if="getAppIcon(item)"
+                  <img v-if="getAppIcon(item)"
                     :src="getAppIcon(item)"
                     class="app-icon"
-                    @error="onAvatarError"
-                  />
+                    @error="onAvatarError" alt="" />
                   <div v-else class="app-icon default-icon">
                     <NIcon :component="AppsOutline" :size="24" />
                   </div>

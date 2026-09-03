@@ -807,7 +807,7 @@ function handleFavoritesSelect(key: number) {
   font-size: 13px;
   color: var(--n-text-color, #666);
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .toolbar-btn:hover {
@@ -852,7 +852,7 @@ function handleFavoritesSelect(key: number) {
   height: 50px;
   border: 2px solid var(--n-primary-color, #1890ff);
   border-radius: 25px;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
   background: rgb(var(--container-bg-color));
   position: relative;
 }
@@ -963,7 +963,7 @@ function handleFavoritesSelect(key: number) {
   align-items: center;
   justify-content: center;
   color: var(--n-text-color-3, #999);
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
   flex-shrink: 0;
 }
 
@@ -991,7 +991,7 @@ function handleFavoritesSelect(key: number) {
   font-size: 14px;
   color: var(--n-text-color-2, #666);
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .filter-tab:hover {
@@ -1037,7 +1037,7 @@ function handleFavoritesSelect(key: number) {
   font-size: 13px;
   color: var(--n-text-color-2, #666);
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .back-btn:hover {
@@ -1152,7 +1152,7 @@ function handleFavoritesSelect(key: number) {
   justify-content: center;
   color: var(--n-text-color-3, #999);
   opacity: 0;
-  transition: all 0.15s;
+  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
 }
 
 .result-item:hover .result-item-action {
@@ -1209,7 +1209,7 @@ function handleFavoritesSelect(key: number) {
   font-size: 14px;
   color: var(--n-primary-color, #1890ff);
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .empty-suggestions button:hover {

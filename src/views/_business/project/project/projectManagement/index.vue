@@ -749,7 +749,7 @@ import { h } from 'vue';
 .stat-card {
   border-radius: 8px;
   cursor: default;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
 }
 
 .stat-card:hover {
@@ -838,7 +838,7 @@ import { h } from 'vue';
   border-radius: 8px;
   overflow: hidden;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
   height: 100%;
   display: flex;

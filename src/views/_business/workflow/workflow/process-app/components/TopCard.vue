@@ -211,7 +211,7 @@ function getCurrentMonthTimestamp(): number {
   background: rgba(255, 255, 255, 0.95);
   border-radius: 6px;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
 
   &:hover {
     background: rgb(var(--container-bg-color));
@@ -274,7 +274,7 @@ function getCurrentMonthTimestamp(): number {
   background: rgba(255, 255, 255, 0.15);
   border-radius: 10px;
   backdrop-filter: blur(10px);
-  transition: all 0.3s ease;
+  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
 
   &:hover {
     background: rgba(255, 255, 255, 0.25);

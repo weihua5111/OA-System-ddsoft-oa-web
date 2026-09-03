@@ -726,7 +726,7 @@ async function handleCreateGroupSuccess(group: any) {
   color: var(--text-3);
   cursor: pointer;
   font-weight: 500;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 .filter-btn:hover { background: #e8e9f0; }
 .filter-btn.active { background: color-mix(in srgb, rgb(var(--primary-color)) 10%, var(--mix-base)); color: rgb(var(--primary-color)); font-weight: 600; }
@@ -758,7 +758,7 @@ async function handleCreateGroupSuccess(group: any) {
   background: color-mix(in srgb, rgb(var(--primary-color)) 6%, transparent);
   border-radius: 6px;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
 }
 .group-create-btn:hover {
   background: color-mix(in srgb, rgb(var(--primary-color)) 15%, transparent);
@@ -774,7 +774,7 @@ async function handleCreateGroupSuccess(group: any) {
   border-radius: 6px;
   cursor: pointer;
   font-size: 12px;
-  transition: all 0.15s;
+  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
 }
 .empty-create-btn:hover {
   background: color-mix(in srgb, rgb(var(--primary-color)) 15%, transparent);
@@ -827,7 +827,7 @@ async function handleCreateGroupSuccess(group: any) {
 .dept-leaf { padding-left: 40px; }
 
 .dept-slide-enter-active, .dept-slide-leave-active {
-  transition: all 0.25s ease; overflow: hidden;
+  transition: transform 0.25s ease, opacity 0.25s ease, background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease; overflow: hidden;
 }
 .dept-slide-enter-from, .dept-slide-leave-to { max-height: 0; opacity: 0; }
 .dept-slide-enter-to, .dept-slide-leave-from { max-height: 260px; opacity: 1; }
@@ -851,7 +851,7 @@ async function handleCreateGroupSuccess(group: any) {
 .contact-item, .group-item {
   display: flex; align-items: center;
   padding: 9px 10px; border-radius: 10px;
-  cursor: pointer; transition: all 0.15s; margin-bottom: 1px;
+  cursor: pointer; transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s; margin-bottom: 1px;
 }
 .contact-item:hover, .group-item:hover { background: var(--hover-bg-color); }
 .contact-item.active { background: color-mix(in srgb, rgb(var(--primary-color)) 8%, var(--mix-base)); }
@@ -1009,7 +1009,7 @@ async function handleCreateGroupSuccess(group: any) {
 .action-btn {
   display: flex; flex-direction: column; align-items: center; gap: 6px;
   padding: 14px 8px; border: none; border-radius: 12px; cursor: pointer;
-  transition: all 0.2s; background: rgb(var(--container-bg-color)); box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s; background: rgb(var(--container-bg-color)); box-shadow: 0 1px 3px rgba(0,0,0,0.05);
 }
 .action-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
 .action-btn.primary:hover { background: color-mix(in srgb, rgb(var(--primary-color)) 8%, var(--mix-base)); }

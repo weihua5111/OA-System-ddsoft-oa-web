@@ -394,7 +394,7 @@ watch(() => route.query.first, () => {
   background: rgb(var(--container-bg-color));
   border-radius: 12px;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
 }
 
 .app-card:hover {
@@ -451,7 +451,7 @@ watch(() => route.query.first, () => {
   background: rgb(var(--container-bg-color));
   border-radius: 12px;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
 }
 
 .style-5-card:hover {
@@ -535,7 +535,7 @@ watch(() => route.query.first, () => {
   color: #666;
   border-radius: 20px;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
 }
 
 .style-6-category-item:hover {
@@ -574,7 +574,7 @@ watch(() => route.query.first, () => {
   color: #666;
   border-radius: 8px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
   margin-bottom: 4px;
 }
 

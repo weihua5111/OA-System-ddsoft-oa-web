@@ -176,7 +176,7 @@ function handleAppClick(item: AppListItem) {
   border-radius: 50%;
   background: #c8deff;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
 
   &.active {
     width: 24px;
@@ -244,7 +244,7 @@ function handleAppClick(item: AppListItem) {
   justify-content: center;
   cursor: pointer;
   z-index: 10;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
   font-size: 20px;
   color: #666;
 

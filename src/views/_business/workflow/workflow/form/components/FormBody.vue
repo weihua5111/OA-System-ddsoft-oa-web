@@ -1058,11 +1058,9 @@ defineExpose({
         <div v-if="safeOpinionList.length === 0" class="wf-no-opinion">暂无意见</div>
         <div v-for="opi in safeOpinionList" :key="opi.id" class="wf-opi-item">
           <div class="wf-opi-header">
-            <img
-              :src="avatarSrc(opi.photo)"
+            <img :src="avatarSrc(opi.photo)"
               class="wf-opi-avatar"
-              @error="onAvatarError"
-            />
+              @error="onAvatarError" alt="" />
             <div class="wf-opi-userinfo">
               <span class="wf-opi-name">{{ opi.username }}</span>
               <span class="wf-opi-dept">({{ opi.department }})</span>

@@ -247,7 +247,7 @@ const displayedTotal = computed(() => displayedList.value.length);
   font-size: 14px;
   color: var(--text-2);
   cursor: pointer;
-  transition: all 0.18s ease;
+  transition: transform 0.18s ease, opacity 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
   user-select: none;
 }
 .tab-item:hover {
@@ -286,7 +286,7 @@ const displayedTotal = computed(() => displayedList.value.length);
   border-radius: 8px;
   padding: 6px 12px;
   width: 240px;
-  transition: all 0.18s ease;
+  transition: transform 0.18s ease, opacity 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
   color: var(--text-2);
 }
 .search-bar:focus-within {
@@ -325,7 +325,7 @@ const displayedTotal = computed(() => displayedList.value.length);
   overflow: hidden;
   background: rgb(var(--container-bg-color));
   box-shadow: 0 1px 6px rgba(0, 0, 0, 0.06);
-  transition: all 0.22s ease;
+  transition: transform 0.22s ease, opacity 0.22s ease, background-color 0.22s ease, border-color 0.22s ease, color 0.22s ease, box-shadow 0.22s ease;
   cursor: pointer;
   border: 1px solid transparent;
 }
@@ -452,7 +452,7 @@ const displayedTotal = computed(() => displayedList.value.length);
   cursor: pointer;
   font-size: 13px;
   color: var(--text-2);
-  transition: all 0.18s ease;
+  transition: transform 0.18s ease, opacity 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
   user-select: none;
 }
 .page-btn:hover:not(:disabled),

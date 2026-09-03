@@ -180,7 +180,7 @@ watch(() => props.userInfo?.id, () => { avatarLoaded.value = false; if (props.us
       <div class="user-header">
         <div class="avatar-wrap">
           <div class="avatar-bg">
-            <img v-if="getAvatarUrl()" :src="getAvatarUrl()" :class="['avatar-img', { 'avatar-loaded': avatarLoaded }]" @load="onImgLoad" @error="onImgError" />
+            <img v-if="getAvatarUrl()" :src="getAvatarUrl()" :class="['avatar-img', { 'avatar-loaded': avatarLoaded }]" @load="onImgLoad" @error="onImgError" alt="" />
           </div>
           <span v-if="userDetail?.status === 'online'" class="online-badge">在线</span>
         </div>

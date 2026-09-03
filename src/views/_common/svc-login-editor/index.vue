@@ -244,7 +244,7 @@ function handleBack() {
             <NGi>
               <NFormItem label="Logo 图片">
                 <div class="upload-row">
-                  <img v-if="config.logoUrl" :src="config.logoUrl" class="preview-thumb" />
+                  <img v-if="config.logoUrl" :src="config.logoUrl" class="preview-thumb" alt="" />
                   <NUpload accept=".jpg,.jpeg,.png,.gif,.webp" :max="1" :show-file-list="false" @before-upload="(d: any) => handleImageUpload(d, 'logoUrl')">
                     <NButton size="small" :loading="uploadLoading">上传 Logo</NButton>
                   </NUpload>
@@ -276,7 +276,7 @@ function handleBack() {
             <NGi>
               <NFormItem label="背景图">
                 <div class="upload-row">
-                  <img v-if="config.backgroundImageUrl" :src="config.backgroundImageUrl" class="preview-thumb" />
+                  <img v-if="config.backgroundImageUrl" :src="config.backgroundImageUrl" class="preview-thumb" alt="" />
                   <NUpload accept=".jpg,.jpeg,.png" :max="1" :show-file-list="false" @before-upload="(d: any) => handleImageUpload(d, 'backgroundImageUrl')">
                     <NButton size="small" :loading="uploadLoading">上传背景</NButton>
                   </NUpload>
@@ -288,7 +288,7 @@ function handleBack() {
             <NGi>
               <NFormItem label="装饰插画">
                 <div class="upload-row">
-                  <img v-if="config.illustrationUrl" :src="config.illustrationUrl" class="preview-thumb" />
+                  <img v-if="config.illustrationUrl" :src="config.illustrationUrl" class="preview-thumb" alt="" />
                   <NUpload accept=".jpg,.jpeg,.png" :max="1" :show-file-list="false" @before-upload="(d: any) => handleImageUpload(d, 'illustrationUrl')">
                     <NButton size="small" :loading="uploadLoading">上传插画</NButton>
                   </NUpload>
@@ -503,7 +503,7 @@ function handleBack() {
   font-size: 13px;
   cursor: pointer;
   color: #1d1d1f;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 .back-btn:hover {
   background: #f5f5f7;
@@ -523,7 +523,7 @@ function handleBack() {
   padding: 7px 16px;
   font-size: 13px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 .reset-btn {
   background: #f5f5f7;

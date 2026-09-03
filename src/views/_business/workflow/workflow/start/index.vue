@@ -1190,7 +1190,7 @@ function removeAriaHiddenFocusGuard() {
 
 <style scoped>
 .flow-card {
-  transition: all 0.3s ease;
+  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
 }
 
 .flow-card:hover {
@@ -1208,7 +1208,7 @@ function removeAriaHiddenFocusGuard() {
 /* 统计卡片样式 */
 .stat-card {
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
 }
 
 /* 统计卡片 hover 效果（与其他卡片一致） */

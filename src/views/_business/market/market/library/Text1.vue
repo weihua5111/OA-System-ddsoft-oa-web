@@ -74,7 +74,7 @@
             style="width: 600px;"
             :bordered="false"
           >
-            <img :src="previewImage" style="width: 100%;" />
+            <img :src="previewImage" style="width: 100%;" alt="" />
           </n-modal>
         </n-form-item>
 

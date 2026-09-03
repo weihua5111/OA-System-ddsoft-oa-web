@@ -128,7 +128,7 @@
 
     <!-- 图片预览 -->
     <n-modal v-model:show="previewVisible" preset="card" title="图片预览" style="width: 900px">
-      <img :src="previewImg" style="width: 100%; border-radius: 8px" />
+      <img :src="previewImg" style="width: 100%; border-radius: 8px" alt="" />
     </n-modal>
   </div>
 </template>
@@ -436,7 +436,7 @@ const mergeRowMethod = ({ row, rowIndex, column, visibleData }: any) => {
   text-align: center;
   position: relative;
   border: 1px solid #f0f0f0;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
 }
 
 .version-card:hover {

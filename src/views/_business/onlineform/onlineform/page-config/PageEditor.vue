@@ -573,7 +573,7 @@ onMounted(() => {
   border: 1px solid #e0e0e0;
   border-radius: 4px;
   cursor: grab;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .component-item:hover {
@@ -622,7 +622,7 @@ onMounted(() => {
   background: var(--hover-bg-color);
   border: 2px dashed #d0d0d0;
   border-radius: 4px;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .canvas-cell:hover {

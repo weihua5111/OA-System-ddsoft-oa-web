@@ -25,9 +25,9 @@ const rootStyle = computed(() => ({
     <div class="jd-header">
       <div class="jd-logo">
         <a v-if="config.logoUrl && config.logoLink" :href="config.logoLink" target="_blank" rel="noopener noreferrer">
-          <img :src="config.logoUrl" class="logo-img" />
+          <img :src="config.logoUrl" class="logo-img" alt="" />
         </a>
-        <img v-else-if="config.logoUrl" :src="config.logoUrl" class="logo-img" />
+        <img v-else-if="config.logoUrl" :src="config.logoUrl" class="logo-img" alt="" />
         <span v-else class="logo-placeholder">S</span>
         <a v-if="config.systemNameLink" :href="config.systemNameLink" target="_blank" rel="noopener noreferrer" class="jd-title">{{ config.systemName }}</a>
         <span v-else class="jd-title">{{ config.systemName }}</span>
@@ -314,7 +314,7 @@ export function renderStaticHtml(config: LoginTemplateConfig): string {
   const primary = config.primaryColor || '#e1251b';
 
   const logoHtml = config.logoUrl
-    ? `<img src="${config.logoUrl}" class="logo-img" />`
+    ? `<img src="${config.logoUrl}" class="logo-img" alt="" />`
     : `<span class="logo-placeholder">S</span>`;
 
   const techSupportHtml = '<a href="https://github.com/llm52283" class="jd-footer-link" target="_blank" rel="noopener noreferrer">技术支持</a>';
@@ -353,7 +353,7 @@ body{min-height:100vh;background:var(--hover-bg-color);display:flex;flex-directi
 .jd-input-group{width:100%;}
 .jd-input{width:100%;height:44px;padding:0 14px;border:1px solid #ddd;border-radius:2px;font-size:14px;background:rgb(var(--container-bg-color));outline:none;box-sizing:border-box;}
 .jd-input:focus{border-color:var(--primary);}
-.jd-submit{width:100%;height:44px;background:var(--primary);color:#fff;border:none;border-radius:2px;font-size:15px;font-weight:500;cursor:pointer;margin-top:4px;transition:all 0.2s;}
+.jd-submit{width:100%;height:44px;background:var(--primary);color:#fff;border:none;border-radius:2px;font-size:15px;font-weight:500;cursor:pointer;margin-top:4px;transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;}
 .jd-submit:hover{filter:brightness(0.92);}
 .jd-form-links{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:center;font-size:12px;}
 .jd-link{color:#666;text-decoration:none;cursor:pointer;}

@@ -690,7 +690,7 @@ onMounted(() => {
   padding: 4px;
   border-radius: 4px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
   display: flex;
   flex-direction: column;
 }
@@ -784,7 +784,7 @@ onMounted(() => {
   padding: 10px;
   border-radius: 6px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .event-item:hover {

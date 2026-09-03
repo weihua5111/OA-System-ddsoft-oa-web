@@ -202,7 +202,7 @@ const formatRating = (rating?: number) => {
   background: var(--hover-bg-color);
   border-radius: 12px;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
 }
 
 .top-card:hover {
@@ -332,7 +332,7 @@ const formatRating = (rating?: number) => {
   background: var(--hover-bg-color);
   border-radius: 10px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .rank-item:hover {

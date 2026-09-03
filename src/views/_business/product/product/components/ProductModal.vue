@@ -102,7 +102,7 @@
 
   <!-- 图片预览 -->
   <n-modal v-model:show="previewVisible" preset="card" title="图片预览" style="width: 800px">
-    <img :src="previewUrl" style="width: 100%" />
+    <img :src="previewUrl" style="width: 100%" alt="" />
   </n-modal>
 </template>
 

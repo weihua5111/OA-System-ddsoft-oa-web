@@ -334,7 +334,7 @@ function handleCreate() {
   border-radius: 8px;
   display: flex;
   flex-direction: column;
-  transition: all 0.3s ease;
+  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
 }
 
 .kanban-column.drag-over {
@@ -380,7 +380,7 @@ function handleCreate() {
   padding: 12px;
   cursor: grab;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-  transition: all 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .kanban-card:hover {
@@ -469,7 +469,7 @@ function handleCreate() {
   border-radius: 8px;
   color: #999;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .add-task-btn:hover {

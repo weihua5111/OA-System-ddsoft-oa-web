@@ -495,7 +495,7 @@ onBeforeUnmount(() => {
   border-radius: 50%;
   border: none;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
   background: #eff6fe;
   color: #96a8c7;
   display: flex;
@@ -575,7 +575,7 @@ onBeforeUnmount(() => {
   background: var(--hover-bg-color);
   border-radius: 8px;
   margin-bottom: 8px;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .record-item:last-child {

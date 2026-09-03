@@ -312,7 +312,7 @@ function handleNavClick(key: string) {
   height: 64px;
   border-radius: 12px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
   margin: 0 auto;
   gap: 4px;
 }

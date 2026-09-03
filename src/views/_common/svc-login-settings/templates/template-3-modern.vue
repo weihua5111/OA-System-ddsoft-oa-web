@@ -271,7 +271,7 @@ function lightenColor(hex: string): string {
   background: rgba(255, 255, 255, 0.8);
   outline: none;
   box-sizing: border-box;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 .input:focus {
   border-color: var(--primary, #0e42d2);
@@ -314,7 +314,7 @@ function lightenColor(hex: string): string {
   font-weight: 600;
   cursor: pointer;
   letter-spacing: 2px;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
   box-shadow: 0 4px 14px color-mix(in srgb, var(--primary, #0e42d2), transparent 70%);
 }
 .submit-btn:hover {
@@ -375,7 +375,7 @@ function lightenColor(hex: string): string {
   background: rgba(255, 255, 255, 0.8);
   border: 1px solid #e5e7eb;
   text-decoration: none;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
 }
 .third-icon:hover {
   color: var(--primary, #0e42d2);
@@ -490,13 +490,13 @@ export function renderStaticHtml(config: LoginTemplateConfig): string {
   .form-subtitle { font-size:13px; color:#6b7280; }
   .input-group { margin-bottom:18px; }
   .input-label { display:block; font-size:13px; font-weight:500; color:#374151; margin-bottom:6px; }
-  .input { width:100%; height:44px; padding:0 14px; border:1px solid #e5e7eb; border-radius:10px; font-size:14px; background:rgba(255,255,255,0.8); outline:none; box-sizing:border-box; transition:all 0.2s; }
+  .input { width:100%; height:44px; padding:0 14px; border:1px solid #e5e7eb; border-radius:10px; font-size:14px; background:rgba(255,255,255,0.8); outline:none; box-sizing:border-box; transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s; }
   .input:focus { border-color:var(--primary); box-shadow:0 0 0 4px ${sHexToRgba(primary, 0.1)}; background:rgb(var(--container-bg-color)); }
   .form-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:22px; font-size:13px; }
   .remember { display:flex; align-items:center; gap:6px; color:#6b7280; cursor:pointer; }
   .checkbox { width:16px; height:16px; accent-color:var(--primary); cursor:pointer; }
   .forget-link { color:var(--primary); text-decoration:none; font-size:13px; }
-  .submit-btn { width:100%; height:46px; background:linear-gradient(135deg,var(--primary),var(--primary-light)); color:#fff; border:none; border-radius:10px; font-size:15px; font-weight:600; cursor:pointer; letter-spacing:2px; transition:all 0.3s; box-shadow:0 4px 14px ${sHexToRgba(primary, 0.3)}; }
+  .submit-btn { width:100%; height:46px; background:linear-gradient(135deg,var(--primary),var(--primary-light)); color:#fff; border:none; border-radius:10px; font-size:15px; font-weight:600; cursor:pointer; letter-spacing:2px; transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s; box-shadow:0 4px 14px ${sHexToRgba(primary, 0.3)}; }
   .submit-btn:hover { transform:translateY(-1px); filter:brightness(0.9); box-shadow:0 6px 20px ${sHexToRgba(primary, 0.4)}; }
   .register-row { text-align:center; margin-top:18px; font-size:13px; color:#6b7280; }
   .register-link { color:var(--primary); text-decoration:none; margin-left:4px; font-weight:500; }
@@ -505,7 +505,7 @@ export function renderStaticHtml(config: LoginTemplateConfig): string {
   .divider::before, .divider::after { content:''; position:absolute; top:50%; width:35%; height:1px; background:#e5e7eb; }
   .divider::before { left:0; } .divider::after { right:0; }
   .third-icons { display:flex; justify-content:center; gap:18px; }
-  .third-icon { width:42px; height:42px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#6b7280; background:rgba(255,255,255,0.8); border:1px solid #e5e7eb; text-decoration:none; transition:all 0.3s; }
+  .third-icon { width:42px; height:42px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#6b7280; background:rgba(255,255,255,0.8); border:1px solid #e5e7eb; text-decoration:none; transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s; }
   .third-icon:hover { color:var(--primary); border-color:var(--primary); transform:translateY(-2px); box-shadow:0 4px 12px ${sHexToRgba(primary, 0.2)}; }
   .footer { margin-top:28px; padding-top:18px; text-align:center; font-size:12px; color:#9ca3af; border-top:1px solid #f3f4f6; }
   .footer-link { color:var(--primary); margin-left:8px; text-decoration:none; }

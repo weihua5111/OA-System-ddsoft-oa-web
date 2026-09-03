@@ -420,7 +420,7 @@ onMounted(() => {
                   class="recommend-item"
                   @click="handleRecommendClick(item)"
                 >
-                  <img :src="item.coverImage" class="recommend-cover" />
+                  <img :src="item.coverImage" class="recommend-cover" alt="" />
                   <div class="recommend-content">{{ item.title }}</div>
                   <div class="recommend-meta">
                     <span class="date">{{ formatDate(item.createDate) }}</span>
@@ -451,7 +451,7 @@ onMounted(() => {
                       class="recommend-item"
                       @click="handleRecommendClick(item)"
                     >
-                      <img :src="item.coverImage" class="recommend-cover" />
+                      <img :src="item.coverImage" class="recommend-cover" alt="" />
                       <div class="recommend-content">{{ item.title }}</div>
                       <div class="recommend-meta">
                         <span class="date">{{ formatDate(item.createDate) }}</span>
@@ -630,7 +630,7 @@ onMounted(() => {
   padding: 14px;
   border: 1px solid #f6f6f6;
   border-radius: 8px;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .recommend-item:hover {

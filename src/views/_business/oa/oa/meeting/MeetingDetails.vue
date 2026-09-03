@@ -861,7 +861,7 @@ watch(() => [props.show, props.meetingId], ([show, id]) => {
     
     <!-- 图片预览 -->
     <n-modal v-model:show="imagePreviewVisible" preset="card" title="图片预览" style="width: 80%">
-      <img :src="previewImageUrl" style="width: 100%" />
+      <img :src="previewImageUrl" style="width: 100%" alt="" />
     </n-modal>
   </n-spin>
 </template>

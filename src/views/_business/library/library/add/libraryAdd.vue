@@ -168,7 +168,7 @@
 
     <!-- 图片预览弹窗 -->
     <n-modal v-model:show="previewVisible" preset="card" title="图片预览" style="max-width: 800px;">
-      <img :src="previewImage" style="width: 100%;" />
+      <img :src="previewImage" style="width: 100%;" alt="" />
     </n-modal>
   </div>
 </template>

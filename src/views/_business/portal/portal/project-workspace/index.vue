@@ -288,7 +288,7 @@ function getIcon(icon: string) {
 
 .stat-card {
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .stat-card:hover {
@@ -463,7 +463,7 @@ function getIcon(icon: string) {
   border-radius: 6px;
   padding: 16px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .quick-item:hover {

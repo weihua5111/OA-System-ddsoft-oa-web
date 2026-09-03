@@ -1135,14 +1135,12 @@ function handleLibraryCreate() {
                         />
                       </template>
                       <template v-else-if="form.uploadedIconData">
-                        <img
-                          :src="form.uploadedIconData"
+                        <img :src="form.uploadedIconData"
                           :style="{
                             width: '100%',
                             height: '100%',
                             objectFit: 'contain'
-                          }"
-                        />
+                          }" alt="" />
                       </template>
                     </div>
                   </div>
@@ -1299,14 +1297,12 @@ function handleLibraryCreate() {
                         height: '80px'
                       }"
                     >
-                      <img
-                        :src="form.uploadedIconData"
+                      <img :src="form.uploadedIconData"
                         :style="{
                           maxWidth: '100%',
                           maxHeight: '100%',
                           objectFit: 'contain'
-                        }"
-                      />
+                        }" alt="" />
                     </div>
                   </div>
                 </NFormItem>
@@ -1436,10 +1432,8 @@ function handleLibraryCreate() {
                   />
                 </template>
                 <template v-else-if="form.uploadedIconData">
-                  <img
-                    :src="form.uploadedIconData"
-                    style="width: 100%; height: 100%; object-fit: contain"
-                  />
+                  <img :src="form.uploadedIconData"
+                    style="width: 100%; height: 100%; object-fit: contain" alt="" />
                 </template>
               </div>
             </div>
@@ -1569,7 +1563,7 @@ function handleLibraryCreate() {
   align-items: center;
   justify-content: center;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-  transition: all 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .preview-center {
@@ -1628,7 +1622,7 @@ function handleLibraryCreate() {
   border-radius: 8px;
   cursor: pointer;
   border: 1px solid transparent;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   user-select: none;
 }
 

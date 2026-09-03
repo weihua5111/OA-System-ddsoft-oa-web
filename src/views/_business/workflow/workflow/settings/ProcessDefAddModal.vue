@@ -1635,7 +1635,7 @@ defineExpose({
   border: 1px dashed var(--flow-border-color, #d9d9d9);
   border-radius: inherit;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
   color: var(--flow-text-secondary, #00000073);
   padding: 12px 8px;
   text-align: center;

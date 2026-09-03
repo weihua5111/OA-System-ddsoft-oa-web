@@ -648,7 +648,7 @@ import { nextTick, onUnmounted } from 'vue';
   border-radius: 8px;
   background: rgb(var(--container-bg-color));
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
 }
 
 .stat-card:hover {
@@ -766,7 +766,7 @@ import { nextTick, onUnmounted } from 'vue';
   padding: 12px;
   background: var(--hover-bg-color);
   border-radius: 8px;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .detail-item:hover {

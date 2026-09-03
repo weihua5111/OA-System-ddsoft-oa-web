@@ -292,7 +292,7 @@ onMounted(() => {
     margin-bottom: 20px;
     cursor: pointer;
     border-radius: 12px;
-    transition: all 0.3s;
+    transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
 
     &:hover {
       background: rgba(0, 0, 0, 0.05);
@@ -345,7 +345,7 @@ onMounted(() => {
   padding: 8px 16px;
   cursor: pointer;
   border-radius: 8px;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
 
   &:hover {
     background: var(--hover-bg-color);

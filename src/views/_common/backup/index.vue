@@ -509,7 +509,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 8px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 .btn-primary:hover {
   background: #2558c4;
@@ -704,7 +704,7 @@ onBeforeUnmount(() => {
 }
 .toast-enter-active,
 .toast-leave-active {
-  transition: all 0.25s ease;
+  transition: transform 0.25s ease, opacity 0.25s ease, background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
 }
 .toast-enter-from,
 .toast-leave-to {

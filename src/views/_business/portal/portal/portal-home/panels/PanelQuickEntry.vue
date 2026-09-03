@@ -407,7 +407,7 @@ onMounted(() => {
   background: var(--hover-bg-color);
   border-radius: 16px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
   white-space: nowrap;
 }
 
@@ -436,7 +436,7 @@ onMounted(() => {
   min-width: 72px;
   cursor: pointer;
   border-radius: 12px;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
   position: relative;
   flex: 0 0 calc(16.666% - 10px);
   max-width: calc(16.666% - 10px);

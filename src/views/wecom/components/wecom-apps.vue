@@ -182,7 +182,7 @@ function openApp(app: { id: number; name: string }) {
   padding: 6px 12px;
   width: 260px;
   flex-shrink: 0;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .apps-search:focus-within {
@@ -242,7 +242,7 @@ function openApp(app: { id: number; name: string }) {
   font-size: 13px;
   color: var(--text-2);
   white-space: nowrap;
-  transition: all 0.25s ease;
+  transition: transform 0.25s ease, opacity 0.25s ease, background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
   font-weight: 500;
 }
 
@@ -315,7 +315,7 @@ function openApp(app: { id: number; name: string }) {
   border: 1px solid var(--line-color);
   border-radius: 14px;
   cursor: pointer;
-  transition: all 0.25s ease;
+  transition: transform 0.25s ease, opacity 0.25s ease, background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
   position: relative;
   min-height: 76px;
   box-shadow: 2px 0px 10px rgba(0, 0, 0, 0.06);
@@ -431,7 +431,7 @@ function openApp(app: { id: number; name: string }) {
   cursor: pointer;
   font-size: 13px;
   font-weight: 500;
-  transition: all 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .empty-btn:hover {

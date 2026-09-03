@@ -838,7 +838,7 @@ onUnmounted(() => {
   font-size: 14px;
   color: #4b5563;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
   user-select: none;
 }
 .sc-nav-item:hover { color: #2563eb; background: #eff6ff; }
@@ -861,7 +861,7 @@ onUnmounted(() => {
   border: 1px solid #e5e7eb;
   border-radius: 10px;
   background: #f9fafb;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 .sc-search:focus-within { border-color: #2563eb; background: rgb(var(--container-bg-color)); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
 .sc-search-icon { color: #9ca3af; flex-shrink: 0; }
@@ -887,7 +887,7 @@ onUnmounted(() => {
   color: #fff;
   background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
   box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
 }
 .sc-login-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(37, 99, 235, 0.34); }
@@ -961,7 +961,7 @@ onUnmounted(() => {
   background: rgb(var(--container-bg-color));
   border: 1px solid #e5e7eb;
   box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 .sc-hero-search:focus-within { border-color: #2563eb; box-shadow: 0 10px 30px rgba(37, 99, 235, 0.18); }
 .sc-hero-search-icon { color: #9ca3af; flex-shrink: 0; }
@@ -988,7 +988,7 @@ onUnmounted(() => {
   background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
   cursor: pointer;
   flex-shrink: 0;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 .sc-hero-search-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35); }
 
@@ -1006,7 +1006,7 @@ onUnmounted(() => {
   color: #4b5563;
   background: rgb(var(--container-bg-color));
   cursor: pointer;
-  transition: all 0.18s;
+  transition: transform 0.18s, opacity 0.18s, background-color 0.18s, border-color 0.18s, color 0.18s, box-shadow 0.18s;
 }
 .sc-quick-btn:hover { border-color: #2563eb; color: #2563eb; background: #eff6ff; }
 
@@ -1025,7 +1025,7 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 .sc-hero-stat:hover { background: rgb(var(--container-bg-color)); box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08); transform: translateY(-2px); }
 .sc-hero-stat-icon { color: #2563eb; }
@@ -1069,7 +1069,7 @@ onUnmounted(() => {
   background: #fafbfc;
   cursor: pointer;
   text-align: left;
-  transition: all 0.15s;
+  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
 }
 .sc-hero-item:hover { border-color: #2563eb; background: #eff6ff; }
 .sc-hero-item-no {
@@ -1169,7 +1169,7 @@ onUnmounted(() => {
   background: transparent;
   cursor: pointer;
   text-align: left;
-  transition: all 0.15s;
+  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
 }
 .sc-cat-item:hover { background: #f6f8fd; }
 .sc-cat-item.active { background: #eff6ff; box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.18); }
@@ -1242,7 +1242,7 @@ onUnmounted(() => {
   padding: 16px;
   display: flex;
   flex-direction: column;
-  transition: all 0.22s;
+  transition: transform 0.22s, opacity 0.22s, background-color 0.22s, border-color 0.22s, color 0.22s, box-shadow 0.22s;
 }
 .sc-wall-card:hover {
   border-color: #2563eb;
@@ -1309,7 +1309,7 @@ onUnmounted(() => {
   font-weight: 600;
   color: #2563eb;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
 }
 .sc-wall-btn:hover { gap: 7px; }
 
@@ -1382,7 +1382,7 @@ onUnmounted(() => {
   color: #fff;
   background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
   cursor: pointer;
-  transition: all 0.18s;
+  transition: transform 0.18s, opacity 0.18s, background-color 0.18s, border-color 0.18s, color 0.18s, box-shadow 0.18s;
 }
 .sc-go-btn:hover { gap: 7px; box-shadow: 0 6px 14px rgba(37, 99, 235, 0.3); }
 
@@ -1443,7 +1443,7 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   z-index: 200;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 .sc-backtop:hover { background: #2563eb; color: #fff; transform: translateY(-2px); }
 .sc-fade-enter-active, .sc-fade-leave-active { transition: opacity 0.25s, transform 0.25s; }

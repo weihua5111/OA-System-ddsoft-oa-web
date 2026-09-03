@@ -742,11 +742,9 @@ watch(
                 class="dd-card-row"
               >
                 <div class="dd-card-user">
-                  <img
-                    :src="setpItem.photo ? PHOTO_PREFIX + setpItem.photo : FALLBACK_AVATAR"
+                  <img :src="setpItem.photo ? PHOTO_PREFIX + setpItem.photo : FALLBACK_AVATAR"
                     @error="onAvatarError"
-                    style="width: 32px; height: 32px; border-radius: 50%"
-                  />
+                    style="width: 32px; height: 32px; border-radius: 50%" alt="" />
                   <span
                     v-if="setpItem.dealTime"
                     class="dd-cert"

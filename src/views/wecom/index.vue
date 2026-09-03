@@ -324,7 +324,7 @@ onUnmounted(() => {
   cursor: pointer;
   border: none;
   border-radius: 6px;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
   line-height: 1;
   height: 24px;
   box-sizing: border-box;
@@ -474,7 +474,7 @@ onUnmounted(() => {
   flex-shrink: 0;
   font-size: 11px;
   color: transparent;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .sub-item-check.checked {

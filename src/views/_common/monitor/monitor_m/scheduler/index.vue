@@ -130,7 +130,7 @@ onMounted(() => {
   gap: 12px;
   padding: 8px 12px;
   border-radius: 8px;
-  transition: all 0.3s ease;
+  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
 }
 
 .stat-item:hover {
@@ -160,7 +160,7 @@ onMounted(() => {
   border-radius: 8px;
   font-weight: 500;
   color: var(--n-text-color-3);
-  transition: all 0.3s ease;
+  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
 }
 
 .tab-item:hover {

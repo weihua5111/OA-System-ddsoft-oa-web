@@ -343,7 +343,7 @@ onMounted(() => {
 .filter-tag {
   cursor: pointer;
   white-space: nowrap;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .filter-tag:hover {
@@ -366,7 +366,7 @@ onMounted(() => {
   flex-direction: column;
   align-items: center;
   gap: 12px;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
   cursor: pointer;
 }
 

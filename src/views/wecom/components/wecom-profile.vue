@@ -442,7 +442,7 @@ function showToast(text: string) {
 
 /* ─── Tab 切换栏 ─── */
 .profile-tabs { display: flex; gap: 4px; margin-bottom: 16px; background: rgb(var(--container-bg-color)); border-radius: 10px; padding: 6px; }
-.profile-tab { flex: 1; padding: 9px 0; border: none; background: transparent; font-size: 14px; color: var(--text-2); border-radius: 8px; cursor: pointer; transition: all 0.18s; }
+.profile-tab { flex: 1; padding: 9px 0; border: none; background: transparent; font-size: 14px; color: var(--text-2); border-radius: 8px; cursor: pointer; transition: transform 0.18s, opacity 0.18s, background-color 0.18s, border-color 0.18s, color 0.18s, box-shadow 0.18s; }
 .profile-tab:hover { color: var(--n-primary-color, #1890ff); }
 .profile-tab.is-active { background: var(--n-primary-color, #1890ff); color: #fff; font-weight: 600; }
 
@@ -494,7 +494,7 @@ function showToast(text: string) {
 .fe-textarea { resize: vertical; grid-column: 1 / -1; }
 .fe-info { grid-column: 1 / -1; padding: 10px 12px; background: var(--hover-bg-color); border-radius: 6px; font-size: 13px; color: var(--text-2); }
 .fe-dialog__foot { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 20px; border-top: 1px solid var(--line-color); }
-.fe-btn { border: none; border-radius: 6px; padding: 8px 22px; font-size: 14px; cursor: pointer; transition: all 0.15s; }
+.fe-btn { border: none; border-radius: 6px; padding: 8px 22px; font-size: 14px; cursor: pointer; transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s; }
 .fe-btn--plain { border: 1px solid #d9d9d9; background: rgb(var(--container-bg-color)); color: var(--text-2); }
 .fe-btn--plain:hover { border-color: var(--n-primary-color, #1890ff); color: var(--n-primary-color, #1890ff); }
 .fe-btn--primary { background: var(--n-primary-color, #1890ff); color: #fff; }

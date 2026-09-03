@@ -430,7 +430,7 @@ onMounted(async () => {
 
 .stat-card {
   cursor: pointer;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
   border-radius: 8px;
 }
 
@@ -627,7 +627,7 @@ onMounted(async () => {
   padding: 16px;
   text-align: center;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
   display: flex;
   flex-direction: column;
   align-items: center;

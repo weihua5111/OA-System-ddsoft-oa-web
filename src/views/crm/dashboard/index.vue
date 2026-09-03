@@ -626,7 +626,7 @@ onMounted(() => {
 /* 展开收起动画 */
 :global(.slide-down-enter-active),
 :global(.slide-down-leave-active) {
-  transition: all 0.3s ease;
+  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
   overflow: hidden;
 }
 :global(.slide-down-enter-from),

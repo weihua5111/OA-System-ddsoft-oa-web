@@ -325,11 +325,9 @@ onMounted(async () => {
                 <div class="text-16px font-medium truncate">{{ item.title }}</div>
               </template>
               <div class="flex flex-col gap-8px">
-                <img
-                  v-if="item.coverImage"
+                <img v-if="item.coverImage"
                   :src="item.coverImage"
-                  class="w-full h-120px object-cover rounded"
-                />
+                  class="w-full h-120px object-cover rounded" alt="" />
                 <div v-else class="w-full h-120px bg-gray-100 rounded flex items-center justify-center">
                   <span class="text-gray-400">暂无封面</span>
                 </div>

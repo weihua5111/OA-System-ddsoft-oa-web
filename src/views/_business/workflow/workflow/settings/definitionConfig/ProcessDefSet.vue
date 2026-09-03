@@ -7632,7 +7632,7 @@ watch(
   border: none;
   border-radius: 0;
   color: var(--n-tab-text-color, #666);
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
   position: relative;
 }
 
@@ -7791,7 +7791,7 @@ watch(
   border-right: 1px solid transparent !important;
   border-bottom: 2px solid transparent !important;
   color: #666;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
   white-space: nowrap;
   flex-shrink: 0;
   box-sizing: border-box !important;

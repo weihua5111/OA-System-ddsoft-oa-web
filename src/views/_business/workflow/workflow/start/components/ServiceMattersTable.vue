@@ -1068,7 +1068,7 @@ onMounted(async () => {
   cursor: pointer;
   color: #4a5568;
   font-size: 14px;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
   background: transparent;
   white-space: nowrap;
   border-radius: 6px;
@@ -1120,7 +1120,7 @@ onMounted(async () => {
   padding: 6px 16px;
   border-radius: 6px;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
   color: #4a5568;
   font-size: 14px;
   height: 36px;
@@ -1286,7 +1286,7 @@ onMounted(async () => {
   background: #fafbfc;
   border: 1px solid #eef0f3;
   border-radius: 8px;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .timeline-item-card:hover {
@@ -1355,7 +1355,7 @@ onMounted(async () => {
   padding: 8px 4px 12px;
   cursor: pointer;
   border-radius: 10px;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
   background: transparent;
 }
 
@@ -1380,7 +1380,7 @@ onMounted(async () => {
   font-size: 22px;
   font-weight: 600;
   border: 2px solid rgba(var(--primary-color), 0.2);
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .circle-item:hover .circle-item__bg,

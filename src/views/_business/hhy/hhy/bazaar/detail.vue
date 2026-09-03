@@ -79,7 +79,7 @@
         effect="card"
       >
         <div v-for="(img, index) in screenshots" :key="index" class="screenshot-item">
-          <img :src="img" @error="handleImgError" />
+          <img :src="img" @error="handleImgError" alt="" />
         </div>
       </n-carousel>
     </n-card>

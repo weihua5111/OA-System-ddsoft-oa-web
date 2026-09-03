@@ -167,7 +167,7 @@ onMounted(() => {
   box-shadow: 1px 1px 50px rgba(0, 0, 0, 0.3);
   cursor: pointer;
   user-select: none;
-  transition: all 0.3s ease;
+  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
 
   &:hover {
     transform: translateX(-50%) scale(1.02);
@@ -195,7 +195,7 @@ onMounted(() => {
 
 .slide-up-enter-active,
 .slide-up-leave-active {
-  transition: all 0.3s ease;
+  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
 }
 
 .slide-up-enter-from,

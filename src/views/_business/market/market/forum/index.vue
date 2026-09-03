@@ -631,7 +631,7 @@ const showAnnouncementDetail = () => {
   padding: 12px 16px;
   border-radius: 8px;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
 }
 
 .category-item:hover {
@@ -683,7 +683,7 @@ const showAnnouncementDetail = () => {
   background: var(--hover-bg-color);
   border-radius: 12px;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
   border: 1px solid transparent;
 }
 
@@ -764,7 +764,7 @@ const showAnnouncementDetail = () => {
   border-radius: 12px;
   padding: 16px;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
   border: 1px solid transparent;
 }
 

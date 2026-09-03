@@ -419,7 +419,7 @@ watch(
                 :key="app.id"
                 class="app-tag"
               >
-                <img v-if="app.icon" :src="getAppIcon(app)" class="app-icon" />
+                <img v-if="app.icon" :src="getAppIcon(app)" class="app-icon" alt="" />
                 <span>{{ app.name }}</span>
                 <i class="i-carbon-close" @click="removeApp(app, 0)" />
               </div>
@@ -443,7 +443,7 @@ watch(
                 :key="app.id"
                 class="app-tag top-app"
               >
-                <img v-if="app.icon" :src="getAppIcon(app)" class="app-icon" />
+                <img v-if="app.icon" :src="getAppIcon(app)" class="app-icon" alt="" />
                 <span>{{ app.name }}</span>
                 <i class="i-carbon-close" @click="removeApp(app, 1)" />
               </div>
@@ -485,7 +485,7 @@ watch(
                 :class="{ 'is-selected': isAppSelected(app.id) }"
                 @click="toggleApp(app)"
               >
-                <img v-if="app.icon" :src="getAppIcon(app)" class="app-select-icon" />
+                <img v-if="app.icon" :src="getAppIcon(app)" class="app-select-icon" alt="" />
                 <span class="app-select-name">{{ app.name }}</span>
                 <i v-if="isAppSelected(app.id)" class="i-carbon-checkmark check-icon" />
               </div>

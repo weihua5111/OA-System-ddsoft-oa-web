@@ -320,7 +320,7 @@ const formatPercent = (value: number) => {
       cursor: pointer;
       border: 2px solid transparent;
       opacity: 0.6;
-      transition: all 0.2s;
+      transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
       
       &:hover {
         opacity: 0.8;

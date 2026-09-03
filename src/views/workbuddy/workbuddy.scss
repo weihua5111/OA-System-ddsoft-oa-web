@@ -494,7 +494,7 @@
       font-size: 13px;
       color: #666;
       cursor: pointer;
-      transition: all 0.2s;
+      transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
       white-space: nowrap;
 
       .mode-icon {
@@ -705,7 +705,7 @@
         font-size: 12px;
         color: #666;
         cursor: pointer;
-        transition: all 0.2s;
+        transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
         white-space: nowrap;
 
         .mode-icon {
@@ -734,7 +734,7 @@
       font-size: 12px;
       color: #666;
       cursor: pointer;
-      transition: all 0.15s;
+      transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
       flex-shrink: 0;
 
       &:hover {
@@ -977,7 +977,7 @@
     font-size: 12px;
     cursor: pointer;
     background: var(--n-card-color);
-    transition: all 0.15s;
+    transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
 
     &:hover {
       border-color: var(--n-primary-color, #d0d0d0);
@@ -1009,7 +1009,7 @@
     font-size: 12px;
     cursor: pointer;
     background: var(--n-card-color);
-    transition: all 0.15s;
+    transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
 
     &:hover {
       border-color: var(--n-primary-color, #d0d0d0);
@@ -1054,7 +1054,7 @@
     // 日程标签（非选中）跟随主题色
     color: var(--n-text-color-2, var(--n-text-color));
     cursor: pointer;
-    transition: all 0.15s;
+    transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
 
     &.is-active {
       background: var(--n-primary-color);
@@ -1339,7 +1339,7 @@
   // 幽灵按钮文字跟随主题色
   color: var(--n-text-color-2, var(--n-text-color));
   cursor: pointer;
-  transition: all 0.15s;
+  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
 
   &:hover {
     background: var(--n-primary-color-hover);
@@ -1473,7 +1473,7 @@
       font-size: 12px;
       outline: none;
       background: rgb(var(--layout-bg-color));
-      transition: all 0.15s;
+      transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
 
       &:focus {
         background: var(--n-card-color);

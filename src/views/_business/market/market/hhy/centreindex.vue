@@ -392,7 +392,7 @@ const openApp = (app: any) => {
   background: rgb(var(--container-bg-color));
   border-radius: 12px;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
 }
 
 .stat-item:hover {
@@ -467,7 +467,7 @@ const openApp = (app: any) => {
 
 .app-card {
   border-radius: 12px;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
 }
 
 .app-card:hover {
@@ -515,7 +515,7 @@ const openApp = (app: any) => {
   border: 1px solid #f6f5fa;
   border-radius: 6px;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
 }
 
 .app-item:hover {

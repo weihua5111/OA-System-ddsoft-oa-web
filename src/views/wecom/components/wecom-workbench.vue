@@ -1378,7 +1378,7 @@ function materialNextPage() {
   border-radius: 50%;
   background: rgba(255,255,255,0.4);
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 .carousel-dot.active {
   width: 24px;
@@ -1788,7 +1788,7 @@ function materialNextPage() {
   border: none;
   border-radius: 6px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
   font-weight: 500;
   line-height: 1.3;
   height: 24px;
@@ -1842,7 +1842,7 @@ function materialNextPage() {
   border: none;
   border-radius: 6px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
   font-weight: 500;
   line-height: 1.3;
   height: 24px;
@@ -1887,7 +1887,7 @@ function materialNextPage() {
   border: none;
   border-radius: 6px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
   font-weight: 500;
 }
 .cal-filter-btn:hover { color: rgb(var(--primary-color)); }
@@ -2000,7 +2000,7 @@ function materialNextPage() {
   cursor: pointer;
   border-bottom: 2px solid transparent;
   margin-bottom: -1px;      /* 与 .sh-hero-tabs 的底部边框重叠，形成激活下划线 */
-  transition: all 0.15s;
+  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
 }
 .sh-hero-tab:hover { color: #2563eb; }
 .sh-hero-tab.active { color: #2563eb; border-bottom-color: #2563eb; }
@@ -2109,7 +2109,7 @@ function materialNextPage() {
   border-radius: 999px;
   background: #d7dbe4;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 .sh-carousel-dot.active { width: 18px; background: #2563eb; }
 
@@ -2153,7 +2153,7 @@ function materialNextPage() {
   display: flex; flex-direction: column; align-items: center; gap: 8px;
   padding: 14px 6px;
   border-radius: 10px; cursor: pointer;
-  transition: all 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
   font-size: 12px; color: var(--text-2); font-weight: 500;
 }
 .quick-item:hover {
@@ -2211,7 +2211,7 @@ function materialNextPage() {
   display: flex; align-items: center; justify-content: center;
   border: 1px solid var(--line-color); background: rgb(var(--container-bg-color));
   border-radius: 6px; cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 .quick-page-btn:hover:not(:disabled) {
   border-color: rgb(var(--primary-color));
@@ -2246,7 +2246,7 @@ function materialNextPage() {
   border: 1.5px solid var(--line-color); background: rgb(var(--container-bg-color));
   border-radius: 20px; cursor: pointer;
   font-size: 13px; color: var(--text-2); white-space: nowrap;
-  transition: all 0.25s ease; font-weight: 500;
+  transition: transform 0.25s ease, opacity 0.25s ease, background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease; font-weight: 500;
 }
 .cat-tab:hover {
   border-color: rgb(var(--primary-color)); color: rgb(var(--primary-color));
@@ -2354,7 +2354,7 @@ function materialNextPage() {
   display: flex; align-items: center; justify-content: center;
   opacity: 0;
   transform: translateX(-6px) scale(0.8);
-  transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .app-tile:hover .app-tile-arrow {
   opacity: 1;
@@ -2418,7 +2418,7 @@ function materialNextPage() {
   width: 28px; height: 28px;
   border: none; background: transparent;
   border-radius: 6px; cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 .view-toggle-btn:hover { background: #e8e9f0; }
 .view-toggle-btn.active {
@@ -2435,7 +2435,7 @@ function materialNextPage() {
   display: flex; align-items: center; gap: 10px;
   padding: 8px 10px;
   border-radius: 8px; cursor: pointer;
-  transition: all 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 .material-list-item:hover {
   background: color-mix(in srgb, rgb(var(--primary-color)) 8%, var(--mix-base));
@@ -2509,7 +2509,7 @@ function materialNextPage() {
   width: 28px; height: 28px;
   border: 1px solid #e0e0e6; background: rgb(var(--container-bg-color));
   border-radius: 6px; cursor: pointer;
-  transition: all 0.15s;
+  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
 }
 .material-page-btn:hover:not(:disabled) {
   border-color: rgb(var(--primary-color));

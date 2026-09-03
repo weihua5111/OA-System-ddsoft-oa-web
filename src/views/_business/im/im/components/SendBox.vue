@@ -163,7 +163,7 @@ async function sendText() {
     // 获取 HTML 内容（包含表情）
     const htmlContent = textarea.innerHTML || content;
     // 将表情图片转为特殊标记格式（便于渲染）
-    // GIF 表情：<img data-label="微笑" src="/image/emoji/0.gif"> -> [emoji]0[/emoji]
+    // GIF 表情：<img data-label="微笑" src="/image/emoji/0.gif" alt=""> -> [emoji]0[/emoji]
     processedContent = htmlContent.replace(
       /<img[^>]*data-label="([^"]*)"[^>]*src="[^"]*\/image\/emoji\/([^"]*)\.gif"[^>]*>/g,
       (match, label, key) => `[emoji]${key}[/emoji]`
@@ -1224,7 +1224,7 @@ function insertMention(mentionText: string) {
   cursor: pointer;
   padding: 6px 8px;
   border-radius: 4px;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
   background: transparent;
   white-space: nowrap;
 }

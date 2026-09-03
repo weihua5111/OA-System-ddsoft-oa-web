@@ -590,7 +590,7 @@ onUnmounted(() => {
   border: 1px solid #e5e7eb;
   border-radius: 10px;
   background: rgb(var(--container-bg-color));
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 .si-search:focus-within { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
 .si-search-icon { color: #9ca3af; flex-shrink: 0; }
@@ -663,7 +663,7 @@ onUnmounted(() => {
   flex-direction: column;
   /* 关键：网格项允许收缩，避免被内部 nowrap 内容撑宽导致卡片溢出容器 */
   min-width: 0;
-  transition: all 0.22s;
+  transition: transform 0.22s, opacity 0.22s, background-color 0.22s, border-color 0.22s, color 0.22s, box-shadow 0.22s;
 }
 .si-wall-card:hover {
   border-color: #2563eb;
@@ -758,7 +758,7 @@ onUnmounted(() => {
   font-weight: 600;
   color: #2563eb;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
 }
 .si-wall-btn:hover { gap: 7px; }
 
@@ -796,7 +796,7 @@ onUnmounted(() => {
   background: transparent;
   cursor: pointer;
   text-align: left;
-  transition: all 0.15s;
+  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
 }
 .si-cat-item:hover { background: #f6f8fd; }
 .si-cat-item.active { background: #eff6ff; box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.18); }
@@ -894,7 +894,7 @@ onUnmounted(() => {
   color: #fff;
   background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
   cursor: pointer;
-  transition: all 0.18s;
+  transition: transform 0.18s, opacity 0.18s, background-color 0.18s, border-color 0.18s, color 0.18s, box-shadow 0.18s;
 }
 .si-go-btn:hover { gap: 7px; box-shadow: 0 6px 14px rgba(37, 99, 235, 0.3); }
 
@@ -927,7 +927,7 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   z-index: 200;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 .si-backtop:hover { background: #2563eb; color: #fff; transform: translateY(-2px); }
 .si-fade-enter-active, .si-fade-leave-active { transition: opacity 0.25s, transform 0.25s; }

@@ -562,10 +562,8 @@ onUnmounted(() => {
           <div v-if="currentSessionType === 'friend' && currentSession && !isHelperSession(currentSession.id)" class="right-user-info">
             <div class="user-detail-header">
               <div class="right-avatar">
-                <img
-                  :src="currentSessionAvatar || currentSessionDefaultAvatar"
-                  class="right-avatar-img"
-                />
+                <img :src="currentSessionAvatar || currentSessionDefaultAvatar"
+                  class="right-avatar-img" alt="" />
               </div>
               <div class="user-name">{{ currentSessionDisplayName }}</div>
               <div class="user-position">{{ userDetail?.positionName || currentSession.position || '' }}</div>

@@ -267,7 +267,7 @@ onMounted(() => {
   border-radius: 8px;
   display: flex;
   flex-direction: column;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .kanban-column.is-drag-over {
@@ -311,7 +311,7 @@ onMounted(() => {
   border-radius: 6px;
   padding: 12px;
   cursor: grab;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 

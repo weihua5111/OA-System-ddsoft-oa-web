@@ -208,7 +208,7 @@ onMounted(() => {
               @click="handleContactClick(item)"
             >
               <div class="contact-avatar-wrapper">
-                <img :src="getAvatar(item)" class="contact-avatar-img" />
+                <img :src="getAvatar(item)" class="contact-avatar-img" alt="" />
                 <span
                   class="contact-online-dot"
                   :class="{ 'is-online': isUserOnline(item.userId || item.id) }"
@@ -239,7 +239,7 @@ onMounted(() => {
                 @click="handleContactClick(item)"
               >
                 <div class="contact-avatar-wrapper">
-                  <img :src="getAvatar(item)" class="contact-avatar-img" />
+                  <img :src="getAvatar(item)" class="contact-avatar-img" alt="" />
                   <span
                     class="contact-online-dot"
                     :class="{ 'is-online': isUserOnline(item.userId || item.id) }"
@@ -264,7 +264,7 @@ onMounted(() => {
                 @click="handleContactClick(item)"
               >
                 <div class="contact-avatar-wrapper">
-                  <img :src="getAvatar(item)" class="contact-avatar-img" />
+                  <img :src="getAvatar(item)" class="contact-avatar-img" alt="" />
                   <span
                     class="contact-online-dot"
                     :class="{ 'is-online': isUserOnline(item.userId || item.id) }"
@@ -296,7 +296,7 @@ onMounted(() => {
                     @click="handleContactClick(user)"
                   >
                     <div class="contact-avatar-wrapper contact-avatar-sm-wrapper">
-                      <img :src="getAvatar(user)" class="contact-avatar-img" />
+                      <img :src="getAvatar(user)" class="contact-avatar-img" alt="" />
                       <span
                         class="contact-online-dot"
                         :class="{ 'is-online': isUserOnline(user.userId || user.id) }"

@@ -164,7 +164,7 @@ function getLastMessage(item: any): string {
 
 function stripHtml(html: string): string {
   if (!html) return '';
-  if (html.search(/<img /i) >= 0) {
+  if (html.search(/<img /i) alt="" >= 0) {
     return html.replace(/<img[^>]*>/g, (match) => {
       const re = /data-label="([\W]+)"/gi;
       return re.exec(match) ? match : '[图片]';

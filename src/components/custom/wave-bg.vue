@@ -272,7 +272,7 @@ $bg-mix-light-7: color-mix(in srgb, $primary-light-7 80%, $main-bg);
       cursor: pointer;
       background: $bg-mix-light-7;
       border-radius: 50%;
-      transition: all 0.3s;
+      transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
 
       &::after {
         position: absolute;
@@ -284,7 +284,7 @@ $bg-mix-light-7: color-mix(in srgb, $primary-light-7 80%, $main-bg);
         background: linear-gradient(to right, #fcbb04, #fffc00);
         border-radius: 50%;
         opacity: 0;
-        transition: all 0.5s;
+        transition: transform 0.5s, opacity 0.5s, background-color 0.5s, border-color 0.5s, color 0.5s, box-shadow 0.5s;
         transform: translate(-50%, -50%);
       }
 
@@ -446,7 +446,7 @@ $bg-mix-light-7: color-mix(in srgb, $primary-light-7 80%, $main-bg);
     .circle-top-right {
       background-color: $bg-mix-light-8;
       box-shadow: 0 0 25px #333 inset;
-      transition: all 0.3s ease-in-out 0.1s;
+      transition: transform 0.3s ease-in-out 0.1s, opacity 0.3s ease-in-out 0.1s, background-color 0.3s ease-in-out 0.1s, border-color 0.3s ease-in-out 0.1s, color 0.3s ease-in-out 0.1s, box-shadow 0.3s ease-in-out 0.1s;
       rotate: -48deg;
 
       &::before {
@@ -458,7 +458,7 @@ $bg-mix-light-7: color-mix(in srgb, $primary-light-7 80%, $main-bg);
         content: '';
         background-color: $bg-mix-light-9;
         border-radius: 50%;
-        transition: all 0.3s ease-in-out;
+        transition: transform 0.3s ease-in-out, opacity 0.3s ease-in-out, background-color 0.3s ease-in-out, border-color 0.3s ease-in-out, color 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
       }
 
       &:hover {

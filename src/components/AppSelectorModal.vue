@@ -316,7 +316,7 @@ function handleCancel() {
   border-radius: 8px;
   background: rgb(var(--container-bg-color));
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 .app-card:hover {
   border-color: #2080f0;
@@ -385,7 +385,7 @@ function handleCancel() {
   border-radius: 6px;
   cursor: pointer;
   background: rgb(var(--container-bg-color));
-  transition: all 0.15s;
+  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
 }
 .app-list-item:hover { border-color: #2080f0; }
 .app-list-item.active { background: #e6f0ff; border-color: #2080f0; }
@@ -415,7 +415,7 @@ function handleCancel() {
   cursor: pointer;
   font-size: 13px;
   background: rgb(var(--container-bg-color));
-  transition: all 0.15s;
+  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
 }
 .app-inline-item:hover { border-color: #2080f0; color: #2080f0; }
 .app-inline-item.active { background: #2080f0; color: #fff; border-color: #2080f0; }

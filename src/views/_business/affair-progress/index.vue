@@ -220,7 +220,7 @@ function handleViewAffair(title: string) {
   color: #1f2937;
   outline: none;
   background: #f9fafb;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 .ap-query-input:focus { border-color: #2563eb; background: rgb(var(--container-bg-color)); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
 .ap-query-btn {
@@ -237,7 +237,7 @@ function handleViewAffair(title: string) {
   background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
   cursor: pointer;
   flex-shrink: 0;
-  transition: all 0.18s;
+  transition: transform 0.18s, opacity 0.18s, background-color 0.18s, border-color 0.18s, color 0.18s, box-shadow 0.18s;
 }
 .ap-query-btn:hover { box-shadow: 0 6px 14px rgba(37, 99, 235, 0.3); }
 
@@ -256,7 +256,7 @@ function handleViewAffair(title: string) {
   border: 1px solid #eef0f4;
   border-radius: 16px;
   padding: 16px 18px;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 .ap-affair-stat:hover { box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08); transform: translateY(-2px); }
 .ap-affair-stat-icon {
@@ -286,7 +286,7 @@ function handleViewAffair(title: string) {
   border-radius: 14px;
   padding: 18px 20px;
   cursor: pointer;
-  transition: all 0.18s;
+  transition: transform 0.18s, opacity 0.18s, background-color 0.18s, border-color 0.18s, color 0.18s, box-shadow 0.18s;
 }
 .ap-affair-item:hover { border-color: #2563eb; box-shadow: 0 8px 20px rgba(15, 23, 42, 0.07); }
 .ap-affair-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }

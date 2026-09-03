@@ -524,7 +524,7 @@ const statusLabelMap: Record<string, string> = {
 .chat-list { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 4px 8px 8px; }
 .chat-list::-webkit-scrollbar { width: 4px; }
 .chat-list::-webkit-scrollbar-thumb { background: var(--fill-3); border-radius: 4px; }
-.chat-item { display: flex; align-items: center; padding: 10px 10px; border-radius: 10px; cursor: pointer; transition: all 0.15s; margin-bottom: 2px; position: relative; }
+.chat-item { display: flex; align-items: center; padding: 10px 10px; border-radius: 10px; cursor: pointer; transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s; margin-bottom: 2px; position: relative; }
 .chat-item:hover { background: var(--hover-bg-color); }
 .chat-item.active { background: color-mix(in srgb, rgb(var(--primary-color)) 8%, var(--mix-base));  }
 .chat-item.pinned .chat-name { font-weight: 600;}

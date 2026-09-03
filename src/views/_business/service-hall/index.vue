@@ -1020,7 +1020,7 @@ onUnmounted(() => {
   font-size: 14px;
   color: #4b5563;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
   user-select: none;
 }
 .sh-nav-item:hover { color: #2563eb; background: #eff6ff; }
@@ -1043,7 +1043,7 @@ onUnmounted(() => {
   border: 1px solid #e5e7eb;
   border-radius: 10px;
   background: #f9fafb;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 .sh-search:focus-within { border-color: #2563eb; background: rgb(var(--container-bg-color)); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
 .sh-search-icon { color: #9ca3af; flex-shrink: 0; }
@@ -1067,7 +1067,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.15s;
+  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
 }
 .sh-header-icon-btn:hover { background: #eff6ff; color: #2563eb; }
 .sh-login-btn {
@@ -1083,7 +1083,7 @@ onUnmounted(() => {
   color: #fff;
   background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
   box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
 }
 .sh-login-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(37, 99, 235, 0.34); }
@@ -1158,7 +1158,7 @@ onUnmounted(() => {
   background: rgb(var(--container-bg-color));
   border: 1px solid #e5e7eb;
   box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 .sh-hero-search:focus-within { border-color: #2563eb; box-shadow: 0 10px 30px rgba(37, 99, 235, 0.18); }
 .sh-hero-search-icon { color: #9ca3af; flex-shrink: 0; }
@@ -1185,7 +1185,7 @@ onUnmounted(() => {
   background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
   cursor: pointer;
   flex-shrink: 0;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
   box-shadow: 0 6px 16px rgba(220, 38, 38, 0.3);
 }
 .sh-hero-search-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(220, 38, 38, 0.36); }
@@ -1204,7 +1204,7 @@ onUnmounted(() => {
   color: #4b5563;
   background: rgb(var(--container-bg-color));
   cursor: pointer;
-  transition: all 0.18s;
+  transition: transform 0.18s, opacity 0.18s, background-color 0.18s, border-color 0.18s, color 0.18s, box-shadow 0.18s;
 }
 .sh-quick-btn:hover { border-color: #2563eb; color: #2563eb; background: #eff6ff; }
 
@@ -1224,7 +1224,7 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 .sh-hero-stat:hover { background: rgb(var(--container-bg-color)); box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08); transform: translateY(-2px); }
 /* 图标与数值同一行（横向排列） */
@@ -1270,7 +1270,7 @@ onUnmounted(() => {
   cursor: pointer;
   border-bottom: 2px solid transparent;
   margin-bottom: -1px;      /* 与 .sh-hero-tabs 的底部边框重叠，形成激活下划线 */
-  transition: all 0.15s;
+  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
 }
 .sh-hero-tab:hover { color: #2563eb; }
 .sh-hero-tab.active { color: #2563eb; border-bottom-color: #2563eb; }
@@ -1379,7 +1379,7 @@ onUnmounted(() => {
   border-radius: 999px;
   background: #d7dbe4;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 .sh-carousel-dot.active { width: 18px; background: #2563eb; }
 
@@ -1487,7 +1487,7 @@ onUnmounted(() => {
   background: transparent;
   cursor: pointer;
   text-align: left;
-  transition: all 0.15s;
+  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
 }
 .sh-cat-item:hover { background: #f6f8fd; }
 .sh-cat-item.active { background: #eff6ff; box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.18); }
@@ -1577,7 +1577,7 @@ onUnmounted(() => {
   color: #fff;
   background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
   cursor: pointer;
-  transition: all 0.18s;
+  transition: transform 0.18s, opacity 0.18s, background-color 0.18s, border-color 0.18s, color 0.18s, box-shadow 0.18s;
 }
 .sh-go-btn:hover { gap: 7px; box-shadow: 0 6px 14px rgba(220, 38, 38, 0.3); }
 
@@ -1608,7 +1608,7 @@ onUnmounted(() => {
   padding: 26px 20px;
   text-align: center;
   position: relative;
-  transition: all 0.22s;
+  transition: transform 0.22s, opacity 0.22s, background-color 0.22s, border-color 0.22s, color 0.22s, box-shadow 0.22s;
 }
 .sh-process-step:hover { border-color: #2563eb; box-shadow: 0 12px 26px -8px rgba(37, 99, 235, 0.16); transform: translateY(-3px); }
 .sh-process-icon {
@@ -1676,7 +1676,7 @@ onUnmounted(() => {
   border-radius: 16px;
   padding: 18px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 .sh-contact-card:hover { border-color: #2563eb; box-shadow: 0 10px 24px -8px rgba(37, 99, 235, 0.16); transform: translateY(-3px); }
 .sh-contact-icon {
@@ -1741,7 +1741,7 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   z-index: 200;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 .sh-backtop:hover { background: #2563eb; color: #fff; transform: translateY(-2px); }
 .sh-fade-enter-active, .sh-fade-leave-active { transition: opacity 0.25s, transform 0.25s; }

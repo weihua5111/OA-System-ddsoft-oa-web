@@ -401,7 +401,7 @@ defineExpose({
   padding: 6px 12px 6px 6px;
   background: rgb(var(--container-bg-color));
   border-radius: 24px;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
   cursor: default;
 }
 

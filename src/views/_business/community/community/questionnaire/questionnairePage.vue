@@ -582,7 +582,7 @@ onMounted(() => {
   border: 2px solid transparent;
   border-radius: 12px;
   margin-bottom: 16px;
-  transition: all 0.3s ease;
+  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
 }
 
 .question-item:last-child {
@@ -645,7 +645,7 @@ onMounted(() => {
   border: 2px solid #f0f0f0;
   border-radius: 10px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .option-item:hover {
@@ -732,7 +732,7 @@ onMounted(() => {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   border: none;
   box-shadow: 0 4px 14px rgba(102, 126, 234, 0.4);
-  transition: all 0.3s ease;
+  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
 }
 
 .submit-section .n-button:hover:not(:disabled) {

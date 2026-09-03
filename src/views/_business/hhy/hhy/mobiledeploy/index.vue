@@ -72,7 +72,7 @@
           >
             <n-button>上传启动图</n-button>
           </n-upload>
-          <img v-if="formData.logo" :src="formData.logo" class="logo-preview" />
+          <img v-if="formData.logo" :src="formData.logo" class="logo-preview" alt="" />
         </n-form-item>
         <n-form-item label="应用描述">
           <n-input
@@ -300,7 +300,7 @@ const handleDelete = (item: any) => {
   border-radius: 12px;
   padding: 20px;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
   position: relative;
   text-align: center;
 }

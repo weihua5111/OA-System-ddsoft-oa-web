@@ -333,7 +333,7 @@ defineExpose({
   color: #666;
   cursor: pointer;
   border-bottom: 2px solid transparent;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
 }
 
 .ranking-tab:hover {
@@ -367,7 +367,7 @@ defineExpose({
   font-size: 12px;
   color: #667eea;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
 }
 
 .header-action:hover {
@@ -385,7 +385,7 @@ defineExpose({
   gap: 12px;
   padding: 12px 16px;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
   position: relative;
 }
 

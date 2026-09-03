@@ -459,7 +459,7 @@ const todoData = ref({ todo: 12, done: 86, cc: 5 })
   flex-direction: column;
   background: var(--surface-bg-color);
   overflow: hidden;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
 }
 .app-center.dark {
   background: #121212;
@@ -605,7 +605,7 @@ const todoData = ref({ todo: 12, done: 86, cc: 5 })
   justify-content: space-between;
   padding: 0 24px;
   flex-shrink: 0;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
   margin: 0 24px;
 }
 .header-center {
@@ -681,7 +681,7 @@ const todoData = ref({ todo: 12, done: 86, cc: 5 })
   border-right: 1px solid #E5E6EB;
   padding: 20px 0;
   overflow-y: auto;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
   margin-top: 16px;
   border-radius: 8px;
 }
@@ -695,7 +695,7 @@ const todoData = ref({ todo: 12, done: 86, cc: 5 })
   border-left: 1px solid #E5E6EB;
   padding: 20px 16px;
   overflow-y: auto;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
   margin-top: 16px;
   border-radius: 8px;
 }
@@ -716,7 +716,7 @@ const todoData = ref({ todo: 12, done: 86, cc: 5 })
   gap: 14px;
   padding: 16px;
   border: 1px solid #E5E6EB;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 .app-item:hover {
   transform: translateY(-2px);

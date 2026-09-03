@@ -633,7 +633,7 @@ onMounted(() => {
   padding: 8px 0;
   cursor: pointer;
   border-radius: 50%;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
   min-height: 36px;
 }
 
@@ -727,7 +727,7 @@ onMounted(() => {
   margin-top: 10px;
   border-radius: 3px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
   border-left: 3px solid;
 }
 

@@ -624,7 +624,7 @@ watch(visible, () => {
               <NFormItem label="身份证正面" path="idCardFront">
                 <NSpace vertical>
                   <NSpace align="center">
-                    <img v-if="model.idCardFront" :src="model.idCardFront" style="width: 120px; height: 80px; object-fit: cover; border: 1px solid #ddd; border-radius: 4px;" />
+                    <img v-if="model.idCardFront" :src="model.idCardFront" style="width: 120px; height: 80px; object-fit: cover; border: 1px solid #ddd; border-radius: 4px;" alt="" />
                     <NUpload
                       accept=".jpg,.jpeg,.png"
                       :max="1"
@@ -643,7 +643,7 @@ watch(visible, () => {
               <NFormItem label="身份证反面" path="idCardBack">
                 <NSpace vertical>
                   <NSpace align="center">
-                    <img v-if="model.idCardBack" :src="model.idCardBack" style="width: 120px; height: 80px; object-fit: cover; border: 1px solid #ddd; border-radius: 4px;" />
+                    <img v-if="model.idCardBack" :src="model.idCardBack" style="width: 120px; height: 80px; object-fit: cover; border: 1px solid #ddd; border-radius: 4px;" alt="" />
                     <NUpload
                       accept=".jpg,.jpeg,.png"
                       :max="1"

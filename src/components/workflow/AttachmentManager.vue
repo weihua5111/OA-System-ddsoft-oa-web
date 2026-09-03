@@ -731,7 +731,7 @@ defineExpose({
   border-radius: 8px;
   padding: 24px;
   margin-bottom: 16px;
-  transition: all 0.3s ease;
+  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
 }
 
 .upload-area--dragging {
@@ -805,7 +805,7 @@ defineExpose({
   gap: 12px;
   padding: 12px;
   border-radius: 8px;
-  transition: all 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .attachment-item:hover {

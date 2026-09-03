@@ -1162,7 +1162,7 @@ function moveSignatoryDown(index: number) {
   background: var(--hover-bg-color);
   border-radius: 12px;
   border: 1px solid #f0f0f0;
-  transition: all 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .signatory-item:hover {

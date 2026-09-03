@@ -485,7 +485,7 @@ const goToDetail = (id: string | number) => {
   cursor: pointer;
   background: rgba(255, 255, 255, 0.2);
   color: #ffffff;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
 }
 
 .hot-tag:hover {
@@ -516,7 +516,7 @@ const goToDetail = (id: string | number) => {
   padding: 16px 24px;
   border-radius: 12px;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
   color: #666;
 }
 
@@ -669,7 +669,7 @@ const goToDetail = (id: string | number) => {
   font-size: 14px;
   color: #666;
   background: var(--hover-bg-color);
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
 }
 
 .ranking-tab:hover {
@@ -694,7 +694,7 @@ const goToDetail = (id: string | number) => {
   background: var(--hover-bg-color);
   border-radius: 10px;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
 }
 
 .ranking-item:hover {
@@ -801,7 +801,7 @@ const goToDetail = (id: string | number) => {
   background: var(--hover-bg-color);
   border-radius: 12px;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
 }
 
 .recommend-item:hover {

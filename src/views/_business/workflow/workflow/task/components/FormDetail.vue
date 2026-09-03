@@ -212,11 +212,10 @@ function getAttachmentIcon(item: AttachmentItem): string {
                 {{ getFieldValue(field.fieldId) ? '是' : '否' }}
               </template>
               <template v-else-if="field.fieldType === 'image'">
-                <img
-                  v-if="getFieldValue(field.fieldId)"
+                <img v-if="getFieldValue(field.fieldId)"
                   :src="String(getFieldValue(field.fieldId))"
                   class="preview-image"
-                  @click="() => { window.open(String(getFieldValue(field.fieldId))) }"
+                  @click="() = alt=""> { window.open(String(getFieldValue(field.fieldId))) }"
                 />
                 <span v-else>-</span>
               </template>
@@ -319,7 +318,7 @@ function getAttachmentIcon(item: AttachmentItem): string {
   border: 1px solid #e8e8e8;
   border-radius: 8px;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
 }
 
 .attachment-item:hover {

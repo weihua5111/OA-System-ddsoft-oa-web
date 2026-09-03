@@ -368,7 +368,7 @@ function getIconUrl(iconPath: string): string {
   border-radius: 12px;
   cursor: pointer;
   box-shadow: 0px 0px 10px 0px rgba(215, 215, 215, 0.5);
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
 }
 
 .more-menu-3:hover {

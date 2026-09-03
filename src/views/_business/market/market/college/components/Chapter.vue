@@ -112,9 +112,9 @@ watch(visible, (v) => emit('update:visible', v));
 .watched-tag { background: #3f3818; color: #f1ce72; border-radius: 4px; }
 .toggle-btn { position: absolute; top: 40%; width: 20px; height: 60px; background: #0f0f0f; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 10; color: #5c6066; border-radius: 0 2px 2px 0; transition: left 0.3s; }
 .toggle-btn:hover { color: #fff; }
-.slide-enter-active, .slide-leave-active { transition: all 0.3s ease; }
+.slide-enter-active, .slide-leave-active { transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease; }
 .slide-enter-from, .slide-leave-to { width: 0; opacity: 0; }
-.expand-enter-active, .expand-leave-active { transition: all 0.2s ease; overflow: hidden; }
+.expand-enter-active, .expand-leave-active { transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease; overflow: hidden; }
 .expand-enter-from, .expand-leave-to { max-height: 0; opacity: 0; }
 .expand-enter-to, .expand-leave-from { max-height: 500px; opacity: 1; }
 </style>

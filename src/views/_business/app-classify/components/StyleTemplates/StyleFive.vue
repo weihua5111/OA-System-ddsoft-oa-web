@@ -195,7 +195,7 @@ onMounted(() => {
   background: rgba(255, 255, 255, 0.2);
   color: #fff;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
   font-size: 16px;
   font-weight: 500;
 }
@@ -228,7 +228,7 @@ onMounted(() => {
 .app-card {
   border-radius: 16px;
   text-align: center;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
   overflow: hidden;
 }
 

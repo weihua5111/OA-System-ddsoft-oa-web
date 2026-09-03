@@ -915,10 +915,8 @@ function handleAvatarError(e: Event) {
               <div class="session-avatar">
                 <NBadge :value="getUnreadCount(session)" :max="99" :show="getUnreadCount(session) > 0">
                   <div class="avatar-wrap">
-                    <img
-                      :src="getAvatarUrl(session) || getSessionDefaultAvatar(session)"
-                      class="avatar-img"
-                    />
+                    <img :src="getAvatarUrl(session) || getSessionDefaultAvatar(session)"
+                      class="avatar-img" alt="" />
                   </div>
                   <span
                     v-if="session.type === 'friend'"
@@ -996,12 +994,10 @@ function handleAvatarError(e: Event) {
               <div class="session-avatar">
                 <NBadge :value="0" :max="99" :show="false">
                   <div class="avatar-wrap">
-                    <img
-                      v-if="group.avatar"
+                    <img v-if="group.avatar"
                       :src="group.avatar.startsWith('/') ? `/api${group.avatar}` : group.avatar"
                       class="avatar-img"
-                      @error="($event.target as HTMLImageElement).style.display = 'none'"
-                    />
+                      @error="($event.target as HTMLImageElement).style.display = 'none'" alt="" />
                     <span v-else class="avatar-initial">{{ getGroupName(group).charAt(0).toUpperCase() }}</span>
                   </div>
                 </NBadge>

@@ -376,7 +376,7 @@ onMounted(() => {
   justify-content: center;
   cursor: pointer;
   border-radius: 8px;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
   position: relative;
   min-height: 36px;
 }
@@ -477,7 +477,7 @@ onMounted(() => {
   border-radius: 6px;
   border-left: 3px solid;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .schedule-item:hover {

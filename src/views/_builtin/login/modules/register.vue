@@ -141,7 +141,7 @@ handleFetchCaptchaCode();
           <NInput v-model:value="model.code" :placeholder="$t('page.login.common.codePlaceholder')" />
           <NSpin :show="codeLoading" :size="28" class="h-52px">
             <NButton :focusable="false" class="login-code h-52px w-136px" @click="handleFetchCaptchaCode">
-              <img v-if="codeUrl" :src="codeUrl" />
+              <img v-if="codeUrl" :src="codeUrl" alt="" />
               <NEmpty v-else :show-icon="false" description="暂无验证码" />
             </NButton>
           </NSpin>

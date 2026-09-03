@@ -3,7 +3,7 @@
     <n-card hoverable class="card-inner">
       <!-- 封面图 -->
       <div class="cover-wrapper">
-        <img v-if="coverImage" :src="coverImage" class="cover-image" />
+        <img v-if="coverImage" :src="coverImage" class="cover-image" alt="" />
         <div v-else class="cover-placeholder">
           <n-icon size="48"><template-icon /></n-icon>
         </div>

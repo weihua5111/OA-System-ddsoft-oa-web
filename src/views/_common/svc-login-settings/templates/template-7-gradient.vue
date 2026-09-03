@@ -31,9 +31,9 @@ const rootStyle = computed(() => ({
       <div class="hero-content">
         <div class="hero-logo">
           <a v-if="config.logoUrl && config.logoLink" :href="config.logoLink" target="_blank" rel="noopener noreferrer">
-            <img :src="config.logoUrl" class="logo-img" />
+            <img :src="config.logoUrl" class="logo-img" alt="" />
           </a>
-          <img v-else-if="config.logoUrl" :src="config.logoUrl" class="logo-img" />
+          <img v-else-if="config.logoUrl" :src="config.logoUrl" class="logo-img" alt="" />
           <span v-else class="logo-placeholder">S</span>
           <a v-if="config.systemNameLink" :href="config.systemNameLink" target="_blank" rel="noopener noreferrer" class="hero-title">{{ config.systemName }}</a>
           <span v-else class="hero-title">{{ config.systemName }}</span>
@@ -247,7 +247,7 @@ const rootStyle = computed(() => ({
   background: rgb(var(--container-bg-color));
   outline: none;
   box-sizing: border-box;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 .input:focus {
   border-color: var(--primary);
@@ -288,7 +288,7 @@ const rootStyle = computed(() => ({
   font-size: 16px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
   box-shadow: 0 4px 16px color-mix(in srgb, var(--primary) 30%, transparent);
   letter-spacing: 2px;
 }
@@ -345,7 +345,7 @@ const rootStyle = computed(() => ({
   text-decoration: none;
   font-size: 14px;
   font-weight: 600;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 .third-icon:hover {
   color: var(--primary);
@@ -370,7 +370,7 @@ const rootStyle = computed(() => ({
 <script lang="ts">
 export function renderStaticHtml(config: LoginTemplateConfig): string {
   const logoHtml = config.logoUrl
-    ? `<img src="${config.logoUrl}" class="logo-img" />`
+    ? `<img src="${config.logoUrl}" class="logo-img" alt="" />`
     : `<span class="logo-placeholder">S</span>`;
 
   const socialHtml = (config.wechatEnabled || config.qqEnabled || config.weiboEnabled)
@@ -420,7 +420,7 @@ export function renderStaticHtml(config: LoginTemplateConfig): string {
 .form-body{display:flex;flex-direction:column;gap:18px;}
 .input-group{display:flex;flex-direction:column;gap:8px;}
 .input-label{font-size:13px;font-weight:500;color:#374151;}
-.input{width:100%;height:46px;padding:0 16px;border:1px solid #d1d5db;border-radius:10px;font-size:14px;background:rgb(var(--container-bg-color));outline:none;transition:all 0.2s;}
+.input{width:100%;height:46px;padding:0 16px;border:1px solid #d1d5db;border-radius:10px;font-size:14px;background:rgb(var(--container-bg-color));outline:none;transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;}
 .input:focus{border-color:var(--primary);box-shadow:0 0 0 3px ${rgba(0.15)};}
 .form-row{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin:-4px 0 4px;}
 .remember{display:flex;align-items:center;gap:8px;color:#6b7280;cursor:pointer;}
@@ -436,7 +436,7 @@ export function renderStaticHtml(config: LoginTemplateConfig): string {
 .divider::before{left:0;}
 .divider::after{right:0;}
 .third-icons{display:flex;justify-content:center;gap:16px;}
-.third-icon{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#6b7280;background:#f9fafb;border:1px solid #e5e7eb;text-decoration:none;font-size:14px;font-weight:600;transition:all 0.2s;}
+.third-icon{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#6b7280;background:#f9fafb;border:1px solid #e5e7eb;text-decoration:none;font-size:14px;font-weight:600;transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;}
 .third-icon:hover{color:var(--primary);border-color:var(--primary);transform:translateY(-2px);box-shadow:0 4px 12px ${rgba(0.2)};}
 .footer{text-align:center;font-size:12px;color:#9ca3af;margin-top:20px;}
 .footer-link{color:var(--primary);text-decoration:none;margin-left:4px;}

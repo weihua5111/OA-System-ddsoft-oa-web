@@ -26,9 +26,9 @@ const rootStyle = computed(() => ({
       <div class="brand-section">
         <div class="logo-wrapper">
           <a v-if="config.logoUrl && config.logoLink" :href="config.logoLink" target="_blank" rel="noopener noreferrer">
-            <img :src="config.logoUrl" class="logo" />
+            <img :src="config.logoUrl" class="logo" alt="" />
           </a>
-          <img v-else-if="config.logoUrl" :src="config.logoUrl" class="logo" />
+          <img v-else-if="config.logoUrl" :src="config.logoUrl" class="logo" alt="" />
           <span v-else class="logo-mark">S</span>
         </div>
         <a v-if="config.systemNameLink" :href="config.systemNameLink" target="_blank" rel="noopener noreferrer" class="brand-name">{{ config.systemName }}</a>
@@ -246,7 +246,7 @@ const rootStyle = computed(() => ({
   text-decoration: none;
   font-size: 13px;
   font-weight: 500;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 .social-btn:hover {
   background: var(--primary, #1a1a1a);
@@ -271,7 +271,7 @@ export function renderStaticHtml(config: LoginTemplateConfig): string {
   const primary = config.primaryColor || '#1a1a1a';
 
   const logoHtml = config.logoUrl
-    ? `<img src="${config.logoUrl}" class="logo" />`
+    ? `<img src="${config.logoUrl}" class="logo" alt="" />`
     : `<span class="logo-mark">S</span>`;
 
   const socialHtml = (config.wechatEnabled || config.qqEnabled || config.weiboEnabled)
@@ -315,7 +315,7 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;bac
 .divider-line{flex:1;height:1px;background:var(--hover-bg-color);}
 .divider-text{font-size:12px;color:#aaa;}
 .social-row{display:flex;justify-content:center;gap:16px;}
-.social-btn{width:40px;height:40px;border-radius:50%;background:var(--hover-bg-color);display:flex;align-items:center;justify-content:center;color:#666;text-decoration:none;font-size:13px;font-weight:500;transition:all 0.2s;}
+.social-btn{width:40px;height:40px;border-radius:50%;background:var(--hover-bg-color);display:flex;align-items:center;justify-content:center;color:#666;text-decoration:none;font-size:13px;font-weight:500;transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;}
 .social-btn:hover{background:var(--primary);color:#fff;}
 .footer-section{text-align:center;font-size:12px;color:#aaa;}
 .footer-link{color:#888;text-decoration:none;margin-left:4px;}

@@ -10,11 +10,9 @@
       <div v-if="template" class="detail-container">
         <!-- 预览图 -->
         <div class="preview-section">
-          <img
-            v-if="coverImage"
+          <img v-if="coverImage"
             :src="coverImage"
-            class="preview-image"
-          />
+            class="preview-image" alt="" />
           <div v-else class="preview-placeholder">
             <n-icon size="80"><cube /></n-icon>
             <n-text>暂无预览图</n-text>

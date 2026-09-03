@@ -560,7 +560,7 @@ onMounted(async () => {
 .quick-action-card {
   border-radius: 8px;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
 }
 
 .quick-action-card:hover {
@@ -597,7 +597,7 @@ onMounted(async () => {
 
 .stat-card {
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
   border-radius: 8px;
 }
 
@@ -671,7 +671,7 @@ onMounted(async () => {
   background: var(--hover-bg-color);
   border-radius: 8px;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
 }
 
 .recent-item:hover {
@@ -757,7 +757,7 @@ onMounted(async () => {
   background: var(--hover-bg-color);
   border-radius: 6px;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
   font-size: 13px;
 }
 

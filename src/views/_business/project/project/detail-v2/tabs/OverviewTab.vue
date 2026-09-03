@@ -439,7 +439,7 @@ function getAvatarColor(index: number): string {
   gap: 12px;
   border-top: 3px solid #1890ff;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .stat-card:hover {
@@ -686,7 +686,7 @@ function getAvatarColor(index: number): string {
   padding: 12px 4px;
   border-radius: 8px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
   background: #f9fafb;
 }
 

@@ -597,7 +597,7 @@ watch(inputText, () => {
                         class="rich-app-item"
                         @click="() => {}"
                       >
-                        <img :src="`/api${app.webIcon}`" class="app-icon" @error="(e) => (e.target as HTMLImageElement).style.display = 'none'" />
+                        <img :src="`/api${app.webIcon}`" class="app-icon" @error="(e) = alt=""> (e.target as HTMLImageElement).style.display = 'none'" />
                         <span class="app-name">{{ app.appName }}</span>
                         <span v-if="app.appNoun" class="app-desc">{{ app.appNoun }}</span>
                       </div>

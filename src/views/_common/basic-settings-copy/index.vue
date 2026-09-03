@@ -204,7 +204,7 @@ function onMenuClick(item) {
   cursor: pointer;
   font-size: 14.5px;
   color: #1d1d1f;
-  transition: all 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
   /* SVG 用 stroke="currentColor"，这里把 color 继承到 .menu-icon → .menu-text → svg，
      主题色一改，图标和文字立即同步变色，无需给 svg 单独写样式。 */
 }

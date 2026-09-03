@@ -1714,7 +1714,7 @@ const scrollToTop = () => {
   color: rgba(255, 255, 255, 0.94);
   margin: 6px 8px 0 0;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
 }
 
 .search-bar .hot-search a:hover {
@@ -1763,7 +1763,7 @@ const scrollToTop = () => {
   font-size: 15px;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
   border-radius: 0;
 }
 
@@ -1792,7 +1792,7 @@ const scrollToTop = () => {
   opacity: 0;
   visibility: hidden;
   transform: translateY(10px);
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
   z-index: 100;
   border-radius: 0 0 0 0;
 }
@@ -1804,7 +1804,7 @@ const scrollToTop = () => {
   text-decoration: none;
   font-size: 14px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .nav-list > li .sub-nav li a:hover {
@@ -1868,7 +1868,7 @@ const scrollToTop = () => {
   color: #64748b;
   padding-bottom: 4px;
   border-bottom: 2px solid transparent;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
 }
 
 .panel-tabs span.active {
@@ -2032,7 +2032,7 @@ const scrollToTop = () => {
   padding: 14px 12px;
   border-radius: 18px;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
   border: 1px solid rgba(148, 163, 184, 0.14);
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(248, 251, 255, 0.92));
   box-shadow: 0 10px 24px rgba(15, 23, 42, 0.05);
@@ -2109,7 +2109,7 @@ const scrollToTop = () => {
   align-items: center;
   gap: 16px;
   box-shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
   border: 1px solid rgba(148, 163, 184, 0.16);
 }
 
@@ -2163,7 +2163,7 @@ const scrollToTop = () => {
   border: 1px solid rgba(226, 232, 240, 0.9);
   border-radius: 14px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
   background: linear-gradient(180deg, #ffffff, #fbfdff);
 }
 
@@ -2207,7 +2207,7 @@ const scrollToTop = () => {
   border-radius: 18px;
   padding: 18px;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
   position: relative;
   background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
 }
@@ -2493,7 +2493,7 @@ const scrollToTop = () => {
   text-align: center;
   border: 1px solid rgba(148, 163, 184, 0.16);
   cursor: pointer;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
 }
 
 .supplier-card:hover {
@@ -2701,7 +2701,7 @@ const scrollToTop = () => {
   padding: 22px 0;
   border-bottom: 1px solid #f1f5f9;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .project-item:last-child { border-bottom: none; }
@@ -2930,7 +2930,7 @@ const scrollToTop = () => {
   font-size: 14px;
   color: #475569;
   margin-bottom: 4px;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .category-list li:hover {
@@ -2984,7 +2984,7 @@ const scrollToTop = () => {
   border: 1px solid rgba(148, 163, 184, 0.16);
   overflow: hidden;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
   box-shadow: 0 16px 32px rgba(15, 23, 42, 0.06);
 }
 
@@ -3095,7 +3095,7 @@ const scrollToTop = () => {
   box-shadow: 0 16px 32px rgba(15, 23, 42, 0.08);
   border: 1px solid rgba(148, 163, 184, 0.16);
   cursor: pointer;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
 }
 
 .guide-card :deep(.n-button) {

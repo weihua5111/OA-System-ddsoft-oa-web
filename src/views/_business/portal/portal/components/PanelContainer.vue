@@ -130,7 +130,7 @@ function handleClose() {
 .panel-card {
   /* 圆角跟随主题设置，避免各页硬编码 8px/12px */
   border-radius: var(--app-radius, var(--n-border-radius, 8px));
-  transition: all 0.3s ease;
+  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
 }
 
 .panel-card:hover {

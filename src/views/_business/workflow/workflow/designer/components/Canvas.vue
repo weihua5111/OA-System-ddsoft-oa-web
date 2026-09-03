@@ -583,7 +583,7 @@ defineExpose({
   border: 2px solid #1890ff;
   background: rgba(24, 144, 255, 0.1);
   pointer-events: none;
-  transition: all 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 
 /* 画布边界提示层 */

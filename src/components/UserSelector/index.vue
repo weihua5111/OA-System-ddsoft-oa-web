@@ -639,7 +639,7 @@ defineExpose({
   font-size: 14px;
   padding: 4px;
   border-radius: 50%;
-  transition: all 0.15s;
+  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
 }
 
 .remove-btn:hover {
@@ -660,7 +660,7 @@ defineExpose({
   border-radius: 6px;
   font-size: 14px;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
 }
 
 .cancel-btn {

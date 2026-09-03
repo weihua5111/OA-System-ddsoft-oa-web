@@ -267,7 +267,7 @@ function getNameStyle(item: KanbanDataItem): Record<string, string> {
 
 .stat-card {
   border-radius: 12px;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
 }
 
 .stat-card:hover {

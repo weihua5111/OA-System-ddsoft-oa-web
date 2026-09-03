@@ -448,7 +448,7 @@ onMounted(() => {
   padding: 12px;
   border-radius: 12px;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
 }
 
 .quick-entry-item:hover {
@@ -566,7 +566,7 @@ onMounted(() => {
   border-radius: 12px;
   padding: 16px;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
   height: 100%;
   display: flex;
   flex-direction: column;
