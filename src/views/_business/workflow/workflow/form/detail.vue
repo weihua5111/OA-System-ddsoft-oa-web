@@ -3391,13 +3391,11 @@ function onFoldedButtonSelect(key: string) {
             <NPopover trigger="hover" placement="bottom">
               <template #trigger>
                 <span style="cursor: pointer; color: #0376f6">
-                  <img
-                    v-if="(profile as any).userPhoto || profile.starterAvatar"
+                  <img v-if="(profile as any).userPhoto || profile.starterAvatar"
                     :src="avatarSrc((profile as any).userPhoto || profile.starterAvatar)"
                     class="wf-avatar-xs"
-                    @error="onAvatarError"
-                  />
-                  <img v-else src="/image/touxiang.svg" class="wf-avatar-xs" @error="onAvatarError" />
+                    @error="onAvatarError" alt="" />
+                  <img v-else :src="FALLBACK_AVATAR" class="wf-avatar-xs" @error="onAvatarError" alt="" />
                   {{ (profile as any).userName || profile.starterName || (profile as any).starter || '-' }}
                 </span>
               </template>
@@ -4327,7 +4325,7 @@ function onFoldedButtonSelect(key: string) {
       :show-icon="false"
       :title="''"
     >
-      <img v-if="imagePreview.src" :src="imagePreview.src" style="max-width: 100%; max-height: 80vh" />
+      <img v-if="imagePreview.src" :src="imagePreview.src" style="max-width: 100%; max-height: 80vh" alt="" />
     </NModal>
 
     <!--
