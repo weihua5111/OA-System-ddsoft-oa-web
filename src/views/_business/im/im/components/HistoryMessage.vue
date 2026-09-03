@@ -302,6 +302,12 @@ function getDefaultAvatarBySexForMessage(source: any): string {
   return getDefaultAvatarBySex({ sex: resolveMessageSex(source) });
 }
 
+/** 头像加载失败兜底：替换为默认头像 */
+function onImgError(e: Event, msg: any) {
+  const target = e.target as HTMLImageElement;
+  if (target) target.src = getDefaultAvatarBySexForMessage(msg);
+}
+
 /** 合并转发相关常量 */
 const MERGE_FORWARD_PREFIX = '[MERGE_FORWARD]';
 
@@ -814,10 +820,9 @@ watch(activeTab, () => {
               >
                 <!-- 头像 -->
                 <div class="message-avatar">
-                  <img
-                    :src="getAvatarUrl(msg) || getDefaultAvatarBySexForMessage(msg)"
+                  <img :src="getAvatarUrl(msg) || getDefaultAvatarBySexForMessage(msg)"
                     class="avatar-img"
-                    @error="(e: Event) => (e.target as HTMLImageElement).src = getDefaultAvatarBySexForMessage(msg)"
+                    @error="onImgError($event, msg)"
                   />
                 </div>
 
@@ -1193,7 +1198,7 @@ watch(activeTab, () => {
   border-radius: 8px;
   padding: 10px 12px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .merge-forward-card:hover {
