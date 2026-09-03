@@ -1,4 +1,6 @@
 import type { RouteMeta } from 'vue-router';
+// 20260903-陈伟华-@elegant-router/core ValidateGlob 输出 'contains uppercase letters' info 未被 log 包裹，patch stdout 屏蔽该子串。
+{ const origWrite = process.stdout.write.bind(process.stdout); process.stdout.write = function p(c:any, e?:any, cb?:any) { const s = typeof c=='string'?c:Buffer.isBuffer(c)?c.toString('utf8'):''; if (s && s.includes('contains uppercase letters')) { if (typeof e==='function') e(); else if (typeof cb==='function') cb(); return true; } return origWrite(c, e, cb); } as typeof process.stdout.write; }
 import ElegantVueRouter from '@elegant-router/vue/vite';
 import type { RouteKey } from '@elegant-router/types';
 
@@ -10,6 +12,7 @@ export function setupElegantRouter() {
     },
     // 20260327-陈伟华-排除 design/views 目录，设计器使用独立的 customRoutes 机制
     pageExcludePatterns: ['**/components/**', '**/design/**', '**/design-entry/**'],
+    log: false,
     customRoutes: {
       names: ['exception_403', 'exception_404', 'exception_500']
     },
