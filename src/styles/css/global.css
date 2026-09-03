@@ -495,11 +495,12 @@ html.has-custom-bg .n-tabs:not(.standalone-visual *) {
 /* ---------------------------------------------------------------------------
    20260903-系统菜单（侧栏 / 顶栏）的通用设置统一下发
 
-  背景：通用设置（菜单文字色 / 选中色 / 高度 / 字号 / 背景）此前通过
-        NConfigProvider 的 Menu 主题覆盖下发，会污染页面内所有 NMenu
-        （典型：/filemanager/filemanager 的内嵌左侧菜单），不符合"通用设置
-        只作用于系统菜单"的边界要求；同时该覆盖对水平/混合/混合顶优先
-        这几种布局的菜单不彻底生效。
+  背景：通用设置（菜单文字色 / 选中色 / 高度 / 字号 / 图标大小 / 背景）此前通过
+        NConfigProvider 的 Menu 主题覆盖下发。这条链路有两个问题：
+        1. 作用域是全局的，会污染页面内所有 NMenu（典型：/filemanager/filemanager
+           的内嵌左侧菜单），不符合"通用设置只作用于系统菜单"的边界要求；
+        2. 水平菜单走的是另一套 --n-*-horizontal 变量，而该覆盖并没配这套值，
+           所以对顶栏菜单不彻底生效。
 
   方案：themeStore.systemMenuVars 把通用设置整理成 --sys-menu-* 系列 CSS 变量
         下发到 #__GLOBAL_SIDER_MENU__ / #__GLOBAL_HEADER_MENU__ 两个系统菜单容器，
@@ -507,82 +508,123 @@ html.has-custom-bg .n-tabs:not(.standalone-visual *) {
         由于选择器限定在固定容器 ID，业务页面的 NMenu 不在作用域内，
         自动不受影响；同时六种布局下只要 NMenu 在上述容器内就一定生效。
 
+  关键点：Naive 把菜单的 --n-* 变量以内联 style 写在 .n-menu 根元素上，
+          内联普通声明优先于任何非 important 的选择器规则，所以下面所有
+          变量覆盖都必须带 !important 才压得住。
+          另：深底浅字（inverted）模式用的是同一批变量名、只是取值不同，
+          因此覆盖基础变量即可同时覆盖普通态与 inverted 态，无需另写一套。
+
   守卫类：仅在用户显式设置了对应选项时挂在容器上，规则才生效，
           避免未设置时覆盖 Naive 默认观感。
-        - .sys-menu-has-text       设置了菜单文字颜色
-        - .sys-menu-has-active-text 设置了菜单选中文字颜色（或文字颜色兜底）
-        - .sys-menu-has-active-bg  设置了菜单选中背景颜色
-        - .sys-menu-has-bg         设置了菜单背景（非 none）
+        - .sys-menu-has-text         设置了菜单文字颜色
+        - .sys-menu-has-active-text  设置了菜单选中文字颜色（或文字颜色兜底）
+        - .sys-menu-has-active-bg    设置了菜单选中背景颜色
 --------------------------------------------------------------------------- */
 
-/* === 高度 / 字号：始终下发，CSS 变量自带默认值 === */
+/* === 菜单项高度 / 区域字号：始终下发，变量自带默认值 === */
 #__GLOBAL_SIDER_MENU__ .n-menu,
 #__GLOBAL_HEADER_MENU__ .n-menu {
-  --n-item-height: var(--sys-menu-item-height);
-  font-size: var(--sys-menu-font-size);
-}
-
-/* 菜单图标 SVG 跟随 --sys-menu-icon-size */
-#__GLOBAL_SIDER_MENU__ .n-menu .n-menu-item-icon,
-#__GLOBAL_HEADER_MENU__ .n-menu .n-menu-item-icon {
-  font-size: var(--sys-menu-icon-size);
-}
-
-/* === 守卫类开启时才覆盖 Naive 默认色 === */
-
-/* 默认态文字/图标色（菜单文字颜色） */
-#__GLOBAL_SIDER_MENU__ .sys-menu-has-text .n-menu,
-#__GLOBAL_HEADER_MENU__ .sys-menu-has-text .n-menu {
-  --n-item-text-color: var(--sys-menu-text-color);
-  --n-item-text-color-hover: var(--sys-menu-text-color);
-  --n-item-text-color-inverted: var(--sys-menu-text-color);
-  --n-item-text-color-hover-inverted: var(--sys-menu-text-color);
-  --n-item-icon-color: var(--sys-menu-text-color);
-  --n-item-icon-color-hover: var(--sys-menu-text-color);
-  --n-item-icon-color-collapsed: var(--sys-menu-text-color);
-  --n-item-icon-color-inverted: var(--sys-menu-text-color);
-  --n-item-icon-color-hover-inverted: var(--sys-menu-text-color);
-  --n-item-icon-color-collapsed-inverted: var(--sys-menu-text-color);
-  --n-arrow-color: var(--sys-menu-text-color);
-  --n-arrow-color-inverted: var(--sys-menu-text-color);
-}
-
-/* 选中态文字/图标色（菜单选中文字颜色，菜单文字颜色兜底） */
-#__GLOBAL_SIDER_MENU__ .sys-menu-has-active-text .n-menu,
-#__GLOBAL_HEADER_MENU__ .sys-menu-has-active-text .n-menu {
-  --n-item-text-color-active: var(--sys-menu-active-text);
-  --n-item-text-color-active-hover: var(--sys-menu-active-text);
-  --n-item-text-color-child-active: var(--sys-menu-active-text);
-  --n-item-text-color-child-active-hover: var(--sys-menu-active-text);
-  --n-item-text-color-active-inverted: var(--sys-menu-active-text);
-  --n-item-text-color-active-hover-inverted: var(--sys-menu-active-text);
-  --n-item-text-color-child-active-inverted: var(--sys-menu-active-text);
-  --n-item-text-color-child-active-hover-inverted: var(--sys-menu-active-text);
-  --n-item-icon-color-active: var(--sys-menu-active-text);
-  --n-item-icon-color-active-hover: var(--sys-menu-active-text);
-  --n-item-icon-color-child-active: var(--sys-menu-active-text);
-  --n-item-icon-color-child-active-hover: var(--sys-menu-active-text);
-  --n-item-icon-color-active-inverted: var(--sys-menu-active-text);
-  --n-item-icon-color-active-hover-inverted: var(--sys-menu-active-text);
-  --n-item-icon-color-child-active-inverted: var(--sys-menu-active-text);
-  --n-item-icon-color-child-active-hover-inverted: var(--sys-menu-active-text);
-  --n-arrow-color-active: var(--sys-menu-active-text);
-  --n-arrow-color-active-hover: var(--sys-menu-active-text);
-  --n-arrow-color-active-inverted: var(--sys-menu-active-text);
-  --n-arrow-color-active-hover-inverted: var(--sys-menu-active-text);
+  --n-item-height: var(--sys-menu-item-height) !important;
+  --n-font-size: var(--sys-menu-font-size) !important;
 }
 
 /*
- * 选中态背景色：Naive 把 --n-item-color-active 直接以内联 style 写在 .n-menu 根，
- * 普通选择器特异性无法胜过内联普通声明，必须用 !important 才能覆盖。
- * 这点与既有 vertical-menu 的做法完全一致，本段统一把规则收敛到全局。
+ * === 菜单图标大小 ===
+ * 图标 svg 的 width/height 是 1em，实际尺寸取决于 svg 自身的 font-size；
+ * 而该 font-size 由 SvgIconVNode 以内联 style 写死（静态路由菜单固定 20），
+ * 水平/混合布局用的正是静态菜单，因此这里统一强制跟随设置值。
  */
+#__GLOBAL_SIDER_MENU__ .n-menu .n-menu-item-content__icon svg,
+#__GLOBAL_HEADER_MENU__ .n-menu .n-menu-item-content__icon svg {
+  font-size: var(--sys-menu-icon-size) !important;
+}
+
+/*
+ * 菜单里的 iconify 图标（.iconify-wrap）默认带着上传时烘焙进 SVG 的 #color（缺省 #333333），
+ * 不会随"菜单文字颜色"变化。这里强制其 color 继承菜单项的文字色（currentColor），
+ * 图标内部的 fill 已由 SmartIcon 全局样式统一为 currentColor。
+ * 仅命中系统菜单内的 iconify 图标，页面里 SmartIcon 的其它用途不受影响。
+ */
+#__GLOBAL_SIDER_MENU__ .n-menu .iconify-wrap,
+#__GLOBAL_HEADER_MENU__ .n-menu .iconify-wrap {
+  color: inherit !important;
+}
+
+/* === 默认态文字 / 图标 / 箭头色（菜单文字颜色） === */
+#__GLOBAL_SIDER_MENU__ .sys-menu-has-text .n-menu,
+#__GLOBAL_HEADER_MENU__ .sys-menu-has-text .n-menu {
+  --n-item-text-color: var(--sys-menu-text-color) !important;
+  --n-item-text-color-hover: var(--sys-menu-text-color) !important;
+  --n-item-text-color-horizontal: var(--sys-menu-text-color) !important;
+  --n-item-text-color-hover-horizontal: var(--sys-menu-text-color) !important;
+  --n-item-icon-color: var(--sys-menu-text-color) !important;
+  --n-item-icon-color-hover: var(--sys-menu-text-color) !important;
+  --n-item-icon-color-collapsed: var(--sys-menu-text-color) !important;
+  --n-item-icon-color-horizontal: var(--sys-menu-text-color) !important;
+  --n-item-icon-color-hover-horizontal: var(--sys-menu-text-color) !important;
+  --n-arrow-color: var(--sys-menu-text-color) !important;
+  --n-arrow-color-hover: var(--sys-menu-text-color) !important;
+}
+
+/*
+ * === 选中态文字 / 图标 / 箭头色（菜单选中文字颜色，菜单文字颜色兜底） ===
+ * 悬停态一并跟随选中色，鼠标划过即可预览选中效果（沿用侧栏既有表现）。
+ * 本块位于 has-text 之后，同名变量以本块为准。
+ */
+#__GLOBAL_SIDER_MENU__ .sys-menu-has-active-text .n-menu,
+#__GLOBAL_HEADER_MENU__ .sys-menu-has-active-text .n-menu {
+  --n-item-text-color-active: var(--sys-menu-active-text) !important;
+  --n-item-text-color-active-hover: var(--sys-menu-active-text) !important;
+  --n-item-text-color-child-active: var(--sys-menu-active-text) !important;
+  --n-item-text-color-child-active-hover: var(--sys-menu-active-text) !important;
+  --n-item-text-color-active-horizontal: var(--sys-menu-active-text) !important;
+  --n-item-text-color-active-hover-horizontal: var(--sys-menu-active-text) !important;
+  --n-item-text-color-child-active-horizontal: var(--sys-menu-active-text) !important;
+  --n-item-text-color-child-active-hover-horizontal: var(--sys-menu-active-text) !important;
+  --n-item-icon-color-active: var(--sys-menu-active-text) !important;
+  --n-item-icon-color-active-hover: var(--sys-menu-active-text) !important;
+  --n-item-icon-color-child-active: var(--sys-menu-active-text) !important;
+  --n-item-icon-color-child-active-hover: var(--sys-menu-active-text) !important;
+  --n-item-icon-color-active-horizontal: var(--sys-menu-active-text) !important;
+  --n-item-icon-color-active-hover-horizontal: var(--sys-menu-active-text) !important;
+  --n-item-icon-color-child-active-horizontal: var(--sys-menu-active-text) !important;
+  --n-item-icon-color-child-active-hover-horizontal: var(--sys-menu-active-text) !important;
+  --n-arrow-color-active: var(--sys-menu-active-text) !important;
+  --n-arrow-color-active-hover: var(--sys-menu-active-text) !important;
+  --n-item-text-color-hover: var(--sys-menu-active-text) !important;
+  --n-item-text-color-hover-horizontal: var(--sys-menu-active-text) !important;
+  --n-item-icon-color-hover: var(--sys-menu-active-text) !important;
+  --n-item-icon-color-hover-horizontal: var(--sys-menu-active-text) !important;
+  --n-arrow-color-hover: var(--sys-menu-active-text) !important;
+}
+
+/* === 选中态背景色（悬停未选中态一并跟随，便于预览选中效果） === */
 #__GLOBAL_SIDER_MENU__ .sys-menu-has-active-bg .n-menu,
 #__GLOBAL_HEADER_MENU__ .sys-menu-has-active-bg .n-menu {
   --n-item-color-active: var(--sys-menu-active-bg) !important;
   --n-item-color-active-hover: var(--sys-menu-active-bg) !important;
   --n-item-color-active-collapsed: var(--sys-menu-active-bg) !important;
-  --n-item-color-active-inverted: var(--sys-menu-active-bg) !important;
-  --n-item-color-active-hover-inverted: var(--sys-menu-active-bg) !important;
-  --n-item-color-active-collapsed-inverted: var(--sys-menu-active-bg) !important;
+  --n-item-color-hover: var(--sys-menu-active-bg) !important;
+}
+
+/*
+ * === 混合布局的一级菜单（.sys-mix-menu-item）===
+ * 它是自定义节点而不是 NMenu，Naive 的 --n-* 变量管不到，这里单独按同一套
+ * --sys-menu-* 变量着色，保证垂直混合 / 顶栏侧边优先 / 左侧混合顶部优先
+ * 这几种布局下"菜单文字颜色 / 选中文字颜色 / 选中背景颜色"同样生效。
+ * 菜单项高度 / 字号 / 图标大小属于 NMenu 的度量项，该组件有自己的紧凑布局，不适用。
+ */
+#__GLOBAL_SIDER_MENU__ .sys-menu-has-text .sys-mix-menu-item,
+#__GLOBAL_HEADER_MENU__ .sys-menu-has-text .sys-mix-menu-item {
+  color: var(--sys-menu-text-color) !important;
+}
+
+#__GLOBAL_SIDER_MENU__ .sys-menu-has-active-text .sys-mix-menu-item.selected-mix-menu,
+#__GLOBAL_HEADER_MENU__ .sys-menu-has-active-text .sys-mix-menu-item.selected-mix-menu {
+  color: var(--sys-menu-active-text) !important;
+}
+
+#__GLOBAL_SIDER_MENU__ .sys-menu-has-active-bg .sys-mix-menu-item.selected-mix-menu,
+#__GLOBAL_HEADER_MENU__ .sys-menu-has-active-bg .sys-mix-menu-item.selected-mix-menu {
+  background-color: var(--sys-menu-active-bg) !important;
 }

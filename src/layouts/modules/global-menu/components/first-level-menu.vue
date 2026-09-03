@@ -60,8 +60,14 @@ function toggleSiderCollapse() {
 <template>
   <!-- define component: MixMenuItem -->
   <DefineMixMenuItem v-slot="{ label, icon, active, isMini }">
+    <!--
+      20260903-陈伟华-sys-mix-menu-item：混合布局的一级菜单是自定义节点（不是 NMenu），
+      Naive 的 --n-* 变量对它无效，因此给它一个稳定的类名，交由 global.css 的
+      "系统菜单通用设置统一下发"段落读取 --sys-menu-* 变量来跟随菜单文字颜色 /
+      选中文字颜色 / 选中背景颜色。图标是 currentColor，随文字色一起变。
+    -->
     <div
-      class="mx-4px mb-6px flex-col-center cursor-pointer rounded-8px bg-transparent px-4px py-8px transition-300 hover:bg-[rgb(0,0,0,0.08)]"
+      class="sys-mix-menu-item mx-4px mb-6px flex-col-center cursor-pointer rounded-8px bg-transparent px-4px py-8px transition-300 hover:bg-[rgb(0,0,0,0.08)]"
       :class="{
         'text-primary selected-mix-menu': active,
         'text-white:65 hover:text-white': inverted,

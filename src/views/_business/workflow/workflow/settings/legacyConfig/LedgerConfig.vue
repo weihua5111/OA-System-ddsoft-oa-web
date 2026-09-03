@@ -170,7 +170,7 @@
         <n-icon 
           :component="CloseCircle"
           style="font-size: 20px; margin-left: 8px; cursor: pointer; color: #ff4d4f;"
-          v-if="columns.length  aria-hidden="true"> 1"
+          v-if="columns.length > 1" aria-hidden="true"
           @click="removeColumn(index)"
         />
       </div>

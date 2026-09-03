@@ -179,7 +179,7 @@
           <n-icon :component="AddOutline" style="margin-left: 5px; cursor: pointer;" @click="copy(index)" aria-hidden="true" />
           <n-icon
             :component="RemoveOutline"
-            v-if="lightWarningList.length  aria-hidden="true"> 1"
+            v-if="lightWarningList.length > 1" aria-hidden="true"
             style="margin-left: 5px; color: red; cursor: pointer;"
             @click="deleteLight(index)"
           />

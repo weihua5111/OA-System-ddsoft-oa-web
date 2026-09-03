@@ -2182,7 +2182,7 @@ defineExpose({
                   @click="() = aria-hidden="true"> copyConditionUser('sponsorList', index)"
                 />
                 <Icon
-                  v-if="item.conditionUserList && item.conditionUserList.length  aria-hidden="true"> 1"
+                  v-if="item.conditionUserList && item.conditionUserList.length > 1" aria-hidden="true"
                   icon="ant-design:minus-circle-outlined"
                   class="clickable-icon"
                   style="margin-left: 4px; color: #d03050; font-size: 18px"
@@ -2309,7 +2309,7 @@ defineExpose({
               @click="addSponsor" aria-hidden="true"
             />
             <Icon
-              v-if="checkSponsor && sponsorList.length  aria-hidden="true"> 1"
+              v-if="checkSponsor && sponsorList.length > 1" aria-hidden="true"
               icon="ant-design:minus-circle-outlined"
               class="clickable-icon"
               style="margin-left: 4px; color: #d03050; font-size: 18px"
@@ -2702,7 +2702,7 @@ defineExpose({
                 @click="() = aria-hidden="true"> copyConditionUser('participantList', index)"
               />
               <Icon
-                v-if="item.conditionUserList && item.conditionUserList.length  aria-hidden="true"> 1"
+                v-if="item.conditionUserList && item.conditionUserList.length > 1" aria-hidden="true"
                 icon="ant-design:minus-circle-outlined"
                 class="clickable-icon"
                 style="margin-left: 4px; color: #d03050; font-size: 18px"
@@ -2819,7 +2819,7 @@ defineExpose({
             @click="addParticipant" aria-hidden="true"
           />
           <Icon
-            v-if="participantList.length  aria-hidden="true"> 1"
+            v-if="participantList.length > 1" aria-hidden="true"
             icon="ant-design:minus-circle-outlined"
             class="clickable-icon"
             style="margin-left: 4px; color: #d03050; font-size: 18px"
@@ -3211,7 +3211,7 @@ defineExpose({
                 @click="() = aria-hidden="true"> copyConditionUser('copyList', index)"
               />
               <Icon
-                v-if="item.conditionUserList && item.conditionUserList.length  aria-hidden="true"> 1"
+                v-if="item.conditionUserList && item.conditionUserList.length > 1" aria-hidden="true"
                 icon="ant-design:minus-circle-outlined"
                 class="clickable-icon"
                 style="margin-left: 4px; color: #d03050; font-size: 18px"
@@ -3329,7 +3329,7 @@ defineExpose({
             @click="addCopy" aria-hidden="true"
           />
           <Icon
-            v-if="copyList.length  aria-hidden="true"> 1"
+            v-if="copyList.length > 1" aria-hidden="true"
             icon="ant-design:minus-circle-outlined"
             class="clickable-icon"
             style="margin-left: 4px; color: #d03050; font-size: 18px"

@@ -126,7 +126,7 @@ watch(
       让通用设置在左侧混合顶部优先布局下也生效。
       背景样式由 global-header 上的容器 div 承载。
     -->
-    <div class="relative h-full" :class="containerClass" :style="themeStore.systemMenuVars">
+    <div class="relative h-full flex-1-hidden" :class="containerClass" :style="themeStore.systemMenuVars">
       <NMenu
         mode="horizontal"
         :value="activeFirstLevelMenuKey"

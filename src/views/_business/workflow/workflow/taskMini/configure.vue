@@ -462,7 +462,7 @@ function handleUserSelected(data: any[]) {
         <NSpace>
           <NIcon name="plus-circle" class="add-icon" @click="addMonitor" aria-hidden="true" />
           <NIcon
-            v-if="monitors.length  aria-hidden="true"> 1"
+            v-if="monitors.length > 1" aria-hidden="true"
             name="minus-circle"
             class="remove-icon"
             @click="deleteMonitor(index)"

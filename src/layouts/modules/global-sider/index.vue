@@ -30,7 +30,18 @@ const menuWrapperClass = computed(() => (showLogo.value ? 'flex-1-hidden' : 'h-f
       :style="{ height: themeStore.header.height + 'px', fontSize: themeStore.fontSize.sider + 'px' }"
       class="global-sider-logo"
     />
-    <div :id="GLOBAL_SIDER_MENU_ID" :class="menuWrapperClass"></div>
+    <!--
+      20260903-陈伟华-系统菜单容器（侧栏）
+      通用菜单设置在这里一次性下发：--sys-menu-* 变量 + sys-menu-has-* 守卫类。
+      六种布局的侧栏菜单都 Teleport 进这个容器，变量与守卫类随 CSS 继承自动生效，
+      不需要每个菜单组件各自挂一遍，也就不会出现某个布局漏挂导致设置不生效。
+      菜单背景挂在外层 DarkModeContainer 上（含 Logo 区），与此处职责分开。
+    -->
+    <div
+      :id="GLOBAL_SIDER_MENU_ID"
+      :class="[menuWrapperClass, themeStore.systemMenuClass]"
+      :style="themeStore.systemMenuVars"
+    ></div>
   </DarkModeContainer>
 </template>
 

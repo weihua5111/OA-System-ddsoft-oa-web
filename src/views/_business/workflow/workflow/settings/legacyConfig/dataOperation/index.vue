@@ -855,7 +855,7 @@ const deleteflowSet = (idx: number) => {
             :component="RemoveOutline"
             style="margin-left: 5px"
             :style="{ color: 'red' }"
-            v-if="items.conditionList.length  aria-hidden="true"> 1"
+            v-if="items.conditionList.length > 1" aria-hidden="true"
             @click="deleteStepRouter(idx, index)"
           />
         </template>
@@ -952,7 +952,7 @@ const deleteflowSet = (idx: number) => {
           :component="RemoveOutline"
           style="margin-left: 5px"
           :style="{ color: 'red' }"
-          v-if="flowSet.length  aria-hidden="true"> 1"
+          v-if="flowSet.length > 1" aria-hidden="true"
           @click="deleteflowSet(idx)"
         />
       </div>

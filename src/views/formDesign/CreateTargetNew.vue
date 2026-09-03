@@ -366,7 +366,7 @@
                 <add-circle-icon />
               </n-icon>
               <n-icon
-                v-if="compose.length  aria-hidden="true"> 1"
+                v-if="compose.length > 1" aria-hidden="true"
                 size="18"
                 color="#d03050"
                 style="cursor: pointer"
@@ -404,7 +404,7 @@
                 <add-circle-icon />
               </n-icon>
               <n-icon
-                v-if="relevance.length  aria-hidden="true"> 1"
+                v-if="relevance.length > 1" aria-hidden="true"
                 size="18"
                 color="#d03050"
                 style="cursor: pointer"

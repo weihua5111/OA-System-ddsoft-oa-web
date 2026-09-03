@@ -1493,7 +1493,7 @@ function clearIcon(field: string) {
                 icon="minus-circle"
                 theme="twoTone"
                 two-tone-color="red"
-                v-if="publicAtt?.otherStep?.length  aria-hidden="true"> 1"
+                v-if="publicAtt?.otherStep?.length > 1" aria-hidden="true"
                 @click="deletePublicAttOtherStep(index)"
               />
             </div>
@@ -1548,7 +1548,7 @@ function clearIcon(field: string) {
               <Icon icon="minus-circle"
                 theme="twoTone"
                 two-tone-color="red"
-                v-if="stepOpinionEfficiency.length  aria-hidden="true"> 1"
+                v-if="stepOpinionEfficiency.length > 1" aria-hidden="true"
                 @click="deleteStepOpinionEfficiency(index)"
               />
             </div>

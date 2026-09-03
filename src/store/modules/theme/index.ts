@@ -127,14 +127,6 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
     const vars: Record<string, string> = {};
     const { menuTextColor, activeTextColor, activeBgColor, menuItemHeight, menuIconSize, fontSize } = settings.value;
 
-    // 菜单背景样式：合并成 background 系列属性直接挂在容器 style 上
-    const bg = menuBackgroundStyle.value;
-    if (bg.background) vars['--sys-menu-bg-color'] = bg.background;
-    if (bg.backgroundImage && bg.backgroundImage !== 'none') vars['--sys-menu-bg-image'] = bg.backgroundImage;
-    if (bg.backgroundRepeat) vars['--sys-menu-bg-repeat'] = bg.backgroundRepeat;
-    if (bg.backgroundSize) vars['--sys-menu-bg-size'] = bg.backgroundSize;
-    if (bg.backgroundPosition) vars['--sys-menu-bg-position'] = bg.backgroundPosition;
-
     // 默认态文字色（菜单文字颜色）：仅在用户显式设置时下发，避免覆盖系统默认
     if (menuTextColor) vars['--sys-menu-text-color'] = menuTextColor;
 
@@ -145,7 +137,9 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
     // 选中态背景色：仅在用户显式设置时下发
     if (activeBgColor) vars['--sys-menu-active-bg'] = activeBgColor;
 
-    // 菜单项高度 / 区域字号 / 图标大小：始终下发默认值，保证设置变更能立即生效
+    // 菜单项高度 / 区域字号 / 图标大小：始终下发默认值，保证设置变更能立即生效。
+    // 注：菜单背景不走变量，直接由 menuBackgroundStyle 挂在菜单容器（global-sider /
+    // global-header 菜单位 / 混合布局抽屉）上，避免与容器背景职责重叠。
     vars['--sys-menu-item-height'] = `${menuItemHeight || 40}px`;
     vars['--sys-menu-font-size'] = `${fontSize?.sider || 14}px`;
     vars['--sys-menu-icon-size'] = `${menuIconSize || 18}px`;
@@ -154,15 +148,15 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
   });
 
   /**
-   * 守卫类集合：依据当前通用设置是否被显式赋值动态计算，
-   * 全局 CSS 通过判断守卫类是否挂在容器上决定是否应用对应的 --sys-* 变量。
-   * 这样未设置的项目不会意外覆盖 Naive 的默认观感。
+   * 20260903-陈伟华-守卫类：依据通用设置是否被显式赋值动态生成，
+   * 由 #__GLOBAL_SIDER_MENU__ / #__GLOBAL_HEADER_MENU__ 两个系统菜单容器挂载。
+   * 全局 CSS 只在守卫类存在时才应用对应的 --sys-menu-* 覆盖，
+   * 未设置的项目不会干扰 Naive 的默认观感。
    */
-  const systemMenuFlags = computed(() => ({
-    hasActiveBg: Boolean(settings.value.activeBgColor),
-    hasActiveText: Boolean(settings.value.activeTextColor || settings.value.menuTextColor),
-    hasTextColor: Boolean(settings.value.menuTextColor),
-    hasMenuBg: settings.value.menuBackground.type !== 'none'
+  const systemMenuClass = computed(() => ({
+    'sys-menu-has-text': Boolean(settings.value.menuTextColor),
+    'sys-menu-has-active-text': Boolean(settings.value.activeTextColor || settings.value.menuTextColor),
+    'sys-menu-has-active-bg': Boolean(settings.value.activeBgColor)
   }));
 
   /**
@@ -525,7 +519,7 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
     hasCustomBackground,
     // 20260903-陈伟华-通用菜单设置统一下发：CSS 变量 + 守卫类，仅作用于系统菜单
     systemMenuVars,
-    systemMenuFlags,
+    systemMenuClass,
     setGrayscale,
     setColourWeakness,
     resetStore,

@@ -203,7 +203,7 @@
       <n-icon
         :size="16"
         style="margin-left: 5px; cursor: pointer; color: #d03050;"
-        v-if="splicingSet.length  aria-hidden="true"> 1"
+        v-if="splicingSet.length > 1" aria-hidden="true"
         @click="deleteSplicing(index)"
       >
         <NIcon aria-hidden="true"><RemoveOutline /></NIcon>

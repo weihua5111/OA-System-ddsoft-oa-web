@@ -1571,7 +1571,7 @@ function getColumnsWithRender(items: any, idx: number) {
           </template>
         </template>
         <n-icon :component="AddOutline" style="cursor: pointer; font-size: 18px" @click="copyOperation(idx, index)" aria-hidden="true" />
-        <n-icon v-if="items.conditionList.length  aria-hidden="true"> 1" :component="RemoveOutline" style="cursor: pointer; font-size: 18px; color: red" @click="deleteStepRouter(idx, index)" />
+        <n-icon v-if="items.conditionList.length > 1" aria-hidden="true" :component="RemoveOutline" style="cursor: pointer; font-size: 18px; color: red" @click="deleteStepRouter(idx, index)" />
       </div>
 
       <!-- ========== 选择动作 ========== -->
@@ -1690,7 +1690,7 @@ function getColumnsWithRender(items: any, idx: number) {
         <n-icon
           :component="RemoveOutline"
           style="margin-left: 5px; cursor: pointer; font-size: 18px; color: red"
-          v-if="flowSet.length  aria-hidden="true"> 1"
+          v-if="flowSet.length > 1" aria-hidden="true"
           @click="deleteflowSet(idx)"
         />
       </div>

@@ -45,7 +45,7 @@
                   @click="addItem('carouselList', index)" aria-hidden="true"
                 />
                 <n-icon
-                  v-if="formData.carouselList.length  aria-hidden="true"> 1"
+                  v-if="formData.carouselList.length > 1" aria-hidden="true"
                   :component="MinusCircleFilled"
                   class="icon-btn"
                   style="cursor: pointer; color: red"
@@ -106,7 +106,7 @@
                   @click="addItem('notificationList', index)" aria-hidden="true"
                 />
                 <n-icon
-                  v-if="formData.notificationList.length  aria-hidden="true"> 1"
+                  v-if="formData.notificationList.length > 1" aria-hidden="true"
                   :component="MinusCircleFilled"
                   class="icon-btn"
                   style="cursor: pointer; color: red"
@@ -167,7 +167,7 @@
                   @click="addItem('informationList', index)" aria-hidden="true"
                 />
                 <n-icon
-                  v-if="formData.informationList.length  aria-hidden="true"> 1"
+                  v-if="formData.informationList.length > 1" aria-hidden="true"
                   :component="MinusCircleFilled"
                   class="icon-btn"
                   style="cursor: pointer; color: red"
@@ -238,7 +238,7 @@
                   @click="addItem('appCategoryList', index)" aria-hidden="true"
                 />
                 <n-icon
-                  v-if="formData.appCategoryList.length  aria-hidden="true"> 1"
+                  v-if="formData.appCategoryList.length > 1" aria-hidden="true"
                   :component="MinusCircleFilled"
                   class="icon-btn"
                   style="cursor: pointer; color: red"
@@ -301,7 +301,7 @@
                   @click="addItem('folderList', index)" aria-hidden="true"
                 />
                 <n-icon
-                  v-if="formData.folderList.length  aria-hidden="true"> 1"
+                  v-if="formData.folderList.length > 1" aria-hidden="true"
                   :component="MinusCircleFilled"
                   class="icon-btn"
                   style="cursor: pointer; color: red"
@@ -361,7 +361,7 @@
                   @click="addItem('contextMenuList', index)" aria-hidden="true"
                 />
                 <n-icon
-                  v-if="formData.contextMenuList.length  aria-hidden="true"> 1"
+                  v-if="formData.contextMenuList.length > 1" aria-hidden="true"
                   :component="MinusCircleFilled"
                   class="icon-btn"
                   style="cursor: pointer; color: red"

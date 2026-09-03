@@ -1223,7 +1223,7 @@ watch(() => props.appendFunConfig, (newVal) => {
             <!-- 复制/删除图标 - 【对齐旧tr】 -->
             <Icon icon="ant-design:plus-circle-outlined" theme="twoTone" style="cursor: pointer; font-size: 18px" @click="copyStepAppendFun('assignButton', index)" aria-hidden="true" />
             <Icon
-              v-if="assignButtonList.length  aria-hidden="true"> 1"
+              v-if="assignButtonList.length > 1" aria-hidden="true"
               icon="ant-design:minus-circle-outlined"
               theme="twoTone"
               style="cursor: pointer; font-size: 18px; color: #f56c6c"
@@ -1671,7 +1671,7 @@ watch(() => props.appendFunConfig, (newVal) => {
 
           <Icon icon="ant-design:plus-circle-outlined" theme="twoTone" style="margin-left: 5px; cursor: pointer; font-size: 18px" @click="copyStepAppendFun('stepRead', index)" aria-hidden="true" />
           <Icon
-            v-if="stepReadList.length  aria-hidden="true"> 1"
+            v-if="stepReadList.length > 1" aria-hidden="true"
             icon="ant-design:minus-circle-outlined"
             theme="twoTone"
             style="margin-left: 5px; cursor: pointer; font-size: 18px; color: #f56c6c"
@@ -1872,7 +1872,7 @@ watch(() => props.appendFunConfig, (newVal) => {
 
           <Icon icon="ant-design:plus-circle-outlined" theme="twoTone" style="margin-left: 5px; cursor: pointer; font-size: 18px" @click="copyStepAppendFun('stepArrive', index)" aria-hidden="true" />
           <Icon
-            v-if="stepArriveList.length  aria-hidden="true"> 1"
+            v-if="stepArriveList.length > 1" aria-hidden="true"
             icon="ant-design:minus-circle-outlined"
             theme="twoTone"
             style="margin-left: 5px; cursor: pointer; font-size: 18px; color: #f56c6c"
@@ -2073,7 +2073,7 @@ watch(() => props.appendFunConfig, (newVal) => {
 
               <Icon icon="ant-design:plus-circle-outlined" theme="twoTone" style="margin-left: 5px; cursor: pointer; font-size: 18px" @click="copyStepAppendFun('stepOut', index)" aria-hidden="true" />
               <Icon
-                v-if="stepOutList.length  aria-hidden="true"> 1"
+                v-if="stepOutList.length > 1" aria-hidden="true"
                 icon="ant-design:minus-circle-outlined"
                 theme="twoTone"
                 style="margin-left: 5px; cursor: pointer; font-size: 18px; color: #f56c6c"
@@ -2274,7 +2274,7 @@ watch(() => props.appendFunConfig, (newVal) => {
 
           <Icon icon="ant-design:plus-circle-outlined" theme="twoTone" style="margin-left: 5px; cursor: pointer; font-size: 18px" @click="copyStepAppendFun('stepTimeOut', index)" aria-hidden="true" />
           <Icon
-            v-if="stepTimeOutList.length  aria-hidden="true"> 1"
+            v-if="stepTimeOutList.length > 1" aria-hidden="true"
             icon="ant-design:minus-circle-outlined"
             theme="twoTone"
             style="margin-left: 5px; cursor: pointer; font-size: 18px; color: #f56c6c"
@@ -2475,7 +2475,7 @@ watch(() => props.appendFunConfig, (newVal) => {
 
           <Icon icon="ant-design:plus-circle-outlined" theme="twoTone" style="margin-left: 5px; cursor: pointer; font-size: 18px" @click="copyStepAppendFun('stepFirstSubmitOpinion', index)" aria-hidden="true" />
           <Icon
-            v-if="stepFirstSubmitOpinionList.length  aria-hidden="true"> 1"
+            v-if="stepFirstSubmitOpinionList.length > 1" aria-hidden="true"
             icon="ant-design:minus-circle-outlined"
             theme="twoTone"
             style="margin-left: 5px; cursor: pointer; font-size: 18px; color: #f56c6c"

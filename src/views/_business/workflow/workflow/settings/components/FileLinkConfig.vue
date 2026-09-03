@@ -139,7 +139,7 @@
             <Icon icon="ion:-add-circle" aria-hidden="true" />
           </n-icon>
           <n-icon
-            v-if="localFilters.length  aria-hidden="true"> 1"
+            v-if="localFilters.length > 1" aria-hidden="true"
             style="font-size: 18px; cursor: pointer; color: #d03050"
             @click="removeFilter(index)"
           >

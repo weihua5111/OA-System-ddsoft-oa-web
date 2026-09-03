@@ -362,7 +362,7 @@ function userSelectorFun(data: any[]) {
 
             <!-- 删除按钮 - 【对齐旧tr: a-icon type="minus-circle" v-if="operationSet.assignButton.length > 1" @click="deleteAssignButton"】 -->
             <n-icon
-              v-if="safeLocalConfig.assignButton.length  aria-hidden="true"> 1"
+              v-if="safeLocalConfig.assignButton.length > 1" aria-hidden="true"
               :component="RemoveOutline"
               style="margin-left: 5px; color: red; cursor: pointer"
               @click="deleteAssignButton(index)"

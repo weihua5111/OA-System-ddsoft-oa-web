@@ -41,7 +41,7 @@
       />
       <NIcon aria-hidden="true"><AddOutline /></NIcon>
       <NIcon
-        v-if="list.length  aria-hidden="true"> 1"
+        v-if="list.length > 1" aria-hidden="true"
         :size="18"
         style="margin-left: 5px; color: red; cursor: pointer"
         @click="deleteList(index)"

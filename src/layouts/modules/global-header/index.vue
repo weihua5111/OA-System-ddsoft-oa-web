@@ -1,5 +1,5 @@
 ﻿<script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useFullscreen } from '@vueuse/core';
 import { GLOBAL_HEADER_MENU_ID } from '@/constants/app';
 import { useAppStore } from '@/store/modules/app';
@@ -33,6 +33,13 @@ const themeStore = useThemeStore();
 const { isFullscreen, toggle } = useFullscreen();
 
 const tenantId = ref<CommonType.IdType>(authStore.userInfo?.user?.tenantId || '000000');
+
+/**
+ * 20260903-陈伟华-顶栏菜单容器样式：菜单背景与系统菜单通用变量合并下发。
+ * 两者职责不同（背景是容器外观，变量是菜单内部度量与配色），键名不冲突，
+ * 合并成一个对象只是为了少一次 :style 绑定。
+ */
+const menuStyle = computed(() => ({ ...themeStore.menuBackgroundStyle, ...themeStore.systemMenuVars }));
 </script>
 
 <template>
@@ -40,17 +47,18 @@ const tenantId = ref<CommonType.IdType>(authStore.userInfo?.user?.tenantId || '0
     <GlobalLogo v-if="showLogo" class="h-full" :style="{ width: themeStore.sider.width + 'px' }" />
     <MenuToggler v-if="showMenuToggler" :collapsed="appStore.siderCollapse" @click="appStore.toggleSiderCollapse" />
     <!--
-      20260903-陈伟华-顶栏菜单容器
-      菜单背景只下放到这一段 div 上，避免污染顶栏的 logo / 搜索 / 用户区等其他元素。
-      通用菜单变量（--sys-menu-*）与守卫类（sys-menu-has-*）由顶栏菜单组件
-      （horizontal / top-hybrid-* / vertical-hybrid-header-first）Teleport 进来后自行挂上，
-      此处只提供背景承载位，与 global-sider 的处理方式保持一致。
+      20260903-陈伟华-系统菜单容器（顶栏）
+      菜单背景只下放到这一段 div 上，避免污染顶栏的 logo / 搜索 / 用户区等其他元素；
+      同时在这里一次性下发 --sys-menu-* 变量与 sys-menu-has-* 守卫类，
+      顶栏菜单（horizontal / top-hybrid-* / vertical-hybrid-header-first）Teleport 进来后
+      靠 CSS 继承自动生效，与 global-sider 的处理方式保持一致。
     -->
     <div
       v-if="showMenu"
       :id="GLOBAL_HEADER_MENU_ID"
       class="h-full flex-y-center flex-1-hidden"
-      :style="themeStore.menuBackgroundStyle"
+      :class="themeStore.systemMenuClass"
+      :style="menuStyle"
     ></div>
     <div v-else class="h-full flex-y-center flex-1-hidden">
       <GlobalBreadcrumb v-if="!appStore.isMobile" class="ml-12px" />

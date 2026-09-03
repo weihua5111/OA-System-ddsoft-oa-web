@@ -288,7 +288,7 @@
           <n-icon
             :size="18"
             class="action-icon delete"
-            v-if="localSplicingSet.length  aria-hidden="true"> 1"
+            v-if="localSplicingSet.length > 1" aria-hidden="true"
             @click="deleteSplicing(index)"
             title="删除"
           >

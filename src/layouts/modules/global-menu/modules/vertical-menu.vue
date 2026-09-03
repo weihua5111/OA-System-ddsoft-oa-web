@@ -413,7 +413,7 @@ watch(
 </template>
 
 <style>
-/* === 新增：动态菜单加载/空状态样式 === */
+/* === 动态菜单加载 / 空状态样式 === */
 #__GLOBAL_SIDER_MENU__ .vertical-menu-loading,
 #__GLOBAL_SIDER_MENU__ .vertical-menu-empty {
   position: absolute;
@@ -428,24 +428,7 @@ watch(
   color: #888;
 }
 
-/* 20260902-陈伟华-SVG 图标颜色跟随菜单文字颜色
-   菜单里的 SVG 图标（iconify:// 在线图标走 SmartIcon 的 .iconify-wrap）默认带着上传时烘焙的
-   #color（缺省 #333333），不会随主题"菜单文字颜色"变化。这里强制其随菜单项文字色(currentColor)：
-   - 只作用于侧边栏菜单区域，不影响页面里 SmartIcon 的其它用途
-   - .iconify-wrap svg * { fill: currentColor !important } 已由 SmartIcon 全局样式保证，
-     这里把 wrap 的 color 改为继承菜单项文字颜色即可让图标与文字同色
-   - <img> 类非 SVG 图标不受影响（命中不到 svg/iconify-wrap），符合"非 SVG 不管"的要求 */
-#__GLOBAL_SIDER_MENU__ .n-menu .iconify-wrap {
-  color: inherit !important;
-}
-
-/* 20260902-选中文字/背景颜色强制生效：Naive 把选中态 --n-* 变量以内联样式写在 .n-menu 根上，
-   这里用带守卫类的 !important 规则覆盖回显设置的选中色（important 优先于内联普通声明）。
-   守卫类仅当对应颜色被显式设置时才挂在容器上，未设置时规则不生效，保持 Naive 默认选中样式。
-   注意：侧边菜单可能以 inverted 模式渲染（深底浅字），此时实际生效的是带 -inverted 后缀的变量，
-   因此普通与 inverted 两套变量都要一并覆盖，否则 inverted 模式下设置的选中色会被 Naive 默认值盖掉。
- *
- 20260903-合并-选中文字/背景颜色的 !important 规则已上移到
+/* 20260903-陈伟华-通用菜单设置的样式覆盖已统一收敛到
    src/styles/css/global.css 的"系统菜单通用设置统一下发"段落（选择器覆盖六种布局），
-   此处不再重复，避免特异性叠加导致未来调整困难。 */
+   此处只保留本组件自有的加载态 / 空状态样式，避免同名规则分散在多处难以维护。 */
 </style>

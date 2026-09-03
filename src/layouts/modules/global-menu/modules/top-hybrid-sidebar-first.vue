@@ -53,7 +53,7 @@ function handleSelectMenu(key: RouteKey) {
       顶栏侧边优先布局下二级菜单放在顶栏，通用设置需要在这里生效。
       背景样式由 global-header 上的容器 div 承载。
     -->
-    <div class="relative h-full" :class="containerClass" :style="themeStore.systemMenuVars">
+    <div class="relative h-full flex-1-hidden" :class="containerClass" :style="themeStore.systemMenuVars">
       <NMenu
         mode="horizontal"
         :value="selectedKey"

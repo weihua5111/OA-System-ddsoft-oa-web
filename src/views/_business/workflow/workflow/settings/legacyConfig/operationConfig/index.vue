@@ -225,7 +225,7 @@ function userSelectorFun(data: any[]) {
             <n-icon :component="AddOutline" style="margin-left: 5px" @click="copyAssignButton" aria-hidden="true" />
             <n-icon
               :component="RemoveOutline"
-              v-if="operationSet.assignButton.length  aria-hidden="true"> 1"
+              v-if="operationSet.assignButton.length > 1" aria-hidden="true"
               style="margin-left: 5px; color: red"
               @click="deleteAssignButton(index)"
             />

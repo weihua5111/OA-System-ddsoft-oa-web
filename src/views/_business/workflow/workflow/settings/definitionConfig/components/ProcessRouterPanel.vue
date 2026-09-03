@@ -1169,7 +1169,7 @@ watch(
               />
               <!-- 减号按钮 - 【对齐旧tr: minus-circle, twoToneColor=red】 -->
               <Icon
-                v-if="routerItem.conditionList.length  aria-hidden="true"> 1"
+                v-if="routerItem.conditionList.length > 1" aria-hidden="true"
                 icon="ant-design:minus-circle-outlined"
                 class="clickable-icon"
                 style="margin-left: 5px; color: #d03050; font-size: 16px"
@@ -1568,7 +1568,7 @@ watch(
                     />
                     <!-- 减号按钮 -->
                     <Icon
-                      v-if="processRouterInitConfig.length  aria-hidden="true"> 1"
+                      v-if="processRouterInitConfig.length > 1" aria-hidden="true"
                       icon="ant-design:minus-circle-outlined"
                       class="clickable-icon"
                       style="color: #d03050; font-size: 16px"

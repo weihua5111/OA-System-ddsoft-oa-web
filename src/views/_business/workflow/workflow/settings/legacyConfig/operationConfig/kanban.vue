@@ -311,7 +311,7 @@
                 :component="RemoveOutline"
                 style="margin-left: 5px"
                 :style="{ color: 'red' }"
-                v-if="flowkbSet.statistics.length  aria-hidden="true"> 1"
+                v-if="flowkbSet.statistics.length > 1" aria-hidden="true"
                 @click="deleteKanban(index)"
               />
             </div>

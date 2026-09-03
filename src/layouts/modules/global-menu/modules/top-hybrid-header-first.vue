@@ -75,7 +75,7 @@ watch(
       让通用设置在水平顶栏菜单（顶栏菜单模式 / 顶栏侧边优先 / 顶栏头部优先）下也生效。
       背景样式由 global-header 上的容器 div 承载，避免污染顶栏其他元素。
     -->
-    <div class="relative h-full" :class="containerClass" :style="themeStore.systemMenuVars">
+    <div class="relative h-full flex-1-hidden" :class="containerClass" :style="themeStore.systemMenuVars">
       <NMenu
         mode="horizontal"
         :value="activeFirstLevelMenuKey"

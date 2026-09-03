@@ -35,7 +35,7 @@ const containerClass = computed(() => ({
       不在此直接包背景样式（菜单背景由 global-header 上的容器 div 承载），
       避免水平菜单与顶栏其他元素共用背景。
     -->
-    <div class="relative h-full" :class="containerClass" :style="themeStore.systemMenuVars">
+    <div class="relative h-full flex-1-hidden" :class="containerClass" :style="themeStore.systemMenuVars">
       <NMenu
         mode="horizontal"
         :value="selectedKey"

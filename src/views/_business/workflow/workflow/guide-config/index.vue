@@ -721,7 +721,7 @@ watch(
 
                   <!-- 删除按钮 -->
                   <NIcon
-                    v-if="formData.headSetting.length  aria-hidden="true"> 1"
+                    v-if="formData.headSetting.length > 1" aria-hidden="true"
                     :size="20"
                     class="circle"
                     @click="removeList(index, 'btn')"
@@ -823,7 +823,7 @@ watch(
 
                   <!-- 删除Tab按钮 -->
                   <NIcon
-                    v-if="formData.tabSetting.length  aria-hidden="true"> 1"
+                    v-if="formData.tabSetting.length > 1" aria-hidden="true"
                     :size="20"
                     class="circle"
                     @click="removeList(tabIndex, 'tab')"
@@ -854,7 +854,7 @@ watch(
 
                     <!-- 删除步骤按钮 -->
                     <NIcon
-                      v-if="tab.tabList.length  aria-hidden="true"> 1"
+                      v-if="tab.tabList.length > 1" aria-hidden="true"
                       :size="20"
                       class="circle"
                       @click="removeTabList(tabIndex, index)"
@@ -916,7 +916,7 @@ watch(
 
                   <!-- 删除按钮 -->
                   <NIcon
-                    v-if="formData.rightSetting.length  aria-hidden="true"> 1"
+                    v-if="formData.rightSetting.length > 1" aria-hidden="true"
                     :size="20"
                     class="circle"
                     @click="removeList(rightIndex, 'right')"
@@ -971,7 +971,7 @@ watch(
 
                   <!-- 删除按钮 -->
                   <NIcon
-                    v-if="right.btnList.length  aria-hidden="true"> 1"
+                    v-if="right.btnList.length > 1" aria-hidden="true"
                     :size="20"
                     class="circle"
                     @click="removebtnList(rightIndex, btnIdx)"
