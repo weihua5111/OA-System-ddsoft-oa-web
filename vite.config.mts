@@ -258,8 +258,9 @@ export default defineConfig(configEnv => {
         // 避免"首次访问对应页面"才触发 esbuild 即时预构建（200~500ms 延迟，严重时整页 reload）。
         // 代价仅是 dev server 启动预打包时间略增，不增加首屏下载量（生产构建不受影响）。
         // 注意：
-        //  1) 方案文档建议清单中的 fullcalendar / @smallwei/avue / json-editor-vue / @umoteam/editor
-        //     本项目未安装，写进去会导致依赖预构建失败，故不加入；
+        //  1) 方案文档建议清单中的 fullcalendar / @smallwei/avue / json-editor-vue 本项目未安装；
+        //     @umoteam/editor 现已安装（见 src/views/FormCreate/component/umoEditorBootstrap.ts），写入下方 optimizeDeps.include，
+        //     dev 启动阶段完成 esbuild 预打包，杜绝首次访问设计器时临机构建的半截缓存触发 500 (net::ERR_ABORTED)。
         //  2) Element Plus 维持"不纳入 include"策略（见上方 2026-08-08 注释）；
         //  3) pdfjs-dist 的 worker 通过 new URL(..., import.meta.url) 资产管道加载，
         //     不走预构建，纳入 include 不影响 worker。
@@ -288,7 +289,11 @@ export default defineConfig(configEnv => {
         'jspdf',
         'jspdf-autotable',
         'xlsx',
-        'pdfjs-dist'
+        'pdfjs-dist',
+        // Umo Editor 富文本（src/views/FormCreate/component/umoEditorBootstrap.ts 懒加载）。
+        // 显式写入 optimizeDeps.include，dev 启动阶段就完成 esbuild 预打包（写完整 .vite/deps 文件），
+        // 杜绝浏览器首次请求时才触发 optimize deps 产生半截缓存，导致 GET 500 (net::ERR_ABORTED)。
+        '@umoteam/editor'
         // 注：camunda-bpmn-moddle 虽在 package.json 中，但 src 中零引用（仅注释提及）
         // 且该包无 main/module/exports 入口，纳入 include 会导致 dev server 启动失败，故不加入。
       ]
