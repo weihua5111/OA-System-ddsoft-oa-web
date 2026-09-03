@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * AttachmentManager - 流程附件管理组件
  *
@@ -410,7 +411,7 @@ function getHeaders(): Record<string, string> {
 function formatTime(time?: string): string {
   if (!time) return '';
   const date = new Date(time);
-  return date.toLocaleString('zh-CN', {
+  return date.toLocaleString(getLocale(), {
     month: '2-digit',
     day: '2-digit',
     hour: '2-digit',

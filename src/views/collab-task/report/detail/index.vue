@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 任务详情页（§6.6.4 / §6.6.5⑥ 标签页式布局 + 固定快捷操作栏）
  * 标签页：基础信息 / 子任务 / 检查事项 / 工时成本 / 附件文档 / 评论协作 / 操作日志 / 关联关系
@@ -138,8 +139,8 @@ async function onAddComment(payload: { content: string; parentId?: string; scope
       <!-- 工时成本 -->
       <NTabPane name="cost" tab="工时成本">
         <NDescriptions :column="3" bordered size="small" style="margin-bottom: 12px">
-          <NDescriptionsItem label="预估成本">¥{{ costTotal.est.toLocaleString() }}</NDescriptionsItem>
-          <NDescriptionsItem label="实际成本">¥{{ costTotal.act.toLocaleString() }}</NDescriptionsItem>
+          <NDescriptionsItem label="预估成本">¥{{ costTotal.est.toLocaleString(getLocale()) }}</NDescriptionsItem>
+          <NDescriptionsItem label="实际成本">¥{{ costTotal.act.toLocaleString(getLocale()) }}</NDescriptionsItem>
           <NDescriptionsItem label="状态">
             <NTag v-if="costTotal.over" type="error" size="small" :bordered="false">超支预警</NTag>
             <NTag v-else type="success" size="small" :bordered="false">正常</NTag>

@@ -1,4 +1,5 @@
 ﻿<script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * RelatedDataManager - 关联数据管理组件
  *
@@ -234,7 +235,7 @@ function handleSave() {
           dataType: formData.value.dataType as any,
           content: formData.value.content,
           url: formData.value.url,
-          createTime: new Date().toLocaleString()
+          createTime: new Date().toLocaleString(getLocale())
         };
 
         relatedDataList.value = [...relatedDataList.value, newData];

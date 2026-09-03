@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * CRM客户产品管理页面
  * @author chenweihua
@@ -672,7 +673,7 @@ const columns: DataTableColumns<Product> = [
 // ==================== 方法 ====================
 
 function formatMoney(amount: number): string {
-  return amount.toLocaleString('zh-CN');
+  return amount.toLocaleString(getLocale());
 }
 
 function generateProductCode(): string {
@@ -775,15 +776,15 @@ function handleSave() {
   if (isEdit.value) {
     const index = mockProducts.findIndex(p => p.id === formData.value.id);
     if (index !== -1) {
-      mockProducts[index] = { ...mockProducts[index], ...formData.value, updateTime: new Date().toLocaleString('zh-CN') } as Product;
+      mockProducts[index] = { ...mockProducts[index], ...formData.value, updateTime: new Date().toLocaleString(getLocale()) } as Product;
     }
     message.success('修改成功');
   } else {
     const newProduct: Product = {
       ...formData.value as Product,
       id: `p${Date.now()}`,
-      createTime: new Date().toLocaleString('zh-CN'),
-      updateTime: new Date().toLocaleString('zh-CN')
+      createTime: new Date().toLocaleString(getLocale()),
+      updateTime: new Date().toLocaleString(getLocale())
     };
     mockProducts.unshift(newProduct);
     message.success('新建成功');

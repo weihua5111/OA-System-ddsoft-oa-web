@@ -428,6 +428,7 @@
 </template>
 
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { useMessage, useDialog } from 'naive-ui';
@@ -833,7 +834,7 @@ const formatMoney = (amount: number | undefined) => {
   if (amount >= 10000) {
     return `${(amount / 10000).toFixed(2)}万`;
   }
-  return amount.toLocaleString();
+  return amount.toLocaleString(getLocale());
 };
 
 const formatFileSize = (bytes: number | undefined) => {

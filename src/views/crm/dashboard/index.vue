@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * CRM工作台 - 仪表盘
  * @author chenweihua
@@ -169,7 +170,7 @@ function formatCurrency(value: number): string {
   if (value >= 10000) {
     return (value / 10000).toFixed(2) + '万';
   }
-  return value.toLocaleString('zh-CN');
+  return value.toLocaleString(getLocale());
 }
 
 // ==================== 销售排行表格列 ====================

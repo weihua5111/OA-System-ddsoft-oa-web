@@ -95,6 +95,7 @@
 </template>
 
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 import { ref, computed, onMounted } from 'vue';
 import { NIcon, NAvatar } from 'naive-ui';
 ;
@@ -208,7 +209,7 @@ const formatTime = (time: string | Date) => {
   if (hours < 24) return `${hours}小时前`;
   if (days < 7) return `${days}天前`;
   
-  return date.toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' });
+  return date.toLocaleDateString(getLocale(), { month: 'short', day: 'numeric' });
 };
 
 onMounted(() => {

@@ -4,6 +4,7 @@
  * @author chenweihua
  */
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 import { ref, computed, onMounted } from 'vue';
 import { NIcon } from 'naive-ui';
 import type { CommunityWeiboComment } from '@/service/api/community/types';
@@ -76,7 +77,7 @@ function formatTime(time?: string) {
   if (diff < 3600000) return `${Math.floor(diff / 60000)}分钟前`;
   if (diff < 86400000) return `${Math.floor(diff / 3600000)}小时前`;
   if (diff < 604800000) return `${Math.floor(diff / 86400000)}天前`;
-  return date.toLocaleDateString();
+  return date.toLocaleDateString(getLocale());
 }
 
 onMounted(() => {

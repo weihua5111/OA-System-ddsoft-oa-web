@@ -3,6 +3,7 @@
  * @description BPMN流程设计器的测试页面，用于验证模型渲染和交互功能
  */
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 import { ref, onMounted, computed } from 'vue';
 import { useRoute } from 'vue-router';
 import {
@@ -37,7 +38,7 @@ const testResults = ref<Array<{ name: string; passed: boolean; message: string }
 const modelId = computed(() => route.params.modelId as string || route.query.modelId as string);
 
 // 当前时间
-const currentTime = ref(new Date().toLocaleString());
+const currentTime = ref(new Date().toLocaleString(getLocale()));
 
 // 测试项目列表
 const testItems = [
@@ -81,7 +82,7 @@ function refreshPage() {
 
 // 初始化
 onMounted(() => {
-  currentTime.value = new Date().toLocaleString();
+  currentTime.value = new Date().toLocaleString(getLocale());
   // 自动运行测试
   runTests();
 });

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 问卷列表页面
  * @author chenweihua
@@ -101,7 +102,7 @@ function getStatusTag(state: string | number) {
 // 格式化时间
 function formatTime(time?: string) {
   if (!time) return '';
-  return new Date(time).toLocaleDateString();
+  return new Date(time).toLocaleDateString(getLocale());
 }
 
 // 判断是否可参与

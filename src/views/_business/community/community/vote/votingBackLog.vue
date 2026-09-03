@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 投票待办页面 - 首页面板
  * @author chenweihua
@@ -74,7 +75,7 @@ function goToDetail(id: string | number) {
 function formatTime(time?: string) {
   if (!time) return '';
   const date = new Date(time);
-  return date.toLocaleDateString();
+  return date.toLocaleDateString(getLocale());
 }
 
 // 获取状态标签

@@ -281,6 +281,7 @@
 </template>
 
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useMessage } from 'naive-ui';
@@ -523,7 +524,7 @@ const formatMoney = (amount: number) => {
   if (amount >= 10000) {
     return `${(amount / 10000).toFixed(1)}万`;
   }
-  return amount.toLocaleString();
+  return amount.toLocaleString(getLocale());
 };
 
 const getAvatarText = (name: string) => {

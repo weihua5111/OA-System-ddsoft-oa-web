@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 客户订单页面
  * @author chenweihua
@@ -8,7 +9,7 @@ import { ref, computed, h, onMounted } from 'vue';
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
-  return value.toLocaleString();
+  return value.toLocaleString(getLocale());
 }
 import {
   NDataTable,
@@ -532,7 +533,7 @@ const columns: DataTableColumns<Order> = [
     key: 'totalAmount',
     width: 130,
     render(row) {
-      return h('span', { class: 'font-semibold text-orange-600' }, `¥${row.totalAmount.toLocaleString()}`);
+      return h('span', { class: 'font-semibold text-orange-600' }, `¥${row.totalAmount.toLocaleString(getLocale())}`);
     }
   },
   {
@@ -603,7 +604,7 @@ const stats = computed(() => {
 function formatMoney(amount: number): string {
   if (amount >= 100000000) return (amount / 100000000).toFixed(1) + '亿';
   if (amount >= 10000) return (amount / 10000).toFixed(1) + '万';
-  return amount.toLocaleString();
+  return amount.toLocaleString(getLocale());
 }
 
 function loadData() {
@@ -665,8 +666,8 @@ function handleOrderFormSubmit(formData: any) {
     orderNo: `ORD${new Date().getFullYear()}${String(new Date().getMonth() + 1).padStart(2, '0')}${String(Date.now()).slice(-6)}`,
     customerId: formData.customerId,
     customerName: customer?.label || '',
-    orderDate: new Date(formData.orderDate).toLocaleString(),
-    deliveryDate: formData.deliveryDate ? new Date(formData.deliveryDate).toLocaleString() : '',
+    orderDate: new Date(formData.orderDate).toLocaleString(getLocale()),
+    deliveryDate: formData.deliveryDate ? new Date(formData.deliveryDate).toLocaleString(getLocale()) : '',
     totalAmount: formData.totalAmount,
     status: formData.status || 'pending',
     paymentStatus: formData.paymentStatus || 'unpaid',
@@ -677,7 +678,7 @@ function handleOrderFormSubmit(formData: any) {
     items: formData.items || [],
     createBy: '当前用户',
     timeline: [
-      { time: new Date().toLocaleString(), title: '订单创建', content: '订单已创建', type: 'default' }
+      { time: new Date().toLocaleString(getLocale()), title: '订单创建', content: '订单已创建', type: 'default' }
     ]
   };
   mockOrders.unshift(newOrder);
@@ -959,8 +960,8 @@ onMounted(() => {
               :columns="[
                 { title: '商品名称', key: 'productName', width: 200 },
                 { title: '数量', key: 'quantity', width: 80, align: 'center' },
-                { title: '单价', key: 'unitPrice', width: 120, render: (row) => `¥${row.unitPrice.toLocaleString()}` },
-                { title: '小计', key: 'subtotal', width: 120, render: (row) => h('span', { class: 'font-semibold text-orange-500' }, `¥${row.subtotal.toLocaleString()}`) }
+                { title: '单价', key: 'unitPrice', width: 120, render: (row) => `¥${row.unitPrice.toLocaleString(getLocale())}` },
+                { title: '小计', key: 'subtotal', width: 120, render: (row) => h('span', { class: 'font-semibold text-orange-500' }, `¥${row.subtotal.toLocaleString(getLocale())}`) }
               ]"
               :data="currentOrder.items"
               :bordered="true"

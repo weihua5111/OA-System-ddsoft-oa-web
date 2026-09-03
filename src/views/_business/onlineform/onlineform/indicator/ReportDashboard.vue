@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 数据报表页面
  * @author chenweihua
@@ -536,7 +537,7 @@ const warningHistoryColumns: DataTableColumns<WarningHistory> = [
     key: 'creationtime',
     width: 160,
     render(row) {
-      return new Date(row.creationtime || '').toLocaleString();
+      return new Date(row.creationtime || '').toLocaleString(getLocale());
     }
   }
 ];

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 电子书列表页面
  * @author chenweihua
@@ -101,7 +102,7 @@ function goToRead(ebookId: string | number, chapterId?: string | number) {
 
 function formatTime(time?: string) {
   if (!time) return '';
-  return new Date(time).toLocaleDateString();
+  return new Date(time).toLocaleDateString(getLocale());
 }
 
 loadData();

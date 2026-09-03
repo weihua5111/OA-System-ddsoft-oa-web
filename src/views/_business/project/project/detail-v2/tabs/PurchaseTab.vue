@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 采购及分包管理标签页
  * 功能：采购管理页面，包含采购合同、分包管理等
@@ -53,14 +54,14 @@ const purchaseStatCards = computed(() => [
     key: 'contractCount',
     label: '采购合同',
     value: purchaseStats.totalOrders,
-    subValue: `¥${purchaseStats.totalAmount.toLocaleString()}元`,
+    subValue: `¥${purchaseStats.totalAmount.toLocaleString(getLocale())}元`,
     color: '#1890ff',
     icon: DocumentTextOutline
   },
   {
     key: 'purchaseAmount',
     label: '采购金额',
-    value: `¥${purchaseStats.paidAmount.toLocaleString()}`,
+    value: `¥${purchaseStats.paidAmount.toLocaleString(getLocale())}`,
     subValue: '',
     color: '#52c41a',
     icon: CashOutline
@@ -68,7 +69,7 @@ const purchaseStatCards = computed(() => [
   {
     key: 'paidAmount',
     label: '已付金额',
-    value: `¥${purchaseStats.unpaidAmount.toLocaleString()}`,
+    value: `¥${purchaseStats.unpaidAmount.toLocaleString(getLocale())}`,
     subValue: '',
     color: '#faad14',
     icon: CheckmarkCircleOutline
@@ -126,28 +127,28 @@ const purchaseColumns = [
     key: 'amount',
     width: 110,
     align: 'right' as const,
-    render: (row: any) => h('span', { style: 'font-weight: 500;' }, `¥${row.amount.toLocaleString()}`)
+    render: (row: any) => h('span', { style: 'font-weight: 500;' }, `¥${row.amount.toLocaleString(getLocale())}`)
   },
   {
     title: '实付金额',
     key: 'paidAmount',
     width: 110,
     align: 'right' as const,
-    render: (row: any) => `¥${row.paidAmount.toLocaleString()}`
+    render: (row: any) => `¥${row.paidAmount.toLocaleString(getLocale())}`
   },
   {
     title: '已付款',
     key: 'paid',
     width: 100,
     align: 'right' as const,
-    render: (row: any) => h('span', { style: 'color: #52c41a;' }, `¥${row.paidAmount.toLocaleString()}`)
+    render: (row: any) => h('span', { style: 'color: #52c41a;' }, `¥${row.paidAmount.toLocaleString(getLocale())}`)
   },
   {
     title: '未付款',
     key: 'unpaid',
     width: 100,
     align: 'right' as const,
-    render: (row: any) => h('span', { style: 'color: #f5222d;' }, `¥${row.unpaidAmount.toLocaleString()}`)
+    render: (row: any) => h('span', { style: 'color: #f5222d;' }, `¥${row.unpaidAmount.toLocaleString(getLocale())}`)
   },
   {
     title: '已付比例',
@@ -184,7 +185,7 @@ const purchaseColumns = [
     key: 'taxAmount',
     width: 100,
     align: 'right' as const,
-    render: (row: any) => `¥${row.taxAmount.toLocaleString()}`
+    render: (row: any) => `¥${row.taxAmount.toLocaleString(getLocale())}`
   },
   {
     title: '已入库',
@@ -206,7 +207,7 @@ const purchaseColumns = [
     key: 'inboundAmount',
     width: 110,
     align: 'right' as const,
-    render: (row: any) => `¥${(row.amount * (row.inboundQty / 10)).toLocaleString()}`
+    render: (row: any) => `¥${(row.amount * (row.inboundQty / 10)).toLocaleString(getLocale())}`
   }
 ];
 
@@ -233,16 +234,16 @@ function createPurchaseSummary(pageData: any[]) {
       value: ''
     },
     amount: {
-      value: h('span', { style: 'font-weight: 600;' }, `¥${totalAmount.toLocaleString()}`)
+      value: h('span', { style: 'font-weight: 600;' }, `¥${totalAmount.toLocaleString(getLocale())}`)
     },
     paidAmount: {
-      value: h('span', { style: 'font-weight: 600;' }, `¥${totalPaid.toLocaleString()}`)
+      value: h('span', { style: 'font-weight: 600;' }, `¥${totalPaid.toLocaleString(getLocale())}`)
     },
     paid: {
-      value: h('span', { style: 'font-weight: 600; color: #52c41a;' }, `¥${totalPaid.toLocaleString()}`)
+      value: h('span', { style: 'font-weight: 600; color: #52c41a;' }, `¥${totalPaid.toLocaleString(getLocale())}`)
     },
     unpaid: {
-      value: h('span', { style: 'font-weight: 600; color: #f5222d;' }, `¥${totalUnpaid.toLocaleString()}`)
+      value: h('span', { style: 'font-weight: 600; color: #f5222d;' }, `¥${totalUnpaid.toLocaleString(getLocale())}`)
     },
     paidRate: {
       value: h(
@@ -265,7 +266,7 @@ function createPurchaseSummary(pageData: any[]) {
       value: ''
     },
     taxAmount: {
-      value: h('span', { style: 'font-weight: 600;' }, `¥${totalTax.toLocaleString()}`)
+      value: h('span', { style: 'font-weight: 600;' }, `¥${totalTax.toLocaleString(getLocale())}`)
     },
     inboundQty: {
       value: h('span', { style: 'font-weight: 600;' }, totalInbound)
@@ -274,7 +275,7 @@ function createPurchaseSummary(pageData: any[]) {
       value: h('span', { style: 'font-weight: 600; color: #f5222d;' }, totalReturn)
     },
     inboundAmount: {
-      value: h('span', { style: 'font-weight: 600;' }, `¥${totalInboundAmount.toLocaleString()}`)
+      value: h('span', { style: 'font-weight: 600;' }, `¥${totalInboundAmount.toLocaleString(getLocale())}`)
     }
   };
 }
@@ -327,28 +328,28 @@ const subcontractColumns = [
     key: 'amount',
     width: 120,
     align: 'right' as const,
-    render: (row: any) => h('span', { style: 'font-weight: 500;' }, `¥${row.amount.toLocaleString()}`)
+    render: (row: any) => h('span', { style: 'font-weight: 500;' }, `¥${row.amount.toLocaleString(getLocale())}`)
   },
   {
     title: '已付款',
     key: 'paidAmount',
     width: 110,
     align: 'right' as const,
-    render: (row: any) => h('span', { style: 'color: #52c41a;' }, `¥${row.paidAmount.toLocaleString()}`)
+    render: (row: any) => h('span', { style: 'color: #52c41a;' }, `¥${row.paidAmount.toLocaleString(getLocale())}`)
   },
   {
     title: '未付款',
     key: 'unpaidAmount',
     width: 110,
     align: 'right' as const,
-    render: (row: any) => h('span', { style: 'color: #f5222d;' }, `¥${row.unpaidAmount.toLocaleString()}`)
+    render: (row: any) => h('span', { style: 'color: #f5222d;' }, `¥${row.unpaidAmount.toLocaleString(getLocale())}`)
   },
   {
     title: '产值',
     key: 'outputValue',
     width: 110,
     align: 'right' as const,
-    render: (row: any) => `¥${row.outputValue.toLocaleString()}`
+    render: (row: any) => `¥${row.outputValue.toLocaleString(getLocale())}`
   },
   {
     title: '进度(%)',
@@ -391,16 +392,16 @@ function createSubcontractSummary(pageData: any[]) {
       value: ''
     },
     amount: {
-      value: h('span', { style: 'font-weight: 600;' }, `¥${totalAmount.toLocaleString()}`)
+      value: h('span', { style: 'font-weight: 600;' }, `¥${totalAmount.toLocaleString(getLocale())}`)
     },
     paidAmount: {
-      value: h('span', { style: 'font-weight: 600; color: #52c41a;' }, `¥${totalPaid.toLocaleString()}`)
+      value: h('span', { style: 'font-weight: 600; color: #52c41a;' }, `¥${totalPaid.toLocaleString(getLocale())}`)
     },
     unpaidAmount: {
-      value: h('span', { style: 'font-weight: 600; color: #f5222d;' }, `¥${totalUnpaid.toLocaleString()}`)
+      value: h('span', { style: 'font-weight: 600; color: #f5222d;' }, `¥${totalUnpaid.toLocaleString(getLocale())}`)
     },
     outputValue: {
-      value: h('span', { style: 'font-weight: 600;' }, `¥${totalOutput.toLocaleString()}`)
+      value: h('span', { style: 'font-weight: 600;' }, `¥${totalOutput.toLocaleString(getLocale())}`)
     },
     progress: {
       value: h(

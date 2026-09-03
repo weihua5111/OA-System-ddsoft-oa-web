@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * FlowEngine IM 消息区域组件
  * 完整实现：消息展示、已读回执、发送状态、Rich Content、系统消息类型
@@ -132,7 +133,7 @@ const selectedMessageIds = ref<string[]>([]);
 function formatTime(timestamp: string | number | undefined): string {
   if (!timestamp) return '';
   const date = new Date(timestamp);
-  return date.toLocaleString('zh-CN', {
+  return date.toLocaleString(getLocale(), {
     year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
   });
 }
@@ -541,7 +542,7 @@ function formatMergeForwardItemTime(time?: string | number): string {
   if (!time) return '';
   const date = new Date(time);
   if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleTimeString('zh-CN', {
+  return date.toLocaleTimeString(getLocale(), {
     hour: '2-digit',
     minute: '2-digit',
   });

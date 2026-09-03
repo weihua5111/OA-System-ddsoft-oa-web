@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 简历列表组件
  * @author chenweihua
@@ -262,7 +263,7 @@ function setMyList(value: boolean) {
 function formatDate(dateStr?: string): string {
   if (!dateStr) return '-';
   const date = new Date(dateStr);
-  return date.toLocaleString('zh-CN');
+  return date.toLocaleString(getLocale());
 }
 
 // 暴露方法和属性

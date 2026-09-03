@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 回款计划表单组件（可复用）
  * @author chenweihua
@@ -8,7 +9,7 @@ import { ref, computed, watch } from 'vue';
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
-  return value.toLocaleString();
+  return value.toLocaleString(getLocale());
 }
 import {
   NButton,
@@ -100,7 +101,7 @@ const columns: DataTableColumns<PaymentPlanItem> = [
     width: 130,
     align: 'right',
     render(row) {
-      return row.planAmount ? `¥${row.planAmount.toLocaleString()}` : '-';
+      return row.planAmount ? `¥${row.planAmount.toLocaleString(getLocale())}` : '-';
     }
   },
   {
@@ -109,7 +110,7 @@ const columns: DataTableColumns<PaymentPlanItem> = [
     width: 130,
     render(row) {
       if (!row.planDate) return '-';
-      return new Date(row.planDate).toLocaleDateString('zh-CN');
+      return new Date(row.planDate).toLocaleDateString(getLocale());
     }
   },
   {
@@ -118,7 +119,7 @@ const columns: DataTableColumns<PaymentPlanItem> = [
     width: 130,
     align: 'right',
     render(row) {
-      return row.actualAmount ? `¥${row.actualAmount.toLocaleString()}` : '-';
+      return row.actualAmount ? `¥${row.actualAmount.toLocaleString(getLocale())}` : '-';
     }
   },
   {
@@ -127,7 +128,7 @@ const columns: DataTableColumns<PaymentPlanItem> = [
     width: 130,
     render(row) {
       if (!row.actualDate) return '-';
-      return new Date(row.actualDate).toLocaleDateString('zh-CN');
+      return new Date(row.actualDate).toLocaleDateString(getLocale());
     }
   },
   {

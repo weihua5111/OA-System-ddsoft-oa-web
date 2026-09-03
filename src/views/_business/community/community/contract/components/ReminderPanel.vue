@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 提醒面板组件
  * @author chenweihua
@@ -37,7 +38,7 @@ function handleTabChange(key: string) {
 
 function formatAmount(amount?: number): string {
   if (!amount) return '';
-  return '¥' + amount.toLocaleString();
+  return '¥' + amount.toLocaleString(getLocale());
 }
 </script>
 

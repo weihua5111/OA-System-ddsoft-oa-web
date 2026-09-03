@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * CRM高级能力页面 - 数据分析高级功能展示
  * @author chenweihua
@@ -262,7 +263,7 @@ const customerSegments = ref([
 function formatMoney(amount: number): string {
   if (amount >= 100000000) return (amount / 100000000).toFixed(1) + '亿';
   if (amount >= 10000) return (amount / 10000).toFixed(1) + '万';
-  return amount.toLocaleString();
+  return amount.toLocaleString(getLocale());
 }
 
 function getTrendBarHeight(value: number): string {

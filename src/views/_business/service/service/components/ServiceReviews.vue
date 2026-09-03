@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 服务评价组件 - ServiceReviews.vue
  * @author chenweihua
@@ -141,7 +142,7 @@ function handleFilterByRating(rating: number | undefined) {
 function formatDate(dateStr?: string) {
   if (!dateStr) return '';
   const date = new Date(dateStr);
-  return date.toLocaleDateString('zh-CN', {
+  return date.toLocaleDateString(getLocale(), {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',

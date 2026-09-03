@@ -204,6 +204,7 @@
 </template>
 
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useMessage } from 'naive-ui';
@@ -413,7 +414,7 @@ const formatTime = (time: string) => {
   }
   if (days === 1) return '昨天';
   if (days < 7) return `${days}天前`;
-  return date.toLocaleDateString();
+  return date.toLocaleDateString(getLocale());
 };
 
 // 获取内容预览

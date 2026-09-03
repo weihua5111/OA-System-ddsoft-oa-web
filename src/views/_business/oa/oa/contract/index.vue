@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 合同管理主入口页面
  * 
@@ -15,7 +16,7 @@ import { useRouter, useRoute } from 'vue-router';
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
-  return value.toLocaleString();
+  return value.toLocaleString(getLocale());
 }
 import {
   NCard, NTabs, NTabPane, NIcon, NButton, NBadge,

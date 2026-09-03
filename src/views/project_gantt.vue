@@ -1,4 +1,5 @@
 ﻿<script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 项目甘特图页面
  * @author chenweihua
@@ -459,10 +460,10 @@ onMounted(() => {
                   />
                 </div>
                 <div class="row-cell date-col">
-                  {{ task.startDate ? new Date(task.startDate).toLocaleDateString() : '-' }}
+                  {{ task.startDate ? new Date(task.startDate).toLocaleDateString(getLocale()) : '-' }}
                 </div>
                 <div class="row-cell date-col">
-                  {{ task.endDate ? new Date(task.endDate).toLocaleDateString() : '-' }}
+                  {{ task.endDate ? new Date(task.endDate).toLocaleDateString(getLocale()) : '-' }}
                 </div>
               </div>
             </div>

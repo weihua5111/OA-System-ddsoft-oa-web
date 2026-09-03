@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 履约记录组件
  *
@@ -8,7 +9,7 @@ import { ref } from 'vue';
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
-  return value.toLocaleString();
+  return value.toLocaleString(getLocale());
 }
 import {
   NButton,
@@ -83,7 +84,7 @@ const columns: DataTableColumns<PaymentRecord> = [
     width: 120,
     align: 'right',
     render(row) {
-      return row.amount ? `￥${row.amount.toLocaleString()}` : '-';
+      return row.amount ? `￥${row.amount.toLocaleString(getLocale())}` : '-';
     }
   },
   {

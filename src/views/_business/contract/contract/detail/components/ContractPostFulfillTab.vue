@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * Contract Post-Fulfill Management Tab Component
  *
@@ -15,7 +16,7 @@ import { h, ref, computed, reactive } from 'vue';
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
-  return value.toLocaleString();
+  return value.toLocaleString(getLocale());
 }
 import {
   NCard,

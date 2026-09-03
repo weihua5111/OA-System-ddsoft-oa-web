@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 效率评价展示组件
  */
@@ -53,7 +54,7 @@ const displayText = computed(() => {
 function formatTime(time?: string): string {
   if (!time) return '';
   try {
-    return new Date(time).toLocaleString('zh-CN');
+    return new Date(time).toLocaleString(getLocale());
   } catch {
     return time;
   }

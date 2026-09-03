@@ -1,4 +1,5 @@
 <script lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * BpmnModeler - BPMN 流程设计器主组件
  *
@@ -832,7 +833,7 @@ export default defineComponent({
      * @returns 格式化的时间字符串
      */
     function formatTime(date: Date): string {
-      return date.toLocaleString('zh-CN', {
+      return date.toLocaleString(getLocale(), {
         year: 'numeric',
         month: '2-digit',
         day: '2-digit',

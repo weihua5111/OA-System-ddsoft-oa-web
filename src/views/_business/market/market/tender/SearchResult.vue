@@ -116,6 +116,7 @@
 </template>
 
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 import { ref, computed, onMounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
@@ -258,7 +259,7 @@ const formatMoney = (amount: number) => {
   if (amount >= 10000) {
     return `${(amount / 10000).toFixed(1)}万`;
   }
-  return amount.toLocaleString();
+  return amount.toLocaleString(getLocale());
 };
 
 // 监听路由参数变化

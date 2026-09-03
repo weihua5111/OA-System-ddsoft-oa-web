@@ -1,4 +1,5 @@
 ﻿<script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 性能监控主页 - Performance Monitor
  *
@@ -73,7 +74,7 @@ const logColumns: DataTableColumns<OperationLog> = [
   { title: '时间', key: 'time', width: 180,
     render: (row) => {
       const date = new Date(row.time);
-      return date.toLocaleString('zh-CN');
+      return date.toLocaleString(getLocale());
     }
   },
   { title: '系统', key: 'system', width: 100 },

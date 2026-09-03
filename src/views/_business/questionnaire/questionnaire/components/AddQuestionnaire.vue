@@ -309,6 +309,7 @@
 </template>
 
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 import { ref, computed, watch } from 'vue'
 import {
   NModal, NCard, NInput, NButton, NIcon, NForm, NFormItem,
@@ -501,7 +502,7 @@ const validateForm = (): boolean => {
 
 const formatDate = (date: number | null): string => {
   if (!date) return ''
-  return new Date(date).toLocaleString()
+  return new Date(date).toLocaleString(getLocale())
 }
 
 const handleSubmit = async (publishNow = false) => {

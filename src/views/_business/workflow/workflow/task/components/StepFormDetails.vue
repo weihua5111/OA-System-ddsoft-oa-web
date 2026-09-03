@@ -5,6 +5,7 @@
  * @author 2026-06-08
  */
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 import { ref, computed, watch } from 'vue';
 import {
   NModal,
@@ -232,7 +233,7 @@ function onPdfCancel(data?: unknown) {
 function formatTime(time?: string): string {
   if (!time) return '-';
   try {
-    return new Date(time).toLocaleString('zh-CN');
+    return new Date(time).toLocaleString(getLocale());
   } catch {
     return time || '-';
   }

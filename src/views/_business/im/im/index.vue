@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * FlowEngine IM 主容器组件 - 100% 对齐j前端布局
  * j前端: im.vue + leftSider.vue + content.vue + rightSider.vue + userInfo2.vue
@@ -131,7 +132,7 @@ const isLeader = computed(() => {
 function formatTime(timestamp: string | number | undefined): string {
   if (!timestamp) return '';
   const date = new Date(timestamp);
-  return date.toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+  return date.toLocaleString(getLocale(), { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
 }
 
 function getAvatarUrl(avatar: string): string {

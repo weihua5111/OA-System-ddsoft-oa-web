@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 合同纠纷案件管理Tab组件
  *
@@ -13,7 +14,7 @@ import { h, ref, computed, reactive } from 'vue';
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
-  return value.toLocaleString();
+  return value.toLocaleString(getLocale());
 }
 import {
   NCard,
@@ -402,7 +403,7 @@ const disputeColumns = computed<DataTableColumns<DisputeRecord>>(() => [
     width: 120,
     render(row) {
       return h('span', { style: { color: '#f56c6c', fontWeight: 500 } },
-        row.disputeAmount ? `¥${row.disputeAmount.toLocaleString()}` : '-'
+        row.disputeAmount ? `¥${row.disputeAmount.toLocaleString(getLocale())}` : '-'
       );
     }
   },

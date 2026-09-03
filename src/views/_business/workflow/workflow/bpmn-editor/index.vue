@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * BpmnEditorPage - BPMN编辑器页面（新版编辑器）
  * 对应j前端 editProcessBpmnjs 方法
@@ -325,7 +326,7 @@ async function tryRestoreLocalDraft(serverDetail: any) {
   }
 
   // 内容不同 → 弹窗
-  const when = new Date(draft.savedAt).toLocaleString('zh-CN');
+  const when = new Date(draft.savedAt).toLocaleString(getLocale());
   const revHint = draft.rev != null ? `（基于 rev${draft.rev}）` : '';
   message.warning(
     `您有 ${when}${revHint} 未提交的本地草稿。\n` +

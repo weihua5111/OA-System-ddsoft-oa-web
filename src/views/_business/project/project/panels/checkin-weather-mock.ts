@@ -1,3 +1,4 @@
+import { getLocale } from '@/utils/format';
 
 
 // ==================== 考勤打卡相关类型 ====================
@@ -481,7 +482,7 @@ export async function fetchCurrentWeather(city?: string): Promise<any> {
       weather.tem = String(Math.floor(Math.random() * 6) + 28);
     }
   }
-  weather.updateTime = new Date().toLocaleString();
+  weather.updateTime = new Date().toLocaleString(getLocale());
   return {
     code: 0,
     message: 'success',

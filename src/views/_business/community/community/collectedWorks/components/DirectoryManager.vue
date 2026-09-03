@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 作品目录管理组件
  * 支持章节的增删改、排序、拖拽
@@ -152,7 +153,7 @@ function moveChapter(index: number, direction: 'up' | 'down') {
 
 function formatWordCount(count?: number): string {
   if (!count) return '0';
-  return count.toLocaleString();
+  return count.toLocaleString(getLocale());
 }
 
 defineExpose({

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 收款管理标签页
  * 功能：项目收款管理页面，包含收款统计、收款计划、收款记录
@@ -47,7 +48,7 @@ function formatAmount(amount: number): string {
   if (amount >= 10000) {
     return (amount / 10000).toFixed(2) + '万';
   }
-  return amount.toLocaleString();
+  return amount.toLocaleString(getLocale());
 }
 
 /** 收款统计数据 */
@@ -136,7 +137,7 @@ const planColumns = [
     key: 'amount',
     width: 120,
     align: 'right' as const,
-    render: (row: any) => `¥${row.amount.toLocaleString()}`
+    render: (row: any) => `¥${row.amount.toLocaleString(getLocale())}`
   },
   {
     title: '计划收款日期',
@@ -222,7 +223,7 @@ const recordColumns = [
     key: 'amount',
     width: 120,
     align: 'right' as const,
-    render: (row: any) => h('span', { style: 'color: #52c41a; font-weight: 500;' }, `¥${row.amount.toLocaleString()}`)
+    render: (row: any) => h('span', { style: 'color: #52c41a; font-weight: 500;' }, `¥${row.amount.toLocaleString(getLocale())}`)
   },
   {
     title: '收款日期',

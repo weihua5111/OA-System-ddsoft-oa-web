@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 合同结算管理组件
  *
@@ -13,7 +14,7 @@ import { ref, computed, h } from 'vue';
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
-  return value.toLocaleString();
+  return value.toLocaleString(getLocale());
 }
 import {
   NCard,
@@ -147,7 +148,7 @@ const columns: DataTableColumns<SettlementItem> = [
     width: 130,
     align: 'right',
     render(row) {
-      return row.amount ? `￥${row.amount.toLocaleString()}` : '-';
+      return row.amount ? `￥${row.amount.toLocaleString(getLocale())}` : '-';
     }
   },
   {
@@ -299,7 +300,7 @@ const taxRateOptions = [
 /** 付款计划选项 */
 const paymentPlanOptions = computed(() => {
   return (props.paymentPlans || []).map(plan => ({
-    label: `第${plan.sequenceNo}期 - ${plan.condition || ''} (￥${plan.amount?.toLocaleString() || 0})`,
+    label: `第${plan.sequenceNo}期 - ${plan.condition || ''} (￥${plan.amount?.toLocaleString(getLocale()) || 0})`,
     value: plan.id || ''
   }));
 });
@@ -379,7 +380,7 @@ function handleRefresh() {
 /** 格式化金额 */
 function formatAmount(value: number | undefined): string {
   if (!value && value !== 0) return '-';
-  return `￥${value.toLocaleString()}`;
+  return `￥${value.toLocaleString(getLocale())}`;
 }
 </script>
 

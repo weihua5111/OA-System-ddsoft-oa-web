@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * CRM客户详情页 - 关联合同Tab组件
  *
@@ -98,7 +99,7 @@ function formatMoney(amount: number): string {
   if (!amount) return '0';
   if (amount >= 100000000) return (amount / 100000000).toFixed(2) + '亿';
   if (amount >= 10000) return (amount / 10000).toFixed(2) + '万';
-  return amount.toLocaleString();
+  return amount.toLocaleString(getLocale());
 }
 
 /** 获取合同状态标签 */

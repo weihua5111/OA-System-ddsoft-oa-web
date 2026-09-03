@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * CRM工单管理页面
  * @author chenweihua
@@ -727,7 +728,7 @@ function handleComplete(order: WorkOrder) {
       const index = mockWorkOrders.findIndex(w => w.id === order.id);
       if (index !== -1) {
         mockWorkOrders[index].status = 'pending_confirm';
-        mockWorkOrders[index].completeTime = new Date().toLocaleString('zh-CN');
+        mockWorkOrders[index].completeTime = new Date().toLocaleString(getLocale());
         message.success('工单已完成，等待客户确认');
         loadData();
       }
@@ -794,7 +795,7 @@ function getStatusTimeline(order: WorkOrder) {
   }
 
   if (order.status === 'cancelled') {
-    timeline.push({ status: 'cancelled', label: '工单取消', time: new Date().toLocaleString('zh-CN'), color: '#9ca3af' });
+    timeline.push({ status: 'cancelled', label: '工单取消', time: new Date().toLocaleString(getLocale()), color: '#9ca3af' });
   }
 
   return timeline;

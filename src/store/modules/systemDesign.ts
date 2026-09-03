@@ -3,6 +3,7 @@
  * 旧jees-系统 IM 模块状态管理（从 Vuex 迁移到 Pinia）
  * @author chenweihua
  */
+import { getLocale } from '@/utils/format';
 import { defineStore } from 'pinia';
 import {
   getMsgList,
@@ -388,7 +389,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
           selectMsgType: this.selectMsgType,
           tabValue: this.tabValue,
           _savedAt: now,
-          _savedAtStr: new Date(now).toLocaleString('zh-CN'),
+          _savedAtStr: new Date(now).toLocaleString(getLocale()),
         };
         const jsonStr = JSON.stringify(stateToSave);
         localStorage.setItem(persistConfig.storageKey, jsonStr);

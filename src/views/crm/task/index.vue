@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * CRM客户任务页面
  * @author chenweihua
@@ -531,7 +532,7 @@ function handleSave() {
       priority: formData.value.priority,
       status: 'todo',
       description: formData.value.description,
-      createTime: new Date().toLocaleString('zh-CN').replace(/\//g, '-'),
+      createTime: new Date().toLocaleString(getLocale()).replace(/\//g, '-'),
       relatedType: formData.value.relatedType,
       relatedId: `rel_${Date.now()}`
     };

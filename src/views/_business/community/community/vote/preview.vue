@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 投票预览页面
  * @author chenweihua
@@ -38,7 +39,7 @@ function getPercent(voteCount: number) {
 
 function formatTime(time?: string) {
   if (!time) return '';
-  return new Date(time).toLocaleString();
+  return new Date(time).toLocaleString(getLocale());
 }
 
 function goBack() {

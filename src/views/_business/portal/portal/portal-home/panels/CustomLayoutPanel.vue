@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 自定义布局面板组件
  * 支持用户自定义拖拽布局，整合多种自定义组件
@@ -349,9 +350,9 @@ onMounted(() => {
 
               <!-- 时钟组件 -->
               <div v-if="item.type === 'clock'" class="item-content clock-content">
-                <div class="clock-time">{{ new Date().toLocaleTimeString() }}</div>
+                <div class="clock-time">{{ new Date().toLocaleTimeString(getLocale()) }}</div>
                 <div v-if="item.content?.showDate" class="clock-date">
-                  {{ new Date().toLocaleDateString() }}
+                  {{ new Date().toLocaleDateString(getLocale()) }}
                 </div>
               </div>
 

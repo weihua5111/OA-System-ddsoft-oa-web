@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 日工作纪实组件
  * j前端参考: 旧tr/src/views/adAndDocSum/components/Day.vue
@@ -82,7 +83,7 @@ const columns: DataTableColumns<DocSumItem> = [
     align: 'center',
     render: (row) => {
       if (!row.clockInDate) return '-';
-      return new Date(row.clockInDate).toLocaleString('zh-CN', {
+      return new Date(row.clockInDate).toLocaleString(getLocale(), {
         year: 'numeric',
         month: '2-digit',
         day: '2-digit',

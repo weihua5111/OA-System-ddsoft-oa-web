@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 合同相对方管理Tab组件
  *
@@ -289,7 +290,7 @@ const cooperationColumns: DataTableColumns<CooperationRecord> = [
     width: 120,
     align: 'right',
     render(row) {
-      return `¥${row.amount.toLocaleString()}`;
+      return `¥${row.amount.toLocaleString(getLocale())}`;
     }
   },
   {
@@ -590,7 +591,7 @@ function closeRiskDrawer() {
 
 /** 格式化金额 */
 function formatAmount(amount: number): string {
-  return `¥${amount.toLocaleString()}`;
+  return `¥${amount.toLocaleString(getLocale())}`;
 }
 
 /** 格式化日期 */

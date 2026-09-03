@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 合同变更管理Tab组件
  *
@@ -13,7 +14,7 @@ import { h, ref, computed, reactive } from 'vue';
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
-  return value.toLocaleString();
+  return value.toLocaleString(getLocale());
 }
 import {
   NCard,
@@ -275,7 +276,7 @@ const columns = computed<DataTableColumns<ChangeItem>>(() => [
       if (row.amountChange !== undefined && row.amountChange !== null) {
         const prefix = row.amountChange >= 0 ? '+' : '';
         return h('span', { style: { color: row.amountChange >= 0 ? '#67c23a' : '#f56c6c' } },
-          `${prefix}¥${row.amountChange.toLocaleString()}`
+          `${prefix}¥${row.amountChange.toLocaleString(getLocale())}`
         );
       }
       return '-';
@@ -373,8 +374,8 @@ function handleCompare(item: ChangeItem) {
     diffs.push({
       field: 'amount',
       fieldName: 'Contract Amount',
-      oldValue: `¥${(props.originalAmount).toLocaleString()}`,
-      newValue: `¥${(props.originalAmount + item.amountChange).toLocaleString()}`
+      oldValue: `¥${(props.originalAmount).toLocaleString(getLocale())}`,
+      newValue: `¥${(props.originalAmount + item.amountChange).toLocaleString(getLocale())}`
     });
   }
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 项目工作台 - 工作台首页
  * 源文件: 旧tr/src/views/project/workspace/index.vue
@@ -227,7 +228,7 @@ async function loadProjectList() {
         tag: '项目',
         tagType: (['success', 'info', 'warning', 'primary'] as const)[index % 4],
         text: item.name || item.title || '新项目',
-        time: item.createTime || new Date().toLocaleDateString()
+        time: item.createTime || new Date().toLocaleDateString(getLocale())
       }));
     }
   } catch (error) {

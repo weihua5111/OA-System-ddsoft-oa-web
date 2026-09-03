@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 数据中心面板组件
  * j前端参考: 旧tr/src/views/disz/EchartsPage.vue 及各子组件
@@ -481,7 +482,7 @@ function getFooterIcon(type: 'caret-up' | 'caret-down' | null) {
  */
 function formatNumber(num: number | string): string {
   if (typeof num === 'string') return num;
-  return num.toLocaleString();
+  return num.toLocaleString(getLocale());
 }
 
 /**

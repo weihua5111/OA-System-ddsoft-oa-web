@@ -1,3 +1,4 @@
+import { getLocale } from '@/utils/format';
 import { useWebSocket } from '@vueuse/core';
 import useNoticeStore from '@/store/modules/notice';
 import { localStg } from './storage';
@@ -232,7 +233,7 @@ export const initWebSocket = (url: string) => {
           useNoticeStore().addNotice({
             message: humanContent,
             read: false,
-            time: new Date().toLocaleString()
+            time: new Date().toLocaleString(getLocale())
           });
 
           // 标已读的统一入口
@@ -295,7 +296,7 @@ export const initWebSocket = (url: string) => {
             title,
             message: content,
             read: false,
-            time: new Date().toLocaleString()
+            time: new Date().toLocaleString(getLocale())
           });
           useNoticeStore().incrementUnread();
 
@@ -351,7 +352,7 @@ export const initWebSocket = (url: string) => {
         useNoticeStore().addNotice({
           message: fallbackText,
           read: false,
-          time: new Date().toLocaleString()
+          time: new Date().toLocaleString(getLocale())
         });
 
         window.$notification?.create({

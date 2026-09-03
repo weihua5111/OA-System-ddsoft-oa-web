@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 分包管理标签页
  * 功能：项目分包管理页面，包含统计卡片、分包合同列表、分包结算、分包奖罚、产值汇报
@@ -55,7 +56,7 @@ function formatAmount(amount: number): string {
   if (amount >= 10000) {
     return (amount / 10000).toFixed(2) + '万';
   }
-  return amount.toLocaleString();
+  return amount.toLocaleString(getLocale());
 }
 
 /** 分包统计数据 */
@@ -178,28 +179,28 @@ const contractColumns = [
     key: 'amount',
     width: 110,
     align: 'right' as const,
-    render: (row: any) => `¥${row.amount.toLocaleString()}`
+    render: (row: any) => `¥${row.amount.toLocaleString(getLocale())}`
   },
   {
     title: '已付款',
     key: 'paidAmount',
     width: 100,
     align: 'right' as const,
-    render: (row: any) => h('span', { style: 'color: #52c41a;' }, `¥${row.paidAmount.toLocaleString()}`)
+    render: (row: any) => h('span', { style: 'color: #52c41a;' }, `¥${row.paidAmount.toLocaleString(getLocale())}`)
   },
   {
     title: '未付款',
     key: 'unpaidAmount',
     width: 100,
     align: 'right' as const,
-    render: (row: any) => h('span', { style: 'color: #f5222d;' }, `¥${row.unpaidAmount.toLocaleString()}`)
+    render: (row: any) => h('span', { style: 'color: #f5222d;' }, `¥${row.unpaidAmount.toLocaleString(getLocale())}`)
   },
   {
     title: '产值',
     key: 'outputValue',
     width: 100,
     align: 'right' as const,
-    render: (row: any) => `¥${row.outputValue.toLocaleString()}`
+    render: (row: any) => `¥${row.outputValue.toLocaleString(getLocale())}`
   },
   {
     title: '进度(%)',
@@ -289,21 +290,21 @@ const settlementColumns = [
     key: 'amount',
     width: 110,
     align: 'right' as const,
-    render: (row: any) => `¥${row.amount.toLocaleString()}`
+    render: (row: any) => `¥${row.amount.toLocaleString(getLocale())}`
   },
   {
     title: '已付款',
     key: 'paidAmount',
     width: 100,
     align: 'right' as const,
-    render: (row: any) => h('span', { style: 'color: #52c41a;' }, `¥${row.paidAmount.toLocaleString()}`)
+    render: (row: any) => h('span', { style: 'color: #52c41a;' }, `¥${row.paidAmount.toLocaleString(getLocale())}`)
   },
   {
     title: '未付款',
     key: 'unpaidAmount',
     width: 100,
     align: 'right' as const,
-    render: (row: any) => h('span', { style: 'color: #f5222d;' }, `¥${row.unpaidAmount.toLocaleString()}`)
+    render: (row: any) => h('span', { style: 'color: #f5222d;' }, `¥${row.unpaidAmount.toLocaleString(getLocale())}`)
   },
   {
     title: '结算日期',
@@ -381,7 +382,7 @@ const rewardColumns = [
     render: (row: any) => {
       const color = row.type === '奖励' ? '#52c41a' : '#f5222d';
       const prefix = row.type === '奖励' ? '+' : '-';
-      return h('span', { style: `color: ${color}; font-weight: 500;` }, `${prefix}¥${row.amount.toLocaleString()}`);
+      return h('span', { style: `color: ${color}; font-weight: 500;` }, `${prefix}¥${row.amount.toLocaleString(getLocale())}`);
     }
   },
   {
@@ -447,7 +448,7 @@ const outputColumns = [
     key: 'outputValue',
     width: 110,
     align: 'right' as const,
-    render: (row: any) => `¥${row.outputValue.toLocaleString()}`
+    render: (row: any) => `¥${row.outputValue.toLocaleString(getLocale())}`
   },
   {
     title: '完成率',

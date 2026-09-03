@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 预算/成本管理标签页
  * 功能：项目预算成本管理页面，包含预算汇总、明细、饼图分析、预算监控
@@ -53,7 +54,7 @@ function formatAmount(amount: number): string {
   if (amount >= 10000) {
     return (amount / 10000).toFixed(2) + '万';
   }
-  return amount.toLocaleString();
+  return amount.toLocaleString(getLocale());
 }
 
 /** 预算汇总卡片数据 */
@@ -112,7 +113,7 @@ const budgetColumns = [
     key: 'firstBudget',
     width: 120,
     align: 'right' as const,
-    render: (row: any) => `¥${row.firstBudget.toLocaleString()}`
+    render: (row: any) => `¥${row.firstBudget.toLocaleString(getLocale())}`
   },
   {
     title: '成本占比',
@@ -141,7 +142,7 @@ const budgetColumns = [
     key: 'latestBudget',
     width: 120,
     align: 'right' as const,
-    render: (row: any) => `¥${row.latestBudget.toLocaleString()}`
+    render: (row: any) => `¥${row.latestBudget.toLocaleString(getLocale())}`
   },
   {
     title: '成本占比',
@@ -174,7 +175,7 @@ const budgetColumns = [
       const diff = row.latestBudget - row.firstBudget;
       const color = diff > 0 ? '#f5222d' : diff < 0 ? '#52c41a' : '#6b7280';
       const prefix = diff > 0 ? '+' : '';
-      return h('span', { style: `color: ${color}; font-weight: 500;` }, `${prefix}¥${diff.toLocaleString()}`);
+      return h('span', { style: `color: ${color}; font-weight: 500;` }, `${prefix}¥${diff.toLocaleString(getLocale())}`);
     }
   }
 ];
@@ -282,19 +283,19 @@ const subTableColumns: Record<string, any[]> = {
     { title: '规格型号', key: 'spec', width: 120 },
     { title: '单位', key: 'unit', width: 70, align: 'center' as const },
     { title: '预算数量', key: 'qty', width: 90, align: 'right' as const },
-    { title: '单价', key: 'unitPrice', width: 90, align: 'right' as const, render: (r: any) => `¥${r.unitPrice.toLocaleString()}` },
-    { title: '预算总额', key: 'total', width: 100, align: 'right' as const, render: (r: any) => `¥${r.total.toLocaleString()}` },
+    { title: '单价', key: 'unitPrice', width: 90, align: 'right' as const, render: (r: any) => `¥${r.unitPrice.toLocaleString(getLocale())}` },
+    { title: '预算总额', key: 'total', width: 100, align: 'right' as const, render: (r: any) => `¥${r.total.toLocaleString(getLocale())}` },
     { title: '已用数量', key: 'usedQty', width: 90, align: 'right' as const },
-    { title: '已用金额', key: 'usedAmount', width: 100, align: 'right' as const, render: (r: any) => h('span', { style: 'color: #faad14;' }, `¥${r.usedAmount.toLocaleString()}`) },
-    { title: '剩余金额', key: 'remaining', width: 100, align: 'right' as const, render: (r: any) => h('span', { style: 'color: #52c41a;' }, `¥${r.remaining.toLocaleString()}`) }
+    { title: '已用金额', key: 'usedAmount', width: 100, align: 'right' as const, render: (r: any) => h('span', { style: 'color: #faad14;' }, `¥${r.usedAmount.toLocaleString(getLocale())}`) },
+    { title: '剩余金额', key: 'remaining', width: 100, align: 'right' as const, render: (r: any) => h('span', { style: 'color: #52c41a;' }, `¥${r.remaining.toLocaleString(getLocale())}`) }
   ],
   subcontract: [
     { title: '序号', key: 'index', width: 60, align: 'center' as const, render: (_: any, i: number) => i + 1 },
     { title: '分包项目', key: 'name', width: 140 },
     { title: '分包商', key: 'contractor', width: 160 },
-    { title: '预算金额', key: 'amount', width: 110, align: 'right' as const, render: (r: any) => `¥${r.amount.toLocaleString()}` },
-    { title: '已用金额', key: 'usedAmount', width: 100, align: 'right' as const, render: (r: any) => h('span', { style: 'color: #faad14;' }, `¥${r.usedAmount.toLocaleString()}`) },
-    { title: '剩余金额', key: 'remaining', width: 100, align: 'right' as const, render: (r: any) => h('span', { style: 'color: #52c41a;' }, `¥${r.remaining.toLocaleString()}`) },
+    { title: '预算金额', key: 'amount', width: 110, align: 'right' as const, render: (r: any) => `¥${r.amount.toLocaleString(getLocale())}` },
+    { title: '已用金额', key: 'usedAmount', width: 100, align: 'right' as const, render: (r: any) => h('span', { style: 'color: #faad14;' }, `¥${r.usedAmount.toLocaleString(getLocale())}`) },
+    { title: '剩余金额', key: 'remaining', width: 100, align: 'right' as const, render: (r: any) => h('span', { style: 'color: #52c41a;' }, `¥${r.remaining.toLocaleString(getLocale())}`) },
     { title: '执行进度', key: 'progress', width: 120, render: (r: any) => h(
       'div',
       { style: 'display: flex; align-items: center; gap: 8px;' },
@@ -309,10 +310,10 @@ const subTableColumns: Record<string, any[]> = {
     { title: '角色/岗位', key: 'role', width: 120 },
     { title: '预算工时', key: 'hours', width: 90, align: 'right' as const },
     { title: '小时费率', key: 'rate', width: 90, align: 'right' as const, render: (r: any) => `¥${r.rate}/h` },
-    { title: '预算总额', key: 'total', width: 100, align: 'right' as const, render: (r: any) => `¥${r.total.toLocaleString()}` },
+    { title: '预算总额', key: 'total', width: 100, align: 'right' as const, render: (r: any) => `¥${r.total.toLocaleString(getLocale())}` },
     { title: '已用工时', key: 'usedHours', width: 90, align: 'right' as const },
-    { title: '已用金额', key: 'usedAmount', width: 100, align: 'right' as const, render: (r: any) => h('span', { style: 'color: #faad14;' }, `¥${r.usedAmount.toLocaleString()}`) },
-    { title: '剩余金额', key: 'remaining', width: 100, align: 'right' as const, render: (r: any) => h('span', { style: 'color: #52c41a;' }, `¥${r.remaining.toLocaleString()}`) }
+    { title: '已用金额', key: 'usedAmount', width: 100, align: 'right' as const, render: (r: any) => h('span', { style: 'color: #faad14;' }, `¥${r.usedAmount.toLocaleString(getLocale())}`) },
+    { title: '剩余金额', key: 'remaining', width: 100, align: 'right' as const, render: (r: any) => h('span', { style: 'color: #52c41a;' }, `¥${r.remaining.toLocaleString(getLocale())}`) }
   ],
   equipment: [
     { title: '序号', key: 'index', width: 60, align: 'center' as const, render: (_: any, i: number) => i + 1 },
@@ -320,18 +321,18 @@ const subTableColumns: Record<string, any[]> = {
     { title: '规格', key: 'spec', width: 100 },
     { title: '单位', key: 'unit', width: 70, align: 'center' as const },
     { title: '预算数量', key: 'qty', width: 90, align: 'right' as const },
-    { title: '单价', key: 'unitPrice', width: 90, align: 'right' as const, render: (r: any) => `¥${r.unitPrice.toLocaleString()}` },
-    { title: '预算总额', key: 'total', width: 100, align: 'right' as const, render: (r: any) => `¥${r.total.toLocaleString()}` },
+    { title: '单价', key: 'unitPrice', width: 90, align: 'right' as const, render: (r: any) => `¥${r.unitPrice.toLocaleString(getLocale())}` },
+    { title: '预算总额', key: 'total', width: 100, align: 'right' as const, render: (r: any) => `¥${r.total.toLocaleString(getLocale())}` },
     { title: '已用数量', key: 'usedQty', width: 90, align: 'right' as const },
-    { title: '已用金额', key: 'usedAmount', width: 100, align: 'right' as const, render: (r: any) => h('span', { style: 'color: #faad14;' }, `¥${r.usedAmount.toLocaleString()}`) },
-    { title: '剩余金额', key: 'remaining', width: 100, align: 'right' as const, render: (r: any) => h('span', { style: 'color: #52c41a;' }, `¥${r.remaining.toLocaleString()}`) }
+    { title: '已用金额', key: 'usedAmount', width: 100, align: 'right' as const, render: (r: any) => h('span', { style: 'color: #faad14;' }, `¥${r.usedAmount.toLocaleString(getLocale())}`) },
+    { title: '剩余金额', key: 'remaining', width: 100, align: 'right' as const, render: (r: any) => h('span', { style: 'color: #52c41a;' }, `¥${r.remaining.toLocaleString(getLocale())}`) }
   ],
   expense: [
     { title: '序号', key: 'index', width: 60, align: 'center' as const, render: (_: any, i: number) => i + 1 },
     { title: '费用类型', key: 'type', width: 140 },
-    { title: '预算金额', key: 'budget', width: 110, align: 'right' as const, render: (r: any) => `¥${r.budget.toLocaleString()}` },
-    { title: '已用金额', key: 'used', width: 100, align: 'right' as const, render: (r: any) => h('span', { style: 'color: #faad14;' }, `¥${r.used.toLocaleString()}`) },
-    { title: '剩余金额', key: 'remaining', width: 100, align: 'right' as const, render: (r: any) => h('span', { style: 'color: #52c41a;' }, `¥${r.remaining.toLocaleString()}`) },
+    { title: '预算金额', key: 'budget', width: 110, align: 'right' as const, render: (r: any) => `¥${r.budget.toLocaleString(getLocale())}` },
+    { title: '已用金额', key: 'used', width: 100, align: 'right' as const, render: (r: any) => h('span', { style: 'color: #faad14;' }, `¥${r.used.toLocaleString(getLocale())}`) },
+    { title: '剩余金额', key: 'remaining', width: 100, align: 'right' as const, render: (r: any) => h('span', { style: 'color: #52c41a;' }, `¥${r.remaining.toLocaleString(getLocale())}`) },
     { title: '使用率', key: 'usage', width: 120, render: (r: any) => {
       const rate = Math.round((r.used / r.budget) * 100);
       return h(
@@ -369,13 +370,13 @@ function createBudgetSummary(pageData: any[]) {
       rowSpan: 1
     },
     firstBudget: {
-      value: h('span', { style: 'font-weight: 600;' }, `¥${firstBudgetTotal.toLocaleString()}`)
+      value: h('span', { style: 'font-weight: 600;' }, `¥${firstBudgetTotal.toLocaleString(getLocale())}`)
     },
     costRate: {
       value: h('span', { style: 'font-weight: 600;' }, '100%')
     },
     latestBudget: {
-      value: h('span', { style: 'font-weight: 600;' }, `¥${latestBudgetTotal.toLocaleString()}`)
+      value: h('span', { style: 'font-weight: 600;' }, `¥${latestBudgetTotal.toLocaleString(getLocale())}`)
     },
     latestCostRate: {
       value: h('span', { style: 'font-weight: 600;' }, '100%')
@@ -384,7 +385,7 @@ function createBudgetSummary(pageData: any[]) {
       value: h(
         'span',
         { style: `font-weight: 600; color: ${varianceTotal > 0 ? '#f5222d' : varianceTotal < 0 ? '#52c41a' : '#6b7280'};` },
-        `${varianceTotal > 0 ? '+' : ''}¥${varianceTotal.toLocaleString()}`
+        `${varianceTotal > 0 ? '+' : ''}¥${varianceTotal.toLocaleString(getLocale())}`
       )
     }
   };
@@ -513,8 +514,8 @@ function createBudgetSummary(pageData: any[]) {
         <div class="card-header">
           <span class="card-title">项目预算监控</span>
           <NSpace size="small">
-            <NTag type="info" size="small">总预算：¥{{ budgetMonitorData.totalBudget.toLocaleString() }}</NTag>
-            <NTag type="success" size="small">剩余：¥{{ budgetMonitorData.remainingBudget.toLocaleString() }}</NTag>
+            <NTag type="info" size="small">总预算：¥{{ budgetMonitorData.totalBudget.toLocaleString(getLocale()) }}</NTag>
+            <NTag type="success" size="small">剩余：¥{{ budgetMonitorData.remainingBudget.toLocaleString(getLocale()) }}</NTag>
             <NTag type="warning" size="small">剩余比例：{{ budgetMonitorData.remainingRate }}%</NTag>
           </NSpace>
         </div>
@@ -525,11 +526,11 @@ function createBudgetSummary(pageData: any[]) {
         <div class="monitor-overview">
           <div class="monitor-item">
             <div class="monitor-label">总预算</div>
-            <div class="monitor-value primary">¥{{ budgetMonitorData.totalBudget.toLocaleString() }}</div>
+            <div class="monitor-value primary">¥{{ budgetMonitorData.totalBudget.toLocaleString(getLocale()) }}</div>
           </div>
           <div class="monitor-item">
             <div class="monitor-label">剩余预算</div>
-            <div class="monitor-value success">¥{{ budgetMonitorData.remainingBudget.toLocaleString() }}</div>
+            <div class="monitor-value success">¥{{ budgetMonitorData.remainingBudget.toLocaleString(getLocale()) }}</div>
           </div>
           <div class="monitor-item">
             <div class="monitor-label">剩余预算比例</div>

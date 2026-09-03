@@ -255,6 +255,7 @@
 </template>
 
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
@@ -460,7 +461,7 @@ const handleSaveNote = async () => {
     notesList.value.unshift({
       id: Date.now().toString(),
       content: noteContent.value,
-      createTime: new Date().toLocaleString(),
+      createTime: new Date().toLocaleString(getLocale()),
       chapterIndex: 1
     });
     noteContent.value = '';

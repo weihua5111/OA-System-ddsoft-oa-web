@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 工资条视图
  * j前端参考: wages.vue
@@ -12,7 +13,7 @@ import { NCard, NDataTable, NTag, NButton, NIcon, NEmpty, NSpin, NModal, NStatis
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
-  return value.toLocaleString();
+  return value.toLocaleString(getLocale());
 }
 ;
 import type { DataTableColumns } from 'naive-ui';
@@ -40,10 +41,10 @@ const selectedWage = ref<WageRecord | null>(null);
 
 const columns: DataTableColumns<WageRecord> = [
   { title: '月份', key: 'month', width: 120 },
-  { title: '基本工资', key: 'baseSalary', width: 120, render(row) { return `¥${row.baseSalary.toLocaleString()}`; } },
-  { title: '奖金', key: 'bonus', width: 100, render(row) { return `¥${row.bonus.toLocaleString()}`; } },
-  { title: '扣款', key: 'deduction', width: 100, render(row) { return `¥${row.deduction.toLocaleString()}`; } },
-  { title: '实发工资', key: 'actualSalary', width: 120, render(row) { return `¥${row.actualSalary.toLocaleString()}`; } },
+  { title: '基本工资', key: 'baseSalary', width: 120, render(row) { return `¥${row.baseSalary.toLocaleString(getLocale())}`; } },
+  { title: '奖金', key: 'bonus', width: 100, render(row) { return `¥${row.bonus.toLocaleString(getLocale())}`; } },
+  { title: '扣款', key: 'deduction', width: 100, render(row) { return `¥${row.deduction.toLocaleString(getLocale())}`; } },
+  { title: '实发工资', key: 'actualSalary', width: 120, render(row) { return `¥${row.actualSalary.toLocaleString(getLocale())}`; } },
   { title: '状态', key: 'status', width: 80, render(row) {
     return h(NTag, { type: row.status === 'paid' ? 'success' : 'warning', size: 'small' }, {
       default: () => row.status === 'paid' ? '已发放' : '待发放'

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * CRM客户采购管理页面
  * @author chenweihua
@@ -9,7 +10,7 @@ import { ref, onMounted, computed, h } from 'vue';
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
-  return value.toLocaleString();
+  return value.toLocaleString(getLocale());
 }
 
 function isPurchaseExecutionStatus(status: string): boolean {
@@ -412,7 +413,7 @@ const columns: DataTableColumns<Purchase> = [
     width: 120,
     align: 'right',
     render(row) {
-      return h('span', { style: { color: '#f59e0b', fontWeight: 600 } }, '¥' + row.totalAmount.toLocaleString());
+      return h('span', { style: { color: '#f59e0b', fontWeight: 600 } }, '¥' + row.totalAmount.toLocaleString(getLocale()));
     }
   },
   {
@@ -497,13 +498,13 @@ const detailItemColumns: DataTableColumns<PurchaseItem> = [
   { title: '产品名称', key: 'productName', width: 200, ellipsis: { tooltip: true } },
   { title: '数量', key: 'quantity', width: 80, align: 'center' },
   { title: '单位', key: 'unit', width: 60, align: 'center' },
-  { title: '单价', key: 'unitPrice', width: 100, align: 'right', render: (row) => '¥' + row.unitPrice.toLocaleString() },
-  { title: '小计', key: 'subtotal', width: 120, align: 'right', render: (row) => '¥' + row.subtotal.toLocaleString() }
+  { title: '单价', key: 'unitPrice', width: 100, align: 'right', render: (row) => '¥' + row.unitPrice.toLocaleString(getLocale()) },
+  { title: '小计', key: 'subtotal', width: 120, align: 'right', render: (row) => '¥' + row.subtotal.toLocaleString(getLocale()) }
 ];
 
 const paymentRecordColumns: DataTableColumns<PaymentRecord> = [
   { title: '付款时间', key: 'paymentTime', width: 160 },
-  { title: '付款金额', key: 'paymentAmount', width: 120, align: 'right', render: (row) => '¥' + row.paymentAmount.toLocaleString() },
+  { title: '付款金额', key: 'paymentAmount', width: 120, align: 'right', render: (row) => '¥' + row.paymentAmount.toLocaleString(getLocale()) },
   { title: '付款方式', key: 'paymentMethod', width: 100 },
   { title: '付款单号', key: 'paymentNo', width: 160, ellipsis: { tooltip: true } },
   { title: '备注', key: 'remark', width: 120, ellipsis: { tooltip: true } }
@@ -630,7 +631,7 @@ function handleAdd() {
 function formatMoney(amount: number): string {
   if (amount >= 100000000) return (amount / 100000000).toFixed(2) + '亿';
   if (amount >= 10000) return (amount / 10000).toFixed(2) + '万';
-  return amount.toLocaleString();
+  return amount.toLocaleString(getLocale());
 }
 
 function getApprovalStepIndex(status: PurchaseStatus): number {

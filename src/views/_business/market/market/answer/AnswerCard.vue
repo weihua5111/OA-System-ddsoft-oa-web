@@ -78,6 +78,7 @@
 </template>
 
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 import { ref } from 'vue';
 import { useMessage } from 'naive-ui';
 import {
@@ -139,7 +140,7 @@ const formatTime = (time: string) => {
   if (days === 1) return '昨天';
   if (days < 7) return `${days}天前`;
   if (days < 30) return `${Math.floor(days / 7)}周前`;
-  return date.toLocaleDateString();
+  return date.toLocaleDateString(getLocale());
 };
 
 // 点赞

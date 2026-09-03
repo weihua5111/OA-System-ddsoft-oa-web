@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 项目计划标签页
  * 项目计划/WBS管理页面
@@ -70,28 +71,28 @@ const statCards = computed(() => [
   {
     key: 'planCost',
     label: '计划成本',
-    value: stats.value.planCost.toLocaleString(),
+    value: stats.value.planCost.toLocaleString(getLocale()),
     icon: CashOutline,
     color: '#faad14'
   },
   {
     key: 'actualCost',
     label: '实际成本',
-    value: stats.value.actualCost.toLocaleString(),
+    value: stats.value.actualCost.toLocaleString(getLocale()),
     icon: CashOutline,
     color: '#13c2c2'
   },
   {
     key: 'costVariance',
     label: '成本偏差',
-    value: stats.value.costVariance.toLocaleString(),
+    value: stats.value.costVariance.toLocaleString(getLocale()),
     icon: TrendingUpOutline,
     color: stats.value.costVariance >= 0 ? '#52c41a' : '#f5222d'
   },
   {
     key: 'scheduleVariance',
     label: '进度偏差',
-    value: stats.value.scheduleVariance.toLocaleString(),
+    value: stats.value.scheduleVariance.toLocaleString(getLocale()),
     icon: AlertCircleOutline,
     color: stats.value.scheduleVariance >= 0 ? '#52c41a' : '#f5222d'
   }

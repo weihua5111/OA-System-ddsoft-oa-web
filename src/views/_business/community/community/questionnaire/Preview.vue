@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 问卷预览页面
  * FlowEngine 社区问卷模块
@@ -44,7 +45,7 @@ const questionnaireId = computed(() => route.query.id as string);
 
 function formatTime(time?: string) {
   if (!time) return '无限制';
-  return new Date(time).toLocaleString();
+  return new Date(time).toLocaleString(getLocale());
 }
 
 async function loadDetail() {

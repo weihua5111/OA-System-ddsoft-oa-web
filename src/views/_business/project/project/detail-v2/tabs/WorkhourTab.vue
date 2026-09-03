@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 工时管理标签页
  * 功能：项目工时管理页面，包含工时统计排行榜、工时占比分析、工时日报/周报
@@ -51,7 +52,7 @@ function formatAmount(amount: number): string {
   if (amount >= 10000) {
     return (amount / 10000).toFixed(2) + '万';
   }
-  return amount.toLocaleString();
+  return amount.toLocaleString(getLocale());
 }
 
 /** 工时汇总统计 */
@@ -157,7 +158,7 @@ const rankingColumns = [
     key: 'cost',
     width: 120,
     align: 'right' as const,
-    render: (row: any) => h('span', { style: 'color: #722ed1; font-weight: 500;' }, `¥${row.cost.toLocaleString()}`)
+    render: (row: any) => h('span', { style: 'color: #722ed1; font-weight: 500;' }, `¥${row.cost.toLocaleString(getLocale())}`)
   }
 ];
 
@@ -406,7 +407,7 @@ const weeklyColumns = [
     key: 'cost',
     width: 120,
     align: 'right' as const,
-    render: (row: any) => h('span', { style: 'color: #722ed1; font-weight: 500;' }, `¥${row.cost.toLocaleString()}`)
+    render: (row: any) => h('span', { style: 'color: #722ed1; font-weight: 500;' }, `¥${row.cost.toLocaleString(getLocale())}`)
   },
   {
     title: '状态',

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 轮播图管理首页
  * FlowEngine 工具与配置模块
@@ -108,7 +109,7 @@ async function copyShareUrl(id: number | undefined) {
 function formatTime(time: string | undefined) {
   if (!time) return '-';
   const date = new Date(time);
-  return date.toLocaleDateString('zh-CN', {
+  return date.toLocaleDateString(getLocale(), {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit'

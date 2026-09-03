@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 客户详情页
  * @author chenweihua
@@ -127,7 +128,7 @@ function formatMoney(amount: number): string {
   if (!amount) return '0';
   if (amount >= 100000000) return (amount / 100000000).toFixed(1) + '亿';
   if (amount >= 10000) return (amount / 10000).toFixed(1) + '万';
-  return amount.toLocaleString();
+  return amount.toLocaleString(getLocale());
 }
 
 /** 获取联系人决策影响文本 */
@@ -203,7 +204,7 @@ const contactColumns: DataTableColumns<any> = [
 const contractColumns: DataTableColumns<any> = [
   { title: '合同编号', key: 'contractNo', width: 160 },
   { title: '合同名称', key: 'contractName', width: 180 },
-  { title: '合同金额', key: 'contractAmount', width: 120, render: (r) => '¥' + r.contractAmount.toLocaleString() },
+  { title: '合同金额', key: 'contractAmount', width: 120, render: (r) => '¥' + r.contractAmount.toLocaleString(getLocale()) },
   { title: '签订日期', key: 'signedDate', width: 120 },
   { title: '到期日期', key: 'expireDate', width: 120 },
   {
@@ -215,7 +216,7 @@ const contractColumns: DataTableColumns<any> = [
       size: 'small'
     }, () => CrmContractStatusLabels[row.contractStatus as keyof typeof CrmContractStatusLabels])
   },
-  { title: '已回款', key: 'receivedAmount', width: 120, render: (r) => '¥' + r.receivedAmount.toLocaleString() },
+  { title: '已回款', key: 'receivedAmount', width: 120, render: (r) => '¥' + r.receivedAmount.toLocaleString(getLocale()) },
 ];
 
 // 跟进记录表格列配置
@@ -255,7 +256,7 @@ const followupColumns: DataTableColumns<any> = [
 const opportunityColumns: DataTableColumns<any> = [
   { title: '商机名称', key: 'opportunityName', ellipsis: { tooltip: true } },
   { title: '客户名称', key: 'customerName', width: 150 },
-  { title: '预计金额', key: 'estimatedAmount', width: 120, render: (r) => '¥' + r.estimatedAmount.toLocaleString() },
+  { title: '预计金额', key: 'estimatedAmount', width: 120, render: (r) => '¥' + r.estimatedAmount.toLocaleString(getLocale()) },
   { title: '赢单概率', key: 'probability', width: 100, render: (r) => r.probability + '%' },
   { title: '预计成交日期', key: 'expectedCloseDate', width: 130 },
   { title: '负责人', key: 'ownerName', width: 100 },

@@ -8,6 +8,7 @@
  * 4. 看板视图集成
  */
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
@@ -178,7 +179,7 @@ function changeStep(key: string) {
 function formatTime(time?: string): string {
   if (!time) return '-';
   try {
-    return new Date(time).toLocaleString('zh-CN');
+    return new Date(time).toLocaleString(getLocale());
   } catch {
     return time;
   }

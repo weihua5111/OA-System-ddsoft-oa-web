@@ -349,12 +349,13 @@
 </template>
 
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 import { ref, reactive, computed } from 'vue';
 import { useRouter } from 'vue-router';
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
-  return value.toLocaleString();
+  return value.toLocaleString(getLocale());
 }
 import { useMessage, useDialog } from 'naive-ui';
 import {
@@ -665,7 +666,7 @@ const getIndustryText = (value: string | null) => {
 
 const formatDeadline = (timestamp: number) => {
   const date = new Date(timestamp);
-  return date.toLocaleString('zh-CN', {
+  return date.toLocaleString(getLocale(), {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',

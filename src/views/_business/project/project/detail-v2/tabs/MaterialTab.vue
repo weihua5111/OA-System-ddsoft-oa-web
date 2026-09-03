@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 材料/库存管理标签页
  * 功能：材料库存管理页面，包含库存统计、分类树、库存列表等
@@ -81,7 +82,7 @@ function formatAmount(amount: number): string {
   if (amount >= 10000) {
     return (amount / 10000).toFixed(2) + '万';
   }
-  return amount.toLocaleString();
+  return amount.toLocaleString(getLocale());
 }
 
 /** 统计卡片数据 */
@@ -90,7 +91,7 @@ const statCards = computed(() => {
     ...item,
     icon: statIconMap[item.key] || CubeOutline,
     color: statColorMap[item.key] || '#1890ff',
-    displayValue: item.unit === '元' ? formatAmount(item.value) : item.value.toLocaleString()
+    displayValue: item.unit === '元' ? formatAmount(item.value) : item.value.toLocaleString(getLocale())
   }));
 });
 
@@ -195,7 +196,7 @@ const inventoryColumns = [
     key: 'amount',
     width: 120,
     align: 'right' as const,
-    render: (row: any) => h('span', { style: 'font-weight: 500; color: #1890ff;' }, `¥${row.amount.toLocaleString()}`)
+    render: (row: any) => h('span', { style: 'font-weight: 500; color: #1890ff;' }, `¥${row.amount.toLocaleString(getLocale())}`)
   }
 ];
 
@@ -233,7 +234,7 @@ const inventorySummary = computed(() => {
       value: h('span', { style: 'font-weight: 600; color: #f5222d;' }, totalOutQty)
     },
     amount: {
-      value: h('span', { style: 'font-weight: 600; color: #1890ff;' }, `¥${totalAmount.toLocaleString()}`)
+      value: h('span', { style: 'font-weight: 600; color: #1890ff;' }, `¥${totalAmount.toLocaleString(getLocale())}`)
     }
   };
 });
@@ -263,7 +264,7 @@ function createSummary(pageData: any[]) {
       value: h('span', { style: 'font-weight: 600; color: #f5222d;' }, totalOutQty)
     },
     amount: {
-      value: h('span', { style: 'font-weight: 600; color: #1890ff;' }, `¥${totalAmount.toLocaleString()}`)
+      value: h('span', { style: 'font-weight: 600; color: #1890ff;' }, `¥${totalAmount.toLocaleString(getLocale())}`)
     }
   };
 }

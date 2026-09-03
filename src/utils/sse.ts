@@ -1,3 +1,4 @@
+import { getLocale } from '@/utils/format';
 import { watch } from 'vue';
 import { useEventSource } from '@vueuse/core';
 import useNoticeStore from '@/store/modules/notice';
@@ -59,7 +60,7 @@ export const initSSE = (url: string) => {
         title,
         message: content,
         read: false,
-        time: new Date().toLocaleString()
+        time: new Date().toLocaleString(getLocale())
       });
       useNoticeStore().incrementUnread();
 
@@ -86,7 +87,7 @@ export const initSSE = (url: string) => {
     useNoticeStore().addNotice({
       message: data.value,
       read: false,
-      time: new Date().toLocaleString()
+      time: new Date().toLocaleString(getLocale())
     });
     let content = data.value;
     const noticeType = content.match(/\[dict\.(.*?)\]/)?.[1];

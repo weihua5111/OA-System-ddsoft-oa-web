@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * CRM跟进记录页面
  * @author chenweihua
@@ -620,7 +621,7 @@ function getImportanceTagType(importance: ImportanceLevel): 'default' | 'info' |
 function formatDate(timestamp: number | null): string {
   if (!timestamp) return '-';
   const date = new Date(timestamp);
-  return date.toLocaleDateString('zh-CN', {
+  return date.toLocaleDateString(getLocale(), {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit'
@@ -630,7 +631,7 @@ function formatDate(timestamp: number | null): string {
 function formatDateTime(timestamp: number | null | string): string {
   if (!timestamp) return '-';
   const date = new Date(timestamp);
-  return date.toLocaleString('zh-CN', {
+  return date.toLocaleString(getLocale(), {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',

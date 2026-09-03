@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 文集/作品集列表页面
  * @author chenweihua
@@ -149,7 +150,7 @@ async function handleDelete(work: CommunityCollectedWork, e: Event) {
 
 function formatTime(time?: string) {
   if (!time) return '';
-  return new Date(time).toLocaleDateString();
+  return new Date(time).toLocaleDateString(getLocale());
 }
 
 function getTags(tags?: string): string[] {

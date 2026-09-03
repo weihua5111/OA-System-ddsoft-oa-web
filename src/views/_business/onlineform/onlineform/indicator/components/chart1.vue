@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 指标图表组件1 - 单值指标卡片
  * @author chenweihua
@@ -77,7 +78,7 @@ function formatValue(val: number | undefined): string {
   if (Math.abs(val) >= 10000) {
     return (val / 10000).toFixed(2) + '万';
   }
-  return val.toLocaleString();
+  return val.toLocaleString(getLocale());
 }
 
 // 获取变化方向

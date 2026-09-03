@@ -86,6 +86,7 @@
 </template>
 
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 import { ref, reactive, onMounted, computed } from 'vue';
 import {
   NCard, NGrid, NGi, NImage, NIcon, NTag, NSpace,
@@ -159,7 +160,7 @@ const loadData = async () => {
         imagesUrl: i % 2 === 0 ? `https://placehold.co/200x150/667eea/ffffff?text=${reportTypeMap[type]}` : undefined,
         previewUrl: `/report/preview/${pagination.page}_${i + 1}`,
         ureportUrl: `/report/designer/${pagination.page}_${i + 1}`,
-        createTime: new Date(Date.now() - i * 86400000).toLocaleString(),
+        createTime: new Date(Date.now() - i * 86400000).toLocaleString(getLocale()),
         createUser: '管理员',
         likeCount: Math.floor(Math.random() * 100),
         viewCount: Math.floor(Math.random() * 1000)

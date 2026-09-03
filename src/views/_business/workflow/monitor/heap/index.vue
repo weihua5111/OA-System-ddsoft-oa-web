@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 堆内存监控页面 - Heap Memory Monitoring
  *
@@ -265,7 +266,7 @@ function generateHeapReportFromTrend(trend: string) {
     const variance = heapStatus.value.heapMax * 0.3;
     const used = base + Math.random() * variance;
     heapReportData.value.push({
-      time: new Date(now - i * 60000).toLocaleTimeString(),
+      time: new Date(now - i * 60000).toLocaleTimeString(getLocale()),
       used: used,
       max: heapStatus.value.heapMax
     });
@@ -286,7 +287,7 @@ function generateHeapReport() {
     const variance = max * 0.3;
     const used = base + Math.random() * variance;
     heapReportData.value.push({
-      time: new Date(now - i * 60000).toLocaleTimeString(),
+      time: new Date(now - i * 60000).toLocaleTimeString(getLocale()),
       used: used,
       max: max
     });
@@ -307,7 +308,7 @@ function generateGcHistory() {
     const heapAfter = heapBefore * (0.3 + Math.random() * 0.3);
 
     gcHistory.value.push({
-      time: new Date(now - i * 300000).toLocaleString(),
+      time: new Date(now - i * 300000).toLocaleString(getLocale()),
       gcType: isYoung ? 'Young GC' : 'Old GC',
       gcCount: i + 1,
       duration: isYoung ? 10 + Math.random() * 50 : 50 + Math.random() * 200,

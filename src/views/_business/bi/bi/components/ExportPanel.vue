@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 导出面板组件
  * 提供多种导出格式和选项配置
@@ -178,7 +179,7 @@ async function exportToPDF() {
     // 副标题
     doc.setFontSize(10);
     doc.setTextColor(102, 102, 102);
-    doc.text(`生成时间: ${new Date().toLocaleString()}`, 105, 28, { align: 'center' });
+    doc.text(`生成时间: ${new Date().toLocaleString(getLocale())}`, 105, 28, { align: 'center' });
     
     // 数据表格
     doc.setFontSize(10);

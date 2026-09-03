@@ -4,6 +4,7 @@
  * 展示合同关联的任务列表，支持新建、编辑、评论和甘特图视图
  */
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 import { ref, computed, h } from 'vue';
 import {
   NCard,
@@ -666,7 +667,7 @@ function getGanttBarStyle(task: TaskItem) {
     <!-- 甘特图视图 -->
     <NCard v-else size="small" class="gantt-card">
       <template #header>
-        <span>{{ new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: 'long' }) }} 甘特图</span>
+        <span>{{ new Date().toLocaleDateString(getLocale(), { year: 'numeric', month: 'long' }) }} 甘特图</span>
       </template>
 
       <div v-if="filteredTaskList.length === 0" class="empty-container">
@@ -678,8 +679,8 @@ function getGanttBarStyle(task: TaskItem) {
         <div class="gantt-timeline">
           <div class="gantt-label-header">任务名称</div>
           <div class="gantt-time-header">
-            <span>{{ new Date(ganttDateRange.start).toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' }) }}</span>
-            <span>{{ new Date(ganttDateRange.end).toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' }) }}</span>
+            <span>{{ new Date(ganttDateRange.start).toLocaleDateString(getLocale(), { month: 'short', day: 'numeric' }) }}</span>
+            <span>{{ new Date(ganttDateRange.end).toLocaleDateString(getLocale(), { month: 'short', day: 'numeric' }) }}</span>
           </div>
         </div>
 

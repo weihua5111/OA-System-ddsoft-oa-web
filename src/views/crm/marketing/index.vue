@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 客户营销页面
  * @author chenweihua
@@ -9,7 +10,7 @@ import { ref, computed, h } from 'vue';
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
-  return value.toLocaleString();
+  return value.toLocaleString(getLocale());
 }
 import {
   NCard,
@@ -498,7 +499,7 @@ const columns: DataTableColumns<Campaign> = [
     key: 'targetCustomers',
     width: 100,
     render(row) {
-      return row.targetCustomers.toLocaleString() + ' 人';
+      return row.targetCustomers.toLocaleString(getLocale()) + ' 人';
     }
   },
   {
@@ -506,7 +507,7 @@ const columns: DataTableColumns<Campaign> = [
     key: 'sentCount',
     width: 100,
     render(row) {
-      return row.sentCount > 0 ? row.sentCount.toLocaleString() + ' 人' : '-';
+      return row.sentCount > 0 ? row.sentCount.toLocaleString(getLocale()) + ' 人' : '-';
     }
   },
   {
@@ -696,7 +697,7 @@ async function handleSave(data: Partial<Campaign>) {
 
 function formatCurrency(value: number): string {
   if (value >= 10000) return (value / 10000).toFixed(1) + ' 万';
-  return value.toLocaleString();
+  return value.toLocaleString(getLocale());
 }
 
 // ─── Load initial data ────────────────────────────────────────────────────────

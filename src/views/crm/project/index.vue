@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 客户项目管理页面
  * @author chenweihua
@@ -537,7 +538,7 @@ const filteredData = computed(() => {
 function formatMoney(amount: number): string {
   if (amount >= 100000000) return (amount / 100000000).toFixed(1) + '亿';
   if (amount >= 10000) return (amount / 10000).toFixed(0) + '万';
-  return amount.toLocaleString();
+  return amount.toLocaleString(getLocale());
 }
 
 const columns: DataTableColumns<Project> = [

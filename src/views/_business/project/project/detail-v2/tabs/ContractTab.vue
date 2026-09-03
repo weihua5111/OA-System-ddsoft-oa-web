@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 合同管理标签页
  * 功能：项目合同管理页面，包含统计卡片、合同列表、合同360°看板弹窗
@@ -97,7 +98,7 @@ function formatAmount(amount: number): string {
   if (amount >= 10000) {
     return (amount / 10000).toFixed(2) + '万';
   }
-  return amount.toLocaleString();
+  return amount.toLocaleString(getLocale());
 }
 
 /**
@@ -182,7 +183,7 @@ const columns = [
     key: 'amount',
     width: 110,
     align: 'right' as const,
-    render: (row: any) => `¥${row.amount.toLocaleString()}`
+    render: (row: any) => `¥${row.amount.toLocaleString(getLocale())}`
   },
   {
     title: '签约日期',
@@ -195,28 +196,28 @@ const columns = [
     key: 'totalAmount',
     width: 110,
     align: 'right' as const,
-    render: (row: any) => `¥${row.amount.toLocaleString()}`
+    render: (row: any) => `¥${row.amount.toLocaleString(getLocale())}`
   },
   {
     title: '应收金额',
     key: 'receivable',
     width: 110,
     align: 'right' as const,
-    render: (row: any) => `¥${row.receivable.toLocaleString()}`
+    render: (row: any) => `¥${row.receivable.toLocaleString(getLocale())}`
   },
   {
     title: '已收款',
     key: 'received',
     width: 100,
     align: 'right' as const,
-    render: (row: any) => h('span', { style: 'color: #52c41a;' }, `¥${row.received.toLocaleString()}`)
+    render: (row: any) => h('span', { style: 'color: #52c41a;' }, `¥${row.received.toLocaleString(getLocale())}`)
   },
   {
     title: '未收款',
     key: 'outstanding',
     width: 100,
     align: 'right' as const,
-    render: (row: any) => h('span', { style: 'color: #f5222d;' }, `¥${row.outstanding.toLocaleString()}`)
+    render: (row: any) => h('span', { style: 'color: #f5222d;' }, `¥${row.outstanding.toLocaleString(getLocale())}`)
   },
   {
     title: '收款进度',
@@ -243,14 +244,14 @@ const columns = [
     key: 'invoiceAmount',
     width: 100,
     align: 'right' as const,
-    render: (row: any) => `¥${row.invoiceAmount.toLocaleString()}`
+    render: (row: any) => `¥${row.invoiceAmount.toLocaleString(getLocale())}`
   },
   {
     title: '未开票',
     key: 'uninvoiced',
     width: 100,
     align: 'right' as const,
-    render: (row: any) => h('span', { style: 'color: #faad14;' }, `¥${row.uninvoiced.toLocaleString()}`)
+    render: (row: any) => h('span', { style: 'color: #faad14;' }, `¥${row.uninvoiced.toLocaleString(getLocale())}`)
   },
   {
     title: '开票到期',
@@ -264,21 +265,21 @@ const columns = [
     key: 'invoiced',
     width: 100,
     align: 'right' as const,
-    render: (row: any) => `¥${row.invoiceAmount.toLocaleString()}`
+    render: (row: any) => `¥${row.invoiceAmount.toLocaleString(getLocale())}`
   },
   {
     title: '未开票金额',
     key: 'uninvoicedAmount',
     width: 110,
     align: 'right' as const,
-    render: (row: any) => h('span', { style: 'color: #faad14;' }, `¥${row.uninvoiced.toLocaleString()}`)
+    render: (row: any) => h('span', { style: 'color: #faad14;' }, `¥${row.uninvoiced.toLocaleString(getLocale())}`)
   },
   {
     title: '已收款金额',
     key: 'receivedAmount',
     width: 110,
     align: 'right' as const,
-    render: (row: any) => h('span', { style: 'color: #52c41a;' }, `¥${row.received.toLocaleString()}`)
+    render: (row: any) => h('span', { style: 'color: #52c41a;' }, `¥${row.received.toLocaleString(getLocale())}`)
   }
 ];
 
@@ -472,11 +473,11 @@ const settlementData = {
               <NDescriptionsItem label="合同编号">{{ currentContract?.no }}</NDescriptionsItem>
               <NDescriptionsItem label="客户名称">{{ currentContract?.customer }}</NDescriptionsItem>
               <NDescriptionsItem label="合同类型">{{ currentContract?.type }}</NDescriptionsItem>
-              <NDescriptionsItem label="合同金额">¥{{ currentContract?.amount?.toLocaleString() }}</NDescriptionsItem>
+              <NDescriptionsItem label="合同金额">¥{{ currentContract?.amount?.toLocaleString(getLocale()) }}</NDescriptionsItem>
               <NDescriptionsItem label="签约日期">{{ currentContract?.signDate }}</NDescriptionsItem>
               <NDescriptionsItem label="合同状态">{{ currentContract?.status }}</NDescriptionsItem>
-              <NDescriptionsItem label="应收金额">¥{{ currentContract?.receivable?.toLocaleString() }}</NDescriptionsItem>
-              <NDescriptionsItem label="已收款">¥{{ currentContract?.received?.toLocaleString() }}</NDescriptionsItem>
+              <NDescriptionsItem label="应收金额">¥{{ currentContract?.receivable?.toLocaleString(getLocale()) }}</NDescriptionsItem>
+              <NDescriptionsItem label="已收款">¥{{ currentContract?.received?.toLocaleString(getLocale()) }}</NDescriptionsItem>
             </NDescriptions>
           </NTabPane>
 
@@ -486,7 +487,7 @@ const settlementData = {
               :columns="[
                 { title: '序号', key: 'index', width: 60, render: (_: any, i: number) => i + 1 },
                 { title: '保证金类型', key: 'type' },
-                { title: '金额', key: 'amount', render: (row: any) => `¥${row.amount.toLocaleString()}` },
+                { title: '金额', key: 'amount', render: (row: any) => `¥${row.amount.toLocaleString(getLocale())}` },
                 { title: '提交日期', key: 'submitDate' },
                 { title: '到期日期', key: 'dueDate' },
                 { title: '状态', key: 'status', render: (row: any) => h(NTag, { type: row.status === '有效' ? 'success' : 'warning', size: 'small' }, { default: () => row.status }) }
@@ -505,7 +506,7 @@ const settlementData = {
                 { title: '序号', key: 'index', width: 60, render: (_: any, i: number) => i + 1 },
                 { title: '发票编号', key: 'no' },
                 { title: '发票类型', key: 'type' },
-                { title: '金额', key: 'amount', render: (row: any) => `¥${row.amount.toLocaleString()}` },
+                { title: '金额', key: 'amount', render: (row: any) => `¥${row.amount.toLocaleString(getLocale())}` },
                 { title: '开票日期', key: 'date' },
                 { title: '状态', key: 'status', render: (row: any) => h(NTag, { type: row.status === '已开具' ? 'success' : 'warning', size: 'small' }, { default: () => row.status }) }
               ]"
@@ -522,7 +523,7 @@ const settlementData = {
               :columns="[
                 { title: '序号', key: 'index', width: 60, render: (_: any, i: number) => i + 1 },
                 { title: '回款阶段', key: 'stage' },
-                { title: '金额', key: 'amount', render: (row: any) => `¥${row.amount.toLocaleString()}` },
+                { title: '金额', key: 'amount', render: (row: any) => `¥${row.amount.toLocaleString(getLocale())}` },
                 { title: '到期日期', key: 'dueDate' },
                 { title: '实际到账', key: 'actualDate' },
                 { title: '状态', key: 'status', render: (row: any) => {
@@ -543,7 +544,7 @@ const settlementData = {
               :columns="[
                 { title: '序号', key: 'index', width: 60, render: (_: any, i: number) => i + 1 },
                 { title: '退款原因', key: 'reason' },
-                { title: '退款金额', key: 'amount', render: (row: any) => row.amount ? `¥${row.amount.toLocaleString()}` : '-' },
+                { title: '退款金额', key: 'amount', render: (row: any) => row.amount ? `¥${row.amount.toLocaleString(getLocale())}` : '-' },
                 { title: '退款日期', key: 'date' },
                 { title: '状态', key: 'status' }
               ]"
@@ -560,15 +561,15 @@ const settlementData = {
               <div class="settlement-stats">
                 <div class="settlement-item">
                   <div class="settlement-label">合同总额</div>
-                  <div class="settlement-value">¥{{ settlementData.totalAmount.toLocaleString() }}</div>
+                  <div class="settlement-value">¥{{ settlementData.totalAmount.toLocaleString(getLocale()) }}</div>
                 </div>
                 <div class="settlement-item">
                   <div class="settlement-label">已结算</div>
-                  <div class="settlement-value" style="color: #52c41a;">¥{{ settlementData.settledAmount.toLocaleString() }}</div>
+                  <div class="settlement-value" style="color: #52c41a;">¥{{ settlementData.settledAmount.toLocaleString(getLocale()) }}</div>
                 </div>
                 <div class="settlement-item">
                   <div class="settlement-label">未结算</div>
-                  <div class="settlement-value" style="color: #f5222d;">¥{{ settlementData.unsettledAmount.toLocaleString() }}</div>
+                  <div class="settlement-value" style="color: #f5222d;">¥{{ settlementData.unsettledAmount.toLocaleString(getLocale()) }}</div>
                 </div>
               </div>
               <div class="settlement-progress">

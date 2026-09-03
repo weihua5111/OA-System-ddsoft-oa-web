@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 合同收付款Tab组件
  *
@@ -218,7 +219,7 @@ const planColumns: DataTableColumns<PaymentPlanItem> = [
     width: 120,
     align: 'right',
     render(row) {
-      return row.amount ? `¥${row.amount.toLocaleString()}` : '-';
+      return row.amount ? `¥${row.amount.toLocaleString(getLocale())}` : '-';
     }
   },
   {
@@ -286,7 +287,7 @@ const recordColumns: DataTableColumns<PaymentRecord> = [
     width: 110,
     align: 'right',
     render(row) {
-      return row.amount ? `¥${row.amount.toLocaleString()}` : '-';
+      return row.amount ? `¥${row.amount.toLocaleString(getLocale())}` : '-';
     }
   },
   {

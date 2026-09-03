@@ -4,6 +4,7 @@
  *
  * @author chenweihua
  */
+import { getLocale } from '@/utils/format';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { mount, flushPromises } from '@vue/test-utils';
 import { createRouter, createWebHistory } from 'vue-router';
@@ -590,7 +591,7 @@ describe('招聘管理模块 - 数据格式化测试', () => {
     const formatDate = (dateStr?: string): string => {
       if (!dateStr) return '';
       const date = new Date(dateStr);
-      return date.toLocaleDateString('zh-CN');
+      return date.toLocaleDateString(getLocale());
     };
 
     expect(formatDate('2024-01-15')).toBe('2024/1/15');

@@ -8,6 +8,7 @@
  * 4. 支持预览和下载
  */
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 import { ref, computed, watch } from 'vue';
 import {
   NButton,
@@ -375,7 +376,7 @@ function getFieldContent(field: ExportField): string {
     case 'date':
       try {
         const date = new Date(field.value);
-        return date.toLocaleString('zh-CN');
+        return date.toLocaleString(getLocale());
       } catch {
         return String(field.value);
       }
@@ -504,7 +505,7 @@ defineExpose({
                     [图片]
                   </span>
                   <span v-else-if="field.type === 'date'">
-                    {{ field.value ? new Date(field.value).toLocaleString('zh-CN') : '-' }}
+                    {{ field.value ? new Date(field.value).toLocaleString(getLocale()) : '-' }}
                   </span>
                   <span v-else>{{ field.value ?? '-' }}</span>
                 </NDescriptionsItem>

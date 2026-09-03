@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 投票参与名单页面
  * @author chenweihua
@@ -70,7 +71,7 @@ function goBack() {
 // 格式化时间
 function formatTime(time?: string) {
   if (!time) return '';
-  return new Date(time).toLocaleString();
+  return new Date(time).toLocaleString(getLocale());
 }
 
 onMounted(() => {
@@ -140,7 +141,7 @@ const columns = [
   {
     title: '参与时间',
     key: 'answerDate',
-    render: (row: { answerDate?: string }) => row.answerDate ? new Date(row.answerDate).toLocaleString() : ''
+    render: (row: { answerDate?: string }) => row.answerDate ? new Date(row.answerDate).toLocaleString(getLocale()) : ''
   }
 ];
 </script>

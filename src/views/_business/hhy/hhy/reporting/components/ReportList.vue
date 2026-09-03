@@ -16,6 +16,7 @@
 </template>
 
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 import { ref, reactive, onMounted, h, computed } from 'vue';
 import {
   NDataTable, NButton, NTag, NSpace, NIcon, NPopconfirm,
@@ -224,7 +225,7 @@ const generateMockData = (): ReportItem[] => {
       imagesUrl: i % 2 === 0 ? `https://placehold.co/200x150/667eea/ffffff?text=${reportTypeMap[type]}` : undefined,
       previewUrl: `/report/preview/${i + 1}`,
       ureportUrl: `/report/designer/${i + 1}`,
-      createTime: new Date(Date.now() - i * 86400000 * 3).toLocaleString(),
+      createTime: new Date(Date.now() - i * 86400000 * 3).toLocaleString(getLocale()),
       createUser: '管理员',
       userNames: i % 2 === 0 ? ['张三', '李四', '王五'] : ['赵六'],
       likeCount: Math.floor(Math.random() * 100),

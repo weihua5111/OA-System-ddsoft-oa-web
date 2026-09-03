@@ -46,6 +46,7 @@
 </template>
 
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 import { ref, reactive, onMounted, h } from 'vue'
 import { NInput, NButton, NSpace, NDataTable, NTag, NDatePicker, useMessage } from 'naive-ui'
 import { findMyAlreadyInvolved } from '../api'
@@ -139,11 +140,11 @@ const handleSearch = () => {
 }
 
 const handleStartTimeChange = (value: number | null) => {
-  searchForm.startTime = value ? new Date(value).toLocaleString() : ''
+  searchForm.startTime = value ? new Date(value).toLocaleString(getLocale()) : ''
 }
 
 const handleEndTimeChange = (value: number | null) => {
-  searchForm.endTime = value ? new Date(value).toLocaleString() : ''
+  searchForm.endTime = value ? new Date(value).toLocaleString(getLocale()) : ''
 }
 
 const handleView = async (row: any) => {

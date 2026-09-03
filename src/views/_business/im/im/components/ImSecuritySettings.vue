@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * FlowEngine IM 安全设置组件
  * 端到端加密 + 云同步设置界面
@@ -30,7 +31,7 @@ const syncing = ref(false);
 const lastSyncTimeText = computed(() => {
   if (!lastSyncTime.value) return '从未同步';
   const date = new Date(lastSyncTime.value);
-  return date.toLocaleString();
+  return date.toLocaleString(getLocale());
 });
 
 const encryptionStatusText = computed(() => {

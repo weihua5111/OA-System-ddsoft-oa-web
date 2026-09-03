@@ -12,6 +12,7 @@
  * @module performance/performance-monitor
  */
 
+import { getLocale } from '@/utils/format';
 import type { AxiosRequestConfig } from 'axios';
 
 // ============= 类型定义 =============
@@ -716,7 +717,7 @@ export function formatPerformanceReport(report: PerformanceReport): string {
     '='.repeat(60),
     '性能报告',
     '='.repeat(60),
-    `生成时间: ${new Date(report.generatedAt).toLocaleString()}`,
+    `生成时间: ${new Date(report.generatedAt).toLocaleString(getLocale())}`,
     `监控时长: ${(report.duration / 1000).toFixed(2)}s`,
     '-'.repeat(60),
     '概要统计',

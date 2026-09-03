@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 指标表格组件 - MetricTable
  *
@@ -10,10 +11,10 @@ import { defineOptions, computed, h, ref } from 'vue';
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
-  return value.toLocaleString();
+  return value.toLocaleString(getLocale());
 }
 
-const currentDateTime = computed(() => new Date().toLocaleString());
+const currentDateTime = computed(() => new Date().toLocaleString(getLocale()));
 import {
   NCard,
   NDataTable,

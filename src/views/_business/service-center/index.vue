@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 服务事项中心 - Service Center（合并版）
  *
@@ -573,7 +574,7 @@ onUnmounted(() => {
           <div class="sc-hero-card sc-hero-card-date">
             <div class="sc-hero-card-head">
               <Icon icon="mdi:calendar-month-outline" :width="18" aria-hidden="true" />
-              {{ new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' }) }}
+              {{ new Date().toLocaleDateString(getLocale(), { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' }) }}
             </div>
             <div class="sc-hero-date-body">
               <div><Icon icon="mdi:check-decagram-outline" :width="15" aria-hidden="true" />今日已办结 <b>128</b> 件</div>

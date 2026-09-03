@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 招聘管理 - 招聘详情页
  * @author chenweihua
@@ -171,7 +172,7 @@ function handleBack() {
 function formatDate(dateStr?: string): string {
   if (!dateStr) return '';
   const date = new Date(dateStr);
-  return date.toLocaleDateString('zh-CN');
+  return date.toLocaleDateString(getLocale());
 }
 
 onMounted(() => {

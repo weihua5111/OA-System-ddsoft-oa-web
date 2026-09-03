@@ -8,6 +8,7 @@
  * 4. 支持加载更多
  */
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 import { ref, computed, watch, onMounted } from 'vue';
 import {
   NCard,
@@ -171,7 +172,7 @@ function formatDate(dateStr?: string): string {
       return `${Math.floor(diff / (60 * 60 * 1000))} 小时前`;
     }
     // 超过24小时返回具体时间
-    return date.toLocaleString('zh-CN', {
+    return date.toLocaleString(getLocale(), {
       month: '2-digit',
       day: '2-digit',
       hour: '2-digit',

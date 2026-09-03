@@ -8,6 +8,7 @@
  * 4. 合同到期提醒
  */
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 import { ref, computed, onMounted, watch, h } from 'vue';
 import { useRouter } from 'vue-router';
 import {
@@ -157,7 +158,7 @@ const columns: DataTableColumns<ContractDetail> = [
     align: 'right',
     render: (row) => {
       const amount = row.contractMoney || row.amount;
-      return amount ? `¥${amount.toLocaleString()}` : '-';
+      return amount ? `¥${amount.toLocaleString(getLocale())}` : '-';
     }
   },
   {
@@ -172,8 +173,8 @@ const columns: DataTableColumns<ContractDetail> = [
       const hasPaid = paid > 0;
       if (!hasReceived && !hasPaid) return '-';
       const parts: string[] = [];
-      if (hasReceived) parts.push(`收:¥${received.toLocaleString()}`);
-      if (hasPaid) parts.push(`付:¥${paid.toLocaleString()}`);
+      if (hasReceived) parts.push(`收:¥${received.toLocaleString(getLocale())}`);
+      if (hasPaid) parts.push(`付:¥${paid.toLocaleString(getLocale())}`);
       return parts.join(' | ');
     }
   },
@@ -410,7 +411,7 @@ const formatAbs = (value: number) => {
                 <NIcon :component="TrendingUpOutline" style="margin-right: 4px;" aria-hidden="true" />
               </template>
               <template #default>
-                ¥{{ statistics.totalAmount.toLocaleString() }}
+                ¥{{ statistics.totalAmount.toLocaleString(getLocale()) }}
               </template>
             </NStatistic>
           </NGi>
@@ -420,9 +421,9 @@ const formatAbs = (value: number) => {
                 <NIcon :component="WalletOutline" style="margin-right: 4px;" aria-hidden="true" />
               </template>
               <template #default>
-                <span class="amount-received">收 ¥{{ statistics.receivedAmount.toLocaleString() }}</span>
+                <span class="amount-received">收 ¥{{ statistics.receivedAmount.toLocaleString(getLocale()) }}</span>
                 <span class="amount-separator">/</span>
-                <span class="amount-paid">付 ¥{{ statistics.paidAmount.toLocaleString() }}</span>
+                <span class="amount-paid">付 ¥{{ statistics.paidAmount.toLocaleString(getLocale()) }}</span>
               </template>
             </NStatistic>
           </NGi>
@@ -433,7 +434,7 @@ const formatAbs = (value: number) => {
               </template>
               <template #default>
                 <span :class="statistics.pendingAmount > 0 ? 'pending-positive' : ''">
-                  {{ formatAbs(statistics.pendingAmount).toLocaleString() }}
+                  {{ formatAbs(statistics.pendingAmount).toLocaleString(getLocale()) }}
                 </span>
               </template>
             </NStatistic>

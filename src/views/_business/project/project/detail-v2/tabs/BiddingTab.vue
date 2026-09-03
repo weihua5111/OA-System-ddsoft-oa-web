@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 投标管理标签页
  * 功能：投标保证金管理页面
@@ -145,7 +146,7 @@ const expandedBiddingList = ref([
  * 格式化金额
  */
 function formatAmount(amount: number): string {
-  return amount.toLocaleString('zh-CN', {
+  return amount.toLocaleString(getLocale(), {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
   });

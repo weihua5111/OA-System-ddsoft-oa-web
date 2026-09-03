@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 合同基础信息组件
  *
@@ -83,7 +84,7 @@ function formatMoney(amount: number | undefined, precision = 2): string {
   if (amount === undefined || amount === null) {
     return '0.00';
   }
-  return amount.toLocaleString('zh-CN', {
+  return amount.toLocaleString(getLocale(), {
     minimumFractionDigits: precision,
     maximumFractionDigits: precision
   });

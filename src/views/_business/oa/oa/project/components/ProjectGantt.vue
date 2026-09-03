@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 项目甘特图组件
  * FlowEngine Reborn 前端项目
@@ -272,7 +273,7 @@ onMounted(() => {
       </NSpace>
       
       <span class="current-range">
-        {{ viewRange.start.toLocaleDateString() }} ~ {{ viewRange.end.toLocaleDateString() }}
+        {{ viewRange.start.toLocaleDateString(getLocale()) }} ~ {{ viewRange.end.toLocaleDateString(getLocale()) }}
       </span>
     </div>
     

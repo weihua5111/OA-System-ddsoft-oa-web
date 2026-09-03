@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 合同详情页面
  * 
@@ -100,7 +101,7 @@ const paymentPlanColumns: DataTableColumns<PaymentPlanItem> = [
     title: '付款金额',
     key: 'paymentAmount',
     width: 120,
-    render: (row) => `¥${row.paymentAmount.toLocaleString()}`
+    render: (row) => `¥${row.paymentAmount.toLocaleString(getLocale())}`
   },
   {
     title: '付款条件',
@@ -280,7 +281,7 @@ function handleDownload(file: { fileName: string; filePath: string }) {
  */
 function formatMoney(amount: number | undefined): string {
   if (amount === undefined || amount === null) return '-';
-  return `¥${amount.toLocaleString()}`;
+  return `¥${amount.toLocaleString(getLocale())}`;
 }
 
 // ==================== 生命周期 ====================

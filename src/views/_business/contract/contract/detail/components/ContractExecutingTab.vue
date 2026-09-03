@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 合同签订执行中管理Tab组件
  *
@@ -663,7 +664,7 @@ const changeColumns: DataTableColumns<ExecutionChange> = [
       if (row.amountChange !== undefined && row.amountChange !== null) {
         const prefix = row.amountChange >= 0 ? '+' : '';
         return h('span', { style: { color: row.amountChange >= 0 ? '#67c23a' : '#f56c6c' } },
-          `${prefix}¥${row.amountChange.toLocaleString()}`
+          `${prefix}¥${row.amountChange.toLocaleString(getLocale())}`
         );
       }
       return '-';

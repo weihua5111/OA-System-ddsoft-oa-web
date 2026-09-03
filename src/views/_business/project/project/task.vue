@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 项目甘特图视图
  * j前端参考: task.vue
@@ -143,7 +144,7 @@ onMounted(() => {
             <NIcon :component="ChevronBackOutline" aria-hidden="true" />
           </template>
         </NButton>
-        <span class="current-date">{{ currentDate.toLocaleDateString() }}</span>
+        <span class="current-date">{{ currentDate.toLocaleDateString(getLocale()) }}</span>
         <NButton quaternary circle @click="nextMonth">
           <template #icon>
             <NIcon :component="ChevronForwardOutline" aria-hidden="true" />

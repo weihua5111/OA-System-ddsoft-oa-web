@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 售后管理标签页
  * 功能：项目售后管理页面，包含售后统计、饼图分析、工单列表
@@ -53,7 +54,7 @@ function formatAmount(amount: number): string {
   if (amount >= 10000) {
     return (amount / 10000).toFixed(2) + '万';
   }
-  return amount.toLocaleString();
+  return amount.toLocaleString(getLocale());
 }
 
 /**
@@ -137,7 +138,7 @@ const productStatsColumns = [
     key: 'laborCost',
     width: 90,
     align: 'right' as const,
-    render: (row: any) => h('span', { style: 'color: #722ed1; font-weight: 500;' }, `¥${row.laborCost.toLocaleString()}`)
+    render: (row: any) => h('span', { style: 'color: #722ed1; font-weight: 500;' }, `¥${row.laborCost.toLocaleString(getLocale())}`)
   }
 ];
 
@@ -198,7 +199,7 @@ const handlerStatsColumns = [
     key: 'laborCost',
     width: 85,
     align: 'right' as const,
-    render: (row: any) => h('span', { style: 'color: #722ed1; font-weight: 500;' }, `¥${row.laborCost.toLocaleString()}`)
+    render: (row: any) => h('span', { style: 'color: #722ed1; font-weight: 500;' }, `¥${row.laborCost.toLocaleString(getLocale())}`)
   }
 ];
 

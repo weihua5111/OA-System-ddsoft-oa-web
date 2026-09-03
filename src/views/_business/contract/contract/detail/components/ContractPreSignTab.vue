@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 合同签订前管理Tab组件
  *
@@ -15,7 +16,7 @@ import { h, ref, computed, reactive } from 'vue';
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
-  return value.toLocaleString();
+  return value.toLocaleString(getLocale());
 }
 import {
   NCard,
@@ -360,7 +361,7 @@ const intentColumns = computed<DataTableColumns<IntentLetter>>(() => [
     width: 120,
     align: 'right',
     render(row) {
-      return row.amount ? `¥${row.amount.toLocaleString()}` : '-';
+      return row.amount ? `¥${row.amount.toLocaleString(getLocale())}` : '-';
     }
   },
   {
@@ -967,7 +968,7 @@ function handleCloseNegotiationDrawer() {
               <NDataTable
                 :columns="[
                   { title: 'Item Name', key: 'itemName', width: 200 },
-                  { title: 'Amount', key: 'amount', width: 150, align: 'right', render: (row) => `¥${row.amount.toLocaleString()}` },
+                  { title: 'Amount', key: 'amount', width: 150, align: 'right', render: (row) => `¥${row.amount.toLocaleString(getLocale())}` },
                   { title: 'Remark', key: 'remark', ellipsis: { tooltip: true } },
                   {
                     title: 'Actions',

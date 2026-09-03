@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 意见编辑/删除组件
  */
@@ -82,7 +83,7 @@ function getResultText(result?: string) {
 function formatTime(time?: string) {
   if (!time) return '-';
   try {
-    return new Date(time).toLocaleString('zh-CN');
+    return new Date(time).toLocaleString(getLocale());
   } catch {
     return time;
   }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 打卡签到视图
  * j前端参考: checkingIn.vue
@@ -99,7 +100,7 @@ onBeforeUnmount(() => {
   <div class="checking-in-view">
     <div class="page-header">
       <h2>考勤打卡</h2>
-      <p>{{ new Date().toLocaleDateString() }}</p>
+      <p>{{ new Date().toLocaleDateString(getLocale()) }}</p>
     </div>
 
     <NCard :bordered="false" style="border-radius: 12px; margin-top: 16px;">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * FlowEngine IM 群公告管理弹窗
  * 功能：查看/发布/删除群公告
@@ -103,7 +104,7 @@ async function handleDelete(id: string) {
 
 function formatTime(time: string) {
   if (!time) return '';
-  return new Date(time).toLocaleString('zh-CN');
+  return new Date(time).toLocaleString(getLocale());
 }
 
 const isAdmin = computed(() => myPosition.value === '1' || myPosition.value === '2');

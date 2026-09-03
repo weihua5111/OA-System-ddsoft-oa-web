@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 微博/微播详情页面
  * @author chenweihua
@@ -119,7 +120,7 @@ function getImageList(imageUrls?: string): string[] {
 
 function formatTime(time?: string) {
   if (!time) return '';
-  return new Date(time).toLocaleString();
+  return new Date(time).toLocaleString(getLocale());
 }
 
 function renderContent(content: string) {

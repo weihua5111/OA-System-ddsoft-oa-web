@@ -198,6 +198,7 @@
 </template>
 
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 import { ref, reactive, computed, onMounted } from 'vue';
 import {
   NButton, NIcon, NInput, NSelect, NCard, NSpace, NDataTable,
@@ -370,7 +371,7 @@ const handleSubmit = () => {
       tableList.value.unshift({
         id: Date.now(),
         ...formData,
-        createTime: new Date().toLocaleString('zh-CN')
+        createTime: new Date().toLocaleString(getLocale())
       });
       pagination.total++;
       window.$message.success('创建成功');

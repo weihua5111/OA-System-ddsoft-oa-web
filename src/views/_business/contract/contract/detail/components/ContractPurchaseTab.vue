@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * Contract Purchase Tab Component
  *
@@ -15,7 +16,7 @@ import { h, ref, computed, reactive } from 'vue';
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
-  return value.toLocaleString();
+  return value.toLocaleString(getLocale());
 }
 import {
   NCard,
@@ -385,7 +386,7 @@ const applyColumns = computed<DataTableColumns<PurchaseApply>>(() => [
     width: 120,
     align: 'right',
     render(row) {
-      return `¥${row.amount.toLocaleString()}`;
+      return `¥${row.amount.toLocaleString(getLocale())}`;
     }
   },
   {
@@ -500,7 +501,7 @@ const orderColumns = computed<DataTableColumns<PurchaseOrder>>(() => [
     width: 120,
     align: 'right',
     render(row) {
-      return `¥${row.amount.toLocaleString()}`;
+      return `¥${row.amount.toLocaleString(getLocale())}`;
     }
   },
   {

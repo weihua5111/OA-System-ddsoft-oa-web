@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 合同管理主页面
  * @author chenweihua
@@ -8,7 +9,7 @@ import { useRouter } from 'vue-router';
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
-  return value.toLocaleString();
+  return value.toLocaleString(getLocale());
 }
 import {
   NCard,
@@ -122,7 +123,7 @@ const columns: DataTableColumns<any> = [
   { title: '甲方', key: 'partyA', width: 150, ellipsis: true },
   { title: '乙方', key: 'partyB', width: 150, ellipsis: true },
   { title: '合同金额', key: 'amount', width: 120,
-    render: (row) => `¥${(row.amount || 0).toLocaleString()}`
+    render: (row) => `¥${(row.amount || 0).toLocaleString(getLocale())}`
   },
   { title: '签订日期', key: 'signDate', width: 120,
     render: (row) => row.signDate?.substring(0, 10) || '-'

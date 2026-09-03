@@ -1,4 +1,5 @@
 ﻿<script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * OpinionTimeline - 意见时间线显示组件
  *
@@ -145,7 +146,7 @@ function getAvatarColor(name: string): string {
 function formatTime(time?: string): string {
   if (!time) return '';
   const date = new Date(time);
-  return date.toLocaleString('zh-CN', {
+  return date.toLocaleString(getLocale(), {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',

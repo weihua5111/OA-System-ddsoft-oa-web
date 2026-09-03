@@ -1,4 +1,5 @@
 ﻿<script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * FlowEngine IM 已读回执组件
  * 显示消息已读状态和已读人员列表
@@ -56,7 +57,7 @@ async function loadReadRecords() {
 function formatTime(timeStr: string): string {
   if (!timeStr) return '';
   const date = new Date(timeStr);
-  return date.toLocaleString('zh-CN', {
+  return date.toLocaleString(getLocale(), {
     month: '2-digit',
     day: '2-digit',
     hour: '2-digit',

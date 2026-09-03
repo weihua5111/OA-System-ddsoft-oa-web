@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 定时提交管理组件
  * @description 管理流程实例的定时提交任务
@@ -229,12 +230,12 @@ async function loadTaskList() {
         sn: 'SN202401001',
         stepId: 'step1',
         stepName: props.currentStepName || '当前步骤',
-        executeTime: new Date(Date.now() + 3600000).toLocaleString(),
+        executeTime: new Date(Date.now() + 3600000).toLocaleString(getLocale()),
         status: 'pending',
         statusText: '待执行',
         statusType: 'info',
         retryCount: 0,
-        nextExecuteTime: new Date(Date.now() + 3600000).toLocaleString(),
+        nextExecuteTime: new Date(Date.now() + 3600000).toLocaleString(getLocale()),
         remark: '定时提交到下一步'
       }
     ];

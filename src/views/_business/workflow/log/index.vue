@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 日志监控页面 - Log Monitoring
  *
@@ -197,7 +198,7 @@ const performanceLogColumns: DataTableColumns<PerformanceLog> = [
 function normalizeTime(value?: string | number) {
   if (!value) return '';
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString(getLocale());
 }
 
 /**

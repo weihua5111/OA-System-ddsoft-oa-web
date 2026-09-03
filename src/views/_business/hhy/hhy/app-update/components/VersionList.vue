@@ -13,6 +13,7 @@
 </template>
 
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 import { ref, reactive, onMounted, h, watch } from 'vue';
 import {
   NDataTable, NButton, NTag, NSpace, NIcon, NPopconfirm,
@@ -233,7 +234,7 @@ const generateMockData = (): VersionItem[] => {
       isLatest: i === 0,
       status,
       fileSize: `${(Math.random() * 100 + 20).toFixed(1)} MB`,
-      createTime: new Date(Date.now() - i * 86400000 * 7).toLocaleString(),
+      createTime: new Date(Date.now() - i * 86400000 * 7).toLocaleString(getLocale()),
       createBy: '管理员'
     };
   });

@@ -1,4 +1,5 @@
 ﻿<script setup lang="ts">
+import { getLocale } from '@/utils/format';
 import { nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { useLoading } from '@sa/hooks';
 import { fetchGetMonitorCacheInfo } from '@/service/api/monitor/cache';
@@ -342,7 +343,7 @@ function updateCharts() {
 
               return (
                 `<div style="font-weight:bold;margin-bottom:5px;font-size:14px;">${name}</div>` +
-                `<div>执行次数: <span style="font-weight:bold;float:right;">${value.toLocaleString()}</span></div>` +
+                `<div>执行次数: <span style="font-weight:bold;float:right;">${value.toLocaleString(getLocale())}</span></div>` +
                 `<div>占比: <span style="font-weight:bold;float:right;">${percent.toFixed(2)}%</span></div>`
               );
             }

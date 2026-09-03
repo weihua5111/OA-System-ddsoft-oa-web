@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 人力管理标签页
  * 功能：项目人力资源管理页面，包含统计卡片、工时排行、成本趋势、角色分布
@@ -115,7 +116,7 @@ function formatAmount(amount: number): string {
   if (amount >= 10000) {
     return (amount / 10000).toFixed(2) + '万';
   }
-  return amount.toLocaleString();
+  return amount.toLocaleString(getLocale());
 }
 
 /** 统计卡片数据 */
@@ -258,7 +259,7 @@ const rankingColumns = [
     key: 'cost',
     width: 110,
     align: 'right' as const,
-    render: (row: any) => h('span', { style: 'color: #722ed1; font-weight: 500;' }, `¥${row.cost.toLocaleString()}`)
+    render: (row: any) => h('span', { style: 'color: #722ed1; font-weight: 500;' }, `¥${row.cost.toLocaleString(getLocale())}`)
   },
   {
     title: '利用率',
@@ -464,14 +465,14 @@ const costAnalysisColumns = [
     key: 'totalCost',
     width: 120,
     align: 'right' as const,
-    render: (row: any) => h('span', { style: 'color: #722ed1; font-weight: 600;' }, `¥${row.totalCost.toLocaleString()}`)
+    render: (row: any) => h('span', { style: 'color: #722ed1; font-weight: 600;' }, `¥${row.totalCost.toLocaleString(getLocale())}`)
   },
   {
     title: '人均成本',
     key: 'avgCost',
     width: 110,
     align: 'right' as const,
-    render: (row: any) => `¥${row.avgCost.toLocaleString()}`
+    render: (row: any) => `¥${row.avgCost.toLocaleString(getLocale())}`
   },
   {
     title: '成本占比',

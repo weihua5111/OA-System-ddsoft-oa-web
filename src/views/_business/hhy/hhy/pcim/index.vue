@@ -146,6 +146,7 @@
 </template>
 
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 import { ref, computed, nextTick, onMounted } from 'vue';
 import {
   NInput, NIcon, NAvatar, NBadge, NEmpty, NButton, NTooltip,
@@ -267,7 +268,7 @@ const currentMessages = computed(() => {
 // 按日期分组消息
 const groupedMessages = computed(() => {
   const groups: { date: string; messages: Message[] }[] = [];
-  const today = new Date().toLocaleDateString('zh-CN');
+  const today = new Date().toLocaleDateString(getLocale());
 
   currentMessages.value.forEach(msg => {
     const lastGroup = groups[groups.length - 1];
@@ -302,7 +303,7 @@ const handleSendMessage = () => {
   const newMsg: Message = {
     id: `${Date.now()}`,
     content: inputMessage.value,
-    time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
+    time: new Date().toLocaleTimeString(getLocale(), { hour: '2-digit', minute: '2-digit' }),
     isSelf: true,
     avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=me'
   };

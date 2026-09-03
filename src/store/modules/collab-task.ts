@@ -6,6 +6,7 @@
  * - 记录最近访问任务（个人工作台「最近访问」数据源）；
  * - 维护变更版本号：任何视图写入数据后 bump()，其余视图 watch 后自动刷新（多视图同源）。
  */
+import { getLocale } from '@/utils/format';
 import { ref } from 'vue';
 import { defineStore } from 'pinia';
 import type { TaskQuery, Task } from '@/types/api/collab-task';
@@ -22,7 +23,7 @@ export const useCollabTaskStore = defineStore('collab-task', () => {
 
   /** 记录一次任务访问（去重置顶，最多 10 条） */
   function visit(task: Pick<Task, 'id' | 'title'>) {
-    recentVisits.value = [{ id: task.id, title: task.title, time: new Date().toLocaleString() }, ...recentVisits.value.filter(v => v.id !== task.id)].slice(0, 10);
+    recentVisits.value = [{ id: task.id, title: task.title, time: new Date().toLocaleString(getLocale()) }, ...recentVisits.value.filter(v => v.id !== task.id)].slice(0, 10);
   }
 
   /** 通知各视图数据已变更 */

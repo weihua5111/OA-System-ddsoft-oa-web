@@ -5,6 +5,7 @@
  * @author chenweihua
  */
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 import { ref, reactive, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
@@ -236,7 +237,7 @@ function getOptionPrefix(type: string, index: number) {
 /** 格式化时间 */
 function formatTime(time?: string) {
   if (!time) return '无限制';
-  return new Date(time).toLocaleString('zh-CN');
+  return new Date(time).toLocaleString(getLocale());
 }
 
 onMounted(() => {

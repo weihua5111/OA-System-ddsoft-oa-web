@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 审批表单打印组件 - StepFormPrint
  *
@@ -277,7 +278,7 @@ function handlePrintPreview() {
 function formatTime(time?: string): string {
   if (!time) return '-';
   try {
-    return new Date(time).toLocaleString('zh-CN');
+    return new Date(time).toLocaleString(getLocale());
   } catch {
     return time;
   }
@@ -287,7 +288,7 @@ function formatTime(time?: string): string {
 function formatDate(date?: string): string {
   if (!date) return '-';
   try {
-    return new Date(date).toLocaleDateString('zh-CN');
+    return new Date(date).toLocaleDateString(getLocale());
   } catch {
     return date;
   }

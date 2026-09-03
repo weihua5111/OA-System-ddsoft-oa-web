@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 合同列表管理页面
  * @author chenweihua
@@ -156,19 +157,19 @@ const columns = [
     title: '已付款',
     key: 'payment',
     width: 100,
-    render: (row: ContractListItem) => `¥${(row.payment || 0).toLocaleString()}`
+    render: (row: ContractListItem) => `¥${(row.payment || 0).toLocaleString(getLocale())}`
   },
   {
     title: '已收款',
     key: 'gathering',
     width: 100,
-    render: (row: ContractListItem) => `¥${(row.gathering || 0).toLocaleString()}`
+    render: (row: ContractListItem) => `¥${(row.gathering || 0).toLocaleString(getLocale())}`
   },
   {
     title: '合同总金额',
     key: 'contractMoney',
     width: 120,
-    render: (row: ContractListItem) => `¥${(row.contractMoney || 0).toLocaleString()}`
+    render: (row: ContractListItem) => `¥${(row.contractMoney || 0).toLocaleString(getLocale())}`
   },
   {
     title: '操作',

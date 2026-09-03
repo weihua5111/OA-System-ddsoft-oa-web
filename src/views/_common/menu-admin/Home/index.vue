@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 菜单管理主页
 
@@ -332,10 +333,10 @@ const columns: DataTableColumns<MenuType> = [
 function normalizeDateText(value: any): string {
   if (value == null || value === '') return '';
   if (typeof value === 'string') return value;
-  if (value instanceof Date) return value.toLocaleString('zh-CN', { hour12: false });
+  if (value instanceof Date) return value.toLocaleString(getLocale(), { hour12: false });
   if (typeof value === 'number') {
     const d = new Date(value);
-    return Number.isNaN(d.getTime()) ? '' : d.toLocaleString('zh-CN', { hour12: false });
+    return Number.isNaN(d.getTime()) ? '' : d.toLocaleString(getLocale(), { hour12: false });
   }
   // 兼容后端返回 LocalDateTime 序列化对象
   if (typeof value === 'object') {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * CRM客户列表页面
  * @author chenweihua
@@ -9,7 +10,7 @@ import { ref, onMounted, computed, h } from 'vue';
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
-  return value.toLocaleString();
+  return value.toLocaleString(getLocale());
 }
 import {
   NCard,
@@ -493,7 +494,7 @@ function handleFollowupSubmit(formData: FollowupRecordFormData) {
     customerId: currentCustomer.value?.id || '',
     customerName: currentCustomer.value?.name || '',
     followTime: formData.followTime
-      ? new Date(formData.followTime).toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+      ? new Date(formData.followTime).toLocaleString(getLocale(), { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
       : '',
     method: formData.followMethod,
     content: formData.followContent,
@@ -605,7 +606,7 @@ function handleSaveFollowup() {
   const newFollowup = {
     id: `f_${Date.now()}`,
     followTime: followupFormData.value.followTime
-      ? new Date(followupFormData.value.followTime).toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+      ? new Date(followupFormData.value.followTime).toLocaleString(getLocale(), { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
       : '',
     method: followupFormData.value.followMethod,
     content: followupFormData.value.followContent,
@@ -869,7 +870,7 @@ function handleSaveMarketing() {
     id: `m_${Date.now()}`,
     name: marketingFormData.value.name,
     type: marketingFormData.value.type,
-    sendTime: new Date(marketingFormData.value.sendTime).toLocaleString('zh-CN'),
+    sendTime: new Date(marketingFormData.value.sendTime).toLocaleString(getLocale()),
     targetCount: marketingFormData.value.targetCount,
     status: '待发送',
     openRate: '-'
@@ -1381,7 +1382,7 @@ function formatCurrency(value: number): string {
   if (value >= 10000) {
     return (value / 10000).toFixed(2) + '万';
   }
-  return value.toLocaleString('zh-CN');
+  return value.toLocaleString(getLocale());
 }
 
 // ==================== 数据加载 ====================

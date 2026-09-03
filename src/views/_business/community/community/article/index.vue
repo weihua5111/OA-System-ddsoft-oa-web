@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 社区文章列表页面
  * @author chenweihua
@@ -87,7 +88,7 @@ function goToMyArticles() {
 function formatTime(time?: string) {
   if (!time) return '';
   const date = new Date(time);
-  return date.toLocaleDateString();
+  return date.toLocaleDateString(getLocale());
 }
 
 function getAuditStatusTag(status: string) {

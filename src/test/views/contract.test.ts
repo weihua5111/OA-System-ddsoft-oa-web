@@ -4,6 +4,7 @@
  *
  * @author chenweihua
  */
+import { getLocale } from '@/utils/format';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { mount, flushPromises } from '@vue/test-utils';
 import { createRouter, createWebHistory } from 'vue-router';
@@ -517,7 +518,7 @@ describe('合同管理模块 - 数据格式化测试', () => {
   it('应正确格式化日期', () => {
     const formatDate = (date: string | Date) => {
       const d = typeof date === 'string' ? new Date(date) : date;
-      return d.toLocaleDateString('zh-CN', {
+      return d.toLocaleDateString(getLocale(), {
         year: 'numeric',
         month: '2-digit',
         day: '2-digit'

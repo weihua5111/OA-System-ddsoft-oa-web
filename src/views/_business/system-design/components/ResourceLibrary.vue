@@ -3,6 +3,7 @@
  * 提供模板、图片、图标等资源的分类浏览
  */
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 import { computed, onMounted, ref } from 'vue';
 import {
   NAvatar,
@@ -156,7 +157,7 @@ async function loadResources() {
       category: categoryList.value[Math.floor(Math.random() * 5) + 1]?.id || 'business',
       tags: ['热门', '推荐'].slice(0, Math.floor(Math.random() * 2) + 1),
       author: '系统',
-      date: new Date().toLocaleDateString()
+      date: new Date().toLocaleDateString(getLocale())
     }));
     resourceList.value = mockData;
   } catch {

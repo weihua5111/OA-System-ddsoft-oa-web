@@ -162,6 +162,7 @@
 </template>
 
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 import { ref, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { NIcon, NAvatar } from 'naive-ui'
@@ -241,7 +242,7 @@ const submitReply = () => {
     userName: '当前用户',
     content: replyContent.value,
     likeCount: 0,
-    createTime: new Date().toLocaleString('zh-CN', { hour: '2-digit', minute: '2-digit' })
+    createTime: new Date().toLocaleString(getLocale(), { hour: '2-digit', minute: '2-digit' })
   }
   
   mockReplies.value.push(newReply)

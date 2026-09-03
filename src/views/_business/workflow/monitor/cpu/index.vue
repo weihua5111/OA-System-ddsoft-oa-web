@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * CPU监控页面 - CPU Monitoring
  *
@@ -278,7 +279,7 @@ function generateCpuReport() {
   cpuReportData.value = [];
   for (let i = 29; i >= 0; i--) {
     cpuReportData.value.push({
-      time: new Date(now - i * 60000).toLocaleTimeString(),
+      time: new Date(now - i * 60000).toLocaleTimeString(getLocale()),
       value: Math.round((30 + Math.random() * 40) * 10) / 10
     });
   }

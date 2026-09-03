@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 天气面板组件
  * 实时天气展示
@@ -196,7 +197,7 @@ async function loadWeather(city?: string) {
         humidity: res.data.humidity || 0,
         air: res.data.air || 0,
         airLevel: res.data.airLevel || '未知',
-        updateTime: res.data.updateTime || new Date().toLocaleTimeString()
+        updateTime: res.data.updateTime || new Date().toLocaleTimeString(getLocale())
       };
       
       // 更新当前城市

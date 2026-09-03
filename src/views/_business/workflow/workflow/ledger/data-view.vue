@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 台账数据查看页面
  * 对应j前端 LedgerDataView.vue
@@ -111,7 +112,7 @@ async function handleExport() {
     }
 
     // 生成文件名
-    const fileName = `${config.value?.name || '台账数据'}_${new Date().toLocaleDateString('zh-CN').replace(/\//g, '-')}.xlsx`;
+    const fileName = `${config.value?.name || '台账数据'}_${new Date().toLocaleDateString(getLocale()).replace(/\//g, '-')}.xlsx`;
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;

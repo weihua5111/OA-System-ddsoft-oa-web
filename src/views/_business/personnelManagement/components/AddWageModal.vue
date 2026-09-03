@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 添加工资弹窗
  * FlowEngine 人事管理模块
@@ -197,7 +198,7 @@ function handleClose() {
         <NGi>
           <NFormItem label="薪资月份" required>
             <NInput
-              :value="formData.salaryMonth ? new Date(formData.salaryMonth).toLocaleDateString('zh-CN', { year: 'numeric', month: 'long' }) : ''"
+              :value="formData.salaryMonth ? new Date(formData.salaryMonth).toLocaleDateString(getLocale(), { year: 'numeric', month: 'long' }) : ''"
               placeholder="选择月份"
               disabled
             />

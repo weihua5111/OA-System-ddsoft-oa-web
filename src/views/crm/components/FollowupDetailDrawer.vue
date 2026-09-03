@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 跟进详情抽屉组件 - 原样复制自跟进记录页面
  */
@@ -114,13 +115,13 @@ function getImportanceTagType(importance: string) {
 function formatDateTime(timestamp: number | string | null | undefined) {
   if (!timestamp) return '-';
   const date = new Date(timestamp);
-  return date.toLocaleString('zh-CN');
+  return date.toLocaleString(getLocale());
 }
 
 function formatDate(timestamp: number | string | null | undefined) {
   if (!timestamp) return '-';
   const date = new Date(timestamp);
-  return date.toLocaleDateString('zh-CN');
+  return date.toLocaleDateString(getLocale());
 }
 </script>
 

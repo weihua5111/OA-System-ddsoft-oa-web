@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 合同首页 - 合同统计概览
  * @author chenweihua
@@ -8,7 +9,7 @@ import { useRouter } from 'vue-router';
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
-  return value.toLocaleString();
+  return value.toLocaleString(getLocale());
 }
 import {
   NCard,
@@ -78,7 +79,7 @@ const expiringColumns: DataTableColumns<CommunityContract> = [
     }
   },
   { title: '金额', key: 'amount', width: 120,
-    render: (row) => `¥${(row.amount || 0).toLocaleString()}` }
+    render: (row) => `¥${(row.amount || 0).toLocaleString(getLocale())}` }
 ];
 
 const overdueColumns: DataTableColumns<CommunityContract> = [
@@ -92,7 +93,7 @@ const overdueColumns: DataTableColumns<CommunityContract> = [
     }
   },
   { title: '金额', key: 'amount', width: 120,
-    render: (row) => `¥${(row.amount || 0).toLocaleString()}` }
+    render: (row) => `¥${(row.amount || 0).toLocaleString(getLocale())}` }
 ];
 
 // 计算剩余天数

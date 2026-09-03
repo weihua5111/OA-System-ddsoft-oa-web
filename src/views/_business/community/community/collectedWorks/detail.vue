@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 文集/作品集详情页面
  * @author chenweihua
@@ -80,7 +81,7 @@ function formatWordCount(count?: number) {
 
 function formatDate(time?: string) {
   if (!time) return '';
-  return new Date(time).toLocaleDateString();
+  return new Date(time).toLocaleDateString(getLocale());
 }
 
 function handleChapterClick(chapter: CommunityCollectedWorkChapter) {

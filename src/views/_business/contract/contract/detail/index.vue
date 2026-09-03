@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 合同详情页面
  *
@@ -358,7 +359,7 @@ function handleCreateTask(data: unknown): void {
     priority: (data as { priority?: string }).priority as TaskItem['priority'] || 'medium',
     progress: 0,
     commentCount: 0,
-    createTime: new Date().toLocaleString('zh-CN')
+    createTime: new Date().toLocaleString(getLocale())
   };
   taskList.value.unshift(newTask);
   message.success('任务创建成功');

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 问卷列表管理页面
  * FlowEngine 社区问卷模块
@@ -110,7 +111,7 @@ const columns: DataTableColumns<CommunityQuestionnaire> = [
     key: 'endTime',
     width: 170,
     ellipsis: { tooltip: true },
-    render: (row) => row.endTime ? new Date(row.endTime).toLocaleString() : '无限制'
+    render: (row) => row.endTime ? new Date(row.endTime).toLocaleString(getLocale()) : '无限制'
   },
   {
     title: '创建时间',

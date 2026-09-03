@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 会议管理视图
  * 源文件: 旧tr/src/views/project/conference.vue
@@ -55,7 +56,7 @@ function handleTabChange(key: string) {
 /** 日期选择 */
 function onDateSelect(date: Date) {
   selectedDate.value = date;
-  console.log('选择日期:', date.toLocaleDateString());
+  console.log('选择日期:', date.toLocaleDateString(getLocale()));
 }
 
 /** 事件点击 */

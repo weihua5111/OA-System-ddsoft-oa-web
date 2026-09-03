@@ -3,6 +3,7 @@
  * @description 流程列表展示组件，支持筛选、分页、排序
  */
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 import { ref, computed, onMounted, watch } from 'vue';
 import {
   NCard,
@@ -328,7 +329,7 @@ function formatDate(date: number[] | null): string {
 
 function formatTimestamp(ts: number): string {
   const d = new Date(ts);
-  return d.toLocaleString('zh-CN');
+  return d.toLocaleString(getLocale());
 }
 
 // 监听props变化

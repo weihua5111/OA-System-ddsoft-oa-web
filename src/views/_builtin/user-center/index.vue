@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 用户中心 - User Center
  *
@@ -333,7 +334,7 @@ function getDeviceColor(device: OnlineDevice) {
 /** 格式化时间 */
 function formatTime(time: string) {
   if (!time) return '-';
-  return new Date(time).toLocaleString();
+  return new Date(time).toLocaleString(getLocale());
 }
 
 // ==================== 生命周期 ====================

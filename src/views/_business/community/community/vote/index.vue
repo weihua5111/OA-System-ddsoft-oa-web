@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 投票列表页面
  * @author chenweihua
@@ -178,7 +179,7 @@ function getStatusTag(state: string | number) {
 function formatTime(time?: string) {
   if (!time) return '';
   const date = new Date(time);
-  return date.toLocaleDateString();
+  return date.toLocaleDateString(getLocale());
 }
 
 // 判断是否过期

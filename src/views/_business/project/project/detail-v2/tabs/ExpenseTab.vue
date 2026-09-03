@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 费用管理标签页
  * 功能：项目费用管理页面，包含费用统计、费用分类饼图、费用列表
@@ -47,7 +48,7 @@ function formatAmount(amount: number): string {
   if (amount >= 10000) {
     return (amount / 10000).toFixed(2) + '万';
   }
-  return amount.toLocaleString();
+  return amount.toLocaleString(getLocale());
 }
 
 /** 费用统计数据 */
@@ -174,7 +175,7 @@ const reimburseColumns = [
     key: 'amount',
     width: 120,
     align: 'right' as const,
-    render: (row: any) => `¥${row.amount.toLocaleString()}`
+    render: (row: any) => `¥${row.amount.toLocaleString(getLocale())}`
   },
   {
     title: '申请人',
@@ -274,21 +275,21 @@ const planColumns = [
     key: 'budgetAmount',
     width: 110,
     align: 'right' as const,
-    render: (row: any) => `¥${row.budgetAmount.toLocaleString()}`
+    render: (row: any) => `¥${row.budgetAmount.toLocaleString(getLocale())}`
   },
   {
     title: '已用金额',
     key: 'usedAmount',
     width: 110,
     align: 'right' as const,
-    render: (row: any) => h('span', { style: 'color: #faad14;' }, `¥${row.usedAmount.toLocaleString()}`)
+    render: (row: any) => h('span', { style: 'color: #faad14;' }, `¥${row.usedAmount.toLocaleString(getLocale())}`)
   },
   {
     title: '剩余金额',
     key: 'remainingAmount',
     width: 110,
     align: 'right' as const,
-    render: (row: any) => h('span', { style: 'color: #52c41a;' }, `¥${row.remainingAmount.toLocaleString()}`)
+    render: (row: any) => h('span', { style: 'color: #52c41a;' }, `¥${row.remainingAmount.toLocaleString(getLocale())}`)
   },
   {
     title: '使用率',

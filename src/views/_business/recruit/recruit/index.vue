@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 招聘管理 - 招聘信息列表页
  * @author chenweihua
@@ -195,7 +196,7 @@ function toggleViewMode(mode: 'card' | 'list') {
 function formatDate(dateStr?: string): string {
   if (!dateStr) return '';
   const date = new Date(dateStr);
-  return date.toLocaleDateString('zh-CN');
+  return date.toLocaleDateString(getLocale());
 }
 
 onMounted(() => {

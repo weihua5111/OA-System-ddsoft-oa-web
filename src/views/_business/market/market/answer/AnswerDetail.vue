@@ -217,6 +217,7 @@
 </template>
 
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 import { ref, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '@/store/modules/auth';
@@ -457,7 +458,7 @@ const formatTime = (time: string) => {
   }
   if (days === 1) return '昨天';
   if (days < 7) return `${days}天前`;
-  return date.toLocaleDateString();
+  return date.toLocaleDateString(getLocale());
 };
 
 // 获取头像文字

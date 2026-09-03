@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 合同发票管理Tab组件
  *
@@ -345,7 +346,7 @@ const columns = computed<DataTableColumns<InvoiceItem>>(() => [
     width: 120,
     align: 'right',
     render(row) {
-      return `¥${row.amount.toLocaleString()}`;
+      return `¥${row.amount.toLocaleString(getLocale())}`;
     }
   },
   {
@@ -354,7 +355,7 @@ const columns = computed<DataTableColumns<InvoiceItem>>(() => [
     width: 100,
     align: 'right',
     render(row) {
-      return `¥${row.taxAmount.toLocaleString()}`;
+      return `¥${row.taxAmount.toLocaleString(getLocale())}`;
     }
   },
   {
@@ -732,7 +733,7 @@ loadInvoiceList();
 
           <!-- Calculated Tax Amount -->
           <NFormItem label="Calculated Tax Amount">
-            <NInput :value="`¥${calculatedTaxAmount.toLocaleString()}`" disabled>
+            <NInput :value="`¥${calculatedTaxAmount.toLocaleString(getLocale())}`" disabled>
               <template #suffix>¥</template>
             </NInput>
           </NFormItem>

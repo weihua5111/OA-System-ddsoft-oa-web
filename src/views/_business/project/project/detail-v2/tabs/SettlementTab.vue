@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 结算管理标签页
  * 功能：项目结算管理页面，包含统计卡片、结算汇总、结算列表
@@ -52,7 +53,7 @@ function formatAmount(amount: number): string {
   if (amount >= 10000) {
     return (amount / 10000).toFixed(2) + '万';
   }
-  return amount.toLocaleString();
+  return amount.toLocaleString(getLocale());
 }
 
 /** 顶部统计数据 */
@@ -208,7 +209,7 @@ const settlementColumns = [
     key: 'amount',
     width: 120,
     align: 'right' as const,
-    render: (row: any) => h('span', { style: 'font-weight: 500; color: #1f2937;' }, `¥${row.amount.toLocaleString()}`)
+    render: (row: any) => h('span', { style: 'font-weight: 500; color: #1f2937;' }, `¥${row.amount.toLocaleString(getLocale())}`)
   },
   {
     title: '结算日期',
@@ -295,23 +296,23 @@ const subTableData = computed(() => ({
           <div class="section-items">
             <div class="summary-item">
               <div class="item-label">合同金额</div>
-              <div class="item-value income">¥{{ incomeDetail.contractAmount.toLocaleString() }}</div>
+              <div class="item-value income">¥{{ incomeDetail.contractAmount.toLocaleString(getLocale()) }}</div>
             </div>
             <div class="summary-item">
               <div class="item-label">变更金额</div>
-              <div class="item-value income">¥{{ incomeDetail.changeAmount.toLocaleString() }}</div>
+              <div class="item-value income">¥{{ incomeDetail.changeAmount.toLocaleString(getLocale()) }}</div>
             </div>
             <div class="summary-item">
               <div class="item-label">索赔金额</div>
-              <div class="item-value income">¥{{ incomeDetail.claimAmount.toLocaleString() }}</div>
+              <div class="item-value income">¥{{ incomeDetail.claimAmount.toLocaleString(getLocale()) }}</div>
             </div>
             <div class="summary-item">
               <div class="item-label">其他收入</div>
-              <div class="item-value income">¥{{ incomeDetail.otherIncome.toLocaleString() }}</div>
+              <div class="item-value income">¥{{ incomeDetail.otherIncome.toLocaleString(getLocale()) }}</div>
             </div>
             <div class="summary-item total">
               <div class="item-label">总收入</div>
-              <div class="item-value">¥{{ totalIncome.toLocaleString() }}</div>
+              <div class="item-value">¥{{ totalIncome.toLocaleString(getLocale()) }}</div>
             </div>
           </div>
         </div>
@@ -328,27 +329,27 @@ const subTableData = computed(() => ({
           <div class="section-items">
             <div class="summary-item">
               <div class="item-label">人工成本</div>
-              <div class="item-value expense">¥{{ expenseDetail.laborCost.toLocaleString() }}</div>
+              <div class="item-value expense">¥{{ expenseDetail.laborCost.toLocaleString(getLocale()) }}</div>
             </div>
             <div class="summary-item">
               <div class="item-label">材料成本</div>
-              <div class="item-value expense">¥{{ expenseDetail.materialCost.toLocaleString() }}</div>
+              <div class="item-value expense">¥{{ expenseDetail.materialCost.toLocaleString(getLocale()) }}</div>
             </div>
             <div class="summary-item">
               <div class="item-label">分包成本</div>
-              <div class="item-value expense">¥{{ expenseDetail.subcontractCost.toLocaleString() }}</div>
+              <div class="item-value expense">¥{{ expenseDetail.subcontractCost.toLocaleString(getLocale()) }}</div>
             </div>
             <div class="summary-item">
               <div class="item-label">费用成本</div>
-              <div class="item-value expense">¥{{ expenseDetail.feeCost.toLocaleString() }}</div>
+              <div class="item-value expense">¥{{ expenseDetail.feeCost.toLocaleString(getLocale()) }}</div>
             </div>
             <div class="summary-item">
               <div class="item-label">其他成本</div>
-              <div class="item-value expense">¥{{ expenseDetail.otherCost.toLocaleString() }}</div>
+              <div class="item-value expense">¥{{ expenseDetail.otherCost.toLocaleString(getLocale()) }}</div>
             </div>
             <div class="summary-item total">
               <div class="item-label">总支出</div>
-              <div class="item-value">¥{{ totalExpense.toLocaleString() }}</div>
+              <div class="item-value">¥{{ totalExpense.toLocaleString(getLocale()) }}</div>
             </div>
           </div>
         </div>
@@ -365,7 +366,7 @@ const subTableData = computed(() => ({
           <div class="profit-items">
             <div class="profit-item">
               <div class="profit-label">总利润</div>
-              <div class="profit-value">¥{{ totalProfit.toLocaleString() }}</div>
+              <div class="profit-value">¥{{ totalProfit.toLocaleString(getLocale()) }}</div>
             </div>
             <div class="profit-item">
               <div class="profit-label">利润率</div>

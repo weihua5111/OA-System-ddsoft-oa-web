@@ -332,6 +332,7 @@
 </template>
 
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import Vue from 'vue';
@@ -416,8 +417,8 @@ const loadData = async () => {
     if (searchPriceName.value) params.priceName = searchPriceName.value;
     if (searchCreateBy.value) params.createBy = searchCreateBy.value;
     if (dateRange.value) {
-      params.startTime = new Date(dateRange.value[0]).toLocaleDateString();
-      params.endTime = new Date(dateRange.value[1]).toLocaleDateString();
+      params.startTime = new Date(dateRange.value[0]).toLocaleDateString(getLocale());
+      params.endTime = new Date(dateRange.value[1]).toLocaleDateString(getLocale());
     }
 
     const res = await fetchOrderList(params);

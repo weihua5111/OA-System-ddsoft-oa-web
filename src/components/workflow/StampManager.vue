@@ -8,6 +8,7 @@
  * 4. 支持设置默认签章
  */
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 import { ref, computed, onMounted } from 'vue';
 import {
   NButton,
@@ -304,7 +305,7 @@ async function handleSetDefault(stamp: FlowStamp) {
 // 格式化日期
 function formatDate(dateStr?: string): string {
   if (!dateStr) return '-';
-  return new Date(dateStr).toLocaleString('zh-CN');
+  return new Date(dateStr).toLocaleString(getLocale());
 }
 
 // 组件挂载时加载数据

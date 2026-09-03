@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 问答详情页面
  * @author chenweihua
@@ -92,7 +93,7 @@ function goBack() {
 function formatTime(time?: string) {
   if (!time) return '';
   const date = new Date(time);
-  return date.toLocaleString();
+  return date.toLocaleString(getLocale());
 }
 
 onMounted(() => {

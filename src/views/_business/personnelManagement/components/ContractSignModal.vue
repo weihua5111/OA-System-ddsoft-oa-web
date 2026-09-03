@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 合同签署组件
  * FlowEngine - 合同管理模块
@@ -8,10 +9,10 @@ import { ref, computed } from 'vue';
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
-  return value.toLocaleString();
+  return value.toLocaleString(getLocale());
 }
 
-const currentDateTime = computed(() => new Date().toLocaleString());
+const currentDateTime = computed(() => new Date().toLocaleString(getLocale()));
 import {
   NModal,
   NCard,

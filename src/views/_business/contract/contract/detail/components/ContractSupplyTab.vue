@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 合同供货管理Tab组件
  *
@@ -12,7 +13,7 @@ import { h, ref, computed, reactive } from 'vue';
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
-  return value.toLocaleString();
+  return value.toLocaleString(getLocale());
 }
 import {
   NCard,
@@ -435,7 +436,7 @@ const recordColumns = computed<DataTableColumns<SupplyRecord>>(() => [
     width: 100,
     align: 'right',
     render(row) {
-      return row.quantity.toLocaleString();
+      return row.quantity.toLocaleString(getLocale());
     }
   },
   {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 合同首页/仪表盘
  * 
@@ -164,7 +165,7 @@ const pendingColumns: DataTableColumns<Contract> = [
     title: '合同金额',
     key: 'contractMoney',
     width: 120,
-    render: (row) => `¥${(row.contractMoney || row.amount || 0).toLocaleString()}`
+    render: (row) => `¥${(row.contractMoney || row.amount || 0).toLocaleString(getLocale())}`
   },
   {
     title: '负责人',
@@ -482,7 +483,7 @@ function handleView(contract: Contract) {
  */
 function formatMoney(amount: number | undefined): string {
   if (amount === undefined || amount === null) return '0.00';
-  return amount.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return amount.toLocaleString(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 /**

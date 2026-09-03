@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 排行榜面板组件
  * 排名榜单
@@ -154,7 +155,7 @@ async function loadRankings() {
           value: item.value || 0,
           unit: item.unit || currentUnit.value
         }));
-        updateTime.value = data.updateTime || new Date().toLocaleTimeString();
+        updateTime.value = data.updateTime || new Date().toLocaleTimeString(getLocale());
       } else {
         rankings.value = [];
       }

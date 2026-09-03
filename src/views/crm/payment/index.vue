@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * CRM付款管理页面
  * @author chenweihua
@@ -409,7 +410,7 @@ function formatCurrency(value: number): string {
   if (value >= 10000) {
     return (value / 10000).toFixed(2) + '万';
   }
-  return value.toLocaleString('zh-CN', { style: 'currency', currency: 'CNY', minimumFractionDigits: 0 });
+  return value.toLocaleString(getLocale(), { style: 'currency', currency: 'CNY', minimumFractionDigits: 0 });
 }
 
 onMounted(() => {

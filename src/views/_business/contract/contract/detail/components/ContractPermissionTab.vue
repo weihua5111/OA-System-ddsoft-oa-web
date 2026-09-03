@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * Contract Permission Tab Component
  *
@@ -350,7 +351,7 @@ const userPermissionColumns = computed<DataTableColumns<UserPermission>>(() => [
       const isExpired = date < now;
       return h('span', {
         class: isExpired ? 'text-danger' : 'text-muted'
-      }, date.toLocaleDateString());
+      }, date.toLocaleDateString(getLocale()));
     }
   },
   {

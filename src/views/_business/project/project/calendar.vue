@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 项目日历视图组件
  * 源文件: 旧tr/src/views/project/calendar.vue
@@ -49,7 +50,7 @@ const panelConfig = ref({
 /** 日期选择事件 */
 function onDateSelect(date: Date) {
   selectedDate.value = date;
-  console.log('选择的日期:', date.toLocaleDateString());
+  console.log('选择的日期:', date.toLocaleDateString(getLocale()));
 }
 
 /** 面板日期变化事件 */

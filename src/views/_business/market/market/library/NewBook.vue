@@ -59,6 +59,7 @@
 </template>
 
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import {
@@ -108,7 +109,7 @@ const formatDate = (dateStr?: string) => {
   if (days === 1) return '昨日入库';
   if (days < 7) return `${days}天前入库`;
   if (days < 30) return `${Math.floor(days / 7)}周前入库`;
-  return date.toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' }) + '入库';
+  return date.toLocaleDateString(getLocale(), { month: 'short', day: 'numeric' }) + '入库';
 };
 
 const loadNewBooks = async () => {

@@ -5,6 +5,7 @@
  * @description 参考j前端 previewModal.vue + preview.vue 实现
  */
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 问卷预览弹窗
  * @description 用于预览问卷内容，支持查看问卷统计结果和提交答案
@@ -306,7 +307,7 @@ watch(() => props.show, (newVal) => {
  */
 function formatTime(time?: string) {
   if (!time) return '-';
-  return new Date(time).toLocaleString('zh-CN');
+  return new Date(time).toLocaleString(getLocale());
 }
 </script>
 

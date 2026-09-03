@@ -71,6 +71,7 @@
 </template>
 
 <script setup lang="tsx">
+import { getLocale } from '@/utils/format';
 import { h, onMounted, ref } from 'vue';
 import { NTag, NText, useMessage } from 'naive-ui';
 import { fetchPointsAccount, fetchPointsRecords } from '@/service/api/community/answer';
@@ -153,7 +154,7 @@ const columns = [
 function formatDate(t?: string) {
   if (!t) return '-';
   try {
-    return new Date(t).toLocaleString();
+    return new Date(t).toLocaleString(getLocale());
   } catch {
     return t;
   }

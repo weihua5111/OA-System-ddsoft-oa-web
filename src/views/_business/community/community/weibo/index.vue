@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 微博首页
  * @author chenweihua
@@ -259,7 +260,7 @@ function formatTime(dateStr: string): string {
   if (minutes < 60) return `${minutes}分钟前`;
   if (hours < 24) return `${hours}小时前`;
   if (days < 7) return `${days}天前`;
-  return date.toLocaleDateString();
+  return date.toLocaleDateString(getLocale());
 }
 
 onMounted(() => {

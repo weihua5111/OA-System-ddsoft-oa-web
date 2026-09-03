@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 公共附件上传组件
  */
@@ -119,7 +120,7 @@ function formatFileSize(size?: number): string {
 function formatTime(time?: string): string {
   if (!time) return '-';
   try {
-    return new Date(time).toLocaleString('zh-CN');
+    return new Date(time).toLocaleString(getLocale());
   } catch {
     return time;
   }

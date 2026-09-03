@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 系统对比主页 - System Compare
  *
@@ -375,7 +376,7 @@ async function handleExport(format: 'pdf' | 'excel' | 'csv') {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `系统对比报告_${new Date().toLocaleDateString()}.${format}`;
+    link.download = `系统对比报告_${new Date().toLocaleDateString(getLocale())}.${format}`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

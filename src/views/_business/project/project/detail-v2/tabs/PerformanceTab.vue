@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 绩效管理标签页
  * 功能：项目绩效管理页面，包含绩效统计、成员排行、分布分析、趋势图、奖惩记录
@@ -505,7 +506,7 @@ const rewardPunishColumns = [
           fontWeight: 600
         }
       },
-      row.amount > 0 ? `+¥${row.amount.toLocaleString()}` : `-¥${Math.abs(row.amount).toLocaleString()}`
+      row.amount > 0 ? `+¥${row.amount.toLocaleString(getLocale())}` : `-¥${Math.abs(row.amount).toLocaleString(getLocale())}`
     )
   },
   { title: '日期', key: 'date', width: 110 },

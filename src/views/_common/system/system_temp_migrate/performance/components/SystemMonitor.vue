@@ -1,4 +1,5 @@
 ﻿<script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * Druid监控组件 - System Monitor (Druid)
  *
@@ -227,7 +228,7 @@ async function loadGCData() {
     youngGCTime: Math.floor(Math.random() * 5000),
     fullGCCount: Math.floor(Math.random() * 5),
     fullGCTime: Math.floor(Math.random() * 500),
-    lastGCTime: new Date().toLocaleString()
+    lastGCTime: new Date().toLocaleString(getLocale())
   };
 }
 
@@ -260,7 +261,7 @@ function useMockData() {
     youngGCTime: 1234,
     fullGCCount: 2,
     fullGCTime: 120,
-    lastGCTime: new Date().toLocaleString()
+    lastGCTime: new Date().toLocaleString(getLocale())
   };
 
   slowSqlList.value = [

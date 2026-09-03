@@ -65,6 +65,7 @@
 </template>
 
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { useMessage } from 'naive-ui';
@@ -130,7 +131,7 @@ const budgetText = computed(() => {
   if (amount >= 10000) {
     return `¥${(amount / 10000).toFixed(1)}万`;
   }
-  return `¥${amount.toLocaleString()}`;
+  return `¥${amount.toLocaleString(getLocale())}`;
 });
 
 // 发布时间格式化

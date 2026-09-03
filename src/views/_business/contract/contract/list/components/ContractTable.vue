@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 合同表格组件
  *
@@ -211,7 +212,7 @@ const columns: DataTableColumns<ContractDetail> = [
     width: 100,
     align: 'right',
     render(row) {
-      return row.payment ? `￥${row.payment.toLocaleString()}` : '-';
+      return row.payment ? `￥${row.payment.toLocaleString(getLocale())}` : '-';
     }
   },
   {
@@ -220,7 +221,7 @@ const columns: DataTableColumns<ContractDetail> = [
     width: 100,
     align: 'right',
     render(row) {
-      return row.gathering ? `￥${row.gathering.toLocaleString()}` : '-';
+      return row.gathering ? `￥${row.gathering.toLocaleString(getLocale())}` : '-';
     }
   },
   {
@@ -229,7 +230,7 @@ const columns: DataTableColumns<ContractDetail> = [
     width: 120,
     align: 'right',
     render(row) {
-      return row.contractMoney ? `￥${row.contractMoney.toLocaleString()}` : '-';
+      return row.contractMoney ? `￥${row.contractMoney.toLocaleString(getLocale())}` : '-';
     }
   },
   {

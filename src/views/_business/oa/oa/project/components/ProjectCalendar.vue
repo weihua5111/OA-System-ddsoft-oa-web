@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getLocale } from '@/utils/format';
 /**
  * 项目日历视图组件
  * FlowEngine Reborn 前端项目
@@ -248,7 +249,7 @@ function getWeekTitle(): string {
 
 /** 获取日期标题 */
 function getDateTitle(): string {
-  return currentDate.value.toLocaleDateString('zh-CN', {
+  return currentDate.value.toLocaleDateString(getLocale(), {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
@@ -427,8 +428,8 @@ onMounted(() => {
           <div class="day-header">
             <div class="header-time">时间</div>
             <div class="header-content">
-              <span class="day-title">{{ currentDate.toLocaleDateString('zh-CN', { weekday: 'long' }) }}</span>
-              <span class="day-date">{{ currentDate.toLocaleDateString('zh-CN', { month: 'long', day: 'numeric' }) }}</span>
+              <span class="day-title">{{ currentDate.toLocaleDateString(getLocale(), { weekday: 'long' }) }}</span>
+              <span class="day-date">{{ currentDate.toLocaleDateString(getLocale(), { month: 'long', day: 'numeric' }) }}</span>
             </div>
           </div>
           
