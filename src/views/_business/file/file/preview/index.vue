@@ -220,7 +220,7 @@ onMounted(() => {
     <NLayoutHeader class="preview-header" bordered>
       <div class="header-content">
         <NSpace align="center">
-          <NButton quaternary @click="handleBack">
+          <NButton quaternary @click="handleBack" :aria-label="$t('common.ariaLabel.share')">
             <template #icon>
               <NIcon aria-hidden="true"><ArrowBackOutline /></NIcon>
             </template>
@@ -232,13 +232,13 @@ onMounted(() => {
         </NSpace>
         
         <NSpace align="center">
-          <NButton quaternary @click="handleFavorite">
+          <NButton quaternary @click="handleFavorite" :aria-label="$t('common.ariaLabel.share')">
             <template #icon>
               <NIcon aria-hidden="true"><HeartOutline /></NIcon>
             </template>
           </NButton>
           
-          <NButton quaternary @click="handleShare">
+          <NButton quaternary @click="handleShare" :aria-label="$t('common.ariaLabel.share')">
             <template #icon>
               <Icon icon="ion:-share-outline" aria-hidden="true" />
             </template>

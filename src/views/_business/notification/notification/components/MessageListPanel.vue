@@ -186,7 +186,7 @@ function getEventTagType(functionName: string): 'default' | 'primary' | 'info' |
                   size="small"
                   :disabled="message.readFlag === '1'"
                   @click="emit('markOne', message)"
-                >
+                 :aria-label="$t('common.ariaLabel.confirm')">
                   <template #icon>
                     <SvgIcon icon="mdi:email-check-outline" />
                   </template>
@@ -196,7 +196,7 @@ function getEventTagType(functionName: string): 'default' | 'primary' | 'info' |
             </NTooltip>
             <NTooltip>
               <template #trigger>
-                <NButton quaternary circle size="small" type="error" @click="emit('deleteOne', message)">
+                <NButton quaternary circle size="small" type="error" @click="emit('deleteOne', message)" :aria-label="$t('common.ariaLabel.delete')">
                   <template #icon>
                     <SvgIcon icon="mdi:delete-outline" />
                   </template>

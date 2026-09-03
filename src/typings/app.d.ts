@@ -456,6 +456,39 @@ declare namespace App {
         anyRecords: string;
         clear: string;
         noSelectRecord: string;
+        /** 图标按钮无障碍标签 */
+        ariaLabel: {
+          close: string;
+          delete: string;
+          edit: string;
+          save: string;
+          refresh: string;
+          search: string;
+          add: string;
+          upload: string;
+          download: string;
+          export: string;
+          import: string;
+          copy: string;
+          settings: string;
+          more: string;
+          expand: string;
+          collapse: string;
+          prev: string;
+          next: string;
+          confirm: string;
+          cancel: string;
+          back: string;
+          filter: string;
+          fullscreen: string;
+          help: string;
+          menu: string;
+          notification: string;
+          star: string;
+          share: string;
+          print: string;
+          reset: string;
+        };
       };
       request: {
         logout: string;

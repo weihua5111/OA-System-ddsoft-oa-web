@@ -355,7 +355,7 @@ defineExpose({
                 :disabled="!hasPrevPage"
                 quaternary
                 @click="prevPage"
-              >
+               :aria-label="$t('common.ariaLabel.back')">
                 <template #icon>
                   <Icon icon="material-symbols:chevron-left" aria-hidden="true" />
                 </template>
@@ -386,7 +386,7 @@ defineExpose({
                 :disabled="!hasNextPage"
                 quaternary
                 @click="nextPage"
-              >
+               :aria-label="$t('common.ariaLabel.next')">
                 <template #icon>
                   <Icon icon="material-symbols:chevron-right" aria-hidden="true" />
                 </template>
@@ -451,7 +451,7 @@ defineExpose({
         <NSpace :size="8">
           <NTooltip v-if="showDownload" :delay="300">
             <template #trigger>
-              <NButton size="small" quaternary @click="downloadPdf">
+              <NButton size="small" quaternary @click="downloadPdf" :aria-label="$t('common.ariaLabel.download')">
                 <template #icon>
                   <Icon icon="material-symbols:download" aria-hidden="true" />
                 </template>
@@ -462,7 +462,7 @@ defineExpose({
 
           <NTooltip v-if="showFullscreen" :delay="300">
             <template #trigger>
-              <NButton size="small" quaternary @click="openFullscreen">
+              <NButton size="small" quaternary @click="openFullscreen" :aria-label="$t('common.ariaLabel.fullscreen')">
                 <template #icon>
                   <Icon icon="material-symbols:fullscreen" aria-hidden="true" />
                 </template>

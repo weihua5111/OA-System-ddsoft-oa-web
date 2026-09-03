@@ -280,7 +280,7 @@ const btnColumns: DataTableColumns<Api.System.Menu> = [
     align: 'center',
     title() {
       return (
-        <NButton circle type="primary" size="small" onClick={() => addBtnMenu()}>
+        <NButton circle type="primary" size="small" onClick={() = :aria-label="$t('common.ariaLabel.add')"> addBtnMenu()}>
           {{
             icon: () => (
               <NIcon aria-hidden="true">

@@ -273,7 +273,7 @@ onMounted(() => {
       <div class="toolbar-right">
         <NTooltip :delay="300">
           <template #trigger>
-            <NButton size="small" quaternary @click="printDocument">
+            <NButton size="small" quaternary @click="printDocument" :aria-label="$t('common.ariaLabel.print')">
               <template #icon>
                 <Icon icon="material-symbols:print" aria-hidden="true" />
               </template>
@@ -284,7 +284,7 @@ onMounted(() => {
 
         <NTooltip v-if="showDownload" :delay="300">
           <template #trigger>
-            <NButton size="small" quaternary @click="downloadDocument">
+            <NButton size="small" quaternary @click="downloadDocument" :aria-label="$t('common.ariaLabel.download')">
               <template #icon>
                 <Icon icon="material-symbols:download" aria-hidden="true" />
               </template>
@@ -295,7 +295,7 @@ onMounted(() => {
 
         <NTooltip v-if="showFullscreen" :delay="300">
           <template #trigger>
-            <NButton size="small" quaternary @click="toggleFullscreen">
+            <NButton size="small" quaternary @click="toggleFullscreen" :aria-label="$t('common.ariaLabel.fullscreen')">
               <template #icon>
                 <Icon :icon="isFullscreen ? 'material-symbols:fullscreen-exit' : 'material-symbols:fullscreen'" aria-hidden="true" />
               </template>
@@ -414,7 +414,7 @@ onMounted(() => {
       @after-leave="closeFullscreen"
     >
       <template #header-extra>
-        <NButton size="small" quaternary @click="closeFullscreen">
+        <NButton size="small" quaternary @click="closeFullscreen" :aria-label="$t('common.ariaLabel.close')">
           <template #icon>
             <Icon icon="material-symbols:close" aria-hidden="true" />
           </template>

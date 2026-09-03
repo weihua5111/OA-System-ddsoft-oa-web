@@ -3620,7 +3620,7 @@ function onFoldedButtonSelect(key: string) {
             :options="foldedButtonOptions"
             @select="onFoldedButtonSelect"
           >
-            <NButton ghost type="primary" size="small" circle>
+            <NButton ghost type="primary" size="small" circle :aria-label="$t('common.ariaLabel.more')">
               <template #icon>
                 <Icon icon="material-symbols:expand-more" aria-hidden="true" />
               </template>
@@ -3637,7 +3637,7 @@ function onFoldedButtonSelect(key: string) {
               if (f) openForm(f);
             }"
           >
-            <NButton quaternary size="small">
+            <NButton quaternary size="small" :aria-label="$t('common.ariaLabel.menu')">
               <template #icon>
                 <Icon icon="material-symbols:menu" style="font-size: 20px" aria-hidden="true" />
               </template>

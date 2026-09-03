@@ -595,7 +595,7 @@ const methodOptions = [
           <div v-for="(rule, index) in timingRules" :key="rule.id" class="timing-rule-card">
             <div class="rule-header">
               <span class="rule-title">规则 {{ index + 1 }}</span>
-              <NButton quaternary circle type="error" size="small" @click="removeTimingRule(index)">
+              <NButton quaternary circle type="error" size="small" @click="removeTimingRule(index)" :aria-label="$t('common.ariaLabel.delete')">
                 <template #icon>
                   <Icon icon="ant-design:delete-outlined" aria-hidden="true" />
                 </template>
@@ -737,7 +737,7 @@ const methodOptions = [
           <div v-for="(step, index) in stepDefaults" :key="index" class="timing-rule-card">
             <div class="rule-header">
               <span class="rule-title">步骤 {{ index + 1 }}</span>
-              <NButton quaternary circle type="error" size="small" @click="removeStepDefault(index)">
+              <NButton quaternary circle type="error" size="small" @click="removeStepDefault(index)" :aria-label="$t('common.ariaLabel.delete')">
                 <template #icon>
                   <Icon icon="ant-design:delete-outlined" aria-hidden="true" />
                 </template>
@@ -820,7 +820,7 @@ const methodOptions = [
                 type="error"
                 size="small"
                 @click="removeCondition(index)"
-              >
+               :aria-label="$t('common.ariaLabel.delete')">
                 <template #icon>
                   <Icon icon="ant-design:delete-outlined" aria-hidden="true" />
                 </template>

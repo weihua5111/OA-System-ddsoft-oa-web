@@ -468,7 +468,7 @@ watch(() => props.visible, (val) => {
                     circle
                     :disabled="index === 0"
                     @click.stop="handleMoveUp(index)"
-                  >
+                   :aria-label="$t('common.ariaLabel.collapse')">
                     <template #icon>
                       <Icon icon="material-symbols:keyboard-arrow-up" aria-hidden="true" />
                     </template>
@@ -479,7 +479,7 @@ watch(() => props.visible, (val) => {
                     circle
                     :disabled="index === dataSource.length - 1"
                     @click.stop="handleMoveDown(index)"
-                  >
+                   :aria-label="$t('common.ariaLabel.expand')">
                     <template #icon>
                       <Icon icon="material-symbols:keyboard-arrow-down" aria-hidden="true" />
                     </template>
@@ -491,7 +491,7 @@ watch(() => props.visible, (val) => {
                   negative-text="取消"
                 >
                   <template #trigger>
-                    <NButton size="tiny" quaternary circle type="error" @click.stop>
+                    <NButton size="tiny" quaternary circle type="error" @click.stop :aria-label="$t('common.ariaLabel.delete')">
                       <template #icon>
                         <Icon icon="material-symbols:delete-outline" aria-hidden="true" />
                       </template>

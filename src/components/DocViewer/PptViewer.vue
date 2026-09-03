@@ -134,13 +134,13 @@ onMounted(() => {
       <div class="toolbar-left">
         <span class="toolbar-title">PowerPoint 幻灯片</span>
         <div class="slide-nav" v-if="slideCount > 0">
-          <NButton size="small" quaternary :disabled="currentSlide <= 1" @click="prevSlide">
+          <NButton size="small" quaternary :disabled="currentSlide <= 1" @click="prevSlide" :aria-label="$t('common.ariaLabel.back')">
             <template #icon>
               <Icon icon="material-symbols:chevron-left" aria-hidden="true" />
             </template>
           </NButton>
           <span class="slide-info">{{ currentSlide }} / {{ slideCount }}</span>
-          <NButton size="small" quaternary :disabled="currentSlide >= slideCount" @click="nextSlide">
+          <NButton size="small" quaternary :disabled="currentSlide  :aria-label="$t('common.ariaLabel.next')">= slideCount" @click="nextSlide">
             <template #icon>
               <Icon icon="material-symbols:chevron-right" aria-hidden="true" />
             </template>
@@ -150,7 +150,7 @@ onMounted(() => {
       <div class="toolbar-right">
         <NTooltip :delay="300">
           <template #trigger>
-            <NButton size="small" quaternary @click="printDocument">
+            <NButton size="small" quaternary @click="printDocument" :aria-label="$t('common.ariaLabel.print')">
               <template #icon>
                 <Icon icon="material-symbols:print" aria-hidden="true" />
               </template>
@@ -160,7 +160,7 @@ onMounted(() => {
         </NTooltip>
         <NTooltip v-if="showDownload" :delay="300">
           <template #trigger>
-            <NButton size="small" quaternary @click="downloadPpt">
+            <NButton size="small" quaternary @click="downloadPpt" :aria-label="$t('common.ariaLabel.download')">
               <template #icon>
                 <Icon icon="material-symbols:download" aria-hidden="true" />
               </template>

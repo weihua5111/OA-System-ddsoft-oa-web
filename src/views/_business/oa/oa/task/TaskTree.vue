@@ -362,10 +362,10 @@ defineExpose({
                 <NButton size="tiny" quaternary @click="handleDetail((node.rawNode as TaskTreeNode).raw as Task)">
                   <NIcon aria-hidden="true"><EyeOutline /></NIcon>
                 </NButton>
-                <NButton size="tiny" quaternary @click="handleEdit((node.rawNode as TaskTreeNode).raw as Task)">
+                <NButton size="tiny" quaternary @click="handleEdit((node.rawNode as TaskTreeNode).raw as Task)" :aria-label="$t('common.ariaLabel.more')">
                   <NIcon aria-hidden="true"><CreateOutline /></NIcon>
                 </NButton>
-                <NButton size="tiny" quaternary @click="handleCreate((node.rawNode as TaskTreeNode).id)">
+                <NButton size="tiny" quaternary @click="handleCreate((node.rawNode as TaskTreeNode).id)" :aria-label="$t('common.ariaLabel.more')">
                   <NIcon aria-hidden="true"><AddOutline /></NIcon>
                 </NButton>
                 <NDropdown
@@ -373,7 +373,7 @@ defineExpose({
                   :options="getTaskActions((node.rawNode as TaskTreeNode).raw as Task)"
                   @select="(key: string) => handleAction(key, (node.rawNode as TaskTreeNode).raw as Task)"
                 >
-                  <NButton size="tiny" quaternary>
+                  <NButton size="tiny" quaternary :aria-label="$t('common.ariaLabel.more')">
                     <Icon icon="ion:-ellipsis-horizontal-outline" aria-hidden="true" />
                   </NButton>
                 </NDropdown>

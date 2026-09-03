@@ -155,7 +155,7 @@ function handleClose() {
                 size="tiny"
                 :disabled="index === 0"
                 @click="moveUp(index)"
-              >
+               :aria-label="$t('common.ariaLabel.collapse')">
                 <template #icon>
                   <SvgIcon local-icon="arrow-up" />
                 </template>
@@ -166,7 +166,7 @@ function handleClose() {
                 size="tiny"
                 :disabled="index === settingsList.length - 1"
                 @click="moveDown(index)"
-              >
+               :aria-label="$t('common.ariaLabel.expand')">
                 <template #icon>
                   <SvgIcon local-icon="arrow-down" />
                 </template>

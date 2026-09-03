@@ -63,7 +63,7 @@ onMounted(() => {
         <!-- Logo -->
         <div v-if="isShowLogo" class="logo-area" :style="{ minWidth: `${siderWidth}px`, width: `${siderWidth}px` }">
           <div class="logo">
-            <img src="/png/menu_icon_app.png" alt="logo" />
+            <img :src="'/png/menu_icon_app.png'" alt="logo" />
           </div>
         </div>
 
@@ -80,7 +80,7 @@ onMounted(() => {
             </div>
           </div>
           <div class="apply-button" @click="handleAppClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <img src="/png/menu_icon_app.png" alt="搴旂敤" />
+            <img :src="'/png/menu_icon_app.png'" alt="搴旂敤" />
           </div>
         </div>
 

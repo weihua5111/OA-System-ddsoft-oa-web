@@ -10,7 +10,7 @@
             <div class="question-header">
               <n-h1 class="question-title">{{ question.title }}</n-h1>
               <div class="question-actions">
-                <n-button quaternary @click="handleFollow" :type="isFollowing ? 'primary' : 'default'">
+                <n-button quaternary @click="handleFollow" :type="isFollowing ? 'primary' : 'default'" :aria-label="$t('common.ariaLabel.share')">
                   <template #icon>
                     <n-icon aria-hidden="true">
                       <Star v-if="isFollowing" />
@@ -19,7 +19,7 @@
                   </template>
                   {{ isFollowing ? '已关注' : '关注问题' }}
                 </n-button>
-                <n-button quaternary @click="handleShare">
+                <n-button quaternary @click="handleShare" :aria-label="$t('common.ariaLabel.share')">
                   <template #icon>
                     <n-icon aria-hidden="true"><Icon icon="ion:-share-social-outline" aria-hidden="true" /></n-icon>
                   </template>

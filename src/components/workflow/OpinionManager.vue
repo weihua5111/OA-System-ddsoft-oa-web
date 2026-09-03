@@ -292,7 +292,7 @@ defineExpose({
             quaternary
             type="primary"
             @click="showAddInput = !showAddInput"
-          >
+           :aria-label="$t('common.ariaLabel.add')">
             <template #icon>
               <Icon icon="material-symbols:add" aria-hidden="true" />
             </template>

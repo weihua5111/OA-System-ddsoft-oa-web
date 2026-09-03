@@ -336,7 +336,7 @@ defineExpose({
           size="small"
           quaternary
           @click="uploadVisible = true"
-        >
+         :aria-label="$t('common.ariaLabel.add')">
           <template #icon>
             <Icon icon="material-symbols:add" aria-hidden="true" />
           </template>
@@ -391,7 +391,7 @@ defineExpose({
                       size="tiny"
                       quaternary
                       @click.stop="handleSetDefault(stamp)"
-                    >
+                     :aria-label="$t('common.ariaLabel.star')">
                       <template #icon>
                         <Icon icon="material-symbols:star-outline" aria-hidden="true" />
                       </template>
@@ -402,7 +402,7 @@ defineExpose({
 
                 <NPopconfirm @positive-click="handleDeleteStamp(stamp)">
                   <template #trigger>
-                    <NButton size="tiny" quaternary type="error">
+                    <NButton size="tiny" quaternary type="error" :aria-label="$t('common.ariaLabel.delete')">
                       <template #icon>
                         <Icon icon="material-symbols:delete-outline" aria-hidden="true" />
                       </template>
@@ -476,7 +476,7 @@ defineExpose({
             quaternary
             type="error"
             @click="deleteUsage(usage)"
-          >
+           :aria-label="$t('common.ariaLabel.close')">
             <template #icon>
               <Icon icon="material-symbols:close" aria-hidden="true" />
             </template>

@@ -973,7 +973,7 @@ function removeAriaHiddenFocusGuard() {
 
     <!-- 标题栏右侧操作按钮 -->
     <template #header-extra>
-      <NButton size="tiny" quaternary @click="loadCategoryTree">
+      <NButton size="tiny" quaternary @click="loadCategoryTree" :aria-label="$t('common.ariaLabel.refresh')">
         <template #icon>
           <Icon icon="material-symbols:refresh" aria-hidden="true" />
         </template>

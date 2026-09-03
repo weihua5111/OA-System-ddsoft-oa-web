@@ -336,7 +336,7 @@ defineExpose({
       <div class="toolbar-right">
         <NTooltip v-if="showDownload" :delay="300">
           <template #trigger>
-            <NButton size="small" quaternary @click="downloadFile">
+            <NButton size="small" quaternary @click="downloadFile" :aria-label="$t('common.ariaLabel.download')">
               <template #icon>
                 <Icon icon="material-symbols:download" aria-hidden="true" />
               </template>
@@ -347,7 +347,7 @@ defineExpose({
 
         <NTooltip :delay="300">
           <template #trigger>
-            <NButton size="small" quaternary @click="refreshEditor">
+            <NButton size="small" quaternary @click="refreshEditor" :aria-label="$t('common.ariaLabel.refresh')">
               <template #icon>
                 <Icon icon="material-symbols:refresh" aria-hidden="true" />
               </template>
@@ -358,7 +358,7 @@ defineExpose({
 
         <NTooltip :delay="300">
           <template #trigger>
-            <NButton size="small" quaternary @click="openFullscreen">
+            <NButton size="small" quaternary @click="openFullscreen" :aria-label="$t('common.ariaLabel.fullscreen')">
               <template #icon>
                 <Icon icon="material-symbols:fullscreen" aria-hidden="true" />
               </template>
@@ -399,7 +399,7 @@ defineExpose({
       @after-leave="closeFullscreen"
     >
       <template #header-extra>
-        <NButton size="small" quaternary @click="closeFullscreen">
+        <NButton size="small" quaternary @click="closeFullscreen" :aria-label="$t('common.ariaLabel.close')">
           <template #icon>
             <Icon icon="material-symbols:close" aria-hidden="true" />
           </template>

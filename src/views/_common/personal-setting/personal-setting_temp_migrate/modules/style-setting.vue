@@ -547,7 +547,7 @@ onMounted(() => {
                 </NButton>
                 <NPopconfirm @positive-click="handleDeleteIcon">
                   <template #trigger>
-                    <NButton size="tiny" quaternary type="error">
+                    <NButton size="tiny" quaternary type="error" :aria-label="$t('common.ariaLabel.delete')">
                       <template #icon><span class="i-tabler-trash" /></template>
                     </NButton>
                   </template>

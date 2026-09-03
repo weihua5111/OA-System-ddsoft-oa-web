@@ -346,9 +346,9 @@ function handleOpenPermission() {
       <!-- 操作按钮 -->
       <NFormItem label="操作：">
         <NCheckbox v-model:checked="item.lightUpOpen" class="mr-2">亮灯预警</NCheckbox>
-        <NButton size="small" quaternary type="primary" @click="handleOpenLightUp" class="mr-2">亮灯预警设置</NButton>
-        <NButton size="small" quaternary type="primary" @click="handleOpenPermission" class="mr-2">权限设置</NButton>
-        <NButton size="small" quaternary type="error" @click="handleDelete">
+        <NButton size="small" quaternary type="primary" @click="handleOpenLightUp" class="mr-2" :aria-label="$t('common.ariaLabel.delete')">亮灯预警设置</NButton>
+        <NButton size="small" quaternary type="primary" @click="handleOpenPermission" class="mr-2" :aria-label="$t('common.ariaLabel.delete')">权限设置</NButton>
+        <NButton size="small" quaternary type="error" @click="handleDelete" :aria-label="$t('common.ariaLabel.delete')">
           <template #icon><Icon icon="material-symbols:remove" aria-hidden="true" /></template>
         </NButton>
       </NFormItem>

@@ -257,7 +257,7 @@ watch(() => props.visible, (newVal) => {
                 quaternary
                 type="error"
                 @click="handleRemove(menu.id)"
-              >
+               :aria-label="$t('common.ariaLabel.close')">
                 <template #icon>
                   <span class="i-ant-design-close-outlined" />
                 </template>

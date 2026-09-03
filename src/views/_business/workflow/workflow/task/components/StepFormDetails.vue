@@ -259,7 +259,7 @@ function formatTime(time?: string): string {
         quaternary
         size="small"
         @click="editUeditor"
-      >
+       :aria-label="$t('common.ariaLabel.edit')">
         <template #icon>
           <Icon icon="ion:-edit-outlined" aria-hidden="true" />
         </template>

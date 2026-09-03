@@ -237,7 +237,7 @@ onMounted(() => {
                 </div>
               </div>
               <div class="preview-actions">
-                <NButton size="tiny" quaternary @click.stop="goToEdit(item)">
+                <NButton size="tiny" quaternary @click.stop="goToEdit(item)" :aria-label="$t('common.ariaLabel.edit')">
                   <template #icon>
                     <i class="i-ant-design-edit-outlined" />
                   </template>

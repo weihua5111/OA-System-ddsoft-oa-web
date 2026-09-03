@@ -585,7 +585,7 @@ watch(
                 circle
                 size="tiny"
                 @click="markAsRead(message)"
-              >
+               :aria-label="$t('common.ariaLabel.confirm')">
                 <template #icon>
                   <SvgIcon local-icon="mail-checked" />
                 </template>

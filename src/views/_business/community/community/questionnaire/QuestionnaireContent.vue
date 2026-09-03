@@ -166,7 +166,7 @@ defineExpose({
             size="tiny"
             @click="moveQuestion(qIndex, 'up')"
             :disabled="qIndex === 0"
-          >
+           :aria-label="$t('common.ariaLabel.collapse')">
             <template #icon>
               <Icon icon="material-symbols:keyboard-arrow-up" aria-hidden="true" />
             </template>
@@ -177,12 +177,12 @@ defineExpose({
             size="tiny"
             @click="moveQuestion(qIndex, 'down')"
             :disabled="qIndex === questions.length - 1"
-          >
+           :aria-label="$t('common.ariaLabel.expand')">
             <template #icon>
               <Icon icon="material-symbols:keyboard-arrow-down" aria-hidden="true" />
             </template>
           </NButton>
-          <NButton quaternary circle size="tiny" @click="copyQuestion(question)">
+          <NButton quaternary circle size="tiny" @click="copyQuestion(question)" :aria-label="$t('common.ariaLabel.copy')">
             <template #icon>
               <Icon icon="material-symbols:content-copy" aria-hidden="true" />
             </template>
@@ -194,7 +194,7 @@ defineExpose({
             size="tiny"
             @click="removeQuestion(qIndex)"
             :disabled="questions.length <= 1"
-          >
+           :aria-label="$t('common.ariaLabel.delete')">
             <template #icon>
               <Icon icon="material-symbols:delete" aria-hidden="true" />
             </template>
@@ -238,7 +238,7 @@ defineExpose({
             size="small"
             @click="removeOption(qIndex, oIndex)"
             :disabled="question.options.length <= 2"
-          >
+           :aria-label="$t('common.ariaLabel.close')">
             <template #icon>
               <Icon icon="material-symbols:close" aria-hidden="true" />
             </template>

@@ -1105,7 +1105,7 @@ defineExpose({
         <NButtonGroup size="small">
           <NTooltip :delay="300">
             <template #trigger>
-              <NButton quaternary @click="save" :disabled="readonly">
+              <NButton quaternary @click="save" :disabled="readonly" :aria-label="$t('common.ariaLabel.save')">
                 <template #icon>
                   <Icon icon="material-symbols:save" aria-hidden="true" />
                 </template>
@@ -1116,7 +1116,7 @@ defineExpose({
 
           <NTooltip :delay="300">
             <template #trigger>
-              <NButton quaternary @click="triggerFileInput">
+              <NButton quaternary @click="triggerFileInput" :aria-label="$t('common.ariaLabel.upload')">
                 <template #icon>
                   <Icon icon="material-symbols:upload" aria-hidden="true" />
                 </template>
@@ -1127,7 +1127,7 @@ defineExpose({
 
           <NTooltip :delay="300">
             <template #trigger>
-              <NButton quaternary @click="downloadXml">
+              <NButton quaternary @click="downloadXml" :aria-label="$t('common.ariaLabel.download')">
                 <template #icon>
                   <Icon icon="material-symbols:download" aria-hidden="true" />
                 </template>
@@ -1138,7 +1138,7 @@ defineExpose({
 
           <NTooltip v-if="showFlowableProperties" :delay="300">
             <template #trigger>
-              <NButton quaternary @click="exportFlowableJson">
+              <NButton quaternary @click="exportFlowableJson" :aria-label="$t('common.ariaLabel.download')">
                 <template #icon>
                   <Icon icon="material-symbols:file-download-outline" aria-hidden="true" />
                 </template>
@@ -1174,7 +1174,7 @@ defineExpose({
         <NButtonGroup size="small">
           <NTooltip :delay="300">
             <template #trigger>
-              <NButton quaternary :disabled="readonly" @click="undo">
+              <NButton quaternary :disabled="readonly" @click="undo" :aria-label="$t('common.ariaLabel.reset')">
                 <template #icon>
                   <Icon icon="material-symbols:undo" aria-hidden="true" />
                 </template>
@@ -1234,7 +1234,7 @@ defineExpose({
 
           <NTooltip :delay="300">
             <template #trigger>
-              <NButton quaternary @click="addParallelUserTask">
+              <NButton quaternary @click="addParallelUserTask" :aria-label="$t('common.ariaLabel.add')">
                 <template #icon>
                   <Icon icon="material-symbols:group-add" aria-hidden="true" />
                 </template>
@@ -1256,7 +1256,7 @@ defineExpose({
 
           <NTooltip :delay="300">
             <template #trigger>
-              <NButton quaternary @click="addServiceTask">
+              <NButton quaternary @click="addServiceTask" :aria-label="$t('common.ariaLabel.settings')">
                 <template #icon>
                   <Icon icon="material-symbols:settings" aria-hidden="true" />
                 </template>
@@ -1384,7 +1384,7 @@ defineExpose({
 
           <NTooltip :delay="300">
             <template #trigger>
-              <NButton quaternary @click="zoomReset">
+              <NButton quaternary @click="zoomReset" :aria-label="$t('common.ariaLabel.star')">
                 <template #icon>
                   <Icon icon="material-symbols:restart-alt" aria-hidden="true" />
                 </template>
@@ -1419,7 +1419,7 @@ defineExpose({
               type="error"
               :disabled="!element || element.type === 'bpmn:Process' || element.type === 'bpmn:Participant'"
               @click="deleteElement"
-            >
+             :aria-label="$t('common.ariaLabel.delete')">
               <template #icon>
                 <Icon icon="material-symbols:delete-outline" aria-hidden="true" />
               </template>
@@ -1431,7 +1431,7 @@ defineExpose({
         <!-- 全屏切换按钮 -->
         <NTooltip :delay="300">
           <template #trigger>
-            <NButton quaternary @click="toggleFullscreen">
+            <NButton quaternary @click="toggleFullscreen" :aria-label="$t('common.ariaLabel.fullscreen')">
               <template #icon>
                 <Icon :icon="isFullscreen ? 'material-symbols:fullscreen-exit' : 'material-symbols:fullscreen'" aria-hidden="true" />
               </template>

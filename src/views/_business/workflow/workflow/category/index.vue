@@ -339,7 +339,7 @@ watch(formVisible, (val) => {
 
     <!-- 标题栏右侧操作按钮 -->
     <template #header-extra>
-      <NButton size="tiny" quaternary @click="handleAdd">
+      <NButton size="tiny" quaternary @click="handleAdd" :aria-label="$t('common.ariaLabel.add')">
         <template #icon>
           <Icon icon="material-symbols:add" aria-hidden="true" />
         </template>

@@ -315,7 +315,7 @@ onMounted(() => {
                     size="small"
                     @click="removeQuestion(qIndex)"
                     :disabled="formData.questions.length <= 1"
-                  >
+                   :aria-label="$t('common.ariaLabel.delete')">
                     <template #icon>
                       <Icon icon="material-symbols:delete" aria-hidden="true" />
                     </template>
@@ -348,7 +348,7 @@ onMounted(() => {
                     size="small"
                     @click="removeOption(qIndex, oIndex)"
                     :disabled="question.options.length <= 2"
-                  >
+                   :aria-label="$t('common.ariaLabel.close')">
                     <template #icon>
                       <Icon icon="material-symbols:close" aria-hidden="true" />
                     </template>

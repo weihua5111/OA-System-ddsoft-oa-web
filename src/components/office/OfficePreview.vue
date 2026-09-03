@@ -322,7 +322,7 @@ defineExpose({
         <NSpace :size="8">
           <NTooltip v-if="showDownload" :delay="300">
             <template #trigger>
-              <NButton size="small" quaternary @click="downloadFile">
+              <NButton size="small" quaternary @click="downloadFile" :aria-label="$t('common.ariaLabel.download')">
                 <template #icon>
                   <Icon icon="material-symbols:download" aria-hidden="true" />
                 </template>
@@ -333,7 +333,7 @@ defineExpose({
 
           <NTooltip v-if="showFullscreen" :delay="300">
             <template #trigger>
-              <NButton size="small" quaternary @click="toggleFullscreen">
+              <NButton size="small" quaternary @click="toggleFullscreen" :aria-label="$t('common.ariaLabel.fullscreen')">
                 <template #icon>
                   <Icon icon="material-symbols:fullscreen" aria-hidden="true" />
                 </template>
@@ -414,7 +414,7 @@ defineExpose({
       @after-leave="closeFullscreen"
     >
       <template #header-extra>
-        <NButton size="small" quaternary @click="closeFullscreen">
+        <NButton size="small" quaternary @click="closeFullscreen" :aria-label="$t('common.ariaLabel.close')">
           <template #icon>
             <Icon icon="material-symbols:close" aria-hidden="true" />
           </template>

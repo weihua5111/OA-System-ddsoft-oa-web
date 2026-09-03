@@ -531,7 +531,7 @@ loadConfig();
               </template>
 
               <NSpace>
-                <NButton size="tiny" quaternary @click="addFilterParam">
+                <NButton size="tiny" quaternary @click="addFilterParam" :aria-label="$t('common.ariaLabel.add')">
                   <Icon icon="material-symbols:add" aria-hidden="true" />
                 </NButton>
                 <NButton

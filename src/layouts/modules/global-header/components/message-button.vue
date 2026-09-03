@@ -63,7 +63,7 @@ onMounted(() => {
         class="bell-button h-36px text-icon"
         :focusable="false"
         :title="$t('page.home.message')"
-      >
+       :aria-label="$t('common.ariaLabel.notification')">
         <NBadge :value="noticeNum" :max="99" :offset="[2, -2]">
           <div class="bell-icon flex-center gap-8px">
             <SvgIcon local-icon="bell" />
@@ -84,7 +84,7 @@ onMounted(() => {
       <template #header-extra>
         <NPopconfirm @positive-click="handleReadAll">
           <template #trigger>
-            <NButton quaternary>
+            <NButton quaternary :aria-label="$t('common.ariaLabel.confirm')">
               <div class="flex-center gap-8px">
                 <SvgIcon icon="lucide:mail-check" class="text-16px" />
               </div>

@@ -307,7 +307,7 @@ onMounted(() => {
                 @select="(key) => handleMore(weibo, key as string)"
                 trigger="click"
               >
-                <NButton quaternary circle size="small">
+                <NButton quaternary circle size="small" :aria-label="$t('common.ariaLabel.more')">
                   <template #icon><Icon icon="ion:-ellipsis-horizontal-outline" aria-hidden="true" /></template>
                 </NButton>
               </NDropdown>

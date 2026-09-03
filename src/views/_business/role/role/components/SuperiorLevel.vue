@@ -24,7 +24,7 @@
                       circle
                       size="small"
                       @click="handleRemoveUser(index, user)"
-                    >
+                     :aria-label="$t('common.ariaLabel.close')">
                       <template #icon>
                         <Icon icon="ion:-close" aria-hidden="true" />
                       </template>
@@ -34,7 +34,7 @@
                     quaternary
                     dashed
                     @click="handleAddUser('user', index)"
-                  >
+                   :aria-label="$t('common.ariaLabel.add')">
                     <template #icon>
                       <Icon icon="ion:-add" aria-hidden="true" />
                     </template>
@@ -61,7 +61,7 @@
                       circle
                       size="small"
                       @click="handleRemoveChild(index, user)"
-                    >
+                     :aria-label="$t('common.ariaLabel.close')">
                       <template #icon>
                         <Icon icon="ion:-close" aria-hidden="true" />
                       </template>
@@ -71,7 +71,7 @@
                     quaternary
                     dashed
                     @click="handleAddUser('child', index)"
-                  >
+                   :aria-label="$t('common.ariaLabel.add')">
                     <template #icon>
                       <Icon icon="ion:-add" aria-hidden="true" />
                     </template>

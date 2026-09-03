@@ -436,7 +436,7 @@ function handleAdd() {
       <!-- 操作按钮 -->
       <NFormItem label="操作：">
         <NSpace>
-          <NButton size="small" quaternary type="info" @click="handleAdd">
+          <NButton size="small" quaternary type="info" @click="handleAdd" :aria-label="$t('common.ariaLabel.add')">
             <template #icon><Icon icon="material-symbols:add" aria-hidden="true" /></template>
           </NButton>
           <NButton v-if="total > 1" size="small" quaternary type="error" @click="handleDelete">

@@ -152,7 +152,7 @@ onMounted(() => {
       <div class="toolbar-right">
         <NTooltip v-if="showDownload" :delay="300">
           <template #trigger>
-            <NButton size="small" quaternary @click="downloadExcel">
+            <NButton size="small" quaternary @click="downloadExcel" :aria-label="$t('common.ariaLabel.download')">
               <template #icon>
                 <Icon icon="material-symbols:download" aria-hidden="true" />
               </template>

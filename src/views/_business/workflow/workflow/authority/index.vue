@@ -456,7 +456,7 @@ onMounted(() => {
       <template #header>
         <div class="header-bar">
           <div class="header-left">
-            <NButton quaternary @click="handleBack">
+            <NButton quaternary @click="handleBack" :aria-label="$t('common.ariaLabel.back')">
               <template #icon>
                 <Icon icon="material-symbols:arrow-back" aria-hidden="true" />
               </template>

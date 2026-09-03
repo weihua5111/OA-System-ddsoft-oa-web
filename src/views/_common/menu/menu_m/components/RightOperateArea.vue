@@ -7,7 +7,7 @@
         @select="handleLanguageChange"
         trigger="click"
       >
-        <NButton quaternary size="small">
+        <NButton quaternary size="small" :aria-label="$t('common.ariaLabel.notification')">
           <template #icon>
             <NIcon aria-hidden="true"><LanguageOutline /></NIcon>
           </template>
@@ -17,7 +17,7 @@
 
       <!-- 消息中心 -->
       <NBadge v-if="showMessage" :value="unreadCount" :max="99">
-        <NButton quaternary size="small" @click="handleMessageClick">
+        <NButton quaternary size="small" @click="handleMessageClick" :aria-label="$t('common.ariaLabel.notification')">
           <template #icon>
             <Icon icon="ion:-notifications-outline" aria-hidden="true" />
           </template>

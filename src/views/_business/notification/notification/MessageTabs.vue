@@ -204,7 +204,7 @@ onMounted(async () => {
     >
       <div class="tabs-trigger">
         <NBadge :value="String(totalBadge)" :overflow-count="99" :show="totalBadge > 0" type="warning">
-          <NButton quaternary circle size="large">
+          <NButton quaternary circle size="large" :aria-label="$t('common.ariaLabel.notification')">
             <template #icon>
               <NIcon :size="18" aria-hidden="true">
                 <SvgIcon :local-icon="messageIcon || 'bell'" />
@@ -278,7 +278,7 @@ onMounted(async () => {
                   size="tiny"
                   class="mark-read-btn"
                   @click.stop="handleMarkOne(item)"
-                >
+                 :aria-label="$t('common.ariaLabel.confirm')">
                   <template #icon>
                     <SvgIcon icon="mdi:email-check-outline" />
                   </template>

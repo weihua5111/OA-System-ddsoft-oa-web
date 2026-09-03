@@ -276,7 +276,7 @@ function handleCreate() {
                     @positive-click="handleFinish(task, $event)"
                   >
                     <template #trigger>
-                      <NButton size="tiny" quaternary circle @click.stop>
+                      <NButton size="tiny" quaternary circle @click.stop :aria-label="$t('common.ariaLabel.confirm')">
                         <template #icon>
                           <Icon icon="ion:-checkmark-done-outline" aria-hidden="true" />
                         </template>

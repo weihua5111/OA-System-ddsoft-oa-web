@@ -325,7 +325,7 @@ onMounted(() => {
               ]"
               @select="(key) => key === 'add' && message.info('添加任务')"
             >
-              <NButton quaternary size="small">
+              <NButton quaternary size="small" :aria-label="$t('common.ariaLabel.more')">
                 <template #icon>
                   <Icon icon="ion:-ellipsis-horizontal-outline" aria-hidden="true" />
                 </template>
@@ -412,7 +412,7 @@ onMounted(() => {
                 :options="getTaskActions(task)"
                 @select="(key) => handleTaskAction(key, task)"
               >
-                <NButton quaternary size="tiny" class="task-action" @click.stop>
+                <NButton quaternary size="tiny" class="task-action" @click.stop :aria-label="$t('common.ariaLabel.more')">
                   <template #icon>
                     <Icon icon="ion:-ellipsis-horizontal-outline" aria-hidden="true" />
                   </template>

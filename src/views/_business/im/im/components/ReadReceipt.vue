@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 /**
  * FlowEngine IM 已读回执组件
  * 显示消息已读状态和已读人员列表
@@ -121,7 +121,7 @@ watch(
                 :img-props="{ onerror: handleAvatarError }"
               >
                 <template #fallback>
-                  <img src="/image/touxiang.svg" alt="" width="40" height="40" />
+                  <img :src="'/image/touxiang.svg'" alt="" width="40" height="40" />
                 </template>
               </NImage>
             </div>

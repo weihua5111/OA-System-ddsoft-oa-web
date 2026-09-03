@@ -257,7 +257,7 @@ function resetConfig() {
               clearable
             />
             <NSpace>
-              <NButton size="tiny" quaternary @click="addParam">
+              <NButton size="tiny" quaternary @click="addParam" :aria-label="$t('common.ariaLabel.add')">
                 <Icon icon="material-symbols:add" aria-hidden="true" />
               </NButton>
               <NButton
@@ -363,7 +363,7 @@ function resetConfig() {
                   clearable
                 />
 
-                <NButton size="tiny" quaternary @click="addParam">
+                <NButton size="tiny" quaternary @click="addParam" :aria-label="$t('common.ariaLabel.add')">
                   <Icon icon="material-symbols:add" aria-hidden="true" />
                 </NButton>
                 <NButton

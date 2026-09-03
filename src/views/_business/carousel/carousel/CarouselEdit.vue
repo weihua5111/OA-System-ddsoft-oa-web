@@ -248,7 +248,7 @@ onMounted(() => {
       <template #header>
         <div class="card-header">
           <NSpace align="center">
-            <NButton @click="goBack" quaternary>
+            <NButton @click="goBack" quaternary :aria-label="$t('common.ariaLabel.back')">
               <template #icon>
                 <Icon icon="material-symbols:arrow-back" aria-hidden="true" />
               </template>

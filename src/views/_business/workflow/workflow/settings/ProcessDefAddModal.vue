@@ -1365,7 +1365,7 @@ defineExpose({
                         <Icon icon="material-symbols:zoom-in" aria-hidden="true" />
                       </template>
                     </NButton>
-                    <NButton size="small" quaternary circle type="error" @click="deleteCover">
+                    <NButton size="small" quaternary circle type="error" @click="deleteCover" :aria-label="$t('common.ariaLabel.delete')">
                       <template #icon>
                         <Icon icon="material-symbols:delete-outline" aria-hidden="true" />
                       </template>
@@ -1415,7 +1415,7 @@ defineExpose({
                         <Icon icon="material-symbols:zoom-in" aria-hidden="true" />
                       </template>
                     </NButton>
-                    <NButton size="small" quaternary circle type="error" @click="deleteIcon">
+                    <NButton size="small" quaternary circle type="error" @click="deleteIcon" :aria-label="$t('common.ariaLabel.delete')">
                       <template #icon>
                         <Icon icon="material-symbols:delete-outline" aria-hidden="true" />
                       </template>
@@ -1465,7 +1465,7 @@ defineExpose({
                           <Icon icon="material-symbols:zoom-in" aria-hidden="true" />
                         </template>
                       </NButton>
-                      <NButton size="small" quaternary circle type="error" @click="deletePreview(index)">
+                      <NButton size="small" quaternary circle type="error" @click="deletePreview(index)" :aria-label="$t('common.ariaLabel.delete')">
                         <template #icon>
                           <Icon icon="material-symbols:delete-outline" aria-hidden="true" />
                         </template>

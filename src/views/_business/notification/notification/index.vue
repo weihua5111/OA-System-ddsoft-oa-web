@@ -317,7 +317,7 @@ onMounted(async () => {
             </NButton>
             <NTooltip>
               <template #trigger>
-                <NButton quaternary circle @click="handleOpenSettings">
+                <NButton quaternary circle @click="handleOpenSettings" :aria-label="$t('common.ariaLabel.settings')">
                   <template #icon>
                     <SvgIcon icon="mdi:cog-outline" />
                   </template>

@@ -179,7 +179,7 @@ onMounted(() => {
       <div class="toolbar-right">
         <NTooltip :delay="300">
           <template #trigger>
-            <NButton size="small" quaternary @click="copyToClipboard">
+            <NButton size="small" quaternary @click="copyToClipboard" :aria-label="$t('common.ariaLabel.copy')">
               <template #icon>
                 <Icon icon="material-symbols:content-copy" aria-hidden="true" />
               </template>
@@ -189,7 +189,7 @@ onMounted(() => {
         </NTooltip>
         <NTooltip :delay="300">
           <template #trigger>
-            <NButton size="small" quaternary @click="printDocument">
+            <NButton size="small" quaternary @click="printDocument" :aria-label="$t('common.ariaLabel.print')">
               <template #icon>
                 <Icon icon="material-symbols:print" aria-hidden="true" />
               </template>
@@ -199,7 +199,7 @@ onMounted(() => {
         </NTooltip>
         <NTooltip v-if="showDownload" :delay="300">
           <template #trigger>
-            <NButton size="small" quaternary @click="downloadText">
+            <NButton size="small" quaternary @click="downloadText" :aria-label="$t('common.ariaLabel.download')">
               <template #icon>
                 <Icon icon="material-symbols:download" aria-hidden="true" />
               </template>

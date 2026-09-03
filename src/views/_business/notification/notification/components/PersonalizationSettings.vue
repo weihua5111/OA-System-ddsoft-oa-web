@@ -246,7 +246,7 @@ function getModuleIcon(code: string): string {
               </NTooltip>
               <NTooltip>
                 <template #trigger>
-                  <NButton quaternary circle size="tiny" :disabled="index === 0" @click="moveUp(index)">
+                  <NButton quaternary circle size="tiny" :disabled="index === 0" @click="moveUp(index)" :aria-label="$t('common.ariaLabel.collapse')">
                     <template #icon>
                       <SvgIcon local-icon="arrow-up" />
                     </template>
@@ -256,7 +256,7 @@ function getModuleIcon(code: string): string {
               </NTooltip>
               <NTooltip>
                 <template #trigger>
-                  <NButton quaternary circle size="tiny" :disabled="index === settingsList.length - 1" @click="moveDown(index)">
+                  <NButton quaternary circle size="tiny" :disabled="index === settingsList.length - 1" @click="moveDown(index)" :aria-label="$t('common.ariaLabel.expand')">
                     <template #icon>
                       <SvgIcon local-icon="arrow-down" />
                     </template>
@@ -276,7 +276,7 @@ function getModuleIcon(code: string): string {
               </NTooltip>
               <NTooltip>
                 <template #trigger>
-                  <NButton quaternary circle size="tiny" type="error" @click="removeModule(index)">
+                  <NButton quaternary circle size="tiny" type="error" @click="removeModule(index)" :aria-label="$t('common.ariaLabel.delete')">
                     <template #icon>
                       <SvgIcon local-icon="delete" />
                     </template>

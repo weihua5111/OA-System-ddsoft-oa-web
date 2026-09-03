@@ -407,7 +407,7 @@ onMounted(() => {
         <div class="mask-content" @click.stop>
           <div class="mask-header">
             <span>{{ $t('page.notification.selectModule') }}</span>
-            <NButton quaternary circle size="small" @click="maskShow = false">
+            <NButton quaternary circle size="small" @click="maskShow = false" :aria-label="$t('common.ariaLabel.close')">
               <template #icon>
                 <SvgIcon local-icon="close" />
               </template>

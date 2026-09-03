@@ -29,7 +29,7 @@
       <div class="navbar-right">
         <!-- 消息通知 -->
         <n-badge :value="messageCount" :max="99" :show="messageCount > 0">
-          <n-button quaternary circle @click="goToMessages">
+          <n-button quaternary circle @click="goToMessages" :aria-label="$t('common.ariaLabel.notification')">
             <template #icon>
               <n-icon size="20" aria-hidden="true"><Icon icon="ion:-notifications-outline" aria-hidden="true" /></n-icon>
             </template>

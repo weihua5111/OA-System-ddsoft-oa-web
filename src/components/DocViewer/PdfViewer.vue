@@ -187,7 +187,7 @@ onBeforeUnmount(() => {
         <NButtonGroup size="small">
           <NTooltip :delay="300">
             <template #trigger>
-              <NButton :disabled="currentPage <= 1" quaternary @click="prevPage">
+              <NButton :disabled="currentPage <= 1" quaternary @click="prevPage" :aria-label="$t('common.ariaLabel.back')">
                 <template #icon>
                   <Icon icon="material-symbols:chevron-left" aria-hidden="true" />
                 </template>
@@ -270,7 +270,7 @@ onBeforeUnmount(() => {
       <div class="toolbar-right">
         <NTooltip v-if="showDownload" :delay="300">
           <template #trigger>
-            <NButton size="small" quaternary @click="downloadPdf">
+            <NButton size="small" quaternary @click="downloadPdf" :aria-label="$t('common.ariaLabel.download')">
               <template #icon>
                 <Icon icon="material-symbols:download" aria-hidden="true" />
               </template>

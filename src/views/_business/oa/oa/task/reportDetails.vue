@@ -118,7 +118,7 @@ onMounted(() => {
   <div class="report-details">
     <!-- 头部导航 -->
     <div class="details-header">
-      <NButton quaternary @click="emit('back')">
+      <NButton quaternary @click="emit('back')" :aria-label="$t('common.ariaLabel.print')">
         <template #icon><NIcon aria-hidden="true"><ArrowBackOutline /></NIcon></template>
         返回
       </NButton>

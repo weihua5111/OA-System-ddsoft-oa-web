@@ -62,7 +62,7 @@ function handleClick(item: InfoNotice) {
 <template>
   <div class="info-notice-bar">
     <n-badge :value="unread || 0" :max="99" :show="!!unread">
-      <n-button quaternary circle @click="open">
+      <n-button quaternary circle @click="open" :aria-label="$t('common.ariaLabel.notification')">
         <template #icon>
           <i class="i-ant-design-bell-outlined text-[18px]" />
         </template>
