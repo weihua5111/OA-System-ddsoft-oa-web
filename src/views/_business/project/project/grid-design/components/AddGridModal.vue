@@ -162,7 +162,7 @@ function selectComponent(component: GridComponentOption) {
               class="component-card"
               :class="{ 'is-selected': selectedComponent === component.value }"
               @click="selectComponent(component)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="component-icon">
                 <NTag size="small" :bordered="false">
                   {{ component.label.charAt(0) }}

@@ -72,7 +72,7 @@ function handleTabChange(key: TabKey) {
                 :key="tab.key"
                 :class="['tab-item', { active: activeTab === tab.key }]"
                 @click="handleTabChange(tab.key)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <span class="tab-label">{{ tab.label }}</span>
               </div>
             </div>

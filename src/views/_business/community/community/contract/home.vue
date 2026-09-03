@@ -264,7 +264,7 @@ const formatAbs = (value: number) => {
                 :key="item.id"
                 class="flex items-center justify-between p-8px border-b border-gray-100 hover:bg-gray-50 cursor-pointer"
                 @click="goToDetail(item.id)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="flex-1 min-w-0">
                   <div class="text-14px truncate">{{ item.name }}</div>
                   <div class="text-12px text-gray-500">
@@ -299,7 +299,7 @@ const formatAbs = (value: number) => {
                 :key="item.id"
                 class="flex items-center justify-between p-8px border-b border-gray-100 hover:bg-gray-50 cursor-pointer"
                 @click="goToDetail(item.id)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="flex-1 min-w-0">
                   <div class="text-14px truncate">{{ item.name }}</div>
                   <div class="text-12px text-gray-500">

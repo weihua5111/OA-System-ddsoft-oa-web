@@ -348,7 +348,7 @@
                   :key="item.id"
                   class="similar-app-item"
                   @click="handleSimilarClick(item)"
-                >
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <n-avatar :size="40" round style="background: linear-gradient(135deg, #667eea, #764ba2); color:#fff; font-size:13px;">
                     {{ item.name?.slice(0, 1) }}
                   </n-avatar>

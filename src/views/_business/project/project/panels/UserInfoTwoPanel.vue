@@ -245,7 +245,7 @@ onBeforeUnmount(() => {
             class="app-icon"
             :title="app.name"
             @click="goToApp(app)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div :class="app.icon" class="app-icon-inner"></div>
           </div>
         </div>

@@ -67,7 +67,7 @@
               class="category-item"
               :class="{ active: selectedCategory === cat.value }"
               @click="handleCategorySelect(cat.value)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <n-icon size="18" :color="selectedCategory === cat.value ? '#667eea' : '#666'">
                 <component :is="cat.icon" />
               </n-icon>
@@ -125,7 +125,7 @@
               :key="post.id"
               class="featured-item"
               @click="goToDetail(post.id)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="featured-badge">
                 <n-icon color="#f0a020"><Icon icon="ion:-star" /></n-icon>
                 精华
@@ -180,7 +180,7 @@
                 :key="post.id"
                 class="post-card"
                 @click="goToDetail(post.id)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="post-header">
                   <n-tag
                     :type="getCategoryType(post.category)"

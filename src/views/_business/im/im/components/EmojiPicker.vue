@@ -147,7 +147,7 @@ console.log(`[EmojiPicker] 加载常用表情共 ${TOTAL_COUNT.value} 个`);
             class="emoji-item"
             :title="e"
             @click="selectEmoji({ emoji: e })"
-          >{{ e }}</span>
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ e }}</span>
         </div>
       </div>
     </div>

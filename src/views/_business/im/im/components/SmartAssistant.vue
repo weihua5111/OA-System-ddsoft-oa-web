@@ -714,7 +714,7 @@ watch(inputText, () => {
             class="tip-item"
             :class="{ 'is-selected': index === selectedTipIndex }"
             @click="handleSelectTip(tip)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <span class="tip-msg">{{ tip.msg }}</span>
           </div>
         </div>

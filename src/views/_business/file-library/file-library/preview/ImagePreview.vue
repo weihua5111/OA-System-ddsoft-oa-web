@@ -109,7 +109,7 @@ onUnmounted(() => {
     </div>
 
     <!-- 图片容器 -->
-    <div v-show="!loading" class="image-wrapper" @click="openPreview">
+    <div v-show="!loading" class="image-wrapper" @click="openPreview" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
       <img :src="src" :alt="fileName" @load="handleLoad" @error="handleError" class="preview-image" />
     </div>
 

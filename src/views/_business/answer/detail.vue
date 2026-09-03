@@ -203,7 +203,7 @@
               :key="item.id"
               class="related-item"
               @click="goToDetail(item.id)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="related-title">{{ item.title }}</div>
               <div class="related-meta">
                 <span>{{ item.answerCount || 0 }} 回答</span>

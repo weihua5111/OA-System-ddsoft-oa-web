@@ -598,7 +598,7 @@ onMounted(() => {
           :key="opt.value"
           :class="['status-tab', { active: activeStatus === opt.value }]"
           @click="handleStatusChange(opt.value)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <span class="status-text">{{ opt.label }}</span>
           <NBadge
             :value="stats[opt.countKey]"
@@ -624,7 +624,7 @@ onMounted(() => {
                 class="task-item"
                 :class="{ 'is-completed': task.status === '3' }"
                 @click="goToTaskDetail(task)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <!-- 优先级左边框 -->
                 <div
                   class="task-priority-bar"

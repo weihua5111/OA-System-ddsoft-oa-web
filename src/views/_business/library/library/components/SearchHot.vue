@@ -3,7 +3,7 @@
     <div class="hot-title">
       <span class="icon-redu"></span>
       <span class="title-text">热门搜索</span>
-      <span class="refresh" @click="handleRefresh">
+      <span class="refresh" @click="handleRefresh" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <n-icon size="14"><refresh /></n-icon>
       </span>
     </div>
@@ -13,7 +13,7 @@
         :key="i"
         class="hot-item"
         @click="handleSearch(item.name)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <span :class="['rank', { top: i < 3 }]">{{ i + 1 }}</span>
         <span class="name">{{ item.name }}</span>
         <span class="heat">{{ item.hot || 0 }}万</span>

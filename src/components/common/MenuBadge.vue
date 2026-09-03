@@ -241,7 +241,7 @@ defineExpose({
 </script>
 
 <template>
-  <div class="menu-badge" :class="{ 'menu-badge--dot': format === 'dot' }" @click="handleClick">
+  <div class="menu-badge" :class="{ 'menu-badge--dot': format === 'dot' }" @click="handleClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
     <slot></slot>
     <span
       v-if="showBadge"

@@ -152,7 +152,7 @@ onMounted(() => {
         <!-- 应用列表 -->
         <NGrid v-if="appList.length > 0" :cols="5" :x-gap="16" :y-gap="16">
           <NGi v-for="app in appList" :key="app.id">
-            <div class="app-card" @click="openApp(app)">
+            <div class="app-card" @click="openApp(app)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <NBadge :value="app.num || 0" :max="99" :show="!!app.num">
                 <NAvatar
                   :src="getAppIconUrl(app.webIcon)"

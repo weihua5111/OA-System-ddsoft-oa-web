@@ -7,7 +7,7 @@
           :key="category.id"
           :class="['category-item', { active: activeId === category.id }]"
           @click="handleClick(category)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <span class="category-icon">{{ category.icon || '📚' }}</span>
           <span class="category-name">{{ category.name }}</span>
         </div>

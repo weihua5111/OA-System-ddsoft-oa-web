@@ -7,7 +7,7 @@
       <div class="title">{{ t('message.codeStyle') }}:</div>
       <el-carousel type="card" height="135px" :autoplay="false" trigger="click" indicator-position="none">
         <el-carousel-item v-for="item in QRCodeStyleLibs" :key="item">
-          <div justify="center" @click="createElement(item.name as QRCodeType)">
+          <div justify="center" @click="createElement(item.name as QRCodeType)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <img v-if="item.name !== 'C2'" :src="`data:image/svg+xml;base64,` + getC2QRcode(item.name)" :alt="item.name">
             <img v-else :src="c2QRURL" alt="">
           </div>

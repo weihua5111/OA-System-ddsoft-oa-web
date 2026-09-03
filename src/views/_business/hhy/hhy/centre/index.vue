@@ -43,7 +43,7 @@
                 class="app-card"
                 :style="{ backgroundImage: item.backgroundImage ? `url(${item.backgroundImage})` : undefined }"
                 @click="openLink(item.content, item.functionLink)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="app-card-left">
                   <div class="app-icon">
                     <n-avatar :size="48" :src="item.icon" @error="handleImgError" />

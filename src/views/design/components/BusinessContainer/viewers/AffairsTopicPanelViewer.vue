@@ -30,7 +30,7 @@
         class="topic-card"
         :style="{ '--topic-color': topic.color }"
         @click="handleTopicClick(topic)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <div class="card-bg"></div>
         <div class="card-content">
           <div class="topic-icon" :style="{ backgroundColor: topic.color }">

@@ -19,7 +19,7 @@
           :key="item.id"
           class="info-card"
           @click="handleCardClick(item)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <!-- 封面图 -->
           <div class="card-cover">
             <img :src="item.coverImage || defaultCover" :alt="item.title" />

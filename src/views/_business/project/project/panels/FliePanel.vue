@@ -413,7 +413,7 @@ onMounted(() => {
       <template #header>
         <div class="panel-header">
           <span class="panel-title">文件系统</span>
-          <span class="more" @click="handleRouterToFileSystem">更多&gt;</span>
+          <span class="more" @click="handleRouterToFileSystem" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">更多&gt;</span>
         </div>
       </template>
 

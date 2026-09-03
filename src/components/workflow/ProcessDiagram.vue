@@ -342,7 +342,7 @@ defineExpose({
             class="detail-item"
             :class="{ active: node.status === 'current' }"
             @click="handleNodeClick(node)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="detail-header">
               <span class="detail-index">{{ node.index + 1 }}</span>
               <span class="detail-name">{{ node.name }}</span>

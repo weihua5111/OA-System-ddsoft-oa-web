@@ -36,7 +36,7 @@
                 class="widget-form-table"
                 :class="{ active: selectWidget.prop == element.prop }"
                 @click="handleSelectWidget(index, $event)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <widget-form-table
                   :data="data"
                   :column="element"

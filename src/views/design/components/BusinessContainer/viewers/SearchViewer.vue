@@ -12,7 +12,7 @@
             class="btn-part" 
             :style="{ backgroundColor: config.backgroundColor || '#d0021b' }"
             @click="handleSearch"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <span>{{ config.buttonText }}</span>
             <el-icon><Search /></el-icon>
           </div>
@@ -26,7 +26,7 @@
               class="inner-btn" 
               :style="{ backgroundColor: config.backgroundColor || '#d0021b', color: '#fff' }"
               @click="handleSearch"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <el-icon><Search /></el-icon>
             </div>
           </div>
@@ -40,7 +40,7 @@
               class="inner-btn" 
               :style="{ color: config.backgroundColor || '#d0021b' }"
               @click="handleSearch"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <el-icon><Search /></el-icon>
             </div>
           </div>
@@ -54,7 +54,7 @@
               class="inner-btn" 
               :style="{ color: config.backgroundColor || '#d0021b' }"
               @click="handleSearch"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <el-icon><Search /></el-icon>
             </div>
           </div>
@@ -68,7 +68,7 @@
               class="inner-btn" 
               :style="{ color: config.backgroundColor || '#d0021b' }"
               @click="handleSearch"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <el-icon><Search /></el-icon>
             </div>
           </div>
@@ -84,7 +84,7 @@
             class="keyword-tag"
             :style="keywordStyle"
             @click="handleKeywordClick(kw)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             {{ kw }}
           </span>
         </div>

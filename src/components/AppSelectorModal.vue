@@ -226,7 +226,7 @@ function handleCancel() {
             class="app-card"
             :class="{ active: isSelected(app) }"
             @click="toggleApp(app)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <img
               v-if="app.webIcon"
               :src="resolveIcon(app.webIcon)"
@@ -249,7 +249,7 @@ function handleCancel() {
             class="app-list-item"
             :class="{ active: isSelected(app) }"
             @click="toggleApp(app)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <img
               v-if="app.webIcon"
               :src="resolveIcon(app.webIcon)"
@@ -272,7 +272,7 @@ function handleCancel() {
             class="app-inline-item"
             :class="{ active: isSelected(app) }"
             @click="toggleApp(app)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             {{ app.appName }}
           </div>
         </NSpace>

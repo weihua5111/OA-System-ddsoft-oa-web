@@ -133,7 +133,7 @@ async function handleDragEnd() {
             :key="app.id"
             class="app-item"
             @click="openApp(app.appId)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="app-icon">
               <n-badge :value="getBadgeCount(app.appId)" :show="getBadgeCount(app.appId) > 0">
                 <div class="icon-wrapper">
@@ -167,7 +167,7 @@ async function handleDragEnd() {
             :key="app.id"
             class="app-list-item"
             @click="openApp(app.appId)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="app-icon-small">{{ app.appIcon || '📱' }}</div>
             <div class="app-info">
               <div class="app-name">{{ app.appName }}</div>
@@ -195,7 +195,7 @@ async function handleDragEnd() {
             :key="app.id"
             class="app-item"
             @click="openApp(app.appId)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="app-icon">
               <n-badge :value="getBadgeCount(app.appId)" :show="getBadgeCount(app.appId) > 0">
                 <div class="icon-wrapper">

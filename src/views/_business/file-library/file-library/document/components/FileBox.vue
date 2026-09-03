@@ -440,30 +440,30 @@ function handleNext() {
       >
         <div class="context-menu-content">
           <template v-if="contextMenuTarget">
-            <div class="menu-item" @click="handleContextAction('open')">打开</div>
+            <div class="menu-item" @click="handleContextAction('open')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">打开</div>
             <div class="menu-divider"></div>
-            <div class="menu-item" @click="handleContextAction('rename')">重命名</div>
-            <div class="menu-item" @click="handleContextAction('copy')">复制</div>
-            <div class="menu-item" @click="handleContextAction('cut')">剪切</div>
-            <div class="menu-item" @click="handleContextAction('paste')">粘贴</div>
+            <div class="menu-item" @click="handleContextAction('rename')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">重命名</div>
+            <div class="menu-item" @click="handleContextAction('copy')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">复制</div>
+            <div class="menu-item" @click="handleContextAction('cut')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">剪切</div>
+            <div class="menu-item" @click="handleContextAction('paste')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">粘贴</div>
             <div class="menu-divider"></div>
-            <div class="menu-item" @click="handleContextAction('delete')">删除</div>
+            <div class="menu-item" @click="handleContextAction('delete')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">删除</div>
             <div class="menu-divider"></div>
-            <div class="menu-item" @click="handleContextAction('share')">分享</div>
-            <div class="menu-item" @click="handleContextAction('favorite')">添加到收藏</div>
-            <div class="menu-item" @click="handleContextAction('commonUse')">添加到常用</div>
+            <div class="menu-item" @click="handleContextAction('share')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">分享</div>
+            <div class="menu-item" @click="handleContextAction('favorite')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">添加到收藏</div>
+            <div class="menu-item" @click="handleContextAction('commonUse')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">添加到常用</div>
             <div class="menu-divider"></div>
-            <div class="menu-item" @click="handleContextAction('download')">下载</div>
-            <div class="menu-item" @click="handleContextAction('property')">属性</div>
+            <div class="menu-item" @click="handleContextAction('download')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">下载</div>
+            <div class="menu-item" @click="handleContextAction('property')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">属性</div>
           </template>
           <template v-else>
-            <div class="menu-item" @click="handleContextAction('newFolder')">新建文件夹</div>
-            <div class="menu-item" @click="handleContextAction('newDoc')">新建文字处理</div>
-            <div class="menu-item" @click="handleContextAction('newExcel')">新建电子表格</div>
-            <div class="menu-item" @click="handleContextAction('newPpt')">新建演示文档</div>
+            <div class="menu-item" @click="handleContextAction('newFolder')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">新建文件夹</div>
+            <div class="menu-item" @click="handleContextAction('newDoc')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">新建文字处理</div>
+            <div class="menu-item" @click="handleContextAction('newExcel')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">新建电子表格</div>
+            <div class="menu-item" @click="handleContextAction('newPpt')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">新建演示文档</div>
             <div class="menu-divider"></div>
-            <div class="menu-item" @click="handleContextAction('paste')">粘贴</div>
-            <div class="menu-item" @click="handleContextAction('refresh')">刷新</div>
+            <div class="menu-item" @click="handleContextAction('paste')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">粘贴</div>
+            <div class="menu-item" @click="handleContextAction('refresh')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">刷新</div>
           </template>
         </div>
       </div>

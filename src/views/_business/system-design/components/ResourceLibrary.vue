@@ -187,7 +187,7 @@ onMounted(() => {
             class="category-item"
             :class="{ active: selectedCategory === category.id }"
             @click="handleCategoryChange(category.id)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <icon-material-symbols:apps v-if="category.icon === 'material-symbols:apps'" class="category-icon" />
             <icon-material-symbols:business v-else-if="category.icon === 'material-symbols:business'" class="category-icon" />
             <icon-material-symbols:school-outline v-else-if="category.icon === 'material-symbols:school-outline'" class="category-icon" />

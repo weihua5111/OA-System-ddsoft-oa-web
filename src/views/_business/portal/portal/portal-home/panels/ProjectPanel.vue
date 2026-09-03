@@ -116,7 +116,7 @@ onMounted(async () => {
           :key="project.id"
           class="project-item"
           @click="viewProject(project)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="project-info">
             <div class="project-title">{{ project.title }}</div>
             <div class="project-meta">

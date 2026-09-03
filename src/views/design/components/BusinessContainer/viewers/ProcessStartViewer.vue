@@ -27,7 +27,7 @@
         </el-tree>
       </div>
       <div class="process-list">
-        <div v-for="process in filteredProcessList" :key="process.id" class="process-item" @click="handleClick(process)">
+        <div v-for="process in filteredProcessList" :key="process.id" class="process-item" @click="handleClick(process)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="process-icon" :style="{ background: process.bgColor }">
             <el-icon :size="24"><component :is="process.icon" /></el-icon>
           </div>

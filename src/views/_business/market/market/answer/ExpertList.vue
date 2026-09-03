@@ -5,7 +5,7 @@
       :key="expert.id"
       :class="['expert-card', { 'card-horizontal': !compact }]"
       @click="handleExpertClick(expert)"
-    >
+     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
       <div class="expert-avatar">
         <n-avatar
           :size="compact ? 40 : 56"

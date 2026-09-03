@@ -270,7 +270,7 @@ onMounted(async () => {
           :key="index"
           class="carousel-item"
           @click="handleCarouselClick(img.imgUrl)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <NImage :src="imgUrl + img.img" object-fit="cover" class="carousel-image" preview-disabled />
         </div>
       </NCarousel>

@@ -240,14 +240,14 @@ onMounted(() => {
             :datetime="formatDate(comment.createDate)"
           >
             <template #actions>
-              <span class="action-btn" @click="handleLike(comment)">
+              <span class="action-btn" @click="handleLike(comment)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <NIcon
                   :component="ThumbsUpOutline"
                   :style="{ color: comment.like ? '#1890ff' : '#999' }"
                 />
                 {{ comment.likeCount || 0 }}
               </span>
-              <span class="action-btn" @click="showReplyInput(comment)">回复</span>
+              <span class="action-btn" @click="showReplyInput(comment)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">回复</span>
             </template>
 
             <template #default>

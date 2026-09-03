@@ -90,7 +90,7 @@
       为：
       <n-select placeholder="请选择" style="width: 140px" v-model:value="item.valType" clearable class="mgr10" :options="valTypeOptions" />
       时：
-      <span @click="changeStepModal(item.stepOneList, item.stepSet, index)" class="mgr10" style="cursor: pointer; color: #18a058;">设置列表</span>
+      <span @click="changeStepModal(item.stepOneList, item.stepSet, index)" class="mgr10" style="cursor: pointer; color: #18a058;" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">设置列表</span>
       <n-input placeholder="输入自定义表格名（默认业务名）" v-model:value="item.tableName" style="width: 220px" class="mgr10"></n-input>
       <!-- 20260105-陈伟华-启用拼接方向选择器,支持双向拼接功能 -->
       <n-select placeholder="请选择拼接方向" style="width: 140px" v-model:value="item.direction"  class="mgr10" :options="directionOptions" />

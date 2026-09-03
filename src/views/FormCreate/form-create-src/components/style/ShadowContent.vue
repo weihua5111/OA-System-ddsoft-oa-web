@@ -67,7 +67,7 @@
                 @mousedown="onMousedown"
                 @mouseup="onMouseup"
                 @mousemove="getMouseXY($event, 0)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <span class="spot" :style="spotStyle">
                   <i class="spot-id"/>
                 </span>

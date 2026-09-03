@@ -155,7 +155,7 @@ onMounted(() => {
             :key="notice.id"
             class="notice-item"
             @click="viewNotice(notice)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <!-- 左侧图标区域 -->
             <div class="notice-icon">
               <NBadge v-if="notice.readStatus === 0" dot color="#ff4d4f">

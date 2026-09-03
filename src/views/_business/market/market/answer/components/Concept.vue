@@ -7,7 +7,7 @@
         v-for="(item, is) in conceptList"
         :key="is"
         @click="handleClick(item)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <span>{{ item.name }}</span>
         <span class="text-solid" v-if="is === 0"></span>
       </div>

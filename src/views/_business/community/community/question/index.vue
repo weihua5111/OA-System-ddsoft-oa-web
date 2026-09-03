@@ -182,7 +182,7 @@ loadData();
               :key="item.id"
               class="question-item"
               @click="goToDetail(item.id)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="question-content">
                 <div class="question-title">
                   <n-tag v-if="item.topFlag === '1'" type="warning" size="small">置顶</n-tag>

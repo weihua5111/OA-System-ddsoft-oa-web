@@ -314,7 +314,7 @@ loadData();
               :key="item.id"
               class="vote-card"
               @click="goToDetail(item.id)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="vote-cover" :style="{ backgroundImage: item.backgroundPhoto ? `url(${item.backgroundPhoto})` : undefined }">
                 <n-tag
                   :type="getStatusTag(item.state).type as any"

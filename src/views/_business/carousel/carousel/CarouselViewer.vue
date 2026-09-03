@@ -93,7 +93,7 @@ function getImageUrl(item: CarouselItem) {
             class="carousel-content"
             :style="{ height: typeof height === 'number' ? `${height}px` : height }"
             @click="handleClick(item)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <NImage
               :src="getImageUrl(item)"
               object-fit="cover"

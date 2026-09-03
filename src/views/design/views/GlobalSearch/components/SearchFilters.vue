@@ -12,7 +12,7 @@
           :key="type.value"
           :class="['type-tag', { 'is-checked': isTypeChecked(type.value) }]"
           @click="handleTypeChange(type.value)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <span class="type-icon">{{ getTypeEmoji(type.value) }}</span>
           <span>{{ type.label }}</span>
           <el-badge

@@ -132,7 +132,7 @@ defineExpose({ setUrls });
         class="file-item"
         :class="{ 'upload-success': file.status === 'finished', 'upload-error': file.status === 'error' }"
       >
-        <div class="file-preview" @click="handlePreview(file)">
+        <div class="file-preview" @click="handlePreview(file)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <img v-if="file.url" :src="file.url" :alt="file.name" />
           <div v-else class="upload-loading">
             <NProgress v-if="file.percent !== undefined" type="line" :percentage="file.percent" :show-indicator="false" />

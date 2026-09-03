@@ -150,7 +150,7 @@ onMounted(() => {
       <NGrid :cols="4" :x-gap="16" :y-gap="16" class="flow-grid">
         <!-- 待办工作 -->
         <NGi>
-          <div class="flow-card" @click="goToBusiness(1)">
+          <div class="flow-card" @click="goToBusiness(1)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="flow-card-header">
               <span class="flow-card-title">待办工作</span>
               <NTooltip trigger="hover">
@@ -183,7 +183,7 @@ onMounted(() => {
 
         <!-- 在办工作 -->
         <NGi>
-          <div class="flow-card" @click="goToBusiness(2)">
+          <div class="flow-card" @click="goToBusiness(2)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="flow-card-header">
               <span class="flow-card-title">在办工作</span>
               <NTooltip trigger="hover">
@@ -224,7 +224,7 @@ onMounted(() => {
 
         <!-- 待阅工作 -->
         <NGi>
-          <div class="flow-card" @click="goToBusiness(4)">
+          <div class="flow-card" @click="goToBusiness(4)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="flow-card-header">
               <span class="flow-card-title">待阅工作</span>
               <NTooltip trigger="hover">
@@ -256,7 +256,7 @@ onMounted(() => {
 
         <!-- 工作数据饼图 -->
         <NGi>
-          <div class="flow-card pie-card" @click="goToBusiness(1)">
+          <div class="flow-card pie-card" @click="goToBusiness(1)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="flow-card-header">
               <span class="flow-card-title">工作数据</span>
             </div>

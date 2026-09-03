@@ -1,5 +1,5 @@
 <template>
-  <div class="wiki-card" @click="handleClick">
+  <div class="wiki-card" @click="handleClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
     <!-- 卡片头部 -->
     <div class="card-header">
       <n-tag :bordered="false" type="info" size="small">

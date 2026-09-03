@@ -373,7 +373,7 @@ onMounted(() => {
     <n-card class="status-stats-card" :bordered="false">
       <n-grid :cols="5" :x-gap="16" :y-gap="16" responsive="screen" item-responsive>
         <n-gi v-for="stat in statusStats" :key="stat.id" span="0:5 400:1 600:1 800:1">
-          <div class="stat-item" @click="handleStatusCardClick(stat)">
+          <div class="stat-item" @click="handleStatusCardClick(stat)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="stat-progress">
               <n-progress
                 type="circle"

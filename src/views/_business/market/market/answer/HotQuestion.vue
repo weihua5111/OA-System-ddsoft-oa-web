@@ -13,7 +13,7 @@
         :key="item.id"
         class="ranking-item"
         @click="handleItemClick(item)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <div :class="['rank-number', { top: index < 3 }]">
           {{ index + 1 }}
         </div>

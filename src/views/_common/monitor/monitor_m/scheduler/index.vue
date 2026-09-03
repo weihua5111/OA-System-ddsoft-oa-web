@@ -103,7 +103,7 @@ onMounted(() => {
             class="tab-item cursor-pointer transition-all duration-300"
             :class="{ 'tab-item--active': activeTab === tab.key }"
             @click="handleTabChange(tab.key as 'task' | 'log')"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <icon :icon="tab.icon" class="text-18px" />
             <span class="ml-8px">{{ tab.label }}</span>
           </div>

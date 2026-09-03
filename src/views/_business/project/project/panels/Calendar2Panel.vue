@@ -414,7 +414,7 @@ onMounted(() => {
                   class="category-item"
                   :class="{ 'checked': tag.check }"
                 >
-                  <div class="category-left" @click="toggleTagCheck(tag)">
+                  <div class="category-left" @click="toggleTagCheck(tag)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     <div 
                       class="category-check" 
                       :style="{ background: tag.check ? tag.color : '#d9d9d9' }"

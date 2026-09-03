@@ -259,7 +259,7 @@ onMounted(() => {
                 <div
                   class="flex flex-col items-center justify-center gap-4px p-8px border border-dashed border-radius-8px cursor-pointer hover:border-primary"
                   @click="openUserSelector('wageMaintain', wageData.wageMaintainList)"
-                >
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <span class="i-ant-design-plus-circle-outlined text-20px text-gray" />
                   <span class="text-12px text-gray">{{ $t('common.add') }}</span>
                 </div>
@@ -280,7 +280,7 @@ onMounted(() => {
                 <div
                   class="flex flex-col items-center justify-center gap-4px p-8px border border-dashed border-radius-8px cursor-pointer hover:border-primary"
                   @click="openUserSelector('wageMonitor', wageData.wageMonitorList)"
-                >
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <span class="i-ant-design-plus-circle-outlined text-20px text-gray" />
                   <span class="text-12px text-gray">{{ $t('common.add') }}</span>
                 </div>
@@ -308,7 +308,7 @@ onMounted(() => {
                 <div
                   class="flex flex-col items-center justify-center gap-4px p-8px border border-dashed border-radius-8px cursor-pointer hover:border-primary"
                   @click="openUserSelector('contractMaintain', contractData.contractMaintainList)"
-                >
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <span class="i-ant-design-plus-circle-outlined text-20px text-gray" />
                   <span class="text-12px text-gray">{{ $t('common.add') }}</span>
                 </div>
@@ -329,7 +329,7 @@ onMounted(() => {
                 <div
                   class="flex flex-col items-center justify-center gap-4px p-8px border border-dashed border-radius-8px cursor-pointer hover:border-primary"
                   @click="openUserSelector('contractMonitor', contractData.contractMonitorList)"
-                >
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <span class="i-ant-design-plus-circle-outlined text-20px text-gray" />
                   <span class="text-12px text-gray">{{ $t('common.add') }}</span>
                 </div>
@@ -357,7 +357,7 @@ onMounted(() => {
                 <div
                   class="flex flex-col items-center justify-center gap-4px p-8px border border-dashed border-radius-8px cursor-pointer hover:border-primary"
                   @click="openUserSelector('recordMaintain', personData.recordMaintainList)"
-                >
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <span class="i-ant-design-plus-circle-outlined text-20px text-gray" />
                   <span class="text-12px text-gray">{{ $t('common.add') }}</span>
                 </div>
@@ -378,7 +378,7 @@ onMounted(() => {
                 <div
                   class="flex flex-col items-center justify-center gap-4px p-8px border border-dashed border-radius-8px cursor-pointer hover:border-primary"
                   @click="openUserSelector('recordMonitor', personData.recordMonitorList)"
-                >
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <span class="i-ant-design-plus-circle-outlined text-20px text-gray" />
                   <span class="text-12px text-gray">{{ $t('common.add') }}</span>
                 </div>
@@ -406,7 +406,7 @@ onMounted(() => {
                 <div
                   class="flex flex-col items-center justify-center gap-4px p-8px border border-dashed border-radius-8px cursor-pointer hover:border-primary"
                   @click="openUserSelector('internMaintain', internData.internMaintainList)"
-                >
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <span class="i-ant-design-plus-circle-outlined text-20px text-gray" />
                   <span class="text-12px text-gray">{{ $t('common.add') }}</span>
                 </div>
@@ -427,7 +427,7 @@ onMounted(() => {
                 <div
                   class="flex flex-col items-center justify-center gap-4px p-8px border border-dashed border-radius-8px cursor-pointer hover:border-primary"
                   @click="openUserSelector('internMonitor', internData.internMonitorList)"
-                >
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <span class="i-ant-design-plus-circle-outlined text-20px text-gray" />
                   <span class="text-12px text-gray">{{ $t('common.add') }}</span>
                 </div>

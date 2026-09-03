@@ -37,7 +37,7 @@ function pickExpert(expert: ExpertItem) {
         class="assistant-card"
         :class="{ 'is-selected': selectedKey === expert.key }"
         @click="pickExpert(expert)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <div class="assistant-card__avatar" :style="{ backgroundColor: expert.color || '#3B82F6' }">
           {{ expert.name.charAt(0) }}
         </div>

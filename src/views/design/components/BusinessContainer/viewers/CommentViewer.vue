@@ -31,11 +31,11 @@
             </div>
             <div class="comment-content">{{ comment.content }}</div>
             <div class="comment-actions">
-              <div class="action-item" @click="handleLike(comment)">
+              <div class="action-item" @click="handleLike(comment)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <el-icon :color="comment.isLiked ? '#f5222d' : '#999'"><Star /></el-icon>
                 <span>{{ comment.likes }}</span>
               </div>
-              <div class="action-item" @click="handleReply(comment)">
+              <div class="action-item" @click="handleReply(comment)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <el-icon><ChatDotRound /></el-icon>
                 <span>回复</span>
               </div>

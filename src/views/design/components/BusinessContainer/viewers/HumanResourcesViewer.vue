@@ -40,7 +40,7 @@
             :key="item.key"
             :class="['menu-item', { active: selectedMenu === item.key }]"
             @click="selectedMenu = item.key"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="menu-icon" v-html="item.icon"></div>
             <span class="menu-text">{{ item.label }}</span>
           </div>

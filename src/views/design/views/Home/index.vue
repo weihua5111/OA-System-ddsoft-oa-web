@@ -76,7 +76,7 @@
             </div>
             <!-- 卡片加载必须避免触发悬浮动作导致重复触发 -->
             <div class="template-cards-grid">
-              <div class="template-card" v-for="item in displayedUserTemplates" :key="item.id" @click="openUserTemplateDetail(item)">
+              <div class="template-card" v-for="item in displayedUserTemplates" :key="item.id" @click="openUserTemplateDetail(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <div class="card-header">
                     <div class="card-thumb">
                       <img v-if="item.preview" :src="item.preview" alt="" class="thumb-img">
@@ -102,7 +102,7 @@
                           class="card-star-mini"
                           :class="{ 'is-collected': isCollected(item.id) }"
                           @click.stop="toggleCollect(item)"
-                        >
+                         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                           <el-icon :size="16">
                             <StarFilled v-if="isCollected(item.id)" />
                             <Star v-else />

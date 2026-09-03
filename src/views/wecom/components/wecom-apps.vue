@@ -105,7 +105,7 @@ function openApp(app: { id: number; name: string }) {
               :key="app.id"
               class="app-tile"
               @click="openApp(app)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="app-tile-icon" :style="{ backgroundColor: app.color }">
                 <WecomIcon :name="app.iconName || 'grid'" :size="22" :color="'#fff'" />
                 <span v-if="app.isNew" class="app-tile-new">NEW</span>

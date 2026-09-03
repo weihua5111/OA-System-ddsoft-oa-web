@@ -13,7 +13,7 @@
     </div>
     <div class="panel-content">
       <div class="entry-grid">
-        <div class="entry-card todo" @click="navigateTo('/todo')">
+        <div class="entry-card todo" @click="navigateTo('/todo')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="entry-icon">
             <el-badge :value="todoCount" type="warning" :hidden="todoCount === 0">
               <el-icon><List /></el-icon>
@@ -27,7 +27,7 @@
             <el-icon><ArrowRight /></el-icon>
           </div>
         </div>
-        <div class="entry-card processing" @click="navigateTo('/processing')">
+        <div class="entry-card processing" @click="navigateTo('/processing')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="entry-icon">
             <el-badge :value="processingCount" type="primary" :hidden="processingCount === 0">
               <el-icon><Loading /></el-icon>
@@ -41,7 +41,7 @@
             <el-icon><ArrowRight /></el-icon>
           </div>
         </div>
-        <div class="entry-card done" @click="navigateTo('/done')">
+        <div class="entry-card done" @click="navigateTo('/done')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="entry-icon">
             <el-badge :value="doneCount" type="success" :hidden="doneCount === 0">
               <el-icon><CircleCheck /></el-icon>
@@ -55,7 +55,7 @@
             <el-icon><ArrowRight /></el-icon>
           </div>
         </div>
-        <div class="entry-card pending" @click="navigateTo('/pending')">
+        <div class="entry-card pending" @click="navigateTo('/pending')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="entry-icon">
             <el-badge :value="pendingCount" type="info" :hidden="pendingCount === 0">
               <el-icon><Message /></el-icon>
@@ -69,7 +69,7 @@
             <el-icon><ArrowRight /></el-icon>
           </div>
         </div>
-        <div class="entry-card approve" @click="navigateTo('/approve')">
+        <div class="entry-card approve" @click="navigateTo('/approve')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="entry-icon">
             <el-badge :value="approveCount" type="danger" :hidden="approveCount === 0">
               <el-icon><Stamp /></el-icon>
@@ -83,7 +83,7 @@
             <el-icon><ArrowRight /></el-icon>
           </div>
         </div>
-        <div class="entry-card delegate" @click="navigateTo('/delegate')">
+        <div class="entry-card delegate" @click="navigateTo('/delegate')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="entry-icon">
             <el-icon><Connection /></el-icon>
           </div>

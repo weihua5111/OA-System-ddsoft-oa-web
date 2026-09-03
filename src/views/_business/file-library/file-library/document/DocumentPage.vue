@@ -73,7 +73,7 @@
 
                 <!-- 路径长度小于4时 -->
                 <template v-if="currentShowPath.length > 0 && currentShowPath.length < 4">
-                  <span class="compass-name" @click="handleRootClick">全部文件</span>
+                  <span class="compass-name" @click="handleRootClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">全部文件</span>
                   <template v-for="(item, index) in currentShowPath" :key="item.id">
                     <span class="separator">/</span>
                     <span
@@ -82,7 +82,7 @@
                       :style="{ color: currentShowPath.length === index + 1 ? '#333' : '' }"
                       :title="item.name"
                       @click="handleCrumbClick(index)"
-                    >
+                     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                       {{ item.name }}
                     </span>
                   </template>
@@ -90,9 +90,9 @@
 
                 <!-- 路径长度大于3时（带省略号） -->
                 <template v-else-if="currentShowPath.length >= 4">
-                  <span class="compass-name" @click="handleRootClick">全部文件</span>
+                  <span class="compass-name" @click="handleRootClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">全部文件</span>
                   <span class="separator">/</span>
-                  <span class="compass-name ellipsis" @click="handleEllipsisClick">......</span>
+                  <span class="compass-name ellipsis" @click="handleEllipsisClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">......</span>
                   <template v-for="(item, index) in currentShowPath.slice(-3)" :key="item.id">
                     <span class="separator">/</span>
                     <span
@@ -100,7 +100,7 @@
                       :class="{ 'current-path': index === 2 }"
                       :title="item.name"
                       @click="handleCrumbClick(currentShowPath.length - 3 + index)"
-                    >
+                     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                       {{ item.name }}
                     </span>
                   </template>
@@ -109,19 +109,19 @@
 
               <!-- 分享页面面包屑 -->
               <div class="compass-name-container" v-else-if="leftMenuKey === 2">
-                <span class="compass-name root" @click="handleCompassClick(2)">我分享的</span>
+                <span class="compass-name root" @click="handleCompassClick(2)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">我分享的</span>
               </div>
               <div class="compass-name-container" v-else-if="leftMenuKey === 3">
-                <span class="compass-name root" @click="handleCompassClick(3)">分享给我</span>
+                <span class="compass-name root" @click="handleCompassClick(3)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">分享给我</span>
               </div>
               <div class="compass-name-container" v-else-if="leftMenuKey === 4">
-                <span class="compass-name root" @click="handleCompassClick(4)">回收站</span>
+                <span class="compass-name root" @click="handleCompassClick(4)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">回收站</span>
               </div>
               <div class="compass-name-container" v-else-if="leftMenuKey === 5">
-                <span class="compass-name root" @click="handleCompassClick(5)">最近使用</span>
+                <span class="compass-name root" @click="handleCompassClick(5)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">最近使用</span>
               </div>
               <div class="compass-name-container" v-else-if="leftMenuKey === 6">
-                <span class="compass-name root" @click="handleCompassClick(6)">我的收藏</span>
+                <span class="compass-name root" @click="handleCompassClick(6)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">我的收藏</span>
               </div>
 
               <!-- 右侧信息 -->

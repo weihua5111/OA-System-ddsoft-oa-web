@@ -91,7 +91,7 @@
 
       <!-- Tab 栏 -->
       <div class="tabs-bar">
-        <div v-for="t in tabs" :key="t.id" :class="['tab-item', { active: activeTab === t.id }]" @click="activeTab = t.id">{{ t.name }}</div>
+        <div v-for="t in tabs" :key="t.id" :class="['tab-item', { active: activeTab === t.id }]" @click="activeTab = t.id" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ t.name }}</div>
       </div>
 
       <!-- 内容区域 -->

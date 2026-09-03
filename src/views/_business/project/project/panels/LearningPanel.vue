@@ -81,7 +81,7 @@ onMounted(() => {
           :key="course.id"
           class="course-item"
           @click="startLearning(course)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="course-cover">
             <div class="cover-placeholder">
               <NIcon :component="BookOutline" :size="32" />

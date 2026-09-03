@@ -349,7 +349,7 @@ onMounted(() => {
               :key="option.value as string"
               :class="['category-item', { active: selectedCategory === option.value }]"
               @click="handleCategoryChange(option.value as string | null)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               {{ option.label }}
             </div>
           </div>
@@ -361,7 +361,7 @@ onMounted(() => {
               :key="platform.id"
               class="platform-card"
               @click="openPlatform(platform)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="platform-icon" :style="{ backgroundColor: platform.color + '15' }">
                 <NIcon
                   :component="getIconComponent(platform.icon)"

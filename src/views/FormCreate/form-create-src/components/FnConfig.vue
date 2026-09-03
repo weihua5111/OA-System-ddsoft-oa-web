@@ -21,7 +21,7 @@
                                 v-model="activeData">
                                 <template v-for="(item, name) in event">
                                     <el-menu-item :index="name">
-                                        <div class="_fd-fn-list-method" @click.stop="edit(item)">
+                                        <div class="_fd-fn-list-method" @click.stop="edit(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                                             <span>function<span>{{ name }}</span></span>
                                             <span class="_fd-label" v-if="eventInfo[name]">{{ eventInfo[name] }}</span>
                                             <span class="_fd-dot" v-if="item.fn"></span>

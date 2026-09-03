@@ -100,7 +100,7 @@ async function openApp(app: AppItem) {
     <div v-if="topApps.length" class="app-section top-app">
       <div class="section-title">{{ appList.find((i: any) => i.content === 'rightTop')?.name || '应用' }}</div>
       <div class="app-grid">
-        <div v-for="app in topApps" :key="getAppId(app)" class="app-item" @click="openApp(app)">
+        <div v-for="app in topApps" :key="getAppId(app)" class="app-item" @click="openApp(app)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <NBadge :value="app.num" :max="99" :hidden="!app.num">
             <NImage :src="getIconUrl(app.webIcon)" :width="36" :height="36" :img-props="{ style: 'border-radius: 6px;' }" />
           </NBadge>
@@ -113,7 +113,7 @@ async function openApp(app: AppItem) {
     <div v-if="centerApps.length" class="app-section center-app">
       <div class="section-title">{{ appList.find((i: any) => i.content === 'rightCenter')?.name || '应用' }}</div>
       <div class="app-grid">
-        <div v-for="app in centerApps" :key="getAppId(app)" class="app-item" @click="openApp(app)">
+        <div v-for="app in centerApps" :key="getAppId(app)" class="app-item" @click="openApp(app)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <NBadge :value="app.num" :max="99" :hidden="!app.num">
             <NImage :src="getIconUrl(app.webIcon)" :width="36" :height="36" :img-props="{ style: 'border-radius: 6px;' }" />
           </NBadge>
@@ -126,7 +126,7 @@ async function openApp(app: AppItem) {
     <div v-if="bottomApps.length" class="app-section bottom-app">
       <div class="section-title">{{ appList.find((i: any) => i.content === 'rightBottom')?.name || '应用' }}</div>
       <div class="app-cards">
-        <div v-for="app in bottomApps" :key="getAppId(app)" class="app-card" @click="openApp(app)">
+        <div v-for="app in bottomApps" :key="getAppId(app)" class="app-card" @click="openApp(app)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <NImage :src="getIconUrl(app.webIcon)" :width="40" :height="40" :img-props="{ style: 'border-radius: 6px;' }" />
           <div class="app-card-content">
             <div class="app-card-name">{{ getAppName(app) }}</div>

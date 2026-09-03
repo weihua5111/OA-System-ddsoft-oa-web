@@ -111,7 +111,7 @@ onBeforeUnmount(() => {
             <div 
               :class="['checkin-btn', { active: checkInFlag === 1 }]"
               @click="handleCheckIn"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="btn-icon">
                 <NIcon :component="CheckmarkOutline" :size="32" />
               </div>
@@ -122,7 +122,7 @@ onBeforeUnmount(() => {
             <div 
               :class="['checkin-btn', 'closing', { active: checkOutFlag === 1 }]"
               @click="handleCheckOut"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="btn-icon">
                 <NIcon :component="CheckmarkOutline" :size="32" />
               </div>

@@ -310,7 +310,7 @@ defineExpose({
           :key="item.uid"
           class="attachment-item"
           @click="previewFile(item)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <NIcon size="20" class="attachment-icon" />
           <div class="attachment-info">
             <div class="attachment-name">{{ item.name }}</div>

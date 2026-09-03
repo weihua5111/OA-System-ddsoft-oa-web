@@ -536,7 +536,7 @@ watch(
           :key="article.id"
           class="article-item"
           @click="openAnnouncementDialog"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <i class="i-carbon-document" />
           <span class="article-name">{{ article.name }}</span>
         </div>

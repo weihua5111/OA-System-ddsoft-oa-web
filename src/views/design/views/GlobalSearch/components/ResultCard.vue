@@ -1,5 +1,5 @@
 ﻿<template>
-  <div class="result-card" @click="handleClick">
+  <div class="result-card" @click="handleClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
     <div class="card-header">
       <div class="card-title-section">
         <h3 class="card-title" v-html="highlightText(getTitle())" @click="handleTitleClick"></h3>

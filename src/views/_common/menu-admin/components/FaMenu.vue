@@ -56,7 +56,7 @@ function handleClick(item: any) {
         :key="item.id"
         class="fa-menu-item"
         @click="handleClick(item)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <div class="fa-menu-icon">
           <SmartIcon
             :icon="item.icon || item.structureValue"
@@ -71,7 +71,7 @@ function handleClick(item: any) {
       </div>
       
       <!-- 添加按钮 -->
-      <div class="fa-menu-item fa-menu-add" @click="emit('add')">
+      <div class="fa-menu-item fa-menu-add" @click="emit('add')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <div class="fa-menu-icon">
           <span class="i-ant-design-plus-outlined" />
         </div>

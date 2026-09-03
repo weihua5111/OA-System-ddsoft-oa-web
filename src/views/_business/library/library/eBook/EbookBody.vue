@@ -25,7 +25,7 @@
           hoverable
           :content-style="{ padding: '12px' }"
         >
-          <div class="card-content" @click="handlePreview(item)">
+          <div class="card-content" @click="handlePreview(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="cover-wrapper">
               <img
                 v-if="item.coverPath"

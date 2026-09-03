@@ -222,7 +222,7 @@ defineExpose({ open, close });
             class="tag-item"
             :class="{ 'is-selected': tag.check }"
             @click="toggleTag(tag)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="tag-info">
               <div class="tag-color" :style="{ backgroundColor: tag.color }"></div>
               <div class="tag-content">
@@ -276,7 +276,7 @@ defineExpose({ open, close });
               :class="{ active: editForm.color === color }"
               :style="{ backgroundColor: color }"
               @click="selectColor(color)"
-            ></div>
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"></div>
           </div>
         </n-form-item>
       </n-form>

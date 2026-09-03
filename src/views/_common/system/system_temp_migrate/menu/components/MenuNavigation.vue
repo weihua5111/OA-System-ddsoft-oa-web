@@ -75,11 +75,11 @@ onMounted(() => {
               :key="menu.id"
               class="menu-item"
               @click="handleMenuSelect(menu)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <span class="menu-text">{{ menu.name || menu.menuName }}</span>
             </div>
           </div>
-          <div class="apply-button" @click="handleAppClick">
+          <div class="apply-button" @click="handleAppClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <img src="/png/menu_icon_app.png" alt="搴旂敤" />
           </div>
         </div>

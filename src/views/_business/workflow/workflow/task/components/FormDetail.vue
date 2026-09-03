@@ -256,7 +256,7 @@ function getAttachmentIcon(item: AttachmentItem): string {
             :key="item.id"
             class="attachment-item"
             @click="previewAttachment(item)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="attachment-icon">
               <NIcon size="24" />
             </div>

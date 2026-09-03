@@ -431,7 +431,7 @@ watch(searchType, () => {
                 :key="result.msgId"
                 class="result-item"
                 @click="jumpToMessage(result)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <!-- 头像 -->
                 <div class="result-avatar">
                   <NImage

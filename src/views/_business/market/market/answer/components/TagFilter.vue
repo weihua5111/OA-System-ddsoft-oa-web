@@ -12,7 +12,7 @@
         ]"
         :style="{ fontSize: getTagSize(tag.count, index) + 'px' }"
         @click="handleTagClick(tag)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <span class="tag-name">{{ tag.name }}</span>
         <span class="tag-count" v-if="showCount">{{ formatCount(tag.count) }}</span>
       </div>
@@ -25,7 +25,7 @@
         :key="tag.id || tag.name"
         :class="['tag-list-item', { active: isSelected(tag) }]"
         @click="handleTagClick(tag)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <span class="tag-name">{{ tag.name }}</span>
         <span class="tag-count" v-if="showCount">{{ formatCount(tag.count) }}</span>
       </div>

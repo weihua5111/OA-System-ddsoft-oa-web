@@ -253,7 +253,7 @@ function fmtTime(t?: string): string {
             class="row"
             :class="{ active: isSelected(article) }"
             @click="toggle(article)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="row-main">
               <div class="title">{{ article.articleTitle }}</div>
               <div class="meta">

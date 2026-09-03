@@ -193,7 +193,7 @@ onUnmounted(() => {
       <template #header>
         <div class="panel-header">
           <span class="panel-title">工作小组</span>
-          <div class="more-btn" @click="goToMoreGroups">
+          <div class="more-btn" @click="goToMoreGroups" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <svg t="1672214486204" class="icon" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="26" height="26">
               <path d="M904 512c0 30.912-25.088 56-56 56H176c-30.912 0-56-25.088-56-56s25.088-56 56-56h672c30.912 0 56 25.088 56 56zM904 256c0 30.912-25.088 56-56 56H176c-30.912 0-56-25.088-56-56s25.088-56 56-56h672c30.912 0 56 25.088 56 56zM904 768c0 30.912-25.088 56-56 56H176c-30.912 0-56-25.088-56-56s25.088-56 56-56h672c30.912 0 56 25.088 56 56z" fill="currentColor"></path>
             </svg>
@@ -224,7 +224,7 @@ onUnmounted(() => {
                   :key="item.id"
                   class="group-card"
                   @click="goToGroupDetail(item)"
-                >
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <div class="card-image">
                     <img
                       :src="item.imageUrl"

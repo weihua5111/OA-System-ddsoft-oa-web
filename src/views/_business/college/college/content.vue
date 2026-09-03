@@ -50,7 +50,7 @@
                   :key="section.id"
                   :class="['section-item', { active: currentSectionId === section.id }]"
                   @click="playSection(section)"
-                >
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <div class="section-info">
                     <n-icon size="14">
                       <play-icon v-if="currentSectionId !== section.id" />
@@ -98,7 +98,7 @@
           <div class="video-controls">
             <div class="progress-bar">
               <span class="time-current">{{ formatTime(currentTime) }}</span>
-              <div class="progress-track" @click="seekVideo">
+              <div class="progress-track" @click="seekVideo" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="progress-fill" :style="{ width: `${progressPercent}%` }"></div>
                 <div class="progress-thumb" :style="{ left: `${progressPercent}%` }"></div>
               </div>

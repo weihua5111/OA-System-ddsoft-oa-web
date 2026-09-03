@@ -82,7 +82,7 @@
           :key="index"
           class="screenshot-item"
           @click="previewImage(index)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <img :src="screenshot" alt="截图" />
         </div>
       </n-carousel>
@@ -214,7 +214,7 @@
               :key="app.id"
               class="similar-app-item"
               @click="goToAppDetail(app.id)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <n-avatar :size="40" :src="app.icon" />
               <div class="similar-app-info">
                 <span class="similar-app-name">{{ app.name }}</span>

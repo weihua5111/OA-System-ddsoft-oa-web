@@ -78,7 +78,7 @@
               :key="index"
               :class="['hot-tag', { top: index < 3 }]"
               @click="handleHotClick(word)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <span class="hot-rank">{{ index + 1 }}</span>
               <span class="hot-text">{{ word }}</span>
             </div>
@@ -95,7 +95,7 @@
           </div>
           <n-grid :cols="4" :x-gap="16" :y-gap="16">
             <n-gi v-for="app in recommendApps" :key="app.id">
-              <div class="app-card" @click="goDetail(app.id)">
+              <div class="app-card" @click="goDetail(app.id)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="app-card-icon">
                   <n-avatar :size="48" :src="app.appIcon" @error="handleImgError" />
                 </div>
@@ -128,7 +128,7 @@
           </div>
           <n-grid :cols="4" :x-gap="16" :y-gap="16" class="results-grid">
             <n-gi v-for="app in resultList" :key="app.id">
-              <div class="app-card" @click="goDetail(app.id)">
+              <div class="app-card" @click="goDetail(app.id)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="app-card-header">
                   <n-avatar :size="56" :src="app.appIcon" @error="handleImgError" />
                   <div class="app-card-info">

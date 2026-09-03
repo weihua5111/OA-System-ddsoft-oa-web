@@ -542,7 +542,7 @@ onBeforeUnmount(() => {
             :key="tab.key"
             :class="['sub-tab-item', { active: activeSubTab === tab.key }]"
             @click="activeSubTab = tab.key"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             {{ tab.label }}
           </div>
         </div>

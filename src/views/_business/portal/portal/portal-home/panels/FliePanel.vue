@@ -189,7 +189,7 @@ onMounted(() => {
             :key="item.id"
             class="file-box-item"
             @click="openFile(item)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <NBadge :value="item.childTotal" :max="99" :offset="[10, -5]">
               <div class="file-thumbnail" :class="getFileType(item.fileShowName)">
                 <NIcon :component="getFileIcon(item.fileShowName)" :size="32" :color="getFileTypeColor(item.fileShowName)" />
@@ -210,7 +210,7 @@ onMounted(() => {
             :key="item.id"
             class="file-list-item"
             @click="openFile(item)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <NAvatar :size="24" :style="{ backgroundColor: getFileTypeColor(item.fileShowName) }">
               <NIcon :component="getFileIcon(item.fileShowName)" :size="14" />
             </NAvatar>

@@ -207,7 +207,7 @@ function handleCreate() {
               @dragstart="handleDragStart(task)"
               @dragend="handleDragEnd"
               @click="handleTaskClick(task)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <!-- 任务标题 -->
               <div class="card-title" :style="{ color: task.color || undefined }">
                 {{ task.title }}
@@ -303,7 +303,7 @@ function handleCreate() {
             </div>
 
             <!-- 添加任务按钮 -->
-            <div class="add-task-btn" @click="handleCreate">
+            <div class="add-task-btn" @click="handleCreate" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <NIcon :component="AddOutline" />
               <span>添加任务</span>
             </div>

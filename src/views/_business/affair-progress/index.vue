@@ -124,7 +124,7 @@ function handleViewAffair(title: string) {
             :key="a.no"
             class="ap-affair-item"
             @click="handleViewAffair(a.title)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="ap-affair-info">
               <div class="ap-affair-title-row">
                 <span class="ap-affair-title">{{ a.title }}</span>

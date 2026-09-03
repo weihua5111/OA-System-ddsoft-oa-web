@@ -196,7 +196,7 @@ const formatPercent = (value: number) => {
 <template>
   <Teleport to="body">
     <Transition name="fade">
-      <div v-if="visible" class="image-preview-overlay" @click.self="handleClose">
+      <div v-if="visible" class="image-preview-overlay" @click.self="handleClose" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <div class="preview-container">
           <!-- 工具栏 -->
           <div class="preview-toolbar">
@@ -276,7 +276,7 @@ const formatPercent = (value: number) => {
               class="thumbnail-item"
               :class="{ active: index === currentIndex }"
               @click="currentIndex = index; resetTransform()"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <img :src="file.filePath" :alt="file.fileName" />
             </div>
           </div>

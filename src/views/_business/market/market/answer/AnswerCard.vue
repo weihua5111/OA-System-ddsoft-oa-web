@@ -31,14 +31,14 @@
     <!-- 操作栏 -->
     <div class="action-bar">
       <div class="action-left">
-        <div class="action-item like" :class="{ active: isLiked }" @click="handleLike">
+        <div class="action-item like" :class="{ active: isLiked }" @click="handleLike" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <n-icon size="18">
             <ThumbsUpOutline v-if="!isLiked" />
             <ThumbsUp v-else />
           </n-icon>
           <span>{{ answer.likeCount || 0 }}</span>
         </div>
-        <div class="action-item dislike" :class="{ active: isDisliked }" @click="handleDislike">
+        <div class="action-item dislike" :class="{ active: isDisliked }" @click="handleDislike" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <n-icon size="18">
             <ThumbsDownOutline v-if="!isDisliked" />
             <ThumbsDown v-else />
@@ -47,18 +47,18 @@
         </div>
       </div>
       <div class="action-right">
-        <div class="action-item" @click="handleFavorite">
+        <div class="action-item" @click="handleFavorite" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <n-icon size="18" :color="isFavorited ? '#667eea' : ''">
             <Bookmark v-if="isFavorited" />
             <BookmarkOutline v-else />
           </n-icon>
           <span>收藏</span>
         </div>
-        <div class="action-item" @click="handleShare">
+        <div class="action-item" @click="handleShare" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <n-icon size="18"><Icon icon="ion:-share-outline" /></n-icon>
           <span>分享</span>
         </div>
-        <div class="action-item" @click="handleReport">
+        <div class="action-item" @click="handleReport" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <n-icon size="18"><NIcon><FlagOutline /></NIcon></n-icon>
           <span>举报</span>
         </div>

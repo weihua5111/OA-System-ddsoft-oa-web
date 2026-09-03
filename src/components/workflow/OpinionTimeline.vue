@@ -203,7 +203,7 @@ function handleImagePreview(url: string) {
                 class="timeline-item"
                 :class="{ 'timeline-item--last': index === group.opinions.length - 1 }"
                 @click="emit('click', opinion)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <!-- 时间线节点 -->
                 <div class="timeline-node">
                   <div

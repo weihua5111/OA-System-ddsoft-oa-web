@@ -73,7 +73,7 @@
     <!-- 渐变填充 -->
     <div v-if="background.fillType === 2">
       <div class="background-gradient-body">
-        <div class="gradient-content" v-for="(item, nameIndex) in GradientColorLibs" :key="nameIndex" :value="item.name" @click.stop="changeGradientName(item.name)">
+        <div class="gradient-content" v-for="(item, nameIndex) in GradientColorLibs" :key="nameIndex" :value="item.name" @click.stop="changeGradientName(item.name)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <GradientFill :name="item.name" :type="background.gradientType" :colors="item.colors"></GradientFill>
         </div>
       </div>
@@ -159,12 +159,12 @@
       </el-row>
       <div class="mt-10" v-if="isGridLibData">
         <div class="row color-contianer" v-for="(item, index) in GridColorLibs" :key="index">
-          <div v-for="color in item.color" :key="color" class="color-box" :style="{ backgroundColor: color }" @click="changeGridColor(item.color)"></div>
+          <div v-for="color in item.color" :key="color" class="color-box" :style="{ backgroundColor: color }" @click="changeGridColor(item.color)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"></div>
         </div>
       </div>
       <div class="mt-10" v-else>
         <div :class="[item.length > 0 ? 'row' : '', 'color-contianer']" v-for="(item, index) in gridColorRecent" :key="index">
-          <div v-for="color in item" :key="color" class="color-box" :style="{ backgroundColor: color }" @click="changeGridColor(item)"></div>
+          <div v-for="color in item" :key="color" class="color-box" :style="{ backgroundColor: color }" @click="changeGridColor(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"></div>
         </div>
       </div>
     </div>
@@ -242,7 +242,7 @@
         </div>
       </div>
       <div class="background-shading-body">
-        <div v-for="item in shadingColorLibs" :key="item.title" class="shading-box" :style="{ backgroundImage: `url(&quot;${shadingSvgPattern(item.width, item.height, item.path, item.mode)}&quot;)` }" @click="changeShadingElement(item)"></div>
+        <div v-for="item in shadingColorLibs" :key="item.title" class="shading-box" :style="{ backgroundImage: `url(&quot;${shadingSvgPattern(item.width, item.height, item.path, item.mode)}&quot;)` }" @click="changeShadingElement(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"></div>
       </div>
     </div>
     <GridFill v-model:visible="gridColorDialog" @close="hideGridColorSelf" @save="saveGridColorSelf"></GridFill>

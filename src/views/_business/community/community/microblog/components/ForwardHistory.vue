@@ -97,7 +97,7 @@ defineExpose({ open, close });
         <div class="forward-list">
           <div v-for="item in forwardList" :key="item.id" class="forward-item">
             <div class="forward-header">
-              <div class="user-info" @click="goToUserPage(item.name)">
+              <div class="user-info" @click="goToUserPage(item.name)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <n-avatar
                   v-if="item.photo"
                   :src="item.photo"

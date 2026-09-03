@@ -8,7 +8,7 @@
           v-for="tab in tabs" 
           :key="tab.key"
           @click="setExportType(tab.key)"
-        >{{tab.label}}</div>
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{tab.label}}</div>
       </div>
       <div class="content">
         <component :is="currentDialogComponent" @close="closeExport"></component>

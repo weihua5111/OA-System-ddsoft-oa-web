@@ -329,7 +329,7 @@ const statusLabelMap: Record<string, string> = {
           }"
           @click="selectChat(chat.id)"
           @contextmenu.prevent="showContextMenu(chat.id, $event)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <!-- 头像区域 -->
           <div class="avatar-wrap">
             <div class="avatar" :style="{ backgroundColor: chat.avatarColor }">
@@ -378,20 +378,20 @@ const statusLabelMap: Record<string, string> = {
         :style="{ top: contextMenuPos.y + 'px', left: contextMenuPos.x + 'px' }"
         @click.stop
       >
-        <div class="ctx-item" @click="contextTogglePin">
+        <div class="ctx-item" @click="contextTogglePin" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <WecomIcon name="pin" :size="13" color="#666" />
           <span>{{ im.store.messageList.find((s: any) => String(s.id) === contextMenuChatId || String(s.sessionId) === contextMenuChatId)?.top ? '取消置顶' : '置顶' }}</span>
         </div>
-        <div class="ctx-item" @click="contextMarkUnread">
+        <div class="ctx-item" @click="contextMarkUnread" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <WecomIcon name="bell" :size="13" color="#666" />
           <span>标为未读</span>
         </div>
-        <div class="ctx-item" @click="contextToggleMute">
+        <div class="ctx-item" @click="contextToggleMute" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <WecomIcon name="mute" :size="13" color="#666" />
           <span>{{ im.store.messageList.find((s: any) => String(s.id) === contextMenuChatId || String(s.sessionId) === contextMenuChatId)?.notDisturb ? '取消静音' : '设为静音' }}</span>
         </div>
         <div class="ctx-divider"></div>
-        <div class="ctx-item delete" @click="contextDelete">
+        <div class="ctx-item delete" @click="contextDelete" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <WecomIcon name="trash-2" :size="13" color="#ff4d4f" />
           <span style="color:#ff4d4f">删除聊天</span>
         </div>

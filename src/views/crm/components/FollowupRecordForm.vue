@@ -596,7 +596,7 @@ defineExpose({
     </NForm>
 
     <!-- 回款计划编辑器弹窗 -->
-    <div v-if="paymentPlanEditorVisible" class="pp-editor-mask" @click.self="closePaymentPlanEditor">
+    <div v-if="paymentPlanEditorVisible" class="pp-editor-mask" @click.self="closePaymentPlanEditor" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
       <NCard
         style="width: 560px;"
       >

@@ -53,7 +53,7 @@
           :key="flow.id"
           class="flow-card"
           @click="handleFlowClick(flow)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="flow-icon" :style="{ backgroundColor: flow.color }">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" v-html="flow.icon"></svg>
           </div>
@@ -85,7 +85,7 @@
           class="category-tab"
           :class="{ active: activeCategory === cat.id }"
           @click="activeCategory = cat.id"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           {{ cat.name }}
         </div>
       </div>
@@ -95,7 +95,7 @@
           :key="flow.id"
           class="flow-item"
           @click="handleFlowClick(flow)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="flow-icon-small" :style="{ backgroundColor: flow.color }">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" v-html="flow.icon"></svg>
           </div>
@@ -120,21 +120,21 @@
 
     <!-- 快速入口 -->
     <div class="quick-actions">
-      <div class="quick-item" @click="showUrgent">
+      <div class="quick-item" @click="showUrgent" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="12" cy="12" r="10"/>
           <polyline points="12 6 12 12 16 14"/>
         </svg>
         <span>加急申请</span>
       </div>
-      <div class="quick-item" @click="showDraft">
+      <div class="quick-item" @click="showDraft" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
           <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
         </svg>
         <span>我的草稿</span>
       </div>
-      <div class="quick-item" @click="showHistory">
+      <div class="quick-item" @click="showHistory" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="12" cy="12" r="10"/>
           <polyline points="12 6 12 12 16 10"/>

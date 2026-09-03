@@ -41,7 +41,7 @@ function handleTo() {
           }"
           @click="handleTo"
           @mouseenter="handleMouseEnter(item)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <component :is="item.icon" />
           <span class="ml-5px flex-1">
             {{ (item.i18nKey && $t(item.i18nKey)) || item.label }}

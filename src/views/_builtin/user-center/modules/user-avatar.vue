@@ -104,7 +104,7 @@ function handleClose() {
 </script>
 
 <template>
-  <div class="cursor-pointer" @click="handleEdit">
+  <div class="cursor-pointer" @click="handleEdit" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
     <div class="relative h-120px w-120px overflow-hidden rounded-full">
       <img :src="imageUrl" alt="user-avatar" class="h-full w-full object-cover" />
       <div

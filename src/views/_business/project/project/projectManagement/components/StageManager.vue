@@ -112,7 +112,7 @@ defineExpose({
           :key="stage.id"
           class="stage-item"
           @click="emit('stage-click', stage)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="stage-header">
             <span class="stage-name">{{ stage.name }}</span>
             <span class="stage-progress">{{ stage.progress || 0 }}%</span>

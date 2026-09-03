@@ -476,7 +476,7 @@ onMounted(() => {
             :key="status.value"
             :class="['status-tab', { active: activeStatus === status.value }]"
             @click="handleStatusChange(status.value)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <NBadge
               :value="status.value === 'all' ? tableData.length : 
                       status.value === 'urgent' ? stats.urgencyNum :
@@ -492,7 +492,7 @@ onMounted(() => {
 
       <!-- 统计数据概览 -->
       <div class="stats-overview">
-        <div class="stats-card" @click="goToBusiness">
+        <div class="stats-card" @click="goToBusiness" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="stats-icon todo">
             <NIcon :component="DocumentTextOutline" :size="20" />
           </div>
@@ -502,7 +502,7 @@ onMounted(() => {
           </div>
         </div>
 
-        <div class="stats-card" @click="handleTabChange('2')">
+        <div class="stats-card" @click="handleTabChange('2')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="stats-icon done">
             <NIcon :component="CheckmarkCircleOutline" :size="20" />
           </div>

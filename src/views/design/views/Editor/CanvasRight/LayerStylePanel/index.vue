@@ -1,5 +1,5 @@
 ﻿<template>
-  <div @click.stop="cancelElement">
+  <div @click.stop="cancelElement" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
     <el-row class="layout-search">
       <el-input
         v-model="keywords"

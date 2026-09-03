@@ -258,7 +258,7 @@ onBeforeUnmount(() => {
           <div
             :class="['time-btn', activeClass === 1 ? 'time' : 'time-two']"
             @click="handleCheckIn"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="btn-content">
               <div class="btn-time">{{ attendanceTime }}</div>
               <div class="btn-label">上班打卡</div>
@@ -270,7 +270,7 @@ onBeforeUnmount(() => {
             :class="['time-btn', 'closing', activeClassTwo === 1 ? 'closing-time' : 'time-two']"
             style="margin-top: 15px;"
             @click="handleCheckOut"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="btn-content">
               <div class="btn-time">{{ closingTime }}</div>
               <div class="btn-label">下班打卡</div>

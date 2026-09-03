@@ -19,7 +19,7 @@
               <div
                 :class="['category-item', { active: activeCategoryId === category.id }]"
                 @click="handleCategoryClick(category)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <span class="category-name">{{ category.name }}</span>
                 <span class="category-count">{{ category.count }}</span>
               </div>
@@ -29,7 +29,7 @@
                   :key="sub.id"
                   :class="['sub-item', { active: activeCategoryId === sub.id }]"
                   @click="handleCategoryClick(sub)"
-                >
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   {{ sub.name }}
                 </div>
               </div>
@@ -59,7 +59,7 @@
               :key="tab.value"
               :class="['sort-tab', { active: sortBy === tab.value }]"
               @click="handleSortChange(tab.value)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               {{ tab.label }}
             </span>
           </div>
@@ -97,7 +97,7 @@
             :key="book.id"
             class="book-item"
             @click="goToDetail(book.id)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="book-cover">
               <img :src="book.coverImage || '/placeholder-book.png'" :alt="book.bookName" />
               <div class="book-tag" v-if="isNewBook(book.createTime)">新书</div>

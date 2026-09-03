@@ -15,7 +15,7 @@
         </div>
         <div class="chapter-list">
           <div v-for="(chapter, ci) in chapterList" :key="ci" class="chapter-item">
-            <div class="chapter-title" @click="toggleChapter(chapter)">
+            <div class="chapter-title" @click="toggleChapter(chapter)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <span>{{ chapter.title }}</span>
               <NIcon>
                 <ChevronDownOutline v-if="chapter.expanded" />
@@ -30,7 +30,7 @@
                   class="chapter-child"
                   :class="{ active: child.infoId === currentId, watched: child.watched }"
                   @click="selectChild(child)"
-                >
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <NIcon><PlayCircleOutline /></NIcon>
                   <span class="child-title">{{ child.title }}</span>
                   <NTag v-if="child.watched" size="tiny" :bordered="false" class="watched-tag">已看</NTag>
@@ -41,7 +41,7 @@
         </div>
       </div>
     </Transition>
-    <div class="toggle-btn" @click="toggleSidebar" :style="{ left: visible ? '434px' : '0' }">
+    <div class="toggle-btn" @click="toggleSidebar" :style="{ left: visible ? '434px' : '0' }" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
       <NIcon :size="16">
         <ChevronForwardOutline v-if="visible" />
         <ChevronBackOutline v-else />

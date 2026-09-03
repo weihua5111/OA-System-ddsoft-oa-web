@@ -288,7 +288,7 @@ watch(configList, () => {
       :key="item.id"
       class="cm-context-item"
       @click="onItemClick(item)"
-    >
+     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
       <!-- 图标：自定义上传 > 默认 SVG > 首字符 -->
       <img v-if="item.icon" :src="item.icon" class="cm-context-icon-img" alt="" />
       <svg

@@ -122,7 +122,7 @@
                   :datetime="c.createTime?.slice(0, 16)"
                 >
                   <template #action>
-                    <span key="like" @click.stop="handleLikeComment(c)">
+                    <span key="like" @click.stop="handleLikeComment(c)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                       <n-icon :component="ThumbsUpOutline" />
                       {{ c.likeCount || 0 }}
                     </span>

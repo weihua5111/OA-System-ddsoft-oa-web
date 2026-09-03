@@ -420,7 +420,7 @@ onBeforeUnmount(() => {
             <div class="meal-action">
               <!-- 已订餐状态 -->
               <template v-if="hasOrderedLunch">
-                <div class="btn ordered" @click="handleCancelLunch">
+                <div class="btn ordered" @click="handleCancelLunch" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   不用餐
                 </div>
               </template>
@@ -430,7 +430,7 @@ onBeforeUnmount(() => {
                 <div 
                   :class="['btn', { disabled: lunchDisabled }]"
                   @click="!lunchDisabled && handleOrderLunch()"
-                >
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   用餐
                 </div>
               </template>
@@ -456,7 +456,7 @@ onBeforeUnmount(() => {
             <div class="meal-action">
               <!-- 已订餐状态 -->
               <template v-if="hasOrderedDinner">
-                <div class="btn ordered" @click="handleCancelDinner">
+                <div class="btn ordered" @click="handleCancelDinner" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   不用餐
                 </div>
               </template>
@@ -466,7 +466,7 @@ onBeforeUnmount(() => {
                 <div 
                   :class="['btn', { disabled: dinnerDisabled }]"
                   @click="!dinnerDisabled && handleOrderDinner()"
-                >
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   用餐
                 </div>
               </template>

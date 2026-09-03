@@ -14,7 +14,7 @@
             :key="tab.id"
             :class="['tab-btn', { active: activeTabId === tab.id }]"
             @click="handleTabClick(tab)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             {{ tab.name }}
           </span>
         </div>
@@ -30,7 +30,7 @@
               v-for="(item, i) in docList"
               :key="item.id"
               @click="goToDetail(item.id)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="doc-cover">
                 <img
                   v-if="item.cover || item.thumbnailPath"
@@ -59,7 +59,7 @@
             v-for="(item, i) in rankList"
             :key="item.id"
             @click="goToDetail(item.id)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="rank-num" :class="`rank-${i + 1}`">{{ i + 1 }}</div>
             <div class="rank-icon">
               <FileTypeIcon :type="item.fileShowNames || item.fileType" />

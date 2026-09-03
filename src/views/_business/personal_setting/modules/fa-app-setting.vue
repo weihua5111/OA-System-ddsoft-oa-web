@@ -54,7 +54,7 @@
               </n-space>
             </n-space>
           </div>
-          <div v-if="formData.carouselList.length === 0" class="empty-tip" @click="addItem('carouselList', -1)">
+          <div v-if="formData.carouselList.length === 0" class="empty-tip" @click="addItem('carouselList', -1)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <n-icon :component="PlusCircleFilled" class="icon-btn" />
             <span style="margin-left: 8px; color: #999">点击添加轮播配置</span>
           </div>
@@ -115,7 +115,7 @@
               </n-space>
             </n-space>
           </div>
-          <div v-if="formData.notificationList.length === 0" class="empty-tip" @click="addItem('notificationList', -1)">
+          <div v-if="formData.notificationList.length === 0" class="empty-tip" @click="addItem('notificationList', -1)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <n-icon :component="PlusCircleFilled" class="icon-btn" />
             <span style="margin-left: 8px; color: #999">点击添加通知栏目配置</span>
           </div>
@@ -176,7 +176,7 @@
               </n-space>
             </n-space>
           </div>
-          <div v-if="formData.informationList.length === 0" class="empty-tip" @click="addItem('informationList', -1)">
+          <div v-if="formData.informationList.length === 0" class="empty-tip" @click="addItem('informationList', -1)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <n-icon :component="PlusCircleFilled" class="icon-btn" />
             <span style="margin-left: 8px; color: #999">点击添加信息栏目配置</span>
           </div>
@@ -247,7 +247,7 @@
               </n-space>
             </n-space>
           </div>
-          <div v-if="formData.appCategoryList.length === 0" class="empty-tip" @click="addItem('appCategoryList', -1)">
+          <div v-if="formData.appCategoryList.length === 0" class="empty-tip" @click="addItem('appCategoryList', -1)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <n-icon :component="PlusCircleFilled" class="icon-btn" />
             <span style="margin-left: 8px; color: #999">点击添加应用分类配置</span>
           </div>
@@ -310,7 +310,7 @@
               </n-space>
             </n-space>
           </div>
-          <div v-if="formData.folderList.length === 0" class="empty-tip" @click="addItem('folderList', -1)">
+          <div v-if="formData.folderList.length === 0" class="empty-tip" @click="addItem('folderList', -1)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <n-icon :component="PlusCircleFilled" class="icon-btn" />
             <span style="margin-left: 8px; color: #999">点击添加文件夹配置</span>
           </div>
@@ -370,7 +370,7 @@
               </n-space>
             </n-space>
           </div>
-          <div v-if="formData.contextMenuList.length === 0" class="empty-tip" @click="addItem('contextMenuList', -1)">
+          <div v-if="formData.contextMenuList.length === 0" class="empty-tip" @click="addItem('contextMenuList', -1)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <n-icon :component="PlusCircleFilled" class="icon-btn" />
             <span style="margin-left: 8px; color: #999">点击添加右键菜单配置</span>
           </div>

@@ -649,7 +649,7 @@ onMounted(() => {
             :key="article.id"
             class="article-item"
             @click="openArticle(article)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="article-cover" v-if="article.coverImage">
               <NImage
                 :src="article.coverImage"

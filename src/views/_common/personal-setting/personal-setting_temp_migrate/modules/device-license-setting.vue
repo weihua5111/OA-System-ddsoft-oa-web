@@ -199,7 +199,7 @@ onMounted(() => {
                 <div
                   class="flex flex-col items-center justify-center gap-4px p-8px border border-dashed border-radius-8px cursor-pointer hover:border-primary w-60px"
                   @click="openUserSelector('pc')"
-                >
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <span class="i-ant-design-plus-circle-outlined text-20px text-gray" />
                   <span class="text-12px text-gray">{{ $t('common.add') }}</span>
                 </div>
@@ -254,7 +254,7 @@ onMounted(() => {
                 <div
                   class="flex flex-col items-center justify-center gap-4px p-8px border border-dashed border-radius-8px cursor-pointer hover:border-primary w-60px"
                   @click="openUserSelector('desktop')"
-                >
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <span class="i-ant-design-plus-circle-outlined text-20px text-gray" />
                   <span class="text-12px text-gray">{{ $t('common.add') }}</span>
                 </div>
@@ -309,7 +309,7 @@ onMounted(() => {
                 <div
                   class="flex flex-col items-center justify-center gap-4px p-8px border border-dashed border-radius-8px cursor-pointer hover:border-primary w-60px"
                   @click="openUserSelector('mobile')"
-                >
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <span class="i-ant-design-plus-circle-outlined text-20px text-gray" />
                   <span class="text-12px text-gray">{{ $t('common.add') }}</span>
                 </div>

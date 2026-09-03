@@ -7,7 +7,7 @@
           :key="item.id"
           :class="['category-item', { active: activeCategory === item.id }]"
           @click="handleCategoryChange(item.id)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <span>{{ item.name }}</span>
         </div>
       </div>
@@ -33,7 +33,7 @@
                 :key="item.id"
                 class="question-item"
                 @click="goToDetail(item.id)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="question-rank" :class="getRankClass(index)">
                   {{ index + 1 }}
                 </div>
@@ -125,7 +125,7 @@
                 :key="item.id"
                 class="leaderboard-item"
                 @click="goToDetail(item.id)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="rank" :class="getRankClass(index)">{{ index + 1 }}</div>
                 <div class="user-info">
                   <n-avatar :src="item.userAvatar" size="small" />

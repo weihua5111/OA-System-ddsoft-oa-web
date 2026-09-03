@@ -352,7 +352,7 @@ function getDateCellRender(date: Date) {
                 :key="item.id"
                 class="category-item"
               >
-                <div class="category-check" @click="handleToggleCheck(item)">
+                <div class="category-check" @click="handleToggleCheck(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <div
                     class="check-box"
                     :style="{ background: item.check ? item.color : '#d9d9d9' }"

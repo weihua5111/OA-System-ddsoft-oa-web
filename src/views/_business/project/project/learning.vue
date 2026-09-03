@@ -41,7 +41,7 @@ onMounted(() => {
   <div class="learning-view">
     <NCard title="学习中心" :bordered="false" style="border-radius: 8px;">
       <div class="course-grid">
-        <div v-for="course in courses" :key="course.id" class="course-card" @click="startLearning(course)">
+        <div v-for="course in courses" :key="course.id" class="course-card" @click="startLearning(course)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="course-cover">
             <div class="cover-placeholder">
               <NIcon :component="BookOutline" :size="48" />

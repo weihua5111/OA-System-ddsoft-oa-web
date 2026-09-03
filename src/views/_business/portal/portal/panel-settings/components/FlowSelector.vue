@@ -141,7 +141,7 @@ function handlePageChange(page: number) {
             :key="flow.id"
             class="selected-flow-item"
             @click="handleFlowClick(flow)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <span class="flow-name">{{ flow.flowName }}</span>
             <NIcon :component="CloseOutline" size="14" class="close-icon" />
           </div>

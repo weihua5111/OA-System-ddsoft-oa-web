@@ -22,7 +22,7 @@
               :key="banner.id"
               class="carousel-item"
               @click="handleBannerClick(banner)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <img :src="banner.imageUrl" :alt="banner.title" class="carousel-image" />
               <div class="carousel-overlay">
                 <div class="banner-title">{{ banner.title }}</div>
@@ -35,7 +35,7 @@
         <!-- 快捷入口图标 -->
         <n-grid :cols="5" :x-gap="12" :y-gap="12" class="quick-entry">
           <n-gi v-for="item in quickEntries" :key="item.key">
-            <div class="quick-entry-item" @click="handleQuickEntry(item)">
+            <div class="quick-entry-item" @click="handleQuickEntry(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <n-badge :value="item.badge" :max="99" :show="!!item.badge">
                 <n-icon size="32" :component="item.icon" :color="item.color" />
               </n-badge>
@@ -63,7 +63,7 @@
                 :key="app.id"
                 :class="['ranking-item', { top: index < 3 }]"
                 @click="goDetail(app.id)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="ranking-badge">
                   <n-tag v-if="index === 0" type="warning" size="small">🥇</n-tag>
                   <n-tag v-else-if="index === 1" type="info" size="small">🥈</n-tag>
@@ -100,7 +100,7 @@
           </template>
           <n-spin :show="myAppsLoading">
             <div v-if="myApps.length > 0" class="my-apps-list">
-              <div v-for="app in myApps" :key="app.id" class="my-app-item" @click="goDetail(app.id)">
+              <div v-for="app in myApps" :key="app.id" class="my-app-item" @click="goDetail(app.id)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <n-avatar :size="32" :src="app.appIcon" @error="handleImgError" />
                 <span class="my-app-name">{{ app.appName }}</span>
                 <n-tag size="tiny" :type="app.status === 'installed' ? 'success' : 'default'">
@@ -140,7 +140,7 @@
 
       <n-grid :cols="4" :x-gap="16" :y-gap="16">
         <n-gi v-for="app in appList" :key="app.id">
-          <div class="app-card" @click="goDetail(app.id)">
+          <div class="app-card" @click="goDetail(app.id)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="app-card-header">
               <n-avatar :size="48" :src="app.appIcon" @error="handleImgError" />
               <div class="app-card-info">

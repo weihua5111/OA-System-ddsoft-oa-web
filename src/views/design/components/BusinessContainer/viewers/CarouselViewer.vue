@@ -12,7 +12,7 @@
       :style="{ '--transition-speed': config.playSettings.transitionSpeed + 's' }"
     >
       <el-carousel-item v-for="item in validImages" :key="item.id">
-        <div class="carousel-item-content" @click="handleItemClick(item)">
+        <div class="carousel-item-content" @click="handleItemClick(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <img :src="item.url" :alt="item.description" />
           <div v-if="item.showDescription && item.description" class="carousel-desc">
             {{ item.description }}
@@ -32,7 +32,7 @@
         :key="item.id" 
         class="grid-item"
         @click="handleItemClick(item)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <img :src="item.url" :alt="item.description" />
         <div class="grid-item-mask" v-if="item.showDescription && item.description">
           <div class="grid-item-title">{{ item.description }}</div>
@@ -51,7 +51,7 @@
         :key="item.id" 
         class="style-4-item"
         @click="handleItemClick(item)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <div class="img-wrapper">
           <img :src="item.url" :alt="item.description" />
         </div>
@@ -71,7 +71,7 @@
       arrow="always"
     >
       <el-carousel-item v-for="item in validImages" :key="item.id">
-        <div class="carousel-item-content card-style" @click="handleItemClick(item)">
+        <div class="carousel-item-content card-style" @click="handleItemClick(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <img :src="item.url" :alt="item.description" />
           <div class="card-overlay" v-if="item.showDescription && item.description">
             <h3>{{ item.description }}</h3>

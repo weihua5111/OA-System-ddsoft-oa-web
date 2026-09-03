@@ -16,7 +16,7 @@
         <div class="course-header">
           <div class="course-cover">
             <img :src="courseDetail.coverImage || '/placeholder.png'" :alt="courseDetail.courseName" />
-            <div class="cover-overlay" @click="handlePlayPreview">
+            <div class="cover-overlay" @click="handlePlayPreview" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <n-icon size="64" color="#fff"><play-circle-icon /></n-icon>
             </div>
           </div>
@@ -103,7 +103,7 @@
                   :key="section.id"
                   class="section-item"
                   @click="handleSectionClick(section)"
-                >
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <div class="section-icon">
                     <n-icon v-if="section.learned" size="18" color="#52c41a"><checkmark-circle /></n-icon>
                     <n-icon v-else size="18"><play-circle /></n-icon>

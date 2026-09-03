@@ -106,7 +106,7 @@ onMounted(() => {
             :key="slide.id"
             class="slide-item"
             @click="goToSlide(slide)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="slide-image">
               <NImage
                 v-if="slide.image"

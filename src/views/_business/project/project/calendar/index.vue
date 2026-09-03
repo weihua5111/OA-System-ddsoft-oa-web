@@ -264,7 +264,7 @@ onMounted(() => {
             'has-schedule': dayInfo.hasSchedule
           }"
           @click="selectDay(dayInfo)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <span class="day-number">{{ dayInfo.day }}</span>
           <div v-if="dayInfo.hasSchedule && dayInfo.isCurrentMonth" class="schedule-indicator"></div>
         </div>
@@ -292,7 +292,7 @@ onMounted(() => {
             class="schedule-item"
             :style="{ borderLeftColor: item.color || getScheduleTypeTag(item.type).color }"
             @click="handleScheduleClick(item)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="schedule-time">
               {{ item.startTime?.slice(11, 16) || '' }}
               <span v-if="item.endTime"> - {{ item.endTime?.slice(11, 16) }}</span>

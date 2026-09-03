@@ -19,7 +19,7 @@
       </div>
 
       <!-- 收藏按钮 -->
-      <div class="favorite-btn" @click.stop="handleFavorite">
+      <div class="favorite-btn" @click.stop="handleFavorite" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <n-icon :size="20" :class="{ 'is-favorited': form.isFavorited }">
           <Heart v-if="form.isFavorited" />
           <HeartOutline v-else />

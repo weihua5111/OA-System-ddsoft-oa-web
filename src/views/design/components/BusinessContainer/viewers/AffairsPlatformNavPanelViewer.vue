@@ -29,7 +29,7 @@
           class="entry-tab"
           :class="{ active: activeEntry === tab.key }"
           @click="activeEntry = tab.key"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" v-html="tab.icon"></svg>
           <span>{{ tab.name }}</span>
         </div>
@@ -43,7 +43,7 @@
         :key="category.id"
         class="category-item"
         @click="handleCategoryClick(category)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <div class="category-icon" :style="{ backgroundColor: category.color }">
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" v-html="category.icon"></svg>
         </div>
@@ -65,7 +65,7 @@
           :key="service.id"
           class="hot-item"
           @click="handleServiceClick(service)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="hot-icon" :style="{ backgroundColor: service.bgColor }">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" v-html="service.icon"></svg>
           </div>
@@ -91,7 +91,7 @@
           :key="topic.id"
           class="topic-card"
           @click="handleTopicClick(topic)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="topic-bg" :style="{ background: topic.gradient }"></div>
           <div class="topic-content">
             <div class="topic-title">{{ topic.title }}</div>
@@ -120,7 +120,7 @@
           :key="item.id"
           class="announcement-item"
           @click="handleAnnouncementClick(item)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <span class="ann-badge" :class="item.type">{{ item.typeText }}</span>
           <span class="ann-title">{{ item.title }}</span>
           <span class="ann-date">{{ item.date }}</span>

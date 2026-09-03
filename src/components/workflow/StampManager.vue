@@ -354,7 +354,7 @@ defineExpose({
                 disabled: readonly || stamp.status !== 'active'
               }"
               @click="selectStamp(stamp)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="stamp-image-wrapper">
                 <NImage
                   :src="stamp.url"

@@ -21,7 +21,7 @@
             class="item-box" 
             @click="drawText(80)"
             draggable="true"
-            @dragstart="(e) => handleTextDragStart(e, 80, 'transverse', false)"
+            @dragstart="(e) = role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"> handleTextDragStart(e, 80, 'transverse', false)"
           >
             <IconH1 class="icon-font" />
             <div class="mt-5px">{{ $t('message.title') }}</div>
@@ -32,7 +32,7 @@
             class="item-box"
             @click="drawText(60)"
             draggable="true"
-            @dragstart="(e) => handleTextDragStart(e, 60, 'transverse', false)"
+            @dragstart="(e) = role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"> handleTextDragStart(e, 60, 'transverse', false)"
           >
             <IconH3 class="icon-font" />
             <div class="mt-5px">{{ $t('message.subtitle') }}</div>
@@ -43,7 +43,7 @@
             class="item-box"
             @click="drawText(36)"
             draggable="true"
-            @dragstart="(e) => handleTextDragStart(e, 36, 'transverse', false)"
+            @dragstart="(e) = role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"> handleTextDragStart(e, 36, 'transverse', false)"
           >
             <IconTextRotationNone class="icon-font" />
             <div class="mt-5px">{{ $t('message.horizontalText') }}</div>
@@ -54,7 +54,7 @@
             class="item-box"
             @click="drawVerticalText(36)"
             draggable="true"
-            @dragstart="(e) => handleTextDragStart(e, 36, 'direction', false)"
+            @dragstart="(e) = role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"> handleTextDragStart(e, 36, 'direction', false)"
           >
             <IconTextRotationDown class="icon-font" />
             <div class="mt-5px">{{ $t('message.verticalText') }}</div>
@@ -65,7 +65,7 @@
             class="item-box"
             @click="drawText(36, undefined, true)"
             draggable="true"
-            @dragstart="(e) => handleTextDragStart(e, 36, 'transverse', true)"
+            @dragstart="(e) = role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"> handleTextDragStart(e, 36, 'transverse', true)"
           >
             <IconText class="icon-font" />
             <div class="mt-5px">{{ $t('message.hollowOutText') }}</div>
@@ -76,7 +76,7 @@
             class="item-box"
             @click="drawArcText"
             draggable="true"
-            @dragstart="(e) => handleArcTextDragStart(e)"
+            @dragstart="(e) = role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"> handleArcTextDragStart(e)"
           >
             <i class="icon-font iconfont icon-text-path" />
             <div class="mt-5px">{{ $t('message.circularText') }}</div>
@@ -912,7 +912,7 @@
             class="item-box"
             @click="createBarElement"
             draggable="true"
-            @dragstart="(e) => handleBarCodeDragStart(e)"
+            @dragstart="(e) = role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"> handleBarCodeDragStart(e)"
           >
             <IconPayCodeTwo class="icon-font" />
             <div class="mt-5px">{{ $t("message.barCode") }}</div>
@@ -923,7 +923,7 @@
             class="item-box"
             @click="createQRElement('A1')"
             draggable="true"
-            @dragstart="(e) => handleQRCodeDragStart(e, 'A1')"
+            @dragstart="(e) = role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"> handleQRCodeDragStart(e, 'A1')"
           >
             <IconTwoDimensionalCodeTwo class="icon-font" />
             <div class="mt-5px">{{ $t("message.QRCode") }}</div>
@@ -934,7 +934,7 @@
             class="item-box"
             @click="openUpload"
             draggable="true"
-            @dragstart="(e) => handleAIImageDragStart(e)"
+            @dragstart="(e) = role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"> handleAIImageDragStart(e)"
           >
             <IconMagicWand class="icon-font" />
             <div class="mt-5px">{{ $t("message.AICutoutImage") }}</div>

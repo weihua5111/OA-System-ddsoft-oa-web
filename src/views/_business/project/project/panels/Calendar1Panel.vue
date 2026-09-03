@@ -369,7 +369,7 @@ onMounted(() => {
               'selected': day.isSelected
             }"
             @click="selectDate(day)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <span class="day-number">{{ day.day }}</span>
             <span v-if="day.hasSchedule" class="day-dot"></span>
           </div>
@@ -399,7 +399,7 @@ onMounted(() => {
                 class="schedule-item"
                 :style="{ background: schedule.bgcolor || '#fafafa' }"
                 @click="handleScheduleClick(schedule)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="schedule-content">
                   <NTag 
                     size="small" 

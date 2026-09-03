@@ -131,7 +131,7 @@
           <span
             @click="changeStepModal(item.stepOneList, item.stepSet, index)"
             class="link-btn"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             配置列表
           </span>
         </div>

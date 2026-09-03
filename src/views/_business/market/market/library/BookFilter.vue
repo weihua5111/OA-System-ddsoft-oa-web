@@ -11,7 +11,7 @@
     <div class="filter-content">
       <!-- 分类选择 -->
       <div class="filter-section">
-        <div class="section-header" @click="toggleSection('category')">
+        <div class="section-header" @click="toggleSection('category')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <span class="section-label">分类</span>
           <n-icon>
             <ChevronDownIcon v-if="!collapsedSections.category" />
@@ -24,7 +24,7 @@
             :key="cat.value"
             :class="['filter-option', { active: selectedCategory === cat.value }]"
             @click="handleCategorySelect(cat.value)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             {{ cat.label }}
           </div>
         </div>
@@ -32,7 +32,7 @@
 
       <!-- 作者搜索 -->
       <div class="filter-section">
-        <div class="section-header" @click="toggleSection('author')">
+        <div class="section-header" @click="toggleSection('author')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <span class="section-label">作者</span>
           <n-icon>
             <ChevronDownIcon v-if="!collapsedSections.author" />
@@ -55,7 +55,7 @@
 
       <!-- 出版社选择 -->
       <div class="filter-section">
-        <div class="section-header" @click="toggleSection('publisher')">
+        <div class="section-header" @click="toggleSection('publisher')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <span class="section-label">出版社</span>
           <n-icon>
             <ChevronDownIcon v-if="!collapsedSections.publisher" />
@@ -75,7 +75,7 @@
 
       <!-- 价格区间 -->
       <div class="filter-section">
-        <div class="section-header" @click="toggleSection('price')">
+        <div class="section-header" @click="toggleSection('price')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <span class="section-label">价格区间</span>
           <n-icon>
             <ChevronDownIcon v-if="!collapsedSections.price" />
@@ -105,7 +105,7 @@
 
       <!-- 评分筛选 -->
       <div class="filter-section">
-        <div class="section-header" @click="toggleSection('rating')">
+        <div class="section-header" @click="toggleSection('rating')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <span class="section-label">评分</span>
           <n-icon>
             <ChevronDownIcon v-if="!collapsedSections.rating" />
@@ -119,7 +119,7 @@
               :key="option.value"
               :class="['rating-option', { active: selectedRating === option.value }]"
               @click="handleRatingSelect(option.value)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <n-rate :value="option.value" readonly size="small" />
               <span class="rating-label">{{ option.label }}</span>
             </div>
@@ -129,7 +129,7 @@
 
       <!-- 出版年份 -->
       <div class="filter-section">
-        <div class="section-header" @click="toggleSection('year')">
+        <div class="section-header" @click="toggleSection('year')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <span class="section-label">出版年份</span>
           <n-icon>
             <ChevronDownIcon v-if="!collapsedSections.year" />

@@ -47,7 +47,7 @@ function handleClick(app: QuickApp) {
             class="quick-app-item" 
             :style="{ '--app-color': app.color }"
             @click="handleClick(app)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="app-icon">
               <NIcon :component="app.icon" :size="28" />
             </div>

@@ -245,14 +245,14 @@ watch(() => props.visible, (val) => {
 
       <!-- 面包屑 -->
       <div class="breadcrumb">
-        <span class="crumb-item" @click="handleGoRoot">全部文件</span>
+        <span class="crumb-item" @click="handleGoRoot" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">全部文件</span>
         <template v-for="(folder, index) in parentFolders" :key="folder.id">
           <span class="crumb-separator">/</span>
           <span 
             class="crumb-item" 
             :class="{ active: index === parentFolders.length - 1 }"
             @click="index < parentFolders.length - 1 && loadFolderFiles(folder.id)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             {{ folder.name }}
           </span>
         </template>

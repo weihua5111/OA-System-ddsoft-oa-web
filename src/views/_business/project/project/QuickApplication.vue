@@ -123,7 +123,7 @@ onMounted(() => {
         :key="app.key"
         class="app-item"
         @click="handleAppClick(app)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <div 
           class="app-icon" 
           :style="{ backgroundColor: app.color + '15', color: app.color }"
@@ -153,7 +153,7 @@ onMounted(() => {
             :key="app.key"
             class="more-app-item"
             @click="handleAppClick(app)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div 
               class="more-icon-wrap" 
               :style="{ backgroundColor: app.color + '15', color: app.color }"

@@ -41,7 +41,7 @@ function rankClass(index: number) {
         :key="item.id"
         class="hot-item"
         @click="goDetail(item.id)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <span class="hot-rank" :class="rankClass(index)">{{ index + 1 }}</span>
         <div class="hot-info">
           <div class="hot-title">{{ item.articleTitle }}</div>

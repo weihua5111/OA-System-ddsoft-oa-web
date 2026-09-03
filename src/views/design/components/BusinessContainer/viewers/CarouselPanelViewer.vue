@@ -21,7 +21,7 @@
         class="image-carousel"
       >
         <el-carousel-item v-for="item in images" :key="item.id">
-          <div class="carousel-slide" @click="handleClick(item)">
+          <div class="carousel-slide" @click="handleClick(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="slide-image">
               <img :src="item.image" :alt="item.title" />
               <div class="slide-overlay"></div>
@@ -52,19 +52,19 @@
           class="thumbnail"
           :class="{ active: index === currentIndex }"
           @click="goToSlide(index)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <img :src="item.thumbnail || item.image" :alt="item.title" />
           <div class="thumbnail-overlay"></div>
         </div>
       </div>
 
       <div class="carousel-controls">
-        <div class="control-btn prev" @click="prevSlide">
+        <div class="control-btn prev" @click="prevSlide" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <polyline points="15 18 9 12 15 6"/>
           </svg>
         </div>
-        <div class="control-btn next" @click="nextSlide">
+        <div class="control-btn next" @click="nextSlide" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <polyline points="9 18 15 12 9 6"/>
           </svg>

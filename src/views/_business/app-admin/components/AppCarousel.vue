@@ -118,7 +118,7 @@ onUnmounted(() => {
           class="app-item"
           :style="{ width: cardWidth }"
           @click="handleAppClick(app)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <NCard
             :bordered="true"
             hoverable

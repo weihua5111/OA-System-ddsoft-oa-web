@@ -11,7 +11,7 @@
         <div class="category" v-for="item in PathShapeLibs" :key="item.type">
           <div class="shape-list">
             <div class="shape-item" v-for="(shape, index) in item.children" :key="index">
-              <div class="shape-content" @click="selectShape(shape)">
+              <div class="shape-content" @click="selectShape(shape)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <svg overflow="visible" width="20" height="20">
                   <g :transform="`scale(${20 / shape.viewBox[0]}, ${20 / shape.viewBox[1]}) translate(0,0) matrix(1,0,0,1,0,0)`">
                     <path 

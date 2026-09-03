@@ -363,7 +363,7 @@ function viewMilestoneDetail(name: string) {
               :key="task.id"
               class="delayed-item"
               @click="viewTaskDetail(task.name)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="task-status-indicator" :class="task.status.toLowerCase()"></div>
               <div class="task-info">
                 <div class="task-name">{{ task.name }}</div>
@@ -456,7 +456,7 @@ function viewMilestoneDetail(name: string) {
               <div class="milestone-line" v-if="index < milestoneList.length - 1"></div>
               <div class="milestone-content">
                 <div class="milestone-header">
-                  <span class="milestone-name" @click="viewMilestoneDetail(milestone.name)">
+                  <span class="milestone-name" @click="viewMilestoneDetail(milestone.name)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     {{ milestone.name }}
                   </span>
                   <NTag :type="statusTagType[milestone.status]" size="small" round>

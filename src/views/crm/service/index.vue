@@ -657,22 +657,22 @@ onMounted(() => {
 
       <!-- 统计卡片 -->
       <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-6">
-        <div class="bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition cursor-pointer" @click="filterStatus = null; handleSearch()">
+        <div class="bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition cursor-pointer" @click="filterStatus = null; handleSearch()" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <p class="text-xs text-gray-500 font-medium">服务总数</p>
           <p class="text-2xl font-bold mt-1 text-gray-800">{{ stats.total }}</p>
           <p class="text-xs text-gray-400 mt-1">个工单</p>
         </div>
-        <div class="bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition cursor-pointer" @click="filterStatus = 'pending'; handleSearch()">
+        <div class="bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition cursor-pointer" @click="filterStatus = 'pending'; handleSearch()" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <p class="text-xs text-orange-500 font-medium">待处理</p>
           <p class="text-2xl font-bold mt-1 text-orange-600">{{ stats.pending }}</p>
           <p class="text-xs text-gray-400 mt-1">个工单</p>
         </div>
-        <div class="bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition cursor-pointer" @click="filterStatus = 'processing'; handleSearch()">
+        <div class="bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition cursor-pointer" @click="filterStatus = 'processing'; handleSearch()" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <p class="text-xs text-blue-500 font-medium">处理中</p>
           <p class="text-2xl font-bold mt-1 text-blue-600">{{ stats.processing }}</p>
           <p class="text-xs text-gray-400 mt-1">个工单</p>
         </div>
-        <div class="bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition cursor-pointer" @click="filterStatus = 'resolved'; handleSearch()">
+        <div class="bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition cursor-pointer" @click="filterStatus = 'resolved'; handleSearch()" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <p class="text-xs text-green-500 font-medium">已解决</p>
           <p class="text-2xl font-bold mt-1 text-green-600">{{ stats.resolved }}</p>
           <p class="text-xs text-gray-400 mt-1">个工单</p>

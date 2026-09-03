@@ -20,7 +20,7 @@
 
     <div class="picker-field">
       <EditableInput class="input" :value="color" @colorChange="value => changeColor(value)" />
-      <div class="straw" @click="openEyeDropper()"><IconNeedle /></div>
+      <div class="straw" @click="openEyeDropper()" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"><IconNeedle /></div>
     </div>
 
     <div class="picker-presets">
@@ -30,7 +30,7 @@
         :key="c"
         :style="{ background: c }"
         @click="selectPresetColor(c)"
-      ></div>
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"></div>
     </div>
 
     <div class="picker-gradient-presets">
@@ -44,7 +44,7 @@
           :key="c"
           :style="{ background: c }"
           @click="selectPresetColor(c)"
-        ></div>
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"></div>
       </div>
     </div>
 
@@ -55,7 +55,7 @@
         class="picker-presets-color"
         :style="{ background: c }"
         @click="selectPresetColor(c)"
-      ></div>
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"></div>
     </div>
 
     <div class="recent-colors-title" v-if="recentColors.length">最近使用：</div>
@@ -65,7 +65,7 @@
         :key="c"
         class="picker-presets-color alpha"
         @click="selectPresetColor(c)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <div class="picker-presets-color-content" :style="{ background: c }"></div>
       </div>
     </div>

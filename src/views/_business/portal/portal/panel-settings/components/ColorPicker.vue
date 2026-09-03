@@ -80,7 +80,7 @@ function handleCancel() {
             class="preset-color"
             :style="{ background: color }"
             :class="{ active: currentColor === color }"
-            @click="handlePresetClick(color)"
+            @click="handlePresetClick(color)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"
           />
         </div>
       </div>

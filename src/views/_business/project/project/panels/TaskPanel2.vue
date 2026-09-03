@@ -290,7 +290,7 @@ onMounted(() => {
           :key="tab.key"
           :class="['tab-item', { active: activeTab === tab.key }]"
           @click="handleTabChange(tab.key)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <span :style="{ color: getTabColor(tab.key) }">{{ tab.label }}</span>
           <NBadge
             v-if="getBadgeCount(tab) > 0"
@@ -311,7 +311,7 @@ onMounted(() => {
             :key="task.id || task.taskId"
             class="task-card"
             @click="goToTaskDetail(task)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="card-header">
               <span 
                 class="card-title" 

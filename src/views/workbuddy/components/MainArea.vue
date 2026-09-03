@@ -424,7 +424,7 @@ onBeforeUnmount(() => {
             class="mode-tab"
             :class="{ 'is-active': activeMode === mode.key }"
             @click="handleModeChange(mode)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <span class="mode-icon">
               <Icon :icon="mode.icon" />
             </span>
@@ -465,7 +465,7 @@ onBeforeUnmount(() => {
               color: '#1f1f1f'
             }"
             @click="toggleFormTag(tag.key)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <Icon :icon="tag.icon" />
             <span>{{ tag.label }}</span>
           </div>
@@ -478,7 +478,7 @@ onBeforeUnmount(() => {
             <span class="form-label__hint">
               (勾选即授权该连接器在任务中免确认使用)
             </span>
-            <span class="form-label__link" @click="connectorPanelVisible = !connectorPanelVisible">
+            <span class="form-label__link" @click="connectorPanelVisible = !connectorPanelVisible" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               {{ connectorPanelVisible ? '收起' : '展开' }}
               ({{ taskConnectorKeys.length }})
             </span>
@@ -492,7 +492,7 @@ onBeforeUnmount(() => {
                 class="connector-item"
                 :class="{ 'is-checked': taskConnectorKeys.includes(conn.key) }"
                 @click="toggleConnector(conn.key)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <span class="connector-icon">{{ conn.icon }}</span>
                 <span>{{ conn.name }}</span>
                 <span class="connector-check">
@@ -519,7 +519,7 @@ onBeforeUnmount(() => {
               class="schedule-tab"
               :class="{ 'is-active': taskScheduleType === t }"
               @click="taskScheduleType = t"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               {{ t === 'period' ? '周期' : t === 'interval' ? '按间隔' : '单次' }}
             </div>
           </div>
@@ -623,7 +623,7 @@ onBeforeUnmount(() => {
                 class="mode-tab"
                 :class="{ 'is-active': activeMode === mode.key }"
                 @click="handleModeChange(mode)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <span class="mode-icon">
                   <Icon :icon="mode.icon" />
                 </span>
@@ -746,7 +746,7 @@ onBeforeUnmount(() => {
                       class="skill-item"
                       :class="{ 'is-active': activeSkillKey === skill.key }"
                       @click="selectSkill(skill)"
-                    >
+                     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                       <span class="skill-item__icon">
                         <Icon :icon="skill.icon" />
                       </span>
@@ -782,7 +782,7 @@ onBeforeUnmount(() => {
                       class="model-item"
                       :class="{ 'is-active': activeModelKey === model.key }"
                       @click="selectModel(model)"
-                    >
+                     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                       <div class="model-item__left">
                         <span class="model-item__name">{{ model.label }}</span>
                         <span v-if="!model.isFree" class="model-item__price">
@@ -799,7 +799,7 @@ onBeforeUnmount(() => {
 
                     <div class="model-popover__divider" />
 
-                    <div class="model-popover__custom" @click="openCustomModelModal">
+                    <div class="model-popover__custom" @click="openCustomModelModal" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                       <Icon icon="ion:add-circle-outline" />
                       <span>配置自定义模型</span>
                     </div>
@@ -834,13 +834,13 @@ onBeforeUnmount(() => {
         v-if="customModelModalVisible"
         class="custom-model-modal__mask"
         @click.self="closeCustomModelModal"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <div class="custom-model-modal">
           <div class="custom-model-modal__header">添加模型 <span class="header-hint">(仅支持 OpenAI 兼容协议 API)</span></div>
 
           <div class="custom-model-modal__body">
             <div class="form-row">
-              <label class="form-label">提供商 <span class="form-link" @click="message.info('提供商文档即将上线')">查看文档</span></label>
+              <label class="form-label">提供商 <span class="form-link" @click="message.info('提供商文档即将上线')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">查看文档</span></label>
               <NSelect
                 v-model:value="customProvider"
                 :options="PROVIDER_OPTIONS"

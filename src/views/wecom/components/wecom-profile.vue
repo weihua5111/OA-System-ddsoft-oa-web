@@ -247,7 +247,7 @@ function showToast(text: string) {
       <div class="profile-container">
         <!-- ═══ 头部用户信息卡片（一直显示，不随 Tab 切换） ═══ -->
         <div class="profile-header">
-          <div class="header-avatar" @click="openDialog('editAvatar')">
+          <div class="header-avatar" @click="openDialog('editAvatar')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <span v-if="isAvatarImg" class="avatar-lg avatar-lg--img"><img :src="avatar" :alt="displayName" /></span>
             <span v-else class="avatar-lg" :style="{ backgroundColor: 'rgb(var(--primary-color))' }">
               {{ avatarChar }}
@@ -344,7 +344,7 @@ function showToast(text: string) {
                 :key="s.label"
                 class="setting-item"
                 @click="openDialog(s.dialog)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <span class="setting-label">{{ s.label }}</span>
                 <span class="setting-value">{{ s.value }}</span>
                 <span class="setting-arrow">›</span>
@@ -375,7 +375,7 @@ function showToast(text: string) {
 
     <!-- ═══ 二级弹窗（编辑/设置/修改） ═══ -->
     <Teleport to="body">
-      <div v-if="dialogMeta" class="fe-mask" @click.self="closeDialog">
+      <div v-if="dialogMeta" class="fe-mask" @click.self="closeDialog" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <div class="fe-dialog">
           <div class="fe-dialog__head">
             <h3>{{ dialogMeta.title }}</h3>

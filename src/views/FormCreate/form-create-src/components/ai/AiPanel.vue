@@ -7,7 +7,7 @@
                 <span class="_fd-ai-name">{{ t('ai.name') }}</span>
             </div>
             <div class="_fd-ai-actions" v-if="messages.length">
-                <div class="_fd-ai-action-btn" @click="clearChat">
+                <div class="_fd-ai-action-btn" @click="clearChat" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     <i class="fc-icon icon-delete2"></i>
                 </div>
             </div>
@@ -25,7 +25,7 @@
                 <div class="_fd-ai-welcome-suggestions">
                     <div class="_fd-ai-suggestions-header">
                         <span>{{ t('ai.try') }}</span>
-                        <div class="_fd-ai-refresh-btn" @click="refreshSuggestions">
+                        <div class="_fd-ai-refresh-btn" @click="refreshSuggestions" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                             <i class="fc-icon icon-refresh2"></i>
                             {{ t('ai.change') }}
                         </div>
@@ -36,7 +36,7 @@
                             :key="index"
                             class="_fd-ai-suggestion-item"
                             @click="selectSuggestion(suggestion)"
-                        >
+                         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                             {{ suggestion }}
                         </div>
                     </div>
@@ -57,10 +57,10 @@
                         <div class="_fd-ai-message-footer">
                             <!-- 操作按钮 -->
                             <div class="_fd-ai-message-actions">
-                                <div class="_fd-ai-action-btn" @click="rmMessage(index)">
+                                <div class="_fd-ai-action-btn" @click="rmMessage(index)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                                     <i class="fc-icon icon-delete2"></i>
                                 </div>
-                                <div class="_fd-ai-action-btn" @click="copyMessage(message.content)">
+                                <div class="_fd-ai-action-btn" @click="copyMessage(message.content)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                                     <i class="fc-icon icon-group"></i>
                                 </div>
                             </div>
@@ -142,10 +142,10 @@
                         <div class="_fd-ai-message-footer" v-if="!isThinking || index !== messages.length - 1">
                             <!-- 操作按钮 -->
                             <div class="_fd-ai-message-actions">
-                                <div class="_fd-ai-action-btn" @click="rmMessage(index)">
+                                <div class="_fd-ai-action-btn" @click="rmMessage(index)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                                     <i class="fc-icon icon-delete2"></i>
                                 </div>
-                                <div class="_fd-ai-action-btn" @click="copyMessage(message.content)">
+                                <div class="_fd-ai-action-btn" @click="copyMessage(message.content)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                                     <i class="fc-icon icon-group"></i>
                                 </div>
                             </div>
@@ -171,7 +171,7 @@
                     class="_fd-ai-send-btn"
                     :class="{ '_fd-ai-send-btn--disabled': !inputText.trim() && !isThinking }"
                     @click="sendMessage"
-                >
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     <div class="fc-icon icon-suspend" v-if="isThinking"></div>
                     <div class="fc-icon icon-send" v-else></div>
                 </div>

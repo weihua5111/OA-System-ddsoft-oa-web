@@ -102,7 +102,7 @@ function getComponentName() {
                   :key="item.key"
                   :class="['sider-item', { active: taskMiniStore.siderActive === item.key }]"
                   @click="handleSelectSider({ key: item.key, value: item.value, title: group.title })"
-                >
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <span class="sider-item-text">
                     {{ item.value }}
                     <span v-if="item.num && item.num !== '0'" class="sider-item-num">({{ item.num }})</span>

@@ -45,7 +45,7 @@ function pickTemplate(tpl: TemplateItem) {
           :key="tpl.key"
           class="template-card"
           @click="pickTemplate(tpl)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <span class="template-card__icon">
             <Icon :icon="tpl.icon" />
           </span>

@@ -20,7 +20,7 @@
         </div>
       </div>
       <div class="quick-grid">
-        <div v-for="item in quickItems" :key="item.id" class="quick-item" @click="handleClick(item)">
+        <div v-for="item in quickItems" :key="item.id" class="quick-item" @click="handleClick(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="quick-icon" :style="{ background: item.bgColor }">
             <el-icon :size="24"><component :is="item.icon" /></el-icon>
           </div>

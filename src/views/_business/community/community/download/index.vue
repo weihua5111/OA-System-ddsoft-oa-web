@@ -184,7 +184,7 @@ const systemRequirements = {
         class="platform-tab"
         :class="{ active: activePlatform === p.key }"
         @click="selectPlatform(p.key as any)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <span class="tab-label">{{ p.label }}</span>
         <span class="tab-arch">{{ p.arch }}</span>
       </div>

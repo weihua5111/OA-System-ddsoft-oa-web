@@ -80,7 +80,7 @@ function handleClick(item: InfoNotice) {
               class="notice-item"
               :class="{ unread: item.isRead !== '1' }"
               @click="handleClick(item)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="notice-head">
                 <span class="notice-title">{{ item.title || '系统消息' }}</span>
                 <span class="notice-time">{{ formatTime(item.createTime) }}</span>

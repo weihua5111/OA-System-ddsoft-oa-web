@@ -143,7 +143,7 @@ function handleError() {
           class="thumbnail-item"
           :class="{ active: idx === currentIndex }"
           @click="currentIndex = idx"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <img :src="img" :alt="`图片 ${idx + 1}`" />
         </div>
       </div>

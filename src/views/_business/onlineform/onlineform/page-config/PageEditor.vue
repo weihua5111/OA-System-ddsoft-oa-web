@@ -132,7 +132,7 @@
               class="canvas-cell"
               :class="{ 'has-component': col }"
               @click="selectComponent(col)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <template v-if="col">
                 <div class="canvas-component">
                   <div class="component-header">

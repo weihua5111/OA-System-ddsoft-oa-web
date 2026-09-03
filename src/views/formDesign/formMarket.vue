@@ -100,7 +100,7 @@
       </div>
 
       <div class="border"></div>
-      <div class="expand" @click="toggleExpand">
+      <div class="expand" @click="toggleExpand" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <span class="expand-text">
           {{ expanded ? '收起选项' : '展开选项' }}
           <NIcon :component="expanded ? CaretUpOutline : CaretDownOutline" />

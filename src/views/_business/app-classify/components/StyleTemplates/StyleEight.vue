@@ -110,7 +110,7 @@ onMounted(() => {
           class="tag"
           :class="{ active: activeCategory === category.key }"
           @click="handleCategoryChange(category.key)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           {{ category.title }}
         </span>
       </div>
@@ -128,7 +128,7 @@ onMounted(() => {
               class="showcase-item"
               :class="{ 'large': index === 0 || index % 5 === 0 }"
               @click="openApp(app)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <NCard hoverable class="showcase-card">
                 <div class="card-inner">
                   <div class="card-icon">

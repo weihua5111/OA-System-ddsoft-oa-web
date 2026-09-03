@@ -7,7 +7,7 @@
       :style="appIconStyle"
       @click="openAppModal"
       title="应用"
-    >
+     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
       <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
         <circle cx="4" cy="4" r="1.5"/>
         <circle cx="10" cy="4" r="1.5"/>
@@ -43,7 +43,7 @@
         @click="handleMenuClick(menu)"
         @mouseenter="handleMenuEnter(menu, $event)"
         @mouseleave="handleMenuLeave"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <span class="menu-name" :style="getMenuItemStyle(menu.id)">{{ menu.name }}</span>
         <span v-if="menu.children?.length" class="menu-arrow" :style="getArrowStyle(menu.id)">
           <svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 3L5 7L8 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
@@ -61,7 +61,7 @@
             :class="{ active: activeSubMenuId === child.id }"
             :style="getSubMenuItemStyle(child.id)"
             @click.stop="handleSubMenuClick(child)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             {{ child.name }}
           </div>
         </div>
@@ -86,7 +86,7 @@
     
     <!-- 应用窗口 -->
     <Teleport to="body">
-      <div v-if="appModalVisible" class="app-modal-overlay" @click="closeAppModal">
+      <div v-if="appModalVisible" class="app-modal-overlay" @click="closeAppModal" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <div 
           class="app-modal-content" 
           :style="appModalStyle"
@@ -94,7 +94,7 @@
         >
           <div class="app-modal-header">
             <span class="app-modal-title">应用</span>
-            <span class="app-modal-close" @click="closeAppModal">×</span>
+            <span class="app-modal-close" @click="closeAppModal" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">×</span>
           </div>
           <iframe 
             v-if="appUrl" 

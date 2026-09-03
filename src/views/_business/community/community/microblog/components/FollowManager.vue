@@ -184,7 +184,7 @@ defineExpose({ open, close });
             :key="item.id"
             class="user-item"
           >
-            <div class="user-info" @click="goToUserPage(item.userId)">
+            <div class="user-info" @click="goToUserPage(item.userId)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <n-avatar
                 v-if="item.photo"
                 :src="item.photo"
@@ -214,7 +214,7 @@ defineExpose({ open, close });
             :key="item.id"
             class="user-item"
           >
-            <div class="user-info" @click="goToUserPage(item.userId)">
+            <div class="user-info" @click="goToUserPage(item.userId)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <n-avatar
                 v-if="item.photo"
                 :src="item.photo"
@@ -243,7 +243,7 @@ defineExpose({ open, close });
             :key="item.id"
             class="user-item"
           >
-            <div class="user-info" @click="goToUserPage(item.userId)">
+            <div class="user-info" @click="goToUserPage(item.userId)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <n-avatar
                 v-if="item.photo"
                 :src="item.photo"

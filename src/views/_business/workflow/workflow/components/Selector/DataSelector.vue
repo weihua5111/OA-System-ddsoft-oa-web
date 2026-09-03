@@ -511,7 +511,7 @@ watch(() => props.visible, (v) => {
             class="module-item"
             :class="{ active: selectedModule === mod.moduleCode }"
             @click="selectedModule = mod.moduleCode"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <Icon
               :icon="MODULE_REGISTRY[mod.moduleCode]?.icon || 'mdi:database'"
               class="module-icon"

@@ -43,7 +43,7 @@
             :key="cat.id"
             :class="['category-item', { active: activeCategory === cat.id }]"
             @click="handleCategoryChange(cat.id)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <span class="category-icon">{{ cat.icon }}</span>
             <span class="category-name">{{ cat.name }}</span>
           </div>
@@ -84,7 +84,7 @@
               :key="book.id"
               class="carousel-slide"
               @click="goToDetail(book.id)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="book-cover">
                 <img :src="book.coverUrl || '/placeholder-book.png'" :alt="book.bookName" />
                 <div class="book-tag">新书上架</div>
@@ -115,7 +115,7 @@
               :key="tab.value"
               :class="['ranking-tab', { active: activeRankingTab === tab.value }]"
               @click="handleRankingTabChange(tab.value)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               {{ tab.label }}
             </span>
           </div>
@@ -126,7 +126,7 @@
             :key="book.id"
             :class="['ranking-item', { top: index < 3 }]"
             @click="goToDetail(book.id)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div :class="['rank-num', `rank-${index + 1}`]">{{ index + 1 }}</div>
             <div class="rank-cover">
               <img :src="book.coverUrl || '/placeholder-book.png'" :alt="book.bookName" />
@@ -163,7 +163,7 @@
             :key="book.id"
             class="recommend-item"
             @click="goToDetail(book.id)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="recommend-cover">
               <img :src="book.coverUrl || '/placeholder-book.png'" :alt="book.bookName" />
             </div>

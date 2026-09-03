@@ -43,7 +43,7 @@
             <n-avatar :size="48" :src="user.photo" />
             <span>{{ user.name }}</span>
           </div>
-          <div class="add-user-btn" @click="openUserSelector(1)">
+          <div class="add-user-btn" @click="openUserSelector(1)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <n-icon size="24"><AddIcon /></n-icon>
           </div>
         </div>
@@ -55,7 +55,7 @@
             <n-avatar :size="48" :src="user.photo" />
             <span>{{ user.name }}</span>
           </div>
-          <div class="add-user-btn" @click="openUserSelector(2)">
+          <div class="add-user-btn" @click="openUserSelector(2)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <n-icon size="24"><AddIcon /></n-icon>
           </div>
         </div>
@@ -67,7 +67,7 @@
             <n-avatar :size="48" :src="user.photo" />
             <span>{{ user.name }}</span>
           </div>
-          <div class="add-user-btn" @click="openUserSelector(3)">
+          <div class="add-user-btn" @click="openUserSelector(3)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <n-icon size="24"><AddIcon /></n-icon>
           </div>
         </div>

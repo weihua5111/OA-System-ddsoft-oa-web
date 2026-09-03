@@ -137,7 +137,7 @@
               :key="chapter.id"
               :class="['chapter-item', { expanded: expandAll }]"
               @click="handleChapterClick(chapter, index)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="chapter-number">{{ String(index + 1).padStart(2, '0') }}</div>
               <div class="chapter-info">
                 <h4 class="chapter-title">{{ chapter.chapterTitle }}</h4>
@@ -212,7 +212,7 @@
               :key="book.id"
               class="hot-item"
               @click="goToDetail(book.id)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div :class="['hot-rank', `rank-${index + 1}`]">{{ index + 1 }}</div>
               <div class="hot-info">
                 <h5 class="hot-title">{{ book.bookName }}</h5>
@@ -259,19 +259,19 @@
       style="width: 400px"
     >
       <div class="share-options">
-        <div class="share-item" @click="shareTo('wechat')">
+        <div class="share-item" @click="shareTo('wechat')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <span class="share-icon">💬</span>
           <span>微信</span>
         </div>
-        <div class="share-item" @click="shareTo('weibo')">
+        <div class="share-item" @click="shareTo('weibo')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <span class="share-icon">📱</span>
           <span>微博</span>
         </div>
-        <div class="share-item" @click="shareTo('qq')">
+        <div class="share-item" @click="shareTo('qq')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <span class="share-icon">💬</span>
           <span>QQ</span>
         </div>
-        <div class="share-item" @click="copyLink">
+        <div class="share-item" @click="copyLink" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <span class="share-icon">🔗</span>
           <span>复制链接</span>
         </div>

@@ -1,5 +1,5 @@
 <template>
-  <div class="course-card" @click="handleClick">
+  <div class="course-card" @click="handleClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
     <div class="card-cover">
       <img :src="course.coverImage || '/placeholder.png'" :alt="course.courseName" />
       <div class="cover-overlay">

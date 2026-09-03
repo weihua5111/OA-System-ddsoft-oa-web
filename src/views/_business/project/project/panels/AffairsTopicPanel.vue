@@ -283,7 +283,7 @@ onMounted(() => {
               :key="topic.id"
               class="topic-card"
             >
-              <div class="topic-header" @click="openTopicDetail(topic)">
+              <div class="topic-header" @click="openTopicDetail(topic)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="topic-icon" :style="{ backgroundColor: topic.color + '15', color: topic.color }">
                   <NIcon :component="getIconComponent(topic.icon)" :size="28" />
                 </div>
@@ -309,7 +309,7 @@ onMounted(() => {
                   trigger="hover"
                 >
                   <template #trigger>
-                    <div class="item-tag" @click="openAffairItem(item, topic)">
+                    <div class="item-tag" @click="openAffairItem(item, topic)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                       {{ item.name }}
                     </div>
                   </template>

@@ -157,7 +157,7 @@ onMounted(() => {
                 :key="item.id"
                 class="vote-item"
                 @click="goToDetail(item.id)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="vote-item-cover">
                   <n-tag :type="getStatusTag(item.state).type as any" size="small">
                     {{ getStatusTag(item.state).text }}
@@ -190,7 +190,7 @@ onMounted(() => {
                 :key="item.id"
                 class="vote-item"
                 @click="goToDetail(item.id)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="vote-item-cover">
                   <n-tag :type="getStatusTag(item.state).type as any" size="small">
                     {{ getStatusTag(item.state).text }}

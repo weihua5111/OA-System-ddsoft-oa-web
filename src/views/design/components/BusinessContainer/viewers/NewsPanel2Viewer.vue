@@ -11,7 +11,7 @@
     </div>
     <div class="panel-content">
       <div class="hot-list">
-        <div v-for="(news, index) in hotNews" :key="news.id" class="hot-item" @click="handleClick(news)">
+        <div v-for="(news, index) in hotNews" :key="news.id" class="hot-item" @click="handleClick(news)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="rank" :class="getRankClass(index)">
             {{ index + 1 }}
           </div>

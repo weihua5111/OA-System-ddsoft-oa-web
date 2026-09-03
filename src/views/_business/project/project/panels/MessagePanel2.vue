@@ -417,7 +417,7 @@ onMounted(() => {
               :class="{ unread: item.readFlag === '0' }"
             >
               <!-- 复选框 -->
-              <div class="message-checkbox" @click.stop="handleCheck(item)">
+              <div class="message-checkbox" @click.stop="handleCheck(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <NCheckbox :checked="isChecked(item)" />
               </div>
 
@@ -437,7 +437,7 @@ onMounted(() => {
               </div>
 
               <!-- 消息内容 -->
-              <div class="message-info" @click="handleViewDetails(item)">
+              <div class="message-info" @click="handleViewDetails(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="message-top">
                   <div class="top-left">
                     <span class="username">{{ item.userName }}</span>

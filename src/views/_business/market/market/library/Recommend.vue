@@ -42,15 +42,15 @@
 
       <!-- 操作图标行 -->
       <div class="action-icons" v-if="showActions">
-        <div class="icon-btn" @click="handleAction('favorite')">
+        <div class="icon-btn" @click="handleAction('favorite')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <span :class="['action-icon', favoriteActive ? 'active' : '']">⭐</span>
           <span class="icon-badge" v-if="favoriteBadge">{{ favoriteBadge }}</span>
         </div>
-        <div class="icon-btn" @click="handleAction('follow')">
+        <div class="icon-btn" @click="handleAction('follow')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <span :class="['action-icon', followActive ? 'active' : '']">👤</span>
           <span class="icon-badge" v-if="followBadge">{{ followBadge }}</span>
         </div>
-        <div class="icon-btn" @click="handleAction('browse')">
+        <div class="icon-btn" @click="handleAction('browse')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <span class="action-icon">🏠</span>
         </div>
       </div>
@@ -62,7 +62,7 @@
           v-for="doc in authorDocs"
           :key="doc.id"
           @click="goToDetail(doc.id)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="doc-left">
             <div class="doc-title">{{ doc.title || doc.fileName }}</div>
             <div class="doc-meta">

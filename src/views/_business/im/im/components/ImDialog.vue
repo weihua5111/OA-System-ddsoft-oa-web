@@ -514,7 +514,7 @@ onUnmounted(() => {
     <div class="im-dialog-root">
       <!-- 内容区：使用 div 布局（避免 NLayoutSider 必须嵌套在 NLayout 的问题） -->
       <div class="im-dialog-body">
-        <div class="im-dialog-close" @click="handleClose">
+        <div class="im-dialog-close" @click="handleClose" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <i class="i-carbon-close cursor-pointer text-base" />
         </div>
         <!-- 左侧会话列表 290px -->

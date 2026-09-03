@@ -169,7 +169,7 @@ watch(audioSrc, () => {
     :class="{ 'is-mine': isMine }"
     :style="{ maxWidth: `${maxWidth}px` }"
     @click="togglePlay"
-  >
+   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
     <!-- 隐藏的音频元素 -->
     <audio
       ref="audioRef"

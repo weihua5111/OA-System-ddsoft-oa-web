@@ -333,7 +333,7 @@ onMounted(async () => {
             class="outline-item"
             :class="`outline-l${item.level}`"
             @click="scrollToOutline(item)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             {{ item.text }}
           </div>
         </div>
@@ -375,7 +375,7 @@ onMounted(async () => {
               :key="i"
               class="attach-item"
               @click="openAttach(item)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <NIcon class="attach-icon"><i class="i-ant-design-paper-clip-outlined" /></NIcon>
               <span class="attach-name">{{ item.name || item.fileName || '未命名文件' }}</span>
             </div>
@@ -450,14 +450,14 @@ onMounted(async () => {
                         class="reply-action"
                         :class="{ 'reply-action-liked': item.isZan === '1' }"
                         @click="handleReplyLike(item)"
-                      >
+                       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                         <NIcon><i :class="item.isZan === '1' ? 'i-ant-design-like-filled' : 'i-ant-design-like-outlined'" /></NIcon>
                         {{ item.likeNum ?? 0 }}
                       </span>
                       <!-- 回复 -->
-                      <span class="reply-action" @click="startReply(item)">回复</span>
+                      <span class="reply-action" @click="startReply(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">回复</span>
                       <!-- 删除（本人或管理员） -->
-                      <span class="reply-action reply-action-danger" @click="handleDeleteReply(item.id)">删除</span>
+                      <span class="reply-action reply-action-danger" @click="handleDeleteReply(item.id)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">删除</span>
 
                       <!-- 管理操作（仅管理员可见） -->
                       <n-popover v-if="canManage" trigger="click" placement="bottom-end">
@@ -489,7 +489,7 @@ onMounted(async () => {
                         class="sub-reply-action"
                         :class="{ 'reply-action-liked': sub.isZan === '1' }"
                         @click="handleReplyLike(sub)"
-                      >
+                       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                         <NIcon><i :class="sub.isZan === '1' ? 'i-ant-design-like-filled' : 'i-ant-design-like-outlined'" /></NIcon>
                         {{ sub.likeNum ?? 0 }}
                       </span>

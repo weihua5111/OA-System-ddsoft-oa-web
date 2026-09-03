@@ -125,7 +125,7 @@ onMounted(() => {
           :key="item.id"
           class="carousel-item"
           @click="goToDetail(item)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <img
             :src="item.url"
             :alt="item.title"

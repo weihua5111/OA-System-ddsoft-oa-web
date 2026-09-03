@@ -440,7 +440,7 @@ onMounted(() => {
                 'bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700': selectedCate !== cate.id
               }"
               @click="selectCategory(cate)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div
                 class="step-number w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0"
                 :class="selectedCate === cate.id ? 'bg-white text-primary' : 'bg-primary/10 text-primary'"

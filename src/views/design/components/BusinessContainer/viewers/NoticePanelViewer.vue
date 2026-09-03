@@ -13,7 +13,7 @@
     </div>
     <div class="panel-content">
       <div class="notice-list">
-        <div v-for="notice in noticeList" :key="notice.id" class="notice-item" @click="handleClick(notice)">
+        <div v-for="notice in noticeList" :key="notice.id" class="notice-item" @click="handleClick(notice)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="notice-icon" :style="{ background: notice.bgColor }">
             <el-icon :size="18"><component :is="notice.icon" /></el-icon>
           </div>

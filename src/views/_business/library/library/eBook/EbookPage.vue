@@ -16,7 +16,7 @@
               :key="column.id"
               :class="['menu-item', { active: currentColumn === column.name }]"
               @click="handleColumnChange(column)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <span class="menu-icon">{{ getColumnIcon(column.name) }}</span>
               <span class="menu-text">{{ column.name }}</span>
             </div>

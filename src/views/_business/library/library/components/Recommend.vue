@@ -12,7 +12,7 @@
             :key="i"
             class="recommend-item"
             @click="goDetail(item.id)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="item-img">
               <img :src="getImageUrl(item.cover || item.thumbnailPath)" :alt="item.title" />
             </div>

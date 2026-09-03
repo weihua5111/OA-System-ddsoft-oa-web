@@ -42,7 +42,7 @@
             :key="index"
             :class="['category-tab', { active: activeCategory === cat.value }]"
             @click="handleCategoryChange(cat.value)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <n-icon size="24" :color="activeCategory === cat.value ? '#667eea' : '#666'">
               <component :is="cat.icon" />
             </n-icon>
@@ -107,7 +107,7 @@
                     :key="sort.value"
                     :class="['sort-tab', { active: sortBy === sort.value }]"
                     @click="handleSortChange(sort.value)"
-                  >
+                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     {{ sort.label }}
                   </span>
                 </div>

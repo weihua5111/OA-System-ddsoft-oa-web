@@ -9,7 +9,7 @@
           :class="{ 'widget-form-table__item': true, active: selectWidget.prop == item.prop, required: item.required }"
           :style="{ minWidth: item.width ? `${item.width}px` : '33.3%', width: item.width ? `${item.width}px` : '33.3%' }"
           @click.stop="handleWidgetTableSelect(item)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <el-table :data="[item]" border>
             <el-table-column :prop="item.prop" :label="item.label" :align="column.children.align" :header-align="column.children.headerAlign">
               <widget-form-item :item="item" :form="form"></widget-form-item>

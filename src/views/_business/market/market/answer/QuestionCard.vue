@@ -1,5 +1,5 @@
 <template>
-  <div class="question-card" @click="$emit('click')">
+  <div class="question-card" @click="$emit('click')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
     <!-- 卡片头部 -->
     <div class="card-header">
       <div class="category-badge" v-if="question.categoryName">

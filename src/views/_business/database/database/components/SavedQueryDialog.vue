@@ -128,7 +128,7 @@ onMounted(() => {
           class="folder-item"
           :class="{ active: !selectedFolder }"
           @click="selectedFolder = null"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <n-icon><i class="i-material-symbols-list" /></n-icon>
           <span>全部</span>
           <NTag :bordered="false" size="small">{{ queryList.length }}</NTag>
@@ -139,7 +139,7 @@ onMounted(() => {
           class="folder-item"
           :class="{ active: selectedFolder === f }"
           @click="selectedFolder = f"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <n-icon><i class="i-material-symbols-folder" /></n-icon>
           <span>{{ f }}</span>
         </div>

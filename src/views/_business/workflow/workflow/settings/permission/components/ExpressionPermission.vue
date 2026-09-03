@@ -135,7 +135,7 @@ async function copyExpression() {
                 :delay="300"
               >
                 <template #trigger>
-                  <div class="template-item" @click="insertTemplate(template)">
+                  <div class="template-item" @click="insertTemplate(template)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     <NTag size="small" type="info">{{ template.label }}</NTag>
                     <span class="template-value">{{ template.value }}</span>
                   </div>

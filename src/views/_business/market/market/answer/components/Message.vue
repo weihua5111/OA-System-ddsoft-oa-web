@@ -2,9 +2,9 @@
   <div class="message">
     <div class="message-left">
       <div class="tab">
-        <span @click="clickActive(1)" :class="{ 'tab-active': active === 1 }">最新</span>
-        <span @click="clickActive(2)" :class="{ 'tab-active': active === 2 }">最热</span>
-        <span @click="clickActive(3)" :class="{ 'tab-active': active === 3 }">精彩问答</span>
+        <span @click="clickActive(1)" :class="{ 'tab-active': active === 1 }" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">最新</span>
+        <span @click="clickActive(2)" :class="{ 'tab-active': active === 2 }" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">最热</span>
+        <span @click="clickActive(3)" :class="{ 'tab-active': active === 3 }" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">精彩问答</span>
       </div>
       <div class="mag" v-for="(item, is) in messageList" :key="is">
         <div class="mag-box">
@@ -13,15 +13,15 @@
             <span class="name">{{ item.sendUserName }}</span>
             <span class="time">{{ item.nameTime }} {{ item.data }}</span>
           </div>
-          <div class="title" @click="goDetail(item.id)">{{ item.articleTitle }}</div>
+          <div class="title" @click="goDetail(item.id)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ item.articleTitle }}</div>
           <div style="padding-right: 20px">
             <div class="mag-imgs" v-show="item.showComments == 1">
-              <div class="mag-img" @click="goDetail(item.id)">
+              <div class="mag-img" @click="goDetail(item.id)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <img :src="'/api' + item.homePageImag" alt="" />
               </div>
               <div class="mag-text">
                 <span>{{ item.childTitle }}</span>
-                <span class="all" @click.stop="clickShowContent(item.contentId, item.showComments)">阅读全文</span>
+                <span class="all" @click.stop="clickShowContent(item.contentId, item.showComments)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">阅读全文</span>
               </div>
             </div>
             <div v-show="item.showComments == 2" v-html="item.articleContent" style="overflow: hidden;"></div>
@@ -33,7 +33,7 @@
               <span class="zan-icon">▲</span>
               <span class="zan" style="color: #1684fc">赞同 {{ item.likeNum }}</span>
             </div>
-            <div class="order-pl" :class="{ 'active-pl': item.show == 2 }" @click.stop="clickShow(item.contentId, item.show)">
+            <div class="order-pl" :class="{ 'active-pl': item.show == 2 }" @click.stop="clickShow(item.contentId, item.show)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <span class="pl-icon">💬</span>
               <span style="margin-left: 11px">{{ item.commentCount || 360 }}条评论</span>
             </div>
@@ -41,7 +41,7 @@
               <span class="reply-icon">↩</span>
               <span style="margin-left: 11px">{{ item.replyCount || 1235 }}回复次数</span>
             </div>
-            <div class="order-pl" @click.stop="clickAdopt(item.contentId)">
+            <div class="order-pl" @click.stop="clickAdopt(item.contentId)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <span class="adopt-icon">✓</span>
               <span style="margin-left: 11px">是否采纳</span>
             </div>
@@ -50,13 +50,13 @@
               <span style="margin-left: 11px">{{ item.readCount || 123541 }}已阅读</span>
             </div>
           </div>
-          <div class="show" @click="clickShowContent(item.contentId, item.showComments)" v-if="item.showComments == 2">收起</div>
+          <div class="show" @click="clickShowContent(item.contentId, item.showComments)" v-if="item.showComments == 2" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">收起</div>
         </div>
         <!-- 评论区域 -->
         <div class="comments" v-if="item.show == 2">
           <div class="comments-title">
             <span>{{ item.commentCount || 2565 }} 条评论</span>
-            <span class="comments-time" :class="{ 'time-color': timeColor }" @click="clickTime">切换为时间排序</span>
+            <span class="comments-time" :class="{ 'time-color': timeColor }" @click="clickTime" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">切换为时间排序</span>
           </div>
           <div class="comments-mone-box">
             <!-- 用户主评论 -->

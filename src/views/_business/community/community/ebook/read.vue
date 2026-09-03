@@ -170,7 +170,7 @@ onMounted(async () => {
             class="chapter-item"
             :class="{ active: currentChapter?.id === chapter.id }"
             @click="goToChapter(chapter)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <span class="chapter-no">第{{ chapter.chapterNo }}章</span>
             <span class="chapter-name">{{ chapter.chapterTitle }}</span>
           </div>

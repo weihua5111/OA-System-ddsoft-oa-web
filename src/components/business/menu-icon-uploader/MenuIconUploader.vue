@@ -327,7 +327,7 @@ watch(
         class="source-tab"
         :class="{ active: activeType === 'upload' }"
         @click="switchType('upload')"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <NIcon size="14"><ImageOutline /></NIcon>
         <span>本地上传</span>
       </div>
@@ -335,7 +335,7 @@ watch(
         class="source-tab"
         :class="{ active: activeType === 'library' }"
         @click="switchType('library')"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <NIcon size="14"><LibraryOutline /></NIcon>
         <span>图标库</span>
       </div>
@@ -343,7 +343,7 @@ watch(
         class="source-tab"
         :class="{ active: activeType === 'iconify' }"
         @click="switchType('iconify')"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <NIcon size="14"><GlobeOutline /></NIcon>
         <span>在线图标</span>
       </div>
@@ -376,7 +376,7 @@ watch(
             </NButton>
           </div>
         </div>
-        <div v-else class="empty-library" @click="libraryVisible = true">
+        <div v-else class="empty-library" @click="libraryVisible = true" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <NIcon size="32" :depth="3"><LibraryOutline /></NIcon>
           <span class="empty-text">点击从图标库选择</span>
         </div>
@@ -482,7 +482,7 @@ watch(
             class="iconify-picker-item"
             :class="{ active: validIconifyName === name }"
             @click="selectIconifyIcon(name)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <Icon :icon="name" width="28" height="28" />
             <span class="iconify-picker-label">{{ name.split(':')[1] || name }}</span>
           </div>

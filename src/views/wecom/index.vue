@@ -138,7 +138,7 @@ onUnmounted(() => {
               class="chat-sub-tab"
               :class="{ active: chatSubTab === 'chat' }"
               @click="chatSubTab = 'chat'"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <WecomIcon name="message" :size="15" />
               消息
               <span
@@ -151,7 +151,7 @@ onUnmounted(() => {
               class="chat-sub-tab"
               :class="{ active: chatSubTab === 'todo' }"
               @click="chatSubTab = 'todo'"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <WecomIcon name="list-checks" :size="15" />
               待办
               <span
@@ -164,7 +164,7 @@ onUnmounted(() => {
               class="chat-sub-tab"
               :class="{ active: chatSubTab === 'workbench' }"
               @click="chatSubTab = 'workbench'"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <WecomIcon name="grid" :size="15" />
               工作台
               <span
@@ -200,7 +200,7 @@ onUnmounted(() => {
               class="sub-list-item"
               :class="{ done: item._done }"
               @click="toggleTodoDone(item.id)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="sub-item-check" :class="{ checked: item._done }">
                 <span v-if="item._done">✓</span>
               </div>

@@ -239,7 +239,7 @@ onBeforeUnmount(() => {
           :key="item.id" 
           class="menu-card"
           @click="handleClick(item)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="menu-card-img">
             <SmartIcon
               :icon="item.structureValue"

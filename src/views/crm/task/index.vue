@@ -562,7 +562,7 @@ onMounted(() => {
 
       <!-- 统计卡片 -->
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
-        <div class="bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition cursor-pointer" @click="filterStatus = null; handleSearch()">
+        <div class="bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition cursor-pointer" @click="filterStatus = null; handleSearch()" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="flex items-center justify-between">
             <div>
               <p class="text-xs text-gray-500 font-medium">任务总数</p>
@@ -573,7 +573,7 @@ onMounted(() => {
             </div>
           </div>
         </div>
-        <div class="bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition cursor-pointer" @click="filterStatus = 'todo'; handleSearch()">
+        <div class="bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition cursor-pointer" @click="filterStatus = 'todo'; handleSearch()" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="flex items-center justify-between">
             <div>
               <p class="text-xs text-gray-500 font-medium">待处理</p>
@@ -584,7 +584,7 @@ onMounted(() => {
             </div>
           </div>
         </div>
-        <div class="bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition cursor-pointer" @click="filterStatus = 'in_progress'; handleSearch()">
+        <div class="bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition cursor-pointer" @click="filterStatus = 'in_progress'; handleSearch()" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="flex items-center justify-between">
             <div>
               <p class="text-xs text-gray-500 font-medium">进行中</p>
@@ -595,7 +595,7 @@ onMounted(() => {
             </div>
           </div>
         </div>
-        <div class="bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition cursor-pointer" @click="filterStatus = 'completed'; handleSearch()">
+        <div class="bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition cursor-pointer" @click="filterStatus = 'completed'; handleSearch()" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="flex items-center justify-between">
             <div>
               <p class="text-xs text-gray-500 font-medium">已完成</p>

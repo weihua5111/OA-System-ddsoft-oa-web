@@ -1828,7 +1828,7 @@ onMounted(() => {
                     :key="record.id"
                     class="bg-white rounded-lg p-3 hover:shadow-sm transition-shadow cursor-pointer"
                     @click="handleViewFollowupDetail(record)"
-                  >
+                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     <!-- 顶部：跟进方式图标 + 主题 + 操作 -->
                     <div class="flex items-center gap-2 mb-2">
                       <!-- 跟进方式图标 -->

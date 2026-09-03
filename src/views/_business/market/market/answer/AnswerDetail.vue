@@ -164,7 +164,7 @@
               :key="item.id"
               class="related-item"
               @click="goToQuestion(item.id)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <span class="related-title">{{ item.title }}</span>
               <span class="related-meta">{{ item.answerCount }} 回答</span>
             </div>

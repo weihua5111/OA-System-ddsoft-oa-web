@@ -14,7 +14,7 @@
     <div class="panel-content">
       <el-empty v-if="recentApps.length === 0" description="暂无最近使用的应用" />
       <div v-else class="app-list">
-        <div v-for="app in recentApps" :key="app.id" class="app-item" @click="handleClick(app)">
+        <div v-for="app in recentApps" :key="app.id" class="app-item" @click="handleClick(app)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="app-icon" :style="{ background: app.bgColor }">
             <el-icon :size="20"><component :is="app.icon" /></el-icon>
           </div>

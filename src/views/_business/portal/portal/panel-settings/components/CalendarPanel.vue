@@ -147,7 +147,7 @@ onMounted(() => {
           class="preview-item"
           :class="{ active: formData.style === '1' }"
           @click="formData.style = '1'"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="preview-icon preview-horizontal">
             <div class="preview-calendar"></div>
             <div class="preview-list"></div>
@@ -158,7 +158,7 @@ onMounted(() => {
           class="preview-item"
           :class="{ active: formData.style === '2' }"
           @click="formData.style = '2'"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="preview-icon preview-vertical">
             <div class="preview-calendar"></div>
             <div class="preview-list"></div>

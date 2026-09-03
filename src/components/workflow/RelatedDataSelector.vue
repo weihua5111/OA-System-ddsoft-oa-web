@@ -308,7 +308,7 @@ defineExpose({
                 class="data-item"
                 :class="{ 'data-item--selected': selectedIds.includes(item.id) }"
                 @click="handleRadioSelect(item.id)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <NRadio :value="item.id" />
                 <div class="data-content">
                   <span class="data-title">{{ item.title }}</span>

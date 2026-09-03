@@ -7,7 +7,7 @@
         :key="tab.value"
         :class="['ranking-tab', { active: activeTab === tab.value }]"
         @click="handleTabChange(tab.value)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <n-icon size="16" v-if="tab.icon">
           <component :is="tab.icon" />
         </n-icon>
@@ -20,7 +20,7 @@
       <!-- 头部提示 -->
       <div class="ranking-header" v-if="showHeader">
         <span class="header-tip" v-if="headerTip">{{ headerTip }}</span>
-        <span class="header-action" v-if="showMore" @click="handleMore">
+        <span class="header-action" v-if="showMore" @click="handleMore" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           查看更多
           <n-icon size="14"><NIcon><ChevronForwardOutline /></NIcon></n-icon>
         </span>
@@ -35,7 +35,7 @@
           @click="handleItemClick(item)"
           @mouseenter="handleMouseEnter(index)"
           @mouseleave="handleMouseLeave"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <!-- 鼠标悬停展开视图 -->
           <div class="item-expanded" v-if="hoveredIndex === index && showExpanded">
             <div class="expanded-avatar">

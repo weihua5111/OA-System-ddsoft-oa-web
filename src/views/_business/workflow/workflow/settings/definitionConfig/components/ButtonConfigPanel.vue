@@ -809,7 +809,7 @@ initDefaultButtons();
                   @blur="commitEditLabel('sponsor', 'do', index)"
                   @keyup.enter="cancelEditLabel('sponsor', 'do', index)"
                 />
-                <span v-else @click="editButton('sponsor', 'do', index)" class="btn-label">{{ item.label }}</span>
+                <span v-else @click="editButton('sponsor', 'do', index)" class="btn-label" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ item.label }}</span>
                 <NCheckbox
                   :checked="item.foldFlag"
                   @update:checked="val => setFunConfig('sponsor', 'do', index, 'foldFlag', val)"
@@ -851,7 +851,7 @@ initDefaultButtons();
                   @blur="commitEditLabel('sponsor', 'done', index)"
                   @keyup.enter="cancelEditLabel('sponsor', 'done', index)"
                 />
-                <span v-else @click="editButton('sponsor', 'done', index)" class="btn-label">{{ item.label }}</span>
+                <span v-else @click="editButton('sponsor', 'done', index)" class="btn-label" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ item.label }}</span>
                 <NCheckbox
                   :checked="item.foldFlag"
                   @update:checked="val => setFunConfig('sponsor', 'done', index, 'foldFlag', val)"
@@ -982,7 +982,7 @@ initDefaultButtons();
               <div class="btn-item" v-for="(item, index) in getDoList('signUser')" :key="index + 'sudo'">
                 <NCheckbox :checked="item.value" @update:checked="val => setFunConfig('signUser', 'do', index, 'value', val)" />
                 <NInput v-if="item.editable" :value="getEditingValue('signUser', 'do', index, item.label)" style="width: 80px" @update:value="val => onEditInput('signUser', 'do', index, val)" @blur="commitEditLabel('signUser', 'do', index)" @keyup.enter="cancelEditLabel('signUser', 'do', index)" />
-                <span v-else @click="editButton('signUser', 'do', index)" class="btn-label">{{ item.label }}</span>
+                <span v-else @click="editButton('signUser', 'do', index)" class="btn-label" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ item.label }}</span>
                 <NCheckbox :checked="item.foldFlag" @update:checked="val => setFunConfig('signUser', 'do', index, 'foldFlag', val)">折叠</NCheckbox>
                 <NRadioGroup
                   :value="item.position"
@@ -1005,7 +1005,7 @@ initDefaultButtons();
               <div class="btn-item" v-for="(item, index) in getDoneList('signUser')" :key="index + 'sudone'">
                 <NCheckbox :checked="item.value" @update:checked="val => setFunConfig('signUser', 'done', index, 'value', val)" />
                 <NInput v-if="item.editable" :value="getEditingValue('signUser', 'done', index, item.label)" style="width: 80px" @update:value="val => onEditInput('signUser', 'done', index, val)" @blur="commitEditLabel('signUser', 'done', index)" @keyup.enter="cancelEditLabel('signUser', 'done', index)" />
-                <span v-else @click="editButton('signUser', 'done', index)" class="btn-label">{{ item.label }}</span>
+                <span v-else @click="editButton('signUser', 'done', index)" class="btn-label" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ item.label }}</span>
                 <NCheckbox :checked="item.foldFlag" @update:checked="val => setFunConfig('signUser', 'done', index, 'foldFlag', val)">折叠</NCheckbox>
                 <NRadioGroup
                   :value="item.position"
@@ -1077,7 +1077,7 @@ initDefaultButtons();
               <div class="btn-item" v-for="(item, index) in getDoList('tempSignUser')" :key="index + 'tpdo'">
                 <NCheckbox :checked="item.value" @update:checked="val => setFunConfig('tempSignUser', 'do', index, 'value', val)" />
                 <NInput v-if="item.editable" :value="getEditingValue('tempSignUser', 'do', index, item.label)" style="width: 80px" @update:value="val => onEditInput('tempSignUser', 'do', index, val)" @blur="commitEditLabel('tempSignUser', 'do', index)" @keyup.enter="cancelEditLabel('tempSignUser', 'do', index)" />
-                <span v-else @click="editButton('tempSignUser', 'do', index)" class="btn-label">{{ item.label }}</span>
+                <span v-else @click="editButton('tempSignUser', 'do', index)" class="btn-label" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ item.label }}</span>
                 <NCheckbox :checked="item.foldFlag" @update:checked="val => setFunConfig('tempSignUser', 'do', index, 'foldFlag', val)">折叠</NCheckbox>
                 <NRadioGroup
                   :value="item.position"
@@ -1100,7 +1100,7 @@ initDefaultButtons();
               <div class="btn-item" v-for="(item, index) in getDoneList('tempSignUser')" :key="index + 'tpdone'">
                 <NCheckbox :checked="item.value" @update:checked="val => setFunConfig('tempSignUser', 'done', index, 'value', val)" />
                 <NInput v-if="item.editable" :value="getEditingValue('tempSignUser', 'done', index, item.label)" style="width: 80px" @update:value="val => onEditInput('tempSignUser', 'done', index, val)" @blur="commitEditLabel('tempSignUser', 'done', index)" @keyup.enter="cancelEditLabel('tempSignUser', 'done', index)" />
-                <span v-else @click="editButton('tempSignUser', 'done', index)" class="btn-label">{{ item.label }}</span>
+                <span v-else @click="editButton('tempSignUser', 'done', index)" class="btn-label" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ item.label }}</span>
                 <NCheckbox :checked="item.foldFlag" @update:checked="val => setFunConfig('tempSignUser', 'done', index, 'foldFlag', val)">折叠</NCheckbox>
                 <NRadioGroup
                   :value="item.position"
@@ -1172,7 +1172,7 @@ initDefaultButtons();
               <div class="btn-item" v-for="(item, index) in getDoList('ccSignUser')" :key="index + 'ccdo'">
                 <NCheckbox :checked="item.value" @update:checked="val => setFunConfig('ccSignUser', 'do', index, 'value', val)" />
                 <NInput v-if="item.editable" :value="getEditingValue('ccSignUser', 'do', index, item.label)" style="width: 80px" @update:value="val => onEditInput('ccSignUser', 'do', index, val)" @blur="commitEditLabel('ccSignUser', 'do', index)" @keyup.enter="cancelEditLabel('ccSignUser', 'do', index)" />
-                <span v-else @click="editButton('ccSignUser', 'do', index)" class="btn-label">{{ item.label }}</span>
+                <span v-else @click="editButton('ccSignUser', 'do', index)" class="btn-label" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ item.label }}</span>
                 <NCheckbox :checked="item.foldFlag" @update:checked="val => setFunConfig('ccSignUser', 'do', index, 'foldFlag', val)">折叠</NCheckbox>
                 <NRadioGroup
                   :value="item.position"
@@ -1195,7 +1195,7 @@ initDefaultButtons();
               <div class="btn-item" v-for="(item, index) in getDoneList('ccSignUser')" :key="index + 'ccdone'">
                 <NCheckbox :checked="item.value" @update:checked="val => setFunConfig('ccSignUser', 'done', index, 'value', val)" />
                 <NInput v-if="item.editable" :value="getEditingValue('ccSignUser', 'done', index, item.label)" style="width: 80px" @update:value="val => onEditInput('ccSignUser', 'done', index, val)" @blur="commitEditLabel('ccSignUser', 'done', index)" @keyup.enter="cancelEditLabel('ccSignUser', 'done', index)" />
-                <span v-else @click="editButton('ccSignUser', 'done', index)" class="btn-label">{{ item.label }}</span>
+                <span v-else @click="editButton('ccSignUser', 'done', index)" class="btn-label" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ item.label }}</span>
                 <NCheckbox :checked="item.foldFlag" @update:checked="val => setFunConfig('ccSignUser', 'done', index, 'foldFlag', val)">折叠</NCheckbox>
                 <NRadioGroup
                   :value="item.position"
@@ -1267,7 +1267,7 @@ initDefaultButtons();
               <div class="btn-item" v-for="(item, index) in getDoList('assignUser')" :key="index + 'asdo'">
                 <NCheckbox :checked="item.value" @update:checked="val => setFunConfig('assignUser', 'do', index, 'value', val)" />
                 <NInput v-if="item.editable" :value="getEditingValue('assignUser', 'do', index, item.label)" style="width: 80px" @update:value="val => onEditInput('assignUser', 'do', index, val)" @blur="commitEditLabel('assignUser', 'do', index)" @keyup.enter="cancelEditLabel('assignUser', 'do', index)" />
-                <span v-else @click="editButton('assignUser', 'do', index)" class="btn-label">{{ item.label }}</span>
+                <span v-else @click="editButton('assignUser', 'do', index)" class="btn-label" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ item.label }}</span>
                 <NCheckbox :checked="item.foldFlag" @update:checked="val => setFunConfig('assignUser', 'do', index, 'foldFlag', val)">折叠</NCheckbox>
                 <NRadioGroup
                   :value="item.position"
@@ -1290,7 +1290,7 @@ initDefaultButtons();
               <div class="btn-item" v-for="(item, index) in getDoneList('assignUser')" :key="index + 'asdone'">
                 <NCheckbox :checked="item.value" @update:checked="val => setFunConfig('assignUser', 'done', index, 'value', val)" />
                 <NInput v-if="item.editable" :value="getEditingValue('assignUser', 'done', index, item.label)" style="width: 80px" @update:value="val => onEditInput('assignUser', 'done', index, val)" @blur="commitEditLabel('assignUser', 'done', index)" @keyup.enter="cancelEditLabel('assignUser', 'done', index)" />
-                <span v-else @click="editButton('assignUser', 'done', index)" class="btn-label">{{ item.label }}</span>
+                <span v-else @click="editButton('assignUser', 'done', index)" class="btn-label" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ item.label }}</span>
                 <NCheckbox :checked="item.foldFlag" @update:checked="val => setFunConfig('assignUser', 'done', index, 'foldFlag', val)">折叠</NCheckbox>
                 <NRadioGroup
                   :value="item.position"

@@ -96,7 +96,7 @@ async function handleSave() {
         class="template-card"
         :class="{ active: selectedTemplate === tpl.id }"
         @click="handleSelect(tpl.id)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <!-- 选中角标 -->
         <div v-if="selectedTemplate === tpl.id" class="selected-badge">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">

@@ -351,7 +351,7 @@ onMounted(() => {
             :key="post.id"
             class="recruit-list-item flex items-center p-4 border-b border-gray-100 cursor-pointer hover:bg-gray-50 transition-colors"
             @click="handleViewDetail(post)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <!-- 岗位名称 -->
             <div class="flex-1 min-w-0">
               <div class="flex items-center gap-3 mb-2">

@@ -146,7 +146,7 @@ watch(
       @change="handleFileChange"
     />
 
-    <div v-if="!hasImage" class="upload-trigger" @click="handleClick">
+    <div v-if="!hasImage" class="upload-trigger" @click="handleClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
       <div v-if="loading" class="loading-state">
         <NProgress type="circle" :percentage="uploadProgress" :status="uploadProgress === 100 ? 'success' : 'default'" />
       </div>

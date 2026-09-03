@@ -301,7 +301,7 @@ watch(
           'is-disabled': isDisabled(user),
         }"
         @click="toggleMember(user)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <NImage
           :src="getAvatarUrl(user)"
           width="28"
@@ -335,7 +335,7 @@ watch(
               'is-disabled': isDisabled(user),
             }"
             @click="toggleMember(user)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <NImage
               :src="getAvatarUrl(user)"
               width="28"
@@ -363,7 +363,7 @@ watch(
               'is-disabled': isDisabled(user),
             }"
             @click="toggleMember(user)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <NImage
               :src="getAvatarUrl(user)"
               width="28"
@@ -390,7 +390,7 @@ watch(
               'is-disabled': isDisabled(user),
             }"
             @click="toggleMember(user)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <NImage
               :src="getAvatarUrl(user)"
               width="28"

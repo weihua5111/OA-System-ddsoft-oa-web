@@ -96,17 +96,17 @@
             class="more-button-overlay"
             :style="container.moreButtonStyle"
             @click.stop="handleMoreClick(container)"
-          ></div>
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"></div>
         </div>
         </div>
       </div>
     </div>
     
     <!-- 弹窗显示 -->
-    <div v-if="modalVisible" class="modal-overlay" @click="closeModal">
+    <div v-if="modalVisible" class="modal-overlay" @click="closeModal" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
       <div class="modal-content" :style="modalStyle" @click.stop>
         <div class="modal-header">
-          <span class="modal-close" @click="closeModal">关</span>
+          <span class="modal-close" @click="closeModal" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">关</span>
         </div>
         <iframe :src="modalUrl" class="modal-iframe"></iframe>
       </div>

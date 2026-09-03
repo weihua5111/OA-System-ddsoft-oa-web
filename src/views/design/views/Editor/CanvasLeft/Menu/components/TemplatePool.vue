@@ -21,7 +21,7 @@
             :key="item.id" 
             class="template-card"
             @click="handleUseUserTemplate(item)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="card-preview">
               <img v-if="item.preview" :src="item.preview" alt="" />
               <div v-else class="preview-placeholder">
@@ -46,7 +46,7 @@
             :key="item.id" 
             class="template-card"
             @click="handleUseUserTemplate(item)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="card-preview">
               <img v-if="item.preview" :src="item.preview" alt="" />
               <div v-else class="preview-placeholder">

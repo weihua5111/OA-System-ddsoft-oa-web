@@ -266,7 +266,7 @@ onBeforeUnmount(() => {
               src="@/assets/icons/location.svg"
               alt="定位"
             />
-            <span @click="openCityModal" class="city">{{ weatherData.city }}</span>
+            <span @click="openCityModal" class="city" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ weatherData.city }}</span>
           </div>
 
           <!-- 温度和天气文字 -->
@@ -293,7 +293,7 @@ onBeforeUnmount(() => {
       </div>
 
       <!-- 刷新按钮 -->
-      <div class="refresh-btn" @click="refreshWeather">
+      <div class="refresh-btn" @click="refreshWeather" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <NIcon :component="RefreshOutline" :size="14" />
       </div>
     </NCard>

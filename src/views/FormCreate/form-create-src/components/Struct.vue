@@ -1,7 +1,7 @@
 <template>
     <div class="_fd-struct">
         <el-badge type="warning" is-dot :hidden="!configured">
-            <div @click="visible=true">
+            <div @click="visible=true" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <slot>
                     <el-button class="_fd-plain-button" plain size="small">
                         {{ title || t('struct.title') }}

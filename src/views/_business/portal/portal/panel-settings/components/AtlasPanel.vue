@@ -104,7 +104,7 @@ onMounted(() => {
           class="preview-item"
           :class="{ active: formData.style === opt.value }"
           @click="formData.style = opt.value"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="preview-icon">
             <template v-if="opt.value === '1'">
               <svg width="40" height="24" viewBox="0 0 40 24">

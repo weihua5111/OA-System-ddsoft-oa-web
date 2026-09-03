@@ -690,7 +690,7 @@ function getGanttBarStyle(task: TaskItem) {
             :key="task.id"
             class="gantt-row"
           >
-            <div class="gantt-label" @click="openDetailDrawer(task)">
+            <div class="gantt-label" @click="openDetailDrawer(task)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <NTag :type="getStatusConfig(task.status).type" size="tiny" round>
                 {{ getStatusConfig(task.status).label }}
               </NTag>
@@ -702,7 +702,7 @@ function getGanttBarStyle(task: TaskItem) {
                 :style="getGanttBarStyle(task)"
                 :title="`${task.title} (${task.progress || 0}%)`"
                 @click="openDetailDrawer(task)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <span class="gantt-bar-text">{{ task.progress || 0 }}%</span>
               </div>
             </div>

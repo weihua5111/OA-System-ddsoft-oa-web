@@ -68,7 +68,7 @@
           :key="book.id"
           class="list-item"
           @click="goToDetail(book.id)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="item-cover">
             <img :src="book.coverImage || '/placeholder-book.png'" :alt="book.bookName" />
           </div>

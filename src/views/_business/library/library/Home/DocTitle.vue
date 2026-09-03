@@ -7,7 +7,7 @@
           :key="index"
           class="doc-content"
           @click="getList(item.columnId)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="doc" style="padding-left: 20px">
             <div class="doc-title-name">
               <span class="icon-wendang"></span>
@@ -19,7 +19,7 @@
                 :key="i"
                 class="doc-meg-span"
                 @click.stop="getListChild(child.id, item.columnId)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 {{ child.name }}
               </span>
               <span v-if="item.children.length > 6 && !item.expanded" class="doc-meg-span more" @click.stop="toggleExpand(index)">更多</span>

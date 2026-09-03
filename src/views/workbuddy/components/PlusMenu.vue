@@ -93,7 +93,7 @@ defineExpose({
       :key="item.key"
       class="plus-menu-popover__item"
       @click="handleMenuClick(item.key)"
-    >
+     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
       <div class="item-left">
         <span class="item-icon">
           <Icon :icon="item.icon" />
@@ -133,7 +133,7 @@ defineExpose({
         :key="expert.key"
         class="submenu-popover__item"
         @click="handleExpertClick(expert)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <div
           class="item-avatar"
           :style="{ background: expert.color || '#666' }"
@@ -147,7 +147,7 @@ defineExpose({
     </div>
 
     <div class="submenu-popover__footer">
-      <div class="footer-btn" @click="handleBack">
+      <div class="footer-btn" @click="handleBack" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <span class="footer-icon">
           <Icon icon="ion:add-outline" />
         </span>
@@ -175,7 +175,7 @@ defineExpose({
         :key="skill.key"
         class="submenu-popover__item"
         @click="handleSkillClick(skill)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <div
           class="item-color-dot"
           :style="{ background: skill.color || '#666' }"
@@ -228,7 +228,7 @@ defineExpose({
         <div class="item-content">
           <div class="item-name">{{ conn.name }}</div>
         </div>
-        <span class="item-action" @click.stop="handleConnectorConnect(conn)">
+        <span class="item-action" @click.stop="handleConnectorConnect(conn)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           {{ conn.connected ? '已连接' : '连接' }}
         </span>
       </div>
@@ -247,7 +247,7 @@ defineExpose({
   <!-- ========== 子菜单：模式（占位，与顶部 ModeTabs 对应） ========== -->
   <div v-else-if="activeSubmenu === 'mode'" class="submenu-popover">
     <div class="submenu-popover__list">
-      <div class="submenu-popover__item" @click="handleBack">
+      <div class="submenu-popover__item" @click="handleBack" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <span class="item-icon">
           <Icon icon="ion:briefcase-outline" />
         </span>
@@ -255,7 +255,7 @@ defineExpose({
           <div class="item-name">日常办公</div>
         </div>
       </div>
-      <div class="submenu-popover__item" @click="handleBack">
+      <div class="submenu-popover__item" @click="handleBack" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <span class="item-icon">
           <Icon icon="ion:code-slash-outline" />
         </span>
@@ -263,7 +263,7 @@ defineExpose({
           <div class="item-name">代码开发</div>
         </div>
       </div>
-      <div class="submenu-popover__item" @click="handleBack">
+      <div class="submenu-popover__item" @click="handleBack" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <span class="item-icon">
           <Icon icon="ion:color-palette-outline" />
         </span>

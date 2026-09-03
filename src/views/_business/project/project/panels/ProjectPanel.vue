@@ -548,7 +548,7 @@ onMounted(() => {
 
           <NGrid v-else :cols="4" :x-gap="16" :y-gap="16" class="project-grid">
             <NGi v-for="project in projects" :key="project.id">
-              <div class="project-card" @click="goToDetail(project)">
+              <div class="project-card" @click="goToDetail(project)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <!-- 项目封面 -->
                 <div class="card-cover">
                   <img

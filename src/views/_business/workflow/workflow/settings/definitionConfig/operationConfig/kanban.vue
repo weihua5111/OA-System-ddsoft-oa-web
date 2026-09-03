@@ -13,7 +13,7 @@
           <n-checkbox :checked="item.value" @update:checked="setFunConfig(index, 'tab')" :class="0 == index ? null : 'funConfigItem'" :disabled="index == 0">
           </n-checkbox>
           <template v-if="!item.editable && item.label">
-            <span @click="editButton(index, 'tab')" :key="index"> {{ item.label }}</span>
+            <span @click="editButton(index, 'tab')" :key="index" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"> {{ item.label }}</span>
           </template>
           <n-input
             v-else
@@ -37,7 +37,7 @@
           <n-checkbox :checked="item.value" @update:checked="setFunConfig(idx, 'list')" :class="0 == idx ? null : 'funConfigItem'" :disabled="idx == 0">
           </n-checkbox>
           <template v-if="!item.editable && item.label">
-            <span @click="editButton(idx, 'list')" :key="idx"> {{ item.label }}</span>
+            <span @click="editButton(idx, 'list')" :key="idx" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"> {{ item.label }}</span>
           </template>
           <n-input
             v-else

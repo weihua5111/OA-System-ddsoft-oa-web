@@ -11,7 +11,7 @@
             v-for="item in topBanners"
             :key="item.id"
             @click="goToDetail(item.id)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <img :src="buildImgUrl(item.cover)" :alt="item.title" />
           </div>
         </div>
@@ -23,7 +23,7 @@
             <span class="carousel-label">{{ carouselTitle || '品牌内容' }}</span>
           </div>
           <div class="carousel-wrapper">
-            <div class="carousel-nav left" @click="handlePrev">
+            <div class="carousel-nav left" @click="handlePrev" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <n-icon size="16"><ChevronBackIcon /></n-icon>
             </div>
             <div class="carousel-track">
@@ -39,7 +39,7 @@
                   :key="item.id"
                   :class="{ 'slide-item-small': ii === 2 }"
                   @click="goToDetail(item.id)"
-                >
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <div class="slide-img">
                     <img
                       v-if="item.cover || item.thumbnailPath"
@@ -54,7 +54,7 @@
                 </div>
               </div>
             </div>
-            <div class="carousel-nav right" @click="handleNext">
+            <div class="carousel-nav right" @click="handleNext" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <n-icon size="16"><ChevronForwardIcon /></n-icon>
             </div>
           </div>
@@ -65,7 +65,7 @@
               :key="i"
               :class="['dot', { active: activeSlide === i }]"
               @click="activeSlide = i"
-            ></span>
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"></span>
           </div>
         </div>
       </div>
@@ -111,7 +111,7 @@
 
         <!-- 操作按钮 -->
         <div class="user-actions">
-          <div class="action-btn" @click="$emit('upload')">
+          <div class="action-btn" @click="$emit('upload')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <span class="action-icon">⬆</span>
             <span>我上传</span>
           </div>

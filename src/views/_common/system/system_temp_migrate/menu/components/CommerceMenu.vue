@@ -141,7 +141,7 @@ onMounted(() => {
             :key="item.id"
             :class="['menu-item', { activeMenu: menuKey === item.id }]"
             @click="handleClick(item)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <img
               v-if="item.structureValue"
               :src="getIconUrl(item.structureValue)"
@@ -160,7 +160,7 @@ onMounted(() => {
         <template v-if="childrenData.length > 0">
           <div class="children-grid">
             <div v-for="item in childrenData" :key="item.id" class="child-item">
-              <div class="child-header" @click="handleMenu(item)">
+              <div class="child-header" @click="handleMenu(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <img
                   v-if="item.structureValue"
                   :src="getIconUrl(item.structureValue)"
@@ -176,7 +176,7 @@ onMounted(() => {
                   :key="child.id"
                   class="child-link"
                   @click="handleMenu(child)"
-                >
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <img
                     v-if="child.structureValue"
                     :src="getIconUrl(child.structureValue)"

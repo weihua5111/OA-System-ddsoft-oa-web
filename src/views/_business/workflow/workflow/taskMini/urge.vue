@@ -120,7 +120,7 @@ function handleCancel() {
             :key="user.id"
             class="user-item"
             @click="toggleCheck(index)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="checkbox-wrapper">
               <NCheckbox
                 :checked="user.check"

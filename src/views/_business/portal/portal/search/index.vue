@@ -311,7 +311,7 @@ function handleFavoritesSelect(key: number) {
     <!-- 主搜索区域 -->
     <div class="main-search">
       <div class="search-box">
-        <div class="search-type-select" @click="showTypeDropdown = !showTypeDropdown">
+        <div class="search-type-select" @click="showTypeDropdown = !showTypeDropdown" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <span class="type-label">{{ typeOptions.find(t => t.value === searchType)?.label || '全部' }}</span>
           <svg class="type-arrow" :class="{ 'arrow-open': showTypeDropdown }" width="12" height="12" viewBox="0 0 24 24" fill="none">
             <path d="M6 9L12 15L18 9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -324,7 +324,7 @@ function handleFavoritesSelect(key: number) {
             class="type-option"
             :class="{ active: searchType === option.value }"
             @click.stop="selectType(option.value)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             {{ option.label }}
           </div>
         </div>
@@ -382,7 +382,7 @@ function handleFavoritesSelect(key: number) {
               :key="item.procId"
               class="result-item"
               @click="handleAddFavorite(item.procName)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="result-item-content">
                 <div class="result-item-title">{{ item.procName }}</div>
                 <div class="result-item-desc">{{ item.procCategory }} · {{ item.status }}</div>
@@ -409,7 +409,7 @@ function handleFavoritesSelect(key: number) {
               :key="item.id"
               class="result-item"
               @click="handleAddFavorite(item.title)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="result-item-content">
                 <div class="result-item-title">{{ item.title }}</div>
                 <div class="result-item-desc">{{ item.content?.substring(0, 80) }}</div>
@@ -435,7 +435,7 @@ function handleFavoritesSelect(key: number) {
               :key="item.id"
               class="result-item"
               @click="handleAddFavorite(item.title)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="result-item-content">
                 <div class="result-item-title">{{ item.title }}</div>
                 <div class="result-item-desc">{{ item.taskNo }} · {{ item.status }} · {{ item.creator }}</div>
@@ -461,7 +461,7 @@ function handleFavoritesSelect(key: number) {
               :key="item.id"
               class="result-item"
               @click="handleAddFavorite(item.meetingTitle)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="result-item-content">
                 <div class="result-item-title">{{ item.meetingTitle }}</div>
                 <div class="result-item-desc">{{ item.meetingType }} · {{ item.hostName }} · {{ item.startTime }}</div>
@@ -488,7 +488,7 @@ function handleFavoritesSelect(key: number) {
               :key="item.id"
               class="result-item"
               @click="handleAddFavorite(item.projectName)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="result-item-content">
                 <div class="result-item-title">{{ item.projectName }}</div>
                 <div class="result-item-desc">{{ item.projectNo }} · {{ item.status }} · 进度 {{ item.progress }}%</div>
@@ -515,7 +515,7 @@ function handleFavoritesSelect(key: number) {
               :key="item.id"
               class="result-item"
               @click="handleAddFavorite(item.fileName)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="result-item-content">
                 <div class="result-item-title">{{ item.fileName }}</div>
                 <div class="result-item-desc">{{ item.fileSuffix }} · {{ item.createBy }} · {{ item.createTime }}</div>
@@ -542,7 +542,7 @@ function handleFavoritesSelect(key: number) {
               :key="item.userId"
               class="result-item"
               @click="handleAddFavorite(item.nickName)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="result-item-content">
                 <div class="result-item-title">{{ item.nickName }} ({{ item.userName }})</div>
                 <div class="result-item-desc">{{ item.email }} · {{ item.phonenumber }}</div>
@@ -569,7 +569,7 @@ function handleFavoritesSelect(key: number) {
               :key="item.id"
               class="result-item"
               @click="handleAddFavorite(item.formName)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="result-item-content">
                 <div class="result-item-title">{{ item.formName }}</div>
                 <div class="result-item-desc">{{ item.category }} · {{ item.marketStatus }} · {{ item.createBy }}</div>
@@ -596,7 +596,7 @@ function handleFavoritesSelect(key: number) {
               :key="item.id"
               class="result-item"
               @click="handleAddFavorite(item.title)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="result-item-content">
                 <div class="result-item-title">{{ item.title }}</div>
                 <div class="result-item-desc">{{ item.summary || item.content?.substring(0, 80) }}</div>
@@ -623,7 +623,7 @@ function handleFavoritesSelect(key: number) {
               :key="item.id"
               class="result-item"
               @click="handleAddFavorite(item.contractName)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="result-item-content">
                 <div class="result-item-title">{{ item.contractName }}</div>
                 <div class="result-item-desc">{{ item.contractNo }} · {{ item.partyA }} → {{ item.partyB }} · {{ item.status }}</div>
@@ -650,7 +650,7 @@ function handleFavoritesSelect(key: number) {
               :key="item.id"
               class="result-item"
               @click="handleAddFavorite(item.title)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="result-item-content">
                 <div class="result-item-title">{{ item.title }}</div>
                 <div class="result-item-desc">{{ item.noticeType }} · {{ item.createBy }} · {{ item.createTime }}</div>
@@ -676,7 +676,7 @@ function handleFavoritesSelect(key: number) {
               :key="item.id"
               class="result-item"
               @click="handleAddFavorite(item.title)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="result-item-content">
                 <div class="result-item-title">{{ item.title }}</div>
                 <div class="result-item-desc">{{ item.module }} · {{ item.userName }} · 浏览 {{ item.viewCount }}</div>

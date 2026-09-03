@@ -353,7 +353,7 @@ onMounted(() => {
                           class="expand-icon"
                           :class="{ expanded: isExpanded(task.id) }"
                           @click="hasChildren(task) && toggleExpand(task.id)"
-                        >
+                         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                           <NIcon v-if="hasChildren(task)" :component="hasChildren(task) && isExpanded(task.id) ? ChevronDownOutline : ChevronForwardOutline" />
                         </span>
                       </template>
@@ -452,7 +452,7 @@ onMounted(() => {
                     class="task-bar"
                     :style="getTaskBarStyle(task)"
                     @click="handleStartTask(task)"
-                  >
+                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     <div
                       class="task-progress"
                       :style="{ width: getTaskProgress(task) + '%' }"

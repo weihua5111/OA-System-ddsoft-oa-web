@@ -256,21 +256,21 @@ watch(
         </div>
 
         <div class="header-right">
-          <div class="action-btn" @click="handleToggleCollect">
+          <div class="action-btn" @click="handleToggleCollect" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <n-icon size="20">
               <i class="i-material-symbols:favorite" />
             </n-icon>
             <span>{{ fileData?.collectType === 1 ? '取消收藏' : '收藏' }}</span>
           </div>
 
-          <div class="action-btn" @click="handleShowLog" v-if="authRel.createAuth == 1 || authRel.ownerAuth == 1">
+          <div class="action-btn" @click="handleShowLog" v-if="authRel.createAuth == 1 || authRel.ownerAuth == 1" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <n-icon size="20">
               <i class="i-material-symbols:history" />
             </n-icon>
             <span>日志</span>
           </div>
 
-          <div class="action-btn" @click="handleDownload" v-if="authRel.downAuth == 1 || authRel.ownerAuth == 1">
+          <div class="action-btn" @click="handleDownload" v-if="authRel.downAuth == 1 || authRel.ownerAuth == 1" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <n-icon size="20">
               <i class="i-material-symbols:download" />
             </n-icon>

@@ -47,7 +47,7 @@ function handleMenuClick(item: typeof menuItems[0]) {
           :key="item.id"
           class="menu-item"
           @click="handleMenuClick(item)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <NIcon :component="item.icon" :size="20" />
           <span>{{ item.name }}</span>
         </div>

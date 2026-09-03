@@ -333,7 +333,7 @@ onMounted(() => {
                 draggable="true"
                 @dragstart="handleDragStart($event, opp)"
                 @click="openDetail(opp)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="kanban-card-header">
                   <span class="kanban-card-title">{{ opp.opportunityName }}</span>
                 </div>

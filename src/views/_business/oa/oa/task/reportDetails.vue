@@ -142,7 +142,7 @@ onMounted(() => {
               class="report-item"
               :class="{ active: currentReport?.id === report.id }"
               @click="selectReport(report)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="report-item-header">
                 <span class="report-type">{{ report.reportType || '工作汇报' }}</span>
                 <span class="report-date">{{ formatDate(report.reportDate) }}</span>

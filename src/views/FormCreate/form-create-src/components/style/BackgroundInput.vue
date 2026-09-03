@@ -13,7 +13,7 @@
                             :placeholder="t('style.background.placeholder')"
                         >
                             <template #append>
-                                <div style="cursor: pointer" @click="handleImageInput"><i class="fc-icon icon-image"></i></div>
+                                <div style="cursor: pointer" @click="handleImageInput" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"><i class="fc-icon icon-image"></i></div>
                             </template>
                         </el-input>
                     </el-form-item>

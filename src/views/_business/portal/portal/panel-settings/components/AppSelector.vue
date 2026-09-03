@@ -138,7 +138,7 @@ function handleClose() {
             :key="app.id"
             class="selected-app-item"
             @click="handleAppClick(app)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <NAvatar :size="24" :src="app.webIcon" />
             <span class="app-name">{{ app.appName }}</span>
             <NIcon :component="CloseOutline" size="14" class="close-icon" />
@@ -155,7 +155,7 @@ function handleClose() {
             class="app-item"
             :class="{ selected: isSelected(app) }"
             @click="handleAppClick(app)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <NCheckbox :checked="isSelected(app)" />
             <NAvatar :size="40" :src="app.webIcon" />
             <span class="app-item-name">{{ app.appName }}</span>

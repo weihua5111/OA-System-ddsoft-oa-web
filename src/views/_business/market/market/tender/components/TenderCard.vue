@@ -1,5 +1,5 @@
 <template>
-  <div class="tender-card" @click="handleClick">
+  <div class="tender-card" @click="handleClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
     <!-- 卡片头部 -->
     <div class="card-header">
       <n-tag :type="statusType" size="small" :bordered="false">

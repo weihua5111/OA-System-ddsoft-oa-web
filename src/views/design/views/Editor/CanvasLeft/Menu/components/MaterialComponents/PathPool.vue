@@ -8,7 +8,7 @@
             class="shape-content" 
             @click="selectShape(shape)"
             draggable="true"
-            @dragstart="(e) => handleDragStart(e, shape)"
+            @dragstart="(e) = role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"> handleDragStart(e, shape)"
           >
             <svg overflow="visible" width="20" height="20">
               <g :transform="`scale(${20 / shape.viewBox[0]}, ${20 / shape.viewBox[1]}) translate(0,0) matrix(1,0,0,1,0,0)`">

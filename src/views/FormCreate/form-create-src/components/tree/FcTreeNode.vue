@@ -12,9 +12,9 @@
             :style="{ paddingLeft: padLeft }"
             :data-key="String(itemKey)"
             @click="onSelect"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <span v-if="showBeforeLine" class="_fd-tree-node__drop-line is-before"></span>
-            <span class="_fd-tree-node__expand" :class="hasChildren ? '' : 'is-leaf'" @click="onToggle">
+            <span class="_fd-tree-node__expand" :class="hasChildren ? '' : 'is-leaf'" @click="onToggle" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <i v-if="hasChildren" class="fc-icon icon-caret-right" :class="{ down: expanded }"></i>
                 <span v-else class="_fd-tree-node__expand-placeholder"></span>
             </span>

@@ -125,7 +125,7 @@ defineExpose({
     <NSpin :show="loading">
       <NGrid v-if="displayAppList.length > 0" :cols="4" :x-gap="12" :y-gap="12">
         <NGi v-for="app in displayAppList" :key="app.id">
-          <div class="app-item" @click="openApp(app)">
+          <div class="app-item" @click="openApp(app)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <NBadge :value="app.num || 0" :max="99" :show="!!app.num">
               <NAvatar
                 :src="getAppIconUrl(app.webIcon)"

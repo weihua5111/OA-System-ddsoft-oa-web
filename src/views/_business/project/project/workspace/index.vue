@@ -369,7 +369,7 @@ onMounted(async () => {
               :key="item.key" 
               class="quick-item"
               @click="handleQuickClick(item)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <NIcon :component="item.icon" :size="24" />
               <span class="quick-name">{{ item.name }}</span>
               <span class="quick-desc">{{ item.desc }}</span>

@@ -43,7 +43,7 @@
 
       <!-- 统计数据 -->
       <div class="stat-cards">
-        <div class="stat-item" @click="goToInstalled">
+        <div class="stat-item" @click="goToInstalled" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="stat-icon" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%)">
             <n-icon size="24" color="#fff"><apps-icon /></n-icon>
           </div>
@@ -52,7 +52,7 @@
             <div class="stat-label">已安装</div>
           </div>
         </div>
-        <div class="stat-item" @click="goToUsing">
+        <div class="stat-item" @click="goToUsing" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="stat-icon" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%)">
             <n-icon size="24" color="#fff"><play-circle-icon /></n-icon>
           </div>
@@ -61,7 +61,7 @@
             <div class="stat-label">使用中</div>
           </div>
         </div>
-        <div class="stat-item" @click="goToOrders">
+        <div class="stat-item" @click="goToOrders" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="stat-icon" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)">
             <n-icon size="24" color="#fff"><document-text-icon /></n-icon>
           </div>
@@ -140,7 +140,7 @@
             :key="app.id"
             class="app-item"
             @click="openApp(app)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="app-item-left">
               <n-avatar :size="50" :src="app.icon" />
               <div class="app-item-info">

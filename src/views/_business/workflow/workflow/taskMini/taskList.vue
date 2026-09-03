@@ -523,7 +523,7 @@ const detailsRef = ref();
         "
         class="done-toggle"
         @click="handleToggleDone"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <span v-if="!doneFlag">
           展开已完成
           <NIcon name="chevron-down" />

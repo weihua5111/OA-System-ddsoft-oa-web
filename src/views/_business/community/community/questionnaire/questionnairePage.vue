@@ -362,7 +362,7 @@ onMounted(() => {
                     class="option-item radio"
                     :class="{ 'selected': isOptionSelected(question.id, option.id) }"
                     @click="setRadioAnswer(question.id, String(option.id))"
-                  >
+                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     <span class="option-prefix radio">{{ getOptionPrefix('radio', oIndex) }}</span>
                     <span class="option-content" v-html="option.optionContent"></span>
                     <span class="option-check" v-if="isOptionSelected(question.id, option.id)">
@@ -381,7 +381,7 @@ onMounted(() => {
                     class="option-item checkbox"
                     :class="{ 'selected': isOptionSelected(question.id, option.id) }"
                     @click="toggleCheckboxOption(question.id, option.id)"
-                  >
+                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     <span class="option-prefix checkbox">{{ getOptionPrefix('checkbox', oIndex) }}</span>
                     <span class="option-content" v-html="option.optionContent"></span>
                     <span class="option-check" v-if="isOptionSelected(question.id, option.id)">

@@ -5,7 +5,7 @@
       <NCard :bordered="false" class="banner-card">
         <NCarousel class="main-carousel" effect="card" :interval="4000" @update:current-index="handleCarouselChange">
           <NCarouselItem v-for="(item, i) in bannerList" :key="i">
-            <div class="banner-slide" @click="handleBannerClick(item)">
+            <div class="banner-slide" @click="handleBannerClick(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <img :src="'/api' + item.homePageImag" :alt="item.articleTitle" class="banner-img" />
               <div class="banner-desc">
                 <div class="banner-main-title">{{ item.articleTitle }}</div>

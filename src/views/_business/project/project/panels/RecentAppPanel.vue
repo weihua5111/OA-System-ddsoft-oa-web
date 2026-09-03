@@ -339,7 +339,7 @@ onMounted(() => {
               :key="app.id"
               class="app-item"
               @click="handleAppClick(app)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <!-- 应用图标 -->
               <div 
                 class="app-icon"

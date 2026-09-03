@@ -405,7 +405,7 @@ onMounted(() => {
       <NSpin :show="searchLoading">
         <NGrid v-if="showType === 'box'" :cols="6" :x-gap="16" :y-gap="16">
           <NGi v-for="file in searchResults" :key="file.id" class="file-grid-item">
-            <div class="file-box" @click="handleFileClick(file)">
+            <div class="file-box" @click="handleFileClick(file)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="file-cover">
                 <img
                   v-if="getLibraryCover(file)"
@@ -429,7 +429,7 @@ onMounted(() => {
             :key="file.id"
             class="file-list-item"
             @click="handleFileClick(file)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <NIcon size="32" class="file-list-icon">
               <icon-material-symbols:unknown-document />
             </NIcon>
@@ -479,7 +479,7 @@ onMounted(() => {
           <NSpin :show="searchLoading">
             <NGrid :cols="6" :x-gap="16" :y-gap="16">
               <NGi v-for="file in currentFileList" :key="file.id" class="file-grid-item">
-                <div class="file-box" @click="handleFileClick(file)">
+                <div class="file-box" @click="handleFileClick(file)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <div class="file-cover">
                     <img
                       v-if="getLibraryCover(file)"
@@ -518,7 +518,7 @@ onMounted(() => {
                 :key="file.id"
                 class="file-list-item"
                 @click="handleFileClick(file)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <NIcon size="32" class="file-list-icon">
                   <icon-material-symbols:unknown-document />
                 </NIcon>

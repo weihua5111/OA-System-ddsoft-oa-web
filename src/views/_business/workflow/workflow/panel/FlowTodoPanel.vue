@@ -263,7 +263,7 @@ onMounted(() => {
           @click="goToBusiness(1)"
         >
           <template #header>
-            <div class="card-header" @click.stop="goToBusiness(1)">
+            <div class="card-header" @click.stop="goToBusiness(1)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <span class="card-title">待办工作</span>
               <NTooltip trigger="hover">
                 <template #trigger>
@@ -318,7 +318,7 @@ onMounted(() => {
           @click="goToBusiness(2)"
         >
           <template #header>
-            <div class="card-header" @click.stop="goToBusiness(2)">
+            <div class="card-header" @click.stop="goToBusiness(2)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <span class="card-title">在办工作</span>
               <NTooltip trigger="hover">
                 <template #trigger>
@@ -381,7 +381,7 @@ onMounted(() => {
           @click="goToBusiness(4)"
         >
           <template #header>
-            <div class="card-header" @click.stop="goToBusiness(4)">
+            <div class="card-header" @click.stop="goToBusiness(4)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <span class="card-title">待阅工作</span>
               <NTooltip trigger="hover">
                 <template #trigger>
@@ -433,7 +433,7 @@ onMounted(() => {
           @click="goToBusiness(3)"
         >
           <template #header>
-            <div class="card-header" @click.stop="goToBusiness(3)">
+            <div class="card-header" @click.stop="goToBusiness(3)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <span class="card-title">已办工作</span>
               <NTooltip trigger="hover">
                 <template #trigger>

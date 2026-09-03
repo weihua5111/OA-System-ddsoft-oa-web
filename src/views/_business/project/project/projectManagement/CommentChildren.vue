@@ -46,14 +46,14 @@ function formatDate(dateStr?: string): string {
       :datetime="formatDate(data.createDate)"
     >
       <template #actions>
-        <span class="action-btn" @click="handleLike">
+        <span class="action-btn" @click="handleLike" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <NIcon
             :component="ThumbsUpOutline"
             :style="{ color: data.like ? '#1890ff' : '#999' }"
           />
           {{ data.likeCount || 0 }}
         </span>
-        <span class="action-btn" @click="handleReply">回复</span>
+        <span class="action-btn" @click="handleReply" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">回复</span>
       </template>
 
       <template #default>

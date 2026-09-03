@@ -26,7 +26,7 @@
         </el-carousel>
       </div>
       <div class="news-list">
-        <div v-for="news in newsList" :key="news.id" class="news-item" @click="handleClick(news)">
+        <div v-for="news in newsList" :key="news.id" class="news-item" @click="handleClick(news)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <el-avatar v-if="news.cover" :size="48" shape="square" :src="news.cover" class="news-cover" />
           <div class="news-info">
             <div class="news-title">{{ news.title }}</div>

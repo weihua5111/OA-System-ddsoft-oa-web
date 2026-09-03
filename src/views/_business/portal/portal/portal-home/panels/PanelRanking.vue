@@ -210,7 +210,7 @@ onMounted(() => {
           class="tab-item"
           :class="{ active: rankingType === option.value }"
           @click="switchType(option.value)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <span class="tab-icon" :class="option.icon"></span>
           <span class="tab-label">{{ option.label }}</span>
         </div>
@@ -239,7 +239,7 @@ onMounted(() => {
           class="ranking-item"
           :class="{ 'top-three': item.rank <= 3 }"
           @click="handleUserClick(item.userId)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <!-- 排名 -->
           <div 
             class="rank-badge" 

@@ -234,7 +234,7 @@ watch(() => props.taskId, () => {
               :key="file.id"
               class="file-item"
               @click="handlePreviewImage([file.filePath])"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <NTag size="small">{{ file.fileName }}</NTag>
             </div>
           </div>

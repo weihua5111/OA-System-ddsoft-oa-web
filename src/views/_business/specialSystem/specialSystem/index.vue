@@ -180,7 +180,7 @@ onMounted(() => {
         :show-arrow="true"
       >
         <NCarouselItem v-for="banner in bannerList" :key="banner.id">
-          <div class="banner-item" @click="goToDetail({ id: banner.specialId || banner.id, type: banner.specialType || 'service' } as Special)">
+          <div class="banner-item" @click="goToDetail({ id: banner.specialId || banner.id, type: banner.specialType || 'service' } as Special)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <NImage
               :src="banner.imageUrl || banner.coverImage"
               :alt="banner.title"
@@ -216,7 +216,7 @@ onMounted(() => {
           <NTabPane name="all" tab="全部">
             <NGrid :cols="4" :x-gap="16" :y-gap="16" v-if="allSpecials.length > 0">
               <NGi v-for="item in allSpecials" :key="item.id">
-                <div class="special-card" @click="goToDetail(item)">
+                <div class="special-card" @click="goToDetail(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <div class="cover-wrapper">
                     <NImage
                       v-if="item.coverImage || item.cover"
@@ -278,7 +278,7 @@ onMounted(() => {
           >
             <NGrid :cols="4" :x-gap="16" :y-gap="16" v-if="filterByType(tab.value).length > 0">
               <NGi v-for="item in filterByType(tab.value)" :key="item.id">
-                <div class="special-card" @click="goToDetail(item)">
+                <div class="special-card" @click="goToDetail(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <div class="cover-wrapper">
                     <NImage
                       v-if="item.coverImage || item.cover"

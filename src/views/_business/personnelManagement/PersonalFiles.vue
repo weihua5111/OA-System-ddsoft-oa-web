@@ -1189,7 +1189,7 @@ onMounted(() => {
         <div class="profile-header">
           <!-- 头像区域 -->
           <div class="avatar-section">
-            <div class="avatar-wrapper" @click="showAvatarUpload = true">
+            <div class="avatar-wrapper" @click="showAvatarUpload = true" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <NAvatar :size="100" :src="userInfo.avatar" round class="avatar">
                 {{ userInfo.name?.charAt(0) || '用' }}
               </NAvatar>
@@ -1210,7 +1210,7 @@ onMounted(() => {
                   已实名认证
                 </NTag>
               </div>
-              <div class="qrcode-btn" @click="handleViewQrCode">
+              <div class="qrcode-btn" @click="handleViewQrCode" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <Icon icon="ion:-qr-code-outline" />
               </div>
             </div>

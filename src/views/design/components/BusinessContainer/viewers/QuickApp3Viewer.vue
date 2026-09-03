@@ -11,7 +11,7 @@
     </div>
     <div class="panel-content">
       <div class="app-list">
-        <div v-for="app in appList" :key="app.id" class="app-item" @click="handleClick(app)">
+        <div v-for="app in appList" :key="app.id" class="app-item" @click="handleClick(app)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="app-icon" :style="{ background: app.bgColor }">
             <el-icon :size="20"><component :is="app.icon" /></el-icon>
           </div>

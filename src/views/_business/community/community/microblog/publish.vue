@@ -287,7 +287,7 @@ function handleCancel() {
           <!-- 图片 -->
           <n-tooltip trigger="hover">
             <template #trigger>
-              <div class="tool-btn" @click="$refs.imageInput?.click()">
+              <div class="tool-btn" @click="$refs.imageInput?.click()" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <icon-park-outline-pic />
                 <span>图片</span>
                 <input
@@ -306,7 +306,7 @@ function handleCancel() {
           <!-- 视频 -->
           <n-tooltip trigger="hover">
             <template #trigger>
-              <div class="tool-btn" @click="$refs.videoInput?.click()">
+              <div class="tool-btn" @click="$refs.videoInput?.click()" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <icon-park-outline-video-two />
                 <span>视频</span>
                 <input
@@ -324,7 +324,7 @@ function handleCancel() {
           <!-- 话题 -->
           <n-tooltip trigger="hover">
             <template #trigger>
-              <div class="tool-btn" @click="topicInputVisible = !topicInputVisible">
+              <div class="tool-btn" @click="topicInputVisible = !topicInputVisible" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <icon-park-outline-hashtag />
                 <span>话题</span>
               </div>
@@ -335,7 +335,7 @@ function handleCancel() {
           <!-- @ 提及 -->
           <n-tooltip trigger="hover">
             <template #trigger>
-              <div class="tool-btn" @click="atInputVisible = !atInputVisible">
+              <div class="tool-btn" @click="atInputVisible = !atInputVisible" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <icon-park-outline-at-sign />
                 <span>@提及</span>
               </div>
@@ -346,7 +346,7 @@ function handleCancel() {
           <!-- 位置 -->
           <n-tooltip trigger="hover">
             <template #trigger>
-              <div class="tool-btn" @click="handleLocation">
+              <div class="tool-btn" @click="handleLocation" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <icon-park-outline-location />
                 <span>位置</span>
               </div>
@@ -419,7 +419,7 @@ function handleCancel() {
         <n-space>
           <div v-for="(img, idx) in imageList" :key="idx" class="preview-image-wrapper">
             <n-image :src="img.url" width="80" height="80" object-fit="cover" />
-            <div class="remove-btn" @click="removeImage(idx)">
+            <div class="remove-btn" @click="removeImage(idx)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <icon-park-outline-close />
             </div>
           </div>
@@ -431,7 +431,7 @@ function handleCancel() {
         <div class="preview-title">已上传视频</div>
         <div class="video-wrapper">
           <video :src="videoUrl" controls width="240" height="160" />
-          <div class="remove-btn video-remove" @click="removeVideo">
+          <div class="remove-btn video-remove" @click="removeVideo" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <icon-park-outline-close />
           </div>
         </div>

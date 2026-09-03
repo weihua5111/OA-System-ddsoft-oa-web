@@ -264,7 +264,7 @@ function depPath(d: Dependency): string | null {
             :key="r.id"
             :style="{ height: ROW_H + 'px', lineHeight: ROW_H + 'px', paddingLeft: 12 + r.depth * 18 + 'px', borderBottom: '1px solid #f5f5f5', cursor: 'pointer' }"
             @click="emit('select', r.id)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <span style="font-size: 13px">{{ r.title }}</span>
             <span style="font-size: 11px; color: #999; margin-left: 6px">{{ r.progress }}%</span>
           </div>
@@ -285,7 +285,7 @@ function depPath(d: Dependency): string | null {
               :style="{ position: 'absolute', height: ROW_H - 14 + 'px', borderRadius: '4px', overflow: 'hidden', cursor: 'pointer', ...barStyle(r), top: HEADER_H + i * ROW_H + 4 + 'px', boxShadow: r.critical ? '0 0 0 2px #2080f033' : 'none', opacity: r.hidden ? 0.35 : 1 }"
               :title="`${r.title} [${TASK_STATUS_LABEL[r.status]}] 进度${r.progress}% 浮动${r.totalFloat}天`"
               @click="emit('select', r.id)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div :style="{ height: '100%', ...progressStyle(r) }" />
               <!-- 基线对比条（计划基线浅色 + 进度深色，§6.3.7②） -->
               <div :style="{ position: 'absolute', bottom: 0, left: 0, right: 0, height: '3px', background: r.critical ? '#2080f0' : '#90939955' }" />

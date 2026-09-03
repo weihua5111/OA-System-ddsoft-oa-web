@@ -50,7 +50,7 @@ onMounted(async () => {
           :key="item.id"
           class="special-card"
           @click="router.push(`/info/special/detail/${item.id}`)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="special-cover" :style="{ backgroundImage: coverUrl(item) ? `url(${coverUrl(item)})` : undefined }">
             <div v-if="!coverUrl(item)" class="cover-fallback">
               {{ (item.specialName || '专题').slice(0, 1) }}

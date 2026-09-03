@@ -428,7 +428,7 @@ onMounted(() => {
                 class="table-row"
                 :class="{ 'is-parent': !task.parentId, 'is-child': task.parentId }"
                 @click="viewTaskDetail(task)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="row-cell task-name-col">
                   <span
                     class="task-indent"

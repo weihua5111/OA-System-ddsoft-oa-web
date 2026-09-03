@@ -233,7 +233,7 @@ onBeforeUnmount(() => {
           </div>
         </div>
         <div class="style1-apps">
-          <div v-for="app in appList" :key="app.id" class="app-icon" @click="goToApp(app)" :title="app.name">
+          <div v-for="app in appList" :key="app.id" class="app-icon" @click="goToApp(app)" :title="app.name" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <img v-if="app.icon" :src="app.icon" :alt="app.name" />
             <span v-else class="app-placeholder">{{ app.name[0] }}</span>
           </div>
@@ -281,7 +281,7 @@ onBeforeUnmount(() => {
           </div>
         </div>
         <div class="style2-apps">
-          <div v-for="app in appList" :key="app.id" class="app-icon" @click="goToApp(app)" :title="app.name">
+          <div v-for="app in appList" :key="app.id" class="app-icon" @click="goToApp(app)" :title="app.name" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <img v-if="app.icon" :src="app.icon" :alt="app.name" />
             <span v-else class="app-placeholder">{{ app.name[0] }}</span>
           </div>
@@ -289,15 +289,15 @@ onBeforeUnmount(() => {
 
         <!-- 待办统计 -->
         <div class="flow-stats">
-          <div class="stat-item" @click="goToFlow(1)">
+          <div class="stat-item" @click="goToFlow(1)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <span class="stat-value" style="color: #3aa0ff">{{ flowStats.daiBan }}</span>
             <span class="stat-label">待办工作</span>
           </div>
-          <div class="stat-item" @click="goToFlow(4)">
+          <div class="stat-item" @click="goToFlow(4)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <span class="stat-value" style="color: #36cbcb">{{ flowStats.daiYue }}</span>
             <span class="stat-label">待阅工作</span>
           </div>
-          <div class="stat-item" @click="goToFlow(2)">
+          <div class="stat-item" @click="goToFlow(2)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <span class="stat-value" style="color: #4ecb73">{{ flowStats.yiBan }}</span>
             <span class="stat-label">已办工作</span>
           </div>

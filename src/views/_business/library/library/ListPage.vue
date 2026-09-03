@@ -27,7 +27,7 @@
                     :style="{ color: item.id === activeHotType ? '#4E80FD' : '#222222' }"
                     v-show="propertyShow ? i <= 8 : true"
                     @click="hotTypeClick(i, item.id)"
-                  >{{ item.name }}</span>
+                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ item.name }}</span>
                 </div>
               </div>
             </div>
@@ -41,10 +41,10 @@
                     :key="i"
                     :style="{ color: item.id === activeType ? '#4E80FD' : '#222222' }"
                     @click="selectType(item.id, item.id)"
-                  >{{ item.name }}</span>
+                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ item.name }}</span>
                 </div>
                 <div class="open open-order">
-                  <span style="border-bottom: 1px solid #222222" @click="resetClick">重置筛选</span>
+                  <span style="border-bottom: 1px solid #222222" @click="resetClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">重置筛选</span>
                 </div>
               </div>
             </div>
@@ -62,7 +62,7 @@
                 :key="i"
                 class="content-meg"
                 @click="goDetail(item.id)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="imgs">
                   <img :src="getImageUrl(item.cover)" :alt="item.title" />
                 </div>

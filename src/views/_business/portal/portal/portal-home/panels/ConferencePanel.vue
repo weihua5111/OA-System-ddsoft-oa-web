@@ -154,7 +154,7 @@ onMounted(() => {
           :key="item.id"
           class="meeting-item"
           @click="viewMeeting(item)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="meeting-info">
             <div class="meeting-title">{{ item.title }}</div>
             <div class="meeting-meta">

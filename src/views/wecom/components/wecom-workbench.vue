@@ -619,8 +619,8 @@ function materialNextPage() {
                 :key="h"
                 class="search-tag search-tag-history"
                 @click="executeSearch(h)"
-              >{{ h }}</span>
-              <span class="search-history-clear" @click="clearSearchHistory">清除</span>
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ h }}</span>
+              <span class="search-history-clear" @click="clearSearchHistory" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">清除</span>
             </div>
           </div>
 
@@ -651,7 +651,7 @@ function materialNextPage() {
             class="carousel-dot"
             :class="{ active: idx === carouselIndex }"
             @click="switchCarousel(idx)"
-          ></span>
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"></span>
         </div>
       </div>
     </template>
@@ -844,7 +844,7 @@ function materialNextPage() {
                         'cal-selected': cell.day === selectedDay
                       }"
                       @click="selectDay(cell.day)"
-                    >
+                     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                       <span v-if="cell.day" class="cal-day-num">{{ cell.day }}</span>
                       <span v-if="cell.hasEvent" class="cal-dot"></span>
                     </div>
@@ -887,7 +887,7 @@ function materialNextPage() {
                         ? { backgroundImage: `url(${slide.img})`, backgroundSize: 'cover', backgroundPosition: 'center' }
                         : { background: slide.bg }"
                       @click="window.$message?.info?.(`演示环境：「${slide.tag || slide.title || '轮播图'}」详情待接入`)"
-                    >
+                     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                       <div v-if="slide.title" class="sh-carousel-slide-text">
                         <span class="sh-carousel-slide-tag">{{ slide.tag }}</span>
                         <h4 class="sh-carousel-slide-title">{{ slide.title }}</h4>
@@ -909,7 +909,7 @@ function materialNextPage() {
                       class="sh-carousel-dot"
                       :class="{ active: i === noticeCarouselIndex }"
                       @click="noticeCarouselGo(i)"
-                    ></span>
+                     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"></span>
                   </div>
                 </div>
               </div>
@@ -933,7 +933,7 @@ function materialNextPage() {
                   :key="n.text"
                   class="sh-notice-item"
                   @click="window.$message?.info?.('演示环境：消息详情待接入')"
-                >
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <span class="sh-notice-type">{{ n.type }}</span>
                   <span class="sh-notice-title">{{ n.text }}</span>
                   <span class="sh-notice-date">{{ n.date }}</span>

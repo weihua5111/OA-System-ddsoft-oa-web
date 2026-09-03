@@ -193,7 +193,7 @@ onMounted(() => {
         <div class="panel-header">
           <span class="panel-title">
             考勤签到
-            <span class="week-link" @click="openWeekModal">周纪实</span>
+            <span class="week-link" @click="openWeekModal" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">周纪实</span>
           </span>
           <NIcon :component="CalendarOutline" :size="18" color="#878f9e" />
         </div>

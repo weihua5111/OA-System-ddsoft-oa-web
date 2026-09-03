@@ -112,7 +112,7 @@ onMounted(() => {
         <NEmpty v-if="pendingTodos.length === 0" size="small" description="暂无待办任务" />
 
         <div v-else class="todo-items">
-          <div v-for="todo in pendingTodos" :key="todo.id" class="todo-item" @click="toggleTodo(todo.id)">
+          <div v-for="todo in pendingTodos" :key="todo.id" class="todo-item" @click="toggleTodo(todo.id)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="todo-checkbox">
               <NIcon :size="20" :depth="3">
                 <component :is="CircleOutline" />
@@ -137,7 +137,7 @@ onMounted(() => {
       <!-- 已完成列表 -->
       <div v-if="showCompleted && completedTodos.length > 0" class="completed-list">
         <div class="completed-header">已完成</div>
-        <div v-for="todo in completedTodos" :key="todo.id" class="todo-item completed" @click="toggleTodo(todo.id)">
+        <div v-for="todo in completedTodos" :key="todo.id" class="todo-item completed" @click="toggleTodo(todo.id)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="todo-checkbox">
             <NIcon :size="20" color="#18a058">
               <component :is="CheckmarkCircleOutline" />

@@ -46,7 +46,7 @@ function handleNavigate(item: PathCrumbItem) {
     <n-breadcrumb separator="<">
       <!-- 首页 -->
       <n-breadcrumb-item>
-        <div class="nav-item" @click="handleNavigate({ id: '', name: 'root' })">
+        <div class="nav-item" @click="handleNavigate({ id: '', name: 'root' })" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <n-icon v-if="props.showIcon"><Icon icon="ion:-home" /></n-icon>
           <span>全部文件</span>
         </div>
@@ -54,7 +54,7 @@ function handleNavigate(item: PathCrumbItem) {
       
       <!-- 路径列表 -->
       <n-breadcrumb-item v-for="item in pathList" :key="item.id">
-        <div class="nav-item" @click="handleNavigate(item)">
+        <div class="nav-item" @click="handleNavigate(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <span>{{ item.name }}</span>
         </div>
       </n-breadcrumb-item>

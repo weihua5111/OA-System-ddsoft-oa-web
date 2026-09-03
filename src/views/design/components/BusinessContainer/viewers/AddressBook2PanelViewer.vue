@@ -30,7 +30,7 @@
         class="index-letter"
         :class="{ active: currentLetter === letter }"
         @click="scrollToLetter(letter)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         {{ letter }}
       </span>
     </div>
@@ -49,7 +49,7 @@
             :key="contact.id"
             class="contact-row"
             @click="handleContactClick(contact)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="contact-left">
               <el-avatar :size="44" :style="{ backgroundColor: contact.color }">
                 {{ contact.name.charAt(0) }}
@@ -73,7 +73,7 @@
 
     <!-- 底部操作栏 -->
     <div class="bottom-bar">
-      <div class="action-item" @click="showGroupChat">
+      <div class="action-item" @click="showGroupChat" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <div class="action-icon blue">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
@@ -84,7 +84,7 @@
         </div>
         <span>群聊</span>
       </div>
-      <div class="action-item" @click="showAddFriend">
+      <div class="action-item" @click="showAddFriend" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <div class="action-icon green">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
@@ -95,7 +95,7 @@
         </div>
         <span>添加</span>
       </div>
-      <div class="action-item" @click="showScan">
+      <div class="action-item" @click="showScan" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <div class="action-icon purple">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>

@@ -10,7 +10,7 @@
         :key="i"
         :class="['tabs-item', { active: activeTab === i }]"
         @click="switchTab(i)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         {{ item.name }}
       </div>
     </div>
@@ -20,7 +20,7 @@
         :key="i"
         class="ranking-item"
         @click="goDetail(item.id)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <div :class="['rank-num', { top: i < 3 }]">{{ i + 1 }}</div>
         <div class="rank-info">
           <div class="rank-title">{{ item.title }}</div>

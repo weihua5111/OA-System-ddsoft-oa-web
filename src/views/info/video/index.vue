@@ -137,7 +137,7 @@ onMounted(() => {
                 v-if="item"
                 class="video-card"
                 @click="router.push(`/info/article/detail/${item.id}`)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="video-cover" :style="!coverUrl(item) ? { background: 'linear-gradient(135deg, #2080f0, #7c3aed)' } : {}">
                   <img v-if="coverUrl(item)" :src="coverUrl(item)" alt="" class="video-cover-img" />
                   <i class="i-ant-design-play-circle-filled video-play-icon" />

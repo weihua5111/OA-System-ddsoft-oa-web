@@ -7,7 +7,7 @@
       @mousemove.stop="mouseoverElement(element.id)"
       @mouseleave.stop="mouseleaveElement(element.id)"
       :style="{ marginLeft: `${props.index * 10}px` }"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
       <div class="element-info">
         <div v-if="element.type.toLowerCase() === ElementNames.GROUP">
           <el-tooltip placement="top" :hide-after="0" :content="(element as Group).isShow ? '收起' : '展开'">

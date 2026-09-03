@@ -151,7 +151,7 @@ onMounted(() => {
             :key="event.id" 
             class="event-item"
             @click="onEventClick(event)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="event-time">{{ event.start }} - {{ event.end }}</div>
             <div class="event-title">{{ event.title }}</div>
             <NTag :color="event.color" size="small">{{ event.color === 'orange' ? '已预定' : '进行中' }}</NTag>

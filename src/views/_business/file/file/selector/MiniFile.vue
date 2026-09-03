@@ -118,7 +118,7 @@ function handleCheckboxChange(e: Event) {
     :class="{ 'is-folder': file.fileType === 'dir' }"
     @click="handleClick"
     @dblclick="handleDblClick"
-  >
+   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
     <div class="file-icon">
       <NIcon :size="24" :color="getFileIconColor()">
         <component :is="getFileIcon()" />

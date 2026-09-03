@@ -457,7 +457,7 @@ onUnmounted(() => {
     <header class="sc-header" :class="{ scrolled: headerScrolled }">
       <div class="sc-header-inner">
         <!-- Logo + 平台名 -->
-        <div class="sc-logo" @click="scrollToSection('home')">
+        <div class="sc-logo" @click="scrollToSection('home')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <span class="sc-logo-icon">
             <Icon icon="mdi:handshake" :width="22" />
           </span>
@@ -555,7 +555,7 @@ onUnmounted(() => {
             <div class="sc-hero-card-head">
               <Icon icon="mdi:fire" :width="18" />
               热门事项
-              <span class="sc-hero-card-more" @click="scrollToSection('service')">更多</span>
+              <span class="sc-hero-card-more" @click="scrollToSection('service')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">更多</span>
             </div>
             <div class="sc-hero-card-list">
               <button

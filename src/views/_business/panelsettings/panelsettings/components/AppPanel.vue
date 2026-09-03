@@ -49,7 +49,7 @@ function gotoAppLication() {
           pages[pageIndex].push(item);
           return pages;
         }, [])" :key="index" class="app-page">
-          <div v-for="item in page" :key="item.id" class="app-item" @click="openApp(item)">
+          <div v-for="item in page" :key="item.id" class="app-item" @click="openApp(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <NBadge :value="item.num" :max="99" :show="!!item.num">
               <NAvatar
                 :size="48"

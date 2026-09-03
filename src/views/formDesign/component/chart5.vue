@@ -17,7 +17,7 @@
         :key="index"
         class="chart-item"
         @click="goToTarget(item)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <span class="chart-indicator"></span>
         <n-row style="text-align: center">
           <n-col :span="14">

@@ -247,7 +247,7 @@ onMounted(async () => {
                 :key="item.id"
                 class="message-item"
                 @click="handleViewDetails(item)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="message-avatar">
                   <NAvatar
                     v-if="item.userPhoto"
@@ -292,7 +292,7 @@ onMounted(async () => {
             <NButton text size="small" @click="handleMarkAllReadInPopup">
               {{ $t('page.notification.markAllReadInPopup') }}
             </NButton>
-            <span class="view-all" @click="handleViewAll">
+            <span class="view-all" @click="handleViewAll" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               {{ $t('page.notification.viewAll') }} →
             </span>
           </div>

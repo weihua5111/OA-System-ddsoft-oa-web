@@ -1372,7 +1372,7 @@ function handleLibraryCreate() {
             class="icon-cell"
             :class="{ active: iconName === form.iconifyName }"
             @click="pickIconify(iconName)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <Icon :icon="iconName" width="28" height="28" />
             <div class="icon-name">{{ iconName.split(':').pop() }}</div>
           </div>

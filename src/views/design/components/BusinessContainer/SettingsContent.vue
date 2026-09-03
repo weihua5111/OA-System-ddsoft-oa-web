@@ -9,7 +9,7 @@
           class="bc-type-item"
           :class="{ active: currentType === type.value }"
           @click="currentType = type.value"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <el-checkbox :model-value="currentType === type.value" disabled />
           <span>{{ type.label }}</span>
         </div>

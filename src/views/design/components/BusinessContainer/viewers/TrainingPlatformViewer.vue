@@ -34,7 +34,7 @@
           v-for="item in tabs"
           :key="item.key"
           @click="activeTab = item.key"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           {{ item.label }}
         </div>
       </div>

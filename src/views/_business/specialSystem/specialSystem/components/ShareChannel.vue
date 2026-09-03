@@ -25,7 +25,7 @@ function handleClick() {
 </script>
 
 <template>
-  <div class="share-channel" @click="handleClick">
+  <div class="share-channel" @click="handleClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
     <div class="share-icon" :style="{ backgroundColor: color }">
       <img v-if="icon.startsWith('/')" :src="icon" :alt="name" />
       <span v-else class="icon-text">{{ name.charAt(0) }}</span>

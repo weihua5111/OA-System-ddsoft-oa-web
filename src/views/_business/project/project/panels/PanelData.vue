@@ -94,7 +94,7 @@ onMounted(() => {
           class="data-item"
           :style="{ borderLeftColor: item.color || '#0088fe' }"
           @click="handleItemClick(item)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="data-title">{{ item.title }}</div>
           <div class="data-value">
             <span class="value-number">{{ item.value }}</span>

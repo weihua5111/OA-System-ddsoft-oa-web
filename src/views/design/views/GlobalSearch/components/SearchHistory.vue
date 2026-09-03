@@ -16,7 +16,7 @@
         :key="item.id"
         class="history-item"
         @click="handleSelect(item.keyword)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <el-icon><Search /></el-icon>
         <span class="history-keyword">{{ item.keyword }}</span>
         <span class="history-time">{{ formatTime(item.searchTime) }}</span>

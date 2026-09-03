@@ -219,7 +219,7 @@ watch(
         :key="file.id"
         :class="['file-item', { uploading: file.status === 'uploading', error: file.status === 'error' }]"
         @click="handleFileClick(index)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <div v-if="file.status === 'uploading'" class="uploading-overlay">
           <NProgress type="circle" :percentage="file.progress || 0" />
         </div>
@@ -247,7 +247,7 @@ watch(
         </div>
       </div>
 
-      <div v-if="canAddMore" class="upload-trigger" @click="handleClick">
+      <div v-if="canAddMore" class="upload-trigger" @click="handleClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <div class="empty-state">
           <n-icon><i class="i-material-symbols:add-photo-alternate-outline" /></n-icon>
           <span class="upload-text">添加图片</span>

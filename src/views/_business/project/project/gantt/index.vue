@@ -253,7 +253,7 @@ onMounted(() => {
               class="gantt-row"
             >
               <!-- 任务名称列 -->
-              <div class="task-name" @click="goToTaskDetail(task.id)">
+              <div class="task-name" @click="goToTaskDetail(task.id)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="task-info">
                   <span class="task-title">{{ task.title || task.name }}</span>
                   <NTag v-if="task.isMilestone" size="tiny" type="warning">里程碑</NTag>
@@ -275,7 +275,7 @@ onMounted(() => {
                   class="task-bar"
                   :style="getTaskStyle(task)"
                   @click="goToTaskDetail(task.id)"
-                >
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <span class="bar-title">{{ task.title || task.name }}</span>
                 </div>
               </div>

@@ -264,7 +264,7 @@ defineExpose({
           class="timeline-item"
           :class="{ 'is-last': index === mergedData.length - 1 }"
           @click="handleItemClick(item)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <!-- 时间线 -->
           <div class="timeline-line" v-if="index < mergedData.length - 1" />
 

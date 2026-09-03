@@ -436,7 +436,7 @@ watch(currentSessionId, () => {
 
               <!-- 空状态 -->
               <div v-if="groupList.length === 0" class="empty-state">
-                <NImage src="/image/empty.png" width="80" />
+                <NImage :src="'/image/empty.png'" width="80" />
                 <p class="text-gray-400 mt-2">暂无群聊</p>
               </div>
 
@@ -448,7 +448,7 @@ watch(currentSessionId, () => {
                   class="group-item"
                   :class="{ 'is-active': currentSessionId === group.groupId }"
                   @click="imStore.selectSession({ id: group.groupId, type: 'group' } as any)"
-                >
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <NImage
                     :src="group.groupAvatar ? `/api${group.groupAvatar}` : '/image/touxiang.svg'"
                     class="group-avatar"
@@ -457,7 +457,7 @@ watch(currentSessionId, () => {
                     :img-props="{ onerror: handleAvatarError }"
                   >
                     <template #fallback>
-                      <img src="/image/touxiang.svg" alt="" width="44" height="44" />
+                      <img :src="'/image/touxiang.svg'" alt="" width="44" height="44" />
                     </template>
                   </NImage>
                   <div class="group-info">
@@ -518,7 +518,7 @@ watch(currentSessionId, () => {
               :img-props="{ onerror: handleAvatarError }"
             >
               <template #fallback>
-                <img src="/image/touxiang.svg" alt="" width="36" height="36" />
+                <img :src="'/image/touxiang.svg'" alt="" width="36" height="36" />
               </template>
             </NImage>
             <span class="chat-name ml-2">{{ vuexSessionTitle }}</span>
@@ -555,7 +555,7 @@ watch(currentSessionId, () => {
 
         <!-- 空状态 -->
         <div v-else class="chat-empty">
-          <NImage src="/image/im-chat.png" width="200" />
+          <NImage :src="'/image/im-chat.png'" width="200" />
           <p class="text-gray-400 mt-4">选择一个会话开始聊天</p>
         </div>
 

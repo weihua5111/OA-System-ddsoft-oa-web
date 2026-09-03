@@ -149,7 +149,7 @@ loadData();
                   :key="item.id"
                   class="ebook-card"
                   @click="goToDetail(item.id)"
-                >
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <div class="ebook-cover">
                     <img v-if="item.coverImage" :src="item.coverImage" :alt="item.ebookName" />
                     <div v-else class="cover-placeholder">
@@ -187,7 +187,7 @@ loadData();
                 :key="item.id"
                 class="shelf-item"
               >
-                <div class="item-cover" @click="goToDetail(item.ebook.id)">
+                <div class="item-cover" @click="goToDetail(item.ebook.id)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <img v-if="item.ebook.coverImage" :src="item.ebook.coverImage" :alt="item.ebook.ebookName" />
                   <div v-else class="cover-placeholder"><NIcon><i class="i-icon-park-outline-book-one" /></NIcon></div>
                 </div>

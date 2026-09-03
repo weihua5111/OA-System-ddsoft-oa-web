@@ -10,7 +10,7 @@
           <div
             :class="['menu-item', { active: currentColumn === '全部' }]"
             @click="handleColumnChange('全部')"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <n-icon size="18"><NIcon><AppsOutline /></NIcon></n-icon>
             <span>全部</span>
           </div>
@@ -19,7 +19,7 @@
             :key="item.id"
             :class="['menu-item', { active: currentColumn === item.name }]"
             @click="handleColumnChange(item.name, item.id)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <n-icon size="18"><NIcon><FolderOutline /></NIcon></n-icon>
             <span>{{ item.name }}</span>
           </div>

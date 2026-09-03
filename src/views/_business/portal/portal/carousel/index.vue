@@ -432,7 +432,7 @@ function resetConfigDrag() {
               class="list-item"
               :class="{ active: currentCarouselId === carousel.id }"
               @click="selectCarousel(carousel.id)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="item-info">
                 <div class="item-name">{{ carousel.title }}</div>
                 <div class="item-meta">样式{{ carousel.styleId || 1 }} | {{ carousel.imageCount || carousel.images?.length || 0 }}张图片</div>
@@ -502,7 +502,7 @@ function resetConfigDrag() {
               </NUpload>
               <div class="image-list">
                 <div v-for="(item, index) in config.images" :key="item.id" class="image-item">
-                  <div class="image-preview" @click="handlePreviewClick(item)">
+                  <div class="image-preview" @click="handlePreviewClick(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     <img v-if="item.url" :src="getImageUrl(item.url)" :alt="item.description" />
                     <span v-else>暂无图片</span>
                   </div>

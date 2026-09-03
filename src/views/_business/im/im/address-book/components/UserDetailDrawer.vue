@@ -84,7 +84,7 @@ function handleQrCode() {
       <div v-if="props.userInfo" class="user-detail-content">
         <!-- 头像区域 -->
         <div class="user-profile">
-          <div class="qr-code-btn" @click="handleQrCode" title="查看二维码">
+          <div class="qr-code-btn" @click="handleQrCode" title="查看二维码" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <NImage
               src="/image/qr-icon.png"
               :width="20"

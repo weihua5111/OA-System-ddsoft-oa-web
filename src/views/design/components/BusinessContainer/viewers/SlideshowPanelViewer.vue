@@ -62,7 +62,7 @@
             class="dot"
             :class="{ active: index === currentSlide }"
             @click="goToSlide(index)"
-          ></span>
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"></span>
         </div>
         <el-button circle @click="nextSlide" :disabled="currentSlide === totalSlides - 1">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

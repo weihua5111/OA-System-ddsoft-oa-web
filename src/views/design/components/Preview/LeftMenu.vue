@@ -29,7 +29,7 @@
           <div class="user-name">{{ userInfo.name || '用户' }}</div>
           <div class="user-dept">{{ userInfo.deptName || '' }}</div>
         </div>
-        <div class="user-logout" title="退出登录" @click="handleLogout">
+        <div class="user-logout" title="退出登录" @click="handleLogout" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M18.36 6.64a9 9 0 1 1-12.73 0"/>
             <line x1="12" y1="2" x2="12" y2="12"/>
@@ -59,7 +59,7 @@
           @click="handleMenuClick(menu, $event)"
           @mouseenter="hoveredMenuId = menu.id"
           @mouseleave="hoveredMenuId = ''"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <!-- 20260109-陈伟华-支持图片URL和Font Awesome图标，传递时切换选中图标 -->
           <template v-if="menu.icon && menu.icon.trim()">
             <img 
@@ -86,7 +86,7 @@
             :class="{ active: activeSubMenuId === child.id }"
             :style="getSubMenuItemStyle(child.id)"
             @click="handleSubMenuClick(child)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <span class="submenu-name">{{ child.name }}</span>
             <span v-if="activeSubMenuId === child.id && child.children?.length" class="submenu-arrow">
               <svg width="8" height="12" viewBox="0 0 8 12"><path d="M2 2L6 6L2 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
@@ -112,7 +112,7 @@
         :class="{ active: activeSubMenuId === child.id }"
         :style="getHoverSubItemStyle(child.id)"
         @click="handleSubMenuClick(child)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         {{ child.name }}
       </div>
     </div>

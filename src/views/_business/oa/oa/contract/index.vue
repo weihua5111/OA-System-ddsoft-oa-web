@@ -417,7 +417,7 @@ onMounted(async () => {
                 :key="contract.id" 
                 class="recent-item"
                 @click="handleViewDetail(contract.id)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="recent-item-left">
                   <div class="recent-title">{{ contract.title || contract.name }}</div>
                   <div class="recent-meta">

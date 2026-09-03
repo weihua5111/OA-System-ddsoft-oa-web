@@ -82,7 +82,7 @@
           @change="handleOpinionSelect"
         >
           <el-option key="-1" value="增加常用意见">
-            <span @click.stop="addOption()" style="display:block;width:100%;color:#87d068">增加常用意见</span>
+            <span @click.stop="addOption()" style="display:block;width:100%;color:#87d068" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">增加常用意见</span>
           </el-option>
           <el-option v-for="(opinion, index) in opinionList" :key="index" :value="opinion.content">
             <span>{{ opinion.content }}</span>

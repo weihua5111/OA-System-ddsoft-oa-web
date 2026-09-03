@@ -199,7 +199,7 @@ function openFile() {
 </script>
 
 <template>
-  <div class="file-list-row" @click="handleClick" @dblclick="handleDoubleClick">
+  <div class="file-list-row" @click="handleClick" @dblclick="handleDoubleClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
     <!-- 文件图标/缩略图 -->
     <div class="file-icon">
       <img 

@@ -819,7 +819,7 @@ onMounted(() => {
               v-if="showAddFolder"
               class="file-grid-item new-folder"
             >
-              <img src="/png/filesystem/wenjianjia.svg" class="file-icon" alt="" />
+              <img :src="'/png/filesystem/wenjianjia.svg'" class="file-icon" alt="" />
               <input
                 ref="newFolderInputRef"
                 v-model="newFolderName"

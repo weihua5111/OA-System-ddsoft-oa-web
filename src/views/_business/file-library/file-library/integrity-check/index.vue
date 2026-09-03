@@ -1140,7 +1140,7 @@ function openFolderSelector() {
                 :class="['folder-box', { 'folder-selected': selectedFolderId === item.id }]"
                 @click="handleFolderClick(item)"
                 @dblclick="enterFolder(item)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <NIcon size="32" class="folder-icon">
                   <icon-material-symbols:folder />
                 </NIcon>

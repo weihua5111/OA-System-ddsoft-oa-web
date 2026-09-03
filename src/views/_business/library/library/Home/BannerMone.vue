@@ -7,7 +7,7 @@
           v-for="(item, i) in arrayListTemplate"
           :key="i"
           @click="goDetail(item.id)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <img :src="getImageUrl(item.cover || item.thumbnailPath)" :alt="item.title" />
         </div>
       </div>
@@ -18,7 +18,7 @@
             <span style="margin-left:8px">{{ objectTemplate2?.name }}</span>
           </div>
           <div class="order-banner">
-            <div class="left-circle" @click="handlePrev">
+            <div class="left-circle" @click="handlePrev" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <n-icon><chevron-back-icon /></n-icon>
             </div>
             <n-carousel
@@ -32,7 +32,7 @@
                 :key="i"
               >
                 <div class="img-box">
-                  <div class="img" v-for="(items, is) in item" :key="is" @click="goDetail(items.id)">
+                  <div class="img" v-for="(items, is) in item" :key="is" @click="goDetail(items.id)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     <div class="imgs">
                       <img
                         :style="{ width: is !== 2 ? '240px' : '172px' }"
@@ -46,7 +46,7 @@
                 </div>
               </div>
             </n-carousel>
-            <div class="right-circle" @click="handleNext">
+            <div class="right-circle" @click="handleNext" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <n-icon><chevron-forward-icon /></n-icon>
             </div>
           </div>
@@ -99,12 +99,12 @@
               @mouseenter="clickZhuyeOver"
               @mouseleave="clickZhuyeLeave"
               :class="['icon-zhuye', { 'icon-zhuye-hover': !zhuye }]"
-            ></span>
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"></span>
           </div>
         </div>
       </div>
       <div class="order-message">
-        <div class="order-message-box" @click="shoucangClick">
+        <div class="order-message-box" @click="shoucangClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <span class="icon-shangchung"></span>
           <span class="order-message-text">我上传</span>
         </div>

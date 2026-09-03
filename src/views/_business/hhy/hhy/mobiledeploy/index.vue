@@ -20,7 +20,7 @@
           <div
             :class="['template-card', { selected: selectedTmpl?.id === tmpl.id }]"
             @click="selectedTmpl = tmpl"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="tmpl-icon">
               <n-icon :size="40" :component="tmpl.icon" :color="tmpl.color" />
             </div>

@@ -7,7 +7,7 @@
       @dragleave="handleDragLeave"
       @drop.prevent="handleDrop"
       @click="triggerFileInput"
-    >
+     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
       <input
         ref="fileInputRef"
         type="file"

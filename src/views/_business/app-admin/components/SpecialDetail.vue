@@ -385,7 +385,7 @@ onMounted(() => {
               :key="app.id"
               class="app-card"
               @click="openAppDetail(app.id)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <NBadge :value="app.num" :max="99">
                 <NAvatar
                   :size="54"

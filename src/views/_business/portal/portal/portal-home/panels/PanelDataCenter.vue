@@ -288,7 +288,7 @@ onMounted(() => {
       <!-- 统计卡片网格 -->
       <div v-else class="stats-grid">
         <!-- 任务统计卡片 -->
-        <div class="stat-card" @click="goToDataCenter">
+        <div class="stat-card" @click="goToDataCenter" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="stat-header">
             <Icon icon="ion:-task-outline" />
             <span class="stat-title">我的任务</span>
@@ -316,7 +316,7 @@ onMounted(() => {
         </div>
 
         <!-- 项目统计卡片 -->
-        <div class="stat-card" @click="goToDataCenter">
+        <div class="stat-card" @click="goToDataCenter" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="stat-header">
             <NIcon><FolderOutline /></NIcon>
             <span class="stat-title">我的项目</span>
@@ -382,7 +382,7 @@ onMounted(() => {
             :key="item.id" 
             class="pending-item"
             @click="handleItemClick(item)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="pending-info">
               <NTag
                 size="tiny"

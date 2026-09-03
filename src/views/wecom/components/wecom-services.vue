@@ -315,7 +315,7 @@ function onHelpSearchSubmit() {
               <span v-else class="logo-placeholder">＋</span>
               <input type="file" accept="image/*" class="logo-file" @change="onLogoChange" />
             </div>
-            <span class="oa-setting-icon" title="基础设置" @click="openBasicSettings">
+            <span class="oa-setting-icon" title="基础设置" @click="openBasicSettings" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <WecomIcon name="settings" :size="18" :color="'rgb(var(--primary-color))'" />
             </span>
           </div>
@@ -359,7 +359,7 @@ function onHelpSearchSubmit() {
           class="nav-item func-nav-item"
           :style="{ '--nav-icon-bg': navIconBg, '--nav-icon-hover-bg': navIconHoverBg } as any"
           @click="onNavClick(item.text)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="nav-icon">
             <WecomIcon :name="item.iconName" :size="26" :color="primaryHex" />
           </div>
@@ -372,7 +372,7 @@ function onHelpSearchSubmit() {
           class="nav-item func-nav-item"
           :style="{ '--nav-icon-bg': navIconBg, '--nav-icon-hover-bg': navIconHoverBg } as any"
           @click="onNavClick(item.text)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="nav-icon">
             <WecomIcon :name="item.iconName" :size="26" :color="primaryHex" />
           </div>
@@ -389,7 +389,7 @@ function onHelpSearchSubmit() {
             class="tab"
             :class="{ active: activeTab === tab.key }"
             @click="activeTab = tab.key"
-          >{{ tab.label }}</span>
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ tab.label }}</span>
         </div>
         <div class="feature-grid">
           <div
@@ -398,7 +398,7 @@ function onHelpSearchSubmit() {
             class="feature-card"
             :class="{ clickable: !!f.link }"
             @click="onFeatureClick(f)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="feat-icon" :class="f.iconColor">
               <WecomIcon :name="f.iconName" :size="22" :color="f.iconColor === 'blue' ? '#3b82f6' : f.iconColor === 'green' ? '#10b981' : '#f97316'" />
             </div>
@@ -447,7 +447,7 @@ function onHelpSearchSubmit() {
                   :key="idx"
                   class="ai-dot"
                   :class="{ active: aiSlideIdx === idx }"
-                  @click="aiSlideIdx = idx"
+                  @click="aiSlideIdx = idx" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"
                 />
               </div>
               <div class="ai-counter">
@@ -466,7 +466,7 @@ function onHelpSearchSubmit() {
           <div class="upcoming-list">
             <div v-for="(u, idx) in upcoming" :key="idx" class="upcoming-item">
               <span class="upcoming-text">{{ u.text }}</span>
-              <span class="upcoming-like" :class="{ liked: u.liked }" @click="toggleLike(idx)">
+              <span class="upcoming-like" :class="{ liked: u.liked }" @click="toggleLike(idx)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <WecomIcon name="thumbs-up" :size="14" :color="u.liked ? '#3b82f6' : '#9ca3af'" />
               </span>
             </div>
@@ -482,8 +482,8 @@ function onHelpSearchSubmit() {
             <WecomIcon name="help-circle" :size="14" :color="titleColor" />
             帮助中心
           </span>
-          <span class="side-more" @click="openTrainingInNewWindow" title="在新窗口打开视频培训库">查看更多</span>
-          <span class="help-search-icon" :class="{ active: helpSearching }" @click="toggleHelpSearch" title="搜索">
+          <span class="side-more" @click="openTrainingInNewWindow" title="在新窗口打开视频培训库" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">查看更多</span>
+          <span class="help-search-icon" :class="{ active: helpSearching }" @click="toggleHelpSearch" title="搜索" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <WecomIcon name="search" :size="14" color="#6b7280" />
           </span>
         </div>

@@ -724,7 +724,7 @@ watch(() => [props.show, props.meetingId], ([show, id]) => {
           :style="contentStyle"
           v-html="meetingData.content"
           @click="handleImageClick"
-        ></div>
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"></div>
         
         <!-- 展开/收起 -->
         <div v-if="showContentEllipsis" class="content-toggle">

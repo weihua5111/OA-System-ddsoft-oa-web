@@ -8,7 +8,7 @@
           size="large"
           @keyup.enter="getSearch"
         />
-        <span class="search-btn" @click="getSearch">搜索文档</span>
+        <span class="search-btn" @click="getSearch" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">搜索文档</span>
       </div>
     </div>
     <div class="containers">
@@ -16,7 +16,7 @@
         <span class="synthesize-num">找到{{ total }}条结果</span>
         <div class="synthesize-text">
           <span :class="['title', { active: !dateSort }]">综合排序</span>
-          <div @click="clickTime">
+          <div @click="clickTime" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <span :class="{ active: dateSort }">时间</span>
             <n-icon class="time-swap"><swap /></n-icon>
           </div>
@@ -27,7 +27,7 @@
         :key="is"
         class="content"
         @click="goDetail(item.id)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <div class="title">
           <span v-if="item.fileShowNames === 'w'" class="img-icon-w"></span>
           <span v-if="item.fileShowNames === 'p'" class="img-icon-p"></span>

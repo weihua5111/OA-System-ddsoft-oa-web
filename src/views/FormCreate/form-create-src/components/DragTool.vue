@@ -1,5 +1,5 @@
 <template>
-    <div class="_fd-drag-tool" @click.stop="active" :class="{active: fcx.active === id}">
+    <div class="_fd-drag-tool" @click.stop="active" :class="{active: fcx.active === id}" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <div class="_fd-drag-mask" v-if="mask"></div>
         <div class="_fd-drag-hidden" v-if="hidden"><i class="fc-icon icon-eye-close"></i> {{ t('props.hide') }}</div>
         <div class="_fd-drag-l" v-if="!hiddenBtn && permission.move !== false" @click.stop>

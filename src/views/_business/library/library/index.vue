@@ -44,7 +44,7 @@
               :key="item.id"
               :class="['category-item', { active: activeCategory === item.id }]"
               @click="handleCategoryChange(item.id)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <span>{{ item.name }}</span>
               <span class="count">({{ item.count }})</span>
             </div>
@@ -59,7 +59,7 @@
               :key="book.id"
               class="recommend-item"
               @click="goToBookDetail(book.id)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <img :src="book.coverUrl || '/placeholder.png'" class="recommend-cover" alt="" />
               <div class="recommend-info">
                 <div class="recommend-name">{{ book.bookName }}</div>

@@ -991,7 +991,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="message-area" :style="{ height }" @click="closeContextMenu">
+  <div class="message-area" :style="{ height }" @click="closeContextMenu" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
     <div v-if="isLoadingHistory" class="loading-history">
       <span>加载中...</span>
     </div>
@@ -1026,8 +1026,8 @@ onMounted(() => {
           </div>
 
           <!-- 对方消息 -->
-          <div v-else-if="!isMine(msg)" class="message-row" :class="{ 'is-selecting': showMultiSelect, 'is-selected': isMessageSelected(msg) }" @click="handleMessageClick(msg)">
-            <div v-if="showMultiSelect" class="message-select-box" @click.stop="toggleMessageSelect(msg)">
+          <div v-else-if="!isMine(msg)" class="message-row" :class="{ 'is-selecting': showMultiSelect, 'is-selected': isMessageSelected(msg) }" @click="handleMessageClick(msg)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            <div v-if="showMultiSelect" class="message-select-box" @click.stop="toggleMessageSelect(msg)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <input
                 class="message-select-native"
                 type="checkbox"
@@ -1057,7 +1057,7 @@ onMounted(() => {
                         <NImage :src="getReplyMediaUrlByReply(reply)" width="120" object-fit="cover" />
                       </template>
                       <template v-else-if="isReplyFile(reply)">
-                        <div class="reply-file-inline" @click.stop="handleDownload({ ...msg, content: getReplyMediaUrlByReply(reply), fileName: getReplyFileNameByReply(reply) } as any)">
+                        <div class="reply-file-inline" @click.stop="handleDownload({ ...msg, content: getReplyMediaUrlByReply(reply), fileName: getReplyFileNameByReply(reply) } as any)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                           <div class="file-icon">
                             <img :src="getFileIcon(getReplyFileNameByReply(reply))" alt="file" />
                           </div>
@@ -1073,7 +1073,7 @@ onMounted(() => {
                   </div>
                 </div>
                 <template v-if="isMergeForwardMessage(msg)">
-                  <div class="merge-forward-card" @click.stop="openMergeForwardDetail(getMergeForwardPayload(msg))">
+                  <div class="merge-forward-card" @click.stop="openMergeForwardDetail(getMergeForwardPayload(msg))" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     <div class="merge-forward-title">{{ getMergeForwardTitle(getMergeForwardPayload(msg)) }}</div>
                     <div class="merge-forward-list">
                       <div
@@ -1107,7 +1107,7 @@ onMounted(() => {
                        避免气泡只显示纯色块让用户看不出消息已发出去。 -->
                   <div v-else class="image-failed">图片不可用</div>
                 </div>
-                <div v-else-if="getContentType(msg) === 'FILE'" class="file-content" @click.stop="handleDownload(msg)">
+                <div v-else-if="getContentType(msg) === 'FILE'" class="file-content" @click.stop="handleDownload(msg)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <div v-if="msg.fileStatus === 'sending'" class="file-uploading">
                     <div class="file-icon">
                       <img :src="getFileIcon(msg.fileName || '')" alt="file" />
@@ -1134,8 +1134,8 @@ onMounted(() => {
           </div>
 
           <!-- 我的消息 -->
-          <div v-else class="message-row mine" :class="{ 'is-selecting': showMultiSelect, 'is-selected': isMessageSelected(msg) }" @click="handleMessageClick(msg)">
-            <div v-if="showMultiSelect" class="message-select-box" @click.stop="toggleMessageSelect(msg)">
+          <div v-else class="message-row mine" :class="{ 'is-selecting': showMultiSelect, 'is-selected': isMessageSelected(msg) }" @click="handleMessageClick(msg)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            <div v-if="showMultiSelect" class="message-select-box" @click.stop="toggleMessageSelect(msg)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <input
                 class="message-select-native"
                 type="checkbox"
@@ -1161,7 +1161,7 @@ onMounted(() => {
                         <NImage :src="getReplyMediaUrlByReply(reply)" width="120" object-fit="cover" />
                       </template>
                       <template v-else-if="isReplyFile(reply)">
-                        <div class="reply-file-inline" @click.stop="handleDownload({ ...msg, content: getReplyMediaUrlByReply(reply), fileName: getReplyFileNameByReply(reply) } as any)">
+                        <div class="reply-file-inline" @click.stop="handleDownload({ ...msg, content: getReplyMediaUrlByReply(reply), fileName: getReplyFileNameByReply(reply) } as any)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                           <div class="file-icon">
                             <img :src="getFileIcon(getReplyFileNameByReply(reply))" alt="file" />
                           </div>
@@ -1177,7 +1177,7 @@ onMounted(() => {
                   </div>
                 </div>
                 <template v-if="isMergeForwardMessage(msg)">
-                  <div class="merge-forward-card mine-merge-forward-card" @click.stop="openMergeForwardDetail(getMergeForwardPayload(msg))">
+                  <div class="merge-forward-card mine-merge-forward-card" @click.stop="openMergeForwardDetail(getMergeForwardPayload(msg))" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     <div class="merge-forward-title">{{ getMergeForwardTitle(getMergeForwardPayload(msg)) }}</div>
                     <div class="merge-forward-list">
                       <div
@@ -1211,7 +1211,7 @@ onMounted(() => {
                        避免气泡只显示纯色块让用户看不出消息已发出去。 -->
                   <div v-else class="image-failed">图片不可用</div>
                 </div>
-                <div v-else-if="getContentType(msg) === 'FILE'" class="file-content" @click.stop="handleDownload(msg)">
+                <div v-else-if="getContentType(msg) === 'FILE'" class="file-content" @click.stop="handleDownload(msg)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <div v-if="msg.fileStatus === 'sending'" class="file-uploading">
                     <div class="file-icon">
                       <img :src="getFileIcon(msg.fileName || '')" alt="file" />
@@ -1253,7 +1253,7 @@ onMounted(() => {
       </div>
     </NScrollbar>
 
-    <div v-if="!isAtBottom && showNewMsgTip" class="scroll-bottom-btn" @click="scrollToBottom()">
+    <div v-if="!isAtBottom && showNewMsgTip" class="scroll-bottom-btn" @click="scrollToBottom()" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
       <i class="i-carbon-arrow-down" />
       {{ newMsgNum > 0 ? `${newMsgNum} 条新消息` : '回到底部' }}
     </div>
@@ -1263,11 +1263,11 @@ onMounted(() => {
       class="context-menu"
       :style="{ left: contextMenuPosition.x + 'px', top: contextMenuPosition.y + 'px' }"
     >
-      <div class="context-menu-item" @click="handleCopy(contextMenuMessage!)">复制</div>
-      <div class="context-menu-item" @click="handleForward(contextMenuMessage!); closeContextMenu()">转发</div>
-      <div class="context-menu-item" @click="handleReply(contextMenuMessage!); closeContextMenu()">回复</div>
-      <div class="context-menu-item" @click="toggleMultiSelect(); closeContextMenu()">多选</div>
-      <div v-if="isMine(contextMenuMessage!)" class="context-menu-item" @click="handleRecall(contextMenuMessage!); closeContextMenu()">撤回</div>
+      <div class="context-menu-item" @click="handleCopy(contextMenuMessage!)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">复制</div>
+      <div class="context-menu-item" @click="handleForward(contextMenuMessage!); closeContextMenu()" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">转发</div>
+      <div class="context-menu-item" @click="handleReply(contextMenuMessage!); closeContextMenu()" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">回复</div>
+      <div class="context-menu-item" @click="toggleMultiSelect(); closeContextMenu()" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">多选</div>
+      <div v-if="isMine(contextMenuMessage!)" class="context-menu-item" @click="handleRecall(contextMenuMessage!); closeContextMenu()" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">撤回</div>
     </div>
 
     <NModal :show="mergeDetailVisible" preset="dialog" :title="getMergeForwardTitle(mergeDetailPayload)" style="width: 560px; max-width: 92vw" @update:show="(v) => !v && closeMergeForwardDetail()">
@@ -1297,7 +1297,7 @@ onMounted(() => {
             <span v-else class="merge-forward-placeholder">[图片]</span>
           </div>
           <!-- 文件 -->
-          <div v-else-if="item.type === 'FILE'" class="merge-forward-file" @click="downloadMergeForwardFile(item)">
+          <div v-else-if="item.type === 'FILE'" class="merge-forward-file" @click="downloadMergeForwardFile(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="merge-forward-file-icon">
               <img :src="getFileIcon(item.fileName || item.text || '')" alt="file" />
             </div>

@@ -846,7 +846,7 @@ defineExpose({
               <span
                 style="margin-left: 5px; cursor: pointer; color: #18a058; font-size: 16px;"
                 @click="copyFilter(index)"
-              >+</span>
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">+</span>
               <span
                 v-if="filters.length > 1"
                 style="margin-left: 5px; cursor: pointer; color: red; font-size: 16px;"
@@ -944,7 +944,7 @@ defineExpose({
               <span
                 style="margin-left: 5px; cursor: pointer; color: #18a058; font-size: 16px;"
                 @click="copyProcessValFilter"
-              >+</span>
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">+</span>
               <span
                 v-if="processValFilters.length > 1"
                 style="margin-left: 5px; cursor: pointer; color: red; font-size: 16px;"

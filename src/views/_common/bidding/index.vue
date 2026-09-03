@@ -31,7 +31,7 @@
     <!-- Logo + 搜索区 -->
     <div class="header-main">
       <div class="container header-inner">
-        <div class="logo-area" @click="currentPage = 'home'">
+        <div class="logo-area" @click="currentPage = 'home'" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="logo-icon">
             <span :class="getIconClass('Building')" class="app-icon app-icon--xl"></span>
           </div>
@@ -144,7 +144,7 @@
           <!-- 快捷入口 -->
           <section class="quick-entry">
             <div class="entry-grid">
-              <div v-for="entry in quickEntries" :key="entry.name" class="entry-item" @click="handleEntryClick(entry)">
+              <div v-for="entry in quickEntries" :key="entry.name" class="entry-item" @click="handleEntryClick(entry)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="entry-icon" :style="{ background: entry.gradient }">
                   <span :class="getIconClass(entry.icon)" class="app-icon app-icon--entry"></span>
                 </div>
@@ -185,7 +185,7 @@
                       :key="tab.key"
                       :class="{ active: activeNoticeTab === tab.key }"
                       @click="activeNoticeTab = tab.key"
-                    >{{ tab.name }}</span>
+                     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ tab.name }}</span>
                   </div>
                   <a class="more-link" @click="goNoticeList(activeNoticeTab)">
                     更多 <span :class="getIconClass('ArrowRight')" class="app-icon app-icon--tiny"></span>
@@ -213,7 +213,7 @@
                 <div class="panel-body">
                   <n-grid :cols="24" responsive="screen" :x-gap="20"  style="margin: 0 -8px;">
                     <n-gi :span="12"  v-for="project in featuredProjects" :key="project.id">
-                      <div class="project-card" @click="goDetail(project.id)">
+                      <div class="project-card" @click="goDetail(project.id)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                         <div class="project-tag">{{ project.category }}</div>
                         <h4 class="project-name">{{ project.title }}</h4>
                         <div class="project-meta">
@@ -371,7 +371,7 @@
                       :key="item.value"
                       :type="filters.type === item.value ? 'default' : 'info'" effect="plain" size="small"
                       @click="filters.type = item.value"
-                    >{{ item.label }}</span>
+                     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ item.label }}</span>
                   </div>
                 </div>
                 <div class="filter-group">
@@ -382,7 +382,7 @@
                       :key="item.value"
                       :type="filters.area === item.value ? 'default' : 'info'" effect="plain" size="small"
                       @click="filters.area = item.value"
-                    >{{ item.label }}</span>
+                     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ item.label }}</span>
                   </div>
                 </div>
                 <div class="filter-group">
@@ -393,7 +393,7 @@
                       :key="item.value"
                       :type="filters.time === item.value ? 'default' : 'info'" effect="plain" size="small"
                       @click="filters.time = item.value"
-                    >{{ item.label }}</span>
+                     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ item.label }}</span>
                   </div>
                 </div>
               </div>
@@ -415,7 +415,7 @@
                 </div>
 
                 <div class="project-list">
-                  <div v-for="item in noticeList" :key="item.id" class="project-item" @click="goDetail(item.id)">
+                  <div v-for="item in noticeList" :key="item.id" class="project-item" @click="goDetail(item.id)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     <div class="item-left">
                       <n-tag size="small" :type="tagTypeMap[item.type] === 'danger' ? 'error' : (tagTypeMap[item.type] === 'primary' ? 'default' : tagTypeMap[item.type])">
                         {{ typeMap[item.type] }}
@@ -881,19 +881,19 @@
                 <span
                   :class="{ active: policyTab === 'national' }"
                   @click="policyTab = 'national'"
-                >国家法律法规</span>
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">国家法律法规</span>
                 <span
                   :class="{ active: policyTab === 'department' }"
                   @click="policyTab = 'department'"
-                >部门规章</span>
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">部门规章</span>
                 <span
                   :class="{ active: policyTab === 'local' }"
                   @click="policyTab = 'local'"
-                >地方法规</span>
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">地方法规</span>
                 <span
                   :class="{ active: policyTab === 'normative' }"
                   @click="policyTab = 'normative'"
-                >规范性文件</span>
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">规范性文件</span>
               </div>
             </div>
 

@@ -269,7 +269,7 @@ defineExpose({
               :key="template.label"
               class="template-item"
               @click="insertText(template.sql)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               {{ template.label }}
             </div>
           </div>

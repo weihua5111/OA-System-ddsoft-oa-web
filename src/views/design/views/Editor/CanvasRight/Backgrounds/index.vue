@@ -109,7 +109,7 @@
           :key="nameIndex"
           :value="item.name"
           @click.stop="changeGradientName(item.name)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <GradientFill
             :name="item.name"
             :type="background.gradientType"
@@ -287,7 +287,7 @@
             class="color-box"
             :style="{ backgroundColor: color }"
             @click="changeGridColor(item.color)"
-          ></div>
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"></div>
         </div>
       </div>
       <div class="mt-10" v-else>
@@ -302,7 +302,7 @@
             class="color-box"
             :style="{ backgroundColor: color }"
             @click="changeGridColor(item)"
-          ></div>
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"></div>
         </div>
       </div>
     </div>
@@ -498,7 +498,7 @@
             )}&quot;)`,
           }"
           @click="changeShadingElement(item)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <!-- <span>{{item.title}}</span> -->
         </div>
       </div>

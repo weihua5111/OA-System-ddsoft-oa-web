@@ -434,7 +434,7 @@ onMounted(() => {
         </div>
         
         <!-- 添加列 -->
-        <div class="kanban-column add-column" @click="handleAddColumn">
+        <div class="kanban-column add-column" @click="handleAddColumn" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <NIcon size="24" color="#8c8c8c" />
           <span>添加列</span>
         </div>

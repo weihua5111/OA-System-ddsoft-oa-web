@@ -493,7 +493,7 @@ onUnmounted(() => {
     <header class="cp-header" :class="{ scrolled: headerScrolled }">
       <div class="cp-header-inner">
         <!-- Logo + 平台名 -->
-        <div class="cp-logo" @click="scrollToSection('home')">
+        <div class="cp-logo" @click="scrollToSection('home')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <span class="cp-logo-icon">
             <Icon icon="mdi:handshake" :width="22" />
           </span>
@@ -607,7 +607,7 @@ onUnmounted(() => {
               <div class="cp-hero-card-head">
                 <Icon icon="mdi:bullhorn-outline" :width="18" />
                 最新公告
-                <span class="cp-hero-card-more" title="查看全部公告" @click="scrollToSection('home')">
+                <span class="cp-hero-card-more" title="查看全部公告" @click="scrollToSection('home')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <Icon icon="mdi:chevron-right" :width="14" />
                 </span>
               </div>
@@ -617,7 +617,7 @@ onUnmounted(() => {
                     v-if="n"
                     class="cp-notice-item"
                     @click="window.$message?.info?.('演示环境：公告详情待接入')"
-                  >
+                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     <span class="cp-notice-type">{{ n.type }}</span>
                     <span class="cp-notice-title">{{ n.text }}</span>
                     <span class="cp-notice-date">{{ n.date }}</span>
@@ -775,7 +775,7 @@ onUnmounted(() => {
               v-if="a"
               class="cp-affair-item"
               @click="handleViewAffair(a.title)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="cp-affair-info">
                 <div class="cp-affair-title-row">
                   <span class="cp-affair-title">{{ a.title }}</span>

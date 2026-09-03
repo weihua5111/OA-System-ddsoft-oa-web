@@ -186,7 +186,7 @@
               :key="item.id"
               class="notice-item"
               @click="handleNoticeClick(item)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="notice-icon">
                 <n-icon size="20" color="#667eea"><NIcon><ChevronForwardOutline /></NIcon></n-icon>
               </div>
@@ -216,7 +216,7 @@
               :key="item.id"
               class="related-item"
               @click="goToDetail(item.id)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="related-content">
                 <n-tag :type="getStatusType(item.status)" size="small">
                   {{ getStatusText(item.status) }}

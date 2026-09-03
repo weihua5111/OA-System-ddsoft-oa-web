@@ -195,7 +195,7 @@ function getIcon(icon: string) {
       <NGi span="1">
         <NCard title="快捷功能">
           <div class="quick-grid">
-            <div v-for="q in quicks" :key="q.key" class="quick-item" @click="onQuick(q)">
+            <div v-for="q in quicks" :key="q.key" class="quick-item" @click="onQuick(q)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="quick-name">{{ q.name }}</div>
               <div class="quick-desc">{{ q.desc }}</div>
             </div>

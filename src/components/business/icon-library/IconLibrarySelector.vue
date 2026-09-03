@@ -385,7 +385,7 @@ watch(
               <div
                 class="icon-preview-wrap icon-selectable"
                 @click="handleSelect(icon)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <img
                   v-if="showImage(icon)"
                   :src="getIconUrl(icon.image)"

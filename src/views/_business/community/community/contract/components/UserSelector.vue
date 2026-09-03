@@ -155,7 +155,7 @@ watch(() => props.visible, (val) => {
               class="user-item"
               :class="{ 'is-selected': isSelected(user) }"
               @click="toggleSelect(user)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <n-avatar
                 :src="user.userImage || user.photo"
                 :size="48"

@@ -19,7 +19,7 @@
             :key="item.key"
             :class="['nav-item', { active: activeNav === item.key }]"
             @click="handleNavChange(item.key)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <n-icon size="20"><component :is="item.icon" /></n-icon>
             <span>{{ item.label }}</span>
             <n-badge :value="item.count" :max="99" v-if="item.count > 0" />

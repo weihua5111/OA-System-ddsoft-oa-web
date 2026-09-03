@@ -56,8 +56,8 @@
           <span class="text" ref="scaleRef">{{ canvasZoom }}</span>
         </template>
         <div class="viewport-size-preset">
-          <div class="preset-item" v-for="item in canvasZoomPresets" :key="item" @click="applyCanvasPresetScale(item)">{{ item }}%</div>
-          <div class="preset-item" @click="resetCanvas()"><IconFullScreen class="handler-item"/></div>
+          <div class="preset-item" v-for="item in canvasZoomPresets" :key="item" @click="applyCanvasPresetScale(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ item }}%</div>
+          <div class="preset-item" @click="resetCanvas()" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"><IconFullScreen class="handler-item"/></div>
         </div>
       </el-popover>
       <IconPlus class="handler-item" @click="scaleCanvas('+')" />

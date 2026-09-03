@@ -9,7 +9,7 @@
           class="folder-tab"
           :class="{ active: activeCategory === idx }"
           @click="activeCategory = idx"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           {{ cat.name }}({{ cat.count }})
         </div>
       </div>
@@ -24,7 +24,7 @@
           :key="app.id" 
           class="app-item-style1"
           @click="handleAppClick(app)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="app-icon-wrapper">
             <img v-if="app.icon" :src="app.icon" class="app-icon" />
             <span v-else class="app-icon-placeholder">应用图标</span>
@@ -40,7 +40,7 @@
           :key="app.id" 
           class="app-item-style2"
           @click="handleAppClick(app)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="app-icon-wrapper-small">
             <img v-if="app.icon" :src="app.icon" class="app-icon" />
             <span v-else class="app-icon-placeholder-small">应用图标</span>

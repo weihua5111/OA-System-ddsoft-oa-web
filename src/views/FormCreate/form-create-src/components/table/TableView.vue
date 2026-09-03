@@ -46,13 +46,13 @@
                                     <div
                                         class="_fd-drag-btn _fd-table-view-btn"
                                         @click.stop="addRow({ pid, idx, data: lattice[pid][idx] }, 0)"
-                                    >
+                                     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                                         <i class="fc-icon icon-add-col"></i>
                                     </div>
                                     <div
                                         class="_fd-drag-btn _fd-table-view-btn"
                                         @click.stop="addCol({ pid, idx, data: lattice[pid][idx] }, 0)"
-                                    >
+                                     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                                         <i class="fc-icon icon-add-col" style="transform: rotate(90deg)"></i>
                                     </div>
                                 </template>
@@ -63,26 +63,26 @@
             </template>
         </table>
         <div ref="contextMenu" class="_fd-table-context-menu" v-if="visible" :style="menuPos">
-            <div class="_fd-table-context-menuitem" @click.stop="selectionStyle">{{ t('props.style') }}</div>
-            <div class="_fd-table-context-menuitem" @click.stop="rmSelectionContent">{{ t('props.clear') }}</div>
+            <div class="_fd-table-context-menuitem" @click.stop="selectionStyle" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ t('props.style') }}</div>
+            <div class="_fd-table-context-menuitem" @click.stop="rmSelectionContent" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ t('props.clear') }}</div>
             <div class="_fd-table-context-menu-separator"></div>
-            <div class="_fd-table-context-menuitem" @click.stop="mergeSelection(false)">{{ t('tableOptions.batchMerge') }}</div>
-            <div class="_fd-table-context-menuitem" @click.stop="mergeSelection(true)">{{ t('tableOptions.batchSplit') }}</div>
-            <div class="_fd-table-context-menuitem" @click.stop="addCol({ pid: selectionPos.startRow, idx: selectionPos.startCol }, 1)">
+            <div class="_fd-table-context-menuitem" @click.stop="mergeSelection(false)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ t('tableOptions.batchMerge') }}</div>
+            <div class="_fd-table-context-menuitem" @click.stop="mergeSelection(true)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ t('tableOptions.batchSplit') }}</div>
+            <div class="_fd-table-context-menuitem" @click.stop="addCol({ pid: selectionPos.startRow, idx: selectionPos.startCol }, 1)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 {{ t('tableOptions.addLeft') }}
             </div>
-            <div class="_fd-table-context-menuitem" @click.stop="addCol({ pid: selectionPos.startRow, idx: selectionPos.endCol }, 0)">
+            <div class="_fd-table-context-menuitem" @click.stop="addCol({ pid: selectionPos.startRow, idx: selectionPos.endCol }, 0)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 {{ t('tableOptions.addRight') }}
             </div>
-            <div class="_fd-table-context-menuitem" @click.stop="addRow({ pid: selectionPos.startRow, idx: selectionPos.startCol }, 1)">
+            <div class="_fd-table-context-menuitem" @click.stop="addRow({ pid: selectionPos.startRow, idx: selectionPos.startCol }, 1)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 {{ t('tableOptions.addTop') }}
             </div>
-            <div class="_fd-table-context-menuitem" @click.stop="addRow({ pid: selectionPos.startRow, idx: selectionPos.endCol }, 0)">
+            <div class="_fd-table-context-menuitem" @click.stop="addRow({ pid: selectionPos.startRow, idx: selectionPos.endCol }, 0)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 {{ t('tableOptions.addBottom') }}
             </div>
             <div class="_fd-table-context-menu-separator"></div>
-            <div class="_fd-table-context-menuitem" @click.stop="rmSelectionRow">{{ t('tableOptions.batchRmRow') }}</div>
-            <div class="_fd-table-context-menuitem" @click.stop="rmSelectionCol">{{ t('tableOptions.batchRmCol') }}</div>
+            <div class="_fd-table-context-menuitem" @click.stop="rmSelectionRow" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ t('tableOptions.batchRmRow') }}</div>
+            <div class="_fd-table-context-menuitem" @click.stop="rmSelectionCol" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ t('tableOptions.batchRmCol') }}</div>
         </div>
     </div>
 </template>

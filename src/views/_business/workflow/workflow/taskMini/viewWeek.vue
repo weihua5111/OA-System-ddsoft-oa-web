@@ -414,7 +414,7 @@ async function handleExport() {
             class="task-title"
             :style="{ color: row.color }"
             @click="handleDetail(row)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             {{ row.title }}
           </div>
         </template>

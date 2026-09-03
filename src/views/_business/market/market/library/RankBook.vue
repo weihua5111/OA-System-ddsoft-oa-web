@@ -14,7 +14,7 @@
         :key="tab.value"
         :class="['rank-tab', { active: activeRankType === tab.value }]"
         @click="handleTabChange(tab.value)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         {{ tab.label }}
       </span>
     </div>
@@ -26,7 +26,7 @@
         :key="book.id"
         :class="['rank-item', { top: index < 3 }]"
         @click="handleClick(book)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <div :class="['rank-num', `rank-${index + 1}`]">{{ index + 1 }}</div>
         <div class="item-cover">
           <img :src="book.coverImage || '/placeholder-book.png'" :alt="book.bookName" />

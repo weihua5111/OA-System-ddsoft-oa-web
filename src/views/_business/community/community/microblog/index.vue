@@ -340,10 +340,10 @@ onMounted(() => {
               :key="weibo.id"
               class="weibo-item"
               @click="goToDetail(weibo.id)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <!-- 用户信息 -->
               <div class="weibo-header">
-                <div class="user-info" @click.stop="goToUserPage(weibo.userId)">
+                <div class="user-info" @click.stop="goToUserPage(weibo.userId)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <n-avatar
                     v-if="weibo.userPhoto"
                     :src="weibo.userPhoto"
@@ -412,7 +412,7 @@ onMounted(() => {
                     :key="imgIdx"
                     class="image-wrapper"
                     @click.stop="openImagePreview(weibo.imageUrls!, imgIdx)"
-                  >
+                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     <n-image
                       :src="img"
                       object-fit="cover"
@@ -430,7 +430,7 @@ onMounted(() => {
                     :key="topic"
                     class="topic-tag"
                     @click.stop="goToTopic(topic)"
-                  >
+                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     #{{ topic }}#
                   </span>
                 </div>
@@ -449,15 +449,15 @@ onMounted(() => {
                     class="action-btn"
                     :class="{ 'is-liked': weibo.liked }"
                     @click.stop="handleLike(weibo, $event)"
-                  >
+                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     <NIcon :class="{ 'liked': weibo.liked }"><i class="i-icon-park-outline-like" /></NIcon>
                     {{ weibo.likeCount || 0 }}
                   </span>
-                  <span class="action-btn" @click.stop="openComments(weibo, $event)">
+                  <span class="action-btn" @click.stop="openComments(weibo, $event)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     <NIcon><i class="i-icon-park-outline-comment" /></NIcon>
                     {{ weibo.commentCount || 0 }}
                   </span>
-                  <span class="action-btn" @click.stop="openForwardHistory(weibo, $event)">
+                  <span class="action-btn" @click.stop="openForwardHistory(weibo, $event)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     <NIcon><i class="i-icon-park-outline-share-one" /></NIcon>
                     {{ weibo.forwardCount || 0 }}
                   </span>

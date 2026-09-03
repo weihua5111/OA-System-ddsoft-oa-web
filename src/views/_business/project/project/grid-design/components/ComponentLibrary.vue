@@ -222,7 +222,7 @@ function getCategoryColor(category: string): string {
               draggable="true"
               @dragstart="handleDragStart($event, comp)"
               @click="handleSelect(comp)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div 
                 class="component-icon"
                 :style="{ background: getCategoryColor(category) }"
@@ -235,7 +235,7 @@ function getCategoryColor(category: string): string {
                   {{ comp.description }}
                 </div>
               </div>
-              <div class="component-add" @click.stop="addComponent(comp)">
+              <div class="component-add" @click.stop="addComponent(comp)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <NIcon :component="AddOutline" :size="14" />
               </div>
             </div>

@@ -187,7 +187,7 @@ onMounted(() => {
                 @dragstart="handleDragStart(task)"
                 @dragend="handleDragEnd"
                 @click="goToTaskDetail(task.id)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <!-- 任务标题 -->
                 <div class="task-title">{{ task.title }}</div>
 

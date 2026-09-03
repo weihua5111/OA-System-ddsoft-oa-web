@@ -165,7 +165,7 @@
               :key="item.id"
               :class="['ranking-item', `rank-${index + 1}`]"
               @click="goToCourseDetail(item.id)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="rank-number">{{ index + 1 }}</div>
               <div class="rank-cover">
                 <img :src="item.coverUrl || '/placeholder.png'" :alt="item.courseName" />

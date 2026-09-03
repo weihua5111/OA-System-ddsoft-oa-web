@@ -95,7 +95,7 @@ defineExpose({ loadComments });
 
     <div v-else class="comments-list">
       <div v-for="comment in comments" :key="comment.id" class="comment-item">
-        <div class="comment-avatar" @click="$emit('go-user', comment.userId)">
+        <div class="comment-avatar" @click="$emit('go-user', comment.userId)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <n-avatar v-if="comment.userPhoto" :src="comment.userPhoto" :size="36" round />
           <n-avatar v-else :size="36" round>
             <NIcon><i class="i-icon-park-outline-user" /></NIcon>
@@ -103,7 +103,7 @@ defineExpose({ loadComments });
         </div>
         <div class="comment-body">
           <div class="comment-header">
-            <span class="comment-author" @click="$emit('go-user', comment.userId)">
+            <span class="comment-author" @click="$emit('go-user', comment.userId)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               {{ comment.userName || '匿名用户' }}
             </span>
             <span class="comment-time">{{ formatTime(comment.createTime) }}</span>
@@ -114,11 +114,11 @@ defineExpose({ loadComments });
               class="action-btn"
               :class="{ 'is-liked': comment.liked }"
               @click="handleLikeComment(comment)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <NIcon :class="{ 'liked': comment.liked }"><i class="i-icon-park-outline-like" /></NIcon>
               {{ comment.likeCount || 0 }}
             </span>
-            <span class="action-btn" @click="handleReply(comment)">
+            <span class="action-btn" @click="handleReply(comment)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <NIcon><i class="i-icon-park-outline-replay-one" /></NIcon>
               回复
             </span>

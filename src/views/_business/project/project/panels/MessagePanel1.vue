@@ -272,7 +272,7 @@ onMounted(() => {
               :key="item.id"
               class="message-item"
               @click="handleViewDetails(item)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <!-- 头像 -->
               <div class="user-avatar">
                 <img 
@@ -315,7 +315,7 @@ onMounted(() => {
         </div>
 
         <!-- 底部查看全部 -->
-        <div class="view-all" @click="goToMessagePage">
+        <div class="view-all" @click="goToMessagePage" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           查看全部
         </div>
       </NSpin>

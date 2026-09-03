@@ -38,7 +38,7 @@
         </el-tab-pane>
       </el-tabs>
       <div class="message-list">
-        <div v-for="msg in currentMessages" :key="msg.id" class="message-item" :class="{ unread: !msg.isRead }" @click="handleClick(msg)">
+        <div v-for="msg in currentMessages" :key="msg.id" class="message-item" :class="{ unread: !msg.isRead }" @click="handleClick(msg)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="message-icon" :style="{ background: msg.bgColor }">
             <el-icon :size="20"><component :is="msg.icon" /></el-icon>
           </div>

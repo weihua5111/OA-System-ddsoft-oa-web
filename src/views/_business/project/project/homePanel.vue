@@ -142,7 +142,7 @@ onMounted(() => {
           :key="panel.name" 
           class="panel-type-card"
           @click="addPanel(panel)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <NIcon :component="panel.icon" :size="24" />
           <span class="panel-type-name">{{ panel.label }}</span>
         </div>

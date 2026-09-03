@@ -332,7 +332,7 @@ function panelSide(state: RuntimeState): string {
           class="fw-hide-btn"
           title="隐藏"
           @click="hideConfig(cfg)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           ×
         </div>
 
@@ -348,7 +348,7 @@ function panelSide(state: RuntimeState): string {
             class="fw-menu-item"
             @click="clickItem(item)"
             :title="item.text"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <img v-if="item.icon" :src="item.icon" class="fw-menu-icon-img" alt="" />
             <span v-else class="fw-menu-icon-text">{{ item.text.charAt(0) }}</span>
             <span class="fw-menu-text">{{ item.text }}</span>

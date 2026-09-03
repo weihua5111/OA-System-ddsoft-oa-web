@@ -220,7 +220,7 @@ watch(
     :bordered="false"
     @update:show="(val: boolean) => emit('update:visible', val)"
   >
-    <div class="file-selector-wrapper" @click="handleWrapperClick">
+    <div class="file-selector-wrapper" @click="handleWrapperClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
       <n-spin :show="listLoadingFlag">
         <n-empty v-if="!showList.length && !listLoadingFlag" description="暂无文件" />
         <div v-else class="file-container">
@@ -231,7 +231,7 @@ watch(
             :class="{ 'target-box': target?.id === item.id }"
             @click.stop="handleFileBoxClick(item)"
             @dblclick.stop="getFolderFiles(item)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <!-- 文件夹图标 -->
             <icon-ant-design-folder-filled
               v-if="item.fileType === 'dir' || item.fileType === '1'"

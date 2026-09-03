@@ -55,7 +55,7 @@ function handleClick(data: TrendsData) {
             borderRadius: `${item.radius || 8}px`
           }"
           @click="handleClick(item)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="trend-header">
             <span
               class="trend-name"

@@ -110,7 +110,7 @@ onMounted(() => {
           class="nav-item"
           :class="{ active: activeCategory === category.key }"
           @click="handleCategoryChange(category.key)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           {{ category.title }}
         </div>
       </div>
@@ -127,7 +127,7 @@ onMounted(() => {
               :key="app.id"
               class="app-item"
               @click="openApp(app)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <NCard hoverable class="app-card">
                 <div class="app-icon">
                   <NBadge :value="app.num || 0" :max="99">

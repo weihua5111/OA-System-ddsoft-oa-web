@@ -236,7 +236,7 @@ onMounted(() => {
               class="task-item"
               :class="{ selected: isSelected(task) }"
               @click="handleSelect(task)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="task-checkbox">
                 <NCheckbox :checked="isSelected(task)" />
               </div>

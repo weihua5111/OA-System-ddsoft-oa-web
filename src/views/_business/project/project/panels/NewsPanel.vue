@@ -144,7 +144,7 @@ onMounted(() => {
           class="featured-news-card" 
           :class="{ 'has-data': featuredNews }"
           @click="featuredNews && goToDetail(featuredNews)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="news-inner">
             <!-- 标题 -->
             <div class="news-title">

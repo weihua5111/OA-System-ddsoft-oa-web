@@ -106,7 +106,7 @@
             :key="contact.id"
             class="contact-card"
             @click="handleContactClick(contact)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="contact-avatar">
               <el-avatar :size="48" :style="{ backgroundColor: contact.avatarColor }">
                 {{ contact.name.charAt(0) }}

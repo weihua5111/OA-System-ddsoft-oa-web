@@ -2,7 +2,7 @@
   <div class="navbar">
     <div class="navbar-content">
       <!-- Logo区域 -->
-      <div class="navbar-logo" @click="goHome">
+      <div class="navbar-logo" @click="goHome" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <img src="@/assets/logo.png" alt="logo" class="logo-img" v-if="logo" />
         <div class="logo-text" v-else>
           <n-icon size="28" color="#667eea"><Icon icon="ion:-briefcase-outline" /></n-icon>
@@ -17,7 +17,7 @@
           :key="item.key"
           :class="['menu-item', { active: currentMenu === item.key }]"
           @click="handleMenuClick(item)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <n-icon size="18" :color="currentMenu === item.key ? '#667eea' : '#666'">
             <component :is="item.icon" />
           </n-icon>

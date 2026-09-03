@@ -427,7 +427,7 @@ watch(() => props.visible, (v) => {
                   <div
                     :class="['icon-item', { selected: icon.selected }]"
                     @click="selectIcon(icon)"
-                  >
+                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     <NImage :src="icon.image" :width="50" :height="50" object-fit="contain" />
                     <NIcon v-if="icon.selected" class="check-icon" :component="CheckCircleFilled" />
                   </div>

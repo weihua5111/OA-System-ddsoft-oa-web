@@ -38,7 +38,7 @@
               :key="item.id"
               :class="['category-item', { active: activeCategory === item.id }]"
               @click="handleCategoryChange(item.id)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <span>{{ item.name }}</span>
               <span class="count">({{ item.count }})</span>
             </div>

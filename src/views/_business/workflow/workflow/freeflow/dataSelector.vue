@@ -238,7 +238,7 @@ watch(
                 class="px-3 py-2 rounded cursor-pointer transition-colors"
                 :class="currentModule === module.module ? 'bg-primary text-white' : 'hover:bg-gray-100'"
                 @click="handleModuleSelect(module.module)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 {{ module.module }}
               </div>
             </div>

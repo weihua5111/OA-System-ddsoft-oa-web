@@ -99,15 +99,15 @@
                 <div class="acc-protect">
                   <div class="acc-line">
                     <span class="acc-line-label">两步验证</span>
-                    <span :class="['acc-switch', { on: twoFactor }]" @click="toggleAccountProtect('twoFactor')"><i></i></span>
+                    <span :class="['acc-switch', { on: twoFactor }]" @click="toggleAccountProtect('twoFactor')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"><i></i></span>
                   </div>
                   <div class="acc-line">
                     <span class="acc-line-label">登录通知</span>
-                    <span :class="['acc-switch', { on: loginNotify }]" @click="toggleAccountProtect('loginNotify')"><i></i></span>
+                    <span :class="['acc-switch', { on: loginNotify }]" @click="toggleAccountProtect('loginNotify')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"><i></i></span>
                   </div>
                   <div class="acc-line">
                     <span class="acc-line-label">登录保护</span>
-                    <span :class="['acc-switch', { on: newDeviceGuard }]" @click="toggleAccountProtect('newDeviceGuard')"><i></i></span>
+                    <span :class="['acc-switch', { on: newDeviceGuard }]" @click="toggleAccountProtect('newDeviceGuard')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"><i></i></span>
                   </div>
                 </div>
               </div>
@@ -141,17 +141,17 @@
                 <div class="acc-line">
                   <span class="acc-line-label">IM 通知</span>
                   <span class="acc-line-value">站内即时通讯消息推送</span>
-                  <span :class="['acc-switch', { on: notifyChannels.im }]" @click="toggleChannel('im')"><i></i></span>
+                  <span :class="['acc-switch', { on: notifyChannels.im }]" @click="toggleChannel('im')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"><i></i></span>
                 </div>
                 <div class="acc-line">
                   <span class="acc-line-label">短信通知</span>
                   <span class="acc-line-value">重要动态短信提醒</span>
-                  <span :class="['acc-switch', { on: notifyChannels.sms }]" @click="toggleChannel('sms')"><i></i></span>
+                  <span :class="['acc-switch', { on: notifyChannels.sms }]" @click="toggleChannel('sms')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"><i></i></span>
                 </div>
                 <div class="acc-line">
                   <span class="acc-line-label">内部消息</span>
                   <span class="acc-line-value">系统内部消息中心通知</span>
-                  <span :class="['acc-switch', { on: notifyChannels.msg }]" @click="toggleChannel('msg')"><i></i></span>
+                  <span :class="['acc-switch', { on: notifyChannels.msg }]" @click="toggleChannel('msg')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"><i></i></span>
                 </div>
               </div>
             </template>
@@ -271,7 +271,7 @@
       </div>
 
       <!-- 安全手机 / 安全邮箱 修改弹窗 -->
-      <div v-if="modifier.visible" class="acc-modal-mask" @click.self="modifier.visible = false">
+      <div v-if="modifier.visible" class="acc-modal-mask" @click.self="modifier.visible = false" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <div class="acc-modal">
           <div class="acc-modal__head">
             <h3>修改{{ modifier.type === 'phone' ? '安全手机' : '安全邮箱' }}</h3>

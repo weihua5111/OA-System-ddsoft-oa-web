@@ -225,7 +225,7 @@ onMounted(() => {
                 :key="img.infoId"
                 class="carousel-item"
                 @click="viewCarouselDetail(img)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <img :src="img.src" alt="轮播图" />
               </div>
             </NCarousel>
@@ -240,7 +240,7 @@ onMounted(() => {
                 class="tab-item"
                 :class="{ active: activeTab === tab.key }"
                 @click="handleTabChange(tab.key)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 {{ tab.title }}
               </div>
             </div>
@@ -256,7 +256,7 @@ onMounted(() => {
                 :key="notice.id"
                 class="notice-item"
                 @click="viewNotice(notice)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="notice-icon">
                   <NBadge v-if="notice.readStatus === 0" dot color="#ff4d4f">
                     <Icon icon="ion:-notification-outline" />

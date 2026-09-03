@@ -37,7 +37,7 @@
         class="date-item"
         :class="{ active: selectedDate === day.date, today: day.isToday }"
         @click="selectDate(day.date)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <span class="weekday">{{ day.weekday }}</span>
         <span class="date-num">{{ day.dateNum }}</span>
         <span class="has-meal" v-if="day.hasMeal">
@@ -85,7 +85,7 @@
                 class="package-item"
                 :class="{ selected: selectedLunchPkg === pkg.id }"
                 @click="selectLunchPackage(pkg.id)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="package-header">
                   <span class="package-name">{{ pkg.name }}</span>
                   <span class="package-price">¥{{ pkg.price }}</span>
@@ -124,7 +124,7 @@
                 class="package-item"
                 :class="{ selected: selectedDinnerPkg === pkg.id }"
                 @click="selectDinnerPackage(pkg.id)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="package-header">
                   <span class="package-name">{{ pkg.name }}</span>
                   <span class="package-price">¥{{ pkg.price }}</span>

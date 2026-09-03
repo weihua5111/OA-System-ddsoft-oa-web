@@ -128,7 +128,7 @@ const selectedRow = computed(() => {
             class="carousel-item"
             :class="{ active: item.id === selectedId }"
             @click="handleRowClick(item)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="item-image">
               <NImage
                 v-if="item.imageUrl"

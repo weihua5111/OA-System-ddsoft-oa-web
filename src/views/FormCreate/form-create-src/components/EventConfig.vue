@@ -57,7 +57,7 @@
                                         <template v-for="(event, index) in item" :key="name + index">
                                             <el-menu-item :index="name + index">
                                                 <div class="_fd-event-title"
-                                                     @click.stop="edit({name, item, index})">
+                                                     @click.stop="edit({name, item, index})" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                                                     <div class="_fd-event-method">
                                                         <span>function<span>{{
                                                                 name
@@ -72,7 +72,7 @@
                                         </template>
                                     </template>
                                     <el-menu-item v-else :index="name + 0">
-                                        <div class="_fd-event-title" @click.stop="edit({name})">
+                                        <div class="_fd-event-title" @click.stop="edit({name})" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                                             <div class="_fd-event-method">
                                                 <span>function<span>{{
                                                         name

@@ -359,7 +359,7 @@ onMounted(() => {
                   class="event-item"
                   :style="{ backgroundColor: getEventColor(event) }"
                   @click="handleEventClick(event)"
-                >
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <NPopover trigger="hover" placement="top">
                     <template #trigger>
                       <span class="event-title">{{ event.title }}</span>
@@ -413,7 +413,7 @@ onMounted(() => {
                   class="week-event"
                   :style="{ backgroundColor: getEventColor(event) }"
                   @click="handleEventClick(event)"
-                >
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <span class="event-time">{{ event.time || '' }}</span>
                   <span class="event-title">{{ event.title }}</span>
                 </div>
@@ -446,7 +446,7 @@ onMounted(() => {
                 class="day-event"
                 :style="{ backgroundColor: getEventColor(event) }"
                 @click="handleEventClick(event)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="event-time">{{ event.time || '' }}</div>
                 <div class="event-title">{{ event.title }}</div>
                 <div v-if="event.projectName" class="event-project">{{ event.projectName }}</div>

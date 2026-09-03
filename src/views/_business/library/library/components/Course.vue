@@ -11,7 +11,7 @@
           :key="i"
           class="course-item"
           @click="goCourse(item.id)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="item-cover">
             <img :src="getImageUrl(item.cover)" :alt="item.title" />
             <span class="tag" v-if="item.tag">{{ item.tag }}</span>

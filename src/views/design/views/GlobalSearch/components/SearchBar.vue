@@ -48,7 +48,7 @@
           :class="{ active: selectedIndex === index }"
           @click="handleSelectSuggestion(item)"
           @mouseenter="selectedIndex = index"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <el-icon><Search /></el-icon>
           <span v-html="highlightKeyword(item)"></span>
         </div>

@@ -108,7 +108,7 @@ onMounted(() => {
           <span v-if="formData.appList.length === 0" class="placeholder">请选择应用</span>
           <template v-else>
             <NBadge v-for="app in formData.appList" :key="app.id" :value="app.num" :max="99" :offset="[10, -5]">
-              <div class="selected-app-item" @click="handleRemoveApp(app)">
+              <div class="selected-app-item" @click="handleRemoveApp(app)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <NAvatar :size="24" :src="app.webIcon" @error="handleAppIconError" />
                 <span class="app-name">{{ app.appName }}</span>
               </div>

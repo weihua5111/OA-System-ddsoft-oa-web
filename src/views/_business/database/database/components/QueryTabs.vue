@@ -106,7 +106,7 @@ function handleMenuSelect(key: string) {
         class="tab-item"
         :class="{ active: modelValue === tab.id }"
         @click="emit('update:modelValue', tab.id)"
-        @contextmenu="(e) => handleContextMenu(e, tab)"
+        @contextmenu="(e) = role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"> handleContextMenu(e, tab)"
         @dblclick="startEdit(tab)"
       >
         <NIcon size="14" class="tab-icon">

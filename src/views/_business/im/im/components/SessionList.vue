@@ -990,7 +990,7 @@ function handleAvatarError(e: Event) {
                 'is-active': currentGroupId === group.id,
               }"
               @click="handleClickGroup(group)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="session-avatar">
                 <NBadge :value="0" :max="99" :show="false">
                   <div class="avatar-wrap">
@@ -1036,20 +1036,20 @@ function handleAvatarError(e: Event) {
         :style="{ left: contextMenuPosition.x + 'px', top: contextMenuPosition.y + 'px' }"
         @click.stop
       >
-        <div class="context-menu-item" @click="toggleReadStatus">
+        <div class="context-menu-item" @click="toggleReadStatus" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <i class="i-carbon-checkmark mr-2" />
           {{ getReadStatusText() }}
         </div>
-        <div class="context-menu-item" @click="toggleNotDisturb">
+        <div class="context-menu-item" @click="toggleNotDisturb" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <i class="i-carbon-no-entry mr-2" />
           {{ getNotDisturbText() }}
         </div>
-        <div class="context-menu-item" @click="togglePinSession">
+        <div class="context-menu-item" @click="togglePinSession" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <i class="i-carbon-pin mr-2" />
           {{ getPinText() }}
         </div>
         <div class="context-menu-divider" />
-        <div class="context-menu-item danger" @click="deleteSession">
+        <div class="context-menu-item danger" @click="deleteSession" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <i class="i-carbon-trash-can mr-2" />
           移除聊天
         </div>

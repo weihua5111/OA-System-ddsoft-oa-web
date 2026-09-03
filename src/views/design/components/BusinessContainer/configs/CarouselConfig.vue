@@ -11,7 +11,7 @@
             class="style-item"
             :class="{ active: styleId === style.id }"
             @click="styleId = style.id"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="style-preview" v-html="style.svg"></div>
             <div class="selected-icon" v-if="styleId === style.id">
               <el-icon><Check /></el-icon>

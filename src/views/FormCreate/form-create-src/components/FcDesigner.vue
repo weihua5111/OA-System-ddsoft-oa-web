@@ -10,7 +10,7 @@
                         :hide-after="0"
                     >
                         <div class="_fc-l-menu-item" :class="{active: activeModule === 'base'}"
-                             @click="activeModule = 'base'">
+                             @click="activeModule = 'base'" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                             <i class="fc-icon icon-menu"></i>
                         </div>
                     </el-tooltip>
@@ -22,7 +22,7 @@
                         :hide-after="0"
                     >
                         <div class="_fc-l-menu-item" :class="{active: activeModule === 'language'}"
-                             @click="activeModule = 'language'">
+                             @click="activeModule = 'language'" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                             <i class="fc-icon icon-language"></i>
                         </div>
                     </el-tooltip>
@@ -34,7 +34,7 @@
                         :hide-after="0"
                     >
                         <div class="_fc-l-menu-item" :class="{active: activeModule === 'json'}"
-                             @click="activeModule = 'json'">
+                             @click="activeModule = 'json'" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                             <i class="fc-icon icon-script"></i>
                         </div>
                     </el-tooltip>
@@ -45,23 +45,23 @@
                         placement="right"
                         :hide-after="0"
                     >
-                        <div class="_fc-l-menu-item" :class="{ active: activeModule === 'ai' }" @click="activeModule = 'ai'">
+                        <div class="_fc-l-menu-item" :class="{ active: activeModule === 'ai' }" @click="activeModule = 'ai'" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                             <i class="fc-icon icon-ai bright"></i>
                         </div>
                     </el-tooltip>
                 </el-aside>
                 <el-aside class="_fc-l" v-if="!hiddenLeft" :width="activeModule === 'language' || activeModule === 'ai' ? '450px' : '266px'">
-                    <div class="_fc-l-close" @click="hiddenLeft = true"><i class="fc-icon icon-arrow"></i></div>
+                    <div class="_fc-l-close" @click="hiddenLeft = true" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"><i class="fc-icon icon-arrow"></i></div>
                     <FcAiPanel v-show="activeModule === 'ai'"></FcAiPanel>
                     <LanguageConfig v-if="activeModule === 'language'"></LanguageConfig>
                     <JsonPreview v-if="activeModule === 'json'"></JsonPreview>
                     <el-container style="height: 100%;" v-if="activeModule === 'base'">
                         <el-header height="40px" class="_fc-l-tabs">
                             <div class="_fc-l-tab" :class="{active: activeMenuTab==='menu'}"
-                                 @click="activeMenuTab='menu'"> {{ t('menu.component') }}
+                                 @click="activeMenuTab='menu'" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"> {{ t('menu.component') }}
                             </div>
                             <div class="_fc-l-tab" :class="{active: activeMenuTab==='tree'}"
-                                 @click="activeMenuTab='tree'"> {{ t('menu.tree') }}
+                                 @click="activeMenuTab='tree'" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"> {{ t('menu.tree') }}
                             </div>
                         </el-header>
                         <el-main v-show="activeMenuTab === 'menu'">
@@ -78,7 +78,7 @@
                                                :list="item.list" v-show="!item.hidden">
                                         <template #item="{element}">
                                             <div class="_fc-l-item" v-if="hiddenItem.indexOf(element.name) === -1"
-                                                 @click="clickMenu(element)">
+                                                 @click="clickMenu(element)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                                                 <div class="_fc-l-icon">
                                                     <i class="fc-icon" :class="element.icon || 'icon-input'"></i>
                                                 </div>
@@ -233,16 +233,16 @@
                     </el-main>
                 </el-container>
                 <el-aside class="_fc-r" width="320px" v-show="!hiddenRight" v-if="!config || config.showConfig !== false">
-                    <div class="_fc-r-close" @click="hiddenRight = true"><i class="fc-icon icon-arrow"></i></div>
+                    <div class="_fc-r-close" @click="hiddenRight = true" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"><i class="fc-icon icon-arrow"></i></div>
                     <el-container style="height: 100%;">
                         <el-header height="40px" class="_fc-r-tabs">
                             <div class="_fc-r-tab" :class="{active: activeTab==='props'}"
                                  v-if="!!activeRule || customForm.isShow || (config && config.showFormConfig === false)"
-                                 @click="activeTab='props'"> {{ t('designer.component') }}
+                                 @click="activeTab='props'" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"> {{ t('designer.component') }}
                             </div>
                             <div class="_fc-r-tab" v-if="!config || config.showFormConfig !== false"
                                  :class="{active: activeTab==='form' && (!!activeRule || customForm.isShow)}"
-                                 @click="activeTab='form'">{{ t('designer.form') }}
+                                 @click="activeTab='form'" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ t('designer.form') }}
                             </div>
                         </el-header>
                         <el-main class="_fc-r-tab-form" v-show="activeTab==='form'"
@@ -257,7 +257,7 @@
                         </el-main>
                         <el-main class="_fc-r-tab-props" v-show="activeTab==='props'"
                                  :key="activeRule ? activeRule._fc_id: (customForm.config ? customForm.key : '')">
-                            <div class="_fc-r-tools-close" @click="clearActiveRule">
+                            <div class="_fc-r-tools-close" @click="clearActiveRule" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                                 <i class="fc-icon icon-add2"></i>
                             </div>
                             <template
@@ -370,8 +370,8 @@
                         </el-main>
                     </el-container>
                 </el-aside>
-                <div class="_fc-l-open" v-if="hiddenLeft" @click="hiddenLeft = false"><i class="fc-icon icon-arrow"></i></div>
-                <div class="_fc-r-open" v-if="hiddenRight" @click="hiddenRight = false"><i class="fc-icon icon-arrow"></i></div>
+                <div class="_fc-l-open" v-if="hiddenLeft" @click="hiddenLeft = false" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"><i class="fc-icon icon-arrow"></i></div>
+                <div class="_fc-r-open" v-if="hiddenRight" @click="hiddenRight = false" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"><i class="fc-icon icon-arrow"></i></div>
                 <el-dialog v-model="preview.state" width="80%" class="_fd-preview-dialog" append-to-body>
                     <el-tabs class="_fd-preview-tabs" v-model="previewStatus">
                         <el-tab-pane :label="t('form.formMode')" name="form"></el-tab-pane>
@@ -1262,7 +1262,7 @@ export default defineComponent({
                 }
                 if(options.languageKey) {
                     const language =  methods.getConfig('localeOptions', [
-                        {value: 'zh-cn', label: '¼òÌåÖÐÎÄ'},
+                        {value: 'zh-cn', label: 'ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½'},
                         {value: 'en', label: 'English'},
                     ]);
                     options.languageKey.forEach((key) => {

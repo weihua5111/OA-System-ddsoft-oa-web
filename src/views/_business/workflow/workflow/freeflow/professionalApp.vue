@@ -237,7 +237,7 @@ onMounted(() => {
         <template v-if="appInfo.style === 1">
           <NGrid :cols="4" :x-gap="16" :y-gap="16">
             <NGi v-for="app in style1Apps" :key="app.id">
-              <div class="style1-card" @click="openApp(app)">
+              <div class="style1-card" @click="openApp(app)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <NBadge :value="app.num || 0" :max="99" :show="!!app.num">
                   <NAvatar
                     :src="getAppIconUrl(app.webIcon)"
@@ -263,7 +263,7 @@ onMounted(() => {
               :key="app.id"
               class="style2-item"
               @click="openApp(app)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <img v-if="app.webIcon"
                 :src="getAppIconUrl(app.webIcon)"
                 class="style2-icon" alt="" />
@@ -277,7 +277,7 @@ onMounted(() => {
         <template v-else-if="appInfo.style === 3">
           <NGrid :cols="6" :x-gap="12" :y-gap="12">
             <NGi v-for="app in style3Apps" :key="app.id">
-              <div class="style3-card" @click="openApp(app)">
+              <div class="style3-card" @click="openApp(app)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <NBadge :value="app.num || 0" :max="99" :show="!!app.num">
                   <NAvatar
                     :src="getAppIconUrl(app.webIcon)"
@@ -304,7 +304,7 @@ onMounted(() => {
             
             <NGrid :cols="4" :x-gap="16" :y-gap="16" class="mt-4">
               <NGi v-for="app in group.formApplicationList" :key="app.id">
-                <div class="style1-card" @click="openApp(app)">
+                <div class="style1-card" @click="openApp(app)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <NBadge :value="app.num || 0" :max="99" :show="!!app.num">
                     <NAvatar
                       :src="getAppIconUrl(app.webIcon)"

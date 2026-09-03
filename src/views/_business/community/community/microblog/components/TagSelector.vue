@@ -231,7 +231,7 @@ defineExpose({ loadTags, getSelectedTags: () => selectedTags.value });
           class="tag-item"
           :class="{ selected: isSelected(tag.id) }"
           @click="handleTagClick(tag)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="tag-color" :style="{ backgroundColor: tag.color }"></div>
           <div class="tag-content">
             <span class="tag-title">{{ tag.title }}</span>
@@ -278,7 +278,7 @@ defineExpose({ loadTags, getSelectedTags: () => selectedTags.value });
               :class="{ active: addForm.color === color }"
               :style="{ backgroundColor: color }"
               @click="selectColor(color, 'add')"
-            ></div>
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"></div>
           </n-space>
         </n-form-item>
       </n-form>
@@ -305,7 +305,7 @@ defineExpose({ loadTags, getSelectedTags: () => selectedTags.value });
               :class="{ active: editForm.color === color }"
               :style="{ backgroundColor: color }"
               @click="selectColor(color, 'edit')"
-            ></div>
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"></div>
           </n-space>
         </n-form-item>
       </n-form>

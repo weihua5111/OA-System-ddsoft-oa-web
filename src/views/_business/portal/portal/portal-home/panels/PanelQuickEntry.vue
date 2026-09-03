@@ -317,7 +317,7 @@ onMounted(() => {
             class="category-tab"
             :class="{ active: selectedCategory === null }"
             @click="handleCategoryFilter(null)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             全部
           </div>
           <div 
@@ -326,7 +326,7 @@ onMounted(() => {
             class="category-tab"
             :class="{ active: selectedCategory === cat }"
             @click="handleCategoryFilter(cat)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             {{ cat }}
           </div>
         </div>
@@ -339,7 +339,7 @@ onMounted(() => {
             class="entry-item"
             :title="shortcut.name"
             @click="openShortcut(shortcut)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div 
               class="entry-icon" 
               :style="{ background: shortcut.color + '18', color: shortcut.color }"

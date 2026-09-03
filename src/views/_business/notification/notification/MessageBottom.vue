@@ -111,7 +111,7 @@ onMounted(() => {
       v-if="isVisible"
       class="message-bottom-wrapper"
       @click="handleClick"
-    >
+     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
       <NAvatar
         v-if="avatarSrc"
         :src="avatarSrc"

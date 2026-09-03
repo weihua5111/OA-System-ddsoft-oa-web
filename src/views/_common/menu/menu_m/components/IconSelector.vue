@@ -19,7 +19,7 @@
             :key="icon"
             :class="['icon-item', { active: selectedIcon === icon }]"
             @click="handleSelect(icon)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <component :is="icon" class="icon-component" />
             <span class="icon-name">{{ icon.replace('Icon', '') }}</span>
           </div>

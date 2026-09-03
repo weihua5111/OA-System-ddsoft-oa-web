@@ -49,7 +49,7 @@
             :key="sort.value"
             :class="['sort-tab', { active: sortBy === sort.value }]"
             @click="handleSortChange(sort.value)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <n-icon size="16">
               <component :is="sort.icon" />
             </n-icon>

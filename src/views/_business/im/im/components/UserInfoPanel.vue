@@ -166,17 +166,17 @@ watch(() => props.userInfo?.id, () => { avatarLoaded.value = false; if (props.us
       </template>
       <template v-if="props.isOpenColumn">
         <div class="section-title">{{ props.columnName || '栏目文章' }}</div>
-        <div v-for="item in props.aticleList" :key="item.infoId" class="article-item" @click="goToDetail(item.infoId)">{{ item.articleTitle }}</div>
+        <div v-for="item in props.aticleList" :key="item.infoId" class="article-item" @click="goToDetail(item.infoId)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ item.articleTitle }}</div>
       </template>
       <template v-if="props.isHistory && props.historyList?.length">
-        <div class="section-title">历史输入<span class="clear-btn" @click="handleClearHistory">清除</span></div>
-        <div v-for="item in props.historyList" :key="item.id" class="article-item history-item" v-html="item.content" @click="handleChangeHistory(item.content)"></div>
+        <div class="section-title">历史输入<span class="clear-btn" @click="handleClearHistory" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">清除</span></div>
+        <div v-for="item in props.historyList" :key="item.id" class="article-item history-item" v-html="item.content" @click="handleChangeHistory(item.content)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"></div>
       </template>
     </template>
 
     <!-- 普通用户视图 -->
     <template v-else>
-      <div class="qr-code" @click="viewQrCode(userInfo?.id)"><i class="i-carbon-qr-code" /></div>
+      <div class="qr-code" @click="viewQrCode(userInfo?.id)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"><i class="i-carbon-qr-code" /></div>
       <div class="user-header">
         <div class="avatar-wrap">
           <div class="avatar-bg">

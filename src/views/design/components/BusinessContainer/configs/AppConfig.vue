@@ -14,7 +14,7 @@
           class="style-option" 
           :class="{ active: styleId === 'style1' }"
           @click="styleId = 'style1'"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="style-icon style1-icon">
             <div class="icon-grid">
               <div v-for="i in 6" :key="i" class="grid-item"></div>
@@ -25,7 +25,7 @@
           class="style-option" 
           :class="{ active: styleId === 'style2' }"
           @click="styleId = 'style2'"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="style-icon style2-icon">
             <div v-for="i in 3" :key="i" class="list-item">
               <div class="item-icon"></div>

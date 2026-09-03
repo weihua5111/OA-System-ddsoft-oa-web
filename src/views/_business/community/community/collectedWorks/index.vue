@@ -260,7 +260,7 @@ onMounted(() => {
             :key="work.id"
             class="work-card"
             @click="goToDetail(work.id)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <!-- 封面 -->
             <div class="work-cover" :style="getCoverStyle(work.coverImage)">
               <div v-if="!work.coverImage" class="cover-placeholder">
@@ -278,7 +278,7 @@ onMounted(() => {
             <div class="work-info">
               <h3 class="work-title">{{ work.title }}</h3>
               <div class="work-meta">
-                <div class="author-info" @click.stop="goToUserWorks(work.userId)">
+                <div class="author-info" @click.stop="goToUserWorks(work.userId)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <n-avatar
                     v-if="work.userPhoto"
                     :src="work.userPhoto"

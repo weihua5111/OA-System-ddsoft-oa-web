@@ -210,7 +210,7 @@ watch(() => props.show, (val) => {
               class="task-item"
               :class="{ selected: isSelected(task) }"
               @click="handleSelect(task)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="item-checkbox">
                 <NCheckbox :checked="isSelected(task)" />
               </div>

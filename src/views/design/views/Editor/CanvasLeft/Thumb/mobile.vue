@@ -7,7 +7,7 @@
     v-contextmenu="contextMenusThumbnails"  
   >
     <div class="thumb-handle">
-      <div class="btn" @click="createTemplate()"><IconPlus class="icon" /></div>
+      <div class="btn" @click="createTemplate()" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"><IconPlus class="icon" /></div>
     </div>
     <Draggable
       class="thumb-content"
@@ -37,7 +37,7 @@
 
     <div class="thumb-number">{{ t('message.pages') }}{{ templateIndex + 1 }} / {{ templates.length }}</div>
 
-    <div class="layout-toggle" @click="thumbToggle">
+    <div class="layout-toggle" @click="thumbToggle" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
       <IconLeft v-if="thumbShow"/>
       <IconRight v-else/>
     </div>

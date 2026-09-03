@@ -162,7 +162,7 @@ onMounted(() => {
                 :key="item.id"
                 class="news-item"
                 @click="handleNewsClick(item)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="news-badge" v-if="item.important">
                   <span class="important-tag">重要</span>
                 </div>

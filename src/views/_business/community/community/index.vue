@@ -71,7 +71,7 @@ function goToModule(path: string) {
         class="module-card"
         :style="{ '--module-color': module.color }"
         @click="goToModule(module.path)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <div class="module-icon">
           <Icon :icon="module.icon" />
         </div>

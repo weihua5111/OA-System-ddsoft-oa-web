@@ -47,7 +47,7 @@
               :key="item.id"
               :class="['category-item', { active: activeCategory === item.id }]"
               @click="handleCategoryChange(item.id)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <n-icon size="18" :color="activeCategory === item.id ? '#667eea' : '#666'">
                 <component :is="getCategoryIcon(item.icon)" />
               </n-icon>
@@ -92,7 +92,7 @@
                 :key="item.id"
                 class="entry-card"
                 @click="goToDetail(item.id)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="entry-header">
                   <n-tag size="small" :bordered="false" type="info">{{
                     item.categoryName || '未分类'
@@ -137,7 +137,7 @@
               :key="item.id"
               class="ranking-item"
               @click="goToDetail(item.id)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <span :class="['rank-number', getRankClass(index)]">{{ index + 1 }}</span>
               <div class="rank-content">
                 <span class="rank-title">{{ item.entryTitle }}</span>
@@ -158,7 +158,7 @@
               :key="item.id"
               class="latest-item"
               @click="goToDetail(item.id)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <span class="latest-title">{{ item.entryTitle }}</span>
               <span class="latest-time">{{ formatRelativeTime(item.updateTime) }}</span>
             </div>

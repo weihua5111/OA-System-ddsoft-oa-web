@@ -953,11 +953,11 @@ function insertMention(mentionText: string) {
             </NButton>
           </template>
           <div class="call-menu">
-            <div class="call-item" @click="handleVoiceCall">
+            <div class="call-item" @click="handleVoiceCall" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <CarbonIcon name="phone" :size="16" />
               <span>语音通话</span>
             </div>
-            <div class="call-item" @click="handleVideoCall">
+            <div class="call-item" @click="handleVideoCall" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <CarbonIcon name="video" :size="16" />
               <span>视频通话</span>
             </div>
@@ -977,11 +977,11 @@ function insertMention(mentionText: string) {
             </NButton>
           </template>
           <div class="more-menu">
-            <div class="call-item" @click="handleClearHistory">
+            <div class="call-item" @click="handleClearHistory" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <CarbonIcon name="trash-can" :size="16" />
               <span>清空聊天记录</span>
             </div>
-            <div class="call-item" @click="handleToggleSessionTop">
+            <div class="call-item" @click="handleToggleSessionTop" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <CarbonIcon name="pin" :size="16" />
               <span>置顶会话</span>
             </div>
@@ -991,7 +991,7 @@ function insertMention(mentionText: string) {
 
       <div class="toolbar-right">
         <!-- 聊天记录按钮 -->
-        <div class="chat-record-btn" @click="showHistory">
+        <div class="chat-record-btn" @click="showHistory" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <CarbonIcon name="time" :size="18" />
           <span style="line-height: 14px">聊天记录</span>
         </div>
@@ -1061,7 +1061,7 @@ function insertMention(mentionText: string) {
           :key="index"
           class="tip-item"
           v-html="tip.msg"
-          @click="selectTip(tip)"
+          @click="selectTip(tip)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"
         />
       </div>
     </div>

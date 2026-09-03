@@ -76,7 +76,7 @@
           :class="{ selected: file.selected }"
           @click="handleGridClick(file)"
           @dblclick="handleRowDblClick(file)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="grid-checkbox">
             <n-checkbox
               v-model:checked="file.selected"

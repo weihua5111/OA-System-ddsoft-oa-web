@@ -129,7 +129,7 @@
               :key="item.id"
               class="related-item"
               @click="goToDetail(item.id)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <n-tag size="small" :bordered="false" type="info">{{
                 item.categoryName || '未分类'
               }}</n-tag>

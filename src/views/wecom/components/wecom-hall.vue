@@ -14,7 +14,7 @@
         <span>{{ welcomeText }}</span>
         <div class="top-bar-right">
           <template v-for="(link, i) in topBarLinks" :key="i">
-            <span v-if="link.url && link.url !== '#'" @click="openLink(link.url)" style="cursor:pointer">{{ link.name }}</span>
+            <span v-if="link.url && link.url !== '#'" @click="openLink(link.url)" style="cursor:pointer" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ link.name }}</span>
             <span v-else>{{ link.name }}</span>
             <span v-if="i < topBarLinks.length - 1" class="divider">|</span>
           </template>
@@ -60,7 +60,7 @@
           </div>
           -->
         </div>
-        <div class="header-user" @click="goToCenter">
+        <div class="header-user" @click="goToCenter" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="user-avatar">👤</div>
           <div class="user-text">
             <div class="user-name">用户</div>
@@ -79,7 +79,7 @@
           class="nav-item"
           :class="{ active: item.key === activeNavKey }"
           @click="handleNav(item)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           {{ item.name }}
         </div>
       </div>
@@ -99,7 +99,7 @@
                   :class="{ 'has-configured-image': Boolean(currentBannerImage) }"
                   :style="currentBannerImage ? { backgroundImage: `url('${resolveFileUrl(currentBannerImage.imageUrl)}')` } : undefined"
                   @click="openBannerImage(currentBannerImage)"
-                ></div>
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"></div>
                 <div v-if="!currentBannerImage" class="banner-content">
                   <h2>深化"放管服"改革 优化营商环境</h2>
                   <p>推进政务服务标准化、规范化、便利化建设，实现企业群众办事"一网通办、跨省通办、就近可办"</p>
@@ -111,7 +111,7 @@
                     :key="String(image.id || index)"
                     :class="{ active: index === activeBannerIndex }"
                     @click.stop="selectBanner(index)"
-                  ></span>
+                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"></span>
                 </div>
               </div>
 
@@ -120,7 +120,7 @@
                 同时配置应用时，在同一卡片中增加应用入口，避免两项配置互相覆盖。
               -->
               <div v-if="showBannerNotice || showBannerApp" class="notice-card banner-notice-card">
-                <div v-if="showBannerApp" class="banner-app-entry" @click="goToHall">
+                <div v-if="showBannerApp" class="banner-app-entry" @click="goToHall" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <WecomIcon name="appstore" :size="22" color="var(--hall-primary)" />
                   <div>
                     <div class="banner-app-title">{{ props.config?.bannerApp }}</div>
@@ -191,11 +191,11 @@
             <div class="container">
               <div class="section-header">
                 <h3 class="section-title">{{ contentGroups[0]?.title || '高频办事入口' }}</h3>
-                <span v-if="contentGroups[0]?.moreUrl" class="section-more" @click="openLink(contentGroups[0].moreUrl)">全部事项 &gt;</span>
-                <span v-else class="section-more" @click="goToHall">全部事项 &gt;</span>
+                <span v-if="contentGroups[0]?.moreUrl" class="section-more" @click="openLink(contentGroups[0].moreUrl)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">全部事项 &gt;</span>
+                <span v-else class="section-more" @click="goToHall" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">全部事项 &gt;</span>
               </div>
               <div class="entry-grid" :class="contentGroups[0]?.style">
-                <div class="entry-card" v-for="(item, index) in entryList" :key="index" @click="goToHall">
+                <div class="entry-card" v-for="(item, index) in entryList" :key="index" @click="goToHall" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <div class="entry-icon" :style="{background: item.bgColor, color: item.color}">
                     <WecomIcon :name="item.icon" :size="24" :color="item.color" />
                   </div>
@@ -211,7 +211,7 @@
             <div class="container">
               <div class="section-header">
                 <h3 class="section-title">{{ contentGroups[1]?.title || '主题集成服务' }}</h3>
-                <span v-if="contentGroups[1]?.moreUrl" class="section-more" @click="openLink(contentGroups[1].moreUrl)">更多专题 &gt;</span>
+                <span v-if="contentGroups[1]?.moreUrl" class="section-more" @click="openLink(contentGroups[1].moreUrl)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">更多专题 &gt;</span>
                 <span v-else class="section-more">更多专题 &gt;</span>
               </div>
               <div class="theme-grid" :class="contentGroups[1]?.style">
@@ -242,7 +242,7 @@
                   </div>
                 </div>
                 <div class="rank-list">
-                  <div class="rank-item" v-for="(item, index) in hotRankList" :key="index" @click="goToDetail(item)">
+                  <div class="rank-item" v-for="(item, index) in hotRankList" :key="index" @click="goToDetail(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     <span class="rank-num" :class="{ top: index < 3 }">{{ index + 1 }}</span>
                     <span class="rank-name">{{ item.name }}</span>
                     <span class="rank-dept">{{ item.dept }}</span>
@@ -256,7 +256,7 @@
                 <div class="notice-card">
                   <div class="section-header">
                     <h3 class="section-title">{{ contentGroups[2]?.title || '资讯信息' }}</h3>
-                    <span v-if="contentGroups[2]?.moreUrl" class="section-more" @click="openLink(contentGroups[2].moreUrl)">更多 &gt;</span>
+                    <span v-if="contentGroups[2]?.moreUrl" class="section-more" @click="openLink(contentGroups[2].moreUrl)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">更多 &gt;</span>
                     <span v-else class="section-more">更多 &gt;</span>
                   </div>
                   <ul class="notice-list">
@@ -287,7 +287,7 @@
                 <div class="notice-card">
                   <div class="section-header">
                     <h3 class="section-title">{{ contentGroups[3]?.title || '政策速递' }}</h3>
-                    <span v-if="contentGroups[3]?.moreUrl" class="section-more" @click="openLink(contentGroups[3].moreUrl)">更多 &gt;</span>
+                    <span v-if="contentGroups[3]?.moreUrl" class="section-more" @click="openLink(contentGroups[3].moreUrl)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">更多 &gt;</span>
                     <span v-else class="section-more">更多 &gt;</span>
                   </div>
                   <ul class="policy-list">
@@ -314,7 +314,7 @@
             <div class="container">
               <div class="section-header">
                 <h3 class="section-title">{{ contentGroups[4]?.title || '便民服务矩阵' }}</h3>
-                <span v-if="contentGroups[4]?.moreUrl" class="section-more" @click="openLink(contentGroups[4].moreUrl)">更多服务 &gt;</span>
+                <span v-if="contentGroups[4]?.moreUrl" class="section-more" @click="openLink(contentGroups[4].moreUrl)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">更多服务 &gt;</span>
                 <span v-else class="section-more">更多服务 &gt;</span>
               </div>
               <div class="service-grid" :class="contentGroups[4]?.style">
@@ -345,7 +345,7 @@
                       :key="index"
                       :class="{ active: activeCate === index }"
                       @click="activeCate = index"
-                    >
+                     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                       <span class="cate-icon" :style="{background: cate.bgColor, color: cate.color}">
                         <WecomIcon :name="cate.icon" :size="16" :color="cate.color" />
                       </span>
@@ -358,7 +358,7 @@
                 <div class="side-card">
                   <div class="side-title">热门推荐</div>
                   <div class="side-hot-list">
-                    <div class="side-hot-item" v-for="(item, i) in hotRankList.slice(0,5)" :key="i" @click="goToDetail(item)">
+                    <div class="side-hot-item" v-for="(item, i) in hotRankList.slice(0,5)" :key="i" @click="goToDetail(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                       <span class="hot-num" :class="{top:i<3}">{{i+1}}</span>
                       <span class="hot-name">{{ item.name }}</span>
                     </div>
@@ -421,7 +421,7 @@
                     v-for="item in itemList"
                     :key="item.id"
                     @click="goToDetail(item)"
-                  >
+                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     <!-- 20260812-用户需求：顶行水平对齐 —— 标题 + 两个 span tag + 按钮组放在同一行 -->
                     <div class="item-top">
                       <h4 class="item-title">{{ item.name }}</h4>
@@ -672,7 +672,7 @@
                       :key="'a-' + index"
                       :class="{ active: activeMenu === item.key }"
                       @click="activeMenu = item.key"
-                    >
+                     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                       <span class="menu-icon" :style="{background: item.bgColor, color: item.color}">
                         <WecomIcon :name="item.icon" :size="16" :color="item.color" />
                       </span>
@@ -689,7 +689,7 @@
                       :key="'c-' + index"
                       :class="{ active: activeMenu === item.key }"
                       @click="activeMenu = item.key"
-                    >
+                     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                       <span class="menu-icon" :style="{background: item.bgColor, color: item.color}">
                         <WecomIcon :name="item.icon" :size="16" :color="item.color" />
                       </span>
@@ -705,7 +705,7 @@
                       :key="'u-' + index"
                       :class="{ active: activeMenu === item.key }"
                       @click="activeMenu = item.key"
-                    >
+                     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                       <span class="menu-icon" :style="{background: item.bgColor, color: item.color}">
                         <WecomIcon :name="item.icon" :size="16" :color="item.color" />
                       </span>
@@ -788,13 +788,13 @@
 
     <!-- 右下悬浮工具栏：项目风 SVG 图标按钮（替代政务风悬浮客服） -->
     <div class="hall-float">
-      <div class="hall-float-btn" title="智能客服" @click="onKefu">
+      <div class="hall-float-btn" title="智能客服" @click="onKefu" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <WecomIcon name="message" :size="20" color="rgb(var(--primary-color))" />
       </div>
-      <div class="hall-float-btn" title="热线电话" @click="onPhone">
+      <div class="hall-float-btn" title="热线电话" @click="onPhone" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <WecomIcon name="phone" :size="20" color="rgb(var(--primary-color))" />
       </div>
-      <div class="hall-float-btn" title="返回顶部" @click="scrollToTop">
+      <div class="hall-float-btn" title="返回顶部" @click="scrollToTop" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <WecomIcon name="chevron-up" :size="20" color="rgb(var(--primary-color))" />
       </div>
     </div>

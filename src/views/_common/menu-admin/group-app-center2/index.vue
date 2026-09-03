@@ -7,7 +7,7 @@
       @click="showThemePanel = !showThemePanel"
       @mousedown="startDrag"
       ref="dragRef"
-    >
+     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <circle cx="12" cy="12" r="3"></circle>
         <path d="M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"></path>
@@ -19,8 +19,8 @@
       <div class="theme-item">
         <label>模式</label>
         <div class="theme-modes">
-          <div class="mode-item" :class="{ act: themeMode === 'light' }" @click="setTheme('light')">☀️ 浅色</div>
-          <div class="mode-item" :class="{ act: themeMode === 'dark' }" @click="setTheme('dark')">🌙 深色</div>
+          <div class="mode-item" :class="{ act: themeMode === 'light' }" @click="setTheme('light')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">☀️ 浅色</div>
+          <div class="mode-item" :class="{ act: themeMode === 'dark' }" @click="setTheme('dark')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">🌙 深色</div>
         </div>
       </div>
       <div class="theme-item">
@@ -33,14 +33,14 @@
       <div class="theme-item">
         <label>圆角风格</label>
         <div class="radius-options">
-          <div class="r-item" :class="{ act: round === 'small' }" @click="round='small'">小</div>
-          <div class="r-item" :class="{ act: round === 'medium' }" @click="round='medium'">中</div>
-          <div class="r-item" :class="{ act: round === 'large' }" @click="round='large'">大</div>
+          <div class="r-item" :class="{ act: round === 'small' }" @click="round='small'" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">小</div>
+          <div class="r-item" :class="{ act: round === 'medium' }" @click="round='medium'" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">中</div>
+          <div class="r-item" :class="{ act: round === 'large' }" @click="round='large'" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">大</div>
         </div>
       </div>
     </div>
     <!-- 消息弹窗 -->
-    <div class="msg-modal-overlay" :class="{ show: showMsgModal }" @click="showMsgModal = false">
+    <div class="msg-modal-overlay" :class="{ show: showMsgModal }" @click="showMsgModal = false" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
       <div class="msg-modal" :style="cardStyle" @click.stop>
         <div class="msg-modal-header">
           <h3>系统消息</h3>
@@ -71,22 +71,22 @@
       <div class="header-center">
         <div class="segment" :style="{ background: themeMode === 'dark' ? '#2a2a2a' : '#F5F7FA' }">
           <!-- 首页标签 - 带角标 -->
-          <div class="seg-item" :class="{ active: tab === 'home' }" @click="tab = 'home'">
+          <div class="seg-item" :class="{ active: tab === 'home' }" @click="tab = 'home'" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             首页
             <div class="seg-badge" v-if="tabBadge.home > 0">{{ tabBadge.home }}</div>
           </div>
           <!-- 应用标签 - 带角标 -->
-          <div class="seg-item" :class="{ active: tab === 'app' }" @click="tab = 'app'">
+          <div class="seg-item" :class="{ active: tab === 'app' }" @click="tab = 'app'" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             应用
             <div class="seg-badge" v-if="tabBadge.app > 0">{{ tabBadge.app }}</div>
           </div>
           <!-- 消息标签 - 带角标 -->
-          <div class="seg-item" :class="{ active: tab === 'msg' }" @click="tab = 'msg'">
+          <div class="seg-item" :class="{ active: tab === 'msg' }" @click="tab = 'msg'" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             消息
             <div class="seg-badge" v-if="tabBadge.msg > 0">{{ tabBadge.msg }}</div>
           </div>
           <!-- 待办标签 - 带角标 -->
-          <div class="seg-item" :class="{ active: tab === 'todo' }" @click="tab = 'todo'">
+          <div class="seg-item" :class="{ active: tab === 'todo' }" @click="tab = 'todo'" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             待办
             <div class="seg-badge" v-if="tabBadge.todo > 0">{{ tabBadge.todo }}</div>
           </div>
@@ -233,10 +233,10 @@
         <div v-if="tab === 'msg'">
           <div class="panel">
             <div class="msg-tabs">
-              <div class="mt" :class="{ act: msgTab === 'all' }" @click="msgTab = 'all'">全部</div>
-              <div class="mt" :class="{ act: msgTab === 'notice' }" @click="msgTab = 'notice'">公告</div>
-              <div class="mt" :class="{ act: msgTab === 'approve' }" @click="msgTab = 'approve'">审批</div>
-              <div class="mt" :class="{ act: msgTab === 'notify' }" @click="msgTab = 'notify'">通知</div>
+              <div class="mt" :class="{ act: msgTab === 'all' }" @click="msgTab = 'all'" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">全部</div>
+              <div class="mt" :class="{ act: msgTab === 'notice' }" @click="msgTab = 'notice'" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">公告</div>
+              <div class="mt" :class="{ act: msgTab === 'approve' }" @click="msgTab = 'approve'" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">审批</div>
+              <div class="mt" :class="{ act: msgTab === 'notify' }" @click="msgTab = 'notify'" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">通知</div>
             </div>
             <div class="msg-list">
               <div class="msg-item" :style="cardStyle" v-for="item in msgFullList" :key="item.id">
@@ -257,9 +257,9 @@
         <div v-if="tab === 'todo'">
           <div class="panel">
             <div class="todo-stats">
-              <div class="ts" :class="{ act: todoTab === 'all' }" @click="todoTab = 'all'">全部(12)</div>
-              <div class="ts" :class="{ act: todoTab === 'me' }" @click="todoTab = 'me'">待我审批(8)</div>
-              <div class="ts" :class="{ act: todoTab === 'cc' }" @click="todoTab = 'cc'">抄送我(4)</div>
+              <div class="ts" :class="{ act: todoTab === 'all' }" @click="todoTab = 'all'" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">全部(12)</div>
+              <div class="ts" :class="{ act: todoTab === 'me' }" @click="todoTab = 'me'" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">待我审批(8)</div>
+              <div class="ts" :class="{ act: todoTab === 'cc' }" @click="todoTab = 'cc'" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">抄送我(4)</div>
             </div>
             <div class="todo-table">
               <div class="todo-head" :style="{

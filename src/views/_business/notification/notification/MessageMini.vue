@@ -364,7 +364,7 @@ onMounted(() => {
             :key="item.id"
             class="message-item"
             @click="handleViewDetails(item)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="message-avatar">
               <NAvatar
                 v-if="getAvatarUrl(item)"
@@ -403,7 +403,7 @@ onMounted(() => {
 
     <!-- 展开遮罩 -->
     <Transition name="fade">
-      <div v-if="maskShow" class="module-mask" @click="handleMaskClick">
+      <div v-if="maskShow" class="module-mask" @click="handleMaskClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <div class="mask-content" @click.stop>
           <div class="mask-header">
             <span>{{ $t('page.notification.selectModule') }}</span>

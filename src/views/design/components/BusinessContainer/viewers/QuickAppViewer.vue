@@ -7,11 +7,11 @@
         v-if="builtinMore?.enabled !== false"
         class="more"
         @click="handleBuiltinMore"
-      >{{ builtinMore?.text || '更多' }}<i class="el-icon-arrow-right"></i></span>
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ builtinMore?.text || '更多' }}<i class="el-icon-arrow-right"></i></span>
     </div>
     <div class="panel-content">
       <div class="app-grid">
-        <div v-for="app in appList" :key="app.id" class="app-item" @click="handleClick(app)">
+        <div v-for="app in appList" :key="app.id" class="app-item" @click="handleClick(app)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="app-icon" :style="{ background: app.bgColor }">
             <el-icon :size="28"><component :is="app.icon" /></el-icon>
           </div>

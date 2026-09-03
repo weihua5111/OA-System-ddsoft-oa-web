@@ -337,7 +337,7 @@ function getAvatarColor(index: number): string {
                 <NIcon :size="20" :component="AttachOutline" />
               </div>
               <div class="attachment-info">
-                <div class="attachment-name" @click="viewAttachment(item.name)">
+                <div class="attachment-name" @click="viewAttachment(item.name)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   {{ item.name }}
                 </div>
                 <div class="attachment-meta">
@@ -371,7 +371,7 @@ function getAvatarColor(index: number): string {
                 class="quick-action-item"
                 :style="{ '--action-color': action.color }"
                 @click="handleQuickAction(action.key)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="action-icon">
                   <NIcon :size="22" :component="action.icon" />
                 </div>

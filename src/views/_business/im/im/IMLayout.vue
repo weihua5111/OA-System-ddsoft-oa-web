@@ -222,11 +222,11 @@ function handleShowHistory() {
                 </NButton>
               </template>
               <div class="call-menu">
-                <div class="call-item" @click="handleVoiceCall">
+                <div class="call-item" @click="handleVoiceCall" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <i class="i-carbon-phone" />
                   <span>语音通话</span>
                 </div>
-                <div class="call-item" @click="handleVideoCall">
+                <div class="call-item" @click="handleVideoCall" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <i class="i-carbon-video" />
                   <span>视频通话</span>
                 </div>

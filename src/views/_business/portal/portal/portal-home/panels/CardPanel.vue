@@ -117,7 +117,7 @@ onMounted(() => {
         class="card-item"
         :class="'card-' + layoutType"
         @click="viewCard(card)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <!-- 图片区域 -->
         <div v-if="card.image" class="card-image">
           <NImage

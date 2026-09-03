@@ -3,11 +3,11 @@
         <el-header height="40px" class="_fc-l-tabs">
             <div class="_fc-l-tab"
                  :class="{active: active==='rule'}"
-                 @click="active='rule'"> {{ t('designer.json') }}
+                 @click="active='rule'" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"> {{ t('designer.json') }}
             </div>
             <div class="_fc-l-tab"
                  :class="{active: active==='options'}"
-                 @click="active='options'"> {{ t('designer.form') }}
+                 @click="active='options'" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"> {{ t('designer.form') }}
             </div>
             <div class="_fc-json-preview-down">
                 <el-tooltip effect="dark" :content="t('props.export')" placement="top" :hide-after="0">

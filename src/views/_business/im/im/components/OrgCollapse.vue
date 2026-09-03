@@ -394,7 +394,7 @@ onMounted(() => {
         class="user-item"
         :class="{ 'is-disabled': isDisabled(user) }"
         @click="handleClickUser(user)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <NCheckbox
           v-if="isSelect"
           :checked="selectedIdSet.has(user.id)"
@@ -444,7 +444,7 @@ onMounted(() => {
             class="user-item"
             :class="{ 'is-disabled': isDisabled(user) }"
             @click="handleClickUser(user)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <NCheckbox
               v-if="isSelect"
               :checked="selectedIdSet.has(user.id)"
@@ -484,7 +484,7 @@ onMounted(() => {
             class="user-item"
             :class="{ 'is-disabled': isDisabled(user) }"
             @click="handleClickUser(user)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <NCheckbox
               v-if="isSelect"
               :checked="selectedIdSet.has(user.id)"
@@ -550,7 +550,7 @@ onMounted(() => {
                 class="user-item"
                 :class="{ 'is-disabled': isDisabled(user) }"
                 @click="handleClickUser(user)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <NCheckbox
                   v-if="isSelect"
                   :checked="selectedIdSet.has(user.id)"

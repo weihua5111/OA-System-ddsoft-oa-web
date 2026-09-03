@@ -474,7 +474,7 @@ defineExpose({
               <div class="text-content">{{ msg.content }}</div>
             </template>
             <template v-else-if="msg.contentType === 'IMAGE'">
-              <div class="image-content clickable" @click="openPreviewImage(msg)">
+              <div class="image-content clickable" @click="openPreviewImage(msg)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <NImage
                   :src="getPreviewImageUrl(msg)"
                   width="60"
@@ -485,7 +485,7 @@ defineExpose({
               </div>
             </template>
             <template v-else-if="msg.contentType === 'FILE'">
-              <div class="file-content clickable" @click="handleFileClick(msg)">
+              <div class="file-content clickable" @click="handleFileClick(msg)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <i class="i-carbon-document" />
                 <span>{{ msg.fileName || '文件' }}</span>
               </div>

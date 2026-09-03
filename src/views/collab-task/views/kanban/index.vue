@@ -77,7 +77,7 @@ const priorityOptions = (Object.entries(PRIORITY_LABEL) as [string, string][]).m
         </div>
         <draggable :list="columnTasks(s)" group="tasks" item-key="id" style="min-height: 60px" @end="onDrop(s)">
           <template #item="{ element }">
-            <div class="kanban-card" @click="openDetail(element)">
+            <div class="kanban-card" @click="openDetail(element)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div style="display: flex; justify-content: space-between; align-items: center">
                 <NText depth="2" style="font-size: 13px; font-weight: 500">{{ element.title }}</NText>
                 <TaskPriorityTag :priority="element.priority" />

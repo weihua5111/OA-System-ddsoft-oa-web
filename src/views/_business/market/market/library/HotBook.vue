@@ -20,7 +20,7 @@
         :key="book.id"
         :class="['top-card', `rank-${index + 1}`]"
         @click="handleClick(book)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <div class="rank-badge">
           <span class="rank-number">{{ index + 1 }}</span>
           <span class="rank-label">{{ ['冠', '亚', '季'][index] }}</span>
@@ -49,7 +49,7 @@
         :key="book.id"
         class="rank-item"
         @click="handleClick(book)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <div class="rank-num">{{ index + 4 }}</div>
         <div class="item-cover">
           <img :src="book.coverImage || '/placeholder-book.png'" :alt="book.bookName" />

@@ -38,7 +38,7 @@ function cardStyle(item: InfoArticle) {
       class="banner-item"
       :style="cardStyle(item)"
       @click="goDetail(item.id)"
-    >
+     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
       <div class="banner-mask" />
       <div class="banner-content">
         <div class="banner-badges">

@@ -8,7 +8,7 @@
             class="line-content" 
             @click="selectLine(line)"
             draggable="true"
-            @dragstart="(e) => handleDragStart(e, line)"
+            @dragstart="(e) = role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"> handleDragStart(e, line)"
           >
             <svg
               overflow="visible" 

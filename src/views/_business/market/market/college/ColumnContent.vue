@@ -81,7 +81,7 @@
               :key="chapter.id"
               :class="['chapter-item', { locked: !isSubscribed && !chapter.isFree }]"
               @click="handleChapterClick(chapter)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="chapter-index">{{ index + 1 }}</div>
               <div class="chapter-info">
                 <h4 class="chapter-name">{{ chapter.chapterName }}</h4>
@@ -122,7 +122,7 @@
               :key="item.id"
               class="related-item"
               @click="goToColumn(item)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <img :src="item.coverImage || '/placeholder.png'" :alt="item.courseName" />
               <div class="related-info">
                 <span class="related-title">{{ item.courseName }}</span>

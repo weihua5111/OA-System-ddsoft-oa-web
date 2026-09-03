@@ -1,5 +1,5 @@
 <template>
-  <div class="notice-card" @click="handleClick">
+  <div class="notice-card" @click="handleClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
     <!-- 卡片头部 -->
     <div class="card-header">
       <div class="header-left">

@@ -438,7 +438,7 @@ watch(() => props.visible, (val) => {
                 :key="sub.id"
                 :class="['sub-table-item', { active: activeSubTable === sub.id }]"
                 @click="activeSubTable = sub.id"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <NSwitch
                   v-model:value="sub.enabled"
                   size="small"

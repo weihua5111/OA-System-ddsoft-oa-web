@@ -2,7 +2,7 @@
     <div class="_fd-config-item">
         <div class="_fd-ci-head">
             <div class="_fd-ci-label" :class="$slots.append && arrow !== false ? 'is-arrow' : ''"
-                 @click="visit = $slots.append && arrow !== false && !visit">
+                 @click="visit = $slots.append && arrow !== false && !visit" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <template v-if="warning">
                     <Warning :tooltip="warning">
                         <slot name="label">

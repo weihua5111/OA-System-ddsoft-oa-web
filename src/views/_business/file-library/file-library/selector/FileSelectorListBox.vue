@@ -65,7 +65,7 @@ function handleDblClick() {
     :class="{ 'target-box': target?.id === file.id }"
     @click.stop="handleChange"
     @dblclick.stop="handleDblClick"
-  >
+   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
     <!-- 复选框（仅文件显示，多选模式下） -->
     <n-checkbox
       v-if="file.fileType !== 'dir' && multiple"

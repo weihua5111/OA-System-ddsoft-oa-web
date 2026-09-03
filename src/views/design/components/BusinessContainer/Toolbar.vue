@@ -7,10 +7,10 @@
     @mouseenter="handleToolbarMouseEnter"
     @mouseleave="handleToolbarMouseLeave"
   >
-    <div class="bc-toolbar-btn" @click="handleSettings">设置</div>
-    <div class="bc-toolbar-btn" @click="handleTitle">标题</div>
-    <div class="bc-toolbar-btn" @click="handleCopy">复制</div>
-    <div class="bc-toolbar-btn bc-toolbar-btn-danger" @click="handleDelete">删除</div>
+    <div class="bc-toolbar-btn" @click="handleSettings" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">设置</div>
+    <div class="bc-toolbar-btn" @click="handleTitle" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">标题</div>
+    <div class="bc-toolbar-btn" @click="handleCopy" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">复制</div>
+    <div class="bc-toolbar-btn bc-toolbar-btn-danger" @click="handleDelete" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">删除</div>
     <ConfirmDialog
       ref="confirmDialogRef"
       title="提示"

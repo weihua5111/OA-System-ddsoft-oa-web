@@ -1,5 +1,5 @@
 <template>
-    <span @click.capture="handleClick">
+    <span @click.capture="handleClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <template v-if="showField">
             {{ rule.field }}
         </template>

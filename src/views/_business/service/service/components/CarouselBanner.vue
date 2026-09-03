@@ -70,7 +70,7 @@ function handleAppClick(item: AppListItem) {
 <template>
   <div class="carousel-banner">
     <!-- 箭头按钮 -->
-    <div class="carousel-arrow carousel-arrow-left" @click="handlePrev">
+    <div class="carousel-arrow carousel-arrow-left" @click="handlePrev" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
       <icon-material-symbols-chevron-left />
     </div>
 
@@ -83,7 +83,7 @@ function handleAppClick(item: AppListItem) {
           class="indicator"
           :class="{ active: index === currentIndex }"
           @click="currentIndex = index"
-        ></span>
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"></span>
       </div>
 
       <!-- 轮播内容 -->
@@ -95,7 +95,7 @@ function handleAppClick(item: AppListItem) {
             class="carousel-item"
             :class="{ disabled: !item.appId && !item.id }"
             @click="handleAppClick(item)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <template v-if="item.type === '1'">
               <NBadge v-if="item.num" :value="item.num" :max="99">
                 <NAvatar
@@ -142,7 +142,7 @@ function handleAppClick(item: AppListItem) {
     </div>
 
     <!-- 右箭头 -->
-    <div class="carousel-arrow carousel-arrow-right" @click="handleNext">
+    <div class="carousel-arrow carousel-arrow-right" @click="handleNext" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
       <icon-material-symbols-chevron-right />
     </div>
   </div>

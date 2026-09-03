@@ -331,7 +331,7 @@ defineExpose({
           :style="getItemStyle(item)"
           @mousedown="handleDragStart(index, $event)"
           @click="handleItemClick(item, index)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <!-- 删除按钮 -->
           <NButton
             v-if="!item.static && !item.locked"

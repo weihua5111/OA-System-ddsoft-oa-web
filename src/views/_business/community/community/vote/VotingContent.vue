@@ -29,7 +29,7 @@
           class="vote-option-item"
           :class="{ selected: isItemSelected(item.id) }"
           @click="handleSelectItem(item)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="option-selector">
             <n-icon v-if="isRadioType" :size="20">
               <CircleOutline v-if="!isItemSelected(item.id)" />

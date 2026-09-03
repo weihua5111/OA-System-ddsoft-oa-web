@@ -101,7 +101,7 @@ onUnmounted(() => {
           :key="item.id"
           class="app-card"
           @click="handleAppClick(item)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <NCard
             :bordered="true"
             class="app-item"

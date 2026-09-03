@@ -605,7 +605,7 @@ watch(
           :class="{ activeHistory: ueditorCurrent === item.id }"
           style="padding: 20px; cursor: pointer"
           @click="changeHistory(item)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="fd-version-no">第{{ item.version }}版</div>
           <div class="fd-version-time">{{ item.startime }}</div>
           <div>

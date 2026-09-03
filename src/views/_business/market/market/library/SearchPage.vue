@@ -56,7 +56,7 @@
             :key="index"
             :class="['hot-item', { top: index < 3 }]"
             @click="handleHistorySearch(item.keyword)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <span :class="['hot-rank', `rank-${index + 1}`]">{{ index + 1 }}</span>
             <span class="hot-keyword">{{ item.keyword }}</span>
             <span class="hot-count">{{ item.count }}次搜索</span>
@@ -81,7 +81,7 @@
               :key="tab.value"
               :class="['sort-tab', { active: sortBy === tab.value }]"
               @click="handleSortChange(tab.value)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               {{ tab.label }}
             </span>
           </div>
@@ -102,7 +102,7 @@
             :key="book.id"
             class="result-item"
             @click="goToDetail(book.id)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="item-cover">
               <img :src="book.coverImage || '/placeholder-book.png'" :alt="book.bookName" />
             </div>

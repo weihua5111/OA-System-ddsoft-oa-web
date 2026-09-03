@@ -91,7 +91,7 @@ onMounted(() => {
       <!-- 统计数据卡片 -->
       <div class="stats-grid">
         <!-- 待参与 -->
-        <div class="stat-item" @click="goToParticipate">
+        <div class="stat-item" @click="goToParticipate" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="stat-icon pending">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
               <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/>
@@ -105,7 +105,7 @@ onMounted(() => {
         </div>
 
         <!-- 已参与 -->
-        <div class="stat-item" @click="goToParticipated">
+        <div class="stat-item" @click="goToParticipated" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="stat-icon completed">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
               <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -119,7 +119,7 @@ onMounted(() => {
         </div>
 
         <!-- 问卷管理 -->
-        <div class="stat-item" @click="goToManage">
+        <div class="stat-item" @click="goToManage" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="stat-icon manage">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>

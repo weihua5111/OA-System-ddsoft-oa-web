@@ -11,14 +11,14 @@
         </NCarousel>
         <div class="banner-msg">
           <div v-for="(item, is) in classList" :key="is">
-            <div class="msg-box" @click="clickBanner(item.id)" v-if="is == 0">
+            <div class="msg-box" @click="clickBanner(item.id)" v-if="is == 0" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="msg-text">
                 <span>{{ item.articleTitle }}</span>
                 <NTag type="error" size="small">HOT</NTag>
               </div>
               <span class="msg-span">{{ item.childTitle }}</span>
             </div>
-            <div class="msg-num" @click="clickBanner(item.id)" v-if="is != 0">
+            <div class="msg-num" @click="clickBanner(item.id)" v-if="is != 0" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <span class="num">{{ is }}</span>
               <span class="num-text">{{ item.articleTitle }}</span>
             </div>

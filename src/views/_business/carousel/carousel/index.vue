@@ -215,7 +215,7 @@ onMounted(() => {
               :key="item.id"
               class="preview-item"
               @click="goToEdit(item)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="preview-image-wrapper">
                 <img
                   :src="item.imageUrl"
@@ -269,7 +269,7 @@ onMounted(() => {
       <NGi>
         <NCard title="快捷操作" class="action-card">
           <div class="quick-actions">
-            <div class="action-item" @click="goToCreate">
+            <div class="action-item" @click="goToCreate" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="action-icon bg-primary">
                 <NIcon size="28" color="#fff">
                   <i class="i-ant-design-plus-outlined" />
@@ -279,7 +279,7 @@ onMounted(() => {
               <span class="action-desc">创建新的轮播图</span>
             </div>
 
-            <div class="action-item" @click="goToList">
+            <div class="action-item" @click="goToList" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="action-icon bg-success">
                 <NIcon size="28" color="#fff">
                   <i class="i-ant-design-ordered-list-outlined" />

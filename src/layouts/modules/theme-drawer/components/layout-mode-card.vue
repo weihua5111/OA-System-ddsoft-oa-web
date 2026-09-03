@@ -79,7 +79,7 @@ function handleChangeMode(mode: UnionKey.ThemeLayoutMode) {
       :key="key"
       class="flex-col-center cursor-pointer"
       @click="handleChangeMode(key)"
-    >
+     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
       <NTooltip :placement="item.placement">
         <template #trigger>
           <div

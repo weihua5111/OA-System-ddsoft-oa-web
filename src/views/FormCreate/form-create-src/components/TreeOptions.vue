@@ -11,13 +11,13 @@
                     <ValueInput class="_fd-tree-opt-last" v-model="data[overColumns.value]" @blur="change" :disabled="disabled"
                                 @change-type="change">
                         <template #append v-if="!disabled">
-                            <div class="_fd-tree-opt-btn" @click="add(node, data)">
+                            <div class="_fd-tree-opt-btn" @click="add(node, data)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                                 <i class="fc-icon icon-add"></i>
                             </div>
-                            <div class="_fd-tree-opt-btn" @click="append(data)">
+                            <div class="_fd-tree-opt-btn" @click="append(data)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                                 <i class="fc-icon icon-add-child"></i>
                             </div>
-                            <div class="_fd-tree-opt-btn _fd-tree-opt-danger" @click="remove(node, data)">
+                            <div class="_fd-tree-opt-btn _fd-tree-opt-danger" @click="remove(node, data)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                                 <i class="fc-icon icon-delete"></i>
                             </div>
                         </template>

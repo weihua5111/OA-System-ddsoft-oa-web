@@ -210,7 +210,7 @@ defineExpose({
               class="file-box"
               @click="$emit('select', file)"
               @dblclick="handleGetIntoFolder(file.id)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="pic-box">
                 <img :src="folderIcon" class="file-box-pic" alt="文件夹图标" />
               </div>
@@ -230,7 +230,7 @@ defineExpose({
               class="file-list"
               @click="$emit('select', file)"
               @dblclick="handleGetIntoFolder(file.id)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <img :src="folderIcon" class="file-list-pic" alt="文件夹图标" />
               <div class="file-list-name" :title="file.fileShowName">
                 {{ file.fileShowName }}

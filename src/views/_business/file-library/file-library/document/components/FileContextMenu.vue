@@ -183,7 +183,7 @@ defineExpose({ showFileMenu, showBlankMenu, showRecycleMenu, hide });
         :key="action.key"
         :class="['menu-item', { 'is-disabled': action.disabled }]"
         @click="!action.disabled && handleAction(action.key)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         {{ action.label }}
       </div>
     </div>

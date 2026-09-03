@@ -11,7 +11,7 @@
     <div>
       <div class="mb-[20px] text-center">初级可换中级可换高级可换，让前端开发更轻松高效!</div>
       <div class="mb-[20px] text-center">限时优惠，数量有限，先到先得!</div>
-      <div class="cursor-pointer text-center text-[18px] font-bold" @click="handleCopy">
+      <div class="cursor-pointer text-center text-[18px] font-bold" @click="handleCopy" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <div>
           <IconCopyOne />点击复制<IconWechat />微信号:<el-tag>15972699417</el-tag> 
         </div>

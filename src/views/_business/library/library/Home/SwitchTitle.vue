@@ -10,13 +10,13 @@
         :key="i"
         :class="['title-right-box', { active: activeIndex === i }]"
         @click="switchTab(i, item)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         {{ item.name }}
       </div>
       <div
         class="title-right-more"
         @click="goMore"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         更多
         <n-icon size="14"><chevron-forward /></n-icon>
       </div>

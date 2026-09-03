@@ -2,11 +2,11 @@
   <!-- 蒙版直接 Teleport 到 body，确保脱离父组件层叠上下文 -->
   <Teleport to="body">
     <Transition name="design-confirm-fade">
-      <div v-if="visible" class="design-confirm-overlay" @click.self="handleCancel">
+      <div v-if="visible" class="design-confirm-overlay" @click.self="handleCancel" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <div class="design-confirm-box">
           <div class="design-confirm-header">
             <span class="design-confirm-title">{{ title }}</span>
-            <span class="design-confirm-close" @click="handleCancel">&times;</span>
+            <span class="design-confirm-close" @click="handleCancel" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">&times;</span>
           </div>
           <div class="design-confirm-content">{{ message }}</div>
           <div class="design-confirm-btns">

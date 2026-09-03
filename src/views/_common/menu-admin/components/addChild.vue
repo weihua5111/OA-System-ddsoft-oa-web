@@ -1816,7 +1816,7 @@ watch(() => formMenu.value.linkHref, () => {
             :key="`${item.value}-${item.label}`"
             class="object-picker-item"
             @click="pickObjectOption(item)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="object-picker-label">{{ item.label }}</div>
             <div class="object-picker-id">ID: {{ item.value }}</div>
           </div>

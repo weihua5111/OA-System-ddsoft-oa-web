@@ -42,7 +42,7 @@
           :key="item.id"
           class="result-item"
           @click="handleItemClick(item)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="item-header">
             <n-tag :type="getStatusType(item.status)" size="small">
               {{ getStatusText(item.status) }}

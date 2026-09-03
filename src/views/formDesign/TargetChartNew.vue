@@ -94,7 +94,7 @@
           <n-gi :span="8" v-if="chartObj.riskWarning" style="margin-bottom: 16px">
             <div class="chart-header">
               <span class="header-title">风险提示</span>
-              <span class="header-right" @click="getHistoryList">历史提示</span>
+              <span class="header-right" @click="getHistoryList" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">历史提示</span>
             </div>
             <div class="chart-content">
               {{ chartObj.riskWarning }}

@@ -127,7 +127,7 @@ const displayedTotal = computed(() => displayedList.value.length);
         class="tab-item"
         :class="{ active: activeTab === item.key }"
         @click="activeTab = item.key; current = 1; searchKw = ''"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         {{ item.label }}
       </div>
     </div>
@@ -196,7 +196,7 @@ const displayedTotal = computed(() => displayedList.value.length);
         class="page-number"
         :class="{ active: current === p }"
         @click="changePage(p)"
-      >{{ p }}</span>
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ p }}</span>
       <button class="page-btn" :disabled="current === totalPages" @click="changePage(current + 1)">下一页</button>
     </div>
   </div>

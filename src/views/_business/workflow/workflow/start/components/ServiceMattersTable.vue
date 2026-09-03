@@ -734,22 +734,22 @@ onMounted(async () => {
                   class="tab-item"
                   :class="{ active: selectKey === 1 }"
                   @click="handleTabChange(1)"
-                >按热度</div>
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">按热度</div>
                 <div
                   class="tab-item"
                   :class="{ active: selectKey === 2 }"
                   @click="handleTabChange(2)"
-                >按主题</div>
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">按主题</div>
                 <div
                   class="tab-item"
                   :class="{ active: selectKey === 4 }"
                   @click="handleTabChange(4)"
-                >按部门</div>
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">按部门</div>
                 <div
                   class="tab-item"
                   :class="{ active: selectKey === 3 }"
                   @click="handleTabChange(3)"
-                >按收藏</div>
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">按收藏</div>
               </div>
             </div>
             <div class="service-search">
@@ -772,7 +772,7 @@ onMounted(async () => {
               class="classify-tag"
               :class="{ active: selectActiveId === 0 }"
               @click="handleCategorySelect(0)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <span class="classify-tag__name">全部</span>
               <NTag v-if="total > 0" type="warning" size="small" round>{{ total }}</NTag>
             </div>
@@ -782,7 +782,7 @@ onMounted(async () => {
               class="classify-tag"
               :class="{ active: selectActiveId === item.id }"
               @click="handleCategorySelect(item.id)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <span class="classify-tag__name">{{ item.name }}</span>
               <NTag v-if="hasInstNum(item)" type="warning" size="small" round>{{ getItemInstNum(item) }}</NTag>
             </div>
@@ -796,7 +796,7 @@ onMounted(async () => {
               class="classify-tag"
               :class="{ active: selectedDeptId === null }"
               @click="handleDeptChange(null)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <span class="classify-tag__name">全部</span>
               <NTag v-if="total > 0" type="warning" size="small" round>{{ total }}</NTag>
             </div>
@@ -806,7 +806,7 @@ onMounted(async () => {
               class="classify-tag"
               :class="{ active: selectedDeptId === item.value }"
               @click="handleDeptChange(item.value)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <span class="classify-tag__name">{{ item.label }}</span>
             </div>
           </NSpin>
@@ -921,7 +921,7 @@ onMounted(async () => {
               class="circle-item"
               :class="{ active: selectActiveId === 0 }"
               @click="handleCategorySelect(0)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="circle-item__bg">
                 <span class="circle-item__char">全</span>
               </div>
@@ -934,7 +934,7 @@ onMounted(async () => {
               class="circle-item"
               :class="{ active: selectActiveId === item.id }"
               @click="handleCategorySelect(item.id)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="circle-item__bg">
                 <span class="circle-item__char">{{ circleChar(item.name) }}</span>
               </div>

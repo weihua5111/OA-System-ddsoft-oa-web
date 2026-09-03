@@ -219,7 +219,7 @@ onMounted(() => {
             </div>
             
             <!-- 添加任务按钮 -->
-            <div class="add-task-btn" @click="handleAddTaskToColumn(column)">
+            <div class="add-task-btn" @click="handleAddTaskToColumn(column)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <NIcon :component="AddOutline" :size="16" />
               <span>添加任务</span>
             </div>

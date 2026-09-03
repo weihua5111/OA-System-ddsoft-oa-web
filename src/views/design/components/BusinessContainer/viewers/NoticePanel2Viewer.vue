@@ -51,7 +51,7 @@
               <div class="notice-text">{{ notice.content }}</div>
               <div class="notice-attachments" v-if="notice.attachments && notice.attachments.length > 0">
                 <div class="attachments-label">附件:</div>
-                <div v-for="(file, index) in notice.attachments" :key="index" class="attachment-item" @click.stop="handleDownload(file)">
+                <div v-for="(file, index) in notice.attachments" :key="index" class="attachment-item" @click.stop="handleDownload(file)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <el-icon><Document /></el-icon>
                   {{ file }}
                 </div>

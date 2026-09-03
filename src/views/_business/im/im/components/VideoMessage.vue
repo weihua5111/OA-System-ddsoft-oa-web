@@ -213,7 +213,7 @@ function handlePlayClick() {
 <template>
   <div class="video-message" :class="{ 'is-mine': isMine }">
     <!-- 视频缩略图 -->
-    <div class="video-thumbnail" @click="handlePlayClick">
+    <div class="video-thumbnail" @click="handlePlayClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
       <!-- 缩略图或默认图标 -->
       <div v-if="getThumbnail()" class="thumbnail-image">
         <img :src="getThumbnail()" alt="视频缩略图" />
@@ -241,10 +241,10 @@ function handlePlayClick() {
 
     <!-- 视频预览弹窗 -->
     <Teleport to="body">
-      <div v-if="previewVisible" class="video-preview-modal" @click.self="closePreview">
+      <div v-if="previewVisible" class="video-preview-modal" @click.self="closePreview" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <div class="video-preview-content">
           <!-- 关闭按钮 -->
-          <div class="preview-close" @click="closePreview">
+          <div class="preview-close" @click="closePreview" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <i class="i-carbon-close" />
           </div>
 
@@ -275,7 +275,7 @@ function handlePlayClick() {
           />
 
           <!-- 下载按钮 -->
-          <div class="preview-download" @click="handleDownload">
+          <div class="preview-download" @click="handleDownload" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <i class="i-carbon-download" />
             <span>下载视频</span>
           </div>

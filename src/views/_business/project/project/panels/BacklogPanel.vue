@@ -154,7 +154,7 @@ onMounted(() => {
             class="backlog-card"
             :class="{ 'backlog-card-hover': true }"
             @click="goToBusiness(card)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="card-icon" :style="{ background: card.iconBg }">
               <span class="icon-text">{{ card.label.charAt(0) }}</span>
               <div class="icon-overlay">

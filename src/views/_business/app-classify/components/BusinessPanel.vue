@@ -309,7 +309,7 @@ onMounted(() => {
           </NTabs>
         </div>
 
-        <div class="more-btn" @click="goToBusiness">
+        <div class="more-btn" @click="goToBusiness" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <span class="i-ant-design-ellipsis-outlined text-20px text-[var(--n-text-color-3)]" />
         </div>
       </div>

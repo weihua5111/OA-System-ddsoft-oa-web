@@ -22,7 +22,7 @@
         </div>
 
         <div class="puncher-buttons">
-          <div class="puncher-btn punchin" @click="handlePunchIn" :class="{ disabled: hasPunchedIn }">
+          <div class="puncher-btn punchin" @click="handlePunchIn" :class="{ disabled: hasPunchedIn }" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="btn-icon">
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <circle cx="12" cy="12" r="10"/>
@@ -34,7 +34,7 @@
             <div class="btn-time placeholder" v-else>--:--</div>
           </div>
 
-          <div class="puncher-btn punchout" @click="handlePunchOut" :class="{ disabled: !hasPunchedIn || hasPunchedOut }">
+          <div class="puncher-btn punchout" @click="handlePunchOut" :class="{ disabled: !hasPunchedIn || hasPunchedOut }" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="btn-icon">
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <circle cx="12" cy="12" r="10"/>

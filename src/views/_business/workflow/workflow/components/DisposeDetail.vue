@@ -779,7 +779,7 @@ watch(
                       "
                       @click="press(setpItem, item, setpIndex)"
                       style="cursor: pointer"
-                    >
+                     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                       <a
                         :style="{
                           textDecoration: 'underline',

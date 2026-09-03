@@ -7,7 +7,7 @@
         :class="['tag-item', `heat-${getTagHeat(index)}`]"
         :style="{ fontSize: getTagSize(index) + 'px' }"
         @click="handleTagClick(tag)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <span class="tag-name">{{ tag }}</span>
         <span class="tag-count" v-if="showCount">{{ getTagCount(index) }}</span>
       </div>

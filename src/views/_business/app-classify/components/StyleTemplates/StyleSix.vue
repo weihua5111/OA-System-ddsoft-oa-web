@@ -113,7 +113,7 @@ onMounted(() => {
           class="tab-item"
           :class="{ active: activeCategory === category.key }"
           @click="handleCategoryChange(category.key)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <span class="tab-icon">
             <svg viewBox="0 0 24 24" width="20" height="20">
               <rect x="3" y="3" width="7" height="7" rx="1" fill="currentColor" opacity="0.8" />
@@ -138,7 +138,7 @@ onMounted(() => {
               :key="app.id"
               class="app-item"
               @click="openApp(app)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <NCard hoverable class="app-card">
                 <div class="app-content">
                   <div class="app-left">

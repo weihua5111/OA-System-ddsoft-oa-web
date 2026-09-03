@@ -84,7 +84,7 @@ onMounted(() => {
         class="trends-item"
         :style="[getBackgroundStyle(item), { borderRadius: item.radius + 'px' }]"
         @click="goToApp(item)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <template v-if="item.icon">
           <div class="trends-icon">
             <NImage v-if="isIconHttp(item.icon)" :src="item.icon" :alt="item.name" width="40" preview-disabled />

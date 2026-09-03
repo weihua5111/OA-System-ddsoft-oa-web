@@ -306,7 +306,7 @@ onMounted(() => {
                     :checked="todo.status === 'completed'"
                     @update:checked="toggleComplete(todo)"
                   />
-                  <div class="todo-content" @click="handleViewDetail(todo)">
+                  <div class="todo-content" @click="handleViewDetail(todo)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     <div class="todo-title-row">
                       <span class="todo-title">{{ todo.title }}</span>
                       <NTag 

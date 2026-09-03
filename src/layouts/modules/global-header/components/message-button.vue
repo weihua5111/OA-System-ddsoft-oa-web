@@ -99,7 +99,7 @@ onMounted(() => {
         <template v-if="displayNotices.length">
           <template v-for="(message, index) in displayNotices" :key="index">
             <NDivider v-show="index !== 0" />
-            <div class="flex cursor-pointer" @click="handleClickNotice(message)">
+            <div class="flex cursor-pointer" @click="handleClickNotice(message)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="flex-col justify-between gap-3px">
                 <NEllipsis class="w-260px">{{ message.message }}</NEllipsis>
                 <span class="text-#898989">

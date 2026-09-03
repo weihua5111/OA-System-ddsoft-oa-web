@@ -588,7 +588,7 @@ watch(activeKey, (newKey) => {
 <template>
   <div class="authority-settings-page">
     <!-- 右上角关闭按钮（弹框模式） -->
-    <div v-if="isDrawerMode" class="modal-close-btn" @click="emit('close')">
+    <div v-if="isDrawerMode" class="modal-close-btn" @click="emit('close')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
       <Icon icon="material-symbols:close" />
     </div>
 

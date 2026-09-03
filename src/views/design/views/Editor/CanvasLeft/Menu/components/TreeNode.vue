@@ -23,7 +23,7 @@
       @dragover="handleDragOver"
       @dragleave="handleDragLeave"
       @drop="handleDrop"
-    >
+     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
       <!-- 拖拽把手 -->
       <div class="drag-handle">
         <svg class="drag-icon" viewBox="0 0 24 24" fill="currentColor">
@@ -41,7 +41,7 @@
         v-if="hasChildren"
         class="expand-btn"
         @click.stop="$emit('toggleExpand', node.id)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <IconRight class="expand-icon" :class="{ 'expanded': node.expanded }" />
       </div>
       <div v-else class="expand-placeholder"></div>

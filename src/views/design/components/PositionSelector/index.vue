@@ -36,7 +36,7 @@
             class="position-item"
             :class="{ active: selectedValue === item.value }"
             @click="handleItemClick(item)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <el-radio
               v-model="selectedValue"
               :value="item.value"

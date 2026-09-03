@@ -150,7 +150,7 @@ onMounted(() => {
       <n-card class="weibo-card">
         <!-- 用户信息 -->
         <div class="weibo-header">
-          <div class="user-info" @click="goToUserPage(weibo.userId)">
+          <div class="user-info" @click="goToUserPage(weibo.userId)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <n-avatar
               v-if="weibo.userPhoto"
               :src="weibo.userPhoto"
@@ -215,7 +215,7 @@ onMounted(() => {
               :key="topic"
               class="topic-tag"
               @click="goToTopic(topic)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               #{{ topic }}#
             </span>
           </div>
@@ -274,7 +274,7 @@ onMounted(() => {
             </div>
             <div class="comment-body">
               <div class="comment-header">
-                <span class="comment-author" @click="goToUserPage(comment.userId)">
+                <span class="comment-author" @click="goToUserPage(comment.userId)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   {{ comment.userName || '匿名用户' }}
                 </span>
                 <span class="comment-time">{{ formatTime(comment.createTime) }}</span>

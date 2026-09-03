@@ -581,7 +581,7 @@ const hasPartyBContact = computed(() => {
                     <span
                       class="relation-link"
                       @click="goToProject(data.belongProject || data.projectId)"
-                    >
+                     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                       {{ data.projectName || '查看项目' }}
                       <NIcon :component="ArrowForwardOutline" />
                     </span>
@@ -606,7 +606,7 @@ const hasPartyBContact = computed(() => {
                         :key="sub.contractId"
                         class="relation-link"
                         @click="goToSubContract(sub.contractId)"
-                      >
+                       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                         {{ sub.contractName || sub.contractId }}
                         <NIcon :component="ArrowForwardOutline" />
                       </span>

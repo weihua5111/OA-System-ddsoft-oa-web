@@ -104,7 +104,7 @@ async function handleLike(e: Event) {
 </script>
 
 <template>
-  <div class="info-article-card" @click="goDetail">
+  <div class="info-article-card" @click="goDetail" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
     <!-- 右图布局：左文右图 -->
     <div v-if="layout === 'right' && coverImage" class="layout-right">
       <div class="card-text">
@@ -121,7 +121,7 @@ async function handleLike(e: Event) {
           <span v-if="article.columnName" class="meta">{{ article.columnName }}</span>
           <span class="stats">
             <span class="stat"><i class="i-ant-design-eye-outlined" />{{ article.readCount ?? 0 }}</span>
-            <span class="stat" :class="{ 'stat-liked': liked }" @click="handleLike">
+            <span class="stat" :class="{ 'stat-liked': liked }" @click="handleLike" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <i :class="liked ? 'i-ant-design-heart-fill' : 'i-ant-design-heart-outlined'" />
               {{ likeCount }}
             </span>
@@ -153,7 +153,7 @@ async function handleLike(e: Event) {
         <span v-if="article.columnName" class="meta">{{ article.columnName }}</span>
         <span class="stats">
           <span class="stat"><i class="i-ant-design-eye-outlined" />{{ article.readCount ?? 0 }}</span>
-          <span class="stat" :class="{ 'stat-liked': liked }" @click="handleLike">
+          <span class="stat" :class="{ 'stat-liked': liked }" @click="handleLike" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <i :class="liked ? 'i-ant-design-heart-fill' : 'i-ant-design-heart-outlined'" />
             {{ likeCount }}
           </span>
@@ -179,7 +179,7 @@ async function handleLike(e: Event) {
         <span v-if="article.columnName" class="meta">{{ article.columnName }}</span>
         <span class="stats">
           <span class="stat"><i class="i-ant-design-eye-outlined" />{{ article.readCount ?? 0 }}</span>
-          <span class="stat" :class="{ 'stat-liked': liked }" @click="handleLike">
+          <span class="stat" :class="{ 'stat-liked': liked }" @click="handleLike" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <i :class="liked ? 'i-ant-design-heart-fill' : 'i-ant-design-heart-outlined'" />
             {{ likeCount }}
           </span>
@@ -203,7 +203,7 @@ async function handleLike(e: Event) {
         <span v-if="article.columnName" class="meta">{{ article.columnName }}</span>
         <span class="stats">
           <span class="stat"><i class="i-ant-design-eye-outlined" />{{ article.readCount ?? 0 }}</span>
-          <span class="stat" :class="{ 'stat-liked': liked }" @click="handleLike">
+          <span class="stat" :class="{ 'stat-liked': liked }" @click="handleLike" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <i :class="liked ? 'i-ant-design-heart-fill' : 'i-ant-design-heart-outlined'" />
             {{ likeCount }}
           </span>

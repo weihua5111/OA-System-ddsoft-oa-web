@@ -7,7 +7,7 @@
         class="article-item"
         :style="itemStyle"
         @click="handleArticleClick(article)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <div class="article-title" :title="article.title">{{ article.title }}</div>
         <div class="article-date">{{ article.date }}</div>
       </div>
@@ -19,7 +19,7 @@
         class="page-btn" 
         :class="{ disabled: currentPage === 1 }"
         @click="changePage(currentPage - 1)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
       </div>
       <div class="page-info">{{ currentPage }} / {{ totalPages }}</div>
@@ -27,7 +27,7 @@
         class="page-btn" 
         :class="{ disabled: currentPage === totalPages }"
         @click="changePage(currentPage + 1)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
       </div>
     </div>

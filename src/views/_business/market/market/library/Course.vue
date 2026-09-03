@@ -9,7 +9,7 @@
           v-for="item in courseList"
           :key="item.id"
           @click="goToDetail(item.id)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="course-cover">
             <img
               v-if="item.cover || item.thumbnailPath"

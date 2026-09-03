@@ -31,14 +31,14 @@
         <div class="table-head">
           <div>合同编号</div><div>合同名称</div><div>客户</div><div>金额</div><div>签订日期</div><div>状态</div><div>操作</div>
         </div>
-        <div class="table-row" v-for="item in contractList" :key="item.id" @click="openDetail(item)">
+        <div class="table-row" v-for="item in contractList" :key="item.id" @click="openDetail(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div>{{ item.no }}</div>
           <div>{{ item.name }}</div>
           <div>{{ item.customer }}</div>
           <div>{{ item.amount }}</div>
           <div>{{ item.date }}</div>
           <div><span class="status-badge green">已生效</span></div>
-          <div class="action-link" @click.stop="openDetail(item)">查看</div>
+          <div class="action-link" @click.stop="openDetail(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">查看</div>
         </div>
       </div>
     </div>
@@ -48,7 +48,7 @@
       <!-- 顶部 -->
       <div class="detail-header">
         <div class="detail-header-left">
-          <div class="back-btn" @click="closeDetail">
+          <div class="back-btn" @click="closeDetail" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
             返回
           </div>
@@ -130,7 +130,7 @@
 
       <!-- Tab 栏 -->
       <div class="tabs-bar">
-        <div v-for="t in detailTabs" :key="t.id" :class="['tab-item', { active: detailTab === t.id }]" @click="detailTab = t.id">{{ t.name }}</div>
+        <div v-for="t in detailTabs" :key="t.id" :class="['tab-item', { active: detailTab === t.id }]" @click="detailTab = t.id" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ t.name }}</div>
       </div>
 
       <!-- 详情内容 -->

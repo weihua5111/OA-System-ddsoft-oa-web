@@ -17,7 +17,7 @@
               class="color-swatch"
               :style="{ backgroundColor: color }"
               :class="{ active: modelValue === color }"
-              @click="handleColorSelect(color)"
+              @click="handleColorSelect(color)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"
             />
           </div>
           <n-divider style="margin: 8px 0" />

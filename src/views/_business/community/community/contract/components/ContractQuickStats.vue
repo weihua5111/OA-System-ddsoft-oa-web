@@ -40,7 +40,7 @@ const statItems = computed(() => [
       :key="item.id"
       class="stat-card"
       @click="$emit('stat-click', item)"
-    >
+     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
       <div class="stat-content">
         <div class="stat-name" :style="{ color: item.color }">{{ item.name }}</div>
         <div class="stat-total" :style="{ color: item.color }">{{ item.total }}</div>

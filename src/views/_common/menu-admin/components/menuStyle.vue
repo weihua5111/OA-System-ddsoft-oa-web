@@ -89,7 +89,7 @@ function getIconUrl(iconPath: string): string {
           v-if="isLeaf(item)" 
           class="more-menu-3" 
           @click="handleClick(item)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="menu-img">
             <SmartIcon :icon="item.structureValue" :fallback="item.name?.charAt(0) || '?'" />
           </div>
@@ -135,7 +135,7 @@ function getIconUrl(iconPath: string): string {
             v-if="isLeaf(item)" 
             class="more-menu-3" 
             @click="handleClick(item)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="menu-img">
               <SmartIcon :icon="item.structureValue" :fallback="item.name?.charAt(0) || '?'" />
             </div>
@@ -165,7 +165,7 @@ function getIconUrl(iconPath: string): string {
                 :key="child.id" 
                 class="more-menu-1" 
                 @click="handleClick(child)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <SmartIcon 
                   v-if="child.structureValue && child.structure != 0" 
                   :icon="child.structureValue"
@@ -185,7 +185,7 @@ function getIconUrl(iconPath: string): string {
                 :key="child.id" 
                 class="more-menu-2" 
                 @click="handleClick(child)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div style="width: 169px; overflow: hidden">{{ child.name }}</div>
               </div>
             </div>
@@ -197,7 +197,7 @@ function getIconUrl(iconPath: string): string {
                 :key="child.id" 
                 class="more-menu-3" 
                 @click="handleClick(child)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="menu-img">
                   <SmartIcon :icon="child.structureValue" :fallback="child.name?.charAt(0) || '?'" />
                 </div>
@@ -216,7 +216,7 @@ function getIconUrl(iconPath: string): string {
                 :key="child.id" 
                 class="more-menu-5" 
                 @click="handleClick(child)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <SmartIcon 
                   v-if="child.structureValue && child.structure != 0" 
                   :icon="child.structureValue"
@@ -234,7 +234,7 @@ function getIconUrl(iconPath: string): string {
                 :key="child.id" 
                 class="more-menu-6" 
                 @click="handleClick(child)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <SmartIcon 
                   :icon="child.structureValue"
                   :size="50"
@@ -253,7 +253,7 @@ function getIconUrl(iconPath: string): string {
                 :key="child.id" 
                 class="more-menu-8" 
                 @click="handleClick(child)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <SmartIcon 
                   :icon="child.structureValue"
                   :fallback="child.subNameOne?.charAt(0) || child.name?.charAt(0) || '?'"

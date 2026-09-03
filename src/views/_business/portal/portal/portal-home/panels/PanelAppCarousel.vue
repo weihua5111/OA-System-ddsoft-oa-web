@@ -67,7 +67,7 @@ onMounted(() => {
 
       <NGrid v-else :cols="cols" :x-gap="12" :y-gap="12">
         <NGi v-for="app in apps" :key="app.id">
-          <div class="app-item" @click="openApp(app)">
+          <div class="app-item" @click="openApp(app)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <NBadge :value="app.badge" :max="99" :show="app.badge > 0">
               <div class="app-icon">
                 <NIcon :size="28" :depth="2">

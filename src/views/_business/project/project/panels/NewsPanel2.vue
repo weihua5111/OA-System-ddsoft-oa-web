@@ -185,7 +185,7 @@ onMounted(() => {
               :key="item.id"
               class="hot-news-item"
               @click="goToDetail(item)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="rank-number" :style="getRankStyle(index + 1)">
                 {{ index + 1 }}
               </div>
@@ -238,7 +238,7 @@ onMounted(() => {
                 :key="item.id"
                 class="news-item"
                 @click="goToDetail(item)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div v-if="item.coverImage" class="news-cover">
                   <img :src="getCoverUrl(item.coverImage)" alt="封面" />
                 </div>

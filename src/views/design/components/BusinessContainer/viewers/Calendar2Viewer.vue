@@ -40,7 +40,7 @@
             class="calendar-cell"
             :class="{ 'other-month': !cell.isCurrentMonth, 'today': cell.isToday, 'selected': cell.date === selectedDate }"
             @click="selectDate(cell)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="cell-header">
               <span class="day-num" :class="{ 'today-num': cell.isToday }">{{ cell.day }}</span>
               <el-dropdown v-if="cell.isCurrentMonth" trigger="click" @command="handleCommand($event, cell)">

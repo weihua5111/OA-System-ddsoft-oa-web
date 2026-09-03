@@ -292,7 +292,7 @@ onMounted(() => {
                 class="gantt-row"
                 :style="{ height: `${rowHeight}px` }"
                 @click="handleTaskClick(task)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="task-info">
                   <!-- 里程碑标记 -->
                   <NIcon><TimeOutline /></NIcon>
@@ -377,7 +377,7 @@ onMounted(() => {
                     :class="{ 'is-critical': task.isCritical }"
                     :style="taskStyles(task)"
                     @click="handleTaskClick(task)"
-                  >
+                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     <div class="task-bar-content">
                       <span class="task-bar-title">{{ task.title || task.name }}</span>
                       <span v-if="task.progress !== undefined" class="task-bar-progress">

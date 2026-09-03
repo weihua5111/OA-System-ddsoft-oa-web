@@ -131,7 +131,7 @@ onMounted(() => {
           class="tab-item"
           :class="{ active: selectedKeys.includes(tab.key) }"
           @click="handleTabClick(tab.key)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           {{ tab.title }}
         </div>
       </div>
@@ -149,7 +149,7 @@ onMounted(() => {
             :key="app.id"
             class="app-card"
             @click="openApp(app)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <NCard hoverable class="inner-card">
               <div class="app-content">
                 <NBadge :value="app.num || 0" :max="99">

@@ -240,7 +240,7 @@ watch(searchValue, (val) => {
               'is-disabled': isDisabled(user.id),
             }"
             @click="handleSelect(user)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <NCheckbox
               :checked="selectedIds.has(user.id)"
               :disabled="isDisabled(user.id)"

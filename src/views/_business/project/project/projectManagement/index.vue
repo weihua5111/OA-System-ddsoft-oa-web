@@ -678,7 +678,7 @@ onMounted(async () => {
         <!-- 卡片视图 -->
         <NGrid v-else :cols="4" :x-gap="16" :y-gap="16">
           <NGi v-for="project in projectList" :key="project.id">
-            <div class="project-card" @click="goToDetail(project)">
+            <div class="project-card" @click="goToDetail(project)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="card-header" :style="{ background: project.color || '#0088fe' }">
                 <div class="card-title">{{ project.name || project.title }}</div>
                 <NDropdown

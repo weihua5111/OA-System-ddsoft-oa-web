@@ -914,7 +914,7 @@ watch(
                       </template>
                     </n-button>
                   </div>
-                  <div class="add-user-btn" @click="openUserSelector('principal')">
+                  <div class="add-user-btn" @click="openUserSelector('principal')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     <n-icon :component="PlusOutline" :size="24" />
                     <span>添加</span>
                   </div>
@@ -944,7 +944,7 @@ watch(
                       </template>
                     </n-button>
                   </div>
-                  <div class="add-user-btn" @click="openUserSelector('member')">
+                  <div class="add-user-btn" @click="openUserSelector('member')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     <n-icon :component="PlusOutline" :size="24" />
                     <span>添加</span>
                   </div>
@@ -974,7 +974,7 @@ watch(
                       </template>
                     </n-button>
                   </div>
-                  <div class="add-user-btn" @click="openUserSelector('cc')">
+                  <div class="add-user-btn" @click="openUserSelector('cc')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     <n-icon :component="PlusOutline" :size="24" />
                     <span>添加</span>
                   </div>

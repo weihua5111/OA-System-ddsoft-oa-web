@@ -80,7 +80,7 @@ defineExpose({ open, close });
       <n-spin :show="loading">
         <div class="like-items">
           <div v-for="item in likeList" :key="item.id" class="like-item">
-            <div class="user-info" @click="goToUserPage(item.userId)">
+            <div class="user-info" @click="goToUserPage(item.userId)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <n-avatar
                 v-if="item.photo"
                 :src="item.photo"

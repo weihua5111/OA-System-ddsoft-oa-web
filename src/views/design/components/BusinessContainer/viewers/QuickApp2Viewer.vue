@@ -29,7 +29,7 @@
       <el-carousel :interval="4000" indicator-position="outside" height="180px" arrow="always">
         <el-carousel-item v-for="batch in appBatches" :key="batch">
           <div class="app-carousel-content">
-            <div v-for="app in getAppsByBatch(batch)" :key="app.id" class="app-card" @click="handleClick(app)">
+            <div v-for="app in getAppsByBatch(batch)" :key="app.id" class="app-card" @click="handleClick(app)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="app-icon" :style="{ background: app.bgColor }">
                 <el-icon :size="24"><component :is="app.icon" /></el-icon>
               </div>

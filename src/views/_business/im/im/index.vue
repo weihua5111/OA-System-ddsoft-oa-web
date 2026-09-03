@@ -658,7 +658,7 @@ defineExpose({ init: createGroup, loadData });
       <div class="left-content">
         <!-- leftCornerLeftCorner == 1: 左侧应用图标 -->
         <template v-if="isShowAppFalg && leftCornerLeftCorner === 1">
-          <div v-for="item in leftCustomList" :key="item.id" class="left-custom-icon" @click="changLeftCustom(item)">
+          <div v-for="item in leftCustomList" :key="item.id" class="left-custom-icon" @click="changLeftCustom(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <NImage :src="`/api${item.photo}`" :width="24" :height="24" />
           </div>
         </template>
@@ -679,7 +679,7 @@ defineExpose({ init: createGroup, loadData });
         </NInput>
         <!-- leftCornerLeftCorner == 2: 右侧应用图标 -->
         <template v-if="isShowAppFalg && leftCornerLeftCorner === 2">
-          <div v-for="item in leftCustomList" :key="item.id" class="left-custom-icon" @click="changLeftCustom(item)">
+          <div v-for="item in leftCustomList" :key="item.id" class="left-custom-icon" @click="changLeftCustom(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <NImage :src="`/api${item.photo}`" :width="24" :height="24" />
           </div>
         </template>
@@ -721,7 +721,7 @@ defineExpose({ init: createGroup, loadData });
                   @blur="saveGroupName"
                 />
               </div>
-              <div v-else class="user-name" @click="editGroupName">
+              <div v-else class="user-name" @click="editGroupName" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 {{ messageContent.name || ' ' }}
                 <i class="i-carbon-edit" style="font-size: 12px; margin-left: 4px; color: var(--text-3);" />
               </div>
@@ -749,7 +749,7 @@ defineExpose({ init: createGroup, loadData });
             </NBadge>
           </template>
         </template>
-        <div v-if="closable" class="close-icon" @click="onCancel">
+        <div v-if="closable" class="close-icon" @click="onCancel" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <i class="i-carbon-close-circle" style="font-size: 25px; color: var(--text-3); cursor: pointer; position: relative; top: 1px;" />
         </div>
       </div>
@@ -781,7 +781,7 @@ defineExpose({ init: createGroup, loadData });
                 class="session-item"
                 :class="{ 'im-select-bg': item.top, 'is-selected': selectMsgIndex === (item.fromid || item.id) }"
                 @click="clickMsg(item.fromid || item.id, item)"
-                @contextmenu.prevent="(e: MouseEvent) => openMenu(e, item)"
+                @contextmenu.prevent="(e: MouseEvent) = role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"> openMenu(e, item)"
               >
                 <div class="flex gap-3 msg-content">
                   <!-- 头像 + 在线状态 (好友悬浮卡片) -->
@@ -843,7 +843,7 @@ defineExpose({ init: createGroup, loadData });
                 class="session-item"
                 :class="{ 'im-select-bg': item.top, 'is-selected': selectMsgIndex === item.id }"
                 @click="clickGroupItem(item)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="flex gap-3 msg-content">
                   <NAvatar :size="40" :src="getAvatarUrl(item.avatar)" @error="onAvatarError" />
                   <div class="flex-1 w-0">
@@ -864,7 +864,7 @@ defineExpose({ init: createGroup, loadData });
                   :key="user.id"
                   class="contact-item"
                   @click="clickUser(user)"
-                >
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <div class="flex-1 flex items-center" style="gap: 6px">
                     <NAvatar :size="28" :src="getAvatarUrl(user.photo)" @error="onAvatarError" />
                     <div class="flex-1" :style="{ color: user.status == 'online' ? '#67C23A' : '' }">{{ user.name }}</div>
@@ -885,7 +885,7 @@ defineExpose({ init: createGroup, loadData });
                   :key="user.id"
                   class="contact-item"
                   @click="clickUser(user)"
-                >
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <div style="position: relative; flex-shrink: 0;">
                     <NAvatar :size="28" :src="getAvatarUrl(user.photo)" @error="onAvatarError" />
                     <span v-if="isOnline(user.id)" class="isCnOnline" />
@@ -903,7 +903,7 @@ defineExpose({ init: createGroup, loadData });
                   :key="user.id"
                   class="contact-item"
                   @click="clickUser(user)"
-                >
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <div style="position: relative; flex-shrink: 0;">
                     <NAvatar :size="28" :src="getAvatarUrl(user.photo)" @error="onAvatarError" />
                     <span v-if="isOnline(user.id)" class="isCnOnline" />
@@ -919,7 +919,7 @@ defineExpose({ init: createGroup, loadData });
 
               <!-- 部门树 -->
               <div v-for="dept in deptData" :key="dept.id" class="dept-section">
-                <div class="dept-header" @click="loadDeptUsers(dept)">
+                <div class="dept-header" @click="loadDeptUsers(dept)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <i class="i-carbon-chevron-right dept-arrow" :class="{ expanded: !!dept.users }" />
                   {{ dept.name }} ({{ dept.num || 0 }})
                 </div>
@@ -929,7 +929,7 @@ defineExpose({ init: createGroup, loadData });
                     :key="user.id"
                     class="contact-item"
                     @click="clickUser(user)"
-                  >
+                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     <div style="position: relative; flex-shrink: 0;">
                       <NAvatar :size="28" :src="getAvatarUrl(user.photo)" @error="onAvatarError" />
                       <span v-if="isOnline(user.id)" class="isCnOnline" />

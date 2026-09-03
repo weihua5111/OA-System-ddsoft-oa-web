@@ -189,7 +189,7 @@ onMounted(() => {
               :key="item.key"
               class="shortcut-item"
               @click="navigateTo(item.path)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="shortcut-icon">
                 <Icon :icon="item.icon" size="32" />
               </div>

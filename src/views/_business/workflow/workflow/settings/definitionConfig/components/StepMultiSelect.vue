@@ -184,7 +184,7 @@ watch(showPopover, (v) => {
               class="trigger-clear"
               title="清空"
               @click.stop="clearAll"
-            >×</span>
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">×</span>
             <span class="trigger-arrow" :class="{ 'is-open': showPopover }">▾</span>
           </div>
         </div>

@@ -252,7 +252,7 @@ onMounted(async () => {
               class="status-item"
               :style="{ borderColor: statusColors[item.id - 1] || '#00a744' }"
               @click="handleStatusCardClick(String(item.id))"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="status-left">
                 <NProgress
                   type="circle"

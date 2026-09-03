@@ -8,7 +8,7 @@
           v-for="(item, is) in menuList"
           :key="is"
           @click="clickMenu(is, item.name)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <span class="menu-icon">📁</span>
           <span class="menu-text">{{ item.name }}</span>
         </div>

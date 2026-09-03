@@ -1,7 +1,7 @@
 <template>
   <div class="canvas-right-wrapper" :class="{ 'collapsed': isCollapsed }">
     <!-- 折叠/展开右侧面板 -->
-    <div class="collapse-btn" @click="toggleCollapse" :title="isCollapsed ? '展开右侧面板' : '折叠右侧面板'">
+    <div class="collapse-btn" @click="toggleCollapse" :title="isCollapsed ? '展开右侧面板' : '折叠右侧面板'" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
       <svg v-if="!isCollapsed" width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
         <path d="M10 3l-5 5 5 5V3z"/>
       </svg>

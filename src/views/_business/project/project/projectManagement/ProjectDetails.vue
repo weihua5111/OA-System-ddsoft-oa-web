@@ -513,7 +513,7 @@ onMounted(() => {
                     :key="item.id"
                     class="relation-item"
                     @click="goToProjectDetail(item.id)"
-                  >
+                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     {{ item.name }}
                   </span>
                 </div>
@@ -530,7 +530,7 @@ onMounted(() => {
                     :key="item.id"
                     class="relation-item"
                     @click="goToProjectDetail(item.id)"
-                  >
+                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     {{ item.name }}
                   </span>
                 </div>

@@ -840,7 +840,7 @@ onMounted(() => {
               class="function-item"
               :class="{ active: currentFunction === func.key }"
               @click="selectFunction(func.key)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="function-icon">
                 <NIcon :component="func.icon" :size="20" />
                 <NBadge
@@ -1009,7 +1009,7 @@ onMounted(() => {
                     :key="contract.id"
                     class="similar-item"
                     @click="handleSelectSimilar(contract)"
-                  >
+                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     <div class="similar-info">
                       <span class="similar-name">{{ contract.contractName }}</span>
                       <span class="similar-no">{{ contract.contractNo }}</span>

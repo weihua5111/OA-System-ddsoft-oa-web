@@ -12,7 +12,7 @@
           :key="item.id"
           :class="['nav-item', { active: selectedCategory === item.id }]"
           @click="handleCategoryClick(item)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <span class="nav-text">{{ item.name }}</span>
           <span class="nav-count" v-if="item.count">{{ item.count }}</span>
         </div>
@@ -31,7 +31,7 @@
           :key="item.id"
           :class="['nav-item', { active: selectedRegion === item.id }]"
           @click="handleRegionClick(item)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <span class="nav-text">{{ item.name }}</span>
           <span class="nav-count" v-if="item.count">{{ item.count }}</span>
         </div>

@@ -85,7 +85,7 @@
               :key="index"
               class="service-card"
               @click="handleServiceClick(service)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="service-icon" :style="{ backgroundColor: service.bgColor }">
                 <span>{{ service.icon }}</span>
               </div>
@@ -121,8 +121,8 @@
         <div class="todo-section">
           <h3 class="section-title">待办事项</h3>
           <div class="todo-list">
-            <div v-for="(todo, index) in pendingTodos" :key="index" class="todo-item" @click="handleTodoClick(todo)">
-              <div class="todo-check" @click.stop="completeTodo(todo.id)">
+            <div v-for="(todo, index) in pendingTodos" :key="index" class="todo-item" @click="handleTodoClick(todo)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              <div class="todo-check" @click.stop="completeTodo(todo.id)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <circle cx="12" cy="12" r="10"/>
                 </svg>
@@ -406,7 +406,7 @@
           <div v-for="(category, index) in serviceCategories" :key="index" class="category-section">
             <h4 class="category-title">{{ category.name }}</h4>
             <div class="category-items">
-              <div v-for="item in category.items" :key="item.name" class="hall-item" @click="handleServiceItem(item)">
+              <div v-for="item in category.items" :key="item.name" class="hall-item" @click="handleServiceItem(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="item-icon" :style="{ backgroundColor: item.bgColor }">
                   <span>{{ item.icon }}</span>
                 </div>
@@ -423,7 +423,7 @@
           <h3>人力资源</h3>
         </div>
         <div class="hr-grid">
-          <div v-for="(item, index) in hrItems" :key="index" class="hr-card" @click="handleHrItem(item)">
+          <div v-for="(item, index) in hrItems" :key="index" class="hr-card" @click="handleHrItem(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="hr-icon">
               <span>{{ item.icon }}</span>
             </div>
@@ -482,7 +482,7 @@
           <h3>知识库</h3>
         </div>
         <div class="knowledge-grid">
-          <div v-for="(doc, index) in knowledgeDocs" :key="index" class="knowledge-card" @click="openDoc(doc)">
+          <div v-for="(doc, index) in knowledgeDocs" :key="index" class="knowledge-card" @click="openDoc(doc)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="doc-icon">
               <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>

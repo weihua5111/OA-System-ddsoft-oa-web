@@ -370,7 +370,7 @@ function formatTime(time?: string): string {
           class="version-item"
           :class="{ active: currentVersion === item.id }"
           @click="changeVersion(item)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="version-title">第{{ item.version }}版</div>
           <div class="version-time">{{ formatTime(item.startTime) }}</div>
           <div class="version-user">{{ item.userName }}</div>

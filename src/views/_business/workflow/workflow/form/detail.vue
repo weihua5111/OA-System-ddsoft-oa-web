@@ -3674,7 +3674,7 @@ function onFoldedButtonSelect(key: string) {
                   }"
                   style="cursor: pointer"
                   @click="handleStepClick(idx, step)"
-                >
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <div class="wf-step-dot">
                     <!-- iconType=1 用内置 icon -->
                     <template v-if="!step.stepIconList || step.stepIconList.iconType === '1' || step.stepIconList.iconType === 1">
@@ -3733,7 +3733,7 @@ function onFoldedButtonSelect(key: string) {
                   @click="handleStepClick(idx, step)"
                 >
                   <template #tab>
-                    <div class="wf-step-tab-content" @click.stop="handleStepClick(idx, step)">
+                    <div class="wf-step-tab-content" @click.stop="handleStepClick(idx, step)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                       <NAvatar
                         v-if="getStepIcon(step, getStepStatus(step))"
                         :size="18"

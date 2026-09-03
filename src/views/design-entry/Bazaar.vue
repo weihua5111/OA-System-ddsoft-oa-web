@@ -238,7 +238,7 @@ onMounted(() => {
           <div class="carousel-wrapper">
             <NSpin :show="carouselLoading">
               <div v-if="carouselList.length > 0" class="carousel">
-                <div v-for="(img, index) in carouselList" :key="index" class="carousel-item" @click="handleImageClick(img.imgUrl)">
+                <div v-for="(img, index) in carouselList" :key="index" class="carousel-item" @click="handleImageClick(img.imgUrl)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <NImage :src="imgUrl + img.img" object-fit="cover" class="carousel-image" preview-disabled />
                 </div>
               </div>
@@ -271,7 +271,7 @@ onMounted(() => {
                   :key="app.id"
                   class="rank-item"
                   @click="handleInstall(app)"
-                >
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <div class="rank-index" :class="{ top: index < 3 }">{{ index + 1 }}</div>
                   <NAvatar
                     :src="imgUrl + app.webIcon"
@@ -347,7 +347,7 @@ onMounted(() => {
                   </NButton>
                 </div>
               </div>
-              <div class="app-info" @click="showAppDetails(app.id)">
+              <div class="app-info" @click="showAppDetails(app.id)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="app-name" :title="app.appName">{{ app.appName }}</div>
                 <div class="app-meta">
                   <NTag size="small" type="warning">{{ app.appGroupName }}</NTag>

@@ -185,7 +185,7 @@ loadData();
               :key="item.id"
               class="questionnaire-item"
               @click="goToDetail(item.id)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="item-header">
                 <h3 class="item-title">{{ item.title }}</h3>
                 <n-tag

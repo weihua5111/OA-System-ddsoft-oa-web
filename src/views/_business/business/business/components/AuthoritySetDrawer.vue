@@ -368,7 +368,7 @@ watch(() => props.visible, (val) => {
             :key="user.id"
             :class="['selector-item', { selected: isUserSelected(user.id) }]"
             @click="handleUserClick(user.id)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <NIcon v-if="isUserSelected(user.id)" size="16" color="#18a058">
               <i class="i-ant-design-check-circle-filled" />
             </NIcon>
@@ -402,7 +402,7 @@ watch(() => props.visible, (val) => {
             :key="dept.id"
             :class="['selector-item', { selected: isDeptSelected(dept.id) }]"
             @click="handleDeptClick(dept.id)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <NIcon v-if="isDeptSelected(dept.id)" size="16" color="#18a058">
               <i class="i-ant-design-check-circle-filled" />
             </NIcon>
@@ -435,7 +435,7 @@ watch(() => props.visible, (val) => {
             :key="role.id"
             :class="['selector-item', { selected: isRoleSelected(role.id) }]"
             @click="handleRoleClick(role.id)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <NIcon v-if="isRoleSelected(role.id)" size="16" color="#18a058">
               <i class="i-ant-design-check-circle-filled" />
             </NIcon>

@@ -145,7 +145,7 @@ const emit = defineEmits<{
             class="color-item"
             :class="{ active: formData.color === color }"
             :style="{ background: color }"
-            @click="selectColor(color)"
+            @click="selectColor(color)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"
           />
           <NColorPicker
             v-model:pure-color="formData.color"

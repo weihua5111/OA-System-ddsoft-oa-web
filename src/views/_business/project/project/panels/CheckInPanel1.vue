@@ -250,7 +250,7 @@ onBeforeUnmount(() => {
             <div 
               :class="['puncher-btn', 'in', { 'checked': startTime }]"
               @click="handlePuncherIn"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="btn-status">{{ startTime ? '已打卡' : '未打卡' }}</div>
               <div class="btn-time">{{ currentTimeStr }}</div>
             </div>
@@ -258,7 +258,7 @@ onBeforeUnmount(() => {
             <div 
               :class="['puncher-btn', 'out', { 'checked': endTime }]"
               @click="handlePuncherOut"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="btn-status">{{ endTime ? '已打卡' : '未打卡' }}</div>
               <div class="btn-time">{{ currentTimeStr }}</div>
             </div>

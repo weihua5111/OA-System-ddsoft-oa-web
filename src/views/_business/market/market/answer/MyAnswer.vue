@@ -122,7 +122,7 @@
             class="answer-item"
           >
             <!-- 问题信息 -->
-            <div class="question-header" @click="goToQuestion(answer.questionId)">
+            <div class="question-header" @click="goToQuestion(answer.questionId)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="question-info">
                 <n-tag v-if="answer.accepted" type="success" size="small">
                   <template #icon>

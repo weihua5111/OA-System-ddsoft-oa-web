@@ -22,7 +22,7 @@
                         </div>
                     </div>
                     <template v-for="lang in language" :key="lang.key">
-                        <div class="_fd-language-item" @click="clickLang(lang.key)">
+                        <div class="_fd-language-item" @click="clickLang(lang.key)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                             <template v-for="item in localeList" :key="item.value">
                                 <div>{{ lang[item.value] || '-' }}</div>
                             </template>

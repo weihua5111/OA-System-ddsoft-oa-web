@@ -13,7 +13,7 @@
     <!-- 20260111-显示页面ID，方便预览和调试 -->
     <div class="element-id-row" v-if="canvasObject">
       <span class="id-label">页面ID:</span>
-      <span class="id-value" @click="copyPageId" title="点击复制">{{ pageId }}</span>
+      <span class="id-value" @click="copyPageId" title="点击复制" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ pageId }}</span>
     </div>
     <component :is="currentPanelComponent"></component>
   </div>

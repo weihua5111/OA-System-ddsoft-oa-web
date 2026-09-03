@@ -220,7 +220,7 @@
               :key="item.id"
               class="related-item"
               @click="goToPost(item.id)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <n-tag :type="getCategoryType(item.category)" size="small">
                 {{ item.categoryName }}
               </n-tag>
@@ -240,7 +240,7 @@
               :key="topic"
               class="hot-item"
               @click="searchTopic(topic)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <span class="hot-rank" :class="{ top: index < 3 }">{{ index + 1 }}</span>
               <span class="hot-title">{{ topic }}</span>
             </div>

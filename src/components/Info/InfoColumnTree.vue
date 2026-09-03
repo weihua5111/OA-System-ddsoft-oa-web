@@ -113,7 +113,7 @@ watch(() => props.columns, () => {
       class="tree-item"
       :class="{ active: !columnId && !classId }"
       @click="selectColumn()"
-    >
+     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
       <span class="tree-item-label">全部文章</span>
     </div>
     <div
@@ -125,7 +125,7 @@ watch(() => props.columns, () => {
         class="tree-item tree-column"
         :class="{ active: columnId === String(col.id) && !classId }"
         @click="selectColumn(String(col.id))"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <span class="tree-item-label">{{ col.name || '未命名栏目' }}</span>
         <span v-if="getColumnBadge(String(col.id))" class="tree-badge">{{ getColumnBadge(String(col.id)) }}</span>
       </div>
@@ -135,7 +135,7 @@ watch(() => props.columns, () => {
         class="tree-item tree-class"
         :class="{ active: classId === String(cls.id) }"
         @click="selectClass(String(col.id), String(cls.id))"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <span class="tree-class-dot" />
         <span class="tree-item-label">{{ cls.name || '未命名分类' }}</span>
         <span v-if="getClassBadge(String(cls.id))" class="tree-badge">{{ getClassBadge(String(cls.id)) }}</span>

@@ -542,7 +542,7 @@ watch(
             class="message-item"
             :class="{ unread: message.readFlag === '0' }"
             @click="handleViewDetails(message)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="message-checkbox" @click.stop>
               <NCheckbox
                 :checked="checkedMessages.some(m => m.id === message.id)"

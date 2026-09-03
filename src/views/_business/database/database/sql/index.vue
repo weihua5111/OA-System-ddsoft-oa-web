@@ -641,7 +641,7 @@ async function fetchUserSqlHistory(_limit: number) {
               :key="index"
               class="history-item"
               @click="useHistorySql(history)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="history-sql">{{ history.sql }}</div>
               <div class="history-info">
                 <NTag :type="history.status === 'success' ? 'success' : 'error'" size="tiny">

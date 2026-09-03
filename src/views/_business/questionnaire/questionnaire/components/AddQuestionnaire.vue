@@ -13,11 +13,11 @@
       <div class="left-panel">
         <n-card title="问卷题型" :bordered="false">
           <div class="type-buttons">
-            <div class="type-btn" @click="handleAddQuestion(1)">
+            <div class="type-btn" @click="handleAddQuestion(1)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <n-icon size="24"><document-outline /></n-icon>
               <span>单选题</span>
             </div>
-            <div class="type-btn" @click="handleAddQuestion(2)">
+            <div class="type-btn" @click="handleAddQuestion(2)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <n-icon size="24"><checkbox-outline /></n-icon>
               <span>多选题</span>
             </div>

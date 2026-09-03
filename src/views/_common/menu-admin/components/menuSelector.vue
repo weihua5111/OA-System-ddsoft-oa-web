@@ -211,7 +211,7 @@ watch(() => props.visible, (newVal) => {
               class="type-item"
               :class="{ active: currentType === item.id }"
               @click="handleTypeChange(item.id)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               {{ item.name }}
             </div>
           </div>

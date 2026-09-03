@@ -530,7 +530,7 @@ onMounted(() => {
                 :key="user.id || user.userId"
                 class="user-card"
                 @click="handleViewUser(user)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="user-card-header">
                   <NAvatar
                     :src="getAvatarSrc(user)"
@@ -578,7 +578,7 @@ onMounted(() => {
                 :key="user.id || user.userId"
                 class="user-list-item"
                 @click="handleViewUser(user)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <NAvatar
                   :src="getAvatarSrc(user)"
                   :size="40"

@@ -73,7 +73,7 @@
             class="utd-carousel"
             :class="{ 'utd-carousel-fill': introImages.length <= 3 }"
           >
-            <div v-for="(src, i) in introImages" :key="i" class="utd-car-card" @click="openImgViewer(i)">
+            <div v-for="(src, i) in introImages" :key="i" class="utd-car-card" @click="openImgViewer(i)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <img :src="src" alt="" />
             </div>
           </div>

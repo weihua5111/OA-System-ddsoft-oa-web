@@ -33,7 +33,7 @@
           :key="book.id"
           class="book-slide"
           @click="handleClick(book)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="book-cover">
             <img :src="book.coverImage || '/placeholder-book.png'" :alt="book.bookName" />
             <div class="new-badge">

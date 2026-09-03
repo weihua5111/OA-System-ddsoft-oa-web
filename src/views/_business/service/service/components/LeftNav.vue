@@ -86,7 +86,7 @@ function handleAppClick(item: AppListItem) {
                     class="app-item"
                     :class="{ disabled: !app.appId && !app.id }"
                     @click="handleAppClick(app)"
-                  >
+                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     <template v-if="app.type === '1'">
                       <NAvatar
                         v-if="app.icon"

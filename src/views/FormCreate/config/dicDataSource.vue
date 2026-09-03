@@ -77,7 +77,7 @@
                   <el-input v-model="es.executeOn.cell" placeholder="输入单元格" class="mini-box" />
                 </template>
                 <template v-else-if="es.executeOn.valueType==3">
-                  <span @click="showLinkExpression(index+'.executeOn',es.executeOn.value)">
+                  <span @click="showLinkExpression(index+'.executeOn',es.executeOn.value)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     <el-input
                       v-model="es.executeOn.value"
                       placeholder="输入表达式"
@@ -180,7 +180,7 @@
                     </el-select>
                   </template>
                   <template v-else-if="f.valueType==3">
-                    <span @click="showLinkExpression(index+'.keys.'+i,f.value)">
+                    <span @click="showLinkExpression(index+'.keys.'+i,f.value)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                       <el-input
                         v-model="f.value"
                         placeholder="输入表达式"

@@ -11,7 +11,7 @@
     @end="forbid = false"
   >
     <template v-for="(group, groupIndex) in data.group" :key="groupIndex">
-      <div :class="{ 'widget-form-group': true, active: selectWidget.prop == group.prop, forbid: forbid }" @click.stop="handleSelectWidget(group)">
+      <div :class="{ 'widget-form-group': true, active: selectWidget.prop == group.prop, forbid: forbid }" @click.stop="handleSelectWidget(group)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <el-card :shadow="data.card ? 'always' : 'never'">
           <h4
             class="widget-form-group__head"
@@ -23,7 +23,7 @@
           </h4>
           <draggable class="widget-form-group__body" :list="group.column" :group="{ name: 'form' }" ghost-class="ghost" :animation="200" @add="handleWidgetAdd($event, groupIndex)">
             <template v-for="(column, index) in group.column" :key="index">
-              <div v-if="column.type == 'dynamic'" :class="{ 'widget-form-table': true, active: selectWidget.prop == column.prop }" @click.stop="handleSelectWidget(column)">
+              <div v-if="column.type == 'dynamic'" :class="{ 'widget-form-table': true, active: selectWidget.prop == column.prop }" @click.stop="handleSelectWidget(column)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <widget-form-table :data="group" :column="column" :index="index" :select="selectWidget" @update:select="handleTableSelectUpdate"></widget-form-table>
               </div>
               <el-col v-else :key="column.prop || index" :md="column.span || 12" :xs="24" :offset="column.offset || 0">

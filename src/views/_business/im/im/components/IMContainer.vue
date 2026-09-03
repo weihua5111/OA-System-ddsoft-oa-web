@@ -499,7 +499,7 @@ function handleJumpToMessage(data: { sessionId: string; sessionType: string; msg
           <template v-for="item in imAppList" :key="item.content">
             <template v-if="item.content === 'top'">
               <template v-for="i in item.appList" :key="i.id">
-                <div class="cursor-pointer" @click="handleAppClick(i)">
+                <div class="cursor-pointer" @click="handleAppClick(i)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <NBadge :value="i.num" :max="99">
                     <NAvatar :size="25" :src="'/api' + i.webIcon" round />
                   </NBadge>
@@ -509,7 +509,7 @@ function handleJumpToMessage(data: { sessionId: string; sessionType: string; msg
           </template>
 
           <!-- 关闭按钮 -->
-          <div class="close-icon" @click="handleClose">
+          <div class="close-icon" @click="handleClose" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <NIcon style="font-size: 25px; cursor: pointer"><i class="i-ant-design-close-circle-outlined" /></NIcon>
           </div>
         </div>
@@ -564,7 +564,7 @@ function handleJumpToMessage(data: { sessionId: string; sessionType: string; msg
                     :key="i.id"
                     class="app-item"
                     @click="handleAppClick(i)"
-                  >
+                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     <NImage :src="'/api' + i.webIcon" :preview-disabled="true" width="40" height="40" />
                     <span class="app-name">{{ i.name }}</span>
                     <NBadge :value="i.num" :max="99" v-if="i.num" />
@@ -580,7 +580,7 @@ function handleJumpToMessage(data: { sessionId: string; sessionType: string; msg
                     :key="i.id"
                     class="app-item"
                     @click="handleAppClick(i)"
-                  >
+                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     <NImage :src="'/api' + i.webIcon" :preview-disabled="true" width="40" height="40" />
                     <span class="app-name">{{ i.name }}</span>
                     <NBadge :value="i.num" :max="99" v-if="i.num" />
@@ -596,7 +596,7 @@ function handleJumpToMessage(data: { sessionId: string; sessionType: string; msg
                     :key="i.id"
                     class="app-item"
                     @click="handleAppClick(i)"
-                  >
+                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     <NImage :src="'/api' + i.webIcon" :preview-disabled="true" width="40" height="40" />
                     <span class="app-name">{{ i.name }}</span>
                     <NBadge :value="i.num" :max="99" v-if="i.num" />

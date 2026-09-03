@@ -33,7 +33,7 @@ function toggleThemeScheme() {
       <div
         class="geo-element circle-top-right animate-fade-in-down animate-delay-0.5s"
         @click="toggleThemeScheme"
-      ></div>
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"></div>
 
       <!-- 装饰点 -->
       <div class="geo-element dot dot-top-left animate-bounce-in animate-delay-0s"></div>

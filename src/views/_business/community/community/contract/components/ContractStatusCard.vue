@@ -36,7 +36,7 @@ function getColor(index: number): string {
       :key="item.id"
       class="status-card-item"
       @click="$emit('card-click', item)"
-    >
+     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
       <div class="status-card-content">
         <div class="status-progress">
           <n-progress

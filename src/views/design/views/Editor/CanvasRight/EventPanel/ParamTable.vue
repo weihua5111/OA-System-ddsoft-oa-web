@@ -32,7 +32,7 @@
         </tr>
       </tbody>
     </table>
-    <div class="add-row" @click="handleAdd">
+    <div class="add-row" @click="handleAdd" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
       <el-icon><Plus /></el-icon>
       <span>添加参数</span>
     </div>

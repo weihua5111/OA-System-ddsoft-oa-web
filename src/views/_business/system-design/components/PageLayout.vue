@@ -115,7 +115,7 @@ function clearSelection() {
             height: region.height
           }"
           @click="handleRegionClick(region)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <span class="region-label">{{ region.label }}</span>
           <NButton
             v-if="selectedRegion === region.key"

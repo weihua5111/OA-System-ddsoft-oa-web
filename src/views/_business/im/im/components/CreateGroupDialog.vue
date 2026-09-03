@@ -484,7 +484,7 @@ watch(
                 class="app-select-item"
                 :class="{ 'is-selected': isAppSelected(app.id) }"
                 @click="toggleApp(app)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <img v-if="app.icon" :src="getAppIcon(app)" class="app-select-icon" alt="" />
                 <span class="app-select-name">{{ app.name }}</span>
                 <i v-if="isAppSelected(app.id)" class="i-carbon-checkmark check-icon" />

@@ -9,7 +9,7 @@
     </div>
     <div class="left-bottom-tabs">
       <div class="center-tabs">
-        <div class="center-tab" :class="{ 'left-active': tab.key === poolType }" v-for="tab in topTabs" :key="tab.key" @click="setPoolType(tab.key)">
+        <div class="center-tab" :class="{ 'left-active': tab.key === poolType }" v-for="tab in topTabs" :key="tab.key" @click="setPoolType(tab.key)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="tab-item" :id="`left-tabs-${tab.key}`">
             <SvgIcon :icon-class="tab.iconClass" class="tab-icon" />
             <div class="left-name">{{ $t(tab.label) }}</div>
@@ -17,7 +17,7 @@
         </div>
       </div>
       <div class="bottom-tabs">
-        <div class="bottom-tab" :class="{ 'left-active': 'help' === poolType }" ref="helpRef" @click="setPoolType('help')">
+        <div class="bottom-tab" :class="{ 'left-active': 'help' === poolType }" ref="helpRef" @click="setPoolType('help')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="tab-item" :id="`left-tabs-help`">
             <SvgIcon icon-class="icon-help" class="tab-icon" />
             <div class="left-name">{{ $t("message.help") }}</div>

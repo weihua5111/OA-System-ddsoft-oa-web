@@ -1,5 +1,5 @@
 ﻿<template>
-  <div class="file-input" @click="handleClick()">
+  <div class="file-input" @click="handleClick()" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
     <slot></slot>
     <input 
       class="input"

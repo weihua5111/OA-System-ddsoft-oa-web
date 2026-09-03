@@ -59,7 +59,7 @@ function getImageUrl(url: string) {
         :key="item.id"
         class="grid-item"
         @click="handleImageClick(item)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <NImage
           :src="getImageUrl(item.url)"
           object-fit="cover"

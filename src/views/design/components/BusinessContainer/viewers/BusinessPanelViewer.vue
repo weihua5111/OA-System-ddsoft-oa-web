@@ -36,7 +36,7 @@
         </el-tab-pane>
       </el-tabs>
       <div class="task-list">
-        <div v-for="task in currentList" :key="task.id" class="task-item" @click="handleTaskClick(task)">
+        <div v-for="task in currentList" :key="task.id" class="task-item" @click="handleTaskClick(task)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="task-left">
             <div class="task-title">{{ task.title }}</div>
             <div class="task-info">

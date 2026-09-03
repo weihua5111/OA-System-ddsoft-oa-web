@@ -150,7 +150,7 @@ onMounted(() => {
               <h1 class="work-title">{{ work.title }}</h1>
 
               <div class="work-meta">
-                <div class="author-info" @click="goToUser(work.userId)">
+                <div class="author-info" @click="goToUser(work.userId)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <n-avatar
                     v-if="work.userPhoto"
                     :src="work.userPhoto"

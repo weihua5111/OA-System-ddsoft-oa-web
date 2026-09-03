@@ -242,7 +242,7 @@ onMounted(() => {
               class="sider-item"
               :class="{ active: selectorName === menu.selectorName }"
               @click="menuSelect(menu)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               {{ menu.selectorName || '选择器' }}
             </div>
           </div>

@@ -9,7 +9,7 @@
           class="folder-tab"
           :class="{ active: activeTabIndex === index }"
           @click="switchTab(index)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           {{ folder.name }}({{ getMergedFolderItemCount(folder) }})
         </div>
       </div>
@@ -18,7 +18,7 @@
       <div class="header-controls">
         <!-- 面包屑（仅在二级文件夹显示） -->
         <div v-if="currentSecondaryFolder" class="folder-breadcrumb-mini">
-          <span class="breadcrumb-item link" @click="goBack">返回上一级</span>
+          <span class="breadcrumb-item link" @click="goBack" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">返回上一级</span>
           <!-- <span class="breadcrumb-separator">/</span>
           <span class="breadcrumb-item active">{{ currentSecondaryFolder }}</span> -->
         </div>
@@ -30,7 +30,7 @@
             :class="{ disabled: currentPage === 1 }"
             @click="changePage(currentPage - 1)"
             title="上一页"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
           </span>
           <span class="page-info">{{ currentPage }} / {{ totalPages }}</span>
@@ -39,7 +39,7 @@
             :class="{ disabled: currentPage === totalPages }"
             @click="changePage(currentPage + 1)"
             title="下一页"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
           </span>
         </div>
@@ -58,7 +58,7 @@
           :key="item.id || item.name"
           class="folder-item"
           @click="handleItemClickInternal(item)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <!-- 图标 -->
           <div class="item-icon">
             <template v-if="item.type === 'folder'">

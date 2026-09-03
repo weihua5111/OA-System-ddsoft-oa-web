@@ -841,7 +841,7 @@ watch(activeTab, () => {
                         class="merge-forward-card"
                         :class="{ 'mine-merge-forward-card': isMine(msg) }"
                         @click.stop="openMergeForwardDetail(getMergeForwardPayload(msg))"
-                      >
+                       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                         <div class="merge-forward-title">
                           {{ getMergeForwardTitle(getMergeForwardPayload(msg)) }}
                         </div>
@@ -882,7 +882,7 @@ watch(activeTab, () => {
                       v-else-if="msg._parsed?.type === 'file'"
                       class="file-content"
                       @click.stop="downloadFile(msg._parsed)"
-                    >
+                     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                       <div class="file-icon">
                         <img :src="getFileIcon(msg._parsed.name || '')" alt="file" />
                       </div>
@@ -961,7 +961,7 @@ watch(activeTab, () => {
             <span v-else class="merge-forward-placeholder">[图片]</span>
           </div>
           <!-- 文件 -->
-          <div v-else-if="item.type === 'FILE'" class="merge-forward-file" @click="downloadMergeForwardFile(item)">
+          <div v-else-if="item.type === 'FILE'" class="merge-forward-file" @click="downloadMergeForwardFile(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="merge-forward-file-icon">
               <img :src="getFileIcon(item.fileName || item.text || '')" alt="file" />
             </div>

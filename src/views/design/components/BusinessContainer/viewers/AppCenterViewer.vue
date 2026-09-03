@@ -10,14 +10,14 @@
       </div>
       <div class="header-right">
         <!-- 主题设置悬浮按钮 -->
-        <div class="theme-switch-float" @click="showThemePanel = !showThemePanel" title="主题设置">
+        <div class="theme-switch-float" @click="showThemePanel = !showThemePanel" title="主题设置" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="3"/>
             <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
           </svg>
         </div>
         <!-- 消息按钮 -->
-        <div class="header-icon" @click="showMsgModal = true" title="消息中心">
+        <div class="header-icon" @click="showMsgModal = true" title="消息中心" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
             <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
@@ -31,7 +31,7 @@
             <span class="user-name">{{ userName }}</span>
             <span class="user-dept">{{ userDept }}</span>
           </div>
-          <div class="user-dropdown" @click="showUserMenu = !showUserMenu">
+          <div class="user-dropdown" @click="showUserMenu = !showUserMenu" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <polyline points="6 9 12 15 18 9"/>
             </svg>
@@ -57,14 +57,14 @@
               :class="{ active: currentTheme === color.value }"
               :style="{ backgroundColor: color.value }"
               @click="setTheme(color.value)"
-            ></div>
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"></div>
           </div>
         </div>
         <div class="theme-section">
           <h4>深色模式</h4>
           <div class="switch-row">
             <span>开启深色模式</span>
-            <div class="switch" :class="{ active: isDarkMode }" @click="isDarkMode = !isDarkMode">
+            <div class="switch" :class="{ active: isDarkMode }" @click="isDarkMode = !isDarkMode" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="switch-thumb"></div>
             </div>
           </div>
@@ -116,7 +116,7 @@
               :key="index"
               class="access-card"
               @click="handleAccess(item)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="access-icon" :style="{ backgroundColor: item.bgColor }">
                 <span>{{ item.icon }}</span>
               </div>
@@ -133,7 +133,7 @@
           </div>
           <div class="todo-list">
             <div v-for="(todo, index) in pendingTodos" :key="index" class="todo-item">
-              <div class="todo-checkbox" @click="completeTodo(todo.id)">
+              <div class="todo-checkbox" @click="completeTodo(todo.id)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <circle cx="12" cy="12" r="10"/>
                 </svg>
@@ -153,7 +153,7 @@
         <div class="recent-section">
           <h3 class="section-title">最近使用</h3>
           <div class="recent-grid">
-            <div v-for="(app, index) in recentApps" :key="index" class="recent-app" @click="openApp(app)">
+            <div v-for="(app, index) in recentApps" :key="index" class="recent-app" @click="openApp(app)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="app-icon-wrapper">
                 <img :src="app.icon" :alt="app.name" class="app-icon" />
               </div>
@@ -175,7 +175,7 @@
           <div v-for="category in appCategories" :key="category.name" class="app-category">
             <h4 class="category-title">{{ category.name }}</h4>
             <div class="category-apps">
-              <div v-for="app in category.apps" :key="app.id" class="app-card" @click="openApp(app)">
+              <div v-for="app in category.apps" :key="app.id" class="app-card" @click="openApp(app)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="app-icon-large" :style="{ backgroundColor: app.bgColor }">
                   <span>{{ app.icon }}</span>
                 </div>
@@ -249,7 +249,7 @@
         </div>
         <div class="todo-full-list">
           <div v-for="(todo, index) in filteredTodos" :key="index" class="todo-full-item">
-            <div class="todo-check" @click="toggleTodoComplete(todo.id)">
+            <div class="todo-check" @click="toggleTodoComplete(todo.id)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <svg v-if="todo.completed" width="20" height="20" viewBox="0 0 24 24" fill="#52c41a" stroke="#52c41a" stroke-width="2">
                 <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
                 <polyline points="22 4 12 14.01 9 11.01"/>
@@ -273,7 +273,7 @@
     </div>
 
     <!-- 消息弹窗 -->
-    <div v-if="showMsgModal" class="msg-modal" @click.self="showMsgModal = false">
+    <div v-if="showMsgModal" class="msg-modal" @click.self="showMsgModal = false" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
       <div class="msg-modal-content">
         <div class="msg-modal-header">
           <h3>系统消息</h3>

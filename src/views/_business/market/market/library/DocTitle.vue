@@ -8,7 +8,7 @@
           v-for="(col, idx) in columns"
           :key="col.id"
         >
-          <div class="category-header" @click="goToColumn(col.id)">
+          <div class="category-header" @click="goToColumn(col.id)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <span class="category-icon">📄</span>
             <span class="category-name">{{ col.name }}</span>
           </div>
@@ -18,7 +18,7 @@
               v-for="(cls, ci) in col.children.slice(0, visibleCount)"
               :key="cls.id"
               @click.stop="goToClass(col.id, cls.id)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               {{ cls.name }}
             </span>
             <span

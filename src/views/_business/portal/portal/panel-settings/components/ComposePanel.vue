@@ -216,7 +216,7 @@ onMounted(() => {
           class="preview-item"
           :class="{ active: formData.layout === opt.value }"
           @click="formData.layout = opt.value"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="preview-icon">
             <template v-if="opt.value === '1'">
               <!-- 上左布局 -->

@@ -500,7 +500,7 @@ watch(() => props.mode, () => {
             <div
               :class="['group-header', { disabled: group.disabled }]"
               @click="!group.disabled && toggleExpand(group.id)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="group-info">
                 <NIcon
                   :component="expandedKeys.includes(group.id) ? ChevronDownOutline : ChevronForwardOutline"
@@ -536,7 +536,7 @@ watch(() => props.mode, () => {
                   }
                 ]"
                 @click="handleOptionClick(option)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <!-- 多选复选框 -->
                 <div v-if="mode === 'multiple'" class="option-checkbox">
                   <NCheckbox

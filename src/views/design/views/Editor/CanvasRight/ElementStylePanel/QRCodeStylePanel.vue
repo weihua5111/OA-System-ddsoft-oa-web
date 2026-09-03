@@ -5,7 +5,7 @@
     <div class="title">码样类型：</div>
     <el-carousel type="card" :height="QRSize + 'px'" :initial-index="initialIndex" :autoplay="false" trigger="click" indicator-position="none" ref="carousel">
       <el-carousel-item v-for="item in QRCodeStyleLibs" :key="item.index" :name="item.name">
-        <div justify="center" @click="generateQRCode(item.name as QRCodeType)">
+        <div justify="center" @click="generateQRCode(item.name as QRCodeType)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <img v-if="item.name !== 'C2'" :src="`data:image/svg+xml;base64,` + getC2QRcode(item.name)" :alt="item.name">
         </div>
       </el-carousel-item>

@@ -428,7 +428,7 @@ onMounted(() => {
               class="scene-card"
               :class="{ 'scene-card-active': selectedScene === scene.value }"
               @click="handleSceneChange(scene.value)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="scene-icon">
                 <NBadge v-if="selectedScene === scene.value" dot type="success" />
               </div>

@@ -587,7 +587,7 @@ onUnmounted(() => {
     <header class="sh-header" :class="{ scrolled: headerScrolled }">
       <div class="sh-header-inner">
         <!-- Logo + 平台名 -->
-        <div class="sh-logo" @click="scrollToSection('home')">
+        <div class="sh-logo" @click="scrollToSection('home')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <span class="sh-logo-icon">
             <Icon icon="mdi:handshake" :width="22" />
           </span>
@@ -707,7 +707,7 @@ onUnmounted(() => {
                     class="sh-carousel-slide"
                     :style="{ background: slide.bg }"
                     @click="window.$message?.info?.(`演示环境：「${slide.title}」详情待接入`)"
-                  >
+                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     <div class="sh-carousel-slide-text">
                       <span class="sh-carousel-slide-tag">{{ slide.tag }}</span>
                       <h4 class="sh-carousel-slide-title">{{ slide.title }}</h4>
@@ -729,7 +729,7 @@ onUnmounted(() => {
                     class="sh-carousel-dot"
                     :class="{ active: i === carouselIndex }"
                     @click="carouselGo(i)"
-                  ></span>
+                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"></span>
                 </div>
               </div>
             </div>
@@ -753,7 +753,7 @@ onUnmounted(() => {
                 :key="n.text"
                 class="sh-notice-item"
                 @click="window.$message?.info?.('演示环境：消息详情待接入')"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <span class="sh-notice-type">{{ n.type }}</span>
                 <span class="sh-notice-title">{{ n.text }}</span>
                 <span class="sh-notice-date">{{ n.date }}</span>
@@ -878,7 +878,7 @@ onUnmounted(() => {
         </div>
 
         <div class="sh-contact-grid">
-          <div v-for="ch in contactChannels" :key="ch.name" class="sh-contact-card" @click="handleLogin">
+          <div v-for="ch in contactChannels" :key="ch.name" class="sh-contact-card" @click="handleLogin" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <span class="sh-contact-icon" :style="{ color: ch.color, background: ch.bg }">
               <Icon :icon="ch.icon" :width="24" />
             </span>

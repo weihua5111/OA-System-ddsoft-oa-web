@@ -151,7 +151,7 @@
 
         <!-- 相关推荐 -->
         <n-card class="related-card" title="相关推荐">
-          <div v-for="item in relatedPosts" :key="item.id" class="related-item" @click="goToRelated(item.id)">
+          <div v-for="item in relatedPosts" :key="item.id" class="related-item" @click="goToRelated(item.id)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <span class="related-title">{{ item.title }}</span>
             <span class="related-meta">{{ item.replyCount }} 回复</span>
           </div>

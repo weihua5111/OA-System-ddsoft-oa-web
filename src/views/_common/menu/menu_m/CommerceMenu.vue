@@ -36,7 +36,7 @@
               :key="item.id"
               :class="['menu-item', { active: currentMenuId === item.id }]"
               @click="handleMenuClick(item)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <img
                 v-if="item.structureValue"
                 :src="getIconUrl(item.structureValue)"
@@ -56,7 +56,7 @@
           <NGrid :cols="2" :x-gap="12" :y-gap="12">
             <!-- 子菜单卡片 -->
             <NGi v-for="item in childrenData" :key="item.id">
-              <div class="child-menu-card" @click="handleChildClick(item)">
+              <div class="child-menu-card" @click="handleChildClick(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <img
                   v-if="item.structureValue"
                   :src="getIconUrl(item.structureValue)"
@@ -87,7 +87,7 @@
                     :key="child.id"
                     class="third-menu-item"
                     @click="handleThirdClick(child)"
-                  >
+                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     {{ child.title || child.name }}
                     <NDivider v-if="idx < item.children.length - 1" vertical />
                   </span>

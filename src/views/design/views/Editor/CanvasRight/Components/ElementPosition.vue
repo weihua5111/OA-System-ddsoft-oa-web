@@ -145,11 +145,11 @@
         </el-col>
         <el-col :span="2" class="fixed-ratio"> </el-col>
         <el-col :span="5" class="angle-col">
-          <div @click="changeRotate45('-')"><IconRotate /> -45°</div>
+          <div @click="changeRotate45('-')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"><IconRotate /> -45°</div>
         </el-col>
         <el-col :span="1"></el-col>
         <el-col :span="5" class="angle-col">
-          <div @click="changeRotate45('+')">
+          <div @click="changeRotate45('+')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <IconRotate :style="{ transform: 'rotateY(180deg)' }" /> +45°
           </div>
         </el-col>

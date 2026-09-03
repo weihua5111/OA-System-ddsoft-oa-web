@@ -90,7 +90,7 @@
                   :key="item.id"
                   class="tender-card"
                   @click="goToDetail(item.id)"
-                >
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <!-- 卡片头部 -->
                   <div class="card-header">
                     <n-tag :type="getStatusType(item.status)" size="small">
@@ -212,7 +212,7 @@
                 :key="item.id"
                 class="favorite-item"
                 @click="goToDetail(item.id)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <n-tag :type="getStatusType(item.status)" size="small">
                   {{ getStatusText(item.status) }}
                 </n-tag>

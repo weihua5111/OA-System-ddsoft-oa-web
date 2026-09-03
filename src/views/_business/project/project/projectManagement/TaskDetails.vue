@@ -393,7 +393,7 @@ import { h } from 'vue';
           <NCard title="任务日志" size="small" class="sidebar-card">
             <div class="log-item">
               <div class="log-title">父项目：</div>
-              <div class="log-content" @click="goToProject">
+              <div class="log-content" @click="goToProject" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 {{ taskDetail?.projectName || '-' }}
               </div>
             </div>

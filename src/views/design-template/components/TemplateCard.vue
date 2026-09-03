@@ -1,5 +1,5 @@
 ﻿<template>
-  <div class="template-card" @click="handleClick">
+  <div class="template-card" @click="handleClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
     <n-card hoverable class="card-inner">
       <!-- 封面图 -->
       <div class="cover-wrapper">

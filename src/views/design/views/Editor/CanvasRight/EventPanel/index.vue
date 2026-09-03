@@ -34,7 +34,7 @@
         class="event-item"
       >
         <!-- 事件头部 -->
-        <div class="event-header" @click="toggleEventExpand(event)">
+        <div class="event-header" @click="toggleEventExpand(event)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="event-header-left">
             <el-icon class="expand-icon" :class="{ expanded: event.expanded }">
               <ArrowRight />
@@ -80,7 +80,7 @@
               <div class="action-icon">
                 <el-icon><component :is="getActionIcon(action.type)" /></el-icon>
               </div>
-              <div class="action-info" @click="handleEditAction(event, actionIndex)">
+              <div class="action-info" @click="handleEditAction(event, actionIndex)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <span class="action-type">{{ getActionTypeLabel(action.type) }}</span>
                 <span class="action-desc">{{ getActionDescription(action) }}</span>
               </div>
@@ -91,7 +91,7 @@
           </div>
 
           <!-- 添加行为按键 -->
-          <div class="add-action" @click="handleAddAction(event)">
+          <div class="add-action" @click="handleAddAction(event)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <el-icon><Plus /></el-icon>
             <span>添加行为</span>
           </div>

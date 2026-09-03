@@ -74,7 +74,7 @@ onMounted(() => {
         <div class="news-list">
           <NEmpty v-if="!loading && newsList.length === 0" description="暂无消息" />
           
-          <div v-for="news in newsList" :key="news.id" class="news-item" @click="markAsRead(news)">
+          <div v-for="news in newsList" :key="news.id" class="news-item" @click="markAsRead(news)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div :class="['news-icon', { unread: !news.isRead }]">
               <NIcon :component="NotificationsOutline" :size="20" />
             </div>

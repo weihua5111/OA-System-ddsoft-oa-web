@@ -1,5 +1,5 @@
 <template>
-  <div :class="['book-card', { compact }]" @click="$emit('click')">
+  <div :class="['book-card', { compact }]" @click="$emit('click')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
     <div class="card-cover">
       <img :src="book.coverImage || '/placeholder-book.png'" :alt="book.bookName" />
       <div class="cover-overlay">

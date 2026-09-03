@@ -151,7 +151,7 @@ onMounted(async () => {
           class="favorite-item"
         >
           <!-- 收藏内容 -->
-          <div class="favorite-content" @click="handleJumpToChat(item)">
+          <div class="favorite-content" @click="handleJumpToChat(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <!-- 发送者信息 -->
             <div class="sender-info">
               <NImage

@@ -9,7 +9,7 @@
           class="nav-tab"
           :class="{ active: activeTab === tab.key }"
           @click="activeTab = tab.key"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <svg class="tab-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" v-html="tab.icon"></svg>
           <span>{{ tab.label }}</span>
         </div>
@@ -38,7 +38,7 @@
             :key="contact.id"
             class="avatar-item"
             @click="handleContactClick(contact)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <el-avatar :size="44" :src="contact.avatar" />
             <span class="avatar-name">{{ contact.name }}</span>
           </div>
@@ -63,7 +63,7 @@
           :key="dept.id"
           class="dept-item"
         >
-          <div class="dept-header" @click="toggleDept(dept.id)">
+          <div class="dept-header" @click="toggleDept(dept.id)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="dept-left">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <polyline v-if="dept.expanded" points="6 9 12 15 18 9"/>
@@ -79,7 +79,7 @@
               :key="contact.id"
               class="contact-item"
               @click="handleContactClick(contact)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <el-avatar :size="40" :style="{ backgroundColor: contact.color }">
                 {{ contact.name.charAt(0) }}
               </el-avatar>
@@ -111,7 +111,7 @@
           :key="contact.id"
           class="contact-item"
           @click="handleContactClick(contact)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <el-avatar :size="40" :src="contact.avatar" />
           <div class="contact-info">
             <div class="contact-name">{{ contact.name }}</div>
@@ -138,7 +138,7 @@
           :key="group.id"
           class="group-item"
           @click="handleGroupClick(group)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="group-avatar">
             <img :src="group.avatar" :alt="group.name" />
           </div>
@@ -163,7 +163,7 @@
         :key="contact.id"
         class="contact-item"
         @click="handleContactClick(contact)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <el-avatar :size="40" :style="{ backgroundColor: contact.color }">
           {{ contact.name.charAt(0) }}
         </el-avatar>

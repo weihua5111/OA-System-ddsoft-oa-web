@@ -134,7 +134,7 @@ onMounted(() => {
             class="quick-entry-item"
             :style="{ '--entry-color': item.color, '--entry-bg': item.bgColor }"
             @click="handleQuickEntry(item)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="entry-icon">
               <NIcon :component="item.icon" :size="32" />
             </div>
@@ -184,7 +184,7 @@ onMounted(() => {
         
         <NGrid v-else :cols="3" :x-gap="16" :y-gap="16">
           <NGi v-for="project in projects.slice(0, 6)" :key="project.id">
-            <div class="project-card" @click="router.push(`/project/detail/${project.id}`)">
+            <div class="project-card" @click="router.push(`/project/detail/${project.id}`)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="project-card-header" :style="{ background: project.color || '#0088fe' }">
                 <span class="project-name">{{ project.title || project.name }}</span>
               </div>
@@ -224,25 +224,25 @@ onMounted(() => {
     <NCard title="快捷操作" :bordered="false" style="border-radius: 8px;">
       <NGrid :cols="4" :x-gap="12" :y-gap="12">
         <NGi>
-          <div class="action-item" @click="router.push('/project/backlog')">
+          <div class="action-item" @click="router.push('/project/backlog')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <NIcon :component="RocketOutline" :size="24" color="#0088fe" />
             <span>待办事项</span>
           </div>
         </NGi>
         <NGi>
-          <div class="action-item" @click="router.push('/project/calendar')">
+          <div class="action-item" @click="router.push('/project/calendar')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <NIcon :component="CalendarOutline" :size="24" color="#52c41a" />
             <span>日程安排</span>
           </div>
         </NGi>
         <NGi>
-          <div class="action-item" @click="router.push('/project/statistical')">
+          <div class="action-item" @click="router.push('/project/statistical')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <NIcon :component="AnalyticsOutline" :size="24" color="#fa8c16" />
             <span>数据统计</span>
           </div>
         </NGi>
         <NGi>
-          <div class="action-item" @click="router.push('/project/members')">
+          <div class="action-item" @click="router.push('/project/members')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <NIcon :component="PeopleOutline" :size="24" color="#722ed1" />
             <span>团队成员</span>
           </div>

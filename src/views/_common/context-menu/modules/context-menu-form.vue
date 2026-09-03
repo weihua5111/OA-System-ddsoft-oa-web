@@ -429,7 +429,7 @@ const isScopeSpecified = computed(() => formData.value.pageScope.mode === 'speci
               <div class="default-icon-uploader">
                 <div v-if="item.icon" class="default-icon-preview">
                   <img :src="item.icon" alt="icon" />
-                  <span class="remove-icon" @click="removeDefaultIcon(item)">×</span>
+                  <span class="remove-icon" @click="removeDefaultIcon(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">×</span>
                 </div>
                 <NUpload
                   v-else
@@ -515,7 +515,7 @@ const isScopeSpecified = computed(() => formData.value.pageScope.mode === 'speci
                     :key="m.id"
                     class="sel-tag"
                     @click="removePageMenuNode(m.id)"
-                  >
+                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     {{ m.name }}
                     <span class="close-icon">×</span>
                   </span>
@@ -550,7 +550,7 @@ const isScopeSpecified = computed(() => formData.value.pageScope.mode === 'speci
                   :key="m.id"
                   class="sel-tag"
                   @click="removeContentMenuNode(m.id)"
-                >
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   {{ m.name }}
                   <span class="close-icon">×</span>
                 </span>
@@ -564,7 +564,7 @@ const isScopeSpecified = computed(() => formData.value.pageScope.mode === 'speci
             <div class="icon-uploader">
               <div v-if="item.icon" class="icon-preview">
                 <img :src="item.icon" alt="icon" />
-                <span class="remove-icon" @click="removeIcon(item)">×</span>
+                <span class="remove-icon" @click="removeIcon(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">×</span>
               </div>
               <NUpload
                 v-else

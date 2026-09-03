@@ -53,7 +53,7 @@ function handleClick() {
 </script>
 
 <template>
-  <div class="im-box" @click="handleClick">
+  <div class="im-box" @click="handleClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
     <!-- 有未读消息且有头像时显示头像+徽章 -->
     <div v-if="showAvatar" class="im-avatar-wrapper">
       <div class="im-badge">

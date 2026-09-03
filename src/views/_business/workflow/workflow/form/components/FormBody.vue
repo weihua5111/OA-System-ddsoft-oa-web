@@ -952,7 +952,7 @@ defineExpose({
             添加附件
           </a>
         </NUpload>
-        <span class="wf-Afold" @click="emit('toggle-public-att')">
+        <span class="wf-Afold" @click="emit('toggle-public-att')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <Icon :icon="publicAttUnfold ? foldUp : foldDown" />
         </span>
       </div>
@@ -1019,7 +1019,7 @@ defineExpose({
           <Icon icon="material-symbols:add" />
           添加相关数据
         </a>
-        <span class="wf-Afold" @click="emit('toggle-relevant-data')">
+        <span class="wf-Afold" @click="emit('toggle-relevant-data')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <Icon :icon="relevantDataUnfold ? foldUp : foldDown" />
         </span>
       </div>
@@ -1050,7 +1050,7 @@ defineExpose({
     >
       <div class="wf-capt">
         <span style="padding-left: 6px">意见反馈</span>
-        <span class="wf-Afold" @click="emit('toggle-opinion-list')">
+        <span class="wf-Afold" @click="emit('toggle-opinion-list')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <Icon :icon="opinionListUnfold ? foldUp : foldDown" />
         </span>
       </div>
@@ -1116,7 +1116,7 @@ defineExpose({
     >
       <div class="wf-capt">
         <span style="padding-left: 10px">意见反馈</span>
-        <span class="wf-Afold" @click="emit('toggle-opinion-edit')">
+        <span class="wf-Afold" @click="emit('toggle-opinion-edit')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <Icon :icon="opinionEditUnfold ? foldUp : foldDown" />
         </span>
       </div>

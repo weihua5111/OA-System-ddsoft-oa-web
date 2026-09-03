@@ -4,7 +4,7 @@
       <NCard :bordered="false" class="banner-card">
         <NCarousel effect="card" :interval="4000" class="course-carousel">
           <NCarouselItem v-for="(item, i) in bannerList" :key="i">
-            <div class="carousel-item" @click="handleBannerClick(item)">
+            <div class="carousel-item" @click="handleBannerClick(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <img :src="item.homePageImag || '/placeholder-banner.png'" :alt="item.articleTitle" class="banner-img" />
               <div class="banner-overlay">
                 <span class="banner-title">{{ item.articleTitle }}</span>

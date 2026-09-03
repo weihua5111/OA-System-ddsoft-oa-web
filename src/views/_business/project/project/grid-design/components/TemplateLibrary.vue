@@ -139,7 +139,7 @@ function selectComponent(component: GridComponentOption) {
               draggable="true"
               @dragstart="handleDragStart($event, comp)"
               @click="selectComponent(comp)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="component-icon">
                 <NTag size="small" :bordered="false" type="primary">
                   {{ comp.label.charAt(0) }}

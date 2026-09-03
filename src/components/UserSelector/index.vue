@@ -275,7 +275,7 @@ defineExpose({
                 :key="item.id"
                 :class="['user-item', { 'is-selected': isSelected(item) }]"
                 @click="clickUser(item)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <NCheckbox :checked="isSelected(item)" />
                 <NImage
                   :src="getAvatarUrl(item)"
@@ -297,7 +297,7 @@ defineExpose({
                 :key="item.id"
                 :class="['user-item', { 'is-selected': isSelected(item) }]"
                 @click="clickUser({ ...item, type: 'group' })"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <NCheckbox :checked="isSelected(item)" />
                 <NImage
                   :src="getAvatarUrl(item)"
@@ -335,7 +335,7 @@ defineExpose({
                   :key="item.id"
                   :class="['user-item', { 'is-selected': isSelected(item) }]"
                   @click="clickUser(item)"
-                >
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <NCheckbox :checked="isSelected(item)" />
                   <NImage
                     :src="getAvatarUrl(item)"
@@ -361,7 +361,7 @@ defineExpose({
                   :key="item.id"
                   :class="['user-item', { 'is-selected': isSelected(item) }]"
                   @click="clickUser(item)"
-                >
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <NCheckbox :checked="isSelected(item)" />
                   <NImage
                     :src="getAvatarUrl(item)"
@@ -381,7 +381,7 @@ defineExpose({
                   :key="item.id"
                   :class="['user-item', { 'is-selected': isSelected(item) }]"
                   @click="clickUser(item)"
-                >
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <NCheckbox :checked="isSelected(item)" />
                   <NImage
                     :src="getAvatarUrl(item)"
@@ -395,7 +395,7 @@ defineExpose({
 
               <!-- 组织架构 -->
               <div v-for="dept in deptData" :key="dept.key || dept.id" class="dept-section">
-                <div class="dept-title" @click="loadDeptUsers(dept)">
+                <div class="dept-title" @click="loadDeptUsers(dept)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <i class="icon-carbon:folder" />
                   {{ dept.name }}
                   <span class="dept-count">({{ dept.num || dept.users?.length || 0 }})</span>
@@ -406,7 +406,7 @@ defineExpose({
                     :key="item.id"
                     :class="['user-item', { 'is-selected': isSelected(item) }]"
                     @click="clickUser(item)"
-                  >
+                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     <NCheckbox :checked="isSelected(item)" />
                     <NImage
                       :src="getAvatarUrl(item)"

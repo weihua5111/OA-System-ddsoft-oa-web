@@ -347,7 +347,7 @@ function isUserSelected(userId: string): boolean {
               class="user-card"
               :class="{ selected: isUserSelected(user.id) }"
               @click="handleAddUser(user)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <NAvatar :size="48" round :src="getAvatarUrl(user.photo)" />
               <div class="user-card-info">
                 <div class="user-card-name">{{ user.name }}</div>

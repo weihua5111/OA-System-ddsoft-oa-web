@@ -237,7 +237,7 @@ onMounted(() => {
           :key="tab.value"
           :class="['tab-item', { active: activeTab === tab.value }]"
           @click="handleTabChange(tab.value)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           {{ tab.label }}
         </div>
       </div>

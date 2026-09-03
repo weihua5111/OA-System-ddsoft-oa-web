@@ -274,7 +274,7 @@ onMounted(async () => {
                 class="contract-item"
                 :class="{ active: selectedContract?.id === contract.id }"
                 @click="handleSelectContract(contract)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="contract-name">{{ contract.name || '未命名合同' }}</div>
                 <div class="contract-meta">
                   <span class="contract-no">{{ contract.no || '-' }}</span>

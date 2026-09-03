@@ -196,7 +196,7 @@ function handleNavClick(key: string) {
         class="nav-item"
         :class="{ active: activeTab === item.key }"
         @click="handleNavClick(item.key)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <!-- 图标 -->
         <WecomIcon
           :name="item.icon"
@@ -223,7 +223,7 @@ function handleNavClick(key: string) {
         :class="{ active: activeTab === 'service-settings' }"
         @click="emit('change', 'service-settings')"
         title="服务设置"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <WecomIcon
           name="settings"
           :size="20"

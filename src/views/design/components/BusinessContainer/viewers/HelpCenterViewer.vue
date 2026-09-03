@@ -18,11 +18,11 @@
         <input type="text" v-model="searchQuery" class="top-search-input" placeholder="搜索文档、问题、API、手册..." />
       </div>
       <div class="nav-menu">
-        <div class="nav-link" :class="{ active: activeSection === 'docs' }" @click="activeSection = 'docs'">帮助文档</div>
-        <div class="nav-link" :class="{ active: activeSection === 'ticket' }" @click="activeSection = 'ticket'">工单服务</div>
-        <div class="nav-link" :class="{ active: activeSection === 'faq' }" @click="activeSection = 'faq'">常见问题</div>
-        <div class="nav-link" :class="{ active: activeSection === 'contact' }" @click="activeSection = 'contact'">联系我们</div>
-        <div class="theme-toggle" @click="isDark = !isDark">
+        <div class="nav-link" :class="{ active: activeSection === 'docs' }" @click="activeSection = 'docs'" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">帮助文档</div>
+        <div class="nav-link" :class="{ active: activeSection === 'ticket' }" @click="activeSection = 'ticket'" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">工单服务</div>
+        <div class="nav-link" :class="{ active: activeSection === 'faq' }" @click="activeSection = 'faq'" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">常见问题</div>
+        <div class="nav-link" :class="{ active: activeSection === 'contact' }" @click="activeSection = 'contact'" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">联系我们</div>
+        <div class="theme-toggle" @click="isDark = !isDark" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <svg v-if="!isDark" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
           <svg v-else width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
         </div>
@@ -84,7 +84,7 @@
         热门常见问题
       </h3>
       <div class="faq-list">
-        <div v-for="item in faqItems" :key="item.id" :class="['faq-item', { active: activeFaq === item.id }]" @click="activeFaq = activeFaq === item.id ? null : item.id">
+        <div v-for="item in faqItems" :key="item.id" :class="['faq-item', { active: activeFaq === item.id }]" @click="activeFaq = activeFaq === item.id ? null : item.id" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="faq-question">
             <span>{{ item.question }}</span>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" :style="{ transform: activeFaq === item.id ? 'rotate(180deg)' : '' }"><polyline points="6 9 12 15 18 9"/></svg>
@@ -120,7 +120,7 @@
     </div>
 
     <!-- 悬浮客服 -->
-    <div class="chat-float" @click="chatOpen = !chatOpen">
+    <div class="chat-float" @click="chatOpen = !chatOpen" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
       <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
       </svg>

@@ -7,11 +7,11 @@
   >
     <template v-for="(group, groupIndex) in data.group" :key="groupIndex">
       <el-tab-pane :label="group.label" :name="group.prop">
-        <div class="widget-form-tabs__pane" @click.stop="handleSelectWidget(group)">
+        <div class="widget-form-tabs__pane" @click.stop="handleSelectWidget(group)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <el-card class="widget-form-tabs__pane--card" :shadow="data.card ? 'always' : 'never'">
             <draggable class="widget-form-tabs__body" :list="group.column" :group="{ name: 'form' }" ghost-class="ghost" :animation="200" @add="handleWidgetAdd($event, groupIndex)">
               <template v-for="(column, index) in group.column" :key="column.prop || index">
-                <div v-if="column.type == 'dynamic'" :class="{ 'widget-form-table': true, active: selectWidget.prop == column.prop }" @click.stop="handleSelectWidget(column)">
+                <div v-if="column.type == 'dynamic'" :class="{ 'widget-form-table': true, active: selectWidget.prop == column.prop }" @click.stop="handleSelectWidget(column)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <widget-form-table :data="group" :column="column" :index="index" :select="selectWidget" @update:select="handleTableSelectUpdate"></widget-form-table>
                 </div>
                 <el-col v-else :key="column.prop || index" :md="column.span || 12" :xs="24" :offset="column.offset || 0">

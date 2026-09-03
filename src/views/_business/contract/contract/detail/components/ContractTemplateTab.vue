@@ -962,7 +962,7 @@ loadData();
                   class="category-item"
                   :class="{ active: selectedCategory === item.value }"
                   @click="handleCategoryChange(item.value as TemplateCategory | 'all')"
-                >
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <span class="category-name">{{ item.label }}</span>
                   <span class="category-count">{{ categoryStats[item.value] || 0 }}</span>
                 </div>
@@ -972,7 +972,7 @@ loadData();
             <NDivider />
 
             <!-- 条款库入口 -->
-            <div class="clause-entry" @click="openClauseDrawer">
+            <div class="clause-entry" @click="openClauseDrawer" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <NIcon :component="PricetagsOutline" :size="16" />
               <span>条款库</span>
               <NIcon :component="ChevronForwardOutline" :size="14" />

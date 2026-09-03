@@ -596,7 +596,7 @@ onMounted(() => {
                     class="process-card p-4 border border-gray-200 dark:border-gray-700 rounded-lg hover:border-primary hover:shadow-md transition-all cursor-pointer bg-white dark:bg-gray-800"
                     :class="{ 'border-primary shadow-md': selectedProcessKey === proc.key }"
                     @click="handleProcessSelect(proc.key)"
-                  >
+                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     <div class="flex items-start justify-between gap-3">
                       <div class="flex-1 min-w-0">
                         <div class="font-medium text-sm truncate mb-1">{{ proc.name }}</div>

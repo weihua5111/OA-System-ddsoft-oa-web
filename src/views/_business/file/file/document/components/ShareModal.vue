@@ -190,7 +190,7 @@ function handleClose() {
           class="user-item"
           :class="{ 'is-selected': isUserSelected(user.id) }"
           @click="toggleUser(user)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <NAvatar :size="32" round>
             {{ user.name?.charAt(0) || '?' }}
           </NAvatar>

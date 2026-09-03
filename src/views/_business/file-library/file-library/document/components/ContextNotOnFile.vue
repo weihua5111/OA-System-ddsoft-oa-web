@@ -5,14 +5,14 @@
     @click.stop
     @contextmenu.prevent.stop
   >
-    <div class="menu-item" @click="handleAddFolder">
+    <div class="menu-item" @click="handleAddFolder" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
       <n-icon><Icon icon="ion:-folder-add" /></n-icon>
       <span>新建文件夹</span>
     </div>
     
     <n-divider />
     
-    <div class="menu-item" @click="handleRecyclerClear">
+    <div class="menu-item" @click="handleRecyclerClear" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
       <n-icon><Icon icon="ion:-trash" /></n-icon>
       <span>清空回收站</span>
     </div>

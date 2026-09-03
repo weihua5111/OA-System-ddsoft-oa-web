@@ -7,7 +7,7 @@
             </div>
         </template>
         <template v-else>
-            <div class="_fc-signature-btn" @click="open"><i class="fc-icon icon-edit2"></i> {{ tipText }}</div>
+            <div class="_fc-signature-btn" @click="open" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"><i class="fc-icon icon-edit2"></i> {{ tipText }}</div>
         </template>
         <el-dialog class="_fc-signature-dialog" :title="padTitleText"
                    v-model="visible"

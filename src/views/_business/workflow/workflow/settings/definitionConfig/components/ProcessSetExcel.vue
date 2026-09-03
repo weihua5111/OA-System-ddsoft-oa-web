@@ -679,7 +679,7 @@ defineExpose({
             <span
               style="margin-left: 5px; cursor: pointer; color: #18a058; font-size: 18px; vertical-align: middle;"
               @click="copyStepRouter(index)"
-            >+</span>
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">+</span>
             <span
               v-if="processDeSet.filterParam.length > 1"
               style="margin-left: 5px; cursor: pointer; color: red; font-size: 18px; vertical-align: middle;"

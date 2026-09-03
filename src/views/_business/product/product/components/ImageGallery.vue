@@ -68,7 +68,7 @@
 
         <!-- 上传按钮 -->
         <n-gi v-if="imageList.length < maxCount">
-          <div class="upload-trigger" @click="handleUploadClick">
+          <div class="upload-trigger" @click="handleUploadClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <n-icon size="32" color="#999"><add-icon /></n-icon>
             <n-text depth="3" style="margin-top: 8px">上传图片</n-text>
           </div>

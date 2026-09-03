@@ -183,7 +183,7 @@ onBeforeUnmount(() => {
           'is-primary': item.key === 'session'
         }"
         @click="handleNavClick(item)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <div class="nav-left">
           <span class="nav-icon">
             <Icon :icon="item.icon" />
@@ -212,7 +212,7 @@ onBeforeUnmount(() => {
         :class="{ 'is-active': activeId === session.id, 'is-pinned': session.pinned, 'is-editing': editingId === session.id }"
         @click="handleSessionClick(session)"
         @contextmenu.prevent.stop="openContextMenu($event, session)"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <!-- 重命名内联编辑态：显示输入框，Enter/失焦保存 -->
         <input
           v-if="editingId === session.id"
@@ -238,15 +238,15 @@ onBeforeUnmount(() => {
         @click.stop
         @contextmenu.prevent.stop
       >
-        <div class="workbuddy-contextmenu__item" @click="handleContextPin">
+        <div class="workbuddy-contextmenu__item" @click="handleContextPin" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <Icon icon="ion:pin-outline" />
           <span>{{ contextMenu.session.pinned ? '取消置顶' : '置顶' }}</span>
         </div>
-        <div class="workbuddy-contextmenu__item is-danger" @click="handleContextRemove">
+        <div class="workbuddy-contextmenu__item is-danger" @click="handleContextRemove" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <Icon icon="ion:trash-outline" />
           <span>删除</span>
         </div>
-        <div class="workbuddy-contextmenu__item" @click="handleContextRename">
+        <div class="workbuddy-contextmenu__item" @click="handleContextRename" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <Icon icon="ion:create-outline" />
           <span>重命名</span>
         </div>
@@ -271,7 +271,7 @@ onBeforeUnmount(() => {
         class="workbuddy-sidebar__collapse-btn"
         :title="collapsed ? '展开侧边栏' : '收起侧边栏'"
         @click.stop="collapsed = !collapsed"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <Icon :icon="collapsed ? 'ion:chevron-forward-outline' : 'ion:chevron-back-outline'" />
       </span>
     </div>

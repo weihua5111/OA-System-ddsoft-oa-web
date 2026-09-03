@@ -29,7 +29,7 @@
             <div class="clip">
               <div class="title">{{ $t("style.byShape") }}：</div>
               <div class="shape-clip">
-                <div class="shape-clip-item" v-for="(item, key) in CLIPPATHS" :key="key" @click="presetImageClip(key)">
+                <div class="shape-clip-item" v-for="(item, key) in CLIPPATHS" :key="key" @click="presetImageClip(key)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <div class="shape" :style="{ clipPath: item.style }"></div>
                 </div>
               </div>

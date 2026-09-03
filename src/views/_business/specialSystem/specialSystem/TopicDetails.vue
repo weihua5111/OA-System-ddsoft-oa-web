@@ -366,7 +366,7 @@ onMounted(() => {
               :loading="collectLoading"
               @toggle="toggleCollect"
             />
-            <div class="tool-item" @click="openShareModal" title="分享">
+            <div class="tool-item" @click="openShareModal" title="分享" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <NIcon size="24">
                 <i class="i-ant-design-share-alt-outlined" />
               </NIcon>
@@ -483,7 +483,7 @@ onMounted(() => {
                 :key="item.id"
                 class="related-item"
                 @click="goToRelatedSpecial(item)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="related-cover">
                   <NImage
                     v-if="item.cover"

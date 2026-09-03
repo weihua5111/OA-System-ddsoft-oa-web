@@ -135,7 +135,7 @@
               'has-duty': day.dutyType
             }"
             @click="handleDayClick(day)"
-          >
+           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <span class="day-number">{{ day.day }}</span>
             <div v-if="day.dutyType" class="duty-badge" :class="day.dutyType">
               {{ day.dutyType === 'day' ? '白' : day.dutyType === 'night' ? '夜' : '休' }}

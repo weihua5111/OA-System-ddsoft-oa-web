@@ -21,7 +21,7 @@
           :key="conv.id"
           :class="['conversation-item', { active: currentConvId === conv.id }]"
           @click="selectConversation(conv)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="avatar-wrap">
             <n-avatar :src="conv.avatar" :size="48" round />
             <n-badge

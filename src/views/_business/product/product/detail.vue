@@ -25,10 +25,10 @@
               <img :src="img" alt="" @click="previewImages = [img]" />
             </div>
             <template #arrow="{ prev, next }">
-              <div class="custom-arrow" @click="prev">
+              <div class="custom-arrow" @click="prev" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <n-icon><chevron-back-icon /></n-icon>
               </div>
-              <div class="custom-arrow" @click="next">
+              <div class="custom-arrow" @click="next" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <n-icon><chevron-forward-icon /></n-icon>
               </div>
             </template>

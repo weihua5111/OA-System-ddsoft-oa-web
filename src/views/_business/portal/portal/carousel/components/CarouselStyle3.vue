@@ -60,7 +60,7 @@ function getImageUrl(url: string) {
           class="carousel-item-content card-style"
           :style="{ height: typeof height === 'number' ? `${height}px` : height }"
           @click="handleImageClick(item)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <NImage
             :src="getImageUrl(item.url)"
             object-fit="cover"

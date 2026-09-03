@@ -242,7 +242,7 @@ const formatPercent = (value: number) => {
         class="thumbnail-item"
         :class="{ active: index === currentIndex }"
         @click="currentIndex = index"
-      >
+       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <img :src="img.thumbnailSrc" alt="" />
       </div>
     </div>

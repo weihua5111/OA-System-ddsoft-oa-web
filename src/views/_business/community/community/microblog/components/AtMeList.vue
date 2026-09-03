@@ -94,8 +94,8 @@ defineExpose({ open, close });
     <div class="at-me-list">
       <n-spin :show="loading">
         <div class="at-me-items">
-          <div v-for="item in atMeList" :key="item.id" class="at-me-item" @click="goToDetail(item.id)">
-            <div class="user-info" @click.stop="goToUserPage(item.userId)">
+          <div v-for="item in atMeList" :key="item.id" class="at-me-item" @click="goToDetail(item.id)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            <div class="user-info" @click.stop="goToUserPage(item.userId)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <n-avatar
                 v-if="item.userPhoto"
                 :src="item.userPhoto"

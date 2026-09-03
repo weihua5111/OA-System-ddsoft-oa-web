@@ -23,7 +23,7 @@
           class="style-item"
           :class="{ active: localStyleId === style.id }"
           @click="updateStyle(style.id)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="style-preview" v-html="styledSvgList[idx]"></div>
           <div class="selected-icon" v-if="localStyleId === style.id">
             <el-icon><Check /></el-icon>

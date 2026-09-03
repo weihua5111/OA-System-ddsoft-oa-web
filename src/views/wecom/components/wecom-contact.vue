@@ -359,7 +359,7 @@ async function handleCreateGroupSuccess(group: any) {
                 class="contact-item"
                 :class="{ active: selectedContact?.id === c.id, external: c.isExternal }"
                 @click="selectContact(c)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="contact-avatar-wrap">
                   <div class="contact-avatar" :style="{ backgroundColor: c.avatarColor }">{{ c.avatar }}</div>
                   <span class="contact-status" :style="{ backgroundColor: statusMap[c.onlineStatus]?.color }" :title="statusMap[c.onlineStatus]?.label"></span>
@@ -392,7 +392,7 @@ async function handleCreateGroupSuccess(group: any) {
             <input v-model="keyword" type="text" placeholder="搜索" class="search-input" />
           </div>
           <div class="dept-section">
-            <div class="dept-header" @click="showDeptTree = !showDeptTree">
+            <div class="dept-header" @click="showDeptTree = !showDeptTree" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <WecomIcon name="grid" :size="14" color="#888" />
               <span class="dept-title">组织架构</span>
               <span class="dept-toggle">{{ showDeptTree ? '收起' : '展开' }}</span>
@@ -403,7 +403,7 @@ async function handleCreateGroupSuccess(group: any) {
                   class="dept-item"
                   :class="{ active: activeDeptId === '' }"
                   @click="selectDept('')"
-                >
+                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                   <WecomIcon name="users" :size="14" color="#888" />
                   <span class="dept-name">全部同事</span>
                   <span class="dept-count">{{ allContacts.filter(c => !c.isExternal).length }}</span>
@@ -414,12 +414,12 @@ async function handleCreateGroupSuccess(group: any) {
                     :class="{ expanded: dept.expanded, active: activeDeptId === String(dept.id) }"
                     @click="selectDept(String(dept.id))"
                     :title="`点击筛选 ${dept.name} 的成员`"
-                  >
+                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     <span
                       v-if="dept.children"
                       class="expand-icon"
                       @click.stop="toggleDept(dept)"
-                    >{{ dept.expanded ? '\u25BC' : '\u25B6' }}</span>
+                     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ dept.expanded ? '\u25BC' : '\u25B6' }}</span>
                     <span v-else class="expand-placeholder"></span>
                     <WecomIcon name="building" :size="14" color="#888" />
                     <span class="dept-name">{{ dept.name }}</span>
@@ -432,12 +432,12 @@ async function handleCreateGroupSuccess(group: any) {
                         :class="{ expanded: sub.expanded, active: activeDeptId === String(sub.id) }"
                         @click="selectDept(String(sub.id))"
                         :title="`点击筛选 ${sub.name} 的成员`"
-                      >
+                       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                         <span
                           v-if="sub.children"
                           class="expand-icon"
                           @click.stop="toggleDept(sub)"
-                        >{{ sub.expanded ? '\u25BC' : '\u25B6' }}</span>
+                         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ sub.expanded ? '\u25BC' : '\u25B6' }}</span>
                         <span v-else class="expand-placeholder"></span>
                         <WecomIcon name="folder" :size="13" color="#aaa" />
                         <span class="dept-name">{{ sub.name }}</span>
@@ -451,7 +451,7 @@ async function handleCreateGroupSuccess(group: any) {
                           :class="{ active: activeDeptId === String(leaf.id) }"
                           @click="selectDept(String(leaf.id))"
                           :title="`点击筛选 ${leaf.name} 的成员`"
-                        >
+                         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                           <span class="expand-placeholder"></span>
                           <WecomIcon name="folder-open" :size="13" color="#aaa" />
                           <span class="dept-name">{{ leaf.name }}</span>
@@ -550,7 +550,7 @@ async function handleCreateGroupSuccess(group: any) {
               :key="c.id"
               class="contact-item"
               @click="selectContact(c)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="contact-avatar-wrap">
                 <div class="contact-avatar" :style="{ backgroundColor: c.avatarColor }">{{ c.avatar }}</div>
                 <span class="contact-status" :style="{ backgroundColor: statusMap[c.onlineStatus]?.color }" :title="statusMap[c.onlineStatus]?.label"></span>

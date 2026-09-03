@@ -138,7 +138,7 @@ onMounted(() => {
               :key="item.id"
               class="app-item"
               @click="openApp(item)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <NBadge :value="item.num" :max="99" :show="!!item.num && item.num > 0">
                 <div class="app-icon-wrapper">
                   <img v-if="getAppIcon(item)"

@@ -206,7 +206,7 @@ onMounted(() => {
               :key="item.id"
               class="contact-item"
               @click="handleContactClick(item)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="contact-avatar-wrapper">
                 <img :src="getAvatar(item)" class="contact-avatar-img" alt="" />
                 <span
@@ -237,7 +237,7 @@ onMounted(() => {
                 :key="item.id"
                 class="contact-item"
                 @click="handleContactClick(item)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="contact-avatar-wrapper">
                   <img :src="getAvatar(item)" class="contact-avatar-img" alt="" />
                   <span
@@ -262,7 +262,7 @@ onMounted(() => {
                 :key="item.id"
                 class="contact-item"
                 @click="handleContactClick(item)"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <div class="contact-avatar-wrapper">
                   <img :src="getAvatar(item)" class="contact-avatar-img" alt="" />
                   <span
@@ -294,7 +294,7 @@ onMounted(() => {
                     :key="user.id"
                     class="contact-item"
                     @click="handleContactClick(user)"
-                  >
+                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     <div class="contact-avatar-wrapper contact-avatar-sm-wrapper">
                       <img :src="getAvatar(user)" class="contact-avatar-img" alt="" />
                       <span

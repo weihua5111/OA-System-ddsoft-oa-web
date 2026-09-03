@@ -416,7 +416,7 @@ onMounted(() => {
             <div class="card-content">
               <!-- 标题行 - 对齐j前端 view-item-title -->
               <div class="card-header">
-                <div class="meeting-title" @click="goToDetail(meeting)">{{ meeting.title }}</div>
+                <div class="meeting-title" @click="goToDetail(meeting)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ meeting.title }}</div>
                 <NTag :type="getStatusType(meeting.status)" size="small" :bordered="false">
                   {{ getStatusText(meeting.status) }}
                 </NTag>

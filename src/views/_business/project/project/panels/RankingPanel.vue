@@ -228,7 +228,7 @@ onMounted(() => {
       </template>
 
       <!-- 更多按钮 - 右上角绝对定位 -->
-      <div v-if="showMoreButton" class="more-button" @click="handleMore">
+      <div v-if="showMoreButton" class="more-button" @click="handleMore" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
         <NButton text>
           <NIcon :component="EllipsisHorizontalOutline" :size="26" />
         </NButton>

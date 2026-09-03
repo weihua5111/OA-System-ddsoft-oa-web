@@ -264,7 +264,7 @@ onBeforeUnmount(() => {
             <div 
               :class="['clock-btn', 'clock-in', { 'disabled': startTime }]"
               @click="handleClockIn"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="clock-time">{{ countDownTime }}</div>
               <div class="clock-label">{{ startTime ? '已打卡' : '上班打卡' }}</div>
             </div>
@@ -272,7 +272,7 @@ onBeforeUnmount(() => {
             <div 
               :class="['clock-btn', 'clock-out', { 'disabled': endTime }]"
               @click="handleClockOut"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="clock-time">{{ countDownTime }}</div>
               <div class="clock-label">{{ endTime ? '已打卡' : '下班打卡' }}</div>
             </div>

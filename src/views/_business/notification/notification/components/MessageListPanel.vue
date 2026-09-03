@@ -141,7 +141,7 @@ function getEventTagType(functionName: string): 'default' | 'primary' | 'info' |
           class="message-item"
           :class="{ unread: message.readFlag === '0' }"
           @click="emit('viewDetails', message)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <div class="message-checkbox" @click.stop>
             <NCheckbox
               :checked="isChecked(message)"

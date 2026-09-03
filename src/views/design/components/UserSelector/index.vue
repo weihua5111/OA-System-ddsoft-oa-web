@@ -90,7 +90,7 @@
               :key="item.id"
               class="contacts"
               @click="handleSideItemClick(index, 'recent')"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <NCheckbox
                 class="select"
                 :checked="Boolean(item.isChecked)"
@@ -173,7 +173,7 @@
                 :key="item.id"
                 class="contacts"
                 @click="handleSideItemClick(index, 'favorite')"
-              >
+               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <NCheckbox
                   class="select"
                   :checked="Boolean(item.isChecked)"

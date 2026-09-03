@@ -9,7 +9,7 @@
           v-for="(word, i) in hotWords"
           :key="i"
           @click="$emit('search', word)"
-        >
+         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           {{ word }}
         </span>
       </div>

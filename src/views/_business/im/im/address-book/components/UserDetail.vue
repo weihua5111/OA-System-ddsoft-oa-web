@@ -120,7 +120,7 @@ function copyToClipboard(text: string, label: string) {
           <div class="item-label">手机</div>
           <div class="item-value">{{ user.mobile }}</div>
         </div>
-        <div class="item-action" @click="copyToClipboard(user.mobile || '', '手机号')">
+        <div class="item-action" @click="copyToClipboard(user.mobile || '', '手机号')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <i class="i-carbon-copy" />
         </div>
       </div>
@@ -133,7 +133,7 @@ function copyToClipboard(text: string, label: string) {
           <div class="item-label">电话</div>
           <div class="item-value">{{ user.phone }}</div>
         </div>
-        <div class="item-action" @click="copyToClipboard(user.phone || '', '电话号码')">
+        <div class="item-action" @click="copyToClipboard(user.phone || '', '电话号码')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <i class="i-carbon-copy" />
         </div>
       </div>
@@ -146,7 +146,7 @@ function copyToClipboard(text: string, label: string) {
           <div class="item-label">邮箱</div>
           <div class="item-value">{{ user.email }}</div>
         </div>
-        <div class="item-action" @click="copyToClipboard(user.email || '', '邮箱')">
+        <div class="item-action" @click="copyToClipboard(user.email || '', '邮箱')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <i class="i-carbon-copy" />
         </div>
       </div>
@@ -159,7 +159,7 @@ function copyToClipboard(text: string, label: string) {
           <div class="item-label">微信</div>
           <div class="item-value">{{ user.wechatId }}</div>
         </div>
-        <div class="item-action" @click="copyToClipboard(user.wechatId || '', '微信号')">
+        <div class="item-action" @click="copyToClipboard(user.wechatId || '', '微信号')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <i class="i-carbon-copy" />
         </div>
       </div>

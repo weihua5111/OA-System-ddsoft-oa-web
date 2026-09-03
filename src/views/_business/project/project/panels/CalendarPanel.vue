@@ -448,7 +448,7 @@ onMounted(() => {
                 'has-schedule': day.hasSchedule
               }"
               @click="selectDate(day)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <span class="day-text">{{ day.day }}</span>
               <!-- 日程红点标记 - 与j前端一致 -->
               <span v-if="day.hasSchedule" class="schedule-dot"></span>
@@ -519,7 +519,7 @@ onMounted(() => {
                 borderLeftColor: getScheduleTypeConfig(schedule.type).color
               }"
               @click="handleScheduleClick(schedule)"
-            >
+             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
               <div class="item-header">
                 <span 
                   class="item-title" 

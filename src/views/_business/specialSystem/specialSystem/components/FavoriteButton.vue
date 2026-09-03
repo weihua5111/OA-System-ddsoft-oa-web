@@ -35,17 +35,17 @@ function handleClick() {
     :class="{ 'is-active': collected, 'is-loading': loading }"
     @click="handleClick"
     :title="collected ? '取消收藏' : '收藏'"
-  >
+   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
     <div class="favorite-icon">
       <img
         v-if="collected"
-        src="/images/specialSystem/star.svg"
+        :src="'/images/specialSystem/star.svg'"
         alt="已收藏"
         class="star-icon filled"
       />
       <img
         v-else
-        src="/images/specialSystem/star-outline.svg"
+        :src="'/images/specialSystem/star-outline.svg'"
         alt="未收藏"
         class="star-icon outline"
       />
