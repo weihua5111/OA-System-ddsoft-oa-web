@@ -518,6 +518,8 @@ const local: App.I18n.Schema = {
     'service-items': '服务事项',
     // 20260816-办件进度独立页（受理编号查询 + 办件状态统计 + 我的办件列表）
     'affair-progress': '办件进度',
+    // 20260903-WPS 风格全功能日历（独立路由 /calendar）
+    calendar: '日历',
     // 20260821-AI 项目中心（/ai-project：新建项目 + 项目列表）
     'ai-project': 'AI项目',
     // 20260901-补齐 avue 配置相关路由的 zh 文案，避免面包屑显示 route.xxx

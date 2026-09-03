@@ -33,6 +33,7 @@ export const views: Record<LastLevelRouteKey, RouteComponent | (() => Promise<Ro
   bi_bi: () => import("@/views/_business/bi/bi/index.vue"),
   business_business_portfolio: () => import("@/views/_business/business/business/portfolio/index.vue"),
   business_business_special: () => import("@/views/_business/business/business/special/index.vue"),
+  calendar: () => import("@/views/_business/calendar/index.vue"),
   carousel_carousel: () => import("@/views/_business/carousel/carousel/index.vue"),
   cms_cms_article: () => import("@/views/_business/cms/cms/article/index.vue"),
   cms_cms_beian: () => import("@/views/_business/cms/cms/beian/index.vue"),

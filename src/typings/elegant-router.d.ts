@@ -49,6 +49,7 @@ declare module "@elegant-router/types" {
     "business_business": "/business/business";
     "business_business_portfolio": "/business/business/portfolio";
     "business_business_special": "/business/business/special";
+    "calendar": "/calendar";
     "carousel": "/carousel";
     "carousel_carousel": "/carousel/carousel";
     "cms": "/cms";
@@ -459,6 +460,7 @@ declare module "@elegant-router/types" {
     | "bi"
     | "bidding"
     | "business"
+    | "calendar"
     | "carousel"
     | "cms"
     | "collab-task"
@@ -561,6 +563,7 @@ declare module "@elegant-router/types" {
     | "bi_bi"
     | "business_business_portfolio"
     | "business_business_special"
+    | "calendar"
     | "carousel_carousel"
     | "cms_cms_article"
     | "cms_cms_beian"

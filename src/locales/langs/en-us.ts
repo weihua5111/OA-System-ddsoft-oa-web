@@ -696,6 +696,7 @@ const local: App.I18n.Schema = {
     'service-center': 'Service Center',
     'service-items': 'Service Items',
     'affair-progress': 'Affair Progress',
+    calendar: 'Calendar',
     workai: 'Work AI',
     'collab-task': 'Collaboration Task',
     'icon-generator': 'Icon Generator',

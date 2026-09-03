@@ -195,6 +195,7 @@ const routeMap: RouteMap = {
   "business_business": "/business/business",
   "business_business_portfolio": "/business/business/portfolio",
   "business_business_special": "/business/business/special",
+  "calendar": "/calendar",
   "carousel": "/carousel",
   "carousel_carousel": "/carousel/carousel",
   "cms": "/cms",

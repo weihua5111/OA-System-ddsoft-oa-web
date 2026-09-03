@@ -276,6 +276,17 @@ export const generatedRoutes: GeneratedRoute[] = [
     ]
   },
   {
+    name: 'calendar',
+    path: '/calendar',
+    component: 'layout.base$view.calendar',
+    meta: {
+      title: 'calendar',
+      i18nKey: 'route.calendar',
+      icon: 'lucide:calendar',
+      order: 5
+    }
+  },
+  {
     name: 'carousel',
     path: '/carousel',
     component: 'layout.base',
