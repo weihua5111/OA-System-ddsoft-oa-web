@@ -156,6 +156,10 @@ const local: App.I18n.Schema = {
         editorial: {
           name: 'Editorial',
           desc: 'A warm editorial-magazine theme — ivory canvas, terracotta accent, refined typography and soft layered shadows, evoking a print-like atmosphere'
+        },
+        verdant: {
+          name: 'Verdant Forest',
+          desc: 'An immersive dark forest theme — deep evergreen surfaces, warm amber accents and organic mossy shadows, a calm grounded atmosphere for focused nighttime work'
         }
       }
     },
