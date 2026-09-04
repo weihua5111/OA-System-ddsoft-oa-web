@@ -1101,7 +1101,7 @@ onMounted(() => {
                   />
                   <!-- 上传中显示进度 -->
                   <div v-else-if="msg.fileStatus === 'sending'" class="image-uploading">
-                    <i class="i-carbon-loading text-2xl" />
+                    <i class="i-carbon-in-progress text-2xl" />
                     <span>{{ msg.parcent || 0 }}%</span>
                   </div>
                   <!-- 20260901-修复【图片消息发出后是空白蓝块】：
@@ -1205,7 +1205,7 @@ onMounted(() => {
                   />
                   <!-- 上传中显示进度 -->
                   <div v-else-if="msg.fileStatus === 'sending'" class="image-uploading">
-                    <i class="i-carbon-loading text-2xl" />
+                    <i class="i-carbon-in-progress text-2xl" />
                     <span>{{ msg.parcent || 0 }}%</span>
                   </div>
                   <!-- 20260901-修复【图片消息发出后是空白蓝块】：
@@ -1237,7 +1237,7 @@ onMounted(() => {
               </div>
               <div class="message-time mine-time">{{ formatTime(msg.timestamp || msg.sendTime || msg.date) }}</div>
               <div class="message-status">
-                <i v-if="msg.status === 'sending'" class="i-carbon-loading" />
+                <i v-if="msg.status === 'sending'" class="i-carbon-in-progress" />
                 <!-- 20260902-修复：字段名是 readState（驼峰）不是 readstate，且 1=已读。
                      之前 readstate === '0' 既写错字段名、又把「未读」当「已读」，绿色对勾永远不显示。 -->
                 <span v-else-if="currentSessionType === 'friend' && (msg.readState === 1 || msg.readState === '1')">

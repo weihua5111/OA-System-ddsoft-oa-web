@@ -939,7 +939,7 @@ function handleAvatarError(e: Event) {
                   <span class="preview-text">{{ getLastMessage(session) }}</span>
                   <i
                     v-if="session.notDisturb || session.isDisturb"
-                    class="i-carbon-no-entry text-gray-400"
+                    class="i-carbon-misuse text-gray-400"
                     style="font-size: 12px; flex-shrink: 0;"
                   />
                 </div>
@@ -1042,7 +1042,7 @@ function handleAvatarError(e: Event) {
           {{ getReadStatusText() }}
         </div>
         <div class="context-menu-item" @click="toggleNotDisturb" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <i class="i-carbon-no-entry mr-2" />
+          <i class="i-carbon-misuse mr-2" />
           {{ getNotDisturbText() }}
         </div>
         <div class="context-menu-item" @click="togglePinSession" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">

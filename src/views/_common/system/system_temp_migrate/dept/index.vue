@@ -227,7 +227,7 @@ function addInRow(row: Api.System.Dept) {
           <template #suffix>
             <NButton v-if="hasAuth('system:dept:import')" size="small" @click="openImportModal">
               <template #icon>
-                <n-icon aria-hidden="true"><i class="i-material-symbols-upload-outline" /></n-icon>
+                <n-icon aria-hidden="true"><i class="i-material-symbols-upload" /></n-icon>
               </template>
               {{ $t('common.import') }}
             </NButton>

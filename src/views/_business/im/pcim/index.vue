@@ -585,7 +585,7 @@ watch(currentSessionId, () => {
           {{ sessionMenuTarget && imStore.sessionList.find((s) => s.id === sessionMenuTarget)?.isTop ? '取消置顶' : '置顶会话' }}
         </NButton>
         <NButton block @click="handleNotDisturb">
-          <i class="i-carbon-no-entry mr-2" />
+          <i class="i-carbon-misuse mr-2" />
           {{ sessionMenuTarget && imStore.sessionList.find((s) => s.id === sessionMenuTarget)?.notDisturb ? '取消免打扰' : '开启免打扰' }}
         </NButton>
         <NButton block type="error" @click="handleDeleteSession">

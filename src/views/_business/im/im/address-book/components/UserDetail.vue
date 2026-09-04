@@ -120,7 +120,7 @@ function copyToClipboard(text: string, label: string) {
 
       <div class="detail-item" v-if="user.phone">
         <div class="item-icon">
-          <i class="i-carbon-telephone" />
+          <i class="i-carbon-phone" />
         </div>
         <div class="item-content">
           <div class="item-label">电话</div>
@@ -215,7 +215,7 @@ function copyToClipboard(text: string, label: string) {
 
       <div class="detail-item" v-if="user.companyName">
         <div class="item-icon">
-          <i class="i-carbon-company" />
+          <i class="i-carbon-building" />
         </div>
         <div class="item-content">
           <div class="item-label">公司</div>

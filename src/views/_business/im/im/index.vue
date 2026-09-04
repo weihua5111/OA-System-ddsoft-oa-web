@@ -672,7 +672,7 @@ defineExpose({ init: createGroup, loadData });
         </template>
         <!-- 加号菜单 -->
         <NDropdown trigger="click" :options="[{ label: '发起群聊', key: 'group' }, { label: '加好友/群', key: 'friend' }]" @select="(key: string) => { if (key === 'group') createGroup(); else message.info('功能开发中'); }">
-          <i class="i-carbon-add-circle" style="font-size: 18px; color: var(--text-3); cursor: pointer; position: relative; top: 1px;" />
+          <i class="i-carbon-add-filled" style="font-size: 18px; color: var(--text-3); cursor: pointer; position: relative; top: 1px;" />
         </NDropdown>
       </div>
 
@@ -737,7 +737,7 @@ defineExpose({ init: createGroup, loadData });
           </template>
         </template>
         <div v-if="closable" class="close-icon" @click="onCancel" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <i class="i-carbon-close-circle" style="font-size: 25px; color: var(--text-3); cursor: pointer; position: relative; top: 1px;" />
+          <i class="i-carbon-close-filled" style="font-size: 25px; color: var(--text-3); cursor: pointer; position: relative; top: 1px;" />
         </div>
       </div>
     </div>
@@ -816,7 +816,7 @@ defineExpose({ init: createGroup, loadData });
                     <div v-if="item.message?.length" class="flex items-center justify-between gap-2">
                       <div v-html="getLastMessage(item)" class="msg-massge" />
                       <div v-if="item.notDisturb">
-                        <i class="i-carbon-no-entry" style="font-size: 12px; color: var(--text-3);" />
+                        <i class="i-carbon-misuse" style="font-size: 12px; color: var(--text-3);" />
                       </div>
                     </div>
                   </div>

@@ -251,7 +251,7 @@ function handlePlayClick() {
 
           <!-- 加载状态 -->
           <div v-if="isLoading" class="preview-loading">
-            <i class="i-carbon-loading" />
+            <i class="i-carbon-in-progress" />
             <span>视频加载中...</span>
           </div>
 

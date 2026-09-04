@@ -443,7 +443,7 @@ function handleJumpToMessage(data: { sessionId: string; sessionType: string; msg
           <!-- 添加按钮 -->
           <NDropdown trigger="click" :options="addMenuOptions" @select="handleAddMenuSelect">
             <NIcon class="cursor-pointer" style="color: #b2b2b2; font-size: 18px; position: relative; top: 1px" aria-hidden="true">
-              <i class="i-carbon-add-circle" />
+              <i class="i-carbon-add-filled" />
             </NIcon>
           </NDropdown>
 

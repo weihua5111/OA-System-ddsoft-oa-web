@@ -654,7 +654,7 @@ watch(
       <!-- 群主操作 -->
       <template v-if="isOwner">
         <NButton block size="small" @click="openAddMember">
-          <i class="i-carbon-user-add mr-1" />
+          <i class="i-carbon-user-follow mr-1" />
           添加群成员
         </NButton>
         <NButton block size="small" @click="openEditGroupName">
@@ -669,7 +669,7 @@ watch(
       <!-- 管理员操作 -->
       <template v-else-if="isAdmin">
         <NButton block size="small" @click="openAddMember">
-          <i class="i-carbon-user-add mr-1" />
+          <i class="i-carbon-user-follow mr-1" />
           添加群成员
         </NButton>
         <NButton block size="small" @click="openEditGroupName">

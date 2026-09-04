@@ -123,7 +123,7 @@ onMounted(() => {
             <div class="app-icon">
               <img v-if="appData.webIcon" :src="imgUrl + appData.webIcon" alt="应用图标" class="icon-img" />
               <div v-else class="icon-placeholder">
-                <n-icon aria-hidden="true"><i class="i-material-symbols:app-logo-alt-outline" /></n-icon>
+                <n-icon aria-hidden="true"><i class="i-material-symbols:apps" /></n-icon>
               </div>
             </div>
             <div class="app-info">

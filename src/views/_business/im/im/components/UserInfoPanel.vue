@@ -191,7 +191,7 @@ watch(() => props.userInfo?.id, () => { avatarLoaded.value = false; if (props.us
 
       <div class="user-actions">
         <NButton type="primary" @click="handleChat"><i class="i-carbon-chat mr-1" />发消息</NButton>
-        <NButton v-if="!isFollowing" @click="handleFollow"><i class="i-carbon-user-add mr-1" />关注</NButton>
+        <NButton v-if="!isFollowing" @click="handleFollow"><i class="i-carbon-user-follow mr-1" />关注</NButton>
         <NButton v-else @click="handleUnfollow"><i class="i-carbon-user-multiple mr-1" />已关注</NButton>
         <NButton v-if="!isFav" @click="handleFav"><i class="i-carbon-star mr-1" />收藏</NButton>
         <NButton v-else type="warning" @click="handleFav"><i class="i-carbon-star-filled mr-1" />已收藏</NButton>
