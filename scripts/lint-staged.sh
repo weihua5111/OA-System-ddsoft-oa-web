@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# 仅对本次提交（暂存区）中的源码做 lint，避免全项目约 12 万存量 error 阻塞新代码提交。
+# 由 simple-git-hooks 的 pre-commit 调用，替代原先 `eslint .`（全量）的写法。
+# 2026-09-04：全项目 eslint 存量技术债达 12 万 error（见 docs/20260904-技术栈升级进度与问题记录.md 9.2），
+# 全量 `eslint .` 既不能秒级跑完也无清零可能，故改为只校验增量代码。
+set -euo pipefail
+
+mapfile -t FILES < <(git diff --cached --name-only --diff-filter=d -- \
+  '*.ts' '*.tsx' '*.js' '*.jsx' '*.vue' || true)
+
+if [ "${#FILES[@]}" -eq 0 ]; then
+  echo "[lint-staged] 暂存区无源码文件，跳过 lint。"
+  exit 0
+fi
+
+# --fix 自动修复可修复项；遇到无法自动修复的 error 时 eslint 以非 0 退出，
+# 配合 set -e 直接阻断提交，强制开发者先修掉增量代码的规范问题。
+# 必须用 `pnpm exec` 解析本地 node_modules/.bin/eslint：钩子经
+# `pnpm typecheck && bash scripts/lint-staged.sh` 调用，pnpm 对 PATH 的修改
+# 不会泄漏到这个独立的 bash 子进程，直接写 `eslint` 会报 command not found。
+pnpm exec eslint --fix "${FILES[@]}"
+
+# 将 --fix 产生的修正重新纳入暂存区，使提交内容包含已格式化的版本。
+git add "${FILES[@]}"

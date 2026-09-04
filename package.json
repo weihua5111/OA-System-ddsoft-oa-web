@@ -256,7 +256,7 @@
   },
   "simple-git-hooks": {
     "commit-msg": "pnpm sa git-commit-verify",
-    "pre-commit": "pnpm typecheck && pnpm lint && git diff --exit-code"
+    "pre-commit": "pnpm typecheck && bash scripts/lint-staged.sh"
   },
   "website": "https://github.com/llm52283/oa-pc",
   "directories": {
