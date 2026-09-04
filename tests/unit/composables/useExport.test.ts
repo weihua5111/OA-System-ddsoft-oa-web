@@ -2,7 +2,7 @@
  * useExport 单元测试
  * 测试导出工具函数功能
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock 依赖
 vi.mock('xlsx', () => ({
@@ -10,10 +10,10 @@ vi.mock('xlsx', () => ({
     book_new: vi.fn(() => ({})),
     json_to_sheet: vi.fn(() => ({})),
     sheet_add_aoa: vi.fn(),
-    book_append_sheet: vi.fn(),
+    book_append_sheet: vi.fn()
   },
   write: vi.fn(() => new ArrayBuffer(8)),
-  writeFile: vi.fn(),
+  writeFile: vi.fn()
 }));
 
 vi.mock('jspdf', () => ({
@@ -22,14 +22,14 @@ vi.mock('jspdf', () => ({
     setTextColor: vi.fn(),
     text: vi.fn(),
     autoTable: vi.fn(),
-    save: vi.fn(),
-  })),
+    save: vi.fn()
+  }))
 }));
 
 vi.mock('jspdf-autotable', () => ({}));
 
 vi.mock('file-saver', () => ({
-  saveAs: vi.fn(),
+  saveAs: vi.fn()
 }));
 
 // 动态导入以避免顶层 mock 问题
@@ -60,9 +60,7 @@ describe('useExport', () => {
       const { exportToExcel } = await import('@/composables/useExport');
 
       const data = [{ id: 1, name: '测试' }];
-      const columns = [
-        { key: 'name', title: '姓名' }
-      ];
+      const columns = [{ key: 'name', title: '姓名' }];
 
       expect(() => exportToExcel({ data, columns })).not.toThrow();
     });
@@ -344,7 +342,7 @@ describe('useExport', () => {
     });
 
     it('导出过程中出错应该继续处理下一个', async () => {
-      const { exportToExcel, batchExport } = await import('@/composables/useExport');
+      const { batchExport } = await import('@/composables/useExport');
       const { saveAs } = await import('file-saver');
 
       vi.mocked(saveAs).mockImplementationOnce(() => {
@@ -377,9 +375,7 @@ describe('useExport', () => {
     it('应该支持 xls 批量导出', async () => {
       const { batchExport } = await import('@/composables/useExport');
 
-      const items = [
-        { id: '1', name: 'xls文件', data: [{ name: '测试' }] }
-      ];
+      const items = [{ id: '1', name: 'xls文件', data: [{ name: '测试' }] }];
 
       const onProgress = vi.fn();
 
@@ -391,9 +387,7 @@ describe('useExport', () => {
     it('应该支持 csv 批量导出', async () => {
       const { batchExport } = await import('@/composables/useExport');
 
-      const items = [
-        { id: '1', name: 'csv文件', data: [{ name: '测试' }] }
-      ];
+      const items = [{ id: '1', name: 'csv文件', data: [{ name: '测试' }] }];
 
       const onProgress = vi.fn();
 
@@ -405,9 +399,7 @@ describe('useExport', () => {
     it('应该支持 pdf 批量导出', async () => {
       const { batchExport } = await import('@/composables/useExport');
 
-      const items = [
-        { id: '1', name: 'pdf文件', data: [{ name: '测试' }] }
-      ];
+      const items = [{ id: '1', name: 'pdf文件', data: [{ name: '测试' }] }];
 
       const onProgress = vi.fn();
 
@@ -419,9 +411,7 @@ describe('useExport', () => {
     it('应该支持 html 批量导出', async () => {
       const { batchExport } = await import('@/composables/useExport');
 
-      const items = [
-        { id: '1', name: 'html文件', data: [{ name: '测试' }] }
-      ];
+      const items = [{ id: '1', name: 'html文件', data: [{ name: '测试' }] }];
 
       const onProgress = vi.fn();
 
@@ -455,13 +445,6 @@ describe('useExport', () => {
       vi.mocked(useMessage).mockReturnValue(mockMessage as any);
 
       const hook = useExport();
-      const config = {
-        format: 'xlsx' as const,
-        fileName: 'test',
-        sheetName: 'Sheet1',
-        includeHeaders: true
-      };
-      const data = [{ name: '测试' }];
 
       expect(typeof hook.exportData).toBe('function');
     });
@@ -504,3 +487,4 @@ describe('useExport', () => {
       expect(hook.exportHistory.value).toEqual([]);
     });
   });
+});

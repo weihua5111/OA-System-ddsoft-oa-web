@@ -2,9 +2,10 @@
  * ProcessDefAddModal 组件单元测试
  * @description 新建/编辑流程定义弹窗组件
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import { nextTick, ref, reactive } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import ProcessDefAddModal from '@/views/workflow/settings/ProcessDefAddModal.vue';
 
 // Mock 子组件
 vi.mock('@/components/common/Icon.vue', () => ({
@@ -26,8 +27,7 @@ vi.mock('@/components/workflow/RichTextEditor.vue', () => ({
 
 vi.mock('@/service/api/workflow', () => ({
   fetchProcates: vi.fn(() => Promise.resolve({ error: null, data: [] })),
-  fetchSaveModel: vi.fn(() => Promise.resolve({})),
-  type FlowProcate: any
+  fetchSaveModel: vi.fn(() => Promise.resolve({}))
 }));
 
 vi.mock('@/service/api/freeflow', () => ({
@@ -59,8 +59,6 @@ const mockNInput = {
   props: ['value', 'placeholder', 'type', 'maxlength', 'showCount']
 };
 
-import ProcessDefAddModal from '@/views/workflow/settings/ProcessDefAddModal.vue';
-
 describe('ProcessDefAddModal 组件测试', () => {
   let wrapper: VueWrapper<any>;
 
@@ -79,7 +77,10 @@ describe('ProcessDefAddModal 组件测试', () => {
           'n-form': mockNForm,
           'n-form-item': { template: '<div class="n-form-item"><slot /></div>', props: ['label', 'path', 'required'] },
           'n-input': mockNInput,
-          'n-input-number': { template: '<input class="n-input-number" />', props: ['value', 'min', 'max', 'precision'] },
+          'n-input-number': {
+            template: '<input class="n-input-number" />',
+            props: ['value', 'min', 'max', 'precision']
+          },
           'n-button': { template: '<button class="n-button"><slot /></button>', props: ['type', 'size', 'loading'] },
           'n-space': { template: '<div class="n-space"><slot /></div>', props: ['justify'] },
           'n-grid': { template: '<div class="n-grid"><slot /></div>', props: ['cols', 'xGap'] },
@@ -89,7 +90,10 @@ describe('ProcessDefAddModal 组件测试', () => {
           'n-radio-group': { template: '<div class="n-radio-group"><slot /></div>', props: ['value'] },
           'n-radio': { template: '<input type="radio" class="n-radio" />', props: ['value'] },
           'n-radio-button': { template: '<input type="radio" class="n-radio-button" />', props: ['value'] },
-          'n-upload': { template: '<div class="n-upload"><slot /></div>', props: ['action', 'headers', 'max', 'accept'] },
+          'n-upload': {
+            template: '<div class="n-upload"><slot /></div>',
+            props: ['action', 'headers', 'max', 'accept']
+          },
           'n-image': { template: '<img class="n-image" />', props: ['src', 'width', 'height', 'objectFit'] },
           'n-image-group': { template: '<div class="n-image-group"><slot /></div>' },
           'n-tree-select': { template: '<select class="n-tree-select"></select>', props: ['value', 'options'] }

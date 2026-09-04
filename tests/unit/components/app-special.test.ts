@@ -1,7 +1,6 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { mount, flushPromises } from '@vue/test-utils'
-import { ref, reactive, nextTick } from 'vue'
-import AppSpecialVue from '@/views/app-special/index.vue'
+import { flushPromises, mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import AppSpecialVue from '@/views/app-special/index.vue';
 
 // Mock naive-ui
 vi.mock('naive-ui', () => ({
@@ -96,7 +95,7 @@ vi.mock('naive-ui', () => ({
     error: vi.fn(),
     info: vi.fn()
   })
-}))
+}));
 
 // Mock API
 vi.mock('@/service/api/modules/businessSpecial', () => ({
@@ -104,12 +103,12 @@ vi.mock('@/service/api/modules/businessSpecial', () => ({
   fetchAppSpecial: vi.fn().mockResolvedValue({ data: null }),
   saveAppSpecial: vi.fn().mockResolvedValue({ code: 0, msg: '操作成功' }),
   deleteAppSpecial: vi.fn().mockResolvedValue({ code: 0, msg: '操作成功' })
-}))
+}));
 
 vi.mock('@/service/api/module', () => ({
   fetchGetColumnList: vi.fn().mockResolvedValue({ data: [] }),
   fetchGetClassList: vi.fn().mockResolvedValue({ data: [] })
-}))
+}));
 
 describe('AppSpecial 组件测试', () => {
   const createWrapper = () => {
@@ -135,143 +134,140 @@ describe('AppSpecial 组件测试', () => {
           'n-switch': { template: '<div class="n-switch"></div>' }
         }
       }
-    })
-  }
+    });
+  };
 
   beforeEach(() => {
-    vi.clearAllMocks()
-  })
+    vi.clearAllMocks();
+  });
 
   afterEach(() => {
-    vi.restoreAllMocks()
-  })
+    vi.restoreAllMocks();
+  });
 
   describe('组件挂载测试', () => {
     it('应该正确挂载组件', () => {
-      const wrapper = createWrapper()
-      expect(wrapper.exists()).toBe(true)
-      expect(wrapper.find('.special-list').exists()).toBe(true)
-    })
+      const wrapper = createWrapper();
+      expect(wrapper.exists()).toBe(true);
+      expect(wrapper.find('.special-list').exists()).toBe(true);
+    });
 
     it('应该渲染页面头部', () => {
-      const wrapper = createWrapper()
-      expect(wrapper.find('.n-card').exists()).toBe(true)
-    })
-  })
+      const wrapper = createWrapper();
+      expect(wrapper.find('.n-card').exists()).toBe(true);
+    });
+  });
 
   describe('组件名称测试', () => {
     it('组件应该有正确的名称', () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.$options.name).toBe('SpecialList')
-    })
-  })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.$options.name).toBe('SpecialList');
+    });
+  });
 
   describe('状态初始化测试', () => {
     it('loading 初始为 false', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.loading).toBe(false)
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.loading).toBe(false);
+    });
 
     it('modalVisible 初始为 false', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.modalVisible).toBe(false)
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.modalVisible).toBe(false);
+    });
 
     it('editingId 初始为 null', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.editingId).toBeNull()
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.editingId).toBeNull();
+    });
 
     it('specialList 初始为空数组', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(Array.isArray(instance.specialList)).toBe(true)
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(Array.isArray(instance.specialList)).toBe(true);
+    });
 
     it('columnList 初始为空数组', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(Array.isArray(instance.columnList)).toBe(true)
-    })
-  })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(Array.isArray(instance.columnList)).toBe(true);
+    });
+  });
 
   describe('表单数据测试', () => {
     it('formData 应该有默认值', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.formData.name).toBe('')
-      expect(instance.formData.title).toBe('')
-      expect(instance.formData.columnId).toBe('')
-    })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.formData.name).toBe('');
+      expect(instance.formData.title).toBe('');
+      expect(instance.formData.columnId).toBe('');
+    });
 
     it('formData.backgroundType 初始为 0', async () => {
-      const wrapper = createWrapper()
-      const instance = wrapper.vm as any
-      expect(instance.formData.backgroundType).toBe('0')
-    })
-  })
+      const wrapper = createWrapper();
+      const instance = wrapper.vm as any;
+      expect(instance.formData.backgroundType).toBe('0');
+    });
+  });
 
   describe('方法测试', () => {
     it('handleAdd 应该打开弹窗并重置表单', async () => {
-      const wrapper = createWrapper()
-      await flushPromises()
-      const instance = wrapper.vm as any
-      instance.handleAdd()
-      expect(instance.modalVisible).toBe(true)
-      expect(instance.editingId).toBeNull()
-    })
+      const wrapper = createWrapper();
+      await flushPromises();
+      const instance = wrapper.vm as any;
+      instance.handleAdd();
+      expect(instance.modalVisible).toBe(true);
+      expect(instance.editingId).toBeNull();
+    });
 
     it('addClassification 应该添加分类项', async () => {
-      const wrapper = createWrapper()
-      await flushPromises()
-      const instance = wrapper.vm as any
-      const initialLength = instance.formData.classificationName.length
-      instance.addClassification()
-      expect(instance.formData.classificationName.length).toBe(initialLength + 1)
-    })
+      const wrapper = createWrapper();
+      await flushPromises();
+      const instance = wrapper.vm as any;
+      const initialLength = instance.formData.classificationName.length;
+      instance.addClassification();
+      expect(instance.formData.classificationName.length).toBe(initialLength + 1);
+    });
 
     it('removeClassification 应该删除分类项', async () => {
-      const wrapper = createWrapper()
-      await flushPromises()
-      const instance = wrapper.vm as any
-      instance.formData.classificationName = [
-        { className: 'test1' },
-        { className: 'test2' }
-      ]
-      instance.removeClassification(0)
-      expect(instance.formData.classificationName.length).toBe(1)
-    })
-  })
+      const wrapper = createWrapper();
+      await flushPromises();
+      const instance = wrapper.vm as any;
+      instance.formData.classificationName = [{ className: 'test1' }, { className: 'test2' }];
+      instance.removeClassification(0);
+      expect(instance.formData.classificationName.length).toBe(1);
+    });
+  });
 
   describe('事件处理测试', () => {
     it('handleColumnChange 应该更新分类列表', async () => {
-      const wrapper = createWrapper()
-      await flushPromises()
-      const instance = wrapper.vm as any
-      instance.handleColumnChange('col1')
-      expect(instance.formData.columnId).toBe('col1')
-    })
+      const wrapper = createWrapper();
+      await flushPromises();
+      const instance = wrapper.vm as any;
+      instance.handleColumnChange('col1');
+      expect(instance.formData.columnId).toBe('col1');
+    });
 
     it('handleCoverChange 应该更新封面', async () => {
-      const wrapper = createWrapper()
-      await flushPromises()
-      const instance = wrapper.vm as any
-      const fileList = [{ status: 'done', response: { data: { relativeUrl: '/test.png' } }]
-      instance.handleCoverChange({ fileList: fileList as any })
-      expect(instance.formData.coverImage).toBe('/test.png')
-    })
+      const wrapper = createWrapper();
+      await flushPromises();
+      const instance = wrapper.vm as any;
+      const fileList = [{ status: 'done', response: { data: { relativeUrl: '/test.png' } } }];
+      instance.handleCoverChange({ fileList: fileList as any });
+      expect(instance.formData.coverImage).toBe('/test.png');
+    });
 
     it('handleImageChange 应该更新背景图片', async () => {
-      const wrapper = createWrapper()
-      await flushPromises()
-      const instance = wrapper.vm as any
-      const fileList = [{ status: 'done', response: { data: { relativeUrl: '/bg.png' } }]
-      instance.handleImageChange({ fileList: fileList as any })
-      expect(instance.formData.image).toBe('/bg.png')
-    })
-  })
-})
+      const wrapper = createWrapper();
+      await flushPromises();
+      const instance = wrapper.vm as any;
+      const fileList = [{ status: 'done', response: { data: { relativeUrl: '/bg.png' } } }];
+      instance.handleImageChange({ fileList: fileList as any });
+      expect(instance.formData.image).toBe('/bg.png');
+    });
+  });
+});

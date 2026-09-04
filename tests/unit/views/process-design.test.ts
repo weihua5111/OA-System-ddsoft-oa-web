@@ -4,19 +4,19 @@
  *
  * @author chenweihua
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRouter, createWebHistory } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/service/api/workflow', () => ({
   fetchProcessDefinition: vi.fn(),
   saveProcessDefinition: vi.fn(),
   publishProcess: vi.fn(),
-  validateProcess: vi.fn(),
+  validateProcess: vi.fn()
 }));
 
 const routes = [
   { path: '/', name: 'home', component: { template: '<div>Home</div>' } },
-  { path: '/workflow/processDesign', name: 'processDesign', component: { template: '<div>Process Design</div>' } },
+  { path: '/workflow/processDesign', name: 'processDesign', component: { template: '<div>Process Design</div>' } }
 ];
 
 const mockDefinition = {
@@ -30,16 +30,14 @@ const mockDefinition = {
     elements: [
       { id: 'start', type: 'startEvent' },
       { id: 'task1', type: 'userTask' },
-      { id: 'end', type: 'endEvent' },
-    ],
-  },
+      { id: 'end', type: 'endEvent' }
+    ]
+  }
 };
 
 describe('Process Design - 页面加载测试', () => {
-  let router: ReturnType<typeof createRouter>;
-
   beforeEach(() => {
-    router = createRouter({ history: createWebHistory(), routes });
+    createRouter({ history: createWebHistory(), routes });
     vi.clearAllMocks();
   });
 
@@ -56,7 +54,7 @@ describe('Process Design - 页面加载测试', () => {
     const { fetchProcessDefinition } = await import('@/service/api/workflow');
     (fetchProcessDefinition as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: null,
+      data: null
     });
 
     const result = await fetchProcessDefinition('none');
@@ -100,7 +98,7 @@ describe('Process Design - 元素操作测试', () => {
     const elements = [
       { id: 'start', type: 'startEvent' },
       { id: 'task1', type: 'userTask' },
-      { id: 'end', type: 'endEvent' },
+      { id: 'end', type: 'endEvent' }
     ];
     const filtered = elements.filter(e => e.id !== 'task1');
     expect(filtered).toHaveLength(2);
@@ -112,7 +110,7 @@ describe('Process Design - 元素操作测试', () => {
       id: 'conn-1',
       source: 'start',
       target: 'task1',
-      type: 'sequenceFlow',
+      type: 'sequenceFlow'
     });
     expect(connections).toHaveLength(1);
     expect(connections[0].source).toBe('start');
@@ -135,7 +133,7 @@ describe('Process Design - 保存功能测试', () => {
     const { validateProcess } = await import('@/service/api/workflow');
     (validateProcess as ReturnType<typeof vi.fn>).mockResolvedValue({
       code: 200,
-      data: { valid: true, errors: [] },
+      data: { valid: true, errors: [] }
     });
 
     const result = await validateProcess({ xml: '<xml/>' });
@@ -187,7 +185,7 @@ describe('Process Design - 节点配置测试', () => {
       assigneeType: 'user',
       assignee: 'user-001',
       formKey: 'leaveForm',
-      dueDate: null,
+      dueDate: null
     };
 
     expect(taskConfig.assigneeType).toBe('user');
@@ -198,7 +196,7 @@ describe('Process Design - 节点配置测试', () => {
     const gatewayConfig = {
       id: 'gateway1',
       type: 'exclusiveGateway',
-      defaultFlow: 'flow2',
+      defaultFlow: 'flow2'
     };
 
     expect(gatewayConfig.type).toBe('exclusiveGateway');
@@ -207,7 +205,7 @@ describe('Process Design - 节点配置测试', () => {
   it('应正确配置监听器', () => {
     const listeners = [
       { event: 'create', class: 'com.example.TaskListener' },
-      { event: 'complete', class: 'com.example.TaskListener' },
+      { event: 'complete', class: 'com.example.TaskListener' }
     ];
 
     expect(listeners).toHaveLength(2);
@@ -247,7 +245,7 @@ describe('Process Design - 数据格式化测试', () => {
         endEvent: 'stop',
         userTask: 'user',
         serviceTask: 'gear',
-        exclusiveGateway: 'diamond',
+        exclusiveGateway: 'diamond'
       };
       return iconMap[type] || 'default';
     };
@@ -270,7 +268,7 @@ describe('Process Design - 工具箱测试', () => {
       type: 'startEvent',
       label: '开始节点',
       icon: 'play',
-      defaultSize: { width: 36, height: 36 },
+      defaultSize: { width: 36, height: 36 }
     };
 
     expect(tool.type).toBe('startEvent');
@@ -282,7 +280,7 @@ describe('Process Design - 工具箱测试', () => {
       type: 'userTask',
       label: '用户任务',
       icon: 'user',
-      defaultSize: { width: 120, height: 80 },
+      defaultSize: { width: 120, height: 80 }
     };
 
     expect(tool.type).toBe('userTask');
@@ -294,14 +292,14 @@ describe('Process Design - 工具箱测试', () => {
       type: 'exclusiveGateway',
       label: '排他网关',
       icon: 'diamond',
-      defaultSize: { width: 40, height: 40 },
+      defaultSize: { width: 40, height: 40 }
     };
 
     expect(tool.type).toBe('exclusiveGateway');
   });
 });
 
-describe('Process Design - 快捷键测试', () () => {
+describe('Process Design - 快捷键测试', () => {
   it('应正确处理撤销快捷键', () => {
     const handleUndo = vi.fn();
     handleUndo();

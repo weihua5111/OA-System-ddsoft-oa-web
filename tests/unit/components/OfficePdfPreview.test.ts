@@ -2,20 +2,23 @@
  * OfficePdfPreview 组件单元测试
  * @description Office PDF预览组件测试
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import { ref, nextTick } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import OfficePdfPreview from '@/components/office/OfficePdfPreview.vue';
 
 vi.mock('pdfjs-dist', () => ({
   GlobalWorkerOptions: { workerSrc: '' },
   getDocument: vi.fn(() => ({
     promise: Promise.resolve({
       numPages: 10,
-      getPage: vi.fn(() => Promise.resolve({
-        getViewport: vi.fn(() => ({ width: 800, height: 600 }))
-      })),
+      getPage: vi.fn(() =>
+        Promise.resolve({
+          getViewport: vi.fn(() => ({ width: 800, height: 600 }))
+        })
+      ),
       destroy: vi.fn()
-    })),
+    }),
     onProgress: vi.fn(),
     destroy: vi.fn()
   }))
@@ -24,8 +27,6 @@ vi.mock('pdfjs-dist', () => ({
 vi.mock('@iconify/vue', () => ({
   Icon: { name: 'Icon', props: ['icon'], template: '<span class="icon">{{ icon }}</span>' }
 }));
-
-import OfficePdfPreview from '@/components/office/OfficePdfPreview.vue';
 
 describe('OfficePdfPreview 组件测试', () => {
   let wrapper: VueWrapper<any>;
@@ -39,7 +40,10 @@ describe('OfficePdfPreview 组件测试', () => {
       },
       global: {
         stubs: {
-          'n-button': { template: '<button class="n-button"><slot /></button>', props: ['type', 'size', 'disabled', 'quaternary'] },
+          'n-button': {
+            template: '<button class="n-button"><slot /></button>',
+            props: ['type', 'size', 'disabled', 'quaternary']
+          },
           'n-button-group': { template: '<div class="n-button-group"><slot /></div>' },
           'n-space': { template: '<div class="n-space"><slot /></div>', props: ['size', 'align', 'wrap'] },
           'n-tooltip': { template: '<div class="n-tooltip"><slot /></div>', props: ['delay'] },
@@ -151,7 +155,7 @@ describe('OfficePdfPreview 组件测试', () => {
       vm.scale = 0.1;
       vm.zoomOut();
       expect(vm.scale).toBeGreaterThanOrEqual(0.25);
-      
+
       vm.scale = 5.0;
       vm.zoomIn();
       expect(vm.scale).toBeLessThanOrEqual(4.0);
@@ -163,7 +167,7 @@ describe('OfficePdfPreview 组件测试', () => {
       vm.currentPage = 1;
       vm.prevPage();
       expect(vm.currentPage).toBe(1);
-      
+
       vm.pageCount = 5;
       vm.currentPage = 5;
       vm.nextPage();

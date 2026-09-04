@@ -2,9 +2,10 @@
  * CreateGroup 组件单元测试
  * @description 工作流创建群组弹窗组件
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, VueWrapper } from '@vue/test-utils';
-import { nextTick, ref, computed } from 'vue';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import CreateGroup from '@/views/workflow/components/CreateGroup.vue';
 
 vi.mock('@/service/request', () => ({
   request: vi.fn(() => Promise.resolve({ code: 0, data: [] }))
@@ -22,8 +23,6 @@ vi.mock('./UserSelector.vue', () => ({
     }
   }
 }));
-
-import CreateGroup from '@/views/workflow/components/CreateGroup.vue';
 
 describe('CreateGroup 组件测试', () => {
   let wrapper: VueWrapper<any>;
@@ -44,7 +43,10 @@ describe('CreateGroup 组件测试', () => {
             emits: ['update:show', 'positive-click', 'negative-click']
           },
           'n-card': { template: '<div class="n-card"><slot /></div>', props: ['bordered'] },
-          'n-form': { template: '<form class="n-form"><slot /></form>', props: ['model', 'labelPlacement', 'labelWidth'] },
+          'n-form': {
+            template: '<form class="n-form"><slot /></form>',
+            props: ['model', 'labelPlacement', 'labelWidth']
+          },
           'n-form-item': { template: '<div class="n-form-item"><slot /></div>', props: ['label', 'path'] },
           'n-input': { template: '<input class="n-input" />', props: ['value', 'placeholder', 'maxlength'] },
           'n-button': { template: '<button class="n-button"><slot /></button>', props: ['type', 'size', 'loading'] },
@@ -234,7 +236,7 @@ describe('CreateGroup 组件测试', () => {
     it('头像加载失败处理', () => {
       wrapper = createWrapper({ visible: true });
       const vm = wrapper.vm as any;
-      const mockEvent = { target: { style: { display: '' } } as any;
+      const mockEvent = { target: { style: { display: '' } } } as any;
       vm.handleAvatarError(mockEvent);
       expect(mockEvent.target.style.display).toBe('none');
     });
