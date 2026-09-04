@@ -4,8 +4,10 @@
  * 支持：选中颜色、背景颜色、字体颜色、字体大小、字体粗细、自定义样式JSON
  */
 import { computed, ref, watch } from 'vue';
-import type { SelectOption } from 'naive-ui';
 import { NFormItem, NColorPicker, NInputNumber, NSelect, NSwitch, NInput, NGrid, NFormItemGi } from 'naive-ui';
+import type { SelectOption } from 'naive-ui';
+
+
 import { $t } from '@/locales';
 
 defineOptions({

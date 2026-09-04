@@ -114,11 +114,9 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
-import {
-  NModal, NButton, NIcon, NTag, NRadio, NRadioGroup,
-  NCheckbox, NCheckboxGroup, NSpace, NResult, NSpin, NAlert,
-  useMessage
-} from 'naive-ui'
+import { NModal, NButton, NIcon, NTag, NRadio, NRadioGroup, NCheckbox, NCheckboxGroup, NSpace, NResult, NSpin, NAlert, useMessage } from 'naive-ui';
+
+
 import { previewQuestionnaire, submitAnswer } from '../api'
 
 const props = defineProps<{

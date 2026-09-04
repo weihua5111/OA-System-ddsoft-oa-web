@@ -11,22 +11,8 @@
  */
 import { ref, reactive, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import {
-  NCard,
-  NButton,
-  NSpace,
-  NIcon,
-  NInput,
-  NSelect,
-  NModal,
-  NSpin,
-  useMessage,
-  useDialog,
-  NTag,
-  NDropdown,
-  useLoadingBar
-} from 'naive-ui';
-;
+import { NCard, NButton, NSpace, NIcon, NInput, NSelect, NModal, NSpin, useMessage, useDialog, NTag, NDropdown, useLoadingBar } from 'naive-ui';
+
 import { AddGridModal, GridDesignBody } from './components';
 import {
   fetchGridPanelData,

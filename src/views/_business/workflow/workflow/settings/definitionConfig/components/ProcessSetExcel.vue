@@ -9,18 +9,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref, reactive, watch } from 'vue';
-import {
-  NModal,
-  NInput,
-  NSelect,
-  NButton,
-  NIcon,
-  NSpin,
-  NForm,
-  NFormItem,
-  useMessage
-} from 'naive-ui';
-;
+import { NModal, NInput, NSelect, NButton, NIcon, NSpin, NForm, NFormItem, useMessage } from 'naive-ui';
+
 
 defineOptions({ name: 'ProcessSetExcel' });
 

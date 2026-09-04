@@ -39,10 +39,11 @@
 
 <script setup lang="ts">
 import { ref, watch, computed } from 'vue';
-import {
-  NUpload, NButton, NIcon, NSpin, NModal, NImage,
-  useMessage, type UploadFileInfo
-} from 'naive-ui';
+import { NUpload, NButton, NIcon, NSpin, NModal, NImage, useMessage } from 'naive-ui';
+import type { UploadFileInfo } from 'naive-ui';
+
+
+;;;
 import {
   AddOutline
 } from '@vicons/ionicons5';;;

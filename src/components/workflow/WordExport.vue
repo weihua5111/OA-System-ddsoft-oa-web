@@ -9,17 +9,8 @@
  */
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
-import {
-  NButton,
-  NCard,
-  NDescriptions,
-  NDescriptionsItem,
-  NSpace,
-  NModal,
-  NAlert,
-  NEmpty,
-  useMessage
-} from 'naive-ui';
+import { NButton, NCard, NDescriptions, NDescriptionsItem, NSpace, NModal, NAlert, NEmpty, useMessage } from 'naive-ui';
+
 // 20260822-性能优化：docx（约 500KB）改为“点击导出时才动态加载”。
 // 这里只保留 type-only 引入（编译后完全擦除，不产生运行时体积），
 // 用于函数签名与 emit 类型；真正的运行时类在各构建函数内通过 loadDocx() 按需获取。

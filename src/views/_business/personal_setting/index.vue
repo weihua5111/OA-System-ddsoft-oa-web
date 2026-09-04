@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, shallowRef, computed, h } from 'vue';
 import { NLayout, NLayoutSider, NMenu, NLayoutContent, NScrollbar } from 'naive-ui';
+
 import { useRoute, useRouter } from 'vue-router';
 import SvgIcon from '@/components/custom/svg-icon.vue';
 

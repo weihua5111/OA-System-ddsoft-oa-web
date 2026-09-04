@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { NButton, NCard, NGrid, NGridItem, NSpace, NStatistic, NTag, NText, NScrollbar, NIcon } from 'naive-ui';
+
 import SvgIcon from '@/components/custom/svg-icon.vue';
 
 const route = useRoute();

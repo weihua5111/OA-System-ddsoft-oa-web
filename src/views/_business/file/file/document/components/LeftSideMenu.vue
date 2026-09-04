@@ -4,15 +4,10 @@
  * 提供文件管理的快速导航功能
  */
 import { ref, computed } from 'vue';
-import {
-  NLayoutSider,
-  NMenu,
-  NIcon,
-  NBadge,
-  NButton,
-  NTooltip
-} from 'naive-ui';
+import { NLayoutSider, NMenu, NIcon, NBadge, NButton, NTooltip } from 'naive-ui';
 import type { MenuOption } from 'naive-ui';
+
+
 import {
   StarOutline
 } from '@vicons/ionicons5';;;

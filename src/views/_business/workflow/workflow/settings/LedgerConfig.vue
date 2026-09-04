@@ -21,33 +21,8 @@
  * />
  */
 import { ref, reactive, computed, watch, onMounted, h } from 'vue';
-import {
-  NCard,
-  NButton,
-  NSpace,
-  NInput,
-  NInputNumber,
-  NSwitch,
-  NRadio,
-  NSelect,
-  NModal,
-  NGrid,
-  NGi,
-  NIcon,
-  useMessage,
-  NPopconfirm,
-  NCollapse,
-  NCollapseItem,
-  NCheckbox,
-  NCheckboxGroup,
-  NDataTable,
-  NText,
-  NTabs,
-  NTabPane,
-  NPopover,
-  NTag,
-  NIconWrapper
-} from 'naive-ui';
+import { NCard, NButton, NSpace, NInput, NInputNumber, NSwitch, NRadio, NSelect, NModal, NGrid, NGi, NIcon, useMessage, NPopconfirm, NCollapse, NCollapseItem, NCheckbox, NCheckboxGroup, NDataTable, NText, NTabs, NTabPane, NPopover, NTag, NIconWrapper } from 'naive-ui';
+
 import { $t } from '@/locales';
 import {
   fetchLedgerConfig,

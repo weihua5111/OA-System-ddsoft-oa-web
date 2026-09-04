@@ -4,12 +4,10 @@
  */
 import { ref, reactive, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NCard, NButton, NSpace, NDataTable, NTag, NModal, NForm, NFormItem,
-  NInput, NSelect, NInputNumber, NSwitch, NPopconfirm, NEmpty, useMessage,
-  NGrid, NFormItemGi, NAlert, NSpin
-} from 'naive-ui';
+import { NCard, NButton, NSpace, NDataTable, NTag, NModal, NForm, NFormItem, NInput, NSelect, NInputNumber, NSwitch, NPopconfirm, NEmpty, useMessage, NGrid, NFormItemGi, NAlert, NSpin } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 import {
   fetchConnectionList,
   fetchSaveConnection,

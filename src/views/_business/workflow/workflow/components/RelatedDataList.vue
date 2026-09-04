@@ -3,19 +3,11 @@
  * 相关数据展示组件
  */
 import { ref, computed } from 'vue';
-import {
-  NCard,
-  NButton,
-  NDataTable,
-  NSpace,
-  NText,
-  NEmpty,
-  NTag,
-  NIcon,
-  NPagination
-} from 'naive-ui';
-import { Icon } from '@iconify/vue';;
+import { NCard, NButton, NDataTable, NSpace, NText, NEmpty, NTag, NIcon, NPagination } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
+import { Icon } from '@iconify/vue';;
 
 interface RelatedDataRecord {
   id: string;

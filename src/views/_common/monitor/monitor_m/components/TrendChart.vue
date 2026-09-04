@@ -10,15 +10,8 @@
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI + ECharts
  */
 import { defineOptions, ref, watch, onMounted, onUnmounted, computed } from 'vue';
-import {
-  NCard,
-  NSpin,
-  NTag,
-  NSpace,
-  NGrid,
-  NGi,
-  NStatistic
-} from 'naive-ui';
+import { NCard, NSpin, NTag, NSpace, NGrid, NGi, NStatistic } from 'naive-ui';
+
 import * as echarts from 'echarts';
 
 export interface TrendMetrics {

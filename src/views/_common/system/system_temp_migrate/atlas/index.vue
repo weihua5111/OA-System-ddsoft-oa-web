@@ -1,23 +1,9 @@
 ﻿<script setup lang="ts">
 import { ref, reactive, onMounted, h } from 'vue';
-import {
-  NSpace,
-  NButton,
-  NInput,
-  NCard,
-  NDataTable,
-  NTag,
-  NModal,
-  NForm,
-  NFormItem,
-  NImage,
-  NSwitch,
-  NInputNumber,
-  NSpin,
-  useMessage,
-  NPopconfirm
-} from 'naive-ui';
+import { NSpace, NButton, NInput, NCard, NDataTable, NTag, NModal, NForm, NFormItem, NImage, NSwitch, NInputNumber, NSpin, useMessage, NPopconfirm } from 'naive-ui';
 import type { ColumnsType } from 'naive-ui';
+
+
 import type { PortalAtlas, AtlasSaveParams } from '@/types/api/atlas';
 import {
   fetchAtlasList,

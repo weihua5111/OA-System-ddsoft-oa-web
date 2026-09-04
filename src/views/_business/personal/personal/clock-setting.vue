@@ -4,31 +4,10 @@
  * 功能完全对齐j前端 clockSetting.vue
  */
 import { ref, reactive, onMounted } from 'vue';
-import {
-  NCard,
-  NForm,
-  NFormItem,
-  NButton,
-  NSpace,
-  NGrid,
-  NGi,
-  NInput,
-  NInputNumber,
-  NSelect,
-  NSwitch,
-  NCheckboxGroup,
-  NCheckbox,
-  NCollapse,
-  NCollapseItem,
-  NAlert,
-  NIcon,
-  NTimePicker,
-  NTag,
-  NAvatar,
-  NDivider,
-  NText
-} from 'naive-ui';
+import { NCard, NForm, NFormItem, NButton, NSpace, NGrid, NGi, NInput, NInputNumber, NSelect, NSwitch, NCheckboxGroup, NCheckbox, NCollapse, NCollapseItem, NAlert, NIcon, NTimePicker, NTag, NAvatar, NDivider, NText } from 'naive-ui';
 import type { SelectOption } from 'naive-ui';
+
+
 import {
   fetchGetCheckInOption,
   fetchSaveCheckInOption

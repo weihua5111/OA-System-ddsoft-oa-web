@@ -11,6 +11,7 @@
  */
 import { ref, watch, onMounted } from 'vue';
 import { NSpin, NEmpty, useMessage } from 'naive-ui';
+
 import type { GanttNode, GanttOptions } from '../types';
 import { fetchGanttTreeData } from '../api';
 

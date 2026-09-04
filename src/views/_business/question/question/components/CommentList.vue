@@ -23,7 +23,9 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted, h } from 'vue'
-import { NInput, NButton, NDataTable, NTag, useMessage, useDialog } from 'naive-ui'
+import { NInput, NButton, NDataTable, NTag, useMessage, useDialog } from 'naive-ui';
+
+
 import { getCommentList, delComment } from '../api'
 
 const emit = defineEmits<{

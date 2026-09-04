@@ -189,10 +189,12 @@
  */
 import { ref, reactive, computed, watch } from 'vue';
 import { useMessage, useDialog } from 'naive-ui';
+import type { FormInst, FormRules } from 'naive-ui';
+
+
 import {
   CloudUploadOutline
 } from '@vicons/ionicons5';;;
-import type { FormInst, FormRules } from 'naive-ui';
 import type { CommunityVote, CommunityVoteItem, CommunityVoteItemDTO } from '@/service/api/community/types';
 import { fetchVoteCreate, fetchVoteUpdate, fetchVotePublish } from '@/service/api/community';
 

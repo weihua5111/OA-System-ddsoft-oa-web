@@ -19,18 +19,11 @@
  */
 import { defineOptions } from 'vue';
 import { ref, reactive, onMounted } from 'vue';
-import {
-  NModal,
-  NForm,
-  NFormItem,
-  NInputNumber,
-  NInput,
-  NButton,
-  NSelect,
-  NSpin,
-  useMessage,
-  type SelectOption
-} from 'naive-ui';
+import { NModal, NForm, NFormItem, NInputNumber, NInput, NButton, NSelect, NSpin, useMessage } from 'naive-ui';
+import type { SelectOption } from 'naive-ui';
+
+
+;;;
 import Icon from '@/components/common/Icon.vue';
 import {
   fetchGetWorkNameExpression,

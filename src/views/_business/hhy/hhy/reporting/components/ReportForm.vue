@@ -114,13 +114,10 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, watch } from 'vue';
-import {
-  NModal, NForm, NFormItem, NInput, NSelect, NUpload,
-  NImage, NSpace, NButton, NIcon, NAvatar, NTransfer,
-  NGrid, NGi, FormInst, FormRules
-} from 'naive-ui';
-;
-import { useMessage } from 'naive-ui';
+import { NModal, NForm, NFormItem, NInput, NSelect, NUpload, NImage, NSpace, NButton, NIcon, NAvatar, NTransfer, NGrid, NGi, useMessage } from 'naive-ui';
+import type { FormInst, FormRules } from 'naive-ui';
+
+
 import { getToken } from '@/store/modules/auth/shared';
 
 const props = defineProps<{

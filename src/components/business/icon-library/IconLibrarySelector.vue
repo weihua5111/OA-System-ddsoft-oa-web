@@ -78,22 +78,10 @@ export function parseGeneratorConfig(icon: SysIcon): IconGeneratorFormConfig | n
  *  - create()                 用户点击了「新建图标」
  */
 import { computed, ref, watch } from 'vue';
-import {
-  NButton,
-  NEmpty,
-  NIcon,
-  NInput,
-  NModal,
-  NPopconfirm,
-  NSpace,
-  NSpin,
-  NTab,
-  NTabs,
-  NTooltip,
-  useDialog,
-  useMessage
-} from 'naive-ui';
+import { NButton, NEmpty, NIcon, NInput, NModal, NPopconfirm, NSpace, NSpin, NTab, NTabs, NTooltip, useDialog, useMessage } from 'naive-ui';
 import type { SelectOption } from 'naive-ui';
+
+
 import {
   AddOutline,
   CreateOutline,

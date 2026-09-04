@@ -1,14 +1,9 @@
 <script setup lang="ts">
 import { h } from 'vue';
+import { NDataTable, NPagination, NAvatar, NSpace, NButton, NTooltip } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-import {
-  NDataTable,
-  NPagination,
-  NAvatar,
-  NSpace,
-  NButton,
-  NTooltip
-} from 'naive-ui';
+
+
 import ButtonIcon from '@/components/custom/button-icon.vue';
 import { $t } from '@/locales';
 

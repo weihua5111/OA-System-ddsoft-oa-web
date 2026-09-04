@@ -1,6 +1,7 @@
 ﻿<script setup lang="tsx">
 import { ref } from 'vue';
 import { NDivider } from 'naive-ui';
+
 import { fetchBatchDeleteNotice, fetchGetNoticeList } from '@/service/api/system/notice';
 import { useAppStore } from '@/store/modules/app';
 import { useAuth } from '@/hooks/business/auth';

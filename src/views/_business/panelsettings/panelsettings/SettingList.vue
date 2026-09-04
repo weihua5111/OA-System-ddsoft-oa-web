@@ -4,22 +4,13 @@
  * j前端参考: 旧tr/src/views/panelSettings/settingList.vue
  */
 import { ref, reactive, onMounted, h } from 'vue';
-import {
-  NCard,
-  NDataTable,
-  NButton,
-  NIcon,
-  NSpace,
-  NTag,
-  NEmpty,
-  NSpin,
-  NPopconfirm,
-  useMessage
-} from 'naive-ui';
+import { NCard, NDataTable, NButton, NIcon, NSpace, NTag, NEmpty, NSpin, NPopconfirm, useMessage } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
 import {
   AddOutline
 } from '@vicons/ionicons5';;;
-import type { DataTableColumns } from 'naive-ui';
 import {
   getSettingList,
   deleteSetting,

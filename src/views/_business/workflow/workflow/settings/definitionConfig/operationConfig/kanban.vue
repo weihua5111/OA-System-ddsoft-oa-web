@@ -384,9 +384,8 @@
 
 <script setup lang="ts">
 import { onMounted, watch, ref, reactive, computed } from 'vue';
-import { useMessage } from 'naive-ui';
-import { NCard, NForm, NFormItem, NSwitch, NCheckbox, NInput, NSelect, NInputNumber, NIcon, NColorPicker, NText } from 'naive-ui';
-;
+import { useMessage, NCard, NForm, NFormItem, NSwitch, NCheckbox, NInput, NSelect, NInputNumber, NIcon, NColorPicker, NText } from 'naive-ui';
+
 import UploadControl from '../components/UploadControl.vue';
 import AuthoritySet from '../components/AuthoritySet.vue';
 import lightUp from './lightUp.vue';

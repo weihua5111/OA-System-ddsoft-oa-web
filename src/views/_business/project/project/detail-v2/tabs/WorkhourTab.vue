@@ -4,19 +4,8 @@
  * 功能：项目工时管理页面，包含工时统计排行榜、工时占比分析、工时日报/周报
  */
 import { ref, computed, h } from 'vue';
-import {
-  NCard,
-  NButton,
-  NIcon,
-  NTag,
-  NDataTable,
-  NSpace,
-  NTabs,
-  NTabPane,
-  NGrid,
-  NGi,
-  useMessage
-} from 'naive-ui';
+import { NCard, NButton, NIcon, NTag, NDataTable, NSpace, NTabs, NTabPane, NGrid, NGi, useMessage } from 'naive-ui';
+
 import {
   TimeOutline,
   TrendingUpOutline,

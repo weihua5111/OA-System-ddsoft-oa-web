@@ -6,24 +6,11 @@
  */
 import { defineOptions } from 'vue';
 import { ref, reactive, watch } from 'vue';
-import {
-  NModal,
-  NCard,
-  NForm,
-  NFormItem,
-  NInput,
-  NInputNumber,
-  NSelect,
-  NButton,
-  NSpace,
-  NDatePicker,
-  NRadioGroup,
-  NRadio,
-  NUpload,
-  NIcon,
-  useMessage,
-  type UploadFileInfo
-} from 'naive-ui';
+import { NModal, NCard, NForm, NFormItem, NInput, NInputNumber, NSelect, NButton, NSpace, NDatePicker, NRadioGroup, NRadio, NUpload, NIcon, useMessage } from 'naive-ui';
+import type { UploadFileInfo } from 'naive-ui';
+
+
+;;;
 import { createArchive } from '@/service/api/modules/personnel';
 
 defineOptions({ name: 'AddArchivesModal' });

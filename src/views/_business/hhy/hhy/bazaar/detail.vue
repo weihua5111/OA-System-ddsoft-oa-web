@@ -115,19 +115,24 @@
             <n-divider />
             <n-list v-if="commentList.length > 0" hoverable clickable>
               <n-list-item v-for="c in commentList" :key="c.id">
-                <n-comment
-                  :author="c.userName"
-                  :avatar="c.userPhoto"
-                  :content="c.content"
-                  :datetime="c.createTime?.slice(0, 16)"
+                <!-- NComment 在 naive-ui 2.45 不存在，改用 NThing 还原头像+作者+内容+点赞的评论样式 -->
+                <n-thing
+                  :title="c.userName"
+                  :description="c.createTime?.slice(0, 16)"
                 >
+                  <template #avatar>
+                    <n-avatar :src="c.userPhoto" round />
+                  </template>
+                  <template #default>
+                    <div>{{ c.content }}</div>
+                  </template>
                   <template #action>
                     <span key="like" @click.stop="handleLikeComment(c)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                       <n-icon :component="ThumbsUpOutline" aria-hidden="true" />
                       {{ c.likeCount || 0 }}
                     </span>
                   </template>
-                </n-comment>
+                </n-thing>
               </n-list-item>
             </n-list>
             <n-empty v-else description="暂无评价" />
@@ -141,14 +146,9 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import {
-  NCard, NAvatar, NTag, NButton, NIcon, NBadge,
-  NCarousel, NTabs, NTabPane, NTimeline, NTimelineItem,
-  NList, NListItem, NComment, NRate, NDivider, NEmpty
-} from 'naive-ui';
-;
+import { NCard, NAvatar, NTag, NButton, NIcon, NBadge, NCarousel, NTabs, NTabPane, NTimeline, NTimelineItem, NList, NListItem, NThing, NRate, NDivider, NEmpty, useMessage } from 'naive-ui';
+
 import { fetchMarketAppDetail } from '@/service/api/market/hhy';
-import { useMessage } from 'naive-ui';
 
 const route = useRoute();
 const router = useRouter();

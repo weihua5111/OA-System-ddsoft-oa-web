@@ -1,21 +1,9 @@
 <script setup lang="ts">
 import { ref, reactive, h } from 'vue';
-import {
-  NCard,
-  NDataTable,
-  NButton,
-  NSpace,
-  NTag,
-  NInput,
-  NForm,
-  NFormItem,
-  NPopconfirm,
-  NModal,
-  NAlert,
-  NCheckbox,
-  useMessage
-} from 'naive-ui';
+import { NCard, NDataTable, NButton, NSpace, NTag, NInput, NForm, NFormItem, NPopconfirm, NModal, NAlert, NCheckbox, useMessage } from 'naive-ui';
 import type { DataTableColumns, PaginationProps } from 'naive-ui';
+
+
 import { useRouter } from 'vue-router';
 import { fetchGetAppSystemList, fetchDeleteAppSystem, fetchBatchDeleteAppSystems, fetchExportAppSystemConfig } from '@/service/api/app-admin';
 import { $t } from '@/locales';

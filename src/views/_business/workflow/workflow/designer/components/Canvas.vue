@@ -22,7 +22,7 @@
  */
 import { ref, onMounted, onBeforeUnmount, watch, nextTick } from 'vue';
 import { NButton, NTooltip, NText } from 'naive-ui';
-;
+
 // 20260822-性能优化：bpmn-js 内核与小地图模块改为“初始化画布时按需加载”。
 // 原实现顶层静态引入，使流程设计器页面所在依赖链无条件携带约 600KB 的 bpmn 内核；
 // 现在首次 initBpmn 时才下载（模块系统自带缓存，重复挂载不会重复下载）。

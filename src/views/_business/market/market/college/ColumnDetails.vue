@@ -73,9 +73,8 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NCard, NBreadcrumb, NBreadcrumbItem, NTag, NGrid, NGi, NSpin, NButton, NIcon, NSpace, NEmpty, useMessage
-} from 'naive-ui';
+import { NCard, NBreadcrumb, NBreadcrumbItem, NTag, NGrid, NGi, NSpin, NButton, NIcon, NSpace, NEmpty, useMessage } from 'naive-ui';
+
 import {
   LockClosedOutline,
   TimeOutline

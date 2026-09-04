@@ -25,7 +25,9 @@
 
 <script setup lang="ts">
 import { ref } from 'vue';
-import { NModal, NTable, NEmpty, N_A, useMessage } from 'naive-ui';
+// N_A 不是 naive-ui 导出名（疑为拼写错误），且本文件未使用，故删除该无效导入
+import { NModal, NTable, NEmpty, useMessage } from 'naive-ui';
+
 import { fetchPriceLog } from '@/service/api/modules/product';
 
 interface Props {

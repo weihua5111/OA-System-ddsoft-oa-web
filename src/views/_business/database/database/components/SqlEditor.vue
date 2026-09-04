@@ -5,6 +5,7 @@
 import { ref, computed, watch } from 'vue';
 import { NInput, NButton, NSpace, NTooltip, NPopover, NIcon, useMessage } from 'naive-ui';
 
+
 defineOptions({
   name: 'SqlEditor' });
 

@@ -157,7 +157,7 @@ describe('Module - 设置入口测试', () => {
   });
 });
 
-describe('Module - 用户信息显示测试', () {
+describe('Module - 用户信息显示测试', () => {
   it('应正确显示用户名称', () => {
     const userInfo = { name: '张三', role: '管理员' };
     expect(userInfo.name).toBe('张三');

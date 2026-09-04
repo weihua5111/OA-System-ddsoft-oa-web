@@ -183,13 +183,8 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import {
-  NCard, NSteps, NStep, NGrid, NGi, NIcon, NTag, NButton,
-  NInput, NForm, NFormItem, NUpload, NProgress, NQrCode,
-  NTable, NSpace, NEmpty
-} from 'naive-ui';
-;
-import { useMessage } from 'naive-ui';
+import { NCard, NSteps, NStep, NGrid, NGi, NIcon, NTag, NButton, NInput, NForm, NFormItem, NUpload, NProgress, NQrCode, NTable, NSpace, NEmpty, useMessage } from 'naive-ui';
+
 import { fetchMobileDeployConfig } from '@/service/api/market';
 import {
   AppsOutline,

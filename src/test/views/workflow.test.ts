@@ -16,8 +16,7 @@ vi.mock('@/service/api/workflow/tableFlowData', () => ({
   fetchMyApplyList: vi.fn(),
   fetchCCList: vi.fn(),
   fetchAllList: vi.fn(),
-  fetchUrgent: vi.fn(),
-  type FlowApprovalData = {}
+  fetchUrgent: vi.fn()
 }));
 
 vi.mock('@/service/api/flow', () => ({

@@ -9,7 +9,7 @@
  */
 import { ref, onMounted } from 'vue';
 import { NCard, NGrid, NGi, NStatistic, NProgress, NButton, NIcon, NEmpty, NSpin, useMessage } from 'naive-ui';
-;
+
 import PanelContainer from '../components/PanelContainer.vue';
 
 const message = useMessage();

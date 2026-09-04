@@ -8,13 +8,10 @@
  */
 import { ref, computed, onMounted, watch, nextTick } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import {
-  NForm, NFormItem, NInput, NSelect, NInputNumber, NButton,
-  NCheckbox, NCheckboxGroup, NRadioGroup, NRadio, NSpin, NUpload, NIcon, NAlert,
-  NDatePicker, NTag, NAvatar, NSpace, NModal, NList, NListItem,
-  NColorPicker, NGrid, NGridItem, NCard, NDivider, NTabs, NTabPane
-} from 'naive-ui';
+import { NForm, NFormItem, NInput, NSelect, NInputNumber, NButton, NCheckbox, NCheckboxGroup, NRadioGroup, NRadio, NSpin, NUpload, NIcon, NAlert, NDatePicker, NTag, NAvatar, NSpace, NModal, NList, NListItem, NColorPicker, NGrid, NGridItem, NCard, NDivider, NTabs, NTabPane } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
+
+
 import Ckeditor from '@/components/Ckeditor.vue';
 import {
   fetchInfoArticleDetail,

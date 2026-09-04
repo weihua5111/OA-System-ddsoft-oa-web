@@ -6,22 +6,8 @@
  */
 import { ref, computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
-import {
-  NModal,
-  NCard,
-  NForm,
-  NFormItem,
-  NInput,
-  NButton,
-  NSpace,
-  NRadio,
-  NRadioGroup,
-  NAvatar,
-  NTag,
-  NSpin,
-  useMessage
-} from 'naive-ui';
-;
+import { NModal, NCard, NForm, NFormItem, NInput, NButton, NSpace, NRadio, NRadioGroup, NAvatar, NTag, NSpin, useMessage } from 'naive-ui';
+
 import { meetingSignup, singleSignup, deptSignup } from '../api';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 

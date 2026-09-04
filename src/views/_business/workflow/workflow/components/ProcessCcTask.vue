@@ -12,19 +12,11 @@
  * />
  */
 import { defineComponent, ref, reactive, computed, onMounted, h } from 'vue';
-import {
-  NDataTable,
-  NInput,
-  NButton,
-  NDatePicker,
-  NTag,
-  NBadge,
-  NSpin,
-  NEmpty,
-  NCard,
-  useMessage,
-  type DataTableColumns
-} from 'naive-ui';
+import { NDataTable, NInput, NButton, NDatePicker, NTag, NBadge, NSpin, NEmpty, NCard, useMessage } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
+;;;
 import { $t } from '@/locales';
 import {
   fetchMyCC,

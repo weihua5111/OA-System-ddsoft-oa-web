@@ -4,29 +4,8 @@
  * 功能：项目风险管理页面，包含风险统计、风险列表、提醒规则设置
  */
 import { ref, computed, h } from 'vue';
-import {
-  NCard,
-  NButton,
-  NIcon,
-  NTag,
-  NDataTable,
-  NSpace,
-  NGrid,
-  NGi,
-  NDrawer,
-  NDrawerContent,
-  NDrawerHeader,
-  NDrawerFooter,
-  NDrawerBody,
-  NForm,
-  NFormItem,
-  NInputNumber,
-  NSwitch,
-  NRadioGroup,
-  NRadio,
-  useMessage,
-  useDialog
-} from 'naive-ui';
+import { NCard, NButton, NIcon, NTag, NDataTable, NSpace, NGrid, NGi, NDrawer, NDrawerContent, NForm, NFormItem, NInputNumber, NSwitch, NRadioGroup, NRadio, useMessage, useDialog } from 'naive-ui';
+
 import {
   AlertCircleOutline,
   WarningOutline,
@@ -392,14 +371,13 @@ function handleRefresh() {
       @after-hide="handleCloseDrawer"
     >
       <NDrawerContent>
-        <NDrawerHeader>
+        <template #header>
           <div class="drawer-header">
             <NIcon :component="SettingsOutline" size="18" style="color: #1890ff;" aria-hidden="true" />
             <span>绑定提醒规则</span>
           </div>
-        </NDrawerHeader>
-        <NDrawerBody>
-          <div class="rule-form">
+        </template>
+        <div class="rule-form">
             <!-- 风险信息 -->
             <div v-if="currentRisk" class="risk-info-box">
               <div class="risk-info-title">当前风险</div>
@@ -496,13 +474,12 @@ function handleRefresh() {
               </div>
             </NForm>
           </div>
-        </NDrawerBody>
-        <NDrawerFooter>
+        <template #footer>
           <NSpace justify="end">
             <NButton @click="showRuleDrawer = false">取消</NButton>
             <NButton type="primary" @click="handleSaveRule">保存设置</NButton>
           </NSpace>
-        </NDrawerFooter>
+        </template>
       </NDrawerContent>
     </NDrawer>
   </div>

@@ -80,7 +80,10 @@
  * @author 2026-06-08
  */
 import { ref, computed, watch, h } from 'vue';
-import { NModal, NInput, NIcon, NDataTable, NTag, NPagination, NButton, NSpace, DataTableColumns, useMessage } from 'naive-ui';
+import { NModal, NInput, NIcon, NDataTable, NTag, NPagination, NButton, NSpace, useMessage } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
 import {
   SearchOutline
 } from '@vicons/ionicons5';;;

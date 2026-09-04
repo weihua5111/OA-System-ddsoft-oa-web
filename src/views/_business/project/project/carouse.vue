@@ -8,6 +8,7 @@
  */
 import { ref, onMounted } from 'vue';
 import { NCard, NIcon, useMessage } from 'naive-ui';
+
 import CarouselPanel from '../panels/CarouselPanel.vue';
 
 const message = useMessage();

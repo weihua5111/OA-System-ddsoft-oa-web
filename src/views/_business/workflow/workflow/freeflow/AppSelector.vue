@@ -5,17 +5,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref, computed, onMounted, watch } from 'vue';
-import {
-  NModal,
-  NCard,
-  NInput,
-  NSpin,
-  NEmpty,
-  NGrid,
-  NGi,
-  NTag,
-  useMessage
-} from 'naive-ui';
+import { NModal, NCard, NInput, NSpin, NEmpty, NGrid, NGi, NTag, useMessage } from 'naive-ui';
+
 import { $t } from '@/locales';
 import { fetchFreeFlowList } from '@/service/api/workflow';
 import type { FlowDefinition } from '@/service/api/workflow/types';

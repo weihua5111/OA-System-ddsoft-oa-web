@@ -6,6 +6,7 @@
  */
 import { ref, onMounted, onUnmounted } from 'vue';
 import { NCard, NStatistic, NTag, NButton, NTable } from 'naive-ui';
+
 import { getLocale } from '@/utils/format';
 import { getConnectionStats } from '../im/composables/useImWebSocket';
 

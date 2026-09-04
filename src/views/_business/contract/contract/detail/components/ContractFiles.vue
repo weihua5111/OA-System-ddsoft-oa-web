@@ -6,7 +6,7 @@
  */
 import { h } from 'vue';
 import { NCard, NButton, NIcon, NSpace, NEmpty, NTag } from 'naive-ui';
-;
+
 import type { ContractFile } from '../../types';
 
 interface Props {

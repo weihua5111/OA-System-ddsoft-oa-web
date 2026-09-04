@@ -5,11 +5,8 @@
  * @description 支持多图预览、缩略图展示和图片放大查看
  */
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
-import {
-  NButton,
-  NIcon,
-  NSpin
-} from 'naive-ui';
+import { NButton, NIcon, NSpin } from 'naive-ui';
+
 import {
   RefreshOutline,
   CloseOutline,

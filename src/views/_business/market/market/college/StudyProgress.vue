@@ -159,10 +159,8 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue';
-import {
-  NCard, NIcon, NButton, NTag, NProgress, NEmpty, useMessage
-} from 'naive-ui';
-;
+import { NCard, NIcon, NButton, NTag, NProgress, NEmpty, useMessage } from 'naive-ui';
+
 
 const message = useMessage();
 

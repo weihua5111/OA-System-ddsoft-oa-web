@@ -6,21 +6,10 @@
  * @author chenweihua
  */
 import { ref, computed, nextTick, watch, onMounted, toRef, h } from 'vue';
-import {
-  NButton,
-  NUpload,
-  NPopover,
-  NTooltip,
-  NDropdown,
-  NImage,
-  NDialog,
-  NCard,
-  NSpace,
-  NModal,
-  useMessage,
-  useDialog,
-} from 'naive-ui';
+import { NButton, NUpload, NPopover, NTooltip, NDropdown, NImage, NDialog, NCard, NSpace, NModal, useMessage, useDialog } from 'naive-ui';
 import type { UploadFileInfo, UploadShorthand } from 'naive-ui';
+
+
 import type { Message, MessageContentType } from '../types/im';
 import EmojiPicker from './EmojiPicker.vue';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';

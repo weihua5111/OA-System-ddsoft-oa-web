@@ -6,16 +6,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref, computed, watch, onMounted } from 'vue';
-import {
-  NModal,
-  NCard,
-  NIcon,
-  NSpin,
-  NButton,
-  NSpace,
-  NAlert,
-  useMessage
-} from 'naive-ui';
+import { NModal, NCard, NIcon, NSpin, NButton, NSpace, NAlert, useMessage } from 'naive-ui';
+
 import DocViewer from '@/components/DocViewer/DocViewer.vue';
 import PdfViewer from '@/components/PdfViewer/PdfViewer.vue';
 

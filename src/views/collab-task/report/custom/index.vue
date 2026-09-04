@@ -4,6 +4,7 @@
  * 简易拖拽式配置器：选择图表类型 + 指标 → 即时渲染；报表订阅（定时发送邮箱，演示）
  */
 import { NCard, NSelect, NButton, NSpace, NInput, NTag, NModal, useMessage, NForm, NFormItem } from 'naive-ui';
+
 import { computed, onMounted, ref, watch } from 'vue';
 import { fetchStatistics } from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';

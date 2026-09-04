@@ -3,16 +3,8 @@
  * 图片预览组件
  */
 import { ref, computed, onMounted } from 'vue';
-import {
-  NIcon,
-  NButton,
-  NSpin,
-  NText,
-  NSpace,
-  NImage,
-  NImageGroup,
-  useMessage
-} from 'naive-ui';
+import { NIcon, NButton, NSpin, NText, NSpace, NImage, NImageGroup, useMessage } from 'naive-ui';
+
 import {
   ChevronForwardOutline,
   ChevronBackOutline,

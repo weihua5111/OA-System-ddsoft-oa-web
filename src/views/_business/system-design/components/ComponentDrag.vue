@@ -3,18 +3,8 @@
  * 组件拖拽配置组件
  */
 import { ref } from 'vue';
-import {
-  NButton,
-  NCard,
-  NEmpty,
-  NGrid,
-  NGridItem,
-  NIcon,
-  NInput,
-  NSpace,
-  NScrollbar,
-  NTag
-} from 'naive-ui';
+import { NButton, NCard, NEmpty, NGrid, NGridItem, NIcon, NInput, NSpace, NScrollbar, NTag } from 'naive-ui';
+
 
 interface ComponentItem {
   id: string;

@@ -5,21 +5,8 @@
  * 用于选择用户以便分享文件
  */
 import { ref, computed, watch } from 'vue';
-import {
-  NModal,
-  NCard,
-  NButton,
-  NInput,
-  NSpace,
-  NTable,
-  NCheckbox,
-  NCheckboxGroup,
-  NSpin,
-  NPagination,
-  NEmpty,
-  NIcon,
-  useMessage
-} from 'naive-ui';
+import { NModal, NCard, NButton, NInput, NSpace, NTable, NCheckbox, NCheckboxGroup, NSpin, NPagination, NEmpty, NIcon, useMessage } from 'naive-ui';
+
 import { fetchGetFileLibraryFullInfo } from '@/service/api/file-library';
 
 defineOptions({

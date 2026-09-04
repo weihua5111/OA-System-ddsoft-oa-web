@@ -14,8 +14,8 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
-import { NTree } from 'naive-ui';
-import { useMessage } from 'naive-ui';
+import { NTree, useMessage } from 'naive-ui';
+
 
 interface Category {
   id: string;

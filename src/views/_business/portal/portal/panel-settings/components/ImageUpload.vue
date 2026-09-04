@@ -4,8 +4,10 @@
  * 支持拖拽上传、预览、删除
  */
 import { ref, computed } from 'vue';
-import { NUpload, NButton, NSpace, NImage, NImageGroup, NIcon, useMessage, UploadFileInfo, NProgress } from 'naive-ui';
-;
+import { NUpload, NButton, NSpace, NImage, NImageGroup, NIcon, useMessage, NProgress } from 'naive-ui';
+import type { UploadFileInfo } from 'naive-ui';
+
+
 
 interface Props {
   modelValue?: string[];

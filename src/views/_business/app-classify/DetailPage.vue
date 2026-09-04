@@ -2,6 +2,7 @@
 import { ref, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NSpin, useMessage } from 'naive-ui';
+
 import StyleOne from './components/StyleTemplates/StyleOne.vue';
 import StyleTwo from './components/StyleTemplates/StyleTwo.vue';
 import StyleThree from './components/StyleTemplates/StyleThree.vue';

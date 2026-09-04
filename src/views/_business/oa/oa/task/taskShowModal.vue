@@ -5,21 +5,8 @@
  * @description 快速查看任务详情的弹窗组件
  */
 import { ref, computed, watch, onMounted } from 'vue';
-import {
-  NModal,
-  NCard,
-  NButton,
-  NIcon,
-  NSpace,
-  NTag,
-  NAvatar,
-  NDivider,
-  NScrollbar,
-  NEmpty,
-  NSpin,
-  NTooltip,
-  useMessage
-} from 'naive-ui';
+import { NModal, NCard, NButton, NIcon, NSpace, NTag, NAvatar, NDivider, NScrollbar, NEmpty, NSpin, NTooltip, useMessage } from 'naive-ui';
+
 import {
   EyeOutline
 } from '@vicons/ionicons5';;;

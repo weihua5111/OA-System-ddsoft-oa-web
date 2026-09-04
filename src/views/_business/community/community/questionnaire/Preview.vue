@@ -7,16 +7,8 @@
 import { defineOptions } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ref, computed, onMounted } from 'vue';
-import {
-  NCard,
-  NButton,
-  NSpace,
-  NTabs,
-  NTabPane,
-  NTag,
-  NIcon,
-  useMessage
-} from 'naive-ui';
+import { NCard, NButton, NSpace, NTabs, NTabPane, NTag, NIcon, useMessage } from 'naive-ui';
+
 import { fetchQuestionnaireDetail } from '@/service/api/community';
 import type { CommunityQuestionnaire } from '@/service/api/community/types';
 import { getLocale } from '@/utils/format';

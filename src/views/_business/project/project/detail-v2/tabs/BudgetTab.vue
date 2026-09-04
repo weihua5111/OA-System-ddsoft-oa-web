@@ -4,20 +4,8 @@
  * 功能：项目预算成本管理页面，包含预算汇总、明细、饼图分析、预算监控
  */
 import { ref, computed, h } from 'vue';
-import {
-  NCard,
-  NButton,
-  NIcon,
-  NTag,
-  NDataTable,
-  NSpace,
-  NTabs,
-  NTabPane,
-  NGrid,
-  NGi,
-  NProgress,
-  useMessage
-} from 'naive-ui';
+import { NCard, NButton, NIcon, NTag, NDataTable, NSpace, NTabs, NTabPane, NGrid, NGi, NProgress, useMessage } from 'naive-ui';
+
 import {
   WalletOutline,
   TrendingUpOutline,

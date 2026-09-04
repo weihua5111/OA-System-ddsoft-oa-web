@@ -162,20 +162,8 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NInput,
-  NButton,
-  NIcon,
-  NCard,
-  NTag,
-  NTabs,
-  NTab,
-  NPagination,
-  NEmpty,
-  NSkeleton,
-  useMessage
-} from 'naive-ui';
-;
+import { NInput, NButton, NIcon, NCard, NTag, NTabs, NTab, NPagination, NEmpty, NSkeleton, useMessage } from 'naive-ui';
+
 import CategoryBar from './CategoryBar.vue';
 import BookCard from './BookCard.vue';
 import ReadStat from './ReadStat.vue';

@@ -5,18 +5,11 @@
  */
 import { defineOptions } from 'vue';
 import { ref, watch } from 'vue';
-import {
-  NModal,
-  NCard,
-  NDataTable,
-  NTag,
-  NIcon,
-  NEmpty,
-  NSpin,
-  NButton,
-  NSpace,
-  type DataTableColumns
-} from 'naive-ui';
+import { NModal, NCard, NDataTable, NTag, NIcon, NEmpty, NSpin, NButton, NSpace } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
+;;;
 import {
   PersonOutline,
   DocumentTextOutline,

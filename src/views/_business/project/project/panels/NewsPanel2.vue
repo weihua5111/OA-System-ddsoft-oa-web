@@ -13,11 +13,8 @@
  * - 旧tr/src/views/project/ByTheNewsTwo.vue (排行列表+轮播图布局)
  */
 import { ref, onMounted, computed } from 'vue';
-import { 
-  NCard, NTag, NButton, NIcon, NEmpty, NSpin,
-  NCarousel, NAvatar 
-} from 'naive-ui';
-;
+import { NCard, NTag, NButton, NIcon, NEmpty, NSpin, NCarousel, NAvatar } from 'naive-ui';
+
 import PanelContainer from '../components/PanelContainer.vue';
 import { fetchNewsList, fetchNewsCategoryList } from '@/service/api/project';
 import type { NewsArticle, NewsCategory } from '@/types/api/project';

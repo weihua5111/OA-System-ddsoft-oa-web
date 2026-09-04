@@ -10,12 +10,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref, onMounted, watch } from 'vue';
-import {
-  NCard,
-  NScrollbar,
-  NTabs,
-  NTabPane
-} from 'naive-ui';
+import { NCard, NScrollbar, NTabs, NTabPane } from 'naive-ui';
+
 import { $t } from '@/locales';
 import DayRecord from './DayRecord.vue';
 import WeekRecord from './WeekRecord.vue';

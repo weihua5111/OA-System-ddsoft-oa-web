@@ -16,16 +16,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref, watch } from 'vue';
-import {
-  NForm,
-  NFormItem,
-  NCheckbox,
-  NCheckboxGroup,
-  NSelect,
-  NInput,
-  NIcon,
-  useMessage
-} from 'naive-ui';
+import { NForm, NFormItem, NCheckbox, NCheckboxGroup, NSelect, NInput, NIcon, useMessage } from 'naive-ui';
+
 import Icon from '@/components/common/Icon.vue';
 import { FileSelector } from '@/views/_business/file-library/file-library/selector';
 import type { FileItem } from '@/types/api/file';

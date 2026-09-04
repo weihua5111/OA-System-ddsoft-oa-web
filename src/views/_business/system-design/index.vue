@@ -4,29 +4,8 @@
  * 包含右键菜单功能配置、页面设计器、组件拖拽配置等功能
  */
 import { computed, ref, shallowRef } from 'vue';
-import {
-  NButton,
-  NCard,
-  NDataTable,
-  NDivider,
-  NDrawer,
-  NDrawerContent,
-  NForm,
-  NFormItem,
-  NGrid,
-  NGridItem,
-  NInput,
-  NInputNumber,
-  NPopconfirm,
-  NSpace,
-  NSpin,
-  NSwitch,
-  NTabPane,
-  NTabs,
-  NTag,
-  NTooltip,
-  useMessage
-} from 'naive-ui';
+import { NButton, NCard, NDataTable, NDivider, NDrawer, NDrawerContent, NForm, NFormItem, NGrid, NGridItem, NInput, NInputNumber, NPopconfirm, NSpace, NSpin, NSwitch, NTabPane, NTabs, NTag, NTooltip, useMessage } from 'naive-ui';
+
 import { useBoolean, useLoading } from '@sa/hooks';
 import {
   fetchBatchDeleteSystemDesign,

@@ -5,21 +5,10 @@
  */
 import { computed, ref, watch, h } from 'vue';
 import { useI18n } from 'vue-i18n';
-import {
-  NButton,
-  NCard,
-  NDataTable,
-  NEmpty,
-  NInput,
-  NModal,
-  NSpace,
-  NSpin,
-  NPopconfirm,
-  NTag,
-  useMessage,
-  NImage
-} from 'naive-ui';
+import { NButton, NCard, NDataTable, NEmpty, NInput, NModal, NSpace, NSpin, NPopconfirm, NTag, useMessage, NImage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 import { useLoading } from '@sa/hooks';
 import { useDebounceFn } from '@vueuse/core';
 import { useDict } from '@/hooks/business/dict';

@@ -6,21 +6,8 @@
  */
 import { ref, computed, onMounted, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NCard,
-  NButton,
-  NIcon,
-  NSpace,
-  NGrid,
-  NGi,
-  NTag,
-  NProgress,
-  NEmpty,
-  NSpin,
-  NDropdown,
-  useMessage,
-  NPopover
-} from 'naive-ui';
+import { NCard, NButton, NIcon, NSpace, NGrid, NGi, NTag, NProgress, NEmpty, NSpin, NDropdown, useMessage, NPopover } from 'naive-ui';
+
 import {
   ChevronForwardOutline,
   ChevronBackOutline,

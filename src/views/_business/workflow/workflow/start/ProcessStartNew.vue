@@ -12,20 +12,11 @@
 import { defineOptions } from 'vue';
 import { useRouter } from 'vue-router';
 import { reactive, ref, onMounted, h, computed } from 'vue';
-import {
-  NCard,
-  NButton,
-  NInput,
-  NSpace,
-  NSpin,
-  NTree,
-  NEmpty,
-  NPopconfirm,
-  NPopover,
-  useMessage,
-  NCardMeta,
-  type TreeOption
-} from 'naive-ui';
+import { NCard, NButton, NInput, NSpace, NSpin, NTree, NEmpty, NPopconfirm, NPopover, useMessage } from 'naive-ui';
+import type { TreeOption } from 'naive-ui';
+
+
+;;;
 import { $t } from '@/locales';
 import {
   fetchCategoryDeployTree,

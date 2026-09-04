@@ -360,24 +360,11 @@
 
 <script setup lang="ts">
 import { computed, h, nextTick, reactive, ref, watch } from 'vue';
-import {
-  NAlert,
-  NButton,
-  NCheckbox,
-  NDataTable,
-  NEmpty,
-  NForm,
-  NFormItem,
-  NIcon,
-  NInput,
-  NInputNumber,
-  NModal,
-  NPagination,
-  NTabPane,
-  NTabs,
-  NTree,
-  type DataTableColumns
-} from 'naive-ui';
+import { NAlert, NButton, NCheckbox, NDataTable, NEmpty, NForm, NFormItem, NIcon, NInput, NInputNumber, NModal, NPagination, NTabPane, NTabs, NTree, useMessage, useDialog } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
+;;;
 import { CloseCircle, Star, StarOutline } from '@vicons/ionicons5';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import {
@@ -393,7 +380,6 @@ import {
 import { getDefaultAvatarBySex } from '@/utils/avatar';
 import { extractList, extractTotal, isOk } from '@/utils/response';
 import { $t } from '@/locales';
-import { useMessage, useDialog } from 'naive-ui';
 
 defineOptions({ inheritAttrs: false });
 

@@ -19,14 +19,11 @@ function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
   return value.toLocaleString(getLocale());
 }
-import {
-  NCard, NGrid, NGi, NButton, NDataTable, NTabs, NTabPane,
-  NProgress, NTag, NIcon, NSpace, NInput, NSelect, NDatePicker,
-  NForm, NFormItem, NPopconfirm, NEmpty, useMessage, useDialog, useLoadingBar,
-  NAvatar, NPopover, NDropdown, NDropdownItem, NButtonGroup, NModal
-} from 'naive-ui';
+// NDropdownItem 在 naive-ui 2.45 不存在，本文件模板也未使用下拉项子组件，故删除该无效导入
+import { NCard, NGrid, NGi, NButton, NDataTable, NTabs, NTabPane, NProgress, NTag, NIcon, NSpace, NInput, NSelect, NDatePicker, NForm, NFormItem, NPopconfirm, NEmpty, useMessage, useDialog, useLoadingBar, NAvatar, NPopover, NDropdown, NButtonGroup, NModal } from 'naive-ui';
 import type { DataTableColumns, SelectOption, FormRules } from 'naive-ui';
-;
+
+
 import dayjs from 'dayjs';
 
 // 引入API和类型

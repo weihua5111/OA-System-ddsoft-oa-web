@@ -14,12 +14,10 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted, h, watch } from 'vue';
-import {
-  NDataTable, NButton, NTag, NSpace, NIcon, NPopconfirm,
-  NBadge, NAvatar, DataTableColumns
-} from 'naive-ui';
-;
-import { useMessage } from 'naive-ui';
+import { NDataTable, NButton, NTag, NSpace, NIcon, NPopconfirm, NBadge, NAvatar, useMessage } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
 import { getLocale } from '@/utils/format';
 
 interface VersionItem {

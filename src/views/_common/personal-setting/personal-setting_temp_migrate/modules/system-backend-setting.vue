@@ -13,32 +13,10 @@
  * 9. 每个模块独立保存
  */
 import { shallowRef, shallowReactive, ref, onMounted } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NForm,
-  NFormItem,
-  NInput,
-  NInputNumber,
-  NSwitch,
-  NButton,
-  NSpin,
-  NSelect,
-  NSpace,
-  NColorPicker,
-  NImage,
-  NImageGroup,
-  NUpload,
-  NEmpty,
-  NDivider,
-  NTabs,
-  NTabPane,
-  useMessage,
-  NScrollbar,
-  NAlert
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NInputNumber, NSwitch, NButton, NSpin, NSelect, NSpace, NColorPicker, NImage, NImageGroup, NUpload, NEmpty, NDivider, NTabs, NTabPane, useMessage, NScrollbar, NAlert } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
+
+
 import { $t } from '@/locales';
 
 // 定义接口

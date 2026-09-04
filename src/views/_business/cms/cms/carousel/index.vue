@@ -1,29 +1,9 @@
 <script setup lang="ts">
 import { reactive, ref, h } from 'vue';
+import { NButton, NCard, NDataTable, NForm, NFormItem, NGrid, NImage, NInput, NModal, NPagination, NPopconfirm, NSelect, NSpace, NSwitch, NTag, NText, NTooltip, NDatePicker, NInputNumber, NPopover, NIcon } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-import {
-  NButton,
-  NCard,
-  NDataTable,
-  NForm,
-  NFormItem,
-  NGrid,
-  NImage,
-  NInput,
-  NModal,
-  NPagination,
-  NPopconfirm,
-  NSelect,
-  NSpace,
-  NSwitch,
-  NTag,
-  NText,
-  NTooltip,
-  NDatePicker,
-  NInputNumber,
-  NPopover,
-  NIcon
-} from 'naive-ui';
+
+
 import { useBoolean, useLoading } from '@sa/hooks';
 import {
   fetchCreateCarousel,

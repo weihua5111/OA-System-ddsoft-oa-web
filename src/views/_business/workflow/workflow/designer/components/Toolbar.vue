@@ -44,23 +44,8 @@
  */
 import { defineOptions } from 'vue';
 import { computed, ref } from 'vue';
-import {
-  NButton,
-  NUpload,
-  NTooltip,
-  NButtonGroup,
-  NInput,
-  NIcon,
-  NDivider,
-  NSpace,
-  NTag,
-  NModal,
-  NCard,
-  NAlert,
-  NDataTable,
-  NInputGroup,
-  useMessage
-} from 'naive-ui';
+import { NButton, NUpload, NTooltip, NButtonGroup, NInput, NIcon, NDivider, NSpace, NTag, NModal, NCard, NAlert, NDataTable, NInputGroup, useMessage } from 'naive-ui';
+
 import Icon from '@/components/common/Icon.vue';
 
 defineOptions({ name: 'Toolbar' });

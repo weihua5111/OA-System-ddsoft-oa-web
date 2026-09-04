@@ -4,20 +4,8 @@
  * 功能：项目结算管理页面，包含统计卡片、结算汇总、结算列表
  */
 import { ref, computed, h } from 'vue';
-import {
-  NCard,
-  NButton,
-  NIcon,
-  NTag,
-  NDataTable,
-  NSpace,
-  NTabs,
-  NTabPane,
-  NDescriptions,
-  NDescriptionsItem,
-  NProgress,
-  useMessage
-} from 'naive-ui';
+import { NCard, NButton, NIcon, NTag, NDataTable, NSpace, NTabs, NTabPane, NDescriptions, NDescriptionsItem, NProgress, useMessage } from 'naive-ui';
+
 import {
   CalculatorOutline,
   CardOutline,

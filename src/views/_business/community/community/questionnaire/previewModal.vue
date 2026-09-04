@@ -11,6 +11,7 @@
  */
 import { ref, reactive, computed, watch } from 'vue';
 import { NModal, NCard, NButton, NRadioGroup, NRadio, NCheckboxGroup, NCheckbox, NProgress, NSpace, NAvatar, NSpin, NResult } from 'naive-ui';
+
 import { fetchQuestionnaireDetail, fetchQuestionnaireSubmit, fetchQuestionnaireStatistics } from '@/service/api/community';
 import type { CommunityQuestionnaire, CommunityQuestionnaireSubmitDTO, CommunityQuestionnaireAnswerDTO } from '@/service/api/community/types';
 import { getLocale } from '@/utils/format';

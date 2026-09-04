@@ -17,21 +17,11 @@
 import { defineOptions } from 'vue';
 import { useRouter } from 'vue-router';
 import { reactive, ref, computed, onMounted, h } from 'vue';
-import {
-  NCard,
-  NDataTable,
-  NButton,
-  NInput,
-  NSpace,
-  NTag,
-  NPopconfirm,
-  NSpin,
-  NTree,
-  NDatePicker,
-  useMessage,
-  type DataTableColumns,
-  type TreeOption
-} from 'naive-ui';
+import { NCard, NDataTable, NButton, NInput, NSpace, NTag, NPopconfirm, NSpin, NTree, NDatePicker, useMessage } from 'naive-ui';
+import type { DataTableColumns, TreeOption } from 'naive-ui';
+
+
+;;;
 import { $t } from '@/locales';
 import {
   fetchCategoryApplyTree,

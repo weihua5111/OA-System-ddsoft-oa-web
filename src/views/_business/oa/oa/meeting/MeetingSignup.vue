@@ -11,11 +11,8 @@
  * @author chenweihua (对齐j前端 meetingSignup.vue)
  */
 import { ref, reactive, watch, computed } from 'vue';
-import {
-  NModal, NCard, NForm, NFormItem, NInput, NRadioGroup, NRadio,
-  NButton, NSpace, NIcon, NAvatar, useMessage
-} from 'naive-ui';
-;
+import { NModal, NCard, NForm, NFormItem, NInput, NRadioGroup, NRadio, NButton, NSpace, NIcon, NAvatar, useMessage } from 'naive-ui';
+
 import type { TaskMember } from '@/service/api/oa';
 import { fetchMeetingSingleSignup, fetchMeetingDeptSignup, fetchMeetingDeptPersonList } from '@/service/api/oa';
 // 引入选择器组件

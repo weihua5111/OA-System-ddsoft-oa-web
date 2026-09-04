@@ -4,14 +4,8 @@
  *
  * 提供合同的批量操作功能
  */
-import {
-  NButton,
-  NSpace,
-  NIcon,
-  NPopconfirm,
-  useMessage
-} from 'naive-ui';
-;
+import { NButton, NSpace, NIcon, NPopconfirm, useMessage } from 'naive-ui';
+
 import type { ContractDetail } from '../../types';
 
 interface Props {

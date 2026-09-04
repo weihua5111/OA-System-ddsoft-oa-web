@@ -15,24 +15,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref, computed, watch } from 'vue';
-import {
-  NCard,
-  NInput,
-  NButton,
-  NSpace,
-  NCheckbox,
-  NCheckboxGroup,
-  NRadio,
-  NRadioGroup,
-  NEmpty,
-  NSpin,
-  NScrollbar,
-  NTag,
-  NModal,
-  NGrid,
-  NGi,
-  useMessage
-} from 'naive-ui';
+import { NCard, NInput, NButton, NSpace, NCheckbox, NCheckboxGroup, NRadio, NRadioGroup, NEmpty, NSpin, NScrollbar, NTag, NModal, NGrid, NGi, useMessage } from 'naive-ui';
+
 import { $t } from '@/locales';
 import type { FlowRelatedData, FlowRelatedDataType } from '@/service/api/workflow/types';
 

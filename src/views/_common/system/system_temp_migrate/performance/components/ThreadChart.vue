@@ -9,6 +9,7 @@
  */
 import { defineOptions, ref, watch, onMounted, onUnmounted } from 'vue';
 import { NSpin, NGrid, NGi } from 'naive-ui';
+
 import * as echarts from 'echarts';
 
 defineOptions({ name: 'ThreadChart' });

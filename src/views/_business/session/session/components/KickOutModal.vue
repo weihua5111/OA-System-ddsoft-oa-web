@@ -3,14 +3,8 @@
  * 强制下线确认弹窗
  */
 import { computed } from 'vue';
-import {
-  NModal,
-  NCard,
-  NButton,
-  NSpace,
-  NResult,
-  NAlert
-} from 'naive-ui';
+import { NModal, NCard, NButton, NSpace, NResult, NAlert } from 'naive-ui';
+
 import type { Session } from '@/service/api/session';
 
 interface Props {

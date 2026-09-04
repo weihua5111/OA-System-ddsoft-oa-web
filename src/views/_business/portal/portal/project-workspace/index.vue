@@ -5,7 +5,7 @@
  */
 import { ref, onMounted, onUnmounted } from 'vue';
 import { NCard, NGrid, NGi, NStatistic, NProgress, NButton, NTag, NDataTable, NIcon, useMessage } from 'naive-ui';
-;
+
 import PanelContainer from '../components/PanelContainer.vue';
 
 // 工作台统计数据卡片

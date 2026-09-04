@@ -5,21 +5,8 @@
  * @description 任务基本信息编辑表单
  */
 import { ref, reactive, watch, computed } from 'vue';
-import {
-  NForm,
-  NFormItem,
-  NInput,
-  NInputNumber,
-  NSelect,
-  NDatePicker,
-  NSwitch,
-  NColorPicker,
-  NButton,
-  NSpace,
-  NGrid,
-  NGridItem,
-  useMessage
-} from 'naive-ui';
+import { NForm, NFormItem, NInput, NInputNumber, NSelect, NDatePicker, NSwitch, NColorPicker, NButton, NSpace, NGrid, NGridItem, useMessage } from 'naive-ui';
+
 import {
   fetchTaskDetail,
   fetchTaskCreate,

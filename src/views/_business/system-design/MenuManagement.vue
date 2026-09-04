@@ -5,22 +5,10 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NButton,
-  NCard,
-  NDataTable,
-  NIcon,
-  NInput,
-  NModal,
-  NPopconfirm,
-  NSpace,
-  NSpin,
-  NTag,
-  NTree,
-  NTreeSelect,
-  useMessage
-} from 'naive-ui';
+import { NButton, NCard, NDataTable, NIcon, NInput, NModal, NPopconfirm, NSpace, NSpin, NTag, NTree, NTreeSelect, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 import { fetchGetDesignModuleDataList, fetchSaveDesignModuleData, fetchDeleteDesignModuleData } from '@/service/api/menuManagement';
 
 defineOptions({ name: 'MenuManagement' });

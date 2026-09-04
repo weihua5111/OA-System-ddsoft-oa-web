@@ -139,7 +139,6 @@
 
 <script setup lang="ts">
 import { ref, reactive, nextTick } from 'vue';
-;
 import type { LibraryColumn, LibraryClassItem } from '@/service/api/market';
 import { fetchLibraryColumns, fetchLibraryClasses } from '@/service/api/market';
 

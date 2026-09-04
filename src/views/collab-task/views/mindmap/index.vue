@@ -4,6 +4,7 @@
  * 本页 = 思维导图视图；结构图见 /collab-task/views/chart
  */
 import { NCard, NSpace, NButton, NTag, useMessage } from 'naive-ui';
+
 import { onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { fetchViewTree } from '@/service/api/collab-task';

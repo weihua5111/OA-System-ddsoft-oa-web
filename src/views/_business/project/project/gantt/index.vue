@@ -11,7 +11,7 @@
  */
 import { ref, computed, onMounted, shallowRef } from 'vue';
 import { NCard, NButton, NIcon, NTag, NProgress, NSpin, NEmpty, useMessage } from 'naive-ui';
-;
+
 import PanelContainer from '../components/PanelContainer.vue';
 import { fetchGanttData } from '@/service/api/project';
 import type { GanttTask, GanttConfig } from '@/types/api/project';

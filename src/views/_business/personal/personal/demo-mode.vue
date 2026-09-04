@@ -1,32 +1,9 @@
 <script setup lang="ts">
 import { ref, onMounted, computed, reactive, h } from 'vue';
-import {
-  NCard,
-  NForm,
-  NFormItem,
-  NButton,
-  NSpace,
-  NGrid,
-  NGi,
-  NInput,
-  NInputNumber,
-  NSelect,
-  NSwitch,
-  NTag,
-  NCollapse,
-  NCollapseItem,
-  NAlert,
-  NText,
-  NDivider,
-  NTabs,
-  NTabPane,
-  NBadge,
-  NDataTable,
-  NModal,
-  NPagination,
-  NSpin
-} from 'naive-ui';
+import { NCard, NForm, NFormItem, NButton, NSpace, NGrid, NGi, NInput, NInputNumber, NSelect, NSwitch, NTag, NCollapse, NCollapseItem, NAlert, NText, NDivider, NTabs, NTabPane, NBadge, NDataTable, NModal, NPagination, NSpin } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 import {
   fetchGetDemoModeConfig,
   fetchIsDemoModeEnabled,

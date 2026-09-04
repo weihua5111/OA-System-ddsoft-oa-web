@@ -3,6 +3,8 @@ import { nextTick, ref } from 'vue';
 import { NAlert, NButton, NCard, NDivider, NIcon, NRadio, NRadioGroup, NSpace, NSpin, NUpload, NImage } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
 
+
+
 defineOptions({
   name: 'WatermarkExtractor'
 });

@@ -11,11 +11,8 @@
  * 5. 打卡详情展示（时间、地址、IP、类型）
  */
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
-import { 
-  NCard, NButton, NSelect, NDatePicker, NIcon, NTag,
-  useMessage, NEmpty, NSpin 
-} from 'naive-ui';
-;
+import { NCard, NButton, NSelect, NDatePicker, NIcon, NTag, useMessage, NEmpty, NSpin } from 'naive-ui';
+
 import moment from 'dayjs';
 import { fetchClockIn, clockIn, clockOut, fetchAddress, fetchCheckinType } from '@/service/api/checkin';
 

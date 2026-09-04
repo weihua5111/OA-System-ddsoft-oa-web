@@ -5,10 +5,8 @@
  * 功能：展示单个员工工资项详情，支持内联编辑
  */
 import { computed, ref, watch } from 'vue';
-import {
-  NCard, NGrid, NGi, NForm, NFormItem, NInputNumber, NInput,
-  NButton, NSpace, NDivider, useMessage, NStatistic
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NForm, NFormItem, NInputNumber, NInput, NButton, NSpace, NDivider, useMessage, NStatistic } from 'naive-ui';
+
 import type { WageItemPO } from '@/types/api/personnel';
 
 defineOptions({ name: 'WageItem' });

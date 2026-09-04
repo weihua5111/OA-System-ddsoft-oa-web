@@ -142,7 +142,9 @@
 
 <script setup>
 import { computed } from 'vue'
-import { NTabs, NTabPane, NTag, NButton, NSpace, NStatistic, NEmpty, NIcon } from 'naive-ui'
+import { NTabs, NTabPane, NTag, NButton, NSpace, NStatistic, NEmpty, NIcon } from 'naive-ui';
+
+
 const props = defineProps({
   version1: Object,
   version2: Object,

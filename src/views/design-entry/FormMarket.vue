@@ -5,22 +5,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import {
-  NAvatar,
-  NButton,
-  NCard,
-  NEmpty,
-  NGrid,
-  NGridItem,
-  NImage,
-  NInput,
-  NPagination,
-  NSpace,
-  NSpin,
-  NTag,
-  NCarousel,
-  useMessage
-} from 'naive-ui';
+import { NAvatar, NButton, NCard, NEmpty, NGrid, NGridItem, NImage, NInput, NPagination, NSpace, NSpin, NTag, NCarousel, useMessage } from 'naive-ui';
+
 import { fetchGetFormDesignPage, fetchGetSubclassListValue } from '@/service/api/formDesign';
 
 defineOptions({ name: 'FormMarket' });

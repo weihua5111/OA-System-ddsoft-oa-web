@@ -229,13 +229,8 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { useMessage } from 'naive-ui';
-import Vue from 'vue';
-import {
-  NButton, NIcon, NCard, NForm, NFormItem, NInput, NSelect,
-  NSpace, NTag, NUpload, NText, NDivider, NFormItemGi,
-  NRadio, NRadioGroup, NSwitch, NGrid, NGi, NModal, NCode
-} from 'naive-ui';
+import { useMessage, NButton, NIcon, NCard, NForm, NFormItem, NInput, NSelect, NSpace, NTag, NUpload, NText, NDivider, NFormItemGi, NRadio, NRadioGroup, NSwitch, NGrid, NGi, NModal, NCode } from 'naive-ui';
+
 import {
   CreateOutline,
   PeopleOutline,
@@ -285,7 +280,7 @@ const categoryOptions = [
 const popularTags = ['Vue', 'React', 'TypeScript', 'JavaScript', 'Node.js', 'Python', 'Docker', '微服务', '数据库', '前端工程化'];
 
 const headers = {
-  userAccessToken: Vue.ls.get(ACCESS_TOKEN) as string
+  userAccessToken: localStorage.getItem(ACCESS_TOKEN) as string
 };
 
 const previewContent = computed(() => {

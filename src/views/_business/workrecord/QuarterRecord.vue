@@ -10,23 +10,11 @@
  */
 import { defineOptions } from 'vue';
 import { ref, reactive, onMounted, h } from 'vue';
-import {
-  NCard,
-  NForm,
-  NFormItem,
-  NInput,
-  NButton,
-  NSelect,
-  NSpace,
-  NDatePicker,
-  NDataTable,
-  NIcon,
-  NPagination,
-  useMessage,
-  type DataTableColumns,
-  type SelectOption
-} from 'naive-ui';
-;
+import { NCard, NForm, NFormItem, NInput, NButton, NSelect, NSpace, NDatePicker, NDataTable, NIcon, NPagination, useMessage } from 'naive-ui';
+import type { DataTableColumns, SelectOption } from 'naive-ui';
+
+
+;;;
 import {
   fetchQuarterWorkRecordList
 } from '@/service/api/workRecord';

@@ -84,7 +84,7 @@ describe('MeetingMinutesDetails - 会议纪要详情测试', () => {
   });
 });
 
-describe('MeetingShare - 会议分享测试', () | {}) {
+describe('MeetingShare - 会议分享测试', () => {
   it('应正确生成分享链接', () => {
     const meetingId = 'meeting123';
     const shareUrl = `/meeting/share/${meetingId}`;

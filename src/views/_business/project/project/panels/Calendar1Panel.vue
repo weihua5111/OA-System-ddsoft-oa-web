@@ -9,11 +9,8 @@
  * 4. 日程类型颜色区分
  */
 import { ref, computed, onMounted, watch } from 'vue';
-import { 
-  NCard, NButton, NIcon, NTag, NEmpty, 
-  NSpin, NScrollbar, useMessage, NBadge
-} from 'naive-ui';
-;
+import { NCard, NButton, NIcon, NTag, NEmpty, NSpin, NScrollbar, useMessage, NBadge } from 'naive-ui';
+
 import PanelContainer from '../components/PanelContainer.vue';
 import { 
   fetchScheduleList, 

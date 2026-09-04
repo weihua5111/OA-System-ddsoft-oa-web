@@ -18,7 +18,9 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
-import { NModal, NDataTable } from 'naive-ui'
+import { NModal, NDataTable } from 'naive-ui';
+
+
 
 interface FlowItem {
   id: string

@@ -6,14 +6,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref, computed, onMounted } from 'vue';
-import {
-  NCarousel,
-  NCarouselItem,
-  NImage,
-  NCard,
-  NButton,
-  NIcon
-} from 'naive-ui';
+import { NCarousel, NCarouselItem, NImage, NCard, NButton, NIcon } from 'naive-ui';
+
 
 defineOptions({ name: 'CarouselViewer' });
 

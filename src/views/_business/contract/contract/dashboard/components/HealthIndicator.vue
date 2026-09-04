@@ -6,6 +6,7 @@
  */
 import { computed } from 'vue';
 import { NGrid, NGi, NProgress } from 'naive-ui';
+
 import type { HealthIndicator } from '../../types';
 
 interface Props {

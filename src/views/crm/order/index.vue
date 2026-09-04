@@ -10,26 +10,10 @@ function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
   return value.toLocaleString(getLocale());
 }
-import {
-  NDataTable,
-  NButton,
-  NInput,
-  NSelect,
-  NDrawer,
-  NDrawerContent,
-  NCard,
-  NTag,
-  NSpace,
-  NEmpty,
-  NGrid,
-  NGridItem,
-  NSteps,
-  NStep,
-  NScrollbar,
-  useMessage,
-  useDialog
-} from 'naive-ui';
+import { NDataTable, NButton, NInput, NSelect, NDrawer, NDrawerContent, NCard, NTag, NSpace, NEmpty, NGrid, NGridItem, NSteps, NStep, NScrollbar, useMessage, useDialog } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 import { getLocale } from '@/utils/format';
 import OrderForm from '../components/OrderForm.vue';
 

@@ -13,12 +13,8 @@
  */
 import { ref, onMounted, h, computed } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NCard, NButton, NIcon, NTag, NProgress, NAvatar,
-  NEmpty, NSpin, NGrid, NGi, useMessage, NTooltip,
-  NDataTable, NPopover, NSelect, NInput, NSpace, NAlert
-} from 'naive-ui';
-;
+import { NCard, NButton, NIcon, NTag, NProgress, NAvatar, NEmpty, NSpin, NGrid, NGi, useMessage, NTooltip, NDataTable, NPopover, NSelect, NInput, NSpace, NAlert } from 'naive-ui';
+
 import PanelContainer from '../components/PanelContainer.vue';
 import type { Project, ProjectMember } from './mock-data';
 import { mockProjectList, mockProjectCount } from './mock-data';

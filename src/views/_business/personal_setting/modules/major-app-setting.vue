@@ -5,37 +5,11 @@
  * 1. 专业应用列表管理
  * 2. 专业应用编辑（标题、颜色、字重、简介、应用分类、选择应用、样式、图片等）
  */
-import { shallowRef, shallowReactive, ref, computed, onMounted } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NForm,
-  NFormItem,
-  NInput,
-  NInputNumber,
-  NSwitch,
-  NButton,
-  NSpin,
-  NSelect,
-  NSpace,
-  NColorPicker,
-  NModal,
-  NDataTable,
-  NImage,
-  NImageGroup,
-  NUpload,
-  NPopconfirm,
-  NEmpty,
-  NDivider,
-  NTabs,
-  NTabPane,
-  useMessage,
-  NScrollbar,
-  NTreeSelect,
-  NTreeselect
-} from 'naive-ui';
+import { shallowRef, shallowReactive, ref, reactive, computed, onMounted } from 'vue';
+import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NInputNumber, NSwitch, NButton, NSpin, NSelect, NSpace, NColorPicker, NModal, NDataTable, NImage, NImageGroup, NUpload, NPopconfirm, NEmpty, NDivider, NTabs, NTabPane, useMessage, NScrollbar, NTreeSelect } from 'naive-ui';
 import type { DataTableColumns, UploadFileInfo, TreeSelectOption } from 'naive-ui';
+
+
 import { h } from 'vue';
 import { $t } from '@/locales';
 
@@ -408,7 +382,7 @@ onMounted(() => {
             </NGi>
             <NGi :span="2">
               <NFormItem :label="$t('page.personalSetting.majorApp.category')">
-                <NTreeselect
+                <NTreeSelect
                   v-model:value="editingItem.categoryId"
                   :options="appClassifyTree"
                   :default-expand-all="true"

@@ -5,7 +5,7 @@
  */
 import { ref, onMounted } from 'vue';
 import { NIcon, NGrid, NGi, NButton, NEmpty } from 'naive-ui';
-;
+
 import PanelContainer from '../../components/PanelContainer.vue';
 
 interface GridItem {

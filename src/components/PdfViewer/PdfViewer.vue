@@ -26,23 +26,11 @@
  * ```
  */
 import { defineComponent, ref, computed, watch, onMounted, onBeforeUnmount, nextTick, shallowRef } from 'vue';
-import {
-  NButton,
-  NButtonGroup,
-  NInput,
-  NInputNumber,
-  NSelect,
-  NSlider,
-  NSpace,
-  NTooltip,
-  NSpin,
-  NEmpty,
-  NProgress,
-  NModal,
-  NScrollbar,
-  useMessage,
-  type SelectOption
-} from 'naive-ui';
+import { NButton, NButtonGroup, NInput, NInputNumber, NSelect, NSlider, NSpace, NTooltip, NSpin, NEmpty, NProgress, NModal, NScrollbar, useMessage } from 'naive-ui';
+import type { SelectOption } from 'naive-ui';
+
+
+;;;
 import * as pdfjsLib from 'pdfjs-dist';
 import { downloadByUrl } from '@sa/utils';
 

@@ -4,19 +4,8 @@
  * 从 旧tr gantt.vue 迁移，兼容 Vue 3 + Naive UI + TypeScript
  */
 import { ref, onMounted, watch, computed, nextTick } from 'vue';
-import {
-  NCard,
-  NButton,
-  NIcon,
-  NSelect,
-  NTag,
-  NSpin,
-  useMessage,
-  NEmpty,
-  NProgress,
-  NPopconfirm
-} from 'naive-ui';
-;
+import { NCard, NButton, NIcon, NSelect, NTag, NSpin, useMessage, NEmpty, NProgress, NPopconfirm } from 'naive-ui';
+
 import { fetchGanttTaskTree } from './api';
 import type { GanttTaskNode } from './types';
 import moment from 'dayjs';

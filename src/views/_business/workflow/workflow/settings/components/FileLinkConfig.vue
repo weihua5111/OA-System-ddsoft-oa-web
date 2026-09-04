@@ -153,20 +153,9 @@
 
 <script setup lang="ts">
 import { ref, watch, reactive } from 'vue'
-import {
-  NForm,
-  NFormItem,
-  NInput,
-  NButton,
-  NSpace,
-  NSelect,
-  NText,
-  NIcon,
-  NDivider,
-  NPopover,
-  NRadioGroup,
-  NRadio
-} from 'naive-ui'
+import { NForm, NFormItem, NInput, NButton, NSpace, NSelect, NText, NIcon, NDivider, NPopover, NRadioGroup, NRadio } from 'naive-ui';
+
+
 import { Icon } from '@iconify/vue';
 
 interface FileConfig {

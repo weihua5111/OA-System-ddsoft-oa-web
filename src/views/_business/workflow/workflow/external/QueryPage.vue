@@ -7,30 +7,8 @@
 import { defineOptions } from 'vue';
 import { useRoute } from 'vue-router';
 import { reactive, ref, computed, onMounted, h } from 'vue';
-import {
-  NCard,
-  NButton,
-  NInput,
-  NSpace,
-  NSpin,
-  NEmpty,
-  NAlert,
-  NResult,
-  NDescriptions,
-  NDescriptionsItem,
-  NTimeline,
-  NTimelineItem,
-  NTag,
-  NIcon,
-  NDivider,
-  NGrid,
-  NGi,
-  NImage,
-  NImageGroup,
-  useMessage,
-  NText,
-  NModal
-} from 'naive-ui';
+import { NCard, NButton, NInput, NSpace, NSpin, NEmpty, NAlert, NResult, NDescriptions, NDescriptionsItem, NTimeline, NTimelineItem, NTag, NIcon, NDivider, NGrid, NGi, NImage, NImageGroup, useMessage, NText, NModal } from 'naive-ui';
+
 import {
   RefreshOutline,
   SearchOutline

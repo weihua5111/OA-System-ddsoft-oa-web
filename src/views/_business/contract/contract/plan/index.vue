@@ -11,21 +11,10 @@ function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
   return value.toLocaleString(getLocale());
 }
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NTabs,
-  NTabPane,
-  NButton,
-  NIcon,
-  NSpin,
-  NEmpty,
-  useMessage,
-  NTabsPaneBar
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NTabs, NTabPane, NButton, NIcon, NSpin, NEmpty, useMessage } from 'naive-ui';
+
+
 import { getLocale } from '@/utils/format';
-;
 import { PlanList, ReminderSettings, FollowupRecord } from './components';
 import type { ContractDetail, PaymentPlanItem, PaymentRecord } from '../types';
 import {

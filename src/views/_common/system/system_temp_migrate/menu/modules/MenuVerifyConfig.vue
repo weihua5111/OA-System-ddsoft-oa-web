@@ -4,8 +4,10 @@
  * 支持多种验证类型：无验证/密码验证/用户验证/部门验证/角色验证
  */
 import { computed, ref, shallowRef, watch } from 'vue';
+import { NButton, NCard, NDivider, NFormItem, NGrid, NGi, NInput, NSelect, NSpace, NSpin, NTag } from 'naive-ui';
 import type { SelectOption } from 'naive-ui';
-import { NButton, NCard, NDivider, NFormItem, NGrid, NGi, NInput, NInputPassword, NSelect, NSpace, NSpin, NTag } from 'naive-ui';
+
+
 import { useBoolean, useLoading } from '@sa/hooks';
 import { VerifyType } from '@/service/api/system/menu-verify';
 import {
@@ -327,7 +329,7 @@ watch(
           <!-- 密码验证 -->
           <NGi v-if="showPasswordInput">
             <NFormItem :label="$t('page.system.menu.verify.password')" path="verifyPassword">
-              <NInputPassword
+              <NInput
                 v-model:value="config.verifyPassword"
                 :placeholder="$t('page.system.menu.verify.passwordPlaceholder')"
                 show-count

@@ -70,7 +70,9 @@
 
 <script setup lang="ts">
 import { ref, reactive, h } from 'vue'
-import { useMessage } from 'naive-ui'
+import { useMessage } from 'naive-ui';
+
+
 import { saveLoginData } from '@/utils/sso'
 import { ssoLogin as apiSSOLogin } from '@/utils/ssoApi'
 

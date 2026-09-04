@@ -17,29 +17,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref, reactive, computed, watch, h, nextTick } from 'vue';
-import {
-  NForm,
-  NFormItem,
-  NGrid,
-  NGi,
-  NInput,
-  NSelect,
-  NTreeSelect,
-  NRadio,
-  NRadioGroup,
-  NCheckbox,
-  NCheckboxGroup,
-  NDataTable,
-  NColorPicker,
-  NButton,
-  NPopover,
-  NPopconfirm,
-  NIcon,
-  NCard,
-  NEmpty,
-  NScrollbar
-} from 'naive-ui';
-;
+import { NForm, NFormItem, NGrid, NGi, NInput, NSelect, NTreeSelect, NRadio, NRadioGroup, NCheckbox, NCheckboxGroup, NDataTable, NColorPicker, NButton, NPopover, NPopconfirm, NIcon, NCard, NEmpty, NScrollbar } from 'naive-ui';
+
 
 import FormFieldAttriLink from './FormFieldAttriLink.vue';
 import SpliceStepForm from './SpliceStepForm.vue';

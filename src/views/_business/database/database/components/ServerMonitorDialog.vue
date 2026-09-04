@@ -7,12 +7,10 @@
  * - 数据库管理
  */
 import { ref, reactive, watch, computed, h } from 'vue';
-import {
-  NModal, NSpace, NButton, NInput, NDataTable, NPopconfirm, NTabs, NTabPane,
-  useMessage, NTag, NEmpty, NSpin, NCard, NStatistic, NGrid, NGi, NProgress,
-  NSelect, NInputNumber
-} from 'naive-ui';
+import { NModal, NSpace, NButton, NInput, NDataTable, NPopconfirm, NTabs, NTabPane, useMessage, NTag, NEmpty, NSpin, NCard, NStatistic, NGrid, NGi, NProgress, NSelect, NInputNumber } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 import {
   fetchServerStatus, fetchServerVariables, fetchServerProcesses, fetchKillProcess,
   fetchDatabaseList, fetchCreateDatabase, fetchDropDatabase

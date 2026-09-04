@@ -257,12 +257,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import {
-  NCard, NButton, NIcon, NInput, NTag, NAvatar, NProgress,
-  NCollapse, NCollapseItem, NBreadcrumb, NBreadcrumbItem,
-  NButtonGroup, NDropdown, NEmpty, useMessage, useDialog
-} from 'naive-ui';
-;
+import { NCard, NButton, NIcon, NInput, NTag, NAvatar, NProgress, NCollapse, NCollapseItem, NBreadcrumb, NBreadcrumbItem, NButtonGroup, NDropdown, NEmpty, useMessage, useDialog } from 'naive-ui';
+
 import {
   fetchCollegeCourseDetail,
   fetchCollegeChapterList,

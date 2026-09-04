@@ -6,16 +6,8 @@
  */
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NIcon,
-  NTag,
-  NButton,
-  NResult
-} from 'naive-ui';
-;
+import { NCard, NGrid, NGi, NIcon, NTag, NButton, NResult } from 'naive-ui';
+
 
 const route = useRoute();
 const router = useRouter();

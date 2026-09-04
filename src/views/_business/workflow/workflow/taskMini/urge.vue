@@ -5,18 +5,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref } from 'vue';
-import {
-  NModal,
-  NForm,
-  NFormItem,
-  NInput,
-  NButton,
-  NSpace,
-  NAvatar,
-  NIcon,
-  NCheckbox,
-  useMessage
-} from 'naive-ui';
+import { NModal, NForm, NFormItem, NInput, NButton, NSpace, NAvatar, NIcon, NCheckbox, useMessage } from 'naive-ui';
+
 import { fetchTaskMiniUrge } from '@/service/api/oa';
 
 defineOptions({ name: 'TaskMiniUrge' });

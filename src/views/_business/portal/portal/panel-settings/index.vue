@@ -4,7 +4,7 @@
  */
 import { ref, onMounted } from 'vue';
 import { NCard, NButton, NSpace, NIcon, NDataTable, useMessage } from 'naive-ui';
-;
+
 import SettingList from './components/SettingList.vue';
 import AppPanelConfig from './components/AppPanelConfig.vue';
 import AddSettingModal from './components/AddSettingModal.vue';

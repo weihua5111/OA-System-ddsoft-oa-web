@@ -5,17 +5,8 @@
  * @description 任务操作日志和完成历史记录
  */
 import { ref, computed } from 'vue';
-import {
-  NCard,
-  NTimeline,
-  NTimelineItem,
-  NTag,
-  NAvatar,
-  NEmpty,
-  NSpin,
-  NIcon
-} from 'naive-ui';
-;
+import { NCard, NTimeline, NTimelineItem, NTag, NAvatar, NEmpty, NSpin, NIcon } from 'naive-ui';
+
 import type { TaskLog, TaskFinishRecord } from '../api';
 
 interface LogItem extends TaskLog {

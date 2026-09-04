@@ -8,11 +8,10 @@
  * - 字段上移/下移
  */
 import { ref, reactive, computed, watch, h } from 'vue';
-import {
-  NModal, NCard, NSpace, NButton, NInput, NSelect, NInputNumber, NSwitch,
-  NDataTable, NPopconfirm, NTabs, NTabPane, NDivider, NTag, useMessage, NTooltip
-} from 'naive-ui';
+import { NModal, NCard, NSpace, NButton, NInput, NSelect, NInputNumber, NSwitch, NDataTable, NPopconfirm, NTabs, NTabPane, NDivider, NTag, useMessage, NTooltip } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 import { fetchTableStructure, fetchCreateTable, fetchAlterTable, fetchAddIndex, fetchDropIndex, fetchAddForeignKey, fetchDropForeignKey } from '@/service/api/database';
 import type { TableColumn, TableIndex, IndexDefinition, ForeignKeyDefinition } from '@/service/api/database';
 

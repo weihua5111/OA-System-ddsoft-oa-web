@@ -10,35 +10,10 @@
  * 6. 列表管理（新建、编辑、删除、查看、复制URL）
  */
 import { shallowRef, shallowReactive, ref, computed, reactive, onMounted } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NForm,
-  NFormItem,
-  NInput,
-  NInputNumber,
-  NSwitch,
-  NButton,
-  NSpin,
-  NSelect,
-  NSpace,
-  NColorPicker,
-  NModal,
-  NDataTable,
-  NImage,
-  NImageGroup,
-  NUpload,
-  NPopconfirm,
-  NEmpty,
-  NDivider,
-  NDescriptions,
-  NDescriptionsItem,
-  useMessage,
-  NScrollbar,
-  NAlert
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NInputNumber, NSwitch, NButton, NSpin, NSelect, NSpace, NColorPicker, NModal, NDataTable, NImage, NImageGroup, NUpload, NPopconfirm, NEmpty, NDivider, NDescriptions, NDescriptionsItem, useMessage, NScrollbar, NAlert } from 'naive-ui';
 import type { DataTableColumns, UploadFileInfo } from 'naive-ui';
+
+
 import { h } from 'vue';
 import { $t } from '@/locales';
 

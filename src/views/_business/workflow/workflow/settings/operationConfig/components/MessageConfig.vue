@@ -4,24 +4,8 @@
  */
 <script setup lang="ts">
 import { ref, watch, computed } from 'vue';
-import {
-  NSpace,
-  NFormItem,
-  NSwitch,
-  NCheckbox,
-  NCheckboxGroup,
-  NSelect,
-  NInput,
-  NCollapse,
-  NCollapseItem,
-  NGrid,
-  NGi,
-  NButton,
-  NIcon,
-  NText,
-  NAlert,
-  useMessage
-} from 'naive-ui';
+import { NSpace, NFormItem, NSwitch, NCheckbox, NCheckboxGroup, NSelect, NInput, NCollapse, NCollapseItem, NGrid, NGi, NButton, NIcon, NText, NAlert, useMessage } from 'naive-ui';
+
 import Icon from '@/components/Icon';
 import { fetchTestMessage } from '@/service/api/workflow';
 

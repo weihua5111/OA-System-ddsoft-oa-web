@@ -4,21 +4,10 @@
  * @author chenweihua
  */
 import { computed, ref } from 'vue';
-import {
-  NAvatar,
-  NBadge,
-  NButton,
-  NCol,
-  NDropdown,
-  NGrid,
-  NGi,
-  NIcon,
-  NInput,
-  NRow,
-  NSpace,
-  NText
-} from 'naive-ui';
+import { NAvatar, NBadge, NButton, NCol, NDropdown, NGrid, NGi, NIcon, NInput, NRow, NSpace, NText } from 'naive-ui';
 import type { DropdownOption } from 'naive-ui';
+
+
 import type { HeadSettingItem } from '../types';
 
 defineOptions({

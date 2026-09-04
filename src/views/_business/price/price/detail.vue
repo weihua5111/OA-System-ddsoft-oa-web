@@ -19,23 +19,23 @@
 
       <!-- 规格参数 -->
       <n-card title="规格参数" class="info-card" v-if="priceData.params?.length">
-        <n-table :data="priceData.params" :bordered="false" size="small">
-          <n-table-column title="规格名称" key="paramName" />
-          <n-table-column title="单价" key="paramPrice">
+        <el-table :data="priceData.params" :bordered="false" size="small">
+          <el-table-column title="规格名称" key="paramName" />
+          <el-table-column title="单价" key="paramPrice">
             <template #default="{ row }">¥{{ row.paramPrice || 0 }}</template>
-          </n-table-column>
-          <n-table-column title="单位" key="paramUnit" />
-        </n-table>
+          </el-table-column>
+          <el-table-column title="单位" key="paramUnit" />
+        </el-table>
       </n-card>
 
       <!-- 用户价格等级 -->
       <n-card title="用户价格等级" class="info-card" v-if="priceData.userCoefficient?.length">
-        <n-table :data="priceData.userCoefficient" :bordered="false" size="small">
-          <n-table-column title="等级名称" key="userStarLevel" />
-          <n-table-column title="单价">
+        <el-table :data="priceData.userCoefficient" :bordered="false" size="small">
+          <el-table-column title="等级名称" key="userStarLevel" />
+          <el-table-column title="单价">
             <template #default="{ row }">¥{{ row.userLevelPrice || 0 }}</template>
-          </n-table-column>
-        </n-table>
+          </el-table-column>
+        </el-table>
       </n-card>
 
       <!-- 商品文案 -->
@@ -60,7 +60,8 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { NCard, NDescriptions, NDescriptionsItem, NTag, NTable, NTableColumn, NSpace, NButton, NEmpty, useMessage } from 'naive-ui';
+import { NCard, NDescriptions, NDescriptionsItem, NTag, NTable, NSpace, NButton, NEmpty, useMessage } from 'naive-ui';
+
 import { fetchPriceDetail } from '@/service/api/modules/product';
 import type { PriceDetail } from '@/types/api/product';
 

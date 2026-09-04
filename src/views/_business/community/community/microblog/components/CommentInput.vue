@@ -6,6 +6,7 @@
  */
 import { ref } from 'vue';
 import { NIcon } from 'naive-ui';
+
 defineOptions({ name: 'CommentInput' });
 
 const props = defineProps<{

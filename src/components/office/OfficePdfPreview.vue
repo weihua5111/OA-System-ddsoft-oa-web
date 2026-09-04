@@ -15,17 +15,8 @@
  * ```
  */
 import { ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue';
-import {
-  NButton,
-  NButtonGroup,
-  NSlider,
-  NSpace,
-  NTooltip,
-  NSpin,
-  NEmpty,
-  NInputNumber,
-  useMessage
-} from 'naive-ui';
+import { NButton, NButtonGroup, NSlider, NSpace, NTooltip, NSpin, NEmpty, NInputNumber, useMessage } from 'naive-ui';
+
 import * as pdfjsLib from 'pdfjs-dist';
 import { Icon } from '@iconify/vue';
 

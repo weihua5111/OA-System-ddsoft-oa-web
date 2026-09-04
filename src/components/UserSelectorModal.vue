@@ -10,10 +10,8 @@
  * - 头像圆形裁剪
  * @performance shallowRef、防抖、useRequest、虚拟滚动 */
 import { ref, shallowRef, computed, watch, onMounted, nextTick, h } from 'vue';
-import { 
-  NModal, NCard, NInput, NButton, NTable, NTag, NEmpty, NGrid, NGridItem, 
-  NTabs, NTabPane, NCheckbox, NSpin, useMessage, useDialog 
-} from 'naive-ui';
+import { NModal, NCard, NInput, NButton, NTable, NTag, NEmpty, NGrid, NGridItem, NTabs, NTabPane, NCheckbox, NSpin, useMessage, useDialog } from 'naive-ui';
+
 import { useDebounceFn } from '@vueuse/core';
 import { fetchGetUserList, fetchGetDeptUserList } from '@/service/api/system/user';
 

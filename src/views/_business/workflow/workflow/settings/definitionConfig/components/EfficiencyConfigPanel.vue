@@ -11,24 +11,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref, computed, watch } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NFormItem,
-  NSwitch,
-  NInputNumber,
-  NSelect,
-  NRadioGroup,
-  NRadio,
-  NRate,
-  NInput,
-  NButton,
-  NSpace,
-  NAlert,
-  NColorPicker,
-  useMessage
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NFormItem, NSwitch, NInputNumber, NSelect, NRadioGroup, NRadio, NRate, NInput, NButton, NSpace, NAlert, NColorPicker, useMessage } from 'naive-ui';
+
 import Icon from '@/components/common/Icon.vue';
 import type { EfficiencyConfig, EfficiencyRuleItem, EfficiencyOperator } from '../types';
 import { EFFICIENCY_OPERATOR_LIST } from '../types';

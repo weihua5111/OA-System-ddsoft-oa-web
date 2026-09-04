@@ -5,29 +5,16 @@
 <script setup lang="ts">
 import { defineOptions } from 'vue';
 import { reactive, ref, watch, computed, nextTick } from 'vue';
-import { useMessage } from 'naive-ui';
+import { useMessage, NModal, NCard, NButton, NInput, NCheckbox, NSelect, NUpload, NTabs, NTabPane, NForm, NFormItem, NIcon, NSpace } from 'naive-ui';
+import type { UploadFileInfo } from 'naive-ui';
+
+
 import {
   AddCircleOutline,
   RemoveCircleOutline
 } from '@vicons/ionicons5';;
 
 defineOptions({ name: 'GuideConfig' });
-import {
-  NModal,
-  NCard,
-  NButton,
-  NInput,
-  NCheckbox,
-  NSelect,
-  NUpload,
-  NTabs,
-  NTabPane,
-  NForm,
-  NFormItem,
-  NIcon,
-  NSpace
-} from 'naive-ui';
-import type { UploadFileInfo } from 'naive-ui';
 import { localStg } from '@/utils/storage';
 import {
   fetchGuideConfigList,

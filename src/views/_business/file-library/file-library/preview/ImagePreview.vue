@@ -7,6 +7,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { NImage, NImagePreview, NButton, NIcon, NSpin } from 'naive-ui';
 
+
 defineOptions({
   name: 'ImagePreview'
 });

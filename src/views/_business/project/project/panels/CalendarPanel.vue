@@ -12,12 +12,8 @@
  * 6. 添加日程功能
  */
 import { ref, computed, onMounted, watch } from 'vue';
-import { 
-  NCard, NButton, NIcon, NTag, NEmpty, 
-  NSpin, NScrollbar, NList, NListItem, NPopover,
-  NAvatar, NBadge, useMessage
-} from 'naive-ui';
-;
+import { NCard, NButton, NIcon, NTag, NEmpty, NSpin, NScrollbar, NList, NListItem, NPopover, NAvatar, NBadge, useMessage } from 'naive-ui';
+
 import { fetchScheduleList, fetchTaskListNum } from '@/service/api/project';
 import { mockScheduleList } from './mock-data';
 import type { Schedule } from '@/types/api/project';

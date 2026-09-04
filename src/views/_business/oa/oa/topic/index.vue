@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, h } from 'vue';
 import { NSelect, NTag, NButton, NIcon, NDataTable, NCard, NModal, NImage, NImageGroup, NSpace, NDescriptions, NDescriptionsItem } from 'naive-ui';
-;
+
 import { fetchTopicList, fetchTopicDetail, type Topic, type TopicType, type TopicStatus } from '@/service/api/oa';
 
 const loading = ref(false);

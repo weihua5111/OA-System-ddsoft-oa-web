@@ -90,7 +90,7 @@ describe('monitor/performance API', () => {
       expect(res.data.edenSpace).toBeDefined();
     });
 
-    it('应正确处理直接缓冲区', async () {
+    it('应正确处理直接缓冲区', async () => {
       const data = { code: 200, data: { directMemoryUsed: 64, directMemoryMax: 1024 }, msg: 'success' };
       mock.onGet(/\/monitor\/performance\/jvm\/memory/).reply(200, data);
       const res = await fetchGetJvmMemory();

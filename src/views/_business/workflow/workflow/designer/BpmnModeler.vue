@@ -28,6 +28,7 @@ import { defineOptions, h } from 'vue';
 import { ref, onMounted, onBeforeUnmount, computed, markRaw } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NSpin, useMessage, useDialog, NModal, NCard, NAlert, NDataTable, NButton, NSpace, NDrawer, NDrawerContent, NCode } from 'naive-ui';
+
 import Canvas from './components/Canvas.vue';
 import PropertiesPanel from './components/PropertiesPanel.vue';
 import Toolbar from './components/Toolbar.vue';

@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import { NCard, NSpace, NFormItem, NRadioGroup, NRadio, NCollapse, NCollapseItem, NButton, NIcon } from 'naive-ui';
+
 import Icon from '@/components/Icon';
 import AutoTaskConfig from './components/AutoTaskConfig.vue';
 import WebhookConfig from './components/WebhookConfig.vue';

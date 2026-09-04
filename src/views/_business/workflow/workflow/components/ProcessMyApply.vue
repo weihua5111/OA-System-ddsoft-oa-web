@@ -11,18 +11,8 @@
  * />
  */
 import { defineComponent, ref, reactive, onMounted, h } from 'vue';
-import {
-  NDataTable,
-  NInput,
-  NButton,
-  NDatePicker,
-  NTag,
-  NPopconfirm,
-  NIcon,
-  useMessage,
-  useDialog
-} from 'naive-ui';
-;
+import { NDataTable, NInput, NButton, NDatePicker, NTag, NPopconfirm, NIcon, useMessage, useDialog } from 'naive-ui';
+
 import { $t } from '@/locales';
 import {
   fetchMyProcess,
@@ -303,7 +293,7 @@ export default defineComponent({
 
         return h('span', {}, buttons);
       }
-    };
+    });
 
     // 从localStorage加载列配置
     function loadColumnsFromStorage(): any[] {

@@ -82,7 +82,7 @@ describe('FaMenu - 徽章显示测试', () => {
   });
 });
 
-describe('FaMenu - 名称显示测试', () | {}) {
+describe('FaMenu - 名称显示测试', () => {
   it('应正确显示菜单名称', () => {
     const item = { name: '测试菜单' };
     expect(item.name).toBe('测试菜单');

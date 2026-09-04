@@ -5,19 +5,11 @@
  * @description 用于任务管理模块的用户选择，支持单选/多选模式
  */
 import { ref, computed, watch } from 'vue';
-import {
-  NModal,
-  NCard,
-  NInput,
-  NButton,
-  NSpace,
-  NSpin,
-  NEmpty,
-  NTree,
-  NTag,
-  useMessage,
-  type TreeOption
-} from 'naive-ui';
+import { NModal, NCard, NInput, NButton, NSpace, NSpin, NEmpty, NTree, NTag, useMessage } from 'naive-ui';
+import type { TreeOption } from 'naive-ui';
+
+
+;;;
 import { fetchGetUserTree } from '@/service/api/system';
 
 interface UserItem {

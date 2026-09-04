@@ -3,18 +3,8 @@
  * 用户详情弹窗组件
  */
 import { ref, computed, watch } from 'vue';
-import {
-  NModal,
-  NCard,
-  NAvatar,
-  NTag,
-  NDivider,
-  NSpace,
-  NButton,
-  NGrid,
-  NGridItem,
-  useMessage
-} from 'naive-ui';
+import { NModal, NCard, NAvatar, NTag, NDivider, NSpace, NButton, NGrid, NGridItem, useMessage } from 'naive-ui';
+
 import { $t } from '@/locales';
 import type { AddressBookUser } from '@/service/api/address-book';
 import { useDict } from '@/hooks/business/dict';

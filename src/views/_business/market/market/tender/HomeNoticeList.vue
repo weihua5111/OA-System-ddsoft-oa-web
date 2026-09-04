@@ -44,6 +44,7 @@
 import { ref, onMounted, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { NTabs, NTabPane, NEmpty, NPagination } from 'naive-ui';
+
 import NoticeCard from './components/NoticeCard.vue';
 import { fetchNoticeList } from '@/service/api/market';
 import type { NoticeItem } from '@/service/api/market';

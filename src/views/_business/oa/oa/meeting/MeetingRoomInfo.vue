@@ -9,10 +9,8 @@
  * @author chenweihua (对齐j前端 meetingRoomInfo.vue)
  */
 import { ref, reactive, computed } from 'vue';
-import {
-  NModal, NGrid, NGi, NImage, NImageGroup, NCarousel,
-  useMessage
-} from 'naive-ui';
+import { NModal, NGrid, NGi, NImage, NImageGroup, NCarousel, useMessage } from 'naive-ui';
+
 import type { MeetingRoom } from '@/service/api/oa';
 
 // 消息实例

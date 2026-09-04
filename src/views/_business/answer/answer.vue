@@ -75,10 +75,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NCard, NButton, NIcon, NAvatar, NTag, NRadioGroup, NRadioButton,
-  NEmpty, useMessage
-} from 'naive-ui';
+import { NCard, NButton, NIcon, NAvatar, NTag, NRadioGroup, NRadioButton, NEmpty, useMessage } from 'naive-ui';
+
 import { AddOutline, HeartOutline, TimeOutline } from '@vicons/ionicons5';
 import {
   fetchMyQuestions,

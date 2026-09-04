@@ -6,6 +6,7 @@
  */
 import { computed } from 'vue';
 import { NDrawer, NDrawerContent, NAvatar, NImage, NButton, NSpace, NDivider } from 'naive-ui';
+
 import type { UserInfo } from '../types';
 
 interface Props {

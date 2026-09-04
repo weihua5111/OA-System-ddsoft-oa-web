@@ -264,7 +264,7 @@ describe('Process Design - 数据格式化测试', () => {
   });
 });
 
-describe('Process Design - 工具箱测试', () {
+describe('Process Design - 工具箱测试', () => {
   it('应正确定义开始节点工具', () => {
     const tool = {
       type: 'startEvent',

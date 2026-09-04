@@ -7,6 +7,7 @@
 import { defineOptions } from 'vue';
 import { ref } from 'vue';
 import { NModal, NCard, NButton, NInput, NSpace, NEmpty, NScrollbar, NTag, useMessage } from 'naive-ui';
+
 import { $t } from '@/locales';
 
 defineOptions({ name: 'DataSelector' });

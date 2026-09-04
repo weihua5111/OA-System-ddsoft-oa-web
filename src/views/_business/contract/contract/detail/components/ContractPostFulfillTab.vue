@@ -17,35 +17,11 @@ function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
   return value.toLocaleString(getLocale());
 }
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NButton,
-  NIcon,
-  NSpace,
-  NTag,
-  NDataTable,
-  NEmpty,
-  NDrawer,
-  NDrawerContent,
-  NTabPane,
-  NTabs,
-  NDescriptions,
-  NDescriptionsItem,
-  NProgress,
-  NRate,
-  NStatistic,
-  NAlert,
-  NModal,
-  NUpload,
-  useMessage,
-  NText,
-  NDivider
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NButton, NIcon, NSpace, NTag, NDataTable, NEmpty, NDrawer, NDrawerContent, NTabPane, NTabs, NDescriptions, NDescriptionsItem, NProgress, NRate, NStatistic, NAlert, NModal, NUpload, useMessage, NText, NDivider } from 'naive-ui';
 import type { DataTableColumns, SelectOption } from 'naive-ui';
+
+
 import { getLocale } from '@/utils/format';
-;
 
 // ==================== Type Definitions ====================
 

@@ -125,20 +125,8 @@
 <script setup lang="ts">
 import { ref, watch, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import {
-  NCard,
-  NSelect,
-  NButton,
-  NButtonGroup,
-  NIcon,
-  NRate,
-  NTag,
-  NPagination,
-  NEmpty,
-  NSpin,
-  useMessage
-} from 'naive-ui';
-;
+import { NCard, NSelect, NButton, NButtonGroup, NIcon, NRate, NTag, NPagination, NEmpty, NSpin, useMessage } from 'naive-ui';
+
 import BookCard from './BookCard.vue';
 import { fetchLibraryBookList } from '@/service/api/market';
 

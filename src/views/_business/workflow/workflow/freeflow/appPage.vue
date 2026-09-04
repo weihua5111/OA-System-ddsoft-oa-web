@@ -14,26 +14,8 @@
 import { defineOptions } from 'vue';
 import { ref, computed, onMounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import {
-  NCard,
-  NTabs,
-  NTabPane,
-  NGrid,
-  NGi,
-  NSpin,
-  NEmpty,
-  NAvatar,
-  NBadge,
-  NImage,
-  NButton,
-  NSpace,
-  NScrollbar,
-  NIcon,
-  NCarousel,
-  NText,
-  NPopover,
-  useMessage
-} from 'naive-ui';
+import { NCard, NTabs, NTabPane, NGrid, NGi, NSpin, NEmpty, NAvatar, NBadge, NImage, NButton, NSpace, NScrollbar, NIcon, NCarousel, NText, NPopover, useMessage } from 'naive-ui';
+
 import type { AppGroup, Application, IndexSetting } from '@/service/api/freeflow';
 import {
   fetchAppGroupTree,

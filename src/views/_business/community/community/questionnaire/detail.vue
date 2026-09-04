@@ -7,30 +7,10 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, h } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import {
-  NCard,
-  NButton,
-  NSpace,
-  NTabs,
-  NTabPane,
-  NTag,
-  NIcon,
-  NSpin,
-  NResult,
-  NModal,
-  useMessage,
-  useDialog,
-  NEmpty,
-  NDataTable,
-  NProgress,
-  NAvatar,
-  NPagination,
-  NPopconfirm,
-  NStatistic,
-  NGrid,
-  NGi
-} from 'naive-ui';
+import { NCard, NButton, NSpace, NTabs, NTabPane, NTag, NIcon, NSpin, NResult, NModal, useMessage, useDialog, NEmpty, NDataTable, NProgress, NAvatar, NPagination, NPopconfirm, NStatistic, NGrid, NGi } from 'naive-ui';
 import type { DataTableColumns, NTagType } from 'naive-ui';
+
+
 import {
   fetchQuestionnaireDetail,
   fetchQuestionnaireStatistics,

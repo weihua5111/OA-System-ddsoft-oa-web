@@ -5,12 +5,8 @@
  */
 <script setup lang="ts">
 import { ref, reactive, watch, computed } from 'vue';
-import {
-  NCard, NButton, NSpace, NInput, NAvatar, NGrid, NGi,
-  NForm, NFormItem, NSelect, NInputNumber, NColorPicker,
-  NTabs, NTabPane, useMessage, NIcon, NTag, NPopconfirm,
-  NEmpty, NScrollbar
-} from 'naive-ui';
+import { NCard, NButton, NSpace, NInput, NAvatar, NGrid, NGi, NForm, NFormItem, NSelect, NInputNumber, NColorPicker, NTabs, NTabPane, useMessage, NIcon, NTag, NPopconfirm, NEmpty, NScrollbar } from 'naive-ui';
+
 import { $t } from '@/locales';
 import {
   fetchGetMenuExtendConfig,

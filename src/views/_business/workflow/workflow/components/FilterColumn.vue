@@ -15,13 +15,8 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import {
-  NDropdown,
-  NButton,
-  NIcon,
-  NCheckbox
-} from 'naive-ui';
-;
+import { NDropdown, NButton, NIcon, NCheckbox } from 'naive-ui';
+
 import { h } from 'vue';
 
 interface ColumnItem {

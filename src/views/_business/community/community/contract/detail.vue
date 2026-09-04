@@ -10,29 +10,8 @@ function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
   return value.toLocaleString(getLocale());
 }
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NDescriptions,
-  NDescriptionsItem,
-  NTag,
-  NButton,
-  NSpace,
-  NIcon,
-  NSpin,
-  NTabs,
-  NTabPane,
-  NTimeline,
-  NTimelineItem,
-  NAlert,
-  NEmpty,
-  NDivider,
-  NImage,
-  NImageGroup,
-  useMessage,
-  useDialog
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NDescriptions, NDescriptionsItem, NTag, NButton, NSpace, NIcon, NSpin, NTabs, NTabPane, NTimeline, NTimelineItem, NAlert, NEmpty, NDivider, NImage, NImageGroup, useMessage, useDialog } from 'naive-ui';
+
 import {
   TrashOutline,
   CreateOutline,

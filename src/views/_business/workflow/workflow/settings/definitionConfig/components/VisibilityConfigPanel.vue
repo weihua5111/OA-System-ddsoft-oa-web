@@ -11,20 +11,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref, computed, watch } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NFormItem,
-  NRadio,
-  NRadioGroup,
-  NSelect,
-  NCheckboxGroup,
-  NCheckbox,
-  NText,
-  NAlert,
-  useMessage
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NFormItem, NRadio, NRadioGroup, NSelect, NCheckboxGroup, NCheckbox, NText, NAlert, useMessage } from 'naive-ui';
+
 import type { VisibilityConfig, StepInfo } from '../types';
 
 defineOptions({ name: 'VisibilityConfigPanel' });

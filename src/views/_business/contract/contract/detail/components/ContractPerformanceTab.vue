@@ -13,38 +13,11 @@
  * 8. KPI Achievement - Visual charts
  */
 import { h, ref, computed, reactive } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NButton,
-  NIcon,
-  NSpace,
-  NTag,
-  NDataTable,
-  NEmpty,
-  NDrawer,
-  NDrawerContent,
-  NTabs,
-  NTabPane,
-  NTimeline,
-  NTimelineItem,
-  NProgress,
-  NAlert,
-  NDescriptions,
-  NDescriptionsItem,
-  NStatistic,
-  NTimelineNode,
-  useMessage,
-  NModal,
-  NBadge,
-  NRate,
-  NRadar,
-  NRadarChart,
-  NSpin
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NButton, NIcon, NSpace, NTag, NDataTable, NEmpty, NDrawer, NDrawerContent, NTabs, NTabPane, NTimeline, NTimelineItem, NProgress, NAlert, NDescriptions, NDescriptionsItem, NStatistic, useMessage, NModal, NBadge, NRate, NSpin } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-;
+
+
+
 
 // ==================== Type Definitions ====================
 

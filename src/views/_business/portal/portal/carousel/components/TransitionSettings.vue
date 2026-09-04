@@ -3,7 +3,9 @@
  * 过渡设置组件
  * 自动播放、时间、速度配置
  */
-import { NSwitch, NInputNumber, NSpace } from 'naive-ui'
+import { NSwitch, NInputNumber, NSpace } from 'naive-ui';
+
+
 import type { PlaySettings } from './carouselTypes'
 
 const props = defineProps<{

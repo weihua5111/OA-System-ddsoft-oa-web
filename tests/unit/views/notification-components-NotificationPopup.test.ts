@@ -131,7 +131,7 @@ describe('NotificationPopup - 标记已读测试', () => {
   });
 });
 
-describe('NotificationPopup - 消息类型测试', () | {}) {
+describe('NotificationPopup - 消息类型测试', () => {
   it('应正确判断消息类型', () => {
     const message = { moduleCode: '01', functionCode: '201' };
     const isFlowTodo = message.moduleCode === '01' && message.functionCode === '201';

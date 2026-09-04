@@ -9,13 +9,14 @@
  */
 import { ref, onMounted } from 'vue';
 import { NCard, NDataTable, NTag, NButton, NIcon, NEmpty, NSpin, NModal, NStatistic, useMessage } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
   return value.toLocaleString(getLocale());
 }
-;
-import type { DataTableColumns } from 'naive-ui';
 import { getLocale } from '@/utils/format';
 
 const message = useMessage();

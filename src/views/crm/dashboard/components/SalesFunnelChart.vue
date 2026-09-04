@@ -6,6 +6,7 @@
  */
 import { ref, onMounted, onBeforeUnmount, watch, nextTick } from 'vue';
 import { NEmpty } from 'naive-ui';
+
 import * as echarts from 'echarts/core';
 import { FunnelChart } from 'echarts/charts';
 import { TooltipComponent } from 'echarts/components';

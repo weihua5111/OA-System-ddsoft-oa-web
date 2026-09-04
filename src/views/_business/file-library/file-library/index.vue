@@ -1,31 +1,9 @@
 <script setup lang="tsx">
 import { computed, shallowRef, ref } from 'vue';
+import { NButton, NCard, NCol, NDataTable, NDescriptions, NDescriptionsItem, NEmpty, NGrid, NGi, NImage, NInput, NInputGroup, NModal, NSpace, NSpin, NTabs, NTabPane, NTag, NText, NImageGroup, NPopconfirm, NIcon, NTooltip } from 'naive-ui';
 import type { DataTableColumns, NUploadFile } from 'naive-ui';
-import {
-  NButton,
-  NCard,
-  NCol,
-  NDataTable,
-  NDescriptions,
-  NDescriptionsItem,
-  NEmpty,
-  NGrid,
-  NGi,
-  NImage,
-  NInput,
-  NInputGroup,
-  NModal,
-  NSpace,
-  NSpin,
-  NTabs,
-  NTabPane,
-  NTag,
-  NText,
-  NImageGroup,
-  NPopconfirm,
-  NIcon,
-  NTooltip
-} from 'naive-ui';
+
+
 import { useBoolean, useLoading } from '@sa/hooks';
 import { useDebounceFn } from '@vueuse/core';
 import {

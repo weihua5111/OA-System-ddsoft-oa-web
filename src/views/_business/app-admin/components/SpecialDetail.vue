@@ -1,21 +1,8 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, h } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import {
-  NCard,
-  NTabs,
-  NTabPane,
-  NGrid,
-  NGi,
-  NButton,
-  NAvatar,
-  NBadge,
-  NImage,
-  NImageGroup,
-  NEmpty,
-  NSpin,
-  useMessage
-} from 'naive-ui';
+import { NCard, NTabs, NTabPane, NGrid, NGi, NButton, NAvatar, NBadge, NImage, NImageGroup, NEmpty, NSpin, useMessage } from 'naive-ui';
+
 
 defineOptions({
   name: 'SpecialDetail'

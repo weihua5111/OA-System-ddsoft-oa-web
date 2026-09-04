@@ -85,24 +85,10 @@
  * @author chenweihua
  */
 import { ref, reactive, onMounted, h } from 'vue';
-import {
-  NCard,
-  NForm,
-  NFormItem,
-  NInput,
-  NButton,
-  NSpace,
-  NDataTable,
-  NTag,
-  NSelect,
-  NIcon,
-  NModal,
-  NDescriptions,
-  NDescriptionsItem,
-  NPopconfirm,
-  useMessage
-} from 'naive-ui';
+import { NCard, NForm, NFormItem, NInput, NButton, NSpace, NDataTable, NTag, NSelect, NIcon, NModal, NDescriptions, NDescriptionsItem, NPopconfirm, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 const pagination = reactive({
   page: 1,
   pageSize: 20,

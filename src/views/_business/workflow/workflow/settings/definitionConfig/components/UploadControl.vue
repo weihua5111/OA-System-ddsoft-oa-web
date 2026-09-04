@@ -7,6 +7,8 @@ import { ref, watch } from 'vue';
 import { NUpload, NUploadDragger, NButton, NIcon, useMessage } from 'naive-ui';
 import type { UploadProps, UploadFile } from 'naive-ui';
 
+
+
 defineOptions({ name: 'UploadControl' });
 
 const props = defineProps<{

@@ -5,25 +5,11 @@
  */
 import { defineOptions } from 'vue';
 import { ref, onMounted, h } from 'vue';
-import {
-  NCard,
-  NDataTable,
-  NButton,
-  NSpace,
-  NModal,
-  NForm,
-  NFormItem,
-  NInput,
-  NSwitch,
-  NSelect,
-  NPopconfirm,
-  NTag,
-  NSpin,
-  NEmpty,
-  useMessage,
-  NAvatar,
-  type DataTableColumns
-} from 'naive-ui';
+import { NCard, NDataTable, NButton, NSpace, NModal, NForm, NFormItem, NInput, NSwitch, NSelect, NPopconfirm, NTag, NSpin, NEmpty, useMessage, NAvatar } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
+;;;
 import { $t } from '@/locales';
 import {
   fetchMyQuickApps,

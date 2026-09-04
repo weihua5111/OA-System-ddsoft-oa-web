@@ -3,18 +3,8 @@
  * 文件选择器弹窗组件
  */
 import { ref, computed, watch } from 'vue';
-import {
-  NModal,
-  NButton,
-  NIcon,
-  NSpace,
-  NInput,
-  NEmpty,
-  NSpin,
-  NText,
-  NBackTop,
-  useMessage
-} from 'naive-ui';
+import { NModal, NButton, NIcon, NSpace, NInput, NEmpty, NSpin, NText, NBackTop, useMessage } from 'naive-ui';
+
 import {
   SearchOutline,
   DocumentOutline,

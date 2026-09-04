@@ -4,20 +4,8 @@
  * 功能：采购管理页面，包含采购合同、分包管理等
  */
 import { ref, computed, h } from 'vue';
-import {
-  NCard,
-  NButton,
-  NIcon,
-  NTag,
-  NDataTable,
-  NSpace,
-  NTabs,
-  NTabPane,
-  NGrid,
-  NGi,
-  NProgress,
-  useMessage
-} from 'naive-ui';
+import { NCard, NButton, NIcon, NTag, NDataTable, NSpace, NTabs, NTabPane, NGrid, NGi, NProgress, useMessage } from 'naive-ui';
+
 import {
   CartOutline,
   DocumentTextOutline,

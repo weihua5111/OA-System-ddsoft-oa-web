@@ -5,18 +5,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref, onMounted, computed } from 'vue';
-import {
-  NCard,
-  NDataTable,
-  NButton,
-  NSpace,
-  NInput,
-  NSelect,
-  NDatePicker,
-  NTag,
-  NIcon,
-  useMessage
-} from 'naive-ui';
+import { NCard, NDataTable, NButton, NSpace, NInput, NSelect, NDatePicker, NTag, NIcon, useMessage } from 'naive-ui';
+
 import { $t } from '@/locales';
 import { useTaskMiniStore } from '@/store/modules/taskMini';
 import { fetchTaskMiniWeek, fetchTaskMiniExport } from '@/service/api/oa';
@@ -363,19 +353,20 @@ async function handleExport() {
 
         <NSelect
           v-model:value="searchForm.status"
+          :options="[
+            { label: '已删除', value: '0' },
+            { label: '待分配', value: '1' },
+            { label: '未开始', value: '2' },
+            { label: '进行中', value: '3' },
+            { label: '已超时', value: '4' },
+            { label: '已完成', value: '5' },
+            { label: '已暂停', value: '9' }
+          ]"
           placeholder="状态"
           clearable
           style="width: 120px"
           @update:value="handleStatusChange"
-        >
-          <NSelect-option value="0">已删除</NSelect-option>
-          <NSelect-option value="1">待分配</NSelect-option>
-          <NSelect-option value="2">未开始</NSelect-option>
-          <NSelect-option value="3">进行中</NSelect-option>
-          <NSelect-option value="4">已超时</NSelect-option>
-          <NSelect-option value="5">已完成</NSelect-option>
-          <NSelect-option value="9">已暂停</NSelect-option>
-        </NSelect>
+        />
 
         <NSelect
           v-model:value="searchForm.emergenry"

@@ -4,19 +4,8 @@
  * 功能：项目文档管理页面，包含文档统计、分类树、文档列表
  */
 import { ref, computed, h } from 'vue';
-import {
-  NCard,
-  NButton,
-  NIcon,
-  NTag,
-  NDataTable,
-  NSpace,
-  NTree,
-  NGrid,
-  NGi,
-  NInput,
-  useMessage
-} from 'naive-ui';
+import { NCard, NButton, NIcon, NTag, NDataTable, NSpace, NTree, NGrid, NGi, NInput, useMessage } from 'naive-ui';
+
 import {
   DocumentTextOutline,
   EyeOutline,

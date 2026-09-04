@@ -9,7 +9,7 @@
  */
 import { ref } from 'vue';
 import { NCard, NForm, NFormItem, NInput, NButton, NIcon, NSelect, useMessage } from 'naive-ui';
-;
+
 
 const message = useMessage();
 

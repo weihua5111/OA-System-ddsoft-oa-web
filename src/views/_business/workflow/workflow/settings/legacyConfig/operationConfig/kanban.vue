@@ -329,9 +329,8 @@
 
 <script setup lang="ts">
 import { onMounted, watch, ref, reactive, h } from 'vue';
-import { useMessage } from 'naive-ui';
-import { NCard, NForm, NFormItemGi, NGrid, NGi, NSwitch, NCheckbox, NInput, NSelect, NInputNumber, NIcon, NColorPicker, NText } from 'naive-ui';
-;
+import { useMessage, NCard, NForm, NFormItemGi, NGrid, NGi, NSwitch, NCheckbox, NInput, NSelect, NInputNumber, NIcon, NColorPicker, NText } from 'naive-ui';
+
 import DatabaseConnectionConfig from '@/components/DataSelectorModal/components/DatabaseConfigItem/DatabaseConnectionConfig';
 import UploadControl from '@/components/tools/UploadControl';
 import AuthoritySet from '@/views/businessPortfolio/AuthoritySet';

@@ -94,11 +94,8 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
-import {
-  NSpace, NText, NGrid, NGi, NImage, NButton, NIcon,
-  NTooltip, NBadge, useMessage
-} from 'naive-ui';
-;
+import { NSpace, NText, NGrid, NGi, NImage, NButton, NIcon, NTooltip, NBadge, useMessage } from 'naive-ui';
+
 
 defineOptions({
   name: 'ImageGallery'

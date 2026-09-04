@@ -5,6 +5,7 @@
  */
 import { ref, computed, watch, onMounted } from 'vue';
 import { NForm, NFormItem, NInput, NSelect, NInputNumber, NSwitch, NSpace, NButton, NGrid, NFormItemGi, NAlert, NDivider } from 'naive-ui';
+
 import { DATABASE_PORTS, DATABASE_TYPE_LABELS, type DatabaseConnection, type DatabaseType } from '../types';
 import { fetchTestNewConnection } from '@/service/api/database';
 

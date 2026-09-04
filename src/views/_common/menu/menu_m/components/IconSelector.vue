@@ -36,10 +36,8 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, markRaw } from 'vue';
-import {
-  NModal, NSpace, NInput, NSpin, NPagination, NGrid, NGi,
-  useMessage
-} from 'naive-ui';
+import { NModal, NSpace, NInput, NSpin, NPagination, NGrid, NGi, useMessage } from 'naive-ui';
+
 
 // 从 vicons 导入所有图标
 import * as vicons from '@vicons/ionicons5';

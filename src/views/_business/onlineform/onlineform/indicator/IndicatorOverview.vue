@@ -11,24 +11,10 @@ function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
   return value.toLocaleString(getLocale());
 }
-import {
-  NCard,
-  NInput,
-  NButton,
-  NIcon,
-  NSpace,
-  NGrid,
-  NGridItem,
-  NTabs,
-  NTabPane,
-  NTag,
-  NText,
-  NEmpty,
-  NSpin,
-  useMessage
-} from 'naive-ui';
+import { NCard, NInput, NButton, NIcon, NSpace, NGrid, NGridItem, NTabs, NTabPane, NTag, NText, NEmpty, NSpin, useMessage } from 'naive-ui';
 import type { TreeOption } from 'naive-ui';
-;
+
+
 import {
   fetchIndicatorOverview,
   toggleIndicatorFollow,

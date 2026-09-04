@@ -9,21 +9,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref, reactive } from 'vue';
-import {
-  NModal,
-  NLayout,
-  NLayoutSider,
-  NLayoutContent,
-  NInput,
-  NButton,
-  NSpin,
-  NDataTable,
-  NTree,
-  NPagination,
-  NSpace,
-  useMessage
-} from 'naive-ui';
-;
+import { NModal, NLayout, NLayoutSider, NLayoutContent, NInput, NButton, NSpin, NDataTable, NTree, NPagination, NSpace, useMessage } from 'naive-ui';
+
 
 defineOptions({ name: 'FlowModal' });
 

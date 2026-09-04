@@ -67,6 +67,7 @@
  */
 import { NCard, NForm, NFormItem, NSwitch, NDivider, NText } from 'naive-ui';
 
+
 const props = withDefaults(
   defineProps<{
     /** 当前 step 的 basic 子对象（来自 store.perStep[stepId].doc.basic） */

@@ -19,18 +19,8 @@
  * ```
  */
 import { ref, computed, watch, onMounted, onBeforeUnmount, shallowRef } from 'vue';
-import {
-  NButton,
-  NButtonGroup,
-  NSpin,
-  NEmpty,
-  NTooltip,
-  NModal,
-  NCard,
-  useMessage,
-  NIcon,
-  NSpace
-} from 'naive-ui';
+import { NButton, NButtonGroup, NSpin, NEmpty, NTooltip, NModal, NCard, useMessage, NIcon, NSpace } from 'naive-ui';
+
 import { Icon } from '@iconify/vue';
 import EmbedPreview from './EmbedPreview.vue';
 import { getOfficePreviewConfig } from '@/service/api/office/preview';

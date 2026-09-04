@@ -67,8 +67,8 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, watch } from 'vue';
-import { NModal, NForm, NFormItem, NInput, NTag, NCollapse, NCollapseItem, NButton } from 'naive-ui';
-import { useMessage } from 'naive-ui';
+import { NModal, NForm, NFormItem, NInput, NTag, NCollapse, NCollapseItem, NButton, useMessage } from 'naive-ui';
+
 
 defineOptions({
   name: 'LinkExpression',

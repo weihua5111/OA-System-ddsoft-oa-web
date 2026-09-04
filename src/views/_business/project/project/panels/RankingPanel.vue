@@ -11,11 +11,8 @@
  * 5. 右上角更多操作按钮
  */
 import { ref, computed, onMounted } from 'vue';
-import {
-  NCard, NAvatar, NList, NListItem, NThing, NButton, NSpin,
-  NIcon, NEmpty, NDropdown, NBadge, NProgress, NSkeleton
-} from 'naive-ui';
-;
+import { NCard, NAvatar, NList, NListItem, NThing, NButton, NSpin, NIcon, NEmpty, NDropdown, NBadge, NProgress, NSkeleton } from 'naive-ui';
+
 
 interface RankingItem {
   title: string;        // 姓名(部门)格式

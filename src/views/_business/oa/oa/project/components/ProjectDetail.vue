@@ -4,25 +4,8 @@
  * FlowEngine Reborn 前端项目
  */
 import { ref, reactive, onMounted, computed, watch } from 'vue';
-import {
-  NTabs,
-  NTabPane,
-  NSpin,
-  NButton,
-  NIcon,
-  NTag,
-  NAvatar,
-  NProgress,
-  NDescriptions,
-  NDescriptionsItem,
-  NSpace,
-  NGrid,
-  NGi,
-  NCard,
-  NEmpty,
-  useMessage,
-  NScrollbar
-} from 'naive-ui';
+import { NTabs, NTabPane, NSpin, NButton, NIcon, NTag, NAvatar, NProgress, NDescriptions, NDescriptionsItem, NSpace, NGrid, NGi, NCard, NEmpty, useMessage, NScrollbar } from 'naive-ui';
+
 import {
   AddOutline,
   PersonOutline,

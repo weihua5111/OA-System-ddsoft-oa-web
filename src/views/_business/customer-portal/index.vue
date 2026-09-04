@@ -730,7 +730,8 @@ onUnmounted(() => {
                 <Icon icon="mdi:arrow-right" :width="14" aria-hidden="true" />
               </button>
             </div>
-          </template>
+          </div>
+        </template>
         </div>
 
         <!-- 无搜索结果占位 -->

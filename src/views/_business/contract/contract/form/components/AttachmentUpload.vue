@@ -5,23 +5,10 @@
  * 提供合同附件的上传和管理功能
  */
 import { ref, computed } from 'vue';
-import {
-  NCard,
-  NButton,
-  NIcon,
-  NUpload,
-  NUploadDragger,
-  NEmpty,
-  NList,
-  NListItem,
-  NTag,
-  NPopconfirm,
-  NSpace,
-  NProgress,
-  useMessage
-} from 'naive-ui';
+import { NCard, NButton, NIcon, NUpload, NUploadDragger, NEmpty, NList, NListItem, NTag, NPopconfirm, NSpace, NProgress, useMessage } from 'naive-ui';
 import type { UploadFileInfo, UploadInst } from 'naive-ui';
-;
+
+
 import type { ContractFormData, ContractFile } from '../../types';
 import { uploadContractFile, deleteContractFile } from '../../api';
 

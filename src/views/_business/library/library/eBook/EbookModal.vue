@@ -99,15 +99,8 @@
 
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import { useMessage } from 'naive-ui';
-import {
-  NModal,
-  NCard,
-  NTag,
-  NIcon,
-  NButton,
-  NSpin
-} from 'naive-ui';
+import { useMessage, NModal, NCard, NTag, NIcon, NButton, NSpin } from 'naive-ui';
+
 import {
   EyeOutline,
   DocumentTextOutline,

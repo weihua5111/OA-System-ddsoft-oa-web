@@ -9,12 +9,10 @@
  */
 import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NCard, NDataTable, NProgress, NTag, NButton, NIcon,
-  NEmpty, useMessage
-} from 'naive-ui';
+import { NCard, NDataTable, NProgress, NTag, NButton, NIcon, NEmpty, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-;
+
+
 
 const router = useRouter();
 const message = useMessage();

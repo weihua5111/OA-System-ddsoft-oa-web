@@ -5,6 +5,7 @@
  */
 import { ref, reactive } from 'vue';
 import { NIcon, useLoadingBar } from 'naive-ui';
+
 import { useRouter } from 'vue-router';
 import { fetchVoteList, fetchVoteDelete, fetchVotePublish, fetchVoteEnd } from '@/service/api/community';
 import type { CommunityVote } from '@/service/api/community/types';

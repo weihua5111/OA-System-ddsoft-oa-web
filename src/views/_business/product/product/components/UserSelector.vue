@@ -73,12 +73,10 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, h } from 'vue';
-import {
-  NModal, NInput, NInputGroup, NButton, NIcon, NSpace,
-  NTabs, NTabPane, NDataTable, NTree, NTag, NText,
-  DataTableColumns, TreeOption
-} from 'naive-ui';
-;
+import { NModal, NInput, NInputGroup, NButton, NIcon, NSpace, NTabs, NTabPane, NDataTable, NTree, NTag, NText } from 'naive-ui';
+import type { DataTableColumns, TreeOption } from 'naive-ui';
+
+
 
 defineOptions({
   name: 'UserSelector'

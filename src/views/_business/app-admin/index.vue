@@ -1,45 +1,11 @@
 <script setup lang="ts">
 import { computed, reactive, ref, onMounted, h, nextTick } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NCard,
-  NButton,
-  NSpace,
-  NInput,
-  NTreeSelect,
-  NAvatar,
-  NBadge,
-  NTag,
-  useMessage,
-  NModal,
-  NSpin,
-  NEmpty,
-  NGrid,
-  NGi,
-  NDivider,
-  NForm,
-  NFormItem,
-  NInputNumber,
-  NSwitch,
-  NCheckbox,
-  NCheckboxGroup,
-  NText,
-  NImage,
-  NTooltip,
-  NTree,
-  NPopconfirm,
-  NScrollbar,
-  NCollapse,
-  NCollapseItem,
-  NUpload,
-  NTabs,
-  NTabPane,
-  NDataTable,
-  NPagination,
-  NColorPicker,
-  NSelect,
-  type UploadFileInfo
-} from 'naive-ui';
+import { NCard, NButton, NSpace, NInput, NTreeSelect, NAvatar, NBadge, NTag, useMessage, NModal, NSpin, NEmpty, NGrid, NGi, NDivider, NForm, NFormItem, NInputNumber, NSwitch, NCheckbox, NCheckboxGroup, NText, NImage, NTooltip, NTree, NPopconfirm, NScrollbar, NCollapse, NCollapseItem, NUpload, NTabs, NTabPane, NDataTable, NPagination, NColorPicker, NSelect } from 'naive-ui';
+import type { UploadFileInfo } from 'naive-ui';
+
+
+;;;
 import {
   fetchGetAppClassifyTree,
   fetchGetAppList,

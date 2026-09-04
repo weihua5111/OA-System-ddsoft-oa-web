@@ -1,13 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import {
-  NModal,
-  NSpace,
-  NButton,
-  NInput,
-  NDatePicker,
-  useMessage
-} from 'naive-ui';
+import { NModal, NSpace, NButton, NInput, NDatePicker, useMessage } from 'naive-ui';
+
 const props = defineProps<{
   visible: boolean;
   noteId: number | null;

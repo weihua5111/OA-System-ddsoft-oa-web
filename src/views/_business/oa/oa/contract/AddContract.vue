@@ -16,17 +16,10 @@
  */
 import { ref, computed, onMounted, reactive, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import {
-  NCard, NGrid, NGi, NButton, NTabs, NTabPane,
-  NTag, NIcon, NSpace, NInput, NSelect, NDatePicker,
-  NForm, NFormItem, NTextarea, NSwitch, NInputNumber,
-  NUpload, NUploadDragger, NAvatar, NPopover, NEmpty,
-  NDataTable, NModal, useMessage, useDialog, useLoadingBar,
-  NCheckbox, NCheckboxGroup, NCollapse, NCollapseItem,
-  NAlert, NButtonGroup, NDivider
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NButton, NTabs, NTabPane, NTag, NIcon, NSpace, NInput, NSelect, NDatePicker, NForm, NFormItem, NSwitch, NInputNumber, NUpload, NUploadDragger, NAvatar, NPopover, NEmpty, NDataTable, NModal, useMessage, useDialog, useLoadingBar, NCheckbox, NCheckboxGroup, NCollapse, NCollapseItem, NAlert, NButtonGroup, NDivider } from 'naive-ui';
 import type { DataTableColumns, FormRules, UploadFileInfo, SelectOption } from 'naive-ui';
-;
+
+
 import dayjs from 'dayjs';
 
 // 引入API和类型

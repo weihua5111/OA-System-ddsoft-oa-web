@@ -34,6 +34,7 @@
 <script setup lang="ts">
 import { ref, computed, h } from 'vue';
 import { NIcon, NMenu, NDivider, NBadge } from 'naive-ui';
+
 import { useFileStore } from '@/store/modules/file';
 import { fetchGetToMeShare } from '@/service/api/file';
 import type { FileItem, LeftMenuKey } from '@/types/api/file';

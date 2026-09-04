@@ -230,11 +230,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import { useMessage } from 'naive-ui';
-import {
-  NInput, NButton, NIcon, NGrid, NGi, NCard, NInputGroup,
-  NTag, NAvatar, NPagination, NEmpty, NCarousel, NTabs, NTab, NModal
-} from 'naive-ui';
+import { useMessage, NInput, NButton, NIcon, NGrid, NGi, NCard, NInputGroup, NTag, NAvatar, NPagination, NEmpty, NCarousel, NTabs, NTab, NModal } from 'naive-ui';
+
 import {
   AddOutline,
   SearchOutline,

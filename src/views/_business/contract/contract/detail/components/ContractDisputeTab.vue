@@ -15,44 +15,10 @@ function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
   return value.toLocaleString(getLocale());
 }
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NButton,
-  NIcon,
-  NSpace,
-  NTag,
-  NTabs,
-  NTabPane,
-  NDataTable,
-  NEmpty,
-  NDrawer,
-  NDrawerContent,
-  NForm,
-  NFormItem,
-  NInput,
-  NInputNumber,
-  NSelect,
-  NDatePicker,
-  NSwitch,
-  NModal,
-  NPopconfirm,
-  useMessage,
-  NTimeline,
-  NTimelineItem,
-  NDescriptions,
-  NDescriptionsItem,
-  NDivider,
-  NAlert,
-  NUpload,
-  NUploadDragger,
-  NModalCard,
-  NText,
-  NProgress,
-  NBadge
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NButton, NIcon, NSpace, NTag, NTabs, NTabPane, NDataTable, NEmpty, NDrawer, NDrawerContent, NForm, NFormItem, NInput, NInputNumber, NSelect, NDatePicker, NSwitch, NModal, NPopconfirm, useMessage, NTimeline, NTimelineItem, NDescriptions, NDescriptionsItem, NDivider, NAlert, NUpload, NUploadDragger, NText, NProgress, NBadge } from 'naive-ui';
 import type { DataTableColumns, SelectOption, FormItemRule, UploadFileInfo } from 'naive-ui';
+
+
 import {
   AddOutline,
   CloudUploadOutline,

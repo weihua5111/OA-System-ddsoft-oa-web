@@ -558,28 +558,11 @@
  * @see trunk/src/views/flow/StepSelector.vue
  */
 import { ref, reactive, computed, watch, nextTick } from 'vue';
-import {
-  NModal,
-  NButton,
-  NSpace,
-  NForm,
-  NFormItem,
-  NRadioGroup,
-  NRadio,
-  NInput,
-  NUpload,
-  NSpin,
-  NAvatar,
-  NTooltip,
-  NText,
-  NIcon,
-  NDivider,
-  NCheckboxGroup,
-  NCheckbox,
-  NAlert,
-  useMessage,
-  type UploadFileInfo
-} from 'naive-ui';
+import { NModal, NButton, NSpace, NForm, NFormItem, NRadioGroup, NRadio, NInput, NUpload, NSpin, NAvatar, NTooltip, NText, NIcon, NDivider, NCheckboxGroup, NCheckbox, NAlert, useMessage } from 'naive-ui';
+import type { UploadFileInfo } from 'naive-ui';
+
+
+;;;
 import Icon from '@/components/common/Icon.vue';
 import {
   fetchNextSteps,

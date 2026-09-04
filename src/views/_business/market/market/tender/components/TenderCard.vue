@@ -67,8 +67,8 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
-import { useMessage } from 'naive-ui';
-import { NIcon, NTag, NButton, NAvatar } from 'naive-ui';
+import { useMessage, NIcon, NTag, NButton, NAvatar } from 'naive-ui';
+
 import {
   CalendarOutline,
   BusinessOutline,

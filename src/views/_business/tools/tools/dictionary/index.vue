@@ -1,6 +1,7 @@
 <script setup lang="tsx">
 import { computed, ref } from 'vue';
 import { NButton, NCard } from 'naive-ui';
+
 import { useAuth } from '@/hooks/business/auth';
 import { useAppStore } from '@/store/modules/app';
 import { $t } from '@/locales';

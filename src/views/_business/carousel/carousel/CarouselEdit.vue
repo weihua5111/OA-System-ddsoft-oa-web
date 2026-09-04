@@ -7,30 +7,11 @@
 import { defineOptions } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ref, reactive, onMounted, computed } from 'vue';
-import {
-  NCard,
-  NForm,
-  NFormItem,
-  NInput,
-  NInputNumber,
-  NSelect,
-  NSwitch,
-  NButton,
-  NSpace,
-  NImage,
-  NImageGroup,
-  NUpload,
-  NGrid,
-  NGi,
-  NDatePicker,
-  NTimePicker,
-  NIcon,
-  NPopconfirm,
-  useMessage,
-  useDialog,
-  type UploadFileInfo,
-  type FormItemRule
-} from 'naive-ui';
+import { NCard, NForm, NFormItem, NInput, NInputNumber, NSelect, NSwitch, NButton, NSpace, NImage, NImageGroup, NUpload, NGrid, NGi, NDatePicker, NTimePicker, NIcon, NPopconfirm, useMessage, useDialog } from 'naive-ui';
+import type { UploadFileInfo, FormItemRule } from 'naive-ui';
+
+
+;;;
 import {
   fetchCarouselById,
   saveCarousel

@@ -5,6 +5,7 @@
  */
 import { computed } from 'vue';
 import { NTag } from 'naive-ui';
+
 import type { GanttTaskNode } from './types';
 
 const props = defineProps<{

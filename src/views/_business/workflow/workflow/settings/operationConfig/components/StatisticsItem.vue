@@ -4,17 +4,8 @@
  */
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import {
-  NCard,
-  NForm,
-  NFormItem,
-  NSelect,
-  NInput,
-  NInputNumber,
-  NColorPicker,
-  NCheckbox,
-  NButton
-} from 'naive-ui';
+import { NCard, NForm, NFormItem, NSelect, NInput, NInputNumber, NColorPicker, NCheckbox, NButton } from 'naive-ui';
+
 import Icon from '@/components/Icon';
 
 interface StatItem {

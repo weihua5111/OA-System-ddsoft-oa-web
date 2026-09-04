@@ -5,6 +5,7 @@
 import { ref, onMounted, watch } from 'vue';
 import { NButton, NSpin, NEmpty, NScrollbar, useMessage, NTooltip } from 'naive-ui';
 
+
 defineOptions({ name: 'WordViewer' });
 
 interface Props {

@@ -5,32 +5,10 @@
  * 功能：复杂树形配置结构，用于配置表单组合关系
  */
 import { ref, computed, watch, h } from 'vue';
-import {
-  NModal,
-  NCard,
-  NTree,
-  NButton,
-  NIcon,
-  NSpace,
-  NText,
-  NTag,
-  NSwitch,
-  NInput,
-  NGrid,
-  NGi,
-  NDivider,
-  NAlert,
-  NEmpty,
-  NPopconfirm,
-  NInputNumber,
-  NSelect,
-  NTabs,
-  NTabPane,
-  NCollapse,
-  NCollapseItem,
-  useMessage
-} from 'naive-ui';
+import { NModal, NCard, NTree, NButton, NIcon, NSpace, NText, NTag, NSwitch, NInput, NGrid, NGi, NDivider, NAlert, NEmpty, NPopconfirm, NInputNumber, NSelect, NTabs, NTabPane, NCollapse, NCollapseItem, useMessage } from 'naive-ui';
 import type { TreeOption } from 'naive-ui';
+
+
 
 interface Props {
   visible: boolean;

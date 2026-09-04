@@ -7,6 +7,7 @@ import { defineOptions } from 'vue';
 import { ref } from 'vue';
 import { NButton, NIcon, NEmpty, NProgress, useMessage, useDialog } from 'naive-ui';
 
+
 defineOptions({ name: 'AttachmentList' });
 
 export interface DataFile {

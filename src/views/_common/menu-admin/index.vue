@@ -1,32 +1,10 @@
 <script setup lang="ts">
 import { reactive, ref, onMounted, h } from 'vue';
-import {
-  NCard,
-  NDataTable,
-  NButton,
-  NModal,
-  NForm,
-  NFormItem,
-  NInput,
-  NSelect,
-  NSwitch,
-  NSpace,
-  NGrid,
-  NGi,
-  NInputNumber,
-  NPopconfirm,
-  NAlert,
-  NSpin,
-  NText,
-  NIcon,
-  NTree,
-  NTabs,
-  NTabPane,
-  NColorPicker,
-  useMessage,
-  type TreeOption
-} from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
+import { NCard, NDataTable, NButton, NModal, NForm, NFormItem, NInput, NSelect, NSwitch, NSpace, NGrid, NGi, NInputNumber, NPopconfirm, NAlert, NSpin, NText, NIcon, NTree, NTabs, NTabPane, NColorPicker, useMessage } from 'naive-ui';
+import type { DataTableColumns, TreeOption } from 'naive-ui';
+
+
+;;;
 import { $t } from '@/locales';
 import {
   fetchGetMenuTypeList,

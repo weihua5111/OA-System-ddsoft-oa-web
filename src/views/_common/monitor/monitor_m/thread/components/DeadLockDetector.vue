@@ -8,18 +8,10 @@
  * 3. 显示死锁详细信息
  */
 import { defineOptions, ref, computed, watch } from 'vue';
-import {
-  NCard,
-  NButton,
-  NSpace,
-  NSpin,
-  NAlert,
-  NTag,
-  NEmpty,
-  NDataTable,
-  NDivider,
-  useMessage
-} from 'naive-ui';
+import { NCard, NButton, NSpace, NSpin, NAlert, NTag, NEmpty, NDataTable, NDivider, useMessage } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
 import {
   RefreshOutline,
   AlertCircleOutline
@@ -32,7 +24,6 @@ import {
   type DeadLockThread,
   type ThreadState
 } from '@/service/api/monitor/thread';
-import type { DataTableColumns } from 'naive-ui';
 import * as echarts from 'echarts';
 import type { TooltipComponentFormatterCallbackParameters } from 'echarts';
 

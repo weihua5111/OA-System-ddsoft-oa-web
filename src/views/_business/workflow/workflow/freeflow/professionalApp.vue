@@ -6,17 +6,8 @@
 import { defineOptions } from 'vue';
 import { ref, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import {
-  NCard,
-  NSpin,
-  NEmpty,
-  NCarousel,
-  NGrid,
-  NGi,
-  NAvatar,
-  NBadge,
-  useMessage
-} from 'naive-ui';
+import { NCard, NSpin, NEmpty, NCarousel, NGrid, NGi, NAvatar, NBadge, useMessage } from 'naive-ui';
+
 import { $t } from '@/locales';
 import {
   fetchProfessionalAppDetail,

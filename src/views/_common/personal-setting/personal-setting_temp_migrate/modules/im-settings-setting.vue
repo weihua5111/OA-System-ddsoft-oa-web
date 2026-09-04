@@ -1,27 +1,9 @@
 ﻿<script setup lang="ts">
 import { reactive, ref, onMounted } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NForm,
-  NFormItem,
-  NInput,
-  NSelect,
-  NSwitch,
-  NButton,
-  NSpace,
-  NSpin,
-  NTabs,
-  NTabPane,
-  NAlert,
-  NDataTable,
-  NTag,
-  NPopconfirm,
-  NInputNumber,
-  NModal
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NSelect, NSwitch, NButton, NSpace, NSpin, NTabs, NTabPane, NAlert, NDataTable, NTag, NPopconfirm, NInputNumber, NModal } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 import { $t } from '@/locales';
 import { request } from '@/service/request';
 

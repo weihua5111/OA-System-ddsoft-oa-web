@@ -10,36 +10,10 @@
  * 5. 历史案例 - 历史风险案例列表
  */
 import { ref, computed, h } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NButton,
-  NIcon,
-  NSpace,
-  NTabs,
-  NTabPane,
-  NDataTable,
-  NTag,
-  NEmpty,
-  NDrawer,
-  NDrawerContent,
-  NDescriptions,
-  NDescriptionsItem,
-  NForm,
-  NFormItem,
-  NInput,
-  NSelect,
-  NInputNumber,
-  NDatePicker,
-  NPopconfirm,
-  NText,
-  useMessage,
-  NSpin,
-  NSelectOption
-} from 'naive-ui';
-import type { DataTableColumns, SelectOption } from 'naive-ui';
-;
+import { NCard, NGrid, NGi, NButton, NIcon, NSpace, NTabs, NTabPane, NDataTable, NTag, NEmpty, NDrawer, NDrawerContent, NDescriptions, NDescriptionsItem, NForm, NFormItem, NInput, NSelect, NInputNumber, NDatePicker, NPopconfirm, NText, useMessage, NSpin } from 'naive-ui';
+import type { SelectBaseOption, DataTableColumns, SelectOption } from 'naive-ui';
+
+
 
 // ==================== 类型定义 ====================
 

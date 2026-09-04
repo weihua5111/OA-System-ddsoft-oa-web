@@ -1089,7 +1089,9 @@
 
 <script setup>
 import { ref, computed } from 'vue'
-import { useMessage } from 'naive-ui'
+import { useMessage } from 'naive-ui';
+
+
 const msgs = useMessage()
 const searchTypeOptions = [
   { label: '全部公告', value: 'all' },

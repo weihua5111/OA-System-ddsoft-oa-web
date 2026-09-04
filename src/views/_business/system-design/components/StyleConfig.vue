@@ -4,6 +4,7 @@
  */
 import { NButton, NCard, NColorPicker, NDivider, NForm, NFormItem, NGrid, NGridItem, NInput, NInputNumber, NSelect, NSpace } from 'naive-ui';
 
+
 interface StyleConfig {
   backgroundColor: string;
   padding: string;

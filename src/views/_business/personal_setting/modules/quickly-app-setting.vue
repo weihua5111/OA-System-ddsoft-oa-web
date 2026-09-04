@@ -1,32 +1,9 @@
 ﻿<script setup lang="ts">
 import { shallowRef, shallowReactive, ref, onMounted } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NForm,
-  NFormItem,
-  NInput,
-  NSelect,
-  NSwitch,
-  NButton,
-  NSpace,
-  NSpin,
-  NAlert,
-  NDataTable,
-  NTag,
-  NPopconfirm,
-  NInputNumber,
-  NImage,
-  NModal,
-  NUpload,
-  useMessage,
-  NBadge,
-  NEmpty,
-  NSkeleton,
-  NDivider
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NSelect, NSwitch, NButton, NSpace, NSpin, NAlert, NDataTable, NTag, NPopconfirm, NInputNumber, NImage, NModal, NUpload, useMessage, NBadge, NEmpty, NSkeleton, NDivider } from 'naive-ui';
 import type { DataTableColumns, UploadFileInfo } from 'naive-ui';
+
+
 import { $t } from '@/locales';
 import { request } from '@/service/request';
 import { uploadFile } from '@/service/api/system/personal-setting';

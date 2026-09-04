@@ -126,11 +126,8 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import {
-  NCard, NButton, NIcon, NTag, NList, NListItem, NSpace,
-  NTable, NInput, NSelect, NDatePicker, useMessage
-} from 'naive-ui';
-;
+import { NCard, NButton, NIcon, NTag, NList, NListItem, NSpace, NTable, NInput, NSelect, NDatePicker, useMessage } from 'naive-ui';
+
 
 const router = useRouter();
 const route = useRoute();

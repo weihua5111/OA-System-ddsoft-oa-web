@@ -7,6 +7,7 @@
 import { ref } from 'vue';
 import { NIcon } from 'naive-ui';
 
+
 defineOptions({ name: 'DownloadClient' });
 
 const activePlatform = ref<'pc' | 'mobile' | 'mac' | 'linux'>('pc');

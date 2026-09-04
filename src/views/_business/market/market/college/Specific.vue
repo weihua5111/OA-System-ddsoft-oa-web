@@ -55,9 +55,8 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NCard, NCarousel, NCarouselItem, NGrid, NGi, NTag, NButton, NIcon, NSpin, NEmpty, useMessage
-} from 'naive-ui';
+import { NCard, NCarousel, NCarouselItem, NGrid, NGi, NTag, NButton, NIcon, NSpin, NEmpty, useMessage } from 'naive-ui';
+
 import {
   LockClosedOutline
 } from '@vicons/ionicons5';;;

@@ -15,6 +15,7 @@
 import { defineOptions } from 'vue';
 import { ref, onMounted, reactive } from 'vue';
 import { NSpin, NGrid, NGi, NCard } from 'naive-ui';
+
 import Icon from '@/components/common/Icon.vue';
 import { useEcharts } from '@/hooks/common/echarts';
 import { fetchPieChartNum, fetchHistogramNum } from '@/service/api/workflow';

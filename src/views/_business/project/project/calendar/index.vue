@@ -11,7 +11,7 @@
  */
 import { ref, computed, onMounted } from 'vue';
 import { NButton, NIcon, NTag, NEmpty, NSpin, useMessage } from 'naive-ui';
-;
+
 import PanelContainer from '../components/PanelContainer.vue';
 import { fetchScheduleList } from '@/service/api/project';
 import type { Schedule } from '@/types/api/project';

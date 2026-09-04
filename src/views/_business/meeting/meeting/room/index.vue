@@ -4,24 +4,11 @@
  */
 import { ref, computed, onMounted, h } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NCard,
-  NButton,
-  NIcon,
-  NSpace,
-  NDataTable,
-  NInput,
-  NSelect,
-  NTag,
-  NEmpty,
-  NSpin,
-  useMessage,
-  NPopconfirm,
-  NGrid,
-  NGi,
-  type DataTableColumns
-} from 'naive-ui';
-;
+import { NCard, NButton, NIcon, NSpace, NDataTable, NInput, NSelect, NTag, NEmpty, NSpin, useMessage, NPopconfirm, NGrid, NGi } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
+;;;
 // 修复：显式使用 .vue 默认导入，避免当前 Vite 配置下同目录组件解析失败
 import RoomAddModal from './RoomAddModal.vue';
 // 修复：显式使用 .vue 默认导入，避免当前 Vite 配置下同目录组件解析失败

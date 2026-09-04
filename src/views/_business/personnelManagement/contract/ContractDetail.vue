@@ -7,23 +7,8 @@
 import { defineOptions } from 'vue';
 import { ref, reactive, computed, onMounted, onUnmounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import {
-  NCard,
-  NButton,
-  NSpace,
-  NGrid,
-  NGi,
-  NTag,
-  NIcon,
-  NAvatar,
-  NAlert,
-  NDescriptions,
-  NDescriptionsItem,
-  NSpin,
-  NDivider,
-  NEmpty,
-  useMessage
-} from 'naive-ui';
+import { NCard, NButton, NSpace, NGrid, NGi, NTag, NIcon, NAvatar, NAlert, NDescriptions, NDescriptionsItem, NSpin, NDivider, NEmpty, useMessage } from 'naive-ui';
+
 import {
   CONTRACT_TYPE_OPTIONS,
   CONTRACT_STATUS_OPTIONS,

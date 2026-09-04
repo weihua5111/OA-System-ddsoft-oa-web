@@ -1,29 +1,6 @@
 <script setup lang="ts">
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NForm,
-  NFormItem,
-  NInput,
-  NSelect,
-  NButton,
-  NSpace,
-  NSpin,
-  NDivider,
-  NTabs,
-  NTabPane,
-  NIcon,
-  NPopconfirm,
-  NImage,
-  NTooltip,
-  NDataTable,
-  NPopover,
-  NColorPicker,
-  NUpload,
-  useMessage,
-  useDialog
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NSelect, NButton, NSpace, NSpin, NDivider, NTabs, NTabPane, NIcon, NPopconfirm, NImage, NTooltip, NDataTable, NPopover, NColorPicker, NUpload, useMessage, useDialog } from 'naive-ui';
+
 import { ref, onMounted, computed, h } from 'vue';
 import {
   getAppList,

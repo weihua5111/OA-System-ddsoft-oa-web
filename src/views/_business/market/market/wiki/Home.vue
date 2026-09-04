@@ -168,11 +168,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import { useMessage } from 'naive-ui';
-import {
-  NIcon, NCard, NInput, NInputGroup, NButton, NGrid, NGi,
-  NPagination
-} from 'naive-ui';
+import { useMessage, NIcon, NCard, NInput, NInputGroup, NButton, NGrid, NGi, NPagination } from 'naive-ui';
+
 import {
   CreateOutline,
   AddOutline,

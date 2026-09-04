@@ -98,23 +98,11 @@
  * @author 2026-06-08
  */
 import { ref, reactive, computed, watch } from 'vue'
-import {
-  NCard,
-  NForm,
-  NFormItem,
-  NGrid,
-  NGi,
-  NInput,
-  NDatePicker,
-  NButton,
-  NSpace,
-  NIcon,
-  NModal,
-  NDataTable,
-  NPagination,
-  useMessage,
-  DataTableColumns
-} from 'naive-ui'
+import { NCard, NForm, NFormItem, NGrid, NGi, NInput, NDatePicker, NButton, NSpace, NIcon, NModal, NDataTable, NPagination, useMessage } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
+
 import { Icon } from '@iconify/vue';
 // 2026-06-08 从j前端旧tr迁移：引入真实API（之前是mock数据）
 import { fetchLoadProcs, fetchExportFlowData } from '@/service/api/workflow'

@@ -16,15 +16,8 @@
  * @author chenweihua（重构 2026-08-08 by FlowEngine）
  */
 import { ref, computed, watch } from 'vue';
-import {
-  NModal,
-  NInput,
-  NButton,
-  NScrollbar,
-  NImage,
-  NSpin,
-  useMessage,
-} from 'naive-ui';
+import { NModal, NInput, NButton, NScrollbar, NImage, NSpin, useMessage } from 'naive-ui';
+
 import { request } from '@/service/request';
 import { isOk, extractList } from '@/utils/response';
 import OrgCollapse from './OrgCollapse.vue';

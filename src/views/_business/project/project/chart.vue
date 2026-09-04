@@ -10,6 +10,7 @@
 import { ref, onMounted } from 'vue';
 import { NCard, NButton, NIcon, NSelect, NGrid, NGi, useMessage } from 'naive-ui';
 
+
 const message = useMessage();
 const chartType = ref('line');
 

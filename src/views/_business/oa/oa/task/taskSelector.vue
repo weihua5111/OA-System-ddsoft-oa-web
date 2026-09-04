@@ -5,23 +5,8 @@
  * @description 支持单选/多选的任务选择器组件
  */
 import { ref, computed, onMounted } from 'vue';
-import {
-  NModal,
-  NCard,
-  NButton,
-  NIcon,
-  NSpace,
-  NInput,
-  NSelect,
-  NTree,
-  NEmpty,
-  NSpin,
-  NScrollbar,
-  NCheckbox,
-  NTag,
-  NAvatar,
-  useMessage
-} from 'naive-ui';
+import { NModal, NCard, NButton, NIcon, NSpace, NInput, NSelect, NTree, NEmpty, NSpin, NScrollbar, NCheckbox, NTag, NAvatar, useMessage } from 'naive-ui';
+
 import {
   SearchOutline
 } from '@vicons/ionicons5';;;

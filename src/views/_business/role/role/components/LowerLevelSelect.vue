@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { NIcon } from 'naive-ui';
-;
+import { NModal, NCard, NSpace, NInput, NForm, NFormItem, NButton, NIcon } from 'naive-ui';
+
 import { $t } from '@/locales';
 import { fetchGetUserListForSelect } from '../api';
 import type { UserItem } from '../types';
@@ -107,7 +107,7 @@ function handlePageSizeChange(pageSize: number) {
     :mask-closable="false"
   >
     <NSpace vertical :size="16">
-      <NSearch
+      <NCard title="搜索条件"
         v-model:value="searchParams"
         :disabled="loading"
         @update:value="handleSearch"
@@ -132,7 +132,7 @@ function handlePageSizeChange(pageSize: number) {
             搜索
           </NButton>
         </template>
-      </NSearch>
+      </NCard>
 
       <NDataTable
         v-model:checked-row-keys="selectedRowKeys"

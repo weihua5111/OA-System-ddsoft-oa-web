@@ -1,7 +1,9 @@
 ﻿<script setup lang="tsx">
 import { computed, shallowRef, ref } from 'vue';
-import type { DataTableColumns, TreeInst, TreeOption } from 'naive-ui';
 import { NButton, NDivider, NIcon, NInput, NPopconfirm, NModal, NCard, NFormItem, NInputGroup } from 'naive-ui';
+import type { DataTableColumns, TreeInst, TreeOption } from 'naive-ui';
+
+
 import { useBoolean, useLoading } from '@sa/hooks';
 import { useDebounceFn } from '@vueuse/core';
 import { menuIsFrameRecord, menuTypeRecord } from '@/constants/business';
@@ -280,7 +282,7 @@ const btnColumns: DataTableColumns<Api.System.Menu> = [
     align: 'center',
     title() {
       return (
-        <NButton circle type="primary" size="small" onClick={() = :aria-label="$t('common.ariaLabel.add')"> addBtnMenu()}>
+        <NButton circle type="primary" size="small" aria-label={$t('common.ariaLabel.add')} onClick={() => addBtnMenu()}>
           {{
             icon: () => (
               <NIcon aria-hidden="true">

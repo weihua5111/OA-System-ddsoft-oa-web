@@ -1,23 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch, h } from 'vue';
+import { NButton, NCard, NDataTable, NDescriptions, NDescriptionsItem, NEmpty, NIcon, NInput, NPopconfirm, NSpace, NSpin, NSwitch, NTag, NTooltip, NTree } from 'naive-ui';
 import type { TreeOption } from 'naive-ui';
-import {
-  NButton,
-  NCard,
-  NDataTable,
-  NDescriptions,
-  NDescriptionsItem,
-  NEmpty,
-  NIcon,
-  NInput,
-  NPopconfirm,
-  NSpace,
-  NSpin,
-  NSwitch,
-  NTag,
-  NTooltip,
-  NTree
-} from 'naive-ui';
+
+
 import { useBoolean, useLoading } from '@sa/hooks';
 import {
   fetchCreateCategory,

@@ -1,6 +1,7 @@
 ﻿<script setup lang="tsx">
 import { useAttrs } from 'vue';
 import type { TreeSelectProps } from 'naive-ui';
+
 import { useLoading } from '@sa/hooks';
 import { fetchGetDeptTree } from '@/service/api/system';
 

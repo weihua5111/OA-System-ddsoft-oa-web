@@ -2976,6 +2976,15 @@ export const generatedRoutes: GeneratedRoute[] = [
                     }
                   },
                   {
+                    name: 'system_system_temp_migrate_context-menu',
+                    path: '/system/system/temp/migrate/context-menu',
+                    component: 'view.system_system_temp_migrate_context-menu',
+                    meta: {
+                      title: 'system_system_temp_migrate_context-menu',
+                      i18nKey: 'route.system_system_temp_migrate_context-menu'
+                    }
+                  },
+                  {
                     name: 'system_system_temp_migrate_dept',
                     path: '/system/system/temp/migrate/dept',
                     component: 'view.system_system_temp_migrate_dept',

@@ -1,14 +1,9 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import {
-  NModal,
-  NDataTable,
-  NTag,
-  NSpace,
-  NButton,
-  useMessage
-} from 'naive-ui';
+import { NModal, NDataTable, NTag, NSpace, NButton, useMessage } from 'naive-ui';
 import type { ColumnsType } from 'naive-ui';
+
+
 import type { NoteRecord } from '@/types/api/note';
 const props = defineProps<{
   visible: boolean;

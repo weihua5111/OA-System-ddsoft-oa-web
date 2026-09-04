@@ -4,17 +4,8 @@
  * 根据文件类型自动选择预览组件
  */
 import { ref, computed, onMounted, watch } from 'vue';
-import {
-  NLayout,
-  NLayoutHeader,
-  NLayoutContent,
-  NButton,
-  NIcon,
-  NSpace,
-  NText,
-  NSpin,
-  useMessage
-} from 'naive-ui';
+import { NLayout, NLayoutHeader, NLayoutContent, NButton, NIcon, NSpace, NText, NSpin, useMessage } from 'naive-ui';
+
 import {
   RefreshOutline,
   DownloadOutline,

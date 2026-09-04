@@ -61,14 +61,8 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NIcon,
-  NCarousel,
-  NButton,
-  NRate,
-  useMessage
-} from 'naive-ui';
-;
+import { NIcon, NCarousel, NButton, NRate, useMessage } from 'naive-ui';
+
 import { fetchLibraryBookList } from '@/service/api/market';
 import { getLocale } from '@/utils/format';
 

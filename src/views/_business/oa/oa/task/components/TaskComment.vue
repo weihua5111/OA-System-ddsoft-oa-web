@@ -5,22 +5,11 @@
  * @description 任务评论列表和发布评论
  */
 import { ref, reactive, onMounted } from 'vue';
-import {
-  NCard,
-  NInput,
-  NButton,
-  NIcon,
-  NSpace,
-  NAvatar,
-  NEmpty,
-  NSpin,
-  NUpload,
-  NList,
-  NListItem,
-  useMessage
-} from 'naive-ui';
+import { NCard, NInput, NButton, NIcon, NSpace, NAvatar, NEmpty, NSpin, NUpload, NList, NListItem, useMessage } from 'naive-ui';
+import type { UploadCustomRequestOptions } from 'naive-ui';
+
+
 import { Icon } from '@iconify/vue';;
-import { UploadCustomRequestOptions } from 'naive-ui';
 import {
   fetchTaskCommentList,
   fetchTaskAddComment,

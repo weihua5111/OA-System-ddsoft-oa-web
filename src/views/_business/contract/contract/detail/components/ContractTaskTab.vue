@@ -5,35 +5,11 @@
  */
 <script setup lang="ts">
 import { ref, computed, h } from 'vue';
-import {
-  NCard,
-  NButton,
-  NIcon,
-  NSpace,
-  NTag,
-  NDataTable,
-  NProgress,
-  NAvatar,
-  NPopover,
-  NEmpty,
-  NSelect,
-  NDatePicker,
-  NInput,
-  NInputNumber,
-  NForm,
-  NFormItem,
-  NDrawer,
-  NDrawerContent,
-  NGrid,
-  NGi,
-  NButtonGroup,
-  NText,
-  NDivider,
-  NPagination
-} from 'naive-ui';
+import { NCard, NButton, NIcon, NSpace, NTag, NDataTable, NProgress, NAvatar, NPopover, NEmpty, NSelect, NDatePicker, NInput, NInputNumber, NForm, NFormItem, NDrawer, NDrawerContent, NGrid, NGi, NButtonGroup, NText, NDivider, NPagination } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 import { getLocale } from '@/utils/format';
-;
 import type {
   TaskItem,
   TaskComment,
@@ -555,7 +531,7 @@ function getGanttBarStyle(task: TaskItem) {
       <NGi>
         <NCard size="small" class="stat-card" :class="{ 'overdue': taskStats.overdue > 0 }">
           <div class="stat-content">
-            <NIcon :component="AlertCircleOutline" size="24" :color="taskStats.overdue  aria-hidden="true"> 0 ? '#f56c6c' : '#909399'" />
+            <NIcon :component="AlertCircleOutline" size="24" :color="taskStats.overdue > 0 ? '#f56c6c' : '#909399'" />
             <div class="stat-info">
               <div class="stat-value">{{ taskStats.overdue }}</div>
               <div class="stat-label">已逾期</div>

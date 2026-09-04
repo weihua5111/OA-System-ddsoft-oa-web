@@ -7,6 +7,7 @@
  */
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import { NLayout, NLayoutSider, NLayoutContent, NTabs, NTabPane, NButton, NImage, NModal, NScrollbar } from 'naive-ui';
+
 import { useRouter } from 'vue-router';
 import { useImStore } from '../im/store/im';
 import SessionList from '../im/components/SessionList.vue';

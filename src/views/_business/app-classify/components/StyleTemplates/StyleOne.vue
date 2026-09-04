@@ -1,17 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NAvatar,
-  NBadge,
-  NEmpty,
-  NSpin,
-  NTabs,
-  NTabPane,
-  useMessage
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NAvatar, NBadge, NEmpty, NSpin, NTabs, NTabPane, useMessage } from 'naive-ui';
+
 import { SubMenuComponent } from './index';
 import { AppCarousel } from '@/views/_business/app-admin/components';
 import { NewsPanel } from './index';

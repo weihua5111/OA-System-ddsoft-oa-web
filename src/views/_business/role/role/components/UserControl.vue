@@ -18,6 +18,7 @@
 
 <script setup lang="ts">
 import { NCard, NTabs, NTabPane } from 'naive-ui';
+
 import SuperiorLevel from './SuperiorLevel.vue';
 import LowerLevel from './LowerLevel.vue';
 import PeerLevel from './PeerLevel.vue';

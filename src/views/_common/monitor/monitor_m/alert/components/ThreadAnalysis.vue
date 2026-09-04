@@ -10,21 +10,11 @@
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI
  */
 import { defineOptions, ref, h } from 'vue';
-import {
-  NCard,
-  NList,
-  NListItem,
-  NTag,
-  NButton,
-  NModal,
-  NDescriptions,
-  NDescriptionsItem,
-  NDataTable,
-  NAlert,
-  useMessage,
-  type DataTableColumns
-} from 'naive-ui';
-;
+import { NCard, NList, NListItem, NTag, NButton, NModal, NDescriptions, NDescriptionsItem, NDataTable, NAlert, useMessage } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
+;;;
 
 defineOptions({ name: 'ThreadAnalysis' });
 

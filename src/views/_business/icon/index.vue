@@ -14,27 +14,10 @@
  */
 import { defineOptions } from 'vue';
 import { ref, reactive, computed, onMounted } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NInput,
-  NSelect,
-  NSpace,
-  NButton,
-  NIcon,
-  NSpin,
-  NEmpty,
-  NTabs,
-  NTabPane,
-  NTag,
-  NTooltip,
-  NModal,
-  NImage,
-  useMessage,
-  useDialog
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NInput, NSelect, NSpace, NButton, NIcon, NSpin, NEmpty, NTabs, NTabPane, NTag, NTooltip, NModal, NImage, useMessage, useDialog } from 'naive-ui';
 import type { SelectOption } from 'naive-ui';
+
+
 import {
   CopyOutline,
   TrashOutline,

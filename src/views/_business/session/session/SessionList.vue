@@ -7,16 +7,8 @@
  * - 一键强制下线功能
  */
 import { ref, shallowRef, computed, onMounted } from 'vue';
-import {
-  NButton,
-  NSelect,
-  NEmpty,
-  NSpin,
-  NStatistic,
-  NGrid,
-  NGridItem,
-  useMessage
-} from 'naive-ui';
+import { NButton, NSelect, NEmpty, NSpin, NStatistic, NGrid, NGridItem, useMessage } from 'naive-ui';
+
 import { useI18n } from 'vue-i18n';
 import { fetchSessionList, fetchKickoutSession, type Session } from '@/service/api/session';
 import SessionItem from './components/SessionItem.vue';

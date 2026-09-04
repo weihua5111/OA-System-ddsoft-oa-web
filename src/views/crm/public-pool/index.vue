@@ -6,22 +6,10 @@
  */
 import { defineOptions } from 'vue';
 import { ref, onMounted, computed, h } from 'vue';
-import {
-  NCard,
-  NButton,
-  NDataTable,
-  NIcon,
-  NSpace,
-  NTag,
-  NInput,
-  NSelect,
-  NModal,
-  NEmpty,
-  NSpin,
-  NAvatar,
-  useMessage
-} from 'naive-ui';
+import { NCard, NButton, NDataTable, NIcon, NSpace, NTag, NInput, NSelect, NModal, NEmpty, NSpin, NAvatar, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 import { fetchPublicPoolCustomers, grabCustomer } from '../api';
 import { CrmIndustryOptions, type CrmPublicPoolCustomer } from '../types';
 

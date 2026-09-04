@@ -273,9 +273,8 @@ test.describe('工作流测试', () => {
 
   test('流程筛选_按类型筛选', async ({ page }) => {
     await page.goto('/workflow/task');
-    await waitForLoadingSpin
+    await waitForLoadingSpinner(page);
 
-Now continuing the workflow tests - adding more cases for form-based workflows, batch operations, and pagination.
     await page.waitForTimeout(1000);
 
     const categorySelect = page.locator('.n-select:has-text("类型"), .n-select >> nth=1').first();

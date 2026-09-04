@@ -4,7 +4,9 @@
  * 无指示器+卡片样式，始终显示箭头
  */
 import { ref } from 'vue'
-import { NCarousel, NCarouselItem, NImage, NButton } from 'naive-ui'
+import { NCarousel, NCarouselItem, NImage, NButton } from 'naive-ui';
+
+
 import type { CarouselImageItem, PlaySettings } from './carouselTypes'
 
 const props = defineProps<{

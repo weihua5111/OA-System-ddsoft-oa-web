@@ -83,11 +83,8 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NCard, NInput, NInputGroup, NButton, NIcon, NGrid, NGi,
-  NTag, NPagination, NEmpty, useMessage
-} from 'naive-ui';
-;
+import { NCard, NInput, NInputGroup, NButton, NIcon, NGrid, NGi, NTag, NPagination, NEmpty, useMessage } from 'naive-ui';
+
 
 const router = useRouter();
 const message = useMessage();

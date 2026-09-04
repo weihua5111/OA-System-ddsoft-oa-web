@@ -4,26 +4,10 @@
  * @author chenweihua
  */
 import { ref, onMounted, computed } from 'vue';
-import {
-  NButton,
-  NCard,
-  NDataTable,
-  NDrawer,
-  NDrawerContent,
-  NEmpty,
-  NForm,
-  NFormItem,
-  NIcon,
-  NInput,
-  NPagination,
-  NSelect,
-  NSpace,
-  NSpin,
-  NTag,
-  NText,
-  NSelectOption
-} from 'naive-ui';
-import type { DataTableColumns, PaginationProps } from 'naive-ui';
+import { NButton, NCard, NDataTable, NDrawer, NDrawerContent, NEmpty, NForm, NFormItem, NIcon, NInput, NPagination, NSelect, NSpace, NSpin, NTag, NText } from 'naive-ui';
+import type { SelectBaseOption, DataTableColumns, PaginationProps } from 'naive-ui';
+
+
 import {
   fetchServiceWorkOrders,
   createServiceWorkOrder
@@ -76,7 +60,7 @@ const pagination = ref<PaginationProps>({
 
 // 状态筛选
 const statusFilter = ref<number | null>(null);
-const statusOptions: NSelectOption[] = [
+const statusOptions: SelectBaseOption[] = [
   { label: '全部状态', value: null },
   { label: '待处理', value: 0 },
   { label: '处理中', value: 1 },
@@ -85,7 +69,7 @@ const statusOptions: NSelectOption[] = [
 ];
 
 // 优先级选项
-const priorityOptions: NSelectOption[] = [
+const priorityOptions: SelectBaseOption[] = [
   { label: '低', value: 1 },
   { label: '中', value: 2 },
   { label: '高', value: 3 },

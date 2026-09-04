@@ -4,21 +4,11 @@
  * 以列表形式显示文件列表
  */
 import { ref, computed, onMounted, h } from 'vue';
-import {
-  NDataTable,
-  NIcon,
-  NButton,
-  NCheckbox,
-  NSpace,
-  NText,
-  NSpin,
-  NEmpty,
-  NPagination,
-  useMessage
-} from 'naive-ui';
+import { NDataTable, NIcon, NButton, NCheckbox, NSpace, NText, NSpin, NEmpty, NPagination, useMessage } from 'naive-ui';
 import type { DataTableColumns, DataTableRowKey } from 'naive-ui';
+
+
 import type { FileItem } from '@/types/api/file';
-;
 // 【对齐旧tr 旧tr/src/components/File/DocumentPage/FileList.vue:文件编号复制和查看日志】
 
 defineOptions({

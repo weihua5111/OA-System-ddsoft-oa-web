@@ -9,17 +9,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref, reactive, watch } from 'vue';
-import {
-  NModal,
-  NForm,
-  NFormItem,
-  NInput,
-  NSelect,
-  NButton,
-  NSpace,
-  NText,
-  useMessage
-} from 'naive-ui';
+import { NModal, NForm, NFormItem, NInput, NSelect, NButton, NSpace, NText, useMessage } from 'naive-ui';
+
 
 defineOptions({ name: 'DatabaseConnectionConfig' });
 

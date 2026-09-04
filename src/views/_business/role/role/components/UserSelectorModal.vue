@@ -12,7 +12,7 @@
     @update:show="(val: boolean) => emit('update:show', val)"
   >
     <NSpace vertical :size="16">
-      <NSearch v-model:value="searchKeyword" placeholder="搜索用户" @search="handleSearch" />
+      <NInput v-model:value="searchKeyword" placeholder="搜索用户" @keyup.enter="handleSearch" />
       <NSpin :show="loading">
         <NTransfer
           v-model:value="selectedValues"
@@ -30,10 +30,8 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
-import {
-  NModal, NSpace, NSearch, NSpin, NTransfer,
-  NEmpty, useMessage
-} from 'naive-ui';
+import { NModal, NSpace, NInput, NSpin, NTransfer, NEmpty, useMessage } from 'naive-ui';
+
 
 defineOptions({ name: 'UserSelectorModal' });
 

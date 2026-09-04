@@ -157,34 +157,11 @@
  * @适配说明 已从Ant Design Vue + Options API迁移到Naive UI + Composition API
  */
 import { ref, reactive, onMounted, h } from 'vue';
-import {
-  NLayout,
-  NLayoutSider,
-  NLayoutContent,
-  NCard,
-  NForm,
-  NFormItem,
-  NInput,
-  NButton,
-  NSpace,
-  NIcon,
-  NTree,
-  NTreeSelect,
-  NDataTable,
-  NModal,
-  NGrid,
-  NGi,
-  NDatePicker,
-  useMessage,
-  useDialog,
-  NButtonGroup,
-  NDropdown,
-  NDropdownOption,
-  NTag,
-  NPopconfirm
-} from 'naive-ui';
-import type { DataTableColumns, PaginationProps } from 'naive-ui';
-;
+import { NLayout, NLayoutSider, NLayoutContent, NCard, NForm, NFormItem, NInput, NButton, NSpace, NIcon, NTree, NTreeSelect, NDataTable, NModal, NGrid, NGi, NDatePicker, useMessage, useDialog, NButtonGroup, NDropdown, NTag, NPopconfirm } from 'naive-ui';
+import type { DropdownOption, DataTableColumns, PaginationProps } from 'naive-ui';
+
+
+
 
 import { getFormDesignPage, deleteFormDesign, getFormDetailData } from '@/service/api/formDesign/formDesign';
 import { getTreeData } from '@/service/api/formDesign/formGroup';

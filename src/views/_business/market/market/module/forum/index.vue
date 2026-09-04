@@ -75,7 +75,12 @@
 import { ref, computed, h, markRaw } from 'vue'
 import { useRouter } from 'vue-router'
 // 20260605-修复论坛页渲染报错：DataTable render 中使用了 NTag，这里显式导入避免运行时未定义
-import { NIcon, NTag, type DataTableColumns } from 'naive-ui'
+import { NIcon, NTag } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
+;;
+
 const router = useRouter()
 const activeTab = ref<string>('all')
 const sortType = ref<string>('latest')

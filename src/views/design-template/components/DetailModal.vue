@@ -94,7 +94,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { useMessage } from 'naive-ui';
-;
+
 import {
   getTemplateDetail,
   toggleCollect,

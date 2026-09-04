@@ -5,19 +5,15 @@
  * @description 图片预览弹窗，支持多图切换
  */
 import { ref, computed, watch } from 'vue';
-import {
-  NModal,
-  NIcon,
-  NButton,
-  NSpace,
-  NSpin
-} from 'naive-ui';
+import { NModal, NIcon, NButton, NSpace, NSpin } from 'naive-ui';
+import type { ImagePreviewGroup } from 'naive-ui';
+
+
 import {
   CloseOutline,
   ChevronForwardOutline,
   ChevronBackOutline
 } from '@vicons/ionicons5';;;
-import { ImagePreviewGroup } from 'naive-ui';
 
 const props = withDefaults(defineProps<{
   show: boolean;

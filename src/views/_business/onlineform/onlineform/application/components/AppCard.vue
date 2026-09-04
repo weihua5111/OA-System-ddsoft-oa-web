@@ -27,7 +27,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useMessage } from 'naive-ui';
-;
+
 import { saveMyApp, deleteMyApp } from '@/service/api/onlineform/application';
 import type { FormApplication } from '@/service/api/onlineform/application-types';
 

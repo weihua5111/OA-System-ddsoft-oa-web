@@ -9,11 +9,8 @@
  */
 import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NCard, NList, NListItem, NAvatar, NTag, NEmpty, NIcon,
-  NProgress
-} from 'naive-ui';
-;
+import { NCard, NList, NListItem, NAvatar, NTag, NEmpty, NIcon, NProgress } from 'naive-ui';
+
 
 const router = useRouter();
 

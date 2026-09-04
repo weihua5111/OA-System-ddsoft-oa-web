@@ -5,33 +5,10 @@
  * 功能：配置业务审核流程、自由审核模式
  */
 import { ref, watch, computed } from 'vue';
-import {
-  NModal,
-  NCard,
-  NForm,
-  NFormItem,
-  NGrid,
-  NGi,
-  NSwitch,
-  NInput,
-  NButton,
-  NIcon,
-  NSpace,
-  NText,
-  NDivider,
-  NSelect,
-  NInputNumber,
-  NRadioGroup,
-  NRadioButton,
-  NRadio,
-  NTabs,
-  NTabPane,
-  NTag,
-  NAlert,
-  NEmpty,
-  useMessage
-} from 'naive-ui';
+import { NModal, NCard, NForm, NFormItem, NGrid, NGi, NSwitch, NInput, NButton, NIcon, NSpace, NText, NDivider, NSelect, NInputNumber, NRadioGroup, NRadioButton, NRadio, NTabs, NTabPane, NTag, NAlert, NEmpty, useMessage } from 'naive-ui';
 import type { SelectOption } from 'naive-ui';
+
+
 
 interface Props {
   visible: boolean;

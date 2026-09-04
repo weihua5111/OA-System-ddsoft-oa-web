@@ -6,24 +6,11 @@
  */
 import { defineOptions } from 'vue';
 import { ref, reactive, computed } from 'vue';
-import {
-  NModal,
-  NCard,
-  NSteps,
-  NStep,
-  NButton,
-  NSpace,
-  NUpload,
-  NIcon,
-  NAlert,
-  NDataTable,
-  NTag,
-  useMessage,
-  useDialog,
-  NSpin,
-  type UploadFileInfo
-} from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
+import { NModal, NCard, NSteps, NStep, NButton, NSpace, NUpload, NIcon, NAlert, NDataTable, NTag, useMessage, useDialog, NSpin } from 'naive-ui';
+import type { DataTableColumns, UploadFileInfo } from 'naive-ui';
+
+
+;;;
 import {
   CloudUploadOutline,
   DownloadOutline,

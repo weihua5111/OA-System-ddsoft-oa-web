@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useMessage } from 'naive-ui';
+
 import { Crud as AvueCrud } from '@smallwei/avue';
 import '@smallwei/avue/lib/index.css';
 import '@/assets/styles/avue-isolated.scss';

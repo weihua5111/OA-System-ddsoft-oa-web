@@ -4,27 +4,10 @@
  * 功能：展示业务类型Tab，支持管理弹框进行增删改查
  */
 import { ref, computed, onMounted } from 'vue';
-import {
-  NButton,
-  NCard,
-  NDrawer,
-  NDrawerContent,
-  NDataTable,
-  NForm,
-  NFormItem,
-  NInput,
-  NInputNumber,
-  NColorPicker,
-  NPopconfirm,
-  NSpace,
-  NTag,
-  NSelect,
-  useMessage,
-  NIcon,
-  NEmpty,
-  NSpin
-} from 'naive-ui';
+import { NButton, NCard, NDrawer, NDrawerContent, NDataTable, NForm, NFormItem, NInput, NInputNumber, NColorPicker, NPopconfirm, NSpace, NTag, NSelect, useMessage, NIcon, NEmpty, NSpin } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 import { useLoading } from '@sa/hooks';
 import {
   fetchGetBusinessTypeList,

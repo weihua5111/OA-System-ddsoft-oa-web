@@ -1,20 +1,7 @@
 ﻿<script setup lang="ts">
 import { reactive, ref, computed, onMounted } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NForm,
-  NFormItem,
-  NInput,
-  NInputNumber,
-  NSwitch,
-  NButton,
-  NSelect,
-  NTimePicker,
-  NSpace,
-  NSpin
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NInputNumber, NSwitch, NButton, NSelect, NTimePicker, NSpace, NSpin } from 'naive-ui';
+
 import { $t } from '@/locales';
 import { fetchGetCheckInOption, fetchSaveCheckInOption } from '@/service/api/system/personal-setting';
 

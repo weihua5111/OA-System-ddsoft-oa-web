@@ -5,20 +5,8 @@
  * @description 任务快速预览弹窗，展示任务概要信息
  */
 import { ref, computed, watch } from 'vue';
-import {
-  NModal,
-  NCard,
-  NButton,
-  NIcon,
-  NSpace,
-  NTag,
-  NAvatar,
-  NDivider,
-  NScrollbar,
-  NEmpty,
-  NSpin,
-  useMessage
-} from 'naive-ui';
+import { NModal, NCard, NButton, NIcon, NSpace, NTag, NAvatar, NDivider, NScrollbar, NEmpty, NSpin, useMessage } from 'naive-ui';
+
 import {
   TrashOutline,
   CreateOutline

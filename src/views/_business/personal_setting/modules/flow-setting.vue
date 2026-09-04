@@ -1,33 +1,7 @@
 <script setup lang="ts">
 import { reactive, ref, onMounted, computed, h } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NForm,
-  NFormItem,
-  NInput,
-  NInputNumber,
-  NSelect,
-  NSwitch,
-  NButton,
-  NSpace,
-  NSpin,
-  NAlert,
-  NTabs,
-  NTabPane,
-  NDataTable,
-  NTag,
-  NPopconfirm,
-  NEmpty,
-  NTooltip,
-  NModal,
-  NImage,
-  NPagination,
-  NTimePicker,
-  NText,
-  NIcon
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NInputNumber, NSelect, NSwitch, NButton, NSpace, NSpin, NAlert, NTabs, NTabPane, NDataTable, NTag, NPopconfirm, NEmpty, NTooltip, NModal, NImage, NPagination, NTimePicker, NText, NIcon } from 'naive-ui';
+
 import { $t } from '@/locales';
 import {
   fetchGetSystemConfig,

@@ -6,23 +6,10 @@
  */
 import { defineOptions } from 'vue';
 import { ref, onMounted, computed } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGridItem,
-  NStatistic,
-  NProgress,
-  NDataTable,
-  NTag,
-  NButton,
-  NDatePicker,
-  NSelect,
-  NTabs,
-  NTabPane,
-  NSpin,
-  NEmpty
-} from 'naive-ui';
+import { NCard, NGrid, NGridItem, NStatistic, NProgress, NDataTable, NTag, NButton, NDatePicker, NSelect, NTabs, NTabPane, NSpin, NEmpty } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 import { fetchStatistics } from '../api';
 
 defineOptions({ name: 'CrmStatistics' });

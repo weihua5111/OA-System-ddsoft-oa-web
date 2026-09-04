@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import { useMessage } from 'naive-ui';
-import { NIcon } from 'naive-ui';
-;
+import { useMessage, NIcon } from 'naive-ui';
+
 import { operators } from '../../definitionConfig/common/dict.js';
 import DatabaseConnectionConfig from '../../definitionConfig/components/DatabaseConnectionConfig.vue';
 import LinkExpression from '../../definitionConfig/linkExpression.vue';

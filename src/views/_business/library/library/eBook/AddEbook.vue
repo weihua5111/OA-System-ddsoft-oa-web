@@ -153,21 +153,10 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, watch } from 'vue';
-import { useMessage } from 'naive-ui';
-import {
-  NModal,
-  NForm,
-  NFormItem,
-  NGrid,
-  NGi,
-  NInput,
-  NSelect,
-  NUpload,
-  NButton,
-  NIcon,
-  UploadFile,
-  UploadFileStatus
-} from 'naive-ui';
+import { useMessage, NModal, NForm, NFormItem, NGrid, NGi, NInput, NSelect, NUpload, NButton, NIcon } from 'naive-ui';
+import type { UploadFile, UploadFileStatus } from 'naive-ui';
+
+
 import {
   AddOutline
 } from '@vicons/ionicons5';;;

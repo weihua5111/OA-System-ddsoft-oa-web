@@ -5,6 +5,7 @@
  */
 import { ref, onMounted } from 'vue';
 import { NModal, NEmpty, NSpin, NAvatar, NButton, NBadge } from 'naive-ui';
+
 import type { CommunityWeibo } from '@/service/api/community/types';
 
 defineOptions({ name: 'AtMeList' });

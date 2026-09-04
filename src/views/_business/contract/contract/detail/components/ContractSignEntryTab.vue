@@ -8,23 +8,8 @@
  * 3. 签署进度 - 签署流程进度展示
  */
 import { ref, computed } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NButton,
-  NIcon,
-  NSpace,
-  NTag,
-  NEmpty,
-  NResult,
-  NDescriptions,
-  NDescriptionsItem,
-  NDivider,
-  NAlert,
-  NSpin
-} from 'naive-ui';
-;
+import { NCard, NGrid, NGi, NButton, NIcon, NSpace, NTag, NEmpty, NResult, NDescriptions, NDescriptionsItem, NDivider, NAlert, NSpin } from 'naive-ui';
+
 
 // ==================== 类型定义 ====================
 

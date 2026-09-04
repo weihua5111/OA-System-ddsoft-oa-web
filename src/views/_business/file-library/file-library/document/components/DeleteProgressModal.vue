@@ -6,6 +6,7 @@
 import { computed } from 'vue';
 import { NProgress, NButton, NResult } from 'naive-ui';
 
+
 interface Props {
   visible: boolean;
   totalCount: number;

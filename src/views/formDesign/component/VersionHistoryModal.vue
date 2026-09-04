@@ -67,7 +67,9 @@
 
 <script setup>
 import { computed, watch, ref } from 'vue'
-import { NModal, NButton, NSpace, NTabs, NTabPane, NSpin, NPagination, useMessage, NIcon } from 'naive-ui'
+import { NModal, NButton, NSpace, NTabs, NTabPane, NSpin, NPagination, useMessage, NIcon } from 'naive-ui';
+
+
 import formVersionApi from '@/service/api/formDesign/formVersion'
 import VersionItem from './VersionItem.vue'
 import VersionCompare from './VersionCompare.vue'

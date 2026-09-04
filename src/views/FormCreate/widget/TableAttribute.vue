@@ -178,23 +178,17 @@
 <script setup lang="ts">
 import { ref, reactive, watch, computed } from 'vue';
 import { useDialog, NIcon } from 'naive-ui';
+
 import {
   ChevronDown,
   Brush,
-  AlignLeft,
-  AlignCenter,
-  AlignRight,
-  Border,
-  BorderInner,
-  BorderTop,
-  BorderBottom,
-  BorderLeft,
-  BorderRight,
   ArrowUp,
   ArrowDown,
-  ArrowLeft,
-  ArrowRight,
-  CloseCircle
+  CloseCircle,
+  TextOutline,
+  SquareOutline,
+  ArrowBackOutline,
+  ArrowForwardOutline
 } from '@vicons/ionicons5';
 import { getTHStyle } from '../common/common';
 import config from '@/config/defaultSettings';
@@ -220,31 +214,31 @@ const tableAttributes = reactive<any>({
   }
 });
 const tableAlignTypes = [
-  { key: 'margin', icon: AlignLeft, title: '左对齐', value: '0' },
-  { key: 'margin', icon: AlignCenter, title: '居中', value: 'auto' },
-  { key: 'margin', icon: AlignRight, title: '右对齐', value: 'auto 0 auto auto' }
+  { key: 'margin', icon: TextOutline, title: '左对齐', value: '0' },
+  { key: 'margin', icon: TextOutline, title: '居中', value: 'auto' },
+  { key: 'margin', icon: TextOutline, title: '右对齐', value: 'auto 0 auto auto' }
 ];
 const bgColor = ref<string>('');
 const borderColor = ref<string>('');
 const borderWidth = ref<number>(1);
 const borderTypes = [
-  { key: 'border', icon: Border, title: '全边框' },
-  { key: 'borderInner', icon: BorderInner, title: '内边框' },
-  { key: 'borderTop', icon: BorderTop, title: '上边框' },
-  { key: 'borderBottom', icon: BorderBottom, title: '下边框' },
-  { key: 'borderLeft', icon: BorderLeft, title: '左边框' },
-  { key: 'borderRight', icon: BorderRight, title: '右边框' }
+  { key: 'border', icon: SquareOutline, title: '全边框' },
+  { key: 'borderInner', icon: SquareOutline, title: '内边框' },
+  { key: 'borderTop', icon: SquareOutline, title: '上边框' },
+  { key: 'borderBottom', icon: SquareOutline, title: '下边框' },
+  { key: 'borderLeft', icon: SquareOutline, title: '左边框' },
+  { key: 'borderRight', icon: SquareOutline, title: '右边框' }
 ];
 const alignTypes = [
-  { key: 'textAlign', icon: AlignLeft, title: '左对齐', value: 'left' },
-  { key: 'textAlign', icon: AlignCenter, title: '居中', value: 'center' },
-  { key: 'textAlign', icon: AlignRight, title: '右对齐', value: 'right' }
+  { key: 'textAlign', icon: TextOutline, title: '左对齐', value: 'left' },
+  { key: 'textAlign', icon: TextOutline, title: '居中', value: 'center' },
+  { key: 'textAlign', icon: TextOutline, title: '右对齐', value: 'right' }
 ];
 const editorRowCol = [
   { key: 'row_above', icon: ArrowUp, title: '上方插入行' },
   { key: 'row_below', icon: ArrowDown, title: '下方插入行' },
-  { key: 'col_left', icon: ArrowLeft, title: '左方插入列' },
-  { key: 'col_right', icon: ArrowRight, title: '右方插入列' },
+  { key: 'col_left', icon: ArrowBackOutline, title: '左方插入列' },
+  { key: 'col_right', icon: ArrowForwardOutline, title: '右方插入列' },
   { key: 'remove_row', icon: CloseCircle, title: '移除该行' },
   { key: 'remove_col', icon: CloseCircle, title: '移除该列' }
 ];

@@ -5,29 +5,12 @@
  */
 import { ref, computed, onMounted, markRaw } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import {
-  NCard,
-  NButton,
-  NIcon,
-  NTag,
-  NTabs,
-  NTabPane,
-  NSpace,
-  NDropdown,
-  NBadge,
-  NAvatar,
-  useMessage,
-  NScrollbar,
-  NGrid,
-  NGi,
-  NDescriptions,
-  NDescriptionsItem,
-  NProgress
-} from 'naive-ui';
+import { NCard, NButton, NIcon, NTag, NTabs, NTabPane, NSpace, NDropdown, NBadge, NAvatar, useMessage, NScrollbar, NGrid, NGi, NDescriptions, NDescriptionsItem, NProgress } from 'naive-ui';
+
 import {
   ChevronDownOutline,
   ArrowBackOutline,
-  MoreHorizontalOutline,
+  EllipsisHorizontalOutline,
   SettingsOutline,
   ShareOutline,
   StarOutline,
@@ -218,7 +201,7 @@ onMounted(() => {
           <NDropdown :options="moreOptions" @select="handleMoreSelect">
             <NButton size="small" quaternary>
               <template #icon>
-                <NIcon :component="MoreHorizontalOutline" aria-hidden="true" />
+                <NIcon :component="EllipsisHorizontalOutline" aria-hidden="true" />
               </template>
             </NButton>
           </NDropdown>

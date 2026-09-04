@@ -13,7 +13,7 @@
  */
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { NCard, NButton, NIcon, NSteps, NStep, NTag, NModal, useMessage } from 'naive-ui';
-;
+
 
 const message = useMessage();
 

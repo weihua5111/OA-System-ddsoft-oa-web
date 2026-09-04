@@ -1,27 +1,11 @@
 <script setup lang="ts">
 import { ref, h } from 'vue';
+import { NButton, NCard, NDataTable, NForm, NFormItem, NInput, NInputNumber, NColorPicker, NPopconfirm, NSpace, NTag, NSelect, NIcon, NEmpty, NSpin, NModal, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-import {
-  NButton,
-  NCard,
-  NDataTable,
-  NForm,
-  NFormItem,
-  NInput,
-  NInputNumber,
-  NColorPicker,
-  NPopconfirm,
-  NSpace,
-  NTag,
-  NSelect,
-  NIcon,
-  NEmpty,
-  NSpin,
-  NModal
-} from 'naive-ui';
+
+
 import { AddOutline } from '@vicons/ionicons5';
 import { useLoading } from '@sa/hooks';
-import { useMessage } from 'naive-ui';
 import {
   fetchGetBusinessTypeList,
   fetchCreateBusinessType,

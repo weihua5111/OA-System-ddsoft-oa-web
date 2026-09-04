@@ -4,18 +4,8 @@
  */
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import {
-  NModal,
-  NCard,
-  NForm,
-  NFormItem,
-  NInput,
-  NSelect,
-  NButton,
-  NSpace,
-  NSpin,
-  useMessage
-} from 'naive-ui';
+import { NModal, NCard, NForm, NFormItem, NInput, NSelect, NButton, NSpace, NSpin, useMessage } from 'naive-ui';
+
 import { getTimeUUID } from '@/utils';
 
 defineOptions({ name: 'StartProcessDialog' });

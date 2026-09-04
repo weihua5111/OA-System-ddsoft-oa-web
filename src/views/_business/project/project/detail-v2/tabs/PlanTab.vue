@@ -4,16 +4,10 @@
  * 项目计划/WBS管理页面
  */
 import { ref, computed, h } from 'vue';
-import {
-  NCard,
-  NButton,
-  NDataTable,
-  NTag,
-  NProgress,
-  NSpace,
-  NIcon,
-  useMessage
-} from 'naive-ui';
+import { NCard, NButton, NDataTable, NTag, NProgress, NSpace, NIcon, useMessage } from 'naive-ui';
+import type { DataTableColumns, DataTableInst } from 'naive-ui';
+
+
 import {
   DownloadOutline,
   ListOutline,
@@ -23,7 +17,7 @@ import {
   CreateOutline,
   TrashOutline,
   PeopleOutline,
-  ArrowUpDownOutline,
+  SwapVerticalOutline,
   StarOutline,
   FlagOutline,
   CalendarOutline,
@@ -32,7 +26,6 @@ import {
   TrendingUpOutline,
   AlertCircleOutline
 } from '@vicons/ionicons5';
-import type { DataTableColumns, DataTableInst } from 'naive-ui';
 import { getLocale } from '@/utils/format';
 
 // Mock数据
@@ -430,10 +423,10 @@ const editActions = [
 const moreActions = [
   { key: 'owner', label: '负责人变更', icon: PeopleOutline },
   { key: 'member', label: '成员调整', icon: PeopleOutline },
-  { key: 'level', label: '增减层级', icon: ArrowUpDownOutline },
-  { key: 'order', label: '调整顺序', icon: ArrowUpDownOutline },
+  { key: 'level', label: '增减层级', icon: SwapVerticalOutline },
+  { key: 'order', label: '调整顺序', icon: SwapVerticalOutline },
   { key: 'keyTask', label: '关键任务设置', icon: StarOutline },
-  { key: 'sort', label: '全局排序', icon: ArrowUpDownOutline }
+  { key: 'sort', label: '全局排序', icon: SwapVerticalOutline }
 ];
 
 /** 选中行 */

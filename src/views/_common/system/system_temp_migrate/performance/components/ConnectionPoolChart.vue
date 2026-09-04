@@ -9,6 +9,7 @@
  */
 import { defineOptions, ref, watch, onMounted, onUnmounted } from 'vue';
 import { NSpin } from 'naive-ui';
+
 import * as echarts from 'echarts';
 
 defineOptions({ name: 'ConnectionPoolChart' });

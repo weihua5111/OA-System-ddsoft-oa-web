@@ -1,23 +1,9 @@
 <script setup lang="tsx">
 import { computed, shallowRef, ref, watch } from 'vue';
-import {
-  NButton,
-  NColorPicker,
-  NForm,
-  NFormItem,
-  NGrid,
-  NGi,
-  NInput,
-  NSelect,
-  NSpace,
-  NSpin,
-  NUpload,
-  NUploadDragger,
-  NIcon,
-  NText,
-  useMessage
-} from 'naive-ui';
+import { NButton, NColorPicker, NForm, NFormItem, NGrid, NGi, NInput, NSelect, NSpace, NSpin, NUpload, NUploadDragger, NIcon, NText, useMessage } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
+
+
 import { fetchGetFileLibraryDetail, fetchSaveFileLibrary, type FileLibraryItem } from '@/service/api/file-library';
 import { $t } from '@/locales';
 import { getFileIcon } from '@/utils/common';

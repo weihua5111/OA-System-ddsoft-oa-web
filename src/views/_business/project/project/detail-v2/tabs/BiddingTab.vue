@@ -4,22 +4,10 @@
  * 功能：投标保证金管理页面
  */
 import { ref, h } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NDataTable,
-  NTag,
-  NButton,
-  NIcon,
-  NInput,
-  NSpace,
-  NDropdown,
-  NSteps,
-  NStep,
-  useMessage
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NDataTable, NTag, NButton, NIcon, NInput, NSpace, NDropdown, NSteps, NStep, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 import {
   SearchOutline,
   ChevronDownOutline,

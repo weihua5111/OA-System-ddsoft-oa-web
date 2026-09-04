@@ -9,7 +9,7 @@
  */
 import { ref, onMounted } from 'vue';
 import { NCard, NGrid, NGi, NStatistic, NProgress, NTag, NIcon, useMessage } from 'naive-ui';
-;
+
 import PanelContainer from '../components/PanelContainer.vue';
 import { fetchProjectHomeData } from '@/service/api/project';
 import type { ProjectAnalysisData, TaskCount, FlowCount, MeetingCount } from '@/types/api/project';

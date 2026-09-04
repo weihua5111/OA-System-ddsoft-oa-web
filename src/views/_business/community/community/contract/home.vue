@@ -10,23 +10,10 @@ function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
   return value.toLocaleString(getLocale());
 }
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NStatistic,
-  NTag,
-  NDataTable,
-  NButton,
-  NIcon,
-  NProgress,
-  NSpace,
-  NAlert,
-  NEmpty,
-  NSpin,
-  useMessage
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NStatistic, NTag, NDataTable, NButton, NIcon, NProgress, NSpace, NAlert, NEmpty, NSpin, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 import {
   fetchContractHomeStats,
   fetchContractExpiringList,

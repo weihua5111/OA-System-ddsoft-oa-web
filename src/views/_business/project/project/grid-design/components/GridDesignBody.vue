@@ -12,7 +12,7 @@
  */
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue';
 import { NIcon, NButton, NSpin } from 'naive-ui';
-;
+
 import type { GridItemConfig } from '../types';
 
 interface Props {

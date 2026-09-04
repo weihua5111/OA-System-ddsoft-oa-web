@@ -7,22 +7,8 @@
 import { defineOptions } from 'vue';
 import { useRouter } from 'vue-router';
 import { ref, onMounted, computed } from 'vue';
-import {
-  NCard,
-  NCarousel,
-  NCarouselItem,
-  NTabs,
-  NTabPane,
-  NGrid,
-  NGi,
-  NSpin,
-  NEmpty,
-  NImage,
-  NIcon,
-  NButton,
-  NTag,
-  useMessage
-} from 'naive-ui';
+import { NCard, NCarousel, NCarouselItem, NTabs, NTabPane, NGrid, NGi, NSpin, NEmpty, NImage, NIcon, NButton, NTag, useMessage } from 'naive-ui';
+
 import {
   getServiceSpecialList,
   filterSpecialsByPermission,

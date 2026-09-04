@@ -17,46 +17,11 @@ function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
   return value.toLocaleString(getLocale());
 }
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NButton,
-  NIcon,
-  NSpace,
-  NTag,
-  NSteps,
-  NStep,
-  NTabs,
-  NTabPane,
-  NDataTable,
-  NEmpty,
-  NDrawer,
-  NDrawerContent,
-  NForm,
-  NFormItem,
-  NInput,
-  NInputNumber,
-  NSelect,
-  NDatePicker,
-  NUpload,
-  NPopconfirm,
-  NAlert,
-  NDivider,
-  NDescriptions,
-  NDescriptionsItem,
-  NTimeline,
-  NTimelineItem,
-  NCollapse,
-  NCollapseItem,
-  NStatistic,
-  useMessage,
-  NModal,
-  NCard as NModalCard
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NButton, NIcon, NSpace, NTag, NSteps, NStep, NTabs, NTabPane, NDataTable, NEmpty, NDrawer, NDrawerContent, NForm, NFormItem, NInput, NInputNumber, NSelect, NDatePicker, NUpload, NPopconfirm, NAlert, NDivider, NDescriptions, NDescriptionsItem, NTimeline, NTimelineItem, NCollapse, NCollapseItem, NStatistic, useMessage, NModal, NCard as NModalCard } from 'naive-ui';
 import type { DataTableColumns, SelectOption, FormItemRule } from 'naive-ui';
+
+
 import { getLocale } from '@/utils/format';
-;
 
 // ==================== 类型定义 ====================
 

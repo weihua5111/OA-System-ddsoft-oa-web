@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NCard, NButton, NSpace, NAlert, useMessage } from 'naive-ui';
+
 import Icon from '@/components/common/Icon.vue';
 import NumberConfig from '../settings/definitionConfig/components/NumberConfig.vue';
 

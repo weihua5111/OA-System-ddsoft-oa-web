@@ -4,21 +4,8 @@
  * 功能：项目合同管理页面，包含统计卡片、合同列表、合同360°看板弹窗
  */
 import { ref, computed, h } from 'vue';
-import {
-  NCard,
-  NButton,
-  NIcon,
-  NTag,
-  NDataTable,
-  NSpace,
-  NModal,
-  NTabs,
-  NTabPane,
-  NProgress,
-  NDescriptions,
-  NDescriptionsItem,
-  useMessage
-} from 'naive-ui';
+import { NCard, NButton, NIcon, NTag, NDataTable, NSpace, NModal, NTabs, NTabPane, NProgress, NDescriptions, NDescriptionsItem, useMessage } from 'naive-ui';
+
 import {
   EyeOutline,
   AddOutline,

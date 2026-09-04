@@ -8,15 +8,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref, onMounted } from 'vue';
-import {
-  NCard,
-  NForm,
-  NFormItem,
-  NInput,
-  NButton,
-  NSpace,
-  useMessage
-} from 'naive-ui';
+import { NCard, NForm, NFormItem, NInput, NButton, NSpace, useMessage } from 'naive-ui';
+
 import Icon from '@/components/common/Icon.vue';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import { request } from '@/service/request';

@@ -13,30 +13,8 @@
  * 8. 对话历史 - 对话记录保存和管理
  */
 import { ref, computed, nextTick, watch, onMounted } from 'vue';
-import {
-  NCard,
-  NButton,
-  NIcon,
-  NSpace,
-  NTag,
-  NInput,
-  NScrollbar,
-  NEmpty,
-  NSpin,
-  NTooltip,
-  NBadge,
-  NPopconfirm,
-  useMessage,
-  NAvatar,
-  NDivider,
-  NModal,
-  NList,
-  NListItem,
-  NThing,
-  NProgress,
-  NAlert
-} from 'naive-ui';
-;
+import { NCard, NButton, NIcon, NSpace, NTag, NInput, NScrollbar, NEmpty, NSpin, NTooltip, NBadge, NPopconfirm, useMessage, NAvatar, NDivider, NModal, NList, NListItem, NThing, NProgress, NAlert } from 'naive-ui';
+
 
 // ==================== 类型定义 ====================
 

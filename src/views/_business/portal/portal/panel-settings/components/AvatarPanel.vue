@@ -5,7 +5,7 @@
  */
 import { ref, onMounted } from 'vue';
 import { NFormItem, NInput, NSelect, NSwitch, NGrid, NGi, NButton, NSpace, NIcon, NCard, useMessage } from 'naive-ui';
-;
+
 import AppSelector from './AppSelector.vue';
 
 interface CustomItem {

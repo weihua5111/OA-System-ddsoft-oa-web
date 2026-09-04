@@ -6,19 +6,11 @@
  */
 import { h, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NDataTable,
-  NTag,
-  NButton,
-  NIcon,
-  NSpace,
-  NPopconfirm,
-  NAvatar,
-  NPopover
-} from 'naive-ui';
+import { NDataTable, NTag, NButton, NIcon, NSpace, NPopconfirm, NAvatar, NPopover } from 'naive-ui';
 import type { DataTableColumns, RowKey } from 'naive-ui';
+
+
 import { getLocale } from '@/utils/format';
-;
 import type { ContractDetail, ContractType, PaymentType } from '../../types';
 
 interface Props {

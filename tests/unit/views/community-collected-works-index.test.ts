@@ -128,7 +128,7 @@ describe('Community CollectedWorks - 状态管理测试', () => {
   });
 });
 
-describe('Community CollectedWorks - 数据显示测试', () {
+describe('Community CollectedWorks - 数据显示测试', () => {
   it('应正确解析标签', () => {
     const getTags = (tags?: string): string[] => {
       if (!tags) return [];

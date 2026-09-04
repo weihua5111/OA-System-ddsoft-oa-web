@@ -137,13 +137,15 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, h } from "vue";
-import { useMessage } from "naive-ui";
+import { useMessage } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
 import {
   Search,
 } from "@element-plus/icons-vue";
 import FileIcons from './FileIcons.vue';
 import * as fileApi from "@/service/api/filemanager";
-import type { DataTableColumns } from "naive-ui";
 
 const props = defineProps<{
   modelValue: boolean;

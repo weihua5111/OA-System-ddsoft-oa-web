@@ -8,6 +8,7 @@
  */
 import { defineOptions, ref, watch, onMounted, onUnmounted } from 'vue';
 import { NSpin, NTag, NSpace } from 'naive-ui';
+
 import * as echarts from 'echarts';
 
 defineOptions({ name: 'GcChart' });

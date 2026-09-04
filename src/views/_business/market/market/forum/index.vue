@@ -255,12 +255,8 @@
 <script setup lang="ts">
 import { markRaw, ref, computed, onMounted, h } from 'vue';
 import { useRouter } from 'vue-router';
-import { useMessage } from 'naive-ui';
-import {
-  NIcon, NCard, NInput, NInputGroup, NButton, NGrid, NGi,
-  NSelect, NTabs, NTabPane, NTag, NAvatar, NPagination,
-  NBadge, NEmpty
-} from 'naive-ui';
+import { useMessage, NIcon, NCard, NInput, NInputGroup, NButton, NGrid, NGi, NSelect, NTabs, NTabPane, NTag, NAvatar, NPagination, NBadge, NEmpty } from 'naive-ui';
+
 import {
   AddOutline,
   SearchOutline,

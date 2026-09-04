@@ -5,21 +5,9 @@
  * 支持右键菜单、Ctrl+Click多选
  */
 import { ref, computed, onMounted, onUnmounted } from 'vue';
-import {
-  NGrid,
-  NGridItem,
-  NCard,
-  NIcon,
-  NButton,
-  NCheckbox,
-  NSpace,
-  NText,
-  NSpin,
-  NEmpty,
-  useMessage
-} from 'naive-ui';
+import { NGrid, NGridItem, NCard, NIcon, NButton, NCheckbox, NSpace, NText, NSpin, NEmpty, useMessage } from 'naive-ui';
+
 import type { FileItem } from '@/types/api/file';
-;
 
 defineOptions({
   name: 'FileBox'

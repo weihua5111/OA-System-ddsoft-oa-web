@@ -1,14 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue';
-import {
-  NCard,
-  NTabs,
-  NTabPane,
-  NEmpty,
-  NSpin,
-  NScrollbar,
-  useMessage
-} from 'naive-ui';
+import { NCard, NTabs, NTabPane, NEmpty, NSpin, NScrollbar, useMessage } from 'naive-ui';
+
 
 defineOptions({
   name: 'NewsPanel'

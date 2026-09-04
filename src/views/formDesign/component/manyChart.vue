@@ -20,7 +20,9 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
-import { NIcon, NTooltip } from 'naive-ui'
+import { NIcon, NTooltip } from 'naive-ui';
+
+
 import {
   InformationCircleOutline
 } from '@vicons/ionicons5';;

@@ -77,10 +77,8 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NInput, NIcon, NSelect, NButton, NEmpty, NPagination, useMessage
-} from 'naive-ui';
-;
+import { NInput, NIcon, NSelect, NButton, NEmpty, NPagination, useMessage } from 'naive-ui';
+
 import { fetchCollegeCourseList } from '@/service/api/market';
 import CourseCard from './CourseCard.vue';
 

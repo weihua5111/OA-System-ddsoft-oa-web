@@ -8,6 +8,7 @@
 import { ref, reactive } from 'vue';
 import { useRouter } from 'vue-router';
 import { NIcon } from 'naive-ui';
+
 import { fetchInfoHomeIndex, fetchInfoPortalArticles } from '@/service/api/info/home';
 import type { InfoArticle, InfoColumn } from '@/service/api/info/types';
 import PullRefresh from '@/components/common/PullRefresh.vue';

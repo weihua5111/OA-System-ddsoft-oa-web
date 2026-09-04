@@ -9,6 +9,7 @@
 import { defineOptions } from 'vue';
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { NCard, NSpin } from 'naive-ui';
+
 import type { EChartsOption, TooltipComponentFormatterCallbackParameters } from 'echarts';
 import * as echarts from 'echarts';
 import type { SystemMetrics, AlertThreshold } from '@/service/api/system-compare';

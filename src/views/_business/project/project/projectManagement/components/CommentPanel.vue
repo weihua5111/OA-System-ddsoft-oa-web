@@ -11,25 +11,10 @@
  * 迁移自 旧tr/src/views/projectManagement/comment.vue
  */
 import { ref, onMounted, computed, h } from 'vue';
-import {
-  NCard,
-  NButton,
-  NIcon,
-  NAvatar,
-  NInput,
-  NSpace,
-  NEmpty,
-  NSpin,
-  useMessage,
-  NUpload,
-  NComment,
-  NList,
-  NListItem,
-  NPopover,
-  NTag
-} from 'naive-ui';
+import { NCard, NButton, NIcon, NAvatar, NInput, NSpace, NEmpty, NSpin, useMessage, NUpload, NList, NListItem, NPopover, NTag } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
-;
+
+
 import {
   addComment,
   addLike,

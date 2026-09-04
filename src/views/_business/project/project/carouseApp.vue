@@ -8,6 +8,7 @@
  */
 import { ref, onMounted } from 'vue';
 import { NCard, NGrid, NGi, NIcon, useMessage } from 'naive-ui';
+
 import PanelContainer from './components/PanelContainer.vue';
 import CarouselAppPanel from '../panels/CarouselAppPanel.vue';
 

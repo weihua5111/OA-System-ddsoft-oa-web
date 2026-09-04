@@ -14,14 +14,10 @@
  * @author chenweihua (对齐j前端 meetingDetails.vue)
  */
 import { ref, reactive, computed, onMounted, nextTick, watch } from 'vue';
-import {
-  NCard, NButton, NSpace, NTag, NDescriptions, NDescriptionsItem,
-  NTabs, NTabPane, NTable, NTableColumns, NList, NListItem,
-  NEmpty, NImage, NImageGroup, NGrid, NGi, NPopover, NSpin,
-  NIcon, NTab, NDivider, useMessage
-} from 'naive-ui';
+import { NCard, NButton, NSpace, NTag, NDescriptions, NDescriptionsItem, NTabs, NTabPane, NTable, NList, NListItem, NEmpty, NImage, NImageGroup, NGrid, NGi, NPopover, NSpin, NIcon, NTab, NDivider, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-;
+
+
 import dayjs from 'dayjs';
 
 // 引入API和类型

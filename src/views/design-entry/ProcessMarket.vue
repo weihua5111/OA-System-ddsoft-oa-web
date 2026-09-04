@@ -5,22 +5,8 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import {
-  NAvatar,
-  NButton,
-  NCard,
-  NEmpty,
-  NGrid,
-  NGridItem,
-  NImage,
-  NInput,
-  NPagination,
-  NSpace,
-  NSpin,
-  NTag,
-  NCarousel,
-  useMessage
-} from 'naive-ui';
+import { NAvatar, NButton, NCard, NEmpty, NGrid, NGridItem, NImage, NInput, NPagination, NSpace, NSpin, NTag, NCarousel, useMessage } from 'naive-ui';
+
 import { fetchGetModelList, fetchLoadProcates } from '@/service/api/flow';
 import { request } from '@/service/request';
 

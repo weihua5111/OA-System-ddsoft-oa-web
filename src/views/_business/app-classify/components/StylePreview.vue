@@ -5,6 +5,7 @@
  */
 import { computed, ref } from 'vue';
 import { NSlider, NInputNumber, NSwitch, NSelect, NButton, NSpace } from 'naive-ui';
+
 import { useAppStore } from '@/store/modules/app';
 import SvgIcon from '@/components/custom/svg-icon.vue';
 

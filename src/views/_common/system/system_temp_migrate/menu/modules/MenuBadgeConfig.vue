@@ -1,6 +1,7 @@
 ﻿<script setup lang="ts">
 import { computed, shallowRef, watch } from 'vue';
 import { NButton, NForm, NFormItem, NInput, NInputNumber, NSelect, NSpace, NSwitch } from 'naive-ui';
+
 import type { BadgeConfig } from '@/service/api/system/menu-badge';
 
 interface Props {

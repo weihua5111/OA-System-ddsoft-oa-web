@@ -2,11 +2,11 @@
   <div class="commerce-menu-container">
     <NSpin :show="loading">
       <!-- 顶部轮播图 -->
-      <NCarrousel v-if="bannerImages.length > 0" :interval="3000" class="banner-carousel">
+      <NCarousel v-if="bannerImages.length > 0" :interval="3000" class="banner-carousel">
         <div v-for="(img, index) in bannerImages" :key="index" class="banner-item">
           <img :src="img" alt="banner" />
         </div>
-      </NCarrousel>
+      </NCarousel>
 
       <!-- 标题区域 -->
       <div v-if="bannerImages.length > 0" class="banner-title" :style="bannerTitleStyle">
@@ -104,10 +104,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
-import {
-  NSpin, NLayout, NLayoutSider, NLayoutContent,
-  NGrid, NGi, NImage, NDivider, useMessage
-} from 'naive-ui';
+import { NSpin, NLayout, NLayoutSider, NLayoutContent, NGrid, NGi, NImage, NDivider, useMessage } from 'naive-ui';
+
 
 import {
   fetchGetMenuTypeList,

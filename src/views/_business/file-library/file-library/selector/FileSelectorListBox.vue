@@ -5,6 +5,7 @@
  */
 import { computed } from 'vue';
 import { NCheckbox } from 'naive-ui';
+
 import type { FileItem } from '@/types/api/file';
 import type { FileSelectorListBoxProps, FileSelectorListBoxEmits } from './file-selector-types';
 

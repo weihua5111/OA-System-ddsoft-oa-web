@@ -272,21 +272,8 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
-import {
-  NTabs,
-  NTabPane,
-  NSpace,
-  NFormItem,
-  NButton,
-  NGrid,
-  NGi,
-  NCard,
-  NRadioGroup,
-  NRadio,
-  NInputNumber,
-  NInput,
-  NSelect,
-} from 'naive-ui';
+import { NTabs, NTabPane, NSpace, NFormItem, NButton, NGrid, NGi, NCard, NRadioGroup, NRadio, NInputNumber, NInput, NSelect } from 'naive-ui';
+
 import OpinionConfigPanel from './OpinionConfigPanel.vue';
 import VisibilityConfigPanel from './VisibilityConfigPanel.vue';
 import TimeLimitConfigPanel from './TimeLimitConfigPanel.vue';

@@ -7,6 +7,7 @@ import { defineOptions } from 'vue';
 import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { NCard, NGrid, NGi, NAvatar, NBadge, NSpin, useMessage } from 'naive-ui';
+
 import { $t } from '@/locales';
 import { fetchRecentApps, type Application } from '@/service/api/freeflow';
 

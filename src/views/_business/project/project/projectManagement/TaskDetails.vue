@@ -5,24 +5,11 @@
  */
 import { ref, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import {
-  NCard,
-  NButton,
-  NIcon,
-  NSpace,
-  NAvatar,
-  NTag,
-  NRate,
-  NSpin,
-  NEmpty,
-  NGrid,
-  NGi,
-  NDropdown,
-  NDropdownOption,
-  NPopover,
-  useMessage
-} from 'naive-ui';
-;
+import { NCard, NButton, NIcon, NSpace, NAvatar, NTag, NRate, NSpin, NEmpty, NGrid, NGi, NDropdown, NPopover, useMessage } from 'naive-ui';
+import type { DropdownOption } from 'naive-ui';
+
+
+
 import { CommentChildren } from './components';
 import type { TaskItem } from './types';
 

@@ -103,15 +103,8 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
-import {
-  NCard,
-  NButton,
-  NIcon,
-  NEmpty,
-  NPagination,
-  NPopconfirm,
-  useMessage
-} from 'naive-ui';
+import { NCard, NButton, NIcon, NEmpty, NPagination, NPopconfirm, useMessage } from 'naive-ui';
+
 import {
   TrashOutline,
   CreateOutline,

@@ -17,21 +17,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref, computed, onMounted, onUnmounted } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NStatistic,
-  NTag,
-  NButton,
-  NSpace,
-  NSpin,
-  NAlert,
-  NTabs,
-  NTabPane,
-  useMessage,
-  NProgress
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NStatistic, NTag, NButton, NSpace, NSpin, NAlert, NTabs, NTabPane, useMessage, NProgress } from 'naive-ui';
+
 import {
   RefreshOutline,
   ServerOutline,

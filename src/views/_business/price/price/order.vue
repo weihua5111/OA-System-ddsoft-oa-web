@@ -334,15 +334,9 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import Vue from 'vue';
-import {
-  NInput, NInputGroup, NButton, NIcon, NCard, NGrid, NGi,
-  NSpace, NDatePicker, NPagination, NTabs, NTabPane, NTag,
-  NBadge, NText, NDivider, NDescriptions, NDescriptionsItem,
-  NForm, NFormItem, NInputNumber, NUpload, NModal, N_A,
-  useMessage, useDialog
-} from 'naive-ui';
-;
+import { NInput, NInputGroup, NButton, NIcon, NCard, NGrid, NGi, NSpace, NDatePicker, NPagination, NTabs, NTabPane, NTag, NBadge, NText, NDivider, NDescriptions, NDescriptionsItem, NForm, NFormItem, NInputNumber, NUpload, NModal, useMessage, useDialog } from 'naive-ui';
+
+
 import { ACCESS_TOKEN } from '@/store/mutation-types';
 import {
   fetchOrderList, deleteOrder, settlementPay, payOrder as apiPayOrder,
@@ -397,7 +391,7 @@ const priceForm = reactive({ amountMoney: 0, illustrate: '' });
 const currentPriceRow = ref<OrderItem | null>(null);
 const fileList = ref<any[]>([]);
 
-const uploadHeaders = { userAccessToken: Vue.ls.get(ACCESS_TOKEN) as string };
+const uploadHeaders = { userAccessToken: localStorage.getItem(ACCESS_TOKEN) as string };
 
 onMounted(() => {
   tableHeight.value = window.innerHeight - 420;

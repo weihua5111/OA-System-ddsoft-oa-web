@@ -137,11 +137,8 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import {
-  NButton, NIcon, NCard, NForm, NFormItem, NInput, NSelect,
-  NGrid, NGi, NEmpty, NTag, useMessage, useLoadingBar
-} from 'naive-ui';
-;
+import { NButton, NIcon, NCard, NForm, NFormItem, NInput, NSelect, NGrid, NGi, NEmpty, NTag, useMessage, useLoadingBar } from 'naive-ui';
+
 import {
   fetchWikiEntryDetail,
   fetchWikiCategoryList

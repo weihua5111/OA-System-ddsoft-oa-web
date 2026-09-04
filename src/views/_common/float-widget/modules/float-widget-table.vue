@@ -11,17 +11,10 @@
  *  - 操作（编辑 / 删除 / 复制）
  */
 import { computed, h, ref } from 'vue';
-import {
-  NButton,
-  NDataTable,
-  NPopconfirm,
-  NSpace,
-  NSwitch,
-  NTag,
-  useDialog,
-  useMessage
-} from 'naive-ui';
+import { NButton, NDataTable, NPopconfirm, NSpace, NSwitch, NTag, useDialog, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 import {
   POSITION_OPTIONS,
   type FloatWidgetConfig

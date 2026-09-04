@@ -1,21 +1,10 @@
 <script setup lang="ts">
 import { ref, reactive, h } from 'vue';
-import {
-  NCard,
-  NDataTable,
-  NButton,
-  NSpace,
-  NImage,
-  NInput,
-  NForm,
-  NFormItem,
-  NPopconfirm,
-  NModal,
-  NUpload,
-  useMessage,
-  type UploadFileInfo
-} from 'naive-ui';
-import type { DataTableColumns, PaginationProps } from 'naive-ui';
+import { NCard, NDataTable, NButton, NSpace, NImage, NInput, NForm, NFormItem, NPopconfirm, NModal, NUpload, useMessage } from 'naive-ui';
+import type { DataTableColumns, PaginationProps, UploadFileInfo } from 'naive-ui';
+
+
+;;;
 import { fetchGetLogoList, fetchSaveLogo, fetchDeleteLogo } from '@/service/api/app-admin';
 import { $t } from '@/locales';
 import { getToken } from '@/store/modules/auth/shared';

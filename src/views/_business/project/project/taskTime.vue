@@ -9,7 +9,7 @@
  */
 import { ref, onMounted } from 'vue';
 import { NCard, NButton, NIcon, NStatistic, NGrid, NGi, useMessage } from 'naive-ui';
-;
+
 
 const message = useMessage();
 const loading = ref(false);

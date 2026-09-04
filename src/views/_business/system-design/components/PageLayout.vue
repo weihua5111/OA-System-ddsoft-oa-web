@@ -5,6 +5,7 @@
 import { computed, ref, watch } from 'vue';
 import { NButton, NCard, NGrid, NGridItem, NSelect, NSpace, NSwitch } from 'naive-ui';
 
+
 /** 组件配置 */
 interface ComponentConfig {
   id: string;

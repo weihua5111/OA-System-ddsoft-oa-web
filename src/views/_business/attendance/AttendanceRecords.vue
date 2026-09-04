@@ -5,26 +5,10 @@
  * @author chenweihua
  */
 import { ref, reactive, computed, watch } from 'vue';
-import {
-  NCard,
-  NTabs,
-  NTabPane,
-  NDataTable,
-  NButton,
-  NSpace,
-  NDatePicker,
-  NTag,
-  NGrid,
-  NGi,
-  NStatistic,
-  NDescriptions,
-  NDescriptionsItem,
-  NSelect,
-  NInput,
-  NSpin,
-  useMessage
-} from 'naive-ui';
+import { NCard, NTabs, NTabPane, NDataTable, NButton, NSpace, NDatePicker, NTag, NGrid, NGi, NStatistic, NDescriptions, NDescriptionsItem, NSelect, NInput, NSpin, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 import {
   fetchMonthRecords,
   fetchOutsideRecords,

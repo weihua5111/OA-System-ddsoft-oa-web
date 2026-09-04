@@ -3,10 +3,8 @@
  * 文件选择器列表组件
  */
 import { computed } from 'vue';
-import {
-  NIcon
-} from 'naive-ui';
-;
+import { NIcon } from 'naive-ui';
+
 import type { FileItem } from '@/types/api/file';
 
 defineOptions({

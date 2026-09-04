@@ -131,7 +131,8 @@
 import { ref, computed, nextTick, watch } from "vue";
 import { Folder, FolderOpened, Check, CircleCloseFilled } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
-import { NInput, NModal, NButton, NSpace, NCard, useMessage } from "naive-ui";
+import { NInput, NModal, NButton, NSpace, NCard, useMessage } from 'naive-ui';
+
 import { Icon } from "@iconify/vue";
 import setSystemApi from "@/service/api/system/setSystem";
 

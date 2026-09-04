@@ -4,34 +4,10 @@
  * j前端: D:\20250122\oa\旧tr\src\views\personal\generalSettingComponent\addBusiness.vue
  */
 import { shallowRef, shallowReactive, ref, computed, onMounted } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NForm,
-  NFormItem,
-  NInput,
-  NInputNumber,
-  NSwitch,
-  NButton,
-  NSpin,
-  NSelect,
-  NSpace,
-  NColorPicker,
-  NModal,
-  NDataTable,
-  NImage,
-  NUpload,
-  NPopconfirm,
-  NEmpty,
-  NDivider,
-  useMessage,
-  NScrollbar,
-  NTreeSelect,
-  NTag,
-  NAlert
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NInputNumber, NSwitch, NButton, NSpin, NSelect, NSpace, NColorPicker, NModal, NDataTable, NImage, NUpload, NPopconfirm, NEmpty, NDivider, useMessage, NScrollbar, NTreeSelect, NTag, NAlert } from 'naive-ui';
 import type { DataTableColumns, UploadFileInfo, TreeSelectOption } from 'naive-ui';
+
+
 import { h } from 'vue';
 import { $t } from '@/locales';
 import { request } from '@/service/request';

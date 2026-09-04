@@ -244,14 +244,10 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, watch, onMounted } from 'vue';
-import {
-  NModal, NForm, NFormItem, NInput, NSelect, NTreeSelect,
-  NColorPicker, NInputNumber, NCheckbox, NButton, NUpload,
-  NAvatar, NImage, NSpace, NGrid, NGi, NIcon, NTree,
-  NTransfer, NDivider, FormInst, FormRules
-} from 'naive-ui';
-;
-import { useMessage } from 'naive-ui';
+import { NModal, NForm, NFormItem, NInput, NSelect, NTreeSelect, NColorPicker, NInputNumber, NCheckbox, NButton, NUpload, NAvatar, NImage, NSpace, NGrid, NGi, NIcon, NTree, NTransfer, NDivider, useMessage } from 'naive-ui';
+import type { FormInst, FormRules } from 'naive-ui';
+
+
 import { getToken } from '@/store/modules/auth/shared';
 import { fetchGetBusinessTypeList } from '@/service/api/app-classify';
 

@@ -15,11 +15,8 @@
  * 6. Mock数据支持
  */
 import { ref, computed, onMounted, h } from 'vue';
-import {
-  NCard, NTabs, NTabPane, NButton, NIcon, NEmpty, NSpin,
-  NImage, NImageGroup, NPagination, NTag, NTooltip, useMessage
-} from 'naive-ui';
-;
+import { NCard, NTabs, NTabPane, NButton, NIcon, NEmpty, NSpin, NImage, NImageGroup, NPagination, NTag, NTooltip, useMessage } from 'naive-ui';
+
 
 const message = useMessage();
 
@@ -585,7 +582,7 @@ onMounted(() => {
       <template #header-extra>
         <NButton quaternary circle size="small" @click="previewVisible = false">
           <template #icon>
-            <NIcon :component="() = aria-hidden="true"> null" />
+            <NIcon :component="() => null" />
           </template>
         </NButton>
       </template>

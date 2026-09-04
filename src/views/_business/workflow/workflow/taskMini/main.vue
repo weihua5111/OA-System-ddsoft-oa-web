@@ -10,24 +10,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref, watch, onMounted } from 'vue';
-import {
-  NCard,
-  NInput,
-  NButton,
-  NSpace,
-  NDatePicker,
-  NSelect,
-  NPopover,
-  NTag,
-  NRate,
-  NDivider,
-  NSpin,
-  NAvatar,
-  NTooltip,
-  NCheckbox,
-  NUpload,
-  useMessage
-} from 'naive-ui';
+import { NCard, NInput, NButton, NSpace, NDatePicker, NSelect, NPopover, NTag, NRate, NDivider, NSpin, NAvatar, NTooltip, NCheckbox, NUpload, useMessage } from 'naive-ui';
+
 import { $t } from '@/locales';
 import { useTaskMiniStore } from '@/store/modules/taskMini';
 import { fetchTaskMiniSave } from '@/service/api/oa';

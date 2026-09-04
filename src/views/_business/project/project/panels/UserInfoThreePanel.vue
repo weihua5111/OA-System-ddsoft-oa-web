@@ -10,10 +10,8 @@
  * 4. 适合空间有限的场景
  */
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
-import { 
-  NCard, NAvatar, NIcon, NTooltip, useMessage 
-} from 'naive-ui';
-;
+import { NCard, NAvatar, NIcon, NTooltip, useMessage } from 'naive-ui';
+
 import PanelContainer from '../components/PanelContainer.vue';
 
 const message = useMessage();

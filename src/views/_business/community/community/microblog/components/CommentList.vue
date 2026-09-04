@@ -6,6 +6,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { NIcon } from 'naive-ui';
+
 import type { CommunityWeiboComment } from '@/service/api/community/types';
 import { getLocale } from '@/utils/format';
 

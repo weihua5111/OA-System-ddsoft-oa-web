@@ -106,8 +106,10 @@
  */
 
 import { computed, reactive, ref, h } from 'vue';
-import type { FormInst, FormRules } from 'naive-ui';
 import { useMessage } from 'naive-ui';
+import type { FormInst, FormRules } from 'naive-ui';
+
+
 import { useLoginModule } from '@/hooks/common/login-module';
 import { useAppStore } from '@/store/modules/app';
 import { useAuthStore } from '@/store/modules/auth';

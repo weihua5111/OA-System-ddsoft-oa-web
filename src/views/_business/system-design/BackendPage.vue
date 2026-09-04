@@ -6,6 +6,7 @@
 import { onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { NSpin, useMessage } from 'naive-ui';
+
 import { fetchGetBackendPage } from '@/service/api/resourcesPanel';
 
 defineOptions({ name: 'BackendPage' });

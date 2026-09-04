@@ -49,9 +49,8 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
-import {
-  NSpin, NGrid, NGi, NTag, NImage, useMessage
-} from 'naive-ui';
+import { NSpin, NGrid, NGi, NTag, NImage, useMessage } from 'naive-ui';
+
 
 import {
   fetchGetMenuTypeList,

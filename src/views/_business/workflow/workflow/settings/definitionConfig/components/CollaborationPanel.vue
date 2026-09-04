@@ -17,15 +17,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref, watch } from 'vue';
-import {
-  NForm,
-  NFormItem,
-  NRadio,
-  NRadioGroup,
-  NCheckbox,
-  NInputNumber,
-  NSelect
-} from 'naive-ui';
+import { NForm, NFormItem, NRadio, NRadioGroup, NCheckbox, NInputNumber, NSelect } from 'naive-ui';
+
 
 defineOptions({ name: 'CollaborationPanel' });
 

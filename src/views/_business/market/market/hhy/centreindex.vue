@@ -165,11 +165,8 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NInput, NInputGroup, NButton, NIcon, NCard, NAvatar, NSpin,
-  NEmpty, NGrid, NGi, useMessage
-} from 'naive-ui';
-;
+import { NInput, NInputGroup, NButton, NIcon, NCard, NAvatar, NSpin, NEmpty, NGrid, NGi, useMessage } from 'naive-ui';
+
 import {
   fetchMarketAppList,
   fetchMarketAppMy,

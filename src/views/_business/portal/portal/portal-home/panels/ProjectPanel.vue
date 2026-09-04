@@ -8,7 +8,7 @@
  */
 import { ref, onMounted } from 'vue';
 import { NIcon, NProgress, NTable, NEmpty, NButton, NTag, useLoadingBar } from 'naive-ui';
-;
+
 import PanelContainer from '../../components/PanelContainer.vue';
 // 引入API服务
 import { fetchProjectManagementList } from '@/views/_business/project/project/projectManagement/api';

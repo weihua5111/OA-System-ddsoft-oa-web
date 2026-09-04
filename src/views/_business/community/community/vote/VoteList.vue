@@ -101,24 +101,10 @@
  */
 import { ref, reactive, onMounted, h } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NCard,
-  NForm,
-  NFormItem,
-  NInput,
-  NButton,
-  NSpace,
-  NDataTable,
-  NTag,
-  NSelect,
-  NIcon,
-  NModal,
-  NPopconfirm,
-  useMessage,
-  useDialog
-} from 'naive-ui';
+import { NCard, NForm, NFormItem, NInput, NButton, NSpace, NDataTable, NTag, NSelect, NIcon, NModal, NPopconfirm, useMessage, useDialog } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-;
+
+
 import type { CommunityVote, VoteStatus } from '@/service/api/community/types';
 import {
   fetchVoteList,

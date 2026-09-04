@@ -5,6 +5,7 @@
  */
 import { ref, computed, onMounted } from 'vue';
 import { NBreadcrumb, NBreadcrumbItem, NIcon, useMessage } from 'naive-ui';
+
 import { Icon } from '@iconify/vue';;
 import { useRouter } from 'vue-router';
 import type { PathCrumbItem } from '@/types/api/file';

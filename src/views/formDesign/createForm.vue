@@ -236,24 +236,9 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, watch, onMounted } from 'vue'
-import {
-  NModal,
-  NForm,
-  NFormItem,
-  NInput,
-  NTreeSelect,
-  NSpace,
-  NButton,
-  NGrid,
-  NGi,
-  NCheckbox,
-  NInputNumber,
-  NSelect,
-  NUpload,
-  NImage,
-  useMessage,
-  useDialog
-} from 'naive-ui'
+import { NModal, NForm, NFormItem, NInput, NTreeSelect, NSpace, NButton, NGrid, NGi, NCheckbox, NInputNumber, NSelect, NUpload, NImage, useMessage, useDialog } from 'naive-ui';
+
+
 import { saveFormDesignInfo } from '@/service/api/formDesign/formDesign'
 import { fetchGetAppClassifyTreeByBusinessType } from '@/service/api/app-classify'
 

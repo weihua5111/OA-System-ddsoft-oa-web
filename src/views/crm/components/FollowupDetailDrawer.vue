@@ -3,13 +3,8 @@
  * 跟进详情抽屉组件 - 原样复制自跟进记录页面
  */
 import { computed } from 'vue';
-import {
-  NDrawer,
-  NDrawerContent,
-  NCard,
-  NTag,
-  NDivider
-} from 'naive-ui';
+import { NDrawer, NDrawerContent, NCard, NTag, NDivider } from 'naive-ui';
+
 import { getLocale } from '@/utils/format';
 
 const props = defineProps<{

@@ -12,29 +12,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref, computed } from 'vue';
-import {
-  NDrawer,
-  NDrawerContent,
-  NButton,
-  NSpace,
-  NTag,
-  NAvatar,
-  NRate,
-  NRow,
-  NCol,
-  NDivider,
-  NModal,
-  NForm,
-  NFormItem,
-  NInput,
-  NTree,
-  NSpin,
-  NPopover,
-  NDropdown,
-  NIcon,
-  useMessage,
-  useDialog
-} from 'naive-ui';
+import { NDrawer, NDrawerContent, NButton, NSpace, NTag, NAvatar, NRate, NRow, NCol, NDivider, NModal, NForm, NFormItem, NInput, NTree, NSpin, NPopover, NDropdown, NIcon, useMessage, useDialog } from 'naive-ui';
+
 import { $t } from '@/locales';
 import { useTaskMiniStore } from '@/store/modules/taskMini';
 import {

@@ -13,18 +13,8 @@
  * 7. 富文本编辑
  */
 import { ref, watch } from 'vue';
-import {
-  NModal,
-  NCard,
-  NButton,
-  NSpace,
-  NGrid,
-  NGi,
-  NFormItem,
-  NInput,
-  NTag,
-  useMessage
-} from 'naive-ui';
+import { NModal, NCard, NButton, NSpace, NGrid, NGi, NFormItem, NInput, NTag, useMessage } from 'naive-ui';
+
 import Ckeditor from '@/components/Ckeditor.vue';
 import FileSelector from '@/views/_business/file-library/file-library/selector/FileSelector.vue';
 import dataSelector from '@/views/_business/workflow/workflow/freeflow/dataSelector.vue';

@@ -4,21 +4,8 @@
  * 功能：材料库存管理页面，包含库存统计、分类树、库存列表等
  */
 import { ref, computed, h } from 'vue';
-import {
-  NCard,
-  NButton,
-  NIcon,
-  NTag,
-  NDataTable,
-  NSpace,
-  NTabs,
-  NTabPane,
-  NTree,
-  NGrid,
-  NGi,
-  NInput,
-  useMessage
-} from 'naive-ui';
+import { NCard, NButton, NIcon, NTag, NDataTable, NSpace, NTabs, NTabPane, NTree, NGrid, NGi, NInput, useMessage } from 'naive-ui';
+
 import {
   CubeOutline,
   TrendingUpOutline,

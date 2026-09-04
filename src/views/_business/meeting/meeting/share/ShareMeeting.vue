@@ -5,22 +5,8 @@
  * 支持选择分享人员，设置分享类型（聊天/系统消息/短信）
  */
 import { ref, computed, onMounted } from 'vue';
-import {
-  NModal,
-  NCard,
-  NForm,
-  NFormItem,
-  NInput,
-  NButton,
-  NSpace,
-  NSelect,
-  NAvatar,
-  NTag,
-  NCheckbox,
-  NCheckboxGroup,
-  useMessage
-} from 'naive-ui';
-;
+import { NModal, NCard, NForm, NFormItem, NInput, NButton, NSpace, NSelect, NAvatar, NTag, NCheckbox, NCheckboxGroup, useMessage } from 'naive-ui';
+
 import type { UserInfo } from '@/types';
 import { shareMeeting } from '../api';
 

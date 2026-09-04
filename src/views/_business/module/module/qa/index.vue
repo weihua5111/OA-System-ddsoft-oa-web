@@ -85,12 +85,8 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted, h } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NButton, NIcon, NCard, NInput, NSelect,
-  NDataTable, NTag, NModal, NForm, NFormItem, NRadioGroup,
-  NRadio, NAvatar, NSpace, useMessage
-} from 'naive-ui';
-;
+import { NButton, NIcon, NCard, NInput, NSelect, NDataTable, NTag, NModal, NForm, NFormItem, NRadioGroup, NRadio, NAvatar, NSpace, useMessage } from 'naive-ui';
+
 import {
   fetchAnswerQuestionList,
   fetchAnswerCategoryList

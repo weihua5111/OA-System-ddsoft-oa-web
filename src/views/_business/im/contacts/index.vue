@@ -6,6 +6,7 @@
  */
 import { ref, computed, watch } from 'vue';
 import { NLayout, NLayoutSider, NScrollbar } from 'naive-ui';
+
 import OrgCollapse from '../im/components/OrgCollapse.vue';
 import UserInfoPanel from '../im/components/UserInfoPanel.vue';
 

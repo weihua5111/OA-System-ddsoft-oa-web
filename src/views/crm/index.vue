@@ -8,19 +8,10 @@ import { defineOptions } from 'vue';
 import { ref, computed, watch, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import {
-  NLayout,
-  NLayoutSider,
-  NLayoutContent,
-  NMenu,
-  NIcon,
-  NTag,
-  NBadge,
-  NText,
-  NSpace,
-  NScrollbar
-} from 'naive-ui';
+import { NLayout, NLayoutSider, NLayoutContent, NMenu, NIcon, NTag, NBadge, NText, NSpace, NScrollbar } from 'naive-ui';
 import type { MenuOption } from 'naive-ui';
+
+
 
 defineOptions({ name: 'CrmIndex' });
 

@@ -11,9 +11,8 @@
  * 5. 点击卡片跳转详情
  */
 import { ref, computed, onMounted, onUnmounted } from 'vue';
-import {
-  NCard, NCarousel, NEmpty, useMessage
-} from 'naive-ui';
+import { NCard, NCarousel, NEmpty, useMessage } from 'naive-ui';
+
 import PanelContainer from '../components/PanelContainer.vue';
 
 interface Props {

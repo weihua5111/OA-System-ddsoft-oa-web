@@ -10,12 +10,8 @@
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI + ECharts
  */
 import { defineOptions, ref, watch, onMounted, onUnmounted } from 'vue';
-import {
-  NCard,
-  NSpin,
-  NTag,
-  NSpace
-} from 'naive-ui';
+import { NCard, NSpin, NTag, NSpace } from 'naive-ui';
+
 
 defineOptions({ name: 'TrendChart' });
 

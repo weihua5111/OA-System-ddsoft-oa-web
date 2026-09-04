@@ -5,22 +5,11 @@
  * @description 任务完成历史记录，包含完工申请和审批记录
  */
 import { ref, computed, onMounted, h } from 'vue';
-import {
-  NCard,
-  NButton,
-  NIcon,
-  NSpace,
-  NTag,
-  NAvatar,
-  NEmpty,
-  NSpin,
-  NBackTop,
-  NDataTable,
-  useMessage,
-  useDialog,
-  type DataTableColumns
-} from 'naive-ui';
-;
+import { NCard, NButton, NIcon, NSpace, NTag, NAvatar, NEmpty, NSpin, NBackTop, NDataTable, useMessage, useDialog } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
+;;;
 import {
   fetchTaskFinishList,
   type TaskFinishRecord,

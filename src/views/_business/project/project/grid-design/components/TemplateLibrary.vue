@@ -5,16 +5,8 @@
  * 左侧组件选择面板，支持分组展示和拖拽
  */
 import { ref, computed } from 'vue';
-import {
-  NIcon,
-  NCollapse,
-  NCollapseItem,
-  NInput,
-  NScrollbar,
-  NEmpty,
-  NTag
-} from 'naive-ui';
-;
+import { NIcon, NCollapse, NCollapseItem, NInput, NScrollbar, NEmpty, NTag } from 'naive-ui';
+
 import type { GridComponentOption } from '../types';
 
 interface Props {

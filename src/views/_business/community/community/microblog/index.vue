@@ -5,6 +5,7 @@
  */
 import { ref, reactive, computed, onMounted } from 'vue';
 import { NIcon } from 'naive-ui';
+
 import { useRouter } from 'vue-router';
 import type { CommunityWeibo, CommunityWeiboComment } from '@/service/api/community/types';
 import CommentList from './components/CommentList.vue';

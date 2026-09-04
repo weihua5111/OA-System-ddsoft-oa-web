@@ -7,23 +7,8 @@
 import { ref, onMounted, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '@/store/modules/auth';
-import {
-  NCard,
-  NButton,
-  NIcon,
-  NSpace,
-  NSpin,
-  useMessage,
-  NTabs,
-  NTabPane,
-  NGrid,
-  NGi,
-  NSwitch,
-  NInputNumber,
-  NSelect,
-  NDivider
-} from 'naive-ui';
-;
+import { NCard, NButton, NIcon, NSpace, NSpin, useMessage, NTabs, NTabPane, NGrid, NGi, NSwitch, NInputNumber, NSelect, NDivider } from 'naive-ui';
+
 import { BasicInfoForm, ParticipantForm, PaymentPlanForm, AttachmentUpload } from './components';
 import type { ContractFormData, ContractDetail, ContractFile, ContractMember } from '../types';
 import {

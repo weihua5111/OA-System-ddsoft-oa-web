@@ -5,14 +5,8 @@
  * 功能：用户电子签名上传、预览、删除
  */
 import { ref, computed } from 'vue';
-import {
-  NButton,
-  NCard,
-  NIcon,
-  NImage,
-  NImageGroup,
-  useMessage
-} from 'naive-ui';
+import { NButton, NCard, NIcon, NImage, NImageGroup, useMessage } from 'naive-ui';
+
 import {
   CloseOutline,
   CloudUploadOutline,

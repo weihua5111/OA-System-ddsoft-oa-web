@@ -13,21 +13,8 @@
  */
 import { ref, computed, onMounted, watch, nextTick } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NCard,
-  NTabs,
-  NTabPane,
-  NInput,
-  NCarousel,
-  NRow,
-  NCol,
-  NEmpty,
-  NSpin,
-  NBadge,
-  NIcon,
-  useMessage
-} from 'naive-ui';
-;
+import { NCard, NTabs, NTabPane, NInput, NCarousel, NRow, NCol, NEmpty, NSpin, NBadge, NIcon, useMessage } from 'naive-ui';
+
 import { getQuicklyDetail } from '@/service/api/application';
 
 const router = useRouter();

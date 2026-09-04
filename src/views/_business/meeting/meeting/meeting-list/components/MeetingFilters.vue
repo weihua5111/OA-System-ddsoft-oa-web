@@ -3,16 +3,8 @@
  * 会议筛选组件
  */
 import { ref, computed } from 'vue';
-import {
-  NInput,
-  NSelect,
-  NDatePicker,
-  NButton,
-  NSpace,
-  NForm,
-  NFormItem
-} from 'naive-ui';
-;
+import { NInput, NSelect, NDatePicker, NButton, NSpace, NForm, NFormItem } from 'naive-ui';
+
 import type { MeetingRoom } from '../../types';
 
 const props = defineProps<{

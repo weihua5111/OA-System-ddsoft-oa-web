@@ -3,23 +3,8 @@
  * 文件分享弹窗组件
  */
 import { ref, computed, onMounted } from 'vue';
-import {
-  NModal,
-  NCard,
-  NIcon,
-  NButton,
-  NSpace,
-  NInput,
-  NInputGroup,
-  NList,
-  NListItem,
-  NTag,
-  NAvatar,
-  NEmpty,
-  NSpin,
-  NText,
-  useMessage
-} from 'naive-ui';
+import { NModal, NCard, NIcon, NButton, NSpace, NInput, NInputGroup, NList, NListItem, NTag, NAvatar, NEmpty, NSpin, NText, useMessage } from 'naive-ui';
+
 import type { FileItem } from '@/types/api/file';
 import { fetchShareToUser } from '@/service/api/file';
 import { Icon } from '@iconify/vue';;

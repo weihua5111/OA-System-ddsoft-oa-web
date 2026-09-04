@@ -12,7 +12,7 @@
  */
 import { ref, computed, onMounted } from 'vue';
 import { NButton, NIcon, NSelect, NDatePicker, NGrid, NGi, NSpin, useMessage } from 'naive-ui';
-;
+
 import dayjs from 'dayjs';
 import DataOverview from './components/DataOverview.vue';
 import ProjectChart from './components/ProjectChart.vue';

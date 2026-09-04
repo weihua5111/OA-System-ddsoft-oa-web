@@ -78,3 +78,8 @@ declare module 'diagram-js/lib/features/modeling/Modeling' {
 }
 
 declare module 'diagram-js/lib/features/auto-place/AutoPlace' {
+  export default interface AutoPlace {
+    append(element: any): any;
+    place(element: any): any;
+  }
+}

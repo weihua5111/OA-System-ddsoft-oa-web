@@ -5,6 +5,7 @@
  */
 import { ref, onMounted, computed } from 'vue';
 import { NButton, NModal, NInput, NEmpty, NSpin, NAvatar, NBadge } from 'naive-ui';
+
 import type { CommunityFollow } from '@/service/api/community/types';
 
 defineOptions({ name: 'FollowManager' });

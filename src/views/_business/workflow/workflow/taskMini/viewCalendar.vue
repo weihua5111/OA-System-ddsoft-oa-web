@@ -5,19 +5,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref, onMounted, computed } from 'vue';
-import {
-  NCard,
-  NCalendar,
-  NInput,
-  NButton,
-  NSpace,
-  NIcon,
-  NScrollbar,
-  NTag,
-  NPopover,
-  NEmpty,
-  useMessage
-} from 'naive-ui';
+import { NCard, NCalendar, NInput, NButton, NSpace, NIcon, NScrollbar, NTag, NPopover, NEmpty, useMessage } from 'naive-ui';
+
 import { $t } from '@/locales';
 import { useTaskMiniStore } from '@/store/modules/taskMini';
 import {
@@ -297,7 +286,7 @@ function getDateCellRender(date: Date) {
                 @click="handleClearSearch" aria-hidden="true"
               />
               <NIcon
-                :name="searchUserList.length  aria-hidden="true"> 0 ? 'filter' : 'filter-outline'"
+                :name="searchUserList.length > 0 ? 'filter' : 'filter-outline'"
                 :style="{ color: searchUserList.length > 0 ? '#0065ff' : undefined }"
                 @click="handleChangeUser"
               />

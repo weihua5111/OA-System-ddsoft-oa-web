@@ -192,18 +192,14 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NCard, NCarousel, NGrid, NGi, NRow, NCol, NIcon, NAvatar, NBadge, NTag,
-  NButton, NEmpty, NSpin, NPagination, NSpace, NSelect, NTabs, NTab
-} from 'naive-ui';
-;
+import { NCard, NCarousel, NGrid, NGi, NRow, NCol, NIcon, NAvatar, NBadge, NTag, NButton, NEmpty, NSpin, NPagination, NSpace, NSelect, NTabs, NTab, useDialog, useMessage } from 'naive-ui';
+
 import {
   fetchAppList,
   fetchAppDetail,
   fetchAppCategoryList,
   fetchAppRanking
 } from '@/service/api/market/hhy';
-import { useDialog, useMessage } from 'naive-ui';
 import {
   AppsOutline,
   DocumentTextOutline,

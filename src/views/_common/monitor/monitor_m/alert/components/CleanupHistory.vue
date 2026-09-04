@@ -7,13 +7,8 @@
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI + ECharts
  */
 import { defineOptions, ref, onMounted, onUnmounted } from 'vue';
-import {
-  NCard,
-  NSpin,
-  NGrid,
-  NGi,
-  NStatistic
-} from 'naive-ui';
+import { NCard, NSpin, NGrid, NGi, NStatistic } from 'naive-ui';
+
 
 defineOptions({ name: 'CleanupHistory' });
 

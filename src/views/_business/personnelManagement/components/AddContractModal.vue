@@ -6,28 +6,11 @@
  */
 import { defineOptions } from 'vue';
 import { ref, reactive, computed, watch } from 'vue';
-import {
-  NModal,
-  NCard,
-  NForm,
-  NFormItem,
-  NInput,
-  NInputNumber,
-  NSelect,
-  NButton,
-  NSpace,
-  NDatePicker,
-  NUpload,
-  NIcon,
-  NGrid,
-  NGi,
-  NSwitch,
-  NCheckbox,
-  NAlert,
-  useMessage,
-  useDialog,
-  type UploadFileInfo
-} from 'naive-ui';
+import { NModal, NCard, NForm, NFormItem, NInput, NInputNumber, NSelect, NButton, NSpace, NDatePicker, NUpload, NIcon, NGrid, NGi, NSwitch, NCheckbox, NAlert, useMessage, useDialog } from 'naive-ui';
+import type { UploadFileInfo } from 'naive-ui';
+
+
+;;;
 import {
   CloseOutline,
   CloudUploadOutline,

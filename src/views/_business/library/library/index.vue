@@ -126,11 +126,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NInput, NButton, NIcon, NGrid, NGi, NCard, NTabs, NTabPane,
-  NTag, NPagination, NEmpty, useMessage
-} from 'naive-ui';
-;
+import { NInput, NButton, NIcon, NGrid, NGi, NCard, NTabs, NTabPane, NTag, NPagination, NEmpty, useMessage } from 'naive-ui';
+
 import {
   fetchBookList,
   fetchBookCategories,

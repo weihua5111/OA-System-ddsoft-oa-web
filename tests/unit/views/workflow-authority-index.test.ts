@@ -77,7 +77,7 @@ describe('Workflow Authority - 用户权限测试', () => {
   });
 });
 
-describe('Workflow Authority - 角色权限测试', () {
+describe('Workflow Authority - 角色权限测试', () => {
   it('应正确分配角色权限', () => {
     const rolePermissions = new Map<string, string[]>();
     rolePermissions.set('manager', ['flow:approve', 'flow:delete']);

@@ -1,16 +1,7 @@
 ﻿<script setup lang="ts">
 import { reactive, ref, shallowRef, onMounted } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NSwitch,
-  NButton,
-  NSpin,
-  NSpace,
-  NDivider,
-  useMessage
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NSwitch, NButton, NSpin, NSpace, NDivider, useMessage } from 'naive-ui';
+
 import { $t } from '@/locales';
 
 defineOptions({

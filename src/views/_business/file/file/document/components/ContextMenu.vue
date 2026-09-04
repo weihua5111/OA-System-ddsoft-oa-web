@@ -4,15 +4,10 @@
  * 提供文件的右键操作菜单
  */
 import { ref, computed, watch } from 'vue';
-import {
-  NPopover,
-  NIcon,
-  NButton,
-  NDropdown,
-  NDivider,
-  NText
-} from 'naive-ui';
+import { NPopover, NIcon, NButton, NDropdown, NDivider, NText } from 'naive-ui';
 import type { DropdownOption } from 'naive-ui';
+
+
 import {
   TrashOutline,
   CreateOutline,

@@ -14,12 +14,10 @@
  */
 import { ref, computed, onMounted, h } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NCard, NInput, NButton, NIcon, NEmpty, NSpin, NTag,
-  NSelect, NTooltip, NAvatar, useMessage, NGrid, NGridItem
-} from 'naive-ui';
+import { NCard, NInput, NButton, NIcon, NEmpty, NSpin, NTag, NSelect, NTooltip, NAvatar, useMessage, NGrid, NGridItem } from 'naive-ui';
 import type { SelectOption } from 'naive-ui';
-;
+
+
 import PanelContainer from '../components/PanelContainer.vue';
 
 interface Props {

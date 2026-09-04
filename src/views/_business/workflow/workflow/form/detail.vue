@@ -50,20 +50,8 @@ import {
   h
 } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import {
-  NCard,
-  NButton,
-  NTag,
-  NSpin,
-  NModal,
-  NPopover,
-  NAvatar,
-  NDropdown,
-  NSteps,
-  NStep,
-  useMessage,
-  useDialog
-} from 'naive-ui';
+import { NCard, NButton, NTag, NSpin, NModal, NPopover, NAvatar, NDropdown, NSteps, NStep, useMessage, useDialog } from 'naive-ui';
+
 import { $t } from '@/locales';
 import { Icon } from '@iconify/vue';
 import {

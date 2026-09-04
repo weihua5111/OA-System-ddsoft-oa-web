@@ -5,7 +5,7 @@
  */
 import { ref, computed, onMounted } from 'vue';
 import { NIcon, NCarousel, NButton, NImage } from 'naive-ui';
-;
+
 import PanelContainer from '../../components/PanelContainer.vue';
 
 interface Props {

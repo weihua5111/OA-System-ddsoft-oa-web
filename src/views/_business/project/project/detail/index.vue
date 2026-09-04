@@ -11,11 +11,12 @@
 import { ref, onMounted, computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NCard, NButton, NIcon, NTag, NTabs, NTabPane, NDataTable, NAvatar, NEmpty, useMessage } from 'naive-ui';
-;
+import type { DataTableColumns } from 'naive-ui';
+
+
 import PanelContainer from '../components/PanelContainer.vue';
 import { fetchProjectDetail, fetchTaskList } from '@/service/api/project';
 import type { Project, Task } from '@/types/api/project';
-import type { DataTableColumns } from 'naive-ui';
 
 const route = useRoute();
 const router = useRouter();

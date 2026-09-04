@@ -89,24 +89,10 @@
  * @适配说明 已从Ant Design Vue + Options API迁移到Naive UI + Composition API
  */
 import { ref, reactive, computed, onMounted, h } from 'vue';
-import {
-  NCard,
-  NSpace,
-  NButton,
-  NInput,
-  NFormItem,
-  NDataTable,
-  NTabs,
-  NTabPane,
-  NIcon,
-  NTag,
-  NPopconfirm,
-  NTreeSelect,
-  useMessage,
-  useDialog
-} from 'naive-ui';
+import { NCard, NSpace, NButton, NInput, NFormItem, NDataTable, NTabs, NTabPane, NIcon, NTag, NPopconfirm, NTreeSelect, useMessage, useDialog } from 'naive-ui';
 import type { DataTableColumns, PaginationProps } from 'naive-ui';
-;
+
+
 import { getFormDesignPage, deleteFormDesign } from '@/service/api/formDesign/formDesign';
 import { fetchGetAppClassifyTreeByBusinessType } from '@/service/api/app-classify';
 import type { FormDesignVo, FormDesignQuery } from '@/service/api/formDesign/formDesign';

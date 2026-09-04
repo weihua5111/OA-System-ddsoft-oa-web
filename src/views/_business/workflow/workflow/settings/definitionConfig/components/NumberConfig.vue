@@ -10,20 +10,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref, computed } from 'vue';
-import {
-  NCard,
-  NForm,
-  NFormItem,
-  NInput,
-  NInputNumber,
-  NButton,
-  NSelect,
-  NSpace,
-  NGrid,
-  NGi,
-  NAlert,
-  useMessage
-} from 'naive-ui';
+import { NCard, NForm, NFormItem, NInput, NInputNumber, NButton, NSelect, NSpace, NGrid, NGi, NAlert, useMessage } from 'naive-ui';
+
 import Icon from '@/components/common/Icon.vue';
 import type { StepInfo } from '../types';
 import { fetchWorkNameExpression, fetchSaveWorkNameExpression, fetchStepFormList, fetchFormFieldList } from '@/service/api/workflow';

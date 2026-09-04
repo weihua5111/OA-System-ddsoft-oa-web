@@ -1,20 +1,10 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, h } from 'vue';
-import {
-  NModal,
-  NCard,
-  NButton,
-  NInput,
-  NSelect,
-  NSpace,
-  NDataTable,
-  NAvatar,
-  NTag,
-  NEmpty,
-  NSpin,
-  useMessage,
-  type DataTableColumns
-} from 'naive-ui';
+import { NModal, NCard, NButton, NInput, NSelect, NSpace, NDataTable, NAvatar, NTag, NEmpty, NSpin, useMessage } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
+;;;
 
 defineOptions({
   name: 'AppSelector'

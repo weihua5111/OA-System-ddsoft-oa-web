@@ -4,7 +4,9 @@
  * 图片在上文字在下的卡片
  */
 import { computed } from 'vue'
-import { NImage } from 'naive-ui'
+import { NImage } from 'naive-ui';
+
+
 import type { CarouselImageItem } from './carouselTypes'
 
 const props = defineProps<{

@@ -13,27 +13,8 @@
 <script setup lang="ts">
 import { defineOptions } from 'vue';
 import { ref, computed, watch, onMounted } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NFormItem,
-  NCheckbox,
-  NInput,
-  NButton,
-  NSpace,
-  NSwitch,
-  NSelect,
-  NInputNumber,
-  NIcon,
-  NPopconfirm,
-  useMessage,
-  NTooltip,
-  NCollapse,
-  NCollapseItem,
-  NCollapsePanel,
-  NModal
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NFormItem, NCheckbox, NInput, NButton, NSpace, NSwitch, NSelect, NInputNumber, NIcon, NPopconfirm, useMessage, NTooltip, NCollapse, NCollapseItem, NModal } from 'naive-ui';
+
 import Icon from '@/components/common/Icon.vue';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
@@ -1818,7 +1799,7 @@ defineExpose({
                 <Icon icon="ant-design:user-outlined" aria-hidden="true" />
               </template>
               <template #suffix>
-                <Icon icon="ant-design:plus-circle-outlined" class="clickable-icon" @click.stop="() = aria-hidden="true"> setSponsor(index)" />
+                <Icon icon="ant-design:plus-circle-outlined" class="clickable-icon" aria-hidden="true" @click.stop="() => setSponsor(index)" />
               </template>
             </NInput>
 
@@ -1843,7 +1824,7 @@ defineExpose({
                 <Icon icon="ant-design:user-outlined" aria-hidden="true" />
               </template>
               <template #suffix>
-                <Icon icon="ant-design:plus-circle-outlined" class="clickable-icon" @click.stop="() = aria-hidden="true"> setSponsor(index)" />
+                <Icon icon="ant-design:plus-circle-outlined" class="clickable-icon" aria-hidden="true" @click.stop="() => setSponsor(index)" />
               </template>
             </NInput>
 
@@ -2179,7 +2160,8 @@ defineExpose({
                   icon="ant-design:plus-circle-outlined"
                   class="clickable-icon"
                   style="margin-left: 8px; color: #18a058; font-size: 18px"
-                  @click="() = aria-hidden="true"> copyConditionUser('sponsorList', index)"
+                  aria-hidden="true"
+                  @click="() => copyConditionUser('sponsorList', index)"
                 />
                 <Icon
                   v-if="item.conditionUserList && item.conditionUserList.length > 1" aria-hidden="true"
@@ -2360,7 +2342,7 @@ defineExpose({
               <Icon icon="ant-design:user-outlined" aria-hidden="true" />
             </template>
             <template #suffix>
-              <Icon icon="ant-design:plus-circle-outlined" class="clickable-icon" @click.stop="() = aria-hidden="true"> setParticipants(index)" />
+              <Icon icon="ant-design:plus-circle-outlined" class="clickable-icon" aria-hidden="true" @click.stop="() => setParticipants(index)" />
             </template>
           </NInput>
 
@@ -2385,7 +2367,7 @@ defineExpose({
               <Icon icon="ant-design:user-outlined" aria-hidden="true" />
             </template>
             <template #suffix>
-              <Icon icon="ant-design:plus-circle-outlined" class="clickable-icon" @click.stop="() = aria-hidden="true"> setParticipants(index)" />
+              <Icon icon="ant-design:plus-circle-outlined" class="clickable-icon" aria-hidden="true" @click.stop="() => setParticipants(index)" />
             </template>
           </NInput>
 
@@ -2699,7 +2681,8 @@ defineExpose({
                 icon="ant-design:plus-circle-outlined"
                 class="clickable-icon"
                 style="margin-left: 8px; color: #18a058; font-size: 18px"
-                @click="() = aria-hidden="true"> copyConditionUser('participantList', index)"
+                aria-hidden="true"
+                @click="() => copyConditionUser('participantList', index)"
               />
               <Icon
                 v-if="item.conditionUserList && item.conditionUserList.length > 1" aria-hidden="true"
@@ -2870,7 +2853,7 @@ defineExpose({
               <Icon icon="ant-design:user-outlined" aria-hidden="true" />
             </template>
             <template #suffix>
-              <Icon icon="ant-design:plus-circle-outlined" class="clickable-icon" @click.stop="() = aria-hidden="true"> setCopy(index)" />
+              <Icon icon="ant-design:plus-circle-outlined" class="clickable-icon" aria-hidden="true" @click.stop="() => setCopy(index)" />
             </template>
           </NInput>
 
@@ -2894,7 +2877,7 @@ defineExpose({
               <Icon icon="ant-design:user-outlined" aria-hidden="true" />
             </template>
             <template #suffix>
-              <Icon icon="ant-design:plus-circle-outlined" class="clickable-icon" @click.stop="() = aria-hidden="true"> setCopy(index)" />
+              <Icon icon="ant-design:plus-circle-outlined" class="clickable-icon" aria-hidden="true" @click.stop="() => setCopy(index)" />
             </template>
           </NInput>
 
@@ -3208,7 +3191,8 @@ defineExpose({
                 icon="ant-design:plus-circle-outlined"
                 class="clickable-icon"
                 style="margin-left: 8px; color: #18a058; font-size: 18px"
-                @click="() = aria-hidden="true"> copyConditionUser('copyList', index)"
+                aria-hidden="true"
+                @click="() => copyConditionUser('copyList', index)"
               />
               <Icon
                 v-if="item.conditionUserList && item.conditionUserList.length > 1" aria-hidden="true"

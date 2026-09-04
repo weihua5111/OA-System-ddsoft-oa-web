@@ -21,15 +21,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref, watch, computed, h } from 'vue';
-import {
-  NLayout,
-  NLayoutSider,
-  NLayoutContent,
-  NMenu,
-  NModal,
-  NSpin,
-} from 'naive-ui';
-import { useMessage } from 'naive-ui';
+import { NLayout, NLayoutSider, NLayoutContent, NMenu, NModal, NSpin, useMessage } from 'naive-ui';
+
 import Icon from '@/components/common/Icon.vue';
 import ChatConfig from './ChatConfig.vue';
 import ButtonConfig from './ButtonConfig.vue';

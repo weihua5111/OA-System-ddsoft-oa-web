@@ -5,22 +5,8 @@
  * 提供合同提醒的配置功能
  */
 import { ref, computed } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NSwitch,
-  NFormItem,
-  NInputNumber,
-  NSelect,
-  NSpace,
-  NButton,
-  NIcon,
-  NTag,
-  NDivider,
-  useMessage
-} from 'naive-ui';
-;
+import { NCard, NGrid, NGi, NSwitch, NFormItem, NInputNumber, NSelect, NSpace, NButton, NIcon, NTag, NDivider, useMessage } from 'naive-ui';
+
 import type { ContractDetail } from '../../types';
 import { saveContract } from '../../api';
 

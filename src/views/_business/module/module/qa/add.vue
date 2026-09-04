@@ -131,11 +131,8 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import {
-  NButton, NIcon, NCard, NForm, NFormItem, NInput, NInputNumber,
-  NSelect, NSwitch, NDynamicTags, NTag, useMessage, useLoadingBar
-} from 'naive-ui';
-;
+import { NButton, NIcon, NCard, NForm, NFormItem, NInput, NInputNumber, NSelect, NSwitch, NDynamicTags, NTag, useMessage, useLoadingBar } from 'naive-ui';
+
 import {
   fetchAnswerQuestionDetail,
   fetchAnswerCategoryList

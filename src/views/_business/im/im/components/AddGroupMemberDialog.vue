@@ -6,15 +6,8 @@
  * @author chenweihua
  */
 import { ref, computed, watch, onMounted } from 'vue';
-import {
-  NModal,
-  NInput,
-  NImage,
-  NCheckbox,
-  NButton,
-  NSpin,
-  useMessage,
-} from 'naive-ui';
+import { NModal, NInput, NImage, NCheckbox, NButton, NSpin, useMessage } from 'naive-ui';
+
 import OrgCollapse from './OrgCollapse.vue';
 import { request } from '@/service/request';
 import { isOk, extractList } from '@/utils/response';

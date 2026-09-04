@@ -5,6 +5,7 @@
  */
 import { computed, ref } from 'vue';
 import { NAvatar, NBadge } from 'naive-ui';
+
 import type { AppListItem } from '../types';
 
 defineOptions({

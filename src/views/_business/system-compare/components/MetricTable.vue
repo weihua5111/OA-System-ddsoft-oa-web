@@ -14,16 +14,11 @@ function formatNumber(value: number | undefined | null): string {
 }
 
 const currentDateTime = computed(() => new Date().toLocaleString(getLocale()));
-import {
-  NCard,
-  NDataTable,
-  NTag,
-  NProgress,
-  NSpace,
-  NTooltip,
-  NIcon,
-  type DataTableColumns
-} from 'naive-ui';
+import { NCard, NDataTable, NTag, NProgress, NSpace, NTooltip, NIcon } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
+;;;
 import {
   AlertCircleOutline,
   CheckmarkCircleOutline,

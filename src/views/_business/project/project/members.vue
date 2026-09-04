@@ -11,14 +11,10 @@
  */
 import { ref, onMounted, computed } from 'vue';
 import { useRouter } from 'vue-router';
-import { 
-  NCard, NButton, NIcon, NTag, NAvatar, NInput, NSelect,
-  NSpace, NDataTable, NEmpty, NSpin, useMessage,
-  NModal, NForm, NFormItem, NPopconfirm, NGrid, NGi,
-  NStatistic, NProgress, NDropdown
-} from 'naive-ui';
+import { NCard, NButton, NIcon, NTag, NAvatar, NInput, NSelect, NSpace, NDataTable, NEmpty, NSpin, useMessage, NModal, NForm, NFormItem, NPopconfirm, NGrid, NGi, NStatistic, NProgress, NDropdown } from 'naive-ui';
 import type { DataTableColumns, DropdownOption } from 'naive-ui';
-;
+
+
 import { fetchProjectList, fetchMemberWorkload } from '@/service/api/project';
 import type { Project, ProjectMember } from '@/types/api/project';
 
@@ -77,12 +73,14 @@ function getRoleText(role: string | undefined): string {
   return map[role || ''] || role || '未知';
 }
 
-function getRoleOptions = () => [
-  { label: '成员', value: 'member' },
-  { label: '经理', value: 'manager' },
-  { label: '管理员', value: 'owner' },
-  { label: '观察者', value: 'viewer' }
-];
+function getRoleOptions() {
+  return [
+    { label: '成员', value: 'member' },
+    { label: '经理', value: 'manager' },
+    { label: '管理员', value: 'owner' },
+    { label: '观察者', value: 'viewer' }
+  ];
+}
 
 const columns: DataTableColumns<ProjectMember> = [
   {

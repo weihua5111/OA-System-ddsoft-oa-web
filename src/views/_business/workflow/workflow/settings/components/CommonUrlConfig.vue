@@ -12,7 +12,9 @@
 </template>
 
 <script setup lang="ts">
-import { NForm, NFormItem, NInput } from 'naive-ui'
+import { NForm, NFormItem, NInput } from 'naive-ui';
+
+
 
 defineProps<{
   modelValue: string

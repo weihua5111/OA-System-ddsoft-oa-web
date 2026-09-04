@@ -111,7 +111,7 @@
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { NIcon, NEmpty, NRate } from 'naive-ui';
-;
+
 import {
   fetchLibraryColumns,
   fetchLibraryClasses,

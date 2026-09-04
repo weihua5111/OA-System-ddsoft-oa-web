@@ -6,7 +6,7 @@
  */
 import { ref, onMounted, onUnmounted, watch } from 'vue';
 import { NCard, NText, NIcon, NSpace } from 'naive-ui';
-;
+
 import * as echarts from 'echarts';
 
 interface AssociationData {

@@ -61,7 +61,9 @@
 </template>
 
 <script setup lang="ts">
-import { NModal, NButton, NIcon } from 'naive-ui'
+import { NModal, NButton, NIcon } from 'naive-ui';
+
+
 
 const props = defineProps<{
   show: boolean

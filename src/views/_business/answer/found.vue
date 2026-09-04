@@ -195,11 +195,10 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
+import { NGrid, NGi, NCard, NIcon, NTag, NButton, NAvatar, NEmpty, NModal, useMessage } from 'naive-ui';
+
 import {
-  NGrid, NGi, NCard, NIcon, NTag, NButton, NAvatar, NEmpty, NModal, useMessage
-} from 'naive-ui';
-import {
-  FireOutline, TimeOutline, ChatboxEllipsesOutline, EyeOutline,
+  FlameOutline, TimeOutline, ChatboxEllipsesOutline, EyeOutline,
   HeartOutline, TrophyOutline, StarOutline, AddCircleOutline,
   ChatboxOutline, HelpCircleOutline
 } from '@vicons/ionicons5';

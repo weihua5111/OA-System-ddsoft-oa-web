@@ -132,11 +132,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NInput, NInputGroup, NButton, NIcon, NGrid, NGi, NCard, NTabs,
-  NTabPane, NProgress, NCardMeta, NTag, NPagination, NEmpty, useMessage
-} from 'naive-ui';
-;
+import { NInput, NInputGroup, NButton, NIcon, NGrid, NGi, NCard, NTabs, NTabPane, NProgress, NTag, NPagination, NEmpty, useMessage } from 'naive-ui';
+
 import { fetchCourseList } from '@/service/api/market';
 
 const router = useRouter();

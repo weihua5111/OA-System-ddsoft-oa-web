@@ -2,6 +2,8 @@
 import { ref, reactive, h } from 'vue';
 import { NCard, NDataTable, NButton, NSpace, NTag, NInput, NForm, NFormItem, useMessage } from 'naive-ui';
 import type { DataTableColumns, PaginationProps } from 'naive-ui';
+
+
 import { fetchGetProductsTradingList } from '@/service/api/price';
 import { $t } from '@/locales';
 

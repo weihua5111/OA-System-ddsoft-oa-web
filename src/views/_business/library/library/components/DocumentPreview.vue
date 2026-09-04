@@ -5,17 +5,8 @@
  * 通过 iframe 内嵌预览
  */
 import { ref, computed, watch, onMounted } from 'vue';
-import {
-  NSpin,
-  NEmpty,
-  NButton,
-  NIcon,
-  NSpace,
-  useMessage,
-  NImage,
-  NImageGroup
-} from 'naive-ui';
-;
+import { NSpin, NEmpty, NButton, NIcon, NSpace, useMessage, NImage, NImageGroup } from 'naive-ui';
+
 
 defineOptions({
   name: 'DocumentPreview'

@@ -4,19 +4,10 @@
  * 显示用户收藏的文件列表
  */
 import { ref, computed, onMounted, h } from 'vue';
-import {
-  NCard,
-  NDataTable,
-  NButton,
-  NSpace,
-  NTag,
-  NIcon,
-  NEmpty,
-  NText,
-  NPagination,
-  useMessage
-} from 'naive-ui';
+import { NCard, NDataTable, NButton, NSpace, NTag, NIcon, NEmpty, NText, NPagination, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 import { Icon } from '@iconify/vue';;
 import { fetchGetFileInCollect, fetchAddFileInCollect } from '@/service/api/file';
 import type { FileItem } from '@/types/api/file';

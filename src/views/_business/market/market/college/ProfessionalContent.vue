@@ -157,11 +157,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import {
-  NCard, NButton, NIcon, NTag, NAvatar, NCollapse, NCollapseItem,
-  NProgress, NRate, useMessage
-} from 'naive-ui';
-;
+import { NCard, NButton, NIcon, NTag, NAvatar, NCollapse, NCollapseItem, NProgress, NRate, useMessage } from 'naive-ui';
+
 import { fetchCollegeCourseDetail, fetchCollegeChapterList } from '@/service/api/market';
 
 const router = useRouter();

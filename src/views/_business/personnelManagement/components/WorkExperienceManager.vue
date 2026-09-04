@@ -5,15 +5,8 @@
  * 功能：工作经历 CRUD
  */
 import { ref, watch } from 'vue';
-import {
-  NButton,
-  NIcon,
-  NInput,
-  NSelect,
-  NSpace,
-  NTable,
-  useMessage
-} from 'naive-ui';
+import { NButton, NIcon, NInput, NSelect, NSpace, NTable, useMessage } from 'naive-ui';
+
 import {
   CreateOutline,
   AddOutline,

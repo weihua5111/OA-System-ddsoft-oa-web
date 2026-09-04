@@ -6,6 +6,7 @@
  */
 import { ref, computed, onMounted, watch, onUnmounted } from 'vue';
 import { NCard, NGrid, NGi, NSpin, NEmpty, NTabs, NTabPane } from 'naive-ui';
+
 import * as echarts from 'echarts';
 import type { TooltipComponentFormatterCallbackParameters } from 'echarts';
 import type {

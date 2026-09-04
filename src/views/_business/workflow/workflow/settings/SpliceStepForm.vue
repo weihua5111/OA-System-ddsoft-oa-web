@@ -65,21 +65,11 @@
 
 <script setup lang="ts">
 import { ref, computed, h } from 'vue'
-import {
-  NModal,
-  NCard,
-  NSpin,
-  NForm,
-  NFormItem,
-  NSelect,
-  NButton,
-  NSpace,
-  NText,
-  NDataTable,
-  NCheckbox,
-  useMessage,
-  DataTableColumns
-} from 'naive-ui'
+import { NModal, NCard, NSpin, NForm, NFormItem, NSelect, NButton, NSpace, NText, NDataTable, NCheckbox, useMessage } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
+
 import SpliceFormFields from './components/SpliceFormFields.vue'
 
 interface Step {

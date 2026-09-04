@@ -5,6 +5,7 @@
  */
 import { ref } from 'vue';
 import { NCard, NIcon, NStatistic, NEmpty, useMessage } from 'naive-ui';
+
 import { TrendItem } from '@/service/api/panelSettings';
 
 export interface TrendsData {

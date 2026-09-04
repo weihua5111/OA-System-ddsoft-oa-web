@@ -7,18 +7,8 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import {
-  NCard,
-  NButton,
-  NSpace,
-  NSpin,
-  NResult,
-  NInput,
-  NProgress,
-  useMessage,
-  NAlert,
-  NTag
-} from 'naive-ui';
+import { NCard, NButton, NSpace, NSpin, NResult, NInput, NProgress, useMessage, NAlert, NTag } from 'naive-ui';
+
 import {
   fetchQuestionnaireDetail,
   fetchQuestionnaireSubmit

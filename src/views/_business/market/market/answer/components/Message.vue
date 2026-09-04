@@ -113,6 +113,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { NInput, NButton, useMessage } from 'naive-ui';
+
 import Rankings from './Rankings.vue';
 import type { RankingItem } from './Ranking.vue';
 

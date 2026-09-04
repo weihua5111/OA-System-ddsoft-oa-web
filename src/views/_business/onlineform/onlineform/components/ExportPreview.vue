@@ -81,20 +81,11 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
-import {
-  NModal,
-  NCard,
-  NTabs,
-  NTabPane,
-  NDataTable,
-  NCode,
-  NSpace,
-  NText,
-  NTag,
-  NButton,
-  NIcon,
-  DataTableColumns
-} from 'naive-ui'
+import { NModal, NCard, NTabs, NTabPane, NDataTable, NCode, NSpace, NText, NTag, NButton, NIcon } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
+
 interface Props {
   visible: boolean
   data: Record<string, unknown>[]

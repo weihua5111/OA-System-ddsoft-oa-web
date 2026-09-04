@@ -1,6 +1,7 @@
 ﻿<script setup lang="tsx">
 import { ref } from 'vue';
 import { NButton, NDivider } from 'naive-ui';
+
 import { jsonClone } from '@sa/utils';
 import { fetchBatchDeleteDept, fetchGetDeptList } from '@/service/api/system/dept';
 import { useAppStore } from '@/store/modules/app';

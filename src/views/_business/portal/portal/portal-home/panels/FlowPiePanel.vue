@@ -4,14 +4,8 @@
  * 显示流程统计的饼图和柱状图
  */
 import { ref, computed, onMounted } from 'vue';
-import {
-  NGrid,
-  NGi,
-  NCard,
-  NIcon,
-  NEmpty,
-  useMessage
-} from 'naive-ui';
+import { NGrid, NGi, NCard, NIcon, NEmpty, useMessage } from 'naive-ui';
+
 import PanelContainer from '../../components/PanelContainer.vue';
 
 const message = useMessage();

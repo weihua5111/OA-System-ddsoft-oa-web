@@ -12,25 +12,8 @@
  */
 import { ref, shallowRef, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
-import {
-  NCard,
-  NInput,
-  NButton,
-  NButtonGroup,
-  NTree,
-  NGrid,
-  NGridItem,
-  NSpin,
-  NEmpty,
-  NAvatar,
-  NSpace,
-  NTag,
-  NPagination,
-  NDrawer,
-  NDivider,
-  useMessage,
-  useDialog
-} from 'naive-ui';
+import { NCard, NInput, NButton, NButtonGroup, NTree, NGrid, NGridItem, NSpin, NEmpty, NAvatar, NSpace, NTag, NPagination, NDrawer, NDivider, useMessage, useDialog } from 'naive-ui';
+
 import { useDebounceFn } from '@vueuse/core';
 import { $t } from '@/locales';
 import { fetchGetDeptTree } from '@/service/api/address-book';

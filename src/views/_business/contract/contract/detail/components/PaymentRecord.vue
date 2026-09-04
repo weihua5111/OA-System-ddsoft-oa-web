@@ -5,18 +5,10 @@
  * 显示合同的付款记录列表
  */
 import { h } from 'vue';
-import {
-  NCard,
-  NDataTable,
-  NTag,
-  NButton,
-  NIcon,
-  NSpace,
-  NEmpty,
-  NPopconfirm
-} from 'naive-ui';
+import { NCard, NDataTable, NTag, NButton, NIcon, NSpace, NEmpty, NPopconfirm } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-;
+
+
 import type { PaymentRecord } from '../../types';
 
 interface Props {

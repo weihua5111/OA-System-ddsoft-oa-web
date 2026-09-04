@@ -10,20 +10,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref, watch, computed } from 'vue';
-import {
-  NCard,
-  NList,
-  NListItem,
-  NCheckbox,
-  NAvatar,
-  NTag,
-  NRate,
-  NButton,
-  NTooltip,
-  NPopover,
-  NSpin,
-  useMessage
-} from 'naive-ui';
+import { NCard, NList, NListItem, NCheckbox, NAvatar, NTag, NRate, NButton, NTooltip, NPopover, NSpin, useMessage } from 'naive-ui';
+
 import { $t } from '@/locales';
 import { useTaskMiniStore } from '@/store/modules/taskMini';
 import {

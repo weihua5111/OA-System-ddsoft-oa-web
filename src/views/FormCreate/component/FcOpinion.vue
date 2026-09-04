@@ -329,7 +329,7 @@ onMounted(() => {
   flex-flow: row wrap;
 }
 
-.hidden-textarea :deep(.el-textarea__inner) {
+.hidden-input :deep(.el-textarea__inner) {
   padding: 0;
   margin: 0;
   border-style: none;

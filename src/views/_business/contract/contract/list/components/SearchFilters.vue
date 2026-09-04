@@ -5,19 +5,8 @@
  * 提供合同列表的搜索和筛选功能
  */
 import { ref, computed } from 'vue';
-import {
-  NInput,
-  NSelect,
-  NButton,
-  NDatePicker,
-  NForm,
-  NFormItem,
-  NSpace,
-  NCollapse,
-  NCollapseItem,
-  NGrid,
-  NGi
-} from 'naive-ui';
+import { NInput, NSelect, NButton, NDatePicker, NForm, NFormItem, NSpace, NCollapse, NCollapseItem, NGrid, NGi } from 'naive-ui';
+
 import type { ContractQuery, ContractType, PaymentType } from '../../types';
 
 interface Props {

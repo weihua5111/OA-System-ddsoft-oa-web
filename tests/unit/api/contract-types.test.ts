@@ -30,7 +30,6 @@ describe('ContractStatusEnum - 合同状态枚举', () => {
     expect(ContractStatusEnum.RENEWED).toBe(6);
     expect(ContractStatusEnum.REJECTED).toBe(7);
   });
-});
 
   it('should have correct status descriptions', () => {
     expect(ContractStatusEnum[0]).toBe('草稿');

@@ -30,7 +30,7 @@ describe('AlertPanel - 告警面板测试', () => {
   });
 });
 
-describe('AlertConfig - 告警配置测试', () | {}) {
+describe('AlertConfig - 告警配置测试', () => {
   it('应正确加载配置项', () => {
     const configItems = ref([
       { key: 'detectionInterval', value: '30秒', label: '检测间隔' },

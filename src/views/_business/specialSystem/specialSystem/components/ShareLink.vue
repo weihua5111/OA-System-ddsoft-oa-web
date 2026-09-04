@@ -7,6 +7,7 @@ import { defineOptions } from 'vue';
 import { ref } from 'vue';
 import { NInput, NButton, NIcon, useMessage } from 'naive-ui';
 
+
 defineOptions({ name: 'ShareLink' });
 
 interface Props {

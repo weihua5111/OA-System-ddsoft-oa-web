@@ -298,7 +298,9 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, watch, nextTick } from 'vue'
-import { useMessage, NModal, NForm, NFormItem, NInput, NSelect, NTreeSelect, NSwitch, NGrid, NGi, NButton, NSpace, NTag, NDivider, NCollapseTransition, NScrollbar } from 'naive-ui'
+import { useMessage, NModal, NForm, NFormItem, NInput, NSelect, NTreeSelect, NSwitch, NGrid, NGi, NButton, NSpace, NTag, NDivider, NCollapseTransition, NScrollbar } from 'naive-ui';
+
+
 import formDesignApi from '@/service/api/formDesign'
 import applicationApi from '@/service/api/system/config'
 import userApi from '@/service/api/system/user'

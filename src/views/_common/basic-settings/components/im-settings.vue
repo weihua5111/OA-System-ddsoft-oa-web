@@ -5,17 +5,8 @@
  * 20260821-重构：数据通过后端 API 持久化，不再使用 localStorage。
  */
 import { ref, onMounted } from 'vue';
-import {
-  NCard,
-  NForm,
-  NFormItem,
-  NSwitch,
-  NSelect,
-  NInput,
-  NButton,
-  NSpace,
-  useMessage,
-} from 'naive-ui';
+import { NCard, NForm, NFormItem, NSwitch, NSelect, NInput, NButton, NSpace, useMessage } from 'naive-ui';
+
 import { request } from '@/service/request';
 import { isOk } from '@/utils/response';
 import { fetchUserConfig, saveUserConfig, ConfigType } from '@/service/api/system/user-config';

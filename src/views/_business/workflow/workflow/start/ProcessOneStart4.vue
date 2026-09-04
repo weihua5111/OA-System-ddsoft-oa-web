@@ -12,22 +12,8 @@
  */
 import { useRouter } from 'vue-router';
 import { reactive, ref, computed, onMounted, h, defineComponent } from 'vue';
-import {
-  NInput,
-  NButton,
-  NSpin,
-  NEmpty,
-  NModal,
-  NForm,
-  NFormItem,
-  NSelect,
-  NAlert,
-  NGrid,
-  NGi,
-  NDivider,
-  useMessage,
-  useDialog
-} from 'naive-ui';
+import { NInput, NButton, NSpin, NEmpty, NModal, NForm, NFormItem, NSelect, NAlert, NGrid, NGi, NDivider, useMessage, useDialog } from 'naive-ui';
+
 import Icon from '@/components/common/Icon.vue';
 import {
   fetchCategoryDeployTree,

@@ -48,10 +48,8 @@
 <script setup lang="ts">
 import { ref, reactive, markRaw } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NCard, NIcon, NAvatar
-} from 'naive-ui';
-;
+import { NCard, NIcon, NAvatar } from 'naive-ui';
+
 
 const router = useRouter();
 

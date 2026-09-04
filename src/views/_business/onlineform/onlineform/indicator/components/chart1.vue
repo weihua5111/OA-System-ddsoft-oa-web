@@ -6,7 +6,7 @@
  */
 import { computed, ref, onMounted, onUnmounted, watch } from 'vue';
 import { NCard, NNumberAnimation, NTag, NSpace, NText, NIcon } from 'naive-ui';
-;
+
 import type { OneFieldData } from '@/service/api/onlineform/indicator';
 import { getLocale } from '@/utils/format';
 

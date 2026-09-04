@@ -36,18 +36,8 @@
  * @author 2026-07-16 通过 trunk 旧前端 100% 迁移
  */
 import { ref, watch, nextTick, defineAsyncComponent } from 'vue';
-import {
-  NModal,
-  NCard,
-  NSpin,
-  NDrawer,
-  NDrawerContent,
-  NButton,
-  NSpace,
-  NInput,
-  NEmpty,
-  useMessage
-} from 'naive-ui';
+import { NModal, NCard, NSpin, NDrawer, NDrawerContent, NButton, NSpace, NInput, NEmpty, useMessage } from 'naive-ui';
+
 import {
   fetchSaveMoreFormData,
   fetchGetNewInstinfoUeditor,

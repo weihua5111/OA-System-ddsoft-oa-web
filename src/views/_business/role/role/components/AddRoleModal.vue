@@ -95,10 +95,11 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
-import {
-  NModal, NForm, NFormItem, NInput, NSelect, NRadioGroup, NRadio,
-  NButton, NSpace, NGrid, NGi, NInputNumber, useMessage, type FormRules
-} from 'naive-ui';
+import { NModal, NForm, NFormItem, NInput, NSelect, NRadioGroup, NRadio, NButton, NSpace, NGrid, NGi, NInputNumber, useMessage } from 'naive-ui';
+import type { FormRules } from 'naive-ui';
+
+
+;;;
 
 import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
 import {  RoleInfo,  DataScope } from '@/service/api/system/role';

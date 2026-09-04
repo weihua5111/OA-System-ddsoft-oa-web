@@ -10,18 +10,11 @@
 import { defineOptions, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ref } from 'vue';
-import {
-  NCard,
-  NButton,
-  NDataTable,
-  NTag,
-  NEmpty,
-  NSpin,
-  NIcon,
-  useMessage,
-  type DataTableColumns
-} from 'naive-ui';
-;
+import { NCard, NButton, NDataTable, NTag, NEmpty, NSpin, NIcon, useMessage } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
+;;;
 import { fetchOpinionUpdateRecord, type OpinionRecord } from '@/service/api/workflow/tableFlowData';
 
 defineOptions({ name: 'WorkflowApprovalRecord' });

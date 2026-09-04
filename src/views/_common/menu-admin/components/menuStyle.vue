@@ -6,6 +6,7 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue';
 import { NCarousel } from 'naive-ui';
+
 // 20260830-陈伟华-统一图标渲染：支持 upload/library/iconify 三种类型
 import SmartIcon from '@/components/business/smart-icon/SmartIcon.vue';
 

@@ -5,28 +5,10 @@
  * 功能：配置自定义Tab页签、动态表格列、组合动态表格
  */
 import { ref, watch, h } from 'vue';
-import {
-  NModal,
-  NCard,
-  NDataTable,
-  NButton,
-  NIcon,
-  NSpace,
-  NText,
-  NTag,
-  NSwitch,
-  NInput,
-  NGrid,
-  NGi,
-  NDivider,
-  NAlert,
-  NEmpty,
-  NPopconfirm,
-  NInputNumber,
-  NSelect,
-  useMessage
-} from 'naive-ui';
+import { NModal, NCard, NDataTable, NButton, NIcon, NSpace, NText, NTag, NSwitch, NInput, NGrid, NGi, NDivider, NAlert, NEmpty, NPopconfirm, NInputNumber, NSelect, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 
 interface Props {
   visible: boolean;

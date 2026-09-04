@@ -9,21 +9,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref, reactive, watch } from 'vue';
-import {
-  NModal,
-  NSpin,
-  NForm,
-  NFormItem,
-  NInput,
-  NSelect,
-  NRadioGroup,
-  NRadioButton,
-  NButton,
-  NIcon,
-  NPopover,
-  useMessage
-} from 'naive-ui';
-;
+import { NModal, NSpin, NForm, NFormItem, NInput, NSelect, NRadioGroup, NRadioButton, NButton, NIcon, NPopover, useMessage } from 'naive-ui';
+
 
 import LinkExpression from './LinkExpression.vue';
 import FlowModal from './flowModal.vue';

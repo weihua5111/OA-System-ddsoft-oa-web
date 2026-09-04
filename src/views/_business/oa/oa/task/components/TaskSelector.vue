@@ -5,26 +5,8 @@
  * @description 多选任务选择器，支持搜索和分类
  */
 import { ref, reactive, computed, onMounted, watch } from 'vue';
-import {
-  NModal,
-  NCard,
-  NInput,
-  NButton,
-  NIcon,
-  NSpace,
-  NCheckbox,
-  NCheckboxGroup,
-  NEmpty,
-  NSpin,
-  NScrollbar,
-  NTag,
-  NTabs,
-  NTabPane,
-  NTree,
-  NRadioGroup,
-  NRadio,
-  useMessage
-} from 'naive-ui';
+import { NModal, NCard, NInput, NButton, NIcon, NSpace, NCheckbox, NCheckboxGroup, NEmpty, NSpin, NScrollbar, NTag, NTabs, NTabPane, NTree, NRadioGroup, NRadio, useMessage } from 'naive-ui';
+
 import {
   SearchOutline,
   CheckmarkCircleOutline

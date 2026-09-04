@@ -5,19 +5,8 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue';
 import { useRoute } from 'vue-router';
-import {
-  NCard,
-  NDescriptions,
-  NDescriptionsItem,
-  NButton,
-  NSpace,
-  NTag,
-  NIcon,
-  NResult,
-  NEmpty,
-  NSpin,
-  useMessage
-} from 'naive-ui';
+import { NCard, NDescriptions, NDescriptionsItem, NButton, NSpace, NTag, NIcon, NResult, NEmpty, NSpin, useMessage } from 'naive-ui';
+
 import {
   RefreshOutline,
   ChevronBackOutline,

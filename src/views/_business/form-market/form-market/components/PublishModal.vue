@@ -48,6 +48,7 @@
 <script setup lang="ts">
 import { ref, reactive, watch } from 'vue';
 import { useMessage } from 'naive-ui';
+
 import { fetchApplicationList } from '@/service/api/onlineform/application';
 import { publishFormToMarket } from '@/service/api/onlineform/formMarket';
 import type { FormApplication } from '@/service/api/onlineform/application-types';

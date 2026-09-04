@@ -10,11 +10,8 @@
  */
 import { ref, onMounted, computed } from 'vue';
 import { useRouter } from 'vue-router';
-import { 
-  NCard, NButton, NIcon, NTag, NAvatar, NEmpty, NSpin,
-  NSelect, NDatePicker, useMessage 
-} from 'naive-ui';
-;
+import { NCard, NButton, NIcon, NTag, NAvatar, NEmpty, NSpin, NSelect, NDatePicker, useMessage } from 'naive-ui';
+
 import PanelContainer from './components/PanelContainer.vue';
 import { fetchGanttData } from '@/service/api/project';
 import type { GanttTask, GanttConfig } from '@/types/api/project';

@@ -6,7 +6,7 @@
  */
 import { ref, computed } from 'vue';
 import { NCard, NButton, NIcon, NSpin, NEmpty, NTooltip } from 'naive-ui';
-;
+
 
 interface Props {
   title?: string;

@@ -105,11 +105,9 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
-import {
-  NModal, NForm, NGrid, NGi, NInput, NSelect, NFormItem,
-  NButton, NIcon, NAvatar, NSpace, NCheckbox, NCheckboxGroup,
-  NInputNumber, useMessage, useDialog
-} from 'naive-ui'
+import { NModal, NForm, NGrid, NGi, NInput, NSelect, NFormItem, NButton, NIcon, NAvatar, NSpace, NCheckbox, NCheckboxGroup, NInputNumber, useMessage, useDialog } from 'naive-ui';
+
+
 import { getListColumn, saveClass } from '../api'
 
 const props = defineProps<{

@@ -6,20 +6,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref, reactive, watch, computed } from 'vue';
-import {
-  NModal,
-  NCard,
-  NForm,
-  NFormItem,
-  NInput,
-  NInputNumber,
-  NSelect,
-  NButton,
-  NSpace,
-  NGrid,
-  NGi,
-  useMessage
-} from 'naive-ui';
+import { NModal, NCard, NForm, NFormItem, NInput, NInputNumber, NSelect, NButton, NSpace, NGrid, NGi, useMessage } from 'naive-ui';
+
 import type { EmployeePO } from '@/types/api/personnel';
 import { getLocale } from '@/utils/format';
 

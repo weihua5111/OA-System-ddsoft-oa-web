@@ -4,11 +4,15 @@
       <div class="category-name">{{item.type}}</div>
       <div class="shape-list">
         <div class="shape-item" v-for="shape in item.children" :key="shape.path">
-          <div 
-            class="shape-content" 
+          <div
+            class="shape-content"
+            role="button"
+            tabindex="0"
             @click="selectShape(shape)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
             draggable="true"
-            @dragstart="(e) = role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"> handleDragStart(e, shape)"
+            @dragstart="(e) => handleDragStart(e, shape)"
           >
             <svg overflow="visible" width="20" height="20">
               <g :transform="`scale(${20 / shape.viewBox[0]}, ${20 / shape.viewBox[1]}) translate(0,0) matrix(1,0,0,1,0,0)`">

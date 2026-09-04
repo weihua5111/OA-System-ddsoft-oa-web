@@ -1,6 +1,7 @@
 ﻿<script setup lang="ts">
 import { computed, ref, onMounted } from 'vue';
-import { NLayout, NLayoutHeader, NLayoutContent, NInputSearch, NButton } from 'naive-ui';
+import { NLayout, NLayoutHeader, NLayoutContent, NInput, NButton } from 'naive-ui';
+
 import { useRouter } from 'vue-router';
 import type { MenuItem } from '../types';
 
@@ -86,7 +87,7 @@ onMounted(() => {
 
         <!-- Search -->
         <div v-if="isShowSearch" class="search-area">
-          <NInputSearch
+          <NInput
             v-model:value="searchValue"
             placeholder="搜索"
             style="width: 250px"

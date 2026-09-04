@@ -5,26 +5,10 @@
  * @description 产品分类的增删改查管理
  */
 import { ref, reactive, watch, h } from 'vue';
-import {
-  NModal,
-  NCard,
-  NTree,
-  NButton,
-  NInput,
-  NSpace,
-  NIcon,
-  NForm,
-  NFormItem,
-  NSelect,
-  NPopconfirm,
-  useMessage,
-  NSpin,
-  NEmpty,
-  NGrid,
-  NGi
-} from 'naive-ui';
+import { NModal, NCard, NTree, NButton, NInput, NSpace, NIcon, NForm, NFormItem, NSelect, NPopconfirm, useMessage, NSpin, NEmpty, NGrid, NGi } from 'naive-ui';
 import type { TreeOption, SelectOption } from 'naive-ui';
-;
+
+
 import type { ProductCategory } from '@/types/api/product';
 import { $t } from '@/locales';
 

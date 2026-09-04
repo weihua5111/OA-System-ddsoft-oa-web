@@ -9,16 +9,8 @@
  */
 <script setup lang="ts">
 import { ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue';
-import {
-  NButton,
-  NButtonGroup,
-  NSlider,
-  NSpace,
-  NTooltip,
-  NSpin,
-  NEmpty,
-  useMessage
-} from 'naive-ui';
+import { NButton, NButtonGroup, NSlider, NSpace, NTooltip, NSpin, NEmpty, useMessage } from 'naive-ui';
+
 import * as pdfjsLib from 'pdfjs-dist';
 
 // 设置 PDF.js worker

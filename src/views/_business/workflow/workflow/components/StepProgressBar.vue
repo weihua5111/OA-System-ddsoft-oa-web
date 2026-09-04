@@ -17,18 +17,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref, onMounted } from 'vue';
-import {
-  NModal,
-  NCard,
-  NSteps,
-  NStep,
-  NSpin,
-  NButton,
-  NSpace,
-  NIcon,
-  NTag,
-  useMessage
-} from 'naive-ui';
+import { NModal, NCard, NSteps, NStep, NSpin, NButton, NSpace, NIcon, NTag, useMessage } from 'naive-ui';
+
 import Icon from '@/components/common/Icon.vue';
 import { fetchInstTypeDealList } from '@/service/api/workflow';
 

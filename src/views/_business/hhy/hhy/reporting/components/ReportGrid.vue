@@ -87,12 +87,8 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted, computed } from 'vue';
-import {
-  NCard, NGrid, NGi, NImage, NIcon, NTag, NSpace,
-  NButton, NCheckbox, NEmpty, NSpin, NPagination
-} from 'naive-ui';
-;
-import { useMessage } from 'naive-ui';
+import { NCard, NGrid, NGi, NImage, NIcon, NTag, NSpace, NButton, NCheckbox, NEmpty, NSpin, NPagination, useMessage } from 'naive-ui';
+
 import { getLocale } from '@/utils/format';
 
 interface ReportItem {

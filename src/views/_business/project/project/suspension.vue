@@ -8,7 +8,7 @@
  */
 import { ref, onMounted } from 'vue';
 import { NButton, NIcon, NGrid, NGi, NPopover, useMessage } from 'naive-ui';
-;
+
 
 const message = useMessage();
 const showMenu = ref(false);

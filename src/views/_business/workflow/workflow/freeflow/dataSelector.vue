@@ -5,21 +5,11 @@
  */
 import { defineOptions } from 'vue';
 import { ref, reactive, computed, watch, onMounted } from 'vue';
-import {
-  NModal,
-  NCard,
-  NTree,
-  NInput,
-  NDataTable,
-  NButton,
-  NSpace,
-  NSpin,
-  NEmpty,
-  NTag,
-  NScrollbar,
-  useMessage,
-  type DataTableColumns
-} from 'naive-ui';
+import { NModal, NCard, NTree, NInput, NDataTable, NButton, NSpace, NSpin, NEmpty, NTag, NScrollbar, useMessage } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
+;;;
 import { $t } from '@/locales';
 import {
   fetchDataOptionList,

@@ -6,20 +6,8 @@
  */
 import { ref, computed } from 'vue';
 import { useAuthStore } from '@/store/modules/auth';
-import {
-  NCard,
-  NButton,
-  NIcon,
-  NSpace,
-  NAvatar,
-  NPopconfirm,
-  NEmpty,
-  NGrid,
-  NGi,
-  NTag,
-  NText
-} from 'naive-ui';
-;
+import { NCard, NButton, NIcon, NSpace, NAvatar, NPopconfirm, NEmpty, NGrid, NGi, NTag, NText } from 'naive-ui';
+
 import type { ContractFormData } from '../../types';
 
 interface Props {

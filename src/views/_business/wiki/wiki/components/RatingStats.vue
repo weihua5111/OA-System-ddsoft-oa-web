@@ -97,8 +97,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { NIcon, NAvatar } from 'naive-ui';
+
 import { getLocale } from '@/utils/format';
-;
 import RatingDisplay from './RatingDisplay.vue';
 
 interface RatingDistribution {

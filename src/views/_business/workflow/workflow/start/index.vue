@@ -13,34 +13,11 @@ import { defineOptions } from 'vue';
 import { useRouter } from 'vue-router';
 import { reactive, ref, computed, onMounted, onBeforeUnmount, h, type Component } from 'vue';
 import { getServiceBaseURL } from '@/utils/service';
-import {
-  NCard,
-  NTabs,
-  NTabPane,
-  NGrid,
-  NGi,
-  NButton,
-  NInput,
-  NSpace,
-  NSpin,
-  NTree,
-  NModal,
-  NForm,
-  NFormItem,
-  NSelect,
-  NEmpty,
-  NImage,
-  NImageGroup,
-  NTag,
-  NStatistic,
-  NAlert,
-  NDataTable,
-  NIcon,
-  useMessage,
-  useDialog,
-  NImagePreview,
-  type TreeOption
-} from 'naive-ui';
+import { NCard, NTabs, NTabPane, NGrid, NGi, NButton, NInput, NSpace, NSpin, NTree, NModal, NForm, NFormItem, NSelect, NEmpty, NImage, NImageGroup, NTag, NStatistic, NAlert, NDataTable, NIcon, useMessage, useDialog, NImagePreview } from 'naive-ui';
+import type { TreeOption } from 'naive-ui';
+
+
+;;;
 import Icon from '@/components/common/Icon.vue';
 import { $t } from '@/locales';
 import {

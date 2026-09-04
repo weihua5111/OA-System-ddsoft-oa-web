@@ -10,12 +10,9 @@
  */
 import { ref, onMounted, h } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NCard, NCalendar, NTag, NList, NListItem, NAvatar, NEmpty, 
-  useMessage, NIcon, NButton
-} from 'naive-ui';
+import { NCard, NCalendar, NTag, NList, NListItem, NAvatar, NEmpty, useMessage, NIcon, NButton } from 'naive-ui';
+
 import { getLocale } from '@/utils/format';
-;
 
 const router = useRouter();
 const message = useMessage();

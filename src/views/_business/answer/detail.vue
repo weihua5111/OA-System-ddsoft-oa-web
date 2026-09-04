@@ -225,10 +225,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import {
-  NGrid, NGi, NCard, NTag, NButton, NIcon, NAvatar,
-  NInput, NForm, NFormItem, NSelect, NEmpty, useMessage, useDialog
-} from 'naive-ui';
+import { NGrid, NGi, NCard, NTag, NButton, NIcon, NAvatar, NInput, NForm, NFormItem, NSelect, NEmpty, useMessage, useDialog } from 'naive-ui';
+
 import {
   StarOutline, HeartOutline, ShareOutline, CheckmarkCircleOutline
 } from '@vicons/ionicons5';

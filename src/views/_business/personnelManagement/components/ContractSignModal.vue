@@ -12,17 +12,8 @@ function formatNumber(value: number | undefined | null): string {
 }
 
 const currentDateTime = computed(() => new Date().toLocaleString(getLocale()));
-import {
-  NModal,
-  NCard,
-  NButton,
-  NIcon,
-  NSpace,
-  NAlert,
-  NSpin,
-  useMessage,
-  useDialog
-} from 'naive-ui';
+import { NModal, NCard, NButton, NIcon, NSpace, NAlert, NSpin, useMessage, useDialog } from 'naive-ui';
+
 import {
   CheckmarkOutline,
   DocumentTextOutline,

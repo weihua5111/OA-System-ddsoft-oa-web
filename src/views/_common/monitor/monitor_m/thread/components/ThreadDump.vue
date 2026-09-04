@@ -9,22 +9,10 @@
  * 4. 查看完整dump文本
  */
 import { defineOptions, ref, computed, watch, onMounted, onUnmounted } from 'vue';
-import {
-  NCard,
-  NInput,
-  NButton,
-  NSpace,
-  NSpin,
-  NAlert,
-  NTag,
-  NEmpty,
-  NCollapse,
-  NCollapseItem,
-  NModal,
-  NSwitch,
-  useMessage
-} from 'naive-ui';
+import { NCard, NInput, NButton, NSpace, NSpin, NAlert, NTag, NEmpty, NCollapse, NCollapseItem, NModal, NSwitch, useMessage } from 'naive-ui';
 import type { NTagType } from 'naive-ui';
+
+
 import {
   RefreshOutline,
   CopyOutline,

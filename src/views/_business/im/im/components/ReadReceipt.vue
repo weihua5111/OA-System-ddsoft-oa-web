@@ -6,6 +6,7 @@
  */
 import { ref, computed, watch } from 'vue';
 import { NModal, NCard, NAvatar, NImage, NSpin, NButton, NTag } from 'naive-ui';
+
 import { getLocale } from '@/utils/format';
 import type { ReadRecord } from '../types/im';
 import * as imApi from '../api/index';

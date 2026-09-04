@@ -9,22 +9,10 @@
  */
 // 【对齐旧tr LoginPreview.vue: import】
 import { ref, computed, watch } from 'vue';
-import {
-  NCard,
-  NButton,
-  NInput,
-  NColorPicker,
-  NUpload,
-  NIcon,
-  NSpace,
-  NGrid,
-  NGi,
-  NForm,
-  NFormItem,
-  NCheckbox
-} from 'naive-ui';
+import { NCard, NButton, NInput, NColorPicker, NUpload, NIcon, NSpace, NGrid, NGi, NForm, NFormItem, NCheckbox } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
-;
+
+
 
 defineOptions({ name: 'LoginPreview' });
 

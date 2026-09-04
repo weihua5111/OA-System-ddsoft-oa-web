@@ -23,7 +23,7 @@
 
         <!-- 搜索栏 -->
         <div v-if="showSearch" class="search-area">
-          <NInputSearch
+          <NInput
             v-model:value="searchKeyword"
             placeholder="搜一搜"
             @search="handleSearch"
@@ -48,10 +48,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
-import {
-  NLayout, NLayoutHeader, NLayoutContent,
-  NInputSearch, NSpin, NIcon, useMessage
-} from 'naive-ui';
+import { NLayout, NLayoutHeader, NLayoutContent, NInput, NSpin, NIcon, useMessage } from 'naive-ui';
+
 
 import Logo from '@/components/Logo.vue';
 import FaMenu from '@/components/Menu/FaMenu.vue';

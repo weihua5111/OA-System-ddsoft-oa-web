@@ -16,11 +16,8 @@
  */
 import { ref, onMounted, onBeforeUnmount } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NCard, NGrid, NGi, NStatistic, NSelect,
-  NButton, NIcon, NEmpty, useMessage, useLoadingBar
-} from 'naive-ui';
-;
+import { NCard, NGrid, NGi, NStatistic, NSelect, NButton, NIcon, NEmpty, useMessage, useLoadingBar } from 'naive-ui';
+
 // 引入API服务
 import {
   fetchProjectManagementList,

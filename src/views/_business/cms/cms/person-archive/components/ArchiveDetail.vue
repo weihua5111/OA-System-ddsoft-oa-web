@@ -1,15 +1,6 @@
 <script setup lang="ts">
-import {
-  NModal,
-  NCard,
-  NGrid,
-  NGridItem,
-  NScrollbar,
-  NDivider,
-  NSpace,
-  NButton,
-  NTag
-} from 'naive-ui';
+import { NModal, NCard, NGrid, NGridItem, NScrollbar, NDivider, NSpace, NButton, NTag } from 'naive-ui';
+
 import SvgIcon from '@/components/custom/svg-icon.vue';
 
 interface Props {

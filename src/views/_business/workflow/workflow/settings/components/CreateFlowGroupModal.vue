@@ -5,22 +5,11 @@
  */
 import { defineOptions } from 'vue';
 import { ref, reactive, computed, watch } from 'vue';
-import {
-  NModal,
-  NForm,
-  NFormItem,
-  NInput,
-  NInputNumber,
-  NButton,
-  NSpace,
-  NUpload,
-  NImage,
-  NSpin,
-  NSelect,
-  useMessage,
-  type UploadFileInfo,
-  type SelectOption
-} from 'naive-ui';
+import { NModal, NForm, NFormItem, NInput, NInputNumber, NButton, NSpace, NUpload, NImage, NSpin, NSelect, useMessage } from 'naive-ui';
+import type { UploadFileInfo, SelectOption } from 'naive-ui';
+
+
+;;;
 import { fetchSaveProcate, type FlowProcate } from '@/service/api/workflow';
 
 defineOptions({ name: 'CreateFlowGroupModal' });

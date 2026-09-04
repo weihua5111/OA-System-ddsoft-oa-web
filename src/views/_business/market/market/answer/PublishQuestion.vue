@@ -236,12 +236,11 @@ import { ref, computed, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { useAuthStore } from '@/store/modules/auth';
 import { uploadFile, type FileInfo } from '@/service/api/system/personal-setting';
-import { useMessage, FormInst, FormItemRule, type UploadCustomRequestOptions } from 'naive-ui';
-import {
-  NCard, NForm, NFormItem, NInput, NSelect, NButton, NIcon,
-  NSlider, NInputNumber, NSwitch, NSpace, NTag,
-  NUpload, NPopconfirm, NModal
-} from 'naive-ui';
+import { useMessage, NCard, NForm, NFormItem, NInput, NSelect, NButton, NIcon, NSlider, NInputNumber, NSwitch, NSpace, NTag, NUpload, NPopconfirm, NModal } from 'naive-ui';
+import type { FormInst, FormItemRule, UploadCustomRequestOptions } from 'naive-ui';
+
+
+;;;
 import {
   fetchAskQuestion,
   fetchQuestionDetail,

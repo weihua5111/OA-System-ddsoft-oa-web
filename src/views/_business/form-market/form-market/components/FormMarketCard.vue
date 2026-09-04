@@ -73,6 +73,7 @@
 <script setup lang="ts">
 import { EyeOutline, ReorderTwoOutline, Heart, HeartOutline, Star, Apps } from '@vicons/ionicons5';
 import { useMessage } from 'naive-ui';
+
 import {
   favoriteFormMarket,
   unfavoriteFormMarket,

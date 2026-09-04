@@ -10,12 +10,8 @@
  * 5. 支持添加日程
  */
 import { ref, computed, onMounted, watch } from 'vue';
-import { 
-  NCard, NInput, NButton, NIcon, NTag, NEmpty, 
-  NSpin, NScrollbar, NInputGroup, NCheckbox, useMessage,
-  NCheckboxGroup, NSpace, NBadge, NSwitch, NPopover
-} from 'naive-ui';
-;
+import { NCard, NInput, NButton, NIcon, NTag, NEmpty, NSpin, NScrollbar, NInputGroup, NCheckbox, useMessage, NCheckboxGroup, NSpace, NBadge, NSwitch, NPopover } from 'naive-ui';
+
 import PanelContainer from '../components/PanelContainer.vue';
 import { 
   fetchScheduleList, 

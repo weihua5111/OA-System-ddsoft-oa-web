@@ -3,6 +3,7 @@
  * 任务优先级标签（§6.2.1 优先级 紧急/高/中/低 四色）
  */
 import { NTag } from 'naive-ui';
+
 import { computed } from 'vue';
 import { PRIORITY_LABEL, PRIORITY_COLOR, type Priority } from '@/types/api/collab-task';
 

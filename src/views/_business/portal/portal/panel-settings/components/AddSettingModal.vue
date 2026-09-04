@@ -4,7 +4,7 @@
  */
 import { ref, watch, computed } from 'vue';
 import { NModal, NForm, NFormItem, NInput, NSelect, NButton, NSpace, NGrid, NGi, NSwitch, NCard, NCollapse, NCollapseItem, NColorPicker, NIcon, useMessage } from 'naive-ui';
-;
+
 import AppPanelConfig from './AppPanelConfig.vue';
 import AppTodoPanel from './AppTodoPanel.vue';
 import ColumnPanel from './ColumnPanel.vue';

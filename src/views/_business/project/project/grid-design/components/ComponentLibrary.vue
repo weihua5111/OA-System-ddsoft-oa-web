@@ -10,21 +10,8 @@
  * 4. 拖拽支持
  */
 import { ref, computed } from 'vue';
-import {
-  NIcon,
-  NCollapse,
-  NCollapseItem,
-  NInput,
-  NScrollbar,
-  NEmpty,
-  NTag,
-  NGrid,
-  NGi,
-  NCard,
-  NButton,
-  useMessage
-} from 'naive-ui';
-;
+import { NIcon, NCollapse, NCollapseItem, NInput, NScrollbar, NEmpty, NTag, NGrid, NGi, NCard, NButton, useMessage } from 'naive-ui';
+
 import type { GridComponentOption } from '../types';
 
 interface Props {

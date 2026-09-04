@@ -22,6 +22,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { NIcon, NDivider } from 'naive-ui';
+
 import { Icon } from '@iconify/vue';;
 import { useFileStore } from '@/store/modules/file';
 

@@ -240,12 +240,10 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import {
-  NCard, NButton, NIcon, NAvatar, NTag, NRate, NCarousel, NGrid, NGi,
-  NTabs, NTabPane, NTimeline, NTimelineItem, NEmpty, NTimelineItemProps,
-  NModal, useMessage
-} from 'naive-ui';
-;
+import { NCard, NButton, NIcon, NAvatar, NTag, NRate, NCarousel, NGrid, NGi, NTabs, NTabPane, NTimeline, NTimelineItem, NEmpty, NModal, useMessage } from 'naive-ui';
+import type { NTimelineItemProps } from 'naive-ui';
+
+
 import { fetchMarketAppDetail } from '@/service/api/market';
 
 const router = useRouter();

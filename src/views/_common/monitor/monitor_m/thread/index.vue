@@ -16,20 +16,8 @@
 import { defineOptions } from 'vue';
 import { ref, computed, onMounted, onUnmounted, h } from 'vue';
 import dayjs from 'dayjs';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NStatistic,
-  NTag,
-  NButton,
-  NSpace,
-  NSpin,
-  NAlert,
-  NTabs,
-  NTabPane,
-  useMessage
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NStatistic, NTag, NButton, NSpace, NSpin, NAlert, NTabs, NTabPane, useMessage } from 'naive-ui';
+
 import {
   RefreshOutline,
   DownloadOutline,

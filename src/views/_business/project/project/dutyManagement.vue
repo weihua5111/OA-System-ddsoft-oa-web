@@ -10,10 +10,10 @@
  * 4. 月份切换
  */
 import { ref, onMounted, computed } from 'vue';
-import { NCard, NDataTable, NTag, NButton, NIcon, NEmpty, NSpin, useMessage,
-  NGrid, NGi, NCalendar, NAvatar, NBadge, NSelect } from 'naive-ui';
-;
+import { NCard, NDataTable, NTag, NButton, NIcon, NEmpty, NSpin, useMessage, NGrid, NGi, NCalendar, NAvatar, NBadge, NSelect } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 import { fetchOndutyList, fetchDutyList } from '@/service/api/project';
 import type { DutyRecord, DutyUser } from '@/types/api/project';
 

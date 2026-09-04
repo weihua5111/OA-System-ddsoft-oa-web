@@ -12,13 +12,10 @@
  * 6. 文章详情查看
  */
 import { ref, computed, onMounted, h } from 'vue';
-import { 
-  NCard, NAvatar, NButton, NIcon, NEmpty, NSpin, 
-  useMessage, NInput, NDivider, NTag, NDropdown,
-  NScrollbar, NImage
-} from 'naive-ui';
+import { NCard, NAvatar, NButton, NIcon, NEmpty, NSpin, useMessage, NInput, NDivider, NTag, NDropdown, NScrollbar, NImage } from 'naive-ui';
 import type { DropdownOption } from 'naive-ui';
-;
+
+
 import { 
   fetchCommentList,
   addComment as apiAddComment,

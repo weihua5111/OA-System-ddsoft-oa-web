@@ -5,6 +5,8 @@
 import { ref, computed, h } from 'vue';
 import { NDataTable, NTag, NButton, NInput, NSpace, NPagination, NEmpty, NSpin, NCard } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 import type { SqlResultData } from '../types';
 
 defineOptions({

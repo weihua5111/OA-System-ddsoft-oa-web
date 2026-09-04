@@ -4,11 +4,15 @@
       <div class="category-name">{{item.type}}</div>
       <div class="line-list">
         <div class="line-item" v-for="(line, j) in item.children" :key="j">
-          <div 
-            class="line-content" 
+          <div
+            class="line-content"
+            role="button"
+            tabindex="0"
             @click="selectLine(line)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
             draggable="true"
-            @dragstart="(e) = role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"> handleDragStart(e, line)"
+            @dragstart="(e) => handleDragStart(e, line)"
           >
             <svg
               overflow="visible" 

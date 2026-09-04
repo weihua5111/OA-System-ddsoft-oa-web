@@ -5,16 +5,11 @@
  * - 对齐j前端 emit('ok', selected) 用法不变
  */
 import { ref, watch, h } from 'vue';
-import {
-  NModal,
-  NDataTable,
-  NButton,
-  NInput,
-  NSpin,
-  NEmpty,
-  NImage,
-  type DataTableColumns
-} from 'naive-ui';
+import { NModal, NDataTable, NButton, NInput, NSpin, NEmpty, NImage } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
+;;;
 import { fetchListCmsArticle } from '@/service/api/system/personal-setting';
 
 defineOptions({ name: 'ArticleSelector' });

@@ -10,22 +10,10 @@
  * 5. CPU/内存占用排序
  */
 import { defineOptions, ref, computed, watch, h } from 'vue';
-import {
-  NCard,
-  NInput,
-  NSelect,
-  NButton,
-  NSpace,
-  NDataTable,
-  NTag,
-  NModal,
-  NDescriptions,
-  NDescriptionsItem,
-  NEmpty,
-  NSpin,
-  NIcon,
-  useMessage
-} from 'naive-ui';
+import { NCard, NInput, NSelect, NButton, NSpace, NDataTable, NTag, NModal, NDescriptions, NDescriptionsItem, NEmpty, NSpin, NIcon, useMessage } from 'naive-ui';
+import type { DataTableColumns, SelectOption } from 'naive-ui';
+
+
 import {
   RefreshOutline,
   SearchOutline
@@ -39,7 +27,6 @@ import {
   type ThreadInfo,
   type ThreadState
 } from '@/service/api/monitor/thread';
-import type { DataTableColumns, SelectOption } from 'naive-ui';
 
 defineOptions({ name: 'ThreadList' });
 

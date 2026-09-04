@@ -5,33 +5,10 @@
  * 8个子功能模块全部实现
  */
 import { ref, reactive, onMounted, h } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NForm,
-  NFormItem,
-  NButton,
-  NSpace,
-  NInput,
-  NInputNumber,
-  NSelect,
-  NSwitch,
-  NUpload,
-  NImage,
-  NImageGroup,
-  NModal,
-  NTag,
-  NIcon,
-  NCollapse,
-  NCollapseItem,
-  NDivider,
-  NText,
-  NP,
-  NPopconfirm,
-  useMessage
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NForm, NFormItem, NButton, NSpace, NInput, NInputNumber, NSelect, NSwitch, NUpload, NImage, NImageGroup, NModal, NTag, NIcon, NCollapse, NCollapseItem, NDivider, NText, NP, NPopconfirm, useMessage } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
+
+
 import {
   AddCircleOutline,
   RemoveCircleOutline,

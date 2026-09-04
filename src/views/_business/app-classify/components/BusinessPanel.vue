@@ -1,20 +1,10 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted, watch, h } from 'vue';
-import {
-  NCard,
-  NTabs,
-  NTabPane,
-  NDataTable,
-  NTag,
-  NAvatar,
-  NButton,
-  NSpace,
-  NPopover,
-  NEmpty,
-  NSpin,
-  useMessage,
-  type DataTableColumns
-} from 'naive-ui';
+import { NCard, NTabs, NTabPane, NDataTable, NTag, NAvatar, NButton, NSpace, NPopover, NEmpty, NSpin, useMessage } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
+;;;
 
 defineOptions({
   name: 'BusinessPanel'

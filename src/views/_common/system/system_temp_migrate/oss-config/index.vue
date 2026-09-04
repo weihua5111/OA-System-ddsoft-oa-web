@@ -1,6 +1,7 @@
 ﻿<script setup lang="tsx">
 import { ref } from 'vue';
 import { NDivider, NTag } from 'naive-ui';
+
 import {
   fetchBatchDeleteOssConfig,
   fetchGetOssConfigList,

@@ -13,11 +13,8 @@
  * 7. 分页展示
  */
 import { ref, onMounted, computed } from 'vue';
-import { 
-  NCard, NTabs, NTabPane, NButton, NIcon, NEmpty, NSpin, NBadge,
-  NCheckbox, NCheckboxGroup, useMessage, useDialog 
-} from 'naive-ui';
-;
+import { NCard, NTabs, NTabPane, NButton, NIcon, NEmpty, NSpin, NBadge, NCheckbox, NCheckboxGroup, useMessage, useDialog } from 'naive-ui';
+
 
 // 消息类型
 interface MessageItem {

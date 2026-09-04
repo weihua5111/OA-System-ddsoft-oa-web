@@ -148,12 +148,8 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, watch } from 'vue';
-import {
-  NModal, NForm, NFormItem, NInput, NGrid, NGi, NSpace,
-  NSwitch, NInputNumber, NButton, NIcon, NSelect, NText,
-  NDivider, useMessage
-} from 'naive-ui';
-;
+import { NModal, NForm, NFormItem, NInput, NGrid, NGi, NSpace, NSwitch, NInputNumber, NButton, NIcon, NSelect, NText, NDivider, useMessage } from 'naive-ui';
+
 import { savePrice, fetchPriceDetail } from '@/service/api/modules/product';
 import type { PriceItem, PriceSaveParams, ProductItem, UserPriceLevel, ProductSpec } from '@/types/api/product';
 

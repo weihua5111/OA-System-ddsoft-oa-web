@@ -9,30 +9,8 @@
 <script setup lang="ts">
 import { defineOptions } from 'vue';
 import { ref, computed, watch, onMounted } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NCheckbox,
-  NCheckboxGroup,
-  NSpace,
-  NFormItem,
-  NRadioGroup,
-  NRadio,
-  NSwitch,
-  NInputNumber,
-  NSelect,
-  NInput,
-  NRate,
-  NColorPicker,
-  NTag,
-  NButton,
-  NPopover,
-  NScrollbar,
-  NIcon,
-  NEmpty,
-  useMessage
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NCheckbox, NCheckboxGroup, NSpace, NFormItem, NRadioGroup, NRadio, NSwitch, NInputNumber, NSelect, NInput, NRate, NColorPicker, NTag, NButton, NPopover, NScrollbar, NIcon, NEmpty, useMessage } from 'naive-ui';
+
 import Icon from '@/components/common/Icon.vue';
 // 用户选择器组件 - 【对接选择器组件】
 import UserSelector from '@/views/design/components/UserSelector/index.vue';

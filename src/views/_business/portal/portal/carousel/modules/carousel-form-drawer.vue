@@ -4,28 +4,12 @@
  * 支持轮播样式配置、播放设置、图片管理
  */
 import { ref, watch, computed } from 'vue'
-import {
-  NDrawer,
-  NDrawerContent,
-  NForm,
-  NFormItem,
-  NInput,
-  NSelect,
-  NSwitch,
-  NInputNumber,
-  NButton,
-  NSpace,
-  NImage,
-  NUpload,
-  NSpin,
-  NRadioGroup,
-  NRadio,
-  NCollapse,
-  NCollapseItem,
-  NDivider,
-  useMessage
-} from 'naive-ui'
-import type { UploadFileInfo } from 'naive-ui'
+import { NDrawer, NDrawerContent, NForm, NFormItem, NInput, NSelect, NSwitch, NInputNumber, NButton, NSpace, NImage, NUpload, NSpin, NRadioGroup, NRadio, NCollapse, NCollapseItem, NDivider, useMessage } from 'naive-ui';
+import type { UploadFileInfo } from 'naive-ui';
+
+
+
+
 import type { HomeCarousel, CarouselSaveParams } from '@/types/api/carousel'
 import { fetchCarouselById } from '@/service/api/carousel'
 import {

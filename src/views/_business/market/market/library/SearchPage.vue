@@ -151,19 +151,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import {
-  NInput,
-  NButton,
-  NIcon,
-  NCard,
-  NTag,
-  NEmpty,
-  NRate,
-  NPagination,
-  NSpin,
-  useMessage
-} from 'naive-ui';
-;
+import { NInput, NButton, NIcon, NCard, NTag, NEmpty, NRate, NPagination, NSpin, useMessage } from 'naive-ui';
+
 import { fetchLibraryBookList, fetchLibrarySearchHot } from '@/service/api/market';
 
 interface Book {

@@ -1,34 +1,9 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue';
-import {
-  NCard,
-  NForm,
-  NFormItem,
-  NButton,
-  NSpace,
-  NGrid,
-  NGi,
-  NInput,
-  NInputNumber,
-  NSelect,
-  NSwitch,
-  NCheckboxGroup,
-  NCheckbox,
-  NRadioGroup,
-  NRadio,
-  NColorPicker,
-  NText,
-  NUpload,
-  NImage,
-  NImageGroup,
-  NModal,
-  NTag,
-  NIcon,
-  NCollapse,
-  NCollapseItem,
-  NAlert
-} from 'naive-ui';
+import { NCard, NForm, NFormItem, NButton, NSpace, NGrid, NGi, NInput, NInputNumber, NSelect, NSwitch, NCheckboxGroup, NCheckbox, NRadioGroup, NRadio, NColorPicker, NText, NUpload, NImage, NImageGroup, NModal, NTag, NIcon, NCollapse, NCollapseItem, NAlert } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
+
+
 import {
   fetchGetSystemConfig,
   fetchSaveBasicsConfig,

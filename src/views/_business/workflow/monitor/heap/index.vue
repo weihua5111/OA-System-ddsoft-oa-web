@@ -15,24 +15,10 @@
 import { defineOptions } from 'vue';
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { h } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NStatistic,
-  NTag,
-  NButton,
-  NSpace,
-  NSpin,
-  NAlert,
-  NTabs,
-  NTabPane,
-  useMessage,
-  NProgress,
-  NDataTable,
-  NIcon
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NStatistic, NTag, NButton, NSpace, NSpin, NAlert, NTabs, NTabPane, useMessage, NProgress, NDataTable, NIcon } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 import {
   RefreshOutline,
   ServerOutline,

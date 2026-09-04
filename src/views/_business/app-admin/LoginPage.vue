@@ -1,20 +1,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, watch } from 'vue';
-import {
-  NModal,
-  NForm,
-  NFormItem,
-  NTabs,
-  NTabPane,
-  NInput,
-  NButton,
-  NSpace,
-  NCheckbox,
-  NSwitch,
-  NInputGroup,
-  NColorPicker,
-  useMessage
-} from 'naive-ui';
+import { NModal, NForm, NFormItem, NTabs, NTabPane, NInput, NButton, NSpace, NCheckbox, NSwitch, NInputGroup, NColorPicker, useMessage } from 'naive-ui';
+
 import { $t } from '@/locales';
 
 defineOptions({

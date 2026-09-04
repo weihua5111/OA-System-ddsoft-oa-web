@@ -5,6 +5,7 @@
  */
 import { ref, computed, onMounted } from 'vue';
 import { NIcon } from 'naive-ui';
+
 import { useRoute, useRouter } from 'vue-router';
 import {
   fetchEbookDetail,

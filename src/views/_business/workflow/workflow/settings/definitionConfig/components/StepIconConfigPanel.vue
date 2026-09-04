@@ -10,21 +10,10 @@
  */
 import { defineOptions } from 'vue';
 import { ref, computed, watch } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NFormItem,
-  NRadioGroup,
-  NRadio,
-  NUpload,
-  NImage,
-  NSpace,
-  NButton,
-  useMessage,
-  useUpload,
-  UploadFileInfo
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NFormItem, NRadioGroup, NRadio, NUpload, NImage, NSpace, NButton, useMessage } from 'naive-ui';
+import type { useUpload, UploadFileInfo } from 'naive-ui';
+
+
 import type { StepIconConfig } from '../types';
 
 // 20260729-对齐 doc/FILE_UPLOAD_GUIDE.md：统一接口收口

@@ -7,6 +7,8 @@ import { ref, computed, watch } from 'vue';
 import { NUpload, NUploadDragger, NButton, NProgress, NIcon, useMessage } from 'naive-ui';
 import type { UploadFile, UploadRequestOptions } from 'naive-ui';
 
+
+
 defineOptions({
   name: 'FileUploader'
 });

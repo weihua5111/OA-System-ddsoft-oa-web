@@ -130,12 +130,10 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, h, onMounted } from 'vue';
-import {
-  NCard, NButton, NIcon, NSpace, NDataTable, NTag, NText,
-  NModal, NGrid, NGi, NTree, NSelect, NPopconfirm, NEmpty,
-  useMessage, useDialog
-} from 'naive-ui';
+import { NCard, NButton, NIcon, NSpace, NDataTable, NTag, NText, NModal, NGrid, NGi, NTree, NSelect, NPopconfirm, NEmpty, useMessage, useDialog } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 import {
   RefreshOutline,
   AddOutline

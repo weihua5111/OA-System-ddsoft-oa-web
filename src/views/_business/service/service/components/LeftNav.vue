@@ -4,15 +4,8 @@
  * @author chenweihua
  */
 import { computed, ref } from 'vue';
-import {
-  NAvatar,
-  NBadge,
-  NCard,
-  NTabs,
-  NTabPane,
-  NScrollbar,
-  useMessage
-} from 'naive-ui';
+import { NAvatar, NBadge, NCard, NTabs, NTabPane, NScrollbar, useMessage } from 'naive-ui';
+
 import type { TabSettingItem, TabContentItem, AppListItem } from '../types';
 
 defineOptions({

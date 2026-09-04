@@ -4,17 +4,8 @@
  * 功能：项目付款管理页面，包含付款统计、付款计划、付款记录
  */
 import { ref, computed, h } from 'vue';
-import {
-  NCard,
-  NButton,
-  NIcon,
-  NTag,
-  NDataTable,
-  NSpace,
-  NTabs,
-  NTabPane,
-  useMessage
-} from 'naive-ui';
+import { NCard, NButton, NIcon, NTag, NDataTable, NSpace, NTabs, NTabPane, useMessage } from 'naive-ui';
+
 import {
   CardOutline,
   TrendingUpOutline,

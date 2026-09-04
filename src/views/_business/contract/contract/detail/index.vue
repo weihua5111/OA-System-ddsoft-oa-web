@@ -10,26 +10,8 @@
  */
 import { ref, computed, onMounted, watch, defineAsyncComponent } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import {
-  NCard,
-  NButton,
-  NIcon,
-  NSpace,
-  NGrid,
-  NGi,
-  NSpin,
-  NEmpty,
-  NTag,
-  NTabs,
-  NDivider,
-  NCollapse,
-  NCollapseItem,
-  useMessage,
-  NStatistic,
-  NAlert,
-  NScrollbar
-} from 'naive-ui';
-;
+import { NCard, NButton, NIcon, NSpace, NGrid, NGi, NSpin, NEmpty, NTag, NTabs, NDivider, NCollapse, NCollapseItem, useMessage, NStatistic, NAlert, NScrollbar } from 'naive-ui';
+
 import type {
   ContractDetail,
   ContractStatus,

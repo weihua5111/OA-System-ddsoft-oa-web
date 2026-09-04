@@ -8,6 +8,7 @@
  */
 import { computed, ref, watch, onMounted, onUnmounted, nextTick, inject } from 'vue';
 import { NBadge, NInput, NScrollbar, NDropdown, NTabs, NTabPane, NPopover, NButton } from 'naive-ui';
+
 import CreateGroupDialog from './CreateGroupDialog.vue';
 import type { Session } from '../types/im';
 import ImEmpty from './ImEmpty.vue';

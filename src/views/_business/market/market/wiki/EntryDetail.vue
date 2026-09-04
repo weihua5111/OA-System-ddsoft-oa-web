@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import { computed, h, onMounted, ref } from 'vue';
-import {
-  NCard, NButton, NIcon, NTag, NGrid, NGi, NEmpty, NSpin,
-  NAnchor, NAnchorLink, NDivider, useMessage
-} from 'naive-ui';
+import { NCard, NButton, NIcon, NTag, NGrid, NGi, NEmpty, NSpin, NAnchor, NAnchorLink, NDivider, useMessage } from 'naive-ui';
+
 import { useRoute, useRouter } from 'vue-router';
 import {
   fetchWikiEntryDetail,

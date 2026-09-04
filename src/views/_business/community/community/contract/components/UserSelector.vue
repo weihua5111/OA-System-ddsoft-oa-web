@@ -5,6 +5,7 @@
  */
 import { ref, computed } from 'vue';
 import { NModal, NInput, NButton, NEmpty, NAvatar, NSpace, NSpin } from 'naive-ui';
+
 import type { ContractMember } from '@/service/api/contract-types';
 
 defineOptions({ name: 'UserSelector' });

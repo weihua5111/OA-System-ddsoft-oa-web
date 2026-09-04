@@ -10,10 +10,8 @@
  * 4. 渐变背景样式
  */
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
-import { 
-  NCard, NAvatar, NIcon, NButton, NTooltip, useMessage 
-} from 'naive-ui';
-;
+import { NCard, NAvatar, NIcon, NButton, NTooltip, useMessage } from 'naive-ui';
+
 import PanelContainer from '../components/PanelContainer.vue';
 
 const message = useMessage();

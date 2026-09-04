@@ -97,14 +97,11 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted, h } from 'vue';
-import {
-  NCard, NDataTable, NButton, NTag, NSpace, NInput,
-  NSelect, NModal, NIcon, NEmpty, NPopconfirm, NBadge,
-  NAvatar, NSpin, NPopover, DataTableColumns
-} from 'naive-ui';
-;
+import { NCard, NDataTable, NButton, NTag, NSpace, NInput, NSelect, NModal, NIcon, NEmpty, NPopconfirm, NBadge, NAvatar, NSpin, NPopover, useMessage, useDialog } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
 import { fetchMarketAppList } from '@/service/api/market';
-import { useMessage, useDialog } from 'naive-ui';
 
 interface AppItem {
   id: string | number;

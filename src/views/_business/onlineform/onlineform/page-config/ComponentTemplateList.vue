@@ -93,9 +93,10 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted, h, computed } from 'vue';
-import { useMessage, DataTableColumns } from 'naive-ui';
-import type { FormInstance } from 'naive-ui';
-;
+import { useMessage } from 'naive-ui';
+import type { DataTableColumns, FormInstance } from 'naive-ui';
+
+
 import {
   
   fetchComponentTemplateDetail,

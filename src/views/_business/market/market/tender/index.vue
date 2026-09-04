@@ -175,11 +175,8 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NInput, NInputGroup, NButton, NIcon, NSelect, NGrid, NGi, NCard,
-  NTabs, NTabPane, NTag, NAvatar, NPagination, NEmpty, NSpin, useMessage
-} from 'naive-ui';
-;
+import { NInput, NInputGroup, NButton, NIcon, NSelect, NGrid, NGi, NCard, NTabs, NTabPane, NTag, NAvatar, NPagination, NEmpty, NSpin, useMessage } from 'naive-ui';
+
 import { fetchTenderList } from '@/service/api/market';
 
 const router = useRouter();

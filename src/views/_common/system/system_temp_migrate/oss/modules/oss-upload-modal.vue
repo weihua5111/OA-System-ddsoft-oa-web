@@ -1,6 +1,7 @@
 ﻿<script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import type { UploadFileInfo } from 'naive-ui';
+
 import FileUpload from '@/components/custom/file-upload.vue';
 import { AcceptType } from '@/enum/business';
 

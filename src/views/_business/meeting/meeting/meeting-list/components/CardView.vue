@@ -3,19 +3,11 @@
  * 卡片视图组件
  */
 import { computed } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NTag,
-  NButton,
-  NIcon,
-  NAvatar,
-  NDropdown,
-  NSpace,
-  type DropdownOption
-} from 'naive-ui';
-;
+import { NCard, NGrid, NGi, NTag, NButton, NIcon, NAvatar, NDropdown, NSpace } from 'naive-ui';
+import type { DropdownOption } from 'naive-ui';
+
+
+;;;
 import type { MeetingDetail } from '../../types';
 
 const props = defineProps<{

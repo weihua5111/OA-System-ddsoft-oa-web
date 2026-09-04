@@ -5,20 +5,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import {
-  NButton,
-  NCard,
-  NCarousel,
-  NDescriptions,
-  NDescriptionsItem,
-  NEmpty,
-  NImage,
-  NImageGroup,
-  NSpace,
-  NSpin,
-  NTag,
-  useMessage
-} from 'naive-ui';
+import { NButton, NCard, NCarousel, NDescriptions, NDescriptionsItem, NEmpty, NImage, NImageGroup, NSpace, NSpin, NTag, useMessage } from 'naive-ui';
+
 import { fetchGetAppDetails, fetchInstallApp } from '@/service/api/bazaar';
 
 defineOptions({ name: 'BazaarDetail' });

@@ -9,21 +9,8 @@
  * - 文件服务器配置
  */
 import { ref, reactive, onMounted } from 'vue';
-import {
-  NCard,
-  NForm,
-  NFormItem,
-  NGrid,
-  NGi,
-  NInputNumber,
-  NSelect,
-  NInput,
-  NButton,
-  NSwitch,
-  NSpace,
-  NText,
-  NDivider
-} from 'naive-ui';
+import { NCard, NForm, NFormItem, NGrid, NGi, NInputNumber, NSelect, NInput, NButton, NSwitch, NSpace, NText, NDivider } from 'naive-ui';
+
 import setSystemApi from '@/service/api/system/setSystem';
 
 defineOptions({ name: 'ProcessSetting' });

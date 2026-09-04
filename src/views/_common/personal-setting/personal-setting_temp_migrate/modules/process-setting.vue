@@ -1,6 +1,7 @@
 ﻿<script setup lang="ts">
 import { reactive, ref, onMounted } from 'vue';
 import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NInputNumber, NSelect, NButton, NSpin } from 'naive-ui';
+
 import { $t } from '@/locales';
 import { fetchGetSystemConfig, fetchUpdateSystemConfig } from '@/service/api/system/personal-setting';
 

@@ -118,10 +118,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import {
-  NCard, NTag, NIcon, NButton, NEmpty, NPagination,
-  NRadioGroup, NRadioButton
-} from 'naive-ui';
+import { NCard, NTag, NIcon, NButton, NEmpty, NPagination, NRadioGroup, NRadioButton } from 'naive-ui';
+
 import {
   SearchOutline,
   CalendarOutline,

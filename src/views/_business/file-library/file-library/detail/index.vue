@@ -1,30 +1,8 @@
 <script setup lang="tsx">
 import { computed, onMounted, onUnmounted, shallowRef, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import {
-  NButton,
-  NCard,
-  NCol,
-  NEmpty,
-  NGrid,
-  NGi,
-  NImage,
-  NImageGroup,
-  NInput,
-  NInputGroup,
-  NSpace,
-  NSpin,
-  NTabPane,
-  NTabs,
-  NText,
-  NIcon,
-  NPagination,
-  NTag,
-  NDropdown,
-  NPopconfirm,
-  useMessage,
-  useDialog
-} from 'naive-ui';
+import { NButton, NCard, NCol, NEmpty, NGrid, NGi, NImage, NImageGroup, NInput, NInputGroup, NSpace, NSpin, NTabPane, NTabs, NText, NIcon, NPagination, NTag, NDropdown, NPopconfirm, useMessage, useDialog } from 'naive-ui';
+
 import {
   fetchGetFileLibraryFullInfo,
   fetchGetFileChildLevelFileInfo,

@@ -5,6 +5,7 @@
 import { ref, onMounted, watch } from 'vue';
 import { NButton, NSpin, NEmpty, NScrollbar, NTooltip, useMessage } from 'naive-ui';
 
+
 defineOptions({ name: 'PptViewer' });
 
 interface Props {
@@ -140,7 +141,7 @@ onMounted(() => {
             </template>
           </NButton>
           <span class="slide-info">{{ currentSlide }} / {{ slideCount }}</span>
-          <NButton size="small" quaternary :disabled="currentSlide  :aria-label="$t('common.ariaLabel.next')">= slideCount" @click="nextSlide">
+          <NButton size="small" quaternary :disabled="currentSlide >= slideCount" :aria-label="$t('common.ariaLabel.next')" @click="nextSlide">
             <template #icon>
               <Icon icon="material-symbols:chevron-right" aria-hidden="true" />
             </template>

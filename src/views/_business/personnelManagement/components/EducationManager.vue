@@ -5,25 +5,10 @@
  * 功能：教育经历 CRUD、证书上传
  */
 import { ref, reactive, watch } from 'vue';
-import {
-  NButton,
-  NCard,
-  NDataTable,
-  NDatePicker,
-  NFormItem,
-  NGrid,
-  NGi,
-  NIcon,
-  NInput,
-  NSelect,
-  NSpace,
-  NTable,
-  NTag,
-  NUpload,
-  NModal,
-  useMessage
-} from 'naive-ui';
+import { NButton, NCard, NDataTable, NDatePicker, NFormItem, NGrid, NGi, NIcon, NInput, NSelect, NSpace, NTable, NTag, NUpload, NModal, useMessage } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
+
+
 import {
   CreateOutline,
   AddOutline,

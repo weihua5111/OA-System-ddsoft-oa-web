@@ -3,7 +3,9 @@
  * 链接设置组件
  * 打开方式选择
  */
-import { NSelect } from 'naive-ui'
+import { NSelect } from 'naive-ui';
+
+
 import { OPEN_MODE_OPTIONS } from './carouselTypes'
 
 const props = defineProps<{

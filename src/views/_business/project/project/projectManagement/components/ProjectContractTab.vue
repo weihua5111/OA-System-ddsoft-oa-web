@@ -10,26 +10,12 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch, h } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NCard,
-  NButton,
-  NIcon,
-  NSpace,
-  NGrid,
-  NGi,
-  NDataTable,
-  NTag,
-  NEmpty,
-  NSpin,
-  NStatistic,
-  NAlert,
-  NPagination,
-  useMessage,
-  type DataTableColumns
-} from 'naive-ui';
-import type { RowKey } from 'naive-ui';
+import { NCard, NButton, NIcon, NSpace, NGrid, NGi, NDataTable, NTag, NEmpty, NSpin, NStatistic, NAlert, NPagination, useMessage } from 'naive-ui';
+import type { RowKey, DataTableColumns } from 'naive-ui';
+
+
+;;;
 import { getLocale } from '@/utils/format';
-;
 import {
   fetchContractList
 } from '@/views/_business/contract/contract/api';

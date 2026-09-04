@@ -4,22 +4,8 @@
  * @author chenweihua
  */
 import { computed } from 'vue';
-import {
-  NButton,
-  NCard,
-  NDescriptions,
-  NDescriptionsItem,
-  NDivider,
-  NGrid,
-  NGi,
-  NIcon,
-  NImage,
-  NImageGroup,
-  NSpace,
-  NStatistic,
-  NTag,
-  NText
-} from 'naive-ui';
+import { NButton, NCard, NDescriptions, NDescriptionsItem, NDivider, NGrid, NGi, NIcon, NImage, NImageGroup, NSpace, NStatistic, NTag, NText } from 'naive-ui';
+
 import type { ServiceBaseInfo } from '../types';
 
 defineOptions({

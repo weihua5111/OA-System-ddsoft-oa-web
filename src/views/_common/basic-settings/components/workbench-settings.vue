@@ -7,6 +7,7 @@
  */
 import { onMounted, reactive, ref } from 'vue';
 import { NCard, NButton, NSwitch, NSelect, NRadio, NRadioGroup, NColorPicker, NModal, NInput, useMessage } from 'naive-ui';
+
 import {
   getWorkbenchCardConfig,
   setWorkbenchCardConfig,

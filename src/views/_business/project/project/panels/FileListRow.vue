@@ -5,7 +5,7 @@
  */
 import { computed, ref } from 'vue';
 import { NImage, NIcon, useMessage } from 'naive-ui';
-;
+
 
 interface FileItem {
   id: string | number;

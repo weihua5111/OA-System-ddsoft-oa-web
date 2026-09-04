@@ -1,6 +1,7 @@
 ﻿<script setup lang="tsx">
 import { ref } from 'vue';
 import { NDivider } from 'naive-ui';
+
 import {
   fetchBatchDeleteTenantPackage,
   fetchGetTenantPackageList,

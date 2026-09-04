@@ -5,6 +5,7 @@
  */
 import { ref, watch } from 'vue';
 import { NFormItem, NSwitch, NInput, NInputNumber, NGrid, NFormItemGi, NAlert } from 'naive-ui';
+
 import { fetchGetMenuExtendConfig, fetchSaveMenuExtendConfig } from '@/service/api/system/menu-extend';
 import { $t } from '@/locales';
 

@@ -5,25 +5,10 @@
  * @author chenweihua
  */
 import { ref, watch, computed } from 'vue';
-import {
-  NModal,
-  NForm,
-  NFormItem,
-  NInput,
-  NButton,
-  NSelect,
-  NInputNumber,
-  NDatePicker,
-  NUpload,
-  NImage,
-  NSpace,
-  NGrid,
-  NGi,
-  NSpin,
-  NDivider,
-  useMessage,
-} from 'naive-ui';
+import { NModal, NForm, NFormItem, NInput, NButton, NSelect, NInputNumber, NDatePicker, NUpload, NImage, NSpace, NGrid, NGi, NSpin, NDivider, useMessage } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
+
+
 import {
   fetchUpdateUser,
   fetchUserDetail,

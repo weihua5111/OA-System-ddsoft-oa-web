@@ -6,20 +6,11 @@
  * 支持手动触发迁移（act_ru_variable / act_hi_varinst / fe_wf_instance_draft → 物理业务表）。
  */
 import { ref, onMounted, h } from 'vue';
-import {
-  NCard,
-  NButton,
-  NSpace,
-  NDataTable,
-  NTag,
-  NEmpty,
-  NSpin,
-  NStatistic,
-  NGrid,
-  NGi,
-  useMessage,
-  type DataTableColumns
-} from 'naive-ui';
+import { NCard, NButton, NSpace, NDataTable, NTag, NEmpty, NSpin, NStatistic, NGrid, NGi, useMessage } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
+;;;
 import {
   fetchListPhysicalTables,
   fetchMigrationStatus,

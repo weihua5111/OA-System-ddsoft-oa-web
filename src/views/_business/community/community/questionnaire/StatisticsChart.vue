@@ -4,19 +4,10 @@
  * 功能：展示问卷题目统计结果的图表组件，支持柱状图、饼图、环形图
  * @author chenweihua
  */
-<script setup lang="ts">
+<script setup lang="tsx">
 import { computed, ref } from 'vue';
-import {
-  NCard,
-  NButton,
-  NSpace,
-  NTag,
-  NProgress,
-  NEmpty,
-  NSpin,
-  NGrid,
-  NGi
-} from 'naive-ui';
+import { NCard, NButton, NSpace, NTag, NProgress, NEmpty, NSpin, NGrid, NGi } from 'naive-ui';
+
 import type {
   CommunityQuestionnaireStatisticsResp,
   CommunityQuestionnaireQuestionStat,

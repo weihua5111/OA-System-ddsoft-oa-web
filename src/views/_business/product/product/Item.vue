@@ -5,25 +5,10 @@
  * @description 产品项管理，包含产品分类筛选、搜索、新增/编辑/删除、上下架等功能
  */
 import { ref, reactive, computed, onMounted, h } from 'vue';
-import {
-  NCard,
-  NInput,
-  NInputGroup,
-  NButton,
-  NIcon,
-  NSpace,
-  NTag,
-  NDataTable,
-  NPagination,
-  NSelect,
-  NSwitch,
-  NPopconfirm,
-  useMessage,
-  NGrid,
-  NGi
-} from 'naive-ui';
+import { NCard, NInput, NInputGroup, NButton, NIcon, NSpace, NTag, NDataTable, NPagination, NSelect, NSwitch, NPopconfirm, useMessage, NGrid, NGi } from 'naive-ui';
 import type { DataTableColumns, PaginationProps, SelectOption } from 'naive-ui';
-;
+
+
 import {
   fetchGetProductItemList,
   fetchDeleteProductItem,

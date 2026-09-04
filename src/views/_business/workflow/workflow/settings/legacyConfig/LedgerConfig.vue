@@ -193,14 +193,14 @@
 
 <script setup lang="ts">
 // 20260117-陈伟华-流程台账配置组件
-import { 
-  getLedgerConfig, 
-  saveLedgerConfig, 
+import {
+  getLedgerConfig,
+  saveLedgerConfig,
   refreshLedgerUrl
 } from '@/api/flow';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import { useMessage, useDialog, NIcon } from 'naive-ui';
-;
+
 import { ref, reactive, computed, watch, h } from 'vue';
 
 const message = useMessage();

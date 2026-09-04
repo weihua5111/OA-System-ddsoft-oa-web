@@ -9,6 +9,7 @@ import { ref, onMounted, onUnmounted, nextTick } from 'vue';
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { NButton, NIcon, NSpace, useMessage } from 'naive-ui';
+
 import {
   RefreshOutline,
   TrashOutline

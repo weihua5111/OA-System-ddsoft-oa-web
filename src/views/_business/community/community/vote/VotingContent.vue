@@ -85,15 +85,8 @@
  * @author chenweihua
  */
 import { ref, computed, onMounted } from 'vue';
-import {
-  NIcon,
-  NButton,
-  NProgress,
-  NDivider,
-  NEmpty,
-  useMessage
-} from 'naive-ui';
-;
+import { NIcon, NButton, NProgress, NDivider, NEmpty, useMessage } from 'naive-ui';
+
 import type { CommunityVote, CommunityVoteItem } from '@/service/api/community/types';
 import { fetchVoteDetail, fetchVoteSubmit, fetchVoteUserSummary } from '@/service/api/community';
 

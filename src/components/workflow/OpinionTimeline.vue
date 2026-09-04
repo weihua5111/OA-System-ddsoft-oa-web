@@ -15,18 +15,8 @@
  * - 按需渲染
  */
 import { computed, defineOptions } from 'vue';
-import {
-  NCard,
-  NScrollbar,
-  NEmpty,
-  NTag,
-  NAvatar,
-  NRate,
-  NSpace,
-  NButton,
-  NImage,
-  NImageGroup
-} from 'naive-ui';
+import { NCard, NScrollbar, NEmpty, NTag, NAvatar, NRate, NSpace, NButton, NImage, NImageGroup } from 'naive-ui';
+
 import type { FlowOpinion } from '@/service/api/workflow/types';
 import { getLocale } from '@/utils/format';
 import { $t } from '@/locales';

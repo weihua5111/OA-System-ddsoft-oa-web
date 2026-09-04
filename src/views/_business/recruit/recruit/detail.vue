@@ -9,6 +9,7 @@ import type { RecruitPost, Resume } from '@/service/api/recruit';
 import { fetchPublicRecruitDetail, fetchSubmitResume } from '@/service/api/recruit';
 import { useLoading } from '@/hooks';
 import { NCard, NSpace, NButton, NTag, NDescriptions, NDescriptionsItem, NDivider, NEmpty, NSpin, NModal, useMessage, useDialog } from 'naive-ui';
+
 import { SvgIcon } from '@/components/common';
 import { useI18n } from 'vue-i18n';
 import { getLocale } from '@/utils/format';

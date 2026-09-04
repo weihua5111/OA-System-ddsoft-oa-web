@@ -9,12 +9,8 @@
  * 3. 个人信息管理
  */
 import { ref, onMounted } from 'vue';
-import { 
-  NCard, NButton, NIcon, NTag, NAvatar, NInput,
-  NForm, NFormItem, NSpace, NDivider, NGrid, NGi,
-  NStatistic, useMessage 
-} from 'naive-ui';
-;
+import { NCard, NButton, NIcon, NTag, NAvatar, NInput, NForm, NFormItem, NSpace, NDivider, NGrid, NGi, NStatistic, useMessage } from 'naive-ui';
+
 
 const message = useMessage();
 

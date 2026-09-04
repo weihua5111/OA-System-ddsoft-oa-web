@@ -10,7 +10,7 @@
  */
 import { ref, onMounted, shallowRef } from 'vue';
 import { NCard, NButton, NIcon, NSpin, NEmpty, NTag, NAvatar, useMessage } from 'naive-ui';
-;
+
 import PanelContainer from '../components/PanelContainer.vue';
 import { fetchKanbanBoard, fetchKanbanColumns, moveTaskToColumn } from '@/service/api/project';
 import type { KanbanColumn, KanbanTask } from '@/types/api/project';

@@ -10,6 +10,7 @@
 <script setup lang="ts">
 import { watch, onBeforeUnmount } from 'vue';
 import { NButton, NButtonGroup, NSpace, NTooltip, NDivider, useMessage } from 'naive-ui';
+
 import { useEditor, EditorContent } from '@tiptap/vue-3';
 import StarterKit from '@tiptap/starter-kit';
 import Image from '@tiptap/extension-image';

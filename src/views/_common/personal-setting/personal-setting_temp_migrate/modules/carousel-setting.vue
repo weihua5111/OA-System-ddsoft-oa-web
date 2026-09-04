@@ -1,33 +1,9 @@
 ﻿<script setup lang="ts">
 import { shallowRef, shallowReactive, ref, computed, onMounted } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NForm,
-  NFormItem,
-  NInput,
-  NInputNumber,
-  NSwitch,
-  NButton,
-  NSpin,
-  NSelect,
-  NSpace,
-  NColorPicker,
-  NModal,
-  NDataTable,
-  NImage,
-  NImageGroup,
-  NUpload,
-  NPopconfirm,
-  NEmpty,
-  NDivider,
-  NTag,
-  useMessage,
-  useDialog,
-  NScrollbar
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NInputNumber, NSwitch, NButton, NSpin, NSelect, NSpace, NColorPicker, NModal, NDataTable, NImage, NImageGroup, NUpload, NPopconfirm, NEmpty, NDivider, NTag, useMessage, useDialog, NScrollbar } from 'naive-ui';
 import type { DataTableColumns, UploadFileInfo, FormItemRule } from 'naive-ui';
+
+
 import { h } from 'vue';
 import { $t } from '@/locales';
 import {

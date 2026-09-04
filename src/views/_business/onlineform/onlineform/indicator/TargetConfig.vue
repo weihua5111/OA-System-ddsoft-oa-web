@@ -6,32 +6,11 @@
  */
 import { ref, reactive, onMounted, computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import {
-  NCard,
-  NInput,
-  NInputGroup,
-  NButton,
-  NIcon,
-  NSpace,
-  NSwitch,
-  NForm,
-  NFormItem,
-  NGrid,
-  NGridItem,
-  NNumberAnimation,
-  NSlider,
-  NInputNumber,
-  NSwitchGroup,
-  NTabs,
-  NTabPane,
-  NTag,
-  NText,
-  NAlert,
-  useMessage,
-  NSpin
-} from 'naive-ui';
+import { NCard, NInput, NInputGroup, NButton, NIcon, NSpace, NSwitch, NForm, NFormItem, NGrid, NGridItem, NNumberAnimation, NSlider, NInputNumber, NTabPane, NTag, NText, NAlert, useMessage, NSpin, NTabs } from 'naive-ui';
 import type { FormItemRule } from 'naive-ui';
-;
+
+
+
 import {
   fetchIndicatorDetail,
   configIndicator,

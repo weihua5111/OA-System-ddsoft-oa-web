@@ -4,6 +4,7 @@
 <script setup lang="ts">
 import { ref, watch, onMounted, onBeforeUnmount, nextTick, shallowRef } from 'vue';
 import { NButton, NButtonGroup, NSelect, NInput, NSpin, NEmpty, useMessage, NTooltip } from 'naive-ui';
+
 import * as pdfjsLib from 'pdfjs-dist';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(

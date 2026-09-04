@@ -15,12 +15,8 @@
  * 9. 筛选功能（全部/待分配/未开始/进行中/已超时/已完成）
  */
 import { ref, computed, onMounted, h } from 'vue';
-import {
-  NCard, NTag, NButton, NIcon, NEmpty, NSpin,
-  useMessage, NAvatar, NBadge, NProgress,
-  NDropdown, NPopover, NRate, NTooltip
-} from 'naive-ui';
-;
+import { NCard, NTag, NButton, NIcon, NEmpty, NSpin, useMessage, NAvatar, NBadge, NProgress, NDropdown, NPopover, NRate, NTooltip } from 'naive-ui';
+
 import PanelContainer from '../components/PanelContainer.vue';
 import { fetchTaskList } from '@/service/api/project';
 import type { Task, TaskQuery } from '@/types/api/project';

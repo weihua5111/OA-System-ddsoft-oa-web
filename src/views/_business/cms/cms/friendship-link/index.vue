@@ -1,24 +1,9 @@
 <script setup lang="ts">
 import { reactive, ref, h } from 'vue';
+import { NButton, NCard, NDataTable, NForm, NFormItem, NGrid, NImage, NInput, NPagination, NPopconfirm, NSelect, NSpace, NSwitch, NTag, NText, NTooltip } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-import {
-  NButton,
-  NCard,
-  NDataTable,
-  NForm,
-  NFormItem,
-  NGrid,
-  NImage,
-  NInput,
-  NPagination,
-  NPopconfirm,
-  NSelect,
-  NSpace,
-  NSwitch,
-  NTag,
-  NText,
-  NTooltip
-} from 'naive-ui';
+
+
 import { useBoolean, useLoading } from '@sa/hooks';
 import {
   fetchAuditFriendshipLink,

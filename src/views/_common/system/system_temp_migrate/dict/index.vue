@@ -1,8 +1,10 @@
 ﻿<script setup lang="tsx">
 import { computed, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import type { TreeOption } from 'naive-ui';
 import { NDivider, NEllipsis, NTooltip } from 'naive-ui';
+import type { TreeOption } from 'naive-ui';
+
+
 import { useBoolean, useLoading } from '@sa/hooks';
 import {
   fetchBatchDeleteDictData,

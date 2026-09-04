@@ -78,7 +78,7 @@ describe('ProjectCalendar - 日历视图测试', () => {
   });
 });
 
-describe('ProjectStats - 项目统计测试', () | {}) {
+describe('ProjectStats - 项目统计测试', () => {
   it('应正确计算完成百分比', () => {
     const total = 10;
     const completed = 7;

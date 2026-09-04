@@ -5,13 +5,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref, onMounted } from 'vue';
-import {
-  NButton,
-  NDropdown,
-  NIcon,
-  NPopover,
-  useMessage
-} from 'naive-ui';
+import { NButton, NDropdown, NIcon, NPopover, useMessage } from 'naive-ui';
+
 import {
   ChevronDownOutline,
   TimeOutline,

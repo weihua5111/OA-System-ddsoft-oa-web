@@ -4,21 +4,8 @@
  * 从 Vue 2 + Ant Design Vue 迁移到 Vue 3 + Naive UI + TypeScript
  */
 import { ref, onMounted } from 'vue';
-import {
-  NCard,
-  NButton,
-  NAvatar,
-  NSpace,
-  NIcon,
-  NGrid,
-  NGi,
-  NForm,
-  NFormItem,
-  NInput,
-  NPopconfirm,
-  useMessage
-} from 'naive-ui';
-;
+import { NCard, NButton, NAvatar, NSpace, NIcon, NGrid, NGi, NForm, NFormItem, NInput, NPopconfirm, useMessage } from 'naive-ui';
+
 import { fetchProjectConfig, saveProjectConfig } from './api';
 import type { ProjectConfig } from './types';
 

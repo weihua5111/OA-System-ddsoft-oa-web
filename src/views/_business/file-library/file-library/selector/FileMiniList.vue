@@ -5,6 +5,7 @@
  */
 import { ref, computed } from 'vue';
 import { NGrid, NGridItem, NSpin, NEmpty, NIcon } from 'naive-ui';
+
 import type { FileItem } from '@/types/api/file';
 import FileMini from './FileMini.vue';
 

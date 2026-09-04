@@ -121,13 +121,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NButton,
-  NButtonGroup,
-  NIcon,
-  NSpin,
-  useMessage
-} from 'naive-ui';
+import { NButton, NButtonGroup, NIcon, NSpin, useMessage } from 'naive-ui';
+
 import {
   AddOutline,
   RemoveOutline,

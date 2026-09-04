@@ -5,36 +5,10 @@
  * 支持发票列表、开具发票、收到发票、发票认证、红冲管理、发票统计、关联核销
  */
 import { ref, computed, h } from 'vue';
-import {
-  NCard,
-  NDataTable,
-  NTag,
-  NButton,
-  NIcon,
-  NSpace,
-  NEmpty,
-  NGrid,
-  NGi,
-  NStatistic,
-  NDrawer,
-  NDrawerContent,
-  NForm,
-  NFormItem,
-  NInput,
-  NInputNumber,
-  NDatePicker,
-  NSelect,
-  NRadioGroup,
-  NRadioButton,
-  NPopconfirm,
-  NPopover,
-  useMessage,
-  NText,
-  NP,
-  NDivider
-} from 'naive-ui';
+import { NCard, NDataTable, NTag, NButton, NIcon, NSpace, NEmpty, NGrid, NGi, NStatistic, NDrawer, NDrawerContent, NForm, NFormItem, NInput, NInputNumber, NDatePicker, NSelect, NRadioGroup, NRadioButton, NPopconfirm, NPopover, useMessage, NText, NP, NDivider } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-;
+
+
 import { useI18n } from 'vue-i18n';
 import { getLocale } from '@/utils/format';
 

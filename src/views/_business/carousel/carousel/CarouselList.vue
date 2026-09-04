@@ -7,27 +7,11 @@
 import { defineOptions } from 'vue';
 import { ref, reactive, onMounted, h, computed } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NCard,
-  NForm,
-  NFormItem,
-  NInput,
-  NSelect,
-  NButton,
-  NDataTable,
-  NTag,
-  NPopconfirm,
-  NSpace,
-  NImage,
-  NImageGroup,
-  NModal,
-  NIcon,
-  NSwitch,
-  useMessage,
-  useDialog,
-  type DataTableColumns,
-  type PaginationProps
-} from 'naive-ui';
+import { NCard, NForm, NFormItem, NInput, NSelect, NButton, NDataTable, NTag, NPopconfirm, NSpace, NImage, NImageGroup, NModal, NIcon, NSwitch, useMessage, useDialog } from 'naive-ui';
+import type { DataTableColumns, PaginationProps } from 'naive-ui';
+
+
+;;;
 import {
   fetchCarouselList,
   deleteCarousel,

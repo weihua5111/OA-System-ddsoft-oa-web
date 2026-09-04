@@ -114,31 +114,8 @@ function logSync(event: string, payload: Record<string, any>) {
 }
 // ============ 诊断日志结束 ============
 // Naive UI 组件
-import {
-  NModal,
-  NTabs,
-  NTabPane,
-  NTab,
-  NCard,
-  NSpin,
-  NAlert,
-  NButton,
-  NCheckbox,
-  NCheckboxGroup,
-  NGrid,
-  NGi,
-  NSpace,
-  NFormItem,
-  NRadioGroup,
-  NRadio,
-  NSwitch,
-  NInputNumber,
-  NSelect,
-  NInput,
-  NRate,
-  NColorPicker,
-  useMessage
-} from 'naive-ui';
+import { NModal, NTabs, NTabPane, NTab, NCard, NSpin, NAlert, NButton, NCheckbox, NCheckboxGroup, NGrid, NGi, NSpace, NFormItem, NRadioGroup, NRadio, NSwitch, NInputNumber, NSelect, NInput, NRate, NColorPicker, useMessage } from 'naive-ui';
+
 // 图标 - 使用Naive UI内置图标
 import Icon from '@/components/common/Icon.vue';
 // 子面板组件 - 【对齐tr ProcessDefSet.vue: 各Tab对应的配置组件】

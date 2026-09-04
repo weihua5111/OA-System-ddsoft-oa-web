@@ -85,17 +85,9 @@
 
 <script setup lang="ts">
 import { ref, reactive, watch } from 'vue'
-import {
-  NForm,
-  NFormItem,
-  NInput,
-  NSpace,
-  NSelect,
-  NText,
-  NIcon,
-  NDivider,
-  NPopover
-} from 'naive-ui'
+import { NForm, NFormItem, NInput, NSpace, NSelect, NText, NIcon, NDivider, NPopover } from 'naive-ui';
+
+
 import { Icon } from '@iconify/vue';
 
 interface ProcessConfig {

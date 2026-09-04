@@ -280,26 +280,10 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { useMessage, useDialog } from 'naive-ui';
-import {
-  NInput,
-  NButton,
-  NIcon,
-  NGrid,
-  NGi,
-  NCard,
-  NForm,
-  NFormItem,
-  NSelect,
-  NTag,
-  NDivider,
-  NBreadcrumb,
-  NBreadcrumbItem,
-  NCascader,
-  NUpload,
-  NModal,
-  UploadFile
-} from 'naive-ui';
+import { useMessage, useDialog, NInput, NButton, NIcon, NGrid, NGi, NCard, NForm, NFormItem, NSelect, NTag, NDivider, NBreadcrumb, NBreadcrumbItem, NCascader, NUpload, NModal } from 'naive-ui';
+import type { UploadFile } from 'naive-ui';
+
+
 import {
   AddOutline,
   CloudUploadOutline,

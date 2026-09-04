@@ -9,19 +9,8 @@
  * 3. 搜索功能
  */
 import { ref, computed, watch } from 'vue';
-import {
-  NModal,
-  NCard,
-  NButton,
-  NInput,
-  NSelect,
-  NGrid,
-  NGi,
-  NTag,
-  NIcon,
-  NSpace,
-  NEmpty
-} from 'naive-ui';
+import { NModal, NCard, NButton, NInput, NSelect, NGrid, NGi, NTag, NIcon, NSpace, NEmpty } from 'naive-ui';
+
 import type { GridComponentOption } from '../types';
 
 interface Props {

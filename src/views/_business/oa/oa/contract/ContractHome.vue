@@ -14,14 +14,13 @@
  * @version 1.0.0
  */
 import { ref, computed, onMounted, h, reactive, nextTick, onBeforeUnmount } from 'vue';
-import {
-  NCard, NGrid, NGi, NButton, NDataTable, NTabs, NTabPane,
-  NProgress, NStatistic, NTag, NIcon, NSpace, NAvatar, NPopover,
-  NEmpty, NSelect, NDropdown, NDropdownItem, NSpin, useMessage,
-  NAlert, NBadge
-} from 'naive-ui';
-import type { DataTableColumns, SelectOption, NTagType } from 'naive-ui';
+import { NCard, NGrid, NGi, NButton, NDataTable, NTabs, NTabPane, NProgress, NStatistic, NTag, NIcon, NSpace, NAvatar, NPopover, NEmpty, NSelect, NDropdown, NSpin, useMessage, NAlert, NBadge } from 'naive-ui';
+import type { DataTableColumns, SelectOption } from 'naive-ui';
+
+
+// NDropdownItem 在 naive-ui 2.45 不存在，下拉项用 options 数组；此处原本也并未使用，故删除该无效导入
 ;
+// 说明：NTagType 并非 naive-ui 导出的类型，改用 NTag 的 type prop 合法联合类型做断言
 import dayjs from 'dayjs';
 
 // 引入API和类型
@@ -179,7 +178,8 @@ const pendingColumns: DataTableColumns<Contract> = [
     width: 80,
     render: (row) => {
       const config = CONTRACT_STATUS_MAP[row.status] || { label: row.status, color: 'default' };
-      return h(NTag, { type: config.color as NTagType, size: 'small' }, { default: () => config.label });
+      // NTagType 在 naive-ui 中不存在，改用其 type prop 的合法联合类型做断言
+      return h(NTag, { type: config.color as 'default' | 'primary' | 'info' | 'success' | 'warning' | 'error', size: 'small' }, { default: () => config.label });
     }
   },
   {

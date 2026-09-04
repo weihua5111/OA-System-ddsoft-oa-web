@@ -7,26 +7,11 @@
  */
 import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NTag,
-  NDivider,
-  NIcon,
-  NAvatar,
-  NPopover,
-  NButton,
-  NCollapse,
-  NCollapseItem,
-  NEmpty,
-  useMessage,
-  NTooltip,
-  NSpin
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NTag, NDivider, NIcon, NAvatar, NPopover, NButton, NCollapse, NCollapseItem, NEmpty, useMessage, NTooltip, NSpin } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 import { getLocale } from '@/utils/format';
-;
 import type {
   ContractDetail,
   ContractMember,

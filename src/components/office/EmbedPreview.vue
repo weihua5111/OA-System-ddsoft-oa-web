@@ -16,14 +16,8 @@
  * ```
  */
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick, shallowRef } from 'vue';
-import {
-  NButton,
-  NSpin,
-  NEmpty,
-  NTooltip,
-  NModal,
-  useMessage
-} from 'naive-ui';
+import { NButton, NSpin, NEmpty, NTooltip, NModal, useMessage } from 'naive-ui';
+
 import { Icon } from '@iconify/vue';
 import { getOfficePreviewConfig } from '@/service/api/office/preview';
 

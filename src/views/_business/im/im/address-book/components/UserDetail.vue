@@ -5,15 +5,8 @@
  * @author chenweihua
  */
 import { ref } from 'vue';
-import {
-  NAvatar,
-  NButton,
-  NDivider,
-  NSpace,
-  NImage,
-  NTag,
-  useMessage,
-} from 'naive-ui';
+import { NAvatar, NButton, NDivider, NSpace, NImage, NTag, useMessage } from 'naive-ui';
+
 import UserQRCode from './UserQRCode.vue';
 
 interface AddressUser {

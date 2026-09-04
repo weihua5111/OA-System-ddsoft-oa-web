@@ -51,7 +51,9 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { NGrid, NGi, NCard, NIcon } from 'naive-ui'
+import { NGrid, NGi, NCard, NIcon } from 'naive-ui';
+
+
 import { getHomeTotalNum } from '@/service/api/questionnaire'
 
 const emit = defineEmits<{

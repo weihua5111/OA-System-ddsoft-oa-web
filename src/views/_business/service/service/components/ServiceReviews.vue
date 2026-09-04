@@ -4,24 +4,10 @@
  * @author chenweihua
  */
 import { ref, computed, onMounted } from 'vue';
-import {
-  NButton,
-  NCard,
-  NEmpty,
-  NGi,
-  NGrid,
-  NIcon,
-  NImage,
-  NImageGroup,
-  NInput,
-  NPagination,
-  NRate,
-  NSpace,
-  NSpin,
-  NTag,
-  NText
-} from 'naive-ui';
+import { NButton, NCard, NEmpty, NGi, NGrid, NIcon, NImage, NImageGroup, NInput, NPagination, NRate, NSpace, NSpin, NTag, NText } from 'naive-ui';
 import type { PaginationProps } from 'naive-ui';
+
+
 import {
   fetchServiceReviews,
   submitServiceReview

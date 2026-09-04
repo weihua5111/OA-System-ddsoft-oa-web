@@ -118,7 +118,8 @@
 import { ref, reactive, onMounted, h } from 'vue';
 import { useMessage, useDialog, NIcon } from 'naive-ui';
 import type { FormInstance, DataTableColumns } from 'naive-ui';
-;
+
+
 import {
   fetchApplicationList,
   fetchApplicationPage,

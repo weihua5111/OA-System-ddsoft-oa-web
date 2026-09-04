@@ -64,7 +64,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { NIcon, NButton, useMessage } from 'naive-ui';
-;
+
 
 interface StarIconProps {
   fill?: string;

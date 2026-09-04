@@ -5,26 +5,10 @@
  * @description 任务列表视图，支持多种视图模式（表格视图、卡片视图）
  */
 import { ref, computed, onMounted, watch } from 'vue';
-import {
-  NDataTable,
-  NCard,
-  NButton,
-  NIcon,
-  NSpace,
-  NTag,
-  NAvatar,
-  NDropdown,
-  NInput,
-  NSelect,
-  NEmpty,
-  NSpin,
-  NPopconfirm,
-  NTooltip,
-  NRadioGroup,
-  NRadioButton,
-  useMessage,
-  DataTableColumns
-} from 'naive-ui';
+import { NDataTable, NCard, NButton, NIcon, NSpace, NTag, NAvatar, NDropdown, NInput, NSelect, NEmpty, NSpin, NPopconfirm, NTooltip, NRadioGroup, NRadioButton, useMessage } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
 import {
   RefreshOutline,
   AddOutline,

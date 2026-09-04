@@ -10,28 +10,12 @@ function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
   return value.toLocaleString(getLocale());
 }
-import {
-  NButton,
-  NIcon,
-  NDataTable,
-  NTag,
-  NSpace,
-  NPopconfirm,
-  NCard,
-  NForm,
-  NFormItem,
-  NInput,
-  NInputNumber,
-  NSelect,
-  NDivider,
-  useMessage,
-  NEmpty,
-  NAlert
-} from 'naive-ui';
+import { NButton, NIcon, NDataTable, NTag, NSpace, NPopconfirm, NCard, NForm, NFormItem, NInput, NInputNumber, NSelect, NDivider, useMessage, NEmpty, NAlert } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 import { h } from 'vue';
 import { getLocale } from '@/utils/format';
-;
 
 defineOptions({ name: 'PaymentPlanForm' });
 

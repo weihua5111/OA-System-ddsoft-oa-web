@@ -11,12 +11,8 @@
  * 5. 点击展开更多详情
  */
 import { ref, computed, onMounted } from 'vue';
-import {
-  NCard, NInput, NButton, NIcon, NAvatar, NTag,
-  NEmpty, NSpin, NCollapse, NCollapseItem, NPopover,
-  useMessage, NScrollbar
-} from 'naive-ui';
-;
+import { NCard, NInput, NButton, NIcon, NAvatar, NTag, NEmpty, NSpin, NCollapse, NCollapseItem, NPopover, useMessage, NScrollbar } from 'naive-ui';
+
 
 const message = useMessage();
 

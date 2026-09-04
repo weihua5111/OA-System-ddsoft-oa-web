@@ -5,23 +5,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref, reactive, computed, watch, onMounted } from 'vue';
-import {
-  NModal,
-  NCard,
-  NForm,
-  NFormItem,
-  NSelect,
-  NButton,
-  NSpace,
-  NCheckboxGroup,
-  NCheckbox,
-  NSpin,
-  NEmpty,
-  NGrid,
-  NGi,
-  NText,
-  useMessage
-} from 'naive-ui';
+import { NModal, NCard, NForm, NFormItem, NSelect, NButton, NSpace, NCheckboxGroup, NCheckbox, NSpin, NEmpty, NGrid, NGi, NText, useMessage } from 'naive-ui';
+
 import { $t } from '@/locales';
 import {
   fetchUserBtnConfig,

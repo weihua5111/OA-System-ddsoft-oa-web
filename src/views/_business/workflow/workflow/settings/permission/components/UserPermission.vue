@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { NSpace, NSelect, NDataTable, NButton, NTag, NAvatar, NEmpty } from 'naive-ui';
+
 import Icon from '@/components/Icon';
 import { fetchGetUserList } from '@/service/api/system/user';
 import type { UserOption } from '../types';

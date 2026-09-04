@@ -164,7 +164,9 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { NIcon, NAvatar } from 'naive-ui'
+import { NIcon, NAvatar } from 'naive-ui';
+
+
 import { getLocale } from '@/utils/format';
 const router = useRouter()
 const route = useRoute()

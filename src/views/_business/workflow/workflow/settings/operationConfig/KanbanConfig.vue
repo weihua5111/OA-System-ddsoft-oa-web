@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import { NCard, NSwitch, NCheckbox, NButton, NCollapse, NCollapseItem, useMessage } from 'naive-ui';
+
 import Icon from '@/components/Icon';
 import TabStepConfig from './components/TabStepConfig.vue';
 import ListStepConfig from './components/ListStepConfig.vue';

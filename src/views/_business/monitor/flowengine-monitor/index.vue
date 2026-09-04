@@ -15,28 +15,11 @@
  */
 import { defineOptions } from 'vue';
 import { ref, reactive, computed, onMounted, onUnmounted } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NSpace,
-  NButton,
-  NIcon,
-  NSpin,
-  NEmpty,
-  NTabs,
-  NTabPane,
-  NTag,
-  NTooltip,
-  NStatistic,
-  NProgress,
-  NDataTable,
-  NDescriptions,
-  NDescriptionsItem,
-  useMessage,
-  useDialog,
-  type DataTableColumns
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NSpace, NButton, NIcon, NSpin, NEmpty, NTabs, NTabPane, NTag, NTooltip, NStatistic, NProgress, NDataTable, NDescriptions, NDescriptionsItem, useMessage, useDialog } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
+;;;
 import {
   RefreshOutline,
   TrashOutline,

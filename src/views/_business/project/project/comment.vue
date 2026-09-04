@@ -9,7 +9,7 @@
  */
 import { ref, onMounted } from 'vue';
 import { NCard, NAvatar, NButton, NIcon, NEmpty, NSpin, NInput, useMessage } from 'naive-ui';
-;
+
 import { fetchCommentList, addComment, likeComment } from '@/service/api/project';
 
 const message = useMessage();

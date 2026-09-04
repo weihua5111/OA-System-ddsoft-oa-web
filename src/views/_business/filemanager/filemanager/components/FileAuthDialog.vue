@@ -238,10 +238,8 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, watch } from 'vue';
-import {
-  NModal, NButton, NSwitch, NTag, NSpin, NTabs, NTabPane, NSpace,
-  NSelect, NInputNumber, useMessage
-} from 'naive-ui';
+import { NModal, NButton, NSwitch, NTag, NSpin, NTabs, NTabPane, NSpace, NSelect, NInputNumber, useMessage } from 'naive-ui';
+
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
 import {

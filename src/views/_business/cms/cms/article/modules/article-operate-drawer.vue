@@ -1,28 +1,9 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
+import { NButton, NColorPicker, NDrawer, NDrawerContent, NForm, NFormItem, NGrid, NInput, NInputNumber, NSelect, NSpace, NSplit, NSpin, NSwitch, NTree, NScrollbar, NCard, NImage, NText, NDatePicker } from 'naive-ui';
 import type { FormRule, SelectOption, TreeOption } from 'naive-ui';
-import {
-  NButton,
-  NColorPicker,
-  NDrawer,
-  NDrawerContent,
-  NForm,
-  NFormItem,
-  NGrid,
-  NInput,
-  NInputNumber,
-  NSelect,
-  NSpace,
-  NSplit,
-  NSpin,
-  NSwitch,
-  NTree,
-  NScrollbar,
-  NCard,
-  NImage,
-  NText,
-  NDatePicker
-} from 'naive-ui';
+
+
 import { useBoolean } from '@sa/hooks';
 import { fetchPublishArticle, fetchUpdateArticle, fetchGetCategoryTree } from '@/service/api/cms';
 import { $t } from '@/locales';

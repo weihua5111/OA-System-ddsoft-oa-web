@@ -3,14 +3,8 @@
  * 基础信息表单组件
  */
 import { ref, computed } from 'vue';
-import {
-  NForm,
-  NFormItem,
-  NInput,
-  NSelect,
-  NDatePicker,
-  NInputNumber
-} from 'naive-ui';
+import { NForm, NFormItem, NInput, NSelect, NDatePicker, NInputNumber } from 'naive-ui';
+
 
 const props = defineProps<{
   modelValue: {

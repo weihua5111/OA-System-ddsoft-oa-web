@@ -10,17 +10,8 @@
  * 4. 评论操作
  */
 import { ref, computed } from 'vue';
-import {
-  NAvatar,
-  NButton,
-  NInput,
-  NIcon,
-  NSpace,
-  NEmpty,
-  NSpin,
-  useMessage
-} from 'naive-ui';
-;
+import { NAvatar, NButton, NInput, NIcon, NSpace, NEmpty, NSpin, useMessage } from 'naive-ui';
+
 import type { CommentItem } from '../types';
 import { fetchProjectCommentList, addProjectComment, likeProjectComment } from '../api';
 

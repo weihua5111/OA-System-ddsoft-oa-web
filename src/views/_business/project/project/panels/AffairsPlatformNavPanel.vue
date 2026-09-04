@@ -11,25 +11,10 @@
  */
 import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NIcon,
-  NEmpty,
-  NSpin,
-  NInput,
-  NTag,
-  useMessage,
-  NSpace,
-  NButton,
-  NAvatar,
-  NTooltip,
-  NCollapse,
-  NCollapseItem
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NIcon, NEmpty, NSpin, NInput, NTag, useMessage, NSpace, NButton, NAvatar, NTooltip, NCollapse, NCollapseItem } from 'naive-ui';
 import type { SelectOption } from 'naive-ui';
-;
+
+
 
 const router = useRouter();
 const message = useMessage();

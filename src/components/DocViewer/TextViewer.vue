@@ -4,6 +4,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue';
 import { NButton, NSpin, NEmpty, NScrollbar, NTooltip, useMessage } from 'naive-ui';
+
 import hljs from 'highlight.js';
 
 defineOptions({ name: 'TextViewer' });

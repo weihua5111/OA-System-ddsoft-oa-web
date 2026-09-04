@@ -110,10 +110,8 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NCard, NCarousel, NCarouselItem, NTag, NSpace, NGrid, NGi, NSpin,
-  NButton, NIcon, NEmpty, useMessage
-} from 'naive-ui';
+import { NCard, NCarousel, NCarouselItem, NTag, NSpace, NGrid, NGi, NSpin, NButton, NIcon, NEmpty, useMessage } from 'naive-ui';
+
 import {
   PersonOutline,
   TimeOutline

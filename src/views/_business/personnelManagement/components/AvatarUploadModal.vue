@@ -5,18 +5,13 @@
  * 功能：用户头像更换
  */
 import { ref, watch } from 'vue';
-import {
-  NModal,
-  NUpload,
-  NButton,
-  NIcon,
-  NSpin,
-  useMessage
-} from 'naive-ui';
+import { NModal, NUpload, NButton, NIcon, NSpin, useMessage } from 'naive-ui';
+import type { UploadFileInfo } from 'naive-ui';
+
+
 import {
   CloudUploadOutline
 } from '@vicons/ionicons5';;;
-import type { UploadFileInfo } from 'naive-ui';
 
 defineOptions({ name: 'AvatarUploadModal' });
 

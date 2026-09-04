@@ -6,31 +6,8 @@
  */
 import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue';
 import { useRoute } from 'vue-router';
-import {
-  NCard,
-  NButton,
-  NGrid,
-  NGi,
-  NSpace,
-  NTag,
-  NStatistic,
-  NDatePicker,
-  NDescriptions,
-  NDescriptionsItem,
-  NDivider,
-  NAlert,
-  NModal,
-  NForm,
-  NFormItem,
-  NInput,
-  NSelect,
-  NInputNumber,
-  NResult,
-  NIcon,
-  NSpin,
-  useMessage,
-  useDialog
-} from 'naive-ui';
+import { NCard, NButton, NGrid, NGi, NSpace, NTag, NStatistic, NDatePicker, NDescriptions, NDescriptionsItem, NDivider, NAlert, NModal, NForm, NFormItem, NInput, NSelect, NInputNumber, NResult, NIcon, NSpin, useMessage, useDialog } from 'naive-ui';
+
 import {
   AddOutline,
   AlertCircleOutline,

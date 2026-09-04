@@ -5,20 +5,8 @@
  * 展示会议的操作日志记录
  */
 import { ref, computed, watch } from 'vue';
-import {
-  NModal,
-  NCard,
-  NList,
-  NListItem,
-  NSpace,
-  NAvatar,
-  NEmpty,
-  NSpin,
-  NTimeline,
-  NTimelineItem,
-  useMessage
-} from 'naive-ui';
-;
+import { NModal, NCard, NList, NListItem, NSpace, NAvatar, NEmpty, NSpin, NTimeline, NTimelineItem, useMessage } from 'naive-ui';
+
 import type { MeetingLog } from '../../types';
 import { fetchMeetingLog } from '../../api';
 

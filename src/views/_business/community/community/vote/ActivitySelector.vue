@@ -54,19 +54,10 @@
  * @author chenweihua
  */
 import { ref, reactive, watch } from 'vue';
-import {
-  NModal,
-  NSpace,
-  NFormItem,
-  NInput,
-  NIcon,
-  NDataTable,
-  NPagination,
-  NTag,
-  useMessage
-} from 'naive-ui';
-;
+import { NModal, NSpace, NFormItem, NInput, NIcon, NDataTable, NPagination, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 import { request } from '@/service/request';
 
 defineOptions({ name: 'ActivitySelector' });

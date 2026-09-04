@@ -7,17 +7,8 @@
  * - 右侧滑出抽屉样式
  */
 import { ref, watch, computed } from 'vue';
-import {
-  NModal,
-  NCard,
-  NButton,
-  NTag,
-  NSpace,
-  NGrid,
-  NGi,
-  NSpin,
-  NEmpty
-} from 'naive-ui';
+import { NModal, NCard, NButton, NTag, NSpace, NGrid, NGi, NSpin, NEmpty } from 'naive-ui';
+
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
 import RoleSelectorModal from '@/components/RoleSelectorModal.vue';

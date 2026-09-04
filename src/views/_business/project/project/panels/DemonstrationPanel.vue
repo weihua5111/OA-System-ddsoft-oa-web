@@ -8,10 +8,8 @@
  * 2. 支持图表、统计数据等展示
  */
 import { ref, onMounted } from 'vue';
-import { 
-  NCard, NButton, NIcon, NEmpty, NSpin, useMessage 
-} from 'naive-ui';
-;
+import { NCard, NButton, NIcon, NEmpty, NSpin, useMessage } from 'naive-ui';
+
 import PanelContainer from '../components/PanelContainer.vue';
 
 const message = useMessage();

@@ -14,38 +14,11 @@ function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
   return value.toLocaleString(getLocale());
 }
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NButton,
-  NIcon,
-  NDataTable,
-  NTag,
-  NSpace,
-  NEmpty,
-  NDrawer,
-  NDrawerContent,
-  NForm,
-  NFormItem,
-  NInput,
-  NInputNumber,
-  NSelect,
-  NDatePicker,
-  NPopconfirm,
-  NTabs,
-  NTabPane,
-  NProgress,
-  NAlert,
-  NModal,
-  NDescriptions,
-  NDescriptionsItem,
-  useMessage,
-  NStatistic
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NButton, NIcon, NDataTable, NTag, NSpace, NEmpty, NDrawer, NDrawerContent, NForm, NFormItem, NInput, NInputNumber, NSelect, NDatePicker, NPopconfirm, NTabs, NTabPane, NProgress, NAlert, NModal, NDescriptions, NDescriptionsItem, useMessage, NStatistic } from 'naive-ui';
 import type { DataTableColumns, SelectOption } from 'naive-ui';
+
+
 import { getLocale } from '@/utils/format';
-;
 
 // ==================== 类型定义 ====================
 

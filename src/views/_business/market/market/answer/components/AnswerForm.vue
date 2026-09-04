@@ -165,11 +165,10 @@
 import { ref, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/store/modules/auth';
-import { useMessage } from 'naive-ui';
-import {
-  NCard, NInput, NButton, NIcon, NSpace, NDivider,
-  NUpload, NCheckbox, NModal, NAvatar, UploadFileInfo
-} from 'naive-ui';
+import { useMessage, NCard, NInput, NButton, NIcon, NSpace, NDivider, NUpload, NCheckbox, NModal, NAvatar } from 'naive-ui';
+import type { UploadFileInfo } from 'naive-ui';
+
+
 import {
   CreateOutline,
   CloseOutline,

@@ -5,31 +5,10 @@
  */
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import {
-  NCard,
-  NForm,
-  NFormItem,
-  NInput,
-  NSelect,
-  NDatePicker,
-  NInputNumber,
-  NButton,
-  NSpace,
-  NGrid,
-  NGi,
-  NDivider,
-  NUpload,
-  NUploadDragger,
-  NIcon,
-  NAlert,
-  NTabs,
-  NTabPane,
-  NScrollbar,
-  NTag,
-  NPopconfirm,
-  useMessage
-} from 'naive-ui';
+import { NCard, NForm, NFormItem, NInput, NSelect, NDatePicker, NInputNumber, NButton, NSpace, NGrid, NGi, NDivider, NUpload, NUploadDragger, NIcon, NAlert, NTabs, NTabPane, NScrollbar, NTag, NPopconfirm, useMessage } from 'naive-ui';
 import type { UploadFileInfo, FormRules, FormItemRule } from 'naive-ui';
+
+
 import {
   AddOutline,
   CloudUploadOutline,

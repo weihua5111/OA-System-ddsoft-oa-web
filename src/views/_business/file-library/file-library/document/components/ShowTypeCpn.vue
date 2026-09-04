@@ -24,6 +24,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { NButtonGroup, NButton, NIcon } from 'naive-ui';
+
 import { Icon } from '@iconify/vue';;
 import { useFileStore } from '@/store/modules/file';
 

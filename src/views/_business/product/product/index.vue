@@ -6,18 +6,8 @@
  */
 import { ref, computed } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import {
-  NCard,
-  NTabs,
-  NTabPane,
-  NIcon,
-  NTag,
-  NGrid,
-  NGi,
-  NStatistic,
-  useMessage
-} from 'naive-ui';
-;
+import { NCard, NTabs, NTabPane, NIcon, NTag, NGrid, NGi, NStatistic, useMessage } from 'naive-ui';
+
 import { $t } from '@/locales';
 import List from './List.vue';
 import Item from './Item.vue';

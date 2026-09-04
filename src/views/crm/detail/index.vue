@@ -7,30 +7,10 @@
 import { defineOptions } from 'vue';
 import { ref, computed, h } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import {
-  NCard,
-  NButton,
-  NTabs,
-  NTabPane,
-  NTag,
-  NAvatar,
-  NIcon,
-  NSpace,
-  NGrid,
-  NGi,
-  NProgress,
-  NEmpty,
-  NSpin,
-  NPopover,
-  useMessage,
-  NDivider,
-  NDataTable,
-  NScrollbar,
-  NDescriptions,
-  NDescriptionsItem
-} from 'naive-ui';
-;
+import { NCard, NButton, NTabs, NTabPane, NTag, NAvatar, NIcon, NSpace, NGrid, NGi, NProgress, NEmpty, NSpin, NPopover, useMessage, NDivider, NDataTable, NScrollbar, NDescriptions, NDescriptionsItem } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 import { getLocale } from '@/utils/format';
 import { fetchCustomerDetail } from '../api';
 import CrmContractTab from './components/CrmContractTab.vue';

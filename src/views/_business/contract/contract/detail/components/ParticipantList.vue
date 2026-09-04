@@ -5,7 +5,7 @@
  * 显示合同的负责人、成员和抄送人
  */
 import { NCard, NAvatar, NPopover, NTag, NDivider, NEmpty, NIcon } from 'naive-ui';
-;
+
 import type { ContractMember } from '../../types';
 
 interface Props {

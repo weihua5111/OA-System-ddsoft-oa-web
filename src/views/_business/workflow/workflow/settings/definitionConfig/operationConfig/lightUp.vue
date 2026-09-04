@@ -192,9 +192,8 @@
 <script setup lang="ts">
 import { ref, onMounted, watch, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useMessage } from 'naive-ui';
-import { NForm, NFormItemGi, NDrawer, NInput, NSelect, NIcon, NGrid, NGi, NColorPicker, NText } from 'naive-ui';
-;
+import { useMessage, NForm, NFormItemGi, NDrawer, NInput, NSelect, NIcon, NGrid, NGi, NColorPicker, NText } from 'naive-ui';
+
 import { loadProcs, getModelSteps } from '@/api/flow';
 import { getFormFields } from '@/service/api/formDesign/formDesign';
 import DatabaseConnectionConfig from '../components/DatabaseConnectionConfig.vue';

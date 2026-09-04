@@ -36,10 +36,8 @@
 
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import {
-  NPopover, NSpace, NText, NDivider, NColorPicker, NIcon
-} from 'naive-ui';
-;
+import { NPopover, NSpace, NText, NDivider, NColorPicker, NIcon } from 'naive-ui';
+
 
 defineOptions({
   name: 'ColorPicker'

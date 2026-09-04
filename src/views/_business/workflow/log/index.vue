@@ -27,25 +27,10 @@ import {
   fetchPerformanceLogContent,
   fetchCompressedLogContent
 } from '@/service/api/workflow/workflow-log';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NStatistic,
-  NTag,
-  NButton,
-  NSpace,
-  NSpin,
-  NSwitch,
-  NDataTable,
-  NEmpty,
-  NIcon,
-  NTabs,
-  NTabPane,
-  NInput,
-  useMessage
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NStatistic, NTag, NButton, NSpace, NSpin, NSwitch, NDataTable, NEmpty, NIcon, NTabs, NTabPane, NInput, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 import {
   RefreshOutline,
   CopyOutline

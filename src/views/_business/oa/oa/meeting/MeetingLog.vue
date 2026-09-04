@@ -10,11 +10,8 @@
  * @author chenweihua (对齐j前端 meetingLog.vue)
  */
 import { ref, reactive, computed, watch } from 'vue';
-import {
-  NDrawer, NTimeline, NTimelineItem, NText, NEmpty, NIcon,
-  NSpace
-} from 'naive-ui';
-;
+import { NDrawer, NTimeline, NTimelineItem, NText, NEmpty, NIcon, NSpace } from 'naive-ui';
+
 import dayjs from 'dayjs';
 import { fetchMeetingLog, type MeetingLog } from '@/service/api/oa';
 

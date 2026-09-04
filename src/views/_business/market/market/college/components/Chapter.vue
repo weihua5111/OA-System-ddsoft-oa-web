@@ -53,6 +53,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import { NTooltip, NButton, NIcon, NTag } from 'naive-ui';
+
 import {
   PlayCircleOutline,
   ArrowBackOutline

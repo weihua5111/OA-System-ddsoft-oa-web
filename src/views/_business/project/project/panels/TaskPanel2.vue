@@ -12,11 +12,8 @@
  * 6. 点击查看详情
  */
 import { ref, onMounted, computed } from 'vue';
-import { 
-  NCard, NButton, NIcon, NTag, NAvatar, NSelect, NInput, NRate,
-  NEmpty, NSpin, NBadge, useMessage 
-} from 'naive-ui';
-;
+import { NCard, NButton, NIcon, NTag, NAvatar, NSelect, NInput, NRate, NEmpty, NSpin, NBadge, useMessage } from 'naive-ui';
+
 import PanelContainer from '../components/PanelContainer.vue';
 import { fetchTaskList, fetchTaskCount } from '@/service/api/project';
 import type { Task, TaskQuery } from '@/types/api/project';
@@ -251,15 +248,16 @@ onMounted(() => {
               placeholder="优先级"
               size="small"
               style="width: 90px"
+              :options="[
+                { label: '1级', value: 1 },
+                { label: '2级', value: 2 },
+                { label: '3级', value: 3 },
+                { label: '4级', value: 4 },
+                { label: '5级', value: 5 }
+              ]"
               clearable
               @update:value="handleFilterChange"
-            >
-              <NSelectOption :value="1">1级</NSelectOption>
-              <NSelectOption :value="2">2级</NSelectOption>
-              <NSelectOption :value="3">3级</NSelectOption>
-              <NSelectOption :value="4">4级</NSelectOption>
-              <NSelectOption :value="5">5级</NSelectOption>
-            </NSelect>
+            />
             
             <NInput
               v-model:value="searchText"

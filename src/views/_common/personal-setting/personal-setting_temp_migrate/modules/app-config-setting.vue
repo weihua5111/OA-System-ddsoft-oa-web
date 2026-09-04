@@ -1,24 +1,9 @@
 ﻿<script setup lang="ts">
 import { reactive, ref, onMounted } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NForm,
-  NFormItem,
-  NInput,
-  NSelect,
-  NSwitch,
-  NButton,
-  NSpace,
-  NSpin,
-  NAlert,
-  NDataTable,
-  NTag,
-  NPopconfirm,
-  NInputNumber
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NSelect, NSwitch, NButton, NSpace, NSpin, NAlert, NDataTable, NTag, NPopconfirm, NInputNumber } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 import { $t } from '@/locales';
 import { request } from '@/service/request';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
@@ -57,9 +42,9 @@ const appPageList = ref<AppPageConfig[]>([]);
 const appPageColumns: DataTableColumns<AppPageConfig> = [
   { title: 'ID', key: 'id', align: 'center', width: 80 },
   { title: $t('page.personalSetting.appPage.pageTitle'), key: 'titleName', align: 'center' },
-  { title: $t('page.personalSetting.appPage.userInfo'), key: 'userinfoSwitch', align: 'center', render: (r) => r.userinfoSwitch === '1' ? '鉁? : '鉁? },
-  { title: $t('page.personalSetting.appPage.carousel'), key: 'carouselSwitch', align: 'center', render: (r) => r.carouselSwitch === '1' ? '鉁? : '鉁? },
-  { title: $t('page.personalSetting.appPage.search'), key: 'searchSwitch', align: 'center', render: (r) => r.searchSwitch === '1' ? '鉁? : '鉁? },
+  { title: $t('page.personalSetting.appPage.userInfo'), key: 'userinfoSwitch', align: 'center', render: (r) => r.userinfoSwitch === '1' ? '✓' : '✗' },
+  { title: $t('page.personalSetting.appPage.carousel'), key: 'carouselSwitch', align: 'center', render: (r) => r.carouselSwitch === '1' ? '✓' : '✗' },
+  { title: $t('page.personalSetting.appPage.search'), key: 'searchSwitch', align: 'center', render: (r) => r.searchSwitch === '1' ? '✓' : '✗' },
   {
     title: $t('common.operate'),
     key: 'actions',

@@ -6,6 +6,7 @@
  */
 import { ref, computed, watch } from 'vue';
 import { NSpin, NImage, NButton, NDivider } from 'naive-ui';
+
 import { request } from '@/service/request';
 // IM模块样式 - 与j前端 userInfo.vue 100% 对齐
 import '../styles/im-module.scss';

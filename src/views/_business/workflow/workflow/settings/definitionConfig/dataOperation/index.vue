@@ -15,7 +15,7 @@
  */
 import { ref, watch, h, type VNode, computed } from 'vue';
 import { useMessage, NIcon, NInput, NSelect, NButton, NDataTable, NCard, NForm } from 'naive-ui';
-;
+
 import { AddOutline, RemoveOutline } from '@vicons/ionicons5';
 import { operators } from '../common/dict';
 import DatabaseConnectionConfig from '../components/DatabaseConnectionConfig.vue';

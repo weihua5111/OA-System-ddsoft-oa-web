@@ -5,28 +5,10 @@
  * 显示合同的付款/收款计划列表
  */
 import { ref } from 'vue';
-import {
-  NButton,
-  NIcon,
-  NDataTable,
-  NTag,
-  NSpace,
-  NPopconfirm,
-  NModal,
-  NForm,
-  NFormItem,
-  NInput,
-  NInputNumber,
-  NSelect,
-  NDatePicker,
-  useMessage,
-  NEmpty,
-  NCard,
-  NGrid,
-  NGi
-} from 'naive-ui';
+import { NButton, NIcon, NDataTable, NTag, NSpace, NPopconfirm, NModal, NForm, NFormItem, NInput, NInputNumber, NSelect, NDatePicker, useMessage, NEmpty, NCard, NGrid, NGi } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-;
+
+
 import { h } from 'vue';
 import { getLocale } from '@/utils/format';
 import type { PaymentPlanItem } from '../../types';

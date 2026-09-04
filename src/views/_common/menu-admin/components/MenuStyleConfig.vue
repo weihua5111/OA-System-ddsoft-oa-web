@@ -14,25 +14,8 @@
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI
  */
 import { defineOptions, ref, computed, watch, onMounted } from 'vue';
-import {
-  NForm,
-  NFormItem,
-  NInput,
-  NColorPicker,
-  NButton,
-  NSpace,
-  NGrid,
-  NGi,
-  NInputNumber,
-  NSwitch,
-  NCard,
-  NIcon,
-  NSelect,
-  NSlider,
-  NDivider,
-  NText,
-  useMessage
-} from 'naive-ui';
+import { NForm, NFormItem, NInput, NColorPicker, NButton, NSpace, NGrid, NGi, NInputNumber, NSwitch, NCard, NIcon, NSelect, NSlider, NDivider, NText, useMessage } from 'naive-ui';
+
 import {
   RefreshOutline,
   CopyOutline,

@@ -9,9 +9,9 @@
       >
         <!-- 排名 -->
         <div class="rank-badge" :class="getRankClass(contributor.rank)">
-          <n-icon v-if="contributor.rank === 1" size="20" aria-hidden="true"><medal-rank-1 /></n-icon>
-          <n-icon v-else-if="contributor.rank === 2" size="20" aria-hidden="true"><medal-rank-2 /></n-icon>
-          <n-icon v-else-if="contributor.rank === 3" size="20" aria-hidden="true"><medal-rank-3 /></n-icon>
+          <n-icon v-if="contributor.rank === 1" size="20" aria-hidden="true"><MedalRank1 /></n-icon>
+          <n-icon v-else-if="contributor.rank === 2" size="20" aria-hidden="true"><MedalRank2 /></n-icon>
+          <n-icon v-else-if="contributor.rank === 3" size="20" aria-hidden="true"><MedalRank3 /></n-icon>
           <span v-else>{{ contributor.rank }}</span>
         </div>
 
@@ -58,11 +58,12 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { NIcon, NAvatar, NEmpty } from 'naive-ui';
+
 import {
   CreateOutline,
   DocumentTextOutline
-} from '@vicons/ionicons5';;;
-import { Medal as medal-rank-1, Medal as medal-rank-2, Medal as medal-rank-3 } from '@vicons/ionicons5';
+} from '@vicons/ionicons5';
+import { Medal as MedalRank1, Medal as MedalRank2, Medal as MedalRank3 } from '@vicons/ionicons5';
 
 interface Contributor {
   id: string | number;

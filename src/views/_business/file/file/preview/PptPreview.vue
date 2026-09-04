@@ -4,14 +4,8 @@
  * 使用 iframe 方式加载 PPTist 进行预览
  */
 import { ref, onMounted, onBeforeUnmount } from 'vue';
-import {
-  NIcon,
-  NButton,
-  NSpin,
-  NText,
-  NSpace,
-  useMessage
-} from 'naive-ui';
+import { NIcon, NButton, NSpin, NText, NSpace, useMessage } from 'naive-ui';
+
 import {
   DownloadOutline
 } from '@vicons/ionicons5';;;

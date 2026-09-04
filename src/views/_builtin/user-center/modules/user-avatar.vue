@@ -1,7 +1,9 @@
 ﻿<script setup lang="ts">
 import { reactive, ref } from 'vue';
-import type { UploadFileInfo } from 'naive-ui';
 import { NButton, NModal, NUpload } from 'naive-ui';
+import type { UploadFileInfo } from 'naive-ui';
+
+
 import { Cropper } from 'vue-advanced-cropper';
 import { useBoolean, useLoading } from '@sa/hooks';
 import { fetchUpdateUserAvatar } from '@/service/api/system';

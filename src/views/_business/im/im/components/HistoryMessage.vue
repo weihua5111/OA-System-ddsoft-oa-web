@@ -6,17 +6,8 @@
  * @author chenweihua
  */
 import { ref, computed, watch, nextTick } from 'vue';
-import {
-  NModal,
-  NTabs,
-  NTabPane,
-  NInput,
-  NButton,
-  NDatePicker,
-  NSpin,
-  NImage,
-  NPagination,
-} from 'naive-ui';
+import { NModal, NTabs, NTabPane, NInput, NButton, NDatePicker, NSpin, NImage, NPagination } from 'naive-ui';
+
 import ImEmpty from './ImEmpty.vue';
 import { request } from '@/service/request';
 import { getDefaultAvatarBySex, normalizeSexValue } from '@/utils/avatar';

@@ -195,11 +195,8 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import {
-  NButton, NIcon, NCard, NForm, NFormItem, NInput, NInputNumber,
-  NSelect, NSwitch, NUpload, NGrid, NGi, NEmpty, useMessage, useLoadingBar
-} from 'naive-ui';
-;
+import { NButton, NIcon, NCard, NForm, NFormItem, NInput, NInputNumber, NSelect, NSwitch, NUpload, NGrid, NGi, NEmpty, useMessage, useLoadingBar } from 'naive-ui';
+
 import {
   fetchCollegeCourseDetail,
   fetchCollegeCategoryList,

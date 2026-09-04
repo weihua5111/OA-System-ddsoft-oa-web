@@ -10,15 +10,8 @@
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI + ECharts
  */
 import { defineOptions, ref, watch, onMounted, onUnmounted } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NProgress,
-  NTag,
-  NEmpty,
-  NSpin
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NProgress, NTag, NEmpty, NSpin } from 'naive-ui';
+
 import * as echarts from 'echarts';
 import type { SystemPerformanceData, DruidPoolData, HikariPoolData } from '../api';
 

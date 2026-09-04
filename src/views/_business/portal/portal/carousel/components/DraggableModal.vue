@@ -4,7 +4,9 @@
  * 基于 NModal 实现可拖动效果
  */
 import { ref, watch, onMounted, onUnmounted } from 'vue'
-import { NModal } from 'naive-ui'
+import { NModal, NSpace, NButton } from 'naive-ui';
+
+
 
 const props = defineProps<{
   visible: boolean
@@ -98,7 +100,7 @@ onUnmounted(() => {
 </template>
 
 <script lang="ts">
-import { NSpace, NButton } from 'naive-ui'
+
 </script>
 
 <style scoped>

@@ -6,18 +6,8 @@
  * @author chenweihua
  */
 import { ref, computed, watch } from 'vue';
-import {
-  NScrollbar,
-  NImage,
-  NButton,
-  NInput,
-  NModal,
-  NPopover,
-  NDropdown,
-  NAvatar,
-  NTag,
-  useMessage,
-} from 'naive-ui';
+import { NScrollbar, NImage, NButton, NInput, NModal, NPopover, NDropdown, NAvatar, NTag, useMessage } from 'naive-ui';
+
 import { request } from '@/service/request';
 import { extractList, isOk } from '@/utils/response';
 import GroupAnnouncementDialog from './GroupAnnouncementDialog.vue';

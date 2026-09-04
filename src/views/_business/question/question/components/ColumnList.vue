@@ -28,7 +28,9 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted, h } from 'vue'
-import { NButton, NDataTable, useMessage, useDialog } from 'naive-ui'
+import { NButton, NDataTable, useMessage, useDialog } from 'naive-ui';
+
+
 import { SvgIcon } from '@/components/common'
 import { getListColumn, delColumn } from '../api'
 import AddColumnModal from './AddColumnModal.vue'

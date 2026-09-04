@@ -7,18 +7,10 @@
  */
 import { defineOptions } from 'vue';
 import { ref, h, withDefaults } from 'vue';
-import {
-  NModal,
-  NSpin,
-  NForm,
-  NFormItem,
-  NSelect,
-  NCheckbox,
-  NDataTable,
-  NSpace,
-  useMessage,
-  DataTableColumns
-} from 'naive-ui';
+import { NModal, NSpin, NForm, NFormItem, NSelect, NCheckbox, NDataTable, NSpace, useMessage } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
 
 defineOptions({ name: 'SpliceStepForm' });
 

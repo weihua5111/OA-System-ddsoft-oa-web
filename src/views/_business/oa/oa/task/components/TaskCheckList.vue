@@ -5,19 +5,8 @@
  * @description 任务目标/检查列表管理
  */
 import { ref, computed, reactive, onMounted } from 'vue';
-import {
-  NButton,
-  NIcon,
-  NSpace,
-  NCheckbox,
-  NProgress,
-  NEmpty,
-  NInput,
-  NModal,
-  NForm,
-  NFormItem,
-  useMessage
-} from 'naive-ui';
+import { NButton, NIcon, NSpace, NCheckbox, NProgress, NEmpty, NInput, NModal, NForm, NFormItem, useMessage } from 'naive-ui';
+
 import {
   TrashOutline,
   CreateOutline,

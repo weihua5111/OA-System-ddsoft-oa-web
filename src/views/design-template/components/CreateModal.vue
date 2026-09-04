@@ -71,6 +71,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { useMessage } from 'naive-ui';
+
 import { getToken } from '@/store/modules/auth/shared';
 import { saveTemplate } from '../api/designTemplate';
 import type { DesignTemplate, DesignTemplateSaveRequest } from '../api/designTemplate';

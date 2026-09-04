@@ -7,32 +7,11 @@
 import { defineOptions } from 'vue';
 import { ref, reactive, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import {
-  NCard,
-  NAvatar,
-  NTag,
-  NButton,
-  NSpace,
-  NTabs,
-  NTabPane,
-  NIcon,
-  NInput,
-  NSelect,
-  NDatePicker,
-  NTable,
-  NTooltip,
-  NModal,
-  NUpload,
-  NSpin,
-  NGrid,
-  NGi,
-  NAlert,
-  useMessage,
-  useDialog,
-  useLoadingBar,
-  type UploadFileInfo
-} from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
+import { NCard, NAvatar, NTag, NButton, NSpace, NTabs, NTabPane, NIcon, NInput, NSelect, NDatePicker, NTable, NTooltip, NModal, NUpload, NSpin, NGrid, NGi, NAlert, useMessage, useDialog, useLoadingBar } from 'naive-ui';
+import type { DataTableColumns, UploadFileInfo } from 'naive-ui';
+
+
+;;;
 import {
   CreateOutline,
   AddOutline,

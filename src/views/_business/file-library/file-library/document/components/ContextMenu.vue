@@ -4,17 +4,10 @@
  * 文件/文件夹的右键操作菜单
  */
 import { ref, computed, onMounted, onUnmounted, h } from 'vue';
-import {
-  NDropdown,
-  NIcon,
-  NSpace,
-  NButton,
-  NDivider,
-  useMessage,
-  useDialog
-} from 'naive-ui';
+import { NDropdown, NIcon, NSpace, NButton, NDivider, useMessage, useDialog } from 'naive-ui';
 import type { DropdownOption, DropdownGroupOption, DropdownDividerOption } from 'naive-ui';
-;
+
+
 import { useRouter } from 'vue-router';
 
 defineOptions({

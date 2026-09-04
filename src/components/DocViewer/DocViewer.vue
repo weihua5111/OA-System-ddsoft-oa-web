@@ -11,15 +11,8 @@
  */
 <script setup lang="ts">
 import { ref, computed, onMounted, watch, shallowRef } from 'vue';
-import {
-  NButton,
-  NSpin,
-  NEmpty,
-  NTooltip,
-  NModal,
-  useMessage,
-  NCard
-} from 'naive-ui';
+import { NButton, NSpin, NEmpty, NTooltip, NModal, useMessage, NCard } from 'naive-ui';
+
 import {
   DocViewerProps,
   DocType,

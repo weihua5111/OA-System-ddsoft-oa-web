@@ -78,14 +78,8 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import {
-  NTabs,
-  NTabPane,
-  NCard,
-  NIcon,
-  NEmpty,
-  NPagination
-} from 'naive-ui';
+import { NTabs, NTabPane, NCard, NIcon, NEmpty, NPagination } from 'naive-ui';
+
 import {
   EyeOutline,
   BookOutline

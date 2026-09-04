@@ -18,14 +18,10 @@ function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
   return value.toLocaleString(getLocale());
 }
-import {
-  NCard, NGrid, NGi, NButton, NDataTable, NTabs, NTabPane,
-  NTag, NIcon, NSpace, NInput, NSelect, NDatePicker,
-  NForm, NFormItem, NModal, NPopconfirm, NEmpty, NSpin,
-  NProgress, NDivider, useMessage, NAlert
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NButton, NDataTable, NTabs, NTabPane, NTag, NIcon, NSpace, NInput, NSelect, NDatePicker, NForm, NFormItem, NModal, NPopconfirm, NEmpty, NSpin, NProgress, NDivider, useMessage, NAlert } from 'naive-ui';
 import type { DataTableColumns, SelectOption, FormRules } from 'naive-ui';
-;
+
+
 import dayjs from 'dayjs';
 
 // 引入API和类型

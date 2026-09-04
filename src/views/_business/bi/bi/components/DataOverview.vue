@@ -6,7 +6,7 @@
  */
 import { computed, ref, onMounted, watch } from 'vue';
 import { NCard, NGrid, NGi, NIcon, NSpin, NSpace, NTooltip } from 'naive-ui';
-;
+
 import * as echarts from 'echarts';
 import type { OverviewData } from '@/types/api/bi';
 

@@ -210,7 +210,7 @@ describe('OA Project - 进度显示测试', () => {
   });
 });
 
-describe('OA Project - 任务统计测试', () | {}) {
+describe('OA Project - 任务统计测试', () => {
   it('应正确显示任务数量', () => {
     const project = { taskCount: 10, completedTaskCount: 5 };
     const taskText = `${project.completedTaskCount}/${project.taskCount}`;

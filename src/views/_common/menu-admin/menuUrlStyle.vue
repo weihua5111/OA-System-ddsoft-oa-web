@@ -7,6 +7,7 @@
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { useRoute } from 'vue-router';
 import { NSpin } from 'naive-ui';
+
 import MenuStyle from './components/menuStyle.vue';
 import { fetchGetMenuTypeList, fetchGetMenuByMenuType } from '@/service/api/system/menu-admin';
 

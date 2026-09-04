@@ -1,11 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import {
-  NInput,
-  NSpace,
-  NButton,
-  NTag
-} from 'naive-ui';
+import { NInput, NSpace, NButton, NTag } from 'naive-ui';
+
 import type { Note } from '@/types/api/note';
 
 const props = defineProps<{

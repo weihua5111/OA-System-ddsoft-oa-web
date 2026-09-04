@@ -111,20 +111,8 @@
 
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import {
-  NCard,
-  NSpace,
-  NText,
-  NButton,
-  NFormItem,
-  NRadioGroup,
-  NRadio,
-  NAlert,
-  NSelect,
-  NInputNumber,
-  NInput,
-  NSwitch,
-} from 'naive-ui';
+import { NCard, NSpace, NText, NButton, NFormItem, NRadioGroup, NRadio, NAlert, NSelect, NInputNumber, NInput, NSwitch } from 'naive-ui';
+
 import UserSelector from '@/views/_business/form-designer/form-designer/components/fields/UserSelector.vue';
 
 interface SplicingConfig {

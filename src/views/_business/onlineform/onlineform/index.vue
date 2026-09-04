@@ -236,26 +236,11 @@
 <script setup lang="ts">
 import { h, ref, reactive, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
-import {
-  NCard,
-  NButton,
-  NDataTable,
-  NSpace,
-  NIcon,
-  NModal,
-  NForm,
-  NFormItem,
-  NInput,
-  NSelect,
-  NAlert,
-  NUpload,
-  NTag,
-  NText,
-  NProgress,
-  NSwitch,
-  DataTableColumns,
-  UploadFile
-} from 'naive-ui'
+import { NCard, NButton, NDataTable, NSpace, NIcon, NModal, NForm, NFormItem, NInput, NSelect, NAlert, NUpload, NTag, NText, NProgress, NSwitch, useMessage } from 'naive-ui';
+import type { DataTableColumns, UploadFile } from 'naive-ui';
+
+
+
 import type { OnlineForm } from '@/service/api/onlineform/types'
 import {
   fetchOnlineFormList,
@@ -266,7 +251,7 @@ import {
 } from '@/service/api/onlineform'
 import { useAuthStore } from '@/store/modules/auth'
 import { useExport } from '@/composables/useExport'
-import { useMessage } from 'naive-ui'
+
 
 const router = useRouter()
 const authStore = useAuthStore()

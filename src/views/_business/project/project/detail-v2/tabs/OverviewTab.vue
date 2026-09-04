@@ -4,23 +4,8 @@
  * 展示项目基本信息、统计卡片、项目进度、团队成员等
  */
 import { ref, computed } from 'vue';
-import {
-  NCard,
-  NDescriptions,
-  NDescriptionsItem,
-  NProgress,
-  NAvatar,
-  NTag,
-  NButton,
-  NGrid,
-  NGi,
-  NSpace,
-  NIcon,
-  NTimeline,
-  NTimelineItem,
-  NDivider,
-  useMessage
-} from 'naive-ui';
+import { NCard, NDescriptions, NDescriptionsItem, NProgress, NAvatar, NTag, NButton, NGrid, NGi, NSpace, NIcon, NTimeline, NTimelineItem, NDivider, useMessage } from 'naive-ui';
+
 import {
   FlagOutline,
   CheckmarkCircleOutline,

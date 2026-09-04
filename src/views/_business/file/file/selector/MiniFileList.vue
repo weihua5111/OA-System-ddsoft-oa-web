@@ -3,13 +3,8 @@
  * 迷你文件列表组件
  */
 import { ref, computed } from 'vue';
-import {
-  NSpin,
-  NEmpty,
-  NButton,
-  NIcon,
-  NCheckbox
-} from 'naive-ui';
+import { NSpin, NEmpty, NButton, NIcon, NCheckbox } from 'naive-ui';
+
 import {
   RefreshOutline
 } from '@vicons/ionicons5';;;

@@ -18,33 +18,10 @@
  * 7. 单选模式
  */
 import { ref, shallowRef, reactive, computed, watch, onMounted, h } from 'vue';
-import {
-  NModal,
-  NCard,
-  NInput,
-  NButton,
-  NTabs,
-  NTabPane,
-  NGrid,
-  NGridItem,
-  NImage,
-  NColorPicker,
-  NSpin,
-  NIcon,
-  NTooltip,
-  useMessage,
-  NSpace,
-  NForm,
-  NFormItem,
-  NRadioGroup,
-  NRadio,
-  NInputNumber,
-  NUpload,
-  NUploadDragger,
-  NImagePreview,
-  NEmpty
-} from 'naive-ui';
+import { NModal, NCard, NInput, NButton, NTabs, NTabPane, NGrid, NGridItem, NImage, NColorPicker, NSpin, NIcon, NTooltip, useMessage, NSpace, NForm, NFormItem, NRadioGroup, NRadio, NInputNumber, NUpload, NUploadDragger, NImagePreview, NEmpty } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
+
+
 import { useDebounceFn } from '@vueuse/core';
 // 图标类型定义
 interface IconItem {

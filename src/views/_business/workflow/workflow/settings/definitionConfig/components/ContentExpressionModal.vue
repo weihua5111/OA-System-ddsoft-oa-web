@@ -13,20 +13,11 @@
 <script setup lang="ts">
 import { defineOptions } from 'vue';
 import { ref, computed, watch } from 'vue';
-import {
-  NModal,
-  NForm,
-  NFormItem,
-  NInputNumber,
-  NInput,
-  NButton,
-  NSelect,
-  NSpin,
-  NSpace,
-  NIcon,
-  useMessage,
-  type SelectOption
-} from 'naive-ui';
+import { NModal, NForm, NFormItem, NInputNumber, NInput, NButton, NSelect, NSpin, NSpace, NIcon, useMessage } from 'naive-ui';
+import type { SelectOption } from 'naive-ui';
+
+
+;;;
 import Icon from '@/components/common/Icon.vue';
 import {
   extractFormListFromStepSet,

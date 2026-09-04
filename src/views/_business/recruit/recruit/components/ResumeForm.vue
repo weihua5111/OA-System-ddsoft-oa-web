@@ -4,8 +4,10 @@
  * @author chenweihua
  */
 import { ref, reactive, computed } from 'vue';
-import type { FormInst, FormItemRule } from 'naive-ui';
 import { NForm, NFormItem, NInput, NSelect, NInputNumber, NSpace, NButton, NDivider, NUpload, NText, useMessage } from 'naive-ui';
+import type { FormInst, FormItemRule } from 'naive-ui';
+
+
 import { useI18n } from 'vue-i18n';
 import type { Resume } from '@/service/api/recruit';
 

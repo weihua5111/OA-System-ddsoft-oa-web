@@ -17,6 +17,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { NSpin, NEmpty, NText } from 'naive-ui';
+
 import { useFileStore } from '@/store/modules/file';
 import { fetchGetFolderLog } from '@/service/api/file';
 import type { FileLogItem } from '@/types/api/file';

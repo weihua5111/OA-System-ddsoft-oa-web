@@ -1,6 +1,7 @@
 ﻿<script setup lang="ts">
 import { h, ref, watch } from 'vue';
 import type { UploadFileInfo } from 'naive-ui';
+
 import { getToken } from '@/store/modules/auth/shared';
 import { useDownload } from '@/hooks/business/download';
 import { getServiceBaseURL } from '@/utils/service';

@@ -123,6 +123,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { useMessage } from 'naive-ui';
+
 import { Upload, Check } from '@element-plus/icons-vue';
 import FileIcons from './FileIcons.vue';
 import {
@@ -360,7 +361,7 @@ const uploadSlices = async (item: UploadItem, fileMd5: string) => {
       item.uploadedSlices = i + 1;
       item.progress = Math.round((item.uploadedSlices / totalSlices) * 100);
     } catch (error: any) {
-      throw new Error(STR.`分片\{i}上传失败: \{error.message}`);
+      throw new Error(`分片${i}上传失败: ${error.message}`);
     }
   }
 };
@@ -438,7 +439,7 @@ const removeFromQueue = (item: UploadItem) => {
  * 20260401-生成唯一ID
  */
 const generateId = (): string => {
-  return STR.`\{Date.now()}_\{Math.random().toString(36).substring(2, 9)}`;
+  return `${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
 };
 
 /**

@@ -2,6 +2,8 @@
 import { h } from 'vue';
 import { NDataTable, NTag, NSpace, NButton, NImage } from 'naive-ui';
 import type { DataTableColumns, PaginationProps } from 'naive-ui';
+
+
 import type { HomeCarousel } from '@/types/api/carousel';
 
 const props = defineProps<{

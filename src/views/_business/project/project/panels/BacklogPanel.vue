@@ -15,11 +15,8 @@
  */
 import { ref, onMounted, computed } from 'vue';
 import { useRouter } from 'vue-router';
-import { 
-  NCard, NRow, NCol, NStatistic, NButton, NIcon, 
-  NEmpty, NSpin, useMessage, NTooltip
-} from 'naive-ui';
-;
+import { NCard, NRow, NCol, NStatistic, NButton, NIcon, NEmpty, NSpin, useMessage, NTooltip } from 'naive-ui';
+
 import PanelContainer from '../components/PanelContainer.vue';
 import { fetchTableCountMock } from './mock-data';
 

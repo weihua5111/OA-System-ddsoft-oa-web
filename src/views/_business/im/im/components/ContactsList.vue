@@ -5,6 +5,7 @@
  */
 import { ref, computed, onMounted } from 'vue';
 import { NCollapse, NCollapseItem, NSpin, NScrollbar, NInput, NBadge } from 'naive-ui';
+
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import { getUserSelectorList } from '@/service/api/systemDesign';
 import { getDefaultAvatarBySex } from '@/utils/avatar';

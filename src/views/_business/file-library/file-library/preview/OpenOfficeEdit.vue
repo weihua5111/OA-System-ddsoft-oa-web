@@ -9,6 +9,7 @@
  */
 import { ref, computed, onMounted, watch } from 'vue';
 import { NButton, NSpace, useMessage } from 'naive-ui';
+
 import { fetchVerificationToken, getOpenOfficeEditorUrl } from './file-preview-api';
 
 defineOptions({

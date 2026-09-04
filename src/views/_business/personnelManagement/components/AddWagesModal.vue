@@ -6,19 +6,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref, reactive, watch } from 'vue';
-import {
-  NModal,
-  NCard,
-  NForm,
-  NFormItem,
-  NInput,
-  NInputNumber,
-  NSelect,
-  NButton,
-  NSpace,
-  NDatePicker,
-  useMessage
-} from 'naive-ui';
+import { NModal, NCard, NForm, NFormItem, NInput, NInputNumber, NSelect, NButton, NSpace, NDatePicker, useMessage } from 'naive-ui';
+
 import { createSalary } from '@/service/api/modules/personnel';
 
 defineOptions({ name: 'AddWagesModal' });

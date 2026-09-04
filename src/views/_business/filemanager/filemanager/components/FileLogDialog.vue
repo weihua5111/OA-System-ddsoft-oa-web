@@ -81,10 +81,8 @@
 
 <script setup lang="ts">
 import { ref, watch, computed, h } from 'vue';
-import {
-  NModal, NRadioGroup, NRadioButton, NGrid, NGi,
-  NDataTable, NSpin, NPagination, NTag, useMessage
-} from 'naive-ui';
+import { NModal, NRadioGroup, NRadioButton, NGrid, NGi, NDataTable, NSpin, NPagination, NTag, useMessage } from 'naive-ui';
+
 import {
   // ✅ 20260604-100%对齐：使用旧系统API
   getFileLog,

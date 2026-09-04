@@ -6,25 +6,10 @@
  */
 import { defineOptions } from 'vue';
 import { ref, computed } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGridItem,
-  NStatistic,
-  NProgress,
-  NTag,
-  NEmpty,
-  NScrollbar,
-  NIcon,
-  NButton,
-  NSpace,
-  NDataTable,
-  NCollapse,
-  NCollapseItem,
-  NInputNumber,
-  useMessage
-} from 'naive-ui';
+import { NCard, NGrid, NGridItem, NStatistic, NProgress, NTag, NEmpty, NScrollbar, NIcon, NButton, NSpace, NDataTable, NCollapse, NCollapseItem, NInputNumber, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 import { h } from 'vue';
 import { getLocale } from '@/utils/format';
 

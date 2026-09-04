@@ -11,6 +11,7 @@
 import { ref, onMounted } from 'vue';
 import { NGrid, NGi, NCard, NStatistic, NSpin, useMessage } from 'naive-ui';
 
+
 const message = useMessage();
 const loading = ref(false);
 

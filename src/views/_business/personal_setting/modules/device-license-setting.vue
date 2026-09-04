@@ -8,14 +8,8 @@
  * - 不设置为全员可使用
  */
 import { ref, reactive, onMounted } from 'vue';
-import {
-  NCard,
-  NButton,
-  NSelect,
-  NSpin,
-  NAvatar,
-  NIcon
-} from 'naive-ui';
+import { NCard, NButton, NSelect, NSpin, NAvatar, NIcon } from 'naive-ui';
+
 import {
   AddOutline
 } from '@vicons/ionicons5';;;

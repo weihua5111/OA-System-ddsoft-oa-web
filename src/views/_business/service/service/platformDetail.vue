@@ -5,14 +5,8 @@
  */
 import { ref, onMounted, computed } from 'vue';
 import { useRoute } from 'vue-router';
-import {
-  NButton,
-  NCard,
-  NEmpty,
-  NGrid,
-  NGi,
-  NSpace
-} from 'naive-ui';
+import { NButton, NCard, NEmpty, NGrid, NGi, NSpace } from 'naive-ui';
+
 import {
   fetchWorkDetail,
   fetchWorkSpecialById

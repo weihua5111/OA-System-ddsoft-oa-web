@@ -6,6 +6,7 @@
 import { defineOptions } from 'vue';
 import { useRouter } from 'vue-router';
 import { NCard, NGrid, NGi, NButton, NText, NIcon, NSpace, NEmpty } from 'naive-ui';
+
 import { $t } from '@/locales';
 
 defineOptions({ name: 'FreeFlowIndex' });

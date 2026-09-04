@@ -5,16 +5,10 @@
  * @author chenweihua
  */
 import { ref } from 'vue';
-import {
-  NButton,
-  NUpload,
-  NSpace,
-  NModal,
-  NResult,
-  NDivider,
-  useMessage,
-} from 'naive-ui';
+import { NButton, NUpload, NSpace, NModal, NResult, NDivider, useMessage } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
+
+
 import {
   fetchImportTemplate,
   fetchImportUsers,

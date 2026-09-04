@@ -12,17 +12,8 @@
  */
 import { computed, onMounted, onUnmounted, shallowRef, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import {
-  NButton,
-  NSpin,
-  NDrawer,
-  NDrawerContent,
-  NSpace,
-  NIcon,
-  NEmpty,
-  useMessage,
-  useDialog
-} from 'naive-ui';
+import { NButton, NSpin, NDrawer, NDrawerContent, NSpace, NIcon, NEmpty, useMessage, useDialog } from 'naive-ui';
+
 import {
   fetchGetFileInfoToById,
   fetchAddFileInCollect,

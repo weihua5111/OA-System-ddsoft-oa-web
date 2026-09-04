@@ -4,27 +4,11 @@
  */
 <script setup lang="ts">
 import { ref, reactive, computed, watch, onMounted } from 'vue';
-import {
-  NCard,
-  NForm,
-  NFormItem,
-  NInput,
-  NSelect,
-  NButton,
-  NSpace,
-  NGrid,
-  NGridItem,
-  NTable,
-  NIcon,
-  NModal,
-  NPopover,
-  NCollapse,
-  NCollapseItem,
-  NAlert,
-  NSpin,
-  useMessage,
-  type DataTableColumns
-} from 'naive-ui';
+import { NCard, NForm, NFormItem, NInput, NSelect, NButton, NSpace, NGrid, NGridItem, NTable, NIcon, NModal, NPopover, NCollapse, NCollapseItem, NAlert, NSpin, useMessage } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
+;;;
 import { Icon } from '@iconify/vue';;
 
 defineOptions({ name: 'DataOperation' });

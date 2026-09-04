@@ -3,13 +3,8 @@
  * PDF预览组件
  */
 import { ref, onMounted, onBeforeUnmount, watch, nextTick } from 'vue';
-import {
-  NIcon,
-  NButton,
-  NSpin,
-  NText,
-  NSpace
-} from 'naive-ui';
+import { NIcon, NButton, NSpin, NText, NSpace } from 'naive-ui';
+
 import {
   DownloadOutline
 } from '@vicons/ionicons5';;;

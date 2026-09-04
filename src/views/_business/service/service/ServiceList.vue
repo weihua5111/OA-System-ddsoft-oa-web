@@ -4,19 +4,10 @@
  * @author chenweihua
  */
 import { ref, onMounted, h } from 'vue';
-import {
-  NButton,
-  NCard,
-  NDataTable,
-  NIcon,
-  NModal,
-  NPagination,
-  NSpace,
-  NTag,
-  useMessage,
-  useDialog
-} from 'naive-ui';
+import { NButton, NCard, NDataTable, NIcon, NModal, NPagination, NSpace, NTag, useMessage, useDialog } from 'naive-ui';
 import type { DataTableColumns, PaginationProps } from 'naive-ui';
+
+
 import {
   fetchServiceList,
   deleteService,

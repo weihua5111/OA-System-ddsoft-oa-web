@@ -4,20 +4,8 @@
  * 功能：项目售后管理页面，包含售后统计、饼图分析、工单列表
  */
 import { ref, computed, h } from 'vue';
-import {
-  NCard,
-  NButton,
-  NIcon,
-  NTag,
-  NDataTable,
-  NSpace,
-  NTabs,
-  NTabPane,
-  NGrid,
-  NGi,
-  NProgress,
-  useMessage
-} from 'naive-ui';
+import { NCard, NButton, NIcon, NTag, NDataTable, NSpace, NTabs, NTabPane, NGrid, NGi, NProgress, useMessage } from 'naive-ui';
+
 import {
   ConstructOutline,
   SparklesOutline,

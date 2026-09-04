@@ -147,10 +147,8 @@
 
 <script setup lang="ts">
 import { ref, computed, nextTick, onMounted } from 'vue';
-import {
-  NInput, NIcon, NAvatar, NBadge, NEmpty, NButton, NTooltip,
-  NTag
-} from 'naive-ui';
+import { NInput, NIcon, NAvatar, NBadge, NEmpty, NButton, NTooltip, NTag } from 'naive-ui';
+
 import {
   SearchOutline,
   CallOutline,

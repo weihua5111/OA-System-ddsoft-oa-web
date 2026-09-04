@@ -6,16 +6,8 @@
  * @author chenweihua
  */
 import { ref, computed, onMounted, nextTick, watch } from 'vue';
-import {
-  NScrollbar,
-  NInput,
-  NButton,
-  NImage,
-  NModal,
-  NSpin,
-  NTabs,
-  NTabPane,
-} from 'naive-ui';
+import { NScrollbar, NInput, NButton, NImage, NModal, NSpin, NTabs, NTabPane } from 'naive-ui';
+
 import { request } from '@/service/request';
 import { isOk, extractList } from '@/utils/response';
 import type { Message, AssistantSetting, SearchTip } from '../types/im';

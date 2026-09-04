@@ -5,15 +5,8 @@
  * 支持单选/多选模式，用于选择文件或文件夹
  */
 import { ref, computed, watch } from 'vue';
-import {
-  NModal,
-  NButton,
-  NSpace,
-  NSpin,
-  NEmpty,
-  NIcon,
-  useMessage
-} from 'naive-ui';
+import { NModal, NButton, NSpace, NSpin, NEmpty, NIcon, useMessage } from 'naive-ui';
+
 import {
   fetchGetRoot,
   fetchGetFileInfoById

@@ -17,14 +17,10 @@
  * @author chenweihua (对齐j前端 meetingRoomAdd.vue)
  */
 import { ref, reactive, computed } from 'vue';
-import {
-  NModal, NForm, NFormItem, NInput, NButton, NSpace, NIcon,
-  NTreeSelect, NSelect, NInputNumber, NTimePicker, NUpload,
-  NImage, NImageGroup, NCheckboxGroup, NCheckbox, NGrid, NGi,
-  useMessage
-} from 'naive-ui';
-import type { NTreeSelectOption, UploadFile } from 'naive-ui';
-;
+import { NModal, NForm, NFormItem, NInput, NButton, NSpace, NIcon, NTreeSelect, NSelect, NInputNumber, NTimePicker, NUpload, NImage, NImageGroup, NCheckboxGroup, NCheckbox, NGrid, NGi, useMessage } from 'naive-ui';
+import type { UploadFile, TreeSelectOption } from 'naive-ui';
+
+
 import dayjs from 'dayjs';
 import {
   fetchMeetingRoomCreate, fetchMeetingRoomUpdate,

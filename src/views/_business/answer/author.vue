@@ -73,6 +73,7 @@
 <script setup lang="tsx">
 import { h, onMounted, ref } from 'vue';
 import { NTag, NText, useMessage } from 'naive-ui';
+
 import { fetchPointsAccount, fetchPointsRecords } from '@/service/api/community/answer';
 import { getLocale } from '@/utils/format';
 

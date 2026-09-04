@@ -113,7 +113,7 @@ var flowInstId = null;
 var taskId = '';
 var step = 0;
 
-import Vue, { h } from 'vue';
+import { h } from 'vue';
 import moment from 'dayjs';
 // 20260528-迁移到Vue3：移除vuex mapGetters
 import { useAuthStore } from '@/store/modules/auth';
@@ -189,7 +189,7 @@ export default {
   },
   data() {
     tokenKey = 'userAccessToken';
-    tokenValue = Vue.ls.get(ACCESS_TOKEN);
+    tokenValue = localStorage.getItem(ACCESS_TOKEN);
 
     return {
       selectorDataModal: false,

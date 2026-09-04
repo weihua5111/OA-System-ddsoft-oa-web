@@ -15,22 +15,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref, computed, watch } from 'vue';
-import {
-  NCard,
-  NInput,
-  NButton,
-  NSpace,
-  NPopconfirm,
-  NRadioGroup,
-  NRadio,
-  NRate,
-  NScrollbar,
-  NEmpty,
-  NModal,
-  NForm,
-  NFormItem,
-  useMessage
-} from 'naive-ui';
+import { NCard, NInput, NButton, NSpace, NPopconfirm, NRadioGroup, NRadio, NRate, NScrollbar, NEmpty, NModal, NForm, NFormItem, useMessage } from 'naive-ui';
+
 import { $t } from '@/locales';
 
 defineOptions({ name: 'OpinionManager' });
@@ -370,7 +356,7 @@ defineExpose({
                 @click.stop="handleScore(opinion)"
               >
                 <template #icon>
-                  <Icon icon="material-symbols:star" :class="{ 'star-active': opinion.score && opinion.score  aria-hidden="true"> 0 }" />
+                  <Icon icon="material-symbols:star" :class="{ 'star-active': opinion.score && opinion.score > 0 }" aria-hidden="true" />
                 </template>
                 <span v-if="opinion.score" class="score-text">{{ opinion.score }}分</span>
               </NButton>

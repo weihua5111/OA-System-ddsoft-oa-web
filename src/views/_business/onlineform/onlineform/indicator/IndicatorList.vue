@@ -6,29 +6,10 @@
  */
 import { ref, reactive, onMounted, h, computed } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NCard,
-  NInput,
-  NInputGroup,
-  NButton,
-  NIcon,
-  NSpace,
-  NTree,
-  NDataTable,
-  NPagination,
-  NSwitch,
-  NTag,
-  NText,
-  NEmpty,
-  NSpin,
-  NModal,
-  NTabs,
-  NTabPane,
-  useMessage,
-  useDialog
-} from 'naive-ui';
+import { NCard, NInput, NInputGroup, NButton, NIcon, NSpace, NTree, NDataTable, NPagination, NSwitch, NTag, NText, NEmpty, NSpin, NModal, NTabs, NTabPane, useMessage, useDialog } from 'naive-ui';
 import type { TreeOption, DataTableColumns, PaginationProps } from 'naive-ui';
-;
+
+
 import {
   fetchIndicatorList,
   fetchIndicatorOverview,

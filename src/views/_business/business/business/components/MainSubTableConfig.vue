@@ -5,31 +5,10 @@
  * 功能：配置主表副表字段映射、联动字段设置
  */
 import { ref, watch, h } from 'vue';
-import {
-  NModal,
-  NCard,
-  NDataTable,
-  NButton,
-  NIcon,
-  NSpace,
-  NText,
-  NTag,
-  NSwitch,
-  NInput,
-  NGrid,
-  NGi,
-  NDivider,
-  NAlert,
-  NEmpty,
-  NPopconfirm,
-  NInputNumber,
-  NSelect,
-  NTabs,
-  NTabPane,
-  NCheckbox,
-  useMessage
-} from 'naive-ui';
+import { NModal, NCard, NDataTable, NButton, NIcon, NSpace, NText, NTag, NSwitch, NInput, NGrid, NGi, NDivider, NAlert, NEmpty, NPopconfirm, NInputNumber, NSelect, NTabs, NTabPane, NCheckbox, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 
 interface Props {
   visible: boolean;

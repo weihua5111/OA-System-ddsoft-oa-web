@@ -5,20 +5,8 @@
  * @description 用于OA审批流程中嵌入合同审批节点，后续与Flowable工作流引擎集成
  */
 import { ref, computed } from 'vue';
-import {
-  NCard,
-  NDescriptions,
-  NDescriptionsItem,
-  NTag,
-  NButton,
-  NSpace,
-  NInput,
-  NAlert,
-  NIcon,
-  NDivider,
-  useMessage
-} from 'naive-ui';
-;
+import { NCard, NDescriptions, NDescriptionsItem, NTag, NButton, NSpace, NInput, NAlert, NIcon, NDivider, useMessage } from 'naive-ui';
+
 
 /** 审批状态枚举 */
 type ApprovalStatus = 'pending' | 'processing' | 'approved' | 'rejected';

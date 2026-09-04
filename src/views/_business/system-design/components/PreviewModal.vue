@@ -3,13 +3,8 @@
  * 预览弹窗组件
  */
 import { computed, ref, watch } from 'vue';
-import {
-  NButton,
-  NCard,
-  NModal,
-  NSpace,
-  NSpin
-} from 'naive-ui';
+import { NButton, NCard, NModal, NSpace, NSpin } from 'naive-ui';
+
 
 /** 预览数据接口 */
 interface PreviewData {

@@ -4,17 +4,8 @@
  * 功能：项目费用管理页面，包含费用统计、费用分类饼图、费用列表
  */
 import { ref, computed, h } from 'vue';
-import {
-  NCard,
-  NButton,
-  NIcon,
-  NTag,
-  NDataTable,
-  NSpace,
-  NTabs,
-  NTabPane,
-  useMessage
-} from 'naive-ui';
+import { NCard, NButton, NIcon, NTag, NDataTable, NSpace, NTabs, NTabPane, useMessage } from 'naive-ui';
+
 import {
   ReceiptOutline,
   CheckmarkCircleOutline,

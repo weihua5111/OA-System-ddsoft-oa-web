@@ -7,18 +7,8 @@
 import { defineOptions } from 'vue';
 import { useRouter } from 'vue-router';
 import { ref, onMounted, computed } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NStatistic,
-  NSpin,
-  NButton,
-  NTag,
-  NIcon,
-  useMessage,
-  NEmpty
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NStatistic, NSpin, NButton, NTag, NIcon, useMessage, NEmpty } from 'naive-ui';
+
 import {
   fetchAllCarousels,
   fetchActiveCarousels,

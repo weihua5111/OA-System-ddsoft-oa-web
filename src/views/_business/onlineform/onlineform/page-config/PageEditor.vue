@@ -225,7 +225,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, watch } from 'vue';
 import { useMessage } from 'naive-ui';
-;
+
 import {
   fetchComponentTree,
   fetchPageConfigByCode,

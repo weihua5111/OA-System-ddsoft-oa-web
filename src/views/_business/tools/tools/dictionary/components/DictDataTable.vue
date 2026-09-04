@@ -1,5 +1,6 @@
 <script setup lang="tsx">
 import { NButton, NDivider, NImage, NSpace, NTag } from 'naive-ui';
+
 import { useAuth } from '@/hooks/business/auth';
 import { $t } from '@/locales';
 import ButtonIcon from '@/components/custom/button-icon.vue';

@@ -5,17 +5,8 @@
  * 对应j前端 AuthoritySet.vue
  */
 import { ref, shallowRef, computed, watch, onMounted, nextTick } from 'vue';
-import {
-  NModal,
-  NCard,
-  NButton,
-  NTag,
-  NSpin,
-  NGrid,
-  NGridItem,
-  NSpace,
-  useMessage
-} from 'naive-ui';
+import { NModal, NCard, NButton, NTag, NSpin, NGrid, NGridItem, NSpace, useMessage } from 'naive-ui';
+
 import { h } from 'vue';
 import { $t } from '@/locales';
 import { request } from '@/service/request';

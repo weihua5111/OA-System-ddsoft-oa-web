@@ -12,13 +12,11 @@
  * @author chenweihua (对齐j前端 meetingRoom.vue)
  */
 import { ref, reactive, onMounted } from 'vue';
-import {
-  NCard, NButton, NSpace, NIcon, NTable, NDataTable, NInput,
-  NInputNumber, NSelect, NTreeSelect, NTag, NText, useMessage,
-  NModal, NTreeSelectOption, NSpin
-} from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-;
+import { NCard, NButton, NSpace, NIcon, NTable, NDataTable, NInput, NInputNumber, NSelect, NTreeSelect, NTag, NText, useMessage, NModal, NSpin } from 'naive-ui';
+import type { TreeSelectOption, DataTableColumns } from 'naive-ui';
+
+
+
 import {
   fetchMeetingRoomList, fetchMeetingRoomDelete, fetchMeetingRoomTypeDict,
   type MeetingRoom

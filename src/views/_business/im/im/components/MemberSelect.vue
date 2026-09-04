@@ -5,13 +5,8 @@
  * @author chenweihua
  */
 import { ref, computed, watch } from 'vue';
-import {
-  NInput,
-  NScrollbar,
-  NImage,
-  NButton,
-  useMessage,
-} from 'naive-ui';
+import { NInput, NScrollbar, NImage, NButton, useMessage } from 'naive-ui';
+
 import { request } from '@/service/request';
 import { isOk, extractList } from '@/utils/response';
 import ImEmpty from './ImEmpty.vue';

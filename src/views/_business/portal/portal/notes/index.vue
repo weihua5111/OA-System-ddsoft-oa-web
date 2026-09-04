@@ -1,19 +1,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted, computed, h } from 'vue';
-import {
-  NSpace,
-  NButton,
-  NInput,
-  NCard,
-  NTabs,
-  NTabPane,
-  NDataTable,
-  NTag,
-  NModal,
-  NEmpty,
-  NSpin,
-  useMessage
-} from 'naive-ui';
+import { NSpace, NButton, NInput, NCard, NTabs, NTabPane, NDataTable, NTag, NModal, NEmpty, NSpin, useMessage } from 'naive-ui';
+
 import type { Note } from '@/types/api/note';
 import {
   fetchNoteList,

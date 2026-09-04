@@ -4,28 +4,8 @@
  * 包含右键菜单配置、页面布局设计、组件拖拽配置、样式配置等功能
  */
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
-import {
-  NButton,
-  NCard,
-  NColorPicker,
-  NDivider,
-  NEmpty,
-  NForm,
-  NFormItem,
-  NGrid,
-  NGridItem,
-  NIcon,
-  NInput,
-  NInputNumber,
-  NScrollbar,
-  NSelect,
-  NSpace,
-  NSwitch,
-  NTabPane,
-  NTabs,
-  NTree,
-  NPopconfirm
-} from 'naive-ui';
+import { NButton, NCard, NColorPicker, NDivider, NEmpty, NForm, NFormItem, NGrid, NGridItem, NIcon, NInput, NInputNumber, NScrollbar, NSelect, NSpace, NSwitch, NTabPane, NTabs, NTree, NPopconfirm } from 'naive-ui';
+
 import { useBoolean } from '@sa/hooks';
 import PageLayout from './PageLayout.vue';
 import ComponentDrag from './ComponentDrag.vue';

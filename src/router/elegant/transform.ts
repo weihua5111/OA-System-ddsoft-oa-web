@@ -479,6 +479,7 @@ const routeMap: RouteMap = {
   "system_system_temp_migrate_atlas": "/system/system/temp/migrate/atlas",
   "system_system_temp_migrate_client": "/system/system/temp/migrate/client",
   "system_system_temp_migrate_config": "/system/system/temp/migrate/config",
+  "system_system_temp_migrate_context-menu": "/system/system/temp/migrate/context-menu",
   "system_system_temp_migrate_dept": "/system/system/temp/migrate/dept",
   "system_system_temp_migrate_dict": "/system/system/temp/migrate/dict",
   "system_system_temp_migrate_menu": "/system/system/temp/migrate/menu",

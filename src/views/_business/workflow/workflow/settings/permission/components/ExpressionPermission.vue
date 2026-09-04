@@ -4,18 +4,8 @@
  */
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import {
-  NSpace,
-  NInput,
-  NButton,
-  NPopover,
-  NCard,
-  NGrid,
-  NGi,
-  NTag,
-  NAlert,
-  NInputGroup,
-} from 'naive-ui';
+import { NSpace, NInput, NButton, NPopover, NCard, NGrid, NGi, NTag, NAlert, NInputGroup } from 'naive-ui';
+
 import Icon from '@/components/Icon';
 import { EXPRESSION_TEMPLATES, ExpressionTemplate } from '../types';
 

@@ -1,21 +1,10 @@
 ﻿<script setup lang="ts">
 import { ref, watch } from 'vue';
-import {
-  NDrawer,
-  NDrawerContent,
-  NForm,
-  NFormItem,
-  NInput,
-  NSwitch,
-  NButton,
-  NSpace,
-  NCard,
-  NImage,
-  NImageGroup,
-  NIcon,
-  NUpload,
-  type UploadFileInfo
-} from 'naive-ui';
+import { NDrawer, NDrawerContent, NForm, NFormItem, NInput, NSwitch, NButton, NSpace, NCard, NImage, NImageGroup, NIcon, NUpload } from 'naive-ui';
+import type { UploadFileInfo } from 'naive-ui';
+
+
+;;;
 
 const props = defineProps<{
   visible: boolean;

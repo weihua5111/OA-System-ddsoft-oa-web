@@ -389,17 +389,12 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
-import {
-  NSpin,
-  NSpace,
-  NSelect,
-  NTreeSelect,
-  NInputNumber,
-  NIcon,
-  NButton,
-  type SelectOption,
-  type TreeSelectOption
-} from 'naive-ui'
+import { NSpin, NSpace, NSelect, NTreeSelect, NInputNumber, NIcon, NButton } from 'naive-ui';
+import type { SelectOption, TreeSelectOption } from 'naive-ui';
+
+
+;;
+
 import {
   getFaAppSetting,
   saveFaAppSetting,

@@ -5,6 +5,7 @@
  * 质量类：验收通过率/驳回次数/评分分布/返工率（部分指标为演示计算）
  */
 import { NCard, NGrid, NGi, NStatistic, NText } from 'naive-ui';
+
 import { computed, onMounted, ref, watch } from 'vue';
 import { fetchStatistics } from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';

@@ -4,7 +4,9 @@
  * 适合单张大图展示，配置变更时需要立即重建组件以刷新轮播状态。
  */
 import { ref } from 'vue'
-import { NCarousel, NCarouselItem, NImage } from 'naive-ui'
+import { NCarousel, NCarouselItem, NImage } from 'naive-ui';
+
+
 import type { CarouselImageItem, PlaySettings } from './carouselTypes'
 
 const props = defineProps<{

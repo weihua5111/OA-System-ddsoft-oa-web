@@ -10,6 +10,8 @@ import { fetchResumeList, fetchMyResumeList, fetchDeleteResume, fetchCancelApply
 import { useLoading } from '@/hooks';
 import { NCard, NSpace, NButton, NTag, NDataTable, NEmpty, NPagination, NPopconfirm, useMessage, useDialog } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 import { useI18n } from 'vue-i18n';
 import { SvgIcon } from '@/components/common';
 import { getLocale } from '@/utils/format';

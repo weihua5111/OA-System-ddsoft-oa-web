@@ -5,6 +5,7 @@
  */
 import { ref } from 'vue';
 import { NModal, NCard, NForm, NFormItem, NInput, NSpace, NButton, NTransfer, useMessage } from 'naive-ui';
+
 import type { HomePanel } from '@/service/api/homePanel';
 import { getHomePanelById, bindPanelUser } from '@/service/api/homePanel';
 

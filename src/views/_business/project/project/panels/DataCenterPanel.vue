@@ -10,12 +10,11 @@
  * 4. 月度工作数据（折线图） - R3
  */
 import { ref, onMounted, onUnmounted, nextTick, computed } from 'vue';
-import {
-  NCard, NGrid, NGi, NProgress, NSpin, NTabs, NTabPane,
-  NDatePicker, NButton, NIcon, NTooltip, NDropdown, NDropdownOption,
-  NEmpty, NSelect
-} from 'naive-ui';
-;
+import { NCard, NGrid, NGi, NProgress, NSpin, NTabs, NTabPane, NDatePicker, NButton, NIcon, NTooltip, NDropdown, NEmpty, NSelect } from 'naive-ui';
+import type { DropdownOption } from 'naive-ui';
+
+
+
 import * as echarts from 'echarts';
 import { getLocale } from '@/utils/format';
 

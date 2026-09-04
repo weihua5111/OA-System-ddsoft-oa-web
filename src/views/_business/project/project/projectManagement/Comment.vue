@@ -4,22 +4,10 @@
  * 从 Vue 2 + Ant Design Vue 迁移到 Vue 3 + Naive UI + TypeScript
  */
 import { ref, onMounted, h } from 'vue';
-import {
-  NCard,
-  NAvatar,
-  NButton,
-  NIcon,
-  NInput,
-  NSpace,
-  NList,
-  NListItem,
-  NComment,
-  NEmpty,
-  NUpload,
-  useMessage
-} from 'naive-ui';
+import { NCard, NAvatar, NButton, NIcon, NInput, NSpace, NList, NListItem, NThing, NEmpty, NUpload, useMessage } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
-;
+
+
 import { useAuthStore } from '@/store/modules/auth';
 import {
   fetchCommentList,
@@ -234,12 +222,15 @@ onMounted(() => {
         <NEmpty v-if="commentList.length === 0" description="暂无评论" />
 
         <div v-for="comment in commentList" :key="comment.id" class="comment-item">
-          <NComment
-            :avatar="baseImgUrl + comment.userImage"
-            :author="comment.userName"
-            :datetime="formatDate(comment.createDate)"
+          <!-- NComment 在 naive-ui 2.45 不存在，改用 NThing 还原头像+作者+内容+点赞/回复操作的评论样式 -->
+          <NThing
+            :title="comment.userName"
+            :description="formatDate(comment.createDate)"
           >
-            <template #actions>
+            <template #avatar>
+              <NAvatar :src="baseImgUrl + comment.userImage" :size="40" round />
+            </template>
+            <template #action>
               <span class="action-btn" @click="handleLike(comment)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                 <NIcon
                   :component="ThumbsUpOutline"
@@ -292,7 +283,7 @@ onMounted(() => {
                 <NButton type="primary" size="small" @click="handleSubmitReply">回复</NButton>
               </div>
             </div>
-          </NComment>
+          </NThing>
         </div>
       </div>
     </NCard>

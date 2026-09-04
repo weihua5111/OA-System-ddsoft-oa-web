@@ -136,11 +136,8 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, watch } from 'vue';
 import { useRoute } from 'vue-router';
-import {
-  NCarousel, NIcon, NAvatar, NTooltip, NButton, NTabs, NTabPane,
-  NInput, NSpace, NCheckbox, NModal, useMessage
-} from 'naive-ui';
-;
+import { NCarousel, NIcon, NAvatar, NTooltip, NButton, NTabs, NTabPane, NInput, NSpace, NCheckbox, NModal, useMessage } from 'naive-ui';
+
 import { fetchProductDetail } from '@/service/api/modules/product';
 import type { ProductDetail } from '@/types/api/product';
 

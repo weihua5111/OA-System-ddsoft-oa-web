@@ -109,7 +109,7 @@
 import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { NIcon } from 'naive-ui';
-;
+
 import {
   fetchLibraryUserInfo,
   fetchLibraryFileList,

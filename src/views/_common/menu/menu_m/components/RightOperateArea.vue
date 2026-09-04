@@ -54,10 +54,8 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
-import {
-  NSpace, NButton, NIcon, NDropdown, NAvatar, NBadge,
-  useMessage
-} from 'naive-ui';
+import { NSpace, NButton, NIcon, NDropdown, NAvatar, NBadge, useMessage } from 'naive-ui';
+
 import {
   PersonOutline,
   AppsOutline,

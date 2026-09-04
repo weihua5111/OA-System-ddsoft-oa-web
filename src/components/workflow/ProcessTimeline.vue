@@ -9,19 +9,8 @@
  */
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue';
-import {
-  NCard,
-  NAvatar,
-  NTag,
-  NSpace,
-  NImage,
-  NImageGroup,
-  NButton,
-  NEmpty,
-  NSpin,
-  NTooltip,
-  useMessage
-} from 'naive-ui';
+import { NCard, NAvatar, NTag, NSpace, NImage, NImageGroup, NButton, NEmpty, NSpin, NTooltip, useMessage } from 'naive-ui';
+
 import type { TimelineItem, TimelineItemType } from '@/service/api/workflow/types';
 import { fetchProcessTimeline } from '@/service/api/workflow';
 import { getLocale } from '@/utils/format';

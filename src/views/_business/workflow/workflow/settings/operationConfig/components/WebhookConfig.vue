@@ -9,33 +9,10 @@
  */
 <script setup lang="ts">
 import { ref, watch, computed, onMounted } from 'vue';
-import {
-  NSpace,
-  NFormItem,
-  NSelect,
-  NInput,
-  NInputNumber,
-  NSwitch,
-  NCheckbox,
-  NCheckboxGroup,
-  NCollapse,
-  NCollapseItem,
-  NGrid,
-  NGi,
-  NButton,
-  NIcon,
-  NText,
-  NPopover,
-  NDataTable,
-  NTag,
-  NTabs,
-  NTabPane,
-  NProgress,
-  NStatistic,
-  NCard,
-  useMessage
-} from 'naive-ui';
+import { NSpace, NFormItem, NSelect, NInput, NInputNumber, NSwitch, NCheckbox, NCheckboxGroup, NCollapse, NCollapseItem, NGrid, NGi, NButton, NIcon, NText, NPopover, NDataTable, NTag, NTabs, NTabPane, NProgress, NStatistic, NCard, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 import Icon from '@/components/Icon';
 import {
   DocumentTextOutline,
@@ -291,7 +268,7 @@ const logColumns = computed<DataTableColumns<WebhookLog>>(() => [
           onClick: () => viewLogDetail(row)
         }, { default: () => '详情' })
       ]
-    }))
+    })
   }
 ]);
 

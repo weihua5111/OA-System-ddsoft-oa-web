@@ -11,14 +11,8 @@
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI
  */
 import { defineOptions, computed } from 'vue';
-import {
-  NCard,
-  NStatistic,
-  NProgress,
-  NTag,
-  NButton,
-  useMessage
-} from 'naive-ui';
+import { NCard, NStatistic, NProgress, NTag, NButton, useMessage } from 'naive-ui';
+
 import {
   ServerOutline,
   SpeedometerOutline,

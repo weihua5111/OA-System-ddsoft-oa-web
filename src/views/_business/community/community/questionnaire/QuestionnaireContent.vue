@@ -6,19 +6,11 @@
  */
 import { defineOptions } from 'vue';
 import { ref, reactive, computed } from 'vue';
-import {
-  NCard,
-  NInput,
-  NButton,
-  NSpace,
-  NSelect,
-  NCheckbox,
-  NIcon,
-  NDivider,
-  NGrid,
-  NGi,
-  type QuestionnaireQuestionType
-} from 'naive-ui';
+import { NCard, NInput, NButton, NSpace, NSelect, NCheckbox, NIcon, NDivider, NGrid, NGi } from 'naive-ui';
+import type { QuestionnaireQuestionType } from 'naive-ui';
+
+
+;;;
 
 defineOptions({ name: 'CommunityQuestionnaireContent' });
 

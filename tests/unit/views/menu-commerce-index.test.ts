@@ -115,7 +115,7 @@ describe('Monitor Commerce - 趋势分析测试', () => {
   });
 });
 
-describe('Monitor Commerce - 图表数据测试', () | {}) {
+describe('Monitor Commerce - 图表数据测试', () => {
   it('应正确生成图表数据', () => {
     const chartData = ref([
       { date: '2024-01-01', value: 100 },

@@ -7,6 +7,7 @@ import { defineOptions } from 'vue';
 import { ref } from 'vue';
 import { NIcon } from 'naive-ui';
 
+
 defineOptions({ name: 'FavoriteButton' });
 
 interface Props {

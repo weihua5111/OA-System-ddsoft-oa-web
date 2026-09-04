@@ -5,20 +5,10 @@
  * 支持当前用户修改个人资料、头像、签名、身份证等
  */
 import { ref, reactive, onMounted } from 'vue';
-import {
-  NCard,
-  NForm,
-  NFormItem,
-  NGrid,
-  NGridItem,
-  NInput,
-  NButton,
-  NUpload,
-  NSpace,
-  NImagePreview,
-  useMessage,
-} from 'naive-ui';
+import { NCard, NForm, NFormItem, NGrid, NGridItem, NInput, NButton, NUpload, NSpace, NImagePreview, useMessage } from 'naive-ui';
 import type { UploadFile } from 'naive-ui';
+
+
 import * as addressBookApi from './api/index';
 
 const message = useMessage();

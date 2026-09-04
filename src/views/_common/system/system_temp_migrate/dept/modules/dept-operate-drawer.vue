@@ -1,20 +1,7 @@
 ﻿<script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
-import {
-  NForm,
-  NFormItem,
-  NFormItemGi,
-  NGrid,
-  NGi,
-  NInput,
-  NInputNumber,
-  NModal,
-  NSelect,
-  NSpace,
-  NTag,
-  NTreeSelect,
-  NButton
-} from 'naive-ui';
+import { NForm, NFormItem, NFormItemGi, NGrid, NGi, NInput, NInputNumber, NModal, NSelect, NSpace, NTag, NTreeSelect, NButton } from 'naive-ui';
+
 import { useLoading } from '@sa/hooks';
 import { jsonClone } from '@sa/utils';
 import { fetchCreateDept, fetchGetDept, fetchGetDeptList, fetchGetDeptListAll, fetchGetExcludeDeptList, fetchUpdateDept } from '@/service/api/system/dept';

@@ -4,24 +4,9 @@
  * 支持用户自定义拖拽布局，整合多种自定义组件
  */
 import { ref, computed, onMounted } from 'vue';
-import {
-  NGrid,
-  NGi,
-  NCard,
-  NButton,
-  NIcon,
-  NSpace,
-  NInput,
-  NModal,
-  NForm,
-  NFormItem,
-  NSelect,
-  NColorPicker,
-  NSwitch,
-  useMessage
-} from 'naive-ui';
+import { NGrid, NGi, NCard, NButton, NIcon, NSpace, NInput, NModal, NForm, NFormItem, NSelect, NColorPicker, NSwitch, useMessage } from 'naive-ui';
+
 import { getLocale } from '@/utils/format';
-;
 import PanelContainer from '../../components/PanelContainer.vue';
 
 const message = useMessage();

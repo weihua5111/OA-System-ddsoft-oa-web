@@ -16,20 +16,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NCheckbox,
-  NInput,
-  NSelect,
-  NButton,
-  NSpace,
-  NInputGroup,
-  NRadioGroup,
-  NRadio,
-  useMessage
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NCheckbox, NInput, NSelect, NButton, NSpace, NInputGroup, NRadioGroup, NRadio, useMessage } from 'naive-ui';
+
 import Icon from '@/components/common/Icon.vue';
 import type {
   FullButtonFunctionConfig,

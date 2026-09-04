@@ -10,12 +10,8 @@
  * 4. 趋势分析
  */
 import { ref, onMounted, computed } from 'vue';
-import { 
-  NCard, NSelect, NDatePicker, NStatistic, NGrid, NGi,
-  NSpin, NEmpty, useMessage, NTag, NProgress, NButton, NIcon,
-  NAvatar, NDivider
-} from 'naive-ui';
-;
+import { NCard, NSelect, NDatePicker, NStatistic, NGrid, NGi, NSpin, NEmpty, useMessage, NTag, NProgress, NButton, NIcon, NAvatar, NDivider } from 'naive-ui';
+
 import * as echarts from 'echarts';
 import type { ECharts } from 'echarts';
 import { 

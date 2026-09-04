@@ -6,37 +6,8 @@
  */
 import { ref, reactive, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import {
-  NCard,
-  NTabs,
-  NTabPane,
-  NButton,
-  NIcon,
-  NSpace,
-  NSelect,
-  NInput,
-  NDataTable,
-  NTag,
-  NAvatar,
-  NBadge,
-  NModal,
-  NForm,
-  NFormItem,
-  NGrid,
-  NGridItem,
-  NInputNumber,
-  NSwitch,
-  NDatePicker,
-  NPopconfirm,
-  NRadio,
-  NRadioGroup,
-  NColorPicker,
-  NSpin,
-  NEmpty,
-  NScrollbar,
-  useMessage,
-  useDialog
-} from 'naive-ui';
+import { NCard, NTabs, NTabPane, NButton, NIcon, NSpace, NSelect, NInput, NDataTable, NTag, NAvatar, NBadge, NModal, NForm, NFormItem, NGrid, NGridItem, NInputNumber, NSwitch, NDatePicker, NPopconfirm, NRadio, NRadioGroup, NColorPicker, NSpin, NEmpty, NScrollbar, useMessage, useDialog } from 'naive-ui';
+
 import {
   AddOutline,
   PersonOutline,
@@ -951,7 +922,7 @@ onMounted(() => {
                     <span>{{ user.name }}</span>
                     <NIcon
                       :component="CloseOutline"
-                      @click="participantList = participantList.filter(p = aria-hidden="true"> p.id !== user.id)"
+                      @click="participantList = participantList.filter(p => p.id !== user.id)"
                       style="cursor: pointer"
                     />
                   </div>
@@ -972,7 +943,7 @@ onMounted(() => {
                     <span>{{ user.name }}</span>
                     <NIcon
                       :component="CloseOutline"
-                      @click="copyUserList = copyUserList.filter(c = aria-hidden="true"> c.id !== user.id)"
+                      @click="copyUserList = copyUserList.filter(c => c.id !== user.id)"
                       style="cursor: pointer"
                     />
                   </div>

@@ -6,6 +6,7 @@
  * - 导出 PNG 由调用方通过 toDataURL 实现。
  */
 import { NCard, NEmpty, NTag } from 'naive-ui';
+
 import { computed } from 'vue';
 import type { GanttNode } from '@/types/api/collab-task';
 import { TASK_STATUS_COLOR, TASK_STATUS_LABEL } from '@/types/api/collab-task';

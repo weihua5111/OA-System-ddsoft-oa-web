@@ -9,29 +9,8 @@
  * @performance shallowRef/shallowReactive优化、loading骨架屏、防重复提交
  */
 import { ref, reactive, shallowRef, onMounted } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NForm,
-  NFormItem,
-  NInput,
-  NInputNumber,
-  NSwitch,
-  NButton,
-  NSpin,
-  NSelect,
-  NSpace,
-  NAvatar,
-  NImage,
-  NModal,
-  NUpload,
-  NPopconfirm,
-  NTag,
-  NDivider,
-  useMessage,
-  useDialog
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NInputNumber, NSwitch, NButton, NSpin, NSelect, NSpace, NAvatar, NImage, NModal, NUpload, NPopconfirm, NTag, NDivider, useMessage, useDialog } from 'naive-ui';
+
 import { $t } from '@/locales';
 import {
   fetchGetStyleConfig,

@@ -112,11 +112,8 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import {
-  NTabs,
-  NTab,
-  NSpin
-} from 'naive-ui';
+import { NTabs, NTab, NSpin } from 'naive-ui';
+
 
 const activePeriod = ref('week');
 

@@ -5,15 +5,8 @@
  * 功能：家庭联系人 CRUD
  */
 import { ref, watch } from 'vue';
-import {
-  NButton,
-  NIcon,
-  NInput,
-  NSelect,
-  NSpace,
-  NTable,
-  useMessage
-} from 'naive-ui';
+import { NButton, NIcon, NInput, NSelect, NSpace, NTable, useMessage } from 'naive-ui';
+
 import {
   CreateOutline,
   AddOutline,

@@ -6,29 +6,11 @@
  */
 import { ref, reactive, onMounted, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import {
-  NCard,
-  NInput,
-  NInputGroup,
-  NButton,
-  NIcon,
-  NSpace,
-  NSelect,
-  NDatePicker,
-  NGrid,
-  NGridItem,
-  NTag,
-  NText,
-  NAlert,
-  useMessage,
-  NSpin,
-  NModal,
-  NDataTable,
-  NPagination
-} from 'naive-ui';
+import { NCard, NInput, NInputGroup, NButton, NIcon, NSpace, NSelect, NDatePicker, NGrid, NGridItem, NTag, NText, NAlert, useMessage, NSpin, NModal, NDataTable, NPagination } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 import type { VNode } from 'vue';
-;
 import * as echarts from 'echarts';
 import {
   fetchIndicatorReport,

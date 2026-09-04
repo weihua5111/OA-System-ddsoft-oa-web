@@ -6,16 +6,8 @@
  * @author chenweihua
  */
 import { ref, computed, watch, onMounted } from 'vue';
-import {
-  NCollapse,
-  NCollapseItem,
-  NInput,
-  NScrollbar,
-  NImage,
-  NCheckbox,
-  NSpin,
-  useMessage,
-} from 'naive-ui';
+import { NCollapse, NCollapseItem, NInput, NScrollbar, NImage, NCheckbox, NSpin, useMessage } from 'naive-ui';
+
 import { request } from '@/service/request';
 import { isOk } from '@/utils/response';
 import ImEmpty from './ImEmpty.vue';

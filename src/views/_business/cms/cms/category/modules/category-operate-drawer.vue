@@ -1,24 +1,9 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
+import { NButton, NDrawer, NDrawerContent, NForm, NFormItem, NGrid, NInput, NInputNumber, NSelect, NSpace, NSpin, NSwitch, NTree, NScrollbar, NTabs, NTabPane } from 'naive-ui';
 import type { FormRule, SelectOption } from 'naive-ui';
-import {
-  NButton,
-  NDrawer,
-  NDrawerContent,
-  NForm,
-  NFormItem,
-  NGrid,
-  NInput,
-  NInputNumber,
-  NSelect,
-  NSpace,
-  NSpin,
-  NSwitch,
-  NTree,
-  NScrollbar,
-  NTabs,
-  NTabPane
-} from 'naive-ui';
+
+
 import { useBoolean } from '@sa/hooks';
 import { fetchCreateCategory, fetchUpdateCategory } from '@/service/api/cms';
 import { $t } from '@/locales';

@@ -4,20 +4,8 @@
  */
 <script setup lang="ts">
 import { ref, computed, watch, nextTick } from 'vue';
-import {
-  NModal,
-  NCard,
-  NSpin,
-  NGrid,
-  NGridItem,
-  NDescriptions,
-  NDescriptionsItem,
-  NEmpty,
-  NTabs,
-  NTabPane,
-  NIcon,
-  useMessage
-} from 'naive-ui';
+import { NModal, NCard, NSpin, NGrid, NGridItem, NDescriptions, NDescriptionsItem, NEmpty, NTabs, NTabPane, NIcon, useMessage } from 'naive-ui';
+
 import DynamicRenderer from '@/views/_business/form-designer/form-designer/components/DynamicRenderer.vue';
 
 defineOptions({ name: 'FormDetail' });
@@ -215,7 +203,7 @@ function getAttachmentIcon(item: AttachmentItem): string {
                 <img v-if="getFieldValue(field.fieldId)"
                   :src="String(getFieldValue(field.fieldId))"
                   class="preview-image"
-                  @click="() = alt=""> { window.open(String(getFieldValue(field.fieldId))) }"
+                  @click="() => window.open(String(getFieldValue(field.fieldId)))"
                 />
                 <span v-else>-</span>
               </template>

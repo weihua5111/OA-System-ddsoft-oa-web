@@ -3,20 +3,8 @@
  * 会议室新增/编辑弹窗
  */
 import { ref, computed, watch } from 'vue';
-import {
-  NModal,
-  NCard,
-  NForm,
-  NFormItem,
-  NInput,
-  NInputNumber,
-  NSelect,
-  NButton,
-  NSpace,
-  NSpin,
-  NTreeSelect,
-  useMessage
-} from 'naive-ui';
+import { NModal, NCard, NForm, NFormItem, NInput, NInputNumber, NSelect, NButton, NSpace, NSpin, NTreeSelect, useMessage } from 'naive-ui';
+
 import type { MeetingRoom } from '../types';
 import { saveMeetingRoom } from '../api';
 

@@ -1,26 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
-import {
-  NCard,
-  NForm,
-  NFormItem,
-  NButton,
-  NSpace,
-  NGrid,
-  NGi,
-  NInput,
-  NInputNumber,
-  NSelect,
-  NSwitch,
-  NCollapse,
-  NCollapseItem,
-  NAlert,
-  NImage,
-  NImageGroup,
-  NModal,
-  NTag,
-  NAvatar
-} from 'naive-ui';
+import { NCard, NForm, NFormItem, NButton, NSpace, NGrid, NGi, NInput, NInputNumber, NSelect, NSwitch, NCollapse, NCollapseItem, NAlert, NImage, NImageGroup, NModal, NTag, NAvatar } from 'naive-ui';
+
 import {
   fetchGetStyleConfig,
   fetchSaveStyleConfig

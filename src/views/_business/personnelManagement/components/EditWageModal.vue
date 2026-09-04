@@ -6,21 +6,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref, reactive, watch, computed } from 'vue';
-import {
-  NModal,
-  NCard,
-  NForm,
-  NFormItem,
-  NInput,
-  NInputNumber,
-  NSelect,
-  NButton,
-  NSpace,
-  NGrid,
-  NGi,
-  NDatePicker,
-  useMessage
-} from 'naive-ui';
+import { NModal, NCard, NForm, NFormItem, NInput, NInputNumber, NSelect, NButton, NSpace, NGrid, NGi, NDatePicker, useMessage } from 'naive-ui';
+
 import {  saveWage } from '@/service/api/modules/personnel';
 import type { WagePO } from '@/types/api/personnel';
 

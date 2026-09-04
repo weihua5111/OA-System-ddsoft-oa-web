@@ -283,21 +283,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import {
-  NCard,
-  NButton,
-  NIcon,
-  NTag,
-  NRate,
-  NEmpty,
-  NBreadcrumb,
-  NBreadcrumbItem,
-  NModal,
-  NSpin,
-  useMessage,
-  useDialog
-} from 'naive-ui';
-;
+import { NCard, NButton, NIcon, NTag, NRate, NEmpty, NBreadcrumb, NBreadcrumbItem, NModal, NSpin, useMessage, useDialog } from 'naive-ui';
+
 import BookCard from './BookCard.vue';
 import {
   fetchLibraryBookDetail,

@@ -233,11 +233,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NInput, NButton, NIcon, NGrid, NGi, NCard, NTabs, NTabPane,
-  NTag, NAvatar, NEmpty, NProgress, useMessage
-} from 'naive-ui';
-;
+import { NInput, NButton, NIcon, NGrid, NGi, NCard, NTabs, NTabPane, NTag, NAvatar, NEmpty, NProgress, useMessage } from 'naive-ui';
+
 import {
   fetchCollegeCourseList,
   fetchCollegeCategoryList,

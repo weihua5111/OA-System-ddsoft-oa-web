@@ -1,4 +1,4 @@
-﻿<script lang="ts">
+﻿<script setup lang="ts">
 /**
  * 内存详情弹窗组件 - Memory Detail Modal
  *
@@ -10,23 +10,12 @@
  *
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI + ECharts
  */
-import { defineOptions, ref, computed, watch, onMounted, onUnmounted } from 'vue';
-import {
-  NModal,
-  NCard,
-  NGrid,
-  NGi,
-  NStatistic,
-  NProgress,
-  NDataTable,
-  NAlert,
-  NSpin,
-  NTag,
-  NDescriptions,
-  NDescriptionsItem,
-  useMessage,
-  type DataTableColumns
-} from 'naive-ui';
+import { defineOptions, ref, computed, watch, onMounted, onUnmounted, h } from 'vue';
+import { NModal, NCard, NGrid, NGi, NStatistic, NProgress, NDataTable, NAlert, NSpin, NTag, NDescriptions, NDescriptionsItem, useMessage } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
+;;;
 import type { ProjectType } from '@/service/api/monitor';
 import type { MemoryDetail } from '@/service/api/monitor/alert';
 import { fetchMemoryDetails } from '@/service/api/monitor/alert';

@@ -100,7 +100,8 @@
 import { ref, reactive, onMounted, h } from 'vue';
 import { useMessage, useDialog } from 'naive-ui';
 import type { FormInstance } from 'naive-ui';
-;
+
+
 import {
   fetchApplicationGroupTree,
   fetchApplicationGroupDetail,

@@ -1,22 +1,10 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NButton,
-  NEmpty,
-  NSpin,
-  NInput,
-  NModal,
-  NForm,
-  NFormItem,
-  NSelect,
-  NUpload,
-  useMessage
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NButton, NEmpty, NSpin, NInput, NModal, NForm, NFormItem, NSelect, NUpload, useMessage } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
+
+
 import { getToken } from '@/store/modules/auth/shared';
 import { getServiceBaseURL } from '@/utils/service';
 import {

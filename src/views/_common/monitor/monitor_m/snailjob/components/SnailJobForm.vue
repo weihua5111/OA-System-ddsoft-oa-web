@@ -1,22 +1,9 @@
 ﻿<script setup lang="ts">
 import { ref, computed, watch } from 'vue';
-import {
-  NForm,
-  NFormItem,
-  NInput,
-  NInputNumber,
-  NSelect,
-  NSwitch,
-  NButton,
-  NSpace,
-  NGrid,
-  NGi,
-  NAlert,
-  NTabs,
-  NTabPane,
-  useMessage
-} from 'naive-ui';
+import { NForm, NFormItem, NInput, NInputNumber, NSelect, NSwitch, NButton, NSpace, NGrid, NGi, NAlert, NTabs, NTabPane, useMessage } from 'naive-ui';
 import type { FormInst, FormRules } from 'naive-ui';
+
+
 import {
   fetchSnailJobDetail,
   fetchAddSnailJob,

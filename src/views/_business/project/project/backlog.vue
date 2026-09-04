@@ -11,14 +11,10 @@
  */
 import { ref, onMounted, computed } from 'vue';
 import { useRouter } from 'vue-router';
-import { 
-  NCard, NButton, NIcon, NCheckbox, NEmpty, NSpin, 
-  useMessage, NTag, NInput, NSelect, NPopconfirm,
-  NTabs, NTabPane, NBadge, NModal, NForm, NFormItem,
-  NDropdown, NScrollbar
-} from 'naive-ui';
+import { NCard, NButton, NIcon, NCheckbox, NEmpty, NSpin, useMessage, NTag, NInput, NSelect, NPopconfirm, NTabs, NTabPane, NBadge, NModal, NForm, NFormItem, NDropdown, NScrollbar } from 'naive-ui';
 import type { DropdownOption } from 'naive-ui';
-;
+
+
 import { fetchTaskList, finishTask, saveTask, deleteTask } from '@/service/api/project';
 import type { Task, TaskQuery } from '@/types/api/project';
 

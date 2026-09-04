@@ -5,8 +5,8 @@
  */
 import { ref, computed } from 'vue';
 import { NIcon, NText, NTooltip, useMessage } from 'naive-ui';
+
 import type { FileItem } from '@/types/api/file';
-;
 
 defineOptions({
   name: 'FileMini'

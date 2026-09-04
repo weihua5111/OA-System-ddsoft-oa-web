@@ -10,20 +10,8 @@ function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
   return value.toLocaleString(getLocale());
 }
-import {
-  NForm,
-  NFormItem,
-  NInput,
-  NSelect,
-  NDatePicker,
-  NDivider,
-  NButton,
-  NInputNumber,
-  NGrid,
-  NGridItem,
-  NSpace,
-  useMessage
-} from 'naive-ui';
+import { NForm, NFormItem, NInput, NSelect, NDatePicker, NDivider, NButton, NInputNumber, NGrid, NGridItem, NSpace, useMessage } from 'naive-ui';
+
 import { getLocale } from '@/utils/format';
 
 // 订单表单数据类型

@@ -3,7 +3,9 @@
  * 网格设置组件
  * 网格列数、描述显示配置
  */
-import { NInputNumber, NSwitch, NSpace } from 'naive-ui'
+import { NInputNumber, NSwitch, NSpace } from 'naive-ui';
+
+
 
 const props = defineProps<{
   gridColumns: number

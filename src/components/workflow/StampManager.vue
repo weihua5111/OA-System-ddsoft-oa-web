@@ -9,28 +9,8 @@
  */
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
-import {
-  NButton,
-  NCard,
-  NGrid,
-  NGi,
-  NImage,
-  NImageGroup,
-  NSpace,
-  NTag,
-  NEmpty,
-  NModal,
-  NForm,
-  NFormItem,
-  NInput,
-  NSelect,
-  NUpload,
-  NUploadDragger,
-  NPopconfirm,
-  NSpin,
-  NTooltip,
-  useMessage
-} from 'naive-ui';
+import { NButton, NCard, NGrid, NGi, NImage, NImageGroup, NSpace, NTag, NEmpty, NModal, NForm, NFormItem, NInput, NSelect, NUpload, NUploadDragger, NPopconfirm, NSpin, NTooltip, useMessage } from 'naive-ui';
+
 import type { FlowStamp, FlowStampUsage, StampType } from '@/service/api/workflow/types';
 import {
   fetchStampList,

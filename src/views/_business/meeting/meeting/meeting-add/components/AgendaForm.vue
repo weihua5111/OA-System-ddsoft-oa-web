@@ -3,19 +3,8 @@
  * 议程表单组件
  */
 import { ref } from 'vue';
-import {
-  NButton,
-  NCard,
-  NForm,
-  NFormItem,
-  NInput,
-  NSpace,
-  NGrid,
-  NGi,
-  NIcon,
-  NDataTable
-} from 'naive-ui';
-;
+import { NButton, NCard, NForm, NFormItem, NInput, NSpace, NGrid, NGi, NIcon, NDataTable } from 'naive-ui';
+
 import type { MeetingAgenda } from '../../types';
 
 const props = defineProps<{

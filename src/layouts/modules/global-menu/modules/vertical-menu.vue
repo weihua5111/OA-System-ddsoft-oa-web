@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import type { RouteLocationRaw } from 'vue-router';
 import { SimpleScrollbar } from '@sa/materials';
 import { NEmpty, NSpin } from 'naive-ui';
+
 import { GLOBAL_SIDER_MENU_ID } from '@/constants/app';
 import { isDualModePath } from '@/constants/dual-mode-routes';
 import { useAppStore } from '@/store/modules/app';

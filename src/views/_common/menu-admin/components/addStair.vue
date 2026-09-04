@@ -3,23 +3,11 @@
  * 新增/编辑一级菜单类型
  */
 import { ref, watch, onMounted } from 'vue';
-import {
-  NForm,
-  NFormItem,
-  NInput,
-  NColorPicker,
-  NButton,
-  NSpace,
-  NGrid,
-  NGi,
-  NSelect,
-  NImage,
-  NImageGroup,
-  NUpload,
-  useMessage,
-  NCard,
-  type UploadFileInfo
-} from 'naive-ui';
+import { NForm, NFormItem, NInput, NColorPicker, NButton, NSpace, NGrid, NGi, NSelect, NImage, NImageGroup, NUpload, useMessage, NCard } from 'naive-ui';
+import type { UploadFileInfo } from 'naive-ui';
+
+
+;;;
 import {
   CloudUploadOutline
 } from '@vicons/ionicons5';;;

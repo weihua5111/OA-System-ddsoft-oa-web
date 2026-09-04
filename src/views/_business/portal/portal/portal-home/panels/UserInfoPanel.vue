@@ -4,23 +4,10 @@
  * 支持三种样式：styleOne(横向)、styleTwo(带待办统计)、styleThree(紧凑型)
  */
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
-import {
-  NCard,
-  NAvatar,
-  NButton,
-  NIcon,
-  NUpload,
-  NImage,
-  NSpace,
-  NTag,
-  NTooltip,
-  useMessage,
-  NProgress,
-  NGrid,
-  NGi
-} from 'naive-ui';
+import { NCard, NAvatar, NButton, NIcon, NUpload, NImage, NSpace, NTag, NTooltip, useMessage, NProgress, NGrid, NGi } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
-;
+
+
 import { useAuthStore } from '@/store/modules/auth';
 import PanelContainer from '../../components/PanelContainer.vue';
 

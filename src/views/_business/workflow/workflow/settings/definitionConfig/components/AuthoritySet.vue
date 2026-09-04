@@ -6,13 +6,8 @@
  * 水平布局，三个框并排显示
  */
 import { ref, watch } from 'vue';
-import {
-  NDrawer,
-  NButton,
-  NTag,
-  NSpin,
-  NEmpty
-} from 'naive-ui';
+import { NDrawer, NButton, NTag, NSpin, NEmpty } from 'naive-ui';
+
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import DeptSelector from '@/views/design/components/DepartmentSelector/index.vue';
 import RoleSelector from '@/views/design/components/RoleSelector/index.vue';

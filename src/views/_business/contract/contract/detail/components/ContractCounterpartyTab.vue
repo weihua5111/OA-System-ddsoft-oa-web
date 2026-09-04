@@ -11,32 +11,11 @@
  * 6. 合作评价Tab - 满意度评价历史
  */
 import { ref, computed, h } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NButton,
-  NIcon,
-  NSpace,
-  NTabs,
-  NTabPane,
-  NDataTable,
-  NTag,
-  NEmpty,
-  NDrawer,
-  NDrawerContent,
-  NDescriptions,
-  NDescriptionsItem,
-  NProgress,
-  NImage,
-  NImageGroup,
-  useMessage,
-  NSpin,
-  NSelectOption
-} from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
+import { NCard, NGrid, NGi, NButton, NIcon, NSpace, NTabs, NTabPane, NDataTable, NTag, NEmpty, NDrawer, NDrawerContent, NDescriptions, NDescriptionsItem, NProgress, NImage, NImageGroup, useMessage, NSpin } from 'naive-ui';
+import type { SelectBaseOption, DataTableColumns } from 'naive-ui';
+
+
 import { getLocale } from '@/utils/format';
-;
 
 // ==================== 类型定义 ====================
 

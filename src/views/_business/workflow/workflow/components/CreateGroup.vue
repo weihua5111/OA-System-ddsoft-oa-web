@@ -4,20 +4,8 @@
  */
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
-import {
-  NModal,
-  NCard,
-  NForm,
-  NFormItem,
-  NInput,
-  NButton,
-  NSpace,
-  NAvatar,
-  NTag,
-  NIcon,
-  NEmpty,
-  useMessage
-} from 'naive-ui';
+import { NModal, NCard, NForm, NFormItem, NInput, NButton, NSpace, NAvatar, NTag, NIcon, NEmpty, useMessage } from 'naive-ui';
+
 import {
   AddOutline,
   PersonOutline

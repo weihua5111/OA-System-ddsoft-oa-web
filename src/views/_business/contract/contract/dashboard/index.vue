@@ -10,24 +10,10 @@
  */
 import { ref, onMounted, computed } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NTabs,
-  NTabPane,
-  NDataTable,
-  NButton,
-  NIcon,
-  NTag,
-  useMessage,
-  NSpin,
-  NSelect,
-  NSpace,
-  NEmpty
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NTabs, NTabPane, NDataTable, NButton, NIcon, NTag, useMessage, NSpin, NSelect, NSpace, NEmpty } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-;
+
+
 import { StatsCards, ContractChart, HealthIndicator } from './components';
 import type {
   ContractDashboardStatistics,

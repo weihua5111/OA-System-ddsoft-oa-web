@@ -5,6 +5,7 @@
  */
 import { ref, reactive, computed } from 'vue';
 import { NIcon } from 'naive-ui';
+
 import { useRouter } from 'vue-router';
 import type { CommunityQuestion } from '@/service/api/community/types';
 import PullRefresh from '@/components/common/PullRefresh.vue';

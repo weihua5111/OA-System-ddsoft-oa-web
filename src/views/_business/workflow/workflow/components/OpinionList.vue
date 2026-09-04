@@ -3,20 +3,8 @@
  * 意见编辑/删除组件
  */
 import { ref, computed } from 'vue';
-import {
-  NCard,
-  NButton,
-  NInput,
-  NModal,
-  NTag,
-  NAvatar,
-  NSpace,
-  NText,
-  NEmpty,
-  useMessage,
-  NPopconfirm,
-  NRate
-} from 'naive-ui';
+import { NCard, NButton, NInput, NModal, NTag, NAvatar, NSpace, NText, NEmpty, useMessage, NPopconfirm, NRate } from 'naive-ui';
+
 import { Icon } from '@iconify/vue';;
 import { getLocale } from '@/utils/format';
 

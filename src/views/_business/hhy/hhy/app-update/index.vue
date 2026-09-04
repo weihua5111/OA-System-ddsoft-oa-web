@@ -53,10 +53,8 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
-import {
-  NCard, NButton, NInput, NIcon, NSpace, NTabs, NTab
-} from 'naive-ui';
-;
+import { NCard, NButton, NInput, NIcon, NSpace, NTabs, NTab } from 'naive-ui';
+
 import VersionList from './components/VersionList.vue';
 import VersionForm from './components/VersionForm.vue';
 import {

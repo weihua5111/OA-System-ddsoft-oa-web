@@ -1,34 +1,10 @@
 <script setup lang="ts">
 import { h } from 'vue';
 import { computed, reactive, ref } from 'vue';
+import { NButton, NCard, NCol, NDataTable, NDatePicker, NDescriptions, NDescriptionsItem, NDropdown, NForm, NFormItem, NGrid, NImage, NInput, NModal, NPageHeader, NPagination, NPopconfirm, NRow, NSelect, NSpace, NSpin, NSwitch, NTag, NText, NTooltip } from 'naive-ui';
 import type { DataTableColumns, FormRule, SelectOption } from 'naive-ui';
-import {
-  NButton,
-  NCard,
-  NCol,
-  NDataTable,
-  NDatePicker,
-  NDescriptions,
-  NDescriptionsItem,
-  NDropdown,
-  NForm,
-  NFormItem,
-  NGrid,
-  NImage,
-  NInput,
-  NModal,
-  NPageHeader,
-  NPagination,
-  NPopconfirm,
-  NRow,
-  NSelect,
-  NSpace,
-  NSpin,
-  NSwitch,
-  NTag,
-  NText,
-  NTooltip
-} from 'naive-ui';
+
+
 import { useBoolean, useLoading } from '@sa/hooks';
 import { fetchDeleteArticle, fetchGetArticlePage } from '@/service/api/cms';
 import { useAuth } from '@/hooks/business/auth';

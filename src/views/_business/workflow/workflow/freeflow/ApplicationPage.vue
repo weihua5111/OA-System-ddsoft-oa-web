@@ -6,20 +6,8 @@
 import { defineOptions } from 'vue';
 import { useRouter } from 'vue-router';
 import { ref, reactive, onMounted, computed } from 'vue';
-import {
-  NCard,
-  NForm,
-  NFormItem,
-  NInput,
-  NButton,
-  NSelect,
-  NSpace,
-  NDatePicker,
-  NInputNumber,
-  NSpin,
-  NAlert,
-  useMessage
-} from 'naive-ui';
+import { NCard, NForm, NFormItem, NInput, NButton, NSelect, NSpace, NDatePicker, NInputNumber, NSpin, NAlert, useMessage } from 'naive-ui';
+
 import { $t } from '@/locales';
 import { fetchFreeFlowApply, fetchFreeFlowList } from '@/service/api/workflow';
 import type { FlowDefinition } from '@/service/api/workflow/types';

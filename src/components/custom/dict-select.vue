@@ -1,6 +1,7 @@
 ﻿<script setup lang="ts">
 import { useAttrs } from 'vue';
 import type { SelectProps } from 'naive-ui';
+
 import { useDict } from '@/hooks/business/dict';
 
 defineOptions({ name: 'DictSelect' });

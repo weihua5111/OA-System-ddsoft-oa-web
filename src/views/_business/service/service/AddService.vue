@@ -4,27 +4,10 @@
  * @author chenweihua
  */
 import { ref, onMounted, watch } from 'vue';
-import {
-  NButton,
-  NCard,
-  NCol,
-  NColorPicker,
-  NForm,
-  NFormItem,
-  NGrid,
-  NGi,
-  NIcon,
-  NInput,
-  NSelect,
-  NSpace,
-  NSwitch,
-  NTabs,
-  NTabPane,
-  NText,
-  NUpload,
-  useMessage
-} from 'naive-ui';
+import { NButton, NCard, NCol, NColorPicker, NForm, NFormItem, NGrid, NGi, NIcon, NInput, NSelect, NSpace, NSwitch, NTabs, NTabPane, NText, NUpload, useMessage } from 'naive-ui';
 import type { UploadFile } from 'naive-ui';
+
+
 import {
   saveService,
   updateService,

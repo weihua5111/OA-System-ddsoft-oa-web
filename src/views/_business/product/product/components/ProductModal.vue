@@ -108,12 +108,9 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, watch } from 'vue';
-import {
-  NModal, NForm, NFormItem, NInput, NGrid, NGi, NSpace, NText,
-  NUpload, NButton, useMessage
-} from 'naive-ui';
+import { NModal, NForm, NFormItem, NInput, NGrid, NGi, NSpace, NText, NUpload, NButton, useMessage } from 'naive-ui';
+
 import { ACCESS_TOKEN } from '@/store/mutation-types';
-import Vue from 'vue';
 import { saveProduct, fetchProductDetail } from '@/service/api/modules/product';
 import type { ProductItem, ProductSaveParams } from '@/types/api/product';
 
@@ -144,7 +141,7 @@ const previewVisible = ref(false);
 const previewUrl = ref('');
 
 const headers = {
-  userAccessToken: Vue.ls.get(ACCESS_TOKEN) as string
+  userAccessToken: localStorage.getItem(ACCESS_TOKEN) as string
 };
 
 const formData = reactive<ProductSaveParams>({

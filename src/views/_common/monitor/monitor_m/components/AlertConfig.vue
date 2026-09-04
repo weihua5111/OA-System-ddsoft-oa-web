@@ -10,21 +10,8 @@
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI
  */
 import { defineOptions, ref, onMounted } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NStatistic,
-  NTag,
-  NButton,
-  NSpace,
-  NAlert,
-  NSpin,
-  NSwitch,
-  NDescriptions,
-  NDescriptionsItem,
-  useMessage
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NStatistic, NTag, NButton, NSpace, NAlert, NSpin, NSwitch, NDescriptions, NDescriptionsItem, useMessage } from 'naive-ui';
+
 import {
   RefreshOutline
 } from '@vicons/ionicons5';;;

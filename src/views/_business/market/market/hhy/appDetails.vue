@@ -111,11 +111,8 @@
 <script setup lang="ts">
 import { reactive } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NCard, NButton, NIcon, NCarousel, NRate, NTag, NDivider,
-  NDescriptions, NDescriptionsItem, NSpace, useMessage
-} from 'naive-ui';
-;
+import { NCard, NButton, NIcon, NCarousel, NRate, NTag, NDivider, NDescriptions, NDescriptionsItem, NSpace, useMessage } from 'naive-ui';
+
 
 const router = useRouter();
 const message = useMessage();

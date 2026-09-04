@@ -14,21 +14,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref, computed } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NInputNumber,
-  NRadioGroup,
-  NRadio,
-  NCheckbox,
-  NCheckboxGroup,
-  NSelect,
-  NInput,
-  NSpace,
-  NButton,
-  useMessage
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NInputNumber, NRadioGroup, NRadio, NCheckbox, NCheckboxGroup, NSelect, NInput, NSpace, NButton, useMessage } from 'naive-ui';
+
 import Icon from '@/components/common/Icon.vue';
 import type { TimeLimitConfig, StepInfo } from '../types';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';

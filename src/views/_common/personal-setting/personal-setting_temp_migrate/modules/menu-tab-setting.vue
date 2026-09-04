@@ -6,35 +6,10 @@
  * 2. 选项卡菜单编辑（菜单类型、标题、颜色、布局、样式、菜单选择、Logo/背景图片等）
  */
 import { shallowRef, shallowReactive, ref, computed, onMounted } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NForm,
-  NFormItem,
-  NInput,
-  NInputNumber,
-  NSwitch,
-  NButton,
-  NSpin,
-  NSelect,
-  NSpace,
-  NColorPicker,
-  NModal,
-  NDataTable,
-  NImage,
-  NImageGroup,
-  NUpload,
-  NPopconfirm,
-  NEmpty,
-  NDivider,
-  NTabs,
-  NTabPane,
-  useMessage,
-  NScrollbar,
-  NTreeSelect
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NInputNumber, NSwitch, NButton, NSpin, NSelect, NSpace, NColorPicker, NModal, NDataTable, NImage, NImageGroup, NUpload, NPopconfirm, NEmpty, NDivider, NTabs, NTabPane, useMessage, NScrollbar, NTreeSelect } from 'naive-ui';
 import type { DataTableColumns, UploadFileInfo, TreeSelectOption } from 'naive-ui';
+
+
 import { h } from 'vue';
 import { $t } from '@/locales';
 

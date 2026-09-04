@@ -12,26 +12,8 @@
 <script setup lang="ts">
 import { defineOptions } from 'vue';
 import { ref, computed, watch } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NSwitch,
-  NInput,
-  NSelect,
-  NButton,
-  NIcon,
-  NCollapse,
-  NCollapseItem,
-  NFormItem,
-  NInputNumber,
-  NCheckbox,
-  NCheckboxGroup,
-  NRadio,
-  NRadioGroup,
-  NSpace,
-  useMessage
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NSwitch, NInput, NSelect, NButton, NIcon, NCollapse, NCollapseItem, NFormItem, NInputNumber, NCheckbox, NCheckboxGroup, NRadio, NRadioGroup, NSpace, useMessage } from 'naive-ui';
+
 import Icon from '@/components/common/Icon.vue';
 import {
   fetchTimingSubmitRule,

@@ -19,7 +19,7 @@
  */
 import { ref, onMounted, onBeforeUnmount, computed, shallowRef } from 'vue';
 import { NButton, NIcon, NTag, NSpin, NEmpty, useMessage } from 'naive-ui';
-;
+
 import PanelContainer from '../../components/PanelContainer.vue';
 import {
   fetchMealConfig,

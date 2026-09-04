@@ -42,7 +42,9 @@
 </template>
 
 <script setup lang="ts">
-import { NIcon, NTooltip, NRow, NCol } from 'naive-ui'
+import { NIcon, NTooltip, NRow, NCol } from 'naive-ui';
+
+
 import {
   InformationCircleOutline
 } from '@vicons/ionicons5';;

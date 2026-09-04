@@ -10,13 +10,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref, computed, watch } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NDatePicker,
-  useMessage
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NDatePicker, useMessage } from 'naive-ui';
+
 import Icon from '@/components/common/Icon.vue';
 
 defineOptions({ name: 'ProcessAppTopCard' });

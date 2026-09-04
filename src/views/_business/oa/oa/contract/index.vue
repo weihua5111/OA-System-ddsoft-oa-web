@@ -17,11 +17,8 @@ function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
   return value.toLocaleString(getLocale());
 }
-import {
-  NCard, NTabs, NTabPane, NIcon, NButton, NBadge,
-  useMessage, useDialog, NSpin, NGrid, NGi, NStatistic,
-  NTag, NEmpty
-} from 'naive-ui';
+import { NCard, NTabs, NTabPane, NIcon, NButton, NBadge, useMessage, useDialog, NSpin, NGrid, NGi, NStatistic, NTag, NEmpty } from 'naive-ui';
+
 import {
   HomeOutline,
   ListOutline,

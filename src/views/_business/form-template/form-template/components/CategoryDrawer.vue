@@ -111,13 +111,8 @@
 
 <script setup lang="ts">
 import { ref, reactive, watch } from 'vue';
-import {
-  NDrawer, NTree, NButton, NIcon, NSpace, NInput,
-  NTable, NSpin, NPagination, NModal, NForm, NFormItem,
-  NTreeSelect, NInputNumber, NText, NPopconfirm,
-  useMessage
-} from 'naive-ui';
-;
+import { NDrawer, NTree, NButton, NIcon, NSpace, NInput, NTable, NSpin, NPagination, NModal, NForm, NFormItem, NTreeSelect, NInputNumber, NText, NPopconfirm, useMessage } from 'naive-ui';
+
 import {
   fetchFormCategoryTree, fetchFormCategoryPage,
   saveFormCategory, deleteFormCategory

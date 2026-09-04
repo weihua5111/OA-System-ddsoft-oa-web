@@ -6,6 +6,7 @@
  */
 import { computed } from 'vue';
 import { NModal, NCard, NDescriptions, NDescriptionsItem, NCarousel, NImage } from 'naive-ui';
+
 import type { MeetingRoom } from '../types';
 
 const props = defineProps<{

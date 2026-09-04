@@ -4,23 +4,8 @@
  */
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue';
-import {
-  NCard,
-  NForm,
-  NFormItem,
-  NInput,
-  NInputNumber,
-  NSelect,
-  NSwitch,
-  NButton,
-  NSpace,
-  NCheckbox,
-  NGrid,
-  NGridItem,
-  NIcon,
-  NPopover,
-  useMessage
-} from 'naive-ui';
+import { NCard, NForm, NFormItem, NInput, NInputNumber, NSelect, NSwitch, NButton, NSpace, NCheckbox, NGrid, NGridItem, NIcon, NPopover, useMessage } from 'naive-ui';
+
 import { Icon } from '@iconify/vue';;
 import AppSelector from '@/views/_business/workflow/workflow/components/Selector/AppSelector.vue';
 

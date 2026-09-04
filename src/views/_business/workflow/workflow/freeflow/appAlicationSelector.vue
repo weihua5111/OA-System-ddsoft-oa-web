@@ -5,26 +5,11 @@
  */
 import { defineOptions } from 'vue';
 import { ref, computed, watch, h } from 'vue';
-import {
-  NModal,
-  NCard,
-  NDataTable,
-  NButton,
-  NSpace,
-  NInput,
-  NCheckbox,
-  NSelect,
-  NSpin,
-  NEmpty,
-  NGrid,
-  NGi,
-  NAvatar,
-  NBadge,
-  NTag,
-  NScrollbar,
-  useMessage,
-  type DataTableColumns
-} from 'naive-ui';
+import { NModal, NCard, NDataTable, NButton, NSpace, NInput, NCheckbox, NSelect, NSpin, NEmpty, NGrid, NGi, NAvatar, NBadge, NTag, NScrollbar, useMessage } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
+;;;
 import { $t } from '@/locales';
 import {
   fetchApplicationList,

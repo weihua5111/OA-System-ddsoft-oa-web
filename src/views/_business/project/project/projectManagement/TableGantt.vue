@@ -4,16 +4,10 @@
  * 从 Vue 2 + Element UI 迁移到 Vue 3 + Naive UI + TypeScript
  */
 import { ref, onMounted, watch, h } from 'vue';
-import {
-  NCard,
-  NDataTable,
-  NTag,
-  NButton,
-  NIcon,
-  useMessage
-} from 'naive-ui';
+import { NCard, NDataTable, NTag, NButton, NIcon, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-;
+
+
 import { fetchGanttData } from './api';
 import type { GanttTaskNode } from './types';
 

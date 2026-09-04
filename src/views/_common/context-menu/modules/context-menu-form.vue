@@ -17,18 +17,10 @@
  *      来自菜单：选择菜单套 + MenuSelectorModal 选多个节点
  */
 import { computed, ref, watch } from 'vue';
-import {
-  NButton,
-  NIcon,
-  NInput,
-  NModal,
-  NSelect,
-  NSwitch,
-  NUpload,
-  NUploadDragger,
-  useMessage
-} from 'naive-ui';
+import { NButton, NIcon, NInput, NModal, NSelect, NSwitch, NUpload, NUploadDragger, useMessage } from 'naive-ui';
 import type { SelectOption } from 'naive-ui';
+
+
 import MenuSelectorModal from '@/components/MenuSelectorModal.vue';
 import {
   DATA_SOURCE_TYPE_OPTIONS,

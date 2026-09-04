@@ -4,7 +4,7 @@
  */
 import { ref, h, onMounted, onBeforeUnmount } from 'vue';
 import { NDataTable, NButton, NIcon, NTag, NSpace, NPopconfirm, useMessage, NInput } from 'naive-ui';
-;
+
 
 const emit = defineEmits<{
   (e: 'edit', record: any): void;

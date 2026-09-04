@@ -4,18 +4,8 @@
  * 功能：项目分包管理页面，包含统计卡片、分包合同列表、分包结算、分包奖罚、产值汇报
  */
 import { ref, computed, h } from 'vue';
-import {
-  NCard,
-  NButton,
-  NIcon,
-  NTag,
-  NDataTable,
-  NSpace,
-  NTabs,
-  NTabPane,
-  NProgress,
-  useMessage
-} from 'naive-ui';
+import { NCard, NButton, NIcon, NTag, NDataTable, NSpace, NTabs, NTabPane, NProgress, useMessage } from 'naive-ui';
+
 import {
   SparklesOutline,
   SearchOutline,

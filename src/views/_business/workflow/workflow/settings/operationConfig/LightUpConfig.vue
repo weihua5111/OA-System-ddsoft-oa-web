@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import { NDrawer, useMessage } from 'naive-ui';
+
 import LightUpItem from './components/LightUpItem.vue';
 
 defineOptions({ name: 'LightUpConfig' });

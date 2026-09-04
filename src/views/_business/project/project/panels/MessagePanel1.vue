@@ -11,11 +11,8 @@
  * 5. 跳转完整消息页面
  */
 import { ref, onMounted } from 'vue';
-import { 
-  NCard, NTabs, NTabPane, NButton, NIcon, NEmpty, NSpin, NBadge,
-  useMessage 
-} from 'naive-ui';
-;
+import { NCard, NTabs, NTabPane, NButton, NIcon, NEmpty, NSpin, NBadge, useMessage } from 'naive-ui';
+
 
 // 消息类型
 interface MessageItem {

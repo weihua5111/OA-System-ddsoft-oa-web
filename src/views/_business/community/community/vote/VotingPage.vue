@@ -105,22 +105,8 @@
  * @author chenweihua
  */
 import { ref, reactive, onMounted } from 'vue';
-import {
-  NCard,
-  NTabs,
-  NTabPane,
-  NButton,
-  NSpace,
-  NH3,
-  NTag,
-  NAvatar,
-  NDescriptions,
-  NDescriptionsItem,
-  NEmpty,
-  NPagination,
-  NModal,
-  useMessage
-} from 'naive-ui';
+import { NCard, NTabs, NTabPane, NButton, NSpace, NH3, NTag, NAvatar, NDescriptions, NDescriptionsItem, NEmpty, NPagination, NModal, useMessage } from 'naive-ui';
+
 import VotingBackLog from './votingBackLog.vue';
 import VotingContent from './VotingContent.vue';
 import PreviewModal from './previewModal.vue';

@@ -22,24 +22,8 @@
 import { defineOptions } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { reactive, ref, computed, onMounted, watch } from 'vue';
-import {
-  NCard,
-  NSpace,
-  NButton,
-  NCheckbox,
-  NSelect,
-  NCheckboxGroup,
-  NSpin,
-  NEmpty,
-  NDescriptions,
-  NDescriptionsItem,
-  NIcon,
-  NAvatar,
-  NTag,
-  NRate,
-  NDivider,
-  useMessage,
-} from 'naive-ui';
+import { NCard, NSpace, NButton, NCheckbox, NSelect, NCheckboxGroup, NSpin, NEmpty, NDescriptions, NDescriptionsItem, NIcon, NAvatar, NTag, NRate, NDivider, useMessage } from 'naive-ui';
+
 import { Icon } from '@iconify/vue';;
 import { ClockCircleOutlined } from '@vicons/antd';
 import {

@@ -79,10 +79,8 @@
 
 <script setup lang="ts">
 import { ref } from 'vue';
-import { useMessage } from 'naive-ui';
-import {
-  NIcon, NAvatar, NTag, NButton
-} from 'naive-ui';
+import { useMessage, NIcon, NAvatar, NTag, NButton } from 'naive-ui';
+
 import {
   CheckmarkCircleOutline,
   FlagOutline

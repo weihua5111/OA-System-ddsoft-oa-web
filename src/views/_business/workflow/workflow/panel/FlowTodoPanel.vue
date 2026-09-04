@@ -17,6 +17,7 @@ import { defineOptions } from 'vue';
 import { ref, computed, onMounted, reactive } from 'vue';
 import { useRouter } from 'vue-router';
 import { NCard, NGrid, NGi, NProgress, NSpin, NTooltip } from 'naive-ui';
+
 import Icon from '@/components/common/Icon.vue';
 import { useEcharts } from '@/hooks/common/echarts';
 import {

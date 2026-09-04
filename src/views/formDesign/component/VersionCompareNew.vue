@@ -142,7 +142,9 @@
 
 <script setup>
 import { computed } from 'vue'
-import { NTabs, NTabPane, NTag, NButton, NIcon, NSpace, NStatistic, NEmpty } from 'naive-ui'
+import { NTabs, NTabPane, NTag, NButton, NIcon, NSpace, NStatistic, NEmpty } from 'naive-ui';
+
+
 import {
   ArrowRightOutlined, ArrowLeftOutlined,
   PlusCircleOutlined, MinusCircleOutlined,

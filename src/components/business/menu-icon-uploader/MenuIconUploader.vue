@@ -17,22 +17,11 @@
  *  - update:modelValue  返回 MenuIconConfig
  */
 import { ref, computed, watch } from 'vue';
-import {
-  NUpload,
-  NSpace,
-  NButton,
-  NInput,
-  NIcon,
-  NTooltip,
-  NModal,
-  NTabs,
-  NTab,
-  NColorPicker,
-  NGrid,
-  NGi,
-  useMessage,
-  type UploadFileInfo
-} from 'naive-ui';
+import { NUpload, NSpace, NButton, NInput, NIcon, NTooltip, NModal, NTabs, NTab, NColorPicker, NGrid, NGi, useMessage } from 'naive-ui';
+import type { UploadFileInfo } from 'naive-ui';
+
+
+;;;
 import { ImageOutline, LibraryOutline, GlobeOutline, TrashOutline, SearchOutline } from '@vicons/ionicons5';
 import { Icon } from '@iconify/vue';
 import { uploadFile } from '@/service/api/system/personal-setting';

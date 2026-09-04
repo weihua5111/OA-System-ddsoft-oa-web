@@ -18,7 +18,7 @@
  */
 import { ref, computed, onMounted, shallowRef } from 'vue';
 import { NButton, NIcon, NTag, NEmpty, NSpin } from 'naive-ui';
-;
+
 import PanelContainer from '../../components/PanelContainer.vue';
 import type { ScheduleEvent } from '@/types/api/portal-panel-enhanced';
 

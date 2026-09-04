@@ -6,7 +6,7 @@
  */
 import { ref, computed, onMounted } from 'vue';
 import { NIcon, NBadge, NEmpty, NGrid, NGi, NCard } from 'naive-ui';
-;
+
 import PanelContainer from '../../components/PanelContainer.vue';
 
 interface Props {

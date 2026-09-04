@@ -4,12 +4,10 @@
  * 展示数据库下的表/视图/函数/存储过程/触发器
  */
 import { ref, watch, computed, onMounted } from 'vue';
-import {
-  NTree, NSpace, NButton, NIcon, NSpin, NInput, NDropdown, NEmpty,
-  NTooltip, NTag
-} from 'naive-ui';
+import { NTree, NSpace, NButton, NIcon, NSpin, NInput, NDropdown, NEmpty, NTooltip, NTag, useMessage } from 'naive-ui';
 import type { TreeOption } from 'naive-ui';
-import { useMessage } from 'naive-ui';
+
+
 import {
   fetchSchemaListWithConn,
   fetchTableListWithType,

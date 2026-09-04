@@ -14,10 +14,8 @@
  * - 旧tr/src/components/CustomLayoutComponents/BulletinPanels/newsPanel.vue (Tab+列表+多列布局)
  */
 import { ref, onMounted, computed } from 'vue';
-import { 
-  NCard, NTag, NButton, NIcon, NEmpty, NSpin,
-  NCarousel, NBadge
-} from 'naive-ui';
+import { NCard, NTag, NButton, NIcon, NEmpty, NSpin, NCarousel, NBadge } from 'naive-ui';
+
 import {
   EyeOutline,
   TimeOutline

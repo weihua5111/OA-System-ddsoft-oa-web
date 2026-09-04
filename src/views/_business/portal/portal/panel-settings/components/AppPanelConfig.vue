@@ -4,7 +4,7 @@
  */
 import { ref, computed, onMounted } from 'vue';
 import { NIcon, NCarousel, NButton, NAvatar, NBadge, NGrid, NGi, NInput, NSelect, NSpace, NSwitch, NUpload, useMessage } from 'naive-ui';
-;
+
 
 interface AppItem {
   id: string;

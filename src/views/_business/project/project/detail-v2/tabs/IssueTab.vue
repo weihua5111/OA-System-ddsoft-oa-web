@@ -4,23 +4,8 @@
  * 功能：项目问题管理页面，包含问题统计、问题列表、问题详情
  */
 import { ref, computed, h } from 'vue';
-import {
-  NCard,
-  NButton,
-  NIcon,
-  NTag,
-  NDataTable,
-  NSpace,
-  NDrawer,
-  NDrawerContent,
-  NDrawerHeader,
-  NDrawerBody,
-  NDrawerFooter,
-  NTabs,
-  NTabPane,
-  useMessage,
-  useDialog
-} from 'naive-ui';
+import { NCard, NButton, NIcon, NTag, NDataTable, NSpace, NDrawer, NDrawerContent, NTabs, NTabPane, useMessage, useDialog } from 'naive-ui';
+
 import {
   BugOutline,
   AlertCircleOutline,
@@ -381,14 +366,13 @@ function handleClose() {
       @after-hide="handleCloseDrawer"
     >
       <NDrawerContent>
-        <NDrawerHeader>
+        <template #header>
           <div class="drawer-header">
             <NIcon :component="BugOutline" size="18" style="color: #1890ff;" aria-hidden="true" />
             <span>问题详情</span>
           </div>
-        </NDrawerHeader>
-        <NDrawerBody>
-          <div v-if="currentIssue" class="issue-detail">
+        </template>
+        <div v-if="currentIssue" class="issue-detail">
             <!-- 问题基本信息 -->
             <div class="detail-section">
               <div class="section-title">基本信息</div>
@@ -495,13 +479,12 @@ function handleClose() {
               </div>
             </div>
           </div>
-        </NDrawerBody>
-        <NDrawerFooter>
+        <template #footer>
           <NSpace justify="end">
             <NButton @click="handleClose">关闭问题</NButton>
             <NButton type="primary" @click="handleProcess">处理问题</NButton>
           </NSpace>
-        </NDrawerFooter>
+        </template>
       </NDrawerContent>
     </NDrawer>
   </div>

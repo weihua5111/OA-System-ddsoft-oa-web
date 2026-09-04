@@ -6,6 +6,7 @@
  */
 import { ref, computed, watch, nextTick } from 'vue';
 import { NModal, NImage, useMessage } from 'naive-ui';
+
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import { request } from '@/service/request';

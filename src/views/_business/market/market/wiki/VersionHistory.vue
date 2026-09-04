@@ -83,10 +83,8 @@
 
 <script setup lang="ts">
 import { ref } from 'vue';
-import { useMessage, useDialog } from 'naive-ui';
-import {
-  NIcon, NTag, NAvatar, NButton, NPopconfirm
-} from 'naive-ui';
+import { useMessage, useDialog, NIcon, NTag, NAvatar, NButton, NPopconfirm } from 'naive-ui';
+
 import {
   RefreshOutline,
   AddOutline,

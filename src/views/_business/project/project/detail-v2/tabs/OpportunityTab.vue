@@ -4,22 +4,10 @@
  * 功能：销售商机管理页面
  */
 import { ref, onMounted, onBeforeUnmount, h } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NDataTable,
-  NTag,
-  NTabs,
-  NTabPane,
-  NButton,
-  NIcon,
-  NInput,
-  NSpace,
-  NProgress,
-  useMessage
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NDataTable, NTag, NTabs, NTabPane, NButton, NIcon, NInput, NSpace, NProgress, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 import {
   EyeOutline,
   SearchOutline,

@@ -4,8 +4,9 @@
  * 支持自由拼接的面板首页
  */
 import { ref, computed, onMounted, watch, provide } from 'vue';
-import { NGrid, NGi, NButton, NIcon, NModal, NSpace, NMessage, useMessage } from 'naive-ui';
-;
+// NMessage 不是 naive-ui 组件，消息提示改用 useMessage()（已导入）；删除该无效导入
+import { NGrid, NGi, NButton, NIcon, NModal, NSpace, useMessage } from 'naive-ui';
+
 import { useAuthStore } from '@/store/modules/auth';
 import PanelContainer from '../components/PanelContainer.vue';
 import PanelSelector from '../components/PanelSelector.vue';

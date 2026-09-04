@@ -4,21 +4,8 @@
  */
 <script setup lang="ts">
 import { ref, watch, computed } from 'vue';
-import {
-  NSpace,
-  NFormItem,
-  NSelect,
-  NInput,
-  NInputNumber,
-  NSwitch,
-  NCollapse,
-  NCollapseItem,
-  NGrid,
-  NGi,
-  NButton,
-  NIcon,
-  NText
-} from 'naive-ui';
+import { NSpace, NFormItem, NSelect, NInput, NInputNumber, NSwitch, NCollapse, NCollapseItem, NGrid, NGi, NButton, NIcon, NText } from 'naive-ui';
+
 import Icon from '@/components/Icon';
 
 defineOptions({ name: 'AutoTaskConfig' });

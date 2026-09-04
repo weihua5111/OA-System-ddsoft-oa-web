@@ -9,6 +9,7 @@
  */
 import { ref, shallowRef, onMounted, nextTick, computed } from 'vue';
 import { NSpin, NEmpty, NButton, useMessage } from 'naive-ui';
+
 import { request } from '@/service/request';
 import type { FileInfo, PdfPageItem, PdfLoadConfig } from './file-preview-types';
 

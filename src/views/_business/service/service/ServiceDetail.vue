@@ -6,27 +6,8 @@
  */
 import { ref, computed, onMounted, h } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import {
-  NButton,
-  NCard,
-  NDrawer,
-  NDrawerContent,
-  NEmpty,
-  NForm,
-  NFormItem,
-  NGrid,
-  NGi,
-  NIcon,
-  NInput,
-  NMessageProvider,
-  NSpace,
-  NSplit,
-  NTabs,
-  NTabPane,
-  NText,
-  useMessage,
-  useDialog
-} from 'naive-ui';
+import { NButton, NCard, NDrawer, NDrawerContent, NEmpty, NForm, NFormItem, NGrid, NGi, NIcon, NInput, NMessageProvider, NSpace, NSplit, NTabs, NTabPane, NText, useMessage, useDialog } from 'naive-ui';
+
 import {
   fetchServiceDetail,
   fetchServiceSpecialById,

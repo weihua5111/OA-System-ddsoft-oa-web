@@ -4,18 +4,10 @@
  * 从 Vue 2 + Ant Design Vue 迁移到 Vue 3 + Naive UI + TypeScript
  */
 import { ref, onMounted, h } from 'vue';
-import {
-  NCard,
-  NDataTable,
-  NButton,
-  NIcon,
-  NSpace,
-  NTag,
-  useMessage,
-  NPagination
-} from 'naive-ui';
+import { NCard, NDataTable, NButton, NIcon, NSpace, NTag, useMessage, NPagination } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-;
+
+
 import { fetchProjectPage } from './api';
 import type { Project } from './types';
 import { PROJECT_STATUS_MAP } from './types';

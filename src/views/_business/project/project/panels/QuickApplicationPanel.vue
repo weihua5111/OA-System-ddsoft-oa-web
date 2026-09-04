@@ -11,18 +11,8 @@
  */
 import { ref, onMounted, computed } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NIcon,
-  NEmpty,
-  NSpin,
-  NBadge,
-  useMessage,
-  NSpace
-} from 'naive-ui';
-;
+import { NCard, NGrid, NGi, NIcon, NEmpty, NSpin, NBadge, useMessage, NSpace } from 'naive-ui';
+
 import { getUserApp } from '@/service/api/application';
 
 const router = useRouter();

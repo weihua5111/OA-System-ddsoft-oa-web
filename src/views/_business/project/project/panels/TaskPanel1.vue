@@ -10,12 +10,10 @@
  * 4. 点击查看详情
  */
 import { ref, onMounted, h } from 'vue';
-import { 
-  NCard, NDataTable, NTag, NAvatar, NButton, NIcon, NBadge,
-  NEmpty, NSpin, useMessage 
-} from 'naive-ui';
-;
+import { NCard, NDataTable, NTag, NAvatar, NButton, NIcon, NBadge, NEmpty, NSpin, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 import PanelContainer from '../components/PanelContainer.vue';
 import { fetchTaskList, fetchTaskCount } from '@/service/api/project';
 import type { Task, TaskQuery } from '@/types/api/project';

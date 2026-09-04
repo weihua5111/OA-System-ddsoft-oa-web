@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import { useMessage } from 'naive-ui';
-import { NIcon } from 'naive-ui';
-;
+import { useMessage, NIcon } from 'naive-ui';
+
 import { operators, stepAppendEvents } from '../../definitionConfig/common/dict.js';
 import StartProcessSet from '../../definitionConfig/components/StartProcessSet.vue';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';

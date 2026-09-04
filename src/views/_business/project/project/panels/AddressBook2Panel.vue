@@ -11,12 +11,8 @@
  * 5. 点击卡片展开详情
  */
 import { ref, computed, onMounted } from 'vue';
-import {
-  NCard, NInput, NButton, NIcon, NAvatar, NTag,
-  NEmpty, NSpin, NGrid, NGridItem, NPopover, NBadge,
-  useMessage, NScrollbar
-} from 'naive-ui';
-;
+import { NCard, NInput, NButton, NIcon, NAvatar, NTag, NEmpty, NSpin, NGrid, NGridItem, NPopover, NBadge, useMessage, NScrollbar } from 'naive-ui';
+
 
 const message = useMessage();
 

@@ -15,31 +15,11 @@ function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
   return value.toLocaleString(getLocale());
 }
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NButton,
-  NIcon,
-  NSpace,
-  NTag,
-  NDataTable,
-  NEmpty,
-  NDrawer,
-  NDrawerContent,
-  NForm,
-  NFormItem,
-  NInput,
-  NSelect,
-  NUpload,
-  NPopconfirm,
-  useMessage,
-  NStatistic,
-  NAlert
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NButton, NIcon, NSpace, NTag, NDataTable, NEmpty, NDrawer, NDrawerContent, NForm, NFormItem, NInput, NSelect, NUpload, NPopconfirm, useMessage, NStatistic, NAlert } from 'naive-ui';
 import type { DataTableColumns, SelectOption, FormItemRule } from 'naive-ui';
+
+
 import { getLocale } from '@/utils/format';
-;
 
 // ==================== 类型定义 ====================
 

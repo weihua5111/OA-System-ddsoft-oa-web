@@ -82,10 +82,8 @@
 import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { SearchOutlined as SearchIcon, HeartOutlined as HeartIcon, UnorderedListOutlined as ListIcon, TeamOutlined as PeopleIcon } from '@vicons/antd';
-import {
-  NCard, NInput, NInputGroup, NButton, NIcon, NGrid, NGi,
-  NTag, NPagination, NEmpty, useMessage
-} from 'naive-ui';
+import { NCard, NInput, NInputGroup, NButton, NIcon, NGrid, NGi, NTag, NPagination, NEmpty, useMessage } from 'naive-ui';
+
 
 const router = useRouter();
 const message = useMessage();

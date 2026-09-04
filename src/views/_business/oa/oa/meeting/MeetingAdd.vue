@@ -24,16 +24,11 @@
  */
 import { ref, reactive, computed, watch } from 'vue';
 import { getToken } from '@/store/modules/auth/shared';
-import {
-  NModal, NCard, NForm, NFormItem, NInput, NDatePicker,
-  NSelect, NButton, NSpace, NIcon, NUpload, NImage,
-  NTimePicker, NCheckboxGroup, NCheckbox, NText, NDivider,
-  NAlert, NDataTable, NDataTableColumns, useMessage,
-  NRadioGroup, NRadio, NSwitch, NTag, NPopconfirm,
-  NScrollbar, NAvatar, NEmpty, NGrid, NGi
-} from 'naive-ui';
-import type { FormRules, SelectOption, UploadFile, DataTableColumns, TreeSelectOption } from 'naive-ui';
-;
+import { NModal, NCard, NForm, NFormItem, NInput, NDatePicker, NSelect, NButton, NSpace, NIcon, NUpload, NImage, NTimePicker, NCheckboxGroup, NCheckbox, NText, NDivider, NAlert, NDataTable, useMessage, NRadioGroup, NRadio, NSwitch, NTag, NPopconfirm, NScrollbar, NAvatar, NEmpty, NGrid, NGi } from 'naive-ui';
+import type { DataTableColumns, FormRules, SelectOption, UploadFile, TreeSelectOption } from 'naive-ui';
+
+
+
 import dayjs from 'dayjs';
 
 // 引入API和类型

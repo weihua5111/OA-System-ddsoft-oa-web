@@ -11,16 +11,10 @@
  */
 import { ref, onMounted, watch, h } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NDataTable,
-  NTag,
-  NIcon,
-  useMessage,
-  NEmpty,
-  NSpin
-} from 'naive-ui';
+import { NDataTable, NTag, NIcon, useMessage, NEmpty, NSpin } from 'naive-ui';
 import type { DataTableColumns, TreeTableRow } from 'naive-ui';
-;
+
+
 import { getGanttTable } from '../api';
 import type { TableGanttRow } from '../types';
 import { getStatusText, type ProjectStatus } from '../types';

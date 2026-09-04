@@ -7,41 +7,8 @@
 import { defineOptions } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { reactive, ref, computed, onMounted, h } from 'vue';
-import {
-  NCard,
-  NButton,
-  NInput,
-  NSpace,
-  NSpin,
-  NEmpty,
-  NAlert,
-  NForm,
-  NFormItem,
-  NGrid,
-  NGi,
-  NTag,
-  NIcon,
-  NImage,
-  NImageGroup,
-  useMessage,
-  useDialog,
-  NResult,
-  NText,
-  NDivider,
-  NScrollbar,
-  NFormItemGi,
-  NInputGroup,
-  NInputNumber,
-  NDatePicker,
-  NRadio,
-  NRadioGroup,
-  NCheckbox,
-  NCheckboxGroup,
-  NSelect,
-  NSwitch,
-  NSlider,
-  NRate
-} from 'naive-ui';
+import { NCard, NButton, NInput, NSpace, NSpin, NEmpty, NAlert, NForm, NFormItem, NGrid, NGi, NTag, NIcon, NImage, NImageGroup, useMessage, useDialog, NResult, NText, NDivider, NScrollbar, NFormItemGi, NInputGroup, NInputNumber, NDatePicker, NRadio, NRadioGroup, NCheckbox, NCheckboxGroup, NSelect, NSwitch, NSlider, NRate } from 'naive-ui';
+
 import {
   RefreshOutline,
   SearchOutline,

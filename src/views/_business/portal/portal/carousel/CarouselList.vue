@@ -4,16 +4,12 @@
  * 左侧显示轮播图列表，右侧显示预览和配置
  */
 import { ref, computed } from 'vue'
-import {
-  NDataTable,
-  NTag,
-  NSpace,
-  NButton,
-  NImage,
-  NEmpty,
-  NScrollbar
-} from 'naive-ui'
-import type { DataTableColumns } from 'naive-ui'
+import { NDataTable, NTag, NSpace, NButton, NImage, NEmpty, NScrollbar } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
+
+
 import type { HomeCarousel } from '@/types/api/carousel'
 
 const props = defineProps<{

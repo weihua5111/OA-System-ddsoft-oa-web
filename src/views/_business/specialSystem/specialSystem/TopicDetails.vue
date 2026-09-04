@@ -7,26 +7,8 @@
 import { defineOptions } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ref, onMounted, computed } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NButton,
-  NAvatar,
-  NTabs,
-  NTabPane,
-  NCollapse,
-  NCollapseItem,
-  NEmpty,
-  NImage,
-  NIcon,
-  NTag,
-  NSpin,
-  NDivider,
-  NDrawer,
-  NDrawerContent,
-  useMessage
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NButton, NAvatar, NTabs, NTabPane, NCollapse, NCollapseItem, NEmpty, NImage, NIcon, NTag, NSpin, NDivider, NDrawer, NDrawerContent, useMessage } from 'naive-ui';
+
 import {
   getSpecialDetail,
   getSpecialList,

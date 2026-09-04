@@ -16,17 +16,8 @@
  * />
  */
 import { ref, watch, computed } from 'vue';
-import {
-  NModal,
-  NCard,
-  NForm,
-  NFormItem,
-  NInput,
-  NButton,
-  NSpace,
-  NText,
-  useMessage
-} from 'naive-ui';
+import { NModal, NCard, NForm, NFormItem, NInput, NButton, NSpace, NText, useMessage } from 'naive-ui';
+
 import { $t } from '@/locales';
 import { fetchDelegateTask } from '@/service/api/workflow';
 import UserSelector from './UserSelector.vue';

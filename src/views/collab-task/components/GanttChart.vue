@@ -17,6 +17,7 @@
  * - 数据规模可在甘特页「数据规模」下拉切 0/1000/5000/10000 实测（见 mock/store.setMockScale）。
  */
 import { NCard, NRadioGroup, NRadioButton, NEmpty, NTag } from 'naive-ui';
+
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 import type { GanttNode, Dependency } from '@/types/api/collab-task';
 import { TASK_STATUS_LABEL, TASK_STATUS_COLOR } from '@/types/api/collab-task';

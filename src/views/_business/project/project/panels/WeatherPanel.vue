@@ -14,10 +14,8 @@
  */
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import axios from 'axios';
-import {
-  NCard, NButton, NIcon, NModal, NInput, NSpace, useMessage
-} from 'naive-ui';
-;
+import { NCard, NButton, NIcon, NModal, NInput, NSpace, useMessage } from 'naive-ui';
+
 
 const message = useMessage();
 

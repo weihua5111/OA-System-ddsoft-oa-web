@@ -12,42 +12,10 @@
  * - 其他设置（客服名片、logo、标题、icon）
  */
 import { ref, reactive, onMounted } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NForm,
-  NFormItem,
-  NButton,
-  NSpace,
-  NInput,
-  NInputNumber,
-  NSelect,
-  NSwitch,
-  NCheckboxGroup,
-  NCheckbox,
-  NRadioGroup,
-  NRadio,
-  NColorPicker,
-  NText,
-  NUpload,
-  NImage,
-  NImageGroup,
-  NModal,
-  NTag,
-  NIcon,
-  NCollapse,
-  NCollapseItem,
-  NAlert,
-  NSpin,
-  NAvatar,
-  NTooltip,
-  NDivider,
-  NFormItemGi,
-  NInputGroup,
-  NInputGroupLabel
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NForm, NFormItem, NButton, NSpace, NInput, NInputNumber, NSelect, NSwitch, NCheckboxGroup, NCheckbox, NRadioGroup, NRadio, NColorPicker, NText, NUpload, NImage, NImageGroup, NModal, NTag, NIcon, NCollapse, NCollapseItem, NAlert, NSpin, NAvatar, NTooltip, NDivider, NFormItemGi, NInputGroup, NInputGroupLabel } from 'naive-ui';
 import type { UploadFileInfo, SelectOption } from 'naive-ui';
+
+
 import {
   TrashOutline,
   AddOutline,

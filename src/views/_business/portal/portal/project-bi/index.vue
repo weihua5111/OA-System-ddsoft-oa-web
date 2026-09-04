@@ -5,7 +5,7 @@
  */
 import { ref, onMounted, onUnmounted } from 'vue';
 import { NCard, NGrid, NGi, NStatistic, NProgress, NButton, NSelect, NEmpty } from 'naive-ui';
-;
+
 
 // 项目选项
 const projectOptions = ref([

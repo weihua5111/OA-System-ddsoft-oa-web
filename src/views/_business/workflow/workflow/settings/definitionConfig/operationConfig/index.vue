@@ -17,7 +17,7 @@
  */
 import { ref, watch, computed } from 'vue';
 import { NIcon } from 'naive-ui';
-;
+
 import { operators, stepAppendEvents } from '../common/dict';
 import StartProcessSet from '../components/StartProcessSet.vue';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';

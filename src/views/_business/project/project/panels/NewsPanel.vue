@@ -8,11 +8,8 @@
  * - 右侧：轮播图展示
  */
 import { ref, onMounted, computed } from 'vue';
-import { 
-  NCarousel, NButton, NIcon, NScrollbar,
-  NAvatar, NTag
-} from 'naive-ui';
-;
+import { NCarousel, NButton, NIcon, NScrollbar, NAvatar, NTag } from 'naive-ui';
+
 import PanelContainer from '../components/PanelContainer.vue';
 import { mockNewsList } from './mock-data';
 import type { NewsArticle } from './mock-data';

@@ -48,6 +48,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { NSpin } from 'naive-ui';
+
 import type { EbookItem, EbookColumn, EbookClass } from './api/ebook';
 import {
   mockFetchEbookList,

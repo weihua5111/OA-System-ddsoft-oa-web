@@ -14,40 +14,10 @@
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI + TSX + ECharts + xterm.js
  */
 import { ref, reactive, onMounted, onUnmounted } from 'vue';
-import {
-  NCard,
-  NButton,
-  NDataTable,
-  NInput,
-  NIcon,
-  NTag,
-  NText,
-  NSpace,
-  NGrid,
-  NGi,
-  NStatistic,
-  NAlert,
-  NSpin,
-  NModal,
-  NInputGroup,
-  NSelect,
-  NEmpty,
-  NScrollbar,
-  NDescriptions,
-  NDescriptionsItem,
-  NTabs,
-  NTabPane,
-  NCode,
-  NTooltip,
-  NDivider,
-  NForm,
-  NFormItem,
-  NInputNumber,
-  NProgress,
-  NThing,
-  useMessage,
-  useDialog
-} from 'naive-ui';
+import { NCard, NButton, NDataTable, NInput, NIcon, NTag, NText, NSpace, NGrid, NGi, NStatistic, NAlert, NSpin, NModal, NInputGroup, NSelect, NEmpty, NScrollbar, NDescriptions, NDescriptionsItem, NTabs, NTabPane, NCode, NTooltip, NDivider, NForm, NFormItem, NInputNumber, NProgress, NThing, useMessage, useDialog } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
 import {
   RefreshOutline,
   CopyOutline,
@@ -63,7 +33,6 @@ import {
   CodeSlashOutline,
   TerminalOutline
 } from '@vicons/ionicons5';;;
-import type { DataTableColumns } from 'naive-ui';
 import { useEcharts } from '@/hooks/common/echarts';
 import {
   fetchRedisInfo,

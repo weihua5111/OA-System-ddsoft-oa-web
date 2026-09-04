@@ -84,7 +84,9 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted, computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { useMessage, NSpin, NGrid, NGi, NSpace, NButton } from 'naive-ui'
+import { useMessage, NSpin, NGrid, NGi, NSpace, NButton } from 'naive-ui';
+
+
 import formDesignApi from '@/service/api/formDesign'
 import ChartIndicator from './component/chart1.vue'
 import ChartGauge from './component/chart2.vue'

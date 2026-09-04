@@ -15,19 +15,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref, watch } from 'vue';
-import {
-  NModal,
-  NCard,
-  NInput,
-  NInputNumber,
-  NButton,
-  NSpace,
-  NSelect,
-  NGrid,
-  NGi,
-  NFormItem,
-  useMessage
-} from 'naive-ui';
+import { NModal, NCard, NInput, NInputNumber, NButton, NSpace, NSelect, NGrid, NGi, NFormItem, useMessage } from 'naive-ui';
+
 import Icon from '@/components/common/Icon.vue';
 
 defineOptions({ name: 'ExpressionEditorModal' });

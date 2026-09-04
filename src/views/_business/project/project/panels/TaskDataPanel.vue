@@ -8,11 +8,8 @@
  * 2. 任务状态分布
  */
 import { ref, onMounted } from 'vue';
-import { 
-  NCard, NGrid, NGi, NStatistic, NButton, NIcon, 
-  NProgress, useMessage 
-} from 'naive-ui';
-;
+import { NCard, NGrid, NGi, NStatistic, NButton, NIcon, NProgress, useMessage } from 'naive-ui';
+
 import PanelContainer from '../components/PanelContainer.vue';
 import { fetchTaskCount } from '@/service/api/project';
 import type { TaskCount } from '@/types/api/project';

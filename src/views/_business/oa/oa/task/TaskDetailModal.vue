@@ -5,28 +5,8 @@
  * @description 任务详情页面，包含基本信息、评论、汇报、操作按钮等
  */
 import { ref, reactive, computed, watch, onMounted } from 'vue';
-import {
-  NModal,
-  NCard,
-  NTabs,
-  NTabPane,
-  NButton,
-  NIcon,
-  NSpace,
-  NTag,
-  NAvatar,
-  NDivider,
-  NScrollbar,
-  NEmpty,
-  NSpin,
-  NTooltip,
-  NForm,
-  NFormItem,
-  NInput,
-  NDatePicker,
-  useMessage,
-  useDialog
-} from 'naive-ui';
+import { NModal, NCard, NTabs, NTabPane, NButton, NIcon, NSpace, NTag, NAvatar, NDivider, NScrollbar, NEmpty, NSpin, NTooltip, NForm, NFormItem, NInput, NDatePicker, useMessage, useDialog } from 'naive-ui';
+
 import {
   TrashOutline,
   PersonOutline,

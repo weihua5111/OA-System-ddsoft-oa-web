@@ -9,6 +9,7 @@
  */
 import { ref, computed } from 'vue';
 import { NLayout, NLayoutSider, NLayoutContent, NDropdown, NPopover, useMessage } from 'naive-ui';
+
 import { useImStore } from '../store/im';
 import SessionList from './components/SessionList.vue';
 import MessageArea from './components/MessageArea.vue';

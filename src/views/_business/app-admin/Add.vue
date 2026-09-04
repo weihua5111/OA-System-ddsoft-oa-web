@@ -1,24 +1,10 @@
 <script setup lang="ts">
 import { ref, reactive, watch } from 'vue';
-import {
-  NModal,
-  NForm,
-  NFormItem,
-  NInput,
-  NRadioGroup,
-  NRadio,
-  NSelect,
-  NInputNumber,
-  NButton,
-  NSpace,
-  NUpload,
-  NGrid,
-  NGi,
-  NImage,
-  useMessage,
-  type UploadFileInfo
-} from 'naive-ui';
-import type { FormRules } from 'naive-ui';
+import { NModal, NForm, NFormItem, NInput, NRadioGroup, NRadio, NSelect, NInputNumber, NButton, NSpace, NUpload, NGrid, NGi, NImage, useMessage } from 'naive-ui';
+import type { FormRules, UploadFileInfo } from 'naive-ui';
+
+
+;;;
 import { fetchGetColumnList, fetchGetClassList } from '@/service/api/module';
 import { fetchSaveAppSystem, fetchUpdateAppSystem } from '@/service/api/app-admin';
 import { fetchGetMenuTypeList } from '@/service/api/menu';

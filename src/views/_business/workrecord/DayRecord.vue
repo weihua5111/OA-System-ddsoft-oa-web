@@ -10,22 +10,11 @@
  */
 import { defineOptions } from 'vue';
 import { ref, reactive, onMounted, h } from 'vue';
-import {
-  NCard,
-  NForm,
-  NFormItem,
-  NInput,
-  NButton,
-  NSelect,
-  NSpace,
-  NDatePicker,
-  NDataTable,
-  NIcon,
-  NPagination,
-  useMessage,
-  type DataTableColumns,
-  type SelectOption
-} from 'naive-ui';
+import { NCard, NForm, NFormItem, NInput, NButton, NSelect, NSpace, NDatePicker, NDataTable, NIcon, NPagination, useMessage } from 'naive-ui';
+import type { DataTableColumns, SelectOption } from 'naive-ui';
+
+
+;;;
 // 20260825-修复：lucide-vue-next 未安装（漏装依赖导致冷启动依赖解析失败），改用项目标准图标库 @vicons/antd
 import { SearchOutlined as Search, ReloadOutlined as Refresh } from '@vicons/antd';
 import { $t } from '@/locales';

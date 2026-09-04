@@ -64,22 +64,24 @@
       style="font-size: 20px; margin-left: 15px; cursor: pointer; color: var(--primary-color)"
       @click="emit('add', index)"
      aria-hidden="true">
-      <AddCircleFilled />
+      <AddCircleOutline />
     </n-icon>
     <n-icon
       v-if="canDelete"
       style="font-size: 20px; margin-left: 8px; cursor: pointer; color: #ff4d4f"
       @click="emit('remove', index)"
      aria-hidden="true">
-      <CloseCircleFilled />
+      <CloseCircleOutline />
     </n-icon>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, watch, computed } from 'vue'
-import { NSwitch, NRadioGroup, NRadio, NSelect, NIcon } from 'naive-ui'
-import { AddCircleFilled, CloseCircleFilled } from '@vicons/material'
+import { NSwitch, NRadioGroup, NRadio, NSelect, NIcon } from 'naive-ui';
+
+
+import { AddCircleOutline, CloseCircleOutline } from '@vicons/ionicons5'
 
 interface Column {
   columnName: string

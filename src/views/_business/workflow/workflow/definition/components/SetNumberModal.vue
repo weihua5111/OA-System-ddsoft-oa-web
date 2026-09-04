@@ -19,18 +19,11 @@
  */
 import { defineOptions } from 'vue';
 import { ref, reactive, watch } from 'vue';
-import {
-  NModal,
-  NForm,
-  NFormItem,
-  NInputNumber,
-  NInput,
-  NButton,
-  NSpin,
-  NSelect,
-  useMessage,
-  type SelectOption
-} from 'naive-ui';
+import { NModal, NForm, NFormItem, NInputNumber, NInput, NButton, NSpin, NSelect, useMessage } from 'naive-ui';
+import type { SelectOption } from 'naive-ui';
+
+
+;;;
 import {
   fetchGetNumberConfig,
   fetchSaveNumberConfig,

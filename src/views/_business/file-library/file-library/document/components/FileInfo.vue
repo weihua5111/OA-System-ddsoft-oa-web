@@ -4,17 +4,8 @@
  * 显示文件的详细信息
  */
 import { ref, computed, onMounted } from 'vue';
-import {
-  NCard,
-  NDescriptions,
-  NDescriptionsItem,
-  NImage,
-  NButton,
-  NSpace,
-  NIcon,
-  NTag,
-  useMessage
-} from 'naive-ui';
+import { NCard, NDescriptions, NDescriptionsItem, NImage, NButton, NSpace, NIcon, NTag, useMessage } from 'naive-ui';
+
 import { Icon } from '@iconify/vue';;
 import type { FileItem } from '@/types/api/file';
 

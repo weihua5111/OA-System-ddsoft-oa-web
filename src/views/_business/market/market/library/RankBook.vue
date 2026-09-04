@@ -74,14 +74,8 @@
 <script setup lang="ts">
 import { ref, watch, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NIcon,
-  NRate,
-  NButton,
-  NSpin,
-  NEmpty
-} from 'naive-ui';
-;
+import { NIcon, NRate, NButton, NSpin, NEmpty } from 'naive-ui';
+
 import { fetchLibraryBookRanking } from '@/service/api/market';
 
 interface Book {

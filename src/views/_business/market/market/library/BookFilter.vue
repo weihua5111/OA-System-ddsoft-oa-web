@@ -157,16 +157,8 @@
 
 <script setup lang="ts">
 import { ref, reactive, watch } from 'vue';
-import {
-  NCard,
-  NInput,
-  NInputNumber,
-  NButton,
-  NIcon,
-  NSelect,
-  NRate
-} from 'naive-ui';
-;
+import { NCard, NInput, NInputNumber, NButton, NIcon, NSelect, NRate } from 'naive-ui';
+
 
 const emit = defineEmits(['filter', 'reset']);
 

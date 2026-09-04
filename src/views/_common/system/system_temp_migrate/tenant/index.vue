@@ -1,6 +1,7 @@
 ﻿<script setup lang="tsx">
 import { computed, ref } from 'vue';
 import { NButton, NDivider } from 'naive-ui';
+
 import {
   fetchBatchDeleteTenant,
   fetchGetTenantList,

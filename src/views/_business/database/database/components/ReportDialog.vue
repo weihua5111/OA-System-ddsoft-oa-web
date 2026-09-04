@@ -6,11 +6,10 @@
  * - 保存报表
  */
 import { ref, reactive, watch, computed, h, nextTick } from 'vue';
-import {
-  NModal, NSpace, NButton, NInput, NSelect, NDataTable, NTabs, NTabPane,
-  useMessage, NTag, NCard, NPopconfirm, NSpin
-} from 'naive-ui';
+import { NModal, NSpace, NButton, NInput, NSelect, NDataTable, NTabs, NTabPane, useMessage, NTag, NCard, NPopconfirm, NSpin } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 import { fetchReportList, fetchSaveReport, fetchUpdateReport, fetchDeleteReport, fetchPreviewReport } from '@/service/api/database';
 import type { Report, SqlResultData } from '@/service/api/database';
 

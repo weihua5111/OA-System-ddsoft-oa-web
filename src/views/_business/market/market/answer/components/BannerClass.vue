@@ -34,6 +34,7 @@
 
 <script setup lang="ts">
 import { NCard, NCarousel, NCarouselItem, NTag, useMessage } from 'naive-ui';
+
 import Menu from './components/Menu.vue';
 import type { MenuItem } from './components/Menu.vue';
 

@@ -139,7 +139,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { NIcon } from 'naive-ui';
-;
+
 import {
   fetchLibraryFileList,
   fetchLibraryUserInfo,

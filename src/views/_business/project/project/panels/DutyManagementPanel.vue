@@ -17,12 +17,11 @@
  * - 与j前端面板风格一致
  */
 import { ref, onMounted, computed, h } from 'vue';
-import { 
-  NCard, NButton, NIcon, NTag, NAvatar, NEmpty, NSpin,
-  NTabs, NTabPane, NGrid, NGi, NTooltip, useMessage,
-  type DataTableColumns
-} from 'naive-ui';
-;
+import { NCard, NButton, NIcon, NTag, NAvatar, NEmpty, NSpin, NTabs, NTabPane, NGrid, NGi, NTooltip, useMessage } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
+;;;
 import PanelContainer from '../components/PanelContainer.vue';
 import { fetchOndutyList, fetchDutyList } from '@/service/api/project';
 import type { DutyRecord, DutyUser } from '@/types/api/project';

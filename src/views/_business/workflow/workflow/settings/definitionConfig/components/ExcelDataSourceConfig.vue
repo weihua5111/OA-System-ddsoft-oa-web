@@ -10,22 +10,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref, computed } from 'vue';
-import {
-  NCard,
-  NModal,
-  NForm,
-  NFormItem,
-  NInput,
-  NButton,
-  NSelect,
-  NSpace,
-  NGrid,
-  NGi,
-  NAlert,
-  NIcon,
-  NInputGroup,
-  useMessage
-} from 'naive-ui';
+import { NCard, NModal, NForm, NFormItem, NInput, NButton, NSelect, NSpace, NGrid, NGi, NAlert, NIcon, NInputGroup, useMessage } from 'naive-ui';
+
 import Icon from '@/components/common/Icon.vue';
 import type { ExcelFilterParam, ExcelDataSourceConfig } from '../types';
 import { excelGetSheets } from '@/service/api/filemanager';

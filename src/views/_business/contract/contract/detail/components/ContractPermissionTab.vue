@@ -11,38 +11,11 @@
  * 6. Batch Authorization - Bulk permission assignment
  */
 import { h, ref, computed, reactive } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NButton,
-  NIcon,
-  NSpace,
-  NTag,
-  NDataTable,
-  NEmpty,
-  NDrawer,
-  NDrawerContent,
-  NForm,
-  NFormItem,
-  NInput,
-  NSelect,
-  NSwitch,
-  NDatePicker,
-  NTabs,
-  NTabPane,
-  NModal,
-  NCheckbox,
-  NCheckboxGroup,
-  NPopconfirm,
-  NAlert,
-  useMessage,
-  useDialog,
-  NStatistic
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NButton, NIcon, NSpace, NTag, NDataTable, NEmpty, NDrawer, NDrawerContent, NForm, NFormItem, NInput, NSelect, NSwitch, NDatePicker, NTabs, NTabPane, NModal, NCheckbox, NCheckboxGroup, NPopconfirm, NAlert, useMessage, useDialog, NStatistic } from 'naive-ui';
 import type { DataTableColumns, SelectOption, FormItemRule } from 'naive-ui';
+
+
 import { getLocale } from '@/utils/format';
-;
 
 // ==================== Type Definitions ====================
 

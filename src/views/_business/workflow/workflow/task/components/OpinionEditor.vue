@@ -4,18 +4,11 @@
  */
 <script setup lang="ts">
 import { ref, computed, watch, reactive } from 'vue';
-import {
-  NModal,
-  NCard,
-  NInput,
-  NButton,
-  NSpace,
-  NUpload,
-  NIcon,
-  NPopover,
-  useMessage,
-  type UploadFileInfo
-} from 'naive-ui';
+import { NModal, NCard, NInput, NButton, NSpace, NUpload, NIcon, NPopover, useMessage } from 'naive-ui';
+import type { UploadFileInfo } from 'naive-ui';
+
+
+;;;
 import {
   ServerOutline
 } from '@vicons/ionicons5';;;

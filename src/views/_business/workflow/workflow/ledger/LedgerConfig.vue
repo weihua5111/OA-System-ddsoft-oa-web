@@ -129,19 +129,9 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, h } from 'vue'
-import {
-  NCard,
-  NFormItem,
-  NInput,
-  NInputNumber,
-  NButton,
-  NSpace,
-  NText,
-  NIcon,
-  NModal,
-  NTransfer,
-  useMessage
-} from 'naive-ui'
+import { NCard, NFormItem, NInput, NInputNumber, NButton, NSpace, NText, NIcon, NModal, NTransfer, useMessage } from 'naive-ui';
+
+
 import { Icon } from '@iconify/vue';
 import ColumnConfigItem from './components/ColumnConfigItem.vue'
 

@@ -4,28 +4,10 @@
  * 从 Vue 2 + Ant Design Vue 迁移到 Vue 3 + Naive UI + TypeScript
  */
 import { ref, watch, computed, h } from 'vue';
-import {
-  NModal,
-  NCard,
-  NForm,
-  NFormItem,
-  NInput,
-  NSelect,
-  NDatePicker,
-  NButton,
-  NSpace,
-  NIcon,
-  NUpload,
-  NAvatar,
-  NPopover,
-  NRadio,
-  NColorPicker,
-  NSpin,
-  useMessage,
-  NScrollbar
-} from 'naive-ui';
+import { NModal, NCard, NForm, NFormItem, NInput, NSelect, NDatePicker, NButton, NSpace, NIcon, NUpload, NAvatar, NPopover, NRadio, NColorPicker, NSpin, useMessage, NScrollbar } from 'naive-ui';
 import type { UploadFileInfo, FormRules } from 'naive-ui';
-;
+
+
 import { useAuthStore } from '@/store/modules/auth';
 import {
   fetchProjectTypeDict,

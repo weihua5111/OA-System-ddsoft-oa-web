@@ -11,7 +11,7 @@
 import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { NCard, NButton, NIcon, NTag, NAvatar, NProgress, useMessage } from 'naive-ui';
-;
+
 import PanelContainer from '../components/PanelContainer.vue';
 import type { Project } from '@/types/api/project';
 

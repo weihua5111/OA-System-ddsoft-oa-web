@@ -90,12 +90,10 @@
 <script setup lang="ts">
 import { ref, computed, h } from 'vue';
 import { useRouter } from 'vue-router';
-import { useMessage, DataTableColumns, NTag } from 'naive-ui';
-import {
-  NCard, NTabs, NTab, NInput, NButton, NIcon,
-  NSpace, NDataTable, NPagination, NEmpty, NModal,
-  NPopconfirm
-} from 'naive-ui';
+import { useMessage, NTag, NCard, NTabs, NTab, NInput, NButton, NIcon, NSpace, NDataTable, NPagination, NEmpty, NModal, NPopconfirm } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
 import {
   AddOutline,
   SearchOutline

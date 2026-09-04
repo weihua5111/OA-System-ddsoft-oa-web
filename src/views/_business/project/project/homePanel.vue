@@ -10,11 +10,8 @@
  */
 import { ref, onMounted, onBeforeUnmount, shallowRef, markRaw } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NGrid, NGi, NIcon, NButton, NEmpty, useMessage,
-  NSpin, NAlert
-} from 'naive-ui';
-;
+import { NGrid, NGi, NIcon, NButton, NEmpty, useMessage, NSpin, NAlert } from 'naive-ui';
+
 
 const router = useRouter();
 const message = useMessage();

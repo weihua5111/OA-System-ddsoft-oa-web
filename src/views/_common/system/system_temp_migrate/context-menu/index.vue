@@ -1,6 +1,7 @@
-<script setup lang="ts">
+<script setup lang="tsx">
 import { computed, ref, shallowRef } from 'vue';
 import { NButton, NCard, NDataTable, NDivider, NPopconfirm, NSpace, NTag, NTooltip } from 'naive-ui';
+
 import { useBoolean, useLoading } from '@sa/hooks';
 import {
   fetchBatchDeleteContextMenu,

@@ -13,30 +13,8 @@
  * - 专题详情配置（专题类型、栏目、类型）
  */
 import { ref, reactive, onMounted } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NForm,
-  NFormItem,
-  NButton,
-  NSpace,
-  NInput,
-  NSelect,
-  NSwitch,
-  NTag,
-  NIcon,
-  NCollapse,
-  NCollapseItem,
-  NDivider,
-  NAlert,
-  NAvatar,
-  NTabs,
-  NTabPane,
-  NRadioGroup,
-  NRadio,
-  NRadioButton
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NForm, NFormItem, NButton, NSpace, NInput, NSelect, NSwitch, NTag, NIcon, NCollapse, NCollapseItem, NDivider, NAlert, NAvatar, NTabs, NTabPane, NRadioGroup, NRadio, NRadioButton } from 'naive-ui';
+
 import {
   AddCircleOutline,
   TrashOutline

@@ -237,6 +237,7 @@ export const views: Record<LastLevelRouteKey, RouteComponent | (() => Promise<Ro
   system_system_temp_migrate_atlas: () => import("@/views/_common/system/system_temp_migrate/atlas/index.vue"),
   system_system_temp_migrate_client: () => import("@/views/_common/system/system_temp_migrate/client/index.vue"),
   system_system_temp_migrate_config: () => import("@/views/_common/system/system_temp_migrate/config/index.vue"),
+  "system_system_temp_migrate_context-menu": () => import("@/views/_common/system/system_temp_migrate/context-menu/index.vue"),
   system_system_temp_migrate_dept: () => import("@/views/_common/system/system_temp_migrate/dept/index.vue"),
   system_system_temp_migrate_dict: () => import("@/views/_common/system/system_temp_migrate/dict/index.vue"),
   "system_system_temp_migrate_menu-type": () => import("@/views/_common/system/system_temp_migrate/menu-type/index.vue"),

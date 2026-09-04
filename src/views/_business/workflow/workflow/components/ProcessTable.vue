@@ -6,21 +6,10 @@
  * @author 2026-06-08
  */
 import { ref, reactive, computed, onMounted, onBeforeUnmount, h } from 'vue';
+import { NDataTable, NInput, NSelect, NButton, NDatePicker, NTag, NPopconfirm, NTooltip, NIcon, useMessage, useDialog } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-import {
-  NDataTable,
-  NInput,
-  NSelect,
-  NButton,
-  NDatePicker,
-  NTag,
-  NPopconfirm,
-  NTooltip,
-  NIcon,
-  useMessage,
-  useDialog
-} from 'naive-ui';
-;
+
+
 import { $t } from '@/locales';
 import { debounce } from '@/utils/debounce';
 import UserInfoCard from '@/components/UserInfoCard/index.vue';

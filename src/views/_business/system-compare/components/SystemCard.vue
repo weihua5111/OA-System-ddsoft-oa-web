@@ -7,15 +7,8 @@
  * 技术栈：Vue 3 Composition API + Naive UI
  */
 import { defineOptions, computed } from 'vue';
-import {
-  NCard,
-  NProgress,
-  NTag,
-  NButton,
-  NTooltip,
-  NIcon,
-  NSpace
-} from 'naive-ui';
+import { NCard, NProgress, NTag, NButton, NTooltip, NIcon, NSpace } from 'naive-ui';
+
 import {
   RefreshOutline,
   TrashOutline,

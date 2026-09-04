@@ -80,19 +80,15 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted, computed } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NCard, NInput, NButton, NIcon, NGrid, NGi, NSpin,
-  NEmpty, NAvatar, NBadge
-} from 'naive-ui';
-;
-import { useMessage } from 'naive-ui';
+import { NCard, NInput, NButton, NIcon, NGrid, NGi, NSpin, NEmpty, NAvatar, NBadge, useMessage } from 'naive-ui';
+
 import {
   SearchOutline,
   ChevronForwardOutline,
   AppsOutline,
   DocumentTextOutline,
   SettingsOutline,
-  gitNetworkOutline,
+  GitNetworkOutline,
   GridOutline,
   ConstructOutline
 } from '@vicons/ionicons5';

@@ -53,6 +53,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { NButton, NSpace } from 'naive-ui';
+
 import FileSelector from "./FileSelector.vue";
 
 const showSelector = ref(false);

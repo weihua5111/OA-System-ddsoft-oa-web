@@ -106,10 +106,8 @@
 <script setup lang="ts">
 import { ref, reactive } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NCard, NTabs, NTabPane, NGrid, NGi, NTag, NButton, NIcon,
-  NEmpty, NTable, NSpace, useMessage, useDialog
-} from 'naive-ui';
+import { NCard, NTabs, NTabPane, NGrid, NGi, NTag, NButton, NIcon, NEmpty, NTable, NSpace, useMessage, useDialog } from 'naive-ui';
+
 import {
   DashboardOutlined,
   CustomerServiceOutlined,

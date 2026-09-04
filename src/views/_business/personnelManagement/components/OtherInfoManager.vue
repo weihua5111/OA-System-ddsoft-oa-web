@@ -5,14 +5,8 @@
  * 功能：银行卡、社保卡等其他信息管理
  */
 import { ref, watch } from 'vue';
-import {
-  NButton,
-  NIcon,
-  NInput,
-  NSpace,
-  NTable,
-  useMessage
-} from 'naive-ui';
+import { NButton, NIcon, NInput, NSpace, NTable, useMessage } from 'naive-ui';
+
 import {
   CreateOutline,
   AddOutline,

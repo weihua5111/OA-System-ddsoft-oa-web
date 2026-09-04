@@ -5,16 +5,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref } from 'vue';
-import {
-  NModal,
-  NForm,
-  NFormItem,
-  NInput,
-  NButton,
-  NSpace,
-  NColorPicker,
-  useMessage
-} from 'naive-ui';
+import { NModal, NForm, NFormItem, NInput, NButton, NSpace, NColorPicker, useMessage } from 'naive-ui';
+
 import { fetchTaskMiniCategorySave } from '@/service/api/oa';
 
 defineOptions({ name: 'TaskMiniAddMatter' });

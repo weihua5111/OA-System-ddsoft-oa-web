@@ -4,11 +4,10 @@
  * 收藏/管理常用 SQL
  */
 import { ref, reactive, onMounted, computed, h } from 'vue';
-import {
-  NModal, NSpace, NButton, NInput, NDataTable, NPopconfirm, NTabs, NTabPane,
-  useMessage, NTag, NEmpty, NSpin, NCard
-} from 'naive-ui';
+import { NModal, NSpace, NButton, NInput, NDataTable, NPopconfirm, NTabs, NTabPane, useMessage, NTag, NEmpty, NSpin, NCard } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 import {
   fetchSavedQueryList, fetchSaveSavedQuery, fetchUpdateSavedQuery,
   fetchDeleteSavedQuery

@@ -44,11 +44,8 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import {
-  NCollapseTransition, NCard, NSpace, NText, NCheckboxGroup, NCheckbox,
-  NGrid, NGi, NButton, NIcon
-} from 'naive-ui';
-;
+import { NCollapseTransition, NCard, NSpace, NText, NCheckboxGroup, NCheckbox, NGrid, NGi, NButton, NIcon } from 'naive-ui';
+
 
 defineOptions({
   name: 'FunctionItemConfig'

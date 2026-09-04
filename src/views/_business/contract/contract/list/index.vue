@@ -15,23 +15,11 @@ function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
   return value.toLocaleString(getLocale());
 }
-import {
-  NCard,
-  NButton,
-  NIcon,
-  NSpace,
-  NPagination,
-  NProgress,
-  NGrid,
-  NGi,
-  NSpin,
-  NEmpty,
-  useMessage,
-  NDataTable
-} from 'naive-ui';
+import { NCard, NButton, NIcon, NSpace, NPagination, NProgress, NGrid, NGi, NSpin, NEmpty, useMessage, NDataTable } from 'naive-ui';
 import type { RowKey, DataTableColumns } from 'naive-ui';
+
+
 import { getLocale } from '@/utils/format';
-;
 import { SearchFilters, ContractTable, BatchActions } from './components';
 import type { ContractDetail, ContractQuery, ContractStatusItem } from '../types';
 import {

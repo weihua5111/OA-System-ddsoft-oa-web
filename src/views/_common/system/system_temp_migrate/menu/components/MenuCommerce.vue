@@ -1,7 +1,7 @@
 ﻿<script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue';
-import { NSpin, NTag, NEmpty } from 'naive-ui';
-import { NGrid, NGridItem } from 'naive-ui';
+import { NSpin, NTag, NEmpty, NGrid, NGridItem } from 'naive-ui';
+
 import { useLoading } from '@sa/hooks';
 
 defineOptions({

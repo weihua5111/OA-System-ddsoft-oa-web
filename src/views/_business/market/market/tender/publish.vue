@@ -356,13 +356,10 @@ function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
   return value.toLocaleString(getLocale());
 }
-import { useMessage, useDialog } from 'naive-ui';
-import {
-  NInput, NButton, NIcon, NCard, NForm, NFormItem, NInputNumber,
-  NSelect, NGrid, NGi, NDatePicker, NUpload, NDivider, NAlert,
-  NSteps, NStep, NBreadcrumb, NBreadcrumbItem, NCascader,
-  UploadFile
-} from 'naive-ui';
+import { useMessage, useDialog, NInput, NButton, NIcon, NCard, NForm, NFormItem, NInputNumber, NSelect, NGrid, NGi, NDatePicker, NUpload, NDivider, NAlert, NSteps, NStep, NBreadcrumb, NBreadcrumbItem, NCascader } from 'naive-ui';
+import type { UploadFile } from 'naive-ui';
+
+
 import {
   ChevronForwardOutline,
   ChevronBackOutline,

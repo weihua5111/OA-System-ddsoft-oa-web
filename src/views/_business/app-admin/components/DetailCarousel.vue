@@ -2,6 +2,7 @@
 import { computed, ref, onMounted, onUnmounted } from 'vue';
 import { NCarousel, NCard, NAvatar, NBadge, NEmpty } from 'naive-ui';
 
+
 defineOptions({
   name: 'DetailCarousel'
 });

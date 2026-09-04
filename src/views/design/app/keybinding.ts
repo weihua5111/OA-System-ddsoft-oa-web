@@ -11,7 +11,7 @@ type Callback = (e: ExtendedKeyboardEvent, combo: string) => void
 export class Keybinding extends mousetrap {
   declare readonly _serviceBrand: undefined
 
-  public mod = /Mac|iPod|iPhone|iPad/.test(navigator.platform) ? '鈱? : 'Ctrl'
+  public mod = /Mac|iPod|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'
 
   constructor() {
     super()

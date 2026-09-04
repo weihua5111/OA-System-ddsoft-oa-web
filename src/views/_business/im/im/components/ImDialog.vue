@@ -6,6 +6,7 @@
  */
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { NModal, NScrollbar, NButton, NImage, NTag, useMessage } from 'naive-ui';
+
 import SessionList from './SessionList.vue';
 import MessageArea from './MessageArea.vue';
 import SendBox from './SendBox.vue';

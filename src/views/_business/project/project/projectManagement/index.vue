@@ -11,29 +11,10 @@
  */
 import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NCard,
-  NButton,
-  NIcon,
-  NInput,
-  NSelect,
-  NSpace,
-  NTag,
-  NDataTable,
-  NAvatar,
-  NProgress,
-  NEmpty,
-  NSpin,
-  useMessage,
-  NPopconfirm,
-  NGrid,
-  NGi,
-  NDropdown,
-  NAlert,
-  NPagination
-} from 'naive-ui';
+import { NCard, NButton, NIcon, NInput, NSelect, NSpace, NTag, NDataTable, NAvatar, NProgress, NEmpty, NSpin, useMessage, NPopconfirm, NGrid, NGi, NDropdown, NAlert, NPagination } from 'naive-ui';
 import type { DataTableColumns, DropdownOption } from 'naive-ui';
-;
+
+
 import { ProjectModal } from './components';
 import type { ProjectDetail, ProjectManagementStatistics } from './types';
 import {

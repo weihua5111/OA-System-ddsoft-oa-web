@@ -147,7 +147,7 @@ describe('GlobalFooter - 主题适配测试', () => {
   });
 });
 
-describe('GlobalFooter - 可访问性测试', () {
+describe('GlobalFooter - 可访问性测试', () => {
   it('应正确配置rel属性', () => {
     const relAttr = 'noopener noreferrer';
     expect(relAttr).toContain('noopener');

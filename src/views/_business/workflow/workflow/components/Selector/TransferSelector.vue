@@ -5,18 +5,8 @@
  * @author 2026-06-08
  */
 import { ref, reactive } from 'vue';
-import {
-  NModal,
-  NCard,
-  NForm,
-  NFormItem,
-  NButton,
-  NSpace,
-  NInput,
-  NText,
-  useMessage,
-  useDialog
-} from 'naive-ui';
+import { NModal, NCard, NForm, NFormItem, NButton, NSpace, NInput, NText, useMessage, useDialog } from 'naive-ui';
+
 import { $t } from '@/locales';
 // 2026-06-08 从tr迁移：引入API
 import { fetchAddTempSignUser } from '@/service/api/workflow';

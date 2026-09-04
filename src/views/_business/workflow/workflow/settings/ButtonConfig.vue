@@ -12,20 +12,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref, onMounted } from 'vue';
-import {
-  NCard,
-  NForm,
-  NFormItem,
-  NInput,
-  NButton,
-  NSpace,
-  NSwitch,
-  NSelect,
-  useMessage,
-  NGrid,
-  NGi,
-  NDivider
-} from 'naive-ui';
+import { NCard, NForm, NFormItem, NInput, NButton, NSpace, NSwitch, NSelect, useMessage, NGrid, NGi, NDivider } from 'naive-ui';
+
 import Icon from '@/components/common/Icon.vue';
 import AppSelector from '@/views/_business/workflow/workflow/components/Selector/AppSelector.vue';
 import { request } from '@/service/request';

@@ -5,11 +5,8 @@
  */
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
-import { 
-  NCard, NGrid, NGi, NForm, NFormItem, NInput, NSelect, 
-  NInputNumber, NColorPicker, NSlider, NButton, NSpace,
-  NCollapse, NCollapseItem, useMessage
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NSelect, NInputNumber, NColorPicker, NSlider, NButton, NSpace, NCollapse, NCollapseItem, useMessage } from 'naive-ui';
+
 import { $t } from '@/locales';
 
 defineOptions({

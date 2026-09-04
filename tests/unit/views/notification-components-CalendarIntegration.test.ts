@@ -79,7 +79,7 @@ describe('CalendarIntegration - 日历集成测试', () => {
   });
 });
 
-describe('TaskIntegration - 任务集成测试', () | {}) {
+describe('TaskIntegration - 任务集成测试', () => {
   it('应正确初始化任务引用', () => {
     const taskRef = ref<any>(null);
     expect(taskRef.value).toBeNull();

@@ -1,27 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
-import {
-  NCard,
-  NForm,
-  NFormItem,
-  NButton,
-  NSpace,
-  NGrid,
-  NGi,
-  NInput,
-  NInputNumber,
-  NSelect,
-  NSwitch,
-  NCheckboxGroup,
-  NCheckbox,
-  NRadioGroup,
-  NRadio,
-  NCollapse,
-  NCollapseItem,
-  NAlert,
-  NTag,
-  NIcon
-} from 'naive-ui';
+import { NCard, NForm, NFormItem, NButton, NSpace, NGrid, NGi, NInput, NInputNumber, NSelect, NSwitch, NCheckboxGroup, NCheckbox, NRadioGroup, NRadio, NCollapse, NCollapseItem, NAlert, NTag, NIcon } from 'naive-ui';
+
 import {
   fetchGetTaskNoticeOption,
   fetchSaveTaskNoticeOption,

@@ -172,11 +172,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, h } from 'vue';
 import { useRouter } from 'vue-router';
-import { useMessage } from 'naive-ui';
-import {
-  NInput, NButton, NIcon, NGrid, NGi, NCard, NTag, NAvatar,
-  NPagination, NEmpty, NInputGroup
-} from 'naive-ui';
+import { useMessage, NInput, NButton, NIcon, NGrid, NGi, NCard, NTag, NAvatar, NPagination, NEmpty, NInputGroup } from 'naive-ui';
+
 import {
   CreateOutline,
   ChevronForwardOutline,

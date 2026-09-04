@@ -37,6 +37,7 @@
 import { onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NSpin } from 'naive-ui';
+
 import { fetchServicePageConfigById } from '@/service/api/modules/servicePageConfig';
 import WecomHall from '../components/wecom-hall.vue';
 

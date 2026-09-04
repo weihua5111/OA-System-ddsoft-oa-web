@@ -5,6 +5,7 @@
  */
 import { ref, computed, onMounted } from 'vue';
 import { NIcon } from 'naive-ui';
+
 import { useRoute, useRouter } from 'vue-router';
 import { fetchArticleDetail, fetchArticleLike, fetchArticleComment } from '@/service/api/community';
 import type { CommunityArticle, CommunityComment } from '@/service/api/community/types';

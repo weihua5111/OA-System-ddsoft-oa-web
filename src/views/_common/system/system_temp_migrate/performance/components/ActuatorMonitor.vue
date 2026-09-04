@@ -11,18 +11,8 @@
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI + ECharts
  */
 import { defineOptions, ref, onMounted, onUnmounted } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NStatistic,
-  NTag,
-  NButton,
-  NSpace,
-  NSpin,
-  NAlert,
-  useMessage
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NStatistic, NTag, NButton, NSpace, NSpin, NAlert, useMessage } from 'naive-ui';
+
 import {
   RefreshOutline,
   CheckmarkCircleOutline

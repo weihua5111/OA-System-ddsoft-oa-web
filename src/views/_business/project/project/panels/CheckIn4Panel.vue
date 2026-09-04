@@ -10,12 +10,8 @@
  * 4. 已打卡日期高亮显示
  */
 import { ref, onMounted, nextTick } from 'vue';
-import { 
-  NCard, NButton, NCalendar, NIcon, NModal,
-  NForm, NFormItem, NInput, NSelect, NDatePicker,
-  useMessage, NEmpty 
-} from 'naive-ui';
-;
+import { NCard, NButton, NCalendar, NIcon, NModal, NForm, NFormItem, NInput, NSelect, NDatePicker, useMessage, NEmpty } from 'naive-ui';
+
 import moment from 'dayjs';
 import isSameOrBefore from 'dayjs/plugin/isSameOrBefore';
 import { 

@@ -7,6 +7,7 @@
 import { ref, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NSpin, NEmpty, NButton } from 'naive-ui';
+
 import { fetchInfoSpecialDetail } from '@/service/api/info/special';
 import { fetchInfoArticlePage } from '@/service/api/info/article';
 import InfoArticleCard from '@/components/Info/InfoArticleCard.vue';

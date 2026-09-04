@@ -5,15 +5,8 @@
  * 显示合同相关统计数据
  */
 import { computed } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NProgress,
-  NIcon,
-  useMessage
-} from 'naive-ui';
-;
+import { NCard, NGrid, NGi, NProgress, NIcon, useMessage } from 'naive-ui';
+
 
 interface Props {
   /** 我新建的合同数 */

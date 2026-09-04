@@ -14,6 +14,7 @@
  */
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { NButton } from 'naive-ui';
+
 import type { ChatItem } from '../data';
 import WecomIcon from './WecomIcon.vue';
 // ↓↓↓ 复用浮动 IM 的核心聊天组件（功能完备的生产级实现）

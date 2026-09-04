@@ -6,6 +6,7 @@
 import { ref, computed } from 'vue';
 import { NModal, NColorPicker, NButton, NSpace, NInputNumber, useMessage } from 'naive-ui';
 
+
 interface Props {
   show: boolean;
   defaultColor?: string;

@@ -4,18 +4,8 @@
  * 显示待办流程和流程统计的面板
  */
 import { ref, computed, onMounted } from 'vue';
-import {
-  NGrid,
-  NGi,
-  NCard,
-  NStatistic,
-  NProgress,
-  NIcon,
-  NButton,
-  NTooltip,
-  useMessage
-} from 'naive-ui';
-;
+import { NGrid, NGi, NCard, NStatistic, NProgress, NIcon, NButton, NTooltip, useMessage } from 'naive-ui';
+
 import MiniPie from './components/MiniPie.vue';
 import PanelContainer from '../../components/PanelContainer.vue';
 

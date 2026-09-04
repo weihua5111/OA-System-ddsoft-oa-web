@@ -207,7 +207,7 @@ describe('Monitor Cache - TTL测试', () => {
   });
 });
 
-describe('Monitor Cache - 统计信息测试', () | {}) {
+describe('Monitor Cache - 统计信息测试', () => {
   it('应正确计算缓存命中率', () => {
     const stats = { hits: 900, misses: 100 };
     const hitRate = (stats.hits / (stats.hits + stats.misses) * 100).toFixed(2);

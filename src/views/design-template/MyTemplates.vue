@@ -125,7 +125,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { useMessage, useDialog } from 'naive-ui';
-;
+
 import {
   getMyTemplates,
   getCollectedTemplates,

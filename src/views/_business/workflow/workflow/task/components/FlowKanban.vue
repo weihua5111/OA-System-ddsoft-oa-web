@@ -4,16 +4,8 @@
  */
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGridItem,
-  NSteps,
-  NStep,
-  NIcon,
-  NTag,
-  useMessage
-} from 'naive-ui';
+import { NCard, NGrid, NGridItem, NSteps, NStep, NIcon, NTag, useMessage } from 'naive-ui';
+
 
 defineOptions({ name: 'FlowKanban' });
 

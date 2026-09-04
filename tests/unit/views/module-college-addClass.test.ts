@@ -31,7 +31,7 @@ describe('CollegeAddClass - 添加班级测试', () => {
   });
 });
 
-describe('AddVideo - 添加视频测试', () | {}) {
+describe('AddVideo - 添加视频测试', () => {
   it('应正确初始化视频表单', () => {
     const formData = reactive({
       title: '',

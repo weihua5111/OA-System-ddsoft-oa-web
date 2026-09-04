@@ -10,7 +10,7 @@
  */
 import { computed } from 'vue';
 import { NIcon } from 'naive-ui';
-;
+
 import type { ProjectTreeNode } from '../types';
 
 interface Props {

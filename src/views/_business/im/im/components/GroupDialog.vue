@@ -5,15 +5,8 @@
  * @author chenweihua
  */
 import { ref, computed, watch } from 'vue';
-import {
-  NModal,
-  NInput,
-  NButton,
-  NScrollbar,
-  NImage,
-  NSwitch,
-  useMessage,
-} from 'naive-ui';
+import { NModal, NInput, NButton, NScrollbar, NImage, NSwitch, useMessage } from 'naive-ui';
+
 import { request } from '@/service/request';
 import { isOk, extractList } from '@/utils/response';
 import MemberSelect from './MemberSelect.vue';

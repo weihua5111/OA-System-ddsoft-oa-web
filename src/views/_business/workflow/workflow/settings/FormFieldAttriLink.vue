@@ -55,15 +55,9 @@
 
 <script setup lang="ts">
 import { ref, reactive } from 'vue'
-import {
-  NModal,
-  NSpin,
-  NRadioGroup,
-  NRadioButton,
-  NButton,
-  NSpace,
-  useMessage
-} from 'naive-ui'
+import { NModal, NSpin, NRadioGroup, NRadioButton, NButton, NSpace, useMessage } from 'naive-ui';
+
+
 import CommonUrlConfig from './components/CommonUrlConfig.vue'
 import FileLinkConfig from './components/FileLinkConfig.vue'
 import ProcessLinkConfig from './components/ProcessLinkConfig.vue'

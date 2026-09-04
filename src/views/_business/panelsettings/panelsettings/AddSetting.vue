@@ -4,23 +4,8 @@
  * j前端参考: 旧tr/src/views/panelSettings/addSetting.vue
  */
 import { ref, reactive, watch, computed } from 'vue';
-import {
-  NModal,
-  NCard,
-  NForm,
-  NFormItem,
-  NInput,
-  NSelect,
-  NSwitch,
-  NSpace,
-  NButton,
-  NIcon,
-  NGrid,
-  NGi,
-  NInputNumber,
-  NColorPicker,
-  useMessage
-} from 'naive-ui';
+import { NModal, NCard, NForm, NFormItem, NInput, NSelect, NSwitch, NSpace, NButton, NIcon, NGrid, NGi, NInputNumber, NColorPicker, useMessage } from 'naive-ui';
+
 import {
   AddCircleOutline,
   RemoveCircleOutline

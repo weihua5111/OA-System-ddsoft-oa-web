@@ -5,15 +5,8 @@
  * 支持搜索、分页、多选模式的文件列表
  */
 import { ref, computed, onMounted } from 'vue';
-import {
-  NInput,
-  NSpin,
-  NEmpty,
-  NPagination,
-  NButton,
-  NIcon,
-  useMessage
-} from 'naive-ui';
+import { NInput, NSpin, NEmpty, NPagination, NButton, NIcon, useMessage } from 'naive-ui';
+
 import {
   fetchGetRoot,
   fetchGetFileInfoById

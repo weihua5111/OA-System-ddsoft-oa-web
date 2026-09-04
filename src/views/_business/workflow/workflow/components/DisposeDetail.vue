@@ -17,22 +17,11 @@
  * @author 2026-07-16 通过 trunk 旧前端 100% 迁移
  */
 import { ref, computed, watch, h, onBeforeUnmount } from 'vue';
-import {
-  NTabs,
-  NTabPane,
-  NDataTable,
-  NButton,
-  NSpace,
-  NTag,
-  NGrid,
-  NGi,
-  NCard,
-  NEmpty,
-  NModal,
-  NPopover,
-  useMessage,
-  type DataTableColumns
-} from 'naive-ui';
+import { NTabs, NTabPane, NDataTable, NButton, NSpace, NTag, NGrid, NGi, NCard, NEmpty, NModal, NPopover, useMessage } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
+;;;
 import {
   fetchInstTypeDealList,
   fetchCountInstStepDealNum,

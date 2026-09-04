@@ -5,23 +5,8 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NButton,
-  NCard,
-  NDataTable,
-  NDescription,
-  NDescriptionItem,
-  NDivider,
-  NGrid,
-  NGridItem,
-  NSpace,
-  NSpin,
-  NTabs,
-  NTabPane,
-  NTag,
-  NTree,
-  useMessage
-} from 'naive-ui';
+import { NButton, NCard, NDataTable, NDescriptions, NDescriptionsItem, NDivider, NGrid, NGridItem, NSpace, NSpin, NTabs, NTabPane, NTag, NTree, useMessage } from 'naive-ui';
+
 import { fetchGetSystemConfigList, fetchGetModuleTree, fetchUpdateSystemConfig } from '@/service/api/systemManagement';
 
 defineOptions({ name: 'SystemManagement' });
@@ -222,15 +207,15 @@ onMounted(() => {
           <NTabPane name="info" tab="系统信息">
             <div class="info-content">
               <NCard :bordered="false" size="small">
-                <NDescription label-placement="left" :column="2">
-                  <NDescriptionItem label="系统名称">FlowEngine 设计平台</NDescriptionItem>
-                  <NDescriptionItem label="系统版本">v{{ systemInfo.version }}</NDescriptionItem>
-                  <NDescriptionItem label="构建日期">{{ systemInfo.buildTime }}</NDescriptionItem>
-                  <NDescriptionItem label="开发团队">{{ systemInfo.author }}</NDescriptionItem>
-                  <NDescriptionItem label="技术支持">
+                <NDescriptions label-placement="left" :column="2">
+                  <NDescriptionsItem label="系统名称">FlowEngine 设计平台</NDescriptionsItem>
+                  <NDescriptionsItem label="系统版本">v{{ systemInfo.version }}</NDescriptionsItem>
+                  <NDescriptionsItem label="构建日期">{{ systemInfo.buildTime }}</NDescriptionsItem>
+                  <NDescriptionsItem label="开发团队">{{ systemInfo.author }}</NDescriptionsItem>
+                  <NDescriptionsItem label="技术支持">
                     <NButton text type="primary">联系技术支持</NButton>
-                  </NDescriptionItem>
-                </NDescription>
+                  </NDescriptionsItem>
+                </NDescriptions>
               </NCard>
             </div>
           </NTabPane>

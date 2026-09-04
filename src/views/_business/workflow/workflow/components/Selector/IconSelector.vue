@@ -5,14 +5,11 @@
  * @author 2026-06-08
  */
 import { ref, reactive, watch, onMounted } from 'vue';
-import {
-  NModal, NInput, NButton, NTabs, NTabPane, NGrid, NGi,
-  NImage, NColorPicker, NSpin, NIcon, NTooltip, useMessage,
-  NSpace, NForm, NFormItem, NRadioGroup, NRadio, NInputNumber, NUpload, useDialog
-} from 'naive-ui';
+import { NModal, NInput, NButton, NTabs, NTabPane, NGrid, NGi, NImage, NColorPicker, NSpin, NIcon, NTooltip, useMessage, NSpace, NForm, NFormItem, NRadioGroup, NRadio, NInputNumber, NUpload, useDialog } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
+
+
 import { $t } from '@/locales';
-;
 // 2026-06-08 从j前端旧tr迁移：引入真实API（之前是mock数据）
 import {
   fetchIconList,

@@ -5,17 +5,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import {
-  NButton,
-  NCard,
-  NCarousel,
-  NEmpty,
-  NImage,
-  NImageGroup,
-  NSpin,
-  NTag,
-  useMessage
-} from 'naive-ui';
+import { NButton, NCard, NCarousel, NEmpty, NImage, NImageGroup, NSpin, NTag, useMessage } from 'naive-ui';
+
 import { getFormDetails } from '@/service/api/formDesign/formDesign';
 
 defineOptions({ name: 'FormMarketDetail' });

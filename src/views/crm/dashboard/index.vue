@@ -6,23 +6,10 @@
  */
 import { defineOptions } from 'vue';
 import { ref, computed, onMounted } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGridItem,
-  NDataTable,
-  NTag,
-  NIcon,
-  NButton,
-  NSpace,
-  NAvatar,
-  NText,
-  NDivider,
-  NEmpty
-} from 'naive-ui';
+import { NCard, NGrid, NGridItem, NDataTable, NTag, NIcon, NButton, NSpace, NAvatar, NText, NDivider, NEmpty } from 'naive-ui';
+
 import { h, defineComponent } from 'vue';
 import { getLocale } from '@/utils/format';
-;
 import SalesFunnelChart from './components/SalesFunnelChart.vue';
 import MiniTrendChart from './components/MiniTrendChart.vue';
 import {

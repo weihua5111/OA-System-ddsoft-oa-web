@@ -5,29 +5,8 @@
  * 包含纪要内容编辑、议题结论、交办事项、抄送人、任务关联等功能
  */
 import { ref, computed, watch, shallowRef } from 'vue';
-import {
-  NModal,
-  NCard,
-  NForm,
-  NFormItem,
-  NInput,
-  NButton,
-  NSpace,
-  NSpin,
-  NGrid,
-  NGi,
-  NIcon,
-  NAvatar,
-  NTag,
-  NTabs,
-  NTabPane,
-  NCollapse,
-  NCollapseItem,
-  NDatePicker,
-  useMessage,
-  NScrollbar
-} from 'naive-ui';
-;
+import { NModal, NCard, NForm, NFormItem, NInput, NButton, NSpace, NSpin, NGrid, NGi, NIcon, NAvatar, NTag, NTabs, NTabPane, NCollapse, NCollapseItem, NDatePicker, useMessage, NScrollbar } from 'naive-ui';
+
 import type { MeetingMinutes, AgendaDetails, AgendaMatter, SysData } from '../types';
 import { saveMeetingMinutes, fetchMeetingMinutes } from '../api';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';

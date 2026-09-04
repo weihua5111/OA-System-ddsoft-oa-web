@@ -17,23 +17,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref, computed } from 'vue';
-import {
-  NCard,
-  NInput,
-  NInputNumber,
-  NCheckbox,
-  NButton,
-  NSpace,
-  NPopover,
-  NGrid,
-  NGi,
-  NFormItem,
-  NRadio,
-  NRadioGroup,
-  NSelect,
-  NText,
-  useMessage
-} from 'naive-ui';
+import { NCard, NInput, NInputNumber, NCheckbox, NButton, NSpace, NPopover, NGrid, NGi, NFormItem, NRadio, NRadioGroup, NSelect, NText, useMessage } from 'naive-ui';
+
 import type { OpinionConfig, BasicOptions, StepInfo } from '../types';
 import Icon from '@/components/common/Icon.vue';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';

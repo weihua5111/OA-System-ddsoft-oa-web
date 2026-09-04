@@ -12,19 +12,11 @@
 import { defineOptions } from 'vue';
 import { useRouter } from 'vue-router';
 import { reactive, ref, computed, onMounted, h } from 'vue';
-import {
-  NCard,
-  NDataTable,
-  NButton,
-  NInput,
-  NSpace,
-  NTag,
-  NPopconfirm,
-  NEmpty,
-  NSpin,
-  useMessage,
-  type DataTableColumns
-} from 'naive-ui';
+import { NCard, NDataTable, NButton, NInput, NSpace, NTag, NPopconfirm, NEmpty, NSpin, useMessage } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
+;;;
 import { $t } from '@/locales';
 import { fetchFavoriteList, fetchCancelFavorite } from '@/service/api/workflow';
 import type { FlowInstance } from '@/service/api/workflow/types';

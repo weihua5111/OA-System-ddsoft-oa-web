@@ -5,15 +5,8 @@
  * 功能：用户基本信息展示和编辑
  */
 import { ref, reactive, computed, watch } from 'vue';
-import {
-  NButton,
-  NIcon,
-  NInput,
-  NSelect,
-  NDatePicker,
-  NTooltip,
-  useMessage
-} from 'naive-ui';
+import { NButton, NIcon, NInput, NSelect, NDatePicker, NTooltip, useMessage } from 'naive-ui';
+
 import {
   CreateOutline,
   CheckmarkOutline

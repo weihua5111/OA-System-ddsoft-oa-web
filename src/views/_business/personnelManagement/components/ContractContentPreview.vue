@@ -6,22 +6,10 @@
  */
 import { defineOptions } from 'vue';
 import { ref, computed, watch, onMounted } from 'vue';
-import {
-  NModal,
-  NCard,
-  NButton,
-  NSpace,
-  NIcon,
-  NDescriptions,
-  NDescriptionsItem,
-  NDataTable,
-  NTag,
-  NImage,
-  useMessage,
-  NEmpty,
-  NSpin
-} from 'naive-ui';
+import { NModal, NCard, NButton, NSpace, NIcon, NDescriptions, NDescriptionsItem, NDataTable, NTag, NImage, useMessage, NEmpty, NSpin } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 import {
   DownloadOutline
 } from '@vicons/ionicons5';;;

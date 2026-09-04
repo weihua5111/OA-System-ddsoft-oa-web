@@ -1,12 +1,9 @@
 <script setup lang="ts">
 import { h, onMounted, ref, computed } from 'vue';
-import {
-  NCard, NButton, NDataTable, NIcon, NModal, NForm, NFormItem,
-  NGrid, NGi, NSpace, NPopconfirm, NTag, NEmpty, NSpin,
-  NTabs, NTabPane, NSwitch, NInput, NInputNumber, useMessage, NBadge,
-  NPopover, NText, NDivider
-} from 'naive-ui';
+import { NCard, NButton, NDataTable, NIcon, NModal, NForm, NFormItem, NGrid, NGi, NSpace, NPopconfirm, NTag, NEmpty, NSpin, NTabs, NTabPane, NSwitch, NInput, NInputNumber, useMessage, NBadge, NPopover, NText, NDivider } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 import { useRouter } from 'vue-router';
 import {
   fetchBusinessConfigList,

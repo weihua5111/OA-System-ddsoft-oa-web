@@ -4,19 +4,10 @@
  * 支持拖拽上传、覆盖上传功能
  */
 import { ref, computed } from 'vue';
-import {
-  NUpload,
-  NButton,
-  NProgress,
-  NIcon,
-  NText,
-  NSpace,
-  NModal,
-  useMessage,
-  UploadFileInfo,
-  UploadCustomRequestOptions
-} from 'naive-ui';
-import type { UploadProps } from 'naive-ui';
+import { NUpload, NButton, NProgress, NIcon, NText, NSpace, NModal, useMessage } from 'naive-ui';
+import type { UploadFileInfo, UploadCustomRequestOptions, UploadProps } from 'naive-ui';
+
+
 import { Icon } from '@iconify/vue';;
 import { fetchFileUpload } from '@/service/api/document-api';
 

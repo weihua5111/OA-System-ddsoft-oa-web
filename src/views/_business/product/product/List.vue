@@ -6,28 +6,10 @@
  */
 import { ref, reactive, computed, onMounted, h } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NCard,
-  NInput,
-  NInputGroup,
-  NButton,
-  NIcon,
-  NSpace,
-  NTag,
-  NDataTable,
-  NPagination,
-  NSelect,
-  NDropdown,
-  NPopconfirm,
-  useMessage,
-  useDialog,
-  NGrid,
-  NGi,
-  NStatistic,
-  NSpin
-} from 'naive-ui';
+import { NCard, NInput, NInputGroup, NButton, NIcon, NSpace, NTag, NDataTable, NPagination, NSelect, NDropdown, NPopconfirm, useMessage, useDialog, NGrid, NGi, NStatistic, NSpin } from 'naive-ui';
 import type { DataTableColumns, PaginationProps, SelectOption } from 'naive-ui';
-;
+
+
 import {
   fetchProductList,
   deleteProduct,

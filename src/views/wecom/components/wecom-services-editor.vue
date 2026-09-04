@@ -22,23 +22,10 @@
 
 <script setup lang="ts">
 import { computed, h, onMounted, reactive, ref } from 'vue';
-import {
-  NButton,
-  NCard,
-  NColorPicker,
-  NDataTable,
-  NDivider,
-  NInput,
-  NModal,
-  NPopconfirm,
-  NSelect,
-  NSpace,
-  NSwitch,
-  NTag,
-  NUpload,
-  useMessage
-} from 'naive-ui';
+import { NButton, NCard, NColorPicker, NDataTable, NDivider, NInput, NModal, NPopconfirm, NSelect, NSpace, NSwitch, NTag, NUpload, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 import {
   deleteServicePageConfig,
   fetchServicePageConfigById,

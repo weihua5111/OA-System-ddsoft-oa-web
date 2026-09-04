@@ -1,13 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue';
-import {
-  NCarousel,
-  NCard,
-  NAvatar,
-  NBadge,
-  NSpace,
-  NIcon
-} from 'naive-ui';
+import { NCarousel, NCard, NAvatar, NBadge, NSpace, NIcon } from 'naive-ui';
+
 
 defineOptions({
   name: 'AppCarousel'

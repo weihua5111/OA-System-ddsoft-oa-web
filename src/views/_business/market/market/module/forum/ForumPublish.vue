@@ -119,8 +119,12 @@
 <script setup lang="ts">
 import { ref, computed, reactive } from 'vue'
 import { useRouter } from 'vue-router'
-import { NIcon } from 'naive-ui'
-import type { FormInst, UploadFileInfo } from 'naive-ui'
+import { NIcon } from 'naive-ui';
+import type { FormInst, UploadFileInfo } from 'naive-ui';
+
+
+
+
 const router = useRouter()
 const formRef = ref<FormInst | null>(null)
 const submitLoading = ref(false)

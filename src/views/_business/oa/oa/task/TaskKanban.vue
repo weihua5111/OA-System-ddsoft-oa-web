@@ -5,19 +5,8 @@
  * @description 任务看板视图，支持拖拽排序和状态切换
  */
 import { ref, computed } from 'vue';
-import {
-  NCard,
-  NScrollbar,
-  NEmpty,
-  NTag,
-  NAvatar,
-  NIcon,
-  NButton,
-  NTooltip,
-  NSpin,
-  NPopconfirm,
-  useMessage
-} from 'naive-ui';
+import { NCard, NScrollbar, NEmpty, NTag, NAvatar, NIcon, NButton, NTooltip, NSpin, NPopconfirm, useMessage } from 'naive-ui';
+
 import {
   PlayOutline
 } from '@vicons/ionicons5';;;

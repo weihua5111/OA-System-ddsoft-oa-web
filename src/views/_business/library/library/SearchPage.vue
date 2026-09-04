@@ -75,7 +75,7 @@
 import { ref, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NIcon, NInput, NPagination } from 'naive-ui';
-;
+
 import { getLibraryList } from '@/api/libraryApi';
 
 const route = useRoute();

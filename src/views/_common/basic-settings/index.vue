@@ -312,7 +312,9 @@ import ContextMenuTable from '@/views/_common/context-menu/modules/context-menu-
 import ContextMenuForm from '@/views/_common/context-menu/modules/context-menu-form.vue'
 import { saveConfig as saveContextMenuConfig, initContextMenuConfig } from '@/views/_common/context-menu/modules/context-menu-storage'
 import type { ContextMenuConfig } from '@/views/_common/context-menu/modules/context-menu-types'
-import { useMessage } from 'naive-ui'
+import { useMessage } from 'naive-ui';
+
+
 import ImSettings from './components/im-settings.vue'
 import WorkbenchSettings from './components/workbench-settings.vue'
 // 20260819-基础：站点设置复用同一 site-settings store，与"综合服务-站点设置"成为同一设置的两个入口

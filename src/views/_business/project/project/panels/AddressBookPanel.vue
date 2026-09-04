@@ -12,13 +12,10 @@
  */
 import { ref, computed, onMounted, h } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NCard, NInput, NSelect, NButton, NIcon, NAvatar, NTag,
-  NEmpty, NSpin, NTree, NDrawer, NDataTable, NPopover,
-  useMessage, NScrollbar, NBadge
-} from 'naive-ui';
+import { NCard, NInput, NSelect, NButton, NIcon, NAvatar, NTag, NEmpty, NSpin, NTree, NDrawer, NDataTable, NPopover, useMessage, NScrollbar, NBadge } from 'naive-ui';
 import type { DataTableColumns, TreeOption } from 'naive-ui';
-;
+
+
 
 const router = useRouter();
 const message = useMessage();

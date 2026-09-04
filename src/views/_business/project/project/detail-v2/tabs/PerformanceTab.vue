@@ -4,19 +4,8 @@
  * 功能：项目绩效管理页面，包含绩效统计、成员排行、分布分析、趋势图、奖惩记录
  */
 import { ref, computed, h } from 'vue';
-import {
-  NCard,
-  NButton,
-  NIcon,
-  NTag,
-  NDataTable,
-  NSpace,
-  NTabs,
-  NTabPane,
-  NGrid,
-  NGi,
-  useMessage
-} from 'naive-ui';
+import { NCard, NButton, NIcon, NTag, NDataTable, NSpace, NTabs, NTabPane, NGrid, NGi, useMessage } from 'naive-ui';
+
 import {
   RibbonOutline,
   TrophyOutline,

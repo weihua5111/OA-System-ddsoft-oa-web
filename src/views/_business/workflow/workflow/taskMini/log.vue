@@ -5,6 +5,7 @@
  */
 import { defineOptions } from 'vue';
 import { NTimeline, NTimelineItem, NAvatar, NIcon } from 'naive-ui';
+
 import type { TaskMiniLog } from '@/service/api/oa';
 
 defineOptions({ name: 'TaskMiniLog' });

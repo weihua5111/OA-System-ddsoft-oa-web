@@ -43,13 +43,8 @@
 </template>
 
 <script setup lang="ts">
-import {
-  NIcon,
-  NButton,
-  NRate,
-  NTag
-} from 'naive-ui';
-;
+import { NIcon, NButton, NRate, NTag } from 'naive-ui';
+
 
 interface Book {
   id: string | number;

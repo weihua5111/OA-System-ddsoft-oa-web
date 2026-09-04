@@ -4,19 +4,12 @@
  * @description 流程监控列表的数据表格和操作列
  */
 import { computed, h, ref } from 'vue';
-import {
-  NDataTable,
-  NButton,
-  NTag,
-  NPopconfirm,
-  NDropdown,
-  NIcon,
-  NSpace,
-  type DataTableColumns,
-  type DropdownOption
-} from 'naive-ui';
+import { NDataTable, NButton, NTag, NPopconfirm, NDropdown, NIcon, NSpace } from 'naive-ui';
+import type { DataTableColumns, DropdownOption } from 'naive-ui';
+
+
+;;;
 import type { FlowCategory } from '@/service/api/workflow/types';
-;
 
 interface MonitorRow {
   instid?: string;

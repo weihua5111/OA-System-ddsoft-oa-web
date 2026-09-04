@@ -11,13 +11,8 @@
  */
 import { defineOptions } from 'vue';
 import { onMounted, onUnmounted } from 'vue';
-import {
-  NCard,
-  NBadge,
-  NSpace,
-  NScrollbar,
-  NDivider
-} from 'naive-ui';
+import { NCard, NBadge, NSpace, NScrollbar, NDivider } from 'naive-ui';
+
 import { $t } from '@/locales';
 import { useTaskMiniStore } from '@/store/modules/taskMini';
 import TaskMiniMain from './main.vue';

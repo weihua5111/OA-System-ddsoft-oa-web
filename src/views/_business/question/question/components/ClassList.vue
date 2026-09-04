@@ -28,7 +28,9 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
-import { NButton, NIcon, NDataTable, NTag, useMessage } from 'naive-ui'
+import { NButton, NIcon, NDataTable, NTag, useMessage, useDialog } from 'naive-ui';
+
+
 import { getListClass, delClass } from '../api'
 import AddClassModal from './AddClassModal.vue'
 
@@ -116,7 +118,7 @@ const pagination = reactive({
 })
 
 import { h } from 'vue'
-import { useDialog } from 'naive-ui'
+
 
 const dialog = useDialog()
 

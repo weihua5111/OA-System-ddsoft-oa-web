@@ -86,12 +86,8 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
-import { useMessage, useDialog } from 'naive-ui';
-import {
-  NIcon,
-  NButton,
-  NSpin
-} from 'naive-ui';
+import { useMessage, useDialog, NIcon, NButton, NSpin } from 'naive-ui';
+
 import {
   AddOutline,
   FolderOutline,

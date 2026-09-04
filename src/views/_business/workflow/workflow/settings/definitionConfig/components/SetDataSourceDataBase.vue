@@ -12,20 +12,8 @@
 import { defineOptions } from 'vue';
 import { ref, reactive, watch } from 'vue';
 import { AddCircleOutline, PlayCircleOutline } from '@vicons/ionicons5';
-import {
-  NModal,
-  NSpin,
-  NForm,
-  NFormItem,
-  NInput,
-  NSelect,
-  NRadioGroup,
-  NRadio,
-  NButton,
-  NIcon,
-  useMessage
-} from 'naive-ui';
-;
+import { NModal, NSpin, NForm, NFormItem, NInput, NSelect, NRadioGroup, NRadio, NButton, NIcon, useMessage } from 'naive-ui';
+
 
 defineOptions({ name: 'SetDataSourceDataBase' });
 

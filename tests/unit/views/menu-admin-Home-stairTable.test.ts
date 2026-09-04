@@ -97,7 +97,7 @@ describe('StairTable - 状态标签测试', () => {
   });
 });
 
-describe('StairTable - 排序测试', () | {}) {
+describe('StairTable - 排序测试', () => {
   it('应正确处理排序变化', () => {
     const sortColumn = ref<string>('');
     const sortOrder = ref<'ascend' | 'descend' | null>(null);

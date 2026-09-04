@@ -1,24 +1,9 @@
 ﻿<script setup lang="ts">
 import { reactive, ref, onMounted } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NForm,
-  NFormItem,
-  NInput,
-  NSelect,
-  NButton,
-  NSpace,
-  NSpin,
-  NAlert,
-  NDataTable,
-  NTag,
-  NPopconfirm,
-  NModal,
-  NDivider
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NSelect, NButton, NSpace, NSpin, NAlert, NDataTable, NTag, NPopconfirm, NModal, NDivider } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 import { $t } from '@/locales';
 import { request } from '@/service/request';
 
@@ -43,8 +28,8 @@ interface InterfaceItem {
 }
 
 const dataSourceOptions = [
-  { label: '鎺ュ彛鍊?, value: '1' },
-  { label: 'SQL鍊?, value: '2' }
+  { label: '接口端', value: '1' },
+  { label: 'SQL端', value: '2' }
 ];
 
 const interfaceList = ref<InterfaceItem[]>([

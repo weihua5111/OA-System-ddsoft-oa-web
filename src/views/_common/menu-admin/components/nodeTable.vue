@@ -3,21 +3,11 @@
  * 节点树表格
  */
 import { ref, watch, h } from 'vue';
-import {
-  NTree,
-  NButton,
-  NPopconfirm,
-  NInput,
-  NModal,
-  NCard,
-  NDescriptions,
-  NDescriptionsItem,
-  NSpin,
-  NIcon,
-  useMessage
-} from 'naive-ui';
-import { fetchGetMenuByMenuType, fetchDeleteMenu, fetchGetMenu, fetchUpdateSort, fetchSaveMenuNode } from '@/service/api/system/menu-admin';
+import { NTree, NButton, NPopconfirm, NInput, NModal, NCard, NDescriptions, NDescriptionsItem, NSpin, NIcon, useMessage } from 'naive-ui';
 import type { TreeOption } from 'naive-ui';
+
+
+import { fetchGetMenuByMenuType, fetchDeleteMenu, fetchGetMenu, fetchUpdateSort, fetchSaveMenuNode } from '@/service/api/system/menu-admin';
 
 const props = defineProps<{
   /** 当前菜单类型ID */

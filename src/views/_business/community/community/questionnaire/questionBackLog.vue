@@ -12,6 +12,7 @@
 import { ref, reactive, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { NCard, NStatistic, NGrid, NGi, NButton, NSpin, NEmpty } from 'naive-ui';
+
 import { fetchQuestionnaireHomeStats } from '@/service/api/community';
 
 defineOptions({ name: 'CommunityQuestionnaireBackLog' });

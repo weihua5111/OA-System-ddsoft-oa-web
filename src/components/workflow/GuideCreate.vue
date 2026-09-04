@@ -9,24 +9,10 @@
  */
 <script setup lang="ts">
 import { ref, computed, watch, provide } from 'vue';
-import {
-  NSteps,
-  NStep,
-  NForm,
-  NFormItem,
-  NInput,
-  NSelect,
-  NInputNumber,
-  NButton,
-  NSpace,
-  NCard,
-  NGrid,
-  NGi,
-  NAlert,
-  NSpin,
-  useMessage
-} from 'naive-ui';
+import { NSteps, NStep, NForm, NFormItem, NInput, NSelect, NInputNumber, NButton, NSpace, NCard, NGrid, NGi, NAlert, NSpin, useMessage } from 'naive-ui';
 import type { FormItemRule } from 'naive-ui';
+
+
 import { fetchOneProcess, fetchSaveModel, fetchDeployModel } from '@/service/api/workflow';
 
 defineOptions({ name: 'GuideCreate' });

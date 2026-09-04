@@ -120,10 +120,8 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
-import {
-  NCard, NFormItem, NForm, NGrid, NGi, NButton, NSpace,
-  NAvatar, NIcon, useMessage
-} from 'naive-ui';
+import { NCard, NFormItem, NForm, NGrid, NGi, NButton, NSpace, NAvatar, NIcon, useMessage } from 'naive-ui';
+
 import {
   CopyOutline,
   TrashOutline

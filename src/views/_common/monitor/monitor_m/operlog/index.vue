@@ -1,6 +1,7 @@
 ﻿<script setup lang="tsx">
 import { ref } from 'vue';
 import { NButton } from 'naive-ui';
+
 import { fetchBatchDeleteOperLog, fetchCleanOperLog, fetchGetOperLogList } from '@/service/api/monitor/oper-log';
 import { useAppStore } from '@/store/modules/app';
 import { useAuth } from '@/hooks/business/auth';

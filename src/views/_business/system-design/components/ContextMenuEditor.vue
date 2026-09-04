@@ -3,22 +3,8 @@
  * 右键菜单编辑器组件
  */
 import { computed, ref, watch } from 'vue';
-import {
-  NButton,
-  NCard,
-  NEmpty,
-  NForm,
-  NFormItem,
-  NGrid,
-  NGridItem,
-  NIcon,
-  NInput,
-  NInputNumber,
-  NSelect,
-  NSpace,
-  NSwitch,
-  NPopconfirm
-} from 'naive-ui';
+import { NButton, NCard, NEmpty, NForm, NFormItem, NGrid, NGridItem, NIcon, NInput, NInputNumber, NSelect, NSpace, NSwitch, NPopconfirm } from 'naive-ui';
+
 
 interface MenuItem {
   id?: number;

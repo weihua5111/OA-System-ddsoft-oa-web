@@ -15,6 +15,8 @@ import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { NGi, NGrid } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
+
+
 import { LOGIN_SETTINGS_UPLOAD_MODULE, uploadFile, type FileInfo } from '@/service/api/system/personal-setting';
 import { useLoginSettings } from '../svc-login-settings/composables/useLoginSettings';
 import type { LoginTemplateConfig, LoginTemplateId } from '../svc-login-settings/types';

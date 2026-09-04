@@ -11,11 +11,8 @@
  * 6. 分类分组展示
  */
 import { ref, computed, watch, h } from 'vue';
-import {
-  NCard, NInput, NButton, NIcon, NTag, NCheckbox, NEmpty,
-  NScrollbar, NTooltip, NDivider, useMessage, NBadge
-} from 'naive-ui';
-;
+import { NCard, NInput, NButton, NIcon, NTag, NCheckbox, NEmpty, NScrollbar, NTooltip, NDivider, useMessage, NBadge } from 'naive-ui';
+
 
 interface Props {
   /** 面板标题 */

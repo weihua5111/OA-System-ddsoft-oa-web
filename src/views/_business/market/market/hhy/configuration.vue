@@ -163,10 +163,8 @@
 
 <script setup lang="ts">
 import { ref, reactive } from 'vue';
-import {
-  NCard, NForm, NFormItem, NInput, NInputNumber, NSelect,
-  NSwitch, NText, NDivider, NTabs, NTabPane, NButton, useMessage
-} from 'naive-ui';
+import { NCard, NForm, NFormItem, NInput, NInputNumber, NSelect, NSwitch, NText, NDivider, NTabs, NTabPane, NButton, useMessage } from 'naive-ui';
+
 
 const message = useMessage();
 const saving = ref(false);

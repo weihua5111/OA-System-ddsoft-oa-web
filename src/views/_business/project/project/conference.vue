@@ -10,11 +10,8 @@
  */
 import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NCard, NTabs, NTabPane, NButton, NIcon, NCalendar,
-  NEmpty, NTag, useMessage, NGrid, NGi
-} from 'naive-ui';
-;
+import { NCard, NTabs, NTabPane, NButton, NIcon, NCalendar, NEmpty, NTag, useMessage, NGrid, NGi } from 'naive-ui';
+
 
 const router = useRouter();
 const message = useMessage();

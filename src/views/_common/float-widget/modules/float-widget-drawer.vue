@@ -9,6 +9,7 @@
  */
 import { ref } from 'vue';
 import { NButton, NDrawer, NDrawerContent, NEmpty, NSpace, NTag, useMessage } from 'naive-ui';
+
 import FloatWidgetTable from './float-widget-table.vue';
 import FloatWidgetForm from './float-widget-form.vue';
 import {

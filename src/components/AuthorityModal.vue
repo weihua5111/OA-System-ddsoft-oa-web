@@ -8,17 +8,8 @@
  * - 用于首页Logo、微博默认关注等权限设置
  */
 import { ref, watch, computed } from 'vue';
-import {
-  NModal,
-  NCard,
-  NGrid,
-  NGi,
-  NButton,
-  NTag,
-  NSpin,
-  NSpace,
-  NEmpty
-} from 'naive-ui';
+import { NModal, NCard, NGrid, NGi, NButton, NTag, NSpin, NSpace, NEmpty } from 'naive-ui';
+
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
 import RoleSelectorModal from '@/components/RoleSelectorModal.vue';

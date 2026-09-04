@@ -6,22 +6,11 @@
 import { defineOptions } from 'vue';
 import { ref, reactive, computed, onMounted, h } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NCard,
-  NTabs,
-  NTabPane,
-  NDataTable,
-  NButton,
-  NInput,
-  NSpace,
-  NTag,
-  NBadge,
-  NSpin,
-  NEmpty,
-  NPagination,
-  useMessage,
-  type DataTableColumns
-} from 'naive-ui';
+import { NCard, NTabs, NTabPane, NDataTable, NButton, NInput, NSpace, NTag, NBadge, NSpin, NEmpty, NPagination, useMessage } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
+;;;
 import { $t } from '@/locales';
 import {
   fetchAllTableTotalNum,

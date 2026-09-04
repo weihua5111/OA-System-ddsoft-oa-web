@@ -16,15 +16,8 @@
 import { defineOptions } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ref, onMounted, h, watch, onBeforeUnmount } from 'vue';
-import {
-  NCard,
-  NButton,
-  NSpace,
-  NAlert,
-  NSpin,
-  useMessage,
-  useDialog,
-} from 'naive-ui';
+import { NCard, NButton, NSpace, NAlert, NSpin, useMessage, useDialog } from 'naive-ui';
+
 import Icon from '@/components/common/Icon.vue';
 import BpmnEditor from '@/components/workflow/BpmnEditor.vue';
 import { getLocale } from '@/utils/format';

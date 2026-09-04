@@ -71,16 +71,11 @@
  * @author 2026-06-08
  */
 import { ref, computed, onMounted } from 'vue'
-import {
-  NDataTable,
-  NInput,
-  NButton,
-  NSpace,
-  NFormItem,
-  NTag,
-  useMessage,
-  DataTableColumns
-} from 'naive-ui'
+import { NDataTable, NInput, NButton, NSpace, NFormItem, NTag, useMessage } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
+
 // 2026-06-08 从tr迁移：引入真实API（之前是mock数据）
 import { fetchLedgerData, fetchExportLedger } from '@/service/api/workflow'
 

@@ -8,8 +8,21 @@
 // 枚举定义
 // ============================================================
 
-// 合同状态枚举: export type ContractStatus = 
-  | '0' | '1' | '2' | '3' | '4' | '5'  // 后端数字状态  | 'draft' | 'pending' | 'signing' | 'performing' | 'completed' | 'cancelled' | 'expired'; // 前端字符串状态
+// 合同状态枚举
+export type ContractStatus =
+  | '0' // 后端数字状态 - 草稿
+  | '1' // 后端数字状态 - 履行中
+  | '2' // 后端数字状态 - 已保全
+  | '3' // 后端数字状态 - 已到期
+  | '4' // 后端数字状态 - 已完成
+  | '5' // 后端数字状态 - 已归档
+  | 'draft' // 前端字符串状态
+  | 'pending' // 前端字符串状态
+  | 'signing' // 前端字符串状态
+  | 'performing' // 前端字符串状态
+  | 'completed' // 前端字符串状态
+  | 'cancelled' // 前端字符串状态
+  | 'expired'; // 前端字符串状态
 // 付款类型
 export type PaymentType = 1 | 2 | '1' | '2'; // 1: 付款, 2: 收款
 
@@ -216,9 +229,12 @@ export interface ContractHomeStats {
   quarter?: number;          // 季度
   // 后端统计字段
   totalCount?: number;       // 合同总数
-  totalAmount?: number;      // 合同总金额  ongoingCount?: number;     // 履行中合同数
-  ongoingAmount?: number;     // 履行中合同金额  completedCount?: number;   // 已完成合同数
-  completedAmount?: number;   // 已完成合同金额}
+  totalAmount?: number;      // 合同总金额
+  ongoingCount?: number;     // 履行中合同数
+  ongoingAmount?: number;     // 履行中合同金额
+  completedCount?: number;   // 已完成合同数
+  completedAmount?: number;   // 已完成合同金额
+}
 
 // 合同数月度统计:
 export interface ContractMonthlyCount {
@@ -243,13 +259,18 @@ export interface ContractStatusStat {
 
 // 合同状态列表:
 export interface ContractStatusListResp {
-  performing: number;    // 履行中  risk: number;         // 有风险  breached: number;      // 已保全  expiringSoon: number; // 即将到期
-  expired: number;       // 已到期}
+  performing: number;    // 履行中
+  risk: number;         // 有风险
+  breached: number;      // 已保全
+  expiringSoon: number; // 即将到期
+  expired: number;       // 已到期
+}
 
 // 付款计划项:
 export interface PaymentPlanItem {
   id?: string | number;
-  totalBatch?: number;        // 总批次数  currentBatch?: number;      // 第几批次
+  totalBatch?: number;        // 总批次数
+  currentBatch?: number;      // 第几批次
   paymentRatio?: number;     // 付款比例
   paymentAmount?: number;     // 付款金额
   amount?: number;            // 付款金额 (后端字段)

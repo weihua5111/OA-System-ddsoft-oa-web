@@ -13,25 +13,8 @@
 import { defineOptions, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { reactive, ref } from 'vue';
-import {
-  NCard,
-  NSpace,
-  NButton,
-  NInput,
-  NForm,
-  NFormItem,
-  NSelect,
-  NSteps,
-  NStep,
-  NTimeline,
-  NTimelineItem,
-  NTag,
-  NSpin,
-  NAlert,
-  NModal,
-  useMessage,
-  useDialog
-} from 'naive-ui';
+import { NCard, NSpace, NButton, NInput, NForm, NFormItem, NSelect, NSteps, NStep, NTimeline, NTimelineItem, NTag, NSpin, NAlert, NModal, useMessage, useDialog } from 'naive-ui';
+
 import {
   CheckCircleOutlined,
   CloseCircleOutlined,

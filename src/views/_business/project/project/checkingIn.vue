@@ -9,7 +9,7 @@
  */
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { NCard, NButton, NIcon, NTag, NSteps, NStep, useMessage } from 'naive-ui';
-;
+
 import { fetchCheckInList, addCheckIn } from '@/service/api/project';
 import type { CheckInRecord } from '@/types/api/project';
 import { getLocale } from '@/utils/format';

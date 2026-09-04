@@ -4,19 +4,10 @@
  * @author chenweihua
  */
 import { ref, onMounted } from 'vue';
-import {
-  NAvatar,
-  NButton,
-  NCard,
-  NEmpty,
-  NIcon,
-  NInput,
-  NPagination,
-  NSpace,
-  NSpin,
-  NText
-} from 'naive-ui';
+import { NAvatar, NButton, NCard, NEmpty, NIcon, NInput, NPagination, NSpace, NSpin, NText } from 'naive-ui';
 import type { PaginationProps } from 'naive-ui';
+
+
 import {
   fetchServiceConsults,
   submitServiceConsult

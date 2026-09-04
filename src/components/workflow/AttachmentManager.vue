@@ -18,25 +18,11 @@
  * - 最大数量
  */
 import { computed, defineOptions, ref, watch } from 'vue';
-import {
-  NCard,
-  NUpload,
-  NButton,
-  NSpace,
-  NImage,
-  NImageGroup,
-  NProgress,
-  NTag,
-  NEmpty,
-  NSpin,
-  NModal,
-  NPopconfirm,
-  NPopover,
-  useMessage,
-  useDialog,
-  type UploadFileInfo,
-  type UploadCustomRequestOptions
-} from 'naive-ui';
+import { NCard, NUpload, NButton, NSpace, NImage, NImageGroup, NProgress, NTag, NEmpty, NSpin, NModal, NPopconfirm, NPopover, useMessage, useDialog } from 'naive-ui';
+import type { UploadFileInfo, UploadCustomRequestOptions } from 'naive-ui';
+
+
+;;;
 import { getLocale } from '@/utils/format';
 import { $t } from '@/locales';
 // 20260729-对齐 doc/FILE_UPLOAD_GUIDE.md：上传到 /flowengine/file/upload 后，再调 addattach 写流程实例附件表

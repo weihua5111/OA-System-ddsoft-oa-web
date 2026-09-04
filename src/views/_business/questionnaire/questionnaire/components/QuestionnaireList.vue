@@ -65,11 +65,9 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted, h } from 'vue'
-import {
-  NButton, NIcon, NInput, NSelect, NSpace, NDataTable,
-  NTag, NDatePicker, NRadioGroup, NRadioButton, useMessage,
-  useDialog
-} from 'naive-ui'
+import { NButton, NIcon, NInput, NSelect, NSpace, NDataTable, NTag, NDatePicker, NRadioGroup, NRadioButton, useMessage, useDialog } from 'naive-ui';
+
+
 import { getQuestionnaireList, deleteQuestionnaire, publishQuestionnaire, closeQuestionnaire, getQuestionnaireDetail } from '@/service/api/questionnaire'
 import { getLocale } from '@/utils/format';
 import QuestionnairePreview from './QuestionnairePreview.vue'

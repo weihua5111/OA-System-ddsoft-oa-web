@@ -1,21 +1,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted, computed } from 'vue';
-import {
-  NCard,
-  NSpace,
-  NButton,
-  NGrid,
-  NGi,
-  NIcon,
-  NInput,
-  NPopconfirm,
-  NEmpty,
-  NSpin,
-  NModal,
-  NForm,
-  NFormItem,
-  NSwitch
-} from 'naive-ui';
+import { NCard, NSpace, NButton, NGrid, NGi, NIcon, NInput, NPopconfirm, NEmpty, NSpin, NModal, NForm, NFormItem, NSwitch } from 'naive-ui';
+
 import type { DesktopConfig, ShortcutItem, DesktopConfigSaveDTO } from '@/types/api/desktop';
 import { DEFAULT_SHORTCUTS } from '@/types/api/desktop';
 import {

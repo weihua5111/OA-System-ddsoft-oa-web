@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { NSpace, NSelect, NDataTable, NButton, NSwitch, NEmpty } from 'naive-ui';
+
 import Icon from '@/components/Icon';
 import { fetchGetDeptTree } from '@/service/api/system/dept';
 import type { DeptOption } from '../types';

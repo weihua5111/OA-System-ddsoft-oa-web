@@ -14,13 +14,10 @@
  * @author chenweihua (对齐j前端 meetingMinutesDetails.vue)
  */
 import { ref, reactive, computed, onMounted, nextTick, watch, h } from 'vue';
-import {
-  NCard, NGrid, NGi, NSpin, NText, NButton, NSpace, NIcon,
-  NTabs, NTabPane, NTable, NDataTable, NList, NListItem,
-  NTag, NAvatar, NDivider, NEmpty
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NSpin, NText, NButton, NSpace, NIcon, NTabs, NTabPane, NTable, NDataTable, NList, NListItem, NTag, NAvatar, NDivider, NEmpty } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-;
+
+
 import {
   fetchMeetingDetail, fetchMeetingMinutes, fetchMeetingAgendaList,
   fetchMeetingPersonList, fetchMeetingDeptList, fetchMeetingTypeDict,

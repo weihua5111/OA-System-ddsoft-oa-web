@@ -5,19 +5,10 @@
  * 功能：支持添加/删除人员、部门、角色的权限配置
  */
 import { ref, watch, computed } from 'vue';
-import {
-  NDrawer,
-  NDrawerContent,
-  NCard,
-  NButton,
-  NTag,
-  NEmpty,
-  NIcon,
-  NSpace,
-  NSpin,
-  NDivider
-} from 'naive-ui';
+import { NDrawer, NDrawerContent, NCard, NButton, NTag, NEmpty, NIcon, NSpace, NSpin, NDivider } from 'naive-ui';
 import type { DrawerProps } from 'naive-ui';
+
+
 
 interface AuthorityItem {
   id: string | number;

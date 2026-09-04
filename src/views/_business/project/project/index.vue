@@ -6,11 +6,8 @@
  */
 import { ref, onMounted, computed } from 'vue';
 import { useRouter } from 'vue-router';
-import { 
-  NGrid, NGi, NButton, NIcon, NCard, NTag, NSpin, useMessage,
-  NProgress, NAvatar, NEmpty, NStatistic
-} from 'naive-ui';
-;
+import { NGrid, NGi, NButton, NIcon, NCard, NTag, NSpin, useMessage, NProgress, NAvatar, NEmpty, NStatistic } from 'naive-ui';
+
 import { fetchProjectList, fetchTaskCount, fetchFlowStatistics, fetchMeetingCount } from '@/service/api/project';
 import type { Project, ProjectStatistics, TaskCount, MeetingCount } from '@/types/api/project';
 

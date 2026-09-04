@@ -4,18 +4,8 @@
  * 功能：项目统计分析页面，包含项目筛选、核心指标、状态分布、月度趋势、成员排行、利润分析、成本构成
  */
 import { ref, computed, h } from 'vue';
-import {
-  NCard,
-  NButton,
-  NIcon,
-  NTag,
-  NDataTable,
-  NSpace,
-  NGrid,
-  NGi,
-  NSelect,
-  useMessage
-} from 'naive-ui';
+import { NCard, NButton, NIcon, NTag, NDataTable, NSpace, NGrid, NGi, NSelect, useMessage } from 'naive-ui';
+
 import {
   BarChartOutline,
   PieChartOutline,
@@ -30,7 +20,7 @@ import {
   FilterOutline,
   TrophyOutline,
   CashOutline,
-  PieChart as PieChartIcon
+  PieChartOutline as PieChartIcon
 } from '@vicons/ionicons5';
 
 const message = useMessage();

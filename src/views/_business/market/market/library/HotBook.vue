@@ -70,13 +70,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NIcon,
-  NRate,
-  NButton,
-  useMessage
-} from 'naive-ui';
-;
+import { NIcon, NRate, NButton, useMessage } from 'naive-ui';
+
 import { fetchLibraryBookRanking } from '@/service/api/market';
 
 interface Book {

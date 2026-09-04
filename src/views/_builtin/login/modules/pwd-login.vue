@@ -12,6 +12,7 @@
 import { computed, reactive, ref, onUnmounted } from 'vue';
 import { useRoute } from 'vue-router';
 import type { SelectOption } from 'naive-ui';
+
 import { useLoading } from '@sa/hooks';
 import CryptoJS from 'crypto-js';
 import { fetchCaptchaCode, fetchTenantList } from '@/service/api';

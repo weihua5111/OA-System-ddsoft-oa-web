@@ -4,20 +4,10 @@
  * 管理已删除文件的还原和彻底删除
  */
 import { ref, computed, onMounted, h } from 'vue';
-import {
-  NCard,
-  NDataTable,
-  NButton,
-  NSpace,
-  NTag,
-  NText,
-  NIcon,
-  NModal,
-  NEmpty,
-  useMessage,
-  useDialog
-} from 'naive-ui';
+import { NCard, NDataTable, NButton, NSpace, NTag, NText, NIcon, NModal, NEmpty, useMessage, useDialog } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 import { Icon } from '@iconify/vue';;
 import { fetchGetRecycleList, fetchRestoreRecycle, fetchDeleteRecycle } from '@/service/api/file';
 import type { RecycleFileItem } from '@/types/api/file';

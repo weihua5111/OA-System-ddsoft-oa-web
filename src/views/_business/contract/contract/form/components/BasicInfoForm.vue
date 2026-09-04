@@ -5,19 +5,8 @@
  * 提供合同基础信息的编辑表单
  */
 import { ref, watch } from 'vue';
-import {
-  NForm,
-  NFormItem,
-  NInput,
-  NSelect,
-  NInputNumber,
-  NDatePicker,
-  NGrid,
-  NGi,
-  NButton,
-  NSpace,
-  NDivider
-} from 'naive-ui';
+import { NForm, NFormItem, NInput, NSelect, NInputNumber, NDatePicker, NGrid, NGi, NButton, NSpace, NDivider } from 'naive-ui';
+
 import type { ContractFormData } from '../../types';
 
 interface Props {

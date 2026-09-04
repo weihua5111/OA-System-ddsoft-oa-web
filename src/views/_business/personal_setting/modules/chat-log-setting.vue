@@ -19,6 +19,7 @@
 <script setup lang="ts">
 import { ref, reactive } from 'vue';
 import { NDataTable, NModal } from 'naive-ui';
+
 import { fetchGetReplyLog } from '@/service/api/system/personal-setting';
 
 defineOptions({ name: 'ChatLogSetting' });

@@ -128,6 +128,7 @@ import { ref, reactive, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { SearchOutline, SettingsOutline, RefreshOutline } from '@vicons/ionicons5';
 import { useMessage } from 'naive-ui';
+
 import {
   fetchFormMarketList,
   fetchFormMarketCategoryCounts,

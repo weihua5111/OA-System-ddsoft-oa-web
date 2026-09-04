@@ -76,7 +76,7 @@
 import { ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { NIcon, NEmpty } from 'naive-ui';
-;
+
 import {
   fetchLibraryColumns,
   fetchLibraryClasses,

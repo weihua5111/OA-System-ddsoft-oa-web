@@ -10,24 +10,10 @@
  */
 import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NCard,
-  NButton,
-  NIcon,
-  NSpace,
-  NDataTable,
-  NEmpty,
-  NTag,
-  NGrid,
-  NGi,
-  NProgress,
-  NAlert,
-  NModal,
-  useMessage,
-  NSpin
-} from 'naive-ui';
+import { NCard, NButton, NIcon, NSpace, NDataTable, NEmpty, NTag, NGrid, NGi, NProgress, NAlert, NModal, useMessage, NSpin } from 'naive-ui';
 import type { DataTableColumns, PaginationProps } from 'naive-ui';
-;
+
+
 // 20260825-修复：CrmContractStatusLabels/Colors 及相关类型实际定义在 crm/contract/types，
 // fetchContractStatistics 实际定义在 @/service/api/contract（与 fetchContractList 同为 /system/contract 前缀）
 import { CrmContractStatusLabels, CrmContractStatusColors, type CrmContract, type CrmContractStatus } from '../../contract/types';

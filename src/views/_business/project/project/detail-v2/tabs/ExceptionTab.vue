@@ -4,17 +4,8 @@
  * 功能：项目异常管理页面，包含AI异常预警、统计卡片、类型分布饼图、异常列表、趋势折线图
  */
 import { ref, computed, h } from 'vue';
-import {
-  NCard,
-  NButton,
-  NIcon,
-  NTag,
-  NDataTable,
-  NSpace,
-  NGrid,
-  NGi,
-  useMessage
-} from 'naive-ui';
+import { NCard, NButton, NIcon, NTag, NDataTable, NSpace, NGrid, NGi, useMessage } from 'naive-ui';
+
 import {
   AlertCircleOutline,
   WarningOutline,

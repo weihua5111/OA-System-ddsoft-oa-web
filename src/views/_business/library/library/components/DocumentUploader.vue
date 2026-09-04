@@ -96,14 +96,8 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import {
-  NIcon,
-  NButton,
-  NProgress,
-  NModal,
-  useMessage,
-  useDialog
-} from 'naive-ui';
+import { NIcon, NButton, NProgress, NModal, useMessage, useDialog } from 'naive-ui';
+
 import {
   TrashOutline,
   CloudUploadOutline,

@@ -5,6 +5,7 @@
  */
 import { NResult, NButton, NSpace } from 'naive-ui';
 
+
 defineOptions({ name: 'ExcelPreview' });
 
 interface Props {

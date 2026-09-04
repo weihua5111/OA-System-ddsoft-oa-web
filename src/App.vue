@@ -1,12 +1,13 @@
 ﻿<script setup lang="ts">
 import { computed, onUnmounted, watch } from 'vue';
 import { NConfigProvider, darkTheme } from 'naive-ui';
-import type { GlobalThemeOverrides } from 'naive-ui';
+import type { GlobalThemeOverrides, WatermarkProps } from 'naive-ui';
+
+
 import hljs from 'highlight.js/lib/core';
 import json from 'highlight.js/lib/languages/json';
 import bash from 'highlight.js/lib/languages/bash';
 import xml from 'highlight.js/lib/languages/xml';
-import type { WatermarkProps } from 'naive-ui';
 import { useThemeStore } from './store/modules/theme';
 import { useAppStore } from './store/modules/app';
 import { useSiteSettingsStore } from './store/modules/site-settings';

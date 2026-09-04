@@ -8,6 +8,7 @@
  */
 import { ref, computed, watch } from 'vue';
 import { NButton, NInput, NDropdown, NIcon, NTooltip, useMessage } from 'naive-ui';
+
 import { h } from 'vue';
 
 export interface QueryTab {
@@ -105,9 +106,13 @@ function handleMenuSelect(key: string) {
         :key="tab.id"
         class="tab-item"
         :class="{ active: modelValue === tab.id }"
+        role="button"
+        tabindex="0"
         @click="emit('update:modelValue', tab.id)"
-        @contextmenu="(e) = role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"> handleContextMenu(e, tab)"
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
         @dblclick="startEdit(tab)"
+        @contextmenu="(e) => handleContextMenu(e, tab)"
       >
         <NIcon size="14" class="tab-icon" aria-hidden="true">
           <i class="i-material-symbols-code-blocks" />

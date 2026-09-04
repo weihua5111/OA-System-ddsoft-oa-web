@@ -10,22 +10,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NCard,
-  NLayout,
-  NLayoutSider,
-  NLayoutContent,
-  NSteps,
-  NStep,
-  NButton,
-  NSpace,
-  NSpin,
-  NResult,
-  NIcon,
-  useMessage,
-  useDialog
-} from 'naive-ui';
-;
+import { NCard, NLayout, NLayoutSider, NLayoutContent, NSteps, NStep, NButton, NSpace, NSpin, NResult, NIcon, useMessage, useDialog } from 'naive-ui';
+
 import FlowKanban from '@/views/_business/workflow/workflow/task/components/FlowKanban.vue';
 import { fetchFlowSubscribe } from '@/service/api/workflow';
 import { getLocale } from '@/utils/format';

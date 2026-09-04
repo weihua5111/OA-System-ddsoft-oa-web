@@ -18,12 +18,10 @@
  */
 import { ref, reactive, onMounted, computed, watch, h, provide, nextTick } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import {
-  NCard, NButton, NSpace, NSelect, NDataTable, NTag,
-  NEmpty, useMessage, NSpin, NAlert,
-  NTooltip, NPopconfirm, NScrollbar, NModal, NInput, NIcon, NDivider
-} from 'naive-ui';
+import { NCard, NButton, NSpace, NSelect, NDataTable, NTag, NEmpty, useMessage, NSpin, NAlert, NTooltip, NPopconfirm, NScrollbar, NModal, NInput, NIcon, NDivider } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 import {
   fetchEnabledConnections,
   fetchExecuteSql,

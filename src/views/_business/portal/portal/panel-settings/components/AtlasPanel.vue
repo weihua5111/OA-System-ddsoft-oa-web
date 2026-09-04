@@ -6,6 +6,7 @@
 import { ref, onMounted } from 'vue';
 import { NFormItem, NInput, NSelect, NSwitch, NGrid, NGi, NButton, useMessage } from 'naive-ui';
 
+
 // 模拟图册列表
 const atlasList = ref([
   { id: 'a1', name: '企业相册' },

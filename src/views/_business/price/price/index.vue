@@ -205,13 +205,8 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NInput, NInputGroup, NButton, NIcon, NCard, NGrid, NGi,
-  NTable, NSpace, NPagination, NTag, NTabs, NTabPane,
-  NText, NDivider, NPopconfirm, NCheckbox,
-  useMessage, useDialog
-} from 'naive-ui';
-;
+import { NInput, NInputGroup, NButton, NIcon, NCard, NGrid, NGi, NTable, NSpace, NPagination, NTag, NTabs, NTabPane, NText, NDivider, NPopconfirm, NCheckbox, useMessage, useDialog } from 'naive-ui';
+
 import {
   fetchPriceList, deletePrice, copyPrice, updatePriceState, fetchProductList
 } from '@/service/api/modules/product';

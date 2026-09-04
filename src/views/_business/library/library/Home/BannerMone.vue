@@ -127,7 +127,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { NIcon, NCarousel } from 'naive-ui';
-;
+
 
 const props = defineProps<{
   arrayListTemplate?: any[];

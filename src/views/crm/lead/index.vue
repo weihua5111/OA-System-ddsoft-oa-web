@@ -6,30 +6,10 @@
  */
 import { defineOptions } from 'vue';
 import { ref, onMounted, h, computed } from 'vue';
-import {
-  NCard,
-  NButton,
-  NDataTable,
-  NIcon,
-  NSpace,
-  NTag,
-  NInput,
-  NSelect,
-  NDatePicker,
-  NDrawer,
-  NDrawerContent,
-  NEmpty,
-  NSpin,
-  NForm,
-  NFormItem,
-  NGrid,
-  NGridItem,
-  NModal,
-  NPopover,
-  useMessage,
-  useDialog
-} from 'naive-ui';
+import { NCard, NButton, NDataTable, NIcon, NSpace, NTag, NInput, NSelect, NDatePicker, NDrawer, NDrawerContent, NEmpty, NSpin, NForm, NFormItem, NGrid, NGridItem, NModal, NPopover, useMessage, useDialog } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 import { getLocale } from '@/utils/format';
 import {
   fetchLeadList,

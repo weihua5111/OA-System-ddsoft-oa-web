@@ -9,27 +9,10 @@
  * 4. 目标设置
  */
 import { ref, watch, computed } from 'vue';
-import {
-  NModal,
-  NForm,
-  NFormItem,
-  NInput,
-  NSelect,
-  NDatePicker,
-  NButton,
-  NSpace,
-  NUpload,
-  NSwitch,
-  NSpin,
-  NColorPicker,
-  NRate,
-  NIcon,
-  useMessage,
-  NAvatar,
-  NTag
-} from 'naive-ui';
+import { NModal, NForm, NFormItem, NInput, NSelect, NDatePicker, NButton, NSpace, NUpload, NSwitch, NSpin, NColorPicker, NRate, NIcon, useMessage, NAvatar, NTag } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
-;
+
+
 import type { ProjectFormData, UserSelectorResult, ProjectTarget, DictItem } from '../types';
 import {
   saveProjectManagement,
@@ -481,7 +464,7 @@ watch(() => props.visible, (val) => {
                   <NIcon
                     :component="CloseOutline"
                     class="remove-icon"
-                    @click="formData.directors = formData.directors?.filter(u = aria-hidden="true"> u.id !== user.id)"
+                    @click="formData.directors = formData.directors?.filter(u => u.id !== user.id)"
                   />
                 </div>
                 <NButton size="small" quaternary @click="selectDirectors">
@@ -502,7 +485,7 @@ watch(() => props.visible, (val) => {
                   <NIcon
                     :component="CloseOutline"
                     class="remove-icon"
-                    @click="formData.monitors = formData.monitors?.filter(u = aria-hidden="true"> u.id !== user.id)"
+                    @click="formData.monitors = formData.monitors?.filter(u => u.id !== user.id)"
                   />
                 </div>
                 <NButton size="small" quaternary @click="selectDirectors">
@@ -523,7 +506,7 @@ watch(() => props.visible, (val) => {
                   <NIcon
                     :component="CloseOutline"
                     class="remove-icon"
-                    @click="formData.copyUsers = formData.copyUsers?.filter(u = aria-hidden="true"> u.id !== user.id)"
+                    @click="formData.copyUsers = formData.copyUsers?.filter(u => u.id !== user.id)"
                   />
                 </div>
                 <NButton size="small" quaternary @click="selectDirectors">
@@ -544,7 +527,7 @@ watch(() => props.visible, (val) => {
                   <NIcon
                     :component="CloseOutline"
                     class="remove-icon"
-                    @click="formData.members = formData.members?.filter(u = aria-hidden="true"> u.id !== user.id)"
+                    @click="formData.members = formData.members?.filter(u => u.id !== user.id)"
                   />
                 </div>
                 <NButton size="small" quaternary @click="selectDirectors">

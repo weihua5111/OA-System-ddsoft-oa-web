@@ -1,22 +1,9 @@
 <script setup lang="ts">
 import { h, reactive, ref } from 'vue';
+import { NButton, NCard, NDataTable, NForm, NFormItem, NGrid, NInput, NModal, NPagination, NPopconfirm, NSpace, NSpin, NTag, NTooltip } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-import {
-  NButton,
-  NCard,
-  NDataTable,
-  NForm,
-  NFormItem,
-  NGrid,
-  NInput,
-  NModal,
-  NPagination,
-  NPopconfirm,
-  NSpace,
-  NSpin,
-  NTag,
-  NTooltip
-} from 'naive-ui';
+
+
 import { useBoolean, useLoading } from '@sa/hooks';
 import { fetchDeleteSite, fetchGetSiteList } from '@/service/api/cms';
 import { useAuth } from '@/hooks/business/auth';

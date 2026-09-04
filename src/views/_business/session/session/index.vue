@@ -8,16 +8,8 @@
  * - 会话安全策略配置
  */
 import { ref, shallowRef, onMounted } from 'vue';
-import {
-  NCard,
-  NButton,
-  NGrid,
-  NGridItem,
-  NSpin,
-  NTabs,
-  NTabPane,
-  useMessage
-} from 'naive-ui';
+import { NCard, NButton, NGrid, NGridItem, NSpin, NTabs, NTabPane, useMessage } from 'naive-ui';
+
 import { useI18n } from 'vue-i18n';
 import SessionList from './SessionList.vue';
 import SessionConfig from './SessionConfig.vue';

@@ -107,7 +107,7 @@ describe('Logo - 搜索功能测试', () => {
   });
 });
 
-describe('Logo - 分页功能测试', () {
+describe('Logo - 分页功能测试', () => {
   it('应正确计算分页偏移', () => {
     const getOffset = (page: number, pageSize: number) => (page - 1) * pageSize;
     expect(getOffset(1, 20)).toBe(0);

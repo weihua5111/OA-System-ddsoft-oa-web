@@ -220,11 +220,8 @@
 import { ref, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '@/store/modules/auth';
-import { useMessage } from 'naive-ui';
-import {
-  NGrid, NGi, NCard, NH1, NAvatar, NTag, NIcon,
-  NButton, NRadioGroup, NRadioButton, NModal
-} from 'naive-ui';
+import { useMessage, NGrid, NGi, NCard, NH1, NAvatar, NTag, NIcon, NButton, NRadioGroup, NRadioButton, NModal } from 'naive-ui';
+
 import {
   AddOutline,
   PersonOutline,

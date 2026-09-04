@@ -4,23 +4,8 @@
  * 项目质量巡检、整改、报验、验收全流程闭环管理
  */
 import { ref, computed } from 'vue';
-import {
-  NCard,
-  NDataTable,
-  NButton,
-  NIcon,
-  NTag,
-  NTabs,
-  NTabPane,
-  NInput,
-  NSelect,
-  NSpace,
-  NGrid,
-  NGi,
-  NBadge,
-  NImage,
-  useMessage
-} from 'naive-ui';
+import { NCard, NDataTable, NButton, NIcon, NTag, NTabs, NTabPane, NInput, NSelect, NSpace, NGrid, NGi, NBadge, NImage, useMessage } from 'naive-ui';
+
 import {
   AddOutline,
   SearchOutline,

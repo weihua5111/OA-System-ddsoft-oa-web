@@ -13,21 +13,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref, computed, watch } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NForm,
-  NFormItem,
-  NInputNumber,
-  NRadio,
-  NRadioGroup,
-  NCheckbox,
-  NCheckboxGroup,
-  NButton,
-  NAlert,
-  useMessage
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NForm, NFormItem, NInputNumber, NRadio, NRadioGroup, NCheckbox, NCheckboxGroup, NButton, NAlert, useMessage } from 'naive-ui';
+
 import Icon from '@/components/common/Icon.vue';
 import type { TimeLimitConfig } from '../types';
 

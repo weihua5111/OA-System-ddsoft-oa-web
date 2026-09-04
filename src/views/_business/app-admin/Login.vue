@@ -1,18 +1,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue';
-import {
-  NCard,
-  NForm,
-  NFormItem,
-  NTabs,
-  NTabPane,
-  NInput,
-  NButton,
-  NSpace,
-  NCheckbox,
-  NInputGroup,
-  useMessage
-} from 'naive-ui';
+import { NCard, NForm, NFormItem, NTabs, NTabPane, NInput, NButton, NSpace, NCheckbox, NInputGroup, useMessage } from 'naive-ui';
+
 import { fetchGetSystemConfig } from '@/service/api/app-admin';
 import { $t } from '@/locales';
 import { useAuth } from '@/hooks/business/auth';

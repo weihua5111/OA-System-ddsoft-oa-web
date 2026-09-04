@@ -5,20 +5,8 @@
  * @author chenweihua
  */
 import { ref, computed, watch, nextTick } from 'vue';
-import {
-  NModal,
-  NInput,
-  NButton,
-  NDatePicker,
-  NSpin,
-  NPagination,
-  NScrollbar,
-  NImage,
-  NTag,
-  NTabs,
-  NTabPane,
-  NSelect,
-} from 'naive-ui';
+import { NModal, NInput, NButton, NDatePicker, NSpin, NPagination, NScrollbar, NImage, NTag, NTabs, NTabPane, NSelect } from 'naive-ui';
+
 import ImEmpty from './ImEmpty.vue';
 import { searchMessages, getSearchHistory, getHotSearches, type MessageSearchResult, type MessageSearchResponse } from '@/service/api/im-api';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';

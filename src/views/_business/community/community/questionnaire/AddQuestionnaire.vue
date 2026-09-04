@@ -7,23 +7,8 @@
 import { defineOptions } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ref, reactive, computed, onMounted } from 'vue';
-import {
-  NCard,
-  NForm,
-  NFormItem,
-  NInput,
-  NButton,
-  NSpace,
-  NGrid,
-  NGi,
-  NDatePicker,
-  NSwitch,
-  NDivider,
-  NIcon,
-  NCheckbox,
-  NSelect,
-  useMessage
-} from 'naive-ui';
+import { NCard, NForm, NFormItem, NInput, NButton, NSpace, NGrid, NGi, NDatePicker, NSwitch, NDivider, NIcon, NCheckbox, NSelect, useMessage } from 'naive-ui';
+
 import {
   fetchQuestionnaireDetail,
   fetchQuestionnaireCreate,

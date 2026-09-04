@@ -14,12 +14,9 @@
  * 8. 点击查看会议详情
  */
 import { ref, computed, onMounted, h } from 'vue';
-import {
-  NCard, NTabs, NTabPane, NTag, NButton, NIcon, NAvatar,
-  NEmpty, NSpin, useMessage, NTooltip, NBadge, NPopover,
-  NDropDown, NDropdownMenu, NDropdownItem
-} from 'naive-ui';
-;
+// NDropdownMenu / NDropdownItem 在 naive-ui 2.45 不存在；下拉项改用 NDropdown 的 options prop 渲染（见模板）
+import { NCard, NTabs, NTabPane, NTag, NButton, NIcon, NAvatar, NEmpty, NSpin, useMessage, NTooltip, NBadge, NPopover, NDropdown } from 'naive-ui';
+
 import { mockMeetingList, mockMeetingCount, mockMeetingTypeList } from './mock-data';
 import type { Meeting } from '@/types/api/project';
 
@@ -490,9 +487,11 @@ onMounted(() => {
                     {{ action }}
                   </NButton>
                 </template>
+                <!-- 下拉项改用 NDropdown 的 options 数组（NDropdownItem/NDropdownMenu 在 naive-ui 不存在） -->
                 <NDropdown
                   v-if="getMeetingActions(meeting).more.length > 0"
                   trigger="click"
+                  :options="getMeetingActions(meeting).more.map((action: string) => ({ label: action, key: action }))"
                   @select="(key: string) => handleAction(key, meeting)"
                 >
                   <NButton size="small">
@@ -500,17 +499,6 @@ onMounted(() => {
                       <NIcon :component="EllipsisHorizontalOutline" aria-hidden="true" />
                     </template>
                   </NButton>
-                  <template #dropdown>
-                    <NDropdownMenu>
-                      <NDropdownItem
-                        v-for="(action, index) in getMeetingActions(meeting).more"
-                        :key="'more-' + index"
-                        :key-value="action"
-                      >
-                        {{ action }}
-                      </NDropdownItem>
-                    </NDropdownMenu>
-                  </template>
                 </NDropdown>
               </div>
             </div>

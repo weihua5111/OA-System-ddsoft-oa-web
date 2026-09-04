@@ -197,18 +197,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NInput,
-  NButton,
-  NIcon,
-  NCard,
-  NTag,
-  NCarousel,
-  NRate,
-  NEmpty,
-  useMessage
-} from 'naive-ui';
-;
+import { NInput, NButton, NIcon, NCard, NTag, NCarousel, NRate, NEmpty, useMessage } from 'naive-ui';
+
 import {
   fetchLibraryBookList,
   fetchLibraryBookRanking,

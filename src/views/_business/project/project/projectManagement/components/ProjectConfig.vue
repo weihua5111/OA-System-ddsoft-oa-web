@@ -9,20 +9,8 @@
  * 3. 权限配置
  */
 import { ref, computed, watch } from 'vue';
-import {
-  NCard,
-  NForm,
-  NFormItem,
-  NInput,
-  NSelect,
-  NSwitch,
-  NButton,
-  NSpace,
-  NIcon,
-  NTag,
-  useMessage
-} from 'naive-ui';
-;
+import { NCard, NForm, NFormItem, NInput, NSelect, NSwitch, NButton, NSpace, NIcon, NTag, useMessage } from 'naive-ui';
+
 import type { ProjectDetail, DictItem } from '../types';
 import { saveProjectManagement, fetchDictData } from '../api';
 

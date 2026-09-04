@@ -4,17 +4,8 @@
  * 功能：项目收款管理页面，包含收款统计、收款计划、收款记录
  */
 import { ref, computed, h } from 'vue';
-import {
-  NCard,
-  NButton,
-  NIcon,
-  NTag,
-  NDataTable,
-  NSpace,
-  NTabs,
-  NTabPane,
-  useMessage
-} from 'naive-ui';
+import { NCard, NButton, NIcon, NTag, NDataTable, NSpace, NTabs, NTabPane, useMessage } from 'naive-ui';
+
 import {
   CashOutline,
   TrendingDownOutline,

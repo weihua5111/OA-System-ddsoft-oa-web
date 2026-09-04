@@ -10,22 +10,8 @@
 <script setup lang="ts">
 import { defineOptions } from 'vue';
 import { ref, computed, watch } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NFormItem,
-  NCheckbox,
-  NInput,
-  NButton,
-  NSpace,
-  NSelect,
-  NSwitch,
-  NIcon,
-  NPopover,
-  NUpload
-} from 'naive-ui';
-import { useMessage } from 'naive-ui';
+import { NCard, NGrid, NGi, NFormItem, NCheckbox, NInput, NButton, NSpace, NSelect, NSwitch, NIcon, NPopover, NUpload, useMessage } from 'naive-ui';
+
 import Icon from '@/components/common/Icon.vue';
 import StartProcessSet from './StartProcessSet.vue';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';

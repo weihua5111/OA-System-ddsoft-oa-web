@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup lang="tsx">
 /**
  * 会议室占用查询日历视图页面
  *
@@ -6,19 +6,8 @@
  */
 import { ref, computed, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
-import {
-  NCard,
-  NButton,
-  NIcon,
-  NSpace,
-  NLayout,
-  NLayoutSider,
-  NLayoutContent,
-  NMenu,
-  NCalendar,
-  useMessage
-} from 'naive-ui';
-;
+import { NCard, NButton, NIcon, NSpace, NLayout, NLayoutSider, NLayoutContent, NMenu, NCalendar, useMessage } from 'naive-ui';
+
 import type { MeetingRoom, CalendarEvent } from '../types';
 import { fetchMeetingRoomList, fetchMeetingRoomUsageList } from '../api';
 

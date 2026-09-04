@@ -44,10 +44,8 @@
 
 <script setup lang="ts">
 import { ref } from 'vue';
-import {
-  NCard, NButton, NInput, NIcon, NSpace
-} from 'naive-ui';
-;
+import { NCard, NButton, NInput, NIcon, NSpace } from 'naive-ui';
+
 import ConfigList from './components/ConfigList.vue';
 import ConfigForm from './components/ConfigForm.vue';
 import {

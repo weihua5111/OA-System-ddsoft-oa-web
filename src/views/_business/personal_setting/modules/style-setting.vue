@@ -10,33 +10,10 @@
  * - 菜单位置设置
  */
 import { ref, reactive, onMounted } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NForm,
-  NFormItem,
-  NButton,
-  NSpace,
-  NInput,
-  NInputNumber,
-  NSelect,
-  NSwitch,
-  NUpload,
-  NImage,
-  NImageGroup,
-  NModal,
-  NTag,
-  NIcon,
-  NCollapse,
-  NCollapseItem,
-  NDivider,
-  NAlert,
-  NAvatar,
-  NSpin,
-  useMessage
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NForm, NFormItem, NButton, NSpace, NInput, NInputNumber, NSelect, NSwitch, NUpload, NImage, NImageGroup, NModal, NTag, NIcon, NCollapse, NCollapseItem, NDivider, NAlert, NAvatar, NSpin, useMessage } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
+
+
 import {
   AddCircleOutline,
   RemoveCircleOutline,

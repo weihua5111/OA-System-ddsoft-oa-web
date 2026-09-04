@@ -9,23 +9,8 @@
  */
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick, markRaw } from 'vue';
-import {
-  NButton,
-  NButtonGroup,
-  NSlider,
-  NSpace,
-  NTooltip,
-  NSpin,
-  NEmpty,
-  NModal,
-  NInput,
-  useMessage,
-  NIcon,
-  NPopover,
-  NTag,
-  NSelect,
-  NCheckbox
-} from 'naive-ui';
+import { NButton, NButtonGroup, NSlider, NSpace, NTooltip, NSpin, NEmpty, NModal, NInput, useMessage, NIcon, NPopover, NTag, NSelect, NCheckbox } from 'naive-ui';
+
 // 20260822-性能优化：bpmn-js（约 600KB）及其样式改为“初始化编辑器时按需加载”。
 // 原实现在组件模块顶层静态引入：任何引入本组件的页面都会把整个 bpmn 内核打进依赖链，
 // 而本组件只在流程设计场景使用。现在首次 initEditor 时才下载，单例缓存后续复用。

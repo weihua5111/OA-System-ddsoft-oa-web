@@ -7,20 +7,11 @@
 import { defineOptions } from 'vue';
 import { useRouter } from 'vue-router';
 import { ref, reactive, onMounted, h } from 'vue';
-import {
-  NCard,
-  NDataTable,
-  NButton,
-  NInput,
-  NSpace,
-  NTag,
-  NIcon,
-  NPopconfirm,
-  NSelect,
-  NModal,
-  useMessage,
-  type DataTableColumns
-} from 'naive-ui';
+import { NCard, NDataTable, NButton, NInput, NSpace, NTag, NIcon, NPopconfirm, NSelect, NModal, useMessage } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
+;;;
 import {
   fetchQuestionnaireList,
   deleteQuestionnaire,

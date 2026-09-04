@@ -6,33 +6,10 @@
  * 2. 业务入口编辑（标题、颜色、字重、简介、业务选择、菜单配置、样式、图片等）
  */
 import { shallowRef, shallowReactive, ref, computed, onMounted } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NForm,
-  NFormItem,
-  NInput,
-  NInputNumber,
-  NSwitch,
-  NButton,
-  NSpin,
-  NSelect,
-  NSpace,
-  NColorPicker,
-  NModal,
-  NDataTable,
-  NImage,
-  NImageGroup,
-  NUpload,
-  NPopconfirm,
-  NEmpty,
-  NDivider,
-  useMessage,
-  NScrollbar,
-  NTreeSelect
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NInputNumber, NSwitch, NButton, NSpin, NSelect, NSpace, NColorPicker, NModal, NDataTable, NImage, NImageGroup, NUpload, NPopconfirm, NEmpty, NDivider, useMessage, NScrollbar, NTreeSelect } from 'naive-ui';
 import type { DataTableColumns, UploadFileInfo, TreeSelectOption } from 'naive-ui';
+
+
 import { h } from 'vue';
 import { $t } from '@/locales';
 
@@ -430,7 +407,7 @@ onMounted(() => {
             </NGi>
             <NGi>
               <NFormItem :label="$t('page.personalSetting.addBusiness.carouselCategory')">
-                <NTreeselect
+                <NTreeSelect
                   :value="editingItem.carouselCategory?.id"
                   :options="categoryTree"
                   :default-expand-all="true"
@@ -451,7 +428,7 @@ onMounted(() => {
             </NGi>
             <NGi :span="2">
               <NFormItem :label="$t('page.personalSetting.addBusiness.appCategory')">
-                <NTreeselect
+                <NTreeSelect
                   :value="editingItem.appCategory?.id"
                   :options="appCategoryTree"
                   :default-expand-all="true"

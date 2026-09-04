@@ -4,36 +4,10 @@
  * 功能：采购平台CRUD、栏目选择、应用选择、图片上传、权限设置等
  */
 import { ref, reactive, onMounted, h } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NForm,
-  NFormItem,
-  NInput,
-  NInputNumber,
-  NSelect,
-  NSwitch,
-  NButton,
-  NSpace,
-  NSpin,
-  NAlert,
-  NDataTable,
-  NPagination,
-  NModal,
-  NImage,
-  NPopconfirm,
-  NTag,
-  NEmpty,
-  NUpload,
-  NIcon,
-  NText,
-  NTabs,
-  NTabPane,
-  useMessage,
-  useDialog
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NInputNumber, NSelect, NSwitch, NButton, NSpace, NSpin, NAlert, NDataTable, NPagination, NModal, NImage, NPopconfirm, NTag, NEmpty, NUpload, NIcon, NText, NTabs, NTabPane, useMessage, useDialog } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
+
+
 import { useDebounceFn } from '@vueuse/core';
 import {
   getAllProcurementPlatform,

@@ -27,21 +27,8 @@
  * 5. deletePrologue: 使用$dialog.confirm确认框，确认后调用settingApi.delWelcome
  */
 import { ref, reactive, onMounted } from 'vue';
-import {
-  NCard,
-  NButton,
-  NSelect,
-  NInput,
-  NSpace,
-  NGrid,
-  NGi,
-  NIcon,
-  NAlert,
-  NPopconfirm,
-  useMessage,
-  useDialog
-} from 'naive-ui';
-;
+import { NCard, NButton, NSelect, NInput, NSpace, NGrid, NGi, NIcon, NAlert, NPopconfirm, useMessage, useDialog } from 'naive-ui';
+
 import ResContentModal from './res-content-modal.vue';
 import AuthorityModal from '@/components/AuthorityModal.vue';
 // 引入j前端相同的API接口

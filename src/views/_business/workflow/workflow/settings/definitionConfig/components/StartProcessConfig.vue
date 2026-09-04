@@ -8,21 +8,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref, watch } from 'vue';
-import {
-  NModal,
-  NCard,
-  NForm,
-  NFormItem,
-  NInput,
-  NSelect,
-  NButton,
-  NIcon,
-  NPopover,
-  NEmpty,
-  NSpin,
-  NSpace,
-  useMessage
-} from 'naive-ui';
+import { NModal, NCard, NForm, NFormItem, NInput, NSelect, NButton, NIcon, NPopover, NEmpty, NSpin, NSpace, useMessage } from 'naive-ui';
+
 import Icon from '@/components/common/Icon.vue';
 import type { ProcessParam, FormField } from '../types';
 import { fetchFormFieldList } from '@/service/api/workflow';

@@ -141,7 +141,9 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue'
-import { useMessage, NLayout, NLayoutSider, NLayoutContent, NTabs, NTabPane, NTree, NSpace, NInput, NButton, NModal, NCard, NFormItem, NDatePicker, NDataTable, NPagination } from 'naive-ui'
+import { useMessage, NLayout, NLayoutSider, NLayoutContent, NTabs, NTabPane, NTree, NSpace, NInput, NButton, NModal, NCard, NFormItem, NDatePicker, NDataTable, NPagination } from 'naive-ui';
+
+
 import { VXETable } from 'vxe-table'
 import formDesignApi from '@/service/api/formDesign'
 import formDesignGroupApi from '@/service/api/formDesign/formGroup'

@@ -4,34 +4,18 @@
  * 项目成员管理：搜索、添加、导入导出、成员列表表格
  */
 import { ref, computed, h } from 'vue';
-import {
-  NCard,
-  NDataTable,
-  NButton,
-  NInput,
-  NSpace,
-  NIcon,
-  NAvatar,
-  NTag,
-  NProgress,
-  NDropdown,
-  useMessage,
-  NModal,
-  NForm,
-  NFormItem,
-  NSelect,
-  NPopconfirm
-} from 'naive-ui';
+import { NCard, NDataTable, NButton, NInput, NSpace, NIcon, NAvatar, NTag, NProgress, NDropdown, useMessage, NModal, NForm, NFormItem, NSelect, NPopconfirm } from 'naive-ui';
+import type { DataTableColumns, DataTableBaseColumn } from 'naive-ui';
+
+
 import {
   SearchOutline,
   AddOutline,
   DownloadOutline,
-  UploadOutline,
-  MoreHorizontalOutline,
+  CloudUploadOutline,
   TrashOutline,
   PeopleOutline
 } from '@vicons/ionicons5';
-import type { DataTableColumns, DataTableBaseColumn } from 'naive-ui';
 
 // Mock数据
 import { memberList } from '../mock';
@@ -291,7 +275,7 @@ function handleRemove(row: any) {
             </NButton>
             <NButton size="small" @click="handleImport">
               <template #icon>
-                <NIcon :component="UploadOutline" aria-hidden="true" />
+                <NIcon :component="CloudUploadOutline" aria-hidden="true" />
               </template>
               导入
             </NButton>

@@ -1,19 +1,7 @@
 ﻿<script setup lang="ts">
 import { ref, onMounted } from 'vue';
-import {
-  NForm,
-  NFormItem,
-  NInput,
-  NSelect,
-  NButton,
-  NSpace,
-  NAlert,
-  NList,
-  NListItem,
-  NThing,
-  NTag,
-  useMessage
-} from 'naive-ui';
+import { NForm, NFormItem, NInput, NSelect, NButton, NSpace, NAlert, NList, NListItem, NThing, NTag, useMessage } from 'naive-ui';
+
 import {
   fetchSchedulerTaskDetail,
   fetchUpdateSchedulerTask,

@@ -3,14 +3,11 @@
  * 列表视图组件
  */
 import { h } from 'vue';
-import {
-  NDataTable,
-  NTag,
-  NButton,
-  NSpace,
-  NDropdown,
-  type DataTableColumns
-} from 'naive-ui';
+import { NDataTable, NTag, NButton, NSpace, NDropdown } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
+;;;
 import type { MeetingDetail } from '../../types';
 
 const props = defineProps<{

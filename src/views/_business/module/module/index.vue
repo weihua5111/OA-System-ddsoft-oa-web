@@ -95,10 +95,8 @@
 <script setup lang="ts">
 import { ref, reactive, markRaw } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NCard, NIcon, NAvatar, NBadge, NGrid, NGi, NButton
-} from 'naive-ui';
-;
+import { NCard, NIcon, NAvatar, NBadge, NGrid, NGi, NButton } from 'naive-ui';
+
 
 const router = useRouter();
 

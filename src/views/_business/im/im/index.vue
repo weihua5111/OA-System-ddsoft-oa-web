@@ -6,22 +6,8 @@
  * @author chenweihua
  */
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue';
-import {
-  NLayout,
-  NLayoutSider,
-  NLayoutContent,
-  NTabs,
-  NTabPane,
-  NInput,
-  NScrollbar,
-  NBadge,
-  NAvatar,
-  NDropdown,
-  NTag,
-  NImage,
-  NTooltip,
-  useMessage,
-} from 'naive-ui';
+import { NLayout, NLayoutSider, NLayoutContent, NTabs, NTabPane, NInput, NScrollbar, NBadge, NAvatar, NDropdown, NTag, NImage, NTooltip, useMessage } from 'naive-ui';
+
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import { connect, disconnect, addConnectionListener, removeConnectionListener } from './composables/useImWebSocket';
 import { fetchUserSelectorList, fetchSetUserFavcate } from './api';
@@ -165,7 +151,7 @@ function getLastMessage(item: any): string {
 
 function stripHtml(html: string): string {
   if (!html) return '';
-  if (html.search(/<img /i) alt="" >= 0) {
+  if (html.search(/<img /i) >= 0) {
     return html.replace(/<img[^>]*>/g, (match) => {
       const re = /data-label="([\W]+)"/gi;
       return re.exec(match) ? match : '[图片]';
@@ -781,8 +767,12 @@ defineExpose({ init: createGroup, loadData });
                 :key="index"
                 class="session-item"
                 :class="{ 'im-select-bg': item.top, 'is-selected': selectMsgIndex === (item.fromid || item.id) }"
+                role="button"
+                tabindex="0"
                 @click="clickMsg(item.fromid || item.id, item)"
-                @contextmenu.prevent="(e: MouseEvent) = role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"> openMenu(e, item)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+                @contextmenu.prevent="(e: MouseEvent) => openMenu(e, item)"
               >
                 <div class="flex gap-3 msg-content">
                   <!-- 头像 + 在线状态 (好友悬浮卡片) -->

@@ -11,32 +11,10 @@
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI + ECharts
  */
 import { defineOptions, ref, computed, onMounted, onUnmounted, reactive, watch, h } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NStatistic,
-  NTag,
-  NButton,
-  NSpace,
-  NAlert,
-  NSpin,
-  NSwitch,
-  NIcon,
-  NInputNumber,
-  NDivider,
-  NGrid as NGrid2,
-  NGridItem,
-  NTabs,
-  NTabPane,
-  NDataTable,
-  NPopconfirm,
-  useMessage,
-  useDialog,
-  useNotification,
-  NModal,
-  NInput
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NStatistic, NTag, NButton, NSpace, NAlert, NSpin, NSwitch, NIcon, NInputNumber, NDivider, NGridItem, NTabs, NTabPane, NDataTable, NPopconfirm, useMessage, useDialog, useNotification, NModal, NInput, NGrid as NGrid2 } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
 import {
   RefreshOutline,
   TrashOutline,
@@ -69,7 +47,6 @@ import { useAuth } from '@/hooks/business/auth';
 import { getBrowserIcon, getOsIcon } from '@/utils/icon-tag-format';
 import SvgIcon from '@/components/custom/svg-icon.vue';
 import DictTag from '@/components/custom/dict-tag.vue';
-import type { DataTableColumns } from 'naive-ui';
 
 defineOptions({ name: 'WebSocketIndex' });
 

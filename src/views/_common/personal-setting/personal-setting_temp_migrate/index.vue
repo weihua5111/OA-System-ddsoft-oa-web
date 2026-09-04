@@ -1,9 +1,11 @@
 ﻿<script setup lang="ts">
 import { computed, ref } from 'vue';
 import { NCard, NIcon, NMenu, NScrollbar, NSpin } from 'naive-ui';
+import type { MenuOption } from 'naive-ui';
+
+
 import { useRoute, useRouter } from 'vue-router';
 import { $t } from '@/locales';
-import type { MenuOption } from 'naive-ui';
 import { h } from 'vue';
 
 defineOptions({

@@ -21,36 +21,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue';
-import {
-  NCard,
-  NForm,
-  NFormItem,
-  NInput,
-  NTabs,
-  NTabPane,
-  NDivider,
-  NEmpty,
-  NButton,
-  NInputGroup,
-  NScrollbar,
-  NPopconfirm,
-  NCollapse,
-  NCollapseItem,
-  NSelect,
-  NRadio,
-  NRadioGroup,
-  NCheckbox,
-  NSpace,
-  NText,
-  NAlert,
-  NInputNumber,
-  NIcon,
-  NSwitch,
-  NDatePicker,
-  NModal,
-  NTag,
-  useMessage
-} from 'naive-ui';
+import { NCard, NForm, NFormItem, NInput, NTabs, NTabPane, NDivider, NEmpty, NButton, NInputGroup, NScrollbar, NPopconfirm, NCollapse, NCollapseItem, NSelect, NRadio, NRadioGroup, NCheckbox, NSpace, NText, NAlert, NInputNumber, NIcon, NSwitch, NDatePicker, NModal, NTag, useMessage } from 'naive-ui';
+
 import {
   AddOutline
 } from '@vicons/ionicons5';;;

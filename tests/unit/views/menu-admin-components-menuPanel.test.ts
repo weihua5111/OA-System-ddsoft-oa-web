@@ -143,7 +143,7 @@ describe('MenuTypeConfig - 菜单类型配置测试', () => {
   });
 });
 
-describe('MenuPanelActions - 面板操作测试', () | {}) {
+describe('MenuPanelActions - 面板操作测试', () => {
   it('应正确处理新增操作', () => {
     const emit = vi.fn();
     emit('add');

@@ -11,20 +11,11 @@
  */
 import { defineOptions } from 'vue';
 import { ref, reactive, computed, onMounted, h } from 'vue';
-import {
-  NCard,
-  NDataTable,
-  NButton,
-  NInput,
-  NSpace,
-  NTree,
-  NSpin,
-  NPopconfirm,
-  NEmpty,
-  useMessage,
-  type DataTableColumns,
-  type TreeOption
-} from 'naive-ui';
+import { NCard, NDataTable, NButton, NInput, NSpace, NTree, NSpin, NPopconfirm, NEmpty, useMessage } from 'naive-ui';
+import type { DataTableColumns, TreeOption } from 'naive-ui';
+
+
+;;;
 import { $t } from '@/locales';
 import {
   fetchProcates,

@@ -1,6 +1,7 @@
 ﻿<script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { NCard, NStatistic, NGrid, NGi, NSpin, NAlert } from 'naive-ui';
+
 import {
   fetchTaskStatistics,
   type TaskStatistics

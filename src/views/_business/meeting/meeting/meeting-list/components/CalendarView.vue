@@ -4,6 +4,7 @@
  */
 import { ref, computed, h } from 'vue';
 import { NCalendar, NButton, NSpace, NBadge } from 'naive-ui';
+
 import type { CalendarEvent } from '../../types';
 
 const props = defineProps<{

@@ -15,14 +15,10 @@
  */
 import { ref, computed, onMounted, h } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import {
-  NCard, NGrid, NGi, NButton, NTabs, NTabPane,
-  NTag, NIcon, NSpace, NAvatar, NPopover, NImage, NImageGroup,
-  NDescriptions, NDescriptionsItem, NEmpty, NSpin, useMessage,
-  NDrawer, NDataTable, NBadge, NResult
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NButton, NTabs, NTabPane, NTag, NIcon, NSpace, NAvatar, NPopover, NImage, NImageGroup, NDescriptions, NDescriptionsItem, NEmpty, NSpin, useMessage, NDrawer, NDataTable, NBadge, NResult } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-;
+
+
 import dayjs from 'dayjs';
 
 // 引入API和类型

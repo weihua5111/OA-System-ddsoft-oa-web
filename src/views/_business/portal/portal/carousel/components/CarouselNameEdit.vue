@@ -3,7 +3,9 @@
  * 轮播图名称编辑弹窗
  */
 import { ref, watch } from 'vue'
-import { NModal, NInput, NSpace, NButton } from 'naive-ui'
+import { NModal, NInput, NSpace, NButton } from 'naive-ui';
+
+
 
 const props = defineProps<{
   visible: boolean

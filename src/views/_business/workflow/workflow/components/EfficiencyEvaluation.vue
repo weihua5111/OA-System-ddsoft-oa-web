@@ -4,6 +4,7 @@
  */
 import { computed } from 'vue';
 import { NSpace, NText, NRate, NTag } from 'naive-ui';
+
 import { getLocale } from '@/utils/format';
 
 interface EfficiencyData {

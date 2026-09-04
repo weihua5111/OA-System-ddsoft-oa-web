@@ -1,18 +1,8 @@
 <script setup lang="ts">
 import { onMounted, ref, computed } from 'vue';
 import { useRoute } from 'vue-router';
-import {
-  NCard,
-  NGrid,
-  NGridItem,
-  NSpace,
-  NButton,
-  NIcon,
-  NSpin,
-  NEmpty,
-  NDivider,
-  NScrollbar
-} from 'naive-ui';
+import { NCard, NGrid, NGridItem, NSpace, NButton, NIcon, NSpin, NEmpty, NDivider, NScrollbar } from 'naive-ui';
+
 import { useLoading } from '@sa/hooks';
 import { fetchGetArchiveDetail } from '@/service/api/cms';
 import { $t } from '@/locales';

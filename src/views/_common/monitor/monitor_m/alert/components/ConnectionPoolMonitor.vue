@@ -11,17 +11,8 @@
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI + ECharts
  */
 import { defineOptions, ref, computed, onMounted, onUnmounted } from 'vue';
-import {
-  NCard,
-  NGrid,
-  NGi,
-  NStatistic,
-  NTag,
-  NButton,
-  NSpace,
-  NSpin,
-  useMessage
-} from 'naive-ui';
+import { NCard, NGrid, NGi, NStatistic, NTag, NButton, NSpace, NSpin, useMessage } from 'naive-ui';
+
 import {
   RefreshOutline,
   ServerOutline,
@@ -366,7 +357,7 @@ onUnmounted(() => {
         <NCard size="small" hoverable>
           <NStatistic label="等待线程" :value="poolStats.waitingCount">
             <template #prefix>
-              <NIcon :color="poolStats.waitingCount  aria-hidden="true"> 0 ? '#faad14' : '#52c41a'" size="20">
+              <NIcon :color="poolStats.waitingCount > 0 ? '#faad14' : '#52c41a'" size="20">
                 <NIcon aria-hidden="true"><AlertCircleOutline /></NIcon>
               </NIcon>
             </template>

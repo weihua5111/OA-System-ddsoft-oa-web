@@ -12,22 +12,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref, computed, watch } from 'vue';
-import {
-  NCard,
-  NModal,
-  NForm,
-  NFormItem,
-  NInput,
-  NButton,
-  NSelect,
-  NTag,
-  NSpace,
-  NGrid,
-  NGi,
-  NAlert,
-  NEmpty,
-  useMessage
-} from 'naive-ui';
+import { NCard, NModal, NForm, NFormItem, NInput, NButton, NSelect, NTag, NSpace, NGrid, NGi, NAlert, NEmpty, useMessage } from 'naive-ui';
+
 import Icon from '@/components/common/Icon.vue';
 import type { AttachTag, TagType, StepInfo } from '../types';
 import { fetchStepFormList, fetchFormFieldList } from '@/service/api/workflow';

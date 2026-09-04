@@ -13,16 +13,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref, onMounted } from 'vue';
-import {
-  NCard,
-  NSwitch,
-  NButton,
-  NSpace,
-  NInput,
-  NIcon,
-  NCheckbox,
-  useMessage
-} from 'naive-ui';
+import { NCard, NSwitch, NButton, NSpace, NInput, NIcon, NCheckbox, useMessage } from 'naive-ui';
+
 import { $t } from '@/locales';
 import { useTaskMiniStore } from '@/store/modules/taskMini';
 import { fetchTaskMiniConfigSave } from '@/service/api/oa';

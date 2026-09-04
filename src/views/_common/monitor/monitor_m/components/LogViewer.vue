@@ -10,17 +10,11 @@
  * 技术栈：Vue 3 Composition API + TypeScript + Naive UI
  */
 import { defineOptions, ref, watch } from 'vue';
-import {
-  NCard,
-  NDataTable,
-  NButton,
-  NAlert,
-  NSpin,
-  NTag,
-  NSpace,
-  useMessage,
-  type DataTableColumns
-} from 'naive-ui';
+import { NCard, NDataTable, NButton, NAlert, NSpin, NTag, NSpace, useMessage } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
+;;;
 import {
   RefreshOutline,
   HomeOutline

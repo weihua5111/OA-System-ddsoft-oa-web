@@ -10,12 +10,10 @@
  * 4. 点击可跳转查看该成员的任务列表
  */
 import { ref, onMounted } from 'vue';
-import { 
-  NCard, NDataTable, NProgress, NTag, NAvatar, 
-  NEmpty, NSpin, useMessage 
-} from 'naive-ui';
-;
+import { NCard, NDataTable, NProgress, NTag, NAvatar, NEmpty, NSpin, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 import PanelContainer from '../components/PanelContainer.vue';
 import { fetchMemberProgress } from '@/service/api/project';
 

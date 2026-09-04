@@ -4,24 +4,12 @@
  * 导入Excel数据并展示的面板组件
  */
 import { ref, computed, onMounted, h } from 'vue';
-import {
-  NDataTable,
-  NCard,
-  NButton,
-  NIcon,
-  NInput,
-  NSpace,
-  NUpload,
-  useMessage,
-  NModal,
-  NLayoutSider,
-  NLayout,
-  NTag
-} from 'naive-ui';
-import type { UploadFileInfo } from 'naive-ui';
+import { NDataTable, NCard, NButton, NIcon, NInput, NSpace, NUpload, useMessage, NModal, NLayoutSider, NLayout, NTag } from 'naive-ui';
+import type { UploadFileInfo, DataTableColumns } from 'naive-ui';
+
+
 import { Icon } from '@iconify/vue';;
 import PanelContainer from '../../components/PanelContainer.vue';
-import type { DataTableColumns } from 'naive-ui';
 
 interface ColumnCondition {
   column: string;

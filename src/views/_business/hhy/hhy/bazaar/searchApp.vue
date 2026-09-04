@@ -181,14 +181,9 @@
 <script setup lang="ts">
 import { ref, onMounted, nextTick } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  NCard, NInput, NIcon, NGrid, NGi, NAvatar,
-  NTag, NButton, NSpace, NEmpty, NSelect, NSpin,
-  NPagination
-} from 'naive-ui';
-;
+import { NCard, NInput, NIcon, NGrid, NGi, NAvatar, NTag, NButton, NSpace, NEmpty, NSelect, NSpin, NPagination, useMessage } from 'naive-ui';
+
 import { fetchMarketAppList } from '@/service/api/market';
-import { useMessage } from 'naive-ui';
 
 interface AppItem {
   id: string | number;

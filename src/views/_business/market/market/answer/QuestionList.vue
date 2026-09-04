@@ -97,11 +97,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { useMessage } from 'naive-ui';
-import {
-  NCard, NInput, NButton, NIcon, NSpace, NSelect,
-  NPagination, NEmpty
-} from 'naive-ui';
+import { useMessage, NCard, NInput, NButton, NIcon, NSpace, NSelect, NPagination, NEmpty } from 'naive-ui';
+
 import {
   SearchOutline
 } from '@vicons/ionicons5';;;

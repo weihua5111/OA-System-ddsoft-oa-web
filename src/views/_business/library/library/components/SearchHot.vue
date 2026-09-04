@@ -24,7 +24,7 @@
 
 <script setup lang="ts">
 import { NIcon } from 'naive-ui';
-;
+
 
 interface HotItem {
   id?: string;

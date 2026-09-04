@@ -12,16 +12,8 @@
 -->
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
-import {
-  NPopover,
-  NTag,
-  NCheckbox,
-  NCheckboxGroup,
-  NScrollbar,
-  NEmpty,
-  NInput,
-  NIcon
-} from 'naive-ui';
+import { NPopover, NTag, NCheckbox, NCheckboxGroup, NScrollbar, NEmpty, NInput, NIcon } from 'naive-ui';
+
 
 interface StepOption {
   label: string;

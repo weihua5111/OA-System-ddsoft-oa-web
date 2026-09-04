@@ -16,22 +16,8 @@
 import { defineOptions } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ref, onMounted, h } from 'vue';
-import {
-  NCard,
-  NButton,
-  NSpace,
-  NAlert,
-  NSpin,
-  NModal,
-  NInput,
-  NForm,
-  NFormItem,
-  useMessage,
-  useDialog,
-  NGrid,
-  NGi,
-  NSwitch,
-} from 'naive-ui';
+import { NCard, NButton, NSpace, NAlert, NSpin, NModal, NInput, NForm, NFormItem, useMessage, useDialog, NGrid, NGi, NSwitch } from 'naive-ui';
+
 import Icon from '@/components/common/Icon.vue';
 import BpmnEditor from '@/components/workflow/BpmnEditor.vue';
 import { fetchModelDetail, fetchDeployModel } from '@/service/api/workflow/model';

@@ -4,20 +4,8 @@
  * 功能：项目设计管理页面，包含设计统计、设计阶段进度、设计任务、设计文档、设计评审、设计变更
  */
 import { ref, computed, h } from 'vue';
-import {
-  NCard,
-  NButton,
-  NIcon,
-  NTag,
-  NDataTable,
-  NSpace,
-  NTabs,
-  NTabPane,
-  NProgress,
-  NGrid,
-  NGi,
-  useMessage
-} from 'naive-ui';
+import { NCard, NButton, NIcon, NTag, NDataTable, NSpace, NTabs, NTabPane, NProgress, NGrid, NGi, useMessage } from 'naive-ui';
+
 import {
   ColorPaletteOutline,
   HammerOutline,

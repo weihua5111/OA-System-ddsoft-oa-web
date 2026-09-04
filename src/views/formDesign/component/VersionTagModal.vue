@@ -37,7 +37,9 @@
 
 <script setup>
 import { ref, computed, watch } from 'vue'
-import { NModal, NForm, NFormItem, NInput, NColorPicker, NSpace, NButton, useMessage } from 'naive-ui'
+import { NModal, NForm, NFormItem, NInput, NColorPicker, NSpace, NButton, useMessage } from 'naive-ui';
+
+
 import formVersionApi from '@/service/api/formDesign/formVersion'
 
 const props = defineProps({

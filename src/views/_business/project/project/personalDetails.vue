@@ -8,11 +8,8 @@
  * 2. 编辑个人资料
  */
 import { ref } from 'vue';
-import { 
-  NCard, NForm, NFormItem, NInput, NButton, NIcon, 
-  NAvatar, NSpace, useMessage 
-} from 'naive-ui';
-;
+import { NCard, NForm, NFormItem, NInput, NButton, NIcon, NAvatar, NSpace, useMessage } from 'naive-ui';
+
 
 const message = useMessage();
 

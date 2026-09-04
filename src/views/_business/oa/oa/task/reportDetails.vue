@@ -5,19 +5,8 @@
  * @description 任务汇报详情展示
  */
 import { ref, computed, onMounted } from 'vue';
-import {
-  NCard,
-  NButton,
-  NIcon,
-  NSpace,
-  NTag,
-  NAvatar,
-  NEmpty,
-  NSpin,
-  NBackTop,
-  NScrollbar,
-  NDivider
-} from 'naive-ui';
+import { NCard, NButton, NIcon, NSpace, NTag, NAvatar, NEmpty, NSpin, NBackTop, NScrollbar, NDivider } from 'naive-ui';
+
 import {
   CloudDownloadOutline,
   TimeOutline,

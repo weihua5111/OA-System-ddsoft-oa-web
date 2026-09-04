@@ -18,13 +18,11 @@
  * @author chenweihua (对齐j前端 meetingMinutes.vue)
  */
 import { ref, reactive, computed, watch, nextTick } from 'vue';
-import {
-  NModal, NCard, NForm, NFormItem, NInput, NButton, NSpace, NIcon,
-  NAvatar, NTag, NUpload, NDatePicker, NCheckboxGroup, NCheckbox,
-  NDataTable, NDataTableColumns, NEmpty, useMessage
-} from 'naive-ui';
+import { NModal, NCard, NForm, NFormItem, NInput, NButton, NSpace, NIcon, NAvatar, NTag, NUpload, NDatePicker, NCheckboxGroup, NCheckbox, NDataTable, NEmpty, useMessage } from 'naive-ui';
 import type { DataTableColumns, UploadFile } from 'naive-ui';
-;
+
+
+
 import dayjs from 'dayjs';
 import {
   fetchMeetingDetail, fetchMeetingPersonList, fetchMeetingDeptList,

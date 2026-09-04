@@ -4,24 +4,8 @@
  * @author chenweihua
  */
 import { ref, onMounted } from 'vue';
-import {
-  NButton,
-  NCard,
-  NColorPicker,
-  NForm,
-  NFormItem,
-  NGrid,
-  NGi,
-  NInput,
-  NSelect,
-  NSpace,
-  NSwitch,
-  NTabs,
-  NTabPane,
-  NText,
-  NUpload,
-  useMessage
-} from 'naive-ui';
+import { NButton, NCard, NColorPicker, NForm, NFormItem, NGrid, NGi, NInput, NSelect, NSpace, NSwitch, NTabs, NTabPane, NText, NUpload, useMessage } from 'naive-ui';
+
 import {
   saveWorkSpecial,
   updateWorkSpecial,

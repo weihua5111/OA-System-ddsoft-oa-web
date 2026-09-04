@@ -4,6 +4,7 @@ import { useThemeStore } from '@/store/modules/theme';
 import { $t } from '@/locales';
 import { uploadFile } from '@/service/api/system/personal-setting';
 import type { UploadFileInfo } from 'naive-ui';
+
 import SettingItem from '../../../components/setting-item.vue';
 import GradientEditor from '../../../components/gradient-editor.vue';
 

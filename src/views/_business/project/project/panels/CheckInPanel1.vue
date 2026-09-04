@@ -10,11 +10,8 @@
  * 4. 打卡地点/类型选择器
  */
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
-import { 
-  NCard, NButton, NSelect, NIcon, NTag,
-  useMessage, NEmpty, NGrid, NGi
-} from 'naive-ui';
-;
+import { NCard, NButton, NSelect, NIcon, NTag, useMessage, NEmpty, NGrid, NGi } from 'naive-ui';
+
 import { fetchClockIn, clockIn, clockOut, fetchAddress, fetchCheckinType } from '@/service/api/checkin';
 
 const message = useMessage();

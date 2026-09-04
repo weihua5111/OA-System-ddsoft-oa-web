@@ -168,7 +168,7 @@ describe('合同列表 - 路由参数测试', () => {
   });
 });
 
-describe('合同列表 - 数据格式化测试', () {
+describe('合同列表 - 数据格式化测试', () => {
   it('应正确格式化金额', () => {
     const formatAmount = (amount: number) => {
       return new Intl.NumberFormat('zh-CN', {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { NTag, NIcon } from 'naive-ui';
-;
+
 import { $t } from '@/locales';
 import { dataScopeOptions } from '../types';
 

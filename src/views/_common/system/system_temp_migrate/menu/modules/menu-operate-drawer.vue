@@ -1,6 +1,7 @@
 <script setup lang="tsx">
 import { computed, shallowRef, ref, watch } from 'vue';
 import type { SelectOption } from 'naive-ui';
+
 import { jsonClone } from '@sa/utils';
 import { menuIconTypeOptions, menuIsFrameOptions, menuLayoutOptions, menuTypeOptions } from '@/constants/business';
 import { fetchCreateMenu, fetchUpdateMenu } from '@/service/api/system';

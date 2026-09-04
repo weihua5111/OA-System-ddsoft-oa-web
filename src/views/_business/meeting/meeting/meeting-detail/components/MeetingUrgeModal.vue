@@ -8,19 +8,8 @@
  * - 调用 callDept 和 callPerson API
  */
 import { ref, computed, watch } from 'vue';
-import {
-  NModal,
-  NCard,
-  NButton,
-  NSpace,
-  NGrid,
-  NGi,
-  NTag,
-  NEmpty,
-  NIcon,
-  useMessage
-} from 'naive-ui';
-;
+import { NModal, NCard, NButton, NSpace, NGrid, NGi, NTag, NEmpty, NIcon, useMessage } from 'naive-ui';
+
 import { callDept, callPerson, fetchMeetingDept, fetchMeetingPerson } from '../../api';
 import type { MeetingDept, MeetingPerson } from '../../types';
 

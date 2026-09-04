@@ -4,8 +4,8 @@
  * 从 Vue 2 + Ant Design Vue 迁移到 Vue 3 + Naive UI + TypeScript
  */
 import { computed } from 'vue';
-import { NComment, NButton, NIcon } from 'naive-ui';
-;
+import { NThing, NAvatar, NButton, NIcon } from 'naive-ui';
+
 import type { ProjectComment } from './types';
 
 const props = defineProps<{
@@ -40,12 +40,15 @@ function formatDate(dateStr?: string): string {
 
 <template>
   <div class="comment-children">
-    <NComment
-      :avatar="baseImgUrl + data.userImage"
-      :author="data.userName"
-      :datetime="formatDate(data.createDate)"
+    <!-- NComment 在 naive-ui 2.45 不存在，改用 NThing 还原头像+作者+内容+点赞/回复的评论样式 -->
+    <NThing
+      :title="data.userName"
+      :description="formatDate(data.createDate)"
     >
-      <template #actions>
+      <template #avatar>
+        <NAvatar :src="baseImgUrl + data.userImage" :size="32" round />
+      </template>
+      <template #action>
         <span class="action-btn" @click="handleLike" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
           <NIcon
             :component="ThumbsUpOutline"
@@ -77,7 +80,7 @@ function formatDate(dateStr?: string): string {
           @like="(c) => emit('like', c)"
         />
       </div>
-    </NComment>
+    </NThing>
   </div>
 </template>
 

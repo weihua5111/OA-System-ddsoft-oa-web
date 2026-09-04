@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { PopoverPlacement } from 'naive-ui';
+
 import { themeLayoutModeRecord } from '@/constants/app';
 import { $t } from '@/locales';
 

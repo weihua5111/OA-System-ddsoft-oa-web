@@ -112,7 +112,7 @@ describe('Monitor LoginLog - 登录状态测试', () => {
   });
 });
 
-describe('Monitor LoginLog - 日期格式化测试', () {
+describe('Monitor LoginLog - 日期格式化测试', () => {
   it('应正确格式化登录时间', () => {
     const formatTime = (time: string) => {
       if (!time) return '-';

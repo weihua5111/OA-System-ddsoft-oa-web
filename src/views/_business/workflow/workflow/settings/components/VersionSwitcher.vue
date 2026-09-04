@@ -89,20 +89,9 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import {
-  NCard,
-  NSpace,
-  NDescriptions,
-  NDescriptionsItem,
-  NText,
-  NTag,
-  NSelect,
-  NButton,
-  NIcon,
-  useDialog,
-  useMessage
-} from 'naive-ui';
-import { Save as SaveIcon, CloudUpload as UploadIcon, CopyDocument as CopyIcon } from '@vicons/tabler';
+import { NCard, NSpace, NDescriptions, NDescriptionsItem, NText, NTag, NSelect, NButton, NIcon, useDialog, useMessage } from 'naive-ui';
+
+import { SaveOutline as SaveIcon, CloudUploadOutline as UploadIcon, CopyOutline as CopyIcon } from '@vicons/ionicons5';
 import { useStepSettingV3Store } from '@/store/modules/stepSettingV3';
 import { storeToRefs } from 'pinia';
 

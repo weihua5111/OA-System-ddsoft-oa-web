@@ -5,25 +5,10 @@
  * 功能：预览业务组合器的配置效果，包括主表、副表、字段摘要等
  */
 import { ref, watch, computed } from 'vue';
-import {
-  NModal,
-  NCard,
-  NTabs,
-  NTabPane,
-  NGrid,
-  NGi,
-  NSpace,
-  NTag,
-  NText,
-  NDivider,
-  NButton,
-  NIcon,
-  NEmpty,
-  NAlert,
-  NDataTable,
-  useMessage
-} from 'naive-ui';
+import { NModal, NCard, NTabs, NTabPane, NGrid, NGi, NSpace, NTag, NText, NDivider, NButton, NIcon, NEmpty, NAlert, NDataTable, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 
 interface Props {
   visible: boolean;

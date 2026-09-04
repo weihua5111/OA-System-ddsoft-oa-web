@@ -17,6 +17,7 @@
 <script setup lang="ts">
 import { computed, h } from 'vue';
 import { NDropdown, NButton, NIcon } from 'naive-ui';
+
 import { Icon } from '@iconify/vue';;
 import { useFileStore } from '@/store/modules/file';
 import type { SortType } from '@/types/api/file';

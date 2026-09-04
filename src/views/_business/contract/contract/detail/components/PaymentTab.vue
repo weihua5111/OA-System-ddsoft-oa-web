@@ -5,34 +5,11 @@
  * 整合付款计划、付款记录和收付款统计三个Tab
  */
 import { ref, computed, h } from 'vue';
-import {
-  NCard,
-  NDataTable,
-  NTag,
-  NButton,
-  NIcon,
-  NSpace,
-  NEmpty,
-  NPopconfirm,
-  NTabs,
-  NTabPane,
-  NDrawer,
-  NDrawerContent,
-  NForm,
-  NFormItem,
-  NInput,
-  NInputNumber,
-  NSelect,
-  NDatePicker,
-  NGrid,
-  NGi,
-  NProgress,
-  NStatistic,
-  useMessage
-} from 'naive-ui';
+import { NCard, NDataTable, NTag, NButton, NIcon, NSpace, NEmpty, NPopconfirm, NTabs, NTabPane, NDrawer, NDrawerContent, NForm, NFormItem, NInput, NInputNumber, NSelect, NDatePicker, NGrid, NGi, NProgress, NStatistic, useMessage } from 'naive-ui';
 import type { DataTableColumns, FormRules, SelectOption } from 'naive-ui';
+
+
 import { getLocale } from '@/utils/format';
-;
 import type { PaymentPlanItem, PaymentRecord, ContractDetail } from '../../types';
 import {
   savePaymentPlan,

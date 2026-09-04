@@ -2,6 +2,7 @@
 import { ref, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NSpin, NResult, NButton, useMessage } from 'naive-ui';
+
 import {
   StyleOne,
   StyleTwo,

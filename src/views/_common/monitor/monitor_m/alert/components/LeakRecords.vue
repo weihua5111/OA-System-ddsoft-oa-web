@@ -12,19 +12,11 @@
  */
 import { defineOptions, ref, h } from 'vue';
 import dayjs from 'dayjs';
-import {
-  NCard,
-  NButton,
-  NSpace,
-  NDataTable,
-  NTag,
-  NModal,
-  NDescriptions,
-  NDescriptionsItem,
-  NAlert,
-  useMessage,
-  type DataTableColumns
-} from 'naive-ui';
+import { NCard, NButton, NSpace, NDataTable, NTag, NModal, NDescriptions, NDescriptionsItem, NAlert, useMessage } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
+;;;
 import {
   TrashOutline,
   PlayCircleOutline

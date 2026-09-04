@@ -4,25 +4,8 @@
  */
 <script setup lang="ts">
 import { computed, onMounted, ref, shallowRef } from 'vue';
-import {
-  NAvatar,
-  NButton,
-  NCard,
-  NCol,
-  NEmpty,
-  NGrid,
-  NGridItem,
-  NImage,
-  NInput,
-  NPagination,
-  NSpin,
-  NSpinProps,
-  NTag,
-  NTabPane,
-  NTabs,
-  NSpace,
-  useMessage
-} from 'naive-ui';
+import { NAvatar, NButton, NCard, NCol, NEmpty, NGrid, NGridItem, NImage, NInput, NPagination, NSpin, NTag, NTabPane, NTabs, NSpace, useMessage } from 'naive-ui';
+
 import { fetchGetBazaarList, fetchGetBazaarTabList, fetchInstallApp } from '@/service/api/bazaar';
 
 defineOptions({ name: 'Bazaar' });

@@ -6,28 +6,11 @@
  */
 import { defineOptions } from 'vue';
 import { ref, reactive, computed, watch } from 'vue';
-import {
-  NForm,
-  NFormItem,
-  NInput,
-  NInputNumber,
-  NSelect,
-  NDatePicker,
-  NButton,
-  NSpace,
-  NGrid,
-  NGi,
-  NCard,
-  NCheckbox,
-  NUpload,
-  NIcon,
-  NPopconfirm,
-  NText,
-  useMessage,
-  type UploadFileInfo,
-  type UploadInst
-} from 'naive-ui';
-import type { FormItemRule } from 'naive-ui';
+import { NForm, NFormItem, NInput, NInputNumber, NSelect, NDatePicker, NButton, NSpace, NGrid, NGi, NCard, NCheckbox, NUpload, NIcon, NPopconfirm, NText, useMessage } from 'naive-ui';
+import type { FormItemRule, UploadFileInfo, UploadInst } from 'naive-ui';
+
+
+;;;
 import {
   CONTRACT_TYPE_OPTIONS,
   REMIND_FREQUENCY_OPTIONS,

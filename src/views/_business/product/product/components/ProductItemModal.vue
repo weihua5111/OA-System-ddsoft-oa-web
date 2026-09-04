@@ -1,20 +1,9 @@
 <script setup lang="ts">
 import { ref, reactive, computed, watch } from 'vue';
-import {
-  NModal,
-  NForm,
-  NFormItem,
-  NInput,
-  NInputNumber,
-  NSelect,
-  NButton,
-  NSpace,
-  NSwitch,
-  NGrid,
-  NGi,
-  useMessage
-} from 'naive-ui';
+import { NModal, NForm, NFormItem, NInput, NInputNumber, NSelect, NButton, NSpace, NSwitch, NGrid, NGi, useMessage } from 'naive-ui';
 import type { FormRules } from 'naive-ui';
+
+
 import { fetchSaveProductItem, fetchUpdateProductItem } from '@/service/api/product';
 import { $t } from '@/locales';
 

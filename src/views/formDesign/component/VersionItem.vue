@@ -60,7 +60,9 @@
 
 <script setup>
 import { computed, h } from 'vue'
-import { NCheckbox, NTag, NButton, NDropdown, NIcon } from 'naive-ui'
+import { NCheckbox, NTag, NButton, NDropdown, NIcon } from 'naive-ui';
+
+
 const props = defineProps({
   version: {
     type: Object,

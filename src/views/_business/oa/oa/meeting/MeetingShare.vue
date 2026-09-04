@@ -9,11 +9,8 @@
  * @author chenweihua (对齐j前端 meetingShare.vue)
  */
 import { ref, reactive, computed, watch } from 'vue';
-import {
-  NModal, NForm, NFormItem, NButton, NSpace, NIcon,
-  NAvatar, NCheckboxGroup, NCheckbox, useMessage
-} from 'naive-ui';
-;
+import { NModal, NForm, NFormItem, NButton, NSpace, NIcon, NAvatar, NCheckboxGroup, NCheckbox, useMessage } from 'naive-ui';
+
 import {
   fetchMeetingShare,
   type TaskMember

@@ -6,6 +6,7 @@
  */
 import { ref, onMounted } from 'vue';
 import { NInput, NSelect, NButton, NSpace, NAutoComplete } from 'naive-ui';
+
 import { fetchPositionList } from '../../api';
 
 interface Props {

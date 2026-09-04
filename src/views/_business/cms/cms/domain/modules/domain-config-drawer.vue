@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
-import type { FormRule } from 'naive-ui';
 import { NForm, NFormItem, NGrid, NInput, NSwitch, NScrollbar, NSpace, NSelect, NDatePicker, NAlert } from 'naive-ui';
+import type { FormRule } from 'naive-ui';
+
+
 import { useBoolean } from '@sa/hooks';
 import { fetchCreateDomainConfig, fetchUpdateDomainConfig } from '@/service/api/cms';
 import { $t } from '@/locales';

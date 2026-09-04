@@ -10,11 +10,8 @@
  * 4. 点击文件进入详情
  */
 import { ref, computed, onMounted } from 'vue';
-import { 
-  NCard, NButton, NIcon, NTabs, NTabPane, NEmpty, NPagination,
-  NSpin, useMessage
-} from 'naive-ui';
-;
+import { NCard, NButton, NIcon, NTabs, NTabPane, NEmpty, NPagination, NSpin, useMessage } from 'naive-ui';
+
 import FileListRow from './FileListRow.vue';
 import { fetchGetToMeShare, fetchGetMeShareFile, fetchReadShareDir } from '@/service/api/file';
 

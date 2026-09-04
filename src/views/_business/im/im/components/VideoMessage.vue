@@ -6,6 +6,7 @@
  */
 import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue';
 import { NImage } from 'naive-ui';
+
 import type { Message } from '../types/im';
 
 interface Props {

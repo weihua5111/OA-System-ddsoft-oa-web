@@ -6,6 +6,7 @@
  */
 import { ref, watch } from 'vue';
 import { NModal, NImage, NSpin, useMessage } from 'naive-ui';
+
 import { fetchUserQRCode } from '../../api';
 
 interface Props {

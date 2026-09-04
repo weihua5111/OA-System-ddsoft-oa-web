@@ -9,13 +9,13 @@
  */
 import { ref, onMounted } from 'vue';
 import { NCard, NButton, NIcon, NTag, NStatistic, NGrid, NGi, NProgress, useMessage } from 'naive-ui';
+
 import { getLocale } from '@/utils/format';
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
   return value.toLocaleString(getLocale());
 }
-;
 
 const message = useMessage();
 const loading = ref(false);

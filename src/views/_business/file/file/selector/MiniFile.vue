@@ -3,11 +3,8 @@
  * 迷你文件组件
  */
 import { computed } from 'vue';
-import {
-  NIcon,
-  NTag
-} from 'naive-ui';
-;
+import { NIcon, NTag } from 'naive-ui';
+
 import type { FileItem } from '@/types/api/file';
 
 defineOptions({

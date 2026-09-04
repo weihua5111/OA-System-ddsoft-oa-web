@@ -4,23 +4,8 @@
  */
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import {
-  NAvatar,
-  NButton,
-  NCard,
-  NEmpty,
-  NGrid,
-  NGridItem,
-  NImage,
-  NInput,
-  NScrollbar,
-  NSpace,
-  NSpin,
-  NTag,
-  NTabs,
-  NTabPane,
-  useMessage
-} from 'naive-ui';
+import { NAvatar, NButton, NCard, NEmpty, NGrid, NGridItem, NImage, NInput, NScrollbar, NSpace, NSpin, NTag, NTabs, NTabPane, useMessage } from 'naive-ui';
+
 import { getLocale } from '@/utils/format';
 
 defineOptions({ name: 'ResourceLibrary' });

@@ -11,27 +11,8 @@
  */
 import { ref, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import {
-  NCard,
-  NButton,
-  NTabs,
-  NTabPane,
-  NTag,
-  NAvatar,
-  NIcon,
-  NSpace,
-  NGrid,
-  NGi,
-  NProgress,
-  NEmpty,
-  NSpin,
-  NPopover,
-  useMessage,
-  NRate,
-  NDivider,
-  NScrollbar
-} from 'naive-ui';
-;
+import { NCard, NButton, NTabs, NTabPane, NTag, NAvatar, NIcon, NSpace, NGrid, NGi, NProgress, NEmpty, NSpin, NPopover, useMessage, NRate, NDivider, NScrollbar } from 'naive-ui';
+
 import { GanttChart, TableGantt, CommentChildren, StageManager, ProjectContractTab } from './components';
 import type { ProjectDetail, ProjectMember } from './types';
 import {

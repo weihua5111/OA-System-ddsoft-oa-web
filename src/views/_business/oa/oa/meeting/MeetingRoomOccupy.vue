@@ -11,12 +11,11 @@
  * @author chenweihua (对齐j前端 meetingRoomOccupy.vue)
  */
 import { ref, reactive, computed, onMounted, nextTick } from 'vue';
-import {
-  NLayout, NLayoutSider, NLayoutContent, NCard, NButton, NSpace, NIcon,
-  NMenu, NMenuOption, NRadioGroup, NRadioButton, NText, NEmpty,
-  useMessage
-} from 'naive-ui';
-;
+import { NLayout, NLayoutSider, NLayoutContent, NCard, NButton, NSpace, NIcon, NMenu, NRadioGroup, NRadioButton, NText, NEmpty, useMessage } from 'naive-ui';
+import type { MenuOption } from 'naive-ui';
+
+
+
 import dayjs from 'dayjs';
 import {
   fetchMeetingRoomList, fetchMeetingRoomUsage,

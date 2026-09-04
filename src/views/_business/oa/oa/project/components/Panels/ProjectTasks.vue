@@ -4,16 +4,8 @@
  * FlowEngine Reborn 前端项目
  */
 import { ref, onMounted } from 'vue';
-import {
-  NCard,
-  NSpin,
-  NEmpty,
-  NButton,
-  NIcon,
-  NTag,
-  NSpace,
-  NScrollbar
-} from 'naive-ui';
+import { NCard, NSpin, NEmpty, NButton, NIcon, NTag, NSpace, NScrollbar } from 'naive-ui';
+
 import {
   AddOutline,
   TimeOutline

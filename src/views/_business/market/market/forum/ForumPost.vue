@@ -254,11 +254,8 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { useMessage } from 'naive-ui';
-import {
-  NButton, NIcon, NCard, NGrid, NGi, NTag, NAvatar,
-  NInput, NButtonGroup, NSelect, NEmpty
-} from 'naive-ui';
+import { useMessage, NButton, NIcon, NCard, NGrid, NGi, NTag, NAvatar, NInput, NButtonGroup, NSelect, NEmpty } from 'naive-ui';
+
 import {
   TrashOutline,
   EyeOutline,

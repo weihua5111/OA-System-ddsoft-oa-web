@@ -6,6 +6,7 @@
 import { defineOptions } from 'vue';
 import { computed } from 'vue';
 import { NGrid, NGi } from 'naive-ui';
+
 import Icon from '@/components/common/Icon.vue';
 
 defineOptions({ name: 'ProcessAppTable' });

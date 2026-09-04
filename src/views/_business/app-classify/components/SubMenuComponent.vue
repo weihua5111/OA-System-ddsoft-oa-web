@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { ref, computed, h } from 'vue';
-import { NMenu, NMenuItem, NSubmenu, NIcon } from 'naive-ui';
+// NMenuItem / NSubmenu 在 naive-ui 2.45 不存在，菜单项通过 NMenu 的 options prop 传入，故删除这俩无效导入
+import { NMenu, NIcon } from 'naive-ui';
 import type { MenuOption } from 'naive-ui';
+
+
 
 defineOptions({
   name: 'SubMenuComponent'

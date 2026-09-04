@@ -252,13 +252,8 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue';
-import {
-  NInput, NInputGroup, NButton, NIcon, NCard, NGrid, NGi,
-  NTable, NSpace, NPagination, NTree, NTreeSelect, NDivider,
-  NInputNumber, NSelect, NSwitch, NPopconfirm, NModal,
-  useMessage, useDialog
-} from 'naive-ui';
-;
+import { NInput, NInputGroup, NButton, NIcon, NCard, NGrid, NGi, NTable, NSpace, NPagination, NTree, NTreeSelect, NDivider, NInputNumber, NSelect, NSwitch, NPopconfirm, NModal, useMessage, useDialog } from 'naive-ui';
+
 import {
   fetchFormTemplatePage, saveFormTemplate, deleteFormTemplate,
   fetchFormCategoryTree, fetchFormVersionHistory

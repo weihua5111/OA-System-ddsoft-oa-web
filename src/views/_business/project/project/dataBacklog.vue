@@ -9,7 +9,7 @@
  */
 import { ref, computed, onMounted } from 'vue';
 import { NCard, NButton, NIcon, NTag, NGrid, NGi, NProgress, useMessage } from 'naive-ui';
-;
+
 import { fetchTaskList } from '@/service/api/project';
 import type { Task } from '@/types/api/project';
 

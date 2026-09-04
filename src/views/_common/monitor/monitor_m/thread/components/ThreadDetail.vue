@@ -7,18 +7,8 @@
  * 3. 显示锁信息
  * */
 import { defineOptions, ref, watch } from 'vue';
-import {
-  NCard,
-  NDescriptions,
-  NDescriptionsItem,
-  NTag,
-  NButton,
-  NSpace,
-  NSpin,
-  NAlert,
-  NEmpty,
-  useMessage
-} from 'naive-ui';
+import { NCard, NDescriptions, NDescriptionsItem, NTag, NButton, NSpace, NSpin, NAlert, NEmpty, useMessage } from 'naive-ui';
+
 import {
   RefreshOutline,
   CopyOutline

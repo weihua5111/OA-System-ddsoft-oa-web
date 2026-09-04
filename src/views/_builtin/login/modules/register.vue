@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue';
 import type { SelectOption } from 'naive-ui';
+
 import { useLoading } from '@sa/hooks';
 import { fetchCaptchaCode, fetchRegister, fetchTenantList } from '@/service/api';
 import { useRouterPush } from '@/hooks/common/router';

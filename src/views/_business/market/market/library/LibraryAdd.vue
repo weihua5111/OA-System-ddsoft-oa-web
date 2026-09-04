@@ -167,12 +167,11 @@
 
 <script setup lang="ts">
 import { ref, reactive, nextTick } from 'vue';
-import { useMessage } from 'naive-ui';
-import {
-  NCard, NForm, NFormItem, NInput, NSelect, NUpload, NButton, NSpace,
-  NTag, NIcon, NFormItemRule
-} from 'naive-ui';
-;
+import { useMessage, NCard, NForm, NFormItem, NInput, NSelect, NUpload, NButton, NSpace, NTag, NIcon } from 'naive-ui';
+import type { FormItemRule } from 'naive-ui';
+
+
+
 import {
   fetchLibraryColumns,
   fetchLibraryClasses,

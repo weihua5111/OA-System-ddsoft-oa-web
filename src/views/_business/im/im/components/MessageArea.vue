@@ -7,6 +7,7 @@
  */
 import { computed, ref, watch, nextTick, onMounted } from 'vue';
 import { NScrollbar, NImage, NButton, NPopover, NTag, NSpace, NImagePreview, NModal } from 'naive-ui';
+
 import type { Message } from '../types/im';
 import ImEmpty from './ImEmpty.vue';
 import VideoMessage from './VideoMessage.vue';

@@ -1,21 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
-import {
-  NCard,
-  NForm,
-  NFormItem,
-  NButton,
-  NSpace,
-  NGrid,
-  NGi,
-  NInput,
-  NInputNumber,
-  NSelect,
-  NSwitch,
-  NCollapse,
-  NCollapseItem,
-  NAlert
-} from 'naive-ui';
+import { NCard, NForm, NFormItem, NButton, NSpace, NGrid, NGi, NInput, NInputNumber, NSelect, NSwitch, NCollapse, NCollapseItem, NAlert } from 'naive-ui';
+
 import {
   fetchGetProcessConfig,
   fetchSaveProcessConfig

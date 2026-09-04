@@ -310,11 +310,9 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
-import {
-  NModal, NCard, NInput, NButton, NIcon, NForm, NFormItem,
-  NRadio, NRadioGroup, NCheckbox, NInputNumber, NDatePicker,
-  NSelect, NSpace, NTag, NEmpty, useMessage
-} from 'naive-ui'
+import { NModal, NCard, NInput, NButton, NIcon, NForm, NFormItem, NRadio, NRadioGroup, NCheckbox, NInputNumber, NDatePicker, NSelect, NSpace, NTag, NEmpty, useMessage } from 'naive-ui';
+
+
 import { getLocale } from '@/utils/format';
 import { saveQuestion } from '../api'
 

@@ -18,7 +18,7 @@
  */
 import { ref, onMounted, onUnmounted } from 'vue';
 import { NCard, NGrid, NGi, NButton, NIcon, NSpin, useMessage } from 'naive-ui';
-;
+
 import * as echarts from 'echarts';
 import PanelContainer from '../components/PanelContainer.vue';
 

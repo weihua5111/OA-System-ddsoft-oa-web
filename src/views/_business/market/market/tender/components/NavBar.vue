@@ -59,9 +59,11 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import {
-  NIcon, NButton, NAvatar, NBadge, NDropdown, NDropdownOption
-} from 'naive-ui';
+import { NIcon, NButton, NAvatar, NBadge, NDropdown } from 'naive-ui';
+import type { DropdownOption } from 'naive-ui';
+
+
+
 import {
   ChevronDownOutline
 } from '@vicons/ionicons5';;;

@@ -17,66 +17,90 @@
       <div class="font-bold text-lg mb-6px">{{ $t('message.text') }}</div>
       <el-row :gutter="10" class="mt-10">
         <el-col :span="8">
-          <div 
-            class="item-box" 
+          <div
+            class="item-box"
+            role="button"
+            tabindex="0"
             @click="drawText(80)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
             draggable="true"
-            @dragstart="(e) = role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"> handleTextDragStart(e, 80, 'transverse', false)"
+            @dragstart="(e) => handleTextDragStart(e, 80, 'transverse', false)"
           >
             <IconH1 class="icon-font" />
             <div class="mt-5px">{{ $t('message.title') }}</div>
           </div>
         </el-col>
         <el-col :span="8">
-          <div 
+          <div
             class="item-box"
+            role="button"
+            tabindex="0"
             @click="drawText(60)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
             draggable="true"
-            @dragstart="(e) = role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"> handleTextDragStart(e, 60, 'transverse', false)"
+            @dragstart="(e) => handleTextDragStart(e, 60, 'transverse', false)"
           >
             <IconH3 class="icon-font" />
             <div class="mt-5px">{{ $t('message.subtitle') }}</div>
           </div>
         </el-col>
         <el-col :span="8">
-          <div 
+          <div
             class="item-box"
+            role="button"
+            tabindex="0"
             @click="drawText(36)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
             draggable="true"
-            @dragstart="(e) = role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"> handleTextDragStart(e, 36, 'transverse', false)"
+            @dragstart="(e) => handleTextDragStart(e, 36, 'transverse', false)"
           >
             <IconTextRotationNone class="icon-font" />
             <div class="mt-5px">{{ $t('message.horizontalText') }}</div>
           </div>
         </el-col>
         <el-col :span="8">
-          <div 
+          <div
             class="item-box"
+            role="button"
+            tabindex="0"
             @click="drawVerticalText(36)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
             draggable="true"
-            @dragstart="(e) = role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"> handleTextDragStart(e, 36, 'direction', false)"
+            @dragstart="(e) => handleTextDragStart(e, 36, 'direction', false)"
           >
             <IconTextRotationDown class="icon-font" />
             <div class="mt-5px">{{ $t('message.verticalText') }}</div>
           </div>
         </el-col>
         <el-col :span="8">
-          <div 
+          <div
             class="item-box"
+            role="button"
+            tabindex="0"
             @click="drawText(36, undefined, true)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
             draggable="true"
-            @dragstart="(e) = role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"> handleTextDragStart(e, 36, 'transverse', true)"
+            @dragstart="(e) => handleTextDragStart(e, 36, 'transverse', true)"
           >
             <IconText class="icon-font" />
             <div class="mt-5px">{{ $t('message.hollowOutText') }}</div>
           </div>
         </el-col>
         <el-col :span="8">
-          <div 
+          <div
             class="item-box"
+            role="button"
+            tabindex="0"
             @click="drawArcText"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
             draggable="true"
-            @dragstart="(e) = role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"> handleArcTextDragStart(e)"
+            @dragstart="(e) => handleArcTextDragStart(e)"
           >
             <i class="icon-font iconfont icon-text-path" />
             <div class="mt-5px">{{ $t('message.circularText') }}</div>
@@ -908,33 +932,45 @@
       <div class="font-bold text-lg mb-6px">{{ $t('message.module') }}</div>
       <el-row :gutter="10" class="mt-10">
         <el-col :span="8">
-          <div 
+          <div
             class="item-box"
+            role="button"
+            tabindex="0"
             @click="createBarElement"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
             draggable="true"
-            @dragstart="(e) = role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"> handleBarCodeDragStart(e)"
+            @dragstart="(e) => handleBarCodeDragStart(e)"
           >
             <IconPayCodeTwo class="icon-font" />
             <div class="mt-5px">{{ $t("message.barCode") }}</div>
           </div>
         </el-col>
         <el-col :span="8">
-          <div 
+          <div
             class="item-box"
+            role="button"
+            tabindex="0"
             @click="createQRElement('A1')"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
             draggable="true"
-            @dragstart="(e) = role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"> handleQRCodeDragStart(e, 'A1')"
+            @dragstart="(e) => handleQRCodeDragStart(e, 'A1')"
           >
             <IconTwoDimensionalCodeTwo class="icon-font" />
             <div class="mt-5px">{{ $t("message.QRCode") }}</div>
           </div>
         </el-col>
         <el-col :span="8">
-          <div 
+          <div
             class="item-box"
+            role="button"
+            tabindex="0"
             @click="openUpload"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
             draggable="true"
-            @dragstart="(e) = role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"> handleAIImageDragStart(e)"
+            @dragstart="(e) => handleAIImageDragStart(e)"
           >
             <IconMagicWand class="icon-font" />
             <div class="mt-5px">{{ $t("message.AICutoutImage") }}</div>

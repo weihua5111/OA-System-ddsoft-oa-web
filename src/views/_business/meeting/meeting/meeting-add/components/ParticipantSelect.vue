@@ -3,15 +3,8 @@
  * 参与人选择组件
  */
 import { ref, computed } from 'vue';
-import {
-  NButton,
-  NSpace,
-  NTag,
-  NAvatar,
-  NIcon,
-  NPopover
-} from 'naive-ui';
-;
+import { NButton, NSpace, NTag, NAvatar, NIcon, NPopover } from 'naive-ui';
+
 
 const props = defineProps<{
   modelValue: Array<{ id: number; name: string; photo?: string }>;

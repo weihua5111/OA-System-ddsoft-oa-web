@@ -5,26 +5,8 @@
  * 功能: 选择文件夹 -> 检查完整性 -> 显示缺失文件 -> 批量处理
  */
 import { ref, computed, onMounted } from 'vue';
-import {
-  NCard,
-  NButton,
-  NInput,
-  NIcon,
-  NSpace,
-  NAlert,
-  NStatistic,
-  NRow,
-  NCol,
-  NTable,
-  NModal,
-  NProgress,
-  NTag,
-  NDivider,
-  NDataTable,
-  useMessage,
-  useDialog
-} from 'naive-ui';
-;
+import { NCard, NButton, NInput, NIcon, NSpace, NAlert, NStatistic, NRow, NCol, NTable, NModal, NProgress, NTag, NDivider, NDataTable, useMessage, useDialog } from 'naive-ui';
+
 import FileSelector from '../../file-library/selector/FileSelector.vue';
 import {
   fetchCheckFileIntegrity,

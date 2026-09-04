@@ -8,10 +8,8 @@
  * 2. 步骤导航
  */
 import { ref, computed } from 'vue';
-import { 
-  NCard, NSteps, NStep, NButton, NIcon, useMessage 
-} from 'naive-ui';
-;
+import { NCard, NSteps, NStep, NButton, NIcon, useMessage } from 'naive-ui';
+
 
 const message = useMessage();
 

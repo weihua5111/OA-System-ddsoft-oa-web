@@ -1,6 +1,7 @@
 ﻿<script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue';
 import { NLayout, NLayoutSider, NLayoutContent, NCarousel, NEmpty } from 'naive-ui';
+
 import { useLoading } from '@sa/hooks';
 
 defineOptions({

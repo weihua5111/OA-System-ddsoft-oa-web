@@ -12,26 +12,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref, computed, watch } from 'vue';
-import {
-  NModal,
-  NCard,
-  NTable,
-  NButton,
-  NSwitch,
-  NInput,
-  NInputNumber,
-  NSelect,
-  NSpace,
-  NTag,
-  NEmpty,
-  NScrollbar,
-  NPopover,
-  NDivider,
-  NForm,
-  NFormItem,
-  useMessage,
-  NPopconfirm
-} from 'naive-ui';
+import { NModal, NCard, NTable, NButton, NSwitch, NInput, NInputNumber, NSelect, NSpace, NTag, NEmpty, NScrollbar, NPopover, NDivider, NForm, NFormItem, useMessage, NPopconfirm } from 'naive-ui';
+
 import Icon from '@/components/common/Icon.vue';
 import type { ColumnConfig as ColumnConfigType } from '../types/field.types';
 

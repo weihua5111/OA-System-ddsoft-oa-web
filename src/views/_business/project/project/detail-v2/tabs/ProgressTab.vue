@@ -4,23 +4,15 @@
  * 项目进度跟踪页面
  */
 import { ref, computed } from 'vue';
-import {
-  NCard,
-  NProgress,
-  NTag,
-  NButton,
-  NGrid,
-  NGi,
-  NIcon,
-  useMessage
-} from 'naive-ui';
+import { NCard, NProgress, NTag, NButton, NGrid, NGi, NIcon, useMessage } from 'naive-ui';
+
 import {
   FlagOutline,
   CalendarOutline,
   TimeOutline,
   TrendingUpOutline,
   CheckmarkCircleOutline,
-  ClockOutline,
+  TimeOutline as ClockOutline,
   PeopleOutline,
   ChevronForwardOutline
 } from '@vicons/ionicons5';

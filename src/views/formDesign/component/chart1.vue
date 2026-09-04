@@ -80,7 +80,9 @@
 </template>
 
 <script setup lang="ts">
-import { NIcon, NTooltip, NDivider } from 'naive-ui'
+import { NIcon, NTooltip, NDivider } from 'naive-ui';
+
+
 import {
   InformationCircleOutline
 } from '@vicons/ionicons5';;

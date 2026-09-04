@@ -3,7 +3,11 @@
  * 任务明细（§6.6.2 / §6.6.5）
  * 全字段明细表；多维度分组汇总；成本台账(人工/物资/外包)；关联图谱(迷你网络)；验收全轨迹；导出 Excel/PDF(CSV)
  */
-import { NCard, NDataTable, NButton, NSpace, NSelect, NTag, NText, NEmpty, useMessage, type DataTableColumns } from 'naive-ui';
+import { NCard, NDataTable, NButton, NSpace, NSelect, NTag, NText, NEmpty, useMessage } from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+
+
+;;;
 import { computed, h, onMounted, ref, watch } from 'vue';
 import { fetchTaskPage, fetchCosts, fetchRelations, fetchAcceptances } from '@/service/api/collab-task';
 import { useCollabTaskStore } from '@/store/modules/collab-task';

@@ -7,6 +7,7 @@
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { useRoute } from 'vue-router';
 import { NSpin, NCarousel, NTag, NImage } from 'naive-ui';
+
 import { fetchGetMenuTypeList, fetchGetMenuByMenuType, type MenuItem } from '@/service/api/system/menu-admin';
 // 20260830-陈伟华-智能图标组件，支持三种图标类型统一渲染
 import SmartIcon from '@/components/business/smart-icon/SmartIcon.vue';

@@ -10,17 +10,8 @@
  */
 import { defineOptions } from 'vue';
 import { ref, reactive, watch } from 'vue';
-import {
-  NModal,
-  NSpin,
-  NForm,
-  NFormItem,
-  NInput,
-  NSelect,
-  NButton,
-  NTag,
-  useMessage
-} from 'naive-ui';
+import { NModal, NSpin, NForm, NFormItem, NInput, NSelect, NButton, NTag, useMessage } from 'naive-ui';
+
 
 defineOptions({ name: 'SetUploadFileStorageName' });
 

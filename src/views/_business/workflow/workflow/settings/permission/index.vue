@@ -11,16 +11,8 @@
 import { defineOptions } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ref, computed, onMounted, watch } from 'vue';
-import {
-  NCard,
-  NTabs,
-  NTabPane,
-  NButton,
-  NTag,
-  NSpin,
-  NEmpty,
-  useMessage
-} from 'naive-ui';
+import { NCard, NTabs, NTabPane, NButton, NTag, NSpin, NEmpty, useMessage } from 'naive-ui';
+
 import Icon from '@/components/common/Icon.vue';
 import { request } from '@/service/request';
 import {

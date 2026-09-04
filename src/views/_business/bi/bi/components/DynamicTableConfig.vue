@@ -5,34 +5,10 @@
  * 功能：需要较多关联逻辑的动态表格配置
  */
 import { ref, computed, watch, h } from 'vue';
-import {
-  NModal,
-  NCard,
-  NButton,
-  NIcon,
-  NSpace,
-  NText,
-  NTag,
-  NSwitch,
-  NInput,
-  NGrid,
-  NGi,
-  NDivider,
-  NAlert,
-  NEmpty,
-  NPopconfirm,
-  NInputNumber,
-  NSelect,
-  NTabs,
-  NTabPane,
-  NCollapse,
-  NCollapseItem,
-  NDataTable,
-  NTransfer,
-  NColorPicker,
-  useMessage
-} from 'naive-ui';
+import { NModal, NCard, NButton, NIcon, NSpace, NText, NTag, NSwitch, NInput, NGrid, NGi, NDivider, NAlert, NEmpty, NPopconfirm, NInputNumber, NSelect, NTabs, NTabPane, NCollapse, NCollapseItem, NDataTable, NTransfer, NColorPicker, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 
 interface Props {
   visible: boolean;

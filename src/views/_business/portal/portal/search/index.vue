@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue';
-import {
-  NSpin,
-  useMessage,
-  NDropdown,
-  type DropdownOption
-} from 'naive-ui';
+import { NSpin, useMessage, NDropdown } from 'naive-ui';
+import type { DropdownOption } from 'naive-ui';
+
+
+;;;
 import type { SearchParams, SearchResult, SearchHistory, SearchFavorite, FavoriteParams } from '@/types/api/search';
 import {
   fetchSearch,

@@ -2,6 +2,8 @@
 import { h, onActivated, onMounted, ref } from 'vue';
 import { NButton, NCard, NDataTable, NInput, NPopconfirm, NSpace, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+
+
 import {
   type AvueConfigRecord,
   fetchAvueConfigList,

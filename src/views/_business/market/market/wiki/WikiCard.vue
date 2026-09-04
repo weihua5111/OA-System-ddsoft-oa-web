@@ -76,10 +76,8 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
-import { useMessage } from 'naive-ui';
-import {
-  NTag, NButton, NIcon, NAvatar
-} from 'naive-ui';
+import { useMessage, NTag, NButton, NIcon, NAvatar } from 'naive-ui';
+
 import {
   CreateOutline,
   PersonOutline,

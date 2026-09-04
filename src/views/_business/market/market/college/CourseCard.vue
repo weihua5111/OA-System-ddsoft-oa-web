@@ -90,10 +90,8 @@
 
 <script setup lang="ts">
 import { ref } from 'vue';
-import {
-  NCard, NIcon, NTag, NAvatar, NProgress, NButton, useMessage
-} from 'naive-ui';
-;
+import { NCard, NIcon, NTag, NAvatar, NProgress, NButton, useMessage } from 'naive-ui';
+
 
 interface Course {
   id: string | number;
