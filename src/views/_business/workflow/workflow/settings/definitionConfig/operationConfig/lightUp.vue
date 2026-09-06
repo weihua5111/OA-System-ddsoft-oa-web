@@ -194,7 +194,7 @@ import { ref, onMounted, watch, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useMessage, NForm, NFormItemGi, NDrawer, NInput, NSelect, NIcon, NGrid, NGi, NColorPicker, NText } from 'naive-ui';
 
-import { loadProcs, getModelSteps } from '@/api/flow';
+import { loadProcs, getModelSteps } from '@/api-legacy/flow';
 import { getFormFields } from '@/service/api/formDesign/formDesign';
 import DatabaseConnectionConfig from '../components/DatabaseConnectionConfig.vue';
 

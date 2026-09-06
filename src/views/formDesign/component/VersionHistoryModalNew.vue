@@ -70,7 +70,7 @@ import { ref, computed, watch } from 'vue'
 import { NModal, NButton, NSpace, NTabs, NTabPane, NSpin, NPagination, useMessage } from 'naive-ui';
 
 
-import formVersionApi from '@/api/formVersion'
+import formVersionApi from '@/service/api/formDesign/formVersion'
 import VersionItemNew from './VersionItemNew.vue'
 import VersionCompareNew from './VersionCompareNew.vue'
 import VersionTagModalNew from './VersionTagModalNew.vue'

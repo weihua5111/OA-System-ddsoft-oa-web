@@ -212,7 +212,7 @@ function goToCustomUrl(data: any) {
     const pageFrame = document.querySelector('.content-frame-im') as any;
     if (pageFrame?.toOpen) {
       const { checkApp } = require('@/utils/menu');
-      const { getAppFindOne } = require('@/api/bazaar');
+      const { getAppFindOne } = require('@/service/api/bazaar');
       getAppFindOne({ id: urlContent[0].id }).then((res: any) => {
         if (isOk(res)) {
           const { openApp } = require('@/utils/freeFlow');

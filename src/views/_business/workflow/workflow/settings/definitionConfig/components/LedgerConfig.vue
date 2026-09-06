@@ -211,7 +211,7 @@ import {
   getLedgerConfig,
   saveLedgerConfig,
   refreshLedgerUrl
-} from '@/api/flow';
+} from '@/api-legacy/flow';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import { useMessage, useDialog } from 'naive-ui';
 

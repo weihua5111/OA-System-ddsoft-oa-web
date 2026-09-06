@@ -1,5 +1,5 @@
 ﻿<script setup lang="ts" generic="T extends Record<string, unknown>, K = never">
-import { VueDraggable } from 'vue-draggable-plus';
+import draggable from 'vuedraggable';
 import { $t } from '@/locales';
 
 defineOptions({
@@ -21,7 +21,7 @@ const columns = defineModel<NaiveUI.TableColumnCheck[]>('columns', {
         {{ $t('common.columnSetting') }}
       </NButton>
     </template>
-    <VueDraggable v-model="columns" :animation="150" filter=".none_draggable" class="table-column-setting-list">
+    <draggable v-model="columns" :animation="150" filter=".none_draggable" item-key="key" class="table-column-setting-list">
       <div
         v-for="item in columns"
         :key="item.key"
@@ -36,7 +36,7 @@ const columns = defineModel<NaiveUI.TableColumnCheck[]>('columns', {
           <template v-else>{{ item.title }}</template>
         </NCheckbox>
       </div>
-    </VueDraggable>
+    </draggable>
   </NPopover>
 </template>
 

@@ -32,7 +32,7 @@ import DatabaseConnectionConfig from './DatabaseConnectionConfig.vue';
 import { AddCircleOutline, RemoveCircleOutline, HelpCircleOutline, CheckmarkCircleOutline } from '@vicons/ionicons5';
 
 // 表单字段API - 用于按表单ID加载字段列表
-import { getFormFields } from '@/api/flow';
+import { getFormFields } from '@/api-legacy/flow';
 
 // Excel工具API - 用于从Excel文件名提取ID、获取Excel文件名称
 import { getFileSystemExcelName, getExcelId } from '@/service/api/common';

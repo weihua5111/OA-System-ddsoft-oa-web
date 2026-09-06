@@ -14,7 +14,7 @@ import { NModal, NSpin, NForm, NFormItem, NInput, NSelect, NRadioGroup, NRadioBu
 
 import LinkExpression from './LinkExpression.vue';
 import FlowModal from './flowModal.vue';
-import { getFormFields, getModelSteps } from '@/api/flow';
+import { getFormFields, getModelSteps } from '@/api-legacy/flow';
 import { request } from '@/service/request';
 import { getExcelNameAndSheetList } from '@/service/api/common';
 

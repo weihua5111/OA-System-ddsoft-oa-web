@@ -5139,7 +5139,7 @@ async function handleReloadFormFields(formId: string, formVersion: string) {
   const target = config.formList.find((f: any) => f.formId === formId);
   if (!target) return;
   try {
-    const { getFormFields } = await import('@/api/flow');
+    const { getFormFields } = await import('@/api-legacy/flow');
     const rst: any = await getFormFields(formId);
     // getFormFields 返回 { code, data: { fields: [...] } }
     if (rst && (rst.code === 0 || rst.success) && rst.data) {

@@ -4,7 +4,6 @@ import type {
   FlowDefinitionDetail,
   FlowDefinitionQuery,
   FlowDefinitionListResp,
-  FlowDefinitionLoadQuery,
   FlowCategory,
   FlowCategoryQuery,
   FlowInstance,
@@ -54,16 +53,22 @@ import type {
   PanelBarItem,
   PanelStatistics,
   StartProcessResp,
+  TimelineItem,
+  FlowInstLog,
   // 20260723-表单物理业务表
   SaveFormDataReq,
   SaveFormDataResp,
+  LoadFormDataResp,
   PhysicalTableInfo,
+  TableDataQueryReq,
+  TableDataRow,
+  PhysicalTableOverviewRow,
   MigrationStatus,
   MigrateResp
 } from './types';
 
 // Re-export types for convenience
-export type { FlowDefinitionDetail, FlowDefinitionLoadQuery };
+export type { FlowDefinitionDetail };
 
 // ============================================================
 // 流程分类 API
@@ -221,7 +226,7 @@ export function fetchLatestDeployedVersion(modelKey: string) {
 }
 
 /** 加载流程列表（用于发起页面） */
-export function fetchLoadProcs(params: FlowDefinitionLoadQuery) {
+export function fetchLoadProcs(params: FlowDefinitionQuery & { cateId?: string; page?: number; size?: number; kind?: string; deptId?: string }) {
   return request<{
     list?: FlowDefinition[];
     total?: number;
@@ -778,43 +783,7 @@ export interface StartProcessParams {
   firstAssigneeId?: string;
 }
 
-/** 启动流程响应 */
-export interface StartProcessResp {
-  /** 实例ID */
-  instId: string;
-  /** 名称 */
-  name: string;
-  /** 流水号*/
-  sn?: string;
-  /** 发起人 */
-  starter: string;
-  /** 发起人名称*/
-  starterName?: string;
-  /** 流程定义ID */
-  procId: string;
-  /** 流程定义Key */
-  procKey: string;
-  /** 流程定义名称 */
-  procName?: string;
-  /** 状态*/
-  status: number;
-  /** 挂起状态*/
-  holdUpStatus: number;
-  /** 超时状态*/
-  timeOutStatus: number;
-  /** 紧急程度*/
-  urgency: string;
-  /** 业务Key */
-  businessKey?: string;
-  /** 业务类型 */
-  businessType?: string;
-  /** 开始时间*/
-  startTime?: string;
-  /** 结束时间 */
-  endTime?: string;
-  /** 创建时间 */
-  createTime?: string;
-}
+// StartProcessResp 已从 types.ts 导入，此处使用导入的定义
 
 /**
  * 启动流程
@@ -3775,21 +3744,7 @@ export function fetchTestMessage(data: {
 // 流程面板 API
 // ============================================================
 
-/** 面板统计数据 */
-export interface PanelStatistics {
-  /** 待办总数 */
-  todoTotal: number;
-  /** 已办总数 */
-  doneTotal: number;
-  /** 抄送总数 */
-  ccTotal: number;
-  /** 我发起的总数 */
-  myApplyTotal: number;
-  /** 今日待办 */
-  todayTodo: number;
-  /** 即将到期 */
-  expiringSoon: number;
-}
+// PanelStatistics 已从 types.ts 导入，此处使用导入的定义
 
 /** 获取面板统计数据 */
 export function fetchPanelStatistics() {
@@ -4154,7 +4109,7 @@ export * from './model';
 export * from './definition';
 
 // 流程实例 API
-export * from './instance';
+export { fetchMyApplyList as fetchMyApplyListFromInstance } from './instance';
 
 // 流程任务 API
 export * from './task';
@@ -4457,7 +4412,7 @@ export function fetchGetBusinessDiagramUrl(modelId: string) {
 // getInstinfoUeditorAll / getInstinfoUeditorLogByinstid / generatePdf /
 // getStepsettingUeditorByprocIdAndstepid，对应 soybean URL 路径与原 trunk 一致。
 // trunk 这部分 controller 路径（按 line 102-111 imports）：
-//   @/api/flow → controller 上大致是 /workflow/... 富文本表单分支
+//   @/api-legacy/flow → controller 上大致是 /workflow/... 富文本表单分支
 // 下方先按 trunk 调用名以统一前缀实现。
 // ============================================================
 

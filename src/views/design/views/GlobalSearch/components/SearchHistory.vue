@@ -40,8 +40,12 @@ import { Clock, Search, Close } from '@element-plus/icons-vue'
 import { ElMessageBox, ElMessage } from 'element-plus'
 import { getSearchHistory, deleteSearchHistory, clearSearchHistory } from '@/views/design/api/globalSearch'
 import { isBizSuccess, bizErrorMessage } from '@/views/design/utils/apiResponse'
-import { formatDistanceToNow } from 'date-fns'
-import { zhCN } from 'date-fns/locale'
+import dayjs from 'dayjs'
+import relativeTime from 'dayjs/plugin/relativeTime'
+import 'dayjs/locale/zh-cn'
+
+dayjs.extend(relativeTime)
+dayjs.locale('zh-cn')
 
 interface Emits {
   (e: 'select', keyword: string): void
@@ -54,10 +58,7 @@ const historyList = ref<any[]>([])
 
 const formatTime = (time: string) => {
   try {
-    return formatDistanceToNow(new Date(time), {
-      addSuffix: true,
-      locale: zhCN
-    })
+    return dayjs(time).fromNow()
   } catch {
     return time
   }

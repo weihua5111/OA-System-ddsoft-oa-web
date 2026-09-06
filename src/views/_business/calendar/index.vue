@@ -12,7 +12,7 @@
  */
 import { computed, h, ref } from 'vue';
 import { NButton, useDialog, useMessage } from 'naive-ui';
-import { addDays, format } from 'date-fns';
+import dayjs from 'dayjs';
 import FullCalendar from '@fullcalendar/vue3';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
@@ -258,20 +258,20 @@ const miniCells = computed<MiniCell[][]>(() => {
   const first = new Date(y, m, 1);
   // 周一起始：getDay() 0=Sun，1..6=Mon..Sat，转成 0..6 from Mon
   const offsetFromMon = (first.getDay() + 6) % 7;
-  const start = addDays(first, -offsetFromMon);
+  const start = dayjs(first).add(-offsetFromMon, 'day').toDate();
   const rows: MiniCell[][] = [];
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  const selKey = format(activeDate.value, 'yyyy-MM-dd');
+  const selKey = dayjs(activeDate.value).format('YYYY-MM-DD');
   for (let r = 0; r < 6; r++) {
     const row: MiniCell[] = [];
     for (let c = 0; c < 7; c++) {
-      const d = addDays(start, r * 7 + c);
+      const d = dayjs(start).add(r * 7 + c, 'day').toDate();
       row.push({
         date: d,
         inMonth: d.getMonth() === m,
         isToday: d.getTime() === today.getTime(),
-        isSelected: format(d, 'yyyy-MM-dd') === selKey
+        isSelected: dayjs(d).format('YYYY-MM-DD') === selKey
       });
     }
     rows.push(row);

@@ -1,6 +1,9 @@
 /**
  * 数据库API兼容性模块
  *
+ * @deprecated 此模块为兼容性封装，建议使用 @/service/api/database 中的API
+ * 计划在下个版本中移除
+ *
  * 本模块提供旧版API（getTables, getCloums）的兼容性封装
  * 对接到新版 @/service/api/database 模块
  *

@@ -11,7 +11,7 @@ import { defineOptions } from 'vue';
 import { ref, reactive, watch } from 'vue';
 import { NModal, NInput, NSelect, NButton, NText, NSpace, useMessage } from 'naive-ui';
 
-import { getModelSteps } from '@/api/flow';
+import { getModelSteps } from '@/api-legacy/flow';
 import {
   extractFormListFromStepSet,
   normalizeFormList,

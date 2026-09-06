@@ -57,8 +57,12 @@
 
 <script setup lang="ts">
 import { Close, User, Clock, View, Download, Share } from '@element-plus/icons-vue'
-import { formatDistanceToNow } from 'date-fns'
-import { zhCN } from 'date-fns/locale'
+import dayjs from 'dayjs'
+import relativeTime from 'dayjs/plugin/relativeTime'
+import 'dayjs/locale/zh-cn'
+
+dayjs.extend(relativeTime)
+dayjs.locale('zh-cn')
 
 interface Props {
   result: any
@@ -97,10 +101,7 @@ const getTypeTagType = (type: string) => {
 
 const formatTime = (time: string) => {
   try {
-    return formatDistanceToNow(new Date(time), {
-      addSuffix: true,
-      locale: zhCN
-    })
+    return dayjs(time).fromNow()
   } catch {
     return time
   }

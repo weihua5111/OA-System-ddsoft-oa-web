@@ -119,13 +119,17 @@ import {
   Bell,
   Grid
 } from '@element-plus/icons-vue'
-import { formatDistanceToNow } from 'date-fns'
-import { zhCN } from 'date-fns/locale'
+import dayjs from 'dayjs'
+import relativeTime from 'dayjs/plugin/relativeTime'
+import 'dayjs/locale/zh-cn'
 import { ElMessage } from 'element-plus'
 import { addFavorite, deleteFavorite } from '@/views/design/api/globalSearch'
 import { shareSearchResult } from '@/views/design/api/user'
 import { isBizSuccess, bizErrorMessage } from '@/views/design/utils/apiResponse'
 import UserSelector from '@/views/design/components/UserSelector/index.vue'
+
+dayjs.extend(relativeTime)
+dayjs.locale('zh-cn')
 
 interface Props {
   result: any
@@ -345,10 +349,7 @@ const highlightText = (text: string | undefined | null) => {
 // 格式化时间
 const formatTime = (time: string) => {
   try {
-    return formatDistanceToNow(new Date(time), {
-      addSuffix: true,
-      locale: zhCN
-    })
+    return dayjs(time).fromNow()
   } catch {
     return time
   }

@@ -221,7 +221,7 @@
 import { ref, onMounted } from 'vue';
 import { operators } from '../../definitionConfig/common/dict.js';
 import FlowModal from '../../definitionConfig/components/flowModal.vue';
-import { getModelStepsTo } from '@/api/flow';
+import { getModelStepsTo } from '@/api-legacy/flow';
 import { getFormFields, getFormTypeList } from '@/service/api/formDesign/formDesign';
 import selectStep from '../../definitionConfig/operationConfig/selectStep.vue';
 import RoleSelector from '../roleSelector.vue';

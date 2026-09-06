@@ -24,7 +24,7 @@ import {
   type ConfigPatchDTO,
   type ConfigPatchResultVO,
   type VersionVO
-} from '@/api/workflow/stepSettingV3';
+} from '@/api-legacy/workflow/stepSettingV3';
 
 export interface StepState {
   /** 完整 stepSet JSON（13 Tab 全部） */

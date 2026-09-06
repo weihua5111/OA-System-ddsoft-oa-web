@@ -5,7 +5,7 @@ import { useMessage, NIcon } from 'naive-ui';
 import { operators } from '../../definitionConfig/common/dict.js';
 import DatabaseConnectionConfig from '../../definitionConfig/components/DatabaseConnectionConfig.vue';
 import LinkExpression from '../../definitionConfig/linkExpression.vue';
-import { getTables, getCloums } from '@/api/databaseApi';
+import { getTables, getCloums } from '@/api-legacy/databaseApi';
 import { debounce } from 'lodash-es';
 
 defineOptions({ name: 'DataOperation' });

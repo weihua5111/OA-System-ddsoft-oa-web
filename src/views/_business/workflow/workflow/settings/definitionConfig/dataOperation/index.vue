@@ -20,7 +20,7 @@ import { AddOutline, RemoveOutline } from '@vicons/ionicons5';
 import { operators } from '../common/dict';
 import DatabaseConnectionConfig from '../components/DatabaseConnectionConfig.vue';
 import LinkExpression from '../components/LinkExpression.vue';
-import { getTables, getCloums } from '@/api/databaseApi';
+import { getTables, getCloums } from '@/api-legacy/databaseApi';
 import debounce from 'lodash/debounce';
 
 defineOptions({ name: 'DataOperation' });

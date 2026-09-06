@@ -351,7 +351,7 @@ import RoleSelector from '@/views/_business/workflow/workflow/settings/legacyCon
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import DepartmentSelector from '@/views/design/components/DepartmentSelector/index.vue';
 import { operators } from '../common/dict';
-import { getModelStepsTo } from '@/api/flow';
+import { getModelStepsTo } from '@/api-legacy/flow';
 import { getFormFields, getFormTypeList } from '@/service/api/formDesign/formDesign';
 
 defineOptions({
