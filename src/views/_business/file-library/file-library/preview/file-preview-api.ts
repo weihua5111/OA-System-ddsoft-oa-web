@@ -139,6 +139,28 @@ export async function fetchVerificationToken(params: { userAccessToken: string }
 /** ==================== 预览 API ==================== */
 
 /**
+ * 获取文件预览URL（kkFileView）
+ *
+ * @description 通过kkFileView获取文件预览URL
+ * @param fileId 文件ID
+ */
+export async function fetchFilePreviewUrl(fileId: string | number) {
+  return request<{
+    url: string;
+    previewType: string;
+    mode?: string;
+    options?: {
+      fileUrl?: string;
+      reason?: string;
+    };
+    message?: string;
+  }>({
+    url: `/file/preview/${fileId}`,
+    method: 'get'
+  });
+}
+
+/**
  * 在线预览（iframe 方式）
  *
  * @description 获取在线预览的 iframe URL

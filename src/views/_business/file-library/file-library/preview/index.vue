@@ -24,6 +24,7 @@ import {
 } from './file-preview-api';
 import type { FileInfo, FileAuth, PreviewType } from './file-preview-types';
 import { getPreviewType } from './file-preview-types';
+import KkFileViewPreview from './KkFileViewPreview.vue';
 import PdfPreview from './PdfPreview.vue';
 import OfficePreview from './OfficePreview.vue';
 import ExcelPreview from './ExcelPreview.vue';
@@ -309,14 +310,14 @@ watch(
           <img :src="fileData.fileHref" :alt="fileData.fileShowName" />
         </div>
 
-        <!-- iframe 通用预览 -->
-        <iframe
-          v-else-if="previewType === 'iframe' && fileData"
-          :src="`/onlineFilePreview/onlinePreview?url=${encodeURIComponent(btoa(fileData.fileHref))}`"
-          class="iframe-preview"
-          :style="{ height: contentHeight + 'px' }"
-          frameborder="0"
-        ></iframe>
+        <!-- kkFileView 预览（统一预览所有格式） -->
+        <KkFileViewPreview
+          v-else-if="fileData"
+          :file-id="fileData.id"
+          :file-info="fileData"
+          :height="contentHeight"
+          @fallback="handleDownload"
+        />
 
         <!-- 不支持的格式 -->
         <NEmpty v-else description="暂不支持预览该格式">
