@@ -155,7 +155,7 @@ export async function fetchFilePreviewUrl(fileId: string | number) {
     };
     message?: string;
   }>({
-    url: `/file/preview/${fileId}`,
+    url: `/api/file/preview/${fileId}`,
     method: 'get'
   });
 }
