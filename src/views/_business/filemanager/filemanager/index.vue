@@ -746,13 +746,15 @@ const tableColumns = computed(() => [
     render(row: any) {
       // 直接在这里判断文件是否存在
       const fileExists = row.fileExists !== false;
+      // 判断是否为文件夹（支持多种文件夹类型标识）
+      const isFolder = row.fileType === 'dir' || row.fileType === 'folder';
       return h('div', {
-        class: `file-name-cell ${row.fileType === 'dir' ? 'is-folder' : ''}`,
+        class: `file-name-cell ${isFolder ? 'is-folder' : ''}`,
         style: { display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' },
         onClick: (e: MouseEvent) => {
           e.stopPropagation();
           e.preventDefault();
-          if (row.fileType === 'dir') {
+          if (isFolder) {
             handleFolderClick(row);
           } else {
             handleFilePreview(row);
@@ -1197,7 +1199,8 @@ const handlePageChange = () => {
 
 const handleFolderClick = (row: any) => {
   // ✅ 20260604-100%对齐：使用 fileType === 'dir' 判断文件夹
-  if (row.fileType === 'dir') {
+  // 支持 'dir' 和 'folder' 两种文件夹类型标识
+  if (row.fileType === 'dir' || row.fileType === 'folder') {
     currentParentId.value = row.id;
     breadcrumbList.value.push({ id: row.id, name: row.fileName || row.fileShowName });
     // ✅ 20260604-100%对齐：分享给我的页面进入文件夹时自动标记已读
