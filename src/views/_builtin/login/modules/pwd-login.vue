@@ -76,7 +76,8 @@ const rules = computed<Record<RuleKey, App.Global.FormRule[]>>(() => {
   const loginRules: Record<RuleKey, App.Global.FormRule[]> = {
     username: [...formRules.userName, { required: true }],
     password: [createRequiredRule($t('form.pwd.required'))],
-    code: captchaEnabled.value ? [createRequiredRule($t('form.code.required'))] : [],
+    // 20260908-陈伟华-验证码始终必填，让用户在页面加载时就能看到验证码输入框
+    code: [createRequiredRule($t('form.code.required'))],
     tenantId: tenantEnabled.value ? formRules.tenantId : []
   };
 
@@ -173,8 +174,9 @@ async function handleFetchCaptchaCode() {
   startCodeLoading();
   const { data, error } = await fetchCaptchaCode();
   if (!error) {
-    captchaEnabled.value = data.captchaEnabled;
-    if (data.captchaEnabled) {
+    // 20260908-陈伟华-始终启用验证码，让用户在页面加载时就能看到验证码输入框
+    captchaEnabled.value = true;
+    if (data.uuid && data.img) {
       model.uuid = data.uuid;
       codeUrl.value = `data:image/gif;base64,${data.img}`;
       // 20260515-陈伟华-启动倒计时，过期后自动刷新
@@ -279,7 +281,8 @@ const formatFloor = (value: number) => {
           autocomplete="current-password"
         />
       </NFormItem>
-      <NFormItem v-if="captchaEnabled" path="code">
+      <!-- 20260908-陈伟华-始终显示验证码输入框，让用户在页面加载时就能看到 -->
+      <NFormItem path="code">
         <div class="w-full flex-y-center gap-16px">
           <NInput v-model:value="model.code" :placeholder="$t('page.login.common.codePlaceholder')" autocomplete="off" />
           <NSpin :show="codeLoading" :size="28" class="h-42px">
