@@ -1194,7 +1194,11 @@ const handleFolderClick = (row: any) => {
 };
 
 const handleRowClick = (row: any) => {
-  handleFolderClick(row);
+  if (row.fileType === 'dir') {
+    handleFolderClick(row);
+  } else {
+    handleFilePreview(row);
+  }
 };
 
 const handleGridClick = (file: any) => {
@@ -1207,7 +1211,17 @@ const handleGridClick = (file: any) => {
       handleMarkShareRead(file);
     }
     loadFileList();
+  } else {
+    handleFilePreview(file);
   }
+};
+
+// 处理文件预览
+const handleFilePreview = (file: any) => {
+  // 获取文件预览URL
+  const previewUrl = `/file/file/preview?fileId=${file.id}`;
+  // 在新窗口打开预览
+  window.open(previewUrl, '_blank');
 };
 
 const handleBreadcrumbClick = (index: number) => {
