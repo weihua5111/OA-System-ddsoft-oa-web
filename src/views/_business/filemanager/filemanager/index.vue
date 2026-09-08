@@ -159,7 +159,7 @@
           :columns="tableColumns"
           :data="sortedFileList"
           :row-key="(row: any) => row.id"
-          :row-props="(row: any) => ({ onClick: () => handleRowClick(row), onContextmenu: (e: MouseEvent) => handleContextMenu(e, row) })"
+          :row-props="(row: any) => ({ onContextmenu: (e: MouseEvent) => handleContextMenu(e, row) })"
           :row-class-name="() => 'file-table-row'"
           :pagination="false"
         />
@@ -744,16 +744,31 @@ const tableColumns = computed(() => [
     key: 'fileName',
     minWidth: 300,
     render(row: any) {
+      // 直接在这里判断文件是否存在
+      const fileExists = row.fileExists !== false;
       return h('div', {
         class: `file-name-cell ${row.fileType === 'dir' ? 'is-folder' : ''}`,
-        style: { display: 'flex', alignItems: 'center', gap: '8px', cursor: row.fileType === 'dir' ? 'pointer' : 'default' },
+        style: { display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' },
         onClick: (e: MouseEvent) => {
           e.stopPropagation();
-          if (row.fileType === 'dir') handleFolderClick(row);
+          e.preventDefault();
+          if (row.fileType === 'dir') {
+            handleFolderClick(row);
+          } else {
+            handleFilePreview(row);
+          }
         }
       }, [
         h(FileIcons, { type: getFileIcon(row), size: 20, class: `file-icon-${row.fileType}` }),
-        h('span', { style: { flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, row.fileName),
+        h('span', {
+          style: {
+            flex: 1,
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+            color: fileExists ? undefined : '#ccc'
+          }
+        }, row.fileName),
         row.recycleFlag === '1' ? h(NTag, { type: 'error', size: 'small' }, { default: () => '已删除' }) : null
       ]);
     }
