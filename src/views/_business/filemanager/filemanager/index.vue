@@ -93,9 +93,6 @@ import {
   fileCommonUseRemove,
   fileCommonUseIds,
   fileShareCreate,
-  // ✅ 20260604-已对齐：分享相关API
-  fileShareMy,
-  fileShareToMe,
   fileShareDelete,
   fileShareRead,
   fileAuth,
