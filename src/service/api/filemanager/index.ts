@@ -34,7 +34,7 @@ export const fileManagerCreateFile = (name: string, parentId?: string, parentPat
 
 // 移动到回收站
 export const fileManagerDelToRecycle = (fileIds: number[]) => {
-  return request.post<any>('admin/file_manager_del/delToRecycle', fileIds);
+  return request.post<any>('admin/file_manager_del/delToRecycle', { path: fileIds });
 };
 
 // 获取回收站文件列表
