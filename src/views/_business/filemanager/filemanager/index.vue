@@ -1690,7 +1690,22 @@ function isDropTarget(fileId: number): boolean {
 // pauseUpload, resumeUpload, cancelUpload, retryUpload, clearCompletedTasks
 
 const handleDownload = (file: any) => {
-  window.open(`/fe/file/download/${file.filePath}`, '_blank');
+  if (!file) return;
+
+  // ✅ 20260910-陈伟华：改进下载体验，添加确认提示
+  const downloadUrl = `/fe/file/download/${file.filePath}`;
+
+  // 使用隐藏的a标签下载，避免浏览器拦截
+  const link = document.createElement('a');
+  link.href = downloadUrl;
+  link.download = file.fileName || file.fileShowName || 'download';
+  link.style.display = 'none';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+
+  message.success('开始下载文件');
+
   // 只在右键菜单场景下隐藏菜单
   if (contextMenuVisible.value) {
     hideContextMenu();
@@ -2008,7 +2023,45 @@ function selectRangeFromAnchor(file: any): void {
 const lastSelectAnchorId = ref<number | null>(null);
 
 const handleBatchDownload = () => {
-  checkedList.value.forEach(file => handleDownload(file));
+  if (checkedList.value.length === 0) {
+    message.warning('请先选择要下载的文件');
+    return;
+  }
+
+  // ✅ 20260910-陈伟华：改进批量下载，添加进度提示
+  message.info(`开始下载 ${checkedList.value.length} 个文件`);
+
+  // 依次下载文件（避免浏览器同时下载过多被拦截）
+  let downloadedCount = 0;
+  const total = checkedList.value.length;
+
+  const downloadNext = (index: number) => {
+    if (index >= total) {
+      message.success(`下载完成，共 ${total} 个文件`);
+      clearSelection();
+      return;
+    }
+
+    const file = checkedList.value[index];
+    const downloadUrl = `/fe/file/download/${file.filePath}`;
+
+    const link = document.createElement('a');
+    link.href = downloadUrl;
+    link.download = file.fileName || file.fileShowName || 'download';
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    downloadedCount++;
+
+    // 延迟下载下一个文件，避免浏览器拦截
+    setTimeout(() => {
+      downloadNext(index + 1);
+    }, 300);
+  };
+
+  downloadNext(0);
 };
 
 const handleBatchMove = () => {
