@@ -110,6 +110,7 @@
             class="file-grid-item"
             :class="{ selected: selectedIds.includes(file.id) }"
             @click="(e: MouseEvent) => handleGridClick(file, e)"
+            @dblclick="openGridEntry(file)"
             @contextmenu="(e: MouseEvent) => { e.stopPropagation(); e.preventDefault(); handleContextMenu(e, file); }"
            role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="file-grid-icon">
@@ -1527,9 +1528,9 @@ const handleGridClick = (file: any, event?: MouseEvent) => {
     lastSelectAnchorId.value = file.id;
     return;
   }
-  // 普通单击：记录区间锚点后执行进入/预览（保持既有「单击进入」心智）
+  // 普通单击：选中文件（与列表/画廊视图保持一致）
   lastSelectAnchorId.value = file.id;
-  openGridEntry(file);
+  selectedIds.value = [file.id];
 };
 
 // 网格/画廊的普通单击行为：文件夹进入、文件新窗预览
