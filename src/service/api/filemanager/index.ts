@@ -4,6 +4,16 @@ import { request } from '@/service/request';
  * 文件管理 API
  * 20260401-新增：用户文件记录、异步任务、预览功能 */
 
+// ==================== 文件预览 ====================
+
+/**
+ * 获取文件预览URL
+ * @param fileId 文件ID
+ */
+export const filePreview = (fileId: number | string) => {
+  return request.get<any>('/fe/file-manager/preview', { params: { fileId } });
+};
+
 // ==================== 旧系统API兼容层 (/admin/file_record/*) ====================
 // ✅ 20260604-100%对齐：使用旧系统API路径，保持返回结构完全一致
 

@@ -1163,31 +1163,68 @@ const handleFilePreview = async (file: any) => {
   previewVisible.value = true;
 
   try {
-    // 调用后端预览服务获取预览URL
+    // 先尝试调用后端预览服务
     const ext = file.fileName?.substring(file.fileName.lastIndexOf('.') + 1).toLowerCase() || '';
-    const fileUrl = file.fileHref || `/fe/file-manager/file/${file.id}`;
+    let previewUrl = '';
+    let previewType: 'image' | 'pdf' | 'office' | 'text' | 'unsupported' = 'unsupported';
 
-    // 根据文件扩展名判断预览类型
-    if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg'].includes(ext)) {
-      previewType.value = 'image';
-      previewUrl.value = fileUrl;
-    } else if (ext === 'pdf') {
-      previewType.value = 'pdf';
-      previewUrl.value = fileUrl;
-    } else if (['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'].includes(ext)) {
-      previewType.value = 'office';
-      previewUrl.value = fileUrl;
-    } else if (
-      ['txt', 'md', 'json', 'xml', 'html', 'css', 'js', 'ts', 'java', 'py', 'c', 'cpp', 'h', 'go', 'rs'].includes(ext)
-    ) {
-      previewType.value = 'text';
-      previewUrl.value = fileUrl;
-    } else {
-      previewType.value = 'unsupported';
-      previewUrl.value = '';
+    try {
+      // 调用后端预览API
+      const { filePreview } = await import('@/service/api/filemanager');
+      const res = await filePreview(file.id);
+
+      if (res && res.data && res.data.url) {
+        // 后端预览成功
+        previewUrl = res.data.url;
+        previewType = res.data.type || 'unsupported';
+      } else {
+        // 后端预览失败，降级为前端预览
+        console.warn('后端预览失败，降级为前端预览');
+        previewUrl = file.fileHref || `/fe/file-manager/file/${file.id}`;
+
+        // 前端根据扩展名判断预览类型
+        if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg'].includes(ext)) {
+          previewType = 'image';
+        } else if (ext === 'pdf') {
+          previewType = 'pdf';
+        } else if (['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'].includes(ext)) {
+          previewType = 'office';
+        } else if (
+          ['txt', 'md', 'json', 'xml', 'html', 'css', 'js', 'ts', 'java', 'py', 'c', 'cpp', 'h', 'go', 'rs'].includes(
+            ext
+          )
+        ) {
+          previewType = 'text';
+        } else {
+          previewType = 'unsupported';
+        }
+      }
+    } catch (backendError: any) {
+      // 后端预览API调用失败，降级为前端预览
+      console.warn('后端预览API调用失败，降级为前端预览:', backendError.message);
+      previewUrl = file.fileHref || `/fe/file-manager/file/${file.id}`;
+
+      // 前端根据扩展名判断预览类型
+      if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg'].includes(ext)) {
+        previewType = 'image';
+      } else if (ext === 'pdf') {
+        previewType = 'pdf';
+      } else if (['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'].includes(ext)) {
+        previewType = 'office';
+      } else if (
+        ['txt', 'md', 'json', 'xml', 'html', 'css', 'js', 'ts', 'java', 'py', 'c', 'cpp', 'h', 'go', 'rs'].includes(ext)
+      ) {
+        previewType = 'text';
+      } else {
+        previewType = 'unsupported';
+      }
     }
+
+    previewUrl.value = previewUrl;
+    previewType.value = previewType;
   } catch (error: any) {
     previewType.value = 'unsupported';
+    previewUrl.value = '';
     message.error(`获取预览信息失败: ${error.message}`);
   } finally {
     previewLoading.value = false;
