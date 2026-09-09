@@ -103,7 +103,7 @@
         />
 
         <!-- 网格视图 -->
-        <div v-else-if="viewMode === 'grid'" class="file-grid">
+        <div v-else-if="viewMode === 'grid'" class="file-grid" :class="density">
           <div
             v-for="file in sortedFileList"
             :key="file.id"
@@ -2659,6 +2659,28 @@ const getFileTypeName = (type: string) => {
     p {
       margin: 0;
     }
+  }
+}
+
+.file-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 12px;
+  padding: 8px 0;
+
+  &.compact {
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 8px;
+  }
+
+  &.standard {
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 12px;
+  }
+
+  &.spacious {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 16px;
   }
 }
 
