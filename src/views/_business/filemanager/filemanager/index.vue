@@ -180,9 +180,6 @@ const loading = ref(false);
 // ✅ 20260604-100%对齐：加载状态标志（与旧系统一致）
 const listLoadingFlag = ref(false);
 
-// ✅ 20260909-P2：拖拽上传浮层显隐
-const isDragOver = ref(false);
-
 // ✅ 20260909-P2：框选功能状态
 const isBoxSelecting = ref(false);
 const boxSelectionStart = ref({ x: 0, y: 0 });
