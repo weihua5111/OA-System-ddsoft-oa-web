@@ -2685,7 +2685,7 @@ const getFileTypeName = (type: string) => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 8px 6px;
+  padding: 6px 4px;
   border: 1px solid transparent;
   border-radius: 8px;
   cursor: pointer;
@@ -2704,7 +2704,7 @@ const getFileTypeName = (type: string) => {
   }
 
   .file-grid-icon {
-    margin-bottom: 4px;
+    margin-bottom: 2px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -2725,12 +2725,14 @@ const getFileTypeName = (type: string) => {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    line-height: 1.2;
   }
 
   .file-grid-size {
     font-size: 11px;
     color: var(--n-text-color-3, rgb(144 147 153));
-    margin-top: 2px;
+    margin-top: 1px;
+    line-height: 1.1;
   }
 }
 
