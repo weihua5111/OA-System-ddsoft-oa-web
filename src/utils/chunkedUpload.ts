@@ -215,7 +215,8 @@ export class ChunkedUploader {
       }
 
       const result = await response.json();
-      return result.data?.exists || false;
+      console.log('=== 文件存在性检查响应 ===', result);
+      return result.data?.exists === true || result.exists === true;
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') {
         console.warn('文件存在性检查超时');
@@ -270,8 +271,15 @@ export class ChunkedUploader {
       }
 
       const result = await response.json();
-      if (result.code !== '0' && result.code !== '200') {
-        throw new Error(result.msg || '分片上传失败');
+      console.log('=== 分片上传响应 ===', result);
+
+      // 支持多种成功码格式：字符串 '0'/'200' 或数字 0/200
+      const isSuccess = result.code === '0' || result.code === '200' ||
+                        result.code === 0 || result.code === 200 ||
+                        result.success === true || result.success === 'true';
+
+      if (!isSuccess) {
+        throw new Error(result.msg || result.message || '分片上传失败');
       }
     } finally {
       this.abortControllers.delete(`${taskId}-${chunk.index}`);
@@ -353,8 +361,15 @@ export class ChunkedUploader {
       }
 
       const result = await response.json();
-      if (result.code !== '0' && result.code !== '200') {
-        throw new Error(result.msg || '合并分片失败');
+      console.log('=== 分片合并响应 ===', result);
+
+      // 支持多种成功码格式
+      const isSuccess = result.code === '0' || result.code === '200' ||
+                        result.code === 0 || result.code === 200 ||
+                        result.success === true || result.success === 'true';
+
+      if (!isSuccess) {
+        throw new Error(result.msg || result.message || '合并分片失败');
       }
       return result;
     } finally {

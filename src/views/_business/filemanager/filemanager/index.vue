@@ -178,61 +178,66 @@
       </div>
 
       <!-- ✅ 20260909-新增：分片上传任务面板 -->
-      <div v-if="showUploadPanel && uploadTasks.length > 0" class="upload-panel">
-        <div class="upload-panel-header">
-          <span class="upload-panel-title">上传任务 ({{ uploadTasks.length }})</span>
-          <div class="upload-panel-actions">
-            <n-button text size="small" @click="clearCompletedTasks">清理已完成</n-button>
-            <n-button text size="small" @click="showUploadPanel = false">关闭</n-button>
+      <div v-if="showUploadPanel" class="upload-panel">
+        <div v-if="uploadTasks.length > 0">
+          <div class="upload-panel-header">
+            <span class="upload-panel-title">上传任务 ({{ uploadTasks.length }})</span>
+            <div class="upload-panel-actions">
+              <n-button text size="small" @click="clearCompletedTasks">清理已完成</n-button>
+              <n-button text size="small" @click="showUploadPanel = false">关闭</n-button>
+            </div>
+          </div>
+          <div class="upload-task-list">
+            <div v-for="task in uploadTasks" :key="task.id" class="upload-task-item">
+              <div class="upload-task-info">
+                <div class="upload-task-name">{{ task.file.name }}</div>
+                <div class="upload-task-meta">
+                  <span>{{ formatFileSize(task.file.size) }}</span>
+                  <span v-if="task.isDuplicate" class="upload-task-duplicate">秒传</span>
+                  <span v-else class="upload-task-chunks">{{ task.uploadedChunks }}/{{ task.totalChunks }} 分片</span>
+                  <span v-if="task.speed > 0" class="upload-task-speed">{{ formatFileSize(task.speed) }}/s</span>
+                </div>
+              </div>
+              <div class="upload-task-progress">
+                <div class="upload-task-progress-bar">
+                  <div class="upload-task-progress-fill" :style="{ width: task.progress + '%' }"></div>
+                </div>
+                <div class="upload-task-status-text">{{ task.progress }}%</div>
+              </div>
+              <div class="upload-task-actions">
+                <n-button
+                  v-if="task.status === 'uploading'"
+                  text
+                  size="small"
+                  @click="pauseUpload(task.id)"
+                >
+                  暂停
+                </n-button>
+                <n-button
+                  v-if="task.status === 'paused'"
+                  text
+                  size="small"
+                  @click="resumeUpload(task.id)"
+                >
+                  继续
+                </n-button>
+                <n-button
+                  v-if="task.status === 'pending' || task.status === 'paused' || task.status === 'error'"
+                  text
+                  size="small"
+                  type="error"
+                  @click="cancelUpload(task.id)"
+                >
+                  取消
+                </n-button>
+                <span v-if="task.status === 'completed'" class="upload-task-completed">完成</span>
+                <span v-if="task.status === 'error'" class="upload-task-error">失败</span>
+              </div>
+            </div>
           </div>
         </div>
-        <div class="upload-task-list">
-          <div v-for="task in uploadTasks" :key="task.id" class="upload-task-item">
-            <div class="upload-task-info">
-              <div class="upload-task-name">{{ task.file.name }}</div>
-              <div class="upload-task-meta">
-                <span>{{ formatFileSize(task.file.size) }}</span>
-                <span v-if="task.isDuplicate" class="upload-task-duplicate">秒传</span>
-                <span v-else class="upload-task-chunks">{{ task.uploadedChunks }}/{{ task.totalChunks }} 分片</span>
-                <span v-if="task.speed > 0" class="upload-task-speed">{{ formatFileSize(task.speed) }}/s</span>
-              </div>
-            </div>
-            <div class="upload-task-progress">
-              <div class="upload-task-progress-bar">
-                <div class="upload-task-progress-fill" :style="{ width: task.progress + '%' }"></div>
-              </div>
-              <div class="upload-task-status-text">{{ task.progress }}%</div>
-            </div>
-            <div class="upload-task-actions">
-              <n-button
-                v-if="task.status === 'uploading'"
-                text
-                size="small"
-                @click="pauseUpload(task.id)"
-              >
-                暂停
-              </n-button>
-              <n-button
-                v-if="task.status === 'paused'"
-                text
-                size="small"
-                @click="resumeUpload(task.id)"
-              >
-                继续
-              </n-button>
-              <n-button
-                v-if="task.status === 'pending' || task.status === 'paused' || task.status === 'error'"
-                text
-                size="small"
-                type="error"
-                @click="cancelUpload(task.id)"
-              >
-                取消
-              </n-button>
-              <span v-if="task.status === 'completed'" class="upload-task-completed">完成</span>
-              <span v-if="task.status === 'error'" class="upload-task-error">失败</span>
-            </div>
-          </div>
+        <div v-else class="upload-panel-empty">
+          <span>暂无上传任务</span>
         </div>
       </div>
 
@@ -1526,14 +1531,18 @@ async function onFilePickerChange(event: Event) {
   const target = event.target as HTMLInputElement;
   const files = target.files;
   console.log('=== 选择的文件 ===', files);
-  target.value = ''; // 立即清空，允许同名文件再次上传
+  console.log('=== 文件数量 ===', files?.length);
+
+  // 先检查文件
   if (!files || files.length === 0) {
     console.log('=== 没有选择文件 ===');
     return;
   }
 
   const fileArr = Array.from(files);
+  console.log('=== 文件数组 ===', fileArr);
   showUploadPanel.value = true;
+  console.log('=== 显示上传面板 ===', showUploadPanel.value);
 
   // 配置分片上传器
   chunkedUploader.options = {
@@ -1546,6 +1555,7 @@ async function onFilePickerChange(event: Event) {
     enableRateLimit: true, // 启用限流
     rateLimit: 2 * 1024 * 1024, // 限流2MB/s，避免网络拥塞
     onProgress: (task) => {
+      console.log('=== 上传进度 ===', task);
       // 更新任务进度
       const taskIndex = uploadTasks.value.findIndex(t => t.id === task.id);
       if (taskIndex !== -1) {
@@ -1553,6 +1563,7 @@ async function onFilePickerChange(event: Event) {
       }
     },
     onComplete: (task) => {
+      console.log('=== 上传完成 ===', task);
       // 任务完成
       const taskIndex = uploadTasks.value.findIndex(t => t.id === task.id);
       if (taskIndex !== -1) {
@@ -1569,6 +1580,7 @@ async function onFilePickerChange(event: Event) {
       }, 1000);
     },
     onError: (task, error) => {
+      console.error('=== 上传失败 ===', task, error);
       // 任务失败
       const taskIndex = uploadTasks.value.findIndex(t => t.id === task.id);
       if (taskIndex !== -1) {
@@ -1580,17 +1592,28 @@ async function onFilePickerChange(event: Event) {
 
   // 添加文件到上传队列
   for (const file of fileArr) {
+    console.log('=== 处理文件 ===', file.name);
     if (!beforeUpload(file)) {
+      console.log('=== 文件未通过验证 ===', file.name);
       continue;
     }
 
     try {
+      console.log('=== 添加任务到上传器 ===', file.name);
       const task = await chunkedUploader.addTask(file, FILE_MANAGER_UPLOAD_MODULE);
+      console.log('=== 任务创建成功 ===', task);
       uploadTasks.value.push(task);
+      console.log('=== 当前任务列表 ===', uploadTasks.value);
     } catch (error: any) {
+      console.error('=== 添加任务失败 ===', file.name, error);
       message.error(`${file.name} 添加到上传队列失败: ${error?.message || '未知错误'}`);
     }
   }
+
+  // 所有任务添加完成后清空 input，允许再次选择同名文件
+  setTimeout(() => {
+    target.value = '';
+  }, 100);
 }
 
 // ✅ 20260909-新增：上传任务控制函数
