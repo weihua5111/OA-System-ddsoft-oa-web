@@ -2660,21 +2660,24 @@ const getFileTypeName = (type: string) => {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
   gap: 12px;
-  padding: 8px 0;
+  padding: 12px 16px;
 
   &.compact {
     grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
     gap: 8px;
+    padding: 8px 16px;
   }
 
   &.standard {
     grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
     gap: 12px;
+    padding: 12px 16px;
   }
 
   &.spacious {
     grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
     gap: 16px;
+    padding: 16px 16px;
   }
 }
 
