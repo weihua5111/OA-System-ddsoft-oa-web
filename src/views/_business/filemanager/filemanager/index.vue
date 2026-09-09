@@ -20,6 +20,7 @@ import {
   NFormItem,
   NFormItemRow,
   NIcon,
+  NImage,
   NInput,
   NMenu,
   NModal,
@@ -31,7 +32,6 @@ import {
   NSwitch,
   NTag,
   NTree,
-  NImage,
   useDialog,
   useMessage,
   useNotification
@@ -48,9 +48,9 @@ import {
   CopyOutline,
   CreateOutline,
   CutOutline,
+  Document,
   DocumentTextOutline,
   DocumentsOutline,
-  Document,
   DownloadOutline,
   FolderOpenOutline,
   FolderOutline,
@@ -388,7 +388,6 @@ const previewFile = ref<any>(null);
 const previewUrl = ref('');
 const previewType = ref<'image' | 'pdf' | 'office' | 'text' | 'unsupported'>('unsupported');
 const previewLoading = ref(false);
-});
 const shareFile = ref<any>(null);
 
 // ✅ 20260604-100%对齐：分享给用户相关状态
@@ -1184,7 +1183,9 @@ const handleFilePreview = async (file: any) => {
     } else if (['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'].includes(ext)) {
       previewType.value = 'office';
       previewUrl.value = fileUrl;
-    } else if (['txt', 'md', 'json', 'xml', 'html', 'css', 'js', 'ts', 'java', 'py', 'c', 'cpp', 'h', 'go', 'rs'].includes(ext)) {
+    } else if (
+      ['txt', 'md', 'json', 'xml', 'html', 'css', 'js', 'ts', 'java', 'py', 'c', 'cpp', 'h', 'go', 'rs'].includes(ext)
+    ) {
       previewType.value = 'text';
       previewUrl.value = fileUrl;
     } else {
@@ -1193,7 +1194,7 @@ const handleFilePreview = async (file: any) => {
     }
   } catch (error: any) {
     previewType.value = 'unsupported';
-    message.error('获取预览信息失败: ' + error.message);
+    message.error(`获取预览信息失败: ${error.message}`);
   } finally {
     previewLoading.value = false;
   }
