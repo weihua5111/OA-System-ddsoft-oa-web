@@ -1165,8 +1165,8 @@ const handleFilePreview = async (file: any) => {
   try {
     // 先尝试调用后端预览服务
     const ext = file.fileName?.substring(file.fileName.lastIndexOf('.') + 1).toLowerCase() || '';
-    let previewUrl = '';
-    let previewType: 'image' | 'pdf' | 'office' | 'text' | 'unsupported' = 'unsupported';
+    let finalPreviewUrl = '';
+    let finalPreviewType: 'image' | 'pdf' | 'office' | 'text' | 'unsupported' = 'unsupported';
 
     try {
       // 调用后端预览API
@@ -1175,53 +1175,53 @@ const handleFilePreview = async (file: any) => {
 
       if (res && res.data && res.data.url) {
         // 后端预览成功
-        previewUrl = res.data.url;
-        previewType = res.data.type || 'unsupported';
+        finalPreviewUrl = res.data.url;
+        finalPreviewType = res.data.type || 'unsupported';
       } else {
         // 后端预览失败，降级为前端预览
         console.warn('后端预览失败，降级为前端预览');
-        previewUrl = file.fileHref || `/fe/file-manager/file/${file.id}`;
+        finalPreviewUrl = file.fileHref || `/fe/file-manager/file/${file.id}`;
 
         // 前端根据扩展名判断预览类型
         if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg'].includes(ext)) {
-          previewType = 'image';
+          finalPreviewType = 'image';
         } else if (ext === 'pdf') {
-          previewType = 'pdf';
+          finalPreviewType = 'pdf';
         } else if (['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'].includes(ext)) {
-          previewType = 'office';
+          finalPreviewType = 'office';
         } else if (
           ['txt', 'md', 'json', 'xml', 'html', 'css', 'js', 'ts', 'java', 'py', 'c', 'cpp', 'h', 'go', 'rs'].includes(
             ext
           )
         ) {
-          previewType = 'text';
+          finalPreviewType = 'text';
         } else {
-          previewType = 'unsupported';
+          finalPreviewType = 'unsupported';
         }
       }
     } catch (backendError: any) {
       // 后端预览API调用失败，降级为前端预览
       console.warn('后端预览API调用失败，降级为前端预览:', backendError.message);
-      previewUrl = file.fileHref || `/fe/file-manager/file/${file.id}`;
+      finalPreviewUrl = file.fileHref || `/fe/file-manager/file/${file.id}`;
 
       // 前端根据扩展名判断预览类型
       if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg'].includes(ext)) {
-        previewType = 'image';
+        finalPreviewType = 'image';
       } else if (ext === 'pdf') {
-        previewType = 'pdf';
+        finalPreviewType = 'pdf';
       } else if (['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'].includes(ext)) {
-        previewType = 'office';
+        finalPreviewType = 'office';
       } else if (
         ['txt', 'md', 'json', 'xml', 'html', 'css', 'js', 'ts', 'java', 'py', 'c', 'cpp', 'h', 'go', 'rs'].includes(ext)
       ) {
-        previewType = 'text';
+        finalPreviewType = 'text';
       } else {
-        previewType = 'unsupported';
+        finalPreviewType = 'unsupported';
       }
     }
 
-    previewUrl.value = previewUrl;
-    previewType.value = previewType;
+    previewUrl.value = finalPreviewUrl;
+    previewType.value = finalPreviewType;
   } catch (error: any) {
     previewType.value = 'unsupported';
     previewUrl.value = '';
