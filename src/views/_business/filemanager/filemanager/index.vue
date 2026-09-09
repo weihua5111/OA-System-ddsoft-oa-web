@@ -1395,33 +1395,26 @@ const handleContainerContextMenu = (event: MouseEvent) => {
 // ✅ 20260909-新增：智能计算菜单位置
 const calculateMenuPosition = (x: number, y: number) => {
   const padding = 10; // 边距
-  const estimatedMenuHeight = 300; // 预估菜单高度
+  const estimatedMenuHeight = 500; // 预估菜单高度（包含所有菜单项）
   const estimatedMenuWidth = 180; // 预估菜单宽度
 
-  // 先设置预估位置
-  contextMenuX.value = x;
-  contextMenuY.value = y;
+  // 检查是否超出底部，如果是则向上显示
+  if (y + estimatedMenuHeight > window.innerHeight - padding) {
+    // 向上显示
+    contextMenuY.value = Math.max(padding, y - estimatedMenuHeight);
+  } else {
+    // 向下显示
+    contextMenuY.value = y;
+  }
 
-  // 在 nextTick 中获取实际菜单尺寸并调整位置
-  nextTick(() => {
-    if (contextMenuRef.value) {
-      const menuRect = contextMenuRef.value.getBoundingClientRect();
-      const menuHeight = menuRect.height || estimatedMenuHeight;
-      const menuWidth = menuRect.width || estimatedMenuWidth;
-
-      // 检查是否超出底部
-      if (y + menuHeight > window.innerHeight - padding) {
-        // 向上显示
-        contextMenuY.value = Math.max(padding, y - menuHeight);
-      }
-
-      // 检查是否超出右侧
-      if (x + menuWidth > window.innerWidth - padding) {
-        // 向左显示
-        contextMenuX.value = Math.max(padding, x - menuWidth);
-      }
-    }
-  });
+  // 检查是否超出右侧，如果是则向左显示
+  if (x + estimatedMenuWidth > window.innerWidth - padding) {
+    // 向左显示
+    contextMenuX.value = Math.max(padding, x - estimatedMenuWidth);
+  } else {
+    // 向右显示
+    contextMenuX.value = x;
+  }
 };
 
 const hideContextMenu = () => {
@@ -2313,8 +2306,9 @@ const getFileTypeName = (type: string) => {
   padding: 4px 0;
   z-index: 9999;
   min-width: 150px;
-  max-height: 80vh;
+  max-height: 75vh;
   overflow-y: auto;
+  overflow-x: hidden;
 
   .context-menu-item {
     display: flex;
@@ -2323,6 +2317,7 @@ const getFileTypeName = (type: string) => {
     cursor: pointer;
     font-size: 13px;
     white-space: nowrap;
+    gap: 8px;
 
     &:hover {
       background: var(--surface-bg-color);
