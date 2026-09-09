@@ -7,7 +7,7 @@
 import { ref, computed, onMounted } from 'vue';
 import { NCard, NButton, NInput, NIcon, NSpace, NAlert, NStatistic, NRow, NCol, NTable, NModal, NProgress, NTag, NDivider, NDataTable, useMessage, useDialog } from 'naive-ui';
 
-import FileSelector from '../../file-library/selector/FileSelector.vue';
+import FileSelector from '@/views/_business/file-library/file-library/selector/FileSelector.vue';
 import {
   fetchCheckFileIntegrity,
   fetchBatchDeleteMissingFiles,

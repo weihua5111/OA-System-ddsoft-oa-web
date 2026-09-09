@@ -2,254 +2,81 @@
   <!-- .file-page 命名空间用于在 global.css 中精准限定本页面样式，不影响其他 TableSiderLayout 业务页 -->
   <div class="file-page h-full" :style="pageBgStyle">
   <TableSiderLayout sider-title="文件管理">
-    <!-- 左侧菜单 -->
+    <!-- 左侧导航：按「文件 / 共享 / 快速访问 / 工具」分组 -->
     <template #sider>
-      <n-menu
-        v-model:value="activeMenu"
-        :options="menuOptions"
-        @update:value="handleMenuSelect"
+      <SideNav
+        :active-key="activeMenu"
+        :unread-count="unReadCount"
+        :item-count="sortedFileList.length"
+        :total-size="currentTotalSize"
+        @select="handleMenuSelect"
       />
     </template>
 
     <!-- 右侧主内容 -->
     <div class="file-content">
-      <!-- 工具栏 -->
-      <div class="file-toolbar">
-        <div class="toolbar-left">
-          <!-- 新建文件夹：demo 环境无后端时也保留可见，权限交由后端接口校验 -->
-          <n-button
-            type="primary"
-            @click="handleCreateFolder"
-          >
-            <template #icon>
-              <n-icon aria-hidden="true"><FolderAdd /></n-icon>
-            </template>
-            新建文件夹
-          </n-button>
-          <!-- 新建 Office 文档下拉菜单：同上，权限交由后端校验 -->
-          <n-dropdown
-            @select="handleCreateOffice"
-            trigger="click"
-            :options="officeOptions"
-          >
-            <n-button type="primary">
-              <template #icon>
-                <n-icon aria-hidden="true"><Document /></n-icon>
-              </template>
-              新建文档
-              <template #suffix>
-                <n-icon aria-hidden="true"><ArrowDown /></n-icon>
-              </template>
-            </n-button>
-          </n-dropdown>
-          <!-- 上传文件：手点 button 触发隐藏 input.click()，绕开 Naive UI n-upload 在
-               :custom-request + slot 组合下「点击不触发 input」的偶发问题；
-               文件提交走统一的 uploadFile(file, 'filemanager')（见 docs/20260812-统一附件上传使用指南.md） -->
-          <n-button type="primary" @click="triggerFilePicker">
-            <template #icon>
-              <n-icon aria-hidden="true"><Upload /></n-icon>
-            </template>
-            上传文件
-          </n-button>
-          <!-- ✅ 20260909-新增：上传任务面板开关按钮 -->
-          <n-button
-            v-if="uploadTasks.length > 0"
-            type="default"
-            @click="toggleUploadPanel"
-          >
-            <template #icon>
-              <n-icon aria-hidden="true"><List /></n-icon>
-            </template>
-            上传任务 ({{ uploadTasks.length }})
-          </n-button>
-          <!-- 隐藏的多选 file input：通过 button @click 主动调用 .click() 打开系统选择器；
-               class="file-picker-input" + global.css 里 display:none !important 双保险防样式复位 -->
-          <input
-            ref="filePickerInput"
-            type="file"
-            multiple
-            class="file-picker-input"
-            @change="onFilePickerChange"
+      <div class="file-main">
+      <!-- 命令栏：面包屑、搜索与操作合并为一行。
+           原实现工具栏、面包屑、上传面板各占一行，列表可视区被压到 6~8 行 -->
+      <CommandBar
+        :breadcrumbs="breadcrumbItems"
+        :search-keyword="searchKeyword"
+        :sort-label="currentSortLabel"
+        :sort-order="sortOrder"
+        :sort-options="sortOptions"
+        :view-mode="viewMode"
+        :show-clear-recycle="activeMenu === 'recycle' && fileList.length > 0"
+        :selection-mode="selectedIds.length > 0"
+        @navigate="handleBreadcrumbClick"
+        @update:search-keyword="searchKeyword = $event"
+        @search="handleSearch"
+        @select-sort="handleSortChange"
+        @toggle-sort-order="toggleSortOrder"
+        @refresh="loadFileList"
+        @update:view-mode="viewMode = $event"
+        @create="handleCreateCommand"
+        @upload="handleUploadCommand"
+        @clear-recycle="handleClearRecycle"
+      >
+        <template #selection>
+          <SelectionBar
+            :count="selectedIds.length"
+            @download="handleBatchDownload"
+            @move="handleBatchMove"
+            @copy="handleBatchCopy"
+            @share="handleBatchShare"
+            @delete="handleBatchDelete"
+            @clear="clearSelection"
           />
-          <!-- ✅ 20260604-已对齐：清空回收站按钮（仅回收站视图） -->
-          <n-button
-            type="error"
-            @click="handleClearRecycle"
-            v-if="activeMenu === 'recycle' && fileList.length > 0"
-          >
-            <template #icon>
-              <n-icon aria-hidden="true"><Delete /></n-icon>
-            </template>
-            清空回收站
-          </n-button>
-        </div>
-        <div class="toolbar-right">
-          <!-- ✅ 20260604-已对齐：搜索功能 -->
-          <n-input
-            v-model:value="searchKeyword"
-            placeholder="搜索文件"
-            style="width: 200px"
-            @keyup.enter="handleSearch"
-            clearable
-          >
-            <template #prefix>
-              <n-icon aria-hidden="true"><Search /></n-icon>
-            </template>
-          </n-input>
-          <!-- ✅ 20260604-已对齐：排序功能 -->
-          <div class="sort-selector">
-            <n-dropdown @select="handleSortChange" trigger="click" :options="sortOptions">
-              <span class="sort-trigger">
-                <n-icon aria-hidden="true"><Sort /></n-icon>
-                {{ currentSortLabel }}
-                <n-icon aria-hidden="true"><ArrowDown /></n-icon>
-              </span>
-            </n-dropdown>
-            <!-- 升序/降序切换 -->
-            <n-button
-              text
-              @click="toggleSortOrder"
-              :title="sortOrder === 'asc' ? '升序' : '降序'"
-            >
-              <template #icon>
-                <n-icon aria-hidden="true">
-                  <Top v-if="sortOrder === 'asc'" />
-                  <Bottom v-else />
-                </n-icon>
-              </template>
-            </n-button>
-          </div>
-          <!-- 视图切换 -->
-          <n-button-group style="margin-left: 10px">
-            <n-button
-              :type="viewMode === 'list' ? 'primary' : 'default'"
-              @click="viewMode = 'list'"
-            >
-              <template #icon>
-                <n-icon aria-hidden="true"><List /></n-icon>
-              </template>
-            </n-button>
-            <n-button
-              :type="viewMode === 'grid' ? 'primary' : 'default'"
-              @click="viewMode = 'grid'"
-            >
-              <template #icon>
-                <n-icon aria-hidden="true"><Grid /></n-icon>
-              </template>
-            </n-button>
-          </n-button-group>
-        </div>
-      </div>
-
-      <!-- 文件路径导航 -->
-      <div class="file-breadcrumb">
-        <n-breadcrumb separator="/">
-          <template v-for="(item, index) in breadcrumbList" :key="index">
-            <n-breadcrumb-item
-              v-if="item"
-              @click="handleBreadcrumbClick(index)"
-            >
-              {{ item.name }}
-            </n-breadcrumb-item>
-          </template>
-        </n-breadcrumb>
-      </div>
-
-      <!-- ✅ 20260909-新增：文件上传进度显示 -->
-      <div v-if="uploadStatus !== 'idle'" class="upload-progress-bar">
-        <div class="upload-progress-content">
-          <div class="upload-progress-info">
-            <n-icon v-if="uploadStatus === 'uploading'" class="is-loading" aria-hidden="true"><Loading /></n-icon>
-            <n-icon v-else-if="uploadStatus === 'success'" aria-hidden="true" color="#18a058"><Check /></n-icon>
-            <n-icon v-else-if="uploadStatus === 'error'" aria-hidden="true" color="#d03050"><Close /></n-icon>
-            <span class="upload-progress-text">{{ uploadMessage }}</span>
-            <span v-if="uploadFileName" class="upload-filename">{{ uploadFileName }}</span>
-          </div>
-          <div v-if="uploadStatus === 'uploading'" class="upload-progress-track">
-            <div class="upload-progress-fill" :style="{ width: uploadProgress + '%' }"></div>
-          </div>
-          <div v-if="uploadStatus !== 'uploading'" class="upload-progress-status">
-            <span :class="{ 'status-success': uploadStatus === 'success', 'status-error': uploadStatus === 'error' }">
-              {{ uploadStatus === 'success' ? '上传成功' : '上传失败' }}
-            </span>
-            <n-button text size="small" @click="uploadStatus = 'idle'">关闭</n-button>
-          </div>
-        </div>
-      </div>
-
-      <!-- ✅ 20260909-新增：分片上传任务面板 -->
-      <div v-if="showUploadPanel" class="upload-panel">
-        <div v-if="uploadTasks.length > 0">
-          <div class="upload-panel-header">
-            <span class="upload-panel-title">上传任务 ({{ uploadTasks.length }})</span>
-            <div class="upload-panel-actions">
-              <n-button text size="small" @click="clearCompletedTasks">清理已完成</n-button>
-              <n-button text size="small" @click="showUploadPanel = false">关闭</n-button>
-            </div>
-          </div>
-          <div class="upload-task-list">
-            <div v-for="task in uploadTasks" :key="task.id" class="upload-task-item">
-              <div class="upload-task-info">
-                <div class="upload-task-name">{{ task.file.name }}</div>
-                <div class="upload-task-meta">
-                  <span>{{ formatFileSize(task.file.size) }}</span>
-                  <span v-if="task.isDuplicate" class="upload-task-duplicate">秒传</span>
-                  <span v-else class="upload-task-chunks">{{ task.uploadedChunks }}/{{ task.totalChunks }} 分片</span>
-                  <span v-if="task.speed > 0" class="upload-task-speed">{{ formatFileSize(task.speed) }}/s</span>
-                </div>
-              </div>
-              <div class="upload-task-progress">
-                <div class="upload-task-progress-bar">
-                  <div class="upload-task-progress-fill" :style="{ width: task.progress + '%' }"></div>
-                </div>
-                <div class="upload-task-status-text">{{ task.progress }}%</div>
-              </div>
-              <div class="upload-task-actions">
-                <n-button
-                  v-if="task.status === 'uploading'"
-                  text
-                  size="small"
-                  @click="pauseUpload(task.id)"
-                >
-                  暂停
-                </n-button>
-                <n-button
-                  v-if="task.status === 'paused'"
-                  text
-                  size="small"
-                  @click="resumeUpload(task.id)"
-                >
-                  继续
-                </n-button>
-                <n-button
-                  v-if="task.status === 'pending' || task.status === 'paused' || task.status === 'error'"
-                  text
-                  size="small"
-                  type="error"
-                  @click="cancelUpload(task.id)"
-                >
-                  取消
-                </n-button>
-                <span v-if="task.status === 'completed'" class="upload-task-completed">完成</span>
-                <span v-if="task.status === 'error'" class="upload-task-error">失败</span>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div v-else class="upload-panel-empty">
-          <span>暂无上传任务</span>
-        </div>
-      </div>
+        </template>
+      </CommandBar>
+      <!-- 隐藏的 file input：按钮回调里主动 .click() 调起系统选择器。
+           绕开 n-upload 在 :custom-request + slot 组合下偶发点不开 input 的问题。 -->
+      <input
+        ref="filePickerInput"
+        type="file"
+        multiple
+        class="file-picker-input"
+        @change="onFilePickerChange"
+      />
+      <!-- 文件夹上传需要 webkitdirectory，无法与多选文件共用同一个 input -->
+      <input
+        ref="folderPickerInput"
+        type="file"
+        webkitdirectory
+        class="file-picker-input"
+        @change="onFilePickerChange"
+      />
 
       <!-- 加载状态 -->
       <!-- ✅ 20260604-100%对齐：使用listLoadingFlag加载状态 -->
       <div v-if="listLoadingFlag" class="loading-wrapper">
-        <n-icon class="is-loading" aria-hidden="true"><Loading /></n-icon>
+        <n-icon class="is-loading" aria-hidden="true"><SyncOutline /></n-icon>
         <span>文件加载中...</span>
       </div>
 
       <!-- 文件列表 -->
-      <div v-else class="file-list-container" :class="viewMode" @contextmenu.prevent="handleContainerContextMenu($event)">
+      <div v-else class="file-list-container" :class="[viewMode, density]" @contextmenu.prevent="handleContainerContextMenu($event)">
         <!-- 列表视图 -->
         <n-data-table
           v-if="viewMode === 'list'"
@@ -262,7 +89,7 @@
         />
 
         <!-- 网格视图 -->
-        <div v-else class="file-grid">
+        <div v-else-if="viewMode === 'grid'" class="file-grid">
           <div
             v-for="file in sortedFileList"
             :key="file.id"
@@ -279,29 +106,32 @@
           </div>
         </div>
 
+        <!-- 画廊视图 -->
+        <GalleryView
+          v-else
+          :files="sortedFileList"
+          :selected-ids="selectedIds"
+          @open="handleOpen"
+          @select="(file: any) => handleGridClick(file)"
+          @contextmenu="(e: MouseEvent, file: any) => { e.stopPropagation(); e.preventDefault(); handleContextMenu(e, file); }"
+        />
+
         <!-- 空状态 -->
         <n-empty v-if="sortedFileList.length === 0" description="暂无文件" />
       </div>
 
-      <!-- 分页 -->
-      <div class="file-pagination" v-if="total > 0">
-        <n-pagination
-          v-model:page="currentPage"
-          v-model:page-size="pageSize"
-          :page-count="Math.ceil(total / pageSize)"
-          :page-sizes="[20, 50, 100]"
-          show-size-picker
-          @update:page="handlePageChange"
-          @update:page-size="handlePageChange"
-        />
-      </div>
-
-      <!-- 文件数量统计 -->
-      <!-- ✅ 20260604-100%对齐：加载状态和已全部加载提示 -->
-      <div class="file-count-info">
-        <span v-if="listLoadingFlag">文件加载中...</span>
-        <span v-else-if="!!sortedFileList.length">已全部加载，共{{ sortedFileList.length }}项</span>
-      </div>
+      <!-- 状态栏：统计 + 密度切换 + 分页，统一由 StatusBar 组件承载 -->
+      <StatusBar
+        :total="total"
+        :page-size="pageSize"
+        :current-page="currentPage"
+        :item-count="sortedFileList.length"
+        :selected-count="selectedIds.length"
+        :density="density"
+        @update:page="handlePageChange"
+        @update:page-size="handlePageChange"
+        @update:density="density = $event"
+      />
 
       <!-- ✅ 20260604-已对齐：右键菜单（完整功能） -->
       <div
@@ -314,103 +144,113 @@
       <template v-if="contextMenuFile">
         <!-- 打开 -->
         <div class="context-menu-item" @click="handleOpen(contextMenuFile)">
-          <n-icon aria-hidden="true"><FolderOpened /></n-icon>打开
+          <n-icon aria-hidden="true"><FolderOpenOutline /></n-icon>打开
         </div>
         <!-- 下载 -->
         <div class="context-menu-item" @click="handleDownload(contextMenuFile)" v-if="hasDownloadPermission(contextMenuFile)">
-          <n-icon aria-hidden="true"><Download /></n-icon>下载
+          <n-icon aria-hidden="true"><DownloadOutline /></n-icon>下载
         </div>
         <!-- 复制 -->
         <div class="context-menu-item" @click="handleCopy(contextMenuFile)" v-if="hasEditPermission(contextMenuFile)">
-          <n-icon aria-hidden="true"><DocumentCopy /></n-icon>复制
+          <n-icon aria-hidden="true"><CopyOutline /></n-icon>复制
         </div>
         <!-- 剪切 -->
         <div class="context-menu-item" @click="handleCut(contextMenuFile)" v-if="hasEditPermission(contextMenuFile)">
-          <n-icon aria-hidden="true"><Scissor /></n-icon>剪切
+          <n-icon aria-hidden="true"><CutOutline /></n-icon>剪切
         </div>
         <!-- 粘贴（有复制/剪切内容时显示） -->
         <!-- ✅ 20260604-100%对齐：使用 fileType === 'dir' 判断文件夹 -->
         <div class="context-menu-item" @click="handlePaste" v-if="clipboardFiles.length > 0 && contextMenuFile?.fileType === 'dir'">
-          <n-icon aria-hidden="true"><Document /></n-icon>粘贴
+          <n-icon aria-hidden="true"><DocumentTextOutline /></n-icon>粘贴
         </div>
         <n-divider style="margin: 4px 0" />
         <!-- 重命名 -->
         <div class="context-menu-item" @click="handleRename(contextMenuFile)" v-if="hasEditPermission(contextMenuFile)">
-          <n-icon aria-hidden="true"><Edit /></n-icon>重命名
+          <n-icon aria-hidden="true"><CreateOutline /></n-icon>重命名
         </div>
         <!-- ✅ 20260604-已对齐：操作日志 -->
         <div class="context-menu-item" @click="handleShowLog(contextMenuFile)" v-if="hasLogPermission(contextMenuFile)">
-          <n-icon aria-hidden="true"><Files /></n-icon>查看日志
+          <n-icon aria-hidden="true"><DocumentsOutline /></n-icon>查看日志
         </div>
         <!-- ✅ 20260604-已对齐：设置权限 -->
         <div class="context-menu-item" @click="handleShowAuthority(contextMenuFile)" v-if="hasOwnerPermission(contextMenuFile)">
-          <n-icon aria-hidden="true"><Key /></n-icon>设置权限
+          <n-icon aria-hidden="true"><KeyOutline /></n-icon>设置权限
         </div>
         <!-- 分享 -->
         <div class="context-menu-item" @click="handleShare(contextMenuFile)" v-if="hasEditPermission(contextMenuFile)">
-          <n-icon aria-hidden="true"><Share /></n-icon>分享
+          <n-icon aria-hidden="true"><ShareSocialOutline /></n-icon>分享
         </div>
         <!-- ✅ 20260909-共享（只有所有者才能共享） -->
         <div class="context-menu-item" @click="handleShowShareToUser(contextMenuFile)" v-if="hasSharePermission(contextMenuFile)">
-          <n-icon aria-hidden="true"><UserFilled /></n-icon>共享
+          <n-icon aria-hidden="true"><PersonOutline /></n-icon>共享
         </div>
         <!-- 移动到 -->
         <div class="context-menu-item" @click="handleMove(contextMenuFile)" v-if="hasEditPermission(contextMenuFile)">
-          <n-icon aria-hidden="true"><FolderOpened /></n-icon>移动到
-        </div>
-        <n-divider style="margin: 4px 0" />
-        <!-- 删除 -->
-        <div class="context-menu-item" @click="handleDelete(contextMenuFile)" v-if="hasDeletePermission(contextMenuFile)">
-          <n-icon aria-hidden="true"><Delete /></n-icon>删除
+          <n-icon aria-hidden="true"><FolderOpenOutline /></n-icon>移动到
         </div>
       </template>
       <!-- 空白区域菜单 -->
       <template v-else>
         <!-- 新建文件夹 -->
         <div class="context-menu-item" @click="handleCreateFolder" v-if="hasCreatePermission">
-          <n-icon aria-hidden="true"><FolderAdd /></n-icon>新建文件夹
+          <n-icon aria-hidden="true"><FolderOutline /></n-icon>新建文件夹
         </div>
         <!-- 粘贴（有复制/剪切内容时显示） -->
         <div class="context-menu-item" @click="handlePasteToCurrent" v-if="clipboardFiles.length > 0">
-          <n-icon aria-hidden="true"><Document /></n-icon>粘贴
+          <n-icon aria-hidden="true"><DocumentTextOutline /></n-icon>粘贴
         </div>
         <!-- 刷新 -->
         <div class="context-menu-item" @click="loadFileList">
-          <n-icon aria-hidden="true"><Refresh /></n-icon>刷新
+          <n-icon aria-hidden="true"><RefreshOutline /></n-icon>刷新
         </div>
       </template>
       <!-- 收藏/取消收藏（仅选中文件时显示） -->
       <template v-if="contextMenuFile">
         <div class="context-menu-item" @click="handleFavorite(contextMenuFile)">
-          <n-icon aria-hidden="true"><Star /></n-icon>{{ isFavorite(contextMenuFile?.id) ? '取消收藏' : '收藏' }}
+          <n-icon aria-hidden="true"><StarOutline /></n-icon>{{ isFavorite(contextMenuFile?.id) ? '取消收藏' : '收藏' }}
         </div>
         <!-- 常用文件 -->
         <div class="context-menu-item" @click="handleCommonUse(contextMenuFile)">
-          <n-icon aria-hidden="true"><Collection /></n-icon>{{ isCommonUse(contextMenuFile?.id) ? '取消常用' : '设为常用' }}
+          <n-icon aria-hidden="true"><BookmarkOutline /></n-icon>{{ isCommonUse(contextMenuFile?.id) ? '取消常用' : '设为常用' }}
         </div>
         <!-- ✅ 20260604-已对齐：右键菜单-我分享的-取消分享 -->
         <div class="context-menu-item" @click="handleCancelShare(contextMenuFile)" v-if="activeMenu === 'share-my'">
-          <n-icon aria-hidden="true"><Share /></n-icon>取消分享
+          <n-icon aria-hidden="true"><ShareSocialOutline /></n-icon>取消分享
         </div>
         <!-- ✅ 20260604-已对齐：右键菜单-分享给我的-标记已读 -->
         <div class="context-menu-item" @click="handleMarkShareRead(contextMenuFile)" v-if="activeMenu === 'share-to-me' && contextMenuFile?.shareFileType === 'folder'">
-          <n-icon aria-hidden="true"><Check /></n-icon>标记已读
+          <n-icon aria-hidden="true"><CheckmarkOutline /></n-icon>标记已读
         </div>
       </template>
       <n-divider style="margin: 4px 0" />
       <!-- 删除（正常视图） -->
       <div class="context-menu-item" @click="handleDelete(contextMenuFile)" v-if="contextMenuFile?.recycleFlag !== '1' && hasDeletePermission(contextMenuFile)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <n-icon aria-hidden="true"><Delete /></n-icon>删除
+        <n-icon aria-hidden="true"><TrashOutline /></n-icon>删除
       </div>
       <!-- ✅ 20260604-已对齐：还原（回收站视图） -->
       <div class="context-menu-item" @click="handleRestore(contextMenuFile)" v-if="contextMenuFile?.recycleFlag === '1'" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <n-icon aria-hidden="true"><Refresh /></n-icon>还原
+        <n-icon aria-hidden="true"><RefreshOutline /></n-icon>还原
       </div>
       <!-- ✅ 20260604-已对齐：彻底删除（回收站视图） -->
-      <div class="context-menu-item danger" @click="handlePermanentDelete(contextMenuFile)" v-if="contextMenuFile?.recycleFlag === '1' && hasDeletePermission(contextMenuFile)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <n-icon aria-hidden="true"><DeleteFilled /></n-icon>彻底删除
+        <div class="context-menu-item danger" @click="handlePermanentDelete(contextMenuFile)" v-if="contextMenuFile?.recycleFlag === '1' && hasDeletePermission(contextMenuFile)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          <n-icon aria-hidden="true"><TrashBinOutline /></n-icon>彻底删除
+        </div>
       </div>
-    </div>
+  </div>
+
+  <!-- 右侧检查器：选中单文件时展示详情，未选中展示目录统计 -->
+  <Inspector
+    v-if="!inspectorCollapsed"
+    :file="inspectorFile"
+    :item-count="sortedFileList.length"
+    :total-size="currentTotalSize"
+    @close="inspectorCollapsed = true"
+    @open="inspectorFile && handleOpen(inspectorFile)"
+    @download="inspectorFile && handleDownload(inspectorFile)"
+    @share="inspectorFile && handleShare(inspectorFile)"
+    @authority="inspectorFile && handleShowAuthority(inspectorFile)"
+    @log="inspectorFile && handleShowLog(inspectorFile)"
+  />
 
     <!-- 新建文件夹对话框 -->
     <n-modal v-model:show="createFolderDialogVisible" preset="dialog" title="新建文件夹">
@@ -569,6 +409,20 @@
       :file-href="fileAuthFileHref"
       @success="handleFileAuthSuccess"
     />
+
+    <!-- 完整性检查：复用既有组件，避免在文件视图里再堆一套表格 -->
+    <n-modal v-model:show="integrityDialogVisible" preset="card" title="文件完整性检查" style="width: 960px">
+      <FileIntegrityCheck />
+    </n-modal>
+
+    <!-- 传输中心：悬浮在右下角，不占据列表空间 -->
+    <TransferCenter
+      :tasks="uploadTasks"
+      @pause="pauseUpload"
+      @resume="resumeUpload"
+      @cancel="cancelUpload"
+      @clear="clearCompletedTasks"
+    />
   </div>
   </TableSiderLayout>
   </div>
@@ -578,62 +432,157 @@
 // 20260903-方案A：显式命名组件。script setup 匿名组件的 name 会被推断为文件名 "index"，
 // 与其他页面全部撞名，KeepAlive 的 include/exclude 按组件名匹配时行为不可控；
 // 显式声明后名称稳定唯一，缓存/排除逻辑（如 resetRouteCache）可精准命中本页
+import { ref, reactive, onMounted, onUnmounted, computed, h, nextTick } from 'vue';
+import {
+  NMenu,
+  NButton,
+  NIcon,
+  NInput,
+  NDropdown,
+  NDivider,
+  NDataTable,
+  NEmpty,
+  NPagination,
+  NBreadcrumb,
+  NBreadcrumbItem,
+  NModal,
+  NForm,
+  NFormItem,
+  NTag,
+  NTree,
+  NFormItemRow,
+  NRadioGroup,
+  NRadio,
+  NDatePicker,
+  NSelect,
+  NSwitch,
+  NBadge,
+  NDrawer,
+  NDrawerContent,
+  NSpin,
+  NButtonGroup,
+  useMessage,
+  useDialog,
+  useNotification
+} from 'naive-ui';
+import {
+  AddOutline,
+  ArrowDownOutline,
+  ArrowUpOutline,
+  BookmarkOutline,
+  CheckmarkOutline,
+  ChevronDownOutline,
+  CloseOutline,
+  CloudUploadOutline,
+  CopyOutline,
+  CreateOutline,
+  CutOutline,
+  DocumentTextOutline,
+  DocumentsOutline,
+  DownloadOutline,
+  FolderOpenOutline,
+  FolderOutline,
+  GridOutline,
+  KeyOutline,
+  ListOutline,
+  PersonOutline,
+  RefreshOutline,
+  SearchOutline,
+  SendOutline,
+  ShareSocialOutline,
+  StarOutline,
+  SwapVerticalOutline,
+  SyncOutline,
+  TimeOutline,
+  TrashBinOutline,
+  TrashOutline
+} from '@vicons/ionicons5';
+import {
+  fileList,
+  fileRoot,
+  fileChildren,
+  fileDetail,
+  createFolder,
+  fileUpload,
+  moveToRecycle,
+  restoreFromRecycle,
+  permanentDelete,
+  recycleList,
+  moveFile,
+  renameFile,
+  fileFolders,
+  fileRecently,
+  fileCommonUse,
+  fileFavorite,
+  fileFavoriteAdd,
+  fileFavoriteRemove,
+  fileFavoriteIds,
+  fileCommonUseAdd,
+  fileCommonUseRemove,
+  fileCommonUseIds,
+  fileShareCreate,
+  // ✅ 20260604-已对齐：分享相关API
+  fileShareMy,
+  fileShareToMe,
+  fileShareDelete,
+  fileShareRead,
+  fileAuth,
+  // ✅ 20260604-新增：日志相关API
+  getLogsPage,
+  getLogTypes,
+  // ✅ 20260604-100%对齐：旧系统API路径
+  fileManagerRoot,
+  fileManagerGetFileInfoById,
+  fileManagerRename,
+  fileManagerCreateFile,
+  fileManagerDelToRecycle,
+  fileManagerRecycleList,
+  fileManagerRestoreRecycle,
+  fileManagerDeleteRecycle,
+  fileManagerGetMeShareFile,
+  fileManagerGetToMeShare,
+  fileManagerReadShareDir,
+  fileManagerShareToUser,
+  fileManagerGetRecently,
+  fileManagerAddRecently,
+  fileManagerGetCommonUse,
+  fileManagerAddCommonUse,
+  fileManagerGetCollect,
+  fileManagerAddCollect
+} from '@/service/api/filemanager';
+import { fetchCopyFile, fetchCreateDoc } from '@/service/api/file';
+import { fetchGetUserList as fetchUserList } from '@/service/api/system/user';
+import { fetchGetAllRoleList as fetchRoleList } from '@/service/api/system/role';
+import { uploadFile as uploadUnifiedFile } from '@/service/api/system/personal-setting';
+import { type UploadTask, chunkedUploader } from '@/utils/chunkedUpload';
+import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
+import FileIcons from './components/FileIcons.vue';
+import FileIntegrityCheck from './components/FileIntegrityCheck.vue';
+
 defineOptions({
   name: 'FileManager'
 });
-
-import { ref, reactive, onMounted, onUnmounted, computed, h, nextTick } from 'vue';
-import { NMenu, NButton, NIcon, NInput, NDropdown, NDivider, NDataTable, NEmpty, NPagination, NBreadcrumb, NBreadcrumbItem, NModal, NForm, NFormItem, NTag, NTree, NFormItemRow, NRadioGroup, NRadio, NDatePicker, NSelect, NSwitch, NBadge, NDrawer, NDrawerContent, NSpin, NButtonGroup, useMessage, useDialog, useNotification } from 'naive-ui';
-
-import {
-  FolderOpened, Clock, Star, Collection, Delete, FolderAdd, Upload,
-  List, Grid, Download, Share, Edit, ArrowDown, DocumentCopy, Scissor,
-  Refresh, DeleteFilled, VideoPlay, Document, Picture, Headset, Files, Link,
-  Sort, Check, Top, Bottom, Key, Promotion, Loading, Search, Close, UserFilled
-} from '@element-plus/icons-vue';
-import FileIcons from './components/FileIcons.vue';
+import TransferCenter from './components/TransferCenter.vue';
+import SideNav from './components/SideNav.vue';
+import CommandBar from './components/CommandBar.vue';
+import SelectionBar from './components/SelectionBar.vue';
+import StatusBar from './components/StatusBar.vue';
+import GalleryView from './components/GalleryView.vue';
+import Inspector from './components/Inspector.vue';
 // ✅ 20260604-100%对齐：8 Tab权限设置对话框
 import FileAuthDialog from './components/FileAuthDialog.vue';
-import {
-  fileList, fileRoot, fileChildren, fileDetail, createFolder, fileUpload,
-  moveToRecycle, restoreFromRecycle, permanentDelete, recycleList,
-  moveFile, renameFile, fileFolders,
-  fileRecently, fileCommonUse, fileFavorite,
-  fileFavoriteAdd, fileFavoriteRemove, fileFavoriteIds,
-  fileCommonUseAdd, fileCommonUseRemove, fileCommonUseIds,
-  fileShareCreate,
-  // ✅ 20260604-已对齐：分享相关API
-  fileShareMy, fileShareToMe, fileShareDelete, fileShareRead, fileAuth,
-  // ✅ 20260604-新增：日志相关API
-  getLogsPage, getLogTypes,
-  // ✅ 20260604-100%对齐：旧系统API路径
-  fileManagerRoot, fileManagerGetFileInfoById, fileManagerRename,
-  fileManagerCreateFile, fileManagerDelToRecycle, fileManagerRecycleList,
-  fileManagerRestoreRecycle, fileManagerDeleteRecycle,
-  fileManagerGetMeShareFile, fileManagerGetToMeShare,
-  fileManagerReadShareDir, fileManagerShareToUser,
-  fileManagerGetRecently, fileManagerAddRecently,
-  fileManagerGetCommonUse, fileManagerAddCommonUse,
-  fileManagerGetCollect, fileManagerAddCollect,
-} from '@/service/api/filemanager';
 // ✅ 20260604-新增：复制文件和Office文档创建API
-import { fetchCopyFile, fetchCreateDoc } from '@/service/api/file';
 // ✅ 20260604-新增：用户、角色列表API
-import { fetchGetUserList as fetchUserList } from '@/service/api/system/user';
-import { fetchGetAllRoleList as fetchRoleList } from '@/service/api/system/role';
 // 统一附件上传：复用 personal-setting 提供的 uploadFile（见 docs/20260812-统一附件上传使用指南.md）
-import { uploadFile as uploadUnifiedFile } from '@/service/api/system/personal-setting';
 // ✅ 20260909-新增：分片上传工具
-import { chunkedUploader, type UploadTask } from '@/utils/chunkedUpload';
-import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
 
-// 页面底色：用户设置了系统背景时让位给系统背景，否则亮色保持 #f0f2f5、暗色走主题 token。
+// 页面底色：用户设置了系统背景时让位给系统背景，否则亮色走 --file-page-bg（与 global.css 同源）、暗色走主题 token。
 // 左右两张白卡（.sider-layout-card / .file-content）不受影响，始终是卡片色。
 import { useThemeStore } from '@/store/modules/theme';
 const themeStore = useThemeStore();
 const pageBgStyle = computed(() => {
   if (themeStore.hasCustomBackground) return undefined;
-  return themeStore.darkMode ? undefined : { backgroundColor: '#f0f2f5' };
+  return themeStore.darkMode ? undefined : { backgroundColor: 'var(--file-page-bg)' };
 });
 
 // ✅ 20260604-替换为Naive UI：Message, Dialog, Notification
@@ -642,7 +591,15 @@ const dialog = useDialog();
 const notification = useNotification();
 
 const activeMenu = ref('all');
-const viewMode = ref('list');
+// 三视图：列表 / 网格 / 画廊。画廊视图由 GalleryView 组件承载（P1 三视图补齐）
+const viewMode = ref<'list' | 'grid' | 'gallery'>('list');
+
+// 密度：直接决定列表行高，是「专属工作区」体感的关键开关（紧凑 36 / 标准 44 / 宽松 56）
+type Density = 'compact' | 'standard' | 'spacious';
+const density = ref<Density>('standard');
+
+// 右侧检查器折叠态：默认展开，选中单文件时展示详情，未选中展示目录统计
+const inspectorCollapsed = ref(false);
 const searchKeyword = ref('');
 const currentPage = ref(1);
 const pageSize = ref(20);
@@ -703,6 +660,8 @@ const favoriteIds = ref<number[]>([]);
 const commonUseIds = ref<number[]>([]);
 const currentParentId = ref<number | null>(null);
 const breadcrumbList = ref<{ id: number | null; name: string }[]>([{ id: null, name: '全部文件' }]);
+// 先过滤空项再渲染，避免在 <template v-for> 上挂 key（vue/no-v-for-template-key）
+const breadcrumbItems = computed(() => breadcrumbList.value.filter(Boolean));
 const folderTree = ref<any[]>([]);
 
 // ✅ 20260604-新增：剪贴板状态（复制/剪切）
@@ -723,6 +682,8 @@ const roleList = ref<any[]>([]);
 
 // ✅ 20260604-100%对齐：权限设置相关状态（8个Tab对话框）
 const fileAuthDialogVisible = ref(false);
+// 完整性检查是独立面板而非文件视图，选中侧栏入口时以弹窗承载
+const integrityDialogVisible = ref(false);
 const fileAuthFileId = ref<number | null>(null);
 const fileAuthFileName = ref('');
 const fileAuthFileHref = ref('');
@@ -735,15 +696,9 @@ const officeForm = reactive({
   fileType: '' as 'docx' | 'xlsx' | 'pptx' | ''
 });
 
-// ✅ 20260909-新增：文件上传进度和状态管理
-const uploadProgress = ref(0); // 当前进度百分比
-const uploadStatus = ref<'idle' | 'uploading' | 'success' | 'error'>('idle'); // 上传状态
-const uploadMessage = ref(''); // 上传状态消息
-const uploadFileName = ref(''); // 当前上传的文件名
-
-// ✅ 20260909-新增：分片上传任务管理
+// 分片上传任务。进度与队列统一交给右下角传输中心渲染，
+// 页面内不再保留内联进度状态，避免上传时挤压列表高度
 const uploadTasks = ref<UploadTask[]>([]); // 上传任务列表
-const showUploadPanel = ref(true); // 是否显示上传面板（默认显示）
 
 // 右键菜单
 const contextMenuVisible = ref(false);
@@ -766,7 +721,7 @@ const shareForm = reactive({
   expireTime: null as Date | null,
   password: '',
   btnDown: '1',
-  btnEdit: '0',
+  btnEdit: '0'
 });
 const shareFile = ref<any>(null);
 
@@ -776,74 +731,109 @@ const shareToUserForm = reactive({
   users: [] as number[]
 });
 const shareToUserFile = ref<any>(null);
+// 批量共享时记录全部目标文件；单个共享时为空数组，回退到 shareToUserFile
+const batchShareIds = ref<number[]>([]);
 
 // 统一附件上传：调用 uploadFile(file, 'filemanager') 走后端统一上传端点，
 // 上传完成后用返回的 fileHref 关联到当前目录（根目录允许父级为空）。
 // 抽出 FILE_MANAGER_UPLOAD_MODULE 常量便于在其它位置复用同一模块标识。
 const FILE_MANAGER_UPLOAD_MODULE = 'filemanager';
 
-// ✅ 20260604-替换为Naive UI：菜单选项
-const menuOptions = computed(() => [
-  {
-    label: '全部文件',
-    key: 'all',
-    icon: () => h(NIcon, null, { default: () => h(FolderOpened) })
-  },
-  {
-    label: '我分享的',
-    key: 'share-my',
-    icon: () => h(NIcon, null, { default: () => h(Share) })
-  },
-  {
-    // 20260831-修复：Naive UI NMenu 的 label 渲染函数必须返回 VNode；
-    // 原代码把 children 写成第三个参数的函数，导致渲染为空，左侧只显示图标没有文字。
-    label: () => {
-      const children: ReturnType<typeof h>[] = [h('span', null, '分享给我的')];
-      if (unReadCount.value > 0) {
-        children.push(
-          h(NBadge, { value: unReadCount.value, max: 99, style: 'margin-left: 6px;' })
-        );
-      }
-      return h('div', { style: 'display: inline-flex; align-items: center;' }, children);
-    },
-    key: 'share-to-me',
-    icon: () => h(NIcon, null, { default: () => h(Promotion) })
-  },
-  {
-    label: '回收站',
-    key: 'recycle',
-    icon: () => h(NIcon, null, { default: () => h(Delete) })
-  },
-  {
-    label: '最近使用',
-    key: 'recent',
-    icon: () => h(NIcon, null, { default: () => h(Clock) })
-  },
-  {
-    label: '我的收藏',
-    key: 'favorite',
-    icon: () => h(NIcon, null, { default: () => h(Collection) })
-  },
-  {
-    label: '常用文件',
-    key: 'common',
-    icon: () => h(NIcon, null, { default: () => h(Star) })
-  }
-]);
+// 侧栏底部统计：后端暂未提供容量接口，先按当前列表汇总，不虚构配额数字
+const currentTotalSize = computed(() =>
+  sortedFileList.value.reduce((sum, file) => sum + (Number(file.fileSize) || 0), 0)
+);
 
 // ✅ 20260604-替换为Naive UI：排序选项
 const sortOptions = [
-  { label: () => h('span', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } }, ['按修改时间', sortField.value === 'updateDate' ? h(NIcon, null, { default: () => h(Check) }) : null]), key: '{ "field": "updateDate", "label": "按修改时间" }' },
-  { label: () => h('span', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } }, ['按创建时间', sortField.value === 'createDate' ? h(NIcon, null, { default: () => h(Check) }) : null]), key: '{ "field": "createDate", "label": "按创建时间" }' },
-  { label: () => h('span', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } }, ['按名字', sortField.value === 'fileShowName' ? h(NIcon, null, { default: () => h(Check) }) : null]), key: '{ "field": "fileShowName", "label": "按名字" }' }
+  {
+    label: () =>
+      h('span', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } }, [
+        '按修改时间',
+        sortField.value === 'updateDate' ? h(NIcon, null, { default: () => h(CheckmarkOutline) }) : null
+      ]),
+    key: '{ "field": "updateDate", "label": "按修改时间" }'
+  },
+  {
+    label: () =>
+      h('span', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } }, [
+        '按创建时间',
+        sortField.value === 'createDate' ? h(NIcon, null, { default: () => h(CheckmarkOutline) }) : null
+      ]),
+    key: '{ "field": "createDate", "label": "按创建时间" }'
+  },
+  {
+    label: () =>
+      h('span', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } }, [
+        '按名字',
+        sortField.value === 'fileShowName' ? h(NIcon, null, { default: () => h(CheckmarkOutline) }) : null
+      ]),
+    key: '{ "field": "fileShowName", "label": "按名字" }'
+  }
 ];
 
-// ✅ 20260604-替换为Naive UI：Office文档选项
-const officeOptions = [
-  { label: () => h('span', { style: 'display: flex; align-items: center; gap: 8px' }, [h(NIcon, null, { default: () => h(Document) }), 'Word 文档']), key: 'docx' },
-  { label: () => h('span', { style: 'display: flex; align-items: center; gap: 8px' }, [h(NIcon, null, { default: () => h(Grid) }), 'Excel 表格']), key: 'xlsx' },
-  { label: () => h('span', { style: 'display: flex; align-items: center; gap: 8px' }, [h(NIcon, null, { default: () => h(Files) }), 'PPT 演示']), key: 'pptx' }
+/**
+ * 新建下拉：把「新建文件夹 + 三种 Office 文档」收进一个次级按钮。
+ * 原实现把「新建文件夹」「新建文档」「上传」三个实心主按钮并排，视觉层级完全塌方。
+ */
+const newOptions = [
+  {
+    label: () =>
+      h('span', { style: 'display: flex; align-items: center; gap: 8px' }, [
+        h(NIcon, null, { default: () => h(FolderOutline) }),
+        '新建文件夹'
+      ]),
+    key: 'folder'
+  },
+  {
+    label: () =>
+      h('span', { style: 'display: flex; align-items: center; gap: 8px' }, [
+        h(NIcon, null, { default: () => h(DocumentTextOutline) }),
+        'Word 文档'
+      ]),
+    key: 'docx'
+  },
+  {
+    label: () =>
+      h('span', { style: 'display: flex; align-items: center; gap: 8px' }, [
+        h(NIcon, null, { default: () => h(GridOutline) }),
+        'Excel 表格'
+      ]),
+    key: 'xlsx'
+  },
+  {
+    label: () =>
+      h('span', { style: 'display: flex; align-items: center; gap: 8px' }, [
+        h(NIcon, null, { default: () => h(DocumentsOutline) }),
+        'PPT 演示'
+      ]),
+    key: 'pptx'
+  }
 ];
+
+/** 上传下拉：文件与文件夹需要不同的 input（文件夹要 webkitdirectory），故拆两项 */
+const uploadOptions = [
+  { label: '上传文件', key: 'file' },
+  { label: '上传文件夹', key: 'folder' }
+];
+
+const folderPickerInput = ref<HTMLInputElement | null>(null);
+
+function handleUploadCommand(key: string) {
+  if (key === 'folder') {
+    folderPickerInput.value?.click();
+  } else {
+    triggerFilePicker();
+  }
+}
+
+function handleCreateCommand(key: string) {
+  if (key === 'folder') {
+    handleCreateFolder();
+  } else {
+    handleCreateOffice(key);
+  }
+}
 
 // ✅ 20260604-替换为Naive UI：用户选项
 const userOptions = computed(() =>
@@ -868,31 +858,39 @@ const tableColumns = computed(() => [
       const fileExists = row.fileExists !== false;
       // 判断是否为文件夹（支持多种文件夹类型标识）
       const isFolder = row.fileType === 'dir' || row.fileType === 'folder';
-      return h('div', {
-        class: `file-name-cell ${isFolder ? 'is-folder' : ''}`,
-        style: { display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' },
-        onClick: (e: MouseEvent) => {
-          e.stopPropagation();
-          e.preventDefault();
-          if (isFolder) {
-            handleFolderClick(row);
-          } else {
-            handleFilePreview(row);
+      return h(
+        'div',
+        {
+          class: `file-name-cell ${isFolder ? 'is-folder' : ''}`,
+          style: { display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' },
+          onClick: (e: MouseEvent) => {
+            e.stopPropagation();
+            e.preventDefault();
+            if (isFolder) {
+              handleFolderClick(row);
+            } else {
+              handleFilePreview(row);
+            }
           }
-        }
-      }, [
-        h(FileIcons, { type: getFileIcon(row), size: 20, class: `file-icon-${row.fileType}` }),
-        h('span', {
-          style: {
-            flex: 1,
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap',
-            color: fileExists ? undefined : '#ccc'
-          }
-        }, row.fileName),
-        row.recycleFlag === '1' ? h(NTag, { type: 'error', size: 'small' }, { default: () => '已删除' }) : null
-      ]);
+        },
+        [
+          h(FileIcons, { type: getFileIcon(row), size: 20, class: `file-icon-${row.fileType}` }),
+          h(
+            'span',
+            {
+              style: {
+                flex: 1,
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+                color: fileExists ? undefined : 'var(--n-text-color-3)'
+              }
+            },
+            row.fileName
+          ),
+          row.recycleFlag === '1' ? h(NTag, { type: 'error', size: 'small' }, { default: () => '已删除' }) : null
+        ]
+      );
     }
   },
   {
@@ -925,12 +923,34 @@ const tableColumns = computed(() => [
 
       if (hasDownloadPermission(row)) {
         actions.push(
-          h(NButton, { text: true, type: 'primary', onClick: (e: MouseEvent) => { e.stopPropagation(); handleDownload(row); } }, { default: () => '下载' })
+          h(
+            NButton,
+            {
+              text: true,
+              type: 'primary',
+              onClick: (e: MouseEvent) => {
+                e.stopPropagation();
+                handleDownload(row);
+              }
+            },
+            { default: () => '下载' }
+          )
         );
       }
       if (hasEditPermission(row)) {
         actions.push(
-          h(NButton, { text: true, type: 'primary', onClick: (e: MouseEvent) => { e.stopPropagation(); handleShare(row); } }, { default: () => '分享' })
+          h(
+            NButton,
+            {
+              text: true,
+              type: 'primary',
+              onClick: (e: MouseEvent) => {
+                e.stopPropagation();
+                handleShare(row);
+              }
+            },
+            { default: () => '分享' }
+          )
         );
       }
 
@@ -942,8 +962,14 @@ const tableColumns = computed(() => [
           moreOptions.push({ label: '移动', key: 'move' });
           moreOptions.push({ label: '复制', key: 'copy' });
         }
-        moreOptions.push({ label: activeMenu.value !== 'favorite' ? (isFavorite(row.id) ? '取消收藏' : '收藏') : '', key: 'favorite' });
-        moreOptions.push({ label: activeMenu.value !== 'common' ? (isCommonUse(row.id) ? '取消常用' : '设为常用') : '', key: 'commonUse' });
+        moreOptions.push({
+          label: activeMenu.value !== 'favorite' ? (isFavorite(row.id) ? '取消收藏' : '收藏') : '',
+          key: 'favorite'
+        });
+        moreOptions.push({
+          label: activeMenu.value !== 'common' ? (isCommonUse(row.id) ? '取消常用' : '设为常用') : '',
+          key: 'commonUse'
+        });
 
         if (activeMenu.value === 'share-my') {
           moreOptions.push({ label: '取消分享', key: 'cancelShare' });
@@ -963,13 +989,22 @@ const tableColumns = computed(() => [
         }
 
         actions.push(
-          h(NDropdown, {
-            onSelect: (key: string) => handleMoreCommand(key, row),
-            trigger: 'click',
-            options: moreOptions
-          }, {
-            default: () => h(NButton, { text: true, type: 'primary' }, { default: () => [h('span', '更多'), h(NIcon, null, { default: () => h(ArrowDown) })] })
-          })
+          h(
+            NDropdown,
+            {
+              onSelect: (key: string) => handleMoreCommand(key, row),
+              trigger: 'click',
+              options: moreOptions
+            },
+            {
+              default: () =>
+                h(
+                  NButton,
+                  { text: true, type: 'primary' },
+                  { default: () => [h('span', '更多'), h(NIcon, null, { default: () => h(ChevronDownOutline) })] }
+                )
+            }
+          )
         );
       }
 
@@ -980,7 +1015,14 @@ const tableColumns = computed(() => [
 
 // ✅ 20260604-替换为Naive UI：日志表格列
 const logTableColumns = [
-  { title: '操作类型', key: 'logType', width: 100, render(row: any) { return getLogTypeName(row.logType); } },
+  {
+    title: '操作类型',
+    key: 'logType',
+    width: 100,
+    render(row: any) {
+      return getLogTypeName(row.logType);
+    }
+  },
   { title: '描述', key: 'description', minWidth: 150 },
   { title: '操作人', key: 'userName', width: 100 },
   { title: '操作时间', key: 'createTime', width: 180 },
@@ -1002,7 +1044,7 @@ const disabledDate = (timestamp: number) => {
 
 // ✅ 20260604-100%对齐：排序后的文件列表
 const sortedFileList = computed(() => {
-  let list = [...fileList.value];
+  const list = [...fileList.value];
 
   // ✅ 20260604-100%对齐：最近使用时跳过排序
   if (activeMenu.value === 'recent') {
@@ -1036,6 +1078,13 @@ const sortedFileList = computed(() => {
 
   // 文件夹排在前面
   return [...folders, ...files];
+});
+
+// 右侧检查器展示的文件：仅在选中「恰好一个」时定位该文件；
+// 多选或空选时检查器退化为目录统计（Inspector 内部处理），不与批量操作条抢焦点
+const inspectorFile = computed(() => {
+  if (selectedIds.value.length !== 1) return null;
+  return sortedFileList.value.find(f => f.id === selectedIds.value[0]) || null;
 });
 
 onMounted(() => {
@@ -1114,9 +1163,17 @@ const loadRoleList = async () => {
 };
 
 // ✅ 20260604-新增：排序切换
-const handleSortChange = (command: { field: string; label: string }) => {
-  sortField.value = command.field;
-  // 触发重新排序（computed会自动更新）
+// 下拉项的 key 是 JSON 字符串（历史遗留写法）。旧实现直接把字符串当对象取 .field，
+// 取到 undefined 后排序始终不生效，这里改为解析后再赋值。
+const handleSortChange = (key: string) => {
+  try {
+    const parsed = JSON.parse(key);
+    if (parsed?.field) {
+      sortField.value = parsed.field;
+    }
+  } catch {
+    // key 非 JSON 时视为无效排序项，保持当前排序不变
+  }
 };
 
 const toggleSortOrder = () => {
@@ -1139,9 +1196,7 @@ const loadFileList = async () => {
         res = await fileManagerRoot();
         // ✅ 20260604-100%对齐：处理返回结构 res.data.fileDatas.map(item => item.fileManager)
         // 兼容完整 R({code,data}) 与剥层后({fileDatas,rootPath,authRel})两种形态
-        const data: any = res?.data && typeof res.data === 'object' && 'fileDatas' in res.data
-          ? res.data
-          : res;
+        const data: any = res?.data && typeof res.data === 'object' && 'fileDatas' in res.data ? res.data : res;
         if (data && (data.fileDatas || data.rows || res?.code === 200 || res?.code === '0' || res?.code === 0)) {
           fileList.value = (data.fileDatas || []).map((item: any) => {
             return item.fileManager ? { ...item.fileManager } : { ...item };
@@ -1162,9 +1217,7 @@ const loadFileList = async () => {
       } else {
         // ✅ 20260604-100%对齐：获取文件夹内容
         res = await fileManagerGetFileInfoById(currentParentId.value);
-        const data: any = res?.data && typeof res.data === 'object' && 'fileDatas' in res.data
-          ? res.data
-          : res;
+        const data: any = res?.data && typeof res.data === 'object' && 'fileDatas' in res.data ? res.data : res;
         if (data && (data.fileDatas || data.rows || res?.code === 200 || res?.code === '0' || res?.code === 0)) {
           fileList.value = (data.fileDatas || []).map((item: any) => {
             return item.fileManager ? { ...item.fileManager } : { ...item };
@@ -1203,7 +1256,7 @@ const loadFileList = async () => {
     } else if (activeMenu.value === 'recycle') {
       // ✅ 20260604-100%对齐：回收站
       res = await fileManagerRecycleList();
-      // 回收站接口返回 R.ok(List)，transform 剥层后 res 本身就是数组
+      // 回收站接口返回 R.ok(ListOutline)，transform 剥层后 res 本身就是数组
       const recycleData: any = res?.data ?? res;
       fileList.value = Array.isArray(recycleData) ? recycleData : [];
     } else if (activeMenu.value === 'share-my') {
@@ -1246,9 +1299,9 @@ const loadFileList = async () => {
 // ✅ 20260604-新增：加载文件权限（性能优化：批量加载）
 const loadFileAuths = async (files: any[]) => {
   if (!files || files.length === 0) return;
-  
+
   // 性能优化：批量并行加载权限
-  const authPromises = files.map(async (file) => {
+  const authPromises = files.map(async file => {
     try {
       const res = await fileAuth(file.id);
       if (res.data) {
@@ -1258,7 +1311,7 @@ const loadFileAuths = async (files: any[]) => {
       console.error(`加载文件权限失败: ${file.id}`, error);
     }
   });
-  
+
   await Promise.allSettled(authPromises);
 };
 
@@ -1286,6 +1339,11 @@ const loadCommonUseIds = async () => {
 };
 
 const handleMenuSelect = (index: string) => {
+  // 完整性检查不是文件视图，打开独立面板即可，不重置列表也不触发加载
+  if (index === 'integrity') {
+    integrityDialogVisible.value = true;
+    return;
+  }
   activeMenu.value = index;
   currentParentId.value = null;
   breadcrumbList.value = [{ id: null, name: getMenuName(index) }];
@@ -1304,11 +1362,11 @@ const handleMenuSelect = (index: string) => {
 // ✅ 20260604-新增：获取菜单名称
 const getMenuName = (index: string) => {
   const names: Record<string, string> = {
-    'all': '全部文件',
-    'recent': '最近使用',
-    'common': '常用文件',
-    'favorite': '我的收藏',
-    'recycle': '回收站',
+    all: '全部文件',
+    recent: '最近使用',
+    common: '常用文件',
+    favorite: '我的收藏',
+    recycle: '回收站',
     'share-my': '我分享的',
     'share-to-me': '分享给我'
   };
@@ -1436,9 +1494,9 @@ const handleCreateOffice = (type: string) => {
   officeForm.fileName = '';
   officeForm.fileType = type as 'docx' | 'xlsx' | 'pptx';
   const typeNames: Record<string, string> = {
-    'docx': '新建 Word 文档',
-    'xlsx': '新建 Excel 表格',
-    'pptx': '新建 PPT 演示'
+    docx: '新建 Word 文档',
+    xlsx: '新建 Excel 表格',
+    pptx: '新建 PPT 演示'
   };
   officeDialogTitle.value = typeNames[type] || '新建文档';
   createOfficeDialogVisible.value = true;
@@ -1487,7 +1545,7 @@ const confirmCreateFolder = async () => {
     loadFileList();
   } catch (error: any) {
     // ✅ 20260604-100%对齐：创建文件夹失败提示
-    message.error('创建文件夹失败，' + (error?.message || error?.msg || '未知错误'));
+    message.error(`创建文件夹失败，${error?.message || error?.msg || '未知错误'}`);
   }
 };
 
@@ -1513,7 +1571,6 @@ const filePickerInput = ref<HTMLInputElement | null>(null);
  * 表现为「按钮在但点不开」。手动 ref 直接 .click() 是最稳的。
  */
 function triggerFilePicker() {
-  console.log('=== 触发文件选择器 ===', filePickerInput.value);
   if (filePickerInput.value) {
     filePickerInput.value.click();
   } else {
@@ -1527,22 +1584,15 @@ function triggerFilePicker() {
  * ✅ 20260909-新增：支持断点续传、秒传、队列管理等高级功能
  */
 async function onFilePickerChange(event: Event) {
-  console.log('=== 文件选择器change事件触发 ===');
   const target = event.target as HTMLInputElement;
   const files = target.files;
-  console.log('=== 选择的文件 ===', files);
-  console.log('=== 文件数量 ===', files?.length);
 
   // 先检查文件
   if (!files || files.length === 0) {
-    console.log('=== 没有选择文件 ===');
     return;
   }
 
   const fileArr = Array.from(files);
-  console.log('=== 文件数组 ===', fileArr);
-  showUploadPanel.value = true;
-  console.log('=== 显示上传面板 ===', showUploadPanel.value);
 
   // 配置分片上传器
   chunkedUploader.options = {
@@ -1555,16 +1605,14 @@ async function onFilePickerChange(event: Event) {
     enableRateLimit: true, // 启用限流
     rateLimit: 2 * 1024 * 1024, // 限流2MB/s，避免网络拥塞
     parentId: currentParentId.value, // 传递当前目录ID
-    onProgress: (task) => {
-      console.log('=== 上传进度 ===', task);
+    onProgress: task => {
       // 更新任务进度
       const taskIndex = uploadTasks.value.findIndex(t => t.id === task.id);
       if (taskIndex !== -1) {
         uploadTasks.value[taskIndex] = task;
       }
     },
-    onComplete: (task) => {
-      console.log('=== 上传完成 ===', task);
+    onComplete: task => {
       // 任务完成
       const taskIndex = uploadTasks.value.findIndex(t => t.id === task.id);
       if (taskIndex !== -1) {
@@ -1593,24 +1641,18 @@ async function onFilePickerChange(event: Event) {
 
   // 添加文件到上传队列
   for (const file of fileArr) {
-    console.log('=== 处理文件 ===', file.name);
     if (!beforeUpload(file)) {
-      console.log('=== 文件未通过验证 ===', file.name);
       continue;
     }
 
     // 每次上传前更新 parentId，确保上传到当前目录
     chunkedUploader.parentId = currentParentId.value;
-    console.log('=== 当前目录ID ===', currentParentId.value);
 
     try {
-      console.log('=== 添加任务到上传器 ===', file.name);
       const task = await chunkedUploader.addTask(file, FILE_MANAGER_UPLOAD_MODULE);
-      console.log('=== 任务创建成功 ===', task);
       uploadTasks.value.push(task);
-      console.log('=== 当前任务列表 ===', uploadTasks.value);
     } catch (error: any) {
-      console.error('=== 添加任务失败 ===', file.name, error);
+      console.error('添加任务失败', file.name, error);
       message.error(`${file.name} 添加到上传队列失败: ${error?.message || '未知错误'}`);
     }
   }
@@ -1639,10 +1681,6 @@ function clearCompletedTasks() {
   uploadTasks.value = uploadTasks.value.filter(t => t.status !== 'completed' && t.status !== 'error');
 }
 
-function toggleUploadPanel() {
-  showUploadPanel.value = !showUploadPanel.value;
-}
-
 const handleDownload = (file: any) => {
   window.open(`/fe/file/download/${file.filePath}`, '_blank');
   hideContextMenu();
@@ -1651,7 +1689,7 @@ const handleDownload = (file: any) => {
 // ✅ 20260909-新增：打开文件/文件夹
 const handleOpen = (file: any) => {
   if (!file) return;
-  
+
   // 文件夹：进入文件夹
   if (file.fileType === 'dir' || file.fileType === 'folder') {
     currentParentId.value = file.id;
@@ -1679,6 +1717,7 @@ const handleShare = (file: any) => {
 // ✅ 20260604-新增：分享给用户（共享功能）
 const handleShowShareToUser = (file: any) => {
   shareToUserFile.value = file;
+  batchShareIds.value = [];
   shareToUserForm.users = [];
   shareToUserDialogVisible.value = true;
   hideContextMenu();
@@ -1691,13 +1730,12 @@ const confirmShareToUser = async () => {
     message.warning('请选择用户');
     return;
   }
+  const ids = batchShareIds.value.length > 0 ? batchShareIds.value : [shareToUserFile.value?.id];
   try {
-    await fileManagerShareToUser({
-      fileId: shareToUserFile.value.id,
-      userIds: shareToUserForm.users
-    });
+    await Promise.all(ids.map(fileId => fileManagerShareToUser({ fileId, userIds: shareToUserForm.users })));
     message.success('共享成功，被共享人将获得与创建人相同的权限');
     shareToUserDialogVisible.value = false;
+    batchShareIds.value = [];
     loadFileList();
   } catch (error: any) {
     message.error(error.message || '共享失败');
@@ -1712,7 +1750,7 @@ const confirmShare = async () => {
       expireTime: shareForm.expireTime?.toISOString(),
       password: shareForm.password,
       btnDown: shareForm.btnDown,
-      btnEdit: shareForm.btnEdit,
+      btnEdit: shareForm.btnEdit
     });
     message.success('分享创建成功');
     shareDialogVisible.value = false;
@@ -1749,10 +1787,7 @@ const handlePaste = async () => {
       });
       message.success('复制成功');
     } else {
-      await moveFile(
-        clipboardFiles.value[0].id,
-        contextMenuFile.value?.id || currentParentId.value || undefined
-      );
+      await moveFile(clipboardFiles.value[0].id, contextMenuFile.value?.id || currentParentId.value || undefined);
       message.success('移动成功');
     }
     clipboardFiles.value = [];
@@ -1775,10 +1810,7 @@ const handlePasteToCurrent = async () => {
       });
       message.success('复制成功');
     } else {
-      await moveFile(
-        clipboardFiles.value[0].id,
-        currentParentId.value || undefined
-      );
+      await moveFile(clipboardFiles.value[0].id, currentParentId.value || undefined);
       message.success('移动成功');
     }
     clipboardFiles.value = [];
@@ -1852,22 +1884,45 @@ const confirmRename = async () => {
 
 const handleMove = async (file: any) => {
   contextMenuFile.value = file;
+  await openFolderPicker('move');
+  hideContextMenu();
+};
+
+/**
+ * 打开目录选择弹窗。移动与复制共用同一棵树，只有最终打开的弹窗不同。
+ */
+const openFolderPicker = async (mode: 'move' | 'copy') => {
   const res = await fileFolders();
   folderTree.value = res.data || [];
   targetFolderId.value = null;
-  moveDialogVisible.value = true;
-  hideContextMenu();
+  if (mode === 'move') {
+    moveDialogVisible.value = true;
+  } else {
+    copyDialogVisible.value = true;
+  }
 };
 
 const handleFolderSelect = (data: any) => {
   targetFolderId.value = data.id;
 };
 
+/**
+ * 待操作的文件 ID 集合：多选时以选中项为准，否则退回右键命中的那一项。
+ * 移动与复制都走这条路径，保证单个与批量行为一致。
+ */
+const resolveTargetIds = () => {
+  if (selectedIds.value.length > 1) return [...selectedIds.value];
+  return contextMenuFile.value?.id != null ? [contextMenuFile.value.id] : [];
+};
+
 const confirmMove = async () => {
+  const ids = resolveTargetIds();
+  if (ids.length === 0) return;
   try {
-    await moveFile(contextMenuFile.value.id, targetFolderId.value || undefined);
-    message.success('移动成功');
+    await Promise.all(ids.map(id => moveFile(id, targetFolderId.value || undefined)));
+    message.success(ids.length > 1 ? `已移动 ${ids.length} 项` : '移动成功');
     moveDialogVisible.value = false;
+    clearSelection();
     loadFileList();
   } catch (error: any) {
     message.error(error.message || '移动失败');
@@ -1876,16 +1931,63 @@ const confirmMove = async () => {
 
 // ✅ 20260604-新增：复制确认
 const confirmCopy = async () => {
+  const ids = resolveTargetIds();
+  if (ids.length === 0) return;
   try {
     await fetchCopyFile({
-      sourceIds: [contextMenuFile.value.id],
+      sourceIds: ids,
       targetParentId: targetFolderId.value || 0
     });
-    message.success('复制成功');
+    message.success(ids.length > 1 ? `已复制 ${ids.length} 项` : '复制成功');
     copyDialogVisible.value = false;
+    clearSelection();
     loadFileList();
   } catch (error: any) {
     message.error(error.message || '复制失败');
+  }
+};
+
+/**
+ * 批量操作：选中多项后由命令栏右侧的批量操作条触发。
+ * 清空选中必须同时重置表格多选态，否则「已选 N 项」与表格勾选会不一致。
+ */
+const clearSelection = () => {
+  selectedIds.value = [];
+  checkedList.value = [];
+};
+
+const handleBatchDownload = () => {
+  checkedList.value.forEach(file => handleDownload(file));
+};
+
+const handleBatchMove = () => {
+  if (checkedList.value[0]) contextMenuFile.value = checkedList.value[0];
+  void openFolderPicker('move');
+};
+
+const handleBatchCopy = () => {
+  if (checkedList.value[0]) contextMenuFile.value = checkedList.value[0];
+  void openFolderPicker('copy');
+};
+
+const handleBatchShare = () => {
+  if (checkedList.value.length === 0) return;
+  batchShareIds.value = checkedList.value.map(file => file.id);
+  shareToUserFile.value = checkedList.value[0];
+  shareToUserForm.users = [];
+  shareToUserDialogVisible.value = true;
+};
+
+const handleBatchDelete = async () => {
+  const ids = checkedList.value.map(file => file.id);
+  if (ids.length === 0) return;
+  try {
+    await fileManagerDelToRecycle(ids);
+    message.success(`已把 ${ids.length} 项移到回收站`);
+    clearSelection();
+    loadFileList();
+  } catch (error: any) {
+    message.error(error.message || '删除失败');
   }
 };
 
@@ -1893,7 +1995,7 @@ const handleFavorite = async (file: any) => {
   try {
     if (isFavorite(file.id)) {
       await fileFavoriteRemove(file.id);
-      favoriteIds.value = favoriteIds.value.filter((id) => id !== file.id);
+      favoriteIds.value = favoriteIds.value.filter(id => id !== file.id);
       message.success('已取消收藏');
     } else {
       await fileFavoriteAdd(file.id);
@@ -1909,7 +2011,7 @@ const handleCommonUse = async (file: any) => {
   try {
     if (isCommonUse(file.id)) {
       await fileCommonUseRemove(file.id);
-      commonUseIds.value = commonUseIds.value.filter((id) => id !== file.id);
+      commonUseIds.value = commonUseIds.value.filter(id => id !== file.id);
       message.success('已取消常用');
     } else {
       await fileCommonUseAdd(file.id);
@@ -1947,7 +2049,7 @@ const handleRestore = async (file: any) => {
     const res = await fileManagerRestoreRecycle(ids);
     if (res.code === '0' || res.code === 0 || res.code === 200) {
       // ✅ 20260604-100%对齐：使用服务端返回的message
-      message.success('文件已被还原，' + (res.message || ''));
+      message.success(`文件已被还原，${res.message || ''}`);
     } else {
       message.error(res.message || '还原失败');
     }
@@ -1971,14 +2073,16 @@ const handlePermanentDelete = async (file: any) => {
   // ✅ 20260604-100%对齐：旧系统确认弹窗文案
   dialog.warning({
     title: '删除文件',
-    content: '确定要完全删除这 ' + ids.length + ' 项文件？此操作将删除该目录下所有文件（包含之前已经删除并放入回收站的文件），点击确认后，将真实删除这些文件，日后无法恢复',
+    content: `确定要完全删除这 ${
+      ids.length
+    } 项文件？此操作将删除该目录下所有文件（包含之前已经删除并放入回收站的文件），点击确认后，将真实删除这些文件，日后无法恢复`,
     positiveText: '确认',
     negativeText: '取消',
     onPositiveClick: async () => {
       try {
         const res = await fileManagerDeleteRecycle(ids);
         if (res.code === '0' || res.code === 0 || res.code === 200) {
-          message.success('文件已被彻底删除，' + (res.message || ''));
+          message.success(`文件已被彻底删除，${res.message || ''}`);
         } else {
           message.error(res.message || '删除失败');
         }
@@ -1996,7 +2100,9 @@ const handleClearRecycle = () => {
   // ✅ 20260604-100%对齐：旧系统确认弹窗文案
   dialog.warning({
     title: '清空回收站',
-    content: '确定要完全删除这 ' + fileList.value.length + ' 项文件？此操作将删除该目录下所有文件（包含之前已经删除并放入回收站的文件），点击确认后，将真实删除这些文件，日后无法恢复',
+    content: `确定要完全删除这 ${
+      fileList.value.length
+    } 项文件？此操作将删除该目录下所有文件（包含之前已经删除并放入回收站的文件），点击确认后，将真实删除这些文件，日后无法恢复`,
     positiveText: '确认',
     negativeText: '取消',
     onPositiveClick: async () => {
@@ -2006,7 +2112,7 @@ const handleClearRecycle = () => {
         try {
           const res = await fileManagerDeleteRecycle(allRecycleIds);
           if (res.code === '0' || res.code === 0 || res.code === 200) {
-            message.success('回收站已清空，' + (res.message || ''));
+            message.success(`回收站已清空，${res.message || ''}`);
           } else {
             message.error(res.message || '清空失败');
           }
@@ -2115,10 +2221,10 @@ const getFileIcon = (file: any) => {
 
 const formatFileSize = (size: number) => {
   if (!size) return '-';
-  if (size < 1024) return size + ' B';
-  if (size < 1024 * 1024) return (size / 1024).toFixed(2) + ' KB';
-  if (size < 1024 * 1024 * 1024) return (size / 1024 / 1024).toFixed(2) + ' MB';
-  return (size / 1024 / 1024 / 1024).toFixed(2) + ' GB';
+  if (size < 1024) return `${size} B`;
+  if (size < 1024 * 1024) return `${(size / 1024).toFixed(2)} KB`;
+  if (size < 1024 * 1024 * 1024) return `${(size / 1024 / 1024).toFixed(2)} MB`;
+  return `${(size / 1024 / 1024 / 1024).toFixed(2)} GB`;
 };
 
 const getFileTypeName = (type: string) => {
@@ -2134,97 +2240,76 @@ const getFileTypeName = (type: string) => {
     ppt: 'PPT',
     text: '文本',
     zip: '压缩包',
-    other: '其他',
+    other: '其他'
   };
   return typeMap[fileType] || '其他';
 };
 </script>
 
 <style scoped lang="scss">
-.file-manager {
-  display: flex;
-  height: calc(100vh - 140px);
-  background: rgb(var(--container-bg-color));
-  border-radius: 8px;
-  overflow: hidden;
+/*
+ * 颜色一律走 Naive 主题变量（带降级值），不再写死 Element 色板。
+ * 原实现把 #e4e7ed / #909399 / #409eff 等写死在几十处，暗色主题下必然失真。
+ * 仅两类色值保留字面量：文件类型品牌色板、页面底色定义（与 global.css 同源）。
+ */
+
+// 页面底色：JS 侧通过 var(--file-page-bg) 引用，避免在逻辑代码里出现裸色值
+.file-page {
+  --file-page-bg: #f0f2f5;
 }
 
-.file-sidebar {
-  width: 200px;
-  background: rgb(var(--container-bg-color, 255 255 255));
-  border-right: 1px solid rgba(245, 247, 250, 1);
-  overflow-y: auto;
-}
-
+// 与 /workflow/workflow/approval 页面一致：右栏白卡直接填充 NLayoutContent，
+// 四周留白由 GlobalContent 的 p-16px 提供、左右中缝由 n-layout-content padding-left:24px 提供，
+// 因此这里不再加 margin，否则会与页面内边距叠加导致上下左右间距错乱。
 .file-content {
-  // 与 /workflow/workflow/approval 页面一致：右栏白卡直接填充 NLayoutContent，
-  // 四周留白由 GlobalContent 的 p-16px 提供、左右中缝由 n-layout-content padding-left:24px 提供，
-  // 因此这里不再加 margin，否则会与页面内边距叠加导致上下左右间距错乱。
   flex: 1;
   height: 100%;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   overflow: hidden;
-  // 20260831-补充：主内容区卡片化。显式 fallback 255 255 255，亮色主题下
-  // 即使 --container-bg-color 变量未注入也保持纯白卡片；
-  // 暗色主题走 44 44 46，与全局 token 一致。
   background: rgb(var(--container-bg-color, 255 255 255));
   border-radius: var(--n-border-radius);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 6%);
 }
 
-// 右侧内容列的中缝灰底由 global.css 里 .file-page 作用域统一处理
-// （:deep 与 html:not(.dark) 前缀组合会被 Vue scoped 转换破坏，故不在此处写）
-
-// toolbar / breadcrumb / list 与 file-content 卡片同色，避免 Naive UI 子组件默认背景透出导致看起来"灰白"
-.file-toolbar,
-.file-breadcrumb,
-.file-list-container,
-.file-pagination,
-.file-count-info {
-  background: rgb(var(--container-bg-color, 255 255 255));
-}
-
-.file-toolbar {
+// 中栏：命令栏 + 列表 + 状态栏纵向堆叠；min-width:0 防止内部表格把整栏撑宽、
+// 把右侧 300px 检查器挤出可视区
+.file-main {
+  flex: 1;
+  min-width: 0;
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 12px 16px;
-  border-bottom: 1px solid #e4e7ed;
+  flex-direction: column;
+  overflow: hidden;
+}
 
-  .toolbar-left,
-  .toolbar-right {
+// 命令栏：面包屑、搜索、操作合并为一行（48px），把省下的纵向空间还给列表
+.file-commandbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 48px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--n-border-color, rgb(239 239 245));
+
+  .commandbar-left {
     display: flex;
     align-items: center;
     gap: 8px;
+    min-width: 0;
+    overflow: hidden;
   }
-}
 
-// ✅ 20260604-新增：排序选择器样式
-.sort-selector {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-
-  .sort-trigger {
+  .commandbar-right {
     display: flex;
     align-items: center;
-    gap: 4px;
-    cursor: pointer;
-    padding: 4px 8px;
-    border-radius: 4px;
-    font-size: 13px;
-
-    &:hover {
-      background: var(--surface-bg-color);
-    }
+    gap: 8px;
+    flex-shrink: 0;
   }
-}
 
-.file-breadcrumb {
-  padding: 8px 16px;
-  border-bottom: 1px solid #e4e7ed;
-  cursor: pointer;
+  .commandbar-search {
+    width: 180px;
+  }
 }
 
 .loading-wrapper {
@@ -2233,18 +2318,29 @@ const getFileTypeName = (type: string) => {
   justify-content: center;
   gap: 8px;
   padding: 40px;
-  color: #909399;
+  color: var(--n-text-color-3, rgb(144 147 153));
 }
 
 .file-list-container {
   flex: 1;
   overflow-y: auto;
-  padding: 16px;
+  padding: 8px 16px;
 
   &.grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-    gap: 16px;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 12px;
+  }
+
+  // 密度仅作用于列表视图行高；网格/画廊以卡片间距为主，行高无意义
+  &.compact :deep(.n-data-table-td) {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
+  &.spacious :deep(.n-data-table-td) {
+    padding-top: 14px;
+    padding-bottom: 14px;
   }
 }
 
@@ -2252,19 +2348,22 @@ const getFileTypeName = (type: string) => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 16px;
+  padding: 12px 8px;
   border: 1px solid transparent;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 
   &:hover {
-    background: var(--surface-bg-color);
+    background: var(--n-color-hover, rgb(243 243 245));
   }
 
   &.selected {
-    background: #ecf5ff;
-    border-color: #409eff;
+    border-color: var(--n-primary-color);
+    background: var(--n-color-hover, rgb(236 245 255));
   }
 
   .file-grid-icon {
@@ -2272,18 +2371,20 @@ const getFileTypeName = (type: string) => {
   }
 
   .file-grid-name {
-    font-size: 12px;
+    width: 100%;
+    font-size: 13px;
     text-align: center;
     word-break: break-all;
-    max-width: 100px;
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
   }
 
   .file-grid-size {
-    font-size: 11px;
-    color: #909399;
+    font-size: 12px;
+    color: var(--n-text-color-3, rgb(144 147 153));
     margin-top: 4px;
   }
 }
@@ -2310,30 +2411,38 @@ const getFileTypeName = (type: string) => {
   }
 }
 
-.file-pagination {
-  padding: 12px 16px;
-  border-top: 1px solid #e4e7ed;
+// 状态栏：统计与分页同处一行，取消原「已全部加载」这种与分页矛盾的文案
+.file-statusbar {
   display: flex;
-  justify-content: flex-end;
-}
-
-// ✅ 20260604-新增：文件数量统计
-.file-count-info {
-  padding: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 32px;
+  padding: 4px 16px;
   font-size: 12px;
-  color: #909399;
-  text-align: right;
+  color: var(--n-text-color-3, rgb(144 147 153));
+  border-top: 1px solid var(--n-border-color, rgb(239 239 245));
+
+  .statusbar-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .statusbar-selected {
+    color: var(--n-primary-color);
+  }
 }
 
 .context-menu {
   position: fixed;
-  background: rgb(var(--container-bg-color));
-  border: 1px solid #e4e7ed;
-  border-radius: 4px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+  background: rgb(var(--container-bg-color, 255 255 255));
+  border: 1px solid var(--n-border-color, rgb(228 231 237));
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 10%);
   padding: 4px 0;
   z-index: 9999;
-  min-width: 150px;
+  min-width: 168px;
   max-height: 75vh;
   overflow-y: auto;
   overflow-x: hidden;
@@ -2341,18 +2450,18 @@ const getFileTypeName = (type: string) => {
   .context-menu-item {
     display: flex;
     align-items: center;
-    padding: 8px 16px;
+    padding: 8px 12px;
     cursor: pointer;
     font-size: 13px;
     white-space: nowrap;
     gap: 8px;
 
     &:hover {
-      background: var(--surface-bg-color);
+      background: var(--n-color-hover, rgb(243 243 245));
     }
 
     &.danger {
-      color: #f56c6c;
+      color: var(--n-error-color, rgb(208 48 80));
     }
 
     .n-icon {
@@ -2361,248 +2470,50 @@ const getFileTypeName = (type: string) => {
   }
 }
 
-.file-icon-folder { color: #FBBF24; }
-.file-icon-image { color: #10B981; }
-.file-icon-video { color: #8B5CF6; }
-.file-icon-audio { color: #EC4899; }
-.file-icon-pdf { color: #EF4444; }
-.file-icon-word { color: #3B82F6; }
-.file-icon-excel { color: #22C55E; }
-.file-icon-ppt { color: #F97316; }
-.file-icon-text { color: #6B7280; }
-.file-icon-zip { color: #8B5CF6; }
-.file-icon-file { color: #6B7280; }
-
-// ✅ 20260909-新增：文件上传进度条样式
-.upload-progress-bar {
-  background: rgb(var(--container-bg-color, 255 255 255));
-  border-bottom: 1px solid #e4e7ed;
-  padding: 12px 16px;
+// 文件类型色板：品牌识别色，明暗主题通用，故保留固定值集中维护
+.file-icon-folder {
+  color: #fbbf24;
+}
+.file-icon-image {
+  color: #10b981;
+}
+.file-icon-video {
+  color: #8b5cf6;
+}
+.file-icon-audio {
+  color: #ec4899;
+}
+.file-icon-pdf {
+  color: #ef4444;
+}
+.file-icon-word {
+  color: #3b82f6;
+}
+.file-icon-excel {
+  color: #22c55e;
+}
+.file-icon-ppt {
+  color: #f97316;
+}
+.file-icon-text {
+  color: #6b7280;
+}
+.file-icon-zip {
+  color: #8b5cf6;
+}
+.file-icon-file {
+  color: #6b7280;
 }
 
-.upload-progress-content {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.upload-progress-info {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-}
-
-.upload-progress-text {
-  color: #606266;
-  flex: 1;
-}
-
-.upload-filename {
-  color: #909399;
-  font-size: 12px;
-  max-width: 200px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.upload-progress-track {
-  height: 4px;
-  background: #e4e7ed;
-  border-radius: 2px;
-  overflow: hidden;
-}
-
-.upload-progress-fill {
-  height: 100%;
-  background: linear-gradient(90deg, #409eff, #67c23a);
-  border-radius: 2px;
-  transition: width 0.3s ease;
-}
-
-.upload-progress-status {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 13px;
-
-  .status-success {
-    color: #67c23a;
-    font-weight: 500;
-  }
-
-  .status-error {
-    color: #f56c6c;
-    font-weight: 500;
-  }
-}
-
-// ✅ 20260909-新增：分片上传任务面板样式
-.upload-panel {
-  background: rgb(var(--container-bg-color, 255 255 255));
-  border-bottom: 1px solid #e4e7ed;
-  padding: 16px;
-  margin-bottom: 16px;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-.upload-panel-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 12px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid #e4e7ed;
-}
-
-.upload-panel-title {
-  font-size: 14px;
-  font-weight: 500;
-  color: #303133;
-}
-
-.upload-panel-actions {
-  display: flex;
-  gap: 8px;
-}
-
-.upload-task-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  max-height: 400px;
-  overflow-y: auto;
-}
-
-.upload-task-item {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px;
-  background: #f5f7fa;
-  border-radius: 6px;
-  border: 1px solid #e4e7ed;
-  transition: all 0.3s ease;
-
-  &:hover {
-    border-color: #409eff;
-    box-shadow: 0 2px 4px rgba(64, 158, 255, 0.1);
-  }
-}
-
-.upload-task-info {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.upload-task-name {
-  font-size: 13px;
-  color: #303133;
-  max-width: 400px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 500;
-}
-
-.upload-task-meta {
-  display: flex;
-  gap: 12px;
-  font-size: 12px;
-  color: #909399;
-  align-items: center;
-}
-
-.upload-task-duplicate {
-  color: #67c23a;
-  font-weight: 500;
-  background: #f0f9ff;
-  padding: 2px 6px;
-  border-radius: 3px;
-}
-
-.upload-task-chunks {
-  color: #409eff;
-  background: #ecf5ff;
-  padding: 2px 6px;
-  border-radius: 3px;
-}
-
-.upload-task-speed {
-  color: #e6a23c;
-  background: #fef9e7;
-  padding: 2px 6px;
-  border-radius: 3px;
-}
-
-.upload-task-progress {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.upload-task-progress-bar {
-  flex: 1;
-  height: 8px;
-  background: #e4e7ed;
-  border-radius: 4px;
-  overflow: hidden;
-}
-
-.upload-task-progress-fill {
-  height: 100%;
-  background: linear-gradient(90deg, #409eff, #67c23a);
-  border-radius: 4px;
-  transition: width 0.3s ease;
-}
-
-.upload-task-status-text {
-  font-size: 13px;
-  color: #606266;
-  min-width: 50px;
-  text-align: right;
-  font-weight: 500;
-}
-
-.upload-task-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  align-items: center;
-}
-
-.upload-task-completed {
-  color: #67c23a;
-  font-size: 13px;
-  font-weight: 500;
-  background: #f0f9ff;
-  padding: 4px 8px;
-  border-radius: 4px;
-}
-
-.upload-task-error {
-  color: #f56c6c;
-  font-size: 13px;
-  font-weight: 500;
-  background: #fef0f0;
-  padding: 4px 8px;
-  border-radius: 4px;
-}
-
-// ✅ 20260604-新增：日志抽屉样式
 .log-content {
-  padding: 16px;
+  min-height: 200px;
 }
 
-// ✅ 20260604-新增：权限抽屉样式
 .authority-content {
-  padding: 16px;
+  min-height: 300px;
 
   .authority-footer {
-    margin-top: 24px;
+    margin-top: 16px;
     text-align: right;
   }
 }

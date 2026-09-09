@@ -44,6 +44,7 @@ declare module 'vue' {
     ElAside: typeof import('element-plus/es')['ElAside']
     ElBadge: typeof import('element-plus/es')['ElBadge']
     ElButton: typeof import('element-plus/es')['ElButton']
+    ElCheckbox: typeof import('element-plus/es')['ElCheckbox']
     ElCol: typeof import('element-plus/es')['ElCol']
     ElColorPicker: typeof import('element-plus/es')['ElColorPicker']
     ElContainer: typeof import('element-plus/es')['ElContainer']
@@ -56,6 +57,7 @@ declare module 'vue' {
     ElFormItem: typeof import('element-plus/es')['ElFormItem']
     ElHeader: typeof import('element-plus/es')['ElHeader']
     ElIcon: typeof import('element-plus/es')['ElIcon']
+    ElImage: typeof import('element-plus/es')['ElImage']
     ElInput: typeof import('element-plus/es')['ElInput']
     ElInputNumber: typeof import('element-plus/es')['ElInputNumber']
     ElMain: typeof import('element-plus/es')['ElMain']
@@ -79,6 +81,7 @@ declare module 'vue' {
     ElTooltip: typeof import('element-plus/es')['ElTooltip']
     ElTree: typeof import('element-plus/es')['ElTree']
     ElTreeSelect: typeof import('element-plus/es')['ElTreeSelect']
+    ElUpload: typeof import('element-plus/es')['ElUpload']
     EmbedPreview: typeof import('./../components/office/EmbedPreview.vue')['default']
     EulaAgreement: typeof import('./../components/EulaAgreement/index.vue')['default']
     ExcelViewer: typeof import('./../components/DocViewer/ExcelViewer.vue')['default']
@@ -91,6 +94,7 @@ declare module 'vue' {
     GlassCard: typeof import('./../components/business/glass-card/GlassCard.vue')['default']
     GuideCreate: typeof import('./../components/workflow/GuideCreate.vue')['default']
     Icon: typeof import('./../components/common/Icon.vue')['default']
+    IconAntDesignFolderFilled: typeof import('~icons/ant-design/folder-filled')['default']
     IconAntDesignReloadOutlined: typeof import('~icons/ant-design/reload-outlined')['default']
     IconGridiconsFullscreen: typeof import('~icons/gridicons/fullscreen')['default']
     IconGridiconsFullscreenExit: typeof import('~icons/gridicons/fullscreen-exit')['default']
@@ -208,6 +212,9 @@ declare module 'vue' {
     WordExport: typeof import('./../components/workflow/WordExport.vue')['default']
     WordViewer: typeof import('./../components/DocViewer/WordViewer.vue')['default']
   }
+  export interface GlobalDirectives {
+    vLoading: typeof import('element-plus/es')['ElLoadingDirective']
+  }
 }
 
 // For TSX support
@@ -244,6 +251,7 @@ declare global {
   const ElAside: typeof import('element-plus/es')['ElAside']
   const ElBadge: typeof import('element-plus/es')['ElBadge']
   const ElButton: typeof import('element-plus/es')['ElButton']
+  const ElCheckbox: typeof import('element-plus/es')['ElCheckbox']
   const ElCol: typeof import('element-plus/es')['ElCol']
   const ElColorPicker: typeof import('element-plus/es')['ElColorPicker']
   const ElContainer: typeof import('element-plus/es')['ElContainer']
@@ -256,6 +264,7 @@ declare global {
   const ElFormItem: typeof import('element-plus/es')['ElFormItem']
   const ElHeader: typeof import('element-plus/es')['ElHeader']
   const ElIcon: typeof import('element-plus/es')['ElIcon']
+  const ElImage: typeof import('element-plus/es')['ElImage']
   const ElInput: typeof import('element-plus/es')['ElInput']
   const ElInputNumber: typeof import('element-plus/es')['ElInputNumber']
   const ElMain: typeof import('element-plus/es')['ElMain']
@@ -279,6 +288,7 @@ declare global {
   const ElTooltip: typeof import('element-plus/es')['ElTooltip']
   const ElTree: typeof import('element-plus/es')['ElTree']
   const ElTreeSelect: typeof import('element-plus/es')['ElTreeSelect']
+  const ElUpload: typeof import('element-plus/es')['ElUpload']
   const EmbedPreview: typeof import('./../components/office/EmbedPreview.vue')['default']
   const EulaAgreement: typeof import('./../components/EulaAgreement/index.vue')['default']
   const ExcelViewer: typeof import('./../components/DocViewer/ExcelViewer.vue')['default']
@@ -291,6 +301,7 @@ declare global {
   const GlassCard: typeof import('./../components/business/glass-card/GlassCard.vue')['default']
   const GuideCreate: typeof import('./../components/workflow/GuideCreate.vue')['default']
   const Icon: typeof import('./../components/common/Icon.vue')['default']
+  const IconAntDesignFolderFilled: typeof import('~icons/ant-design/folder-filled')['default']
   const IconAntDesignReloadOutlined: typeof import('~icons/ant-design/reload-outlined')['default']
   const IconGridiconsFullscreen: typeof import('~icons/gridicons/fullscreen')['default']
   const IconGridiconsFullscreenExit: typeof import('~icons/gridicons/fullscreen-exit')['default']
