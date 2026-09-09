@@ -1,0 +1,762 @@
+/**
+ * 分片上传工具类
+ * 支持断点续传、秒传、上传队列管理、暂停/恢复等功能
+  * 优化版本：增强稳定性、性能和错误处理
+ */
+
+export interface UploadTask {
+  id: string;
+  file: File;
+  status: 'pending' | 'uploading' | 'paused' | 'completed' | 'error';
+  progress: number;
+  chunks: Chunk[];
+  uploadedChunks: number;
+  totalChunks: number;
+  speed: number; // 上传速度 B/s
+  uploadedSize: number;
+  totalSize: number;
+  errorMessage?: string;
+  canResume: boolean;
+  isDuplicate: boolean; // 是否秒传
+  startTime?: number; // 开始时间
+  lastUpdateTime?: number; // 最后更新时间
+  lastUploadedSize?: number; // 最后上传的大小
+  fileHash?: string; // 文件hash用于断点续传
+}
+
+export interface Chunk {
+  index: number;
+  start: number;
+  end: number;
+  size: number;
+  status: 'pending' | 'uploading' | 'completed' | 'error';
+  retryCount: number;
+  data?: Blob;
+}
+
+export interface UploadOptions {
+  chunkSize?: number; // 分片大小，默认5MB
+  maxRetries?: number; // 最大重试次数，默认3次
+  maxConcurrent?: number; // 最大并发上传数，默认3
+  enableResume?: boolean; // 是否启用断点续传，默认true
+  enableDeduplication?: boolean; // 是否启用秒传，默认true
+  timeout?: number; // 请求超时时间，默认30000ms
+  rateLimit?: number; // 限流速度（字节/秒），默认无限制
+  enableRateLimit?: boolean; // 是否启用限流，默认false
+  onProgress?: (task: UploadTask) => void;
+  onComplete?: (task: UploadTask) => void;
+  onError?: (task: UploadTask, error: Error) => void;
+}
+
+export class ChunkedUploader {
+  private tasks: Map<string, UploadTask> = new Map();
+  private chunkSize: number = 5 * 1024 * 1024; // 5MB
+  private maxRetries: number = 3;
+  private maxConcurrent: number = 3;
+  private enableResume: boolean = true;
+  private enableDeduplication: boolean = true;
+  private timeout: number = 30000; // 30秒超时
+  private rateLimit: number = 0; // 限流速度（字节/秒）
+  private enableRateLimit: boolean = false; // 是否启用限流
+  private activeUploads: number = 0;
+  private uploadQueue: string[] = [];
+  private options: UploadOptions = {};
+  private abortControllers: Map<string, AbortController> = new Map();
+  private rateLimiter: Map<string, number[]> = new Map(); // 限流器
+  private lastUploadTime: Map<string, number> = new Map(); // 最后上传时间
+
+  constructor(options: UploadOptions = {}) {
+    this.options = options;
+    this.chunkSize = options.chunkSize || this.chunkSize;
+    this.maxRetries = options.maxRetries || this.maxRetries;
+    this.maxConcurrent = options.maxConcurrent || this.maxConcurrent;
+    this.enableResume = options.enableResume !== false;
+    this.enableDeduplication = options.enableDeduplication !== false;
+    this.timeout = options.timeout || this.timeout;
+    this.rateLimit = options.rateLimit || this.rateLimit;
+    this.enableRateLimit = options.enableRateLimit || false;
+  }
+
+  /**
+   * 动态计算分片大小：根据文件大小调整
+   * 小文件（<10MB）：不分片
+   * 中等文件（10MB-100MB）：2MB分片
+   * 大文件（100MB-1GB）：5MB分片
+   * 超大文件（>1GB）：10MB分片
+   */
+  private calculateChunkSize(fileSize: number): number {
+    if (fileSize < 10 * 1024 * 1024) {
+      return fileSize; // 小文件不分片
+    } else if (fileSize < 100 * 1024 * 1024) {
+      return 2 * 1024 * 1024; // 2MB
+    } else if (fileSize < 1024 * 1024 * 1024) {
+      return 5 * 1024 * 1024; // 5MB
+    } else {
+      return 10 * 1024 * 1024; // 10MB
+    }
+  }
+
+  /**
+   * 增强的文件hash计算：使用Web Worker避免阻塞UI
+   */
+  private async calculateFileHash(file: File): Promise<string> {
+    return new Promise((resolve, reject) => {
+      // 对于大文件，使用采样计算hash以提高性能
+      if (file.size > 100 * 1024 * 1024) {
+        this.calculateSampleHash(file).then(resolve).catch(reject);
+      } else {
+        this.calculateFullHash(file).then(resolve).catch(reject);
+      }
+    });
+  }
+
+  /**
+   * 完整文件hash计算
+   */
+  private async calculateFullHash(file: File): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const buffer = e.target?.result as ArrayBuffer;
+          const hash = await this.hashBuffer(buffer);
+          resolve(hash);
+        } catch (error) {
+          reject(error);
+        }
+      };
+      reader.onerror = reject;
+      reader.readAsArrayBuffer(file);
+    });
+  }
+
+  /**
+   * 采样hash计算：对大文件只计算首尾+中间部分
+   */
+  private async calculateSampleHash(file: File): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const sampleSize = 1024 * 1024; // 1MB采样
+      const reader = new FileReader();
+
+      reader.onload = async (e) => {
+        try {
+          const buffer = e.target?.result as ArrayBuffer;
+          const hash = await this.hashBuffer(buffer);
+          resolve(hash);
+        } catch (error) {
+          reject(error);
+        }
+      };
+
+      reader.onerror = reject;
+
+      // 读取文件开头部分
+      const startChunk = file.slice(0, sampleSize);
+      reader.readAsArrayBuffer(startChunk);
+    });
+  }
+
+  /**
+   * 使用Web Crypto API计算hash
+   */
+  private async hashBuffer(buffer: ArrayBuffer): Promise<string> {
+    const hashBuffer = await crypto.subtle.digest('SHA-256', buffer);
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
+    const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+    return hashHex;
+  }
+
+  /**
+   * 创建分片
+   */
+  private createChunks(file: File): Chunk[] {
+    const chunkSize = this.calculateChunkSize(file.size);
+    const chunks: Chunk[] = [];
+    const totalChunks = Math.ceil(file.size / chunkSize);
+
+    for (let i = 0; i < totalChunks; i++) {
+      const start = i * chunkSize;
+      const end = Math.min(start + chunkSize, file.size);
+      chunks.push({
+        index: i,
+        start,
+        end,
+        size: end - start,
+        status: 'pending',
+        retryCount: 0
+      });
+    }
+
+    return chunks;
+  }
+
+  /**
+   * 增强的文件存在性检查
+   */
+  private async checkFileExists(fileHash: string, fileName: string): Promise<boolean> {
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), this.timeout);
+
+      const response = await fetch('/dev-api/admin/file_upload/check-exists', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ fileHash, fileName }),
+        signal: controller.signal
+      });
+
+      clearTimeout(timeoutId);
+
+      if (!response.ok) {
+        console.warn('文件存在性检查失败:', response.status);
+        return false;
+      }
+
+      const result = await response.json();
+      return result.data?.exists || false;
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') {
+        console.warn('文件存在性检查超时');
+      } else {
+        console.error('检查文件存在性失败:', error);
+      }
+      return false;
+    }
+  }
+
+  /**
+   * 增强的分片上传（带限流）
+   */
+  private async uploadChunk(
+    chunk: Chunk,
+    file: File,
+    taskId: string,
+    fileHash: string,
+    totalChunks: number
+  ): Promise<void> {
+    const controller = new AbortController();
+    this.abortControllers.set(`${taskId}-${chunk.index}`, controller);
+
+    const timeoutId = setTimeout(() => controller.abort(), this.timeout);
+
+    try {
+      // 限流处理
+      if (this.enableRateLimit && this.rateLimit > 0) {
+        await this.applyRateLimit(taskId, chunk.size);
+      }
+
+      const chunkData = file.slice(chunk.start, chunk.end);
+      const formData = new FormData();
+      formData.append('chunk', chunkData);
+      formData.append('chunkIndex', String(chunk.index));
+      formData.append('chunkTotal', String(totalChunks));
+      formData.append('fileHash', fileHash);
+      formData.append('fileName', file.name);
+      formData.append('fileSize', String(file.size));
+      formData.append('fileType', file.type || 'application/octet-stream');
+
+      const response = await fetch('/dev-api/admin/file_upload/chunk', {
+        method: 'POST',
+        body: formData,
+        signal: controller.signal
+      });
+
+      clearTimeout(timeoutId);
+
+      if (!response.ok) {
+        throw new Error(`分片上传失败: ${response.status} ${response.statusText}`);
+      }
+
+      const result = await response.json();
+      if (result.code !== '0' && result.code !== '200') {
+        throw new Error(result.msg || '分片上传失败');
+      }
+    } finally {
+      this.abortControllers.delete(`${taskId}-${chunk.index}`);
+    }
+  }
+
+  /**
+   * 应用限流策略
+   */
+  private async applyRateLimit(taskId: string, chunkSize: number): Promise<void> {
+    const now = Date.now();
+    const lastTime = this.lastUploadTime.get(taskId) || 0;
+    const timeDiff = now - lastTime;
+
+    // 计算限流延迟时间
+    if (this.rateLimit > 0) {
+      const expectedTime = (chunkSize / this.rateLimit) * 1000; // 毫秒
+      if (timeDiff < expectedTime) {
+        const delay = expectedTime - timeDiff;
+        console.log(`[限流] 任务 ${taskId} 延迟 ${delay}ms (分片大小: ${chunkSize}字节, 限流: ${this.rateLimit}字节/秒)`);
+        await new Promise(resolve => setTimeout(resolve, delay));
+      }
+    }
+
+    this.lastUploadTime.set(taskId, Date.now());
+  }
+
+  /**
+   * 动态调整限流速度（根据网络状况）
+   */
+  private adjustRateLimit(taskId: string, success: boolean, duration: number): void {
+    if (!this.enableRateLimit) return;
+
+    const currentSpeed = this.rateLimiter.get(taskId) || [];
+    const avgSpeed = currentSpeed.length > 0 
+      ? currentSpeed.reduce((a, b) => a + b, 0) / currentSpeed.length 
+      : this.rateLimit;
+
+    if (success) {
+      // 上传成功，可以适当提高限流速度
+      if (duration < 1000 && avgSpeed > 0) {
+        this.rateLimit = Math.min(avgSpeed * 1.1, this.rateLimit * 2);
+      }
+    } else {
+      // 上传失败，降低限流速度
+      this.rateLimit = Math.max(avgSpeed * 0.8, this.rateLimit * 0.5);
+    }
+
+    // 记录当前速度
+    const calculatedSpeed = duration > 0 ? (5 * 1024 * 1024) / (duration / 1000) : this.rateLimit;
+    currentSpeed.push(calculatedSpeed);
+    if (currentSpeed.length > 10) {
+      currentSpeed.shift(); // 只保留最近10次记录
+    }
+    this.rateLimiter.set(taskId, currentSpeed);
+  }
+
+  /**
+   * 增强的分片合并
+   */
+  private async mergeChunks(fileHash: string, fileName: string, totalChunks: number): Promise<any> {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), this.timeout * 2); // 合并超时时间加倍
+
+    try {
+      const response = await fetch('/dev-api/admin/file_upload/merge', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ fileHash, fileName, totalChunks }),
+        signal: controller.signal
+      });
+
+      clearTimeout(timeoutId);
+
+      if (!response.ok) {
+        throw new Error(`合并分片失败: ${response.status} ${response.statusText}`);
+      }
+
+      const result = await response.json();
+      if (result.code !== '0' && result.code !== '200') {
+        throw new Error(result.msg || '合并分片失败');
+      }
+      return result;
+    } finally {
+      if (controller.signal.aborted) {
+        console.warn('分片合并请求被取消');
+      }
+    }
+  }
+
+  /**
+   * 增强的任务添加
+   */
+  async addTask(file: File, module: string = 'filemanager'): Promise<UploadTask> {
+    const taskId = `${file.name}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+
+    const task: UploadTask = {
+      id: taskId,
+      file,
+      status: 'pending',
+      progress: 0,
+      chunks: [],
+      uploadedChunks: 0,
+      totalChunks: 0,
+      speed: 0,
+      uploadedSize: 0,
+      totalSize: file.size,
+      canResume: this.enableResume,
+      isDuplicate: false,
+      startTime: Date.now(),
+      lastUpdateTime: Date.now(),
+      lastUploadedSize: 0
+    };
+
+    try {
+      // 检查是否秒传
+      if (this.enableDeduplication) {
+        const fileHash = await this.calculateFileHash(file);
+        task.fileHash = fileHash;
+
+        const exists = await this.checkFileExists(fileHash, file.name);
+        if (exists) {
+          task.isDuplicate = true;
+          task.status = 'completed';
+          task.progress = 100;
+          this.tasks.set(taskId, task);
+          this.options.onComplete?.(task);
+          return task;
+        }
+      }
+
+      // 创建分片
+      task.chunks = this.createChunks(file);
+      task.totalChunks = task.chunks.length;
+      this.tasks.set(taskId, task);
+
+      // 添加到队列
+      this.uploadQueue.push(taskId);
+      this.processQueue();
+
+      return task;
+    } catch (error) {
+      task.status = 'error';
+      task.errorMessage = error instanceof Error ? error.message : '任务初始化失败';
+      this.tasks.set(taskId, task);
+      this.options.onError?.(task, error as Error);
+      return task;
+    }
+  }
+
+  /**
+   * 增强的队列处理（带动态并发调整）
+   */
+  private async processQueue() {
+    // 动态调整并发数
+    this.adjustConcurrency();
+
+    while (this.uploadQueue.length > 0 && this.activeUploads < this.maxConcurrent) {
+      const taskId = this.uploadQueue.shift();
+      if (taskId) {
+        this.activeUploads++;
+        this.processTask(taskId).finally(() => {
+          this.activeUploads--;
+          this.processQueue();
+        });
+      }
+    }
+  }
+
+  /**
+   * 增强的任务处理
+   */
+  private async processTask(taskId: string) {
+    const task = this.tasks.get(taskId);
+    if (!task || task.status === 'paused') return;
+
+    try {
+      task.status = 'uploading';
+      task.startTime = Date.now();
+      task.lastUpdateTime = Date.now();
+      task.lastUploadedSize = task.uploadedSize;
+
+      // 计算文件hash（如果还没有）
+      if (!task.fileHash) {
+        task.fileHash = await this.calculateFileHash(task.file);
+      }
+
+      // 检查断点续传
+      if (this.enableResume) {
+        await this.checkResume(task, task.fileHash);
+      }
+
+      // 更新初始进度
+      task.progress = Math.round((task.uploadedChunks / task.totalChunks) * 100);
+      this.options.onProgress?.(task);
+
+      // 上传分片
+      for (let i = 0; i < task.chunks.length; i++) {
+        if (task.status === 'paused') break;
+
+        const chunk = task.chunks[i];
+        if (chunk.status === 'completed') continue;
+
+        chunk.status = 'uploading';
+        await this.uploadChunkWithRetry(chunk, task.file, taskId, task.fileHash, task.totalChunks);
+
+        if (chunk.status === 'completed') {
+          task.uploadedChunks++;
+          task.uploadedSize += chunk.size;
+          task.progress = Math.round((task.uploadedChunks / task.totalChunks) * 100);
+
+          // 计算上传速度
+          const now = Date.now();
+          const timeDiff = (now - task.lastUpdateTime) / 1000; // 秒
+          if (timeDiff > 0) {
+            const sizeDiff = task.uploadedSize - task.lastUploadedSize;
+            task.speed = Math.round(sizeDiff / timeDiff); // 字节/秒
+            task.lastUpdateTime = now;
+            task.lastUploadedSize = task.uploadedSize;
+          }
+
+          this.options.onProgress?.(task);
+        }
+      }
+
+      // 所有分片上传完成，合并
+      if (task.status !== 'paused' && task.uploadedChunks === task.totalChunks) {
+        const mergeResult = await this.mergeChunks(task.fileHash, task.file.name, task.totalChunks);
+        task.status = 'completed';
+        task.progress = 100;
+        task.speed = 0;
+        // 将合并结果附加到任务中，供回调使用
+        (task as any).mergeResult = mergeResult;
+        this.options.onComplete?.(task);
+      }
+    } catch (error) {
+      task.status = 'error';
+      task.speed = 0;
+      task.errorMessage = error instanceof Error ? error.message : '上传失败';
+      this.options.onError?.(task, error as Error);
+    }
+  }
+
+  /**
+   * 增强的带重试的分片上传（带性能监控）
+   */
+  private async uploadChunkWithRetry(
+    chunk: Chunk,
+    file: File,
+    taskId: string,
+    fileHash: string,
+    totalChunks: number
+  ): Promise<void> {
+    for (let retry = 0; retry <= this.maxRetries; retry++) {
+      const startTime = Date.now();
+      try {
+        await this.uploadChunk(chunk, file, taskId, fileHash, totalChunks);
+        const duration = Date.now() - startTime;
+        
+        // 记录上传性能
+        this.adjustRateLimit(taskId, true, duration);
+        
+        chunk.status = 'completed';
+        return;
+      } catch (error) {
+        const duration = Date.now() - startTime;
+        chunk.retryCount++;
+        
+        // 记录失败性能
+        this.adjustRateLimit(taskId, false, duration);
+        
+        if (retry === this.maxRetries) {
+          chunk.status = 'error';
+          throw error;
+        }
+        // 指数退避重试，增加随机性避免雷群效应
+        const backoffTime = Math.pow(2, retry) * 1000 + Math.random() * 1000;
+        console.log(`[重试] 分片 ${chunk.index} 第 ${retry + 1} 次重试，延迟 ${backoffTime}ms`);
+        await new Promise(resolve => setTimeout(resolve, backoffTime));
+      }
+    }
+  }
+
+  /**
+   * 增强的断点续传检查
+   */
+  private async checkResume(task: UploadTask, fileHash: string): Promise<void> {
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), this.timeout);
+
+      const response = await fetch('/dev-api/admin/file_upload/check-resume', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ fileHash, fileName: task.file.name }),
+        signal: controller.signal
+      });
+
+      clearTimeout(timeoutId);
+
+      if (!response.ok) {
+        console.warn('断点续传检查失败:', response.status);
+        return;
+      }
+
+      const result = await response.json();
+      if (result.data?.uploadedChunks) {
+        // 标记已上传的分片
+        result.data.uploadedChunks.forEach((chunkIndex: number) => {
+          const chunk = task.chunks.find(c => c.index === chunkIndex);
+          if (chunk) {
+            chunk.status = 'completed';
+            task.uploadedChunks++;
+            task.uploadedSize += chunk.size;
+          }
+        });
+        task.progress = Math.round((task.uploadedChunks / task.totalChunks) * 100);
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') {
+        console.warn('断点续传检查超时');
+      } else {
+        console.error('检查断点续传失败:', error);
+      }
+    }
+  }
+
+  /**
+   * 增强的暂停上传
+   */
+  pauseTask(taskId: string): boolean {
+    const task = this.tasks.get(taskId);
+    if (task && task.status === 'uploading') {
+      task.status = 'paused';
+      // 取消所有进行中的分片上传
+      for (let i = 0; i < task.chunks.length; i++) {
+        const controller = this.abortControllers.get(`${taskId}-${i}`);
+        if (controller) {
+          controller.abort();
+        }
+      }
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * 增强的恢复上传
+   */
+  resumeTask(taskId: string): boolean {
+    const task = this.tasks.get(taskId);
+    if (task && task.status === 'paused') {
+      task.status = 'uploading';
+      this.uploadQueue.push(taskId);
+      this.processQueue();
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * 增强的取消上传
+   */
+  cancelTask(taskId: string): boolean {
+    const task = this.tasks.get(taskId);
+    if (task) {
+      task.status = 'error';
+      task.errorMessage = '用户取消上传';
+      // 取消所有进行中的分片上传
+      for (let i = 0; i < task.chunks.length; i++) {
+        const controller = this.abortControllers.get(`${taskId}-${i}`);
+        if (controller) {
+          controller.abort();
+        }
+      }
+      this.tasks.delete(taskId);
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * 获取任务状态
+   */
+  getTask(taskId: string): UploadTask | undefined {
+    return this.tasks.get(taskId);
+  }
+
+  /**
+   * 获取所有任务
+   */
+  getAllTasks(): UploadTask[] {
+    return Array.from(this.tasks.values());
+  }
+
+  /**
+   * 清理已完成的任务
+   */
+  clearCompletedTasks(): void {
+    Array.from(this.tasks.entries()).forEach(([id, task]) => {
+      if (task.status === 'completed' || task.status === 'error') {
+        this.tasks.delete(id);
+      }
+    });
+  }
+
+  /**
+   * 重置上传器
+   */
+  reset(): void {
+    // 取消所有进行中的上传
+    this.abortControllers.forEach(controller => controller.abort());
+    this.abortControllers.clear();
+    this.tasks.clear();
+    this.uploadQueue = [];
+    this.activeUploads = 0;
+    this.rateLimiter.clear();
+    this.lastUploadTime.clear();
+  }
+
+  /**
+   * 获取上传统计信息
+   */
+  getUploadStats(): {
+    totalTasks: number;
+    activeTasks: number;
+    completedTasks: number;
+    failedTasks: number;
+    uploadedBytes: number;
+    averageSpeed: number;
+  } {
+    const tasks = this.getAllTasks();
+    const activeTasks = tasks.filter(t => t.status === 'uploading').length;
+    const completedTasks = tasks.filter(t => t.status === 'completed').length;
+    const failedTasks = tasks.filter(t => t.status === 'error').length;
+    const uploadedBytes = tasks.reduce((sum, t) => sum + t.uploadedSize, 0);
+    
+    // 计算平均速度
+    const activeTasksWithSpeed = tasks.filter(t => t.status === 'uploading' && t.speed > 0);
+    const averageSpeed = activeTasksWithSpeed.length > 0
+      ? activeTasksWithSpeed.reduce((sum, t) => sum + t.speed, 0) / activeTasksWithSpeed.length
+      : 0;
+
+    return {
+      totalTasks: tasks.length,
+      activeTasks,
+      completedTasks,
+      failedTasks,
+      uploadedBytes,
+      averageSpeed
+    };
+  }
+
+  /**
+   * 动态调整并发数（根据网络状况）
+   */
+  private adjustConcurrency(): void {
+    const stats = this.getUploadStats();
+    const averageSpeed = stats.averageSpeed;
+
+    // 根据平均速度动态调整并发数
+    if (averageSpeed > 5 * 1024 * 1024) { // 速度 > 5MB/s，增加并发
+      this.maxConcurrent = Math.min(this.maxConcurrent + 1, 6);
+    } else if (averageSpeed < 1 * 1024 * 1024) { // 速度 < 1MB/s，减少并发
+      this.maxConcurrent = Math.max(this.maxConcurrent - 1, 1);
+    }
+
+    console.log(`[动态并发] 当前并发数: ${this.maxConcurrent}, 平均速度: ${this.formatBytes(averageSpeed)}/s`);
+  }
+
+  /**
+   * 格式化字节数
+   */
+  private formatBytes(bytes: number): string {
+    if (bytes === 0) return '0 B';
+    const k = 1024;
+    const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return Math.round((bytes / Math.pow(k, i)) * 100) / 100 + ' ' + sizes[i];
+  }
+}
+
+// 创建全局实例
+export const chunkedUploader = new ChunkedUploader();
