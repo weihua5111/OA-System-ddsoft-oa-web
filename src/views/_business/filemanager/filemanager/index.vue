@@ -1554,6 +1554,7 @@ async function onFilePickerChange(event: Event) {
     timeout: 30000, // 30秒超时
     enableRateLimit: true, // 启用限流
     rateLimit: 2 * 1024 * 1024, // 限流2MB/s，避免网络拥塞
+    parentId: currentParentId.value, // 传递当前目录ID
     onProgress: (task) => {
       console.log('=== 上传进度 ===', task);
       // 更新任务进度
@@ -1597,6 +1598,10 @@ async function onFilePickerChange(event: Event) {
       console.log('=== 文件未通过验证 ===', file.name);
       continue;
     }
+
+    // 每次上传前更新 parentId，确保上传到当前目录
+    chunkedUploader.parentId = currentParentId.value;
+    console.log('=== 当前目录ID ===', currentParentId.value);
 
     try {
       console.log('=== 添加任务到上传器 ===', file.name);

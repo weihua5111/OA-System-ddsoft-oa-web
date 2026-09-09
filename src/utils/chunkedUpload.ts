@@ -43,6 +43,7 @@ export interface UploadOptions {
   timeout?: number; // 请求超时时间，默认30000ms
   rateLimit?: number; // 限流速度（字节/秒），默认无限制
   enableRateLimit?: boolean; // 是否启用限流，默认false
+  parentId?: string | number | null; // 父级目录ID，用于指定上传目录
   onProgress?: (task: UploadTask) => void;
   onComplete?: (task: UploadTask) => void;
   onError?: (task: UploadTask, error: Error) => void;
@@ -64,6 +65,7 @@ export class ChunkedUploader {
   private abortControllers: Map<string, AbortController> = new Map();
   private rateLimiter: Map<string, number[]> = new Map(); // 限流器
   private lastUploadTime: Map<string, number> = new Map(); // 最后上传时间
+  private parentId: string | number | null = null; // 父级目录ID
 
   constructor(options: UploadOptions = {}) {
     this.options = options;
@@ -75,6 +77,7 @@ export class ChunkedUploader {
     this.timeout = options.timeout || this.timeout;
     this.rateLimit = options.rateLimit || this.rateLimit;
     this.enableRateLimit = options.enableRateLimit || false;
+    this.parentId = options.parentId || null;
   }
 
   /**
@@ -257,6 +260,7 @@ export class ChunkedUploader {
       formData.append('fileName', file.name);
       formData.append('fileSize', String(file.size));
       formData.append('fileType', file.type || 'application/octet-stream');
+      formData.append('parentId', String(this.parentId || ''));
 
       const response = await fetch('/dev-api/admin/file_upload/chunk', {
         method: 'POST',
@@ -350,7 +354,7 @@ export class ChunkedUploader {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ fileHash, fileName, totalChunks }),
+        body: JSON.stringify({ fileHash, fileName, totalChunks, parentId: this.parentId }),
         signal: controller.signal
       });
 
