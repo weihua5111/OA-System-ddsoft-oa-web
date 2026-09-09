@@ -150,6 +150,8 @@ import {
 } from './components/composables/useViewPrefs';
 // ✅ 20260909-P2：快捷键系统
 import { useShortcuts } from './components/composables/useShortcuts';
+// ✅ 20260909-P3：统一权限检查 Hook（消除 currentPageAuth 魔法下标）
+import { usePermission } from './components/composables/usePermission';
 // ✅ 20260604-新增：复制文件和Office文档创建API
 // ✅ 20260604-新增：用户、角色列表API
 // 统一附件上传：复用 personal-setting 提供的 uploadFile（见 docs/20260812-统一附件上传使用指南.md）
@@ -241,10 +243,12 @@ function toggleColumnVisibility(columnKey: string) {
   }
 }
 
-// 处理列宽变化
-function handleColumnResize(columnKey: string, newWidth: number) {
-  if (columnConfig.value[columnKey]) {
-    columnConfig.value[columnKey].width = newWidth;
+// 处理列宽变化：Naive DataTable 通过非稳定事件 unstable-column-resize 回调
+// （resizedWidth, limitedWidth, column, getColumnWidth），此处只取「列 key + 拖完的最终宽」落库。
+function handleColumnResize(resizedWidth: number, _limitedWidth: number, column: any) {
+  const columnKey = column?.key;
+  if (columnKey && columnConfig.value[columnKey]) {
+    columnConfig.value[columnKey].width = resizedWidth;
     saveColumnConfig();
   }
 }
@@ -281,25 +285,17 @@ const currentSortLabel = computed(() => {
 const currentPageAuth = ref<number[]>([1, 1, 1, 1, 1, 1, 1]);
 const fileAuths = ref<Record<number, any>>({}); // 文件ID -> 权限信息
 
-// 权限判断函数（性能优化：统一权限检查逻辑）
-const hasCreatePermission = computed(() => {
-  return currentPageAuth.value[4] === 1 || currentPageAuth.value[5] === 1;
-});
-
-// ✅ 20260909-性能优化：统一的权限检查函数
-const checkFilePermission = (file: any, permissionKey: string, fallbackIndex: number) => {
-  if (!file) return false;
-  const auth = fileAuths.value[file.id];
-  if (auth && auth.owner === '1') return true;
-  return (auth && auth[permissionKey] === '1') || currentPageAuth.value[fallbackIndex] === 1;
-};
-
-const hasDownloadPermission = (file: any) => checkFilePermission(file, 'down', 5);
-const hasEditPermission = (file: any) => checkFilePermission(file, 'edit', 5);
-const hasDeletePermission = (file: any) => checkFilePermission(file, 'del', 5);
-const hasLogPermission = (file: any) => checkFilePermission(file, 'logger', 6);
-const hasOwnerPermission = (file: any) => checkFilePermission(file, 'owner', 5);
-const hasSharePermission = (file: any) => checkFilePermission(file, 'owner', 5);
+// 权限检查统一收敛到 usePermission：页面权限下标语义与回退规则见 composables/usePermission.ts。
+// hasCreatePermission 为 computed（模板 v-if 直接使用），其余为按文件判断的函数（调用时传 file）。
+const {
+  hasCreatePermission,
+  hasDownloadPermission,
+  hasEditPermission,
+  hasDeletePermission,
+  hasLogPermission,
+  hasOwnerPermission,
+  hasSharePermission
+} = usePermission({ pageAuth: currentPageAuth, fileAuths });
 
 const fileList = ref<any[]>([]);
 const selectedIds = ref<number[]>([]);
@@ -1446,6 +1442,9 @@ function handleDrop(event: DragEvent): void {
 
 // —— ✅ 20260909-P2：框选功能 ——
 function handleMouseDown(event: MouseEvent): void {
+  // 框选只在网格视图生效：网格卡片是可框选的连续矩形；列表靠 checkbox、画廊卡片未带 data-file-id，画框都会落到空。
+  if (viewMode.value !== 'grid') return;
+
   // 只有左键且在空白区域（不是文件项目）才开始框选
   if (event.button !== 0) return;
   const target = event.target as HTMLElement;
@@ -1494,23 +1493,25 @@ function handleMouseUp(event: MouseEvent): void {
 
   isBoxSelecting.value = false;
 
-  // 选择矩形范围内的项目
-  const selectedIds = getItemsInBoxSelection();
-  if (selectedIds.length > 0) {
-    if (event.ctrlKey) {
-      // Ctrl 框选：追加到现有选择
-      const existingIds = new Set(selectedIds.value);
-      selectedIds.forEach(id => {
-        if (existingIds.has(id)) {
-          selectedIds.value = selectedIds.value.filter(i => i !== id);
-        } else {
-          selectedIds.value.push(id);
-        }
-      });
-    } else {
-      // 普通框选：替换选择
-      selectedIds.value = selectedIds;
-    }
+  // 命中矩形内的文件 id 集合
+  const hitIds = getItemsInBoxSelection();
+
+  if (event.ctrlKey) {
+    // Ctrl 框选：对已选中的做反选、未选中的追加，形成「与矩形叠加」的结果
+    const hitSet = new Set(hitIds);
+    const next: number[] = [];
+    selectedIds.value.forEach(id => {
+      // 矩形内已有的去掉，矩形外原有的保留
+      if (!hitSet.has(id)) next.push(id);
+    });
+    hitIds.forEach(id => {
+      // 矩形内原本未选中的追加进来
+      if (!selectedIds.value.includes(id)) next.push(id);
+    });
+    selectedIds.value = next;
+  } else if (hitIds.length > 0) {
+    // 普通框选：直接替换选中集合（命中为空说明点的是空白处，沿用按下时已清空的状态）
+    selectedIds.value = hitIds;
   }
 
   // 重置选择矩形
@@ -2560,6 +2561,7 @@ const getFileTypeName = (type: string) => {
               :row-class-name="() => 'file-table-row'"
               :pagination="false"
               @update:checked-row-keys="handleCheckedKeysChange"
+              @unstable-column-resize="handleColumnResize"
             />
 
             <!-- 网格视图 -->
@@ -2576,8 +2578,8 @@ const getFileTypeName = (type: string) => {
                 :data-file-id="file.id"
                 :draggable="hasEditPermission(file)"
                 role="button"
-                @click="(e: MouseEvent) => handleGridClick(file, e)"
                 tabindex="0"
+                @click="(e: MouseEvent) => handleGridClick(file, e)"
                 @dblclick="handleOpen(file)"
                 @contextmenu="
                   (e: MouseEvent) => {

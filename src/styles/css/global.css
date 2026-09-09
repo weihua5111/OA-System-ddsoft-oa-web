@@ -314,6 +314,18 @@ html:not(.dark) .file-sidebar {
   background-color: #ffffff !important;
 }
 
+/* 20260909-文件管理页暗色适配：网格格子 hover/选中背景原用 var(--n-color-hover, 浅色fallback)，
+   该变量是 Naive 组件级变量，普通 div（网格格子不在任何 Naive 组件内）上拿不到，
+   亮色 fallback(浅灰/浅蓝)恰好合适；暗色下 fallback 仍是浅色，白色文字完全不可见。
+   暗色下改用半透明白，随主题明暗自然呈现。 */
+html.dark .file-page .file-grid-item:hover {
+  background-color: rgb(255 255 255 / 8%) !important;
+}
+
+html.dark .file-page .file-grid-item.selected {
+  background-color: rgb(255 255 255 / 14%) !important;
+}
+
 /* 上传用隐藏 input：class + !important 双保险防 inline style 被复位 */
 .file-picker-input {
   display: none !important;
