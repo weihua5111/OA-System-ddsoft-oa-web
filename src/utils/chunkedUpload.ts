@@ -1,8 +1,19 @@
 /**
  * 分片上传工具类
  * 支持断点续传、秒传、上传队列管理、暂停/恢复等功能
-  * 优化版本：增强稳定性、性能和错误处理
+ * 优化版本：增强稳定性、性能和错误处理
  */
+
+// 20260909-陈伟华：定义错误类型枚举，用于区分不同的上传错误
+export enum UploadErrorType {
+  NETWORK_ERROR = 'network_error', // 网络错误
+  TIMEOUT_ERROR = 'timeout_error', // 超时错误
+  FILE_TOO_LARGE = 'file_too_large', // 文件过大
+  SERVER_ERROR = 'server_error', // 服务器错误
+  HASH_CALC_ERROR = 'hash_calc_error', // hash计算错误
+  PERMISSION_ERROR = 'permission_error', // 权限错误
+  UNKNOWN_ERROR = 'unknown_error' // 未知错误
+}
 
 export interface UploadTask {
   id: string;
@@ -16,6 +27,7 @@ export interface UploadTask {
   uploadedSize: number;
   totalSize: number;
   errorMessage?: string;
+  errorType?: UploadErrorType; // 20260909-陈伟华：新增错误类型字段
   canResume: boolean;
   isDuplicate: boolean; // 是否秒传
   startTime?: number; // 开始时间
@@ -94,9 +106,8 @@ export class ChunkedUploader {
       return 2 * 1024 * 1024; // 2MB
     } else if (fileSize < 1024 * 1024 * 1024) {
       return 5 * 1024 * 1024; // 5MB
-    } else {
-      return 10 * 1024 * 1024; // 10MB
     }
+    return 10 * 1024 * 1024; // 10MB
   }
 
   /**
@@ -119,7 +130,7 @@ export class ChunkedUploader {
   private async calculateFullHash(file: File): Promise<string> {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
-      reader.onload = async (e) => {
+      reader.onload = async e => {
         try {
           const buffer = e.target?.result as ArrayBuffer;
           const hash = await this.hashBuffer(buffer);
@@ -134,29 +145,38 @@ export class ChunkedUploader {
   }
 
   /**
-   * 采样hash计算：对大文件只计算首尾+中间部分
+   * 采样hash计算：对大文件计算开头、中间、结尾三段数据，提高准确性降低碰撞风险
+   * 20260909-陈伟华：优化为三段采样，从原来的只读开头1MB改为读取开头+中间+结尾各1MB
    */
   private async calculateSampleHash(file: File): Promise<string> {
-    return new Promise((resolve, reject) => {
-      const sampleSize = 1024 * 1024; // 1MB采样
-      const reader = new FileReader();
-
-      reader.onload = async (e) => {
-        try {
-          const buffer = e.target?.result as ArrayBuffer;
-          const hash = await this.hashBuffer(buffer);
-          resolve(hash);
-        } catch (error) {
-          reject(error);
-        }
-      };
-
-      reader.onerror = reject;
+    try {
+      const sampleSize = 1024 * 1024; // 每段采样1MB
+      const chunks: Blob[] = [];
 
       // 读取文件开头部分
-      const startChunk = file.slice(0, sampleSize);
-      reader.readAsArrayBuffer(startChunk);
-    });
+      chunks.push(file.slice(0, sampleSize));
+
+      // 读取文件中间部分
+      const middleStart = Math.floor((file.size - sampleSize) / 2);
+      if (middleStart > 0) {
+        chunks.push(file.slice(middleStart, middleStart + sampleSize));
+      }
+
+      // 读取文件结尾部分
+      const endStart = Math.max(0, file.size - sampleSize);
+      if (endStart > sampleSize) {
+        chunks.push(file.slice(endStart, file.size));
+      }
+
+      // 合并所有采样段
+      const combinedBlob = new Blob(chunks);
+      const arrayBuffer = await combinedBlob.arrayBuffer();
+      return await this.hashBuffer(arrayBuffer);
+    } catch (error) {
+      // 采样失败，回退到完整hash计算
+      console.warn('采样hash计算失败，回退到完整hash计算', error);
+      return this.calculateFullHash(file);
+    }
   }
 
   /**
@@ -204,7 +224,7 @@ export class ChunkedUploader {
       const response = await fetch('/dev-api/admin/file_upload/check-exists', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({ fileHash, fileName }),
         signal: controller.signal
@@ -278,9 +298,13 @@ export class ChunkedUploader {
       console.log('=== 分片上传响应 ===', result);
 
       // 支持多种成功码格式：字符串 '0'/'200' 或数字 0/200
-      const isSuccess = result.code === '0' || result.code === '200' ||
-                        result.code === 0 || result.code === 200 ||
-                        result.success === true || result.success === 'true';
+      const isSuccess =
+        result.code === '0' ||
+        result.code === '200' ||
+        result.code === 0 ||
+        result.code === 200 ||
+        result.success === true ||
+        result.success === 'true';
 
       if (!isSuccess) {
         throw new Error(result.msg || result.message || '分片上传失败');
@@ -303,7 +327,9 @@ export class ChunkedUploader {
       const expectedTime = (chunkSize / this.rateLimit) * 1000; // 毫秒
       if (timeDiff < expectedTime) {
         const delay = expectedTime - timeDiff;
-        console.log(`[限流] 任务 ${taskId} 延迟 ${delay}ms (分片大小: ${chunkSize}字节, 限流: ${this.rateLimit}字节/秒)`);
+        console.log(
+          `[限流] 任务 ${taskId} 延迟 ${delay}ms (分片大小: ${chunkSize}字节, 限流: ${this.rateLimit}字节/秒)`
+        );
         await new Promise(resolve => setTimeout(resolve, delay));
       }
     }
@@ -318,9 +344,8 @@ export class ChunkedUploader {
     if (!this.enableRateLimit) return;
 
     const currentSpeed = this.rateLimiter.get(taskId) || [];
-    const avgSpeed = currentSpeed.length > 0 
-      ? currentSpeed.reduce((a, b) => a + b, 0) / currentSpeed.length 
-      : this.rateLimit;
+    const avgSpeed =
+      currentSpeed.length > 0 ? currentSpeed.reduce((a, b) => a + b, 0) / currentSpeed.length : this.rateLimit;
 
     if (success) {
       // 上传成功，可以适当提高限流速度
@@ -352,7 +377,7 @@ export class ChunkedUploader {
       const response = await fetch('/dev-api/admin/file_upload/merge', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({ fileHash, fileName, totalChunks, parentId: this.parentId }),
         signal: controller.signal
@@ -368,9 +393,13 @@ export class ChunkedUploader {
       console.log('=== 分片合并响应 ===', result);
 
       // 支持多种成功码格式
-      const isSuccess = result.code === '0' || result.code === '200' ||
-                        result.code === 0 || result.code === 200 ||
-                        result.success === true || result.success === 'true';
+      const isSuccess =
+        result.code === '0' ||
+        result.code === '200' ||
+        result.code === 0 ||
+        result.code === 200 ||
+        result.success === true ||
+        result.success === 'true';
 
       if (!isSuccess) {
         throw new Error(result.msg || result.message || '合并分片失败');
@@ -532,8 +561,47 @@ export class ChunkedUploader {
       task.status = 'error';
       task.speed = 0;
       task.errorMessage = error instanceof Error ? error.message : '上传失败';
+      // 20260909-陈伟华：新增错误类型识别
+      task.errorType = this.classifyError(error);
       this.options.onError?.(task, error as Error);
     }
+  }
+
+  /**
+   * 20260909-陈伟华：分类错误类型，用于提供更具体的错误提示
+   */
+  private classifyError(error: any): UploadErrorType {
+    if (error instanceof Error) {
+      const message = error.message.toLowerCase();
+      const name = error.name.toLowerCase();
+
+      // 网络错误
+      if (name.includes('network') || message.includes('network') || message.includes('fetch')) {
+        return UploadErrorType.NETWORK_ERROR;
+      }
+
+      // 超时错误
+      if (name.includes('timeout') || message.includes('timeout') || error.name === 'AbortError') {
+        return UploadErrorType.TIMEOUT_ERROR;
+      }
+
+      // 文件过大错误
+      if (message.includes('size') || message.includes('large') || message.includes('exceed')) {
+        return UploadErrorType.FILE_TOO_LARGE;
+      }
+
+      // 权限错误
+      if (message.includes('permission') || message.includes('unauthorized') || message.includes('forbidden')) {
+        return UploadErrorType.PERMISSION_ERROR;
+      }
+
+      // 服务器错误
+      if (message.includes('server') || message.includes('500') || message.includes('502') || message.includes('503')) {
+        return UploadErrorType.SERVER_ERROR;
+      }
+    }
+
+    return UploadErrorType.UNKNOWN_ERROR;
   }
 
   /**
@@ -551,25 +619,25 @@ export class ChunkedUploader {
       try {
         await this.uploadChunk(chunk, file, taskId, fileHash, totalChunks);
         const duration = Date.now() - startTime;
-        
+
         // 记录上传性能
         this.adjustRateLimit(taskId, true, duration);
-        
+
         chunk.status = 'completed';
         return;
       } catch (error) {
         const duration = Date.now() - startTime;
         chunk.retryCount++;
-        
+
         // 记录失败性能
         this.adjustRateLimit(taskId, false, duration);
-        
+
         if (retry === this.maxRetries) {
           chunk.status = 'error';
           throw error;
         }
         // 指数退避重试，增加随机性避免雷群效应
-        const backoffTime = Math.pow(2, retry) * 1000 + Math.random() * 1000;
+        const backoffTime = 2 ** retry * 1000 + Math.random() * 1000;
         console.log(`[重试] 分片 ${chunk.index} 第 ${retry + 1} 次重试，延迟 ${backoffTime}ms`);
         await new Promise(resolve => setTimeout(resolve, backoffTime));
       }
@@ -587,7 +655,7 @@ export class ChunkedUploader {
       const response = await fetch('/dev-api/admin/file_upload/check-resume', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({ fileHash, fileName: task.file.name }),
         signal: controller.signal
@@ -731,12 +799,13 @@ export class ChunkedUploader {
     const completedTasks = tasks.filter(t => t.status === 'completed').length;
     const failedTasks = tasks.filter(t => t.status === 'error').length;
     const uploadedBytes = tasks.reduce((sum, t) => sum + t.uploadedSize, 0);
-    
+
     // 计算平均速度
     const activeTasksWithSpeed = tasks.filter(t => t.status === 'uploading' && t.speed > 0);
-    const averageSpeed = activeTasksWithSpeed.length > 0
-      ? activeTasksWithSpeed.reduce((sum, t) => sum + t.speed, 0) / activeTasksWithSpeed.length
-      : 0;
+    const averageSpeed =
+      activeTasksWithSpeed.length > 0
+        ? activeTasksWithSpeed.reduce((sum, t) => sum + t.speed, 0) / activeTasksWithSpeed.length
+        : 0;
 
     return {
       totalTasks: tasks.length,
@@ -756,9 +825,11 @@ export class ChunkedUploader {
     const averageSpeed = stats.averageSpeed;
 
     // 根据平均速度动态调整并发数
-    if (averageSpeed > 5 * 1024 * 1024) { // 速度 > 5MB/s，增加并发
+    if (averageSpeed > 5 * 1024 * 1024) {
+      // 速度 > 5MB/s，增加并发
       this.maxConcurrent = Math.min(this.maxConcurrent + 1, 6);
-    } else if (averageSpeed < 1 * 1024 * 1024) { // 速度 < 1MB/s，减少并发
+    } else if (averageSpeed < 1 * 1024 * 1024) {
+      // 速度 < 1MB/s，减少并发
       this.maxConcurrent = Math.max(this.maxConcurrent - 1, 1);
     }
 
@@ -773,7 +844,7 @@ export class ChunkedUploader {
     const k = 1024;
     const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return Math.round((bytes / Math.pow(k, i)) * 100) / 100 + ' ' + sizes[i];
+    return `${Math.round((bytes / k ** i) * 100) / 100} ${sizes[i]}`;
   }
 }
 

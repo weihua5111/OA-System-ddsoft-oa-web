@@ -125,7 +125,6 @@ import { fetchGetUserList as fetchUserList } from '@/service/api/system/user';
 import { fetchGetAllRoleList as fetchRoleList } from '@/service/api/system/role';
 import { uploadFile as uploadUnifiedFile } from '@/service/api/system/personal-setting';
 import { useThemeStore } from '@/store/modules/theme';
-import { type UploadTask, chunkedUploader } from '@/utils/chunkedUpload';
 import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
 import FileIcons from './components/FileIcons.vue';
 import FileIntegrityCheck from './components/FileIntegrityCheck.vue';
@@ -152,6 +151,8 @@ import {
 import { useShortcuts } from './components/composables/useShortcuts';
 // ✅ 20260909-P3：统一权限检查 Hook（消除 currentPageAuth 魔法下标）
 import { usePermission } from './components/composables/usePermission';
+// ✅ 20260909-陈伟华：上传相关逻辑抽取到 useUpload composable
+import { useUpload } from './components/composables/useUpload';
 // ✅ 20260604-新增：复制文件和Office文档创建API
 // ✅ 20260604-新增：用户、角色列表API
 // 统一附件上传：复用 personal-setting 提供的 uploadFile（见 docs/20260812-统一附件上传使用指南.md）
@@ -339,9 +340,30 @@ const officeForm = reactive({
   fileType: '' as 'docx' | 'xlsx' | 'pptx' | ''
 });
 
-// 分片上传任务。进度与队列统一交给右下角传输中心渲染，
-// 页面内不再保留内联进度状态，避免上传时挤压列表高度
-const uploadTasks = ref<UploadTask[]>([]); // 上传任务列表
+// 20260909-陈伟华：使用 useUpload composable 替代原有上传逻辑
+const {
+  uploadTasks,
+  filePickerInput,
+  folderPickerInput,
+  isDragOver,
+  uploadOptions,
+  triggerFilePicker,
+  triggerFolderPicker,
+  onFilePickerChange,
+  handleDragOver,
+  handleDragLeave,
+  handleDrop,
+  pauseUpload,
+  resumeUpload,
+  cancelUpload,
+  retryUpload,
+  clearCompletedTasks
+} = useUpload({
+  currentParentId,
+  onUploadComplete: () => {
+    loadFileList();
+  }
+});
 
 // 右键菜单
 const contextMenuVisible = ref(false);
@@ -376,11 +398,6 @@ const shareToUserForm = reactive({
 const shareToUserFile = ref<any>(null);
 // 批量共享时记录全部目标文件；单个共享时为空数组，回退到 shareToUserFile
 const batchShareIds = ref<number[]>([]);
-
-// 统一附件上传：调用 uploadFile(file, 'filemanager') 走后端统一上传端点，
-// 上传完成后用返回的 fileHref 关联到当前目录（根目录允许父级为空）。
-// 抽出 FILE_MANAGER_UPLOAD_MODULE 常量便于在其它位置复用同一模块标识。
-const FILE_MANAGER_UPLOAD_MODULE = 'filemanager';
 
 // 侧栏底部统计：后端暂未提供容量接口，先按当前列表汇总，不虚构配额数字
 const currentTotalSize = computed(() =>
@@ -454,12 +471,7 @@ const newOptions = [
   }
 ];
 
-/** 上传下拉：文件与文件夹需要不同的 input（文件夹要 webkitdirectory），故拆两项 */
-const uploadOptions = [
-  { label: '上传文件', key: 'file' },
-  { label: '上传文件夹', key: 'folder' }
-];
-
+// 20260909-陈伟华：uploadOptions 已移至 useUpload composable
 const folderPickerInput = ref<HTMLInputElement | null>(null);
 
 function handleUploadCommand(key: string) {
@@ -1305,140 +1317,10 @@ const beforeUpload = (file: File) => {
   return true;
 };
 
-/**
- * 文件选择器 change 处理：拿到原生 File 列表逐个走 uploadFile(file, 'filemanager') 上传。
- * 这里彻底脱离 n-upload 的 custom-request 接口（直接拿原生 File 更可控），上传完成后
- * 调 loadFileList() 刷新列表。
- */
-const filePickerInput = ref<HTMLInputElement | null>(null);
-
-/**
- * 触发隐藏 <input type=file> 点击，调起系统文件选择器。
- * 之所以不用 n-upload + custom-request：某些 slot 组合下点击不冒泡到内部 input，
- * 表现为「按钮在但点不开」。手动 ref 直接 .click() 是最稳的。
- */
-function triggerFilePicker() {
-  if (filePickerInput.value) {
-    filePickerInput.value.click();
-  } else {
-    console.error('filePickerInput ref 为空');
-    message.error('文件选择器未就绪，请刷新页面重试');
-  }
-}
-
-/**
- * 处理用户在系统选择器里选中的文件：使用分片上传器进行上传
- * ✅ 20260909-新增：支持断点续传、秒传、队列管理等高级功能
- */
-async function onFilePickerChange(event: Event) {
-  const target = event.target as HTMLInputElement;
-  const files = target.files;
-
-  // 先检查文件
-  if (!files || files.length === 0) {
-    return;
-  }
-
-  await enqueueFiles(Array.from(files));
-
-  // 所有任务添加完成后清空 input，允许再次选择同名文件
-  setTimeout(() => {
-    target.value = '';
-  }, 100);
-}
-
-/**
- * ✅ 20260909-P2：统一入队入口。系统选择器、拖拽上传都汇聚到这里，
- * 配置一次分片上传器并逐个 addTask，避免两种来源各写一套重复逻辑。
- */
-async function enqueueFiles(fileArr: File[]) {
-  // 配置分片上传器（拖拽与选择共用同一份参数与回调）
-  chunkedUploader.options = {
-    chunkSize: 5 * 1024 * 1024, // 5MB分片
-    maxRetries: 3, // 最大重试3次
-    maxConcurrent: 3, // 最大并发3个
-    enableResume: true, // 启用断点续传
-    enableDeduplication: true, // 启用秒传
-    timeout: 30000, // 30秒超时
-    enableRateLimit: true, // 启用限流
-    rateLimit: 2 * 1024 * 1024, // 限流2MB/s，避免网络拥塞
-    parentId: currentParentId.value, // 传递当前目录ID
-    onProgress: task => {
-      // 更新任务进度
-      const taskIndex = uploadTasks.value.findIndex(t => t.id === task.id);
-      if (taskIndex !== -1) {
-        uploadTasks.value[taskIndex] = task;
-      }
-    },
-    onComplete: task => {
-      // 任务完成
-      const taskIndex = uploadTasks.value.findIndex(t => t.id === task.id);
-      if (taskIndex !== -1) {
-        uploadTasks.value[taskIndex] = task;
-      }
-      if (task.isDuplicate) {
-        message.success(`${task.file.name} 秒传成功`);
-      } else {
-        message.success(`${task.file.name} 上传成功`);
-      }
-      // 延迟刷新列表，确保后端处理完成
-      setTimeout(() => {
-        loadFileList();
-      }, 1000);
-    },
-    onError: (task, error) => {
-      console.error('=== 上传失败 ===', task, error);
-      // 任务失败
-      const taskIndex = uploadTasks.value.findIndex(t => t.id === task.id);
-      if (taskIndex !== -1) {
-        uploadTasks.value[taskIndex] = task;
-      }
-      message.error(`${task.file.name} 上传失败: ${error.message}`);
-    }
-  };
-
-  // 添加文件到上传队列
-  for (const file of fileArr) {
-    // 逐文件过大小校验（10GB 上限），超限的跳过不加入队列
-    if (!beforeUpload(file)) {
-      continue;
-    }
-    // 每次上传前更新 parentId，确保上传到当前目录
-    chunkedUploader.parentId = currentParentId.value;
-    try {
-      const task = await chunkedUploader.addTask(file, FILE_MANAGER_UPLOAD_MODULE);
-      uploadTasks.value.push(task);
-    } catch (error: any) {
-      console.error('添加任务失败', file.name, error);
-      message.error(`${file.name} 添加到上传队列失败: ${error?.message || '未知错误'}`);
-    }
-  }
-}
-
-// —— ✅ 20260909-P2：拖拽上传 ——
-// 浮层显隐不依赖 enter/leave 计数（拖过子元素会误触发 leave），
-// 改判 relatedTarget：只有当离开目标仍落在容器外部时才隐藏，跨子元素不闪。
-function handleDragOver(): void {
-  // 置 true 即可；真正是否可 drop 由模板 @dragover.prevent 保证
-  isDragOver.value = true;
-}
-
-function handleDragLeave(event: DragEvent): void {
-  // relatedTarget 指向即将进入的元素；若仍在本容器内则不隐藏
-  const next = event.relatedTarget as Node | null;
-  const container = event.currentTarget as HTMLElement | null;
-  if (container && next && container.contains(next)) return;
-  isDragOver.value = false;
-}
-
-function handleDrop(event: DragEvent): void {
-  isDragOver.value = false;
-  const files = event.dataTransfer && event.dataTransfer.files;
-  if (files && files.length > 0) {
-    // 拖入的系统文件统一入队（Chrome 拖文件夹也会展开为目录文件序列）
-    void enqueueFiles(Array.from(files));
-  }
-}
+// 20260909-陈伟华：以下上传相关函数已抽取到 useUpload composable
+// filePickerInput, triggerFilePicker, onFilePickerChange, enqueueFiles
+// handleDragOver, handleDragLeave, handleDrop, beforeUpload
+// pauseUpload, resumeUpload, cancelUpload, retryUpload, clearCompletedTasks
 
 // —— ✅ 20260909-P2：框选功能 ——
 function handleMouseDown(event: MouseEvent): void {
@@ -1797,22 +1679,9 @@ function handleGridContainerClick(event: MouseEvent): void {
 function isDropTarget(fileId: number): boolean {
   return dropTargetId.value === fileId;
 }
-function pauseUpload(taskId: string) {
-  chunkedUploader.pauseTask(taskId);
-}
 
-function resumeUpload(taskId: string) {
-  chunkedUploader.resumeTask(taskId);
-}
-
-function cancelUpload(taskId: string) {
-  chunkedUploader.cancelTask(taskId);
-  uploadTasks.value = uploadTasks.value.filter(t => t.id !== taskId);
-}
-
-function clearCompletedTasks() {
-  uploadTasks.value = uploadTasks.value.filter(t => t.status !== 'completed' && t.status !== 'error');
-}
+// 20260909-陈伟华：上传控制函数已抽取到 useUpload composable
+// pauseUpload, resumeUpload, cancelUpload, retryUpload, clearCompletedTasks
 
 const handleDownload = (file: any) => {
   window.open(`/fe/file/download/${file.filePath}`, '_blank');
@@ -3080,6 +2949,7 @@ const getFileTypeName = (type: string) => {
           @pause="pauseUpload"
           @resume="resumeUpload"
           @cancel="cancelUpload"
+          @retry="retryUpload"
           @clear="clearCompletedTasks"
         />
       </div>

@@ -9,7 +9,7 @@
 import { computed, ref } from 'vue';
 import { NBadge, NButton, NIcon, NProgress, NScrollbar } from 'naive-ui';
 import { ChevronDownOutline, ChevronUpOutline, CloudUploadOutline, TrashOutline } from '@vicons/ionicons5';
-import type { UploadTask } from '@/utils/chunkedUpload';
+import type { UploadErrorType, UploadTask } from '@/utils/chunkedUpload';
 
 interface Props {
   tasks: UploadTask[];
@@ -21,6 +21,7 @@ const emit = defineEmits<{
   (e: 'pause', id: string): void;
   (e: 'resume', id: string): void;
   (e: 'cancel', id: string): void;
+  (e: 'retry', id: string): void; // 20260909-陈伟华：新增重试事件
   (e: 'clear'): void;
 }>();
 
@@ -46,7 +47,19 @@ function formatSize(bytes: number) {
 /** 状态文案与进度条配色：错误态单独成色，成功态保持主色避免视觉噪音 */
 function statusText(task: UploadTask) {
   if (task.status === 'completed') return task.isDuplicate ? '秒传完成' : '已完成';
-  if (task.status === 'error') return task.errorMessage || '上传失败';
+  if (task.status === 'error') {
+    // 20260909-陈伟华：根据错误类型提供更具体的错误提示
+    const errorMessages: Record<UploadErrorType, string> = {
+      [UploadErrorType.NETWORK_ERROR]: '网络失败',
+      [UploadErrorType.TIMEOUT_ERROR]: '上传超时',
+      [UploadErrorType.FILE_TOO_LARGE]: '文件过大',
+      [UploadErrorType.SERVER_ERROR]: '服务器错误',
+      [UploadErrorType.HASH_CALC_ERROR]: '校验失败',
+      [UploadErrorType.PERMISSION_ERROR]: '权限不足',
+      [UploadErrorType.UNKNOWN_ERROR]: '上传失败'
+    };
+    return task.errorType ? errorMessages[task.errorType] : task.errorMessage || '上传失败';
+  }
   if (task.status === 'paused') return '已暂停';
   if (task.status === 'pending') return '排队中';
   return `${task.progress}%`;
@@ -136,6 +149,10 @@ function progressStatus(task: UploadTask) {
               </NButton>
               <NButton v-if="task.status === 'paused'" text size="tiny" type="primary" @click="emit('resume', task.id)">
                 继续
+              </NButton>
+              <!-- 20260909-陈伟华：失败任务提供重试按钮 -->
+              <NButton v-if="task.status === 'error'" text size="tiny" type="primary" @click="emit('retry', task.id)">
+                重试
               </NButton>
               <NButton
                 v-if="task.status !== 'completed'"
