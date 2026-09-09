@@ -2613,12 +2613,6 @@ const getFileTypeName = (type: string) => {
     background: var(--n-primary-color, rgb(51 112 255 / 4%));
   }
 
-  &.grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-    gap: 12px;
-  }
-
   // 密度仅作用于列表视图行高；网格/画廊以卡片间距为主，行高无意义
   &.compact :deep(.n-data-table-td) {
     padding-top: 6px;
