@@ -118,7 +118,15 @@ import {
   fileManagerAddCommonUse,
   fileManagerGetCollect,
   fileManagerAddCollect,
-  updateSortOrder
+  updateSortOrder,
+  // ✅ 20260910-陈伟华：P0迁移：新版API
+  fileRoot,
+  renameFile,
+  createFolder,
+  moveToRecycle,
+  recycleList,
+  restoreFromRecycle,
+  permanentDelete
 } from '@/service/api/filemanager';
 import { fetchCopyFile, fetchCreateDoc } from '@/service/api/file';
 import { fetchGetUserList as fetchUserList } from '@/service/api/system/user';
@@ -994,8 +1002,8 @@ const loadFileList = async () => {
         });
       }
     } else if (activeMenu.value === 'recycle') {
-      // ✅ 20260604-100%对齐：回收站
-      res = await fileManagerRecycleList();
+      // ✅ 20260910-陈伟华：P0迁移：使用新版API recycleList
+      res = await recycleList();
       // 回收站接口返回 R.ok(ListOutline)，transform 剥层后 res 本身就是数组
       const recycleData: any = res && res.data ? res.data : res;
       fileList.value = Array.isArray(recycleData) ? recycleData : [];
@@ -1290,20 +1298,12 @@ const confirmCreateOffice = async () => {
 
 const confirmCreateFolder = async () => {
   try {
-    // ✅ 20260604-100%对齐：使用旧系统API
-    const res = await fileManagerCreateFile(
-      newFolderName.value,
-      currentParentId.value ? String(currentParentId.value) : undefined
-    );
-    // ✅ 20260902-修复：request 拦截器 transform 会剥掉 code/msg，拿到的是 data 或完整 R。
-    // 后端 createFile 失败会走 catch（R.fail 由 isBackendSuccess 判定后进 onBackendFail），
-    // 因此这里只要没抛异常即视为成功，不再用 res.code == null 去误判。
-    // 后端 R.fail 场景由 axios 层统一拦截并抛出，不会走到这里。
+    // ✅ 20260910-陈伟华：P0迁移：使用新版API createFolder
+    await createFolder(newFolderName.value, currentParentId.value || undefined);
     message.success('创建新文件夹成功');
     createFolderDialogVisible.value = false;
     loadFileList();
   } catch (error: any) {
-    // ✅ 20260604-100%对齐：创建文件夹失败提示
     message.error(`创建文件夹失败，${error?.message || error?.msg || '未知错误'}`);
   }
 };
@@ -1870,16 +1870,11 @@ const handleRename = (file: any) => {
 
 const confirmRename = async () => {
   try {
-    // ✅ 20260604-100%对齐：使用旧系统API
-    const res = await fileManagerRename(contextMenuFile.value.id, newFileName.value);
-    // ✅ 20260604-100%对齐：使用服务端返回的message
-    if (res.code === '0' || res.code === 0 || res.code === 200) {
-      message.success(res.message || '重命名成功');
-      renameDialogVisible.value = false;
-      loadFileList();
-    } else {
-      message.error(res.message || '重命名失败');
-    }
+    // ✅ 20260910-陈伟华：P0迁移：使用新版API renameFile
+    await renameFile(contextMenuFile.value.id, newFileName.value);
+    message.success('重命名成功');
+    renameDialogVisible.value = false;
+    loadFileList();
   } catch (error: any) {
     message.error(error.message || '重命名失败');
   }
@@ -2029,7 +2024,8 @@ const handleBatchDelete = async () => {
   const ids = checkedList.value.map(file => file.id);
   if (ids.length === 0) return;
   try {
-    await fileManagerDelToRecycle(ids);
+    // ✅ 20260910-陈伟华：P0迁移：使用新版API moveToRecycle
+    await moveToRecycle(ids);
     message.success(`已把 ${ids.length} 项移到回收站`);
     clearSelection();
     loadFileList();
@@ -2072,8 +2068,8 @@ const handleCommonUse = async (file: any) => {
 
 const handleDelete = async (file: any) => {
   try {
-    // ✅ 20260604-100%对齐：旧系统无确认弹窗，直接删除
-    await fileManagerDelToRecycle([file.id]);
+    // ✅ 20260910-陈伟华：P0迁移：使用新版API moveToRecycle
+    await moveToRecycle([file.id]);
     message.success('已移到回收站');
     loadFileList();
   } catch (error: any) {
@@ -2084,7 +2080,7 @@ const handleDelete = async (file: any) => {
 
 const handleRestore = async (file: any) => {
   try {
-    // ✅ 20260604-100%对齐：批量还原支持
+    // ✅ 20260910-陈伟华：P0迁移：使用新版API restoreFromRecycle
     let ids: number[] = [];
     if (checkedList.value.length > 0) {
       // 批量还原
@@ -2093,13 +2089,9 @@ const handleRestore = async (file: any) => {
       // 单个还原
       ids = [file.id];
     }
-    const res = await fileManagerRestoreRecycle(ids);
-    if (res.code === '0' || res.code === 0 || res.code === 200) {
-      // ✅ 20260604-100%对齐：使用服务端返回的message
-      message.success(`文件已被还原，${res.message || ''}`);
-    } else {
-      message.error(res.message || '还原失败');
-    }
+    // 新版API需要fileId作为string[]
+    await restoreFromRecycle({ fileId: ids.map(String) });
+    message.success('文件已被还原');
     loadFileList();
   } catch (error: any) {
     message.error(error.message || '还原失败');
@@ -2127,12 +2119,9 @@ const handlePermanentDelete = async (file: any) => {
     negativeText: '取消',
     onPositiveClick: async () => {
       try {
-        const res = await fileManagerDeleteRecycle(ids);
-        if (res.code === '0' || res.code === 0 || res.code === 200) {
-          message.success(`文件已被彻底删除，${res.message || ''}`);
-        } else {
-          message.error(res.message || '删除失败');
-        }
+        // ✅ 20260910-陈伟华：P0迁移：使用新版API permanentDelete
+        await permanentDelete(ids);
+        message.success('文件已被彻底删除');
         loadFileList();
       } catch (error: any) {
         message.error(error.message || '删除失败');
@@ -2153,16 +2142,13 @@ const handleClearRecycle = () => {
     positiveText: '确认',
     negativeText: '取消',
     onPositiveClick: async () => {
+      // ✅ 20260910-陈伟华：P0迁移：使用新版API permanentDelete
       // 清空所有回收站文件
       const allRecycleIds = fileList.value.map(f => f.id);
       if (allRecycleIds.length > 0) {
         try {
-          const res = await fileManagerDeleteRecycle(allRecycleIds);
-          if (res.code === '0' || res.code === 0 || res.code === 200) {
-            message.success(`回收站已清空，${res.message || ''}`);
-          } else {
-            message.error(res.message || '清空失败');
-          }
+          await permanentDelete(allRecycleIds);
+          message.success('回收站已清空');
           loadFileList();
         } catch (error: any) {
           message.error(error.message || '清空失败');
