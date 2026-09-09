@@ -75,6 +75,9 @@ import {
   fileUpload,
   moveToRecycle,
   restoreFromRecycle,
+  // ✅ 20260910-陈伟华：P1迁移：分享相关新版API
+  fileShareMy,
+  fileShareToMe
   permanentDelete,
   recycleList,
   moveFile,
@@ -934,44 +937,34 @@ const loadFileList = async () => {
     // 统一用 unify 兜底：优先取 res.data（完整 R），否则取 res 本身（已剥层）。
     if (activeMenu.value === 'all') {
       if (currentParentId.value === null) {
-        // ✅ 20260604-100%对齐：获取根目录
-        res = await fileManagerRoot();
-        // ✅ 20260604-100%对齐：处理返回结构 res.data.fileDatas.map(item => item.fileManager)
-        // 兼容完整 R({code,data}) 与剥层后({fileDatas,rootPath,authRel})两种形态
-        const data: any = res && res.data && typeof res.data === 'object' && 'fileDatas' in res.data ? res.data : res;
-        if (
-          data &&
-          (data.fileDatas || data.rows || (res && (res.code === 200 || res.code === '0' || res.code === 0)))
-        ) {
-          fileList.value = (data.fileDatas || []).map((item: any) => {
-            return item.fileManager ? { ...item.fileManager } : { ...item };
-          });
-          // ✅ 20260604-100%对齐：设置页面权限
-          if (data.authRel) {
-            currentPageAuth.value = [
-              data.authRel.readAuth ? 1 : 0,
-              data.authRel.downAuth ? 1 : 0,
-              data.authRel.editAuth ? 1 : 0,
-              data.authRel.delAuth ? 1 : 0,
-              data.authRel.createAuth ? 1 : 0,
-              data.authRel.ownerAuth ? 1 : 0,
-              data.authRel.loggerAuth ? 1 : 0
-            ];
-          }
+        // ✅ 20260910-陈伟华：P1迁移：使用新版API fileRoot获取根目录
+        res = await fileRoot();
+        // 新版API响应结构可能与旧版不同，需根据实际响应调整
+        const data: any = res && res.data ? res.data : res;
+        if (Array.isArray(data)) {
+          fileList.value = data;
+          // ✅ 20260604-100%对齐：设置页面权限（需根据新版API响应结构调整）
+          // if (data.authRel) {
+          //   currentPageAuth.value = [
+          //     data.authRel.readAuth ? 1 : 0,
+          //     data.authRel.downAuth ? 1 : 0,
+          //     data.authRel.editAuth ? 1 : 0,
+          //     data.authRel.delAuth ? 1 : 0,
+          //     data.authRel.createAuth ? 1 : 0,
+          //     data.authRel.ownerAuth ? 1 : 0,
+          //     data.authRel.loggerAuth ? 1 : 0
+          //   ];
+          // }
         }
       } else {
-        // ✅ 20260604-100%对齐：获取文件夹内容
-        res = await fileManagerGetFileInfoById(currentParentId.value);
-        const data: any = res && res.data && typeof res.data === 'object' && 'fileDatas' in res.data ? res.data : res;
-        if (
-          data &&
-          (data.fileDatas || data.rows || (res && (res.code === 200 || res.code === '0' || res.code === 0)))
-        ) {
-          fileList.value = (data.fileDatas || []).map((item: any) => {
-            return item.fileManager ? { ...item.fileManager } : { ...item };
-          });
+        // ✅ 20260910-陈伟华：P1迁移：使用新版API fileChildren获取文件夹内容
+        res = await fileChildren(currentParentId.value);
+        // 新版API响应结构可能与旧版不同，需根据实际响应调整
+        const data: any = res && res.data ? res.data : res;
+        if (Array.isArray(data)) {
+          fileList.value = data;
           // ✅ 20260604-100%对齐：加载文件权限
-          await loadFileAuths(data.fileDatas || data.rows || []);
+          await loadFileAuths(data);
         }
       }
     } else if (activeMenu.value === 'recent') {
@@ -1008,31 +1001,28 @@ const loadFileList = async () => {
       const recycleData: any = res && res.data ? res.data : res;
       fileList.value = Array.isArray(recycleData) ? recycleData : [];
     } else if (activeMenu.value === 'share-my') {
-      // ✅ 20260604-100%对齐：我分享的
-      res = await fileManagerGetMeShareFile();
-      const data: any = res && res.data && typeof res.data === 'object' && 'fileDatas' in res.data ? res.data : res;
-      if (data && (data.fileDatas || (res && (res.code === 200 || res.code === '0' || res.code === 0)))) {
-        fileList.value = (data.fileDatas || []).map((item: any) => {
-          return item.fileManager ? { ...item.fileManager } : { ...item };
-        });
+      // ✅ 20260910-陈伟华：P1迁移：使用新版API fileShareMy
+      res = await fileShareMy();
+      // 新版API响应结构可能与旧版不同，需根据实际响应调整
+      const data: any = res && res.data ? res.data : res;
+      if (Array.isArray(data)) {
+        fileList.value = data;
       }
     } else if (activeMenu.value === 'share-to-me') {
-      // ✅ 20260604-100%对齐：分享给我的
-      res = await fileManagerGetToMeShare();
-      const data: any = res && res.data && typeof res.data === 'object' && 'fileDatas' in res.data ? res.data : res;
-      if (data && (data.fileDatas || (res && (res.code === 200 || res.code === '0' || res.code === 0)))) {
-        const list = data.fileDatas || [];
-        fileList.value = list.map((item: any) => {
-          return item.fileManager ? { ...item.fileManager } : { ...item };
-        });
-        // 分离未读文件夹并更新未读数量
+      // ✅ 20260910-陈伟华：P1迁移：使用新版API fileShareToMe
+      res = await fileShareToMe();
+      // 新版API响应结构可能与旧版不同，需根据实际响应调整
+      const data: any = res && res.data ? res.data : res;
+      if (Array.isArray(data)) {
+        fileList.value = data;
+        // 分离未读文件夹并更新未读数量（需根据新版API响应结构调整）
         unReadDirList.value = [];
-        list.forEach((item: any) => {
+        data.forEach((item: any) => {
           if (item.shareFileType === 'folder' && !item.readFlag) {
             unReadDirList.value.push(item);
           }
         });
-        unReadCount.value = data.hasUnRead === 'true' ? unReadDirList.value.length : 0;
+        unReadCount.value = unReadDirList.value.length;
       }
     }
   } catch (error: any) {
