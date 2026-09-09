@@ -282,6 +282,16 @@ html:not(.dark) .file-page {
   background-color: transparent !important;
 }
 
+/* 20260909-文件管理页：左右两张白卡之间的 24px 中缝透出的是 NLayout 底色（亮色默认 #fff），
+   与系统背景色不一致，观感上中缝是一条白色竖条，
+   与 /workflow/workflow/approval 的"左右白卡 + 浅灰中缝"不一致。
+   把 NLayout 底色对齐系统主题背景色 rgb(var(--layout-bg-color))（白色主题 #f7fafc、
+   暗色主题自动切换），中缝即与系统统一。
+   用户设置系统背景(html.has-custom-bg)时不覆盖，交由下方透明规则透出系统背景。 */
+html:not(.has-custom-bg) .file-page .n-layout {
+  background-color: rgb(var(--layout-bg-color)) !important;
+}
+
 /* 让文件管理页 NLayout 高度链撑满 .file-page（其父 flex 容器已是全高）：
    否则 NLayout 是 auto(内容)高，右卡空状态时 height:100% 解析不到祖先定高而塌陷，
    卡片只到内容高、底部露出一大段空白。此规则只管高度，不影响四周留白。 */
