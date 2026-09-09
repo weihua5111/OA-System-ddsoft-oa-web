@@ -99,15 +99,9 @@ import {
   // ✅ 20260604-新增：日志相关API
   getLogsPage,
   getLogTypes,
-  // ✅ 20260604-100%对齐：旧系统API路径（P2/P3待迁移）
+  // ✅ 20260604-100%对齐：旧系统API路径（P2待迁移）
   fileManagerReadShareDir,
   fileManagerShareToUser,
-  fileManagerGetRecently,
-  fileManagerAddRecently,
-  fileManagerGetCommonUse,
-  fileManagerAddCommonUse,
-  fileManagerGetCollect,
-  fileManagerAddCollect,
   // ✅ 20260910-陈伟华：P1回退：旧版分享API（新版API只返回分享记录，不包含文件详情）
   fileManagerGetMeShareFile,
   fileManagerGetToMeShare,
