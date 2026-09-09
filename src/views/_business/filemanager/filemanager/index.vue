@@ -31,6 +31,7 @@ import {
   NSwitch,
   NTag,
   NTree,
+  NImage,
   useDialog,
   useMessage,
   useNotification
@@ -49,12 +50,14 @@ import {
   CutOutline,
   DocumentTextOutline,
   DocumentsOutline,
+  Document,
   DownloadOutline,
   FolderOpenOutline,
   FolderOutline,
   GridOutline,
   KeyOutline,
   ListOutline,
+  Loading,
   PersonOutline,
   RefreshOutline,
   SearchOutline,
@@ -377,6 +380,14 @@ const shareForm = reactive({
   password: '',
   btnDown: '1',
   btnEdit: '0'
+});
+
+// ✅ 20260910-陈伟华：文件预览相关状态
+const previewVisible = ref(false);
+const previewFile = ref<any>(null);
+const previewUrl = ref('');
+const previewType = ref<'image' | 'pdf' | 'office' | 'text' | 'unsupported'>('unsupported');
+const previewLoading = ref(false);
 });
 const shareFile = ref<any>(null);
 
@@ -1152,12 +1163,40 @@ const handleGallerySelect = (file: any, event?: MouseEvent) => {
 };
 
 // 处理文件预览
-// 20260908-陈伟华-修正预览路径，匹配后端Controller路径
-const handleFilePreview = (file: any) => {
-  // 获取文件预览URL
-  const previewUrl = `/file/preview/${file.id}`;
-  // 在新窗口打开预览
-  window.open(previewUrl, '_blank');
+// ✅ 20260910-陈伟华：改进预览功能，支持内联预览、多种格式、降级处理
+const handleFilePreview = async (file: any) => {
+  previewFile.value = file;
+  previewLoading.value = true;
+  previewVisible.value = true;
+
+  try {
+    // 调用后端预览服务获取预览URL
+    const ext = file.fileName?.substring(file.fileName.lastIndexOf('.') + 1).toLowerCase() || '';
+    const fileUrl = file.fileHref || `/fe/file-manager/file/${file.id}`;
+
+    // 根据文件扩展名判断预览类型
+    if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg'].includes(ext)) {
+      previewType.value = 'image';
+      previewUrl.value = fileUrl;
+    } else if (ext === 'pdf') {
+      previewType.value = 'pdf';
+      previewUrl.value = fileUrl;
+    } else if (['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'].includes(ext)) {
+      previewType.value = 'office';
+      previewUrl.value = fileUrl;
+    } else if (['txt', 'md', 'json', 'xml', 'html', 'css', 'js', 'ts', 'java', 'py', 'c', 'cpp', 'h', 'go', 'rs'].includes(ext)) {
+      previewType.value = 'text';
+      previewUrl.value = fileUrl;
+    } else {
+      previewType.value = 'unsupported';
+      previewUrl.value = '';
+    }
+  } catch (error: any) {
+    previewType.value = 'unsupported';
+    message.error('获取预览信息失败: ' + error.message);
+  } finally {
+    previewLoading.value = false;
+  }
 };
 
 const handleBreadcrumbClick = (index: number) => {
@@ -1651,7 +1690,10 @@ function isDropTarget(fileId: number): boolean {
 
 const handleDownload = (file: any) => {
   window.open(`/fe/file/download/${file.filePath}`, '_blank');
-  hideContextMenu();
+  // 只在右键菜单场景下隐藏菜单
+  if (contextMenuVisible.value) {
+    hideContextMenu();
+  }
 };
 
 // ✅ 20260909-新增：打开文件/文件夹
@@ -1666,8 +1708,8 @@ const handleOpen = (file: any) => {
     currentPage.value = 1;
     loadFileList();
   } else {
-    // 文件：下载/预览文件
-    handleDownload(file);
+    // ✅ 20260910-陈伟华：文件改为预览，不再直接下载
+    handleFilePreview(file);
   }
   hideContextMenu();
 };
@@ -2859,6 +2901,37 @@ const getFileTypeName = (type: string) => {
           </template>
         </NModal>
 
+        <!-- ✅ 20260910-陈伟华：文件预览对话框 -->
+        <NModal v-model:show="previewVisible" preset="dialog" title="文件预览" style="width: 80%; top: 5vh">
+          <div class="preview-container">
+            <template v-if="previewLoading">
+              <div class="preview-loading">
+                <NIcon class="is-loading" aria-hidden="true"><Loading /></NIcon>
+                <span>加载中...</span>
+              </div>
+            </template>
+            <template v-else-if="previewType === 'image'">
+              <NImage :src="previewUrl" fit="contain" style="max-height: 70vh" />
+            </template>
+            <template v-else-if="previewType === 'pdf'">
+              <iframe :src="previewUrl" style="width: 100%; height: 70vh; border: none" />
+            </template>
+            <template v-else-if="previewType === 'office'">
+              <iframe :src="previewUrl" style="width: 100%; height: 70vh; border: none" />
+            </template>
+            <template v-else-if="previewType === 'text'">
+              <iframe :src="previewUrl" style="width: 100%; height: 70vh; border: none" />
+            </template>
+            <template v-else>
+              <div class="preview-unsupported">
+                <NIcon :size="60" aria-hidden="true"><Document /></NIcon>
+                <p>该文件类型暂不支持预览</p>
+                <NButton type="primary" @click="handleDownload(previewFile)">下载文件</NButton>
+              </div>
+            </template>
+          </div>
+        </NModal>
+
         <!-- ✅ 20260604-已对齐：日志查看抽屉 -->
         <NDrawer v-model:show="logDrawerVisible" :width="600" placement="right">
           <NDrawerContent title="操作日志">
@@ -3308,6 +3381,43 @@ const getFileTypeName = (type: string) => {
 }
 .file-icon-file {
   color: #6b7280;
+}
+
+// ✅ 20260910-陈伟华：文件预览对话框样式
+.preview-container {
+  min-height: 400px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  .preview-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    color: var(--n-text-color-3);
+
+    .n-icon {
+      font-size: 32px;
+    }
+  }
+
+  .preview-unsupported {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    color: var(--n-text-color-3);
+
+    .n-icon {
+      color: var(--n-text-color-2);
+    }
+
+    p {
+      margin: 0;
+      font-size: 14px;
+    }
+  }
 }
 
 .log-content {
