@@ -99,17 +99,7 @@ import {
   // ✅ 20260604-新增：日志相关API
   getLogsPage,
   getLogTypes,
-  // ✅ 20260604-100%对齐：旧系统API路径
-  fileManagerRoot,
-  fileManagerGetFileInfoById,
-  fileManagerRename,
-  fileManagerCreateFile,
-  fileManagerDelToRecycle,
-  fileManagerRecycleList,
-  fileManagerRestoreRecycle,
-  fileManagerDeleteRecycle,
-  fileManagerGetMeShareFile,
-  fileManagerGetToMeShare,
+  // ✅ 20260604-100%对齐：旧系统API路径（P2/P3待迁移）
   fileManagerReadShareDir,
   fileManagerShareToUser,
   fileManagerGetRecently,
