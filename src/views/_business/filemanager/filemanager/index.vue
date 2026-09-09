@@ -68,21 +68,35 @@
         @change="onFilePickerChange"
       />
 
-      <!-- 加载状态 -->
+      <!-- 加载状态：骨架屏（P2），取代整行 spinner，避免加载时的空白跳变 -->
       <!-- ✅ 20260604-100%对齐：使用listLoadingFlag加载状态 -->
-      <div v-if="listLoadingFlag" class="loading-wrapper">
-        <n-icon class="is-loading" aria-hidden="true"><SyncOutline /></n-icon>
-        <span>文件加载中...</span>
+      <div v-if="listLoadingFlag" class="file-skeleton" aria-busy="true" aria-label="文件加载中">
+        <div v-for="i in 8" :key="i" class="skeleton-row">
+          <span class="sk sk-icon" />
+          <span class="sk sk-name" :style="{ width: 30 + ((i * 13) % 40) + '%' }" />
+          <span class="sk sk-meta" />
+        </div>
       </div>
 
       <!-- 文件列表 -->
-      <div v-else class="file-list-container" :class="[viewMode, density]" @contextmenu.prevent="handleContainerContextMenu($event)">
+      <!-- 文件列表：整容器即 drop zone，支持把系统文件直接拖入上传（P2） -->
+      <div
+        v-else
+        class="file-list-container"
+        :class="[viewMode, density, { 'drag-over': isDragOver }]"
+        @contextmenu.prevent="handleContainerContextMenu($event)"
+        @dragover.prevent="handleDragOver"
+        @dragleave="handleDragLeave"
+        @drop.prevent="handleDrop"
+      >
         <!-- 列表视图 -->
         <n-data-table
           v-if="viewMode === 'list'"
           :columns="tableColumns"
           :data="sortedFileList"
           :row-key="(row: any) => row.id"
+          :checked-row-keys="selectedIds"
+          @update:checked-row-keys="handleCheckedKeysChange"
           :row-props="(row: any) => ({ onContextmenu: (e: MouseEvent) => { e.stopPropagation(); e.preventDefault(); handleContextMenu(e, row); } })"
           :row-class-name="() => 'file-table-row'"
           :pagination="false"
@@ -95,11 +109,21 @@
             :key="file.id"
             class="file-grid-item"
             :class="{ selected: selectedIds.includes(file.id) }"
-            @click="handleGridClick(file)"
+            @click="(e: MouseEvent) => handleGridClick(file, e)"
             @contextmenu="(e: MouseEvent) => { e.stopPropagation(); e.preventDefault(); handleContextMenu(e, file); }"
            role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
             <div class="file-grid-icon">
-              <FileIcons :type="getFileIcon(file)" :size="48" :class="'file-icon-' + file.fileType" />
+              <!-- P2-5：图片且带可访问地址时渲染真实缩略图，失败/无地址回退到类型图标 -->
+              <template v-if="canThumbImage(file)">
+                <img
+                  :src="file.fileHref"
+                  class="grid-thumb"
+                  alt=""
+                  loading="lazy"
+                  @error="onThumbError(file)"
+                />
+              </template>
+              <FileIcons v-else :type="getFileIcon(file)" :size="48" :class="'file-icon-' + file.fileType" />
             </div>
             <div class="file-grid-name">{{ file.fileName }}</div>
             <div class="file-grid-size">{{ formatFileSize(file.fileSize) }}</div>
@@ -112,12 +136,25 @@
           :files="sortedFileList"
           :selected-ids="selectedIds"
           @open="handleOpen"
-          @select="(file: any) => handleGridClick(file)"
+          @select="(file: any, event: MouseEvent) => handleGallerySelect(file, event)"
           @contextmenu="(e: MouseEvent, file: any) => { e.stopPropagation(); e.preventDefault(); handleContextMenu(e, file); }"
         />
 
-        <!-- 空状态 -->
-        <n-empty v-if="sortedFileList.length === 0" description="暂无文件" />
+        <!-- 空状态：仅「全部文件」目录树支持新建/上传；收藏/分享/回收站等只读视图只做引导性提示 -->
+        <EmptyState
+          v-if="sortedFileList.length === 0"
+          :allow-create="activeMenu === 'all'"
+          @upload="handleUploadCommand('file')"
+          @create-folder="handleCreateFolder"
+        />
+
+        <!-- 拖拽上传高亮浮层：dragover 期间覆盖容器，提示松手上传（P2） -->
+        <div v-if="isDragOver" class="drop-overlay" aria-hidden="true">
+          <div class="drop-overlay-inner">
+            <n-icon size="40"><CloudUploadOutline /></n-icon>
+            <p>松开鼠标，上传到当前目录</p>
+          </div>
+        </div>
       </div>
 
       <!-- 状态栏：统计 + 密度切换 + 分页，统一由 StatusBar 组件承载 -->
@@ -492,7 +529,6 @@ import {
   ShareSocialOutline,
   StarOutline,
   SwapVerticalOutline,
-  SyncOutline,
   TimeOutline,
   TrashBinOutline,
   TrashOutline
@@ -558,10 +594,6 @@ import { type UploadTask, chunkedUploader } from '@/utils/chunkedUpload';
 import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
 import FileIcons from './components/FileIcons.vue';
 import FileIntegrityCheck from './components/FileIntegrityCheck.vue';
-
-defineOptions({
-  name: 'FileManager'
-});
 import TransferCenter from './components/TransferCenter.vue';
 import SideNav from './components/SideNav.vue';
 import CommandBar from './components/CommandBar.vue';
@@ -569,8 +601,19 @@ import SelectionBar from './components/SelectionBar.vue';
 import StatusBar from './components/StatusBar.vue';
 import GalleryView from './components/GalleryView.vue';
 import Inspector from './components/Inspector.vue';
+// ✅ 20260909-P2：引导式空状态
+import EmptyState from './components/EmptyState.vue';
 // ✅ 20260604-100%对齐：8 Tab权限设置对话框
 import FileAuthDialog from './components/FileAuthDialog.vue';
+// ✅ 20260909-P2：视图/密度/排序偏好本地记忆
+import {
+  type FileDensity,
+  type FileSortField,
+  type FileSortOrder,
+  useViewPrefs
+} from './components/composables/useViewPrefs';
+// ✅ 20260909-P2：快捷键系统
+import { useShortcuts } from './components/composables/useShortcuts';
 // ✅ 20260604-新增：复制文件和Office文档创建API
 // ✅ 20260604-新增：用户、角色列表API
 // 统一附件上传：复用 personal-setting 提供的 uploadFile（见 docs/20260812-统一附件上传使用指南.md）
@@ -579,6 +622,10 @@ import FileAuthDialog from './components/FileAuthDialog.vue';
 // 页面底色：用户设置了系统背景时让位给系统背景，否则亮色走 --file-page-bg（与 global.css 同源）、暗色走主题 token。
 // 左右两张白卡（.sider-layout-card / .file-content）不受影响，始终是卡片色。
 import { useThemeStore } from '@/store/modules/theme';
+
+defineOptions({
+  name: 'FileManager'
+});
 const themeStore = useThemeStore();
 const pageBgStyle = computed(() => {
   if (themeStore.hasCustomBackground) return undefined;
@@ -595,8 +642,8 @@ const activeMenu = ref('all');
 const viewMode = ref<'list' | 'grid' | 'gallery'>('list');
 
 // 密度：直接决定列表行高，是「专属工作区」体感的关键开关（紧凑 36 / 标准 44 / 宽松 56）
-type Density = 'compact' | 'standard' | 'spacious';
-const density = ref<Density>('standard');
+// 类型来自 useViewPrefs（FileDensity），保证偏好记忆与状态声明共用同一份合法取值
+const density = ref<FileDensity>('standard');
 
 // 右侧检查器折叠态：默认展开，选中单文件时展示详情，未选中展示目录统计
 const inspectorCollapsed = ref(false);
@@ -608,16 +655,25 @@ const loading = ref(false);
 // ✅ 20260604-100%对齐：加载状态标志（与旧系统一致）
 const listLoadingFlag = ref(false);
 
+// ✅ 20260909-P2：拖拽上传浮层显隐
+const isDragOver = ref(false);
+
 // ✅ 20260604-100%对齐：选中文件列表（用于批量操作）
-const checkedList = ref<any[]>([]);
+// ✅ 20260909-P2：selectedIds 是唯一选中真相，checkedList 由它从当前列表派生，
+// 消除「表格勾选 / 右键 / 快捷键 / 批量条」四处状态各自维护导致的漂移 bug。
+// computed 惰性求值，声明可先于 fileList/selectedIds，首次访问时它们已初始化。
+const checkedList = computed<any[]>(() => {
+  const ids = new Set(selectedIds.value);
+  return sortedFileList.value.filter(f => ids.has(f.id));
+});
 
 // ✅ 20260604-已对齐：分享相关状态
 const unReadCount = ref(0); // 分享给我的未读数量
 const unReadDirList = ref<any[]>([]); // 分享给我的未读文件夹列表
 
-// ✅ 20260604-新增：排序相关状态
-const sortField = ref('updateDate'); // updateDate, createDate, fileShowName
-const sortOrder = ref<'asc' | 'desc'>('desc'); // asc 升序, desc 降序
+// ✅ 20260604-新增：排序相关状态（updateDate 修改时间 / createDate 创建时间 / fileShowName 名称）
+const sortField = ref<FileSortField>('updateDate');
+const sortOrder = ref<FileSortOrder>('desc'); // asc 升序, desc 降序
 
 // ✅ 20260604-新增：排序标签计算
 const currentSortLabel = computed(() => {
@@ -1087,7 +1143,56 @@ const inspectorFile = computed(() => {
   return sortedFileList.value.find(f => f.id === selectedIds.value[0]) || null;
 });
 
+// ✅ 20260909-P2：视图偏好记忆。setup 顶层即注册 watch——任一偏好 ref 变更自动落盘；
+// load() 延迟到 onMounted 执行，保证在首个列表请求前用本地记忆覆盖默认值。
+const { load: loadViewPrefs } = useViewPrefs({
+  viewMode,
+  density,
+  sortField,
+  sortOrder,
+  pageSize
+});
+
+// ✅ 20260909-P2：快捷键。action 闭包只在按键时执行，故即便引用了其后声明的函数也安全。
+// 破坏性键（Delete）在内部按 activeMenu/选中数再判，避免误删。
+useShortcuts([
+  { combo: 'f5', action: () => loadFileList() },
+  {
+    combo: 'escape',
+    action: () => {
+      hideContextMenu();
+      clearSelection();
+    }
+  },
+  { combo: 'ctrl+a', action: () => selectAllFiles() },
+  {
+    combo: 'delete',
+    action: () => {
+      // 回收站视图里的 Delete 语义是「彻底删除」，风险高，不在此绑定，避免误删
+      if (activeMenu.value === 'recycle') return;
+      if (selectedIds.value.length > 0) void handleBatchDelete();
+    }
+  },
+  {
+    combo: 'f2',
+    action: () => {
+      if (selectedIds.value.length !== 1) return;
+      const f = sortedFileList.value.find(x => x.id === selectedIds.value[0]);
+      if (f) handleRename(f);
+    }
+  },
+  {
+    combo: 'enter',
+    action: () => {
+      if (selectedIds.value.length !== 1) return;
+      const f = sortedFileList.value.find(x => x.id === selectedIds.value[0]);
+      if (f) handleOpen(f);
+    }
+  }
+]);
+
 onMounted(() => {
+  loadViewPrefs();
   loadFileList();
   loadFavoriteIds();
   loadCommonUseIds();
@@ -1349,8 +1454,7 @@ const handleMenuSelect = (index: string) => {
   breadcrumbList.value = [{ id: null, name: getMenuName(index) }];
   currentPage.value = 1;
   fileList.value = [];
-  // ✅ 20260604-100%对齐：清空选中列表
-  checkedList.value = [];
+  // ✅ 20260604-100%对齐：清空选中列表（checkedList 由 selectedIds 派生，无需单独清）
   selectedIds.value = [];
   // ✅ 20260604-已对齐：切换到分享给我的菜单时加载未读数量
   if (index === 'share-to-me') {
@@ -1386,6 +1490,7 @@ const handleFolderClick = (row: any) => {
   // ✅ 20260604-100%对齐：使用 fileType === 'dir' 判断文件夹
   // 支持 'dir' 和 'folder' 两种文件夹类型标识
   if (row.fileType === 'dir' || row.fileType === 'folder') {
+    clearSelection(); // 进入前清空上层选中，见 openGridEntry 注释
     currentParentId.value = row.id;
     breadcrumbList.value.push({ id: row.id, name: row.fileName || row.fileShowName });
     // ✅ 20260604-100%对齐：分享给我的页面进入文件夹时自动标记已读
@@ -1404,9 +1509,28 @@ const handleRowClick = (row: any) => {
   }
 };
 
-const handleGridClick = (file: any) => {
-  // ✅ 20260604-100%对齐：使用 fileType === 'dir' 判断文件夹
-  if (file.fileType === 'dir') {
+const handleGridClick = (file: any, event?: MouseEvent) => {
+  // ✅ 20260909-P2：Ctrl/Shift 修饰单击 = 多选操作，不触发进入/预览
+  if (event?.ctrlKey || event?.metaKey) {
+    toggleSelect(file);
+    lastSelectAnchorId.value = file.id;
+    return;
+  }
+  if (event?.shiftKey) {
+    selectRangeFromAnchor(file);
+    lastSelectAnchorId.value = file.id;
+    return;
+  }
+  // 普通单击：记录区间锚点后执行进入/预览（保持既有「单击进入」心智）
+  lastSelectAnchorId.value = file.id;
+  openGridEntry(file);
+};
+
+// 网格/画廊的普通单击行为：文件夹进入、文件新窗预览
+const openGridEntry = (file: any) => {
+  if (file.fileType === 'dir' || file.fileType === 'folder') {
+    // 进入新目录前清空上一层的选中，避免批量条/计数残留（P2 统一选中模型）
+    clearSelection();
     currentParentId.value = file.id;
     breadcrumbList.value.push({ id: file.id, name: file.fileName || file.fileShowName });
     // ✅ 20260604-100%对齐：分享给我的页面进入文件夹时自动标记已读
@@ -1417,6 +1541,22 @@ const handleGridClick = (file: any) => {
   } else {
     handleFilePreview(file);
   }
+};
+
+// 画廊视图单击 = 选中（双击才打开，与 Finder 画廊一致，避免单击/双击语义打架）
+const handleGallerySelect = (file: any, event?: MouseEvent) => {
+  if (event?.ctrlKey || event?.metaKey) {
+    toggleSelect(file);
+    lastSelectAnchorId.value = file.id;
+    return;
+  }
+  if (event?.shiftKey) {
+    selectRangeFromAnchor(file);
+    lastSelectAnchorId.value = file.id;
+    return;
+  }
+  lastSelectAnchorId.value = file.id;
+  selectedIds.value = [file.id];
 };
 
 // 处理文件预览
@@ -1430,16 +1570,16 @@ const handleFilePreview = (file: any) => {
 
 const handleBreadcrumbClick = (index: number) => {
   if (index < breadcrumbList.value.length - 1) {
+    clearSelection(); // 面包屑回跳目录，清空当前层选中
     currentParentId.value = breadcrumbList.value[index].id;
     breadcrumbList.value = breadcrumbList.value.slice(0, index + 1);
     loadFileList();
   }
 };
 
-const handleSelectionChange = (selection: any[]) => {
-  selectedIds.value = selection.map((s: any) => s.id);
-  // ✅ 20260604-100%对齐：更新选中列表
-  checkedList.value = selection;
+const handleCheckedKeysChange = (keys: number[]) => {
+  // ✅ 20260909-P2：列表行首 checkbox / 表头全选触发，回写 selectedIds 唯一真相
+  selectedIds.value = keys;
 };
 
 const handleContextMenu = (event: MouseEvent, row?: any) => {
@@ -1592,9 +1732,20 @@ async function onFilePickerChange(event: Event) {
     return;
   }
 
-  const fileArr = Array.from(files);
+  await enqueueFiles(Array.from(files));
 
-  // 配置分片上传器
+  // 所有任务添加完成后清空 input，允许再次选择同名文件
+  setTimeout(() => {
+    target.value = '';
+  }, 100);
+}
+
+/**
+ * ✅ 20260909-P2：统一入队入口。系统选择器、拖拽上传都汇聚到这里，
+ * 配置一次分片上传器并逐个 addTask，避免两种来源各写一套重复逻辑。
+ */
+async function enqueueFiles(fileArr: File[]) {
+  // 配置分片上传器（拖拽与选择共用同一份参数与回调）
   chunkedUploader.options = {
     chunkSize: 5 * 1024 * 1024, // 5MB分片
     maxRetries: 3, // 最大重试3次
@@ -1641,13 +1792,12 @@ async function onFilePickerChange(event: Event) {
 
   // 添加文件到上传队列
   for (const file of fileArr) {
+    // 逐文件过大小校验（10GB 上限），超限的跳过不加入队列
     if (!beforeUpload(file)) {
       continue;
     }
-
     // 每次上传前更新 parentId，确保上传到当前目录
     chunkedUploader.parentId = currentParentId.value;
-
     try {
       const task = await chunkedUploader.addTask(file, FILE_MANAGER_UPLOAD_MODULE);
       uploadTasks.value.push(task);
@@ -1656,14 +1806,32 @@ async function onFilePickerChange(event: Event) {
       message.error(`${file.name} 添加到上传队列失败: ${error?.message || '未知错误'}`);
     }
   }
-
-  // 所有任务添加完成后清空 input，允许再次选择同名文件
-  setTimeout(() => {
-    target.value = '';
-  }, 100);
 }
 
-// ✅ 20260909-新增：上传任务控制函数
+// —— ✅ 20260909-P2：拖拽上传 ——
+// 浮层显隐不依赖 enter/leave 计数（拖过子元素会误触发 leave），
+// 改判 relatedTarget：只有当离开目标仍落在容器外部时才隐藏，跨子元素不闪。
+function handleDragOver(): void {
+  // 置 true 即可；真正是否可 drop 由模板 @dragover.prevent 保证
+  isDragOver.value = true;
+}
+
+function handleDragLeave(event: DragEvent): void {
+  // relatedTarget 指向即将进入的元素；若仍在本容器内则不隐藏
+  const next = event.relatedTarget as Node | null;
+  const container = event.currentTarget as HTMLElement | null;
+  if (container && next && container.contains(next)) return;
+  isDragOver.value = false;
+}
+
+function handleDrop(event: DragEvent): void {
+  isDragOver.value = false;
+  const files = event.dataTransfer?.files;
+  if (files && files.length > 0) {
+    // 拖入的系统文件统一入队（Chrome 拖文件夹也会展开为目录文件序列）
+    void enqueueFiles(Array.from(files));
+  }
+}
 function pauseUpload(taskId: string) {
   chunkedUploader.pauseTask(taskId);
 }
@@ -1692,6 +1860,7 @@ const handleOpen = (file: any) => {
 
   // 文件夹：进入文件夹
   if (file.fileType === 'dir' || file.fileType === 'folder') {
+    clearSelection(); // 进入前清空上层选中
     currentParentId.value = file.id;
     breadcrumbList.value.push({ id: file.id, name: file.fileName || file.fileShowName });
     currentPage.value = 1;
@@ -1949,12 +2118,56 @@ const confirmCopy = async () => {
 
 /**
  * 批量操作：选中多项后由命令栏右侧的批量操作条触发。
- * 清空选中必须同时重置表格多选态，否则「已选 N 项」与表格勾选会不一致。
+ * selectedIds 为唯一真相；清空后 checkedList（派生）随之为空，
+ * 批量条与「已选 N 项」计数自动保持一致。
  */
 const clearSelection = () => {
   selectedIds.value = [];
-  checkedList.value = [];
 };
+
+// —— ✅ 20260909-P2：选中模型统一辅助，供列表 checkbox / 网格卡片 / 快捷键共用 ——
+
+/** 只保留当前文件为选中（单选，普通单击进入前用于锚点记录，避免 Shift 区间丢失起点） */
+function selectOnly(file: any): void {
+  selectedIds.value = [file.id];
+}
+
+/** Ctrl+A：全选当前列表（文件夹亦纳入，与主流网盘一致）。回收站/分享等只读视图不区分权限 */
+function selectAllFiles(): void {
+  if (sortedFileList.value.length === 0) return;
+  selectedIds.value = sortedFileList.value.map(f => f.id);
+}
+
+/** 在选中集合上追加/剔除单个文件，供 Ctrl/Shift 修饰单击调用 */
+function toggleSelect(file: any): void {
+  const id = file.id;
+  selectedIds.value = selectedIds.value.includes(id)
+    ? selectedIds.value.filter(x => x !== id)
+    : [...selectedIds.value, id];
+}
+
+/** Shift+单击：从锚点到最后一次点击之间的区间全部选中 */
+function selectRangeFromAnchor(file: any): void {
+  const anchor = lastSelectAnchorId.value;
+  const list = sortedFileList.value;
+  if (anchor == null) {
+    selectOnly(file);
+    return;
+  }
+  const start = list.findIndex(f => f.id === anchor);
+  const end = list.findIndex(f => f.id === file.id);
+  if (start === -1 || end === -1) {
+    selectOnly(file);
+    return;
+  }
+  const [lo, hi] = start < end ? [start, end] : [end, start];
+  const ids: number[] = [];
+  for (let i = lo; i <= hi; i++) ids.push(list[i].id);
+  selectedIds.value = ids;
+}
+
+/** Shift 区间选择锚点：每次非 Shift 单击选中后更新，供下一次 Shift 区间取起点 */
+const lastSelectAnchorId = ref<number | null>(null);
 
 const handleBatchDownload = () => {
   checkedList.value.forEach(file => handleDownload(file));
@@ -2219,6 +2432,22 @@ const getFileIcon = (file: any) => {
   return fileType;
 };
 
+// —— ✅ 20260909-P2-5：真实缩略图（图片且有可访问地址才尝试；失败记入集合回退图标）——
+// 用 Set 记录加载失败的图片 id，失败后该行彻底退化为类型图标，避免每次渲染都重试裂图。
+const thumbFailed = ref<Set<number | string>>(new Set());
+
+function canThumbImage(file: any): boolean {
+  if (file.fileType !== 'image') return false;
+  if (!file.fileHref) return false;
+  return !thumbFailed.value.has(file.id);
+}
+
+function onThumbError(file: any): void {
+  const next = new Set(thumbFailed.value);
+  next.add(file.id);
+  thumbFailed.value = next;
+}
+
 const formatFileSize = (size: number) => {
   if (!size) return '-';
   if (size < 1024) return `${size} B`;
@@ -2312,19 +2541,70 @@ const getFileTypeName = (type: string) => {
   }
 }
 
-.loading-wrapper {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 40px;
-  color: var(--n-text-color-3, rgb(144 147 153));
+// 骨架屏（P2-6）：列表加载占位，丝滑 shimmer，避免加载时内容区空白跳变
+.file-skeleton {
+  padding: 12px 4px;
+
+  .skeleton-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 8px;
+    min-height: 44px;
+    border-radius: 6px;
+
+    .sk {
+      display: inline-block;
+      height: 14px;
+      border-radius: 4px;
+      background: linear-gradient(
+        90deg,
+        var(--n-color-hover, rgb(243 243 245)) 25%,
+        var(--n-color-hover, rgb(228 231 237)) 37%,
+        var(--n-color-hover, rgb(243 243 245)) 63%
+      );
+      background-size: 400% 100%;
+      animation: sk-shimmer 1.4s ease infinite;
+    }
+
+    .sk-icon {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+      border-radius: 6px;
+    }
+
+    .sk-name {
+      flex: 0 1 auto;
+    }
+
+    .sk-meta {
+      width: 90px;
+      margin-left: auto;
+      flex-shrink: 0;
+    }
+  }
+}
+
+@keyframes sk-shimmer {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0 50%;
+  }
 }
 
 .file-list-container {
+  position: relative; // 供拖拽浮层 absolute 覆盖
   flex: 1;
   overflow-y: auto;
   padding: 8px 16px;
+
+  // 拖拽上传时容器整体淡蓝提示（P2）
+  &.drag-over {
+    background: var(--n-primary-color, rgb(51 112 255 / 4%));
+  }
 
   &.grid {
     display: grid;
@@ -2341,6 +2621,37 @@ const getFileTypeName = (type: string) => {
   &.spacious :deep(.n-data-table-td) {
     padding-top: 14px;
     padding-bottom: 14px;
+  }
+}
+
+// 拖拽上传浮层：覆盖整个列表容器，居中提示「松手上传」
+.drop-overlay {
+  position: absolute;
+  inset: 8px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none; // 不拦截文件拖拽目标
+  background: var(--n-primary-color, rgb(51 112 255 / 10%));
+  border: 1.5px dashed var(--n-primary-color, rgb(51 112 255 / 60%));
+  border-radius: 12px;
+  backdrop-filter: blur(1px);
+  color: var(--n-primary-color, rgb(51 112 255));
+
+  .drop-overlay-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 16px 24px;
+    border-radius: 8px;
+    background: rgb(var(--container-bg-color, 255 255 255) / 85%);
+
+    p {
+      margin: 0;
+    }
   }
 }
 
@@ -2368,6 +2679,16 @@ const getFileTypeName = (type: string) => {
 
   .file-grid-icon {
     margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    .grid-thumb {
+      width: 64px;
+      height: 64px;
+      object-fit: cover;
+      border-radius: 6px;
+    }
   }
 
   .file-grid-name {
