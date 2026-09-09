@@ -1222,10 +1222,17 @@ const handleFilePreview = async (file: any) => {
 
     previewUrl.value = finalPreviewUrl;
     previewType.value = finalPreviewType;
+
+    // ✅ 20260910-陈伟华：预览失败时自动触发下载
+    if (finalPreviewType === 'unsupported') {
+      handleDownload(file);
+    }
   } catch (error: any) {
     previewType.value = 'unsupported';
     previewUrl.value = '';
     message.error(`获取预览信息失败: ${error.message}`);
+    // 预览失败时自动触发下载
+    handleDownload(file);
   } finally {
     previewLoading.value = false;
   }
