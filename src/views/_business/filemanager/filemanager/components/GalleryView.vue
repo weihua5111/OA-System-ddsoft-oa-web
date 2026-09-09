@@ -28,6 +28,7 @@ const emit = defineEmits<{
   (e: 'open', file: FileItem): void;
   (e: 'select', file: FileItem, event: MouseEvent): void;
   (e: 'contextmenu', event: MouseEvent, file: FileItem): void;
+  (e: 'container-click'): void;
 }>();
 
 defineOptions({
@@ -53,6 +54,11 @@ function isImage(file: FileItem): boolean {
   return (file.fileType || '') === 'image';
 }
 
+function hasThumbnail(file: FileItem): boolean {
+  const officeTypes = ['docx', 'xlsx', 'pptx', 'doc', 'xls', 'ppt'];
+  return isImage(file) || (officeTypes.includes(file.fileType || '') && file.fileHref);
+}
+
 // 缩略图加载失败：隐藏 img，让同级的 FileIcons 兜底显示
 function onImgError(e: Event) {
   (e.target as HTMLImageElement).style.display = 'none';
@@ -60,7 +66,7 @@ function onImgError(e: Event) {
 </script>
 
 <template>
-  <div class="file-gallery">
+  <div class="file-gallery" @click="emit('container-click')">
     <figure
       v-for="file in files"
       :key="file.id"
@@ -68,7 +74,7 @@ function onImgError(e: Event) {
       :class="{ selected: selectedIds.includes(file.id) }"
       role="button"
       tabindex="0"
-      @click="emit('select', file, $event)"
+      @click.stop="emit('select', file, $event)"
       @dblclick="emit('open', file)"
       @contextmenu="emit('contextmenu', $event, file)"
       @keydown.enter.prevent="($event.currentTarget as HTMLElement)?.click()"
@@ -76,7 +82,7 @@ function onImgError(e: Event) {
     >
       <div class="gallery-thumb">
         <img
-          v-if="isImage(file) && file.fileHref"
+          v-if="hasThumbnail(file) && file.fileHref"
           :src="file.fileHref"
           class="gallery-img"
           alt=""

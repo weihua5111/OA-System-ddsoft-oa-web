@@ -1,4 +1,4 @@
-import { request } from "@/service/request";
+import { request } from '@/service/request';
 
 /**
  * 文件管理 API
@@ -9,62 +9,62 @@ import { request } from "@/service/request";
 
 // 获取根目录文件列表
 export const fileManagerRoot = () => {
-  return request.get<any>("admin/file_manager/", { params: { _t: Date.now() } });
+  return request.get<any>('admin/file_manager/', { params: { _t: Date.now() } });
 };
 
 // 根据ID获取文件夹/文件信息
 export const fileManagerGetFileInfoById = (fileId: number | string) => {
-  return request.get<any>("admin/file_manager/getFileInfoById", { params: { fileId, _t: Date.now() } });
+  return request.get<any>('admin/file_manager/getFileInfoById', { params: { fileId, _t: Date.now() } });
 };
 
 // 文件检索
 export const fileManagerFind = (params: { fileName?: string; fileType?: string }) => {
-  return request.get<any>("admin/file_manager/find", { params });
+  return request.get<any>('admin/file_manager/find', { params });
 };
 
 // 文件重命名
 export const fileManagerRename = (fileId: number | string, newName: string) => {
-  return request.post<any>("admin/file_manager/rename", null, { params: { fileId, newName } });
+  return request.post<any>('admin/file_manager/rename', null, { params: { fileId, newName } });
 };
 
 // 创建新文件夹
 export const fileManagerCreateFile = (name: string, parentId?: string, parentPath?: string) => {
-  return request.post<any>("admin/file_manager/createFile", null, { params: { name, parentId, parentPath } });
+  return request.post<any>('admin/file_manager/createFile', null, { params: { name, parentId, parentPath } });
 };
 
 // 移动到回收站
 export const fileManagerDelToRecycle = (fileIds: number[]) => {
-  return request.post<any>("admin/file_manager_del/delToRecycle", fileIds);
+  return request.post<any>('admin/file_manager_del/delToRecycle', fileIds);
 };
 
 // 获取回收站文件列表
 export const fileManagerRecycleList = () => {
-  return request.get<any>("admin/file_manager_del/getRecycleList");
+  return request.get<any>('admin/file_manager_del/getRecycleList');
 };
 
 // 恢复回收站文件（批量）
 export const fileManagerRestoreRecycle = (fileIds: number[]) => {
-  return request.post<any>("admin/file_manager_del/restoreRecycle", { fileId: fileIds });
+  return request.post<any>('admin/file_manager_del/restoreRecycle', { fileId: fileIds });
 };
 
 // 从回收站彻底删除文件（批量）
 export const fileManagerDeleteRecycle = (fileIds: number[]) => {
-  return request.post<any>("admin/file_manager_del/deleteRecycle", { fileId: fileIds });
+  return request.post<any>('admin/file_manager_del/deleteRecycle', { fileId: fileIds });
 };
 
 // ✅ 20260604-100%对齐：我分享的文件（修改路径避免冲突）
 export const fileManagerGetMeShareFile = () => {
-  return request.get<any>("admin/file_share/private/getMeShareFile");
+  return request.get<any>('admin/file_share/private/getMeShareFile');
 };
 
 // ✅ 20260604-100%对齐：分享给我的文件（修改路径避免冲突）
 export const fileManagerGetToMeShare = () => {
-  return request.get<any>("admin/file_share/private/getToMeShare");
+  return request.get<any>('admin/file_share/private/getToMeShare');
 };
 
 // ✅ 20260604-100%对齐：清除分享给我的文件未读标记（修改路径避免冲突）
 export const fileManagerReadShareDir = (shareId: number | string) => {
-  return request.get<any>("admin/file_share/private/readShareDir", { params: { shareId } });
+  return request.get<any>('admin/file_share/private/readShareDir', { params: { shareId } });
 };
 
 // ✅ 20260604-100%对齐：把文件分享给其他用户（修改路径避免冲突）
@@ -74,7 +74,7 @@ export const fileManagerShareToUser = (data: {
   pcAccessUrl?: string;
   appAccessUrl?: string;
 }) => {
-  return request.post<any>("admin/file_share/private/shareToUser", data);
+  return request.post<any>('admin/file_share/private/shareToUser', data);
 };
 
 // 文件/文件夹粘贴（复制或移动）
@@ -83,78 +83,80 @@ export const fileManagerPaste = (data: {
   copyOrMoveDescPath: string;
   fileOperType: string;
 }) => {
-  return request.post<any>("admin/file_manager/paste", data);
+  return request.post<any>('admin/file_manager/paste', data);
 };
 
 // 获取最近文件
 export const fileManagerGetRecently = () => {
-  return request.get<any>("admin/file_manager/getFileUserRecently");
+  return request.get<any>('admin/file_manager/getFileUserRecently');
 };
 
 // 添加最近使用的文件
 export const fileManagerAddRecently = (fileId: number | string) => {
-  return request.get<any>("admin/file_manager/addFileUserRecently", { params: { fileId } });
+  return request.get<any>('admin/file_manager/addFileUserRecently', { params: { fileId } });
 };
 
 // 获取常用的文件
 export const fileManagerGetCommonUse = () => {
-  return request.get<any>("admin/file_manager/getFileInCommonUse");
+  return request.get<any>('admin/file_manager/getFileInCommonUse');
 };
 
 // 添加常用的文件
 export const fileManagerAddCommonUse = (fileId: number | string, type: string) => {
-  return request.get<any>("admin/file_manager/addFileInCommonUse", { params: { fileId, type } });
+  return request.get<any>('admin/file_manager/addFileInCommonUse', { params: { fileId, type } });
 };
 
 // 获取收藏的文件
 export const fileManagerGetCollect = () => {
-  return request.get<any>("admin/file_manager/getFileInCollect");
+  return request.get<any>('admin/file_manager/getFileInCollect');
 };
 
 // 添加收藏的文件
 export const fileManagerAddCollect = (fileId: number | string, type: string) => {
-  return request.get<any>("admin/file_manager/addFileInCollect", { params: { fileId, type } });
+  return request.get<any>('admin/file_manager/addFileInCollect', { params: { fileId, type } });
 };
 
 // 获取文件夹树状目录
 export const fileManagerGetTreeCatalog = () => {
-  return request.post<any>("admin/file_manager/getTreeCatalog", {});
+  return request.post<any>('admin/file_manager/getTreeCatalog', {});
 };
 
 // 文件搜索
 export const fileManagerSearch = (haoFileManagerId: number | string, fileName: string) => {
-  return request.get<any>("admin/file_manager/seleteFileChildLevelFileInfoByIdAndName", { params: { haoFileManagerId, fileName } });
+  return request.get<any>('admin/file_manager/seleteFileChildLevelFileInfoByIdAndName', {
+    params: { haoFileManagerId, fileName }
+  });
 };
 
 // 文件列表查询
 export const fileList = (data: any) => {
-  return request.post<any>("fe/file-manager/list", data);
+  return request.post<any>('fe/file-manager/list', data);
 };
 
 // 查询根目录文件
-export const fileRoot = (recycleFlag = "0") => {
-  return request.get<any>("fe/file-manager/root", { params: { recycleFlag } });
+export const fileRoot = (recycleFlag = '0') => {
+  return request.get<any>('fe/file-manager/root', { params: { recycleFlag } });
 };
 
 // 查询子目录文件
-export const fileChildren = (parentId: number, recycleFlag = "0") => {
-  return request.get<any>("fe/file-manager/children", { params: { parentId, recycleFlag } });
+export const fileChildren = (parentId: number, recycleFlag = '0') => {
+  return request.get<any>('fe/file-manager/children', { params: { parentId, recycleFlag } });
 };
 
 // 文件详情
 export const fileDetail = (fileId: number) => {
-  return request.get<any>("fe/file-manager/detail", { params: { fileId } });
+  return request.get<any>('fe/file-manager/detail', { params: { fileId } });
 };
 
 // 创建文件夹
 export const createFolder = (folderName: string, parentId?: number) => {
-  return request.post<any>("fe/file-manager/folder/create", null, { params: { folderName, parentId } });
+  return request.post<any>('fe/file-manager/folder/create', null, { params: { folderName, parentId } });
 };
 
 // 上传文件
 export const fileUpload = (data: FormData) => {
-  return request.post<any>("fe/file-manager/upload", data, {
-    headers: { "Content-Type": "multipart/form-data" },
+  return request.post<any>('fe/file-manager/upload', data, {
+    headers: { 'Content-Type': 'multipart/form-data' }
   });
 };
 
@@ -162,199 +164,204 @@ export const fileUpload = (data: FormData) => {
 
 // ✅ 20260604-100%对齐：移动到回收站（旧系统参数：{path: string[]}）
 export const delToRecycle = (data: { path: string[] }) => {
-  return request.post<any>("admin/file_manager_del/delToRecycle", data);
+  return request.post<any>('admin/file_manager_del/delToRecycle', data);
 };
 
 // ✅ 20260604-100%对齐：获取回收站列表（旧系统：/admin/file_record_del/getRecycleList）
 export const getRecycleList = (params: { pageNo?: number; pageSize?: number }) => {
-  return request.get<any>("admin/file_manager_del/getRecycleList", { params });
+  return request.get<any>('admin/file_manager_del/getRecycleList', { params });
 };
 
 // ✅ 20260604-100%对齐：恢复文件（旧系统参数：{fileId: string[]}）
 export const restoreRecycle = (data: { fileId: string[] }) => {
-  return request.post<any>("admin/file_manager_del/restoreRecycle", data);
+  return request.post<any>('admin/file_manager_del/restoreRecycle', data);
 };
 
 // ✅ 20260604-100%对齐：彻底删除（旧系统参数：{fileId: string[]}）
 export const deleteRecycle = (data: { fileId: string[] }) => {
-  return request.post<any>("admin/file_manager_del/deleteRecycle", data);
+  return request.post<any>('admin/file_manager_del/deleteRecycle', data);
 };
 
 // ✅ 20260604-100%对齐：清空回收站
 export const emptyRecycle = () => {
-  return request.delete<any>("admin/file_manager_del/emptyRecycle");
+  return request.delete<any>('admin/file_manager_del/emptyRecycle');
 };
 
 // 移动到回收站（新版参数：fileIds数组）
 export const moveToRecycle = (fileIds: number[]) => {
-  return request.post<any>("fe/file-manager/recycle", fileIds);
+  return request.post<any>('fe/file-manager/recycle', fileIds);
 };
 
 // ✅ 20260604-100%对齐：还原文件（新版fileIds参数）
 export const restoreFromRecycle = (data: { fileId: string[] }) => {
-  return request.post<any>("admin/file_manager_del/restoreRecycle", data);
+  return request.post<any>('admin/file_manager_del/restoreRecycle', data);
 };
 
 // 彻底删除
 export const permanentDelete = (fileIds: number[]) => {
-  return request.post<any>("fe/file-manager/delete", fileIds);
+  return request.post<any>('fe/file-manager/delete', fileIds);
 };
 
 // ✅ 20260604-100%对齐：查询回收站列表（旧系统参数格式）
 export const recycleList = (params: { pageNo?: number; pageSize?: number }) => {
-  return request.get<any>("admin/file_manager_del/getRecycleList", { params });
+  return request.get<any>('admin/file_manager_del/getRecycleList', { params });
 };
 
 // 移动文件
 export const moveFile = (fileId: number, targetParentId?: number) => {
-  return request.post<any>("fe/file-manager/move", null, { params: { fileId, targetParentId } });
+  return request.post<any>('fe/file-manager/move', null, { params: { fileId, targetParentId } });
+};
+
+// 更新文件排序
+export const updateSortOrder = (fileId: number, sortOrder: number) => {
+  return request.post<any>('fe/file/operation/update-sort-order', null, { params: { fileId, sortOrder } });
 };
 
 // 重命名文件
 export const renameFile = (fileId: number, newName: string) => {
-  return request.post<any>("fe/file-manager/rename", null, { params: { fileId, newName } });
+  return request.post<any>('fe/file-manager/rename', null, { params: { fileId, newName } });
 };
 
 // 查询所有文件夹
 export const fileFolders = () => {
-  return request.get<any>("fe/file-manager/folders");
+  return request.get<any>('fe/file-manager/folders');
 };
 
 // ==================== 文件权限 ====================
 
 // 查询文件权限
 export const fileAuth = (fileId: number) => {
-  return request.get<any>("fe/file-manager/auth", { params: { fileId } });
+  return request.get<any>('fe/file-manager/auth', { params: { fileId } });
 };
 
 // 检查文件权限
 export const fileAuthCheck = (fileId: number) => {
-  return request.get<any>("fe/file-manager/auth/check", { params: { fileId } });
+  return request.get<any>('fe/file-manager/auth/check', { params: { fileId } });
 };
 
 // 授权文件权限
 export const fileAuthGrant = (fileId: number, grants: any[]) => {
-  return request.post<any>("fe/file-manager/auth/grant", grants, { params: { fileId } });
+  return request.post<any>('fe/file-manager/auth/grant', grants, { params: { fileId } });
 };
 
 // ==================== 文件分享 ====================
 
 // 创建文件分享
 export const fileShareCreate = (data: any) => {
-  return request.post<any>("fe/file-manager/share/create", data);
+  return request.post<any>('fe/file-manager/share/create', data);
 };
 
 // 获取分享内容
 export const fileShareGet = (shareCode: string, password?: string) => {
-  return request.get<any>("fe/file-manager/share/get", { params: { shareCode, password } });
+  return request.get<any>('fe/file-manager/share/get', { params: { shareCode, password } });
 };
 
 // 查询我的分享
 export const fileShareMy = (pageNo = 1, pageSize = 20) => {
-  return request.get<any>("fe/file-manager/share/my", { params: { pageNo, pageSize } });
+  return request.get<any>('fe/file-manager/share/my', { params: { pageNo, pageSize } });
 };
 
 // 查询发给我的分享
 export const fileShareToMe = (pageNo = 1, pageSize = 20) => {
-  return request.get<any>("fe/file-manager/share/toMe", { params: { pageNo, pageSize } });
+  return request.get<any>('fe/file-manager/share/toMe', { params: { pageNo, pageSize } });
 };
 
 // 标记分享已读
 export const fileShareRead = (shareId: number) => {
-  return request.post<any>("fe/file-manager/share/read", null, { params: { shareId } });
+  return request.post<any>('fe/file-manager/share/read', null, { params: { shareId } });
 };
 
 // 删除分享
 export const fileShareDelete = (shareCode: string) => {
-  return request.post<any>("fe/file-manager/share/delete", null, { params: { shareCode } });
+  return request.post<any>('fe/file-manager/share/delete', null, { params: { shareCode } });
 };
 
 // ==================== ✅ 20260604-100%对齐：用户文件记录（API路径与旧系统完全一致） ====================
 
 // ✅ 20260604-100%对齐：获取最近访问文件（修改路径避免冲突）
 export const fileRecently = () => {
-  return request.get<any>("/admin/file_record/getFileUserRecently");
+  return request.get<any>('/admin/file_record/getFileUserRecently');
 };
 
 // ✅ 20260604-100%对齐：添加最近访问记录（修改路径避免冲突）
 export const fileAccessRecord = (fileId: number) => {
-  return request.get<any>("/admin/file_record/addFileUserRecently", { params: { fileId } });
+  return request.get<any>('/admin/file_record/addFileUserRecently', { params: { fileId } });
 };
 
 // ✅ 20260604-100%对齐：获取收藏文件ID列表（用于前端判断是否已收藏）
 export const fileFavoriteIds = () => {
-  return request.get<any>("/fe/file-manager/favorite/ids");
+  return request.get<any>('/fe/file-manager/favorite/ids');
 };
 
 // ✅ 20260604-100%对齐：获取常用文件（旧系统：/admin/file_record/getFileInCommonUse）
 export const fileCommonUse = () => {
-  return request.get<any>("/admin/file_record/getFileInCommonUse");
+  return request.get<any>('/admin/file_record/getFileInCommonUse');
 };
 
 // ✅ 20260604-100%对齐：添加常用文件（旧系统：/admin/file_record/addFileInCommonUse）
 // 参数：fileId, type (type=2 表示常用)
 export const fileCommonUseAdd = (fileId: number, type: number = 2) => {
-  return request.get<any>("/admin/file_record/addFileInCommonUse", { params: { fileId, type } });
+  return request.get<any>('/admin/file_record/addFileInCommonUse', { params: { fileId, type } });
 };
 
 // ✅ 20260604-100%对齐：获取常用文件ID列表（用于前端判断是否已添加到常用）
 export const fileCommonUseIds = () => {
-  return request.get<any>("/admin/file_record/common-use/ids");
+  return request.get<any>('/admin/file_record/common-use/ids');
 };
 
 // ✅ 20260604-100%对齐：获取收藏文件（旧系统：/admin/file_record/getFileInCollect）
 export const fileFavorite = () => {
-  return request.get<any>("/admin/file_record/getFileInCollect");
+  return request.get<any>('/admin/file_record/getFileInCollect');
 };
 
 // ✅ 20260604-100%对齐：添加收藏文件（旧系统：/admin/file_record/addFileInCollect）
 // 参数：fileId, type (type=1 表示收藏)
 export const fileFavoriteAdd = (fileId: number, type: number = 1) => {
-  return request.get<any>("/admin/file_record/addFileInCollect", { params: { fileId, type } });
+  return request.get<any>('/admin/file_record/addFileInCollect', { params: { fileId, type } });
 };
 
 // ✅ 20260604-100%对齐：从收藏移除
 export const fileFavoriteRemove = (fileId: number) => {
-  return request.post<any>("/admin/file_record/favorite/remove", null, { params: { fileId } });
+  return request.post<any>('/admin/file_record/favorite/remove', null, { params: { fileId } });
 };
 
 // ✅ 20260604-100%对齐：从常用文件移除
 export const fileCommonUseRemove = (fileId: number) => {
-  return request.post<any>("/admin/file_record/common-use/remove", null, { params: { fileId } });
+  return request.post<any>('/admin/file_record/common-use/remove', null, { params: { fileId } });
 };
 
 // ==================== 异步任务（删除进度） ====================
 
 // 异步删除
 export const asyncDelete = (fileIds: number[], filePaths?: string[]) => {
-  return request.post<any>("fe/file-manager/async/delete", { fileIds, filePaths });
+  return request.post<any>('fe/file-manager/async/delete', { fileIds, filePaths });
 };
 
 // 查询删除进度
 export const asyncProgress = (taskId: string) => {
-  return request.get<any>("fe/file-manager/async/progress", { params: { taskId } });
+  return request.get<any>('fe/file-manager/async/progress', { params: { taskId } });
 };
 
 // 取消删除任务
 export const asyncCancel = (taskId: string) => {
-  return request.post<any>("fe/file-manager/async/cancel", null, { params: { taskId } });
+  return request.post<any>('fe/file-manager/async/cancel', null, { params: { taskId } });
 };
 
 // 查询任务列表
 export const asyncTaskList = () => {
-  return request.get<any>("fe/file-manager/async/list");
+  return request.get<any>('fe/file-manager/async/list');
 };
 
 // ==================== 文件预览 ====================
 
 // 生成预览
 export const filePreviewGenerate = (filePath: string, fileType: string, fileSuffix: string) => {
-  return request.get<any>("fe/file-manager/preview/generate", { params: { filePath, fileType, fileSuffix } });
+  return request.get<any>('fe/file-manager/preview/generate', { params: { filePath, fileType, fileSuffix } });
 };
 
 // 获取MIME类型
 export const fileMimeType = (fileSuffix: string) => {
-  return request.get<any>("fe/file-manager/preview/mime-type", { params: { fileSuffix } });
+  return request.get<any>('fe/file-manager/preview/mime-type', { params: { fileSuffix } });
 };
 
 // ==================== 数据类型定义 ====================
@@ -414,26 +421,18 @@ export interface AsyncTask {
 // ==================== Excel数据处理 ====================
 
 // 读取Excel数据
-export const excelRead = (params: {
-  filePath: string;
-  sheetIndex?: number;
-  startRow?: number;
-  endRow?: number;
-}) => {
-  return request.get<any>("fe/file-manager/excel/read", { params });
+export const excelRead = (params: { filePath: string; sheetIndex?: number; startRow?: number; endRow?: number }) => {
+  return request.get<any>('fe/file-manager/excel/read', { params });
 };
 
 // 读取Excel子表数据
-export const excelReadSubtable = (params: {
-  filePath: string;
-  sheetName: string;
-}) => {
-  return request.get<any>("fe/file-manager/excel/read-subtable", { params });
+export const excelReadSubtable = (params: { filePath: string; sheetName: string }) => {
+  return request.get<any>('fe/file-manager/excel/read-subtable', { params });
 };
 
 // 获取Excel工作表列表
 export const excelGetSheets = (params: { filePath: string }) => {
-  return request.get<string[]>("fe/file-manager/excel/sheets", { params });
+  return request.get<string[]>('fe/file-manager/excel/sheets', { params });
 };
 
 // 保存数据选择器
@@ -443,21 +442,17 @@ export const excelSaveSelector = (data: {
   sheetIndex: number;
   selectedColumns: string[];
 }) => {
-  return request.post<boolean>("fe/file-manager/excel/data-selector/save", data);
+  return request.post<boolean>('fe/file-manager/excel/data-selector/save', data);
 };
 
 // 获取数据选择器列表
 export const excelGetSelectorList = () => {
-  return request.get<any[]>("fe/file-manager/excel/data-selector/list");
+  return request.get<any[]>('fe/file-manager/excel/data-selector/list');
 };
 
 // 导出Excel
-export const excelExport = (data: {
-  data: any[][];
-  headers: string[];
-  fileName: string;
-}) => {
-  return request.post<any>("fe/file-manager/excel/export", data);
+export const excelExport = (data: { data: any[][]; headers: string[]; fileName: string }) => {
+  return request.post<any>('fe/file-manager/excel/export', data);
 };
 
 // 根据条件导出Excel
@@ -467,13 +462,13 @@ export const excelExportByCondition = (data: {
   selectedColumns: string[];
   fileName: string;
 }) => {
-  return request.post<any>("fe/file-manager/excel/export-by-condition", data);
+  return request.post<any>('fe/file-manager/excel/export-by-condition', data);
 };
 
 // 下载Excel
 export const excelDownload = (fileName: string) => {
-  return request.get("fe/file-manager/excel/download/" + fileName, {
-    responseType: "blob",
+  return request.get(`fe/file-manager/excel/download/${fileName}`, {
+    responseType: 'blob'
   });
 };
 
@@ -481,7 +476,7 @@ export const excelDownload = (fileName: string) => {
 
 // ✅ 20260604-100%对齐：创建/编辑文库设置（修改路径避免冲突）
 export const librarySettingAdd = (data: {
-  haoFileManagerId?: number | string;  // 文库ID，编辑时传
+  haoFileManagerId?: number | string; // 文库ID，编辑时传
   libraryName: string;
   libraryCategory?: string;
   cover?: string;
@@ -495,27 +490,27 @@ export const librarySettingAdd = (data: {
   tabNum?: number;
   description?: string;
 }) => {
-  return request.post<boolean>("admin/file_library/haoFileManagerSetting/add", data);
+  return request.post<boolean>('admin/file_library/haoFileManagerSetting/add', data);
 };
 
 // ✅ 20260604-100%对齐：获取文库设置（修改路径避免冲突）
 export const librarySettingGet = (params: { haoFileManagerId: number | string }) => {
-  return request.get<any>("admin/file_library/haoFileManagerSetting/queryByhaoFileManagerId", { params });
+  return request.get<any>('admin/file_library/haoFileManagerSetting/queryByhaoFileManagerId', { params });
 };
 
 // ✅ 20260604-100%对齐：删除文库设置（修改路径避免冲突）
 export const librarySettingDelete = (params: { haoFileManagerId: number | string }) => {
-  return request.delete<boolean>("admin/file_library/haoFileManagerSetting/" + params.haoFileManagerId);
+  return request.delete<boolean>(`admin/file_library/haoFileManagerSetting/${params.haoFileManagerId}`);
 };
 
 // ✅ 20260604-100%对齐：获取子文件夹列表（修改路径避免冲突）
 export const libraryGetChildDirs = (params: { haoFileManagerId: number | string }) => {
-  return request.get<{ rows: any[] }>("admin/file_library/getFileChildLevelInfoById", { params });
+  return request.get<{ rows: any[] }>('admin/file_library/getFileChildLevelInfoById', { params });
 };
 
 // ✅ 20260604-100%对齐：获取子文件列表（修改路径避免冲突）
 export const libraryGetChildFiles = (params: { haoFileManagerId: number | string; columnId?: number | string }) => {
-  return request.get<{ rows: any[] }>("admin/file_library/getFileChildLevelFileInfoById", { params });
+  return request.get<{ rows: any[] }>('admin/file_library/getFileChildLevelFileInfoById', { params });
 };
 
 // ✅ 20260604-100%对齐：获取文库完整信息（修改路径避免冲突）
@@ -524,83 +519,67 @@ export const libraryGetFullInfo = (data: {
   tabPageSize?: number;
   needCovers?: boolean;
 }) => {
-  return request.post<any>("admin/file_library/getLibraryFullInfo", data);
+  return request.post<any>('admin/file_library/getLibraryFullInfo', data);
 };
 
 // ✅ 20260604-100%对齐：文库内搜索文件（修改路径避免冲突）
-export const librarySearchFiles = (params: {
-  haoFileManagerId: number | string;
-  fileName: string;
-}) => {
-  return request.get<any[]>("admin/file_library/seleteFileChildLevelFileInfoByIdAndName", { params });
+export const librarySearchFiles = (params: { haoFileManagerId: number | string; fileName: string }) => {
+  return request.get<any[]>('admin/file_library/seleteFileChildLevelFileInfoByIdAndName', { params });
 };
 
 // 创建文库
-export const libraryCreate = (data: {
-  libraryName: string;
-  description?: string;
-}) => {
-  return request.post<number>("fe/file/library/create", data);
+export const libraryCreate = (data: { libraryName: string; description?: string }) => {
+  return request.post<number>('fe/file/library/create', data);
 };
 
 // 查询文库列表
 export const libraryList = () => {
-  return request.get<any[]>("fe/file/library/list");
+  return request.get<any[]>('fe/file/library/list');
 };
 
 // 查询文库详情
 export const libraryDetail = (params: { libraryId: number }) => {
-  return request.get<any>("fe/file/library/detail", { params });
+  return request.get<any>('fe/file/library/detail', { params });
 };
 
 // 更新文库
-export const libraryUpdate = (data: {
-  libraryId: number;
-  libraryName: string;
-  description?: string;
-}) => {
-  return request.put<boolean>("fe/file/library/update", data);
+export const libraryUpdate = (data: { libraryId: number; libraryName: string; description?: string }) => {
+  return request.put<boolean>('fe/file/library/update', data);
 };
 
 // 删除文库
 export const libraryDelete = (params: { libraryId: number }) => {
-  return request.delete<boolean>("fe/file/library/delete", { params });
+  return request.delete<boolean>('fe/file/library/delete', { params });
 };
 
 // 获取文库完整信息
 export const libraryFullInfo = (params: { libraryId: number }) => {
-  return request.get<any>("fe/file/library/full-info", { params });
+  return request.get<any>('fe/file/library/full-info', { params });
 };
 
 // 获取所有文库完整信息
 export const libraryAllFullInfo = () => {
-  return request.get<any[]>("fe/file/library/all-full-info");
+  return request.get<any[]>('fe/file/library/all-full-info');
 };
 
 // 创建栏目
-export const columnCreate = (data: {
-  libraryId: number;
-  columnName: string;
-}) => {
-  return request.post<number>("fe/file/library/column/create", data);
+export const columnCreate = (data: { libraryId: number; columnName: string }) => {
+  return request.post<number>('fe/file/library/column/create', data);
 };
 
 // 查询栏目列表
 export const columnList = (params: { libraryId: number }) => {
-  return request.get<any[]>("fe/file/library/column/list", { params });
+  return request.get<any[]>('fe/file/library/column/list', { params });
 };
 
 // 更新栏目
-export const columnUpdate = (data: {
-  columnId: number;
-  columnName: string;
-}) => {
-  return request.put<boolean>("fe/file/library/column/update", data);
+export const columnUpdate = (data: { columnId: number; columnName: string }) => {
+  return request.put<boolean>('fe/file/library/column/update', data);
 };
 
 // 删除栏目
 export const columnDelete = (params: { columnId: number }) => {
-  return request.delete<boolean>("fe/file/library/column/delete", { params });
+  return request.delete<boolean>('fe/file/library/column/delete', { params });
 };
 
 // ==================== 文件完整性检查 ====================
@@ -608,22 +587,22 @@ export const columnDelete = (params: { columnId: number }) => {
 
 // ✅ 20260604-100%对齐：检查文件完整性
 export const integrityCheck = (data: { parentPath?: string }) => {
-  return request.post<any>("admin/file_integrity/check", data);
+  return request.post<any>('admin/file_integrity/check', data);
 };
 
 // ✅ 20260604-100%对齐：批量删除缺失文件记录
 export const integrityDeleteMissing = (data: { fileIds: number[] }) => {
-  return request.post<any>("admin/file_integrity/batchDelete", data);
+  return request.post<any>('admin/file_integrity/batchDelete', data);
 };
 
 // ✅ 20260604-100%对齐：重新生成文件
 export const integrityRebuildExcel = (data: { fileId: number }) => {
-  return request.post<boolean>("admin/file_integrity/regenerate", data);
+  return request.post<boolean>('admin/file_integrity/regenerate', data);
 };
 
 // ✅ 20260604-100%对齐：重建历史数据
 export const integrityRebuildExcelBatch = (data: { fileId: number }) => {
-  return request.post<any>("admin/file_integrity/rebuildHistorical", data);
+  return request.post<any>('admin/file_integrity/rebuildHistorical', data);
 };
 
 // ==================== 分片上传（切片、续点续传） ====================
@@ -633,94 +612,87 @@ export const integrityRebuildExcelBatch = (data: { fileId: number }) => {
 export const sliceQuickUploadCheck = (params: {
   fileName: string;
   fileSize: number;
-  fileMd5: string;      // ✅ 20260604-已对齐：保持原名
+  fileMd5: string; // ✅ 20260604-已对齐：保持原名
   parentId?: number;
 }) => {
-  return request.get<any>("fe/file/slice/quick-upload/check", { params });
+  return request.get<any>('fe/file/slice/quick-upload/check', { params });
 };
 
 // ✅ 20260604-已对齐：初始化分片上传 - 使用旧系统路径 /fe/file/slice/init
 export const sliceInit = (data: {
   fileName: string;
   fileSize: number;
-  fileHash: string;       // ✅ 20260604-已对齐：改名为 fileHash
+  fileHash: string; // ✅ 20260604-已对齐：改名为 fileHash
   fileSuffix?: string;
   fileType?: string;
-  sliceSize: number;       // ✅ 20260604-已对齐：改为必填
-  chunkTotal: number;      // ✅ 20260604-已对齐：添加 chunkTotal
+  sliceSize: number; // ✅ 20260604-已对齐：改为必填
+  chunkTotal: number; // ✅ 20260604-已对齐：添加 chunkTotal
   parentId?: number;
 }) => {
-  return request.post<any>("fe/file/slice/init", data);
+  return request.post<any>('fe/file/slice/init', data);
 };
 
 // ✅ 20260604-已对齐：上传分片 - 使用旧系统路径
 export const sliceUpload = (uploadId: string, sliceIndex: number, file: File) => {
   const formData = new FormData();
-  formData.append("uploadId", uploadId);
-  formData.append("sliceIndex", String(sliceIndex));
-  formData.append("file", file);
-  return request.post<any>("fe/file/slice/upload", formData, {
-    headers: { "Content-Type": "multipart/form-data" },
+  formData.append('uploadId', uploadId);
+  formData.append('sliceIndex', String(sliceIndex));
+  formData.append('file', file);
+  return request.post<any>('fe/file/slice/upload', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' }
   });
 };
 
 // ✅ 20260604-已对齐：查询已上传分片 - 使用旧系统路径
 export const sliceUploaded = (uploadId: string) => {
-  return request.get<number[]>("fe/file/slice/uploaded", { params: { uploadId } });
+  return request.get<number[]>('fe/file/slice/uploaded', { params: { uploadId } });
 };
 
 // ✅ 20260604-已对齐：合并分片 - 使用旧系统路径
-export const sliceMerge = (data: {
-  uploadId: string;
-  parentId?: number;
-}) => {
-  return request.post<any>("fe/file/slice/merge", data);
+export const sliceMerge = (data: { uploadId: string; parentId?: number }) => {
+  return request.post<any>('fe/file/slice/merge', data);
 };
 
 // ✅ 20260604-已对齐：取消上传 - 使用旧系统路径
 export const sliceCancel = (data: { uploadId: string }) => {
-  return request.post<boolean>("fe/file/slice/cancel", data);
+  return request.post<boolean>('fe/file/slice/cancel', data);
 };
 
 // ==================== 权限继承 ====================
 
 // 设置继承权限
 export const inheritApply = (data: { parentId: number }) => {
-  return request.post<number>("fe/file-manager/inherit/apply", data);
+  return request.post<number>('fe/file-manager/inherit/apply', data);
 };
 
 // 移除继承权限
 export const inheritRemove = (data: { parentId: number }) => {
-  return request.post<number>("fe/file-manager/inherit/remove", data);
+  return request.post<number>('fe/file-manager/inherit/remove', data);
 };
 
 // 更新继承权限
 export const inheritUpdate = (data: { parentId: number }) => {
-  return request.post<number>("fe/file-manager/inherit/update", data);
+  return request.post<number>('fe/file-manager/inherit/update', data);
 };
 
 // 获取继承链
 export const inheritChain = (params: { fileId: number }) => {
-  return request.get<number[]>("fe/file-manager/inherit/chain", { params });
+  return request.get<number[]>('fe/file-manager/inherit/chain', { params });
 };
 
 // 获取最终权限（含继承）
-export const inheritFinalPermissions = (params: {
-  fileId: number;
-  targetUserId?: string;
-  targetType?: string;
-}) => {
-  return request.get<any>("fe/file-manager/inherit/final-permissions", { params });
+export const inheritFinalPermissions = (params: { fileId: number; targetUserId?: string; targetType?: string }) => {
+  return request.get<any>('fe/file-manager/inherit/final-permissions', { params });
 };
 
 // 批量设置继承权限
 export const inheritBatchApply = (data: { fileIds: number[] }) => {
-  return request.post<number>("fe/file-manager/inherit/batch-apply", data);
+  return request.post<number>('fe/file-manager/inherit/batch-apply', data);
 };
 
 // 清除继承权限
 export const inheritClear = (params: { fileId: number }) => {
-  return request.delete<number>("fe/file-manager/inherit/clear", { params });
+  return request.delete<number>('fe/file-manager/inherit/clear', { params });
 };
 
 // ==================== 文件日志管理 (旧系统兼容API) ====================
@@ -734,62 +706,41 @@ export const inheritClear = (params: { fileId: number }) => {
 // 旧系统API: GET /admin/file_record_log/getFolderLog
 // 旧系统参数: { fileId?: number, type?: number }
 // 旧系统返回: 直接返回数组（不分页）
-export const getFolderLog = (params: {
-  fileId?: number;
-  type?: number;
-}) => {
-  return request.get<any[]>("admin/file_manager_log/getFolderLog", { params });
+export const getFolderLog = (params: { fileId?: number; type?: number }) => {
+  return request.get<any[]>('admin/file_manager_log/getFolderLog', { params });
 };
 
 // ✅ 20260604-100%对齐：获取单个文件日志
 // 旧系统API: GET /admin/file_record_log/getFileLog
 // 旧系统参数: { fileId: number, type: number, pageSize?: number, pageNo?: number }
 // 旧系统返回: 直接返回数组（不分页结构）
-export const getFileLog = (params: {
-  fileId: number;
-  type: number;
-  pageSize?: number;
-  pageNo?: number;
-}) => {
-  return request.get<any[]>("admin/file_manager_log/getFileLog", { params });
+export const getFileLog = (params: { fileId: number; type: number; pageSize?: number; pageNo?: number }) => {
+  return request.get<any[]>('admin/file_manager_log/getFileLog', { params });
 };
 
 // ✅ 20260604-已对齐：分页查询日志
-export const getLogsPage = (params: {
-  fileId?: number;
-  logType?: number;
-  pageNo?: number;
-  pageSize?: number;
-}) => {
-  return request.get<{ rows: any[]; total: number }>("fe/file-manager/log/page", { params });
+export const getLogsPage = (params: { fileId?: number; logType?: number; pageNo?: number; pageSize?: number }) => {
+  return request.get<{ rows: any[]; total: number }>('fe/file-manager/log/page', { params });
 };
 
 // ✅ 20260604-已对齐：获取日志统计
-export const getLogStatistics = (params: {
-  fileId?: number;
-  startTime?: string;
-  endTime?: string;
-}) => {
-  return request.get<any>("fe/file-manager/log/statistics", { params });
+export const getLogStatistics = (params: { fileId?: number; startTime?: string; endTime?: string }) => {
+  return request.get<any>('fe/file-manager/log/statistics', { params });
 };
 
 // ✅ 20260604-已对齐：获取热门文件
-export const getHotFiles = (params: {
-  limit?: number;
-  startTime?: string;
-  endTime?: string;
-}) => {
-  return request.get<any[]>("fe/file-manager/log/hot-files", { params });
+export const getHotFiles = (params: { limit?: number; startTime?: string; endTime?: string }) => {
+  return request.get<any[]>('fe/file-manager/log/hot-files', { params });
 };
 
 // ✅ 20260604-已对齐：检查日志读取权限
 export const checkLogPermission = (params: { fileId: number }) => {
-  return request.get<boolean>("fe/file-manager/log/permission", { params });
+  return request.get<boolean>('fe/file-manager/log/permission', { params });
 };
 
 // ✅ 20260604-已对齐：获取日志类型列表
 export const getLogTypes = () => {
-  return request.get<Record<number, string>>("fe/file-manager/log/types");
+  return request.get<Record<number, string>>('fe/file-manager/log/types');
 };
 
 // ✅ 20260604-已对齐：添加文件操作日志
@@ -800,17 +751,17 @@ export const addFileLog = (data: {
   ip?: string;
   device?: string;
 }) => {
-  return request.post<number>("fe/file-manager/log/add", data);
+  return request.post<number>('fe/file-manager/log/add', data);
 };
 
 // ✅ 20260604-已对齐：标记日志已读
 export const markLogAsRead = (params: { logId: number }) => {
-  return request.post<boolean>("fe/file-manager/log/mark-read", params);
+  return request.post<boolean>('fe/file-manager/log/mark-read', params);
 };
 
 // ✅ 20260604-已对齐：批量标记日志已读
 export const batchMarkLogAsRead = (data: { logIds: number[] }) => {
-  return request.post<boolean>("fe/file-manager/log/batch-mark-read", data);
+  return request.post<boolean>('fe/file-manager/log/batch-mark-read', data);
 };
 
 // ==================== 权限管理 ====================
@@ -821,7 +772,7 @@ export const batchMarkLogAsRead = (data: { logIds: number[] }) => {
 // 返回结构：[{ type: 'user', data: [...] }, { type: 'role', data: [...] }, ...]
 export const getFileInfo = (params: { fileName: string; permission: number }) => {
   return request.get<Array<{ type: string; data: Array<{ id: number | string; name: string }> }>>(
-    "admin/file_auth_manager/getFileInfo",
+    'admin/file_auth_manager/getFileInfo',
     { params }
   );
 };
@@ -842,7 +793,7 @@ export const operation = (data: {
   companyGradeList?: number[];
   deptGradeList?: number[];
 }) => {
-  return request.post<void>("admin/file_auth_manager/operation", data);
+  return request.post<void>('admin/file_auth_manager/operation', data);
 };
 
 // ✅ 20260604-100%对齐：批量设置用户文件权限（旧系统路径完全一致）
@@ -855,7 +806,7 @@ export const batchOperation = (data: {
   deptLists?: number[];
   permissions: number[];
 }) => {
-  return request.post<void>("admin/file_auth_manager/batchOperation", data);
+  return request.post<void>('admin/file_auth_manager/batchOperation', data);
 };
 
 // 兼容旧接口：授权
@@ -866,7 +817,7 @@ export const grantPermission = (data: {
   permission: string;
   granted: boolean;
 }) => {
-  return request.post<void>("fe/file-manager/auth/grant", data);
+  return request.post<void>('fe/file-manager/auth/grant', data);
 };
 
 // 兼容旧接口：批量授权
@@ -877,22 +828,17 @@ export const batchGrantPermission = (data: {
   permissions: string[];
   granted: boolean;
 }) => {
-  return request.post<void>("fe/file-manager/auth/batch-grant", data);
+  return request.post<void>('fe/file-manager/auth/batch-grant', data);
 };
 
 // 兼容旧接口：查询文件权限
 export const getFileAuths = (params: { fileId: number }) => {
-  return request.get<any[]>("fe/file-manager/auth/list", { params });
+  return request.get<any[]>('fe/file-manager/auth/list', { params });
 };
 
 // 兼容旧接口：检查权限
-export const checkAuth = (params: {
-  fileId: number;
-  authType: string;
-  targetId: string;
-  permission: string;
-}) => {
-  return request.get<boolean>("fe/file-manager/auth/check", { params });
+export const checkAuth = (params: { fileId: number; authType: string; targetId: string; permission: string }) => {
+  return request.get<boolean>('fe/file-manager/auth/check', { params });
 };
 
 // 兼容旧接口：获取用户最终权限（含继承）
@@ -902,25 +848,25 @@ export const getUserFinalPermissions = (params: {
   roleId?: string;
   deptId?: string;
 }) => {
-  return request.get<Record<string, boolean>>("fe/file-manager/auth/final-permissions", { params });
+  return request.get<Record<string, boolean>>('fe/file-manager/auth/final-permissions', { params });
 };
 
 // 兼容旧接口：获取权限类型列表
 export const getAuthTypes = () => {
-  return request.get<Record<string, string>>("fe/file-manager/auth/types");
+  return request.get<Record<string, string>>('fe/file-manager/auth/types');
 };
 
 // 兼容旧接口：删除文件所有权限
 export const deleteFileAuths = (params: { fileId: number }) => {
-  return request.delete<number>("fe/file-manager/auth/delete", { params });
+  return request.delete<number>('fe/file-manager/auth/delete', { params });
 };
 
 // ==================== 文库文件管理 (20260604-新增) ====================
 
 // ✅ 20260604-已对齐：文库文件上传
 export const libraryFileUpload = (data: FormData) => {
-  return request.post<any>("fe/file/library/upload", data, {
-    headers: { "Content-Type": "multipart/form-data" },
+  return request.post<any>('fe/file/library/upload', data, {
+    headers: { 'Content-Type': 'multipart/form-data' }
   });
 };
 
@@ -936,12 +882,12 @@ export const libraryFileSearch = (params: {
   pageNo?: number;
   pageSize?: number;
 }) => {
-  return request.get<any[]>("fe/file/library/search", { params });
+  return request.get<any[]>('fe/file/library/search', { params });
 };
 
 // ✅ 20260604-已对齐：获取文库权限设置
 export const libraryAuthList = (params: { libraryId: number }) => {
-  return request.get<any[]>("fe/file/library/auth/list", { params });
+  return request.get<any[]>('fe/file/library/auth/list', { params });
 };
 
 // ✅ 20260604-已对齐：设置文库权限
@@ -952,7 +898,7 @@ export const libraryAuthGrant = (data: {
   permission: string;
   granted: boolean;
 }) => {
-  return request.post<boolean>("fe/file/library/auth/grant", data);
+  return request.post<boolean>('fe/file/library/auth/grant', data);
 };
 
 // ✅ 20260604-已对齐：批量设置文库权限
@@ -963,15 +909,15 @@ export const libraryAuthBatchGrant = (data: {
   permissions: string[];
   granted: boolean;
 }) => {
-  return request.post<boolean>("fe/file/library/auth/batch-grant", data);
+  return request.post<boolean>('fe/file/library/auth/batch-grant', data);
 };
 
 // ✅ 20260604-已对齐：获取文件预览信息
 export const libraryFilePreview = (params: { fileId: number }) => {
-  return request.get<any>("fe/file/library/file/preview", { params });
+  return request.get<any>('fe/file/library/file/preview', { params });
 };
 
 // ✅ 20260604-已对齐：删除文库文件
 export const libraryFileDelete = (data: { fileIds: number[] }) => {
-  return request.delete<number>("fe/file/library/file/delete", { data });
+  return request.delete<number>('fe/file/library/file/delete', { data });
 };

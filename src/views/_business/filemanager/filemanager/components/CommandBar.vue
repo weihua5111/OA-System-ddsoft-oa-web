@@ -26,6 +26,7 @@ import {
   ListOutline,
   RefreshOutline,
   SearchOutline,
+  SettingsOutline,
   SwapVerticalOutline,
   TrashOutline
 } from '@vicons/ionicons5';
@@ -60,6 +61,7 @@ const emit = defineEmits<{
   (e: 'toggle-sort-order'): void;
   (e: 'refresh'): void;
   (e: 'update:viewMode', mode: 'list' | 'grid' | 'gallery'): void;
+  (e: 'toggle-column', key: string): void;
   (e: 'create', key: string): void;
   (e: 'upload', key: string): void;
   (e: 'clear-recycle'): void;
@@ -171,6 +173,25 @@ defineOptions({
             </template>
           </NButton>
         </NButtonGroup>
+
+        <NDropdown
+          trigger="click"
+          :options="[
+            { label: '文件名', key: 'fileName' },
+            { label: '大小', key: 'fileSize' },
+            { label: '类型', key: 'fileType' },
+            { label: '修改时间', key: 'updateTime' }
+          ]"
+          @select="emit('toggle-column', $event)"
+        >
+          <NButton quaternary title="列设置">
+            <template #icon>
+              <NIcon>
+                <SettingsOutline />
+              </NIcon>
+            </template>
+          </NButton>
+        </NDropdown>
 
         <NDropdown
           trigger="click"
