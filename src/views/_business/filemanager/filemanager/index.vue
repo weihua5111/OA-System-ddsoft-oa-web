@@ -127,7 +127,7 @@
               <FileIcons v-else :type="getFileIcon(file)" :size="48" :class="'file-icon-' + file.fileType" />
             </div>
             <div class="file-grid-name">{{ file.fileName }}</div>
-            <div class="file-grid-size">{{ formatFileSize(file.fileSize) }}</div>
+            <div class="file-grid-size" v-if="file.fileType !== 'dir' && file.fileType !== 'folder'">{{ formatFileSize(file.fileSize) }}</div>
           </div>
         </div>
 
@@ -2658,26 +2658,29 @@ const getFileTypeName = (type: string) => {
 
 .file-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-  gap: 12px;
-  padding: 12px 16px;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 4px;
+  padding: 4px 16px 0 16px;
+  // 20260909-陈伟华：禁止行被拉伸填满容器高度，否则格子高度会随平屏高度变化；
+  // 配合 .file-grid-item 固定 height，保证所有格子高度一致
+  align-content: start;
 
   &.compact {
-    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
-    gap: 8px;
-    padding: 8px 16px;
+    grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+    gap: 2px;
+    padding: 2px 16px 0 16px;
   }
 
   &.standard {
-    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-    gap: 12px;
-    padding: 12px 16px;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 4px;
+    padding: 4px 16px 0 16px;
   }
 
   &.spacious {
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-    gap: 16px;
-    padding: 16px 16px;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 6px;
+    padding: 6px 16px 0 16px;
   }
 }
 
@@ -2685,7 +2688,11 @@ const getFileTypeName = (type: string) => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 6px 4px;
+  // 20260909-陈伟华：底部内边距归零，名称/size 下方不再留任何空间
+  padding: 6px 4px 0 4px;
+  // 20260909-陈伟华：固定格子高度，不随内容/平屏高度变化。
+  // 高度构成：上内边距 6 + 图标 48 + 图标下距 2 + 名称 12 + 大小 11 = 79，取 80 容错
+  height: 80px;
   border: 1px solid transparent;
   border-radius: 8px;
   cursor: pointer;
@@ -2725,14 +2732,16 @@ const getFileTypeName = (type: string) => {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    line-height: 1.2;
+    // 20260909-陈伟华：行高收紧为 1，去除名称下方多余空间
+    line-height: 1;
   }
 
   .file-grid-size {
     font-size: 11px;
     color: var(--n-text-color-3, rgb(144 147 153));
-    margin-top: 1px;
-    line-height: 1.1;
+    // 20260909-陈伟华：去除名称与大小之间的间距，行高收紧为 1，完全不留空间
+    margin-top: 0;
+    line-height: 1;
   }
 }
 
