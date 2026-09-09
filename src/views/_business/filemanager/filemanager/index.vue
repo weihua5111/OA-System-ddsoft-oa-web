@@ -275,8 +275,13 @@
       </div>
   </div>
 
-  <!-- 右侧检查器：选中单文件时展示详情，未选中展示目录统计 -->
-  <Inspector
+  <!--
+    ⚠️ 20260909-陈伟华：右侧检查器面板（Inspector / “当前目录” aside）暂时停用。
+    当前文件管理器主区已满足浏览需求，此面板不再展示。
+    如需恢复：取消本注释，并同步放开下方三处注释
+    （import Inspector、inspectorCollapsed、inspectorFile）。
+  -->
+  <!-- <Inspector
     v-if="!inspectorCollapsed"
     :file="inspectorFile"
     :item-count="sortedFileList.length"
@@ -287,7 +292,7 @@
     @share="inspectorFile && handleShare(inspectorFile)"
     @authority="inspectorFile && handleShowAuthority(inspectorFile)"
     @log="inspectorFile && handleShowLog(inspectorFile)"
-  />
+  /> -->
 
     <!-- 新建文件夹对话框 -->
     <n-modal v-model:show="createFolderDialogVisible" preset="dialog" title="新建文件夹">
@@ -600,7 +605,8 @@ import CommandBar from './components/CommandBar.vue';
 import SelectionBar from './components/SelectionBar.vue';
 import StatusBar from './components/StatusBar.vue';
 import GalleryView from './components/GalleryView.vue';
-import Inspector from './components/Inspector.vue';
+// ⚠️ 20260909-陈伟华：Inspector 右侧检查器面板已停用（见模板注释），import 一并注释避免未使用
+// import Inspector from './components/Inspector.vue';
 // ✅ 20260909-P2：引导式空状态
 import EmptyState from './components/EmptyState.vue';
 // ✅ 20260604-100%对齐：8 Tab权限设置对话框
@@ -645,8 +651,8 @@ const viewMode = ref<'list' | 'grid' | 'gallery'>('list');
 // 类型来自 useViewPrefs（FileDensity），保证偏好记忆与状态声明共用同一份合法取值
 const density = ref<FileDensity>('standard');
 
-// 右侧检查器折叠态：默认展开，选中单文件时展示详情，未选中展示目录统计
-const inspectorCollapsed = ref(false);
+// ⚠️ 20260909-陈伟华：Inspector 右侧检查器面板已停用，折叠态变量一并注释避免未使用
+// const inspectorCollapsed = ref(false);
 const searchKeyword = ref('');
 const currentPage = ref(1);
 const pageSize = ref(20);
@@ -1136,12 +1142,12 @@ const sortedFileList = computed(() => {
   return [...folders, ...files];
 });
 
-// 右侧检查器展示的文件：仅在选中「恰好一个」时定位该文件；
-// 多选或空选时检查器退化为目录统计（Inspector 内部处理），不与批量操作条抢焦点
-const inspectorFile = computed(() => {
-  if (selectedIds.value.length !== 1) return null;
-  return sortedFileList.value.find(f => f.id === selectedIds.value[0]) || null;
-});
+// ⚠️ 20260909-陈伟华：Inspector 右侧检查器面板已停用，选中文件定位变量一并注释避免未使用。
+// 原逻辑：仅在选中「恰好一个」时定位该文件；多选或空选时退化为目录统计（Inspector 内部处理）。
+// const inspectorFile = computed(() => {
+//   if (selectedIds.value.length !== 1) return null;
+//   return sortedFileList.value.find(f => f.id === selectedIds.value[0]) || null;
+// });
 
 // ✅ 20260909-P2：视图偏好记忆。setup 顶层即注册 watch——任一偏好 ref 变更自动落盘；
 // load() 延迟到 onMounted 执行，保证在首个列表请求前用本地记忆覆盖默认值。
