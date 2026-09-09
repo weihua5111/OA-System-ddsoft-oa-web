@@ -2682,7 +2682,7 @@ const getFileTypeName = (type: string) => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 12px 8px;
+  padding: 8px 6px;
   border: 1px solid transparent;
   border-radius: 8px;
   cursor: pointer;
@@ -2701,14 +2701,14 @@ const getFileTypeName = (type: string) => {
   }
 
   .file-grid-icon {
-    margin-bottom: 8px;
+    margin-bottom: 4px;
     display: flex;
     align-items: center;
     justify-content: center;
 
     .grid-thumb {
-      width: 64px;
-      height: 64px;
+      width: 48px;
+      height: 48px;
       object-fit: cover;
       border-radius: 6px;
     }
@@ -2716,20 +2716,18 @@ const getFileTypeName = (type: string) => {
 
   .file-grid-name {
     width: 100%;
-    font-size: 13px;
+    font-size: 12px;
     text-align: center;
     word-break: break-all;
     overflow: hidden;
     text-overflow: ellipsis;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
+    white-space: nowrap;
   }
 
   .file-grid-size {
-    font-size: 12px;
+    font-size: 11px;
     color: var(--n-text-color-3, rgb(144 147 153));
-    margin-top: 4px;
+    margin-top: 2px;
   }
 }
 
