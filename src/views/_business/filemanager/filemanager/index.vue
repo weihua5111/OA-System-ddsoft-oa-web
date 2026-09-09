@@ -77,7 +77,7 @@ import {
   restoreFromRecycle,
   // ✅ 20260910-陈伟华：P1迁移：分享相关新版API
   fileShareMy,
-  fileShareToMe
+  fileShareToMe,
   permanentDelete,
   recycleList,
   moveFile,
