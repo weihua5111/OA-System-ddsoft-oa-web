@@ -108,15 +108,7 @@ import {
   fileManagerAddCommonUse,
   fileManagerGetCollect,
   fileManagerAddCollect,
-  updateSortOrder,
-  // ✅ 20260910-陈伟华：P0迁移：新版API
-  fileRoot,
-  renameFile,
-  createFolder,
-  moveToRecycle,
-  recycleList,
-  restoreFromRecycle,
-  permanentDelete
+  updateSortOrder
 } from '@/service/api/filemanager';
 import { fetchCopyFile, fetchCreateDoc } from '@/service/api/file';
 import { fetchGetUserList as fetchUserList } from '@/service/api/system/user';
