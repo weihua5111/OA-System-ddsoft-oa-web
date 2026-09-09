@@ -75,9 +75,6 @@ import {
   fileUpload,
   moveToRecycle,
   restoreFromRecycle,
-  // ✅ 20260910-陈伟华：P1迁移：分享相关新版API
-  fileShareMy,
-  fileShareToMe,
   permanentDelete,
   recycleList,
   moveFile,
@@ -108,6 +105,9 @@ import {
   fileManagerAddCommonUse,
   fileManagerGetCollect,
   fileManagerAddCollect,
+  // ✅ 20260910-陈伟华：P1回退：旧版分享API（新版API只返回分享记录，不包含文件详情）
+  fileManagerGetMeShareFile,
+  fileManagerGetToMeShare,
   updateSortOrder
 } from '@/service/api/filemanager';
 import { fetchCopyFile, fetchCreateDoc } from '@/service/api/file';
@@ -917,32 +917,22 @@ const loadFileList = async () => {
     if (activeMenu.value === 'all') {
       if (currentParentId.value === null) {
         // ✅ 20260910-陈伟华：P1迁移：使用新版API fileRoot获取根目录
+        // 新版API响应结构：R.ok(List<Map<String, Object>>) - 直接返回文件列表数组
         res = await fileRoot();
-        // 新版API响应结构可能与旧版不同，需根据实际响应调整
         const data: any = res && res.data ? res.data : res;
         if (Array.isArray(data)) {
           fileList.value = data;
-          // ✅ 20260604-100%对齐：设置页面权限（需根据新版API响应结构调整）
-          // if (data.authRel) {
-          //   currentPageAuth.value = [
-          //     data.authRel.readAuth ? 1 : 0,
-          //     data.authRel.downAuth ? 1 : 0,
-          //     data.authRel.editAuth ? 1 : 0,
-          //     data.authRel.delAuth ? 1 : 0,
-          //     data.authRel.createAuth ? 1 : 0,
-          //     data.authRel.ownerAuth ? 1 : 0,
-          //     data.authRel.loggerAuth ? 1 : 0
-          //   ];
-          // }
+          // ✅ 20260910-陈伟华：新版API暂不返回权限信息，需从其他接口获取
+          // 页面权限将在后续通过 fileAuth 接口查询
         }
       } else {
         // ✅ 20260910-陈伟华：P1迁移：使用新版API fileChildren获取文件夹内容
+        // 新版API响应结构：R.ok(List<Map<String, Object>>) - 直接返回文件列表数组
         res = await fileChildren(currentParentId.value);
-        // 新版API响应结构可能与旧版不同，需根据实际响应调整
         const data: any = res && res.data ? res.data : res;
         if (Array.isArray(data)) {
           fileList.value = data;
-          // ✅ 20260604-100%对齐：加载文件权限
+          // ✅ 20260910-陈伟华：加载文件权限
           await loadFileAuths(data);
         }
       }
@@ -980,28 +970,35 @@ const loadFileList = async () => {
       const recycleData: any = res && res.data ? res.data : res;
       fileList.value = Array.isArray(recycleData) ? recycleData : [];
     } else if (activeMenu.value === 'share-my') {
-      // ✅ 20260910-陈伟华：P1迁移：使用新版API fileShareMy
-      res = await fileShareMy();
-      // 新版API响应结构可能与旧版不同，需根据实际响应调整
-      const data: any = res && res.data ? res.data : res;
-      if (Array.isArray(data)) {
-        fileList.value = data;
+      // ✅ 20260910-陈伟华：P1回退：使用旧版API fileManagerGetMeShareFile
+      // 新版API只返回分享记录（shareCode, fileId等），不包含文件详情
+      // 旧版API返回完整文件详情，更符合前端需求
+      res = await fileManagerGetMeShareFile();
+      const data: any = res && res.data && typeof res.data === 'object' && 'fileDatas' in res.data ? res.data : res;
+      if (data && (data.fileDatas || (res && (res.code === 200 || res.code === '0' || res.code === 0)))) {
+        fileList.value = (data.fileDatas || []).map((item: any) => {
+          return item.fileManager ? { ...item.fileManager } : { ...item };
+        });
       }
     } else if (activeMenu.value === 'share-to-me') {
-      // ✅ 20260910-陈伟华：P1迁移：使用新版API fileShareToMe
-      res = await fileShareToMe();
-      // 新版API响应结构可能与旧版不同，需根据实际响应调整
-      const data: any = res && res.data ? res.data : res;
-      if (Array.isArray(data)) {
-        fileList.value = data;
-        // 分离未读文件夹并更新未读数量（需根据新版API响应结构调整）
+      // ✅ 20260910-陈伟华：P1回退：使用旧版API fileManagerGetToMeShare
+      // 新版API只返回分享记录，不包含文件详情
+      // 旧版API返回完整文件详情和未读状态
+      res = await fileManagerGetToMeShare();
+      const data: any = res && res.data && typeof res.data === 'object' && 'fileDatas' in res.data ? res.data : res;
+      if (data && (data.fileDatas || (res && (res.code === 200 || res.code === '0' || res.code === 0)))) {
+        const list = data.fileDatas || [];
+        fileList.value = list.map((item: any) => {
+          return item.fileManager ? { ...item.fileManager } : { ...item };
+        });
+        // 分离未读文件夹并更新未读数量
         unReadDirList.value = [];
-        data.forEach((item: any) => {
+        list.forEach((item: any) => {
           if (item.shareFileType === 'folder' && !item.readFlag) {
             unReadDirList.value.push(item);
           }
         });
-        unReadCount.value = unReadDirList.value.length;
+        unReadCount.value = data.hasUnRead === 'true' ? unReadDirList.value.length : 0;
       }
     }
   } catch (error: any) {
