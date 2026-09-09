@@ -9,10 +9,9 @@
  * - SSO 统一存储（sso_token）：供 SSO Center 和其他改造项目共享登录状态
  */
 
-import { computed, reactive, ref, onUnmounted } from 'vue';
+import { computed, onUnmounted, reactive, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import type { SelectOption } from 'naive-ui';
-
 import { useLoading } from '@sa/hooks';
 import CryptoJS from 'crypto-js';
 import { fetchCaptchaCode, fetchTenantList } from '@/service/api';
@@ -28,6 +27,8 @@ import type { LoginTemplateConfig } from '@/views/_common/svc-login-settings/typ
 import EulaAgreement from '@/components/EulaAgreement/index.vue';
 import { useEulaAgreement } from '@/components/EulaAgreement/useEulaAgreement';
 
+const props = defineProps<Props>();
+
 const route = useRoute();
 
 const aesKey = CryptoJS.enc.Utf8.parse(import.meta.env.VITE_REMEMBER_ME_AES_KEY || 'pC4aO6cD2uU7hA0bK6iD4vE1mV8sU8xG');
@@ -36,8 +37,6 @@ interface Props {
   loginConfig?: LoginTemplateConfig | null;
   hideTitle?: boolean; // 隐藏标题，由外层模板自己控制标题显示
 }
-
-const props = defineProps<Props>();
 
 defineOptions({
   name: 'PwdLogin'
@@ -49,6 +48,11 @@ const { formRef, validate } = useNaiveForm();
 const { agreed: eulaAgreed } = useEulaAgreement();
 const { loading: codeLoading, startLoading: startCodeLoading, endLoading: endCodeLoading } = useLoading();
 const { loading: tenantLoading, startLoading: startTenantLoading, endLoading: endTenantLoading } = useLoading();
+const {
+  loading: localLoginLoading,
+  startLoading: startLocalLoginLoading,
+  endLoading: endLocalLoginLoading
+} = useLoading();
 
 const codeUrl = ref<string>();
 const captchaEnabled = ref<boolean>(false);
@@ -121,6 +125,7 @@ async function handleSubmit() {
     // 否则删除
     localStg.remove('loginRember');
   }
+  startLocalLoginLoading();
   try {
     // 20260325-陈伟华：【统一登录】原生登录成功后，同步 token 到 SSO 统一存储
     // 注意：authStore.login() 内部已写入 token 和 refreshToken，此处只补充写入 sso_token
@@ -162,10 +167,14 @@ async function handleSubmit() {
       // 其他错误也刷新验证码
       handleFetchCaptchaCode();
     }
+  } finally {
+    endLocalLoginLoading();
   }
 }
 
 async function handleFetchCaptchaCode() {
+  // 20260909-陈伟华-验证码刷新时立即释放登录按钮的 loading 状态
+  endLocalLoginLoading();
   // 20260511-陈伟华-停止之前的倒计时
   if (captchaTimer) {
     clearInterval(captchaTimer);
@@ -179,6 +188,11 @@ async function handleFetchCaptchaCode() {
     if (data.uuid && data.img) {
       model.uuid = data.uuid;
       codeUrl.value = `data:image/gif;base64,${data.img}`;
+      // 20260909-陈伟华-刷新验证码时清空验证码输入框和表单验证状态
+      model.code = '';
+      if (formRef.value) {
+        formRef.value.restoreValidation();
+      }
       // 20260515-陈伟华-启动倒计时，过期后自动刷新
       captchaExpireIn.value = data.expireIn || 300;
       captchaTimer = setInterval(() => {
@@ -284,7 +298,11 @@ const formatFloor = (value: number) => {
       <!-- 20260908-陈伟华-始终显示验证码输入框，让用户在页面加载时就能看到 -->
       <NFormItem path="code">
         <div class="w-full flex-y-center gap-16px">
-          <NInput v-model:value="model.code" :placeholder="$t('page.login.common.codePlaceholder')" autocomplete="off" />
+          <NInput
+            v-model:value="model.code"
+            :placeholder="$t('page.login.common.codePlaceholder')"
+            autocomplete="off"
+          />
           <NSpin :show="codeLoading" :size="28" class="h-42px">
             <NButton :focusable="false" class="login-code h-42px" @click="handleFetchCaptchaCode">
               <img v-if="codeUrl" :src="codeUrl" alt="" />
@@ -305,9 +323,9 @@ const formatFloor = (value: number) => {
           <NCheckbox v-model:checked="remberMe" size="large">
             {{ props.loginConfig?.rememberMeText || $t('page.login.pwdLogin.rememberMe') }}
           </NCheckbox>
-          <NA 
-            type="primary" 
-            class="text-18px" 
+          <NA
+            type="primary"
+            class="text-18px"
             :href="props.loginConfig?.forgetPasswordLink || undefined"
             @click="!props.loginConfig?.forgetPasswordLink && toggleLoginModule('reset-pwd')"
           >
@@ -316,7 +334,14 @@ const formatFloor = (value: number) => {
         </div>
         <!-- 20260824-新增：EULA 同意勾选，未勾选不能登录 -->
         <EulaAgreement />
-        <NButton type="primary" size="large" block :disabled="!eulaAgreed" :loading="authStore.loginLoading" @click="handleSubmit">
+        <NButton
+          type="primary"
+          size="large"
+          block
+          :disabled="!eulaAgreed"
+          :loading="localLoginLoading"
+          @click="handleSubmit"
+        >
           {{ props.loginConfig?.loginButtonText || $t('common.login') }}
         </NButton>
         <NButton v-if="registerEnabled" size="large" block @click="toggleLoginModule('register')">
@@ -334,28 +359,28 @@ const formatFloor = (value: number) => {
     <div v-if="hasThirdPartyLogin" class="w-full flex-y-center gap-16px">
       <NButton v-if="props.loginConfig?.wechatEnabled" class="flex-1" @click="handleSocialLogin('wechat')">
         <template #icon>
-          <n-icon v-if="props.loginConfig?.wechatIcon" aria-hidden="true">
-            <img :src="props.loginConfig.wechatIcon" alt="WeChat" style="width: 20px; height: 20px;" />
-          </n-icon>
-          <n-icon v-else aria-hidden="true"><i class="i-mdi-wechat" /></n-icon>
+          <NIcon v-if="props.loginConfig?.wechatIcon" aria-hidden="true">
+            <img :src="props.loginConfig.wechatIcon" alt="WeChat" style="width: 20px; height: 20px" />
+          </NIcon>
+          <NIcon v-else aria-hidden="true"><i class="i-mdi-wechat" /></NIcon>
         </template>
         <span class="ml-6px">微信</span>
       </NButton>
       <NButton v-if="props.loginConfig?.qqEnabled" class="flex-1" @click="handleSocialLogin('qq')">
         <template #icon>
-          <n-icon v-if="props.loginConfig?.qqIcon" aria-hidden="true">
-            <img :src="props.loginConfig.qqIcon" alt="QQ" style="width: 20px; height: 20px;" />
-          </n-icon>
-          <n-icon v-else aria-hidden="true"><i class="i-mdi-qqchat" /></n-icon>
+          <NIcon v-if="props.loginConfig?.qqIcon" aria-hidden="true">
+            <img :src="props.loginConfig.qqIcon" alt="QQ" style="width: 20px; height: 20px" />
+          </NIcon>
+          <NIcon v-else aria-hidden="true"><i class="i-mdi-qqchat" /></NIcon>
         </template>
         <span class="ml-6px">QQ</span>
       </NButton>
       <NButton v-if="props.loginConfig?.weiboEnabled" class="flex-1" @click="handleSocialLogin('weibo')">
         <template #icon>
-          <n-icon v-if="props.loginConfig?.weiboIcon" aria-hidden="true">
-            <img :src="props.loginConfig.weiboIcon" alt="Weibo" style="width: 20px; height: 20px;" />
-          </n-icon>
-          <n-icon v-else aria-hidden="true"><i class="i-mdi-sina-weibo" /></n-icon>
+          <NIcon v-if="props.loginConfig?.weiboIcon" aria-hidden="true">
+            <img :src="props.loginConfig.weiboIcon" alt="Weibo" style="width: 20px; height: 20px" />
+          </NIcon>
+          <NIcon v-else aria-hidden="true"><i class="i-mdi-sina-weibo" /></NIcon>
         </template>
         <span class="ml-6px">微博</span>
       </NButton>
