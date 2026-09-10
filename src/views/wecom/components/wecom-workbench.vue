@@ -1194,7 +1194,11 @@ function materialNextPage() {
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
-  text-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  /* 20260910-文字阴影加强：白字叠加在亮色轮播图上时也保持清晰 */
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.6),
+    0 2px 6px rgba(0, 0, 0, 0.4),
+    0 4px 16px rgba(0, 0, 0, 0.35);
 }
 .carousel-greet { font-size: 22px; }
 .carousel-user { font-size: 22px; font-weight: 700; }
@@ -1205,7 +1209,8 @@ function materialNextPage() {
   margin-left: 8px;
   display: inline-flex; align-items: center; gap: 4px;
   padding: 3px 9px;
-  background: rgba(255,255,255,0.22);
+  /* 20260910-背景由半透明白改为半透明黑，亮色轮播图下文字更清晰 */
+  background: rgb(0 0 0 / 44%);
   border-radius: 20px;
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
@@ -1213,7 +1218,7 @@ function materialNextPage() {
   text-shadow: 0 1px 2px rgba(0,0,0,0.45);
   transition: background 0.2s;
 }
-.carousel-todo:hover { background: rgba(255,255,255,0.32); }
+.carousel-todo:hover { background: rgb(0 0 0 / 52%); }
 .carousel-todo em {
   font-style: normal;
   font-weight: 700;
@@ -1229,8 +1234,8 @@ function materialNextPage() {
   padding: 3px 9px;
   font-size: 11px; font-weight: 600; letter-spacing: 0.2px;
   color: #fff;
-  background: rgba(255,255,255,0.22);
-  border: 1px solid rgba(255,255,255,0.35);
+  /* 20260910-背景由半透明白改为半透明黑，亮色轮播图下文字更清晰；边框去除，纯黑底更干净 */
+  background: rgb(0 0 0 / 44%);
   border-radius: 20px;
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
@@ -1238,7 +1243,7 @@ function materialNextPage() {
   text-shadow: 0 1px 2px rgba(0,0,0,0.45);
   transition: background 0.2s;
 }
-.carousel-badge:hover { background: rgba(255,255,255,0.32); }
+.carousel-badge:hover { background: rgb(0 0 0 / 52%); }
 /* 搜索框 */
 .search-bar {
   display: flex;
@@ -1331,15 +1336,15 @@ function materialNextPage() {
   display: flex; flex-direction: column; align-items: center; gap: 4px;
   padding: 8px 18px;
   position: relative;
-  background: rgb(255 255 255 / 20%);
-  border: 1px solid rgba(255,255,255,0.25);
+  /* 20260910-背景由半透明白改为半透明黑，亮色轮播图下数字更清晰；边框去除，纯黑底更干净 */
+  background: rgb(0 0 0 / 44%);
   border-radius: 10px;
   transition: background 0.2s, transform 0.2s;
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
 }
 .carousel-stat-item:hover {
-  background: rgba(255,255,255,0.14);
+  background: rgb(0 0 0 / 52%);
   transform: translateY(-2px);
 }
 .carousel-stat-num {
