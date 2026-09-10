@@ -11,7 +11,7 @@ import { request } from '@/service/request';
  * @param fileId 文件ID
  */
 export const filePreview = (fileId: number | string) => {
-  return request.get<any>('/fe/file-manager/preview', { params: { fileId } });
+  return request.get<any>(`/file/preview/${fileId}`);
 };
 
 // ==================== 旧系统API兼容层 (/admin/file_record/*) ====================
@@ -613,6 +613,14 @@ export const integrityRebuildExcel = (data: { fileId: number }) => {
 // ✅ 20260604-100%对齐：重建历史数据
 export const integrityRebuildExcelBatch = (data: { fileId: number }) => {
   return request.post<any>('admin/file_integrity/rebuildHistorical', data);
+};
+
+// ==================== 物理文件扫描 ====================
+// ✅ 20260910-新增：扫描物理文件存在状态
+
+// 扫描物理文件并更新数据库标记
+export const scanPhysicalFiles = () => {
+  return request.post<any>('fe/file-manager/scan-physical-files');
 };
 
 // ==================== 分片上传（切片、续点续传） ====================

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * FlowEngine IM WebSocket 集成层
  * 连接新前端 Pinia Store 和j前端 Vuex Store
  * 实现消息实时收发、已读回执、状态同步
@@ -15,12 +15,12 @@
  * @author chenweihua
  */
 import { ref } from 'vue';
+import { request } from '@/service/request';
+import { getToken } from '@/store/modules/auth/shared';
+import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import { localStg } from '@/utils/storage';
 import { getOrCreateImTabInstanceId } from '@/utils/websocket';
-import { getToken } from '@/store/modules/auth/shared';
-import { request } from '@/service/request';
 import { useImStore } from '@/views/_business/im/im/store/im';
-import { useSystemDesignStore } from '@/store/modules/systemDesign';
 
 // 20260602-修复：导入应用状态，检查是否已卸载
 let appState: { isUnmounted: boolean } | null = null;
@@ -47,8 +47,8 @@ function imWsError(...args: any[]) {
   if (IM_WS_DEBUG) console.error(...args);
 }
 
-/** 连接策略枚举 */
-export type ConnectionStrategy = 'websocket' | 'sse' | 'long-polling' | 'polling' | 'none';
+/** 连接策略枚举（webtransport 需配置 VITE_IM_WEBTRANSPORT_URL 且浏览器支持） */
+export type ConnectionStrategy = 'webtransport' | 'websocket' | 'sse' | 'long-polling' | 'polling' | 'none';
 
 /** 网络质量 */
 export type NetworkQuality = 'good' | 'poor' | 'bad';
@@ -56,14 +56,23 @@ export type NetworkQuality = 'good' | 'poor' | 'bad';
 /** 当前策略 */
 const currentStrategy = ref<ConnectionStrategy>('websocket');
 
-/** 策略列表：WebSocket → SSE → Long-Polling → Polling */
+/** 策略列表：可选 WT → WebSocket → SSE → Long-Polling → Polling */
 const STRATEGIES: ConnectionStrategy[] = ['websocket', 'sse', 'long-polling', 'polling'];
+
+function webTransportConfigured(): boolean {
+  const url = import.meta.env.VITE_IM_WEBTRANSPORT_URL as string | undefined;
+  return Boolean(url && url.trim() && typeof globalThis !== 'undefined' && 'WebTransport' in globalThis);
+}
 
 /** WebSocket 原生端点由后端 /ws-im-native/websocket/{userId} 提供，开发环境通过 /dev-api 代理转发。 */
 const WS_PROXY_PATH = '/dev-api/ws-im-native/websocket';
 
 /** WebSocket 实例 */
 let ws: WebSocket | null = null;
+
+/** WebTransport 实例（QUIC，可选） */
+let wt: any = null;
+let wtWriter: WritableStreamDefaultWriter<Uint8Array> | null = null;
 
 /** Polling 定时器 */
 let pollingTimer: ReturnType<typeof setInterval> | null = null;
@@ -172,7 +181,6 @@ let sseFailureCount = 0;
 /** 短时间失败熔断窗口（20秒内超过3次则暂停5分钟） */
 let failWindow = { start: 0, count: 0 };
 
-
 // ========== 网络质量 ==========
 
 /** 后端可用性快速检测
@@ -243,31 +251,37 @@ function updateNetworkQuality(result: 'success' | 'failure') {
     } else {
       networkQuality = 'bad';
     }
-  } else {
-    if (consecutiveFailures >= 5 || timeSinceLastSuccess > 60000) {
-      networkQuality = 'bad';
-    } else if (consecutiveFailures >= 3 || timeSinceLastSuccess > 30000) {
-      networkQuality = 'poor';
-    }
+  } else if (consecutiveFailures >= 5 || timeSinceLastSuccess > 60000) {
+    networkQuality = 'bad';
+  } else if (consecutiveFailures >= 3 || timeSinceLastSuccess > 30000) {
+    networkQuality = 'poor';
   }
 }
 
 function getMaxAttemptsForNetworkQuality(): number {
   if (currentStrategy.value === 'sse') return 1;
   switch (networkQuality) {
-    case 'good': return 2;
-    case 'poor': return 3;
-    case 'bad': return 1;
-    default: return 2;
+    case 'good':
+      return 2;
+    case 'poor':
+      return 3;
+    case 'bad':
+      return 1;
+    default:
+      return 2;
   }
 }
 
 function getRetryDelayForNetworkQuality(): number {
   switch (networkQuality) {
-    case 'good': return 1000;
-    case 'poor': return 3000;
-    case 'bad': return 5000;
-    default: return 2000;
+    case 'good':
+      return 1000;
+    case 'poor':
+      return 3000;
+    case 'bad':
+      return 5000;
+    default:
+      return 2000;
   }
 }
 
@@ -305,13 +319,16 @@ function checkSseFailureThreshold() {
   }
 }
 
-/** 获取优化的策略顺序（网络质量 + 策略粘性） */
+/** 获取优化的策略顺序（网络质量 + 策略粘性；有 WT 配置时优先） */
 function getOptimizedStrategies(): ConnectionStrategy[] {
   let strategies = [...STRATEGIES];
+  if (webTransportConfigured()) {
+    strategies = ['webtransport', ...strategies.filter(s => s !== 'webtransport')];
+  }
 
   // 策略粘性：上次成功的策略优先
   if (strategyStickiness > 0 && currentStrategy.value) {
-    strategies = strategies.filter((s) => s !== currentStrategy.value);
+    strategies = strategies.filter(s => s !== currentStrategy.value);
     strategies.unshift(currentStrategy.value as ConnectionStrategy);
     strategyStickiness--;
   }
@@ -344,7 +361,7 @@ function notifyConnectionChange(connected: boolean, strategy?: ConnectionStrateg
   if (isAppUnmounted()) return;
 
   const strat = strategy || currentStrategy.value;
-  connectionListeners.forEach((listener) => listener(connected, strat));
+  connectionListeners.forEach(listener => listener(connected, strat));
   const imStore = useImStore();
   imStore.wsConnected = connected;
   // 同时更新 systemDesignStore，确保 SessionList.vue 等组件状态同步
@@ -408,10 +425,7 @@ function getSessionId(): string {
 
   // 1. 直接的 key
   const directId =
-    localStorage.getItem('USER_ID') ||
-    localStorage.getItem('user_id') ||
-    localStorage.getItem('pro__USER_ID') ||
-    '';
+    localStorage.getItem('USER_ID') || localStorage.getItem('user_id') || localStorage.getItem('pro__USER_ID') || '';
 
   if (directId) {
     imWsLog(`[IM WS] getSessionId: 直接获取到 userId=${directId}`);
@@ -497,7 +511,7 @@ function parseMessageContent(content: string, contentType: string): any {
           content,
           fileName: content.substring(i + 2, i2),
           fileUrl: content.substring(5, i),
-          fileSize: content.substring(i2 + 7, content.length),
+          fileSize: content.substring(i2 + 7, content.length)
         };
       }
       return { content };
@@ -530,9 +544,7 @@ function isHeartbeatMessage(data: any): boolean {
   }
   try {
     const obj = JSON.parse(str);
-    const t = obj && (obj.type || obj.event || obj.kind)
-      ? String(obj.type || obj.event || obj.kind).toLowerCase()
-      : '';
+    const t = obj && (obj.type || obj.event || obj.kind) ? String(obj.type || obj.event || obj.kind).toLowerCase() : '';
     if (t && ['heartbeat', 'heartcheck', 'keepalive', 'ping', 'probe'].includes(t)) return true;
   } catch {}
   return false;
@@ -579,7 +591,7 @@ function handleMessage(data: any) {
         cid: data.cid,
         status: 'ok',
         replyInfo: data.replyInfo,
-        ...content,
+        ...content
       };
 
       // 20260902-修复：currentSessionId 原来从 window.$store（从未赋值的 Vuex 兼容层）取，
@@ -622,7 +634,7 @@ function handleMessage(data: any) {
         cid: data.cid,
         status: 'ok',
         replyInfo: data.replyInfo,
-        ...content,
+        ...content
       };
 
       // 20260902-修复：currentSessionId 原从 window.$store（死代码）取，消息永不追加；
@@ -652,14 +664,14 @@ function handleMessage(data: any) {
       // 2. 调用 store 方法更新会话的在线状态（使用完善的匹配逻辑）
       systemDesignStore.updateUserOnlineStatus({
         userId: targetUserId,
-        status,
+        status
       });
 
       // 3. Vuex 兼容（如果使用的话）
       if (vuexStore) {
         vuexStore.commit('systemDesign/updateUserOnlineStatus', {
           userid: targetUserId,
-          status,
+          status
         });
       }
       break;
@@ -806,7 +818,7 @@ function flushMessageQueue() {
 
   // WebSocket 模式：使用 sendRaw
   if (currentStrategy.value === 'websocket' && ws && ws.readyState === WebSocket.OPEN) {
-    messages.forEach((msg) => {
+    messages.forEach(msg => {
       try {
         sendRaw(JSON.stringify(msg));
       } catch (e) {
@@ -819,13 +831,13 @@ function flushMessageQueue() {
 
   // SSE/Long-Polling/Polling 模式：使用 HTTP API
   if (['sse', 'long-polling', 'polling'].includes(currentStrategy.value)) {
-    messages.forEach((msg) => {
+    messages.forEach(msg => {
       // 20260807-迁移到 V2：/dev-api/admin/mmLayIMData/message/send → /dev-api/fe/im/message/send
       fetch('/dev-api/fe/im/message/send', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(msg),
-      }).catch((err) => {
+        body: JSON.stringify(msg)
+      }).catch(err => {
         imWsError('[IM WS] HTTP 发送缓存消息失败:', err);
         messageQueue.push(msg); // 发送失败，重新缓存
       });
@@ -837,11 +849,22 @@ function flushMessageQueue() {
 
 function cleanupInactiveConnections(activeStrategy: ConnectionStrategy) {
   if (activeStrategy !== 'websocket' && ws) {
-    try { ws.close(1000, 'switch strategy'); } catch {}
+    try {
+      ws.close(1000, 'switch strategy');
+    } catch {}
     ws = null;
   }
+  if (activeStrategy !== 'webtransport' && wt) {
+    try {
+      wt.close();
+    } catch {}
+    wt = null;
+    wtWriter = null;
+  }
   if (activeStrategy !== 'sse' && eventSource) {
-    try { eventSource.close(); } catch {}
+    try {
+      eventSource.close();
+    } catch {}
     eventSource = null;
   }
   if (pollingTimer) {
@@ -851,7 +874,7 @@ function cleanupInactiveConnections(activeStrategy: ConnectionStrategy) {
   if (activeStrategy !== 'long-polling' && activeStrategy !== 'polling') {
     isPollingActive = false;
   }
-  if (activeStrategy === 'websocket') {
+  if (activeStrategy === 'websocket' || activeStrategy === 'webtransport') {
     isPollingActive = false;
   }
 }
@@ -1016,8 +1039,143 @@ function connectPolling(): boolean {
     void runPolling();
     return true;
   } catch {
-    strategyFailureCounts['polling'] = (strategyFailureCounts['polling'] || 0) + 1;
+    strategyFailureCounts.polling = (strategyFailureCounts.polling || 0) + 1;
     setStrategyCooldown('polling', 120000);
+    return false;
+  }
+}
+
+// ========== WebTransport 连接（可选，见 VITE_IM_WEBTRANSPORT_URL） ==========
+
+async function connectWebTransport(): Promise<boolean> {
+  const base = (import.meta.env.VITE_IM_WEBTRANSPORT_URL as string | undefined)?.trim();
+  if (!base || typeof (globalThis as any).WebTransport === 'undefined') {
+    return false;
+  }
+  const token = getAuthToken();
+  if (!token) {
+    imWsWarn('[IM WT] 无 token，跳过 WebTransport');
+    return false;
+  }
+  cleanupInactiveConnections('webtransport');
+  try {
+    const sep = base.includes('?') ? '&' : '?';
+    const url = `${base}${sep}token=${encodeURIComponent(token)}`;
+    const transport = new (globalThis as any).WebTransport(url);
+    await transport.ready;
+    wt = transport;
+
+    // 保持一条上行双向流用于发信（与后端 writeText / createBiStream 对称）
+    try {
+      const stream = await transport.createBidirectionalStream();
+      wtWriter = stream.writable.getWriter();
+      void pumpWtReadable(stream.readable);
+    } catch (e) {
+      imWsWarn('[IM WT] 双向流创建失败，仍尝试收包:', e);
+    }
+
+    void pumpWtIncomingUni(transport);
+    void pumpWtIncomingBidi(transport);
+    transport.closed
+      .then(() => {
+        imWsWarn('[IM WT] 连接关闭');
+        if (currentStrategy.value === 'webtransport') {
+          isConnected = false;
+          notifyConnectionChange(false);
+          scheduleReconnect();
+        }
+      })
+      .catch(() => {});
+
+    handleConnectionOpen();
+    currentStrategy.value = 'webtransport';
+    imWsLog('[IM WT] WebTransport 已连接');
+    return true;
+  } catch (e) {
+    imWsWarn('[IM WT] 连接失败，将降级 WebSocket:', e);
+    wt = null;
+    wtWriter = null;
+    strategyFailureCounts.webtransport = (strategyFailureCounts.webtransport || 0) + 1;
+    return false;
+  }
+}
+
+async function pumpWtReadable(readable: ReadableStream<Uint8Array>) {
+  const reader = readable.getReader();
+  const decoder = new TextDecoder();
+  let buf = '';
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      // 按行或整包 JSON 拆
+      const parts = buf.split('\n');
+      buf = parts.pop() || '';
+      for (const part of parts) {
+        const text = part.trim();
+        if (!text) continue;
+        try {
+          handleMessage(JSON.parse(text));
+        } catch {
+          try {
+            handleMessage(JSON.parse(buf ? text + buf : text));
+          } catch {
+            /* 非 JSON 忽略 */
+          }
+        }
+      }
+      if (buf.trim().startsWith('{') && buf.trim().endsWith('}')) {
+        try {
+          handleMessage(JSON.parse(buf.trim()));
+          buf = '';
+        } catch {
+          /* 继续缓冲 */
+        }
+      }
+    }
+  } catch (e) {
+    imWsDebugSafe(e);
+  }
+}
+
+async function pumpWtIncomingUni(transport: any) {
+  try {
+    const reader = transport.incomingUnidirectionalStreams.getReader();
+    while (true) {
+      const { value: stream, done } = await reader.read();
+      if (done) break;
+      if (stream) void pumpWtReadable(stream);
+    }
+  } catch (e) {
+    imWsDebugSafe(e);
+  }
+}
+
+async function pumpWtIncomingBidi(transport: any) {
+  try {
+    const reader = transport.incomingBidirectionalStreams.getReader();
+    while (true) {
+      const { value: stream, done } = await reader.read();
+      if (done) break;
+      if (stream?.readable) void pumpWtReadable(stream.readable);
+    }
+  } catch (e) {
+    imWsDebugSafe(e);
+  }
+}
+
+function imWsDebugSafe(e: unknown) {
+  imWsLog('[IM WT] stream end:', e);
+}
+
+async function sendViaWebTransport(payload: string): Promise<boolean> {
+  if (!wtWriter) return false;
+  try {
+    const bytes = new TextEncoder().encode(`${payload}\n`);
+    await wtWriter.write(bytes);
+    return true;
+  } catch {
     return false;
   }
 }
@@ -1025,7 +1183,7 @@ function connectPolling(): boolean {
 // ========== WebSocket 连接 ==========
 
 async function connectWebSocket(): Promise<boolean> {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     const wsUrl = getWebSocketUrl();
     if (!wsUrl) {
       imWsWarn('[IM WS] WebSocket URL 为空，跳过');
@@ -1039,7 +1197,7 @@ async function connectWebSocket(): Promise<boolean> {
       ws = new WebSocket(wsUrl);
     } catch (e) {
       imWsError('[IM WS] WebSocket 创建失败:', e);
-      strategyFailureCounts['websocket'] = (strategyFailureCounts['websocket'] || 0) + 1;
+      strategyFailureCounts.websocket = (strategyFailureCounts.websocket || 0) + 1;
       setStrategyCooldown('websocket', 120000);
       resolve(false);
       return;
@@ -1047,8 +1205,10 @@ async function connectWebSocket(): Promise<boolean> {
 
     const timeout = setTimeout(() => {
       imWsWarn('[IM WS] WebSocket 连接超时');
-      try { ws?.close(); } catch {}
-      strategyFailureCounts['websocket'] = (strategyFailureCounts['websocket'] || 0) + 1;
+      try {
+        ws?.close();
+      } catch {}
+      strategyFailureCounts.websocket = (strategyFailureCounts.websocket || 0) + 1;
       setStrategyCooldown('websocket', 60000);
       resolve(false);
     }, 15000);
@@ -1062,7 +1222,7 @@ async function connectWebSocket(): Promise<boolean> {
       resolve(true);
     };
 
-    ws.onmessage = (event) => {
+    ws.onmessage = event => {
       try {
         const data = JSON.parse(event.data);
         handleMessage(data);
@@ -1071,22 +1231,24 @@ async function connectWebSocket(): Promise<boolean> {
       }
     };
 
-    ws.onerror = (error) => {
+    ws.onerror = error => {
       imWsWarn('[IM WS] WebSocket 连接错误');
-      strategyFailureCounts['websocket'] = (strategyFailureCounts['websocket'] || 0) + 1;
+      strategyFailureCounts.websocket = (strategyFailureCounts.websocket || 0) + 1;
       setStrategyCooldown('websocket', 120000);
-      try { ws?.close(); } catch {}
+      try {
+        ws?.close();
+      } catch {}
       ws = null;
       resolve(false);
     };
 
-    ws.onclose = (event) => {
+    ws.onclose = event => {
       clearTimeout(timeout);
       imWsLog(`[IM WS] WebSocket 连接关闭: code=${event.code}, reason=${event.reason || '无'}`);
       handleConnectionClose();
       ws = null;
       if (event.code !== 1000) {
-        strategyFailureCounts['websocket'] = (strategyFailureCounts['websocket'] || 0) + 1;
+        strategyFailureCounts.websocket = (strategyFailureCounts.websocket || 0) + 1;
       }
     };
   });
@@ -1095,7 +1257,7 @@ async function connectWebSocket(): Promise<boolean> {
 // ========== SSE 连接（主要实时通道） ==========
 
 async function connectSSE(): Promise<boolean> {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     const token = getAuthToken();
     if (shouldSkipStrategy('sse', token)) return resolve(false);
 
@@ -1122,7 +1284,9 @@ async function connectSSE(): Promise<boolean> {
     }
 
     if (eventSource) {
-      try { eventSource.close(); } catch {}
+      try {
+        eventSource.close();
+      } catch {}
       globalSSEConnections.delete(globalKey);
     }
 
@@ -1133,7 +1297,9 @@ async function connectSSE(): Promise<boolean> {
 
       const timeout = setTimeout(() => {
         imWsWarn('[IM SSE] SSE 连接超时');
-        try { eventSource?.close(); } catch {}
+        try {
+          eventSource?.close();
+        } catch {}
         sseFailureCount++;
         checkSseFailureThreshold();
         resolve(false);
@@ -1147,7 +1313,7 @@ async function connectSSE(): Promise<boolean> {
         resolve(true);
       };
 
-      eventSource.onmessage = (event) => {
+      eventSource.onmessage = event => {
         try {
           const data = JSON.parse(event.data);
           handleMessage(data);
@@ -1156,13 +1322,15 @@ async function connectSSE(): Promise<boolean> {
         }
       };
 
-      eventSource.onerror = (error) => {
+      eventSource.onerror = error => {
         sseFailureCount++;
         globalSSEConnections.delete(globalKey);
         setStrategyCooldown('sse', 120000);
         checkSseFailureThreshold();
         notifyConnectionError('sse', 'SSE 连接失败');
-        try { eventSource?.close(); } catch {}
+        try {
+          eventSource?.close();
+        } catch {}
         eventSource = null;
         handleConnectionClose();
         resolve(false);
@@ -1189,6 +1357,9 @@ async function tryStrategy(strategy: ConnectionStrategy): Promise<boolean> {
       let success = false;
 
       switch (strategy) {
+        case 'webtransport':
+          success = await connectWebTransport();
+          break;
         case 'websocket':
           success = await connectWebSocket();
           break;
@@ -1232,9 +1403,29 @@ function disableAllStrategies(reason: string) {
   backendNotAvailable = true;
   imWsWarn(`[IM WS] ${reason}，已禁用所有实时通信`);
 
-  if (eventSource) { try { eventSource.close(); } catch {} eventSource = null; }
-  if (ws) { try { ws.close(); } catch {} ws = null; }
-  if (pollingTimer) { clearInterval(pollingTimer); pollingTimer = null; }
+  if (eventSource) {
+    try {
+      eventSource.close();
+    } catch {}
+    eventSource = null;
+  }
+  if (ws) {
+    try {
+      ws.close();
+    } catch {}
+    ws = null;
+  }
+  if (wt) {
+    try {
+      wt.close();
+    } catch {}
+    wt = null;
+  }
+  wtWriter = null;
+  if (pollingTimer) {
+    clearInterval(pollingTimer);
+    pollingTimer = null;
+  }
 
   isConnected = false;
   isConnecting = false;
@@ -1265,7 +1456,10 @@ function recoverBackendConnection() {
   reconnectAttempts = 0;
   sseFailureCount = 0;
   consecutiveFailures = 0;
-  if (backendRecoveryTimer) { clearInterval(backendRecoveryTimer); backendRecoveryTimer = null; }
+  if (backendRecoveryTimer) {
+    clearInterval(backendRecoveryTimer);
+    backendRecoveryTimer = null;
+  }
   disconnect();
   currentStrategy.value = 'websocket';
   setTimeout(() => connect(), 1000);
@@ -1314,8 +1508,14 @@ export async function connect() {
 // ========== 断开连接 ==========
 
 export function disconnect() {
-  if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
-  if (backendRecoveryTimer) { clearInterval(backendRecoveryTimer); backendRecoveryTimer = null; }
+  if (reconnectTimer) {
+    clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+  }
+  if (backendRecoveryTimer) {
+    clearInterval(backendRecoveryTimer);
+    backendRecoveryTimer = null;
+  }
   stopHeartbeat();
 
   // 20260526-修复：移除 visibilitychange 监听器
@@ -1324,9 +1524,25 @@ export function disconnect() {
     visibilityChangeHandler = null;
   }
 
-  if (ws) { ws.close(1000, 'Manual disconnect'); ws = null; }
-  if (pollingTimer) { clearInterval(pollingTimer); pollingTimer = null; }
-  if (eventSource) { eventSource.close(); eventSource = null; }
+  if (ws) {
+    ws.close(1000, 'Manual disconnect');
+    ws = null;
+  }
+  if (wt) {
+    try {
+      wt.close();
+    } catch {}
+    wt = null;
+  }
+  wtWriter = null;
+  if (pollingTimer) {
+    clearInterval(pollingTimer);
+    pollingTimer = null;
+  }
+  if (eventSource) {
+    eventSource.close();
+    eventSource = null;
+  }
   isPollingActive = false;
 
   isConnected = false;
@@ -1338,6 +1554,10 @@ export function disconnect() {
 // ========== 发送消息 ==========
 
 function sendRaw(data: string) {
+  if (currentStrategy.value === 'webtransport') {
+    void sendViaWebTransport(data);
+    return;
+  }
   if (currentStrategy.value === 'websocket' && ws && ws.readyState === WebSocket.OPEN) {
     ws.send(data);
   }
@@ -1347,18 +1567,28 @@ export function send(data: any) {
   const payload = typeof data === 'string' ? data : JSON.stringify(data);
 
   if (isConnected) {
+    if (currentStrategy.value === 'webtransport') {
+      void sendViaWebTransport(payload).then(ok => {
+        if (!ok) messageQueue.push(data);
+      });
+      return;
+    }
     if (currentStrategy.value === 'websocket' && ws && ws.readyState === WebSocket.OPEN) {
       ws.send(payload);
       return;
     }
     // SSE/轮询模式下走 HTTP 发送，保证降级场景可发消息
-    if (currentStrategy.value === 'sse' || currentStrategy.value === 'long-polling' || currentStrategy.value === 'polling') {
+    if (
+      currentStrategy.value === 'sse' ||
+      currentStrategy.value === 'long-polling' ||
+      currentStrategy.value === 'polling'
+    ) {
       // 20260807-迁移到 V2：/dev-api/admin/mmLayIMData/message/send → /dev-api/fe/im/message/send
       fetch('/dev-api/fe/im/message/send', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: payload,
-      }).catch((err) => {
+        body: payload
+      }).catch(err => {
         messageQueue.push(data);
         imWsError('[IM WS] 降级通道发送失败，消息已缓存:', err);
       });
@@ -1393,13 +1623,13 @@ export function sendChatMessage(params: {
         ming: 'true',
         username: localStorage.getItem('USER_NAME') || localStorage.getItem('user_name') || '',
         avatar: localStorage.getItem('USER_PHOTO') || localStorage.getItem('user_avatar') || '',
-        content: params.content,
+        content: params.content
       },
       to: {
         id: params.toUserId,
-        type: params.type,
-      },
-    },
+        type: params.type
+      }
+    }
   };
 
   if (vuexStore) {
@@ -1416,8 +1646,8 @@ export function sendReadReceipt(toUserId: string, endCid: string) {
       id: toUserId,
       end_cid: endCid,
       touserid: userId,
-      type: 'msg_state',
-    },
+      type: 'msg_state'
+    }
   });
 }
 
@@ -1489,7 +1719,7 @@ export function getConnectionStats() {
     maxAttempts: MAX_RECONNECT_ATTEMPTS,
     backendAvailable: !backendNotAvailable,
     queuedMessages: messageQueue.length,
-    sseConnections: globalSSEConnections.size,
+    sseConnections: globalSSEConnections.size
   };
 }
 
@@ -1514,7 +1744,7 @@ export function requestNotificationPermission() {
 // ========== 工具函数 ==========
 
 function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+  return new Promise(resolve => setTimeout(resolve, ms));
 }
 
 // ========== 导出 ==========
@@ -1534,5 +1764,5 @@ export default {
   getCurrentStrategy,
   getNetworkQuality,
   switchStrategy,
-  getConnectionStats,
+  getConnectionStats
 };

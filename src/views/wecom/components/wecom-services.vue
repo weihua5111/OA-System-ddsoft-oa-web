@@ -5,9 +5,9 @@
  * 原 emoji 已全部替换为 SVG 线性图标 (WecomIcon)
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
-import WecomIcon from './WecomIcon.vue';
 import { useAppStore } from '@/store/modules/app';
 import { useSiteSettingsStore } from '@/store/modules/site-settings';
+import WecomIcon from './WecomIcon.vue';
 
 const appStore = useAppStore();
 
@@ -68,7 +68,7 @@ function readPrimaryHex(): string {
       .trim()
       .replace(/,/g, ' ');
     if (!raw) return '#165DFF';
-    const [r, g, b] = raw.split(/\s+/).map(v => Math.max(0, Math.min(255, parseInt(v, 10) || 0)));
+    const [r, g, b] = raw.split(/\s+/).map(v => Math.max(0, Math.min(255, Number.parseInt(v, 10) || 0)));
     const toHex = (n: number) => n.toString(16).padStart(2, '0');
     return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
   } catch {
@@ -87,17 +87,17 @@ onBeforeUnmount(() => _moServices?.disconnect());
    直接在 JS 里拼 rgba() 字符串更稳，不会出现「浅底消失」的语法坑。 */
 function rgbaFromHex(hex: string, alpha: number) {
   const h = hex.replace('#', '');
-  const r = parseInt(h.substring(0, 2), 16);
-  const g = parseInt(h.substring(2, 4), 16);
-  const b = parseInt(h.substring(4, 6), 16);
+  const r = Number.parseInt(h.substring(0, 2), 16);
+  const g = Number.parseInt(h.substring(2, 4), 16);
+  const b = Number.parseInt(h.substring(4, 6), 16);
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
-const navIconBg        = computed(() => rgbaFromHex(primaryHex.value, 0.10));
-const navIconHoverBg   = computed(() => rgbaFromHex(primaryHex.value, 0.18));
+const navIconBg = computed(() => rgbaFromHex(primaryHex.value, 0.1));
+const navIconHoverBg = computed(() => rgbaFromHex(primaryHex.value, 0.18));
 // 标题文字/图标：主题色的 85% 不透明度（深一点，用作正文标题色）
-const titleColor       = computed(() => rgbaFromHex(primaryHex.value, 0.85));
+const titleColor = computed(() => rgbaFromHex(primaryHex.value, 0.85));
 // 次级操作图标：主题色的 55%（弱化态），hover 时回到全量主题色
-const mutedIconColor   = computed(() => rgbaFromHex(primaryHex.value, 0.55));
+const mutedIconColor = computed(() => rgbaFromHex(primaryHex.value, 0.55));
 
 // 帮助中心 → 查看更多 → 在新窗口打开视频培训库
 function openTrainingInNewWindow() {
@@ -110,15 +110,15 @@ function openTrainingInNewWindow() {
 //   已有的 BaseLayout 版路由冲突，从而确保呈现「纯内容页、无左侧菜单/顶栏」的效果，
 //   与用户对照的 http://localhost:9527/personnel/index 形态完全一致。
 const navJumpMap: Record<string, string> = {
-  '基础设置': '/svc/basic',
-  '用户管理': '/svc/user',
-  '部门管理': '/svc/dept',
-  '角色管理': '/svc/role',
-  '菜单管理': '/svc/menu',
-  '字典管理': '/svc/dict',
-  '岗位管理': '/svc/post',
-  '参数设置': '/svc/config',
-  '分类管理': '/svc/classify'
+  基础设置: '/svc/basic',
+  用户管理: '/svc/user',
+  部门管理: '/svc/dept',
+  角色管理: '/svc/role',
+  菜单管理: '/svc/menu',
+  字典管理: '/svc/dict',
+  岗位管理: '/svc/post',
+  参数设置: '/svc/config',
+  分类管理: '/svc/classify'
 };
 function onNavClick(text: string) {
   const path = navJumpMap[text];
@@ -192,18 +192,92 @@ const tabs = ref<Array<{ key: string; label: string }>>([
 const activeTab = ref('recommend');
 
 const features = [
-  { iconName: 'bar-chart', iconColor: 'blue',  title: '项目设计',   desc: '在线设计你的业务系统，使用低代码的方式' , link: '/ai-project'},
-   { iconName: 'bar-chart', iconColor: 'blue',  title: '应用管理',   desc: '应用增加、修改、编辑、删除、授权与维护管理' , link: '/svc/app-admin'},
-  { iconName: 'zap',       iconColor: 'blue',  title: '业务管理',     desc: '业务增加、修改、编辑、删除、授权与维护管理' , link: '/svc/workflow/definition'},
-  { iconName: 'globe',     iconColor: 'blue',  title: '表单管理',     desc: '表单增加、修改、编辑、删除、授权与维护管理' , link: '/svc/formdesign'},
-  { iconName: 'message',   iconColor: 'blue',  title: '轮播管理',         desc: '各类轮播增加、修改、编辑、删除、授权与维护管理', link: '/portal/portal/carousel' },
-  { iconName: 'share',     iconColor: 'blue',  title: '办事平台配置', desc: '自定你的办事平台功能与效果在线装修', link: '/wecom/edit' },
-  { iconName: 'bell',      iconColor: 'green', title: '登录页面设置',       desc: '个性化你的登录页面、随心设置', link: '/svc/login-settings' },
-  { iconName: 'cloud',     iconColor: 'orange',title: '安全备份',       desc: '支持网站手动备份，定期自动备份', link: '/svc/backup' },
-  { iconName: 'shield',    iconColor: 'orange',title: 'HTTPS安全',      desc: '避免被劫持，保护用户隐私' },
-  { iconName: 'trending-up',iconColor: 'green',title: '系统监控',   desc: '运维监控操作，安全监控', link: '/svc/basic-copy' },
-  { iconName: 'image',      iconColor: 'green',title: '图标管理',   desc: '图标生成、上传与在线管理维护', link: '/icon-generator' },
-  { iconName: 'palette',    iconColor: 'purple',title: '主题配置',  desc: '系统主题样式配置与个性化设置', action: 'theme-config' }
+  {
+    iconName: 'bar-chart',
+    iconColor: 'blue',
+    title: '项目设计',
+    desc: '在线设计你的业务系统，使用低代码的方式',
+    link: '/ai-project'
+  },
+  {
+    iconName: 'bar-chart',
+    iconColor: 'blue',
+    title: '应用管理',
+    desc: '应用增加、修改、编辑、删除、授权与维护管理',
+    link: '/svc/app-admin'
+  },
+  {
+    iconName: 'zap',
+    iconColor: 'blue',
+    title: '业务管理',
+    desc: '业务增加、修改、编辑、删除、授权与维护管理',
+    link: '/svc/workflow/definition'
+  },
+  {
+    iconName: 'globe',
+    iconColor: 'blue',
+    title: '表单管理',
+    desc: '表单增加、修改、编辑、删除、授权与维护管理',
+    link: '/svc/formdesign'
+  },
+  {
+    iconName: 'message',
+    iconColor: 'blue',
+    title: '轮播管理',
+    desc: '各类轮播增加、修改、编辑、删除、授权与维护管理',
+    link: '/portal/portal/carousel'
+  },
+  {
+    iconName: 'share',
+    iconColor: 'blue',
+    title: '办事平台配置',
+    desc: '自定你的办事平台功能与效果在线装修',
+    link: '/wecom/edit'
+  },
+  {
+    iconName: 'bell',
+    iconColor: 'green',
+    title: '登录页面设置',
+    desc: '个性化你的登录页面、随心设置',
+    link: '/svc/login-settings'
+  },
+  {
+    iconName: 'cloud',
+    iconColor: 'orange',
+    title: '安全备份',
+    desc: '支持网站手动备份，定期自动备份',
+    link: '/svc/backup'
+  },
+  { iconName: 'shield', iconColor: 'orange', title: 'HTTPS安全', desc: '避免被劫持，保护用户隐私' },
+  {
+    iconName: 'trending-up',
+    iconColor: 'green',
+    title: '系统监控',
+    desc: '运维监控操作，安全监控',
+    link: '/svc/basic-copy'
+  },
+  {
+    iconName: 'image',
+    iconColor: 'green',
+    title: '图标管理',
+    desc: '图标生成、上传与在线管理维护',
+    link: '/icon-generator'
+  },
+  {
+    iconName: 'palette',
+    iconColor: 'purple',
+    title: '主题配置',
+    desc: '系统主题样式配置与个性化设置',
+    action: 'theme-config'
+  },
+  // 20260910-工作台设置：新窗口打开 /svc/basic?menu=workbench，直达基础设置的「工作台设置」菜单
+  {
+    iconName: 'workbench',
+    iconColor: 'purple',
+    title: '工作台设置',
+    desc: '工作台卡片显示与个性化设置',
+    link: '/svc/basic?menu=workbench'
+  }
 ];
 
 /** feature-card 点击处理：
@@ -220,23 +294,23 @@ function onFeatureClick(f: { link?: string; action?: string }) {
 
 const upcoming = ref([
   { text: '【功能】Cookie部分授权', liked: false },
-  { text: '【功能】海外短信',       liked: false },
-  { text: '【样式】轮播新样式',     liked: false }
+  { text: '【功能】海外短信', liked: false },
+  { text: '【样式】轮播新样式', liked: false }
 ]);
 
 const navItems = [
-  { iconName: 'settings',  text: '基础设置' },
-  { iconName: 'users',     text: '用户管理' },
-  { iconName: 'building',  text: '部门管理' },
-  { iconName: 'shield',    text: '角色管理' },
-  { iconName: 'layout',    text: '菜单管理' },
+  { iconName: 'settings', text: '基础设置' },
+  { iconName: 'users', text: '用户管理' },
+  { iconName: 'building', text: '部门管理' },
+  { iconName: 'shield', text: '角色管理' },
+  { iconName: 'layout', text: '菜单管理' },
   { iconName: 'book-open', text: '字典管理' },
   { iconName: 'briefcase', text: '岗位管理' }
 ] as const;
 
 const navItems2 = [
   { iconName: 'tool', text: '参数设置' },
-  { iconName: 'tag',  text: '分类管理' }
+  { iconName: 'tag', text: '分类管理' }
 ] as const;
 
 function toggleLike(idx: number) {
@@ -315,8 +389,16 @@ function onHelpSearchSubmit() {
               <span v-else class="logo-placeholder">＋</span>
               <input type="file" accept="image/*" class="logo-file" @change="onLogoChange" />
             </div>
-            <span class="oa-setting-icon" title="基础设置" @click="openBasicSettings" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <WecomIcon name="settings" :size="18" :color="'rgb(var(--primary-color))'" />
+            <span
+              class="oa-setting-icon"
+              title="基础设置"
+              role="button"
+              tabindex="0"
+              @click="openBasicSettings"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <WecomIcon name="settings" :size="18" color="rgb(var(--primary-color))" />
             </span>
           </div>
           <!-- 输入列：系统标题 + 刷新页面文字，一行一个，右侧感叹号说明用途 -->
@@ -330,8 +412,10 @@ function onHelpSearchSubmit() {
                 @blur="scheduleSave"
               />
               <span class="oa-info">
-                <WecomIcon name="info" :size="16" :color="'rgb(var(--primary-color))'" />
-                <span class="oa-info-tip">定义整个系统的浏览器标题（标签页标题）和页面主标题，保存后全局即时生效。</span>
+                <WecomIcon name="info" :size="16" color="rgb(var(--primary-color))" />
+                <span class="oa-info-tip">
+                  定义整个系统的浏览器标题（标签页标题）和页面主标题，保存后全局即时生效。
+                </span>
               </span>
             </div>
             <div class="oa-field">
@@ -343,7 +427,7 @@ function onHelpSearchSubmit() {
                 @blur="scheduleSave"
               />
               <span class="oa-info">
-                <WecomIcon name="info" :size="16" :color="'rgb(var(--primary-color))'" />
+                <WecomIcon name="info" :size="16" color="rgb(var(--primary-color))" />
                 <span class="oa-info-tip">定义刷新 / 加载页面时显示的文字，例如“正在加载应用”。</span>
               </span>
             </div>
@@ -358,8 +442,12 @@ function onHelpSearchSubmit() {
           :key="`n1-${idx}`"
           class="nav-item func-nav-item"
           :style="{ '--nav-icon-bg': navIconBg, '--nav-icon-hover-bg': navIconHoverBg } as any"
+          role="button"
+          tabindex="0"
           @click="onNavClick(item.text)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <div class="nav-icon">
             <WecomIcon :name="item.iconName" :size="26" :color="primaryHex" />
           </div>
@@ -371,8 +459,12 @@ function onHelpSearchSubmit() {
           :key="`n2-${idx}`"
           class="nav-item func-nav-item"
           :style="{ '--nav-icon-bg': navIconBg, '--nav-icon-hover-bg': navIconHoverBg } as any"
+          role="button"
+          tabindex="0"
           @click="onNavClick(item.text)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <div class="nav-icon">
             <WecomIcon :name="item.iconName" :size="26" :color="primaryHex" />
           </div>
@@ -388,8 +480,14 @@ function onHelpSearchSubmit() {
             :key="tab.key"
             class="tab"
             :class="{ active: activeTab === tab.key }"
+            role="button"
+            tabindex="0"
             @click="activeTab = tab.key"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ tab.label }}</span>
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            {{ tab.label }}
+          </span>
         </div>
         <div class="feature-grid">
           <div
@@ -397,10 +495,18 @@ function onHelpSearchSubmit() {
             :key="idx"
             class="feature-card"
             :class="{ clickable: !!f.link }"
+            role="button"
+            tabindex="0"
             @click="onFeatureClick(f)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <div class="feat-icon" :class="f.iconColor">
-              <WecomIcon :name="f.iconName" :size="22" :color="f.iconColor === 'blue' ? '#3b82f6' : f.iconColor === 'green' ? '#10b981' : '#f97316'" />
+              <WecomIcon
+                :name="f.iconName"
+                :size="22"
+                :color="f.iconColor === 'blue' ? '#3b82f6' : f.iconColor === 'green' ? '#10b981' : '#f97316'"
+              />
             </div>
             <div class="feat-info">
               <h4 class="feat-title">{{ f.title }}</h4>
@@ -409,14 +515,15 @@ function onHelpSearchSubmit() {
           </div>
         </div>
       </div>
-
     </div>
 
     <!-- 右侧侧边栏 -->
     <div class="sidebar">
-      <!-- 20260812-合并卡片：把"AI批量写作轮播"与"即将上线功能"两张卡片用一个 combo-card 外层包起来，
+      <!--
+ 20260812-合并卡片：把"AI批量写作轮播"与"即将上线功能"两张卡片用一个 combo-card 外层包起来，
            视觉上连成同一张（一个 shared box-shadow / border-radius / 白底 容器）；
-           内层仅保留必要分隔线，不再各自拥有 side-card 圆角+阴影，避免出现两张独立卡片的间距和视觉断裂。 -->
+           内层仅保留必要分隔线，不再各自拥有 side-card 圆角+阴影，避免出现两张独立卡片的间距和视觉断裂。 
+-->
       <div class="side-card combo-card">
         <!-- AI批量写作广告（纯图轮播） -->
         <div class="ai-card-inner">
@@ -432,10 +539,10 @@ function onHelpSearchSubmit() {
             </div>
 
             <!-- 左右切换按钮 -->
-            <button class="ai-arrow ai-arrow-left" @click="prevAiSlide" aria-label="上一张">
+            <button class="ai-arrow ai-arrow-left" aria-label="上一张" @click="prevAiSlide">
               <WecomIcon name="chevron-left" :size="16" color="#fff" />
             </button>
-            <button class="ai-arrow ai-arrow-right" @click="nextAiSlide" aria-label="下一张">
+            <button class="ai-arrow ai-arrow-right" aria-label="下一张" @click="nextAiSlide">
               <WecomIcon name="chevron-right" :size="16" color="#fff" />
             </button>
 
@@ -447,7 +554,11 @@ function onHelpSearchSubmit() {
                   :key="idx"
                   class="ai-dot"
                   :class="{ active: aiSlideIdx === idx }"
-                  @click="aiSlideIdx = idx" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"
+                  role="button"
+                  tabindex="0"
+                  @click="aiSlideIdx = idx"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
                 />
               </div>
               <div class="ai-counter">
@@ -466,7 +577,15 @@ function onHelpSearchSubmit() {
           <div class="upcoming-list">
             <div v-for="(u, idx) in upcoming" :key="idx" class="upcoming-item">
               <span class="upcoming-text">{{ u.text }}</span>
-              <span class="upcoming-like" :class="{ liked: u.liked }" @click="toggleLike(idx)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              <span
+                class="upcoming-like"
+                :class="{ liked: u.liked }"
+                role="button"
+                tabindex="0"
+                @click="toggleLike(idx)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <WecomIcon name="thumbs-up" :size="14" :color="u.liked ? '#3b82f6' : '#9ca3af'" />
               </span>
             </div>
@@ -482,8 +601,27 @@ function onHelpSearchSubmit() {
             <WecomIcon name="help-circle" :size="14" :color="titleColor" />
             帮助中心
           </span>
-          <span class="side-more" @click="openTrainingInNewWindow" title="在新窗口打开视频培训库" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">查看更多</span>
-          <span class="help-search-icon" :class="{ active: helpSearching }" @click="toggleHelpSearch" title="搜索" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          <span
+            class="side-more"
+            title="在新窗口打开视频培训库"
+            role="button"
+            tabindex="0"
+            @click="openTrainingInNewWindow"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            查看更多
+          </span>
+          <span
+            class="help-search-icon"
+            :class="{ active: helpSearching }"
+            title="搜索"
+            role="button"
+            tabindex="0"
+            @click="toggleHelpSearch"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <WecomIcon name="search" :size="14" color="#6b7280" />
           </span>
         </div>
@@ -570,7 +708,7 @@ function onHelpSearchSubmit() {
   /* 20260813-最小宽度：避免窗口缩小后横幅网格/功能导航/功能卡片全部挤压在一起。
      视口窄于该值时改为容器内横向滚动，保持版式不变。 */
   min-width: 1280px;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   color: var(--text-1);
 }
 
@@ -780,7 +918,13 @@ function onHelpSearchSubmit() {
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
   opacity: 0;
   visibility: hidden;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   z-index: 30;
   pointer-events: none;
 }
@@ -825,7 +969,13 @@ function onHelpSearchSubmit() {
   border-radius: 6px;
   color: rgb(var(--primary-color));
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .oa-setting-icon:hover {
@@ -920,7 +1070,13 @@ function onHelpSearchSubmit() {
   padding-bottom: 10px;
   border-bottom: 2px solid transparent;
   margin-bottom: -13px;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .tab.active {
@@ -943,7 +1099,13 @@ function onHelpSearchSubmit() {
   gap: 16px;
   align-items: flex-start;
   border: 1px solid var(--line-color);
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   cursor: pointer;
 }
 
@@ -1074,7 +1236,9 @@ function onHelpSearchSubmit() {
   background-repeat: no-repeat;
   opacity: 0;
   transform: scale(1.04);
-  transition: opacity 0.6s ease, transform 1.2s ease;
+  transition:
+    opacity 0.6s ease,
+    transform 1.2s ease;
   pointer-events: none;
 }
 .ai-slide.active {
@@ -1120,7 +1284,13 @@ function onHelpSearchSubmit() {
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.55);
   cursor: pointer;
-  transition: transform 0.25s ease, opacity 0.25s ease, background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
+  transition:
+    transform 0.25s ease,
+    opacity 0.25s ease,
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease,
+    box-shadow 0.25s ease;
 }
 .ai-dot:hover {
   background: rgba(255, 255, 255, 0.85);
@@ -1170,7 +1340,9 @@ function onHelpSearchSubmit() {
   align-items: center;
   justify-content: center;
   opacity: 0;
-  transition: opacity 0.2s ease, background 0.2s ease;
+  transition:
+    opacity 0.2s ease,
+    background 0.2s ease;
   z-index: 3;
   backdrop-filter: blur(4px);
 }
@@ -1253,7 +1425,13 @@ function onHelpSearchSubmit() {
   border-radius: 50%;
   background: var(--fill-3);
   cursor: pointer;
-  transition: transform 0.18s ease, opacity 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+  transition:
+    transform 0.18s ease,
+    opacity 0.18s ease,
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease,
+    box-shadow 0.18s ease;
 }
 .help-search-icon:hover {
   background: #eff6ff;
@@ -1280,8 +1458,14 @@ function onHelpSearchSubmit() {
   animation: help-search-in 0.22s ease;
 }
 @keyframes help-search-in {
-  from { opacity: 0; transform: translateY(-4px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .search-input {
@@ -1378,12 +1562,14 @@ function onHelpSearchSubmit() {
   width: 80px;
   height: 80px;
   background:
-    linear-gradient(45deg, #374151 25%, transparent 25%),
-    linear-gradient(-45deg, #374151 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, #374151 75%),
-    linear-gradient(-45deg, transparent 75%, #374151 75%);
+    linear-gradient(45deg, #374151 25%, transparent 25%), linear-gradient(-45deg, #374151 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #374151 75%), linear-gradient(-45deg, transparent 75%, #374151 75%);
   background-size: 8px 8px;
-  background-position: 0 0, 0 4px, 4px -4px, -4px 0px;
+  background-position:
+    0 0,
+    0 4px,
+    4px -4px,
+    -4px 0px;
 }
 
 .service-text {

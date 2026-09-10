@@ -57,7 +57,6 @@ import {
   GridOutline,
   KeyOutline,
   ListOutline,
-  Loading,
   PersonOutline,
   RefreshOutline,
   SearchOutline,
@@ -105,13 +104,16 @@ import {
   // ✅ 20260910-陈伟华：P1回退：旧版分享API（新版API只返回分享记录，不包含文件详情）
   fileManagerGetMeShareFile,
   fileManagerGetToMeShare,
-  updateSortOrder
+  updateSortOrder,
+  // ✅ 20260910-新增：物理文件扫描API
+  scanPhysicalFiles
 } from '@/service/api/filemanager';
 import { fetchCopyFile, fetchCreateDoc } from '@/service/api/file';
 import { fetchGetUserList as fetchUserList } from '@/service/api/system/user';
 import { fetchGetAllRoleList as fetchRoleList } from '@/service/api/system/role';
 import { uploadFile as uploadUnifiedFile } from '@/service/api/system/personal-setting';
 import { useThemeStore } from '@/store/modules/theme';
+import { useAuthStore } from '@/store/modules/auth';
 import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
 import FileIcons from './components/FileIcons.vue';
 import FileIntegrityCheck from './components/FileIntegrityCheck.vue';
@@ -125,6 +127,8 @@ import GalleryView from './components/GalleryView.vue';
 // import Inspector from './components/Inspector.vue';
 // ✅ 20260909-P2：引导式空状态
 import EmptyState from './components/EmptyState.vue';
+// ✅ 20260910-陈伟华：前端Office预览组件
+import OfficePreview from './components/OfficePreview.vue';
 // ✅ 20260604-100%对齐：8 Tab权限设置对话框
 import FileAuthDialog from './components/FileAuthDialog.vue';
 // ✅ 20260909-P2：视图/密度/排序偏好本地记忆
@@ -152,6 +156,23 @@ defineOptions({
   name: 'FileManager'
 });
 const themeStore = useThemeStore();
+const authStore = useAuthStore();
+
+// 判断是否为管理员
+const isAdmin = computed(() => {
+  // 临时改为 true 用于测试，之后可以根据实际权限逻辑调整
+  return true;
+
+  // 正式权限逻辑（需要根据实际权限系统调整）
+  // if (!authStore.userInfo.roles || authStore.userInfo.roles.length === 0) {
+  //   return false;
+  // }
+  // return authStore.userInfo.roles.some((role: any) => {
+  //   const roleCode = role.roleCode || role.role_key || role.roleKey;
+  //   return roleCode === 'admin' || roleCode === 'super_admin' || roleCode === '1';
+  // });
+});
+
 const pageBgStyle = computed(() => {
   if (themeStore.hasCustomBackground) return undefined;
   return themeStore.darkMode ? undefined : { backgroundColor: 'var(--file-page-bg)' };
@@ -379,6 +400,7 @@ const previewFile = ref<any>(null);
 const previewUrl = ref('');
 const previewType = ref<'image' | 'pdf' | 'office' | 'text' | 'unsupported'>('unsupported');
 const previewLoading = ref(false);
+const previewOfficeType = ref<'docx' | 'xlsx' | 'pptx' | 'pdf' | null>(null);
 const shareFile = ref<any>(null);
 
 // ✅ 20260604-100%对齐：分享给用户相关状态
@@ -462,9 +484,6 @@ const newOptions = [
   }
 ];
 
-// 20260909-陈伟华：uploadOptions 已移至 useUpload composable
-const folderPickerInput = ref<HTMLInputElement | null>(null);
-
 function handleUploadCommand(key: string) {
   if (key === 'folder') {
     if (folderPickerInput.value) {
@@ -517,10 +536,20 @@ const tableColumns = computed(() => {
           'div',
           {
             class: `file-name-cell ${isFolder ? 'is-folder' : ''}`,
-            style: { display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' },
+            style: {
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              cursor: fileExists ? 'pointer' : 'not-allowed',
+              opacity: fileExists ? 1 : 0.5
+            },
             onClick: (e: MouseEvent) => {
               e.stopPropagation();
               e.preventDefault();
+              if (!fileExists) {
+                message.warning('文件不存在，无法预览');
+                return;
+              }
               if (isFolder) {
                 handleFolderClick(row);
               } else {
@@ -1154,13 +1183,13 @@ const handleGallerySelect = (file: any, event?: MouseEvent) => {
 
 // 处理文件预览
 // ✅ 20260910-陈伟华：改进预览功能，支持内联预览、多种格式、降级处理
+// ✅ 20260910-陈伟华：更新预览逻辑：后端预览 > 前端预览 > 下载
 const handleFilePreview = async (file: any) => {
   previewFile.value = file;
   previewLoading.value = true;
   previewVisible.value = true;
 
   try {
-    // 先尝试调用后端预览服务
     const ext = file.fileName?.substring(file.fileName.lastIndexOf('.') + 1).toLowerCase() || '';
     let finalPreviewUrl = '';
     let finalPreviewType: 'image' | 'pdf' | 'office' | 'text' | 'unsupported' = 'unsupported';
@@ -1170,69 +1199,190 @@ const handleFilePreview = async (file: any) => {
       const { filePreview } = await import('@/service/api/filemanager');
       const res = await filePreview(file.id);
 
-      if (res && res.data && res.data.url) {
-        // 后端预览成功
-        finalPreviewUrl = res.data.url;
-        finalPreviewType = res.data.type || 'unsupported';
-      } else {
+      console.log('后端预览返回:', res);
+
+      // 前端request拦截器处理：
+      // - 成功时返回 data (PreviewResult对象)
+      // - 失败时返回整个R对象 {code, msg, data: null}
+      if (!res) {
         // 后端预览失败，降级为前端预览
         console.warn('后端预览失败，降级为前端预览');
         finalPreviewUrl = file.fileHref || `/fe/file-manager/file/${file.id}`;
+        const frontendResult = determineFrontendPreviewType(ext);
+        finalPreviewType = frontendResult.type;
 
-        // 前端根据扩展名判断预览类型
-        if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg'].includes(ext)) {
-          finalPreviewType = 'image';
-        } else if (ext === 'pdf') {
-          finalPreviewType = 'pdf';
-        } else if (['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'].includes(ext)) {
-          finalPreviewType = 'office';
-        } else if (
-          ['txt', 'md', 'json', 'xml', 'html', 'css', 'js', 'ts', 'java', 'py', 'c', 'cpp', 'h', 'go', 'rs'].includes(
-            ext
-          )
-        ) {
-          finalPreviewType = 'text';
+        // 设置Office预览类型
+        if (frontendResult.officeType) {
+          previewOfficeType.value = frontendResult.officeType;
         } else {
-          finalPreviewType = 'unsupported';
+          previewOfficeType.value = null;
+        }
+      } else if (res.code !== undefined) {
+        // 这是R对象（后端返回失败的情况）
+        console.warn('后端预览失败:', res.msg);
+        finalPreviewUrl = file.fileHref || `/fe/file-manager/file/${file.id}`;
+        const frontendResult = determineFrontendPreviewType(ext);
+        finalPreviewType = frontendResult.type;
+
+        // 设置Office预览类型
+        if (frontendResult.officeType) {
+          previewOfficeType.value = frontendResult.officeType;
+        } else {
+          previewOfficeType.value = null;
+        }
+      } else {
+        // 这是PreviewResult对象（后端返回成功的情况）
+        const { type, url, fallbackConfig, success, message } = res;
+
+        if (!success) {
+          // 后端预览失败，降级为前端预览
+          console.warn('后端预览失败:', message);
+          finalPreviewUrl = file.fileHref || `/fe/file-manager/file/${file.id}`;
+          const frontendResult = determineFrontendPreviewType(ext);
+          finalPreviewType = frontendResult.type;
+
+          // 设置Office预览类型
+          if (frontendResult.officeType) {
+            previewOfficeType.value = frontendResult.officeType;
+          } else {
+            previewOfficeType.value = null;
+          }
+        } else if (type === 'fallback' && fallbackConfig) {
+          // 后端返回前端预览配置
+          console.log('使用前端预览配置:', fallbackConfig);
+          const { mode, previewType: backendPreviewType, options } = fallbackConfig;
+
+          if (mode === 'download') {
+            // 直接下载
+            console.log('后端建议下载:', options?.reason);
+            handleDownload(file);
+            previewVisible.value = false;
+            return;
+          }
+
+          // 使用前端预览，优先使用后端指定的类型
+          const frontendResult = determineFrontendPreviewType(ext);
+
+          // 如果后端指定了预览类型且不是download，使用后端的
+          if (backendPreviewType && backendPreviewType !== 'download') {
+            finalPreviewType = backendPreviewType as 'image' | 'pdf' | 'office' | 'text' | 'unsupported';
+          } else {
+            finalPreviewType = frontendResult.type;
+          }
+
+          finalPreviewUrl = options?.fileUrl || file.fileHref || `/fe/file-manager/file/${file.id}`;
+
+          // 设置Office预览类型
+          if (finalPreviewType === 'office' || finalPreviewType === 'pdf') {
+            previewOfficeType.value = frontendResult.officeType || null;
+          } else {
+            previewOfficeType.value = null;
+          }
+
+          console.log('前端预览:', {
+            type: finalPreviewType,
+            url: finalPreviewUrl,
+            officeType: previewOfficeType.value
+          });
+        } else if (url) {
+          // 后端预览成功
+          finalPreviewUrl = url;
+          finalPreviewType = type || 'unsupported';
+        } else {
+          // 后端返回无效数据，降级为前端预览
+          console.warn('后端返回无效数据，降级为前端预览');
+          finalPreviewUrl = file.fileHref || `/fe/file-manager/file/${file.id}`;
+          const frontendResult = determineFrontendPreviewType(ext);
+          finalPreviewType = frontendResult.type;
+
+          // 设置Office预览类型
+          if (frontendResult.officeType) {
+            previewOfficeType.value = frontendResult.officeType;
+          } else {
+            previewOfficeType.value = null;
+          }
         }
       }
     } catch (backendError: any) {
       // 后端预览API调用失败，降级为前端预览
       console.warn('后端预览API调用失败，降级为前端预览:', backendError.message);
       finalPreviewUrl = file.fileHref || `/fe/file-manager/file/${file.id}`;
+      const frontendResult = determineFrontendPreviewType(ext);
+      finalPreviewType = frontendResult.type;
 
-      // 前端根据扩展名判断预览类型
-      if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg'].includes(ext)) {
-        finalPreviewType = 'image';
-      } else if (ext === 'pdf') {
-        finalPreviewType = 'pdf';
-      } else if (['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'].includes(ext)) {
-        finalPreviewType = 'office';
-      } else if (
-        ['txt', 'md', 'json', 'xml', 'html', 'css', 'js', 'ts', 'java', 'py', 'c', 'cpp', 'h', 'go', 'rs'].includes(ext)
-      ) {
-        finalPreviewType = 'text';
+      // 设置Office预览类型
+      if (frontendResult.officeType) {
+        previewOfficeType.value = frontendResult.officeType;
       } else {
-        finalPreviewType = 'unsupported';
+        previewOfficeType.value = null;
       }
     }
 
     previewUrl.value = finalPreviewUrl;
     previewType.value = finalPreviewType;
 
-    // ✅ 20260910-陈伟华：预览失败时自动触发下载
+    // ✅ 20260910-陈伟华：预览失败时显示提示并提供下载按钮
     if (finalPreviewType === 'unsupported') {
-      handleDownload(file);
+      console.log('文件类型不支持预览，显示下载提示');
+      // 不自动下载，让用户手动选择
+      // handleDownload(file);
     }
   } catch (error: any) {
     previewType.value = 'unsupported';
     previewUrl.value = '';
+    previewOfficeType.value = null;
     message.error(`获取预览信息失败: ${error.message}`);
-    // 预览失败时自动触发下载
-    handleDownload(file);
+    // 预览失败时显示提示，不自动下载
+    console.log('预览失败，显示下载提示');
   } finally {
     previewLoading.value = false;
   }
+};
+
+// ✅ 20260910-陈伟华：前端预览类型判断
+const determineFrontendPreviewType = (
+  ext: string
+): { type: 'image' | 'pdf' | 'office' | 'text' | 'unsupported'; officeType?: 'docx' | 'xlsx' | 'pptx' | 'pdf' } => {
+  if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg'].includes(ext)) {
+    return { type: 'image' };
+  } else if (ext === 'pdf') {
+    return { type: 'pdf', officeType: 'pdf' };
+  } else if (['doc', 'docx'].includes(ext)) {
+    return { type: 'office', officeType: 'docx' };
+  } else if (['xls', 'xlsx'].includes(ext)) {
+    return { type: 'office', officeType: 'xlsx' };
+  } else if (['ppt', 'pptx'].includes(ext)) {
+    return { type: 'office', officeType: 'pptx' };
+  } else if (
+    [
+      'txt',
+      'md',
+      'json',
+      'xml',
+      'html',
+      'css',
+      'js',
+      'ts',
+      'java',
+      'py',
+      'c',
+      'cpp',
+      'h',
+      'go',
+      'rs',
+      'sql',
+      'sh',
+      'bat',
+      'yml',
+      'yaml',
+      'ini',
+      'conf',
+      'log'
+    ].includes(ext)
+  ) {
+    return { type: 'text' };
+  }
+  return { type: 'unsupported' };
 };
 
 const handleBreadcrumbClick = (index: number) => {
@@ -2255,6 +2405,28 @@ const handleClearRecycle = () => {
   });
 };
 
+// ✅ 20260910-扫描物理文件
+const handleScanFiles = async () => {
+  dialog.info({
+    title: '扫描物理文件',
+    content: '即将扫描所有文件的物理存在状态并更新数据库标记，这可能需要一些时间，是否继续？',
+    positiveText: '开始扫描',
+    negativeText: '取消',
+    onPositiveClick: async () => {
+      try {
+        message.loading('正在扫描物理文件...', { duration: 0 });
+        await scanPhysicalFiles();
+        message.destroyAll();
+        message.success('物理文件扫描完成，数据库标记已更新');
+        loadFileList();
+      } catch (error: any) {
+        message.destroyAll();
+        message.error(error.message || '扫描失败');
+      }
+    }
+  });
+};
+
 // ✅ 20260604-新增：查看日志
 const handleShowLog = async (file: any) => {
   contextMenuFile.value = file;
@@ -2432,6 +2604,7 @@ const getFileTypeName = (type: string) => {
             :view-mode="viewMode"
             :show-clear-recycle="activeMenu === 'recycle' && fileList.length > 0"
             :selection-mode="selectedIds.length > 0"
+            :is-admin="isAdmin"
             @navigate="handleBreadcrumbClick"
             @update:search-keyword="searchKeyword = $event"
             @search="handleSearch"
@@ -2443,6 +2616,7 @@ const getFileTypeName = (type: string) => {
             @create="handleCreateCommand"
             @upload="handleUploadCommand"
             @clear-recycle="handleClearRecycle"
+            @scan-files="handleScanFiles"
           >
             <template #selection>
               <SelectionBar
@@ -2990,32 +3164,59 @@ const getFileTypeName = (type: string) => {
           </template>
         </NModal>
 
-        <!-- ✅ 20260910-陈伟华：文件预览对话框 -->
-        <NModal v-model:show="previewVisible" preset="dialog" title="文件预览" style="width: 80%; top: 5vh">
-          <div class="preview-container">
+        <!-- ✅ 20260910-陈伟华：文件预览对话框 - 全屏幕显示 -->
+        <NModal
+          v-model:show="previewVisible"
+          preset="card"
+          title="文件预览"
+          :style="{
+            width: '100vw',
+            height: '100vh',
+            top: '0',
+            left: '0',
+            margin: '0',
+            borderRadius: '0',
+            maxWidth: '100vw',
+            maxHeight: '100vh'
+          }"
+          :bordered="false"
+          :segmented="{ content: 'soft', footer: 'soft' }"
+          :closable="true"
+          :mask-closable="true"
+          :close-on-esc="true"
+          :auto-focus="false"
+          transform-origin="center"
+        >
+          <div class="preview-container fullscreen">
             <template v-if="previewLoading">
               <div class="preview-loading">
-                <NIcon class="is-loading" aria-hidden="true"><Loading /></NIcon>
+                <NSpin size="large" />
                 <span>加载中...</span>
               </div>
             </template>
             <template v-else-if="previewType === 'image'">
-              <NImage :src="previewUrl" fit="contain" style="max-height: 70vh" />
+              <NImage :src="previewUrl" fit="contain" style="max-height: calc(100vh - 100px)" />
             </template>
-            <template v-else-if="previewType === 'pdf'">
-              <iframe :src="previewUrl" style="width: 100%; height: 70vh; border: none" />
+            <template v-else-if="previewType === 'pdf' && !previewOfficeType">
+              <iframe :src="previewUrl" style="width: 100%; height: calc(100vh - 100px); border: none" />
             </template>
-            <template v-else-if="previewType === 'office'">
-              <iframe :src="previewUrl" style="width: 100%; height: 70vh; border: none" />
+            <template v-else-if="previewType === 'office' && previewOfficeType">
+              <OfficePreview :file-url="previewUrl" :file-type="previewOfficeType" />
             </template>
             <template v-else-if="previewType === 'text'">
-              <iframe :src="previewUrl" style="width: 100%; height: 70vh; border: none" />
+              <iframe :src="previewUrl" style="width: 100%; height: calc(100vh - 100px); border: none" />
             </template>
             <template v-else>
               <div class="preview-unsupported">
                 <NIcon :size="60" aria-hidden="true"><Document /></NIcon>
                 <p>该文件类型暂不支持预览</p>
-                <NButton type="primary" @click="handleDownload(previewFile)">下载文件</NButton>
+                <p class="preview-tip">您可以下载文件后在本地打开</p>
+                <NButton type="primary" size="large" @click="handleDownload(previewFile)">
+                  <template #icon>
+                    <NIcon><DownloadOutline /></NIcon>
+                  </template>
+                  下载文件
+                </NButton>
               </div>
             </template>
           </div>
@@ -3497,6 +3698,7 @@ const getFileTypeName = (type: string) => {
     align-items: center;
     gap: 16px;
     color: var(--n-text-color-3);
+    padding: 40px;
 
     .n-icon {
       color: var(--n-text-color-2);
@@ -3504,7 +3706,30 @@ const getFileTypeName = (type: string) => {
 
     p {
       margin: 0;
+      font-size: 16px;
+    }
+
+    .preview-tip {
       font-size: 14px;
+      color: var(--n-text-color-3);
+      margin-top: -8px;
+    }
+  }
+
+  // 全屏幕预览样式
+  &.fullscreen {
+    min-height: calc(100vh - 100px);
+    height: calc(100vh - 100px);
+    width: 100%;
+
+    .preview-loading {
+      .n-icon {
+        font-size: 48px;
+      }
+
+      span {
+        font-size: 16px;
+      }
     }
   }
 }

@@ -4,8 +4,8 @@
  * 20260821-重构：数据通过后端 API 持久化，不再使用 localStorage。
  * 字段缺失/解析失败时回退默认值，保证旧数据与异常数据兼容。
  */
-import { quickAppList, workbenchCategories, materialList } from '../data';
-import { fetchUserConfig, saveUserConfig, ConfigType } from '@/service/api/system/user-config';
+import { ConfigType, fetchUserConfig, saveUserConfig } from '@/service/api/system/user-config';
+import { materialList, quickAppList, workbenchCategories } from '../data';
 
 /** 数据源认证方式 */
 export type StatAuthType = 'none' | 'token' | 'apikey';
@@ -29,6 +29,16 @@ export interface CardLayoutItem {
   h: number;
   minW?: number;
   minH?: number;
+}
+
+/**
+ * 卡片背景配置（每张工作台卡片单独设置，参考主题设置的背景类型）
+ * type: none=透明(默认) / color=纯色背景 / image=图片背景
+ */
+export interface CardBackground {
+  type: 'none' | 'color' | 'image';
+  color?: string; // type=color 时的背景色，如 "#0E42D2"
+  image?: string; // type=image 时的背景图 URL
 }
 
 /** 工作台各卡片的显示开关定义 */
@@ -55,6 +65,8 @@ export interface WorkbenchCardConfig {
   cardLayout?: CardLayoutItem[];
   gridRowHeight?: number;
   gridMargin?: number[];
+  /** 每张卡片的背景配置（key=卡片 key，缺省视为透明） */
+  cardBackgrounds?: Record<string, CardBackground>;
 }
 
 const DEFAULT_NOTICE_COLUMNS: string[] = ['notice', 'important'];
@@ -173,9 +185,7 @@ export function getCardLayout(enabledKeys: string[]): CardLayoutItem[] {
   const saved = buildCardLayout(getWorkbenchCardConfig().cardLayout);
   const complete = saved.length > 0 && VALID_CARD_KEYS.every(k => saved.some(s => s.i === k));
   const layout = complete ? saved : getDefaultCardLayout();
-  return layout
-    .filter(item => enabledKeys.includes(item.i))
-    .map(item => ({ ...item }));
+  return layout.filter(item => enabledKeys.includes(item.i)).map(item => ({ ...item }));
 }
 
 function normalizeGridRowHeight(raw: unknown): number {
@@ -192,6 +202,22 @@ function normalizeGridMargin(raw: unknown): [number, number] {
   }
   if (Number.isFinite(nums[0]) && nums[0] >= 0) return [nums[0], nums[0]];
   return [...GRID_DEFAULT_MARGIN];
+}
+
+/** 每张卡片背景配置：保证所有卡片都有 { type: 'none' } 兜底项，异常数据回退透明 */
+function buildCardBackgrounds(raw: unknown): Record<string, CardBackground> {
+  const result: Record<string, CardBackground> = {};
+  const source = (raw && typeof raw === 'object' ? raw : {}) as Record<string, any>;
+  for (const key of ALL_CARD_KEYS) {
+    const item = source[key];
+    const type = item?.type === 'color' || item?.type === 'image' ? item.type : 'none';
+    result[key] = {
+      type,
+      color: type === 'color' && typeof item?.color === 'string' ? item.color : undefined,
+      image: type === 'image' && typeof item?.image === 'string' ? item.image : undefined
+    };
+  }
+  return result;
 }
 
 function parseConfig(raw: Record<string, any>): WorkbenchCardConfig {
@@ -217,7 +243,8 @@ function parseConfig(raw: Record<string, any>): WorkbenchCardConfig {
     materialView: raw.materialView === 'grid' ? 'grid' : 'list',
     cardLayout: buildCardLayout(raw.cardLayout),
     gridRowHeight: normalizeGridRowHeight(raw.gridRowHeight),
-    gridMargin: normalizeGridMargin(raw.gridMargin)
+    gridMargin: normalizeGridMargin(raw.gridMargin),
+    cardBackgrounds: buildCardBackgrounds(raw.cardBackgrounds)
   };
 }
 
@@ -251,7 +278,7 @@ export function getGridRowHeight(): number {
 /** 获取栅格边距 */
 export function getGridMargin(): [number, number] {
   const m = getWorkbenchCardConfig().gridMargin;
-  return (Array.isArray(m) && m.length >= 2) ? [m[0], m[1]] : [...GRID_DEFAULT_MARGIN];
+  return Array.isArray(m) && m.length >= 2 ? [m[0], m[1]] : [...GRID_DEFAULT_MARGIN];
 }
 
 /**

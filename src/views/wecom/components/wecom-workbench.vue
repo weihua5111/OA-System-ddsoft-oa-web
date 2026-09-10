@@ -4,16 +4,16 @@
  * 默认静态两栏布局：左侧动态数据/待办/日历，右侧信息栏目/常用入口；下方系统应用、常用资料整宽展示。
  * 已移除栅格拖拽/布局编辑功能（grid-layout-plus），恢复为固定默认页面布局。
  */
-import { ref, computed, onMounted, onUnmounted } from 'vue';
-import { workbenchCategories, todoList, materialList, quickAppList, type WorkbenchCategory } from '../data';
-import WecomIcon from './WecomIcon.vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { Icon } from '@iconify/vue';
+import { fetchCarouselById } from '@/service/api/carousel';
 import { useAuthStore } from '@/store/modules/auth';
-import { fetchWeatherMeta, formatToday, type WeatherMeta } from '../utils/weather';
+import { type WorkbenchCategory, materialList, quickAppList, todoList, workbenchCategories } from '../data';
+import { type WeatherMeta, fetchWeatherMeta, formatToday } from '../utils/weather';
+import WecomIcon from './WecomIcon.vue';
 // 20260819-工作台设置：读取各卡片显示开关，控制本页面区块的渲染
 import { getWorkbenchCardConfig, initWorkbenchConfig } from './workbench-config';
 // 20260819-轮播横幅：支持绑定 /portal/portal/carousel 的轮播图；未绑定时回退默认静态图
-import { fetchCarouselById } from '@/service/api/carousel';
 
 /** 工作台卡片显示配置（响应式 ref，初始化后从后端加载） */
 const wbConfig = ref(getWorkbenchCardConfig());
@@ -23,8 +23,12 @@ function hexToRgbTriple(color: string | undefined): string {
   const m = (color || '').trim().match(/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i);
   if (!m) return '';
   let hex = m[1];
-  if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
-  const n = parseInt(hex, 16);
+  if (hex.length === 3)
+    hex = hex
+      .split('')
+      .map(c => c + c)
+      .join('');
+  const n = Number.parseInt(hex, 16);
   return `${(n >> 16) & 255} ${(n >> 8) & 255} ${n & 255}`;
 }
 
@@ -36,9 +40,7 @@ const bannerStyle = computed(() => {
 });
 
 const authStore = useAuthStore();
-const userName = computed(
-  () => authStore.userInfo?.user?.nickName || authStore.userInfo?.user?.userName || ''
-);
+const userName = computed(() => authStore.userInfo?.user?.nickName || authStore.userInfo?.user?.userName || '');
 const greetWord = computed(() => {
   const h = new Date().getHours();
   if (h < 6) return '凌晨好';
@@ -51,6 +53,19 @@ const greetWord = computed(() => {
 
 /* ── Banner meta：日期本地算；定位 + 天气取真实数据，拿不到就不显示 ── */
 const todayText = ref(formatToday());
+/** 20260910-问候副标题完整日期：如"2026年9月10日 星期四"（todayText 是短格式，此处单独用全格式） */
+const fullTodayText = computed(() => {
+  const d = new Date();
+  const week = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'][d.getDay()];
+  return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 ${week}`;
+});
+/** 20260910-当前时分秒文案：如"10:30:45"，每秒更新一次，实时走动 */
+const nowTimeText = ref(formatTimeText());
+function formatTimeText(d = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+let clockTimer: ReturnType<typeof setInterval> | null = null;
 const weatherMeta = ref<WeatherMeta | null>(null);
 
 /** 系统应用展示的分类：配置了 appCategoryIds 则只展示所选分类，否则（空数组）展示全部分类 */
@@ -88,7 +103,10 @@ const calendarGrid = computed(() => {
   for (let d = 1; d <= daysInMonth; d++) {
     const ds = `${year}-${month}-${d}`;
     week.push({ day: d, isToday: ds === todayStr, hasEvent: calEvents.some(e => e.day === d) });
-    if (week.length === 7) { rows.push(week); week = []; }
+    if (week.length === 7) {
+      rows.push(week);
+      week = [];
+    }
   }
   if (week.length) {
     while (week.length < 7) week.push({ day: 0, isToday: false, hasEvent: false });
@@ -97,7 +115,12 @@ const calendarGrid = computed(() => {
   return rows;
 });
 
-interface CalEvent { day: number; title: string; time: string; color: string; }
+interface CalEvent {
+  day: number;
+  title: string;
+  time: string;
+  color: string;
+}
 const calEvents: CalEvent[] = [
   { day: 7, title: '产品评审会', time: '10:00-11:30', color: '#3B82F6' },
   { day: 7, title: '周例会', time: '14:00-15:00', color: '#07c160' },
@@ -118,7 +141,7 @@ type CalendarFilter = 'all' | 'month' | 'week' | 'today';
 const calendarFilter = ref<CalendarFilter>('all');
 
 /* ── 待办分类 ── */
-type TodoReadFilter = 'todo' | 'read' | 'notify';   // 一级：待办 / 待阅 / 通知
+type TodoReadFilter = 'todo' | 'read' | 'notify'; // 一级：待办 / 待阅 / 通知
 const todoReadFilter = ref<TodoReadFilter>('todo');
 
 /** 二级筛选当前选中数据源 id（'all'=全部聚合） */
@@ -134,10 +157,7 @@ const todoReadTabs = [
 /* ── 二级 tab：由工作台设置的数据源动态生成（恒含「全部」聚合） ── */
 const todoFilterTabs = computed(() => {
   const sources = (wbConfig.value.statSources || []).filter(s => s.enabled && s.id !== 'all');
-  return [
-    { key: 'all', label: '全部' },
-    ...sources.map(s => ({ key: s.id, label: s.name }))
-  ];
+  return [{ key: 'all', label: '全部' }, ...sources.map(s => ({ key: s.id, label: s.name }))];
 });
 
 /**
@@ -149,17 +169,18 @@ function sourceFilterRule(key: string, list: typeof todoList) {
   if (key === 'hr') return list.filter(t => t.type === 'notice' || t.type === 'task');
   if (key === 'erp') return list.filter(t => t.type === 'approval');
   if (key === 'finance') {
-    return list.filter(t =>
-      ['approval', 'task'].includes(t.type) &&
-      (t.title.includes('报销') || t.title.includes('借款') || t.title.includes('采购'))
+    return list.filter(
+      t =>
+        ['approval', 'task'].includes(t.type) &&
+        (t.title.includes('报销') || t.title.includes('借款') || t.title.includes('采购'))
     );
   }
   return [];
 }
 
 const todoCountByRead = computed(() => ({
-  todo:   todoList.filter(t => ['approval', 'task'].includes(t.type)).length,
-  read:  todoList.filter(t => ['cc'].includes(t.type)).length,
+  todo: todoList.filter(t => ['approval', 'task'].includes(t.type)).length,
+  read: todoList.filter(t => ['cc'].includes(t.type)).length,
   notify: todoList.filter(t => ['notice'].includes(t.type)).length
 }));
 
@@ -174,10 +195,14 @@ const todoCountByFilter = computed(() => {
 /* 先按 待办/待阅/通知 过滤 */
 const filteredByRead = computed(() => {
   switch (todoReadFilter.value) {
-    case 'todo':   return todoList.filter(t => ['approval', 'task'].includes(t.type));
-    case 'read':   return todoList.filter(t => ['cc'].includes(t.type));
-    case 'notify': return todoList.filter(t => ['notice'].includes(t.type));
-    default:       return todoList;
+    case 'todo':
+      return todoList.filter(t => ['approval', 'task'].includes(t.type));
+    case 'read':
+      return todoList.filter(t => ['cc'].includes(t.type));
+    case 'notify':
+      return todoList.filter(t => ['notice'].includes(t.type));
+    default:
+      return todoList;
   }
 });
 
@@ -217,8 +242,14 @@ function selectDay(day: number) {
   selectedDay.value = day;
 }
 
-function prevMonth() { calDate.value = new Date(calYear.value, calMonth.value - 1); selectedDay.value = 1; }
-function nextMonth() { calDate.value = new Date(calYear.value, calMonth.value + 1); selectedDay.value = 1; }
+function prevMonth() {
+  calDate.value = new Date(calYear.value, calMonth.value - 1);
+  selectedDay.value = 1;
+}
+function nextMonth() {
+  calDate.value = new Date(calYear.value, calMonth.value + 1);
+  selectedDay.value = 1;
+}
 
 /* ── 通知公告（与 /service-hall 卡片一致，去掉「待办消息」tab） ── */
 /** 通知公告列表 */
@@ -248,9 +279,7 @@ const noticeTabs = [
 const activeNoticeTab = ref<'notice' | 'important'>('notice');
 
 /** 当前 tab 对应的消息列表 */
-const activeNoticeList = computed(() =>
-  activeNoticeTab.value === 'important' ? importantList : noticeList
-);
+const activeNoticeList = computed(() => (activeNoticeTab.value === 'important' ? importantList : noticeList));
 
 /** 通知公告卡片顶部轮播 slide（绑定轮播图时用 img 图片；未绑定时用 bg 渐变 + 文案） */
 type NoticeSlide = {
@@ -304,9 +333,13 @@ function noticeCarouselGo(i: number) {
   noticeCarouselIndex.value = ((i % len) + len) % len;
 }
 /** 通知轮播上一张 */
-function noticeCarouselPrev() { noticeCarouselGo(noticeCarouselIndex.value - 1); }
+function noticeCarouselPrev() {
+  noticeCarouselGo(noticeCarouselIndex.value - 1);
+}
 /** 通知轮播下一张 */
-function noticeCarouselNext() { noticeCarouselGo(noticeCarouselIndex.value + 1); }
+function noticeCarouselNext() {
+  noticeCarouselGo(noticeCarouselIndex.value + 1);
+}
 /** 启动/重置通知轮播自动播放 */
 function startNoticeCarousel() {
   stopNoticeCarousel();
@@ -440,6 +473,10 @@ function nextCarousel() {
 }
 
 onMounted(() => {
+  // 20260910-问候副标题时钟：每秒刷新时分秒
+  clockTimer = setInterval(() => {
+    nowTimeText.value = formatTimeText();
+  }, 1000);
   // 从后端加载工作台配置
   initWorkbenchConfig().then(config => {
     wbConfig.value = config;
@@ -447,7 +484,9 @@ onMounted(() => {
   // 通知轮播：4 秒自动切换
   startNoticeCarousel();
   // 搜索轮播：5 秒自动切换
-  carouselTimer = setInterval(() => { carouselIndex.value = (carouselIndex.value + 1) % carouselSlides.value.length; }, 5000);
+  carouselTimer = setInterval(() => {
+    carouselIndex.value = (carouselIndex.value + 1) % carouselSlides.value.length;
+  }, 5000);
   // 轮播横幅：若已绑定轮播图则优先加载其图片，再统一过滤缺失图（无绑定则直接用默认静态图）
   loadBoundCarouselSlides().then(() => filterCarouselSlides());
   // 信息栏目：若已绑定轮播图则用所选轮播图覆盖默认渐变轮播
@@ -458,7 +497,9 @@ onMounted(() => {
   // 20260822-性能优化-登录后请求削峰：天气/定位是纯装饰信息（且 weather.ts 内部有
   // localStorage 缓存），不应参与登录后首屏的请求风暴，改为浏览器空闲时再发起
   const fetchWeatherWhenIdle = () => {
-    fetchWeatherMeta().then(meta => { weatherMeta.value = meta; });
+    fetchWeatherMeta().then(meta => {
+      weatherMeta.value = meta;
+    });
   };
   const win = window as unknown as {
     requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => void;
@@ -472,6 +513,7 @@ onMounted(() => {
 onUnmounted(() => {
   stopNoticeCarousel();
   if (carouselTimer) clearInterval(carouselTimer);
+  if (clockTimer) clearInterval(clockTimer);
 });
 
 const typeLabels: Record<string, string> = {
@@ -494,9 +536,7 @@ const visibleQuickApps = computed(() => {
   return quickAppList.filter(a => ids.includes(a.id));
 });
 /** 总页数 */
-const quickTotalPages = computed(() =>
-  Math.max(1, Math.ceil(visibleQuickApps.value.length / quickPageSize))
-);
+const quickTotalPages = computed(() => Math.max(1, Math.ceil(visibleQuickApps.value.length / quickPageSize)));
 /** 当前页显示的快捷应用 */
 const pagedQuickApps = computed(() => {
   const start = (quickCurrentPage.value - 1) * quickPageSize;
@@ -535,9 +575,7 @@ const materialPageSize = 7;
 /** 当前页码（从 1 开始） */
 const materialCurrentPage = ref(1);
 /** 总页数 */
-const materialTotalPages = computed(() =>
-  Math.max(1, Math.ceil(visibleMaterialList.value.length / materialPageSize))
-);
+const materialTotalPages = computed(() => Math.max(1, Math.ceil(visibleMaterialList.value.length / materialPageSize)));
 /** 当前页显示的资料项 */
 const pagedMaterialList = computed(() => {
   const start = (materialCurrentPage.value - 1) * materialPageSize;
@@ -557,6 +595,54 @@ function materialNextPage() {
   <div class="wecom-workbench" :class="{ 'no-banner': !wbConfig.banner }">
     <!-- ═══ 搜索轮播（受工作台设置-搜索轮播控制）：默认静态头部轮播 ═══ -->
     <template v-if="wbConfig.searchCarousel">
+      <!-- ═══ 轮播上方独立卡片（A/B 两种风格，用于对比选型） ═══ -->
+      <div class="workbench-top-cards">
+        <!-- 风格A：问候 + 三个统计（待办/待阅/通知） -->
+        <div class="greet-card">
+          <div class="greet-info">
+            <h2 class="greet-title">
+              <span class="greet-word">{{ greetWord }}</span>
+              <span class="greet-user">{{ userName }}</span>
+              <span class="greet-welcome">，欢迎回来</span>
+            </h2>
+            <p class="greet-sub">
+              今天是{{ fullTodayText }} {{ nowTimeText }}　保持初心、热爱工作热爱生活，今天有
+              <em class="greet-pending">{{ pendingCount }}</em>
+              件待办
+            </p>
+          </div>
+          <div class="greet-stats">
+            <div class="greet-stat">
+              <span class="greet-stat-icon" style="background: rgb(24 144 255 / 14%)">
+                <WecomIcon name="clipboard-check" :size="20" color="#1890FF" />
+              </span>
+              <div class="greet-stat-body">
+                <span class="greet-stat-num">{{ pendingCount }}</span>
+                <span class="greet-stat-label">待办</span>
+              </div>
+            </div>
+            <div class="greet-stat">
+              <span class="greet-stat-icon" style="background: rgb(82 196 26 / 14%)">
+                <WecomIcon name="book-open" :size="20" color="#52C41A" />
+              </span>
+              <div class="greet-stat-body">
+                <span class="greet-stat-num">3</span>
+                <span class="greet-stat-label">待阅</span>
+              </div>
+            </div>
+            <div class="greet-stat">
+              <span class="greet-stat-icon" style="background: rgb(250 140 22 / 14%)">
+                <WecomIcon name="bell" :size="20" color="#FA8C16" />
+              </span>
+              <div class="greet-stat-body">
+                <span class="greet-stat-num">5</span>
+                <span class="greet-stat-label">通知</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div class="search-carousel">
         <!-- 轮播背景图 -->
         <div class="carousel-slides">
@@ -571,7 +657,7 @@ function materialNextPage() {
         <!-- 半透明遮罩（确保文字可读性） -->
         <div class="carousel-overlay"></div>
 
-        <!-- 内容层：标题 + 搜索 + 热门搜索 + 动态数据 -->
+        <!-- 内容层：左侧问候 + 日期天气 + 搜索，右侧动态数据（与 banner-stats 一致） -->
         <div class="carousel-content">
           <!-- 左侧：问候 + 日期天气（与 banner 内容一致） -->
           <div class="carousel-main">
@@ -579,7 +665,11 @@ function materialNextPage() {
               <span class="carousel-greet">{{ greetWord }}</span>
               <span class="carousel-user">{{ userName }}</span>
               <span class="carousel-welcome">，欢迎回来</span>
-              <span class="carousel-todo">今日待办 <em>{{ pendingCount }}</em> 项</span>
+              <span class="carousel-todo">
+                今日待办
+                <em>{{ pendingCount }}</em>
+                项
+              </span>
             </h2>
             <div class="carousel-meta">
               <span class="carousel-badge">
@@ -618,9 +708,24 @@ function materialNextPage() {
                 v-for="h in searchHistory"
                 :key="h"
                 class="search-tag search-tag-history"
+                role="button"
+                tabindex="0"
                 @click="executeSearch(h)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ h }}</span>
-              <span class="search-history-clear" @click="clearSearchHistory" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">清除</span>
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                {{ h }}
+              </span>
+              <span
+                class="search-history-clear"
+                role="button"
+                tabindex="0"
+                @click="clearSearchHistory"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                清除
+              </span>
             </div>
           </div>
 
@@ -650,8 +755,12 @@ function materialNextPage() {
             :key="slide.id"
             class="carousel-dot"
             :class="{ active: idx === carouselIndex }"
+            role="button"
+            tabindex="0"
             @click="switchCarousel(idx)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"></span>
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          ></span>
         </div>
       </div>
     </template>
@@ -665,7 +774,11 @@ function materialNextPage() {
               <span class="banner-title-main">{{ greetWord }}</span>
               <span class="banner-title-name">{{ userName }}</span>
               <span class="banner-title-end">，欢迎回来</span>
-              <span class="banner-subtitle-inline">今日待办 <em class="pending-num">{{ pendingCount }}</em> 项</span>
+              <span class="banner-subtitle-inline">
+                今日待办
+                <em class="pending-num">{{ pendingCount }}</em>
+                项
+              </span>
             </h2>
             <div class="banner-meta">
               <span class="banner-badge">
@@ -713,7 +826,7 @@ function materialNextPage() {
           <div v-if="wbConfig.statCards" class="wb-card-slot">
             <div class="stat-cards-row">
               <div class="stat-card-item">
-                <div class="stat-card-icon" style="background: #E3F2FD;">
+                <div class="stat-card-icon" style="background: #e3f2fd">
                   <WecomIcon name="list-checks" :size="18" color="#2196F3" />
                 </div>
                 <div class="stat-card-info">
@@ -722,7 +835,10 @@ function materialNextPage() {
                 </div>
               </div>
               <div class="stat-card-item">
-                <div class="stat-card-icon" style="background: color-mix(in srgb, rgb(var(--primary-color)) 10%, var(--mix-base));">
+                <div
+                  class="stat-card-icon"
+                  style="background: color-mix(in srgb, rgb(var(--primary-color)) 10%, var(--mix-base))"
+                >
                   <WecomIcon name="clipboard-check" :size="18" color="rgb(var(--primary-color))" />
                 </div>
                 <div class="stat-card-info">
@@ -731,7 +847,7 @@ function materialNextPage() {
                 </div>
               </div>
               <div class="stat-card-item">
-                <div class="stat-card-icon" style="background: #EDE7F6;">
+                <div class="stat-card-icon" style="background: #ede7f6">
                   <WecomIcon name="send" :size="18" color="#8B5CF6" />
                 </div>
                 <div class="stat-card-info">
@@ -740,7 +856,7 @@ function materialNextPage() {
                 </div>
               </div>
               <div class="stat-card-item">
-                <div class="stat-card-icon" style="background: #FCE4EC;">
+                <div class="stat-card-icon" style="background: #fce4ec">
                   <WecomIcon name="bell" :size="18" color="#E91E63" />
                 </div>
                 <div class="stat-card-info">
@@ -765,7 +881,9 @@ function materialNextPage() {
                     @click="todoReadFilter = tab.key"
                   >
                     {{ tab.label }}
-                    <span v-if="todoCountByRead[tab.key] > 0" class="todo-read-badge">{{ todoCountByRead[tab.key] }}</span>
+                    <span v-if="todoCountByRead[tab.key] > 0" class="todo-read-badge">
+                      {{ todoCountByRead[tab.key] }}
+                    </span>
                   </button>
                 </div>
                 <!-- 右侧：二级 tabs：全部 / 人事系统 / ERP / 财务（靠右） -->
@@ -778,17 +896,14 @@ function materialNextPage() {
                     @click="todoFilter = tab.key"
                   >
                     {{ tab.label }}
-                    <span v-if="todoCountByFilter[tab.key] > 0" class="todo-tab-badge">{{ todoCountByFilter[tab.key] }}</span>
+                    <span v-if="todoCountByFilter[tab.key] > 0" class="todo-tab-badge">
+                      {{ todoCountByFilter[tab.key] }}
+                    </span>
                   </button>
                 </div>
               </div>
               <div class="todo-list">
-                <div
-                  v-for="item in filteredTodoList"
-                  :key="item.id"
-                  class="todo-item"
-                  :class="{ urgent: item.urgent }"
-                >
+                <div v-for="item in filteredTodoList" :key="item.id" class="todo-item" :class="{ urgent: item.urgent }">
                   <span class="todo-type-dot" :style="{ backgroundColor: todoTypeColors[item.type] }"></span>
                   <span class="todo-title">{{ item.title }}</span>
                   <span class="todo-from">{{ item.from }}</span>
@@ -809,9 +924,13 @@ function materialNextPage() {
                     日历
                   </h3>
                   <div class="cal-nav">
-                    <button class="cal-nav-btn" @click="prevMonth"><WecomIcon name="chevron-left" :size="14" color="#999" /></button>
+                    <button class="cal-nav-btn" @click="prevMonth">
+                      <WecomIcon name="chevron-left" :size="14" color="#999" />
+                    </button>
                     <span class="cal-nav-label">{{ calYear }}年{{ calMonth + 1 }}月</span>
-                    <button class="cal-nav-btn" @click="nextMonth"><WecomIcon name="chevron-right" :size="14" color="#999" /></button>
+                    <button class="cal-nav-btn" @click="nextMonth">
+                      <WecomIcon name="chevron-right" :size="14" color="#999" />
+                    </button>
                   </div>
                 </div>
                 <div class="cal-filter-tabs">
@@ -826,7 +945,9 @@ function materialNextPage() {
                     class="cal-filter-btn"
                     :class="{ active: calendarFilter === item.key }"
                     @click="calendarFilter = item.key as CalendarFilter"
-                  >{{ item.label }}</button>
+                  >
+                    {{ item.label }}
+                  </button>
                 </div>
               </div>
               <div class="cal-inner">
@@ -843,8 +964,12 @@ function materialNextPage() {
                         'cal-empty': !cell.day,
                         'cal-selected': cell.day === selectedDay
                       }"
+                      role="button"
+                      tabindex="0"
                       @click="selectDay(cell.day)"
-                     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                      @keydown.enter.prevent="$event.currentTarget?.click()"
+                      @keydown.space.prevent="$event.currentTarget?.click()"
+                    >
                       <span v-if="cell.day" class="cal-day-num">{{ cell.day }}</span>
                       <span v-if="cell.hasEvent" class="cal-dot"></span>
                     </div>
@@ -875,19 +1000,28 @@ function materialNextPage() {
               <!-- 轮播图 -->
               <div class="sh-carousel">
                 <div class="sh-carousel-viewport">
-                  <div
-                    class="sh-carousel-track"
-                    :style="{ transform: `translateX(-${noticeCarouselIndex * 100}%)` }"
-                  >
+                  <div class="sh-carousel-track" :style="{ transform: `translateX(-${noticeCarouselIndex * 100}%)` }">
                     <div
                       v-for="(slide, i) in noticeSlides"
                       :key="i"
                       class="sh-carousel-slide"
-                      :style="slide.img
-                        ? { backgroundImage: `url(${slide.img})`, backgroundSize: 'cover', backgroundPosition: 'center' }
-                        : { background: slide.bg }"
-                      @click="window.$message?.info?.(`演示环境：「${slide.tag || slide.title || '轮播图'}」详情待接入`)"
-                     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                      :style="
+                        slide.img
+                          ? {
+                              backgroundImage: `url(${slide.img})`,
+                              backgroundSize: 'cover',
+                              backgroundPosition: 'center'
+                            }
+                          : { background: slide.bg }
+                      "
+                      role="button"
+                      tabindex="0"
+                      @click="
+                        window.$message?.info?.(`演示环境：「${slide.tag || slide.title || '轮播图'}」详情待接入`)
+                      "
+                      @keydown.enter.prevent="$event.currentTarget?.click()"
+                      @keydown.space.prevent="$event.currentTarget?.click()"
+                    >
                       <div v-if="slide.title" class="sh-carousel-slide-text">
                         <span class="sh-carousel-slide-tag">{{ slide.tag }}</span>
                         <h4 class="sh-carousel-slide-title">{{ slide.title }}</h4>
@@ -908,8 +1042,12 @@ function materialNextPage() {
                       :key="i"
                       class="sh-carousel-dot"
                       :class="{ active: i === noticeCarouselIndex }"
+                      role="button"
+                      tabindex="0"
                       @click="noticeCarouselGo(i)"
-                     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"></span>
+                      @keydown.enter.prevent="$event.currentTarget?.click()"
+                      @keydown.space.prevent="$event.currentTarget?.click()"
+                    ></span>
                   </div>
                 </div>
               </div>
@@ -924,7 +1062,9 @@ function materialNextPage() {
                   @click="activeNoticeTab = t.key"
                 >
                   <Icon :icon="t.icon" :width="15" aria-hidden="true" />
-                  {{ t.label }}(<em class="sh-hero-tab-count">{{ t.count }}</em>)
+                  {{ t.label }}(
+                  <em class="sh-hero-tab-count">{{ t.count }}</em>
+                  )
                 </button>
               </div>
               <div class="sh-hero-notice-list">
@@ -932,8 +1072,12 @@ function materialNextPage() {
                   v-for="n in activeNoticeList"
                   :key="n.text"
                   class="sh-notice-item"
+                  role="button"
+                  tabindex="0"
                   @click="window.$message?.info?.('演示环境：消息详情待接入')"
-                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <span class="sh-notice-type">{{ n.type }}</span>
                   <span class="sh-notice-title">{{ n.text }}</span>
                   <span class="sh-notice-date">{{ n.date }}</span>
@@ -989,17 +1133,15 @@ function materialNextPage() {
             >
               <WecomIcon :name="cat.iconName" :size="14" :color="activeCategoryId === cat.id ? '#fff' : '#888'" />
               <span>{{ cat.name }}</span>
-              <span v-if="cat.badge !== undefined && cat.badge !== '' && cat.badge !== 0" class="cat-tab-badge">{{ cat.badge }}</span>
+              <span v-if="cat.badge !== undefined && cat.badge !== '' && cat.badge !== 0" class="cat-tab-badge">
+                {{ cat.badge }}
+              </span>
             </button>
           </div>
           <div v-if="activeCategory" class="app-grid">
-            <div
-              v-for="app in activeCategory.apps"
-              :key="app.id"
-              class="app-tile"
-            >
+            <div v-for="app in activeCategory.apps" :key="app.id" class="app-tile">
               <div class="app-tile-icon" :style="{ backgroundColor: app.color }">
-                <WecomIcon :name="app.iconName || 'grid'" :size="22" :color="'#fff'" />
+                <WecomIcon :name="app.iconName || 'grid'" :size="22" color="#fff" />
                 <span v-if="app.isNew" class="app-tile-new">NEW</span>
                 <span v-if="app.badge" class="app-tile-badge" :class="{ 'is-text': isNaN(Number(app.badge)) }">
                   {{ app.badge }}
@@ -1010,7 +1152,16 @@ function materialNextPage() {
                 <span v-if="app.desc" class="app-tile-desc">{{ app.desc }}</span>
               </div>
               <div class="app-tile-arrow">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <svg
+                  width="12"
+                  height="12"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
                   <polyline points="9 18 15 12 9 6"></polyline>
                 </svg>
               </div>
@@ -1038,7 +1189,11 @@ function materialNextPage() {
                     title="列表视图"
                     @click="materialViewMode = 'list'"
                   >
-                    <WecomIcon name="list" :size="14" :color="materialViewMode === 'list' ? 'rgb(var(--primary-color))' : '#999'" />
+                    <WecomIcon
+                      name="list"
+                      :size="14"
+                      :color="materialViewMode === 'list' ? 'rgb(var(--primary-color))' : '#999'"
+                    />
                   </button>
                   <button
                     class="view-toggle-btn"
@@ -1046,7 +1201,11 @@ function materialNextPage() {
                     title="宫格视图"
                     @click="materialViewMode = 'grid'"
                   >
-                    <WecomIcon name="grid" :size="14" :color="materialViewMode === 'grid' ? 'rgb(var(--primary-color))' : '#999'" />
+                    <WecomIcon
+                      name="grid"
+                      :size="14"
+                      :color="materialViewMode === 'grid' ? 'rgb(var(--primary-color))' : '#999'"
+                    />
                   </button>
                 </div>
                 <!-- 更多入口 -->
@@ -1056,11 +1215,7 @@ function materialNextPage() {
 
             <!-- ── 列表视图（默认，分页） ── -->
             <div v-if="materialViewMode === 'list'" class="material-list">
-              <div
-                v-for="item in pagedMaterialList"
-                :key="item.id"
-                class="material-list-item"
-              >
+              <div v-for="item in pagedMaterialList" :key="item.id" class="material-list-item">
                 <div class="material-list-icon" :style="{ backgroundColor: item.color + '14' }">
                   <WecomIcon :name="item.iconName" :size="18" :color="item.color" />
                 </div>
@@ -1073,11 +1228,7 @@ function materialNextPage() {
 
             <!-- ── 宫格视图（分页） ── -->
             <div v-else class="material-grid">
-              <div
-                v-for="item in pagedMaterialList"
-                :key="item.id"
-                class="material-grid-item"
-              >
+              <div v-for="item in pagedMaterialList" :key="item.id" class="material-grid-item">
                 <div class="material-grid-icon">
                   <WecomIcon :name="item.iconName" :size="28" :color="item.color" />
                 </div>
@@ -1087,11 +1238,7 @@ function materialNextPage() {
 
             <!-- 分页控件（总条数超过每页条数时显示） -->
             <div v-if="visibleMaterialList.length > materialPageSize" class="material-pagination">
-              <button
-                class="material-page-btn"
-                :disabled="materialCurrentPage === 1"
-                @click="materialPrevPage"
-              >
+              <button class="material-page-btn" :disabled="materialCurrentPage === 1" @click="materialPrevPage">
                 <WecomIcon name="chevron-left" :size="14" color="#666" />
               </button>
               <span class="material-page-info">{{ materialCurrentPage }} / {{ materialTotalPages }}</span>
@@ -1128,8 +1275,107 @@ function materialNextPage() {
 .wecom-workbench > .banner-wrap:first-child {
   padding-top: 12px;
 }
-.wecom-workbench::-webkit-scrollbar { width: 5px; }
-.wecom-workbench::-webkit-scrollbar-thumb { background: var(--fill-3); border-radius: 4px; }
+.wecom-workbench::-webkit-scrollbar {
+  width: 5px;
+}
+.wecom-workbench::-webkit-scrollbar-thumb {
+  background: var(--fill-3);
+  border-radius: 4px;
+}
+
+/* ═══ 轮播上方独立卡片（A/B 两种风格，供对比选型） ═══ */
+.workbench-top-cards {
+  margin: 12px auto 0;
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex-shrink: 0;
+}
+/* 风格A：问候 + 三个统计
+   20260910-背景/边框全部去掉：全透明，直接透出页面底色 */
+.greet-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 24px;
+}
+.greet-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-1);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.greet-sub {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--text-3);
+}
+.greet-pending {
+  font-style: normal;
+  font-weight: 700;
+  color: #22a559;
+}
+/* 20260910-右侧统计区：三个统计项并排（无背景无边框），与左侧问候区用竖向分隔线隔开 */
+.greet-stats {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 20px; /* 加大统计项间距 */
+  flex-shrink: 0;
+  padding-left: 28px; /* 给分隔线留白 */
+}
+/* 与左侧问候区之间的竖向分隔线 */
+.greet-stats::before {
+  content: '';
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1px;
+  height: 44px;
+  background: var(--fill-3);
+}
+/* 每个统计项：无背景、无边框、无阴影，纯内容 */
+.greet-stat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+}
+/* 20260910-图标底：尺寸/圆角由样式统一，底色由每个图标内联自己的同色浅底（与图标颜色一致） */
+.greet-stat-icon {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+}
+/* 20260910-数字在上、标签在下，两者水平居中，整体与图标垂直居中 */
+.greet-stat-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.greet-stat-num {
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1;
+  color: #22a559;
+  font-variant-numeric: tabular-nums;
+}
+.greet-stat-label {
+  font-size: 12px;
+  color: var(--text-3);
+}
 
 /* ═══ 搜索轮播卡片 ═══ */
 .search-carousel {
@@ -1200,14 +1446,23 @@ function materialNextPage() {
     0 2px 6px rgba(0, 0, 0, 0.4),
     0 4px 16px rgba(0, 0, 0, 0.35);
 }
-.carousel-greet { font-size: 22px; }
-.carousel-user { font-size: 22px; font-weight: 700; }
-.carousel-welcome { font-size: 22px; }
+.carousel-greet {
+  font-size: 22px;
+}
+.carousel-user {
+  font-size: 22px;
+  font-weight: 700;
+}
+.carousel-welcome {
+  font-size: 22px;
+}
 .carousel-todo {
   font-size: 14px;
   color: #fff;
   margin-left: 8px;
-  display: inline-flex; align-items: center; gap: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   padding: 3px 9px;
   /* 20260910-背景由半透明白改为半透明黑，亮色轮播图下文字更清晰 */
   background: rgb(0 0 0 / 44%);
@@ -1215,10 +1470,12 @@ function materialNextPage() {
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
   white-space: nowrap;
-  text-shadow: 0 1px 2px rgba(0,0,0,0.45);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
   transition: background 0.2s;
 }
-.carousel-todo:hover { background: rgb(0 0 0 / 52%); }
+.carousel-todo:hover {
+  background: rgb(0 0 0 / 52%);
+}
 .carousel-todo em {
   font-style: normal;
   font-weight: 700;
@@ -1226,13 +1483,20 @@ function materialNextPage() {
 }
 /* 日期/天气徽章（与 banner-badge 玻璃态一致） */
 .carousel-meta {
-  display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
   margin-top: 6px;
 }
 .carousel-badge {
-  display: inline-flex; align-items: center; gap: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   padding: 3px 9px;
-  font-size: 11px; font-weight: 600; letter-spacing: 0.2px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
   color: #fff;
   /* 20260910-背景由半透明白改为半透明黑，亮色轮播图下文字更清晰；边框去除，纯黑底更干净 */
   background: rgb(0 0 0 / 44%);
@@ -1240,10 +1504,12 @@ function materialNextPage() {
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
   white-space: nowrap;
-  text-shadow: 0 1px 2px rgba(0,0,0,0.45);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
   transition: background 0.2s;
 }
-.carousel-badge:hover { background: rgb(0 0 0 / 52%); }
+.carousel-badge:hover {
+  background: rgb(0 0 0 / 52%);
+}
 /* 搜索框 */
 .search-bar {
   display: flex;
@@ -1254,7 +1520,7 @@ function materialNextPage() {
   padding: 4px 4px 4px 12px;
   margin-top: 8px;
   width: 480px;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 .search-input {
   flex: 1;
@@ -1265,7 +1531,9 @@ function materialNextPage() {
   background: transparent;
   height: 36px;
 }
-.search-input::placeholder { color: var(--text-4); }
+.search-input::placeholder {
+  color: var(--text-4);
+}
 .search-btn {
   border: none;
   background: rgb(var(--primary-color));
@@ -1277,7 +1545,9 @@ function materialNextPage() {
   cursor: pointer;
   transition: opacity 0.15s;
 }
-.search-btn:hover { opacity: 0.9; }
+.search-btn:hover {
+  opacity: 0.9;
+}
 /* 搜索标签 */
 .search-tags {
   display: flex;
@@ -1297,49 +1567,56 @@ function materialNextPage() {
   font-size: 12px;
   color: #fff;
   white-space: nowrap;
-  text-shadow: 0 1px 2px rgba(0,0,0,0.45);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 .search-tag {
   font-size: 12px;
   color: #fff;
-  background: rgba(255,255,255,0.22);
-  border: 1px solid rgba(255,255,255,0.3);
+  background: rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.3);
   padding: 2px 10px;
   border-radius: 12px;
   cursor: pointer;
   transition: background 0.15s;
   white-space: nowrap;
-  text-shadow: 0 1px 2px rgba(0,0,0,0.45);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 .search-tag:hover {
-  background: rgba(255,255,255,0.32);
+  background: rgba(255, 255, 255, 0.32);
 }
 .search-tag-history {
-  background: rgba(255,255,255,0.16);
+  background: rgba(255, 255, 255, 0.16);
 }
 .search-history-clear {
   font-size: 12px;
-  color: rgba(255,255,255,0.9);
+  color: rgba(255, 255, 255, 0.9);
   cursor: pointer;
   margin-left: 4px;
   text-decoration: underline;
-  text-shadow: 0 1px 2px rgba(0,0,0,0.45);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 .search-history-clear:hover {
   color: #fff;
 }
 /* 动态数据（与 banner-stats/stat-item 玻璃态一致） */
 .carousel-stats {
-  display: flex; align-items: center; gap: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .carousel-stat-item {
-  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
   padding: 8px 18px;
   position: relative;
   /* 20260910-背景由半透明白改为半透明黑，亮色轮播图下数字更清晰；边框去除，纯黑底更干净 */
   background: rgb(0 0 0 / 44%);
   border-radius: 10px;
-  transition: background 0.2s, transform 0.2s;
+  transition:
+    background 0.2s,
+    transform 0.2s;
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
 }
@@ -1348,25 +1625,32 @@ function materialNextPage() {
   transform: translateY(-2px);
 }
 .carousel-stat-num {
-  font-size: 24px; font-weight: 800; line-height: 1;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
   font-feature-settings: 'tnum';
   color: #fff;
-  text-shadow: 0 2px 4px rgba(0,0,0,0.15);
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
   letter-spacing: -0.5px;
 }
 .carousel-stat-label {
-  font-size: 11px; letter-spacing: 0.5px; color: rgba(255,255,255,0.9);
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  color: rgba(255, 255, 255, 0.9);
   font-weight: 500;
   white-space: nowrap;
 }
 .carousel-stat-divider {
-  width: 1px; height: 32px;
-  background: linear-gradient(180deg,
-    rgba(255,255,255,0) 0%,
-    rgba(255,255,255,0.35) 30%,
-    rgba(255,255,255,0.35) 70%,
-    rgba(255,255,255,0) 100%);
+  width: 1px;
+  height: 32px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.35) 30%,
+    rgba(255, 255, 255, 0.35) 70%,
+    rgba(255, 255, 255, 0) 100%
+  );
 }
 /* 底部指示点 */
 .carousel-dots {
@@ -1379,11 +1663,18 @@ function materialNextPage() {
   z-index: 3;
 }
 .carousel-dot {
-  width: 8px; height: 8px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background: rgba(255,255,255,0.4);
+  background: rgba(255, 255, 255, 0.4);
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 .carousel-dot.active {
   width: 24px;
@@ -1403,8 +1694,13 @@ function materialNextPage() {
   padding: 24px 30px;
   /* 第一部分：右上柔光（光源方向）；去掉黑色混色，避免右下角/底部发黑 */
   background:
-    radial-gradient(120% 92% at 88% -18%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 56%),
-    linear-gradient(135deg, color-mix(in srgb, rgb(var(--primary-color)) 80%, var(--mix-base)) 0%, rgb(var(--primary-color)) 55%, color-mix(in srgb, rgb(var(--primary-color)) 85%, var(--mix-base)) 100%);
+    radial-gradient(120% 92% at 88% -18%, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0) 56%),
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, rgb(var(--primary-color)) 80%, var(--mix-base)) 0%,
+      rgb(var(--primary-color)) 55%,
+      color-mix(in srgb, rgb(var(--primary-color)) 85%, var(--mix-base)) 100%
+    );
   border-radius: 16px;
   color: #fff;
   display: flex;
@@ -1416,7 +1712,7 @@ function materialNextPage() {
   box-shadow:
     0 1px 2px color-mix(in srgb, rgb(var(--primary-color)) 32%, var(--mix-base)),
     0 10px 26px -8px color-mix(in srgb, rgb(var(--primary-color)) 34%, transparent),
-    inset 0 1px 0 rgba(255,255,255,0.18);
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   /* 四角装饰角标 */
@@ -1431,53 +1727,96 @@ function materialNextPage() {
   opacity: 0.25;
 }
 .banner::before {
-  width: 36px; height: 3px;
-  top: 14px; left: 14px;
-  background: rgba(255,255,255,0.7);
+  width: 36px;
+  height: 3px;
+  top: 14px;
+  left: 14px;
+  background: rgba(255, 255, 255, 0.7);
   animation: cornerPulse 3s ease-in-out infinite;
 }
 .banner::after {
-  width: 3px; height: 36px;
-  top: 14px; left: 14px;
-  background: rgba(255,255,255,0.7);
+  width: 3px;
+  height: 36px;
+  top: 14px;
+  left: 14px;
+  background: rgba(255, 255, 255, 0.7);
   animation: cornerPulse 3s ease-in-out infinite;
   animation-delay: 0.5s;
 }
 @keyframes bannerFadeIn {
-  from { opacity: 0; transform: translateY(-8px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 @keyframes cornerPulse {
-  0%, 100% { opacity: 0.15; }
-  50%      { opacity: 0.35; }
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 0.35;
+  }
 }
-.banner-left { position: relative; z-index: 1; }
+.banner-left {
+  position: relative;
+  z-index: 1;
+}
 .banner-title {
-  font-size: 22px; font-weight: 700; letter-spacing: 0.3px; line-height: 1.3; margin: 0 0 10px;
-  text-shadow: 0 1px 2px rgba(0,0,0,0.10);
-  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  line-height: 1.3;
+  margin: 0 0 10px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
   position: relative;
 }
 /* 欢迎语 + 分隔线 */
-.banner-title-main { color: rgba(255,255,255,0.9); font-weight: 600; }
+.banner-title-main {
+  color: rgba(255, 255, 255, 0.9);
+  font-weight: 600;
+}
 .banner-title-name {
   color: #fff;
   font-weight: 800;
-  text-shadow: 0 1px 3px rgba(0,0,0,0.16);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
   position: relative;
   animation: nameGlow 3s ease-in-out infinite;
 }
 @keyframes nameGlow {
-  0%, 100% { text-shadow: 0 1px 3px rgba(0,0,0,0.16); }
-  50%      { text-shadow: 0 1px 8px rgba(255,255,255,0.35), 0 1px 3px rgba(0,0,0,0.2); }
+  0%,
+  100% {
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
+  }
+  50% {
+    text-shadow:
+      0 1px 8px rgba(255, 255, 255, 0.35),
+      0 1px 3px rgba(0, 0, 0, 0.2);
+  }
 }
-.banner-title-end { color: rgba(255,255,255,0.9); font-weight: 600; }
+.banner-title-end {
+  color: rgba(255, 255, 255, 0.9);
+  font-weight: 600;
+}
 .banner-subtitle-inline {
-  font-size: 13px; font-weight: 500; letter-spacing: 0.2px; margin: 0;
-  color: rgba(255,255,255,0.88);
-  display: inline-flex; align-items: center; gap: 2px;
-  background: rgba(255,255,255,0.10);
-  border: 1px solid rgba(255,255,255,0.16);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+  margin: 0;
+  color: rgba(255, 255, 255, 0.88);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   padding: 3px 10px;
   border-radius: 20px;
   backdrop-filter: blur(4px);
@@ -1492,34 +1831,50 @@ function materialNextPage() {
   line-height: 1;
 }
 .banner-meta {
-  display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
   margin-top: 14px;
 }
 /* 玻璃态徽章 */
 .banner-badge {
-  display: inline-flex; align-items: center; gap: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   padding: 3px 9px;
-  font-size: 11px; font-weight: 500; letter-spacing: 0.2px;
-  color: rgba(255,255,255,0.92);
-  background: rgba(255,255,255,0.14);
-  border: 1px solid rgba(255,255,255,0.20);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+  color: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 20px;
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
   white-space: nowrap;
   transition: background 0.2s;
 }
-.banner-badge:hover { background: rgba(255,255,255,0.22); }
-.banner-meta-sep { display: none; }
+.banner-badge:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+.banner-meta-sep {
+  display: none;
+}
 .banner-stats {
-  display: flex; align-items: center; gap: 0;
-  position: relative; z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  position: relative;
+  z-index: 1;
 }
 .banner-overlay-right {
   position: absolute;
-  right: 0; top: 0; bottom: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
   width: 120px;
-  background: linear-gradient(to left, rgba(255,255,255,0.15), rgba(255,255,255,0));
+  background: linear-gradient(to left, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0));
   pointer-events: none;
 }
 /* 半透明白色装饰圆（漂浮 + 呼吸） */
@@ -1528,68 +1883,103 @@ function materialNextPage() {
   content: '';
   position: absolute;
   border-radius: 50%;
-  background: rgba(255,255,255,0.18);
+  background: rgba(255, 255, 255, 0.18);
   pointer-events: none;
   animation: bannerOrbFloat 9s ease-in-out infinite;
 }
 .banner-overlay-right::before {
-  width: 90px; height: 90px;
-  top: -28px; right: 18px;
+  width: 90px;
+  height: 90px;
+  top: -28px;
+  right: 18px;
   animation-delay: 0s;
 }
 .banner-overlay-right::after {
-  width: 56px; height: 56px;
-  bottom: -22px; right: 60px;
-  background: rgba(255,255,255,0.14);
+  width: 56px;
+  height: 56px;
+  bottom: -22px;
+  right: 60px;
+  background: rgba(255, 255, 255, 0.14);
   animation-delay: 3s;
 }
 @keyframes bannerOrbFloat {
-  0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.85; }
-  50%      { transform: translate(-8px, 6px) scale(1.08); opacity: 1; }
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate(-8px, 6px) scale(1.08);
+    opacity: 1;
+  }
 }
 .stat-item {
-  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
   padding: 8px 18px;
   position: relative;
   /* 数字背景发光卡片 */
   background: rgb(255 255 255 / 20%);
   border: 1px solid rgb(255 255 255 / 0%);
   border-radius: 10px;
-  transition: background 0.2s, transform 0.2s;
+  transition:
+    background 0.2s,
+    transform 0.2s;
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
 }
 .stat-item:hover {
-  background: rgba(255,255,255,0.14);
+  background: rgba(255, 255, 255, 0.14);
   transform: translateY(-2px);
 }
 .stat-num {
-  font-size: 24px; font-weight: 800; line-height: 1;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
   font-feature-settings: 'tnum';
-  text-shadow: 0 2px 4px rgba(0,0,0,0.15);
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
   letter-spacing: -0.5px;
   animation: statCountUp 1.2s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
-.stat-item:nth-child(1) .stat-num { animation-delay: 0.4s; }
-.stat-item:nth-child(3) .stat-num { animation-delay: 0.6s; }
-.stat-item:nth-child(5) .stat-num { animation-delay: 0.8s; }
+.stat-item:nth-child(1) .stat-num {
+  animation-delay: 0.4s;
+}
+.stat-item:nth-child(3) .stat-num {
+  animation-delay: 0.6s;
+}
+.stat-item:nth-child(5) .stat-num {
+  animation-delay: 0.8s;
+}
 @keyframes statCountUp {
-  from { opacity: 0; transform: translateY(10px) scale(0.7); }
-  to   { opacity: 1; transform: translateY(0) scale(1); }
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 .stat-label {
-  font-size: 11px; letter-spacing: 0.5px; color: rgba(255,255,255,0.9);
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  color: rgba(255, 255, 255, 0.9);
   font-weight: 500;
 }
 /* 分隔线使用竖线，两端渐隐 */
 .stat-divider {
-  width: 1px; height: 32px;
-  background: linear-gradient(180deg,
-    rgba(255,255,255,0) 0%,
-    rgba(255,255,255,0.35) 30%,
-    rgba(255,255,255,0.35) 70%,
-    rgba(255,255,255,0) 100%);
+  width: 1px;
+  height: 32px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.35) 30%,
+    rgba(255, 255, 255, 0.35) 70%,
+    rgba(255, 255, 255, 0) 100%
+  );
   flex-shrink: 0;
   margin: 0 4px;
 }
@@ -1617,10 +2007,16 @@ function materialNextPage() {
   min-width: 0;
 }
 /* 左侧主列：弹性占满剩余宽度 */
-.wb-col-main { flex: 1 1 0; }
+.wb-col-main {
+  flex: 1 1 0;
+}
 /* 右侧固定列：信息栏目/常用入口固定宽度，保证不被挤压 */
-.wb-col-side { flex: 0 0 380px; }
-.wb-card-slot { min-width: 0; }
+.wb-col-side {
+  flex: 0 0 380px;
+}
+.wb-card-slot {
+  min-width: 0;
+}
 /* 每栏最后一张卡片向下补齐剩余高度，使其下边与另一栏最后一张卡片下边对齐（如日历与常用入口底边对齐） */
 .wb-col > .wb-card-slot:last-child {
   flex: 1 1 auto;
@@ -1638,14 +2034,17 @@ function materialNextPage() {
   padding: 16px 18px;
   border: 1px solid var(--line-color);
   box-shadow: var(--shadow-1);
-  transition: transform 0.25s, border-color 0.25s, box-shadow 0.25s;
+  transition:
+    transform 0.25s,
+    border-color 0.25s,
+    box-shadow 0.25s;
   display: flex;
   flex-direction: column;
 }
 .main-card:hover {
   transform: translateY(-3px);
   border-color: color-mix(in srgb, rgb(var(--primary-color)) 45%, var(--line-color));
-  box-shadow: 0 10px 24px -8px color-mix(in srgb, rgb(var(--primary-color)) 18%, rgba(0,0,0,0.12));
+  box-shadow: 0 10px 24px -8px color-mix(in srgb, rgb(var(--primary-color)) 18%, rgba(0, 0, 0, 0.12));
 }
 
 .right-card {
@@ -1654,14 +2053,17 @@ function materialNextPage() {
   padding: 16px 18px;
   border: 1px solid var(--line-color);
   box-shadow: var(--shadow-1);
-  transition: transform 0.25s, border-color 0.25s, box-shadow 0.25s;
+  transition:
+    transform 0.25s,
+    border-color 0.25s,
+    box-shadow 0.25s;
   display: flex;
   flex-direction: column;
 }
 .right-card:hover {
   transform: translateY(-3px);
   border-color: color-mix(in srgb, rgb(var(--primary-color)) 45%, var(--line-color));
-  box-shadow: 0 10px 24px -8px color-mix(in srgb, rgb(var(--primary-color)) 18%, rgba(0,0,0,0.12));
+  box-shadow: 0 10px 24px -8px color-mix(in srgb, rgb(var(--primary-color)) 18%, rgba(0, 0, 0, 0.12));
 }
 
 .card-header {
@@ -1671,14 +2073,19 @@ function materialNextPage() {
   margin-bottom: 12px;
 }
 .card-title {
-  font-size: 15px; font-weight: 600; color: var(--text-1);
-  margin: 0; display: flex; align-items: center; gap: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-1);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 /* ═══ 动态数据（统计卡片行） ═══ */
 .stat-cards-row {
   display: flex;
-  flex-wrap: nowrap;          /* 4 张统计卡始终占满一行，不换行 */
+  flex-wrap: nowrap; /* 4 张统计卡始终占满一行，不换行 */
   align-items: center;
   gap: 12px;
   width: 100%;
@@ -1698,13 +2105,16 @@ function materialNextPage() {
   border: 1px solid var(--line-color);
   box-shadow: var(--shadow-1);
   cursor: pointer;
-  transition: transform 0.25s, border-color 0.25s, box-shadow 0.25s;
+  transition:
+    transform 0.25s,
+    border-color 0.25s,
+    box-shadow 0.25s;
   box-sizing: border-box;
 }
 .stat-card-item:hover {
   transform: translateY(-3px);
   border-color: color-mix(in srgb, rgb(var(--primary-color)) 45%, var(--line-color));
-  box-shadow: 0 10px 24px -8px color-mix(in srgb, rgb(var(--primary-color)) 18%, rgba(0,0,0,0.12));
+  box-shadow: 0 10px 24px -8px color-mix(in srgb, rgb(var(--primary-color)) 18%, rgba(0, 0, 0, 0.12));
 }
 .stat-card-icon {
   width: 40px;
@@ -1735,36 +2145,73 @@ function materialNextPage() {
 
 /* ═══ 待办事项 ═══ */
 .todo-badge {
-  font-size: 11px; padding: 1px 7px;
-  background: #ff4d4f; color: #fff;
-  border-radius: 10px; font-weight: 600; line-height: 1.5;
+  font-size: 11px;
+  padding: 1px 7px;
+  background: #ff4d4f;
+  color: #fff;
+  border-radius: 10px;
+  font-weight: 600;
+  line-height: 1.5;
 }
-.todo-list { display: flex; flex-direction: column; gap: 2px; }
+.todo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
 .todo-item {
-  display: flex; align-items: center; gap: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   padding: 9px 12px;
-  border-radius: 8px; transition: background 0.15s;
+  border-radius: 8px;
+  transition: background 0.15s;
 }
-.todo-item:hover { background: var(--hover-bg-color); }
-.todo-item.urgent { background: var(--danger-soft); }
+.todo-item:hover {
+  background: var(--hover-bg-color);
+}
+.todo-item.urgent {
+  background: var(--danger-soft);
+}
 .todo-type-dot {
-  width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
 }
 .todo-title {
-  flex: 1; font-size: 13px; color: var(--text-1); font-weight: 500;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  flex: 1;
+  font-size: 13px;
+  color: var(--text-1);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.todo-from { font-size: 11px; color: var(--text-3); flex-shrink: 0; }
-.todo-time { font-size: 11px; color: var(--text-4); flex-shrink: 0; }
+.todo-from {
+  font-size: 11px;
+  color: var(--text-3);
+  flex-shrink: 0;
+}
+.todo-time {
+  font-size: 11px;
+  color: var(--text-4);
+  flex-shrink: 0;
+}
 .urgent-tag {
-  font-size: 10px; padding: 1px 6px;
-  background: #ff4d4f; color: #fff;
-  border-radius: 4px; font-weight: 600; flex-shrink: 0;
+  font-size: 10px;
+  padding: 1px 6px;
+  background: #ff4d4f;
+  color: #fff;
+  border-radius: 4px;
+  font-weight: 600;
+  flex-shrink: 0;
 }
 
 /* ═══ 日历 ═══ */
 .cal-title-group {
-  display: flex; align-items: center; gap: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .cal-header-right {
   display: flex;
@@ -1793,18 +2240,26 @@ function materialNextPage() {
   border: none;
   border-radius: 6px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   font-weight: 500;
   line-height: 1.3;
   height: 24px;
   box-sizing: border-box;
   flex-shrink: 0;
 }
-.todo-read-btn:hover { color: rgb(var(--primary-color)); }
+.todo-read-btn:hover {
+  color: rgb(var(--primary-color));
+}
 .todo-read-btn.active {
   background: rgb(var(--container-bg-color));
   color: rgb(var(--primary-color));
-  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
   font-weight: 600;
 }
 .todo-read-badge {
@@ -1847,18 +2302,26 @@ function materialNextPage() {
   border: none;
   border-radius: 6px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   font-weight: 500;
   line-height: 1.3;
   height: 24px;
   box-sizing: border-box;
   flex-shrink: 0;
 }
-.todo-tab-btn:hover { color: rgb(var(--primary-color)); }
+.todo-tab-btn:hover {
+  color: rgb(var(--primary-color));
+}
 .todo-tab-btn.active {
   background: rgb(var(--container-bg-color));
   color: rgb(var(--primary-color));
-  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
   font-weight: 600;
 }
 .todo-tab-badge {
@@ -1892,28 +2355,53 @@ function materialNextPage() {
   border: none;
   border-radius: 6px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   font-weight: 500;
 }
-.cal-filter-btn:hover { color: rgb(var(--primary-color)); }
+.cal-filter-btn:hover {
+  color: rgb(var(--primary-color));
+}
 .cal-filter-btn.active {
   background: rgb(var(--container-bg-color));
   color: rgb(var(--primary-color));
-  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 .cal-nav {
-  display: flex; align-items: center; gap: 4px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 .cal-nav-btn {
-  border: none; background: var(--fill-2); border-radius: 6px;
-  width: 24px; height: 24px; display: flex; align-items: center; justify-content: center;
+  border: none;
+  background: var(--fill-2);
+  border-radius: 6px;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
 }
-.cal-nav-btn:hover { background: #e8e9f0; }
-.cal-nav-label { font-size: 13px; color: var(--text-2); font-weight: 500; min-width: 70px; text-align: center; }
+.cal-nav-btn:hover {
+  background: #e8e9f0;
+}
+.cal-nav-label {
+  font-size: 13px;
+  color: var(--text-2);
+  font-weight: 500;
+  min-width: 70px;
+  text-align: center;
+}
 
 .cal-inner {
-  display: flex; gap: 14px;
+  display: flex;
+  gap: 14px;
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
   flex: 1;
@@ -1929,58 +2417,113 @@ function materialNextPage() {
   align-content: start;
 }
 .cal-weekday {
-  text-align: center; font-size: 10px; color: var(--text-4);
-  padding: 2px 0; font-weight: 600;
+  text-align: center;
+  font-size: 10px;
+  color: var(--text-4);
+  padding: 2px 0;
+  font-weight: 600;
 }
 .cal-day {
-  display: flex; flex-direction: column; align-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
-  height: 28px; border-radius: 4px; font-size: 11px; color: var(--text-2);
-  position: relative; cursor: pointer;
+  height: 28px;
+  border-radius: 4px;
+  font-size: 11px;
+  color: var(--text-2);
+  position: relative;
+  cursor: pointer;
   transition: background 0.15s;
 }
-.cal-day:hover:not(.cal-empty) { background: color-mix(in srgb, rgb(var(--primary-color)) 8%, var(--mix-base)); }
-.cal-empty { cursor: default; }
-.cal-day-num { line-height: 1; }
+.cal-day:hover:not(.cal-empty) {
+  background: color-mix(in srgb, rgb(var(--primary-color)) 8%, var(--mix-base));
+}
+.cal-empty {
+  cursor: default;
+}
+.cal-day-num {
+  line-height: 1;
+}
 .cal-today .cal-day-num {
-  background: rgb(var(--primary-color)); color: #fff;
-  width: 24px; height: 24px; border-radius: 50%;
-  display: flex; align-items: center; justify-content: center;
+  background: rgb(var(--primary-color));
+  color: #fff;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   font-weight: 600;
 }
 .cal-selected:not(.cal-today) .cal-day-num {
-  background: color-mix(in srgb, rgb(var(--primary-color)) 10%, var(--mix-base)); color: rgb(var(--primary-color));
-  width: 24px; height: 24px; border-radius: 50%;
-  display: flex; align-items: center; justify-content: center;
+  background: color-mix(in srgb, rgb(var(--primary-color)) 10%, var(--mix-base));
+  color: rgb(var(--primary-color));
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   font-weight: 600;
 }
 .cal-dot {
-  position: absolute; bottom: 2px;
-  width: 4px; height: 4px; background: rgb(var(--primary-color)); border-radius: 50%;
+  position: absolute;
+  bottom: 2px;
+  width: 4px;
+  height: 4px;
+  background: rgb(var(--primary-color));
+  border-radius: 50%;
 }
 
 .cal-events {
-  flex: 1; min-width: 0;
-  padding-left: 14px; border-left: 1px solid var(--line-color);
+  flex: 1;
+  min-width: 0;
+  padding-left: 14px;
+  border-left: 1px solid var(--line-color);
 }
-.cal-events-label { font-size: 11px; color: var(--text-3); font-weight: 600; margin: 0 0 8px; }
+.cal-events-label {
+  font-size: 11px;
+  color: var(--text-3);
+  font-weight: 600;
+  margin: 0 0 8px;
+}
 .cal-event-item {
-  display: flex; align-items: flex-start; gap: 8px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
   margin-bottom: 8px;
 }
 .cal-event-dot {
-  width: 6px; height: 6px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  margin-top: 5px;
+  flex-shrink: 0;
 }
 .cal-event-info {
-  display: flex; flex-direction: column; gap: 1px; min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
 }
 .cal-event-title {
-  font-size: 13px; color: var(--text-1); font-weight: 500;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-size: 13px;
+  color: var(--text-1);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.cal-event-time { font-size: 11px; color: var(--text-3); }
+.cal-event-time {
+  font-size: 11px;
+  color: var(--text-3);
+}
 .cal-no-event {
-  font-size: 11px; color: var(--text-4); text-align: center; margin: 16px 0 0;
+  font-size: 11px;
+  color: var(--text-4);
+  text-align: center;
+  margin: 16px 0 0;
 }
 
 /* ═══ 通知公告（与 /service-hall 卡片一致，去掉「待办消息」tab） ═══ */
@@ -1988,8 +2531,8 @@ function materialNextPage() {
 .sh-hero-tabs {
   display: flex;
   gap: 2px;
-  margin-top: 6px;          /* 与上方轮播图分隔 */
-  margin-bottom: 12px;      /* 与下方消息列表分隔 */
+  margin-top: 6px; /* 与上方轮播图分隔 */
+  margin-bottom: 12px; /* 与下方消息列表分隔 */
   border-bottom: 1px solid #eef0f4;
 }
 .sh-hero-tab {
@@ -2004,11 +2547,22 @@ function materialNextPage() {
   color: var(--text-2);
   cursor: pointer;
   border-bottom: 2px solid transparent;
-  margin-bottom: -1px;      /* 与 .sh-hero-tabs 的底部边框重叠，形成激活下划线 */
-  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+  margin-bottom: -1px; /* 与 .sh-hero-tabs 的底部边框重叠，形成激活下划线 */
+  transition:
+    transform 0.15s,
+    opacity 0.15s,
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    box-shadow 0.15s;
 }
-.sh-hero-tab:hover { color: #2563eb; }
-.sh-hero-tab.active { color: #2563eb; border-bottom-color: #2563eb; }
+.sh-hero-tab:hover {
+  color: #2563eb;
+}
+.sh-hero-tab.active {
+  color: #2563eb;
+  border-bottom-color: #2563eb;
+}
 /* 括号内的数量数字：红色高亮 */
 .sh-hero-tab-count {
   font-style: normal;
@@ -2090,13 +2644,23 @@ function materialNextPage() {
   justify-content: center;
   cursor: pointer;
   opacity: 0;
-  transition: opacity 0.2s, background 0.2s;
+  transition:
+    opacity 0.2s,
+    background 0.2s;
   z-index: 3;
 }
-.sh-carousel-viewport:hover .sh-carousel-arrow { opacity: 1; }
-.sh-carousel-arrow:hover { background: rgba(255, 255, 255, 0.5); }
-.sh-carousel-prev { left: 8px; }
-.sh-carousel-next { right: 8px; }
+.sh-carousel-viewport:hover .sh-carousel-arrow {
+  opacity: 1;
+}
+.sh-carousel-arrow:hover {
+  background: rgba(255, 255, 255, 0.5);
+}
+.sh-carousel-prev {
+  left: 8px;
+}
+.sh-carousel-next {
+  right: 8px;
+}
 /* 底部指示点：覆盖在轮播图 slide 底部中央 */
 .sh-carousel-dots {
   position: absolute;
@@ -2114,9 +2678,18 @@ function materialNextPage() {
   border-radius: 999px;
   background: #d7dbe4;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
-.sh-carousel-dot.active { width: 18px; background: #2563eb; }
+.sh-carousel-dot.active {
+  width: 18px;
+  background: #2563eb;
+}
 
 /* 通知公告列表（位于轮播图下方）：固定高度，容纳最多 5 条 */
 .sh-hero-notice-list {
@@ -2134,8 +2707,12 @@ function materialNextPage() {
   cursor: pointer;
   transition: background 0.15s;
 }
-.sh-notice-item:last-child { border-bottom: none; }
-.sh-notice-item:hover { background: var(--hover-bg-color); }
+.sh-notice-item:last-child {
+  border-bottom: none;
+}
+.sh-notice-item:hover {
+  background: var(--hover-bg-color);
+}
 .sh-notice-type {
   font-size: 11px;
   font-weight: 600;
@@ -2145,8 +2722,19 @@ function materialNextPage() {
   padding: 2px 9px;
   flex-shrink: 0;
 }
-.sh-notice-title { flex: 1; font-size: 14px; color: var(--text-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sh-notice-date { font-size: 12px; color: var(--text-3); flex-shrink: 0; }
+.sh-notice-title {
+  flex: 1;
+  font-size: 14px;
+  color: var(--text-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sh-notice-date {
+  font-size: 12px;
+  color: var(--text-3);
+  flex-shrink: 0;
+}
 
 /* ═══ 常用功能 ═══ */
 .quick-grid {
@@ -2155,11 +2743,23 @@ function materialNextPage() {
   gap: 10px;
 }
 .quick-item {
-  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
   padding: 14px 6px;
-  border-radius: 10px; cursor: pointer;
-  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
-  font-size: 12px; color: var(--text-2); font-weight: 500;
+  border-radius: 10px;
+  cursor: pointer;
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
+  font-size: 12px;
+  color: var(--text-2);
+  font-weight: 500;
 }
 .quick-item:hover {
   background: color-mix(in srgb, rgb(var(--primary-color)) 8%, var(--mix-base));
@@ -2169,8 +2769,12 @@ function materialNextPage() {
 }
 .quick-icon-wrap {
   position: relative;
-  width: 48px; height: 48px; border-radius: 12px;
-  display: flex; align-items: center; justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .quick-icon-badge {
   position: absolute;
@@ -2212,18 +2816,35 @@ function materialNextPage() {
   margin-top: 12px;
 }
 .quick-page-btn {
-  width: 26px; height: 26px;
-  display: flex; align-items: center; justify-content: center;
-  border: 1px solid var(--line-color); background: rgb(var(--container-bg-color));
-  border-radius: 6px; cursor: pointer;
-  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line-color);
+  background: rgb(var(--container-bg-color));
+  border-radius: 6px;
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 .quick-page-btn:hover:not(:disabled) {
   border-color: rgb(var(--primary-color));
   color: rgb(var(--primary-color));
 }
-.quick-page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-.quick-page-info { font-size: 12px; color: var(--text-2); }
+.quick-page-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.quick-page-info {
+  font-size: 12px;
+  color: var(--text-2);
+}
 
 /* ═══ 系统应用区（自然流，非固定） ═══ */
 /* 本区块位于 workbench-body 内，父级已提供左右 20px 内边距；
@@ -2239,28 +2860,47 @@ function materialNextPage() {
 }
 
 .category-tabs {
-  display: flex; gap: 8px;
+  display: flex;
+  gap: 8px;
   overflow-x: auto;
   padding: 10px 0 4px;
 }
-.category-tabs::-webkit-scrollbar { display: none; }
+.category-tabs::-webkit-scrollbar {
+  display: none;
+}
 .cat-tab {
   position: relative;
-  display: flex; align-items: center; gap: 5px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
   padding: 7px 14px;
-  border: 1.5px solid var(--line-color); background: rgb(var(--container-bg-color));
-  border-radius: 20px; cursor: pointer;
-  font-size: 13px; color: var(--text-2); white-space: nowrap;
-  transition: transform 0.25s ease, opacity 0.25s ease, background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease; font-weight: 500;
+  border: 1.5px solid var(--line-color);
+  background: rgb(var(--container-bg-color));
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--text-2);
+  white-space: nowrap;
+  transition:
+    transform 0.25s ease,
+    opacity 0.25s ease,
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease,
+    box-shadow 0.25s ease;
+  font-weight: 500;
 }
 .cat-tab:hover {
-  border-color: rgb(var(--primary-color)); color: rgb(var(--primary-color));
+  border-color: rgb(var(--primary-color));
+  color: rgb(var(--primary-color));
   transform: translateY(-1px);
   box-shadow: 0 2px 8px color-mix(in srgb, rgb(var(--primary-color)) 10%, transparent);
 }
 .cat-tab.active {
-  background: rgb(var(--primary-color)); color: #fff;
-  border-color: rgb(var(--primary-color)); box-shadow: 0 3px 10px color-mix(in srgb, rgb(var(--primary-color)) 30%, transparent);
+  background: rgb(var(--primary-color));
+  color: #fff;
+  border-color: rgb(var(--primary-color));
+  box-shadow: 0 3px 10px color-mix(in srgb, rgb(var(--primary-color)) 30%, transparent);
   transform: translateY(-1px);
 }
 
@@ -2299,13 +2939,16 @@ function materialNextPage() {
   border: 1px solid #e8eaef;
   border-radius: 16px;
   overflow: hidden;
-  transition: transform 0.25s, border-color 0.25s, box-shadow 0.25s;
+  transition:
+    transform 0.25s,
+    border-color 0.25s,
+    box-shadow 0.25s;
 }
 .app-tile:hover {
   cursor: pointer;
   transform: translateY(-3px);
   border-color: color-mix(in srgb, rgb(var(--primary-color)) 45%, var(--line-color));
-  box-shadow: 0 10px 24px -8px color-mix(in srgb, rgb(var(--primary-color)) 18%, rgba(0,0,0,0.12));
+  box-shadow: 0 10px 24px -8px color-mix(in srgb, rgb(var(--primary-color)) 18%, rgba(0, 0, 0, 0.12));
 }
 .app-tile-icon {
   width: 44px;
@@ -2318,48 +2961,89 @@ function materialNextPage() {
   flex-shrink: 0;
   transition: transform 0.25s;
 }
-.app-tile:hover .app-tile-icon { transform: scale(1.08); }
+.app-tile:hover .app-tile-icon {
+  transform: scale(1.08);
+}
 .app-tile-new {
-  position: absolute; top: -4px; right: -6px;
-  font-size: 9px; font-weight: 700; color: #ff4d4f;
-  background: rgb(var(--container-bg-color)); padding: 1px 4px;
-  border-radius: 4px; border: 1px solid #ff4d4f; line-height: 1.3;
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  font-size: 9px;
+  font-weight: 700;
+  color: #ff4d4f;
+  background: rgb(var(--container-bg-color));
+  padding: 1px 4px;
+  border-radius: 4px;
+  border: 1px solid #ff4d4f;
+  line-height: 1.3;
 }
 .app-tile-badge {
-  position: absolute; top: -4px; right: -6px;
-  min-width: 18px; height: 18px; padding: 0 4px;
-  display: flex; align-items: center; justify-content: center;
-  background: #ff4d4f; color: #fff;
-  font-size: 9px; font-weight: 700; border-radius: 9px; line-height: 1;
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ff4d4f;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  border-radius: 9px;
+  line-height: 1;
 }
-.app-tile-badge.is-text { background: rgb(var(--primary-color)); padding: 0 5px; }
+.app-tile-badge.is-text {
+  background: rgb(var(--primary-color));
+  padding: 0 5px;
+}
 .app-tile-info {
-  flex: 1; min-width: 0;
-  display: flex; flex-direction: column;
-  gap: 3px; justify-content: center;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  justify-content: center;
 }
 .app-tile-name {
-  font-size: 14px; font-weight: 600; color: var(--text-1);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-1);
   text-align: left;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   line-height: 1.3;
 }
 .app-tile-desc {
-  font-size: 12px; color: var(--text-3);
+  font-size: 12px;
+  color: var(--text-3);
   text-align: left;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   line-height: 1.3;
 }
 /* 右侧箭头 */
 .app-tile-arrow {
   flex-shrink: 0;
-  width: 24px; height: 24px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
-  background: rgba(0,0,0,0.04);
-  display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, 0.04);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   opacity: 0;
   transform: translateX(-6px) scale(0.8);
-  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition:
+    transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+    border-color 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+    color 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .app-tile:hover .app-tile-arrow {
   opacity: 1;
@@ -2381,19 +3065,30 @@ function materialNextPage() {
   padding: 16px 18px;
   border: 1px solid var(--line-color);
   box-shadow: var(--shadow-1);
-  transition: transform 0.25s, border-color 0.25s, box-shadow 0.25s;
+  transition:
+    transform 0.25s,
+    border-color 0.25s,
+    box-shadow 0.25s;
 }
 .material-card:hover {
   transform: translateY(-3px);
   border-color: color-mix(in srgb, rgb(var(--primary-color)) 45%, var(--line-color));
-  box-shadow: 0 10px 24px -8px color-mix(in srgb, rgb(var(--primary-color)) 18%, rgba(0,0,0,0.12));
+  box-shadow: 0 10px 24px -8px color-mix(in srgb, rgb(var(--primary-color)) 18%, rgba(0, 0, 0, 0.12));
 }
 /* 总数角标 */
 .material-total-badge {
-  display: inline-flex; align-items: center; justify-content: center;
-  min-width: 18px; height: 18px; padding: 0 5px;
-  font-size: 11px; font-weight: 700; line-height: 1;
-  border-radius: 9px; background: #ef4444; color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  border-radius: 9px;
+  background: #ef4444;
+  color: #fff;
 }
 /* 头部右侧容器：切换按钮 + 更多 */
 .material-header-right {
@@ -2403,8 +3098,11 @@ function materialNextPage() {
 }
 /* 视图切换按钮组 */
 .view-toggle {
-  display: flex; gap: 4px;
-  background: var(--fill-2); padding: 3px; border-radius: 8px;
+  display: flex;
+  gap: 4px;
+  background: var(--fill-2);
+  padding: 3px;
+  border-radius: 8px;
 }
 /* 更多入口 */
 .material-more {
@@ -2419,62 +3117,111 @@ function materialNextPage() {
   color: rgb(var(--primary-color));
 }
 .view-toggle-btn {
-  display: flex; align-items: center; justify-content: center;
-  width: 28px; height: 28px;
-  border: none; background: transparent;
-  border-radius: 6px; cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
-.view-toggle-btn:hover { background: #e8e9f0; }
+.view-toggle-btn:hover {
+  background: #e8e9f0;
+}
 .view-toggle-btn.active {
   background: rgb(var(--container-bg-color));
-  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
 /* ── 列表视图 ── */
 .material-list {
-  display: flex; flex-direction: column;
+  display: flex;
+  flex-direction: column;
   gap: 2px;
 }
 .material-list-item {
-  display: flex; align-items: center; gap: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   padding: 8px 10px;
-  border-radius: 8px; cursor: pointer;
-  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  border-radius: 8px;
+  cursor: pointer;
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 .material-list-item:hover {
   background: color-mix(in srgb, rgb(var(--primary-color)) 8%, var(--mix-base));
   transform: translateY(-2px);
   box-shadow: 0 4px 10px color-mix(in srgb, rgb(var(--primary-color)) 10%, transparent);
 }
-.material-list-item:hover .material-list-name { color: rgb(var(--primary-color)); }
-.material-list-item:hover .material-list-type { color: rgb(var(--primary-color)); opacity: 0.8; }
-.material-list-item:hover .material-list-size { color: rgb(var(--primary-color)); opacity: 0.6; }
-.material-list-item:hover .material-list-time { color: rgb(var(--primary-color)); opacity: 0.6; }
+.material-list-item:hover .material-list-name {
+  color: rgb(var(--primary-color));
+}
+.material-list-item:hover .material-list-type {
+  color: rgb(var(--primary-color));
+  opacity: 0.8;
+}
+.material-list-item:hover .material-list-size {
+  color: rgb(var(--primary-color));
+  opacity: 0.6;
+}
+.material-list-item:hover .material-list-time {
+  color: rgb(var(--primary-color));
+  opacity: 0.6;
+}
 .material-list-icon {
-  width: 32px; height: 32px; border-radius: 8px;
-  display: flex; align-items: center; justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
 }
 .material-list-name {
-  flex: 1; min-width: 0;
-  font-size: 13px; color: var(--text-1); font-weight: 500;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--text-1);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .material-list-type {
   flex-shrink: 0;
-  font-size: 11px; color: var(--text-3);
-  min-width: 48px; text-align: center;
+  font-size: 11px;
+  color: var(--text-3);
+  min-width: 48px;
+  text-align: center;
 }
 .material-list-size {
   flex-shrink: 0;
-  font-size: 11px; color: var(--text-4);
-  min-width: 60px; text-align: right;
+  font-size: 11px;
+  color: var(--text-4);
+  min-width: 60px;
+  text-align: right;
 }
 .material-list-time {
   flex-shrink: 0;
-  font-size: 11px; color: var(--text-4);
-  min-width: 80px; text-align: right;
+  font-size: 11px;
+  color: var(--text-4);
+  min-width: 80px;
+  text-align: right;
 }
 
 /* ── 宫格视图（无边框，紧凑排列） ── */
@@ -2484,7 +3231,10 @@ function materialNextPage() {
   gap: 6px;
 }
 .material-grid-item {
-  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
   padding: 10px 6px;
   border-radius: 10px;
   cursor: pointer;
@@ -2494,37 +3244,60 @@ function materialNextPage() {
   background: var(--fill-2);
 }
 .material-grid-icon {
-  width: 36px; height: 36px;
-  display: flex; align-items: center; justify-content: center;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .material-grid-name {
-  font-size: 12px; color: var(--text-1); text-align: center;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-size: 12px;
+  color: var(--text-1);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   max-width: 100%;
 }
 
 /* ── 分页控件 ── */
 .material-pagination {
-  display: flex; align-items: center; justify-content: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   gap: 12px;
   margin-top: 8px;
 }
 .material-page-btn {
-  display: flex; align-items: center; justify-content: center;
-  width: 28px; height: 28px;
-  border: 1px solid #e0e0e6; background: rgb(var(--container-bg-color));
-  border-radius: 6px; cursor: pointer;
-  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid #e0e0e6;
+  background: rgb(var(--container-bg-color));
+  border-radius: 6px;
+  cursor: pointer;
+  transition:
+    transform 0.15s,
+    opacity 0.15s,
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    box-shadow 0.15s;
 }
 .material-page-btn:hover:not(:disabled) {
   border-color: rgb(var(--primary-color));
   color: rgb(var(--primary-color));
 }
 .material-page-btn:disabled {
-  opacity: 0.4; cursor: not-allowed;
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 .material-page-info {
-  font-size: 12px; color: var(--text-2);
-  min-width: 50px; text-align: center;
+  font-size: 12px;
+  color: var(--text-2);
+  min-width: 50px;
+  text-align: center;
 }
 </style>

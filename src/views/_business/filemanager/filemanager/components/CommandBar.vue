@@ -25,6 +25,7 @@ import {
   ImageOutline,
   ListOutline,
   RefreshOutline,
+  ScanOutline,
   SearchOutline,
   SettingsOutline,
   SwapVerticalOutline,
@@ -46,6 +47,8 @@ interface Props {
   showClearRecycle?: boolean;
   /** 有选中项时右侧控件整体替换为批量操作条，避免一屏出现两组操作入口 */
   selectionMode?: boolean;
+  /** 是否为管理员，控制扫描按钮显示 */
+  isAdmin?: boolean;
 }
 
 withDefaults(defineProps<Props>(), {
@@ -65,6 +68,7 @@ const emit = defineEmits<{
   (e: 'create', key: string): void;
   (e: 'upload', key: string): void;
   (e: 'clear-recycle'): void;
+  (e: 'scan-files'): void;
 }>();
 
 defineOptions({
@@ -236,6 +240,15 @@ defineOptions({
             </NIcon>
           </NButton>
         </NDropdown>
+
+        <NButton v-if="isAdmin" type="warning" @click="emit('scan-files')">
+          <template #icon>
+            <NIcon>
+              <ScanOutline />
+            </NIcon>
+          </template>
+          扫描物理文件
+        </NButton>
       </template>
     </div>
   </div>

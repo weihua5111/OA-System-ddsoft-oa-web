@@ -1,0 +1,245 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue';
+import { NEmpty, NSpin } from 'naive-ui';
+
+interface Props {
+  fileUrl: string;
+  fileType: 'docx' | 'xlsx' | 'pptx' | 'pdf';
+}
+
+const props = defineProps<Props>();
+
+const loading = ref(true);
+const error = ref(false);
+const errorMessage = ref('');
+const previewContent = ref('');
+
+// 检查文件类型
+const isDocx = computed(() => props.fileType === 'docx');
+const isXlsx = computed(() => props.fileType === 'xlsx');
+const isPptx = computed(() => props.fileType === 'pptx');
+const isPdf = computed(() => props.fileType === 'pdf');
+
+// 加载预览内容
+const loadPreview = async () => {
+  loading.value = true;
+  error.value = false;
+
+  try {
+    if (isDocx.value) {
+      await loadDocxPreview();
+    } else if (isXlsx.value) {
+      await loadXlsxPreview();
+    } else if (isPptx.value) {
+      await loadPptxPreview();
+    } else if (isPdf.value) {
+      await loadPdfPreview();
+    }
+  } catch (err: any) {
+    error.value = true;
+    errorMessage.value = err.message || '预览加载失败';
+    console.error('预览加载失败:', err);
+  } finally {
+    loading.value = false;
+  }
+};
+
+// 加载Word预览
+const loadDocxPreview = async () => {
+  try {
+    const mammoth = await import('mammoth');
+    const response = await fetch(props.fileUrl);
+    const arrayBuffer = await response.arrayBuffer();
+    const result = await mammoth.convertToHtml({ arrayBuffer });
+    previewContent.value = result.value;
+  } catch (err: any) {
+    throw new Error(`Word文档预览失败: ${err.message}`);
+  }
+};
+
+// 加载Excel预览
+const loadXlsxPreview = async () => {
+  try {
+    const XLSX = await import('xlsx');
+    const response = await fetch(props.fileUrl);
+    const arrayBuffer = await response.arrayBuffer();
+    const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+
+    // 获取第一个工作表
+    const firstSheetName = workbook.SheetNames[0];
+    const worksheet = workbook.Sheets[firstSheetName];
+
+    // 转换为HTML表格
+    const html = XLSX.utils.sheet_to_html(worksheet);
+    previewContent.value = html;
+  } catch (err: any) {
+    throw new Error(`Excel文档预览失败: ${err.message}`);
+  }
+};
+
+// 加载PowerPoint预览
+const loadPptxPreview = async () => {
+  try {
+    // PPTX预览需要额外的库，暂时不支持
+    throw new Error('PowerPoint预览功能暂未实现');
+  } catch (err: any) {
+    throw new Error(`PowerPoint文档预览失败: ${err.message}`);
+  }
+};
+
+// 加载PDF预览
+const loadPdfPreview = async () => {
+  try {
+    const pdfjsLib = await import('pdfjs-dist');
+
+    // 设置worker
+    pdfjsLib.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
+
+    const response = await fetch(props.fileUrl);
+    const arrayBuffer = await response.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+
+    // 渲染第一页
+    const page = await pdf.getPage(1);
+    const scale = 1.5;
+    const viewport = page.getViewport({ scale });
+
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d');
+    canvas.height = viewport.height;
+    canvas.width = viewport.width;
+
+    await page.render({
+      canvasContext: context,
+      viewport
+    }).promise;
+
+    previewContent.value = canvas.toDataURL();
+  } catch (err: any) {
+    throw new Error(`PDF文档预览失败: ${err.message}`);
+  }
+};
+
+onMounted(() => {
+  loadPreview();
+});
+</script>
+
+<template>
+  <div class="office-preview">
+    <div v-if="loading" class="preview-loading">
+      <NSpin size="large" />
+      <span>加载中...</span>
+    </div>
+
+    <div v-else-if="error" class="preview-error">
+      <NEmpty description="预览加载失败">
+        <template #extra>
+          <p class="error-message">{{ errorMessage }}</p>
+        </template>
+      </NEmpty>
+    </div>
+
+    <div v-else class="preview-content">
+      <!-- Word预览 -->
+      <div v-if="isDocx" class="docx-preview" v-html="previewContent"></div>
+
+      <!-- Excel预览 -->
+      <div v-if="isXlsx" class="xlsx-preview" v-html="previewContent"></div>
+
+      <!-- PowerPoint预览 -->
+      <div v-if="isPptx" class="pptx-preview">
+        <NEmpty description="PowerPoint预览功能暂未实现" />
+      </div>
+
+      <!-- PDF预览 -->
+      <div v-if="isPdf" class="pdf-preview">
+        <img :src="previewContent" alt="PDF预览" style="max-width: 100%; height: auto" />
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.office-preview {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.preview-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: 12px;
+  color: var(--n-text-color-3);
+}
+
+.preview-error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+}
+
+.error-message {
+  color: var(--n-error-color);
+  margin-top: 8px;
+}
+
+.preview-content {
+  flex: 1;
+  overflow: auto;
+  padding: 20px;
+}
+
+.docx-preview {
+  width: 100%;
+  height: 100%;
+}
+
+.docx-preview :deep(table) {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.docx-preview :deep(table td),
+.docx-preview :deep(table th) {
+  border: 1px solid #ddd;
+  padding: 8px;
+}
+
+.xlsx-preview {
+  width: 100%;
+  height: 100%;
+}
+
+.xlsx-preview :deep(table) {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.xlsx-preview :deep(table td),
+.xlsx-preview :deep(table th) {
+  border: 1px solid #ddd;
+  padding: 8px;
+  text-align: left;
+}
+
+.xlsx-preview :deep(table th) {
+  background-color: #f5f5f5;
+  font-weight: bold;
+}
+
+.pptx-preview,
+.pdf-preview {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+</style>

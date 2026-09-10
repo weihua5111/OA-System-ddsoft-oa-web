@@ -6,16 +6,30 @@
  * 20260821-重构：配置通过后端 API 持久化，不再使用 localStorage。
  */
 import { onMounted, reactive, ref } from 'vue';
-import { NCard, NButton, NSwitch, NSelect, NRadio, NRadioGroup, NColorPicker, NModal, NInput, useMessage } from 'naive-ui';
-
 import {
-  getWorkbenchCardConfig,
-  setWorkbenchCardConfig,
-  initWorkbenchConfig,
-  type WorkbenchCardConfig
-} from '@/views/wecom/components/workbench-config';
+  NButton,
+  NCard,
+  NColorPicker,
+  NInput,
+  NModal,
+  NRadio,
+  NRadioGroup,
+  NSelect,
+  NSwitch,
+  NUpload,
+  type UploadFileInfo,
+  useMessage
+} from 'naive-ui';
+import { uploadFile } from '@/service/api/system/personal-setting';
 import { fetchActiveCarousels } from '@/service/api/carousel';
-import { quickAppList, workbenchCategories, materialList } from '@/views/wecom/data';
+import {
+  type CardBackground,
+  type WorkbenchCardConfig,
+  getWorkbenchCardConfig,
+  initWorkbenchConfig,
+  setWorkbenchCardConfig
+} from '@/views/wecom/components/workbench-config';
+import { materialList, quickAppList, workbenchCategories } from '@/views/wecom/data';
 
 const message = useMessage();
 
@@ -66,7 +80,10 @@ const noticeColumnOptions: { label: string; value: string }[] = [
 const quickAppOptions: { label: string; value: number }[] = quickAppList.map(a => ({ label: a.name, value: a.id }));
 
 /** 系统应用分类下拉选项（来自工作台应用分类静态数据） */
-const categoryOptions: { label: string; value: number }[] = workbenchCategories.map(c => ({ label: c.name, value: c.id }));
+const categoryOptions: { label: string; value: number }[] = workbenchCategories.map(c => ({
+  label: c.name,
+  value: c.id
+}));
 
 /** 常用资料下拉选项（文件夹 + 文件的静态数据） */
 const materialOptions: { label: string; value: number }[] = materialList.map(m => ({ label: m.name, value: m.id }));
@@ -94,9 +111,7 @@ const showStatSourceDialog = ref(false);
 type StatSourceEdit = { id: string; name: string; enabled: boolean; config: string };
 
 /** 保证数据源列表可用（列表项取自配置并浅拷贝，编辑时不影响已持久化数据） */
-const statSources = ref<StatSourceEdit[]>(
-  (config.statSources || []).map(s => ({ ...s, config: s.config ?? '' }))
-);
+const statSources = ref<StatSourceEdit[]>((config.statSources || []).map(s => ({ ...s, config: s.config ?? '' })));
 
 /** 新增一个数据源行 */
 function addStatSource() {
@@ -119,6 +134,56 @@ async function save() {
   }
 }
 
+// ══════════════════════════════════════════════════════════════
+// 20260910-每张卡片的背景设置（无背景=透明 / 纯色背景 / 图片背景，参考主题设置的背景类型）
+// ══════════════════════════════════════════════════════════════
+
+/** 背景类型选项 */
+const bgTypeOptions = [
+  { label: '无背景（透明）', value: 'none' },
+  { label: '纯色背景', value: 'color' },
+  { label: '图片背景', value: 'image' }
+];
+
+/** 当前展开背景设置的卡片 key（同时只展开一行） */
+const bgExpanded = ref<string | null>(null);
+/** 当前展开行的背景图上传文件列表 */
+const bgFileList = ref<UploadFileInfo[]>([]);
+
+/** 取指定卡片的背景配置；缺省时按透明兜底并写回，保证模板 v-model 绑定安全 */
+function bgOf(key: string): CardBackground {
+  if (!config.cardBackgrounds) config.cardBackgrounds = {};
+  if (!config.cardBackgrounds[key]) config.cardBackgrounds[key] = { type: 'none' };
+  return config.cardBackgrounds[key];
+}
+
+/** 展开/收起某行背景设置，展开时同步该卡已保存的背景图预览 */
+function toggleBg(key: string) {
+  bgExpanded.value = bgExpanded.value === key ? null : key;
+  if (bgExpanded.value === key) {
+    const img = bgOf(key).image;
+    bgFileList.value = img
+      ? [{ id: key, name: img.split('/').pop() || 'background', status: 'finished', url: img } as UploadFileInfo]
+      : [];
+  }
+}
+
+/** 背景图本地上传（与主题设置一致，走 uploadFile 返回可访问地址） */
+async function onBgUpload({ file }: { file: UploadFileInfo }) {
+  const raw = file.file as File;
+  const key = bgExpanded.value;
+  if (!raw || !key) return;
+  try {
+    const uploaded = await uploadFile(raw, 'filemanager');
+    const fileInfo = Array.isArray(uploaded) ? uploaded[0] : uploaded;
+    const url = (fileInfo?.fileHref || '').split('?')[0];
+    if (url) bgOf(key).image = url;
+    bgFileList.value = [{ id: key, name: raw.name, status: 'finished', url } as UploadFileInfo];
+  } catch {
+    bgFileList.value = [];
+  }
+}
+
 /** 挂载时从后端加载配置并加载轮播图列表 */
 onMounted(async () => {
   const loaded = await initWorkbenchConfig();
@@ -132,129 +197,184 @@ onMounted(async () => {
     <NCard title="工作台卡片显示" :bordered="false" class="wb-card">
       <p class="wb-desc">控制 /wecom/workbench 工作台首页各卡片是否显示，保存后进入工作台即可看到效果。</p>
 
-      <div v-for="row in rows" :key="row.key" class="wb-row">
-        <div class="wb-info">
-          <span class="wb-name">{{ row.label }}</span>
-          <span class="wb-tip">{{ row.desc }}</span>
-        </div>
-        <!-- 功能设置区：中间留白给扩展设置，仅「轮播横幅」行提供轮播图绑定下拉 -->
-        <div class="wb-extend">
-          <template v-if="row.key === 'searchCarousel'">
-            <NSelect
-              class="wb-carousel-select"
-              :value="config.carouselId ?? null"
-              :options="carouselOptions"
-              :loading="carouselLoading"
-              placeholder="选择绑定的轮播图（不选则使用默认图）"
-              clearable
-              filterable
-              @update:value="v => (config.carouselId = (v as string | number | null) ?? null)"
-            />
-          </template>
-          <!-- 纯色横幅行：配色模式（跟随系统主题色 / 指定颜色）+ 颜色选择器 -->
-          <template v-else-if="row.key === 'banner'" class="wb-banner-color">
-            <NRadioGroup v-model:value="config.bannerColorMode">
-              <NRadio value="theme">跟随系统主题色</NRadio>
-              <NRadio value="custom">指定颜色</NRadio>
-            </NRadioGroup>
-            <NColorPicker
-              v-if="config.bannerColorMode === 'custom'"
-              :value="config.bannerColor ?? null"
-              :show-alpha="false"
-              size="small"
-              class="wb-color-picker"
-              @update:value="v => (config.bannerColor = typeof v === 'string' ? v : undefined)"
-            />
-          </template>
-          <!-- 信息栏目行：绑定轮播图 + 展示的信息栏目多选（flex 容器保证两个下拉左右间距） -->
-          <template v-else-if="row.key === 'noticeCard'">
-            <div class="wb-notice-extend">
+      <div v-for="row in rows" :key="row.key" class="wb-row-wrap">
+        <div class="wb-row">
+          <div class="wb-info">
+            <span class="wb-name">{{ row.label }}</span>
+            <span class="wb-tip">{{ row.desc }}</span>
+          </div>
+          <!-- 功能设置区：中间留白给扩展设置，仅「轮播横幅」行提供轮播图绑定下拉 -->
+          <div class="wb-extend">
+            <template v-if="row.key === 'searchCarousel'">
               <NSelect
-                class="wb-notice-carousel-select"
-                :value="config.noticeCarouselId ?? null"
+                class="wb-carousel-select"
+                :value="config.carouselId ?? null"
                 :options="carouselOptions"
                 :loading="carouselLoading"
-                placeholder="选择绑定的轮播图"
+                placeholder="选择绑定的轮播图（不选则使用默认图）"
                 clearable
                 filterable
-                @update:value="v => (config.noticeCarouselId = (v as string | number | null) ?? null)"
+                @update:value="v => (config.carouselId = (v as string | number | null) ?? null)"
               />
-              <NSelect
-                class="wb-column-select"
-                :value="config.noticeColumns ?? []"
-                :options="noticeColumnOptions"
-                placeholder="选择展示的信息栏目（可多选）"
-                multiple
-                clearable
-                filterable
-                @update:value="v => (config.noticeColumns = (v as string[]) ?? [])"
-              >
-              </NSelect>
-            </div>
-          </template>
-          <!-- 待办数据行：数据来源配置入口（驱动待办列表二级筛选 tab） -->
-          <template v-else-if="row.key === 'todoCard'">
-            <NButton size="small" @click="showStatSourceDialog = true">管理数据来源</NButton>
-            <span class="wb-extend-hint">配置各系统待办数据来源，驱动待办列表的二级筛选与计数</span>
-          </template>
-          <!-- 常用应用行：选择展示的快捷应用（可多选搜索） -->
-          <template v-else-if="row.key === 'quickCard'">
-            <div class="wb-app-extend">
-              <NSelect
-                :value="config.quickApps ?? []"
-                :options="quickAppOptions"
-                placeholder="选择展示的常用应用（可多选）"
-                multiple
-                clearable
-                filterable
-                class="wb-wide-select"
-                @update:value="v => (config.quickApps = (v as number[]) ?? [])"
+            </template>
+            <!-- 纯色横幅行：配色模式（跟随系统主题色 / 指定颜色）+ 颜色选择器 -->
+            <template v-else-if="row.key === 'banner'" class="wb-banner-color">
+              <NRadioGroup v-model:value="config.bannerColorMode">
+                <NRadio value="theme">跟随系统主题色</NRadio>
+                <NRadio value="custom">指定颜色</NRadio>
+              </NRadioGroup>
+              <NColorPicker
+                v-if="config.bannerColorMode === 'custom'"
+                :value="config.bannerColor ?? null"
+                :show-alpha="false"
+                size="small"
+                class="wb-color-picker"
+                @update:value="v => (config.bannerColor = typeof v === 'string' ? v : undefined)"
               />
-              <span class="wb-extend-hint">应用较多时工作台将分页显示</span>
-            </div>
-          </template>
-          <!-- 系统应用行：选择展示的应用分类（可多选，选后只显示所选分类应用） -->
-          <template v-else-if="row.key === 'appSection'">
-            <div class="wb-app-extend">
-              <NSelect
-                :value="config.appCategoryIds ?? []"
-                :options="categoryOptions"
-                placeholder="选择展示的应用分类（可多选，不选默认展示全部分类）"
-                multiple
-                clearable
-                filterable
-                class="wb-wide-select"
-                @update:value="v => (config.appCategoryIds = (v as number[]) ?? [])"
-              />
-              <span class="wb-extend-hint">选择后工作台仅展示所选分类的应用</span>
-            </div>
-          </template>
-          <!-- 常用资料行：选择展示的文件夹/文件（可多选搜索）+ 默认布局 -->
-          <template v-else-if="row.key === 'materialCard'">
-            <div class="wb-material-extend">
-              <NSelect
-                :value="config.materials ?? []"
-                :options="materialOptions"
-                placeholder="选择展示的常用资料（文件夹/文件，可多选）"
-                multiple
-                clearable
-                filterable
-                class="wb-wide-select"
-                @update:value="v => (config.materials = (v as number[]) ?? [])"
-              />
-              <!-- 默认布局独占第二行，占满整行宽度 -->
-              <div class="wb-extend-inline">
-                <span class="wb-extend-label">默认布局</span>
-                <NRadioGroup v-model:value="config.materialView" size="small">
-                  <NRadio value="list">列表</NRadio>
-                  <NRadio value="grid">宫格</NRadio>
-                </NRadioGroup>
-                <span class="wb-extend-hint">设置后生效于工作台预览页面</span>
+            </template>
+            <!-- 信息栏目行：绑定轮播图 + 展示的信息栏目多选（flex 容器保证两个下拉左右间距） -->
+            <template v-else-if="row.key === 'noticeCard'">
+              <div class="wb-notice-extend">
+                <NSelect
+                  class="wb-notice-carousel-select"
+                  :value="config.noticeCarouselId ?? null"
+                  :options="carouselOptions"
+                  :loading="carouselLoading"
+                  placeholder="选择绑定的轮播图"
+                  clearable
+                  filterable
+                  @update:value="v => (config.noticeCarouselId = (v as string | number | null) ?? null)"
+                />
+                <NSelect
+                  class="wb-column-select"
+                  :value="config.noticeColumns ?? []"
+                  :options="noticeColumnOptions"
+                  placeholder="选择展示的信息栏目（可多选）"
+                  multiple
+                  clearable
+                  filterable
+                  @update:value="v => (config.noticeColumns = (v as string[]) ?? [])"
+                ></NSelect>
               </div>
+            </template>
+            <!-- 待办数据行：数据来源配置入口（驱动待办列表二级筛选 tab） -->
+            <template v-else-if="row.key === 'todoCard'">
+              <NButton size="small" @click="showStatSourceDialog = true">管理数据来源</NButton>
+              <span class="wb-extend-hint">配置各系统待办数据来源，驱动待办列表的二级筛选与计数</span>
+            </template>
+            <!-- 常用应用行：选择展示的快捷应用（可多选搜索） -->
+            <template v-else-if="row.key === 'quickCard'">
+              <div class="wb-app-extend">
+                <NSelect
+                  :value="config.quickApps ?? []"
+                  :options="quickAppOptions"
+                  placeholder="选择展示的常用应用（可多选）"
+                  multiple
+                  clearable
+                  filterable
+                  class="wb-wide-select"
+                  @update:value="v => (config.quickApps = (v as number[]) ?? [])"
+                />
+                <span class="wb-extend-hint">应用较多时工作台将分页显示</span>
+              </div>
+            </template>
+            <!-- 系统应用行：选择展示的应用分类（可多选，选后只显示所选分类应用） -->
+            <template v-else-if="row.key === 'appSection'">
+              <div class="wb-app-extend">
+                <NSelect
+                  :value="config.appCategoryIds ?? []"
+                  :options="categoryOptions"
+                  placeholder="选择展示的应用分类（可多选，不选默认展示全部分类）"
+                  multiple
+                  clearable
+                  filterable
+                  class="wb-wide-select"
+                  @update:value="v => (config.appCategoryIds = (v as number[]) ?? [])"
+                />
+                <span class="wb-extend-hint">选择后工作台仅展示所选分类的应用</span>
+              </div>
+            </template>
+            <!-- 常用资料行：选择展示的文件夹/文件（可多选搜索）+ 默认布局 -->
+            <template v-else-if="row.key === 'materialCard'">
+              <div class="wb-material-extend">
+                <NSelect
+                  :value="config.materials ?? []"
+                  :options="materialOptions"
+                  placeholder="选择展示的常用资料（文件夹/文件，可多选）"
+                  multiple
+                  clearable
+                  filterable
+                  class="wb-wide-select"
+                  @update:value="v => (config.materials = (v as number[]) ?? [])"
+                />
+                <!-- 默认布局独占第二行，占满整行宽度 -->
+                <div class="wb-extend-inline">
+                  <span class="wb-extend-label">默认布局</span>
+                  <NRadioGroup v-model:value="config.materialView" size="small">
+                    <NRadio value="list">列表</NRadio>
+                    <NRadio value="grid">宫格</NRadio>
+                  </NRadioGroup>
+                  <span class="wb-extend-hint">设置后生效于工作台预览页面</span>
+                </div>
+              </div>
+            </template>
+          </div>
+          <!-- 20260910-背景设置按钮：展开该卡背景类型/颜色/图片配置（type=none 时高亮为默认态） -->
+          <NButton
+            size="small"
+            quaternary
+            :type="bgOf(row.key).type === 'none' ? 'default' : 'primary'"
+            @click="toggleBg(row.key)"
+          >
+            背景
+          </NButton>
+          <NSwitch class="wb-switch" :value="config[row.key]" @update:value="v => (config[row.key] = v as boolean)" />
+        </div>
+
+        <!-- 20260910-背景设置面板（无背景=透明 / 纯色背景 / 图片背景，参考主题设置的背景类型） -->
+        <div v-if="bgExpanded === row.key" class="wb-bg-panel">
+          <div class="wb-bg-line">
+            <span class="wb-extend-label">背景类型</span>
+            <NSelect
+              class="wb-bg-select"
+              :value="bgOf(row.key).type"
+              :options="bgTypeOptions"
+              size="small"
+              @update:value="v => (bgOf(row.key).type = v as CardBackground['type'])"
+            />
+          </div>
+          <template v-if="bgOf(row.key).type === 'color'">
+            <div class="wb-bg-line">
+              <span class="wb-extend-label">背景色</span>
+              <NColorPicker
+                :value="bgOf(row.key).color ?? '#0E42D2'"
+                :show-alpha="false"
+                size="small"
+                class="wb-bg-color"
+                @update:value="v => (bgOf(row.key).color = typeof v === 'string' ? v : undefined)"
+              />
             </div>
           </template>
+          <template v-if="bgOf(row.key).type === 'image'">
+            <div class="wb-bg-line">
+              <span class="wb-extend-label">背景图地址</span>
+              <NInput
+                :value="bgOf(row.key).image ?? ''"
+                size="small"
+                placeholder="https://..."
+                class="wb-bg-input"
+                @update:value="v => (bgOf(row.key).image = v ? String(v) : undefined)"
+              />
+            </div>
+            <div class="wb-bg-line">
+              <span class="wb-extend-label">本地上传</span>
+              <NUpload v-model:file-list="bgFileList" :max="1" accept="image/*" :custom-request="onBgUpload">
+                <NButton size="small" type="primary">选择图片</NButton>
+              </NUpload>
+            </div>
+          </template>
+          <span class="wb-extend-hint">不设置背景时为透明，使用卡片默认样式；设置背景色或背景图后整张卡片生效。</span>
         </div>
-        <NSwitch class="wb-switch" :value="config[row.key]" @update:value="v => (config[row.key] = v as boolean)" />
       </div>
 
       <div class="wb-footer">

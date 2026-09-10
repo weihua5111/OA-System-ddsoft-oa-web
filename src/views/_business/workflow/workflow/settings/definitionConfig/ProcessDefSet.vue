@@ -15,6 +15,29 @@
 <script setup lang="ts">
 import { defineOptions } from 'vue';
 import { ref, reactive, computed, watch, onMounted, onBeforeUnmount, nextTick, h } from 'vue';
+// ============ 诊断日志结束 ============
+// Naive UI 组件
+import { NModal, NTabs, NTabPane, NTab, NCard, NSpin, NAlert, NButton, NCheckbox, NCheckboxGroup, NGrid, NGi, NSpace, NFormItem, NRadioGroup, NRadio, NSwitch, NInputNumber, NSelect, NInput, NRate, NColorPicker, useMessage } from 'naive-ui';
+
+// 图标 - 使用Naive UI内置图标
+import {
+  fetchGetModelSteps,
+  fetchOaSteps,
+  fetchSaveStepSettingBatch,
+  fetchGetStepSetting,
+  fetchBatchGetStepSettings,
+  fetchStepSettingLastUpdated,
+  fetchProcessVersions
+} from '@/service/api/workflow';
+import { useAppStore } from '@/store/modules/app';
+import Icon from '@/components/common/Icon.vue';
+// 子面板组件 - 【对齐tr ProcessDefSet.vue: 各Tab对应的配置组件】
+import UserSelector from '@/views/design/components/UserSelector/index.vue';
+import ButtonConfigPanel from './components/ButtonConfigPanel.vue';
+import BasicOptionsPanel from './components/BasicOptionsPanel.vue';
+import StartEventBasicPanel from './components/StartEventBasicPanel.vue';
+import UserConfigPanel from './components/UserConfigPanel.vue';
+import FormManagementPanel from './components/FormManagementPanel.vue';
 
 // ============ 步骤配置同步诊断日志（自动 stack trace + 上下文快照） ============
 const STEP_SYNC_TAG = '%c[__stepSync]%c';
@@ -111,60 +134,38 @@ function logSync(event: string, payload: Record<string, any>) {
   console.log('diff topRef vs cache[active]:', diffCacheAndTopRef());
   console.log('extra:', payload);
   console.groupEnd();
-}
-// ============ 诊断日志结束 ============
-// Naive UI 组件
-import { NModal, NTabs, NTabPane, NTab, NCard, NSpin, NAlert, NButton, NCheckbox, NCheckboxGroup, NGrid, NGi, NSpace, NFormItem, NRadioGroup, NRadio, NSwitch, NInputNumber, NSelect, NInput, NRate, NColorPicker, useMessage } from 'naive-ui';
-
-// 图标 - 使用Naive UI内置图标
-import Icon from '@/components/common/Icon.vue';
-// 子面板组件 - 【对齐tr ProcessDefSet.vue: 各Tab对应的配置组件】
-import ButtonConfigPanel from './components/ButtonConfigPanel.vue';
-import BasicOptionsPanel from './components/BasicOptionsPanel.vue';
-import StartEventBasicPanel from './components/StartEventBasicPanel.vue';
-import UserConfigPanel from './components/UserConfigPanel.vue';
-import FormManagementPanel from './components/FormManagementPanel.vue';   // 【新增】表单管理（完整版）
+} // 【新增】表单管理（完整版）
 import ProcessRouterPanel from './components/ProcessRouterPanel.vue';
 import StepAppendFunPanel from './components/StepAppendFunPanel.vue';
-import CollaborationPanel from './components/CollaborationPanel.vue';      // 【新增】协同工作
-import StorageConfigPanel from './components/StorageConfigPanel.vue';      // 【新增】存储配置
-import AttachStorageConfig from './components/AttachStorageConfig.vue';       // 【新增】附件存储名称配置
+import CollaborationPanel from './components/CollaborationPanel.vue'; // 【新增】协同工作
+import StorageConfigPanel from './components/StorageConfigPanel.vue'; // 【新增】存储配置
+import AttachStorageConfig from './components/AttachStorageConfig.vue'; // 【新增】附件存储名称配置
 import LedgerConfig from './components/LedgerConfig.vue';
 // 子组件
 import dataOperation from './dataOperation/index.vue';
-import operationConfig from './operationConfig/index.vue';                 // 【新增】联动操作
-import kanbanConfig from './operationConfig/kanban.vue';                  // 【新增】应用看板
-import splicing from './operationConfig/splicing.vue';                     // 【新增】拼接设置
+import operationConfig from './operationConfig/index.vue'; // 【新增】联动操作
+import kanbanConfig from './operationConfig/kanban.vue'; // 【新增】应用看板
+import splicing from './operationConfig/splicing.vue'; // 【新增】拼接设置
 // 类型定义
 import type {
-  StepInfo,
-  ProcessDefConfig,
   BasicOptions,
+  ButtonFunctionConfig,
+  CustomLabelConfig,
   OpinionConfig,
   PcStepConfig,
-  VisibilityConfig,
-  TimeLimitConfig,
+  ProcessDefConfig,
   PublicAttAuthority,
-  CustomLabelConfig,
-  ButtonFunctionConfig
+  StepInfo,
+  TimeLimitConfig,
+  VisibilityConfig
 } from './types';
 import type { Ref } from 'vue';
 // API
-import {
-  fetchGetModelSteps,
-  fetchOaSteps,
-  fetchSaveStepSettingBatch,
-  fetchGetStepSetting,
-  fetchBatchGetStepSettings,
-  fetchStepSettingLastUpdated,
-  fetchProcessVersions
-} from '@/service/api/workflow';
 // app store - 用于保存成功后整体刷新页面
-import { useAppStore } from '@/store/modules/app';
 // 模型API - 用于获取BPMN XML 和步骤缓存
-import { fetchModelXml, fetchModelSteps } from '@/service/api/workflow/model';
+import { fetchModelSteps, fetchModelXml } from '@/service/api/workflow/model';
 // 表单API - 用于加载表单选项列表
-import { getFormDesignList, fetchGetFormDesignPage } from '@/service/api/formDesign';
+import { fetchGetFormDesignPage, getFormDesignList } from '@/service/api/formDesign';
 // 应用分类API - 用于按 formGroup 名称分组展示表单
 import { fetchGetAppClassifyTreeByBusinessType } from '@/service/api/app-classify';
 
@@ -172,7 +173,6 @@ import { fetchGetAppClassifyTreeByBusinessType } from '@/service/api/app-classif
 import { getAuthorization } from '@/service/request/shared';
 
 // 用户选择器组件 - 【接入选择器组件】
-import UserSelector from '@/views/design/components/UserSelector/index.vue';
 
 // ==================== 常量定义 ====================
 
@@ -189,7 +189,7 @@ interface Props {
   modelId: string;
   procId?: string;
   procVersion?: number;
-  modelKey?: string;  // 20260805-新增：用于获取版本列表
+  modelKey?: string; // 20260805-新增：用于获取版本列表
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -238,7 +238,14 @@ let pollTimer: ReturnType<typeof setInterval> | null = null;
 
 /** 加载版本列表 */
 async function loadVersionList() {
-  console.log('[loadVersionList] 开始加载，modelKey=', modelKey.value, 'modelId=', props.modelId, 'procVersion=', props.procVersion);
+  console.log(
+    '[loadVersionList] 开始加载，modelKey=',
+    modelKey.value,
+    'modelId=',
+    props.modelId,
+    'procVersion=',
+    props.procVersion
+  );
 
   // 优先使用 modelId 接口（20260805修复：modelKey 可能与 proc_info.key 不一致）
   let res: any = null;
@@ -323,7 +330,9 @@ async function checkRemoteUpdate() {
     const res = await fetchStepSettingLastUpdated(props.modelId);
     const ts = (res as any)?.data?.lastUpdated ?? 0;
     if (ts > lastLoadedUpdateTime.value) {
-      console.log(`[crossTabSync] 检测到远程更新: lastLoaded=${lastLoadedUpdateTime.value}, remote=${ts}, 触发 loadConfig`);
+      console.log(
+        `[crossTabSync] 检测到远程更新: lastLoaded=${lastLoadedUpdateTime.value}, remote=${ts}, 触发 loadConfig`
+      );
       // 【关键】仅当 lastLoadedUpdateTime > 0（说明本地曾经加载过）才触发静默刷新
       // 否则说明本次会话还未完成首次加载，让首次加载自然完成
       if (lastLoadedUpdateTime.value > 0) {
@@ -381,7 +390,7 @@ function startSseSubscription() {
     sseSource = new EventSource(url, { withCredentials: true });
 
     // 初始 snapshot（包含当前 etag）：仅用作日志，不触发刷新
-    sseSource.addEventListener('snapshot', (ev) => {
+    sseSource.addEventListener('snapshot', ev => {
       console.log('[SSE] snapshot received:', (ev as MessageEvent).data);
     });
 
@@ -522,8 +531,6 @@ const tabDataCache = ref<Record<string, any>>({});
  */
 const batchDataReady = ref(false);
 
-
-
 // ==================== 步骤数据（从BPMN XML动态加载） ====================
 
 /** 步骤列表（从新业务图BPMN XML解析） */
@@ -570,29 +577,32 @@ const basicOptions = ref<BasicOptions>({
 });
 
 /** 带 fallback 的基本选项（防止 basicOptions.value 为 undefined） */
-const safeBasicOptions = computed(() => basicOptions.value || {
-  showQuick: true,
-  showAgree: true,
-  showEvaluate: false,
-  showFeedbackTime: false,
-  enableNotice: false,
-  showCustomLabel: false,
-  showProcessStepChart: true,
-  showPublicAtt: true,
-  showOpinionEdit: true,
-  backUpOpinionAbled: false,
-  showRelatedData: true,
-  showAutographPhoto: true,
-  showStartTime: false,
-  showConsumeTime: false,
-  showEditDelOption: true,
-  opinionPosition: false,
-  userSelectInDetail: false,
-  requiredOption: false,
-  requiredOpinion: false,
-  agreeRequired: false,
-  disagreeRequired: false
-});
+const safeBasicOptions = computed(
+  () =>
+    basicOptions.value || {
+      showQuick: true,
+      showAgree: true,
+      showEvaluate: false,
+      showFeedbackTime: false,
+      enableNotice: false,
+      showCustomLabel: false,
+      showProcessStepChart: true,
+      showPublicAtt: true,
+      showOpinionEdit: true,
+      backUpOpinionAbled: false,
+      showRelatedData: true,
+      showAutographPhoto: true,
+      showStartTime: false,
+      showConsumeTime: false,
+      showEditDelOption: true,
+      opinionPosition: false,
+      userSelectInDetail: false,
+      requiredOption: false,
+      requiredOpinion: false,
+      agreeRequired: false,
+      disagreeRequired: false
+    }
+);
 
 // ==================== 开始事件配置数据 ====================
 
@@ -671,12 +681,15 @@ const startEventConfig = ref<StartEventConfig>({
 });
 
 /** 带 fallback 的开始事件配置 */
-const safeStartEventConfig = computed(() => startEventConfig.value || {
-  timingSubmit: { enabled: false, rules: [], stepDefaults: [] },
-  conditionSubmit: { enabled: false, conditions: [], logicType: 'and' },
-  eventSubmit: { enabled: false, eventType: '', eventExpression: '' },
-  apiSubmit: { enabled: false, apiUrl: '', apiMethod: 'POST', apiHeaders: {}, apiBody: '' }
-});
+const safeStartEventConfig = computed(
+  () =>
+    startEventConfig.value || {
+      timingSubmit: { enabled: false, rules: [], stepDefaults: [] },
+      conditionSubmit: { enabled: false, conditions: [], logicType: 'and' },
+      eventSubmit: { enabled: false, eventType: '', eventExpression: '' },
+      apiSubmit: { enabled: false, apiUrl: '', apiMethod: 'POST', apiHeaders: {}, apiBody: '' }
+    }
+);
 
 /** 意见框配置 - 【对齐tr: opinionConfig相关字段】 */
 const opinionConfig = ref<OpinionConfig>({
@@ -692,17 +705,20 @@ const opinionConfig = ref<OpinionConfig>({
 });
 
 /** 带 fallback 的意见框配置（防止 opinionConfig.value 为 undefined） */
-const safeOpinionConfig = computed(() => opinionConfig.value || {
-  customOpinionName: '',
-  opinionTip: '请输入审批意见',
-  feedbackCopywriting: '',
-  evaluateName: '',
-  noticeTime: '',
-  noticeExpression: '',
-  timeOutNoticeExpression: '',
-  autoUserList: '',
-  timeOutFeedbackUserList: ''
-});
+const safeOpinionConfig = computed(
+  () =>
+    opinionConfig.value || {
+      customOpinionName: '',
+      opinionTip: '请输入审批意见',
+      feedbackCopywriting: '',
+      evaluateName: '',
+      noticeTime: '',
+      noticeExpression: '',
+      timeOutNoticeExpression: '',
+      autoUserList: '',
+      timeOutFeedbackUserList: ''
+    }
+);
 
 /** 自定义标签ID - 【对齐tr: menuTypeId】 */
 const menuTypeId = ref<string>('');
@@ -839,7 +855,7 @@ const publicAtt = ref({
     { type: 'done', value: false, attFun: { edit: false, read: false, download: false } }
   ],
   ccUser: { value: true, attFun: { edit: false, read: false, download: false } },
-  otherStep: [{ stepIds: [], value: true, attFun: { edit: false, read: false, download: false } }]  // value=true
+  otherStep: [{ stepIds: [], value: true, attFun: { edit: false, read: false, download: false } }] // value=true
 });
 
 /**
@@ -851,15 +867,20 @@ const safePublicAtt = computed({
   get() {
     const val = publicAtt.value;
     return {
-      userCrossAuthority: val?.userCrossAuthority ?? { value: false, attFun: { edit: false, read: false, download: false } },
+      userCrossAuthority: val?.userCrossAuthority ?? {
+        value: false,
+        attFun: { edit: false, read: false, download: false }
+      },
       ccUser: val?.ccUser ?? { value: false, attFun: { edit: false, read: false, download: false } },
-      tempSignUser: Array.isArray(val?.tempSignUser) ? val.tempSignUser : [
-        { type: 'do', value: false, attFun: { edit: false, read: false, download: false } },
-        { type: 'done', value: false, attFun: { edit: false, read: false, download: false } }
-      ],
-      otherStep: Array.isArray(val?.otherStep) ? val.otherStep : [
-        { stepIds: [], value: false, attFun: { edit: false, read: false, download: false } }
-      ]
+      tempSignUser: Array.isArray(val?.tempSignUser)
+        ? val.tempSignUser
+        : [
+            { type: 'do', value: false, attFun: { edit: false, read: false, download: false } },
+            { type: 'done', value: false, attFun: { edit: false, read: false, download: false } }
+          ],
+      otherStep: Array.isArray(val?.otherStep)
+        ? val.otherStep
+        : [{ stepIds: [], value: false, attFun: { edit: false, read: false, download: false } }]
     };
   },
   set(val) {
@@ -1112,22 +1133,25 @@ const curFlowNodeData = ref({
     statisticsFlag: false,
     statistics: []
   },
-  splicingSet: [],  // 拼接设置 - 【对齐tr splicingSet】
-  flowSet: []       // 数据操作配置 - 【对齐tr flowSet】
+  splicingSet: [], // 拼接设置 - 【对齐tr splicingSet】
+  flowSet: [] // 数据操作配置 - 【对齐tr flowSet】
 });
 
 /** 带 fallback 的 curFlowNodeData（防止访问 undefined 属性时报错） */
-const safeCurFlowNodeData = computed(() => curFlowNodeData.value || {
-  id: '',
-  firstStep: 0,
-  basic: { ...DEFAULT_BASIC },
-  stepUser: {},
-  sign: {},
-  form: {},
-  flowkbSet: {},
-  splicingSet: [],  // 【对齐tr splicingSet】
-  flowSet: []       // 【对齐tr flowSet】
-});
+const safeCurFlowNodeData = computed(
+  () =>
+    curFlowNodeData.value || {
+      id: '',
+      firstStep: 0,
+      basic: { ...DEFAULT_BASIC },
+      stepUser: {},
+      sign: {},
+      form: {},
+      flowkbSet: {},
+      splicingSet: [], // 【对齐tr splicingSet】
+      flowSet: [] // 【对齐tr flowSet】
+    }
+);
 
 // ==================== 步骤配置缓存 ====================
 
@@ -1341,8 +1365,8 @@ function setShareFormStepList() {
       // 复制并补充 value / disabled 字段，符合 NSelect 的 options 协议
       newList.push({
         ...stepItem,
-        value: stepItem.key,         // NSelect 需要 value 字段
-        disabled: stepItem.key === currentKey  // 当前步骤不可共享给自己
+        value: stepItem.key, // NSelect 需要 value 字段
+        disabled: stepItem.key === currentKey // 当前步骤不可共享给自己
       });
     }
   }
@@ -1488,7 +1512,7 @@ function saveBasicOptions() {
         weekDayExclude: weekDayExclude.value,
         funChoose: { copyTo: false, comment: false, entrust: false },
         publicAtt: JSON.parse(JSON.stringify(publicAtt.value)),
-        funConfig: allFlowNodeData.value[stepKey]?.basic?.funConfig || safeCurFlowNodeData.basic?.funConfig || {},
+        funConfig: allFlowNodeData.value[stepKey]?.basic?.funConfig || safeCurFlowNodeData.value.basic?.funConfig || {},
         stepOpinionEfficiency: JSON.parse(JSON.stringify(stepOpinionEfficiency.value)),
         stepIconList: JSON.parse(JSON.stringify(stepIconList.value))
       };
@@ -1663,10 +1687,15 @@ function handleStepShowUpdate(val: string) {
   const k = activeStepKey.value;
   if (k) {
     // 【关键修复】更新全局缓存，否则 handleSave 时读不到用户最新的修改
-    if (!visibilityConfigs.value[k]) visibilityConfigs.value[k] = {
-      stepShow: 'allStep', stepAttShow: 'allStep', opinionShow: 'allStep',
-      showStepList: [], showAttStepList: [], showOpinionStepList: []
-    };
+    if (!visibilityConfigs.value[k])
+      visibilityConfigs.value[k] = {
+        stepShow: 'allStep',
+        stepAttShow: 'allStep',
+        opinionShow: 'allStep',
+        showStepList: [],
+        showAttStepList: [],
+        showOpinionStepList: []
+      };
     visibilityConfigs.value[k].stepShow = val;
     if (!allFlowNodeData.value[k]) allFlowNodeData.value[k] = { id: k, basic: {} };
     if (!allFlowNodeData.value[k].basic) allFlowNodeData.value[k].basic = {};
@@ -1682,15 +1711,21 @@ function handleStepAttShowUpdate(val: string) {
   visibilityConfig.value.stepAttShow = val;
   const k = activeStepKey.value;
   if (k) {
-    if (!visibilityConfigs.value[k]) visibilityConfigs.value[k] = {
-      stepShow: 'allStep', stepAttShow: 'allStep', opinionShow: 'allStep',
-      showStepList: [], showAttStepList: [], showOpinionStepList: []
-    };
+    if (!visibilityConfigs.value[k])
+      visibilityConfigs.value[k] = {
+        stepShow: 'allStep',
+        stepAttShow: 'allStep',
+        opinionShow: 'allStep',
+        showStepList: [],
+        showAttStepList: [],
+        showOpinionStepList: []
+      };
     visibilityConfigs.value[k].stepAttShow = val;
     if (!allFlowNodeData.value[k]) allFlowNodeData.value[k] = { id: k, basic: {} };
     if (!allFlowNodeData.value[k].basic) allFlowNodeData.value[k].basic = {};
     allFlowNodeData.value[k].basic.stepAttShow = { display: val, stepList: showAttStepList.value };
-    if (curFlowNodeData.value) curFlowNodeData.value.basic.stepAttShow = { display: val, stepList: showAttStepList.value };
+    if (curFlowNodeData.value)
+      curFlowNodeData.value.basic.stepAttShow = { display: val, stepList: showAttStepList.value };
   }
 }
 
@@ -1701,15 +1736,21 @@ function handleOpinionShowUpdate(val: string) {
   visibilityConfig.value.opinionShow = val;
   const k = activeStepKey.value;
   if (k) {
-    if (!visibilityConfigs.value[k]) visibilityConfigs.value[k] = {
-      stepShow: 'allStep', stepAttShow: 'allStep', opinionShow: 'allStep',
-      showStepList: [], showAttStepList: [], showOpinionStepList: []
-    };
+    if (!visibilityConfigs.value[k])
+      visibilityConfigs.value[k] = {
+        stepShow: 'allStep',
+        stepAttShow: 'allStep',
+        opinionShow: 'allStep',
+        showStepList: [],
+        showAttStepList: [],
+        showOpinionStepList: []
+      };
     visibilityConfigs.value[k].opinionShow = val;
     if (!allFlowNodeData.value[k]) allFlowNodeData.value[k] = { id: k, basic: {} };
     if (!allFlowNodeData.value[k].basic) allFlowNodeData.value[k].basic = {};
     allFlowNodeData.value[k].basic.opinionShow = { display: val, stepList: showOpinionStepList.value };
-    if (curFlowNodeData.value) curFlowNodeData.value.basic.opinionShow = { display: val, stepList: showOpinionStepList.value };
+    if (curFlowNodeData.value)
+      curFlowNodeData.value.basic.opinionShow = { display: val, stepList: showOpinionStepList.value };
   }
 }
 
@@ -1730,19 +1771,24 @@ function handleShowStepListUpdate(val: any[]) {
   // 必须在顶层 ref 落地前做一次规范化：v.value 优先，没有就退回到字符串本身。
   // 【关键】val 可能是 null/undefined/单值，必须先包成数组
   const arr = normalizeToArray(val);
-  const normalized = arr.map((v: any) =>
-    v && typeof v === 'object' ? (v.value ?? v.key ?? v) : v
-  ).filter((x: any) => x !== undefined && x !== null);
+  const normalized = arr
+    .map((v: any) => (v && typeof v === 'object' ? (v.value ?? v.key ?? v) : v))
+    .filter((x: any) => x !== undefined && x !== null);
   showStepList.value = normalized;
   // 【关键修复】同步顶层 visibilityConfig.value
   visibilityConfig.value.showStepList = [...normalized];
-  //同步到 visibilityConfigs 全局缓存，否则 handleSave 读不到修改
+  // 同步到 visibilityConfigs 全局缓存，否则 handleSave 读不到修改
   const k = activeStepKey.value;
   if (k) {
-    if (!visibilityConfigs.value[k]) visibilityConfigs.value[k] = {
-      stepShow: 'allStep', stepAttShow: 'allStep', opinionShow: 'allStep',
-      showStepList: [], showAttStepList: [], showOpinionStepList: []
-    };
+    if (!visibilityConfigs.value[k])
+      visibilityConfigs.value[k] = {
+        stepShow: 'allStep',
+        stepAttShow: 'allStep',
+        opinionShow: 'allStep',
+        showStepList: [],
+        showAttStepList: [],
+        showOpinionStepList: []
+      };
     visibilityConfigs.value[k].showStepList = normalized;
     if (!allFlowNodeData.value[k]) allFlowNodeData.value[k] = { id: k, basic: {} };
     if (!allFlowNodeData.value[k].basic) allFlowNodeData.value[k].basic = {};
@@ -1753,47 +1799,59 @@ function handleShowStepListUpdate(val: any[]) {
 
 function handleShowAttStepListUpdate(val: any[]) {
   const arr = normalizeToArray(val);
-  const normalized = arr.map((v: any) =>
-    v && typeof v === 'object' ? (v.value ?? v.key ?? v) : v
-  ).filter((x: any) => x !== undefined && x !== null);
+  const normalized = arr
+    .map((v: any) => (v && typeof v === 'object' ? (v.value ?? v.key ?? v) : v))
+    .filter((x: any) => x !== undefined && x !== null);
   showAttStepList.value = normalized;
   // 同步到 visibilityConfigs 全局缓存
   // 【关键修复】同步顶层 visibilityConfig.value
   visibilityConfig.value.showAttStepList = [...normalized];
   const k = activeStepKey.value;
   if (k) {
-    if (!visibilityConfigs.value[k]) visibilityConfigs.value[k] = {
-      stepShow: 'allStep', stepAttShow: 'allStep', opinionShow: 'allStep',
-      showStepList: [], showAttStepList: [], showOpinionStepList: []
-    };
+    if (!visibilityConfigs.value[k])
+      visibilityConfigs.value[k] = {
+        stepShow: 'allStep',
+        stepAttShow: 'allStep',
+        opinionShow: 'allStep',
+        showStepList: [],
+        showAttStepList: [],
+        showOpinionStepList: []
+      };
     visibilityConfigs.value[k].showAttStepList = normalized;
     if (!allFlowNodeData.value[k]) allFlowNodeData.value[k] = { id: k, basic: {} };
     if (!allFlowNodeData.value[k].basic) allFlowNodeData.value[k].basic = {};
     allFlowNodeData.value[k].basic.stepAttShow = { display: stepAttShow.value, stepList: normalized };
-    if (curFlowNodeData.value) curFlowNodeData.value.basic.stepAttShow = { display: stepAttShow.value, stepList: normalized };
+    if (curFlowNodeData.value)
+      curFlowNodeData.value.basic.stepAttShow = { display: stepAttShow.value, stepList: normalized };
   }
 }
 
 function handleShowOpinionStepListUpdate(val: any[]) {
   const arr = normalizeToArray(val);
-  const normalized = arr.map((v: any) =>
-    v && typeof v === 'object' ? (v.value ?? v.key ?? v) : v
-  ).filter((x: any) => x !== undefined && x !== null);
+  const normalized = arr
+    .map((v: any) => (v && typeof v === 'object' ? (v.value ?? v.key ?? v) : v))
+    .filter((x: any) => x !== undefined && x !== null);
   showOpinionStepList.value = normalized;
   // 同步到 visibilityConfigs 全局缓存
   // 【关键修复】同步顶层 visibilityConfig.value
   visibilityConfig.value.showOpinionStepList = [...normalized];
   const k = activeStepKey.value;
   if (k) {
-    if (!visibilityConfigs.value[k]) visibilityConfigs.value[k] = {
-      stepShow: 'allStep', stepAttShow: 'allStep', opinionShow: 'allStep',
-      showStepList: [], showAttStepList: [], showOpinionStepList: []
-    };
+    if (!visibilityConfigs.value[k])
+      visibilityConfigs.value[k] = {
+        stepShow: 'allStep',
+        stepAttShow: 'allStep',
+        opinionShow: 'allStep',
+        showStepList: [],
+        showAttStepList: [],
+        showOpinionStepList: []
+      };
     visibilityConfigs.value[k].showOpinionStepList = normalized;
     if (!allFlowNodeData.value[k]) allFlowNodeData.value[k] = { id: k, basic: {} };
     if (!allFlowNodeData.value[k].basic) allFlowNodeData.value[k].basic = {};
     allFlowNodeData.value[k].basic.opinionShow = { display: opinionShow.value, stepList: normalized };
-    if (curFlowNodeData.value) curFlowNodeData.value.basic.opinionShow = { display: opinionShow.value, stepList: normalized };
+    if (curFlowNodeData.value)
+      curFlowNodeData.value.basic.opinionShow = { display: opinionShow.value, stepList: normalized };
   }
 }
 
@@ -1848,12 +1906,24 @@ function handleLimitTimeUpdate(val: number) {
   limitTime.value = val;
   const k = activeStepKey.value;
   if (k) {
-    if (!timeLimitConfigs.value[k]) timeLimitConfigs.value[k] = {
-      limitTime: 0, limitTimeCalMode: 'submitTime', reminderTime: 0, reminderNumber: 0,
-      reminderInterval: 0, nextStepUser: false, allStepUser: false, flowSponsor: false,
-      assignStepUser: false, assignUser: false, assignStepUserModel: [],
-      assignUserList: [], weekDayExclude: [], autoUserList: [], timeOutFeedbackUserList: []
-    };
+    if (!timeLimitConfigs.value[k])
+      timeLimitConfigs.value[k] = {
+        limitTime: 0,
+        limitTimeCalMode: 'submitTime',
+        reminderTime: 0,
+        reminderNumber: 0,
+        reminderInterval: 0,
+        nextStepUser: false,
+        allStepUser: false,
+        flowSponsor: false,
+        assignStepUser: false,
+        assignUser: false,
+        assignStepUserModel: [],
+        assignUserList: [],
+        weekDayExclude: [],
+        autoUserList: [],
+        timeOutFeedbackUserList: []
+      };
     timeLimitConfigs.value[k].limitTime = val;
     if (!allFlowNodeData.value[k]) allFlowNodeData.value[k] = { id: k, basic: {} };
     if (!allFlowNodeData.value[k].basic) allFlowNodeData.value[k].basic = {};
@@ -1867,12 +1937,24 @@ function handleLimitTimeCalModeUpdate(val: string) {
   limitTimeCalMode.value = val;
   const k = activeStepKey.value;
   if (k) {
-    if (!timeLimitConfigs.value[k]) timeLimitConfigs.value[k] = {
-      limitTime: 0, limitTimeCalMode: 'submitTime', reminderTime: 0, reminderNumber: 0,
-      reminderInterval: 0, nextStepUser: false, allStepUser: false, flowSponsor: false,
-      assignStepUser: false, assignUser: false, assignStepUserModel: [],
-      assignUserList: [], weekDayExclude: [], autoUserList: [], timeOutFeedbackUserList: []
-    };
+    if (!timeLimitConfigs.value[k])
+      timeLimitConfigs.value[k] = {
+        limitTime: 0,
+        limitTimeCalMode: 'submitTime',
+        reminderTime: 0,
+        reminderNumber: 0,
+        reminderInterval: 0,
+        nextStepUser: false,
+        allStepUser: false,
+        flowSponsor: false,
+        assignStepUser: false,
+        assignUser: false,
+        assignStepUserModel: [],
+        assignUserList: [],
+        weekDayExclude: [],
+        autoUserList: [],
+        timeOutFeedbackUserList: []
+      };
     timeLimitConfigs.value[k].limitTimeCalMode = val;
     if (!allFlowNodeData.value[k]) allFlowNodeData.value[k] = { id: k, basic: {} };
     if (!allFlowNodeData.value[k].basic) allFlowNodeData.value[k].basic = {};
@@ -1886,12 +1968,24 @@ function handleReminderTimeUpdate(val: number) {
   reminderTime.value = val;
   const k = activeStepKey.value;
   if (k) {
-    if (!timeLimitConfigs.value[k]) timeLimitConfigs.value[k] = {
-      limitTime: 0, limitTimeCalMode: 'submitTime', reminderTime: 0, reminderNumber: 0,
-      reminderInterval: 0, nextStepUser: false, allStepUser: false, flowSponsor: false,
-      assignStepUser: false, assignUser: false, assignStepUserModel: [],
-      assignUserList: [], weekDayExclude: [], autoUserList: [], timeOutFeedbackUserList: []
-    };
+    if (!timeLimitConfigs.value[k])
+      timeLimitConfigs.value[k] = {
+        limitTime: 0,
+        limitTimeCalMode: 'submitTime',
+        reminderTime: 0,
+        reminderNumber: 0,
+        reminderInterval: 0,
+        nextStepUser: false,
+        allStepUser: false,
+        flowSponsor: false,
+        assignStepUser: false,
+        assignUser: false,
+        assignStepUserModel: [],
+        assignUserList: [],
+        weekDayExclude: [],
+        autoUserList: [],
+        timeOutFeedbackUserList: []
+      };
     timeLimitConfigs.value[k].reminderTime = val;
     if (!allFlowNodeData.value[k]) allFlowNodeData.value[k] = { id: k, basic: {} };
     if (!allFlowNodeData.value[k].basic) allFlowNodeData.value[k].basic = {};
@@ -1900,11 +1994,12 @@ function handleReminderTimeUpdate(val: number) {
       number: reminderNumber.value,
       interval: reminderInterval.value
     };
-    if (curFlowNodeData.value) curFlowNodeData.value.basic.reminder = {
-      min: val,
-      number: reminderNumber.value,
-      interval: reminderInterval.value
-    };
+    if (curFlowNodeData.value)
+      curFlowNodeData.value.basic.reminder = {
+        min: val,
+        number: reminderNumber.value,
+        interval: reminderInterval.value
+      };
   }
 }
 
@@ -1913,12 +2008,24 @@ function handleReminderNumberUpdate(val: number) {
   reminderNumber.value = val;
   const k = activeStepKey.value;
   if (k) {
-    if (!timeLimitConfigs.value[k]) timeLimitConfigs.value[k] = {
-      limitTime: 0, limitTimeCalMode: 'submitTime', reminderTime: 0, reminderNumber: 0,
-      reminderInterval: 0, nextStepUser: false, allStepUser: false, flowSponsor: false,
-      assignStepUser: false, assignUser: false, assignStepUserModel: [],
-      assignUserList: [], weekDayExclude: [], autoUserList: [], timeOutFeedbackUserList: []
-    };
+    if (!timeLimitConfigs.value[k])
+      timeLimitConfigs.value[k] = {
+        limitTime: 0,
+        limitTimeCalMode: 'submitTime',
+        reminderTime: 0,
+        reminderNumber: 0,
+        reminderInterval: 0,
+        nextStepUser: false,
+        allStepUser: false,
+        flowSponsor: false,
+        assignStepUser: false,
+        assignUser: false,
+        assignStepUserModel: [],
+        assignUserList: [],
+        weekDayExclude: [],
+        autoUserList: [],
+        timeOutFeedbackUserList: []
+      };
     timeLimitConfigs.value[k].reminderNumber = val;
     if (!allFlowNodeData.value[k]) allFlowNodeData.value[k] = { id: k, basic: {} };
     if (!allFlowNodeData.value[k].basic) allFlowNodeData.value[k].basic = {};
@@ -1927,11 +2034,12 @@ function handleReminderNumberUpdate(val: number) {
       number: val,
       interval: reminderInterval.value
     };
-    if (curFlowNodeData.value) curFlowNodeData.value.basic.reminder = {
-      min: reminderTime.value,
-      number: val,
-      interval: reminderInterval.value
-    };
+    if (curFlowNodeData.value)
+      curFlowNodeData.value.basic.reminder = {
+        min: reminderTime.value,
+        number: val,
+        interval: reminderInterval.value
+      };
   }
 }
 
@@ -1940,12 +2048,24 @@ function handleReminderIntervalUpdate(val: number) {
   reminderInterval.value = val;
   const k = activeStepKey.value;
   if (k) {
-    if (!timeLimitConfigs.value[k]) timeLimitConfigs.value[k] = {
-      limitTime: 0, limitTimeCalMode: 'submitTime', reminderTime: 0, reminderNumber: 0,
-      reminderInterval: 0, nextStepUser: false, allStepUser: false, flowSponsor: false,
-      assignStepUser: false, assignUser: false, assignStepUserModel: [],
-      assignUserList: [], weekDayExclude: [], autoUserList: [], timeOutFeedbackUserList: []
-    };
+    if (!timeLimitConfigs.value[k])
+      timeLimitConfigs.value[k] = {
+        limitTime: 0,
+        limitTimeCalMode: 'submitTime',
+        reminderTime: 0,
+        reminderNumber: 0,
+        reminderInterval: 0,
+        nextStepUser: false,
+        allStepUser: false,
+        flowSponsor: false,
+        assignStepUser: false,
+        assignUser: false,
+        assignStepUserModel: [],
+        assignUserList: [],
+        weekDayExclude: [],
+        autoUserList: [],
+        timeOutFeedbackUserList: []
+      };
     timeLimitConfigs.value[k].reminderInterval = val;
     if (!allFlowNodeData.value[k]) allFlowNodeData.value[k] = { id: k, basic: {} };
     if (!allFlowNodeData.value[k].basic) allFlowNodeData.value[k].basic = {};
@@ -1954,11 +2074,12 @@ function handleReminderIntervalUpdate(val: number) {
       number: reminderNumber.value,
       interval: val
     };
-    if (curFlowNodeData.value) curFlowNodeData.value.basic.reminder = {
-      min: reminderTime.value,
-      number: reminderNumber.value,
-      interval: val
-    };
+    if (curFlowNodeData.value)
+      curFlowNodeData.value.basic.reminder = {
+        min: reminderTime.value,
+        number: reminderNumber.value,
+        interval: val
+      };
   }
 }
 
@@ -1967,12 +2088,24 @@ function handleNextStepUserUpdate(val: boolean) {
   nextStepUser.value = val;
   const k = activeStepKey.value;
   if (k) {
-    if (!timeLimitConfigs.value[k]) timeLimitConfigs.value[k] = {
-      limitTime: 0, limitTimeCalMode: 'submitTime', reminderTime: 0, reminderNumber: 0,
-      reminderInterval: 0, nextStepUser: false, allStepUser: false, flowSponsor: false,
-      assignStepUser: false, assignUser: false, assignStepUserModel: [],
-      assignUserList: [], weekDayExclude: [], autoUserList: [], timeOutFeedbackUserList: []
-    };
+    if (!timeLimitConfigs.value[k])
+      timeLimitConfigs.value[k] = {
+        limitTime: 0,
+        limitTimeCalMode: 'submitTime',
+        reminderTime: 0,
+        reminderNumber: 0,
+        reminderInterval: 0,
+        nextStepUser: false,
+        allStepUser: false,
+        flowSponsor: false,
+        assignStepUser: false,
+        assignUser: false,
+        assignStepUserModel: [],
+        assignUserList: [],
+        weekDayExclude: [],
+        autoUserList: [],
+        timeOutFeedbackUserList: []
+      };
     timeLimitConfigs.value[k].nextStepUser = val;
     if (!allFlowNodeData.value[k]) allFlowNodeData.value[k] = { id: k, basic: {} };
     if (!allFlowNodeData.value[k].basic) allFlowNodeData.value[k].basic = {};
@@ -1990,12 +2123,24 @@ function handleAllStepUserUpdate(val: boolean) {
   allStepUser.value = val;
   const k = activeStepKey.value;
   if (k) {
-    if (!timeLimitConfigs.value[k]) timeLimitConfigs.value[k] = {
-      limitTime: 0, limitTimeCalMode: 'submitTime', reminderTime: 0, reminderNumber: 0,
-      reminderInterval: 0, nextStepUser: false, allStepUser: false, flowSponsor: false,
-      assignStepUser: false, assignUser: false, assignStepUserModel: [],
-      assignUserList: [], weekDayExclude: [], autoUserList: [], timeOutFeedbackUserList: []
-    };
+    if (!timeLimitConfigs.value[k])
+      timeLimitConfigs.value[k] = {
+        limitTime: 0,
+        limitTimeCalMode: 'submitTime',
+        reminderTime: 0,
+        reminderNumber: 0,
+        reminderInterval: 0,
+        nextStepUser: false,
+        allStepUser: false,
+        flowSponsor: false,
+        assignStepUser: false,
+        assignUser: false,
+        assignStepUserModel: [],
+        assignUserList: [],
+        weekDayExclude: [],
+        autoUserList: [],
+        timeOutFeedbackUserList: []
+      };
     timeLimitConfigs.value[k].allStepUser = val;
     if (!allFlowNodeData.value[k]) allFlowNodeData.value[k] = { id: k, basic: {} };
     if (!allFlowNodeData.value[k].basic) allFlowNodeData.value[k].basic = {};
@@ -2013,12 +2158,24 @@ function handleFlowSponsorUpdate(val: boolean) {
   flowSponsor.value = val;
   const k = activeStepKey.value;
   if (k) {
-    if (!timeLimitConfigs.value[k]) timeLimitConfigs.value[k] = {
-      limitTime: 0, limitTimeCalMode: 'submitTime', reminderTime: 0, reminderNumber: 0,
-      reminderInterval: 0, nextStepUser: false, allStepUser: false, flowSponsor: false,
-      assignStepUser: false, assignUser: false, assignStepUserModel: [],
-      assignUserList: [], weekDayExclude: [], autoUserList: [], timeOutFeedbackUserList: []
-    };
+    if (!timeLimitConfigs.value[k])
+      timeLimitConfigs.value[k] = {
+        limitTime: 0,
+        limitTimeCalMode: 'submitTime',
+        reminderTime: 0,
+        reminderNumber: 0,
+        reminderInterval: 0,
+        nextStepUser: false,
+        allStepUser: false,
+        flowSponsor: false,
+        assignStepUser: false,
+        assignUser: false,
+        assignStepUserModel: [],
+        assignUserList: [],
+        weekDayExclude: [],
+        autoUserList: [],
+        timeOutFeedbackUserList: []
+      };
     timeLimitConfigs.value[k].flowSponsor = val;
     if (!allFlowNodeData.value[k]) allFlowNodeData.value[k] = { id: k, basic: {} };
     if (!allFlowNodeData.value[k].basic) allFlowNodeData.value[k].basic = {};
@@ -2036,12 +2193,24 @@ function handleAssignStepUserUpdate(val: boolean) {
   assignStepUser.value = val;
   const k = activeStepKey.value;
   if (k) {
-    if (!timeLimitConfigs.value[k]) timeLimitConfigs.value[k] = {
-      limitTime: 0, limitTimeCalMode: 'submitTime', reminderTime: 0, reminderNumber: 0,
-      reminderInterval: 0, nextStepUser: false, allStepUser: false, flowSponsor: false,
-      assignStepUser: false, assignUser: false, assignStepUserModel: [],
-      assignUserList: [], weekDayExclude: [], autoUserList: [], timeOutFeedbackUserList: []
-    };
+    if (!timeLimitConfigs.value[k])
+      timeLimitConfigs.value[k] = {
+        limitTime: 0,
+        limitTimeCalMode: 'submitTime',
+        reminderTime: 0,
+        reminderNumber: 0,
+        reminderInterval: 0,
+        nextStepUser: false,
+        allStepUser: false,
+        flowSponsor: false,
+        assignStepUser: false,
+        assignUser: false,
+        assignStepUserModel: [],
+        assignUserList: [],
+        weekDayExclude: [],
+        autoUserList: [],
+        timeOutFeedbackUserList: []
+      };
     timeLimitConfigs.value[k].assignStepUser = val;
     if (!allFlowNodeData.value[k]) allFlowNodeData.value[k] = { id: k, basic: {} };
     if (!allFlowNodeData.value[k].basic) allFlowNodeData.value[k].basic = {};
@@ -2059,12 +2228,24 @@ function handleAssignUserUpdate(val: boolean) {
   assignUser.value = val;
   const k = activeStepKey.value;
   if (k) {
-    if (!timeLimitConfigs.value[k]) timeLimitConfigs.value[k] = {
-      limitTime: 0, limitTimeCalMode: 'submitTime', reminderTime: 0, reminderNumber: 0,
-      reminderInterval: 0, nextStepUser: false, allStepUser: false, flowSponsor: false,
-      assignStepUser: false, assignUser: false, assignStepUserModel: [],
-      assignUserList: [], weekDayExclude: [], autoUserList: [], timeOutFeedbackUserList: []
-    };
+    if (!timeLimitConfigs.value[k])
+      timeLimitConfigs.value[k] = {
+        limitTime: 0,
+        limitTimeCalMode: 'submitTime',
+        reminderTime: 0,
+        reminderNumber: 0,
+        reminderInterval: 0,
+        nextStepUser: false,
+        allStepUser: false,
+        flowSponsor: false,
+        assignStepUser: false,
+        assignUser: false,
+        assignStepUserModel: [],
+        assignUserList: [],
+        weekDayExclude: [],
+        autoUserList: [],
+        timeOutFeedbackUserList: []
+      };
     timeLimitConfigs.value[k].assignUser = val;
     if (!allFlowNodeData.value[k]) allFlowNodeData.value[k] = { id: k, basic: {} };
     if (!allFlowNodeData.value[k].basic) allFlowNodeData.value[k].basic = {};
@@ -2082,19 +2263,31 @@ function handleAssignStepUserModelUpdate(val: any[]) {
   // 但 handleSave 发到后端的是 stepId 字符串数组。必须在 ref 落地前标准化。
   // 【关键】val 可能是 null/undefined/单值，必须先包成数组
   const arr = normalizeToArray(val);
-  const ids = arr.map((v: any) =>
-    v && typeof v === 'object' ? (v.value ?? v.key ?? v) : v
-  ).filter((x: any) => x !== undefined && x !== null);
+  const ids = arr
+    .map((v: any) => (v && typeof v === 'object' ? (v.value ?? v.key ?? v) : v))
+    .filter((x: any) => x !== undefined && x !== null);
   assignStepUserModel.value = ids;
   // 同步到 timeLimitConfigs 全局缓存（handleSave 从这里读，否则保存后丢失）
   const k = activeStepKey.value;
   if (k) {
-    if (!timeLimitConfigs.value[k]) timeLimitConfigs.value[k] = {
-      limitTime: 0, limitTimeCalMode: 'submitTime', reminderTime: 0, reminderNumber: 0,
-      reminderInterval: 0, nextStepUser: false, allStepUser: false, flowSponsor: false,
-      assignStepUser: false, assignUser: false, assignStepUserModel: [],
-      assignUserList: [], weekDayExclude: [], autoUserList: [], timeOutFeedbackUserList: []
-    };
+    if (!timeLimitConfigs.value[k])
+      timeLimitConfigs.value[k] = {
+        limitTime: 0,
+        limitTimeCalMode: 'submitTime',
+        reminderTime: 0,
+        reminderNumber: 0,
+        reminderInterval: 0,
+        nextStepUser: false,
+        allStepUser: false,
+        flowSponsor: false,
+        assignStepUser: false,
+        assignUser: false,
+        assignStepUserModel: [],
+        assignUserList: [],
+        weekDayExclude: [],
+        autoUserList: [],
+        timeOutFeedbackUserList: []
+      };
     timeLimitConfigs.value[k].assignStepUserModel = ids;
     if (!allFlowNodeData.value[k]) allFlowNodeData.value[k] = { id: k, basic: {} };
     if (!allFlowNodeData.value[k].basic) allFlowNodeData.value[k].basic = {};
@@ -2112,12 +2305,24 @@ function handleAssignUserModelUpdate(val: any) {
   assignUserModel.value = val;
   const k = activeStepKey.value;
   if (k) {
-    if (!timeLimitConfigs.value[k]) timeLimitConfigs.value[k] = {
-      limitTime: 0, limitTimeCalMode: 'submitTime', reminderTime: 0, reminderNumber: 0,
-      reminderInterval: 0, nextStepUser: false, allStepUser: false, flowSponsor: false,
-      assignStepUser: false, assignUser: false, assignStepUserModel: [],
-      assignUserList: [], weekDayExclude: [], autoUserList: [], timeOutFeedbackUserList: []
-    };
+    if (!timeLimitConfigs.value[k])
+      timeLimitConfigs.value[k] = {
+        limitTime: 0,
+        limitTimeCalMode: 'submitTime',
+        reminderTime: 0,
+        reminderNumber: 0,
+        reminderInterval: 0,
+        nextStepUser: false,
+        allStepUser: false,
+        flowSponsor: false,
+        assignStepUser: false,
+        assignUser: false,
+        assignStepUserModel: [],
+        assignUserList: [],
+        weekDayExclude: [],
+        autoUserList: [],
+        timeOutFeedbackUserList: []
+      };
     timeLimitConfigs.value[k].assignUserList = val ? [val] : [];
     if (!allFlowNodeData.value[k]) allFlowNodeData.value[k] = { id: k, basic: {} };
     if (!allFlowNodeData.value[k].basic) allFlowNodeData.value[k].basic = {};
@@ -2135,12 +2340,24 @@ function handleWeekDayExcludeUpdate(val: number[]) {
   weekDayExclude.value = val;
   const k = activeStepKey.value;
   if (k) {
-    if (!timeLimitConfigs.value[k]) timeLimitConfigs.value[k] = {
-      limitTime: 0, limitTimeCalMode: 'submitTime', reminderTime: 0, reminderNumber: 0,
-      reminderInterval: 0, nextStepUser: false, allStepUser: false, flowSponsor: false,
-      assignStepUser: false, assignUser: false, assignStepUserModel: [],
-      assignUserList: [], weekDayExclude: [], autoUserList: [], timeOutFeedbackUserList: []
-    };
+    if (!timeLimitConfigs.value[k])
+      timeLimitConfigs.value[k] = {
+        limitTime: 0,
+        limitTimeCalMode: 'submitTime',
+        reminderTime: 0,
+        reminderNumber: 0,
+        reminderInterval: 0,
+        nextStepUser: false,
+        allStepUser: false,
+        flowSponsor: false,
+        assignStepUser: false,
+        assignUser: false,
+        assignStepUserModel: [],
+        assignUserList: [],
+        weekDayExclude: [],
+        autoUserList: [],
+        timeOutFeedbackUserList: []
+      };
     timeLimitConfigs.value[k].weekDayExclude = val;
     if (!allFlowNodeData.value[k]) allFlowNodeData.value[k] = { id: k, basic: {} };
     if (!allFlowNodeData.value[k].basic) allFlowNodeData.value[k].basic = {};
@@ -2154,12 +2371,24 @@ function handleAutoUserListUpdate(val: any[]) {
   autoUserList.value = val;
   const k = activeStepKey.value;
   if (k) {
-    if (!timeLimitConfigs.value[k]) timeLimitConfigs.value[k] = {
-      limitTime: 0, limitTimeCalMode: 'submitTime', reminderTime: 0, reminderNumber: 0,
-      reminderInterval: 0, nextStepUser: false, allStepUser: false, flowSponsor: false,
-      assignStepUser: false, assignUser: false, assignStepUserModel: [],
-      assignUserList: [], weekDayExclude: [], autoUserList: [], timeOutFeedbackUserList: []
-    };
+    if (!timeLimitConfigs.value[k])
+      timeLimitConfigs.value[k] = {
+        limitTime: 0,
+        limitTimeCalMode: 'submitTime',
+        reminderTime: 0,
+        reminderNumber: 0,
+        reminderInterval: 0,
+        nextStepUser: false,
+        allStepUser: false,
+        flowSponsor: false,
+        assignStepUser: false,
+        assignUser: false,
+        assignStepUserModel: [],
+        assignUserList: [],
+        weekDayExclude: [],
+        autoUserList: [],
+        timeOutFeedbackUserList: []
+      };
     timeLimitConfigs.value[k].autoUserList = val;
     if (!allFlowNodeData.value[k]) allFlowNodeData.value[k] = { id: k, basic: {} };
     if (!allFlowNodeData.value[k].basic) allFlowNodeData.value[k].basic = {};
@@ -2173,12 +2402,24 @@ function handleTimeOutFeedbackUserListUpdate(val: any[]) {
   timeOutFeedbackUserList.value = val;
   const k = activeStepKey.value;
   if (k) {
-    if (!timeLimitConfigs.value[k]) timeLimitConfigs.value[k] = {
-      limitTime: 0, limitTimeCalMode: 'submitTime', reminderTime: 0, reminderNumber: 0,
-      reminderInterval: 0, nextStepUser: false, allStepUser: false, flowSponsor: false,
-      assignStepUser: false, assignUser: false, assignStepUserModel: [],
-      assignUserList: [], weekDayExclude: [], autoUserList: [], timeOutFeedbackUserList: []
-    };
+    if (!timeLimitConfigs.value[k])
+      timeLimitConfigs.value[k] = {
+        limitTime: 0,
+        limitTimeCalMode: 'submitTime',
+        reminderTime: 0,
+        reminderNumber: 0,
+        reminderInterval: 0,
+        nextStepUser: false,
+        allStepUser: false,
+        flowSponsor: false,
+        assignStepUser: false,
+        assignUser: false,
+        assignStepUserModel: [],
+        assignUserList: [],
+        weekDayExclude: [],
+        autoUserList: [],
+        timeOutFeedbackUserList: []
+      };
     timeLimitConfigs.value[k].timeOutFeedbackUserList = val;
     if (!allFlowNodeData.value[k]) allFlowNodeData.value[k] = { id: k, basic: {} };
     if (!allFlowNodeData.value[k].basic) allFlowNodeData.value[k].basic = {};
@@ -2192,12 +2433,24 @@ function handleAssignUserListUpdate(val: any[]) {
   assignUserList.value = val;
   const k = activeStepKey.value;
   if (k) {
-    if (!timeLimitConfigs.value[k]) timeLimitConfigs.value[k] = {
-      limitTime: 0, limitTimeCalMode: 'submitTime', reminderTime: 0, reminderNumber: 0,
-      reminderInterval: 0, nextStepUser: false, allStepUser: false, flowSponsor: false,
-      assignStepUser: false, assignUser: false, assignStepUserModel: [],
-      assignUserList: [], weekDayExclude: [], autoUserList: [], timeOutFeedbackUserList: []
-    };
+    if (!timeLimitConfigs.value[k])
+      timeLimitConfigs.value[k] = {
+        limitTime: 0,
+        limitTimeCalMode: 'submitTime',
+        reminderTime: 0,
+        reminderNumber: 0,
+        reminderInterval: 0,
+        nextStepUser: false,
+        allStepUser: false,
+        flowSponsor: false,
+        assignStepUser: false,
+        assignUser: false,
+        assignStepUserModel: [],
+        assignUserList: [],
+        weekDayExclude: [],
+        autoUserList: [],
+        timeOutFeedbackUserList: []
+      };
     timeLimitConfigs.value[k].assignUserList = val;
   }
 }
@@ -2243,9 +2496,9 @@ function reloadCurFlowNodeData() {
     id: stepKey,
     firstStep: 0,
     basic: {
-      isOpinionEfficiency: efficiencyCfg && Array.isArray(efficiencyCfg) ? true : false,
+      isOpinionEfficiency: Boolean(efficiencyCfg && Array.isArray(efficiencyCfg)),
       options: basicOpt || { ...basicOptions.value },
-      menuTypeId: (basicOpt && basicOpt.menuTypeId) ? basicOpt.menuTypeId : (opinionCfg && opinionCfg.menuTypeId) || '',
+      menuTypeId: basicOpt && basicOpt.menuTypeId ? basicOpt.menuTypeId : (opinionCfg && opinionCfg.menuTypeId) || '',
       customOpinionName: (opinionCfg && opinionCfg.customOpinionName) || '',
       opinionTip: (opinionCfg && opinionCfg.opinionTip) || '请输入审批意见',
       evaluateName: (opinionCfg && opinionCfg.evaluateName) || '',
@@ -2253,27 +2506,53 @@ function reloadCurFlowNodeData() {
       noticeTime: (opinionCfg && opinionCfg.noticeTime) || '',
       autoUser: (opinionCfg && opinionCfg.autoUser) || null,
       timeOutFeedbackUser: (opinionCfg && opinionCfg.timeOutFeedbackUser) || null,
-      noticeExpression: (opinionCfg && opinionCfg.noticeExpression) || { autoBeginNumber: 1, autoNumberLength: 0, workNameExpression: '' },
-      timeOutNoticeExpression: (opinionCfg && opinionCfg.timeOutNoticeExpression) || { autoBeginNumber: 1, autoNumberLength: 0, workNameExpression: '' },
+      noticeExpression: (opinionCfg && opinionCfg.noticeExpression) || {
+        autoBeginNumber: 1,
+        autoNumberLength: 0,
+        workNameExpression: ''
+      },
+      timeOutNoticeExpression: (opinionCfg && opinionCfg.timeOutNoticeExpression) || {
+        autoBeginNumber: 1,
+        autoNumberLength: 0,
+        workNameExpression: ''
+      },
       pcStepShowPosition: (basicOpt && basicOpt.pcStepShowPosition) || 'up',
       pcStepShowStyle: (basicOpt && basicOpt.pcStepShowStyle) || '1',
       opinionStyle: (basicOpt && basicOpt.opinionStyle) || '1',
-      stepShow: (visibilityCfg && visibilityCfg.stepShow) ? { display: visibilityCfg.stepShow, stepList: visibilityCfg.showStepList || [] } : { display: 'allStep', stepList: [] },
-      stepAttShow: (visibilityCfg && visibilityCfg.stepAttShow) ? { display: visibilityCfg.stepAttShow, stepList: visibilityCfg.showAttStepList || [] } : { display: 'allStep', stepList: [] },
-      opinionShow: (visibilityCfg && visibilityCfg.opinionShow) ? { display: visibilityCfg.opinionShow, stepList: visibilityCfg.showOpinionStepList || [] } : { display: 'allStep', stepList: [] },
-      limitTime: timeLimitCfg ? { hour: timeLimitCfg.limitTime || 0, calMode: timeLimitCfg.limitTimeCalMode || 'submitTime' } : { hour: 0, calMode: 'submitTime' },
+      stepShow:
+        visibilityCfg && visibilityCfg.stepShow
+          ? { display: visibilityCfg.stepShow, stepList: visibilityCfg.showStepList || [] }
+          : { display: 'allStep', stepList: [] },
+      stepAttShow:
+        visibilityCfg && visibilityCfg.stepAttShow
+          ? { display: visibilityCfg.stepAttShow, stepList: visibilityCfg.showAttStepList || [] }
+          : { display: 'allStep', stepList: [] },
+      opinionShow:
+        visibilityCfg && visibilityCfg.opinionShow
+          ? { display: visibilityCfg.opinionShow, stepList: visibilityCfg.showOpinionStepList || [] }
+          : { display: 'allStep', stepList: [] },
+      limitTime: timeLimitCfg
+        ? { hour: timeLimitCfg.limitTime || 0, calMode: timeLimitCfg.limitTimeCalMode || 'submitTime' }
+        : { hour: 0, calMode: 'submitTime' },
       aboutToTime: { min: 0 },
-      reminder: timeLimitCfg ? { min: timeLimitCfg.reminderTime || 0, number: timeLimitCfg.reminderNumber || 0, interval: timeLimitCfg.reminderInterval || 0 } : { min: 0, number: 0, interval: 0 },
+      reminder: timeLimitCfg
+        ? {
+            min: timeLimitCfg.reminderTime || 0,
+            number: timeLimitCfg.reminderNumber || 0,
+            interval: timeLimitCfg.reminderInterval || 0
+          }
+        : { min: 0, number: 0, interval: 0 },
       reminderUser: {
         nextStepUser: (timeLimitCfg && timeLimitCfg.nextStepUser) || false,
         allStepUser: (timeLimitCfg && timeLimitCfg.allStepUser) || false,
         flowSponsor: (timeLimitCfg && timeLimitCfg.flowSponsor) || false,
         assignStepUser: (timeLimitCfg && timeLimitCfg.assignStepUser) || false,
         assignUser: (timeLimitCfg && timeLimitCfg.assignUser) || false,
-        assignStepUserList: (timeLimitCfg && Array.isArray(timeLimitCfg.assignStepUserModel)) ? timeLimitCfg.assignStepUserModel : [],
-        assignUserList: (timeLimitCfg && Array.isArray(timeLimitCfg.assignUserList)) ? timeLimitCfg.assignUserList : []
+        assignStepUserList:
+          timeLimitCfg && Array.isArray(timeLimitCfg.assignStepUserModel) ? timeLimitCfg.assignStepUserModel : [],
+        assignUserList: timeLimitCfg && Array.isArray(timeLimitCfg.assignUserList) ? timeLimitCfg.assignUserList : []
       },
-      weekDayExclude: (timeLimitCfg && Array.isArray(timeLimitCfg.weekDayExclude)) ? timeLimitCfg.weekDayExclude : [],
+      weekDayExclude: timeLimitCfg && Array.isArray(timeLimitCfg.weekDayExclude) ? timeLimitCfg.weekDayExclude : [],
       funChoose: { copyTo: false, comment: false, entrust: false },
       publicAtt: publicAttCfg || {
         userCrossAuthority: { value: true, attFun: { edit: false, read: false, download: false } },
@@ -2301,11 +2580,14 @@ function reloadCurFlowNodeData() {
         ccSignActionList: [],
         assignActionList: []
       },
-      stepOpinionEfficiency: (efficiencyCfg && Array.isArray(efficiencyCfg)) ? efficiencyCfg : [
-        { operator: 'GT', min: 120, minTwo: 0, starNum: 3, starAlias: '拖延', starAliasColor: '#F41E11' },
-        { operator: 'GT', min: 60, minTwo: 0, starNum: 4, starAlias: '正常', starAliasColor: '#0376F6' },
-        { operator: 'LT', min: 60, minTwo: 0, starNum: 5, starAlias: '很好', starAliasColor: '#1AD295' }
-      ],
+      stepOpinionEfficiency:
+        efficiencyCfg && Array.isArray(efficiencyCfg)
+          ? efficiencyCfg
+          : [
+              { operator: 'GT', min: 120, minTwo: 0, starNum: 3, starAlias: '拖延', starAliasColor: '#F41E11' },
+              { operator: 'GT', min: 60, minTwo: 0, starNum: 4, starAlias: '正常', starAliasColor: '#0376F6' },
+              { operator: 'LT', min: 60, minTwo: 0, starNum: 5, starAlias: '很好', starAliasColor: '#1AD295' }
+            ],
       stepIconList: iconCfg || { iconType: 1, imgurl: '', imgurl2: '', imgurl3: '' }
     },
     stepUser: stepUserCfg || {
@@ -2326,14 +2608,17 @@ function reloadCurFlowNodeData() {
     // 【关键修复 2026-07-28】sign 从 collabCfg 拿，不存在则用默认值
     // 旧 bug：硬编码默认值，导致切到没有缓存的步骤时 sign 永远是默认值，
     // 且 handleSave 会把默认值写入 DB。修复后：collaborationConfigs[stepKey] 是单一来源。
-    sign: (collabCfg && Object.keys(collabCfg).length > 0) ? collabCfg : {
-      signOrder: 'free',
-      signNoticeRule: 'all',
-      sponsorSubmitRule: { type: 'num', value: 1, forceSubmit: false },
-      notSponsorSubmitRule: { type: 'lastUser', value: '' },
-      signOpinionOption: true,
-      signOpinionMaskFlag: false
-    },
+    sign:
+      collabCfg && Object.keys(collabCfg).length > 0
+        ? collabCfg
+        : {
+            signOrder: 'free',
+            signNoticeRule: 'all',
+            sponsorSubmitRule: { type: 'num', value: 1, forceSubmit: false },
+            notSponsorSubmitRule: { type: 'lastUser', value: '' },
+            signOpinionOption: true,
+            signOpinionMaskFlag: false
+          },
     form: formCfg || {
       formDisplay: 'splice',
       formTitleDisplay: ['PC', 'APP'],
@@ -2381,13 +2666,27 @@ function reloadCurFlowNodeData() {
   // → 表现为"A 步骤打勾 → 切到 B 步骤也打勾"的协同假象。
   if (basicOpt) {
     const basicDefaults: any = {
-      showQuick: true, showAgree: true, showEvaluate: false, showFeedbackTime: false,
-      enableNotice: false, showCustomLabel: false, showProcessStepChart: true,
-      showPublicAtt: true, showOpinionEdit: true, backUpOpinionAbled: false,
-      showRelatedData: true, showAutographPhoto: true, showStartTime: false,
-      showConsumeTime: false, showEditDelOption: true, opinionPosition: false,
-      userSelectInDetail: false, requiredOption: false, requiredOpinion: false,
-      agreeRequired: false, disagreeRequired: false
+      showQuick: true,
+      showAgree: true,
+      showEvaluate: false,
+      showFeedbackTime: false,
+      enableNotice: false,
+      showCustomLabel: false,
+      showProcessStepChart: true,
+      showPublicAtt: true,
+      showOpinionEdit: true,
+      backUpOpinionAbled: false,
+      showRelatedData: true,
+      showAutographPhoto: true,
+      showStartTime: false,
+      showConsumeTime: false,
+      showEditDelOption: true,
+      opinionPosition: false,
+      userSelectInDetail: false,
+      requiredOption: false,
+      requiredOpinion: false,
+      agreeRequired: false,
+      disagreeRequired: false
     };
     basicOptions.value = { ...basicDefaults, ...basicOpt };
     menuTypeId.value = basicOpt.menuTypeId || '';
@@ -2398,13 +2697,27 @@ function reloadCurFlowNodeData() {
   } else {
     // 没有缓存时也整体重置为默认，避免继承上一个步骤的值
     basicOptions.value = {
-      showQuick: true, showAgree: true, showEvaluate: false, showFeedbackTime: false,
-      enableNotice: false, showCustomLabel: false, showProcessStepChart: true,
-      showPublicAtt: true, showOpinionEdit: true, backUpOpinionAbled: false,
-      showRelatedData: true, showAutographPhoto: true, showStartTime: false,
-      showConsumeTime: false, showEditDelOption: true, opinionPosition: false,
-      userSelectInDetail: false, requiredOption: false, requiredOpinion: false,
-      agreeRequired: false, disagreeRequired: false
+      showQuick: true,
+      showAgree: true,
+      showEvaluate: false,
+      showFeedbackTime: false,
+      enableNotice: false,
+      showCustomLabel: false,
+      showProcessStepChart: true,
+      showPublicAtt: true,
+      showOpinionEdit: true,
+      backUpOpinionAbled: false,
+      showRelatedData: true,
+      showAutographPhoto: true,
+      showStartTime: false,
+      showConsumeTime: false,
+      showEditDelOption: true,
+      opinionPosition: false,
+      userSelectInDetail: false,
+      requiredOption: false,
+      requiredOpinion: false,
+      agreeRequired: false,
+      disagreeRequired: false
     };
     menuTypeId.value = '';
     pcStepShowPosition.value = 'up';
@@ -2414,10 +2727,15 @@ function reloadCurFlowNodeData() {
   }
   if (opinionCfg) {
     const opinionDefaults: any = {
-      customOpinionName: '', opinionTip: '请输入审批意见',
-      evaluateName: '', feedbackCopywriting: '', noticeTime: '',
-      noticeExpression: '', timeOutNoticeExpression: '',
-      autoUserList: [], timeOutFeedbackUserList: []
+      customOpinionName: '',
+      opinionTip: '请输入审批意见',
+      evaluateName: '',
+      feedbackCopywriting: '',
+      noticeTime: '',
+      noticeExpression: '',
+      timeOutNoticeExpression: '',
+      autoUserList: [],
+      timeOutFeedbackUserList: []
     };
     opinionConfig.value = { ...opinionDefaults, ...opinionCfg };
     // noticeExpression/timeOutNoticeExpression 存在 opinionConfig 中（字符串），原代码读 opinionConfig 拿到 undefined 导致保存丢失。同步到 curFlowNodeData。
@@ -2440,23 +2758,25 @@ function reloadCurFlowNodeData() {
     // autoUserList/timeOutFeedbackUserList 也在 opinionConfig 中（批量加载时已转为数组）
     // 此处同步到顶层 ref，保证与批量加载侧数据源一致
     autoUserList.value = Array.isArray(opinionCfg.autoUserList) ? opinionCfg.autoUserList : [];
-    timeOutFeedbackUserList.value = Array.isArray(opinionCfg.timeOutFeedbackUserList) ? opinionCfg.timeOutFeedbackUserList : [];
+    timeOutFeedbackUserList.value = Array.isArray(opinionCfg.timeOutFeedbackUserList)
+      ? opinionCfg.timeOutFeedbackUserList
+      : [];
   }
   if (visibilityCfg) {
     stepShow.value = visibilityCfg.stepShow || 'allStep';
     // 【关键修复】BasicOptionsPanel 的 NSelect 没有 label-in-value，按字符串数组匹配
     // 直接传字符串数组，不要包成 [{label, value}]，否则下拉里的已选项显示不出来
-    showStepList.value = normalizeToArray(visibilityCfg.showStepList).map((v: any) =>
-      v && typeof v === 'object' ? (v.value ?? v.key ?? v) : v
-    ).filter((x: any) => x !== undefined && x !== null);
+    showStepList.value = normalizeToArray(visibilityCfg.showStepList)
+      .map((v: any) => (v && typeof v === 'object' ? (v.value ?? v.key ?? v) : v))
+      .filter((x: any) => x !== undefined && x !== null);
     stepAttShow.value = visibilityCfg.stepAttShow || 'allStep';
-    showAttStepList.value = normalizeToArray(visibilityCfg.showAttStepList).map((v: any) =>
-      v && typeof v === 'object' ? (v.value ?? v.key ?? v) : v
-    ).filter((x: any) => x !== undefined && x !== null);
+    showAttStepList.value = normalizeToArray(visibilityCfg.showAttStepList)
+      .map((v: any) => (v && typeof v === 'object' ? (v.value ?? v.key ?? v) : v))
+      .filter((x: any) => x !== undefined && x !== null);
     opinionShow.value = visibilityCfg.opinionShow || 'allStep';
-    showOpinionStepList.value = normalizeToArray(visibilityCfg.showOpinionStepList).map((v: any) =>
-      v && typeof v === 'object' ? (v.value ?? v.key ?? v) : v
-    ).filter((x: any) => x !== undefined && x !== null);
+    showOpinionStepList.value = normalizeToArray(visibilityCfg.showOpinionStepList)
+      .map((v: any) => (v && typeof v === 'object' ? (v.value ?? v.key ?? v) : v))
+      .filter((x: any) => x !== undefined && x !== null);
   } else {
     // 没有缓存时整体重置为默认，避免继承上一个步骤的值
     stepShow.value = 'allStep';
@@ -2472,17 +2792,19 @@ function reloadCurFlowNodeData() {
     reminderTime.value = Number(timeLimitCfg.reminderTime) || 0;
     reminderNumber.value = Number(timeLimitCfg.reminderNumber) || 0;
     reminderInterval.value = Number(timeLimitCfg.reminderInterval) || 0;
-    nextStepUser.value = !!timeLimitCfg.nextStepUser;
-    allStepUser.value = !!timeLimitCfg.allStepUser;
-    flowSponsor.value = !!timeLimitCfg.flowSponsor;
-    assignStepUser.value = !!timeLimitCfg.assignStepUser;
-    assignUser.value = !!timeLimitCfg.assignUser;
+    nextStepUser.value = Boolean(timeLimitCfg.nextStepUser);
+    allStepUser.value = Boolean(timeLimitCfg.allStepUser);
+    flowSponsor.value = Boolean(timeLimitCfg.flowSponsor);
+    assignStepUser.value = Boolean(timeLimitCfg.assignStepUser);
+    assignUser.value = Boolean(timeLimitCfg.assignUser);
     // 【关键修复】assignStepUserModel 给 NSelect 用，需要 [{label, value}]
     assignStepUserModel.value = toLabeledStepList(timeLimitCfg.assignStepUserModel);
     assignUserList.value = Array.isArray(timeLimitCfg.assignUserList) ? timeLimitCfg.assignUserList : [];
     weekDayExclude.value = Array.isArray(timeLimitCfg.weekDayExclude) ? timeLimitCfg.weekDayExclude : [];
     autoUserList.value = Array.isArray(timeLimitCfg.autoUserList) ? timeLimitCfg.autoUserList : [];
-    timeOutFeedbackUserList.value = Array.isArray(timeLimitCfg.timeOutFeedbackUserList) ? timeLimitCfg.timeOutFeedbackUserList : [];
+    timeOutFeedbackUserList.value = Array.isArray(timeLimitCfg.timeOutFeedbackUserList)
+      ? timeLimitCfg.timeOutFeedbackUserList
+      : [];
   } else {
     limitTime.value = 0;
     limitTimeCalMode.value = 'submitTime';
@@ -2570,10 +2892,7 @@ function loadCollaborationTopRefs(stepKey: string) {
     signApprovalRate: 100,
     forceSubmitFlag: false,
     notSponsorSubmitRule: 'lastApprovalUser' as
-      | 'lastApprovalUser'
-      | 'allApprovalUser'
-      | 'assignApprovalUserIndex_radio'
-      | 'assignApprovalUser_radio',
+      'lastApprovalUser' | 'allApprovalUser' | 'assignApprovalUserIndex_radio' | 'assignApprovalUser_radio',
     assignApprovalUserIndex: 1,
     assignApprovalUser: '',
     signOpinionOption: true,
@@ -2615,13 +2934,13 @@ function loadCollaborationTopRefs(stepKey: string) {
       sponsorSubmitRule.value = 'signApprovalNum_radio';
       signApprovalNum.value = Number(sponsor.value) || signDefaults.signApprovalNum;
     }
-    forceSubmitFlag.value = !!sponsor.forceSubmit;
+    forceSubmitFlag.value = Boolean(sponsor.forceSubmit);
   } else if (typeof sponsor === 'string') {
     // 平铺格式：直接是 radio button value
     sponsorSubmitRule.value = sponsor;
     signApprovalNum.value = Number(collab.signApprovalNum) || signDefaults.signApprovalNum;
     signApprovalRate.value = Number(collab.signApprovalRate) || signDefaults.signApprovalRate;
-    forceSubmitFlag.value = !!collab.forceSubmitFlag;
+    forceSubmitFlag.value = Boolean(collab.forceSubmitFlag);
   } else {
     sponsorSubmitRule.value = signDefaults.sponsorSubmitRule;
     signApprovalNum.value = signDefaults.signApprovalNum;
@@ -2660,8 +2979,10 @@ function loadCollaborationTopRefs(stepKey: string) {
     assignApprovalUser.value = signDefaults.assignApprovalUser;
   }
 
-  signOpinionOption.value = collab.signOpinionOption !== undefined ? !!collab.signOpinionOption : signDefaults.signOpinionOption;
-  signOpinionMaskFlag.value = collab.signOpinionMaskFlag !== undefined ? !!collab.signOpinionMaskFlag : signDefaults.signOpinionMaskFlag;
+  signOpinionOption.value =
+    collab.signOpinionOption !== undefined ? Boolean(collab.signOpinionOption) : signDefaults.signOpinionOption;
+  signOpinionMaskFlag.value =
+    collab.signOpinionMaskFlag !== undefined ? Boolean(collab.signOpinionMaskFlag) : signDefaults.signOpinionMaskFlag;
 }
 
 /**
@@ -2673,7 +2994,7 @@ function loadBasicOptions(stepKey: string) {
 
   logSync('loadBasicOptions ENTER', {
     stepKey,
-    cachedForKey_exists: !!basicOptionsMap.value[stepKey]
+    cachedForKey_exists: Boolean(basicOptionsMap.value[stepKey])
   });
 
   // 批量模式：从第一个选中步骤加载（其余步骤不单独加载，save时会统一写入）
@@ -3024,16 +3345,17 @@ function loadBasicOptions(stepKey: string) {
       },
       // 【关键修复 2026-07-28】sign/flowSet/operationSet/dataOperation/splicingSet 都从 per-step 缓存读，
       // 旧实现硬编码默认值，导致切到没有缓存的步骤时这几个 Tab 永远是空。
-      sign: collaborationConfigs.value[stepKey] && Object.keys(collaborationConfigs.value[stepKey]).length > 0
-        ? collaborationConfigs.value[stepKey]
-        : {
-            signOrder: 'free',
-            signNoticeRule: 'all',
-            sponsorSubmitRule: { type: 'num', value: 1, forceSubmit: false },
-            notSponsorSubmitRule: { type: 'lastUser', value: '' },
-            signOpinionOption: true,
-            signOpinionMaskFlag: false
-          },
+      sign:
+        collaborationConfigs.value[stepKey] && Object.keys(collaborationConfigs.value[stepKey]).length > 0
+          ? collaborationConfigs.value[stepKey]
+          : {
+              signOrder: 'free',
+              signNoticeRule: 'all',
+              sponsorSubmitRule: { type: 'num', value: 1, forceSubmit: false },
+              notSponsorSubmitRule: { type: 'lastUser', value: '' },
+              signOpinionOption: true,
+              signOpinionMaskFlag: false
+            },
       form: {
         formDisplay: 'splice',
         formTitleDisplay: ['PC', 'APP'],
@@ -3355,20 +3677,22 @@ function updateKanbanConfigs(stepKey: string, val: Record<string, any>) {
  * 3. 已加载时：直接从 tabDataCache 读取
  * 4. 将数据写入对应配置缓存，更新模板显示
  *
- * Tab 名称映射（前端 → 后端 tab 参数）：
- * basic           → basic    （包含 opinion + basic options + visibility + timeLimit + publicAtt + icon）
- * buttonConfiguration → button （按钮配置）
- * participant     → user     （用户设置）
- * form            → form     （表单管理）
- * processRouters  → automation （自动化）
- * stepAppendFun  → attach   （附加操作）
- * sign            → collaboration （协同工作）
- * fileSave        → storage  （存储配置）
- * dataOperation   → data     （数据操作）
- * ledgerConfig    → ledger   （数据台账）
- * operationConfig → operation （联动操作）
- * kanbanConfig    → kanban   （应用看板）
- * splicingSet     → splicing （拼接设置）
+ * Tab 名称：前端可直接传 ProcessDefSet 的 key（buttonConfiguration / participant / …），
+ * 后端 projectForTab 已兼容映射到 button / user / …；也可继续传后端短名。
+ *
+ * basic           → basic    （含 opinion / visibility / timeLimit）
+ * buttonConfiguration → button
+ * participant     → user
+ * form            → form
+ * processRouters  → automation
+ * stepAppendFun   → attach
+ * sign            → collaboration
+ * fileSave        → storage
+ * dataOperation   → data
+ * ledgerConfig    → ledger
+ * operationConfig → operation
+ * kanbanConfig    → kanban
+ * splicingSet     → splicing
  */
 async function handleTabChange(key: string) {
   const stepKey = activeStepKey.value;
@@ -3480,13 +3804,27 @@ function applyTabDataToConfig(stepKey: string, tab: string, data: any) {
         // Object.assign 浅拷贝：若 basicOptionsMap[stepKey] 字段不完整，会保留上一个步骤的值
         // → 表现为"A 步骤打勾 → 切到 B 步骤也打勾"
         const boDefaults: any = {
-          showQuick: true, showAgree: true, showEvaluate: false, showFeedbackTime: false,
-          enableNotice: false, showCustomLabel: false, showProcessStepChart: true,
-          showPublicAtt: true, showOpinionEdit: true, backUpOpinionAbled: false,
-          showRelatedData: true, showAutographPhoto: true, showStartTime: false,
-          showConsumeTime: false, showEditDelOption: true, opinionPosition: false,
-          userSelectInDetail: false, requiredOption: false, requiredOpinion: false,
-          agreeRequired: false, disagreeRequired: false
+          showQuick: true,
+          showAgree: true,
+          showEvaluate: false,
+          showFeedbackTime: false,
+          enableNotice: false,
+          showCustomLabel: false,
+          showProcessStepChart: true,
+          showPublicAtt: true,
+          showOpinionEdit: true,
+          backUpOpinionAbled: false,
+          showRelatedData: true,
+          showAutographPhoto: true,
+          showStartTime: false,
+          showConsumeTime: false,
+          showEditDelOption: true,
+          opinionPosition: false,
+          userSelectInDetail: false,
+          requiredOption: false,
+          requiredOpinion: false,
+          agreeRequired: false,
+          disagreeRequired: false
         };
         basicOptions.value = { ...boDefaults, ...basicOptionsMap.value[stepKey] };
         logSync('applyTabDataToConfig: basicOptions.value WRITTEN', {
@@ -3501,10 +3839,15 @@ function applyTabDataToConfig(stepKey: string, tab: string, data: any) {
         // opinion 配置 —— 同样整体替换
         if (opinionConfigs.value[stepKey]) {
           const ocDefaults = {
-            customOpinionName: '', opinionTip: '请输入审批意见',
-            evaluateName: '', feedbackCopywriting: '', noticeTime: '',
-            noticeExpression: '', timeOutNoticeExpression: '',
-            autoUserList: [], timeOutFeedbackUserList: []
+            customOpinionName: '',
+            opinionTip: '请输入审批意见',
+            evaluateName: '',
+            feedbackCopywriting: '',
+            noticeTime: '',
+            noticeExpression: '',
+            timeOutNoticeExpression: '',
+            autoUserList: [],
+            timeOutFeedbackUserList: []
           };
           opinionConfig.value = { ...ocDefaults, ...opinionConfigs.value[stepKey] };
         }
@@ -3652,7 +3995,9 @@ function applyTabDataToConfig(stepKey: string, tab: string, data: any) {
         feedbackCopywriting: allOpinion.feedbackCopywriting || '',
         noticeTime: allOpinion.noticeTime || '',
         autoUser: Array.isArray(allOpinion.autoUserList) ? allOpinion.autoUserList : null,
-        timeOutFeedbackUser: Array.isArray(allOpinion.timeOutFeedbackUserList) ? allOpinion.timeOutFeedbackUserList : null,
+        timeOutFeedbackUser: Array.isArray(allOpinion.timeOutFeedbackUserList)
+          ? allOpinion.timeOutFeedbackUserList
+          : null,
         noticeExpression: {
           autoBeginNumber: 1,
           autoNumberLength: 0,
@@ -3674,10 +4019,10 @@ function applyTabDataToConfig(stepKey: string, tab: string, data: any) {
         weekDayExclude: allBasic.weekDayExclude,
         funChoose: allBasic.funChoose,
         publicAtt: allBasic.publicAtt,
-        funConfig: allBasic?.funConfig || safeCurFlowNodeData.basic?.funConfig || {},
+        funConfig: allBasic?.funConfig || safeCurFlowNodeData.value.basic?.funConfig || {},
         stepOpinionEfficiency: allBasic.stepOpinionEfficiency,
         stepIconList: allBasic.stepIconList,
-        isOpinionEfficiency: allBasic.isOpinionEfficiency ?? false,
+        isOpinionEfficiency: allBasic.isOpinionEfficiency ?? false
       };
       break;
     }
@@ -4046,7 +4391,7 @@ function handleClose() {
  */
 function setBasicOptions(key: keyof BasicOptions) {
   // 安全检查：确保 curFlowNodeData 已初始化
-  if (!curFlowNodeData.value || !curFlowNodeData.value.basic || !safeCurFlowNodeData.basic.options) {
+  if (!curFlowNodeData.value || !curFlowNodeData.value.basic || !safeCurFlowNodeData.value.basic.options) {
     console.warn('[setBasicOptions] curFlowNodeData未初始化,无法设置基本配置选项');
     return;
   }
@@ -4056,7 +4401,7 @@ function setBasicOptions(key: keyof BasicOptions) {
   const newValue = (basicOptions.value as any)[key];
 
   // 【关键】同步到 curFlowNodeData.basic.options（与旧tr对齐）
-  safeCurFlowNodeData.basic.options[key] = newValue;
+  safeCurFlowNodeData.value.basic.options[key] = newValue;
 
   // 处理选项间的依赖关系（联动逻辑）
   handleOptionDependencies(key, newValue);
@@ -4107,8 +4452,8 @@ function handleOptionDependencies(key: string, value: any) {
         basicOptions.value.agreeRequired = false;
         basicOptions.value.disagreeRequired = false;
         if (curFlowNodeData.value?.basic?.options) {
-          safeCurFlowNodeData.basic.options.agreeRequired = false;
-          safeCurFlowNodeData.basic.options.disagreeRequired = false;
+          safeCurFlowNodeData.value.basic.options.agreeRequired = false;
+          safeCurFlowNodeData.value.basic.options.disagreeRequired = false;
         }
       }
       break;
@@ -4149,7 +4494,7 @@ function handleMenuType(value: string) {
   menuTypeId.value = value;
   // 同步到 curFlowNodeData
   if (curFlowNodeData.value?.basic) {
-    safeCurFlowNodeData.basic.menuTypeId = value;
+    safeCurFlowNodeData.value.basic.menuTypeId = value;
   }
 }
 
@@ -4160,7 +4505,7 @@ function setPcStepShowPosition(value: string) {
   pcStepShowPosition.value = value;
   // 同步到 curFlowNodeData
   if (curFlowNodeData.value?.basic) {
-    safeCurFlowNodeData.basic.pcStepShowPosition = value;
+    safeCurFlowNodeData.value.basic.pcStepShowPosition = value;
   }
 }
 
@@ -4171,7 +4516,7 @@ function setPcStepShowStyle(value: string) {
   pcStepShowStyle.value = value;
   // 同步到 curFlowNodeData
   if (curFlowNodeData.value?.basic) {
-    safeCurFlowNodeData.basic.pcStepShowStyle = value;
+    safeCurFlowNodeData.value.basic.pcStepShowStyle = value;
   }
 }
 
@@ -4182,7 +4527,7 @@ function setopinionStyle(value: string) {
   opinionStyle.value = value;
   // 同步到 curFlowNodeData
   if (curFlowNodeData.value?.basic) {
-    safeCurFlowNodeData.basic.opinionStyle = value;
+    safeCurFlowNodeData.value.basic.opinionStyle = value;
   }
 }
 
@@ -4219,7 +4564,7 @@ function setShowAttStepList(values: any[]) {
   visibilityConfig.value.showAttStepList = stepList;
   // 同步到 curFlowNodeData
   if (curFlowNodeData.value?.basic?.stepAttShow) {
-    safeCurFlowNodeData.basic.stepAttShow.stepList = stepList;
+    safeCurFlowNodeData.value.basic.stepAttShow.stepList = stepList;
   }
 }
 
@@ -4230,7 +4575,7 @@ function setOpinionShow() {
   visibilityConfig.value.opinionShow = opinionShow.value;
   // 同步到 curFlowNodeData
   if (curFlowNodeData.value?.basic?.opinionShow) {
-    safeCurFlowNodeData.basic.opinionShow.display = opinionShow.value;
+    safeCurFlowNodeData.value.basic.opinionShow.display = opinionShow.value;
   }
 }
 
@@ -4242,7 +4587,7 @@ function setShowOpinionStepList(values: any[]) {
   visibilityConfig.value.showOpinionStepList = stepList;
   // 同步到 curFlowNodeData
   if (curFlowNodeData.value?.basic?.opinionShow) {
-    safeCurFlowNodeData.basic.opinionShow.stepList = stepList;
+    safeCurFlowNodeData.value.basic.opinionShow.stepList = stepList;
   }
 }
 
@@ -4253,7 +4598,7 @@ function setLimitTime(value: number) {
   limitTime.value = value;
   // 同步到 curFlowNodeData
   if (curFlowNodeData.value?.basic?.limitTime) {
-    safeCurFlowNodeData.basic.limitTime.hour = value;
+    safeCurFlowNodeData.value.basic.limitTime.hour = value;
   }
 }
 
@@ -4263,7 +4608,7 @@ function setLimitTime(value: number) {
 function setLimitTimeCalMode() {
   // 同步到 curFlowNodeData
   if (curFlowNodeData.value?.basic?.limitTime) {
-    safeCurFlowNodeData.basic.limitTime.calMode = limitTimeCalMode.value;
+    safeCurFlowNodeData.value.basic.limitTime.calMode = limitTimeCalMode.value;
   }
 }
 
@@ -4274,7 +4619,7 @@ function setReminderTime(value: number) {
   reminderTime.value = value;
   // 同步到 curFlowNodeData
   if (curFlowNodeData.value?.basic?.reminder) {
-    safeCurFlowNodeData.basic.reminder.min = value;
+    safeCurFlowNodeData.value.basic.reminder.min = value;
   }
 }
 
@@ -4285,7 +4630,7 @@ function setReminderNumber(value: number) {
   reminderNumber.value = value;
   // 同步到 curFlowNodeData
   if (curFlowNodeData.value?.basic?.reminder) {
-    safeCurFlowNodeData.basic.reminder.number = value;
+    safeCurFlowNodeData.value.basic.reminder.number = value;
   }
 }
 
@@ -4296,7 +4641,7 @@ function setReminderInterval(value: number) {
   reminderInterval.value = value;
   // 同步到 curFlowNodeData
   if (curFlowNodeData.value?.basic?.reminder) {
-    safeCurFlowNodeData.basic.reminder.interval = value;
+    safeCurFlowNodeData.value.basic.reminder.interval = value;
   }
 }
 
@@ -4330,7 +4675,7 @@ function setRemindUser(type: string) {
 function setAssignStepUser() {
   // 已通过 v-model 自动同步，额外同步到 curFlowNodeData
   if (curFlowNodeData.value?.basic?.reminderUser) {
-    safeCurFlowNodeData.basic.reminderUser.assignStepUserList = assignStepUserModel.value;
+    safeCurFlowNodeData.value.basic.reminderUser.assignStepUserList = assignStepUserModel.value;
   }
 }
 
@@ -4368,7 +4713,7 @@ function handleUserConfirm(users: UserItem[]) {
       autoUser.value = users.map(u => u.name).join('、') || null;
       // 同步到 curFlowNodeData
       if (curFlowNodeData.value?.basic) {
-        safeCurFlowNodeData.basic.autoUser = users;
+        safeCurFlowNodeData.value.basic.autoUser = users;
       }
       break;
     case 'timeOutFeedbackUser':
@@ -4376,7 +4721,7 @@ function handleUserConfirm(users: UserItem[]) {
       timeOutFeedbackUser.value = users.map(u => u.name).join('、') || null;
       // 同步到 curFlowNodeData
       if (curFlowNodeData.value?.basic) {
-        safeCurFlowNodeData.basic.timeOutFeedbackUser = users;
+        safeCurFlowNodeData.value.basic.timeOutFeedbackUser = users;
       }
       break;
     case 'assignUser':
@@ -4384,7 +4729,7 @@ function handleUserConfirm(users: UserItem[]) {
       assignUserModel.value = users.map(u => u.name).join('、') || null;
       // 同步到 curFlowNodeData
       if (curFlowNodeData.value?.basic?.reminderUser) {
-        safeCurFlowNodeData.basic.reminderUser.assignUserList = users;
+        safeCurFlowNodeData.value.basic.reminderUser.assignUserList = users;
       }
       break;
   }
@@ -4397,7 +4742,7 @@ function setWeekDayExclude(values: number[]) {
   weekDayExclude.value = values;
   // 同步到 curFlowNodeData
   if (curFlowNodeData.value?.basic) {
-    safeCurFlowNodeData.basic.weekDayExclude = values;
+    safeCurFlowNodeData.value.basic.weekDayExclude = values;
   }
 }
 
@@ -4409,8 +4754,9 @@ function setPublicAttCrossAuthority(path: string) {
   if (parts.length === 1) {
     publicAtt.value.userCrossAuthority.value = !publicAtt.value.userCrossAuthority.value;
   } else if (parts.length === 2) {
-    (publicAtt.value.userCrossAuthority.attFun as any)[parts[1]] =
-      !(publicAtt.value.userCrossAuthority.attFun as any)[parts[1]];
+    (publicAtt.value.userCrossAuthority.attFun as any)[parts[1]] = !(publicAtt.value.userCrossAuthority.attFun as any)[
+      parts[1]
+    ];
   }
   // 同步到 curFlowNodeData
   syncPublicAttToCurFlowNodeData();
@@ -4438,8 +4784,9 @@ function setPublicAttTempSignUser(path: string, index: number) {
   if (parts.length === 1) {
     publicAtt.value.tempSignUser[index].value = !publicAtt.value.tempSignUser[index].value;
   } else if (parts.length === 2) {
-    (publicAtt.value.tempSignUser[index].attFun as any)[parts[1]] =
-      !(publicAtt.value.tempSignUser[index].attFun as any)[parts[1]];
+    (publicAtt.value.tempSignUser[index].attFun as any)[parts[1]] = !(
+      publicAtt.value.tempSignUser[index].attFun as any
+    )[parts[1]];
   }
   // 同步到 curFlowNodeData
   syncPublicAttToCurFlowNodeData();
@@ -4450,7 +4797,7 @@ function setPublicAttTempSignUser(path: string, index: number) {
  */
 function syncPublicAttToCurFlowNodeData() {
   if (curFlowNodeData.value?.basic) {
-    safeCurFlowNodeData.basic.publicAtt = JSON.parse(JSON.stringify(publicAtt.value));
+    safeCurFlowNodeData.value.basic.publicAtt = JSON.parse(JSON.stringify(publicAtt.value));
   }
 }
 
@@ -4507,7 +4854,7 @@ function deleteStepOpinionEfficiency(index: number) {
  */
 function syncEfficiencyToCurFlowNodeData() {
   if (curFlowNodeData.value?.basic) {
-    safeCurFlowNodeData.basic.stepOpinionEfficiency = JSON.parse(JSON.stringify(stepOpinionEfficiency.value));
+    safeCurFlowNodeData.value.basic.stepOpinionEfficiency = JSON.parse(JSON.stringify(stepOpinionEfficiency.value));
   }
 }
 
@@ -4524,7 +4871,7 @@ function onEfficiencyChange() {
 function onChangeIconType() {
   // 同步到 curFlowNodeData
   if (curFlowNodeData.value?.basic?.stepIconList) {
-    safeCurFlowNodeData.basic.stepIconList.iconType = iconType.value;
+    safeCurFlowNodeData.value.basic.stepIconList.iconType = iconType.value;
   }
 }
 
@@ -4610,11 +4957,11 @@ async function handleIconUpload(event: Event, field: 'imgurl' | 'imgurl2' | 'img
             }
             // 同步到 curFlowNodeData
             if (curFlowNodeData.value?.basic?.stepIconList) {
-              safeCurFlowNodeData.basic.stepIconList[field] = relativeUrl;
+              safeCurFlowNodeData.value.basic.stepIconList[field] = relativeUrl;
             }
             resolve();
           } catch (e: any) {
-            reject(new Error('解析响应失败: ' + e.message));
+            reject(new Error(`解析响应失败: ${e.message}`));
           }
         } else {
           // 透传后端错误信息
@@ -4661,7 +5008,7 @@ function clearIcon(field: 'imgurl' | 'imgurl2' | 'imgurl3') {
 
   // 同步到 curFlowNodeData
   if (curFlowNodeData.value?.basic?.stepIconList) {
-    safeCurFlowNodeData.basic.stepIconList[field] = '';
+    safeCurFlowNodeData.value.basic.stepIconList[field] = '';
   }
 
   message.success('图标已清除');
@@ -4678,7 +5025,7 @@ function uploadImg(info: any) {
     stepIconList.value.imgurl = relativeUrl;
     // 同步到 curFlowNodeData
     if (curFlowNodeData.value?.basic?.stepIconList) {
-      safeCurFlowNodeData.basic.stepIconList.imgurl = relativeUrl;
+      safeCurFlowNodeData.value.basic.stepIconList.imgurl = relativeUrl;
     }
   }
 }
@@ -4694,7 +5041,7 @@ function uploadImg2(info: any) {
     stepIconList.value.imgurl2 = relativeUrl;
     // 同步到 curFlowNodeData
     if (curFlowNodeData.value?.basic?.stepIconList) {
-      safeCurFlowNodeData.basic.stepIconList.imgurl2 = relativeUrl;
+      safeCurFlowNodeData.value.basic.stepIconList.imgurl2 = relativeUrl;
     }
   }
 }
@@ -4710,7 +5057,7 @@ function uploadImg3(info: any) {
     stepIconList.value.imgurl3 = relativeUrl;
     // 同步到 curFlowNodeData
     if (curFlowNodeData.value?.basic?.stepIconList) {
-      safeCurFlowNodeData.basic.stepIconList.imgurl3 = relativeUrl;
+      safeCurFlowNodeData.value.basic.stepIconList.imgurl3 = relativeUrl;
     }
   }
 }
@@ -4744,7 +5091,7 @@ function setContentExpression(data: any, field: string) {
  * 【对齐tr ProcessDefSet.vue: filterOption方法】
  */
 function filterOption(input: string, option: any) {
-  return option.label.toLowerCase().indexOf(input.toLowerCase()) >= 0;
+  return option.label.toLowerCase().includes(input.toLowerCase());
 }
 
 /**
@@ -4793,7 +5140,7 @@ function updateStepUserConfigs(stepKey: string, config: any) {
  */
 function initStepTabCachesWithDefaults(stepKey: string) {
   // 按钮配置默认结构（与 ButtonConfigPanel.initDefaultButtons 保持一致）
-  const defaultButtonConfig: any = !Object.prototype.hasOwnProperty.call(buttonConfigs.value, stepKey)
+  const defaultButtonConfig: any = !Object.hasOwn(buttonConfigs.value, stepKey)
     ? {
         sponsor: { do: [], done: [] },
         signUser: { do: [], done: [] },
@@ -4812,12 +5159,12 @@ function initStepTabCachesWithDefaults(stepKey: string) {
         assignActionList: []
       }
     : buttonConfigs.value[stepKey];
-  if (!Object.prototype.hasOwnProperty.call(buttonConfigs.value, stepKey)) {
+  if (!Object.hasOwn(buttonConfigs.value, stepKey)) {
     buttonConfigs.value[stepKey] = defaultButtonConfig;
   }
 
   // 用户设置默认结构
-  if (!Object.prototype.hasOwnProperty.call(stepUserConfigs.value, stepKey)) {
+  if (!Object.hasOwn(stepUserConfigs.value, stepKey)) {
     stepUserConfigs.value[stepKey] = {
       showSponsor: false,
       checkSponsor: false,
@@ -4836,7 +5183,7 @@ function initStepTabCachesWithDefaults(stepKey: string) {
   }
 
   // 表单管理默认结构（formList 为空数组，触发 formManagementConfigs 写入）
-  if (!Object.prototype.hasOwnProperty.call(formManagementConfigs.value, stepKey)) {
+  if (!Object.hasOwn(formManagementConfigs.value, stepKey)) {
     formManagementConfigs.value[stepKey] = {
       publicMode: [],
       formTitleDisplay: [],
@@ -4846,17 +5193,17 @@ function initStepTabCachesWithDefaults(stepKey: string) {
   }
 
   // 自动化路由配置默认
-  if (!Object.prototype.hasOwnProperty.call(routerConfigs.value, stepKey)) {
+  if (!Object.hasOwn(routerConfigs.value, stepKey)) {
     routerConfigs.value[stepKey] = {};
   }
 
   // 附加操作配置默认
-  if (!Object.prototype.hasOwnProperty.call(appendFunConfigs.value, stepKey)) {
+  if (!Object.hasOwn(appendFunConfigs.value, stepKey)) {
     appendFunConfigs.value[stepKey] = {};
   }
 
   // 协同工作配置默认
-  if (!Object.prototype.hasOwnProperty.call(collaborationConfigs.value, stepKey)) {
+  if (!Object.hasOwn(collaborationConfigs.value, stepKey)) {
     collaborationConfigs.value[stepKey] = {
       signOrder: 'free',
       signNoticeRule: 'all',
@@ -4868,7 +5215,7 @@ function initStepTabCachesWithDefaults(stepKey: string) {
   }
 
   // 存储配置默认
-  if (!Object.prototype.hasOwnProperty.call(storageConfigs.value, stepKey)) {
+  if (!Object.hasOwn(storageConfigs.value, stepKey)) {
     storageConfigs.value[stepKey] = {
       fileName: '',
       fileHref: '',
@@ -4879,7 +5226,7 @@ function initStepTabCachesWithDefaults(stepKey: string) {
   }
 
   // 附件存储名称配置默认
-  if (!Object.prototype.hasOwnProperty.call(attachStorageConfigs.value, stepKey)) {
+  if (!Object.hasOwn(attachStorageConfigs.value, stepKey)) {
     attachStorageConfigs.value[stepKey] = {
       storageTag: { name: '', config: [] },
       chooseTag: { name: '', config: [] }
@@ -4887,22 +5234,22 @@ function initStepTabCachesWithDefaults(stepKey: string) {
   }
 
   // 数据操作默认（空数组）
-  if (!Object.prototype.hasOwnProperty.call(dataOperationConfigs.value, stepKey)) {
+  if (!Object.hasOwn(dataOperationConfigs.value, stepKey)) {
     dataOperationConfigs.value[stepKey] = [];
   }
 
   // 数据台账默认
-  if (!Object.prototype.hasOwnProperty.call(ledgerConfigs.value, stepKey)) {
+  if (!Object.hasOwn(ledgerConfigs.value, stepKey)) {
     ledgerConfigs.value[stepKey] = {};
   }
 
   // 联动操作默认
-  if (!Object.prototype.hasOwnProperty.call(operationConfigs.value, stepKey)) {
+  if (!Object.hasOwn(operationConfigs.value, stepKey)) {
     operationConfigs.value[stepKey] = {};
   }
 
   // 应用看板默认
-  if (!Object.prototype.hasOwnProperty.call(kanbanConfigs.value, stepKey)) {
+  if (!Object.hasOwn(kanbanConfigs.value, stepKey)) {
     kanbanConfigs.value[stepKey] = {
       option: true,
       tabStep: {
@@ -4925,22 +5272,22 @@ function initStepTabCachesWithDefaults(stepKey: string) {
   }
 
   // 拼接设置默认（必须为对象，不能为数组）
-  if (!Object.prototype.hasOwnProperty.call(splicingConfigs.value, stepKey)) {
+  if (!Object.hasOwn(splicingConfigs.value, stepKey)) {
     splicingConfigs.value[stepKey] = {};
   }
 
   // 图标配置默认
-  if (!Object.prototype.hasOwnProperty.call(stepIconConfigs.value, stepKey)) {
+  if (!Object.hasOwn(stepIconConfigs.value, stepKey)) {
     stepIconConfigs.value[stepKey] = { iconType: 1, imgurl: '', imgurl2: '', imgurl3: '' };
   }
 
   // 效率评价默认（空数组）
-  if (!Object.prototype.hasOwnProperty.call(efficiencyConfigs.value, stepKey)) {
+  if (!Object.hasOwn(efficiencyConfigs.value, stepKey)) {
     efficiencyConfigs.value[stepKey] = [];
   }
 
   // 公共附件权限默认
-  if (!Object.prototype.hasOwnProperty.call(publicAttAuthorities.value, stepKey)) {
+  if (!Object.hasOwn(publicAttAuthorities.value, stepKey)) {
     publicAttAuthorities.value[stepKey] = {
       userCrossAuthority: { value: true, attFun: { edit: false, read: false, download: false } },
       ccUser: { value: true, attFun: { edit: false, read: false, download: false } },
@@ -4953,7 +5300,7 @@ function initStepTabCachesWithDefaults(stepKey: string) {
   }
 
   // 可见性默认
-  if (!Object.prototype.hasOwnProperty.call(visibilityConfigs.value, stepKey)) {
+  if (!Object.hasOwn(visibilityConfigs.value, stepKey)) {
     visibilityConfigs.value[stepKey] = {
       stepShow: 'allStep',
       stepAttShow: 'allStep',
@@ -4965,7 +5312,7 @@ function initStepTabCachesWithDefaults(stepKey: string) {
   }
 
   // 限时配置默认
-  if (!Object.prototype.hasOwnProperty.call(timeLimitConfigs.value, stepKey)) {
+  if (!Object.hasOwn(timeLimitConfigs.value, stepKey)) {
     timeLimitConfigs.value[stepKey] = {
       limitTime: 0,
       limitTimeCalMode: 'submitTime',
@@ -4986,7 +5333,7 @@ function initStepTabCachesWithDefaults(stepKey: string) {
   }
 
   // 意见配置默认
-  if (!Object.prototype.hasOwnProperty.call(opinionConfigs.value, stepKey)) {
+  if (!Object.hasOwn(opinionConfigs.value, stepKey)) {
     opinionConfigs.value[stepKey] = {
       customOpinionName: '',
       opinionTip: '请输入审批意见',
@@ -4997,7 +5344,7 @@ function initStepTabCachesWithDefaults(stepKey: string) {
   }
 
   // basicOptionsMap 默认（19 个 boolean 选项 + 样式字段）
-  if (!Object.prototype.hasOwnProperty.call(basicOptionsMap.value, stepKey)) {
+  if (!Object.hasOwn(basicOptionsMap.value, stepKey)) {
     basicOptionsMap.value[stepKey] = {
       showQuick: true,
       showAgree: true,
@@ -5067,16 +5414,19 @@ function handleCollaborationConfigUpdate(config: any) {
       signNoticeRule: config.signNoticeRule || signNoticeRule.value,
       sponsorSubmitRule: {
         type: config.sponsorSubmitRule === 'signApprovalRate_radio' ? 'rate' : 'num',
-        value: config.sponsorSubmitRule === 'signApprovalRate_radio'
-          ? (config.signApprovalRate ?? signApprovalRate.value)
-          : (config.signApprovalNum ?? signApprovalNum.value),
+        value:
+          config.sponsorSubmitRule === 'signApprovalRate_radio'
+            ? (config.signApprovalRate ?? signApprovalRate.value)
+            : (config.signApprovalNum ?? signApprovalNum.value),
         forceSubmit: config.forceSubmitFlag ?? forceSubmitFlag.value
       },
       notSponsorSubmitRule: (() => {
         const rule = config.notSponsorSubmitRule || notSponsorSubmitRule.value;
         if (rule === 'allApprovalUser') return { type: 'allUser', value: '' };
-        if (rule === 'assignApprovalUserIndex_radio') return { type: 'userIndex', value: config.assignApprovalUserIndex ?? assignApprovalUserIndex.value };
-        if (rule === 'assignApprovalUser_radio') return { type: 'userId', value: config.assignApprovalUser ?? assignApprovalUser.value };
+        if (rule === 'assignApprovalUserIndex_radio')
+          return { type: 'userIndex', value: config.assignApprovalUserIndex ?? assignApprovalUserIndex.value };
+        if (rule === 'assignApprovalUser_radio')
+          return { type: 'userId', value: config.assignApprovalUser ?? assignApprovalUser.value };
         return { type: 'lastUser', value: '' };
       })(),
       signOpinionOption: config.signOpinionOption ?? signOpinionOption.value,
@@ -5143,8 +5493,7 @@ async function handleReloadFormFields(formId: string, formVersion: string) {
     const rst: any = await getFormFields(formId);
     // getFormFields 返回 { code, data: { fields: [...] } }
     if (rst && (rst.code === 0 || rst.success) && rst.data) {
-      const fields = Array.isArray(rst.data.fields) ? rst.data.fields
-        : Array.isArray(rst.data) ? rst.data : [];
+      const fields = Array.isArray(rst.data.fields) ? rst.data.fields : Array.isArray(rst.data) ? rst.data : [];
       target.fields = fields;
       target.formVersion = formVersion;
       updateFormManagementConfigs(activeStepKey.value, config);
@@ -5222,7 +5571,7 @@ async function handleSave() {
     // 新逻辑：仅当 cache 中存在该 stepKey（hasOwnProperty）才发送值，否则发送 undefined。
     //          后端 Service 会用 undefined 识别"未指定字段"，保留 DB 原值（详见 StepSettingService）。
     const hasCache = (key: string, stepKey: string): boolean => {
-      const v = (key.split('.').reduce((o: any, k: string) => (o != null ? o[k] : undefined), {
+      const v = key.split('.').reduce((o: any, k: string) => (o != null ? o[k] : undefined), {
         buttonConfigs: buttonConfigs.value,
         stepUserConfigs: stepUserConfigs.value,
         formManagementConfigs: formManagementConfigs.value,
@@ -5243,13 +5592,13 @@ async function handleSave() {
         timeLimitConfigs: timeLimitConfigs.value,
         basicOptionsMap: basicOptionsMap.value,
         opinionConfigs: opinionConfigs.value
-      }));
-      return v != null && Object.prototype.hasOwnProperty.call(v, stepKey);
+      });
+      return v != null && Object.hasOwn(v, stepKey);
     };
 
     // 辅助：从某 cache 字典中取 stepKey 对应的值，若不存在返回 undefined（让后端识别为"未指定"）
     const getOrUndefined = (cacheDict: Record<string, any>, stepKey: string): any => {
-      return Object.prototype.hasOwnProperty.call(cacheDict, stepKey) ? cacheDict[stepKey] : undefined;
+      return Object.hasOwn(cacheDict, stepKey) ? cacheDict[stepKey] : undefined;
     };
 
     const saveSteps = steps.value.map(step => {
@@ -5263,9 +5612,7 @@ async function handleSave() {
       // B 步骤保存时也带上 A 的配置"的协同错觉。
       // 修复策略：sb 只来自当前步骤自己的 allFlowNodeData[stepKey].basic，缺失字段走
       // 按 stepKey 隔离的 xxxConfigs[stepKey]，绝对不回退到顶层 ref（那是其他步骤的值）。
-      const sb = isCurrentStep
-        ? (curFlowNodeData.value?.basic || {})
-        : (nodeData.basic || {});
+      const sb = isCurrentStep ? curFlowNodeData.value?.basic || {} : nodeData.basic || {};
 
       // 旧的 basicOptsMap / visibilityMap / timeLimitMap / publicAttMap / efficiencyMap / iconMap
       // 变量已被新逻辑取代（直接用 hasKey + getOrUndefined），这里不再定义。
@@ -5303,8 +5650,7 @@ async function handleSave() {
       const reminderUserVal = sb.reminderUser || {};
 
       // 检查 cache 是否包含某 stepKey（hasOwnProperty 是核心 — 判断"用户访问过 / 已加载"）
-      const hasKey = (cacheDict: any, key: string): boolean =>
-        cacheDict && Object.prototype.hasOwnProperty.call(cacheDict, key);
+      const hasKey = (cacheDict: any, key: string): boolean => cacheDict && Object.hasOwn(cacheDict, key);
 
       return {
         stepId: stepKey,
@@ -5318,7 +5664,7 @@ async function handleSave() {
         opinionStyle: val(sb.opinionStyle),
 
         // ====== Tab 1 - 基本选项（Integer 0/1，未设置 → undefined）======
-        firstStep: undefined,  // 前端不感知此字段，统一由后端默认值兜底
+        firstStep: undefined, // 前端不感知此字段，统一由后端默认值兜底
         showQuick: num(basicOpts.showQuick),
         showAgree: num(basicOpts.showAgree),
         showEvaluate: num(basicOpts.showEvaluate),
@@ -5349,36 +5695,77 @@ async function handleSave() {
         // ====== Tab 1 - 可见性（JSON 字符串，必须发字符串或 undefined）======
         // 关键：只有 visibilityConfigs 有这个 stepKey 时才构造字符串，否则 undefined 让后端保留 DB
         stepShow: hasKey(visibilityConfigs.value, stepKey)
-          ? JSON.stringify(vis.stepShow ? { display: vis.stepShow, stepList: vis.showStepList } : { display: 'allStep', stepList: [] })
+          ? JSON.stringify(
+              vis.stepShow
+                ? { display: vis.stepShow, stepList: vis.showStepList }
+                : { display: 'allStep', stepList: [] }
+            )
           : undefined,
         stepAttShow: hasKey(visibilityConfigs.value, stepKey)
-          ? JSON.stringify(vis.stepAttShow ? { display: vis.stepAttShow, stepList: vis.showAttStepList } : { display: 'allStep', stepList: [] })
+          ? JSON.stringify(
+              vis.stepAttShow
+                ? { display: vis.stepAttShow, stepList: vis.showAttStepList }
+                : { display: 'allStep', stepList: [] }
+            )
           : undefined,
         opinionShow: hasKey(visibilityConfigs.value, stepKey)
-          ? JSON.stringify(vis.opinionShow ? { display: vis.opinionShow, stepList: vis.showOpinionStepList } : { display: 'allStep', stepList: [] })
+          ? JSON.stringify(
+              vis.opinionShow
+                ? { display: vis.opinionShow, stepList: vis.showOpinionStepList }
+                : { display: 'allStep', stepList: [] }
+            )
           : undefined,
         showStepList: hasKey(visibilityConfigs.value, stepKey) ? JSON.stringify(vis.showStepList || []) : undefined,
-        showAttStepList: hasKey(visibilityConfigs.value, stepKey) ? JSON.stringify(vis.showAttStepList || []) : undefined,
-        showOpinionStepList: hasKey(visibilityConfigs.value, stepKey) ? JSON.stringify(vis.showOpinionStepList || []) : undefined,
+        showAttStepList: hasKey(visibilityConfigs.value, stepKey)
+          ? JSON.stringify(vis.showAttStepList || [])
+          : undefined,
+        showOpinionStepList: hasKey(visibilityConfigs.value, stepKey)
+          ? JSON.stringify(vis.showOpinionStepList || [])
+          : undefined,
 
         // ====== Tab 1 - 限时设置 ======
         limitTime: hasKey(timeLimitConfigs.value, stepKey) ? num(limitVal.hour ?? tl.limitTime) : undefined,
-        limitTimeCalMode: hasKey(timeLimitConfigs.value, stepKey) ? val(limitVal.calMode ?? tl.limitTimeCalMode) : undefined,
+        limitTimeCalMode: hasKey(timeLimitConfigs.value, stepKey)
+          ? val(limitVal.calMode ?? tl.limitTimeCalMode)
+          : undefined,
         reminderTime: hasKey(timeLimitConfigs.value, stepKey) ? num(reminderVal.min ?? tl.reminderTime) : undefined,
-        reminderNumber: hasKey(timeLimitConfigs.value, stepKey) ? num(reminderVal.number ?? tl.reminderNumber) : undefined,
-        reminderInterval: hasKey(timeLimitConfigs.value, stepKey) ? num(reminderVal.interval ?? tl.reminderInterval) : undefined,
-        nextStepUser: hasKey(timeLimitConfigs.value, stepKey) ? num(reminderUserVal.nextStepUser ?? tl.nextStepUser) : undefined,
-        allStepUser: hasKey(timeLimitConfigs.value, stepKey) ? num(reminderUserVal.allStepUser ?? tl.allStepUser) : undefined,
-        flowSponsor: hasKey(timeLimitConfigs.value, stepKey) ? num(reminderUserVal.flowSponsor ?? tl.flowSponsor) : undefined,
-        assignStepUser: hasKey(timeLimitConfigs.value, stepKey) ? num(reminderUserVal.assignStepUser ?? tl.assignStepUser) : undefined,
-        assignUser: hasKey(timeLimitConfigs.value, stepKey) ? num(reminderUserVal.assignUser ?? tl.assignUser) : undefined,
-        assignStepUserModel: hasKey(timeLimitConfigs.value, stepKey) ? JSON.stringify(reminderUserVal.assignStepUserList ?? tl.assignStepUserModel ?? []) : undefined,
-        assignUserList: hasKey(timeLimitConfigs.value, stepKey) ? JSON.stringify(reminderUserVal.assignUserList ?? tl.assignUserList ?? []) : undefined,
-        weekDayExclude: hasKey(timeLimitConfigs.value, stepKey) ? JSON.stringify(sb.weekDayExclude ?? tl.weekDayExclude ?? []) : undefined,
+        reminderNumber: hasKey(timeLimitConfigs.value, stepKey)
+          ? num(reminderVal.number ?? tl.reminderNumber)
+          : undefined,
+        reminderInterval: hasKey(timeLimitConfigs.value, stepKey)
+          ? num(reminderVal.interval ?? tl.reminderInterval)
+          : undefined,
+        nextStepUser: hasKey(timeLimitConfigs.value, stepKey)
+          ? num(reminderUserVal.nextStepUser ?? tl.nextStepUser)
+          : undefined,
+        allStepUser: hasKey(timeLimitConfigs.value, stepKey)
+          ? num(reminderUserVal.allStepUser ?? tl.allStepUser)
+          : undefined,
+        flowSponsor: hasKey(timeLimitConfigs.value, stepKey)
+          ? num(reminderUserVal.flowSponsor ?? tl.flowSponsor)
+          : undefined,
+        assignStepUser: hasKey(timeLimitConfigs.value, stepKey)
+          ? num(reminderUserVal.assignStepUser ?? tl.assignStepUser)
+          : undefined,
+        assignUser: hasKey(timeLimitConfigs.value, stepKey)
+          ? num(reminderUserVal.assignUser ?? tl.assignUser)
+          : undefined,
+        assignStepUserModel: hasKey(timeLimitConfigs.value, stepKey)
+          ? JSON.stringify(reminderUserVal.assignStepUserList ?? tl.assignStepUserModel ?? [])
+          : undefined,
+        assignUserList: hasKey(timeLimitConfigs.value, stepKey)
+          ? JSON.stringify(reminderUserVal.assignUserList ?? tl.assignUserList ?? [])
+          : undefined,
+        weekDayExclude: hasKey(timeLimitConfigs.value, stepKey)
+          ? JSON.stringify(sb.weekDayExclude ?? tl.weekDayExclude ?? [])
+          : undefined,
         autoUserList: hasKey(timeLimitConfigs.value, stepKey) ? JSON.stringify(tl.autoUserList ?? []) : undefined,
-        timeoutFeedbackUserList: hasKey(timeLimitConfigs.value, stepKey) ? JSON.stringify(tl.timeOutFeedbackUserList ?? []) : undefined,
+        timeoutFeedbackUserList: hasKey(timeLimitConfigs.value, stepKey)
+          ? JSON.stringify(tl.timeOutFeedbackUserList ?? [])
+          : undefined,
         noticeExpression: val(sb.noticeExpression) !== undefined ? JSON.stringify(sb.noticeExpression) : undefined,
-        timeoutNoticeExpression: val(sb.timeOutNoticeExpression) !== undefined ? JSON.stringify(sb.timeOutNoticeExpression) : undefined,
+        timeoutNoticeExpression:
+          val(sb.timeOutNoticeExpression) !== undefined ? JSON.stringify(sb.timeOutNoticeExpression) : undefined,
 
         // ====== Tab 1 - 效率评价（JSON）======
         efficiencyConfig: hasKey(efficiencyConfigs.value, stepKey)
@@ -5451,8 +5838,11 @@ async function handleSave() {
         // ====== Tab 7 - 协同工作（JSON）======
         collaborationConfig: (() => {
           const coll = isCurrentStep
-            ? (curFlowNodeData.value?.collaboration || curFlowNodeData.value?.sign || nodeData.collaboration || nodeData.sign)
-            : (nodeData.collaboration || nodeData.sign || getOrUndefined(collaborationConfigs.value, stepKey));
+            ? curFlowNodeData.value?.collaboration ||
+              curFlowNodeData.value?.sign ||
+              nodeData.collaboration ||
+              nodeData.sign
+            : nodeData.collaboration || nodeData.sign || getOrUndefined(collaborationConfigs.value, stepKey);
           return coll ? JSON.stringify(coll) : undefined;
         })(),
 
@@ -5505,20 +5895,21 @@ async function handleSave() {
         return cache && Object.keys(cache).length > 0;
       }).length;
 
-      const confirmed = await new Promise<boolean>((resolve) => {
+      const confirmed = await new Promise<boolean>(resolve => {
         $dialog.warning({
           title: '确认保存配置',
-          content: () => h('div', [
-            h('p', { style: 'margin-bottom: 8px;' }, [
-              h('strong', null, '目标版本：'),
-              h('span', null, `V${selectedVersion.value}`)
+          content: () =>
+            h('div', [
+              h('p', { style: 'margin-bottom: 8px;' }, [
+                h('strong', null, '目标版本：'),
+                h('span', null, `V${selectedVersion.value}`)
+              ]),
+              h('p', { style: 'margin-bottom: 8px;' }, [
+                h('strong', null, '变化步骤数：'),
+                h('span', null, `${changedCount} 个步骤`)
+              ]),
+              h('p', { style: 'color: #666; font-size: 12px; margin-top: 8px;' }, '配置将保存到指定版本，是否继续？')
             ]),
-            h('p', { style: 'margin-bottom: 8px;' }, [
-              h('strong', null, '变化步骤数：'),
-              h('span', null, `${changedCount} 个步骤`)
-            ]),
-            h('p', { style: 'color: #666; font-size: 12px; margin-top: 8px;' }, '配置将保存到指定版本，是否继续？')
-          ]),
           positiveText: '确认保存',
           negativeText: '取消',
           onPositiveClick: () => resolve(true),
@@ -5551,7 +5942,7 @@ async function handleSave() {
     }
     if (saveRes?.error) {
       console.error('[handleSave] 后端返回 error:', saveRes);
-      message.error('保存失败：' + (saveRes.msg || saveRes.errorMsg || '未知错误'));
+      message.error(`保存失败：${saveRes.msg || saveRes.errorMsg || '未知错误'}`);
       return;
     }
 
@@ -5577,7 +5968,11 @@ async function handleSave() {
       const safeParse = (raw: any): any => {
         if (!raw) return undefined;
         if (typeof raw !== 'string') return raw;
-        try { return JSON.parse(raw); } catch { return undefined; }
+        try {
+          return JSON.parse(raw);
+        } catch {
+          return undefined;
+        }
       };
       const safeParseArr = (raw: any): any[] => {
         const v = safeParse(raw);
@@ -5599,16 +5994,27 @@ async function handleSave() {
       };
       // basicOptions
       basicOptionsMap.value[stepId] = {
-        showQuick: !!s.showQuick, showAgree: !!s.showAgree, showEvaluate: !!s.showEvaluate,
-        showFeedbackTime: !!s.showFeedbackTime, enableNotice: !!s.enableNotice,
-        showCustomLabel: !!s.showCustomLabel, showProcessStepChart: !!s.showProcessStepChart,
-        showPublicAtt: !!s.showPublicAtt, showOpinionEdit: !!s.showOpinionEdit,
-        backUpOpinionAbled: !!s.backupOpinionAbled, showRelatedData: !!s.showRelatedData,
-        showAutographPhoto: !!s.showAutographPhoto, showStartTime: !!s.showStartTime,
-        showConsumeTime: !!s.showConsumeTime, showEditDelOption: !!s.showEditDelOption,
-        opinionPosition: !!s.opinionPosition, userSelectInDetail: !!s.userSelectInDetail,
-        requiredOption: !!s.requiredOption, requiredOpinion: !!s.requiredOpinion,
-        agreeRequired: !!s.agreeRequired, disagreeRequired: !!s.disagreeRequired,
+        showQuick: Boolean(s.showQuick),
+        showAgree: Boolean(s.showAgree),
+        showEvaluate: Boolean(s.showEvaluate),
+        showFeedbackTime: Boolean(s.showFeedbackTime),
+        enableNotice: Boolean(s.enableNotice),
+        showCustomLabel: Boolean(s.showCustomLabel),
+        showProcessStepChart: Boolean(s.showProcessStepChart),
+        showPublicAtt: Boolean(s.showPublicAtt),
+        showOpinionEdit: Boolean(s.showOpinionEdit),
+        backUpOpinionAbled: Boolean(s.backupOpinionAbled),
+        showRelatedData: Boolean(s.showRelatedData),
+        showAutographPhoto: Boolean(s.showAutographPhoto),
+        showStartTime: Boolean(s.showStartTime),
+        showConsumeTime: Boolean(s.showConsumeTime),
+        showEditDelOption: Boolean(s.showEditDelOption),
+        opinionPosition: Boolean(s.opinionPosition),
+        userSelectInDetail: Boolean(s.userSelectInDetail),
+        requiredOption: Boolean(s.requiredOption),
+        requiredOpinion: Boolean(s.requiredOpinion),
+        agreeRequired: Boolean(s.agreeRequired),
+        disagreeRequired: Boolean(s.disagreeRequired),
         menuTypeId: s.menuTypeId || '',
         pcStepShowPosition: s.pcStepPosition || 'up',
         pcStepShowStyle: s.pcStepStyle || '1',
@@ -5631,8 +6037,11 @@ async function handleSave() {
         reminderTime: s.reminderTime ?? 0,
         reminderNumber: s.reminderNumber ?? 0,
         reminderInterval: s.reminderInterval ?? 0,
-        nextStepUser: !!s.nextStepUser, allStepUser: !!s.allStepUser, flowSponsor: !!s.flowSponsor,
-        assignStepUser: !!s.assignStepUser, assignUser: !!s.assignUser,
+        nextStepUser: Boolean(s.nextStepUser),
+        allStepUser: Boolean(s.allStepUser),
+        flowSponsor: Boolean(s.flowSponsor),
+        assignStepUser: Boolean(s.assignStepUser),
+        assignUser: Boolean(s.assignUser),
         assignStepUserModel: safeParseArr(s.assignStepUserModel),
         assignUserList: safeParseArr(s.assignUserList),
         weekDayExclude: safeParseArr(s.weekDayExclude),
@@ -5643,7 +6052,10 @@ async function handleSave() {
       if (s.efficiencyConfig) efficiencyConfigs.value[stepId] = safeParse(s.efficiencyConfig) ?? [];
       if (s.iconType != null || s.iconImgurl) {
         stepIconConfigs.value[stepId] = {
-          iconType: s.iconType ?? 1, imgurl: s.iconImgurl || '', imgurl2: s.iconImgurl2 || '', imgurl3: s.iconImgurl3 || ''
+          iconType: s.iconType ?? 1,
+          imgurl: s.iconImgurl || '',
+          imgurl2: s.iconImgurl2 || '',
+          imgurl3: s.iconImgurl3 || ''
         };
       }
       if (s.buttonConfig) buttonConfigs.value[stepId] = safeParse(s.buttonConfig) ?? {};
@@ -5690,8 +6102,11 @@ async function handleSave() {
           limitTime: { hour: s.limitTime, calMode: s.limitTimeCalMode ?? 'submitTime' },
           reminder: { min: s.reminderTime, number: s.reminderNumber, interval: s.reminderInterval },
           reminderUser: {
-            nextStepUser: !!s.nextStepUser, allStepUser: !!s.allStepUser, flowSponsor: !!s.flowSponsor,
-            assignStepUser: !!s.assignStepUser, assignUser: !!s.assignUser,
+            nextStepUser: Boolean(s.nextStepUser),
+            allStepUser: Boolean(s.allStepUser),
+            flowSponsor: Boolean(s.flowSponsor),
+            assignStepUser: Boolean(s.assignStepUser),
+            assignUser: Boolean(s.assignUser),
             assignStepUserList: safeParseArr(s.assignStepUserModel),
             assignUserList: safeParseArr(s.assignUserList)
           },
@@ -5784,7 +6199,16 @@ async function loadConfig() {
           // 兼容多个版本的字段名
           steps: cached.map((item: any) => ({
             key: item.stepId || item.stepKey || item.id || '',
-            label: item.stepName || item.name || item.label || item.displayName || item.title || item.id || item.stepId || item.stepKey || ''
+            label:
+              item.stepName ||
+              item.name ||
+              item.label ||
+              item.displayName ||
+              item.title ||
+              item.id ||
+              item.stepId ||
+              item.stepKey ||
+              ''
           })),
           stepSets: cached.map((item: any) => ({
             stepId: item.stepId || item.stepKey || '',
@@ -5879,11 +6303,19 @@ async function loadConfig() {
               const asJson = (v: any): any => {
                 if (v == null) return undefined;
                 if (typeof v === 'string') {
-                  try { return JSON.parse(v); } catch { return v; }
+                  try {
+                    return JSON.parse(v);
+                  } catch {
+                    return v;
+                  }
                 }
                 // JsonNode 转纯对象
                 if (typeof v === 'object') {
-                  try { return JSON.parse(JSON.stringify(v)); } catch { return v; }
+                  try {
+                    return JSON.parse(JSON.stringify(v));
+                  } catch {
+                    return v;
+                  }
                 }
                 return v;
               };
@@ -5897,10 +6329,22 @@ async function loadConfig() {
                   evaluateName: '',
                   feedbackCopywriting: '',
                   noticeTime: '',
-                  noticeExpression: typeof item.noticeExpression === 'string' ? item.noticeExpression : (item.noticeExpression ? asJson(item.noticeExpression) : ''),
-                  timeOutNoticeExpression: typeof item.timeoutNoticeExpression === 'string' ? item.timeoutNoticeExpression : (item.timeoutNoticeExpression ? asJson(item.timeoutNoticeExpression) : ''),
-                  autoUserList: Array.isArray(item.autoUserList) ? item.autoUserList : (asJson(item.autoUserList) || []),
-                  timeOutFeedbackUserList: Array.isArray(item.timeoutFeedbackUserList) ? item.timeoutFeedbackUserList : (asJson(item.timeoutFeedbackUserList) || [])
+                  noticeExpression:
+                    typeof item.noticeExpression === 'string'
+                      ? item.noticeExpression
+                      : item.noticeExpression
+                        ? asJson(item.noticeExpression)
+                        : '',
+                  timeOutNoticeExpression:
+                    typeof item.timeoutNoticeExpression === 'string'
+                      ? item.timeoutNoticeExpression
+                      : item.timeoutNoticeExpression
+                        ? asJson(item.timeoutNoticeExpression)
+                        : '',
+                  autoUserList: Array.isArray(item.autoUserList) ? item.autoUserList : asJson(item.autoUserList) || [],
+                  timeOutFeedbackUserList: Array.isArray(item.timeoutFeedbackUserList)
+                    ? item.timeoutFeedbackUserList
+                    : asJson(item.timeoutFeedbackUserList) || []
                 };
               }
 
@@ -5934,7 +6378,8 @@ async function loadConfig() {
                 pcStepShowStyle: item.pcStepStyle || '1',
                 opinionStyle: item.opinionStyle || '1'
               };
-              const boAnyData = Object.values(boOpts).some(v => v) || Object.values(boStyle).some(v => v && v !== '1' && v !== 'up');
+              const boAnyData =
+                Object.values(boOpts).some(v => v) || Object.values(boStyle).some(v => v && v !== '1' && v !== 'up');
               if (boAnyData) {
                 basicOptionsMap.value[stepId] = { ...boOpts, ...boStyle };
               }
@@ -5953,8 +6398,10 @@ async function loadConfig() {
               const opinionShowRaw = asJson(item.opinionShow);
               const visData = {
                 stepShow: typeof stepShowRaw === 'string' ? stepShowRaw : (stepShowRaw?.display ?? 'allStep'),
-                stepAttShow: typeof stepAttShowRaw === 'string' ? stepAttShowRaw : (stepAttShowRaw?.display ?? 'allStep'),
-                opinionShow: typeof opinionShowRaw === 'string' ? opinionShowRaw : (opinionShowRaw?.display ?? 'allStep'),
+                stepAttShow:
+                  typeof stepAttShowRaw === 'string' ? stepAttShowRaw : (stepAttShowRaw?.display ?? 'allStep'),
+                opinionShow:
+                  typeof opinionShowRaw === 'string' ? opinionShowRaw : (opinionShowRaw?.display ?? 'allStep'),
                 showStepList: parseVisList(item.showStepList),
                 showAttStepList: parseVisList(item.showAttStepList),
                 showOpinionStepList: parseVisList(item.showOpinionStepList)
@@ -5978,11 +6425,19 @@ async function loadConfig() {
                   flowSponsor: asBool(item.flowSponsor),
                   assignStepUser: asBool(item.assignStepUser),
                   assignUser: asBool(item.assignUser),
-                  assignStepUserModel: Array.isArray(item.assignStepUserModel) ? item.assignStepUserModel : (asJson(item.assignStepUserModel) ?? []),
-                  assignUserList: Array.isArray(item.assignUserList) ? item.assignUserList : (asJson(item.assignUserList) ?? []),
+                  assignStepUserModel: Array.isArray(item.assignStepUserModel)
+                    ? item.assignStepUserModel
+                    : (asJson(item.assignStepUserModel) ?? []),
+                  assignUserList: Array.isArray(item.assignUserList)
+                    ? item.assignUserList
+                    : (asJson(item.assignUserList) ?? []),
                   weekDayExclude: Array.isArray(weekDay) ? weekDay : [],
-                  autoUserList: Array.isArray(item.autoUserList) ? item.autoUserList : (asJson(item.autoUserList) ?? []),
-                  timeOutFeedbackUserList: Array.isArray(item.timeoutFeedbackUserList) ? item.timeoutFeedbackUserList : (asJson(item.timeoutFeedbackUserList) ?? [])
+                  autoUserList: Array.isArray(item.autoUserList)
+                    ? item.autoUserList
+                    : (asJson(item.autoUserList) ?? []),
+                  timeOutFeedbackUserList: Array.isArray(item.timeoutFeedbackUserList)
+                    ? item.timeoutFeedbackUserList
+                    : (asJson(item.timeoutFeedbackUserList) ?? [])
                 };
               }
 
@@ -6115,17 +6570,30 @@ async function loadConfig() {
                   stepShow: visibilityConfigs.value[stepId]?.stepShow,
                   stepAttShow: visibilityConfigs.value[stepId]?.stepAttShow,
                   opinionShow: visibilityConfigs.value[stepId]?.opinionShow,
-                  limitTime: timeLimitConfigs.value[stepId] ? { hour: timeLimitConfigs.value[stepId].limitTime, calMode: timeLimitConfigs.value[stepId].limitTimeCalMode } : undefined,
-                  reminder: timeLimitConfigs.value[stepId] ? { min: timeLimitConfigs.value[stepId].reminderTime, number: timeLimitConfigs.value[stepId].reminderNumber, interval: timeLimitConfigs.value[stepId].reminderInterval } : undefined,
-                  reminderUser: timeLimitConfigs.value[stepId] ? {
-                    nextStepUser: timeLimitConfigs.value[stepId].nextStepUser,
-                    allStepUser: timeLimitConfigs.value[stepId].allStepUser,
-                    flowSponsor: timeLimitConfigs.value[stepId].flowSponsor,
-                    assignStepUser: timeLimitConfigs.value[stepId].assignStepUser,
-                    assignUser: timeLimitConfigs.value[stepId].assignUser,
-                    assignStepUserList: timeLimitConfigs.value[stepId].assignStepUserModel,
-                    assignUserList: timeLimitConfigs.value[stepId].assignUserList
-                  } : undefined,
+                  limitTime: timeLimitConfigs.value[stepId]
+                    ? {
+                        hour: timeLimitConfigs.value[stepId].limitTime,
+                        calMode: timeLimitConfigs.value[stepId].limitTimeCalMode
+                      }
+                    : undefined,
+                  reminder: timeLimitConfigs.value[stepId]
+                    ? {
+                        min: timeLimitConfigs.value[stepId].reminderTime,
+                        number: timeLimitConfigs.value[stepId].reminderNumber,
+                        interval: timeLimitConfigs.value[stepId].reminderInterval
+                      }
+                    : undefined,
+                  reminderUser: timeLimitConfigs.value[stepId]
+                    ? {
+                        nextStepUser: timeLimitConfigs.value[stepId].nextStepUser,
+                        allStepUser: timeLimitConfigs.value[stepId].allStepUser,
+                        flowSponsor: timeLimitConfigs.value[stepId].flowSponsor,
+                        assignStepUser: timeLimitConfigs.value[stepId].assignStepUser,
+                        assignUser: timeLimitConfigs.value[stepId].assignUser,
+                        assignStepUserList: timeLimitConfigs.value[stepId].assignStepUserModel,
+                        assignUserList: timeLimitConfigs.value[stepId].assignUserList
+                      }
+                    : undefined,
                   weekDayExclude: timeLimitConfigs.value[stepId]?.weekDayExclude,
                   noticeExpression: asJson(item.noticeExpression),
                   timeOutNoticeExpression: asJson(item.timeoutNoticeExpression)
@@ -6248,7 +6716,9 @@ async function loadConfig() {
           // 作为扁平字段来源，与 buildStepSet 期望对齐。
           // 【脏数据兼容】DB 历史上可能因 options 重复嵌套被污染（最多 4 层），这里递归剥到最内层
           // 【关键修复】必须同时复制 menuTypeId 和其他 basic 级别的字段，否则业务分类保存后丢失
-          const unwrappedOptions = unwrapNestedOptions(stepSetJson.basic?.options || stepSetJson.basic) || { ...basicOptions.value };
+          const unwrappedOptions = unwrapNestedOptions(stepSetJson.basic?.options || stepSetJson.basic) || {
+            ...basicOptions.value
+          };
           basicOptionsMap.value[stepId] = {
             ...unwrappedOptions,
             menuTypeId: stepSetJson.basic?.menuTypeId || '',
@@ -6261,7 +6731,7 @@ async function loadConfig() {
               stepId,
               raw_stepSetJson_basic_type: typeof stepSetJson.basic,
               raw_stepSetJson_basic_keys: stepSetJson.basic ? Object.keys(stepSetJson.basic) : null,
-              raw_stepSetJson_basic_options_exists: !!stepSetJson.basic?.options,
+              raw_stepSetJson_basic_options_exists: Boolean(stepSetJson.basic?.options),
               after_unwrap_type: typeof basicOptionsMap.value[stepId],
               after_unwrap_keys: basicOptionsMap.value[stepId] ? Object.keys(basicOptionsMap.value[stepId]) : null,
               after_unwrap_showQuick: basicOptionsMap.value[stepId]?.showQuick,
@@ -6297,13 +6767,27 @@ async function loadConfig() {
           // 会把"当前顶层 ref"的值塞给所有步骤初始化，造成协作加载时的"协同"假象。
           // 修复：用 step 自己缓存的 basicOptionsMap[stepId]，没值就用 inline default（不要跨步骤取顶层 ref）。
           const inlineBasicDefaults = {
-            showQuick: true, showAgree: true, showEvaluate: false, showFeedbackTime: false,
-            enableNotice: false, showCustomLabel: false, showProcessStepChart: true,
-            showPublicAtt: true, showOpinionEdit: true, backUpOpinionAbled: false,
-            showRelatedData: true, showAutographPhoto: true, showStartTime: false,
-            showConsumeTime: false, showEditDelOption: true, opinionPosition: false,
-            userSelectInDetail: false, requiredOption: false, requiredOpinion: false,
-            agreeRequired: false, disagreeRequired: false
+            showQuick: true,
+            showAgree: true,
+            showEvaluate: false,
+            showFeedbackTime: false,
+            enableNotice: false,
+            showCustomLabel: false,
+            showProcessStepChart: true,
+            showPublicAtt: true,
+            showOpinionEdit: true,
+            backUpOpinionAbled: false,
+            showRelatedData: true,
+            showAutographPhoto: true,
+            showStartTime: false,
+            showConsumeTime: false,
+            showEditDelOption: true,
+            opinionPosition: false,
+            userSelectInDetail: false,
+            requiredOption: false,
+            requiredOpinion: false,
+            agreeRequired: false,
+            disagreeRequired: false
           };
           allFlowNodeData.value[stepId] = {
             id: stepId,
@@ -6325,11 +6809,15 @@ async function loadConfig() {
               // noticeExpression 可能是字符串（数据库存储）或对象（批量加载），统一转为对象格式
               noticeExpression: (() => {
                 const raw = stepSetJson.basic?.noticeExpression;
-                return (typeof raw === 'object' && raw !== null) ? raw : { autoBeginNumber: 1, autoNumberLength: 0, workNameExpression: String(raw || '') };
+                return typeof raw === 'object' && raw !== null
+                  ? raw
+                  : { autoBeginNumber: 1, autoNumberLength: 0, workNameExpression: String(raw || '') };
               })(),
               timeOutNoticeExpression: (() => {
                 const raw = stepSetJson.basic?.timeOutNoticeExpression;
-                return (typeof raw === 'object' && raw !== null) ? raw : { autoBeginNumber: 1, autoNumberLength: 0, workNameExpression: String(raw || '') };
+                return typeof raw === 'object' && raw !== null
+                  ? raw
+                  : { autoBeginNumber: 1, autoNumberLength: 0, workNameExpression: String(raw || '') };
               })(),
               // 样式相关
               pcStepShowPosition: stepSetJson.basic?.pcStepShowPosition || stepSetJson.pcStepShowPosition || 'up',
@@ -6356,41 +6844,45 @@ async function loadConfig() {
               // 功能开关
               funChoose: stepSetJson.basic?.funChoose || { copyTo: false, comment: false, entrust: false },
               // 公共附件权限
-              publicAtt: stepSetJson.basic?.publicAtt || stepSetJson.publicAttAuthority || {
-                userCrossAuthority: { value: true, attFun: { edit: false, read: false, download: false } },
-                tempSignUser: [
-                  { type: 'do', value: false, attFun: { edit: false, read: false, download: false } },
-                  { type: 'done', value: false, attFun: { edit: false, read: false, download: false } }
-                ],
-                ccUser: { value: true, attFun: { edit: false, read: false, download: false } },
-                otherStep: [{ stepIds: [], value: true, attFun: { edit: false, read: false, download: false } }]
-              },
+              publicAtt: stepSetJson.basic?.publicAtt ||
+                stepSetJson.publicAttAuthority || {
+                  userCrossAuthority: { value: true, attFun: { edit: false, read: false, download: false } },
+                  tempSignUser: [
+                    { type: 'do', value: false, attFun: { edit: false, read: false, download: false } },
+                    { type: 'done', value: false, attFun: { edit: false, read: false, download: false } }
+                  ],
+                  ccUser: { value: true, attFun: { edit: false, read: false, download: false } },
+                  otherStep: [{ stepIds: [], value: true, attFun: { edit: false, read: false, download: false } }]
+                },
               // 功能配置
-              funConfig: stepSetJson.basic?.funConfig || flowSet.buttonConfig || {
-                sponsor: { do: [], done: [] },
-                signUser: { do: [], done: [] },
-                tempSignUser: { do: [], done: [] },
-                ccSignUser: { do: [], done: [] },
-                assignUser: { userList: [], userName: '', do: [], done: [] },
-                sponsorBtnList: [],
-                signBtnList: [],
-                tempSignBtnList: [],
-                ccSignBtnList: [],
-                assignBtnList: [],
-                sponsorActionList: [],
-                signActionList: [],
-                tempSignActionList: [],
-                ccSignActionList: [],
-                assignActionList: []
-              },
+              funConfig: stepSetJson.basic?.funConfig ||
+                flowSet.buttonConfig || {
+                  sponsor: { do: [], done: [] },
+                  signUser: { do: [], done: [] },
+                  tempSignUser: { do: [], done: [] },
+                  ccSignUser: { do: [], done: [] },
+                  assignUser: { userList: [], userName: '', do: [], done: [] },
+                  sponsorBtnList: [],
+                  signBtnList: [],
+                  tempSignBtnList: [],
+                  ccSignBtnList: [],
+                  assignBtnList: [],
+                  sponsorActionList: [],
+                  signActionList: [],
+                  tempSignActionList: [],
+                  ccSignActionList: [],
+                  assignActionList: []
+                },
               // 效率评价
-              stepOpinionEfficiency: stepSetJson.basic?.stepOpinionEfficiency || stepSetJson.stepOpinionEfficiency || [
-                { operator: 'GT', min: 120, minTwo: 0, starNum: 3, starAlias: '拖延', starAliasColor: '#F41E11' },
-                { operator: 'GT', min: 60, minTwo: 0, starNum: 4, starAlias: '正常', starAliasColor: '#0376F6' },
-                { operator: 'LT', min: 60, minTwo: 0, starNum: 5, starAlias: '很好', starAliasColor: '#1AD295' }
-              ],
+              stepOpinionEfficiency: stepSetJson.basic?.stepOpinionEfficiency ||
+                stepSetJson.stepOpinionEfficiency || [
+                  { operator: 'GT', min: 120, minTwo: 0, starNum: 3, starAlias: '拖延', starAliasColor: '#F41E11' },
+                  { operator: 'GT', min: 60, minTwo: 0, starNum: 4, starAlias: '正常', starAliasColor: '#0376F6' },
+                  { operator: 'LT', min: 60, minTwo: 0, starNum: 5, starAlias: '很好', starAliasColor: '#1AD295' }
+                ],
               // 图标配置
-              stepIconList: stepSetJson.basic?.stepIconList || stepSetJson.stepIconConfig || { iconType: 1, imgurl: '', imgurl2: '', imgurl3: '' }
+              stepIconList: stepSetJson.basic?.stepIconList ||
+                stepSetJson.stepIconConfig || { iconType: 1, imgurl: '', imgurl2: '', imgurl3: '' }
             },
             // 用户设置
             stepUser: stepSetJson.stepUser || {
@@ -6432,43 +6924,43 @@ async function loadConfig() {
               sheet: '',
               documentMode: []
             },
-          // 文件存储配置 - 【对齐tr: fileSaveObj】
-          fileSaveObj: stepSetJson.fileSaveObj || {
-            fileName: '',
-            fileHref: '',
-            storageContent: [],
-            fileFormat: [],
-            type: null
-          },
-          // 附件存储名称配置 - 【新增：AttachStorageConfig】
-          attachStorageConfig: stepSetJson.attachStorageConfig || {
-            storageTag: { name: '', config: [] },
-            chooseTag: { name: '', config: [] }
-          },
-          // 应用看板配置 - 【对齐tr: flowkbSet】
-          flowkbSet: stepSetJson.flowkbSet || {
-            option: true,
-            tabStep: {
-              tabFlag: false,
-              stepFlag: false,
-              showTabFlag: false,
-              tabStepStyle: '1',
-              tabStepIdList: []
+            // 文件存储配置 - 【对齐tr: fileSaveObj】
+            fileSaveObj: stepSetJson.fileSaveObj || {
+              fileName: '',
+              fileHref: '',
+              storageContent: [],
+              fileFormat: [],
+              type: null
             },
-            listStep: {
-              listFlag: false,
-              listStepStyle: '1',
-              badgeStyle: '1',
-              listPosition: 'top',
-              listStepIdList: []
+            // 附件存储名称配置 - 【新增：AttachStorageConfig】
+            attachStorageConfig: stepSetJson.attachStorageConfig || {
+              storageTag: { name: '', config: [] },
+              chooseTag: { name: '', config: [] }
             },
-            statisticsFlag: false,
-            statistics: []
-          },
-          // 拼接设置配置
-          splicingSet: stepSetJson.splicingSet || [],
-          // 数据操作配置
-          flowSet: flowSet.dataOperation || flowSet.flowSet || []
+            // 应用看板配置 - 【对齐tr: flowkbSet】
+            flowkbSet: stepSetJson.flowkbSet || {
+              option: true,
+              tabStep: {
+                tabFlag: false,
+                stepFlag: false,
+                showTabFlag: false,
+                tabStepStyle: '1',
+                tabStepIdList: []
+              },
+              listStep: {
+                listFlag: false,
+                listStepStyle: '1',
+                badgeStyle: '1',
+                listPosition: 'top',
+                listStepIdList: []
+              },
+              statisticsFlag: false,
+              statistics: []
+            },
+            // 拼接设置配置
+            splicingSet: stepSetJson.splicingSet || [],
+            // 数据操作配置
+            flowSet: flowSet.dataOperation || flowSet.flowSet || []
           };
         }
       }
@@ -6705,7 +7197,7 @@ async function loadFormOptions() {
     if (formopts.value.length === 0 && list.length > 0) {
       const flatLeaves = list
         .filter(r => (r.formId ?? r.id) != null && (r.formId ?? r.id) !== '')
-        .map((r) => {
+        .map(r => {
           const fid = r.formId ?? r.id;
           const fv = r.formVersion ?? r.version ?? '1';
           const fn = r.formName ?? r.name ?? '';
@@ -6779,7 +7271,7 @@ onBeforeUnmount(() => {
  */
 watch(
   () => steps.value,
-  (newSteps) => {
+  newSteps => {
     if (newSteps && newSteps.length > 0 && !isLoadingConfig.value) {
       // 初始化 allFlowNodeData 数据结构（与旧tr allFlowNodeData 对齐）
       newSteps.forEach(step => {
@@ -6949,7 +7441,7 @@ watch(
  */
 watch(
   () => curFlowNodeData.value?.sign,
-  (sign) => {
+  sign => {
     if (!sign) return;
     signOrder.value = sign.signOrder || 'free';
     signNoticeRule.value = sign.signNoticeRule || 'all';
@@ -6961,7 +7453,7 @@ watch(
       sponsorSubmitRule.value = 'signApprovalNum_radio';
       signApprovalNum.value = typeof sponsorObj.value === 'number' ? sponsorObj.value : 1;
     }
-    forceSubmitFlag.value = !!sponsorObj.forceSubmit;
+    forceSubmitFlag.value = Boolean(sponsorObj.forceSubmit);
     const notSponsorObj = sign.notSponsorSubmitRule || {};
     if (notSponsorObj.type === 'allUser') {
       notSponsorSubmitRule.value = 'allApprovalUser';
@@ -6982,41 +7474,32 @@ watch(
 </script>
 
 <template>
-<!-- 直接渲染为页面内容，不使用弹窗 -->
-<div class="process-def-set">
+  <!-- 直接渲染为页面内容，不使用弹窗 -->
+  <div class="process-def-set">
+    <!-- 步骤选择 + 批量设置按钮 -->
+    <div class="step-toolbar">
+      <!-- 步骤选择 Tab -->
+      <NTabs
+        v-if="!showBatchSet && steps.length > 0"
+        :value="activeStepKey"
+        class="step-selector-tabs"
+        @update:value="onStepTabChange"
+      >
+        <NTabPane v-for="step in steps" :key="step.key" :name="step.key" :tab="step.label" />
+      </NTabs>
 
-      <!-- 步骤选择 + 批量设置按钮 -->
-      <div class="step-toolbar">
-        <!-- 步骤选择 Tab -->
-        <NTabs
-          v-if="!showBatchSet && steps.length > 0"
-          :value="activeStepKey"
-          @update:value="onStepTabChange"
-          class="step-selector-tabs"
-        >
-          <NTabPane
-            v-for="step in steps"
-            :key="step.key"
-            :name="step.key"
-            :tab="step.label"
-          />
-        </NTabs>
-
-        <!-- 批量设置按钮 + 版本选择器 - 20260805新增 -->
-        <div class="batch-set">
-          <!-- 版本选择器 - 放在批量设置按钮左边 -->
-          <NSelect
-            v-if="versionList.length > 0"
-            v-model:value="selectedVersion"
-            :options="versionList.map(v => ({ label: `V${v.version}`, value: v.version }))"
-            placeholder="版本"
-            style="width: 90px; margin-right: 8px;"
-            size="small"
-          />
-          <NButton
-            :type="showBatchSet ? 'warning' : 'default'"
-            @click="toggleBatchMode"
-          >
+      <!-- 批量设置按钮 + 版本选择器 - 20260805新增 -->
+      <div class="batch-set">
+        <!-- 版本选择器 - 放在批量设置按钮左边 -->
+        <NSelect
+          v-if="versionList.length > 0"
+          v-model:value="selectedVersion"
+          :options="versionList.map(v => ({ label: `V${v.version}`, value: v.version }))"
+          placeholder="版本"
+          style="width: 90px; margin-right: 8px"
+          size="small"
+        />
+        <NButton :type="showBatchSet ? 'warning' : 'default'" @click="toggleBatchMode">
           <template #icon>
             <Icon :icon="showBatchSet ? 'material-symbols:close' : 'material-symbols:checklist'" aria-hidden="true" />
           </template>
@@ -7026,305 +7509,356 @@ watch(
           已选择 {{ selectStep.length }} 个步骤，配置将同步应用到所有选中步骤
         </span>
       </div>
-      </div>
+    </div>
 
-      <!-- 批量模式：步骤复选框 -->
-      <div v-if="showBatchSet" class="batch-step-list">
-        <NCheckboxGroup v-model:value="selectStep" @update:value="onChangeStep">
-          <NSpace>
-            <NCheckbox v-for="step in publicAttStepList" :key="step.key" :value="step.key" :label="step.label" />
-          </NSpace>
-        </NCheckboxGroup>
-      </div>
+    <!-- 批量模式：步骤复选框 -->
+    <div v-if="showBatchSet" class="batch-step-list">
+      <NCheckboxGroup v-model:value="selectStep" @update:value="onChangeStep">
+        <NSpace>
+          <NCheckbox v-for="step in publicAttStepList" :key="step.key" :value="step.key" :label="step.label" />
+        </NSpace>
+      </NCheckboxGroup>
+    </div>
 
-      <!-- 加载提示 -->
-      <NAlert
-        v-if="loading || !dataLoadComplete"
-        type="info"
-        show-icon
-        closable
-        class="loading-alert"
-      >
-        配置数据正在加载中，请等待加载完成后再进行操作
-      </NAlert>
+    <!-- 加载提示 -->
+    <NAlert v-if="loading || !dataLoadComplete" type="info" show-icon closable class="loading-alert">
+      配置数据正在加载中，请等待加载完成后再进行操作
+    </NAlert>
 
-      <!-- 内容区域 - 只有配置数据就绪后才渲染，防止数据未初始化时报错 -->
-      <NSpin :show="loading" class="content-spin">
-        <template v-if="configReady">
+    <!-- 内容区域 - 只有配置数据就绪后才渲染，防止数据未初始化时报错 -->
+    <NSpin :show="loading" class="content-spin">
+      <template v-if="configReady">
         <!-- 外层容器：flex column 布局，footer 固定在底部 -->
         <div class="config-card">
           <!-- 内容区：占据剩余空间，内部滚动 -->
           <div class="scroll-content">
-          <!-- 配置Tab -->
-          <!-- 【性能优化 3】display-directive="show:lazy"
+            <!-- 配置Tab -->
+            <!--
+ 【性能优化 3】display-directive="show:lazy"
                 效果：未访问过的 Tab 不创建组件实例（比默认 'if' 更保守，避免 watch 频繁重新执行），
                 已访问过的 Tab 用 v-show 控制可见性（保留 DOM 与组件实例，切换零开销）。
                 配合 handleTabChange 的 tabLoadedCache 不影响数据加载流程。
                 naive-ui 源码 Tabs.mjs#L823-842：show:lazy 时只在 renderedNames.has(name) 时 push vNode，
-                且 useVShow=true 用 v-show 控制显隐。 -->
-          <NTabs v-model:value="currentTab" type="card" display-directive="show:lazy" @update:value="handleTabChange">
-            <!-- 【开始事件特殊Tab】基本设置 - 仅在开始事件时显示 -->
-            <NTabPane v-if="isStartEvent" name="basic" tab="基本设置">
-              <StartEventBasicPanel
-                :start-event-config="startEventConfig"
-                :definition-id="modelId"
-                @update:start-event-config="handleStartEventConfigUpdate"
-              />
-            </NTabPane>
+                且 useVShow=true 用 v-show 控制显隐。 
+-->
+            <NTabs v-model:value="currentTab" type="card" display-directive="show:lazy" @update:value="handleTabChange">
+              <!-- 【开始事件特殊Tab】基本设置 - 仅在开始事件时显示 -->
+              <NTabPane v-if="isStartEvent" name="basic" tab="基本设置">
+                <StartEventBasicPanel
+                  :start-event-config="startEventConfig"
+                  :definition-id="modelId"
+                  @update:start-event-config="handleStartEventConfigUpdate"
+                />
+              </NTabPane>
 
-            <!-- 【普通步骤Tab】基本属性 - 仅在非特殊步骤时显示 -->
-            <NTabPane v-if="!isSpecialStep && !isStartEvent" name="basic" tab="基本属性">
-              <BasicOptionsPanel
-                :basic-options="basicOptions"
-                :opinion-config="opinionConfig"
-                :menu-list="menuList"
-                :menu-type-id="menuTypeId"
-                :pc-step-show-position="pcStepShowPosition"
-                :pc-step-show-style="pcStepShowStyle"
-                :opinion-style="opinionStyle"
-                :step-show="stepShow"
-                :step-att-show="stepAttShow"
-                :opinion-show="opinionShow"
-                :show-step-list="showStepList"
-                :show-att-step-list="showAttStepList"
-                :show-opinion-step-list="showOpinionStepList"
-                :steps="steps"
-                :public-att="publicAtt"
-                :step-opinion-efficiency="stepOpinionEfficiency"
-                :step-icon-list="stepIconList"
-                :limit-time="limitTime"
-                :limit-time-cal-mode="limitTimeCalMode"
-                :reminder-time="reminderTime"
-                :reminder-number="reminderNumber"
-                :reminder-interval="reminderInterval"
-                :next-step-user="nextStepUser"
-                :all-step-user="allStepUser"
-                :flow-sponsor="flowSponsor"
-                :assign-step-user="assignStepUser"
-                :assign-user="assignUser"
-                :assign-step-user-model="assignStepUserModel"
-                :assign-user-model="assignUserModel"
-                :week-day-exclude="weekDayExclude"
-                :auto-user-list="autoUserList"
-                :time-out-feedback-user-list="timeOutFeedbackUserList"
-                :assign-user-list="assignUserList"
-                :formhost="formhost"
-                @update:basic-options="handleBasicOptionsUpdate"
-                @update:opinion-config="handleOpinionConfigUpdate"
-                @update:menu-type-id="handleMenuTypeIdUpdate"
-                @update:pc-step-show-position="handlePcStepShowPositionUpdate"
-                @update:pc-step-show-style="handlePcStepShowStyleUpdate"
-                @update:opinion-style="handleOpinionStyleUpdate"
-                @update:step-show="handleStepShowUpdate"
-                @update:step-att-show="handleStepAttShowUpdate"
-                @update:opinion-show="handleOpinionShowUpdate"
-                @update:show-step-list="handleShowStepListUpdate"
-                @update:show-att-step-list="handleShowAttStepListUpdate"
-                @update:show-opinion-step-list="handleShowOpinionStepListUpdate"
-                @update:public-att="handlePublicAttUpdate"
-                @update:step-opinion-efficiency="handleStepOpinionEfficiencyUpdate"
-                @update:step-icon-list="handleStepIconListUpdate"
-                @update:limit-time="handleLimitTimeUpdate"
-                @update:limit-time-cal-mode="handleLimitTimeCalModeUpdate"
-                @update:reminder-time="handleReminderTimeUpdate"
-                @update:reminder-number="handleReminderNumberUpdate"
-                @update:reminder-interval="handleReminderIntervalUpdate"
-                @update:next-step-user="handleNextStepUserUpdate"
-                @update:all-step-user="handleAllStepUserUpdate"
-                @update:flow-sponsor="handleFlowSponsorUpdate"
-                @update:assign-step-user="handleAssignStepUserUpdate"
-                @update:assign-user="handleAssignUserUpdate"
-                @update:assign-step-user-model="handleAssignStepUserModelUpdate"
-                @update:assign-user-model="handleAssignUserModelUpdate"
-                @update:week-day-exclude="handleWeekDayExcludeUpdate"
-                @update:auto-user-list="handleAutoUserListUpdate"
-                @update:time-out-feedback-user-list="handleTimeOutFeedbackUserListUpdate"
-                @update:assign-user-list="handleAssignUserListUpdate"
-                @open-user-selector="openUserSelector"
-                @copy-public-att-other-step="copyPublicAttOtherStep"
-                @delete-public-att-other-step="deletePublicAttOtherStep"
-                @copy-step-opinion-efficiency="copyStepOpinionEfficiency"
-                @delete-step-opinion-efficiency="deleteStepOpinionEfficiency"
-                @trigger-icon-upload="triggerIconUpload"
-                @clear-icon="clearIcon"
-              />
-            </NTabPane>
+              <!-- 【普通步骤Tab】基本属性 - 仅在非特殊步骤时显示 -->
+              <NTabPane v-if="!isSpecialStep && !isStartEvent" name="basic" tab="基本属性">
+                <BasicOptionsPanel
+                  :basic-options="basicOptions"
+                  :opinion-config="opinionConfig"
+                  :menu-list="menuList"
+                  :menu-type-id="menuTypeId"
+                  :pc-step-show-position="pcStepShowPosition"
+                  :pc-step-show-style="pcStepShowStyle"
+                  :opinion-style="opinionStyle"
+                  :step-show="stepShow"
+                  :step-att-show="stepAttShow"
+                  :opinion-show="opinionShow"
+                  :show-step-list="showStepList"
+                  :show-att-step-list="showAttStepList"
+                  :show-opinion-step-list="showOpinionStepList"
+                  :steps="steps"
+                  :public-att="publicAtt"
+                  :step-opinion-efficiency="stepOpinionEfficiency"
+                  :step-icon-list="stepIconList"
+                  :limit-time="limitTime"
+                  :limit-time-cal-mode="limitTimeCalMode"
+                  :reminder-time="reminderTime"
+                  :reminder-number="reminderNumber"
+                  :reminder-interval="reminderInterval"
+                  :next-step-user="nextStepUser"
+                  :all-step-user="allStepUser"
+                  :flow-sponsor="flowSponsor"
+                  :assign-step-user="assignStepUser"
+                  :assign-user="assignUser"
+                  :assign-step-user-model="assignStepUserModel"
+                  :assign-user-model="assignUserModel"
+                  :week-day-exclude="weekDayExclude"
+                  :auto-user-list="autoUserList"
+                  :time-out-feedback-user-list="timeOutFeedbackUserList"
+                  :assign-user-list="assignUserList"
+                  :formhost="formhost"
+                  @update:basic-options="handleBasicOptionsUpdate"
+                  @update:opinion-config="handleOpinionConfigUpdate"
+                  @update:menu-type-id="handleMenuTypeIdUpdate"
+                  @update:pc-step-show-position="handlePcStepShowPositionUpdate"
+                  @update:pc-step-show-style="handlePcStepShowStyleUpdate"
+                  @update:opinion-style="handleOpinionStyleUpdate"
+                  @update:step-show="handleStepShowUpdate"
+                  @update:step-att-show="handleStepAttShowUpdate"
+                  @update:opinion-show="handleOpinionShowUpdate"
+                  @update:show-step-list="handleShowStepListUpdate"
+                  @update:show-att-step-list="handleShowAttStepListUpdate"
+                  @update:show-opinion-step-list="handleShowOpinionStepListUpdate"
+                  @update:public-att="handlePublicAttUpdate"
+                  @update:step-opinion-efficiency="handleStepOpinionEfficiencyUpdate"
+                  @update:step-icon-list="handleStepIconListUpdate"
+                  @update:limit-time="handleLimitTimeUpdate"
+                  @update:limit-time-cal-mode="handleLimitTimeCalModeUpdate"
+                  @update:reminder-time="handleReminderTimeUpdate"
+                  @update:reminder-number="handleReminderNumberUpdate"
+                  @update:reminder-interval="handleReminderIntervalUpdate"
+                  @update:next-step-user="handleNextStepUserUpdate"
+                  @update:all-step-user="handleAllStepUserUpdate"
+                  @update:flow-sponsor="handleFlowSponsorUpdate"
+                  @update:assign-step-user="handleAssignStepUserUpdate"
+                  @update:assign-user="handleAssignUserUpdate"
+                  @update:assign-step-user-model="handleAssignStepUserModelUpdate"
+                  @update:assign-user-model="handleAssignUserModelUpdate"
+                  @update:week-day-exclude="handleWeekDayExcludeUpdate"
+                  @update:auto-user-list="handleAutoUserListUpdate"
+                  @update:time-out-feedback-user-list="handleTimeOutFeedbackUserListUpdate"
+                  @update:assign-user-list="handleAssignUserListUpdate"
+                  @open-user-selector="openUserSelector"
+                  @copy-public-att-other-step="copyPublicAttOtherStep"
+                  @delete-public-att-other-step="deletePublicAttOtherStep"
+                  @copy-step-opinion-efficiency="copyStepOpinionEfficiency"
+                  @delete-step-opinion-efficiency="deleteStepOpinionEfficiency"
+                  @trigger-icon-upload="triggerIconUpload"
+                  @clear-icon="clearIcon"
+                />
+              </NTabPane>
 
-            <!-- 按钮配置 - 【对齐tr ProcessDefSet.vue: buttonConfiguration Tab】 -->
-            <NTabPane v-if="!isSpecialStep" name="buttonConfiguration" tab="按钮配置">
-              <ButtonConfigPanel
-                :button-function-config="buttonConfigs[activeStepKey] || {}"
-                :step-list="steps"
-                @update:button-function-config="val => updateButtonConfigs(activeStepKey, val)"
-              />
-            </NTabPane>
+              <!-- 按钮配置 - 【对齐tr ProcessDefSet.vue: buttonConfiguration Tab】 -->
+              <NTabPane v-if="!isSpecialStep" name="buttonConfiguration" tab="按钮配置">
+                <ButtonConfigPanel
+                  :button-function-config="buttonConfigs[activeStepKey] || {}"
+                  :step-list="steps"
+                  @update:button-function-config="val => updateButtonConfigs(activeStepKey, val)"
+                />
+              </NTabPane>
 
-            <!-- 用户设置 - 结束步骤隐藏 -->
-            <NTabPane v-if="!isSpecialStep" name="participant" tab="用户设置">
-              <UserConfigPanel
-                :step-user-config="stepUserConfigs[activeStepKey] || {}"
-                :steps="steps"
-                :model-id="modelId"
-                :flow-id="flowId"
-                :proc-version="procVersion"
-                :all-flow-node-data="allFlowNodeData"
-                :form-management-configs="formManagementConfigs"
-                @update:step-user-config="val => updateStepUserConfigs(activeStepKey, val)"
-              />
-            </NTabPane>
+              <!-- 用户设置 - 结束步骤隐藏 -->
+              <NTabPane v-if="!isSpecialStep" name="participant" tab="用户设置">
+                <UserConfigPanel
+                  :step-user-config="stepUserConfigs[activeStepKey] || {}"
+                  :steps="steps"
+                  :model-id="modelId"
+                  :flow-id="flowId"
+                  :proc-version="procVersion"
+                  :all-flow-node-data="allFlowNodeData"
+                  :form-management-configs="formManagementConfigs"
+                  @update:step-user-config="val => updateStepUserConfigs(activeStepKey, val)"
+                />
+              </NTabPane>
 
-            <!-- 表单管理 - 【对齐tr ProcessDefSet.vue: form Tab（完整版表单管理）】 -->
-            <NTabPane v-if="!isSpecialStep" name="form" tab="表单管理">
-              <FormManagementPanel
-                :form-config="formManagementConfigs[activeStepKey] || {}"
-                :share-form-step-list="shareFormStepList"
-                :formopts="formopts"
-                :step-list="steps"
-                :all-flow-node-data="allFlowNodeData"
-                :cur-step-id="activeStepKey"
-                :modelid="flowId"
-                :proc-version="procVersion"
-                @update:form-config="val => updateFormManagementConfigs(activeStepKey, val)"
-                @open-form-designer="handleOpenFormDesigner"
-                @preview-form="handlePreviewForm"
-                @reload-form-fields="handleReloadFormFields"
-                @open-form-selector="handleOpenFormSelector"
-                @set-attri-link="handleSetAttriLink"
-                @show-splice-set="handleShowSpliceSet"
-              />
-            </NTabPane>
+              <!-- 表单管理 - 【对齐tr ProcessDefSet.vue: form Tab（完整版表单管理）】 -->
+              <NTabPane v-if="!isSpecialStep" name="form" tab="表单管理">
+                <FormManagementPanel
+                  :form-config="formManagementConfigs[activeStepKey] || {}"
+                  :share-form-step-list="shareFormStepList"
+                  :formopts="formopts"
+                  :step-list="steps"
+                  :all-flow-node-data="allFlowNodeData"
+                  :cur-step-id="activeStepKey"
+                  :modelid="flowId"
+                  :proc-version="procVersion"
+                  @update:form-config="val => updateFormManagementConfigs(activeStepKey, val)"
+                  @open-form-designer="handleOpenFormDesigner"
+                  @preview-form="handlePreviewForm"
+                  @reload-form-fields="handleReloadFormFields"
+                  @open-form-selector="handleOpenFormSelector"
+                  @set-attri-link="handleSetAttriLink"
+                  @show-splice-set="handleShowSpliceSet"
+                />
+              </NTabPane>
 
-            <!-- 自动化 - 【对齐tr ProcessDefSet.vue: processRouters Tab】 -->
-            <NTabPane v-if="!isSpecialStep" name="processRouters" tab="自动化">
-              <ProcessRouterPanel
-                :router-config="routerConfigs[activeStepKey] || {}"
-                :steps="steps"
-                :public-att-step-list="publicAttStepList"
-                :proc-version="procVersion"
-                @update:router-config="val => updateRouterConfigs(activeStepKey, val)"
-              />
-            </NTabPane>
+              <!-- 自动化 - 【对齐tr ProcessDefSet.vue: processRouters Tab】 -->
+              <NTabPane v-if="!isSpecialStep" name="processRouters" tab="自动化">
+                <ProcessRouterPanel
+                  :router-config="routerConfigs[activeStepKey] || {}"
+                  :steps="steps"
+                  :public-att-step-list="publicAttStepList"
+                  :proc-version="procVersion"
+                  @update:router-config="val => updateRouterConfigs(activeStepKey, val)"
+                />
+              </NTabPane>
 
-            <!-- 附加操作 - 开始步骤隐藏 -->
-            <NTabPane v-if="!isStartEvent" name="stepAppendFun" tab="附加操作">
-              <StepAppendFunPanel
-                :append-fun-config="appendFunConfigs[activeStepKey] || {}"
-                :steps="steps"
-                :step-append-fun-define-list="stepAppendFunDefineList"
-                :public-att-step-list="publicAttStepList"
-                :proc-version="procVersion"
-                @update:append-fun-config="val => updateAppendFunConfigs(activeStepKey, val)"
-              />
-            </NTabPane>
+              <!-- 附加操作 - 开始步骤隐藏 -->
+              <NTabPane v-if="!isStartEvent" name="stepAppendFun" tab="附加操作">
+                <StepAppendFunPanel
+                  :append-fun-config="appendFunConfigs[activeStepKey] || {}"
+                  :steps="steps"
+                  :step-append-fun-define-list="stepAppendFunDefineList"
+                  :public-att-step-list="publicAttStepList"
+                  :proc-version="procVersion"
+                  @update:append-fun-config="val => updateAppendFunConfigs(activeStepKey, val)"
+                />
+              </NTabPane>
 
-            <!-- 协同工作 - 【对齐tr: sign Tab，使用扁平变量直接绑定，与旧tr一致】 -->
-            <NTabPane v-if="!isSpecialStep" name="sign" tab="协同工作">
-              <CollaborationPanel
-                :sign-order="signOrder"
-                :sign-notice-rule="signNoticeRule"
-                :sponsor-submit-rule="sponsorSubmitRule"
-                :sign-approval-num="signApprovalNum"
-                :sign-approval-rate="signApprovalRate"
-                :force-submit-flag="forceSubmitFlag"
-                :not-sponsor-submit-rule="notSponsorSubmitRule"
-                :assign-approval-user-index="assignApprovalUserIndex"
-                :assign-approval-user="assignApprovalUser"
-                :sign-opinion-option="signOpinionOption"
-                :sign-opinion-mask-flag="signOpinionMaskFlag"
-                :participant-list="participantList"
-                @update:sign-order="v => { signOrder = v; handleCollaborationConfigUpdate({ signOrder: v }); }"
-                @update:sign-notice-rule="v => { signNoticeRule = v; handleCollaborationConfigUpdate({ signNoticeRule: v }); }"
-                @update:sponsor-submit-rule="v => { sponsorSubmitRule = v; handleCollaborationConfigUpdate({ sponsorSubmitRule: v }); }"
-                @update:sign-approval-num="v => { signApprovalNum = v ?? 1; handleCollaborationConfigUpdate({ signApprovalNum: v ?? 1 }); }"
-                @update:sign-approval-rate="v => { signApprovalRate = v ?? 100; handleCollaborationConfigUpdate({ signApprovalRate: v ?? 100 }); }"
-                @update:force-submit-flag="v => { forceSubmitFlag = v; handleCollaborationConfigUpdate({ forceSubmitFlag: v }); }"
-                @update:not-sponsor-submit-rule="v => { notSponsorSubmitRule = v; handleCollaborationConfigUpdate({ notSponsorSubmitRule: v }); }"
-                @update:assign-approval-user-index="v => { assignApprovalUserIndex = v ?? 1; handleCollaborationConfigUpdate({ assignApprovalUserIndex: v ?? 1 }); }"
-                @update:assign-approval-user="v => { assignApprovalUser = v || ''; handleCollaborationConfigUpdate({ assignApprovalUser: v || '' }); }"
-                @update:sign-opinion-option="v => { signOpinionOption = v; handleCollaborationConfigUpdate({ signOpinionOption: v }); }"
-                @update:sign-opinion-mask-flag="v => { signOpinionMaskFlag = v; handleCollaborationConfigUpdate({ signOpinionMaskFlag: v }); }"
-              />
-            </NTabPane>
+              <!-- 协同工作 - 【对齐tr: sign Tab，使用扁平变量直接绑定，与旧tr一致】 -->
+              <NTabPane v-if="!isSpecialStep" name="sign" tab="协同工作">
+                <CollaborationPanel
+                  :sign-order="signOrder"
+                  :sign-notice-rule="signNoticeRule"
+                  :sponsor-submit-rule="sponsorSubmitRule"
+                  :sign-approval-num="signApprovalNum"
+                  :sign-approval-rate="signApprovalRate"
+                  :force-submit-flag="forceSubmitFlag"
+                  :not-sponsor-submit-rule="notSponsorSubmitRule"
+                  :assign-approval-user-index="assignApprovalUserIndex"
+                  :assign-approval-user="assignApprovalUser"
+                  :sign-opinion-option="signOpinionOption"
+                  :sign-opinion-mask-flag="signOpinionMaskFlag"
+                  :participant-list="participantList"
+                  @update:sign-order="
+                    v => {
+                      signOrder = v;
+                      handleCollaborationConfigUpdate({ signOrder: v });
+                    }
+                  "
+                  @update:sign-notice-rule="
+                    v => {
+                      signNoticeRule = v;
+                      handleCollaborationConfigUpdate({ signNoticeRule: v });
+                    }
+                  "
+                  @update:sponsor-submit-rule="
+                    v => {
+                      sponsorSubmitRule = v;
+                      handleCollaborationConfigUpdate({ sponsorSubmitRule: v });
+                    }
+                  "
+                  @update:sign-approval-num="
+                    v => {
+                      signApprovalNum = v ?? 1;
+                      handleCollaborationConfigUpdate({ signApprovalNum: v ?? 1 });
+                    }
+                  "
+                  @update:sign-approval-rate="
+                    v => {
+                      signApprovalRate = v ?? 100;
+                      handleCollaborationConfigUpdate({ signApprovalRate: v ?? 100 });
+                    }
+                  "
+                  @update:force-submit-flag="
+                    v => {
+                      forceSubmitFlag = v;
+                      handleCollaborationConfigUpdate({ forceSubmitFlag: v });
+                    }
+                  "
+                  @update:not-sponsor-submit-rule="
+                    v => {
+                      notSponsorSubmitRule = v;
+                      handleCollaborationConfigUpdate({ notSponsorSubmitRule: v });
+                    }
+                  "
+                  @update:assign-approval-user-index="
+                    v => {
+                      assignApprovalUserIndex = v ?? 1;
+                      handleCollaborationConfigUpdate({ assignApprovalUserIndex: v ?? 1 });
+                    }
+                  "
+                  @update:assign-approval-user="
+                    v => {
+                      assignApprovalUser = v || '';
+                      handleCollaborationConfigUpdate({ assignApprovalUser: v || '' });
+                    }
+                  "
+                  @update:sign-opinion-option="
+                    v => {
+                      signOpinionOption = v;
+                      handleCollaborationConfigUpdate({ signOpinionOption: v });
+                    }
+                  "
+                  @update:sign-opinion-mask-flag="
+                    v => {
+                      signOpinionMaskFlag = v;
+                      handleCollaborationConfigUpdate({ signOpinionMaskFlag: v });
+                    }
+                  "
+                />
+              </NTabPane>
 
-            <!-- 存储配置 - 开始步骤隐藏 -->
-            <NTabPane v-if="!isStartEvent" name="fileSave" tab="存储配置">
-              <StorageConfigPanel
-                :storage-config="storageConfigs[activeStepKey] || {}"
-                @update:storage-config="val => updateStorageConfigs(activeStepKey, val)"
-              />
-              <!-- 附件存储名称配置 - 【新增：AttachStorageConfig】 -->
-              <AttachStorageConfig
-                :model-id="modelId"
-                :proc-def-id="procId"
-                :step-id="activeStepKey"
-                :step-list="steps"
-                :attach-storage-config="attachStorageConfigs[activeStepKey] || {}"
-                @update:attach-storage-config="val => updateAttachStorageConfigs(activeStepKey, val)"
-              />
-            </NTabPane>
+              <!-- 存储配置 - 开始步骤隐藏 -->
+              <NTabPane v-if="!isStartEvent" name="fileSave" tab="存储配置">
+                <StorageConfigPanel
+                  :storage-config="storageConfigs[activeStepKey] || {}"
+                  @update:storage-config="val => updateStorageConfigs(activeStepKey, val)"
+                />
+                <!-- 附件存储名称配置 - 【新增：AttachStorageConfig】 -->
+                <AttachStorageConfig
+                  :model-id="modelId"
+                  :proc-def-id="procId"
+                  :step-id="activeStepKey"
+                  :step-list="steps"
+                  :attach-storage-config="attachStorageConfigs[activeStepKey] || {}"
+                  @update:attach-storage-config="val => updateAttachStorageConfigs(activeStepKey, val)"
+                />
+              </NTabPane>
 
-            <!-- 数据操作 - 开始步骤隐藏 -->
-            <NTabPane v-if="!isStartEvent" name="dataOperation" tab="数据操作">
-              <dataOperation
-                style="height: 85vh"
-                :modelid="modelId"
-                :step-list="steps"
-                :all-flow-node-data="allFlowNodeData"
-                :flow-set="curFlowNodeData?.flowSet"
-                :step-append-fun-define-list="stepAppendFunDefineList"
-                :proc-version="procVersion"
-                @update:flow-set="val => updateDataOperationConfigs(activeStepKey, val)"
-              />
-            </NTabPane>
+              <!-- 数据操作 - 开始步骤隐藏 -->
+              <NTabPane v-if="!isStartEvent" name="dataOperation" tab="数据操作">
+                <DataOperation
+                  style="height: 85vh"
+                  :modelid="modelId"
+                  :step-list="steps"
+                  :all-flow-node-data="allFlowNodeData"
+                  :flow-set="curFlowNodeData?.flowSet"
+                  :step-append-fun-define-list="stepAppendFunDefineList"
+                  :proc-version="procVersion"
+                  @update:flow-set="val => updateDataOperationConfigs(activeStepKey, val)"
+                />
+              </NTabPane>
 
-            <!-- 数据台账 - 开始步骤隐藏 -->
-            <NTabPane v-if="!isStartEvent" name="ledgerConfig" tab="数据台账">
-              <LedgerConfig
-                :proc-def-id="procId"
-                :step-id="activeStepKey"
-                :model-id="modelId"
-                :step-list="steps"
-                :all-flow-node-data="allFlowNodeData"
-              />
-            </NTabPane>
+              <!-- 数据台账 - 开始步骤隐藏 -->
+              <NTabPane v-if="!isStartEvent" name="ledgerConfig" tab="数据台账">
+                <LedgerConfig
+                  :proc-def-id="procId"
+                  :step-id="activeStepKey"
+                  :model-id="modelId"
+                  :step-list="steps"
+                  :all-flow-node-data="allFlowNodeData"
+                />
+              </NTabPane>
 
-            <!-- 联动操作 - 开始步骤和结束步骤隐藏 -->
-            <NTabPane v-if="!isSpecialStep" name="operationConfig" tab="联动操作">
-              <operationConfig
-                style="height: 85vh"
-                :modelid="modelId"
-                :step-list="steps"
-                :all-flow-node-data="allFlowNodeData"
-                :operation-set="curFlowNodeData?.operationSet"
-                :step-append-fun-define-list="stepAppendFunDefineList"
-                :public-att-step-list="publicAttStepList"
-                @update:operation-set="val => updateOperationConfigs(activeStepKey, val)"
-              />
-            </NTabPane>
+              <!-- 联动操作 - 开始步骤和结束步骤隐藏 -->
+              <NTabPane v-if="!isSpecialStep" name="operationConfig" tab="联动操作">
+                <OperationConfig
+                  style="height: 85vh"
+                  :modelid="modelId"
+                  :step-list="steps"
+                  :all-flow-node-data="allFlowNodeData"
+                  :operation-set="curFlowNodeData?.operationSet"
+                  :step-append-fun-define-list="stepAppendFunDefineList"
+                  :public-att-step-list="publicAttStepList"
+                  @update:operation-set="val => updateOperationConfigs(activeStepKey, val)"
+                />
+              </NTabPane>
 
-            <!-- 应用看板 - 【新增对齐tr: kanbanConfig Tab】 -->
-            <NTabPane v-if="!isSpecialStep" name="kanbanConfig" tab="应用看板">
-              <kanbanConfig
-                style="height: 85vh"
-                :step-list="steps"
-                :all-flow-node-data="allFlowNodeData"
-                :flowkb-set="curFlowNodeData?.flowkbSet"
-                @update:flowkb-set="val => updateKanbanConfigs(activeStepKey, val)"
-              />
-            </NTabPane>
+              <!-- 应用看板 - 【新增对齐tr: kanbanConfig Tab】 -->
+              <NTabPane v-if="!isSpecialStep" name="kanbanConfig" tab="应用看板">
+                <KanbanConfig
+                  style="height: 85vh"
+                  :step-list="steps"
+                  :all-flow-node-data="allFlowNodeData"
+                  :flowkb-set="curFlowNodeData?.flowkbSet"
+                  @update:flowkb-set="val => updateKanbanConfigs(activeStepKey, val)"
+                />
+              </NTabPane>
 
-            <!-- 拼接设置 - 【新增对齐tr: splicingSet Tab】 -->
-            <NTabPane v-if="!isSpecialStep" name="splicingSet" tab="拼接设置">
-              <splicing
-                style="height: 85vh"
-                :step-list="steps"
-                :all-flow-node-data="allFlowNodeData"
-                :splicing-set="curFlowNodeData?.splicingSet"
-                :public-att-step-list="publicAttStepList"
-                @update:splicing-set="val => updateSplicingConfigs(activeStepKey, val)"
-              />
-            </NTabPane>
-          </NTabs>
+              <!-- 拼接设置 - 【新增对齐tr: splicingSet Tab】 -->
+              <NTabPane v-if="!isSpecialStep" name="splicingSet" tab="拼接设置">
+                <Splicing
+                  style="height: 85vh"
+                  :step-list="steps"
+                  :all-flow-node-data="allFlowNodeData"
+                  :splicing-set="curFlowNodeData?.splicingSet"
+                  :public-att-step-list="publicAttStepList"
+                  @update:splicing-set="val => updateSplicingConfigs(activeStepKey, val)"
+                />
+              </NTabPane>
+            </NTabs>
           </div>
 
           <!-- 底部操作 -->
@@ -7338,44 +7872,34 @@ watch(
             </NButton>
           </div>
         </div>
-        </template>
-        <!-- 配置未就绪时的占位 -->
-        <div v-else class="loading-placeholder">
-          <NSpin :show="true" description="正在加载配置..." />
-        </div>
-      </NSpin>
+      </template>
+      <!-- 配置未就绪时的占位 -->
+      <div v-else class="loading-placeholder">
+        <NSpin :show="true" description="正在加载配置..." />
+      </div>
+    </NSpin>
   </div>
 
   <!-- 用户选择器组件 - 【接入选择器组件】 -->
-  <UserSelector
-    ref="userSelectorRef"
-    :limit="0"
-    @confirm="handleUserConfirm"
-  />
+  <UserSelector ref="userSelectorRef" :limit="0" @confirm="handleUserConfirm" />
 
   <!-- 发布确认弹窗 - 20260805新增 -->
-  <NModal
-    v-model:show="saveVisible"
-    preset="card"
-    title="消息提示"
-    :style="{ width: '400px' }"
-    :mask-closable="false"
-  >
+  <NModal v-model:show="saveVisible" preset="card" title="消息提示" :style="{ width: '400px' }" :mask-closable="false">
     <div>
-      数据提交后，是否重新发布新版本？<br /><br />
-      说明：<br />
-      1、发布新版本：配置将在新版本生效，旧版本延用之前的配置；<br />
+      数据提交后，是否重新发布新版本？
+      <br />
+      <br />
+      说明：
+      <br />
+      1、发布新版本：配置将在新版本生效，旧版本延用之前的配置；
+      <br />
       2、不发布新版本：配置将在当前版本生效。
     </div>
     <template #footer>
       <NSpace justify="end">
         <NButton @click="dataSubmit('cancel')">取消</NButton>
         <NButton @click="dataSubmit('noDeploy')">不发布新版本</NButton>
-        <NDropdown
-          trigger="click"
-          @select="dataSubmit('deploy')"
-          :options="[{ label: '发布新版本', key: 'deploy' }]"
-        >
+        <NDropdown trigger="click" :options="[{ label: '发布新版本', key: 'deploy' }]" @select="dataSubmit('deploy')">
           <NButton type="primary">展开</NButton>
         </NDropdown>
       </NSpace>
@@ -7502,9 +8026,7 @@ watch(
     <template #footer>
       <NSpace justify="end">
         <NButton @click="cancelBatchConfig">取消</NButton>
-        <NButton type="primary" @click="applyBatchConfig">
-          确认应用到 {{ selectStep.length }} 个步骤
-        </NButton>
+        <NButton type="primary" @click="applyBatchConfig">确认应用到 {{ selectStep.length }} 个步骤</NButton>
       </NSpace>
     </template>
   </NModal>
@@ -7516,7 +8038,7 @@ watch(
    ============================================================= */
 .process-def-set {
   height: 100%;
-  
+
   display: flex;
   flex-direction: column;
 }
@@ -7609,17 +8131,23 @@ watch(
   border: none;
   border-radius: 0;
   color: var(--n-tab-text-color, #666);
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   position: relative;
 }
 
 .step-selector-tabs :deep(.n-tabs-tab:hover) {
-  color: var(--n-tab-text-color-active, #0E42D2);
+  color: var(--n-tab-text-color-active, #0e42d2);
   background: transparent;
 }
 
 .step-selector-tabs :deep(.n-tabs-tab--active) {
-  color: var(--n-tab-text-color-active, #0E42D2);
+  color: var(--n-tab-text-color-active, #0e42d2);
   background: transparent;
   font-weight: 600;
 }
@@ -7631,7 +8159,7 @@ watch(
   left: 0;
   right: 0;
   height: 2px;
-  background: var(--n-bar-color, #0E42D2);
+  background: var(--n-bar-color, #0e42d2);
 }
 
 .step-selector-tabs :deep(.n-tabs-bar) {
@@ -7768,7 +8296,13 @@ watch(
   border-right: 1px solid transparent !important;
   border-bottom: 2px solid transparent !important;
   color: #666;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   white-space: nowrap;
   flex-shrink: 0;
   box-sizing: border-box !important;
@@ -7776,17 +8310,17 @@ watch(
 }
 
 .config-card :deep(.n-tabs-tab:hover) {
-  color: #0E42D2;
+  color: #0e42d2;
   background: #f0f5ff;
 }
 
 /* 激活态：蓝色文字 + 白底 + 不加粗；底部预留的 2px 透明 → 蓝色，作为选中指示线 */
 .config-card :deep(.n-tabs-tab--active),
 .config-card :deep(.n-tabs-tab--active:hover) {
-  color: #0E42D2;
+  color: #0e42d2;
   background: rgb(var(--container-bg-color));
   font-weight: 500;
-  border-bottom-color: #0E42D2 !important;
+  border-bottom-color: #0e42d2 !important;
   position: relative;
 }
 
