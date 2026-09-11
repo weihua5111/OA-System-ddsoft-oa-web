@@ -19,6 +19,7 @@ import type {
   Session,
   SysMessage
 } from '../types/im.d.ts';
+import { buildImUserQrContent } from '../utils/im-deeplink';
 
 /**
  * 聊天记录接口（历史遗留命名，保留导出名避免调用方改动）。
@@ -885,8 +886,7 @@ export function fetchDeleteUser(params: { id: string }) {
 
 /**
  * 获取用户二维码（V2）
- * 走通用二维码生成：GET /tool/qrcode/generate，内容为 flowengine-im:user:{userId}
- * 返回 dataUrl 供前端直接展示。
+ * 内容为可落地 Web 深链：{origin}/wecom?sessionId={userId}&type=friend&from=qr
  */
 export function fetchUserQRCode(params: { userId: string }) {
   const userId = String(params?.userId || '').trim();
@@ -900,7 +900,7 @@ export function fetchUserQRCode(params: { userId: string }) {
     url: '/tool/qrcode/generate',
     method: 'get',
     params: {
-      content: `flowengine-im:user:${userId}`,
+      content: buildImUserQrContent(userId),
       width: 300,
       height: 300
     }

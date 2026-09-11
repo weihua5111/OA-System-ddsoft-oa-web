@@ -74,7 +74,7 @@ watch(
           </div>
         </div>
       </NSpin>
-      <p class="qrcode-tip">扫描二维码，添加 {{ userName }} 为好友</p>
+      <p class="qrcode-tip">扫一扫打开与 {{ userName }} 的会话</p>
     </div>
   </NModal>
 </template>

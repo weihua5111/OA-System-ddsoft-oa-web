@@ -6,6 +6,7 @@
  */
 
 import { request } from '@/service/request';
+import { buildImUserQrContent } from '@/views/_business/im/im/utils/im-deeplink';
 import type {
   DeptTreeNode,
   Position,
@@ -307,7 +308,7 @@ export function fetchExportUsers(params?: UserExportParams) {
 
 /**
  * 获取用户二维码
- * V2：GET /tool/qrcode/generate，内容 flowengine-im:user:{userId}
+ * V2：Web 深链内容 → /tool/qrcode/generate
  */
 export function fetchUserQrCode(params: { userId: string }) {
   const userId = String(params?.userId || '').trim();
@@ -318,7 +319,7 @@ export function fetchUserQrCode(params: { userId: string }) {
     url: '/tool/qrcode/generate',
     method: 'get',
     params: {
-      content: `flowengine-im:user:${userId}`,
+      content: buildImUserQrContent(userId),
       width: 300,
       height: 300
     }

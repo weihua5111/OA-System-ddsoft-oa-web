@@ -1,4 +1,4 @@
-﻿import type {
+import type {
   LocationQueryRaw,
   NavigationGuardNext,
   RouteLocationNormalized,
@@ -8,9 +8,9 @@
 import type { RouteKey, RoutePath } from '@elegant-router/types';
 import { useAuthStore } from '@/store/modules/auth';
 import { useRouteStore } from '@/store/modules/route';
-import { localStg } from '@/utils/storage';
 import { getToken } from '@/store/modules/auth/shared';
-import { getLoginUser, getCurrentBackend } from '@/utils/sso';
+import { localStg } from '@/utils/storage';
+import { getCurrentBackend, getLoginUser } from '@/utils/sso';
 import { getRouteName } from '@/router/elegant/transform';
 
 function restoreSSOLoginFromUrl(to: RouteLocationNormalized): boolean {
@@ -95,6 +95,40 @@ function hasRoutePermission(to: RouteLocationNormalized, authStore: ReturnType<t
 
 export function createRouteGuard(router: Router) {
   router.beforeEach(async (to, from, next) => {
+    // IM 深链归一化：自定义协议 / ?im= / 非 wecom 路径上的 sessionId → /wecom
+    try {
+      const { parseImDeepLink, parseImDeepLinkFromLocation } =
+        await import('@/views/_business/im/im/utils/im-deeplink');
+      const rawCandidates = [
+        String(to.query.im || ''),
+        to.fullPath,
+        typeof window !== 'undefined' ? window.location.href : ''
+      ];
+      const target =
+        rawCandidates.map(parseImDeepLink).find(Boolean) ||
+        (typeof window !== 'undefined' ? parseImDeepLinkFromLocation() : null);
+
+      if (target?.sessionId) {
+        const alreadyOnWecom =
+          (to.path === '/wecom' || to.path.startsWith('/wecom/')) &&
+          String(to.query.sessionId || '') === target.sessionId;
+        if (!alreadyOnWecom) {
+          next({
+            path: '/wecom',
+            query: {
+              sessionId: target.sessionId,
+              type: target.chatType,
+              ...(target.from ? { from: target.from } : {})
+            },
+            replace: true
+          });
+          return;
+        }
+      }
+    } catch {
+      /* ignore deeplink errors */
+    }
+
     {
       const match = to.path.match(/^\/workflow\/form\/detail\/([^/]+)\/(.*)$/);
       if (match) {

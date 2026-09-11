@@ -104,15 +104,27 @@ function openServiceEditor() {
 
 // ========== 生命周期 ==========
 
-/** 从路由打开指定 IM 会话（右上角通知 / 外链深链 / 应用内弹窗） */
+/** 从路由 / 深链打开指定 IM 会话（通知 / 外链 / 二维码） */
 async function openSessionFromRoute() {
-  const sessionId = route.query.sessionId;
-  if (!sessionId) return;
-  const type = String(route.query.type || 'friend');
+  const fromQuery = route.query.sessionId
+    ? {
+        sessionId: String(route.query.sessionId),
+        chatType: (String(route.query.type || 'friend') === 'group' ? 'group' : 'friend') as 'friend' | 'group',
+        from: route.query.from ? String(route.query.from) : undefined
+      }
+    : null;
+  const fromLocation =
+    typeof window !== 'undefined'
+      ? (await import('@/views/_business/im/im/utils/im-deeplink')).parseImDeepLinkFromLocation()
+      : null;
+  const target = fromQuery || fromLocation;
+  if (!target?.sessionId) return;
+
+  const sessionId = target.sessionId;
+  const type = target.chatType || 'friend';
   activeTab.value = 'chat';
   chatSubTab.value = 'chat';
   try {
-    // 优先选中已有会话；没有则按联系人/群创建并打开
     const list = im.store.messageList || [];
     const exists = list.some((s: any) => {
       const keys = [s.sessionId, s.msgSessionId, s.id, s.toUserId, s.targetUserId, s.groupId, s.fromid].map(x =>
