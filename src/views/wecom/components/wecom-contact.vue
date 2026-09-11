@@ -89,10 +89,16 @@ function storeUserToContact(user: any, deptId: string): ContactItem {
  * 导致 4 个子部门 id 全是 0，渲染时 `activeDeptId === '0'` 同时命中，
  * 出现"4 个一起变绿、点不动、右边显示 0人"的现象。
  * 修复：保留原始 id（字符串或数字均可），缺失时用 `${parentKey}_${index}` 生成唯一 key。
+ *
+ * 【2026-09-11 修复】/admin/userselector/tree 的部门真实标识是节点 `key`（与 $dept/$grp
+ * 等特殊节点一致），很多部门节点并不携带 `id` 字段。若按 `dept.id` 去 store.deptData
+ * 里二次定位会因 id 缺失而全部匹配失败，导致"点部门右边空"。因此这里把每个节点的用户
+ * 列表（兼容 list/users/userList 多字段）直接挂在节点上，点击时扁平化节点本身即可，
+ * 不依赖 id 重定位。详见 flattenDeptUsers 与 selectDept。
  */
 function buildDeptTree(deptList: any[], parentKey = ''): DeptNode[] {
   return deptList.map((dept: any, index: number) => {
-    const users = dept.list || [];
+    const users = pickNodeUsers(dept);
     const childKey = parentKey + (dept.id != null ? String(dept.id) : `i${index}`) + '_';
     const children = dept.children ? buildDeptTree(dept.children, childKey) : undefined;
     const id = dept.id != null ? dept.id : childKey + index;
@@ -100,10 +106,19 @@ function buildDeptTree(deptList: any[], parentKey = ''): DeptNode[] {
       id,
       name: dept.name || '',
       count: users.length,
+      users,
       children,
       expanded: false,
     };
   });
+}
+
+/** 取部门节点的用户列表，兼容 list / users / userList 多种后端字段 */
+function pickNodeUsers(dept: any): any[] {
+  if (Array.isArray(dept?.list)) return dept.list;
+  if (Array.isArray(dept?.users)) return dept.users;
+  if (Array.isArray(dept?.userList)) return dept.userList;
+  return [];
 }
 
 /** 递归从 deptData 收集所有用户（含子部门） */
@@ -122,18 +137,20 @@ function collectAllUsers(deptList: any[]): ContactItem[] {
   return result;
 }
 
-/** 从 deptData 中按 deptId 收集用户（含子部门） */
-function getUsersByDept(deptId: string, deptList: any[]): ContactItem[] {
-  for (const dept of deptList) {
-    if (String(dept.id) === deptId) {
-      return collectAllUsers([dept]);
-    }
-    if (dept.children) {
-      const found = getUsersByDept(deptId, dept.children);
-      if (found.length) return found;
+/**
+ * 【2026-09-11】递归扁平化选中的部门节点，返回其自身及所有子部门的成员。
+ * 直接基于点击时拿到的 DeptNode（节点上已挂 users 列表）收集，不再按 id 去
+ * deptData 二次定位，避免真实部门以 `key` 标识、无 `id` 字段时定位失败。
+ */
+function flattenDeptUsers(node: DeptNode): ContactItem[] {
+  const result: ContactItem[] = [];
+  (node.users || []).forEach((u: any) => result.push(storeUserToContact(u, String(node.id))));
+  if (node.children) {
+    for (const child of node.children) {
+      result.push(...flattenDeptUsers(child));
     }
   }
-  return [];
+  return result;
 }
 
 /* ══════════════════════════════════════════
@@ -205,21 +222,30 @@ function toggleDept(node: DeptNode) {
   if (node.children) { node.expanded = !node.expanded; }
 }
 
-function selectDept(deptId: string) {
-  activeDeptId.value = deptId;
+function selectDept(node: DeptNode | '') {
   clearSelection();
+  if (node === '') {
+    // 全部同事：清空部门筛选，走所有内部联系人
+    activeDeptId.value = '';
+    activeDeptUsers.value = [];
+  } else {
+    // 选中具体部门：直接扁平化点击的节点（含子部门），不依赖 id 二次定位
+    activeDeptId.value = String(node.id);
+    activeDeptUsers.value = flattenDeptUsers(node);
+  }
 }
 
 /* ── 联系人操作 ── */
 function selectContact(c: ContactItem) { selectedContact.value = c; }
 function clearSelection() { selectedContact.value = null; }
 
-/* ── 按部门筛选联系人 ── */
+/* ── 按选中部门展示成员 ── */
+const activeDeptUsers = ref<ContactItem[]>([]);
 const orgContacts = computed(() => {
   if (!activeDeptId.value) {
     return allContacts.value.filter(c => !c.isExternal);
   }
-  return getUsersByDept(activeDeptId.value, Array.isArray(store.deptData) ? store.deptData : []);
+  return activeDeptUsers.value;
 });
 
 /* ── 按搜索词过滤（最近 + 组织 共用） ── */
@@ -412,7 +438,7 @@ async function handleCreateGroupSuccess(group: any) {
                   <div
                     class="dept-item dept-parent"
                     :class="{ expanded: dept.expanded, active: activeDeptId === String(dept.id) }"
-                    @click="selectDept(String(dept.id))"
+                    @click="selectDept(dept)"
                     :title="`点击筛选 ${dept.name} 的成员`"
                    role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                     <span
@@ -430,7 +456,7 @@ async function handleCreateGroupSuccess(group: any) {
                       <div
                         class="dept-item dept-child"
                         :class="{ expanded: sub.expanded, active: activeDeptId === String(sub.id) }"
-                        @click="selectDept(String(sub.id))"
+                        @click="selectDept(sub)"
                         :title="`点击筛选 ${sub.name} 的成员`"
                        role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                         <span
@@ -449,7 +475,7 @@ async function handleCreateGroupSuccess(group: any) {
                           :key="String(leaf.id)"
                           class="dept-item dept-leaf"
                           :class="{ active: activeDeptId === String(leaf.id) }"
-                          @click="selectDept(String(leaf.id))"
+                          @click="selectDept(leaf)"
                           :title="`点击筛选 ${leaf.name} 的成员`"
                          role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
                           <span class="expand-placeholder"></span>

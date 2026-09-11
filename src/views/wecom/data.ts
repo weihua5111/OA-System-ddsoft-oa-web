@@ -98,6 +98,8 @@ export interface DeptNode {
   count: number;
   children?: DeptNode[];
   expanded?: boolean;
+  /** 【2026-09-11 新增】本部门直属成员原始列表（兼容 list/users/userList），点击节点时直接扁平化 */
+  users?: any[];
 }
 
 /* ──────────── 工作台应用 ──────────── */
