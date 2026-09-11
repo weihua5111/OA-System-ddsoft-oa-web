@@ -26,6 +26,12 @@ import {
   normalizeImMessage
 } from '@/views/_business/im/im/utils/message-normalize';
 import { outboxDelete, outboxIdOf, outboxList, outboxPut } from '@/views/_business/im/im/utils/im-outbox';
+import {
+  isImTabLeader,
+  isImTabLeadershipStarted,
+  relayImMessageToFollowers,
+  startImTabLeadership
+} from '@/views/_business/im/im/utils/im-tab-leader';
 
 // 20260602-修复：导入应用状态，检查是否已卸载
 let appState: { isUnmounted: boolean } | null = null;
@@ -614,6 +620,11 @@ function handleMessage(data: any) {
         vuexStore.commit('systemDesign/handleSystemMessage', data);
       }
     }
+  }
+
+  // Leader 向其它 Tab 转发（Follower 只消费，不二次转发）
+  if (isImTabLeader()) {
+    relayImMessageToFollowers(data);
   }
 }
 
@@ -1391,6 +1402,12 @@ function recoverBackendConnection() {
 // ========== 主连接入口 ==========
 
 export async function connect() {
+  // 多 Tab：仅 Leader 持有实时连接
+  if (isImTabLeadershipStarted() && !isImTabLeader()) {
+    imWsLog('[IM WS] 当前为 Follower Tab，跳过 connect');
+    return;
+  }
+
   if (isConnecting || isConnected) return;
   if (backendNotAvailable) return;
 
@@ -1587,6 +1604,10 @@ export function sendReadReceipt(toUserId: string, endCid: string) {
 // ========== 重连调度（快速退避 + 页面可见性感知）==========
 
 function scheduleReconnect() {
+  if (isImTabLeadershipStarted() && !isImTabLeader()) {
+    imWsLog('[IM WS] Follower Tab，跳过重连调度');
+    return;
+  }
   if (reconnectTimer || backendNotAvailable || isConnected || isConnecting) return;
 
   // 熔断：10秒内超过5次则暂停30秒
@@ -1664,6 +1685,39 @@ export function switchStrategy(strategy: ConnectionStrategy) {
   lastConnectTime = 0;
   currentStrategy.value = strategy;
   void connect();
+}
+
+// ========== 多 Tab 领导权 ==========
+
+let tabLeadershipWired = false;
+
+/**
+ * 启动多 Tab Leader Election（幂等）。
+ * Leader：建连；Follower：断连并接收 BroadcastChannel 转发。
+ */
+export function ensureImTabLeadership() {
+  if (tabLeadershipWired) return;
+  tabLeadershipWired = true;
+
+  startImTabLeadership({
+    onBecomeLeader: () => {
+      imWsLog('[IM WS] 本 Tab 成为 Leader，建立实时连接');
+      lastConnectTime = 0;
+      void connect();
+    },
+    onBecomeFollower: () => {
+      imWsLog('[IM WS] 本 Tab 降为 Follower，释放实时连接');
+      disconnect();
+    },
+    onRelayMessage: payload => {
+      handleMessage(payload);
+    }
+  });
+}
+
+/** Follower 调试/测试用：手动注入一条实时消息 */
+export function applyRealtimeMessage(data: unknown) {
+  handleMessage(data);
 }
 
 // ========== 通知权限 ==========

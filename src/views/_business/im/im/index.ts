@@ -31,6 +31,13 @@ export { bootstrapImRuntime, resetImBootstrap } from './composables/useImBootstr
 export * as imApi from './api/index';
 export * as addressBookApi from './address-book/api/index';
 export { outboxPut, outboxList, outboxDelete, outboxClear, outboxIdOf } from './utils/im-outbox';
+export {
+  startImTabLeadership,
+  stopImTabLeadership,
+  isImTabLeader,
+  isImTabLeadershipStarted,
+  relayImMessageToFollowers
+} from './utils/im-tab-leader';
 export { default as VirtualMessageList } from './components/VirtualMessageList.vue';
 
 // 类型导出

@@ -18,6 +18,7 @@ import {
   addConnectionListener,
   connect,
   disconnect,
+  ensureImTabLeadership,
   removeConnectionListener
 } from '@/views/_business/im/im/composables/useImWebSocket';
 import type { ChatItem, MessageItem } from '../data';
@@ -160,9 +161,9 @@ export function useWecomIm() {
   // WebSocket 连接管理
   // ═══════════════════════════════════════════════
 
-  function onWsStateChange(state: { connected: boolean }) {
-    wsConnected.value = state.connected;
-    store.setWebsockState(state.connected);
+  function onWsStateChange(connected: boolean) {
+    wsConnected.value = connected;
+    store.setWebsockState(connected);
   }
 
   /** 建立 WebSocket 连接（需要先有 userId） */
@@ -172,6 +173,8 @@ export function useWecomIm() {
       return;
     }
     addConnectionListener(onWsStateChange);
+    // 多 Tab：确保选举后再 connect（Follower 会被守卫跳过）
+    ensureImTabLeadership();
     connect();
   }
 
