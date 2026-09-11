@@ -5,12 +5,12 @@
  * 与j前端 HelperIM.vue 100% 对齐
  * @author chenweihua
  */
-import { ref, computed, onMounted, nextTick, watch } from 'vue';
-import { NScrollbar, NInput, NButton, NImage, NModal, NSpin, NTabs, NTabPane } from 'naive-ui';
-
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { NButton, NImage, NInput, NModal, NScrollbar, NSpin, NTabPane, NTabs } from 'naive-ui';
 import { request } from '@/service/request';
-import { isOk, extractList } from '@/utils/response';
-import type { Message, AssistantSetting, SearchTip } from '../types/im';
+import { extractList, isOk } from '@/utils/response';
+import type { AssistantSetting, Message, SearchTip } from '../types/im';
+import { resolveImAvatarUrl, resolveImStaticUrl } from '../utils/media-url';
 // IM模块样式 - 与j前端 HelperIM.vue 100% 对齐
 import '../styles/im-module.scss';
 
@@ -73,7 +73,7 @@ const showCommonPhraseDialog = ref(false);
 const currentUser = ref<{ id: string; name: string; avatar: string }>({
   id: localStorage.getItem('USER_ID') || '',
   name: localStorage.getItem('USER_NAME') || '',
-  avatar: localStorage.getItem('USER_PHOTO') || '',
+  avatar: localStorage.getItem('USER_PHOTO') || ''
 });
 
 /** 消息容器引用 */
@@ -99,10 +99,10 @@ const backgroundStyle = computed(() => {
   if (setting.backgroundImageType === 2 && setting.backgroundImage) {
     // 图片背景
     return {
-      backgroundImage: `url(/api${setting.backgroundImage})`,
+      backgroundImage: `url(${resolveImStaticUrl(setting.backgroundImage)})`,
       backgroundSize: 'cover',
       backgroundPosition: 'center',
-      backgroundRepeat: 'no-repeat',
+      backgroundRepeat: 'no-repeat'
     };
   } else if (setting.backgroundColour) {
     // 纯色背景 - 可能是JSON字符串或直接的颜色值
@@ -129,8 +129,8 @@ function parseBackgroundStyle(styleStr: string): Record<string, string> {
 
   // 解析 CSS 样式字符串，如 "background: rgb(var(--container-bg-color)); color: var(--text-1);"
   const parts = styleStr.split(';').filter(Boolean);
-  parts.forEach((part) => {
-    const [key, value] = part.split(':').map((s) => s.trim());
+  parts.forEach(part => {
+    const [key, value] = part.split(':').map(s => s.trim());
     if (key && value) {
       // 转换短横线命名法为驼峰命名法
       const camelKey = key.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
@@ -204,7 +204,7 @@ async function fetchAssistantSetting() {
     const res = await request({
       url: '/fe/im/assistant/setting',
       method: 'get',
-      params: { assistantId: props.assistantId },
+      params: { assistantId: props.assistantId }
     });
 
     if (isOk(res)) {
@@ -228,7 +228,7 @@ async function fetchTips(keyword: string) {
     const res = await request({
       url: '/fe/im/assistant/tips',
       method: 'get',
-      params: { keyword, assistantId: props.assistantId },
+      params: { keyword, assistantId: props.assistantId }
     });
 
     if (isOk(res)) {
@@ -256,7 +256,7 @@ async function handleSend() {
     timestamp: Date.now(),
     fromName: currentUser.value.name,
     fromAvatar: currentUser.value.avatar,
-    contentType: 'TEXT',
+    contentType: 'TEXT'
   };
   messageList.value.push(userMsg);
 
@@ -280,8 +280,8 @@ async function handleSend() {
         type: 'friend',
         contentType: 'SYS_HELPER',
         toUserId: currentSessionId.value,
-        fromId: currentUser.value.id,
-      },
+        fromId: currentUser.value.id
+      }
     });
 
     if (isOk(res)) {
@@ -296,7 +296,7 @@ async function handleSend() {
           timestamp: Date.now(),
           fromName: assistantSetting.value?.name || '智能助手',
           fromAvatar: assistantSetting.value?.robotImageAddress || '/image/robot.svg',
-          contentType: reply.contentType || 'SYS_HELPER',
+          contentType: reply.contentType || 'SYS_HELPER'
         };
         messageList.value.push(assistantMsg);
       }
@@ -316,7 +316,7 @@ async function handleSend() {
       fromName: assistantSetting.value?.name || '智能助手',
       fromAvatar: assistantSetting.value?.robotImageAddress || '/image/robot.svg',
       isError: true,
-      contentType: 'TEXT',
+      contentType: 'TEXT'
     });
   } finally {
     sending.value = false;
@@ -336,8 +336,8 @@ async function addReplyLog(content: string) {
         sessionId: currentSessionId.value,
         rating: 0,
         comment: content,
-        resolved: false,
-      },
+        resolved: false
+      }
     });
   } catch {
     // 忽略日志添加失败
@@ -357,8 +357,8 @@ async function handleTransferHuman() {
         sessionId: currentSessionId.value,
         assistantId: props.assistantId || '',
         receiverId: '', // TODO: 目标客服ID，当前会话未选择客服时暂留空，后续接入客服选择后再填
-        reason: '',
-      },
+        reason: ''
+      }
     });
     window.$message?.success('已发起转接人工客服');
   } catch {
@@ -378,8 +378,8 @@ async function handleEndConsultation() {
       method: 'post',
       data: {
         sessionId: currentSessionId.value,
-        rating: 0, // 结束咨询默认不计评分
-      },
+        rating: 0 // 结束咨询默认不计评分
+      }
     });
     window.$message?.success('咨询已结束');
   } catch {
@@ -399,8 +399,8 @@ async function handleRate(msg: any, isSupport: boolean) {
         sessionId: msg.logId,
         rating: isSupport ? 1 : 0,
         comment: '',
-        resolved: isSupport,
-      },
+        resolved: isSupport
+      }
     });
 
     window.$message?.success(isSupport ? '感谢您的赞' : '感谢您的反馈');
@@ -539,7 +539,7 @@ watch(inputText, () => {
           :class="{
             'is-mine': msg.mine,
             'is-system': msg.type === 'system',
-            'is-error': msg.isError,
+            'is-error': msg.isError
           }"
         >
           <!-- 系统消息 -->
@@ -552,7 +552,7 @@ watch(inputText, () => {
             <!-- 头像 -->
             <div class="message-avatar">
               <NImage
-                :src="msg.mine ? `/api${currentUser.avatar}` : `/api${msg.fromAvatar}`"
+                :src="msg.mine ? resolveImAvatarUrl(currentUser.avatar) : resolveImAvatarUrl(msg.fromAvatar)"
                 width="40"
                 height="40"
                 :img-props="{ style: 'border-radius: 4px;', onerror: 'this.src=\'/image/touxiang.svg\'' }"
@@ -589,7 +589,11 @@ watch(inputText, () => {
                         class="rich-app-item"
                         @click="() => {}"
                       >
-                        <img :src="`/api${app.webIcon}`" class="app-icon" @error="(e) = alt=""> (e.target as HTMLImageElement).style.display = 'none'" />
+                        <img
+                          :src="resolveImStaticUrl(app.webIcon)"
+                          class="app-icon"
+                          @error="e => ((e.target as HTMLImageElement).style.display = 'none')"
+                        />
                         <span class="app-name">{{ app.appName }}</span>
                         <span v-if="app.appNoun" class="app-desc">{{ app.appNoun }}</span>
                       </div>
@@ -649,7 +653,7 @@ watch(inputText, () => {
                       <a
                         v-for="(file, fileIdx) in item.files"
                         :key="fileIdx"
-                        :href="`/api${file.fileHref}`"
+                        :href="resolveImStaticUrl(file.fileHref)"
                         :download="file.fileShowName"
                         class="rich-file-item"
                       >
@@ -705,20 +709,19 @@ watch(inputText, () => {
             :key="tip.id"
             class="tip-item"
             :class="{ 'is-selected': index === selectedTipIndex }"
+            role="button"
+            tabindex="0"
             @click="handleSelectTip(tip)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <span class="tip-msg">{{ tip.msg }}</span>
           </div>
         </div>
       </div>
 
       <div class="input-actions">
-        <NButton
-          type="primary"
-          :loading="sending"
-          :disabled="!inputText.trim() || sending"
-          @click="handleSend"
-        >
+        <NButton type="primary" :loading="sending" :disabled="!inputText.trim() || sending" @click="handleSend">
           {{ sending ? '发送中...' : '发送' }}
         </NButton>
       </div>
@@ -731,9 +734,9 @@ watch(inputText, () => {
       title="转人工服务"
       :width="400"
       :confirm-loading="transferLoading"
-      @positive-click="handleTransferHuman"
       positive-text="确认转接"
       negative-text="取消"
+      @positive-click="handleTransferHuman"
     >
       <div class="transfer-dialog">
         <p>正在为您转接人工客服，请稍候...</p>
@@ -747,9 +750,9 @@ watch(inputText, () => {
       preset="card"
       title="结束咨询"
       :width="400"
-      @positive-click="handleEndConsultation"
       positive-text="确认结束"
       negative-text="取消"
+      @positive-click="handleEndConsultation"
     >
       <div class="end-dialog">
         <p>确定要结束本次咨询服务吗？</p>

@@ -6,7 +6,8 @@
  */
 
 /** 消息内容类型 */
-export type MessageContentType = 'TEXT' | 'IMAGE' | 'FILE' | 'DATA' | 'SYS_HELPER' | 'article' | 'null' | 'VOICE' | 'VIDEO' | 'MERGE_FORWARD';
+export type MessageContentType =
+  'TEXT' | 'IMAGE' | 'FILE' | 'DATA' | 'SYS_HELPER' | 'article' | 'null' | 'VOICE' | 'VIDEO' | 'MERGE_FORWARD';
 
 /** 聊天类型 */
 export type ChatType = 'friend' | 'group';
@@ -84,6 +85,8 @@ export interface Message extends MessageBase {
   fileSize?: string;
   /** 文件URL */
   fileUrl?: string;
+  /** 媒体预览 URL（与 fileUrl 同义，渲染兜底） */
+  url?: string;
   /** 文件类型 */
   fileType?: string;
   /** 文件上传状态 */

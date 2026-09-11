@@ -5,12 +5,12 @@
  * 与j前端 addUserGroup.vue 100% 对齐
  * @author chenweihua
  */
-import { ref, computed, watch, onMounted } from 'vue';
-import { NModal, NInput, NImage, NCheckbox, NButton, NSpin, useMessage } from 'naive-ui';
-
-import OrgCollapse from './OrgCollapse.vue';
+import { computed, onMounted, ref, watch } from 'vue';
+import { NButton, NCheckbox, NImage, NInput, NModal, NSpin, useMessage } from 'naive-ui';
 import { request } from '@/service/request';
-import { isOk, extractList } from '@/utils/response';
+import { extractList, isOk } from '@/utils/response';
+import { resolveImAvatarUrl } from '../utils/media-url';
+import OrgCollapse from './OrgCollapse.vue';
 import ImEmpty from './ImEmpty.vue';
 
 interface Props {
@@ -24,7 +24,7 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   visible: false,
   groupId: '',
-  existingMemberIds: () => [],
+  existingMemberIds: () => []
 });
 
 const emit = defineEmits<{
@@ -39,7 +39,7 @@ const message = useMessage();
 /** 弹窗显示状态 */
 const show = computed({
   get: () => props.visible,
-  set: (val) => emit('update:visible', val),
+  set: val => emit('update:visible', val)
 });
 
 /** 搜索关键字 */
@@ -61,13 +61,13 @@ const submitLoading = ref(false);
 const currentUser = ref({
   id: localStorage.getItem('USER_ID') || '',
   name: localStorage.getItem('USER_NAME') || '',
-  photo: localStorage.getItem('USER_PHOTO') || '',
+  photo: localStorage.getItem('USER_PHOTO') || ''
 });
 
 // ========== 计算属性 ==========
 
 /** 已选择的ID集合 */
-const selectedIds = computed(() => new Set(selectedMembers.value.map((m) => m.id)));
+const selectedIds = computed(() => new Set(selectedMembers.value.map(m => m.id)));
 
 // ========== 格式化方法 ==========
 
@@ -75,7 +75,7 @@ const selectedIds = computed(() => new Set(selectedMembers.value.map((m) => m.id
 function getAvatarUrl(user: any): string {
   const avatar = user.photo || user.avatar || '';
   if (!avatar) return '/image/touxiang.svg';
-  return avatar.startsWith('/') ? `/api${avatar}` : avatar;
+  return resolveImAvatarUrl(avatar);
 }
 
 /** 判断是否可选中 */
@@ -100,7 +100,7 @@ async function searchUsers(keyword: string) {
     const res = await request({
       url: '/admin/userselector/list',
       method: 'get',
-      params: { keyword, pageSize: 9999 },
+      params: { keyword, pageSize: 9999 }
     });
 
     if (isOk(res)) {
@@ -127,9 +127,9 @@ async function handleSubmit() {
       method: 'post',
       data: {
         groupId: props.groupId,
-        memberIds: selectedMembers.value.map((m) => m.id).join(','),
-        memberNames: selectedMembers.value.map((m) => m.name).join(','),
-      },
+        memberIds: selectedMembers.value.map(m => m.id).join(','),
+        memberNames: selectedMembers.value.map(m => m.name).join(',')
+      }
     });
 
     if (isOk(res)) {
@@ -138,7 +138,10 @@ async function handleSubmit() {
       selectedMembers.value = [];
       searchResults.value = [];
       searchValue.value = '';
-      emit('success', selectedMembers.value.map((m) => m.id));
+      emit(
+        'success',
+        selectedMembers.value.map(m => m.id)
+      );
     } else {
       message.error(res?.msg || res?.message || '添加失败');
     }
@@ -155,7 +158,7 @@ async function handleSubmit() {
 function handleSelect(user: any) {
   if (isDisabled(user.id)) return;
 
-  const index = selectedMembers.value.findIndex((m) => m.id === user.id);
+  const index = selectedMembers.value.findIndex(m => m.id === user.id);
   if (index === -1) {
     selectedMembers.value.push(user);
   } else {
@@ -165,7 +168,7 @@ function handleSelect(user: any) {
 
 /** 删除已选择的成员 */
 function handleRemove(userId: string) {
-  selectedMembers.value = selectedMembers.value.filter((m) => m.id !== userId);
+  selectedMembers.value = selectedMembers.value.filter(m => m.id !== userId);
 }
 
 /** 关闭弹窗 */
@@ -179,7 +182,7 @@ function handleClose() {
 // ========== 监听器 ==========
 
 /** 搜索防抖 */
-watch(searchValue, (val) => {
+watch(searchValue, val => {
   if (searchTimer) clearTimeout(searchTimer);
   if (val.trim()) {
     searchTimer = setTimeout(() => {
@@ -199,23 +202,18 @@ watch(searchValue, (val) => {
     :width="700"
     :mask-closable="false"
     :confirm-loading="submitLoading"
-    style="max-width: 700px;"
-    @close="handleClose"
-    @positive-click="handleSubmit"
+    style="max-width: 700px"
     positive-text="确定"
     negative-text="取消"
+    @close="handleClose"
+    @positive-click="handleSubmit"
   >
     <div class="add-member-container">
       <!-- 左侧：成员选择区 -->
       <div class="left-sider">
         <!-- 搜索框 -->
         <div class="search-box">
-          <NInput
-            v-model:value="searchValue"
-            placeholder="搜索人员"
-            clearable
-            size="small"
-          >
+          <NInput v-model:value="searchValue" placeholder="搜索人员" clearable size="small">
             <template #prefix>
               <i class="i-carbon-search" />
             </template>
@@ -230,10 +228,14 @@ watch(searchValue, (val) => {
             class="user-item"
             :class="{
               'is-selected': selectedIds.has(user.id),
-              'is-disabled': isDisabled(user.id),
+              'is-disabled': isDisabled(user.id)
             }"
+            role="button"
+            tabindex="0"
             @click="handleSelect(user)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <NCheckbox
               :checked="selectedIds.has(user.id)"
               :disabled="isDisabled(user.id)"
@@ -247,11 +249,7 @@ watch(searchValue, (val) => {
               :img-props="{ style: 'border-radius: 4px;', onerror: 'this.src=\'/image/touxiang.svg\'' }"
             />
             <span class="user-name">{{ user.name }}</span>
-            <i
-              v-if="user.isfav"
-              class="i-carbon-star-filled fav-icon"
-              @click.stop
-            />
+            <i v-if="user.isfav" class="fav-icon i-carbon-star-filled" @click.stop />
           </div>
           <ImEmpty v-if="searchResults.length === 0" text="未找到用户" size="small" />
         </div>
@@ -272,15 +270,13 @@ watch(searchValue, (val) => {
         <div class="selected-header">
           <span class="selected-title">群聊人员</span>
           <span class="selected-count">
-            已选 <strong>{{ selectedMembers.length }}</strong> 个联系人
+            已选
+            <strong>{{ selectedMembers.length }}</strong>
+            个联系人
           </span>
         </div>
         <div class="selected-list">
-          <div
-            v-for="user in selectedMembers"
-            :key="user.id"
-            class="selected-item"
-          >
+          <div v-for="user in selectedMembers" :key="user.id" class="selected-item">
             <NImage
               :src="getAvatarUrl(user)"
               width="28"
@@ -291,10 +287,7 @@ watch(searchValue, (val) => {
               {{ user.name }}
               <span v-if="user.id === currentUser.id" class="self-tag">（我）</span>
             </span>
-            <i
-              class="i-carbon-close remove-btn"
-              @click="handleRemove(user.id)"
-            />
+            <i class="remove-btn i-carbon-close" @click="handleRemove(user.id)" />
           </div>
           <ImEmpty v-if="selectedMembers.length === 0" text="请从左侧选择成员" size="small" />
         </div>

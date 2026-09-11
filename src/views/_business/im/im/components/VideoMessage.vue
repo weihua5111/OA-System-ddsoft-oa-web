@@ -4,10 +4,10 @@
  * 功能：视频缩略图显示、播放控制、进度条
  * @author chenweihua
  */
-import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { NImage } from 'naive-ui';
-
 import type { Message } from '../types/im';
+import { resolveImStaticUrl } from '../utils/media-url';
 
 interface Props {
   /** 消息数据 */
@@ -17,7 +17,7 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  isMine: false,
+  isMine: false
 });
 
 const emit = defineEmits<{
@@ -41,33 +41,16 @@ const isLoading = ref(true);
 /** 视频加载错误 */
 const loadError = ref(false);
 
-/** 静态媒体路径：保持 /im|/files|/upload 相对路径，开发环境走 /dev-api，禁止拼 /api */
-function resolveVideoStaticUrl(raw: string): string {
-  let url = String(raw).trim();
-  if (!url) return '';
-  if (/^(https?:|data:|blob:)/i.test(url)) return url;
-  if (url.startsWith('/api/im/') || url.startsWith('/api/files/') || url.startsWith('/api/upload/')) {
-    url = url.slice(4);
-  }
-  if (url.startsWith('/dev-api') || url.startsWith('/prod-api') || url.startsWith('/test-api') || url.startsWith('/api')) {
-    return url;
-  }
-  if (url.startsWith('/im/') || url.startsWith('/files/') || url.startsWith('/upload/')) {
-    return `/dev-api${url}`;
-  }
-  return url.startsWith('/') ? `/dev-api${url}` : url;
-}
-
 /** 缩略图 URL */
 const thumbnailUrl = computed(() => {
   const thumb = props.message.thumbnailUrl || props.message.thumbUrl;
-  return thumb ? resolveVideoStaticUrl(String(thumb)) : '';
+  return thumb ? resolveImStaticUrl(String(thumb)) : '';
 });
 
 /** 视频 URL */
 const videoUrl = computed(() => {
   const url = props.message.content || props.message.videoUrl;
-  return url ? resolveVideoStaticUrl(String(url)) : '';
+  return url ? resolveImStaticUrl(String(url)) : '';
 });
 
 /** 视频时长（格式化） */
@@ -98,7 +81,7 @@ const fileSizeFormatted = computed(() => {
 
 /** 生成视频缩略图 */
 async function generateThumbnail(): Promise<string> {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     const video = document.createElement('video');
     video.src = videoUrl.value;
     video.crossOrigin = 'anonymous';
@@ -227,7 +210,14 @@ function handlePlayClick() {
 <template>
   <div class="video-message" :class="{ 'is-mine': isMine }">
     <!-- 视频缩略图 -->
-    <div class="video-thumbnail" @click="handlePlayClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+    <div
+      class="video-thumbnail"
+      role="button"
+      tabindex="0"
+      @click="handlePlayClick"
+      @keydown.enter.prevent="$event.currentTarget?.click()"
+      @keydown.space.prevent="$event.currentTarget?.click()"
+    >
       <!-- 缩略图或默认图标 -->
       <div v-if="getThumbnail()" class="thumbnail-image">
         <img :src="getThumbnail()" alt="视频缩略图" />
@@ -255,10 +245,25 @@ function handlePlayClick() {
 
     <!-- 视频预览弹窗 -->
     <Teleport to="body">
-      <div v-if="previewVisible" class="video-preview-modal" @click.self="closePreview" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+      <div
+        v-if="previewVisible"
+        class="video-preview-modal"
+        role="button"
+        tabindex="0"
+        @click.self="closePreview"
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
         <div class="video-preview-content">
           <!-- 关闭按钮 -->
-          <div class="preview-close" @click="closePreview" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          <div
+            class="preview-close"
+            role="button"
+            tabindex="0"
+            @click="closePreview"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <i class="i-carbon-close" />
           </div>
 
@@ -289,7 +294,14 @@ function handlePlayClick() {
           />
 
           <!-- 下载按钮 -->
-          <div class="preview-download" @click="handleDownload" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          <div
+            class="preview-download"
+            role="button"
+            tabindex="0"
+            @click="handleDownload"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <i class="i-carbon-download" />
             <span>下载视频</span>
           </div>
@@ -356,7 +368,13 @@ function handlePlayClick() {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .play-button i {

@@ -4,20 +4,36 @@
  * 通讯录编辑用户表单
  * @author chenweihua
  */
-import { ref, watch, computed } from 'vue';
-import { NModal, NForm, NFormItem, NInput, NButton, NSelect, NInputNumber, NDatePicker, NUpload, NImage, NSpace, NGrid, NGi, NSpin, NDivider, useMessage } from 'naive-ui';
-import type { UploadFileInfo } from 'naive-ui';
-
-
+import { computed, ref, watch } from 'vue';
 import {
-  fetchUpdateUser,
-  fetchUserDetail,
+  NButton,
+  NDatePicker,
+  NDivider,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NImage,
+  NInput,
+  NInputNumber,
+  NModal,
+  NSelect,
+  NSpace,
+  NSpin,
+  NUpload,
+  useMessage
+} from 'naive-ui';
+import type { UploadFileInfo } from 'naive-ui';
+import {
   fetchCompanyList,
   fetchDeptTree,
-  fetchRoleList,
   fetchPositionList,
+  fetchRoleList,
+  fetchUpdateUser,
   fetchUploadFile,
+  fetchUserDetail
 } from '../../api';
+import { resolveImAvatarUrl } from '../../utils/media-url';
 
 interface AddressUser {
   id: string;
@@ -76,7 +92,7 @@ const formData = ref({
   post: null as string | null,
   officeId: null as string | null,
   companyId: null as string | null,
-  address: '',
+  address: ''
 });
 
 // 下拉选项
@@ -86,12 +102,12 @@ const roleOptions = ref<{ label: string; value: string }[]>([]);
 const positionOptions = ref<{ label: string; value: string }[]>([]);
 const loginFlagOptions = [
   { label: '是', value: '1' },
-  { label: '否', value: '0' },
+  { label: '否', value: '0' }
 ];
 const onTheJobOptions = [
   { label: '在职', value: 1 },
   { label: '离职', value: 0 },
-  { label: '停职', value: 2 },
+  { label: '停职', value: 2 }
 ];
 
 // 加载下拉选项
@@ -103,7 +119,7 @@ async function loadOptions() {
     if (companyRes.data) {
       companyOptions.value = companyRes.data.map((c: any) => ({
         label: c.name,
-        value: c.id,
+        value: c.id
       }));
     }
 
@@ -116,7 +132,7 @@ async function loadOptions() {
     if (roleRes.data) {
       roleOptions.value = roleRes.data.map((r: any) => ({
         label: r.name,
-        value: r.id,
+        value: r.id
       }));
     }
 
@@ -125,7 +141,7 @@ async function loadOptions() {
     if (positionRes.data) {
       positionOptions.value = positionRes.data.map((p: any) => ({
         label: p.name,
-        value: p.value,
+        value: p.value
       }));
     }
   } catch (error) {
@@ -137,10 +153,10 @@ async function loadOptions() {
 
 // 转换部门数据为选项
 function convertDeptToOptions(depts: any[]): any[] {
-  return depts.map((d) => ({
+  return depts.map(d => ({
     label: d.name,
     value: d.id,
-    children: d.children ? convertDeptToOptions(d.children) : undefined,
+    children: d.children ? convertDeptToOptions(d.children) : undefined
   }));
 }
 
@@ -210,7 +226,7 @@ async function loadUserDetail() {
       post: userData.position?.id || null,
       officeId: userData.officeId || null,
       companyId: userData.companyId || null,
-      address: userData.address || '',
+      address: userData.address || ''
     };
   } catch (error) {
     message.error('加载用户详情失败');
@@ -236,8 +252,8 @@ async function handleSubmit() {
       ...formData.value,
       company: { id: formData.value.companyId },
       office: { id: formData.value.officeId },
-      roleList: formData.value.userRoles.map((id) => ({ id })),
-      updateType: 'updateOne',
+      roleList: formData.value.userRoles.map(id => ({ id })),
+      updateType: 'updateOne'
     };
     await fetchUpdateUser(submitData);
     message.success('更新用户成功');
@@ -270,14 +286,14 @@ function handleClose() {
     post: null,
     officeId: null,
     companyId: null,
-    address: '',
+    address: ''
   };
 }
 
 // 监听显示状态和用户数据
 watch(
   () => props.show,
-  async (val) => {
+  async val => {
     if (val) {
       await loadOptions();
       await loadUserDetail();
@@ -293,7 +309,7 @@ watch(
     title="编辑用户"
     style="width: 900px; max-height: 80vh; overflow-y: auto"
     :mask-closable="false"
-    @update:show="(val) => emit('update:show', val)"
+    @update:show="val => emit('update:show', val)"
     @close="handleClose"
   >
     <NSpin :show="loading">
@@ -384,12 +400,7 @@ watch(
           <!-- 岗位 -->
           <NGi>
             <NFormItem label="岗位" path="post">
-              <NSelect
-                v-model:value="formData.post"
-                :options="positionOptions"
-                placeholder="请选择岗位"
-                clearable
-              />
+              <NSelect v-model:value="formData.post" :options="positionOptions" placeholder="请选择岗位" clearable />
             </NFormItem>
           </NGi>
 
@@ -409,22 +420,14 @@ watch(
           <!-- 允许登录 -->
           <NGi>
             <NFormItem label="允许登录" path="loginFlag">
-              <NSelect
-                v-model:value="formData.loginFlag"
-                :options="loginFlagOptions"
-                placeholder="请选择"
-              />
+              <NSelect v-model:value="formData.loginFlag" :options="loginFlagOptions" placeholder="请选择" />
             </NFormItem>
           </NGi>
 
           <!-- 在职状态 -->
           <NGi>
             <NFormItem label="在职状态" path="onTheJob">
-              <NSelect
-                v-model:value="formData.onTheJob"
-                :options="onTheJobOptions"
-                placeholder="请选择"
-              />
+              <NSelect v-model:value="formData.onTheJob" :options="onTheJobOptions" placeholder="请选择" />
             </NFormItem>
           </NGi>
         </NGrid>
@@ -434,34 +437,17 @@ watch(
         <!-- 头像上传 -->
         <NFormItem label="头像" path="photo">
           <div class="avatar-upload">
-            <NImage
-              v-if="formData.photo"
-              :src="`/api${formData.photo}`"
-              width="80"
-              height="80"
-              round
-            />
+            <NImage v-if="formData.photo" :src="resolveImAvatarUrl(formData.photo)" width="80" height="80" round />
             <div v-else class="avatar-placeholder">
               <i class="i-carbon-person text-2xl" />
             </div>
             <div class="avatar-actions">
-              <NUpload
-                :show-file-list="false"
-                accept="image/*"
-                :custom-request="handleUploadAvatar"
-              >
+              <NUpload :show-file-list="false" accept="image/*" :custom-request="handleUploadAvatar">
                 <NButton size="small" :loading="avatarLoading">
                   {{ formData.photo ? '更换头像' : '上传头像' }}
                 </NButton>
               </NUpload>
-              <NButton
-                v-if="formData.photo"
-                size="small"
-                type="error"
-                @click="handleRemoveAvatar"
-              >
-                删除
-              </NButton>
+              <NButton v-if="formData.photo" size="small" type="error" @click="handleRemoveAvatar">删除</NButton>
             </div>
           </div>
         </NFormItem>

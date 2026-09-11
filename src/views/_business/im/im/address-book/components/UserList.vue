@@ -5,10 +5,9 @@
  * @author chenweihua
  */
 import { computed } from 'vue';
-import { NDataTable, NAvatar, NButton, NSpace, NPagination, NImage, NDropdown, NIcon, useMessage } from 'naive-ui';
+import { NAvatar, NButton, NDataTable, NDropdown, NIcon, NImage, NPagination, NSpace, useMessage } from 'naive-ui';
 import type { DataTableColumns, DropdownOption } from 'naive-ui';
-
-
+import { resolveImAvatarUrl } from '../../utils/media-url';
 
 interface AddressUser {
   id: string;
@@ -75,50 +74,50 @@ const columns: DataTableColumns<AddressUser> = [
               type: 'component',
               component: NImage,
               props: {
-                src: row.photo ? `/api${row.photo}` : defaultAvatar,
+                src: row.photo ? resolveImAvatarUrl(row.photo) : defaultAvatar,
                 width: 36,
                 height: 36,
                 round: true,
-                'img-props': { onerror: handleAvatarError },
-              },
+                'img-props': { onerror: handleAvatarError }
+              }
             },
             {
               type: 'text',
               text: row.name,
-              props: { style: 'font-weight: 600; color: var(--text-1);' },
-            },
-          ],
-        },
+              props: { style: 'font-weight: 600; color: var(--text-1);' }
+            }
+          ]
+        }
       };
-    },
+    }
   },
   {
     title: '部门',
     key: 'officeName',
     width: 150,
-    ellipsis: { tooltip: true },
+    ellipsis: { tooltip: true }
   },
   {
     title: '副部门',
     key: 'viceOfficeName',
     width: 120,
-    ellipsis: { tooltip: true },
+    ellipsis: { tooltip: true }
   },
   {
     title: '手机',
     key: 'mobile',
-    width: 120,
+    width: 120
   },
   {
     title: '电话',
     key: 'phone',
-    width: 120,
+    width: 120
   },
   {
     title: '邮箱',
     key: 'email',
     width: 180,
-    ellipsis: { tooltip: true },
+    ellipsis: { tooltip: true }
   },
   {
     title: '岗位',
@@ -126,13 +125,13 @@ const columns: DataTableColumns<AddressUser> = [
     width: 100,
     render(row) {
       return row.position?.name || row.post?.name || '-';
-    },
+    }
   },
   {
     title: '公司',
     key: 'companyName',
     width: 120,
-    ellipsis: { tooltip: true },
+    ellipsis: { tooltip: true }
   },
   {
     title: '操作',
@@ -154,9 +153,9 @@ const columns: DataTableColumns<AddressUser> = [
               onClick: (e: Event) => {
                 e.stopPropagation();
                 emit('chat', row);
-              },
+              }
             },
-            children: [{ type: 'text', text: '发起聊天' }],
+            children: [{ type: 'text', text: '发起聊天' }]
           },
           {
             type: 'component',
@@ -166,9 +165,9 @@ const columns: DataTableColumns<AddressUser> = [
               onClick: (e: Event) => {
                 e.stopPropagation();
                 emit('edit', row);
-              },
+              }
             },
-            children: [{ type: 'text', text: '编辑' }],
+            children: [{ type: 'text', text: '编辑' }]
           },
           {
             type: 'component',
@@ -179,14 +178,14 @@ const columns: DataTableColumns<AddressUser> = [
               onClick: (e: Event) => {
                 e.stopPropagation();
                 emit('delete', row);
-              },
+              }
             },
-            children: [{ type: 'text', text: '删除' }],
-          },
-        ],
+            children: [{ type: 'text', text: '删除' }]
+          }
+        ]
       };
-    },
-  },
+    }
+  }
 ];
 
 // 分页变化

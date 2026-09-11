@@ -6,26 +6,32 @@
  * @author chenweihua
  * @date 2026-04-26
  */
-import { computed, ref, watch, onMounted, onUnmounted, nextTick, inject } from 'vue';
-import { NBadge, NInput, NScrollbar, NDropdown, NTabs, NTabPane, NPopover, NButton } from 'naive-ui';
-
-import CreateGroupDialog from './CreateGroupDialog.vue';
-import type { Session } from '../types/im';
+import { computed, inject, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import { NBadge, NButton, NDropdown, NInput, NPopover, NScrollbar, NTabPane, NTabs } from 'naive-ui';
 import ImEmpty from './ImEmpty.vue';
 import { setUserFavcate } from '@/service/api/systemDesign';
 import ContactsList from './ContactsList.vue';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import { getDefaultAvatarBySex, normalizeSexValue } from '@/utils/avatar';
+import type { Session } from '../types/im';
 // IM模块样式 - 与j前端 leftSider.vue 100% 对齐
 import '../styles/im-module.scss';
+import { resolveImAvatarUrl } from '../utils/media-url';
+import CreateGroupDialog from './CreateGroupDialog.vue';
 
 interface Props {
   height?: string;
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  height: '100%',
+  height: '100%'
 });
+
+const emit = defineEmits<{
+  (e: 'select', session: Session): void;
+  (e: 'selectGroup', group: any): void;
+  (e: 'selectContact', user: any): void;
+}>();
 
 // 获取父组件提供的重连函数
 const reconnect = inject<() => Promise<void>>('reconnect', async () => {});
@@ -36,12 +42,6 @@ async function handleReconnect() {
     await reconnect();
   }
 }
-
-const emit = defineEmits<{
-  (e: 'select', session: Session): void;
-  (e: 'selectGroup', group: any): void;
-  (e: 'selectContact', user: any): void;
-}>();
 
 // ========== 直接使用 Pinia Store（响应式） ==========
 const systemDesignStore = useSystemDesignStore();
@@ -106,7 +106,7 @@ const filteredMessageList = computed(() => {
 /** 排序后的消息列表（置顶优先，再按时间） */
 const sortedMessageList = computed(() => {
   return [...filteredMessageList.value]
-    .filter((session: any) => !!getSessionKey(session))
+    .filter((session: any) => Boolean(getSessionKey(session)))
     .sort((a: any, b: any) => {
       if (a.top && !b.top) return -1;
       if (!a.top && b.top) return 1;
@@ -132,7 +132,7 @@ const filteredGroupList = computed(() => {
 
 /** 计算未读总数 */
 const totalUnread = computed(() => {
-  return sessionList.value.reduce((sum: number, item: any) => sum + ((item.badge || item.unRead || 0)), 0);
+  return sessionList.value.reduce((sum: number, item: any) => sum + (item.badge || item.unRead || 0), 0);
 });
 
 /** 计算消息会话数 */
@@ -199,17 +199,28 @@ function getLastMessage(session: any): string {
     }
 
     switch (contentType) {
-      case 'IMAGE': return '[图片]';
-      case 'FILE': return '[文件]';
-      case 'DATA': return '[数据]';
-      case 'SYS_HELPER': return '[数据]';
-      case 'article': return '[群公告]';
-      case 'withdraw': return '[撤回消息]';
-      case 'groupOutUserText': return '[用户离开群]';
-      case 'groupAddUserText': return '[用户加入群]';
-      case 'groupUpdataName': return '[群名变更]';
-      case 'groupUpdataAvatar': return '[群头像变更]';
-      case 'null': return '[消息]';
+      case 'IMAGE':
+        return '[图片]';
+      case 'FILE':
+        return '[文件]';
+      case 'DATA':
+        return '[数据]';
+      case 'SYS_HELPER':
+        return '[数据]';
+      case 'article':
+        return '[群公告]';
+      case 'withdraw':
+        return '[撤回消息]';
+      case 'groupOutUserText':
+        return '[用户离开群]';
+      case 'groupAddUserText':
+        return '[用户加入群]';
+      case 'groupUpdataName':
+        return '[群名变更]';
+      case 'groupUpdataAvatar':
+        return '[群头像变更]';
+      case 'null':
+        return '[消息]';
       default: {
         // 默认也尝试解析合并转发
         const title = tryParseMergeForwardTitle(session.lastMessageContent);
@@ -231,17 +242,28 @@ function getLastMessage(session: any): string {
   }
 
   switch (contentType) {
-    case 'IMAGE': return '[图片]';
-    case 'FILE': return '[文件]';
-    case 'DATA': return '[数据]';
-    case 'SYS_HELPER': return '[数据]';
-    case 'article': return '[群公告]';
-    case 'withdraw': return '[撤回消息]';
-    case 'groupOutUserText': return '[用户离开群]';
-    case 'groupAddUserText': return '[用户加入群]';
-    case 'groupUpdataName': return '[群名变更]';
-    case 'groupUpdataAvatar': return '[群头像变更]';
-    case 'null': return '[消息]';
+    case 'IMAGE':
+      return '[图片]';
+    case 'FILE':
+      return '[文件]';
+    case 'DATA':
+      return '[数据]';
+    case 'SYS_HELPER':
+      return '[数据]';
+    case 'article':
+      return '[群公告]';
+    case 'withdraw':
+      return '[撤回消息]';
+    case 'groupOutUserText':
+      return '[用户离开群]';
+    case 'groupAddUserText':
+      return '[用户加入群]';
+    case 'groupUpdataName':
+      return '[群名变更]';
+    case 'groupUpdataAvatar':
+      return '[群头像变更]';
+    case 'null':
+      return '[消息]';
     default: {
       // 默认也尝试解析合并转发
       const title = tryParseMergeForwardTitle(lastMsg.content || '');
@@ -270,7 +292,7 @@ function tryParseMergeForwardTitle(content: string): string {
     .replace(/&apos;/g, "'")
     .replace(/&amp;/g, '&')
     // 解码其他常见的数字实体
-    .replace(/&#(\d+);/g, (_, num) => String.fromCharCode(parseInt(num, 10)));
+    .replace(/&#(\d+);/g, (_, num) => String.fromCharCode(Number.parseInt(num, 10)));
 
   // 检查是否是 JSON 格式（以 { 开头）
   if (jsonText.startsWith('{')) {
@@ -313,7 +335,7 @@ function getAvatarUrl(session: any): string {
     session?.toUserid,
     session?.friendId,
     session?.receiverId,
-    session?.id,
+    session?.id
   ];
 
   for (const id of candidateIds) {
@@ -323,7 +345,7 @@ function getAvatarUrl(session: any): string {
 
   const avatar = session.avatar || session.photo || session.fromAvatar || '';
   if (!avatar) return '';
-  return avatar.startsWith('/') ? `/api${avatar}` : avatar;
+  return resolveImAvatarUrl(avatar);
 }
 
 function getSexValue(source: any): string {
@@ -341,34 +363,38 @@ function findContactById(rawId: unknown): any {
     ...(Array.isArray(systemDesignStore.favData) ? systemDesignStore.favData : []),
     ...(Array.isArray(systemDesignStore.deptData)
       ? systemDesignStore.deptData.flatMap((dept: any) => (Array.isArray(dept?.list) ? dept.list : []))
-      : []),
+      : [])
   ];
 
-  return allContacts.find((u: any) => {
-    const uid = u?.userId ?? u?.id ?? u?.userid ?? u?.uid ?? u?.toUserId ?? u?.fromid;
-    return uid !== undefined && uid !== null && String(uid) === targetId;
-  }) || null;
+  return (
+    allContacts.find((u: any) => {
+      const uid = u?.userId ?? u?.id ?? u?.userid ?? u?.uid ?? u?.toUserId ?? u?.fromid;
+      return uid !== undefined && uid !== null && String(uid) === targetId;
+    }) || null
+  );
 }
 
 function findSessionByUserId(rawId: unknown): any {
   if (rawId === undefined || rawId === null || rawId === '') return null;
   const targetId = String(rawId);
   const allSessions = Array.isArray(systemDesignStore.messageList) ? systemDesignStore.messageList : [];
-  return allSessions.find((s: any) => {
-    const sidCandidates = [
-      s?.toUserId,
-      s?.targetUserId,
-      s?.fromid,
-      s?.fromId,
-      s?.userId,
-      s?.userid,
-      s?.uid,
-      s?.toUserid,
-      s?.friendId,
-      s?.receiverId,
-    ];
-    return sidCandidates.some(id => id !== undefined && id !== null && String(id) === targetId);
-  }) || null;
+  return (
+    allSessions.find((s: any) => {
+      const sidCandidates = [
+        s?.toUserId,
+        s?.targetUserId,
+        s?.fromid,
+        s?.fromId,
+        s?.userId,
+        s?.userid,
+        s?.uid,
+        s?.toUserid,
+        s?.friendId,
+        s?.receiverId
+      ];
+      return sidCandidates.some(id => id !== undefined && id !== null && String(id) === targetId);
+    }) || null
+  );
 }
 
 function resolveSessionSex(session: any): string {
@@ -386,7 +412,7 @@ function resolveSessionSex(session: any): string {
     session?.toUserid,
     session?.friendId,
     session?.receiverId,
-    session?.id,
+    session?.id
   ];
 
   for (const id of candidateIds) {
@@ -406,7 +432,6 @@ function getSessionDefaultAvatar(session: any): string {
   return getDefaultAvatarBySex({ sex: resolveSessionSex(session) });
 }
 
-
 /** 获取会话显示名称 */
 function getSessionName(session: any): string {
   if (!session) return '会话';
@@ -415,7 +440,7 @@ function getSessionName(session: any): string {
   const targetId = rawTargetId !== undefined && rawTargetId !== null ? String(rawTargetId) : '';
 
   // 2026-05-18-陈伟华-兼容后端偶发返回对象类型，防止展开运算报错
-  const safeArray = <T = any>(value: unknown): T[] => (Array.isArray(value) ? (value as T[]) : []);
+  const safeArray = <T = any,>(value: unknown): T[] => (Array.isArray(value) ? (value as T[]) : []);
 
   // 私聊场景：优先用联系人里的真实姓名覆盖后端回退名（如“用户2054...”）
   const isFriend = String(session.type || session.sessionType || 'friend') === 'friend';
@@ -423,7 +448,7 @@ function getSessionName(session: any): string {
     const allContacts = [
       ...safeArray(systemDesignStore.oftenData),
       ...safeArray(systemDesignStore.favData),
-      ...safeArray(systemDesignStore.deptData).flatMap((dept: any) => safeArray(dept?.list)),
+      ...safeArray(systemDesignStore.deptData).flatMap((dept: any) => safeArray(dept?.list))
     ];
 
     const matched = allContacts.find((u: any) => {
@@ -449,10 +474,7 @@ function getGroupName(group: any): string {
 function getGroupAvatar(group: any): string {
   if (!group?.avatar) return '/image/touxiang.svg';
   const avatar = group.avatar;
-  if (avatar.startsWith('/')) {
-    return `/api${avatar}`;
-  }
-  return avatar;
+  return resolveImAvatarUrl(avatar);
 }
 
 /** 获取未读数 */
@@ -462,13 +484,14 @@ function getUnreadCount(session: any): number {
 
 /** 获取会话唯一Key（避免列表diff时key冲突导致卸载异常） */
 function getSessionKey(session: any): string {
-  const stableKey = session?.sessionId
-    || session?.msgSessionId
-    || session?.chatSessionId
-    || session?.id
-    || session?.fromid
-    || session?.toUserId
-    || session?.targetUserId;
+  const stableKey =
+    session?.sessionId ||
+    session?.msgSessionId ||
+    session?.chatSessionId ||
+    session?.id ||
+    session?.fromid ||
+    session?.toUserId ||
+    session?.targetUserId;
   return stableKey ? String(stableKey) : '';
 }
 
@@ -481,12 +504,12 @@ function isHelperSession(session: any): boolean {
   const name = String(session.name || '').toLowerCase();
 
   return (
-    type === 'helper'
-    || type === 'sys_helper'
-    || fromId === 'helper'
-    || sessionId.startsWith('helper')
-    || name.includes('助理')
-    || name.includes('helper')
+    type === 'helper' ||
+    type === 'sys_helper' ||
+    fromId === 'helper' ||
+    sessionId.startsWith('helper') ||
+    name.includes('助理') ||
+    name.includes('helper')
   );
 }
 
@@ -515,7 +538,7 @@ function jumpToFavorite() {
 
 /** 暴露给外部调用的跳转收藏方法 */
 defineExpose({
-  jumpToFavorite,
+  jumpToFavorite
 });
 
 // ========== 事件处理 ==========
@@ -523,12 +546,19 @@ defineExpose({
 /** 点击消息会话 */
 function handleClickMessage(session: any) {
   // 聊天记录查询和消息区渲染统一使用消息表 session_id，避免会话主键/目标用户 ID 混用导致查空。
-  const sessionId = session.sessionId || session.msgSessionId || session.chatSessionId || session.toUserId || session.targetUserId || session.fromid || session.id;
+  const sessionId =
+    session.sessionId ||
+    session.msgSessionId ||
+    session.chatSessionId ||
+    session.toUserId ||
+    session.targetUserId ||
+    session.fromid ||
+    session.id;
   const sessionType = session.type || 'friend';
 
   systemDesignStore.selectMessage({
     id: sessionId,
-    type: sessionType,
+    type: sessionType
   });
 
   // 会话消息统一从后端读取，刷新/重启后不会依赖浏览器本地缓存
@@ -547,7 +577,7 @@ function handleClickMessage(session: any) {
 function handleClickGroup(group: any) {
   systemDesignStore.selectGroupChat({
     id: group.id,
-    type: 'group',
+    type: 'group'
   });
 
   systemDesignStore.clickChat({
@@ -556,7 +586,7 @@ function handleClickGroup(group: any) {
     fromid: group.id,
     type: 'group',
     name: group.groupname,
-    avatar: group.avatar,
+    avatar: group.avatar
   });
   systemDesignStore.getUserChatlog({ id: group.id, type: 'group' });
 
@@ -599,7 +629,7 @@ function handleClickContact(user: any) {
     dept: user.dept,
     position: user.position,
     company: user.company,
-    userState: user.status !== 'offline',
+    userState: user.status !== 'offline'
   });
   // 获取该联系人的聊天记录（对齐j前端 leftSider.vue）
   systemDesignStore.getUserChatlog({ id: contactId });
@@ -711,7 +741,7 @@ function toggleNotDisturb() {
   const currentStatus = session.notDisturb || session.isDisturb || false;
   systemDesignStore.setMessageIsDisturb({
     id: sessionId,
-    isDisturb: !currentStatus,
+    isDisturb: !currentStatus
   });
   closeContextMenu();
 }
@@ -779,9 +809,9 @@ function fixTabBarPosition() {
         // 使用相对于 wrapper 的位置计算
         const tabLeft = tabRect.left - wrapperRect.left + wrapper.scrollLeft;
         const tabTop = tabRect.bottom - wrapperRect.top;
-        tabBar.style.left = tabLeft + 'px';
-        tabBar.style.width = tabRect.width + 'px';
-        tabBar.style.top = tabTop + 'px';
+        tabBar.style.left = `${tabLeft}px`;
+        tabBar.style.width = `${tabRect.width}px`;
+        tabBar.style.top = `${tabTop}px`;
         tabBar.style.position = 'absolute';
         return;
       }
@@ -809,7 +839,7 @@ onMounted(async () => {
   // 修正下划线位置
   fixTabBarPosition();
 
-  stopContextMenuWatch = watch(contextMenuVisible, (val) => {
+  stopContextMenuWatch = watch(contextMenuVisible, val => {
     if (val) {
       document.addEventListener('click', closeContextMenu);
     } else {
@@ -835,7 +865,16 @@ function isSessionOnline(session: any): boolean {
   if (!session) return false;
 
   // 20260526-修复：使用外部的 store 实例
-  const userId = String(session.toUserId || session.targetUserId || session.fromid || session.fromId || session.userId || session.uid || session.id || '').trim();
+  const userId = String(
+    session.toUserId ||
+      session.targetUserId ||
+      session.fromid ||
+      session.fromId ||
+      session.userId ||
+      session.uid ||
+      session.id ||
+      ''
+  ).trim();
 
   // 20260526-新增：先检查 onlineUserList（确保数组存在）
   if (userId && Array.isArray(systemDesignStore.onlineUserList) && systemDesignStore.onlineUserList.length >= 0) {
@@ -873,7 +912,7 @@ function handleAvatarError(e: Event) {
     <!-- WebSocket 连接状态 -->
     <div v-if="!wsConnected" class="network-error">
       <span>消息收取中…</span>
-      <NButton size="tiny" quaternary @click="handleReconnect" title="点击重连">
+      <NButton size="tiny" quaternary title="点击重连" @click="handleReconnect">
         <i class="i-carbon-renew" />
       </NButton>
     </div>
@@ -906,9 +945,11 @@ function handleAvatarError(e: Event) {
               :key="getSessionKey(session)"
               class="session-item"
               :class="{
-                'is-active': currentSessionId === (session.sessionId || session.msgSessionId || session.chatSessionId || session.id || session.fromid),
+                'is-active':
+                  currentSessionId ===
+                  (session.sessionId || session.msgSessionId || session.chatSessionId || session.id || session.fromid),
                 'is-top': session.top || session.isTop,
-                'is-unread': getUnreadCount(session) > 0,
+                'is-unread': getUnreadCount(session) > 0
               }"
               @click="handleClickMessage(session)"
               @contextmenu.prevent="handleContextMenu($event, session)"
@@ -916,18 +957,14 @@ function handleAvatarError(e: Event) {
               <div class="session-avatar">
                 <NBadge :value="getUnreadCount(session)" :max="99" :show="getUnreadCount(session) > 0">
                   <div class="avatar-wrap">
-                    <img :src="getAvatarUrl(session) || getSessionDefaultAvatar(session)"
-                      class="avatar-img" alt="" />
+                    <img :src="getAvatarUrl(session) || getSessionDefaultAvatar(session)" class="avatar-img" alt="" />
                   </div>
                   <span
                     v-if="session.type === 'friend'"
                     class="online-dot"
                     :class="{ 'is-online': isSessionOnline(session) }"
                   />
-                  <span
-                    v-if="isHelperSession(session) && getUnreadCount(session) > 0"
-                    class="helper-twinkle"
-                  />
+                  <span v-if="isHelperSession(session) && getUnreadCount(session) > 0" class="helper-twinkle" />
                 </NBadge>
               </div>
               <div class="session-content">
@@ -940,7 +977,7 @@ function handleAvatarError(e: Event) {
                   <i
                     v-if="session.notDisturb || session.isDisturb"
                     class="i-carbon-misuse text-gray-400"
-                    style="font-size: 12px; flex-shrink: 0;"
+                    style="font-size: 12px; flex-shrink: 0"
                   />
                 </div>
               </div>
@@ -974,8 +1011,8 @@ function handleAvatarError(e: Event) {
                 circle
                 size="small"
                 class="create-group-btn"
-                @click="openCreateGroupDialog"
                 title="新建群聊"
+                @click="openCreateGroupDialog"
               >
                 <i class="i-carbon-add" />
               </NButton>
@@ -988,17 +1025,24 @@ function handleAvatarError(e: Event) {
               :key="group.id"
               class="session-item"
               :class="{
-                'is-active': currentGroupId === group.id,
+                'is-active': currentGroupId === group.id
               }"
+              role="button"
+              tabindex="0"
               @click="handleClickGroup(group)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <div class="session-avatar">
                 <NBadge :value="0" :max="99" :show="false">
                   <div class="avatar-wrap">
-                    <img v-if="group.avatar"
-                      :src="group.avatar.startsWith('/') ? `/api${group.avatar}` : group.avatar"
+                    <img
+                      v-if="group.avatar"
+                      :src="getGroupAvatar(group)"
                       class="avatar-img"
-                      @error="($event.target as HTMLImageElement).style.display = 'none'" alt="" />
+                      alt=""
+                      @error="($event.target as HTMLImageElement).style.display = 'none'"
+                    />
                     <span v-else class="avatar-initial">{{ getGroupName(group).charAt(0).toUpperCase() }}</span>
                   </div>
                 </NBadge>
@@ -1020,7 +1064,6 @@ function handleAvatarError(e: Event) {
         <!-- 联系人内容 - 使用独立的联系人组件 -->
         <ContactsList />
       </NTabPane>
-
     </NTabs>
 
     <CreateGroupDialog
@@ -1037,20 +1080,48 @@ function handleAvatarError(e: Event) {
         :style="{ left: contextMenuPosition.x + 'px', top: contextMenuPosition.y + 'px' }"
         @click.stop
       >
-        <div class="context-menu-item" @click="toggleReadStatus" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div
+          class="context-menu-item"
+          role="button"
+          tabindex="0"
+          @click="toggleReadStatus"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <i class="i-carbon-checkmark mr-2" />
           {{ getReadStatusText() }}
         </div>
-        <div class="context-menu-item" @click="toggleNotDisturb" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div
+          class="context-menu-item"
+          role="button"
+          tabindex="0"
+          @click="toggleNotDisturb"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <i class="i-carbon-misuse mr-2" />
           {{ getNotDisturbText() }}
         </div>
-        <div class="context-menu-item" @click="togglePinSession" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div
+          class="context-menu-item"
+          role="button"
+          tabindex="0"
+          @click="togglePinSession"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <i class="i-carbon-pin mr-2" />
           {{ getPinText() }}
         </div>
         <div class="context-menu-divider" />
-        <div class="context-menu-item danger" @click="deleteSession" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div
+          class="context-menu-item danger"
+          role="button"
+          tabindex="0"
+          @click="deleteSession"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <i class="i-carbon-trash-can mr-2" />
           移除聊天
         </div>
@@ -1302,8 +1373,13 @@ function handleAvatarError(e: Event) {
 }
 
 @keyframes helper-twinkle {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.3; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
 }
 
 /* 会话内容 */

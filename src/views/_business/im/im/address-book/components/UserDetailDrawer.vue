@@ -5,9 +5,9 @@
  * @author chenweihua
  */
 import { computed } from 'vue';
-import { NDrawer, NDrawerContent, NAvatar, NImage, NButton, NSpace, NDivider } from 'naive-ui';
-
+import { NAvatar, NButton, NDivider, NDrawer, NDrawerContent, NImage, NSpace } from 'naive-ui';
 import type { UserInfo } from '../types';
+import { resolveImAvatarUrl } from '../../utils/media-url';
 
 interface Props {
   /** 是否显示 */
@@ -27,7 +27,7 @@ interface EmitProps {
 const props = withDefaults(defineProps<Props>(), {
   visible: false,
   userInfo: null,
-  positionMap: () => ({}),
+  positionMap: () => ({})
 });
 
 const emit = defineEmits<EmitProps>();
@@ -73,7 +73,7 @@ function handleQrCode() {
     placement="right"
     :trap-focus="true"
     :close-on-esc="true"
-    @update:show="(val) => emit('update:visible', val)"
+    @update:show="val => emit('update:visible', val)"
   >
     <NDrawerContent title="用户详情" closable>
       <template #header>
@@ -85,24 +85,29 @@ function handleQrCode() {
       <div v-if="props.userInfo" class="user-detail-content">
         <!-- 头像区域 -->
         <div class="user-profile">
-          <div class="qr-code-btn" @click="handleQrCode" title="查看二维码" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <NImage
-              src="/image/qr-icon.png"
-              :width="20"
-              :height="20"
-              :preview-disabled="true"
-            />
+          <div
+            class="qr-code-btn"
+            title="查看二维码"
+            role="button"
+            tabindex="0"
+            @click="handleQrCode"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <NImage src="/image/qr-icon.png" :width="20" :height="20" :preview-disabled="true" />
           </div>
           <NAvatar
-            :src="props.userInfo.photo ? `/api${props.userInfo.photo}` : defaultAvatar"
+            :src="props.userInfo.photo ? resolveImAvatarUrl(props.userInfo.photo) : defaultAvatar"
             :size="72"
             round
             class="user-avatar"
             @error="handleAvatarError"
           />
           <div class="user-name">{{ props.userInfo.name }}</div>
-          <div class="user-position">{{ positionMap[props.userInfo.position as string] || props.userInfo.positionName || '-' }}</div>
-          
+          <div class="user-position">
+            {{ positionMap[props.userInfo.position as string] || props.userInfo.positionName || '-' }}
+          </div>
+
           <!-- 快捷操作按钮 -->
           <NSpace justify="center" class="action-buttons">
             <NButton size="small" @click="handleChat">
@@ -121,21 +126,21 @@ function handleQrCode() {
           <div class="section-title">联系信息</div>
           <div class="detail-item">
             <div class="detail-label">
-              <i class="i-carbon-email detail-icon" />
+              <i class="detail-icon i-carbon-email" />
               <span>邮箱</span>
             </div>
             <div class="detail-value">{{ formatPhone(props.userInfo.email) }}</div>
           </div>
           <div class="detail-item">
             <div class="detail-label">
-              <i class="i-carbon-logo-wechat detail-icon" />
+              <i class="detail-icon i-carbon-logo-wechat" />
               <span>微信</span>
             </div>
             <div class="detail-value">{{ formatPhone(props.userInfo.wechatId) }}</div>
           </div>
           <div class="detail-item">
             <div class="detail-label">
-              <i class="i-carbon-phone detail-icon" />
+              <i class="detail-icon i-carbon-phone" />
               <span>电话</span>
             </div>
             <div class="detail-value">{{ formatPhone(props.userInfo.phone) }}</div>
@@ -149,7 +154,7 @@ function handleQrCode() {
           </div>
           <div class="detail-item">
             <div class="detail-label">
-              <i class="i-carbon-location detail-icon" />
+              <i class="detail-icon i-carbon-location" />
               <span>地址</span>
             </div>
             <div class="detail-value">{{ formatPhone(props.userInfo.address) }}</div>
@@ -163,7 +168,9 @@ function handleQrCode() {
           <div class="section-title">岗位信息</div>
           <div class="detail-item">
             <div class="detail-label">岗位</div>
-            <div class="detail-value">{{ positionMap[props.userInfo.position as string] || props.userInfo.positionName || '-' }}</div>
+            <div class="detail-value">
+              {{ positionMap[props.userInfo.position as string] || props.userInfo.positionName || '-' }}
+            </div>
           </div>
           <div class="detail-item">
             <div class="detail-label">部门</div>

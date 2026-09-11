@@ -4,9 +4,28 @@
  * 还原j前端 IM 界面：头部 + 左侧栏 + 消息区 + 右侧应用栏
  * @author chenweihua
  */
-import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue';
-import { NInput, NIcon, NBadge, NAvatar, NDropdown, NImage, NScrollbar, NButton, NPopover, NLayout, NLayoutSider, NLayoutContent, NTabs, NTabPane, NTooltip } from 'naive-ui';
-
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
+import {
+  NAvatar,
+  NBadge,
+  NButton,
+  NDropdown,
+  NIcon,
+  NImage,
+  NInput,
+  NLayout,
+  NLayoutContent,
+  NLayoutSider,
+  NPopover,
+  NScrollbar,
+  NTabPane,
+  NTabs,
+  NTooltip
+} from 'naive-ui';
+import { useSystemDesignStore } from '@/store/modules/systemDesign';
+import { isOk } from '@/utils/response';
+import type { Message, MessageContentType } from '../types/im';
+import { resolveImAvatarUrl, resolveImStaticUrl } from '../utils/media-url';
 import SessionList from './SessionList.vue';
 import MessageArea from './MessageArea.vue';
 import SendBox from './SendBox.vue';
@@ -14,9 +33,6 @@ import ImEmpty from './ImEmpty.vue';
 import HistoryMessage from './HistoryMessage.vue';
 import ContactsList from './ContactsList.vue';
 import SearchDialog from './SearchDialog.vue';
-import type { Message, MessageContentType } from '../types/im';
-import { useSystemDesignStore } from '@/store/modules/systemDesign';
-import { isOk } from '@/utils/response';
 
 const emit = defineEmits<{
   (e: 'close'): void;
@@ -38,7 +54,7 @@ const contentHeight = computed(() => {
   if (imSize.height && imSize.height !== 'auto') {
     const match = imSize.height.match(/(\d+)/);
     if (match) {
-      return parseInt(match[1]) - imHeaderHeight;
+      return Number.parseInt(match[1]) - imHeaderHeight;
     }
   }
   return 600;
@@ -70,7 +86,7 @@ const showHistoryModal = ref(false);
 const historySessionInfo = ref<{ name: string; id: string; type: string }>({
   name: '',
   id: '',
-  type: 'friend',
+  type: 'friend'
 });
 
 // ========== 搜索相关 ==========
@@ -93,7 +109,7 @@ const isShowAppFlag = ref(true);
 // 添加菜单选项
 const addMenuOptions = [
   { label: '发起群聊', key: 'createGroup' },
-  { label: '加好友/群', key: 'addFriend' },
+  { label: '加好友/群', key: 'addFriend' }
 ];
 
 // 初始化
@@ -250,14 +266,12 @@ function handleClose() {
 
 // 聊天记录
 function handleShowHistory() {
-  const msg = systemDesignStore.messageList.find(
-    (m: any) => m.id === systemDesignStore.selectMsgIndex
-  );
+  const msg = systemDesignStore.messageList.find((m: any) => m.id === systemDesignStore.selectMsgIndex);
   if (msg) {
     historySessionInfo.value = {
       name: msg.name || '',
       id: msg.fromid || msg.id || '',
-      type: systemDesignStore.selectMsgType || 'friend',
+      type: systemDesignStore.selectMsgType || 'friend'
     };
     showHistoryModal.value = true;
   }
@@ -272,10 +286,7 @@ function handleCancelReply() {
 function getUserAvatar(session: any): string {
   if (!session) return '';
   const avatar = session.avatar || '';
-  if (avatar.startsWith('/')) {
-    return `/api${avatar}`;
-  }
-  return avatar;
+  return resolveImAvatarUrl(avatar);
 }
 
 // 头像加载失败
@@ -293,7 +304,7 @@ function handleAvatarError(e: Event, session: any) {
 function handleSelectSession(session: any) {
   systemDesignStore.selectMessage({
     id: session.id,
-    type: session.type,
+    type: session.type
   });
 }
 
@@ -328,7 +339,7 @@ async function handleRecall(message: Message) {
   await systemDesignStore.sendMessageAction({
     content: '[撤回消息]',
     contentType: 'withdraw',
-    msgId: message.msgId,
+    msgId: message.msgId
   });
 }
 
@@ -367,7 +378,7 @@ function handleJumpToMessage(data: { sessionId: string; sessionType: string; msg
   // 切换到对应会话
   systemDesignStore.selectMessage({
     id: data.sessionId,
-    type: data.sessionType,
+    type: data.sessionType
   });
   // 滚动到指定消息位置
   nextTick(() => {
@@ -390,21 +401,21 @@ function handleJumpToMessage(data: { sessionId: string; sessionType: string; msg
   <div class="im-wrapper">
     <!-- WebSocket连接提示 -->
     <div v-if="false" class="ws-alert">
-      <n-alert type="warning" title="IM WebSocket已关闭，聊天功能暂不可用" banner closable />
+      <NAlert type="warning" title="IM WebSocket已关闭，聊天功能暂不可用" banner closable />
     </div>
 
     <!-- IM主体 -->
     <div class="im">
       <!-- 头部 -->
-      <div class="flex items-center gap-5 im-header">
+      <div class="im-header flex items-center gap-5">
         <!-- 左侧：自定义图标 + 搜索框 + 添加按钮 -->
-        <div class="flex items-center left-content">
+        <div class="left-content flex items-center">
           <!-- 左上角自定义图标 -->
           <template v-if="isShowAppFlag">
             <template v-for="(item, index) in leftCustomList" :key="'left-' + index">
               <NImage
                 v-if="item.leftCornerLeftCorner == 1 && item.photo"
-                :src="'/api' + item.photo"
+                :src="resolveImStaticUrl(item.photo)"
                 :img-props="{ style: 'width: 18px; height: 18px; margin-right: 8px; cursor: pointer;' }"
                 :preview-disabled="true"
                 @click="handleLeftCustomClick(item)"
@@ -417,10 +428,10 @@ function handleJumpToMessage(data: { sessionId: string; sessionType: string; msg
             v-model:value="searchValue"
             placeholder="搜索"
             clearable
+            style="width: 200px; margin-right: 8px"
             @focus="handleSearchFocus"
             @blur="handleSearchBlur"
             @input="handleSearch"
-            style="width: 200px; margin-right: 8px"
           >
             <template #prefix>
               <NIcon aria-hidden="true"><i class="i-carbon-search" /></NIcon>
@@ -432,7 +443,7 @@ function handleJumpToMessage(data: { sessionId: string; sessionType: string; msg
             <template v-for="(item, index) in leftCustomList" :key="'right-' + index">
               <NImage
                 v-if="item.leftCornerLeftCorner == 2 && item.photo"
-                :src="'/api' + item.photo"
+                :src="resolveImStaticUrl(item.photo)"
                 :img-props="{ style: 'width: 18px; height: 18px; margin-right: 8px; cursor: pointer;' }"
                 :preview-disabled="true"
                 @click="handleLeftCustomClick(item)"
@@ -442,7 +453,11 @@ function handleJumpToMessage(data: { sessionId: string; sessionType: string; msg
 
           <!-- 添加按钮 -->
           <NDropdown trigger="click" :options="addMenuOptions" @select="handleAddMenuSelect">
-            <NIcon class="cursor-pointer" style="color: #b2b2b2; font-size: 18px; position: relative; top: 1px" aria-hidden="true">
+            <NIcon
+              class="cursor-pointer"
+              style="color: #b2b2b2; font-size: 18px; position: relative; top: 1px"
+              aria-hidden="true"
+            >
               <i class="i-carbon-add-filled" />
             </NIcon>
           </NDropdown>
@@ -451,10 +466,11 @@ function handleJumpToMessage(data: { sessionId: string; sessionType: string; msg
           <NTooltip trigger="hover">
             <template #trigger>
               <NIcon
-                class="cursor-pointer search-icon-btn"
+                class="search-icon-btn cursor-pointer"
                 style="color: #b2b2b2; font-size: 18px"
+                aria-hidden="true"
                 @click="openSearchDialog"
-               aria-hidden="true">
+              >
                 <i class="i-carbon-search" />
               </NIcon>
             </template>
@@ -484,7 +500,10 @@ function handleJumpToMessage(data: { sessionId: string; sessionType: string; msg
               <!-- 名称 -->
               <div class="user-name">{{ messageList.name }}</div>
               <!-- 部门/职位 -->
-              <div v-if="messageList.dept || messageList.position || messageList.company || messageList.originMarking" class="user-dept">
+              <div
+                v-if="messageList.dept || messageList.position || messageList.company || messageList.originMarking"
+                class="user-dept"
+              >
                 <span v-if="messageList.position" style="margin-right: 5px">{{ messageList.position }}</span>
                 <span v-if="messageList.dept" style="margin-right: 5px">{{ messageList.dept }}</span>
                 <span v-if="messageList.company">{{ messageList.company }}</span>
@@ -495,14 +514,21 @@ function handleJumpToMessage(data: { sessionId: string; sessionType: string; msg
         </div>
 
         <!-- 右侧：应用图标 + 关闭按钮 -->
-        <div class="flex-1 flex items-center gap-4 justify-end text-right mr-4 right-content">
+        <div class="right-content mr-4 flex flex-1 items-center justify-end gap-4 text-right">
           <!-- 右侧顶部应用 -->
           <template v-for="item in imAppList" :key="item.content">
             <template v-if="item.content === 'top'">
               <template v-for="i in item.appList" :key="i.id">
-                <div class="cursor-pointer" @click="handleAppClick(i)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                <div
+                  class="cursor-pointer"
+                  role="button"
+                  tabindex="0"
+                  @click="handleAppClick(i)"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <NBadge :value="i.num" :max="99">
-                    <NAvatar :size="25" :src="'/api' + i.webIcon" round />
+                    <NAvatar :size="25" :src="resolveImStaticUrl(i.webIcon)" round />
                   </NBadge>
                 </div>
               </template>
@@ -510,8 +536,17 @@ function handleJumpToMessage(data: { sessionId: string; sessionType: string; msg
           </template>
 
           <!-- 关闭按钮 -->
-          <div class="close-icon" @click="handleClose" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <NIcon style="font-size: 25px; cursor: pointer" aria-hidden="true"><i class="i-ant-design-close-circle-outlined" /></NIcon>
+          <div
+            class="close-icon"
+            role="button"
+            tabindex="0"
+            @click="handleClose"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <NIcon style="font-size: 25px; cursor: pointer" aria-hidden="true">
+              <i class="i-ant-design-close-circle-outlined" />
+            </NIcon>
           </div>
         </div>
       </div>
@@ -527,12 +562,7 @@ function handleJumpToMessage(data: { sessionId: string; sessionType: string; msg
         <div class="im-content-sider">
           <!-- 消息区域（自适应剩余空间） -->
           <div class="im-message-area-wrapper">
-            <MessageArea
-              v-if="currentSessionId"
-              @reply="handleReply"
-              @recall="handleRecall"
-              @forward="handleForward"
-            />
+            <MessageArea v-if="currentSessionId" @reply="handleReply" @recall="handleRecall" @forward="handleForward" />
             <div v-else class="im-content-empty">
               <ImEmpty description="选择一个会话开始聊天" />
             </div>
@@ -549,58 +579,66 @@ function handleJumpToMessage(data: { sessionId: string; sessionType: string; msg
         </div>
 
         <!-- 右侧：应用/用户信息 -->
-        <div
-          v-if="currentSessionId"
-          class="im-right-sider"
-          :style="{ height: contentHeight + 'px' }"
-        >
+        <div v-if="currentSessionId" class="im-right-sider" :style="{ height: contentHeight + 'px' }">
           <!-- 应用模式 -->
           <NScrollbar v-if="imMsgSetting === 'app' && currentSessionType !== 'group'">
             <div class="right-app-content">
               <!-- 顶部应用 -->
               <template v-for="item in imAppList" :key="'rt-' + item.content">
-                <div class="top-app" v-if="item.content === 'rightTop'">
+                <div v-if="item.content === 'rightTop'" class="top-app">
                   <div
                     v-for="i in item.appList"
                     :key="i.id"
                     class="app-item"
+                    role="button"
+                    tabindex="0"
                     @click="handleAppClick(i)"
-                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                    <NImage :src="'/api' + i.webIcon" :preview-disabled="true" width="40" height="40" />
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
+                    <NImage :src="resolveImStaticUrl(i.webIcon)" :preview-disabled="true" width="40" height="40" />
                     <span class="app-name">{{ i.name }}</span>
-                    <NBadge :value="i.num" :max="99" v-if="i.num" />
+                    <NBadge v-if="i.num" :value="i.num" :max="99" />
                   </div>
                 </div>
               </template>
 
               <!-- 中间应用 -->
               <template v-for="item in imAppList" :key="'rc-' + item.content">
-                <div class="center-app" v-if="item.content === 'rightCenter'">
+                <div v-if="item.content === 'rightCenter'" class="center-app">
                   <div
                     v-for="i in item.appList"
                     :key="i.id"
                     class="app-item"
+                    role="button"
+                    tabindex="0"
                     @click="handleAppClick(i)"
-                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                    <NImage :src="'/api' + i.webIcon" :preview-disabled="true" width="40" height="40" />
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
+                    <NImage :src="resolveImStaticUrl(i.webIcon)" :preview-disabled="true" width="40" height="40" />
                     <span class="app-name">{{ i.name }}</span>
-                    <NBadge :value="i.num" :max="99" v-if="i.num" />
+                    <NBadge v-if="i.num" :value="i.num" :max="99" />
                   </div>
                 </div>
               </template>
 
               <!-- 底部应用 -->
               <template v-for="item in imAppList" :key="'rb-' + item.content">
-                <div class="bottom-app" v-if="item.content === 'rightBottom'">
+                <div v-if="item.content === 'rightBottom'" class="bottom-app">
                   <div
                     v-for="i in item.appList"
                     :key="i.id"
                     class="app-item"
+                    role="button"
+                    tabindex="0"
                     @click="handleAppClick(i)"
-                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                    <NImage :src="'/api' + i.webIcon" :preview-disabled="true" width="40" height="40" />
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
+                    <NImage :src="resolveImStaticUrl(i.webIcon)" :preview-disabled="true" width="40" height="40" />
                     <span class="app-name">{{ i.name }}</span>
-                    <NBadge :value="i.num" :max="99" v-if="i.num" />
+                    <NBadge v-if="i.num" :value="i.num" :max="99" />
                   </div>
                 </div>
               </template>

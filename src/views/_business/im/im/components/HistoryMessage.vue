@@ -5,14 +5,15 @@
  * 与j前端 historyMessage.vue 100% 对齐
  * @author chenweihua
  */
-import { ref, computed, watch, nextTick } from 'vue';
-import { NModal, NTabs, NTabPane, NInput, NButton, NDatePicker, NSpin, NImage, NPagination } from 'naive-ui';
-
-import ImEmpty from './ImEmpty.vue';
+import { computed, nextTick, ref, watch } from 'vue';
+import { NButton, NDatePicker, NImage, NInput, NModal, NPagination, NSpin, NTabPane, NTabs } from 'naive-ui';
 import { request } from '@/service/request';
-import { getDefaultAvatarBySex, normalizeSexValue } from '@/utils/avatar';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
-// IM模块样式 - 与j前端 historyMessage.vue 100% 对齐
+import { getDefaultAvatarBySex, normalizeSexValue } from '@/utils/avatar';
+import { getImFileNameFromPath } from '../utils/message-normalize';
+import { resolveImAvatarUrl, resolveImStaticUrl } from '../utils/media-url';
+import ImEmpty from './ImEmpty.vue';
+// IM模块样式
 import '../styles/im-module.scss';
 
 interface Props {
@@ -29,7 +30,7 @@ const props = withDefaults(defineProps<Props>(), {
   visible: false,
   sessionName: '',
   sessionId: '',
-  sessionType: 'friend',
+  sessionType: 'friend'
 });
 
 const emit = defineEmits<{
@@ -42,7 +43,7 @@ const emit = defineEmits<{
 /** 弹窗显示状态 */
 const show = computed({
   get: () => props.visible,
-  set: (val) => emit('update:visible', val),
+  set: val => emit('update:visible', val)
 });
 
 /** 当前Tab */
@@ -76,7 +77,7 @@ const systemDesignStore = useSystemDesignStore();
 /** 格式化后的消息列表（按日期分组） */
 const groupedMessages = computed(() => {
   const groups: Record<string, any[]> = {};
-  historyList.value.forEach((msg) => {
+  historyList.value.forEach(msg => {
     const date = formatDate(msg.timestamp || msg.date);
     if (!groups[date]) {
       groups[date] = [];
@@ -85,7 +86,7 @@ const groupedMessages = computed(() => {
   });
   return Object.entries(groups).map(([date, messages]) => ({
     date,
-    messages,
+    messages
   }));
 });
 
@@ -125,21 +126,7 @@ function getAvatarUrl(msg: any): string {
   // 回退到消息字段中的头像
   const avatar = msg.avatar || msg.fromAvatar || msg.fromUserPhoto || msg.userAvatar;
   if (!avatar) return '';
-  // 处理 localhost URL
-  if (avatar.startsWith('http://localhost:8080')) {
-    return '/dev-api' + avatar.replace('http://localhost:8080', '');
-  }
-  if (avatar.startsWith('/files/')) {
-    return '/dev-api' + avatar;
-  }
-  if (avatar.startsWith('/api/')) {
-    return avatar.replace('/api/', '/dev-api/');
-  }
-  // 相对路径需要加 /api 前缀
-  if (avatar.startsWith('/profile/') || avatar.startsWith('/avatar/')) {
-    return '/api' + avatar;
-  }
-  return avatar;
+  return resolveImAvatarUrl(avatar);
 }
 
 /** 从消息对象中提取真实文件字节数（与 MessageArea.vue 一致） */
@@ -152,7 +139,7 @@ function getMessageFileSize(msg: any): string | number {
     msg?.fileLength,
     msg?.fileByteSize,
     msg?.file?.size,
-    msg?.rawFile?.size,
+    msg?.rawFile?.size
   ];
 
   for (const value of candidates) {
@@ -170,7 +157,7 @@ function formatFileSize(bytes: string | number): string {
   if (size === 0) return '0 B';
   const units = ['B', 'KB', 'MB', 'GB'];
   const i = Math.min(Math.floor(Math.log(size) / Math.log(1024)), units.length - 1);
-  return `${(size / Math.pow(1024, i)).toFixed(2)} ${units[i]}`;
+  return `${(size / 1024 ** i).toFixed(2)} ${units[i]}`;
 }
 
 /** 异步获取文件大小（通过 HEAD 请求） */
@@ -199,7 +186,7 @@ async function resolveFileSizeByUrl(msg: any) {
 
 /** 同步文件消息大小（与 MessageArea.vue 一致） */
 function syncFileMessageSize(messages: any[]) {
-  messages.forEach((msg) => {
+  messages.forEach(msg => {
     const contentType = String(msg.contentType || msg.mtype || msg.type || '').toUpperCase();
     if (contentType !== 'FILE' && contentType !== '2') return;
     const size = Number(getMessageFileSize(msg));
@@ -234,10 +221,10 @@ function getFileIcon(fileName: string): string {
     bmp: '/icons/file-types/image.svg',
     svg: '/icons/file-types/image.svg',
     webp: '/icons/file-types/image.svg',
-    mp3: '/icons/file-types/image.svg',  // 无 music 图标，用 image 替代
-    mp4: '/icons/file-types/image.svg',  // 无 video 图标，用 image 替代
+    mp3: '/icons/file-types/image.svg', // 无 music 图标，用 image 替代
+    mp4: '/icons/file-types/image.svg', // 无 video 图标，用 image 替代
     avi: '/icons/file-types/image.svg',
-    mov: '/icons/file-types/image.svg',
+    mov: '/icons/file-types/image.svg'
   };
   return iconMap[ext] || '/icons/file-types/default.svg';
 }
@@ -264,11 +251,7 @@ function resolveMessageSex(msg: any): string {
     if (mappedSex === '0' || mappedSex === '1') return mappedSex;
 
     // 尝试从消息字段获取（直接用 0=女, 1=男）
-    const numericCandidates = [
-      msg?.toUserSex,
-      msg?.fromSex,
-      msg?.fromUserSex,
-    ];
+    const numericCandidates = [msg?.toUserSex, msg?.fromSex, msg?.fromUserSex];
     for (const candidate of numericCandidates) {
       const normalized = normalizeNumericSex(candidate);
       if (normalized === '0' || normalized === '1') return normalized;
@@ -471,53 +454,14 @@ function downloadMergeForwardFile(item: any) {
   document.body.removeChild(a);
 }
 
-/** 处理文件预览 URL（将 localhost URL 转换为代理路径） */
+/** 处理文件预览 URL（统一附件：/im|/files|/upload，禁止拼 /api） */
 function getFilePreviewUrl(url: string): string {
-  if (!url) return '';
-  // Handle localhost URLs - extract path and convert to /dev-api/ prefix
-  if (url.startsWith('http://localhost:8080/') || url.startsWith('https://localhost:8080/')) {
-    try {
-      const parsed = new URL(url);
-      if (parsed.pathname.startsWith('/files/') || parsed.pathname.startsWith('/upload/') || parsed.pathname.startsWith('/im/')) {
-        return `/dev-api${parsed.pathname}${parsed.search}`;
-      }
-      if (parsed.pathname.startsWith('/api/files/')) {
-        return `/dev-api${parsed.pathname.replace('/api', '')}${parsed.search}`;
-      }
-    } catch {
-      // ignore
-    }
-  }
-  // Already has proxy prefix (dev-api, prod-api, etc.)
-  if (url.startsWith('/dev-api') || url.startsWith('/prod-api') || url.startsWith('/test-api')) {
-    return url;
-  }
-  // 20260901-修复：/upload/、/im/ 也要走 dev-api 代理（新增的上传通道）
-  if (url.startsWith('/files/') || url.startsWith('/upload/') || url.startsWith('/im/')) return `/dev-api${url}`;
-  // Already has /api prefix - convert to /dev-api/files/
-  if (url.startsWith('/api/files/')) return url.replace('/api/files/', '/dev-api/files/');
-  // Convert relative path to /dev-api/files/ URL
-  return `/dev-api/files${url.startsWith('/') ? url : '/' + url}`;
+  return resolveImStaticUrl(url);
 }
 
-/** 通用 URL 归一化（与 getMediaUrl 一致） */
+/** 通用 URL 归一化（与 MessageArea.getMediaUrl 一致） */
 function normalizeMediaUrl(raw: any): string {
-  if (!raw) return '';
-  const url = String(raw).trim();
-  if (!url || url === 'blob:' || url === '/api') return '';
-  if (url.startsWith('data:') || url.startsWith('blob:')) return url;
-  if (/^https?:\/\//i.test(url)) {
-    try {
-      const parsed = new URL(url);
-      if (parsed.pathname.startsWith('/files/') || parsed.pathname.startsWith('/upload/') || parsed.pathname.startsWith('/im/')) {
-        return `/dev-api${parsed.pathname}${parsed.search}`;
-      }
-      return parsed.pathname.startsWith('/api') || parsed.pathname.startsWith('/dev-api') ? parsed.pathname : url;
-    } catch {
-      return '';
-    }
-  }
-  return getFilePreviewUrl(url);
+  return resolveImStaticUrl(raw == null ? '' : String(raw));
 }
 
 /** 获取消息内容 */
@@ -525,7 +469,7 @@ function getMessageContent(msg: any): any {
   const contentType = getContentType(msg);
   // 20260901-修复：图片/文件消息的 url 字段要兜底（后端历史接口把 url 放在 fileUrl/url/msgContent/content 都可能）
   const rawUrl = msg?.fileUrl ?? msg?.url ?? msg?.content ?? msg?.msgContent ?? msg?.message ?? msg?.text ?? '';
-  const fileName = msg?.fileName ?? msg?.filename ?? extractFileName(String(rawUrl)) ?? '文件';
+  const fileName = msg?.fileName ?? msg?.filename ?? getImFileNameFromPath(String(rawUrl)) ?? '文件';
 
   switch (contentType) {
     case 'IMAGE':
@@ -535,7 +479,7 @@ function getMessageContent(msg: any): any {
         type: 'file',
         url: normalizeMediaUrl(rawUrl),
         name: fileName,
-        size: formatFileSize(getMessageFileSize(msg)),
+        size: formatFileSize(getMessageFileSize(msg))
       };
     case 'MERGE_FORWARD':
       return { type: 'merge_forward', content: rawUrl };
@@ -552,34 +496,6 @@ function getMessageContent(msg: any): any {
       }
       return { type: 'text', content: rawUrl };
   }
-}
-
-/** 从文件消息内容中提取文件名 */
-function extractFileName(content: string): string {
-  if (!content) return '';
-  // 匹配 )[文件名]_size: 格式
-  const match = content.match(/\)\[([^\]]+)\]_size:/);
-  if (match) return match[1];
-  // 从 URL 中提取文件名（去掉路径和参数）
-  try {
-    const url = content.startsWith('/') || content.startsWith('http') ? content : '';
-    if (url) {
-      const urlObj = new URL(url.startsWith('http') ? url : `http://localhost${url}`);
-      const pathname = urlObj.pathname;
-      const fileName = pathname.split('/').pop() || '';
-      // 去掉 _size: 后缀
-      const nameWithoutSuffix = fileName.replace(/_size:\d+$/, '');
-      if (nameWithoutSuffix) return nameWithoutSuffix;
-    }
-  } catch {}
-  return '';
-}
-
-/** 从文件消息内容中提取文件大小 */
-function extractFileSize(content: string): string {
-  if (!content) return '0 B';
-  const match = content.match(/_size:([^\]]+)$/);
-  return match ? match[1] : '0 B';
 }
 
 /** 获取消息显示内容（用于文本消息） */
@@ -609,7 +525,12 @@ function fetchHistory() {
       const mergeForwardMsgs = storeMessages.filter((item: any) => {
         const ct = String(item.contentType || item.mtype || item.type || '').toUpperCase();
         const content = item.content || item.msgContent || item.message || item.text || '';
-        return ct === 'MERGE_FORWARD' || ct === '5' || content.trim().startsWith('{"title":') || content.trim().startsWith('[MERGE_FORWARD]');
+        return (
+          ct === 'MERGE_FORWARD' ||
+          ct === '5' ||
+          content.trim().startsWith('{"title":') ||
+          content.trim().startsWith('[MERGE_FORWARD]')
+        );
       });
       console.log('[HistoryMessage] 合并转发消息数量:', mergeForwardMsgs.length);
       if (mergeForwardMsgs.length > 0) {
@@ -654,7 +575,7 @@ function fetchHistory() {
 
     historyList.value = filteredData.map((item: any) => ({
       ...item,
-      _parsed: getMessageContent(item),
+      _parsed: getMessageContent(item)
     }));
     total.value = filteredData.length;
     // 异步获取文件大小
@@ -724,7 +645,7 @@ function downloadFile(file: any) {
 /** 监听弹窗打开，加载数据 */
 watch(
   () => props.visible,
-  (val) => {
+  val => {
     if (val) {
       pageNo.value = 1;
       searchKeyword.value = '';
@@ -749,7 +670,7 @@ watch(activeTab, () => {
     preset="card"
     :width="960"
     :mask-closable="false"
-    style="max-width: 960px;"
+    style="max-width: 960px"
     @close="handleClose"
   >
     <template #header>
@@ -790,13 +711,9 @@ watch(activeTab, () => {
 
       <!-- 消息列表 - 与聊天页面样式一致 -->
       <NSpin :show="loading">
-        <NScrollbar style="max-height: 500px;" v-if="groupedMessages.length > 0">
+        <NScrollbar v-if="groupedMessages.length > 0" style="max-height: 500px">
           <div class="history-message-list">
-            <div
-              v-for="group in groupedMessages"
-              :key="group.date"
-              class="date-group"
-            >
+            <div v-for="group in groupedMessages" :key="group.date" class="date-group">
               <!-- 日期分隔 -->
               <div class="date-divider">
                 <span class="date-label">{{ group.date }}</span>
@@ -811,7 +728,8 @@ watch(activeTab, () => {
               >
                 <!-- 头像 -->
                 <div class="message-avatar">
-                  <img :src="getAvatarUrl(msg) || getDefaultAvatarBySexForMessage(msg)"
+                  <img
+                    :src="getAvatarUrl(msg) || getDefaultAvatarBySexForMessage(msg)"
                     class="avatar-img"
                     @error="onImgError($event, msg)"
                   />
@@ -831,13 +749,17 @@ watch(activeTab, () => {
                       <div
                         class="merge-forward-card"
                         :class="{ 'mine-merge-forward-card': isMine(msg) }"
+                        role="button"
+                        tabindex="0"
                         @click.stop="openMergeForwardDetail(getMergeForwardPayload(msg))"
-                       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                        @keydown.enter.prevent="$event.currentTarget?.click()"
+                        @keydown.space.prevent="$event.currentTarget?.click()"
+                      >
                         <div class="merge-forward-title">
                           {{ getMergeForwardTitle(getMergeForwardPayload(msg)) }}
                         </div>
                         <!-- 调试信息 -->
-                        <div style="display:none">
+                        <div style="display: none">
                           {{ console.log('合并转发消息 payload:', getMergeForwardPayload(msg)) || '' }}
                         </div>
                         <div class="merge-forward-list">
@@ -864,7 +786,7 @@ watch(activeTab, () => {
                         width="200"
                         object-fit="cover"
                         :preview-disabled="false"
-                        style="border-radius: 8px;"
+                        style="border-radius: 8px"
                       />
                     </div>
 
@@ -872,8 +794,12 @@ watch(activeTab, () => {
                     <div
                       v-else-if="msg._parsed?.type === 'file'"
                       class="file-content"
+                      role="button"
+                      tabindex="0"
                       @click.stop="downloadFile(msg._parsed)"
-                     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                      @keydown.enter.prevent="$event.currentTarget?.click()"
+                      @keydown.space.prevent="$event.currentTarget?.click()"
+                    >
                       <div class="file-icon">
                         <img :src="getFileIcon(msg._parsed.name || '')" alt="file" />
                       </div>
@@ -884,7 +810,11 @@ watch(activeTab, () => {
                     </div>
 
                     <!-- 文本消息 -->
-                    <div v-else class="text-content" v-html="msg?.content ?? msg?.msgContent ?? msg?.message ?? msg?.text ?? ''" />
+                    <div
+                      v-else
+                      class="text-content"
+                      v-html="msg?.content ?? msg?.msgContent ?? msg?.message ?? msg?.text ?? ''"
+                    />
                   </div>
 
                   <!-- 时间 -->
@@ -934,7 +864,9 @@ watch(activeTab, () => {
         >
           <div class="merge-forward-detail-head">
             <span class="merge-forward-detail-sender">{{ item.sender || '未知用户' }}</span>
-            <span class="merge-forward-detail-time">{{ formatMergeForwardItemTime(item.time || mergeDetailPayload?.createdAt) }}</span>
+            <span class="merge-forward-detail-time">
+              {{ formatMergeForwardItemTime(item.time || mergeDetailPayload?.createdAt) }}
+            </span>
           </div>
           <!-- 图片（使用 NImage 内置预览工具条） -->
           <div v-if="item.type === 'IMAGE'" class="merge-forward-image">
@@ -946,13 +878,21 @@ watch(activeTab, () => {
               width="200"
               height="200"
               object-fit="cover"
-              style="border-radius: 8px; cursor: pointer;"
+              style="border-radius: 8px; cursor: pointer"
               to="body"
             />
             <span v-else class="merge-forward-placeholder">[图片]</span>
           </div>
           <!-- 文件 -->
-          <div v-else-if="item.type === 'FILE'" class="merge-forward-file" @click="downloadMergeForwardFile(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          <div
+            v-else-if="item.type === 'FILE'"
+            class="merge-forward-file"
+            role="button"
+            tabindex="0"
+            @click="downloadMergeForwardFile(item)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <div class="merge-forward-file-icon">
               <img :src="getFileIcon(item.fileName || item.text || '')" alt="file" />
             </div>
@@ -963,7 +903,7 @@ watch(activeTab, () => {
           </div>
           <!-- 视频 -->
           <div v-else-if="item.type === 'VIDEO'" class="merge-forward-video">
-            <video v-if="item.fileUrl" :src="item.fileUrl" controls style="max-width: 200px; max-height: 200px;" />
+            <video v-if="item.fileUrl" :src="item.fileUrl" controls style="max-width: 200px; max-height: 200px" />
             <span v-else class="merge-forward-placeholder">[视频]</span>
           </div>
           <!-- 语音 -->
@@ -1189,7 +1129,13 @@ watch(activeTab, () => {
   border-radius: 8px;
   padding: 10px 12px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .merge-forward-card:hover {

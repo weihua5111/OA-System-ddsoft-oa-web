@@ -4,12 +4,11 @@
  * 企业级通讯录-用户列表组件
  * @author chenweihua
  */
-import { ref, computed, watch } from 'vue';
-import { NDataTable, NAvatar, NPagination, NButton, NImage, NImageGroup, NPopconfirm } from 'naive-ui';
+import { computed, ref, watch } from 'vue';
+import { NAvatar, NButton, NDataTable, NImage, NImageGroup, NPagination, NPopconfirm } from 'naive-ui';
 import type { DataTableColumns, PaginationProps } from 'naive-ui';
-
-
 import type { UserInfo } from '../types';
+import { resolveImAvatarUrl } from '../../utils/media-url';
 
 interface Props {
   /** 用户列表数据 */
@@ -40,7 +39,7 @@ const props = withDefaults(defineProps<Props>(), {
   loading: false,
   page: 1,
   pageSize: 30,
-  positionMap: () => ({}),
+  positionMap: () => ({})
 });
 
 const emit = defineEmits<EmitProps>();
@@ -62,51 +61,51 @@ const columns: DataTableColumns<UserInfo> = [
           {
             type: NAvatar,
             props: {
-              src: row.photo ? `/api${row.photo}` : defaultAvatar,
+              src: row.photo ? resolveImAvatarUrl(row.photo) : defaultAvatar,
               size: 36,
               round: true,
               style: { flexShrink: 0 },
               onError: () => {
                 // 头像加载失败使用默认头像
-              },
-            },
+              }
+            }
           },
           {
             type: 'span',
             props: { class: 'user-name-text' },
-            children: row.name || '-',
-          },
-        ],
+            children: row.name || '-'
+          }
+        ]
       };
-    },
+    }
   },
   {
     title: '部门',
     key: 'officeName',
     width: 120,
-    ellipsis: { tooltip: true },
+    ellipsis: { tooltip: true }
   },
   {
     title: '副部门',
     key: 'viceOfficeName',
     width: 120,
-    ellipsis: { tooltip: true },
+    ellipsis: { tooltip: true }
   },
   {
     title: '邮箱',
     key: 'email',
     width: 160,
-    ellipsis: { tooltip: true },
+    ellipsis: { tooltip: true }
   },
   {
     title: '电话',
     key: 'phone',
-    width: 120,
+    width: 120
   },
   {
     title: '手机',
     key: 'mobile',
-    width: 120,
+    width: 120
   },
   {
     title: '岗位',
@@ -114,7 +113,7 @@ const columns: DataTableColumns<UserInfo> = [
     width: 100,
     render(row) {
       return props.positionMap[row.position as string] || row.positionName || '-';
-    },
+    }
   },
   {
     title: '操作',
@@ -136,14 +135,14 @@ const columns: DataTableColumns<UserInfo> = [
               onClick: (e: Event) => {
                 e.stopPropagation();
                 emit('edit', row);
-              },
+              }
             },
-            children: '编辑',
+            children: '编辑'
           },
           {
             type: NPopconfirm,
             props: {
-              onPositiveClick: () => emit('delete', row),
+              onPositiveClick: () => emit('delete', row)
             },
             children: [
               {
@@ -152,16 +151,16 @@ const columns: DataTableColumns<UserInfo> = [
                   text: true,
                   type: 'error',
                   size: 'small',
-                  onClick: (e: Event) => e.stopPropagation(),
+                  onClick: (e: Event) => e.stopPropagation()
                 },
-                children: '删除',
-              },
-            ],
-          },
-        ],
+                children: '删除'
+              }
+            ]
+          }
+        ]
       };
-    },
-  },
+    }
+  }
 ];
 
 /** 分页配置 */
@@ -171,7 +170,7 @@ const pagination = computed<PaginationProps>(() => ({
   pageSizes: [10, 20, 30, 50, 100],
   showSizePicker: true,
   showQuickJumper: true,
-  suffix: ({ itemCount }) => `共 ${itemCount} 条`,
+  suffix: ({ itemCount }) => `共 ${itemCount} 条`
 }));
 
 /** 处理行点击 */
@@ -207,10 +206,12 @@ function handleAvatarError(e: Event) {
       :pagination="pagination"
       :row-key="(row: UserInfo) => row.id"
       :scroll-x="1000"
-      :row-props="(row: UserInfo) => ({
-        onClick: () => handleRowClick(row),
-        style: 'cursor: pointer',
-      })"
+      :row-props="
+        (row: UserInfo) => ({
+          onClick: () => handleRowClick(row),
+          style: 'cursor: pointer'
+        })
+      "
       striped
     />
   </div>

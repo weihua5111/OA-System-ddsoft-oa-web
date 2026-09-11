@@ -5,20 +5,35 @@
  * 三栏布局: 左侧290px(会话/群聊/联系人) + 中间flex(聊天) + 右侧290px(用户信息/群信息)
  * @author chenweihua
  */
-import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue';
-import { NLayout, NLayoutSider, NLayoutContent, NTabs, NTabPane, NInput, NScrollbar, NBadge, NAvatar, NDropdown, NTag, NImage, NTooltip, useMessage } from 'naive-ui';
-
-import { useSystemDesignStore } from '@/store/modules/systemDesign';
-import { connect, disconnect, addConnectionListener, removeConnectionListener } from './composables/useImWebSocket';
-import { fetchUserSelectorList, fetchSetUserFavcate } from './api';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import {
+  NAvatar,
+  NBadge,
+  NDropdown,
+  NImage,
+  NInput,
+  NLayout,
+  NLayoutContent,
+  NLayoutSider,
+  NScrollbar,
+  NTabPane,
+  NTabs,
+  NTag,
+  NTooltip,
+  useMessage
+} from 'naive-ui';
 import { request } from '@/service/request';
+import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import { getLocale } from '@/utils/format';
-import { isOk, extractList } from '@/utils/response';
+import { extractList, isOk } from '@/utils/response';
+import { addConnectionListener, connect, disconnect, removeConnectionListener } from './composables/useImWebSocket';
+import { fetchSetUserFavcate, fetchUserSelectorList } from './api';
 import MessageArea from './components/MessageArea.vue';
 import SendBox from './components/SendBox.vue';
 import CreateGroupDialog from './components/CreateGroupDialog.vue';
 import RightAppPanel from './components/RightAppPanel.vue';
 import HistoryMessage from './components/HistoryMessage.vue';
+import { resolveImAvatarUrl, resolveImStaticUrl } from './utils/media-url';
 
 // ========== Props ==========
 
@@ -29,7 +44,7 @@ interface Props {
 
 withDefaults(defineProps<Props>(), {
   closable: false,
-  draggable: false,
+  draggable: false
 });
 
 const emit = defineEmits<{ (e: 'close'): void }>();
@@ -54,7 +69,7 @@ const historyModalVisible = ref(false);
 const historySessionInfo = ref<{ name: string; id: string; type: string }>({
   name: '',
   id: '',
-  type: 'friend',
+  type: 'friend'
 });
 
 const leftCornerLeftCorner = ref(1);
@@ -123,7 +138,7 @@ function formatTime(timestamp: string | number | undefined): string {
 
 function getAvatarUrl(avatar: string): string {
   if (!avatar) return '/image/touxiang.jpg';
-  return avatar.startsWith('/') ? `/api${avatar}` : avatar;
+  return resolveImAvatarUrl(avatar);
 }
 
 function getLastMessage(item: any): string {
@@ -152,7 +167,7 @@ function getLastMessage(item: any): string {
 function stripHtml(html: string): string {
   if (!html) return '';
   if (html.search(/<img /i) >= 0) {
-    return html.replace(/<img[^>]*>/g, (match) => {
+    return html.replace(/<img[^>]*>/g, match => {
       const re = /data-label="([\W]+)"/gi;
       return re.exec(match) ? match : '[图片]';
     });
@@ -170,8 +185,12 @@ function isHelperSession(id: string | null): boolean {
 
 // ========== 搜索逻辑 (对齐j前端 leftSider.vue) ==========
 
-function handleSearch() { isShowAppFalg.value = false; }
-function onBlur() { isShowAppFalg.value = true; }
+function handleSearch() {
+  isShowAppFalg.value = false;
+}
+function onBlur() {
+  isShowAppFalg.value = true;
+}
 
 /** 过滤后的会话列表（消息Tab） */
 const filteredSessionList = computed(() => {
@@ -218,7 +237,11 @@ function handleSearchInput() {
 
 function clickMsg(id: string | number, item: any) {
   systemDesignStore.selectMessage({
-    id, type: item.type, urlType: item.urlType, urlContent: item.urlContent, name: item.name,
+    id,
+    type: item.type,
+    urlType: item.urlType,
+    urlContent: item.urlContent,
+    name: item.name
   });
   if (item.badge) systemDesignStore.markSessionRead(id);
   // 小助理未读闪烁
@@ -234,8 +257,12 @@ function clickGroupItem(item: any) {
   store.changeTab('1');
   store.selectGroupChat({ id: item.id, type: 'group', name: item.groupname || item.name });
   store.clickChat({
-    cid: Date.now(), id: item.id, fromid: item.id, type: 'group',
-    name: item.groupname || item.name, avatar: item.avatar,
+    cid: Date.now(),
+    id: item.id,
+    fromid: item.id,
+    type: 'group',
+    name: item.groupname || item.name,
+    avatar: item.avatar
   });
 }
 
@@ -245,9 +272,16 @@ function clickUser(user: any) {
   store.selectMessage({ id: user.id, type: 'friend' });
   store.changeTab('1');
   store.clickChat({
-    cid: Date.now(), id: user.id, fromid: user.id, type: 'friend',
-    name: user.name, avatar: user.photo, dept: user.dept,
-    position: user.position, company: user.company, userState: user.status !== 'offline',
+    cid: Date.now(),
+    id: user.id,
+    fromid: user.id,
+    type: 'friend',
+    name: user.name,
+    avatar: user.photo,
+    dept: user.dept,
+    position: user.position,
+    company: user.company,
+    userState: user.status !== 'offline'
   });
   // 获取该联系人的聊天记录（对齐j前端 leftSider.vue）
   store.getUserChatlog({ id: user.id });
@@ -299,21 +333,36 @@ function saveGroupName() {
   const store = systemDesignStore;
   if (!store) return;
   const newName = groupNameInput.value.trim();
-  if (!newName) { message.error('群聊名称不能为空'); editable.value = false; return; }
+  if (!newName) {
+    message.error('群聊名称不能为空');
+    editable.value = false;
+    return;
+  }
   const msgItem = messageList.value.find((m: any) => m.id === selectMsgIndex.value);
   if (msgItem) msgItem.name = newName;
   // 20260807-迁移到 V2：/admin/mmLayIMData/updateLayimGroup → PUT /fe/im/group/update
   // 参数修复：V2 用 query 传 groupId/groupName/groupAvatar（非 body 的 name）。
-  request({ url: '/fe/im/group/update', method: 'put', params: { groupId: String(selectMsgIndex.value), groupName: newName } })
-    .then((res: any) => { if (isOk(res)) systemDesignStore.getGroupChatList(); });
+  request({
+    url: '/fe/im/group/update',
+    method: 'put',
+    params: { groupId: String(selectMsgIndex.value), groupName: newName }
+  }).then((res: any) => {
+    if (isOk(res)) systemDesignStore.getGroupChatList();
+  });
   editable.value = false;
 }
 
 function beforeAvatarUpload(file: File): boolean {
   const isImg = file.type === 'image/jpeg' || file.type === 'image/png';
-  if (!isImg) { message.error('只能上传 JPG/PNG 图片'); return false; }
+  if (!isImg) {
+    message.error('只能上传 JPG/PNG 图片');
+    return false;
+  }
   const isLt250K = file.size / 1024 / 1024 < 0.25;
-  if (!isLt250K) { message.error('图片不能超过 250KB'); return false; }
+  if (!isLt250K) {
+    message.error('图片不能超过 250KB');
+    return false;
+  }
   return true;
 }
 
@@ -325,8 +374,13 @@ function handleAvatarChange(info: any) {
     if (msgItem) msgItem.avatar = avatar;
     // 20260807-迁移到 V2：/admin/mmLayIMData/updateLayimGroup → PUT /fe/im/group/update
     // 参数修复：V2 用 groupAvatar（非 avatar）作为 query 字段。
-    request({ url: '/fe/im/group/update', method: 'put', params: { groupId: String(selectMsgIndex.value), groupAvatar: avatar } })
-      .then((res: any) => { if (isOk(res)) systemDesignStore.getGroupChatList(); });
+    request({
+      url: '/fe/im/group/update',
+      method: 'put',
+      params: { groupId: String(selectMsgIndex.value), groupAvatar: avatar }
+    }).then((res: any) => {
+      if (isOk(res)) systemDesignStore.getGroupChatList();
+    });
   }
 }
 
@@ -344,7 +398,7 @@ function handleShowHistory() {
     historySessionInfo.value = {
       name: msg.name || '',
       id: msg.fromid || msg.id || '',
-      type: selectMsgType.value || 'friend',
+      type: selectMsgType.value || 'friend'
     };
     historyModalVisible.value = true;
   }
@@ -364,20 +418,20 @@ function getMemberMenuOptions(member: any) {
   const userId = localStorage.getItem('USER_ID') || '';
   const myMember = groupUserList.value.find((m: any) => m.id === userId);
   const myPosition = myMember?.permissions || '3'; // 1-群主 2-管理员 3-成员
-  
+
   const options: any[] = [];
 
   // @成员功能（所有人可见）
   options.push({
     label: `@${member.username || member.userName || member.name}`,
-    key: 'mention',
+    key: 'mention'
   });
 
   // 设为群主（仅群主可见，且不能对自己操作）
   if (myPosition === '1' && member.id !== userId && member.permissions !== '1') {
     options.push({
       label: '设为群主',
-      key: 'set-owner',
+      key: 'set-owner'
     });
   }
 
@@ -385,23 +439,33 @@ function getMemberMenuOptions(member: any) {
   if (myPosition === '1' && member.id !== userId) {
     options.push({
       label: member.permissions === '2' ? '撤销管理员' : '设为管理员',
-      key: 'set-admin',
+      key: 'set-admin'
     });
   }
 
   // 禁言/解除禁言（管理员及以上可见，不能对群主和管理员操作）
-  if ((myPosition === '1' || myPosition === '2') && member.id !== userId && member.permissions !== '1' && member.permissions !== '2') {
+  if (
+    (myPosition === '1' || myPosition === '2') &&
+    member.id !== userId &&
+    member.permissions !== '1' &&
+    member.permissions !== '2'
+  ) {
     options.push({
       label: member.isEstoppel === '1' ? '解除禁言' : '禁言',
-      key: 'mute',
+      key: 'mute'
     });
   }
 
   // 移出群聊（管理员及以上可见，不能对群主和管理员操作）
-  if ((myPosition === '1' || myPosition === '2') && member.id !== userId && member.permissions !== '1' && member.permissions !== '2') {
+  if (
+    (myPosition === '1' || myPosition === '2') &&
+    member.id !== userId &&
+    member.permissions !== '1' &&
+    member.permissions !== '2'
+  ) {
     options.push({
       label: '移出群聊',
-      key: 'remove',
+      key: 'remove'
     });
   }
 
@@ -432,8 +496,9 @@ function handleMemberMenuSelect(key: string, member: any) {
 /** 设置群成员角色 */
 async function handleSetGroupRole(userId: string, position: string) {
   const positionName = position === '1' ? '群主' : position === '2' ? '管理员' : '成员';
-  const confirmText = position === '1' ? '确定要转让群主吗？' : position === '2' ? '确定要设为管理员吗？' : '确定要撤销管理员吗？';
-  
+  const confirmText =
+    position === '1' ? '确定要转让群主吗？' : position === '2' ? '确定要设为管理员吗？' : '确定要撤销管理员吗？';
+
   if (!confirm(confirmText)) return;
 
   try {
@@ -445,8 +510,8 @@ async function handleSetGroupRole(userId: string, position: string) {
       data: {
         userIds: userId,
         groupId: selectMsgIndex.value,
-        position,
-      },
+        position
+      }
     });
 
     if (isOk(res)) {
@@ -463,7 +528,7 @@ async function handleSetGroupRole(userId: string, position: string) {
 /** 禁言/解除禁言群成员 */
 async function handleMuteGroupUser(userId: string, isUnmute: boolean) {
   const confirmText = isUnmute ? '确定要解除禁言吗？' : '确定要禁言该成员吗？';
-  
+
   if (!confirm(confirmText)) return;
 
   try {
@@ -475,8 +540,8 @@ async function handleMuteGroupUser(userId: string, isUnmute: boolean) {
       data: {
         groupId: selectMsgIndex.value,
         userId,
-        isEstoppel: isUnmute ? '0' : '1',
-      },
+        isEstoppel: isUnmute ? '0' : '1'
+      }
     });
 
     if (isOk(res)) {
@@ -502,8 +567,8 @@ async function handleRemoveGroupUser(userId: string) {
       method: 'post',
       data: {
         groupId: selectMsgIndex.value,
-        targetUserId: userId,
-      },
+        targetUserId: userId
+      }
     });
 
     if (isOk(res)) {
@@ -523,9 +588,9 @@ function openMenu(e: MouseEvent, item: any) {
   e.preventDefault();
   const store = systemDesignStore;
   if (!store) return;
-  const hasUnread = !!item.badge;
-  const isNotDisturb = !!item.notDisturb;
-  const isTop = !!item.top;
+  const hasUnread = Boolean(item.badge);
+  const isNotDisturb = Boolean(item.notDisturb);
+  const isTop = Boolean(item.top);
   const idx = filteredSessionList.value.findIndex((s: any) => s.fromid === item.fromid || s.id === item.id);
 
   const menuEl = document.createElement('div');
@@ -534,24 +599,51 @@ function openMenu(e: MouseEvent, item: any) {
 
   const menuItems = [
     { label: hasUnread ? '标记已读' : '标记未读', onClick: () => store.markSessionRead(item.fromid || item.id) },
-    { label: isNotDisturb ? '取消免打扰' : '消息免打扰', onClick: () => request({ url: '/fe/im/session/notDisturb', method: 'post', params: { toUserId: item.fromid || item.id, notDisturb: isNotDisturb ? '0' : '1' } }).then(() => { item.notDisturb = !isNotDisturb; }) },
-    { label: isTop ? '取消置顶' : '置顶聊天', onClick: () => store.setMessageIsTop({ id: item.id || item.fromid, isTop: !isTop }) },
-    { label: '移除聊天', onClick: () => { store.deleteMessage(item.fromid || item.id); request({ url: '/fe/im/session/delete', method: 'delete', params: { toUserId: item.fromid || item.id } }); } },
+    {
+      label: isNotDisturb ? '取消免打扰' : '消息免打扰',
+      onClick: () =>
+        request({
+          url: '/fe/im/session/notDisturb',
+          method: 'post',
+          params: { toUserId: item.fromid || item.id, notDisturb: isNotDisturb ? '0' : '1' }
+        }).then(() => {
+          item.notDisturb = !isNotDisturb;
+        })
+    },
+    {
+      label: isTop ? '取消置顶' : '置顶聊天',
+      onClick: () => store.setMessageIsTop({ id: item.id || item.fromid, isTop: !isTop })
+    },
+    {
+      label: '移除聊天',
+      onClick: () => {
+        store.deleteMessage(item.fromid || item.id);
+        request({ url: '/fe/im/session/delete', method: 'delete', params: { toUserId: item.fromid || item.id } });
+      }
+    }
   ];
 
-  menuItems.forEach((mi) => {
+  menuItems.forEach(mi => {
     const itemEl = document.createElement('div');
     itemEl.textContent = mi.label;
     itemEl.style.cssText = 'padding:8px 16px;cursor:pointer;font-size:13px;';
     itemEl.onmouseenter = () => (itemEl.style.background = '#f5f5f5');
     itemEl.onmouseleave = () => (itemEl.style.background = '');
-    itemEl.onclick = () => { mi.onClick(); document.body.removeChild(menuEl); };
+    itemEl.onclick = () => {
+      mi.onClick();
+      document.body.removeChild(menuEl);
+    };
     menuEl.appendChild(itemEl);
   });
 
-  document.querySelectorAll('.im-context-menu').forEach((m) => document.body.removeChild(m));
+  document.querySelectorAll('.im-context-menu').forEach(m => document.body.removeChild(m));
   document.body.appendChild(menuEl);
-  const closeMenu = (ev: MouseEvent) => { if (!menuEl.contains(ev.target as Node)) { document.body.removeChild(menuEl); document.removeEventListener('click', closeMenu); } };
+  const closeMenu = (ev: MouseEvent) => {
+    if (!menuEl.contains(ev.target as Node)) {
+      document.body.removeChild(menuEl);
+      document.removeEventListener('click', closeMenu);
+    }
+  };
   setTimeout(() => document.addEventListener('click', closeMenu), 0);
 }
 
@@ -569,7 +661,9 @@ async function getAppDetails(id: string) {
       const data = res;
       if (data?.webUrl) window.open(data.webUrl, '_blank');
     }
-  } catch (e) { /* ignore */ }
+  } catch (e) {
+    /* ignore */
+  }
 }
 
 // ========== 关闭 ==========
@@ -592,7 +686,7 @@ onMounted(async () => {
     systemDesignStore.getMessageList(),
     systemDesignStore.getGroupChatList(),
     systemDesignStore.getDeptUserDataAction(),
-    systemDesignStore.getImAppList(),
+    systemDesignStore.getImAppList()
   ]);
   // 连接 WebSocket
   connect();
@@ -614,7 +708,7 @@ onMounted(async () => {
 // 监听消息列表，加载完成后自动选中第一个会话
 watch(
   messageList,
-  (list) => {
+  list => {
     if (list.length > 0 && !selectMsgIndex.value) {
       const first = list[0];
       systemDesignStore.selectMessage({ id: first.id || first.fromid, type: first.type });
@@ -630,7 +724,7 @@ async function loadData() {
     systemDesignStore.getMessageList(),
     systemDesignStore.getGroupChatList(),
     systemDesignStore.getDeptUserDataAction(),
-    systemDesignStore.getImAppList(),
+    systemDesignStore.getImAppList()
   ]);
 }
 
@@ -645,8 +739,17 @@ defineExpose({ init: createGroup, loadData });
       <div class="left-content">
         <!-- leftCornerLeftCorner == 1: 左侧应用图标 -->
         <template v-if="isShowAppFalg && leftCornerLeftCorner === 1">
-          <div v-for="item in leftCustomList" :key="item.id" class="left-custom-icon" @click="changLeftCustom(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <NImage :src="`/api${item.photo}`" :width="24" :height="24" />
+          <div
+            v-for="item in leftCustomList"
+            :key="item.id"
+            class="left-custom-icon"
+            role="button"
+            tabindex="0"
+            @click="changLeftCustom(item)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <NImage :src="resolveImStaticUrl(item.photo)" :width="24" :height="24" />
           </div>
         </template>
         <NInput
@@ -666,13 +769,37 @@ defineExpose({ init: createGroup, loadData });
         </NInput>
         <!-- leftCornerLeftCorner == 2: 右侧应用图标 -->
         <template v-if="isShowAppFalg && leftCornerLeftCorner === 2">
-          <div v-for="item in leftCustomList" :key="item.id" class="left-custom-icon" @click="changLeftCustom(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <NImage :src="`/api${item.photo}`" :width="24" :height="24" />
+          <div
+            v-for="item in leftCustomList"
+            :key="item.id"
+            class="left-custom-icon"
+            role="button"
+            tabindex="0"
+            @click="changLeftCustom(item)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <NImage :src="resolveImStaticUrl(item.photo)" :width="24" :height="24" />
           </div>
         </template>
         <!-- 加号菜单 -->
-        <NDropdown trigger="click" :options="[{ label: '发起群聊', key: 'group' }, { label: '加好友/群', key: 'friend' }]" @select="(key: string) => { if (key === 'group') createGroup(); else message.info('功能开发中'); }">
-          <i class="i-carbon-add-filled" style="font-size: 18px; color: var(--text-3); cursor: pointer; position: relative; top: 1px;" />
+        <NDropdown
+          trigger="click"
+          :options="[
+            { label: '发起群聊', key: 'group' },
+            { label: '加好友/群', key: 'friend' }
+          ]"
+          @select="
+            (key: string) => {
+              if (key === 'group') createGroup();
+              else message.info('功能开发中');
+            }
+          "
+        >
+          <i
+            class="i-carbon-add-filled"
+            style="font-size: 18px; color: var(--text-3); cursor: pointer; position: relative; top: 1px"
+          />
         </NDropdown>
       </div>
 
@@ -688,13 +815,7 @@ defineExpose({ init: createGroup, loadData });
             :class="{ 'helper-twinkle': showHelperTwinkle }"
           />
           <!-- 群聊/私聊头像 -->
-          <NAvatar
-            v-else
-            :size="36"
-            :src="getAvatarUrl(messageContent.avatar)"
-            round
-            @error="onAvatarError"
-          />
+          <NAvatar v-else :size="36" :src="getAvatarUrl(messageContent.avatar)" round @error="onAvatarError" />
           <div>
             <!-- 群聊：可编辑名称 -->
             <div v-if="selectMsgType === 'group'">
@@ -708,15 +829,28 @@ defineExpose({ init: createGroup, loadData });
                   @blur="saveGroupName"
                 />
               </div>
-              <div v-else class="user-name" @click="editGroupName" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              <div
+                v-else
+                class="user-name"
+                role="button"
+                tabindex="0"
+                @click="editGroupName"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 {{ messageContent.name || ' ' }}
-                <i class="i-carbon-edit" style="font-size: 12px; margin-left: 4px; color: var(--text-3);" />
+                <i class="i-carbon-edit" style="font-size: 12px; margin-left: 4px; color: var(--text-3)" />
               </div>
             </div>
             <!-- 私聊名称 -->
             <div v-else class="user-name">{{ messageContent.name }}</div>
             <!-- 部门/职位/公司/来源 -->
-            <div v-if="messageContent.dept || messageContent.position || messageContent.company || messageContent.originMarking" class="user-dept">
+            <div
+              v-if="
+                messageContent.dept || messageContent.position || messageContent.company || messageContent.originMarking
+              "
+              class="user-dept"
+            >
               <span v-if="messageContent.position">{{ messageContent.position }}</span>
               <span v-if="messageContent.dept">{{ messageContent.dept }}</span>
               <span v-if="messageContent.company">{{ messageContent.company }}</span>
@@ -732,18 +866,35 @@ defineExpose({ init: createGroup, loadData });
         <template v-for="item in imAppList" :key="item.id">
           <template v-if="item.content === 'top'">
             <NBadge v-for="i in item.appList" :key="i.id" :value="i.num" :max="99">
-              <NAvatar :size="25" :src="`/api${i.webIcon}`" round @error="onAvatarError" style="cursor: pointer" />
+              <NAvatar
+                :size="25"
+                :src="resolveImStaticUrl(i.webIcon)"
+                round
+                style="cursor: pointer"
+                @error="onAvatarError"
+              />
             </NBadge>
           </template>
         </template>
-        <div v-if="closable" class="close-icon" @click="onCancel" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <i class="i-carbon-close-filled" style="font-size: 25px; color: var(--text-3); cursor: pointer; position: relative; top: 1px;" />
+        <div
+          v-if="closable"
+          class="close-icon"
+          role="button"
+          tabindex="0"
+          @click="onCancel"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <i
+            class="i-carbon-close-filled"
+            style="font-size: 25px; color: var(--text-3); cursor: pointer; position: relative; top: 1px"
+          />
         </div>
       </div>
     </div>
 
     <!-- WebSocket 未连接提示 -->
-    <NAlert v-if="!isWebSocketEnabled" type="warning" :bordered="false" style="margin: 0; border-radius: 0;" closable>
+    <NAlert v-if="!isWebSocketEnabled" type="warning" :bordered="false" style="margin: 0; border-radius: 0" closable>
       IM WebSocket 已关闭，聊天功能暂不可用
     </NAlert>
 
@@ -756,9 +907,9 @@ defineExpose({ init: createGroup, loadData });
         :native-scrollbar="false"
         bordered
         content-style="padding: 0; overflow: hidden;"
-        style="border-right: 1px solid var(--line-color); background: rgb(var(--container-bg-color));"
+        style="border-right: 1px solid var(--line-color); background: rgb(var(--container-bg-color))"
       >
-        <NTabs v-model:value="tabValue" type="line" animated @update:value="changeTab" :style="{ height: '100%' }">
+        <NTabs v-model:value="tabValue" type="line" animated :style="{ height: '100%' }" @update:value="changeTab">
           <!-- 消息 Tab -->
           <NTabPane name="1" :tab="'消息(' + (messageList.length > 99 ? '99+' : messageList.length) + ')'">
             <NScrollbar :style="{ height: `calc(100vh - 160px)` }">
@@ -774,17 +925,13 @@ defineExpose({ init: createGroup, loadData });
                 @keydown.space.prevent="$event.currentTarget?.click()"
                 @contextmenu.prevent="(e: MouseEvent) => openMenu(e, item)"
               >
-                <div class="flex gap-3 msg-content">
+                <div class="msg-content flex gap-3">
                   <!-- 头像 + 在线状态 (好友悬浮卡片) -->
-                  <div style="position: relative; flex-shrink: 0;">
+                  <div style="position: relative; flex-shrink: 0">
                     <NTooltip v-if="item.type === 'friend' && item.id !== '99999ID'" trigger="hover" placement="right">
                       <template #trigger>
                         <NBadge :value="item.badge" :max="99">
-                          <NAvatar
-                            :size="40"
-                            :src="getAvatarUrl(item.avatar)"
-                            @error="onAvatarError"
-                          />
+                          <NAvatar :size="40" :src="getAvatarUrl(item.avatar)" @error="onAvatarError" />
                         </NBadge>
                       </template>
                       <div class="session-popover">
@@ -795,28 +942,24 @@ defineExpose({ init: createGroup, loadData });
                     </NTooltip>
                     <template v-else>
                       <NBadge :value="item.badge" :max="99">
-                        <NAvatar
-                          :size="40"
-                          :src="getAvatarUrl(item.avatar)"
-                          @error="onAvatarError"
-                        />
+                        <NAvatar :size="40" :src="getAvatarUrl(item.avatar)" @error="onAvatarError" />
                       </NBadge>
                     </template>
                     <span v-if="item.userState" class="isCnOnline" />
                   </div>
                   <!-- 会话信息 -->
-                  <div class="flex-1 w-0">
-                    <div class="flex justify-between items-center gap-2 relative">
+                  <div class="w-0 flex-1">
+                    <div class="relative flex items-center justify-between gap-2">
                       <div class="msg-name">{{ item.name }}</div>
                       <div v-if="item.message?.length" class="msg-time">
                         {{ formatTime(item.message[item.message.length - 1].date) }}
                       </div>
-                      <div v-if="item.top" class="absolute is-top">顶</div>
+                      <div v-if="item.top" class="is-top absolute">顶</div>
                     </div>
                     <div v-if="item.message?.length" class="flex items-center justify-between gap-2">
-                      <div v-html="getLastMessage(item)" class="msg-massge" />
+                      <div class="msg-massge" v-html="getLastMessage(item)" />
                       <div v-if="item.notDisturb">
-                        <i class="i-carbon-misuse" style="font-size: 12px; color: var(--text-3);" />
+                        <i class="i-carbon-misuse" style="font-size: 12px; color: var(--text-3)" />
                       </div>
                     </div>
                   </div>
@@ -833,11 +976,15 @@ defineExpose({ init: createGroup, loadData });
                 :key="index"
                 class="session-item"
                 :class="{ 'im-select-bg': item.top, 'is-selected': selectMsgIndex === item.id }"
+                role="button"
+                tabindex="0"
                 @click="clickGroupItem(item)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                <div class="flex gap-3 msg-content">
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                <div class="msg-content flex gap-3">
                   <NAvatar :size="40" :src="getAvatarUrl(item.avatar)" @error="onAvatarError" />
-                  <div class="flex-1 w-0">
+                  <div class="w-0 flex-1">
                     <div class="msg-name">{{ item.groupname || item.name }}</div>
                   </div>
                 </div>
@@ -854,15 +1001,24 @@ defineExpose({ init: createGroup, loadData });
                   v-for="user in searchUserList"
                   :key="user.id"
                   class="contact-item"
+                  role="button"
+                  tabindex="0"
                   @click="clickUser(user)"
-                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                  <div class="flex-1 flex items-center" style="gap: 6px">
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
+                  <div class="flex flex-1 items-center" style="gap: 6px">
                     <NAvatar :size="28" :src="getAvatarUrl(user.photo)" @error="onAvatarError" />
-                    <div class="flex-1" :style="{ color: user.status == 'online' ? '#67C23A' : '' }">{{ user.name }}</div>
+                    <div class="flex-1" :style="{ color: user.status == 'online' ? '#67C23A' : '' }">
+                      {{ user.name }}
+                    </div>
                   </div>
                   <i
-                    class="i-carbon-star fav-icon-star"
-                    :style="[{ display: 'inline-block', width: '14px', height: '14px' }, user.isfav ? { color: '#ff685e' } : {}]"
+                    class="fav-icon-star i-carbon-star"
+                    :style="[
+                      { display: 'inline-block', width: '14px', height: '14px' },
+                      user.isfav ? { color: '#ff685e' } : {}
+                    ]"
                     @click.stop="toggleFav(user)"
                   />
                 </div>
@@ -875,14 +1031,22 @@ defineExpose({ init: createGroup, loadData });
                   v-for="user in favData"
                   :key="user.id"
                   class="contact-item"
+                  role="button"
+                  tabindex="0"
                   @click="clickUser(user)"
-                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                  <div style="position: relative; flex-shrink: 0;">
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
+                  <div style="position: relative; flex-shrink: 0">
                     <NAvatar :size="28" :src="getAvatarUrl(user.photo)" @error="onAvatarError" />
                     <span v-if="isOnline(user.id)" class="isCnOnline" />
                   </div>
                   <div class="flex-1" :style="{ color: isOnline(user.id) ? '#67C23A' : '' }">{{ user.name }}</div>
-                  <i class="i-carbon-star-filled fav-icon-star" style="color: #ff685e; display: inline-block; width: 14px; height: 14px;" @click.stop="toggleFav(user)" />
+                  <i
+                    class="fav-icon-star i-carbon-star-filled"
+                    style="color: #ff685e; display: inline-block; width: 14px; height: 14px"
+                    @click.stop="toggleFav(user)"
+                  />
                 </div>
               </div>
 
@@ -893,16 +1057,23 @@ defineExpose({ init: createGroup, loadData });
                   v-for="user in oftenData"
                   :key="user.id"
                   class="contact-item"
+                  role="button"
+                  tabindex="0"
                   @click="clickUser(user)"
-                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                  <div style="position: relative; flex-shrink: 0;">
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
+                  <div style="position: relative; flex-shrink: 0">
                     <NAvatar :size="28" :src="getAvatarUrl(user.photo)" @error="onAvatarError" />
                     <span v-if="isOnline(user.id)" class="isCnOnline" />
                   </div>
                   <div class="flex-1" :style="{ color: isOnline(user.id) ? '#67C23A' : '' }">{{ user.name }}</div>
                   <i
-                    class="i-carbon-star fav-icon-star"
-                    :style="[{ display: 'inline-block', width: '14px', height: '14px' }, user.isfav ? { color: '#ff685e' } : {}]"
+                    class="fav-icon-star i-carbon-star"
+                    :style="[
+                      { display: 'inline-block', width: '14px', height: '14px' },
+                      user.isfav ? { color: '#ff685e' } : {}
+                    ]"
                     @click.stop="toggleFav(user)"
                   />
                 </div>
@@ -910,8 +1081,15 @@ defineExpose({ init: createGroup, loadData });
 
               <!-- 部门树 -->
               <div v-for="dept in deptData" :key="dept.id" class="dept-section">
-                <div class="dept-header" @click="loadDeptUsers(dept)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                  <i class="i-carbon-chevron-right dept-arrow" :class="{ expanded: !!dept.users }" />
+                <div
+                  class="dept-header"
+                  role="button"
+                  tabindex="0"
+                  @click="loadDeptUsers(dept)"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
+                  <i class="dept-arrow i-carbon-chevron-right" :class="{ expanded: !!dept.users }" />
                   {{ dept.name }} ({{ dept.num || 0 }})
                 </div>
                 <div v-if="dept.users" class="dept-users">
@@ -919,16 +1097,23 @@ defineExpose({ init: createGroup, loadData });
                     v-for="user in dept.users"
                     :key="user.id"
                     class="contact-item"
+                    role="button"
+                    tabindex="0"
                     @click="clickUser(user)"
-                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                    <div style="position: relative; flex-shrink: 0;">
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
+                    <div style="position: relative; flex-shrink: 0">
                       <NAvatar :size="28" :src="getAvatarUrl(user.photo)" @error="onAvatarError" />
                       <span v-if="isOnline(user.id)" class="isCnOnline" />
                     </div>
                     <div class="flex-1" :style="{ color: isOnline(user.id) ? '#67C23A' : '' }">{{ user.name }}</div>
                     <i
-                      class="i-carbon-star fav-icon-star"
-                      :style="[{ display: 'inline-block', width: '14px', height: '14px' }, user.isfav ? { color: '#ff685e' } : {}]"
+                      class="fav-icon-star i-carbon-star"
+                      :style="[
+                        { display: 'inline-block', width: '14px', height: '14px' },
+                        user.isfav ? { color: '#ff685e' } : {}
+                      ]"
                       @click.stop="toggleFav(user)"
                     />
                   </div>
@@ -940,13 +1125,23 @@ defineExpose({ init: createGroup, loadData });
       </NLayoutSider>
 
       <!-- ========== 中间聊天区域 (对齐j前端 content.vue) ========== -->
-      <div style="flex: 1; overflow: hidden; display: flex; flex-direction: column; background: rgb(var(--container-bg-color)); border-left: 1px solid var(--line-color); border-right: 1px solid var(--line-color);">
+      <div
+        style="
+          flex: 1;
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
+          background: rgb(var(--container-bg-color));
+          border-left: 1px solid var(--line-color);
+          border-right: 1px solid var(--line-color);
+        "
+      >
         <MessageArea
           v-if="selectMsgIndex"
           :session-id="selectMsgIndex"
           :session-type="selectMsgType"
           :session-name="messageContent.name"
-          style="flex: 1; overflow: hidden; min-height: 0;"
+          style="flex: 1; overflow: hidden; min-height: 0"
         />
         <!-- 空状态 -->
         <div v-else class="chat-empty">
@@ -954,7 +1149,14 @@ defineExpose({ init: createGroup, loadData });
           <p style="color: #999; margin-top: 16px">选择一个会话开始聊天</p>
         </div>
         <!-- 发送框 -->
-        <SendBox v-if="selectMsgIndex" ref="sendBoxRef" :session-id="selectMsgIndex" :session-type="selectMsgType" style="flex-shrink: 0;" @show-history="handleShowHistory" />
+        <SendBox
+          v-if="selectMsgIndex"
+          ref="sendBoxRef"
+          :session-id="selectMsgIndex"
+          :session-type="selectMsgType"
+          style="flex-shrink: 0"
+          @show-history="handleShowHistory"
+        />
       </div>
 
       <!-- ========== 右侧边栏 290px (对齐j前端 rightSider.vue / userInfo2.vue) ========== -->
@@ -964,7 +1166,7 @@ defineExpose({ init: createGroup, loadData });
         :native-scrollbar="false"
         bordered
         content-style="padding: 0; overflow: auto;"
-        style="background: rgb(var(--container-bg-color));"
+        style="background: rgb(var(--container-bg-color))"
       >
         <!-- 群聊时: 群公告 + 群应用 + 群成员 -->
         <template v-if="selectMsgType === 'group'">
@@ -990,7 +1192,7 @@ defineExpose({ init: createGroup, loadData });
             <div class="app-grid">
               <div v-for="app in groupInfo.appList" :key="app.id" class="app-item">
                 <NBadge :value="app.num">
-                  <NImage :src="`/api${app.webIcon}`" :width="42" :height="42" />
+                  <NImage :src="resolveImStaticUrl(app.webIcon)" :width="42" :height="42" />
                 </NBadge>
                 <div class="app-name">{{ app.appName || app.name }}</div>
               </div>
@@ -1001,7 +1203,7 @@ defineExpose({ init: createGroup, loadData });
             <div class="section-title">
               <span>群成员 · {{ groupUserList.length }}</span>
               <span v-if="isLeader" class="fr">
-                <i class="i-carbon-add" style="cursor: pointer;" @click="() => {}" />
+                <i class="i-carbon-add" style="cursor: pointer" @click="() => {}" />
               </span>
             </div>
             <!-- 20250515-陈伟华-修改：添加右键菜单支持 @成员等功能 -->
@@ -1009,12 +1211,16 @@ defineExpose({ init: createGroup, loadData });
               <NDropdown
                 trigger="contextmenu"
                 :options="getMemberMenuOptions(member)"
+                style="width: 100%"
                 @select="(key: string) => handleMemberMenuSelect(key, member)"
-                style="width: 100%;"
               >
-                <div style="display: flex; align-items: center; gap: 8px; width: 100%; cursor: pointer;">
-                  <div style="position: relative; flex-shrink: 0;">
-                    <NAvatar :size="24" :src="getAvatarUrl(member.avatar || member.userAvatar)" @error="onAvatarError" />
+                <div style="display: flex; align-items: center; gap: 8px; width: 100%; cursor: pointer">
+                  <div style="position: relative; flex-shrink: 0">
+                    <NAvatar
+                      :size="24"
+                      :src="getAvatarUrl(member.avatar || member.userAvatar)"
+                      @error="onAvatarError"
+                    />
                     <span v-if="member.userState || isOnline(member.id)" class="isCnOnline-sm" />
                   </div>
                   <span class="member-name">{{ member.username || member.userName || member.name }}</span>
@@ -1037,15 +1243,32 @@ defineExpose({ init: createGroup, loadData });
           <!-- 联系方式 -->
           <div class="right-section">
             <div class="section-title">联系方式</div>
-            <div class="info-item"><span class="info-label">电话</span><span class="info-value">{{ messageContent.info?.phone || '-' }}</span></div>
-            <div class="info-item"><span class="info-label">手机</span><span class="info-value">{{ messageContent.info?.mobile || '-' }}</span></div>
-            <div class="info-item"><span class="info-label">邮箱</span><span class="info-value">{{ messageContent.info?.email || '-' }}</span></div>
+            <div class="info-item">
+              <span class="info-label">电话</span>
+              <span class="info-value">{{ messageContent.info?.phone || '-' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">手机</span>
+              <span class="info-value">{{ messageContent.info?.mobile || '-' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">邮箱</span>
+              <span class="info-value">{{ messageContent.info?.email || '-' }}</span>
+            </div>
           </div>
           <!-- 职位信息 -->
           <div class="right-section">
             <div class="section-title">职位信息</div>
-            <div class="info-item"><span class="info-label">部门</span><span class="info-value">{{ messageContent.info?.officeName || messageContent.dept || '-' }}</span></div>
-            <div class="info-item"><span class="info-label">职位</span><span class="info-value">{{ messageContent.info?.position?.name || messageContent.position || '-' }}</span></div>
+            <div class="info-item">
+              <span class="info-label">部门</span>
+              <span class="info-value">{{ messageContent.info?.officeName || messageContent.dept || '-' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">职位</span>
+              <span class="info-value">
+                {{ messageContent.info?.position?.name || messageContent.position || '-' }}
+              </span>
+            </div>
           </div>
           <!-- 右侧独立应用区 (对齐j前端 rightSider.vue) -->
           <RightAppPanel :app-list="imAppList" />
@@ -1053,7 +1276,7 @@ defineExpose({ init: createGroup, loadData });
 
         <!-- 默认空状态 -->
         <div v-else class="right-empty">
-          <i class="i-carbon-user-avatar" style="font-size: 48px; opacity: 0.2;" />
+          <i class="i-carbon-user-avatar" style="font-size: 48px; opacity: 0.2" />
           <p style="color: #999; font-size: 13px">选择一个会话查看详情</p>
         </div>
       </NLayoutSider>
@@ -1298,8 +1521,15 @@ defineExpose({ init: createGroup, loadData });
 }
 
 @keyframes twinkle {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.5; transform: scale(1.05); }
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.5;
+    transform: scale(1.05);
+  }
 }
 
 /* 联系人 */

@@ -4,9 +4,20 @@
  * 还原j前端 IM 中央弹框模式
  * @author chenweihua
  */
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
-import { NModal, NScrollbar, NButton, NImage, NTag, useMessage } from 'naive-ui';
-
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { provide } from 'vue';
+import { NButton, NImage, NModal, NScrollbar, NTag, useMessage } from 'naive-ui';
+import { getIMUserInfo } from '@/service/api/im-api';
+import { useSystemDesignStore } from '@/store/modules/systemDesign';
+import { getDefaultAvatarBySex } from '@/utils/avatar';
+import {
+  addConnectionListener,
+  connect,
+  disconnect,
+  reconnect,
+  removeConnectionListener
+} from '../composables/useImWebSocket';
+import { resolveImAvatarUrl } from '../utils/media-url';
 import SessionList from './SessionList.vue';
 import MessageArea from './MessageArea.vue';
 import SendBox from './SendBox.vue';
@@ -16,17 +27,15 @@ import AddGroupMemberDialog from './AddGroupMemberDialog.vue';
 import ForwardDialog from './ForwardDialog.vue';
 import HistoryMessage from './HistoryMessage.vue';
 import SearchDialog from './SearchDialog.vue';
-import { useSystemDesignStore } from '@/store/modules/systemDesign';
-import { getIMUserInfo } from '@/service/api/im-api';
-import { getDefaultAvatarBySex } from '@/utils/avatar';
-import { connect, disconnect, reconnect, addConnectionListener, removeConnectionListener } from '../composables/useImWebSocket';
+
+// Provide 重连函数给子组件
 
 interface Props {
   show: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  show: false,
+  show: false
 });
 
 const emit = defineEmits<{
@@ -41,10 +50,12 @@ const currentSessionId = computed(() => systemDesignStore.selectMsgIndex || null
 const currentSessionType = computed(() => systemDesignStore.selectMsgType || 'friend');
 const currentSession = computed(() => {
   if (!currentSessionId.value) return null;
-  return systemDesignStore.messageList.find((s: any) => {
-    const sid = s.sessionId || s.msgSessionId || s.chatSessionId || s.id;
-    return String(sid) === String(currentSessionId.value) || String(s.id) === String(currentSessionId.value);
-  }) || null;
+  return (
+    systemDesignStore.messageList.find((s: any) => {
+      const sid = s.sessionId || s.msgSessionId || s.chatSessionId || s.id;
+      return String(sid) === String(currentSessionId.value) || String(s.id) === String(currentSessionId.value);
+    }) || null
+  );
 });
 
 const currentFriendUserId = computed(() => {
@@ -58,7 +69,7 @@ const currentFriendUserId = computed(() => {
     session?.userId,
     session?.userid,
     session?.uid,
-    currentSessionId.value,
+    currentSessionId.value
   ];
 
   for (const id of candidateIds) {
@@ -95,10 +106,7 @@ function pickFirstNonEmpty(...values: any[]): string {
 }
 
 const currentSessionDisplayName = computed(() => {
-  const mappedName = normalizeDisplayName(
-    currentMappedProfile.value?.realName ||
-    currentMappedProfile.value?.nickName
-  );
+  const mappedName = normalizeDisplayName(currentMappedProfile.value?.realName || currentMappedProfile.value?.nickName);
 
   if (mappedName) return mappedName;
 
@@ -106,7 +114,7 @@ const currentSessionDisplayName = computed(() => {
     userDetail.value?.realName,
     userDetail.value?.nickName,
     userDetail.value?.userName,
-    userDetail.value?.name,
+    userDetail.value?.name
   ];
 
   for (const item of detailCandidates) {
@@ -118,7 +126,9 @@ const currentSessionDisplayName = computed(() => {
   const sessionName = pickFirstNonEmpty(currentSession.value?.name);
   if (sessionName && !isGenericUserName(sessionName)) return sessionName;
 
-  return mappedName || sessionName || pickFirstNonEmpty(currentFriendUserId.value, currentSessionId.value) || '未知用户';
+  return (
+    mappedName || sessionName || pickFirstNonEmpty(currentFriendUserId.value, currentSessionId.value) || '未知用户'
+  );
 });
 
 const userDetailItems = computed(() => {
@@ -141,11 +151,7 @@ const userDetailItems = computed(() => {
     currentSession.value?.position
   );
 
-  const deptName = pickFirstNonEmpty(
-    detail?.deptName,
-    profile?.deptName,
-    currentSession.value?.dept
-  );
+  const deptName = pickFirstNonEmpty(detail?.deptName, profile?.deptName, currentSession.value?.dept);
 
   const phone = pickFirstNonEmpty(
     detail?.phonenumber,
@@ -161,7 +167,7 @@ const userDetailItems = computed(() => {
     { label: '职业', value: jobName },
     { label: '角色', value: roleName },
     { label: '部门', value: deptName },
-    { label: '手机', value: phone },
+    { label: '手机', value: phone }
   ];
 
   return items.filter(item => item.value);
@@ -173,7 +179,7 @@ const currentSessionAvatar = computed(() => {
 
   const avatar = currentSession.value?.avatar || userDetail.value?.avatar || '';
   if (!avatar) return '';
-  return avatar.startsWith('/') ? `/api${avatar}` : avatar;
+  return resolveImAvatarUrl(avatar);
 });
 
 const currentSessionDefaultAvatar = computed(() => {
@@ -183,7 +189,7 @@ const currentSessionDefaultAvatar = computed(() => {
     userSex: userDetail.value?.userSex ?? currentSession.value?.userSex,
     toUserSex: currentSession.value?.toUserSex,
     fromSex: currentSession.value?.fromSex,
-    fromUserSex: currentSession.value?.fromUserSex,
+    fromUserSex: currentSession.value?.fromUserSex
   };
   return getDefaultAvatarBySex(source);
 });
@@ -239,7 +245,7 @@ const showHistoryModal = ref(false);
 const historySessionInfo = ref<{ name: string; id: string; type: string }>({
   name: '',
   id: '',
-  type: 'friend',
+  type: 'friend'
 });
 
 // 搜索弹窗
@@ -322,7 +328,7 @@ async function handleSend(content: string, contentType: string, file?: File, rep
       content,
       contentType,
       file,
-      replyInfo,
+      replyInfo
     });
   } catch (e: any) {
     imError('发送消息失败', e);
@@ -338,18 +344,19 @@ async function handleSend(content: string, contentType: string, file?: File, rep
 function handleShowHistory() {
   if (!currentSession.value) return;
   // 使用正确的会话ID（优先使用 sessionId，然后是 toUserId）
-  const sessionId = currentSession.value.sessionId
-    || currentSession.value.msgSessionId
-    || currentSession.value.chatSessionId
-    || currentSession.value.toUserId
-    || currentSession.value.id
-    || currentSession.value.fromid
-    || '';
+  const sessionId =
+    currentSession.value.sessionId ||
+    currentSession.value.msgSessionId ||
+    currentSession.value.chatSessionId ||
+    currentSession.value.toUserId ||
+    currentSession.value.id ||
+    currentSession.value.fromid ||
+    '';
 
   historySessionInfo.value = {
     name: currentSessionDisplayName.value || currentSession.value.name || '',
     id: sessionId,
-    type: currentSessionType.value || 'friend',
+    type: currentSessionType.value || 'friend'
   };
   showHistoryModal.value = true;
 }
@@ -383,15 +390,11 @@ async function handleRecall(message: any) {
 // 转发消息
 function handleForward(payload: any) {
   const mode = payload?.mode === 'merge' ? 'merge' : 'single';
-  const messages = Array.isArray(payload)
-    ? payload
-    : Array.isArray(payload?.messages)
-      ? payload.messages
-      : [payload];
+  const messages = Array.isArray(payload) ? payload : Array.isArray(payload?.messages) ? payload.messages : [payload];
 
   forwardMode.value = mode;
   forwardMessages.value = messages.filter(Boolean).map((item: any) => ({
-    ...item,
+    ...item
   }));
 
   if (forwardMessages.value.length === 0) {
@@ -411,9 +414,6 @@ async function handleReconnect() {
   imLog('[ImDialog] 手动触发重连');
   await reconnect();
 }
-
-// Provide 重连函数给子组件
-import { provide } from 'vue';
 provide('reconnect', handleReconnect);
 
 onMounted(async () => {
@@ -461,14 +461,16 @@ function loadImHeavyData(): Promise<void> {
       systemDesignStore.getImAppList(),
       // 20260822-性能优化：聊天历史预热从挂载阶段移到这里。
       // 内部有保护：本地已有聊天记录缓存时自动跳过，不会重复请求
-      systemDesignStore.preloadRecentSessionHistory(),
-    ]).then(() => {
-      imHeavyLoaded = true;
-    }).catch((e) => {
-      // 失败清空标记，允许下次打开对话框时重试
-      imHeavyLoading = null;
-      console.warn('[ImDialog] IM 重型数据延迟加载失败:', e);
-    });
+      systemDesignStore.preloadRecentSessionHistory()
+    ])
+      .then(() => {
+        imHeavyLoaded = true;
+      })
+      .catch(e => {
+        // 失败清空标记，允许下次打开对话框时重试
+        imHeavyLoading = null;
+        console.warn('[ImDialog] IM 重型数据延迟加载失败:', e);
+      });
   }
   return imHeavyLoading;
 }
@@ -481,19 +483,29 @@ function scheduleImHeavyData() {
     requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => void;
   };
   if (typeof win.requestIdleCallback === 'function') {
-    win.requestIdleCallback(() => { loadImHeavyData(); }, { timeout: 3000 });
+    win.requestIdleCallback(
+      () => {
+        loadImHeavyData();
+      },
+      { timeout: 3000 }
+    );
   } else {
-    setTimeout(() => { loadImHeavyData(); }, 3000);
+    setTimeout(() => {
+      loadImHeavyData();
+    }, 3000);
   }
 }
 
 // 兜底：用户在空闲加载完成前就打开了对话框 → 立即开始加载，
 // 对话框内各面板读取 store 数据，数据到位后自动渲染
-watch(() => props.show, (visible) => {
-  if (visible) {
-    loadImHeavyData();
+watch(
+  () => props.show,
+  visible => {
+    if (visible) {
+      loadImHeavyData();
+    }
   }
-});
+);
 
 // 组件卸载时清理
 onUnmounted(() => {
@@ -515,7 +527,14 @@ onUnmounted(() => {
     <div class="im-dialog-root">
       <!-- 内容区：使用 div 布局（避免 NLayoutSider 必须嵌套在 NLayout 的问题） -->
       <div class="im-dialog-body">
-        <div class="im-dialog-close" @click="handleClose" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div
+          class="im-dialog-close"
+          role="button"
+          tabindex="0"
+          @click="handleClose"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <i class="i-carbon-close cursor-pointer text-base" />
         </div>
         <!-- 左侧会话列表 290px -->
@@ -531,14 +550,14 @@ onUnmounted(() => {
             v-if="currentSessionId"
             :session-id="currentSessionId"
             :session-type="currentSessionType"
-            style="flex: 1; overflow: hidden; min-height: 0;"
+            style="flex: 1; overflow: hidden; min-height: 0"
             @reply="handleReply"
             @recall="handleRecall"
             @forward="handleForward"
           />
           <div v-else class="im-dialog-empty">
-            <div style="text-align: center; padding: 40px;">
-              <i class="i-carbon-chat" style="font-size: 64px; color: #e5e5e5;" />
+            <div style="text-align: center; padding: 40px">
+              <i class="i-carbon-chat" style="font-size: 64px; color: #e5e5e5" />
               <p style="color: #999; margin-top: 16px">选择一个会话开始聊天</p>
             </div>
           </div>
@@ -550,7 +569,7 @@ onUnmounted(() => {
             :session-id="currentSessionId"
             :session-type="currentSessionType"
             :sending="isSendingMessage"
-            style="flex-shrink: 0;"
+            style="flex-shrink: 0"
             @send="handleSend"
             @show-history="handleShowHistory"
             @cancel-reply="handleCancelReply"
@@ -560,27 +579,29 @@ onUnmounted(() => {
         <!-- 右侧信息栏 290px -->
         <div class="im-dialog-right">
           <!-- 私聊时显示用户信息 -->
-          <div v-if="currentSessionType === 'friend' && currentSession && !isHelperSession(currentSession.id)" class="right-user-info">
+          <div
+            v-if="currentSessionType === 'friend' && currentSession && !isHelperSession(currentSession.id)"
+            class="right-user-info"
+          >
             <div class="user-detail-header">
               <div class="right-avatar">
-                <img :src="currentSessionAvatar || currentSessionDefaultAvatar"
-                  class="right-avatar-img" alt="" />
+                <img :src="currentSessionAvatar || currentSessionDefaultAvatar" class="right-avatar-img" alt="" />
               </div>
               <div class="user-name">{{ currentSessionDisplayName }}</div>
               <div class="user-position">{{ userDetail?.positionName || currentSession.position || '' }}</div>
               <div class="user-dept">{{ userDetail?.deptName || currentSession.dept || '' }}</div>
             </div>
-            <div class="user-detail-info" v-if="userDetailItems.length">
-              <div class="info-item kv" v-for="item in userDetailItems" :key="item.label">
+            <div v-if="userDetailItems.length" class="user-detail-info">
+              <div v-for="item in userDetailItems" :key="item.label" class="info-item kv">
                 <span class="k">{{ item.label }}</span>
                 <span class="v">{{ item.value }}</span>
               </div>
             </div>
             <div v-else-if="userDetailLoading" class="user-detail-loading">
-              <span style="color: #999; font-size: 12px;">加载中...</span>
+              <span style="color: #999; font-size: 12px">加载中...</span>
             </div>
             <div v-else class="user-detail-loading">
-              <span style="color: #999; font-size: 12px;">暂无详情</span>
+              <span style="color: #999; font-size: 12px">暂无详情</span>
             </div>
           </div>
           <!-- 群聊时显示群信息面板 -->
@@ -595,9 +616,9 @@ onUnmounted(() => {
           />
           <!-- 默认空状态 -->
           <div v-else class="right-empty">
-            <div style="text-align: center; padding: 20px;">
-              <i class="i-carbon-bot" style="font-size: 48px; color: #e5e5e5;" />
-              <p style="color: #999; font-size: 13px; margin-top: 12px;">选择一个会话查看详情</p>
+            <div style="text-align: center; padding: 20px">
+              <i class="i-carbon-bot" style="font-size: 48px; color: #e5e5e5" />
+              <p style="color: #999; font-size: 13px; margin-top: 12px">选择一个会话查看详情</p>
             </div>
           </div>
         </div>
@@ -641,10 +662,7 @@ onUnmounted(() => {
   />
 
   <!-- 搜索消息弹窗 -->
-  <SearchDialog
-    v-model:visible="showSearchModal"
-    :initial-search-type="currentSessionId ? 'session' : 'all'"
-  />
+  <SearchDialog v-model:visible="showSearchModal" :initial-search-type="currentSessionId ? 'session' : 'all'" />
 </template>
 
 <style scoped>

@@ -4,10 +4,10 @@
  * 显示用户收藏的消息列表
  * @author chenweihua
  */
-import { computed, ref, onMounted } from 'vue';
-import { NScrollbar, NEmpty, NButton, NImage, NPopconfirm } from 'naive-ui';
-
+import { computed, onMounted, ref } from 'vue';
+import { NButton, NEmpty, NImage, NPopconfirm, NScrollbar } from 'naive-ui';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
+import { resolveImAvatarUrl, resolveImStaticUrl } from '../utils/media-url';
 // IM模块样式
 import '../styles/im-module.scss';
 
@@ -28,7 +28,7 @@ const filteredList = computed(() => {
   if (!searchValue.value.trim()) return favoriteList.value;
   const keyword = searchValue.value.toLowerCase();
   return favoriteList.value.filter(
-    (item) =>
+    item =>
       item.content?.toLowerCase().includes(keyword) ||
       item.sessionName?.toLowerCase().includes(keyword) ||
       item.senderName?.toLowerCase().includes(keyword)
@@ -73,7 +73,7 @@ function getContentPreview(content: string, contentType: string): string {
 /** 获取头像URL */
 function getAvatarUrl(avatar: string): string {
   if (!avatar) return '/image/touxiang.svg';
-  return avatar.startsWith('/') ? `/api${avatar}` : avatar;
+  return resolveImAvatarUrl(avatar);
 }
 
 /** 取消收藏 */
@@ -96,7 +96,7 @@ function handleJumpToChat(item: any) {
   // 选中对应的会话
   systemDesignStore.selectMessage({
     id: item.sessionId,
-    type: 'friend',
+    type: 'friend'
   });
   emit('chat', item.sessionId);
 }
@@ -121,12 +121,7 @@ onMounted(async () => {
     <div class="favorite-search">
       <div class="search-input-wrapper">
         <i class="i-carbon-search" />
-        <input
-          v-model="searchValue"
-          type="text"
-          placeholder="搜索收藏内容"
-          class="search-input"
-        />
+        <input v-model="searchValue" type="text" placeholder="搜索收藏内容" class="search-input" />
       </div>
     </div>
 
@@ -146,13 +141,16 @@ onMounted(async () => {
       </div>
 
       <div v-else class="favorite-list">
-        <div
-          v-for="item in filteredList"
-          :key="item.id"
-          class="favorite-item"
-        >
+        <div v-for="item in filteredList" :key="item.id" class="favorite-item">
           <!-- 收藏内容 -->
-          <div class="favorite-content" @click="handleJumpToChat(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          <div
+            class="favorite-content"
+            role="button"
+            tabindex="0"
+            @click="handleJumpToChat(item)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <!-- 发送者信息 -->
             <div class="sender-info">
               <NImage
@@ -179,7 +177,7 @@ onMounted(async () => {
               <!-- 图片预览 -->
               <div v-if="item.contentType === 'IMAGE'" class="image-preview">
                 <NImage
-                  :src="`/api${item.content}`"
+                  :src="resolveImStaticUrl(item.content)"
                   width="120"
                   height="120"
                   object-fit="cover"
@@ -199,9 +197,7 @@ onMounted(async () => {
               <i class="i-carbon-chat mr-1" />
               跳转
             </NButton>
-            <NPopconfirm
-              @positive-click="handleRemoveFavorite(item)"
-            >
+            <NPopconfirm @positive-click="handleRemoveFavorite(item)">
               <template #trigger>
                 <NButton size="tiny" quaternary type="error">
                   <i class="i-carbon-trash-can mr-1" />

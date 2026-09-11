@@ -4,11 +4,11 @@
  * 完整实现：搜索、选择成员、常用/收藏联系人
  * @author chenweihua
  */
-import { ref, computed, watch } from 'vue';
-import { NInput, NScrollbar, NImage, NButton, useMessage } from 'naive-ui';
-
+import { computed, ref, watch } from 'vue';
+import { NButton, NImage, NInput, NScrollbar, useMessage } from 'naive-ui';
 import { request } from '@/service/request';
-import { isOk, extractList } from '@/utils/response';
+import { extractList, isOk } from '@/utils/response';
+import { resolveImAvatarUrl } from '../utils/media-url';
 import ImEmpty from './ImEmpty.vue';
 
 interface Member {
@@ -32,7 +32,7 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   selectedMembers: () => [],
   maxCount: 200,
-  disabledMe: false,
+  disabledMe: false
 });
 
 const emit = defineEmits<{
@@ -70,7 +70,7 @@ let searchTimer: ReturnType<typeof setTimeout> | null = null;
 // ========== 计算属性 ==========
 
 /** 已选择的 ID 集合 */
-const selectedIds = computed(() => new Set(props.selectedMembers.map((m) => m.id)));
+const selectedIds = computed(() => new Set(props.selectedMembers.map(m => m.id)));
 
 // ========== API 请求 ==========
 
@@ -81,7 +81,7 @@ async function fetchOftenUsers() {
     const res = await request({
       url: '/admin/userselector/tree',
       method: 'get',
-      params: { type: '$often' },
+      params: { type: '$often' }
     });
     if (isOk(res)) {
       const users: Member[] = [];
@@ -106,7 +106,7 @@ async function fetchFavUsers() {
     const res = await request({
       url: '/admin/userselector/tree',
       method: 'get',
-      params: { type: '$favorite' },
+      params: { type: '$favorite' }
     });
     if (isOk(res)) {
       const users: Member[] = [];
@@ -132,7 +132,7 @@ async function fetchDeptUsers() {
     const res = await request({
       url: '/admin/userselector/tree',
       method: 'get',
-      params: { type: '$dept' },
+      params: { type: '$dept' }
     });
     if (isOk(res)) {
       const users: Member[] = [];
@@ -166,7 +166,7 @@ async function searchUsers(keyword: string) {
     const res = await request({
       url: '/admin/userselector/list',
       method: 'get',
-      params: { keyword, pageSize: 9999 },
+      params: { keyword, pageSize: 9999 }
     });
     if (isOk(res)) {
       searchResults.value = extractList(res);
@@ -184,7 +184,7 @@ async function searchUsers(keyword: string) {
 function getAvatarUrl(user: Member): string {
   const avatar = user.avatar || user.photo || '';
   if (!avatar) return '/image/touxiang.svg';
-  return avatar.startsWith('/') ? `/api${avatar}` : avatar;
+  return resolveImAvatarUrl(avatar);
 }
 
 /** 判断用户是否可选中 */
@@ -199,7 +199,7 @@ function isDisabled(user: Member): boolean {
 function toggleMember(user: Member) {
   if (isDisabled(user)) return;
 
-  const index = props.selectedMembers.findIndex((m) => m.id === user.id);
+  const index = props.selectedMembers.findIndex(m => m.id === user.id);
   let newMembers: Member[];
 
   if (index === -1) {
@@ -209,7 +209,7 @@ function toggleMember(user: Member) {
     }
     newMembers = [...props.selectedMembers, user];
   } else {
-    newMembers = props.selectedMembers.filter((m) => m.id !== user.id);
+    newMembers = props.selectedMembers.filter(m => m.id !== user.id);
   }
 
   emit('update', newMembers);
@@ -238,13 +238,13 @@ const filteredOftenUsers = computed(() => {
 const filteredDeptUsers = computed(() => {
   if (searchKeyword.value.trim()) return [];
   const kw = searchKeyword.value.toLowerCase();
-  return deptUsers.value.filter((u) => u.name?.toLowerCase().includes(kw));
+  return deptUsers.value.filter(u => u.name?.toLowerCase().includes(kw));
 });
 
 // ========== 监听器 ==========
 
 /** 搜索防抖 */
-watch(searchKeyword, (val) => {
+watch(searchKeyword, val => {
   if (searchTimer) clearTimeout(searchTimer);
   if (val.trim()) {
     searchTimer = setTimeout(() => {
@@ -273,12 +273,7 @@ watch(
   <div class="member-select-container">
     <!-- 搜索框 -->
     <div class="search-box">
-      <NInput
-        v-model:value="searchKeyword"
-        placeholder="搜索人员"
-        clearable
-        size="small"
-      >
+      <NInput v-model:value="searchKeyword" placeholder="搜索人员" clearable size="small">
         <template #prefix>
           <i class="i-carbon-search" />
         </template>
@@ -293,10 +288,14 @@ watch(
         class="user-item"
         :class="{
           'is-selected': isSelected(user.id),
-          'is-disabled': isDisabled(user),
+          'is-disabled': isDisabled(user)
         }"
+        role="button"
+        tabindex="0"
         @click="toggleMember(user)"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
         <NImage
           :src="getAvatarUrl(user)"
           width="28"
@@ -307,16 +306,13 @@ watch(
           <span class="user-name">{{ user.name }}</span>
           <span v-if="user.deptName || user.dept" class="user-dept">{{ user.deptName || user.dept }}</span>
         </div>
-        <i
-          v-if="isSelected(user.id)"
-          class="i-carbon-checkmark check-icon"
-        />
+        <i v-if="isSelected(user.id)" class="check-icon i-carbon-checkmark" />
       </div>
       <ImEmpty v-if="searchResults.length === 0 && !searchLoading" text="未找到用户" size="small" />
     </div>
 
     <!-- 联系人列表 -->
-    <NScrollbar v-else style="max-height: 350px;">
+    <NScrollbar v-else style="max-height: 350px">
       <div class="user-list">
         <!-- 收藏联系人 -->
         <div v-if="filteredFavUsers.length > 0" class="user-section">
@@ -327,10 +323,14 @@ watch(
             class="user-item"
             :class="{
               'is-selected': isSelected(user.id),
-              'is-disabled': isDisabled(user),
+              'is-disabled': isDisabled(user)
             }"
+            role="button"
+            tabindex="0"
             @click="toggleMember(user)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <NImage
               :src="getAvatarUrl(user)"
               width="28"
@@ -338,11 +338,8 @@ watch(
               :img-props="{ style: 'border-radius: 4px;', onerror: `this.src='/image/touxiang.svg'` }"
             />
             <span class="user-name">{{ user.name }}</span>
-            <i v-if="user.isfav" class="i-carbon-star-filled fav-icon" />
-            <i
-              v-if="isSelected(user.id)"
-              class="i-carbon-checkmark check-icon"
-            />
+            <i v-if="user.isfav" class="fav-icon i-carbon-star-filled" />
+            <i v-if="isSelected(user.id)" class="check-icon i-carbon-checkmark" />
           </div>
         </div>
 
@@ -355,10 +352,14 @@ watch(
             class="user-item"
             :class="{
               'is-selected': isSelected(user.id),
-              'is-disabled': isDisabled(user),
+              'is-disabled': isDisabled(user)
             }"
+            role="button"
+            tabindex="0"
             @click="toggleMember(user)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <NImage
               :src="getAvatarUrl(user)"
               width="28"
@@ -366,10 +367,7 @@ watch(
               :img-props="{ style: 'border-radius: 4px;', onerror: `this.src='/image/touxiang.svg'` }"
             />
             <span class="user-name">{{ user.name }}</span>
-            <i
-              v-if="isSelected(user.id)"
-              class="i-carbon-checkmark check-icon"
-            />
+            <i v-if="isSelected(user.id)" class="check-icon i-carbon-checkmark" />
           </div>
         </div>
 
@@ -382,10 +380,14 @@ watch(
             class="user-item"
             :class="{
               'is-selected': isSelected(user.id),
-              'is-disabled': isDisabled(user),
+              'is-disabled': isDisabled(user)
             }"
+            role="button"
+            tabindex="0"
             @click="toggleMember(user)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <NImage
               :src="getAvatarUrl(user)"
               width="28"
@@ -396,10 +398,7 @@ watch(
               <span class="user-name">{{ user.name }}</span>
               <span v-if="user.deptName || user.dept" class="user-dept">{{ user.deptName || user.dept }}</span>
             </div>
-            <i
-              v-if="isSelected(user.id)"
-              class="i-carbon-checkmark check-icon"
-            />
+            <i v-if="isSelected(user.id)" class="check-icon i-carbon-checkmark" />
           </div>
           <ImEmpty v-if="filteredDeptUsers.length === 0" text="暂无数据" size="small" />
         </div>
@@ -408,9 +407,7 @@ watch(
 
     <!-- 已选成员预览 -->
     <div v-if="selectedMembers.length > 0" class="selected-preview">
-      <div class="preview-header">
-        已选 {{ selectedMembers.length }} 人
-      </div>
+      <div class="preview-header">已选 {{ selectedMembers.length }} 人</div>
       <div class="preview-avatars">
         <NImage
           v-for="user in selectedMembers.slice(0, 8)"
@@ -420,9 +417,7 @@ watch(
           height="28"
           :img-props="{ style: 'border-radius: 50%;', onerror: `this.src='/image/touxiang.svg'` }"
         />
-        <span v-if="selectedMembers.length > 8" class="more-count">
-          +{{ selectedMembers.length - 8 }}
-        </span>
+        <span v-if="selectedMembers.length > 8" class="more-count">+{{ selectedMembers.length - 8 }}</span>
       </div>
     </div>
   </div>

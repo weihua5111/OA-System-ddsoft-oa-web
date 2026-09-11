@@ -4,11 +4,22 @@
  * 从 旧tr addressBook/userInfo.vue 迁移
  * 支持当前用户修改个人资料、头像、签名、身份证等
  */
-import { ref, reactive, onMounted } from 'vue';
-import { NCard, NForm, NFormItem, NGrid, NGridItem, NInput, NButton, NUpload, NSpace, NImagePreview, useMessage } from 'naive-ui';
+import { onMounted, reactive, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NForm,
+  NFormItem,
+  NGrid,
+  NGridItem,
+  NImagePreview,
+  NInput,
+  NSpace,
+  NUpload,
+  useMessage
+} from 'naive-ui';
 import type { UploadFile } from 'naive-ui';
-
-
+import { resolveImStaticUrl } from '../../utils/media-url';
 import * as addressBookApi from './api/index';
 
 const message = useMessage();
@@ -28,7 +39,7 @@ const formData = reactive({
   photo: '',
   autographPhoto: '',
   frontcardImage: '',
-  backcardImage: '',
+  backcardImage: ''
 });
 
 /** 头像预览 */
@@ -52,7 +63,8 @@ const uploadAction = '/api/flow/FileUploadServer/uploadFile';
 const uploadData = { direName: 'userAvatar' };
 
 /** 身份证验证正则 */
-const idCardRules = /^(([1-9][0-9]{5}(19|20)[0-9]{2}((0[1-9])|(1[0-2]))([0-2][1-9]|10|20|30|31)[0-9]{3}([0-9]|X|x))|([1-9][0-9]{5}[0-9]{2}((0[1-9])|(1[0-2]))([0-2][1-9]|10|20|30|31)[0-9]{3}))$/;
+const idCardRules =
+  /^(([1-9][0-9]{5}(19|20)[0-9]{2}((0[1-9])|(1[0-2]))([0-2][1-9]|10|20|30|31)[0-9]{3}([0-9]|X|x))|([1-9][0-9]{5}[0-9]{2}((0[1-9])|(1[0-2]))([0-2][1-9]|10|20|30|31)[0-9]{3}))$/;
 
 /** 加载用户信息 */
 async function loadUserInfo() {
@@ -70,12 +82,12 @@ async function loadUserInfo() {
         photo: res.photo || '',
         autographPhoto: res.autographPhoto || '',
         frontcardImage: res.frontcardImage || '',
-        backcardImage: res.backcardImage || '',
+        backcardImage: res.backcardImage || ''
       });
-      avatarPreviewUrl.value = res.photo ? `/api${res.photo}` : '';
-      autographPreviewUrl.value = res.autographPhoto ? `/api${res.autographPhoto}` : '';
-      frontcardPreviewUrl.value = res.frontcardImage ? `/api${res.frontcardImage}` : '';
-      backcardPreviewUrl.value = res.backcardImage ? `/api${res.backcardImage}` : '';
+      avatarPreviewUrl.value = res.photo ? resolveImStaticUrl(res.photo) : '';
+      autographPreviewUrl.value = res.autographPhoto ? resolveImStaticUrl(res.autographPhoto) : '';
+      frontcardPreviewUrl.value = res.frontcardImage ? resolveImStaticUrl(res.frontcardImage) : '';
+      backcardPreviewUrl.value = res.backcardImage ? resolveImStaticUrl(res.backcardImage) : '';
     }
   } catch (error) {
     console.error('获取用户信息失败:', error);
@@ -114,7 +126,7 @@ async function handleSubmit() {
       photo: formData.photo,
       autographPhoto: formData.autographPhoto,
       frontcardImage: formData.frontcardImage,
-      backcardImage: formData.backcardImage,
+      backcardImage: formData.backcardImage
     };
 
     await addressBookApi.fetchUpdateUser(submitData as any);
@@ -146,7 +158,7 @@ function handleAvatarUpload({ file, event }: { file: UploadFile; event?: Progres
       const res = JSON.parse(response);
       if (res.code === '0') {
         formData.photo = res.data.relativeUrl;
-        avatarPreviewUrl.value = `/api${res.data.relativeUrl}`;
+        avatarPreviewUrl.value = resolveImStaticUrl(res.data.relativeUrl);
         message.success('头像上传成功');
       } else {
         message.error(res.message || '上传失败');
@@ -168,7 +180,7 @@ function handleAutographUpload({ file, event }: { file: UploadFile; event?: Prog
       const res = JSON.parse(response);
       if (res.code === '0') {
         formData.autographPhoto = res.data.relativeUrl;
-        autographPreviewUrl.value = `/api${res.data.relativeUrl}`;
+        autographPreviewUrl.value = resolveImStaticUrl(res.data.relativeUrl);
         message.success('签名上传成功');
       } else {
         message.error(res.message || '上传失败');
@@ -190,7 +202,7 @@ function handleFrontCardUpload({ file, event }: { file: UploadFile; event?: Prog
       const res = JSON.parse(response);
       if (res.code === '0') {
         formData.frontcardImage = res.data.relativeUrl;
-        frontcardPreviewUrl.value = `/api${res.data.relativeUrl}`;
+        frontcardPreviewUrl.value = resolveImStaticUrl(res.data.relativeUrl);
         message.success('身份证正面上传成功');
       } else {
         message.error(res.message || '上传失败');
@@ -212,7 +224,7 @@ function handleBackCardUpload({ file, event }: { file: UploadFile; event?: Progr
       const res = JSON.parse(response);
       if (res.code === '0') {
         formData.backcardImage = res.data.relativeUrl;
-        backcardPreviewUrl.value = `/api${res.data.relativeUrl}`;
+        backcardPreviewUrl.value = resolveImStaticUrl(res.data.relativeUrl);
         message.success('身份证反面上传成功');
       } else {
         message.error(res.message || '上传失败');
@@ -262,12 +274,7 @@ onMounted(() => {
 <template>
   <div class="user-info-container">
     <NCard title="个人资料" :bordered="false" size="small">
-      <NForm
-        :model="formData"
-        label-placement="left"
-        label-width="100"
-        require-mark-placement="right-hanging"
-      >
+      <NForm :model="formData" label-placement="left" label-width="100" require-mark-placement="right-hanging">
         <NGrid :cols="3" :x-gap="24" :y-gap="16">
           <NGridItem>
             <NFormItem label="姓名">
@@ -416,9 +423,7 @@ onMounted(() => {
         </NGrid>
 
         <div class="form-actions">
-          <NButton type="primary" :loading="submitting" @click="handleSubmit">
-            保存
-          </NButton>
+          <NButton type="primary" :loading="submitting" @click="handleSubmit">保存</NButton>
         </div>
       </NForm>
     </NCard>

@@ -15,16 +15,16 @@
  *
  * @author chenweihua（重构 2026-08-08 by FlowEngine）
  */
-import { ref, computed, watch } from 'vue';
-import { NModal, NInput, NButton, NScrollbar, NImage, NSpin, useMessage } from 'naive-ui';
-
+import { computed, ref, watch } from 'vue';
+import { NButton, NImage, NInput, NModal, NScrollbar, NSpin, useMessage } from 'naive-ui';
 import { request } from '@/service/request';
-import { isOk, extractList } from '@/utils/response';
+import { extractList, isOk } from '@/utils/response';
 import OrgCollapse from './OrgCollapse.vue';
 import ImEmpty from './ImEmpty.vue';
 
 // IM模块样式 - 与j前端 createGroup.vue 100% 对齐
 import '../styles/im-module.scss';
+import { resolveImAvatarUrl } from '../utils/media-url';
 
 interface Props {
   visible: boolean;
@@ -46,10 +46,10 @@ const message = useMessage();
 /** 弹窗显示状态 */
 const show = computed({
   get: () => props.show ?? props.visible,
-  set: (val) => {
+  set: val => {
     emit('update:visible', val);
     emit('update:show', val);
-  },
+  }
 });
 
 /** 群聊名称 */
@@ -65,21 +65,21 @@ const topAppName = ref('');
 const selectedMembers = ref<any[]>([]);
 
 /** 已选 ID 集合（用于传给 OrgCollapse 同步回显勾选状态） */
-const selectedIds = computed(() => selectedMembers.value.map((m) => String(m.id)));
+const selectedIds = computed(() => selectedMembers.value.map(m => String(m.id)));
 
 /** 当前用户 */
 const currentUser = ref<{ id: string; name: string; avatar: string }>({
   id: localStorage.getItem('USER_ID') || '',
   name: localStorage.getItem('USER_NAME') || '',
-  avatar: localStorage.getItem('USER_PHOTO') || '',
+  avatar: localStorage.getItem('USER_PHOTO') || ''
 });
 
 /** 群名占位符 */
 const namePlaceholder = computed(() => {
   if (selectedMembers.value.length < 2) return '请输入群名';
-  const names = selectedMembers.value.map((m) => m.name).slice(0, 3);
-  if (names.length <= 3) return names.join('、') + '的群聊';
-  return names.join('、') + `等${selectedMembers.value.length}人的群聊`;
+  const names = selectedMembers.value.map(m => m.name).slice(0, 3);
+  if (names.length <= 3) return `${names.join('、')}的群聊`;
+  return `${names.join('、')}等${selectedMembers.value.length}人的群聊`;
 });
 
 /** 应用选择弹窗类型: 0-中部应用, 1-顶部应用 */
@@ -104,16 +104,16 @@ const selectedAppList = ref<any[]>([]);
 const selectedTopAppList = ref<any[]>([]);
 
 /** 已选应用ID集合 */
-const selectedAppIds = computed(() => new Set(selectedAppList.value.map((a) => a.id)));
+const selectedAppIds = computed(() => new Set(selectedAppList.value.map(a => a.id)));
 
 /** 已选顶部应用ID集合 */
-const selectedTopAppIds = computed(() => new Set(selectedTopAppList.value.map((a) => a.id)));
+const selectedTopAppIds = computed(() => new Set(selectedTopAppList.value.map(a => a.id)));
 
 /** 过滤后的应用列表 */
 const filteredAppList = computed(() => {
   if (!appSearchKeyword.value.trim()) return appList.value;
   const kw = appSearchKeyword.value.toLowerCase();
-  return appList.value.filter((a) => a.name?.toLowerCase().includes(kw));
+  return appList.value.filter(a => a.name?.toLowerCase().includes(kw));
 });
 
 // ========== API 请求 ==========
@@ -125,7 +125,7 @@ async function fetchAppList() {
     const res = await request({
       url: '/system/appinfo/list',
       method: 'get',
-      params: { pageSize: 9999 },
+      params: { pageSize: 9999 }
     });
     if (isOk(res)) {
       appList.value = extractList(res);
@@ -147,7 +147,7 @@ async function fetchAppList() {
 function toggleMember(user: any) {
   if (String(user.id) === String(currentUser.value.id)) return; // 不能选自己
 
-  const index = selectedMembers.value.findIndex((m) => String(m.id) === String(user.id));
+  const index = selectedMembers.value.findIndex(m => String(m.id) === String(user.id));
   if (index === -1) {
     selectedMembers.value.push(user);
   } else {
@@ -157,7 +157,7 @@ function toggleMember(user: any) {
 
 /** 删除成员（右侧"群聊人员"列表里的 X） */
 function removeMember(user: any) {
-  const index = selectedMembers.value.findIndex((m) => String(m.id) === String(user.id));
+  const index = selectedMembers.value.findIndex(m => String(m.id) === String(user.id));
   if (index !== -1) {
     selectedMembers.value.splice(index, 1);
   }
@@ -176,25 +176,25 @@ async function handleSubmit() {
     // 参数修复：V2 用 memberIds/memberNames 逗号分隔字符串（非 ids），并去掉 V2 不需要的 userName/userAvatar。
     const params: Record<string, any> = {
       groupName: groupName.value.trim() || namePlaceholder.value,
-      memberIds: selectedMembers.value.map((m) => m.id).join(','),
-      memberNames: selectedMembers.value.map((m) => m.name).join(','),
+      memberIds: selectedMembers.value.map(m => m.id).join(','),
+      memberNames: selectedMembers.value.map(m => m.name).join(',')
     };
 
     // 添加群应用参数（中部应用）
     if (selectedAppList.value.length > 0) {
-      params.appListJson = JSON.stringify(selectedAppList.value.map((a) => a.id));
-      params.apps = selectedAppList.value.map((a) => a.id).join(',');
+      params.appListJson = JSON.stringify(selectedAppList.value.map(a => a.id));
+      params.apps = selectedAppList.value.map(a => a.id).join(',');
     }
 
     // 添加顶部应用参数
     if (selectedTopAppList.value.length > 0) {
-      params.topApps = selectedTopAppList.value.map((a) => a.id).join(',');
+      params.topApps = selectedTopAppList.value.map(a => a.id).join(',');
     }
 
     const res = await request({
       url: '/fe/im/group/create',
       method: 'post',
-      data: params,
+      data: params
     });
 
     if (isOk(res)) {
@@ -248,7 +248,7 @@ function openAppSelect(type: number) {
 function toggleApp(app: any) {
   if (appSelectType.value === 0) {
     // 中部应用
-    const index = selectedAppList.value.findIndex((a) => a.id === app.id);
+    const index = selectedAppList.value.findIndex(a => a.id === app.id);
     if (index === -1) {
       selectedAppList.value.push(app);
     } else {
@@ -256,7 +256,7 @@ function toggleApp(app: any) {
     }
   } else {
     // 顶部应用
-    const index = selectedTopAppList.value.findIndex((a) => a.id === app.id);
+    const index = selectedTopAppList.value.findIndex(a => a.id === app.id);
     if (index === -1) {
       selectedTopAppList.value.push(app);
     } else {
@@ -276,12 +276,12 @@ function isAppSelected(appId: string | number): boolean {
 /** 移除已选应用 */
 function removeApp(app: any, type: number) {
   if (type === 0) {
-    const index = selectedAppList.value.findIndex((a) => a.id === app.id);
+    const index = selectedAppList.value.findIndex(a => a.id === app.id);
     if (index !== -1) {
       selectedAppList.value.splice(index, 1);
     }
   } else {
-    const index = selectedTopAppList.value.findIndex((a) => a.id === app.id);
+    const index = selectedTopAppList.value.findIndex(a => a.id === app.id);
     if (index !== -1) {
       selectedTopAppList.value.splice(index, 1);
     }
@@ -292,7 +292,7 @@ function removeApp(app: any, type: number) {
 function getAvatarUrl(user: any): string {
   const avatar = user.avatar || user.photo || '';
   if (!avatar) return '/image/touxiang.svg';
-  return avatar.startsWith('/') ? `/api${avatar}` : avatar;
+  return resolveImAvatarUrl(avatar);
 }
 
 /** 获取应用图标 */
@@ -305,7 +305,7 @@ function getAppIcon(app: any): string {
 /** 监听弹窗打开 */
 watch(
   () => props.visible,
-  (val) => {
+  val => {
     if (val) {
       resetForm();
       // 添加自己到已选列表（创建群必须包含自己）
@@ -315,8 +315,8 @@ watch(
             id: currentUser.value.id,
             name: currentUser.value.name,
             avatar: currentUser.value.avatar,
-            photo: currentUser.value.avatar,
-          },
+            photo: currentUser.value.avatar
+          }
         ];
       }
     }
@@ -332,32 +332,23 @@ watch(
     :width="700"
     :mask-closable="false"
     :confirm-loading="submitLoading"
-    style="max-width: 700px;"
-    @close="handleClose"
-    @positive-click="handleSubmit"
+    style="max-width: 700px"
     positive-text="创建"
     negative-text="取消"
+    @close="handleClose"
+    @positive-click="handleSubmit"
   >
     <div class="create-group-container">
       <!-- 左侧：成员选择区（OrgCollapse，与 AddGroupMemberDialog 同源） -->
       <div class="left-sider">
-        <OrgCollapse
-          is-select
-          :disabled-me="true"
-          :selected-ids="selectedIds"
-          @select="toggleMember"
-        />
+        <OrgCollapse is-select :disabled-me="true" :selected-ids="selectedIds" @select="toggleMember" />
       </div>
 
       <!-- 右侧：群信息填写区 -->
       <div class="right-sider">
         <!-- 群名称 -->
         <div class="form-item">
-          <NInput
-            v-model:value="groupName"
-            :placeholder="namePlaceholder"
-            clearable
-          />
+          <NInput v-model:value="groupName" :placeholder="namePlaceholder" clearable />
         </div>
 
         <!-- 群聊成员（实时显示已选人员） -->
@@ -365,16 +356,14 @@ watch(
           <div class="selected-header">
             <span>群聊人员</span>
             <span class="selected-count">
-              已选 <strong>{{ selectedMembers.length }}</strong> 个联系人
+              已选
+              <strong>{{ selectedMembers.length }}</strong>
+              个联系人
             </span>
           </div>
-          <NScrollbar style="max-height: 220px;">
+          <NScrollbar style="max-height: 220px">
             <div class="selected-list">
-              <div
-                v-for="user in selectedMembers"
-                :key="user.id"
-                class="selected-item"
-              >
+              <div v-for="user in selectedMembers" :key="user.id" class="selected-item">
                 <NImage
                   :src="getAvatarUrl(user)"
                   width="28"
@@ -387,7 +376,7 @@ watch(
                 </span>
                 <i
                   v-if="String(user.id) !== String(currentUser.id)"
-                  class="i-carbon-close remove-btn"
+                  class="remove-btn i-carbon-close"
                   @click="removeMember(user)"
                 />
               </div>
@@ -402,23 +391,15 @@ watch(
           <div class="app-item">
             <div class="app-label">
               <span>中部应用</span>
-              <NButton text type="primary" size="small" @click="openAppSelect(0)">
-                + 添加应用
-              </NButton>
+              <NButton text type="primary" size="small" @click="openAppSelect(0)">+ 添加应用</NButton>
             </div>
             <div class="selected-apps">
-              <div
-                v-for="app in selectedAppList"
-                :key="app.id"
-                class="app-tag"
-              >
+              <div v-for="app in selectedAppList" :key="app.id" class="app-tag">
                 <img v-if="app.icon" :src="getAppIcon(app)" class="app-icon" alt="" />
                 <span>{{ app.name }}</span>
                 <i class="i-carbon-close" @click="removeApp(app, 0)" />
               </div>
-              <span v-if="selectedAppList.length === 0" class="app-placeholder">
-                未选择应用
-              </span>
+              <span v-if="selectedAppList.length === 0" class="app-placeholder">未选择应用</span>
             </div>
           </div>
 
@@ -426,23 +407,15 @@ watch(
           <div class="app-item">
             <div class="app-label">
               <span>顶部应用</span>
-              <NButton text type="primary" size="small" @click="openAppSelect(1)">
-                + 添加应用
-              </NButton>
+              <NButton text type="primary" size="small" @click="openAppSelect(1)">+ 添加应用</NButton>
             </div>
             <div class="selected-apps">
-              <div
-                v-for="app in selectedTopAppList"
-                :key="app.id"
-                class="app-tag top-app"
-              >
+              <div v-for="app in selectedTopAppList" :key="app.id" class="app-tag top-app">
                 <img v-if="app.icon" :src="getAppIcon(app)" class="app-icon" alt="" />
                 <span>{{ app.name }}</span>
                 <i class="i-carbon-close" @click="removeApp(app, 1)" />
               </div>
-              <span v-if="selectedTopAppList.length === 0" class="app-placeholder">
-                未选择应用
-              </span>
+              <span v-if="selectedTopAppList.length === 0" class="app-placeholder">未选择应用</span>
             </div>
           </div>
         </div>
@@ -454,16 +427,11 @@ watch(
         preset="card"
         :title="appSelectType === 0 ? '选择中部应用' : '选择顶部应用'"
         :width="400"
-        style="max-width: 400px;"
+        style="max-width: 400px"
       >
         <div class="app-select-modal">
           <div class="app-search-box">
-            <NInput
-              v-model:value="appSearchKeyword"
-              placeholder="搜索应用"
-              clearable
-              size="small"
-            >
+            <NInput v-model:value="appSearchKeyword" placeholder="搜索应用" clearable size="small">
               <template #prefix>
                 <i class="i-carbon-search" />
               </template>
@@ -476,11 +444,15 @@ watch(
                 :key="app.id"
                 class="app-select-item"
                 :class="{ 'is-selected': isAppSelected(app.id) }"
+                role="button"
+                tabindex="0"
                 @click="toggleApp(app)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <img v-if="app.icon" :src="getAppIcon(app)" class="app-select-icon" alt="" />
                 <span class="app-select-name">{{ app.name }}</span>
-                <i v-if="isAppSelected(app.id)" class="i-carbon-checkmark check-icon" />
+                <i v-if="isAppSelected(app.id)" class="check-icon i-carbon-checkmark" />
               </div>
               <ImEmpty v-if="filteredAppList.length === 0" text="未找到应用" size="small" />
             </div>

@@ -3,13 +3,14 @@
  * 企业微信 - 主容器（Store 统一数据流版）
  *
  * 数据流：
- *   后台 /fe/im/* + /admin/mmLayIMData/* API
+ *   后台 /fe/im/* API（结构化消息协议，非 LayIM）
  *   → useWecomIm (桥接层) → useSystemDesignStore (共享 Pinia Store)
  *   → wecom-chat.vue / wecom-contact.vue 直接从 Store 读写
  */
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '@/store/modules/auth';
+import WorkAiAgent from '@/views/workbuddy/index.vue';
 import { useWecomIm } from './composables/useWecomIm';
 import { todoList, typeLabelMap } from './data';
 import WecomSideNav from './components/wecom-side-nav.vue';
@@ -23,7 +24,6 @@ import WecomServices from './components/wecom-services.vue';
 import WecomServicesEditor from './components/wecom-services-editor.vue';
 import WecomProfile from './components/wecom-profile.vue';
 // 智能体页面（页内右侧承载，不跳新窗口）
-import WorkAiAgent from '@/views/workbuddy/index.vue';
 
 type TabKey = 'chat' | 'workai' | 'contact' | 'workbench' | 'service' | 'profile' | 'service-settings';
 type ChatSubTab = 'chat' | 'todo' | 'workbench';
@@ -35,9 +35,7 @@ const localTodoList = ref(todoList.map(item => ({ ...item, _done: false })));
 const authStore = useAuthStore();
 const route = useRoute();
 const router = useRouter();
-const currentUserId = computed(() =>
-  (authStore.userInfo.user as any)?.userId?.toString() || ''
-);
+const currentUserId = computed(() => (authStore.userInfo.user as any)?.userId?.toString() || '');
 const isEditMode = computed(() => route.path === '/wecom/edit');
 
 // ========== IM 状态（统一使用 useWecomIm） ==========
@@ -119,11 +117,7 @@ onUnmounted(() => {
   <WecomServicesEditor v-if="isEditMode" @exit="router.push('/wecom')" />
   <div v-else class="wecom-app">
     <!-- 左侧导航栏 -->
-    <WecomSideNav
-      :active-tab="activeTab"
-      :total-unread="totalUnread"
-      @change="handleTabChange"
-    />
+    <WecomSideNav :active-tab="activeTab" :total-unread="totalUnread" @change="handleTabChange" />
 
     <!-- 右侧内容区域 -->
     <main class="wecom-main">
@@ -137,41 +131,51 @@ onUnmounted(() => {
             <div
               class="chat-sub-tab"
               :class="{ active: chatSubTab === 'chat' }"
+              role="button"
+              tabindex="0"
               @click="chatSubTab = 'chat'"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <WecomIcon name="message" :size="15" />
               消息
-              <span
-                v-if="totalUnread > 0"
-                class="chat-sub-badge"
-                :class="{ 'is-many': totalUnread > 99 }"
-              >{{ totalUnread > 99 ? '99+' : totalUnread }}</span>
+              <span v-if="totalUnread > 0" class="chat-sub-badge" :class="{ 'is-many': totalUnread > 99 }">
+                {{ totalUnread > 99 ? '99+' : totalUnread }}
+              </span>
             </div>
             <div
               class="chat-sub-tab"
               :class="{ active: chatSubTab === 'todo' }"
+              role="button"
+              tabindex="0"
               @click="chatSubTab = 'todo'"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <WecomIcon name="list-checks" :size="15" />
               待办
-              <span
-                v-if="todoCount > 0"
-                class="chat-sub-badge"
-                :class="{ 'is-many': todoCount > 99 }"
-              >{{ todoCount > 99 ? '99+' : todoCount }}</span>
+              <span v-if="todoCount > 0" class="chat-sub-badge" :class="{ 'is-many': todoCount > 99 }">
+                {{ todoCount > 99 ? '99+' : todoCount }}
+              </span>
             </div>
             <div
               class="chat-sub-tab"
               :class="{ active: chatSubTab === 'workbench' }"
+              role="button"
+              tabindex="0"
               @click="chatSubTab = 'workbench'"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <WecomIcon name="grid" :size="15" />
               工作台
               <span
                 v-if="workbenchTodoCount > 0"
                 class="chat-sub-badge"
                 :class="{ 'is-many': workbenchTodoCount > 99 }"
-              >{{ workbenchTodoCount > 99 ? '99+' : workbenchTodoCount }}</span>
+              >
+                {{ workbenchTodoCount > 99 ? '99+' : workbenchTodoCount }}
+              </span>
             </div>
           </div>
           <div class="chat-sub-actions">
@@ -181,11 +185,7 @@ onUnmounted(() => {
         </div>
 
         <!-- 消息子Tab → wecom-chat 内部通过 useWecomIm 自行管理数据 -->
-        <WecomChat
-          v-if="chatSubTab === 'chat'"
-          class="chat-sub-content"
-          :chat-list="[]"
-        />
+        <WecomChat v-if="chatSubTab === 'chat'" class="chat-sub-content" :chat-list="[]" />
 
         <!-- 待办子Tab内容 -->
         <div v-else-if="chatSubTab === 'todo'" class="chat-sub-panel">
@@ -199,8 +199,12 @@ onUnmounted(() => {
               :key="item.id"
               class="sub-list-item"
               :class="{ done: item._done }"
+              role="button"
+              tabindex="0"
               @click="toggleTodoDone(item.id)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <div class="sub-item-check" :class="{ checked: item._done }">
                 <span v-if="item._done">✓</span>
               </div>
@@ -218,21 +222,14 @@ onUnmounted(() => {
         </div>
 
         <!-- 工作台子Tab内容 -->
-        <WecomWorkbench
-          v-else-if="chatSubTab === 'workbench'"
-          class="chat-sub-content"
-        />
+        <WecomWorkbench v-else-if="chatSubTab === 'workbench'" class="chat-sub-content" />
       </template>
 
       <!-- 智能体模块（页内右侧承载 WorkAi Agent 完整页面，带自己的 sidebar+main） -->
       <WorkAiAgent v-else-if="activeTab === 'workai'" class="wecom-workai-wrap" />
 
       <!-- 通讯录模块（内部通过 Store 获取数据） -->
-      <WecomContact
-        v-else-if="activeTab === 'contact'"
-        @chat-user="handleContactChat"
-        @open-group="handleOpenGroup"
-      />
+      <WecomContact v-else-if="activeTab === 'contact'" @chat-user="handleContactChat" @open-group="handleOpenGroup" />
 
       <!-- 应用模块 -->
       <WecomApps v-else-if="activeTab === 'workbench'" @open-service="handleOpenService" />
@@ -324,7 +321,13 @@ onUnmounted(() => {
   cursor: pointer;
   border: none;
   border-radius: 6px;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   line-height: 1;
   height: 24px;
   box-sizing: border-box;
@@ -441,8 +444,13 @@ onUnmounted(() => {
   padding: 8px 0;
 }
 
-.sub-list-scroll::-webkit-scrollbar { width: 4px; }
-.sub-list-scroll::-webkit-scrollbar-thumb { background: var(--fill-3); border-radius: 4px; }
+.sub-list-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+.sub-list-scroll::-webkit-scrollbar-thumb {
+  background: var(--fill-3);
+  border-radius: 4px;
+}
 
 /* 待办/通知列表项 */
 .sub-list-item {
@@ -474,7 +482,13 @@ onUnmounted(() => {
   flex-shrink: 0;
   font-size: 11px;
   color: transparent;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .sub-item-check.checked {
@@ -516,10 +530,22 @@ onUnmounted(() => {
   font-weight: 500;
 }
 
-.sub-item-tag.approval { background: var(--danger-soft); color: #EF4444; }
-.sub-item-tag.task { background: #eff6ff; color: #3B82F6; }
-.sub-item-tag.notice { background: color-mix(in srgb, rgb(var(--primary-color)) 6%, var(--mix-base)); color: rgb(var(--primary-color)); }
-.sub-item-tag.cc { background: #f5f3ff; color: #8B5CF6; }
+.sub-item-tag.approval {
+  background: var(--danger-soft);
+  color: #ef4444;
+}
+.sub-item-tag.task {
+  background: #eff6ff;
+  color: #3b82f6;
+}
+.sub-item-tag.notice {
+  background: color-mix(in srgb, rgb(var(--primary-color)) 6%, var(--mix-base));
+  color: rgb(var(--primary-color));
+}
+.sub-item-tag.cc {
+  background: #f5f3ff;
+  color: #8b5cf6;
+}
 
 .sub-item-from {
   color: var(--text-3);
@@ -532,7 +558,7 @@ onUnmounted(() => {
 .sub-item-urgent {
   padding: 2px 8px;
   background: var(--danger-soft);
-  color: #EF4444;
+  color: #ef4444;
   font-size: 11px;
   border-radius: 4px;
   font-weight: 600;

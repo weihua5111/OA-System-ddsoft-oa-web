@@ -1,15 +1,15 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 消息转发弹窗组件
  * 使用公共 UserSelector 组件
  * @author chenweihua
  */
-import { ref, computed, watch, nextTick } from 'vue';
-import { NModal, NImage, useMessage } from 'naive-ui';
-
-import UserSelector from '@/views/design/components/UserSelector/index.vue';
-import { useSystemDesignStore } from '@/store/modules/systemDesign';
+import { computed, nextTick, ref, watch } from 'vue';
+import { NImage, NModal, useMessage } from 'naive-ui';
 import { request } from '@/service/request';
+import { useSystemDesignStore } from '@/store/modules/systemDesign';
+import UserSelector from '@/views/design/components/UserSelector/index.vue';
+import { resolveImStaticUrl } from '../utils/media-url';
 
 interface MessageItem {
   msgId?: string;
@@ -35,10 +35,6 @@ interface UserItem {
   type?: string;
 }
 
-const userSelectorRef = ref<{
-  show: (users?: UserItem[]) => void;
-} | null>(null);
-
 const props = defineProps<{
   visible: boolean;
   /** 要转发的消息列表 */
@@ -55,6 +51,10 @@ const emit = defineEmits<{
   (e: 'update:visible', value: boolean): void;
   (e: 'success'): void;
 }>();
+
+const userSelectorRef = ref<{
+  show: (users?: UserItem[]) => void;
+} | null>(null);
 
 const message = useMessage();
 const systemDesignStore = useSystemDesignStore();
@@ -93,7 +93,7 @@ async function getSenderNameByFromId(msg: MessageItem): Promise<string> {
       const res: any = await request({
         url: '/fe/im/session/userInfo',
         method: 'get',
-        params: { userId: idStr },
+        params: { userId: idStr }
       });
 
       if (res?.data) {
@@ -121,7 +121,7 @@ function getSenderNameByFromIdSync(msg: MessageItem): string {
     const idStr = String(fromId);
     if (userInfoCache.value[idStr]) {
       const info = userInfoCache.value[idStr];
-      return info.nickName || info.userName || '用户' + idStr;
+      return info.nickName || info.userName || `用户${idStr}`;
     }
 
     const profile = systemDesignStore.getImUserProfileById(fromId);
@@ -130,7 +130,7 @@ function getSenderNameByFromIdSync(msg: MessageItem): string {
     }
 
     // 缓存和 profile 都找不到，返回"用户"+ID
-    return '用户' + idStr;
+    return `用户${idStr}`;
   }
 
   return '未知用户';
@@ -157,59 +157,7 @@ function normalizeContentType(raw: any): string {
 }
 
 function normalizeMediaUrl(url?: string) {
-  const raw = (url || '').trim();
-  if (!raw) return '';
-
-  // Handle localhost URLs first - extract path and convert to /dev-api/ prefix
-  // This must come before the generic http check
-  if (raw.startsWith('http://localhost:8080/') || raw.startsWith('https://localhost:8080/')) {
-    try {
-      const parsed = new URL(raw);
-      if (parsed.pathname.startsWith('/files/')) {
-        return `/dev-api${parsed.pathname}${parsed.search}`;
-      }
-      if (parsed.pathname.startsWith('/api/files/')) {
-        return `/dev-api${parsed.pathname.replace('/api', '')}${parsed.search}`;
-      }
-    } catch {
-      // ignore
-    }
-  }
-
-  // Handle localhost:8080/files/ pattern (alternative check)
-  if (raw.includes('localhost:8080/files/')) {
-    const match = raw.match(/localhost:8080(\/files\/.*)/);
-    if (match) {
-      return `/dev-api${match[1]}`;
-    }
-  }
-
-  // Already has /dev-api/ pattern - keep as is
-  if (raw.startsWith('/dev-api/')) {
-    return raw;
-  }
-
-  // Already has /files/ pattern - add /dev-api/ prefix
-  if (raw.startsWith('/files/')) {
-    return '/dev-api' + raw;
-  }
-
-  // Handle files/xxx pattern (without leading slash)
-  if (raw.startsWith('files/')) {
-    return '/dev-api/' + raw;
-  }
-
-  // Handle /api/files/xxx pattern - convert to /dev-api/files/xxx
-  if (raw.startsWith('/api/files/')) {
-    return raw.replace('/api/files/', '/dev-api/files/');
-  }
-
-  // For relative paths starting with /, treat as /dev-api/ prefix
-  if (raw.startsWith('/')) {
-    return '/dev-api' + raw;
-  }
-
-  return raw;
+  return resolveImStaticUrl(url);
 }
 
 function getPreviewImageUrl(msg: MessageItem) {
@@ -252,7 +200,7 @@ const confirmLoading = ref(false);
 const currentUser = computed(() => ({
   id: localStorage.getItem('USER_ID') || '',
   name: localStorage.getItem('USER_NAME') || '',
-  avatar: localStorage.getItem('USER_PHOTO') || '',
+  avatar: localStorage.getItem('USER_PHOTO') || ''
 }));
 
 // 显示用户选择器
@@ -307,11 +255,15 @@ async function executeForward(users: UserItem[]) {
         const toName = user.name || user.username || '好友';
 
         // 预加载所有消息发送者的用户信息
-        const uniqueFromIds = [...new Set(
-          selectedMessages.value
-            .map(msg => String((msg as any).fromid || (msg as any).fromId || (msg as any).userId || (msg as any).userid || ''))
-            .filter(Boolean)
-        )];
+        const uniqueFromIds = [
+          ...new Set(
+            selectedMessages.value
+              .map(msg =>
+                String((msg as any).fromid || (msg as any).fromId || (msg as any).userId || (msg as any).userid || '')
+              )
+              .filter(Boolean)
+          )
+        ];
 
         if (uniqueFromIds.length > 0) {
           console.log('[ForwardDialog] 准备获取用户信息的 IDs:', uniqueFromIds);
@@ -326,7 +278,8 @@ async function executeForward(users: UserItem[]) {
         // 调试：检查每条消息的 fromId
         selectedMessages.value.forEach((msg, idx) => {
           const fromId = (msg as any).fromid || (msg as any).fromId || (msg as any).userId || (msg as any).userid;
-          const fromusername = (msg as any).fromusername || msg.fromName || (msg as any).username || (msg as any).fromUserName;
+          const fromusername =
+            (msg as any).fromusername || msg.fromName || (msg as any).username || (msg as any).fromUserName;
           console.log(`[ForwardDialog] 消息[${idx}] fromId: ${fromId}, fromusername: ${fromusername}`);
           console.log(`[ForwardDialog] 消息[${idx}] 完整字段:`, JSON.stringify(msg));
         });
@@ -336,12 +289,12 @@ async function executeForward(users: UserItem[]) {
           createdAt: date,
           from: fromName,
           to: toName,
-          items: selectedMessages.value.map((msg) => {
+          items: selectedMessages.value.map(msg => {
             // 根据 contentType 和文件字段综合判断类型
             const contentType = normalizeContentType(msg.contentType);
-            const hasFileUrl = !!(msg.fileUrl || (msg as any).url || (msg as any)._parsed?.url || msg.content);
-            const hasFileName = !!(msg.fileName);
-            
+            const hasFileUrl = Boolean(msg.fileUrl || (msg as any).url || (msg as any)._parsed?.url || msg.content);
+            const hasFileName = Boolean(msg.fileName);
+
             // 如果有文件名或文件 URL，优先判定为文件类型
             let type = contentType;
             if (hasFileName && type === 'TEXT') {
@@ -350,18 +303,19 @@ async function executeForward(users: UserItem[]) {
             if (hasFileUrl && type === 'TEXT' && !msg.content?.trim()) {
               type = 'FILE';
             }
-            
+
             // 兼容多种 URL 字段：fileUrl, url, _parsed.url, content
-            const rawFileUrl = (msg as any).fileUrl || (msg as any).url || (msg as any)._parsed?.url || msg.content || '';
+            const rawFileUrl =
+              (msg as any).fileUrl || (msg as any).url || (msg as any)._parsed?.url || msg.content || '';
             return {
               sender: getSenderNameByFromIdSync(msg),
               type,
-              text: type === 'TEXT' ? (msg.content || '') : '',
+              text: type === 'TEXT' ? msg.content || '' : '',
               fileName: msg.fileName || '',
               fileUrl: type !== 'TEXT' ? normalizeMediaUrl(rawFileUrl) : '',
-              time: (msg as any).timestamp || (msg as any).sendTime || (msg as any).date || date,
+              time: (msg as any).timestamp || (msg as any).sendTime || (msg as any).date || date
             };
-          }),
+          })
         };
 
         const payload = {
@@ -371,14 +325,14 @@ async function executeForward(users: UserItem[]) {
           content: JSON.stringify(mergePayload),
           fileName: '',
           fileSize: null,
-          fileUrl: '',
+          fileUrl: ''
         };
 
         // 20260807-迁移到 V2：/admin/mmLayIMData/message/send → POST /fe/im/message/send
         await request({
           url: '/fe/im/message/send',
           method: 'post',
-          data: payload,
+          data: payload
         });
         continue;
       }
@@ -392,14 +346,14 @@ async function executeForward(users: UserItem[]) {
           content: msg.content || msg.fileUrl || '',
           fileName: msg.fileName || '',
           fileSize: msg.fileSize ? Number(msg.fileSize) : null,
-          fileUrl: msg.fileUrl || '',
+          fileUrl: msg.fileUrl || ''
         };
 
         // 20260807-迁移到 V2：/admin/mmLayIMData/message/send → POST /fe/im/message/send
         await request({
           url: '/fe/im/message/send',
           method: 'post',
-          data: payload,
+          data: payload
         });
       }
     }
@@ -431,19 +385,23 @@ function init(messages: MessageItem[]) {
 }
 
 // 监听 visible
-watch(() => props.visible, (val) => {
-  if (!val) {
-    selectedMessages.value = [];
-    selectedUsers.value = [];
-  } else if (props.messages && props.messages.length > 0) {
-    // 使用外部传入的消息列表
-    selectedMessages.value = [...props.messages];
-  }
-}, { immediate: true });
+watch(
+  () => props.visible,
+  val => {
+    if (!val) {
+      selectedMessages.value = [];
+      selectedUsers.value = [];
+    } else if (props.messages && props.messages.length > 0) {
+      // 使用外部传入的消息列表
+      selectedMessages.value = [...props.messages];
+    }
+  },
+  { immediate: true }
+);
 
 // 暴露方法
 defineExpose({
-  init,
+  init
 });
 </script>
 
@@ -457,7 +415,7 @@ defineExpose({
     :mask-closable="false"
     :confirm-loading="confirmLoading"
     style="border-radius: 10px"
-    @update:show="(val) => emit('update:visible', val)"
+    @update:show="val => emit('update:visible', val)"
   >
     <div class="forward-container">
       <!-- 已选消息预览 -->
@@ -466,16 +424,19 @@ defineExpose({
           <span>已选消息 ({{ selectedMessages.length }})</span>
         </div>
         <div class="preview-list">
-          <div
-            v-for="(msg, index) in selectedMessages"
-            :key="index"
-            class="preview-item"
-          >
+          <div v-for="(msg, index) in selectedMessages" :key="index" class="preview-item">
             <template v-if="msg.contentType === 'TEXT'">
               <div class="text-content">{{ msg.content }}</div>
             </template>
             <template v-else-if="msg.contentType === 'IMAGE'">
-              <div class="image-content clickable" @click="openPreviewImage(msg)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              <div
+                class="image-content clickable"
+                role="button"
+                tabindex="0"
+                @click="openPreviewImage(msg)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <NImage
                   :src="getPreviewImageUrl(msg)"
                   width="60"
@@ -486,7 +447,14 @@ defineExpose({
               </div>
             </template>
             <template v-else-if="msg.contentType === 'FILE'">
-              <div class="file-content clickable" @click="handleFileClick(msg)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              <div
+                class="file-content clickable"
+                role="button"
+                tabindex="0"
+                @click="handleFileClick(msg)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <i class="i-carbon-document" />
                 <span>{{ msg.fileName || '文件' }}</span>
               </div>
@@ -495,9 +463,7 @@ defineExpose({
               <div class="text-content">[{{ msg.contentType }}]</div>
             </template>
           </div>
-          <div v-if="selectedMessages.length === 0" class="empty-tip">
-            暂无选择的转发消息
-          </div>
+          <div v-if="selectedMessages.length === 0" class="empty-tip">暂无选择的转发消息</div>
         </div>
       </div>
 
@@ -507,17 +473,8 @@ defineExpose({
           <span>转发给 ({{ selectedUsers.length }})</span>
         </div>
         <div class="selected-users">
-          <div
-            v-for="user in selectedUsers"
-            :key="user.id"
-            class="selected-user"
-          >
-            <NImage
-              :src="getAvatarUrl(user)"
-              width="32"
-              height="32"
-              :img-props="{ style: 'border-radius: 50%;' }"
-            />
+          <div v-for="user in selectedUsers" :key="user.id" class="selected-user">
+            <NImage :src="getAvatarUrl(user)" width="32" height="32" :img-props="{ style: 'border-radius: 50%;' }" />
             <span>{{ user.name || user.username || user.groupname }}</span>
           </div>
         </div>
@@ -526,7 +483,7 @@ defineExpose({
 
     <template #action>
       <div class="dialog-actions">
-        <button class="btn btn-default" @click="handleShowUserSelector" :disabled="selectedMessages.length === 0">
+        <button class="btn btn-default" :disabled="selectedMessages.length === 0" @click="handleShowUserSelector">
           <i class="i-carbon-add" />
           添加接收人
         </button>
@@ -534,8 +491,8 @@ defineExpose({
           <button class="btn btn-default" @click="handleClose">取消</button>
           <button
             class="btn btn-primary"
-            @click="executeForward(selectedUsers)"
             :disabled="selectedUsers.length === 0 || confirmLoading"
+            @click="executeForward(selectedUsers)"
           >
             {{ confirmLoading ? '转发中...' : '转发' }}
           </button>
@@ -545,11 +502,7 @@ defineExpose({
   </NModal>
 
   <!-- 用户选择器 -->
-  <UserSelector
-    ref="userSelectorRef"
-    :limit="10"
-    @confirm="handleUserConfirm"
-  />
+  <UserSelector ref="userSelectorRef" :limit="10" @confirm="handleUserConfirm" />
 </template>
 
 <style scoped>
@@ -676,7 +629,13 @@ defineExpose({
   border-radius: 6px;
   font-size: 14px;
   cursor: pointer;
-  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+  transition:
+    transform 0.15s,
+    opacity 0.15s,
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    box-shadow 0.15s;
 }
 
 .btn-default {
@@ -711,4 +670,3 @@ defineExpose({
   cursor: not-allowed;
 }
 </style>
-

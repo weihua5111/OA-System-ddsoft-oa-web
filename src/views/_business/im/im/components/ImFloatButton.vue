@@ -3,11 +3,11 @@
  * FlowEngine IM 悬浮球组件
  * 对齐j前端样式: 白色圆形固定右侧中央, 带头像徽章/消息图标
  */
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
 import { NIcon } from 'naive-ui';
-
 import { useAuthStore } from '@/store/modules/auth';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
+import { resolveImAvatarUrl } from '../utils/media-url';
 
 const emit = defineEmits<{
   (e: 'click'): void;
@@ -24,14 +24,14 @@ const unreadCount = computed(() => {
 // 消息列表 - 直接使用 Pinia store
 const imMsgObj = computed(() => {
   const messageList = systemDesignStore.messageList || [];
-  const newArr = messageList.filter((item: any) => item['badge']);
+  const newArr = messageList.filter((item: any) => item.badge);
   return newArr[0] || {};
 });
 
 // 头像地址
 const avatarUrl = computed(() => {
   if (imMsgObj.value?.avatar) {
-    return '/api' + imMsgObj.value.avatar;
+    return resolveImAvatarUrl(imMsgObj.value.avatar);
   }
   return authStore.userInfo?.avatar || '';
 });
@@ -54,7 +54,14 @@ function handleClick() {
 </script>
 
 <template>
-  <div class="im-box" @click="handleClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+  <div
+    class="im-box"
+    role="button"
+    tabindex="0"
+    @click="handleClick"
+    @keydown.enter.prevent="$event.currentTarget?.click()"
+    @keydown.space.prevent="$event.currentTarget?.click()"
+  >
     <!-- 有未读消息且有头像时显示头像+徽章 -->
     <div v-if="showAvatar" class="im-avatar-wrapper">
       <div class="im-badge">
@@ -63,8 +70,17 @@ function handleClick() {
       <img :src="avatarUrl" class="im-avatar twinkle" alt="avatar" @error="onAvatarError" />
     </div>
     <!-- 无未读时显示固定图标 -->
-    <svg class="im-icon" style="color: rgb(var(--primary-color))" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
-      <path d="M900.32 909.62c-14.668 9.906 8.32 106.111-8.217 113.56-21.018 9.473-82.074-70.553-105.472-65.612-22.605 4.787-46.208 7.347-70.451 7.347-78.413 0-149.965-26.547-204.314-70.195 0 0 405.018-48.077 465.818-355.277 10.06-50.816 46.336 93.03 46.336 146.995 0 91.341-48.615 172.39-123.7 223.181z m-416.563-48.334c-32.41 0-64.051-2.841-94.669-8.243-32.69-5.76-139.212 110.234-169.19 98.919-32.23-12.186 1.74-159.284-15.846-169.908C75.462 704.282 0.02 575.693 0.02 430.644 0.02 192.793 216.596 0 483.757 0 750.893 0 967.47 192.794 967.47 430.643S750.893 861.286 483.757 861.286z m-219.34-479.692c-31.156 0-56.397 26.163-56.397 58.393 0 32.256 25.241 58.42 56.396 58.42 31.156 0 56.397-26.164 56.397-58.42 0-32.23-25.241-58.393-56.397-58.393z m225.203 0c-31.36 0-56.807 26.163-56.807 58.393 0 32.256 25.447 58.42 56.807 58.42 31.36 0 56.806-26.164 56.806-58.42 0-32.23-25.446-58.393-56.806-58.393z m213.606 0c-31.386 0-56.806 26.163-56.806 58.393 0 32.256 25.42 58.42 56.806 58.42 31.36 0 56.78-26.164 56.78-58.42 0-32.23-25.42-58.393-56.78-58.393z" fill="currentColor"/>
+    <svg
+      class="im-icon"
+      style="color: rgb(var(--primary-color))"
+      viewBox="0 0 1024 1024"
+      xmlns="http://www.w3.org/2000/svg"
+      xmlns:xlink="http://www.w3.org/1999/xlink"
+    >
+      <path
+        d="M900.32 909.62c-14.668 9.906 8.32 106.111-8.217 113.56-21.018 9.473-82.074-70.553-105.472-65.612-22.605 4.787-46.208 7.347-70.451 7.347-78.413 0-149.965-26.547-204.314-70.195 0 0 405.018-48.077 465.818-355.277 10.06-50.816 46.336 93.03 46.336 146.995 0 91.341-48.615 172.39-123.7 223.181z m-416.563-48.334c-32.41 0-64.051-2.841-94.669-8.243-32.69-5.76-139.212 110.234-169.19 98.919-32.23-12.186 1.74-159.284-15.846-169.908C75.462 704.282 0.02 575.693 0.02 430.644 0.02 192.793 216.596 0 483.757 0 750.893 0 967.47 192.794 967.47 430.643S750.893 861.286 483.757 861.286z m-219.34-479.692c-31.156 0-56.397 26.163-56.397 58.393 0 32.256 25.241 58.42 56.396 58.42 31.156 0 56.397-26.164 56.397-58.42 0-32.23-25.241-58.393-56.397-58.393z m225.203 0c-31.36 0-56.807 26.163-56.807 58.393 0 32.256 25.447 58.42 56.807 58.42 31.36 0 56.806-26.164 56.806-58.42 0-32.23-25.446-58.393-56.806-58.393z m213.606 0c-31.386 0-56.806 26.163-56.806 58.393 0 32.256 25.42 58.42 56.806 58.42 31.36 0 56.78-26.164 56.78-58.42 0-32.23-25.42-58.393-56.78-58.393z"
+        fill="currentColor"
+      />
     </svg>
   </div>
 </template>

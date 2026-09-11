@@ -5,16 +5,16 @@
  * 与j前端 content.vue 100% 对齐
  * @author chenweihua
  */
-import { computed, ref, watch, nextTick, onMounted } from 'vue';
-import { NScrollbar, NImage, NButton, NPopover, NTag, NSpace, NImagePreview, NModal } from 'naive-ui';
-
-import type { Message } from '../types/im';
-import ImEmpty from './ImEmpty.vue';
-import VideoMessage from './VideoMessage.vue';
-import VoiceMessage from './VoiceMessage.vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { NButton, NImage, NImagePreview, NModal, NPopover, NScrollbar, NSpace, NTag } from 'naive-ui';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import { getLocale } from '@/utils/format';
 import { getDefaultAvatarBySex, normalizeSexValue } from '@/utils/avatar';
+import type { Message } from '../types/im';
+import { resolveImAvatarUrl, resolveImStaticUrl } from '../utils/media-url';
+import ImEmpty from './ImEmpty.vue';
+import VideoMessage from './VideoMessage.vue';
+import VoiceMessage from './VoiceMessage.vue';
 import '../styles/im-module.scss';
 
 interface Props {
@@ -22,7 +22,7 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  height: '',
+  height: ''
 });
 
 const emit = defineEmits<{
@@ -44,10 +44,14 @@ const currentSession = computed(() => {
   if (!currentSessionId.value) return null;
   const list = systemDesignStore.messageList || [];
   // 选中 ID 统一为消息表 session_id；兼容旧数据中仍使用会话主键 id 的情况。
-  return list.find((s: any) => {
-    const messageSessionId = s.sessionId || s.msgSessionId || s.chatSessionId;
-    return String(messageSessionId) === String(currentSessionId.value) || String(s.id) === String(currentSessionId.value);
-  }) || null;
+  return (
+    list.find((s: any) => {
+      const messageSessionId = s.sessionId || s.msgSessionId || s.chatSessionId;
+      return (
+        String(messageSessionId) === String(currentSessionId.value) || String(s.id) === String(currentSessionId.value)
+      );
+    }) || null
+  );
 });
 const messages = computed(() => {
   const session = currentSession.value;
@@ -97,7 +101,7 @@ const currentUserAvatar = computed(() => {
       const user = JSON.parse(userStr);
       const avatar = user?.avatar || '';
       if (!avatar) return '';
-      const normalized = avatar.startsWith('/') && !avatar.startsWith('/api') ? `/api${avatar}` : avatar;
+      const normalized = resolveImAvatarUrl(avatar);
       // 前端内置默认头像不作为“已上传头像”处理，统一回退到按性别默认图
       if (isFrontDefaultAvatar(normalized)) return '';
       return normalized;
@@ -132,10 +136,28 @@ const showMultiSelect = ref(false);
 const selectedMessageIds = ref<string[]>([]);
 
 function formatTime(timestamp: string | number | undefined): string {
-  if (!timestamp) return '';
-  const date = new Date(timestamp);
+  if (timestamp === undefined || timestamp === null || timestamp === '') return '';
+  let value: string | number = timestamp;
+  // 兼容：持久化后毫秒时间戳可能变成纯数字字符串（如 "1757..."），先转回数字再解析
+  if (typeof value === 'string' && /^\d+$/.test(value)) value = Number(value);
+  let date = new Date(value);
+  // 兼容后端 "YYYY-MM-DD HH:mm:ss"（空格分隔）格式：补上 T 使其可被 new Date 解析
+  if (
+    Number.isNaN(date.getTime()) &&
+    typeof value === 'string' &&
+    /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(value)
+  ) {
+    date = new Date(String(value).replace(' ', 'T'));
+  }
+  // 解析不了的时间不再渲染 "Invalid Date"，直接置空
+  if (Number.isNaN(date.getTime())) return '';
   return date.toLocaleString(getLocale(), {
-    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit'
   });
 }
 
@@ -146,26 +168,106 @@ function renderTextContent(content: string): string {
   // GIF 表情 key 到 Unicode emoji 的映射
   // GIF 图片不存在时，用最接近的 Unicode emoji 替代
   const gifEmojiMap: Record<string, string> = {
-    '0': '🙂', '1': '😕', '2': '😍', '3': '😶', '4': '😎',
-    '5': '😭', '6': '😊', '7': '🤐', '8': '😴', '9': '😭',
-    '10': '😰', '11': '😡', '12': '😜', '13': '😁', '14': '😲',
-    '15': '😢', '16': '😎', '17': '😰', '18': '🤯', '19': '🤢',
-    '20': '😏', '21': '😍', '22': '🙄', '23': '😤', '24': '🤤',
-    '25': '😪', '26': '😨', '27': '😅', '28': '😄', '29': '😡',
-    '30': '💪', '31': '🤬', '32': '🤔', '33': '🤫', '34': '😵',
-    '35': '😩', '36': '😱', '37': '💀', '38': '👊', '39': '👋',
-    '40': '💦', '41': '🤌', '42': '👏', '43': '😅', '44': '😏',
-    '45': '😝', '46': '😝', '47': '😪', '48': '😒', '49': '😣',
-    '50': '😿', '51': '😘', '52': '😱', '53': '😿', '54': '🔪',
-    '55': '🍉', '56': '🍺', '57': '🏀', '58': '🏓', '59': '☕',
-    '60': '🍚', '61': '🐷', '62': '🌹', '63': '🥀', '64': '💋',
-    '65': '❤️', '66': '💔', '67': '🎂', '68': '⚡', '69': '💣',
-    '70': '🗡️', '71': '⚽', '72': '🐛', '73': '💩', '74': '🌙',
-    '75': '☀️', '76': '🎁', '77': '🤗', '78': '💪', '79': '💪',
-    '80': '🤝', '81': '✌️', '82': '🤜', '83': '😘', '84': '👊',
-    '85': '👎', '86': '👌', '87': '❤️', '88': '❤️', '89': '😘',
-    '90': '💎', '91': '🍬', '92': '💊', '93': '🧼', '94': '📝',
-    '95': '🎵', '96': '✌️', '97': '⏰', '98': '🎁', '99': '🎵',
+    '0': '🙂',
+    '1': '😕',
+    '2': '😍',
+    '3': '😶',
+    '4': '😎',
+    '5': '😭',
+    '6': '😊',
+    '7': '🤐',
+    '8': '😴',
+    '9': '😭',
+    '10': '😰',
+    '11': '😡',
+    '12': '😜',
+    '13': '😁',
+    '14': '😲',
+    '15': '😢',
+    '16': '😎',
+    '17': '😰',
+    '18': '🤯',
+    '19': '🤢',
+    '20': '😏',
+    '21': '😍',
+    '22': '🙄',
+    '23': '😤',
+    '24': '🤤',
+    '25': '😪',
+    '26': '😨',
+    '27': '😅',
+    '28': '😄',
+    '29': '😡',
+    '30': '💪',
+    '31': '🤬',
+    '32': '🤔',
+    '33': '🤫',
+    '34': '😵',
+    '35': '😩',
+    '36': '😱',
+    '37': '💀',
+    '38': '👊',
+    '39': '👋',
+    '40': '💦',
+    '41': '🤌',
+    '42': '👏',
+    '43': '😅',
+    '44': '😏',
+    '45': '😝',
+    '46': '😝',
+    '47': '😪',
+    '48': '😒',
+    '49': '😣',
+    '50': '😿',
+    '51': '😘',
+    '52': '😱',
+    '53': '😿',
+    '54': '🔪',
+    '55': '🍉',
+    '56': '🍺',
+    '57': '🏀',
+    '58': '🏓',
+    '59': '☕',
+    '60': '🍚',
+    '61': '🐷',
+    '62': '🌹',
+    '63': '🥀',
+    '64': '💋',
+    '65': '❤️',
+    '66': '💔',
+    '67': '🎂',
+    '68': '⚡',
+    '69': '💣',
+    '70': '🗡️',
+    '71': '⚽',
+    '72': '🐛',
+    '73': '💩',
+    '74': '🌙',
+    '75': '☀️',
+    '76': '🎁',
+    '77': '🤗',
+    '78': '💪',
+    '79': '💪',
+    '80': '🤝',
+    '81': '✌️',
+    '82': '🤜',
+    '83': '😘',
+    '84': '👊',
+    '85': '👎',
+    '86': '👌',
+    '87': '❤️',
+    '88': '❤️',
+    '89': '😘',
+    '90': '💎',
+    '91': '🍬',
+    '92': '💊',
+    '93': '🧼',
+    '94': '📝',
+    '95': '🎵',
+    '96': '✌️',
+    '97': '⏰',
+    '98': '🎁',
+    '99': '🎵'
   };
 
   // 处理 [emoji]xxx[/emoji] 格式（旧格式 GIF 表情）
@@ -184,7 +286,7 @@ function formatFileSize(bytes: string | number): string {
   if (size === 0) return '0 B';
   const units = ['B', 'KB', 'MB', 'GB'];
   const i = Math.min(Math.floor(Math.log(size) / Math.log(1024)), units.length - 1);
-  return `${(size / Math.pow(1024, i)).toFixed(2)} ${units[i]}`;
+  return `${(size / 1024 ** i).toFixed(2)} ${units[i]}`;
 }
 
 /** 从消息对象中提取真实文件字节数（优先取上传时落库的 size，兜底取文件对象 size） */
@@ -197,7 +299,7 @@ function getMessageFileSize(msg: any): string | number {
     msg?.fileLength,
     msg?.fileByteSize,
     msg?.file?.size,
-    msg?.rawFile?.size,
+    msg?.rawFile?.size
   ];
 
   for (const value of candidates) {
@@ -232,7 +334,7 @@ async function resolveFileSizeByUrl(msg: any) {
 }
 
 function syncFileMessageSize(messages: any[]) {
-  messages.forEach((msg) => {
+  messages.forEach(msg => {
     if (getContentType(msg) !== 'FILE') return;
     const size = Number(getMessageFileSize(msg));
     if (Number.isFinite(size) && size > 0) return;
@@ -244,27 +346,35 @@ function syncFileMessageSize(messages: any[]) {
 function getFileIcon(fileName: string): string {
   if (!fileName) return '/icons/file-types/default.svg';
   const ext = fileName.split('.').pop()?.toLowerCase() || '';
-  
+
   // 文档类
   if (['doc', 'docx'].includes(ext)) return '/icons/file-types/word.svg';
   if (['xls', 'xlsx'].includes(ext)) return '/icons/file-types/excel.svg';
   if (['ppt', 'pptx'].includes(ext)) return '/icons/file-types/ppt.svg';
   if (['pdf'].includes(ext)) return '/icons/file-types/pdf.svg';
   if (['txt', 'md'].includes(ext)) return '/icons/file-types/txt.svg';
-  
+
   // 压缩包
   if (['zip', 'rar', '7z', 'tar', 'gz'].includes(ext)) return '/icons/file-types/zip.svg';
-  
+
   // 图片
-  if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'svg', 'webp', 'mp3', 'mp4', 'avi', 'mov'].includes(ext)) return '/icons/file-types/image.svg';
-  
+  if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'svg', 'webp', 'mp3', 'mp4', 'avi', 'mov'].includes(ext))
+    return '/icons/file-types/image.svg';
+
   // 默认
   return '/icons/file-types/default.svg';
 }
 
 function isSystemMessage(msg: any): boolean {
   const ct = msg.contentType || '';
-  const sysTypes = ['withdraw', 'groupOutUserText', 'groupAddUserText', 'groupUpdataName', 'groupUpdataAvatar', 'endConsultation'];
+  const sysTypes = [
+    'withdraw',
+    'groupOutUserText',
+    'groupAddUserText',
+    'groupUpdataName',
+    'groupUpdataAvatar',
+    'endConsultation'
+  ];
   return sysTypes.includes(ct);
 }
 
@@ -276,7 +386,7 @@ function getSystemMessageText(msg: any): string {
     groupAddUserText: msg.content || '[用户加入群聊]',
     groupUpdataName: msg.content || '[群名变更]',
     groupUpdataAvatar: '[群头像变更]',
-    endConsultation: msg.content || '[结束咨询]',
+    endConsultation: msg.content || '[结束咨询]'
   };
   return textMap[ct] || msg.content || '';
 }
@@ -447,7 +557,7 @@ function parseMergeForwardPayload(rawContent: string): any | null {
       from: parsed.from,
       to: parsed.to,
       createdAt: parsed.createdAt,
-      items: items,
+      items
     };
   } catch (e) {
     console.error('[MessageArea] 解析合并转发消息失败:', e, '| 内容前100字符:', jsonText.substring(0, 100));
@@ -494,7 +604,6 @@ function closeMergeForwardDetail() {
 }
 
 function getFilePreviewUrl(url: string): string {
-  if (!url) return '';
   return resolveImStaticUrl(url);
 }
 
@@ -520,7 +629,7 @@ function formatMergeForwardItemTime(time?: string | number): string {
   if (Number.isNaN(date.getTime())) return '';
   return date.toLocaleTimeString(getLocale(), {
     hour: '2-digit',
-    minute: '2-digit',
+    minute: '2-digit'
   });
 }
 
@@ -577,45 +686,6 @@ function getReplyPreview(msg: any): string {
   return getReplyPreviewByReply(msg?.replyInfo);
 }
 
-/**
- * 将 IM 媒体相对路径转为可访问 URL。
- * 统一附件规范：fileHref 形如 /im/yyyy-MM/xxx，禁止拼 /api（/api 代理不会剥前缀，会 404）。
- * 开发环境走 /dev-api 代理；兼容历史错误前缀 /api/im、/api/files、/api/upload。
- */
-function resolveImStaticUrl(raw: string): string {
-  let url = String(raw).trim();
-  if (!url || url === 'blob:' || url === '/api') return '';
-  if (url.startsWith('data:') || url.startsWith('blob:')) return url;
-
-  if (/^https?:\/\//i.test(url)) {
-    try {
-      const parsed = new URL(url);
-      let pathname = parsed.pathname;
-      if (pathname.startsWith('/api/im/') || pathname.startsWith('/api/files/') || pathname.startsWith('/api/upload/')) {
-        pathname = pathname.slice(4);
-      }
-      if (pathname.startsWith('/files/') || pathname.startsWith('/upload/') || pathname.startsWith('/im/')) {
-        return `/dev-api${pathname}${parsed.search}`;
-      }
-      return pathname.startsWith('/api') || pathname.startsWith('/dev-api') ? pathname : url;
-    } catch {
-      return '';
-    }
-  }
-
-  if (url.startsWith('/api/im/') || url.startsWith('/api/files/') || url.startsWith('/api/upload/')) {
-    url = url.slice(4);
-  }
-  if (url.startsWith('/dev-api') || url.startsWith('/prod-api') || url.startsWith('/test-api')) {
-    return url;
-  }
-  if (url.startsWith('/files/') || url.startsWith('/upload/') || url.startsWith('/im/')) {
-    return `/dev-api${url}`;
-  }
-  if (url.startsWith('/api')) return url;
-  return url.startsWith('/') ? url : `/dev-api/files/im/${url}`;
-}
-
 function getMediaUrl(msg: any): string {
   const raw = msg?.fileUrl ?? msg?.url ?? msg?.content ?? msg?.msgContent ?? '';
   if (!raw) return '';
@@ -625,11 +695,11 @@ function getMediaUrl(msg: any): string {
 function getAvatarUrl(msg: any): string {
   const fromId = msg?.fromid ?? msg?.fromId ?? msg?.userId ?? msg?.userid ?? msg?.uid;
   const mapped = systemDesignStore.getImUserProfileById(fromId);
-  if (mapped?.avatar) return mapped.avatar;
+  if (mapped?.avatar) return resolveImAvatarUrl(mapped.avatar);
 
   const avatar = msg.avatar || msg.fromAvatar || msg.fromuserPhoto || msg.fromUserPhoto || '';
   if (!avatar) return '';
-  return avatar.startsWith('/') && !avatar.startsWith('/api') ? `/api${avatar}` : avatar;
+  return resolveImAvatarUrl(avatar);
 }
 
 function resolveMessageSex(msg: any): string {
@@ -734,7 +804,7 @@ async function loadMoreHistory() {
       toUserId: currentSessionId.value,
       type: currentSessionType.value,
       msgId: lastMsgId,
-      limit: 20,
+      limit: 20
     });
   } catch (err) {
     console.error('加载历史消息失败:', err);
@@ -761,7 +831,7 @@ function getMessageSelectId(msg: Message): string {
 
 function isMessageSelected(msg: Message): boolean {
   const id = getMessageSelectId(msg);
-  return !!id && selectedMessageIds.value.includes(id);
+  return Boolean(id) && selectedMessageIds.value.includes(id);
 }
 
 function handlePreview(url: string) {
@@ -852,7 +922,7 @@ function confirmForward(mode: 'single' | 'merge' = 'single') {
     return;
   }
 
-  const selectedMsgs = messages.value.filter((m) => {
+  const selectedMsgs = messages.value.filter(m => {
     const id = getMessageSelectId(m as Message);
     return id && selectedMessageIds.value.includes(id);
   });
@@ -864,7 +934,7 @@ function confirmForward(mode: 'single' | 'merge' = 'single') {
 
   emit('forward', {
     messages: selectedMsgs as Message[],
-    mode,
+    mode
   });
   showMultiSelect.value = false;
   selectedMessageIds.value = [];
@@ -877,7 +947,7 @@ async function handleFavorite(msg: Message) {
       msgId,
       sessionId: currentSessionId.value || undefined,
       content: msg.content,
-      contentType: msg.contentType,
+      contentType: msg.contentType
     });
     if (success) {
       window.$message?.success('已收藏');
@@ -892,7 +962,7 @@ async function handleFavorite(msg: Message) {
 async function handleUnfavorite(msg: Message) {
   try {
     const msgId = msg.msgId || msg.cid || msg.id;
-    const favoriteItem = systemDesignStore.favoriteList.find((item) => item.msgId === msgId);
+    const favoriteItem = systemDesignStore.favoriteList.find(item => item.msgId === msgId);
     if (favoriteItem) {
       const success = await systemDesignStore.removeFavoriteAction({ id: favoriteItem.id });
       if (success) {
@@ -912,7 +982,7 @@ function isMessageFavorited(msg: Message): boolean {
 
 watch(
   () => messages.value,
-  (newMessages) => {
+  newMessages => {
     syncFileMessageSize(newMessages || []);
   },
   { deep: true, immediate: true }
@@ -961,7 +1031,7 @@ watch(currentSessionId, async (newId, oldId) => {
     await systemDesignStore.getUserChatlog({
       id: newId,
       type: currentSessionType.value,
-      limit: 30,
+      limit: 30
     });
   }
 });
@@ -972,7 +1042,15 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="message-area" :style="{ height }" @click="closeContextMenu" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+  <div
+    class="message-area"
+    :style="{ height }"
+    role="button"
+    tabindex="0"
+    @click="closeContextMenu"
+    @keydown.enter.prevent="$event.currentTarget?.click()"
+    @keydown.space.prevent="$event.currentTarget?.click()"
+  >
     <div v-if="isLoadingHistory" class="loading-history">
       <span>加载中...</span>
     </div>
@@ -985,8 +1063,23 @@ onMounted(() => {
         <span class="select-count">已选择 {{ selectedMessageIds.length }} 条消息（点击消息或左侧复选框可勾选）</span>
         <NSpace>
           <NButton size="small" @click="toggleMultiSelect">取消</NButton>
-          <NButton size="small" type="primary" :disabled="selectedMessageIds.length === 0" @click="confirmForward('single')">逐条转发</NButton>
-          <NButton size="small" type="primary" secondary :disabled="selectedMessageIds.length === 0" @click="confirmForward('merge')">合并转发</NButton>
+          <NButton
+            size="small"
+            type="primary"
+            :disabled="selectedMessageIds.length === 0"
+            @click="confirmForward('single')"
+          >
+            逐条转发
+          </NButton>
+          <NButton
+            size="small"
+            type="primary"
+            secondary
+            :disabled="selectedMessageIds.length === 0"
+            @click="confirmForward('merge')"
+          >
+            合并转发
+          </NButton>
         </NSpace>
       </div>
 
@@ -999,7 +1092,8 @@ onMounted(() => {
         <div
           v-for="(msg, index) in messages"
           :key="msg.msgId || msg.cid || msg.id || index"
-          :class="['message-item', { 'is-mine': isMine(msg), 'is-system': isSystemMessage(msg) }]"
+          class="message-item"
+          :class="[{ 'is-mine': isMine(msg), 'is-system': isSystemMessage(msg) }]"
         >
           <!-- 系统消息 -->
           <div v-if="isSystemMessage(msg)" class="system-message">
@@ -1007,18 +1101,29 @@ onMounted(() => {
           </div>
 
           <!-- 对方消息 -->
-          <div v-else-if="!isMine(msg)" class="message-row" :class="{ 'is-selecting': showMultiSelect, 'is-selected': isMessageSelected(msg) }" @click="handleMessageClick(msg)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <div v-if="showMultiSelect" class="message-select-box" @click.stop="toggleMessageSelect(msg)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <input
-                class="message-select-native"
-                type="checkbox"
-                :checked="isMessageSelected(msg)"
-                readonly
-              />
+          <div
+            v-else-if="!isMine(msg)"
+            class="message-row"
+            :class="{ 'is-selecting': showMultiSelect, 'is-selected': isMessageSelected(msg) }"
+            role="button"
+            tabindex="0"
+            @click="handleMessageClick(msg)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <div
+              v-if="showMultiSelect"
+              class="message-select-box"
+              role="button"
+              tabindex="0"
+              @click.stop="toggleMessageSelect(msg)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <input class="message-select-native" type="checkbox" :checked="isMessageSelected(msg)" readonly />
             </div>
             <div class="message-avatar">
-              <img :src="getAvatarUrl(msg) || getDefaultAvatarBySexForMessage(msg)"
-                class="avatar-img" alt="" />
+              <img :src="getAvatarUrl(msg) || getDefaultAvatarBySexForMessage(msg)" class="avatar-img" alt="" />
             </div>
             <div class="message-content-wrapper">
               <div v-if="currentSessionType === 'group'" class="sender-name">
@@ -1038,7 +1143,20 @@ onMounted(() => {
                         <NImage :src="getReplyMediaUrlByReply(reply)" width="120" object-fit="cover" />
                       </template>
                       <template v-else-if="isReplyFile(reply)">
-                        <div class="reply-file-inline" @click.stop="handleDownload({ ...msg, content: getReplyMediaUrlByReply(reply), fileName: getReplyFileNameByReply(reply) } as any)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                        <div
+                          class="reply-file-inline"
+                          role="button"
+                          tabindex="0"
+                          @click.stop="
+                            handleDownload({
+                              ...msg,
+                              content: getReplyMediaUrlByReply(reply),
+                              fileName: getReplyFileNameByReply(reply)
+                            } as any)
+                          "
+                          @keydown.enter.prevent="$event.currentTarget?.click()"
+                          @keydown.space.prevent="$event.currentTarget?.click()"
+                        >
                           <div class="file-icon">
                             <img :src="getFileIcon(getReplyFileNameByReply(reply))" alt="file" />
                           </div>
@@ -1054,7 +1172,14 @@ onMounted(() => {
                   </div>
                 </div>
                 <template v-if="isMergeForwardMessage(msg)">
-                  <div class="merge-forward-card" @click.stop="openMergeForwardDetail(getMergeForwardPayload(msg))" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                  <div
+                    class="merge-forward-card"
+                    role="button"
+                    tabindex="0"
+                    @click.stop="openMergeForwardDetail(getMergeForwardPayload(msg))"
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
                     <div class="merge-forward-title">{{ getMergeForwardTitle(getMergeForwardPayload(msg)) }}</div>
                     <div class="merge-forward-list">
                       <div
@@ -1067,10 +1192,16 @@ onMounted(() => {
                         <span class="merge-forward-text">{{ getMergeForwardPreviewText(item) }}</span>
                       </div>
                     </div>
-                    <div class="merge-forward-foot">共 {{ getMergeForwardPayload(msg)?.items.length || 0 }} 条聊天记录</div>
+                    <div class="merge-forward-foot">
+                      共 {{ getMergeForwardPayload(msg)?.items.length || 0 }} 条聊天记录
+                    </div>
                   </div>
                 </template>
-                <div v-else-if="getContentType(msg) === 'TEXT'" class="text-content" v-html="renderTextContent(getMessageText(msg))" />
+                <div
+                  v-else-if="getContentType(msg) === 'TEXT'"
+                  class="text-content"
+                  v-html="renderTextContent(getMessageText(msg))"
+                />
                 <div v-else-if="getContentType(msg) === 'IMAGE'" class="image-content">
                   <NImage
                     v-if="msg.fileStatus !== 'sending' && getMediaUrl(msg)"
@@ -1083,12 +1214,22 @@ onMounted(() => {
                     <i class="i-carbon-in-progress text-2xl" />
                     <span>{{ msg.parcent || 0 }}%</span>
                   </div>
-                  <!-- 20260901-修复【图片消息发出后是空白蓝块】：
+                  <!--
+ 20260901-修复【图片消息发出后是空白蓝块】：
                        url 为空（后端未返回 fileUrl/url，或本地预览失败）时降级展示一个明显的"图片不可用"占位。
-                       避免气泡只显示纯色块让用户看不出消息已发出去。 -->
+                       避免气泡只显示纯色块让用户看不出消息已发出去。 
+-->
                   <div v-else class="image-failed">图片不可用</div>
                 </div>
-                <div v-else-if="getContentType(msg) === 'FILE'" class="file-content" @click.stop="handleDownload(msg)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                <div
+                  v-else-if="getContentType(msg) === 'FILE'"
+                  class="file-content"
+                  role="button"
+                  tabindex="0"
+                  @click.stop="handleDownload(msg)"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <div v-if="msg.fileStatus === 'sending'" class="file-uploading">
                     <div class="file-icon">
                       <img :src="getFileIcon(msg.fileName || '')" alt="file" />
@@ -1115,14 +1256,26 @@ onMounted(() => {
           </div>
 
           <!-- 我的消息 -->
-          <div v-else class="message-row mine" :class="{ 'is-selecting': showMultiSelect, 'is-selected': isMessageSelected(msg) }" @click="handleMessageClick(msg)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <div v-if="showMultiSelect" class="message-select-box" @click.stop="toggleMessageSelect(msg)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <input
-                class="message-select-native"
-                type="checkbox"
-                :checked="isMessageSelected(msg)"
-                readonly
-              />
+          <div
+            v-else
+            class="message-row mine"
+            :class="{ 'is-selecting': showMultiSelect, 'is-selected': isMessageSelected(msg) }"
+            role="button"
+            tabindex="0"
+            @click="handleMessageClick(msg)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <div
+              v-if="showMultiSelect"
+              class="message-select-box"
+              role="button"
+              tabindex="0"
+              @click.stop="toggleMessageSelect(msg)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <input class="message-select-native" type="checkbox" :checked="isMessageSelected(msg)" readonly />
             </div>
             <div class="message-content-wrapper">
               <div v-if="currentSessionType === 'group'" class="sender-name mine-name">
@@ -1142,7 +1295,20 @@ onMounted(() => {
                         <NImage :src="getReplyMediaUrlByReply(reply)" width="120" object-fit="cover" />
                       </template>
                       <template v-else-if="isReplyFile(reply)">
-                        <div class="reply-file-inline" @click.stop="handleDownload({ ...msg, content: getReplyMediaUrlByReply(reply), fileName: getReplyFileNameByReply(reply) } as any)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                        <div
+                          class="reply-file-inline"
+                          role="button"
+                          tabindex="0"
+                          @click.stop="
+                            handleDownload({
+                              ...msg,
+                              content: getReplyMediaUrlByReply(reply),
+                              fileName: getReplyFileNameByReply(reply)
+                            } as any)
+                          "
+                          @keydown.enter.prevent="$event.currentTarget?.click()"
+                          @keydown.space.prevent="$event.currentTarget?.click()"
+                        >
                           <div class="file-icon">
                             <img :src="getFileIcon(getReplyFileNameByReply(reply))" alt="file" />
                           </div>
@@ -1158,7 +1324,14 @@ onMounted(() => {
                   </div>
                 </div>
                 <template v-if="isMergeForwardMessage(msg)">
-                  <div class="merge-forward-card mine-merge-forward-card" @click.stop="openMergeForwardDetail(getMergeForwardPayload(msg))" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                  <div
+                    class="merge-forward-card mine-merge-forward-card"
+                    role="button"
+                    tabindex="0"
+                    @click.stop="openMergeForwardDetail(getMergeForwardPayload(msg))"
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
                     <div class="merge-forward-title">{{ getMergeForwardTitle(getMergeForwardPayload(msg)) }}</div>
                     <div class="merge-forward-list">
                       <div
@@ -1171,10 +1344,16 @@ onMounted(() => {
                         <span class="merge-forward-text">{{ getMergeForwardPreviewText(item) }}</span>
                       </div>
                     </div>
-                    <div class="merge-forward-foot">共 {{ getMergeForwardPayload(msg)?.items.length || 0 }} 条聊天记录</div>
+                    <div class="merge-forward-foot">
+                      共 {{ getMergeForwardPayload(msg)?.items.length || 0 }} 条聊天记录
+                    </div>
                   </div>
                 </template>
-                <div v-else-if="getContentType(msg) === 'TEXT'" class="text-content mine-text" v-html="renderTextContent(getMessageText(msg))" />
+                <div
+                  v-else-if="getContentType(msg) === 'TEXT'"
+                  class="text-content mine-text"
+                  v-html="renderTextContent(getMessageText(msg))"
+                />
                 <div v-else-if="getContentType(msg) === 'IMAGE'" class="image-content">
                   <NImage
                     v-if="msg.fileStatus !== 'sending' && getMediaUrl(msg)"
@@ -1187,12 +1366,22 @@ onMounted(() => {
                     <i class="i-carbon-in-progress text-2xl" />
                     <span>{{ msg.parcent || 0 }}%</span>
                   </div>
-                  <!-- 20260901-修复【图片消息发出后是空白蓝块】：
+                  <!--
+ 20260901-修复【图片消息发出后是空白蓝块】：
                        url 为空（后端未返回 fileUrl/url，或本地预览失败）时降级展示一个明显的"图片不可用"占位。
-                       避免气泡只显示纯色块让用户看不出消息已发出去。 -->
+                       避免气泡只显示纯色块让用户看不出消息已发出去。 
+-->
                   <div v-else class="image-failed">图片不可用</div>
                 </div>
-                <div v-else-if="getContentType(msg) === 'FILE'" class="file-content" @click.stop="handleDownload(msg)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                <div
+                  v-else-if="getContentType(msg) === 'FILE'"
+                  class="file-content"
+                  role="button"
+                  tabindex="0"
+                  @click.stop="handleDownload(msg)"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <div v-if="msg.fileStatus === 'sending'" class="file-uploading">
                     <div class="file-icon">
                       <img :src="getFileIcon(msg.fileName || '')" alt="file" />
@@ -1217,24 +1406,33 @@ onMounted(() => {
               <div class="message-time mine-time">{{ formatTime(msg.timestamp || msg.sendTime || msg.date) }}</div>
               <div class="message-status">
                 <i v-if="msg.status === 'sending'" class="i-carbon-in-progress" />
-                <!-- 20260902-修复：字段名是 readState（驼峰）不是 readstate，且 1=已读。
-                     之前 readstate === '0' 既写错字段名、又把「未读」当「已读」，绿色对勾永远不显示。 -->
+                <!--
+ 20260902-修复：字段名是 readState（驼峰）不是 readstate，且 1=已读。
+                     之前 readstate === '0' 既写错字段名、又把「未读」当「已读」，绿色对勾永远不显示。 
+-->
                 <span v-else-if="currentSessionType === 'friend' && (msg.readState === 1 || msg.readState === '1')">
                   <i class="i-carbon-checkmark" style="color: #52c41a" />
                 </span>
               </div>
             </div>
             <div class="message-avatar">
-              <img :src="currentUserAvatar || getMyDefaultAvatar()"
-                class="avatar-img" alt="" />
+              <img :src="currentUserAvatar || getMyDefaultAvatar()" class="avatar-img" alt="" />
             </div>
           </div>
         </div>
-        <div ref="bottomAnchorRef" style="height: 1px;" />
+        <div ref="bottomAnchorRef" style="height: 1px" />
       </div>
     </NScrollbar>
 
-    <div v-if="!isAtBottom && showNewMsgTip" class="scroll-bottom-btn" @click="scrollToBottom()" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+    <div
+      v-if="!isAtBottom && showNewMsgTip"
+      class="scroll-bottom-btn"
+      role="button"
+      tabindex="0"
+      @click="scrollToBottom()"
+      @keydown.enter.prevent="$event.currentTarget?.click()"
+      @keydown.space.prevent="$event.currentTarget?.click()"
+    >
       <i class="i-carbon-arrow-down" />
       {{ newMsgNum > 0 ? `${newMsgNum} 条新消息` : '回到底部' }}
     </div>
@@ -1244,14 +1442,78 @@ onMounted(() => {
       class="context-menu"
       :style="{ left: contextMenuPosition.x + 'px', top: contextMenuPosition.y + 'px' }"
     >
-      <div class="context-menu-item" @click="handleCopy(contextMenuMessage!)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">复制</div>
-      <div class="context-menu-item" @click="handleForward(contextMenuMessage!); closeContextMenu()" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">转发</div>
-      <div class="context-menu-item" @click="handleReply(contextMenuMessage!); closeContextMenu()" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">回复</div>
-      <div class="context-menu-item" @click="toggleMultiSelect(); closeContextMenu()" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">多选</div>
-      <div v-if="isMine(contextMenuMessage!)" class="context-menu-item" @click="handleRecall(contextMenuMessage!); closeContextMenu()" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">撤回</div>
+      <div
+        class="context-menu-item"
+        role="button"
+        tabindex="0"
+        @click="handleCopy(contextMenuMessage!)"
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
+        复制
+      </div>
+      <div
+        class="context-menu-item"
+        role="button"
+        tabindex="0"
+        @click="
+          handleForward(contextMenuMessage!);
+          closeContextMenu();
+        "
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
+        转发
+      </div>
+      <div
+        class="context-menu-item"
+        role="button"
+        tabindex="0"
+        @click="
+          handleReply(contextMenuMessage!);
+          closeContextMenu();
+        "
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
+        回复
+      </div>
+      <div
+        class="context-menu-item"
+        role="button"
+        tabindex="0"
+        @click="
+          toggleMultiSelect();
+          closeContextMenu();
+        "
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
+        多选
+      </div>
+      <div
+        v-if="isMine(contextMenuMessage!)"
+        class="context-menu-item"
+        role="button"
+        tabindex="0"
+        @click="
+          handleRecall(contextMenuMessage!);
+          closeContextMenu();
+        "
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
+        撤回
+      </div>
     </div>
 
-    <NModal :show="mergeDetailVisible" preset="dialog" :title="getMergeForwardTitle(mergeDetailPayload)" style="width: 560px; max-width: 92vw" @update:show="(v) => !v && closeMergeForwardDetail()">
+    <NModal
+      :show="mergeDetailVisible"
+      preset="dialog"
+      :title="getMergeForwardTitle(mergeDetailPayload)"
+      style="width: 560px; max-width: 92vw"
+      @update:show="v => !v && closeMergeForwardDetail()"
+    >
       <div class="merge-forward-detail-body">
         <div
           v-for="(item, idx) in mergeDetailPayload?.items || []"
@@ -1260,7 +1522,9 @@ onMounted(() => {
         >
           <div class="merge-forward-detail-head">
             <span class="merge-forward-detail-sender">{{ item.sender || '未知用户' }}</span>
-            <span class="merge-forward-detail-time">{{ formatMergeForwardItemTime(item.time || mergeDetailPayload?.createdAt) }}</span>
+            <span class="merge-forward-detail-time">
+              {{ formatMergeForwardItemTime(item.time || mergeDetailPayload?.createdAt) }}
+            </span>
           </div>
           <!-- 图片（使用 NImage 内置预览工具条） -->
           <div v-if="item.type === 'IMAGE'" class="merge-forward-image">
@@ -1272,13 +1536,21 @@ onMounted(() => {
               width="200"
               height="200"
               object-fit="cover"
-              style="border-radius: 8px; cursor: pointer;"
+              style="border-radius: 8px; cursor: pointer"
               to="body"
             />
             <span v-else class="merge-forward-placeholder">[图片]</span>
           </div>
           <!-- 文件 -->
-          <div v-else-if="item.type === 'FILE'" class="merge-forward-file" @click="downloadMergeForwardFile(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          <div
+            v-else-if="item.type === 'FILE'"
+            class="merge-forward-file"
+            role="button"
+            tabindex="0"
+            @click="downloadMergeForwardFile(item)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <div class="merge-forward-file-icon">
               <img :src="getFileIcon(item.fileName || item.text || '')" alt="file" />
             </div>
@@ -1289,7 +1561,7 @@ onMounted(() => {
           </div>
           <!-- 视频 -->
           <div v-else-if="item.type === 'VIDEO'" class="merge-forward-video">
-            <video v-if="item.fileUrl" :src="item.fileUrl" controls style="max-width: 200px; max-height: 200px;" />
+            <video v-if="item.fileUrl" :src="item.fileUrl" controls style="max-width: 200px; max-height: 200px" />
             <span v-else class="merge-forward-placeholder">[视频]</span>
           </div>
           <!-- 语音 -->
@@ -1320,7 +1592,8 @@ onMounted(() => {
   min-height: 0;
 }
 
-.loading-history, .no-more-history {
+.loading-history,
+.no-more-history {
   text-align: center;
   padding: 8px;
   color: #b4b4b4;
@@ -1365,7 +1638,9 @@ onMounted(() => {
 }
 
 .message-row.is-selecting .message-bubble {
-  transition: box-shadow 0.2s, outline-color 0.2s;
+  transition:
+    box-shadow 0.2s,
+    outline-color 0.2s;
 }
 
 .message-row.is-selected .message-bubble {
@@ -1597,7 +1872,13 @@ onMounted(() => {
   border: 1px solid var(--line-color);
   border-radius: 4px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .file-content:hover {
@@ -1722,7 +2003,13 @@ onMounted(() => {
   border-radius: 8px;
   padding: 10px 12px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .merge-forward-card:hover {
@@ -1904,4 +2191,3 @@ onMounted(() => {
   font-style: italic;
 }
 </style>
-

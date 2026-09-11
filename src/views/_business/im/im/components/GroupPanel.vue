@@ -5,11 +5,11 @@
  * 与j前端 content.vue 群聊部分 100% 对齐
  * @author chenweihua
  */
-import { ref, computed, watch } from 'vue';
-import { NScrollbar, NImage, NButton, NInput, NModal, NPopover, NDropdown, NAvatar, NTag, useMessage } from 'naive-ui';
-
+import { computed, ref, watch } from 'vue';
+import { NAvatar, NButton, NDropdown, NImage, NInput, NModal, NPopover, NScrollbar, NTag, useMessage } from 'naive-ui';
 import { request } from '@/service/request';
 import { extractList, isOk } from '@/utils/response';
+import { resolveImAvatarUrl, resolveImStaticUrl } from '../utils/media-url';
 import GroupAnnouncementDialog from './GroupAnnouncementDialog.vue';
 
 interface Props {
@@ -75,7 +75,7 @@ const currentUserId = computed(() => localStorage.getItem('USER_ID') || '');
 
 /** 当前用户在群中的角色 */
 const myPosition = computed(() => {
-  const member = groupMembers.value.find((m) => m.id === currentUserId.value);
+  const member = groupMembers.value.find(m => m.id === currentUserId.value);
   return member?.position || '3'; // 1-群主 2-管理员 3-成员
 });
 
@@ -93,7 +93,7 @@ const isOwner = computed(() => myPosition.value === '1');
 function getAvatarUrl(user: any): string {
   const avatar = user.userAvatar || user.avatar || user.photo || '';
   if (!avatar) return '/image/touxiang.svg';
-  return avatar.startsWith('/') ? `/api${avatar}` : avatar;
+  return resolveImAvatarUrl(avatar);
 }
 
 /** 获取角色标签 */
@@ -120,7 +120,7 @@ async function fetchGroupMembers(groupId: string) {
     const res = await request({
       url: '/fe/im/group/members',
       method: 'get',
-      params: { groupId },
+      params: { groupId }
     });
 
     if (isOk(res)) {
@@ -154,8 +154,8 @@ async function fetchArticleList(groupId: string) {
         isAll: 1,
         pageSize: 5,
         pageNo: 1,
-        imGroupId: groupId,
-      },
+        imGroupId: groupId
+      }
     });
 
     if (isOk(res)) {
@@ -184,8 +184,8 @@ async function handleAddMembers(memberIds: string[]) {
       data: {
         groupId: props.sessionId,
         memberIds: memberIds.join(','),
-        memberNames: '',
-      },
+        memberNames: ''
+      }
     });
 
     if (isOk(res)) {
@@ -208,13 +208,13 @@ async function handleRemoveMember(userId: string) {
       method: 'post',
       data: {
         groupId: props.sessionId,
-        targetUserId: userId,
-      },
+        targetUserId: userId
+      }
     });
 
     if (isOk(res)) {
       message.success('移除成功');
-      groupMembers.value = groupMembers.value.filter((m) => m.id !== userId);
+      groupMembers.value = groupMembers.value.filter(m => m.id !== userId);
     }
   } catch {
     message.error('移除失败');
@@ -237,8 +237,8 @@ async function handleUpdateGroupName() {
       method: 'put',
       params: {
         groupId: props.sessionId,
-        groupName: name,
-      },
+        groupName: name
+      }
     });
 
     if (isOk(res)) {
@@ -262,8 +262,8 @@ async function handleSetRole(userId: string, position: string) {
       data: {
         userIds: userId,
         position,
-        groupId: props.sessionId,
-      },
+        groupId: props.sessionId
+      }
     });
 
     if (isOk(res)) {
@@ -286,8 +286,8 @@ async function handleMuteUser(userId: string, isEstoppel: boolean) {
       data: {
         groupId: props.sessionId,
         userId,
-        isEstoppel: isEstoppel ? '0' : '1',
-      },
+        isEstoppel: isEstoppel ? '0' : '1'
+      }
     });
 
     if (isOk(res)) {
@@ -308,8 +308,8 @@ async function handleQuitGroup() {
       url: '/fe/im/group/leave',
       method: 'post',
       data: {
-        groupId: props.sessionId,
-      },
+        groupId: props.sessionId
+      }
     });
 
     if (isOk(res)) {
@@ -329,8 +329,8 @@ async function handleDisbandGroup() {
       url: '/fe/im/group/disband',
       method: 'delete',
       params: {
-        groupId: props.sessionId,
-      },
+        groupId: props.sessionId
+      }
     });
 
     if (isOk(res)) {
@@ -385,7 +385,7 @@ function getMemberOptions(member: any) {
   if (isOwner.value && member.id !== currentUserId.value && member.position !== '1') {
     options.push({
       label: '设为群主',
-      key: 'set-owner',
+      key: 'set-owner'
     });
   }
 
@@ -393,21 +393,21 @@ function getMemberOptions(member: any) {
   if (isOwner.value && member.id !== currentUserId.value) {
     options.push({
       label: member.position === '2' ? '撤销管理员' : '设为管理员',
-      key: 'set-admin',
+      key: 'set-admin'
     });
   }
 
   // 20250515-陈伟华-新增：@成员功能（所有人可见）
   options.push({
     label: `@${member.userName || member.name}`,
-    key: 'mention',
+    key: 'mention'
   });
 
   // 20250515-陈伟华-新增：禁言/解除禁言（管理员及以上可见，不能对群主和管理员操作）
   if (isAdmin.value && member.id !== currentUserId.value && member.position !== '1' && member.position !== '2') {
     options.push({
       label: getUserStatus(member) ? '解除禁言' : '禁言',
-      key: 'mute',
+      key: 'mute'
     });
   }
 
@@ -415,7 +415,7 @@ function getMemberOptions(member: any) {
   if (isAdmin.value && member.id !== currentUserId.value && member.position !== '1' && member.position !== '2') {
     options.push({
       label: '移出群聊',
-      key: 'remove',
+      key: 'remove'
     });
   }
 
@@ -423,7 +423,7 @@ function getMemberOptions(member: any) {
   if (member.id === currentUserId.value && !isOwner.value) {
     options.push({
       label: '退出群聊',
-      key: 'quit',
+      key: 'quit'
     });
   }
 
@@ -461,7 +461,7 @@ function handleMemberAction(key: string, member: any) {
 /** 监听会话ID变化 */
 watch(
   () => props.sessionId,
-  (val) => {
+  val => {
     if (val) {
       fetchGroupMembers(val);
       fetchArticleList(val);
@@ -477,7 +477,7 @@ watch(
     <div class="group-header">
       <div class="group-info">
         <NImage
-          :src="groupAvatar ? `/api${groupAvatar}` : '/image/touxiang.svg'"
+          :src="groupAvatar ? resolveImAvatarUrl(groupAvatar) : '/image/touxiang.svg'"
           width="48"
           height="48"
           :img-props="{ style: 'border-radius: 8px;' }"
@@ -495,14 +495,9 @@ watch(
     <div v-if="groupAppList.length > 0" class="group-apps">
       <div class="section-title">群应用</div>
       <div class="app-list">
-        <div
-          v-for="app in groupAppList"
-          :key="app.id"
-          class="app-item"
-          @click="() => {}"
-        >
+        <div v-for="app in groupAppList" :key="app.id" class="app-item" @click="() => {}">
           <NImage
-            :src="`/api${app.webIcon}`"
+            :src="resolveImStaticUrl(app.webIcon)"
             width="32"
             height="32"
             :img-props="{ style: 'border-radius: 4px;' }"
@@ -525,29 +520,25 @@ watch(
           v-for="article in articleList"
           :key="article.id"
           class="article-item"
+          role="button"
+          tabindex="0"
           @click="openAnnouncementDialog"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <i class="i-carbon-document" />
           <span class="article-name">{{ article.name }}</span>
         </div>
       </div>
-      <div v-else style="padding: 0 16px 16px; font-size: 12px; color: var(--text-3)">
-        暂无群公告
-      </div>
+      <div v-else style="padding: 0 16px 16px; font-size: 12px; color: var(--text-3)">暂无群公告</div>
     </div>
 
     <!-- 群成员列表 -->
     <div class="group-members">
-      <div class="section-title">
-        群成员 ({{ groupMembers.length }})
-      </div>
+      <div class="section-title">群成员 ({{ groupMembers.length }})</div>
       <NScrollbar style="max-height: 400px">
         <div class="member-list">
-          <div
-            v-for="member in groupMembers"
-            :key="member.id"
-            class="member-item"
-          >
+          <div v-for="member in groupMembers" :key="member.id" class="member-item">
             <!-- 头像 -->
             <div class="member-avatar">
               <NImage
@@ -557,10 +548,7 @@ watch(
                 :img-props="{ style: 'border-radius: 4px;', onerror: 'this.src=\'/image/touxiang.svg\'' }"
               />
               <!-- 在线状态 -->
-              <span
-                v-if="member.userState"
-                class="online-dot"
-              />
+              <span v-if="member.userState" class="online-dot" />
             </div>
 
             <!-- 用户信息 -->
@@ -568,16 +556,10 @@ watch(
               <div class="member-name">
                 {{ member.userName || member.name }}
                 <span v-if="member.id === currentUserId" class="self-tag">（我）</span>
-                <NTag
-                  v-if="member.position !== '3'"
-                  :type="getPositionTag(member.position).type"
-                  size="small"
-                >
+                <NTag v-if="member.position !== '3'" :type="getPositionTag(member.position).type" size="small">
                   {{ getPositionTag(member.position).text }}
                 </NTag>
-                <NTag v-if="getUserStatus(member)" type="error" size="small">
-                  已禁言
-                </NTag>
+                <NTag v-if="getUserStatus(member)" type="error" size="small">已禁言</NTag>
               </div>
             </div>
 
@@ -604,15 +586,11 @@ watch(
       preset="card"
       title="修改群名"
       style="width: 320px"
-      @positive-click="handleUpdateGroupName"
       positive-text="保存"
       negative-text="取消"
+      @positive-click="handleUpdateGroupName"
     >
-      <NInput
-        v-model:value="editGroupName"
-        placeholder="请输入群名"
-        maxlength="30"
-      />
+      <NInput v-model:value="editGroupName" placeholder="请输入群名" maxlength="30" />
     </NModal>
 
     <!-- 解散群确认弹窗 -->
@@ -621,12 +599,12 @@ watch(
       preset="card"
       title="解散群聊"
       style="width: 400px"
-      @positive-click="handleDisbandGroup"
       positive-text="确认解散"
       negative-text="取消"
+      @positive-click="handleDisbandGroup"
     >
       <div class="confirm-content">
-        <i class="i-carbon-warning" style="font-size: 48px; color: #ff4d4f;" />
+        <i class="i-carbon-warning" style="font-size: 48px; color: #ff4d4f" />
         <p class="confirm-text">确定要解散该群聊吗？</p>
         <p class="confirm-hint">解散后，所有群消息将被删除且无法恢复</p>
       </div>
@@ -638,12 +616,12 @@ watch(
       preset="card"
       title="退出群聊"
       style="width: 400px"
-      @positive-click="handleQuitGroup"
       positive-text="确认退出"
       negative-text="取消"
+      @positive-click="handleQuitGroup"
     >
       <div class="confirm-content">
-        <i class="i-carbon-exit" style="font-size: 48px; color: #1890ff;" />
+        <i class="i-carbon-exit" style="font-size: 48px; color: #1890ff" />
         <p class="confirm-text">确定要退出该群聊吗？</p>
         <p class="confirm-hint">退出后，将不再接收该群的消息</p>
       </div>

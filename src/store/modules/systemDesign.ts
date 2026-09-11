@@ -38,6 +38,8 @@ import { request } from '@/service/request';
 import { getLocale } from '@/utils/format';
 import { extractList, extractTotal, isOk } from '@/utils/response';
 import { fetchChatHistoryCompat } from '@/views/_business/im/im/api';
+import { resolveImAvatarUrl } from '@/views/_business/im/im/utils/media-url';
+import { normalizeImMessage } from '@/views/_business/im/im/utils/message-normalize';
 
 interface State {
   imModalVisible: boolean;
@@ -187,18 +189,26 @@ function toBool(value: any): boolean {
 }
 
 /**
- * 兼容后端聊天记录接口的多种返回结构。
- * 后端 /getUserChatlogLimitNum 返回 { data, dataSize, recentlyDate }，请求拦截器可能只解出内层 data，
- * 因此前端必须显式取真正的消息数组，避免把对象当数组 map。
+ * 将历史/HTTP 消息数组归一为结构化 Message（非 LayIM）。
  */
-function normalizeMessageResponse(res: any): any[] {
-  if (Array.isArray(res)) return res;
-  if (Array.isArray(res?.data)) return res.data;
-  if (Array.isArray(res?.data?.list)) return res.data.list;
-  if (Array.isArray(res?.list)) return res.list;
-  if (Array.isArray(res?.records)) return res.records;
-  if (Array.isArray(res?.data?.data)) return res.data.data;
-  return [];
+function normalizeMessageResponse(res: any, chatType: 'friend' | 'group' = 'friend'): any[] {
+  let list: any[] = [];
+  if (Array.isArray(res)) list = res;
+  else if (Array.isArray(res?.data)) list = res.data;
+  else if (Array.isArray(res?.data?.list)) list = res.data.list;
+  else if (Array.isArray(res?.list)) list = res.list;
+  else if (Array.isArray(res?.records)) list = res.records;
+  else if (Array.isArray(res?.data?.data)) list = res.data.data;
+
+  const currentUserId = String(localStorage.getItem('USER_ID') || localStorage.getItem('userId') || '');
+  return list
+    .map((raw: any) => {
+      const normalized = normalizeImMessage(raw, { currentUserId, chatType });
+      if (normalized) return normalized;
+      // 保底：至少保留原始结构化字段，避免历史丢消息
+      return sanitizeMsg(raw);
+    })
+    .filter(Boolean);
 }
 
 /**
@@ -685,12 +695,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
           if (id === undefined || id === null || id === '') return;
 
           const rawAvatar = user?.avatar || user?.photo || '';
-          const avatar =
-            typeof rawAvatar === 'string' && rawAvatar
-              ? rawAvatar.startsWith('/') && !rawAvatar.startsWith('/api')
-                ? `/api${rawAvatar}`
-                : rawAvatar
-              : '';
+          const avatar = typeof rawAvatar === 'string' && rawAvatar ? resolveImAvatarUrl(rawAvatar) : '';
 
           const sexRaw = user?.sex ?? user?.gender ?? user?.userSex;
           const sex = sexRaw == null ? '' : String(sexRaw);
@@ -1513,6 +1518,10 @@ export const useSystemDesignStore = defineStore('systemDesign', {
               msgObj.status = 'success';
               msgObj.fileStatus = 'ok';
               msgObj.parcent = 100;
+              // 20260911-修复：发送成功后立即持久化一次，否则占位消息的 status='sending'
+              // 会停留在上一次 saveStateToStorage 的旧值里，刷新页面最后一条已发送的消息
+              // 仍被 MessageArea 当成"发送中"，一直显示转圈图标。
+              this.saveStateToStorage();
             }
           }
 
@@ -1521,7 +1530,18 @@ export const useSystemDesignStore = defineStore('systemDesign', {
             (s: any) => getMessageSessionId(s) === this.selectMsgIndex || s.id === this.selectMsgIndex
           );
           if (targetSession) {
-            targetSession.lastMessageContent = params.content;
+            const ct = String(params.contentType || 'TEXT').toUpperCase();
+            const preview =
+              ct === 'IMAGE'
+                ? '[图片]'
+                : ct === 'FILE'
+                  ? `[文件]${uploadedFile?.fileName || params.file?.name || ''}`
+                  : ct === 'VIDEO'
+                    ? '[视频]'
+                    : ct === 'VOICE'
+                      ? '[语音]'
+                      : params.content || '';
+            targetSession.lastMessageContent = preview;
             targetSession.lastMessageType = params.contentType || 'TEXT';
             targetSession.lastChatTime = now;
             targetSession.updateTime = now;
@@ -1582,14 +1602,15 @@ export const useSystemDesignStore = defineStore('systemDesign', {
 
     async getMoreMessage(params: { toUserId: string; type: string; page?: number; limit?: number; msgId?: string }) {
       try {
-        // 20260605-兼容当前部署：/mmLayIMData/getUserChatlog 在该环境返回 404，先回退到可用的 /admin/mmLayIMData/getUserChatlogLimitNum
+        // 历史消息走 V2 /fe/im/message/history，并归一为结构化 Message
         const res = await fetchChatHistoryCompat({
           toUserId: params.toUserId,
           type: (params.type as 'friend' | 'group') || 'friend',
           msgId: params.msgId,
           limit: params.limit || 20
         });
-        const messages = normalizeMessageResponse(res);
+        const chatType = ((params.type as 'friend' | 'group') || 'friend') as 'friend' | 'group';
+        const messages = normalizeMessageResponse(res, chatType);
         this.updateSessionMessages({
           sessionId: params.toUserId,
           messages: messages.map(sanitizeMsg),
@@ -1616,13 +1637,13 @@ export const useSystemDesignStore = defineStore('systemDesign', {
           return;
         }
 
-        // 20260606-修复：聊天记录查询参数使用 toUserId（真实聊天目标ID），而非 sessionId
         const res = await fetchChatHistoryCompat({
           toUserId: targetId,
           type: (params.type as 'friend' | 'group') || 'friend',
           limit: params.limit || 20
         });
-        const serverMessages = normalizeMessageResponse(res);
+        const chatType = ((params.type as 'friend' | 'group') || 'friend') as 'friend' | 'group';
+        const serverMessages = normalizeMessageResponse(res, chatType);
         if (targetSession) {
           // 20260808-修复：原本直接 targetSession.message = serverMessages 会把本地缓存（如发送占位
           // local_xxx、正在发送中的消息）整个冲掉；且如果本地已有 server 已下发的消息，会出现 Vue Duplicate keys 警告。

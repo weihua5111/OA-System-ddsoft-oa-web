@@ -21,6 +21,11 @@ import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import { localStg } from '@/utils/storage';
 import { getOrCreateImTabInstanceId } from '@/utils/websocket';
 import { useImStore } from '@/views/_business/im/im/store/im';
+import {
+  type ImRealtimePayload,
+  getImMessagePreview,
+  normalizeImMessage
+} from '@/views/_business/im/im/utils/message-normalize';
 
 // 20260602-修复：导入应用状态，检查是否已卸载
 let appState: { isUnmounted: boolean } | null = null;
@@ -497,39 +502,6 @@ function getSseUrl(): string {
   return url;
 }
 
-// ========== 消息解析 ==========
-
-function parseMessageContent(content: string, contentType: string): any {
-  switch (contentType) {
-    case 'IMAGE':
-      return { content: content.substring(4, content.length - 1) };
-    case 'FILE': {
-      const i = content.lastIndexOf(')_');
-      const i2 = content.lastIndexOf('_size:');
-      if (i > 0 && i2 > 0) {
-        return {
-          content,
-          fileName: content.substring(i + 2, i2),
-          fileUrl: content.substring(5, i),
-          fileSize: content.substring(i2 + 7, content.length)
-        };
-      }
-      return { content };
-    }
-    case 'DATA':
-    case 'article':
-    case 'SYS_HELPER':
-      try {
-        const parsed = JSON.parse(content);
-        return { content: Array.isArray(parsed) ? parsed : [parsed] };
-      } catch {
-        return { content: [] };
-      }
-    default:
-      return { content };
-  }
-}
-
 function getVuexStore(): any {
   return (window as any).$store;
 }
@@ -550,6 +522,24 @@ function isHeartbeatMessage(data: any): boolean {
   return false;
 }
 
+function ingestRealtimeChatMessage(data: ImRealtimePayload, chatType: 'friend' | 'group') {
+  const systemDesignStore = useSystemDesignStore();
+  const imStore = useImStore();
+  const userId = getSessionId();
+  const msgObj = normalizeImMessage(data, { currentUserId: userId, chatType });
+  if (!msgObj) return;
+
+  const peerId = msgObj.msgSourceId;
+  if (imStore.currentSessionId === peerId) {
+    imStore.messageList = [...imStore.messageList, msgObj];
+  }
+  systemDesignStore.addMessageToSession(msgObj);
+
+  if (chatType === 'friend' && !imStore.imVisible && !msgObj.mine) {
+    showNotification(msgObj.fromName || '新消息', getImMessagePreview(msgObj));
+  }
+}
+
 function handleMessage(data: any) {
   // 20260602-修复：应用已卸载时忽略消息处理
   if (isAppUnmounted()) return;
@@ -558,91 +548,18 @@ function handleMessage(data: any) {
   // 20260526-修复：获取 systemDesignStore 实例
   const systemDesignStore = useSystemDesignStore();
   const vuexStore = getVuexStore();
-  const userId = getSessionId();
 
   if (!data || !data.type) return;
   if (!canAcceptMessage(data)) return;
 
   switch (data.type) {
     case 'friend': {
-      const content = parseMessageContent(data.content || '', data.contentType);
-      const mine = data.fromid === userId;
-      // 会话对方：消息里不是"我"的那一方（收到=fromid，自己发送的回显=id）。
-      // 后端 friend 消息只有 id(接收方)/fromid(发送方)，没有 sessionId，须按此推导。
-      const peerId = mine ? data.id : data.fromid;
-
-      const imStore = useImStore();
-      const msgObj = {
-        msgId: data.cid,
-        fromId: data.fromid,
-        fromName: data.username,
-        fromAvatar: data.avatar,
-        toUserId: peerId,
-        msgSourceId: peerId,
-        type: 'friend',
-        content: content.content,
-        contentType: data.contentType,
-        timestamp: data.timestamp,
-        readState: mine ? 0 : 1,
-        msgReceiveType: 0,
-        msgSourceType: 1,
-        isWithdraw: data.contentType === 'withdraw' ? '1' : '0',
-        mine,
-        cid: data.cid,
-        status: 'ok',
-        replyInfo: data.replyInfo,
-        ...content
-      };
-
-      // 20260902-修复：currentSessionId 原来从 window.$store（从未赋值的 Vuex 兼容层）取，
-      // 恒为 undefined，`imStore.messageList` 追加永不执行，浮动 IM 收不到实时消息。
-      // 改为从 imStore 当前会话取；同时同步写入 /wecom 共享 store（内部按 msgId/cid 去重）。
-      if (imStore.currentSessionId === peerId) {
-        imStore.messageList = [...imStore.messageList, msgObj];
-      }
-      systemDesignStore.addMessageToSession(msgObj);
-
-      if (!imStore.imVisible && !mine) {
-        showNotification(data.username || '新消息', content.content || '[消息]');
-      }
+      ingestRealtimeChatMessage(data as ImRealtimePayload, 'friend');
       break;
     }
 
     case 'group': {
-      const content = parseMessageContent(data.content || '', data.contentType);
-      const mine = data.fromid === userId;
-      // 后端 group 消息的 id 字段就是群 ID（无独立 groupId 字段），据此定位群会话。
-      const groupId = String(data.id || data.groupId || '');
-
-      const imStore = useImStore();
-      const msgObj = {
-        msgId: data.cid,
-        fromId: data.fromid,
-        fromName: data.username,
-        fromAvatar: data.avatar,
-        toUserId: groupId,
-        msgSourceId: groupId,
-        type: 'group',
-        content: content.content,
-        contentType: data.contentType,
-        timestamp: data.timestamp,
-        readState: 1,
-        msgReceiveType: 0,
-        msgSourceType: 1,
-        isWithdraw: data.contentType === 'withdraw' ? '1' : '0',
-        mine,
-        cid: data.cid,
-        status: 'ok',
-        replyInfo: data.replyInfo,
-        ...content
-      };
-
-      // 20260902-修复：currentSessionId 原从 window.$store（死代码）取，消息永不追加；
-      // toUserId 原来取 data.groupId（后端并不推该字段，恒为 undefined）。两处一并修正。
-      if (imStore.currentSessionId === groupId) {
-        imStore.messageList = [...imStore.messageList, msgObj];
-      }
-      systemDesignStore.addMessageToSession(msgObj);
+      ingestRealtimeChatMessage(data as ImRealtimePayload, 'group');
       break;
     }
 

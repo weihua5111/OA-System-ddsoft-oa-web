@@ -4,12 +4,42 @@
  * 从 旧tr addressBook/userManagement.vue 迁移
  * 支持用户列表、分页、搜索、导入导出、新增编辑删除
  */
-import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue';
-import { NLayout, NLayoutSider, NLayoutContent, NCard, NInput, NButton, NTreeSelect, NSpace, NSpin, NDataTable, NAvatar, NPagination, NPopconfirm, NUpload, NImagePreview, useMessage, useDialog, NIcon, NGrid, NGridItem, NModal, NForm, NFormItem, NSelect, NInputNumber, NDatePicker, NCheckbox, NDivider, NDataTable as NDataTableComponent, NPopconfirm as NPopconfirmComponent } from 'naive-ui';
-import type { DataTableColumns, PaginationProps, FormRules, UploadFile, UploadFileStatus } from 'naive-ui';
-
-
-import type { UserInfo, UserEditForm, DeptTreeNode, Position } from './types';
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NCheckbox,
+  NDataTable,
+  NDataTable as NDataTableComponent,
+  NDatePicker,
+  NDivider,
+  NForm,
+  NFormItem,
+  NGrid,
+  NGridItem,
+  NIcon,
+  NImagePreview,
+  NInput,
+  NInputNumber,
+  NLayout,
+  NLayoutContent,
+  NLayoutSider,
+  NModal,
+  NPagination,
+  NPopconfirm,
+  NPopconfirm as NPopconfirmComponent,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTreeSelect,
+  NUpload,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, FormRules, PaginationProps, UploadFile, UploadFileStatus } from 'naive-ui';
+import { resolveImAvatarUrl, resolveImStaticUrl } from '../../utils/media-url';
+import type { DeptTreeNode, Position, UserEditForm, UserInfo } from './types';
 import * as addressBookApi from './api/index';
 
 const message = useMessage();
@@ -42,7 +72,7 @@ const pageSize = ref(30);
 const searchParams = reactive({
   loginame: '',
   name: '',
-  officeId: null as string | null,
+  officeId: null as string | null
 });
 
 /** 部门选项（扁平化用于select） */
@@ -66,7 +96,7 @@ const userTypeOptions = ref<{ value: string; name: string }[]>([]);
 /** 岗位映射 */
 const positionMap = computed(() => {
   const map: Record<string, string> = {};
-  positionOptions.value.forEach((p) => {
+  positionOptions.value.forEach(p => {
     map[p.value] = p.name;
   });
   return map;
@@ -131,7 +161,7 @@ const formData = reactive<UserEditForm>({
   electronicPhoto: '',
   frontcardImage: '',
   backcardImage: '',
-  updateType: 'updateOne',
+  updateType: 'updateOne'
 });
 
 /** 选中角色ID列表 */
@@ -180,7 +210,7 @@ function flattenDeptTree(nodes: DeptTreeNode[], level = 0): { label: string; val
     result.push({
       label: '  '.repeat(level) + node.name,
       value: node.id,
-      level,
+      level
     });
     if (node.children && node.children.length > 0) {
       result.push(...flattenDeptTree(node.children, level + 1));
@@ -222,7 +252,7 @@ async function loadOptions() {
   try {
     const [positionRes, userTypeRes] = await Promise.all([
       addressBookApi.fetchPositionList(),
-      addressBookApi.fetchUserTypeList(),
+      addressBookApi.fetchUserTypeList()
     ]);
     positionOptions.value = positionRes || [];
     userTypeOptions.value = userTypeRes || [];
@@ -243,7 +273,7 @@ async function loadUserList() {
       officeId?: string | null;
     } = {
       pageNo: currentPage.value,
-      pageSize: pageSize.value,
+      pageSize: pageSize.value
     };
 
     if (searchParams.loginame) {
@@ -347,7 +377,7 @@ function handleDelete(row: UserInfo) {
         console.error('删除用户失败:', error);
         message.error('删除用户失败');
       }
-    },
+    }
   });
 }
 
@@ -399,13 +429,17 @@ function initEditForm() {
       workerInfo: editingUser.value.workerInfo,
       electronicPhoto: editingUser.value.electronicPhoto,
       frontcardImage: editingUser.value.frontcardImage,
-      backcardImage: editingUser.value.backcardImage,
+      backcardImage: editingUser.value.backcardImage
     });
     selectedRoleIds.value = editingUser.value.roleIdList || [];
-    avatarPreviewUrl.value = editingUser.value.photo ? `/api${editingUser.value.photo}` : '';
-    autographPreviewUrl.value = editingUser.value.autographPhoto ? `/api${editingUser.value.autographPhoto}` : '';
-    frontcardImageUrl.value = editingUser.value.frontcardImage ? `/api${editingUser.value.frontcardImage}` : '';
-    backcardImageUrl.value = editingUser.value.backcardImage ? `/api${editingUser.value.backcardImage}` : '';
+    avatarPreviewUrl.value = editingUser.value.photo ? resolveImStaticUrl(editingUser.value.photo) : '';
+    autographPreviewUrl.value = editingUser.value.autographPhoto
+      ? resolveImStaticUrl(editingUser.value.autographPhoto)
+      : '';
+    frontcardImageUrl.value = editingUser.value.frontcardImage
+      ? resolveImStaticUrl(editingUser.value.frontcardImage)
+      : '';
+    backcardImageUrl.value = editingUser.value.backcardImage ? resolveImStaticUrl(editingUser.value.backcardImage) : '';
   } else {
     Object.assign(formData, {
       id: '',
@@ -447,7 +481,7 @@ function initEditForm() {
       electronicPhoto: '',
       frontcardImage: '',
       backcardImage: '',
-      updateType: 'updateOne',
+      updateType: 'updateOne'
     });
     selectedRoleIds.value = [];
     avatarPreviewUrl.value = '';
@@ -485,7 +519,7 @@ async function handleSubmitUser() {
 
   const submitData: UserEditForm = {
     ...formData,
-    roleList: selectedRoleIds.value.map((id) => ({ id })),
+    roleList: selectedRoleIds.value.map(id => ({ id }))
   };
 
   try {
@@ -514,7 +548,7 @@ function handleAvatarUpload({ file, event }: { file: UploadFile; event?: Progres
       const res = JSON.parse(response);
       if (res.code === '0') {
         formData.photo = res.data.relativeUrl;
-        avatarPreviewUrl.value = `/api${res.data.relativeUrl}`;
+        avatarPreviewUrl.value = resolveImStaticUrl(res.data.relativeUrl);
         message.success('头像上传成功');
       } else {
         message.error(res.message || '上传失败');
@@ -599,13 +633,13 @@ const columns: DataTableColumns<UserInfo> = [
     title: 'ID',
     key: 'id',
     width: 280,
-    ellipsis: { tooltip: true },
+    ellipsis: { tooltip: true }
   },
   {
     title: '登录账号',
     key: 'loginName',
     width: 120,
-    ellipsis: { tooltip: true },
+    ellipsis: { tooltip: true }
   },
   {
     title: '姓名',
@@ -619,37 +653,37 @@ const columns: DataTableColumns<UserInfo> = [
           {
             type: NAvatar,
             props: {
-              src: row.photo ? `/api${row.photo}` : defaultAvatar,
+              src: row.photo ? resolveImAvatarUrl(row.photo) : defaultAvatar,
               size: 32,
               round: true,
-              style: { flexShrink: 0 },
-            },
+              style: { flexShrink: 0 }
+            }
           },
           {
             type: 'span',
             props: { class: 'user-name-text' },
-            children: row.name || '-',
-          },
-        ],
+            children: row.name || '-'
+          }
+        ]
       };
-    },
+    }
   },
   {
     title: '手机',
     key: 'mobile',
-    width: 120,
+    width: 120
   },
   {
     title: '公司',
     key: 'companyName',
     width: 120,
-    ellipsis: { tooltip: true },
+    ellipsis: { tooltip: true }
   },
   {
     title: '部门',
     key: 'officeName',
     width: 120,
-    ellipsis: { tooltip: true },
+    ellipsis: { tooltip: true }
   },
   {
     title: '操作',
@@ -671,14 +705,14 @@ const columns: DataTableColumns<UserInfo> = [
               onClick: (e: Event) => {
                 e.stopPropagation();
                 handleEdit(row);
-              },
+              }
             },
-            children: '编辑',
+            children: '编辑'
           },
           {
             type: NPopconfirmComponent,
             props: {
-              onPositiveClick: () => handleDelete(row),
+              onPositiveClick: () => handleDelete(row)
             },
             children: [
               {
@@ -687,16 +721,16 @@ const columns: DataTableColumns<UserInfo> = [
                   text: true,
                   type: 'error',
                   size: 'small',
-                  onClick: (e: Event) => e.stopPropagation(),
+                  onClick: (e: Event) => e.stopPropagation()
                 },
-                children: '删除',
-              },
-            ],
-          },
-        ],
+                children: '删除'
+              }
+            ]
+          }
+        ]
       };
-    },
-  },
+    }
+  }
 ];
 
 /** 分页配置 */
@@ -706,14 +740,14 @@ const pagination = computed<PaginationProps>(() => ({
   pageSizes: [10, 20, 30, 50, 100],
   showSizePicker: true,
   showQuickJumper: true,
-  suffix: ({ itemCount }) => `共 ${itemCount} 条`,
+  suffix: ({ itemCount }) => `共 ${itemCount} 条`
 }));
 
 /** 岗位选择选项 */
 const positionSelectOptions = computed(() =>
-  positionOptions.value.map((p) => ({
+  positionOptions.value.map(p => ({
     label: p.name,
-    value: p.value,
+    value: p.value
   }))
 );
 
@@ -730,26 +764,22 @@ const uploadData = { direName: 'userAvatar' };
   <div class="user-management-container">
     <NLayout has-sider class="user-management-layout">
       <!-- 左侧部门树 -->
-      <NLayoutSider
-        :width="280"
-        :collapsed-width="0"
-        collapse-mode="width"
-        bordered
-        class="dept-sider"
-      >
+      <NLayoutSider :width="280" :collapsed-width="0" collapse-mode="width" bordered class="dept-sider">
         <NCard title="组织架构" :bordered="false" size="small" class="dept-card">
           <NSpin :show="leftPanelLoading">
             <div class="dept-tree-container">
-              <div v-if="!leftPanelLoading && deptTreeData.length === 0" class="empty-state">
-                暂无部门数据
-              </div>
+              <div v-if="!leftPanelLoading && deptTreeData.length === 0" class="empty-state">暂无部门数据</div>
               <div v-else class="dept-tree">
                 <div
                   v-for="node in deptTreeData"
                   :key="node.id"
                   class="dept-node"
+                  role="button"
+                  tabindex="0"
                   @click="handleDeptSelect([node.id])"
-                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <span class="dept-name">{{ node.name }}</span>
                   <span v-if="node.userCount" class="dept-count">({{ node.userCount }})</span>
                 </div>
@@ -815,10 +845,12 @@ const uploadData = { direName: 'userAvatar' };
             :pagination="pagination"
             :row-key="(row: UserInfo) => row.id"
             :scroll-x="1000"
-            :row-props="(row: UserInfo) => ({
-              onClick: () => handleRowClick(row),
-              style: 'cursor: pointer',
-            })"
+            :row-props="
+              (row: UserInfo) => ({
+                onClick: () => handleRowClick(row),
+                style: 'cursor: pointer'
+              })
+            "
             striped
           />
 
@@ -846,7 +878,7 @@ const uploadData = { direName: 'userAvatar' };
       :style="{ width: '95%', maxWidth: '1200px' }"
       preset="card"
       :title="editMode === 'add' ? '新增用户' : '编辑用户'"
-      @update:show="(val) => !val && handleCloseEdit()"
+      @update:show="val => !val && handleCloseEdit()"
     >
       <NForm
         ref="formRef"
@@ -876,7 +908,7 @@ const uploadData = { direName: 'userAvatar' };
             <NFormItem label="公司" path="company">
               <NSelect
                 v-model:value="formData.company!.id"
-                :options="companyOptions.map((c) => ({ label: c.name, value: c.id }))"
+                :options="companyOptions.map(c => ({ label: c.name, value: c.id }))"
                 placeholder="请选择公司"
                 clearable
               />
@@ -918,7 +950,7 @@ const uploadData = { direName: 'userAvatar' };
             <NFormItem label="用户角色" path="userRoles">
               <NSelect
                 v-model:value="selectedRoleIds"
-                :options="roleOptions.map((r) => ({ label: r.name, value: r.id }))"
+                :options="roleOptions.map(r => ({ label: r.name, value: r.id }))"
                 placeholder="请选择角色"
                 multiple
                 clearable
@@ -929,7 +961,7 @@ const uploadData = { direName: 'userAvatar' };
             <NFormItem label="用户类型" path="userType">
               <NSelect
                 v-model:value="formData.userType"
-                :options="userTypeOptions.map((t) => ({ label: t.name, value: t.value }))"
+                :options="userTypeOptions.map(t => ({ label: t.name, value: t.value }))"
                 placeholder="请选择用户类型"
                 clearable
               />
@@ -942,7 +974,7 @@ const uploadData = { direName: 'userAvatar' };
                 :options="[
                   { label: '离职', value: '0' },
                   { label: '在职', value: '1' },
-                  { label: '停职', value: '2' },
+                  { label: '停职', value: '2' }
                 ]"
                 placeholder="请选择在职状态"
               />
@@ -964,7 +996,7 @@ const uploadData = { direName: 'userAvatar' };
             <NFormItem label="岗位级别" path="postLevel">
               <NSelect
                 v-model:value="formData.postLevel"
-                :options="positionLevelOptions.map((p) => ({ label: p.name, value: p.value }))"
+                :options="positionLevelOptions.map(p => ({ label: p.name, value: p.value }))"
                 placeholder="请选择岗位级别"
                 clearable
               />
@@ -978,7 +1010,7 @@ const uploadData = { direName: 'userAvatar' };
                   { label: '一级', value: 1 },
                   { label: '二级', value: 2 },
                   { label: '三级', value: 3 },
-                  { label: '四级', value: 4 },
+                  { label: '四级', value: 4 }
                 ]"
                 placeholder="请选择用户等级"
               />
@@ -991,7 +1023,7 @@ const uploadData = { direName: 'userAvatar' };
                 v-model:value="formData.sex"
                 :options="[
                   { label: '男', value: 1 },
-                  { label: '女', value: 2 },
+                  { label: '女', value: 2 }
                 ]"
                 placeholder="请选择性别"
                 clearable
@@ -1013,7 +1045,7 @@ const uploadData = { direName: 'userAvatar' };
             <NFormItem label="政治面貌" path="political">
               <NSelect
                 v-model:value="formData.political"
-                :options="positionOptions.map((p) => ({ label: p.name, value: p.value }))"
+                :options="positionOptions.map(p => ({ label: p.name, value: p.value }))"
                 placeholder="请选择政治面貌"
                 clearable
               />
@@ -1027,7 +1059,7 @@ const uploadData = { direName: 'userAvatar' };
                   { label: '未婚', value: '0' },
                   { label: '已婚', value: '1' },
                   { label: '离异', value: '2' },
-                  { label: '丧偶', value: '3' },
+                  { label: '丧偶', value: '3' }
                 ]"
                 placeholder="请选择婚姻状态"
                 clearable
@@ -1045,7 +1077,7 @@ const uploadData = { direName: 'userAvatar' };
                   { label: '大专', value: '3' },
                   { label: '高中', value: '2' },
                   { label: '中专', value: '1' },
-                  { label: '初中', value: '0' },
+                  { label: '初中', value: '0' }
                 ]"
                 placeholder="请选择学历"
                 clearable
@@ -1143,7 +1175,7 @@ const uploadData = { direName: 'userAvatar' };
                 v-model:value="formData.loginFlag"
                 :options="[
                   { label: '是', value: '1' },
-                  { label: '否', value: '0' },
+                  { label: '否', value: '0' }
                 ]"
               />
             </NFormItem>
@@ -1168,7 +1200,12 @@ const uploadData = { direName: 'userAvatar' };
           <NGrid :cols="3" :x-gap="16" :y-gap="16">
             <NGridItem>
               <NFormItem label="入党时间">
-                <NDatePicker v-model:formatted-value="formData.joinDate" type="date" value-format="yyyy-MM-dd" style="width: 100%" />
+                <NDatePicker
+                  v-model:formatted-value="formData.joinDate"
+                  type="date"
+                  value-format="yyyy-MM-dd"
+                  style="width: 100%"
+                />
               </NFormItem>
             </NGridItem>
             <NGridItem>
@@ -1183,7 +1220,7 @@ const uploadData = { direName: 'userAvatar' };
                   :options="[
                     { label: '积极分子', value: '1' },
                     { label: '预备党员', value: '2' },
-                    { label: '正式党员', value: '3' },
+                    { label: '正式党员', value: '3' }
                   ]"
                   placeholder="请选择入党类型"
                   clearable
@@ -1192,7 +1229,12 @@ const uploadData = { direName: 'userAvatar' };
             </NGridItem>
             <NGridItem>
               <NFormItem label="转正时间">
-                <NDatePicker v-model:formatted-value="formData.workerDate" type="date" value-format="yyyy-MM-dd" style="width: 100%" />
+                <NDatePicker
+                  v-model:formatted-value="formData.workerDate"
+                  type="date"
+                  value-format="yyyy-MM-dd"
+                  style="width: 100%"
+                />
               </NFormItem>
             </NGridItem>
             <NGridItem>

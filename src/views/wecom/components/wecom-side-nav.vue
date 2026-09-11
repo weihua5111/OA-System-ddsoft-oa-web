@@ -5,14 +5,15 @@
  */
 import { computed, ref } from 'vue';
 import type { VNode } from 'vue';
-import WecomIcon from './WecomIcon.vue';
+import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/store/modules/auth';
 import { useAppStore } from '@/store/modules/app';
 import { useThemeStore } from '@/store/modules/theme';
 import { useRouterPush } from '@/hooks/common/router';
 import { useSvgIcon } from '@/hooks/common/icon';
 import { $t } from '@/locales';
-import { useRouter } from 'vue-router';
+import { resolveImAvatarUrl } from '@/views/_business/im/im/utils/media-url';
+import WecomIcon from './WecomIcon.vue';
 
 const props = defineProps<{
   activeTab: string;
@@ -33,8 +34,7 @@ const hasAvatar = computed(() => Boolean(authStore.userInfo?.user?.avatar));
 const userAvatar = computed(() => {
   const photo = authStore.userInfo?.user?.avatar;
   if (!photo) return '';
-  if (photo.startsWith('http')) return photo;
-  return `/api${photo}`;
+  return resolveImAvatarUrl(photo);
 });
 const userInitial = computed(() => {
   const name = authStore.userInfo?.user?.nickName || authStore.userInfo?.user?.userName || '';
@@ -195,8 +195,12 @@ function handleNavClick(key: string) {
         :key="item.key"
         class="nav-item"
         :class="{ active: activeTab === item.key }"
+        role="button"
+        tabindex="0"
         @click="handleNavClick(item.key)"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
         <!-- 图标 -->
         <WecomIcon
           :name="item.icon"
@@ -205,7 +209,11 @@ function handleNavClick(key: string) {
         />
 
         <!-- 未读红点 / 数字 -->
-        <span v-if="item.key === 'chat' && totalUnread > 0" class="unread-badge" :class="{ 'is-many': totalUnread > 99 }">
+        <span
+          v-if="item.key === 'chat' && totalUnread > 0"
+          class="unread-badge"
+          :class="{ 'is-many': totalUnread > 99 }"
+        >
           {{ totalUnread > 99 ? '99+' : totalUnread }}
         </span>
         <span v-else-if="item.key === 'chat' && totalUnread === 0" class="unread-dot"></span>
@@ -215,15 +223,21 @@ function handleNavClick(key: string) {
       </div>
     </div>
 
-    <!-- 底部设置入口：进入原服务设置页（wecom-services.vue 那页 9 个系统管理应用的列表）
-         之前误改成了跳 /svc/basic，已还原用户要求的原始行为。 -->
+    <!--
+ 底部设置入口：进入原服务设置页（wecom-services.vue 那页 9 个系统管理应用的列表）
+         之前误改成了跳 /svc/basic，已还原用户要求的原始行为。 
+-->
     <div class="nav-footer">
       <div
         class="nav-item setting-btn"
         :class="{ active: activeTab === 'service-settings' }"
-        @click="emit('change', 'service-settings')"
         title="服务设置"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        role="button"
+        tabindex="0"
+        @click="emit('change', 'service-settings')"
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
         <WecomIcon
           name="settings"
           :size="20"
@@ -262,7 +276,11 @@ function handleNavClick(key: string) {
   width: 46px;
   height: 46px;
   border-radius: 50%;
-  background: linear-gradient(135deg, rgb(var(--primary-color)) 0%, color-mix(in srgb, rgb(var(--primary-color)) 80%, black) 100%);
+  background: linear-gradient(
+    135deg,
+    rgb(var(--primary-color)) 0%,
+    color-mix(in srgb, rgb(var(--primary-color)) 80%, black) 100%
+  );
   display: flex;
   align-items: center;
   justify-content: center;
@@ -271,7 +289,9 @@ function handleNavClick(key: string) {
   transition: transform 0.2s ease;
   cursor: pointer;
 }
-.logo-area:hover { transform: scale(1.05); }
+.logo-area:hover {
+  transform: scale(1.05);
+}
 .logo-avatar {
   width: 100%;
   height: 100%;
@@ -312,7 +332,13 @@ function handleNavClick(key: string) {
   height: 64px;
   border-radius: 12px;
   cursor: pointer;
-  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
   margin: 0 auto;
   gap: 4px;
 }
@@ -337,7 +363,11 @@ function handleNavClick(key: string) {
   transform: translateY(-50%);
   width: 3px;
   height: 24px;
-  background: linear-gradient(180deg, rgb(var(--primary-color)), color-mix(in srgb, rgb(var(--primary-color)) 80%, black));
+  background: linear-gradient(
+    180deg,
+    rgb(var(--primary-color)),
+    color-mix(in srgb, rgb(var(--primary-color)) 80%, black)
+  );
   border-radius: 0 3px 3px 0;
   transition: height 0.2s ease;
 }
@@ -395,8 +425,13 @@ function handleNavClick(key: string) {
 }
 
 @keyframes badge-pulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.08); }
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.08);
+  }
 }
 
 /* ─── 未读小红点（无未读时显示小绿点表示在线） ─── */

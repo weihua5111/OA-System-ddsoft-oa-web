@@ -5,14 +5,14 @@
  * 与j前端 collapse.vue 100% 对齐
  * @author chenweihua
  */
-import { ref, computed, watch, onMounted } from 'vue';
-import { NCollapse, NCollapseItem, NInput, NScrollbar, NImage, NCheckbox, NSpin, useMessage } from 'naive-ui';
-
+import { computed, onMounted, ref, watch } from 'vue';
+import { NCheckbox, NCollapse, NCollapseItem, NImage, NInput, NScrollbar, NSpin, useMessage } from 'naive-ui';
 import { request } from '@/service/request';
 import { isOk } from '@/utils/response';
 import ImEmpty from './ImEmpty.vue';
 // IM模块样式 - 与j前端 collapse.vue 100% 对齐
 import '../styles/im-module.scss';
+import { resolveImAvatarUrl } from '../utils/media-url';
 
 interface DeptUser {
   id: string;
@@ -46,7 +46,7 @@ const props = withDefaults(defineProps<Props>(), {
   onlyDept: false,
   selectedIds: () => [],
   userIds: () => [],
-  isAdd: false,
+  isAdd: false
 });
 
 const emit = defineEmits<{
@@ -84,7 +84,7 @@ const loading = ref(false);
 const currentUser = ref({
   id: localStorage.getItem('USER_ID') || '',
   name: localStorage.getItem('USER_NAME') || '',
-  photo: localStorage.getItem('USER_PHOTO') || '',
+  photo: localStorage.getItem('USER_PHOTO') || ''
 });
 
 /** 在线用户列表（来自 Vuex） */
@@ -102,7 +102,7 @@ const selectedIdSet = computed(() => new Set(props.selectedIds));
 function getAvatarUrl(user: DeptUser): string {
   const avatar = user.photo || '';
   if (!avatar) return '/image/touxiang.svg';
-  return avatar.startsWith('/') ? `/api${avatar}` : avatar;
+  return resolveImAvatarUrl(avatar);
 }
 
 /** 判断用户是否在线 */
@@ -144,7 +144,7 @@ async function fetchFavUsers() {
     const res = await request({
       url: '/admin/userselector/tree',
       method: 'get',
-      params: { type: '$favorite' },
+      params: { type: '$favorite' }
     });
 
     // 20260808-修复：res 已被拦截器解包，按数组直接处理。
@@ -169,7 +169,7 @@ async function fetchOftenUsers() {
     const res = await request({
       url: '/admin/userselector/tree',
       method: 'get',
-      params: { type: '$often' },
+      params: { type: '$often' }
     });
 
     // 20260808-修复：res 已被拦截器解包，按数组直接处理。
@@ -192,7 +192,7 @@ async function fetchDeptTree() {
   try {
     const res = await request({
       url: '/system/dept/lazyTree',
-      method: 'get',
+      method: 'get'
     });
 
     // 20260808-修复：res 已被拦截器解包为数组，不再走 res.code / res.data。
@@ -210,11 +210,11 @@ async function fetchDeptTree() {
 
 /** 构建树结构 */
 function buildTree(data: any[]): DeptUser[] {
-  return (data || []).map((item) => ({
+  return (data || []).map(item => ({
     id: item.id,
     name: item.name,
     users: [],
-    children: item.children?.length > 0 ? buildTree(item.children) : [],
+    children: item.children?.length > 0 ? buildTree(item.children) : []
   }));
 }
 
@@ -228,7 +228,7 @@ async function loadDeptUsers(dept: DeptUser) {
     const res = await request({
       url: '/admin/userselector/list',
       method: 'get',
-      params: { deptId: dept.id, pageNum: 1, pageSize: 9999 },
+      params: { deptId: dept.id, pageNum: 1, pageSize: 9999 }
     });
 
     // 20260808-修复：res 已被拦截器解包。
@@ -260,7 +260,7 @@ async function searchUsers(keyword: string) {
     const res = await request({
       url: '/admin/userselector/list',
       method: 'get',
-      params: { keyword, pageSize: 9999 },
+      params: { keyword, pageSize: 9999 }
     });
 
     // 20260808-修复：res 已被拦截器解包。
@@ -284,7 +284,7 @@ async function toggleFav(user: DeptUser) {
     const res = await request({
       url: '/admin/userselector/setfavuser',
       method: 'post',
-      data: obj,
+      data: obj
     });
 
     if (isOk(res)) {
@@ -319,7 +319,7 @@ function handleClickUser(user: DeptUser) {
         name: user.name,
         avatar: user.photo,
         dept: user.dept,
-        position: user.position,
+        position: user.position
       });
     }
   }
@@ -340,7 +340,7 @@ function handleAvatarError(e: Event) {
 // ========== 监听器 ==========
 
 /** 搜索防抖 */
-watch(searchValue, (val) => {
+watch(searchValue, val => {
   if (searchTimer) clearTimeout(searchTimer);
   if (val.trim()) {
     searchTimer = setTimeout(() => {
@@ -366,12 +366,7 @@ onMounted(() => {
   <div class="org-collapse">
     <!-- 搜索框 -->
     <div class="search-box">
-      <NInput
-        v-model:value="searchValue"
-        placeholder="搜索人员"
-        clearable
-        size="small"
-      >
+      <NInput v-model:value="searchValue" placeholder="搜索人员" clearable size="small">
         <template #prefix>
           <i class="i-carbon-search" />
         </template>
@@ -385,8 +380,12 @@ onMounted(() => {
         :key="user.id"
         class="user-item"
         :class="{ 'is-disabled': isDisabled(user) }"
+        role="button"
+        tabindex="0"
         @click="handleClickUser(user)"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
         <NCheckbox
           v-if="isSelect"
           :checked="selectedIdSet.has(user.id)"
@@ -408,7 +407,7 @@ onMounted(() => {
         </div>
         <i
           v-if="!props.onlyDept"
-          class="i-carbon-star fav-icon"
+          class="fav-icon i-carbon-star"
           :class="{ 'is-fav': user.isfav }"
           @click.stop="toggleFav(user)"
         />
@@ -418,25 +417,23 @@ onMounted(() => {
 
     <!-- 正常列表 -->
     <NScrollbar v-else style="max-height: 500px">
-      <NCollapse
-        v-if="!onlyDept"
-        :default-expanded-names="['fav', 'often']"
-        accordion
-      >
+      <NCollapse v-if="!onlyDept" :default-expanded-names="['fav', 'often']" accordion>
         <!-- 收藏联系人 -->
         <NCollapseItem v-if="favData.length > 0" name="fav">
           <template #header>
-            <span class="collapse-header">
-              我的收藏 ({{ favData.length }})
-            </span>
+            <span class="collapse-header">我的收藏 ({{ favData.length }})</span>
           </template>
           <div
             v-for="user in favData"
             :key="user.id"
             class="user-item"
             :class="{ 'is-disabled': isDisabled(user) }"
+            role="button"
+            tabindex="0"
             @click="handleClickUser(user)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <NCheckbox
               v-if="isSelect"
               :checked="selectedIdSet.has(user.id)"
@@ -456,27 +453,26 @@ onMounted(() => {
             <div class="user-name" :class="{ 'is-online': isOnline(user) }">
               {{ user.name }}
             </div>
-            <i
-              class="i-carbon-star fav-icon is-fav"
-              @click.stop="toggleFav(user)"
-            />
+            <i class="fav-icon is-fav i-carbon-star" @click.stop="toggleFav(user)" />
           </div>
         </NCollapseItem>
 
         <!-- 最近联系人 -->
         <NCollapseItem v-if="oftenData.length > 0" name="often">
           <template #header>
-            <span class="collapse-header">
-              最近联系 ({{ oftenData.length }})
-            </span>
+            <span class="collapse-header">最近联系 ({{ oftenData.length }})</span>
           </template>
           <div
             v-for="user in oftenData"
             :key="user.id"
             class="user-item"
             :class="{ 'is-disabled': isDisabled(user) }"
+            role="button"
+            tabindex="0"
             @click="handleClickUser(user)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <NCheckbox
               v-if="isSelect"
               :checked="selectedIdSet.has(user.id)"
@@ -498,7 +494,7 @@ onMounted(() => {
             </div>
             <i
               v-if="!props.onlyDept"
-              class="i-carbon-star fav-icon"
+              class="fav-icon i-carbon-star"
               :class="{ 'is-fav': user.isfav }"
               @click.stop="toggleFav(user)"
             />
@@ -509,40 +505,36 @@ onMounted(() => {
       <!-- 部门列表 -->
       <div class="dept-section">
         <div v-if="loading" class="loading-tip">部门加载中...</div>
-        <ImEmpty
-          v-else-if="deptTree.length === 0"
-          text="暂无部门数据"
-          size="small"
-        />
+        <ImEmpty v-else-if="deptTree.length === 0" text="暂无部门数据" size="small" />
         <NCollapse
           v-else
           :default-expanded-names="deptTree.slice(0, 1).map(d => String(d.id))"
-          @change="(names: string[]) => {
-            const dept = deptTree.find(d => String(d.id) === String(names[0]));
-            if (dept) handleExpandDept(dept);
-          }"
+          @change="
+            (names: string[]) => {
+              const dept = deptTree.find(d => String(d.id) === String(names[0]));
+              if (dept) handleExpandDept(dept);
+            }
+          "
         >
-          <NCollapseItem
-            v-for="dept in deptTree"
-            :key="dept.id"
-            :name="String(dept.id)"
-          >
+          <NCollapseItem v-for="dept in deptTree" :key="dept.id" :name="String(dept.id)">
             <template #header>
               <span class="collapse-header">
                 {{ dept.name }}
               </span>
             </template>
-            <div v-if="!dept.users?.length" class="loading-tip">
-              暂无人员
-            </div>
+            <div v-if="!dept.users?.length" class="loading-tip">暂无人员</div>
             <template v-else>
               <div
                 v-for="user in dept.users"
                 :key="user.id"
                 class="user-item"
                 :class="{ 'is-disabled': isDisabled(user) }"
+                role="button"
+                tabindex="0"
                 @click="handleClickUser(user)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <NCheckbox
                   v-if="isSelect"
                   :checked="selectedIdSet.has(user.id)"
@@ -564,7 +556,7 @@ onMounted(() => {
                 </div>
                 <i
                   v-if="!props.onlyDept"
-                  class="i-carbon-star fav-icon"
+                  class="fav-icon i-carbon-star"
                   :class="{ 'is-fav': user.isfav }"
                   @click.stop="toggleFav(user)"
                 />

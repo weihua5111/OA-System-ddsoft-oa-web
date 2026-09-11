@@ -5,13 +5,13 @@
  * @author chenweihua
  */
 import { ref, watch } from 'vue';
-import { NButton, NDivider, NGrid, NGi, NBadge, NAvatar, useMessage } from 'naive-ui';
-
+import { NAvatar, NBadge, NButton, NDivider, NGi, NGrid, useMessage } from 'naive-ui';
 import { request } from '@/service/request';
-import { isOk } from '@/utils/response';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
+import { isOk } from '@/utils/response';
 // IM模块样式 - 与j前端 userInfo.vue 100% 对齐
 import '../styles/im-module.scss';
+import { resolveImAvatarUrl, resolveImStaticUrl } from '../utils/media-url';
 
 interface Props {
   userInfo?: any;
@@ -45,7 +45,7 @@ function getAvatarUrl(): string {
   const user = userDetail.value || props.userInfo;
   const avatar = user?.photo || user?.avatar || '';
   if (!avatar) return '/image/touxiang.svg';
-  return avatar.startsWith('/') ? `/api${avatar}` : avatar;
+  return resolveImAvatarUrl(avatar);
 }
 
 function getUserRoles(): string {
@@ -92,8 +92,14 @@ function handleChat() {
   if (!user) return;
   systemDesignStore.changeTab('1');
   systemDesignStore.clickChat({
-    cid: Date.now(), id: user.id, fromid: user.id, type: 'friend',
-    name: user.name || user.userName, avatar: user.photo || user.avatar, dept: user.dept, position: user.position,
+    cid: Date.now(),
+    id: user.id,
+    fromid: user.id,
+    type: 'friend',
+    name: user.name || user.userName,
+    avatar: user.photo || user.avatar,
+    dept: user.dept,
+    position: user.position
   });
   emit('close');
 }
@@ -102,16 +108,30 @@ async function handleFollow() {
   try {
     // 20260807-迁移到 V2：/mmLayIMData/addAttention/{id}(路径参数) → POST /fe/im/attention/add {toUserId}
     const res = await request({ url: '/fe/im/attention/add', method: 'post', data: { toUserId: props.userInfo.id } });
-    if (isOk(res)) { isFollowing.value = true; message.success('关注成功'); }
-  } catch { message.error('关注失败'); }
+    if (isOk(res)) {
+      isFollowing.value = true;
+      message.success('关注成功');
+    }
+  } catch {
+    message.error('关注失败');
+  }
 }
 
 async function handleUnfollow() {
   try {
     // 20260807-迁移到 V2：/mmLayIMData/deleteAttention/{id} → DELETE /fe/im/attention/remove?toUserId
-    const res = await request({ url: '/fe/im/attention/remove', method: 'delete', params: { toUserId: props.userInfo.id } });
-    if (isOk(res)) { isFollowing.value = false; message.success('已取消关注'); }
-  } catch { message.error('操作失败'); }
+    const res = await request({
+      url: '/fe/im/attention/remove',
+      method: 'delete',
+      params: { toUserId: props.userInfo.id }
+    });
+    if (isOk(res)) {
+      isFollowing.value = false;
+      message.success('已取消关注');
+    }
+  } catch {
+    message.error('操作失败');
+  }
 }
 
 async function handleFav() {
@@ -123,7 +143,9 @@ async function handleFav() {
       isFav.value = !isFav.value;
       message.success(isFav.value ? '收藏成功' : '已取消收藏');
     }
-  } catch { message.error('操作失败'); }
+  } catch {
+    message.error('操作失败');
+  }
 }
 
 async function viewQrCode(userId: string) {
@@ -133,8 +155,13 @@ async function viewQrCode(userId: string) {
   message.info('用户二维码能力后端 V2 暂未提供');
 }
 
-const onImgLoad = () => { avatarLoaded.value = true; };
-const onImgError = (e: Event) => { avatarLoaded.value = false; (e.target as HTMLImageElement).style.display = 'none'; };
+const onImgLoad = () => {
+  avatarLoaded.value = true;
+};
+const onImgError = (e: Event) => {
+  avatarLoaded.value = false;
+  (e.target as HTMLImageElement).style.display = 'none';
+};
 const handleChangeHistory = (content: string) => emit('changeHistory', content);
 const handleClearHistory = () => emit('clearHistory');
 const goToDetail = (infoId: string) => window.open(`/article/${infoId}`, '_blank');
@@ -148,7 +175,14 @@ function getAppDetails(id: string) {
   });
 }
 
-watch(() => props.userInfo?.id, () => { avatarLoaded.value = false; if (props.userInfo?.id) fetchUserDetail(); }, { immediate: true });
+watch(
+  () => props.userInfo?.id,
+  () => {
+    avatarLoaded.value = false;
+    if (props.userInfo?.id) fetchUserDetail();
+  },
+  { immediate: true }
+);
 </script>
 
 <template>
@@ -159,7 +193,7 @@ watch(() => props.userInfo?.id, () => { avatarLoaded.value = false; if (props.us
         <NGrid :cols="4" :x-gap="12" :y-gap="12" class="app-grid">
           <NGi v-for="(item, idx) in props.appList" :key="idx" class="app-item" @click="getAppDetails(item.id)">
             <NBadge :value="item.num" :max="99">
-              <NAvatar :size="42" shape="square" :src="item.webIcon ? '/api' + item.webIcon : ''" />
+              <NAvatar :size="42" shape="square" :src="item.webIcon ? resolveImStaticUrl(item.webIcon) : ''" />
             </NBadge>
             <div class="app-name" :title="item.appName || item.name">{{ item.appName || item.name }}</div>
           </NGi>
@@ -167,34 +201,102 @@ watch(() => props.userInfo?.id, () => { avatarLoaded.value = false; if (props.us
       </template>
       <template v-if="props.isOpenColumn">
         <div class="section-title">{{ props.columnName || '栏目文章' }}</div>
-        <div v-for="item in props.aticleList" :key="item.infoId" class="article-item" @click="goToDetail(item.infoId)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ item.articleTitle }}</div>
+        <div
+          v-for="item in props.aticleList"
+          :key="item.infoId"
+          class="article-item"
+          role="button"
+          tabindex="0"
+          @click="goToDetail(item.infoId)"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          {{ item.articleTitle }}
+        </div>
       </template>
       <template v-if="props.isHistory && props.historyList?.length">
-        <div class="section-title">历史输入<span class="clear-btn" @click="handleClearHistory" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">清除</span></div>
-        <div v-for="item in props.historyList" :key="item.id" class="article-item history-item" v-html="item.content" @click="handleChangeHistory(item.content)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"></div>
+        <div class="section-title">
+          历史输入
+          <span
+            class="clear-btn"
+            role="button"
+            tabindex="0"
+            @click="handleClearHistory"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            清除
+          </span>
+        </div>
+        <div
+          v-for="item in props.historyList"
+          :key="item.id"
+          class="article-item history-item"
+          role="button"
+          tabindex="0"
+          @click="handleChangeHistory(item.content)"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+          v-html="item.content"
+        ></div>
       </template>
     </template>
 
     <!-- 普通用户视图 -->
     <template v-else>
-      <div class="qr-code" @click="viewQrCode(userInfo?.id)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"><i class="i-carbon-qr-code" /></div>
+      <div
+        class="qr-code"
+        role="button"
+        tabindex="0"
+        @click="viewQrCode(userInfo?.id)"
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
+        <i class="i-carbon-qr-code" />
+      </div>
       <div class="user-header">
         <div class="avatar-wrap">
           <div class="avatar-bg">
-            <img v-if="getAvatarUrl()" :src="getAvatarUrl()" :class="['avatar-img', { 'avatar-loaded': avatarLoaded }]" @load="onImgLoad" @error="onImgError" alt="" />
+            <img
+              v-if="getAvatarUrl()"
+              :src="getAvatarUrl()"
+              class="avatar-img"
+              :class="[{ 'avatar-loaded': avatarLoaded }]"
+              alt=""
+              @load="onImgLoad"
+              @error="onImgError"
+            />
           </div>
           <span v-if="userDetail?.status === 'online'" class="online-badge">在线</span>
         </div>
         <div class="user-name">{{ userDetail?.name || userInfo?.name || '未知用户' }}</div>
-        <div class="user-dept">{{ userDetail?.dept || userInfo?.dept || '' }}<template v-if="userDetail?.position"> · {{ userDetail?.position }}</template></div>
+        <div class="user-dept">
+          {{ userDetail?.dept || userInfo?.dept || '' }}
+          <template v-if="userDetail?.position">· {{ userDetail?.position }}</template>
+        </div>
       </div>
 
       <div class="user-actions">
-        <NButton type="primary" @click="handleChat"><i class="i-carbon-chat mr-1" />发消息</NButton>
-        <NButton v-if="!isFollowing" @click="handleFollow"><i class="i-carbon-user-follow mr-1" />关注</NButton>
-        <NButton v-else @click="handleUnfollow"><i class="i-carbon-user-multiple mr-1" />已关注</NButton>
-        <NButton v-if="!isFav" @click="handleFav"><i class="i-carbon-star mr-1" />收藏</NButton>
-        <NButton v-else type="warning" @click="handleFav"><i class="i-carbon-star-filled mr-1" />已收藏</NButton>
+        <NButton type="primary" @click="handleChat">
+          <i class="i-carbon-chat mr-1" />
+          发消息
+        </NButton>
+        <NButton v-if="!isFollowing" @click="handleFollow">
+          <i class="i-carbon-user-follow mr-1" />
+          关注
+        </NButton>
+        <NButton v-else @click="handleUnfollow">
+          <i class="i-carbon-user-multiple mr-1" />
+          已关注
+        </NButton>
+        <NButton v-if="!isFav" @click="handleFav">
+          <i class="i-carbon-star mr-1" />
+          收藏
+        </NButton>
+        <NButton v-else type="warning" @click="handleFav">
+          <i class="i-carbon-star-filled mr-1" />
+          已收藏
+        </NButton>
       </div>
 
       <NDivider />
@@ -202,18 +304,45 @@ watch(() => props.userInfo?.id, () => { avatarLoaded.value = false; if (props.us
       <div class="user-detail">
         <div class="detail-section">
           <div class="section-title">联系方式</div>
-          <div v-if="getDetailField('email')" class="detail-item"><span class="detail-label">邮箱</span><span class="detail-value">{{ getDetailField('email') }}</span></div>
-          <div v-if="getDetailField('phone')" class="detail-item"><span class="detail-label">电话</span><span class="detail-value">{{ getDetailField('phone') }}</span></div>
-          <div v-if="getDetailField('mobile')" class="detail-item"><span class="detail-label">手机</span><span class="detail-value">{{ getDetailField('mobile') }}</span></div>
-          <div v-if="getDetailField('currentAddress')" class="detail-item"><span class="detail-label">地址</span><span class="detail-value">{{ getDetailField('currentAddress') }}</span></div>
+          <div v-if="getDetailField('email')" class="detail-item">
+            <span class="detail-label">邮箱</span>
+            <span class="detail-value">{{ getDetailField('email') }}</span>
+          </div>
+          <div v-if="getDetailField('phone')" class="detail-item">
+            <span class="detail-label">电话</span>
+            <span class="detail-value">{{ getDetailField('phone') }}</span>
+          </div>
+          <div v-if="getDetailField('mobile')" class="detail-item">
+            <span class="detail-label">手机</span>
+            <span class="detail-value">{{ getDetailField('mobile') }}</span>
+          </div>
+          <div v-if="getDetailField('currentAddress')" class="detail-item">
+            <span class="detail-label">地址</span>
+            <span class="detail-value">{{ getDetailField('currentAddress') }}</span>
+          </div>
         </div>
         <div class="detail-section">
           <div class="section-title">职位信息</div>
-          <div v-if="getDetailField('no')" class="detail-item"><span class="detail-label">工号</span><span class="detail-value">{{ getDetailField('no') }}</span></div>
-          <div v-if="getDetailField('position')" class="detail-item"><span class="detail-label">职位</span><span class="detail-value">{{ getDetailField('position') }}</span></div>
-          <div v-if="getDetailField('officeName')" class="detail-item"><span class="detail-label">部门</span><span class="detail-value">{{ getDetailField('officeName') }}</span></div>
-          <div v-if="getUserRoles()" class="detail-item"><span class="detail-label">角色</span><span class="detail-value">{{ getUserRoles() }}</span></div>
-          <div v-if="getDetailField('companyName')" class="detail-item"><span class="detail-label">公司</span><span class="detail-value">{{ getDetailField('companyName') }}</span></div>
+          <div v-if="getDetailField('no')" class="detail-item">
+            <span class="detail-label">工号</span>
+            <span class="detail-value">{{ getDetailField('no') }}</span>
+          </div>
+          <div v-if="getDetailField('position')" class="detail-item">
+            <span class="detail-label">职位</span>
+            <span class="detail-value">{{ getDetailField('position') }}</span>
+          </div>
+          <div v-if="getDetailField('officeName')" class="detail-item">
+            <span class="detail-label">部门</span>
+            <span class="detail-value">{{ getDetailField('officeName') }}</span>
+          </div>
+          <div v-if="getUserRoles()" class="detail-item">
+            <span class="detail-label">角色</span>
+            <span class="detail-value">{{ getUserRoles() }}</span>
+          </div>
+          <div v-if="getDetailField('companyName')" class="detail-item">
+            <span class="detail-label">公司</span>
+            <span class="detail-value">{{ getDetailField('companyName') }}</span>
+          </div>
         </div>
       </div>
     </template>

@@ -5,10 +5,10 @@
  * @author chenweihua
  */
 import { computed } from 'vue';
-import { NImage, NBadge } from 'naive-ui';
-
+import { NBadge, NImage } from 'naive-ui';
 import { request } from '@/service/request';
 import { isOk } from '@/utils/response';
+import { resolveImStaticUrl } from '../utils/media-url';
 
 interface AppItem {
   id?: string;
@@ -30,7 +30,7 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   appList: () => [],
-  height: '100%',
+  height: '100%'
 });
 
 // ========== 计算属性：按区域过滤应用 ==========
@@ -58,7 +58,7 @@ const bottomApps = computed(() => {
 /** 获取图标URL */
 function getIconUrl(icon: string): string {
   if (!icon) return '/image/default-app.png';
-  return icon.startsWith('/') ? `/api${icon}` : icon;
+  return resolveImStaticUrl(icon);
 }
 
 /** 获取应用名称 */
@@ -80,7 +80,7 @@ async function openApp(app: AppItem) {
     const res = await request({
       url: '/bazaar/app/findOne',
       method: 'get',
-      params: { id },
+      params: { id }
     });
 
     if (isOk(res)) {
@@ -101,9 +101,23 @@ async function openApp(app: AppItem) {
     <div v-if="topApps.length" class="app-section top-app">
       <div class="section-title">{{ appList.find((i: any) => i.content === 'rightTop')?.name || '应用' }}</div>
       <div class="app-grid">
-        <div v-for="app in topApps" :key="getAppId(app)" class="app-item" @click="openApp(app)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div
+          v-for="app in topApps"
+          :key="getAppId(app)"
+          class="app-item"
+          role="button"
+          tabindex="0"
+          @click="openApp(app)"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <NBadge :value="app.num" :max="99" :hidden="!app.num">
-            <NImage :src="getIconUrl(app.webIcon)" :width="36" :height="36" :img-props="{ style: 'border-radius: 6px;' }" />
+            <NImage
+              :src="getIconUrl(app.webIcon)"
+              :width="36"
+              :height="36"
+              :img-props="{ style: 'border-radius: 6px;' }"
+            />
           </NBadge>
           <div class="appName">{{ getAppName(app) }}</div>
         </div>
@@ -114,9 +128,23 @@ async function openApp(app: AppItem) {
     <div v-if="centerApps.length" class="app-section center-app">
       <div class="section-title">{{ appList.find((i: any) => i.content === 'rightCenter')?.name || '应用' }}</div>
       <div class="app-grid">
-        <div v-for="app in centerApps" :key="getAppId(app)" class="app-item" @click="openApp(app)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div
+          v-for="app in centerApps"
+          :key="getAppId(app)"
+          class="app-item"
+          role="button"
+          tabindex="0"
+          @click="openApp(app)"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <NBadge :value="app.num" :max="99" :hidden="!app.num">
-            <NImage :src="getIconUrl(app.webIcon)" :width="36" :height="36" :img-props="{ style: 'border-radius: 6px;' }" />
+            <NImage
+              :src="getIconUrl(app.webIcon)"
+              :width="36"
+              :height="36"
+              :img-props="{ style: 'border-radius: 6px;' }"
+            />
           </NBadge>
           <div class="appName">{{ getAppName(app) }}</div>
         </div>
@@ -127,8 +155,22 @@ async function openApp(app: AppItem) {
     <div v-if="bottomApps.length" class="app-section bottom-app">
       <div class="section-title">{{ appList.find((i: any) => i.content === 'rightBottom')?.name || '应用' }}</div>
       <div class="app-cards">
-        <div v-for="app in bottomApps" :key="getAppId(app)" class="app-card" @click="openApp(app)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <NImage :src="getIconUrl(app.webIcon)" :width="40" :height="40" :img-props="{ style: 'border-radius: 6px;' }" />
+        <div
+          v-for="app in bottomApps"
+          :key="getAppId(app)"
+          class="app-card"
+          role="button"
+          tabindex="0"
+          @click="openApp(app)"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <NImage
+            :src="getIconUrl(app.webIcon)"
+            :width="40"
+            :height="40"
+            :img-props="{ style: 'border-radius: 6px;' }"
+          />
           <div class="app-card-content">
             <div class="app-card-name">{{ getAppName(app) }}</div>
             <div v-if="app.appNoun" class="app-card-desc">{{ app.appNoun }}</div>
@@ -216,7 +258,9 @@ async function openApp(app: AppItem) {
   border: 1px solid var(--line-color);
   border-radius: 8px;
   cursor: pointer;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
 }
 
 .app-card:hover {

@@ -1,15 +1,15 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * FlowEngine IM 已读回执组件
  * 显示消息已读状态和已读人员列表
  * @author chenweihua
  */
-import { ref, computed, watch } from 'vue';
-import { NModal, NCard, NAvatar, NImage, NSpin, NButton, NTag } from 'naive-ui';
-
+import { computed, ref, watch } from 'vue';
+import { NAvatar, NButton, NCard, NImage, NModal, NSpin, NTag } from 'naive-ui';
 import { getLocale } from '@/utils/format';
 import type { ReadRecord } from '../types/im';
 import * as imApi from '../api/index';
+import { resolveImAvatarUrl } from '../utils/media-url';
 import ImEmpty from './ImEmpty.vue';
 
 interface Props {
@@ -36,7 +36,7 @@ const readRecords = ref<ReadRecord[]>([]);
 // 统计数据
 const stats = computed(() => ({
   total: readRecords.value.length,
-  readNames: readRecords.value.map((r) => r.userName).join('、'),
+  readNames: readRecords.value.map(r => r.userName).join('、')
 }));
 
 // 加载已读记录
@@ -62,7 +62,7 @@ function formatTime(timeStr: string): string {
     month: '2-digit',
     day: '2-digit',
     hour: '2-digit',
-    minute: '2-digit',
+    minute: '2-digit'
   });
 }
 
@@ -80,7 +80,7 @@ function handleAvatarError(e: Event) {
 // 监听显示变化
 watch(
   () => props.show,
-  (val) => {
+  val => {
     if (val) {
       loadReadRecords();
     }
@@ -94,7 +94,7 @@ watch(
     preset="card"
     title="已读详情"
     :style="{ width: '400px' }"
-    @update:show="(v) => emit('update:show', v)"
+    @update:show="v => emit('update:show', v)"
   >
     <NSpin :show="loading">
       <!-- 消息预览 -->
@@ -116,14 +116,14 @@ watch(
           <div v-for="record in readRecords" :key="record.id" class="read-item">
             <div class="user-avatar">
               <NImage
-                :src="record.userAvatar ? `/api${record.userAvatar}` : '/image/touxiang.svg'"
+                :src="record.userAvatar ? resolveImAvatarUrl(record.userAvatar) : '/image/touxiang.svg'"
                 width="40"
                 height="40"
                 round
                 :img-props="{ onerror: handleAvatarError }"
               >
                 <template #fallback>
-                  <img :src="'/image/touxiang.svg'" alt="" width="40" height="40" />
+                  <img src="/image/touxiang.svg" alt="" width="40" height="40" />
                 </template>
               </NImage>
             </div>

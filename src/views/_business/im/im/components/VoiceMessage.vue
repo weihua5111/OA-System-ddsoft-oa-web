@@ -4,7 +4,8 @@
  * 支持播放、波形显示、时长显示
  * @author chenweihua
  */
-import { ref, computed, watch, onUnmounted } from 'vue';
+import { computed, onUnmounted, ref, watch } from 'vue';
+import { resolveImStaticUrl } from '../utils/media-url';
 
 interface Props {
   /** 语音文件 URL */
@@ -24,7 +25,7 @@ const props = withDefaults(defineProps<Props>(), {
   blob: undefined,
   duration: 0,
   isMine: false,
-  maxWidth: 200,
+  maxWidth: 200
 });
 
 const emit = defineEmits<{
@@ -43,7 +44,7 @@ const audioRef = ref<HTMLAudioElement | null>(null);
 /** 音频源 URL */
 const audioSrc = computed(() => {
   if (props.url) {
-    return props.url.startsWith('/') ? `/api${props.url}` : props.url;
+    return resolveImStaticUrl(props.url);
   }
   if (props.blob) {
     return URL.createObjectURL(props.blob);
@@ -158,9 +159,13 @@ onUnmounted(() => {
 });
 
 // 监听 src 变化绘制波形
-watch(audioSrc, () => {
-  setTimeout(drawWaveform, 0);
-}, { immediate: true });
+watch(
+  audioSrc,
+  () => {
+    setTimeout(drawWaveform, 0);
+  },
+  { immediate: true }
+);
 </script>
 
 <template>
@@ -168,23 +173,17 @@ watch(audioSrc, () => {
     class="voice-message"
     :class="{ 'is-mine': isMine }"
     :style="{ maxWidth: `${maxWidth}px` }"
+    role="button"
+    tabindex="0"
     @click="togglePlay"
-   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+    @keydown.enter.prevent="$event.currentTarget?.click()"
+    @keydown.space.prevent="$event.currentTarget?.click()"
+  >
     <!-- 隐藏的音频元素 -->
-    <audio
-      ref="audioRef"
-      :src="audioSrc"
-      @ended="handleEnded"
-      @error="handleError"
-    />
+    <audio ref="audioRef" :src="audioSrc" @ended="handleEnded" @error="handleError" />
 
     <!-- 波形画布 -->
-    <canvas
-      ref="canvasRef"
-      class="waveform-canvas"
-      width="80"
-      height="28"
-    />
+    <canvas ref="canvasRef" class="waveform-canvas" width="80" height="28" />
 
     <!-- 时长显示 -->
     <span class="duration-text">{{ durationText }}</span>
@@ -192,10 +191,10 @@ watch(audioSrc, () => {
     <!-- 播放按钮 -->
     <div class="play-btn">
       <svg v-if="!isPlaying" viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
-        <path d="M8 5v14l11-7z"/>
+        <path d="M8 5v14l11-7z" />
       </svg>
       <svg v-else viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
-        <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+        <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
       </svg>
     </div>
   </div>

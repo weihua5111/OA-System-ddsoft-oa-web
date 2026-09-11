@@ -3,12 +3,12 @@
  * IM 联系人组件
  * 显示：常用联系人、收藏联系人、部门联系人
  */
-import { ref, computed, onMounted } from 'vue';
-import { NCollapse, NCollapseItem, NSpin, NScrollbar, NInput, NBadge } from 'naive-ui';
-
-import { useSystemDesignStore } from '@/store/modules/systemDesign';
+import { computed, onMounted, ref } from 'vue';
+import { NBadge, NCollapse, NCollapseItem, NInput, NScrollbar, NSpin } from 'naive-ui';
 import { getUserSelectorList } from '@/service/api/systemDesign';
+import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import { getDefaultAvatarBySex } from '@/utils/avatar';
+import { resolveImAvatarUrl } from '../utils/media-url';
 import ImEmpty from './ImEmpty.vue';
 
 const systemDesignStore = useSystemDesignStore();
@@ -43,7 +43,7 @@ function isUserOnline(userId: string | number | undefined | null): boolean {
   const session = systemDesignStore.messageList.find((s: any) => {
     if (s.type !== 'friend') return false;
     const sessionIds = [s.toUserId, s.targetUserId, s.fromid, s.fromId, s.userId, s.uid, s.id, s.sessionId]
-      .map((id: any) => id ? String(id).trim() : '')
+      .map((id: any) => (id ? String(id).trim() : ''))
       .filter(Boolean);
     return sessionIds.includes(idStr) || sessionIds.includes(String(Number(userId)));
   });
@@ -79,7 +79,7 @@ async function searchContacts(keyword: string) {
     const res: any = await getUserSelectorList({
       id: normalizedKeyword,
       name: normalizedKeyword,
-      pageSize: 9999,
+      pageSize: 9999
     } as any);
 
     const success = res?.code === '0' || res?.code === 0 || res?.code === 200 || Array.isArray(res?.data);
@@ -111,7 +111,7 @@ function getAvatar(item: any): string {
 
   const avatar = item.avatar || item.photo;
   if (avatar) {
-    return avatar.startsWith('/') ? '/api' + avatar : avatar;
+    return resolveImAvatarUrl(avatar);
   }
 
   if (mapped?.sex !== undefined) {
@@ -142,7 +142,7 @@ function handleContactClick(item: any) {
     position: item.position || item.post || '',
     company: item.company || '',
     // 兼容 status/userState 字段
-    userState: item.userState !== undefined ? item.userState : (item.status !== 'offline'),
+    userState: item.userState !== undefined ? item.userState : item.status !== 'offline'
   };
 
   // 切换到消息 Tab 并发起聊天
@@ -206,14 +206,15 @@ onMounted(() => {
               v-for="item in searchResult"
               :key="item.id"
               class="contact-item"
+              role="button"
+              tabindex="0"
               @click="handleContactClick(item)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <div class="contact-avatar-wrapper">
                 <img :src="getAvatar(item)" class="contact-avatar-img" alt="" />
-                <span
-                  class="contact-online-dot"
-                  :class="{ 'is-online': isUserOnline(item.userId || item.id) }"
-                />
+                <span class="contact-online-dot" :class="{ 'is-online': isUserOnline(item.userId || item.id) }" />
               </div>
               <div class="contact-info">
                 <div class="contact-name">{{ item.name || item.nickName || item.userName }}</div>
@@ -237,14 +238,15 @@ onMounted(() => {
                 v-for="item in oftenData"
                 :key="item.id"
                 class="contact-item"
+                role="button"
+                tabindex="0"
                 @click="handleContactClick(item)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <div class="contact-avatar-wrapper">
                   <img :src="getAvatar(item)" class="contact-avatar-img" alt="" />
-                  <span
-                    class="contact-online-dot"
-                    :class="{ 'is-online': isUserOnline(item.userId || item.id) }"
-                  />
+                  <span class="contact-online-dot" :class="{ 'is-online': isUserOnline(item.userId || item.id) }" />
                 </div>
                 <div class="contact-info">
                   <div class="contact-name">{{ item.name || item.nickName || item.userName }}</div>
@@ -262,14 +264,15 @@ onMounted(() => {
                 v-for="item in favData"
                 :key="item.id"
                 class="contact-item"
+                role="button"
+                tabindex="0"
                 @click="handleContactClick(item)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <div class="contact-avatar-wrapper">
                   <img :src="getAvatar(item)" class="contact-avatar-img" alt="" />
-                  <span
-                    class="contact-online-dot"
-                    :class="{ 'is-online': isUserOnline(item.userId || item.id) }"
-                  />
+                  <span class="contact-online-dot" :class="{ 'is-online': isUserOnline(item.userId || item.id) }" />
                 </div>
                 <div class="contact-info">
                   <div class="contact-name">{{ item.name || item.nickName || item.userName }}</div>
@@ -282,7 +285,7 @@ onMounted(() => {
           <!-- 机构/部门联系人 -->
           <div v-if="deptData.length > 0" class="contacts-section">
             <div class="section-title">机构</div>
-            <NCollapse v-model:expanded-names="expandedDepts" accordion style="margin-top: 12px;">
+            <NCollapse v-model:expanded-names="expandedDepts" accordion style="margin-top: 12px">
               <NCollapseItem
                 v-for="dept in deptData"
                 :key="dept.key"
@@ -294,14 +297,15 @@ onMounted(() => {
                     v-for="user in dept.list"
                     :key="user.id"
                     class="contact-item"
+                    role="button"
+                    tabindex="0"
                     @click="handleContactClick(user)"
-                   role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                    @keydown.enter.prevent="$event.currentTarget?.click()"
+                    @keydown.space.prevent="$event.currentTarget?.click()"
+                  >
                     <div class="contact-avatar-wrapper contact-avatar-sm-wrapper">
                       <img :src="getAvatar(user)" class="contact-avatar-img" alt="" />
-                      <span
-                        class="contact-online-dot"
-                        :class="{ 'is-online': isUserOnline(user.userId || user.id) }"
-                      />
+                      <span class="contact-online-dot" :class="{ 'is-online': isUserOnline(user.userId || user.id) }" />
                     </div>
                     <div class="contact-info">
                       <div class="contact-name">{{ user.name || user.nickName || user.userName }}</div>
@@ -315,7 +319,10 @@ onMounted(() => {
         </div>
 
         <!-- 空状态 -->
-        <ImEmpty v-if="!loading && !searchValue && oftenData.length === 0 && favData.length === 0 && deptData.length === 0" text="暂无联系人" />
+        <ImEmpty
+          v-if="!loading && !searchValue && oftenData.length === 0 && favData.length === 0 && deptData.length === 0"
+          text="暂无联系人"
+        />
       </NScrollbar>
     </NSpin>
   </div>

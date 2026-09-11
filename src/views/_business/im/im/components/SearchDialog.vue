@@ -4,12 +4,31 @@
  * 支持全局搜索、会话内搜索、关键词高亮、快速定位
  * @author chenweihua
  */
-import { ref, computed, watch, nextTick } from 'vue';
-import { NModal, NInput, NButton, NDatePicker, NSpin, NPagination, NScrollbar, NImage, NTag, NTabs, NTabPane, NSelect } from 'naive-ui';
-
-import ImEmpty from './ImEmpty.vue';
-import { searchMessages, getSearchHistory, getHotSearches, type MessageSearchResult, type MessageSearchResponse } from '@/service/api/im-api';
+import { computed, nextTick, ref, watch } from 'vue';
+import {
+  NButton,
+  NDatePicker,
+  NImage,
+  NInput,
+  NModal,
+  NPagination,
+  NScrollbar,
+  NSelect,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag
+} from 'naive-ui';
+import {
+  type MessageSearchResponse,
+  type MessageSearchResult,
+  getHotSearches,
+  getSearchHistory,
+  searchMessages
+} from '@/service/api/im-api';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
+import { resolveImStaticUrl } from '../utils/media-url';
+import ImEmpty from './ImEmpty.vue';
 
 interface Props {
   visible: boolean;
@@ -19,7 +38,7 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   visible: false,
-  initialSearchType: 'all',
+  initialSearchType: 'all'
 });
 
 const emit = defineEmits<{
@@ -34,7 +53,7 @@ const systemDesignStore = useSystemDesignStore();
 /** 弹窗显示状态 */
 const show = computed({
   get: () => props.visible,
-  set: (val) => emit('update:visible', val),
+  set: val => emit('update:visible', val)
 });
 
 /** 搜索类型：all-全局搜索, session-会话内搜索 */
@@ -51,7 +70,7 @@ const contentTypeOptions = [
   { label: '全部', value: '' },
   { label: '文本', value: 'TEXT' },
   { label: '图片', value: 'IMAGE' },
-  { label: '文件', value: 'FILE' },
+  { label: '文件', value: 'FILE' }
 ];
 const selectedContentType = ref('');
 
@@ -177,7 +196,7 @@ async function performSearch() {
       keyword: keyword.value.trim(),
       searchType: searchType.value,
       pageNum: pageNum.value,
-      pageSize: pageSize.value,
+      pageSize: pageSize.value
     };
 
     // 会话内搜索时添加会话信息
@@ -268,7 +287,7 @@ function jumpToMessage(result: MessageSearchResult) {
   emit('jump-to-message', {
     sessionId: result.sessionId || result.groupId,
     sessionType: result.sessionType,
-    msgId: result.msgId,
+    msgId: result.msgId
   });
   show.value = false;
 }
@@ -290,7 +309,7 @@ function handleKeydown(e: KeyboardEvent) {
 /** 监听弹窗打开 */
 watch(
   () => props.visible,
-  (val) => {
+  val => {
     if (val) {
       searchType.value = props.initialSearchType;
       pageNum.value = 1;
@@ -326,7 +345,7 @@ watch(searchType, () => {
     title="搜索消息"
     :width="700"
     :mask-closable="true"
-    style="max-width: 700px;"
+    style="max-width: 700px"
     @close="handleClose"
   >
     <div class="search-dialog-container">
@@ -360,9 +379,7 @@ watch(searchType, () => {
             <i class="i-carbon-search" />
           </template>
           <template #suffix>
-            <NButton type="primary" size="small" @click="handleSearch">
-              搜索
-            </NButton>
+            <NButton type="primary" size="small" @click="handleSearch">搜索</NButton>
           </template>
         </NInput>
       </div>
@@ -386,12 +403,7 @@ watch(searchType, () => {
           style="width: 120px"
           clearable
         />
-        <NButton
-          v-if="keyword || dateRange || selectedContentType"
-          text
-          size="small"
-          @click="handleClearFilters"
-        >
+        <NButton v-if="keyword || dateRange || selectedContentType" text size="small" @click="handleClearFilters">
           <i class="i-carbon-filter-remove mr-1" />
           清空筛选
         </NButton>
@@ -404,7 +416,9 @@ watch(searchType, () => {
           <!-- 结果统计 -->
           <div class="results-header">
             <span class="results-count">
-              共找到 <strong>{{ totalCount }}</strong> 条相关消息
+              共找到
+              <strong>{{ totalCount }}</strong>
+              条相关消息
             </span>
             <span v-if="searchResponse?.searchDuration" class="search-duration">
               搜索耗时 {{ searchResponse.searchDuration }}ms
@@ -412,19 +426,23 @@ watch(searchType, () => {
           </div>
 
           <!-- 结果列表 -->
-          <NScrollbar style="max-height: 400px;">
+          <NScrollbar style="max-height: 400px">
             <div class="results-list">
               <div
                 v-for="result in searchResults"
                 :key="result.msgId"
                 class="result-item"
+                role="button"
+                tabindex="0"
                 @click="jumpToMessage(result)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <!-- 头像 -->
                 <div class="result-avatar">
                   <NImage
                     v-if="result.contentType === 'IMAGE' && result.highlightedContent"
-                    :src="result.attachmentUrl ? `/api${result.attachmentUrl}` : '/image/touxiang.svg'"
+                    :src="result.attachmentUrl ? resolveImStaticUrl(result.attachmentUrl) : '/image/touxiang.svg'"
                     width="40"
                     height="40"
                     object-fit="cover"
@@ -446,8 +464,18 @@ watch(searchType, () => {
                       <i :class="result.sessionType === 'group' ? 'i-carbon-group mr-1' : 'i-carbon-user mr-1'" />
                       {{ getSessionName(result) }}
                     </span>
-                    <NTag v-if="result.contentType !== 'TEXT'" size="tiny" :type="result.contentType === 'IMAGE' ? 'info' : 'warning'">
-                      {{ result.contentType === 'IMAGE' ? '图片' : result.contentType === 'FILE' ? '文件' : result.contentType }}
+                    <NTag
+                      v-if="result.contentType !== 'TEXT'"
+                      size="tiny"
+                      :type="result.contentType === 'IMAGE' ? 'info' : 'warning'"
+                    >
+                      {{
+                        result.contentType === 'IMAGE'
+                          ? '图片'
+                          : result.contentType === 'FILE'
+                            ? '文件'
+                            : result.contentType
+                      }}
                     </NTag>
                     <span class="result-time">{{ formatRelativeTime(result.timestamp) }}</span>
                   </div>
@@ -458,7 +486,7 @@ watch(searchType, () => {
                       <div class="image-preview">
                         <NImage
                           v-if="result.attachmentUrl"
-                          :src="`/api${result.attachmentUrl}`"
+                          :src="resolveImStaticUrl(result.attachmentUrl)"
                           width="80"
                           height="80"
                           object-fit="cover"
@@ -520,13 +548,7 @@ watch(searchType, () => {
               热门搜索
             </div>
             <div class="suggestion-tags">
-              <NTag
-                v-for="hot in hotSearches"
-                :key="hot"
-                round
-                clickable
-                @click="handleHotSearchClick(hot)"
-              >
+              <NTag v-for="hot in hotSearches" :key="hot" round clickable @click="handleHotSearchClick(hot)">
                 {{ hot }}
               </NTag>
             </div>

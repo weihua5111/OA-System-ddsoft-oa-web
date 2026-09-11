@@ -5,8 +5,8 @@
  * @author chenweihua
  */
 import { ref } from 'vue';
-import { NAvatar, NButton, NDivider, NSpace, NImage, NTag, useMessage } from 'naive-ui';
-
+import { NAvatar, NButton, NDivider, NImage, NSpace, NTag, useMessage } from 'naive-ui';
+import { resolveImAvatarUrl } from '../../utils/media-url';
 import UserQRCode from './UserQRCode.vue';
 
 interface AddressUser {
@@ -69,7 +69,7 @@ function copyToClipboard(text: string, label: string) {
     <div class="user-header">
       <div class="avatar-wrapper">
         <NImage
-          :src="user.photo ? `/api${user.photo}` : defaultAvatar"
+          :src="user.photo ? resolveImAvatarUrl(user.photo) : defaultAvatar"
           :img-props="{ onerror: handleAvatarError }"
           width="80"
           height="80"
@@ -80,8 +80,8 @@ function copyToClipboard(text: string, label: string) {
         </NTag>
       </div>
       <div class="user-name">{{ user.name }}</div>
-      <div class="user-company" v-if="user.companyName">{{ user.companyName }}</div>
-      <div class="user-dept" v-if="user.officeName">{{ user.officeName }}</div>
+      <div v-if="user.companyName" class="user-company">{{ user.companyName }}</div>
+      <div v-if="user.officeName" class="user-dept">{{ user.officeName }}</div>
     </div>
 
     <NDivider />
@@ -105,7 +105,7 @@ function copyToClipboard(text: string, label: string) {
     <!-- 联系方式 -->
     <div class="detail-section">
       <div class="section-title">联系方式</div>
-      <div class="detail-item" v-if="user.mobile">
+      <div v-if="user.mobile" class="detail-item">
         <div class="item-icon">
           <i class="i-carbon-phone" />
         </div>
@@ -113,12 +113,19 @@ function copyToClipboard(text: string, label: string) {
           <div class="item-label">手机</div>
           <div class="item-value">{{ user.mobile }}</div>
         </div>
-        <div class="item-action" @click="copyToClipboard(user.mobile || '', '手机号')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div
+          class="item-action"
+          role="button"
+          tabindex="0"
+          @click="copyToClipboard(user.mobile || '', '手机号')"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <i class="i-carbon-copy" />
         </div>
       </div>
 
-      <div class="detail-item" v-if="user.phone">
+      <div v-if="user.phone" class="detail-item">
         <div class="item-icon">
           <i class="i-carbon-phone" />
         </div>
@@ -126,12 +133,19 @@ function copyToClipboard(text: string, label: string) {
           <div class="item-label">电话</div>
           <div class="item-value">{{ user.phone }}</div>
         </div>
-        <div class="item-action" @click="copyToClipboard(user.phone || '', '电话号码')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div
+          class="item-action"
+          role="button"
+          tabindex="0"
+          @click="copyToClipboard(user.phone || '', '电话号码')"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <i class="i-carbon-copy" />
         </div>
       </div>
 
-      <div class="detail-item" v-if="user.email">
+      <div v-if="user.email" class="detail-item">
         <div class="item-icon">
           <i class="i-carbon-email" />
         </div>
@@ -139,12 +153,19 @@ function copyToClipboard(text: string, label: string) {
           <div class="item-label">邮箱</div>
           <div class="item-value">{{ user.email }}</div>
         </div>
-        <div class="item-action" @click="copyToClipboard(user.email || '', '邮箱')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div
+          class="item-action"
+          role="button"
+          tabindex="0"
+          @click="copyToClipboard(user.email || '', '邮箱')"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <i class="i-carbon-copy" />
         </div>
       </div>
 
-      <div class="detail-item" v-if="user.wechatId">
+      <div v-if="user.wechatId" class="detail-item">
         <div class="item-icon">
           <i class="i-carbon-logo-wechat" />
         </div>
@@ -152,12 +173,19 @@ function copyToClipboard(text: string, label: string) {
           <div class="item-label">微信</div>
           <div class="item-value">{{ user.wechatId }}</div>
         </div>
-        <div class="item-action" @click="copyToClipboard(user.wechatId || '', '微信号')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div
+          class="item-action"
+          role="button"
+          tabindex="0"
+          @click="copyToClipboard(user.wechatId || '', '微信号')"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <i class="i-carbon-copy" />
         </div>
       </div>
 
-      <div class="detail-item" v-if="user.address">
+      <div v-if="user.address" class="detail-item">
         <div class="item-icon">
           <i class="i-carbon-location" />
         </div>
@@ -173,7 +201,7 @@ function copyToClipboard(text: string, label: string) {
     <!-- 职位信息 -->
     <div class="detail-section">
       <div class="section-title">职位信息</div>
-      <div class="detail-item" v-if="user.position?.name">
+      <div v-if="user.position?.name" class="detail-item">
         <div class="item-icon">
           <i class="i-carbon-event" />
         </div>
@@ -183,7 +211,7 @@ function copyToClipboard(text: string, label: string) {
         </div>
       </div>
 
-      <div class="detail-item" v-if="user.officeName">
+      <div v-if="user.officeName" class="detail-item">
         <div class="item-icon">
           <i class="i-carbon-building" />
         </div>
@@ -193,7 +221,7 @@ function copyToClipboard(text: string, label: string) {
         </div>
       </div>
 
-      <div class="detail-item" v-if="user.viceOfficeName">
+      <div v-if="user.viceOfficeName" class="detail-item">
         <div class="item-icon">
           <i class="i-carbon-folder" />
         </div>
@@ -203,7 +231,7 @@ function copyToClipboard(text: string, label: string) {
         </div>
       </div>
 
-      <div class="detail-item" v-if="user.roleName">
+      <div v-if="user.roleName" class="detail-item">
         <div class="item-icon">
           <i class="i-carbon-user-role" />
         </div>
@@ -213,7 +241,7 @@ function copyToClipboard(text: string, label: string) {
         </div>
       </div>
 
-      <div class="detail-item" v-if="user.companyName">
+      <div v-if="user.companyName" class="detail-item">
         <div class="item-icon">
           <i class="i-carbon-building" />
         </div>

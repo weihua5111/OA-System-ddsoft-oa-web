@@ -5,10 +5,9 @@
  * 与j前端 pcim.vue 100% 对齐
  * @author chenweihua
  */
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
-import { NLayout, NLayoutSider, NLayoutContent, NTabs, NTabPane, NButton, NImage, NModal, NScrollbar } from 'naive-ui';
-
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
+import { NButton, NImage, NLayout, NLayoutContent, NLayoutSider, NModal, NScrollbar, NTabPane, NTabs } from 'naive-ui';
 import { useImStore } from '../im/store/im';
 import SessionList from '../im/components/SessionList.vue';
 import MessageArea from '../im/components/MessageArea.vue';
@@ -20,8 +19,13 @@ import GroupPanel from '../im/components/GroupPanel.vue';
 import AddGroupMemberDialog from '../im/components/AddGroupMemberDialog.vue';
 import OrgCollapse from '../im/components/OrgCollapse.vue';
 import SmartAssistant from '../im/components/SmartAssistant.vue';
-import { connect as connectWS, disconnect as disconnectWS, requestNotificationPermission } from '../im/composables/useImWebSocket';
+import {
+  connect as connectWS,
+  disconnect as disconnectWS,
+  requestNotificationPermission
+} from '../im/composables/useImWebSocket';
 import type { Message, MessageContentType } from '../im/types/im';
+import { resolveImAvatarUrl, resolveImStaticUrl } from '../im/utils/media-url';
 
 // ========== Router ==========
 const router = useRouter();
@@ -85,7 +89,7 @@ const showAddGroupMember = ref(false);
 const groupInfo = ref({
   groupId: '',
   groupName: '',
-  groupAvatar: '',
+  groupAvatar: ''
 });
 
 // ========== Store 获取（兼容旧系统 Vuex） ==========
@@ -174,7 +178,7 @@ function openGroupPanel() {
       groupInfo.value = {
         groupId: session.id,
         groupName: session.name || '',
-        groupAvatar: session.avatar || '',
+        groupAvatar: session.avatar || ''
       };
     }
   }
@@ -195,7 +199,7 @@ function handleAddMemberSuccess(memberIds: string[]) {
 /** 置顶会话 */
 async function handlePinSession() {
   if (!sessionMenuTarget.value) return;
-  const session = imStore.sessionList.find((s) => s.id === sessionMenuTarget.value);
+  const session = imStore.sessionList.find(s => s.id === sessionMenuTarget.value);
   if (session) {
     await imStore.togglePinSession(session.id, session.isTop);
   }
@@ -205,7 +209,7 @@ async function handlePinSession() {
 /** 设置免打扰 */
 async function handleNotDisturb() {
   if (!sessionMenuTarget.value) return;
-  const session = imStore.sessionList.find((s) => s.id === sessionMenuTarget.value);
+  const session = imStore.sessionList.find(s => s.id === sessionMenuTarget.value);
   if (session) {
     await imStore.toggleNotDisturb(session.id, session.notDisturb);
   }
@@ -245,20 +249,20 @@ async function handleSend(content: string, contentType: MessageContentType, file
       data: {
         mine: {
           avatar: localStorage.getItem('USER_PHOTO') || '',
-          content: content,
+          content,
           id: localStorage.getItem('USER_ID') || '',
           ming: 'true',
           username: localStorage.getItem('USER_NAME') || '',
-          cid: `temp_${Date.now()}`,
+          cid: `temp_${Date.now()}`
         },
         to: {
           avatar: currentSessionObj?.avatar || '',
           id: sessionId,
           name: currentSessionObj?.name || '',
           ming: 'false',
-          type: sessionType,
-        },
-      },
+          type: sessionType
+        }
+      }
     });
     return;
   }
@@ -273,7 +277,7 @@ async function handleSend(content: string, contentType: MessageContentType, file
     contentType,
     type: imStore.currentSessionType,
     toUserId: imStore.currentSessionId,
-    file,
+    file
   });
 }
 
@@ -295,13 +299,13 @@ async function handleRecall(message: Message) {
     const msgId = message.msgId || message.cid;
     if (!msgId) return;
 
-// 20260807-迁移到 V2：/api/mmLayIMData/withdrawData(DELETE) → POST /api/fe/im/message/withdraw {msgId}
-// 20260808-修复：后端 controller 用 @RequestParam（query/form），不是 @RequestBody。
-// 原代码用 JSON body 会导致 500 - Required request parameter 'msgId' is not present。
-// 改为 URL query 提交 msgId。
-const res = await fetch(`/api/fe/im/message/withdraw?msgId=${encodeURIComponent(msgId)}`, {
-  method: 'POST',
-});
+    // 20260807-迁移到 V2：/api/mmLayIMData/withdrawData(DELETE) → POST /api/fe/im/message/withdraw {msgId}
+    // 20260808-修复：后端 controller 用 @RequestParam（query/form），不是 @RequestBody。
+    // 原代码用 JSON body 会导致 500 - Required request parameter 'msgId' is not present。
+    // 改为 URL query 提交 msgId。
+    const res = await fetch(`/api/fe/im/message/withdraw?msgId=${encodeURIComponent(msgId)}`, {
+      method: 'POST'
+    });
     if (res.ok || res.status === 200) {
       window.$message?.success('已撤回');
       // 从消息列表移除
@@ -325,15 +329,10 @@ function handleForward(message: Message) {
 
 /** 下载文件（统一附件：/im/... 走静态映射，禁止再拼 /api） */
 function handleDownload(message: Message) {
-  const raw = String(message.fileUrl || message.content || '').trim();
-  let url = raw;
-  if (url.startsWith('/api/im/') || url.startsWith('/api/files/') || url.startsWith('/api/upload/')) {
-    url = url.slice(4);
-  }
-  if (url.startsWith('/im/') || url.startsWith('/files/') || url.startsWith('/upload/')) {
-    url = `/dev-api${url}`;
-  } else if (url.startsWith('/') && !url.startsWith('/api') && !url.startsWith('/dev-api')) {
-    url = `/dev-api${url}`;
+  const url = resolveImStaticUrl(message.fileUrl || message.content);
+  if (!url) {
+    window.$message?.warning('文件地址不存在');
+    return;
   }
   const link = document.createElement('a');
   link.href = url;
@@ -405,12 +404,7 @@ watch(currentSessionId, () => {
 <template>
   <NLayout has-sider class="pcim-layout">
     <!-- ========== 左侧面板 ========== -->
-    <NLayoutSider
-      :width="300"
-      bordered
-      :native-scrollbar="false"
-      content-style="padding: 0;"
-    >
+    <NLayoutSider :width="300" bordered :native-scrollbar="false" content-style="padding: 0;">
       <!-- IM 主面板 -->
       <div class="im-sidebar">
         <!-- 头部 -->
@@ -420,7 +414,7 @@ watch(currentSessionId, () => {
             <span class="ml-2">消息</span>
           </div>
           <div class="header-actions">
-            <NButton quaternary circle size="small" @click="goBack" title="返回">
+            <NButton quaternary circle size="small" title="返回" @click="goBack">
               <i class="i-carbon-arrow-left text-sm" />
             </NButton>
           </div>
@@ -446,8 +440,8 @@ watch(currentSessionId, () => {
 
               <!-- 空状态 -->
               <div v-if="groupList.length === 0" class="empty-state">
-                <NImage :src="'/image/empty.png'" width="80" />
-                <p class="text-gray-400 mt-2">暂无群聊</p>
+                <NImage src="/image/empty.png" width="80" />
+                <p class="mt-2 text-gray-400">暂无群聊</p>
               </div>
 
               <!-- 群聊列表 -->
@@ -457,17 +451,21 @@ watch(currentSessionId, () => {
                   :key="group.groupId"
                   class="group-item"
                   :class="{ 'is-active': currentSessionId === group.groupId }"
+                  role="button"
+                  tabindex="0"
                   @click="imStore.selectSession({ id: group.groupId, type: 'group' } as any)"
-                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <NImage
-                    :src="group.groupAvatar ? `/api${group.groupAvatar}` : '/image/touxiang.svg'"
+                    :src="group.groupAvatar ? resolveImAvatarUrl(group.groupAvatar) : '/image/touxiang.svg'"
                     class="group-avatar"
                     width="44"
                     height="44"
                     :img-props="{ onerror: handleAvatarError }"
                   >
                     <template #fallback>
-                      <img :src="'/image/touxiang.svg'" alt="" width="44" height="44" />
+                      <img src="/image/touxiang.svg" alt="" width="44" height="44" />
                     </template>
                   </NImage>
                   <div class="group-info">
@@ -484,9 +482,7 @@ watch(currentSessionId, () => {
           <!-- 联系人 Tab -->
           <NTabPane name="3" tab="联系人">
             <div class="contact-list">
-              <OrgCollapse
-                @select="(user) => imStore.selectSession({ id: user.id, type: 'friend' } as any)"
-              />
+              <OrgCollapse @select="user => imStore.selectSession({ id: user.id, type: 'friend' } as any)" />
             </div>
           </NTabPane>
         </NTabs>
@@ -504,14 +500,14 @@ watch(currentSessionId, () => {
         content-style="padding: 0;"
         collapse-mode="width"
         :collapsed-width="0"
-        style="border-left: 1px solid #f0f0f0;"
+        style="border-left: 1px solid #f0f0f0"
       >
         <GroupPanel
           :session-id="groupInfo.groupId"
           :group-name="groupInfo.groupName"
           :group-avatar="groupInfo.groupAvatar"
-          @update:group-name="(name) => groupInfo.groupName = name"
-          @update:group-avatar="(avatar) => groupInfo.groupAvatar = avatar"
+          @update:group-name="name => (groupInfo.groupName = name)"
+          @update:group-avatar="avatar => (groupInfo.groupAvatar = avatar)"
         />
       </NLayoutSider>
 
@@ -521,14 +517,14 @@ watch(currentSessionId, () => {
           <div class="chat-title">
             <NImage
               v-if="currentSession?.avatar || getVuexSession()?.avatar"
-              :src="`/api${currentSession?.avatar || getVuexSession()?.avatar}`"
+              :src="resolveImAvatarUrl(currentSession?.avatar || getVuexSession()?.avatar)"
               class="chat-avatar"
               width="36"
               height="36"
               :img-props="{ onerror: handleAvatarError }"
             >
               <template #fallback>
-                <img :src="'/image/touxiang.svg'" alt="" width="36" height="36" />
+                <img src="/image/touxiang.svg" alt="" width="36" height="36" />
               </template>
             </NImage>
             <span class="chat-name ml-2">{{ vuexSessionTitle }}</span>
@@ -538,15 +534,27 @@ watch(currentSessionId, () => {
           </div>
           <div class="chat-actions">
             <!-- 群聊信息按钮 -->
-            <NButton v-if="currentSessionType === 'group'" quaternary circle size="small" @click="openGroupPanel" title="群信息">
+            <NButton
+              v-if="currentSessionType === 'group'"
+              quaternary
+              circle
+              size="small"
+              title="群信息"
+              @click="openGroupPanel"
+            >
               <i class="i-carbon-information" />
             </NButton>
             <!-- 聊天记录按钮 -->
-            <NButton quaternary circle size="small" @click="openHistoryMessage" title="聊天记录">
+            <NButton quaternary circle size="small" title="聊天记录" @click="openHistoryMessage">
               <i class="i-carbon-document" />
             </NButton>
             <!-- 会话操作菜单 -->
-            <NButton quaternary circle size="small" @click="openSessionMenu((currentSessionId || getStore()?.state?.systemDesign?.selectMsgIndex), $event)">
+            <NButton
+              quaternary
+              circle
+              size="small"
+              @click="openSessionMenu(currentSessionId || getStore()?.state?.systemDesign?.selectMsgIndex, $event)"
+            >
               <i class="i-carbon-overflow-menu-horizontal" />
             </NButton>
           </div>
@@ -565,8 +573,8 @@ watch(currentSessionId, () => {
 
         <!-- 空状态 -->
         <div v-else class="chat-empty">
-          <NImage :src="'/image/im-chat.png'" width="200" />
-          <p class="text-gray-400 mt-4">选择一个会话开始聊天</p>
+          <NImage src="/image/im-chat.png" width="200" />
+          <p class="mt-4 text-gray-400">选择一个会话开始聊天</p>
         </div>
 
         <!-- 发送框 -->
@@ -581,21 +589,23 @@ watch(currentSessionId, () => {
     </NLayoutContent>
 
     <!-- ========== 会话操作菜单 ========== -->
-    <NModal
-      v-model:show="showSessionMenu"
-      preset="card"
-      title="会话操作"
-      style="width: 280px"
-      :mask-closable="true"
-    >
+    <NModal v-model:show="showSessionMenu" preset="card" title="会话操作" style="width: 280px" :mask-closable="true">
       <div class="session-menu">
         <NButton block @click="handlePinSession">
           <i class="i-carbon-pin mr-2" />
-          {{ sessionMenuTarget && imStore.sessionList.find((s) => s.id === sessionMenuTarget)?.isTop ? '取消置顶' : '置顶会话' }}
+          {{
+            sessionMenuTarget && imStore.sessionList.find(s => s.id === sessionMenuTarget)?.isTop
+              ? '取消置顶'
+              : '置顶会话'
+          }}
         </NButton>
         <NButton block @click="handleNotDisturb">
           <i class="i-carbon-misuse mr-2" />
-          {{ sessionMenuTarget && imStore.sessionList.find((s) => s.id === sessionMenuTarget)?.notDisturb ? '取消免打扰' : '开启免打扰' }}
+          {{
+            sessionMenuTarget && imStore.sessionList.find(s => s.id === sessionMenuTarget)?.notDisturb
+              ? '取消免打扰'
+              : '开启免打扰'
+          }}
         </NButton>
         <NButton block type="error" @click="handleDeleteSession">
           <i class="i-carbon-trash-can mr-2" />

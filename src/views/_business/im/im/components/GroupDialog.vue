@@ -4,11 +4,11 @@
  * 完整实现：创建群聊、修改群设置、群公告管理
  * @author chenweihua
  */
-import { ref, computed, watch } from 'vue';
-import { NModal, NInput, NButton, NScrollbar, NImage, NSwitch, useMessage } from 'naive-ui';
-
+import { computed, ref, watch } from 'vue';
+import { NButton, NImage, NInput, NModal, NScrollbar, NSwitch, useMessage } from 'naive-ui';
 import { request } from '@/service/request';
-import { isOk, extractList } from '@/utils/response';
+import { extractList, isOk } from '@/utils/response';
+import { resolveImAvatarUrl } from '../utils/media-url';
 import MemberSelect from './MemberSelect.vue';
 
 interface Props {
@@ -28,7 +28,7 @@ const props = withDefaults(defineProps<Props>(), {
   mode: 'create',
   groupId: '',
   groupName: '',
-  groupNotice: '',
+  groupNotice: ''
 });
 
 const emit = defineEmits<{
@@ -43,7 +43,7 @@ const message = useMessage();
 /** 弹窗显示状态 */
 const show = computed({
   get: () => props.visible,
-  set: (val) => emit('update:visible', val),
+  set: val => emit('update:visible', val)
 });
 
 /** 群聊名称 */
@@ -62,20 +62,20 @@ const submitLoading = ref(false);
 const currentUser = ref({
   id: localStorage.getItem('USER_ID') || '',
   name: localStorage.getItem('USER_NAME') || '',
-  avatar: localStorage.getItem('USER_PHOTO') || '',
+  avatar: localStorage.getItem('USER_PHOTO') || ''
 });
 
 /** 已选择的成员 ID 集合 */
-const selectedIds = computed(() => new Set(selectedMembers.value.map((m) => m.id)));
+const selectedIds = computed(() => new Set(selectedMembers.value.map(m => m.id)));
 
 // ========== 计算属性 ==========
 
 /** 群名占位符 */
 const namePlaceholder = computed(() => {
   if (selectedMembers.value.length < 2) return '请输入群名';
-  const names = selectedMembers.value.map((m) => m.name).slice(0, 3);
-  if (names.length <= 3) return names.join('、') + '的群聊';
-  return names.join('、') + `等${selectedMembers.value.length}人的群聊`;
+  const names = selectedMembers.value.map(m => m.name).slice(0, 3);
+  if (names.length <= 3) return `${names.join('、')}的群聊`;
+  return `${names.join('、')}等${selectedMembers.value.length}人的群聊`;
 });
 
 /** 弹窗标题 */
@@ -95,7 +95,7 @@ async function fetchGroupInfo() {
     const res = await request({
       url: '/fe/im/group/info',
       method: 'get',
-      params: { groupId: props.groupId },
+      params: { groupId: props.groupId }
     });
 
     if (isOk(res)) {
@@ -119,7 +119,7 @@ async function fetchGroupMembers() {
     const res = await request({
       url: '/fe/im/group/members',
       method: 'get',
-      params: { groupId: props.groupId },
+      params: { groupId: props.groupId }
     });
 
     if (isOk(res)) {
@@ -143,14 +143,14 @@ async function handleCreateGroup() {
     // 参数修复：V2 用 memberIds/memberNames 逗号分隔字符串（非 ids）。
     const params: Record<string, any> = {
       groupName: groupName.value.trim() || namePlaceholder.value,
-      memberIds: selectedMembers.value.map((m) => m.id).join(','),
-      memberNames: selectedMembers.value.map((m) => m.name).join(','),
+      memberIds: selectedMembers.value.map(m => m.id).join(','),
+      memberNames: selectedMembers.value.map(m => m.name).join(',')
     };
 
     const res = await request({
       url: '/fe/im/group/create',
       method: 'post',
-      data: params,
+      data: params
     });
 
     if (isOk(res)) {
@@ -185,8 +185,8 @@ async function handleUpdateGroup() {
       method: 'put',
       params: {
         groupId: props.groupId,
-        groupName: groupName.value.trim(),
-      },
+        groupName: groupName.value.trim()
+      }
     });
 
     if (isOk(res)) {
@@ -222,8 +222,8 @@ function resetForm() {
       {
         id: currentUser.value.id,
         name: currentUser.value.name,
-        avatar: currentUser.value.avatar,
-      },
+        avatar: currentUser.value.avatar
+      }
     ];
   }
 }
@@ -234,12 +234,12 @@ function resetForm() {
 function getAvatarUrl(user: any): string {
   const avatar = user.avatar || user.photo || '';
   if (!avatar) return '/image/touxiang.svg';
-  return avatar.startsWith('/') ? `/api${avatar}` : avatar;
+  return resolveImAvatarUrl(avatar);
 }
 
 /** 移除成员 */
 function handleRemoveMember(user: any) {
-  const index = selectedMembers.value.findIndex((m) => m.id === user.id);
+  const index = selectedMembers.value.findIndex(m => m.id === user.id);
   if (index !== -1) {
     selectedMembers.value.splice(index, 1);
   }
@@ -255,7 +255,7 @@ function handleMemberSelect(members: any[]) {
 /** 监听弹窗打开 */
 watch(
   () => props.visible,
-  (val) => {
+  val => {
     if (val) {
       resetForm();
       if (props.mode === 'edit' && props.groupId) {
@@ -276,22 +276,16 @@ watch(
     :width="700"
     :mask-closable="false"
     :confirm-loading="submitLoading"
-    style="max-width: 700px;"
-    @positive-click="handleSubmit"
+    style="max-width: 700px"
     positive-text="确定"
     negative-text="取消"
+    @positive-click="handleSubmit"
   >
     <div class="group-dialog-container">
       <!-- 群名称 -->
       <div class="form-item">
         <div class="form-label">群名称</div>
-        <NInput
-          v-model:value="groupName"
-          :placeholder="namePlaceholder"
-          clearable
-          maxlength="30"
-          show-count
-        />
+        <NInput v-model:value="groupName" :placeholder="namePlaceholder" clearable maxlength="30" show-count />
       </div>
 
       <!-- 群公告（编辑模式） -->
@@ -313,10 +307,7 @@ watch(
           群聊人员
           <span class="label-hint">（至少选择2人）</span>
         </div>
-        <MemberSelect
-          :selected-members="selectedMembers"
-          @update="handleMemberSelect"
-        />
+        <MemberSelect :selected-members="selectedMembers" @update="handleMemberSelect" />
       </div>
 
       <!-- 已选成员列表（编辑模式） -->
@@ -325,13 +316,9 @@ watch(
           群聊人员
           <span class="label-hint">（{{ selectedMembers.length }}人）</span>
         </div>
-        <NScrollbar style="max-height: 200px;">
+        <NScrollbar style="max-height: 200px">
           <div class="selected-list">
-            <div
-              v-for="user in selectedMembers"
-              :key="user.id"
-              class="selected-item"
-            >
+            <div v-for="user in selectedMembers" :key="user.id" class="selected-item">
               <NImage
                 :src="getAvatarUrl(user)"
                 width="28"

@@ -4,12 +4,12 @@
  * 用于会话列表好友头像悬浮时显示用户基本信息
  * @author chenweihua
  */
-import { ref, computed, watch } from 'vue';
-import { NSpin, NImage, NButton, NDivider } from 'naive-ui';
-
+import { computed, ref, watch } from 'vue';
+import { NButton, NDivider, NImage, NSpin } from 'naive-ui';
 import { request } from '@/service/request';
 // IM模块样式 - 与j前端 userInfo.vue 100% 对齐
 import '../styles/im-module.scss';
+import { resolveImAvatarUrl } from '../utils/media-url';
 
 interface Props {
   /** 用户ID */
@@ -40,7 +40,7 @@ const loading = ref(false);
 const avatarUrl = computed(() => {
   const avatar = userInfo.value?.photo || userInfo.value?.avatar || '';
   if (!avatar) return '/image/touxiang.svg';
-  return avatar.startsWith('/') ? `/api${avatar}` : avatar;
+  return resolveImAvatarUrl(avatar);
 });
 
 /** 在线状态文本 */
@@ -101,7 +101,7 @@ function handleChat() {
 
 watch(
   () => props.userId,
-  (newVal) => {
+  newVal => {
     if (newVal) {
       fetchUserDetail();
     }
@@ -127,7 +127,7 @@ watch(
                 onerror: handleAvatarError
               }"
             />
-            <span :class="['online-badge', { online: isOnline }]">
+            <span class="online-badge" :class="[{ online: isOnline }]">
               {{ onlineStatusText }}
             </span>
           </div>
@@ -138,7 +138,7 @@ watch(
         <div class="user-dept">
           <template v-if="userInfo.dept">
             {{ userInfo.dept }}
-            <template v-if="userInfo.position"> · {{ userInfo.position }}</template>
+            <template v-if="userInfo.position">· {{ userInfo.position }}</template>
           </template>
           <template v-else-if="userInfo.position">
             {{ userInfo.position }}
