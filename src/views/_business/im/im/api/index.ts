@@ -7,19 +7,19 @@
 
 import { request } from '@/service/request';
 import type {
-  Session,
-  Message,
-  Group,
-  GroupMember,
+  AssistantSetting,
   Contact,
   ContactCategoryData,
-  AssistantSetting,
-  SysMessage,
-  IMInitData,
-  SendMessageParams,
   CreateGroupParams,
+  Group,
+  GroupMember,
+  IMInitData,
+  Message,
   ReadRecord,
   SearchTip,
+  SendMessageParams,
+  Session,
+  SysMessage
 } from '../types/im.d.ts';
 
 /**
@@ -32,6 +32,8 @@ export function fetchChatHistoryCompat(params: {
   type?: 'friend' | 'group';
   msgId?: string;
   limit?: number;
+  /** before=更早历史（默认）；after=缺口补拉（msgId 之后） */
+  direction?: 'before' | 'after';
 }) {
   return request<any>({
     url: '/fe/im/message/history',
@@ -41,7 +43,8 @@ export function fetchChatHistoryCompat(params: {
       type: params.type || 'friend',
       msgId: params.msgId,
       limit: params.limit || 20,
-    },
+      direction: params.direction || 'before'
+    }
   });
 }
 
@@ -71,7 +74,7 @@ export function fetchSendMessage(data: SendMessageParams) {
   return request<Message>({
     url: '/fe/im/message/send',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -95,8 +98,8 @@ export function fetchChatHistory(params: {
       toUserId: params.toUserId,
       type: params.type || 'friend',
       msgId: params.msgId,
-      limit: params.limit || 50,
-    },
+      limit: params.limit || 50
+    }
   });
 }
 
@@ -112,7 +115,7 @@ export function fetchMarkAsRead(params: { userId?: string; fromUserId: string; t
   return request<void>({
     url: '/fe/im/message/read',
     method: 'post',
-    params: { fromUserId: params.fromUserId, type: params.type || 'friend' },
+    params: { fromUserId: params.fromUserId, type: params.type || 'friend' }
   });
 }
 
@@ -128,7 +131,7 @@ export function fetchWithdrawMessage(params: { msgId: string; operatorUserId?: s
   return request<void>({
     url: '/fe/im/message/withdraw',
     method: 'post',
-    params: { msgId: params.msgId },
+    params: { msgId: params.msgId }
   });
 }
 
@@ -140,7 +143,7 @@ export function fetchWithdrawMessage(params: { msgId: string; operatorUserId?: s
 export function fetchUnreadCount(_params?: { userId?: string }) {
   return request<number>({
     url: '/fe/im/message/unread',
-    method: 'get',
+    method: 'get'
   });
 }
 
@@ -154,7 +157,7 @@ export function fetchMsgReadInfo(params: { msgId: string }) {
   return request<ReadRecord[]>({
     url: '/fe/im/message/readInfo',
     method: 'get',
-    params: { ids: params.msgId },
+    params: { ids: params.msgId }
   });
 }
 
@@ -169,7 +172,7 @@ export function fetchMsgReadInfo(params: { msgId: string }) {
 export function fetchSessionList(_params?: { userId?: string }) {
   return request<Session[]>({
     url: '/fe/im/session/list',
-    method: 'get',
+    method: 'get'
   });
 }
 
@@ -182,7 +185,7 @@ export function fetchDeleteSession(params: { toUserId: string; type?: 'friend' |
   return request<void>({
     url: '/fe/im/session/delete',
     method: 'delete',
-    params: { toUserId: params.toUserId, type: params.type || 'friend' },
+    params: { toUserId: params.toUserId, type: params.type || 'friend' }
   });
 }
 
@@ -201,8 +204,8 @@ export function fetchSetNotDisturb(params: { notDisturb: string; toUserId: strin
     params: {
       toUserId: params.toUserId,
       notDisturb: String(params.notDisturb) === '1' || String(params.notDisturb) === 'true' ? '1' : '0',
-      type: params.type || 'friend',
-    },
+      type: params.type || 'friend'
+    }
   });
 }
 
@@ -214,7 +217,7 @@ export function fetchSetNotDisturb(params: { notDisturb: string; toUserId: strin
 export function fetchAllUnreadSessions(_params?: { userId?: string }) {
   return request<Session[]>({
     url: '/fe/im/session/unread',
-    method: 'get',
+    method: 'get'
   });
 }
 
@@ -226,7 +229,7 @@ export function fetchAllUnreadSessions(_params?: { userId?: string }) {
 export function fetchAllUnreadMessages(_params?: { userId?: string }) {
   return request<Message[]>({
     url: '/fe/im/message/unread',
-    method: 'get',
+    method: 'get'
   });
 }
 
@@ -243,7 +246,7 @@ export function fetchSetUnread(params: { readStatus: string; toUserId: string; t
   return request<void>({
     url: '/fe/im/session/clearUnread',
     method: 'post',
-    params: { toUserId: params.toUserId, type: params.type || 'friend' },
+    params: { toUserId: params.toUserId, type: params.type || 'friend' }
   });
 }
 
@@ -259,7 +262,7 @@ export function fetchPinSession(params: { userId?: string; toUserId: string; typ
   return request<void>({
     url: '/fe/im/session/pin',
     method: 'post',
-    params: { toUserId: params.toUserId, type: params.type || 'friend' },
+    params: { toUserId: params.toUserId, type: params.type || 'friend' }
   });
 }
 
@@ -272,7 +275,7 @@ export function fetchUnpinSession(params: { userId?: string; toUserId: string; t
   return request<void>({
     url: '/fe/im/session/unpin',
     method: 'delete',
-    params: { toUserId: params.toUserId, type: params.type || 'friend' },
+    params: { toUserId: params.toUserId, type: params.type || 'friend' }
   });
 }
 
@@ -284,7 +287,7 @@ export function fetchUnpinSession(params: { userId?: string; toUserId: string; t
 export function fetchSessionListV2() {
   return request<Session[]>({
     url: '/fe/im/session/list',
-    method: 'get',
+    method: 'get'
   });
 }
 
@@ -295,7 +298,7 @@ export function fetchDeleteSessionV2(params: { toUserId: string; type?: 'friend'
   return request<void>({
     url: '/fe/im/session/delete',
     method: 'delete',
-    params,
+    params
   });
 }
 
@@ -306,7 +309,7 @@ export function fetchSetNotDisturbV2(params: { notDisturb: string; toUserId: str
   return request<void>({
     url: '/fe/im/session/notDisturb',
     method: 'post',
-    params,
+    params
   });
 }
 
@@ -317,7 +320,7 @@ export function fetchPinSessionV2(params: { toUserId: string; type?: 'friend' | 
   return request<void>({
     url: '/fe/im/session/pin',
     method: 'post',
-    params,
+    params
   });
 }
 
@@ -328,7 +331,7 @@ export function fetchUnpinSessionV2(params: { toUserId: string; type?: 'friend' 
   return request<void>({
     url: '/fe/im/session/unpin',
     method: 'delete',
-    params,
+    params
   });
 }
 
@@ -345,7 +348,7 @@ export function fetchAddAttention(toUserId: string) {
   return request<void>({
     url: '/fe/im/attention/add',
     method: 'post',
-    params: { toUserId },
+    params: { toUserId }
   });
 }
 
@@ -359,7 +362,7 @@ export function fetchDeleteAttention(toUserId: string) {
   return request<void>({
     url: '/fe/im/attention/remove',
     method: 'delete',
-    params: { toUserId },
+    params: { toUserId }
   });
 }
 
@@ -373,7 +376,7 @@ export function fetchRemoveSession(toUserId: string) {
   return request<void>({
     url: '/fe/im/attention/session',
     method: 'delete',
-    params: { toUserId },
+    params: { toUserId }
   });
 }
 
@@ -385,7 +388,7 @@ export function fetchRemoveSession(toUserId: string) {
 export function fetchAttentionList(_params?: { userId?: string }) {
   return request<Contact[]>({
     url: '/fe/im/attention/list',
-    method: 'get',
+    method: 'get'
   });
 }
 
@@ -397,7 +400,7 @@ export function fetchAttentionList(_params?: { userId?: string }) {
 export function fetchAddGroupUserList(_params?: { userId?: string }) {
   return request<string[]>({
     url: '/fe/im/group/createCandidate',
-    method: 'get',
+    method: 'get'
   });
 }
 
@@ -412,7 +415,7 @@ export function fetchGroupInfo(params: { groupId: string }) {
   return request<Group>({
     url: '/fe/im/group/info',
     method: 'get',
-    params,
+    params
   });
 }
 
@@ -426,7 +429,7 @@ export function fetchGroupMembers(params: { groupId: string }) {
   return request<GroupMember[]>({
     url: '/fe/im/group/members',
     method: 'get',
-    params: { groupId: params.groupId },
+    params: { groupId: params.groupId }
   });
 }
 
@@ -439,7 +442,7 @@ export function fetchAppendGroupUser(params: { groupId: string }) {
   return request<GroupMember[]>({
     url: '/fe/im/group/availableMembers',
     method: 'get',
-    params: { groupId: params.groupId },
+    params: { groupId: params.groupId }
   });
 }
 
@@ -453,15 +456,15 @@ export function fetchAppendGroupUser(params: { groupId: string }) {
  */
 export function fetchCreateGroup(data: CreateGroupParams) {
   const raw = data as unknown as Record<string, any>;
-  const toCsv = (v: any) => (Array.isArray(v) ? v.join(',') : v ?? '');
+  const toCsv = (v: any) => (Array.isArray(v) ? v.join(',') : (v ?? ''));
   return request<Group>({
     url: '/fe/im/group/create',
     method: 'post',
     params: {
       groupName: raw.groupName ?? raw.name,
       memberIds: toCsv(raw.memberIds ?? raw.userIds ?? raw.ids),
-      memberNames: toCsv(raw.memberNames ?? raw.userNames),
-    },
+      memberNames: toCsv(raw.memberNames ?? raw.userNames)
+    }
   });
 }
 
@@ -478,8 +481,8 @@ export function fetchUpdateGroup(data: { groupId: string; groupName?: string; gr
     params: {
       groupId: data.groupId,
       groupName: data.groupName,
-      groupAvatar: data.groupAvatar,
-    },
+      groupAvatar: data.groupAvatar
+    }
   });
 }
 
@@ -491,7 +494,7 @@ export function fetchDisbandGroup(params: { groupId: string }) {
   return request<void>({
     url: '/fe/im/group/disband',
     method: 'delete',
-    params: { groupId: params.groupId },
+    params: { groupId: params.groupId }
   });
 }
 
@@ -511,8 +514,8 @@ export function fetchAddGroupMember(data: { groupId: string; userId: string; use
     params: {
       groupId: data.groupId,
       memberIds: data.userId,
-      memberNames: data.userName || '',
-    },
+      memberNames: data.userName || ''
+    }
   });
 }
 
@@ -528,7 +531,7 @@ export function fetchRemoveGroupMember(params: { groupId: string; targetUserId: 
   return request<void>({
     url: '/fe/im/group/removeMember',
     method: 'post',
-    params: { groupId: params.groupId, targetUserId: params.targetUserId },
+    params: { groupId: params.groupId, targetUserId: params.targetUserId }
   });
 }
 
@@ -544,7 +547,7 @@ export function fetchSetGroupRole(data: { userIds: string; position: string; gro
   return request<void>({
     url: '/fe/im/group/role',
     method: 'post',
-    params: { groupId: data.groupId, userIds: data.userIds, position: data.position },
+    params: { groupId: data.groupId, userIds: data.userIds, position: data.position }
   });
 }
 
@@ -560,7 +563,7 @@ export function fetchSetGroupMute(data: { groupId: string; userId: string; isEst
   return request<void>({
     url: '/fe/im/group/mute',
     method: 'post',
-    params: { groupId: data.groupId, userId: data.userId, isEstoppel: String(data.isEstoppel) },
+    params: { groupId: data.groupId, userId: data.userId, isEstoppel: String(data.isEstoppel) }
   });
 }
 
@@ -572,7 +575,7 @@ export function fetchSetGroupMute(data: { groupId: string; userId: string; isEst
 export function fetchMyGroups(_params?: { userId?: string }) {
   return request<Group[]>({
     url: '/fe/im/group/list',
-    method: 'get',
+    method: 'get'
   });
 }
 
@@ -587,7 +590,7 @@ export function fetchLeaveGroup(data: { groupId: string }) {
   return request<void>({
     url: '/fe/im/group/leave',
     method: 'post',
-    params: { groupId: data.groupId },
+    params: { groupId: data.groupId }
   });
 }
 
@@ -601,7 +604,7 @@ export function fetchLeaveGroup(data: { groupId: string }) {
 export function fetchSysMessages(_params?: { userId?: string }) {
   return request<SysMessage[]>({
     url: '/fe/im/sysmsg/list',
-    method: 'get',
+    method: 'get'
   });
 }
 
@@ -613,7 +616,7 @@ export function fetchSysMessages(_params?: { userId?: string }) {
 export function fetchSysMsgUnreadCount(_params?: { userId?: string }) {
   return request<number>({
     url: '/fe/im/sysmsg/unread',
-    method: 'get',
+    method: 'get'
   });
 }
 
@@ -626,7 +629,7 @@ export function fetchMarkSysMsgRead(params: { msgId: string }) {
   return request<void>({
     url: '/fe/im/sysmsg/read',
     method: 'post',
-    params: { msgId: params.msgId },
+    params: { msgId: params.msgId }
   });
 }
 
@@ -638,7 +641,7 @@ export function fetchMarkSysMsgRead(params: { msgId: string }) {
 export function fetchMarkAllSysMsgRead(_params?: { userId?: string }) {
   return request<void>({
     url: '/fe/im/sysmsg/readAll',
-    method: 'post',
+    method: 'post'
   });
 }
 
@@ -653,7 +656,7 @@ export function fetchMarkAllSysMsgRead(_params?: { userId?: string }) {
 export function fetchDeptUserData(_params: { type: ContactCategory; name?: string; pageSize?: number }) {
   return request<ContactCategoryData[]>({
     url: '/admin/userselector/tree',
-    method: 'get',
+    method: 'get'
   });
 }
 
@@ -677,8 +680,8 @@ export function fetchUserSelectorList(params: {
       keyword: params.keyword ?? params.name,
       deptId: params.deptId,
       pageNum: params.pageNum ?? 1,
-      pageSize: params.pageSize ?? 20,
-    },
+      pageSize: params.pageSize ?? 20
+    }
   });
 }
 
@@ -691,7 +694,7 @@ export function fetchSetUserFavcate(data: { adduserids?: string[]; deluserids?: 
   return request<void>({
     url: '/admin/userselector/setfavuser',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -707,7 +710,7 @@ export function fetchAssistantSetting(params?: { userId?: string; assistantId?: 
   return request<AssistantSetting>({
     url: '/fe/im/assistant/setting',
     method: 'get',
-    params: { assistantId: params?.assistantId },
+    params: { assistantId: params?.assistantId }
   });
 }
 
@@ -721,7 +724,7 @@ export function fetchAutoTip(params: { keyWord: string; selectedId: string }) {
   return request<SearchTip[]>({
     url: '/fe/im/assistant/tips',
     method: 'get',
-    params: { keyword: params.keyWord, assistantId: params.selectedId },
+    params: { keyword: params.keyWord, assistantId: params.selectedId }
   });
 }
 
@@ -753,8 +756,8 @@ export function fetchAddReplyLog(data: {
       sessionId: data.sessionId || data.imAutoReplyExpandSettingId || '',
       rating: data.rating ?? 0,
       comment: data.content || data.inputContent || '',
-      resolved: data.resolved ?? false,
-    },
+      resolved: data.resolved ?? false
+    }
   });
 }
 
@@ -773,8 +776,8 @@ export function fetchReplySupport(data: { isSupport: number; id: string }) {
       sessionId: data.id,
       rating: data.isSupport,
       comment: '',
-      resolved: data.isSupport > 0,
-    },
+      resolved: data.isSupport > 0
+    }
   });
 }
 
@@ -807,7 +810,7 @@ export function fetchAddressBookUsers(params: {
   return request<{ data: Contact[]; totalCount: number }>({
     url: '/system/user/addressBook/list',
     method: 'get',
-    params,
+    params
   });
 }
 
@@ -822,7 +825,7 @@ export function fetchUserDetail(params: { id: string }) {
   return request<Contact & { roleName?: string; allRoleMap?: Record<string, string> }>({
     url: '/fe/im/session/userInfo',
     method: 'get',
-    params: { userId: params.id },
+    params: { userId: params.id }
   });
 }
 
@@ -834,7 +837,7 @@ export function fetchSaveUser(data: Record<string, unknown>) {
   return request<void>({
     url: '/system/user/save',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -846,7 +849,7 @@ export function fetchUpdateUser(data: Record<string, unknown>) {
   return request<void>({
     url: '/system/user/update',
     method: 'put',
-    data,
+    data
   });
 }
 
@@ -858,7 +861,7 @@ export function fetchDeleteUser(params: { id: string }) {
   return request<void>({
     url: '/system/user/delete',
     method: 'delete',
-    params,
+    params
   });
 }
 
@@ -880,7 +883,7 @@ export function fetchImportTemplate() {
   return request<Blob>({
     url: '/system/user/import/template',
     method: 'get',
-    responseType: 'blob',
+    responseType: 'blob'
   });
 }
 
@@ -894,8 +897,8 @@ export function fetchImportUsers(formData: FormData) {
     method: 'post',
     data: formData,
     headers: {
-      'Content-Type': 'multipart/form-data',
-    },
+      'Content-Type': 'multipart/form-data'
+    }
   });
 }
 
@@ -908,7 +911,7 @@ export function fetchExportUsers(params?: { officeId?: string; name?: string }) 
     url: '/system/user/export',
     method: 'get',
     params,
-    responseType: 'blob',
+    responseType: 'blob'
   });
 }
 
@@ -920,7 +923,7 @@ export function fetchDeptTree(params: { parentId?: string }) {
   return request<{ children: DeptTreeNode[] }>({
     url: '/system/dept/lazyTree',
     method: 'get',
-    params,
+    params
   });
 }
 
@@ -932,7 +935,7 @@ export function fetchCompanyList(params?: { type?: number }) {
   return request<Company[]>({
     url: '/system/company/treeData',
     method: 'get',
-    params,
+    params
   });
 }
 
@@ -943,7 +946,7 @@ export function fetchCompanyList(params?: { type?: number }) {
 export function fetchRoleList() {
   return request<{ data: Role[] }>({
     url: '/system/role/findList',
-    method: 'get',
+    method: 'get'
   });
 }
 
@@ -955,7 +958,7 @@ export function fetchPositionList() {
   return request<{ data: Position[] }>({
     url: '/system/dict/data',
     method: 'get',
-    params: { value: 'sys_user_position' },
+    params: { value: 'sys_user_position' }
   });
 }
 
@@ -991,6 +994,6 @@ export function fetchUploadFile(formData: FormData) {
   return request<{ relativeUrl: string; name: string; size: number }>({
     url: '/file/upload',
     method: 'post',
-    data: formData,
+    data: formData
   });
 }

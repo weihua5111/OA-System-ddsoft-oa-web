@@ -839,48 +839,76 @@ export const useSystemDesignStore = defineStore('systemDesign', {
       this.websockState = val;
     },
 
-    // 添加新消息
-    addMessageToSession(message: any) {
+    // 添加新消息。返回 true=已挂到会话；false=未找到会话（调用方勿提前记入去重缓存）。
+    addMessageToSession(message: any): boolean {
       const targetId = message.sessionId || message.toUserId || message.fromid || message.fromId;
       // 当前 IM 已统一用消息表 session_id 作为会话键，发送占位消息也必须按 session_id 匹配会话。
       // 多端同步时 payload.toUserId 可能是对端用户 ID，需宽松匹配 sessionId / 记录主键 / toUserId。
       const session =
         findSessionByAnyId(this.messageList, targetId) ||
         this.messageList.find((s: any) => getMessageSessionId(s) === targetId || s.id === targetId);
-      if (session) {
-        if (!session.message) session.message = [];
-        // 20260808-修复：原本 push 可能把同一条消息加两次（WS 广播 + 本地发送回执 + 服务端历史下发的同一消息），
-        // 触发 Vue Duplicate keys 警告。改为按 msgId/cid 去重后再 push。
-        const keyOf = (m: any) => String(m?.msgId || m?.cid || m?.id || '');
-        const newKey = keyOf(message);
-        if (newKey) {
-          const existingIdx = session.message.findIndex((m: any) => keyOf(m) === newKey);
-          if (existingIdx >= 0) {
-            // 已存在同 key 的消息，合并：保留旧消息里已有的本地字段（如 status/fileStatus/parcent），
-            // 用服务端字段覆盖其他内容字段
-            session.message[existingIdx] = { ...session.message[existingIdx], ...message };
-          } else {
-            session.message.push(message);
-          }
+      if (!session) {
+        console.warn('[IM Store] addMessageToSession 未找到会话，跳过:', { targetId, msgId: message?.msgId });
+        return false;
+      }
+      if (!session.message) session.message = [];
+      // 20260808-修复：原本 push 可能把同一条消息加两次（WS 广播 + 本地发送回执 + 服务端历史下发的同一消息），
+      // 触发 Vue Duplicate keys 警告。改为按 msgId/cid 去重后再 push。
+      const keyOf = (m: any) => String(m?.msgId || m?.cid || m?.id || '');
+      const newKey = keyOf(message);
+      if (newKey) {
+        let existingIdx = session.message.findIndex((m: any) => keyOf(m) === newKey);
+        // 发信端：本地 local_* 占位与服务端回显（同 client cid / 同内容近时刻）合并，避免双气泡
+        if (existingIdx < 0 && message.mine) {
+          existingIdx = session.message.findIndex((m: any) => {
+            const k = keyOf(m);
+            if (!k.startsWith('local_')) return false;
+            if (m.clientMsgId && (m.clientMsgId === newKey || m.clientMsgId === message.cid)) return true;
+            const sameContent = String(m.content || '') === String(message.content || '');
+            const mt = Number(m.timestamp || 0);
+            const nt = Number(message.timestamp || 0);
+            return sameContent && Math.abs(mt - nt) < 15000;
+          });
+        }
+        if (existingIdx >= 0) {
+          // 已存在同 key 的消息，合并：保留旧消息里已有的本地字段（如 status/fileStatus/parcent），
+          // 用服务端字段覆盖其他内容字段
+          session.message[existingIdx] = {
+            ...session.message[existingIdx],
+            ...message,
+            status: message.status || 'ok'
+          };
         } else {
-          // 没有稳定 key 的消息（极少数边界情况），直接 push
           session.message.push(message);
         }
-        // 去重 + 按时间排序 + 内存窗口截断，防止长会话无限增长、两端顺序不一致
-        session.message = trimSessionMessages(session.message);
-        session.updateTime = message.timestamp || Date.now();
-        session.lastMessageContent = message.content;
-        session.lastMessageType = message.contentType;
-        session.lastChatTime = message.timestamp || Date.now();
-        if (!session.lastMsg) session.lastMsg = {};
-        session.lastMsg.content = message.content;
-        session.lastMsg.contentType = message.contentType;
-        if (this.selectMsgIndex !== targetId) {
-          session.badge = (session.badge || 0) + 1;
-          this.totalUnread = this.messageList.reduce((sum: number, s: any) => sum + (s.badge || 0), 0);
-        }
-        this.saveStateToStorage();
+      } else {
+        // 没有稳定 key 的消息（极少数边界情况），直接 push
+        session.message.push(message);
       }
+      // 去重 + 按时间排序 + 内存窗口截断，防止长会话无限增长、两端顺序不一致
+      session.message = trimSessionMessages(session.message);
+      session.updateTime = message.timestamp || Date.now();
+      session.lastMessageContent = message.content;
+      session.lastMessageType = message.contentType;
+      session.lastChatTime = message.timestamp || Date.now();
+      if (!session.lastMsg) session.lastMsg = {};
+      session.lastMsg.content = message.content;
+      session.lastMsg.contentType = message.contentType;
+      // 自己发的 / 当前正打开的会话：不加未读。selectMsgIndex 可能是 sessionId 或 toUserId。
+      const viewing =
+        message.mine === true ||
+        Boolean(
+          findSessionByAnyId([session], this.selectMsgIndex) ||
+          String(this.selectMsgIndex) === String(targetId) ||
+          String(getMessageSessionId(session)) === String(this.selectMsgIndex) ||
+          String(session.id) === String(this.selectMsgIndex)
+        );
+      if (!viewing) {
+        session.badge = (session.badge || 0) + 1;
+        this.totalUnread = this.messageList.reduce((sum: number, s: any) => sum + (s.badge || 0), 0);
+      }
+      this.saveStateToStorage();
+      return true;
     },
 
     // 删除会话（含后端持久化）
@@ -1230,8 +1258,8 @@ export const useSystemDesignStore = defineStore('systemDesign', {
     },
 
     /**
-     * 重连后缺口补拉：对当前选中会话 + 最近活跃会话拉最新历史并合并。
-     * 现有 history 接口以最新 N 条为准（无 afterMsgId 时），merge 可填补离线缺口。
+     * 重连后缺口补拉：对当前选中会话 + 最近活跃会话。
+     * 本地有最后一条 msgId 时走 direction=after；否则退化为最近 N 条 merge。
      */
     async catchUpAfterReconnect(limitSessions: number = 5) {
       if (!this.messageList.length) {
@@ -1264,16 +1292,35 @@ export const useSystemDesignStore = defineStore('systemDesign', {
       }
 
       await Promise.allSettled(
-        picked.map((s: any) => {
+        picked.map(async (s: any) => {
           const id = getMessageSessionId(s) || getSessionTargetId(s);
-          if (!id) return Promise.resolve();
-          return this.getUserChatlog({
-            id,
-            type: s.type || s.sessionType || 'friend',
-            limit: 40
-          }).catch(err => {
+          if (!id) return;
+          const chatType = (s.type || s.sessionType || 'friend') as 'friend' | 'group';
+          const msgs = Array.isArray(s.message) ? s.message : [];
+          const last = msgs.length > 0 ? msgs[msgs.length - 1] : null;
+          const afterMsgId = String(last?.msgId || last?.cid || last?.id || '');
+
+          try {
+            if (afterMsgId) {
+              const targetId = getSessionTargetId(s) || id;
+              const res = await fetchChatHistoryCompat({
+                toUserId: targetId,
+                type: chatType,
+                msgId: afterMsgId,
+                limit: 100,
+                direction: 'after'
+              });
+              const serverMessages = normalizeMessageResponse(res, chatType);
+              if (serverMessages.length) {
+                s.message = trimSessionMessages(mergeMessageList(s.message || [], serverMessages.map(sanitizeMsg)));
+                this.saveStateToStorage();
+              }
+            } else {
+              await this.getUserChatlog({ id, type: chatType, limit: 40 });
+            }
+          } catch (err) {
             imWarn('[catchUpAfterReconnect] 补拉失败:', id, err);
-          });
+          }
         })
       );
       imLog('[catchUpAfterReconnect] 已补拉', picked.length, '个会话');
@@ -1484,11 +1531,19 @@ export const useSystemDesignStore = defineStore('systemDesign', {
         const localMsgId = `local_${now}`;
         const placeholderMsg: any = {
           msgId: localMsgId,
+          cid: localMsgId,
+          clientMsgId: localMsgId,
           fromid: currentUserId,
+          fromId: currentUserId,
           fromName: currentUserName,
           fromAvatar: currentUserAvatar,
           mine: true,
-          toUserId: this.selectMsgIndex,
+          toUserId:
+            getSessionTargetId(
+              this.messageList.find(
+                (s: any) => getMessageSessionId(s) === this.selectMsgIndex || s.id === this.selectMsgIndex
+              )
+            ) || this.selectMsgIndex,
           toName: this.messageList.find((s: any) => s.id === this.selectMsgIndex)?.name || '',
           content: params.content || '',
           contentType: params.contentType || 'TEXT',
