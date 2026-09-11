@@ -149,6 +149,10 @@ async function handleFav() {
   }
 }
 
+const showUserQr = ref(false);
+const qrUserId = ref('');
+const qrUserName = computed(() => props.userInfo?.name || props.userInfo?.nickName || '用户');
+
 async function viewQrCode(userId: string) {
   if (!userId) {
     message.warning('用户信息缺失');
@@ -157,10 +161,6 @@ async function viewQrCode(userId: string) {
   qrUserId.value = String(userId);
   showUserQr.value = true;
 }
-
-const showUserQr = ref(false);
-const qrUserId = ref('');
-const qrUserName = computed(() => props.userInfo?.name || props.userInfo?.nickName || '用户');
 
 const onImgLoad = () => {
   avatarLoaded.value = true;
