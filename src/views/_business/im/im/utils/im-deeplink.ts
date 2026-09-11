@@ -34,7 +34,7 @@ export function buildImCustomScheme(sessionId: string, chatType: ImDeepLinkChatT
 
 /** 解析任意深链字符串 / URL / 当前 location */
 export function parseImDeepLink(raw?: string | null): ImDeepLinkTarget | null {
-  if (raw == null) return null;
+  if (raw === undefined || raw === null) return null;
   const text = String(raw).trim();
   if (!text) return null;
 

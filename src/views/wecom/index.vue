@@ -135,10 +135,29 @@ async function openSessionFromRoute() {
     if (exists) {
       await im.selectSession(String(sessionId), type);
     } else {
+      let name = type === 'group' ? `群 ${sessionId}` : `用户 ${sessionId}`;
+      if (type === 'friend') {
+        const cached = im.store.getImUserProfileById?.(sessionId) as any;
+        name = cached?.name || cached?.nickName || cached?.userName || name;
+        if (name === `用户 ${sessionId}`) {
+          try {
+            const { request } = await import('@/service/request');
+            const res: any = await request({
+              url: '/fe/im/session/userInfo',
+              method: 'get',
+              params: { userId: sessionId }
+            });
+            const info = res?.data || res;
+            name = info?.nickName || info?.userName || info?.name || name;
+          } catch {
+            /* 名称失败不阻塞开聊 */
+          }
+        }
+      }
       await im.startChat({
         id: String(sessionId),
         type,
-        name: type === 'group' ? `群 ${sessionId}` : `用户 ${sessionId}`
+        name
       });
       await im.selectSession(String(sessionId), type);
     }
