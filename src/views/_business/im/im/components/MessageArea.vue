@@ -495,32 +495,7 @@ function closeMergeForwardDetail() {
 
 function getFilePreviewUrl(url: string): string {
   if (!url) return '';
-  // Handle localhost URLs - extract path and convert to /dev-api/ prefix
-  if (url.startsWith('http://localhost:8080/') || url.startsWith('https://localhost:8080/')) {
-    try {
-      const parsed = new URL(url);
-      // 20260901：上传通道返回 /im/yyyy-MM/xxx（ruoyi-admin 映射 /im/** 到存储根），
-      // /files/ 与 /upload/ 同为项目内静态资源前缀，统一走 /dev-api 代理。
-      if (parsed.pathname.startsWith('/files/') || parsed.pathname.startsWith('/upload/') || parsed.pathname.startsWith('/im/')) {
-        return `/dev-api${parsed.pathname}${parsed.search}`;
-      }
-      if (parsed.pathname.startsWith('/api/files/')) {
-        return `/dev-api${parsed.pathname.replace('/api', '')}${parsed.search}`;
-      }
-    } catch {
-      // ignore
-    }
-  }
-  // Already has proxy prefix (dev-api, prod-api, etc.)
-  if (url.startsWith('/dev-api') || url.startsWith('/prod-api') || url.startsWith('/test-api')) {
-    return url;
-  }
-  // 20260901-修复：/upload/im/、/im/ 也需走 /dev-api 代理（新增上传通道）
-  if (url.startsWith('/files/') || url.startsWith('/upload/') || url.startsWith('/im/')) return `/dev-api${url}`;
-  // Already has /api prefix - convert to /dev-api/files/
-  if (url.startsWith('/api/files/')) return url.replace('/api/files/', '/dev-api/files/');
-  // Convert relative path to /dev-api/files/ URL
-  return `/dev-api/files${url.startsWith('/') ? url : '/' + url}`;
+  return resolveImStaticUrl(url);
 }
 
 function handleImagePreview(url: string) {
@@ -565,21 +540,7 @@ function getReplyMediaUrlByReply(reply: any): string {
   if (!reply) return '';
   const raw = reply?.fileUrl ?? reply?.url ?? reply?.content ?? reply?.msgContent ?? '';
   if (!raw) return '';
-  const url = String(raw).trim();
-  if (!url) return '';
-  if (url.startsWith('data:') || url.startsWith('blob:')) return url;
-  if (/^https?:\/\//i.test(url)) {
-    try {
-      const parsed = new URL(url);
-      if (parsed.pathname.startsWith('/files/')) return `/dev-api${parsed.pathname}`;
-      return parsed.pathname.startsWith('/api') || parsed.pathname.startsWith('/dev-api') ? parsed.pathname : url;
-    } catch {
-      return '';
-    }
-  }
-  if (url.startsWith('/dev-api') || url.startsWith('/api')) return url;
-  if (url.startsWith('/files/')) return `/dev-api${url}`;
-  return url.startsWith('/') ? url : `/dev-api/files/im/${url}`;
+  return resolveImStaticUrl(String(raw));
 }
 
 function getReplyMediaUrl(msg: any): string {
@@ -616,31 +577,49 @@ function getReplyPreview(msg: any): string {
   return getReplyPreviewByReply(msg?.replyInfo);
 }
 
-function getMediaUrl(msg: any): string {
-  const raw = msg?.fileUrl ?? msg?.url ?? msg?.content ?? msg?.msgContent ?? '';
-  if (!raw) {
-    return '';
-  }
-  const url = String(raw).trim();
+/**
+ * 将 IM 媒体相对路径转为可访问 URL。
+ * 统一附件规范：fileHref 形如 /im/yyyy-MM/xxx，禁止拼 /api（/api 代理不会剥前缀，会 404）。
+ * 开发环境走 /dev-api 代理；兼容历史错误前缀 /api/im、/api/files、/api/upload。
+ */
+function resolveImStaticUrl(raw: string): string {
+  let url = String(raw).trim();
   if (!url || url === 'blob:' || url === '/api') return '';
   if (url.startsWith('data:') || url.startsWith('blob:')) return url;
 
-  // 后端静态资源前缀：/files、/upload、/im（20260901-上传通道返回 /im/yyyy-MM/xxx）；
-  // 不在 /api/files；开发环境通过 /dev-api 代理到后端，避免 CSP 跨源拦截和 404。
   if (/^https?:\/\//i.test(url)) {
     try {
       const parsed = new URL(url);
-      if (parsed.pathname.startsWith('/files/') || parsed.pathname.startsWith('/upload/') || parsed.pathname.startsWith('/im/')) {
-        return `/dev-api${parsed.pathname}`;
+      let pathname = parsed.pathname;
+      if (pathname.startsWith('/api/im/') || pathname.startsWith('/api/files/') || pathname.startsWith('/api/upload/')) {
+        pathname = pathname.slice(4);
       }
-      return parsed.pathname.startsWith('/api') || parsed.pathname.startsWith('/dev-api') ? parsed.pathname : url;
+      if (pathname.startsWith('/files/') || pathname.startsWith('/upload/') || pathname.startsWith('/im/')) {
+        return `/dev-api${pathname}${parsed.search}`;
+      }
+      return pathname.startsWith('/api') || pathname.startsWith('/dev-api') ? pathname : url;
     } catch {
       return '';
     }
   }
-  if (url.startsWith('/dev-api') || url.startsWith('/api')) return url;
-  if (url.startsWith('/files/') || url.startsWith('/upload/') || url.startsWith('/im/')) return `/dev-api${url}`;
+
+  if (url.startsWith('/api/im/') || url.startsWith('/api/files/') || url.startsWith('/api/upload/')) {
+    url = url.slice(4);
+  }
+  if (url.startsWith('/dev-api') || url.startsWith('/prod-api') || url.startsWith('/test-api')) {
+    return url;
+  }
+  if (url.startsWith('/files/') || url.startsWith('/upload/') || url.startsWith('/im/')) {
+    return `/dev-api${url}`;
+  }
+  if (url.startsWith('/api')) return url;
   return url.startsWith('/') ? url : `/dev-api/files/im/${url}`;
+}
+
+function getMediaUrl(msg: any): string {
+  const raw = msg?.fileUrl ?? msg?.url ?? msg?.content ?? msg?.msgContent ?? '';
+  if (!raw) return '';
+  return resolveImStaticUrl(String(raw));
 }
 
 function getAvatarUrl(msg: any): string {

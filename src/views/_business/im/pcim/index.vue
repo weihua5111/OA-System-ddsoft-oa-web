@@ -323,9 +323,18 @@ function handleForward(message: Message) {
   showForwardDialog.value = true;
 }
 
-/** 下载文件 */
+/** 下载文件（统一附件：/im/... 走静态映射，禁止再拼 /api） */
 function handleDownload(message: Message) {
-  const url = `/api${message.fileUrl || message.content}`;
+  const raw = String(message.fileUrl || message.content || '').trim();
+  let url = raw;
+  if (url.startsWith('/api/im/') || url.startsWith('/api/files/') || url.startsWith('/api/upload/')) {
+    url = url.slice(4);
+  }
+  if (url.startsWith('/im/') || url.startsWith('/files/') || url.startsWith('/upload/')) {
+    url = `/dev-api${url}`;
+  } else if (url.startsWith('/') && !url.startsWith('/api') && !url.startsWith('/dev-api')) {
+    url = `/dev-api${url}`;
+  }
   const link = document.createElement('a');
   link.href = url;
   link.download = message.fileName || 'file';

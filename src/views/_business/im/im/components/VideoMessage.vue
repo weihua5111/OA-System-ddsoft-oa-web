@@ -41,20 +41,33 @@ const isLoading = ref(true);
 /** 视频加载错误 */
 const loadError = ref(false);
 
+/** 静态媒体路径：保持 /im|/files|/upload 相对路径，开发环境走 /dev-api，禁止拼 /api */
+function resolveVideoStaticUrl(raw: string): string {
+  let url = String(raw).trim();
+  if (!url) return '';
+  if (/^(https?:|data:|blob:)/i.test(url)) return url;
+  if (url.startsWith('/api/im/') || url.startsWith('/api/files/') || url.startsWith('/api/upload/')) {
+    url = url.slice(4);
+  }
+  if (url.startsWith('/dev-api') || url.startsWith('/prod-api') || url.startsWith('/test-api') || url.startsWith('/api')) {
+    return url;
+  }
+  if (url.startsWith('/im/') || url.startsWith('/files/') || url.startsWith('/upload/')) {
+    return `/dev-api${url}`;
+  }
+  return url.startsWith('/') ? `/dev-api${url}` : url;
+}
+
 /** 缩略图 URL */
 const thumbnailUrl = computed(() => {
   const thumb = props.message.thumbnailUrl || props.message.thumbUrl;
-  if (thumb) {
-    return thumb.startsWith('/') ? `/api${thumb}` : thumb;
-  }
-  return '';
+  return thumb ? resolveVideoStaticUrl(String(thumb)) : '';
 });
 
 /** 视频 URL */
 const videoUrl = computed(() => {
   const url = props.message.content || props.message.videoUrl;
-  if (!url) return '';
-  return url.startsWith('/') ? `/api${url}` : url;
+  return url ? resolveVideoStaticUrl(String(url)) : '';
 });
 
 /** 视频时长（格式化） */
