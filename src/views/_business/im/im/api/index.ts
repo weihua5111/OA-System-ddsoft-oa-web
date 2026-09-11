@@ -884,13 +884,27 @@ export function fetchDeleteUser(params: { id: string }) {
 }
 
 /**
- * 获取用户二维码
- * V2 刻意省略：后端不存在 /system/user/qrCode，V2 /fe/im/* 也未提供二维码接口。
- * 20260807-不伪造接口：改为直接返回 null，由调用方隐藏二维码入口；
- * 待后端提供接口后再对接。保留函数签名避免引用报错。
+ * 获取用户二维码（V2）
+ * 走通用二维码生成：GET /tool/qrcode/generate，内容为 flowengine-im:user:{userId}
+ * 返回 dataUrl 供前端直接展示。
  */
-export function fetchUserQRCode(_params: { userId: string }) {
-  return Promise.resolve({ data: null as unknown as Blob, error: null });
+export function fetchUserQRCode(params: { userId: string }) {
+  const userId = String(params?.userId || '').trim();
+  if (!userId) {
+    return Promise.resolve({
+      data: null as unknown as { dataUrl: string; base64: string },
+      error: new Error('missing userId')
+    });
+  }
+  return request<{ dataUrl: string; base64: string }>({
+    url: '/tool/qrcode/generate',
+    method: 'get',
+    params: {
+      content: `flowengine-im:user:${userId}`,
+      width: 300,
+      height: 300
+    }
+  });
 }
 
 /**

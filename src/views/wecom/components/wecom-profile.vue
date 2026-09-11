@@ -8,9 +8,10 @@
  * - 交互：头部及各项修改 → 二级弹窗（保存为演示态）
  */
 import { computed, ref } from 'vue';
-import { currentUser } from '../data';
 import { useUserStore } from '@/store';
 import { getLoginUser } from '@/utils/sso';
+import { currentUser } from '../data';
+import WecomImStats from './wecom-im-stats.vue';
 
 /** 当前登录用户 store */
 const userStore = useUserStore();
@@ -32,15 +33,15 @@ const displayName = computed(
 const accountId = computed(() => current.value.userName || current.value.username || displayName.value);
 /** 头像：有地址则用图片，否则取姓名首字作占位 */
 const avatar = computed(() => current.value.avatar || '');
-const isAvatarImg = computed(() => !!avatar.value);
+const isAvatarImg = computed(() => Boolean(avatar.value));
 const avatarChar = computed(() => displayName.value.charAt(0) || 'U');
 /** 注册时间（演示数据） */
 const registerTime = '2021-06-30';
 /** 手机号码：优先取真实手机号（RuoYi/SSO 兼容），回退占位数据 */
 const phone = computed(() => current.value.phonenumber || current.value.phone || currentUser.phone);
 
-/** 当前激活的 Tab：基础信息 / 安全设置 / 实名认证 */
-const activeTab = ref<'basic' | 'security' | 'verify'>('basic');
+/** 当前激活的 Tab：基础信息 / 安全设置 / 实名认证 / IM状态 */
+const activeTab = ref<'basic' | 'security' | 'verify' | 'im'>('basic');
 
 /**
  * 个人信息字段（20260819-重构，布局参考 HR 人员信息卡）
@@ -122,9 +123,22 @@ interface DialogConfig {
 
 /** 二级弹窗配置：key → 对话框（编辑字段与对应卡片展示字段保持一致） */
 const DIALOGS: Record<string, DialogConfig> = {
-  editAvatar: { title: '修改头像', desc: '上传新的头像（演示，待接入文件上传）', fields: [{ key: 'avatarText', type: 'info', value: '当前：用户首字头像' }] },
-  phoneChange: { title: '修改手机号码', fields: [{ key: 'phone', type: 'text', value: '请输入新手机号码', label: '新手机号码' }] },
-  verifyChange: { title: '实名认证', fields: [{ key: 'verifyName', type: 'text', value: '李**', label: '真实姓名' }, { key: 'verifyId', type: 'text', value: '131****3246', label: '证件号码' }] },
+  editAvatar: {
+    title: '修改头像',
+    desc: '上传新的头像（演示，待接入文件上传）',
+    fields: [{ key: 'avatarText', type: 'info', value: '当前：用户首字头像' }]
+  },
+  phoneChange: {
+    title: '修改手机号码',
+    fields: [{ key: 'phone', type: 'text', value: '请输入新手机号码', label: '新手机号码' }]
+  },
+  verifyChange: {
+    title: '实名认证',
+    fields: [
+      { key: 'verifyName', type: 'text', value: '李**', label: '真实姓名' },
+      { key: 'verifyId', type: 'text', value: '131****3246', label: '证件号码' }
+    ]
+  },
   editPersonal: {
     title: '编辑个人信息',
     fields: [
@@ -247,7 +261,14 @@ function showToast(text: string) {
       <div class="profile-container">
         <!-- ═══ 头部用户信息卡片（一直显示，不随 Tab 切换） ═══ -->
         <div class="profile-header">
-          <div class="header-avatar" @click="openDialog('editAvatar')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          <div
+            class="header-avatar"
+            role="button"
+            tabindex="0"
+            @click="openDialog('editAvatar')"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <span v-if="isAvatarImg" class="avatar-lg avatar-lg--img"><img :src="avatar" :alt="displayName" /></span>
             <span v-else class="avatar-lg" :style="{ backgroundColor: 'rgb(var(--primary-color))' }">
               {{ avatarChar }}
@@ -257,9 +278,18 @@ function showToast(text: string) {
 
           <div class="header-info">
             <div class="info-col">
-              <div class="info-item"><span class="info-label">用户名</span><b>{{ displayName }}</b></div>
-              <div class="info-item"><span class="info-label">账号ID</span>{{ accountId }}</div>
-              <div class="info-item"><span class="info-label">注册时间</span>{{ registerTime }}</div>
+              <div class="info-item">
+                <span class="info-label">用户名</span>
+                <b>{{ displayName }}</b>
+              </div>
+              <div class="info-item">
+                <span class="info-label">账号ID</span>
+                {{ accountId }}
+              </div>
+              <div class="info-item">
+                <span class="info-label">注册时间</span>
+                {{ registerTime }}
+              </div>
             </div>
             <div class="info-col info-col--right">
               <div class="info-item">
@@ -268,7 +298,8 @@ function showToast(text: string) {
                 <a class="info-link" @click="openDialog('verifyChange')">修改</a>
               </div>
               <div class="info-item">
-                <span class="info-label">手机号码</span>{{ phone }}
+                <span class="info-label">手机号码</span>
+                {{ phone }}
                 <a class="info-link" @click="openDialog('phoneChange')">修改</a>
               </div>
             </div>
@@ -276,17 +307,39 @@ function showToast(text: string) {
 
           <!-- 右侧：统计数据块（参考图红色区域位置，紧贴卡片右缘） -->
           <div class="p-stats">
-            <div class="p-stat"><b>128</b><span>消息</span></div>
-            <div class="p-stat"><b>56</b><span>联系人</span></div>
-            <div class="p-stat"><b>12</b><span>群聊</span></div>
+            <div class="p-stat">
+              <b>128</b>
+              <span>消息</span>
+            </div>
+            <div class="p-stat">
+              <b>56</b>
+              <span>联系人</span>
+            </div>
+            <div class="p-stat">
+              <b>12</b>
+              <span>群聊</span>
+            </div>
           </div>
         </div>
 
         <!-- ════════ Tab 切换栏 ════════ -->
         <div class="profile-tabs">
-          <button :class="['profile-tab', { 'is-active': activeTab === 'basic' }]" @click="activeTab = 'basic'">基础信息</button>
-          <button :class="['profile-tab', { 'is-active': activeTab === 'security' }]" @click="activeTab = 'security'">安全设置</button>
-          <button :class="['profile-tab', { 'is-active': activeTab === 'verify' }]" @click="activeTab = 'verify'">实名认证</button>
+          <button class="profile-tab" :class="[{ 'is-active': activeTab === 'basic' }]" @click="activeTab = 'basic'">
+            基础信息
+          </button>
+          <button
+            class="profile-tab"
+            :class="[{ 'is-active': activeTab === 'security' }]"
+            @click="activeTab = 'security'"
+          >
+            安全设置
+          </button>
+          <button class="profile-tab" :class="[{ 'is-active': activeTab === 'verify' }]" @click="activeTab = 'verify'">
+            实名认证
+          </button>
+          <button class="profile-tab" :class="[{ 'is-active': activeTab === 'im' }]" @click="activeTab = 'im'">
+            IM状态
+          </button>
         </div>
 
         <!-- ════════ 基础信息 Tab ════════ -->
@@ -343,8 +396,12 @@ function showToast(text: string) {
                 v-for="s in securitySections"
                 :key="s.label"
                 class="setting-item"
+                role="button"
+                tabindex="0"
                 @click="openDialog(s.dialog)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <span class="setting-label">{{ s.label }}</span>
                 <span class="setting-value">{{ s.value }}</span>
                 <span class="setting-arrow">›</span>
@@ -369,13 +426,28 @@ function showToast(text: string) {
           </div>
         </div>
 
+        <!-- ════════ IM 运行状态 Tab ════════ -->
+        <div v-show="activeTab === 'im'" class="tab-panel">
+          <div class="card">
+            <WecomImStats :active="activeTab === 'im'" />
+          </div>
+        </div>
+
         <p class="version-info">智能办公 v4.1.30 · 广东思软信息科技有限公司</p>
       </div>
     </div>
 
     <!-- ═══ 二级弹窗（编辑/设置/修改） ═══ -->
     <Teleport to="body">
-      <div v-if="dialogMeta" class="fe-mask" @click.self="closeDialog" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+      <div
+        v-if="dialogMeta"
+        class="fe-mask"
+        role="button"
+        tabindex="0"
+        @click.self="closeDialog"
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
         <div class="fe-dialog">
           <div class="fe-dialog__head">
             <h3>{{ dialogMeta.title }}</h3>
@@ -386,8 +458,13 @@ function showToast(text: string) {
             <template v-for="(field, i) in dialogMeta.fields" :key="field.key">
               <label v-if="field.type !== 'info'" class="fe-field">
                 <span class="fe-field__label">{{ field.label }}</span>
-                <textarea v-if="field.type === 'textarea'" v-model="dialogValues[field.key]" class="fe-input fe-textarea" rows="3"></textarea>
-                <input v-else :type="field.type" v-model="dialogValues[field.key]" class="fe-input" />
+                <textarea
+                  v-if="field.type === 'textarea'"
+                  v-model="dialogValues[field.key]"
+                  class="fe-input fe-textarea"
+                  rows="3"
+                ></textarea>
+                <input v-else v-model="dialogValues[field.key]" :type="field.type" class="fe-input" />
               </label>
               <div v-else class="fe-info">{{ field.value }}</div>
             </template>
@@ -402,9 +479,9 @@ function showToast(text: string) {
 
     <!-- 轻提示 -->
     <Teleport to="body">
-      <transition name="fe-toast">
+      <Transition name="fe-toast">
         <div v-if="toastText" class="fe-toast">{{ toastText }}</div>
-      </transition>
+      </Transition>
     </Teleport>
   </div>
 </template>
@@ -416,92 +493,430 @@ function showToast(text: string) {
   border-radius: 12px;
   overflow: hidden;
 }
-.profile-scroll { height: 100%; overflow-y: auto; padding: 20px; }
-.profile-scroll::-webkit-scrollbar { width: 5px; }
-.profile-scroll::-webkit-scrollbar-thumb { background: var(--fill-3); border-radius: 4px; }
-.profile-container { max-width: 900px; margin: 0 auto; }
+.profile-scroll {
+  height: 100%;
+  overflow-y: auto;
+  padding: 20px;
+}
+.profile-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+.profile-scroll::-webkit-scrollbar-thumb {
+  background: var(--fill-3);
+  border-radius: 4px;
+}
+.profile-container {
+  max-width: 900px;
+  margin: 0 auto;
+}
 
 /* ═══ 头部用户信息卡片 ═══ */
-.profile-header { display: flex; align-items: center; gap: 24px; background: rgb(var(--container-bg-color)); border-radius: 10px; padding: 24px 28px; margin-bottom: 16px; }
-.header-avatar { position: relative; flex-shrink: 0; cursor: pointer; }
-.avatar-lg { width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 26px; font-weight: 600; }
-.avatar-lg--img { overflow: hidden; }
-.avatar-lg--img img { width: 100%; height: 100%; object-fit: cover; }
-.avatar-camera { position: absolute; right: -2px; bottom: -2px; width: 22px; height: 22px; border-radius: 50%; background: var(--n-primary-color, #1890ff); border: 2px solid #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; }
-.header-info { flex: 1; display: flex; gap: 48px; }
-.info-col { display: flex; flex-direction: column; gap: 10px; }
-.info-col--right { min-width: 240px; }
-.info-item { font-size: 13px; color: var(--text-1); display: flex; align-items: center; gap: 6px; }
-.info-label { color: var(--text-3); margin-right: 4px; }
-.status-verified { color: #52c41a; font-weight: 600; }
-.info-link { color: #1890ff; text-decoration: none; font-size: 12px; margin-left: 6px; cursor: pointer; }
-.info-link:hover { text-decoration: underline; }
+.profile-header {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  background: rgb(var(--container-bg-color));
+  border-radius: 10px;
+  padding: 24px 28px;
+  margin-bottom: 16px;
+}
+.header-avatar {
+  position: relative;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.avatar-lg {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 26px;
+  font-weight: 600;
+}
+.avatar-lg--img {
+  overflow: hidden;
+}
+.avatar-lg--img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.avatar-camera {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--n-primary-color, #1890ff);
+  border: 2px solid #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+}
+.header-info {
+  flex: 1;
+  display: flex;
+  gap: 48px;
+}
+.info-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.info-col--right {
+  min-width: 240px;
+}
+.info-item {
+  font-size: 13px;
+  color: var(--text-1);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.info-label {
+  color: var(--text-3);
+  margin-right: 4px;
+}
+.status-verified {
+  color: #52c41a;
+  font-weight: 600;
+}
+.info-link {
+  color: #1890ff;
+  text-decoration: none;
+  font-size: 12px;
+  margin-left: 6px;
+  cursor: pointer;
+}
+.info-link:hover {
+  text-decoration: underline;
+}
 
 /* ═══ 卡片与面板 ═══ */
-.tab-panel { display: flex; flex-direction: column; gap: 16px; }
+.tab-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
 
 /* ─── Tab 切换栏 ─── */
-.profile-tabs { display: flex; gap: 4px; margin-bottom: 16px; background: rgb(var(--container-bg-color)); border-radius: 10px; padding: 6px; }
-.profile-tab { flex: 1; padding: 9px 0; border: none; background: transparent; font-size: 14px; color: var(--text-2); border-radius: 8px; cursor: pointer; transition: transform 0.18s, opacity 0.18s, background-color 0.18s, border-color 0.18s, color 0.18s, box-shadow 0.18s; }
-.profile-tab:hover { color: var(--n-primary-color, #1890ff); }
-.profile-tab.is-active { background: var(--n-primary-color, #1890ff); color: #fff; font-weight: 600; }
+.profile-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 16px;
+  background: rgb(var(--container-bg-color));
+  border-radius: 10px;
+  padding: 6px;
+}
+.profile-tab {
+  flex: 1;
+  padding: 9px 0;
+  border: none;
+  background: transparent;
+  font-size: 14px;
+  color: var(--text-2);
+  border-radius: 8px;
+  cursor: pointer;
+  transition:
+    transform 0.18s,
+    opacity 0.18s,
+    background-color 0.18s,
+    border-color 0.18s,
+    color 0.18s,
+    box-shadow 0.18s;
+}
+.profile-tab:hover {
+  color: var(--n-primary-color, #1890ff);
+}
+.profile-tab.is-active {
+  background: var(--n-primary-color, #1890ff);
+  color: #fff;
+  font-weight: 600;
+}
 
-.card { background: rgb(var(--container-bg-color)); border-radius: 10px; padding: 22px 28px; }
-.card-title { margin: 0 0 4px; font-size: 15px; font-weight: 600; color: var(--text-1); }
-.card-head { display: flex; align-items: center; justify-content: space-between; }
-.card-head .card-title { margin-bottom: 0; }
-.btn-edit { border: 1px solid var(--n-primary-color, #1890ff); color: var(--n-primary-color, #1890ff); background: rgb(var(--container-bg-color)); font-size: 12px; padding: 3px 14px; border-radius: 5px; cursor: pointer; }
-.btn-edit:hover { background: rgba(24, 144, 255, 0.08); }
+.card {
+  background: rgb(var(--container-bg-color));
+  border-radius: 10px;
+  padding: 22px 28px;
+}
+.card-title {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-1);
+}
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.card-head .card-title {
+  margin-bottom: 0;
+}
+.btn-edit {
+  border: 1px solid var(--n-primary-color, #1890ff);
+  color: var(--n-primary-color, #1890ff);
+  background: rgb(var(--container-bg-color));
+  font-size: 12px;
+  padding: 3px 14px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.btn-edit:hover {
+  background: rgba(24, 144, 255, 0.08);
+}
 
 /* ═══ 安全设置：条目列表 ═══ */
-.settings-list { margin-top: 10px; }
-.setting-item { display: flex; align-items: center; gap: 12px; padding: 14px 4px; border-bottom: 1px solid var(--line-color); cursor: pointer; }
-.setting-item:last-child { border-bottom: none; }
-.setting-item:hover { background: var(--fill-2); }
-.setting-label { font-size: 14px; color: var(--text-1); flex: 0 0 120px; }
-.setting-value { font-size: 13px; color: var(--text-3); flex: 1; text-align: right; }
-.setting-arrow { color: var(--text-4); font-size: 16px; }
+.settings-list {
+  margin-top: 10px;
+}
+.setting-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 4px;
+  border-bottom: 1px solid var(--line-color);
+  cursor: pointer;
+}
+.setting-item:last-child {
+  border-bottom: none;
+}
+.setting-item:hover {
+  background: var(--fill-2);
+}
+.setting-label {
+  font-size: 14px;
+  color: var(--text-1);
+  flex: 0 0 120px;
+}
+.setting-value {
+  font-size: 13px;
+  color: var(--text-3);
+  flex: 1;
+  text-align: right;
+}
+.setting-arrow {
+  color: var(--text-4);
+  font-size: 16px;
+}
 
 /* ═══ 基础信息：分组键值网格（键右对齐、值左对齐） ═══ */
-.info-grid { display: grid; grid-template-columns: 1fr 1fr; margin-top: 14px; }
-.kv { display: flex; align-items: baseline; padding: 12px 4px; border-bottom: 1px solid var(--line-color); }
-.kv:nth-child(odd) { border-right: 1px solid var(--line-color); padding-right: 20px; }
-.kv:nth-child(even) { padding-left: 20px; }
-.kv-label { font-size: 13px; color: var(--text-3); flex: 0 0 88px; text-align: right; }
-.kv-label::after { content: '：'; color: var(--text-3); }
-.kv-value { font-size: 13px; color: var(--text-1); flex: 1; text-align: left; }
+.info-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 14px;
+}
+.kv {
+  display: flex;
+  align-items: baseline;
+  padding: 12px 4px;
+  border-bottom: 1px solid var(--line-color);
+}
+.kv:nth-child(odd) {
+  border-right: 1px solid var(--line-color);
+  padding-right: 20px;
+}
+.kv:nth-child(even) {
+  padding-left: 20px;
+}
+.kv-label {
+  font-size: 13px;
+  color: var(--text-3);
+  flex: 0 0 88px;
+  text-align: right;
+}
+.kv-label::after {
+  content: '：';
+  color: var(--text-3);
+}
+.kv-value {
+  font-size: 13px;
+  color: var(--text-1);
+  flex: 1;
+  text-align: left;
+}
 
 /* ═══ 头部右侧统计数据块（参考图红色区域） ═══ */
-.p-stats { display: flex; gap: 28px; margin-left: auto; flex-shrink: 0; }
-.p-stat { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; color: var(--text-3); }
-.p-stat b { font-size: 18px; color: var(--text-1); }
+.p-stats {
+  display: flex;
+  gap: 28px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.p-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.p-stat b {
+  font-size: 18px;
+  color: var(--text-1);
+}
 
-.version-info { text-align: center; font-size: 11px; color: var(--text-4); padding: 10px 0; margin: 0; }
+.version-info {
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-4);
+  padding: 10px 0;
+  margin: 0;
+}
 
 /* ═══ 二级弹窗 ═══ */
-.fe-mask { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.4); display: flex; align-items: center; justify-content: center; z-index: 3000; }
-.fe-dialog { width: 540px; max-width: calc(100vw - 40px); background: rgb(var(--container-bg-color)); border-radius: 12px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2); overflow: hidden; }
-.fe-dialog__head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--line-color); }
-.fe-dialog__head h3 { margin: 0; font-size: 16px; font-weight: 600; color: var(--text-1); }
-.fe-close { border: none; background: none; font-size: 16px; color: var(--text-3); cursor: pointer; }
-.fe-close:hover { color: var(--text-1); }
-.fe-dialog__body { padding: 20px; max-height: 60vh; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; row-gap: 14px; }
-.fe-desc { grid-column: 1 / -1; margin: 0; font-size: 12px; color: var(--text-3); line-height: 1.6; }
-.fe-field { display: flex; flex-direction: column; gap: 6px; }
-.fe-field__label { font-size: 13px; color: var(--text-1); }
-.fe-input { border: 1px solid var(--line-color); border-radius: 6px; padding: 8px 12px; font-size: 13px; color: var(--text-1); background: var(--hover-bg-color); }
-.fe-input:focus { outline: none; border-color: var(--n-primary-color, #1890ff); background: rgb(var(--container-bg-color)); }
-.fe-textarea { resize: vertical; grid-column: 1 / -1; }
-.fe-info { grid-column: 1 / -1; padding: 10px 12px; background: var(--hover-bg-color); border-radius: 6px; font-size: 13px; color: var(--text-2); }
-.fe-dialog__foot { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 20px; border-top: 1px solid var(--line-color); }
-.fe-btn { border: none; border-radius: 6px; padding: 8px 22px; font-size: 14px; cursor: pointer; transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s; }
-.fe-btn--plain { border: 1px solid #d9d9d9; background: rgb(var(--container-bg-color)); color: var(--text-2); }
-.fe-btn--plain:hover { border-color: var(--n-primary-color, #1890ff); color: var(--n-primary-color, #1890ff); }
-.fe-btn--primary { background: var(--n-primary-color, #1890ff); color: #fff; }
-.fe-btn--primary:hover { opacity: 0.9; }
+.fe-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3000;
+}
+.fe-dialog {
+  width: 540px;
+  max-width: calc(100vw - 40px);
+  background: rgb(var(--container-bg-color));
+  border-radius: 12px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);
+  overflow: hidden;
+}
+.fe-dialog__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line-color);
+}
+.fe-dialog__head h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-1);
+}
+.fe-close {
+  border: none;
+  background: none;
+  font-size: 16px;
+  color: var(--text-3);
+  cursor: pointer;
+}
+.fe-close:hover {
+  color: var(--text-1);
+}
+.fe-dialog__body {
+  padding: 20px;
+  max-height: 60vh;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 16px;
+  row-gap: 14px;
+}
+.fe-desc {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-3);
+  line-height: 1.6;
+}
+.fe-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fe-field__label {
+  font-size: 13px;
+  color: var(--text-1);
+}
+.fe-input {
+  border: 1px solid var(--line-color);
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--text-1);
+  background: var(--hover-bg-color);
+}
+.fe-input:focus {
+  outline: none;
+  border-color: var(--n-primary-color, #1890ff);
+  background: rgb(var(--container-bg-color));
+}
+.fe-textarea {
+  resize: vertical;
+  grid-column: 1 / -1;
+}
+.fe-info {
+  grid-column: 1 / -1;
+  padding: 10px 12px;
+  background: var(--hover-bg-color);
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.fe-dialog__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--line-color);
+}
+.fe-btn {
+  border: none;
+  border-radius: 6px;
+  padding: 8px 22px;
+  font-size: 14px;
+  cursor: pointer;
+  transition:
+    transform 0.15s,
+    opacity 0.15s,
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    box-shadow 0.15s;
+}
+.fe-btn--plain {
+  border: 1px solid #d9d9d9;
+  background: rgb(var(--container-bg-color));
+  color: var(--text-2);
+}
+.fe-btn--plain:hover {
+  border-color: var(--n-primary-color, #1890ff);
+  color: var(--n-primary-color, #1890ff);
+}
+.fe-btn--primary {
+  background: var(--n-primary-color, #1890ff);
+  color: #fff;
+}
+.fe-btn--primary:hover {
+  opacity: 0.9;
+}
 
 /* ═══ 轻提示 ═══ */
-.fe-toast { position: fixed; top: 60px; left: 50%; transform: translateX(-50%); background: rgba(0, 0, 0, 0.75); color: #fff; padding: 10px 20px; border-radius: 8px; font-size: 13px; z-index: 3001; }
-.fe-toast-enter-active, .fe-toast-leave-active { transition: opacity 0.25s; }
-.fe-toast-enter-from, .fe-toast-leave-to { opacity: 0; }
+.fe-toast {
+  position: fixed;
+  top: 60px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.75);
+  color: #fff;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 13px;
+  z-index: 3001;
+}
+.fe-toast-enter-active,
+.fe-toast-leave-active {
+  transition: opacity 0.25s;
+}
+.fe-toast-enter-from,
+.fe-toast-leave-to {
+  opacity: 0;
+}
 </style>

@@ -4,7 +4,7 @@
  * 完整实现：用户详细信息展示、发消息/加关注/收藏等操作
  * @author chenweihua
  */
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { NAvatar, NBadge, NButton, NDivider, NGi, NGrid, useMessage } from 'naive-ui';
 import { request } from '@/service/request';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
@@ -12,6 +12,7 @@ import { isOk } from '@/utils/response';
 // IM模块样式 - 与j前端 userInfo.vue 100% 对齐
 import '../styles/im-module.scss';
 import { resolveImAvatarUrl, resolveImStaticUrl } from '../utils/media-url';
+import UserQRCode from '../address-book/components/UserQRCode.vue';
 
 interface Props {
   userInfo?: any;
@@ -149,11 +150,17 @@ async function handleFav() {
 }
 
 async function viewQrCode(userId: string) {
-  // TODO(后端待补)：V2 /fe/im/* 未提供用户二维码接口（旧 /system/user/qrCode 已下线），
-  // 不伪造后端不存在的接口，仅提示。后端补充二维码接口后在此对接。
-  void userId;
-  message.info('用户二维码能力后端 V2 暂未提供');
+  if (!userId) {
+    message.warning('用户信息缺失');
+    return;
+  }
+  qrUserId.value = String(userId);
+  showUserQr.value = true;
 }
+
+const showUserQr = ref(false);
+const qrUserId = ref('');
+const qrUserName = computed(() => props.userInfo?.name || props.userInfo?.nickName || '用户');
 
 const onImgLoad = () => {
   avatarLoaded.value = true;
@@ -346,6 +353,8 @@ watch(
         </div>
       </div>
     </template>
+
+    <UserQRCode v-model:visible="showUserQr" :user-id="qrUserId" :user-name="qrUserName" />
   </div>
 </template>
 

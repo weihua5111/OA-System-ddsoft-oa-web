@@ -7,13 +7,13 @@
 
 import { request } from '@/service/request';
 import type {
-  UserInfo,
-  UserQueryParams,
   DeptTreeNode,
   Position,
   PositionLevel,
   UserEditForm,
   UserExportParams,
+  UserInfo,
+  UserQueryParams
 } from './types';
 
 /** ========== 通讯录相关 ========== */
@@ -26,7 +26,7 @@ export function fetchUserPage(params: UserQueryParams) {
   return request<{ data: UserInfo[]; totalCount: number }>({
     url: '/api/user/findUserPage',
     method: 'get',
-    params,
+    params
   });
 }
 
@@ -38,7 +38,7 @@ export function fetchUserDetail(params: { id: string }) {
   return request<UserInfo>({
     url: '/api/user/getUser',
     method: 'get',
-    params,
+    params
   });
 }
 
@@ -50,7 +50,7 @@ export function fetchSaveUser(data: UserEditForm) {
   return request<void>({
     url: '/api/user/save',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -63,7 +63,7 @@ export function fetchSaveUser(data: UserEditForm) {
 export function fetchDeptTree() {
   return request<DeptTreeNode[]>({
     url: '/api/office/getOfficeTreeData',
-    method: 'get',
+    method: 'get'
   });
 }
 
@@ -76,7 +76,7 @@ export function fetchLazyDeptChildren(params: { parentId: string }) {
   return request<{ children: DeptTreeNode[]; users: UserInfo[] }>({
     url: '/api/office/lazyLoadChildren',
     method: 'get',
-    params,
+    params
   });
 }
 
@@ -90,7 +90,7 @@ export function fetchUserSelectorList(params?: { name?: string; officeId?: strin
   return request<UserInfo[]>({
     url: '/api/userselector/list',
     method: 'get',
-    params,
+    params
   });
 }
 
@@ -102,7 +102,7 @@ export function fetchUserSelectorTree(params?: { name?: string }) {
   return request<DeptTreeNode[]>({
     url: '/api/userselector/tree',
     method: 'get',
-    params,
+    params
   });
 }
 
@@ -114,7 +114,7 @@ export function fetchUserFavcate(params?: { pageSize?: number }) {
   return request<UserInfo[]>({
     url: '/api/userselector/favcate',
     method: 'get',
-    params,
+    params
   });
 }
 
@@ -126,7 +126,7 @@ export function fetchSetOftenUser(data: { groupId: string; userIds: string }) {
   return request<void>({
     url: '/api/userselector/setoftenuser',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -138,7 +138,7 @@ export function fetchSaveFavcate(data: { groupId?: string; title: string; userId
   return request<void>({
     url: '/api/userselector/savefavcate',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -150,7 +150,7 @@ export function fetchSetFavUser(data: { adduserids?: string; deluserids?: string
   return request<void>({
     url: '/api/userselector/setfavuser',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -164,7 +164,7 @@ export function fetchAddGroup(data: { pid?: string; title: string; ordnum?: numb
   return request<void>({
     url: '/api/userselector/addgroup',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -176,7 +176,7 @@ export function fetchUpdateGroup(data: { id: string; pid?: string; title?: strin
   return request<void>({
     url: '/api/userselector/updategroup',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -188,7 +188,7 @@ export function fetchDeleteGroup(params: { id: string }) {
   return request<void>({
     url: '/api/userselector/deletegroup',
     method: 'post',
-    params,
+    params
   });
 }
 
@@ -200,7 +200,7 @@ export function fetchSetGroupUser(data: { groupid: string; adduserids?: string; 
   return request<void>({
     url: '/api/userselector/setgrpuser',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -214,7 +214,7 @@ export function fetchSaveUserNew(data: UserEditForm) {
   return request<void>({
     url: '/api/personnelManagement/save',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -226,7 +226,7 @@ export function fetchUpdateUser(data: UserEditForm) {
   return request<void>({
     url: '/api/personnelManagement/update',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -238,7 +238,7 @@ export function fetchDeleteUser(params: { id: string }) {
   return request<void>({
     url: '/api/personnelManagement/delete',
     method: 'delete',
-    params,
+    params
   });
 }
 
@@ -250,7 +250,7 @@ export function fetchUserTemplate() {
   return request<Blob>({
     url: '/api/user/import/template',
     method: 'get',
-    responseType: 'blob',
+    responseType: 'blob'
   });
 }
 
@@ -262,7 +262,7 @@ export function fetchImportTemplate() {
   return request<Blob>({
     url: '/api/user/import/template',
     method: 'get',
-    responseType: 'blob',
+    responseType: 'blob'
   });
 }
 
@@ -274,7 +274,7 @@ export function fetchImportUser(data: FormData) {
   return request<{ successCount: number; failCount: number; errors?: string[] }>({
     url: '/api/user/import',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -286,7 +286,7 @@ export function fetchImportUsers(data: FormData) {
   return request<{ successCount: number; failCount: number; errors?: string[]; message?: string }>({
     url: '/api/user/import',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -299,7 +299,7 @@ export function fetchExportUsers(params?: UserExportParams) {
     url: '/api/personnelManagement/export',
     method: 'get',
     params,
-    responseType: 'blob',
+    responseType: 'blob'
   });
 }
 
@@ -307,14 +307,21 @@ export function fetchExportUsers(params?: UserExportParams) {
 
 /**
  * 获取用户二维码
- * @description 获取指定用户的二维码图片
+ * V2：GET /tool/qrcode/generate，内容 flowengine-im:user:{userId}
  */
 export function fetchUserQrCode(params: { userId: string }) {
-  return request<Blob>({
-    url: '/api/qrcode/userinfo',
+  const userId = String(params?.userId || '').trim();
+  if (!userId) {
+    return Promise.resolve({ data: null as any, error: new Error('missing userId') });
+  }
+  return request<{ dataUrl: string; base64: string }>({
+    url: '/tool/qrcode/generate',
     method: 'get',
-    params,
-    responseType: 'blob',
+    params: {
+      content: `flowengine-im:user:${userId}`,
+      width: 300,
+      height: 300
+    }
   });
 }
 
@@ -330,7 +337,7 @@ export function fetchAddressSetting() {
     peopleList: string[];
   }>({
     url: '/api/userselector/v2/setting',
-    method: 'get',
+    method: 'get'
   });
 }
 
@@ -342,7 +349,7 @@ export function fetchSetAddressLevel(data: { defaultLevel: number }) {
   return request<void>({
     url: '/api/userselector/v2/setting',
     method: 'put',
-    data,
+    data
   });
 }
 
@@ -354,7 +361,7 @@ export function fetchSetAddressPeople(data: { peopleIds: string }) {
   return request<void>({
     url: '/api/userselector/v2/people',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -367,7 +374,7 @@ export function fetchSetAddressPeople(data: { peopleIds: string }) {
 export function fetchCurrentUserInfo() {
   return request<UserInfo>({
     url: '/api/sys/user/getUserInfo',
-    method: 'get',
+    method: 'get'
   });
 }
 
@@ -382,7 +389,7 @@ export function fetchUserLevel(params?: { userId?: string }) {
   }>({
     url: '/api/sys/user/level/query',
     method: 'get',
-    params,
+    params
   });
 }
 
@@ -394,7 +401,7 @@ export function fetchSaveUserLevel(data: { userId: string; leaderIds?: string; s
   return request<void>({
     url: '/api/sys/user/level/save',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -408,7 +415,7 @@ export function fetchPositionList() {
   return request<Position[]>({
     url: '/api/application/getSubclassListValue',
     method: 'get',
-    params: { value: 'sys_user_position' },
+    params: { value: 'sys_user_position' }
   });
 }
 
@@ -420,7 +427,7 @@ export function fetchPositionLevelList() {
   return request<PositionLevel[]>({
     url: '/api/application/getSubclassListValue',
     method: 'get',
-    params: { value: 'position_level' },
+    params: { value: 'position_level' }
   });
 }
 
@@ -432,6 +439,6 @@ export function fetchUserTypeList() {
   return request<{ value: string; name: string }[]>({
     url: '/api/application/getSubclassListValue',
     method: 'get',
-    params: { value: 'sys_user_type' },
+    params: { value: 'sys_user_type' }
   });
 }

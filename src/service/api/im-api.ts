@@ -445,3 +445,14 @@ export function getFavoriteList(params?: { page?: number; pageSize?: number }) {
     params
   });
 }
+
+/**
+ * IM 推送/连接全量统计（监控产品化）
+ * GET /fe/im/push/stats/all
+ */
+export function fetchImPushStatsAll() {
+  return request<Record<string, any>>({
+    url: '/fe/im/push/stats/all',
+    method: 'get'
+  });
+}

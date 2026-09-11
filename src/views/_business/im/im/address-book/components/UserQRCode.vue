@@ -1,12 +1,10 @@
 <script setup lang="ts">
 /**
  * FlowEngine IM 用户二维码组件
- * 展示用户二维码
- * @author chenweihua
+ * 展示用户二维码（V2：/tool/qrcode/generate）
  */
 import { ref, watch } from 'vue';
-import { NModal, NImage, NSpin, useMessage } from 'naive-ui';
-
+import { NImage, NModal, NSpin, useMessage } from 'naive-ui';
 import { fetchUserQRCode } from '../../api';
 
 interface Props {
@@ -22,48 +20,39 @@ const emit = defineEmits<{
 }>();
 
 const message = useMessage();
-
-// 二维码图片URL
-const qrCodeUrl = ref<string>('');
+const qrCodeUrl = ref('');
 const loading = ref(false);
 
-// 加载二维码
 async function loadQRCode() {
   if (!props.userId) return;
-
   loading.value = true;
   qrCodeUrl.value = '';
   try {
-    const blob = await fetchUserQRCode({ userId: props.userId });
-    qrCodeUrl.value = URL.createObjectURL(blob);
-  } catch (error) {
+    const res: any = await fetchUserQRCode({ userId: props.userId });
+    const data = res?.data ?? res;
+    const url = data?.dataUrl || (data?.base64 ? `data:image/png;base64,${data.base64}` : '');
+    if (!url) {
+      message.error('获取二维码失败');
+      return;
+    }
+    qrCodeUrl.value = url;
+  } catch {
     message.error('获取二维码失败');
   } finally {
     loading.value = false;
   }
 }
 
-// 关闭弹窗
 function handleClose() {
   emit('update:visible', false);
 }
 
-// 监听visible变化
 watch(
   () => props.visible,
-  (val) => {
-    if (val) {
-      loadQRCode();
-    }
+  val => {
+    if (val) void loadQRCode();
   }
 );
-
-// 组件卸载时清理URL
-watch(qrCodeUrl, (url) => {
-  if (url) {
-    return () => URL.revokeObjectURL(url);
-  }
-});
 </script>
 
 <template>
@@ -73,19 +62,13 @@ watch(qrCodeUrl, (url) => {
     :title="`${userName} 的二维码`"
     style="width: 320px"
     :mask-closable="true"
-    @update:show="(val) => emit('update:visible', val)"
+    @update:show="(val: boolean) => emit('update:visible', val)"
     @close="handleClose"
   >
     <div class="qrcode-container">
       <NSpin :show="loading">
         <div class="qrcode-wrapper">
-          <NImage
-            v-if="qrCodeUrl"
-            :src="qrCodeUrl"
-            width="200"
-            height="200"
-            object-fit="contain"
-          />
+          <NImage v-if="qrCodeUrl" :src="qrCodeUrl" width="200" height="200" object-fit="contain" />
           <div v-else class="qrcode-placeholder">
             <i class="i-carbon-qr-code text-4xl text-gray-300" />
           </div>
