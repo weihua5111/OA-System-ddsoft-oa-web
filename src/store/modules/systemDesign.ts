@@ -251,7 +251,15 @@ function loadStateFromStorage(): Partial<State> {
       // 20260808-加强：从 localStorage 恢复时做一次全量去重，清理掉之前历史版本可能留下的重复消息键。
       const localMessageList = (Array.isArray(parsed.messageList) ? parsed.messageList : []).map((s: any) => ({
         ...s,
-        message: dedupeSessionMessages(s?.message)
+        message: dedupeSessionMessages(
+          (Array.isArray(s?.message) ? s.message : []).map((m: any) => {
+            // 20260911-修复：页面刷新后不存在任何"发送中"的请求，旧的 status='sending'
+            // 说明是历史版本里发送成功后没持久化，被当成发送中一直转圈。
+            // 这里在恢复时统一置为 success，避免旧 localStorage 残留下的转圈图标。
+            if (m && m.status === 'sending') return { ...m, status: 'success' };
+            return m;
+          })
+        )
       }));
       const localGroupChatList = Array.isArray(parsed.groupChatList) ? parsed.groupChatList : [];
       return {
