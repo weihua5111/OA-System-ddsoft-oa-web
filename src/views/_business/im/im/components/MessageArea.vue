@@ -135,6 +135,22 @@ const contextMenuMessage = ref<Message | null>(null);
 const showMultiSelect = ref(false);
 const selectedMessageIds = ref<string[]>([]);
 
+/**
+ * DOM 渲染窗口：长会话不全量挂载气泡（媒体混排暂不用固定行高虚拟列表）。
+ * 滚到顶先扩窗口，窗口已覆盖内存数据再请求历史。
+ */
+const DOM_RENDER_WINDOW = 80;
+const DOM_RENDER_STEP = 40;
+const renderWindow = ref(DOM_RENDER_WINDOW);
+
+const displayMessages = computed(() => {
+  const all = messages.value;
+  if (all.length <= renderWindow.value) return all;
+  return all.slice(-renderWindow.value);
+});
+
+const hasHiddenLocalMessages = computed(() => messages.value.length > displayMessages.value.length);
+
 function formatTime(timestamp: string | number | undefined): string {
   if (timestamp === undefined || timestamp === null || timestamp === '') return '';
   let value: string | number = timestamp;
@@ -789,8 +805,21 @@ function handleScroll(e: Event) {
     showNewMsgTip.value = false;
     newMsgNum.value = 0;
   }
-  if (scrollTop === 0 && hasMoreHistory.value && !isLoadingHistory.value) {
-    loadMoreHistory();
+  if (scrollTop === 0 && !isLoadingHistory.value) {
+    if (hasHiddenLocalMessages.value) {
+      const prevHeight = scrollHeight;
+      renderWindow.value = Math.min(messages.value.length, renderWindow.value + DOM_RENDER_STEP);
+      nextTick(() => {
+        const el = messageContainerRef.value?.scrollbarInstRef?.containerRef || target;
+        if (el) {
+          el.scrollTop = Math.max(0, el.scrollHeight - prevHeight);
+        }
+      });
+      return;
+    }
+    if (hasMoreHistory.value) {
+      loadMoreHistory();
+    }
   }
 }
 
@@ -1016,6 +1045,7 @@ watch(currentSessionId, async (newId, oldId) => {
   hasMoreHistory.value = true;
   isAtBottom.value = true;
   showMultiSelect.value = false;
+  renderWindow.value = DOM_RENDER_WINDOW;
   selectedMessageIds.value = [];
 
   // 切会话仅做两次无动画定位，避免视觉闪烁
@@ -1090,7 +1120,7 @@ onMounted(() => {
 
         <!-- 消息项 -->
         <div
-          v-for="(msg, index) in messages"
+          v-for="(msg, index) in displayMessages"
           :key="msg.msgId || msg.cid || msg.id || index"
           class="message-item"
           :class="[{ 'is-mine': isMine(msg), 'is-system': isSystemMessage(msg) }]"

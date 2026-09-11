@@ -1,7 +1,10 @@
 <script setup lang="ts">
 /**
- * FlowEngine IM 弹框组件
- * 还原j前端 IM 中央弹框模式
+ * @deprecated 20260911 浮窗 IM 对话框已下线。
+ * 完整 IM UI 统一为 /wecom；布局仅保留 ImFloatButton → router.push('/wecom')。
+ * 本文件暂保留便于对照/回滚，请勿再挂载。后续版本删除。
+ *
+ * FlowEngine IM 弹框组件（历史：对齐 j 前端中央弹框）
  * @author chenweihua
  */
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';

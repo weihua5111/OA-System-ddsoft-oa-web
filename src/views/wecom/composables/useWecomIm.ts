@@ -12,13 +12,13 @@
  *
  * ⚠️ 浮动 IM 和 /wecom 共享同一个 Pinia Store 实例 → 未读数 / 在线状态 / 会话列表自动同步
  */
-import { ref, computed, watch, onUnmounted, type Ref } from 'vue';
+import { type Ref, computed, onUnmounted, ref, watch } from 'vue';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import {
+  addConnectionListener,
   connect,
   disconnect,
-  addConnectionListener,
-  removeConnectionListener,
+  removeConnectionListener
 } from '@/views/_business/im/im/composables/useImWebSocket';
 import type { ChatItem, MessageItem } from '../data';
 import { getAvatarColor } from '../utils/avatarColor';
@@ -31,13 +31,13 @@ import { getAvatarColor } from '../utils/avatarColor';
 function getSessionKey(session: any): string {
   if (!session) return '';
   return String(
-    session.sessionId
-    || session.msgSessionId
-    || session.chatSessionId
-    || session.toUserId
-    || session.targetUserId
-    || session.id
-    || ''
+    session.sessionId ||
+      session.msgSessionId ||
+      session.chatSessionId ||
+      session.toUserId ||
+      session.targetUserId ||
+      session.id ||
+      ''
   );
 }
 
@@ -64,7 +64,7 @@ export function useWecomIm() {
     id: '',
     name: '',
     avatar: '',
-    avatarColor: 'rgb(var(--primary-color))',
+    avatarColor: 'rgb(var(--primary-color))'
   });
 
   // ═══════════════════════════════════════════════
@@ -109,15 +109,15 @@ export function useWecomIm() {
       name: session.name || session.toUserName || session.username || '未知',
       avatar: session.avatar || session.toUserPhoto || nameStr?.charAt(0) || '?',
       avatarColor: getAvatarColor(nameStr),
-      type: (session.type === 'group' || session.sessionType === 'group') ? 'group' : 'single',
+      type: session.type === 'group' || session.sessionType === 'group' ? 'group' : 'single',
       lastMessage,
       lastTime: formatRelativeTime(session.lastChatTime || session.updateTime),
       unread: Number(session.badge || session.unRead || 0),
-      pinned: !!(session.top || session.isTop),
-      muted: !!(session.notDisturb || session.isDisturb),
+      pinned: Boolean(session.top || session.isTop),
+      muted: Boolean(session.notDisturb || session.isDisturb),
       members: session.memberCount || session.groupUserCount || undefined,
       onlineStatus: session.onlineStatus || (session.userState ? 'online' : undefined),
-      messages: (msgArr || []).map((m: any) => storeMessageToMessageItem(m)),
+      messages: (msgArr || []).map((m: any) => storeMessageToMessageItem(m))
     } as ChatItem;
   }
 
@@ -133,8 +133,8 @@ export function useWecomIm() {
       type: msg.contentType || msg.type || 'text',
       content: msg.content || '',
       time: formatRelativeTime(msg.timestamp || msg.time),
-      isSelf: !!(msg.mine || msg.isSelf),
-      isRead: msg.readState === 1 || msg.readState === '1' || msg.isRead === true,
+      isSelf: Boolean(msg.mine || msg.isSelf),
+      isRead: msg.readState === 1 || msg.readState === '1' || msg.isRead === true
     };
   }
 
@@ -177,6 +177,13 @@ export function useWecomIm() {
 
   /** 断开 WebSocket */
   function disconnectWs() {
+    // 20260911：全局 IM 通道由布局 bootstrap 持有，离开 /wecom 只卸监听，不断开连接，
+    // 否则悬浮球未读/实时推送在其它业务页会失效。
+    removeConnectionListener(onWsStateChange);
+  }
+
+  /** 强制断开（登出等场景） */
+  function forceDisconnectWs() {
     removeConnectionListener(onWsStateChange);
     disconnect();
   }
@@ -197,7 +204,7 @@ export function useWecomIm() {
           id: String(data.id),
           name: data.username || data.nickName || data.name || '',
           avatar: data.avatar || data.photo || '',
-          avatarColor: 'rgb(var(--primary-color))',
+          avatarColor: 'rgb(var(--primary-color))'
         };
       }
     } catch {
@@ -217,9 +224,13 @@ export function useWecomIm() {
       // 2. 加载会话列表（调用 Store 原有 action，会同时写入 store.messageList）
       const { getMsgList } = await import('@/service/api/im-api');
       const msgRes: any = await getMsgList();
-      const sessions = Array.isArray(msgRes?.data) ? msgRes.data
-        : Array.isArray(msgRes?.data?.list) ? msgRes.data.list
-        : Array.isArray(msgRes) ? msgRes : [];
+      const sessions = Array.isArray(msgRes?.data)
+        ? msgRes.data
+        : Array.isArray(msgRes?.data?.list)
+          ? msgRes.data.list
+          : Array.isArray(msgRes)
+            ? msgRes
+            : [];
       store.setMessageList(sessions);
 
       // 20260808-新增：本地无缓存时自动预热最近会话的历史消息，避免"刷新后聊天数据丢失"。
@@ -230,8 +241,7 @@ export function useWecomIm() {
       // 3. 加载群聊列表
       const { getGroupChatList } = await import('@/service/api/im-api');
       const groupRes: any = await getGroupChatList();
-      const groups = Array.isArray(groupRes?.data) ? groupRes.data
-        : Array.isArray(groupRes) ? groupRes : [];
+      const groups = Array.isArray(groupRes?.data) ? groupRes.data : Array.isArray(groupRes) ? groupRes : [];
       store.setGroupChatList(groups);
 
       // 4. 加载用户映射（头像/性别）
@@ -262,9 +272,9 @@ export function useWecomIm() {
   // 会话操作（委托给 Store）
   // ═══════════════════════════════════════════════
 
-  /** 选中会话 */
-  function selectSession(sessionId: string, type: string) {
-    store.selectMessage({ id: sessionId, type });
+  /** 选中会话：切会话并拉取服务端历史 */
+  async function selectSession(sessionId: string, type: string) {
+    await store.selectMessage({ id: sessionId, type });
     // 标记已读
     store.markSessionRead(sessionId).catch(() => {});
   }
@@ -298,12 +308,7 @@ export function useWecomIm() {
    * 20260808-新增：发送消息（转发到 store.sendMessageAction）。
    * 修复 wecom-chat 发送消息无响应的 bug。
    */
-  async function sendMessage(params: {
-    content: string;
-    contentType?: string;
-    file?: File;
-    replyInfo?: any;
-  }) {
+  async function sendMessage(params: { content: string; contentType?: string; file?: File; replyInfo?: any }) {
     if (!store.selectMsgIndex) {
       throw new Error('请先选择会话');
     }
@@ -311,7 +316,7 @@ export function useWecomIm() {
       content: params.content,
       contentType: params.contentType || 'TEXT',
       file: params.file,
-      replyInfo: params.replyInfo,
+      replyInfo: params.replyInfo
     });
   }
 
@@ -351,6 +356,7 @@ export function useWecomIm() {
     sendMessage,
     connectWs,
     disconnectWs,
+    forceDisconnectWs
   };
 }
 

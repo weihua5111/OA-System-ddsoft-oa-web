@@ -20,6 +20,8 @@ export interface ImRealtimePayload {
   cid?: string;
   fromId?: string;
   fromid?: string;
+  toUserId?: string;
+  msgSourceId?: string;
   username?: string;
   fromName?: string;
   avatar?: string;
@@ -106,10 +108,19 @@ export function normalizeImMessage(
 
   let peerId = '';
   if (options.chatType === 'group') {
-    peerId = asString(payload.groupId) || asString(payload.id);
+    peerId = asString(payload.groupId) || asString(payload.msgSourceId) || asString(payload.id);
   } else {
-    // 单聊：对方 = 消息里不是我的那一方
-    peerId = mine ? asString(payload.id) : fromId;
+    // 单聊：优先用后端权威 toUserId；自己发的消息对方是 toUserId，对方发的消息对方是 fromId
+    const dtoTo = asString(payload.toUserId);
+    if (mine) {
+      peerId = dtoTo || asString(payload.id) || asString(payload.msgSourceId);
+    } else {
+      peerId = fromId || dtoTo;
+    }
+  }
+  // 历史接口常不带实时推送的 id 字段；缺 peer 时用 fromId 兜底，避免把已落库消息丢掉
+  if (!peerId) {
+    peerId = fromId || asString(payload.toUserId);
   }
   if (!peerId) return null;
 

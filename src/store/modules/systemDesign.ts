@@ -154,6 +154,12 @@ function mergeMessageList(existing: any[], incoming: any[]): any[] {
   return result;
 }
 
+/**
+ * 单会话内存消息上限（企业级：防长会话 / 群聊无限堆积拖垮主线程）。
+ * 更早历史走分页上翻 API，不在内存常驻。
+ */
+export const MAX_SESSION_MESSAGES_IN_MEMORY = 300;
+
 /** 对会话的 message 数组做最终去重，按 msgId/cid 保留第一条；
  *  作为 store 层最后一道防线（即便 mergeMessageList 出现漏网之鱼，也保证渲染时不会重复）。
  *  Vue 的 v-for :key 与 messages computed 内部用同一套 keyOf 公式。
@@ -170,6 +176,13 @@ function dedupeSessionMessages(messages: any[] | undefined): any[] {
     out.push(m);
   }
   return out;
+}
+
+/** 去重后截断为最近 N 条，保留窗口尾部（最新消息） */
+function trimSessionMessages(messages: any[] | undefined): any[] {
+  const deduped = dedupeSessionMessages(messages);
+  if (deduped.length <= MAX_SESSION_MESSAGES_IN_MEMORY) return deduped;
+  return deduped.slice(-MAX_SESSION_MESSAGES_IN_MEMORY);
 }
 
 /** 清理会话中的不可恢复消息内容 */
@@ -227,6 +240,29 @@ function getSessionTargetId(session: any): string {
 function getMessageSessionId(session: any): string {
   if (!session) return '';
   return String(session.sessionId || session.msgSessionId || session.chatSessionId || getSessionTargetId(session));
+}
+
+/** 按多种可能的键定位会话（sessionId / 记录主键 / toUserId），避免历史拉到后挂不回去。 */
+function findSessionByAnyId(list: any[] | undefined, id: string | number | null | undefined): any | null {
+  if (!list?.length || id == null || id === '') return null;
+  const key = String(id);
+  return (
+    list.find((s: any) => {
+      const candidates = [
+        getMessageSessionId(s),
+        s?.id,
+        s?.sessionId,
+        s?.msgSessionId,
+        s?.chatSessionId,
+        getSessionTargetId(s),
+        s?.toUserId,
+        s?.targetUserId,
+        s?.fromid,
+        s?.userId
+      ];
+      return candidates.some(c => c != null && String(c) === key);
+    }) || null
+  );
 }
 
 /** 从 localStorage 恢复状态 */
@@ -561,14 +597,24 @@ export const useSystemDesignStore = defineStore('systemDesign', {
       }
     },
 
-    // 选择会话
-    selectMessage(data: { id: string; type: string; isRobot?: boolean }) {
+    // 选择会话：同步切到该会话，并强制从服务端拉最新历史（无痕/新设备无 localStorage 时必需）
+    async selectMessage(data: { id: string; type: string; isRobot?: boolean }) {
       this.selectMsgIndex = data.id;
       this.selectMsgType = data.type;
       this.isRobot = data.isRobot || false;
       this.isLeftCustom = false;
       this.leftCustomObj = {};
       this.saveStateToStorage();
+
+      try {
+        await this.getUserChatlog({
+          id: data.id,
+          type: data.type || 'friend',
+          limit: 50
+        });
+      } catch (e) {
+        imWarn('[selectMessage] 拉取会话历史失败:', data.id, e);
+      }
     },
 
     // 设置会话列表
@@ -816,8 +862,8 @@ export const useSystemDesignStore = defineStore('systemDesign', {
           // 没有稳定 key 的消息（极少数边界情况），直接 push
           session.message.push(message);
         }
-        // 最后一道防线：push 完做一遍全数组去重，防止旧版本残留导致重复键。
-        session.message = dedupeSessionMessages(session.message);
+        // 去重 + 内存窗口截断，防止长会话无限增长
+        session.message = trimSessionMessages(session.message);
         session.updateTime = message.timestamp || Date.now();
         session.lastMessageContent = message.content;
         session.lastMessageType = message.contentType;
@@ -909,9 +955,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
     },
 
     updateSessionMessages(payload: { sessionId: string; messages: any[]; prepend?: boolean }) {
-      const session = this.messageList.find(
-        (s: any) => getMessageSessionId(s) === payload.sessionId || String(s.id) === String(payload.sessionId)
-      );
+      const session = findSessionByAnyId(this.messageList, payload.sessionId);
       if (session) {
         // 20260808-修复：原本是直接 prepend 或 replace，导致同一消息被服务端重复下发时会触发
         // Vue Duplicate keys 警告（key = msgId/cid）。改为按 msgId 去重合并。
@@ -1633,33 +1677,43 @@ export const useSystemDesignStore = defineStore('systemDesign', {
     // 获取指定用户/群聊的聊天记录（对齐j前端 leftSider.vue）
     async getUserChatlog(params: { id: string; type?: string; page?: number; limit?: number }) {
       try {
-        // 20260606-修复：params.id 可能是 sessionRecordId，会话列表选中的 id 可能是 sessionId，
-        // 需要从 messageList 中找到真实会话对象，再取 toUserId/groupId 作为聊天记录查询参数。
-        // 直接传 sessionRecordId 会导致后端 getChatHistory 按错误的 sessionId 查询返回 500。
-        const targetSession = this.messageList.find(
-          (s: any) => getMessageSessionId(s) === params.id || s.id === params.id
-        );
+        // params.id 可能是 sessionRecordId / session_id(1_3) / toUserId，需宽松匹配到会话对象。
+        // 匹配失败时仍按 params.id 请求后端；匹配成功后把结果写回该会话的 message 数组。
+        let targetSession = findSessionByAnyId(this.messageList, params.id);
         const targetId = targetSession ? getSessionTargetId(targetSession) : params.id;
         if (!targetId) {
           console.warn('[getUserChatlog] 无法解析目标ID，params.id=', params.id);
           return;
         }
 
+        const chatType = ((params.type as 'friend' | 'group') ||
+          targetSession?.type ||
+          targetSession?.sessionType ||
+          'friend') as 'friend' | 'group';
+
         const res = await fetchChatHistoryCompat({
           toUserId: targetId,
-          type: (params.type as 'friend' | 'group') || 'friend',
-          limit: params.limit || 20
+          type: chatType,
+          limit: params.limit || 50
         });
-        const chatType = ((params.type as 'friend' | 'group') || 'friend') as 'friend' | 'group';
         const serverMessages = normalizeMessageResponse(res, chatType);
+
+        // 若第一次没匹配到会话，用 targetId 再找一次（预热时只传了 toUserId）
+        if (!targetSession) {
+          targetSession = findSessionByAnyId(this.messageList, targetId);
+        }
+
         if (targetSession) {
-          // 20260808-修复：原本直接 targetSession.message = serverMessages 会把本地缓存（如发送占位
-          // local_xxx、正在发送中的消息）整个冲掉；且如果本地已有 server 已下发的消息，会出现 Vue Duplicate keys 警告。
-          // 改用按 msgId 去重合并：本地独占 + 服务端新增，服务端已存在的字段优先。
+          // 服务端历史为准合并：保留本地发送中占位，其余用服务端字段覆盖
           targetSession.message = mergeMessageList(targetSession.message || [], serverMessages.map(sanitizeMsg));
-          // 最后一道防线：dedupeSessionMessages 处理服务端返回的 history 里偶发的重复项。
-          targetSession.message = dedupeSessionMessages(targetSession.message);
+          targetSession.message = trimSessionMessages(targetSession.message);
           this.saveStateToStorage();
+        } else {
+          console.warn('[getUserChatlog] 历史已拉取但未找到会话挂载点:', {
+            paramsId: params.id,
+            targetId,
+            count: serverMessages.length
+          });
         }
         return res;
       } catch (e) {

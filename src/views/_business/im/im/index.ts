@@ -1,18 +1,16 @@
 /**
  * FlowEngine IM 模块入口文件
- * 高性能企业级即时通讯模块
+ * 统一引擎：systemDesign + useImWebSocket；统一 UI 入口：/wecom
+ * 悬浮球为第二入口（跳转 /wecom），不再挂载 ImDialog 浮窗壳
  * @author chenweihua
- * @version 1.0.0
+ * @version 2.0.0
  */
 
-// 组件导出
-export { default as IMContainer } from './index.vue';
-export { default as IMLayout } from './IMLayout.vue';
+// 组件导出（生产路径使用）
 export { default as SessionList } from './components/SessionList.vue';
 export { default as MessageArea } from './components/MessageArea.vue';
 export { default as SendBox } from './components/SendBox.vue';
 export { default as ImFloatButton } from './components/ImFloatButton.vue';
-export { default as ImDialog } from './components/ImDialog.vue';
 export { default as UserCard } from './components/UserCard.vue';
 export { default as GroupPanel } from './components/GroupPanel.vue';
 export { default as CreateGroupDialog } from './components/CreateGroupDialog.vue';
@@ -20,7 +18,6 @@ export { default as ForwardDialog } from './components/ForwardDialog.vue';
 export { default as EmojiPicker } from './components/EmojiPicker.vue';
 export { default as SmartAssistant } from './components/SmartAssistant.vue';
 export { default as ReadReceipt } from './components/ReadReceipt.vue';
-export { default as VirtualMessageList } from './components/VirtualMessageList.vue';
 
 // 通讯录组件导出
 export { default as AddressBook } from './address-book/index.vue';
@@ -29,15 +26,10 @@ export { default as UserTable } from './address-book/components/UserTable.vue';
 export { default as UserDetailDrawer } from './address-book/components/UserDetailDrawer.vue';
 export { default as AddUserModal } from './address-book/components/AddUserModal.vue';
 
-// Store导出
-export { useImStore } from './store/im';
-
-// API导出
+// 运行时
+export { bootstrapImRuntime, resetImBootstrap } from './composables/useImBootstrap';
 export * as imApi from './api/index';
 export * as addressBookApi from './address-book/api/index';
-
-// WebSocket服务导出
-export { imWebSocket } from '@/utils/im-websocket';
 
 // 类型导出
 export type * from './types/im';

@@ -746,17 +746,16 @@ function flushMessageQueue() {
     return;
   }
 
-  // SSE/Long-Polling/Polling 模式：使用 HTTP API
+  // SSE/Long-Polling/Polling 模式：使用 HTTP API（走 request，带鉴权）
   if (['sse', 'long-polling', 'polling'].includes(currentStrategy.value)) {
     messages.forEach(msg => {
-      // 20260807-迁移到 V2：/dev-api/admin/mmLayIMData/message/send → /dev-api/fe/im/message/send
-      fetch('/dev-api/fe/im/message/send', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(msg)
-      }).catch(err => {
+      request({
+        url: '/fe/im/message/send',
+        method: 'post',
+        data: msg
+      }).catch((err: unknown) => {
         imWsError('[IM WS] HTTP 发送缓存消息失败:', err);
-        messageQueue.push(msg); // 发送失败，重新缓存
+        messageQueue.push(msg);
       });
     });
   }
@@ -1500,12 +1499,22 @@ export function send(data: any) {
       currentStrategy.value === 'long-polling' ||
       currentStrategy.value === 'polling'
     ) {
-      // 20260807-迁移到 V2：/dev-api/admin/mmLayIMData/message/send → /dev-api/fe/im/message/send
-      fetch('/dev-api/fe/im/message/send', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: payload
-      }).catch(err => {
+      // 降级通道走统一 request（Authorization + 基址），禁止裸 fetch /dev-api
+      const body =
+        typeof payload === 'string'
+          ? (() => {
+              try {
+                return JSON.parse(payload);
+              } catch {
+                return data;
+              }
+            })()
+          : data;
+      request({
+        url: '/fe/im/message/send',
+        method: 'post',
+        data: body
+      }).catch((err: unknown) => {
         messageQueue.push(data);
         imWsError('[IM WS] 降级通道发送失败，消息已缓存:', err);
       });
