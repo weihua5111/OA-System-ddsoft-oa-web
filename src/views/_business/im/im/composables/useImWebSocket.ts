@@ -1,10 +1,9 @@
 /**
  * FlowEngine IM WebSocket 集成层
- * 连接新前端 Pinia Store 和j前端 Vuex Store
  * 实现消息实时收发、已读回执、状态同步
- * 支持多策略：long-polling → polling → websocket 自动降级
+ * 支持多策略：WebSocket → SSE → Long-Polling → Polling 自动降级
  *
- * 对齐j前端 RealtimeManager.js / RealtimeCommunicationProxy.js / realtimeOptimizer.js
+ * 企业级功能：
  * - 网络质量感知 + 策略粘性
  * - 每策略独立失败计数 + 冷却机制
  * - 智能心跳（页面可见性感知）
@@ -15,6 +14,7 @@
  * @author chenweihua
  */
 import { ref } from 'vue';
+import { createDiscreteApi } from 'naive-ui';
 import { router } from '@/router';
 import { request } from '@/service/request';
 import { getToken } from '@/store/modules/auth/shared';
@@ -520,10 +520,6 @@ function getSseUrl(): string {
   return url;
 }
 
-function getVuexStore(): any {
-  return (window as any).$store;
-}
-
 // ========== 消息处理 ==========
 
 function isHeartbeatMessage(data: any): boolean {
@@ -590,8 +586,8 @@ function ingestRealtimeChatMessage(data: ImRealtimePayload, chatType: 'friend' |
   const fromName = chatType === 'group' ? sessionTitle : msgObj.fromName || sessionTitle;
 
   if (!muted) {
-    showDesktopImNotification(fromName, preview, { sessionId, chatType });
-    showInAppImToast({
+    // 与站内信一致：右上角绿色「消息」通知；点击打开对应会话
+    showImMessagePopup({
       sessionId,
       chatType,
       fromName,
@@ -617,9 +613,7 @@ function handleMessage(data: any) {
   if (isAppUnmounted()) return;
   if (isHeartbeatMessage(data)) return;
 
-  // 20260526-修复：获取 systemDesignStore 实例
   const systemDesignStore = useSystemDesignStore();
-  const vuexStore = getVuexStore();
 
   if (!data || !data.type) return;
   if (!canAcceptMessage(data)) return;
@@ -655,14 +649,6 @@ function handleMessage(data: any) {
         userId: targetUserId,
         status
       });
-
-      // 3. Vuex 兼容（如果使用的话）
-      if (vuexStore) {
-        vuexStore.commit('systemDesign/updateUserOnlineStatus', {
-          userid: targetUserId,
-          status
-        });
-      }
       break;
     }
 
@@ -684,9 +670,7 @@ function handleMessage(data: any) {
     }
 
     default: {
-      if (vuexStore) {
-        vuexStore.commit('systemDesign/handleSystemMessage', data);
-      }
+      // 系统消息处理（如果需要）
     }
   }
 
@@ -757,30 +741,50 @@ export function openImChatPage(sessionIdOrLink: string, chatType: string = 'frie
     });
 }
 
-/** 按会话合并的应用内 Toast，避免连发刷屏 */
-const imInAppToastBySession = new Map<string, { destroy: () => void }>();
+/** 按会话合并，避免同一会话连发刷多条 */
+const imPopupBySession = new Map<string, { destroy: () => void }>();
 
-function showInAppImToast(opts: {
+/** 兜底：AppProvider 尚未挂上 window.$notification 时用 discrete API */
+let discreteNotification: ReturnType<typeof createDiscreteApi>['notification'] | null = null;
+
+function getImNotificationApi() {
+  if (window.$notification?.create) return window.$notification;
+  if (!discreteNotification) {
+    discreteNotification = createDiscreteApi(['notification']).notification;
+  }
+  return discreteNotification;
+}
+
+/**
+ * IM 应用内通知：与站内信同款右上角弹窗（标题「消息」+ 绿色成功勾）。
+ * 点击跳转 /wecom 对应好友或群会话。
+ */
+function showImMessagePopup(opts: {
   sessionId: string;
   chatType: 'friend' | 'group' | string;
   fromName: string;
   preview: string;
 }) {
   const { sessionId, chatType, fromName, preview } = opts;
-  if (!window.$notification?.create) return;
+  const api = getImNotificationApi();
+  if (!api?.create) {
+    imWsWarn('[IM WS] 无 notification 实例，跳过弹窗');
+    return;
+  }
 
-  const prev = imInAppToastBySession.get(sessionId);
+  const prev = imPopupBySession.get(sessionId);
   try {
     prev?.destroy?.();
   } catch {
     /* ignore */
   }
 
-  const title = chatType === 'group' ? `群消息 · ${fromName || '群聊'}` : `即时消息 · ${fromName || '好友'}`;
-  const content = preview || '[消息]';
+  const name = fromName || (chatType === 'group' ? '群聊' : '好友');
+  const body = preview || '[新消息]';
+  // 与图示站内信一致：title=消息，content=正文
+  const content = `${name}：${body}`;
 
   let n: { destroy?: () => void } | null = null;
-
   const goChat = () => {
     try {
       useNoticeStore().state.notices.forEach(item => {
@@ -797,41 +801,20 @@ function showInAppImToast(opts: {
     } catch {
       /* ignore */
     }
-    imInAppToastBySession.delete(sessionId);
+    imPopupBySession.delete(sessionId);
   };
 
-  n = window.$notification.create({
-    title,
+  n = api.create({
+    title: '消息',
     content,
-    type: 'info',
-    duration: 8000,
-    keepAliveOnHover: true,
-    meta: '点击打开对应聊天',
+    type: 'success',
+    duration: 5000,
     onClick: goChat
   });
 
   if (n && typeof n.destroy === 'function') {
-    imInAppToastBySession.set(sessionId, n as { destroy: () => void });
+    imPopupBySession.set(sessionId, n as { destroy: () => void });
   }
-}
-
-function showDesktopImNotification(title: string, body: string, opts?: { sessionId?: string; chatType?: string }) {
-  if (!('Notification' in window) || Notification.permission !== 'granted') return;
-  const sessionId = opts?.sessionId;
-  const chatType = opts?.chatType || 'friend';
-  const n = new Notification(title, {
-    body,
-    icon: '/logo.png',
-    tag: sessionId ? `im_${sessionId}` : `im_${Date.now()}`
-  });
-  n.onclick = () => {
-    try {
-      window.focus();
-      openImChatPage(sessionId || '', chatType);
-    } catch {
-      /* ignore */
-    }
-  };
 }
 
 // ========== 智能心跳（页面可见性感知） ==========
@@ -1726,7 +1709,6 @@ export function sendChatMessage(params: {
   replyInfo?: any;
 }) {
   const userId = getSessionId();
-  const vuexStore = getVuexStore();
   const data = {
     content: params.content,
     contentType: params.contentType,
@@ -1748,10 +1730,6 @@ export function sendChatMessage(params: {
       }
     }
   };
-
-  if (vuexStore) {
-    vuexStore.commit('systemDesign/sendMessage', data);
-  }
 }
 
 export function sendReadReceipt(toUserId: string, endCid: string) {
