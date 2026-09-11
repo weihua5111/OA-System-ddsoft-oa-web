@@ -12,21 +12,20 @@
  *
  * 左侧会话列表保持 wecom UI 风格，数据从共享 Store 获取
  */
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { NButton } from 'naive-ui';
-
-import type { ChatItem } from '../data';
-import WecomIcon from './WecomIcon.vue';
 // ↓↓↓ 复用浮动 IM 的核心聊天组件（功能完备的生产级实现）
 import MessageArea from '@/views/_business/im/im/components/MessageArea.vue';
 import SendBox from '@/views/_business/im/im/components/SendBox.vue';
 import SearchDialog from '@/views/_business/im/im/components/SearchDialog.vue';
 import HistoryMessage from '@/views/_business/im/im/components/HistoryMessage.vue';
 import ForwardDialog from '@/views/_business/im/im/components/ForwardDialog.vue';
+import type { ChatItem } from '../data';
 // 20260809-新增：右侧浮动的聊天对象信息卡片（仿医联体医生主页样式）
-import SessionInfoPanel from './SessionInfoPanel.vue';
 // ↓↓↓ 桥接层：连接 /wecom 与共享 Pinia Store
 import { useWecomIm } from '../composables/useWecomIm';
+import SessionInfoPanel from './SessionInfoPanel.vue';
+import WecomIcon from './WecomIcon.vue';
 
 /* ────────── Props & Emits ────────── */
 // chatList prop 保留仅用于兼容父组件传参，实际数据来源于 useWecomIm → Store
@@ -73,26 +72,29 @@ const forwardMode = ref<'single' | 'merge'>('single');
  */
 const activeSessionData = computed(() => {
   if (!im.store.selectMsgIndex) return null;
-  const session = im.store.messageList.find((s: any) => {
-    const sid = s.sessionId || s.msgSessionId || s.chatSessionId;
-    return String(sid) === String(im.store.selectMsgIndex) || String(s.id) === String(im.store.selectMsgIndex);
-  }) || null;
+  const session =
+    im.store.messageList.find((s: any) => {
+      const sid = s.sessionId || s.msgSessionId || s.chatSessionId;
+      return String(sid) === String(im.store.selectMsgIndex) || String(s.id) === String(im.store.selectMsgIndex);
+    }) || null;
   if (!session) return null;
 
   // 从 imUserProfileMap 取出联系人详细资料
   const toUserId = session.toUserId || session.userId;
-  const profile = toUserId ? (im.store.imUserProfileMap?.[String(toUserId)] || im.store.imUserProfileMap?.[Number(toUserId)] || null) : null;
+  const profile = toUserId
+    ? im.store.imUserProfileMap?.[String(toUserId)] || im.store.imUserProfileMap?.[Number(toUserId)] || null
+    : null;
 
   return {
     ...session,
     // 合并 imUserProfileMap 详细资料（优先用 profile，兜底 session 原值）
     phone: profile?.phonenumber || profile?.phoneNumber || profile?.mobile || session.phone || '',
-    email: session.email || '',       // email 不在 imUserProfileMap 中，从 session 原值取
+    email: session.email || '', // email 不在 imUserProfileMap 中，从 session 原值取
     dept: profile?.deptName || profile?.dept || session.dept || '',
     title: profile?.positionName || profile?.postName || profile?.title || session.position || '',
     companyName: session.company || session.companyName || '',
     jobNo: session.jobNo || session.workNo || session.employeeNo || '',
-    lastLoginTime: profile?.lastLoginTime || profile?.loginTime || session.lastLoginTime || session.loginTime || '',
+    lastLoginTime: profile?.lastLoginTime || profile?.loginTime || session.lastLoginTime || session.loginTime || ''
   };
 });
 
@@ -124,15 +126,16 @@ const activeSessionOnline = computed(() => {
   return s.onlineStatus || (s.userState ? 'online' : '');
 });
 
-/* ────────── 过滤排序后的会话列表 ────────── */
+/* ────────── 过滤排序后的会话列表（含渲染窗口，避免超大会话列表卡顿） ────────── */
+const SESSION_RENDER_WINDOW = 80;
+const SESSION_RENDER_STEP = 40;
+const sessionRenderLimit = ref(SESSION_RENDER_WINDOW);
+
 const sortedChats = computed<ChatItem[]>(() => {
   const kw = keyword.value.trim().toLowerCase();
   let list = im.chatList.value;
   if (kw) {
-    list = list.filter(c =>
-      c.name.toLowerCase().includes(kw) ||
-      c.lastMessage.toLowerCase().includes(kw)
-    );
+    list = list.filter(c => c.name.toLowerCase().includes(kw) || c.lastMessage.toLowerCase().includes(kw));
   }
   return [...list].sort((a, b) => {
     if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
@@ -141,10 +144,34 @@ const sortedChats = computed<ChatItem[]>(() => {
   });
 });
 
+const displayChats = computed(() => {
+  const list = sortedChats.value;
+  if (list.length <= sessionRenderLimit.value) return list;
+  return list.slice(0, sessionRenderLimit.value);
+});
+
+const hasMoreSessions = computed(() => sortedChats.value.length > displayChats.value.length);
+
+function onSessionListScroll(e: Event) {
+  const el = e.target as HTMLElement;
+  if (!el || !hasMoreSessions.value) return;
+  if (el.scrollTop + el.clientHeight >= el.scrollHeight - 40) {
+    sessionRenderLimit.value = Math.min(sortedChats.value.length, sessionRenderLimit.value + SESSION_RENDER_STEP);
+  }
+}
+
+watch(keyword, () => {
+  sessionRenderLimit.value = SESSION_RENDER_WINDOW;
+});
+
 /* ────────── 向父组件同步未读数 ────────── */
-watch(() => im.totalUnread.value, (val) => {
-  emit('total-unread', val);
-}, { immediate: true });
+watch(
+  () => im.totalUnread.value,
+  val => {
+    emit('total-unread', val);
+  },
+  { immediate: true }
+);
 
 /* ────────── 会话操作 ────────── */
 
@@ -173,12 +200,7 @@ function selectChat(chatId: string | number) {
  * 20260808-新增：监听 SendBox 的 @send 事件，调用 store.sendMessageAction 发送。
  * 修复"输入消息后点发送，聊天对话框不显示"的 bug。
  */
-async function handleSend(
-  content: string,
-  contentType: string,
-  file?: File,
-  replyInfo?: any
-) {
+async function handleSend(content: string, contentType: string, file?: File, replyInfo?: any) {
   if (!im.activeSessionId.value) {
     console.warn('[wecom-chat] handleSend：未选中会话');
     return;
@@ -248,8 +270,8 @@ onUnmounted(() => document.removeEventListener('click', onDocumentClick));
 
 async function contextTogglePin() {
   if (!contextMenuChatId.value) return;
-  const session = im.store.messageList.find((s: any) =>
-    String(s.id) === contextMenuChatId.value || String(s.sessionId) === contextMenuChatId.value
+  const session = im.store.messageList.find(
+    (s: any) => String(s.id) === contextMenuChatId.value || String(s.sessionId) === contextMenuChatId.value
   );
   if (session) await im.togglePin(session);
   hideContextMenu();
@@ -257,8 +279,8 @@ async function contextTogglePin() {
 
 async function contextMarkUnread() {
   if (!contextMenuChatId.value) return;
-  const session = im.store.messageList.find((s: any) =>
-    String(s.id) === contextMenuChatId.value || String(s.sessionId) === contextMenuChatId.value
+  const session = im.store.messageList.find(
+    (s: any) => String(s.id) === contextMenuChatId.value || String(s.sessionId) === contextMenuChatId.value
   );
   if (session) {
     const sid = session.sessionId || session.msgSessionId || session.chatSessionId || session.id;
@@ -269,8 +291,8 @@ async function contextMarkUnread() {
 
 async function contextToggleMute() {
   if (!contextMenuChatId.value) return;
-  const session = im.store.messageList.find((s: any) =>
-    String(s.id) === contextMenuChatId.value || String(s.sessionId) === contextMenuChatId.value
+  const session = im.store.messageList.find(
+    (s: any) => String(s.id) === contextMenuChatId.value || String(s.sessionId) === contextMenuChatId.value
   );
   if (session) {
     const sid = session.sessionId || session.msgSessionId || session.chatSessionId || session.id;
@@ -282,8 +304,8 @@ async function contextToggleMute() {
 
 async function contextDelete() {
   if (!contextMenuChatId.value) return;
-  const session = im.store.messageList.find((s: any) =>
-    String(s.id) === contextMenuChatId.value || String(s.sessionId) === contextMenuChatId.value
+  const session = im.store.messageList.find(
+    (s: any) => String(s.id) === contextMenuChatId.value || String(s.sessionId) === contextMenuChatId.value
   );
   if (session) {
     const sid = session.sessionId || session.msgSessionId || session.chatSessionId || session.id;
@@ -297,13 +319,13 @@ const statusColorMap: Record<string, string> = {
   online: 'rgb(var(--primary-color))',
   busy: '#faad14',
   away: '#ff7a45',
-  offline: '#d1d5db',
+  offline: '#d1d5db'
 };
 const statusLabelMap: Record<string, string> = {
   online: '在线',
   busy: '忙碌',
   away: '离开',
-  offline: '离线',
+  offline: '离线'
 };
 </script>
 
@@ -318,19 +340,24 @@ const statusLabelMap: Record<string, string> = {
       </div>
 
       <!-- 会话列表 -->
-      <div class="chat-list">
+      <div class="chat-list" @scroll="onSessionListScroll">
         <div
-          v-for="chat in sortedChats"
+          v-for="chat in displayChats"
           :key="chat.id"
           class="chat-item"
           :class="{
-            active: String(im.activeSessionId) === String(chat.id) || String(im.store.selectMsgIndex) === String(chat.id),
+            active:
+              String(im.activeSessionId) === String(chat.id) || String(im.store.selectMsgIndex) === String(chat.id),
             pinned: chat.pinned,
-            muted: chat.muted,
+            muted: chat.muted
           }"
+          role="button"
+          tabindex="0"
           @click="selectChat(chat.id)"
           @contextmenu.prevent="showContextMenu(chat.id, $event)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <!-- 头像区域 -->
           <div class="avatar-wrap">
             <div class="avatar" :style="{ backgroundColor: chat.avatarColor }">
@@ -347,7 +374,13 @@ const statusLabelMap: Record<string, string> = {
           <div class="chat-info">
             <div class="chat-top">
               <span class="chat-name">
-                <WecomIcon v-if="chat.pinned" name="pin" :size="11" color="rgb(var(--primary-color))" style="vertical-align:middle;margin-right:2px" />
+                <WecomIcon
+                  v-if="chat.pinned"
+                  name="pin"
+                  :size="11"
+                  color="rgb(var(--primary-color))"
+                  style="vertical-align: middle; margin-right: 2px"
+                />
                 {{ chat.name }}
                 <span v-if="chat.type === 'group'" class="member-count">({{ chat.members }})</span>
               </span>
@@ -355,7 +388,13 @@ const statusLabelMap: Record<string, string> = {
             </div>
             <div class="chat-bottom">
               <span class="chat-preview" :class="{ unread: chat.unread > 0 }">
-                <WecomIcon v-if="chat.muted" name="mute" :size="11" color="#bbb" style="vertical-align:middle;margin-right:3px" />
+                <WecomIcon
+                  v-if="chat.muted"
+                  name="mute"
+                  :size="11"
+                  color="#bbb"
+                  style="vertical-align: middle; margin-right: 3px"
+                />
                 {{ chat.lastMessage }}
               </span>
               <span v-if="chat.unread > 0" class="unread-num" :class="{ 'is-many': chat.unread > 99 }">
@@ -370,6 +409,7 @@ const statusLabelMap: Record<string, string> = {
           <WecomIcon name="search" :size="32" color="rgb(var(--primary-color))" />
           <p>无搜索结果</p>
         </div>
+        <div v-else-if="hasMoreSessions" class="session-more-hint">向下滚动加载更多会话</div>
       </div>
 
       <!-- 右键菜单 -->
@@ -379,22 +419,66 @@ const statusLabelMap: Record<string, string> = {
         :style="{ top: contextMenuPos.y + 'px', left: contextMenuPos.x + 'px' }"
         @click.stop
       >
-        <div class="ctx-item" @click="contextTogglePin" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div
+          class="ctx-item"
+          role="button"
+          tabindex="0"
+          @click="contextTogglePin"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <WecomIcon name="pin" :size="13" color="#666" />
-          <span>{{ im.store.messageList.find((s: any) => String(s.id) === contextMenuChatId || String(s.sessionId) === contextMenuChatId)?.top ? '取消置顶' : '置顶' }}</span>
+          <span>
+            {{
+              im.store.messageList.find(
+                (s: any) => String(s.id) === contextMenuChatId || String(s.sessionId) === contextMenuChatId
+              )?.top
+                ? '取消置顶'
+                : '置顶'
+            }}
+          </span>
         </div>
-        <div class="ctx-item" @click="contextMarkUnread" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div
+          class="ctx-item"
+          role="button"
+          tabindex="0"
+          @click="contextMarkUnread"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <WecomIcon name="bell" :size="13" color="#666" />
           <span>标为未读</span>
         </div>
-        <div class="ctx-item" @click="contextToggleMute" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div
+          class="ctx-item"
+          role="button"
+          tabindex="0"
+          @click="contextToggleMute"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <WecomIcon name="mute" :size="13" color="#666" />
-          <span>{{ im.store.messageList.find((s: any) => String(s.id) === contextMenuChatId || String(s.sessionId) === contextMenuChatId)?.notDisturb ? '取消静音' : '设为静音' }}</span>
+          <span>
+            {{
+              im.store.messageList.find(
+                (s: any) => String(s.id) === contextMenuChatId || String(s.sessionId) === contextMenuChatId
+              )?.notDisturb
+                ? '取消静音'
+                : '设为静音'
+            }}
+          </span>
         </div>
         <div class="ctx-divider"></div>
-        <div class="ctx-item delete" @click="contextDelete" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div
+          class="ctx-item delete"
+          role="button"
+          tabindex="0"
+          @click="contextDelete"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <WecomIcon name="trash-2" :size="13" color="#ff4d4f" />
-          <span style="color:#ff4d4f">删除聊天</span>
+          <span style="color: #ff4d4f">删除聊天</span>
         </div>
       </div>
     </div>
@@ -412,70 +496,95 @@ const statusLabelMap: Record<string, string> = {
       <template v-else>
         <!-- 左侧：头部 + 消息区 + 输入框 -->
         <div class="left-chat">
-        <!-- 头部信息栏（保持 wecom 风格） -->
-        <div class="chat-header">
-          <div class="header-left">
-            <div class="header-avatar" :style="{ backgroundColor: activeChatItem?.avatarColor || activeSessionData?.avatarColor || 'rgb(var(--primary-color))' }">
-              {{ (activeChatItem?.avatar || activeSessionData?.avatar || activeSessionData?.toUserPhoto || activeSessionName?.charAt(0) || '?') }}
-            </div>
-            <div class="header-info">
-              <h4 class="header-name">
-                {{ activeSessionName }}
-                <span v-if="activeSessionType === 'group'" class="group-badge">
-                  {{ activeSessionData?.memberCount || activeSessionData?.groupUserCount || '' }}人
+          <!-- 头部信息栏（保持 wecom 风格） -->
+          <div class="chat-header">
+            <div class="header-left">
+              <div
+                class="header-avatar"
+                :style="{
+                  backgroundColor:
+                    activeChatItem?.avatarColor || activeSessionData?.avatarColor || 'rgb(var(--primary-color))'
+                }"
+              >
+                {{
+                  activeChatItem?.avatar ||
+                  activeSessionData?.avatar ||
+                  activeSessionData?.toUserPhoto ||
+                  activeSessionName?.charAt(0) ||
+                  '?'
+                }}
+              </div>
+              <div class="header-info">
+                <h4 class="header-name">
+                  {{ activeSessionName }}
+                  <span v-if="activeSessionType === 'group'" class="group-badge">
+                    {{ activeSessionData?.memberCount || activeSessionData?.groupUserCount || '' }}人
+                  </span>
+                </h4>
+                <span
+                  v-if="activeSessionOnline"
+                  class="header-status"
+                  :style="{ color: statusColorMap[activeSessionOnline] }"
+                >
+                  ● {{ statusLabelMap[activeSessionOnline] }}
                 </span>
-              </h4>
-              <span v-if="activeSessionOnline" class="header-status" :style="{ color: statusColorMap[activeSessionOnline] }">
-                ● {{ statusLabelMap[activeSessionOnline] }}
-              </span>
+              </div>
+            </div>
+            <div class="header-right">
+              <!-- 右上角按钮：搜索 / 聊天记录 / 语音 / 视频 -->
+              <!--
+ 20260809-方案 B：改用 CarbonIcon 组件（@vicons/carbon），脱离 UnoCSS preset-icons 依赖，
+                 避免 iconify mask 不显示问题。 
+-->
+              <NButton
+                quaternary
+                size="small"
+                title="搜索消息"
+                @click="
+                  searchType = 'session';
+                  searchDialogVisible = true;
+                "
+              >
+                <CarbonIcon name="search" :size="18" />
+              </NButton>
+              <NButton quaternary size="small" title="聊天记录" @click="historyVisible = true">
+                <CarbonIcon name="time" :size="18" />
+              </NButton>
+              <NButton quaternary size="small" title="语音通话">
+                <CarbonIcon name="phone" :size="18" />
+              </NButton>
+              <NButton quaternary size="small" title="视频通话">
+                <CarbonIcon name="video" :size="18" />
+              </NButton>
             </div>
           </div>
-          <div class="header-right">
-            <!-- 右上角按钮：搜索 / 聊天记录 / 语音 / 视频 -->
-            <!-- 20260809-方案 B：改用 CarbonIcon 组件（@vicons/carbon），脱离 UnoCSS preset-icons 依赖，
-                 避免 iconify mask 不显示问题。 -->
-            <NButton quaternary size="small" title="搜索消息" @click="searchType = 'session'; searchDialogVisible = true">
-              <CarbonIcon name="search" :size="18" />
-            </NButton>
-            <NButton quaternary size="small" title="聊天记录" @click="historyVisible = true">
-              <CarbonIcon name="time" :size="18" />
-            </NButton>
-            <NButton quaternary size="small" title="语音通话">
-              <CarbonIcon name="phone" :size="18" />
-            </NButton>
-            <NButton quaternary size="small" title="视频通话">
-              <CarbonIcon name="video" :size="18" />
-            </NButton>
+
+          <!-- MessageArea: 消息列表（含撤回/转发/回复/多选/右键菜单/已读回执等全套功能） -->
+          <div class="message-area-wrapper">
+            <MessageArea
+              height="100%"
+              @recall="handleMessageRecall"
+              @reply="handleMessageReply"
+              @forward="handleMessageForward"
+            />
+          </div>
+
+          <!-- SendBox: 输入框（含表情/GIF/文件/图片/语音录制/截图/@成员等全套功能） -->
+          <div class="sendbox-wrapper">
+            <SendBox
+              ref="sendBoxRef"
+              :disabled="!im.activeSessionId"
+              :session-type="activeSessionType"
+              @send="handleSend"
+            />
           </div>
         </div>
 
-        <!-- MessageArea: 消息列表（含撤回/转发/回复/多选/右键菜单/已读回执等全套功能） -->
-        <div class="message-area-wrapper">
-          <MessageArea
-            height="100%"
-            @recall="handleMessageRecall"
-            @reply="handleMessageReply"
-            @forward="handleMessageForward"
-          />
-        </div>
-
-        <!-- SendBox: 输入框（含表情/GIF/文件/图片/语音录制/截图/@成员等全套功能） -->
-        <div class="sendbox-wrapper">
-<SendBox
-          ref="sendBoxRef"
-          :disabled="!im.activeSessionId"
-          :session-type="activeSessionType"
-          @send="handleSend"
-        />
-        </div>
-        </div>
-
-        <!-- 20260809-新增：右侧常驻的聊天对象信息卡片（仿医联体医生主页样式）。
-             作为 chat-main 的 flex-sibling 占真实空间，消息区和输入框自动挤窄，不会被遮挡。 -->
-        <SessionInfoPanel
-          v-model:visible="sessionInfoVisible"
-          :session="activeSessionData"
-        />
+        <!--
+ 20260809-新增：右侧常驻的聊天对象信息卡片（仿医联体医生主页样式）。
+             作为 chat-main 的 flex-sibling 占真实空间，消息区和输入框自动挤窄，不会被遮挡。 
+-->
+        <SessionInfoPanel v-model:visible="sessionInfoVisible" :session="activeSessionData" />
       </template>
     </div>
 
@@ -515,61 +624,333 @@ const statusLabelMap: Record<string, string> = {
 }
 /* 左侧会话列表 */
 .chat-sidebar {
-  width: 265px; min-width: 265px;
-  background:rgb(var(--container-bg-color)); border-right: 1px solid var(--line-color);
-  display: flex; flex-direction: column;
+  width: 265px;
+  min-width: 265px;
+  background: rgb(var(--container-bg-color));
+  border-right: 1px solid var(--line-color);
+  display: flex;
+  flex-direction: column;
 }
-.search-bar { display: flex; align-items: center; margin: 12px 14px 8px; padding: 0 12px; height: 36px; background: var(--fill-2); border-radius: 10px; gap: 8px; }
-.search-input { flex: 1; border: none; outline: none; background: transparent; font-size: 13px; color: var(--text-1); }
-.search-input::placeholder { color: var(--text-4); }
-.chat-list { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 4px 8px 8px; }
-.chat-list::-webkit-scrollbar { width: 4px; }
-.chat-list::-webkit-scrollbar-thumb { background: var(--fill-3); border-radius: 4px; }
-.chat-item { display: flex; align-items: center; padding: 10px 10px; border-radius: 10px; cursor: pointer; transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s; margin-bottom: 2px; position: relative; }
-.chat-item:hover { background: var(--hover-bg-color); }
-.chat-item.active { background: color-mix(in srgb, rgb(var(--primary-color)) 8%, var(--mix-base));  }
-.chat-item.pinned .chat-name { font-weight: 600;}
-.avatar-wrap { position: relative; margin-right: 11px; flex-shrink: 0; }
-.avatar { width: 46px; height: 46px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 17px; font-weight: 600; }
-.status-dot { position: absolute; bottom: 1px; right: 1px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #fff; }
-.chat-info { flex: 1; min-width: 0; }
-.chat-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px; }
-.chat-name { font-size: 14px; font-weight: 500; color: var(--text-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px; }
-.member-count { font-size: 11px; color: var(--text-3); font-weight: 400; }
-.chat-time { font-size: 11px; color: var(--text-4); flex-shrink: 0; }
-.chat-bottom { display: flex; justify-content: space-between; align-items: center; }
-.chat-preview { font-size: 13px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 190px; }
-.chat-preview.unread { color: var(--text-1); font-weight: 500; }
-.unread-num { min-width: 18px; height: 18px; padding: 0 5px; display: flex; align-items: center; justify-content: center; background: #ff4d4f; color: #fff; font-size: 10px; font-weight: 700; border-radius: 9px; line-height: 1; flex-shrink: 0; }
-.unread-num.is-many { padding: 0 4px; font-size: 9px; }
-.empty-state { display: flex; flex-direction: column; align-items: center; padding: 60px 0; gap: 10px; color: var(--text-3); }
-.empty-state p { font-size: 13px; color: var(--text-3); }
+.search-bar {
+  display: flex;
+  align-items: center;
+  margin: 12px 14px 8px;
+  padding: 0 12px;
+  height: 36px;
+  background: var(--fill-2);
+  border-radius: 10px;
+  gap: 8px;
+}
+.search-input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 13px;
+  color: var(--text-1);
+}
+.search-input::placeholder {
+  color: var(--text-4);
+}
+.chat-list {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 4px 8px 8px;
+}
+.chat-list::-webkit-scrollbar {
+  width: 4px;
+}
+.chat-list::-webkit-scrollbar-thumb {
+  background: var(--fill-3);
+  border-radius: 4px;
+}
+.session-more-hint {
+  text-align: center;
+  padding: 8px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.chat-item {
+  display: flex;
+  align-items: center;
+  padding: 10px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition:
+    transform 0.15s,
+    opacity 0.15s,
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    box-shadow 0.15s;
+  margin-bottom: 2px;
+  position: relative;
+}
+.chat-item:hover {
+  background: var(--hover-bg-color);
+}
+.chat-item.active {
+  background: color-mix(in srgb, rgb(var(--primary-color)) 8%, var(--mix-base));
+}
+.chat-item.pinned .chat-name {
+  font-weight: 600;
+}
+.avatar-wrap {
+  position: relative;
+  margin-right: 11px;
+  flex-shrink: 0;
+}
+.avatar {
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 17px;
+  font-weight: 600;
+}
+.status-dot {
+  position: absolute;
+  bottom: 1px;
+  right: 1px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+}
+.chat-info {
+  flex: 1;
+  min-width: 0;
+}
+.chat-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 3px;
+}
+.chat-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 170px;
+}
+.member-count {
+  font-size: 11px;
+  color: var(--text-3);
+  font-weight: 400;
+}
+.chat-time {
+  font-size: 11px;
+  color: var(--text-4);
+  flex-shrink: 0;
+}
+.chat-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.chat-preview {
+  font-size: 13px;
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 190px;
+}
+.chat-preview.unread {
+  color: var(--text-1);
+  font-weight: 500;
+}
+.unread-num {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ff4d4f;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  border-radius: 9px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.unread-num.is-many {
+  padding: 0 4px;
+  font-size: 9px;
+}
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 60px 0;
+  gap: 10px;
+  color: var(--text-3);
+}
+.empty-state p {
+  font-size: 13px;
+  color: var(--text-3);
+}
 /* 右侧对话窗口 */
-.chat-main { flex: 1; display: flex; flex-direction: row; background: rgb(var(--container-bg-color)); min-width: 0; overflow: hidden; position: relative; }
+.chat-main {
+  flex: 1;
+  display: flex;
+  flex-direction: row;
+  background: rgb(var(--container-bg-color));
+  min-width: 0;
+  overflow: hidden;
+  position: relative;
+}
 /* 20260809-重构：左侧消息区 + 输入框，作为 chat-main 的 flex-sibling 与右侧 SessionInfoPanel 并排 */
-.left-chat { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
-.message-area-wrapper { flex: 1; min-height: 0; overflow: hidden; }
-.sendbox-wrapper { flex-shrink: 0; }
-.no-chat-selected { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text-3); }
-.no-chat-selected h3 { font-size: 16px; font-weight: 500; margin-bottom: 6px; color: var(--text-3); }
-.no-chat-selected p { font-size: 13px; color: var(--text-4); }
+.left-chat {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.message-area-wrapper {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.sendbox-wrapper {
+  flex-shrink: 0;
+}
+.no-chat-selected {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-3);
+}
+.no-chat-selected h3 {
+  font-size: 16px;
+  font-weight: 500;
+  margin-bottom: 6px;
+  color: var(--text-3);
+}
+.no-chat-selected p {
+  font-size: 13px;
+  color: var(--text-4);
+}
 /* 头部 */
-.chat-header { display: flex; align-items: center; justify-content: space-between; padding: 11px 15px; background:rgb(var(--container-bg-color)); border-bottom: 1px solid var(--line-color); min-height: 62px; flex-shrink: 0; }
-.header-left { display: flex; align-items: center; gap: 12px; }
-.header-avatar { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 16px; font-weight: 600; }
-.header-info { display: flex; flex-direction: column; gap: 2px; }
-.header-name { font-size: 14px; font-weight: 600; color: var(--text-1); margin: 0; display: flex; align-items: center; gap: 6px; }
-.group-badge { font-size: 11px; font-weight: 400; color: var(--text-3); background: var(--fill-3); padding: 1px 6px; border-radius: 8px; }
-.header-status { font-size: 11px; font-weight: 500; }
-.header-right { display: flex; align-items: center; gap: 0; }
+.chat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 15px;
+  background: rgb(var(--container-bg-color));
+  border-bottom: 1px solid var(--line-color);
+  min-height: 62px;
+  flex-shrink: 0;
+}
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.header-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+}
+.header-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.header-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-1);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.group-badge {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-3);
+  background: var(--fill-3);
+  padding: 1px 6px;
+  border-radius: 8px;
+}
+.header-status {
+  font-size: 11px;
+  font-weight: 500;
+}
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
 /* 20260808-调整：与 SendBox 底部 .toolbar-right 按钮风格完全一致 */
-.header-right > :deep(.n-button) { color: var(--text-1); padding: 4px 6px; }
-.header-right > :deep(.n-button:hover) { color: #1890ff; }
+.header-right > :deep(.n-button) {
+  color: var(--text-1);
+  padding: 4px 6px;
+}
+.header-right > :deep(.n-button:hover) {
+  color: #1890ff;
+}
 /* 右键菜单 */
-.context-menu { position: fixed; z-index: 1000; background: rgb(var(--container-bg-color)); border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,0.12),0 0 0 1px rgba(0,0,0,0.04); padding: 6px 0; min-width: 160px; font-size: 13px; user-select: none; animation: ctx-fade-in 0.15s ease; }
-@keyframes ctx-fade-in { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
-.ctx-item { display: flex; align-items: center; gap: 10px; padding: 9px 16px; cursor: pointer; transition: background 0.15s; color: var(--text-1); }
-.ctx-item:hover { background: var(--fill-2); }
-.ctx-item.delete:hover { background: #fff1f0; }
-.ctx-divider { height: 1px; background: #eeeef3; margin: 4px 0; }
+.context-menu {
+  position: fixed;
+  z-index: 1000;
+  background: rgb(var(--container-bg-color));
+  border-radius: 10px;
+  box-shadow:
+    0 6px 24px rgba(0, 0, 0, 0.12),
+    0 0 0 1px rgba(0, 0, 0, 0.04);
+  padding: 6px 0;
+  min-width: 160px;
+  font-size: 13px;
+  user-select: none;
+  animation: ctx-fade-in 0.15s ease;
+}
+@keyframes ctx-fade-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.ctx-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 16px;
+  cursor: pointer;
+  transition: background 0.15s;
+  color: var(--text-1);
+}
+.ctx-item:hover {
+  background: var(--fill-2);
+}
+.ctx-item.delete:hover {
+  background: #fff1f0;
+}
+.ctx-divider {
+  height: 1px;
+  background: #eeeef3;
+  margin: 4px 0;
+}
 </style>

@@ -39,7 +39,7 @@ import { getLocale } from '@/utils/format';
 import { extractList, extractTotal, isOk } from '@/utils/response';
 import { fetchChatHistoryCompat } from '@/views/_business/im/im/api';
 import { resolveImAvatarUrl } from '@/views/_business/im/im/utils/media-url';
-import { normalizeImMessage } from '@/views/_business/im/im/utils/message-normalize';
+import { normalizeImMessage, sortImMessagesChronological } from '@/views/_business/im/im/utils/message-normalize';
 
 interface State {
   imModalVisible: boolean;
@@ -151,7 +151,8 @@ function mergeMessageList(existing: any[], incoming: any[]): any[] {
       seen.add(k);
     }
   }
-  return result;
+  // 20260911：合并后按时间升序，保证两端浏览器顺序一致（服务端历史多为 DESC）
+  return sortImMessagesChronological(result);
 }
 
 /**
@@ -178,11 +179,11 @@ function dedupeSessionMessages(messages: any[] | undefined): any[] {
   return out;
 }
 
-/** 去重后截断为最近 N 条，保留窗口尾部（最新消息） */
+/** 去重后按时间升序，再截断为最近 N 条（窗口尾部 = 最新） */
 function trimSessionMessages(messages: any[] | undefined): any[] {
-  const deduped = dedupeSessionMessages(messages);
-  if (deduped.length <= MAX_SESSION_MESSAGES_IN_MEMORY) return deduped;
-  return deduped.slice(-MAX_SESSION_MESSAGES_IN_MEMORY);
+  const sorted = sortImMessagesChronological(dedupeSessionMessages(messages));
+  if (sorted.length <= MAX_SESSION_MESSAGES_IN_MEMORY) return sorted;
+  return sorted.slice(-MAX_SESSION_MESSAGES_IN_MEMORY);
 }
 
 /** 清理会话中的不可恢复消息内容 */
@@ -287,7 +288,7 @@ function loadStateFromStorage(): Partial<State> {
       // 20260808-加强：从 localStorage 恢复时做一次全量去重，清理掉之前历史版本可能留下的重复消息键。
       const localMessageList = (Array.isArray(parsed.messageList) ? parsed.messageList : []).map((s: any) => ({
         ...s,
-        message: dedupeSessionMessages(
+        message: trimSessionMessages(
           (Array.isArray(s?.message) ? s.message : []).map((m: any) => {
             // 20260911-修复：页面刷新后不存在任何"发送中"的请求，旧的 status='sending'
             // 说明是历史版本里发送成功后没持久化，被当成发送中一直转圈。
@@ -862,7 +863,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
           // 没有稳定 key 的消息（极少数边界情况），直接 push
           session.message.push(message);
         }
-        // 去重 + 内存窗口截断，防止长会话无限增长
+        // 去重 + 按时间排序 + 内存窗口截断，防止长会话无限增长、两端顺序不一致
         session.message = trimSessionMessages(session.message);
         session.updateTime = message.timestamp || Date.now();
         session.lastMessageContent = message.content;
@@ -961,13 +962,13 @@ export const useSystemDesignStore = defineStore('systemDesign', {
         // Vue Duplicate keys 警告（key = msgId/cid）。改为按 msgId 去重合并。
         const incoming = Array.isArray(payload.messages) ? payload.messages : [];
         if (payload.prepend) {
-          // 加载更早的历史：先合并 incoming（去重），再 prepend 到现有之前
-          session.message = [...mergeMessageList([], incoming), ...(session.message || [])];
+          // 加载更早的历史：先合并 incoming（去重），再与现有合并后统一按时间排序
+          session.message = mergeMessageList(session.message || [], incoming);
         } else {
           session.message = mergeMessageList(session.message || [], incoming);
         }
-        // 最后一道防线：对整条 message 数组再做一遍去重，防止任何边缘 case 漏到 Vue 渲染。
-        session.message = dedupeSessionMessages(session.message);
+        // 最后一道防线：去重 + 时间排序 + 截断
+        session.message = trimSessionMessages(session.message);
         this.saveStateToStorage();
       }
     },
@@ -1198,17 +1199,10 @@ export const useSystemDesignStore = defineStore('systemDesign', {
     },
 
     /**
-     * 20260808-新增：自动预热最近 N 个会话的聊天记录（首次启动 / localStorage 缓存为空时）。
-     * 解决"刷新后聊天数据丢失"——用户首次进入 IM 或 localStorage 被旧代码清空时，
-     * 服务端会话列表只返回元数据不含聊天记录，必须主动拉一次历史才能显示消息。
-     * 已经有本地缓存的会话会被 getUserChatlog 的 mergeMessageList 自动去重，重复请求无副作用。
+     * 预热最近会话历史：始终向服务端拉取并合并，不能因本地有缓存就跳过。
+     * 多浏览器/多设备场景下，另一端新发的消息只在服务端；本地缓存不是权威源。
      */
     async preloadRecentSessionHistory(limit: number = 5) {
-      const hasLocalCache = this.messageList.some((s: any) => Array.isArray(s.message) && s.message.length > 0);
-      if (hasLocalCache) {
-        imLog('[preloadRecentSessionHistory] 本地缓存已有聊天记录，跳过预热');
-        return;
-      }
       if (this.messageList.length === 0) {
         return;
       }
@@ -1218,21 +1212,21 @@ export const useSystemDesignStore = defineStore('systemDesign', {
       const toPreload = sorted.slice(0, limit);
       await Promise.allSettled(
         toPreload.map((s: any) => {
-          const targetId = getSessionTargetId(s);
-          if (!targetId) return Promise.resolve();
+          const id = getMessageSessionId(s) || getSessionTargetId(s);
+          if (!id) return Promise.resolve();
           return this.getUserChatlog({
-            id: targetId,
+            id,
             type: s.type || s.sessionType || 'friend',
-            limit: 30
+            limit: 50
           }).catch(err => {
-            imWarn('[preloadRecentSessionHistory] 预热失败:', targetId, err);
+            imWarn('[preloadRecentSessionHistory] 预热失败:', id, err);
           });
         })
       );
-      imLog('[preloadRecentSessionHistory] 已自动预热最近', toPreload.length, '个会话的历史消息');
+      imLog('[preloadRecentSessionHistory] 已从服务端合并最近', toPreload.length, '个会话历史');
     },
 
-    /** 刷新/重启后按当前选中会话从后端恢复聊天记录 */
+    /** 刷新后按当前选中会话从后端恢复聊天记录 */
     async restoreSelectedSessionFromServer() {
       if (this.messageList.length === 0) {
         this.selectMsgIndex = null;
@@ -1241,31 +1235,23 @@ export const useSystemDesignStore = defineStore('systemDesign', {
         return;
       }
 
-      let target = this.selectMsgIndex
-        ? this.messageList.find(
-            (s: any) => getMessageSessionId(s) === this.selectMsgIndex || s.id === this.selectMsgIndex
-          )
-        : null;
+      let target = findSessionByAnyId(this.messageList, this.selectMsgIndex);
 
       if (!target) {
         target = this.messageList[0];
       }
 
-      // 选中 ID 统一保存为消息表 session_id，而不是会话记录主键或目标用户 ID。
       const sessionId = getMessageSessionId(target);
-      const sessionType = target.type || 'friend';
+      const sessionType = target.type || target.sessionType || 'friend';
       this.selectMsgIndex = sessionId || target.id;
       this.selectMsgType = sessionType;
 
       if (this.selectMsgIndex) {
-        // 20260606-修复：聊天记录查询参数使用真实目标 ID，避免传 sessionRecordId 导致 500
-        const targetId = getSessionTargetId(target);
-        if (targetId) {
-          await this.getUserChatlog({
-            id: targetId,
-            type: sessionType
-          });
-        }
+        await this.getUserChatlog({
+          id: this.selectMsgIndex,
+          type: sessionType,
+          limit: 50
+        });
       }
     },
 

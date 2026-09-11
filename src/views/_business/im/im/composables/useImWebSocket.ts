@@ -20,12 +20,12 @@ import { getToken } from '@/store/modules/auth/shared';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import { localStg } from '@/utils/storage';
 import { getOrCreateImTabInstanceId } from '@/utils/websocket';
-import { useImStore } from '@/views/_business/im/im/store/im';
 import {
   type ImRealtimePayload,
   getImMessagePreview,
   normalizeImMessage
 } from '@/views/_business/im/im/utils/message-normalize';
+import { outboxDelete, outboxIdOf, outboxList, outboxPut } from '@/views/_business/im/im/utils/im-outbox';
 
 // 20260602-修复：导入应用状态，检查是否已卸载
 let appState: { isUnmounted: boolean } | null = null;
@@ -367,9 +367,7 @@ function notifyConnectionChange(connected: boolean, strategy?: ConnectionStrateg
 
   const strat = strategy || currentStrategy.value;
   connectionListeners.forEach(listener => listener(connected, strat));
-  const imStore = useImStore();
-  imStore.wsConnected = connected;
-  // 同时更新 systemDesignStore，确保 SessionList.vue 等组件状态同步
+  // 唯一状态源：systemDesign（浮窗 ImDialog / 双 Store 已下线）
   const systemDesignStore = useSystemDesignStore();
   systemDesignStore.setWebsockState(connected);
 }
@@ -386,7 +384,8 @@ function trackRecentMessageId(id: string) {
 }
 
 function canAcceptMessage(data: any): boolean {
-  const dedupId = String(data?.msgId || data?.cid || data?.id || data?.timestamp || '');
+  // 只用稳定消息 ID 去重；禁止用 data.id（会话对端 ID），否则同会话多条消息会被误杀
+  const dedupId = String(data?.msgId || data?.cid || '');
   if (!dedupId) return true;
   if (recentMessageIds.has(dedupId)) return false;
   trackRecentMessageId(dedupId);
@@ -524,18 +523,17 @@ function isHeartbeatMessage(data: any): boolean {
 
 function ingestRealtimeChatMessage(data: ImRealtimePayload, chatType: 'friend' | 'group') {
   const systemDesignStore = useSystemDesignStore();
-  const imStore = useImStore();
   const userId = getSessionId();
   const msgObj = normalizeImMessage(data, { currentUserId: userId, chatType });
   if (!msgObj) return;
 
-  const peerId = msgObj.msgSourceId;
-  if (imStore.currentSessionId === peerId) {
-    imStore.messageList = [...imStore.messageList, msgObj];
-  }
   systemDesignStore.addMessageToSession(msgObj);
 
-  if (chatType === 'friend' && !imStore.imVisible && !msgObj.mine) {
+  // 非 /wecom 前台或页面不可见时弹系统通知
+  const onWecom =
+    typeof location !== 'undefined' && (location.pathname === '/wecom' || location.pathname.startsWith('/wecom/'));
+  const pageHidden = typeof document !== 'undefined' && document.hidden;
+  if (chatType === 'friend' && !msgObj.mine && (!onWecom || pageHidden)) {
     showNotification(msgObj.fromName || '新消息', getImMessagePreview(msgObj));
   }
 }
@@ -620,33 +618,24 @@ function handleMessage(data: any) {
 }
 
 /**
- * 20260902-新增：处理已读回执（msg_state）。
+ * 处理已读回执（msg_state）。
  * 后端字段：fromid=已读者，end_cid=已读位点，touserid=消息发送者（本端）。
  * 语义：对方读到了 end_cid（含）之前的所有消息，把本端发给对方的消息统一标为已读。
- * 两套消息存储都更新：浮动 IM 的 imStore 与 /wecom 共享的 systemDesignStore，保证两条入口一致。
+ * 唯一写入 systemDesignStore（统一 IM 状态）。
  */
 function handleReadReceipt(data: any) {
   const readerId = String(data?.fromid || data?.id || '');
   if (!readerId) return;
 
   const myId = getSessionId();
-  const imStore = useImStore();
   const systemDesignStore = useSystemDesignStore();
 
-  // 判断某条消息是否「本端发给 readerId」：自己发 + 目标用户匹配。
-  // fromid/fromId 两种字段名都兼容，避免浮动 IM 与 /wecom 两套消息结构不同导致漏标。
   const isMineToReader = (m: any) => {
     const toId = String(m.toUserId ?? m.toid ?? '');
     const mine = m.mine === true || String(m.fromId ?? m.fromid ?? '') === myId;
     return mine && toId === readerId;
   };
 
-  // 1) 浮动 IM：当前会话消息列表（shallowRef，整体替换触发刷新）
-  imStore.messageList = imStore.messageList.map((m: any) =>
-    isMineToReader(m) && m.readState !== 1 ? { ...m, readState: 1 } : m
-  );
-
-  // 2) /wecom：共享 Store 的会话消息数组
   let changed = false;
   systemDesignStore.messageList.forEach((s: any) => {
     if (!Array.isArray(s.message)) return;
@@ -719,44 +708,58 @@ function stopHeartbeat() {
   }
 }
 
-// ========== 消息队列 ==========
+// ========== 消息队列（内存 + IndexedDB outbox） ==========
+
+function enqueuePending(msg: any) {
+  messageQueue.push(msg);
+  void outboxPut(msg);
+}
+
+function markPendingSent(msg: any) {
+  void outboxDelete(outboxIdOf(msg));
+}
 
 /**
- * 20260526-修复：flushMessageQueue 在 SSE/Long-Polling 模式下无法发送消息的问题
- * 原因：sendRaw 只在 WebSocket 模式下发送，SSE 连接无法使用
- * 解决：SSE/Long-Polling 模式下使用 HTTP API 发送
+ * 重连后刷发出站队列：内存优先，为空则从 IndexedDB 恢复。
  */
-function flushMessageQueue() {
+async function flushMessageQueue() {
+  if (messageQueue.length === 0) {
+    const disk = await outboxList();
+    for (const item of disk) {
+      messageQueue.push(item.payload);
+    }
+  }
   if (messageQueue.length === 0) return;
 
   imWsLog(`[IM WS] 发送 ${messageQueue.length} 条缓存消息`);
   const messages = [...messageQueue];
   messageQueue.length = 0;
 
-  // WebSocket 模式：使用 sendRaw
   if (currentStrategy.value === 'websocket' && ws && ws.readyState === WebSocket.OPEN) {
     messages.forEach(msg => {
       try {
         sendRaw(JSON.stringify(msg));
+        markPendingSent(msg);
       } catch (e) {
         imWsError('[IM WS] WebSocket 发送缓存消息失败:', e);
-        messageQueue.push(msg); // 发送失败，重新缓存
+        enqueuePending(msg);
       }
     });
     return;
   }
 
-  // SSE/Long-Polling/Polling 模式：使用 HTTP API（走 request，带鉴权）
   if (['sse', 'long-polling', 'polling'].includes(currentStrategy.value)) {
     messages.forEach(msg => {
       request({
         url: '/fe/im/message/send',
         method: 'post',
         data: msg
-      }).catch((err: unknown) => {
-        imWsError('[IM WS] HTTP 发送缓存消息失败:', err);
-        messageQueue.push(msg);
-      });
+      })
+        .then(() => markPendingSent(msg))
+        .catch((err: unknown) => {
+          imWsError('[IM WS] HTTP 发送缓存消息失败:', err);
+          enqueuePending(msg);
+        });
     });
   }
 }
@@ -805,7 +808,7 @@ function handleConnectionOpen() {
   updateNetworkQuality('success');
   currentStrategy.value = currentStrategy.value;
   notifyConnectionChange(true);
-  flushMessageQueue();
+  void flushMessageQueue();
   startSmartHeartbeat();
 }
 
@@ -1485,7 +1488,7 @@ export function send(data: any) {
   if (isConnected) {
     if (currentStrategy.value === 'webtransport') {
       void sendViaWebTransport(payload).then(ok => {
-        if (!ok) messageQueue.push(data);
+        if (!ok) enqueuePending(data);
       });
       return;
     }
@@ -1515,15 +1518,15 @@ export function send(data: any) {
         method: 'post',
         data: body
       }).catch((err: unknown) => {
-        messageQueue.push(data);
+        enqueuePending(data);
         imWsError('[IM WS] 降级通道发送失败，消息已缓存:', err);
       });
       return;
     }
   }
 
-  // 未连接：缓存并等待重连后发送
-  messageQueue.push(data);
+  // 未连接：内存队列 + IndexedDB outbox，重连后 flush
+  enqueuePending(data);
 }
 
 export function sendChatMessage(params: {

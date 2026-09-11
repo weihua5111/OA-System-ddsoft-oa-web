@@ -1,139 +1,166 @@
 <script setup lang="ts">
 /**
- * FlowEngine IM 消息列表虚拟滚动组件
- * 高性能虚拟滚动，支持10000+消息渲染
- * @author chenweihua
+ * FlowEngine IM 消息列表虚拟滚动（动态高度）
+ * 用 ResizeObserver 实测行高，适合文本/图片/文件混排气泡。
+ * MessageArea 当前以 DOM 窗口为主路径；本组件供后续接入与大列表场景复用。
  */
-import {
-  ref,
-  computed,
-  watch,
-  onMounted,
-  onUnmounted,
-  nextTick,
-  type VNode,
-} from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import type { Message } from '../types/im';
 
 interface Props {
-  /** 消息列表 */
   messages: Message[];
-  /** 容器高度 */
   height: string;
-  /** 每项预估高度 */
+  /** 未实测前的预估行高 */
   estimatedItemHeight?: number;
-  /** 是否自动滚动到底部 */
   autoScroll?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  estimatedItemHeight: 80,
-  autoScroll: true,
+  estimatedItemHeight: 96,
+  autoScroll: true
 });
 
 const emit = defineEmits<{
   (e: 'loadMore'): void;
-  (e: 'scroll'): void;
+  (e: 'scroll', payload: { scrollTop: number; isAtBottom: boolean }): void;
 }>();
 
-// DOM refs
+const BUFFER_SIZE = 6;
 const containerRef = ref<HTMLElement | null>(null);
 const scrollTop = ref(0);
-
-// 配置
-const BUFFER_SIZE = 5; // 缓冲区大小
-const ITEM_HEIGHT = 80; // 预估每项高度
-
-// 滚动状态
 const containerHeight = ref(0);
 const isAtBottom = ref(true);
-const hasMore = ref(true);
 const isLoadingMore = ref(false);
 
-// 计算属性
-const totalHeight = computed(() => props.messages.length * ITEM_HEIGHT);
+/** 每条消息实测高度；缺省用 estimated */
+const heightMap = ref<Record<string, number>>({});
+
+function msgKey(msg: Message, index: number): string {
+  return String(msg.msgId || msg.cid || msg.id || index);
+}
+
+function heightOf(index: number): number {
+  const msg = props.messages[index];
+  if (!msg) return props.estimatedItemHeight;
+  const key = msgKey(msg, index);
+  return heightMap.value[key] || props.estimatedItemHeight;
+}
+
+const prefixHeights = computed(() => {
+  const prefixes: number[] = [0];
+  let sum = 0;
+  for (let i = 0; i < props.messages.length; i += 1) {
+    sum += heightOf(i);
+    prefixes.push(sum);
+  }
+  return prefixes;
+});
+
+const totalHeight = computed(() => prefixHeights.value[props.messages.length] || 0);
+
+function findStartIndex(offset: number): number {
+  const prefixes = prefixHeights.value;
+  let lo = 0;
+  let hi = props.messages.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (prefixes[mid] < offset) lo = mid + 1;
+    else hi = mid;
+  }
+  return Math.max(0, lo - 1);
+}
 
 const visibleRange = computed(() => {
-  const start = Math.max(0, Math.floor(scrollTop.value / ITEM_HEIGHT) - BUFFER_SIZE);
-  const visibleCount = Math.ceil(containerHeight.value / ITEM_HEIGHT) + BUFFER_SIZE * 2;
-  const end = Math.min(props.messages.length, start + visibleCount);
+  const start = Math.max(0, findStartIndex(scrollTop.value) - BUFFER_SIZE);
+  let end = start;
+  let acc = prefixHeights.value[start] || 0;
+  const limit = scrollTop.value + containerHeight.value;
+  while (end < props.messages.length && acc < limit + props.estimatedItemHeight * BUFFER_SIZE) {
+    acc += heightOf(end);
+    end += 1;
+  }
+  end = Math.min(props.messages.length, end + BUFFER_SIZE);
   return { start, end };
 });
 
 const visibleMessages = computed(() => {
   const { start, end } = visibleRange.value;
-  return props.messages.slice(start, end).map((msg, index) => ({
-    ...msg,
-    _index: start + index,
-    _top: (start + index) * ITEM_HEIGHT,
-  }));
+  const prefixes = prefixHeights.value;
+  return props.messages.slice(start, end).map((msg, i) => {
+    const index = start + i;
+    return {
+      ...msg,
+      _index: index,
+      _top: prefixes[index] || 0,
+      _key: msgKey(msg, index)
+    };
+  });
 });
 
-const offsetY = computed(() => visibleRange.value.start * ITEM_HEIGHT);
+const offsetY = computed(() => prefixHeights.value[visibleRange.value.start] || 0);
+void offsetY.value; // 保留区间起点计算，便于后续 translate 优化
 
-// 滚动处理
 let scrollThrottleTimer: ReturnType<typeof setTimeout> | null = null;
+let resizeObserver: ResizeObserver | null = null;
 
 function handleScroll(e: Event) {
   if (scrollThrottleTimer) return;
-
   scrollThrottleTimer = setTimeout(() => {
     scrollThrottleTimer = null;
-
     const target = e.target as HTMLElement;
     const { scrollTop: st, scrollHeight, clientHeight } = target;
-
     scrollTop.value = st;
     isAtBottom.value = scrollHeight - st - clientHeight < 50;
-
     emit('scroll', { scrollTop: st, isAtBottom: isAtBottom.value });
-
-    // 加载更多
-    if (st === 0 && hasMore.value && !isLoadingMore.value) {
-      loadMore();
+    if (st <= 2 && !isLoadingMore.value) {
+      void loadMore();
     }
-  }, 100);
+  }, 80);
 }
 
-// 加载更多
 async function loadMore() {
   if (isLoadingMore.value) return;
-
   isLoadingMore.value = true;
   emit('loadMore');
-
-  // 模拟加载延迟
-  await new Promise((resolve) => setTimeout(resolve, 300));
+  await new Promise(resolve => setTimeout(resolve, 200));
   isLoadingMore.value = false;
 }
 
-// 滚动到底部
 function scrollToBottom(smooth = true) {
   if (!containerRef.value) return;
-
   nextTick(() => {
-    if (containerRef.value) {
-      containerRef.value.scrollTo({
-        top: containerRef.value.scrollHeight,
-        behavior: smooth ? 'smooth' : 'auto',
-      });
-    }
+    if (!containerRef.value) return;
+    containerRef.value.scrollTo({
+      top: containerRef.value.scrollHeight,
+      behavior: smooth ? 'smooth' : 'auto'
+    });
   });
 }
 
-// 滚动到指定消息
 function scrollToMessage(msgId: string) {
-  const index = props.messages.findIndex((m) => m.msgId === msgId);
-  if (index !== -1 && containerRef.value) {
-    const top = index * ITEM_HEIGHT;
-    containerRef.value.scrollTo({
-      top,
-      behavior: 'smooth',
-    });
+  const index = props.messages.findIndex(m => String(m.msgId || m.cid || m.id) === String(msgId));
+  if (index < 0 || !containerRef.value) return;
+  containerRef.value.scrollTo({
+    top: prefixHeights.value[index] || 0,
+    behavior: 'smooth'
+  });
+}
+
+function measureItem(el: Element | null, key: string) {
+  if (!el || !(el instanceof HTMLElement) || !key) return;
+  const h = el.getBoundingClientRect().height;
+  if (h > 0 && heightMap.value[key] !== h) {
+    heightMap.value = { ...heightMap.value, [key]: h };
   }
 }
 
-// 监听消息变化
+function bindItemRef(el: Element | null, key: string) {
+  measureItem(el, key);
+  if (el && resizeObserver) {
+    resizeObserver.observe(el);
+  }
+}
+
 watch(
   () => props.messages.length,
   () => {
@@ -143,26 +170,6 @@ watch(
   }
 );
 
-// 初始化
-onMounted(() => {
-  if (containerRef.value) {
-    containerHeight.value = containerRef.value.clientHeight;
-  }
-
-  // 初始滚动到底部
-  nextTick(() => {
-    scrollToBottom(false);
-  });
-});
-
-// 暴露方法
-defineExpose({
-  scrollToBottom,
-  scrollToMessage,
-  loadMore,
-});
-
-// 窗口大小变化
 function handleResize() {
   if (containerRef.value) {
     containerHeight.value = containerRef.value.clientHeight;
@@ -170,62 +177,71 @@ function handleResize() {
 }
 
 onMounted(() => {
+  if (containerRef.value) {
+    containerHeight.value = containerRef.value.clientHeight;
+  }
+  if (typeof ResizeObserver !== 'undefined') {
+    resizeObserver = new ResizeObserver(entries => {
+      let changed = false;
+      const next = { ...heightMap.value };
+      for (const entry of entries) {
+        const el = entry.target as HTMLElement;
+        const key = el.dataset.key || '';
+        const h = entry.contentRect.height;
+        if (key && h > 0 && next[key] !== h) {
+          next[key] = h;
+          changed = true;
+        }
+      }
+      if (changed) heightMap.value = next;
+    });
+  }
   window.addEventListener('resize', handleResize);
+  nextTick(() => scrollToBottom(false));
 });
 
 onUnmounted(() => {
   window.removeEventListener('resize', handleResize);
-  if (scrollThrottleTimer) {
-    clearTimeout(scrollThrottleTimer);
-  }
+  if (scrollThrottleTimer) clearTimeout(scrollThrottleTimer);
+  resizeObserver?.disconnect();
+  resizeObserver = null;
+});
+
+defineExpose({
+  scrollToBottom,
+  scrollToMessage,
+  loadMore
 });
 </script>
 
 <template>
-  <div
-    ref="containerRef"
-    class="virtual-message-list"
-    :style="{ height }"
-    @scroll="handleScroll"
-  >
-    <!-- 加载更多提示 -->
+  <div ref="containerRef" class="virtual-message-list" :style="{ height }" @scroll="handleScroll">
     <div v-if="isLoadingMore" class="loading-more">
       <span class="loading-text">加载中...</span>
     </div>
 
-    <!-- 无更多消息提示 -->
-    <div v-if="!hasMore && messages.length > 0" class="no-more">
-      <span class="no-more-text">没有更多消息了</span>
-    </div>
-
-    <!-- 虚拟滚动容器 -->
-    <div
-      class="virtual-scroll-container"
-      :style="{ height: `${totalHeight}px`, position: 'relative' }"
-    >
+    <div class="virtual-scroll-container" :style="{ height: `${totalHeight}px`, position: 'relative' }">
       <div
-        class="virtual-scroll-content"
-        :style="{ transform: `translateY(${offsetY}px)` }"
+        v-for="msg in visibleMessages"
+        :key="msg._key"
+        :ref="el => bindItemRef(el as Element | null, msg._key)"
+        class="message-item"
+        :data-id="msg.msgId"
+        :data-key="msg._key"
+        :style="{ position: 'absolute', top: `${msg._top}px`, left: 0, right: 0 }"
       >
-        <div
-          v-for="msg in visibleMessages"
-          :key="msg.msgId || msg._index"
-          class="message-item"
-          :data-id="msg.msgId"
-          :style="{ position: 'absolute', top: `${msg._top}px`, left: 0, right: 0 }"
-        >
-          <slot :message="msg" :index="msg._index" />
-        </div>
+        <slot :message="msg" :index="msg._index" />
       </div>
     </div>
 
-    <!-- 回到底部按钮 -->
     <div
       v-show="!isAtBottom && messages.length > 0"
-      class="scroll-bottom-btn fade-toggle"
+      class="scroll-bottom-btn"
+      role="button"
+      tabindex="0"
       @click="scrollToBottom()"
+      @keydown.enter.prevent="scrollToBottom()"
     >
-      <i class="i-carbon-arrow-down" />
       <span>回到底部</span>
     </div>
   </div>
@@ -239,18 +255,14 @@ onUnmounted(() => {
   -webkit-overflow-scrolling: touch;
 }
 
-.loading-more,
-.no-more {
+.loading-more {
   text-align: center;
   padding: 12px;
   color: var(--text-3);
   font-size: 12px;
 }
 
-.virtual-scroll-container {
-  width: 100%;
-}
-
+.virtual-scroll-container,
 .virtual-scroll-content {
   width: 100%;
 }
@@ -263,9 +275,6 @@ onUnmounted(() => {
   position: absolute;
   bottom: 16px;
   right: 16px;
-  display: flex;
-  align-items: center;
-  gap: 4px;
   padding: 8px 12px;
   background: rgb(var(--container-bg-color));
   border: 1px solid var(--line-color);
@@ -274,27 +283,6 @@ onUnmounted(() => {
   cursor: pointer;
   font-size: 12px;
   color: var(--text-2);
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
   z-index: 10;
-}
-
-.fade-toggle {
-  transition: opacity 0.2s ease, transform 0.2s ease;
-}
-
-.fade-toggle[style*='display: none'] {
-  opacity: 0;
-  transform: translateY(8px);
-  pointer-events: none;
-}
-
-.fade-toggle:not([style*='display: none']) {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.scroll-bottom-btn:hover {
-  background: var(--hover-bg-color);
-  transform: translateY(-2px);
 }
 </style>

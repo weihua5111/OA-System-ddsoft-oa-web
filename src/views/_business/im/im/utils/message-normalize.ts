@@ -166,6 +166,50 @@ export function normalizeImMessage(
   return message;
 }
 
+/** 解析消息时间戳为毫秒（兼容 number / ISO / `yyyy/MM/dd HH:mm:ss`） */
+export function getImMessageTimeMs(
+  msg: { timestamp?: unknown; sendTime?: unknown; date?: unknown; createTime?: unknown } | null | undefined
+): number {
+  if (!msg) return 0;
+  const raw = msg.timestamp ?? msg.sendTime ?? msg.date ?? msg.createTime;
+  if (raw == null || raw === '') return 0;
+  if (typeof raw === 'number' && Number.isFinite(raw)) return raw;
+  const asNum = Number(raw);
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    // 纯数字字符串（epoch）
+    if (/^\d{10,13}$/.test(trimmed) && Number.isFinite(asNum)) {
+      return trimmed.length === 10 ? asNum * 1000 : asNum;
+    }
+    const normalized = trimmed.includes('T') ? trimmed : trimmed.replace(/-/g, '/');
+    const parsed = Date.parse(normalized);
+    if (Number.isFinite(parsed)) return parsed;
+  } else if (Number.isFinite(asNum)) {
+    return asNum;
+  }
+  return 0;
+}
+
+/**
+ * 按发送时间升序稳定排序（旧→新），两端浏览器渲染顺序一致。
+ * 同毫秒用 msgId 二次排序，避免抖动。
+ */
+export function sortImMessagesChronological<
+  T extends { msgId?: unknown; cid?: unknown; id?: unknown; timestamp?: unknown; sendTime?: unknown }
+>(messages: T[] | null | undefined): T[] {
+  if (!Array.isArray(messages) || messages.length <= 1) return messages ? [...messages] : [];
+  return [...messages].sort((a, b) => {
+    const ta = getImMessageTimeMs(a);
+    const tb = getImMessageTimeMs(b);
+    if (ta !== tb) return ta - tb;
+    const ka = String(a?.msgId || a?.cid || a?.id || '');
+    const kb = String(b?.msgId || b?.cid || b?.id || '');
+    if (ka < kb) return -1;
+    if (ka > kb) return 1;
+    return 0;
+  });
+}
+
 /** 会话列表/通知用的短预览 */
 export function getImMessagePreview(msg: Pick<Message, 'content' | 'contentType' | 'fileName'>): string {
   const type = String(msg.contentType || 'TEXT').toUpperCase();

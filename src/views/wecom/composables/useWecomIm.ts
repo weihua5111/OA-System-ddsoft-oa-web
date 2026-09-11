@@ -233,10 +233,9 @@ export function useWecomIm() {
             : [];
       store.setMessageList(sessions);
 
-      // 20260808-新增：本地无缓存时自动预热最近会话的历史消息，避免"刷新后聊天数据丢失"。
-      // wecom 走的是 useWecomIm.initialize → store.setMessageList，没经过 store.getMessageList，
-      // 所以这里手动调一次 store 的 preloadRecentSessionHistory。
+      // 始终从服务端合并历史（多浏览器互发后刷新必须看到对方内容，不能信本地缓存）
       await store.preloadRecentSessionHistory(5);
+      await store.restoreSelectedSessionFromServer();
 
       // 3. 加载群聊列表
       const { getGroupChatList } = await import('@/service/api/im-api');

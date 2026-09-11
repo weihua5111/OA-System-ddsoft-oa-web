@@ -12,6 +12,7 @@ import { getLocale } from '@/utils/format';
 import { getDefaultAvatarBySex, normalizeSexValue } from '@/utils/avatar';
 import type { Message } from '../types/im';
 import { resolveImAvatarUrl, resolveImStaticUrl } from '../utils/media-url';
+import { sortImMessagesChronological } from '../utils/message-normalize';
 import ImEmpty from './ImEmpty.vue';
 import VideoMessage from './VideoMessage.vue';
 import VoiceMessage from './VoiceMessage.vue';
@@ -61,6 +62,7 @@ const messages = computed(() => {
   //
   // 关键：keyOf 必须和 v-for :key 完全一致（msg.msgId || msg.cid || msg.id || '' 的 fallback 路径），
   // 否则这里"已去重"但 v-for 那边仍会算出同样的 key，出现重复警告。
+  // 20260911：再按时间升序，保证与另一端浏览器完全一致的渲染顺序。
   const seen = new Set<string>();
   const result: any[] = [];
   for (const m of msgs) {
@@ -69,7 +71,7 @@ const messages = computed(() => {
     if (key) seen.add(key);
     result.push(m);
   }
-  return result;
+  return sortImMessagesChronological(result);
 });
 const currentUserId = computed(() => {
   const directId = localStorage.getItem('USER_ID');
