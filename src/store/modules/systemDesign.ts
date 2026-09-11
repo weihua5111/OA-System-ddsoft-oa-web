@@ -841,9 +841,12 @@ export const useSystemDesignStore = defineStore('systemDesign', {
 
     // 添加新消息
     addMessageToSession(message: any) {
-      const targetId = message.sessionId || message.toUserId || message.fromid;
+      const targetId = message.sessionId || message.toUserId || message.fromid || message.fromId;
       // 当前 IM 已统一用消息表 session_id 作为会话键，发送占位消息也必须按 session_id 匹配会话。
-      const session = this.messageList.find((s: any) => getMessageSessionId(s) === targetId || s.id === targetId);
+      // 多端同步时 payload.toUserId 可能是对端用户 ID，需宽松匹配 sessionId / 记录主键 / toUserId。
+      const session =
+        findSessionByAnyId(this.messageList, targetId) ||
+        this.messageList.find((s: any) => getMessageSessionId(s) === targetId || s.id === targetId);
       if (session) {
         if (!session.message) session.message = [];
         // 20260808-修复：原本 push 可能把同一条消息加两次（WS 广播 + 本地发送回执 + 服务端历史下发的同一消息），
@@ -1224,6 +1227,56 @@ export const useSystemDesignStore = defineStore('systemDesign', {
         })
       );
       imLog('[preloadRecentSessionHistory] 已从服务端合并最近', toPreload.length, '个会话历史');
+    },
+
+    /**
+     * 重连后缺口补拉：对当前选中会话 + 最近活跃会话拉最新历史并合并。
+     * 现有 history 接口以最新 N 条为准（无 afterMsgId 时），merge 可填补离线缺口。
+     */
+    async catchUpAfterReconnect(limitSessions: number = 5) {
+      if (!this.messageList.length) {
+        try {
+          await this.getMessageList({ preloadHistory: false });
+        } catch {
+          return;
+        }
+      }
+
+      const sorted = [...this.messageList].sort(
+        (a: any, b: any) =>
+          (Number(b.lastChatTime) || Number(b.updateTime) || 0) - (Number(a.lastChatTime) || Number(a.updateTime) || 0)
+      );
+
+      const picked: any[] = [];
+      const seen = new Set<string>();
+      const pushSession = (s: any) => {
+        if (!s) return;
+        const id = String(getMessageSessionId(s) || getSessionTargetId(s) || s.id || '');
+        if (!id || seen.has(id)) return;
+        seen.add(id);
+        picked.push(s);
+      };
+
+      pushSession(findSessionByAnyId(this.messageList, this.selectMsgIndex));
+      for (const s of sorted) {
+        if (picked.length >= limitSessions) break;
+        pushSession(s);
+      }
+
+      await Promise.allSettled(
+        picked.map((s: any) => {
+          const id = getMessageSessionId(s) || getSessionTargetId(s);
+          if (!id) return Promise.resolve();
+          return this.getUserChatlog({
+            id,
+            type: s.type || s.sessionType || 'friend',
+            limit: 40
+          }).catch(err => {
+            imWarn('[catchUpAfterReconnect] 补拉失败:', id, err);
+          });
+        })
+      );
+      imLog('[catchUpAfterReconnect] 已补拉', picked.length, '个会话');
     },
 
     /** 刷新后按当前选中会话从后端恢复聊天记录 */

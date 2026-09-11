@@ -1648,7 +1648,9 @@ onMounted(() => {
 }
 
 .message-item {
-  /* margin removed, handled by .message-row */
+  /* 浏览器原生跳过屏外渲染，混排气泡下比固定行高虚拟列表更稳 */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 96px;
 }
 
 .system-message {

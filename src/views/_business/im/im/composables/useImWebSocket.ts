@@ -809,6 +809,10 @@ function handleConnectionOpen() {
   currentStrategy.value = currentStrategy.value;
   notifyConnectionChange(true);
   void flushMessageQueue();
+  // 重连成功后补拉最近会话，填补离线期间漏消息
+  void useSystemDesignStore()
+    .catchUpAfterReconnect(5)
+    .catch((e: unknown) => imWsWarn('[IM WS] 重连补拉失败:', e));
   startSmartHeartbeat();
 }
 

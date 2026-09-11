@@ -1,7 +1,7 @@
 import type { App } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
-import { resetSetupStore } from './plugins';
 import { setupVuexCompat } from '../plugins/vuex';
+import { resetSetupStore } from './plugins';
 
 /** 唯一的 Pinia 实例（模块级单例） */
 const pinia = createPinia();
@@ -56,9 +56,10 @@ export async function setupDesignStore() {
 }
 
 /**
- * 20260421-性能优化：懒加载 IM store 模块（仅在 IM 路由首次访问时调用）
+ * 20260421-性能优化：懒加载 IM 运行时（会话列表 + 实时通道）
+ * 统一引擎为 systemDesign，不再初始化废弃的 Pinia im store。
  */
 export async function setupImStore() {
-  const { useImStore } = await import('@/views/_business/im/im/store/im');
-  useImStore();
+  const { bootstrapImRuntime } = await import('@/views/_business/im/im/composables/useImBootstrap');
+  await bootstrapImRuntime();
 }
