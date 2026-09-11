@@ -51,6 +51,14 @@ export async function bootstrapImRuntime(): Promise<void> {
       console.warn('[useImBootstrap] IM 连接失败:', e);
     }
 
+    // 未读 IM 桌面通知权限（拒绝也不影响应用内弹窗）
+    try {
+      const { requestNotificationPermission } = await import('@/views/_business/im/im/composables/useImWebSocket');
+      requestNotificationPermission();
+    } catch {
+      /* ignore */
+    }
+
     bootstrapped = true;
   })().finally(() => {
     bootstrapping = null;

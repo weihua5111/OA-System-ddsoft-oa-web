@@ -104,7 +104,7 @@ function openServiceEditor() {
 
 // ========== 生命周期 ==========
 
-/** 从路由打开指定 IM 会话（右上角通知 / 外链深链） */
+/** 从路由打开指定 IM 会话（右上角通知 / 外链深链 / 应用内弹窗） */
 async function openSessionFromRoute() {
   const sessionId = route.query.sessionId;
   if (!sessionId) return;
@@ -112,7 +112,24 @@ async function openSessionFromRoute() {
   activeTab.value = 'chat';
   chatSubTab.value = 'chat';
   try {
-    await im.selectSession(String(sessionId), type);
+    // 优先选中已有会话；没有则按联系人/群创建并打开
+    const list = im.store.messageList || [];
+    const exists = list.some((s: any) => {
+      const keys = [s.sessionId, s.msgSessionId, s.id, s.toUserId, s.targetUserId, s.groupId, s.fromid].map(x =>
+        String(x || '')
+      );
+      return keys.includes(String(sessionId));
+    });
+    if (exists) {
+      await im.selectSession(String(sessionId), type);
+    } else {
+      await im.startChat({
+        id: String(sessionId),
+        type,
+        name: type === 'group' ? `群 ${sessionId}` : `用户 ${sessionId}`
+      });
+      await im.selectSession(String(sessionId), type);
+    }
   } catch (e) {
     console.warn('[wecom] 打开路由会话失败:', sessionId, e);
   }

@@ -15,6 +15,7 @@
  * @author chenweihua
  */
 import { ref } from 'vue';
+import { router } from '@/router';
 import { request } from '@/service/request';
 import { getToken } from '@/store/modules/auth/shared';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
@@ -549,27 +550,64 @@ function ingestRealtimeChatMessage(data: ImRealtimePayload, chatType: 'friend' |
     markMessageAccepted(data);
   }
 
-  // 非自己发的消息：不在 /wecom 前台时写入右上角通知 + 浏览器系统通知
+  // 自己发的不弹（含多端回显）
   if (msgObj.mine) return;
+
+  const sessionId = String(msgObj.toUserId || msgObj.msgSourceId || msgObj.fromId || '');
+  if (!sessionId) return;
 
   const onWecom =
     typeof location !== 'undefined' && (location.pathname === '/wecom' || location.pathname.startsWith('/wecom/'));
   const pageHidden = typeof document !== 'undefined' && document.hidden;
-  if (!onWecom || pageHidden) {
-    const preview = getImMessagePreview(msgObj);
-    const sessionId = String(msgObj.toUserId || msgObj.msgSourceId || msgObj.fromId || '');
-    showNotification(msgObj.fromName || '新消息', preview, sessionId, chatType);
-    try {
-      useNoticeStore().addImNotice({
-        sessionId,
-        chatType,
-        fromName: msgObj.fromName || '新消息',
-        preview,
-        msgId: msgObj.msgId
-      });
-    } catch (e) {
-      imWsWarn('[IM WS] 写入头部通知失败', e);
-    }
+  const selectKey = String(systemDesignStore.selectMsgIndex || '');
+  const viewingThisSession =
+    onWecom &&
+    !pageHidden &&
+    Boolean(selectKey) &&
+    (selectKey === sessionId ||
+      selectKey.endsWith(`_${sessionId}`) ||
+      selectKey.startsWith(`${sessionId}_`) ||
+      selectKey.includes(sessionId));
+
+  // 正在看该会话：不打扰；否则弹出可点击提示 + 写入右上角铃铛
+  if (viewingThisSession) return;
+
+  // 会话免打扰：仍写入角标/列表，但不弹窗
+  const session = systemDesignStore.messageList.find((s: any) => {
+    const keys = [s.sessionId, s.msgSessionId, s.id, s.toUserId, s.targetUserId, s.groupId, s.fromid].map(x =>
+      String(x || '')
+    );
+    return keys.includes(sessionId);
+  });
+  const muted = Boolean(session?.notDisturb || session?.isDisturb);
+
+  const preview = getImMessagePreview(msgObj);
+  const sessionTitle =
+    (session && (session.name || session.toUserName || session.groupName)) ||
+    msgObj.fromName ||
+    (chatType === 'group' ? '群消息' : '新消息');
+  const fromName = chatType === 'group' ? sessionTitle : msgObj.fromName || sessionTitle;
+
+  if (!muted) {
+    showDesktopImNotification(fromName, preview, { sessionId, chatType });
+    showInAppImToast({
+      sessionId,
+      chatType,
+      fromName,
+      preview
+    });
+  }
+
+  try {
+    useNoticeStore().addImNotice({
+      sessionId,
+      chatType,
+      fromName,
+      preview,
+      msgId: msgObj.msgId
+    });
+  } catch (e) {
+    imWsWarn('[IM WS] 写入头部通知失败', e);
   }
 }
 
@@ -690,8 +728,87 @@ function handleReadReceipt(data: any) {
   if (changed) systemDesignStore.saveStateToStorage();
 }
 
-function showNotification(title: string, body: string, sessionId?: string, chatType?: string) {
+/** 打开指定好友/群聊会话页（右上角铃铛 / 应用内弹窗 / 桌面通知共用） */
+export function openImChatPage(sessionId: string, chatType: string = 'friend') {
+  const sid = String(sessionId || '').trim();
+  if (!sid) {
+    router.push('/wecom').catch(() => {});
+    return;
+  }
+  router
+    .push({
+      path: '/wecom',
+      query: { sessionId: sid, type: chatType === 'group' ? 'group' : 'friend' }
+    })
+    .catch(() => {
+      window.location.assign(
+        `/wecom?sessionId=${encodeURIComponent(sid)}&type=${chatType === 'group' ? 'group' : 'friend'}`
+      );
+    });
+}
+
+/** 按会话合并的应用内 Toast，避免连发刷屏 */
+const imInAppToastBySession = new Map<string, { destroy: () => void }>();
+
+function showInAppImToast(opts: {
+  sessionId: string;
+  chatType: 'friend' | 'group' | string;
+  fromName: string;
+  preview: string;
+}) {
+  const { sessionId, chatType, fromName, preview } = opts;
+  if (!window.$notification?.create) return;
+
+  const prev = imInAppToastBySession.get(sessionId);
+  try {
+    prev?.destroy?.();
+  } catch {
+    /* ignore */
+  }
+
+  const title = chatType === 'group' ? `群消息 · ${fromName || '群聊'}` : `即时消息 · ${fromName || '好友'}`;
+  const content = preview || '[消息]';
+
+  let n: { destroy?: () => void } | null = null;
+
+  const goChat = () => {
+    try {
+      useNoticeStore().state.notices.forEach(item => {
+        if (item.kind === 'im' && String(item.sessionId) === String(sessionId)) {
+          item.read = true;
+        }
+      });
+    } catch {
+      /* ignore */
+    }
+    openImChatPage(sessionId, chatType);
+    try {
+      n?.destroy?.();
+    } catch {
+      /* ignore */
+    }
+    imInAppToastBySession.delete(sessionId);
+  };
+
+  n = window.$notification.create({
+    title,
+    content,
+    type: 'info',
+    duration: 8000,
+    keepAliveOnHover: true,
+    meta: '点击打开对应聊天',
+    onClick: goChat
+  });
+
+  if (n && typeof n.destroy === 'function') {
+    imInAppToastBySession.set(sessionId, n as { destroy: () => void });
+  }
+}
+
+function showDesktopImNotification(title: string, body: string, opts?: { sessionId?: string; chatType?: string }) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  const sessionId = opts?.sessionId;
+  const chatType = opts?.chatType || 'friend';
   const n = new Notification(title, {
     body,
     icon: '/logo.png',
@@ -700,11 +817,7 @@ function showNotification(title: string, body: string, sessionId?: string, chatT
   n.onclick = () => {
     try {
       window.focus();
-      const q = new URLSearchParams();
-      if (sessionId) q.set('sessionId', sessionId);
-      if (chatType) q.set('type', chatType);
-      const url = q.toString() ? `/wecom?${q.toString()}` : '/wecom';
-      window.location.assign(url);
+      openImChatPage(sessionId || '', chatType);
     } catch {
       /* ignore */
     }
@@ -1795,5 +1908,6 @@ export default {
   getCurrentStrategy,
   getNetworkQuality,
   switchStrategy,
-  getConnectionStats
+  getConnectionStats,
+  openImChatPage
 };

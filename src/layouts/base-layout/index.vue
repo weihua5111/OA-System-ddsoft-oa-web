@@ -7,12 +7,14 @@ import { DUAL_MODE_ROUTE_NAMES } from '@/constants/dual-mode-routes';
 import { FULLSCREEN_NO_PADDING_PREFIXES } from '@/constants/fullscreen-padding';
 import { useAppStore } from '@/store/modules/app';
 import { useThemeStore } from '@/store/modules/theme';
+import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import { initWebSocket } from '@/utils/websocket';
 import { initSSE } from '@/utils/sse';
 import { appNavActivated } from '@/router/guard';
 import FloatWidgetRenderer from '@/views/_common/float-widget/modules/float-widget-renderer.vue';
 import ContextMenuRenderer from '@/views/_common/context-menu/modules/context-menu-renderer.vue';
 import { bootstrapImRuntime } from '@/views/_business/im/im/composables/useImBootstrap';
+import { openImChatPage } from '@/views/_business/im/im/composables/useImWebSocket';
 import GlobalHeader from '../modules/global-header/index.vue';
 import GlobalSider from '../modules/global-sider/index.vue';
 import GlobalTab from '../modules/global-tab/index.vue';
@@ -182,8 +184,20 @@ function getSiderAndCollapsedWidth(isCollapsed: boolean) {
   return finalWidth;
 }
 
-/** 打开统一 IM（/wecom），不再使用浮窗 ImDialog */
+/** 打开统一 IM（/wecom）；有未读时直达对应会话 */
 function openUnifiedIm() {
+  const store = useSystemDesignStore();
+  const unread = (store.messageList || []).find((s: any) => (s.badge || s.unRead || 0) > 0);
+  if (unread) {
+    const sessionId = String(
+      unread.sessionId || unread.msgSessionId || unread.toUserId || unread.groupId || unread.id || ''
+    );
+    const type = String(unread.type || unread.sessionType || (unread.groupId ? 'group' : 'friend'));
+    if (sessionId) {
+      openImChatPage(sessionId, type);
+      return;
+    }
+  }
   router.push({ path: '/wecom' });
 }
 

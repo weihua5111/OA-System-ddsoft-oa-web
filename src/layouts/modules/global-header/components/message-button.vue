@@ -12,6 +12,7 @@ import { useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
 import { type NoticeItem, useNoticeStore } from '@/store/modules/notice';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
+import { openImChatPage } from '@/views/_business/im/im/composables/useImWebSocket';
 
 defineOptions({
   name: 'MessageButton'
@@ -55,13 +56,7 @@ function handleClickNotice(notice: NoticeItem) {
   show.value = false;
 
   if (notice.kind === 'im' && notice.sessionId) {
-    router.push({
-      path: '/wecom',
-      query: {
-        sessionId: String(notice.sessionId),
-        type: String(notice.chatType || 'friend')
-      }
-    });
+    openImChatPage(String(notice.sessionId), String(notice.chatType || 'friend'));
     return;
   }
 

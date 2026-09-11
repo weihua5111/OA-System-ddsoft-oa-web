@@ -1,13 +1,12 @@
 /**
- * IM 消息发送 API
- * 20260807-IM V2 迁移：全部由 /admin/mmLayIMData/* 迁移到 /fe/im/message/* 与 /fe/im/session/*。
+ * IM 消息/会话轻量 API（/fe/im/message|session）
  * @author chenweihua
  */
 import { request } from '@/service/request';
 
 /**
  * 发送消息
- * 20260807-迁移到 V2：/admin/mmLayIMData/message/send → POST /fe/im/message/send
+ * V2：POST /fe/im/message/send
  * 参数修复：V2 是 @RequestBody SendMessageCommand（JSON），不再支持 multipart 直传文件；
  * 文件需先上传拿到 fileUrl，再以 fileName/fileSize/fileUrl 字段随消息提交。
  */
@@ -41,7 +40,7 @@ export function sendMsg(data: {
 
 /**
  * 撤回消息
- * 20260807-迁移到 V2：/admin/mmLayIMData/withdrawData(GET) → POST /fe/im/message/withdraw {msgId}
+ * V2：POST /fe/im/message/withdraw {msgId}
  */
 export function recallMessage(params: { msgId: string }) {
   return request<any>({
@@ -53,7 +52,7 @@ export function recallMessage(params: { msgId: string }) {
 
 /**
  * 标记消息已读
- * 20260807-迁移到 V2：/admin/mmLayIMData/setRead(PUT) → POST /fe/im/message/read {fromUserId, type}
+ * V2：POST /fe/im/message/read {fromUserId, type}
  * 20260808-修复：后端 controller 用 @RequestParam（query/form），不是 @RequestBody。
  * 原代码用 data: 发 body 会导致 500 - Required request parameter 'fromUserId' is not present。
  */
@@ -67,7 +66,7 @@ export function markAsRead(params: { fromUserId: string; type?: string }) {
 
 /**
  * 删除会话
- * 20260807-迁移到 V2：/admin/mmLayIMData/deleteLayimUser(GET) → DELETE /fe/im/session/delete?toUserId&type
+ * V2：DELETE /fe/im/session/delete?toUserId&type
  */
 export function deleteSession(params: { toUserId: string; type?: string }) {
   return request<any>({
@@ -79,9 +78,7 @@ export function deleteSession(params: { toUserId: string; type?: string }) {
 
 /**
  * 置顶/取消置顶会话
- * 20260807-迁移到 V2：/admin/mmLayIMData/addTopping(GET) →
- * 置顶 POST /fe/im/session/pin {toUserId,type}；取消置顶 DELETE /fe/im/session/unpin?toUserId&type。
- * 参数修复：旧接口只有"置顶"一个入口靠 isTop 区分，V2 拆成 pin/unpin 两个端点。
+ * V2：置顶 POST /fe/im/session/pin；取消 DELETE /fe/im/session/unpin
  */
 export function setSessionTop(params: { toUserId: string; isTop: boolean; type?: string }) {
   const type = params.type || 'friend';

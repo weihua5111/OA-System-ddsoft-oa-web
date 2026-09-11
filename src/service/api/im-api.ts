@@ -1,16 +1,12 @@
 /**
- * IM 消息相关 API
- * 20260807-IM V2 迁移：原对接旧jees-系统 /admin/mmLayIMData/* 接口，
- * 现统一迁移到后端已存在的 V2 接口 /fe/im/*（会话 session、消息 message、群 group）。
- * 迁移原因：旧 mmLayIMData 控制器已下线，且旧接口参数命名（id/num/groupid/addIds）与 V2 不一致。
- * 为避免其它文件引用报错，本文件只调整 url 与请求参数结构，保留原有导出函数签名。
+ * IM 会话/消息/群等 V2 API（/fe/im/*）
  * @author chenweihua
  */
 import { request } from '@/service/request';
 
 /**
  * 获取会话列表
- * 20260807-迁移到 V2：/admin/mmLayIMData/findListLayimUser → GET /fe/im/session/list
+ * V2：GET /fe/im/session/list
  * V2 接口不接收 type 参数（后端按当前登录用户返回全部会话），保留入参仅为兼容旧调用方。
  */
 export function getMsgList(_params?: { type?: string }) {
@@ -31,12 +27,11 @@ export function getSessionList() {
   });
 }
 
-// 20260807-死代码清理：原 getMoreMsg（/admin/mmLayIMData/getUserChatlogLimitNum）全局无调用方，
 // 历史消息统一走 fetchChatHistoryCompat（已迁移到 GET /fe/im/message/history），故删除该重复包装函数。
 
 /**
  * 发送消息
- * 20260807-迁移到 V2：/admin/mmLayIMData/message/send → POST /fe/im/message/send
+ * V2：POST /fe/im/message/send
  * 参数修复：V2 使用 @RequestBody SendMessageCommand，字段为
  * {fromId,toUserId,content,contentType,type,cid,msgId,msgSourceType,replyCid,replyContent,replyInfo,fileName,fileSize,fileUrl,extendData}。
  * 旧实现把文件塞进 FormData 直传消息接口，V2 不接收 multipart：
@@ -81,7 +76,7 @@ export function sendMsg(data: {
 
 /**
  * 删除会话
- * 20260807-迁移到 V2：/admin/mmLayIMData/deleteLayimUser(GET) → DELETE /fe/im/session/delete?toUserId&type
+ * V2：DELETE /fe/im/session/delete?toUserId&type
  * 参数修复：V2 新增 type（friend/group），后端默认 friend。
  */
 export function delMsg(params: { toUserId: string; type?: string }) {
@@ -109,7 +104,7 @@ export function addMsg(data: { toUserId: string; type?: string }) {
 
 /**
  * 消息置顶
- * 20260807-迁移到 V2：/admin/mmLayIMData/addTopping(GET) → POST /fe/im/session/pin {toUserId, type}
+ * V2：POST /fe/im/session/pin {toUserId, type}
  * 20260808-修复：后端 controller 用 @RequestParam（query/form），不是 @RequestBody。
  * 原代码用 data: 发 body 会导致 500 - Required request parameter 'toUserId' is not present。
  */
@@ -123,7 +118,7 @@ export function setMsgTop(params: { toUserId: string; type?: string }) {
 
 /**
  * 取消置顶
- * 20260807-迁移到 V2：/admin/mmLayIMData/deleteTopping(GET) → DELETE /fe/im/session/unpin?toUserId&type
+ * V2：DELETE /fe/im/session/unpin?toUserId&type
  */
 export function cancelMsgTop(params: { toUserId: string; type?: string }) {
   return request({
@@ -135,7 +130,7 @@ export function cancelMsgTop(params: { toUserId: string; type?: string }) {
 
 /**
  * 设置免打扰
- * 20260807-迁移到 V2：/admin/mmLayIMData/setNotDisturb(GET) → POST /fe/im/session/notDisturb
+ * V2：POST /fe/im/session/notDisturb
  * 20260808-修复：后端 controller 用 @RequestParam（query/form），不是 @RequestBody。
  * 参数修复：V2 的 notDisturb 是字符串 '1'/'0'（不是 boolean），这里统一把入参 isDisturb 转成字符串。
  */
@@ -153,7 +148,7 @@ export function setNotDisturb(params: { toUserId: string; isDisturb?: boolean; t
 
 /**
  * 设置已读（清除未读）
- * 20260807-迁移到 V2：/admin/mmLayIMData/setUnread(GET) → POST /fe/im/session/clearUnread {toUserId, type}
+ * V2：POST /fe/im/session/clearUnread {toUserId, type}
  * 20260808-修复：后端 controller 用 @RequestParam（query/form），不是 @RequestBody。
  * 原代码用 data: 发 body 会导致 500 - Required request parameter 'toUserId' is not present。
  * 参数修复：V2 语义为"清除未读"（badge = 0），与前端【标记已读】对应，故 badge 入参仅保留兼容不再下发。
@@ -221,7 +216,7 @@ export function fetchUsersInfo(ids: Array<string | number>) {
 
 /**
  * 清空会话聊天记录
- * 20260807-迁移到 V2：原 /admin/mmLayIMData/clearChatHistory(GET) → DELETE /fe/im/session/delete?toUserId&type
+ * V2：DELETE /fe/im/session/delete?toUserId&type
  * 20260901-修复：session/delete 实际删除的是会话本身（连同会话一并清空），不是用户要的"只清空消息、保留会话"。
  * 改为对接后端新增的 /fe/im/message/clear?toUserId&type，对标微信/企微的"清空聊天记录"语义。
  */
@@ -269,7 +264,7 @@ export async function uploadImFile(file: File) {
 
 /**
  * 撤回消息
- * 20260807-迁移到 V2：/admin/mmLayIMData/withdrawData(GET) → POST /fe/im/message/withdraw {msgId}
+ * V2：POST /fe/im/message/withdraw {msgId}
  * 20260808-修复：后端 controller 用 @RequestParam（query/form），不是 @RequestBody。
  * 原代码用 data: 发 body 会导致 500 - Required request parameter 'msgId' is not present。
  */
@@ -281,12 +276,11 @@ export function recallMessage(params: { msgId: string }) {
   });
 }
 
-// 20260807-死代码清理：原 refreshImCustomListUser（/admin/mmLayIMData/refreshImCustomListUser）
 // 全局无调用方，且 V2 无对应接口，故删除。
 
 /**
  * 获取群聊列表
- * 20260807-迁移到 V2：/admin/mmLayIMData/findListLayimGroup → GET /fe/im/group/list
+ * V2：GET /fe/im/group/list
  * V2 不接收 type 参数，保留入参仅为兼容旧调用方。
  */
 export function getGroupChatList(_params?: { type?: string }) {
@@ -296,12 +290,7 @@ export function getGroupChatList(_params?: { type?: string }) {
   });
 }
 
-// 20260807-死代码清理：以下旧群管理包装函数全局均无调用方（群操作统一走 store action 或组件内 request），
-// 且 URL 全部指向已下线的 /admin/mmLayIMData/*，故一并删除，避免后续误用：
-// getGroupUserAll / getGroupInfo / updateLayimGroup / addGroup / appendGroupUser /
-// deleteGroupUser / quitGroup / getGroupMembers / getDeptUserData / getIMInitData。
-// 对应 V2 接口分别为 /fe/im/group/members|info|update|create|addMember|removeMember|leave|list，
-// 联系人数据统一走 /admin/userselector/tree + /admin/userselector/list。
+// 群相关旧包装已删除；统一走 /fe/im/group/* 与 userselector。
 
 /**
  * 解散群聊
@@ -406,9 +395,7 @@ export function getHotSearches(limit: number = 10) {
 
 /**
  * 获取IM前端持久化配置
- * 用于后端统一控制前端 localStorage 持久化行为
- * TODO(后端待补)：V2 /fe/im/* 暂无持久化配置接口，旧 /admin/mmLayIMData/persist/config 已下线。
- * 不伪造后端不存在的接口，返回空配置，由调用方 loadPersistConfigFromServer 兜底。
+ * V2 刻意省略：暂无服务端持久化配置接口，返回空由调用方兜底。
  */
 export function getPersistConfig() {
   return Promise.resolve({ data: null as unknown as any, error: null });
@@ -416,7 +403,7 @@ export function getPersistConfig() {
 
 /**
  * 获取持久化调试信息
- * TODO(后端待补)：同上，V2 暂无对应接口，返回空。
+ * V2 刻意省略：同上，V2 暂无对应接口，返回空。
  */
 export function getPersistDebugInfo() {
   return Promise.resolve({ data: null as unknown as any, error: null });
