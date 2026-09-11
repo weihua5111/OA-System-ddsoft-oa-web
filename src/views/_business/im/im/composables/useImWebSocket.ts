@@ -75,8 +75,8 @@ function webTransportConfigured(): boolean {
   return Boolean(url && url.trim() && typeof globalThis !== 'undefined' && 'WebTransport' in globalThis);
 }
 
-/** WebSocket 原生端点由后端 /ws-im-native/websocket/{userId} 提供，开发环境通过 /dev-api 代理转发。 */
-const WS_PROXY_PATH = '/dev-api/ws-im-native/websocket';
+/** WebSocket 原生端点：走 Vite `/ws-im-native` 专用 WS 代理（勿经 /dev-api，避免握手被剥离失败） */
+const WS_PROXY_PATH = '/ws-im-native/websocket';
 
 /** WebSocket 实例 */
 let ws: WebSocket | null = null;
@@ -393,9 +393,13 @@ function canAcceptMessage(data: any): boolean {
   // 只用稳定消息 ID 去重；禁止用 data.id（会话对端 ID），否则同会话多条消息会被误杀
   const dedupId = String(data?.msgId || data?.cid || '');
   if (!dedupId) return true;
-  if (recentMessageIds.has(dedupId)) return false;
-  trackRecentMessageId(dedupId);
-  return true;
+  // 仅探测是否已见；真正 track 放到入库成功之后，避免「记过 ID 但没挂上会话」导致永久丢消息
+  return !recentMessageIds.has(dedupId);
+}
+
+function markMessageAccepted(data: any) {
+  const dedupId = String(data?.msgId || data?.cid || '');
+  if (dedupId) trackRecentMessageId(dedupId);
 }
 
 export function getCurrentStrategy(): ConnectionStrategy {
@@ -462,6 +466,7 @@ function getSessionId(): string {
 
 function getWebSocketUrl(): string {
   const token = getAuthToken();
+  const userId = getSessionId();
   const clientId = import.meta.env.VITE_APP_CLIENT_ID;
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
   const params = new URLSearchParams();
@@ -470,12 +475,17 @@ function getWebSocketUrl(): string {
     imWsWarn('[IM WS] token 为空，跳过本次 WebSocket 握手，等待登录态恢复后重连');
     return '';
   }
+  if (!userId) {
+    imWsWarn('[IM WS] userId 为空，跳过本次 WebSocket 握手');
+    return '';
+  }
   params.set('Authorization', `Bearer ${token}`);
+  params.set('userId', String(userId));
   if (clientId) params.set('clientid', clientId);
   params.set('instanceId', getOrCreateImTabInstanceId());
 
-  // 统一使用后端实际存在的 /resource/websocket 端点；开发环境通过 Vite /dev-api 代理转发，避免硬编码后端地址。
-  const wsUrl = `${protocol}//${window.location.host}${WS_PROXY_PATH}?${params.toString()}`;
+  // 20260911：路径带 userId，避免后端从 /ws-im-native/websocket 误解析成 userId=ws-im-native
+  const wsUrl = `${protocol}//${window.location.host}${WS_PROXY_PATH}/${encodeURIComponent(String(userId))}?${params.toString()}`;
   imWsLog('[IM WS] 连接后端资源 WebSocket:', wsUrl.replace(/Authorization=[^&]+/, 'Authorization=***'));
   return wsUrl;
 }
@@ -533,7 +543,10 @@ function ingestRealtimeChatMessage(data: ImRealtimePayload, chatType: 'friend' |
   const msgObj = normalizeImMessage(data, { currentUserId: userId, chatType });
   if (!msgObj) return;
 
-  systemDesignStore.addMessageToSession(msgObj);
+  const attached = systemDesignStore.addMessageToSession(msgObj);
+  if (attached) {
+    markMessageAccepted(data);
+  }
 
   // 非 /wecom 前台或页面不可见时弹系统通知
   const onWecom =
