@@ -87,8 +87,7 @@ async function getSenderNameByFromId(msg: MessageItem): Promise<string> {
       return profile.name || profile.nickName || profile.userName;
     }
 
-    // 20260807-迁移到 V2：/admin/mmLayIMData/getUsersInfo → GET /fe/im/session/userInfo?userId
-    // 说明：V2 无批量接口，这里按单用户查询；响应体直接是用户资料（非按 id 键控的对象）。
+    // 20260911：优先内存/本地缓存；缺省再走单用户 userInfo（合并转发场景已用 usersInfo 批量预热）
     try {
       const res: any = await request({
         url: '/fe/im/session/userInfo',
@@ -266,23 +265,20 @@ async function executeForward(users: UserItem[]) {
         ];
 
         if (uniqueFromIds.length > 0) {
-          console.log('[ForwardDialog] 准备获取用户信息的 IDs:', uniqueFromIds);
-          // TODO(后端待补)：旧 /admin/mmLayIMData/getUsersInfo 批量接口在 V2 无对应；
-          // V2 仅提供单用户 GET /fe/im/session/userInfo?userId，这里先跳过批量预加载，
-          // 发送者名称由 getSenderNameByFromIdSync 的本地缓存兜底。如需完整名称可改为逐条查询。
-          void uniqueFromIds;
-        } else {
-          console.log('[ForwardDialog] 没有找到 fromId');
+          try {
+            const res: any = await request({
+              url: '/fe/im/session/usersInfo',
+              method: 'get',
+              params: { ids: uniqueFromIds.join(',') }
+            });
+            const map = res?.data || res || {};
+            if (map && typeof map === 'object') {
+              userInfoCache.value = { ...userInfoCache.value, ...map };
+            }
+          } catch (e) {
+            console.warn('[ForwardDialog] 批量用户资料预热失败，回退本地名称:', e);
+          }
         }
-
-        // 调试：检查每条消息的 fromId
-        selectedMessages.value.forEach((msg, idx) => {
-          const fromId = (msg as any).fromid || (msg as any).fromId || (msg as any).userId || (msg as any).userid;
-          const fromusername =
-            (msg as any).fromusername || msg.fromName || (msg as any).username || (msg as any).fromUserName;
-          console.log(`[ForwardDialog] 消息[${idx}] fromId: ${fromId}, fromusername: ${fromusername}`);
-          console.log(`[ForwardDialog] 消息[${idx}] 完整字段:`, JSON.stringify(msg));
-        });
 
         const mergePayload = {
           title: `${fromName}与${toName}的聊天记录`,

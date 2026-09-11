@@ -34,8 +34,8 @@ export function sendMsg(data: {
       msgId: data.msgId,
       fileName: data.fileName,
       fileSize: data.fileSize,
-      fileUrl: data.fileUrl,
-    },
+      fileUrl: data.fileUrl
+    }
   });
 }
 
@@ -47,7 +47,7 @@ export function recallMessage(params: { msgId: string }) {
   return request<any>({
     url: '/fe/im/message/withdraw',
     method: 'post',
-    data: { msgId: params.msgId },
+    data: { msgId: params.msgId }
   });
 }
 
@@ -61,7 +61,7 @@ export function markAsRead(params: { fromUserId: string; type?: string }) {
   return request<any>({
     url: '/fe/im/message/read',
     method: 'post',
-    params: { fromUserId: params.fromUserId, type: params.type || 'friend' },
+    params: { fromUserId: params.fromUserId, type: params.type || 'friend' }
   });
 }
 
@@ -73,7 +73,7 @@ export function deleteSession(params: { toUserId: string; type?: string }) {
   return request<any>({
     url: '/fe/im/session/delete',
     method: 'delete',
-    params: { toUserId: params.toUserId, type: params.type || 'friend' },
+    params: { toUserId: params.toUserId, type: params.type || 'friend' }
   });
 }
 
@@ -89,21 +89,19 @@ export function setSessionTop(params: { toUserId: string; isTop: boolean; type?:
     return request<any>({
       url: '/fe/im/session/pin',
       method: 'post',
-      data: { toUserId: params.toUserId, type },
+      data: { toUserId: params.toUserId, type }
     });
   }
   return request<any>({
     url: '/fe/im/session/unpin',
     method: 'delete',
-    params: { toUserId: params.toUserId, type },
+    params: { toUserId: params.toUserId, type }
   });
 }
 
 /**
- * 转发消息
- * TODO(后端待补)：V2 /fe/im/message/* 无 forward 接口，原 /admin/mmLayIMData/forwardMessage 也从未实现。
- * 20260807-不伪造后端接口：这里改为按"转发即向目标会话重新发送一条消息"实现，
- * 调用方需自行带上被转发消息的 content/contentType 等内容。
+ * 转发消息（标准实现：向目标会话重发，带 msgSourceType=2）
+ * V2 无独立 forward 端点，语义等同 send + 转发来源标记。
  */
 export function forwardMessage(data: {
   toUserId: string;
@@ -120,7 +118,7 @@ export function forwardMessage(data: {
       content: data.content || '',
       contentType: data.contentType || 'TEXT',
       type: data.type || 'friend',
-      msgSourceType: 2,
-    },
+      msgSourceType: 2
+    }
   });
 }

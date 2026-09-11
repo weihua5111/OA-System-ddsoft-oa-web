@@ -3,14 +3,15 @@
  * 全局头部消息铃铛按钮
  *
  * 功能：
- * 1. 显示未读消息计数（从后端同步 + WebSocket 实时递增）
- * 2. 下拉显示最近消息列表（内存中的实时推送消息）
- * 3. 全部已读 / 查看全部跳转
+ * 1. 显示未读消息计数（OA 站内信 + IM 会话未读）
+ * 2. 下拉显示最近消息列表（内存中的实时推送 + IM 预览）
+ * 3. 全部已读 / 查看全部跳转；点击 IM 项进入 /wecom 对应会话
  */
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
-import { useNoticeStore } from '@/store/modules/notice';
+import { type NoticeItem, useNoticeStore } from '@/store/modules/notice';
+import { useSystemDesignStore } from '@/store/modules/systemDesign';
 
 defineOptions({
   name: 'MessageButton'
@@ -19,13 +20,23 @@ defineOptions({
 const show = ref(false);
 const router = useRouter();
 const noticeStore = useNoticeStore();
+const systemDesignStore = useSystemDesignStore();
 const { state, unreadCount } = storeToRefs(noticeStore);
 
-/** 未读消息数（max 99） */
-const noticeNum = computed(() => unreadCount.value || 0);
+/** 角标 = OA 未读 + IM 会话未读 */
+const noticeNum = computed(() => (unreadCount.value || 0) + (systemDesignStore.totalUnread || 0));
 
 /** 弹窗内显示的消息列表（最多 10 条） */
 const displayNotices = computed(() => state.value.notices.slice(0, 10));
+
+function noticeText(notice: NoticeItem): string {
+  const m = notice.message;
+  if (typeof m === 'string') return m;
+  if (m && typeof m === 'object') {
+    return String(m.title || m.content || m.message || notice.title || '新通知');
+  }
+  return String(notice.title || '新通知');
+}
 
 /** 全部已读 */
 async function handleReadAll() {
@@ -39,16 +50,28 @@ function toAllNotifications() {
 }
 
 /** 点击单条消息 */
-function handleClickNotice(notice: any) {
+function handleClickNotice(notice: NoticeItem) {
   noticeStore.readNotice(notice);
-  // 如果有跳转链接则打开
+  show.value = false;
+
+  if (notice.kind === 'im' && notice.sessionId) {
+    router.push({
+      path: '/wecom',
+      query: {
+        sessionId: String(notice.sessionId),
+        type: String(notice.chatType || 'friend')
+      }
+    });
+    return;
+  }
+
+  // OA / 流程：有跳转链接则打开
   if (notice.message?.contentUrl) {
     window.open(notice.message.contentUrl, '_blank');
   }
 }
 
 onMounted(() => {
-  // 初始化时从后端同步未读数
   if (!noticeStore.initialized) {
     noticeStore.syncUnreadCount();
   }
@@ -63,7 +86,8 @@ onMounted(() => {
         class="bell-button h-36px text-icon"
         :focusable="false"
         :title="$t('page.home.message')"
-       :aria-label="$t('common.ariaLabel.notification')">
+        :aria-label="$t('common.ariaLabel.notification')"
+      >
         <NBadge :value="noticeNum" :max="99" :offset="[2, -2]">
           <div class="bell-icon flex-center gap-8px">
             <SvgIcon local-icon="bell" />
@@ -97,25 +121,43 @@ onMounted(() => {
       </template>
       <NScrollbar class="h-260px">
         <template v-if="displayNotices.length">
-          <template v-for="(message, index) in displayNotices" :key="index">
+          <template v-for="(message, index) in displayNotices" :key="String(message.id || message.sessionId || index)">
             <NDivider v-show="index !== 0" />
-            <div class="flex cursor-pointer" @click="handleClickNotice(message)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <div class="flex-col justify-between gap-3px">
-                <NEllipsis class="w-260px">{{ message.message }}</NEllipsis>
-                <span class="text-#898989">
-                  {{ message.time }}
-                </span>
+            <div
+              class="flex cursor-pointer items-start justify-between gap-8px"
+              role="button"
+              tabindex="0"
+              @click="handleClickNotice(message)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <div class="min-w-0 flex-col justify-between gap-3px">
+                <div class="flex items-center gap-6px">
+                  <NTag v-if="message.kind === 'im'" size="small" type="info" :bordered="false">IM</NTag>
+                  <NEllipsis class="w-220px">{{ noticeText(message) }}</NEllipsis>
+                </div>
+                <span class="text-#898989">{{ message.time }}</span>
               </div>
-              <div>
-                <NTag :type="message.read ? 'success' : 'error'">{{ message.read ? '已读' : '未读' }}</NTag>
-              </div>
+              <NTag :type="message.read ? 'success' : 'error'" size="small">
+                {{ message.read ? '已读' : '未读' }}
+              </NTag>
             </div>
           </template>
         </template>
         <NEmpty v-else class="h-180px flex-center" />
       </NScrollbar>
       <template #footer>
-        <div class="flex items-center justify-end">
+        <div class="flex items-center justify-between gap-8px">
+          <NButton
+            quaternary
+            size="small"
+            @click="
+              router.push('/wecom');
+              show = false;
+            "
+          >
+            打开消息
+          </NButton>
           <NButton type="primary" size="small" @click="toAllNotifications">查看全部</NButton>
         </div>
       </template>

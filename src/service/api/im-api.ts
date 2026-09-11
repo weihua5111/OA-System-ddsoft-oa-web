@@ -16,7 +16,7 @@ import { request } from '@/service/request';
 export function getMsgList(_params?: { type?: string }) {
   return request({
     url: '/fe/im/session/list',
-    method: 'get',
+    method: 'get'
   });
 }
 
@@ -27,7 +27,7 @@ export function getMsgList(_params?: { type?: string }) {
 export function getSessionList() {
   return request({
     url: '/fe/im/session/list',
-    method: 'get',
+    method: 'get'
   });
 }
 
@@ -65,7 +65,7 @@ export function sendMsg(data: {
     type: data.type || 'friend',
     cid: data.cid || data.msgId,
     msgId: data.msgId,
-    replyInfo: data.replyInfo,
+    replyInfo: data.replyInfo
   };
   // 图片/文件消息附带的文件元信息（由调用方上传后回填）
   if (data.fileName) body.fileName = data.fileName;
@@ -75,7 +75,7 @@ export function sendMsg(data: {
   return request({
     url: '/fe/im/message/send',
     method: 'post',
-    data: body,
+    data: body
   });
 }
 
@@ -88,7 +88,7 @@ export function delMsg(params: { toUserId: string; type?: string }) {
   return request({
     url: '/fe/im/session/delete',
     method: 'delete',
-    params: { toUserId: params.toUserId, type: params.type || 'friend' },
+    params: { toUserId: params.toUserId, type: params.type || 'friend' }
   });
 }
 
@@ -103,7 +103,7 @@ export function addMsg(data: { toUserId: string; type?: string }) {
   return request({
     url: '/fe/im/session/userInfo',
     method: 'get',
-    params: { userId: data.toUserId },
+    params: { userId: data.toUserId }
   });
 }
 
@@ -117,7 +117,7 @@ export function setMsgTop(params: { toUserId: string; type?: string }) {
   return request({
     url: '/fe/im/session/pin',
     method: 'post',
-    params: { toUserId: params.toUserId, type: params.type || 'friend' },
+    params: { toUserId: params.toUserId, type: params.type || 'friend' }
   });
 }
 
@@ -129,7 +129,7 @@ export function cancelMsgTop(params: { toUserId: string; type?: string }) {
   return request({
     url: '/fe/im/session/unpin',
     method: 'delete',
-    params: { toUserId: params.toUserId, type: params.type || 'friend' },
+    params: { toUserId: params.toUserId, type: params.type || 'friend' }
   });
 }
 
@@ -146,8 +146,8 @@ export function setNotDisturb(params: { toUserId: string; isDisturb?: boolean; t
     params: {
       toUserId: params.toUserId,
       notDisturb: params.isDisturb ? '1' : '0',
-      type: params.type || 'friend',
-    },
+      type: params.type || 'friend'
+    }
   });
 }
 
@@ -162,7 +162,7 @@ export function setUnread(params: { toUserId: string; badge?: number; type?: str
   return request({
     url: '/fe/im/session/clearUnread',
     method: 'post',
-    params: { toUserId: params.toUserId, type: params.type || 'friend' },
+    params: { toUserId: params.toUserId, type: params.type || 'friend' }
   });
 }
 
@@ -177,7 +177,7 @@ export function markMessageRead(params: { fromUserId: string; type?: string }) {
   return request({
     url: '/fe/im/message/read',
     method: 'post',
-    params: { fromUserId: params.fromUserId, type: params.type || 'friend' },
+    params: { fromUserId: params.fromUserId, type: params.type || 'friend' }
   });
 }
 
@@ -195,8 +195,27 @@ export function markSessionUnread(params: { toUserId: string; badge?: number; ty
       toUserId: params.toUserId,
       type: params.type || 'friend',
       // 防御性下限：未读数 <= 0 失去"标为未读"语义，后端也会兜底为 1
-      badge: params.badge && params.badge > 0 ? params.badge : 1,
-    },
+      badge: params.badge && params.badge > 0 ? params.badge : 1
+    }
+  });
+}
+
+/**
+ * 批量获取用户资料（合并转发预热发送者名称）
+ * V2：GET /fe/im/session/usersInfo?ids=1,2,3
+ */
+export function fetchUsersInfo(ids: Array<string | number>) {
+  const cleaned = (ids || [])
+    .map(String)
+    .map(s => s.trim())
+    .filter(Boolean);
+  if (!cleaned.length) {
+    return Promise.resolve({ data: {} as Record<string, any>, error: null });
+  }
+  return request<Record<string, any>>({
+    url: '/fe/im/session/usersInfo',
+    method: 'get',
+    params: { ids: cleaned.join(',') }
   });
 }
 
@@ -210,7 +229,7 @@ export function clearChatHistory(params: { toUserId: string; type?: string }) {
   return request({
     url: '/fe/im/message/clear',
     method: 'post',
-    params: { toUserId: params.toUserId, type: params.type || 'friend' },
+    params: { toUserId: params.toUserId, type: params.type || 'friend' }
   });
 }
 
@@ -230,9 +249,7 @@ export const IM_UPLOAD_MODULE = 'im';
 export async function uploadImFile(file: File) {
   const { uploadFile } = await import('@/service/api/system/personal-setting');
   const uploaded = await uploadFile(file, IM_UPLOAD_MODULE);
-  const fileInfo = Array.isArray(uploaded)
-    ? uploaded[0]
-    : uploaded;
+  const fileInfo = Array.isArray(uploaded) ? uploaded[0] : uploaded;
   // uploadFile 已把 {data:[...]} 归一到 FileInfo（{fileName,fileSize,fileType,fileHref}）；
   // 保持与旧 {url,name,size} 契约一致，方便 store 无感复用。
   if (fileInfo && (fileInfo as any).fileHref) {
@@ -260,7 +277,7 @@ export function recallMessage(params: { msgId: string }) {
   return request({
     url: '/fe/im/message/withdraw',
     method: 'post',
-    params: { msgId: params.msgId },
+    params: { msgId: params.msgId }
   });
 }
 
@@ -275,7 +292,7 @@ export function recallMessage(params: { msgId: string }) {
 export function getGroupChatList(_params?: { type?: string }) {
   return request({
     url: '/fe/im/group/list',
-    method: 'get',
+    method: 'get'
   });
 }
 
@@ -294,7 +311,7 @@ export function disbandGroup(params: { groupId: string }) {
   return request({
     url: '/fe/im/group/disband',
     method: 'delete',
-    params: { groupId: params.groupId },
+    params: { groupId: params.groupId }
   });
 }
 
@@ -305,7 +322,7 @@ export function getIMUserInfo(userId: string) {
   return request<any>({
     url: '/fe/im/session/userInfo',
     method: 'get',
-    params: { userId },
+    params: { userId }
   });
 }
 
@@ -359,7 +376,7 @@ export function searchMessages(data: MessageSearchRequest) {
   return request<MessageSearchResponse>({
     url: '/fe/im/search/message',
     method: 'post',
-    data,
+    data
   });
 }
 
@@ -370,7 +387,7 @@ export function getSearchHistory(limit: number = 20) {
   return request({
     url: '/fe/im/search/history',
     method: 'get',
-    params: { limit },
+    params: { limit }
   });
 }
 
@@ -381,7 +398,7 @@ export function getHotSearches(limit: number = 10) {
   return request({
     url: '/fe/im/search/hot',
     method: 'get',
-    params: { limit },
+    params: { limit }
   });
 }
 
@@ -414,7 +431,7 @@ export function addFavorite(params: { msgId: string }) {
   return request({
     url: '/admin/im/favorite/add',
     method: 'post',
-    data: params,
+    data: params
   });
 }
 
@@ -427,7 +444,7 @@ export function removeFavorite(params: { id: string }) {
   return request({
     url: '/admin/im/favorite/remove',
     method: 'post',
-    params: { id: params.id },
+    params: { id: params.id }
   });
 }
 
@@ -438,6 +455,6 @@ export function getFavoriteList(params?: { page?: number; pageSize?: number }) {
   return request({
     url: '/admin/im/favorite/list',
     method: 'get',
-    params,
+    params
   });
 }

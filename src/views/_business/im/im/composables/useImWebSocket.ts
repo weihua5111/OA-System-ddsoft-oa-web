@@ -18,6 +18,7 @@ import { ref } from 'vue';
 import { request } from '@/service/request';
 import { getToken } from '@/store/modules/auth/shared';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
+import { useNoticeStore } from '@/store/modules/notice';
 import { localStg } from '@/utils/storage';
 import { getOrCreateImTabInstanceId } from '@/utils/websocket';
 import {
@@ -548,12 +549,27 @@ function ingestRealtimeChatMessage(data: ImRealtimePayload, chatType: 'friend' |
     markMessageAccepted(data);
   }
 
-  // 非 /wecom 前台或页面不可见时弹系统通知
+  // 非自己发的消息：不在 /wecom 前台时写入右上角通知 + 浏览器系统通知
+  if (msgObj.mine) return;
+
   const onWecom =
     typeof location !== 'undefined' && (location.pathname === '/wecom' || location.pathname.startsWith('/wecom/'));
   const pageHidden = typeof document !== 'undefined' && document.hidden;
-  if (chatType === 'friend' && !msgObj.mine && (!onWecom || pageHidden)) {
-    showNotification(msgObj.fromName || '新消息', getImMessagePreview(msgObj));
+  if (!onWecom || pageHidden) {
+    const preview = getImMessagePreview(msgObj);
+    const sessionId = String(msgObj.toUserId || msgObj.msgSourceId || msgObj.fromId || '');
+    showNotification(msgObj.fromName || '新消息', preview, sessionId, chatType);
+    try {
+      useNoticeStore().addImNotice({
+        sessionId,
+        chatType,
+        fromName: msgObj.fromName || '新消息',
+        preview,
+        msgId: msgObj.msgId
+      });
+    } catch (e) {
+      imWsWarn('[IM WS] 写入头部通知失败', e);
+    }
   }
 }
 
@@ -674,10 +690,25 @@ function handleReadReceipt(data: any) {
   if (changed) systemDesignStore.saveStateToStorage();
 }
 
-function showNotification(title: string, body: string) {
-  if ('Notification' in window && Notification.permission === 'granted') {
-    new Notification(title, { body, icon: '/logo.png', tag: `im_${Date.now()}` });
-  }
+function showNotification(title: string, body: string, sessionId?: string, chatType?: string) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  const n = new Notification(title, {
+    body,
+    icon: '/logo.png',
+    tag: sessionId ? `im_${sessionId}` : `im_${Date.now()}`
+  });
+  n.onclick = () => {
+    try {
+      window.focus();
+      const q = new URLSearchParams();
+      if (sessionId) q.set('sessionId', sessionId);
+      if (chatType) q.set('type', chatType);
+      const url = q.toString() ? `/wecom?${q.toString()}` : '/wecom';
+      window.location.assign(url);
+    } catch {
+      /* ignore */
+    }
+  };
 }
 
 // ========== 智能心跳（页面可见性感知） ==========

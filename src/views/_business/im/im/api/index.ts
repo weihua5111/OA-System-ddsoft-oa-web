@@ -236,17 +236,48 @@ export function fetchAllUnreadMessages(_params?: { userId?: string }) {
 /**
  * 清除会话未读
  * @description 将会话未读数清零
- * 20260807-迁移到 V2：/admin/mmLayIMData/setUnread → POST /fe/im/session/clearUnread {toUserId, type}
- * 20260808-修复：后端 controller 用 @RequestParam（query/form），不是 @RequestBody。
- * 原代码用 data: 发 body 会导致 500 - Required request parameter 'toUserId' is not present。
- * 参数修复：V2 仅提供"清除未读"语义，不再接收 readStatus，故该入参保留兼容但不下发。
- * TODO(后端待补)：V2 暂无"手动标记为未读"接口。
+ * 20260807-迁移到 V2：/admin/mmLayIMData/setUnread → POST /fe/im/session/clearUnread
  */
-export function fetchSetUnread(params: { readStatus: string; toUserId: string; type?: 'friend' | 'group' }) {
+export function fetchSetUnread(params: { readStatus?: string; toUserId: string; type?: 'friend' | 'group' }) {
   return request<void>({
     url: '/fe/im/session/clearUnread',
     method: 'post',
     params: { toUserId: params.toUserId, type: params.type || 'friend' }
+  });
+}
+
+/**
+ * 手动标记会话为未读（持久化 unread_count）
+ * V2：POST /fe/im/session/markUnread
+ */
+export function fetchMarkUnread(params: { toUserId: string; badge?: number; type?: 'friend' | 'group' }) {
+  return request<void>({
+    url: '/fe/im/session/markUnread',
+    method: 'post',
+    params: {
+      toUserId: params.toUserId,
+      type: params.type || 'friend',
+      badge: params.badge && params.badge > 0 ? params.badge : 1
+    }
+  });
+}
+
+/**
+ * 批量获取用户资料（合并转发预热）
+ * V2：GET /fe/im/session/usersInfo?ids=1,2,3
+ */
+export function fetchUsersInfo(ids: string[]) {
+  const cleaned = (ids || [])
+    .map(String)
+    .map(s => s.trim())
+    .filter(Boolean);
+  if (!cleaned.length) {
+    return Promise.resolve({ data: {} as Record<string, any>, error: null });
+  }
+  return request<Record<string, any>>({
+    url: '/fe/im/session/usersInfo',
+    method: 'get',
+    params: { ids: cleaned.join(',') }
   });
 }
 

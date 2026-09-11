@@ -104,9 +104,33 @@ function openServiceEditor() {
 
 // ========== 生命周期 ==========
 
+/** 从路由打开指定 IM 会话（右上角通知 / 外链深链） */
+async function openSessionFromRoute() {
+  const sessionId = route.query.sessionId;
+  if (!sessionId) return;
+  const type = String(route.query.type || 'friend');
+  activeTab.value = 'chat';
+  chatSubTab.value = 'chat';
+  try {
+    await im.selectSession(String(sessionId), type);
+  } catch (e) {
+    console.warn('[wecom] 打开路由会话失败:', sessionId, e);
+  }
+}
+
 onMounted(async () => {
   await im.initialize();
+  await openSessionFromRoute();
 });
+
+watch(
+  () => [route.query.sessionId, route.query.type],
+  async () => {
+    if (route.path === '/wecom' || route.path.startsWith('/wecom/')) {
+      await openSessionFromRoute();
+    }
+  }
+);
 
 onUnmounted(() => {
   im.disconnectWs();
