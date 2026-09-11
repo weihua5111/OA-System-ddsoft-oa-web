@@ -24,6 +24,9 @@ target/
 .env.*.local
 !.env.example
 
+# Codegraph 本地索引（可重建，勿入库）
+.codegraph/
+
 # ===== Editor =====
 .vscode/*
 !.vscode/extensions.json
