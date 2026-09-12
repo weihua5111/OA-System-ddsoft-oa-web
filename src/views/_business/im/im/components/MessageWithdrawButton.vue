@@ -35,39 +35,19 @@ const canWithdraw = ref(false);
 const retryCount = ref(0);
 const maxRetries = 3;
 
-/** 检查是否可以撤回 */
-const checkCanWithdraw = async () => {
-  try {
-    const currentUserId = getCurrentUserId();
-    if (!currentUserId || !props.message.msgId) return;
-
-    const result = await checkWithdraw({
-      msgId: props.message.msgId,
-      userId: currentUserId
-    });
-    canWithdraw.value = result;
-  } catch (error: any) {
-    console.error('检查撤回权限失败:', error);
-    canWithdraw.value = false;
-
-    // 友好的错误提示
-    if (error?.response?.status === 401) {
-      messageApi.warning('请先登录');
-    } else if (error?.response?.status === 403) {
-      messageApi.warning('您没有权限撤回此消息');
-    } else if (error?.response?.status === 404) {
-      messageApi.warning('消息不存在');
-    } else {
-      messageApi.error('检查撤回权限失败，请稍后重试');
-    }
+/** 处理网络错误（带重试） */
+const handleNetworkError = () => {
+  retryCount.value += 1;
+  if (retryCount.value < maxRetries) {
+    messageApi.warning(`网络错误，正在重试 (${retryCount.value}/${maxRetries})...`);
+    setTimeout(() => {
+      handleWithdrawInternal();
+    }, 1000 * retryCount.value);
+  } else {
+    messageApi.error('网络连接失败，请检查网络后重试');
+    retryCount.value = 0;
   }
 };
-
-/** 是否显示撤回按钮 */
-const showWithdrawButton = computed(() => {
-  // 使用后端权限检查结果，而不是前端简单判断
-  return props.show && canWithdraw.value;
-});
 
 /** 处理撤回错误 */
 const handleWithdrawError = (error: any) => {
@@ -89,20 +69,8 @@ const handleWithdrawError = (error: any) => {
   }
 };
 
-/** 处理网络错误（带重试） */
-const handleNetworkError = () => {
-  retryCount.value += 1;
-  if (retryCount.value < maxRetries) {
-    messageApi.warning(`网络错误，正在重试 (${retryCount.value}/${maxRetries})...`);
-    setTimeout(() => handleWithdraw(), 1000 * retryCount.value);
-  } else {
-    messageApi.error('网络连接失败，请检查网络后重试');
-    retryCount.value = 0;
-  }
-};
-
-/** 执行撤回操作（带重试机制） */
-const handleWithdraw = async () => {
+/** 内部撤回实现 */
+const handleWithdrawInternal = async () => {
   if (!props.message.msgId) return;
 
   const currentUserId = getCurrentUserId();
@@ -128,6 +96,45 @@ const handleWithdraw = async () => {
     emit('withdrawFailed', props.message, error);
   } finally {
     loading.value = false;
+  }
+};
+
+/** 执行撤回操作（带重试机制） */
+const handleWithdraw = async () => {
+  handleWithdrawInternal();
+};
+
+/** 是否显示撤回按钮 */
+const showWithdrawButton = computed(() => {
+  // 使用后端权限检查结果，而不是前端简单判断
+  return props.show && canWithdraw.value;
+});
+
+/** 检查是否可以撤回 */
+const checkCanWithdraw = async () => {
+  try {
+    const currentUserId = getCurrentUserId();
+    if (!currentUserId || !props.message.msgId) return;
+
+    const result = await checkWithdraw({
+      msgId: props.message.msgId,
+      userId: currentUserId
+    });
+    canWithdraw.value = result;
+  } catch (error: any) {
+    console.error('检查撤回权限失败:', error);
+    canWithdraw.value = false;
+
+    // 友好的错误提示
+    if (error?.response?.status === 401) {
+      messageApi.warning('请先登录');
+    } else if (error?.response?.status === 403) {
+      messageApi.warning('您没有权限撤回此消息');
+    } else if (error?.response?.status === 404) {
+      messageApi.warning('消息不存在');
+    } else {
+      messageApi.error('检查撤回权限失败，请稍后重试');
+    }
   }
 };
 
