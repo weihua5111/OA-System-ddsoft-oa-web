@@ -124,6 +124,11 @@ declare namespace Env {
     readonly VITE_WEBSOCKET_URL?: string;
     /** EULA 协议详情地址（登录页勾选框的协议链接，默认指向仓库 EULA.md） */
     readonly VITE_EULA_URL?: string;
+    /**
+     * 是否允许 kkFileView 失败后降级到 Flyfish file-viewer
+     * Y/空=允许降级；N/false=跳过 file-viewer
+     */
+    readonly VITE_FILE_VIEWER_ENABLED?: CommonType.YesOrNo | 'false';
   }
 }
 

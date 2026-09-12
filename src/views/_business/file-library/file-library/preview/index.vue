@@ -2,34 +2,47 @@
 /**
  * 文件预览主入口组件
  *
- * 支持的预览类型：
- * - PDF 文档 (使用 PDF.js)
- * - Word 文档 (使用 vue-office-docx)
- * - Excel 表格 (使用 Luckysheet)
- * - PPT 演示文稿 (使用 PDF.js 预览转换后的 PDF)
- * - 图片文件 (直接显示)
- * - OpenOffice 在线编辑
+ * 降级链路（容错，非互斥开关）：
+ * 1. 图片 → 原生展示
+ * 2. 其它格式 → kkFileView 优先
+ * 3. kk 不通 → Flyfish file-viewer（Office/PDF 等）
+ * 4. 再失败 → 本页旧客户端预览（pdfjs / vue-office / Excel）或下载
  */
-import { computed, onMounted, onUnmounted, shallowRef, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NButton, NSpin, NDrawer, NDrawerContent, NSpace, NIcon, NEmpty, useMessage, useDialog } from 'naive-ui';
-
+import { NButton, NDrawer, NDrawerContent, NEmpty, NIcon, NSpace, NSpin, useDialog, useMessage } from 'naive-ui';
 import {
-  fetchGetFileInfoToById,
+  DeptFileViewer,
+  KkFileViewPreview,
+  isFileViewerEnabled,
+  isFlyfishOfficePreviewable,
+  resolvePreviewFileUrl
+} from '@/components/file-viewer';
+import {
+  downloadFile,
   fetchAddFileInCollect,
-  fetchFindLog,
-  fetchShareToUser,
   fetchAddLogByFileId,
-  downloadFile
+  fetchFindLog,
+  fetchGetFileInfoToById,
+  fetchShareToUser
 } from './file-preview-api';
-import type { FileInfo, FileAuth, PreviewType } from './file-preview-types';
+import type { FileAuth, FileInfo, PreviewType } from './file-preview-types';
 import { getPreviewType } from './file-preview-types';
-import KkFileViewPreview from './KkFileViewPreview.vue';
 import PdfPreview from './PdfPreview.vue';
 import OfficePreview from './OfficePreview.vue';
 import ExcelPreview from './ExcelPreview.vue';
 import OpenOfficeEdit from './OpenOfficeEdit.vue';
 import FileLogDrawer from './FileLogDrawer.vue';
+
+const props = withDefaults(defineProps<Props>(), {
+  fileId: undefined,
+  fullscreen: false
+});
+
+// Emits
+const emit = defineEmits<{
+  (e: 'close'): void;
+}>();
 
 defineOptions({
   name: 'FilePreview'
@@ -48,16 +61,6 @@ interface Props {
   fullscreen?: boolean;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  fileId: undefined,
-  fullscreen: false
-});
-
-// Emits
-const emit = defineEmits<{
-  (e: 'close'): void;
-}>();
-
 // 状态
 const loading = ref(false);
 const fileData = shallowRef<FileInfo | null>(null);
@@ -68,18 +71,38 @@ const logFiles = ref<any[]>([]);
 // 预览类型状态
 const previewType = ref<PreviewType>('iframe');
 const contentHeight = ref(600);
+/** kkFileView 失败后进入下一档 */
+const kkFailed = ref(false);
+/** file-viewer 也失败后进入旧客户端预览 / 下载 */
+const flyfishFailed = ref(false);
+
+const canUseFlyfish = computed(() => {
+  if (!isFileViewerEnabled() || !fileData.value) return false;
+  return isFlyfishOfficePreviewable(fileData.value.fileShowName);
+});
+
+/** 优先 kk（图片除外） */
+const showKkPreview = computed(() => {
+  return Boolean(fileData.value) && previewType.value !== 'image' && !kkFailed.value;
+});
+
+/** kk 不通后降级 file-viewer */
+const showFlyfishPreview = computed(() => {
+  return Boolean(fileData.value) && kkFailed.value && !flyfishFailed.value && canUseFlyfish.value;
+});
+
+/** 两档都不可用时走旧链路 */
+const showLegacyPreview = computed(() => {
+  if (!fileData.value || previewType.value === 'image') return false;
+  if (!kkFailed.value) return false;
+  if (canUseFlyfish.value && !flyfishFailed.value) return false;
+  return true;
+});
 
 // 计算属性
 const effectiveFileId = computed(() => {
   return props.fileId || (route.query.fileId as string);
 });
-
-const fileIdForPreview = computed(() => {
-  return effectiveFileId.value;
-});
-
-// 图片格式列表
-const imgExts = ['.jpg', '.jpeg', '.png', '.gif', '.bmp', '.webp', '.svg'];
 
 // 方法
 async function loadFileDetail() {
@@ -112,7 +135,18 @@ async function loadFileDetail() {
 function handleFilePreview(file: any) {
   const preview = getPreviewType(file.fileShowName);
   previewType.value = preview;
-  console.log('文件预览类型:', preview, '文件名:', file.fileShowName);
+  kkFailed.value = false;
+  flyfishFailed.value = false;
+}
+
+/** kkFileView 不通 → 降级 file-viewer / 旧链路 */
+function handleKkFallback() {
+  kkFailed.value = true;
+}
+
+/** file-viewer 不通 → 再降级旧链路或下载 */
+function handleFlyfishFallback() {
+  flyfishFailed.value = true;
 }
 
 // 收藏/取消收藏
@@ -213,7 +247,7 @@ onMounted(() => {
 // 监听 fileId 变化
 watch(
   () => effectiveFileId.value,
-  (newVal) => {
+  newVal => {
     if (newVal) {
       loadFileDetail();
     }
@@ -227,45 +261,66 @@ watch(
       <!-- 头部 -->
       <div class="preview-header">
         <div class="header-left">
-          <img
-            v-if="fileData?.thumbnailPath"
-            class="file-icon"
-            :src="fileData.thumbnailPath"
-            alt=""
-          />
+          <img v-if="fileData?.thumbnailPath" class="file-icon" :src="fileData.thumbnailPath" alt="" />
           <span class="file-name">{{ fileData?.fileShowName || '加载中...' }}</span>
           <div class="file-meta">
             <span v-if="fileData?.createByName">
-              上传用户：<span class="meta-value">{{ fileData.createByName }}</span>
+              上传用户：
+              <span class="meta-value">{{ fileData.createByName }}</span>
             </span>
             <span v-if="fileData?.createDate" class="ml-15">
-              上传时间：<span class="meta-value">{{ fileData.createDate }}</span>
+              上传时间：
+              <span class="meta-value">{{ fileData.createDate }}</span>
             </span>
             <span v-if="fileData?.origUrl" class="ml-15">
-              位置：<span class="meta-value">{{ fileData.origUrl }}</span>
+              位置：
+              <span class="meta-value">{{ fileData.origUrl }}</span>
             </span>
           </div>
         </div>
 
         <div class="header-right">
-          <div class="action-btn" @click="handleToggleCollect" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <n-icon size="20" aria-hidden="true">
+          <div
+            class="action-btn"
+            role="button"
+            tabindex="0"
+            @click="handleToggleCollect"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <NIcon size="20" aria-hidden="true">
               <i class="i-material-symbols:favorite" />
-            </n-icon>
+            </NIcon>
             <span>{{ fileData?.collectType === 1 ? '取消收藏' : '收藏' }}</span>
           </div>
 
-          <div class="action-btn" @click="handleShowLog" v-if="authRel.createAuth == 1 || authRel.ownerAuth == 1" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <n-icon size="20" aria-hidden="true">
+          <div
+            v-if="authRel.createAuth == 1 || authRel.ownerAuth == 1"
+            class="action-btn"
+            role="button"
+            tabindex="0"
+            @click="handleShowLog"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <NIcon size="20" aria-hidden="true">
               <i class="i-material-symbols:history" />
-            </n-icon>
+            </NIcon>
             <span>日志</span>
           </div>
 
-          <div class="action-btn" @click="handleDownload" v-if="authRel.downAuth == 1 || authRel.ownerAuth == 1" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <n-icon size="20" aria-hidden="true">
+          <div
+            v-if="authRel.downAuth == 1 || authRel.ownerAuth == 1"
+            class="action-btn"
+            role="button"
+            tabindex="0"
+            @click="handleDownload"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <NIcon size="20" aria-hidden="true">
               <i class="i-material-symbols:download" />
-            </n-icon>
+            </NIcon>
             <span>下载</span>
           </div>
 
@@ -273,53 +328,65 @@ watch(
         </div>
       </div>
 
-      <!-- 预览内容区 -->
+      <!-- 预览内容区：kk → file-viewer → 旧客户端，逐级降级 -->
       <div class="preview-content">
-        <!-- PDF 预览 -->
-        <PdfPreview
-          v-if="previewType === 'pdf' && fileData"
+        <!-- 图片：原生展示 -->
+        <div v-if="previewType === 'image' && fileData" class="image-preview" :style="{ height: contentHeight + 'px' }">
+          <img :src="resolvePreviewFileUrl(fileData.fileHref) || fileData.fileHref" :alt="fileData.fileShowName" />
+        </div>
+
+        <!-- 1) 优先 kkFileView -->
+        <KkFileViewPreview
+          v-else-if="showKkPreview && fileData"
           :file-id="fileData.id"
           :file-info="fileData"
           :height="contentHeight"
-          @fallback="previewType = 'iframe'"
+          @fallback="handleKkFallback"
         />
 
-        <!-- Word 预览 -->
-        <OfficePreview
-          v-else-if="previewType === 'docx' && fileData"
-          :src="fileData.fileHref"
-          :file-name="fileData.fileShowName"
-          type="docx"
-          :height="contentHeight"
-        />
-
-        <!-- Excel 预览 -->
-        <ExcelPreview
-          v-else-if="previewType === 'xlsx' && fileData"
-          :src="fileData.fileHref"
+        <!-- 2) kk 不通 → Flyfish file-viewer -->
+        <DeptFileViewer
+          v-else-if="showFlyfishPreview && fileData"
+          :url="fileData.fileHref"
           :file-name="fileData.fileShowName"
           :height="contentHeight"
+          @error="handleFlyfishFallback"
+          @unsupported="handleFlyfishFallback"
         />
 
-        <!-- 图片预览 -->
-        <div
-          v-else-if="previewType === 'image' && fileData"
-          class="image-preview"
-          :style="{ height: contentHeight + 'px' }"
-        >
-          <img :src="fileData.fileHref" :alt="fileData.fileShowName" />
-        </div>
-
-        <!-- kkFileView 预览（统一预览所有格式） -->
-        <KkFileViewPreview
-          v-else-if="fileData"
+        <!-- 3) 再降级：旧 PDF.js -->
+        <PdfPreview
+          v-else-if="showLegacyPreview && previewType === 'pdf' && fileData"
           :file-id="fileData.id"
           :file-info="fileData"
           :height="contentHeight"
           @fallback="handleDownload"
         />
 
-        <!-- 不支持的格式 -->
+        <!-- 3) 再降级：旧 Word -->
+        <OfficePreview
+          v-else-if="showLegacyPreview && previewType === 'docx' && fileData"
+          :src="fileData.fileHref"
+          :file-name="fileData.fileShowName"
+          type="docx"
+          :height="contentHeight"
+        />
+
+        <!-- 3) 再降级：旧 Excel -->
+        <ExcelPreview
+          v-else-if="showLegacyPreview && previewType === 'xlsx' && fileData"
+          :src="fileData.fileHref"
+          :file-name="fileData.fileShowName"
+          :height="contentHeight"
+        />
+
+        <!-- 最终兜底 -->
+        <NEmpty v-else-if="fileData" description="当前无法在线预览该文件">
+          <template #extra>
+            <NButton type="primary" @click="handleDownload">下载查看</NButton>
+          </template>
+        </NEmpty>
+
         <NEmpty v-else description="暂不支持预览该格式">
           <template #extra>
             <NButton type="primary" @click="handleDownload">下载查看</NButton>

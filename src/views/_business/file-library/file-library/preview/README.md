@@ -1,5 +1,17 @@
 # 文件预览模块 - 迁移文档
 
+## 20260912 更新：预览降级链路
+
+顺序（容错，非互斥）：
+
+1. **kkFileView 优先**
+2. kk 不通 → **Flyfish file-viewer**（`@/components/file-viewer`，需格式在 office preset 内）
+3. 仍失败 → 本目录旧 PDF.js / vue-office / Excel，或下载
+
+`VITE_FILE_VIEWER_ENABLED`：是否允许第 2 档降级（`N` 则跳过 file-viewer）。
+
+---
+
 ## 迁移概述
 
 本模块从 `trunk` 项目中的 Vue 2 + Ant Design Vue 代码迁移到 `soybean-master` 项目的 Vue 3 + Naive UI + TypeScript。
