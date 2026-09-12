@@ -18,6 +18,10 @@ import { getCurrentUserId, getCurrentUserName, getSsoUser } from '../utils/user-
 import ImEmpty from './ImEmpty.vue';
 import VideoMessage from './VideoMessage.vue';
 import VoiceMessage from './VoiceMessage.vue';
+// P0-1: 新增消息状态相关组件
+import MessageStatusIcon from './MessageStatusIcon.vue';
+import MessageWithdrawButton from './MessageWithdrawButton.vue';
+import MessageReadReceipt from './MessageReadReceipt.vue';
 import '../styles/im-module.scss';
 
 interface Props {
@@ -34,6 +38,10 @@ const emit = defineEmits<{
   (e: 'forward', payload: Message | Message[] | { messages: Message[]; mode: 'single' | 'merge' }): void;
   (e: 'preview', url: string): void;
   (e: 'download', message: Message): void;
+  // P0-1: 新增撤回相关事件
+  (e: 'withdraw', message: Message): void;
+  (e: 'withdrawSuccess', message: Message): void;
+  (e: 'withdrawFailed', message: Message, error: any): void;
 }>();
 
 const previewImages = ref<string[]>([]);
@@ -1018,6 +1026,23 @@ async function handleUnfavorite(msg: Message) {
   closeContextMenu();
 }
 
+// P0-1: 新增撤回相关处理函数
+function handleMessageWithdraw(message: Message) {
+  emit('withdraw', message);
+}
+
+function handleWithdrawSuccess(message: Message) {
+  emit('withdrawSuccess', message);
+  window.$message?.success('消息撤回成功');
+  // 可选：刷新消息列表或更新消息状态
+}
+
+function handleWithdrawFailed(message: Message, error: any) {
+  emit('withdrawFailed', message, error);
+  console.error('消息撤回失败:', error);
+  window.$message?.error('消息撤回失败');
+}
+
 function isMessageFavorited(msg: Message): boolean {
   const msgId = msg.msgId || msg.cid || msg.id;
   return systemDesignStore.isMessageFavorited(msgId);
@@ -1298,6 +1323,13 @@ onMounted(() => {
                 <div v-else class="text-content">{{ getMessageText(msg) }}</div>
               </div>
               <div class="message-time">{{ formatTime(msg.timestamp || msg.sendTime || msg.date) }}</div>
+              <!-- P0-1: 对方消息已读回执组件 -->
+              <MessageReadReceipt
+                v-if="!msg.mine"
+                :message="msg"
+                :is-group="currentSessionType === 'group'"
+                :show-detail="false"
+              />
             </div>
           </div>
 
@@ -1452,16 +1484,30 @@ onMounted(() => {
                 <div v-else class="text-content mine-text">{{ getMessageText(msg) }}</div>
               </div>
               <div class="message-time mine-time">{{ formatTime(msg.timestamp || msg.sendTime || msg.date) }}</div>
+              <!-- P0-1: 新增消息状态图标组件 -->
               <div class="message-status">
-                <i v-if="msg.status === 'sending'" class="i-carbon-in-progress" />
-                <!--
- 20260902-修复：字段名是 readState（驼峰）不是 readstate，且 1=已读。
-                     之前 readstate === '0' 既写错字段名、又把「未读」当「已读」，绿色对勾永远不显示。 
--->
-                <span v-else-if="currentSessionType === 'friend' && (msg.readState === 1 || msg.readState === '1')">
-                  <i class="i-carbon-checkmark" style="color: #52c41a" />
-                </span>
+                <MessageStatusIcon
+                  :status="msg.detailStatus"
+                  :is-group="currentSessionType === 'group'"
+                  :read-state="msg.readState"
+                />
+                <!-- P0-1: 新增已读回执组件 -->
+                <MessageReadReceipt
+                  v-if="msg.mine"
+                  :message="msg"
+                  :is-group="currentSessionType === 'group'"
+                  :show-detail="true"
+                />
               </div>
+              <!-- P0-1: 新增撤回按钮组件 -->
+              <MessageWithdrawButton
+                v-if="msg.mine"
+                :message="msg"
+                :show="true"
+                @withdraw="handleMessageWithdraw"
+                @withdraw-success="handleWithdrawSuccess"
+                @withdraw-failed="handleWithdrawFailed"
+              />
             </div>
             <div class="message-avatar">
               <img :src="currentUserAvatar || getMyDefaultAvatar()" class="avatar-img" alt="" />

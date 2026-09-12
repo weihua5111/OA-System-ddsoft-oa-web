@@ -119,3 +119,135 @@ export function forwardMessage(data: {
     }
   });
 }
+
+/**
+ * P0-1: 消息状态ACK
+ * POST /im/message/ack
+ */
+export function messageAck(data: {
+  msgId: string;
+  userId: string;
+  status: string;
+  timestamp: number;
+  traceId?: string;
+}) {
+  return request<any>({
+    url: '/im/message/ack',
+    method: 'post',
+    data
+  });
+}
+
+/**
+ * P0-1: 撤回消息（新版）
+ * POST /im/message/withdraw
+ */
+export function withdrawMessage(data: { msgId: string; userId: number; reason?: string }) {
+  return request<any>({
+    url: '/im/message/withdraw',
+    method: 'post',
+    data
+  });
+}
+
+/**
+ * P0-1: 检查消息是否可以撤回
+ * GET /im/message/withdraw/check
+ */
+export function checkWithdraw(params: { msgId: string; userId: number }) {
+  return request<boolean>({
+    url: '/im/message/withdraw/check',
+    method: 'get',
+    params
+  });
+}
+
+/**
+ * P0-1: 检查消息是否已被撤回
+ * GET /im/message/withdraw/status
+ */
+export function isWithdrawn(params: { msgId: string }) {
+  return request<boolean>({
+    url: '/im/message/withdraw/status',
+    method: 'get',
+    params
+  });
+}
+
+/**
+ * P0-1: 标记消息为已读（新版）
+ * POST /im/message/read
+ */
+export function markMessageAsRead(data: { msgId: string; userId: number; deviceId?: string }) {
+  return request<any>({
+    url: '/im/message/read',
+    method: 'post',
+    data
+  });
+}
+
+/**
+ * P0-1: 批量标记消息为已读
+ * POST /im/message/read/batch
+ */
+export function batchMarkAsRead(
+  data: Array<{
+    msgId: string;
+    userId: number;
+    deviceId?: string;
+  }>
+) {
+  return request<number>({
+    url: '/im/message/read/batch',
+    method: 'post',
+    data
+  });
+}
+
+/**
+ * P0-1: 获取消息的已读用户列表
+ * GET /im/message/read/users
+ */
+export function getReadUserIds(params: { msgId: string }) {
+  return request<number[]>({
+    url: '/im/message/read/users',
+    method: 'get',
+    params
+  });
+}
+
+/**
+ * P0-1: 获取消息的已读数量
+ * GET /im/message/read/count
+ */
+export function getReadCount(params: { msgId: string }) {
+  return request<number>({
+    url: '/im/message/read/count',
+    method: 'get',
+    params
+  });
+}
+
+/**
+ * P0-1: 检查用户是否已读消息
+ * GET /im/message/read/check
+ */
+export function isReadByUser(params: { msgId: string; userId: number }) {
+  return request<boolean>({
+    url: '/im/message/read/check',
+    method: 'get',
+    params
+  });
+}
+
+/**
+ * P0-1: 获取会话的已读统计信息
+ * GET /im/message/read/statistics
+ */
+export function getSessionReadStatistics(params: { sessionId: string }) {
+  return request<Record<string, number>>({
+    url: '/im/message/read/statistics',
+    method: 'get',
+    params
+  });
+}

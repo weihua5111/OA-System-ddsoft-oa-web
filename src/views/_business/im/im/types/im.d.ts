@@ -24,6 +24,29 @@ export type MsgSourceType = 1 | 2 | 3; // 1-正常 2-系统 3-小助手
 /** 消息状态 */
 export type MessageStatus = 'sending' | 'ok' | 'error';
 
+/** P0-1: 消息详细状态（状态机） */
+export type MessageDetailStatus = 'SENDING' | 'SENT' | 'DELIVERED' | 'READ';
+
+/** P0-1: 消息撤回信息 */
+export interface MessageWithdrawInfo {
+  /** 撤回时间 */
+  withdrawTime?: string;
+  /** 撤回操作人ID */
+  withdrawUserId?: number;
+  /** 撤回原因 */
+  withdrawReason?: string;
+}
+
+/** P0-1: 消息已读统计 */
+export interface MessageReadStats {
+  /** 已读人数 */
+  readCount?: number;
+  /** 已读用户ID列表 */
+  readUserIds?: string;
+  /** 最后已读时间 */
+  lastReadTime?: string;
+}
+
 /** 联系人分类 */
 export type ContactCategory = '$dept' | '$often' | '$favorite';
 
@@ -75,6 +98,8 @@ export interface Message extends MessageBase {
   createDate?: string;
   /** 消息状态 */
   status?: MessageStatus;
+  /** P0-1: 消息详细状态（状态机） */
+  detailStatus?: MessageDetailStatus;
   /** 客户端消息ID */
   cid?: string;
   /** 回复信息 */
@@ -97,6 +122,10 @@ export interface Message extends MessageBase {
   speed?: string;
   /** 已读用户数 */
   readNum?: number;
+  /** P0-1: 消息撤回信息 */
+  withdrawInfo?: MessageWithdrawInfo;
+  /** P0-1: 消息已读统计 */
+  readStats?: MessageReadStats;
   /** 语音时长（秒） */
   duration?: number | string;
   /** 未读用户数 */
