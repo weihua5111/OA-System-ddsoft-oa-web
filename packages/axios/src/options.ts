@@ -79,13 +79,15 @@ export function createAxiosConfig(config?: Partial<CreateAxiosDefaults>) {
       // 【2026-08-09 修复】qs 默认 indices=false 会把数组格式化为 userIds[0]=1&userIds[1]=2，
       //   Spring @RequestParam List<Long> userIds 不识别方括号参数名 → 报"Required request parameter 'userIds' is not present"。
       //   改为 indices=null 让 qs 输出 userIds=1&userIds=2 重复参数格式，Spring 能正确解析。
-      return stringify(params, { indices: null });
+      return stringify(params, { indices: null }) as string;
     },
     transformResponse: [
       (data: unknown) => {
         // 【硬保险】如果是 Blob，直接透传，不做任何 JSON 解析尝试
         if (data instanceof Blob) {
-          console.log('[axios transformResponse] data is Blob, size=' + data.size + ', type=' + data.type + ', bypass all transforms');
+          console.log(
+            `[axios transformResponse] data is Blob, size=${data.size}, type=${data.type}, bypass all transforms`
+          );
           return data;
         }
         if (typeof data === 'object' && data !== null) {

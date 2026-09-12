@@ -279,11 +279,11 @@ function showToast(text: string) {
             role="button"
             tabindex="0"
             @click="openDialog('editAvatar')"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement)?.click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement)?.click()"
           >
             <span v-if="isAvatarImg" class="avatar-lg avatar-lg--img"><img :src="avatar" :alt="displayName" /></span>
-            <span v-else class="avatar-lg" :style="{ backgroundColor: 'rgb(var(--primary-color))' }">
+            <span v-else class="avatar-lg" :style="{ backgroundColor: 'var(--primary-color)' }">
               {{ avatarChar }}
             </span>
             <span class="avatar-camera" title="修改头像">📷</span>
@@ -417,7 +417,7 @@ function showToast(text: string) {
                 role="button"
                 tabindex="0"
                 @click="openDialog(s.dialog)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement)?.click()"
                 @keydown.space.prevent="$event.currentTarget?.click()"
               >
                 <span class="setting-label">{{ s.label }}</span>
@@ -463,7 +463,7 @@ function showToast(text: string) {
         role="button"
         tabindex="0"
         @click.self="closeDialog"
-        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement)?.click()"
         @keydown.space.prevent="$event.currentTarget?.click()"
       >
         <div class="fe-dialog">
@@ -473,7 +473,7 @@ function showToast(text: string) {
           </div>
           <div class="fe-dialog__body">
             <p v-if="dialogMeta.desc" class="fe-desc">{{ dialogMeta.desc }}</p>
-            <template v-for="(field, i) in dialogMeta.fields" :key="field.key">
+            <template v-for="field in dialogMeta.fields" :key="field.key">
               <label v-if="field.type !== 'info'" class="fe-field">
                 <span class="fe-field__label">{{ field.label }}</span>
                 <textarea

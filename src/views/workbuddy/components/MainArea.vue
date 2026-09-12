@@ -3,23 +3,16 @@
  * WorkAi 主聊天区域组件
  * 包含：模式标签、智能任务表单、聊天输入框、+号弹出菜单、模型选择弹窗、自定义模型弹窗
  */
-import { Icon } from '@iconify/vue';
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 // NaiveUI 组件（项目 UI 框架）
-import { NInput, NSelect, NTimePicker, NDatePicker, useMessage } from 'naive-ui';
-
-import PlusMenu from './PlusMenu.vue';
-import AssistantPanel from './AssistantPanel.vue';
-import TemplatePanel from './TemplatePanel.vue';
-import {
-  DEFAULT_MODEL,
-  MODEL_LIST,
-  MODE_TABS,
-  SKILL_TAGS,
-  buildMockReply
-} from '../mock-data';
+import { NDatePicker, NInput, NSelect, NTimePicker, useMessage } from 'naive-ui';
+import { Icon } from '@iconify/vue';
+import { DEFAULT_MODEL, MODEL_LIST, MODE_TABS, SKILL_TAGS, buildMockReply } from '../mock-data';
 import type { ModeTab, ModelItem, SkillTag, TaskConnector, TaskSkill } from '../types';
 import { makeSessionTitle, useSessionStore } from '../use-session-store';
+import AssistantPanel from './AssistantPanel.vue';
+import TemplatePanel from './TemplatePanel.vue';
+import PlusMenu from './PlusMenu.vue';
 
 /** 轻提示（非阻塞，替代 alert 确认框） */
 const message = useMessage();
@@ -35,7 +28,7 @@ const activeMode = sessionStore.activeMode;
 // 监听"助理/模板"预填请求：填入输入框、聚焦并清空标记
 watch(
   () => sessionStore.pendingInput.value,
-  (text) => {
+  text => {
     if (!text) return;
     inputValue.value = text;
     sessionStore.pendingInput.value = '';
@@ -52,9 +45,7 @@ function handleModeChange(mode: ModeTab) {
 /** 当前选中的技能 key（默认审批智能化） */
 const activeSkillKey = ref<string>('approval');
 /** 当前选中技能（含图标/文案） */
-const activeSkill = computed(
-  () => SKILL_TAGS.find((s) => s.key === activeSkillKey.value) || SKILL_TAGS[0]
-);
+const activeSkill = computed(() => SKILL_TAGS.find(s => s.key === activeSkillKey.value) || SKILL_TAGS[0]);
 /** 技能下拉弹窗显示状态 */
 const skillPopoverVisible = ref(false);
 
@@ -108,9 +99,7 @@ let replyTimer: number | undefined;
 /** 是否有历史消息（用于切换欢迎区/对话页） */
 const hasMessages = computed(() => messages.value.length > 0);
 /** 是否处于对话页（聊天模式且有消息时展示） */
-const isConversationView = computed(
-  () => activeMode.value === 'chat' && messages.value.length > 0
-);
+const isConversationView = computed(() => activeMode.value === 'chat' && messages.value.length > 0);
 
 /** 生成消息唯一标识 */
 function genMessageId(): string {
@@ -156,7 +145,7 @@ function handleSend() {
   // 【临时占位提示】接入真实 AI API Key 后可移除本条 —— 与选择技能时的提示保持一致
   message.warning('请在后台配置AI的API Key后方可使用，如有不明请联系工作人员。');
   // 0. 若当前无激活会话（欢迎页首次发送），则自动在侧边栏会话列表新建一条会话（标题由首句总结生成）
-  const hasActive = !!sessionStore.activeId.value;
+  const hasActive = Boolean(sessionStore.activeId.value);
   if (activeMode.value === 'chat' && !hasActive) {
     sessionStore.addSession(makeSessionTitle(text));
   }
@@ -319,9 +308,7 @@ const MONTH_DAY_OPTIONS = Array.from({ length: 31 }, (_, i) => ({
 const modelPopoverVisible = ref(false);
 /** 当前选中的模型 */
 const activeModelKey = ref<string>(DEFAULT_MODEL.key);
-const activeModel = computed(
-  () => MODEL_LIST.find((m) => m.key === activeModelKey.value) || DEFAULT_MODEL
-);
+const activeModel = computed(() => MODEL_LIST.find(m => m.key === activeModelKey.value) || DEFAULT_MODEL);
 /** 自定义模型弹窗显示状态 */
 const customModelModalVisible = ref(false);
 /** 提供商 */
@@ -406,26 +393,25 @@ onBeforeUnmount(() => {
       <TemplatePanel />
     </div>
     <!-- 会话页（新建会话、自动化）：欢迎区 + 智能任务表单 + 聊天视图 + 输入框 -->
-    <div
-      v-else
-      class="workbuddy-main__content"
-      :class="{ 'is-conversation': isConversationView }"
-    >
+    <div v-else class="workbuddy-main__content" :class="{ 'is-conversation': isConversationView }">
       <!-- 欢迎标题 + 模式标签（对话模式下有历史消息时隐藏，切换为对话页） -->
-      <div
-        v-if="activeMode === 'smart-task' || !hasMessages"
-        class="workbuddy-main__welcome"
-      >
+      <div v-if="activeMode === 'smart-task' || !hasMessages" class="workbuddy-main__welcome">
         <h1 class="welcome-title">WorkAi, 我帮你</h1>
-        <h5 class="welcome-h5">WorkAi,帮你定时执行工作任务、智能审核、自动执行任务、总结与汇报工作、整理数据等常见工作</h5>
+        <h5 class="welcome-h5">
+          WorkAi,帮你定时执行工作任务、智能审核、自动执行任务、总结与汇报工作、整理数据等常见工作
+        </h5>
         <div class="workbuddy-main__mode-tabs">
           <div
             v-for="mode in MODE_TABS"
             :key="mode.key"
             class="mode-tab"
             :class="{ 'is-active': activeMode === mode.key }"
+            role="button"
+            tabindex="0"
             @click="handleModeChange(mode)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement)?.click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement)?.click()"
+          >
             <span class="mode-icon">
               <Icon :icon="mode.icon" aria-hidden="true" />
             </span>
@@ -465,8 +451,12 @@ onBeforeUnmount(() => {
               borderColor: selectedFormTags.includes(tag.key) ? tag.color : 'var(--n-border-color)',
               color: '#1f1f1f'
             }"
+            role="button"
+            tabindex="0"
             @click="toggleFormTag(tag.key)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="($event.currentTarget as HTMLElement)?.click()"
+            @keydown.space.prevent="($event.currentTarget as HTMLElement)?.click()"
+          >
             <Icon :icon="tag.icon" aria-hidden="true" />
             <span>{{ tag.label }}</span>
           </div>
@@ -476,10 +466,15 @@ onBeforeUnmount(() => {
         <div class="form-row form-row--block">
           <label class="form-label">
             连接器
-            <span class="form-label__hint">
-              (勾选即授权该连接器在任务中免确认使用)
-            </span>
-            <span class="form-label__link" @click="connectorPanelVisible = !connectorPanelVisible" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            <span class="form-label__hint">(勾选即授权该连接器在任务中免确认使用)</span>
+            <span
+              class="form-label__link"
+              role="button"
+              tabindex="0"
+              @click="connectorPanelVisible = !connectorPanelVisible"
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement)?.click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement)?.click()"
+            >
               {{ connectorPanelVisible ? '收起' : '展开' }}
               ({{ taskConnectorKeys.length }})
             </span>
@@ -492,8 +487,12 @@ onBeforeUnmount(() => {
                 :key="conn.key"
                 class="connector-item"
                 :class="{ 'is-checked': taskConnectorKeys.includes(conn.key) }"
+                role="button"
+                tabindex="0"
                 @click="toggleConnector(conn.key)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement)?.click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement)?.click()"
+              >
                 <span class="connector-icon">{{ conn.icon }}</span>
                 <span>{{ conn.name }}</span>
                 <span class="connector-check">
@@ -509,18 +508,20 @@ onBeforeUnmount(() => {
         <div class="form-row form-row--block">
           <label class="form-label">
             执行频率
-            <span class="form-label__hint">
-              (建议避开上午高峰时段，高峰排队慢; 选择非高峰时段更稳定)
-            </span>
+            <span class="form-label__hint">(建议避开上午高峰时段，高峰排队慢; 选择非高峰时段更稳定)</span>
           </label>
           <div class="schedule-tabs">
             <div
-              v-for="t in (['period', 'interval', 'once'] as const)"
+              v-for="t in ['period', 'interval', 'once'] as const"
               :key="t"
               class="schedule-tab"
               :class="{ 'is-active': taskScheduleType === t }"
+              role="button"
+              tabindex="0"
               @click="taskScheduleType = t"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="($event.currentTarget as HTMLElement)?.click()"
+              @keydown.space.prevent="($event.currentTarget as HTMLElement)?.click()"
+            >
               {{ t === 'period' ? '周期' : t === 'interval' ? '按间隔' : '单次' }}
             </div>
           </div>
@@ -534,28 +535,24 @@ onBeforeUnmount(() => {
                 { label: '每周', value: 'weekly' },
                 { label: '每月', value: 'monthly' }
               ]"
-              style="width: 100px;"
+              style="width: 100px"
             />
             <!-- 每周：选择星期几 -->
             <NSelect
               v-if="taskPeriodType === 'weekly'"
               v-model:value="taskWeekday"
               :options="WEEKDAY_OPTIONS"
-              style="width: 90px;"
+              style="width: 90px"
             />
             <!-- 每月：选择几日 -->
             <NSelect
               v-if="taskPeriodType === 'monthly'"
               v-model:value="taskMonthDay"
               :options="MONTH_DAY_OPTIONS"
-              style="width: 90px;"
+              style="width: 90px"
             />
             <!-- 时间选择 -->
-            <NTimePicker
-              v-model:value="taskPeriodTime"
-              format="HH:mm"
-              style="width: 110px;"
-            />
+            <NTimePicker v-model:value="taskPeriodTime" format="HH:mm" style="width: 110px" />
             <button class="icon-btn" type="button" title="循环">
               <Icon icon="ion:repeat-outline" aria-hidden="true" />
             </button>
@@ -564,21 +561,13 @@ onBeforeUnmount(() => {
           <!-- 按间隔 -->
           <div v-else-if="taskScheduleType === 'interval'" class="schedule-inline">
             <span class="schedule-label">每</span>
-            <NInput
-              v-model:value="taskIntervalHours"
-              type="number"
-              style="width: 80px;"
-            />
+            <NInput v-model:value="taskIntervalHours" type="text" style="width: 80px" />
             <span class="schedule-label">小时执行一次</span>
           </div>
 
           <!-- 单次 -->
           <div v-else class="schedule-inline">
-            <NDatePicker
-              v-model:value="taskOnceDateTime"
-              type="datetime"
-              style="width: 220px;"
-            />
+            <NDatePicker v-model:value="taskOnceDateTime" type="datetime" style="width: 220px" />
           </div>
         </div>
 
@@ -589,19 +578,9 @@ onBeforeUnmount(() => {
             <span class="form-label__hint">(可选，留空表示始终生效)</span>
           </label>
           <div class="date-range">
-            <NDatePicker
-              v-model:value="effectiveStart"
-              type="date"
-              placeholder="选择生效日期 (开始)"
-              style="flex: 1;"
-            />
+            <NDatePicker v-model:value="effectiveStart" type="date" placeholder="选择生效日期 (开始)" style="flex: 1" />
             <span class="date-range__sep">至</span>
-            <NDatePicker
-              v-model:value="effectiveEnd"
-              type="date"
-              placeholder="选择生效日期 (结束)"
-              style="flex: 1;"
-            />
+            <NDatePicker v-model:value="effectiveEnd" type="date" placeholder="选择生效日期 (结束)" style="flex: 1" />
           </div>
         </div>
 
@@ -623,20 +602,19 @@ onBeforeUnmount(() => {
                 :key="mode.key"
                 class="mode-tab"
                 :class="{ 'is-active': activeMode === mode.key }"
+                role="button"
+                tabindex="0"
                 @click="handleModeChange(mode)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                @keydown.enter.prevent="($event.currentTarget as HTMLElement)?.click()"
+                @keydown.space.prevent="($event.currentTarget as HTMLElement)?.click()"
+              >
                 <span class="mode-icon">
                   <Icon :icon="mode.icon" aria-hidden="true" />
                 </span>
                 <span>{{ mode.label }}</span>
               </div>
             </div>
-            <button
-              class="conversation-header__new"
-              type="button"
-              title="开始一段新对话"
-              @click="resetConversation"
-            >
+            <button class="conversation-header__new" type="button" title="开始一段新对话" @click="resetConversation">
               <Icon icon="ion:add-outline" aria-hidden="true" />
               <span>新对话</span>
             </button>
@@ -645,12 +623,7 @@ onBeforeUnmount(() => {
           <!-- 消息列表 -->
           <div ref="messageListRef" class="conversation-list">
             <!-- 历史消息 -->
-            <div
-              v-for="msg in messages"
-              :key="msg.id"
-              class="message"
-              :class="`message--${msg.role}`"
-            >
+            <div v-for="msg in messages" :key="msg.id" class="message" :class="`message--${msg.role}`">
               <!-- 智能体头像（仅助理消息显示） -->
               <div v-if="msg.role === 'assistant'" class="message__avatar">
                 <Icon icon="ion:sparkles-outline" aria-hidden="true" />
@@ -698,7 +671,7 @@ onBeforeUnmount(() => {
             <div class="input-actions">
               <div class="actions-left">
                 <!-- +号按钮 + 弹出菜单 -->
-                <div style="position: relative; display: inline-block;" data-plus-btn>
+                <div style="position: relative; display: inline-block" data-plus-btn>
                   <button
                     class="plus-btn"
                     type="button"
@@ -710,12 +683,7 @@ onBeforeUnmount(() => {
                   <!-- 弹出菜单 -->
                   <div
                     v-if="plusMenuVisible"
-                    style="
-                      position: absolute;
-                      left: 0;
-                      bottom: calc(100% + 10px);
-                      z-index: 50;
-                    "
+                    style="position: absolute; left: 0; bottom: calc(100% + 10px); z-index: 50"
                   >
                     <PlusMenu ref="plusMenuRef" />
                   </div>
@@ -724,7 +692,7 @@ onBeforeUnmount(() => {
 
               <div class="actions-right">
                 <!-- 技能下拉（默认审批智能化）：位于模型选择按钮左侧 -->
-                <div style="position: relative; display: inline-block;" data-skill-btn>
+                <div style="position: relative; display: inline-block" data-skill-btn>
                   <button class="select-btn" type="button" @click.stop="toggleSkillPopover">
                     <span class="select-icon">
                       <Icon :icon="activeSkill.icon" aria-hidden="true" />
@@ -736,18 +704,18 @@ onBeforeUnmount(() => {
                   </button>
 
                   <!-- 技能列表弹窗 -->
-                  <div
-                    v-if="skillPopoverVisible"
-                    class="skill-popover"
-                    @click.stop
-                  >
+                  <div v-if="skillPopoverVisible" class="skill-popover" @click.stop>
                     <div
                       v-for="skill in SKILL_TAGS"
                       :key="skill.key"
                       class="skill-item"
                       :class="{ 'is-active': activeSkillKey === skill.key }"
+                      role="button"
+                      tabindex="0"
                       @click="selectSkill(skill)"
-                     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                      @keydown.enter.prevent="($event.currentTarget as HTMLElement)?.click()"
+                      @keydown.space.prevent="($event.currentTarget as HTMLElement)?.click()"
+                    >
                       <span class="skill-item__icon">
                         <Icon :icon="skill.icon" aria-hidden="true" />
                       </span>
@@ -760,7 +728,7 @@ onBeforeUnmount(() => {
                 </div>
 
                 <!-- 模型选择 -->
-                <div style="position: relative; display: inline-block;" data-model-btn>
+                <div style="position: relative; display: inline-block" data-model-btn>
                   <button class="select-btn" type="button" @click.stop="openModelPopover">
                     <span class="select-icon">
                       <Icon :icon="activeModel.icon" aria-hidden="true" />
@@ -772,18 +740,18 @@ onBeforeUnmount(() => {
                   </button>
 
                   <!-- 模型列表弹窗 -->
-                  <div
-                    v-if="modelPopoverVisible"
-                    class="model-popover"
-                    @click.stop
-                  >
+                  <div v-if="modelPopoverVisible" class="model-popover" @click.stop>
                     <div
                       v-for="model in MODEL_LIST"
                       :key="model.key"
                       class="model-item"
                       :class="{ 'is-active': activeModelKey === model.key }"
+                      role="button"
+                      tabindex="0"
                       @click="selectModel(model)"
-                     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                      @keydown.enter.prevent="($event.currentTarget as HTMLElement)?.click()"
+                      @keydown.space.prevent="($event.currentTarget as HTMLElement)?.click()"
+                    >
                       <div class="model-item__left">
                         <span class="model-item__name">{{ model.label }}</span>
                         <span v-if="!model.isFree" class="model-item__price">
@@ -800,7 +768,14 @@ onBeforeUnmount(() => {
 
                     <div class="model-popover__divider" />
 
-                    <div class="model-popover__custom" @click="openCustomModelModal" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                    <div
+                      class="model-popover__custom"
+                      role="button"
+                      tabindex="0"
+                      @click="openCustomModelModal"
+                      @keydown.enter.prevent="($event.currentTarget as HTMLElement)?.click()"
+                      @keydown.space.prevent="($event.currentTarget as HTMLElement)?.click()"
+                    >
                       <Icon icon="ion:add-circle-outline" aria-hidden="true" />
                       <span>配置自定义模型</span>
                     </div>
@@ -834,19 +809,34 @@ onBeforeUnmount(() => {
       <div
         v-if="customModelModalVisible"
         class="custom-model-modal__mask"
+        role="button"
+        tabindex="0"
         @click.self="closeCustomModelModal"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement)?.click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement)?.click()"
+      >
         <div class="custom-model-modal">
-          <div class="custom-model-modal__header">添加模型 <span class="header-hint">(仅支持 OpenAI 兼容协议 API)</span></div>
+          <div class="custom-model-modal__header">
+            添加模型
+            <span class="header-hint">(仅支持 OpenAI 兼容协议 API)</span>
+          </div>
 
           <div class="custom-model-modal__body">
             <div class="form-row">
-              <label class="form-label">提供商 <span class="form-link" @click="message.info('提供商文档即将上线')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">查看文档</span></label>
-              <NSelect
-                v-model:value="customProvider"
-                :options="PROVIDER_OPTIONS"
-                placeholder="选择提供商"
-              />
+              <label class="form-label">
+                提供商
+                <span
+                  class="form-link"
+                  role="button"
+                  tabindex="0"
+                  @click="message.info('提供商文档即将上线')"
+                  @keydown.enter.prevent="($event.currentTarget as HTMLElement)?.click()"
+                  @keydown.space.prevent="($event.currentTarget as HTMLElement)?.click()"
+                >
+                  查看文档
+                </span>
+              </label>
+              <NSelect v-model:value="customProvider" :options="PROVIDER_OPTIONS" placeholder="选择提供商" />
             </div>
 
             <div class="form-row">
@@ -861,10 +851,7 @@ onBeforeUnmount(() => {
 
             <div class="form-row">
               <label class="form-label">模型名称</label>
-              <NInput
-                v-model:value="customModelName"
-                placeholder="Kimi K2.6"
-              />
+              <NInput v-model:value="customModelName" placeholder="Kimi K2.6" />
             </div>
           </div>
 

@@ -38,6 +38,14 @@ import { request } from '@/service/request';
 import { getLocale } from '@/utils/format';
 import { extractList, extractTotal, isOk } from '@/utils/response';
 import { fetchChatHistoryCompat } from '@/views/_business/im/im/api';
+import {
+  type ImPersistMeta,
+  PERSIST_META_VERSION,
+  persistIdbClear,
+  persistIdbGet,
+  persistIdbPut,
+  stripSessionMessages
+} from '@/views/_business/im/im/utils/im-persist-idb';
 import { resolveImAvatarUrl } from '@/views/_business/im/im/utils/media-url';
 import { normalizeImMessage, sortImMessagesChronological } from '@/views/_business/im/im/utils/message-normalize';
 
@@ -266,52 +274,57 @@ function findSessionByAnyId(list: any[] | undefined, id: string | number | null 
   );
 }
 
-/** 从 localStorage 恢复状态 */
+/** 规范化会话消息（去重截断 + sending→success） */
+function normalizePersistedSessions(list: any[] | undefined): any[] {
+  return (Array.isArray(list) ? list : []).map((s: any) => ({
+    ...s,
+    message: trimSessionMessages(
+      (Array.isArray(s?.message) ? s.message : []).map((m: any) => {
+        // 刷新后不存在进行中的发送；旧 status=sending 统一 success，避免转圈残留
+        if (m && m.status === 'sending') return { ...m, status: 'success' };
+        return m;
+      })
+    )
+  }));
+}
+
+/**
+ * 同步从 localStorage 恢复（首屏）。
+ * v2 meta 仅有会话壳，完整消息由 hydratePersistFromIdb 异步补齐；
+ * 旧版全量 JSON 仍可读，并在下次保存时迁到 IndexedDB。
+ */
 function loadStateFromStorage(): Partial<State> {
   try {
     const saved = localStorage.getItem(persistConfig.storageKey);
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      debugLog('从本地存储恢复状态:', {
-        messageListCount: (parsed.messageList || []).length,
-        groupChatListCount: (parsed.groupChatList || []).length,
-        selectMsgIndex: parsed.selectMsgIndex,
-        selectMsgType: parsed.selectMsgType,
-        tabValue: parsed.tabValue,
-        savedAt: parsed._savedAt
-      });
-      // 20260808-修复：原代码 messageList/groupChatList 永远从 [] 开始，
-      // 导致刷新后 `messageList` 被清空（即便 localStorage 里有完整聊天记录），
-      // 服务端 `/fe/im/session/list` 只返回会话元数据不返回聊天记录，
-      // 于是前端会话列表仍能渲染（用服务端），但点开会话后右侧 MessageArea 没任何消息。
-      // 修复：服务端会话列表覆盖本地（保证置顶/免打扰/未读数最新），但本地缓存的 `message` 聊天记录保留。
-      // 20260808-加强：从 localStorage 恢复时做一次全量去重，清理掉之前历史版本可能留下的重复消息键。
-      const localMessageList = (Array.isArray(parsed.messageList) ? parsed.messageList : []).map((s: any) => ({
-        ...s,
-        message: trimSessionMessages(
-          (Array.isArray(s?.message) ? s.message : []).map((m: any) => {
-            // 20260911-修复：页面刷新后不存在任何"发送中"的请求，旧的 status='sending'
-            // 说明是历史版本里发送成功后没持久化，被当成发送中一直转圈。
-            // 这里在恢复时统一置为 success，避免旧 localStorage 残留下的转圈图标。
-            if (m && m.status === 'sending') return { ...m, status: 'success' };
-            return m;
-          })
-        )
-      }));
-      const localGroupChatList = Array.isArray(parsed.groupChatList) ? parsed.groupChatList : [];
-      return {
-        messageList: localMessageList,
-        groupChatList: localGroupChatList,
-        selectMsgIndex: parsed.selectMsgIndex || null,
-        selectMsgType: parsed.selectMsgType || null,
-        tabValue: parsed.tabValue || '1'
-      };
-    }
+    if (!saved) return {};
+    const parsed = JSON.parse(saved) as ImPersistMeta & Record<string, any>;
+    const isMetaV2 = Number(parsed.v) >= PERSIST_META_VERSION;
+    const rawSessions = isMetaV2 ? parsed.messageListShell || parsed.messageList || [] : parsed.messageList || [];
+    const rawGroups = isMetaV2 ? parsed.groupChatListShell || parsed.groupChatList || [] : parsed.groupChatList || [];
+    debugLog('从本地存储恢复状态:', {
+      v: parsed.v || 1,
+      messageListCount: (rawSessions as any[]).length,
+      groupChatListCount: (rawGroups as any[]).length,
+      selectMsgIndex: parsed.selectMsgIndex,
+      metaOnly: isMetaV2,
+      savedAt: parsed._savedAt
+    });
+    return {
+      messageList: normalizePersistedSessions(rawSessions as any[]),
+      groupChatList: Array.isArray(rawGroups) ? rawGroups : [],
+      selectMsgIndex: parsed.selectMsgIndex || null,
+      selectMsgType: parsed.selectMsgType || null,
+      tabValue: parsed.tabValue || '1'
+    };
   } catch (e) {
     console.error('[IM-Persist] 恢复本地状态失败:', e);
   }
   return {};
 }
+
+/** 防抖写盘（热路径高频 save） */
+let persistSaveTimer: ReturnType<typeof setTimeout> | null = null;
+const PERSIST_SAVE_DEBOUNCE_MS = 400;
 
 /** 收藏消息项 */
 interface FavoriteItem {
@@ -437,39 +450,125 @@ export const useSystemDesignStore = defineStore('systemDesign', {
   },
 
   actions: {
-    // 保存状态到 localStorage
+    // 保存状态：IndexedDB 存全量，localStorage 仅 meta 壳（防抖）
     saveStateToStorage() {
       if (!persistConfig.enabled) {
         debugLog('保存被跳过: 持久化未启用');
         return;
       }
+      if (persistSaveTimer) clearTimeout(persistSaveTimer);
+      persistSaveTimer = setTimeout(() => {
+        persistSaveTimer = null;
+        void this.flushStateToStorage();
+      }, PERSIST_SAVE_DEBOUNCE_MS);
+    },
+
+    /** 立即落盘（防抖到期 / 清理配额时） */
+    async flushStateToStorage() {
+      if (!persistConfig.enabled) return;
       try {
         const now = Date.now();
-        const stateToSave = {
-          messageList: this.messageList.slice(0, persistConfig.maxSessions),
-          groupChatList: this.groupChatList.slice(0, persistConfig.maxSessions),
+        const messageList = this.messageList.slice(0, persistConfig.maxSessions);
+        const groupChatList = this.groupChatList.slice(0, persistConfig.maxSessions);
+        await persistIdbPut({
+          messageList,
+          groupChatList,
           selectMsgIndex: this.selectMsgIndex,
           selectMsgType: this.selectMsgType,
           tabValue: this.tabValue,
+          savedAt: now
+        });
+        const meta: ImPersistMeta = {
+          v: PERSIST_META_VERSION,
+          selectMsgIndex: this.selectMsgIndex,
+          selectMsgType: this.selectMsgType,
+          tabValue: this.tabValue,
+          messageListShell: stripSessionMessages(messageList),
+          groupChatListShell: stripSessionMessages(groupChatList),
           _savedAt: now,
           _savedAtStr: new Date(now).toLocaleString(getLocale())
         };
-        const jsonStr = JSON.stringify(stateToSave);
+        const jsonStr = JSON.stringify(meta);
         localStorage.setItem(persistConfig.storageKey, jsonStr);
-        debugLog('状态已保存:', {
-          messageListCount: stateToSave.messageList.length,
-          groupChatListCount: stateToSave.groupChatList.length,
-          selectMsgIndex: stateToSave.selectMsgIndex,
-          storageSize: `${(jsonStr.length / 1024).toFixed(2)} KB`,
-          savedAt: stateToSave._savedAtStr
+        debugLog('状态已保存(IDB+meta):', {
+          messageListCount: messageList.length,
+          groupChatListCount: groupChatList.length,
+          selectMsgIndex: meta.selectMsgIndex,
+          metaSize: `${(jsonStr.length / 1024).toFixed(2)} KB`,
+          savedAt: meta._savedAtStr
         });
-      } catch (e) {
+      } catch (e: any) {
         console.error('[IM-Persist] 保存状态失败:', e);
-        // 可能是 localStorage 满了
-        if (e.name === 'QuotaExceededError') {
+        if (e?.name === 'QuotaExceededError') {
           console.warn('[IM-Persist] localStorage 空间不足，尝试清理旧数据...');
           this.cleanupOldSessions();
         }
+      }
+    },
+
+    /**
+     * 从 IndexedDB 异步补齐会话消息（首屏 localStorage 可能只有壳）。
+     * 兼容：IDB 空时从旧版 localStorage 全量迁移一次。
+     */
+    async hydratePersistFromIdb() {
+      try {
+        let snap = await persistIdbGet();
+        if (!snap) {
+          const raw = localStorage.getItem(persistConfig.storageKey);
+          if (raw) {
+            const parsed = JSON.parse(raw) as ImPersistMeta & Record<string, any>;
+            const legacyList = parsed.messageList;
+            if (
+              Array.isArray(legacyList) &&
+              legacyList.some((s: any) => Array.isArray(s?.message) && s.message.length)
+            ) {
+              snap = {
+                id: persistConfig.storageKey,
+                messageList: legacyList,
+                groupChatList: Array.isArray(parsed.groupChatList) ? parsed.groupChatList : [],
+                selectMsgIndex: parsed.selectMsgIndex || null,
+                selectMsgType: parsed.selectMsgType || null,
+                tabValue: parsed.tabValue || '1',
+                savedAt: Number(parsed._savedAt) || Date.now()
+              };
+              await persistIdbPut({
+                messageList: snap.messageList,
+                groupChatList: snap.groupChatList,
+                selectMsgIndex: snap.selectMsgIndex,
+                selectMsgType: snap.selectMsgType,
+                tabValue: snap.tabValue,
+                savedAt: snap.savedAt
+              });
+              // 立刻写成 v2 meta，释放 LS 配额
+              await this.flushStateToStorage();
+              debugLog('已从旧 localStorage 迁移到 IndexedDB');
+            }
+          }
+        }
+        if (!snap) return;
+        const nextMessages = normalizePersistedSessions(snap.messageList as any[]);
+        const nextGroups = Array.isArray(snap.groupChatList) ? snap.groupChatList : [];
+        // 仅当 IDB 消息明显更完整时覆盖，避免空快照冲掉内存
+        const localMsgCount = this.messageList.reduce(
+          (n: number, s: any) => n + (Array.isArray(s?.message) ? s.message.length : 0),
+          0
+        );
+        const idbMsgCount = nextMessages.reduce(
+          (n: number, s: any) => n + (Array.isArray(s?.message) ? s.message.length : 0),
+          0
+        );
+        if (idbMsgCount >= localMsgCount) {
+          this.messageList = nextMessages;
+          if (nextGroups.length) this.groupChatList = nextGroups as any[];
+          if (snap.selectMsgIndex != null && !this.selectMsgIndex) {
+            this.selectMsgIndex = snap.selectMsgIndex;
+            this.selectMsgType = snap.selectMsgType;
+          }
+          if (snap.tabValue) this.tabValue = snap.tabValue;
+        }
+        debugLog('IndexedDB hydrate 完成:', { idbMsgCount, localMsgCount });
+      } catch (e) {
+        console.error('[IM-Persist] IndexedDB hydrate 失败:', e);
       }
     },
 
@@ -477,14 +576,19 @@ export const useSystemDesignStore = defineStore('systemDesign', {
     cleanupOldSessions() {
       if (this.messageList.length > persistConfig.maxSessions / 2) {
         this.messageList = this.messageList.slice(0, persistConfig.maxSessions / 2);
-        this.saveStateToStorage();
+        void this.flushStateToStorage();
         debugLog('已清理旧会话，保留数量:', this.messageList.length);
       }
     },
 
-    // 从 localStorage 清除所有状态
+    // 清除本地持久化（LS + IDB）
     clearStorage() {
+      if (persistSaveTimer) {
+        clearTimeout(persistSaveTimer);
+        persistSaveTimer = null;
+      }
       localStorage.removeItem(persistConfig.storageKey);
+      void persistIdbClear();
       debugLog('已清除本地存储');
     },
 
@@ -619,9 +723,18 @@ export const useSystemDesignStore = defineStore('systemDesign', {
     },
 
     // 设置会话列表
+    /** 按会话 badge 重算全局未读（避免各处手写 reduce） */
+    recomputeTotalUnread() {
+      this.totalUnread = (this.messageList || []).reduce(
+        (sum: number, s: any) => sum + (Number(s?.badge) || Number(s?.unRead) || 0),
+        0
+      );
+      return this.totalUnread;
+    },
+
     setMessageList(list: any[]) {
       const serverList = Array.isArray(list) ? list : [];
-      this.totalUnread = serverList.reduce((sum: number, item: any) => sum + (item.badge || item.unRead || 0), 0);
+      // 先合并会话，再统一重算未读（见下方 recompute）
 
       // 20260808-修复：原代码直接覆盖 messageList，会把本地缓存的聊天记录（session.message 数组）整个丢掉。
       // 后端 `/fe/im/session/list` 只返回会话元数据（toUserName/avatar/lastChatTime 等），不返回聊天记录。
@@ -682,6 +795,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
         ...s,
         message: dedupeSessionMessages(s.message)
       }));
+      this.recomputeTotalUnread();
       this.saveStateToStorage();
     },
 
@@ -905,7 +1019,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
         );
       if (!viewing) {
         session.badge = (session.badge || 0) + 1;
-        this.totalUnread = this.messageList.reduce((sum: number, s: any) => sum + (s.badge || 0), 0);
+        this.recomputeTotalUnread();
       }
       this.saveStateToStorage();
       return true;
@@ -1006,9 +1120,9 @@ export const useSystemDesignStore = defineStore('systemDesign', {
 
     /** 更新用户在线状态（WebSocket user_login 消息触发） */
     updateUserOnlineStatus(payload: { userId: string; status: 'online' | 'offline' }) {
-      const userId = String(payload.userId || '');
+      const userId = String(payload.userId || '').trim();
       if (!userId) {
-        console.warn('[IM Store] updateUserOnlineStatus: userId 为空，跳过');
+        if (IM_DEBUG) console.warn('[IM Store] updateUserOnlineStatus: userId 为空，跳过');
         return;
       }
 
@@ -1017,67 +1131,48 @@ export const useSystemDesignStore = defineStore('systemDesign', {
         console.log('[IM Store] updateUserOnlineStatus 调用:', {
           userId,
           isOnline,
-          status: payload.status,
-          type: typeof userId
+          status: payload.status
         });
-        console.log('[IM Store] 当前会话数量:', this.messageList.length);
       }
 
-      // 遍历所有会话，找到目标用户的会话并更新在线状态
-      let matchCount = 0;
+      // O(1)：好友会话按 toUserId / sessionId / id 建索引，避免逐会话多重试探刷屏
+      const friendByTarget = new Map<string, any>();
       for (const session of this.messageList) {
-        if (session.type !== 'friend') continue;
-
-        // 20260526-修复：增强匹配逻辑，尝试多种方式匹配用户ID
-        // 方式1：通过 toUserId 等标准字段匹配
-        const targetIds = [
+        if (session?.type !== 'friend') continue;
+        const keys = [
           session.toUserId,
           session.targetUserId,
           session.fromid,
           session.fromId,
           session.userId,
-          session.uid
+          session.uid,
+          session.sessionId,
+          session.id
         ];
-
-        // 打印每个会话的详细信息用于调试
-        if (IM_DEBUG) {
-          console.log(`[IM Store] 检查会话: id=${session.id}, name=${session.name}`);
-          console.log(
-            `  目标ID字段:`,
-            targetIds.map(id => ({ value: id, type: typeof id, str: String(id ?? '') }))
-          );
-          console.log(`  待匹配: userId="${userId}"`);
+        for (const k of keys) {
+          if (k == null || k === '') continue;
+          const sk = String(k).trim();
+          if (sk) friendByTarget.set(sk, session);
         }
+      }
 
-        let match = targetIds.some(id => {
-          if (id === undefined || id === null) return false;
-          const strId = String(id).trim();
-          const isMatch = strId === userId;
-          if (isMatch && IM_DEBUG) {
-            console.log(`  ✓ 匹配成功: ${strId} === ${userId}`);
-          }
-          return isMatch;
-        });
-
-        // 方式2：如果还没匹配到，尝试通过会话ID匹配（会话ID可能包含用户ID）
-        if (!match && session.sessionId) {
+      let matchCount = 0;
+      const hit = friendByTarget.get(userId);
+      if (hit) {
+        hit.onlineStatus = payload.status;
+        hit.userState = isOnline;
+        matchCount = 1;
+      } else {
+        // sessionId 形如 a_b 时兜底后缀/前缀匹配（极少）
+        for (const session of this.messageList) {
+          if (session?.type !== 'friend' || !session.sessionId) continue;
           const sessionIdStr = String(session.sessionId).trim();
-          match =
-            sessionIdStr === userId || sessionIdStr.endsWith(`_${userId}`) || sessionIdStr.startsWith(`${userId}_`);
-          if (match && IM_DEBUG) console.log(`  ✓ 通过 sessionId 匹配成功: ${sessionIdStr}`);
-        }
-
-        // 方式3：如果还没匹配到，尝试通过 id 匹配
-        if (!match && session.id) {
-          const sessionId = String(session.id).trim();
-          match = sessionId === userId;
-          if (match && IM_DEBUG) console.log(`  ✓ 通过 id 匹配成功: ${sessionId}`);
-        }
-
-        if (match) {
-          session.onlineStatus = payload.status;
-          session.userState = isOnline;
-          matchCount++;
+          if (sessionIdStr.endsWith(`_${userId}`) || sessionIdStr.startsWith(`${userId}_`)) {
+            session.onlineStatus = payload.status;
+            session.userState = isOnline;
+            matchCount++;
+            break;
+          }
         }
       }
 
@@ -1088,26 +1183,20 @@ export const useSystemDesignStore = defineStore('systemDesign', {
         }
       }
 
-      // 20260526-新增：同步更新 onlineUserList（用于联系人列表显示在线状态）
-      // 20260526-防护：确保 onlineUserList 是数组
       if (!Array.isArray(this.onlineUserList)) {
-        if (IM_DEBUG) console.warn('[IM Store] onlineUserList 不是数组，重置为空数组');
         this.onlineUserList = [];
       }
 
       if (isOnline) {
         if (!this.onlineUserList.includes(userId)) {
           this.onlineUserList.push(userId);
-          if (IM_DEBUG) console.log('[IM Store] 添加到在线用户列表:', userId);
         }
       } else {
         const index = this.onlineUserList.indexOf(userId);
         if (index > -1) {
           this.onlineUserList.splice(index, 1);
-          if (IM_DEBUG) console.log('[IM Store] 从在线用户列表移除:', userId);
         }
       }
-      if (IM_DEBUG) console.log('[IM Store] 当前在线用户列表:', this.onlineUserList);
 
       this.saveStateToStorage();
     },
@@ -1909,6 +1998,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
       const prevBadge = Number(session.badge || session.unRead || 0);
       session.badge = 0;
       session.unRead = 0;
+      this.recomputeTotalUnread();
       this.saveStateToStorage();
 
       try {
@@ -1929,6 +2019,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
       } catch (e) {
         session.badge = prevBadge;
         session.unRead = prevBadge;
+        this.recomputeTotalUnread();
         this.saveStateToStorage();
         throw e;
       }
@@ -1946,6 +2037,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
       const nextBadge = prevBadge > 0 ? prevBadge : 1;
       session.badge = nextBadge;
       session.unRead = nextBadge;
+      this.recomputeTotalUnread();
       this.saveStateToStorage();
 
       try {
@@ -1964,6 +2056,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
       } catch (e) {
         session.badge = prevBadge;
         session.unRead = prevBadge;
+        this.recomputeTotalUnread();
         this.saveStateToStorage();
         throw e;
       }

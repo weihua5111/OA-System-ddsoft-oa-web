@@ -12,7 +12,7 @@ import { useThemeStore } from '@/store/modules/theme';
 import { useRouterPush } from '@/hooks/common/router';
 import { useSvgIcon } from '@/hooks/common/icon';
 import { $t } from '@/locales';
-import { resolveImAvatarUrl } from '@/views/_business/im/im/utils/media-url';
+import { resolveImStaticUrl } from '@/views/_business/im/im/utils/media-url';
 import WecomIcon from './WecomIcon.vue';
 
 const props = defineProps<{
@@ -34,7 +34,7 @@ const hasAvatar = computed(() => Boolean(authStore.userInfo?.user?.avatar));
 const userAvatar = computed(() => {
   const photo = authStore.userInfo?.user?.avatar;
   if (!photo) return '';
-  return resolveImAvatarUrl(photo);
+  return resolveImStaticUrl(photo);
 });
 const userInitial = computed(() => {
   const name = authStore.userInfo?.user?.nickName || authStore.userInfo?.user?.userName || '';

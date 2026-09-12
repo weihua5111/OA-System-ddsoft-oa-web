@@ -3,14 +3,9 @@
  * WorkAi +号弹出菜单组件
  * 包含主菜单和各级子菜单（专家/技能/连接器）
  */
-import { Icon } from '@iconify/vue';
 import { computed, ref } from 'vue';
-import {
-  CONNECTOR_LIST,
-  EXPERT_LIST,
-  PLUS_MENU_ITEMS,
-  SKILL_LIST
-} from '../mock-data';
+import { Icon } from '@iconify/vue';
+import { CONNECTOR_LIST, EXPERT_LIST, PLUS_MENU_ITEMS, SKILL_LIST } from '../mock-data';
 import type { ConnectorItem, ExpertItem, PlusMenuType, SkillItem } from '../types';
 
 /** 当前展开的子菜单类型：null 表示只显示主菜单 */
@@ -30,11 +25,7 @@ const filteredExperts = computed<ExpertItem[]>(() => {
 const filteredSkills = computed<SkillItem[]>(() => {
   if (!searchKeyword.value) return SKILL_LIST;
   const kw = searchKeyword.value.toLowerCase();
-  return SKILL_LIST.filter(
-    item =>
-      item.name.toLowerCase().includes(kw) ||
-      item.description.toLowerCase().includes(kw)
-  );
+  return SKILL_LIST.filter(item => item.name.toLowerCase().includes(kw) || item.description.toLowerCase().includes(kw));
 });
 
 /** 过滤后的连接器列表 */
@@ -92,8 +83,12 @@ defineExpose({
       v-for="item in PLUS_MENU_ITEMS"
       :key="item.key"
       class="plus-menu-popover__item"
+      role="button"
+      tabindex="0"
       @click="handleMenuClick(item.key)"
-     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+      @keydown.enter.prevent="($event.currentTarget as HTMLElement)?.click()"
+      @keydown.space.prevent="($event.currentTarget as HTMLElement)?.click()"
+    >
       <div class="item-left">
         <span class="item-icon">
           <Icon :icon="item.icon" aria-hidden="true" />
@@ -120,11 +115,7 @@ defineExpose({
       <span class="search-icon">
         <Icon icon="ion:search-outline" aria-hidden="true" />
       </span>
-      <input
-        v-model="searchKeyword"
-        type="text"
-        placeholder="搜索专家"
-      />
+      <input v-model="searchKeyword" type="text" placeholder="搜索专家" />
     </div>
 
     <div class="submenu-popover__list">
@@ -132,12 +123,14 @@ defineExpose({
         v-for="expert in filteredExperts"
         :key="expert.key"
         class="submenu-popover__item"
+        role="button"
+        tabindex="0"
         @click="handleExpertClick(expert)"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <div
-          class="item-avatar"
-          :style="{ background: expert.color || '#666' }"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement)?.click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement)?.click()"
+      >
         >
+        <div class="item-avatar" :style="{ background: expert.color || '#666' }">
           {{ getInitial(expert.name) }}
         </div>
         <div class="item-content">
@@ -147,7 +140,14 @@ defineExpose({
     </div>
 
     <div class="submenu-popover__footer">
-      <div class="footer-btn" @click="handleBack" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+      <div
+        class="footer-btn"
+        role="button"
+        tabindex="0"
+        @click="handleBack"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement)?.click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement)?.click()"
+      >
         <span class="footer-icon">
           <Icon icon="ion:add-outline" aria-hidden="true" />
         </span>
@@ -162,11 +162,7 @@ defineExpose({
       <span class="search-icon">
         <Icon icon="ion:search-outline" aria-hidden="true" />
       </span>
-      <input
-        v-model="searchKeyword"
-        type="text"
-        placeholder="搜索技能"
-      />
+      <input v-model="searchKeyword" type="text" placeholder="搜索技能" />
     </div>
 
     <div class="submenu-popover__list">
@@ -174,14 +170,13 @@ defineExpose({
         v-for="skill in filteredSkills"
         :key="skill.key"
         class="submenu-popover__item"
+        role="button"
+        tabindex="0"
         @click="handleSkillClick(skill)"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-        <div
-          class="item-color-dot"
-          :style="{ background: skill.color || '#666' }"
-        >
-          A
-        </div>
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement)?.click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement)?.click()"
+      >
+        <div class="item-color-dot" :style="{ background: skill.color || '#666' }">A</div>
         <div class="item-content">
           <div class="item-name">{{ skill.name }}</div>
           <div class="item-desc">{{ skill.description }}</div>
@@ -211,24 +206,23 @@ defineExpose({
       <span class="search-icon">
         <Icon icon="ion:search-outline" aria-hidden="true" />
       </span>
-      <input
-        v-model="searchKeyword"
-        type="text"
-        placeholder="搜索连接器"
-      />
+      <input v-model="searchKeyword" type="text" placeholder="搜索连接器" />
     </div>
 
     <div class="submenu-popover__list">
-      <div
-        v-for="conn in filteredConnectors"
-        :key="conn.key"
-        class="submenu-popover__item"
-      >
+      <div v-for="conn in filteredConnectors" :key="conn.key" class="submenu-popover__item">
         <span class="item-icon">{{ conn.icon }}</span>
         <div class="item-content">
           <div class="item-name">{{ conn.name }}</div>
         </div>
-        <span class="item-action" @click.stop="handleConnectorConnect(conn)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <span
+          class="item-action"
+          role="button"
+          tabindex="0"
+          @click.stop="handleConnectorConnect(conn)"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement)?.click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement)?.click()"
+        >
           {{ conn.connected ? '已连接' : '连接' }}
         </span>
       </div>
@@ -247,7 +241,14 @@ defineExpose({
   <!-- ========== 子菜单：模式（占位，与顶部 ModeTabs 对应） ========== -->
   <div v-else-if="activeSubmenu === 'mode'" class="submenu-popover">
     <div class="submenu-popover__list">
-      <div class="submenu-popover__item" @click="handleBack" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+      <div
+        class="submenu-popover__item"
+        role="button"
+        tabindex="0"
+        @click="handleBack"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement)?.click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement)?.click()"
+      >
         <span class="item-icon">
           <Icon icon="ion:briefcase-outline" aria-hidden="true" />
         </span>
@@ -255,7 +256,14 @@ defineExpose({
           <div class="item-name">日常办公</div>
         </div>
       </div>
-      <div class="submenu-popover__item" @click="handleBack" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+      <div
+        class="submenu-popover__item"
+        role="button"
+        tabindex="0"
+        @click="handleBack"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement)?.click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement)?.click()"
+      >
         <span class="item-icon">
           <Icon icon="ion:code-slash-outline" aria-hidden="true" />
         </span>
@@ -263,7 +271,14 @@ defineExpose({
           <div class="item-name">代码开发</div>
         </div>
       </div>
-      <div class="submenu-popover__item" @click="handleBack" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+      <div
+        class="submenu-popover__item"
+        role="button"
+        tabindex="0"
+        @click="handleBack"
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement)?.click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement)?.click()"
+      >
         <span class="item-icon">
           <Icon icon="ion:color-palette-outline" aria-hidden="true" />
         </span>

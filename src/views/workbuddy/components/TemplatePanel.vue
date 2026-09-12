@@ -4,8 +4,8 @@
  * 以分组网格展示常用模板（源于 TEMPLATE_LIST），点击任一模板后：
  * 将其提示词预填到聊天输入框并切回会话视图（模仿 TraeWork 的模板一键带入体验）。
  */
-import { Icon } from '@iconify/vue';
 import { computed } from 'vue';
+import { Icon } from '@iconify/vue';
 import { TEMPLATE_LIST } from '../mock-data';
 import type { TemplateItem } from '../types';
 import { useSessionStore } from '../use-session-store';
@@ -44,8 +44,12 @@ function pickTemplate(tpl: TemplateItem) {
           v-for="tpl in group.items"
           :key="tpl.key"
           class="template-card"
+          role="button"
+          tabindex="0"
           @click="pickTemplate(tpl)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement)?.click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement)?.click()"
+        >
           <span class="template-card__icon">
             <Icon :icon="tpl.icon" aria-hidden="true" />
           </span>
@@ -91,7 +95,10 @@ function pickTemplate(tpl: TemplateItem) {
   border: 1px solid #e8ecf1;
   border-radius: 10px;
   cursor: pointer;
-  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s,
+    transform 0.15s;
 }
 .template-card:hover {
   border-color: var(--n-primary-color, #0e42d2);

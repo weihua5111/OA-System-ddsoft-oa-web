@@ -729,7 +729,7 @@ function handleWithdrawNotification(data: any) {
     if (!Array.isArray(s.message)) return;
     s.message = s.message.map((m: any) => {
       if (String(m.msgId || m.id || '') === msgId) {
-        matchCount++;
+        matchCount += 1;
         changed = true;
         return {
           ...m,
@@ -777,7 +777,7 @@ function handleReadNotification(data: any) {
     if (!Array.isArray(s.message)) return;
     s.message = s.message.map((m: any) => {
       if (String(m.msgId || m.id || '') === msgId) {
-        matchCount++;
+        matchCount += 1;
         changed = true;
         const currentReadStats = m.readStats || { readCount: 0, readUserIds: '', lastReadTime: '' };
         const readUserIds = currentReadStats.readUserIds ? JSON.parse(currentReadStats.readUserIds) : [];
@@ -846,7 +846,7 @@ function handleStateChangeNotification(data: any) {
     if (!Array.isArray(s.message)) return;
     s.message = s.message.map((m: any) => {
       if (String(m.msgId || m.id || '') === msgId) {
-        matchCount++;
+        matchCount += 1;
         // 状态转换：SENDING/SENT/DELIVERED/READ
         // 只允许状态向前推进，不允许倒退
         const stateOrder = { SENDING: 0, SENT: 1, DELIVERED: 2, READ: 3 };
@@ -941,11 +941,11 @@ function stopHeartbeat() {
 
 function enqueuePending(msg: any) {
   messageQueue.push(msg);
-  void outboxPut(msg);
+  outboxPut(msg);
 }
 
 function markPendingSent(msg: any) {
-  void outboxDelete(outboxIdOf(msg));
+  outboxDelete(outboxIdOf(msg));
 }
 
 /**
@@ -1037,13 +1037,13 @@ function handleConnectionOpen() {
   updateNetworkQuality('success');
   currentStrategy.value = currentStrategy.value;
   notifyConnectionChange(true);
-  void flushMessageQueue();
+  flushMessageQueue();
   // 重连成功后补拉最近会话，填补离线期间漏消息
-  void useSystemDesignStore()
+  useSystemDesignStore()
     .catchUpAfterReconnect(5)
     .catch((e: unknown) => imWsWarn('[IM WS] 重连补拉失败:', e));
   // P0-2: 拉取离线消息
-  void fetchOfflineMessages();
+  fetchOfflineMessages();
   startSmartHeartbeat();
 }
 
@@ -1066,7 +1066,7 @@ async function fetchOfflineMessages() {
           // 类型安全检查
           if (!envelope.msgId) {
             imWsWarn('[IM WS] 离线消息缺少msgId: envelope=', envelope);
-            failCount++;
+            failCount += 1;
             return;
           }
 
@@ -1093,7 +1093,7 @@ async function fetchOfflineMessages() {
 
           // 模拟实时消息处理
           handleMessage(msgData);
-          successCount++;
+          successCount += 1;
         } catch (e) {
           imWsWarn('[IM WS] 处理离线消息失败: envelope=', envelope, 'error=', e);
           failCount++;
@@ -1165,7 +1165,7 @@ async function runLongPolling() {
         data.forEach((msg: any) => handleMessage(msg));
       }
     } catch (error: any) {
-      retryCount++;
+      retryCount += 1;
       if (retryCount >= MAX_RETRIES) {
         imWsWarn(`[IM LP] 达到最大重试次数，停止轮询`);
         isPollingActive = false;
@@ -1193,7 +1193,7 @@ async function runPolling() {
       const res = await fetch(getPollingUrl(), { signal: AbortSignal.timeout(10000) });
 
       if (!res.ok) {
-        consecutiveFailures++;
+        consecutiveFailures += 1;
         if ([401, 403, 404].includes(res.status)) {
           isPollingActive = false;
           isConnected = false;
@@ -1210,8 +1210,8 @@ async function runPolling() {
       }
       lastPollingTimestamp = Date.now();
       await sleep(POLL_INTERVAL);
-    } catch (error: any) {
-      consecutiveFailures++;
+    } catch (_error: any) {
+      consecutiveFailures += 1;
       if (consecutiveFailures >= 5) {
         imWsWarn(`[IM Polling] 连续失败5次，停止轮询`);
         isPollingActive = false;
@@ -1236,7 +1236,7 @@ function connectLongPolling(): boolean {
     currentStrategy.value = 'long-polling';
     cleanupInactiveConnections('long-polling');
     handleConnectionOpen();
-    void runLongPolling();
+    runLongPolling();
     return true;
   } catch {
     strategyFailureCounts['long-polling'] = (strategyFailureCounts['long-polling'] || 0) + 1;
@@ -1252,7 +1252,7 @@ function connectPolling(): boolean {
     currentStrategy.value = 'polling';
     cleanupInactiveConnections('polling');
     handleConnectionOpen();
-    void runPolling();
+    runPolling();
     return true;
   } catch {
     strategyFailureCounts.polling = (strategyFailureCounts.polling || 0) + 1;
@@ -1285,13 +1285,13 @@ async function connectWebTransport(): Promise<boolean> {
     try {
       const stream = await transport.createBidirectionalStream();
       wtWriter = stream.writable.getWriter();
-      void pumpWtReadable(stream.readable);
+      pumpWtReadable(stream.readable);
     } catch (e) {
       imWsWarn('[IM WT] 双向流创建失败，仍尝试收包:', e);
     }
 
-    void pumpWtIncomingUni(transport);
-    void pumpWtIncomingBidi(transport);
+    pumpWtIncomingUni(transport);
+    pumpWtIncomingBidi(transport);
     transport.closed
       .then(() => {
         imWsWarn('[IM WT] 连接关闭');
@@ -1330,14 +1330,17 @@ async function pumpWtReadable(readable: ReadableStream<Uint8Array>) {
       buf = parts.pop() || '';
       for (const part of parts) {
         const text = part.trim();
-        if (!text) continue;
-        try {
-          handleMessage(JSON.parse(text));
-        } catch {
+        if (!text) {
+          // 跳过空行
+        } else {
           try {
-            handleMessage(JSON.parse(buf ? text + buf : text));
+            handleMessage(JSON.parse(text));
           } catch {
-            /* 非 JSON 忽略 */
+            try {
+              handleMessage(JSON.parse(buf ? text + buf : text));
+            } catch {
+              /* 非 JSON 忽略 */
+            }
           }
         }
       }
@@ -1361,7 +1364,9 @@ async function pumpWtIncomingUni(transport: any) {
     while (true) {
       const { value: stream, done } = await reader.read();
       if (done) break;
-      if (stream) void pumpWtReadable(stream);
+      if (stream) {
+        pumpWtReadable(stream);
+      }
     }
   } catch (e) {
     imWsDebugSafe(e);
@@ -1374,7 +1379,9 @@ async function pumpWtIncomingBidi(transport: any) {
     while (true) {
       const { value: stream, done } = await reader.read();
       if (done) break;
-      if (stream?.readable) void pumpWtReadable(stream.readable);
+      if (stream?.readable) {
+        pumpWtReadable(stream.readable);
+      }
     }
   } catch (e) {
     imWsDebugSafe(e);
@@ -1494,7 +1501,7 @@ async function connectSSE(): Promise<boolean> {
           return resolve(true);
         }
       }
-      sseFailureCount++;
+      sseFailureCount += 1;
       setStrategyCooldown('sse', 300000);
       return resolve(false);
     }
@@ -1516,7 +1523,7 @@ async function connectSSE(): Promise<boolean> {
         try {
           eventSource?.close();
         } catch {}
-        sseFailureCount++;
+        sseFailureCount += 1;
         checkSseFailureThreshold();
         resolve(false);
       }, 10000);
@@ -1539,7 +1546,7 @@ async function connectSSE(): Promise<boolean> {
       };
 
       eventSource.onerror = error => {
-        sseFailureCount++;
+        sseFailureCount += 1;
         globalSSEConnections.delete(globalKey);
         setStrategyCooldown('sse', 120000);
         checkSseFailureThreshold();
@@ -1552,7 +1559,7 @@ async function connectSSE(): Promise<boolean> {
         resolve(false);
       };
     } catch {
-      sseFailureCount++;
+      sseFailureCount += 1;
       checkSseFailureThreshold();
       resolve(false);
     }
@@ -1566,7 +1573,7 @@ async function tryStrategy(strategy: ConnectionStrategy): Promise<boolean> {
   currentStrategy.value = strategy;
   const maxAttempts = getMaxAttemptsForNetworkQuality();
 
-  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
     if (backendNotAvailable) return false;
 
     try {
@@ -1587,6 +1594,9 @@ async function tryStrategy(strategy: ConnectionStrategy): Promise<boolean> {
           break;
         case 'polling':
           success = connectPolling();
+          break;
+        default:
+          success = false;
           break;
       }
 
@@ -1709,7 +1719,7 @@ export async function connect() {
 
   const strategies = getOptimizedStrategies();
 
-  for (let i = 0; i < strategies.length; i++) {
+  for (let i = 0; i < strategies.length; i += 1) {
     if (backendNotAvailable) break;
     currentStrategy.value = strategies[i];
     if (await tryStrategy(strategies[i])) {
@@ -1777,7 +1787,7 @@ export function disconnect() {
 
 function sendRaw(data: string) {
   if (currentStrategy.value === 'webtransport') {
-    void sendViaWebTransport(data);
+    sendViaWebTransport(data);
     return;
   }
   if (currentStrategy.value === 'websocket' && ws && ws.readyState === WebSocket.OPEN) {
@@ -1790,7 +1800,7 @@ export function send(data: any) {
 
   if (isConnected) {
     if (currentStrategy.value === 'webtransport') {
-      void sendViaWebTransport(payload).then(ok => {
+      sendViaWebTransport(payload).then(ok => {
         if (!ok) enqueuePending(data);
       });
       return;
@@ -1892,7 +1902,7 @@ function scheduleReconnect() {
   if (Date.now() - failWindow.start > 10000) {
     failWindow = { start: Date.now(), count: 0 };
   }
-  failWindow.count++;
+  failWindow.count += 1;
 
   if (failWindow.count > 5) {
     imWsWarn('[IM WS] 10秒内失败超过5次，暂停30秒后重试');
@@ -1913,7 +1923,7 @@ function scheduleReconnect() {
 
   // 使用快速退避延迟
   const delay = getReconnectInterval();
-  reconnectAttempts++;
+  reconnectAttempts += 1;
   imWsLog(`[IM WS] ${delay / 1000}秒后重连 (第${reconnectAttempts}/${MAX_RECONNECT_ATTEMPTS}次)`);
 
   reconnectTimer = setTimeout(() => {
@@ -1961,7 +1971,7 @@ export function switchStrategy(strategy: ConnectionStrategy) {
   reconnectAttempts = 0;
   lastConnectTime = 0;
   currentStrategy.value = strategy;
-  void connect();
+  connect();
 }
 
 // ========== 多 Tab 领导权 ==========
@@ -1980,7 +1990,7 @@ export function ensureImTabLeadership() {
     onBecomeLeader: () => {
       imWsLog('[IM WS] 本 Tab 成为 Leader，建立实时连接');
       lastConnectTime = 0;
-      void connect();
+      connect();
     },
     onBecomeFollower: () => {
       imWsLog('[IM WS] 本 Tab 降为 Follower，释放实时连接');

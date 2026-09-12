@@ -37,6 +37,12 @@ export async function bootstrapImRuntime(): Promise<void> {
     addConnectionListener(onWsStateChange);
 
     try {
+      await store.hydratePersistFromIdb();
+    } catch (e) {
+      console.warn('[useImBootstrap] IndexedDB hydrate 失败:', e);
+    }
+
+    try {
       await store.getMessageList({ preloadHistory: false });
     } catch (e) {
       console.warn('[useImBootstrap] 会话列表加载失败:', e);

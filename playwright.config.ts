@@ -8,19 +8,15 @@ export default defineConfig({
   testDir: './tests/e2e',
   testMatch: '**/*.spec.ts',
   fullyParallel: true,
-  forbidOnly: !!process.env.CI,
+  forbidOnly: Boolean(process.env.CI),
   retries: 2,
   workers: 2,
-  reporter: [
-    ['html', { outputFolder: 'playwright-report' }],
-    ['list']
-  ],
+  reporter: [['html', { outputFolder: 'playwright-report' }], ['list']],
   use: {
     baseURL: 'http://localhost:5173',
     trace: {
-      title: '%M %s',
       mode: 'retain-on-failure',
-      screenshot: 'only-on-failure'
+      screenshots: 'only-on-failure'
     },
     screenshot: {
       mode: 'only-on-failure',
@@ -28,7 +24,7 @@ export default defineConfig({
     },
     video: {
       mode: 'retain-on-failure',
-      size: 1920
+      size: { width: 1920, height: 1080 }
     },
     viewport: { width: 1920, height: 1080 },
     actionTimeout: 10000,

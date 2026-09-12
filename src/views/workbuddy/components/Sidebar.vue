@@ -3,11 +3,11 @@
  * WorkAi 左侧导航栏组件
  * 包含：品牌标识、工具栏图标、导航菜单、会话列表、底部用户区
  */
-import { Icon } from '@iconify/vue';
 import { computed, onBeforeUnmount, ref } from 'vue';
+import { Icon } from '@iconify/vue';
 import { useUserStore } from '@/store';
 import { SIDEBAR_NAV_ITEMS } from '../mock-data';
-import type { SidebarNavItem, SessionItem } from '../types';
+import type { SessionItem, SidebarNavItem } from '../types';
 import { useSessionStore } from '../use-session-store';
 import type { WorkbuddyView } from '../use-session-store';
 
@@ -31,16 +31,14 @@ const {
 } = useSessionStore();
 
 /** 当前登录用户信息（userInfo.user 为后端用户对象，含 nickName/userName/avatar）
- *  20260819-修正：原先读取 userInfo.name/nickname/photo（字段不存在），回退成"用户/用"；改为读取 user.user 字段 */
-const userName = computed(() =>
-  userStore.userInfo.user?.nickName || userStore.userInfo.user?.userName || '用户'
-);
+ *  20260819-修正：原先读取 userInfo.name/nickname/photo（字段不存在），回退成"用户/用"；改为读取 userInfo 字段 */
+const userName = computed(() => userStore.userInfo?.nickname || userStore.userInfo?.username || '用户');
 const userAvatar = computed(() => {
-  const avatar = userStore.userInfo.user?.avatar;
+  const avatar = userStore.userInfo?.avatar;
   // 有头像返回图片路径，否则取姓名首字作为占位
   return avatar || userName.value.charAt(0) || 'U';
 });
-const isAvatarImage = computed(() => !!userStore.userInfo.user?.avatar);
+const isAvatarImage = computed(() => Boolean(userStore.userInfo.user?.avatar));
 
 /** 导航 key → 主区视图映射（"常用模板"的 key 是 more，视图为 template） */
 const NAV_VIEW_MAP: Record<string, WorkbuddyView> = {
@@ -182,8 +180,12 @@ onBeforeUnmount(() => {
           'is-active': activeView === item.key,
           'is-primary': item.key === 'session'
         }"
+        role="button"
+        tabindex="0"
         @click="handleNavClick(item)"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement)?.click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement)?.click()"
+      >
         <div class="nav-left">
           <span class="nav-icon">
             <Icon :icon="item.icon" aria-hidden="true" />
@@ -209,10 +211,18 @@ onBeforeUnmount(() => {
         v-for="session in sessions"
         :key="session.id"
         class="workbuddy-sidebar__task-item"
-        :class="{ 'is-active': activeId === session.id, 'is-pinned': session.pinned, 'is-editing': editingId === session.id }"
+        :class="{
+          'is-active': activeId === session.id,
+          'is-pinned': session.pinned,
+          'is-editing': editingId === session.id
+        }"
+        role="button"
+        tabindex="0"
         @click="handleSessionClick(session)"
         @contextmenu.prevent.stop="openContextMenu($event, session)"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement)?.click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement)?.click()"
+      >
         <!-- 重命名内联编辑态：显示输入框，Enter/失焦保存 -->
         <input
           v-if="editingId === session.id"
@@ -238,15 +248,36 @@ onBeforeUnmount(() => {
         @click.stop
         @contextmenu.prevent.stop
       >
-        <div class="workbuddy-contextmenu__item" @click="handleContextPin" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div
+          class="workbuddy-contextmenu__item"
+          role="button"
+          tabindex="0"
+          @click="handleContextPin"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement)?.click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement)?.click()"
+        >
           <Icon icon="ion:pin-outline" aria-hidden="true" />
           <span>{{ contextMenu.session.pinned ? '取消置顶' : '置顶' }}</span>
         </div>
-        <div class="workbuddy-contextmenu__item is-danger" @click="handleContextRemove" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div
+          class="workbuddy-contextmenu__item is-danger"
+          role="button"
+          tabindex="0"
+          @click="handleContextRemove"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement)?.click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement)?.click()"
+        >
           <Icon icon="ion:trash-outline" aria-hidden="true" />
           <span>删除</span>
         </div>
-        <div class="workbuddy-contextmenu__item" @click="handleContextRename" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div
+          class="workbuddy-contextmenu__item"
+          role="button"
+          tabindex="0"
+          @click="handleContextRename"
+          @keydown.enter.prevent="($event.currentTarget as HTMLElement)?.click()"
+          @keydown.space.prevent="($event.currentTarget as HTMLElement)?.click()"
+        >
           <Icon icon="ion:create-outline" aria-hidden="true" />
           <span>重命名</span>
         </div>
@@ -270,8 +301,12 @@ onBeforeUnmount(() => {
       <span
         class="workbuddy-sidebar__collapse-btn"
         :title="collapsed ? '展开侧边栏' : '收起侧边栏'"
+        role="button"
+        tabindex="0"
         @click.stop="collapsed = !collapsed"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement)?.click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement)?.click()"
+      >
         <Icon :icon="collapsed ? 'ion:chevron-forward-outline' : 'ion:chevron-back-outline'" aria-hidden="true" />
       </span>
     </div>

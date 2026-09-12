@@ -221,6 +221,13 @@ export function useWecomIm() {
     loading.value = true;
 
     try {
+      // 0. IndexedDB 补齐本地会话消息（C3：LS 仅 meta 壳）
+      try {
+        await store.hydratePersistFromIdb();
+      } catch {
+        /* ignore */
+      }
+
       // 1. 获取当前用户
       await loadCurrentUser();
 

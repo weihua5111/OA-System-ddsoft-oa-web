@@ -4,8 +4,8 @@
  * 以卡片网格展示可选助理（源于 EXPERT_LIST），点击任一助理后：
  * 预填「@助理名 」到聊天输入框并切回会话视图（模仿 WorkBuddy 的"召唤"体验）。
  */
-import { Icon } from '@iconify/vue';
 import { ref } from 'vue';
+import { Icon } from '@iconify/vue';
 import { EXPERT_LIST } from '../mock-data';
 import type { ExpertItem } from '../types';
 import { useSessionStore } from '../use-session-store';
@@ -36,8 +36,12 @@ function pickExpert(expert: ExpertItem) {
         :key="expert.key"
         class="assistant-card"
         :class="{ 'is-selected': selectedKey === expert.key }"
+        role="button"
+        tabindex="0"
         @click="pickExpert(expert)"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        @keydown.enter.prevent="($event.currentTarget as HTMLElement)?.click()"
+        @keydown.space.prevent="($event.currentTarget as HTMLElement)?.click()"
+      >
         <div class="assistant-card__avatar" :style="{ backgroundColor: expert.color || '#3B82F6' }">
           {{ expert.name.charAt(0) }}
         </div>
@@ -87,7 +91,10 @@ function pickExpert(expert: ExpertItem) {
   border: 1px solid #e8ecf1;
   border-radius: 10px;
   cursor: pointer;
-  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s,
+    transform 0.15s;
 }
 .assistant-card:hover {
   border-color: var(--n-primary-color, #0e42d2);

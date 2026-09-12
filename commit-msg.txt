@@ -1,11 +1,16 @@
-refactor: 简化撤回错误处理逻辑
+feat: 完善前端群聊实时通知处理
 
 ## 主要变更
-- 将错误处理逻辑内联到handleWithdraw函数中
-- 移除单独的错误处理函数，避免函数定义顺序问题
-- 简化代码结构，降低复杂度
+- useImWebSocket.ts: 增强撤回、已读、状态通知处理
+- 添加参数验证和匹配计数
+- 增强日志记录（包含userId、matchCount）
+- fetchOfflineMessages: 增强类型安全和错误处理
+- SmartAssistant.vue: 修复语法错误（缺少逗号）
 
-## 修复的ESLint错误
-- 'handleWithdrawError' was used before it was defined
-- Async arrow function has a complexity of 24
+## 完善效果
+- 撤回通知：添加参数验证、匹配计数、详细日志
+- 已读通知：添加参数验证、匹配计数、详细日志
+- 状态通知：添加参数验证、匹配计数、详细日志
+- 离线消息：增强类型安全、错误处理、统计日志
+- 统一日志风格：使用imWsLog替代console.log
 

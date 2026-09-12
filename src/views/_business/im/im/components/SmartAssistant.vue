@@ -22,6 +22,9 @@ interface Props {
   sessionId?: string;
   /** 小助手ID */
   assistantId?: string;
+  /** 转人工目标客服 userId（未配置则禁用转接） */
+  receiverId?: string;
+  humanReceiverId?: string;
 }
 
 const props = defineProps<Props>();
@@ -358,8 +361,12 @@ async function addReplyLog(content: string) {
 
 /** 转人工 */
 async function handleTransferHuman() {
-  // 20260807-修正：后端 V2 实际已提供 POST /fe/im/assistant/transfer，子代理先前误判为缺失而改成 no-op，本次修正。
-  // 参数对齐 V2：sessionId + assistantId + receiverId(目标客服) + reason
+  // 转人工需配置目标客服 receiverId；未配置时不发空转接，避免脏请求
+  const receiverId = String(props.receiverId || props.humanReceiverId || '').trim();
+  if (!receiverId) {
+    window.$message?.warning('尚未配置人工客服，请联系管理员');
+    return;
+  }
   transferLoading.value = true;
   try {
     await request({
@@ -368,7 +375,7 @@ async function handleTransferHuman() {
       data: {
         sessionId: currentSessionId.value,
         assistantId: props.assistantId || '',
-        receiverId: '',
+        receiverId,
         reason: ''
       }
     });
