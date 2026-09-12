@@ -251,3 +251,14 @@ export function getSessionReadStatistics(params: { sessionId: string }) {
     params
   });
 }
+
+/**
+ * P0-2: 获取离线消息
+ * GET /fe/im/message/offline
+ */
+export function getOfflineMessages() {
+  return request<Array<Record<string, string>>>({
+    url: '/fe/im/message/offline',
+    method: 'get'
+  });
+}

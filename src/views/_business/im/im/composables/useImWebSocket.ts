@@ -17,6 +17,7 @@ import { ref } from 'vue';
 import { createDiscreteApi } from 'naive-ui';
 import { router } from '@/router';
 import { request } from '@/service/request';
+import { getOfflineMessages } from '@/service/api/im-message';
 import { getToken } from '@/store/modules/auth/shared';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import { useNoticeStore } from '@/store/modules/notice';
@@ -1114,7 +1115,47 @@ function handleConnectionOpen() {
   void useSystemDesignStore()
     .catchUpAfterReconnect(5)
     .catch((e: unknown) => imWsWarn('[IM WS] 重连补拉失败:', e));
+  // P0-2: 拉取离线消息
+  void fetchOfflineMessages();
   startSmartHeartbeat();
+}
+
+/**
+ * P0-2: 拉取离线消息
+ */
+async function fetchOfflineMessages() {
+  try {
+    const offlineMessages = await getOfflineMessages();
+    if (offlineMessages && offlineMessages.length > 0) {
+      imWsLog('[IM WS] 拉取到离线消息:', offlineMessages.length, '条');
+      const systemDesignStore = useSystemDesignStore();
+      const userId = getSessionId();
+
+      offlineMessages.forEach(envelope => {
+        // 将离线消息转换为实时消息格式
+        const msgData = {
+          type: envelope.type || 'friend',
+          id: envelope.msgId,
+          cid: envelope.msgId,
+          content: envelope.content,
+          fromid: envelope.fromUserId,
+          fromname: envelope.fromUsername,
+          fromavatar: envelope.fromUserPhoto,
+          toid: envelope.toUserId,
+          userid: userId,
+          timestamp: envelope.timestamp ? Number(envelope.timestamp) : Date.now(),
+          contentType: envelope.contentType || 'TEXT'
+        };
+
+        // 模拟实时消息处理
+        handleMessage(msgData);
+      });
+
+      imWsLog('[IM WS] 离线消息处理完成');
+    }
+  } catch (e) {
+    imWsWarn('[IM WS] 拉取离线消息失败:', e);
+  }
 }
 
 function handleConnectionClose() {
