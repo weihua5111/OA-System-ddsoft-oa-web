@@ -59,7 +59,10 @@ const keyPrefix = () => {
 </script>
 
 <template>
-  <div :class="[wrapItem ? 'message-item' : 'message-item-inner', { 'is-mine': isMine, 'is-system': isSystem }]">
+  <div
+    :class="[wrapItem ? 'message-item' : 'message-item-inner', { 'is-mine': isMine, 'is-system': isSystem }]"
+    :data-msg-id="messageKey(msg) || undefined"
+  >
     <div v-if="isSystem" class="system-message">
       <span class="system-message-text">{{ systemText }}</span>
     </div>

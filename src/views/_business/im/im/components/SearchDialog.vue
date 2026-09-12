@@ -20,21 +20,42 @@ import {
   NTag
 } from 'naive-ui';
 import {
-  type MessageSearchResponse,
-  type MessageSearchResult,
-  getHotSearches,
-  getSearchHistory,
-  searchMessages
-} from '@/service/api/im-api';
+  getMessageSearchHistory,
+  searchMessages,
+  suggestMessageSearch,
+  unwrapMessageSearchPage
+} from '@/service/api/im-message';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
+import { sessionPeerId } from '../utils/im-ids';
 import { resolveImStaticUrl } from '../utils/media-url';
 import { getCurrentUserId } from '../utils/user-cache';
 import ImEmpty from './ImEmpty.vue';
 
-interface Props {
-  visible: boolean;
-  /** 初始搜索类型：all-全局搜索, session-会话内搜索 */
-  initialSearchType?: 'all' | 'session';
+/** 搜索结果展示模型（由 MessageDTO 映射） */
+interface MessageSearchResult {
+  msgId: string;
+  sessionId: string;
+  sessionType: string;
+  peerId: string;
+  fromId: string;
+  fromName: string;
+  toUserId: string;
+  toUserName: string;
+  groupId: string;
+  groupName: string;
+  content: string;
+  contentType: string;
+  timestamp: number;
+  highlightedContent: string;
+  attachmentUrl: string;
+  attachmentName: string;
+}
+
+interface JumpToMessagePayload {
+  sessionId: string;
+  sessionType: string;
+  msgId: string;
+  peerId?: string;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -44,8 +65,16 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<{
   (e: 'update:visible', value: boolean): void;
-  (e: 'jump-to-message', data: { sessionId: string; sessionType: string; msgId: string }): void;
+  (e: 'jump-to-message', data: JumpToMessagePayload): void;
 }>();
+
+const SEARCH_HISTORY_KEY = 'im_search_keyword_history';
+
+interface Props {
+  visible: boolean;
+  /** 初始搜索类型：all-全局搜索, session-会话内搜索 */
+  initialSearchType?: 'all' | 'session';
+}
 
 const systemDesignStore = useSystemDesignStore();
 
@@ -81,18 +110,15 @@ const loading = ref(false);
 /** 搜索结果 */
 const searchResults = ref<MessageSearchResult[]>([]);
 
-/** 搜索响应信息 */
-const searchResponse = ref<MessageSearchResponse | null>(null);
-
 /** 分页 */
 const pageNum = ref(1);
 const pageSize = ref(20);
 const totalCount = ref(0);
 
-/** 热门搜索 */
+/** 热门/建议（来自服务端 suggest） */
 const hotSearches = ref<string[]>([]);
 
-/** 搜索历史 */
+/** 本地搜索历史 */
 const searchHistory = ref<string[]>([]);
 
 /** 搜索输入框 ref */
@@ -147,87 +173,195 @@ function getSessionName(result: MessageSearchResult): string {
 
 /** 是否是自己发送的消息 */
 function isMine(result: MessageSearchResult): boolean {
-  return result.fromId === currentUserId.value;
+  return String(result.fromId) === String(currentUserId.value);
 }
 
 /** 高亮关键词 */
-function highlightKeyword(text: string, keyword: string): string {
-  if (!text || !keyword) return text || '';
-  const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function highlightKeyword(text: string, kw: string): string {
+  if (!text || !kw) return text || '';
+  const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const regex = new RegExp(`(${escaped})`, 'gi');
   return text.replace(regex, '<em class="highlight">$1</em>');
 }
 
+function loadLocalSearchHistory() {
+  try {
+    const raw = localStorage.getItem(SEARCH_HISTORY_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    searchHistory.value = Array.isArray(list) ? list.map(String).filter(Boolean).slice(0, 20) : [];
+  } catch {
+    searchHistory.value = [];
+  }
+}
+
+async function fetchServerSearchHistory() {
+  try {
+    const { data, error } = await getMessageSearchHistory(20);
+    if (error) {
+      loadLocalSearchHistory();
+      return;
+    }
+    const list = Array.isArray(data) ? data : [];
+    if (list.length > 0) {
+      searchHistory.value = list.map(String).filter(Boolean).slice(0, 20);
+      try {
+        localStorage.setItem(SEARCH_HISTORY_KEY, JSON.stringify(searchHistory.value));
+      } catch {
+        /* ignore */
+      }
+    } else {
+      loadLocalSearchHistory();
+    }
+  } catch {
+    loadLocalSearchHistory();
+  }
+}
+
+async function fetchSuggest(prefix: string) {
+  try {
+    const { data, error } = await suggestMessageSearch(prefix, 10);
+    if (error) {
+      hotSearches.value = [];
+      return;
+    }
+    hotSearches.value = (Array.isArray(data) ? data : []).map(String).filter(Boolean);
+  } catch {
+    hotSearches.value = [];
+  }
+}
+
+function pushLocalSearchHistory(kw: string) {
+  const next = [kw, ...searchHistory.value.filter(item => item !== kw)].slice(0, 20);
+  searchHistory.value = next;
+  try {
+    localStorage.setItem(SEARCH_HISTORY_KEY, JSON.stringify(next));
+  } catch {
+    /* ignore quota */
+  }
+}
+
+/** 从会话列表解析当前会话的 peer/groupId（搜索 API 不要传会话表主键） */
+function resolveCurrentPeerId(): string {
+  const sid = currentSessionId.value;
+  if (!sid) return '';
+  const current =
+    systemDesignStore.messageList.find(
+      (s: any) =>
+        String(s.sessionId || '') === String(sid) ||
+        String(s.id || '') === String(sid) ||
+        String(s.toUserId || '') === String(sid) ||
+        String(s.groupId || '') === String(sid)
+    ) || null;
+  return sessionPeerId(current as any) || String(sid);
+}
+
+/** MessageDTO → 展示结果；推导跳转用的 peer / session */
+function mapMessageToResult(msg: any): MessageSearchResult {
+  const sessionType = msg?.type === 'group' ? 'group' : 'friend';
+  const fromId = String(msg?.fromId || '');
+  const toUserId = String(msg?.toUserId || '');
+  const mine = String(fromId) === String(currentUserId.value);
+  const peerId = sessionType === 'group' ? toUserId : mine ? toUserId : fromId;
+
+  const session =
+    systemDesignStore.messageList.find((s: any) => {
+      if (sessionType === 'group') {
+        return String(s.groupId || s.fromId || '') === peerId;
+      }
+      return String(s.toUserId || s.fromId || s.userId || '') === peerId;
+    }) || null;
+
+  const sessionId = String(
+    session?.sessionId || session?.msgSessionId || session?.chatSessionId || session?.id || peerId || ''
+  );
+  const contentType = String(msg?.contentType || 'TEXT').toUpperCase();
+  const content = String(msg?.content || '');
+  const attachmentUrl = String(
+    msg?.fileUrl || msg?.url || (contentType === 'IMAGE' || contentType === 'FILE' ? content : '')
+  );
+  const attachmentName = String(msg?.fileName || '');
+
+  let groupName = '';
+  let toUserName = String(msg?.toUserName || '');
+  if (session) {
+    if (sessionType === 'group') {
+      groupName = String(session.name || session.groupName || '群聊');
+    } else {
+      toUserName = String(session.name || session.toUserName || toUserName || peerId);
+    }
+  }
+
+  return {
+    msgId: String(msg?.msgId || msg?.id || ''),
+    sessionId,
+    sessionType,
+    peerId,
+    fromId,
+    fromName: String(msg?.fromUsername || msg?.username || msg?.fromName || ''),
+    toUserId,
+    toUserName,
+    groupId: sessionType === 'group' ? peerId : '',
+    groupName: groupName || (sessionType === 'group' ? '群聊' : ''),
+    content,
+    contentType,
+    timestamp: Number(msg?.timestamp || new Date(msg?.sendTime || 0).getTime() || 0),
+    highlightedContent: content,
+    attachmentUrl,
+    attachmentName
+  };
+}
+
 // ========== API 请求 ==========
 
-/** 加载热门搜索 */
-async function fetchHotSearches() {
-  try {
-    const res: any = await getHotSearches(10);
-    if (res?.code === '0' || res?.code === 0) {
-      hotSearches.value = res.data || [];
-    }
-  } catch (e) {
-    console.error('获取热门搜索失败:', e);
-  }
-}
-
-/** 加载搜索历史 */
-async function fetchSearchHistory() {
-  try {
-    const res: any = await getSearchHistory(20);
-    if (res?.code === '0' || res?.code === 0) {
-      searchHistory.value = (res.data || []).map((item: any) => item.keyword || item);
-    }
-  } catch (e) {
-    console.error('获取搜索历史失败:', e);
-  }
-}
-
-/** 执行搜索 */
+/** 执行搜索：走鉴权后的 GET /fe/im/message/search */
 async function performSearch() {
   if (!keyword.value.trim()) {
     window.$message?.warning('请输入搜索关键字');
     return;
   }
 
+  if (searchType.value === 'session' && !currentSessionId.value) {
+    window.$message?.warning('请先选择会话');
+    return;
+  }
+
   loading.value = true;
   try {
-    const requestData: any = {
-      keyword: keyword.value.trim(),
-      searchType: searchType.value,
-      pageNum: pageNum.value,
+    const kw = keyword.value.trim();
+    const peerId = searchType.value === 'session' ? resolveCurrentPeerId() : undefined;
+    const startTime = dateRange.value ? dateRange.value[0] : undefined;
+    const endTime = dateRange.value ? dateRange.value[1] : undefined;
+
+    const { data, error } = await searchMessages({
+      keyword: kw,
+      ...(peerId ? { toUserId: peerId } : {}),
+      type: searchType.value === 'session' ? currentSessionType.value : 'friend',
+      startTime,
+      endTime,
+      page: pageNum.value,
       pageSize: pageSize.value
-    };
+    });
 
-    // 会话内搜索时添加会话信息
-    if (searchType.value === 'session' && currentSessionId.value) {
-      requestData.sessionId = currentSessionId.value;
-      requestData.sessionType = currentSessionType.value;
-    }
-
-    // 添加日期筛选
-    if (dateRange.value) {
-      requestData.startTime = dateRange.value[0];
-      requestData.endTime = dateRange.value[1];
-    }
-
-    // 添加消息类型筛选
-    if (selectedContentType.value) {
-      requestData.contentTypes = [selectedContentType.value];
-    }
-
-    const res: any = await searchMessages(requestData);
-
-    if (res?.code === '0' || res?.code === 0) {
-      searchResponse.value = res.data || null;
-      searchResults.value = res.data?.results || [];
-      totalCount.value = res.data?.totalCount || 0;
-    } else {
+    if (error) {
       searchResults.value = [];
       totalCount.value = 0;
-      window.$message?.error(res?.message || '搜索失败');
+      window.$message?.error(error.message || '搜索失败');
+      return;
     }
+
+    const { list, total } = unwrapMessageSearchPage(data);
+    let mapped = list.map(mapMessageToResult).filter((r: MessageSearchResult) => r.msgId);
+
+    if (selectedContentType.value) {
+      mapped = mapped.filter((r: MessageSearchResult) => r.contentType === selectedContentType.value);
+    }
+
+    searchResults.value = mapped;
+    totalCount.value = total;
+
+    pushLocalSearchHistory(kw);
+    fetchServerSearchHistory();
+    fetchSuggest(kw);
   } catch (e) {
     console.error('搜索失败:', e);
     searchResults.value = [];
@@ -286,9 +420,10 @@ function handlePageChange(page: number) {
 /** 跳转到消息 */
 function jumpToMessage(result: MessageSearchResult) {
   emit('jump-to-message', {
-    sessionId: result.sessionId || result.groupId,
+    sessionId: result.sessionId || result.groupId || result.peerId,
     sessionType: result.sessionType,
-    msgId: result.msgId
+    msgId: result.msgId,
+    peerId: result.peerId
   });
   show.value = false;
 }
@@ -314,8 +449,8 @@ watch(
     if (val) {
       searchType.value = props.initialSearchType;
       pageNum.value = 1;
-      fetchHotSearches();
-      fetchSearchHistory();
+      fetchServerSearchHistory();
+      fetchSuggest('');
       nextTick(() => {
         searchInputRef.value?.focus();
       });
@@ -325,7 +460,6 @@ watch(
       selectedContentType.value = '';
       searchResults.value = [];
       totalCount.value = 0;
-      searchResponse.value = null;
     }
   }
 );
@@ -420,9 +554,6 @@ watch(searchType, () => {
               共找到
               <strong>{{ totalCount }}</strong>
               条相关消息
-            </span>
-            <span v-if="searchResponse?.searchDuration" class="search-duration">
-              搜索耗时 {{ searchResponse.searchDuration }}ms
             </span>
           </div>
 
@@ -545,8 +676,8 @@ watch(searchType, () => {
           <!-- 热门搜索 -->
           <div v-if="hotSearches.length > 0" class="suggestion-section">
             <div class="section-title">
-              <i class="i-carbon-fire mr-1" />
-              热门搜索
+              <i class="i-carbon-idea mr-1" />
+              搜索建议
             </div>
             <div class="suggestion-tags">
               <NTag v-for="hot in hotSearches" :key="hot" round clickable @click="handleHotSearchClick(hot)">

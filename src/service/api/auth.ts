@@ -1,4 +1,4 @@
-﻿import { request } from '../request';
+import { request } from '../request';
 
 /** Get tenant list */
 export function fetchTenantList() {
@@ -81,7 +81,7 @@ export function fetchGetUserInfo() {
 export function fetchLogout() {
   if (import.meta.env.VITE_APP_SSE === 'Y') {
     request({
-      url: '/resource/sse/close',
+      url: '/api/sse/close',
       method: 'get'
     });
   }

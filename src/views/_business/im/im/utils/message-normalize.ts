@@ -124,8 +124,59 @@ function resolveMediaUrl(payload: ImRealtimePayload, content: string, contentTyp
   return content;
 }
 
-function looksLikeDurationOnly(content: string): boolean {
+/** 旧客户端把语音时长（秒）写在 content，形如 "3" / "12.5" */
+export function looksLikeDurationOnly(content: string): boolean {
   return /^\d{1,4}(\.\d+)?$/.test(String(content || '').trim());
+}
+
+/** P1-4 位置消息载荷 */
+export interface ImLocationPayload {
+  lat: number;
+  lng: number;
+  name?: string;
+  address?: string;
+}
+
+/** 从消息 content / 扁平字段解析位置 */
+export function parseImLocationPayload(msg: any): ImLocationPayload | null {
+  if (!msg) return null;
+  const fromFieldsLat = asNumber(msg.lat ?? msg.locationX ?? msg.latitude);
+  const fromFieldsLng = asNumber(msg.lng ?? msg.locationY ?? msg.longitude);
+  if (fromFieldsLat != null && fromFieldsLng != null) {
+    return {
+      lat: fromFieldsLat,
+      lng: fromFieldsLng,
+      name: asString(msg.locationName || msg.name) || undefined,
+      address: asString(msg.address) || undefined
+    };
+  }
+  const raw = asString(msg.content ?? msg.msgContent ?? '');
+  if (!raw) return null;
+  try {
+    const obj = JSON.parse(raw);
+    const lat = asNumber(obj?.lat ?? obj?.latitude ?? obj?.locationX);
+    const lng = asNumber(obj?.lng ?? obj?.longitude ?? obj?.locationY);
+    if (lat == null || lng == null) return null;
+    if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+    return {
+      lat,
+      lng,
+      name: asString(obj?.name || obj?.locationName) || undefined,
+      address: asString(obj?.address) || undefined
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** 序列化位置消息 content */
+export function stringifyImLocationPayload(loc: ImLocationPayload): string {
+  return JSON.stringify({
+    lat: loc.lat,
+    lng: loc.lng,
+    ...(loc.name ? { name: loc.name } : {}),
+    ...(loc.address ? { address: loc.address } : {})
+  });
 }
 
 function resolveRichContent(content: string, contentType: MessageContentType): string | unknown {
@@ -222,6 +273,16 @@ export function normalizeImMessage(
     message.duration = duration;
   }
 
+  if (contentType === 'LOCATION') {
+    const loc = parseImLocationPayload({ ...payload, content: rawContent, contentType });
+    if (loc) {
+      (message as any).lat = loc.lat;
+      (message as any).lng = loc.lng;
+      (message as any).locationName = loc.name;
+      (message as any).address = loc.address;
+    }
+  }
+
   if (contentType === 'DATA' || contentType === 'article' || contentType === 'SYS_HELPER') {
     message.contentArr = resolveRichContent(rawContent, contentType) as Message['contentArr'];
   }
@@ -285,6 +346,8 @@ export function getImMessagePreview(msg: Pick<Message, 'content' | 'contentType'
       return '[视频]';
     case 'VOICE':
       return '[语音]';
+    case 'LOCATION':
+      return '[位置]';
     case 'MERGE_FORWARD':
       return '[聊天记录]';
     default: {

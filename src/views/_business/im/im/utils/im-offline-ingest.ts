@@ -2,6 +2,7 @@
  * 离线消息 envelope → 实时 ingest 形状
  * 信封字段见后端 ImOfflineQueueService.buildEnvelope：
  * msgId / fromId / fromUsername / avatar / content / contentType / type / targetId / timestamp
+ * 可选：fileUrl / duration（语音等媒体）
  */
 export type ImOfflineEnvelope = Record<string, string>;
 
@@ -15,6 +16,10 @@ export function mapOfflineEnvelopeToRealtime(
   const fromId = envelope.fromId || envelope.fromUserId || '';
   const targetId = envelope.targetId || envelope.toUserId || '';
   const isGroup = type === 'group';
+  const contentType = envelope.contentType || 'TEXT';
+  const fileUrl = envelope.fileUrl || '';
+  const durationRaw = envelope.duration;
+  const duration = durationRaw != null && durationRaw !== '' ? Number(durationRaw) : undefined;
 
   return {
     type,
@@ -27,7 +32,10 @@ export function mapOfflineEnvelopeToRealtime(
     // 私聊：targetId 多为接收方；群聊：targetId 为 groupId
     toUserId: targetId || (isGroup ? '' : currentUserId),
     content: envelope.content || '',
-    contentType: envelope.contentType || 'TEXT',
+    contentType,
+    fileUrl: fileUrl || undefined,
+    url: fileUrl || undefined,
+    duration: duration != null && Number.isFinite(duration) && duration > 0 ? Math.round(duration) : undefined,
     timestamp: envelope.timestamp ? Number(envelope.timestamp) : Date.now()
   };
 }

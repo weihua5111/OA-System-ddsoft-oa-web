@@ -7,7 +7,17 @@
 
 /** 消息内容类型 */
 export type MessageContentType =
-  'TEXT' | 'IMAGE' | 'FILE' | 'DATA' | 'SYS_HELPER' | 'article' | 'null' | 'VOICE' | 'VIDEO' | 'MERGE_FORWARD';
+  | 'TEXT'
+  | 'IMAGE'
+  | 'FILE'
+  | 'DATA'
+  | 'SYS_HELPER'
+  | 'article'
+  | 'null'
+  | 'VOICE'
+  | 'VIDEO'
+  | 'MERGE_FORWARD'
+  | 'LOCATION';
 
 /** 聊天类型 */
 export type ChatType = 'friend' | 'group';

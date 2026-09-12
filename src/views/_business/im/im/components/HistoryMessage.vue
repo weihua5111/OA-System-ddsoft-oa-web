@@ -8,11 +8,12 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import { NButton, NDatePicker, NImage, NInput, NModal, NPagination, NSpin, NTabPane, NTabs } from 'naive-ui';
 import { request } from '@/service/request';
+import { searchMessages, unwrapMessageSearchPage } from '@/service/api/im-message';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import { getDefaultAvatarBySex, normalizeSexValue } from '@/utils/avatar';
 import { openFilePreview } from '@/components/file-viewer';
-import { getImFileNameFromPath } from '../utils/message-normalize';
-import { messageFromId, messageKey } from '../utils/im-ids';
+import { getImFileNameFromPath, looksLikeDurationOnly } from '../utils/message-normalize';
+import { messageFromId, messageKey, sessionPeerId } from '../utils/im-ids';
 import { resolveImStaticUrl } from '../utils/media-url';
 import { getCurrentUserId } from '../utils/user-cache';
 import ImEmpty from './ImEmpty.vue';
@@ -29,6 +30,7 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   (e: 'update:visible', value: boolean): void;
   (e: 'close'): void;
+  (e: 'jump-to-message', data: { sessionId: string; sessionType: string; msgId: string; peerId?: string }): void;
 }>();
 
 // 调试开关：生产环境设为false，开发环境可设为true
@@ -342,15 +344,24 @@ function getContentType(msg: any): string {
   // 合并转发消息特殊处理
   if (value === 'MERGE_FORWARD') return 'MERGE_FORWARD';
 
-  // 兼容后端数字类型：0-文本 1-图片 2-文件 3-语音 4-视频 5-合并转发
+  // 兼容后端数字类型：0-文本 1-图片 2-文件 3-语音 4-视频 5-合并转发 6-位置
   if (value === '0') return 'TEXT';
   if (value === '1') return 'IMAGE';
   if (value === '2') return 'FILE';
   if (value === '3') return 'VOICE';
   if (value === '4') return 'VIDEO';
   if (value === '5') return 'MERGE_FORWARD';
+  if (value === '6') return 'LOCATION';
 
-  if (value === 'TEXT' || value === 'IMAGE' || value === 'FILE' || value === 'VOICE' || value === 'VIDEO') {
+  if (
+    value === 'TEXT' ||
+    value === 'IMAGE' ||
+    value === 'FILE' ||
+    value === 'VOICE' ||
+    value === 'VIDEO' ||
+    value === 'MERGE_FORWARD' ||
+    value === 'LOCATION'
+  ) {
     return value;
   }
 
@@ -421,6 +432,7 @@ function getMergeForwardPreviewText(item: any): string {
   if (type === 'FILE') return `[文件]${item?.fileName ? ` ${item.fileName}` : ''}`;
   if (type === 'VOICE') return '[语音]';
   if (type === 'VIDEO') return '[视频]';
+  if (type === 'LOCATION') return '[位置]';
   return item?.text || item?.fileName || '[消息]';
 }
 
@@ -482,7 +494,16 @@ function normalizeMediaUrl(raw: any): string {
 function getMessageContent(msg: any): any {
   const contentType = getContentType(msg);
   // 20260901-修复：图片/文件消息的 url 字段要兜底（后端历史接口把 url 放在 fileUrl/url/msgContent/content 都可能）
-  const rawUrl = msg?.fileUrl ?? msg?.url ?? msg?.content ?? msg?.msgContent ?? msg?.message ?? msg?.text ?? '';
+  const candidates = [msg?.fileUrl, msg?.url, msg?.content, msg?.msgContent, msg?.message, msg?.text];
+  let rawUrl = '';
+  for (const c of candidates) {
+    if (c == null || c === '') continue;
+    const s = String(c).trim();
+    if (!s) continue;
+    if (contentType === 'VOICE' && looksLikeDurationOnly(s)) continue;
+    rawUrl = s;
+    break;
+  }
   const fileName = msg?.fileName ?? msg?.filename ?? getImFileNameFromPath(String(rawUrl)) ?? '文件';
 
   switch (contentType) {
@@ -495,6 +516,21 @@ function getMessageContent(msg: any): any {
         name: fileName,
         size: formatFileSize(getMessageFileSize(msg))
       };
+    case 'VOICE':
+      return {
+        type: 'voice',
+        url: normalizeMediaUrl(rawUrl),
+        duration: Number(msg?.duration) > 0 ? Math.round(Number(msg.duration)) : undefined
+      };
+    case 'VIDEO':
+      return {
+        type: 'video',
+        url: normalizeMediaUrl(rawUrl),
+        name: fileName,
+        duration: Number(msg?.duration) > 0 ? Math.round(Number(msg.duration)) : undefined
+      };
+    case 'LOCATION':
+      return { type: 'location', content: rawUrl };
     case 'MERGE_FORWARD':
       return { type: 'merge_forward', content: rawUrl };
     case 'DATA':
@@ -521,70 +557,68 @@ function getTextContent(msg: any): string {
 
 // ========== API 请求 ==========
 
-/** 获取聊天记录 - 直接从 store 获取当前会话消息 */
-function fetchHistory() {
+/** 获取聊天记录：有关键字时走服务端搜索，否则用 store 本地过滤 */
+async function fetchHistory() {
   loading.value = true;
   try {
-    historyLog('[HistoryMessage] 从 store 获取聊天记录');
+    const keyword = searchKeyword.value.trim();
+    let filteredData: any[] = [];
 
-    // 直接从 systemDesignStore 获取当前会话的消息数据
-    const storeMessages = systemDesignStore.currentSessionMessages || [];
-
-    historyLog('[HistoryMessage] store 中消息数量:', storeMessages.length);
-
-    // 调试：仅在开发环境且开启调试时打印详细信息
-    if (HISTORY_DEBUG && storeMessages.length > 0) {
-      historyLog('[HistoryMessage] 第一条消息完整结构:', JSON.stringify(storeMessages[0], null, 2));
-      // 检查是否有合并转发类型的消息
-      const mergeForwardMsgs = storeMessages.filter((item: any) => {
-        const ct = String(item.contentType || item.mtype || item.type || '').toUpperCase();
-        const content = item.content || item.msgContent || item.message || item.text || '';
-        return (
-          ct === 'MERGE_FORWARD' ||
-          ct === '5' ||
-          content.trim().startsWith('{"title":') ||
-          content.trim().startsWith('[MERGE_FORWARD]')
-        );
+    if (keyword && props.sessionId) {
+      historyLog('[HistoryMessage] 服务端搜索:', keyword);
+      // 搜索 API 要 peer/groupId（会 build session_id），不要传会话表主键 UUID
+      const current =
+        systemDesignStore.messageList.find(
+          (s: any) =>
+            String(s.sessionId || '') === String(props.sessionId) ||
+            String(s.id || '') === String(props.sessionId) ||
+            String(s.toUserId || '') === String(props.sessionId) ||
+            String(s.groupId || '') === String(props.sessionId)
+        ) || null;
+      const peerId = sessionPeerId(current as any) || String(props.sessionId);
+      const startTime = dateRange.value ? new Date(dateRange.value[0]).setHours(0, 0, 0, 0) : undefined;
+      const endTime = dateRange.value ? new Date(dateRange.value[1]).setHours(23, 59, 59, 999) : undefined;
+      const { data: res, error } = await searchMessages({
+        keyword,
+        toUserId: peerId,
+        type: props.sessionType || (current as any)?.type || 'friend',
+        startTime,
+        endTime,
+        page: pageNo.value || 1,
+        pageSize: 100
       });
-      historyLog('[HistoryMessage] 合并转发消息数量:', mergeForwardMsgs.length);
-      if (mergeForwardMsgs.length > 0) {
-        historyLog('[HistoryMessage] 合并转发消息示例:', JSON.stringify(mergeForwardMsgs[0], null, 2));
+      if (error) throw error;
+      const { list } = unwrapMessageSearchPage(res);
+      filteredData = [...list];
+    } else {
+      historyLog('[HistoryMessage] 从 store 获取聊天记录');
+      const storeMessages = systemDesignStore.currentSessionMessages || [];
+      historyLog('[HistoryMessage] store 中消息数量:', storeMessages.length);
+      filteredData = [...storeMessages];
+
+      if (dateRange.value) {
+        const startDate = new Date(dateRange.value[0]).setHours(0, 0, 0, 0);
+        const endDate = new Date(dateRange.value[1]).setHours(23, 59, 59, 999);
+        filteredData = filteredData.filter((item: any) => {
+          const msgTime = new Date(item.sendTime || item.timestamp || item.createTime).getTime();
+          return msgTime >= startDate && msgTime <= endDate;
+        });
       }
-    }
 
-    // 过滤和转换消息
-    let filteredData = [...storeMessages];
-
-    // 日期筛选
-    if (dateRange.value) {
-      const startDate = new Date(dateRange.value[0]).setHours(0, 0, 0, 0);
-      const endDate = new Date(dateRange.value[1]).setHours(23, 59, 59, 999);
-      filteredData = filteredData.filter((item: any) => {
-        const msgTime = new Date(item.sendTime || item.timestamp || item.createTime).getTime();
-        return msgTime >= startDate && msgTime <= endDate;
-      });
-    }
-
-    // 关键字搜索
-    if (searchKeyword.value.trim()) {
-      const keyword = searchKeyword.value.trim().toLowerCase();
-      filteredData = filteredData.filter((item: any) => {
-        const text = (item.content || item.msgContent || item.message || item.text || '').toLowerCase();
-        return text.includes(keyword);
-      });
+      if (keyword) {
+        const kw = keyword.toLowerCase();
+        filteredData = filteredData.filter((item: any) => {
+          const text = (item.content || item.msgContent || item.message || item.text || '').toLowerCase();
+          return text.includes(kw);
+        });
+      }
     }
 
     // 内容类型筛选
     if (activeTab.value === '2') {
-      filteredData = filteredData.filter((item: any) => {
-        const ct = getContentType(item);
-        return ct === 'IMAGE';
-      });
+      filteredData = filteredData.filter((item: any) => getContentType(item) === 'IMAGE');
     } else if (activeTab.value === '3') {
-      filteredData = filteredData.filter((item: any) => {
-        const ct = getContentType(item);
-        return ct === 'FILE';
-      });
+      filteredData = filteredData.filter((item: any) => getContentType(item) === 'FILE');
     }
 
     historyList.value = filteredData.map((item: any) => ({
@@ -592,7 +626,6 @@ function fetchHistory() {
       _parsed: getMessageContent(item)
     }));
     total.value = filteredData.length;
-    // 异步获取文件大小
     nextTick(() => syncFileMessageSize(historyList.value));
   } catch (err: any) {
     historyError('[HistoryMessage] 获取聊天记录失败:', err);
@@ -637,6 +670,19 @@ function highlightKeyword(text: string, keyword: string): string {
 function handlePageChange(page: number) {
   pageNo.value = page;
   fetchHistory();
+}
+
+/** 点击结果：关闭弹窗并跳转到会话中的消息 */
+function handleJumpToMessage(msg: any) {
+  const msgId = messageKey(msg);
+  if (!msgId) return;
+  emit('jump-to-message', {
+    sessionId: String(props.sessionId || ''),
+    sessionType: props.sessionType || 'friend',
+    msgId
+  });
+  show.value = false;
+  emit('close');
 }
 
 /** 关闭弹窗 */
@@ -754,6 +800,12 @@ watch(activeTab, () => {
                 :key="messageKey(msg) || idx"
                 class="message-row"
                 :class="{ mine: isMine(msg) }"
+                role="button"
+                tabindex="0"
+                title="点击定位到聊天位置"
+                @click="handleJumpToMessage(msg)"
+                @keydown.enter.prevent="handleJumpToMessage(msg)"
+                @keydown.space.prevent="handleJumpToMessage(msg)"
               >
                 <!-- 头像 -->
                 <div class="message-avatar">
@@ -833,6 +885,24 @@ watch(activeTab, () => {
                         <div class="file-size">{{ formatFileSize(getMessageFileSize(msg)) }}</div>
                       </div>
                     </div>
+
+                    <!-- 语音消息 -->
+                    <div v-else-if="msg._parsed?.type === 'voice'" class="voice-content">
+                      [语音{{ msg._parsed.duration ? ` ${msg._parsed.duration}″` : '' }}]
+                    </div>
+
+                    <div v-else-if="msg._parsed?.type === 'video'" class="video-content" @click.stop>
+                      <video
+                        v-if="msg._parsed.url"
+                        :src="msg._parsed.url"
+                        controls
+                        preload="metadata"
+                        style="max-width: 240px; max-height: 180px; border-radius: 8px"
+                      />
+                      <span v-else>[视频]</span>
+                    </div>
+
+                    <div v-else-if="msg._parsed?.type === 'location'" class="location-content">[位置]</div>
 
                     <!-- 文本消息 -->
                     <div
@@ -1002,6 +1072,7 @@ watch(activeTab, () => {
   align-items: flex-start;
   gap: 10px;
   margin-bottom: 16px;
+  cursor: pointer;
 }
 
 .message-row.mine {

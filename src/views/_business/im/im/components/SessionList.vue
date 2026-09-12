@@ -20,6 +20,7 @@ import { getCurrentUserId, getCurrentUserName, getCurrentUserPhoto } from '../ut
 import ContactsList from './ContactsList.vue';
 import ImEmpty from './ImEmpty.vue';
 import CreateGroupDialog from './CreateGroupDialog.vue';
+import OfflineBanner from './OfflineBanner.vue';
 
 interface Props {
   height?: string;
@@ -925,13 +926,8 @@ function handleAvatarError(e: Event) {
 
 <template>
   <div class="session-list-wrapper" :style="{ height }" @click.stop>
-    <!-- WebSocket 连接状态 -->
-    <div v-if="!wsConnected" class="network-error">
-      <span>消息收取中…</span>
-      <NButton size="tiny" quaternary title="点击重连" @click="handleReconnect">
-        <i class="i-carbon-renew" />
-      </NButton>
-    </div>
+    <!-- P0-3: 浏览器离线 / WS 断开提示 -->
+    <OfflineBanner :ws-connected="wsConnected" show-reconnect @reconnect="handleReconnect" />
 
     <!-- Tab切换：消息/群聊/联系人 -->
     <NTabs v-model:value="currentTab" type="line" size="small" class="im-tabs" @update:value="handleTabChange">
@@ -1159,7 +1155,7 @@ function handleAvatarError(e: Event) {
   background: rgb(var(--container-bg-color));
 }
 
-/* WebSocket 连接状态提示 */
+/* WebSocket 连接状态提示（已迁移到 OfflineBanner，保留兼容） */
 .network-error {
   background: #fff7e6;
   color: #fa8c16;

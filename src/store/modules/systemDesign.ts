@@ -28,6 +28,7 @@ import {
   setUnread,
   uploadImFile
 } from '@/service/api/im-api';
+import { uploadVideoFile, uploadVoiceFile } from '@/service/api/im-message';
 import { getUserSelectorList, getUserSelectorTree } from '@/service/api/systemDesign';
 import {
   getImAppList as fetchImAppList,
@@ -249,6 +250,34 @@ function getSessionTargetId(session: any): string {
   return sessionPeerId(session);
 }
 
+/** P1-3：从本地视频文件探测时长（秒） */
+function probeVideoDurationSeconds(file: File): Promise<number | undefined> {
+  return new Promise(resolve => {
+    if (typeof document === 'undefined' || !file) {
+      resolve(undefined);
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    const video = document.createElement('video');
+    video.preload = 'metadata';
+    const done = (value?: number) => {
+      try {
+        URL.revokeObjectURL(url);
+      } catch {
+        /* ignore */
+      }
+      resolve(value);
+    };
+    video.onloadedmetadata = () => {
+      const d = Number(video.duration);
+      done(Number.isFinite(d) && d > 0 ? Math.round(d) : undefined);
+    };
+    video.onerror = () => done(undefined);
+    window.setTimeout(() => done(undefined), 5000);
+    video.src = url;
+  });
+}
+
 /** 获取消息表 session_id；聊天记录查询和消息区渲染统一使用该值作为会话键。 */
 function getMessageSessionId(session: any): string {
   if (!session) return '';
@@ -339,6 +368,7 @@ interface FavoriteItem {
   content: string;
   contentType: string;
   sessionId: string;
+  sessionType?: string;
   sessionName: string;
   senderId: string;
   senderName: string;
@@ -1680,6 +1710,8 @@ export const useSystemDesignStore = defineStore('systemDesign', {
       file?: File;
       msgId?: string;
       replyInfo?: any;
+      /** 视频/语音时长（秒） */
+      duration?: number;
     }) {
       try {
         // 确保有目标用户和会话类型
@@ -1749,16 +1781,30 @@ export const useSystemDesignStore = defineStore('systemDesign', {
               placeholderMsg.duration = Math.round(voiceDuration);
             }
           }
+          if ((params.contentType || '').toUpperCase() === 'VIDEO') {
+            placeholderMsg.url = URL.createObjectURL(params.file);
+            placeholderMsg.fileUrl = placeholderMsg.url;
+            placeholderMsg.content = placeholderMsg.url;
+            const videoDuration = Number((params as any).duration);
+            if (Number.isFinite(videoDuration) && videoDuration > 0) {
+              placeholderMsg.duration = Math.round(videoDuration);
+            }
+          }
         }
         this.addMessageToSession(placeholderMsg);
 
-        // 20260901-修复：V2 消息接口不接收 multipart 文件，需要先调 uploadImFile 拿到 fileUrl 再发消息。
-        // 说明：uploadImFile 已按《20260812-统一附件上传使用指南》走统一上传入口 /admin/file_upload/direct(im)，
-        //      返回 {url,name,size}，其中 url 即 fileHref（相对路径）。未来新增文件上传请复用 uploadFile(file, module)。
+        // 20260901-修复：V2 消息接口不接收 multipart 文件，需要先上传拿到 fileUrl 再发消息。
+        // VOICE → /fe/im/voice/upload；VIDEO → /fe/im/video/upload；其它走统一 uploadImFile。
         let uploadedFile: { fileName: string; fileSize: number; fileUrl: string } | undefined;
         if (params.file) {
           try {
-            const upRes: any = await uploadImFile(params.file);
+            const ct = String(params.contentType || '').toUpperCase();
+            const upRes: any =
+              ct === 'VOICE'
+                ? await uploadVoiceFile(params.file)
+                : ct === 'VIDEO'
+                  ? await uploadVideoFile(params.file)
+                  : await uploadImFile(params.file);
             const upData = upRes?.data || upRes;
             if (upData && (upData.url || upData.fileUrl)) {
               uploadedFile = {
@@ -1767,7 +1813,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
                 fileUrl: upData.url || upData.fileUrl
               };
             } else {
-              throw new Error(upRes?.msg || upRes?.message || '文件上传失败');
+              throw new Error(upRes?.error?.message || upRes?.msg || upRes?.message || '文件上传失败');
             }
           } catch (e: any) {
             // 上传失败：把占位消息标记为失败
@@ -1786,7 +1832,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
         }
 
         const contentTypeUpper = String(params.contentType || 'TEXT').toUpperCase();
-        // P1-2：VOICE 的 content 存媒体 URL；时长走 duration 字段（兼容旧 SendBox 把秒数放 content）
+        // P1-2/P1-3：媒体 content 存 URL；时长走 duration（VOICE 兼容旧 content=秒数）
         let sendContent = params.content || uploadedFile?.fileUrl || '';
         let sendDuration: number | undefined;
         if (contentTypeUpper === 'VOICE') {
@@ -1799,6 +1845,16 @@ export const useSystemDesignStore = defineStore('systemDesign', {
             sendDuration = Math.round(maybeDuration);
           }
           sendContent = uploadedFile?.fileUrl || params.content || '';
+        }
+        if (contentTypeUpper === 'VIDEO') {
+          sendContent = uploadedFile?.fileUrl || params.content || '';
+          let d = Number(params.duration);
+          if (!(Number.isFinite(d) && d > 0) && params.file) {
+            d = Number(await probeVideoDurationSeconds(params.file));
+          }
+          if (Number.isFinite(d) && d > 0) {
+            sendDuration = Math.round(d);
+          }
         }
 
         const res = await sendMsg({
@@ -2196,14 +2252,17 @@ export const useSystemDesignStore = defineStore('systemDesign', {
       }
     },
 
-    // ========== 收藏相关 Actions ==========
+    // ========== 收藏相关 Actions（P1-6） ==========
 
     /** 添加收藏 */
     async addFavoriteAction(params: { msgId: string; sessionId?: string; content?: string; contentType?: string }) {
       try {
-        const res = await addFavorite({ msgId: params.msgId });
-        if (isOk(res)) {
-          // 添加成功后刷新收藏列表
+        const { data, error } = await addFavorite({ msgId: params.msgId });
+        if (error) {
+          console.error('添加收藏失败', error);
+          return false;
+        }
+        if (isOk(data) || data == null) {
           await this.getFavoriteListAction();
           return true;
         }
@@ -2214,13 +2273,20 @@ export const useSystemDesignStore = defineStore('systemDesign', {
       }
     },
 
-    /** 取消收藏 */
-    async removeFavoriteAction(params: { id: string }) {
+    /** 取消收藏（按记录 id，或按 msgId） */
+    async removeFavoriteAction(params: { id?: string; msgId?: string }) {
       try {
-        const res = await removeFavorite(params);
-        if (isOk(res)) {
-          // 从本地列表移除
-          this.favoriteList = this.favoriteList.filter(item => item.id !== params.id);
+        const { data, error } = await removeFavorite(params);
+        if (error) {
+          console.error('取消收藏失败', error);
+          return false;
+        }
+        if (isOk(data) || data == null) {
+          this.favoriteList = this.favoriteList.filter(
+            item =>
+              (params.id ? item.id !== params.id : true) &&
+              (params.msgId ? String(item.msgId) !== String(params.msgId) : true)
+          );
           return true;
         }
         return false;
@@ -2234,22 +2300,25 @@ export const useSystemDesignStore = defineStore('systemDesign', {
     async getFavoriteListAction(params?: { page?: number; pageSize?: number }) {
       try {
         this.favoriteLoading = true;
-        const res = await getFavoriteList(params);
-        if (isOk(res)) {
-          const list = extractList(res);
-          this.favoriteList = list.map((item: any) => ({
-            id: item.id,
-            msgId: item.msgId,
-            content: item.content,
-            contentType: item.contentType,
-            sessionId: item.sessionId,
-            sessionName: item.sessionName,
-            senderId: item.senderId,
-            senderName: item.senderName,
-            senderAvatar: item.senderAvatar,
-            createTime: item.createTime
-          }));
+        const { data, error } = await getFavoriteList(params);
+        if (error) {
+          console.error('获取收藏列表失败', error);
+          return;
         }
+        const list = Array.isArray(data) ? data : extractList(data);
+        this.favoriteList = list.map((item: any) => ({
+          id: item.id,
+          msgId: item.msgId,
+          content: item.content,
+          contentType: item.contentType,
+          sessionId: item.sessionId,
+          sessionType: item.sessionType || 'friend',
+          sessionName: item.sessionName,
+          senderId: item.senderId,
+          senderName: item.senderName,
+          senderAvatar: item.senderAvatar,
+          createTime: item.createTime
+        }));
       } catch (e) {
         console.error('获取收藏列表失败', e);
       } finally {
@@ -2259,7 +2328,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
 
     /** 检查消息是否已收藏 */
     isMessageFavorited(msgId: string): boolean {
-      return this.favoriteList.some(item => item.msgId === msgId);
+      return this.favoriteList.some(item => String(item.msgId) === String(msgId));
     },
 
     // ========== 群管理相关 Actions ==========

@@ -13,7 +13,7 @@ import '../styles/im-module.scss';
 
 const emit = defineEmits<{
   (e: 'view', item: any): void;
-  (e: 'chat', sessionId: string): void;
+  (e: 'jump-to-message', data: { sessionId: string; sessionType: string; msgId: string }): void;
 }>();
 
 const systemDesignStore = useSystemDesignStore();
@@ -56,6 +56,12 @@ function getContentTypeIcon(contentType: string): string {
       return 'i-carbon-image';
     case 'FILE':
       return 'i-carbon-document';
+    case 'VOICE':
+      return 'i-carbon-microphone';
+    case 'VIDEO':
+      return 'i-carbon-video';
+    case 'LOCATION':
+      return 'i-carbon-location';
     default:
       return 'i-carbon-chat';
   }
@@ -65,6 +71,9 @@ function getContentTypeIcon(contentType: string): string {
 function getContentPreview(content: string, contentType: string): string {
   if (contentType === 'IMAGE') return '[图片]';
   if (contentType === 'FILE') return '[文件]';
+  if (contentType === 'VOICE') return '[语音]';
+  if (contentType === 'VIDEO') return '[视频]';
+  if (contentType === 'LOCATION') return '[位置]';
   if (!content) return '[消息]';
   // 去除HTML标签
   return content.replace(/<[^>]*>/g, '').substring(0, 50);
@@ -86,19 +95,17 @@ async function handleRemoveFavorite(item: any) {
   }
 }
 
-/** 查看详情/跳转到会话 */
-function handleView(item: any) {
-  emit('chat', item.sessionId);
-}
-
-/** 跳转到会话 */
+/** 跳转到消息 */
 function handleJumpToChat(item: any) {
-  // 选中对应的会话
-  systemDesignStore.selectMessage({
-    id: item.sessionId,
-    type: 'friend'
+  if (!item?.msgId) {
+    window.$message?.warning('缺少消息ID，无法定位');
+    return;
+  }
+  emit('jump-to-message', {
+    sessionId: String(item.sessionId || ''),
+    sessionType: item.sessionType === 'group' ? 'group' : 'friend',
+    msgId: String(item.msgId)
   });
-  emit('chat', item.sessionId);
 }
 
 /** 复制内容 */

@@ -47,10 +47,15 @@ const thumbnailUrl = computed(() => {
   return thumb ? resolveImStaticUrl(String(thumb)) : '';
 });
 
-/** 视频 URL */
+/** 视频 URL：优先 fileUrl / url，再 content */
 const videoUrl = computed(() => {
-  const url = props.message.content || props.message.videoUrl;
-  return url ? resolveImStaticUrl(String(url)) : '';
+  const msg = props.message as any;
+  for (const raw of [msg?.fileUrl, msg?.url, msg?.videoUrl, msg?.content]) {
+    const s = raw != null ? String(raw).trim() : '';
+    if (!s) continue;
+    return resolveImStaticUrl(s);
+  }
+  return '';
 });
 
 /** 视频时长（格式化） */
@@ -267,21 +272,21 @@ function handlePlayClick() {
             <i class="i-carbon-close" />
           </div>
 
-          <!-- 加载状态 -->
-          <div v-if="isLoading" class="preview-loading">
+          <!-- 加载状态（叠在播放器上，避免 isLoading 挡住 <video> 永远无法 loadeddata） -->
+          <div v-if="isLoading && !loadError" class="preview-loading preview-overlay">
             <i class="i-carbon-in-progress" />
             <span>视频加载中...</span>
           </div>
 
           <!-- 加载错误 -->
-          <div v-else-if="loadError" class="preview-error">
+          <div v-if="loadError" class="preview-error">
             <i class="i-carbon-warning" />
             <span>视频加载失败</span>
           </div>
 
           <!-- 视频播放器 -->
           <video
-            v-else
+            v-show="!loadError"
             ref="videoRef"
             :src="videoUrl"
             class="preview-video"
@@ -498,6 +503,14 @@ function handlePlayClick() {
   min-width: 200px;
   min-height: 150px;
   color: #fff;
+}
+
+.preview-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: rgba(0, 0, 0, 0.45);
+  border-radius: 8px;
 }
 
 .preview-loading i,

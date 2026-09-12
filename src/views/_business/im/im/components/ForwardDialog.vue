@@ -144,15 +144,17 @@ function normalizeContentType(raw: any): string {
     return 'TEXT';
   }
   const value = String(raw).trim().toUpperCase();
-  // 兼容后端数字类型：0-文本 1-图片 2-文件 3-语音 4-视频 5-合并转发
+  // 兼容后端数字类型：0-文本 1-图片 2-文件 3-语音 4-视频 5-合并转发 6-位置
   if (value === '0') return 'TEXT';
   if (value === '1') return 'IMAGE';
   if (value === '2') return 'FILE';
   if (value === '3') return 'VOICE';
   if (value === '4') return 'VIDEO';
   if (value === '5') return 'MERGE_FORWARD';
+  if (value === '6') return 'LOCATION';
   // 如果是字符串类型且非标准值，检查是否包含文件特征
   if (value === 'FILE') return 'FILE';
+  if (value === 'LOCATION') return 'LOCATION';
   // 默认返回文本
   return 'TEXT';
 }
@@ -296,15 +298,18 @@ async function executeForward(users: UserItem[]) {
               type = 'FILE';
             }
 
-            // 兼容多种 URL 字段：fileUrl, url, _parsed.url, content
-            const rawFileUrl =
-              (msg as any).fileUrl || (msg as any).url || (msg as any)._parsed?.url || msg.content || '';
+            // 兼容多种 URL 字段：fileUrl, url, _parsed.url, content（语音勿把时长当 URL）
+            let rawFileUrl = (msg as any).fileUrl || (msg as any).url || (msg as any)._parsed?.url || msg.content || '';
+            if (type === 'VOICE' && /^\d{1,4}(\.\d+)?$/.test(String(rawFileUrl).trim())) {
+              rawFileUrl = (msg as any).fileUrl || (msg as any).url || '';
+            }
             return {
               sender: getSenderNameByFromIdSync(msg),
               type,
               text: type === 'TEXT' ? msg.content || '' : '',
               fileName: msg.fileName || '',
               fileUrl: type !== 'TEXT' ? normalizeMediaUrl(rawFileUrl) : '',
+              duration: (msg as any).duration,
               time: (msg as any).timestamp || (msg as any).sendTime || (msg as any).date || date
             };
           })
@@ -330,15 +335,28 @@ async function executeForward(users: UserItem[]) {
 
       for (const msg of selectedMessages.value) {
         const contentType = String(msg.contentType || 'TEXT').toUpperCase();
-        const payload = {
+        const mediaUrl = String(msg.fileUrl || (msg as any).url || '').trim();
+        const rawContent = String(msg.content || '').trim();
+        const content =
+          contentType === 'VOICE' || contentType === 'VIDEO'
+            ? mediaUrl || (/^\d{1,4}(\.\d+)?$/.test(rawContent) ? '' : rawContent)
+            : rawContent || mediaUrl;
+        const durationNum = Number((msg as any).duration);
+        const payload: Record<string, unknown> = {
           toUserId,
           type: chatType,
           contentType,
-          content: msg.content || msg.fileUrl || '',
+          content,
           fileName: msg.fileName || '',
           fileSize: msg.fileSize ? Number(msg.fileSize) : null,
-          fileUrl: msg.fileUrl || ''
+          fileUrl: mediaUrl || (contentType === 'VOICE' || contentType === 'VIDEO' ? content : '')
         };
+        if (contentType === 'VOICE' && Number.isFinite(durationNum) && durationNum > 0) {
+          payload.duration = Math.round(durationNum);
+        }
+        if (contentType === 'VIDEO' && Number.isFinite(durationNum) && durationNum > 0) {
+          payload.duration = Math.round(durationNum);
+        }
 
         await request({
           url: '/fe/im/message/send',

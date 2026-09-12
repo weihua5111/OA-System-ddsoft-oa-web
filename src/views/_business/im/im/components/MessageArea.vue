@@ -13,7 +13,7 @@ import { getDefaultAvatarBySex, normalizeSexValue } from '@/utils/avatar';
 import { openFilePreview } from '@/components/file-viewer';
 import type { Message } from '../types/im';
 import { resolveImStaticUrl } from '../utils/media-url';
-import { sortImMessagesChronological } from '../utils/message-normalize';
+import { looksLikeDurationOnly, sortImMessagesChronological } from '../utils/message-normalize';
 import { messageFromId, messageKey } from '../utils/im-ids';
 import { getCurrentUserId, getCurrentUserName, getSsoUser } from '../utils/user-cache';
 import { isImVirtualListEnabled } from '../utils/im-virtual-list-flag';
@@ -425,14 +425,24 @@ function getContentType(msg: any): string {
   // 合并转发消息特殊处理
   if (value === 'MERGE_FORWARD') return 'MERGE_FORWARD';
 
-  // 兼容后端数字类型：0-文本 1-图片 2-文件 3-语音 4-视频
+  // 兼容后端数字类型：0-文本 1-图片 2-文件 3-语音 4-视频 5-合并转发 6-位置
   if (value === '0') return 'TEXT';
   if (value === '1') return 'IMAGE';
   if (value === '2') return 'FILE';
   if (value === '3') return 'VOICE';
   if (value === '4') return 'VIDEO';
+  if (value === '5') return 'MERGE_FORWARD';
+  if (value === '6') return 'LOCATION';
 
-  if (value === 'TEXT' || value === 'IMAGE' || value === 'FILE' || value === 'VOICE' || value === 'VIDEO') {
+  if (
+    value === 'TEXT' ||
+    value === 'IMAGE' ||
+    value === 'FILE' ||
+    value === 'VOICE' ||
+    value === 'VIDEO' ||
+    value === 'MERGE_FORWARD' ||
+    value === 'LOCATION'
+  ) {
     return value;
   }
 
@@ -608,6 +618,7 @@ function getMergeForwardPreviewText(item: any): string {
   if (type === 'FILE') return `[文件]${item?.fileName ? ` ${item.fileName}` : ''}`;
   if (type === 'VOICE') return '[语音]';
   if (type === 'VIDEO') return '[视频]';
+  if (type === 'LOCATION') return '[位置]';
   return item?.text || item?.fileName || '[消息]';
 }
 
@@ -696,6 +707,7 @@ function getReplyPreviewByReply(reply: any): string {
   if (type === 'FILE') return '';
   if (type === 'VIDEO') return '[视频]';
   if (type === 'VOICE') return '[语音]';
+  if (type === 'LOCATION') return '[位置]';
   const content = reply?.content == null ? '' : String(reply.content);
   return content || '[消息]';
 }
@@ -705,9 +717,15 @@ function getReplyPreview(msg: any): string {
 }
 
 function getMediaUrl(msg: any): string {
-  const raw = msg?.fileUrl ?? msg?.url ?? msg?.content ?? msg?.msgContent ?? '';
-  if (!raw) return '';
-  return resolveImStaticUrl(String(raw));
+  const ct = String(msg?.contentType || '').toUpperCase();
+  for (const raw of [msg?.fileUrl, msg?.url, msg?.content, msg?.msgContent]) {
+    if (raw == null || raw === '') continue;
+    const s = String(raw).trim();
+    if (!s) continue;
+    if ((ct === 'VOICE' || ct === '3') && looksLikeDurationOnly(s)) continue;
+    return resolveImStaticUrl(s);
+  }
+  return '';
 }
 
 function getAvatarUrl(msg: any): string {
@@ -809,6 +827,56 @@ function scrollToBottom(smooth = true) {
     newMsgNum.value = 0;
   });
 }
+
+function flashLocatedMessage(msgId: string) {
+  nextTick(() => {
+    const el =
+      document.querySelector(`[data-msg-id="${CSS.escape(msgId)}"]`) ||
+      document.querySelector(`[data-id="${CSS.escape(msgId)}"]`);
+    if (!el) return;
+    el.classList.add('msg-locate-flash');
+    window.setTimeout(() => el.classList.remove('msg-locate-flash'), 1600);
+  });
+}
+
+/** 定位到指定消息（搜索/历史跳转）；必要时扩 DOM 窗口并上拉历史 */
+async function scrollToMessage(msgId: string): Promise<boolean> {
+  const id = String(msgId || '');
+  if (!id) return false;
+
+  let idx = messages.value.findIndex(m => messageKey(m) === id);
+  if (idx < 0) {
+    for (let i = 0; i < 6 && hasMoreHistory.value; i++) {
+      await loadMoreHistory();
+      idx = messages.value.findIndex(m => messageKey(m) === id);
+      if (idx >= 0) break;
+    }
+  }
+  if (idx < 0) return false;
+
+  if (!useVirtualList.value) {
+    const fromEnd = messages.value.length - idx;
+    if (fromEnd > renderWindow.value) {
+      renderWindow.value = Math.min(messages.value.length, fromEnd + 20);
+    }
+  }
+
+  await nextTick();
+  if (useVirtualList.value) {
+    try {
+      virtualListRef.value?.scrollToMessage?.(id);
+    } catch {
+      /* ignore */
+    }
+  } else {
+    const el = document.querySelector(`[data-msg-id="${CSS.escape(id)}"]`);
+    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  flashLocatedMessage(id);
+  return true;
+}
+
+defineExpose({ scrollToBottom, scrollToMessage });
 
 function onVirtualScroll(payload: { scrollTop: number; isAtBottom: boolean }) {
   isAtBottom.value = payload.isAtBottom;
@@ -1031,6 +1099,8 @@ async function handleFavorite(msg: Message) {
     });
     if (success) {
       window.$message?.success('已收藏');
+    } else {
+      window.$message?.error('收藏失败');
     }
   } catch (e) {
     console.error('收藏失败:', e);
@@ -1042,12 +1112,12 @@ async function handleFavorite(msg: Message) {
 async function handleUnfavorite(msg: Message) {
   try {
     const msgId = messageKey(msg);
-    const favoriteItem = systemDesignStore.favoriteList.find(item => item.msgId === msgId);
-    if (favoriteItem) {
-      const success = await systemDesignStore.removeFavoriteAction({ id: favoriteItem.id });
-      if (success) {
-        window.$message?.success('已取消收藏');
-      }
+    const favoriteItem = systemDesignStore.favoriteList.find(item => String(item.msgId) === String(msgId));
+    const success = await systemDesignStore.removeFavoriteAction(
+      favoriteItem?.id ? { id: favoriteItem.id } : { msgId }
+    );
+    if (success) {
+      window.$message?.success('已取消收藏');
     }
   } catch (e) {
     console.error('取消收藏失败:', e);
@@ -1321,6 +1391,31 @@ onMounted(() => {
         多选
       </div>
       <div
+        v-if="!isMessageFavorited(contextMenuMessage!)"
+        class="context-menu-item"
+        role="button"
+        tabindex="0"
+        @click="handleFavorite(contextMenuMessage!)"
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
+        收藏
+      </div>
+      <div
+        v-else
+        class="context-menu-item"
+        role="button"
+        tabindex="0"
+        @click="
+          handleUnfavorite(contextMenuMessage!);
+          closeContextMenu();
+        "
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
+        取消收藏
+      </div>
+      <div
         v-if="isMine(contextMenuMessage!)"
         class="context-menu-item"
         role="button"
@@ -1508,6 +1603,21 @@ onMounted(() => {
   font-size: 12px;
   color: #1890ff;
   line-height: 1.4;
+}
+
+:deep(.msg-locate-flash) {
+  animation: msg-locate-flash 1.4s ease;
+}
+
+@keyframes msg-locate-flash {
+  0%,
+  100% {
+    background-color: transparent;
+  }
+  30%,
+  60% {
+    background-color: rgba(24, 144, 255, 0.12);
+  }
 }
 </style>
 

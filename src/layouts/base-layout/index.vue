@@ -210,7 +210,7 @@ function initRealtimeServices() {
   realtimeInited = true;
   const protocol = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
   initWebSocket(`${protocol + window.location.host + import.meta.env.VITE_APP_BASE_API}/resource/websocket`);
-  initSSE(`${import.meta.env.VITE_APP_BASE_API}/resource/sse`);
+  initSSE(`${import.meta.env.VITE_APP_BASE_API}/api/sse`);
 
   // 20260911：ImDialog 下线后，由布局轻量引导会话列表+IM 实时通道，保证悬浮球未读可用
   void bootstrapImRuntime();

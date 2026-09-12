@@ -85,7 +85,8 @@ export {
   getUnreadMessages,
   getMsgReadInfo,
   getUnreadSessions,
-  checkWithdraw
+  checkWithdraw,
+  searchMessages
 } from '@/service/api/im-message';
 
 export {

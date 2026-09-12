@@ -218,6 +218,85 @@ export function getUnreadSessions() {
   });
 }
 
+/** P1-5：关键词搜索消息（返回 { results, totalCount, page, pageSize }） */
+export function searchMessages(params: {
+  keyword: string;
+  toUserId?: string;
+  type?: string;
+  fromUserId?: string;
+  startTime?: number;
+  endTime?: number;
+  page?: number;
+  pageSize?: number;
+}) {
+  return request<{
+    keyword?: string;
+    totalCount?: number;
+    page?: number;
+    pageSize?: number;
+    results?: any[];
+  }>({
+    url: '/fe/im/message/search',
+    method: 'get',
+    params: {
+      keyword: params.keyword,
+      ...(params.toUserId ? { toUserId: params.toUserId } : {}),
+      type: params.type || 'friend',
+      ...(params.fromUserId ? { fromUserId: params.fromUserId } : {}),
+      ...(params.startTime != null ? { startTime: params.startTime } : {}),
+      ...(params.endTime != null ? { endTime: params.endTime } : {}),
+      page: params.page || 1,
+      pageSize: params.pageSize || 50
+    }
+  });
+}
+
+/** 解包搜索分页（兼容旧数组响应） */
+export function unwrapMessageSearchPage(data: any): { list: any[]; total: number } {
+  if (Array.isArray(data)) {
+    return { list: data, total: data.length };
+  }
+  if (data && Array.isArray(data.results)) {
+    const total = data.totalCount != null && data.totalCount !== '' ? Number(data.totalCount) : data.results.length;
+    return { list: data.results, total: Number.isFinite(total) ? total : data.results.length };
+  }
+  if (data && Array.isArray(data.data)) {
+    const raw = data.totalCount ?? data.total;
+    const total = raw != null && raw !== '' ? Number(raw) : data.data.length;
+    return { list: data.data, total: Number.isFinite(total) ? total : data.data.length };
+  }
+  return { list: [], total: 0 };
+}
+
+/** P1-5：搜索历史关键词 */
+export function getMessageSearchHistory(limit = 20) {
+  return request<string[]>({
+    url: '/fe/im/message/search/history',
+    method: 'get',
+    params: { limit }
+  });
+}
+
+/** P1-5：搜索建议 */
+export function suggestMessageSearch(keyword?: string, limit = 10) {
+  return request<string[]>({
+    url: '/fe/im/message/search/suggest',
+    method: 'get',
+    params: {
+      ...(keyword ? { keyword } : {}),
+      limit
+    }
+  });
+}
+
+/** P1-5：清空搜索历史 */
+export function clearMessageSearchHistory() {
+  return request<void>({
+    url: '/fe/im/message/search/history',
+    method: 'delete'
+  });
+}
+
 /** 开始输入（HTTP 备用通道） */
 export function startTyping(params: { toUserId: string; sessionType?: string }) {
   return request<any>({
@@ -266,10 +345,30 @@ export function uploadVoiceFile(file: File) {
   });
 }
 
+/** P1-3：上传视频文件 → {url,name,size} */
+export function uploadVideoFile(file: File) {
+  const form = new FormData();
+  form.append('file', file);
+  return request<any>({
+    url: '/fe/im/video/upload',
+    method: 'post',
+    data: form,
+    headers: { 'Content-Type': 'multipart/form-data' }
+  });
+}
+
 /** P1-2：按消息 ID 取语音 URL */
 export function getVoiceUrl(msgId: string) {
   return request<any>({
     url: `/fe/im/voice/url/${encodeURIComponent(msgId)}`,
+    method: 'get'
+  });
+}
+
+/** P1-3：按消息 ID 取视频 URL */
+export function getVideoUrl(msgId: string) {
+  return request<any>({
+    url: `/fe/im/video/url/${encodeURIComponent(msgId)}`,
     method: 'get'
   });
 }

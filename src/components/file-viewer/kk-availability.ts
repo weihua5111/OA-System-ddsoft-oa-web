@@ -47,12 +47,22 @@ export function markKkAvailable(ttlMs = TTL_OK_MS): void {
 /**
  * 从后台拉取 kk 状态（唯一探活入口）。
  * force=false 时：已同步且未过期则直接返回缓存。
+ * 只在用户登录后才调用接口。
  */
 export async function syncKkStatusFromBackend(force = false): Promise<boolean> {
   if (!force && syncedOnce && Date.now() < expireAt) {
     return status === 'ok';
   }
   if (syncing) return syncing;
+
+  // 检查用户是否登录（通过 localStorage 判断）
+  const token = localStorage.getItem('token');
+  if (!token) {
+    // 未登录时，标记为不可用，但不尝试调用接口
+    syncedOnce = true;
+    expireAt = Date.now() + 15_000;
+    return false;
+  }
 
   syncing = (async () => {
     try {

@@ -414,40 +414,44 @@ export function getPersistDebugInfo() {
   return Promise.resolve({ data: null as unknown as any, error: null });
 }
 
-// ========== 消息收藏相关 API ==========
+// ========== 消息收藏相关 API（P1-6：/fe/im/favorite） ==========
 
-/**
- * 添加消息收藏
- */
+/** 添加消息收藏 */
 export function addFavorite(params: { msgId: string }) {
   return request({
-    url: '/admin/im/favorite/add',
+    url: '/fe/im/favorite/add',
     method: 'post',
     data: params
   });
 }
 
-/**
- * 取消消息收藏
- * 20260807-参数修复：后端 /admin/im/favorite/remove 的 id 是 query 参数（非 body），
- * 原来放在 data 里会导致后端收不到 id。
- */
-export function removeFavorite(params: { id: string }) {
+/** 取消消息收藏（id 或 msgId，query） */
+export function removeFavorite(params: { id?: string; msgId?: string }) {
   return request({
-    url: '/admin/im/favorite/remove',
+    url: '/fe/im/favorite/remove',
     method: 'post',
-    params: { id: params.id }
+    params: {
+      ...(params.id ? { id: params.id } : {}),
+      ...(params.msgId ? { msgId: params.msgId } : {})
+    }
   });
 }
 
-/**
- * 获取收藏列表
- */
+/** 获取收藏列表 */
 export function getFavoriteList(params?: { page?: number; pageSize?: number }) {
   return request({
-    url: '/admin/im/favorite/list',
+    url: '/fe/im/favorite/list',
     method: 'get',
     params
+  });
+}
+
+/** 检查是否已收藏 */
+export function checkFavorite(msgId: string) {
+  return request<boolean>({
+    url: '/fe/im/favorite/check',
+    method: 'get',
+    params: { msgId }
   });
 }
 

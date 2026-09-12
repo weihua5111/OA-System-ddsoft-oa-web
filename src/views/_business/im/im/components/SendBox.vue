@@ -28,6 +28,7 @@ import { useScreenCapture } from '../composables/useScreenCapture';
 import { useRecorder } from '../composables/useRecorder';
 import { useImTyping } from '../composables/useImTyping';
 import type { Message, MessageContentType } from '../types/im';
+import { stringifyImLocationPayload } from '../utils/message-normalize';
 import { sensitiveWordFilter } from '../utils/sensitive-word-filter';
 // IM模块样式 - 与j前端 content.vue 100% 对齐
 import '../styles/im-module.scss';
@@ -109,6 +110,9 @@ const {
   maxDuration: 60
 });
 
+// 正在输入状态管理
+const { startTyping, stopTyping, cleanup: cleanupTyping } = useImTyping(toRef(props, 'sessionType'));
+
 // 录音状态计算属性（确保响应式）
 const isRecording = computed(() => recorder.value?.isRecording ?? false);
 const recordingDuration = computed(() => recorder.value?.duration ?? 0);
@@ -142,6 +146,7 @@ function setReplyMessage(message: Message) {
 /** 取消回复 */
 function cancelReply() {
   replyMessage.value = null;
+  stopTyping();
   emit('cancel-reply');
 }
 
@@ -536,6 +541,8 @@ function handleDrop(e: DragEvent) {
   const file = files[0];
   if (file.type.startsWith('image/')) {
     uploadImage(file);
+  } else if (file.type.startsWith('video/')) {
+    uploadVideo(file);
   } else {
     uploadFile(file);
   }
@@ -551,6 +558,7 @@ function clearInput() {
     textareaRef.value.innerHTML = '';
   }
   replyMessage.value = null;
+  stopTyping();
   textareaRef.value?.focus();
 }
 
@@ -561,13 +569,6 @@ defineExpose({
   setReplyMessage,
   cancelReply,
   clearInput
-});
-
-// ========== 正在输入状态（setup 级，避免 onMounted 作用域泄漏） ==========
-const { startTyping, stopTyping, cleanup: cleanupTyping } = useImTyping(() => props.sessionType || 'friend');
-
-onUnmounted(() => {
-  cleanupTyping();
 });
 
 // ========== 生命周期 ==========
@@ -585,6 +586,11 @@ onMounted(() => {
   });
 });
 
+/** 组件卸载时清理 */
+onUnmounted(() => {
+  cleanupTyping();
+});
+
 /** 监听 disabled 变化 */
 watch(
   () => props.disabled,
@@ -592,6 +598,7 @@ watch(
     if (val) {
       inputText.value = '';
       replyMessage.value = null;
+      stopTyping();
     }
   }
 );
@@ -828,9 +835,66 @@ function downloadScreenshot() {
   message.success('截图已下载');
 }
 
-/** 位置 */
+/** 位置：浏览器定位后发送 LOCATION 消息（content=JSON） */
+const locationSending = ref(false);
+
 function handleLocation() {
-  message.warning('位置功能开发中');
+  if (props.disabled || props.isEstoppel || locationSending.value) return;
+  if (!navigator.geolocation) {
+    message.warning('当前环境不支持定位');
+    return;
+  }
+
+  locationSending.value = true;
+  const loading = message.loading('正在获取位置…', { duration: 0 });
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      loading.destroy();
+      locationSending.value = false;
+      const lat = Number(pos.coords.latitude);
+      const lng = Number(pos.coords.longitude);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+        message.error('定位结果无效');
+        return;
+      }
+      const address = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+      dialog.warning({
+        title: '发送当前位置',
+        content: `将发送位置：${address}`,
+        positiveText: '发送',
+        negativeText: '取消',
+        onPositiveClick: () => {
+          const content = stringifyImLocationPayload({
+            lat,
+            lng,
+            name: '我的位置',
+            address
+          });
+          const replyInfo = replyMessage.value
+            ? {
+                msgId: replyMessage.value.msgId || (replyMessage.value as any).id || '',
+                username: replyMessage.value.fromName || '',
+                content: replyMessage.value.content || '',
+                contentType: replyMessage.value.contentType || 'TEXT'
+              }
+            : undefined;
+          emit('send', content, 'LOCATION' as MessageContentType, undefined, replyInfo as any);
+          cancelReply();
+        }
+      });
+    },
+    err => {
+      loading.destroy();
+      locationSending.value = false;
+      const map: Record<number, string> = {
+        1: '定位权限被拒绝，请在浏览器设置中允许定位',
+        2: '暂时无法获取位置信息',
+        3: '定位超时，请重试'
+      };
+      message.error(map[err?.code as number] || '定位失败');
+    },
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 }
+  );
 }
 
 /** 语音通话 */
@@ -957,6 +1021,8 @@ function insertMention(mentionText: string) {
           <template v-if="replyMessage.contentType === 'IMAGE'">[图片]</template>
           <template v-else-if="replyMessage.contentType === 'FILE'">[文件]</template>
           <template v-else-if="replyMessage.contentType === 'VIDEO'">[视频]</template>
+          <template v-else-if="replyMessage.contentType === 'VOICE'">[语音]</template>
+          <template v-else-if="replyMessage.contentType === 'LOCATION'">[位置]</template>
           <template v-else-if="replyMessage.contentType === 'DATA'">[数据]</template>
           <template v-else>{{ replyMessage.content?.substring(0, 50) }}</template>
         </span>
@@ -1041,7 +1107,13 @@ function insertMention(mentionText: string) {
         </NButton>
 
         <!-- 位置 -->
-        <NButton quaternary size="small" :disabled="disabled || isEstoppel" title="位置" @click="handleLocation">
+        <NButton
+          quaternary
+          size="small"
+          :disabled="disabled || isEstoppel || locationSending"
+          title="位置"
+          @click="handleLocation"
+        >
           <CarbonIcon name="location" :size="18" />
         </NButton>
 

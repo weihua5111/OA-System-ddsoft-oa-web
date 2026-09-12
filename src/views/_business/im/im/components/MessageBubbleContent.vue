@@ -7,6 +7,8 @@ import { NImage } from 'naive-ui';
 import { openFilePreview } from '@/components/file-viewer';
 import type { Message } from '../types/im';
 import { resolveImStaticUrl } from '../utils/media-url';
+import { looksLikeDurationOnly } from '../utils/message-normalize';
+import LocationMessage from './LocationMessage.vue';
 import VideoMessage from './VideoMessage.vue';
 import VoiceMessage from './VoiceMessage.vue';
 
@@ -146,7 +148,17 @@ function getContentType(msg: any): string {
   if (value === '2') return 'FILE';
   if (value === '3') return 'VOICE';
   if (value === '4') return 'VIDEO';
-  if (value === 'TEXT' || value === 'IMAGE' || value === 'FILE' || value === 'VOICE' || value === 'VIDEO') {
+  if (value === '5') return 'MERGE_FORWARD';
+  if (value === '6') return 'LOCATION';
+  if (
+    value === 'TEXT' ||
+    value === 'IMAGE' ||
+    value === 'FILE' ||
+    value === 'VOICE' ||
+    value === 'VIDEO' ||
+    value === 'MERGE_FORWARD' ||
+    value === 'LOCATION'
+  ) {
     return value;
   }
   return 'TEXT';
@@ -158,14 +170,28 @@ function getMessageText(msg: any): string {
 }
 
 function getMediaUrl(msg: any): string {
-  const raw = msg?.fileUrl ?? msg?.url ?? msg?.content ?? msg?.msgContent ?? '';
-  if (!raw) return '';
-  return resolveImStaticUrl(String(raw));
+  const ct = String(msg?.contentType || '').toUpperCase();
+  for (const raw of [msg?.fileUrl, msg?.url, msg?.content, msg?.msgContent]) {
+    if (raw == null || raw === '') continue;
+    const s = String(raw).trim();
+    if (!s) continue;
+    if ((ct === 'VOICE' || ct === '3') && looksLikeDurationOnly(s)) continue;
+    return resolveImStaticUrl(s);
+  }
+  return '';
 }
 
 function getRawFileHref(msg: any): string {
   if (!msg) return '';
-  return String(msg.fileUrl ?? msg.url ?? msg.content ?? msg.msgContent ?? '').trim();
+  const ct = String(msg?.contentType || '').toUpperCase();
+  for (const raw of [msg.fileUrl, msg.url, msg.content, msg.msgContent]) {
+    if (raw == null || raw === '') continue;
+    const s = String(raw).trim();
+    if (!s) continue;
+    if ((ct === 'VOICE' || ct === '3') && looksLikeDurationOnly(s)) continue;
+    return s;
+  }
+  return '';
 }
 
 function getFileNameFromPath(path: string | undefined | null): string {
@@ -280,6 +306,7 @@ function getMergeForwardPreviewText(item: any): string {
   if (type === 'FILE') return `[文件]${item?.fileName ? ` ${item.fileName}` : ''}`;
   if (type === 'VOICE') return '[语音]';
   if (type === 'VIDEO') return '[视频]';
+  if (type === 'LOCATION') return '[位置]';
   return item?.text || item?.fileName || '[消息]';
 }
 
@@ -320,6 +347,7 @@ function getReplyPreviewByReply(reply: any): string {
   if (type === 'IMAGE' || type === 'FILE') return '';
   if (type === 'VIDEO') return '[视频]';
   if (type === 'VOICE') return '[语音]';
+  if (type === 'LOCATION') return '[位置]';
   const content = reply?.content == null ? '' : String(reply.content);
   return content || '[消息]';
 }
@@ -491,5 +519,6 @@ function openMerge(payload: any) {
     :is-mine="isMine"
     @download="emit('download', $event)"
   />
+  <LocationMessage v-else-if="getContentType(msg) === 'LOCATION'" :message="msg" :is-mine="isMine" />
   <div v-else class="text-content" :class="{ 'mine-text': isMine }">{{ getMessageText(msg) }}</div>
 </template>
