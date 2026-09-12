@@ -15,13 +15,10 @@ import type { Message } from '../types/im';
 import { resolveImStaticUrl } from '../utils/media-url';
 import { sortImMessagesChronological } from '../utils/message-normalize';
 import { getCurrentUserId, getCurrentUserName, getSsoUser } from '../utils/user-cache';
+import { isImVirtualListEnabled } from '../utils/im-virtual-list-flag';
 import ImEmpty from './ImEmpty.vue';
-import VideoMessage from './VideoMessage.vue';
-import VoiceMessage from './VoiceMessage.vue';
-// P0-1: 新增消息状态相关组件
-import MessageStatusIcon from './MessageStatusIcon.vue';
-import MessageWithdrawButton from './MessageWithdrawButton.vue';
-import MessageReadReceipt from './MessageReadReceipt.vue';
+import MessageListItem from './MessageListItem.vue';
+import VirtualMessageList from './VirtualMessageList.vue';
 import '../styles/im-module.scss';
 
 interface Props {
@@ -122,6 +119,7 @@ const currentUserSex = computed(() => {
 });
 
 const messageContainerRef = ref<any>(null);
+const virtualListRef = ref<any>(null);
 const bottomAnchorRef = ref<HTMLElement | null>(null);
 const isAtBottom = ref(true);
 const hasMoreHistory = ref(true);
@@ -149,6 +147,10 @@ const displayMessages = computed(() => {
 });
 
 const hasHiddenLocalMessages = computed(() => messages.value.length > displayMessages.value.length);
+
+/** C2：localStorage imVirtualList=1 时走 VirtualMessageList（全量 messages） */
+const useVirtualList = computed(() => isImVirtualListEnabled());
+const listMessages = computed(() => (useVirtualList.value ? messages.value : displayMessages.value));
 
 function formatTime(timestamp: string | number | undefined): string {
   if (timestamp === undefined || timestamp === null || timestamp === '') return '';
@@ -774,8 +776,27 @@ function getLoginUserName(): string {
   return getCurrentUserName();
 }
 
+function resolveOtherAvatar(msg: any): string {
+  return getAvatarUrl(msg) || getDefaultAvatarBySexForMessage(msg);
+}
+
+function resolveMyAvatar(): string {
+  return currentUserAvatar.value || getMyDefaultAvatar();
+}
+
 function scrollToBottom(smooth = true) {
   nextTick(() => {
+    if (useVirtualList.value) {
+      try {
+        virtualListRef.value?.scrollToBottom?.(smooth !== false);
+      } catch {
+        /* ignore */
+      }
+      isAtBottom.value = true;
+      showNewMsgTip.value = false;
+      newMsgNum.value = 0;
+      return;
+    }
     // 单路径滚动，减少多次重排带来的闪烁
     try {
       messageContainerRef.value?.scrollTo?.({ top: Number.MAX_SAFE_INTEGER, behavior: smooth ? 'smooth' : 'auto' });
@@ -787,6 +808,14 @@ function scrollToBottom(smooth = true) {
     showNewMsgTip.value = false;
     newMsgNum.value = 0;
   });
+}
+
+function onVirtualScroll(payload: { scrollTop: number; isAtBottom: boolean }) {
+  isAtBottom.value = payload.isAtBottom;
+  if (payload.isAtBottom) {
+    showNewMsgTip.value = false;
+    newMsgNum.value = 0;
+  }
 }
 
 function handleScroll(e: Event) {
@@ -1127,399 +1156,103 @@ onMounted(() => {
       <span>没有更多了</span>
     </div>
 
-    <NScrollbar ref="messageContainerRef" class="message-scrollbar" @scroll="handleScroll">
-      <div v-if="showMultiSelect" class="multi-select-toolbar">
-        <span class="select-count">已选择 {{ selectedMessageIds.length }} 条消息（点击消息或左侧复选框可勾选）</span>
-        <NSpace>
-          <NButton size="small" @click="toggleMultiSelect">取消</NButton>
-          <NButton
-            size="small"
-            type="primary"
-            :disabled="selectedMessageIds.length === 0"
-            @click="confirmForward('single')"
-          >
-            逐条转发
-          </NButton>
-          <NButton
-            size="small"
-            type="primary"
-            secondary
-            :disabled="selectedMessageIds.length === 0"
-            @click="confirmForward('merge')"
-          >
-            合并转发
-          </NButton>
-        </NSpace>
-      </div>
+    <div v-if="showMultiSelect" class="multi-select-toolbar">
+      <span class="select-count">已选择 {{ selectedMessageIds.length }} 条消息（点击消息或左侧复选框可勾选）</span>
+      <NSpace>
+        <NButton size="small" @click="toggleMultiSelect">取消</NButton>
+        <NButton
+          size="small"
+          type="primary"
+          :disabled="selectedMessageIds.length === 0"
+          @click="confirmForward('single')"
+        >
+          逐条转发
+        </NButton>
+        <NButton
+          size="small"
+          type="primary"
+          secondary
+          :disabled="selectedMessageIds.length === 0"
+          @click="confirmForward('merge')"
+        >
+          合并转发
+        </NButton>
+      </NSpace>
+    </div>
 
+    <!-- C2：虚拟列表主路径（localStorage imVirtualList=1） -->
+    <VirtualMessageList
+      v-if="useVirtualList"
+      ref="virtualListRef"
+      class="message-virtual-host"
+      :messages="messages"
+      :height="height || '100%'"
+      @load-more="loadMoreHistory"
+      @scroll="onVirtualScroll"
+    >
+      <template #default="{ message: msg, index }">
+        <MessageListItem
+          :msg="msg"
+          :index="index"
+          :is-mine="isMine(msg)"
+          :is-system="isSystemMessage(msg)"
+          :is-group="currentSessionType === 'group'"
+          :show-multi-select="showMultiSelect"
+          :is-selected="isMessageSelected(msg)"
+          :system-text="getSystemMessageText(msg)"
+          :sender-name="getSenderName(msg)"
+          :other-avatar="resolveOtherAvatar(msg)"
+          :my-avatar="resolveMyAvatar()"
+          :time-text="formatTime(msg.timestamp || msg.sendTime || msg.date)"
+          :wrap-item="false"
+          @row-click="handleMessageClick"
+          @toggle-select="toggleMessageSelect"
+          @contextmenu="showContextMenu"
+          @download="emit('download', $event)"
+          @open-merge="openMergeForwardDetail"
+          @withdraw="handleMessageWithdraw"
+          @withdraw-success="handleWithdrawSuccess"
+          @withdraw-failed="handleWithdrawFailed"
+        />
+      </template>
+    </VirtualMessageList>
+
+    <NScrollbar v-else ref="messageContainerRef" class="message-scrollbar" @scroll="handleScroll">
       <div class="message-list">
         <div v-if="messages.length === 0" class="empty-messages">
           <ImEmpty text="暂无消息" />
         </div>
 
-        <!-- 消息项 -->
-        <div
-          v-for="(msg, index) in displayMessages"
+        <MessageListItem
+          v-for="(msg, index) in listMessages"
           :key="msg.msgId || msg.cid || msg.id || index"
-          class="message-item"
-          :class="[{ 'is-mine': isMine(msg), 'is-system': isSystemMessage(msg) }]"
-        >
-          <!-- 系统消息 -->
-          <div v-if="isSystemMessage(msg)" class="system-message">
-            <span class="system-message-text">{{ getSystemMessageText(msg) }}</span>
-          </div>
-
-          <!-- 对方消息 -->
-          <div
-            v-else-if="!isMine(msg)"
-            class="message-row"
-            :class="{ 'is-selecting': showMultiSelect, 'is-selected': isMessageSelected(msg) }"
-            role="button"
-            tabindex="0"
-            @click="handleMessageClick(msg)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
-          >
-            <div
-              v-if="showMultiSelect"
-              class="message-select-box"
-              role="button"
-              tabindex="0"
-              @click.stop="toggleMessageSelect(msg)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
-            >
-              <input class="message-select-native" type="checkbox" :checked="isMessageSelected(msg)" readonly />
-            </div>
-            <div class="message-avatar">
-              <img :src="getAvatarUrl(msg) || getDefaultAvatarBySexForMessage(msg)" class="avatar-img" alt="" />
-            </div>
-            <div class="message-content-wrapper">
-              <div v-if="currentSessionType === 'group'" class="sender-name">
-                {{ getSenderName(msg) }}
-              </div>
-              <div class="message-bubble" @contextmenu.prevent="showContextMenu($event, msg)">
-                <div v-if="msg.replyInfo" class="reply-quote-stack">
-                  <div
-                    v-for="(reply, rIndex) in getReplyChain(msg.replyInfo)"
-                    :key="`reply-${msg.msgId || msg.cid || msg.id || index}-${rIndex}`"
-                    class="reply-quote"
-                    :class="{ 'nested-reply-quote': rIndex > 0 }"
-                  >
-                    <div class="reply-quote-user">回复 {{ reply.username || '某人' }}</div>
-                    <div class="reply-quote-content">
-                      <template v-if="isReplyImage(reply)">
-                        <NImage :src="getReplyMediaUrlByReply(reply)" width="120" object-fit="cover" />
-                      </template>
-                      <template v-else-if="isReplyFile(reply)">
-                        <div
-                          class="reply-file-inline"
-                          role="button"
-                          tabindex="0"
-                          @click.stop="
-                            handleFilePreviewFromParts(
-                              getReplyMediaUrlByReply(reply) || reply?.content || reply?.fileUrl || '',
-                              getReplyFileNameByReply(reply)
-                            )
-                          "
-                          @keydown.enter.prevent="$event.currentTarget?.click()"
-                          @keydown.space.prevent="$event.currentTarget?.click()"
-                        >
-                          <div class="file-icon">
-                            <img :src="getFileIcon(getReplyFileNameByReply(reply))" alt="file" />
-                          </div>
-                          <div class="file-info">
-                            <div class="file-name">{{ getReplyFileNameByReply(reply) }}</div>
-                          </div>
-                        </div>
-                      </template>
-                      <template v-else>
-                        {{ getReplyPreviewByReply(reply) }}
-                      </template>
-                    </div>
-                  </div>
-                </div>
-                <template v-if="isMergeForwardMessage(msg)">
-                  <div
-                    class="merge-forward-card"
-                    role="button"
-                    tabindex="0"
-                    @click.stop="openMergeForwardDetail(getMergeForwardPayload(msg))"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
-                  >
-                    <div class="merge-forward-title">{{ getMergeForwardTitle(getMergeForwardPayload(msg)) }}</div>
-                    <div class="merge-forward-list">
-                      <div
-                        v-for="(item, itemIndex) in getMergeForwardPayload(msg)?.items.slice(0, 4)"
-                        :key="`merge-other-${msg.msgId || msg.cid || msg.id || index}-${itemIndex}`"
-                        class="merge-forward-item"
-                      >
-                        <span class="merge-forward-time">{{ formatMergeForwardItemTime(item.time) }}</span>
-                        <span class="merge-forward-sender">{{ item.sender || '消息' }}：</span>
-                        <span class="merge-forward-text">{{ getMergeForwardPreviewText(item) }}</span>
-                      </div>
-                    </div>
-                    <div class="merge-forward-foot">
-                      共 {{ getMergeForwardPayload(msg)?.items.length || 0 }} 条聊天记录
-                    </div>
-                  </div>
-                </template>
-                <div
-                  v-else-if="getContentType(msg) === 'TEXT'"
-                  class="text-content"
-                  v-html="renderTextContent(getMessageText(msg))"
-                />
-                <div v-else-if="getContentType(msg) === 'IMAGE'" class="image-content">
-                  <NImage
-                    v-if="msg.fileStatus !== 'sending' && getMediaUrl(msg)"
-                    :src="getMediaUrl(msg)"
-                    width="200"
-                    object-fit="cover"
-                  />
-                  <!-- 上传中显示进度 -->
-                  <div v-else-if="msg.fileStatus === 'sending'" class="image-uploading">
-                    <i class="i-carbon-in-progress text-2xl" />
-                    <span>{{ msg.parcent || 0 }}%</span>
-                  </div>
-                  <!--
- 20260901-修复【图片消息发出后是空白蓝块】：
-                       url 为空（后端未返回 fileUrl/url，或本地预览失败）时降级展示一个明显的"图片不可用"占位。
-                       避免气泡只显示纯色块让用户看不出消息已发出去。 
--->
-                  <div v-else class="image-failed">图片不可用</div>
-                </div>
-                <div
-                  v-else-if="getContentType(msg) === 'FILE'"
-                  class="file-content"
-                  role="button"
-                  tabindex="0"
-                  :data-file-href="getRawFileHref(msg)"
-                  :data-file-name="msg.fileName || getFileNameFromPath(getRawFileHref(msg)) || '文件'"
-                  :data-file-size="getMessageFileSize(msg) || undefined"
-                  @click.stop="handleFilePreview(msg)"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
-                >
-                  <div v-if="msg.fileStatus === 'sending'" class="file-uploading">
-                    <div class="file-icon">
-                      <img :src="getFileIcon(msg.fileName || '')" alt="file" />
-                    </div>
-                    <div class="file-info">
-                      <div class="file-name">{{ msg.fileName || '文件' }}</div>
-                      <div class="upload-progress">{{ msg.parcent || 0 }}%</div>
-                    </div>
-                  </div>
-                  <template v-else>
-                    <div class="file-icon">
-                      <img :src="getFileIcon(msg.fileName || getFileNameFromPath(msg.content) || '')" alt="file" />
-                    </div>
-                    <div class="file-info">
-                      <div class="file-name">{{ msg.fileName || getFileNameFromPath(msg.content) || '文件' }}</div>
-                      <div class="file-size">{{ formatFileSize(getMessageFileSize(msg)) }}</div>
-                    </div>
-                  </template>
-                </div>
-                <div v-else class="text-content">{{ getMessageText(msg) }}</div>
-              </div>
-              <div class="message-time">{{ formatTime(msg.timestamp || msg.sendTime || msg.date) }}</div>
-              <!-- P0-1: 对方消息已读回执组件 -->
-              <MessageReadReceipt
-                v-if="!msg.mine"
-                :message="msg"
-                :is-group="currentSessionType === 'group'"
-                :show-detail="false"
-              />
-            </div>
-          </div>
-
-          <!-- 我的消息 -->
-          <div
-            v-else
-            class="message-row mine"
-            :class="{ 'is-selecting': showMultiSelect, 'is-selected': isMessageSelected(msg) }"
-            role="button"
-            tabindex="0"
-            @click="handleMessageClick(msg)"
-            @keydown.enter.prevent="$event.currentTarget?.click()"
-            @keydown.space.prevent="$event.currentTarget?.click()"
-          >
-            <div
-              v-if="showMultiSelect"
-              class="message-select-box"
-              role="button"
-              tabindex="0"
-              @click.stop="toggleMessageSelect(msg)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
-            >
-              <input class="message-select-native" type="checkbox" :checked="isMessageSelected(msg)" readonly />
-            </div>
-            <div class="message-content-wrapper">
-              <div v-if="currentSessionType === 'group'" class="sender-name mine-name">
-                {{ getSenderName(msg) }}
-              </div>
-              <div class="message-bubble mine-bubble" @contextmenu.prevent="showContextMenu($event, msg)">
-                <div v-if="msg.replyInfo" class="reply-quote-stack mine-reply-quote">
-                  <div
-                    v-for="(reply, rIndex) in getReplyChain(msg.replyInfo)"
-                    :key="`mine-reply-${msg.msgId || msg.cid || msg.id || index}-${rIndex}`"
-                    class="reply-quote"
-                    :class="{ 'nested-reply-quote': rIndex > 0 }"
-                  >
-                    <div class="reply-quote-user">回复 {{ reply.username || '某人' }}</div>
-                    <div class="reply-quote-content">
-                      <template v-if="isReplyImage(reply)">
-                        <NImage :src="getReplyMediaUrlByReply(reply)" width="120" object-fit="cover" />
-                      </template>
-                      <template v-else-if="isReplyFile(reply)">
-                        <div
-                          class="reply-file-inline"
-                          role="button"
-                          tabindex="0"
-                          @click.stop="
-                            handleFilePreviewFromParts(
-                              getReplyMediaUrlByReply(reply) || reply?.content || reply?.fileUrl || '',
-                              getReplyFileNameByReply(reply)
-                            )
-                          "
-                          @keydown.enter.prevent="$event.currentTarget?.click()"
-                          @keydown.space.prevent="$event.currentTarget?.click()"
-                        >
-                          <div class="file-icon">
-                            <img :src="getFileIcon(getReplyFileNameByReply(reply))" alt="file" />
-                          </div>
-                          <div class="file-info">
-                            <div class="file-name">{{ getReplyFileNameByReply(reply) }}</div>
-                          </div>
-                        </div>
-                      </template>
-                      <template v-else>
-                        {{ getReplyPreviewByReply(reply) }}
-                      </template>
-                    </div>
-                  </div>
-                </div>
-                <template v-if="isMergeForwardMessage(msg)">
-                  <div
-                    class="merge-forward-card mine-merge-forward-card"
-                    role="button"
-                    tabindex="0"
-                    @click.stop="openMergeForwardDetail(getMergeForwardPayload(msg))"
-                    @keydown.enter.prevent="$event.currentTarget?.click()"
-                    @keydown.space.prevent="$event.currentTarget?.click()"
-                  >
-                    <div class="merge-forward-title">{{ getMergeForwardTitle(getMergeForwardPayload(msg)) }}</div>
-                    <div class="merge-forward-list">
-                      <div
-                        v-for="(item, itemIndex) in getMergeForwardPayload(msg)?.items.slice(0, 4)"
-                        :key="`merge-mine-${msg.msgId || msg.cid || msg.id || index}-${itemIndex}`"
-                        class="merge-forward-item"
-                      >
-                        <span class="merge-forward-time">{{ formatMergeForwardItemTime(item.time) }}</span>
-                        <span class="merge-forward-sender">{{ item.sender || '消息' }}：</span>
-                        <span class="merge-forward-text">{{ getMergeForwardPreviewText(item) }}</span>
-                      </div>
-                    </div>
-                    <div class="merge-forward-foot">
-                      共 {{ getMergeForwardPayload(msg)?.items.length || 0 }} 条聊天记录
-                    </div>
-                  </div>
-                </template>
-                <div
-                  v-else-if="getContentType(msg) === 'TEXT'"
-                  class="text-content mine-text"
-                  v-html="renderTextContent(getMessageText(msg))"
-                />
-                <div v-else-if="getContentType(msg) === 'IMAGE'" class="image-content">
-                  <NImage
-                    v-if="msg.fileStatus !== 'sending' && getMediaUrl(msg)"
-                    :src="getMediaUrl(msg)"
-                    width="200"
-                    object-fit="cover"
-                  />
-                  <!-- 上传中显示进度 -->
-                  <div v-else-if="msg.fileStatus === 'sending'" class="image-uploading">
-                    <i class="i-carbon-in-progress text-2xl" />
-                    <span>{{ msg.parcent || 0 }}%</span>
-                  </div>
-                  <!--
- 20260901-修复【图片消息发出后是空白蓝块】：
-                       url 为空（后端未返回 fileUrl/url，或本地预览失败）时降级展示一个明显的"图片不可用"占位。
-                       避免气泡只显示纯色块让用户看不出消息已发出去。 
--->
-                  <div v-else class="image-failed">图片不可用</div>
-                </div>
-                <div
-                  v-else-if="getContentType(msg) === 'FILE'"
-                  class="file-content"
-                  role="button"
-                  tabindex="0"
-                  :data-file-href="getRawFileHref(msg)"
-                  :data-file-name="msg.fileName || getFileNameFromPath(getRawFileHref(msg)) || '文件'"
-                  :data-file-size="getMessageFileSize(msg) || undefined"
-                  @click.stop="handleFilePreview(msg)"
-                  @keydown.enter.prevent="$event.currentTarget?.click()"
-                  @keydown.space.prevent="$event.currentTarget?.click()"
-                >
-                  <div v-if="msg.fileStatus === 'sending'" class="file-uploading">
-                    <div class="file-icon">
-                      <img :src="getFileIcon(msg.fileName || '')" alt="file" />
-                    </div>
-                    <div class="file-info">
-                      <div class="file-name">{{ msg.fileName || '文件' }}</div>
-                      <div class="upload-progress">{{ msg.parcent || 0 }}%</div>
-                    </div>
-                  </div>
-                  <template v-else>
-                    <div class="file-icon">
-                      <img :src="getFileIcon(msg.fileName || getFileNameFromPath(msg.content) || '')" alt="file" />
-                    </div>
-                    <div class="file-info">
-                      <div class="file-name">{{ msg.fileName || getFileNameFromPath(msg.content) || '文件' }}</div>
-                      <div class="file-size">{{ formatFileSize(getMessageFileSize(msg)) }}</div>
-                    </div>
-                  </template>
-                </div>
-                <div v-else class="text-content mine-text">{{ getMessageText(msg) }}</div>
-              </div>
-              <div class="message-time mine-time">{{ formatTime(msg.timestamp || msg.sendTime || msg.date) }}</div>
-              <!-- P0-1: 新增消息状态图标组件 -->
-              <div class="message-status">
-                <MessageStatusIcon
-                  :status="msg.detailStatus"
-                  :is-group="currentSessionType === 'group'"
-                  :read-state="msg.readState"
-                />
-                <!-- P0-1: 新增已读回执组件 -->
-                <MessageReadReceipt
-                  v-if="msg.mine"
-                  :message="msg"
-                  :is-group="currentSessionType === 'group'"
-                  :show-detail="true"
-                />
-              </div>
-              <!-- P0-1: 新增撤回按钮组件 -->
-              <MessageWithdrawButton
-                v-if="msg.mine"
-                :message="msg"
-                :show="true"
-                @withdraw="handleMessageWithdraw"
-                @withdraw-success="handleWithdrawSuccess"
-                @withdraw-failed="handleWithdrawFailed"
-              />
-            </div>
-            <div class="message-avatar">
-              <img :src="currentUserAvatar || getMyDefaultAvatar()" class="avatar-img" alt="" />
-            </div>
-          </div>
-        </div>
+          :msg="msg"
+          :index="index"
+          :is-mine="isMine(msg)"
+          :is-system="isSystemMessage(msg)"
+          :is-group="currentSessionType === 'group'"
+          :show-multi-select="showMultiSelect"
+          :is-selected="isMessageSelected(msg)"
+          :system-text="getSystemMessageText(msg)"
+          :sender-name="getSenderName(msg)"
+          :other-avatar="resolveOtherAvatar(msg)"
+          :my-avatar="resolveMyAvatar()"
+          :time-text="formatTime(msg.timestamp || msg.sendTime || msg.date)"
+          @row-click="handleMessageClick"
+          @toggle-select="toggleMessageSelect"
+          @contextmenu="showContextMenu"
+          @download="emit('download', $event)"
+          @open-merge="openMergeForwardDetail"
+          @withdraw="handleMessageWithdraw"
+          @withdraw-success="handleWithdrawSuccess"
+          @withdraw-failed="handleWithdrawFailed"
+        />
         <div ref="bottomAnchorRef" style="height: 1px" />
       </div>
     </NScrollbar>
 
     <div
-      v-if="!isAtBottom && showNewMsgTip"
+      v-if="!useVirtualList && !isAtBottom && showNewMsgTip"
       class="scroll-bottom-btn"
       role="button"
       tabindex="0"

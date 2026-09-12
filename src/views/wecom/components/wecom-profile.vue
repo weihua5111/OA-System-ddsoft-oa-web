@@ -7,11 +7,18 @@
  * - 实名认证：企业认证（可编辑）
  * - 交互：头部及各项修改 → 二级弹窗（保存为演示态）
  */
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useUserStore } from '@/store';
+import { useAuth } from '@/hooks/business/auth';
 import { getLoginUser } from '@/utils/sso';
 import { currentUser } from '../data';
 import WecomImStats from './wecom-im-stats.vue';
+
+const { hasAuth, hasRole } = useAuth();
+/** 集群 IM 运维统计：超管 / admin / 显式权限 */
+const canViewImOps = computed(
+  () => hasAuth(['monitor:im:stats', 'monitor:websocket:list']) || hasRole(['admin', 'superadmin'])
+);
 
 /** 当前登录用户 store */
 const userStore = useUserStore();
@@ -40,8 +47,14 @@ const registerTime = '2021-06-30';
 /** 手机号码：优先取真实手机号（RuoYi/SSO 兼容），回退占位数据 */
 const phone = computed(() => current.value.phonenumber || current.value.phone || currentUser.phone);
 
-/** 当前激活的 Tab：基础信息 / 安全设置 / 实名认证 / IM状态 */
+/** 当前激活的 Tab：基础信息 / 安全设置 / 实名认证 / IM状态（运维） */
 const activeTab = ref<'basic' | 'security' | 'verify' | 'im'>('basic');
+
+watch(canViewImOps, allowed => {
+  if (!allowed && activeTab.value === 'im') {
+    activeTab.value = 'basic';
+  }
+});
 
 /**
  * 个人信息字段（20260819-重构，布局参考 HR 人员信息卡）
@@ -337,7 +350,12 @@ function showToast(text: string) {
           <button class="profile-tab" :class="[{ 'is-active': activeTab === 'verify' }]" @click="activeTab = 'verify'">
             实名认证
           </button>
-          <button class="profile-tab" :class="[{ 'is-active': activeTab === 'im' }]" @click="activeTab = 'im'">
+          <button
+            v-if="canViewImOps"
+            class="profile-tab"
+            :class="[{ 'is-active': activeTab === 'im' }]"
+            @click="activeTab = 'im'"
+          >
             IM状态
           </button>
         </div>
@@ -426,8 +444,8 @@ function showToast(text: string) {
           </div>
         </div>
 
-        <!-- ════════ IM 运行状态 Tab ════════ -->
-        <div v-show="activeTab === 'im'" class="tab-panel">
+        <!-- ════════ IM 运行状态 Tab（运维权限） ════════ -->
+        <div v-if="canViewImOps" v-show="activeTab === 'im'" class="tab-panel">
           <div class="card">
             <WecomImStats :active="activeTab === 'im'" />
           </div>

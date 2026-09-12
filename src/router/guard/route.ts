@@ -90,7 +90,9 @@ function restoreSSOLogin() {
 function hasRoutePermission(to: RouteLocationNormalized, authStore: ReturnType<typeof useAuthStore>) {
   const routePerms = (to.meta.permissions || to.meta.perms || []) as string[];
   if (!routePerms.length) return true;
-  return routePerms.some(perm => authStore.userInfo.permissions.includes(perm));
+  const perms = authStore.userInfo.permissions || [];
+  if (perms.includes('*:*:*')) return true;
+  return routePerms.some(perm => perms.includes(perm));
 }
 
 export function createRouteGuard(router: Router) {

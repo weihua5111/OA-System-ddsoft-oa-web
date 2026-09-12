@@ -1,0 +1,11 @@
+refactor: 简化撤回错误处理逻辑
+
+## 主要变更
+- 将错误处理逻辑内联到handleWithdraw函数中
+- 移除单独的错误处理函数，避免函数定义顺序问题
+- 简化代码结构，降低复杂度
+
+## 修复的ESLint错误
+- 'handleWithdrawError' was used before it was defined
+- Async arrow function has a complexity of 24
+

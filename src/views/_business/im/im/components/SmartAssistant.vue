@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { openFilePreview } from '@/components/file-viewer';
 /**
  * FlowEngine IM 小助手组件
  * 完整实现：Rich Content 展示、转人工、结束咨询、背景配置、互动日志
@@ -10,10 +9,13 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { NButton, NImage, NInput, NModal, NScrollbar, NSpin, NTabPane, NTabs } from 'naive-ui';
 import { request } from '@/service/request';
 import { extractList, isOk } from '@/utils/response';
+import { openFilePreview } from '@/components/file-viewer';
 import type { AssistantSetting, Message, SearchTip } from '../types/im';
 import { resolveImStaticUrl } from '../utils/media-url';
 // IM模块样式 - 与j前端 HelperIM.vue 100% 对齐
 import '../styles/im-module.scss';
+
+import { getCurrentUserId, getCurrentUserName, getCurrentUserPhoto } from '../utils/user-cache';
 
 interface Props {
   /** 会话ID */
@@ -21,6 +23,13 @@ interface Props {
   /** 小助手ID */
   assistantId?: string;
 }
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<{
+  (e: 'send', content: string, contentType: string): void;
+  (e: 'close'): void;
+}>();
 
 function openAssistantFile(file: any) {
   openFilePreview({
@@ -30,13 +39,6 @@ function openAssistantFile(file: any) {
     fileSize: file.fileSize ?? file.size ?? null
   });
 }
-
-const props = defineProps<Props>();
-
-const emit = defineEmits<{
-  (e: 'send', content: string, contentType: string): void;
-  (e: 'close'): void;
-}>();
 
 // ========== 响应式数据 ==========
 
@@ -78,8 +80,6 @@ const commonPhrases = ref<any[]>([]);
 
 /** 常用语弹窗 */
 const showCommonPhraseDialog = ref(false);
-
-import { getCurrentUserId, getCurrentUserName, getCurrentUserPhoto } from '../utils/user-cache';
 
 /** 当前用户信息 */
 const currentUser = ref<{ id: string; name: string; avatar: string }>({
@@ -368,7 +368,7 @@ async function handleTransferHuman() {
       data: {
         sessionId: currentSessionId.value,
         assistantId: props.assistantId || '',
-        receiverId: ''
+        receiverId: '',
         reason: ''
       }
     });
@@ -667,8 +667,8 @@ watch(inputText, () => {
                         :key="fileIdx"
                         href="javascript:void(0)"
                         role="button"
-                        @click.prevent="openAssistantFile(file)"
                         class="rich-file-item"
+                        @click.prevent="openAssistantFile(file)"
                       >
                         <i class="i-carbon-document" />
                         <span class="file-name">{{ file.fileShowName }}</span>

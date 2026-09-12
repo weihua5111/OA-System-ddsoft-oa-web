@@ -1,0 +1,495 @@
+<script setup lang="ts">
+/**
+ * IM 气泡正文（文本/图/文件/语音/视频/合并转发 + 回复引用）
+ * 从 MessageArea 抽出，便于后续 VirtualMessageList slot 复用。
+ */
+import { NImage } from 'naive-ui';
+import { openFilePreview } from '@/components/file-viewer';
+import type { Message } from '../types/im';
+import { resolveImStaticUrl } from '../utils/media-url';
+import VideoMessage from './VideoMessage.vue';
+import VoiceMessage from './VoiceMessage.vue';
+
+const props = withDefaults(
+  defineProps<{
+    msg: any;
+    isMine?: boolean;
+    keyPrefix?: string;
+  }>(),
+  {
+    isMine: false,
+    keyPrefix: 'bubble'
+  }
+);
+
+const emit = defineEmits<{
+  (e: 'download', message: Message): void;
+  (e: 'openMerge', payload: any): void;
+}>();
+
+const MERGE_FORWARD_PREFIX = '[MERGE_FORWARD]';
+
+const gifEmojiMap: Record<string, string> = {
+  '0': '🙂',
+  '1': '😕',
+  '2': '😍',
+  '3': '😶',
+  '4': '😎',
+  '5': '😭',
+  '6': '😊',
+  '7': '🤐',
+  '8': '😴',
+  '9': '😭',
+  '10': '😰',
+  '11': '😡',
+  '12': '😜',
+  '13': '😁',
+  '14': '😲',
+  '15': '😢',
+  '16': '😎',
+  '17': '😰',
+  '18': '🤯',
+  '19': '🤢',
+  '20': '😏',
+  '21': '😍',
+  '22': '🙄',
+  '23': '😤',
+  '24': '🤤',
+  '25': '😪',
+  '26': '😨',
+  '27': '😅',
+  '28': '😄',
+  '29': '😡',
+  '30': '💪',
+  '31': '🤬',
+  '32': '🤔',
+  '33': '🤫',
+  '34': '😵',
+  '35': '😩',
+  '36': '😱',
+  '37': '💀',
+  '38': '👊',
+  '39': '👋',
+  '40': '💦',
+  '41': '🤌',
+  '42': '👏',
+  '43': '😅',
+  '44': '😏',
+  '45': '😝',
+  '46': '😝',
+  '47': '😪',
+  '48': '😒',
+  '49': '😣',
+  '50': '😿',
+  '51': '😘',
+  '52': '😱',
+  '53': '😿',
+  '54': '🔪',
+  '55': '🍉',
+  '56': '🍺',
+  '57': '🏀',
+  '58': '🏓',
+  '59': '☕',
+  '60': '🍚',
+  '61': '🐷',
+  '62': '🌹',
+  '63': '🥀',
+  '64': '💋',
+  '65': '❤️',
+  '66': '💔',
+  '67': '🎂',
+  '68': '⚡',
+  '69': '💣',
+  '70': '🗡️',
+  '71': '⚽',
+  '72': '🐛',
+  '73': '💩',
+  '74': '🌙',
+  '75': '☀️',
+  '76': '🎁',
+  '77': '🤗',
+  '78': '💪',
+  '79': '💪',
+  '80': '🤝',
+  '81': '✌️',
+  '82': '🤜',
+  '83': '😘',
+  '84': '👊',
+  '85': '👎',
+  '86': '👌',
+  '87': '❤️',
+  '88': '❤️',
+  '89': '😘',
+  '90': '💎',
+  '91': '🍬',
+  '92': '💊',
+  '93': '🧼',
+  '94': '📝',
+  '95': '🎵',
+  '96': '✌️',
+  '97': '⏰',
+  '98': '🎁',
+  '99': '🎵'
+};
+
+function renderTextContent(content: string): string {
+  if (!content) return '';
+  return content.replace(/\[emoji\]([^[]*)\[\/emoji\]/g, (_m, key) => gifEmojiMap[key] || `[E${key}]`);
+}
+
+function getContentType(msg: any): string {
+  const raw = msg.contentType ?? msg.mtype ?? msg.type ?? msg.msgType ?? 'TEXT';
+  const value = String(raw).trim().toUpperCase();
+  if (value === 'MERGE_FORWARD') return 'MERGE_FORWARD';
+  if (value === '0') return 'TEXT';
+  if (value === '1') return 'IMAGE';
+  if (value === '2') return 'FILE';
+  if (value === '3') return 'VOICE';
+  if (value === '4') return 'VIDEO';
+  if (value === 'TEXT' || value === 'IMAGE' || value === 'FILE' || value === 'VOICE' || value === 'VIDEO') {
+    return value;
+  }
+  return 'TEXT';
+}
+
+function getMessageText(msg: any): string {
+  const raw = msg?.content ?? msg?.msgContent ?? msg?.message ?? msg?.text ?? '';
+  return raw == null ? '' : String(raw);
+}
+
+function getMediaUrl(msg: any): string {
+  const raw = msg?.fileUrl ?? msg?.url ?? msg?.content ?? msg?.msgContent ?? '';
+  if (!raw) return '';
+  return resolveImStaticUrl(String(raw));
+}
+
+function getRawFileHref(msg: any): string {
+  if (!msg) return '';
+  return String(msg.fileUrl ?? msg.url ?? msg.content ?? msg.msgContent ?? '').trim();
+}
+
+function getFileNameFromPath(path: string | undefined | null): string {
+  if (!path) return '';
+  const parts = path.split('/');
+  return parts.pop() || '';
+}
+
+function formatFileSize(bytes: string | number): string {
+  const n = typeof bytes === 'string' ? Number(bytes) : bytes;
+  if (!n || Number.isNaN(n)) return '';
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / 1024 / 1024).toFixed(1)} MB`;
+}
+
+function getMessageFileSize(msg: any): string | number {
+  return msg?.fileSize ?? msg?.size ?? '';
+}
+
+function getFileIcon(fileName: string): string {
+  if (!fileName) return '/icons/file-types/default.svg';
+  const ext = fileName.split('.').pop()?.toLowerCase() || '';
+  if (['doc', 'docx'].includes(ext)) return '/icons/file-types/word.svg';
+  if (['xls', 'xlsx'].includes(ext)) return '/icons/file-types/excel.svg';
+  if (['ppt', 'pptx'].includes(ext)) return '/icons/file-types/ppt.svg';
+  if (['pdf'].includes(ext)) return '/icons/file-types/pdf.svg';
+  if (['txt', 'md'].includes(ext)) return '/icons/file-types/txt.svg';
+  if (['zip', 'rar', '7z', 'tar', 'gz'].includes(ext)) return '/icons/file-types/zip.svg';
+  if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'svg', 'webp', 'mp3', 'mp4', 'avi', 'mov'].includes(ext)) {
+    return '/icons/file-types/image.svg';
+  }
+  return '/icons/file-types/default.svg';
+}
+
+function decodeHtmlEntities(text: string): string {
+  if (!text) return text;
+  const textarea = document.createElement('textarea');
+  textarea.innerHTML = text;
+  return textarea.value;
+}
+
+function parseMergeForwardPayload(rawContent: string): any | null {
+  if (!rawContent) return null;
+  let jsonText = rawContent.trim();
+  if (jsonText.startsWith(MERGE_FORWARD_PREFIX)) {
+    jsonText = jsonText.slice(MERGE_FORWARD_PREFIX.length).trim();
+  }
+  if (!jsonText) return null;
+  jsonText = jsonText
+    .replace(/[\uFEFF\uFFFE\u200B\u200C\u200D\u2060]/g, '')
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '');
+  jsonText = decodeHtmlEntities(jsonText);
+  try {
+    const parsed = JSON.parse(jsonText);
+    if (!parsed) return null;
+    let items: any[] | null = null;
+    if (Array.isArray(parsed)) items = parsed;
+    else if (Array.isArray(parsed.items)) items = parsed.items;
+    else if (Array.isArray(parsed.msgList)) items = parsed.msgList;
+    else if (Array.isArray(parsed.messages)) items = parsed.messages;
+    if (!items || items.length === 0) return null;
+    return {
+      title: parsed.title || '聊天记录',
+      from: parsed.from,
+      to: parsed.to,
+      createdAt: parsed.createdAt,
+      items
+    };
+  } catch {
+    return null;
+  }
+}
+
+function isMergeForwardMessage(msg: any): boolean {
+  const contentType = getContentType(msg);
+  if (contentType === 'MERGE_FORWARD') return true;
+  if (contentType === 'TEXT') {
+    const content = getMessageText(msg);
+    if (content?.startsWith(MERGE_FORWARD_PREFIX)) return true;
+    if (content?.trim().startsWith('{"title":')) return true;
+  }
+  return false;
+}
+
+function getMergeForwardPayload(msg: any): any | null {
+  const contentType = getContentType(msg);
+  const raw = getMessageText(msg);
+  if (contentType === 'MERGE_FORWARD') return parseMergeForwardPayload(raw);
+  if (contentType === 'TEXT' && raw) {
+    const trimmed = raw.trim();
+    if (trimmed.startsWith(MERGE_FORWARD_PREFIX) || trimmed.startsWith('{"title":')) {
+      return parseMergeForwardPayload(raw);
+    }
+  }
+  return null;
+}
+
+function getMergeForwardTitle(payload: any): string {
+  if (!payload) return '聊天记录';
+  if (payload.title && payload.title !== '聊天记录') return payload.title;
+  if (payload.from || payload.to) {
+    return `${payload.from || '我'}与${payload.to || '好友'}的聊天记录`;
+  }
+  return '聊天记录';
+}
+
+function getMergeForwardPreviewText(item: any): string {
+  const type = String(item?.type || 'TEXT').toUpperCase();
+  if (type === 'TEXT') return item?.text || '';
+  if (type === 'IMAGE') return '[图片]';
+  if (type === 'FILE') return `[文件]${item?.fileName ? ` ${item.fileName}` : ''}`;
+  if (type === 'VOICE') return '[语音]';
+  if (type === 'VIDEO') return '[视频]';
+  return item?.text || item?.fileName || '[消息]';
+}
+
+function formatMergeForwardItemTime(time?: string | number): string {
+  if (!time) return '';
+  const date = new Date(time);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+}
+
+function getReplyChain(replyInfo: any): any[] {
+  const chain: any[] = [];
+  let current = replyInfo;
+  let guard = 0;
+  while (current && guard < 5) {
+    chain.push(current);
+    current = current.replyInfo;
+    guard += 1;
+  }
+  return chain;
+}
+
+function getReplyMediaUrlByReply(reply: any): string {
+  if (!reply) return '';
+  const raw = reply?.fileUrl ?? reply?.url ?? reply?.content ?? reply?.msgContent ?? '';
+  if (!raw) return '';
+  return resolveImStaticUrl(String(raw));
+}
+
+function getReplyFileNameByReply(reply: any): string {
+  if (!reply) return '文件';
+  return reply?.fileName || reply?.filename || getFileNameFromPath(reply?.content) || '文件';
+}
+
+function getReplyPreviewByReply(reply: any): string {
+  if (!reply) return '';
+  const type = String(reply?.contentType || 'TEXT').toUpperCase();
+  if (type === 'IMAGE' || type === 'FILE') return '';
+  if (type === 'VIDEO') return '[视频]';
+  if (type === 'VOICE') return '[语音]';
+  const content = reply?.content == null ? '' : String(reply.content);
+  return content || '[消息]';
+}
+
+function isReplyImage(reply: any): boolean {
+  return String(reply?.contentType || '').toUpperCase() === 'IMAGE';
+}
+
+function isReplyFile(reply: any): boolean {
+  return String(reply?.contentType || '').toUpperCase() === 'FILE';
+}
+
+function handleFilePreview(msg: any) {
+  if (!msg || msg.fileStatus === 'sending') return;
+  const raw = getRawFileHref(msg);
+  const viewer = getMediaUrl(msg) || resolveImStaticUrl(raw);
+  if (!viewer && !raw) {
+    window.$message?.warning('文件地址不存在');
+    return;
+  }
+  openFilePreview({
+    fileName: msg.fileName || getFileNameFromPath(raw) || getFileNameFromPath(viewer) || '文件',
+    fileHref: raw || viewer,
+    viewerUrl: viewer || resolveImStaticUrl(raw),
+    fileSize: getMessageFileSize(msg)
+  });
+}
+
+function handleFilePreviewFromParts(fileUrl: string, fileName?: string) {
+  handleFilePreview({
+    content: fileUrl,
+    fileUrl,
+    fileName: fileName || getFileNameFromPath(fileUrl) || '文件'
+  });
+}
+
+function openMerge(payload: any) {
+  if (!payload) return;
+  emit('openMerge', payload);
+}
+</script>
+
+<template>
+  <div v-if="msg.replyInfo" class="reply-quote-stack" :class="{ 'mine-reply-quote': isMine }">
+    <div
+      v-for="(reply, rIndex) in getReplyChain(msg.replyInfo)"
+      :key="`${keyPrefix}-reply-${rIndex}`"
+      class="reply-quote"
+      :class="{ 'nested-reply-quote': rIndex > 0 }"
+    >
+      <div class="reply-quote-user">回复 {{ reply.username || '某人' }}</div>
+      <div class="reply-quote-content">
+        <template v-if="isReplyImage(reply)">
+          <NImage :src="getReplyMediaUrlByReply(reply)" width="120" object-fit="cover" />
+        </template>
+        <template v-else-if="isReplyFile(reply)">
+          <div
+            class="reply-file-inline"
+            role="button"
+            tabindex="0"
+            @click.stop="
+              handleFilePreviewFromParts(
+                getReplyMediaUrlByReply(reply) || reply?.content || reply?.fileUrl || '',
+                getReplyFileNameByReply(reply)
+              )
+            "
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <div class="file-icon">
+              <img :src="getFileIcon(getReplyFileNameByReply(reply))" alt="file" />
+            </div>
+            <div class="file-info">
+              <div class="file-name">{{ getReplyFileNameByReply(reply) }}</div>
+            </div>
+          </div>
+        </template>
+        <template v-else>
+          {{ getReplyPreviewByReply(reply) }}
+        </template>
+      </div>
+    </div>
+  </div>
+
+  <template v-if="isMergeForwardMessage(msg)">
+    <div
+      class="merge-forward-card"
+      :class="{ 'mine-merge-forward-card': isMine }"
+      role="button"
+      tabindex="0"
+      @click.stop="openMerge(getMergeForwardPayload(msg))"
+      @keydown.enter.prevent="$event.currentTarget?.click()"
+      @keydown.space.prevent="$event.currentTarget?.click()"
+    >
+      <div class="merge-forward-title">{{ getMergeForwardTitle(getMergeForwardPayload(msg)) }}</div>
+      <div class="merge-forward-list">
+        <div
+          v-for="(item, itemIndex) in getMergeForwardPayload(msg)?.items.slice(0, 4)"
+          :key="`${keyPrefix}-merge-${itemIndex}`"
+          class="merge-forward-item"
+        >
+          <span class="merge-forward-time">{{ formatMergeForwardItemTime(item.time) }}</span>
+          <span class="merge-forward-sender">{{ item.sender || '消息' }}：</span>
+          <span class="merge-forward-text">{{ getMergeForwardPreviewText(item) }}</span>
+        </div>
+      </div>
+      <div class="merge-forward-foot">共 {{ getMergeForwardPayload(msg)?.items.length || 0 }} 条聊天记录</div>
+    </div>
+  </template>
+  <div
+    v-else-if="getContentType(msg) === 'TEXT'"
+    class="text-content"
+    :class="{ 'mine-text': isMine }"
+    v-html="renderTextContent(getMessageText(msg))"
+  />
+  <div v-else-if="getContentType(msg) === 'IMAGE'" class="image-content">
+    <NImage
+      v-if="msg.fileStatus !== 'sending' && getMediaUrl(msg)"
+      :src="getMediaUrl(msg)"
+      width="200"
+      object-fit="cover"
+    />
+    <div v-else-if="msg.fileStatus === 'sending'" class="image-uploading">
+      <i class="i-carbon-in-progress text-2xl" />
+      <span>{{ msg.parcent || 0 }}%</span>
+    </div>
+    <div v-else class="image-failed">图片不可用</div>
+  </div>
+  <div
+    v-else-if="getContentType(msg) === 'FILE'"
+    class="file-content"
+    role="button"
+    tabindex="0"
+    :data-file-href="getRawFileHref(msg)"
+    :data-file-name="msg.fileName || getFileNameFromPath(getRawFileHref(msg)) || '文件'"
+    :data-file-size="getMessageFileSize(msg) || undefined"
+    @click.stop="handleFilePreview(msg)"
+    @keydown.enter.prevent="$event.currentTarget?.click()"
+    @keydown.space.prevent="$event.currentTarget?.click()"
+  >
+    <div v-if="msg.fileStatus === 'sending'" class="file-uploading">
+      <div class="file-icon">
+        <img :src="getFileIcon(msg.fileName || '')" alt="file" />
+      </div>
+      <div class="file-info">
+        <div class="file-name">{{ msg.fileName || '文件' }}</div>
+        <div class="upload-progress">{{ msg.parcent || 0 }}%</div>
+      </div>
+    </div>
+    <template v-else>
+      <div class="file-icon">
+        <img :src="getFileIcon(msg.fileName || getFileNameFromPath(msg.content) || '')" alt="file" />
+      </div>
+      <div class="file-info">
+        <div class="file-name">{{ msg.fileName || getFileNameFromPath(msg.content) || '文件' }}</div>
+        <div class="file-size">{{ formatFileSize(getMessageFileSize(msg)) }}</div>
+      </div>
+    </template>
+  </div>
+  <VoiceMessage
+    v-else-if="getContentType(msg) === 'VOICE'"
+    :url="getMediaUrl(msg)"
+    :duration="Number(msg.duration || msg.voiceDuration || 0)"
+    :is-mine="isMine"
+  />
+  <VideoMessage
+    v-else-if="getContentType(msg) === 'VIDEO'"
+    :message="msg"
+    :is-mine="isMine"
+    @download="emit('download', $event)"
+  />
+  <div v-else class="text-content" :class="{ 'mine-text': isMine }">{{ getMessageText(msg) }}</div>
+</template>

@@ -22,6 +22,10 @@ import type {
 
 /** ========== IM 初始化 ========== */
 
+/**
+ * 旧 LayIM initData 已下线，V2 无聚合 init 接口。
+ * 返回空数据由调用方用 sessionList / bootstrap 兜底；勿伪造不存在的后端接口。
+ */
 export function fetchIMInitData(_params?: { userId?: string; username?: string; avatar?: string }) {
   return Promise.resolve({ data: null as unknown as IMInitData, error: null });
 }

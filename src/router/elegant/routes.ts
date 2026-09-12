@@ -1656,7 +1656,8 @@ export const generatedRoutes: GeneratedRoute[] = [
         component: 'view.im_monitor',
         meta: {
           title: 'im_monitor',
-          i18nKey: 'route.im_monitor'
+          i18nKey: 'route.im_monitor',
+          permissions: ['monitor:im:stats', 'monitor:websocket:list']
         }
       },
       {

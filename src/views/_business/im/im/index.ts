@@ -9,6 +9,9 @@
 // 组件导出（生产路径使用）
 export { default as SessionList } from './components/SessionList.vue';
 export { default as MessageArea } from './components/MessageArea.vue';
+export { default as MessageBubbleContent } from './components/MessageBubbleContent.vue';
+export { default as MessageListItem } from './components/MessageListItem.vue';
+export { default as VirtualMessageList } from './components/VirtualMessageList.vue';
 export { default as SendBox } from './components/SendBox.vue';
 export { default as ImFloatButton } from './components/ImFloatButton.vue';
 export { default as UserCard } from './components/UserCard.vue';

@@ -14,8 +14,6 @@
  * @author chenweihua
  */
 import { ref } from 'vue';
-import { createDiscreteApi } from 'naive-ui';
-import { router } from '@/router';
 import { request } from '@/service/request';
 import { getOfflineMessages } from '@/service/api/im-message';
 import { getToken } from '@/store/modules/auth/shared';
@@ -29,13 +27,17 @@ import {
   normalizeImMessage
 } from '@/views/_business/im/im/utils/message-normalize';
 import { outboxDelete, outboxIdOf, outboxList, outboxPut } from '@/views/_business/im/im/utils/im-outbox';
-import { parseImDeepLink } from '@/views/_business/im/im/utils/im-deeplink';
+import { canAcceptMessage, markMessageAccepted } from '@/views/_business/im/im/utils/im-message-dedupe';
+import { showImMessagePopup } from '@/views/_business/im/im/utils/im-notification-popup';
+import { openImChatPage } from '@/views/_business/im/im/utils/im-open-chat';
 import {
   isImTabLeader,
   isImTabLeadershipStarted,
   relayImMessageToFollowers,
   startImTabLeadership
 } from '@/views/_business/im/im/utils/im-tab-leader';
+
+export { openImChatPage };
 
 // 20260602-修复：导入应用状态，检查是否已卸载
 let appState: { isUnmounted: boolean } | null = null;
@@ -91,11 +93,6 @@ let wtWriter: WritableStreamDefaultWriter<Uint8Array> | null = null;
 
 /** Polling 定时器 */
 let pollingTimer: ReturnType<typeof setInterval> | null = null;
-
-/** 消息去重缓存（避免降级切换重复入列） */
-const recentMessageIds = new Set<string>();
-const recentMessageQueue: string[] = [];
-const MAX_RECENT_MESSAGE_IDS = 1000;
 
 /** SSE 实例 */
 let eventSource: EventSource | null = null;
@@ -380,30 +377,6 @@ function notifyConnectionChange(connected: boolean, strategy?: ConnectionStrateg
   // 唯一状态源：systemDesign（浮窗 ImDialog / 双 Store 已下线）
   const systemDesignStore = useSystemDesignStore();
   systemDesignStore.setWebsockState(connected);
-}
-
-function trackRecentMessageId(id: string) {
-  if (!id) return;
-  if (recentMessageIds.has(id)) return;
-  recentMessageIds.add(id);
-  recentMessageQueue.push(id);
-  if (recentMessageQueue.length > MAX_RECENT_MESSAGE_IDS) {
-    const old = recentMessageQueue.shift();
-    if (old) recentMessageIds.delete(old);
-  }
-}
-
-function canAcceptMessage(data: any): boolean {
-  // 只用稳定消息 ID 去重；禁止用 data.id（会话对端 ID），否则同会话多条消息会被误杀
-  const dedupId = String(data?.msgId || data?.cid || '');
-  if (!dedupId) return true;
-  // 仅探测是否已见；真正 track 放到入库成功之后，避免「记过 ID 但没挂上会话」导致永久丢消息
-  return !recentMessageIds.has(dedupId);
-}
-
-function markMessageAccepted(data: any) {
-  const dedupId = String(data?.msgId || data?.cid || '');
-  if (dedupId) trackRecentMessageId(dedupId);
 }
 
 export function getCurrentStrategy(): ConnectionStrategy {
@@ -735,26 +708,36 @@ function handleReadReceipt(data: any) {
 /**
  * 处理消息撤回通知（message_withdraw）。
  * 后端推送格式：{type: 'message_withdraw', msgId, userId, reason, timestamp}
+ * 支持单聊和群聊场景
  */
 function handleWithdrawNotification(data: any) {
   const msgId = String(data?.msgId || '');
-  if (!msgId) return;
+  if (!msgId) {
+    imWsLog('[IM WS] 撤回通知缺少msgId: data=', data);
+    return;
+  }
+
+  const withdrawUserId = data?.userId;
+  const withdrawReason = data?.reason || '';
+  const withdrawTime = new Date(data.timestamp || Date.now()).toISOString();
 
   const systemDesignStore = useSystemDesignStore();
   let changed = false;
+  let matchCount = 0;
 
   systemDesignStore.messageList.forEach((s: any) => {
     if (!Array.isArray(s.message)) return;
     s.message = s.message.map((m: any) => {
       if (String(m.msgId || m.id || '') === msgId) {
+        matchCount++;
         changed = true;
         return {
           ...m,
           contentType: 'withdraw',
           withdrawInfo: {
-            withdrawTime: new Date(data.timestamp || Date.now()).toISOString(),
-            withdrawUserId: data.userId,
-            withdrawReason: data.reason
+            withdrawTime,
+            withdrawUserId,
+            withdrawReason
           }
         };
       }
@@ -764,39 +747,52 @@ function handleWithdrawNotification(data: any) {
 
   if (changed) {
     systemDesignStore.saveStateToStorage();
-    imWsLog('[IM WS] 处理撤回通知: msgId=', msgId);
+    imWsLog('[IM WS] 处理撤回通知成功: msgId=', msgId, 'userId=', withdrawUserId, 'matchCount=', matchCount);
+  } else {
+    imWsLog('[IM WS] 撤回通知未找到匹配消息: msgId=', msgId);
   }
 }
 
 /**
  * 处理已读回执通知（message_read）。
  * 后端推送格式：{type: 'message_read', msgId, userId, readCount, timestamp}
+ * 支持单聊和群聊场景
  */
 function handleReadNotification(data: any) {
   const msgId = String(data?.msgId || '');
-  if (!msgId) return;
+  if (!msgId) {
+    imWsLog('[IM WS] 已读通知缺少msgId: data=', data);
+    return;
+  }
+
+  const readUserId = data?.userId;
+  const readCount = data?.readCount;
+  const readTime = new Date(data.timestamp || Date.now()).toISOString();
 
   const systemDesignStore = useSystemDesignStore();
   let changed = false;
+  let matchCount = 0;
 
   systemDesignStore.messageList.forEach((s: any) => {
     if (!Array.isArray(s.message)) return;
     s.message = s.message.map((m: any) => {
       if (String(m.msgId || m.id || '') === msgId) {
+        matchCount++;
         changed = true;
         const currentReadStats = m.readStats || { readCount: 0, readUserIds: '', lastReadTime: '' };
         const readUserIds = currentReadStats.readUserIds ? JSON.parse(currentReadStats.readUserIds) : [];
 
-        if (!readUserIds.includes(data.userId)) {
-          readUserIds.push(data.userId);
+        // 防重复添加
+        if (!readUserIds.includes(readUserId)) {
+          readUserIds.push(readUserId);
         }
 
         return {
           ...m,
           readStats: {
-            readCount: data.readCount || readUserIds.length,
+            readCount: readCount || readUserIds.length,
             readUserIds: JSON.stringify(readUserIds),
-            lastReadTime: new Date(data.timestamp || Date.now()).toISOString()
+            lastReadTime: readTime
           }
         };
       }
@@ -806,28 +802,51 @@ function handleReadNotification(data: any) {
 
   if (changed) {
     systemDesignStore.saveStateToStorage();
-    imWsLog('[IM WS] 处理已读通知: msgId=', msgId, 'readCount=', data.readCount);
+    imWsLog(
+      '[IM WS] 处理已读通知成功: msgId=',
+      msgId,
+      'userId=',
+      readUserId,
+      'readCount=',
+      readCount,
+      'matchCount=',
+      matchCount
+    );
+  } else {
+    imWsLog('[IM WS] 已读通知未找到匹配消息: msgId=', msgId);
   }
 }
 
 /**
  * 处理消息状态变更通知（message_state）。
  * 后端推送格式：{type: 'message_state', msgId, state, userId, timestamp}
+ * 支持单聊和群聊场景
  */
 function handleStateChangeNotification(data: any) {
   const msgId = String(data?.msgId || '');
-  if (!msgId) return;
+  if (!msgId) {
+    imWsLog('[IM WS] 状态变更通知缺少msgId: data=', data);
+    return;
+  }
 
   const state = String(data?.state || '').toUpperCase();
-  if (!state) return;
+  if (!state) {
+    imWsLog('[IM WS] 状态变更通知缺少state: data=', data);
+    return;
+  }
+
+  const stateUserId = data?.userId;
+  const stateTime = new Date(data.timestamp || Date.now()).toISOString();
 
   const systemDesignStore = useSystemDesignStore();
   let changed = false;
+  let matchCount = 0;
 
   systemDesignStore.messageList.forEach((s: any) => {
     if (!Array.isArray(s.message)) return;
     s.message = s.message.map((m: any) => {
       if (String(m.msgId || m.id || '') === msgId) {
+        matchCount++;
         // 状态转换：SENDING/SENT/DELIVERED/READ
         // 只允许状态向前推进，不允许倒退
         const stateOrder = { SENDING: 0, SENT: 1, DELIVERED: 2, READ: 3 };
@@ -843,6 +862,7 @@ function handleStateChangeNotification(data: any) {
             status: state
           };
         }
+        imWsLog('[IM WS] 状态变更被忽略（不允许倒退）: msgId=', msgId, 'current=', currentState, 'new=', state);
       }
       return m;
     });
@@ -850,111 +870,18 @@ function handleStateChangeNotification(data: any) {
 
   if (changed) {
     systemDesignStore.saveStateToStorage();
-    imWsLog('[IM WS] 处理状态变更: msgId=', msgId, 'state=', state);
-  }
-}
-
-/** 打开指定好友/群聊会话页（铃铛 / 弹窗 / 桌面通知 / 扫码深链共用） */
-export function openImChatPage(sessionIdOrLink: string, chatType: string = 'friend') {
-  const raw = String(sessionIdOrLink || '').trim();
-  if (!raw) {
-    router.push('/wecom').catch(() => {});
-    return;
-  }
-
-  let sid = raw;
-  let type = chatType === 'group' ? 'group' : 'friend';
-  const parsed = parseImDeepLink(raw);
-  if (parsed?.sessionId) {
-    sid = parsed.sessionId;
-    type = parsed.chatType;
-  }
-
-  router
-    .push({
-      path: '/wecom',
-      query: { sessionId: sid, type }
-    })
-    .catch(() => {
-      window.location.assign(
-        `/wecom?sessionId=${encodeURIComponent(sid)}&type=${type === 'group' ? 'group' : 'friend'}`
-      );
-    });
-}
-
-/** 按会话合并，避免同一会话连发刷多条 */
-const imPopupBySession = new Map<string, { destroy: () => void }>();
-
-/** 兜底：AppProvider 尚未挂上 window.$notification 时用 discrete API */
-let discreteNotification: ReturnType<typeof createDiscreteApi>['notification'] | null = null;
-
-function getImNotificationApi() {
-  if (window.$notification?.create) return window.$notification;
-  if (!discreteNotification) {
-    discreteNotification = createDiscreteApi(['notification']).notification;
-  }
-  return discreteNotification;
-}
-
-/**
- * IM 应用内通知：与站内信同款右上角弹窗（标题「消息」+ 绿色成功勾）。
- * 点击跳转 /wecom 对应好友或群会话。
- */
-function showImMessagePopup(opts: {
-  sessionId: string;
-  chatType: 'friend' | 'group' | string;
-  fromName: string;
-  preview: string;
-}) {
-  const { sessionId, chatType, fromName, preview } = opts;
-  const api = getImNotificationApi();
-  if (!api?.create) {
-    imWsWarn('[IM WS] 无 notification 实例，跳过弹窗');
-    return;
-  }
-
-  const prev = imPopupBySession.get(sessionId);
-  try {
-    prev?.destroy?.();
-  } catch {
-    /* ignore */
-  }
-
-  const name = fromName || (chatType === 'group' ? '群聊' : '好友');
-  const body = preview || '[新消息]';
-  // 与图示站内信一致：title=消息，content=正文
-  const content = `${name}：${body}`;
-
-  let n: { destroy?: () => void } | null = null;
-  const goChat = () => {
-    try {
-      useNoticeStore().state.notices.forEach(item => {
-        if (item.kind === 'im' && String(item.sessionId) === String(sessionId)) {
-          item.read = true;
-        }
-      });
-    } catch {
-      /* ignore */
-    }
-    openImChatPage(sessionId, chatType);
-    try {
-      n?.destroy?.();
-    } catch {
-      /* ignore */
-    }
-    imPopupBySession.delete(sessionId);
-  };
-
-  n = api.create({
-    title: '消息',
-    content,
-    type: 'success',
-    duration: 5000,
-    onClick: goChat
-  });
-
-  if (n && typeof n.destroy === 'function') {
-    imPopupBySession.set(sessionId, n as { destroy: () => void });
+    imWsLog(
+      '[IM WS] 处理状态变更成功: msgId=',
+      msgId,
+      'state=',
+      state,
+      'userId=',
+      stateUserId,
+      'matchCount=',
+      matchCount
+    );
+  } else {
+    imWsLog('[IM WS] 状态变更未应用: msgId=', msgId, 'state=', state, 'matchCount=', matchCount);
   }
 }
 
@@ -1122,6 +1049,7 @@ function handleConnectionOpen() {
 
 /**
  * P0-2: 拉取离线消息
+ * 增强类型安全和错误处理
  */
 async function fetchOfflineMessages() {
   try {
@@ -1130,28 +1058,51 @@ async function fetchOfflineMessages() {
       imWsLog('[IM WS] 拉取到离线消息:', offlineMessages.length, '条');
       const systemDesignStore = useSystemDesignStore();
       const userId = getSessionId();
+      let successCount = 0;
+      let failCount = 0;
 
       offlineMessages.forEach(envelope => {
-        // 将离线消息转换为实时消息格式
-        const msgData = {
-          type: envelope.type || 'friend',
-          id: envelope.msgId,
-          cid: envelope.msgId,
-          content: envelope.content,
-          fromid: envelope.fromUserId,
-          fromname: envelope.fromUsername,
-          fromavatar: envelope.fromUserPhoto,
-          toid: envelope.toUserId,
-          userid: userId,
-          timestamp: envelope.timestamp ? Number(envelope.timestamp) : Date.now(),
-          contentType: envelope.contentType || 'TEXT'
-        };
+        try {
+          // 类型安全检查
+          if (!envelope.msgId) {
+            imWsWarn('[IM WS] 离线消息缺少msgId: envelope=', envelope);
+            failCount++;
+            return;
+          }
 
-        // 模拟实时消息处理
-        handleMessage(msgData);
+          // 将离线消息转换为实时消息格式，添加类型默认值
+          const msgData = {
+            type: envelope.type || 'friend',
+            id: envelope.msgId,
+            cid: envelope.msgId,
+            content: envelope.content || '',
+            fromid: envelope.fromUserId || '',
+            fromname: envelope.fromUsername || '',
+            fromavatar: envelope.fromUserPhoto || '',
+            toid: envelope.toUserId || '',
+            userid: userId,
+            timestamp: envelope.timestamp ? Number(envelope.timestamp) : Date.now(),
+            contentType: envelope.contentType || 'TEXT',
+            // 添加可能的扩展字段
+            msgId: envelope.msgId,
+            toUserId: envelope.toUserId,
+            fromUserId: envelope.fromUserId,
+            fromUsername: envelope.fromUsername,
+            fromUserPhoto: envelope.fromUserPhoto
+          };
+
+          // 模拟实时消息处理
+          handleMessage(msgData);
+          successCount++;
+        } catch (e) {
+          imWsWarn('[IM WS] 处理离线消息失败: envelope=', envelope, 'error=', e);
+          failCount++;
+        }
       });
 
-      imWsLog('[IM WS] 离线消息处理完成');
+      imWsLog('[IM WS] 离线消息处理完成: success=', successCount, 'fail=', failCount);
+    } else {
+      imWsLog('[IM WS] 无离线消息');
     }
   } catch (e) {
     imWsWarn('[IM WS] 拉取离线消息失败:', e);
