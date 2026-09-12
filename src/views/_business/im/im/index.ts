@@ -39,9 +39,11 @@ export {
   stopImTabLeadership,
   isImTabLeader,
   isImTabLeadershipStarted,
+  isImForceSelfConnect,
+  getImTabLeadershipStats,
   relayImMessageToFollowers
 } from './utils/im-tab-leader';
-export { default as VirtualMessageList } from './components/VirtualMessageList.vue';
+export { dispatchRealtimePayload, isHeartbeatMessage } from './utils/im-realtime-ingest';
 
 // 类型导出
 export type * from './types/im';

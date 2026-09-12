@@ -18,19 +18,31 @@ import { request } from '@/service/request';
 import { getOfflineMessages } from '@/service/api/im-message';
 import { getToken } from '@/store/modules/auth/shared';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
-import { useNoticeStore } from '@/store/modules/notice';
-import { localStg } from '@/utils/storage';
-import { getOrCreateImTabInstanceId } from '@/utils/websocket';
 import {
-  type ImRealtimePayload,
-  getImMessagePreview,
-  normalizeImMessage
-} from '@/views/_business/im/im/utils/message-normalize';
+  IM_DEFAULT_STRATEGIES,
+  type ImConnectionStrategy,
+  type ImNetworkQuality,
+  applySseFailureThreshold,
+  computeNetworkQuality,
+  maxAttemptsForQuality,
+  orderStrategies,
+  retryDelayForQuality,
+  shouldSkipStrategy as shouldSkipStrategyPure
+} from '@/views/_business/im/im/utils/im-connection-strategy';
+import {
+  buildImLongPollingUrl,
+  buildImPollingUrl,
+  buildImSseUrl,
+  buildImWebSocketUrl,
+  getImAuthToken,
+  getImSessionUserId
+} from '@/views/_business/im/im/utils/im-connection-urls';
 import { outboxDelete, outboxIdOf, outboxList, outboxPut } from '@/views/_business/im/im/utils/im-outbox';
-import { canAcceptMessage, markMessageAccepted } from '@/views/_business/im/im/utils/im-message-dedupe';
-import { showImMessagePopup } from '@/views/_business/im/im/utils/im-notification-popup';
 import { openImChatPage } from '@/views/_business/im/im/utils/im-open-chat';
+import { dispatchRealtimePayload, isHeartbeatMessage } from '@/views/_business/im/im/utils/im-realtime-ingest';
 import {
+  getImTabLeadershipStats,
+  isImForceSelfConnect,
   isImTabLeader,
   isImTabLeadershipStarted,
   relayImMessageToFollowers,
@@ -65,24 +77,21 @@ function imWsError(...args: any[]) {
 }
 
 /** 连接策略枚举（webtransport 需配置 VITE_IM_WEBTRANSPORT_URL 且浏览器支持） */
-export type ConnectionStrategy = 'webtransport' | 'websocket' | 'sse' | 'long-polling' | 'polling' | 'none';
+export type ConnectionStrategy = ImConnectionStrategy;
 
 /** 网络质量 */
-export type NetworkQuality = 'good' | 'poor' | 'bad';
+export type NetworkQuality = ImNetworkQuality;
 
 /** 当前策略 */
 const currentStrategy = ref<ConnectionStrategy>('websocket');
 
 /** 策略列表：可选 WT → WebSocket → SSE → Long-Polling → Polling */
-const STRATEGIES: ConnectionStrategy[] = ['websocket', 'sse', 'long-polling', 'polling'];
+const STRATEGIES: ConnectionStrategy[] = [...IM_DEFAULT_STRATEGIES];
 
 function webTransportConfigured(): boolean {
   const url = import.meta.env.VITE_IM_WEBTRANSPORT_URL as string | undefined;
   return Boolean(url && url.trim() && typeof globalThis !== 'undefined' && 'WebTransport' in globalThis);
 }
-
-/** WebSocket 原生端点：走 Vite `/ws-im-native` 专用 WS 代理（勿经 /dev-api，避免握手被剥离失败） */
-const WS_PROXY_PATH = '/ws-im-native/websocket';
 
 /** WebSocket 实例 */
 let ws: WebSocket | null = null;
@@ -178,9 +187,6 @@ const GLOBAL_NOTIFY_INTERVAL = 300000;
 /** 消息队列（连接断开时缓存） */
 const messageQueue: any[] = [];
 
-/** AuthToken 缓存（独立对象避免 TS 报错） */
-const tokenCache = { value: '', timestamp: 0 };
-
 /** 连接请求节流（防止短时间内多次调用 connect） */
 let lastConnectTime = 0;
 
@@ -253,48 +259,19 @@ function setupVisibilityBasedReconnect() {
 }
 
 function updateNetworkQuality(result: 'success' | 'failure') {
-  const timeSinceLastSuccess = Date.now() - lastSuccessTime;
-
-  if (result === 'success') {
-    if (consecutiveFailures === 0) {
-      networkQuality = 'good';
-    } else if (consecutiveFailures <= 2) {
-      networkQuality = 'poor';
-    } else {
-      networkQuality = 'bad';
-    }
-  } else if (consecutiveFailures >= 5 || timeSinceLastSuccess > 60000) {
-    networkQuality = 'bad';
-  } else if (consecutiveFailures >= 3 || timeSinceLastSuccess > 30000) {
-    networkQuality = 'poor';
-  }
+  networkQuality = computeNetworkQuality({
+    result,
+    consecutiveFailures,
+    timeSinceLastSuccessMs: Date.now() - lastSuccessTime
+  });
 }
 
 function getMaxAttemptsForNetworkQuality(): number {
-  if (currentStrategy.value === 'sse') return 1;
-  switch (networkQuality) {
-    case 'good':
-      return 2;
-    case 'poor':
-      return 3;
-    case 'bad':
-      return 1;
-    default:
-      return 2;
-  }
+  return maxAttemptsForQuality(networkQuality, currentStrategy.value);
 }
 
 function getRetryDelayForNetworkQuality(): number {
-  switch (networkQuality) {
-    case 'good':
-      return 1000;
-    case 'poor':
-      return 3000;
-    case 'bad':
-      return 5000;
-    default:
-      return 2000;
-  }
+  return retryDelayForQuality(networkQuality);
 }
 
 function setStrategyCooldown(strategy: string, durationMs: number) {
@@ -303,49 +280,36 @@ function setStrategyCooldown(strategy: string, durationMs: number) {
 }
 
 function shouldSkipStrategy(strategy: string, token: string): boolean {
-  const cooldownUntil = strategyCooldowns[strategy] || 0;
-  if (cooldownUntil && Date.now() < cooldownUntil) {
-    imWsLog(`[IM WS] ${strategy} 策略冷却中，跳过`);
-    return true;
-  }
-
-  if (lastErrorStatus && (lastErrorStatus === 401 || lastErrorStatus === 403)) {
-    setStrategyCooldown(strategy, 60000);
-    return true;
-  }
-
-  if (!token) {
-    setStrategyCooldown(strategy, 30000);
-    return true;
-  }
-
-  return false;
+  const r = shouldSkipStrategyPure({
+    strategy,
+    cooldowns: strategyCooldowns,
+    lastErrorStatus,
+    token
+  });
+  if (r.setCooldownMs) setStrategyCooldown(strategy, r.setCooldownMs);
+  if (r.skip) imWsLog(`[IM WS] ${strategy} 策略跳过`);
+  return r.skip;
 }
 
 function checkSseFailureThreshold() {
-  const SSE_FAILURE_THRESHOLD = 5;
-  if (sseFailureCount >= SSE_FAILURE_THRESHOLD) {
-    setStrategyCooldown('sse', 600000);
-    imWsWarn(`[IM WS] SSE 连续失败 ${sseFailureCount} 次，进入10分钟冷却`);
-    sseFailureCount = 0;
+  const hit = applySseFailureThreshold({ sseFailureCount });
+  if (hit) {
+    setStrategyCooldown('sse', hit.cooldownMs);
+    imWsWarn(`[IM WS] SSE 连续失败 ${sseFailureCount} 次，进入冷却`);
+    if (hit.resetCount) sseFailureCount = 0;
   }
 }
 
 /** 获取优化的策略顺序（网络质量 + 策略粘性；有 WT 配置时优先） */
 function getOptimizedStrategies(): ConnectionStrategy[] {
-  let strategies = [...STRATEGIES];
-  if (webTransportConfigured()) {
-    strategies = ['webtransport', ...strategies.filter(s => s !== 'webtransport')];
-  }
-
-  // 策略粘性：上次成功的策略优先
-  if (strategyStickiness > 0 && currentStrategy.value) {
-    strategies = strategies.filter(s => s !== currentStrategy.value);
-    strategies.unshift(currentStrategy.value as ConnectionStrategy);
-    strategyStickiness--;
-  }
-
-  return strategies;
+  const ordered = orderStrategies({
+    base: [...STRATEGIES],
+    preferWebTransport: webTransportConfigured(),
+    stickyStrategy: currentStrategy.value,
+    stickinessLeft: strategyStickiness
+  });
+  strategyStickiness = ordered.nextStickiness;
+  return ordered.strategies;
 }
 
 /** 节流错误提醒（所有策略共享 5 分钟节流） */
@@ -387,501 +351,52 @@ export function getNetworkQuality(): NetworkQuality {
   return networkQuality;
 }
 
-// ========== URL 解析 ==========
+// ========== URL 解析（im-connection-urls） ==========
 
 function getAuthToken(): string {
-  const CACHE_TTL = 3000;
-  if (Date.now() - tokenCache.timestamp < CACHE_TTL) {
-    return tokenCache.value;
-  }
-  let token = '';
-  try {
-    // 与 HTTP 请求的 getAuthorization()/setToken 保持同源，优先读取 access_token 与 localStg('token')。
-    token =
-      getToken() ||
-      localStg.get('token') ||
-      localStorage.getItem('sso_token') ||
-      localStorage.getItem('ACCESS_TOKEN') ||
-      localStorage.getItem('Admin-Token') ||
-      '';
-  } catch {}
-  tokenCache.value = token;
-  tokenCache.timestamp = Date.now();
-  return token;
+  return getImAuthToken();
 }
 
 function getSessionId(): string {
-  // 20260513-修复：每次都动态读取，不缓存（确保登录后能获取最新值）
-  // 优先级：USER_ID > user_id > sso_user (JSON) > pro__USER_ID
-
-  // 1. 直接的 key
-  const directId =
-    localStorage.getItem('USER_ID') || localStorage.getItem('user_id') || localStorage.getItem('pro__USER_ID') || '';
-
-  if (directId) {
-    imWsLog(`[IM WS] getSessionId: 直接获取到 userId=${directId}`);
-    return directId;
-  }
-
-  // 2. 从 sso_user JSON 中读取（SSO 统一存储）
-  try {
-    const ssoUserStr = localStorage.getItem('sso_user');
-    if (ssoUserStr) {
-      const ssoUser = JSON.parse(ssoUserStr);
-      if (ssoUser && ssoUser.userId) {
-        imWsLog(`[IM WS] getSessionId: 从 sso_user 获取到 userId=${ssoUser.userId}`);
-        return ssoUser.userId;
-      }
-    }
-  } catch (e) {
-    imWsWarn('[IM WS] getSessionId: 解析 sso_user 失败', e);
-  }
-
-  imWsWarn('[IM WS] getSessionId: 未找到用户ID，可能未登录');
-  return '';
+  return getImSessionUserId({ log: imWsLog, warn: imWsWarn });
 }
 
 function getWebSocketUrl(): string {
-  const token = getAuthToken();
-  const userId = getSessionId();
-  const clientId = import.meta.env.VITE_APP_CLIENT_ID;
-  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-  const params = new URLSearchParams();
-
-  if (!token) {
-    imWsWarn('[IM WS] token 为空，跳过本次 WebSocket 握手，等待登录态恢复后重连');
-    return '';
-  }
-  if (!userId) {
-    imWsWarn('[IM WS] userId 为空，跳过本次 WebSocket 握手');
-    return '';
-  }
-  params.set('Authorization', `Bearer ${token}`);
-  params.set('userId', String(userId));
-  if (clientId) params.set('clientid', clientId);
-  params.set('instanceId', getOrCreateImTabInstanceId());
-
-  // 20260911：路径带 userId，避免后端从 /ws-im-native/websocket 误解析成 userId=ws-im-native
-  const wsUrl = `${protocol}//${window.location.host}${WS_PROXY_PATH}/${encodeURIComponent(String(userId))}?${params.toString()}`;
-  imWsLog('[IM WS] 连接后端资源 WebSocket:', wsUrl.replace(/Authorization=[^&]+/, 'Authorization=***'));
-  return wsUrl;
+  return buildImWebSocketUrl({ log: imWsLog, warn: imWsWarn });
 }
 
 function getPollingUrl(): string {
-  // 20250515-陈伟华-对接新端点 /fe/im/transport/poll
-  const baseUrl = '/dev-api';
-  const token = getAuthToken();
-  let url = `${baseUrl}/fe/im/transport/poll?lastMessageId=${Date.now()}`;
-  if (token) url += `&token=${encodeURIComponent(token)}`;
-  return url;
+  return buildImPollingUrl();
 }
 
 function getLongPollingUrl(): string {
-  // 20250515-陈伟华-对接新端点 /fe/im/transport/long-poll
-  const baseUrl = '/dev-api';
-  const token = getAuthToken();
-  let url = `${baseUrl}/fe/im/transport/long-poll?lastMessageId=${Date.now()}`;
-  if (token) url += `&token=${encodeURIComponent(token)}`;
-  return url;
+  return buildImLongPollingUrl();
 }
 
 function getSseUrl(): string {
-  // 20250515-陈伟华-对接新端点 /fe/im/transport/sse/connect
-  const baseUrl = '/dev-api';
-  const token = getAuthToken();
-  let url = `${baseUrl}/fe/im/transport/sse/connect`;
-  if (token) url += `?token=${encodeURIComponent(token)}`;
-  return url;
+  return buildImSseUrl();
 }
 
 // ========== 消息处理 ==========
 
-function isHeartbeatMessage(data: any): boolean {
-  if (!data) return false;
-  const str = typeof data === 'string' ? data.trim() : '';
-  if (!str || str === '{}' || str === 'heartCheck' || str === '"heartCheck"' || str === 'ping' || str === '"ping"') {
-    return true;
-  }
-  try {
-    const obj = JSON.parse(str);
-    const t = obj && (obj.type || obj.event || obj.kind) ? String(obj.type || obj.event || obj.kind).toLowerCase() : '';
-    if (t && ['heartbeat', 'heartcheck', 'keepalive', 'ping', 'probe'].includes(t)) return true;
-  } catch {}
-  return false;
-}
-
-function ingestRealtimeChatMessage(data: ImRealtimePayload, chatType: 'friend' | 'group') {
-  const systemDesignStore = useSystemDesignStore();
-  const userId = getSessionId();
-  const msgObj = normalizeImMessage(data, { currentUserId: userId, chatType });
-  if (!msgObj) return;
-
-  const attached = systemDesignStore.addMessageToSession(msgObj);
-  if (attached) {
-    markMessageAccepted(data);
-  }
-
-  // 自己发的不弹（含多端回显）
-  if (msgObj.mine) return;
-
-  const sessionId = String(msgObj.toUserId || msgObj.msgSourceId || msgObj.fromId || '');
-  if (!sessionId) return;
-
-  const onWecom =
-    typeof location !== 'undefined' && (location.pathname === '/wecom' || location.pathname.startsWith('/wecom/'));
-  const pageHidden = typeof document !== 'undefined' && document.hidden;
-  const selectKey = String(systemDesignStore.selectMsgIndex || '');
-  const viewingThisSession =
-    onWecom &&
-    !pageHidden &&
-    Boolean(selectKey) &&
-    (selectKey === sessionId ||
-      selectKey.endsWith(`_${sessionId}`) ||
-      selectKey.startsWith(`${sessionId}_`) ||
-      selectKey.includes(sessionId));
-
-  // 正在看该会话：不打扰；否则弹出可点击提示 + 写入右上角铃铛
-  if (viewingThisSession) return;
-
-  // 会话免打扰：仍写入角标/列表，但不弹窗
-  const session = systemDesignStore.messageList.find((s: any) => {
-    const keys = [s.sessionId, s.msgSessionId, s.id, s.toUserId, s.targetUserId, s.groupId, s.fromid].map(x =>
-      String(x || '')
-    );
-    return keys.includes(sessionId);
-  });
-  const muted = Boolean(session?.notDisturb || session?.isDisturb);
-
-  const preview = getImMessagePreview(msgObj);
-  const sessionTitle =
-    (session && (session.name || session.toUserName || session.groupName)) ||
-    msgObj.fromName ||
-    (chatType === 'group' ? '群消息' : '新消息');
-  const fromName = chatType === 'group' ? sessionTitle : msgObj.fromName || sessionTitle;
-
-  if (!muted) {
-    // 与站内信一致：右上角绿色「消息」通知；点击打开对应会话
-    showImMessagePopup({
-      sessionId,
-      chatType,
-      fromName,
-      preview
-    });
-  }
-
-  try {
-    useNoticeStore().addImNotice({
-      sessionId,
-      chatType,
-      fromName,
-      preview,
-      msgId: msgObj.msgId
-    });
-  } catch (e) {
-    imWsWarn('[IM WS] 写入头部通知失败', e);
-  }
-}
-
 function handleMessage(data: any) {
-  // 20260602-修复：应用已卸载时忽略消息处理
   if (isAppUnmounted()) return;
   if (isHeartbeatMessage(data)) return;
 
-  const systemDesignStore = useSystemDesignStore();
+  const handled = dispatchRealtimePayload(data, {
+    currentUserId: getSessionId(),
+    isAppUnmounted: isAppUnmounted()
+  });
 
-  if (!data || !data.type) return;
-  if (!canAcceptMessage(data)) return;
-
-  switch (data.type) {
-    case 'friend': {
-      ingestRealtimeChatMessage(data as ImRealtimePayload, 'friend');
-      break;
-    }
-
-    case 'group': {
-      ingestRealtimeChatMessage(data as ImRealtimePayload, 'group');
-      break;
-    }
-
-    case 'user_login': {
-      const targetUserId = String(data.userid || '');
-      const isOnline = data.content === 'online';
-      const status = isOnline ? 'online' : 'offline';
-
-      // 1. 更新 onlineUserList（用于联系人列表）
-      if (isOnline) {
-        if (!systemDesignStore.onlineUserList.includes(targetUserId)) {
-          systemDesignStore.onlineUserList.push(targetUserId);
-        }
-      } else {
-        const idx = systemDesignStore.onlineUserList.indexOf(targetUserId);
-        if (idx > -1) systemDesignStore.onlineUserList.splice(idx, 1);
-      }
-
-      // 2. 调用 store 方法更新会话的在线状态（使用完善的匹配逻辑）
-      systemDesignStore.updateUserOnlineStatus({
-        userId: targetUserId,
-        status
-      });
-      break;
-    }
-
-    case 'msg_state': {
-      // 20260902-修复：原实现只 commit 到 window.$store（Vuex 兼容层），但该全局对象在
-      // Pinia 化后从未被赋值，是死代码——对方发来的已读回执被静默丢弃，界面上永远看不到"已读"。
-      // 改为真实更新两套消息存储的 readState。
-      handleReadReceipt(data);
-      break;
-    }
-
-    case 'message_withdraw': {
-      // 20260912-新增：处理消息撤回通知
-      handleWithdrawNotification(data);
-      break;
-    }
-
-    case 'message_read': {
-      // 20260912-新增：处理已读回执通知
-      handleReadNotification(data);
-      break;
-    }
-
-    case 'message_state': {
-      // 20260912-新增：处理消息状态变更通知
-      handleStateChangeNotification(data);
-      break;
-    }
-
-    case 'occupy_user': {
-      if (data.content === '消息发送异常，连接已断开') {
-        notifyConnectionChange(false);
-        disconnect();
-        scheduleReconnect();
-      }
-      break;
-    }
-
-    default: {
-      // 系统消息处理（如果需要）
-    }
+  // occupy_user：连接被占用 / 发送异常 → 断连重连（侧效应留在连接层）
+  if (!handled && data?.type === 'occupy_user' && data.content === '消息发送异常，连接已断开') {
+    notifyConnectionChange(false);
+    disconnect();
+    scheduleReconnect();
   }
 
-  // Leader 向其它 Tab 转发（Follower 只消费，不二次转发）
   if (isImTabLeader()) {
     relayImMessageToFollowers(data);
-  }
-}
-
-/**
- * 处理已读回执（msg_state）。
- * 后端字段：fromid=已读者，end_cid=已读位点，touserid=消息发送者（本端）。
- * 语义：对方读到了 end_cid（含）之前的所有消息，把本端发给对方的消息统一标为已读。
- * 唯一写入 systemDesignStore（统一 IM 状态）。
- */
-function handleReadReceipt(data: any) {
-  const readerId = String(data?.fromid || data?.id || '');
-  if (!readerId) return;
-
-  const myId = getSessionId();
-  const systemDesignStore = useSystemDesignStore();
-
-  const isMineToReader = (m: any) => {
-    const toId = String(m.toUserId ?? m.toid ?? '');
-    const mine = m.mine === true || String(m.fromId ?? m.fromid ?? '') === myId;
-    return mine && toId === readerId;
-  };
-
-  let changed = false;
-  systemDesignStore.messageList.forEach((s: any) => {
-    if (!Array.isArray(s.message)) return;
-    s.message = s.message.map((m: any) => {
-      if (isMineToReader(m) && m.readState !== 1) {
-        changed = true;
-        return { ...m, readState: 1, isRead: true };
-      }
-      return m;
-    });
-  });
-  if (changed) systemDesignStore.saveStateToStorage();
-}
-
-/**
- * 处理消息撤回通知（message_withdraw）。
- * 后端推送格式：{type: 'message_withdraw', msgId, userId, reason, timestamp}
- * 支持单聊和群聊场景
- */
-function handleWithdrawNotification(data: any) {
-  const msgId = String(data?.msgId || '');
-  if (!msgId) {
-    imWsLog('[IM WS] 撤回通知缺少msgId: data=', data);
-    return;
-  }
-
-  const withdrawUserId = data?.userId;
-  const withdrawReason = data?.reason || '';
-  const withdrawTime = new Date(data.timestamp || Date.now()).toISOString();
-
-  const systemDesignStore = useSystemDesignStore();
-  let changed = false;
-  let matchCount = 0;
-
-  systemDesignStore.messageList.forEach((s: any) => {
-    if (!Array.isArray(s.message)) return;
-    s.message = s.message.map((m: any) => {
-      if (String(m.msgId || m.id || '') === msgId) {
-        matchCount += 1;
-        changed = true;
-        return {
-          ...m,
-          contentType: 'withdraw',
-          withdrawInfo: {
-            withdrawTime,
-            withdrawUserId,
-            withdrawReason
-          }
-        };
-      }
-      return m;
-    });
-  });
-
-  if (changed) {
-    systemDesignStore.saveStateToStorage();
-    imWsLog('[IM WS] 处理撤回通知成功: msgId=', msgId, 'userId=', withdrawUserId, 'matchCount=', matchCount);
-  } else {
-    imWsLog('[IM WS] 撤回通知未找到匹配消息: msgId=', msgId);
-  }
-}
-
-/**
- * 处理已读回执通知（message_read）。
- * 后端推送格式：{type: 'message_read', msgId, userId, readCount, timestamp}
- * 支持单聊和群聊场景
- */
-function handleReadNotification(data: any) {
-  const msgId = String(data?.msgId || '');
-  if (!msgId) {
-    imWsLog('[IM WS] 已读通知缺少msgId: data=', data);
-    return;
-  }
-
-  const readUserId = data?.userId;
-  const readCount = data?.readCount;
-  const readTime = new Date(data.timestamp || Date.now()).toISOString();
-
-  const systemDesignStore = useSystemDesignStore();
-  let changed = false;
-  let matchCount = 0;
-
-  systemDesignStore.messageList.forEach((s: any) => {
-    if (!Array.isArray(s.message)) return;
-    s.message = s.message.map((m: any) => {
-      if (String(m.msgId || m.id || '') === msgId) {
-        matchCount += 1;
-        changed = true;
-        const currentReadStats = m.readStats || { readCount: 0, readUserIds: '', lastReadTime: '' };
-        const readUserIds = currentReadStats.readUserIds ? JSON.parse(currentReadStats.readUserIds) : [];
-
-        // 防重复添加
-        if (!readUserIds.includes(readUserId)) {
-          readUserIds.push(readUserId);
-        }
-
-        return {
-          ...m,
-          readStats: {
-            readCount: readCount || readUserIds.length,
-            readUserIds: JSON.stringify(readUserIds),
-            lastReadTime: readTime
-          }
-        };
-      }
-      return m;
-    });
-  });
-
-  if (changed) {
-    systemDesignStore.saveStateToStorage();
-    imWsLog(
-      '[IM WS] 处理已读通知成功: msgId=',
-      msgId,
-      'userId=',
-      readUserId,
-      'readCount=',
-      readCount,
-      'matchCount=',
-      matchCount
-    );
-  } else {
-    imWsLog('[IM WS] 已读通知未找到匹配消息: msgId=', msgId);
-  }
-}
-
-/**
- * 处理消息状态变更通知（message_state）。
- * 后端推送格式：{type: 'message_state', msgId, state, userId, timestamp}
- * 支持单聊和群聊场景
- */
-function handleStateChangeNotification(data: any) {
-  const msgId = String(data?.msgId || '');
-  if (!msgId) {
-    imWsLog('[IM WS] 状态变更通知缺少msgId: data=', data);
-    return;
-  }
-
-  const state = String(data?.state || '').toUpperCase();
-  if (!state) {
-    imWsLog('[IM WS] 状态变更通知缺少state: data=', data);
-    return;
-  }
-
-  const stateUserId = data?.userId;
-  const stateTime = new Date(data.timestamp || Date.now()).toISOString();
-
-  const systemDesignStore = useSystemDesignStore();
-  let changed = false;
-  let matchCount = 0;
-
-  systemDesignStore.messageList.forEach((s: any) => {
-    if (!Array.isArray(s.message)) return;
-    s.message = s.message.map((m: any) => {
-      if (String(m.msgId || m.id || '') === msgId) {
-        matchCount += 1;
-        // 状态转换：SENDING/SENT/DELIVERED/READ
-        // 只允许状态向前推进，不允许倒退
-        const stateOrder = { SENDING: 0, SENT: 1, DELIVERED: 2, READ: 3 };
-        const currentState = String(m.detailStatus || m.status || '').toUpperCase();
-        const currentOrder = stateOrder[currentState as keyof typeof stateOrder] ?? 0;
-        const newOrder = stateOrder[state as keyof typeof stateOrder] ?? 0;
-
-        if (newOrder > currentOrder) {
-          changed = true;
-          return {
-            ...m,
-            detailStatus: state,
-            status: state
-          };
-        }
-        imWsLog('[IM WS] 状态变更被忽略（不允许倒退）: msgId=', msgId, 'current=', currentState, 'new=', state);
-      }
-      return m;
-    });
-  });
-
-  if (changed) {
-    systemDesignStore.saveStateToStorage();
-    imWsLog(
-      '[IM WS] 处理状态变更成功: msgId=',
-      msgId,
-      'state=',
-      state,
-      'userId=',
-      stateUserId,
-      'matchCount=',
-      matchCount
-    );
-  } else {
-    imWsLog('[IM WS] 状态变更未应用: msgId=', msgId, 'state=', state, 'matchCount=', matchCount);
   }
 }
 
@@ -1694,8 +1209,8 @@ function recoverBackendConnection() {
 // ========== 主连接入口 ==========
 
 export async function connect() {
-  // 多 Tab：仅 Leader 持有实时连接
-  if (isImTabLeadershipStarted() && !isImTabLeader()) {
+  // 多 Tab：仅 Leader 持有实时连接（imForceSelfConnect=1 时关键页可自连）
+  if (isImTabLeadershipStarted() && !isImTabLeader() && !isImForceSelfConnect()) {
     imWsLog('[IM WS] 当前为 Follower Tab，跳过 connect');
     return;
   }
@@ -1891,7 +1406,7 @@ export function sendReadReceipt(toUserId: string, endCid: string) {
 // ========== 重连调度（快速退避 + 页面可见性感知）==========
 
 function scheduleReconnect() {
-  if (isImTabLeadershipStarted() && !isImTabLeader()) {
+  if (isImTabLeadershipStarted() && !isImTabLeader() && !isImForceSelfConnect()) {
     imWsLog('[IM WS] Follower Tab，跳过重连调度');
     return;
   }
@@ -1960,7 +1475,8 @@ export function getConnectionStats() {
     maxAttempts: MAX_RECONNECT_ATTEMPTS,
     backendAvailable: !backendNotAvailable,
     queuedMessages: messageQueue.length,
-    sseConnections: globalSSEConnections.size
+    sseConnections: globalSSEConnections.size,
+    tabLeadership: getImTabLeadershipStats()
   };
 }
 
@@ -1981,6 +1497,7 @@ let tabLeadershipWired = false;
 /**
  * 启动多 Tab Leader Election（幂等）。
  * Leader：建连；Follower：断连并接收 BroadcastChannel 转发。
+ * `imForceSelfConnect=1` 时降为 Follower 仍保持本 Tab 连接（关键页）。
  */
 export function ensureImTabLeadership() {
   if (tabLeadershipWired) return;
@@ -1993,6 +1510,10 @@ export function ensureImTabLeadership() {
       connect();
     },
     onBecomeFollower: () => {
+      if (isImForceSelfConnect()) {
+        imWsWarn('[IM WS] 降为 Follower，但 imForceSelfConnect=1，保持本 Tab 连接');
+        return;
+      }
       imWsLog('[IM WS] 本 Tab 降为 Follower，释放实时连接');
       disconnect();
     },

@@ -1,5 +1,8 @@
 /**
- * FlowEngine IM API（/fe/im/*）
+ * FlowEngine IM API（views 薄封装）
+ *
+ * 权威入口：`@/service/api/im-api.ts` / `im-message.ts` / `im-app.ts` / `im-contacts.ts`。
+ * 本文件保留助手/敏感词/群管理等视图专用 `fetch*` 方法；Store 常用能力从 service 再导出。
  * @author chenweihua
  */
 
@@ -19,6 +22,36 @@ import type {
   Session,
   SysMessage
 } from '../types/im.d.ts';
+
+export {
+  sendMsg,
+  recallMessage,
+  markAsRead,
+  deleteSession,
+  getOfflineMessages,
+  checkWithdraw,
+  withdrawMessage,
+  getReadCount,
+  getReadUserIds
+} from '@/service/api/im-message';
+
+export {
+  getMsgList,
+  getSessionList,
+  getGroupChatList,
+  setMsgTop,
+  cancelMsgTop,
+  setNotDisturb,
+  setUnread,
+  markSessionUnread,
+  clearChatHistory,
+  getIMUserInfo,
+  getPersistConfig,
+  fetchImPushStatsAll,
+  getFavoriteList,
+  addFavorite,
+  removeFavorite
+} from '@/service/api/im-api';
 
 /** ========== IM 初始化 ========== */
 
@@ -185,21 +218,6 @@ export function fetchMarkUnread(params: { toUserId: string; badge?: number; type
       type: params.type || 'friend',
       badge: params.badge && params.badge > 0 ? params.badge : 1
     }
-  });
-}
-
-export function fetchUsersInfo(ids: string[]) {
-  const cleaned = (ids || [])
-    .map(String)
-    .map(s => s.trim())
-    .filter(Boolean);
-  if (!cleaned.length) {
-    return Promise.resolve({ data: {} as Record<string, any>, error: null });
-  }
-  return request<Record<string, any>>({
-    url: '/fe/im/session/usersInfo',
-    method: 'get',
-    params: { ids: cleaned.join(',') }
   });
 }
 

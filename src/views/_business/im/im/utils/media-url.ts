@@ -92,3 +92,11 @@ export function resolveImStaticUrl(raw?: string | null): string {
   // 无模块前缀的相对文件名：按 IM 历史通道兜底
   return url.startsWith('/') ? url : withProxyPrefix(`/files/im/${url}`);
 }
+
+/**
+ * 兼容函数：头像URL解析（别名）
+ * @deprecated 请使用 resolveImStaticUrl
+ */
+export function resolveImAvatarUrl(raw?: string | null): string {
+  return resolveImStaticUrl(raw);
+}

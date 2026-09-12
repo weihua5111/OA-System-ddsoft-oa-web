@@ -1,16 +1,16 @@
-feat: 完善前端群聊实时通知处理
+fix: 修复Vite开发服务器文件锁定问题
 
 ## 主要变更
-- useImWebSocket.ts: 增强撤回、已读、状态通知处理
-- 添加参数验证和匹配计数
-- 增强日志记录（包含userId、matchCount）
-- fetchOfflineMessages: 增强类型安全和错误处理
-- SmartAssistant.vue: 修复语法错误（缺少逗号）
+- vite.config.mts: 添加轮询模式配置
+- 使用usePolling: true避免文件锁定问题
+- 设置interval: 1000ms平衡性能和响应速度
 
-## 完善效果
-- 撤回通知：添加参数验证、匹配计数、详细日志
-- 已读通知：添加参数验证、匹配计数、详细日志
-- 状态通知：添加参数验证、匹配计数、详细日志
-- 离线消息：增强类型安全、错误处理、统计日志
-- 统一日志风格：使用imWsLog替代console.log
+## 问题
+- FoxitDingbats.pfb文件被其他进程占用
+- 导致Vite无法监视文件，启动失败
+- 错误: EBUSY: resource busy or locked
 
+## 解决方案
+- 使用轮询模式替代原生文件监视
+- 避免文件锁定问题
+- 对开发性能影响很小
