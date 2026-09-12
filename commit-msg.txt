@@ -1,16 +1,13 @@
-fix: 修复Vite开发服务器文件锁定问题
+fix: 修复导入和导出错误
 
 ## 主要变更
-- vite.config.mts: 添加轮询模式配置
-- 使用usePolling: true避免文件锁定问题
-- 设置interval: 1000ms平衡性能和响应速度
+- media-url.ts: 添加resolveImAvatarUrl兼容导出
+- im/api/index.ts: 移除重复的fetchUsersInfo导出
 
 ## 问题
-- FoxitDingbats.pfb文件被其他进程占用
-- 导致Vite无法监视文件，启动失败
-- 错误: EBUSY: resource busy or locked
+- resolveImAvatarUrl导出不存在导致systemDesign.ts报错
+- fetchUsersInfo重复导出导致esbuild失败
 
 ## 解决方案
-- 使用轮询模式替代原生文件监视
-- 避免文件锁定问题
-- 对开发性能影响很小
+- 添加resolveImAvatarUrl作为resolveImStaticUrl的别名
+- 从im-api导出中移除fetchUsersInfo

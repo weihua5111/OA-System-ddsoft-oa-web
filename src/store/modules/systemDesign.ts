@@ -1960,33 +1960,6 @@ export const useSystemDesignStore = defineStore('systemDesign', {
       }
     },
 
-    /** 设置会话免打扰 */
-    async setMessageIsDisturb(params: { id: string; isDisturb: boolean }) {
-      if (!params?.id) return false;
-      const session = this.messageList.find(
-        (s: any) => getMessageSessionId(s) === params.id || String(s.id) === String(params.id)
-      );
-      if (!session) return false;
-
-      const prev = Boolean(session.notDisturb || session.isDisturb);
-      session.notDisturb = params.isDisturb;
-      session.isDisturb = params.isDisturb;
-      this.saveStateToStorage();
-
-      try {
-        const toUserId = String(session.toUserId || session.targetUserId || session.fromid || session.id || params.id);
-        const res = await setNotDisturb({ toUserId, isDisturb: params.isDisturb });
-        const ok = isOk(res);
-        if (!ok) throw new Error(res?.msg || res?.message || '免打扰状态更新失败');
-        return true;
-      } catch (e) {
-        session.notDisturb = prev;
-        session.isDisturb = prev;
-        this.saveStateToStorage();
-        throw e;
-      }
-    },
-
     /** 标记会话已读 */
     async markSessionRead(sessionId: string) {
       if (!sessionId) return false;
