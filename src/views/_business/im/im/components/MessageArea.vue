@@ -14,6 +14,7 @@ import { openFilePreview } from '@/components/file-viewer';
 import type { Message } from '../types/im';
 import { resolveImStaticUrl } from '../utils/media-url';
 import { sortImMessagesChronological } from '../utils/message-normalize';
+import { messageFromId, messageKey } from '../utils/im-ids';
 import { getCurrentUserId, getCurrentUserName, getSsoUser } from '../utils/user-cache';
 import { isImVirtualListEnabled } from '../utils/im-virtual-list-flag';
 import ImEmpty from './ImEmpty.vue';
@@ -67,13 +68,13 @@ const messages = computed(() => {
   // 20260808-修复：按 msgId/cid/id 去重，避免同一条消息在 store 中存在多份
   // （常见于发送后乐观插入 + 服务端回显再次插入）导致 Vue 报 Duplicate keys 并重复渲染
   //
-  // 关键：keyOf 必须和 v-for :key 完全一致（msg.msgId || msg.cid || msg.id || '' 的 fallback 路径），
+  // 关键：keyOf 必须和 v-for :key 完全一致（messageKey 的 fallback 路径），
   // 否则这里"已去重"但 v-for 那边仍会算出同样的 key，出现重复警告。
   // 20260911：再按时间升序，保证与另一端浏览器完全一致的渲染顺序。
   const seen = new Set<string>();
   const result: any[] = [];
   for (const m of msgs) {
-    const key = String(m?.msgId || m?.cid || m?.id || '');
+    const key = messageKey(m);
     if (key && seen.has(key)) continue;
     if (key) seen.add(key);
     result.push(m);
@@ -82,6 +83,7 @@ const messages = computed(() => {
 });
 
 const currentUserId = computed(() => getCurrentUserId());
+const typingHint = computed(() => systemDesignStore.currentTypingHint || '');
 
 const FRONT_DEFAULT_AVATAR_MARKERS = ['im-avatar-male.svg', 'im-avatar-female.svg', 'soybean.jpg'];
 
@@ -412,7 +414,7 @@ function isMine(msg: any): boolean {
   if (msg.mine !== undefined) {
     return msg.mine === true || msg.mine === 'true' || msg.mine === 1;
   }
-  const fromId = msg.fromid || msg.fromId || '';
+  const fromId = messageFromId(msg);
   return fromId === currentUserId.value;
 }
 
@@ -473,12 +475,11 @@ function isReplyFile(reply: any): boolean {
 
 function getSenderName(msg: any): string {
   if (isMine(msg)) return '';
-  // Try from message fields first
-  const name = msg.fromusername || msg.fromUserName || msg.username || '';
+  const name = msg.fromName || msg.fromUsername || msg.username || msg.fromUserName || msg.fromusername || '';
   if (name) return name;
 
   // Fallback: try from user profile cache using fromId
-  const fromId = msg?.fromid || msg?.fromId || msg?.userId || msg?.userid;
+  const fromId = messageFromId(msg);
   if (fromId) {
     const profile = systemDesignStore.getImUserProfileById(fromId);
     if (profile?.name) return profile.name;
@@ -710,7 +711,7 @@ function getMediaUrl(msg: any): string {
 }
 
 function getAvatarUrl(msg: any): string {
-  const fromId = msg?.fromid ?? msg?.fromId ?? msg?.userId ?? msg?.userid ?? msg?.uid;
+  const fromId = messageFromId(msg);
   const mapped = systemDesignStore.getImUserProfileById(fromId);
   if (mapped?.avatar) return resolveImStaticUrl(mapped.avatar);
 
@@ -723,7 +724,7 @@ function resolveMessageSex(msg: any): string {
   const directSex = normalizeSexValue(msg);
   if (directSex === '0' || directSex === '1') return directSex;
 
-  const fromId = msg?.fromid ?? msg?.fromId ?? msg?.userId ?? msg?.userid ?? msg?.uid;
+  const fromId = messageFromId(msg);
   const mapped = systemDesignStore.getImUserProfileById(fromId);
   const mappedSex = normalizeSexValue(mapped);
   if (mappedSex === '0' || mappedSex === '1') return mappedSex;
@@ -734,7 +735,7 @@ function resolveMessageSex(msg: any): string {
   if (fromId !== undefined && fromId !== null && fromId !== '') {
     const allSessions = Array.isArray(systemDesignStore.messageList) ? systemDesignStore.messageList : [];
     const matched = allSessions.find((s: any) => {
-      const ids = [s?.toUserId, s?.fromid, s?.fromId, s?.userId, s?.userid, s?.uid, s?.targetUserId];
+      const ids = [s?.toUserId, s?.fromId, s?.fromid, s?.userId, s?.userid, s?.uid, s?.targetUserId];
       return ids.some(id => id !== undefined && id !== null && String(id) === String(fromId));
     });
     const matchedSex = normalizeSexValue(matched);
@@ -750,12 +751,11 @@ function getDefaultAvatarBySexForMessage(source: any): string {
 
 /** 获取头像首字母 */
 function getAvatarInitial(msg: any): string {
-  // Try from message fields first
-  let name = msg.fromusername || msg.fromUserName || msg.username || msg.name || '';
+  let name = msg.fromName || msg.fromUsername || msg.username || msg.name || msg.fromUserName || msg.fromusername || '';
 
   // Fallback: try from user profile cache using fromId
   if (!name) {
-    const fromId = msg?.fromid || msg?.fromId || msg?.userId || msg?.userid;
+    const fromId = messageFromId(msg);
     if (fromId) {
       const profile = systemDesignStore.getImUserProfileById(fromId);
       name = profile?.name || profile?.nickName || profile?.userName || '';
@@ -849,7 +849,7 @@ async function loadMoreHistory() {
   isLoadingHistory.value = true;
   try {
     const firstMsg = messages.value[0];
-    const lastMsgId = firstMsg?.cid || firstMsg?.msgId || firstMsg?.id;
+    const lastMsgId = messageKey(firstMsg);
     await systemDesignStore.getMoreMessage({
       toUserId: currentSessionId.value,
       type: currentSessionType.value,
@@ -876,7 +876,7 @@ function handleForward(msg: Message) {
 }
 
 function getMessageSelectId(msg: Message): string {
-  return String(msg.msgId || msg.cid || msg.id || '');
+  return messageKey(msg);
 }
 
 function isMessageSelected(msg: Message): boolean {
@@ -1022,7 +1022,7 @@ function confirmForward(mode: 'single' | 'merge' = 'single') {
 
 async function handleFavorite(msg: Message) {
   try {
-    const msgId = msg.msgId || msg.cid || msg.id;
+    const msgId = messageKey(msg);
     const success = await systemDesignStore.addFavoriteAction({
       msgId,
       sessionId: currentSessionId.value || undefined,
@@ -1041,7 +1041,7 @@ async function handleFavorite(msg: Message) {
 
 async function handleUnfavorite(msg: Message) {
   try {
-    const msgId = msg.msgId || msg.cid || msg.id;
+    const msgId = messageKey(msg);
     const favoriteItem = systemDesignStore.favoriteList.find(item => item.msgId === msgId);
     if (favoriteItem) {
       const success = await systemDesignStore.removeFavoriteAction({ id: favoriteItem.id });
@@ -1073,7 +1073,7 @@ function handleWithdrawFailed(message: Message, error: any) {
 }
 
 function isMessageFavorited(msg: Message): boolean {
-  const msgId = msg.msgId || msg.cid || msg.id;
+  const msgId = messageKey(msg);
   return systemDesignStore.isMessageFavorited(msgId);
 }
 
@@ -1225,7 +1225,7 @@ onMounted(() => {
 
         <MessageListItem
           v-for="(msg, index) in listMessages"
-          :key="msg.msgId || msg.cid || msg.id || index"
+          :key="messageKey(msg) || index"
           :msg="msg"
           :index="index"
           :is-mine="isMine(msg)"
@@ -1263,6 +1263,8 @@ onMounted(() => {
       <i class="i-carbon-arrow-down" />
       {{ newMsgNum > 0 ? `${newMsgNum} 条新消息` : '回到底部' }}
     </div>
+
+    <div v-if="typingHint" class="typing-hint" aria-live="polite">{{ typingHint }}</div>
 
     <div
       v-if="contextMenuVisible"
@@ -1498,6 +1500,14 @@ onMounted(() => {
   background: rgb(var(--container-bg-color));
   border-bottom: 1px solid var(--line-color);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.typing-hint {
+  flex-shrink: 0;
+  padding: 4px 16px 8px;
+  font-size: 12px;
+  color: #1890ff;
+  line-height: 1.4;
 }
 </style>
 

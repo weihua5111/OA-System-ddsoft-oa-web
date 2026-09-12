@@ -7,8 +7,6 @@ import { request } from '@/service/request';
 /**
  * 发送消息
  * V2：POST /fe/im/message/send
- * 参数修复：V2 是 @RequestBody SendMessageCommand（JSON），不再支持 multipart 直传文件；
- * 文件需先上传拿到 fileUrl，再以 fileName/fileSize/fileUrl 字段随消息提交。
  */
 export function sendMsg(data: {
   content: string;
@@ -17,10 +15,17 @@ export function sendMsg(data: {
   type?: string;
   msgId?: string;
   file?: File;
+  replyInfo?: any;
+  replyMsgId?: string;
+  replyContent?: string;
   fileName?: string;
   fileSize?: number;
   fileUrl?: string;
+  /** 语音/视频时长（秒） */
+  duration?: number;
 }) {
+  const replyMsgId = data.replyMsgId || data.replyInfo?.msgId || data.replyInfo?.cid || undefined;
+  const replyContent = data.replyContent || data.replyInfo?.content || undefined;
   return request<any>({
     url: '/fe/im/message/send',
     method: 'post',
@@ -29,24 +34,37 @@ export function sendMsg(data: {
       content: data.content,
       contentType: data.contentType || 'TEXT',
       type: data.type || 'friend',
-      cid: data.msgId,
+      clientMsgId: data.msgId,
       msgId: data.msgId,
+      replyMsgId,
+      replyContent,
+      replyInfo: data.replyInfo,
       fileName: data.fileName,
       fileSize: data.fileSize,
-      fileUrl: data.fileUrl
+      fileUrl: data.fileUrl,
+      duration: data.duration != null && Number(data.duration) > 0 ? Number(data.duration) : undefined
     }
+  });
+}
+
+/** 透传发送载荷（views / flush 队列等原样提交） */
+export function sendMessageBody(data: Record<string, unknown>) {
+  return request<any>({
+    url: '/fe/im/message/send',
+    method: 'post',
+    data
   });
 }
 
 /**
  * 撤回消息
- * V2：POST /fe/im/message/withdraw {msgId}
+ * V2：POST /fe/im/message/withdraw?msgId=
  */
 export function recallMessage(params: { msgId: string }) {
   return request<any>({
     url: '/fe/im/message/withdraw',
     method: 'post',
-    data: { msgId: params.msgId }
+    params: { msgId: params.msgId }
   });
 }
 
@@ -121,134 +139,14 @@ export function forwardMessage(data: {
 }
 
 /**
- * P0-1: 消息状态ACK
- * POST /im/message/ack
+ * 检查消息是否可以撤回（与撤回执行同源 /fe）
+ * GET /fe/im/message/withdraw/check
  */
-export function messageAck(data: {
-  msgId: string;
-  userId: string;
-  status: string;
-  timestamp: number;
-  traceId?: string;
-}) {
-  return request<any>({
-    url: '/im/message/ack',
-    method: 'post',
-    data
-  });
-}
-
-/**
- * P0-1: 撤回消息（新版）
- * POST /im/message/withdraw
- */
-export function withdrawMessage(data: { msgId: string; userId: number; reason?: string }) {
-  return request<any>({
-    url: '/im/message/withdraw',
-    method: 'post',
-    data
-  });
-}
-
-/**
- * P0-1: 检查消息是否可以撤回
- * GET /im/message/withdraw/check
- */
-export function checkWithdraw(params: { msgId: string; userId: number }) {
+export function checkWithdraw(params: { msgId: string; userId?: number | string }) {
   return request<boolean>({
-    url: '/im/message/withdraw/check',
+    url: '/fe/im/message/withdraw/check',
     method: 'get',
-    params
-  });
-}
-
-/**
- * P0-1: 检查消息是否已被撤回
- * GET /im/message/withdraw/status
- */
-export function isWithdrawn(params: { msgId: string }) {
-  return request<boolean>({
-    url: '/im/message/withdraw/status',
-    method: 'get',
-    params
-  });
-}
-
-/**
- * P0-1: 标记消息为已读（新版）
- * POST /im/message/read
- */
-export function markMessageAsRead(data: { msgId: string; userId: number; deviceId?: string }) {
-  return request<any>({
-    url: '/im/message/read',
-    method: 'post',
-    data
-  });
-}
-
-/**
- * P0-1: 批量标记消息为已读
- * POST /im/message/read/batch
- */
-export function batchMarkAsRead(
-  data: Array<{
-    msgId: string;
-    userId: number;
-    deviceId?: string;
-  }>
-) {
-  return request<number>({
-    url: '/im/message/read/batch',
-    method: 'post',
-    data
-  });
-}
-
-/**
- * P0-1: 获取消息的已读用户列表
- * GET /im/message/read/users
- */
-export function getReadUserIds(params: { msgId: string }) {
-  return request<number[]>({
-    url: '/im/message/read/users',
-    method: 'get',
-    params
-  });
-}
-
-/**
- * P0-1: 获取消息的已读数量
- * GET /im/message/read/count
- */
-export function getReadCount(params: { msgId: string }) {
-  return request<number>({
-    url: '/im/message/read/count',
-    method: 'get',
-    params
-  });
-}
-
-/**
- * P0-1: 检查用户是否已读消息
- * GET /im/message/read/check
- */
-export function isReadByUser(params: { msgId: string; userId: number }) {
-  return request<boolean>({
-    url: '/im/message/read/check',
-    method: 'get',
-    params
-  });
-}
-
-/**
- * P0-1: 获取会话的已读统计信息
- * GET /im/message/read/statistics
- */
-export function getSessionReadStatistics(params: { sessionId: string }) {
-  return request<Record<string, number>>({
-    url: '/im/message/read/statistics',
-    method: 'get',
-    params
+    params: { msgId: params.msgId }
   });
 }
 
@@ -259,6 +157,119 @@ export function getSessionReadStatistics(params: { sessionId: string }) {
 export function getOfflineMessages() {
   return request<Array<Record<string, string>>>({
     url: '/fe/im/message/offline',
+    method: 'get'
+  });
+}
+
+/**
+ * 历史消息（游标分页）
+ * GET /fe/im/message/history
+ */
+export function getChatHistory(params: {
+  toUserId: string;
+  type?: string;
+  msgId?: string;
+  limit?: number;
+  direction?: 'before' | 'after';
+}) {
+  return request<any[]>({
+    url: '/fe/im/message/history',
+    method: 'get',
+    params: {
+      toUserId: params.toUserId,
+      type: params.type || 'friend',
+      msgId: params.msgId,
+      limit: params.limit || 20,
+      direction: params.direction || 'before'
+    }
+  });
+}
+
+/** 未读消息条数（或未读消息列表，依后端返回） */
+export function getUnreadCount() {
+  return request<number>({
+    url: '/fe/im/message/unread',
+    method: 'get'
+  });
+}
+
+/** 未读消息列表（与 unread count 同路径，视图侧按 Message[] 消费） */
+export function getUnreadMessages() {
+  return request<any[]>({
+    url: '/fe/im/message/unread',
+    method: 'get'
+  });
+}
+
+/** 消息已读详情 */
+export function getMsgReadInfo(params: { msgId: string }) {
+  return request<any[]>({
+    url: '/fe/im/message/readInfo',
+    method: 'get',
+    params: { ids: params.msgId }
+  });
+}
+
+/** 未读会话列表 */
+export function getUnreadSessions() {
+  return request<any[]>({
+    url: '/fe/im/session/unread',
+    method: 'get'
+  });
+}
+
+/** 开始输入（HTTP 备用通道） */
+export function startTyping(params: { toUserId: string; sessionType?: string }) {
+  return request<any>({
+    url: '/fe/im/typing/start',
+    method: 'post',
+    params: {
+      toUserId: params.toUserId,
+      sessionType: params.sessionType || 'friend'
+    }
+  });
+}
+
+/** 停止输入（HTTP 备用通道） */
+export function stopTyping(params: { toUserId: string; sessionType?: string }) {
+  return request<any>({
+    url: '/fe/im/typing/stop',
+    method: 'post',
+    params: {
+      toUserId: params.toUserId,
+      sessionType: params.sessionType || 'friend'
+    }
+  });
+}
+
+/** 查询会话正在输入用户 */
+export function queryTypingUsers(params: { sessionId: string; sessionType?: string }) {
+  return request<any>({
+    url: '/fe/im/typing/query',
+    method: 'get',
+    params: {
+      sessionId: params.sessionId,
+      sessionType: params.sessionType || 'friend'
+    }
+  });
+}
+
+/** P1-2：上传语音文件 → {url,name,size} */
+export function uploadVoiceFile(file: File) {
+  const form = new FormData();
+  form.append('file', file);
+  return request<any>({
+    url: '/fe/im/voice/upload',
+    method: 'post',
+    data: form,
+    headers: { 'Content-Type': 'multipart/form-data' }
+  });
+}
+
+/** P1-2：按消息 ID 取语音 URL */
+export function getVoiceUrl(msgId: string) {
+  return request<any>({
+    url: `/fe/im/voice/url/${encodeURIComponent(msgId)}`,
     method: 'get'
   });
 }

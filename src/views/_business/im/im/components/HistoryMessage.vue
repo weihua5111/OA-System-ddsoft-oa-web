@@ -12,6 +12,7 @@ import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import { getDefaultAvatarBySex, normalizeSexValue } from '@/utils/avatar';
 import { openFilePreview } from '@/components/file-viewer';
 import { getImFileNameFromPath } from '../utils/message-normalize';
+import { messageFromId, messageKey } from '../utils/im-ids';
 import { resolveImStaticUrl } from '../utils/media-url';
 import { getCurrentUserId } from '../utils/user-cache';
 import ImEmpty from './ImEmpty.vue';
@@ -132,7 +133,7 @@ function formatTime(timestamp: string | number | undefined): string {
 /** 获取头像URL */
 function getAvatarUrl(msg: any): string {
   // 优先从 systemDesignStore 获取用户头像（与 MessageArea.vue 一致）
-  const fromId = msg?.fromid ?? msg?.fromId ?? msg?.userId ?? msg?.userid ?? msg?.uid;
+  const fromId = messageFromId(msg);
   const mapped = systemDesignStore.getImUserProfileById(fromId);
   if (mapped?.avatar) return mapped.avatar;
 
@@ -247,7 +248,7 @@ function isMine(msg: any): boolean {
   if (msg.mine !== undefined) {
     return msg.mine === true || msg.mine === 'true' || msg.mine === 1;
   }
-  const fromId = msg.fromid || msg.fromId || '';
+  const fromId = messageFromId(msg);
   return fromId === currentUserId.value;
 }
 
@@ -257,7 +258,7 @@ function resolveMessageSex(msg: any): string {
   if (directSex === '0' || directSex === '1') return directSex;
 
   // 尝试从 systemDesignStore 获取（与 MessageArea.vue 一致）
-  const fromId = msg?.fromid ?? msg?.fromId ?? msg?.userId ?? msg?.userid ?? msg?.uid;
+  const fromId = messageFromId(msg);
   if (fromId !== undefined && fromId !== null && fromId !== '') {
     const mapped = systemDesignStore.getImUserProfileById(fromId);
     const mappedSex = normalizeSexValue(mapped);
@@ -378,7 +379,7 @@ function isMergeForwardMessage(msg: any): boolean {
 /** 获取合并转发 payload（使用缓存避免重复解析） */
 function getMergeForwardPayload(msg: any): any | null {
   // 使用消息 ID 作为缓存 key
-  const cacheKey = msg?.msgId || msg?.id || msg?.cid || JSON.stringify(msg);
+  const cacheKey = messageKey(msg) || JSON.stringify(msg);
   if (cacheKey && mergeForwardPayloadCache.has(cacheKey)) {
     return mergeForwardPayloadCache.get(cacheKey);
   }
@@ -750,7 +751,7 @@ watch(activeTab, () => {
               <!-- 消息行 - 与聊天页面一致 -->
               <div
                 v-for="(msg, idx) in group.messages"
-                :key="msg.id || msg.msgId || msg.cid || idx"
+                :key="messageKey(msg) || idx"
                 class="message-row"
                 :class="{ mine: isMine(msg) }"
               >
@@ -767,7 +768,7 @@ watch(activeTab, () => {
                 <div class="message-content-wrapper">
                   <!-- 发送者名称（非自己的消息） -->
                   <div v-if="!isMine(msg)" class="sender-name">
-                    {{ msg.fromUsername || msg.fromUserName || msg.username || '未知用户' }}
+                    {{ msg.fromName || msg.fromUsername || msg.username || msg.fromUserName || '未知用户' }}
                   </div>
 
                   <!-- 消息气泡 -->
@@ -789,7 +790,7 @@ watch(activeTab, () => {
                         <div class="merge-forward-list">
                           <div
                             v-for="(item, itemIndex) in (getMergeForwardPayload(msg)?.items || []).slice(0, 4)"
-                            :key="`merge-${msg.msgId || msg.cid || msg.id || idx}-${itemIndex}`"
+                            :key="`merge-${messageKey(msg) || idx}-${itemIndex}`"
                             class="merge-forward-item"
                           >
                             <span class="merge-forward-time">{{ formatMergeForwardItemTime(item.time) }}</span>

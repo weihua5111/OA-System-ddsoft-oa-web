@@ -35,8 +35,8 @@ function openDb(): Promise<IDBDatabase> {
 
 function makeId(payload: unknown): string {
   const p = payload as Record<string, any>;
-  const cid = p?.data?.mine?.cid || p?.cid || p?.msgId || '';
-  return String(cid || `outbox_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`);
+  const msgId = p?.msgId || p?.data?.mine?.msgId || p?.cid || p?.data?.mine?.cid || '';
+  return String(msgId || `outbox_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`);
 }
 
 /** 与 outbox 写入相同的 id 算法，便于发送成功后删除 */
@@ -107,4 +107,15 @@ export async function outboxClear(): Promise<void> {
   } catch {
     // ignore
   }
+}
+
+/** 内存队列 + IndexedDB 双写入队 */
+export function enqueuePendingMessage(queue: unknown[], msg: unknown): void {
+  queue.push(msg);
+  void outboxPut(msg);
+}
+
+/** 发送成功后清 outbox（内存由调用方 splice/清空） */
+export function markPendingMessageSent(msg: unknown): void {
+  void outboxDelete(outboxIdOf(msg));
 }

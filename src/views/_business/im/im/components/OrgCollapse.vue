@@ -313,9 +313,9 @@ function handleClickUser(user: DeptUser) {
     if (store) {
       store.commit('systemDesign/changeTabs', { tabValue: '1' });
       store.commit('systemDesign/clickChat', {
-        cid: Date.now(),
         id: user.id,
-        fromid: user.id,
+        toUserId: user.id,
+        fromId: user.id,
         type: 'friend',
         name: user.name,
         avatar: user.photo,

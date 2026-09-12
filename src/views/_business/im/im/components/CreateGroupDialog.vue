@@ -173,7 +173,6 @@ async function handleSubmit() {
 
   submitLoading.value = true;
   try {
-    // 20260807-迁移到 V2：/admin/mmLayIMData/saveGroup → POST /fe/im/group/create
     // 参数修复：V2 用 memberIds/memberNames 逗号分隔字符串（非 ids），并去掉 V2 不需要的 userName/userAvatar。
     const params: Record<string, any> = {
       groupName: groupName.value.trim() || namePlaceholder.value,

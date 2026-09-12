@@ -116,7 +116,6 @@ function getUserStatus(user: any): boolean {
 async function fetchGroupMembers(groupId: string) {
   memberLoading.value = true;
   try {
-    // 20260807-迁移到 V2：/admin/mmLayIMData/getGroupUserAll?id → GET /fe/im/group/members?groupId
     // 注意：V2 群应用列表在 /fe/im/group/info，这里仅取成员；appListJson 字段 V2 不再返回。
     const res = await request({
       url: '/fe/im/group/members',
@@ -177,7 +176,6 @@ function openAnnouncementDialog() {
 /** 添加群成员 */
 async function handleAddMembers(memberIds: string[]) {
   try {
-    // 20260807-迁移到 V2：/admin/mmLayIMData/appendGroupUser → POST /fe/im/group/addMember
     // 参数修复：V2 用 memberIds（非 groupid/addIds）。
     const res = await request({
       url: '/fe/im/group/addMember',
@@ -202,7 +200,6 @@ async function handleAddMembers(memberIds: string[]) {
 /** 移除群成员 */
 async function handleRemoveMember(userId: string) {
   try {
-    // 20260807-迁移到 V2：/admin/mmLayIMData/deleteGroupUser(GET) → POST /fe/im/group/removeMember
     // 参数修复：V2 字段名 targetUserId（非 userId），且改为 body。
     const res = await request({
       url: '/fe/im/group/removeMember',
@@ -231,7 +228,6 @@ async function handleUpdateGroupName() {
   }
 
   try {
-    // 20260807-迁移到 V2：/admin/mmLayIMData/updateLayimGroup → PUT /fe/im/group/update
     // 参数修复：V2 用 query 传 groupId/groupName（非 body 的 name）。
     const res = await request({
       url: '/fe/im/group/update',
@@ -255,7 +251,6 @@ async function handleUpdateGroupName() {
 /** 设置群角色 */
 async function handleSetRole(userId: string, position: string) {
   try {
-    // 20260807-迁移到 V2：/admin/mmLayIMData/setGroupRole(GET) → POST /fe/im/group/role
     // 参数修复：V2 用 body 传 {groupId,userIds,position}。
     const res = await request({
       url: '/fe/im/group/role',
@@ -279,7 +274,6 @@ async function handleSetRole(userId: string, position: string) {
 /** 禁言用户 */
 async function handleMuteUser(userId: string, isEstoppel: boolean) {
   try {
-    // 20260807-迁移到 V2：/admin/mmLayIMData/updateGroupUserIsEstoppel → POST /fe/im/group/mute
     // 参数修复：V2 用 {groupId,userId,isEstoppel}（isEstoppel 为 '0'/'1'）。
     const res = await request({
       url: '/fe/im/group/mute',
@@ -303,7 +297,6 @@ async function handleMuteUser(userId: string, isEstoppel: boolean) {
 /** 退出群聊 */
 async function handleQuitGroup() {
   try {
-    // 20260807-迁移到 V2：/admin/mmLayIMData/deleteGroupUser(GET) → POST /fe/im/group/leave
     // 参数修复：V2 退出群聊只需 groupId（body），从登录态取当前用户。
     const res = await request({
       url: '/fe/im/group/leave',

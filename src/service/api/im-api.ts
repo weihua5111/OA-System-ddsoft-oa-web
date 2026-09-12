@@ -32,10 +32,7 @@ export function getSessionList() {
 /**
  * 发送消息
  * V2：POST /fe/im/message/send
- * 参数修复：V2 使用 @RequestBody SendMessageCommand，字段为
- * {fromId,toUserId,content,contentType,type,cid,msgId,msgSourceType,replyCid,replyContent,replyInfo,fileName,fileSize,fileUrl,extendData}。
- * 旧实现把文件塞进 FormData 直传消息接口，V2 不接收 multipart：
- * 需先由调用方（store）完成文件上传拿到 fileUrl，再以 JSON 提交 fileName/fileSize/fileUrl。
+ * 字段：{fromId,toUserId,content,contentType,type,clientMsgId|cid,msgId,replyMsgId,replyContent,replyInfo,fileName,fileSize,fileUrl}
  */
 export function sendMsg(data: {
   content: string;
@@ -45,27 +42,35 @@ export function sendMsg(data: {
   msgId?: string;
   file?: File;
   replyInfo?: any;
+  replyMsgId?: string;
+  replyContent?: string;
   fromId?: string;
+  clientMsgId?: string;
   cid?: string;
   fileName?: string;
   fileSize?: number;
   fileUrl?: string;
+  /** 语音/视频时长（秒） */
+  duration?: number;
 }) {
-  // 组装 V2 SendMessageCommand：只透传后端认识的字段，避免多余字段导致反序列化告警
+  const replyMsgId = data.replyMsgId || data.replyInfo?.msgId || data.replyInfo?.cid || undefined;
+  const replyContent = data.replyContent || data.replyInfo?.content || undefined;
   const body: Record<string, any> = {
     fromId: data.fromId,
     toUserId: data.toUserId,
     content: data.content,
     contentType: data.contentType || 'TEXT',
     type: data.type || 'friend',
-    cid: data.cid || data.msgId,
+    clientMsgId: data.clientMsgId || data.cid || data.msgId,
     msgId: data.msgId,
+    replyMsgId,
+    replyContent,
     replyInfo: data.replyInfo
   };
-  // 图片/文件消息附带的文件元信息（由调用方上传后回填）
   if (data.fileName) body.fileName = data.fileName;
   if (data.fileSize !== undefined) body.fileSize = data.fileSize;
   if (data.fileUrl) body.fileUrl = data.fileUrl;
+  if (data.duration != null && Number(data.duration) > 0) body.duration = Number(data.duration);
 
   return request({
     url: '/fe/im/message/send',

@@ -9,14 +9,15 @@
 import { computed, inject, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { NBadge, NButton, NDropdown, NInput, NPopover, NScrollbar, NTabPane, NTabs } from 'naive-ui';
 import { setUserFavcate } from '@/service/api/systemDesign';
-import ContactsList from './ContactsList.vue';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import { getDefaultAvatarBySex, normalizeSexValue } from '@/utils/avatar';
 import type { Session } from '../types/im';
 // IM模块样式 - 与j前端 leftSider.vue 100% 对齐
 import '../styles/im-module.scss';
 import { resolveImStaticUrl } from '../utils/media-url';
+import { sessionPeerId } from '../utils/im-ids';
 import { getCurrentUserId, getCurrentUserName, getCurrentUserPhoto } from '../utils/user-cache';
+import ContactsList from './ContactsList.vue';
 import ImEmpty from './ImEmpty.vue';
 import CreateGroupDialog from './CreateGroupDialog.vue';
 
@@ -328,8 +329,8 @@ function getAvatarUrl(session: any): string {
   const candidateIds = [
     session?.toUserId,
     session?.targetUserId,
-    session?.fromid,
     session?.fromId,
+    session?.fromid,
     session?.userId,
     session?.userid,
     session?.uid,
@@ -384,8 +385,8 @@ function findSessionByUserId(rawId: unknown): any {
       const sidCandidates = [
         s?.toUserId,
         s?.targetUserId,
-        s?.fromid,
         s?.fromId,
+        s?.fromid,
         s?.userId,
         s?.userid,
         s?.uid,
@@ -405,8 +406,8 @@ function resolveSessionSex(session: any): string {
   const candidateIds = [
     session?.toUserId,
     session?.targetUserId,
-    session?.fromid,
     session?.fromId,
+    session?.fromid,
     session?.userId,
     session?.userid,
     session?.uid,
@@ -437,7 +438,7 @@ function getSessionDefaultAvatar(session: any): string {
 function getSessionName(session: any): string {
   if (!session) return '会话';
 
-  const rawTargetId = session.toUserId || session.targetUserId || session.fromid || session.id;
+  const rawTargetId = sessionPeerId(session);
   const targetId = rawTargetId !== undefined && rawTargetId !== null ? String(rawTargetId) : '';
 
   // 2026-05-18-陈伟华-兼容后端偶发返回对象类型，防止展开运算报错
@@ -468,7 +469,7 @@ function getSessionName(session: any): string {
 
 /** 获取群聊名称 */
 function getGroupName(group: any): string {
-  return group.groupname || group.groupName || '群聊';
+  return group.groupName || group.groupname || '群聊';
 }
 
 /** 获取群聊头像 */
@@ -490,9 +491,10 @@ function getSessionKey(session: any): string {
     session?.msgSessionId ||
     session?.chatSessionId ||
     session?.id ||
-    session?.fromid ||
     session?.toUserId ||
-    session?.targetUserId;
+    session?.targetUserId ||
+    session?.fromId ||
+    session?.fromid;
   return stableKey ? String(stableKey) : '';
 }
 
@@ -500,7 +502,7 @@ function getSessionKey(session: any): string {
 function isHelperSession(session: any): boolean {
   if (!session) return false;
   const type = String(session.type || session.sessionType || '').toLowerCase();
-  const fromId = String(session.fromid || session.fromId || '').toLowerCase();
+  const fromId = String(session.fromId || session.fromid || '').toLowerCase();
   const sessionId = String(session.sessionId || session.id || '').toLowerCase();
   const name = String(session.name || '').toLowerCase();
 
@@ -553,6 +555,7 @@ function handleClickMessage(session: any) {
     session.chatSessionId ||
     session.toUserId ||
     session.targetUserId ||
+    session.fromId ||
     session.fromid ||
     session.id;
   const sessionType = session.type || 'friend';
@@ -575,21 +578,40 @@ function handleClickMessage(session: any) {
 }
 
 /** 点击群聊 */
-function handleClickGroup(group: any) {
+async function handleClickGroup(group: any) {
+  const groupId = String(group.id || '');
   systemDesignStore.selectGroupChat({
-    id: group.id,
+    id: groupId,
     type: 'group'
   });
 
-  systemDesignStore.clickChat({
-    cid: new Date().getTime(),
-    id: group.id,
-    fromid: group.id,
+  await systemDesignStore.clickChat({
+    id: groupId,
+    groupId,
+    fromId: groupId,
     type: 'group',
-    name: group.groupname,
+    name: group.groupName || group.groupname,
     avatar: group.avatar
   });
-  systemDesignStore.getUserChatlog({ id: group.id, type: 'group' });
+  systemDesignStore.getUserChatlog({ id: groupId, type: 'group' });
+
+  // 与会话点击一致：打开群聊后清未读并触发已读回执
+  // markSessionRead 认的是 sessionId/主键，不能只传 groupId（库主键常与群 ID 不同）
+  const groupSession = systemDesignStore.messageList.find(
+    (s: any) =>
+      (s.type === 'group' || s.sessionType === 'group') &&
+      (String(s.id) === groupId ||
+        String(s.groupId || '') === groupId ||
+        String(s.toUserId || '') === groupId ||
+        String(s.sessionId || '') === groupId)
+  );
+  const unread = groupSession ? Number(groupSession.badge || groupSession.unRead || 0) : 0;
+  if (unread > 0 && groupSession) {
+    const readKey = String(
+      groupSession.sessionId || groupSession.msgSessionId || groupSession.chatSessionId || groupSession.id || groupId
+    );
+    systemDesignStore.markSessionRead(readKey);
+  }
 
   emit('selectGroup', group);
 }
@@ -621,9 +643,9 @@ function handleClickContact(user: any) {
   systemDesignStore.selectContactsUser({ ...user, id: contactId });
   systemDesignStore.changeTab('1');
   systemDesignStore.clickChat({
-    cid: new Date().getTime(),
     id: contactId,
-    fromid: contactId,
+    toUserId: contactId,
+    fromId: contactId,
     type: 'friend',
     name: displayName,
     avatar,
@@ -865,29 +887,22 @@ onUnmounted(() => {
 function isSessionOnline(session: any): boolean {
   if (!session) return false;
 
-  // 20260526-修复：使用外部的 store 实例
-  const userId = String(
-    session.toUserId ||
-      session.targetUserId ||
-      session.fromid ||
-      session.fromId ||
-      session.userId ||
-      session.uid ||
-      session.id ||
-      ''
-  ).trim();
+  const userId = sessionPeerId(session).trim();
 
-  // 20260526-新增：先检查 onlineUserList（确保数组存在）
+  // 显式 busy/away/offline 优先
+  const presence = userId ? String(systemDesignStore.userPresenceStatusMap?.[userId] || '').toLowerCase() : '';
+  if (presence === 'offline') return false;
+  if (presence === 'busy' || presence === 'away' || presence === 'online') return true;
+
+  const onlineStatus = String(session.onlineStatus ?? '').toLowerCase();
+  if (onlineStatus === 'offline') return false;
+  if (onlineStatus === 'busy' || onlineStatus === 'away' || onlineStatus === 'online') return true;
+
   if (userId && Array.isArray(systemDesignStore.onlineUserList) && systemDesignStore.onlineUserList.length >= 0) {
     if (systemDesignStore.onlineUserList.includes(userId)) return true;
     const userIdNum = Number(userId);
     if (!isNaN(userIdNum) && systemDesignStore.onlineUserList.includes(String(userIdNum))) return true;
   }
-
-  // 然后检查会话的在线状态字段
-  const onlineStatus = String(session.onlineStatus ?? '').toLowerCase();
-  if (onlineStatus === 'online') return true;
-  if (onlineStatus === 'offline') return false;
 
   const state = session.userState;
   if (typeof state === 'boolean') return state;
@@ -948,7 +963,12 @@ function handleAvatarError(e: Event) {
               :class="{
                 'is-active':
                   currentSessionId ===
-                  (session.sessionId || session.msgSessionId || session.chatSessionId || session.id || session.fromid),
+                  (session.sessionId ||
+                    session.msgSessionId ||
+                    session.chatSessionId ||
+                    session.id ||
+                    session.fromId ||
+                    session.fromid),
                 'is-top': session.top || session.isTop,
                 'is-unread': getUnreadCount(session) > 0
               }"

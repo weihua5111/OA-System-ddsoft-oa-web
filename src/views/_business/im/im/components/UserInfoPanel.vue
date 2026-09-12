@@ -93,9 +93,9 @@ function handleChat() {
   if (!user) return;
   systemDesignStore.changeTab('1');
   systemDesignStore.clickChat({
-    cid: Date.now(),
     id: user.id,
-    fromid: user.id,
+    toUserId: user.id,
+    fromId: user.id,
     type: 'friend',
     name: user.name || user.userName,
     avatar: user.photo || user.avatar,
@@ -107,7 +107,6 @@ function handleChat() {
 
 async function handleFollow() {
   try {
-    // 20260807-迁移到 V2：/mmLayIMData/addAttention/{id}(路径参数) → POST /fe/im/attention/add {toUserId}
     const res = await request({ url: '/fe/im/attention/add', method: 'post', data: { toUserId: props.userInfo.id } });
     if (isOk(res)) {
       isFollowing.value = true;
@@ -120,7 +119,6 @@ async function handleFollow() {
 
 async function handleUnfollow() {
   try {
-    // 20260807-迁移到 V2：/mmLayIMData/deleteAttention/{id} → DELETE /fe/im/attention/remove?toUserId
     const res = await request({
       url: '/fe/im/attention/remove',
       method: 'delete',

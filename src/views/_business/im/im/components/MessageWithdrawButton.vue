@@ -8,7 +8,8 @@
  */
 import { computed, ref } from 'vue';
 import { NButton, NPopconfirm, useMessage } from 'naive-ui';
-import { checkWithdraw, withdrawMessage } from '@/service/api/im-message';
+import { checkWithdraw } from '@/service/api/im-message';
+import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import { getCurrentUserId } from '../utils/user-cache';
 import type { Message } from '../types/im';
 
@@ -30,12 +31,13 @@ const emit = defineEmits<{
 }>();
 
 const messageApi = useMessage();
+const systemDesignStore = useSystemDesignStore();
 const loading = ref(false);
 const canWithdraw = ref(false);
 const retryCount = ref(0);
 const maxRetries = 3;
 
-/** 执行撤回操作（带重试机制） */
+/** 执行撤回：统一走 /fe + store（落库、本地态、推送） */
 const handleWithdraw = async () => {
   if (!props.message.msgId) return;
 
@@ -47,29 +49,23 @@ const handleWithdraw = async () => {
 
   loading.value = true;
   try {
-    await withdrawMessage({
-      msgId: props.message.msgId,
-      userId: currentUserId
-    });
+    await systemDesignStore.recallMessageAction(String(props.message.msgId));
 
     emit('withdraw', props.message);
     emit('withdrawSuccess', props.message);
     messageApi.success('消息已撤回');
-    retryCount.value = 0; // 重置重试计数
+    retryCount.value = 0;
   } catch (error: any) {
     console.error('撤回消息失败:', error);
 
     const status = error?.response?.status;
+    const msg = String(error?.message || error?.msg || '');
     if (status === 401) {
       messageApi.warning('请先登录');
-    } else if (status === 403) {
-      messageApi.warning('您没有权限撤回此消息');
-    } else if (status === 404) {
-      messageApi.warning('消息不存在或已被删除');
-    } else if (status === 409) {
-      messageApi.warning('消息已被撤回');
-    } else if (status === 410) {
+    } else if (msg.includes('超过可撤回') || msg.includes('无法撤回') || status === 410) {
       messageApi.warning('撤回时间已过，无法撤回');
+    } else if (msg.includes('已撤回') || status === 409) {
+      messageApi.warning('消息已被撤回');
     } else if (error?.code === 'NETWORK_ERROR' || !error?.response) {
       retryCount.value += 1;
       if (retryCount.value < maxRetries) {
@@ -80,7 +76,7 @@ const handleWithdraw = async () => {
         retryCount.value = 0;
       }
     } else {
-      messageApi.error('撤回消息失败，请稍后重试');
+      messageApi.error(msg || '撤回消息失败，请稍后重试');
     }
 
     emit('withdrawFailed', props.message, error);
@@ -105,7 +101,13 @@ const checkCanWithdraw = async () => {
       msgId: props.message.msgId,
       userId: currentUserId
     });
-    canWithdraw.value = result;
+    // createFlatRequest 返回 { data, error }，不能把整个对象当布尔
+    if (result && typeof result === 'object' && 'error' in (result as object) && (result as any).error) {
+      canWithdraw.value = false;
+      return;
+    }
+    const raw = (result as any)?.data !== undefined ? (result as any).data : result;
+    canWithdraw.value = raw === true || raw === 'true' || raw === 1;
   } catch (error: any) {
     console.error('检查撤回权限失败:', error);
     canWithdraw.value = false;

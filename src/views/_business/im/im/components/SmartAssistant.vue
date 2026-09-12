@@ -214,7 +214,6 @@ function parseContent(content: any): any[] {
 /** 获取小助手设置 */
 async function fetchAssistantSetting() {
   try {
-    // 20260807-迁移到 V2：/admin/mmLayIMData/getAssistantSetting → GET /fe/im/assistant/setting?assistantId
     // 参数修复：V2 用 assistantId 定位助手（旧的 userId 由登录态推断），这里复用组件 props.assistantId。
     const res = await request({
       url: '/fe/im/assistant/setting',
@@ -238,7 +237,6 @@ async function fetchTips(keyword: string) {
   }
 
   try {
-    // 20260807-迁移到 V2：/admin/mmLayIMData/getTip → GET /fe/im/assistant/tips?keyword&assistantId
     // 参数修复：旧参数 keyWord/selectedId → V2 keyword/assistantId。
     const res = await request({
       url: '/fe/im/assistant/tips',
@@ -285,7 +283,6 @@ async function handleSend() {
 
   try {
     // 发送请求
-    // 20260807-迁移到 V2：/admin/mmLayIMData/message/send → POST /fe/im/message/send
     // 参数保持：content/toUserId/contentType 与 V2 一致（contentType=SYS_HELPER 由后端识别）。
     const res = await request({
       url: '/fe/im/message/send',
@@ -304,7 +301,7 @@ async function handleSend() {
       if (reply) {
         // 添加小助手回复
         const assistantMsg: any = {
-          id: reply.msgId || reply.cid || `reply_${Date.now()}`,
+          id: reply.msgId || reply.id || reply.cid || `reply_${Date.now()}`,
           type: reply.contentType || 'SYS_HELPER',
           content: reply.content,
           mine: false,
@@ -342,7 +339,6 @@ async function handleSend() {
 /** 添加回复日志 */
 async function addReplyLog(content: string) {
   try {
-    // 20260807-迁移到 V2：/admin/mmLayIMData/addReplylog → POST /fe/im/assistant/feedback
     // 参数修复：V2 无写日志接口，改用反馈接口记录本次自动回复（comment=输入内容, sessionId=会话ID）。
     await request({
       url: '/fe/im/assistant/feedback',
@@ -409,7 +405,6 @@ async function handleEndConsultation() {
 /** 评价回复 */
 async function handleRate(msg: any, isSupport: boolean) {
   try {
-    // 20260807-迁移到 V2：/admin/mmLayIMData/replySupport → POST /fe/im/assistant/feedback
     // 参数修复：V2 无独立评价接口，用 rating(1赞/0反对) 表达赞成或反对。
     await request({
       url: '/fe/im/assistant/feedback',

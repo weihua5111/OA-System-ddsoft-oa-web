@@ -10,6 +10,7 @@ import { request } from '@/service/request';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import { resolveImStaticUrl } from '../utils/media-url';
+import { messageFromId, messageKey } from '../utils/im-ids';
 import { getCurrentUserId, getCurrentUserName, getCurrentUserPhoto } from '../utils/user-cache';
 
 interface MessageItem {
@@ -72,7 +73,7 @@ async function getSenderNameByFromId(msg: MessageItem): Promise<string> {
   if (fromname) return fromname;
 
   // 从 userId 尝试从用户资料缓存获取
-  const fromId = (msg as any).fromid || (msg as any).fromId || (msg as any).userId || (msg as any).userid;
+  const fromId = messageFromId(msg);
   if (fromId) {
     const idStr = String(fromId);
 
@@ -116,7 +117,7 @@ function getSenderNameByFromIdSync(msg: MessageItem): string {
   if (fromname) return fromname;
 
   // 如果消息中没有用户名，再尝试从缓存获取
-  const fromId = (msg as any).fromid || (msg as any).fromId || (msg as any).userId || (msg as any).userid;
+  const fromId = messageFromId(msg);
   if (fromId) {
     const idStr = String(fromId);
     if (userInfoCache.value[idStr]) {
@@ -256,13 +257,7 @@ async function executeForward(users: UserItem[]) {
 
         // 预加载所有消息发送者的用户信息
         const uniqueFromIds = [
-          ...new Set(
-            selectedMessages.value
-              .map(msg =>
-                String((msg as any).fromid || (msg as any).fromId || (msg as any).userId || (msg as any).userid || '')
-              )
-              .filter(Boolean)
-          )
+          ...new Set(selectedMessages.value.map(msg => String(messageFromId(msg) || '')).filter(Boolean))
         ];
 
         if (uniqueFromIds.length > 0) {
@@ -325,7 +320,6 @@ async function executeForward(users: UserItem[]) {
           fileUrl: ''
         };
 
-        // 20260807-迁移到 V2：/admin/mmLayIMData/message/send → POST /fe/im/message/send
         await request({
           url: '/fe/im/message/send',
           method: 'post',
@@ -346,7 +340,6 @@ async function executeForward(users: UserItem[]) {
           fileUrl: msg.fileUrl || ''
         };
 
-        // 20260807-迁移到 V2：/admin/mmLayIMData/message/send → POST /fe/im/message/send
         await request({
           url: '/fe/im/message/send',
           method: 'post',

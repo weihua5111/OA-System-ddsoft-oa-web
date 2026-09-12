@@ -91,7 +91,6 @@ async function fetchGroupInfo() {
   if (!props.groupId) return;
 
   try {
-    // 20260807-迁移到 V2：/admin/mmLayIMData/getGroupUserAll?id → GET /fe/im/group/info?groupId
     // 说明：V2 将群信息(/fe/im/group/info)与群成员(/fe/im/group/members)分开，这里取群信息。
     const res = await request({
       url: '/fe/im/group/info',
@@ -115,7 +114,6 @@ async function fetchGroupMembers() {
   if (!props.groupId) return;
 
   try {
-    // 20260807-迁移到 V2：/admin/mmLayIMData/getGroupUserAll?id → GET /fe/im/group/members?groupId
     // 参数修复：V2 query 字段名为 groupId（非 id）。
     const res = await request({
       url: '/fe/im/group/members',
@@ -140,7 +138,6 @@ async function handleCreateGroup() {
 
   submitLoading.value = true;
   try {
-    // 20260807-迁移到 V2：/admin/mmLayIMData/saveGroup → POST /fe/im/group/create
     // 参数修复：V2 用 memberIds/memberNames 逗号分隔字符串（非 ids）。
     const params: Record<string, any> = {
       groupName: groupName.value.trim() || namePlaceholder.value,
@@ -179,7 +176,6 @@ async function handleUpdateGroup() {
 
   submitLoading.value = true;
   try {
-    // 20260807-迁移到 V2：/admin/mmLayIMData/updateLayimGroup → PUT /fe/im/group/update
     // 参数修复：V2 用 query 传 groupId/groupName/groupAvatar（非 body）。
     const res = await request({
       url: '/fe/im/group/update',

@@ -48,6 +48,7 @@ import {
 } from '@/views/_business/im/im/utils/im-persist-idb';
 import { resolveImAvatarUrl } from '@/views/_business/im/im/utils/media-url';
 import { normalizeImMessage, sortImMessagesChronological } from '@/views/_business/im/im/utils/message-normalize';
+import { sessionPeerId } from '@/views/_business/im/im/utils/im-ids';
 
 interface State {
   imModalVisible: boolean;
@@ -91,6 +92,13 @@ interface State {
   imUserProfileLoaded: boolean;
   /** 20260526-新增：在线用户列表（用于联系人列表显示在线状态） */
   onlineUserList: string[];
+  /**
+   * 正在输入：sessionKey -> fromUserId -> 过期时间戳
+   * sessionKey 一般为对方用户ID（私聊）或群ID（群聊）
+   */
+  typingUsersMap: Record<string, Record<string, number>>;
+  /** 用户显式状态：userId -> online|busy|away|offline */
+  userPresenceStatusMap: Record<string, string>;
 }
 
 interface ImUserProfile {
@@ -122,7 +130,7 @@ function sanitizeMsg(msg: any) {
  *  - 20260808-加强：dedup 在数组级别也做一遍，即便 incoming 自身有重复 key（服务端下发 bug / 重复请求）也保证 result 唯一。
  */
 function mergeMessageList(existing: any[], incoming: any[]): any[] {
-  const keyOf = (m: any) => String(m?.msgId || m?.cid || m?.id || '');
+  const keyOf = (m: any) => String(m?.msgId || m?.id || m?.cid || '');
   const existingMap = new Map<string, any>();
   for (const m of existing || []) {
     const k = keyOf(m);
@@ -179,7 +187,7 @@ function dedupeSessionMessages(messages: any[] | undefined): any[] {
   const out: any[] = [];
   for (const m of messages) {
     if (!m) continue;
-    const k = String(m?.msgId || m?.cid || m?.id || '');
+    const k = String(m?.msgId || m?.id || m?.cid || '');
     if (k && seen.has(k)) continue;
     if (k) seen.add(k);
     out.push(m);
@@ -238,11 +246,7 @@ function normalizeMessageResponse(res: any, chatType: 'friend' | 'group' = 'frie
  * 会话表 id 是会话记录主键，历史消息接口需要的是 toUserId/groupId，传错会导致后端按错误 sessionId 查询为空。
  */
 function getSessionTargetId(session: any): string {
-  if (!session) return '';
-  if (session.type === 'group' || session.sessionType === 'group') {
-    return String(session.groupId || session.groupid || session.fromid || session.id || '');
-  }
-  return String(session.toUserId || session.targetUserId || session.fromid || session.userId || session.id || '');
+  return sessionPeerId(session);
 }
 
 /** 获取消息表 session_id；聊天记录查询和消息区渲染统一使用该值作为会话键。 */
@@ -264,8 +268,10 @@ function findSessionByAnyId(list: any[] | undefined, id: string | number | null 
         s?.msgSessionId,
         s?.chatSessionId,
         getSessionTargetId(s),
+        s?.groupId,
         s?.toUserId,
         s?.targetUserId,
+        s?.fromId,
         s?.fromid,
         s?.userId
       ];
@@ -423,13 +429,54 @@ export const useSystemDesignStore = defineStore('systemDesign', {
       favoriteLoading: false,
       imUserProfileMap: {},
       imUserProfileLoaded: false,
-      onlineUserList: [] // 20260526-新增：在线用户列表
+      onlineUserList: [], // 20260526-新增：在线用户列表
+      typingUsersMap: {},
+      userPresenceStatusMap: {}
     };
   },
 
   getters: {
     imBadgeSum(): number {
       return this.messageList.reduce((sum: number, item: any) => sum + (item.badge || 0), 0);
+    },
+    /** 当前会话正在输入的用户ID列表（已过滤过期） */
+    currentTypingUserIds(): string[] {
+      const session = this.currentSession;
+      const peer = sessionPeerId(session);
+      const candidates = [
+        peer,
+        this.selectMsgIndex,
+        session?.sessionId,
+        session?.msgSessionId,
+        session?.toUserId,
+        session?.targetUserId,
+        session?.groupId,
+        session?.fromId
+      ]
+        .map(x => String(x || '').trim())
+        .filter(Boolean);
+      const now = Date.now();
+      const ids = new Set<string>();
+      for (const key of candidates) {
+        const bucket = this.typingUsersMap[key];
+        if (!bucket) continue;
+        for (const [uid, exp] of Object.entries(bucket)) {
+          if ((exp || 0) > now) ids.add(uid);
+        }
+      }
+      return [...ids];
+    },
+    /** 当前会话正在输入文案 */
+    currentTypingHint(): string {
+      const ids = this.currentTypingUserIds;
+      if (!ids.length) return '';
+      const names = ids.map(id => {
+        const profile = this.imUserProfileMap?.[id];
+        return profile?.nickName || profile?.realName || id;
+      });
+      if (names.length === 1) return `${names[0]} 正在输入...`;
+      if (names.length === 2) return `${names[0]}、${names[1]} 正在输入...`;
+      return `${names[0]} 等 ${names.length} 人正在输入...`;
     },
     currentSession(): any {
       if (!this.selectMsgIndex) return null;
@@ -613,7 +660,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
         } else if (!data.check) {
           if (this.messageList.length > 0) {
             const first = this.messageList[0];
-            this.selectMsgIndex = first.id;
+            this.selectMsgIndex = getMessageSessionId(first) || first.id;
             this.selectMsgType = first.type;
             first.badge = 0;
             this.saveStateToStorage();
@@ -628,7 +675,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
     backMsg() {
       if (this.messageList.length > 0) {
         const first = this.messageList[0];
-        this.selectMsgIndex = first.id;
+        this.selectMsgIndex = getMessageSessionId(first) || first.id;
         this.selectMsgType = first.type;
       }
     },
@@ -642,7 +689,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
 
     // 选择联系人（在联系人列表中点击联系人）
     selectContactsUser(data: any) {
-      this.selectMsgIndex = data.id || data.fromid;
+      this.selectMsgIndex = data.id || data.toUserId || data.fromId || data.fromid;
       this.selectMsgType = 'friend';
       this.saveStateToStorage();
     },
@@ -656,10 +703,10 @@ export const useSystemDesignStore = defineStore('systemDesign', {
       const existingIndex = this.messageList.findIndex((m: any) => {
         // 私聊：匹配 toUserId
         if ((data.type || 'friend') === 'friend') {
-          return String(m.toUserId || m.fromid || '') === targetId;
+          return String(m.toUserId || m.fromId || m.fromid || '') === targetId;
         }
         // 群聊：匹配 groupId
-        return String(m.groupId || '') === targetId;
+        return String(m.groupId || m.fromId || m.fromid || '') === targetId;
       });
 
       if (existingIndex >= 0) {
@@ -673,11 +720,12 @@ export const useSystemDesignStore = defineStore('systemDesign', {
           const res = await addMsg({ toUserId: targetId, type: data.type || 'friend' });
           const sessionData = res?.data || res;
           // 使用后端返回的完整会话数据
+          const peerId = sessionData.toUserId || targetId;
           const newSession = {
             id: sessionData.sessionId || sessionData.id || targetId,
             sessionId: sessionData.sessionId || sessionData.id || targetId,
-            fromid: sessionData.toUserId || targetId,
-            toUserId: sessionData.toUserId || targetId,
+            toUserId: peerId,
+            fromId: peerId,
             type: sessionData.type || data.type || 'friend',
             // 20260515-陈伟华-修复：使用后端返回的 toUserName，而不是 data.name
             name: sessionData.toUserName || data.name || `用户${targetId}`,
@@ -955,7 +1003,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
 
     // 添加新消息。返回 true=已挂到会话；false=未找到会话（调用方勿提前记入去重缓存）。
     addMessageToSession(message: any): boolean {
-      const targetId = message.sessionId || message.toUserId || message.fromid || message.fromId;
+      const targetId = message.sessionId || message.toUserId || message.fromId || message.fromid;
       // 当前 IM 已统一用消息表 session_id 作为会话键，发送占位消息也必须按 session_id 匹配会话。
       // 多端同步时 payload.toUserId 可能是对端用户 ID，需宽松匹配 sessionId / 记录主键 / toUserId。
       const session =
@@ -968,7 +1016,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
       if (!session.message) session.message = [];
       // 20260808-修复：原本 push 可能把同一条消息加两次（WS 广播 + 本地发送回执 + 服务端历史下发的同一消息），
       // 触发 Vue Duplicate keys 警告。改为按 msgId/cid 去重后再 push。
-      const keyOf = (m: any) => String(m?.msgId || m?.cid || m?.id || '');
+      const keyOf = (m: any) => String(m?.msgId || m?.id || m?.cid || '');
       const newKey = keyOf(message);
       if (newKey) {
         let existingIdx = session.message.findIndex((m: any) => keyOf(m) === newKey);
@@ -977,7 +1025,11 @@ export const useSystemDesignStore = defineStore('systemDesign', {
           existingIdx = session.message.findIndex((m: any) => {
             const k = keyOf(m);
             if (!k.startsWith('local_')) return false;
-            if (m.clientMsgId && (m.clientMsgId === newKey || m.clientMsgId === message.cid)) return true;
+            if (
+              m.clientMsgId &&
+              (m.clientMsgId === newKey || m.clientMsgId === message.msgId || m.clientMsgId === message.cid)
+            )
+              return true;
             const sameContent = String(m.content || '') === String(message.content || '');
             const mt = Number(m.timestamp || 0);
             const nt = Number(message.timestamp || 0);
@@ -1029,49 +1081,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
     // 20260808-修复：原 actions 块里有两份 deleteMessage 定义（line 781 和 line 1600），JS 对象字面量重复 key 会让后定义的覆盖前定义的，
     // 等价于第一份完全无效，且维护时容易误改第一份导致线上行为不变。删除第一份（保留 line 1600 的实现，但内部已升级为用 getSessionTargetId），
     // 只留一个权威实现避免误导。
-
-    // 清空会话消息（本地清空）
-    clearSessionMessages(sessionId: string) {
-      const session = this.messageList.find(
-        (s: any) => getMessageSessionId(s) === sessionId || String(s.id) === String(sessionId)
-      );
-      if (session) {
-        session.message = [];
-        session.lastMessageContent = '';
-        session.lastMessageType = 'TEXT';
-        this.saveStateToStorage();
-      }
-    },
-
-    // 置顶/取消置顶（含后端持久化）
-    async setMessageIsTop(session: any) {
-      if (!session) return false;
-
-      const sessionId = String(getMessageSessionId(session) || session.id || '');
-      const target = this.messageList.find(
-        (s: any) => getMessageSessionId(s) === sessionId || String(s.id) === String(sessionId)
-      );
-      if (!target) return false;
-
-      const previousTop = Boolean(target.top || target.isTop);
-      const nextTop = !previousTop;
-      target.top = nextTop;
-      target.isTop = nextTop;
-      this.saveStateToStorage();
-
-      try {
-        const toUserId = String(getSessionTargetId(target) || sessionId);
-        const res = nextTop ? await setMsgTop({ toUserId }) : await cancelMsgTop({ toUserId });
-        const ok = isOk(res);
-        if (!ok) throw new Error(res?.msg || res?.message || '置顶状态更新失败');
-        return true;
-      } catch (e) {
-        target.top = previousTop;
-        target.isTop = previousTop;
-        this.saveStateToStorage();
-        throw e;
-      }
-    },
+    // 20260912：clearSessionMessages / setMessageIsTop 同样只保留下方带后端持久化的一份（勿在此再写同名 key）。
 
     // 免打扰/取消免打扰（含后端持久化）
     async setMessageIsDisturb(payload: { id: string; isDisturb: boolean }) {
@@ -1115,6 +1125,74 @@ export const useSystemDesignStore = defineStore('systemDesign', {
         // 最后一道防线：去重 + 时间排序 + 截断
         session.message = trimSessionMessages(session.message);
         this.saveStateToStorage();
+      }
+    },
+
+    /**
+     * 更新显式在线状态（busy/away/online/offline）
+     */
+    updateUserPresenceStatus(payload: { userId: string; status: string }) {
+      const userId = String(payload.userId || '').trim();
+      if (!userId) return;
+      const status = String(payload.status || 'online').toLowerCase();
+      this.userPresenceStatusMap = {
+        ...this.userPresenceStatusMap,
+        [userId]: status
+      };
+      // 同步会话 onlineStatus 展示
+      const mapped =
+        status === 'offline' ? 'offline' : status === 'busy' ? 'busy' : status === 'away' ? 'away' : 'online';
+      for (const session of this.messageList) {
+        if (session?.type !== 'friend') continue;
+        const keys = [
+          session.toUserId,
+          session.targetUserId,
+          session.fromId,
+          session.userId,
+          session.sessionId,
+          session.id
+        ]
+          .map(x => String(x || '').trim())
+          .filter(Boolean);
+        if (keys.includes(userId)) {
+          session.onlineStatus = mapped;
+          session.userState = status !== 'offline';
+        }
+      }
+    },
+
+    /**
+     * 更新正在输入状态（WS typing 推送）
+     * sessionId：私聊=对方用户ID；群聊=群ID
+     */
+    updateTypingStatus(payload: { fromUserId: string; sessionId: string; isTyping: boolean; ttlMs?: number }) {
+      const fromUserId = String(payload.fromUserId || '').trim();
+      const sessionId = String(payload.sessionId || '').trim();
+      if (!fromUserId || !sessionId) return;
+
+      const ttl = payload.ttlMs ?? 5000;
+      if (!this.typingUsersMap[sessionId]) {
+        this.typingUsersMap[sessionId] = {};
+      }
+      const bucket = this.typingUsersMap[sessionId];
+      if (payload.isTyping) {
+        bucket[fromUserId] = Date.now() + ttl;
+        // 到期后清掉，驱动 UI 自动消失
+        window.setTimeout(() => {
+          const b = this.typingUsersMap[sessionId];
+          if (!b) return;
+          if ((b[fromUserId] || 0) <= Date.now()) {
+            delete b[fromUserId];
+            if (Object.keys(b).length === 0) {
+              delete this.typingUsersMap[sessionId];
+            }
+          }
+        }, ttl + 50);
+      } else {
+        delete bucket[fromUserId];
+        if (Object.keys(bucket).length === 0) {
+          delete this.typingUsersMap[sessionId];
+        }
       }
     },
 
@@ -1287,11 +1365,14 @@ export const useSystemDesignStore = defineStore('systemDesign', {
           mapped.avatar = session.toUserPhoto || session.avatar || '';
           mapped.sex = session.toUserSex ?? session.sex ?? session.gender ?? session.userSex ?? null;
           mapped.toUserSex = session.toUserSex ?? mapped.sex;
-          mapped.fromid = session.toUserId || session.fromid || session.id;
-          mapped.toUserId = session.toUserId || session.fromid;
+          mapped.fromId = session.toUserId || session.fromId || session.fromid || '';
+          mapped.toUserId = session.toUserId || session.fromId || session.fromid || '';
           mapped.badge = session.unRead || session.badge || 0;
           mapped.type = session.type || session.sessionType || 'friend';
-          mapped.groupId = session.groupId || session.groupid;
+          mapped.groupId = session.groupId || session.groupid || '';
+          if (mapped.type === 'group') {
+            mapped.fromId = mapped.groupId || mapped.fromId;
+          }
           mapped.lastMessageContent = session.lastMessageContent;
           mapped.lastMessageType = session.lastMessageType;
           mapped.lastChatTime = session.lastChatTime;
@@ -1393,7 +1474,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
           const chatType = (s.type || s.sessionType || 'friend') as 'friend' | 'group';
           const msgs = Array.isArray(s.message) ? s.message : [];
           const last = msgs.length > 0 ? msgs[msgs.length - 1] : null;
-          const afterMsgId = String(last?.msgId || last?.cid || last?.id || '');
+          const afterMsgId = String(last?.msgId || last?.id || last?.cid || '');
 
           try {
             if (afterMsgId) {
@@ -1626,9 +1707,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
         const localMsgId = `local_${now}`;
         const placeholderMsg: any = {
           msgId: localMsgId,
-          cid: localMsgId,
           clientMsgId: localMsgId,
-          fromid: currentUserId,
           fromId: currentUserId,
           fromName: currentUserName,
           fromAvatar: currentUserAvatar,
@@ -1661,6 +1740,14 @@ export const useSystemDesignStore = defineStore('systemDesign', {
           }
           if ((params.contentType || '').toUpperCase() === 'FILE') {
             placeholderMsg.content = params.file.name;
+          }
+          if ((params.contentType || '').toUpperCase() === 'VOICE') {
+            placeholderMsg.url = URL.createObjectURL(params.file);
+            placeholderMsg.fileUrl = placeholderMsg.url;
+            const voiceDuration = Number(params.content);
+            if (Number.isFinite(voiceDuration) && voiceDuration > 0) {
+              placeholderMsg.duration = Math.round(voiceDuration);
+            }
           }
         }
         this.addMessageToSession(placeholderMsg);
@@ -1698,8 +1785,24 @@ export const useSystemDesignStore = defineStore('systemDesign', {
           }
         }
 
+        const contentTypeUpper = String(params.contentType || 'TEXT').toUpperCase();
+        // P1-2：VOICE 的 content 存媒体 URL；时长走 duration 字段（兼容旧 SendBox 把秒数放 content）
+        let sendContent = params.content || uploadedFile?.fileUrl || '';
+        let sendDuration: number | undefined;
+        if (contentTypeUpper === 'VOICE') {
+          const maybeDuration = Number(params.content);
+          if (
+            Number.isFinite(maybeDuration) &&
+            maybeDuration > 0 &&
+            /^\d{1,4}(\.\d+)?$/.test(String(params.content || '').trim())
+          ) {
+            sendDuration = Math.round(maybeDuration);
+          }
+          sendContent = uploadedFile?.fileUrl || params.content || '';
+        }
+
         const res = await sendMsg({
-          content: params.content || (uploadedFile?.fileUrl ?? ''),
+          content: sendContent,
           contentType: params.contentType || 'TEXT',
           // 发送接口仍需要目标用户/群 ID；当前 selectMsgIndex 是 session_id，不能直接当 toUserId 发送。
           toUserId: getSessionTargetId(
@@ -1713,7 +1816,8 @@ export const useSystemDesignStore = defineStore('systemDesign', {
           // 20260901-修复：把上传结果一并回传给 sendMsg
           fileName: uploadedFile?.fileName,
           fileSize: uploadedFile?.fileSize,
-          fileUrl: uploadedFile?.fileUrl
+          fileUrl: uploadedFile?.fileUrl,
+          duration: sendDuration
         });
         // 20260515-陈伟华-修复：请求拦截器 transform 可能返回包装对象 {data, error, response}，需要解构
         const messageDTO = res?.data || res;
@@ -1755,6 +1859,10 @@ export const useSystemDesignStore = defineStore('systemDesign', {
                   params.file?.size ??
                   0
               );
+              const durationVal = Number(messageDTO?.duration ?? msgObj.duration ?? sendDuration ?? 0);
+              if (Number.isFinite(durationVal) && durationVal > 0) {
+                msgObj.duration = Math.round(durationVal);
+              }
               msgObj.contentType = messageDTO?.contentType || params.contentType || 'TEXT';
               msgObj.status = 'success';
               msgObj.fileStatus = 'ok';
@@ -1795,7 +1903,9 @@ export const useSystemDesignStore = defineStore('systemDesign', {
       } catch (e: any) {
         console.error('发送消息失败', e);
         // 上传失败时更新消息状态
-        const currentSession = this.messageList.find((s: any) => s.id === this.selectMsgIndex);
+        const currentSession = this.messageList.find(
+          (s: any) => getMessageSessionId(s) === this.selectMsgIndex || String(s.id) === String(this.selectMsgIndex)
+        );
         if (currentSession && currentSession.message) {
           const msgObj = currentSession.message.find((m: any) => m.msgId?.startsWith('local_'));
           if (msgObj) {
@@ -1823,10 +1933,12 @@ export const useSystemDesignStore = defineStore('systemDesign', {
           (s: any) => getMessageSessionId(s) === this.selectMsgIndex || String(s.id) === String(this.selectMsgIndex)
         );
         if (currentSession && Array.isArray(currentSession.message)) {
-          const msg = currentSession.message.find((m: any) => m.msgId === msgId || m.cid === msgId || m.id === msgId);
+          const msg = currentSession.message.find((m: any) => m.msgId === msgId || m.id === msgId || m.cid === msgId);
           if (msg) {
             const mine = msg.mine === true || msg.mine === 'true' || msg.mine === 1;
-            const operatorName = mine ? '你' : msg.fromusername || msg.fromUserName || msg.username || '对方';
+            const operatorName = mine
+              ? '你'
+              : msg.fromName || msg.fromUsername || msg.username || msg.fromUserName || msg.fromusername || '对方';
             msg.contentType = 'withdraw';
             msg.content = `${operatorName}撤回了一条消息`;
             msg.msgContent = msg.content;
@@ -1935,26 +2047,32 @@ export const useSystemDesignStore = defineStore('systemDesign', {
       this.saveStateToStorage();
     },
 
-    /** 会话置顶/取消置顶 */
+    /** 会话置顶/取消置顶（唯一实现：经 messageList 解析 + getSessionTargetId） */
     async setMessageIsTop(session: any) {
       if (!session) return false;
-      const toUserId = String(session.toUserId || session.targetUserId || session.fromid || session.id || '');
-      if (!toUserId) return false;
 
-      const nextTop = !(session.top || session.isTop);
-      const previousTop = Boolean(session.top || session.isTop);
-      session.top = nextTop;
-      session.isTop = nextTop;
+      const sessionId = String(getMessageSessionId(session) || session.id || '');
+      const target = this.messageList.find(
+        (s: any) => getMessageSessionId(s) === sessionId || String(s.id) === String(sessionId)
+      );
+      if (!target) return false;
+
+      const previousTop = Boolean(target.top || target.isTop);
+      const nextTop = !previousTop;
+      target.top = nextTop;
+      target.isTop = nextTop;
       this.saveStateToStorage();
 
       try {
+        const toUserId = String(getSessionTargetId(target) || sessionId);
+        if (!toUserId) return false;
         const res = nextTop ? await setMsgTop({ toUserId }) : await cancelMsgTop({ toUserId });
         const ok = isOk(res);
         if (!ok) throw new Error(res?.msg || res?.message || '置顶状态更新失败');
         return true;
       } catch (e) {
-        session.top = previousTop;
-        session.isTop = previousTop;
+        target.top = previousTop;
+        target.isTop = previousTop;
         this.saveStateToStorage();
         throw e;
       }
@@ -1963,9 +2081,10 @@ export const useSystemDesignStore = defineStore('systemDesign', {
     /** 标记会话已读 */
     async markSessionRead(sessionId: string) {
       if (!sessionId) return false;
-      const session = this.messageList.find(
-        (s: any) => getMessageSessionId(s) === sessionId || String(s.id) === String(sessionId)
-      );
+      // 兼容 sessionId / 记录主键 / groupId / toUserId，避免开群只传群 ID 时找不到会话
+      const session =
+        findSessionByAnyId(this.messageList, sessionId) ||
+        this.messageList.find((s: any) => getMessageSessionId(s) === sessionId || String(s.id) === String(sessionId));
       if (!session) return false;
 
       const prevBadge = Number(session.badge || session.unRead || 0);
@@ -1975,7 +2094,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
       this.saveStateToStorage();
 
       try {
-        const toUserId = String(session.toUserId || session.targetUserId || session.fromid || session.id || sessionId);
+        const toUserId = String(getSessionTargetId(session) || sessionId);
         const res = await setUnread({ toUserId, badge: 0 });
         const ok = isOk(res);
         if (!ok) throw new Error(res?.msg || res?.message || '标记已读失败');
@@ -2017,7 +2136,7 @@ export const useSystemDesignStore = defineStore('systemDesign', {
         // 20260808-修复：原代码调用 setUnread（实际是 /fe/im/session/clearUnread 接口），
         // 后端会把 unread_count 置 0，与【标为未读】语义相反，导致刷新后红点消失。
         // 改为调用后端新增的 /fe/im/session/markUnread 持久化设置 unread_count。
-        const toUserId = String(session.toUserId || session.targetUserId || session.fromid || session.id || sessionId);
+        const toUserId = String(getSessionTargetId(session) || sessionId);
         const res = await markSessionUnreadApi({
           toUserId,
           badge: nextBadge,

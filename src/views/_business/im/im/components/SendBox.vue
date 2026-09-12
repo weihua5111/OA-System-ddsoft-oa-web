@@ -5,7 +5,7 @@
  * 与j前端 content.vue 100% 对齐
  * @author chenweihua
  */
-import { computed, h, nextTick, onMounted, ref, toRef, watch } from 'vue';
+import { computed, h, nextTick, onMounted, onUnmounted, ref, toRef, watch } from 'vue';
 import {
   NButton,
   NCard,
@@ -26,6 +26,7 @@ import { extractList, isOk } from '@/utils/response';
 import CarbonIcon from '@/components/icon/CarbonIcon.vue';
 import { useScreenCapture } from '../composables/useScreenCapture';
 import { useRecorder } from '../composables/useRecorder';
+import { useImTyping } from '../composables/useImTyping';
 import type { Message, MessageContentType } from '../types/im';
 import { sensitiveWordFilter } from '../utils/sensitive-word-filter';
 // IM模块样式 - 与j前端 content.vue 100% 对齐
@@ -211,7 +212,7 @@ async function sendText() {
   // 获取引用消息信息
   const replyInfo = replyMessage.value
     ? {
-        msgId: replyMessage.value.msgId || replyMessage.value.cid || '',
+        msgId: replyMessage.value.msgId || replyMessage.value.id || replyMessage.value.cid || '',
         username: replyMessage.value.fromName || '',
         content: replyMessage.value.content || '',
         contentType: replyMessage.value.contentType || 'TEXT'
@@ -220,6 +221,7 @@ async function sendText() {
 
   isSending.value = true;
   try {
+    stopTyping();
     emit('send', processedContent, 'TEXT', undefined, replyInfo);
     // 清空输入
     inputText.value = '';
@@ -561,6 +563,13 @@ defineExpose({
   clearInput
 });
 
+// ========== 正在输入状态（setup 级，避免 onMounted 作用域泄漏） ==========
+const { startTyping, stopTyping, cleanup: cleanupTyping } = useImTyping(() => props.sessionType || 'friend');
+
+onUnmounted(() => {
+  cleanupTyping();
+});
+
 // ========== 生命周期 ==========
 
 /** 组件挂载时初始化 */
@@ -627,7 +636,6 @@ async function fetchTipList(keyword: string) {
     // 获取当前会话ID
     const selectMsgIndex = systemDesignStore.selectMsgIndex || '99999ID';
 
-    // 20260807-迁移到 V2：/admin/mmLayIMData/getTip → GET /fe/im/assistant/tips?keyword&assistantId
     // 参数修复：旧参数 keyWord/selectedId → V2 keyword/assistantId。
     const res = await request({
       url: '/fe/im/assistant/tips',
@@ -656,6 +664,13 @@ function handleInputChange(e: Event) {
   const target = e.target as HTMLElement;
   // 获取纯文本内容（用于 canSend 检查和发送）
   inputText.value = target.innerText || target.textContent || '';
+
+  // 触发正在输入状态
+  if (inputText.value.trim().length > 0) {
+    startTyping();
+  } else {
+    stopTyping();
+  }
 
   if (tipTimer.value) {
     clearTimeout(tipTimer.value);

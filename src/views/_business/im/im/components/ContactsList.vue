@@ -42,7 +42,7 @@ function isUserOnline(userId: string | number | undefined | null): boolean {
   // 2. 检查 messageList 中对应用户的在线状态
   const session = systemDesignStore.messageList.find((s: any) => {
     if (s.type !== 'friend') return false;
-    const sessionIds = [s.toUserId, s.targetUserId, s.fromid, s.fromId, s.userId, s.uid, s.id, s.sessionId]
+    const sessionIds = [s.toUserId, s.targetUserId, s.fromId, s.fromid, s.userId, s.uid, s.id, s.sessionId]
       .map((id: any) => (id ? String(id).trim() : ''))
       .filter(Boolean);
     return sessionIds.includes(idStr) || sessionIds.includes(String(Number(userId)));

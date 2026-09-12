@@ -94,9 +94,6 @@ export function resolveImStaticUrl(raw?: string | null): string {
 }
 
 /**
- * 兼容函数：头像URL解析（别名）
- * @deprecated 请使用 resolveImStaticUrl
+ * resolveImStaticUrl 的别名，用于向后兼容
  */
-export function resolveImAvatarUrl(raw?: string | null): string {
-  return resolveImStaticUrl(raw);
-}
+export const resolveImAvatarUrl = resolveImStaticUrl;

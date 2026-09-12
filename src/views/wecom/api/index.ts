@@ -3,14 +3,7 @@
  * 对接 RuoYi-Vue-Plus-5.X /fe/im/* 端点
  */
 import { request } from '@/service/request';
-import type {
-  ImSession,
-  ImMessage,
-  ImGroup,
-  ImContactData,
-  ImUserInfo,
-  SendMessageCommand,
-} from '../types/im';
+import type { ImContactData, ImGroup, ImMessage, ImSession, ImUserInfo, SendMessageCommand } from '../types/im';
 
 // ==================== 会话 ====================
 
@@ -62,12 +55,7 @@ export function fetchSendMessage(data: SendMessageCommand) {
 }
 
 /** 获取聊天记录 */
-export function fetchChatHistory(params: {
-  toUserId: string;
-  type?: string;
-  msgId?: string;
-  limit?: number;
-}) {
+export function fetchChatHistory(params: { toUserId: string; type?: string; msgId?: string; limit?: number }) {
   return request.get<ImMessage[]>('/fe/im/message/history', { params });
 }
 
@@ -164,13 +152,4 @@ export function fetchAvailableMembers(groupId: string) {
 // 20260807-修正错位 URL：旧 /admin/mmLayIMData/getDeptUserData 已下线，迁移到 V2：GET /admin/userselector/tree
 export function fetchDeptUserData() {
   return request.get<ImContactData>('/admin/userselector/tree');
-}
-
-/**
- * 获取 IM 初始化数据
- * TODO(后端待补)：V2 /fe/im/* 无 initData 聚合接口，旧 /admin/mmLayIMData/initData 已下线。
- * 不伪造后端不存在的接口，返回空数据，由调用方兜底。
- */
-export function fetchIMInitData() {
-  return Promise.resolve({ data: null, error: null });
 }

@@ -8,152 +8,12 @@
     - 工作动态：蓝色左边框节标题 + 活动列表（静态数据）
     - 本月任务类别占比：环形图 + 图例（静态数据）
 -->
-<template>
-  <div v-if="visible && session && !collapsed" class="session-info-panel">
-    <!-- 右上角关闭按钮（临时收起整个信息卡片） -->
-    <button
-      type="button"
-      class="panel-close-btn"
-      title="关闭信息卡片"
-      @click="closePanel"
-    >
-      <CarbonIcon name="close" :size="14" />
-    </button>
-
-    <!-- 头部：头像在左，信息在右（节省行） -->
-    <div class="panel-hero">
-      <div class="avatar" :style="avatarStyle">
-        {{ avatarText }}
-      </div>
-      <div class="hero-info">
-        <div class="hero-name">{{ sessionName }}</div>
-        <div class="hero-status-line">
-          <span v-if="!isGroup" class="hero-status" :class="onlineClass">
-            <span class="status-dot" />
-            <span>{{ onlineLabel }}</span>
-          </span>
-          <span v-else class="hero-status hero-group">
-            <CarbonIcon name="user-multiple" :size="12" />
-            <span>群聊 · {{ memberCount }} 人</span>
-          </span>
-          <span class="hero-divider">|</span>
-          <span>{{ titleText || '—' }}</span>
-          <span class="hero-divider">|</span>
-          <span>ID: {{ sessionIdText }}</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- 标签行（浅色底 + 彩色文字） -->
-    <div class="panel-tags">
-      <span class="tag tag-blue">产品部</span>
-      <span class="tag tag-pink">设计师</span>
-      <span class="tag tag-orange">25岁</span>
-    </div>
-
-    <!-- 信息概况 -->
-    <div class="panel-section">
-      <div class="section-title">信息概况</div>
-      <div class="section-grid">
-        <div class="grid-row">
-          <span class="grid-label">部门</span>
-          <span class="grid-value">{{ emptyOrDash(deptText) }}</span>
-        </div>
-        <div class="grid-row">
-          <span class="grid-label">岗位</span>
-          <span class="grid-value">{{ emptyOrDash(titleText) }}</span>
-        </div>
-        <div class="grid-row">
-          <span class="grid-label">上级直系领导</span>
-          <span class="grid-value">—</span>
-        </div>
-        <div class="grid-row">
-          <span class="grid-label">电话</span>
-          <span class="grid-value">
-            {{ emptyOrDash(phoneText) }}
-            <button
-              v-if="phoneText"
-              type="button"
-              class="copy-btn"
-              title="复制电话"
-              @click="copyText(phoneText)"
-            >
-              <CarbonIcon name="copy" :size="12" />
-            </button>
-          </span>
-        </div>
-        <div class="grid-row">
-          <span class="grid-label">邮箱</span>
-          <span class="grid-value">
-            {{ emptyOrDash(emailText) }}
-            <button
-              v-if="emailText"
-              type="button"
-              class="copy-btn"
-              title="复制邮箱"
-              @click="copyText(emailText)"
-            >
-              <CarbonIcon name="copy" :size="12" />
-            </button>
-          </span>
-        </div>
-      </div>
-    </div>
-
-    <!-- 工作动态 -->
-    <div class="panel-section">
-      <div class="section-title section-title-flex">
-        <span>工作动态</span>
-        <span class="section-more">查看全部</span>
-      </div>
-      <div class="activity-list">
-        <div
-          v-for="item in activities"
-          :key="item.id"
-          class="activity-item"
-        >
-          <div class="activity-icon" :style="{ backgroundColor: item.bg, color: item.color }">
-            <CarbonIcon :name="item.icon" :size="14" />
-          </div>
-          <div class="activity-body">
-            <div class="activity-title">{{ item.title }}</div>
-            <div class="activity-desc">{{ item.desc }}</div>
-          </div>
-          <div class="activity-time">{{ item.time }}</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 本月任务类别占比 -->
-    <div class="panel-section">
-      <div class="section-title">本月任务类别占比</div>
-      <div class="task-stats">
-        <div class="donut-wrap">
-          <div class="donut" />
-          <div class="donut-center">
-            <div class="donut-total-label">任务总数</div>
-            <div class="donut-total-num">{{ taskTotal }}</div>
-          </div>
-        </div>
-        <div class="donut-legend">
-          <div
-            v-for="item in taskStats"
-            :key="item.name"
-            class="legend-row"
-          >
-            <span class="legend-dot" :style="{ backgroundColor: item.color }" />
-            <span class="legend-name">{{ item.name }}</span>
-            <span class="legend-num">{{ item.count }}</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { getImUserStatus } from '@/service/api/im-status';
 import CarbonIcon from '@/components/icon/CarbonIcon.vue';
+import MyDevicesPanel from '@/views/_business/im/im/components/MyDevicesPanel.vue';
+import { sessionPeerId } from '@/views/_business/im/im/utils/im-ids';
 
 interface SessionData {
   id?: string | number;
@@ -217,9 +77,33 @@ function closePanel() {
 
 /* ────────── 工作动态（静态数据） ────────── */
 const activities = [
-  { id: 1, icon: 'document', bg: 'rgba(24,144,255,0.12)', color: '#1890FF', title: '发布了产品需求文档', desc: '智协云3.0版本用户管理模块...', time: '今天 10:23' },
-  { id: 2, icon: 'task', bg: 'rgba(82,196,26,0.12)', color: '#52C41A', title: '完成了用户调研任务', desc: '新版个人中心页面用户体验调研', time: '今天 10:23' },
-  { id: 3, icon: 'calendar', bg: 'rgba(250,140,22,0.12)', color: '#FAAD14', title: '安排了产品评审会议', desc: '邀请了开发团队和设计团队进...', time: '今天 10:23' }
+  {
+    id: 1,
+    icon: 'document',
+    bg: 'rgba(24,144,255,0.12)',
+    color: '#1890FF',
+    title: '发布了产品需求文档',
+    desc: '智协云3.0版本用户管理模块...',
+    time: '今天 10:23'
+  },
+  {
+    id: 2,
+    icon: 'task',
+    bg: 'rgba(82,196,26,0.12)',
+    color: '#52C41A',
+    title: '完成了用户调研任务',
+    desc: '新版个人中心页面用户体验调研',
+    time: '今天 10:23'
+  },
+  {
+    id: 3,
+    icon: 'calendar',
+    bg: 'rgba(250,140,22,0.12)',
+    color: '#FAAD14',
+    title: '安排了产品评审会议',
+    desc: '邀请了开发团队和设计团队进...',
+    time: '今天 10:23'
+  }
 ];
 
 /* ────────── 本月任务类别占比（静态数据） ────────── */
@@ -261,17 +145,43 @@ const sessionIdText = computed(() => {
   return id ? String(id) : '—';
 });
 
-const onlineClass = computed(() => {
+/** 侧栏在线态：优先拉 /fe/im/status，再回落会话字段 */
+const peerLiveStatus = ref('');
+const peerIdForStatus = computed(() => {
+  if (isGroup.value || !props.session) return '';
+  return sessionPeerId(props.session as any) || String(props.session.toUserId || props.session.userId || '');
+});
+
+watch(
+  peerIdForStatus,
+  async uid => {
+    peerLiveStatus.value = '';
+    if (!uid) return;
+    try {
+      const res = await getImUserStatus(uid);
+      const data = (res as any)?.data || res;
+      if (data?.status) peerLiveStatus.value = String(data.status);
+    } catch {
+      // 忽略网络失败，用会话缓存态
+    }
+  },
+  { immediate: true }
+);
+
+const resolvedOnlineStatus = computed(() => {
   const s = props.session;
   if (!s || isGroup.value) return '';
-  const online = s.onlineStatus || (s.userState ? 'online' : '');
-  return `online-${online || 'offline'}`;
+  return peerLiveStatus.value || s.onlineStatus || (s.userState ? 'online' : 'offline') || 'offline';
+});
+
+const onlineClass = computed(() => {
+  if (!props.session || isGroup.value) return '';
+  return `online-${resolvedOnlineStatus.value || 'offline'}`;
 });
 
 const onlineLabel = computed(() => {
-  const s = props.session;
-  if (!s || isGroup.value) return '';
-  const online = s.onlineStatus || (s.userState ? 'online' : 'offline');
+  if (!props.session || isGroup.value) return '';
+  const online = resolvedOnlineStatus.value;
   const map: Record<string, string> = {
     online: '在线',
     busy: '忙碌',
@@ -298,10 +208,134 @@ async function copyText(text: string) {
 }
 </script>
 
+<template>
+  <div v-if="visible && session && !collapsed" class="session-info-panel">
+    <!-- 右上角关闭按钮（临时收起整个信息卡片） -->
+    <button type="button" class="panel-close-btn" title="关闭信息卡片" @click="closePanel">
+      <CarbonIcon name="close" :size="14" />
+    </button>
+
+    <!-- 头部：头像在左，信息在右（节省行） -->
+    <div class="panel-hero">
+      <div class="avatar" :style="avatarStyle">
+        {{ avatarText }}
+      </div>
+      <div class="hero-info">
+        <div class="hero-name">{{ sessionName }}</div>
+        <div class="hero-status-line">
+          <span v-if="!isGroup" class="hero-status" :class="onlineClass">
+            <span class="status-dot" />
+            <span>{{ onlineLabel }}</span>
+          </span>
+          <span v-else class="hero-status hero-group">
+            <CarbonIcon name="user-multiple" :size="12" />
+            <span>群聊 · {{ memberCount }} 人</span>
+          </span>
+          <span class="hero-divider">|</span>
+          <span>{{ titleText || '—' }}</span>
+          <span class="hero-divider">|</span>
+          <span>ID: {{ sessionIdText }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 标签行（浅色底 + 彩色文字） -->
+    <div class="panel-tags">
+      <span class="tag tag-blue">产品部</span>
+      <span class="tag tag-pink">设计师</span>
+      <span class="tag tag-orange">25岁</span>
+    </div>
+
+    <!-- 信息概况 -->
+    <div class="panel-section">
+      <div class="section-title">信息概况</div>
+      <div class="section-grid">
+        <div class="grid-row">
+          <span class="grid-label">部门</span>
+          <span class="grid-value">{{ emptyOrDash(deptText) }}</span>
+        </div>
+        <div class="grid-row">
+          <span class="grid-label">岗位</span>
+          <span class="grid-value">{{ emptyOrDash(titleText) }}</span>
+        </div>
+        <div class="grid-row">
+          <span class="grid-label">上级直系领导</span>
+          <span class="grid-value">—</span>
+        </div>
+        <div class="grid-row">
+          <span class="grid-label">电话</span>
+          <span class="grid-value">
+            {{ emptyOrDash(phoneText) }}
+            <button v-if="phoneText" type="button" class="copy-btn" title="复制电话" @click="copyText(phoneText)">
+              <CarbonIcon name="copy" :size="12" />
+            </button>
+          </span>
+        </div>
+        <div class="grid-row">
+          <span class="grid-label">邮箱</span>
+          <span class="grid-value">
+            {{ emptyOrDash(emailText) }}
+            <button v-if="emailText" type="button" class="copy-btn" title="复制邮箱" @click="copyText(emailText)">
+              <CarbonIcon name="copy" :size="12" />
+            </button>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- P1-1：我的状态 / 在线设备 / 踢出 -->
+    <div class="panel-section panel-section-devices">
+      <div class="section-title">实时状态与设备</div>
+      <MyDevicesPanel />
+    </div>
+
+    <!-- 工作动态 -->
+    <div class="panel-section">
+      <div class="section-title section-title-flex">
+        <span>工作动态</span>
+        <span class="section-more">查看全部</span>
+      </div>
+      <div class="activity-list">
+        <div v-for="item in activities" :key="item.id" class="activity-item">
+          <div class="activity-icon" :style="{ backgroundColor: item.bg, color: item.color }">
+            <CarbonIcon :name="item.icon" :size="14" />
+          </div>
+          <div class="activity-body">
+            <div class="activity-title">{{ item.title }}</div>
+            <div class="activity-desc">{{ item.desc }}</div>
+          </div>
+          <div class="activity-time">{{ item.time }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 本月任务类别占比 -->
+    <div class="panel-section">
+      <div class="section-title">本月任务类别占比</div>
+      <div class="task-stats">
+        <div class="donut-wrap">
+          <div class="donut" />
+          <div class="donut-center">
+            <div class="donut-total-label">任务总数</div>
+            <div class="donut-total-num">{{ taskTotal }}</div>
+          </div>
+        </div>
+        <div class="donut-legend">
+          <div v-for="item in taskStats" :key="item.name" class="legend-row">
+            <span class="legend-dot" :style="{ backgroundColor: item.color }" />
+            <span class="legend-name">{{ item.name }}</span>
+            <span class="legend-num">{{ item.count }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
 <style scoped>
 /* ─── 容器：融入 chat-main 背景，右侧竖线分隔 ─── */
 .session-info-panel {
-  position: relative;            /* 为折叠按钮提供定位上下文 */
+  position: relative; /* 为折叠按钮提供定位上下文 */
   width: 320px;
   flex-shrink: 0;
   background: transparent;
@@ -333,7 +367,9 @@ async function copyText(text: string) {
   cursor: pointer;
   padding: 0;
   z-index: 10;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
 }
 .panel-close-btn:hover {
   background: #ff4d4f;
@@ -406,9 +442,15 @@ async function copyText(text: string) {
   border-radius: 50%;
   background: #52c41a;
 }
-.online-busy .status-dot { background: #ff4d4f; }
-.online-away .status-dot { background: #faad14; }
-.online-offline .status-dot { background: #bfbfbf; }
+.online-busy .status-dot {
+  background: #ff4d4f;
+}
+.online-away .status-dot {
+  background: #faad14;
+}
+.online-offline .status-dot {
+  background: #bfbfbf;
+}
 
 .hero-group {
   display: inline-flex;
@@ -438,9 +480,18 @@ async function copyText(text: string) {
   font-weight: 500;
   line-height: 1.6;
 }
-.tag-blue   { background: #e6f7ff; color: #1890ff; }
-.tag-pink   { background: #fff0f6; color: #eb2f96; }
-.tag-orange { background: #fff7e6; color: #fa8c16; }
+.tag-blue {
+  background: #e6f7ff;
+  color: #1890ff;
+}
+.tag-pink {
+  background: #fff0f6;
+  color: #eb2f96;
+}
+.tag-orange {
+  background: #fff7e6;
+  color: #fa8c16;
+}
 
 /* ─── 区块（信息概况 / 工作动态 / 任务占比） ─── */
 .panel-section {
@@ -523,7 +574,9 @@ async function copyText(text: string) {
   cursor: pointer;
   padding: 0;
   flex-shrink: 0;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
 }
 .copy-btn:hover {
   background: #e6f7ff;
@@ -600,13 +653,7 @@ async function copyText(text: string) {
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  background: conic-gradient(
-    #1890FF 0% 40%,
-    #52C41A 40% 65%,
-    #FAAD14 65% 80%,
-    #F5222D 80% 92%,
-    #87E8DE 92% 100%
-  );
+  background: conic-gradient(#1890ff 0% 40%, #52c41a 40% 65%, #faad14 65% 80%, #f5222d 80% 92%, #87e8de 92% 100%);
   -webkit-mask: radial-gradient(circle, transparent 58%, #000 59%);
   mask: radial-gradient(circle, transparent 58%, #000 59%);
 }

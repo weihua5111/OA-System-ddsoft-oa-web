@@ -6,6 +6,7 @@
  */
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import type { Message } from '../types/im';
+import { messageFromId, messageKey } from '../utils/im-ids';
 
 interface Props {
   messages: Message[];
@@ -36,7 +37,7 @@ const isLoadingMore = ref(false);
 const heightMap = ref<Record<string, number>>({});
 
 function msgKey(msg: Message, index: number): string {
-  return String(msg.msgId || msg.cid || msg.id || index);
+  return messageKey(msg) || String(index);
 }
 
 function heightOf(index: number): number {
@@ -138,7 +139,7 @@ function scrollToBottom(smooth = true) {
 }
 
 function scrollToMessage(msgId: string) {
-  const index = props.messages.findIndex(m => String(m.msgId || m.cid || m.id) === String(msgId));
+  const index = props.messages.findIndex(m => messageKey(m) === String(msgId));
   if (index < 0 || !containerRef.value) return;
   containerRef.value.scrollTo({
     top: prefixHeights.value[index] || 0,

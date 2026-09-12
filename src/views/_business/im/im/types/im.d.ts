@@ -100,7 +100,7 @@ export interface Message extends MessageBase {
   status?: MessageStatus;
   /** P0-1: 消息详细状态（状态机） */
   detailStatus?: MessageDetailStatus;
-  /** 客户端消息ID */
+  /** 客户端消息ID（遗留只读；新消息只用 msgId） */
   cid?: string;
   /** 回复信息 */
   replyInfo?: ReplyInfo;
@@ -478,7 +478,7 @@ export interface SysMessage {
 
 /** ========== API 相关类型 ========== */
 
-/** IM 初始化数据 */
+/** IM 初始化数据（LayIM 聚合结构遗留；V2 无对应接口，勿再依赖） */
 export interface IMInitData {
   /** 当前用户 */
   mine: UserInfo;
@@ -564,7 +564,7 @@ export interface SendMessageParams {
   msgSourceId?: string;
   /** 消息来源类型 */
   msgSourceType?: MsgSourceType;
-  /** 客户端消息ID */
+  /** 客户端消息ID（遗留只读；新消息只用 msgId） */
   cid?: string;
   /** 回复信息 */
   replyInfo?: ReplyInfo;

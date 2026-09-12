@@ -4,6 +4,7 @@
  * MessageArea DOM 窗口与 VirtualMessageList slot 共用。
  */
 import type { Message } from '../types/im';
+import { messageFromId, messageKey } from '../utils/im-ids';
 import MessageBubbleContent from './MessageBubbleContent.vue';
 import MessageStatusIcon from './MessageStatusIcon.vue';
 import MessageWithdrawButton from './MessageWithdrawButton.vue';
@@ -52,7 +53,7 @@ const emit = defineEmits<{
 }>();
 
 const keyPrefix = () => {
-  const id = props.msg?.msgId || props.msg?.cid || props.msg?.id || props.index;
+  const id = messageKey(props.msg) || props.index;
   return `${props.isMine ? 'mine' : 'other'}-${id}`;
 };
 </script>
@@ -99,7 +100,6 @@ const keyPrefix = () => {
           />
         </div>
         <div class="message-time">{{ timeText }}</div>
-        <MessageReadReceipt v-if="!msg.mine" :message="msg" :is-group="isGroup" :show-detail="false" />
       </div>
     </div>
 

@@ -5,10 +5,11 @@
  * - 文本：content = 文本
  * - 图片/文件/音视频：content 与 fileUrl 均为统一附件相对路径（如 /im/yyyy-MM/xxx）
  * - 元数据走独立字段：fileName / fileSize / url
- * - 入站可短暂读 fromid/cid（后端过渡字段），出站一律 camelCase
+ * - 线协议仅 camelCase：fromId / msgId
  */
 
 import type { ChatType, Message, MessageContentType } from '../types/im';
+import { messageKey } from './im-ids';
 
 const MEDIA_TYPES = new Set<string>(['IMAGE', 'FILE', 'VOICE', 'VIDEO']);
 
@@ -17,9 +18,7 @@ export interface ImRealtimePayload {
   id?: string;
   groupId?: string;
   msgId?: string;
-  cid?: string;
   fromId?: string;
-  fromid?: string;
   toUserId?: string;
   msgSourceId?: string;
   username?: string;
@@ -33,8 +32,56 @@ export interface ImRealtimePayload {
   url?: string;
   fileName?: string;
   fileSize?: number | string;
+  duration?: number | string;
+  voiceDuration?: number | string;
   replyInfo?: unknown;
+  /** 扁平引用字段（历史/推送偶发无嵌套 replyInfo） */
+  replyMsgId?: string;
+  replyCid?: string;
+  replyContent?: string;
+  readState?: number | string;
+  isWithdrawn?: string | number | boolean;
+  isWithdraw?: string | number | boolean;
+  messageId?: string;
+  fromUserId?: string;
   [key: string]: unknown;
+}
+
+function resolveReplyInfo(payload: ImRealtimePayload, withdrawn: boolean): Message['replyInfo'] | undefined {
+  if (withdrawn) return undefined;
+  const nested = payload.replyInfo;
+  if (nested && typeof nested === 'object') {
+    const info = nested as Record<string, unknown>;
+    const msgId = asString(info.msgId) || asString(info.messageId);
+    const content = asString(info.content);
+    if (msgId || content) {
+      return {
+        msgId,
+        username: asString(info.username) || asString(info.fromName),
+        content,
+        contentType: (asString(info.contentType) || 'TEXT') as MessageContentType
+      };
+    }
+  }
+  const replyMsgId = asString(payload.replyMsgId) || asString(payload.replyCid);
+  const replyContent = asString(payload.replyContent);
+  if (!replyMsgId && !replyContent) return undefined;
+  return {
+    msgId: replyMsgId,
+    username: '',
+    content: replyContent,
+    contentType: 'TEXT' as MessageContentType
+  };
+}
+
+function resolveReadState(payload: ImRealtimePayload, mine: boolean): 0 | 1 {
+  const raw = payload.readState;
+  if (raw === 0 || raw === '0') return 0;
+  if (raw === 1 || raw === '1') return 1;
+  const n = asNumber(raw);
+  if (n === 0 || n === 1) return n;
+  // 无服务端字段时：对方消息视为已读展示位；己方默认未读（等回执）
+  return mine ? 0 : 1;
 }
 
 function asString(value: unknown): string {
@@ -69,11 +116,16 @@ function normalizeContentType(raw: unknown): MessageContentType {
 function resolveMediaUrl(payload: ImRealtimePayload, content: string, contentType: MessageContentType): string {
   if (!MEDIA_TYPES.has(contentType)) return '';
   const fromFields = asString(payload.fileUrl) || asString(payload.url);
-  if (fromFields) return fromFields;
-  // content 即相对路径；拒绝任何 LayIM 包装串
+  if (fromFields && !(contentType === 'VOICE' && looksLikeDurationOnly(fromFields))) return fromFields;
+  // content 即相对路径；拒绝任何 LayIM 包装串 / 旧客户端把时长塞进 content
   if (!content) return '';
   if (content.startsWith('img[') || content.startsWith('file(')) return '';
+  if (contentType === 'VOICE' && looksLikeDurationOnly(content)) return '';
   return content;
+}
+
+function looksLikeDurationOnly(content: string): boolean {
+  return /^\d{1,4}(\.\d+)?$/.test(String(content || '').trim());
 }
 
 function resolveRichContent(content: string, contentType: MessageContentType): string | unknown {
@@ -97,13 +149,17 @@ export function normalizeImMessage(
   payload: ImRealtimePayload,
   options: { currentUserId: string; chatType: ChatType }
 ): Message | null {
-  const msgId = asString(payload.msgId) || asString(payload.cid);
+  const msgId = asString(payload.msgId) || asString(payload.messageId);
   if (!msgId) return null;
 
-  const fromId = asString(payload.fromId) || asString(payload.fromid);
-  const contentType = normalizeContentType(payload.contentType);
-  const rawContent = asString(payload.content);
-  const mediaUrl = resolveMediaUrl(payload, rawContent, contentType);
+  const fromId = asString(payload.fromId) || asString(payload.fromUserId);
+  const withdrawn =
+    asString(payload.isWithdrawn) === '1' ||
+    asString(payload.isWithdraw) === '1' ||
+    normalizeContentType(payload.contentType) === ('withdraw' as MessageContentType);
+  const contentType = withdrawn ? ('withdraw' as MessageContentType) : normalizeContentType(payload.contentType);
+  const rawContent = withdrawn ? '[撤回消息]' : asString(payload.content);
+  const mediaUrl = withdrawn ? '' : resolveMediaUrl(payload, rawContent, contentType);
   const mine = Boolean(fromId) && fromId === options.currentUserId;
 
   let peerId = '';
@@ -133,7 +189,6 @@ export function normalizeImMessage(
 
   const message: Message = {
     msgId,
-    cid: msgId,
     fromId,
     fromName: asString(payload.fromName) || asString(payload.username),
     fromAvatar: asString(payload.fromAvatar) || asString(payload.avatar),
@@ -143,13 +198,13 @@ export function normalizeImMessage(
     content: displayContent,
     contentType,
     timestamp: ts,
-    readState: mine ? 0 : 1,
+    readState: resolveReadState(payload, mine),
     msgReceiveType: 0,
     msgSourceType: 1,
-    isWithdraw: contentType === ('withdraw' as MessageContentType) ? '1' : '0',
+    isWithdraw: withdrawn ? '1' : '0',
     mine,
     status: 'ok',
-    replyInfo: payload.replyInfo as Message['replyInfo']
+    replyInfo: resolveReplyInfo(payload, withdrawn)
   };
 
   if (mediaUrl) {
@@ -158,6 +213,14 @@ export function normalizeImMessage(
   }
   if (fileName) message.fileName = fileName;
   if (fileSize != null) message.fileSize = String(fileSize);
+
+  const duration =
+    asNumber(payload.duration) ??
+    asNumber(payload.voiceDuration) ??
+    (contentType === 'VOICE' && looksLikeDurationOnly(rawContent) ? Math.round(Number(rawContent)) : undefined);
+  if (duration != null && duration > 0) {
+    message.duration = duration;
+  }
 
   if (contentType === 'DATA' || contentType === 'article' || contentType === 'SYS_HELPER') {
     message.contentArr = resolveRichContent(rawContent, contentType) as Message['contentArr'];
@@ -202,8 +265,8 @@ export function sortImMessagesChronological<
     const ta = getImMessageTimeMs(a);
     const tb = getImMessageTimeMs(b);
     if (ta !== tb) return ta - tb;
-    const ka = String(a?.msgId || a?.cid || a?.id || '');
-    const kb = String(b?.msgId || b?.cid || b?.id || '');
+    const ka = messageKey(a);
+    const kb = messageKey(b);
     if (ka < kb) return -1;
     if (ka > kb) return 1;
     return 0;

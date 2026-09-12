@@ -23,8 +23,17 @@ function ingestWarn(...args: any[]) {
 }
 
 export function isHeartbeatMessage(data: any): boolean {
-  if (!data) return false;
-  const str = typeof data === 'string' ? data.trim() : '';
+  if (data == null) return false;
+
+  // 已解析的对象帧：仅按 type/event/kind 判断
+  if (typeof data === 'object') {
+    const t = String(data.type || data.event || data.kind || '').toLowerCase();
+    return ['heartbeat', 'heartcheck', 'keepalive', 'ping', 'probe'].includes(t);
+  }
+
+  if (typeof data !== 'string') return false;
+  const str = data.trim();
+  // 空串 / 纯心跳文本
   if (!str || str === '{}' || str === 'heartCheck' || str === '"heartCheck"' || str === 'ping' || str === '"ping"') {
     return true;
   }
@@ -73,7 +82,7 @@ export function ingestRealtimeChatMessage(
   if (viewingThisSession) return;
 
   const session = systemDesignStore.messageList.find((s: any) => {
-    const keys = [s.sessionId, s.msgSessionId, s.id, s.toUserId, s.targetUserId, s.groupId, s.fromid].map(x =>
+    const keys = [s.sessionId, s.msgSessionId, s.id, s.toUserId, s.targetUserId, s.groupId, s.fromId].map(x =>
       String(x || '')
     );
     return keys.includes(sessionId);
@@ -111,25 +120,61 @@ export function ingestRealtimeChatMessage(
 
 /** 处理已读回执（msg_state） */
 export function handleReadReceipt(data: any, currentUserId: string) {
-  const readerId = String(data?.fromid || data?.id || '');
-  if (!readerId) return;
+  const readerId = String(data?.fromId || data?.id || '');
+  if (!readerId || readerId === currentUserId) return;
+  const endMsgId = String(data?.endMsgId || '');
+  // 群回执可选带 groupId/sessionId，避免无位点时串改所有群
+  const groupHint = String(data?.groupId || data?.sessionId || '').trim();
 
   const systemDesignStore = useSystemDesignStore();
-  const isMineToReader = (m: any) => {
-    const toId = String(m.toUserId ?? m.toid ?? '');
-    const mine = m.mine === true || String(m.fromId ?? m.fromid ?? '') === currentUserId;
-    return mine && toId === readerId;
-  };
-
   let changed = false;
+
   systemDesignStore.messageList.forEach((s: any) => {
     if (!Array.isArray(s.message)) return;
-    s.message = s.message.map((m: any) => {
-      if (isMineToReader(m) && m.readState !== 1) {
-        changed = true;
-        return { ...m, readState: 1, isRead: true };
+    const isGroup = String(s.type || s.sessionType || '') === 'group';
+
+    if (isGroup && groupHint) {
+      const keys = [s.groupId, s.toUserId, s.sessionId, s.msgSessionId, s.chatSessionId, s.id].map(x =>
+        String(x || '')
+      );
+      if (!keys.includes(groupHint)) return;
+    }
+
+    let endTs = 0;
+    let hasEndInSession = false;
+    if (endMsgId) {
+      const endMsg = s.message.find((m: any) => String(m.msgId || m.id || '') === endMsgId);
+      if (endMsg) {
+        hasEndInSession = true;
+        endTs = Number(endMsg.timestamp || 0);
       }
-      return m;
+    }
+
+    s.message = s.message.map((m: any) => {
+      const mine = m.mine === true || String(m.fromId ?? '') === currentUserId;
+      if (!mine || m.readState === 1) return m;
+
+      let match = false;
+      if (isGroup) {
+        // 群聊 toUserId=groupId，不能用 readerId 比对
+        if (endMsgId) {
+          // 只动包含该位点的会话；无位点命中则不动（防串群）
+          if (!hasEndInSession && !groupHint) return m;
+          const mid = String(m.msgId || m.id || '');
+          match = mid === endMsgId || (endTs > 0 && Number(m.timestamp || 0) <= endTs);
+        } else if (groupHint) {
+          match = true;
+        } else {
+          // 无群提示且无位点：拒绝全量标已读
+          match = false;
+        }
+      } else {
+        match = String(m.toUserId ?? '') === readerId;
+      }
+
+      if (!match) return m;
+      changed = true;
+      return { ...m, readState: 1, isRead: true };
     });
   });
   if (changed) systemDesignStore.saveStateToStorage();
@@ -268,6 +313,35 @@ export function handleStateChangeNotification(data: any) {
   }
 }
 
+/** 处理正在输入（typing） */
+export function handleTypingNotification(data: any, currentUserId: string) {
+  const fromUserId = String(data?.fromUserId || data?.fromId || data?.userId || '').trim();
+  if (!fromUserId || fromUserId === String(currentUserId || '')) return;
+
+  const sessionType = String(data?.sessionType || 'friend').toLowerCase();
+  const isGroup = sessionType === 'group' || sessionType === 'groupchat';
+  // 私聊：会话键=对方(from)；群聊：会话键=群ID
+  const sessionId = String(
+    data?.sessionId || (isGroup ? data?.toUserId || data?.groupId : fromUserId) || fromUserId
+  ).trim();
+  if (!sessionId) return;
+
+  const rawFlag = data?.isTyping;
+  const isTyping =
+    rawFlag === true ||
+    rawFlag === 1 ||
+    String(rawFlag).toLowerCase() === 'true' ||
+    String(data?.action || '').toLowerCase() === 'start';
+
+  useSystemDesignStore().updateTypingStatus({
+    fromUserId,
+    sessionId,
+    isTyping,
+    ttlMs: 5000
+  });
+  ingestLog('[IM Ingest] typing:', { fromUserId, sessionId, isTyping });
+}
+
 /**
  * 分发非连接控制类实时帧（不含 occupy_user 的断连侧效应）。
  * @returns true=已识别并处理；false=未知 type（由调用方决定）
@@ -276,7 +350,12 @@ export function dispatchRealtimePayload(data: any, opts: { currentUserId: string
   if (opts.isAppUnmounted) return true;
   if (isHeartbeatMessage(data)) return true;
   if (!data || !data.type) return true;
-  if (!canAcceptMessage(data)) return true;
+
+  // 去重仅针对聊天消息；撤回/已读/状态等控制帧常复用 msgId，不能挡掉
+  const frameType = String(data.type);
+  if ((frameType === 'friend' || frameType === 'group') && !canAcceptMessage(data)) {
+    return true;
+  }
 
   const systemDesignStore = useSystemDesignStore();
 
@@ -288,7 +367,7 @@ export function dispatchRealtimePayload(data: any, opts: { currentUserId: string
       ingestRealtimeChatMessage(data as ImRealtimePayload, 'group', opts.currentUserId);
       return true;
     case 'user_login': {
-      const targetUserId = String(data.userid || '');
+      const targetUserId = String(data.userId || data.userid || '');
       const isOnline = data.content === 'online';
       const status = isOnline ? 'online' : 'offline';
       if (isOnline) {
@@ -314,9 +393,54 @@ export function dispatchRealtimePayload(data: any, opts: { currentUserId: string
     case 'message_state':
       handleStateChangeNotification(data);
       return true;
+    case 'typing':
+      handleTypingNotification(data, opts.currentUserId);
+      return true;
+    case 'user_status': {
+      const targetUserId = String(data.userId || data.userid || '');
+      const status = String(data.status || data.content || 'online').toLowerCase();
+      if (targetUserId) {
+        systemDesignStore.updateUserOnlineStatus({
+          userId: targetUserId,
+          status: status === 'offline' ? 'offline' : 'online'
+        });
+        systemDesignStore.updateUserPresenceStatus({ userId: targetUserId, status });
+      }
+      return true;
+    }
+    case 'device_kick': {
+      handleDeviceKick(data, opts.currentUserId);
+      return true;
+    }
     case 'occupy_user':
       return false;
     default:
       return true;
+  }
+}
+
+/** 被踢出：本端 deviceId 匹配则断开 */
+export function handleDeviceKick(data: any, currentUserId: string) {
+  const targetUserId = String(data?.userId || '').trim();
+  const deviceId = String(data?.deviceId || '').trim();
+  if (!deviceId) return;
+  if (targetUserId && currentUserId && targetUserId !== String(currentUserId)) return;
+
+  let localDeviceId = '';
+  try {
+    localDeviceId = localStorage.getItem('im_client_instance_id') || '';
+  } catch {
+    /* ignore */
+  }
+
+  if (localDeviceId && localDeviceId === deviceId) {
+    ingestLog('[IM Ingest] 本端被踢出，断开连接:', deviceId);
+    import('@/views/_business/im/im/composables/useImWebSocket')
+      .then(mod => {
+        mod.disconnect?.();
+      })
+      .catch(() => {
+        /* ignore */
+      });
   }
 }

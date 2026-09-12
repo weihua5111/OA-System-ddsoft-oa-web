@@ -123,8 +123,13 @@ const activeSessionType = computed(() => {
 const activeSessionOnline = computed(() => {
   const s = activeSessionData.value;
   if (!s || s.type === 'group') return '';
+  const peerId = String(s.toUserId || s.userId || s.targetUserId || '');
+  const presence = peerId ? im.store.userPresenceStatusMap?.[peerId] : '';
+  if (presence) return presence;
   return s.onlineStatus || (s.userState ? 'online' : '');
 });
+
+const typingHint = computed(() => im.store.currentTypingHint || '');
 
 /* ────────── 过滤排序后的会话列表（含渲染窗口，避免超大会话列表卡顿） ────────── */
 const SESSION_RENDER_WINDOW = 80;
@@ -521,8 +526,9 @@ const statusLabelMap: Record<string, string> = {
                     {{ activeSessionData?.memberCount || activeSessionData?.groupUserCount || '' }}人
                   </span>
                 </h4>
+                <span v-if="typingHint" class="header-status header-typing">{{ typingHint }}</span>
                 <span
-                  v-if="activeSessionOnline"
+                  v-else-if="activeSessionOnline"
                   class="header-status"
                   :style="{ color: statusColorMap[activeSessionOnline] }"
                 >
@@ -894,6 +900,9 @@ const statusLabelMap: Record<string, string> = {
 .header-status {
   font-size: 11px;
   font-weight: 500;
+}
+.header-typing {
+  color: #1890ff;
 }
 .header-right {
   display: flex;

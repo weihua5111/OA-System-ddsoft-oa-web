@@ -13,7 +13,7 @@ import { request } from '@/service/request';
 export function getDeptUserData() {
   return request<any>({
     url: '/admin/userselector/tree',
-    method: 'get',
+    method: 'get'
   });
 }
 
@@ -24,7 +24,7 @@ export function getDeptTree(params?: { parentId?: string | number }) {
   return request<any>({
     url: '/sys/dept/tree',
     method: 'get',
-    params,
+    params
   });
 }
 
@@ -35,6 +35,43 @@ export function getUserList(params?: any) {
   return request<any>({
     url: '/sys/user/list',
     method: 'get',
-    params,
+    params
+  });
+}
+
+/**
+ * 用户选择器列表（关键词 / 部门分页）
+ * GET /admin/userselector/list
+ */
+export function getUserSelectorList(params?: {
+  keyword?: string;
+  name?: string;
+  deptId?: string;
+  pageNum?: number;
+  pageSize?: number;
+  id?: string;
+}) {
+  return request<any[]>({
+    url: '/admin/userselector/list',
+    method: 'get',
+    params: {
+      keyword: params?.keyword ?? params?.name,
+      deptId: params?.deptId,
+      pageNum: params?.pageNum,
+      pageSize: params?.pageSize,
+      id: params?.id
+    }
+  });
+}
+
+/**
+ * 设置收藏联系人
+ * POST /admin/userselector/setfavuser
+ */
+export function setUserFavcate(data: { adduserids?: string[]; deluserids?: string[] }) {
+  return request<undefined>({
+    url: '/admin/userselector/setfavuser',
+    method: 'post',
+    data
   });
 }

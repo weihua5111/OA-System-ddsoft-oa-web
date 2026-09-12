@@ -1,6 +1,7 @@
 /**
  * IM 传输 URL / 鉴权解析（从 useImWebSocket 抽出）
  */
+import { detectImDeviceType } from '@/service/api/im-status';
 import { getToken } from '@/store/modules/auth/shared';
 import { localStg } from '@/utils/storage';
 import { getOrCreateImTabInstanceId } from '@/utils/websocket';
@@ -79,7 +80,10 @@ export function buildImWebSocketUrl(opts?: { warn?: (...a: any[]) => void; log?:
   params.set('Authorization', `Bearer ${token}`);
   params.set('userId', String(userId));
   if (clientId) params.set('clientid', clientId);
-  params.set('instanceId', getOrCreateImTabInstanceId());
+  const deviceId = getOrCreateImTabInstanceId();
+  params.set('instanceId', deviceId);
+  params.set('deviceId', deviceId);
+  params.set('deviceType', detectImDeviceType());
 
   const wsUrl = `${protocol}//${window.location.host}${IM_WS_PROXY_PATH}/${encodeURIComponent(String(userId))}?${params.toString()}`;
   opts?.log?.('[IM] WebSocket URL:', wsUrl.replace(/Authorization=[^&]+/, 'Authorization=***'));
