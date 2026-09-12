@@ -328,7 +328,8 @@ function handlePreviewFile(file: ContractFilePO) {
   if (!file) return;
   openFilePreview({
     fileName: file.fileName || file.name || '文件',
-    fileHref: file.filePath || file.fileHref || file.fileUrl || file.url || ''
+    fileHref: file.filePath || file.fileHref || file.fileUrl || file.url || '',
+    fileSize: (file as any).fileSize ?? (file as any).size ?? null
   });
 }
 

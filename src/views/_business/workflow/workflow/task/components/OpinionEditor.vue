@@ -166,7 +166,8 @@ function previewFile(item: AttachmentItem) {
   if (!item?.url) return;
   openFilePreview({
     fileName: item.name || '文件',
-    fileHref: item.url
+    fileHref: item.url,
+    fileSize: (item as any).fileSize ?? (item as any).size ?? null
   });
 }
 

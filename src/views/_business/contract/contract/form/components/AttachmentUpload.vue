@@ -135,7 +135,8 @@ function handlePreview(file: any) {
   openFilePreview({
     fileName: file.fileName || file.name || '文件',
     fileHref: filePath,
-    fileId: file.id || file.fileId || null
+    fileId: file.fileId || null,
+    fileSize: file.fileSize ?? file.size ?? null
   });
 }
 

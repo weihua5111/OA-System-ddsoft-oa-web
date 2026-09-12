@@ -170,7 +170,8 @@ function uploadPreview(file: Record<string, any>, column: Record<string, any>, d
   } else {
     openFilePreview({
       fileName: file.name || file.fileName || '文件',
-      fileHref: file.url || file.fileHref || ''
+      fileHref: file.url || file.fileHref || '',
+      fileSize: file.size ?? file.fileSize ?? null
     });
   }
 }
@@ -244,6 +245,7 @@ function uploadPreview(file: Record<string, any>, column: Record<string, any>, d
     :range="item.range"
     :icon-list="item.iconList"
     :check-strictly="item.checkStrictly"
+    v-model="form[item.prop]"
     :separator="item.separator"
     :show-file-list="item.showFileList"
     :show-input="item.showInput"
@@ -254,7 +256,6 @@ function uploadPreview(file: Record<string, any>, column: Record<string, any>, d
     :start-placeholder="item.startPlaceholder"
     :step="item.step"
     :suffix-icon="item.suffixIcon"
-    v-model="form[item.prop]"
     :texts="item.texts"
     :tip="item.tip"
     :type="item.type"

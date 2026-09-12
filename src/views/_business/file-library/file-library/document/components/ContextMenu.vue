@@ -233,7 +233,8 @@ function handleOpen() {
     openFilePreview({
       fileId: props.file.id,
       fileName: props.file.fileShowName || props.file.fileName || '文件',
-      fileHref: props.file.fileHref || props.file.fileUrl || ''
+      fileHref: props.file.fileHref || props.file.fileUrl || '',
+      fileSize: (props.file as any).fileSize ?? (props.file as any).size ?? null
     });
   }
 }

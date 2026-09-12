@@ -44,7 +44,8 @@ function openUnifiedPreview(file: any) {
   openFilePreview({
     fileId: file.id ?? currentFileId.value,
     fileName: file.fileShowName || file.fileName || '文件',
-    fileHref: file.fileHref || ''
+    fileHref: file.fileHref || '',
+    fileSize: file.fileSize ?? file.size ?? null
   });
 }
 

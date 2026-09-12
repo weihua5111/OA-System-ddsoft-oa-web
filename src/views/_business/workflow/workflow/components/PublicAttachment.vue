@@ -260,7 +260,8 @@ function handlePreview(attachment: AttachmentRecord) {
     fileName: attachment.fileName || '文件',
     fileHref: attachment.fileUrl || attachment.url || attachment.fileHref || '',
     // 勿把流程附件表主键当 filemanager fileId
-    fileId: (attachment as any).fileId ?? (attachment as any).file_id ?? null
+    fileId: (attachment as any).fileId ?? (attachment as any).file_id ?? null,
+    fileSize: attachment.fileSize ?? (attachment as any).size ?? null
   });
 }
 

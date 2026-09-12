@@ -179,7 +179,7 @@ function handlePreviewCert(file: FileInfo) {
   openFilePreview({
     fileName: file.fileName || '文件',
     fileHref: file.filePath || '',
-    fileId: (file as any).id || null
+    fileSize: (file as any).fileSize ?? (file as any).size ?? null
   });
 }
 

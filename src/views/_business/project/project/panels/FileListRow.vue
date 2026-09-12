@@ -205,7 +205,8 @@ function openFile() {
   openFilePreview({
     fileId: file.id,
     fileName: file.fileName || file.fileShowName || file.name || '文件',
-    fileHref
+    fileHref,
+    fileSize: file.fileSize ?? file.size ?? null
   });
 }
 </script>

@@ -216,7 +216,8 @@ function handleUploadError(error: Error) {
 function handleUploadPreview(file: any) {
   openFilePreview({
     fileName: file.name || file.fileName || '文件',
-    fileHref: file.url || file.fileHref || ''
+    fileHref: file.url || file.fileHref || '',
+    fileSize: file.size ?? file.fileSize ?? null
   });
 }
 

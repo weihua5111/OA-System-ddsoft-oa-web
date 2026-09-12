@@ -317,7 +317,8 @@ function handleFileDoubleClick(item: FileItem) {
     openFilePreview({
       fileId: item.id,
       fileName: item.fileShowName || item.fileName || '文件',
-      fileHref: item.fileHref || ''
+      fileHref: item.fileHref || '',
+      fileSize: item.fileSize ?? item.size ?? null
     });
   }
 }

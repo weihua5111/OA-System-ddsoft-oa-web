@@ -3113,7 +3113,8 @@ function readAtt(att: FlowAttachmentItem) {
   openFilePreview({
     fileName: att.filename || att.fileName || '文件',
     fileHref: att.fileurl ? `${formhost}${att.fileurl}` : '',
-    fileId: att.fileId || null
+    fileId: att.fileId || null,
+    fileSize: (att as any).fileSize ?? (att as any).filesize ?? null
   });
   // 20260731-新增：记录查看附件日志
   recordOperationLog('VIEW_ATT', `预览附件：${att.filename}`, {
@@ -3129,7 +3130,8 @@ function editAtt(att: FlowAttachmentItem) {
   openFilePreview({
     fileName: att.filename || att.fileName || '文件',
     fileHref: att.fileurl ? `${formhost}${att.fileurl}` : '',
-    fileId: att.fileId || null
+    fileId: att.fileId || null,
+    fileSize: (att as any).fileSize ?? (att as any).filesize ?? null
   });
   // 20260731-新增：记录编辑附件日志
   recordOperationLog('EDIT_ATT', `编辑附件：${att.filename}`, {

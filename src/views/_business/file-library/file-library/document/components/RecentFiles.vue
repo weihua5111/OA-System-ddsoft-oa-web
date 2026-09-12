@@ -187,7 +187,8 @@ function handleView(file: FileItem) {
     openFilePreview({
       fileId: file.id,
       fileName: file.fileShowName || file.fileName || '文件',
-      fileHref: file.fileHref || file.fileUrl || ''
+      fileHref: file.fileHref || file.fileUrl || '',
+      fileSize: file.fileSize ?? (file as any).size ?? null
     });
   }
 }

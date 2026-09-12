@@ -237,7 +237,8 @@ function handleFileClick(file: FileLibraryFileItem) {
   openFilePreview({
     fileId: file.id,
     fileName: file.fileShowName || file.fileName || '文件',
-    fileHref: file.fileHref || ''
+    fileHref: file.fileHref || '',
+    fileSize: (file as any).fileSize ?? (file as any).size ?? null
   });
 }
 

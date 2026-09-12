@@ -1,29 +1,29 @@
 <script setup lang="tsx">
-import { openFilePreview } from '@/components/file-viewer';
-/**
- * 核心文件管理主页面
- * 整合左侧菜单、文件列表、上传、右键菜单等功能
- */
-import { ref, computed, onMounted, watch } from 'vue';
-import { NLayout, NLayoutSider, NLayoutContent, NButton, NIcon, NSpace, NInput, NInputGroup, NDropdown, NEmpty, NSpin, NText, NBreadcrumb, NBreadcrumbItem, NModal, NCheckbox, NTag, useMessage, useDialog } from 'naive-ui';
-import type { DropdownOption, DataTableColumns } from 'naive-ui';
-
-
-
+import { computed, onMounted, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import {
-  RefreshOutline,
-  TrashOutline,
-  CreateOutline,
-  AddOutline,
-  DownloadOutline
-} from '@vicons/ionicons5';
-import LeftSideMenu from './components/LeftSideMenu.vue';
-import FileUploader from './components/FileUploader.vue';
-import ContextMenu from './components/ContextMenu.vue';
-import ShareModal from './components/ShareModal.vue';
-import RecycleBin from '@/views/_business/file-library/file-library/document/components/RecycleBin.vue';
-import RecentFiles from '@/views/_business/file-library/file-library/document/components/RecentFiles.vue';
-import FavoriteFiles from '@/views/_business/file-library/file-library/document/components/FavoriteFiles.vue';
+  NBreadcrumb,
+  NBreadcrumbItem,
+  NButton,
+  NCheckbox,
+  NDropdown,
+  NEmpty,
+  NIcon,
+  NInput,
+  NInputGroup,
+  NLayout,
+  NLayoutContent,
+  NLayoutSider,
+  NModal,
+  NSpace,
+  NSpin,
+  NTag,
+  NText,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, DropdownOption } from 'naive-ui';
+import { AddOutline, CreateOutline, DownloadOutline, RefreshOutline, TrashOutline } from '@vicons/ionicons5';
 import {
   fetchAddFileInCollect,
   fetchAddFileInCommonUse,
@@ -42,11 +42,22 @@ import {
   fetchRename,
   fetchRestoreRecycle
 } from '@/service/api/file';
+import { openFilePreview } from '@/components/file-viewer';
+/**
+ * 核心文件管理主页面
+ * 整合左侧菜单、文件列表、上传、右键菜单等功能
+ */
+import RecycleBin from '@/views/_business/file-library/file-library/document/components/RecycleBin.vue';
+import RecentFiles from '@/views/_business/file-library/file-library/document/components/RecentFiles.vue';
+import FavoriteFiles from '@/views/_business/file-library/file-library/document/components/FavoriteFiles.vue';
 import type { FileAuthRel, FileItem, PathCrumbItem } from '@/types/api/file';
+import LeftSideMenu from './components/LeftSideMenu.vue';
+import FileUploader from './components/FileUploader.vue';
+import ContextMenu from './components/ContextMenu.vue';
+import ShareModal from './components/ShareModal.vue';
 // 20260831-修复：本文件在 setup 中使用 useRoute / useRouter，但此前未从 'vue-router' 导入，
 // 导致进入 /file/file/document 时抛 ReferenceError: useRoute is not defined，
 // 组件 setup 直接抛错 -> 渲染出 undefined vnode -> 页面白屏。
-import { useRoute, useRouter } from 'vue-router';;;
 
 const props = defineProps<Props>();
 
@@ -462,7 +473,8 @@ function handleFolderDoubleClick(file: FileItem) {
     openFilePreview({
       fileId: file.id,
       fileName: file.fileShowName || file.fileName || '文件',
-      fileHref: file.fileHref || ''
+      fileHref: file.fileHref || '',
+      fileSize: file.fileSize ?? (file as any).size ?? null
     });
     // 记录最近使用
     fetchAddFileUserRecently({ fileId: file.id });

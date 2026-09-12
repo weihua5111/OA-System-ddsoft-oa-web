@@ -493,7 +493,8 @@ const handlePreviewFile = (file: any) => {
   openFilePreview({
     fileId: file.id,
     fileName: file.fileName || file.fileShowName || '文件',
-    fileHref: file.fileHref || file.fileUrl || ''
+    fileHref: file.fileHref || file.fileUrl || '',
+    fileSize: file.fileSize ?? file.size ?? null
   });
 };
 

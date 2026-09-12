@@ -164,7 +164,8 @@ function openFile(item: any) {
   openFilePreview({
     fileId: item.id,
     fileName: item.fileName || item.fileShowName || item.name || '文件',
-    fileHref: item.fileHref || item.fileUrl || ''
+    fileHref: item.fileHref || item.fileUrl || '',
+    fileSize: item.fileSize ?? item.size ?? null
   });
 }
 

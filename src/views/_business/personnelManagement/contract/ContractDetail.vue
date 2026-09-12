@@ -184,7 +184,8 @@ function handlePreviewFile(file: any) {
   if (!file) return;
   openFilePreview({
     fileName: file.fileName || file.name || '文件',
-    fileHref: file.filePath || file.fileHref || file.fileUrl || file.url || ''
+    fileHref: file.filePath || file.fileHref || file.fileUrl || file.url || '',
+    fileSize: file.fileSize ?? file.size ?? null
     // 合同附件 id 不是 filemanager fileId，勿传入以免打错预览接口
   });
 }

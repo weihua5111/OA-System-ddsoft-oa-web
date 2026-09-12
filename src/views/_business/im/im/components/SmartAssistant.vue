@@ -26,7 +26,8 @@ function openAssistantFile(file: any) {
   openFilePreview({
     fileName: file.fileShowName || file.fileName || '文件',
     fileHref: file.fileHref || file.fileUrl || '',
-    viewerUrl: resolveImStaticUrl(file.fileHref || file.fileUrl || '')
+    viewerUrl: resolveImStaticUrl(file.fileHref || file.fileUrl || ''),
+    fileSize: file.fileSize ?? file.size ?? null
   });
 }
 
