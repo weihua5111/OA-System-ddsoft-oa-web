@@ -29,7 +29,7 @@ const emit = defineEmits<{
   (e: 'withdrawFailed', message: Message, error: any): void;
 }>();
 
-const message = useMessage();
+const messageApi = useMessage();
 const loading = ref(false);
 const canWithdraw = ref(false);
 const retryCount = ref(0);
@@ -52,13 +52,13 @@ const checkCanWithdraw = async () => {
 
     // 友好的错误提示
     if (error?.response?.status === 401) {
-      message.warning('请先登录');
+      messageApi.warning('请先登录');
     } else if (error?.response?.status === 403) {
-      message.warning('您没有权限撤回此消息');
+      messageApi.warning('您没有权限撤回此消息');
     } else if (error?.response?.status === 404) {
-      message.warning('消息不存在');
+      messageApi.warning('消息不存在');
     } else {
-      message.error('检查撤回权限失败，请稍后重试');
+      messageApi.error('检查撤回权限失败，请稍后重试');
     }
   }
 };
@@ -90,7 +90,7 @@ const handleWithdraw = async () => {
 
   const currentUserId = getCurrentUserId();
   if (!currentUserId) {
-    message.warning('请先登录');
+    messageApi.warning('请先登录');
     return;
   }
 
@@ -103,34 +103,34 @@ const handleWithdraw = async () => {
 
     emit('withdraw', props.message);
     emit('withdrawSuccess', props.message);
-    message.success('消息已撤回');
+    messageApi.success('消息已撤回');
     retryCount.value = 0; // 重置重试计数
   } catch (error: any) {
     console.error('撤回消息失败:', error);
 
     // 根据错误类型提供友好的提示
     if (error?.response?.status === 401) {
-      message.warning('请先登录');
+      messageApi.warning('请先登录');
     } else if (error?.response?.status === 403) {
-      message.warning('您没有权限撤回此消息');
+      messageApi.warning('您没有权限撤回此消息');
     } else if (error?.response?.status === 404) {
-      message.warning('消息不存在或已被删除');
+      messageApi.warning('消息不存在或已被删除');
     } else if (error?.response?.status === 409) {
-      message.warning('消息已被撤回');
+      messageApi.warning('消息已被撤回');
     } else if (error?.response?.status === 410) {
-      message.warning('撤回时间已过，无法撤回');
+      messageApi.warning('撤回时间已过，无法撤回');
     } else if (error?.code === 'NETWORK_ERROR' || !error?.response) {
       // 网络错误，提供重试选项
-      retryCount.value++;
+      retryCount.value += 1;
       if (retryCount.value < maxRetries) {
-        message.warning(`网络错误，正在重试 (${retryCount.value}/${maxRetries})...`);
+        messageApi.warning(`网络错误，正在重试 (${retryCount.value}/${maxRetries})...`);
         setTimeout(() => handleWithdraw(), 1000 * retryCount.value); // 指数退避
       } else {
-        message.error('网络连接失败，请检查网络后重试');
+        messageApi.error('网络连接失败，请检查网络后重试');
         retryCount.value = 0;
       }
     } else {
-      message.error('撤回消息失败，请稍后重试');
+      messageApi.error('撤回消息失败，请稍后重试');
     }
 
     emit('withdrawFailed', props.message, error);

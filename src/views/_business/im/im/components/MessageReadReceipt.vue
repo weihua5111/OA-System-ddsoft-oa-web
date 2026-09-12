@@ -26,7 +26,7 @@ const props = withDefaults(defineProps<Props>(), {
   showDetail: false
 });
 
-const message = useMessage();
+const messageApi = useMessage();
 const readUserIds = ref<number[]>([]);
 const readCount = ref(0);
 const isRead = ref(false);
@@ -40,7 +40,7 @@ const fetchReadInfo = async () => {
 
   const currentUserId = getCurrentUserId();
   if (!currentUserId) {
-    message.warning('请先登录');
+    messageApi.warning('请先登录');
     return;
   }
 
@@ -62,21 +62,21 @@ const fetchReadInfo = async () => {
 
     // 根据错误类型提供友好的提示
     if (error?.response?.status === 401) {
-      message.warning('请先登录');
+      messageApi.warning('请先登录');
     } else if (error?.response?.status === 404) {
-      message.warning('消息不存在');
+      messageApi.warning('消息不存在');
     } else if (error?.code === 'NETWORK_ERROR' || !error?.response) {
       // 网络错误，提供重试选项
-      retryCount.value++;
+      retryCount.value += 1;
       if (retryCount.value < maxRetries) {
-        message.warning(`网络错误，正在重试 (${retryCount.value}/${maxRetries})...`);
+        messageApi.warning(`网络错误，正在重试 (${retryCount.value}/${maxRetries})...`);
         setTimeout(() => fetchReadInfo(), 1000 * retryCount.value); // 指数退避
       } else {
-        message.error('网络连接失败，无法获取已读信息');
+        messageApi.error('网络连接失败，无法获取已读信息');
         retryCount.value = 0;
       }
     } else {
-      message.error('获取已读信息失败，请稍后重试');
+      messageApi.error('获取已读信息失败，请稍后重试');
     }
   } finally {
     loading.value = false;
