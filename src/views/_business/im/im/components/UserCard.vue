@@ -9,7 +9,7 @@ import { NButton, NDivider, NImage, NSpin } from 'naive-ui';
 import { request } from '@/service/request';
 // IM模块样式 - 与j前端 userInfo.vue 100% 对齐
 import '../styles/im-module.scss';
-import { resolveImAvatarUrl } from '../utils/media-url';
+import { resolveImStaticUrl } from '../utils/media-url';
 
 interface Props {
   /** 用户ID */
@@ -40,7 +40,7 @@ const loading = ref(false);
 const avatarUrl = computed(() => {
   const avatar = userInfo.value?.photo || userInfo.value?.avatar || '';
   if (!avatar) return '/image/touxiang.svg';
-  return resolveImAvatarUrl(avatar);
+  return resolveImStaticUrl(avatar);
 });
 
 /** 在线状态文本 */

@@ -7,7 +7,7 @@
 import { computed } from 'vue';
 import { NAvatar, NButton, NDataTable, NDropdown, NIcon, NImage, NPagination, NSpace, useMessage } from 'naive-ui';
 import type { DataTableColumns, DropdownOption } from 'naive-ui';
-import { resolveImAvatarUrl } from '../../utils/media-url';
+import { resolveImStaticUrl } from '../../utils/media-url';
 
 interface AddressUser {
   id: string;
@@ -74,7 +74,7 @@ const columns: DataTableColumns<AddressUser> = [
               type: 'component',
               component: NImage,
               props: {
-                src: row.photo ? resolveImAvatarUrl(row.photo) : defaultAvatar,
+                src: row.photo ? resolveImStaticUrl(row.photo) : defaultAvatar,
                 width: 36,
                 height: 36,
                 round: true,

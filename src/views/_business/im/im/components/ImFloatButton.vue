@@ -7,7 +7,7 @@ import { computed, ref } from 'vue';
 import { NIcon } from 'naive-ui';
 import { useAuthStore } from '@/store/modules/auth';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
-import { resolveImAvatarUrl } from '../utils/media-url';
+import { resolveImStaticUrl } from '../utils/media-url';
 
 const emit = defineEmits<{
   (e: 'click'): void;
@@ -31,7 +31,7 @@ const imMsgObj = computed(() => {
 // 头像地址
 const avatarUrl = computed(() => {
   if (imMsgObj.value?.avatar) {
-    return resolveImAvatarUrl(imMsgObj.value.avatar);
+    return resolveImStaticUrl(imMsgObj.value.avatar);
   }
   return authStore.userInfo?.avatar || '';
 });

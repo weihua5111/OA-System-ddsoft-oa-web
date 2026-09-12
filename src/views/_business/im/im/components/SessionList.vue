@@ -8,7 +8,6 @@
  */
 import { computed, inject, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { NBadge, NButton, NDropdown, NInput, NPopover, NScrollbar, NTabPane, NTabs } from 'naive-ui';
-import ImEmpty from './ImEmpty.vue';
 import { setUserFavcate } from '@/service/api/systemDesign';
 import ContactsList from './ContactsList.vue';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
@@ -16,7 +15,9 @@ import { getDefaultAvatarBySex, normalizeSexValue } from '@/utils/avatar';
 import type { Session } from '../types/im';
 // IM模块样式 - 与j前端 leftSider.vue 100% 对齐
 import '../styles/im-module.scss';
-import { resolveImAvatarUrl } from '../utils/media-url';
+import { resolveImStaticUrl } from '../utils/media-url';
+import { getCurrentUserId, getCurrentUserName, getCurrentUserPhoto } from '../utils/user-cache';
+import ImEmpty from './ImEmpty.vue';
 import CreateGroupDialog from './CreateGroupDialog.vue';
 
 interface Props {
@@ -345,7 +346,7 @@ function getAvatarUrl(session: any): string {
 
   const avatar = session.avatar || session.photo || session.fromAvatar || '';
   if (!avatar) return '';
-  return resolveImAvatarUrl(avatar);
+  return resolveImStaticUrl(avatar);
 }
 
 function getSexValue(source: any): string {
@@ -474,7 +475,7 @@ function getGroupName(group: any): string {
 function getGroupAvatar(group: any): string {
   if (!group?.avatar) return '/image/touxiang.svg';
   const avatar = group.avatar;
-  return resolveImAvatarUrl(avatar);
+  return resolveImStaticUrl(avatar);
 }
 
 /** 获取未读数 */

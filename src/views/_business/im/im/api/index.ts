@@ -26,6 +26,21 @@ export function fetchIMInitData(_params?: { userId?: string; username?: string; 
   return Promise.resolve({ data: null as unknown as IMInitData, error: null });
 }
 
+/** ========== 敏感词配置 ========== */
+
+export interface SensitiveWordConfig {
+  enabled: boolean;
+  replaceChar: string;
+  words: string[];
+}
+
+export function fetchSensitiveWordConfig() {
+  return request<SensitiveWordConfig>({
+    url: '/fe/im/sensitive-word/config',
+    method: 'get'
+  });
+}
+
 /** ========== 消息相关 ========== */
 
 export function fetchSendMessage(data: SendMessageParams) {

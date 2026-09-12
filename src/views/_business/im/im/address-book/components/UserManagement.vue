@@ -38,7 +38,7 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns, FormRules, PaginationProps, UploadFile, UploadFileStatus } from 'naive-ui';
-import { resolveImAvatarUrl, resolveImStaticUrl } from '../../utils/media-url';
+import { resolveImStaticUrl } from '../../utils/media-url';
 import type { DeptTreeNode, Position, UserEditForm, UserInfo } from './types';
 import * as addressBookApi from './api/index';
 
@@ -653,7 +653,7 @@ const columns: DataTableColumns<UserInfo> = [
           {
             type: NAvatar,
             props: {
-              src: row.photo ? resolveImAvatarUrl(row.photo) : defaultAvatar,
+              src: row.photo ? resolveImStaticUrl(row.photo) : defaultAvatar,
               size: 32,
               round: true,
               style: { flexShrink: 0 }

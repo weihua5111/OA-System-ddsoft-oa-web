@@ -4,12 +4,12 @@
  * 功能：查看/发布/删除群公告
  * @author chenweihua
  */
-import { ref, computed } from 'vue';
-import { NModal, NCard, NButton, NInput, NScrollbar, NEmpty, NSpace, NPopconfirm, useMessage } from 'naive-ui';
-
+import { computed, ref } from 'vue';
+import { NButton, NCard, NEmpty, NInput, NModal, NPopconfirm, NScrollbar, NSpace, useMessage } from 'naive-ui';
 import { request } from '@/service/request';
 import { getLocale } from '@/utils/format';
-import { isOk, extractList } from '@/utils/response';
+import { extractList, isOk } from '@/utils/response';
+import { getCurrentUserId } from '../../utils/user-cache';
 
 interface Announcement {
   id: string;
@@ -31,7 +31,7 @@ const showPublish = ref(false);
 const newContent = ref('');
 const publishing = ref(false);
 
-const currentUserId = computed(() => localStorage.getItem('USER_ID') || '');
+const currentUserId = computed(() => getCurrentUserId());
 const myPosition = ref('3');
 
 async function open(gid: string, gname: string, position: string = '3') {
@@ -50,7 +50,7 @@ async function fetchList() {
     const res = await request({
       url: '/fe/im/announcement/list',
       method: 'get',
-      params: { groupId: groupId.value },
+      params: { groupId: groupId.value }
     });
     if (isOk(res)) {
       announcements.value = extractList(res);
@@ -70,7 +70,7 @@ async function handlePublish() {
     const res = await request({
       url: '/fe/im/announcement/publish',
       method: 'post',
-      params: { groupId: groupId.value, content: newContent.value.trim() },
+      params: { groupId: groupId.value, content: newContent.value.trim() }
     });
     if (isOk(res)) {
       message.success('发布成功');
@@ -90,7 +90,7 @@ async function handleDelete(id: string) {
     const res = await request({
       url: '/fe/im/announcement/delete',
       method: 'delete',
-      params: { id },
+      params: { id }
     });
     if (isOk(res)) {
       message.success('删除成功');
@@ -140,10 +140,17 @@ defineExpose({ open });
           <div
             v-for="item in announcements"
             :key="item.id"
-            style="padding: 12px; background: rgb(var(--container-bg-color)); border: 1px solid var(--line-color); border-radius: 4px"
+            style="
+              padding: 12px;
+              background: rgb(var(--container-bg-color));
+              border: 1px solid var(--line-color);
+              border-radius: 4px;
+            "
           >
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px">
-              <span style="font-size: 12px; color: var(--text-3)">{{ item.publisherName }} · {{ formatTime(item.publishTime) }}</span>
+              <span style="font-size: 12px; color: var(--text-3)">
+                {{ item.publisherName }} · {{ formatTime(item.publishTime) }}
+              </span>
               <NPopconfirm v-if="isAdmin || item.publisherId === currentUserId" @positive-click="handleDelete(item.id)">
                 <template #trigger>
                   <NButton text type="error" size="small">删除</NButton>

@@ -11,8 +11,9 @@ import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import { getLocale } from '@/utils/format';
 import { getDefaultAvatarBySex, normalizeSexValue } from '@/utils/avatar';
 import type { Message } from '../types/im';
-import { resolveImAvatarUrl, resolveImStaticUrl } from '../utils/media-url';
+import { resolveImStaticUrl } from '../utils/media-url';
 import { sortImMessagesChronological } from '../utils/message-normalize';
+import { getCurrentUserId, getCurrentUserName, getSsoUser } from '../utils/user-cache';
 import ImEmpty from './ImEmpty.vue';
 import VideoMessage from './VideoMessage.vue';
 import VoiceMessage from './VoiceMessage.vue';
@@ -73,21 +74,8 @@ const messages = computed(() => {
   }
   return sortImMessagesChronological(result);
 });
-const currentUserId = computed(() => {
-  const directId = localStorage.getItem('USER_ID');
-  if (directId) return directId;
 
-  const userStr = localStorage.getItem('sso_user');
-  if (userStr) {
-    try {
-      const user = JSON.parse(userStr);
-      const uid = user?.userId ?? user?.id ?? user?.userid ?? user?.uid;
-      if (uid !== undefined && uid !== null && uid !== '') return String(uid);
-    } catch {}
-  }
-
-  return '';
-});
+const currentUserId = computed(() => getCurrentUserId());
 
 const FRONT_DEFAULT_AVATAR_MARKERS = ['im-avatar-male.svg', 'im-avatar-female.svg', 'soybean.jpg'];
 
@@ -103,7 +91,7 @@ const currentUserAvatar = computed(() => {
       const user = JSON.parse(userStr);
       const avatar = user?.avatar || '';
       if (!avatar) return '';
-      const normalized = resolveImAvatarUrl(avatar);
+      const normalized = resolveImStaticUrl(avatar);
       // 前端内置默认头像不作为“已上传头像”处理，统一回退到按性别默认图
       if (isFrontDefaultAvatar(normalized)) return '';
       return normalized;
@@ -713,11 +701,11 @@ function getMediaUrl(msg: any): string {
 function getAvatarUrl(msg: any): string {
   const fromId = msg?.fromid ?? msg?.fromId ?? msg?.userId ?? msg?.userid ?? msg?.uid;
   const mapped = systemDesignStore.getImUserProfileById(fromId);
-  if (mapped?.avatar) return resolveImAvatarUrl(mapped.avatar);
+  if (mapped?.avatar) return resolveImStaticUrl(mapped.avatar);
 
   const avatar = msg.avatar || msg.fromAvatar || msg.fromuserPhoto || msg.fromUserPhoto || '';
   if (!avatar) return '';
-  return resolveImAvatarUrl(avatar);
+  return resolveImStaticUrl(avatar);
 }
 
 function resolveMessageSex(msg: any): string {
@@ -774,14 +762,7 @@ function getMyDefaultAvatar(): string {
 
 /** 获取登录用户姓名 */
 function getLoginUserName(): string {
-  const userStr = localStorage.getItem('sso_user');
-  if (userStr) {
-    try {
-      const user = JSON.parse(userStr);
-      return user?.name || user?.username || '';
-    } catch {}
-  }
-  return '';
+  return getCurrentUserName();
 }
 
 function scrollToBottom(smooth = true) {

@@ -10,7 +10,7 @@ import { NButton, NImage, NInput, NModal, NScrollbar, NSpin, NTabPane, NTabs } f
 import { request } from '@/service/request';
 import { extractList, isOk } from '@/utils/response';
 import type { AssistantSetting, Message, SearchTip } from '../types/im';
-import { resolveImAvatarUrl, resolveImStaticUrl } from '../utils/media-url';
+import { resolveImStaticUrl } from '../utils/media-url';
 // IM模块样式 - 与j前端 HelperIM.vue 100% 对齐
 import '../styles/im-module.scss';
 
@@ -69,11 +69,13 @@ const commonPhrases = ref<any[]>([]);
 /** 常用语弹窗 */
 const showCommonPhraseDialog = ref(false);
 
+import { getCurrentUserId, getCurrentUserName, getCurrentUserPhoto } from '../utils/user-cache';
+
 /** 当前用户信息 */
 const currentUser = ref<{ id: string; name: string; avatar: string }>({
-  id: localStorage.getItem('USER_ID') || '',
-  name: localStorage.getItem('USER_NAME') || '',
-  avatar: localStorage.getItem('USER_PHOTO') || ''
+  id: getCurrentUserId(),
+  name: getCurrentUserName(),
+  avatar: getCurrentUserPhoto()
 });
 
 /** 消息容器引用 */
@@ -356,7 +358,7 @@ async function handleTransferHuman() {
       data: {
         sessionId: currentSessionId.value,
         assistantId: props.assistantId || '',
-        receiverId: '', // TODO: 目标客服ID，当前会话未选择客服时暂留空，后续接入客服选择后再填
+        receiverId: ''
         reason: ''
       }
     });
@@ -552,7 +554,7 @@ watch(inputText, () => {
             <!-- 头像 -->
             <div class="message-avatar">
               <NImage
-                :src="msg.mine ? resolveImAvatarUrl(currentUser.avatar) : resolveImAvatarUrl(msg.fromAvatar)"
+                :src="msg.mine ? resolveImStaticUrl(currentUser.avatar) : resolveImStaticUrl(msg.fromAvatar)"
                 width="40"
                 height="40"
                 :img-props="{ style: 'border-radius: 4px;', onerror: 'this.src=\'/image/touxiang.svg\'' }"

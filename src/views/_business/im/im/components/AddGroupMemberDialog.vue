@@ -9,7 +9,8 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { NButton, NCheckbox, NImage, NInput, NModal, NSpin, useMessage } from 'naive-ui';
 import { request } from '@/service/request';
 import { extractList, isOk } from '@/utils/response';
-import { resolveImAvatarUrl } from '../utils/media-url';
+import { resolveImStaticUrl } from '../utils/media-url';
+import { getCurrentUserId, getCurrentUserName, getCurrentUserPhoto } from '../utils/user-cache';
 import OrgCollapse from './OrgCollapse.vue';
 import ImEmpty from './ImEmpty.vue';
 
@@ -59,9 +60,9 @@ const submitLoading = ref(false);
 
 /** 当前用户信息 */
 const currentUser = ref({
-  id: localStorage.getItem('USER_ID') || '',
-  name: localStorage.getItem('USER_NAME') || '',
-  photo: localStorage.getItem('USER_PHOTO') || ''
+  id: getCurrentUserId(),
+  name: getCurrentUserName(),
+  photo: getCurrentUserPhoto()
 });
 
 // ========== 计算属性 ==========
@@ -75,7 +76,7 @@ const selectedIds = computed(() => new Set(selectedMembers.value.map(m => m.id))
 function getAvatarUrl(user: any): string {
   const avatar = user.photo || user.avatar || '';
   if (!avatar) return '/image/touxiang.svg';
-  return resolveImAvatarUrl(avatar);
+  return resolveImStaticUrl(avatar);
 }
 
 /** 判断是否可选中 */

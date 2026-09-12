@@ -1013,13 +1013,15 @@ export const useSystemDesignStore = defineStore('systemDesign', {
       }
 
       const isOnline = payload.status === 'online';
-      console.log('[IM Store] updateUserOnlineStatus 调用:', {
-        userId,
-        isOnline,
-        status: payload.status,
-        type: typeof userId
-      });
-      console.log('[IM Store] 当前会话数量:', this.messageList.length);
+      if (IM_DEBUG) {
+        console.log('[IM Store] updateUserOnlineStatus 调用:', {
+          userId,
+          isOnline,
+          status: payload.status,
+          type: typeof userId
+        });
+        console.log('[IM Store] 当前会话数量:', this.messageList.length);
+      }
 
       // 遍历所有会话，找到目标用户的会话并更新在线状态
       let matchCount = 0;
@@ -1038,18 +1040,20 @@ export const useSystemDesignStore = defineStore('systemDesign', {
         ];
 
         // 打印每个会话的详细信息用于调试
-        console.log(`[IM Store] 检查会话: id=${session.id}, name=${session.name}`);
-        console.log(
-          `  目标ID字段:`,
-          targetIds.map(id => ({ value: id, type: typeof id, str: String(id ?? '') }))
-        );
-        console.log(`  待匹配: userId="${userId}"`);
+        if (IM_DEBUG) {
+          console.log(`[IM Store] 检查会话: id=${session.id}, name=${session.name}`);
+          console.log(
+            `  目标ID字段:`,
+            targetIds.map(id => ({ value: id, type: typeof id, str: String(id ?? '') }))
+          );
+          console.log(`  待匹配: userId="${userId}"`);
+        }
 
         let match = targetIds.some(id => {
           if (id === undefined || id === null) return false;
           const strId = String(id).trim();
           const isMatch = strId === userId;
-          if (isMatch) {
+          if (isMatch && IM_DEBUG) {
             console.log(`  ✓ 匹配成功: ${strId} === ${userId}`);
           }
           return isMatch;
@@ -1060,14 +1064,14 @@ export const useSystemDesignStore = defineStore('systemDesign', {
           const sessionIdStr = String(session.sessionId).trim();
           match =
             sessionIdStr === userId || sessionIdStr.endsWith(`_${userId}`) || sessionIdStr.startsWith(`${userId}_`);
-          if (match) console.log(`  ✓ 通过 sessionId 匹配成功: ${sessionIdStr}`);
+          if (match && IM_DEBUG) console.log(`  ✓ 通过 sessionId 匹配成功: ${sessionIdStr}`);
         }
 
         // 方式3：如果还没匹配到，尝试通过 id 匹配
         if (!match && session.id) {
           const sessionId = String(session.id).trim();
           match = sessionId === userId;
-          if (match) console.log(`  ✓ 通过 id 匹配成功: ${sessionId}`);
+          if (match && IM_DEBUG) console.log(`  ✓ 通过 id 匹配成功: ${sessionId}`);
         }
 
         if (match) {
@@ -1077,31 +1081,33 @@ export const useSystemDesignStore = defineStore('systemDesign', {
         }
       }
 
-      console.log('[IM Store] 匹配到的会话数量:', matchCount);
-      if (matchCount === 0) {
-        console.warn('[IM Store] 警告: 没有匹配到任何会话！请检查 userId 格式和会话列表');
+      if (IM_DEBUG) {
+        console.log('[IM Store] 匹配到的会话数量:', matchCount);
+        if (matchCount === 0) {
+          console.warn('[IM Store] 警告: 没有匹配到任何会话！请检查 userId 格式和会话列表');
+        }
       }
 
       // 20260526-新增：同步更新 onlineUserList（用于联系人列表显示在线状态）
       // 20260526-防护：确保 onlineUserList 是数组
       if (!Array.isArray(this.onlineUserList)) {
-        console.warn('[IM Store] onlineUserList 不是数组，重置为空数组');
+        if (IM_DEBUG) console.warn('[IM Store] onlineUserList 不是数组，重置为空数组');
         this.onlineUserList = [];
       }
 
       if (isOnline) {
         if (!this.onlineUserList.includes(userId)) {
           this.onlineUserList.push(userId);
-          console.log('[IM Store] 添加到在线用户列表:', userId);
+          if (IM_DEBUG) console.log('[IM Store] 添加到在线用户列表:', userId);
         }
       } else {
         const index = this.onlineUserList.indexOf(userId);
         if (index > -1) {
           this.onlineUserList.splice(index, 1);
-          console.log('[IM Store] 从在线用户列表移除:', userId);
+          if (IM_DEBUG) console.log('[IM Store] 从在线用户列表移除:', userId);
         }
       }
-      console.log('[IM Store] 当前在线用户列表:', this.onlineUserList);
+      if (IM_DEBUG) console.log('[IM Store] 当前在线用户列表:', this.onlineUserList);
 
       this.saveStateToStorage();
     },

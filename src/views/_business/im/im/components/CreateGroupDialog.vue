@@ -25,6 +25,7 @@ import ImEmpty from './ImEmpty.vue';
 // IM模块样式 - 与j前端 createGroup.vue 100% 对齐
 import '../styles/im-module.scss';
 import { resolveImAvatarUrl } from '../utils/media-url';
+import { getCurrentUserId, getCurrentUserName, getCurrentUserPhoto } from '../utils/user-cache';
 
 interface Props {
   visible: boolean;
@@ -69,9 +70,9 @@ const selectedIds = computed(() => selectedMembers.value.map(m => String(m.id)))
 
 /** 当前用户 */
 const currentUser = ref<{ id: string; name: string; avatar: string }>({
-  id: localStorage.getItem('USER_ID') || '',
-  name: localStorage.getItem('USER_NAME') || '',
-  avatar: localStorage.getItem('USER_PHOTO') || ''
+  id: getCurrentUserId(),
+  name: getCurrentUserName(),
+  avatar: getCurrentUserPhoto()
 });
 
 /** 群名占位符 */

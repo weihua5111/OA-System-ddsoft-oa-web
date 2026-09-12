@@ -11,20 +11,12 @@ import { request } from '@/service/request';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import { getDefaultAvatarBySex, normalizeSexValue } from '@/utils/avatar';
 import { getImFileNameFromPath } from '../utils/message-normalize';
-import { resolveImAvatarUrl, resolveImStaticUrl } from '../utils/media-url';
+import { resolveImStaticUrl } from '../utils/media-url';
 import ImEmpty from './ImEmpty.vue';
 // IM模块样式
 import '../styles/im-module.scss';
 
-interface Props {
-  visible: boolean;
-  /** 会话名称 */
-  sessionName?: string;
-  /** 会话ID */
-  sessionId?: string;
-  /** 会话类型 */
-  sessionType?: 'friend' | 'group';
-}
+import { getCurrentUserId } from '../utils/user-cache';
 
 const props = withDefaults(defineProps<Props>(), {
   visible: false,
@@ -37,6 +29,27 @@ const emit = defineEmits<{
   (e: 'update:visible', value: boolean): void;
   (e: 'close'): void;
 }>();
+
+// 调试开关：生产环境设为false，开发环境可设为true
+const HISTORY_DEBUG = import.meta.env.DEV && localStorage.getItem('historyDebug') === '1';
+
+function historyLog(...args: any[]) {
+  if (HISTORY_DEBUG) console.log(...args);
+}
+
+function historyError(...args: any[]) {
+  if (HISTORY_DEBUG) console.error(...args);
+}
+
+interface Props {
+  visible: boolean;
+  /** 会话名称 */
+  sessionName?: string;
+  /** 会话ID */
+  sessionId?: string;
+  /** 会话类型 */
+  sessionType?: 'friend' | 'group';
+}
 
 // ========== 响应式数据 ==========
 
@@ -67,7 +80,7 @@ const pageSize = ref(30);
 const total = ref(0);
 
 /** 当前用户ID */
-const currentUserId = computed(() => localStorage.getItem('USER_ID') || '');
+const currentUserId = computed(() => getCurrentUserId());
 
 /** System Design Store - 用于获取用户头像和性别 */
 const systemDesignStore = useSystemDesignStore();
@@ -126,7 +139,7 @@ function getAvatarUrl(msg: any): string {
   // 回退到消息字段中的头像
   const avatar = msg.avatar || msg.fromAvatar || msg.fromUserPhoto || msg.userAvatar;
   if (!avatar) return '';
-  return resolveImAvatarUrl(avatar);
+  return resolveImStaticUrl(avatar);
 }
 
 /** 从消息对象中提取真实文件字节数（与 MessageArea.vue 一致） */
@@ -511,16 +524,16 @@ function getTextContent(msg: any): string {
 function fetchHistory() {
   loading.value = true;
   try {
-    console.log('[HistoryMessage] 从 store 获取聊天记录');
+    historyLog('[HistoryMessage] 从 store 获取聊天记录');
 
     // 直接从 systemDesignStore 获取当前会话的消息数据
     const storeMessages = systemDesignStore.currentSessionMessages || [];
 
-    console.log('[HistoryMessage] store 中消息数量:', storeMessages.length);
+    historyLog('[HistoryMessage] store 中消息数量:', storeMessages.length);
 
-    // 调试：打印前3条消息的结构
-    if (storeMessages.length > 0) {
-      console.log('[HistoryMessage] 第一条消息完整结构:', JSON.stringify(storeMessages[0], null, 2));
+    // 调试：仅在开发环境且开启调试时打印详细信息
+    if (HISTORY_DEBUG && storeMessages.length > 0) {
+      historyLog('[HistoryMessage] 第一条消息完整结构:', JSON.stringify(storeMessages[0], null, 2));
       // 检查是否有合并转发类型的消息
       const mergeForwardMsgs = storeMessages.filter((item: any) => {
         const ct = String(item.contentType || item.mtype || item.type || '').toUpperCase();
@@ -532,9 +545,9 @@ function fetchHistory() {
           content.trim().startsWith('[MERGE_FORWARD]')
         );
       });
-      console.log('[HistoryMessage] 合并转发消息数量:', mergeForwardMsgs.length);
+      historyLog('[HistoryMessage] 合并转发消息数量:', mergeForwardMsgs.length);
       if (mergeForwardMsgs.length > 0) {
-        console.log('[HistoryMessage] 合并转发消息示例:', JSON.stringify(mergeForwardMsgs[0], null, 2));
+        historyLog('[HistoryMessage] 合并转发消息示例:', JSON.stringify(mergeForwardMsgs[0], null, 2));
       }
     }
 
@@ -581,7 +594,7 @@ function fetchHistory() {
     // 异步获取文件大小
     nextTick(() => syncFileMessageSize(historyList.value));
   } catch (err: any) {
-    console.error('[HistoryMessage] 获取聊天记录失败:', err);
+    historyError('[HistoryMessage] 获取聊天记录失败:', err);
     historyList.value = [];
     total.value = 0;
   } finally {
@@ -757,10 +770,6 @@ watch(activeTab, () => {
                       >
                         <div class="merge-forward-title">
                           {{ getMergeForwardTitle(getMergeForwardPayload(msg)) }}
-                        </div>
-                        <!-- 调试信息 -->
-                        <div style="display: none">
-                          {{ console.log('合并转发消息 payload:', getMergeForwardPayload(msg)) || '' }}
                         </div>
                         <div class="merge-forward-list">
                           <div

@@ -9,7 +9,7 @@ import { NAvatar, NButton, NCard, NImage, NModal, NSpin, NTag } from 'naive-ui';
 import { getLocale } from '@/utils/format';
 import type { ReadRecord } from '../types/im';
 import * as imApi from '../api/index';
-import { resolveImAvatarUrl } from '../utils/media-url';
+import { resolveImStaticUrl } from '../utils/media-url';
 import ImEmpty from './ImEmpty.vue';
 
 interface Props {
@@ -116,7 +116,7 @@ watch(
           <div v-for="record in readRecords" :key="record.id" class="read-item">
             <div class="user-avatar">
               <NImage
-                :src="record.userAvatar ? resolveImAvatarUrl(record.userAvatar) : '/image/touxiang.svg'"
+                :src="record.userAvatar ? resolveImStaticUrl(record.userAvatar) : '/image/touxiang.svg'"
                 width="40"
                 height="40"
                 round

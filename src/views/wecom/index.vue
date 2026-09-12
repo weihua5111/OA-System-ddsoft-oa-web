@@ -11,6 +11,8 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '@/store/modules/auth';
 import WorkAiAgent from '@/views/workbuddy/index.vue';
+import { sensitiveWordFilter } from '@/views/_business/im/im/utils/sensitive-word-filter';
+import { fetchSensitiveWordConfig } from '@/views/_business/im/im/api';
 import { useWecomIm } from './composables/useWecomIm';
 import { todoList, typeLabelMap } from './data';
 import WecomSideNav from './components/wecom-side-nav.vue';
@@ -169,6 +171,17 @@ async function openSessionFromRoute() {
 onMounted(async () => {
   await im.initialize();
   await openSessionFromRoute();
+
+  // 20260912-新增：加载敏感词配置
+  try {
+    const res: any = await fetchSensitiveWordConfig();
+    if (res?.data) {
+      sensitiveWordFilter.init(res.data);
+      console.log('[SensitiveWord] 敏感词配置加载完成:', res.data);
+    }
+  } catch (e) {
+    console.warn('[SensitiveWord] 敏感词配置加载失败:', e);
+  }
 });
 
 watch(

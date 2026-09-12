@@ -8,7 +8,7 @@ import { NBadge, NCollapse, NCollapseItem, NInput, NScrollbar, NSpin } from 'nai
 import { getUserSelectorList } from '@/service/api/systemDesign';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import { getDefaultAvatarBySex } from '@/utils/avatar';
-import { resolveImAvatarUrl } from '../utils/media-url';
+import { resolveImStaticUrl } from '../utils/media-url';
 import ImEmpty from './ImEmpty.vue';
 
 const systemDesignStore = useSystemDesignStore();
@@ -111,7 +111,7 @@ function getAvatar(item: any): string {
 
   const avatar = item.avatar || item.photo;
   if (avatar) {
-    return resolveImAvatarUrl(avatar);
+    return resolveImStaticUrl(avatar);
   }
 
   if (mapped?.sex !== undefined) {

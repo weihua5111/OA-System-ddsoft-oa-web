@@ -8,7 +8,8 @@ import { computed, ref, watch } from 'vue';
 import { NButton, NImage, NInput, NModal, NScrollbar, NSwitch, useMessage } from 'naive-ui';
 import { request } from '@/service/request';
 import { extractList, isOk } from '@/utils/response';
-import { resolveImAvatarUrl } from '../utils/media-url';
+import { resolveImStaticUrl } from '../utils/media-url';
+import { getCurrentUserId, getCurrentUserName, getCurrentUserPhoto } from '../utils/user-cache';
 import MemberSelect from './MemberSelect.vue';
 
 interface Props {
@@ -60,9 +61,9 @@ const submitLoading = ref(false);
 
 /** 当前用户信息 */
 const currentUser = ref({
-  id: localStorage.getItem('USER_ID') || '',
-  name: localStorage.getItem('USER_NAME') || '',
-  avatar: localStorage.getItem('USER_PHOTO') || ''
+  id: getCurrentUserId(),
+  name: getCurrentUserName(),
+  avatar: getCurrentUserPhoto()
 });
 
 /** 已选择的成员 ID 集合 */
@@ -234,7 +235,7 @@ function resetForm() {
 function getAvatarUrl(user: any): string {
   const avatar = user.avatar || user.photo || '';
   if (!avatar) return '/image/touxiang.svg';
-  return resolveImAvatarUrl(avatar);
+  return resolveImStaticUrl(avatar);
 }
 
 /** 移除成员 */

@@ -5,23 +5,48 @@
  * 与j前端 content.vue 100% 对齐
  * @author chenweihua
  */
-import { ref, computed, nextTick, watch, onMounted, toRef, h } from 'vue';
-import { NButton, NUpload, NPopover, NTooltip, NDropdown, NImage, NDialog, NCard, NSpace, NModal, useMessage, useDialog } from 'naive-ui';
+import { computed, h, nextTick, onMounted, ref, toRef, watch } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDialog,
+  NDropdown,
+  NImage,
+  NModal,
+  NPopover,
+  NSpace,
+  NTooltip,
+  NUpload,
+  useDialog,
+  useMessage
+} from 'naive-ui';
 import type { UploadFileInfo, UploadShorthand } from 'naive-ui';
-
-
-import type { Message, MessageContentType } from '../types/im';
-import EmojiPicker from './EmojiPicker.vue';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
-import { useRecorder } from '../composables/useRecorder';
-import { useScreenCapture } from '../composables/useScreenCapture';
+import { extractList, isOk } from '@/utils/response';
 import CarbonIcon from '@/components/icon/CarbonIcon.vue';
-import { isOk, extractList } from '@/utils/response';
-
-const message = useMessage();
-const dialog = useDialog();
+import { useScreenCapture } from '../composables/useScreenCapture';
+import { useRecorder } from '../composables/useRecorder';
+import type { Message, MessageContentType } from '../types/im';
+import { sensitiveWordFilter } from '../utils/sensitive-word-filter';
 // IM模块样式 - 与j前端 content.vue 100% 对齐
 import '../styles/im-module.scss';
+import { getCurrentUserId, getCurrentUserName, getCurrentUserPhoto } from '../utils/user-cache';
+import EmojiPicker from './EmojiPicker.vue';
+
+const props = withDefaults(defineProps<Props>(), {
+  disabled: false,
+  isEstoppel: false,
+  sessionType: 'friend',
+  sending: false
+});
+const emit = defineEmits<{
+  (e: 'send', content: string, contentType: MessageContentType, file?: File, replyInfo?: Message['replyInfo']): void;
+  (e: 'cancel-reply'): void;
+  (e: 'show-history'): void;
+  (e: 'open-search'): void;
+}>();
+const message = useMessage();
+const dialog = useDialog();
 
 interface Props {
   disabled?: boolean;
@@ -32,20 +57,6 @@ interface Props {
   /** 外部发送状态（网络请求中） */
   sending?: boolean;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  disabled: false,
-  isEstoppel: false,
-  sessionType: 'friend',
-  sending: false,
-});
-
-const emit = defineEmits<{
-  (e: 'send', content: string, contentType: MessageContentType, file?: File, replyInfo?: Message['replyInfo']): void;
-  (e: 'cancel-reply'): void;
-  (e: 'show-history'): void;
-  (e: 'open-search'): void;
-}>();
 
 // ========== 直接使用 Pinia Store（响应式） ==========
 const systemDesignStore = useSystemDesignStore();
@@ -73,11 +84,12 @@ const sendTipVisible = ref(false);
 const sendTipMessage = ref('发送的消息不能为空！');
 /** 是否包含 GIF 表情（用于 canSend 判断） */
 const hasGifEmoji = ref(false);
+
 /** 当前用户信息 */
 const currentUser = ref<{ id: string; name: string; avatar: string }>({
-  id: localStorage.getItem('USER_ID') || '',
-  name: localStorage.getItem('USER_NAME') || '',
-  avatar: localStorage.getItem('USER_PHOTO') || '',
+  id: getCurrentUserId(),
+  name: getCurrentUserName(),
+  avatar: getCurrentUserPhoto()
 });
 
 // ========== 语音录制状态 ==========
@@ -86,8 +98,14 @@ const currentUser = ref<{ id: string; name: string; avatar: string }>({
 const voiceRecordVisible = ref(false);
 
 /** 录音工具 */
-const { state: recorder, start: startRecord, stop: stopRecord, cancel: cancelRecord, getAudioUrl } = useRecorder({
-  maxDuration: 60,
+const {
+  state: recorder,
+  start: startRecord,
+  stop: stopRecord,
+  cancel: cancelRecord,
+  getAudioUrl
+} = useRecorder({
+  maxDuration: 60
 });
 
 // 录音状态计算属性（确保响应式）
@@ -179,13 +197,24 @@ async function sendText() {
     processedContent = processedContent.replace(/<[^>]+>/g, '').trim();
   }
 
+  // 20260912-新增：敏感词过滤（前端实时过滤）
+  if (sensitiveWordFilter.isEnabled()) {
+    const originalContent = processedContent;
+    const filteredContent = sensitiveWordFilter.filterSensitiveWord(processedContent);
+    if (originalContent !== filteredContent) {
+      const sensitiveWords = sensitiveWordFilter.getSensitiveWords(originalContent);
+      message.warning(`消息包含敏感词，已自动替换为${sensitiveWordFilter.getReplaceChar()}`);
+      processedContent = filteredContent;
+    }
+  }
+
   // 获取引用消息信息
   const replyInfo = replyMessage.value
     ? {
         msgId: replyMessage.value.msgId || replyMessage.value.cid || '',
         username: replyMessage.value.fromName || '',
         content: replyMessage.value.content || '',
-        contentType: replyMessage.value.contentType || 'TEXT',
+        contentType: replyMessage.value.contentType || 'TEXT'
       }
     : undefined;
 
@@ -237,26 +266,106 @@ function handleEmojiSelect(emoji: string, type: 'emoji' | 'gif') {
     // 插入 GIF 表情 - 直接用 Unicode emoji 替代（GIF 图片不存在）
     const key = emoji.replace('gif:', '');
     const gifEmojiMap: Record<string, string> = {
-      '0': '🙂', '1': '😕', '2': '😍', '3': '😶', '4': '😎',
-      '5': '😭', '6': '😊', '7': '🤐', '8': '😴', '9': '😭',
-      '10': '😰', '11': '😡', '12': '😜', '13': '😁', '14': '😲',
-      '15': '😢', '16': '😎', '17': '😰', '18': '🤯', '19': '🤢',
-      '20': '😏', '21': '😍', '22': '🙄', '23': '😤', '24': '🤤',
-      '25': '😪', '26': '😨', '27': '😅', '28': '😄', '29': '😡',
-      '30': '💪', '31': '🤬', '32': '🤔', '33': '🤫', '34': '😵',
-      '35': '😩', '36': '😱', '37': '💀', '38': '👊', '39': '👋',
-      '40': '💦', '41': '🤌', '42': '👏', '43': '😅', '44': '😏',
-      '45': '😝', '46': '😝', '47': '😪', '48': '😒', '49': '😣',
-      '50': '😿', '51': '😘', '52': '😱', '53': '😿', '54': '🔪',
-      '55': '🍉', '56': '🍺', '57': '🏀', '58': '🏓', '59': '☕',
-      '60': '🍚', '61': '🐷', '62': '🌹', '63': '🥀', '64': '💋',
-      '65': '❤️', '66': '💔', '67': '🎂', '68': '⚡', '69': '💣',
-      '70': '🗡️', '71': '⚽', '72': '🐛', '73': '💩', '74': '🌙',
-      '75': '☀️', '76': '🎁', '77': '🤗', '78': '💪', '79': '💪',
-      '80': '🤝', '81': '✌️', '82': '🤜', '83': '😘', '84': '👊',
-      '85': '👎', '86': '👌', '87': '❤️', '88': '❤️', '89': '😘',
-      '90': '💎', '91': '🍬', '92': '💊', '93': '🧼', '94': '📝',
-      '95': '🎵', '96': '✌️', '97': '⏰', '98': '🎁', '99': '🎵',
+      '0': '🙂',
+      '1': '😕',
+      '2': '😍',
+      '3': '😶',
+      '4': '😎',
+      '5': '😭',
+      '6': '😊',
+      '7': '🤐',
+      '8': '😴',
+      '9': '😭',
+      '10': '😰',
+      '11': '😡',
+      '12': '😜',
+      '13': '😁',
+      '14': '😲',
+      '15': '😢',
+      '16': '😎',
+      '17': '😰',
+      '18': '🤯',
+      '19': '🤢',
+      '20': '😏',
+      '21': '😍',
+      '22': '🙄',
+      '23': '😤',
+      '24': '🤤',
+      '25': '😪',
+      '26': '😨',
+      '27': '😅',
+      '28': '😄',
+      '29': '😡',
+      '30': '💪',
+      '31': '🤬',
+      '32': '🤔',
+      '33': '🤫',
+      '34': '😵',
+      '35': '😩',
+      '36': '😱',
+      '37': '💀',
+      '38': '👊',
+      '39': '👋',
+      '40': '💦',
+      '41': '🤌',
+      '42': '👏',
+      '43': '😅',
+      '44': '😏',
+      '45': '😝',
+      '46': '😝',
+      '47': '😪',
+      '48': '😒',
+      '49': '😣',
+      '50': '😿',
+      '51': '😘',
+      '52': '😱',
+      '53': '😿',
+      '54': '🔪',
+      '55': '🍉',
+      '56': '🍺',
+      '57': '🏀',
+      '58': '🏓',
+      '59': '☕',
+      '60': '🍚',
+      '61': '🐷',
+      '62': '🌹',
+      '63': '🥀',
+      '64': '💋',
+      '65': '❤️',
+      '66': '💔',
+      '67': '🎂',
+      '68': '⚡',
+      '69': '💣',
+      '70': '🗡️',
+      '71': '⚽',
+      '72': '🐛',
+      '73': '💩',
+      '74': '🌙',
+      '75': '☀️',
+      '76': '🎁',
+      '77': '🤗',
+      '78': '💪',
+      '79': '💪',
+      '80': '🤝',
+      '81': '✌️',
+      '82': '🤜',
+      '83': '😘',
+      '84': '👊',
+      '85': '👎',
+      '86': '👌',
+      '87': '❤️',
+      '88': '❤️',
+      '89': '😘',
+      '90': '💎',
+      '91': '🍬',
+      '92': '💊',
+      '93': '🧼',
+      '94': '📝',
+      '95': '🎵',
+      '96': '✌️',
+      '97': '⏰',
+      '98': '🎁',
+      '99': '🎵'
     };
     const displayEmoji = gifEmojiMap[key] || `[E${key}]`;
     textarea.appendChild(document.createTextNode(displayEmoji));
@@ -449,7 +558,7 @@ function clearInput() {
 defineExpose({
   setReplyMessage,
   cancelReply,
-  clearInput,
+  clearInput
 });
 
 // ========== 生命周期 ==========
@@ -470,7 +579,7 @@ onMounted(() => {
 /** 监听 disabled 变化 */
 watch(
   () => props.disabled,
-  (val) => {
+  val => {
     if (val) {
       inputText.value = '';
       replyMessage.value = null;
@@ -479,7 +588,7 @@ watch(
 );
 
 /** 监听发送提示 */
-watch(sendTipVisible, (val) => {
+watch(sendTipVisible, val => {
   if (val) {
     setTimeout(() => {
       sendTipVisible.value = false;
@@ -492,7 +601,7 @@ watch(sendTipVisible, (val) => {
 /** 发送模式下拉选项 */
 const sendTypeOptions = [
   { label: '按回车键(Enter)发送', key: 'enter' },
-  { label: '按Ctrl键+回车键(Enter)发送', key: 'enterAndCtrl' },
+  { label: '按Ctrl键+回车键(Enter)发送', key: 'enterAndCtrl' }
 ];
 
 // ========== 智能提示相关 ==========
@@ -525,8 +634,8 @@ async function fetchTipList(keyword: string) {
       method: 'get',
       params: {
         keyword: keyword.trim(),
-        assistantId: selectMsgIndex,
-      },
+        assistantId: selectMsgIndex
+      }
     });
 
     if (isOk(res)) {
@@ -621,19 +730,21 @@ const screenshotDialogVisible = ref(false);
 /** 截图选项 */
 const screenshotOptions = [
   {
-    label: () => h('div', { style: 'display: flex; align-items: center; gap: 8px;' }, [
-      h(CarbonIcon, { name: 'maximize', size: 18 }),
-      h('span', '隐藏窗口截图'),
-    ]),
-    key: 'hide-window',
+    label: () =>
+      h('div', { style: 'display: flex; align-items: center; gap: 8px;' }, [
+        h(CarbonIcon, { name: 'maximize', size: 18 }),
+        h('span', '隐藏窗口截图')
+      ]),
+    key: 'hide-window'
   },
   {
-    label: () => h('div', { style: 'display: flex; align-items: center; gap: 8px;' }, [
-      h(CarbonIcon, { name: 'crop', size: 18 }),
-      h('span', '选择区域截图'),
-    ]),
-    key: 'area-select',
-  },
+    label: () =>
+      h('div', { style: 'display: flex; align-items: center; gap: 8px;' }, [
+        h(CarbonIcon, { name: 'crop', size: 18 }),
+        h('span', '选择区域截图')
+      ]),
+    key: 'area-select'
+  }
 ];
 
 /** 截图选项处理 */
@@ -644,7 +755,7 @@ async function handleScreenshotSelect(key: string) {
         hideSelectors: ['.im-dialog-modal', '.n-modal-container'],
         onCancel: () => {
           message.info('已取消截图');
-        },
+        }
       });
       if (result) {
         screenshotPreview.value = result.dataUrl;
@@ -654,7 +765,7 @@ async function handleScreenshotSelect(key: string) {
       const result = await captureWithSelection({
         onCancel: () => {
           message.info('已取消截图');
-        },
+        }
       });
       if (result) {
         screenshotPreview.value = result.dataUrl;
@@ -672,8 +783,8 @@ function sendScreenshot() {
   if (!screenshotPreview.value) return;
 
   fetch(screenshotPreview.value)
-    .then((res) => res.blob())
-    .then((blob) => {
+    .then(res => res.blob())
+    .then(blob => {
       const file = new File([blob], `screenshot_${Date.now()}.png`, { type: 'image/png' });
       emit('send', '', 'IMAGE', file);
       message.success('截图已发送');
@@ -740,7 +851,7 @@ function handleClearHistory() {
         console.error('清空聊天记录失败:', error);
         message.error('清空聊天记录失败，请稍后重试');
       }
-    },
+    }
   });
 }
 
@@ -784,16 +895,16 @@ function insertMention(mentionText: string) {
   const selection = window.getSelection();
   if (selection && selection.rangeCount > 0) {
     const range = selection.getRangeAt(0);
-    
+
     // 如果光标在 textarea 内
     if (textarea.contains(range.commonAncestorContainer)) {
       // 删除当前选中内容
       range.deleteContents();
-      
+
       // 插入 @成员文本
       const textNode = document.createTextNode(mentionText);
       range.insertNode(textNode);
-      
+
       // 移动光标到插入文本后面
       range.setStartAfter(textNode);
       range.setEndAfter(textNode);
@@ -814,15 +925,10 @@ function insertMention(mentionText: string) {
   // 触发输入事件
   handleInputChange(new Event('input'));
 }
-
 </script>
 
 <template>
-  <div
-    class="im-send-box"
-    @dragover="handleDragOver"
-    @drop="handleDrop"
-  >
+  <div class="im-send-box" @dragover="handleDragOver" @drop="handleDrop">
     <!-- WebSocket 未连接提示 -->
     <div v-if="false" class="ws-error-hint">
       <span>消息收取中…</span>
@@ -849,23 +955,13 @@ function insertMention(mentionText: string) {
     <div class="toolbar">
       <div class="toolbar-left">
         <!-- 表情选择器 -->
-        <NPopover
-          v-model:show="emojiVisible"
-          trigger="click"
-          placement="top-start"
-          :show-arrow="false"
-          :padding="0"
-        >
+        <NPopover v-model:show="emojiVisible" trigger="click" placement="top-start" :show-arrow="false" :padding="0">
           <template #trigger>
             <NButton quaternary size="small" :disabled="disabled || isEstoppel" title="表情" @click="toggleEmojiMode">
               <CarbonIcon name="face-activated" :size="18" />
             </NButton>
           </template>
-          <EmojiPicker
-            v-model:visible="emojiVisible"
-            :mode="emojiMode"
-            @select="handleEmojiSelect"
-          />
+          <EmojiPicker v-model:visible="emojiVisible" :mode="emojiMode" @select="handleEmojiSelect" />
         </NPopover>
 
         <!-- 图片上传 -->
@@ -874,8 +970,8 @@ function insertMention(mentionText: string) {
           :multiple="false"
           :show-file-list="false"
           accept="image/png,image/jpeg,image/jpg"
-          @change="handleImageUploadChange"
           :disabled="disabled || isEstoppel"
+          @change="handleImageUploadChange"
         >
           <NButton quaternary size="small" :disabled="disabled || isEstoppel" title="发送图片">
             <CarbonIcon name="image" :size="18" />
@@ -888,8 +984,8 @@ function insertMention(mentionText: string) {
           :multiple="false"
           :show-file-list="false"
           accept="*"
-          @change="handleFileUploadChange"
           :disabled="disabled || isEstoppel"
+          @change="handleFileUploadChange"
         >
           <NButton quaternary size="small" :disabled="disabled || isEstoppel" title="发送文件">
             <CarbonIcon name="document" :size="18" />
@@ -942,11 +1038,25 @@ function insertMention(mentionText: string) {
             </NButton>
           </template>
           <div class="call-menu">
-            <div class="call-item" @click="handleVoiceCall" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            <div
+              class="call-item"
+              role="button"
+              tabindex="0"
+              @click="handleVoiceCall"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <CarbonIcon name="phone" :size="16" />
               <span>语音通话</span>
             </div>
-            <div class="call-item" @click="handleVideoCall" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            <div
+              class="call-item"
+              role="button"
+              tabindex="0"
+              @click="handleVideoCall"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <CarbonIcon name="video" :size="16" />
               <span>视频通话</span>
             </div>
@@ -954,7 +1064,14 @@ function insertMention(mentionText: string) {
         </NPopover>
 
         <!-- 相关数据 -->
-        <NButton v-if="sessionType === 'friend'" quaternary size="small" :disabled="disabled || isEstoppel" title="相关数据" @click="handleRelatedData">
+        <NButton
+          v-if="sessionType === 'friend'"
+          quaternary
+          size="small"
+          :disabled="disabled || isEstoppel"
+          title="相关数据"
+          @click="handleRelatedData"
+        >
           <CarbonIcon name="chart-line" :size="18" />
         </NButton>
 
@@ -966,11 +1083,25 @@ function insertMention(mentionText: string) {
             </NButton>
           </template>
           <div class="more-menu">
-            <div class="call-item" @click="handleClearHistory" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            <div
+              class="call-item"
+              role="button"
+              tabindex="0"
+              @click="handleClearHistory"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <CarbonIcon name="trash-can" :size="16" />
               <span>清空聊天记录</span>
             </div>
-            <div class="call-item" @click="handleToggleSessionTop" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            <div
+              class="call-item"
+              role="button"
+              tabindex="0"
+              @click="handleToggleSessionTop"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <CarbonIcon name="pin" :size="16" />
               <span>置顶会话</span>
             </div>
@@ -980,26 +1111,23 @@ function insertMention(mentionText: string) {
 
       <div class="toolbar-right">
         <!-- 聊天记录按钮 -->
-        <div class="chat-record-btn" @click="showHistory" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div
+          class="chat-record-btn"
+          role="button"
+          tabindex="0"
+          @click="showHistory"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <CarbonIcon name="time" :size="18" />
           <span style="line-height: 14px">聊天记录</span>
         </div>
 
         <!-- 清空按钮 -->
-        <NButton
-          v-if="inputText || replyMessage"
-          text
-          @click="clearInput"
-        >
-          清空
-        </NButton>
+        <NButton v-if="inputText || replyMessage" text @click="clearInput">清空</NButton>
 
         <!-- 发送模式切换 -->
-        <NDropdown
-          trigger="click"
-          :options="sendTypeOptions"
-          @select="handleSendTypeChange"
-        >
+        <NDropdown trigger="click" :options="sendTypeOptions" @select="handleSendTypeChange">
           <NButton quaternary size="small">
             <CarbonIcon name="chevron-down" :size="14" />
           </NButton>
@@ -1017,7 +1145,7 @@ function insertMention(mentionText: string) {
         <div class="voice-record-duration">{{ recordingDuration }}"</div>
         <div class="voice-record-waveform">
           <div
-            v-for="(value, index) in (recordingWaveform.length > 0 ? recordingWaveform : Array(20).fill(0.3))"
+            v-for="(value, index) in recordingWaveform.length > 0 ? recordingWaveform : Array(20).fill(0.3)"
             :key="index"
             class="waveform-bar"
             :style="{ height: `${Math.max(8, (value || 0.3) * 40)}px` }"
@@ -1049,8 +1177,12 @@ function insertMention(mentionText: string) {
           v-for="(tip, index) in tipList"
           :key="index"
           class="tip-item"
+          role="button"
+          tabindex="0"
+          @click="selectTip(tip)"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
           v-html="tip.msg"
-          @click="selectTip(tip)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"
         />
       </div>
     </div>
@@ -1059,14 +1191,7 @@ function insertMention(mentionText: string) {
     <div class="send-bar">
       <span v-if="sendTipVisible" class="send-tip-message">{{ sendTipMessage }}</span>
       <span v-else class="send-hint">{{ sendTipText }}</span>
-      <NButton
-        type="primary"
-        size="small"
-        :disabled="!canSend"
-        @click="sendText"
-      >
-        发送
-      </NButton>
+      <NButton type="primary" size="small" :disabled="!canSend" @click="sendText">发送</NButton>
     </div>
 
     <!-- 截图预览弹窗 -->
@@ -1075,9 +1200,9 @@ function insertMention(mentionText: string) {
       v-model:show="screenshotDialogVisible"
       :mask-closable="false"
       transform-origin="center"
-      style="width: 90%; max-width: 800px;"
+      style="width: 90%; max-width: 800px"
     >
-      <NCard title="截图预览" :bordered="false" style="width: 100%;">
+      <NCard title="截图预览" :bordered="false" style="width: 100%">
         <template #header-extra>
           <NButton size="small" quaternary @click="closeScreenshotDialog">
             <CarbonIcon name="close" :size="16" />
@@ -1213,7 +1338,13 @@ function insertMention(mentionText: string) {
   cursor: pointer;
   padding: 6px 8px;
   border-radius: 4px;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   background: transparent;
   white-space: nowrap;
 }
@@ -1487,7 +1618,8 @@ function insertMention(mentionText: string) {
 }
 
 @keyframes pulse {
-  0%, 100% {
+  0%,
+  100% {
     opacity: 1;
   }
   50% {

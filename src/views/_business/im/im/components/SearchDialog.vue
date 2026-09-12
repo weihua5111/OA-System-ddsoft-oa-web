@@ -28,6 +28,7 @@ import {
 } from '@/service/api/im-api';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import { resolveImStaticUrl } from '../utils/media-url';
+import { getCurrentUserId } from '../utils/user-cache';
 import ImEmpty from './ImEmpty.vue';
 
 interface Props {
@@ -106,7 +107,7 @@ const currentSessionId = computed(() => systemDesignStore.selectMsgIndex || null
 const currentSessionType = computed(() => systemDesignStore.selectMsgType || 'friend');
 
 /** 当前用户ID */
-const currentUserId = computed(() => localStorage.getItem('USER_ID') || '');
+const currentUserId = computed(() => getCurrentUserId());
 
 /** 是否显示分页 */
 const showPagination = computed(() => totalCount.value > pageSize.value);

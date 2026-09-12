@@ -8,7 +8,7 @@ import { computed, ref, watch } from 'vue';
 import { NAvatar, NButton, NDataTable, NImage, NImageGroup, NPagination, NPopconfirm } from 'naive-ui';
 import type { DataTableColumns, PaginationProps } from 'naive-ui';
 import type { UserInfo } from '../types';
-import { resolveImAvatarUrl } from '../../utils/media-url';
+import { resolveImStaticUrl } from '../../utils/media-url';
 
 interface Props {
   /** 用户列表数据 */
@@ -61,7 +61,7 @@ const columns: DataTableColumns<UserInfo> = [
           {
             type: NAvatar,
             props: {
-              src: row.photo ? resolveImAvatarUrl(row.photo) : defaultAvatar,
+              src: row.photo ? resolveImStaticUrl(row.photo) : defaultAvatar,
               size: 36,
               round: true,
               style: { flexShrink: 0 },

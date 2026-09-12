@@ -10,6 +10,7 @@ import { request } from '@/service/request';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import { resolveImStaticUrl } from '../utils/media-url';
+import { getCurrentUserId, getCurrentUserName, getCurrentUserPhoto } from '../utils/user-cache';
 
 interface MessageItem {
   msgId?: string;
@@ -197,9 +198,9 @@ const confirmLoading = ref(false);
 
 // 当前用户信息
 const currentUser = computed(() => ({
-  id: localStorage.getItem('USER_ID') || '',
-  name: localStorage.getItem('USER_NAME') || '',
-  avatar: localStorage.getItem('USER_PHOTO') || ''
+  id: getCurrentUserId(),
+  name: getCurrentUserName(),
+  avatar: getCurrentUserPhoto()
 }));
 
 // 显示用户选择器

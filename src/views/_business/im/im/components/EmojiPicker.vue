@@ -15,22 +15,29 @@
  */
 import { computed } from 'vue';
 
-interface Props {
-  /** 是否显示 */
-  visible: boolean;
-  /** Emoji 模式：'emoji' | 'gif'（保留兼容，本组件仅渲染 emoji） */
-  mode?: 'emoji' | 'gif';
-}
-
 const props = withDefaults(defineProps<Props>(), {
   visible: false,
-  mode: 'emoji',
+  mode: 'emoji'
 });
 
 const emit = defineEmits<{
   (e: 'update:visible', value: boolean): void;
   (e: 'select', emoji: string, type: 'emoji' | 'gif'): void;
 }>();
+
+// 调试开关：生产环境设为false，开发环境可设为true
+const EMOJI_DEBUG = import.meta.env.DEV && localStorage.getItem('emojiDebug') === '1';
+
+function emojiLog(...args: any[]) {
+  if (EMOJI_DEBUG) console.log(...args);
+}
+
+interface Props {
+  /** 是否显示 */
+  visible: boolean;
+  /** Emoji 模式：'emoji' | 'gif'（保留兼容，本组件仅渲染 emoji） */
+  mode?: 'emoji' | 'gif';
+}
 
 /**
  * 常用表情分类（精选版）
@@ -44,81 +51,215 @@ const COMMON_GROUPS: { id: string; name: string; icon: string; emojis: string[] 
     name: '笑脸',
     icon: '😀',
     emojis: [
-      '😀', '😃', '😄', '😁', '😆', '😅', '🤣', '😂',
-      '🙂', '🙃', '😉', '😊', '😇', '🥰', '😍', '🤩',
-      '😘', '😚', '😋', '😜', '🤪', '😝', '🤑', '🤗',
-      '🤭', '🤫', '🤔', '😐', '😑', '😶', '😏', '😒',
-      '🙄', '😬', '😮', '😯', '😪', '😫', '😴', '😛',
-      '😢', '😭', '😤', '😠', '😡', '🤬', '😈', '👿',
-      '💀', '💩', '🤡', '👻', '👽', '🤖',
-    ],
+      '😀',
+      '😃',
+      '😄',
+      '😁',
+      '😆',
+      '😅',
+      '🤣',
+      '😂',
+      '🙂',
+      '🙃',
+      '😉',
+      '😊',
+      '😇',
+      '🥰',
+      '😍',
+      '🤩',
+      '😘',
+      '😚',
+      '😋',
+      '😜',
+      '🤪',
+      '😝',
+      '🤑',
+      '🤗',
+      '🤭',
+      '🤫',
+      '🤔',
+      '😐',
+      '😑',
+      '😶',
+      '😏',
+      '😒',
+      '🙄',
+      '😬',
+      '😮',
+      '😯',
+      '😪',
+      '😫',
+      '😴',
+      '😛',
+      '😢',
+      '😭',
+      '😤',
+      '😠',
+      '😡',
+      '🤬',
+      '😈',
+      '👿',
+      '💀',
+      '💩',
+      '🤡',
+      '👻',
+      '👽',
+      '🤖'
+    ]
   },
   {
     id: 'people',
     name: '手势',
     icon: '👋',
     emojis: [
-      '👋', '🤚', '✋', '🖐️', '🖖', '👌', '🤌', '🤏',
-      '✌️', '🤞', '🤟', '🤘', '🤙', '👈', '👉', '👆',
-      '👇', '☝️', '👍', '👎', '✊', '👊', '🤛', '🤜',
-      '👏', '🙌', '👐', '🤲', '🙏', '💪', '🤝', '🫶',
-    ],
+      '👋',
+      '🤚',
+      '✋',
+      '🖐️',
+      '🖖',
+      '👌',
+      '🤌',
+      '🤏',
+      '✌️',
+      '🤞',
+      '🤟',
+      '🤘',
+      '🤙',
+      '👈',
+      '👉',
+      '👆',
+      '👇',
+      '☝️',
+      '👍',
+      '👎',
+      '✊',
+      '👊',
+      '🤛',
+      '🤜',
+      '👏',
+      '🙌',
+      '👐',
+      '🤲',
+      '🙏',
+      '💪',
+      '🤝',
+      '🫶'
+    ]
   },
   {
     id: 'heart',
     name: '爱心',
     icon: '❤️',
     emojis: [
-      '❤️', '🧡', '💛', '💚', '💙', '💜', '🖤', '🤍',
-      '🤎', '💔', '❣️', '💕', '💞', '💓', '💗', '💖',
-      '💘', '💝', '💟', '💌', '💋',
-    ],
+      '❤️',
+      '🧡',
+      '💛',
+      '💚',
+      '💙',
+      '💜',
+      '🖤',
+      '🤍',
+      '🤎',
+      '💔',
+      '❣️',
+      '💕',
+      '💞',
+      '💓',
+      '💗',
+      '💖',
+      '💘',
+      '💝',
+      '💟',
+      '💌',
+      '💋'
+    ]
   },
   {
     id: 'symbol',
     name: '符号',
     icon: '✨',
     emojis: [
-      '💯', '🔥', '⭐', '🌟', '✨', '⚡', '💥', '💫',
-      '☀️', '🌙', '☁️', '❄️', '🎉', '🎊', '🎁', '🎂',
-      '🎈', '💨', '💦', '💧', '🌊', '🎵', '🎶', '✅',
-      '❌', '⚠️', '🚫', '❓', '❗', '💢', '💬', '💭',
-    ],
+      '💯',
+      '🔥',
+      '⭐',
+      '🌟',
+      '✨',
+      '⚡',
+      '💥',
+      '💫',
+      '☀️',
+      '🌙',
+      '☁️',
+      '❄️',
+      '🎉',
+      '🎊',
+      '🎁',
+      '🎂',
+      '🎈',
+      '💨',
+      '💦',
+      '💧',
+      '🌊',
+      '🎵',
+      '🎶',
+      '✅',
+      '❌',
+      '⚠️',
+      '🚫',
+      '❓',
+      '❗',
+      '💢',
+      '💬',
+      '💭'
+    ]
   },
   {
     id: 'animal',
     name: '动物',
     icon: '🐱',
-    emojis: [
-      '🐱', '🐶', '🐭', '🐹', '🐰', '🦊', '🐻', '🐼',
-      '🐨', '🐯', '🦁', '🐮', '🐷', '🐸', '🐵', '🐔',
-    ],
+    emojis: ['🐱', '🐶', '🐭', '🐹', '🐰', '🦊', '🐻', '🐼', '🐨', '🐯', '🦁', '🐮', '🐷', '🐸', '🐵', '🐔']
   },
   {
     id: 'food',
     name: '食物',
     icon: '🍔',
     emojis: [
-      '🍔', '🍕', '🍟', '🌭', '🍿', '🍩', '🍪', '🎂',
-      '🍰', '🍭', '🍬', '🍫', '🍺', '🍻', '🥂', '🍷',
-      '☕', '🍵', '🍶', '🍹', '🍣', '🍜', '🍚', '🍱',
-    ],
+      '🍔',
+      '🍕',
+      '🍟',
+      '🌭',
+      '🍿',
+      '🍩',
+      '🍪',
+      '🎂',
+      '🍰',
+      '🍭',
+      '🍬',
+      '🍫',
+      '🍺',
+      '🍻',
+      '🥂',
+      '🍷',
+      '☕',
+      '🍵',
+      '🍶',
+      '🍹',
+      '🍣',
+      '🍜',
+      '🍚',
+      '🍱'
+    ]
   },
   {
     id: 'object',
     name: '物品',
     icon: '💡',
-    emojis: [
-      '💡', '💻', '📱', '⌚', '💎', '🔑', '🔒', '💰',
-      '💵', '💳', '🎮', '🎲', '🎯', '🏆', '🥇', '🥈',
-    ],
-  },
+    emojis: ['💡', '💻', '📱', '⌚', '💎', '🔑', '🔒', '💰', '💵', '💳', '🎮', '🎲', '🎯', '🏆', '🥇', '🥈']
+  }
 ];
 
 /** 总表情数（用于调试/统计） */
-const TOTAL_COUNT = computed(() =>
-  COMMON_GROUPS.reduce((sum, g) => sum + g.emojis.length, 0)
-);
+const TOTAL_COUNT = computed(() => COMMON_GROUPS.reduce((sum, g) => sum + g.emojis.length, 0));
 
 /** 选择表情 */
 function selectEmoji(item: { emoji: string }) {
@@ -126,8 +267,8 @@ function selectEmoji(item: { emoji: string }) {
   emit('update:visible', false);
 }
 
-// 控制台打印总数，便于核对
-console.log(`[EmojiPicker] 加载常用表情共 ${TOTAL_COUNT.value} 个`);
+// 调试：仅在开发环境且开启调试时打印总数
+emojiLog(`[EmojiPicker] 加载常用表情共 ${TOTAL_COUNT.value} 个`);
 </script>
 
 <template>
@@ -146,8 +287,14 @@ console.log(`[EmojiPicker] 加载常用表情共 ${TOTAL_COUNT.value} 个`);
             :key="`${group.id}-${idx}`"
             class="emoji-item"
             :title="e"
+            role="button"
+            tabindex="0"
             @click="selectEmoji({ emoji: e })"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ e }}</span>
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            {{ e }}
+          </span>
         </div>
       </div>
     </div>
@@ -233,7 +380,9 @@ console.log(`[EmojiPicker] 加载常用表情共 ${TOTAL_COUNT.value} 个`);
   font-size: 22px;
   cursor: pointer;
   border-radius: 6px;
-  transition: background-color 0.15s, transform 0.1s;
+  transition:
+    background-color 0.15s,
+    transform 0.1s;
   user-select: none;
 }
 .emoji-item:hover {

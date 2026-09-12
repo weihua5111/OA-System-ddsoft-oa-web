@@ -9,7 +9,8 @@ import { computed, ref, watch } from 'vue';
 import { NAvatar, NButton, NDropdown, NImage, NInput, NModal, NPopover, NScrollbar, NTag, useMessage } from 'naive-ui';
 import { request } from '@/service/request';
 import { extractList, isOk } from '@/utils/response';
-import { resolveImAvatarUrl, resolveImStaticUrl } from '../utils/media-url';
+import { resolveImStaticUrl } from '../utils/media-url';
+import { getCurrentUserId } from '../utils/user-cache';
 import GroupAnnouncementDialog from './GroupAnnouncementDialog.vue';
 
 interface Props {
@@ -71,7 +72,7 @@ const editGroupName = ref('');
 const announcementDialogRef = ref<any>(null);
 
 /** 当前用户ID */
-const currentUserId = computed(() => localStorage.getItem('USER_ID') || '');
+const currentUserId = computed(() => getCurrentUserId());
 
 /** 当前用户在群中的角色 */
 const myPosition = computed(() => {
@@ -93,7 +94,7 @@ const isOwner = computed(() => myPosition.value === '1');
 function getAvatarUrl(user: any): string {
   const avatar = user.userAvatar || user.avatar || user.photo || '';
   if (!avatar) return '/image/touxiang.svg';
-  return resolveImAvatarUrl(avatar);
+  return resolveImStaticUrl(avatar);
 }
 
 /** 获取角色标签 */
@@ -477,7 +478,7 @@ watch(
     <div class="group-header">
       <div class="group-info">
         <NImage
-          :src="groupAvatar ? resolveImAvatarUrl(groupAvatar) : '/image/touxiang.svg'"
+          :src="groupAvatar ? resolveImStaticUrl(groupAvatar) : '/image/touxiang.svg'"
           width="48"
           height="48"
           :img-props="{ style: 'border-radius: 8px;' }"

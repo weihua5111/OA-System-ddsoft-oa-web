@@ -8,7 +8,8 @@ import { computed, ref, watch } from 'vue';
 import { NButton, NImage, NInput, NScrollbar, useMessage } from 'naive-ui';
 import { request } from '@/service/request';
 import { extractList, isOk } from '@/utils/response';
-import { resolveImAvatarUrl } from '../utils/media-url';
+import { resolveImStaticUrl } from '../utils/media-url';
+import { getCurrentUserId } from '../utils/user-cache';
 import ImEmpty from './ImEmpty.vue';
 
 interface Member {
@@ -184,12 +185,12 @@ async function searchUsers(keyword: string) {
 function getAvatarUrl(user: Member): string {
   const avatar = user.avatar || user.photo || '';
   if (!avatar) return '/image/touxiang.svg';
-  return resolveImAvatarUrl(avatar);
+  return resolveImStaticUrl(avatar);
 }
 
 /** 判断用户是否可选中 */
 function isDisabled(user: Member): boolean {
-  if (props.disabledMe && user.id === localStorage.getItem('USER_ID')) {
+  if (props.disabledMe && user.id === getCurrentUserId()) {
     return true;
   }
   return false;

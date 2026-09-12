@@ -12,7 +12,8 @@ import { isOk } from '@/utils/response';
 import ImEmpty from './ImEmpty.vue';
 // IM模块样式 - 与j前端 collapse.vue 100% 对齐
 import '../styles/im-module.scss';
-import { resolveImAvatarUrl } from '../utils/media-url';
+import { resolveImStaticUrl } from '../utils/media-url';
+import { getCurrentUserId, getCurrentUserName, getCurrentUserPhoto } from '../utils/user-cache';
 
 interface DeptUser {
   id: string;
@@ -82,9 +83,9 @@ const loading = ref(false);
 
 /** 当前用户信息 */
 const currentUser = ref({
-  id: localStorage.getItem('USER_ID') || '',
-  name: localStorage.getItem('USER_NAME') || '',
-  photo: localStorage.getItem('USER_PHOTO') || ''
+  id: getCurrentUserId(),
+  name: getCurrentUserName(),
+  photo: getCurrentUserPhoto()
 });
 
 /** 在线用户列表（来自 Vuex） */
@@ -102,7 +103,7 @@ const selectedIdSet = computed(() => new Set(props.selectedIds));
 function getAvatarUrl(user: DeptUser): string {
   const avatar = user.photo || '';
   if (!avatar) return '/image/touxiang.svg';
-  return resolveImAvatarUrl(avatar);
+  return resolveImStaticUrl(avatar);
 }
 
 /** 判断用户是否在线 */

@@ -11,7 +11,7 @@ import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import { isOk } from '@/utils/response';
 // IM模块样式 - 与j前端 userInfo.vue 100% 对齐
 import '../styles/im-module.scss';
-import { resolveImAvatarUrl, resolveImStaticUrl } from '../utils/media-url';
+import { resolveImStaticUrl } from '../utils/media-url';
 import UserQRCode from '../address-book/components/UserQRCode.vue';
 
 interface Props {
@@ -46,7 +46,7 @@ function getAvatarUrl(): string {
   const user = userDetail.value || props.userInfo;
   const avatar = user?.photo || user?.avatar || '';
   if (!avatar) return '/image/touxiang.svg';
-  return resolveImAvatarUrl(avatar);
+  return resolveImStaticUrl(avatar);
 }
 
 function getUserRoles(): string {
