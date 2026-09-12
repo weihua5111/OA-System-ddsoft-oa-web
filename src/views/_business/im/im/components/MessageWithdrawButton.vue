@@ -63,21 +63,6 @@ const checkCanWithdraw = async () => {
   }
 };
 
-/** 判断是否是自己的消息 */
-const _isOwnMessage = computed(() => {
-  const currentUserId = getCurrentUserId();
-  return props.message.fromId === String(currentUserId);
-});
-
-/** 判断是否在撤回时间窗口内（2分钟） */
-const _isInWithdrawWindow = computed(() => {
-  if (!props.message.timestamp) return false;
-  const messageTime = new Date(props.message.timestamp).getTime();
-  const now = Date.now();
-  const twoMinutes = 2 * 60 * 1000; // 2分钟
-  return now - messageTime < twoMinutes;
-});
-
 /** 是否显示撤回按钮 */
 const showWithdrawButton = computed(() => {
   // 使用后端权限检查结果，而不是前端简单判断
