@@ -69,36 +69,6 @@ const showWithdrawButton = computed(() => {
   return props.show && canWithdraw.value;
 });
 
-/** 执行撤回操作（带重试机制） */
-const handleWithdraw = async () => {
-  if (!props.message.msgId) return;
-
-  const currentUserId = getCurrentUserId();
-  if (!currentUserId) {
-    messageApi.warning('请先登录');
-    return;
-  }
-
-  loading.value = true;
-  try {
-    await withdrawMessage({
-      msgId: props.message.msgId,
-      userId: currentUserId
-    });
-
-    emit('withdraw', props.message);
-    emit('withdrawSuccess', props.message);
-    messageApi.success('消息已撤回');
-    retryCount.value = 0; // 重置重试计数
-  } catch (error: any) {
-    console.error('撤回消息失败:', error);
-    handleWithdrawError(error);
-    emit('withdrawFailed', props.message, error);
-  } finally {
-    loading.value = false;
-  }
-};
-
 /** 处理撤回错误 */
 const handleWithdrawError = (error: any) => {
   const status = error?.response?.status;
@@ -128,6 +98,36 @@ const handleNetworkError = () => {
   } else {
     messageApi.error('网络连接失败，请检查网络后重试');
     retryCount.value = 0;
+  }
+};
+
+/** 执行撤回操作（带重试机制） */
+const handleWithdraw = async () => {
+  if (!props.message.msgId) return;
+
+  const currentUserId = getCurrentUserId();
+  if (!currentUserId) {
+    messageApi.warning('请先登录');
+    return;
+  }
+
+  loading.value = true;
+  try {
+    await withdrawMessage({
+      msgId: props.message.msgId,
+      userId: currentUserId
+    });
+
+    emit('withdraw', props.message);
+    emit('withdrawSuccess', props.message);
+    messageApi.success('消息已撤回');
+    retryCount.value = 0; // 重置重试计数
+  } catch (error: any) {
+    console.error('撤回消息失败:', error);
+    handleWithdrawError(error);
+    emit('withdrawFailed', props.message, error);
+  } finally {
+    loading.value = false;
   }
 };
 
