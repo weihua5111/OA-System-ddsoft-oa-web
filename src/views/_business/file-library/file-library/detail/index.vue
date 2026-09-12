@@ -1,17 +1,39 @@
 <script setup lang="tsx">
-import { computed, onMounted, onUnmounted, shallowRef, ref } from 'vue';
-import { useRoute } from 'vue-router';
-import { NButton, NCard, NCol, NEmpty, NGrid, NGi, NImage, NImageGroup, NInput, NInputGroup, NSpace, NSpin, NTabPane, NTabs, NText, NIcon, NPagination, NTag, NDropdown, NPopconfirm, useMessage, useDialog } from 'naive-ui';
-
+import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import {
-  fetchGetFileLibraryFullInfo,
+  NButton,
+  NCard,
+  NCol,
+  NDropdown,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NImage,
+  NImageGroup,
+  NInput,
+  NInputGroup,
+  NPagination,
+  NPopconfirm,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  NText,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import {
+  fetchBatchGenerateCovers,
   fetchGetFileChildLevelFileInfo,
-  fetchSearchFileLibrary,
-  fetchBatchGenerateCovers
+  fetchGetFileLibraryFullInfo,
+  fetchSearchFileLibrary
 } from '@/service/api/file-library';
-import type { FileLibraryItem, FileLibraryFileItem, FileLibraryFullInfo } from '@/service/api/file-library';
+import type { FileLibraryFileItem, FileLibraryFullInfo, FileLibraryItem } from '@/service/api/file-library';
 import { useAuth } from '@/hooks/business/auth';
-import { useRouter } from 'vue-router';
+import { openFilePreview } from '@/components/file-viewer';
 import { $t } from '@/locales';
 
 defineOptions({
@@ -77,7 +99,7 @@ const tabList = computed(() => {
   const result: FileLibraryFileItem[][] = [];
   const num = Number(libraryInfo.value?.tabNum) || 5;
 
-  for (let i = 0; i < folders.length; ) {
+  for (let i = 0; i < folders.length;) {
     result.push(folders.slice(i, i + num));
     i += num;
   }
@@ -212,18 +234,11 @@ function clearSearch() {
 }
 
 function handleFileClick(file: FileLibraryFileItem) {
-  const ext = getFileExt(file.fileShowName).toLowerCase();
-
-  if (imgExts.some(e => ext.endsWith(e))) {
-    // 图片预览
-    window.open(`/file/pdfDetail?fileId=${file.id}`, '_blank');
-  } else if (pdfExts.some(e => ext.endsWith(e)) || officeExts.some(e => ext.endsWith(e))) {
-    // PDF和Office预览
-    window.open(`/file/pdfDetail?fileId=${file.id}`, '_blank');
-  } else {
-    // 其他文件下载
-    handleDownload(file);
-  }
+  openFilePreview({
+    fileId: file.id,
+    fileName: file.fileShowName || file.fileName || '文件',
+    fileHref: file.fileHref || ''
+  });
 }
 
 function handleDownload(file: FileLibraryFileItem) {
@@ -278,7 +293,7 @@ function formatFileSize(bytes: number): string {
   const k = 1024;
   const sizes = ['B', 'KB', 'MB', 'GB'];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+  return `${Number.parseFloat((bytes / k ** i).toFixed(1))} ${sizes[i]}`;
 }
 
 function handleShowType(type: 'list' | 'box') {
@@ -326,12 +341,7 @@ onMounted(() => {
             返回
           </NButton>
           <NInputGroup>
-            <NInput
-              v-model:value="keyWord"
-              placeholder="请输入搜索词"
-              clearable
-              @keyup.enter="handleSearch"
-            >
+            <NInput v-model:value="keyWord" placeholder="请输入搜索词" clearable @keyup.enter="handleSearch">
               <template #prefix>
                 <NIcon aria-hidden="true"><icon-material-symbols:search /></NIcon>
               </template>
@@ -344,10 +354,7 @@ onMounted(() => {
         <NSpace>
           <NTooltip>
             <template #trigger>
-              <NButton
-                :type="showType === 'list' ? 'primary' : 'default'"
-                @click="handleShowType('list')"
-              >
+              <NButton :type="showType === 'list' ? 'primary' : 'default'" @click="handleShowType('list')">
                 <template #icon>
                   <icon-material-symbols:format-list-bulleted />
                 </template>
@@ -357,10 +364,7 @@ onMounted(() => {
           </NTooltip>
           <NTooltip>
             <template #trigger>
-              <NButton
-                :type="showType === 'box' ? 'primary' : 'default'"
-                @click="handleShowType('box')"
-              >
+              <NButton :type="showType === 'box' ? 'primary' : 'default'" @click="handleShowType('box')">
                 <template #icon>
                   <icon-material-symbols:grid-view />
                 </template>
@@ -373,17 +377,18 @@ onMounted(() => {
     </NCard>
 
     <!-- 搜索结果 -->
-    <NCard
-      v-if="searchResults.length > 0"
-      title="搜索结果"
-      :bordered="false"
-      size="small"
-      class="search-result-card"
-    >
+    <NCard v-if="searchResults.length > 0" title="搜索结果" :bordered="false" size="small" class="search-result-card">
       <NSpin :show="searchLoading">
         <NGrid v-if="showType === 'box'" :cols="6" :x-gap="16" :y-gap="16">
           <NGi v-for="file in searchResults" :key="file.id" class="file-grid-item">
-            <div class="file-box" @click="handleFileClick(file)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            <div
+              class="file-box"
+              role="button"
+              tabindex="0"
+              @click="handleFileClick(file)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <div class="file-cover">
                 <img
                   v-if="getLibraryCover(file)"
@@ -406,8 +411,12 @@ onMounted(() => {
             v-for="file in searchResults"
             :key="file.id"
             class="file-list-item"
+            role="button"
+            tabindex="0"
             @click="handleFileClick(file)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <NIcon size="32" class="file-list-icon" aria-hidden="true">
               <icon-material-symbols:unknown-document />
             </NIcon>
@@ -428,19 +437,8 @@ onMounted(() => {
     <NSpin :show="loading">
       <div v-if="!searchResults.length">
         <!-- Tabs切换 -->
-        <NTabs
-          v-if="isShowTabFlag"
-          v-model:value="activeTab"
-          type="line"
-          animated
-          @update:value="handleTabChange"
-        >
-          <NTabPane
-            v-for="folder in folderList"
-            :key="folder.id"
-            :name="folder.id"
-            :tab="folder.fileShowName"
-          >
+        <NTabs v-if="isShowTabFlag" v-model:value="activeTab" type="line" animated @update:value="handleTabChange">
+          <NTabPane v-for="folder in folderList" :key="folder.id" :name="folder.id" :tab="folder.fileShowName">
             <template #tab>
               <span class="tab-label">
                 {{ folder.fileShowName }}
@@ -457,7 +455,14 @@ onMounted(() => {
           <NSpin :show="searchLoading">
             <NGrid :cols="6" :x-gap="16" :y-gap="16">
               <NGi v-for="file in currentFileList" :key="file.id" class="file-grid-item">
-                <div class="file-box" @click="handleFileClick(file)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                <div
+                  class="file-box"
+                  role="button"
+                  tabindex="0"
+                  @click="handleFileClick(file)"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <div class="file-cover">
                     <img
                       v-if="getLibraryCover(file)"
@@ -495,8 +500,12 @@ onMounted(() => {
                 v-for="file in currentFileList"
                 :key="file.id"
                 class="file-list-item"
+                role="button"
+                tabindex="0"
                 @click="handleFileClick(file)"
-               role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
                 <NIcon size="32" class="file-list-icon" aria-hidden="true">
                   <icon-material-symbols:unknown-document />
                 </NIcon>
@@ -600,7 +609,13 @@ onMounted(() => {
     overflow: hidden;
     background: rgb(var(--container-bg-color));
     cursor: pointer;
-    transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+    transition:
+      transform 0.3s,
+      opacity 0.3s,
+      background-color 0.3s,
+      border-color 0.3s,
+      color 0.3s,
+      box-shadow 0.3s;
     border: 1px solid #e8e8e8;
 
     &:hover {

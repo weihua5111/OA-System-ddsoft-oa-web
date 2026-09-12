@@ -129,6 +129,12 @@ declare namespace Env {
      * Y/空=允许降级；N/false=跳过 file-viewer
      */
     readonly VITE_FILE_VIEWER_ENABLED?: CommonType.YesOrNo | 'false';
+    /** kkFileView 服务地址（无 fileId 时前端拼 onlinePreview） */
+    readonly VITE_KKFILEVIEW_SERVER_URL?: string;
+    /** 在线预览大小上限（MB），可被后台 maxFileSize 覆盖 */
+    readonly VITE_FILE_PREVIEW_MAX_MB?: string;
+    /** 在线预览大小上限（字节），优先于 MB */
+    readonly VITE_FILE_PREVIEW_MAX_BYTES?: string;
   }
 }
 

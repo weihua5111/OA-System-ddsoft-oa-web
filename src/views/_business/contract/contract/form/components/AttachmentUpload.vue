@@ -4,13 +4,26 @@
  *
  * 提供合同附件的上传和管理功能
  */
-import { ref, computed } from 'vue';
-import { NCard, NButton, NIcon, NUpload, NUploadDragger, NEmpty, NList, NListItem, NTag, NPopconfirm, NSpace, NProgress, useMessage } from 'naive-ui';
+import { computed, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NEmpty,
+  NIcon,
+  NList,
+  NListItem,
+  NPopconfirm,
+  NProgress,
+  NSpace,
+  NTag,
+  NUpload,
+  NUploadDragger,
+  useMessage
+} from 'naive-ui';
 import type { UploadFileInfo, UploadInst } from 'naive-ui';
-
-
-import type { ContractFormData, ContractFile } from '../../types';
-import { uploadContractFile, deleteContractFile } from '../../api';
+import { openFilePreview } from '@/components/file-viewer';
+import type { ContractFile, ContractFormData } from '../../types';
+import { deleteContractFile, uploadContractFile } from '../../api';
 
 interface Props {
   /** 表单数据 */
@@ -34,7 +47,7 @@ const uploadingFiles = ref<Array<{ name: string; percent: number }>>([]);
 /** 附件列表 */
 const fileList = computed({
   get: () => props.modelValue.fileList || [],
-  set: (val) => {
+  set: val => {
     emit('update:modelValue', {
       ...props.modelValue,
       fileList: val
@@ -116,19 +129,14 @@ async function handleDelete(file: ContractFile, index: number) {
 }
 
 /** 预览附件 */
-function handlePreview(file: ContractFile) {
-  const filePath = file.filePath || '';
-  const fileName = file.fileName || '文件';
-
-  // 判断是否为图片
-  const isImage = /\.(jpg|jpeg|png|gif|bmp|webp)$/i.test(fileName);
-
-  if (isImage) {
-    window.open(`/api${filePath}`, '_blank');
-  } else {
-    // 其他文件类型，使用在线预览
-    window.open(`/file/preview?path=${encodeURIComponent(filePath)}`, '_blank');
-  }
+function handlePreview(file: any) {
+  const filePath = file?.filePath || file?.url || file?.fileHref || '';
+  if (!filePath) return;
+  openFilePreview({
+    fileName: file.fileName || file.name || '文件',
+    fileHref: filePath,
+    fileId: file.id || file.fileId || null
+  });
 }
 
 /** 下载附件 */
@@ -148,19 +156,19 @@ function getFileIcon(fileName?: string): string {
 
   const ext = fileName.split('.').pop()?.toLowerCase() || '';
   const iconMap: Record<string, string> = {
-    'pdf': 'pdf',
-    'doc': 'word',
-    'docx': 'word',
-    'xls': 'excel',
-    'xlsx': 'excel',
-    'ppt': 'ppt',
-    'pptx': 'ppt',
-    'jpg': 'image',
-    'jpeg': 'image',
-    'png': 'image',
-    'gif': 'image',
-    'zip': 'archive',
-    'rar': 'archive'
+    pdf: 'pdf',
+    doc: 'word',
+    docx: 'word',
+    xls: 'excel',
+    xlsx: 'excel',
+    ppt: 'ppt',
+    pptx: 'ppt',
+    jpg: 'image',
+    jpeg: 'image',
+    png: 'image',
+    gif: 'image',
+    zip: 'archive',
+    rar: 'archive'
   };
 
   return iconMap[ext] || 'file';
@@ -172,19 +180,19 @@ function getFileColor(fileName?: string): string {
 
   const ext = fileName.split('.').pop()?.toLowerCase() || '';
   const colorMap: Record<string, string> = {
-    'pdf': '#f56c6c',
-    'doc': '#0088fe',
-    'docx': '#0088fe',
-    'xls': '#67c23a',
-    'xlsx': '#67c23a',
-    'ppt': '#e6a23c',
-    'pptx': '#e6a23c',
-    'jpg': '#909399',
-    'jpeg': '#909399',
-    'png': '#909399',
-    'gif': '#909399',
-    'zip': '#722ed1',
-    'rar': '#722ed1'
+    pdf: '#f56c6c',
+    doc: '#0088fe',
+    docx: '#0088fe',
+    xls: '#67c23a',
+    xlsx: '#67c23a',
+    ppt: '#e6a23c',
+    pptx: '#e6a23c',
+    jpg: '#909399',
+    jpeg: '#909399',
+    png: '#909399',
+    gif: '#909399',
+    zip: '#722ed1',
+    rar: '#722ed1'
   };
 
   return colorMap[ext] || '#909399';
@@ -201,9 +209,7 @@ function getFileSizeDisplay(fileName?: string): string {
   <div class="attachment-upload">
     <NCard :bordered="false" title="合同附件" size="small">
       <template #header-extra>
-        <NTag v-if="fileList.length > 0" type="info" size="small">
-          {{ fileList.length }} 个附件
-        </NTag>
+        <NTag v-if="fileList.length > 0" type="info" size="small">{{ fileList.length }} 个附件</NTag>
       </template>
 
       <!-- 上传区域 -->
@@ -232,13 +238,7 @@ function getFileSizeDisplay(fileName?: string): string {
         <div v-for="(item, index) in uploadingFiles" :key="index" class="uploading-item">
           <NIcon :component="DocumentOutline" :size="20" aria-hidden="true" />
           <span class="file-name">{{ item.name }}</span>
-          <NProgress
-            type="line"
-            :percentage="item.percent"
-            :show-indicator="false"
-            :height="4"
-            style="width: 100px;"
-          />
+          <NProgress type="line" :percentage="item.percent" :show-indicator="false" :height="4" style="width: 100px" />
         </div>
       </div>
 
@@ -272,9 +272,7 @@ function getFileSizeDisplay(fileName?: string): string {
                 </template>
                 下载
               </NButton>
-              <NPopconfirm
-                @positive-click="handleDelete(file, index)"
-              >
+              <NPopconfirm @positive-click="handleDelete(file, index)">
                 <template #trigger>
                   <NButton size="tiny" text type="error">
                     <template #icon>
@@ -364,7 +362,13 @@ function getFileSizeDisplay(fileName?: string): string {
   background: var(--hover-bg-color);
   border: 1px solid #f0f0f0;
   border-radius: 8px;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .file-item:hover {

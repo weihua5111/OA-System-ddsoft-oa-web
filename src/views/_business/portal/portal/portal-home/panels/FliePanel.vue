@@ -3,9 +3,9 @@
  * 文件面板组件
  * 展示文件列表
  */
-import { ref, onMounted } from 'vue';
-import { NIcon, NTabs, NTabPane, NBadge, NList, NAvatar, NButton, NEmpty, NTooltip } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
+import { NAvatar, NBadge, NButton, NEmpty, NIcon, NList, NTabPane, NTabs, NTooltip } from 'naive-ui';
+import { openFilePreview } from '@/components/file-viewer';
 import PanelContainer from '../../components/PanelContainer.vue';
 
 interface Props {
@@ -36,21 +36,93 @@ const fileList = ref([
 ]);
 
 const tableData = ref([
-  { id: '1', fileName: '项目文档.docx', fileShowName: '项目文档.docx', fileType: 'file', thumbnailPath: '', childTotal: 0, fileHref: '' },
-  { id: '2', fileName: '数据报表.xlsx', fileShowName: '数据报表.xlsx', fileType: 'file', thumbnailPath: '', childTotal: 0, fileHref: '' },
-  { id: '3', fileName: '演示图片.png', fileShowName: '演示图片.png', fileType: 'file', thumbnailPath: '', childTotal: 0, fileHref: '' },
-  { id: '4', fileName: '会议记录.pdf', fileShowName: '会议记录.pdf', fileType: 'file', thumbnailPath: '', childTotal: 0, fileHref: '' },
-  { id: '5', fileName: '需求文档.docx', fileShowName: '需求文档.docx', fileType: 'file', thumbnailPath: '', childTotal: 0, fileHref: '' },
-  { id: '6', fileName: '设计稿.psd', fileShowName: '设计稿.psd', fileType: 'file', thumbnailPath: '', childTotal: 0, fileHref: '' }
+  {
+    id: '1',
+    fileName: '项目文档.docx',
+    fileShowName: '项目文档.docx',
+    fileType: 'file',
+    thumbnailPath: '',
+    childTotal: 0,
+    fileHref: ''
+  },
+  {
+    id: '2',
+    fileName: '数据报表.xlsx',
+    fileShowName: '数据报表.xlsx',
+    fileType: 'file',
+    thumbnailPath: '',
+    childTotal: 0,
+    fileHref: ''
+  },
+  {
+    id: '3',
+    fileName: '演示图片.png',
+    fileShowName: '演示图片.png',
+    fileType: 'file',
+    thumbnailPath: '',
+    childTotal: 0,
+    fileHref: ''
+  },
+  {
+    id: '4',
+    fileName: '会议记录.pdf',
+    fileShowName: '会议记录.pdf',
+    fileType: 'file',
+    thumbnailPath: '',
+    childTotal: 0,
+    fileHref: ''
+  },
+  {
+    id: '5',
+    fileName: '需求文档.docx',
+    fileShowName: '需求文档.docx',
+    fileType: 'file',
+    thumbnailPath: '',
+    childTotal: 0,
+    fileHref: ''
+  },
+  {
+    id: '6',
+    fileName: '设计稿.psd',
+    fileShowName: '设计稿.psd',
+    fileType: 'file',
+    thumbnailPath: '',
+    childTotal: 0,
+    fileHref: ''
+  }
 ]);
 
 const recentlyData = ref([
-  { id: '7', fileName: '最新文档.docx', fileShowName: '最新文档.docx', fileType: 'file', thumbnailPath: '', childTotal: 0, fileHref: '' },
-  { id: '8', fileName: '最近编辑.xlsx', fileShowName: '最近编辑.xlsx', fileType: 'file', thumbnailPath: '', childTotal: 0, fileHref: '' }
+  {
+    id: '7',
+    fileName: '最新文档.docx',
+    fileShowName: '最新文档.docx',
+    fileType: 'file',
+    thumbnailPath: '',
+    childTotal: 0,
+    fileHref: ''
+  },
+  {
+    id: '8',
+    fileName: '最近编辑.xlsx',
+    fileShowName: '最近编辑.xlsx',
+    fileType: 'file',
+    thumbnailPath: '',
+    childTotal: 0,
+    fileHref: ''
+  }
 ]);
 
 const sharedData = ref([
-  { id: '9', fileName: '共享资料.docx', fileShowName: '共享资料.docx', fileType: 'file', thumbnailPath: '', childTotal: 0, fileHref: '' }
+  {
+    id: '9',
+    fileName: '共享资料.docx',
+    fileShowName: '共享资料.docx',
+    fileType: 'file',
+    thumbnailPath: '',
+    childTotal: 0,
+    fileHref: ''
+  }
 ]);
 
 const currentData = ref<any[]>([]);
@@ -61,7 +133,7 @@ const imgExtensions = ['.jpg', '.png', '.jpeg', '.gif', '.bmp'];
 function handleTabChange(key: string) {
   activeTab.value = key;
   loading.value = true;
-  
+
   switch (key) {
     case '2':
       currentData.value = tableData.value;
@@ -75,7 +147,7 @@ function handleTabChange(key: string) {
     default:
       currentData.value = [];
   }
-  
+
   loading.value = false;
 }
 
@@ -84,24 +156,21 @@ function goToFile() {
 }
 
 function openFile(item: any) {
-  if (item.fileType === 'file') {
-    const ext = item.fileShowName.substring(item.fileShowName.lastIndexOf('.')).toLowerCase();
-    
-    if (['.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.pdf'].includes(ext)) {
-      window.open(`/file/pdfDetail?fileId=${item.id}`, '_blank');
-    } else if (imgExtensions.includes(ext)) {
-      window.open(item.fileHref, '_blank');
-    } else {
-      window.open(`/file/preview?fileId=${item.id}`, '_blank');
-    }
-  } else {
+  if (!item) return;
+  if (item.fileType === 'folder' || item.isFolder) {
     window.open(`/file?folderId=${item.id}`, '_blank');
+    return;
   }
+  openFilePreview({
+    fileId: item.id,
+    fileName: item.fileName || item.fileShowName || item.name || '文件',
+    fileHref: item.fileHref || item.fileUrl || ''
+  });
 }
 
 function getFileIcon(fileName: string) {
   const ext = fileName.substring(fileName.lastIndexOf('.')).toLowerCase();
-  
+
   if (['.jpg', '.png', '.jpeg', '.gif', '.bmp'].includes(ext)) {
     return ImageOutline;
   } else if (['.mp4', '.avi', '.mov', '.wmv'].includes(ext)) {
@@ -117,7 +186,7 @@ function isImageFile(fileName: string) {
 
 function getFileType(fileName: string) {
   const ext = fileName.substring(fileName.lastIndexOf('.')).toLowerCase();
-  
+
   if (['.doc', '.docx'].includes(ext)) return 'word';
   if (['.xls', '.xlsx'].includes(ext)) return 'excel';
   if (['.ppt', '.pptx'].includes(ext)) return 'ppt';
@@ -163,16 +232,11 @@ onMounted(() => {
     <div class="file-panel">
       <!-- 顶部Tab -->
       <div class="panel-header">
-        <NTabs type="line" :value="activeTab" @update:value="handleTabChange" size="small">
-          <NTabPane
-            v-for="item in fileList"
-            :key="item.key"
-            :name="item.key"
-            :tab="item.title"
-          />
+        <NTabs type="line" :value="activeTab" size="small" @update:value="handleTabChange">
+          <NTabPane v-for="item in fileList" :key="item.key" :name="item.key" :tab="item.title" />
         </NTabs>
 
-        <NButton text @click="goToFile" class="more-btn">
+        <NButton text class="more-btn" @click="goToFile">
           <template #icon>
             <NIcon :component="EllipsisHorizontalOutline" :size="20" aria-hidden="true" />
           </template>
@@ -182,17 +246,26 @@ onMounted(() => {
       <!-- 文件列表-盒子模式 -->
       <div v-if="showType === 'box'" class="file-box-container">
         <NEmpty v-if="currentData.length === 0" description="暂无文件" size="small" />
-        
+
         <div v-else class="file-box-list">
           <div
             v-for="item in currentData"
             :key="item.id"
             class="file-box-item"
+            role="button"
+            tabindex="0"
             @click="openFile(item)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <NBadge :value="item.childTotal" :max="99" :offset="[10, -5]">
               <div class="file-thumbnail" :class="getFileType(item.fileShowName)">
-                <NIcon :component="getFileIcon(item.fileShowName)" :size="32" :color="getFileTypeColor(item.fileShowName)" aria-hidden="true" />
+                <NIcon
+                  :component="getFileIcon(item.fileShowName)"
+                  :size="32"
+                  :color="getFileTypeColor(item.fileShowName)"
+                  aria-hidden="true"
+                />
               </div>
             </NBadge>
             <div class="file-name" :title="item.fileShowName">{{ item.fileShowName }}</div>
@@ -203,14 +276,18 @@ onMounted(() => {
       <!-- 文件列表-列表模式 -->
       <div v-else class="file-list-container">
         <NEmpty v-if="currentData.length === 0" description="暂无文件" size="small" />
-        
+
         <div v-else class="file-list">
           <div
             v-for="item in currentData"
             :key="item.id"
             class="file-list-item"
+            role="button"
+            tabindex="0"
             @click="openFile(item)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <NAvatar :size="24" :style="{ backgroundColor: getFileTypeColor(item.fileShowName) }">
               <NIcon :component="getFileIcon(item.fileShowName)" :size="14" aria-hidden="true" />
             </NAvatar>
@@ -275,7 +352,13 @@ onMounted(() => {
   padding: 8px;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .file-box-item:hover {
@@ -341,7 +424,13 @@ onMounted(() => {
   padding: 8px 12px;
   border-radius: 6px;
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .file-list-item:hover {

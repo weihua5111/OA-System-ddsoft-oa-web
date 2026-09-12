@@ -2,27 +2,25 @@
 /**
  * 公共附件上传组件
  */
-import { ref, computed } from 'vue';
-import { NCard, NButton, NUpload, NImage, NImageGroup, NSpace, NText, NTag, NEmpty, NIcon, useMessage, NModal, NSpin } from 'naive-ui';
-import type { UploadFile, UploadCustomRequestOptions } from 'naive-ui';
-
-
+import { computed, ref } from 'vue';
+import { NButton, NEmpty, NIcon, NSpace, NText, NUpload, useMessage } from 'naive-ui';
+import type { UploadCustomRequestOptions } from 'naive-ui';
 import {
   CloudUploadOutlined,
-  PaperClipOutlined,
   DeleteOutlined,
   DownloadOutlined,
   EyeOutlined,
+  FileExcelOutlined,
+  FileImageOutlined,
   FileOutlined,
   FilePdfOutlined,
-  FileExcelOutlined,
-  FileWordOutlined,
-  FileImageOutlined
+  FileWordOutlined
 } from '@vicons/antd';
-import { fetchUploadAttachment, fetchDeleteAttachment } from '@/service/api/workflow';
+import { fetchDeleteAttachment, fetchUploadAttachment } from '@/service/api/workflow';
 // 20260729-对齐 doc/FILE_UPLOAD_GUIDE.md：统一鉴权 + 统一上传
 import { getAuthorization } from '@/service/request/shared';
 import { getLocale } from '@/utils/format';
+import { openFilePreview } from '@/components/file-viewer';
 
 interface AttachmentRecord {
   id: string;
@@ -37,24 +35,27 @@ interface AttachmentRecord {
   stepId?: string;
 }
 
-const props = withDefaults(defineProps<{
-  attachments?: AttachmentRecord[];
-  uploadable?: boolean;
-  deletable?: boolean;
-  readonly?: boolean;
-  uploadUrl?: string;
-  instanceId?: string;
-  stepId?: string;
-}>(), {
-  attachments: () => [],
-  uploadable: true,
-  deletable: true,
-  readonly: false,
-  // 20260729-对齐 doc/FILE_UPLOAD_GUIDE.md：默认走统一上传接口 + module=workflow
-  uploadUrl: '/flowengine/file/upload',
-  instanceId: '',
-  stepId: ''
-});
+const props = withDefaults(
+  defineProps<{
+    attachments?: AttachmentRecord[];
+    uploadable?: boolean;
+    deletable?: boolean;
+    readonly?: boolean;
+    uploadUrl?: string;
+    instanceId?: string;
+    stepId?: string;
+  }>(),
+  {
+    attachments: () => [],
+    uploadable: true,
+    deletable: true,
+    readonly: false,
+    // 20260729-对齐 doc/FILE_UPLOAD_GUIDE.md：默认走统一上传接口 + module=workflow
+    uploadUrl: '/flowengine/file/upload',
+    instanceId: '',
+    stepId: ''
+  }
+);
 
 const emit = defineEmits<{
   update: [];
@@ -66,9 +67,6 @@ const emit = defineEmits<{
 const message = useMessage();
 
 const uploading = ref(false);
-const previewVisible = ref(false);
-const previewFile = ref<AttachmentRecord | null>(null);
-const previewLoading = ref(false);
 
 function isImageFile(fileName: string): boolean {
   const ext = fileName.split('.').pop()?.toLowerCase() || '';
@@ -100,9 +98,9 @@ function getFileIconComponent(fileName: string) {
 
 function formatFileSize(size?: number): string {
   if (!size) return '-';
-  if (size < 1024) return size + ' B';
-  if (size < 1024 * 1024) return (size / 1024).toFixed(1) + ' KB';
-  return (size / (1024 * 1024)).toFixed(1) + ' MB';
+  if (size < 1024) return `${size} B`;
+  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`;
+  return `${(size / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 function formatTime(time?: string): string {
@@ -134,16 +132,14 @@ async function handleUpload(options: UploadCustomRequestOptions) {
 
     const xhr = new XMLHttpRequest();
     // uploadUrl 已带 query 时不再追加，否则补 ?module=workflow
-    const targetUrl = props.uploadUrl.includes('?')
-      ? props.uploadUrl
-      : `${props.uploadUrl}?module=workflow`;
+    const targetUrl = props.uploadUrl.includes('?') ? props.uploadUrl : `${props.uploadUrl}?module=workflow`;
     xhr.open('POST', targetUrl);
 
     const auth = getAuthorization();
     if (auth) xhr.setRequestHeader('Authorization', auth);
 
     fileUrl = await new Promise<string>((resolve, reject) => {
-      xhr.upload.onprogress = (e) => {
+      xhr.upload.onprogress = e => {
         if (e.lengthComputable) {
           onProgress?.({ percent: Math.round((e.loaded / e.total) * 100) });
         }
@@ -174,7 +170,7 @@ async function handleUpload(options: UploadCustomRequestOptions) {
           }
           resolve(resolvedUrl);
         } catch (e: any) {
-          reject(new Error('解析响应失败: ' + e.message));
+          reject(new Error(`解析响应失败: ${e.message}`));
         }
       };
       xhr.onerror = () => reject(new Error('网络错误'));
@@ -199,10 +195,8 @@ async function handleUpload(options: UploadCustomRequestOptions) {
         fileUrl,
         fileSize: file.file?.size
       } as any);
-      attachmentId = (persisted as any)?.id
-        || (persisted as any)?.data?.id
-        || (persisted as any)?.fileId
-        || attachmentId;
+      attachmentId =
+        (persisted as any)?.id || (persisted as any)?.data?.id || (persisted as any)?.fileId || attachmentId;
     }
   } catch (persistErr) {
     console.warn('[PublicAttachment] 元数据落库失败:', persistErr);
@@ -254,19 +248,24 @@ function handleDownload(attachment: AttachmentRecord) {
   link.href = attachment.fileUrl;
   link.download = attachment.fileName;
   link.target = '_blank';
+  link.setAttribute('data-no-file-preview', '');
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
 }
 
 function handlePreview(attachment: AttachmentRecord) {
-  previewFile.value = attachment;
-  previewVisible.value = true;
-  emit('preview', attachment);
+  if (!attachment) return;
+  openFilePreview({
+    fileName: attachment.fileName || '文件',
+    fileHref: attachment.fileUrl || attachment.url || attachment.fileHref || '',
+    // 勿把流程附件表主键当 filemanager fileId
+    fileId: (attachment as any).fileId ?? (attachment as any).file_id ?? null
+  });
 }
 
-function canPreview(attachment: AttachmentRecord): boolean {
-  return isImageFile(attachment.fileName) || isPdfFile(attachment.fileName);
+function canPreview(_attachment: AttachmentRecord): boolean {
+  return true;
 }
 </script>
 
@@ -302,7 +301,11 @@ function canPreview(attachment: AttachmentRecord): boolean {
 
         <!-- 文件信息 -->
         <div class="attachment-info">
-          <NText strong class="file-name" style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+          <NText
+            strong
+            class="file-name"
+            style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap"
+          >
             {{ attachment.fileName }}
           </NText>
           <NSpace size="small" align="center">
@@ -329,30 +332,5 @@ function canPreview(attachment: AttachmentRecord): boolean {
       </div>
     </div>
     <NEmpty v-else description="暂无附件" />
-
-    <!-- 图片预览弹窗 -->
-    <NModal
-      v-model:show="previewVisible"
-      preset="card"
-      title="附件预览"
-      style="width: 80%; max-width: 1000px"
-    >
-      <NSpin :show="previewLoading">
-        <NImageGroup v-if="previewFile && isImageFile(previewFile.fileName)">
-          <NSpace>
-            <NImage
-              :src="previewFile.fileUrl"
-              :alt="previewFile.fileName"
-              style="max-width: 100%; max-height: 600px"
-            />
-          </NSpace>
-        </NImageGroup>
-        <iframe
-          v-if="previewFile && isPdfFile(previewFile.fileName)"
-          :src="previewFile.fileUrl"
-          style="width: 100%; height: 600px; border: none"
-        />
-      </NSpin>
-    </NModal>
   </div>
 </template>

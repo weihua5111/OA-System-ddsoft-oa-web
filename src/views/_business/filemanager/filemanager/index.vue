@@ -115,13 +115,7 @@ import { uploadFile as uploadUnifiedFile } from '@/service/api/system/personal-s
 import { useThemeStore } from '@/store/modules/theme';
 import { useAuthStore } from '@/store/modules/auth';
 import TableSiderLayout from '@/components/advanced/table-sider-layout.vue';
-import {
-  DeptFileViewer,
-  KkFileViewPreview,
-  isFileViewerEnabled,
-  isFlyfishOfficePreviewable,
-  resolvePreviewFileUrl
-} from '@/components/file-viewer';
+import { openFilePreview } from '@/components/file-viewer';
 import FileIcons from './components/FileIcons.vue';
 import FileIntegrityCheck from './components/FileIntegrityCheck.vue';
 import TransferCenter from './components/TransferCenter.vue';
@@ -134,9 +128,6 @@ import GalleryView from './components/GalleryView.vue';
 // import Inspector from './components/Inspector.vue';
 // ✅ 20260909-P2：引导式空状态
 import EmptyState from './components/EmptyState.vue';
-// ✅ 20260910-陈伟华：前端Office预览组件
-import OfficePreview from './components/OfficePreview.vue';
-// ✅ 20260912：与文件库一致 — kk 优先，失败降级 file-viewer
 // ✅ 20260604-100%对齐：8 Tab权限设置对话框
 import FileAuthDialog from './components/FileAuthDialog.vue';
 // ✅ 20260909-P2：视图/密度/排序偏好本地记忆
@@ -402,51 +393,7 @@ const shareForm = reactive({
   btnEdit: '0'
 });
 
-// ✅ 20260910-陈伟华：文件预览相关状态
-const previewVisible = ref(false);
-const previewFile = ref<any>(null);
-const previewUrl = ref('');
-const previewType = ref<'image' | 'pdf' | 'office' | 'text' | 'unsupported'>('unsupported');
-const previewLoading = ref(false);
-const previewOfficeType = ref<'docx' | 'xlsx' | 'pptx' | 'pdf' | null>(null);
-/** kk → file-viewer → 旧客户端 降级状态 */
-const previewKkFailed = ref(false);
-const previewFlyfishFailed = ref(false);
-const shareFile = ref<any>(null);
-
-const previewFileDisplayName = computed(
-  () => previewFile.value?.fileName || previewFile.value?.fileShowName || previewFile.value?.file_name || 'file'
-);
-
-const previewCanFlyfish = computed(() => {
-  if (!isFileViewerEnabled() || !previewFile.value) return false;
-  return isFlyfishOfficePreviewable(previewFileDisplayName.value);
-});
-
-const previewShowKk = computed(() => {
-  return Boolean(previewFile.value) && previewType.value !== 'image' && !previewKkFailed.value;
-});
-
-const previewShowFlyfish = computed(() => {
-  return Boolean(previewFile.value) && previewKkFailed.value && !previewFlyfishFailed.value && previewCanFlyfish.value;
-});
-
-const previewShowLegacy = computed(() => {
-  if (!previewFile.value || previewType.value === 'image') return false;
-  if (!previewKkFailed.value) return false;
-  if (previewCanFlyfish.value && !previewFlyfishFailed.value) return false;
-  return true;
-});
-
-const previewContentHeight = 'calc(100vh - 100px)';
-
-function handlePreviewKkFallback() {
-  previewKkFailed.value = true;
-}
-
-function handlePreviewFlyfishFallback() {
-  previewFlyfishFailed.value = true;
-}
+// 文件预览：全站统一 openFilePreview
 
 // ✅ 20260604-100%对齐：分享给用户相关状态
 const shareToUserDialogVisible = ref(false);
@@ -1226,82 +1173,15 @@ const handleGallerySelect = (file: any, event?: MouseEvent) => {
   selectedIds.value = [file.id];
 };
 
-// 处理文件预览
-// ✅ 20260912：预览降级 — kk 优先 → file-viewer → 旧客户端
-const handleFilePreview = async (file: any) => {
-  previewFile.value = file;
-  previewKkFailed.value = false;
-  previewFlyfishFailed.value = false;
-  previewLoading.value = true;
-  previewVisible.value = true;
-
-  try {
-    const name = file.fileName || file.fileShowName || file.file_name || '';
-    const ext = name.includes('.') ? name.substring(name.lastIndexOf('.') + 1).toLowerCase() : '';
-    const frontendResult = determineFrontendPreviewType(ext);
-
-    previewType.value = frontendResult.type;
-    previewOfficeType.value = frontendResult.officeType || null;
-    previewUrl.value = resolvePreviewFileUrl(file.fileHref || '') || file.fileHref || '';
-
-    // 图片直接原生展示，不走 kk
-    if (frontendResult.type === 'image' && !previewUrl.value) {
-      previewUrl.value = file.fileHref || `/fe/file-manager/file/${file.id}`;
-    }
-  } catch (error: any) {
-    previewType.value = 'unsupported';
-    previewUrl.value = '';
-    previewOfficeType.value = null;
-    message.error(`获取预览信息失败: ${error.message}`);
-  } finally {
-    previewLoading.value = false;
-  }
-};
-
-// ✅ 20260910-陈伟华：前端预览类型判断
-const determineFrontendPreviewType = (
-  ext: string
-): { type: 'image' | 'pdf' | 'office' | 'text' | 'unsupported'; officeType?: 'docx' | 'xlsx' | 'pptx' | 'pdf' } => {
-  if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg'].includes(ext)) {
-    return { type: 'image' };
-  } else if (ext === 'pdf') {
-    return { type: 'pdf', officeType: 'pdf' };
-  } else if (['doc', 'docx'].includes(ext)) {
-    return { type: 'office', officeType: 'docx' };
-  } else if (['xls', 'xlsx'].includes(ext)) {
-    return { type: 'office', officeType: 'xlsx' };
-  } else if (['ppt', 'pptx'].includes(ext)) {
-    return { type: 'office', officeType: 'pptx' };
-  } else if (
-    [
-      'txt',
-      'md',
-      'json',
-      'xml',
-      'html',
-      'css',
-      'js',
-      'ts',
-      'java',
-      'py',
-      'c',
-      'cpp',
-      'h',
-      'go',
-      'rs',
-      'sql',
-      'sh',
-      'bat',
-      'yml',
-      'yaml',
-      'ini',
-      'conf',
-      'log'
-    ].includes(ext)
-  ) {
-    return { type: 'text' };
-  }
-  return { type: 'unsupported' };
+// 处理文件预览 — 全站统一服务
+const handleFilePreview = (file: any) => {
+  if (!file) return;
+  const name = file.fileName || file.fileShowName || file.file_name || '';
+  openFilePreview({
+    fileId: file.id,
+    fileName: name || '文件',
+    fileHref: file.fileHref || file.fileUrl || ''
+  });
 };
 
 const handleBreadcrumbClick = (index: number) => {
@@ -3081,96 +2961,6 @@ const getFileTypeName = (type: string) => {
             <NButton @click="shareToUserDialogVisible = false">取消</NButton>
             <NButton type="primary" @click="confirmShareToUser">确定分享</NButton>
           </template>
-        </NModal>
-
-        <!-- ✅ 20260910-陈伟华：文件预览对话框 - 全屏幕显示 -->
-        <NModal
-          v-model:show="previewVisible"
-          preset="card"
-          title="文件预览"
-          :style="{
-            width: '100vw',
-            height: '100vh',
-            top: '0',
-            left: '0',
-            margin: '0',
-            borderRadius: '0',
-            maxWidth: '100vw',
-            maxHeight: '100vh'
-          }"
-          :bordered="false"
-          :segmented="{ content: 'soft', footer: 'soft' }"
-          :closable="true"
-          :mask-closable="true"
-          :close-on-esc="true"
-          :auto-focus="false"
-          transform-origin="center"
-        >
-          <div class="preview-container fullscreen">
-            <template v-if="previewLoading">
-              <div class="preview-loading">
-                <NSpin size="large" />
-                <span>加载中...</span>
-              </div>
-            </template>
-
-            <!-- 图片原生 -->
-            <template v-else-if="previewType === 'image'">
-              <NImage :src="previewUrl" fit="contain" style="max-height: calc(100vh - 100px)" />
-            </template>
-
-            <!-- 1) 优先 kkFileView -->
-            <KkFileViewPreview
-              v-else-if="previewShowKk && previewFile"
-              :file-id="previewFile.id"
-              :file-info="{
-                fileShowName: previewFileDisplayName,
-                fileName: previewFileDisplayName,
-                fileHref: previewFile.fileHref
-              }"
-              :height="previewContentHeight"
-              @fallback="handlePreviewKkFallback"
-            />
-
-            <!-- 2) kk 不通 → Flyfish file-viewer -->
-            <DeptFileViewer
-              v-else-if="previewShowFlyfish && previewFile"
-              :url="previewFile.fileHref || previewUrl"
-              :file-name="previewFileDisplayName"
-              :height="previewContentHeight"
-              @error="handlePreviewFlyfishFallback"
-              @unsupported="handlePreviewFlyfishFallback"
-            />
-
-            <!-- 3) 再降级：旧 PDF iframe -->
-            <template v-else-if="previewShowLegacy && previewType === 'pdf'">
-              <iframe :src="previewUrl" style="width: 100%; height: calc(100vh - 100px); border: none" />
-            </template>
-
-            <!-- 3) 再降级：旧 Office 客户端预览 -->
-            <template v-else-if="previewShowLegacy && previewType === 'office' && previewOfficeType">
-              <OfficePreview :file-url="previewUrl" :file-type="previewOfficeType" />
-            </template>
-
-            <!-- 3) 再降级：文本 -->
-            <template v-else-if="previewShowLegacy && previewType === 'text'">
-              <iframe :src="previewUrl" style="width: 100%; height: calc(100vh - 100px); border: none" />
-            </template>
-
-            <template v-else>
-              <div class="preview-unsupported">
-                <NIcon :size="60" aria-hidden="true"><Document /></NIcon>
-                <p>该文件类型暂不支持预览</p>
-                <p class="preview-tip">您可以下载文件后在本地打开</p>
-                <NButton type="primary" size="large" @click="handleDownload(previewFile)">
-                  <template #icon>
-                    <NIcon><DownloadOutline /></NIcon>
-                  </template>
-                  下载文件
-                </NButton>
-              </div>
-            </template>
-          </div>
         </NModal>
 
         <!-- ✅ 20260604-已对齐：日志查看抽屉 -->

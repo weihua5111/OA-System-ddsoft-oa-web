@@ -4,22 +4,30 @@
  * FlowEngine - 个人档案模块
  * 功能：教育经历 CRUD、证书上传
  */
-import { ref, reactive, watch } from 'vue';
-import { NButton, NCard, NDataTable, NDatePicker, NFormItem, NGrid, NGi, NIcon, NInput, NSelect, NSpace, NTable, NTag, NUpload, NModal, useMessage } from 'naive-ui';
-import type { UploadFileInfo } from 'naive-ui';
-
-
+import { reactive, ref, watch } from 'vue';
 import {
-  CreateOutline,
-  AddOutline,
-  CloseOutline,
-  CheckmarkOutline,
-  CloudUploadOutline
-} from '@vicons/ionicons5';;;
+  NButton,
+  NCard,
+  NDataTable,
+  NDatePicker,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NModal,
+  NSelect,
+  NSpace,
+  NTable,
+  NTag,
+  NUpload,
+  useMessage
+} from 'naive-ui';
+import type { UploadFileInfo } from 'naive-ui';
+import { AddOutline, CheckmarkOutline, CloseOutline, CloudUploadOutline, CreateOutline } from '@vicons/ionicons5';
 import { saveUserDegree } from '@/service/api/modules/personnel';
-import type { UserDegree, FileInfo } from '@/types/api/personnel';
-
-defineOptions({ name: 'EducationManager' });
+import { openFilePreview } from '@/components/file-viewer';
+import type { FileInfo, UserDegree } from '@/types/api/personnel';
 
 const props = defineProps<{
   userId: string;
@@ -31,6 +39,8 @@ const emit = defineEmits<{
   (e: 'update:data', value: UserDegree[]): void;
   (e: 'save'): void;
 }>();
+
+defineOptions({ name: 'EducationManager' });
 
 const message = useMessage();
 
@@ -50,9 +60,13 @@ const degreeOptions = [
 const localData = ref<UserDegree[]>([]);
 
 // 复制外部数据到本地
-watch(() => props.data, (val) => {
-  localData.value = val ? [...val] : [];
-}, { immediate: true, deep: true });
+watch(
+  () => props.data,
+  val => {
+    localData.value = val ? [...val] : [];
+  },
+  { immediate: true, deep: true }
+);
 
 // 编辑状态
 const editIndex = ref<number | null>(null);
@@ -135,7 +149,7 @@ function parseDate(dateStr: string): number | null {
 
 // 处理证书上传
 function handleCertUpload(options: { file: UploadFileInfo; event?: Event }, index: number) {
-  const response = (options.file.response as any);
+  const response = options.file.response as any;
   if (response?.code === '0' || response?.code === 0) {
     const fileData = response.data;
     if (!localData.value[index].dataFileList) {
@@ -144,7 +158,7 @@ function handleCertUpload(options: { file: UploadFileInfo; event?: Event }, inde
     localData.value[index].dataFileList!.push({
       fileName: fileData.name,
       filePath: fileData.relativeUrl,
-      fileUrl: '/api' + fileData.relativeUrl
+      fileUrl: `/api${fileData.relativeUrl}`
     });
     emit('update:data', localData.value);
     message.success('上传成功');
@@ -161,18 +175,12 @@ function handleRemoveCert(index: number, fileIndex: number) {
 
 // 预览证书
 function handlePreviewCert(file: FileInfo) {
-  const fileName = file.fileName || '';
-  const ext = fileName.split('.').pop()?.toLowerCase() || '';
-
-  if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'].includes(ext)) {
-    window.open(`/api${file.filePath}`, '_blank');
-    return;
-  }
-
-  const previewUrl = `/onlineFilePreview/onlinePreview?url=${encodeURIComponent(
-    btoa(`/api${file.filePath}`)
-  )}`;
-  window.open(previewUrl, '_blank');
+  if (!file) return;
+  openFilePreview({
+    fileName: file.fileName || '文件',
+    fileHref: file.filePath || '',
+    fileId: (file as any).id || null
+  });
 }
 
 // 取消编辑
@@ -186,35 +194,19 @@ function handleCancel() {
     <div class="section-header">
       <span class="section-title">学历信息</span>
       <div class="section-actions">
-        <NButton
-          v-if="editable && editIndex === null"
-          size="small"
-          type="primary"
-          @click="handleAdd"
-        >
+        <NButton v-if="editable && editIndex === null" size="small" type="primary" @click="handleAdd">
           <template #icon>
             <NIcon aria-hidden="true"><AddOutline /></NIcon>
           </template>
           新建
         </NButton>
-        <NButton
-          v-if="editable && editIndex !== null"
-          size="small"
-          type="success"
-          @click="handleSave"
-        >
+        <NButton v-if="editable && editIndex !== null" size="small" type="success" @click="handleSave">
           <template #icon>
             <NIcon aria-hidden="true"><CheckmarkOutline /></NIcon>
           </template>
           保存
         </NButton>
-        <NButton
-          v-if="editable && editIndex !== null"
-          size="small"
-          @click="handleCancel"
-        >
-          取消
-        </NButton>
+        <NButton v-if="editable && editIndex !== null" size="small" @click="handleCancel">取消</NButton>
       </div>
     </div>
 
@@ -242,7 +234,7 @@ function handleCancel() {
               format="yyyy-MM-dd"
               clearable
               style="width: 100%"
-              @update:value="(ts) => handleStartDateChange(ts, index)"
+              @update:value="ts => handleStartDateChange(ts, index)"
             />
             <span v-else>{{ item.stratDate || '-' }}</span>
           </td>
@@ -255,28 +247,18 @@ function handleCancel() {
               format="yyyy-MM-dd"
               clearable
               style="width: 100%"
-              @update:value="(ts) => handleEndDateChange(ts, index)"
+              @update:value="ts => handleEndDateChange(ts, index)"
             />
             <span v-else>{{ item.endDate || '-' }}</span>
           </td>
           <!-- 学校 -->
           <td>
-            <NInput
-              v-if="editIndex === index"
-              v-model:value="item.school"
-              placeholder="学校名称"
-              size="small"
-            />
+            <NInput v-if="editIndex === index" v-model:value="item.school" placeholder="学校名称" size="small" />
             <span v-else>{{ item.school || '-' }}</span>
           </td>
           <!-- 专业 -->
           <td>
-            <NInput
-              v-if="editIndex === index"
-              v-model:value="item.profession"
-              placeholder="专业"
-              size="small"
-            />
+            <NInput v-if="editIndex === index" v-model:value="item.profession" placeholder="专业" size="small" />
             <span v-else>{{ item.profession || '-' }}</span>
           </td>
           <!-- 教育程度 -->
@@ -299,7 +281,7 @@ function handleCancel() {
                 :headers="uploadHeaders"
                 :data="{ direName: 'degree' }"
                 :show-file-list="false"
-                @finish="(opt) => handleCertUpload(opt, index)"
+                @finish="opt => handleCertUpload(opt, index)"
               >
                 <NButton size="tiny">
                   <template #icon>
@@ -335,12 +317,7 @@ function handleCancel() {
           </td>
           <!-- 备注 -->
           <td>
-            <NInput
-              v-if="editIndex === index"
-              v-model:value="item.remarks"
-              placeholder="备注"
-              size="small"
-            />
+            <NInput v-if="editIndex === index" v-model:value="item.remarks" placeholder="备注" size="small" />
             <span v-else>{{ item.remarks || '-' }}</span>
           </td>
           <!-- 操作 -->
@@ -361,9 +338,7 @@ function handleCancel() {
           </td>
         </tr>
         <tr v-if="localData.length === 0">
-          <td :colspan="editable ? 8 : 7" class="empty-cell">
-            暂无学历信息
-          </td>
+          <td :colspan="editable ? 8 : 7" class="empty-cell">暂无学历信息</td>
         </tr>
       </tbody>
     </NTable>

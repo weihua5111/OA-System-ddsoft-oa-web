@@ -4,8 +4,8 @@
  * 用于FilePanel中展示单个文件项
  */
 import { computed, ref } from 'vue';
-import { NImage, NIcon, useMessage } from 'naive-ui';
-
+import { NIcon, NImage, useMessage } from 'naive-ui';
+import { openFilePreview } from '@/components/file-viewer';
 
 interface FileItem {
   id: string | number;
@@ -50,17 +50,16 @@ const fileSizeDisplay = computed(() => {
   if (isDirectory.value) {
     return '-';
   }
-  
+
   const size = props.file.fileSize || 0;
   if (size > 1024 * 1024 * 1024) {
-    return (size / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
+    return `${(size / (1024 * 1024 * 1024)).toFixed(2)} GB`;
   } else if (size > 1024 * 1024) {
-    return (size / (1024 * 1024)).toFixed(1) + ' MB';
+    return `${(size / (1024 * 1024)).toFixed(1)} MB`;
   } else if (size > 1024) {
-    return (size / 1024).toFixed(0) + ' KB';
-  } else {
-    return size + ' B';
+    return `${(size / 1024).toFixed(0)} KB`;
   }
+  return `${size} B`;
 });
 
 /**
@@ -70,33 +69,57 @@ const fileIcon = computed(() => {
   if (isDirectory.value) {
     return FolderOutline;
   }
-  
+
   const ext = fileName.value.toLowerCase();
-  
+
   // 图片文件
-  if (ext.endsWith('.jpg') || ext.endsWith('.jpeg') || ext.endsWith('.png') || 
-      ext.endsWith('.gif') || ext.endsWith('.bmp') || ext.endsWith('.webp') || ext.endsWith('.svg')) {
+  if (
+    ext.endsWith('.jpg') ||
+    ext.endsWith('.jpeg') ||
+    ext.endsWith('.png') ||
+    ext.endsWith('.gif') ||
+    ext.endsWith('.bmp') ||
+    ext.endsWith('.webp') ||
+    ext.endsWith('.svg')
+  ) {
     return ImageOutline;
   }
-  
+
   // 视频文件
-  if (ext.endsWith('.mp4') || ext.endsWith('.avi') || ext.endsWith('.mov') || 
-      ext.endsWith('.wmv') || ext.endsWith('.flv') || ext.endsWith('.mkv')) {
+  if (
+    ext.endsWith('.mp4') ||
+    ext.endsWith('.avi') ||
+    ext.endsWith('.mov') ||
+    ext.endsWith('.wmv') ||
+    ext.endsWith('.flv') ||
+    ext.endsWith('.mkv')
+  ) {
     return FilmOutline;
   }
-  
+
   // 音频文件
-  if (ext.endsWith('.mp3') || ext.endsWith('.wav') || ext.endsWith('.flac') || 
-      ext.endsWith('.aac') || ext.endsWith('.ogg') || ext.endsWith('.wma')) {
+  if (
+    ext.endsWith('.mp3') ||
+    ext.endsWith('.wav') ||
+    ext.endsWith('.flac') ||
+    ext.endsWith('.aac') ||
+    ext.endsWith('.ogg') ||
+    ext.endsWith('.wma')
+  ) {
     return MusicOutline2Outline;
   }
-  
+
   // 压缩文件
-  if (ext.endsWith('.zip') || ext.endsWith('.rar') || ext.endsWith('.7z') || 
-      ext.endsWith('.tar') || ext.endsWith('.gz')) {
+  if (
+    ext.endsWith('.zip') ||
+    ext.endsWith('.rar') ||
+    ext.endsWith('.7z') ||
+    ext.endsWith('.tar') ||
+    ext.endsWith('.gz')
+  ) {
     return ArchiveOutline;
   }
-  
+
   // 文档文件
   return DocumentTextOutline;
 });
@@ -108,26 +131,38 @@ const iconColor = computed(() => {
   if (isDirectory.value) {
     return '#f0a020';
   }
-  
+
   const ext = fileName.value.toLowerCase();
-  
+
   // 图片
-  if (ext.endsWith('.jpg') || ext.endsWith('.jpeg') || ext.endsWith('.png') || 
-      ext.endsWith('.gif') || ext.endsWith('.bmp')) {
+  if (
+    ext.endsWith('.jpg') ||
+    ext.endsWith('.jpeg') ||
+    ext.endsWith('.png') ||
+    ext.endsWith('.gif') ||
+    ext.endsWith('.bmp')
+  ) {
     return '#18a058';
   }
-  
+
   // 视频
   if (ext.endsWith('.mp4') || ext.endsWith('.avi') || ext.endsWith('.mov')) {
     return '#d03050';
   }
-  
+
   // 文档
-  if (ext.endsWith('.doc') || ext.endsWith('.docx') || ext.endsWith('.pdf') || 
-      ext.endsWith('.xls') || ext.endsWith('.xlsx') || ext.endsWith('.ppt') || ext.endsWith('.pptx')) {
+  if (
+    ext.endsWith('.doc') ||
+    ext.endsWith('.docx') ||
+    ext.endsWith('.pdf') ||
+    ext.endsWith('.xls') ||
+    ext.endsWith('.xlsx') ||
+    ext.endsWith('.ppt') ||
+    ext.endsWith('.pptx')
+  ) {
     return '#2080f0';
   }
-  
+
   return '#909399';
 });
 
@@ -136,7 +171,7 @@ const iconColor = computed(() => {
  */
 const thumbnailUrl = computed(() => {
   if (props.file.thumbnailPath) {
-    return '/api' + props.file.thumbnailPath;
+    return `/api${props.file.thumbnailPath}`;
   }
   return null;
 });
@@ -164,64 +199,49 @@ function handleDoubleClick() {
  * 打开文件
  */
 function openFile() {
-  const fileHref = props.file.fileHref;
-  if (!fileHref) {
-    message.warning('文件路径不可用');
-    return;
-  }
-  
-  const ext = fileName.value.toLowerCase();
-  
-  // 图片预览
-  if (ext.endsWith('.jpg') || ext.endsWith('.jpeg') || ext.endsWith('.png') || 
-      ext.endsWith('.gif') || ext.endsWith('.bmp') || ext.endsWith('.webp')) {
-    // 触发图片预览
-    window.open('/api' + fileHref, '_blank');
-    return;
-  }
-  
-  // PDF预览
-  if (ext.endsWith('.pdf')) {
-    window.open('/api' + fileHref, '_blank');
-    return;
-  }
-  
-  // Office文档
-  if (ext.endsWith('.doc') || ext.endsWith('.docx') || ext.endsWith('.xls') || 
-      ext.endsWith('.xlsx') || ext.endsWith('.ppt') || ext.endsWith('.pptx')) {
-    window.open('/openoffice/' + props.file.id, '_blank');
-    return;
-  }
-  
-  // 其他文件直接下载
-  window.open('/api' + fileHref, '_blank');
+  const file = props.file;
+  if (!file) return;
+  const fileHref = file.fileHref || file.fileUrl || file.url || '';
+  openFilePreview({
+    fileId: file.id,
+    fileName: file.fileName || file.fileShowName || file.name || '文件',
+    fileHref
+  });
 }
 </script>
 
 <template>
-  <div class="file-list-row" @click="handleClick" @dblclick="handleDoubleClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+  <div
+    class="file-list-row"
+    role="button"
+    tabindex="0"
+    @click="handleClick"
+    @dblclick="handleDoubleClick"
+    @keydown.enter.prevent="$event.currentTarget?.click()"
+    @keydown.space.prevent="$event.currentTarget?.click()"
+  >
     <!-- 文件图标/缩略图 -->
     <div class="file-icon">
-      <img 
-        v-if="thumbnailUrl" 
-        :src="thumbnailUrl" 
+      <img
+        v-if="thumbnailUrl"
+        :src="thumbnailUrl"
         :alt="fileName"
         class="file-thumbnail"
         @error="($event.target as HTMLImageElement).style.display = 'none'"
       />
       <NIcon v-else :component="fileIcon" :size="28" :style="{ color: iconColor }" aria-hidden="true" />
     </div>
-    
+
     <!-- 文件名 -->
     <div class="file-name" :title="fileName">
       {{ fileName }}
     </div>
-    
+
     <!-- 更新时间 -->
     <div class="file-time">
       {{ file.updateDate || '-' }}
     </div>
-    
+
     <!-- 文件大小 -->
     <div class="file-size">
       {{ fileSizeDisplay }}

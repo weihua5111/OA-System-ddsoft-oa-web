@@ -5,36 +5,48 @@
  * 功能：创建员工劳动合同（含富文本编辑器、用户选择器、提醒设置）
  */
 import { defineOptions } from 'vue';
-import { ref, reactive, computed, watch } from 'vue';
-import { NModal, NCard, NForm, NFormItem, NInput, NInputNumber, NSelect, NButton, NSpace, NDatePicker, NUpload, NIcon, NGrid, NGi, NSwitch, NCheckbox, NAlert, useMessage, useDialog } from 'naive-ui';
-import type { UploadFileInfo } from 'naive-ui';
-
-
-;;;
+import { computed, reactive, ref, watch } from 'vue';
 import {
-  CloseOutline,
-  CloudUploadOutline,
-  EyeOutline
-} from '@vicons/ionicons5';;;
+  NAlert,
+  NButton,
+  NCard,
+  NCheckbox,
+  NDatePicker,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NModal,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NUpload,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { UploadFileInfo } from 'naive-ui';
+import dayjs from 'dayjs';
+import { CloseOutline, CloudUploadOutline, EyeOutline } from '@vicons/ionicons5';
 import {
   createContract,
-  updateContract,
-  uploadContractFile,
   deleteContractFile,
-  getDeptTree
+  getDeptTree,
+  updateContract,
+  uploadContractFile
 } from '@/service/api/modules/personnel';
 import {
   CONTRACT_TYPE_OPTIONS,
-  REMIND_FREQUENCY_OPTIONS,
-  type ContractFormData,
   type ContractFilePO,
-  type ContractMemberPO
+  type ContractFormData,
+  type ContractMemberPO,
+  REMIND_FREQUENCY_OPTIONS
 } from '@/types/api/personnel';
-import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
-import dayjs from 'dayjs';
-
-defineOptions({ name: 'AddContractModal' });
+import { openFilePreview } from '@/components/file-viewer';
+import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
 
 const props = defineProps<{
   visible: boolean;
@@ -47,6 +59,8 @@ const emit = defineEmits<{
   (e: 'update:visible', value: boolean): void;
   (e: 'success'): void;
 }>();
+
+defineOptions({ name: 'AddContractModal' });
 
 const message = useMessage();
 const dialog = useDialog();
@@ -151,60 +165,63 @@ function formatDeptTree(data: any[]): { label: string; value: number; children?:
 }
 
 // 监听props变化
-watch(() => props.visible, (val) => {
-  if (val) {
-    loadDeptTree();
-    if (props.contract) {
-      // 编辑模式
-      Object.assign(formData, {
-        id: props.contract.id,
-        title: props.contract.title || '',
-        employeeId: props.contract.employeeId || '',
-        name: props.contract.name || '',
-        departmentId: props.contract.departmentId,
-        department: props.contract.department || '',
-        entryTime: props.contract.entryTime || '',
-        startTime: props.contract.startTime || '',
-        endTime: props.contract.endTime || '',
-        type: props.contract.type || 'formal',
-        numberOfYears: props.contract.numberOfYears || 1,
-        probationTime: props.contract.probationTime || 3,
-        content: props.contract.content || '',
-        remarks: props.contract.remarks || '',
-        expireDay: props.contract.expireDay || 30,
-        expireNumber: props.contract.expireNumber || '1',
-        expireContractMember: props.contract.expireContractMember || [],
-        overdue: props.contract.overdue || '0',
-        overdueNumber: props.contract.overdueNumber || '1',
-        overdueContractMember: props.contract.overdueContractMember || [],
-        dataFileList: props.contract.dataFileList || []
-      });
-    } else {
-      // 新建模式
-      formData.id = '';
-      formData.title = '';
-      formData.employeeId = props.employeeId || '';
-      formData.name = props.employeeName || '';
-      formData.departmentId = undefined;
-      formData.department = '';
-      formData.entryTime = dayjs().format('YYYY-MM-DD');
-      formData.startTime = dayjs().format('YYYY-MM-DD');
-      formData.endTime = dayjs().add(1, 'year').format('YYYY-MM-DD');
-      formData.type = 'formal';
-      formData.numberOfYears = 1;
-      formData.probationTime = 3;
-      formData.content = '';
-      formData.remarks = '';
-      formData.expireDay = 30;
-      formData.expireNumber = '1';
-      formData.expireContractMember = [];
-      formData.overdue = '0';
-      formData.overdueNumber = '1';
-      formData.overdueContractMember = [];
-      formData.dataFileList = [];
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      loadDeptTree();
+      if (props.contract) {
+        // 编辑模式
+        Object.assign(formData, {
+          id: props.contract.id,
+          title: props.contract.title || '',
+          employeeId: props.contract.employeeId || '',
+          name: props.contract.name || '',
+          departmentId: props.contract.departmentId,
+          department: props.contract.department || '',
+          entryTime: props.contract.entryTime || '',
+          startTime: props.contract.startTime || '',
+          endTime: props.contract.endTime || '',
+          type: props.contract.type || 'formal',
+          numberOfYears: props.contract.numberOfYears || 1,
+          probationTime: props.contract.probationTime || 3,
+          content: props.contract.content || '',
+          remarks: props.contract.remarks || '',
+          expireDay: props.contract.expireDay || 30,
+          expireNumber: props.contract.expireNumber || '1',
+          expireContractMember: props.contract.expireContractMember || [],
+          overdue: props.contract.overdue || '0',
+          overdueNumber: props.contract.overdueNumber || '1',
+          overdueContractMember: props.contract.overdueContractMember || [],
+          dataFileList: props.contract.dataFileList || []
+        });
+      } else {
+        // 新建模式
+        formData.id = '';
+        formData.title = '';
+        formData.employeeId = props.employeeId || '';
+        formData.name = props.employeeName || '';
+        formData.departmentId = undefined;
+        formData.department = '';
+        formData.entryTime = dayjs().format('YYYY-MM-DD');
+        formData.startTime = dayjs().format('YYYY-MM-DD');
+        formData.endTime = dayjs().add(1, 'year').format('YYYY-MM-DD');
+        formData.type = 'formal';
+        formData.numberOfYears = 1;
+        formData.probationTime = 3;
+        formData.content = '';
+        formData.remarks = '';
+        formData.expireDay = 30;
+        formData.expireNumber = '1';
+        formData.expireContractMember = [];
+        formData.overdue = '0';
+        formData.overdueNumber = '1';
+        formData.overdueContractMember = [];
+        formData.dataFileList = [];
+      }
     }
   }
-});
+);
 
 // 打开用户选择器
 function openUserSelector(type: 'employee' | 'expire' | 'overdue') {
@@ -261,7 +278,7 @@ async function handleUpload(options: { file: UploadFileInfo }) {
   fileUploading.value = true;
   try {
     const formDataUpload = new FormData();
-    formDataUpload.append('file', file.file || file as any);
+    formDataUpload.append('file', file.file || (file as any));
     formDataUpload.append('contractId', formData.id || '');
 
     const res = await uploadContractFile(formDataUpload);
@@ -308,20 +325,11 @@ function handleRemoveFile(file: ContractFilePO, index: number) {
 
 // 预览附件
 function handlePreviewFile(file: ContractFilePO) {
-  const fileName = file.fileName || '';
-  const ext = fileName.split('.').pop()?.toLowerCase() || '';
-
-  // 图片直接打开
-  if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'].includes(ext)) {
-    window.open(`/api${file.filePath}`, '_blank');
-    return;
-  }
-
-  // 其他文件使用预览
-  const previewUrl = `/onlineFilePreview/onlinePreview?url=${encodeURIComponent(
-    btoa(`/api${file.filePath}`)
-  )}`;
-  window.open(previewUrl, '_blank');
+  if (!file) return;
+  openFilePreview({
+    fileName: file.fileName || file.name || '文件',
+    fileHref: file.filePath || file.fileHref || file.fileUrl || file.url || ''
+  });
 }
 
 // 提交保存
@@ -366,11 +374,15 @@ function handleClose() {
 }
 
 // 监听字段变化生成标题
-watch(() => [formData.name, formData.type, formData.department], () => {
-  if (formData.name && formData.type) {
-    generateTitle();
-  }
-}, { immediate: true });
+watch(
+  () => [formData.name, formData.type, formData.department],
+  () => {
+    if (formData.name && formData.type) {
+      generateTitle();
+    }
+  },
+  { immediate: true }
+);
 </script>
 
 <template>
@@ -403,11 +415,7 @@ watch(() => [formData.name, formData.type, formData.department], () => {
         </NGi>
         <NGi>
           <NFormItem label="合同类型">
-            <NSelect
-              v-model:value="formData.type"
-              :options="contractTypeOptions"
-              placeholder="请选择"
-            />
+            <NSelect v-model:value="formData.type" :options="contractTypeOptions" placeholder="请选择" />
           </NFormItem>
         </NGi>
       </NGrid>
@@ -421,10 +429,12 @@ watch(() => [formData.name, formData.type, formData.department], () => {
               placeholder="选择部门"
               clearable
               check-strategy="child"
-              @update:value="(val: number) => {
-                const dept = deptOptions.find(d => d.value === val);
-                formData.department = dept?.label || '';
-              }"
+              @update:value="
+                (val: number) => {
+                  const dept = deptOptions.find(d => d.value === val);
+                  formData.department = dept?.label || '';
+                }
+              "
             />
           </NFormItem>
         </NGi>
@@ -436,18 +446,13 @@ watch(() => [formData.name, formData.type, formData.department], () => {
               style="width: 100%"
               format="yyyy-MM-dd"
               placeholder="选择日期"
-              @update:value="(val: number) => formData.entryTime = val ? dayjs(val).format('YYYY-MM-DD') : ''"
+              @update:value="(val: number) => (formData.entryTime = val ? dayjs(val).format('YYYY-MM-DD') : '')"
             />
           </NFormItem>
         </NGi>
         <NGi>
           <NFormItem label="试用期">
-            <NInputNumber
-              v-model:value="formData.probationTime"
-              :min="0"
-              :max="12"
-              style="width: 100%"
-            >
+            <NInputNumber v-model:value="formData.probationTime" :min="0" :max="12" style="width: 100%">
               <template #suffix>个月</template>
             </NInputNumber>
           </NFormItem>
@@ -465,7 +470,7 @@ watch(() => [formData.name, formData.type, formData.department], () => {
               style="width: 100%"
               format="yyyy-MM-dd"
               placeholder="选择开始日期"
-              @update:value="(val: number) => formData.startTime = val ? dayjs(val).format('YYYY-MM-DD') : ''"
+              @update:value="(val: number) => (formData.startTime = val ? dayjs(val).format('YYYY-MM-DD') : '')"
             />
           </NFormItem>
         </NGi>
@@ -477,19 +482,13 @@ watch(() => [formData.name, formData.type, formData.department], () => {
               style="width: 100%"
               format="yyyy-MM-dd"
               placeholder="选择结束日期"
-              @update:value="(val: number) => formData.endTime = val ? dayjs(val).format('YYYY-MM-DD') : ''"
+              @update:value="(val: number) => (formData.endTime = val ? dayjs(val).format('YYYY-MM-DD') : '')"
             />
           </NFormItem>
         </NGi>
         <NGi>
           <NFormItem label="合同年限">
-            <NInputNumber
-              v-model:value="formData.numberOfYears"
-              :min="0"
-              :max="50"
-              :precision="1"
-              style="width: 100%"
-            >
+            <NInputNumber v-model:value="formData.numberOfYears" :min="0" :max="50" :precision="1" style="width: 100%">
               <template #suffix>年</template>
             </NInputNumber>
           </NFormItem>
@@ -506,23 +505,14 @@ watch(() => [formData.name, formData.type, formData.department], () => {
       <NGrid :cols="3" :x-gap="16" :y-gap="12">
         <NGi>
           <NFormItem label="提前提醒天数">
-            <NInputNumber
-              v-model:value="formData.expireDay"
-              :min="0"
-              :max="365"
-              style="width: 100%"
-            >
+            <NInputNumber v-model:value="formData.expireDay" :min="0" :max="365" style="width: 100%">
               <template #suffix>天</template>
             </NInputNumber>
           </NFormItem>
         </NGi>
         <NGi>
           <NFormItem label="提醒频次">
-            <NSelect
-              v-model:value="formData.expireNumber"
-              :options="remindFrequencyOptions"
-              placeholder="请选择"
-            />
+            <NSelect v-model:value="formData.expireNumber" :options="remindFrequencyOptions" placeholder="请选择" />
           </NFormItem>
         </NGi>
         <NGi>
@@ -546,12 +536,8 @@ watch(() => [formData.name, formData.type, formData.department], () => {
           </NFormItem>
         </NGi>
         <NGi>
-          <NFormItem label="提醒频次" v-if="formData.overdue === '1'">
-            <NSelect
-              v-model:value="formData.overdueNumber"
-              :options="remindFrequencyOptions"
-              placeholder="请选择"
-            />
+          <NFormItem v-if="formData.overdue === '1'" label="提醒频次">
+            <NSelect v-model:value="formData.overdueNumber" :options="remindFrequencyOptions" placeholder="请选择" />
           </NFormItem>
         </NGi>
         <NGi v-if="formData.overdue === '1'">
@@ -569,11 +555,7 @@ watch(() => [formData.name, formData.type, formData.department], () => {
       <!-- 合同内容 -->
       <div class="section-title">合同内容</div>
       <NFormItem label="合同正文">
-        <RichTextEditor
-          v-model="formData.content"
-          :height="300"
-          placeholder="请输入合同内容..."
-        />
+        <RichTextEditor v-model="formData.content" :height="300" placeholder="请输入合同内容..." />
       </NFormItem>
 
       <!-- 合同附件 -->
@@ -617,12 +599,7 @@ watch(() => [formData.name, formData.type, formData.department], () => {
       <!-- 备注 -->
       <div class="section-title">备注说明</div>
       <NFormItem label="备注">
-        <NInput
-          v-model:value="formData.remarks"
-          type="textarea"
-          :rows="3"
-          placeholder="请输入备注信息"
-        />
+        <NInput v-model:value="formData.remarks" type="textarea" :rows="3" placeholder="请输入备注信息" />
       </NFormItem>
     </div>
 
@@ -637,11 +614,7 @@ watch(() => [formData.name, formData.type, formData.department], () => {
   </NModal>
 
   <!-- 用户选择器 -->
-  <UserSelector
-    ref="userSelectorRef"
-    :limit="userSelectorType === 'employee' ? 1 : 0"
-    @confirm="handleUserSelect"
-  />
+  <UserSelector ref="userSelectorRef" :limit="userSelectorType === 'employee' ? 1 : 0" @confirm="handleUserSelect" />
 </template>
 
 <style scoped>

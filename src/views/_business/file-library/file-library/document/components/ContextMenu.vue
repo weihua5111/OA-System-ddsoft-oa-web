@@ -3,29 +3,11 @@
  * 右键菜单组件
  * 文件/文件夹的右键操作菜单
  */
-import { ref, computed, onMounted, onUnmounted, h } from 'vue';
-import { NDropdown, NIcon, NSpace, NButton, NDivider, useMessage, useDialog } from 'naive-ui';
-import type { DropdownOption, DropdownGroupOption, DropdownDividerOption } from 'naive-ui';
-
-
+import { computed, h, onMounted, onUnmounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-
-defineOptions({
-  name: 'ContextMenu'
-});
-
-interface Props {
-  /** 文件数据 */
-  file: Record<string, any> | null;
-  /** 是否显示删除选项 */
-  showDelete?: boolean;
-  /** 是否显示分享选项 */
-  showShare?: boolean;
-  /** 是否显示收藏选项 */
-  showFavorite?: boolean;
-  /** 是否显示下载选项 */
-  showDownload?: boolean;
-}
+import { NButton, NDivider, NDropdown, NIcon, NSpace, useDialog, useMessage } from 'naive-ui';
+import type { DropdownDividerOption, DropdownGroupOption, DropdownOption } from 'naive-ui';
+import { openFilePreview } from '@/components/file-viewer';
 
 const props = withDefaults(defineProps<Props>(), {
   showDelete: true,
@@ -48,6 +30,23 @@ const emit = defineEmits<{
   (e: 'trueView', file: Record<string, any>): void;
   (e: 'reupload'): void;
 }>();
+
+defineOptions({
+  name: 'ContextMenu'
+});
+
+interface Props {
+  /** 文件数据 */
+  file: Record<string, any> | null;
+  /** 是否显示删除选项 */
+  showDelete?: boolean;
+  /** 是否显示分享选项 */
+  showShare?: boolean;
+  /** 是否显示收藏选项 */
+  showFavorite?: boolean;
+  /** 是否显示下载选项 */
+  showDownload?: boolean;
+}
 
 const router = useRouter();
 const message = useMessage();
@@ -231,7 +230,11 @@ function handleOpen() {
     router.push(`/file-library?fileId=${props.file.id}`);
   } else {
     // 打开预览
-    window.open(`/file-library/preview?fileId=${props.file.id}`, '_blank');
+    openFilePreview({
+      fileId: props.file.id,
+      fileName: props.file.fileShowName || props.file.fileName || '文件',
+      fileHref: props.file.fileHref || props.file.fileUrl || ''
+    });
   }
 }
 

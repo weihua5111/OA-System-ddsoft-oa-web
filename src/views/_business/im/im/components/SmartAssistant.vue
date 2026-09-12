@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { openFilePreview } from '@/components/file-viewer';
 /**
  * FlowEngine IM 小助手组件
  * 完整实现：Rich Content 展示、转人工、结束咨询、背景配置、互动日志
@@ -19,6 +20,14 @@ interface Props {
   sessionId?: string;
   /** 小助手ID */
   assistantId?: string;
+}
+
+function openAssistantFile(file: any) {
+  openFilePreview({
+    fileName: file.fileShowName || file.fileName || '文件',
+    fileHref: file.fileHref || file.fileUrl || '',
+    viewerUrl: resolveImStaticUrl(file.fileHref || file.fileUrl || '')
+  });
 }
 
 const props = defineProps<Props>();
@@ -655,8 +664,9 @@ watch(inputText, () => {
                       <a
                         v-for="(file, fileIdx) in item.files"
                         :key="fileIdx"
-                        :href="resolveImStaticUrl(file.fileHref)"
-                        :download="file.fileShowName"
+                        href="javascript:void(0)"
+                        role="button"
+                        @click.prevent="openAssistantFile(file)"
                         class="rich-file-item"
                       >
                         <i class="i-carbon-document" />

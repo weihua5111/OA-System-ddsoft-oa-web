@@ -1,19 +1,18 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed, onUnmounted, watch } from 'vue';
 import { NConfigProvider, darkTheme } from 'naive-ui';
 import type { GlobalThemeOverrides, WatermarkProps } from 'naive-ui';
-
-
 import hljs from 'highlight.js/lib/core';
 import json from 'highlight.js/lib/languages/json';
 import bash from 'highlight.js/lib/languages/bash';
 import xml from 'highlight.js/lib/languages/xml';
+import { appState } from '@/store/appState';
+import { FilePreviewHost } from '@/components/file-viewer';
 import { useThemeStore } from './store/modules/theme';
 import { useAppStore } from './store/modules/app';
 import { useSiteSettingsStore } from './store/modules/site-settings';
 import { useAuthStore } from './store/modules/auth';
 import { naiveDateLocales, naiveLocales } from './locales/naive';
-import { appState } from '@/store/appState';
 
 // 注册 highlight.js 语言
 hljs.registerLanguage('json', json);
@@ -42,18 +41,22 @@ const authStore = useAuthStore();
  * 服务端同步请求不属于首屏关键路径，推迟到浏览器空闲时发起，
  * 避免与登录后的菜单/工作台请求挤占同一时间窗口。
  */
-watch(() => authStore.isLogin, () => {
-  if (authStore.isLogin) {
-    const win = window as unknown as {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => void;
-    };
-    if (typeof win.requestIdleCallback === 'function') {
-      win.requestIdleCallback(() => siteSettingsStore.initLoad(), { timeout: 5000 });
-    } else {
-      setTimeout(() => siteSettingsStore.initLoad(), 3000);
+watch(
+  () => authStore.isLogin,
+  () => {
+    if (authStore.isLogin) {
+      const win = window as unknown as {
+        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => void;
+      };
+      if (typeof win.requestIdleCallback === 'function') {
+        win.requestIdleCallback(() => siteSettingsStore.initLoad(), { timeout: 5000 });
+      } else {
+        setTimeout(() => siteSettingsStore.initLoad(), 3000);
+      }
     }
-  }
-}, { immediate: true });
+  },
+  { immediate: true }
+);
 
 const naiveDarkTheme = computed(() => (themeStore.darkMode ? darkTheme : undefined));
 
@@ -123,6 +126,7 @@ onUnmounted(() => {
   >
     <AppProvider>
       <RouterView class="h-full min-h-0" :class="{ 'bg-layout': !themeStore.hasCustomBackground }" />
+      <FilePreviewHost />
       <NWatermark v-if="themeStore.watermark.visible" v-bind="watermarkProps" />
     </AppProvider>
   </NConfigProvider>

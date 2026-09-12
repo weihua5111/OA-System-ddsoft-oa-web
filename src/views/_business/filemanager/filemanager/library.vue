@@ -3,13 +3,7 @@ import { computed, h, onMounted, ref } from 'vue';
 import { useDialog, useMessage } from 'naive-ui';
 import { Document, Folder, Loading, MoreFilled, Plus, Search, UploadFilled } from '@element-plus/icons-vue';
 import * as libraryApi from '@/service/api/filemanager';
-import {
-  DeptFileViewer,
-  KkFileViewPreview,
-  isFileViewerEnabled,
-  isFlyfishOfficePreviewable,
-  resolvePreviewFileUrl
-} from '@/components/file-viewer';
+import { openFilePreview } from '@/components/file-viewer';
 
 const message = useMessage();
 const dialog = useDialog();
@@ -44,47 +38,6 @@ const uploadColumnId = ref<number>();
 const uploadUrl = '/fe/file-manager/library/upload';
 const uploading = ref(false);
 const uploadProgress = ref(0);
-
-// 预览相关状态（kk → file-viewer → 旧 iframe）
-const previewVisible = ref(false);
-const previewFile = ref<any>(null);
-const previewUrl = ref('');
-const previewType = ref<'image' | 'pdf' | 'office' | 'unsupported'>('unsupported');
-const previewLoading = ref(false);
-const previewKkFailed = ref(false);
-const previewFlyfishFailed = ref(false);
-
-const previewFileDisplayName = computed(
-  () => previewFile.value?.fileName || previewFile.value?.fileShowName || previewFile.value?.file_name || 'file'
-);
-
-const previewCanFlyfish = computed(() => {
-  if (!isFileViewerEnabled() || !previewFile.value) return false;
-  return isFlyfishOfficePreviewable(previewFileDisplayName.value);
-});
-
-const previewShowKk = computed(() => {
-  return Boolean(previewFile.value) && previewType.value !== 'image' && !previewKkFailed.value;
-});
-
-const previewShowFlyfish = computed(() => {
-  return Boolean(previewFile.value) && previewKkFailed.value && !previewFlyfishFailed.value && previewCanFlyfish.value;
-});
-
-const previewShowLegacy = computed(() => {
-  if (!previewFile.value || previewType.value === 'image') return false;
-  if (!previewKkFailed.value) return false;
-  if (previewCanFlyfish.value && !previewFlyfishFailed.value) return false;
-  return previewType.value === 'pdf' || previewType.value === 'office';
-});
-
-function handlePreviewKkFallback() {
-  previewKkFailed.value = true;
-}
-
-function handlePreviewFlyfishFallback() {
-  previewFlyfishFailed.value = true;
-}
 
 const editingLibrary = ref<any>(null);
 const editingColumn = ref<any>(null);
@@ -534,54 +487,14 @@ const handleSearchClear = () => {
   searchKeyword.value = '';
 };
 
-// 文库文件预览
-const handlePreviewFile = async (file: any) => {
-  previewFile.value = file;
-  previewKkFailed.value = false;
-  previewFlyfishFailed.value = false;
-  previewLoading.value = true;
-  previewVisible.value = true;
-
-  try {
-    const name = file.fileName || file.fileShowName || '';
-    const ext = name.includes('.') ? name.substring(name.lastIndexOf('.') + 1).toLowerCase() : '';
-
-    if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'].includes(ext)) {
-      previewType.value = 'image';
-    } else if (ext === 'pdf') {
-      previewType.value = 'pdf';
-    } else if (['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'].includes(ext)) {
-      previewType.value = 'office';
-    } else {
-      previewType.value = 'unsupported';
-    }
-
-    // 尽量拿到直链，供图片 / file-viewer / 旧 iframe 使用
-    previewUrl.value = file.fileHref || file.fileUrl || '';
-    try {
-      const res: any = await libraryApi.libraryFilePreview({ fileId: file.id });
-      const data = res?.data ?? res;
-      if (data?.previewUrl) {
-        previewUrl.value = data.previewUrl;
-      } else if (data?.fileUrl) {
-        previewUrl.value = data.fileUrl;
-      }
-      if (data?.previewType === 'image' || data?.previewType === 'pdf' || data?.previewType === 'office') {
-        previewType.value = data.previewType;
-      }
-    } catch {
-      // 忽略文库预览接口失败，后续走 kk / file-viewer 降级
-    }
-
-    if (!previewUrl.value) {
-      previewUrl.value = file.fileHref || `/fe/file-manager/file/${file.id}`;
-    }
-  } catch (error: any) {
-    previewType.value = 'unsupported';
-    message.error(`获取预览信息失败: ${error.message}`);
-  } finally {
-    previewLoading.value = false;
-  }
+// 文库文件预览 — 全站统一服务
+const handlePreviewFile = (file: any) => {
+  if (!file) return;
+  openFilePreview({
+    fileId: file.id,
+    fileName: file.fileName || file.fileShowName || '文件',
+    fileHref: file.fileHref || file.fileUrl || ''
+  });
 };
 
 // 文库文件下载
@@ -988,58 +901,6 @@ onMounted(() => {
         </div>
       </NDrawerContent>
     </NDrawer>
-
-    <!-- 文件预览对话框：kk → file-viewer → 旧 iframe / 下载 -->
-    <NModal v-model:show="previewVisible" preset="dialog" title="文件预览" style="width: 80%; top: 5vh">
-      <div class="preview-container" style="min-height: 70vh">
-        <template v-if="previewLoading">
-          <div class="preview-loading">
-            <NIcon class="is-loading" aria-hidden="true"><Loading /></NIcon>
-            <span>加载中...</span>
-          </div>
-        </template>
-
-        <template v-else-if="previewType === 'image'">
-          <NImage :src="resolvePreviewFileUrl(previewUrl) || previewUrl" fit="contain" style="max-height: 70vh" />
-        </template>
-
-        <KkFileViewPreview
-          v-else-if="previewShowKk && previewFile"
-          :file-id="previewFile.id"
-          :file-info="{
-            fileShowName: previewFileDisplayName,
-            fileName: previewFileDisplayName,
-            fileHref: previewFile.fileHref || previewUrl
-          }"
-          height="70vh"
-          @fallback="handlePreviewKkFallback"
-        />
-
-        <DeptFileViewer
-          v-else-if="previewShowFlyfish && previewFile"
-          :url="previewFile.fileHref || previewUrl"
-          :file-name="previewFileDisplayName"
-          height="70vh"
-          @error="handlePreviewFlyfishFallback"
-          @unsupported="handlePreviewFlyfishFallback"
-        />
-
-        <template v-else-if="previewShowLegacy && (previewType === 'pdf' || previewType === 'office')">
-          <iframe
-            :src="resolvePreviewFileUrl(previewUrl) || previewUrl"
-            style="width: 100%; height: 70vh; border: none"
-          />
-        </template>
-
-        <template v-else>
-          <div class="preview-unsupported">
-            <NIcon :size="60" aria-hidden="true"><Document /></NIcon>
-            <p>该文件类型暂不支持预览</p>
-            <NButton type="primary" @click="handleDownloadFile(previewFile)">下载文件</NButton>
-          </div>
-        </template>
-      </div>
-    </NModal>
   </div>
 </template>
 

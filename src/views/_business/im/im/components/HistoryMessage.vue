@@ -10,13 +10,13 @@ import { NButton, NDatePicker, NImage, NInput, NModal, NPagination, NSpin, NTabP
 import { request } from '@/service/request';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import { getDefaultAvatarBySex, normalizeSexValue } from '@/utils/avatar';
+import { openFilePreview } from '@/components/file-viewer';
 import { getImFileNameFromPath } from '../utils/message-normalize';
 import { resolveImStaticUrl } from '../utils/media-url';
+import { getCurrentUserId } from '../utils/user-cache';
 import ImEmpty from './ImEmpty.vue';
 // IM模块样式
 import '../styles/im-module.scss';
-
-import { getCurrentUserId } from '../utils/user-cache';
 
 const props = withDefaults(defineProps<Props>(), {
   visible: false,
@@ -644,6 +644,21 @@ function handleClose() {
   emit('close');
 }
 
+function handleFilePreviewOpen(file: any) {
+  const raw = String(file?.url || file?.fileUrl || file?.content || '').trim();
+  const viewer = resolveImStaticUrl(raw) || raw;
+  if (!viewer && !raw) {
+    window.$message?.warning('文件地址不存在');
+    return;
+  }
+  openFilePreview({
+    fileName: file?.name || file?.fileName || getImFileNameFromPath(raw) || '文件',
+    fileHref: raw || viewer,
+    viewerUrl: viewer,
+    fileSize: file?.fileSize ?? file?.filesize ?? file?.size ?? null
+  });
+}
+
 /** 下载文件 */
 function downloadFile(file: any) {
   if (!file?.url) return;
@@ -805,7 +820,7 @@ watch(activeTab, () => {
                       class="file-content"
                       role="button"
                       tabindex="0"
-                      @click.stop="downloadFile(msg._parsed)"
+                      @click.stop="handleFilePreviewOpen(msg._parsed)"
                       @keydown.enter.prevent="$event.currentTarget?.click()"
                       @keydown.space.prevent="$event.currentTarget?.click()"
                     >
@@ -898,7 +913,7 @@ watch(activeTab, () => {
             class="merge-forward-file"
             role="button"
             tabindex="0"
-            @click="downloadMergeForwardFile(item)"
+            @click="handleFilePreviewOpen({ url: item.fileUrl, name: item.fileName || item.text })"
             @keydown.enter.prevent="$event.currentTarget?.click()"
             @keydown.space.prevent="$event.currentTarget?.click()"
           >
@@ -907,7 +922,7 @@ watch(activeTab, () => {
             </div>
             <div class="merge-forward-file-info">
               <div class="merge-forward-file-name">{{ item.fileName || '未命名文件' }}</div>
-              <div class="merge-forward-file-hint">点击下载</div>
+              <div class="merge-forward-file-hint">点击预览</div>
             </div>
           </div>
           <!-- 视频 -->

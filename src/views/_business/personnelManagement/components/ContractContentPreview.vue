@@ -5,19 +5,30 @@
  * 功能：展示合同内容，支持富文本和附件预览
  */
 import { defineOptions } from 'vue';
-import { ref, computed, watch, onMounted } from 'vue';
-import { NModal, NCard, NButton, NSpace, NIcon, NDescriptions, NDescriptionsItem, NDataTable, NTag, NImage, useMessage, NEmpty, NSpin } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
+import { computed, onMounted, ref, watch } from 'vue';
+import { h } from 'vue';
 import {
-  DownloadOutline
-} from '@vicons/ionicons5';;;
-import { type ContractPO } from '@/types/api/personnel';
+  NButton,
+  NCard,
+  NDataTable,
+  NDescriptions,
+  NDescriptionsItem,
+  NEmpty,
+  NIcon,
+  NImage,
+  NModal,
+  NSpace,
+  NSpin,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import { DownloadOutline } from '@vicons/ionicons5';
 import { getContractFilePreviewUrl } from '@/service/api/modules/personnel';
+import { type ContractPO } from '@/types/api/personnel';
 
-defineOptions({ name: 'ContractContentPreview' });
-
+// 使用 h 函数
+import { openFilePreview } from '@/components/file-viewer';
 const props = defineProps<{
   visible: boolean;
   contract?: ContractPO | null;
@@ -26,6 +37,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'update:visible', value: boolean): void;
 }>();
+
+defineOptions({ name: 'ContractContentPreview' });
 
 const message = useMessage();
 
@@ -43,7 +56,7 @@ const attachmentColumns: DataTableColumns<any> = [
     title: '文件大小',
     key: 'fileSize',
     width: 100,
-    render: (row) => {
+    render: row => {
       if (!row.fileSize) return '-';
       return formatFileSize(row.fileSize);
     }
@@ -52,7 +65,7 @@ const attachmentColumns: DataTableColumns<any> = [
     title: '类型',
     key: 'fileType',
     width: 80,
-    render: (row) => {
+    render: row => {
       const ext = row.fileName?.split('.').pop()?.toLowerCase() || '';
       return ext.toUpperCase();
     }
@@ -61,23 +74,35 @@ const attachmentColumns: DataTableColumns<any> = [
     title: '操作',
     key: 'actions',
     width: 120,
-    render: (row) =>
-      h(NSpace, { size: 12 }, {
-        default: () => [
-          h(NButton, {
-            size: 'small',
-            type: 'primary',
-            text: true,
-            onClick: () => handlePreview(row)
-          }, { default: () => '预览' }),
-          h(NButton, {
-            size: 'small',
-            type: 'info',
-            text: true,
-            onClick: () => handleDownload(row)
-          }, { default: () => '下载' })
-        ]
-      })
+    render: row =>
+      h(
+        NSpace,
+        { size: 12 },
+        {
+          default: () => [
+            h(
+              NButton,
+              {
+                size: 'small',
+                type: 'primary',
+                text: true,
+                onClick: () => handlePreview(row)
+              },
+              { default: () => '预览' }
+            ),
+            h(
+              NButton,
+              {
+                size: 'small',
+                type: 'info',
+                text: true,
+                onClick: () => handleDownload(row)
+              },
+              { default: () => '下载' }
+            )
+          ]
+        }
+      )
   }
 ];
 
@@ -98,7 +123,7 @@ function formatFileSize(bytes: number): string {
   const k = 1024;
   const sizes = ['B', 'KB', 'MB', 'GB'];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  return `${Number.parseFloat((bytes / k ** i).toFixed(2))} ${sizes[i]}`;
 }
 
 // 判断文件类型
@@ -129,18 +154,10 @@ function handlePreview(file: any) {
     message.warning('文件路径不存在');
     return;
   }
-
-  const fileType = getFileType(file.fileName);
-
-  // 图片直接打开
-  if (fileType === 'image') {
-    window.open(`/api${file.filePath}`, '_blank');
-    return;
-  }
-
-  // PDF和Office文件使用在线预览
-  const previewUrl = getContractFilePreviewUrl(file.filePath);
-  window.open(previewUrl, '_blank');
+  openFilePreview({
+    fileName: file.fileName || '文件',
+    fileHref: file.filePath
+  });
 }
 
 // 下载文件
@@ -170,9 +187,6 @@ function handleBatchDownload() {
     }, index * 500); // 间隔500ms避免浏览器拦截
   });
 }
-
-// 使用 h 函数
-import { h } from 'vue';
 </script>
 
 <template>
@@ -191,7 +205,15 @@ import { h } from 'vue';
         <NDescriptions :column="3" label-placement="left" size="small">
           <NDescriptionsItem label="合同类型">
             <NTag v-if="contract?.type" size="small" :type="contract.type === 'formal' ? 'success' : 'info'">
-              {{ contract.type === 'formal' ? '正式合同' : contract.type === 'temp' ? '临时合同' : contract.type === 'intern' ? '实习协议' : '劳务合同' }}
+              {{
+                contract.type === 'formal'
+                  ? '正式合同'
+                  : contract.type === 'temp'
+                    ? '临时合同'
+                    : contract.type === 'intern'
+                      ? '实习协议'
+                      : '劳务合同'
+              }}
             </NTag>
             <span v-else>-</span>
           </NDescriptionsItem>

@@ -18,18 +18,49 @@
  * - 最大数量
  */
 import { computed, defineOptions, ref, watch } from 'vue';
-import { NCard, NUpload, NButton, NSpace, NImage, NImageGroup, NProgress, NTag, NEmpty, NSpin, NModal, NPopconfirm, NPopover, useMessage, useDialog } from 'naive-ui';
-import type { UploadFileInfo, UploadCustomRequestOptions } from 'naive-ui';
-
-
-;;;
-import { getLocale } from '@/utils/format';
-import { $t } from '@/locales';
+import {
+  NButton,
+  NCard,
+  NEmpty,
+  NImage,
+  NImageGroup,
+  NPopconfirm,
+  NPopover,
+  NProgress,
+  NSpace,
+  NSpin,
+  NTag,
+  NUpload,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { UploadCustomRequestOptions, UploadFileInfo } from 'naive-ui';
 // 20260729-对齐 doc/FILE_UPLOAD_GUIDE.md：上传到 /flowengine/file/upload 后，再调 addattach 写流程实例附件表
-import { fetchUploadAttachment, fetchDeleteAttachment } from '@/service/api/workflow';
+import { fetchDeleteAttachment, fetchUploadAttachment } from '@/service/api/workflow';
 import type { FlowAttachment } from '@/service/api/workflow/types';
 // 20260729-对齐：统一鉴权 + 统一上传
 import { getAuthorization } from '@/service/request/shared';
+import { getLocale } from '@/utils/format';
+import { openFilePreview } from '@/components/file-viewer';
+import { $t } from '@/locales';
+
+const props = withDefaults(defineProps<Props>(), {
+  instId: '',
+  stepId: '',
+  attachments: () => [],
+  readonly: false,
+  maxCount: 10,
+  maxSize: 100,
+  accept: '*',
+  showProgress: true
+});
+
+const emit = defineEmits<{
+  (e: 'update:attachments', attachments: FlowAttachment[]): void;
+  (e: 'change', attachments: FlowAttachment[]): void;
+  (e: 'preview', attachment: FlowAttachment): void;
+  (e: 'download', attachment: FlowAttachment): void;
+}>();
 
 defineOptions({ name: 'AttachmentManager' });
 
@@ -52,24 +83,6 @@ interface Props {
   showProgress?: boolean;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  instId: '',
-  stepId: '',
-  attachments: () => [],
-  readonly: false,
-  maxCount: 10,
-  maxSize: 100,
-  accept: '*',
-  showProgress: true
-});
-
-const emit = defineEmits<{
-  (e: 'update:attachments', attachments: FlowAttachment[]): void;
-  (e: 'change', attachments: FlowAttachment[]): void;
-  (e: 'preview', attachment: FlowAttachment): void;
-  (e: 'download', attachment: FlowAttachment): void;
-}>();
-
 const message = useMessage();
 const dialog = useDialog();
 
@@ -79,12 +92,11 @@ const dialog = useDialog();
 const attachmentList = ref<FlowAttachment[]>([...props.attachments]);
 
 /** 上传中的文件映射 */
-const uploadingFiles = ref<Map<string, { name: string; progress: number; status: 'uploading' | 'success' | 'error' }>>(new Map());
+const uploadingFiles = ref<Map<string, { name: string; progress: number; status: 'uploading' | 'success' | 'error' }>>(
+  new Map()
+);
 
 /** 预览状态 */
-const previewVisible = ref(false);
-const previewFile = ref<FlowAttachment | null>(null);
-const previewUrl = ref('');
 
 /** 拖拽状态 */
 const isDragging = ref(false);
@@ -197,7 +209,7 @@ async function handleUpload(options: UploadCustomRequestOptions) {
     if (auth) xhr.setRequestHeader('Authorization', auth);
 
     const fileUrl: string = await new Promise<string>((resolve, reject) => {
-      xhr.upload.onprogress = (e) => {
+      xhr.upload.onprogress = e => {
         if (e.lengthComputable) {
           const percent = Math.round((e.loaded / e.total) * 100);
           uploadingFiles.value.set(fileId, {
@@ -234,7 +246,7 @@ async function handleUpload(options: UploadCustomRequestOptions) {
           }
           resolve(resolvedUrl);
         } catch (e: any) {
-          reject(new Error('解析响应失败: ' + e.message));
+          reject(new Error(`解析响应失败: ${e.message}`));
         }
       };
       xhr.onerror = () => reject(new Error('网络错误'));
@@ -252,10 +264,7 @@ async function handleUpload(options: UploadCustomRequestOptions) {
         fileSize: fileInfo.size
       } as any);
       // 任一字段兼容
-      attachmentId = (persisted as any)?.id
-        || (persisted as any)?.data?.id
-        || (persisted as any)?.fileId
-        || fileId;
+      attachmentId = (persisted as any)?.id || (persisted as any)?.data?.id || (persisted as any)?.fileId || fileId;
     } catch (persistErr) {
       // 业务落库失败仅提示，已上传的文件保留在统一存储中
       console.warn('[AttachmentManager] 元数据落库失败，但文件已上传：', persistErr);
@@ -307,10 +316,13 @@ async function handleUpload(options: UploadCustomRequestOptions) {
 
 /** 预览 */
 function handlePreview(attachment: FlowAttachment) {
-  previewFile.value = attachment;
-  previewUrl.value = attachment.fileUrl;
-  previewVisible.value = true;
-  emit('preview', attachment);
+  if (!attachment) return;
+  openFilePreview({
+    fileName: attachment.fileName || attachment.name || '文件',
+    fileHref: attachment.fileUrl || attachment.url || attachment.fileHref || '',
+    // 勿把流程附件表主键当 filemanager fileId
+    fileId: (attachment as any).fileId ?? (attachment as any).file_id ?? null
+  });
 }
 
 /** 下载 */
@@ -319,6 +331,7 @@ function handleDownload(attachment: FlowAttachment) {
   link.href = attachment.fileUrl;
   link.download = attachment.fileName;
   link.target = '_blank';
+  link.setAttribute('data-no-file-preview', '');
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
@@ -416,9 +429,13 @@ function getFileType(fileName: string): string {
 
 // ==================== 监听 ====================
 
-watch(() => props.attachments, (val) => {
-  attachmentList.value = [...val];
-}, { immediate: true, deep: true });
+watch(
+  () => props.attachments,
+  val => {
+    attachmentList.value = [...val];
+  },
+  { immediate: true, deep: true }
+);
 
 // ==================== 暴露 ====================
 
@@ -445,29 +462,16 @@ defineExpose({
     @dragleave="handleDragLeave"
     @drop="handleDrop"
   >
-    <NCard
-      :title="$t('workflow.form.attachment')"
-      :bordered="true"
-      size="small"
-      class="attachment-card"
-    >
+    <NCard :title="$t('workflow.form.attachment')" :bordered="true" size="small" class="attachment-card">
       <template #header-extra>
         <NSpace :size="12">
-          <NTag v-if="!readonly" type="info" size="small">
-            {{ attachmentList.length }} / {{ maxCount }}
-          </NTag>
-          <NTag v-if="!readonly && remainingCount > 0" type="success" size="small">
-            剩余 {{ remainingCount }} 个
-          </NTag>
+          <NTag v-if="!readonly" type="info" size="small">{{ attachmentList.length }} / {{ maxCount }}</NTag>
+          <NTag v-if="!readonly && remainingCount > 0" type="success" size="small">剩余 {{ remainingCount }} 个</NTag>
         </NSpace>
       </template>
 
       <!-- 上传区域 -->
-      <div
-        v-if="!readonly && canUpload"
-        class="upload-area"
-        :class="{ 'upload-area--dragging': isDragging }"
-      >
+      <div v-if="!readonly && canUpload" class="upload-area" :class="{ 'upload-area--dragging': isDragging }">
         <NUpload
           :multiple="true"
           :max="remainingCount"
@@ -480,22 +484,17 @@ defineExpose({
           <div class="upload-content">
             <Icon icon="material-symbols:cloud-upload" class="upload-icon" aria-hidden="true" />
             <p class="upload-text">
-              将文件拖拽到此处，或<span class="upload-link">点击上传</span>
+              将文件拖拽到此处，或
+              <span class="upload-link">点击上传</span>
             </p>
-            <p class="upload-hint">
-              支持多种格式，单个文件不超过{{ maxSize }}MB
-            </p>
+            <p class="upload-hint">支持多种格式，单个文件不超过{{ maxSize }}MB</p>
           </div>
         </NUpload>
       </div>
 
       <!-- 上传列表 -->
       <div v-if="showProgress && uploadingList.length > 0" class="uploading-list">
-        <div
-          v-for="item in uploadingList"
-          :key="item.id"
-          class="uploading-item"
-        >
+        <div v-for="item in uploadingList" :key="item.id" class="uploading-item">
           <Icon :icon="getFileIcon(item.name)" class="file-icon" aria-hidden="true" />
           <span class="file-name">{{ item.name }}</span>
           <NProgress
@@ -506,23 +505,15 @@ defineExpose({
             status="primary"
             class="upload-progress"
           />
-          <NTag v-else-if="item.status === 'success'" type="success" size="small">
-            上传成功
-          </NTag>
-          <NTag v-else type="error" size="small">
-            上传失败
-          </NTag>
+          <NTag v-else-if="item.status === 'success'" type="success" size="small">上传成功</NTag>
+          <NTag v-else type="error" size="small">上传失败</NTag>
         </div>
       </div>
 
       <!-- 附件列表 -->
       <NScrollbar v-if="attachmentList.length > 0" style="max-height: 400px">
         <div class="attachment-list">
-          <div
-            v-for="attachment in attachmentList"
-            :key="attachment.id"
-            class="attachment-item"
-          >
+          <div v-for="attachment in attachmentList" :key="attachment.id" class="attachment-item">
             <!-- 缩略图 -->
             <div class="attachment-thumb">
               <NImage
@@ -558,11 +549,7 @@ defineExpose({
               <!-- 预览 -->
               <NPopover trigger="hover" placement="top">
                 <template #trigger>
-                  <NButton
-                    text
-                    size="small"
-                    @click="handlePreview(attachment)"
-                  >
+                  <NButton text size="small" @click="handlePreview(attachment)">
                     <template #icon>
                       <Icon icon="material-symbols:visibility" aria-hidden="true" />
                     </template>
@@ -574,11 +561,7 @@ defineExpose({
               <!-- 下载 -->
               <NPopover trigger="hover" placement="top">
                 <template #trigger>
-                  <NButton
-                    text
-                    size="small"
-                    @click="handleDownload(attachment)"
-                  >
+                  <NButton text size="small" @click="handleDownload(attachment)">
                     <template #icon>
                       <Icon icon="material-symbols:download" aria-hidden="true" />
                     </template>
@@ -590,11 +573,7 @@ defineExpose({
               <!-- 复制链接 -->
               <NPopover trigger="hover" placement="top">
                 <template #trigger>
-                  <NButton
-                    text
-                    size="small"
-                    @click="handleCopyLink(attachment)"
-                  >
+                  <NButton text size="small" @click="handleCopyLink(attachment)">
                     <template #icon>
                       <Icon icon="material-symbols:content-copy" aria-hidden="true" />
                     </template>
@@ -604,16 +583,9 @@ defineExpose({
               </NPopover>
 
               <!-- 删除 -->
-              <NPopconfirm
-                v-if="!readonly"
-                @positive-click="handleDelete(attachment)"
-              >
+              <NPopconfirm v-if="!readonly" @positive-click="handleDelete(attachment)">
                 <template #trigger>
-                  <NButton
-                    text
-                    size="small"
-                    type="error"
-                  >
+                  <NButton text size="small" type="error">
                     <template #icon>
                       <Icon icon="material-symbols:delete" aria-hidden="true" />
                     </template>
@@ -627,79 +599,12 @@ defineExpose({
       </NScrollbar>
 
       <!-- 空状态 -->
-      <NEmpty
-        v-else-if="attachmentList.length === 0 && !readonly"
-        :description="'暂无附件'"
-        class="attachment-empty"
-      >
+      <NEmpty v-else-if="attachmentList.length === 0 && !readonly" description="暂无附件" class="attachment-empty">
         <template #icon>
           <Icon icon="material-symbols:folder-open" aria-hidden="true" />
         </template>
       </NEmpty>
     </NCard>
-
-    <!-- 预览弹窗 -->
-    <NModal
-      v-model:show="previewVisible"
-      preset="card"
-      :title="previewFile?.fileName || '预览'"
-      style="width: 90%; max-width: 1200px"
-      :bordered="false"
-    >
-      <div class="preview-content">
-        <!-- 图片预览 -->
-        <NImage
-          v-if="previewFile && isImageFile(previewFile.fileName)"
-          :src="previewUrl"
-          preview
-          style="max-height: 70vh"
-        />
-
-        <!-- PDF预览 -->
-        <iframe
-          v-else-if="previewFile && isPdfFile(previewFile.fileName)"
-          :src="previewUrl"
-          class="pdf-preview"
-        />
-
-        <!-- Office文档在线预览 -->
-        <div
-          v-else-if="previewFile && isOfficeFile(previewFile.fileName)"
-          class="office-preview"
-        >
-          <Icon :icon="getFileIcon(previewFile.fileName)" class="office-icon" aria-hidden="true" />
-          <p class="office-text">正在预览 {{ previewFile.fileName }}...</p>
-          <NButton
-            type="primary"
-            tag="a"
-            :href="`https://view.officeapps.live.com/op/view.aspx?src=${encodeURIComponent(previewUrl)}`"
-            target="_blank"
-          >
-            Office在线预览
-          </NButton>
-          <NButton @click="handleDownload(previewFile)">
-            <template #icon>
-              <Icon icon="material-symbols:download" aria-hidden="true" />
-            </template>
-            下载文件
-          </NButton>
-        </div>
-
-        <!-- 其他文件 -->
-        <div v-else class="other-preview">
-          <Icon :icon="getFileIcon(previewFile?.fileName || '')" class="file-icon-large" aria-hidden="true" />
-          <p>{{ previewFile?.fileName }}</p>
-          <NSpace>
-            <NButton @click="handleDownload(previewFile!)">
-              <template #icon>
-                <Icon icon="material-symbols:download" aria-hidden="true" />
-              </template>
-              下载
-            </NButton>
-          </NSpace>
-        </div>
-      </div>
-    </NModal>
   </div>
 </template>
 
@@ -717,7 +622,13 @@ defineExpose({
   border-radius: 8px;
   padding: 24px;
   margin-bottom: 16px;
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 .upload-area--dragging {
@@ -791,7 +702,13 @@ defineExpose({
   gap: 12px;
   padding: 12px;
   border-radius: 8px;
-  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .attachment-item:hover {

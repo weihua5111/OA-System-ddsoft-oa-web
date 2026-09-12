@@ -12,6 +12,7 @@ import { FileViewer } from '@file-viewer/vue3';
 import officePreset from '@file-viewer/preset-office';
 import type { FileViewerDiagnostic, FileViewerOptions } from '@file-viewer/vue3';
 import { getToken } from '@/store/modules/auth/shared';
+import { takeFlyfishPrefetch } from './flyfish-prefetch';
 import { resolvePreviewFileUrl } from './resolve-file-url';
 
 const props = withDefaults(
@@ -46,6 +47,7 @@ const errorMessage = ref('');
 const fileRef = shallowRef<File | null>(null);
 let loadSeq = 0;
 let failedOut = false;
+let abortCtrl: AbortController | null = null;
 
 const heightStyle = computed(() => {
   const h = typeof props.height === 'number' ? `${props.height}px` : props.height || '600px';
@@ -111,6 +113,8 @@ async function loadSource() {
   failedOut = false;
   fileRef.value = null;
   errorMessage.value = '';
+  abortCtrl?.abort();
+  abortCtrl = new AbortController();
 
   const href = resolvePreviewFileUrl(props.url);
   if (!href) {
@@ -121,10 +125,19 @@ async function loadSource() {
 
   loading.value = true;
   try {
+    // 命中与 kk 并行的投机预取 → 零等待渲染
+    const pref = await takeFlyfishPrefetch(props.url, props.fileName);
+    if (seq !== loadSeq) return;
+    if (pref) {
+      fileRef.value = pref;
+      return;
+    }
+
     const res = await fetch(href, {
       method: 'GET',
       headers: buildAuthHeaders(),
-      credentials: 'include'
+      credentials: 'include',
+      signal: abortCtrl.signal
     });
     if (seq !== loadSeq) return;
 
@@ -147,6 +160,7 @@ async function loadSource() {
     });
   } catch (err) {
     if (seq !== loadSeq) return;
+    if (err instanceof DOMException && err.name === 'AbortError') return;
     const message = err instanceof Error ? err.message : '文件加载失败';
     emitFailure('error', err instanceof Error ? err : new Error(message));
   } finally {
@@ -174,6 +188,8 @@ watch(
 
 onUnmounted(() => {
   loadSeq += 1;
+  abortCtrl?.abort();
+  abortCtrl = null;
   fileRef.value = null;
 });
 </script>

@@ -1,17 +1,27 @@
 <script setup lang="ts">
+import { computed, h, onMounted, ref } from 'vue';
+import { useRouter } from 'vue-router';
+import { NButton, NCard, NDataTable, NEmpty, NIcon, NPagination, NSpace, NTag, NText, useMessage } from 'naive-ui';
 /**
  * 最近使用文件组件
  * 显示用户最近访问过的文件列表
  */
-import { ref, computed, onMounted, h } from 'vue';
-import { NCard, NDataTable, NButton, NSpace, NTag, NIcon, NEmpty, NText, NPagination, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-import { Icon } from '@iconify/vue';;
+import { Icon } from '@iconify/vue';
 import { fetchGetFileUserRecently } from '@/service/api/file';
+import { openFilePreview } from '@/components/file-viewer';
 import type { FileItem } from '@/types/api/file';
-import { useRouter } from 'vue-router';
+
+const props = withDefaults(defineProps<Props>(), {
+  maxCount: 50,
+  pageSize: 10,
+  showHeader: true
+});
+
+const emit = defineEmits<{
+  (e: 'view', file: FileItem): void;
+  (e: 'refresh'): void;
+}>();
 
 defineOptions({
   name: 'RecentFiles'
@@ -25,17 +35,6 @@ interface Props {
   /** 是否显示表头 */
   showHeader?: boolean;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  maxCount: 50,
-  pageSize: 10,
-  showHeader: true
-});
-
-const emit = defineEmits<{
-  (e: 'view', file: FileItem): void;
-  (e: 'refresh'): void;
-}>();
 
 const router = useRouter();
 const message = useMessage();
@@ -76,7 +75,7 @@ function renderFileType(row: FileItem) {
       size: 'small',
       type: row.fileType === 'dir' ? 'warning' : 'info'
     },
-    () => row.fileType === 'dir' ? '文件夹' : getFileTypeLabel(row.fileShowName)
+    () => (row.fileType === 'dir' ? '文件夹' : getFileTypeLabel(row.fileShowName))
   );
 }
 
@@ -121,13 +120,22 @@ const columns: DataTableColumns<FileItem> = [
 function getFileTypeLabel(fileName: string): string {
   const ext = fileName.split('.').pop()?.toLowerCase() || '';
   const typeMap: Record<string, string> = {
-    'doc': 'Word', 'docx': 'Word',
-    'xls': 'Excel', 'xlsx': 'Excel', 'et': 'Excel',
-    'ppt': 'PPT', 'pptx': 'PPT',
-    'pdf': 'PDF',
-    'jpg': '图片', 'jpeg': '图片', 'png': '图片', 'gif': '图片',
-    'txt': '文本', 'md': 'Markdown',
-    'zip': '压缩包', 'rar': '压缩包'
+    doc: 'Word',
+    docx: 'Word',
+    xls: 'Excel',
+    xlsx: 'Excel',
+    et: 'Excel',
+    ppt: 'PPT',
+    pptx: 'PPT',
+    pdf: 'PDF',
+    jpg: '图片',
+    jpeg: '图片',
+    png: '图片',
+    gif: '图片',
+    txt: '文本',
+    md: 'Markdown',
+    zip: '压缩包',
+    rar: '压缩包'
   };
   return typeMap[ext] || ext.toUpperCase();
 }
@@ -170,13 +178,17 @@ async function loadData() {
 // 查看文件
 function handleView(file: FileItem) {
   emit('view', file);
-  
+
   if (file.fileType === 'dir') {
     // 文件夹：进入文件夹
     router.push(`/file-library?fileId=${file.id}`);
   } else {
     // 文件：打开预览
-    window.open(`/file-library/preview?fileId=${file.id}`, '_blank');
+    openFilePreview({
+      fileId: file.id,
+      fileName: file.fileShowName || file.fileName || '文件',
+      fileHref: file.fileHref || file.fileUrl || ''
+    });
   }
 }
 
@@ -207,26 +219,26 @@ onMounted(() => {
 </script>
 
 <template>
-  <n-card class="recent-files-card" :bordered="false" size="small">
-    <template #header v-if="props.showHeader">
+  <NCard class="recent-files-card" :bordered="false" size="small">
+    <template v-if="props.showHeader" #header>
       <div class="card-header">
-        <n-icon size="18" aria-hidden="true"><Icon icon="ion:-clock" aria-hidden="true" /></n-icon>
+        <NIcon size="18" aria-hidden="true"><Icon icon="ion:-clock" aria-hidden="true" /></NIcon>
         <span>最近使用</span>
       </div>
     </template>
 
     <!-- 工具栏 -->
     <div class="toolbar">
-      <n-button size="tiny" @click="handleRefresh" :loading="loading">
+      <NButton size="tiny" :loading="loading" @click="handleRefresh">
         <template #icon>
-          <n-icon aria-hidden="true"><Icon icon="ion:-refresh" aria-hidden="true" /></n-icon>
+          <NIcon aria-hidden="true"><Icon icon="ion:-refresh" aria-hidden="true" /></NIcon>
         </template>
         刷新
-      </n-button>
+      </NButton>
     </div>
 
     <!-- 文件列表 -->
-    <n-data-table
+    <NDataTable
       v-if="fileList.length > 0"
       :columns="columns"
       :data="paginatedList"
@@ -238,7 +250,7 @@ onMounted(() => {
 
     <!-- 分页 -->
     <div v-if="totalCount > props.pageSize" class="pagination">
-      <n-pagination
+      <NPagination
         v-model:page="currentPage"
         :page-size="props.pageSize"
         :item-count="totalCount"
@@ -248,8 +260,8 @@ onMounted(() => {
     </div>
 
     <!-- 空状态 -->
-    <n-empty v-if="!loading && fileList.length === 0" description="暂无最近使用记录" />
-  </n-card>
+    <NEmpty v-if="!loading && fileList.length === 0" description="暂无最近使用记录" />
+  </NCard>
 </template>
 
 <style scoped lang="scss">

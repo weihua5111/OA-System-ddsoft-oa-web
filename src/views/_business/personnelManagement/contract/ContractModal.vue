@@ -5,35 +5,45 @@
  * 功能：新建/编辑劳动合同
  */
 import { defineOptions } from 'vue';
-import { ref, reactive, computed, watch } from 'vue';
-import { NForm, NFormItem, NInput, NInputNumber, NSelect, NDatePicker, NButton, NSpace, NGrid, NGi, NCard, NCheckbox, NUpload, NIcon, NPopconfirm, NText, useMessage } from 'naive-ui';
-import type { FormItemRule, UploadFileInfo, UploadInst } from 'naive-ui';
-
-
-;;;
+import { computed, reactive, ref, watch } from 'vue';
 import {
-  CONTRACT_TYPE_OPTIONS,
-  REMIND_FREQUENCY_OPTIONS,
-  type ContractPO,
-  type ContractFormData,
-  type ContractMemberPO,
-  type ContractFilePO
-} from '@/types/api/personnel';
+  NButton,
+  NCard,
+  NCheckbox,
+  NDatePicker,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NText,
+  NUpload,
+  useMessage
+} from 'naive-ui';
+import type { FormItemRule, UploadFileInfo, UploadInst } from 'naive-ui';
+import dayjs from 'dayjs';
 import {
   createContract,
-  updateContract,
   deleteContractFile,
+  updateContract,
   uploadContractFile
 } from '@/service/api/modules/personnel';
+import {
+  CONTRACT_TYPE_OPTIONS,
+  type ContractFilePO,
+  type ContractFormData,
+  type ContractMemberPO,
+  type ContractPO,
+  REMIND_FREQUENCY_OPTIONS
+} from '@/types/api/personnel';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
+import { openFilePreview } from '@/components/file-viewer';
 import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
-import dayjs from 'dayjs';
-
-defineOptions({ name: 'ContractModal' });
-
-interface Props {
-  contract?: ContractPO | null;
-}
 
 const props = defineProps<Props>();
 
@@ -42,6 +52,12 @@ const emit = defineEmits<{
   (e: 'success'): void;
   (e: 'cancel'): void;
 }>();
+
+defineOptions({ name: 'ContractModal' });
+
+interface Props {
+  contract?: ContractPO | null;
+}
 
 const message = useMessage();
 
@@ -97,20 +113,18 @@ const formData = reactive<ContractFormData>({
 
 // 到期提醒人员
 const expirePersonList = ref<ContractMemberPO[]>([]);
-const expirePersonNameList = computed(() =>
-  expirePersonList.value.map(p => p.memberName).join(',') || ''
-);
+const expirePersonNameList = computed(() => expirePersonList.value.map(p => p.memberName).join(',') || '');
 
 // 过期提醒人员
 const overduePersonList = ref<ContractMemberPO[]>([]);
-const overduePersonNameList = computed(() =>
-  overduePersonList.value.map(p => p.memberName).join(',') || ''
-);
+const overduePersonNameList = computed(() => overduePersonList.value.map(p => p.memberName).join(',') || '');
 
 // 是否开启过期提醒
 const overdueEnabled = computed({
   get: () => formData.overdue === '1',
-  set: (val) => { formData.overdue = val ? '1' : '0'; }
+  set: val => {
+    formData.overdue = val ? '1' : '0';
+  }
 });
 
 // 上传状态
@@ -371,20 +385,11 @@ async function handleRemoveFile(file: ContractFilePO, index: number) {
 
 // 预览附件
 function handlePreviewFile(file: ContractFilePO) {
-  const fileName = file.fileName || '';
-  const ext = fileName.split('.').pop()?.toLowerCase() || '';
-
-  // 图片直接打开
-  if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'].includes(ext)) {
-    window.open(`/api${file.filePath}`, '_blank');
-    return;
-  }
-
-  // 其他文件使用预览
-  const previewUrl = `/onlineFilePreview/onlinePreview?url=${encodeURIComponent(
-    btoa(`/api${file.filePath}`)
-  )}`;
-  window.open(previewUrl, '_blank');
+  if (!file) return;
+  openFilePreview({
+    fileName: file.fileName || file.name || '文件',
+    fileHref: file.filePath || file.fileHref || file.fileUrl || ''
+  });
 }
 
 // 提交表单
@@ -431,53 +436,44 @@ async function handleSubmit() {
 defineExpose({ open });
 
 // 监听可见性变化
-watch(showModal, (val) => {
+watch(showModal, val => {
   emit('update:visible', val);
 });
 </script>
 
 <template>
   <div class="contract-modal">
-    <n-card
-      :bordered="false"
-      :segmented="{ content: true, footer: true }"
-      style="max-height: 80vh; overflow-y: auto"
-    >
-      <n-form
-        ref="formRef"
-        :model="formData"
-        label-placement="top"
-        require-mark-placement="right-hanging"
-      >
+    <NCard :bordered="false" :segmented="{ content: true, footer: true }" style="max-height: 80vh; overflow-y: auto">
+      <NForm ref="formRef" :model="formData" label-placement="top" require-mark-placement="right-hanging">
         <!-- 合同基本信息 -->
-        <n-grid :cols="2" :x-gap="16">
-          <n-gi>
-            <n-form-item label="合同标题" path="title">
-              <n-input
+        <NGrid :cols="2" :x-gap="16">
+          <NGi>
+            <NFormItem label="合同标题" path="title">
+              <NInput
                 v-model:value="formData.title"
                 placeholder="自动生成：姓名+部门+合同类型+生成时间+合同年限"
                 clearable
               />
-            </n-form-item>
-          </n-gi>
-          <n-gi>
-            <n-form-item label="合同类型" path="type">
-              <n-select
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="合同类型" path="type">
+              <NSelect
                 v-model:value="formData.type"
                 :options="CONTRACT_TYPE_OPTIONS"
                 placeholder="请选择合同类型"
                 clearable
                 @update:value="generateTitle"
               />
-            </n-form-item>
-          </n-gi>
-        </n-grid>
+            </NFormItem>
+          </NGi>
+        </NGrid>
 
         <!-- 合同时间 -->
-        <n-grid :cols="3" :x-gap="16">
-          <n-gi :span="2">
-            <n-form-item label="合同起止时间" path="dateRange">
-              <n-date-picker
+        <NGrid :cols="3" :x-gap="16">
+          <NGi :span="2">
+            <NFormItem label="合同起止时间" path="dateRange">
+              <NDatePicker
                 v-model:value="dateRangeValue"
                 type="daterange"
                 style="width: 100%"
@@ -485,11 +481,11 @@ watch(showModal, (val) => {
                 format="yyyy-MM-dd"
                 @update:value="handleDateRangeChange"
               />
-            </n-form-item>
-          </n-gi>
-          <n-gi>
-            <n-form-item label="合同年限">
-              <n-input-number
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="合同年限">
+              <NInputNumber
                 v-model:value="formData.numberOfYears"
                 :min="0"
                 :precision="1"
@@ -497,34 +493,32 @@ watch(showModal, (val) => {
                 style="width: 100%"
               >
                 <template #suffix>年</template>
-              </n-input-number>
-            </n-form-item>
-          </n-gi>
-        </n-grid>
+              </NInputNumber>
+            </NFormItem>
+          </NGi>
+        </NGrid>
 
-        <n-divider>员工信息</n-divider>
+        <NDivider>员工信息</NDivider>
 
         <!-- 员工信息 -->
-        <n-grid :cols="2" :x-gap="16">
-          <n-gi>
-            <n-form-item label="姓名" path="name">
-              <n-input
+        <NGrid :cols="2" :x-gap="16">
+          <NGi>
+            <NFormItem label="姓名" path="name">
+              <NInput
                 v-model:value="formData.name"
                 placeholder="点击选择员工"
                 readonly
                 @click="openUserSelector('employee')"
               >
                 <template #suffix>
-                  <n-button text type="primary" @click.stop="openUserSelector('employee')">
-                    选择
-                  </n-button>
+                  <NButton text type="primary" @click.stop="openUserSelector('employee')">选择</NButton>
                 </template>
-              </n-input>
-            </n-form-item>
-          </n-gi>
-          <n-gi>
-            <n-form-item label="部门" path="departmentId">
-              <n-cascader
+              </NInput>
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="部门" path="departmentId">
+              <NCascader
                 v-model:value="formData.departmentId"
                 :options="deptOptions"
                 placeholder="请选择部门"
@@ -532,11 +526,11 @@ watch(showModal, (val) => {
                 clearable
                 style="width: 100%"
               />
-            </n-form-item>
-          </n-gi>
-          <n-gi>
-            <n-form-item label="入职日期" path="entryTime">
-              <n-date-picker
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="入职日期" path="entryTime">
+              <NDatePicker
                 v-model:value="entryTimeValue"
                 type="date"
                 style="width: 100%"
@@ -544,11 +538,11 @@ watch(showModal, (val) => {
                 format="yyyy-MM-dd"
                 @update:value="handleEntryTimeChange"
               />
-            </n-form-item>
-          </n-gi>
-          <n-gi>
-            <n-form-item label="试用期">
-              <n-input-number
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="试用期">
+              <NInputNumber
                 v-model:value="formData.probationTime"
                 :min="0"
                 :precision="1"
@@ -556,19 +550,19 @@ watch(showModal, (val) => {
                 style="width: 100%"
               >
                 <template #suffix>月</template>
-              </n-input-number>
-            </n-form-item>
-          </n-gi>
-        </n-grid>
+              </NInputNumber>
+            </NFormItem>
+          </NGi>
+        </NGrid>
 
-        <n-divider>提醒设置</n-divider>
+        <NDivider>提醒设置</NDivider>
 
         <!-- 到期提醒 -->
-        <n-grid :cols="3" :x-gap="16">
-          <n-gi>
-            <n-form-item label="到期提醒">
-              <n-input-group>
-                <n-input-number
+        <NGrid :cols="3" :x-gap="16">
+          <NGi>
+            <NFormItem label="到期提醒">
+              <NInputGroup>
+                <NInputNumber
                   v-model:value="formData.expireDay"
                   :min="0"
                   :precision="0"
@@ -576,87 +570,74 @@ watch(showModal, (val) => {
                   style="width: 60%"
                 >
                   <template #suffix>天</template>
-                </n-input-number>
-              </n-input-group>
-            </n-form-item>
-          </n-gi>
-          <n-gi>
-            <n-form-item label="提醒人员">
-              <n-input
+                </NInputNumber>
+              </NInputGroup>
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="提醒人员">
+              <NInput
                 v-model:value="expirePersonNameList"
                 placeholder="点击选择提醒人员"
                 readonly
                 @click="openUserSelector('expire')"
               />
-            </n-form-item>
-          </n-gi>
-          <n-gi>
-            <n-form-item label="提醒频次">
-              <n-select
-                v-model:value="formData.expireNumber"
-                :options="REMIND_FREQUENCY_OPTIONS"
-                placeholder="请选择"
-              />
-            </n-form-item>
-          </n-gi>
-        </n-grid>
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="提醒频次">
+              <NSelect v-model:value="formData.expireNumber" :options="REMIND_FREQUENCY_OPTIONS" placeholder="请选择" />
+            </NFormItem>
+          </NGi>
+        </NGrid>
 
         <!-- 过期提醒 -->
-        <n-grid :cols="3" :x-gap="16">
-          <n-gi>
-            <n-form-item label="过期提醒">
-              <n-checkbox v-model:checked="overdueEnabled">启用</n-checkbox>
-            </n-form-item>
-          </n-gi>
-          <n-gi>
-            <n-form-item label="提醒人员">
-              <n-input
+        <NGrid :cols="3" :x-gap="16">
+          <NGi>
+            <NFormItem label="过期提醒">
+              <NCheckbox v-model:checked="overdueEnabled">启用</NCheckbox>
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="提醒人员">
+              <NInput
                 v-model:value="overduePersonNameList"
                 placeholder="点击选择提醒人员"
                 readonly
                 :disabled="!overdueEnabled"
                 @click="openUserSelector('overdue')"
               />
-            </n-form-item>
-          </n-gi>
-          <n-gi>
-            <n-form-item label="提醒频次">
-              <n-select
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="提醒频次">
+              <NSelect
                 v-model:value="formData.overdueNumber"
                 :options="REMIND_FREQUENCY_OPTIONS"
                 placeholder="请选择"
                 :disabled="!overdueEnabled"
               />
-            </n-form-item>
-          </n-gi>
-        </n-grid>
+            </NFormItem>
+          </NGi>
+        </NGrid>
 
-        <n-divider>合同内容</n-divider>
+        <NDivider>合同内容</NDivider>
 
         <!-- 说明备注 -->
-        <n-form-item label="说明备注" path="remarks">
-          <n-input
-            v-model:value="formData.remarks"
-            type="textarea"
-            :rows="3"
-            placeholder="请输入备注说明"
-          />
-        </n-form-item>
+        <NFormItem label="说明备注" path="remarks">
+          <NInput v-model:value="formData.remarks" type="textarea" :rows="3" placeholder="请输入备注说明" />
+        </NFormItem>
 
         <!-- 合同内容（富文本） -->
-        <n-form-item label="合同内容">
-          <rich-text-editor
-            v-model="formData.content"
-            placeholder="请输入合同内容..."
-            :height="300"
-          />
-        </n-form-item>
+        <NFormItem label="合同内容">
+          <RichTextEditor v-model="formData.content" placeholder="请输入合同内容..." :height="300" />
+        </NFormItem>
 
         <!-- 合同文件 -->
-        <n-form-item label="合同附件">
-          <n-upload
+        <NFormItem label="合同附件">
+          <NUpload
             ref="uploadRef"
-            :action="'/api/fe/FileUploadServer/uploadFile'"
+            action="/api/fe/FileUploadServer/uploadFile"
             :data="{ direName: 'contract' }"
             :headers="uploadHeaders"
             :show-file-list="false"
@@ -664,63 +645,50 @@ watch(showModal, (val) => {
             accept=".doc,.docx,.pdf,.xls,.xlsx,.jpg,.jpeg,.png"
             @change="handleUpload"
           >
-            <n-button>
+            <NButton>
               <template #icon>
-                <n-icon aria-hidden="true"><i class="i-ant-design-upload-outlined" /></n-icon>
+                <NIcon aria-hidden="true"><i class="i-ant-design-upload-outlined" /></NIcon>
               </template>
               点击上传
-            </n-button>
-          </n-upload>
+            </NButton>
+          </NUpload>
 
           <div class="file-list">
-            <div
-              v-for="(file, index) in formData.dataFileList"
-              :key="index"
-              class="file-item"
-            >
-              <a
-                :href="`/api${file.filePath}`"
-                :download="file.fileName"
-                class="file-name"
-              >
-                <n-icon aria-hidden="true"><i class="i-ant-design-paper-clip-outlined" /></n-icon>
+            <div v-for="(file, index) in formData.dataFileList" :key="index" class="file-item">
+              <a :href="`/api${file.filePath}`" :download="file.fileName" class="file-name">
+                <NIcon aria-hidden="true"><i class="i-ant-design-paper-clip-outlined" /></NIcon>
                 {{ file.fileName }}
               </a>
-              <n-space :size="8">
-                <n-button text size="tiny" @click="handlePreviewFile(file)">
-                  <n-icon aria-hidden="true"><i class="i-ant-design-eye-outlined" /></n-icon>
-                </n-button>
-                <n-popconfirm @positive-click="handleRemoveFile(file, index)">
+              <NSpace :size="8">
+                <NButton text size="tiny" @click="handlePreviewFile(file)">
+                  <NIcon aria-hidden="true"><i class="i-ant-design-eye-outlined" /></NIcon>
+                </NButton>
+                <NPopconfirm @positive-click="handleRemoveFile(file, index)">
                   <template #trigger>
-                    <n-button text size="tiny" type="error">
-                      <n-icon aria-hidden="true"><i class="i-ant-design-delete-outlined" /></n-icon>
-                    </n-button>
+                    <NButton text size="tiny" type="error">
+                      <NIcon aria-hidden="true"><i class="i-ant-design-delete-outlined" /></NIcon>
+                    </NButton>
                   </template>
                   <template #default><span>确认删除该附件？</span></template>
-                </n-popconfirm>
-              </n-space>
+                </NPopconfirm>
+              </NSpace>
             </div>
           </div>
-        </n-form-item>
-      </n-form>
+        </NFormItem>
+      </NForm>
 
       <template #footer>
-        <n-space justify="end">
-          <n-button @click="handleClose">取消</n-button>
-          <n-button type="primary" :loading="submitting" @click="handleSubmit">
+        <NSpace justify="end">
+          <NButton @click="handleClose">取消</NButton>
+          <NButton type="primary" :loading="submitting" @click="handleSubmit">
             {{ formData.id ? '保存修改' : '确认创建' }}
-          </n-button>
-        </n-space>
+          </NButton>
+        </NSpace>
       </template>
-    </n-card>
+    </NCard>
 
     <!-- 用户选择器 -->
-    <UserSelector
-      ref="userSelectorRef"
-      :limit="userSelectorType === 'employee' ? 1 : 0"
-      @confirm="handleUserSelect"
-    />
-
+    <UserSelector ref="userSelectorRef" :limit="userSelectorType === 'employee' ? 1 : 0" @confirm="handleUserSelect" />
   </div>
 </template>
 

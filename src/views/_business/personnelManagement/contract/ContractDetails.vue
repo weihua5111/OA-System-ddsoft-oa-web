@@ -5,23 +5,30 @@
  * 功能：查看合同详情、倒计时、合同内容预览
  */
 import { defineOptions } from 'vue';
-import { ref, reactive, computed, onMounted, onUnmounted } from 'vue';
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NCard, NButton, NSpace, NGrid, NGi, NTag, NIcon, NAvatar, NAlert, NDescriptions, NDescriptionsItem, NSpin, NDivider, NEmpty, useMessage } from 'naive-ui';
-
 import {
-  CONTRACT_TYPE_OPTIONS,
-  CONTRACT_STATUS_OPTIONS,
-  type ContractPO
-} from '@/types/api/personnel';
-import {
-  fetchContractDetail,
-  signContractApi,
-  getContractFilePreviewUrl,
-  downloadContract
-} from '@/service/api/modules/personnel';
-import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
+  NAlert,
+  NAvatar,
+  NButton,
+  NCard,
+  NDescriptions,
+  NDescriptionsItem,
+  NDivider,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NSpace,
+  NSpin,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import dayjs from 'dayjs';
+import { downloadContract, fetchContractDetail, signContractApi } from '@/service/api/modules/personnel';
+import { CONTRACT_STATUS_OPTIONS, CONTRACT_TYPE_OPTIONS, type ContractPO } from '@/types/api/personnel';
+import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
+import { openFilePreview } from '@/components/file-viewer';
 import 'dayjs/locale/zh-cn';
 
 dayjs.locale('zh-cn');
@@ -174,17 +181,11 @@ function handleBack() {
 
 // 预览文件
 function handlePreviewFile(file: any) {
-  const fileName = file.fileName || '';
-  const ext = fileName.split('.').pop()?.toLowerCase() || '';
-
-  // 图片直接打开
-  if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'].includes(ext)) {
-    window.open(`/api${file.filePath}`, '_blank');
-    return;
-  }
-
-  // 其他文件使用预览
-  window.open(getContractFilePreviewUrl(file.filePath), '_blank');
+  if (!file) return;
+  openFilePreview({
+    fileName: file.fileName || '文件',
+    fileHref: file.filePath || file.fileHref || ''
+  });
 }
 
 // 下载文件
@@ -209,40 +210,36 @@ onUnmounted(() => {
     <!-- 顶部背景 -->
     <div class="header-bg">
       <div class="header-content">
-        <n-button text @click="handleBack" style="color: #fff">
-          <n-icon size="20" aria-hidden="true"><i class="i-ant-design-arrow-left-outlined" /></n-icon>
+        <NButton text style="color: #fff" @click="handleBack">
+          <NIcon size="20" aria-hidden="true"><i class="i-ant-design-arrow-left-outlined" /></NIcon>
           返回列表
-        </n-button>
+        </NButton>
 
         <div class="user-info-row">
           <div class="user-info-left">
-            <n-avatar
-              :size="64"
-              round
-              style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%)"
-            >
+            <NAvatar :size="64" round style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%)">
               {{ contract.name?.charAt(0) || '员' }}
-            </n-avatar>
+            </NAvatar>
             <div class="user-info-text">
               <div class="user-name">{{ contract.name || '-' }}</div>
               <div class="user-dept">{{ contract.departmentName || '-' }}</div>
             </div>
-            <n-tag :type="statusTagType" size="medium">
+            <NTag :type="statusTagType" size="medium">
               {{ statusText }}
-            </n-tag>
+            </NTag>
           </div>
           <div class="user-info-right">
             <div class="countdown-text">
               {{ countdownText }}
             </div>
-            <n-space>
-              <n-button type="primary" @click="handleSign">
+            <NSpace>
+              <NButton type="primary" @click="handleSign">
                 <template #icon>
-                  <n-icon aria-hidden="true"><i class="i-ant-design-edit-outlined" /></n-icon>
+                  <NIcon aria-hidden="true"><i class="i-ant-design-edit-outlined" /></NIcon>
                 </template>
                 签署合同
-              </n-button>
-            </n-space>
+              </NButton>
+            </NSpace>
           </div>
         </div>
       </div>
@@ -250,86 +247,77 @@ onUnmounted(() => {
 
     <!-- 合同信息卡片 -->
     <div class="content-wrapper">
-      <n-card title="合同信息" class="info-card">
-        <n-descriptions :column="4" label-placement="left">
-          <n-descriptions-item label="合同标题">
+      <NCard title="合同信息" class="info-card">
+        <NDescriptions :column="4" label-placement="left">
+          <NDescriptionsItem label="合同标题">
             {{ contract.title || '-' }}
-          </n-descriptions-item>
-          <n-descriptions-item label="合同类型">
+          </NDescriptionsItem>
+          <NDescriptionsItem label="合同类型">
             {{ contractTypeText }}
-          </n-descriptions-item>
-          <n-descriptions-item label="合同甲方">
+          </NDescriptionsItem>
+          <NDescriptionsItem label="合同甲方">
             {{ contract.partyA || '-' }}
-          </n-descriptions-item>
-          <n-descriptions-item label="合同乙方">
+          </NDescriptionsItem>
+          <NDescriptionsItem label="合同乙方">
             {{ contract.name || '-' }}
-          </n-descriptions-item>
-          <n-descriptions-item label="合同开始时间">
+          </NDescriptionsItem>
+          <NDescriptionsItem label="合同开始时间">
             {{ contract.startTime || '-' }}
-          </n-descriptions-item>
-          <n-descriptions-item label="合同结束时间">
+          </NDescriptionsItem>
+          <NDescriptionsItem label="合同结束时间">
             {{ contract.endTime || '-' }}
-          </n-descriptions-item>
-          <n-descriptions-item label="合同年限">
+          </NDescriptionsItem>
+          <NDescriptionsItem label="合同年限">
             {{ contract.numberOfYears ? `${contract.numberOfYears}年` : '-' }}
-          </n-descriptions-item>
-          <n-descriptions-item label="入职日期">
+          </NDescriptionsItem>
+          <NDescriptionsItem label="入职日期">
             {{ contract.entryTime || '-' }}
-          </n-descriptions-item>
-          <n-descriptions-item label="试用期">
+          </NDescriptionsItem>
+          <NDescriptionsItem label="试用期">
             {{ contract.probationTime ? `${contract.probationTime}个月` : '-' }}
-          </n-descriptions-item>
-        </n-descriptions>
-      </n-card>
+          </NDescriptionsItem>
+        </NDescriptions>
+      </NCard>
 
       <!-- 合同内容 -->
-      <n-card title="合同内容" class="content-card">
-        <rich-text-editor
-          v-model="contract.content"
-          :readonly="true"
-          :height="400"
-          placeholder="暂无合同内容"
-        />
-      </n-card>
+      <NCard title="合同内容" class="content-card">
+        <RichTextEditor v-model="contract.content" :readonly="true" :height="400" placeholder="暂无合同内容" />
+      </NCard>
 
       <!-- 说明备注 -->
-      <n-card title="说明备注" class="remarks-card">
+      <NCard title="说明备注" class="remarks-card">
         <div v-if="contract.remarks" class="remarks-content">
           {{ contract.remarks }}
         </div>
-        <n-empty v-else description="暂无备注" />
-      </n-card>
+        <NEmpty v-else description="暂无备注" />
+      </NCard>
 
       <!-- 合同附件 -->
-      <n-card title="合同附件" class="files-card">
+      <NCard title="合同附件" class="files-card">
         <template v-if="contract.dataFileList && contract.dataFileList.length > 0">
           <div class="file-list">
-            <div
-              v-for="(file, index) in contract.dataFileList"
-              :key="index"
-              class="file-item"
-            >
+            <div v-for="(file, index) in contract.dataFileList" :key="index" class="file-item">
               <div class="file-info">
-                <n-icon size="20" color="#1890ff" aria-hidden="true">
+                <NIcon size="20" color="#1890ff" aria-hidden="true">
                   <i class="i-ant-design-paper-clip-outlined" />
-                </n-icon>
+                </NIcon>
                 <span class="file-name">{{ file.fileName }}</span>
               </div>
-              <n-space>
-                <n-button text type="primary" @click="handlePreviewFile(file)">
-                  <n-icon aria-hidden="true"><i class="i-ant-design-eye-outlined" /></n-icon>
+              <NSpace>
+                <NButton text type="primary" @click="handlePreviewFile(file)">
+                  <NIcon aria-hidden="true"><i class="i-ant-design-eye-outlined" /></NIcon>
                   预览
-                </n-button>
-                <n-button text type="primary" @click="handleDownload(file)">
-                  <n-icon aria-hidden="true"><i class="i-ant-design-download-outlined" /></n-icon>
+                </NButton>
+                <NButton text type="primary" @click="handleDownload(file)">
+                  <NIcon aria-hidden="true"><i class="i-ant-design-download-outlined" /></NIcon>
                   下载
-                </n-button>
-              </n-space>
+                </NButton>
+              </NSpace>
             </div>
           </div>
         </template>
-        <n-empty v-else description="暂无附件" />
-      </n-card>
+        <NEmpty v-else description="暂无附件" />
+      </NCard>
     </div>
   </div>
 </template>

@@ -1,31 +1,26 @@
-# 部门统一文件预览（Flyfish File Viewer）
+# 部门统一文件预览
 
-基于 [@file-viewer/vue3](https://doc.file-viewer.app/guide/quickstart-vue3) + `@file-viewer/preset-office`。
+## 默认
 
-## 定位：降级容错，不是互斥开关
+`FilePreviewHost`：点文件预览，浮层可下载。
 
-已接入：
+## 过大文件（可配置）
 
-- 文件库 `file-library/.../preview`
-- 文件管理 `filemanager/filemanager`
-- 文库 `filemanager/library`
+超过上限 **不在线预览**，只提示下载：
 
-推荐链路：
+| 配置 | 位置 | 默认 |
+|------|------|------|
+| `kkfileview.preview.max-file-size` | 后端 `application.yml`（字节） | `52428800`（50MB） |
+| `VITE_FILE_PREVIEW_MAX_MB` | 前端 `.env` | `50` |
 
-1. **优先 kkFileView**（`KkFileViewPreview`，含超时 / 同源错误页 / 软健康检查）
-2. **kk 不通时**再降级 `DeptFileViewer`
-3. 仍失败 → 业务页旧客户端预览或下载
+登录后以后台 `/file/preview/status/kk` 的 `maxFileSize` 为准覆盖前端 env。
 
-```vue
-<script setup>
-import { DeptFileViewer, KkFileViewPreview } from '@/components/file-viewer';
-</script>
-```
+业务调用可传 `fileSize`：`openFilePreview({ ..., fileSize })`；DOM 可用 `data-file-size`。
 
-## 开关含义
+## kk 未启动
 
-`VITE_FILE_VIEWER_ENABLED`：**是否允许降级到 file-viewer**（默认开启）。
+以后台 `status/kk` 为准，跳过 kk，直走 Flyfish（未超大小时）。
 
-## 构建
+## 链路
 
-`vite` 已注册 `fileViewerRenderers({ copyAssets: true })`。
+图片 → kk → Flyfish → 下载；过大则直接下载提示。

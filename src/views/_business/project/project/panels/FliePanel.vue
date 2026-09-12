@@ -1,11 +1,11 @@
 <script setup lang="ts">
 /**
  * 文件面板组件 - 100%对齐j前端 FileSystem.vue + FileMiniList.vue
- * 
+ *
  * j前端参考：
  * - FileSystem.vue: 旧tr/src/views/file/FileMini.vue
  * - FileMiniList.vue: 旧tr/src/views/file/FileMiniList.vue
- * 
+ *
  * 功能列表（100%对齐j前端）：
  * 1. 标题栏：文件系统 + 更多按钮
  * 2. Tab切换：分享给我的 / 我分享的
@@ -14,9 +14,23 @@
  * 5. 文件操作：双击打开/预览/下载/进入文件夹
  * 6. Mock数据支持
  */
-import { ref, computed, onMounted, h } from 'vue';
-import { NCard, NTabs, NTabPane, NButton, NIcon, NEmpty, NSpin, NImage, NImageGroup, NPagination, NTag, NTooltip, useMessage } from 'naive-ui';
-
+import { computed, h, onMounted, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NEmpty,
+  NIcon,
+  NImage,
+  NImageGroup,
+  NPagination,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  NTooltip,
+  useMessage
+} from 'naive-ui';
+import { openFilePreview } from '@/components/file-viewer';
 
 const message = useMessage();
 
@@ -229,14 +243,13 @@ function formatFileSize(item: FileItem): string {
   }
   const size = item.fileSize || 0;
   if (size > 1024 * 1024 * 1024) {
-    return (size / (1024 * 1024 * 1024)).toFixed(2) + 'GB';
+    return `${(size / (1024 * 1024 * 1024)).toFixed(2)}GB`;
   } else if (size > 1024 * 1024) {
-    return (size / (1024 * 1024)).toFixed(1) + 'MB';
+    return `${(size / (1024 * 1024)).toFixed(1)}MB`;
   } else if (size > 1024) {
-    return (size / 1024).toFixed(0) + 'KB';
-  } else {
-    return size + 'B';
+    return `${(size / 1024).toFixed(0)}KB`;
   }
+  return `${size}B`;
 }
 
 /**
@@ -284,7 +297,7 @@ function getFileTypeTagType(item: FileItem): 'default' | 'success' | 'info' | 'w
  */
 function getImageUrl(path?: string): string {
   if (!path) return '';
-  return path.startsWith('http') ? path : '/api' + path;
+  return path.startsWith('http') ? path : `/api${path}`;
 }
 
 // ==================== 文件操作 ====================
@@ -301,31 +314,11 @@ function handleFileDoubleClick(item: FileItem) {
     // 文件夹：进入文件夹（这里只做提示，实际项目中可以跳转到文件夹详情）
     message.info(`进入文件夹: ${item.fileShowName || item.fileName}`);
   } else {
-    // 文件：判断类型进行相应操作
-    const fileName = item.fileShowName || item.fileName;
-    const extension = fileName.slice(-4).toLowerCase();
-    const extension5 = fileName.slice(-5).toLowerCase();
-    
-    const finalExt = extension.indexOf('.') > -1 ? extension : extension5;
-
-    if (finalExt === '.pdf') {
-      // PDF新窗口打开
-      const url = getImageUrl(item.fileHref);
-      if (url) {
-        window.open(url, '_blank');
-      }
-    } else if (imgList.includes(finalExt)) {
-      // 图片预览
-      previewImage.value = getImageUrl(item.fileHref);
-      previewVisible.value = true;
-    } else if (docList.includes(finalExt)) {
-      // 文档新窗口打开（Office Online等）
-      const url = '/openoffice/' + item.id;
-      window.open(url, '_blank');
-    } else {
-      // 其他文件：下载
-      handleDownload(item);
-    }
+    openFilePreview({
+      fileId: item.id,
+      fileName: item.fileShowName || item.fileName || '文件',
+      fileHref: item.fileHref || ''
+    });
   }
 }
 
@@ -344,7 +337,7 @@ function handleDownload(item: FileItem) {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    message.success('开始下载: ' + (item.fileShowName || item.fileName));
+    message.success(`开始下载: ${item.fileShowName || item.fileName}`);
   } else {
     message.warning('文件地址不可用');
   }
@@ -373,12 +366,10 @@ function handleTabChange(tab: string) {
  */
 function loadData() {
   loading.value = true;
-  
+
   // 模拟API延迟
   setTimeout(() => {
-    fileList.value = activeTab.value === '2' 
-      ? [...mockOtherSharedToMeList] 
-      : [...mockMySharedList];
+    fileList.value = activeTab.value === '2' ? [...mockOtherSharedToMeList] : [...mockMySharedList];
     loading.value = false;
   }, 300);
 }
@@ -401,67 +392,65 @@ onMounted(() => {
 
 <template>
   <div class="file-panel">
-    <NCard 
-      :bordered="false" 
-      :body-style="{ padding: '0' }"
-      style="border-radius: 8px;"
-    >
+    <NCard :bordered="false" :body-style="{ padding: '0' }" style="border-radius: 8px">
       <!-- 标题栏 - 100%对齐j前端 -->
       <template #header>
         <div class="panel-header">
           <span class="panel-title">文件系统</span>
-          <span class="more" @click="handleRouterToFileSystem" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">更多&gt;</span>
+          <span
+            class="more"
+            role="button"
+            tabindex="0"
+            @click="handleRouterToFileSystem"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            更多&gt;
+          </span>
         </div>
       </template>
 
       <!-- 内容区域 -->
       <div class="panel-content">
         <!-- Tabs - 100%对齐j前端 -->
-        <NTabs 
-          :value="activeTab" 
-          type="line" 
-          size="small"
-          @update:value="handleTabChange"
-        >
-          <NTabPane 
-            tab="分享给我的" 
-            name="2"
-          >
+        <NTabs :value="activeTab" type="line" size="small" @update:value="handleTabChange">
+          <NTabPane tab="分享给我的" name="2">
             <!-- 分享给我的文件列表 -->
             <NSpin :show="loading">
               <div class="file-list">
-                <div 
-                  v-for="file in paginatedList" 
+                <div
+                  v-for="file in paginatedList"
                   :key="file.id"
                   class="file-item"
                   @dblclick="handleFileDoubleClick(file)"
                 >
                   <!-- 文件图标/缩略图 -->
                   <div class="file-icon">
-                    <img 
+                    <img
                       v-if="file.thumbnailPath && file.fileType !== 'dir'"
-                      :src="getImageUrl(file.thumbnailPath)" 
+                      :src="getImageUrl(file.thumbnailPath)"
                       class="file-thumb"
                       :alt="file.fileShowName"
                     />
-                    <NIcon 
+                    <NIcon
                       v-else
-                      :component="getFileIcon(file)" 
-                      :size="32" 
-                      class="file-default-icon" aria-hidden="true"
+                      :component="getFileIcon(file)"
+                      :size="32"
+                      class="file-default-icon"
+                      aria-hidden="true"
                     />
                   </div>
-                  
+
                   <!-- 文件名 -->
                   <div class="file-name" :title="file.fileShowName || file.fileName">
                     {{ file.fileShowName || file.fileName }}
                   </div>
-                  
+
                   <!-- 时间 -->
                   <div class="file-time">
                     {{ file.updateDate || file.updateTime || '-' }}
                   </div>
-                  
+
                   <!-- 大小 -->
                   <div class="file-size">
                     {{ formatFileSize(file) }}
@@ -469,70 +458,60 @@ onMounted(() => {
                 </div>
 
                 <!-- 空状态 -->
-                <NEmpty 
-                  v-if="!loading && paginatedList.length === 0" 
-                  description="暂无数据" 
-                  size="small"
-                />
+                <NEmpty v-if="!loading && paginatedList.length === 0" description="暂无数据" size="small" />
               </div>
 
               <!-- 分页 - 100%对齐j前端 -->
-              <div 
-                v-if="totalCount > pageSize" 
-                class="pagination-container"
-                @click.stop
-              >
+              <div v-if="totalCount > pageSize" class="pagination-container" @click.stop>
                 <NPagination
                   v-model:page="currentPage"
                   :page-size="pageSize"
                   :item-count="totalCount"
                   size="small"
                   :simple="true"
-                  @update:page="(p: number) => currentPage = p"
+                  @update:page="(p: number) => (currentPage = p)"
                 />
               </div>
             </NSpin>
           </NTabPane>
 
-          <NTabPane 
-            tab="我分享的" 
-            name="3"
-          >
+          <NTabPane tab="我分享的" name="3">
             <!-- 我分享的文件列表 -->
             <NSpin :show="loading">
               <div class="file-list">
-                <div 
-                  v-for="file in paginatedList" 
+                <div
+                  v-for="file in paginatedList"
                   :key="file.id"
                   class="file-item"
                   @dblclick="handleFileDoubleClick(file)"
                 >
                   <!-- 文件图标/缩略图 -->
                   <div class="file-icon">
-                    <img 
+                    <img
                       v-if="file.thumbnailPath && file.fileType !== 'dir'"
-                      :src="getImageUrl(file.thumbnailPath)" 
+                      :src="getImageUrl(file.thumbnailPath)"
                       class="file-thumb"
                       :alt="file.fileShowName"
                     />
-                    <NIcon 
+                    <NIcon
                       v-else
-                      :component="getFileIcon(file)" 
-                      :size="32" 
-                      class="file-default-icon" aria-hidden="true"
+                      :component="getFileIcon(file)"
+                      :size="32"
+                      class="file-default-icon"
+                      aria-hidden="true"
                     />
                   </div>
-                  
+
                   <!-- 文件名 -->
                   <div class="file-name" :title="file.fileShowName || file.fileName">
                     {{ file.fileShowName || file.fileName }}
                   </div>
-                  
+
                   <!-- 时间 -->
                   <div class="file-time">
                     {{ file.updateDate || file.updateTime || '-' }}
                   </div>
-                  
+
                   <!-- 大小 -->
                   <div class="file-size">
                     {{ formatFileSize(file) }}
@@ -540,26 +519,18 @@ onMounted(() => {
                 </div>
 
                 <!-- 空状态 -->
-                <NEmpty 
-                  v-if="!loading && paginatedList.length === 0" 
-                  description="暂无数据" 
-                  size="small"
-                />
+                <NEmpty v-if="!loading && paginatedList.length === 0" description="暂无数据" size="small" />
               </div>
 
               <!-- 分页 -->
-              <div 
-                v-if="totalCount > pageSize" 
-                class="pagination-container"
-                @click.stop
-              >
+              <div v-if="totalCount > pageSize" class="pagination-container" @click.stop>
                 <NPagination
                   v-model:page="currentPage"
                   :page-size="pageSize"
                   :item-count="totalCount"
                   size="small"
                   :simple="true"
-                  @update:page="(p: number) => currentPage = p"
+                  @update:page="(p: number) => (currentPage = p)"
                 />
               </div>
             </NSpin>
@@ -572,11 +543,11 @@ onMounted(() => {
     <NModal
       v-model:show="previewVisible"
       preset="card"
-      :title="''"
+      title=""
       :mask-closable="true"
       :closable="true"
       :bordered="false"
-      style="max-width: 90vw; max-height: 90vh; background: transparent; box-shadow: none;"
+      style="max-width: 90vw; max-height: 90vh; background: transparent; box-shadow: none"
       :body-style="{ padding: '24px', background: 'transparent' }"
     >
       <template #header-extra>
@@ -588,12 +559,12 @@ onMounted(() => {
       </template>
       <div class="preview-container">
         <NImageGroup v-if="previewImage">
-          <NImage 
-            :src="previewImage" 
-            width="100%" 
+          <NImage
+            :src="previewImage"
+            width="100%"
             :preview-src-list="[previewImage]"
             object-fit="contain"
-            style="max-height: calc(90vh - 48px);"
+            style="max-height: calc(90vh - 48px)"
           />
         </NImageGroup>
       </div>
@@ -763,13 +734,13 @@ onMounted(() => {
     min-width: 100px;
     font-size: 12px;
   }
-  
+
   .file-size {
     width: 60px;
     min-width: 60px;
     font-size: 12px;
   }
-  
+
   .file-name {
     font-size: 13px;
   }

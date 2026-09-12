@@ -1,19 +1,46 @@
-/**
- * OpinionEditor - 意见编辑组件
- * @description 审批意见编辑组件，支持富文本、附件上传、数据选择器
- */
+/** * OpinionEditor - 意见编辑组件 * @description 审批意见编辑组件，支持富文本、附件上传、数据选择器 */
 <script setup lang="ts">
-import { ref, computed, watch, reactive } from 'vue';
-import { NModal, NCard, NInput, NButton, NSpace, NUpload, NIcon, NPopover, useMessage } from 'naive-ui';
+import { computed, reactive, ref, watch } from 'vue';
+import { NButton, NCard, NIcon, NInput, NModal, NPopover, NSpace, NUpload, useMessage } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
-
-
-;;;
-import {
-  ServerOutline
-} from '@vicons/ionicons5';;;
+import { ServerOutline } from '@vicons/ionicons5';
+import { deleteFile, uploadFile } from '@/service/api/file';
 import { getToken as getAccessToken } from '@/store/modules/auth/shared';
-import { uploadFile, deleteFile } from '@/service/api/file';
+import { openFilePreview } from '@/components/file-viewer';
+
+const props = withDefaults(
+  defineProps<{
+    /** 是否显示 */
+    visible: boolean;
+    /** 实例ID */
+    instId?: string;
+    /** 步骤ID */
+    stepId?: string;
+    /** 任务ID */
+    taskId?: string;
+    /** 意见ID */
+    opinionId?: string;
+    /** 初始内容 */
+    initialContent?: string;
+    /** 初始附件 */
+    initialAttachments?: AttachmentItem[];
+    /** 用户信息 */
+    userName?: string;
+    /** 部门名称 */
+    deptName?: string;
+    /** 登录名 */
+    loginName?: string;
+  }>(),
+  {
+    visible: false
+  }
+);
+
+const emit = defineEmits<{
+  (e: 'update:visible', value: boolean): void;
+  (e: 'submit', data: OpinionData): void;
+  (e: 'cancel'): void;
+}>();
 
 defineOptions({ name: 'OpinionEditor' });
 
@@ -33,37 +60,6 @@ export interface OpinionData {
   content: string;
   attachments: AttachmentItem[];
 }
-
-const props = withDefaults(defineProps<{
-  /** 是否显示 */
-  visible: boolean;
-  /** 实例ID */
-  instId?: string;
-  /** 步骤ID */
-  stepId?: string;
-  /** 任务ID */
-  taskId?: string;
-  /** 意见ID */
-  opinionId?: string;
-  /** 初始内容 */
-  initialContent?: string;
-  /** 初始附件 */
-  initialAttachments?: AttachmentItem[];
-  /** 用户信息 */
-  userName?: string;
-  /** 部门名称 */
-  deptName?: string;
-  /** 登录名 */
-  loginName?: string;
-}>(), {
-  visible: false
-});
-
-const emit = defineEmits<{
-  (e: 'update:visible', value: boolean): void;
-  (e: 'submit', data: OpinionData): void;
-  (e: 'cancel'): void;
-}>();
 
 const message = useMessage();
 
@@ -86,26 +82,35 @@ const token = computed(() => {
 });
 
 // 监听显示状态
-watch(() => props.visible, (val) => {
-  if (val) {
-    // 初始化数据
-    opinionContent.value = props.initialContent || '';
-    fileList.value = props.initialAttachments || [];
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      // 初始化数据
+      opinionContent.value = props.initialContent || '';
+      fileList.value = props.initialAttachments || [];
+    }
   }
-});
+);
 
 // 监听初始内容变化
-watch(() => props.initialContent, (val) => {
-  opinionContent.value = val || '';
-});
+watch(
+  () => props.initialContent,
+  val => {
+    opinionContent.value = val || '';
+  }
+);
 
-watch(() => props.initialAttachments, (val) => {
-  fileList.value = val || [];
-});
+watch(
+  () => props.initialAttachments,
+  val => {
+    fileList.value = val || [];
+  }
+);
 
 // 上传请求头
 const uploadHeaders = computed(() => ({
-  'Authorization': `Bearer ${token.value}`
+  Authorization: `Bearer ${token.value}`
 }));
 
 // 上传地址
@@ -116,14 +121,14 @@ const uploadAction = computed(() => {
 // 处理文件上传
 async function handleUpload(options: { file: File; fileList: UploadFileInfo[] }) {
   const { file } = options;
-  
+
   try {
     const formData = new FormData();
     formData.append('file', file.file as File);
-    
+
     // 模拟上传
     message.success(`${file.name} 上传成功`);
-    
+
     // 添加到附件列表
     const newFile: AttachmentItem = {
       uid: file.id || String(Date.now()),
@@ -132,9 +137,8 @@ async function handleUpload(options: { file: File; fileList: UploadFileInfo[] })
       size: file.file?.size,
       status: 'done'
     };
-    
+
     fileList.value.push(newFile);
-    
   } catch (error) {
     message.error(`${file.name} 上传失败`);
   }
@@ -144,7 +148,7 @@ async function handleUpload(options: { file: File; fileList: UploadFileInfo[] })
 async function handleRemove(options: { file: UploadFileInfo }) {
   const { file } = options;
   const fileItem = fileList.value.find(f => f.uid === file.id);
-  
+
   if (fileItem?.relativeUrl) {
     try {
       await deleteFile({ path: fileItem.relativeUrl });
@@ -153,24 +157,17 @@ async function handleRemove(options: { file: UploadFileInfo }) {
       message.error('删除失败');
     }
   }
-  
+
   fileList.value = fileList.value.filter(f => f.uid !== file.id);
 }
 
 // 预览附件
 function previewFile(item: AttachmentItem) {
-  // 判断是否为图片
-  const isImage = /\.(jpeg|jpg|png|gif|bmp|webp)$/i.test(item.name);
-  
-  if (isImage) {
-    window.open(item.url, '_blank');
-  } else {
-    // 其他文件下载
-    const link = document.createElement('a');
-    link.href = item.url;
-    link.download = item.name;
-    link.click();
-  }
+  if (!item?.url) return;
+  openFilePreview({
+    fileName: item.name || '文件',
+    fileHref: item.url
+  });
 }
 
 // 打开数据选择器
@@ -182,13 +179,13 @@ function openDataSelector() {
 // 插入数据选择内容
 function insertDataContent(data: { url: string; title: string }[]) {
   if (!data || data.length === 0) return;
-  
+
   let html = opinionContent.value;
-  
+
   data.forEach(item => {
     html += `<a href="${item.url}" target="_blank">${item.title}</a><br/>`;
   });
-  
+
   opinionContent.value = html;
 }
 
@@ -198,23 +195,22 @@ async function handleSubmit() {
     message.warning('请填写审批意见');
     return;
   }
-  
+
   submitting.value = true;
-  
+
   try {
     const data: OpinionData = {
       content: opinionContent.value,
       attachments: fileList.value
     };
-    
+
     emit('submit', data);
     emit('update:visible', false);
     message.success('提交意见成功');
-    
+
     // 重置
     opinionContent.value = '';
     fileList.value = [];
-    
   } catch (error) {
     message.error('提交意见失败');
   } finally {
@@ -231,9 +227,9 @@ function handleCancel() {
 // 格式化文件大小
 function formatFileSize(size?: number): string {
   if (!size) return '';
-  if (size < 1024) return size + ' B';
-  if (size < 1024 * 1024) return (size / 1024).toFixed(2) + ' KB';
-  return (size / (1024 * 1024)).toFixed(2) + ' MB';
+  if (size < 1024) return `${size} B`;
+  if (size < 1024 * 1024) return `${(size / 1024).toFixed(2)} KB`;
+  return `${(size / (1024 * 1024)).toFixed(2)} MB`;
 }
 
 // 暴露方法
@@ -251,7 +247,7 @@ defineExpose({
     :loading="submitting"
     positive-text="提交"
     negative-text="取消"
-    @update:show="(val) => emit('update:visible', val)"
+    @update:show="val => emit('update:visible', val)"
     @positive-click="handleSubmit"
     @negative-click="handleCancel"
   >
@@ -278,7 +274,7 @@ defineExpose({
           :max="10"
           :show-file-list="false"
           accept="*"
-          @update:file-list="(list) => fileList = list as unknown as AttachmentItem[]"
+          @update:file-list="list => (fileList = list as unknown as AttachmentItem[])"
         >
           <NButton size="small">
             <template #icon>
@@ -302,8 +298,12 @@ defineExpose({
           v-for="item in fileList"
           :key="item.uid"
           class="attachment-item"
+          role="button"
+          tabindex="0"
           @click="previewFile(item)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <NIcon size="20" class="attachment-icon" aria-hidden="true" />
           <div class="attachment-info">
             <div class="attachment-name">{{ item.name }}</div>
@@ -350,7 +350,13 @@ defineExpose({
   border: 1px solid #e8e8e8;
   border-radius: 6px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .attachment-item:hover {

@@ -14,6 +14,21 @@ export const filePreview = (fileId: number | string) => {
   return request.get<any>(`/file/preview/${fileId}`);
 };
 
+/**
+ * 后台已知的 kkFileView 状态（不直连 kk）
+ */
+export const fetchKkPreviewStatus = () => {
+  return request.get<{
+    enabled?: boolean;
+    available?: boolean;
+    serverUrl?: string;
+    maxFileSize?: number;
+    message?: string;
+    cached?: boolean;
+    expireAt?: number;
+  }>('/file/preview/status/kk');
+};
+
 // ==================== 旧系统API兼容层 (/admin/file_record/*) ====================
 // ✅ 20260604-100%对齐：使用旧系统API路径，保持返回结构完全一致
 

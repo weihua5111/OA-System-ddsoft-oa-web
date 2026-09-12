@@ -1,4 +1,5 @@
 import { filePreview } from '@/service/api/filemanager';
+import { getKkServerBaseUrl, isKkLikelyAvailable } from './kk-availability';
 
 export interface KkPreviewPayload {
   url: string;
@@ -14,6 +15,54 @@ export interface KkPreviewResolveResult {
   ok: boolean;
   data?: KkPreviewPayload;
   message?: string;
+}
+
+/**
+ * 将业务相对路径转为 kkFileView 可拉取的绝对 URL（直连后端静态资源，不经 /dev-api）。
+ */
+export function toKkAccessibleFileUrl(rawHref: string | undefined | null): string {
+  let path = String(rawHref || '').trim();
+  if (!path) return '';
+  if (/^(https?:|blob:|data:)/i.test(path)) return path;
+
+  path = path.replace(/^\/(dev-api|prod-api|test-api|api)(?=\/)/, '');
+  if (!path.startsWith('/')) path = `/${path}`;
+
+  const base = String(import.meta.env.VITE_SERVICE_BASE_URL || '').replace(/\/$/, '');
+  return base ? `${base}${path}` : path;
+}
+
+/** 优先用后台同步到的 serverUrl，否则环境变量 */
+export function buildKkOnlinePreviewUrl(fileUrl: string): string {
+  const kkBase = getKkServerBaseUrl();
+  return `${kkBase}/onlinePreview?url=${encodeURIComponent(fileUrl)}`;
+}
+
+/**
+ * 无 filemanager fileId 时（如 IM `/im/...`），按源文件 URL 拼 kk 预览地址。
+ * 若后台已告知 kk 不可用，直接返回 client，避免拼死链。
+ */
+export function resolveKkPreviewBySourceUrl(sourceUrl: string): KkPreviewResolveResult {
+  if (!isKkLikelyAvailable()) {
+    return {
+      ok: false,
+      data: { url: '', mode: 'client', options: { fileUrl: sourceUrl } },
+      message: 'kkFileView不可用，使用前端预览'
+    };
+  }
+
+  const accessible = toKkAccessibleFileUrl(sourceUrl);
+  if (!accessible) {
+    return { ok: false, message: '文件地址为空' };
+  }
+  return {
+    ok: true,
+    data: {
+      url: buildKkOnlinePreviewUrl(accessible),
+      mode: 'kkfileview',
+      options: { fileUrl: accessible }
+    }
+  };
 }
 
 /**
@@ -64,7 +113,7 @@ function normalizePayload(payload: any): KkPreviewResolveResult {
     return { ok: false, message: payload.message || '预览失败' };
   }
 
-  // 后端明确要求下载 / 前端自预览 → 对宿主视为 kk 不通，进入降级
+  // 后端明确要求下载 / 前端自预览 → 降级 Flyfish；勿误判 kk 整站不可用（大文件也会走这里）
   if (payload.type === 'fallback' && payload.fallbackConfig) {
     const { mode, options } = payload.fallbackConfig;
     if (mode === 'download') {

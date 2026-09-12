@@ -1,40 +1,22 @@
-/**
- * FormDetail - 表单详情查看组件
- * @description 查看表单详情，支持多种表单类型渲染
- */
+/** * FormDetail - 表单详情查看组件 * @description 查看表单详情，支持多种表单类型渲染 */
 <script setup lang="ts">
-import { ref, computed, watch, nextTick } from 'vue';
-import { NModal, NCard, NSpin, NGrid, NGridItem, NDescriptions, NDescriptionsItem, NEmpty, NTabs, NTabPane, NIcon, useMessage } from 'naive-ui';
-
+import { computed, nextTick, ref, watch } from 'vue';
+import {
+  NCard,
+  NDescriptions,
+  NDescriptionsItem,
+  NEmpty,
+  NGrid,
+  NGridItem,
+  NIcon,
+  NModal,
+  NSpin,
+  NTabPane,
+  NTabs,
+  useMessage
+} from 'naive-ui';
+import { openFilePreview } from '@/components/file-viewer';
 import DynamicRenderer from '@/views/_business/form-designer/form-designer/components/DynamicRenderer.vue';
-
-defineOptions({ name: 'FormDetail' });
-
-/** 表单字段配置 */
-export interface FormFieldConfig {
-  fieldId: string;
-  fieldName: string;
-  fieldType: string;
-  required?: boolean;
-  options?: Array<{ label: string; value: unknown }>;
-  placeholder?: string;
-}
-
-/** 表单数据项 */
-export interface FormDataItem {
-  fieldId: string;
-  fieldName: string;
-  fieldValue: unknown;
-}
-
-/** 附件项 */
-export interface AttachmentItem {
-  id: string;
-  name: string;
-  url: string;
-  size?: number;
-  uploadTime?: string;
-}
 
 const props = defineProps<{
   /** 是否显示 */
@@ -69,6 +51,34 @@ const emit = defineEmits<{
   (e: 'ok'): void;
 }>();
 
+defineOptions({ name: 'FormDetail' });
+
+/** 表单字段配置 */
+export interface FormFieldConfig {
+  fieldId: string;
+  fieldName: string;
+  fieldType: string;
+  required?: boolean;
+  options?: Array<{ label: string; value: unknown }>;
+  placeholder?: string;
+}
+
+/** 表单数据项 */
+export interface FormDataItem {
+  fieldId: string;
+  fieldName: string;
+  fieldValue: unknown;
+}
+
+/** 附件项 */
+export interface AttachmentItem {
+  id: string;
+  name: string;
+  url: string;
+  size?: number;
+  uploadTime?: string;
+}
+
 const message = useMessage();
 
 // 加载状态
@@ -82,11 +92,14 @@ const isReadOnly = computed(() => props.readOnly ?? true);
 const modalTitle = computed(() => props.title || props.formName || '表单详情');
 
 // 监听显示状态
-watch(() => props.visible, (val) => {
-  if (val) {
-    loadFormData();
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      loadFormData();
+    }
   }
-});
+);
 
 // 加载表单数据
 async function loadFormData() {
@@ -126,7 +139,11 @@ function getFormData(): Record<string, unknown> {
 
 // 预览附件
 function previewAttachment(item: AttachmentItem) {
-  window.open(item.url, '_blank');
+  if (!item?.url) return;
+  openFilePreview({
+    fileName: item.name || '文件',
+    fileHref: item.url
+  });
 }
 
 // 下载附件
@@ -140,9 +157,9 @@ function downloadAttachment(item: AttachmentItem) {
 // 格式化文件大小
 function formatFileSize(size?: number): string {
   if (!size) return '-';
-  if (size < 1024) return size + ' B';
-  if (size < 1024 * 1024) return (size / 1024).toFixed(2) + ' KB';
-  return (size / (1024 * 1024)).toFixed(2) + ' MB';
+  if (size < 1024) return `${size} B`;
+  if (size < 1024 * 1024) return `${(size / 1024).toFixed(2)} KB`;
+  return `${(size / (1024 * 1024)).toFixed(2)} MB`;
 }
 
 // 获取字段值
@@ -178,7 +195,7 @@ function getAttachmentIcon(item: AttachmentItem): string {
     :mask-closable="false"
     positive-text="保存"
     negative-text="关闭"
-    @update:show="(val) => emit('update:visible', val)"
+    @update:show="val => emit('update:visible', val)"
     @positive-click="handleSave"
     @negative-click="handleCancel"
   >
@@ -200,7 +217,8 @@ function getAttachmentIcon(item: AttachmentItem): string {
                 {{ getFieldValue(field.fieldId) ? '是' : '否' }}
               </template>
               <template v-else-if="field.fieldType === 'image'">
-                <img v-if="getFieldValue(field.fieldId)"
+                <img
+                  v-if="getFieldValue(field.fieldId)"
                   :src="String(getFieldValue(field.fieldId))"
                   class="preview-image"
                   @click="() => window.open(String(getFieldValue(field.fieldId)))"
@@ -218,11 +236,7 @@ function getAttachmentIcon(item: AttachmentItem): string {
       <!-- 通用表单详情 -->
       <div v-else-if="data && Object.keys(data).length > 0">
         <NDescriptions :column="2" bordered label-placement="left">
-          <NDescriptionsItem
-            v-for="(value, key) in data"
-            :key="key"
-            :label="String(key)"
-          >
+          <NDescriptionsItem v-for="(value, key) in data" :key="key" :label="String(key)">
             {{ value ?? '-' }}
           </NDescriptionsItem>
         </NDescriptions>
@@ -232,19 +246,18 @@ function getAttachmentIcon(item: AttachmentItem): string {
       <NEmpty v-else description="暂无表单数据" />
 
       <!-- 附件列表 -->
-      <NCard
-        v-if="attachments?.length"
-        title="附件"
-        size="small"
-        class="attachment-card"
-      >
+      <NCard v-if="attachments?.length" title="附件" size="small" class="attachment-card">
         <div class="attachment-list">
           <div
             v-for="item in attachments"
             :key="item.id"
             class="attachment-item"
+            role="button"
+            tabindex="0"
             @click="previewAttachment(item)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <div class="attachment-icon">
               <NIcon size="24" aria-hidden="true" />
             </div>
@@ -306,7 +319,13 @@ function getAttachmentIcon(item: AttachmentItem): string {
   border: 1px solid #e8e8e8;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .attachment-item:hover {

@@ -1,4 +1,5 @@
 <script setup lang="tsx">
+import { openFilePreview } from '@/components/file-viewer';
 /**
  * 核心文件管理主页面
  * 整合左侧菜单、文件列表、上传、右键菜单等功能
@@ -15,7 +16,7 @@ import {
   CreateOutline,
   AddOutline,
   DownloadOutline
-} from '@vicons/ionicons5';;;
+} from '@vicons/ionicons5';
 import LeftSideMenu from './components/LeftSideMenu.vue';
 import FileUploader from './components/FileUploader.vue';
 import ContextMenu from './components/ContextMenu.vue';
@@ -24,28 +25,30 @@ import RecycleBin from '@/views/_business/file-library/file-library/document/com
 import RecentFiles from '@/views/_business/file-library/file-library/document/components/RecentFiles.vue';
 import FavoriteFiles from '@/views/_business/file-library/file-library/document/components/FavoriteFiles.vue';
 import {
-  fetchGetRoot,
-  fetchGetFileInfoById,
-  fetchRename,
+  fetchAddFileInCollect,
+  fetchAddFileInCommonUse,
+  fetchAddFileUserRecently,
   fetchCreateFile,
   fetchDel,
-  fetchGetRecycleList,
-  fetchRestoreRecycle,
   fetchDeleteRecycle,
-  fetchGetMeShareFile,
-  fetchGetToMeShare,
-  fetchGetFileUserRecently,
   fetchGetFileInCollect,
   fetchGetFileInCommonUse,
-  fetchAddFileInCommonUse,
-  fetchAddFileInCollect,
-  fetchAddFileUserRecently
+  fetchGetFileInfoById,
+  fetchGetFileUserRecently,
+  fetchGetMeShareFile,
+  fetchGetRecycleList,
+  fetchGetRoot,
+  fetchGetToMeShare,
+  fetchRename,
+  fetchRestoreRecycle
 } from '@/service/api/file';
-import type { FileItem, FileAuthRel, PathCrumbItem } from '@/types/api/file';
+import type { FileAuthRel, FileItem, PathCrumbItem } from '@/types/api/file';
 // 20260831-修复：本文件在 setup 中使用 useRoute / useRouter，但此前未从 'vue-router' 导入，
 // 导致进入 /file/file/document 时抛 ReferenceError: useRoute is not defined，
 // 组件 setup 直接抛错 -> 渲染出 undefined vnode -> 页面白屏。
-import { useRouter, useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';;;
+
+const props = defineProps<Props>();
 
 defineOptions({
   name: 'DocumentPage'
@@ -62,8 +65,6 @@ interface Props {
   /** 初始文件ID */
   fileId?: string;
 }
-
-const props = defineProps<Props>();
 
 // 状态
 const loading = ref(false);
@@ -129,21 +130,19 @@ const commonUseList = ref<FileItem[]>([]);
 // 计算属性
 const sortedFileList = computed(() => {
   let list = [...fileList.value];
-  
+
   // 过滤
   if (searchKeyword.value) {
     const keyword = searchKeyword.value.toLowerCase();
-    list = list.filter(f => 
-      f.fileShowName.toLowerCase().includes(keyword)
-    );
+    list = list.filter(f => f.fileShowName.toLowerCase().includes(keyword));
   }
-  
+
   // 排序
   const isAsc = sortOrder.value;
   list.sort((a, b) => {
     switch (sortType.value) {
       case '按修改时间':
-        return isAsc 
+        return isAsc
           ? new Date(a.updateDate).getTime() - new Date(b.updateDate).getTime()
           : new Date(b.updateDate).getTime() - new Date(a.updateDate).getTime();
       case '按创建时间':
@@ -151,14 +150,12 @@ const sortedFileList = computed(() => {
           ? new Date(a.createDate).getTime() - new Date(b.createDate).getTime()
           : new Date(b.createDate).getTime() - new Date(a.createDate).getTime();
       case '按名字':
-        return isAsc
-          ? a.fileShowName.localeCompare(b.fileShowName)
-          : b.fileShowName.localeCompare(a.fileShowName);
+        return isAsc ? a.fileShowName.localeCompare(b.fileShowName) : b.fileShowName.localeCompare(a.fileShowName);
       default:
         return 0;
     }
   });
-  
+
   // 文件夹排在前面
   const dirs = list.filter(f => f.fileType === 'dir');
   const files = list.filter(f => f.fileType !== 'dir');
@@ -174,7 +171,7 @@ const listColumns: DataTableColumns<FileItem> = [
   {
     title: '名称',
     key: 'fileShowName',
-    render: (row) => (
+    render: row => (
       <div class="file-name-cell">
         <img src={getFileIcon(row)} class="file-icon" alt="" />
         <span>{row.fileShowName}</span>
@@ -185,28 +182,26 @@ const listColumns: DataTableColumns<FileItem> = [
     title: '大小',
     key: 'fileSize',
     width: 100,
-    render: (row) => row.fileType === 'dir' ? '-' : formatFileSize(row.fileSize)
+    render: row => (row.fileType === 'dir' ? '-' : formatFileSize(row.fileSize))
   },
   {
     title: '修改时间',
     key: 'updateDate',
     width: 180,
-    render: (row) => formatDateTime(row.updateDate)
+    render: row => formatDateTime(row.updateDate)
   },
   {
     title: '操作',
     key: 'actions',
     width: 120,
-    render: (row) => (
+    render: row => (
       <NSpace size="small">
         <NButton size="small" text onClick={() => handleFileDownload(row)}>
-          <NIcon aria-hidden="true"><DownloadOutline /></NIcon>
+          <NIcon aria-hidden="true">
+            <DownloadOutline />
+          </NIcon>
         </NButton>
-        <NDropdown
-          trigger="click"
-          options={getFileActions(row)}
-          onSelect={(key: string) => handleFileAction(key, row)}
-        >
+        <NDropdown trigger="click" options={getFileActions(row)} onSelect={(key: string) => handleFileAction(key, row)}>
           <NButton size="small" text>
             <Icon icon="ion:-more-vertical-outline" aria-hidden="true" />
           </NButton>
@@ -219,9 +214,9 @@ const listColumns: DataTableColumns<FileItem> = [
 // 获取文件图标
 function getFileIcon(file: FileItem): string {
   if (file.fileType === 'dir') return '/png/filesystem/wenjianjia.svg';
-  
+
   const ext = file.fileShowName.split('.').pop()?.toLowerCase() || '';
-  
+
   // 图片
   if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg'].includes(ext)) {
     return '/png/filesystem/picture.png';
@@ -242,22 +237,22 @@ function getFileIcon(file: FileItem): string {
   if (['mp3', 'wav', 'flac'].includes(ext)) return '/png/filesystem/voice.png';
   // 文本
   if (['txt', 'md', 'log'].includes(ext)) return '/png/filesystem/txt.png';
-  
+
   return '/png/filesystem/Unknow.png';
 }
 
 // 格式化文件大小
 function formatFileSize(size: number): string {
   if (size >= 1024 * 1024 * 1024) {
-    return (size / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
+    return `${(size / (1024 * 1024 * 1024)).toFixed(2)} GB`;
   }
   if (size >= 1024 * 1024) {
-    return (size / (1024 * 1024)).toFixed(1) + ' MB';
+    return `${(size / (1024 * 1024)).toFixed(1)} MB`;
   }
   if (size >= 1024) {
-    return (size / 1024).toFixed(0) + ' KB';
+    return `${(size / 1024).toFixed(0)} KB`;
   }
-  return size + ' B';
+  return `${size} B`;
 }
 
 // 格式化日期时间
@@ -279,9 +274,25 @@ function formatDateTime(dateStr: string): string {
 // 获取文件操作菜单
 function getFileActions(file: FileItem): NDropdownOption[] {
   return [
-    { label: '重命名', key: 'rename', icon: () => <NIcon aria-hidden="true"><CreateOutline /></NIcon> },
+    {
+      label: '重命名',
+      key: 'rename',
+      icon: () => (
+        <NIcon aria-hidden="true">
+          <CreateOutline />
+        </NIcon>
+      )
+    },
     { label: '分享', key: 'share', icon: () => <Icon icon="ion:-share-outline" aria-hidden="true" /> },
-    { label: '删除', key: 'delete', icon: () => <NIcon aria-hidden="true"><TrashOutline /></NIcon> }
+    {
+      label: '删除',
+      key: 'delete',
+      icon: () => (
+        <NIcon aria-hidden="true">
+          <TrashOutline />
+        </NIcon>
+      )
+    }
   ];
 }
 
@@ -347,7 +358,7 @@ function refreshFileList() {
 function handleMenuChange(key: string) {
   leftMenuKey.value = key;
   checkedList.value = [];
-  
+
   switch (key) {
     case 'all-files':
       loadRootFiles();
@@ -448,7 +459,11 @@ function handleFolderDoubleClick(file: FileItem) {
     loadFolderFiles(file.id);
   } else {
     // 打开文件预览
-    window.open(`/file-library/preview?fileId=${file.id}`, '_blank');
+    openFilePreview({
+      fileId: file.id,
+      fileName: file.fileShowName || file.fileName || '文件',
+      fileHref: file.fileHref || ''
+    });
     // 记录最近使用
     fetchAddFileUserRecently({ fileId: file.id });
   }
@@ -480,20 +495,20 @@ async function confirmAddFolder() {
     message.warning('文件夹名称不能为空');
     return;
   }
-  
+
   try {
-    const parentId = currentShowPath.value.length > 0 
-      ? currentShowPath.value[currentShowPath.value.length - 1].id 
-      : rootId.value;
-    
-    const res = await fetchCreateFile({ 
+    const parentId =
+      currentShowPath.value.length > 0 ? currentShowPath.value[currentShowPath.value.length - 1].id : rootId.value;
+
+    const res = await fetchCreateFile({
       name,
       parentId: parentId || undefined,
-      parentPath: currentShowPath.value.length > 0 
-        ? currentShowPath.value[currentShowPath.value.length - 1].requestPath 
-        : rootPath.value
+      parentPath:
+        currentShowPath.value.length > 0
+          ? currentShowPath.value[currentShowPath.value.length - 1].requestPath
+          : rootPath.value
     });
-    
+
     if (res.code === 0 || res.code === '0' || res.code === 200 || res.code === '200' || res.code == null) {
       message.success('创建文件夹成功');
       refreshFileList();
@@ -504,7 +519,7 @@ async function confirmAddFolder() {
     console.error('创建文件夹失败:', error);
     message.error('创建文件夹失败');
   }
-  
+
   showAddFolder.value = false;
   newFolderName.value = '';
 }
@@ -549,13 +564,13 @@ function handleRename(file: FileItem) {
 // 确认重命名
 async function confirmRename() {
   if (!contextMenuTarget.value || !renameInput.value.trim()) return;
-  
+
   try {
     const res = await fetchRename({
       fileId: contextMenuTarget.value.id,
       newName: renameInput.value.trim()
     });
-    
+
     if (res.code === 0 || res.code === '0' || res.code === 200 || res.code === '200' || res.code == null) {
       message.success('重命名成功');
       refreshFileList();
@@ -566,7 +581,7 @@ async function confirmRename() {
     console.error('重命名失败:', error);
     message.error('重命名失败');
   }
-  
+
   renameModalVisible.value = false;
   renameInput.value = '';
   contextMenuTarget.value = null;
@@ -587,10 +602,10 @@ function handleDelete(files: FileItem[]) {
 // 确认删除
 async function confirmDelete() {
   try {
-    const res = await fetchDel({ 
-      path: deleteIdList.value.map(id => String(id)) 
+    const res = await fetchDel({
+      path: deleteIdList.value.map(id => String(id))
     });
-    
+
     if (res.code === 0 || res.code === '0' || res.code === 200 || res.code === '200' || res.code == null) {
       message.success('文件已移入回收站');
       refreshFileList();
@@ -601,7 +616,7 @@ async function confirmDelete() {
     console.error('删除失败:', error);
     message.error('删除失败');
   }
-  
+
   deleteConfirmVisible.value = false;
   deleteIdList.value = [];
 }
@@ -648,11 +663,15 @@ function handleCheckAll(checked: boolean) {
 }
 
 // 监听路由参数
-watch(() => props.fileId, (newVal) => {
-  if (newVal) {
-    loadFolderFiles(newVal);
-  }
-}, { immediate: true });
+watch(
+  () => props.fileId,
+  newVal => {
+    if (newVal) {
+      loadFolderFiles(newVal);
+    }
+  },
+  { immediate: true }
+);
 
 // 生命周期
 onMounted(() => {
@@ -673,7 +692,7 @@ onMounted(() => {
       class="left-sider"
     >
       <LeftSideMenu
-        :commonUseList="commonUseList"
+        :common-use-list="commonUseList"
         @menu-change="handleMenuChange"
         @getIntoFolder="loadFolderFiles"
         @click="refreshFileList"
@@ -702,11 +721,11 @@ onMounted(() => {
             <!-- 上传组件 -->
             <FileUploader
               v-if="leftMenuKey === 'all-files' && currentAuth.createAuth"
-              :parentId="currentShowPath.length > 0 ? currentShowPath[currentShowPath.length - 1].id : rootId"
+              :parent-id="currentShowPath.length > 0 ? currentShowPath[currentShowPath.length - 1].id : rootId"
               :path="currentShowPath.length > 0 ? currentShowPath[currentShowPath.length - 1].requestPath : rootPath"
               text="上传"
-              :showButton="true"
-              :showUploadList="false"
+              :show-button="true"
+              :show-upload-list="false"
               @success="refreshFileList"
             />
 
@@ -718,11 +737,7 @@ onMounted(() => {
             </NButton>
 
             <!-- 回收站 -->
-            <NButton 
-              v-if="leftMenuKey === 'all-files'" 
-              size="small" 
-              @click="recycleBinVisible = true"
-            >
+            <NButton v-if="leftMenuKey === 'all-files'" size="small" @click="recycleBinVisible = true">
               <template #icon>
                 <NIcon aria-hidden="true"><TrashOutline /></NIcon>
               </template>
@@ -731,13 +746,8 @@ onMounted(() => {
           </NSpace>
 
           <!-- 搜索框 -->
-          <NInputGroup style="width: 200px;">
-            <NInput
-              v-model:value="searchKeyword"
-              placeholder="搜索文件..."
-              clearable
-              size="small"
-            >
+          <NInputGroup style="width: 200px">
+            <NInput v-model:value="searchKeyword" placeholder="搜索文件..." clearable size="small">
               <template #prefix>
                 <Icon icon="ion:-search" aria-hidden="true" />
               </template>
@@ -748,9 +758,7 @@ onMounted(() => {
         <!-- 面包屑 -->
         <div v-if="leftMenuKey === 'all-files'" class="breadcrumb-wrapper">
           <NBreadcrumb>
-            <NBreadcrumbItem @click="handleBreadcrumbClick(-1)">
-              全部文件
-            </NBreadcrumbItem>
+            <NBreadcrumbItem @click="handleBreadcrumbClick(-1)">全部文件</NBreadcrumbItem>
             <NBreadcrumbItem
               v-for="(item, index) in currentShowPath"
               :key="item.id"
@@ -761,17 +769,15 @@ onMounted(() => {
               </span>
             </NBreadcrumbItem>
           </NBreadcrumb>
-          
-          <div class="file-count">
-            共 {{ sortedFileList.length }} 项
-          </div>
+
+          <div class="file-count">共 {{ sortedFileList.length }} 项</div>
         </div>
 
         <!-- 特殊页面 -->
         <template v-if="leftMenuKey === 'recent-files'">
           <RecentFiles @view="handleFolderDoubleClick" />
         </template>
-        
+
         <template v-else-if="leftMenuKey === 'favorite-files'">
           <FavoriteFiles @view="handleFolderDoubleClick" />
         </template>
@@ -797,11 +803,8 @@ onMounted(() => {
           <!-- 网格模式 -->
           <div v-else class="file-grid-container">
             <!-- 新建文件夹 -->
-            <div
-              v-if="showAddFolder"
-              class="file-grid-item new-folder"
-            >
-              <img :src="'/png/filesystem/wenjianjia.svg'" class="file-icon" alt="" />
+            <div v-if="showAddFolder" class="file-grid-item new-folder">
+              <img src="/png/filesystem/wenjianjia.svg" class="file-icon" alt="" />
               <input
                 ref="newFolderInputRef"
                 v-model="newFolderName"
@@ -860,17 +863,8 @@ onMounted(() => {
     />
 
     <!-- 重命名弹窗 -->
-    <NModal
-      v-model:show="renameModalVisible"
-      preset="card"
-      title="重命名"
-      :style="{ width: '400px' }"
-    >
-      <NInput
-        v-model:value="renameInput"
-        placeholder="请输入新名称"
-        @keyup.enter="confirmRename"
-      />
+    <NModal v-model:show="renameModalVisible" preset="card" title="重命名" :style="{ width: '400px' }">
+      <NInput v-model:value="renameInput" placeholder="请输入新名称" @keyup.enter="confirmRename" />
       <template #footer>
         <NSpace justify="end">
           <NButton @click="renameModalVisible = false">取消</NButton>
@@ -880,12 +874,7 @@ onMounted(() => {
     </NModal>
 
     <!-- 删除确认弹窗 -->
-    <NModal
-      v-model:show="deleteConfirmVisible"
-      preset="card"
-      title="确认删除"
-      :style="{ width: '400px' }"
-    >
+    <NModal v-model:show="deleteConfirmVisible" preset="card" title="确认删除" :style="{ width: '400px' }">
       <NText>确定要删除这 {{ deleteIdList.length }} 个文件吗？删除后文件将移入回收站。</NText>
       <template #footer>
         <NSpace justify="end">
@@ -900,15 +889,15 @@ onMounted(() => {
 <style scoped lang="scss">
 .document-page {
   height: 100%;
-  
+
   .left-sider {
     background: rgb(var(--container-bg-color));
     border-radius: 12px;
   }
-  
+
   .main-content {
     padding: 16px;
-    
+
     .content-wrapper {
       height: 100%;
       display: flex;
@@ -916,7 +905,7 @@ onMounted(() => {
       background: rgb(var(--container-bg-color));
       border-radius: 12px;
       padding: 16px;
-      
+
       .toolbar {
         display: flex;
         justify-content: space-between;
@@ -924,29 +913,29 @@ onMounted(() => {
         padding-bottom: 12px;
         border-bottom: 1px solid #f0f0f0;
       }
-      
+
       .breadcrumb-wrapper {
         display: flex;
         justify-content: space-between;
         align-items: center;
         padding: 12px 0;
-        
+
         .file-count {
           color: #999;
           font-size: 13px;
         }
-        
+
         .current-crumb {
           color: #333;
           font-weight: 500;
         }
       }
-      
+
       .file-list-container {
         flex: 1;
         overflow: auto;
       }
-      
+
       .file-grid-container {
         flex: 1;
         display: grid;
@@ -955,7 +944,7 @@ onMounted(() => {
         padding: 16px 0;
         overflow: auto;
         align-content: flex-start;
-        
+
         .file-grid-item {
           display: flex;
           flex-direction: column;
@@ -963,26 +952,32 @@ onMounted(() => {
           padding: 16px 8px;
           border-radius: 8px;
           cursor: pointer;
-          transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+          transition:
+            transform 0.2s,
+            opacity 0.2s,
+            background-color 0.2s,
+            border-color 0.2s,
+            color 0.2s,
+            box-shadow 0.2s;
           border: 2px solid transparent;
-          
+
           &:hover {
             background: var(--hover-bg-color);
           }
-          
+
           &.is-selected {
             background: #e8f4fd;
             border-color: #2080f0;
           }
-          
+
           &.new-folder {
             border: 1px dashed #d9d9d9;
             background: var(--hover-bg-color);
-            
+
             &:hover {
               border-color: #2080f0;
             }
-            
+
             .folder-name-input {
               width: 100%;
               margin-top: 8px;
@@ -993,13 +988,13 @@ onMounted(() => {
               font-size: 13px;
             }
           }
-          
+
           .file-icon {
             width: 48px;
             height: 48px;
             object-fit: contain;
           }
-          
+
           .file-name {
             margin-top: 8px;
             font-size: 13px;
@@ -1011,12 +1006,12 @@ onMounted(() => {
             white-space: nowrap;
           }
         }
-        
+
         .empty-state {
           grid-column: 1 / -1;
           padding: 48px 0;
         }
-        
+
         .loading-state {
           position: absolute;
           top: 50%;
@@ -1032,7 +1027,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  
+
   .file-icon {
     width: 24px;
     height: 24px;

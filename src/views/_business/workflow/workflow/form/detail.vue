@@ -34,25 +34,36 @@
  * - 重型子组件通过 defineAsyncComponent 懒加载
  * - 手动控制意见列表 / 意见编辑 / 公共附件 / 相关数据的折叠状态
  */
-import { toRaw, isRef } from 'vue';
+import { isRef, toRaw } from 'vue';
 import {
   computed,
+  defineAsyncComponent,
+  h,
+  nextTick,
+  onActivated,
+  onBeforeUnmount,
+  onDeactivated,
+  onMounted,
   reactive,
   ref,
   shallowRef,
-  onMounted,
-  onBeforeUnmount,
-  onActivated,
-  onDeactivated,
-  watch,
-  defineAsyncComponent,
-  nextTick,
-  h
+  watch
 } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NCard, NButton, NTag, NSpin, NModal, NPopover, NAvatar, NDropdown, NSteps, NStep, useMessage, useDialog } from 'naive-ui';
-
-import { $t } from '@/locales';
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NDropdown,
+  NModal,
+  NPopover,
+  NSpin,
+  NStep,
+  NSteps,
+  NTag,
+  useDialog,
+  useMessage
+} from 'naive-ui';
 import { Icon } from '@iconify/vue';
 import {
   fetchInstProfile,
@@ -89,38 +100,34 @@ import {
   fetchSubmitTask
 } from '@/service/api/workflow';
 import type {
-  FlowProfile,
-  FlowStep,
-  FlowOpinionItem,
   FlowAttachmentItem,
+  FlowOpinionItem,
+  FlowProfile,
   FlowRelatedDataItem,
+  FlowStep,
   FunButton,
-  MoreForm,
-  HeadField
+  HeadField,
+  MoreForm
 } from '@/service/api/workflow/types';
+import { $t } from '@/locales';
+import { openFilePreview } from '@/components/file-viewer';
+// 主体表单渲染：FormBody + FormCreateRenderer（form-create 全功能渲染，与设计器预览 100% 一致）
+import FormBody from './components/FormBody.vue';
 
 // ============================================================
 // 异步加载重型子组件 - 100% 对齐 tr 中 ref 引用的 8 个子组件
 // ============================================================
 const ProcessImage = defineAsyncComponent(() => import('../components/ProcessImage.vue'));
 const OpinionList = defineAsyncComponent(() => import('../components/OpinionList.vue'));
-const ProcessInstOperateLog = defineAsyncComponent(
-  () => import('../components/ProcessInstOperateLog.vue')
-);
-const PublicAttachment = defineAsyncComponent(
-  () => import('../components/PublicAttachment.vue')
-);
+const ProcessInstOperateLog = defineAsyncComponent(() => import('../components/ProcessInstOperateLog.vue'));
+const PublicAttachment = defineAsyncComponent(() => import('../components/PublicAttachment.vue'));
 // StepSelector：选择下一步骤（对应 tr line 752 stpselector）
-const StepSelector = defineAsyncComponent(
-  () => import('../components/Selector/StepSelector.vue')
-);
+const StepSelector = defineAsyncComponent(() => import('../components/Selector/StepSelector.vue'));
 // 20260802-改造：统一使用文档版 UserSelector（设计器版，el-dialog，ref+show() 接入，事件 @confirm）
 // 接入方式见 docs/20260515-UserSelector 用户选择器使用指南.md
 // 旧版（Naive UI + v-model:visible + @ok）已废弃删除。
 // 用途：抄送、加签、委托（注：委托已迁移到独立 EntrustSelector），以及 StepSelector 的"添加用户"。
-const UserSelector = defineAsyncComponent(
-  () => import('@/views/design/components/UserSelector/index.vue')
-);
+const UserSelector = defineAsyncComponent(() => import('@/views/design/components/UserSelector/index.vue'));
 // DataSelector：数据选择器（对应 tr line 754 dataSelector）
 // 20260720-修复：之前误用 TransferSelector（转交选择器），confirm/ok 回调语义不一致；
 // 新建专用 DataSelector 组件对齐 detail.vue onDataSelectorOk({module, id?, dataContent}) 接口契约。
@@ -131,8 +138,6 @@ const DisposeDetail = defineAsyncComponent(() => import('../components/DisposeDe
 const EntrustSelector = defineAsyncComponent(() => import('../components/EntrustSelector.vue'));
 // FormDetail：关联表单详情（对应 tr line 1707 formDetail）
 const FormDetail = defineAsyncComponent(() => import('../components/FormDetail.vue'));
-// 主体表单渲染：FormBody + FormCreateRenderer（form-create 全功能渲染，与设计器预览 100% 一致）
-import FormBody from './components/FormBody.vue';
 
 defineOptions({ name: 'WorkflowFormDetail' });
 
@@ -151,18 +156,12 @@ const dialog = useDialog();
 // 则在 loadProfile 之后从 profile.curTaskId / profile.curStepId 自动兜底。
 // 这样 detail.vue 可以独立从任意入口进入，不需要调用方提前准备 taskId/stepId。
 // ============================================================
-const instanceId = computed(
-  () => (route.params.instanceId as string) || (route.query.instId as string) || ''
-);
+const instanceId = computed(() => (route.params.instanceId as string) || (route.query.instId as string) || '');
 const definitionId = computed(
   () => (route.params.definitionId as string) || (route.query.procId as string) || (route.query.flowId as string) || ''
 );
-const stepId = computed(
-  () => (route.query.stepId as string) || curStepId.value || ''
-);
-const taskId = computed(
-  () => (route.query.taskId as string) || (profile.value as any)?.curTaskId || ''
-);
+const stepId = computed(() => (route.query.stepId as string) || curStepId.value || '');
+const taskId = computed(() => (route.query.taskId as string) || (profile.value as any)?.curTaskId || '');
 const formId = computed(() => Number(route.query.formId) || 0);
 const formVersion = computed(() => Number(route.query.frmVer) || 1);
 const stepName = computed(() => (route.query.stepName as string) || curStepName.value || '');
@@ -192,9 +191,7 @@ const profile = shallowRef<FlowProfile | null>(null);
 const steps = ref<FlowStep[]>([]);
 
 // === 顶部展示字段（tr profile: name/sn/startime/userName/department/urgency/holdUpStatus） ===
-const pcStepShowPosition = computed(
-  () => (profile.value?.pcStepShowPosition as any) || 'up'
-);
+const pcStepShowPosition = computed(() => (profile.value?.pcStepShowPosition as any) || 'up');
 // 调试用：强制步骤条样式（临时调试用，不影响后端）
 // 使用独立的 ref，避免 reactive + v-model 的编译器转换歧义
 const debugForceStepStyle = ref(0);
@@ -449,7 +446,37 @@ function getCurrentUser(): { userId?: string; userName?: string } {
  * @param approvalResult 审批结果（1=同意/2=不同意）（可选）
  */
 async function recordOperationLog(
-  operateType: 'VIEW_PAGE' | 'PRINT' | 'SAVE_DRAFT' | 'AUTO_SAVE' | 'SUBMIT' | 'FREE_SUBMIT' | 'BACK' | 'COPY_TO' | 'HOLD' | 'RESUME' | 'END' | 'ENTRUST' | 'WITHDRAW' | 'URGE' | 'ADD_SIGN_USER' | 'CHANGE_URGENCY' | 'SEE_PROCESS' | 'VIEW_LOG' | 'VIEW_INST_INFO' | 'STEP_SWITCH' | 'VIEW_ATT' | 'DOWNLOAD_ATT' | 'EDIT_ATT' | 'VIEW_FORM' | 'SUBMIT_OPINION' | 'UPLOAD_ATT' | 'DELETE_ATT' | 'ADD_RELATED' | 'DELETE_RELATED' | string,
+  operateType:
+    | 'VIEW_PAGE'
+    | 'PRINT'
+    | 'SAVE_DRAFT'
+    | 'AUTO_SAVE'
+    | 'SUBMIT'
+    | 'FREE_SUBMIT'
+    | 'BACK'
+    | 'COPY_TO'
+    | 'HOLD'
+    | 'RESUME'
+    | 'END'
+    | 'ENTRUST'
+    | 'WITHDRAW'
+    | 'URGE'
+    | 'ADD_SIGN_USER'
+    | 'CHANGE_URGENCY'
+    | 'SEE_PROCESS'
+    | 'VIEW_LOG'
+    | 'VIEW_INST_INFO'
+    | 'STEP_SWITCH'
+    | 'VIEW_ATT'
+    | 'DOWNLOAD_ATT'
+    | 'EDIT_ATT'
+    | 'VIEW_FORM'
+    | 'SUBMIT_OPINION'
+    | 'UPLOAD_ATT'
+    | 'DELETE_ATT'
+    | 'ADD_RELATED'
+    | 'DELETE_RELATED'
+    | string,
   content: string,
   extraData?: Record<string, any>,
   opinion?: string,
@@ -496,7 +523,13 @@ function buildChangeSummary(extraDataObj: Record<string, any>): string {
   const parts: string[] = [];
 
   if (extraDataObj.formFields?.length) {
-    const changed = extraDataObj.formFields as { label: string; field: string; before: string; after: string; large?: boolean }[];
+    const changed = extraDataObj.formFields as {
+      label: string;
+      field: string;
+      before: string;
+      after: string;
+      large?: boolean;
+    }[];
     // 普通字段：直接列出名字
     const normalFields = changed.filter(f => !f.large);
     // 大字段：简化成 "data、response" 这种提示
@@ -564,12 +597,12 @@ const btnObj = computed<Record<string, FunButton>>(() => {
   }
   return map;
 });
-const mainButtons = computed(() => funList.value.filter((b) => !b.foldFlag && b.position !== 2));
-const foldedButtons = computed(() => funList.value.filter((b) => b.foldFlag || b.position === 2));
+const mainButtons = computed(() => funList.value.filter(b => !b.foldFlag && b.position !== 2));
+const foldedButtons = computed(() => funList.value.filter(b => b.foldFlag || b.position === 2));
 // 20260731-修复：filteredFoldedButtons 是"折叠 dropdown 实际可见"的列表，
 //   用于控制整个折叠按钮本身的显隐（避免出现"圆形折叠按钮点开是空菜单"的情况）。
 const filteredFoldedButtons = computed(() =>
-  foldedButtons.value.filter((b) => (OPERATION_KEYS.includes(b.key) ? isOperationAllowed(b.key) : true))
+  foldedButtons.value.filter(b => (OPERATION_KEYS.includes(b.key) ? isOperationAllowed(b.key) : true))
 );
 const hasFoldedButtons = computed(() => filteredFoldedButtons.value.length > 0);
 const allfoldFlag = computed(() => hasFoldedButtons.value);
@@ -598,9 +631,7 @@ const cmpvisi = reactive({
 
 // === 关联表单 ===
 const moreForms = computed<MoreForm[]>(() => profile.value?.moreForms ?? []);
-const moreFormOptions = computed(() =>
-  moreForms.value.map((f) => ({ key: f.formId, label: f.formName }))
-);
+const moreFormOptions = computed(() => moreForms.value.map(f => ({ key: f.formId, label: f.formName })));
 
 // === 头部字段（headFieldList） ===
 const headFieldList = computed<HeadField[]>(() => profile.value?.headFieldList ?? []);
@@ -749,7 +780,7 @@ function onAvatarError(e: Event) {
 function avatarSrc(path?: string): string {
   if (!path) return FALLBACK_AVATAR;
   if (path.startsWith('http') || path.startsWith('/image/')) return path;
-  return `${formhost}${path.startsWith('/') ? path : '/' + path}`;
+  return `${formhost}${path.startsWith('/') ? path : `/${path}`}`;
 }
 
 // ============================================================
@@ -775,9 +806,9 @@ function getUrgencyTag(urgency: string | undefined | null) {
   // 英文转中文
   const displayText = EN_TO_CN[u] || u || '-';
   const map: Record<string, { type: 'default' | 'warning' | 'error'; label: string }> = {
-    '一般': { type: 'default', label: '一般' },
-    '紧急': { type: 'warning', label: '紧急' },
-    '非常紧急': { type: 'error', label: '非常紧急' }
+    一般: { type: 'default', label: '一般' },
+    紧急: { type: 'warning', label: '紧急' },
+    非常紧急: { type: 'error', label: '非常紧急' }
   };
   return map[displayText] || { type: 'default', label: displayText };
 }
@@ -801,8 +832,7 @@ function getStepStatus(step: FlowStep): 'process' | 'finish' | 'wait' | 'error' 
 function getStepIcon(step: FlowStep, status: 'process' | 'finish' | 'wait' | 'error'): string | null {
   const list = step.stepIconList;
   if (!list || list.iconType === '1' || list.iconType === 1) return null;
-  const url =
-    status === 'finish' ? list.imgurl2 : status === 'process' ? list.imgurl3 : list.imgurl;
+  const url = status === 'finish' ? list.imgurl2 : status === 'process' ? list.imgurl3 : list.imgurl;
   return url ? `${formhost}${url}` : null;
 }
 
@@ -925,7 +955,7 @@ async function loadProfile() {
       procId: definitionId.value || undefined,
       // 首次加载：不传 stepId（让后端按 currentStepId 默认）
       // 后续加载（用户切换步骤）：传 manualActiveStepId
-      stepId: isFirstLoad ? undefined : (manualActiveStepId.value || stepId.value || undefined),
+      stepId: isFirstLoad ? undefined : manualActiveStepId.value || stepId.value || undefined,
       // 首次加载：不传 activeStepId（让后端走智能识别）
       // 后续加载：传 manualActiveStepId 强制取该步骤的配置
       activeStepId: isFirstLoad ? undefined : manualActiveStepId.value || undefined,
@@ -986,13 +1016,21 @@ async function loadProfile() {
         if (targetIdx < 0) {
           // 兜底：BPMN 最后一步
           targetIdx = steps.value.length - 1;
-          console.warn('[Detail] loadProfile: 流程已结束但未找到 finish 状态的步骤，使用 BPMN 最后一步兜底，索引=', targetIdx);
+          console.warn(
+            '[Detail] loadProfile: 流程已结束但未找到 finish 状态的步骤，使用 BPMN 最后一步兜底，索引=',
+            targetIdx
+          );
         } else {
-          console.info('[Detail] loadProfile: 流程已结束，选中最后完成步骤，索引=', targetIdx, '步骤=', steps.value[targetIdx].name);
+          console.info(
+            '[Detail] loadProfile: 流程已结束，选中最后完成步骤，索引=',
+            targetIdx,
+            '步骤=',
+            steps.value[targetIdx].name
+          );
         }
       } else {
         // 流程进行中：选中 status='process' 的步骤（当前正在办理的环节）
-        targetIdx = steps.value.findIndex((s) => s.status === 'process');
+        targetIdx = steps.value.findIndex(s => s.status === 'process');
         if (targetIdx < 0) {
           console.warn('[Detail] loadProfile: 未找到 process 状态的步骤，使用第一个步骤兜底');
           targetIdx = 0;
@@ -1009,13 +1047,20 @@ async function loadProfile() {
         // 关键：设置 manualActiveStepId，让后续 loadProfile 走"已选中步骤"分支
         manualActiveStepId.value = defId;
         console.info(
-          '[Detail] loadProfile: 设置当前步骤=', targetStep.name,
-          'stepDefinitionId=', defId,
-          'status=', targetStep.status,
-          '\n  后端 profile.curStepId=', (profile.value as any)?.curStepId,
-          '\n  后端 formConfig.currentStepId=', (profile.value as any)?.formConfig?.currentStepId,
-          '\n  后端 formConfig.formId=', (profile.value as any)?.formConfig?.formId,
-          '\n  URL stepId=', stepId.value
+          '[Detail] loadProfile: 设置当前步骤=',
+          targetStep.name,
+          'stepDefinitionId=',
+          defId,
+          'status=',
+          targetStep.status,
+          '\n  后端 profile.curStepId=',
+          (profile.value as any)?.curStepId,
+          '\n  后端 formConfig.currentStepId=',
+          (profile.value as any)?.formConfig?.currentStepId,
+          '\n  后端 formConfig.formId=',
+          (profile.value as any)?.formConfig?.formId,
+          '\n  URL stepId=',
+          stepId.value
         );
       }
     }
@@ -1091,25 +1136,29 @@ async function loadOpinions() {
       const parsed: any = { ...opi };
       // attachments 已经是结构化数组，只做格式归一化（保证 {id, filename, fileurl} 字段存在）
       if (Array.isArray(opi.attachments)) {
-        parsed.attachments = opi.attachments.map((a: any, i: number) => ({
-          id: a?.id || a?.fileId || `opi-att-${i}`,
-          fileId: a?.fileId || a?.id,
-          fileName: a?.fileName || a?.filename || '',
-          filename: a?.filename || a?.fileName || '',
-          fileurl: a?.fileurl || a?.url || a?.fileUrl || '',
-          url: a?.url || a?.fileurl || a?.fileUrl || '',
-          fileSize: a?.fileSize
-        })).filter((x: any) => x.fileurl || x.url);
+        parsed.attachments = opi.attachments
+          .map((a: any, i: number) => ({
+            id: a?.id || a?.fileId || `opi-att-${i}`,
+            fileId: a?.fileId ?? null,
+            fileName: a?.fileName || a?.filename || '',
+            filename: a?.filename || a?.fileName || '',
+            fileurl: a?.fileurl || a?.url || a?.fileUrl || '',
+            url: a?.url || a?.fileurl || a?.fileUrl || '',
+            fileSize: a?.fileSize
+          }))
+          .filter((x: any) => x.fileurl || x.url);
       } else if (typeof opi.attachments === 'string') {
         // 兜底：万一后端误回 JSON 字符串，前端尝试解析
         try {
           const arr = JSON.parse(opi.attachments);
           if (Array.isArray(arr)) {
-            parsed.attachments = arr.map((a: any, i: number) => ({
-              id: a?.id || `opi-att-${i}`,
-              filename: a?.name || a?.filename || '',
-              fileurl: a?.url || a?.fileurl || ''
-            })).filter((x: any) => x.fileurl);
+            parsed.attachments = arr
+              .map((a: any, i: number) => ({
+                id: a?.id || `opi-att-${i}`,
+                filename: a?.name || a?.filename || '',
+                fileurl: a?.url || a?.fileurl || ''
+              }))
+              .filter((x: any) => x.fileurl);
           } else {
             parsed.attachments = [];
           }
@@ -1209,7 +1258,7 @@ async function stepchg(idx: number, clickFlag?: boolean, _stepUserFlag?: boolean
       fromStepId: prevStepId,
       toStepId: curClickStepId.value,
       stepIndex: idx
-    }).catch((e) => console.warn('[stepchg] 记录步骤切换日志失败:', e));
+    }).catch(e => console.warn('[stepchg] 记录步骤切换日志失败:', e));
   }
   // 切换步骤后重新加载数据
   await Promise.all([loadOpinions(), loadAttachments(), loadRelatedData()]);
@@ -1226,8 +1275,7 @@ async function loadSplicing() {
     splicingList.value = [];
     return;
   }
-  const stepDefId =
-    currentStep.value?.stepDefinitionId || curClickStepId.value || stepId.value;
+  const stepDefId = currentStep.value?.stepDefinitionId || curClickStepId.value || stepId.value;
   if (!stepDefId) {
     splicingList.value = [];
     return;
@@ -1295,17 +1343,41 @@ function print() {
 // 用于 JSON.stringify 前确保数据安全。
 // ============================================================
 let _seen: WeakSet<object> = new WeakSet();
-function _resetSeen() { _seen = new WeakSet(); }
+function _resetSeen() {
+  _seen = new WeakSet();
+}
 
 // 任何疑似 Vue 内部字段（Symbol 或 getter）一律不递归
 const VUE_INTERNAL_KEYS = new Set([
-  'dep', 'effect', 'deps', 'depsTail', 'scopes', 'computed', 'sub', 'subs',
-  'flags', 'globalVersion', 'next', 'prev',
-  'fn', 'setter', 'effectRef', 'scheduler', 'allowRecurse',
-  '_value', 'raw',
-  '__v_isRef', '__v_isVue', '__v_isReadonly', '__v_isShallow', '__v_isDel',
-  '__v_raw', '__v_skip', '__v_tracked',
-  'constructor', '__proto__'
+  'dep',
+  'effect',
+  'deps',
+  'depsTail',
+  'scopes',
+  'computed',
+  'sub',
+  'subs',
+  'flags',
+  'globalVersion',
+  'next',
+  'prev',
+  'fn',
+  'setter',
+  'effectRef',
+  'scheduler',
+  'allowRecurse',
+  '_value',
+  'raw',
+  '__v_isRef',
+  '__v_isVue',
+  '__v_isReadonly',
+  '__v_isShallow',
+  '__v_isDel',
+  '__v_raw',
+  '__v_skip',
+  '__v_tracked',
+  'constructor',
+  '__proto__'
 ]);
 
 function deepStrip(val: any, path = 'root'): any {
@@ -1399,7 +1471,10 @@ function resolveFormKeyForBiz(): {
   const cfg: any = (profile.value as any)?.formConfig;
   // 20260724-调试日志：打印原始数据结构，方便排查"formKey 为空"问题
   console.info('[resolveFormKeyForBiz] profile.formConfig 原始数据:', JSON.stringify(cfg, null, 2));
-  console.info('[resolveFormKeyForBiz] profile.steps 原始数据:', JSON.stringify((profile.value as any)?.steps, null, 2));
+  console.info(
+    '[resolveFormKeyForBiz] profile.steps 原始数据:',
+    JSON.stringify((profile.value as any)?.steps, null, 2)
+  );
   if (!cfg) {
     console.warn('[resolveFormKeyForBiz] ❌ cfg 为空，无法解析 formKey');
     return {};
@@ -1422,16 +1497,14 @@ function resolveFormKeyForBiz(): {
     const lastUnderscore = rawFormId.lastIndexOf('_');
     if (lastUnderscore > 0 && lastUnderscore < rawFormId.length - 1) {
       realFormId = rawFormId.substring(lastUnderscore + 1);
-      console.info(
-        `[resolveFormKeyForBiz] 共享快照 formId 反推: ${rawFormId} → ${realFormId}`
-      );
+      console.info(`[resolveFormKeyForBiz] 共享快照 formId 反推: ${rawFormId} → ${realFormId}`);
     }
   }
 
   const fv = pickedForm?.formVersion ?? cfg.formVersion;
   let ver: number | undefined;
   if (fv !== undefined && fv !== null && fv !== '') {
-    const n = parseInt(String(fv), 10);
+    const n = Number.parseInt(String(fv), 10);
     if (!Number.isNaN(n)) ver = n;
   }
   if (ver === undefined) ver = 1; // 默认 v1
@@ -1444,8 +1517,7 @@ function resolveFormKeyForBiz(): {
   //   - 优先从 pickedForm.shareStepId 取（共享步骤打在该项上）
   //   - 兜底从 cfg.shareStepId / cfg.formList[0].shareStepId 取
   let shareStepId: string | undefined;
-  const shareSrc =
-    pickedForm?.shareStepId ?? cfg.shareStepId ?? cfg.formList?.[0]?.shareStepId;
+  const shareSrc = pickedForm?.shareStepId ?? cfg.shareStepId ?? cfg.formList?.[0]?.shareStepId;
   if (shareSrc !== undefined && shareSrc !== null && String(shareSrc).trim() !== '') {
     shareStepId = String(shareSrc).trim();
   }
@@ -1461,13 +1533,18 @@ function resolveFormKeyForBiz(): {
     undefined;
 
   // shareStepId 来源：pickedForm.shareStepId → formConfig.shareStepId（后端写入）
-  if (shareStepId === undefined && cfgAny?.shareStepId !== undefined && cfgAny?.shareStepId !== null && String(cfgAny.shareStepId).trim() !== '') {
+  if (
+    shareStepId === undefined &&
+    cfgAny?.shareStepId !== undefined &&
+    cfgAny?.shareStepId !== null &&
+    String(cfgAny.shareStepId).trim() !== ''
+  ) {
     shareStepId = String(cfgAny.shareStepId).trim();
   }
 
   // 20260724-调试日志：打印解析结果
   const result = {
-    formKey: 'fd_' + realFormId,
+    formKey: `fd_${realFormId}`,
     formVersion: ver,
     currentStepId: currentStepId || undefined,
     shareStepId: shareStepId || undefined
@@ -1487,7 +1564,7 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
   const saveSource: 'manual' | 'auto' = opts.source || 'manual';
   const operateType = saveSource === 'auto' ? 'AUTO_SAVE' : 'SAVE_DRAFT';
   const operateTypeLabel = saveSource === 'auto' ? '自动保存' : '暂存';
-  if (readOnly.value || holdUpStatus === 1) {
+  if (readOnly.value || holdUpStatus.value === 1) {
     if (!opts.silent) message.warning('只读或挂起状态不可暂存');
     return;
   }
@@ -1547,7 +1624,9 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
     // 不应该继续往下走 fetchSaveDraftCallback 并提示成功。
     // 前端必须报错，让用户知道"本次暂存无效"。
     if (!formKeyResolved.formKey) {
-      console.error('[savedraft] ❌ 无法获取表单标识（profile.formConfig 中无 formId），物理业务表无法保存，本次暂存无效');
+      console.error(
+        '[savedraft] ❌ 无法获取表单标识（profile.formConfig 中无 formId），物理业务表无法保存，本次暂存无效'
+      );
       console.error('[savedraft] profile.formConfig =', JSON.stringify((profile.value as any)?.formConfig));
       throw new Error('无法获取表单标识，暂存失败。请检查流程配置是否正确关联了表单。');
     }
@@ -1559,7 +1638,7 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
     // 第0项：公共变量（hasAttachment / hasApproval / hasOpinionContent）
     const hasAttachment = opiattaches.value && opiattaches.value.length > 0;
     const hasApproval = approvalResultVals.value && approvalResultVals.value.length > 0;
-    const hasOpinionContent = !!(opinionTxt.value && opinionTxt.value.trim());
+    const hasOpinionContent = Boolean(opinionTxt.value && opinionTxt.value.trim());
 
     // 20260728-调试：打印实际拿到的数据，方便排查"保存为空"问题
     console.info('[savedraft] 📋 步骤信息:', {
@@ -1600,7 +1679,7 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
           instId: instanceId.value,
           procId: (profile.value as any)?.definitionId || '',
           procKey: (profile.value as any)?.definitionKey || '',
-            taskId: taskId.value || '',
+          taskId: taskId.value || '',
           currentStepId: formKeyResolved.currentStepId,
           shareStepId: formKeyResolved.shareStepId,
           formKey: formKeyResolved.formKey,
@@ -1610,9 +1689,19 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
           operator: ''
         });
         // 20260729-新增：诊断日志——打印整个 saveBizRes 看字段映射
-        console.log('[savedraft] 📥 saveFormData 返回:', saveBizRes, 'keys=', saveBizRes ? Object.keys(saveBizRes).join(',') : 'null');
+        console.log(
+          '[savedraft] 📥 saveFormData 返回:',
+          saveBizRes,
+          'keys=',
+          saveBizRes ? Object.keys(saveBizRes).join(',') : 'null'
+        );
         // 20260801-bug-fix：诊断 effectiveStepId 真值
-        console.log('[savedraft] 🔍 effectiveStepId =', JSON.stringify(saveBizRes?.effectiveStepId), ' type=', typeof saveBizRes?.effectiveStepId);
+        console.log(
+          '[savedraft] 🔍 effectiveStepId =',
+          JSON.stringify(saveBizRes?.effectiveStepId),
+          ' type=',
+          typeof saveBizRes?.effectiveStepId
+        );
         // 20260801-调试面板：记录后端响应
         diagSaveRes.value = {
           raw: saveBizRes,
@@ -1638,7 +1727,8 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
         // 兼容两种形态：
         //   (a) { success: true, ... }       data 里的 success
         //   (b) { data: { success: true, ... } }  偶发 transform 没剥
-        const inner = (saveBizRes && typeof saveBizRes.success !== 'boolean' && saveBizRes.data) ? saveBizRes.data : saveBizRes;
+        const inner =
+          saveBizRes && typeof saveBizRes.success !== 'boolean' && saveBizRes.data ? saveBizRes.data : saveBizRes;
         const isBizSuccess = (inner?.success === true || inner?.code === 200) && !hasError;
         if (!isBizSuccess) {
           const errMsg = hasError
@@ -1652,7 +1742,9 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
         const mode = saveBizRes.sharedMode ? '共享' : '独立';
         if (!opts.silent) {
           const effId = saveBizRes.effectiveStepId;
-          message.success(`表单已保存到物理业务表 (${mode} → ${effId === '' || effId == null ? '(空=' + JSON.stringify(effId) + ')' : effId}, 共 ${Object.keys(finalFormData || {}).length} 个字段)`);
+          message.success(
+            `表单已保存到物理业务表 (${mode} → ${effId === '' || effId == null ? `(空=${JSON.stringify(effId)})` : effId}, 共 ${Object.keys(finalFormData || {}).length} 个字段)`
+          );
         }
       } catch (e: any) {
         // 表单保存失败 → 直接报错，不继续（表单是主数据）
@@ -1670,7 +1762,9 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
       try {
         const attachments = ((): string => {
           _resetSeen();
-          return JSON.stringify(deepStrip(opiattaches.value.filter((f: any) => f.url).map((f: any) => ({ url: f.url, name: f.name }))));
+          return JSON.stringify(
+            deepStrip(opiattaches.value.filter((f: any) => f.url).map((f: any) => ({ url: f.url, name: f.name })))
+          );
         })();
         const attRes = await fetchAddOpinion({
           instanceId: instanceId.value,
@@ -1700,8 +1794,8 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
         let approvalCsv: string | undefined;
         if (hasApproval) {
           approvalCsv = approvalResultVals.value
-            .map((v) => String(v))
-            .filter((v) => v)
+            .map(v => String(v))
+            .filter(v => v)
             .join(',');
         }
         const opinionRes = await fetchAddOpinion({
@@ -1731,7 +1825,7 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
         await fetchSaveRelatedData({
           instanceId: instanceId.value,
           stepId: curClickStepId.value || stepId.value,
-          dataList: relatedDataList.value.map((d) => ({
+          dataList: relatedDataList.value.map(d => ({
             moduleName: d.moduleName,
             dataContent: d.dataContent
           }))
@@ -1811,16 +1905,18 @@ async function savedraft(opts: { silent?: boolean; source?: 'manual' | 'auto' } 
     {
       // deepStrip 兜底：确保 extraDataObj 中任何 Vue 响应式引用都被净化
       _resetSeen();
-      const extraDataStr = JSON.stringify(deepStrip({
-        ...extraDataObj,
-        // 20260729-把 userName/operator 也存到 extraData 中，后端日志面板展示需要
-        userName: user.userName,
-        userId: user.userId,
-        // 20260729-把当前审批结果数字也存进去（1=同意 2=不同意），方便前端日志面板展示
-        approvalResult: approvalAfter || undefined,
-        // 日志源（手动/自动）也存到 extraData 中，前端 panel 渲染可读
-        saveSource
-      }));
+      const extraDataStr = JSON.stringify(
+        deepStrip({
+          ...extraDataObj,
+          // 20260729-把 userName/operator 也存到 extraData 中，后端日志面板展示需要
+          userName: user.userName,
+          userId: user.userId,
+          // 20260729-把当前审批结果数字也存进去（1=同意 2=不同意），方便前端日志面板展示
+          approvalResult: approvalAfter || undefined,
+          // 日志源（手动/自动）也存到 extraData 中，前端 panel 渲染可读
+          saveSource
+        })
+      );
       // 生成 human-readable 日志摘要
       let changeSummary = buildChangeSummary(extraDataObj);
       if (Object.keys(extraDataObj).length === 0) {
@@ -1923,7 +2019,7 @@ async function submitstp(isRuleJump: boolean) {
     // 20260731-修复：request transform 已解包 R.data，res 本身就是数组，res?.data 永远 undefined
     const res = await fetchNextSteps(taskId.value);
     // 20260802-修复：request 实际返回 {data:[...]}; 用 Array.isArray(res?.data) 兜底
-    const rawArr = Array.isArray(res) ? res : (Array.isArray((res as any)?.data) ? (res as any).data : []);
+    const rawArr = Array.isArray(res) ? res : Array.isArray((res as any)?.data) ? (res as any).data : [];
     const nextSteps: any[] = rawArr;
     console.log('[submitstp] nextSteps 数量:', nextSteps.length, '数据:', JSON.stringify(nextSteps));
 
@@ -1937,7 +2033,14 @@ async function submitstp(isRuleJump: boolean) {
     const step = hasSingleStep ? nextSteps[0] : null;
     const noDialogChecked = step?.noDialog === true;
     const needSelector = !hasSingleStep || !noDialogChecked;
-    console.log('[submitstp] nextSteps 数量:', nextSteps.length, 'noDialog:', step?.noDialog, 'needSelector:', needSelector);
+    console.log(
+      '[submitstp] nextSteps 数量:',
+      nextSteps.length,
+      'noDialog:',
+      step?.noDialog,
+      'needSelector:',
+      needSelector
+    );
 
     if (needSelector) {
       // 需要用户选择步骤，打开 StepSelector。
@@ -1954,25 +2057,17 @@ async function submitstp(isRuleJump: boolean) {
         await new Promise(resolve => setTimeout(resolve, 30));
         attempts++;
       }
-      console.log('[detail] StepSelector ref 轮询结果: attempts=', attempts, 'ref=', !!stepSelectorRef.value);
+      console.log('[detail] StepSelector ref 轮询结果: attempts=', attempts, 'ref=', Boolean(stepSelectorRef.value));
       if (stepSelectorRef.value) {
         // 20260731-新增：兜底取真实流程标题，displayTitle 为空时尝试从 profile.title 取
         const titleForNotice =
-          displayTitle.value ||
-          (profile.value as any)?.title ||
-          (profile.value as any)?.definitionName ||
-          '';
+          displayTitle.value || (profile.value as any)?.title || (profile.value as any)?.definitionName || '';
         console.log('[detail] StepSelector.show 传入标题:', titleForNotice, {
           displayTitle: displayTitle.value,
           profileTitle: (profile.value as any)?.title,
           profileDefName: (profile.value as any)?.definitionName
         });
-        stepSelectorRef.value.show(
-          instanceId.value,
-          taskId.value,
-          stepId.value,
-          titleForNotice
-        );
+        stepSelectorRef.value.show(instanceId.value, taskId.value, stepId.value, titleForNotice);
       } else {
         console.error('[detail] StepSelector ref 未就位，无法打开步骤选择器');
         message.error('步骤选择器加载失败，请重试');
@@ -2059,10 +2154,13 @@ async function submitTaskToStep(nextStep: {
   const normalizeIds = (input: any): string[] => {
     if (!input) return [];
     if (Array.isArray(input)) {
-      return input.map((id) => String(id)).filter(Boolean);
+      return input.map(id => String(id)).filter(Boolean);
     }
     if (typeof input === 'string') {
-      return input.split(',').map((s) => s.trim()).filter(Boolean);
+      return input
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean);
     }
     return [];
   };
@@ -2092,9 +2190,7 @@ async function submitTaskToStep(nextStep: {
     taskId: taskId.value,
     // 优先使用 nextStep 自带的 opinion（如 StepSelector 中填写），否则使用主页面意见
     opinion: (nextStep as any).opinion ?? opinionTxt.value,
-    approvalResult: approvalResultVals.value[0]
-      ? Number(approvalResultVals.value[0])
-      : undefined,
+    approvalResult: approvalResultVals.value[0] ? Number(approvalResultVals.value[0]) : undefined,
     ruleJumpFlag: ruleJumpFlag.value
   };
 
@@ -2168,9 +2264,14 @@ function sendBack() {
         });
         message.success('退回成功');
         // 20260731-追加：记录退回日志
-        await recordOperationLog('BACK', `退回任务 ${taskId.value}`, {
-          taskId: taskId.value
-        }, opinionTxt.value);
+        await recordOperationLog(
+          'BACK',
+          `退回任务 ${taskId.value}`,
+          {
+            taskId: taskId.value
+          },
+          opinionTxt.value
+        );
         await Promise.all([loadProfile(), loadOpinions()]);
       } catch (e: any) {
         console.error('[detail] 退回失败:', e);
@@ -2249,11 +2350,9 @@ async function hungup() {
         });
         message.success(isHold ? '已取消挂起' : '已挂起');
         // 20260731-追加：记录挂起/恢复日志
-        await recordOperationLog(
-          isHold ? 'RESUME' : 'HOLD',
-          isHold ? '取消挂起' : '挂起流程',
-          { stepId: curClickStepId.value || stepId.value }
-        );
+        await recordOperationLog(isHold ? 'RESUME' : 'HOLD', isHold ? '取消挂起' : '挂起流程', {
+          stepId: curClickStepId.value || stepId.value
+        });
         await loadProfile();
       } catch (e: any) {
         console.error('[detail] 挂起/取消挂起失败:', e);
@@ -2287,9 +2386,14 @@ function complete() {
         });
         message.success('流程已结束');
         // 20260731-追加：记录结束流程日志
-        await recordOperationLog('END', '结束流程', {
-          stepId: curClickStepId.value || stepId.value
-        }, opinionTxt.value);
+        await recordOperationLog(
+          'END',
+          '结束流程',
+          {
+            stepId: curClickStepId.value || stepId.value
+          },
+          opinionTxt.value
+        );
         await loadProfile();
       } catch (e: any) {
         console.error('[detail] 结束流程失败:', e);
@@ -2358,9 +2462,14 @@ async function withdraw() {
     await fetchWithdrawProcess({ instId: instanceId.value, opinion: opinionTxt.value });
     message.success('撤回成功');
     // 20260731-追加：记录撤回日志
-    await recordOperationLog('WITHDRAW', '撤回流程', {
-      taskId: taskId.value
-    }, opinionTxt.value);
+    await recordOperationLog(
+      'WITHDRAW',
+      '撤回流程',
+      {
+        taskId: taskId.value
+      },
+      opinionTxt.value
+    );
     await Promise.all([loadProfile(), loadOpinions()]);
   } catch (e: any) {
     console.error('[detail] 撤回失败:', e);
@@ -2387,7 +2496,7 @@ async function changeUrgency() {
     const englishUrgency = toEnglishUrgency(flowInstUrgency.value);
     await fetchChangeUrgency({
       instId: instanceId.value,
-      urgency: englishUrgency  // 转换为后端格式
+      urgency: englishUrgency // 转换为后端格式
     });
     if (profile.value) {
       (profile.value as any).urgency = englishUrgency;
@@ -2438,7 +2547,10 @@ function dispatchButton(key: string) {
   //   避免误点提交后弹"未返回下一步骤"提示（流程结束本不应有下一步骤）。
   const p: any = profile.value;
   const isEnded = p && (p.status === 3 || p.status === 9 || p.status === 99);
-  if (isEnded && ['submit', 'savedraft', 'refund', 'sendBack', 'freeSubmit', 'holdUp', 'instEnd', 'entrust', 'hungup'].includes(key)) {
+  if (
+    isEnded &&
+    ['submit', 'savedraft', 'refund', 'sendBack', 'freeSubmit', 'holdUp', 'instEnd', 'entrust', 'hungup'].includes(key)
+  ) {
     message.warning('该流程已结束，该操作不可用');
     return;
   }
@@ -2544,11 +2656,16 @@ async function onEntrustOk(data: { userId: string; userName: string; msg: string
     });
     message.success('委托成功');
     // 20260731-追加：记录委托日志
-    await recordOperationLog('ENTRUST', `委托给 ${data.userName}`, {
-      targetUserId: data.userId,
-      targetUserName: data.userName,
-      reason: data.msg || '委托'
-    }, data.msg);
+    await recordOperationLog(
+      'ENTRUST',
+      `委托给 ${data.userName}`,
+      {
+        targetUserId: data.userId,
+        targetUserName: data.userName,
+        reason: data.msg || '委托'
+      },
+      data.msg
+    );
     showEntrustSelector.value = false;
   } catch (e: any) {
     message.error(e?.message || '委托失败');
@@ -2641,7 +2758,7 @@ async function onStepSelectorOk(payload: {
         userName: user.userName,
         extraData: JSON.stringify({
           actionType,
-          nextStepId: payload.isFlowEnd ? 'end' : (payload.nextStepId || ''),
+          nextStepId: payload.isFlowEnd ? 'end' : payload.nextStepId || '',
           sponsors: payload.sponsor || '',
           participants: payload.participants || '',
           ccUserIds: payload.ccUserIds || '',
@@ -2689,10 +2806,7 @@ async function onDataSelectorOk(payload: { module: string; id?: string; dataCont
     message.warning('模块为空，已忽略');
     return;
   }
-  const next = [
-    ...relatedDataList.value,
-    { moduleName: safeModule, dataContent: safeContent }
-  ];
+  const next = [...relatedDataList.value, { moduleName: safeModule, dataContent: safeContent }];
   relatedDataList.value = next;
   // 20260720-修复：选择数据后立即持久化（与旧前端 selectData 行为一致）。
   // 后端 saveInstRelatedData 是按 stepId 全删全增，所以一次保存即可。
@@ -2700,7 +2814,7 @@ async function onDataSelectorOk(payload: { module: string; id?: string; dataCont
     await fetchSaveRelatedData({
       instanceId: instanceId.value,
       stepId: curClickStepId.value || stepId.value,
-      dataList: next.map((d) => ({
+      dataList: next.map(d => ({
         moduleName: d.moduleName,
         dataContent: d.dataContent
       }))
@@ -2727,7 +2841,7 @@ function openForm(item: MoreForm) {
   recordOperationLog('VIEW_FORM', `查看关联表单：${item?.title || item?.id || ''}`, {
     formId: item?.id,
     formTitle: item?.title
-  }).catch((e) => console.warn('[openForm] 记录关联表单日志失败:', e));
+  }).catch(e => console.warn('[openForm] 记录关联表单日志失败:', e));
 }
 
 // ============================================================
@@ -2738,7 +2852,8 @@ async function submitopi() {
   // 20260801-防御：流程已结束时直接拒绝提交意见（与 _isEnded 判断一致）。
   // 即便前端 UI 没及时隐藏意见编辑区，也不允许已结束流程再产生意见记录。
   const _opiProfile: any = profile.value;
-  const _opiIsEnded = _opiProfile && (_opiProfile.status === 3 || _opiProfile.status === 9 || _opiProfile.status === 99);
+  const _opiIsEnded =
+    _opiProfile && (_opiProfile.status === 3 || _opiProfile.status === 9 || _opiProfile.status === 99);
   if (_opiIsEnded) {
     message.warning('该流程已结束，不能再提交意见');
     return;
@@ -2780,19 +2895,16 @@ async function submitopi() {
   try {
     // 20260720-修复：意见附件 JSON 数组字符串，元素含 url/name 字段。
     // 后端 OpinionPO.attachments 列落库；前端 OpinionList 解析显示附件链接。
-    const attachments = opiattaches.value && opiattaches.value.length > 0
-      ? JSON.stringify(
-          opiattaches.value
-            .filter((f: any) => f.url)
-            .map((f: any) => ({ url: f.url, name: f.name }))
-        )
-      : undefined;
+    const attachments =
+      opiattaches.value && opiattaches.value.length > 0
+        ? JSON.stringify(opiattaches.value.filter((f: any) => f.url).map((f: any) => ({ url: f.url, name: f.name })))
+        : undefined;
     // 20260720-新增：审批结果（多选用逗号分隔，单取首项 1=同意 / 2=不同意）
     let approvalCsv: string | undefined;
     if (approvalResultVals.value && approvalResultVals.value.length > 0) {
       approvalCsv = approvalResultVals.value
-        .map((v) => String(v))
-        .filter((v) => v)
+        .map(v => String(v))
+        .filter(v => v)
         .join(',');
     }
     await fetchAddOpinion({
@@ -2880,9 +2992,7 @@ async function onOpinionUploadChange(opt: { fileList: any[]; file: any; source?:
       return;
     }
     // 公共附件：每上传成功一个文件立即入库公共附件表，UI 通过 attachmentList 重新加载展示
-    const finishedFiles = (opt.fileList || []).filter(
-      (f: any) => f?.status === 'finished' && resolveUrl(f)
-    );
+    const finishedFiles = (opt.fileList || []).filter((f: any) => f?.status === 'finished' && resolveUrl(f));
     for (const f of finishedFiles) {
       try {
         const url = resolveUrl(f);
@@ -2977,9 +3087,8 @@ async function downloadAttachment(att: FlowAttachmentItem) {
       message.error('下载链接包含不安全协议，已拦截');
       return;
     }
-    const finalUrl = url.startsWith('http') || url.startsWith('//')
-      ? url
-      : `${formhost}${url.startsWith('/') ? '' : '/'}${url}`;
+    const finalUrl =
+      url.startsWith('http') || url.startsWith('//') ? url : `${formhost}${url.startsWith('/') ? '' : '/'}${url}`;
     window.open(finalUrl, '_blank');
     return;
   }
@@ -2994,31 +3103,39 @@ async function downloadAttachment(att: FlowAttachmentItem) {
   recordOperationLog('DOWNLOAD_ATT', `下载附件：${att.filename}`, {
     attId: att.id,
     fileName: att.filename
-  }).catch((e) => console.warn('[downloadAttachment] 记录下载日志失败:', e));
+  }).catch(e => console.warn('[downloadAttachment] 记录下载日志失败:', e));
 }
 function readAtt(att: FlowAttachmentItem) {
   if (!att || !att.fileurl) {
     message.warning('附件无预览链接');
     return;
   }
-  window.open(`${formhost}${att.fileurl}`, '_blank');
+  openFilePreview({
+    fileName: att.filename || att.fileName || '文件',
+    fileHref: att.fileurl ? `${formhost}${att.fileurl}` : '',
+    fileId: att.fileId || null
+  });
   // 20260731-新增：记录查看附件日志
   recordOperationLog('VIEW_ATT', `预览附件：${att.filename}`, {
     attId: att.id,
     fileName: att.filename
-  }).catch((e) => console.warn('[readAtt] 记录预览日志失败:', e));
+  }).catch(e => console.warn('[readAtt] 记录预览日志失败:', e));
 }
 function editAtt(att: FlowAttachmentItem) {
   if (!att || !att.fileurl) {
     message.warning('附件无预览链接');
     return;
   }
-  window.open(`${formhost}${att.fileurl}`, '_blank');
+  openFilePreview({
+    fileName: att.filename || att.fileName || '文件',
+    fileHref: att.fileurl ? `${formhost}${att.fileurl}` : '',
+    fileId: att.fileId || null
+  });
   // 20260731-新增：记录编辑附件日志
   recordOperationLog('EDIT_ATT', `编辑附件：${att.filename}`, {
     attId: att.id,
     fileName: att.filename
-  }).catch((e) => console.warn('[editAtt] 记录编辑日志失败:', e));
+  }).catch(e => console.warn('[editAtt] 记录编辑日志失败:', e));
 }
 
 // ============================================================
@@ -3040,7 +3157,7 @@ async function removeRelevant(index: number) {
     await fetchSaveRelatedData({
       instanceId: instanceId.value,
       stepId: curClickStepId.value || stepId.value,
-      dataList: relatedDataList.value.map((d) => ({
+      dataList: relatedDataList.value.map(d => ({
         moduleName: d.moduleName,
         dataContent: d.dataContent
       }))
@@ -3134,7 +3251,7 @@ onMounted(() => {
   }
 
   // 20260731-新增：记录页面访问日志
-  recordOperationLog('VIEW_PAGE', '访问流程详情页').catch((e) => {
+  recordOperationLog('VIEW_PAGE', '访问流程详情页').catch(e => {
     console.warn('[Detail] 记录页面访问日志失败:', e);
   });
 
@@ -3142,12 +3259,12 @@ onMounted(() => {
   // 后端在 activeStepId 为空时会自动用 po.getCurrentStepId() 取配置，
   // 同时返回完整 steps 列表；前端根据 steps 中 status='process' 的步骤
   // 一次性设置 activeStepIdx / manualActiveStepId / curClickStepId。
-  loadProfile().catch((e) => {
+  loadProfile().catch(e => {
     console.error('[Detail] onMounted loadProfile 异常:', e);
   });
 });
 
-watch(instanceId, (v) => {
+watch(instanceId, v => {
   if (v) {
     // instanceId 变化（如路由切换）→ 重新走一次 loadProfile
     // 同样的逻辑会自动选中"新流程的当前步骤"
@@ -3159,7 +3276,7 @@ watch(instanceId, (v) => {
 // 不监听 route.query.activeStepId，因为刷新时也不希望从 URL 恢复手动选择
 // （用户要求：刷新必须回到默认待办步骤）。
 
-watch(readOnly, (v) => {
+watch(readOnly, v => {
   readOnlyFlag.value = v;
 });
 
@@ -3193,7 +3310,9 @@ onBeforeUnmount(() => {
 onActivated(() => {
   manualActiveStepId.value = '';
   curClickStepId.value = '';
-  console.log('[Detail] onActivated：已清空 manualActiveStepId/curClickStepId，重新加载时根据步骤状态自动确定 activeStepIdx');
+  console.log(
+    '[Detail] onActivated：已清空 manualActiveStepId/curClickStepId，重新加载时根据步骤状态自动确定 activeStepIdx'
+  );
   // 20260803-简化：组件重新激活时只需一次 loadProfile，后端按 currentStepId 自动选配置
   if (instanceId.value) {
     loadProfile();
@@ -3223,12 +3342,8 @@ const contentWidth = computed(() => (indexWith.value > 0 ? `${indexWith.value}px
 const headRadius = computed(() => (originalAngle.value > 0 ? `${originalAngle.value}px` : '8px'));
 const formWidthStyle = computed(() => (formWith.value > 0 ? `${formWith.value}px` : '100%'));
 const flowWidthStyle = computed(() => (flowWith.value > 0 ? `${flowWith.value}px` : '100%'));
-const publicAttWidthStyle = computed(
-  () => (publicFileWith.value > 0 ? `${publicFileWith.value}px` : '100%')
-);
-const opinionWidthStyle = computed(
-  () => (opinionWith.value > 0 ? `${opinionWith.value}px` : '100%')
-);
+const publicAttWidthStyle = computed(() => (publicFileWith.value > 0 ? `${publicFileWith.value}px` : '100%'));
+const opinionWidthStyle = computed(() => (opinionWith.value > 0 ? `${opinionWith.value}px` : '100%'));
 
 // ============================================================
 // 步骤布局判断
@@ -3255,19 +3370,24 @@ function handleStepClick(idx: number, step: FlowStep) {
   splicingList.value = [];
   // 20260728-新增：重新拉取 profile，使 formConfig/funList/各 flag 切换为被点击 step 的配置
   // 走纯前端内存变量（不写 URL query、不持久化），刷新页面后无 activeStepId 会回到默认 curStepId
-  Promise.all([
-    loadProfile(),
-    loadOpinions(),
-    loadAttachments(),
-    loadRelatedData()
-  ]);
+  Promise.all([loadProfile(), loadOpinions(), loadAttachments(), loadRelatedData()]);
   void loadSplicing();
 }
 
 // 折叠下拉的菜单项
 // 20260731-修复：流程已结束时折叠 dropdown 仍可能显示"操作类"按钮（如临时加签/抄送/挂起/委托/结束流程等），
 //   必须按 cmpvisi 过滤：流程相关按钮在流程已结束时直接不显示。
-const OPERATION_KEYS = ['submit', 'saveDraft', 'sendBack', 'copyTo', 'holdUp', 'freeSubmit', 'instEnd', 'entrust', 'addTempSignUser'];
+const OPERATION_KEYS = [
+  'submit',
+  'saveDraft',
+  'sendBack',
+  'copyTo',
+  'holdUp',
+  'freeSubmit',
+  'instEnd',
+  'entrust',
+  'addTempSignUser'
+];
 function isOperationAllowed(key: string): boolean {
   switch (key) {
     case 'submit':
@@ -3293,8 +3413,8 @@ function isOperationAllowed(key: string): boolean {
 }
 const foldedButtonOptions = computed(() =>
   foldedButtons.value
-    .filter((b) => (OPERATION_KEYS.includes(b.key) ? isOperationAllowed(b.key) : true))
-    .map((b) => ({
+    .filter(b => (OPERATION_KEYS.includes(b.key) ? isOperationAllowed(b.key) : true))
+    .map(b => ({
       key: b.key,
       label: b.label,
       disabled: false
@@ -3319,26 +3439,20 @@ function onFoldedButtonSelect(key: string) {
   -->
   <NSpin :show="profileLoading || dataLoading">
     <!-- 路由参数异常兜底 -->
-    <NAlert
-      v-if="!instanceId"
-      type="error"
-      title="流程实例 ID 缺失"
-      :show-icon="true"
-      style="margin: 16px"
-    >
+    <NAlert v-if="!instanceId" type="error" title="流程实例 ID 缺失" :show-icon="true" style="margin: 16px">
       <template #header>流程实例 ID 缺失</template>
-      请检查 URL 是否包含 <code>/workflow/form/detail/:instanceId/:definitionId</code>。
+      请检查 URL 是否包含
+      <code>/workflow/form/detail/:instanceId/:definitionId</code>
+      。
       <br />
-      当前路由参数：<code>{{ JSON.stringify(route.params) }}</code>
+      当前路由参数：
+      <code>{{ JSON.stringify(route.params) }}</code>
       <br />
-      当前查询参数：<code>{{ JSON.stringify(route.query) }}</code>
+      当前查询参数：
+      <code>{{ JSON.stringify(route.query) }}</code>
     </NAlert>
 
-    <div
-      v-else
-      class="wf-detail-wrap"
-      :style="{ width: contentWidth, borderRadius: headRadius }"
-    >
+    <div v-else class="wf-detail-wrap" :style="{ width: contentWidth, borderRadius: headRadius }">
       <!-- ============== 顶部最近保存提示（对齐 tr line 38-40） ============== -->
       <div v-if="time" class="wf-recent-save">
         <NAlert type="success" :show-icon="true" :title="`最近保存：${time}`" />
@@ -3367,282 +3481,280 @@ function onFoldedButtonSelect(key: string) {
             <!-- 业务标题 -->
             <span class="wf-ptitle">{{ displayTitle }}</span>
 
-          <!-- 流水号 + 开始时间 + 发起人 + 部门 + 紧急程度 + 挂起图标 -->
-          <div class="wf-info-row" style="color: #798293">
-            <span class="wf-fldlbl" style="padding: 0">流水号:</span>
-            <span>{{ (profile as any).sn || (profile as any).businessKey || '-' }}</span>
+            <!-- 流水号 + 开始时间 + 发起人 + 部门 + 紧急程度 + 挂起图标 -->
+            <div class="wf-info-row" style="color: #798293">
+              <span class="wf-fldlbl" style="padding: 0">流水号:</span>
+              <span>{{ (profile as any).sn || (profile as any).businessKey || '-' }}</span>
 
-            <span class="wf-fldlbl">开始时间:</span>
-            <span>{{ (profile as any).startime || (profile as any).startTime || '-' }}</span>
+              <span class="wf-fldlbl">开始时间:</span>
+              <span>{{ (profile as any).startime || (profile as any).startTime || '-' }}</span>
 
-            <span class="wf-fldlbl">发起人:</span>
-            <NPopover trigger="hover" placement="bottom">
-              <template #trigger>
-                <span style="cursor: pointer; color: #0376f6">
-                  <img v-if="(profile as any).userPhoto || profile.starterAvatar"
-                    :src="avatarSrc((profile as any).userPhoto || profile.starterAvatar)"
-                    class="wf-avatar-xs"
-                    @error="onAvatarError" alt="" />
-                  <img v-else :src="FALLBACK_AVATAR" class="wf-avatar-xs" @error="onAvatarError" alt="" />
-                  {{ (profile as any).userName || profile.starterName || (profile as any).starter || '-' }}
-                </span>
-              </template>
-              <div>用户名: {{ (profile as any).userName || profile.starterName || (profile as any).starter || '-' }}</div>
-            </NPopover>
+              <span class="wf-fldlbl">发起人:</span>
+              <NPopover trigger="hover" placement="bottom">
+                <template #trigger>
+                  <span style="cursor: pointer; color: #0376f6">
+                    <img
+                      v-if="(profile as any).userPhoto || profile.starterAvatar"
+                      :src="avatarSrc((profile as any).userPhoto || profile.starterAvatar)"
+                      class="wf-avatar-xs"
+                      alt=""
+                      @error="onAvatarError"
+                    />
+                    <img v-else :src="FALLBACK_AVATAR" class="wf-avatar-xs" alt="" @error="onAvatarError" />
+                    {{ (profile as any).userName || profile.starterName || (profile as any).starter || '-' }}
+                  </span>
+                </template>
+                <div>
+                  用户名: {{ (profile as any).userName || profile.starterName || (profile as any).starter || '-' }}
+                </div>
+              </NPopover>
 
-            <span class="wf-fldlbl">部门:</span>
-            <span>{{ (profile as any).department || profile.deptName || '-' }}</span>
+              <span class="wf-fldlbl">部门:</span>
+              <span>{{ (profile as any).department || profile.deptName || '-' }}</span>
 
-            <span class="wf-fldlbl">紧急程度:</span>
-            <NSelect
-              v-model:value="flowInstUrgency"
-              size="small"
-              :options="urgencyOptions"
-              class="wf-urgency-select"
-              style="width: 120px"
-              @update:value="changeUrgency"
-            />
+              <span class="wf-fldlbl">紧急程度:</span>
+              <NSelect
+                v-model:value="flowInstUrgency"
+                size="small"
+                :options="urgencyOptions"
+                class="wf-urgency-select"
+                style="width: 120px"
+                @update:value="changeUrgency"
+              />
 
-            <!--
+              <!--
               挂起图标（对齐 tr line 71 hangUp.png）。
               20260716-修复：tr 端 hangUp.png 在 tr assets/ 下也不存在，且
               soybean 项目里其他模块（ProcessTimeline.vue / Scheduler 等）统一使用
               @iconify material-symbols:pause-circle 作为"挂起"标志，
               这里改用 Iconify icon（已在 unocss 注册），颜色 #faad14 与 tr 黄色挂起一致。
             -->
-            <Icon
-              v-if="holdUpStatus === 1"
-              icon="material-symbols:pause-circle"
-              :size="22"
-              color="#faad14"
-              style="position: relative; top: 4px; padding-left: 20px" aria-hidden="true"
-            />
+              <Icon
+                v-if="holdUpStatus === 1"
+                icon="material-symbols:pause-circle"
+                :size="22"
+                color="#faad14"
+                style="position: relative; top: 4px; padding-left: 20px"
+                aria-hidden="true"
+              />
+            </div>
+
+            <!-- 头部字段 headFieldList（对齐 tr 配置字段） -->
+            <div v-if="headFieldList.length" class="wf-head-field-list">
+              <span v-for="(hf, i) in headFieldList" :key="i" class="wf-head-field-item">
+                <span class="wf-fldlbl">{{ hf.label }}:</span>
+                <span class="wf-fldval">{{ hf.value }}</span>
+              </span>
+            </div>
           </div>
+          <!-- .wf-info 闭合 -->
 
-          <!-- 头部字段 headFieldList（对齐 tr 配置字段） -->
-          <div v-if="headFieldList.length" class="wf-head-field-list">
-            <span v-for="(hf, i) in headFieldList" :key="i" class="wf-head-field-item">
-              <span class="wf-fldlbl">{{ hf.label }}:</span>
-              <span class="wf-fldval">{{ hf.value }}</span>
-            </span>
+          <!-- 右侧按钮区（在同一行，作为 wf-topbar-row 的直接子元素） -->
+          <div class="wf-btns">
+            <!-- 调试面板：显示 funList 数据 -->
+            <NTag v-if="funList.length === 0" type="warning" size="small">⚠️ funList 为空（后端未返回按钮配置）</NTag>
+
+            <!-- 打印：仅当 setButton('print') && btnObj['print'] && !foldFlag -->
+            <NButton
+              v-if="setButton('print') && !btnObj['print'].foldFlag"
+              ghost
+              type="primary"
+              size="small"
+              @click="dispatchButton('print')"
+            >
+              {{ btnObj['print']?.label || '打印' }}
+            </NButton>
+
+            <!-- 暂存 -->
+            <NButton
+              v-if="setButton('saveDraft') && !btnObj['saveDraft'].foldFlag && cmpvisi.savedraft"
+              ghost
+              type="primary"
+              size="small"
+              @click="dispatchButton('saveDraft')"
+            >
+              {{ btnObj['saveDraft']?.label || '暂存' }}
+            </NButton>
+
+            <!-- 提交 -->
+            <NButton
+              v-if="setButton('submit') && !btnObj['submit'].foldFlag && cmpvisi.submit"
+              type="primary"
+              size="small"
+              @click="dispatchButton('submit')"
+            >
+              {{ btnObj['submit']?.label || '提交' }}
+            </NButton>
+
+            <!-- 临时加签 -->
+            <NButton
+              v-if="setButton('addTempSignUser') && !btnObj['addTempSignUser'].foldFlag && !cmpvisi.addtmphdl"
+              ghost
+              type="primary"
+              size="small"
+              @click="dispatchButton('addTempSignUser')"
+            >
+              {{ btnObj['addTempSignUser']?.label || '临时加签' }}
+            </NButton>
+
+            <!-- 流程图 -->
+            <NButton
+              v-if="setButton('procImage') && !btnObj['procImage'].foldFlag"
+              ghost
+              type="primary"
+              size="small"
+              @click="dispatchButton('procImage')"
+            >
+              {{ btnObj['procImage']?.label || '流程图' }}
+            </NButton>
+
+            <!-- 日志 -->
+            <NButton
+              v-if="setButton('instLog') && !btnObj['instLog'].foldFlag"
+              ghost
+              type="primary"
+              size="small"
+              @click="dispatchButton('instLog')"
+            >
+              {{ btnObj['instLog']?.label || '日志' }}
+            </NButton>
+
+            <!-- 退回 -->
+            <NButton
+              v-if="setButton('sendBack') && !btnObj['sendBack'].foldFlag && cmpvisi.refund"
+              ghost
+              type="primary"
+              size="small"
+              @click="dispatchButton('sendBack')"
+            >
+              {{ btnObj['sendBack']?.label || '退回' }}
+            </NButton>
+
+            <!-- 抄送 -->
+            <NButton
+              v-if="setButton('copyTo') && !btnObj['copyTo'].foldFlag && cmpvisi.cc"
+              ghost
+              type="primary"
+              size="small"
+              @click="dispatchButton('copyTo')"
+            >
+              {{ btnObj['copyTo']?.label || '抄送' }}
+            </NButton>
+
+            <!-- 挂起 / 取消挂起 -->
+            <NButton
+              v-if="showHoldUpFlag && setButton('holdUp') && !btnObj['holdUp'].foldFlag && cmpvisi.hungup"
+              ghost
+              type="primary"
+              size="small"
+              @click="dispatchButton('holdUp')"
+            >
+              <template v-if="holdUpStatus === 1">取消挂起</template>
+              <template v-else>{{ btnObj['holdUp']?.label || '挂起' }}</template>
+            </NButton>
+
+            <!-- 自由调转 -->
+            <NButton
+              v-if="setButton('freeSubmit') && !btnObj['freeSubmit'].foldFlag && cmpvisi.submit"
+              ghost
+              type="primary"
+              size="small"
+              @click="dispatchButton('freeSubmit')"
+            >
+              {{ btnObj['freeSubmit']?.label || '自由调转' }}
+            </NButton>
+
+            <!-- 结束 -->
+            <NButton
+              v-if="setButton('instEnd') && !btnObj['instEnd'].foldFlag && cmpvisi.complete"
+              ghost
+              type="primary"
+              size="small"
+              @click="dispatchButton('instEnd')"
+            >
+              {{ btnObj['instEnd']?.label || '结束' }}
+            </NButton>
+
+            <!-- 流程详情 -->
+            <NButton
+              v-if="setButton('instInfo') && !btnObj['instInfo'].foldFlag"
+              ghost
+              type="primary"
+              size="small"
+              @click="dispatchButton('instInfo')"
+            >
+              {{ btnObj['instInfo']?.label || '流程详情' }}
+            </NButton>
+
+            <!-- 委托 -->
+            <NButton
+              v-if="setButton('entrust') && !btnObj['entrust'].foldFlag && cmpvisi.complete"
+              ghost
+              type="primary"
+              size="small"
+              @click="dispatchButton('entrust')"
+            >
+              {{ btnObj['entrust']?.label || '委托' }}
+            </NButton>
+
+            <!-- 撤回（受 showWithdrawFlag 控制） -->
+            <NButton
+              v-if="showWithdrawFlag && setButton('withdraw') && !btnObj['withdraw']?.foldFlag"
+              ghost
+              type="primary"
+              size="small"
+              @click="dispatchButton('withdraw')"
+            >
+              {{ btnObj['withdraw']?.label || '撤回' }}
+            </NButton>
+
+            <!-- 催办（受 showEvaluate 控制） -->
+            <NButton
+              v-if="showEvaluate && setButton('urge') && !btnObj['urge']?.foldFlag"
+              ghost
+              type="warning"
+              size="small"
+              @click="urgeInstUser"
+            >
+              {{ btnObj['urge']?.label || '催办' }}
+            </NButton>
+
+            <!-- 折叠 dropdown：仅当存在 foldFlag=true 的按钮时显示 -->
+            <NDropdown v-if="allfoldFlag" trigger="click" :options="foldedButtonOptions" @select="onFoldedButtonSelect">
+              <NButton ghost type="primary" size="small" circle :aria-label="$t('common.ariaLabel.more')">
+                <template #icon>
+                  <Icon icon="material-symbols:expand-more" aria-hidden="true" />
+                </template>
+              </NButton>
+            </NDropdown>
+
+            <!-- 关联表单下拉（对齐 tr line 222-231 moreForms） -->
+            <NDropdown
+              v-if="moreForms.length > 0"
+              trigger="click"
+              :options="moreFormOptions"
+              @select="
+                (key: string) => {
+                  const f = moreForms.find(x => x.formId === key);
+                  if (f) openForm(f);
+                }
+              "
+            >
+              <NButton quaternary size="small" :aria-label="$t('common.ariaLabel.menu')">
+                <template #icon>
+                  <Icon icon="material-symbols:menu" style="font-size: 20px" aria-hidden="true" />
+                </template>
+              </NButton>
+            </NDropdown>
           </div>
+          <!-- 闭合 .wf-btns -->
         </div>
-        <!-- .wf-info 闭合 -->
-
-        <!-- 右侧按钮区（在同一行，作为 wf-topbar-row 的直接子元素） -->
-        <div class="wf-btns">
-          <!-- 调试面板：显示 funList 数据 -->
-          <NTag v-if="funList.length === 0" type="warning" size="small">
-            ⚠️ funList 为空（后端未返回按钮配置）
-          </NTag>
-
-          <!-- 打印：仅当 setButton('print') && btnObj['print'] && !foldFlag -->
-          <NButton
-            v-if="setButton('print') && !btnObj['print'].foldFlag"
-            ghost
-            type="primary"
-            size="small"
-            @click="dispatchButton('print')"
-          >
-            {{ btnObj['print']?.label || '打印' }}
-          </NButton>
-
-          <!-- 暂存 -->
-          <NButton
-            v-if="setButton('saveDraft') && !btnObj['saveDraft'].foldFlag && cmpvisi.savedraft"
-            ghost
-            type="primary"
-            size="small"
-            @click="dispatchButton('saveDraft')"
-          >
-            {{ btnObj['saveDraft']?.label || '暂存' }}
-          </NButton>
-
-          <!-- 提交 -->
-          <NButton
-            v-if="setButton('submit') && !btnObj['submit'].foldFlag && cmpvisi.submit"
-            type="primary"
-            size="small"
-            @click="dispatchButton('submit')"
-          >
-            {{ btnObj['submit']?.label || '提交' }}
-          </NButton>
-
-          <!-- 临时加签 -->
-          <NButton
-            v-if="setButton('addTempSignUser') && !btnObj['addTempSignUser'].foldFlag && !cmpvisi.addtmphdl"
-            ghost
-            type="primary"
-            size="small"
-            @click="dispatchButton('addTempSignUser')"
-          >
-            {{ btnObj['addTempSignUser']?.label || '临时加签' }}
-          </NButton>
-
-          <!-- 流程图 -->
-          <NButton
-            v-if="setButton('procImage') && !btnObj['procImage'].foldFlag"
-            ghost
-            type="primary"
-            size="small"
-            @click="dispatchButton('procImage')"
-          >
-            {{ btnObj['procImage']?.label || '流程图' }}
-          </NButton>
-
-          <!-- 日志 -->
-          <NButton
-            v-if="setButton('instLog') && !btnObj['instLog'].foldFlag"
-            ghost
-            type="primary"
-            size="small"
-            @click="dispatchButton('instLog')"
-          >
-            {{ btnObj['instLog']?.label || '日志' }}
-          </NButton>
-
-          <!-- 退回 -->
-          <NButton
-            v-if="setButton('sendBack') && !btnObj['sendBack'].foldFlag && cmpvisi.refund"
-            ghost
-            type="primary"
-            size="small"
-            @click="dispatchButton('sendBack')"
-          >
-            {{ btnObj['sendBack']?.label || '退回' }}
-          </NButton>
-
-          <!-- 抄送 -->
-          <NButton
-            v-if="setButton('copyTo') && !btnObj['copyTo'].foldFlag && cmpvisi.cc"
-            ghost
-            type="primary"
-            size="small"
-            @click="dispatchButton('copyTo')"
-          >
-            {{ btnObj['copyTo']?.label || '抄送' }}
-          </NButton>
-
-          <!-- 挂起 / 取消挂起 -->
-          <NButton
-            v-if="showHoldUpFlag && setButton('holdUp') && !btnObj['holdUp'].foldFlag && cmpvisi.hungup"
-            ghost
-            type="primary"
-            size="small"
-            @click="dispatchButton('holdUp')"
-          >
-            <template v-if="holdUpStatus === 1">取消挂起</template>
-            <template v-else>{{ btnObj['holdUp']?.label || '挂起' }}</template>
-          </NButton>
-
-          <!-- 自由调转 -->
-          <NButton
-            v-if="setButton('freeSubmit') && !btnObj['freeSubmit'].foldFlag && cmpvisi.submit"
-            ghost
-            type="primary"
-            size="small"
-            @click="dispatchButton('freeSubmit')"
-          >
-            {{ btnObj['freeSubmit']?.label || '自由调转' }}
-          </NButton>
-
-          <!-- 结束 -->
-          <NButton
-            v-if="setButton('instEnd') && !btnObj['instEnd'].foldFlag && cmpvisi.complete"
-            ghost
-            type="primary"
-            size="small"
-            @click="dispatchButton('instEnd')"
-          >
-            {{ btnObj['instEnd']?.label || '结束' }}
-          </NButton>
-
-          <!-- 流程详情 -->
-          <NButton
-            v-if="setButton('instInfo') && !btnObj['instInfo'].foldFlag"
-            ghost
-            type="primary"
-            size="small"
-            @click="dispatchButton('instInfo')"
-          >
-            {{ btnObj['instInfo']?.label || '流程详情' }}
-          </NButton>
-
-          <!-- 委托 -->
-          <NButton
-            v-if="setButton('entrust') && !btnObj['entrust'].foldFlag && cmpvisi.complete"
-            ghost
-            type="primary"
-            size="small"
-            @click="dispatchButton('entrust')"
-          >
-            {{ btnObj['entrust']?.label || '委托' }}
-          </NButton>
-
-          <!-- 撤回（受 showWithdrawFlag 控制） -->
-          <NButton
-            v-if="showWithdrawFlag && setButton('withdraw') && !btnObj['withdraw']?.foldFlag"
-            ghost
-            type="primary"
-            size="small"
-            @click="dispatchButton('withdraw')"
-          >
-            {{ btnObj['withdraw']?.label || '撤回' }}
-          </NButton>
-
-          <!-- 催办（受 showEvaluate 控制） -->
-          <NButton
-            v-if="showEvaluate && setButton('urge') && !btnObj['urge']?.foldFlag"
-            ghost
-            type="warning"
-            size="small"
-            @click="urgeInstUser"
-          >
-            {{ btnObj['urge']?.label || '催办' }}
-          </NButton>
-
-          <!-- 折叠 dropdown：仅当存在 foldFlag=true 的按钮时显示 -->
-          <NDropdown
-            v-if="allfoldFlag"
-            trigger="click"
-            :options="foldedButtonOptions"
-            @select="onFoldedButtonSelect"
-          >
-            <NButton ghost type="primary" size="small" circle :aria-label="$t('common.ariaLabel.more')">
-              <template #icon>
-                <Icon icon="material-symbols:expand-more" aria-hidden="true" />
-              </template>
-            </NButton>
-          </NDropdown>
-
-          <!-- 关联表单下拉（对齐 tr line 222-231 moreForms） -->
-          <NDropdown
-            v-if="moreForms.length > 0"
-            trigger="click"
-            :options="moreFormOptions"
-            @select="(key: string) => {
-              const f = moreForms.find(x => x.formId === key);
-              if (f) openForm(f);
-            }"
-          >
-            <NButton quaternary size="small" :aria-label="$t('common.ariaLabel.menu')">
-              <template #icon>
-                <Icon icon="material-symbols:menu" style="font-size: 20px" aria-hidden="true" />
-              </template>
-            </NButton>
-          </NDropdown>
-        </div>
-        <!-- 闭合 .wf-btns -->
-      </div>
-      <!-- 闭合 .wf-topbar-row -->
+        <!-- 闭合 .wf-topbar-row -->
       </NCard>
 
       <!-- ============== 步骤条 left/right 模式（对齐 tr line 4-36 / 761-792） ============== -->
       <div v-if="isLeftOrRight && showStepFlag" class="wf-steps-aside-layout">
-        <div
-          class="wf-steps-aside"
-          :class="`wf-steps-aside-${pcStepShowPosition}`"
-        >
+        <div class="wf-steps-aside" :class="`wf-steps-aside-${pcStepShowPosition}`">
           <NCard
             :bordered="false"
             :title="$t('workflow.processDiagram')"
@@ -3661,22 +3773,33 @@ function onFoldedButtonSelect(key: string) {
                     [`wf-step-${getStepStatus(step)}`]: true
                   }"
                   style="cursor: pointer"
+                  role="button"
+                  tabindex="0"
                   @click="handleStepClick(idx, step)"
-                 role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <div class="wf-step-dot">
                     <!-- iconType=1 用内置 icon -->
-                    <template v-if="!step.stepIconList || step.stepIconList.iconType === '1' || step.stepIconList.iconType === 1">
+                    <template
+                      v-if="
+                        !step.stepIconList || step.stepIconList.iconType === '1' || step.stepIconList.iconType === 1
+                      "
+                    >
                       <Icon
                         v-if="getStepStatus(step) === 'finish'"
-                        icon="material-symbols:check-circle" aria-hidden="true"
+                        icon="material-symbols:check-circle"
+                        aria-hidden="true"
                       />
                       <Icon
                         v-else-if="getStepStatus(step) === 'process'"
-                        icon="material-symbols:progress-activity" aria-hidden="true"
+                        icon="material-symbols:progress-activity"
+                        aria-hidden="true"
                       />
                       <Icon
                         v-else-if="getStepStatus(step) === 'wait'"
-                        icon="material-symbols:circle-outline" aria-hidden="true"
+                        icon="material-symbols:circle-outline"
+                        aria-hidden="true"
                       />
                     </template>
                     <!-- 否则用后端返回的图标 -->
@@ -3684,8 +3807,8 @@ function onFoldedButtonSelect(key: string) {
                       v-else
                       :size="24"
                       :src="getStepIcon(step, getStepStatus(step)) || ''"
-                      @error="onAvatarError"
                       class="stepIcon"
+                      @error="onAvatarError"
                     />
                   </div>
                   <div class="wf-step-body">
@@ -3697,10 +3820,7 @@ function onFoldedButtonSelect(key: string) {
                     </div>
                     <div class="wf-step-meta">{{ step.assigneeName || '' }}</div>
                     <div v-if="step.dealTime" class="wf-step-time">{{ step.dealTime }}</div>
-                    <div
-                      v-if="idx === activeStepIdx || curStepId === step.id"
-                      class="wf-step-triangle"
-                    ></div>
+                    <div v-if="idx === activeStepIdx || curStepId === step.id" class="wf-step-triangle"></div>
                   </div>
                 </div>
               </div>
@@ -3708,20 +3828,17 @@ function onFoldedButtonSelect(key: string) {
 
             <!-- 左侧 Tab style=3（对齐 tr pcStepShowStyle=3） -->
             <template v-else-if="pcStepShowStyle === 3">
-              <NTabs
-                tab-position="left"
-                :value="activeStepIdx"
-                type="line"
-                class="wf-steps-tab-left"
-              >
-                <NTabPane
-                  v-for="(step, idx) in steps"
-                  :key="step.id"
-                  :name="idx"
-                  @click="handleStepClick(idx, step)"
-                >
+              <NTabs tab-position="left" :value="activeStepIdx" type="line" class="wf-steps-tab-left">
+                <NTabPane v-for="(step, idx) in steps" :key="step.id" :name="idx" @click="handleStepClick(idx, step)">
                   <template #tab>
-                    <div class="wf-step-tab-content" @click.stop="handleStepClick(idx, step)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                    <div
+                      class="wf-step-tab-content"
+                      role="button"
+                      tabindex="0"
+                      @click.stop="handleStepClick(idx, step)"
+                      @keydown.enter.prevent="$event.currentTarget?.click()"
+                      @keydown.space.prevent="$event.currentTarget?.click()"
+                    >
                       <NAvatar
                         v-if="getStepIcon(step, getStepStatus(step))"
                         :size="18"
@@ -3749,13 +3866,21 @@ function onFoldedButtonSelect(key: string) {
                   v-for="(step, idx) in steps"
                   :key="step.id"
                   :title="step.name"
-                  :description="step.assigneeName ? `${step.assigneeName}${step.dealTime ? ' · ' + step.dealTime : ''}` : (step.dealTime || '')"
-                  :status="getStepStatus(step) === 'finish' ? 'finish' : (getStepStatus(step) === 'process' ? 'process' : 'wait')"
-                  :icon="getStepStatus(step) === 'finish'
-                    ? () => h(Icon, { icon: 'material-symbols:check-circle', class: 'wf-naive-step-icon' })
-                    : (getStepStatus(step) === 'process'
-                      ? () => h(Icon, { icon: 'material-symbols:progress-activity', class: 'wf-naive-step-icon' })
-                      : undefined)"
+                  :description="
+                    step.assigneeName
+                      ? `${step.assigneeName}${step.dealTime ? ' · ' + step.dealTime : ''}`
+                      : step.dealTime || ''
+                  "
+                  :status="
+                    getStepStatus(step) === 'finish' ? 'finish' : getStepStatus(step) === 'process' ? 'process' : 'wait'
+                  "
+                  :icon="
+                    getStepStatus(step) === 'finish'
+                      ? () => h(Icon, { icon: 'material-symbols:check-circle', class: 'wf-naive-step-icon' })
+                      : getStepStatus(step) === 'process'
+                        ? () => h(Icon, { icon: 'material-symbols:progress-activity', class: 'wf-naive-step-icon' })
+                        : undefined
+                  "
                   @click="handleStepClick(idx, step)"
                 />
               </NSteps>
@@ -3773,13 +3898,21 @@ function onFoldedButtonSelect(key: string) {
                   v-for="(step, idx) in steps"
                   :key="step.id"
                   :title="step.name"
-                  :description="step.assigneeName ? `${step.assigneeName}${step.dealTime ? ' · ' + step.dealTime : ''}` : (step.dealTime || '')"
-                  :status="getStepStatus(step) === 'finish' ? 'finish' : (getStepStatus(step) === 'process' ? 'process' : 'wait')"
-                  :icon="getStepStatus(step) === 'finish'
-                    ? () => h(Icon, { icon: 'material-symbols:check-circle', class: 'wf-naive-step-icon' })
-                    : (getStepStatus(step) === 'process'
-                      ? () => h(Icon, { icon: 'material-symbols:progress-activity', class: 'wf-naive-step-icon' })
-                      : undefined)"
+                  :description="
+                    step.assigneeName
+                      ? `${step.assigneeName}${step.dealTime ? ' · ' + step.dealTime : ''}`
+                      : step.dealTime || ''
+                  "
+                  :status="
+                    getStepStatus(step) === 'finish' ? 'finish' : getStepStatus(step) === 'process' ? 'process' : 'wait'
+                  "
+                  :icon="
+                    getStepStatus(step) === 'finish'
+                      ? () => h(Icon, { icon: 'material-symbols:check-circle', class: 'wf-naive-step-icon' })
+                      : getStepStatus(step) === 'process'
+                        ? () => h(Icon, { icon: 'material-symbols:progress-activity', class: 'wf-naive-step-icon' })
+                        : undefined
+                  "
                   @click="handleStepClick(idx, step)"
                 />
               </NSteps>
@@ -3859,7 +3992,7 @@ function onFoldedButtonSelect(key: string) {
       <!-- ============== 步骤条 up/down 模式 ============== -->
       <div v-else-if="isTopOrBottom && showStepFlag" class="wf-steps-stack">
         <!-- 调试用：临时切换步骤条样式（始终显示，不受底部渲染状态影响） -->
-        <div style="display: flex; align-items: center; gap: 8px; padding: 4px 20px 0; font-size: 12px; color: #999;">
+        <div style="display: flex; align-items: center; gap: 8px; padding: 4px 20px 0; font-size: 12px; color: #999">
           <span>调试-强制样式：</span>
           <NSelect
             :value="debugForceStepStyle.value"
@@ -3875,7 +4008,10 @@ function onFoldedButtonSelect(key: string) {
             style="width: 180px"
             @update:value="onDebugStepStyleChange"
           />
-          <span>当前生效样式: {{ debugForceStepStyle.value === 0 ? '0(跟随后端)' : debugForceStepStyle.value }} | pcStepShowStyle: {{ pcStepShowStyle }}</span>
+          <span>
+            当前生效样式: {{ debugForceStepStyle.value === 0 ? '0(跟随后端)' : debugForceStepStyle.value }} |
+            pcStepShowStyle: {{ pcStepShowStyle }}
+          </span>
         </div>
 
         <!-- ============== 顶部步骤条 ============== -->
@@ -3883,7 +4019,11 @@ function onFoldedButtonSelect(key: string) {
           <NCard
             :bordered="false"
             class="wf-steps-card"
-            :style="{ borderRadius: headRadius, width: flowWidthStyle, margin: flowWidthStyle === '100%' ? '0' : '0 auto' }"
+            :style="{
+              borderRadius: headRadius,
+              width: flowWidthStyle,
+              margin: flowWidthStyle === '100%' ? '0' : '0 auto'
+            }"
             :content-style="{ padding: '12px 20px' }"
           >
             <!-- ============== 样式一：NSteps 原生横向步骤条（圆形节点+连线+步骤名） ============== -->
@@ -3898,18 +4038,31 @@ function onFoldedButtonSelect(key: string) {
                   v-for="(step, idx) in steps"
                   :key="step.id"
                   :title="step.name"
-                  :description="step.assigneeName ? `${step.assigneeName}${step.dealTime ? ' · ' + step.dealTime : ''}` : (step.dealTime || '')"
-                  :status="getStepStatus(step) === 'finish' ? 'finish' : (getStepStatus(step) === 'process' ? 'process' : 'wait')"
-                  :icon="getStepStatus(step) === 'finish'
-                    ? () => h(Icon, { icon: 'material-symbols:check-circle', class: 'wf-naive-step-icon' })
-                    : (getStepStatus(step) === 'process'
-                      ? () => h(Icon, { icon: 'material-symbols:progress-activity', class: 'wf-naive-step-icon' })
-                      : undefined)"
+                  :description="
+                    step.assigneeName
+                      ? `${step.assigneeName}${step.dealTime ? ' · ' + step.dealTime : ''}`
+                      : step.dealTime || ''
+                  "
+                  :status="
+                    getStepStatus(step) === 'finish' ? 'finish' : getStepStatus(step) === 'process' ? 'process' : 'wait'
+                  "
+                  :icon="
+                    getStepStatus(step) === 'finish'
+                      ? () => h(Icon, { icon: 'material-symbols:check-circle', class: 'wf-naive-step-icon' })
+                      : getStepStatus(step) === 'process'
+                        ? () => h(Icon, { icon: 'material-symbols:progress-activity', class: 'wf-naive-step-icon' })
+                        : undefined
+                  "
                   @click="handleStepClick(idx, step)"
                 />
               </NSteps>
             </div>
-            <div v-else-if="pcStepShowStyle === 1" style="color: #999; font-size: 13px; text-align: center; padding: 8px">暂无步骤数据</div>
+            <div
+              v-else-if="pcStepShowStyle === 1"
+              style="color: #999; font-size: 13px; text-align: center; padding: 8px"
+            >
+              暂无步骤数据
+            </div>
 
             <!-- ============== 样式二：NSteps progress-dot 横向时间轴（带节点指示器） ============== -->
             <div v-else-if="pcStepShowStyle === 2 && steps.length > 0" class="wf-steps-naive">
@@ -3924,13 +4077,21 @@ function onFoldedButtonSelect(key: string) {
                   v-for="(step, idx) in steps"
                   :key="step.id"
                   :title="step.name"
-                  :description="step.assigneeName ? `${step.assigneeName}${step.dealTime ? ' · ' + step.dealTime : ''}` : (step.dealTime || '')"
-                  :status="getStepStatus(step) === 'finish' ? 'finish' : (getStepStatus(step) === 'process' ? 'process' : 'wait')"
-                  :icon="getStepStatus(step) === 'finish'
-                    ? () => h(Icon, { icon: 'material-symbols:check-circle', class: 'wf-naive-step-icon' })
-                    : (getStepStatus(step) === 'process'
-                      ? () => h(Icon, { icon: 'material-symbols:progress-activity', class: 'wf-naive-step-icon' })
-                      : undefined)"
+                  :description="
+                    step.assigneeName
+                      ? `${step.assigneeName}${step.dealTime ? ' · ' + step.dealTime : ''}`
+                      : step.dealTime || ''
+                  "
+                  :status="
+                    getStepStatus(step) === 'finish' ? 'finish' : getStepStatus(step) === 'process' ? 'process' : 'wait'
+                  "
+                  :icon="
+                    getStepStatus(step) === 'finish'
+                      ? () => h(Icon, { icon: 'material-symbols:check-circle', class: 'wf-naive-step-icon' })
+                      : getStepStatus(step) === 'process'
+                        ? () => h(Icon, { icon: 'material-symbols:progress-activity', class: 'wf-naive-step-icon' })
+                        : undefined
+                  "
                   @click="handleStepClick(idx, step)"
                 />
               </NSteps>
@@ -3948,13 +4109,21 @@ function onFoldedButtonSelect(key: string) {
                   v-for="(step, idx) in steps"
                   :key="step.id"
                   :title="step.name"
-                  :description="step.assigneeName ? `${step.assigneeName}${step.dealTime ? ' · ' + step.dealTime : ''}` : (step.dealTime || '')"
-                  :status="getStepStatus(step) === 'finish' ? 'finish' : (getStepStatus(step) === 'process' ? 'process' : 'wait')"
-                  :icon="getStepStatus(step) === 'finish'
-                    ? () => h(Icon, { icon: 'material-symbols:check-circle', class: 'wf-naive-step-icon' })
-                    : (getStepStatus(step) === 'process'
-                      ? () => h(Icon, { icon: 'material-symbols:progress-activity', class: 'wf-naive-step-icon' })
-                      : undefined)"
+                  :description="
+                    step.assigneeName
+                      ? `${step.assigneeName}${step.dealTime ? ' · ' + step.dealTime : ''}`
+                      : step.dealTime || ''
+                  "
+                  :status="
+                    getStepStatus(step) === 'finish' ? 'finish' : getStepStatus(step) === 'process' ? 'process' : 'wait'
+                  "
+                  :icon="
+                    getStepStatus(step) === 'finish'
+                      ? () => h(Icon, { icon: 'material-symbols:check-circle', class: 'wf-naive-step-icon' })
+                      : getStepStatus(step) === 'process'
+                        ? () => h(Icon, { icon: 'material-symbols:progress-activity', class: 'wf-naive-step-icon' })
+                        : undefined
+                  "
                   @click="handleStepClick(idx, step)"
                 />
               </NSteps>
@@ -3972,13 +4141,21 @@ function onFoldedButtonSelect(key: string) {
                   v-for="(step, idx) in steps"
                   :key="step.id"
                   :title="step.name"
-                  :description="step.assigneeName ? `${step.assigneeName}${step.dealTime ? ' · ' + step.dealTime : ''}` : (step.dealTime || '')"
-                  :status="getStepStatus(step) === 'finish' ? 'finish' : (getStepStatus(step) === 'process' ? 'process' : 'wait')"
-                  :icon="getStepStatus(step) === 'finish'
-                    ? () => h(Icon, { icon: 'material-symbols:check-circle', class: 'wf-naive-step-icon' })
-                    : (getStepStatus(step) === 'process'
-                      ? () => h(Icon, { icon: 'material-symbols:progress-activity', class: 'wf-naive-step-icon' })
-                      : undefined)"
+                  :description="
+                    step.assigneeName
+                      ? `${step.assigneeName}${step.dealTime ? ' · ' + step.dealTime : ''}`
+                      : step.dealTime || ''
+                  "
+                  :status="
+                    getStepStatus(step) === 'finish' ? 'finish' : getStepStatus(step) === 'process' ? 'process' : 'wait'
+                  "
+                  :icon="
+                    getStepStatus(step) === 'finish'
+                      ? () => h(Icon, { icon: 'material-symbols:check-circle', class: 'wf-naive-step-icon' })
+                      : getStepStatus(step) === 'process'
+                        ? () => h(Icon, { icon: 'material-symbols:progress-activity', class: 'wf-naive-step-icon' })
+                        : undefined
+                  "
                   @click="handleStepClick(idx, step)"
                 />
               </NSteps>
@@ -4049,11 +4226,18 @@ function onFoldedButtonSelect(key: string) {
         </div>
 
         <!-- ============== 底部步骤条（调试模式下 debugForceStepStyle 有值时也强制渲染） ============== -->
-        <div v-if="(pcStepShowPosition === 'down' || pcStepShowPosition === 'bottom') || debugForceStepStyle.value > 0" class="wf-steps-bar">
+        <div
+          v-if="pcStepShowPosition === 'down' || pcStepShowPosition === 'bottom' || debugForceStepStyle.value > 0"
+          class="wf-steps-bar"
+        >
           <NCard
             :bordered="false"
             class="wf-steps-card"
-            :style="{ borderRadius: headRadius, width: flowWidthStyle, margin: flowWidthStyle === '100%' ? '0' : '0 auto' }"
+            :style="{
+              borderRadius: headRadius,
+              width: flowWidthStyle,
+              margin: flowWidthStyle === '100%' ? '0' : '0 auto'
+            }"
             :content-style="{ padding: '12px 20px' }"
           >
             <!-- ============== 样式一：NSteps 原生横向步骤条（圆形节点+连线+步骤名） ============== -->
@@ -4068,18 +4252,31 @@ function onFoldedButtonSelect(key: string) {
                   v-for="(step, idx) in steps"
                   :key="step.id"
                   :title="step.name"
-                  :description="step.assigneeName ? `${step.assigneeName}${step.dealTime ? ' · ' + step.dealTime : ''}` : (step.dealTime || '')"
-                  :status="getStepStatus(step) === 'finish' ? 'finish' : (getStepStatus(step) === 'process' ? 'process' : 'wait')"
-                  :icon="getStepStatus(step) === 'finish'
-                    ? () => h(Icon, { icon: 'material-symbols:check-circle', class: 'wf-naive-step-icon' })
-                    : (getStepStatus(step) === 'process'
-                      ? () => h(Icon, { icon: 'material-symbols:progress-activity', class: 'wf-naive-step-icon' })
-                      : undefined)"
+                  :description="
+                    step.assigneeName
+                      ? `${step.assigneeName}${step.dealTime ? ' · ' + step.dealTime : ''}`
+                      : step.dealTime || ''
+                  "
+                  :status="
+                    getStepStatus(step) === 'finish' ? 'finish' : getStepStatus(step) === 'process' ? 'process' : 'wait'
+                  "
+                  :icon="
+                    getStepStatus(step) === 'finish'
+                      ? () => h(Icon, { icon: 'material-symbols:check-circle', class: 'wf-naive-step-icon' })
+                      : getStepStatus(step) === 'process'
+                        ? () => h(Icon, { icon: 'material-symbols:progress-activity', class: 'wf-naive-step-icon' })
+                        : undefined
+                  "
                   @click="handleStepClick(idx, step)"
                 />
               </NSteps>
             </div>
-            <div v-else-if="pcStepShowStyle === 1" style="color: #999; font-size: 13px; text-align: center; padding: 8px">暂无步骤数据</div>
+            <div
+              v-else-if="pcStepShowStyle === 1"
+              style="color: #999; font-size: 13px; text-align: center; padding: 8px"
+            >
+              暂无步骤数据
+            </div>
 
             <!-- 样式二：NSteps progress-dot 横向时间轴（底部） -->
             <div v-else-if="pcStepShowStyle === 2 && steps.length > 0" class="wf-steps-naive">
@@ -4094,13 +4291,21 @@ function onFoldedButtonSelect(key: string) {
                   v-for="(step, idx) in steps"
                   :key="step.id"
                   :title="step.name"
-                  :description="step.assigneeName ? `${step.assigneeName}${step.dealTime ? ' · ' + step.dealTime : ''}` : (step.dealTime || '')"
-                  :status="getStepStatus(step) === 'finish' ? 'finish' : (getStepStatus(step) === 'process' ? 'process' : 'wait')"
-                  :icon="getStepStatus(step) === 'finish'
-                    ? () => h(Icon, { icon: 'material-symbols:check-circle', class: 'wf-naive-step-icon' })
-                    : (getStepStatus(step) === 'process'
-                      ? () => h(Icon, { icon: 'material-symbols:progress-activity', class: 'wf-naive-step-icon' })
-                      : undefined)"
+                  :description="
+                    step.assigneeName
+                      ? `${step.assigneeName}${step.dealTime ? ' · ' + step.dealTime : ''}`
+                      : step.dealTime || ''
+                  "
+                  :status="
+                    getStepStatus(step) === 'finish' ? 'finish' : getStepStatus(step) === 'process' ? 'process' : 'wait'
+                  "
+                  :icon="
+                    getStepStatus(step) === 'finish'
+                      ? () => h(Icon, { icon: 'material-symbols:check-circle', class: 'wf-naive-step-icon' })
+                      : getStepStatus(step) === 'process'
+                        ? () => h(Icon, { icon: 'material-symbols:progress-activity', class: 'wf-naive-step-icon' })
+                        : undefined
+                  "
                   @click="handleStepClick(idx, step)"
                 />
               </NSteps>
@@ -4118,13 +4323,21 @@ function onFoldedButtonSelect(key: string) {
                   v-for="(step, idx) in steps"
                   :key="step.id"
                   :title="step.name"
-                  :description="step.assigneeName ? `${step.assigneeName}${step.dealTime ? ' · ' + step.dealTime : ''}` : (step.dealTime || '')"
-                  :status="getStepStatus(step) === 'finish' ? 'finish' : (getStepStatus(step) === 'process' ? 'process' : 'wait')"
-                  :icon="getStepStatus(step) === 'finish'
-                    ? () => h(Icon, { icon: 'material-symbols:check-circle', class: 'wf-naive-step-icon' })
-                    : (getStepStatus(step) === 'process'
-                      ? () => h(Icon, { icon: 'material-symbols:progress-activity', class: 'wf-naive-step-icon' })
-                      : undefined)"
+                  :description="
+                    step.assigneeName
+                      ? `${step.assigneeName}${step.dealTime ? ' · ' + step.dealTime : ''}`
+                      : step.dealTime || ''
+                  "
+                  :status="
+                    getStepStatus(step) === 'finish' ? 'finish' : getStepStatus(step) === 'process' ? 'process' : 'wait'
+                  "
+                  :icon="
+                    getStepStatus(step) === 'finish'
+                      ? () => h(Icon, { icon: 'material-symbols:check-circle', class: 'wf-naive-step-icon' })
+                      : getStepStatus(step) === 'process'
+                        ? () => h(Icon, { icon: 'material-symbols:progress-activity', class: 'wf-naive-step-icon' })
+                        : undefined
+                  "
                   @click="handleStepClick(idx, step)"
                 />
               </NSteps>
@@ -4142,13 +4355,21 @@ function onFoldedButtonSelect(key: string) {
                   v-for="(step, idx) in steps"
                   :key="step.id"
                   :title="step.name"
-                  :description="step.assigneeName ? `${step.assigneeName}${step.dealTime ? ' · ' + step.dealTime : ''}` : (step.dealTime || '')"
-                  :status="getStepStatus(step) === 'finish' ? 'finish' : (getStepStatus(step) === 'process' ? 'process' : 'wait')"
-                  :icon="getStepStatus(step) === 'finish'
-                    ? () => h(Icon, { icon: 'material-symbols:check-circle', class: 'wf-naive-step-icon' })
-                    : (getStepStatus(step) === 'process'
-                      ? () => h(Icon, { icon: 'material-symbols:progress-activity', class: 'wf-naive-step-icon' })
-                      : undefined)"
+                  :description="
+                    step.assigneeName
+                      ? `${step.assigneeName}${step.dealTime ? ' · ' + step.dealTime : ''}`
+                      : step.dealTime || ''
+                  "
+                  :status="
+                    getStepStatus(step) === 'finish' ? 'finish' : getStepStatus(step) === 'process' ? 'process' : 'wait'
+                  "
+                  :icon="
+                    getStepStatus(step) === 'finish'
+                      ? () => h(Icon, { icon: 'material-symbols:check-circle', class: 'wf-naive-step-icon' })
+                      : getStepStatus(step) === 'process'
+                        ? () => h(Icon, { icon: 'material-symbols:progress-activity', class: 'wf-naive-step-icon' })
+                        : undefined
+                  "
                   @click="handleStepClick(idx, step)"
                 />
               </NSteps>
@@ -4225,9 +4446,9 @@ function onFoldedButtonSelect(key: string) {
     <!-- 流程图（对齐 tr line 1702 procImage.showImage('inst', instId, name, stepId)） -->
     <ProcessImage
       v-if="showProcessImage"
+      :id="instanceId"
       v-model:visible="showProcessImage"
       type="inst"
-      :id="instanceId"
       :step-id="stepId"
       :name="displayTitle"
     />
@@ -4260,7 +4481,8 @@ function onFoldedButtonSelect(key: string) {
       @ok="onEntrustOk"
     />
 
-    <!-- 用户选择器（对齐 tr line 1700 userSelectorModel.show()）
+    <!--
+ 用户选择器（对齐 tr line 1700 userSelectorModel.show()）
          20260802-改造：统一文档版 UserSelector（设计器版，el-dialog）
          接入方式：ref+show()。所有"选人"入口（抄送 / 加签 / StepSelector 添加用户）都调 openUserSelector() 打开。
          业务路由在 onUserSelectorConfirm 中按 userSelectorType 路由。
@@ -4273,7 +4495,8 @@ function onFoldedButtonSelect(key: string) {
       @cancel="onUserSelectorCancel"
     />
 
-    <!-- 步骤选择器（对齐 tr line 1698 stpselector.show()）
+    <!--
+ 步骤选择器（对齐 tr line 1698 stpselector.show()）
          20260722-修复：移除了冗余的 :inst-id/:task-id/:step-id props，
          数据通过 stepSelectorRef.value?.show(instId, taskId, stepId, workName) 传入。
          事件监听从 @ok 触发 onStepSelectorOk。
@@ -4288,11 +4511,7 @@ function onFoldedButtonSelect(key: string) {
     />
 
     <!-- 数据选择器（对齐 tr line 1699 dataSelector.showData()） -->
-    <DataSelector
-      v-if="showDataSelector"
-      v-model:visible="showDataSelector"
-      @ok="onDataSelectorOk"
-    />
+    <DataSelector v-if="showDataSelector" v-model:visible="showDataSelector" @ok="onDataSelectorOk" />
 
     <!-- 表单详情（对齐 tr line 1707 formDetail.handleShow(item, flowId, sn, readOnly, instId, curStepFormFields, edit)） -->
     <FormDetail
@@ -4311,7 +4530,7 @@ function onFoldedButtonSelect(key: string) {
       preset="card"
       style="width: auto; max-width: 90vw"
       :show-icon="false"
-      :title="''"
+      title=""
     >
       <img v-if="imagePreview.src" :src="imagePreview.src" style="max-width: 100%; max-height: 80vh" alt="" />
     </NModal>
@@ -4321,36 +4540,56 @@ function onFoldedButtonSelect(key: string) {
       点 ▲/▼ 展开/折叠。展开时显示 4 个区块：暂存请求、暂存响应、加载请求、加载响应。
       仅显示调试字段，不暴露表单内容（fieldCount/fields 元数据）。
     -->
-    <div
-      style="position: fixed; right: 12px; bottom: 12px; z-index: 9999; width: 460px; max-width: 90vw;"
-    >
+    <div style="position: fixed; right: 12px; bottom: 12px; z-index: 9999; width: 460px; max-width: 90vw">
       <NButton
         size="tiny"
         :type="diagPanelOpen ? 'primary' : 'default'"
-        style="width: 100%; margin-bottom: 4px;"
+        style="width: 100%; margin-bottom: 4px"
         @click="diagPanelOpen = !diagPanelOpen"
       >
         {{ diagPanelOpen ? '▼' : '▲' }} 调试面板（暂存/加载请求与响应）
       </NButton>
       <div
         v-if="diagPanelOpen"
-        style="background: #1e1e1e; color: #d4d4d4; padding: 8px; border-radius: 4px; max-height: 60vh; overflow-y: auto; font-family: ui-monospace, Consolas, monospace; font-size: 11px; line-height: 1.5;"
+        style="
+          background: #1e1e1e;
+          color: #d4d4d4;
+          padding: 8px;
+          border-radius: 4px;
+          max-height: 60vh;
+          overflow-y: auto;
+          font-family: ui-monospace, Consolas, monospace;
+          font-size: 11px;
+          line-height: 1.5;
+        "
       >
-        <div style="margin-bottom: 6px;">
-          <div style="color: #569cd6; font-weight: bold; margin-bottom: 2px;">📤 暂存请求（POST /workflow/formdata/save）</div>
-          <pre style="margin: 0; white-space: pre-wrap; word-break: break-all;">{{ JSON.stringify(diagSaveReq, null, 2) || '(尚未触发暂存)' }}</pre>
+        <div style="margin-bottom: 6px">
+          <div style="color: #569cd6; font-weight: bold; margin-bottom: 2px">
+            📤 暂存请求（POST /workflow/formdata/save）
+          </div>
+          <pre style="margin: 0; white-space: pre-wrap; word-break: break-all">{{
+            JSON.stringify(diagSaveReq, null, 2) || '(尚未触发暂存)'
+          }}</pre>
         </div>
-        <div style="margin-bottom: 6px;">
-          <div style="color: #4ec9b0; font-weight: bold; margin-bottom: 2px;">📥 暂存响应（后端返回）</div>
-          <pre style="margin: 0; white-space: pre-wrap; word-break: break-all;">{{ JSON.stringify(diagSaveRes, null, 2) || '(尚未触发暂存)' }}</pre>
+        <div style="margin-bottom: 6px">
+          <div style="color: #4ec9b0; font-weight: bold; margin-bottom: 2px">📥 暂存响应（后端返回）</div>
+          <pre style="margin: 0; white-space: pre-wrap; word-break: break-all">{{
+            JSON.stringify(diagSaveRes, null, 2) || '(尚未触发暂存)'
+          }}</pre>
         </div>
-        <div style="margin-bottom: 6px;">
-          <div style="color: #569cd6; font-weight: bold; margin-bottom: 2px;">📤 加载请求（GET /workflow/formdata/load）</div>
-          <pre style="margin: 0; white-space: pre-wrap; word-break: break-all;">{{ JSON.stringify(diagLoadReq, null, 2) || '(尚未触发加载)' }}</pre>
+        <div style="margin-bottom: 6px">
+          <div style="color: #569cd6; font-weight: bold; margin-bottom: 2px">
+            📤 加载请求（GET /workflow/formdata/load）
+          </div>
+          <pre style="margin: 0; white-space: pre-wrap; word-break: break-all">{{
+            JSON.stringify(diagLoadReq, null, 2) || '(尚未触发加载)'
+          }}</pre>
         </div>
         <div>
-          <div style="color: #4ec9b0; font-weight: bold; margin-bottom: 2px;">📥 加载响应（后端返回）</div>
-          <pre style="margin: 0; white-space: pre-wrap; word-break: break-all;">{{ JSON.stringify(diagLoadRes, null, 2) || '(尚未触发加载)' }}</pre>
+          <div style="color: #4ec9b0; font-weight: bold; margin-bottom: 2px">📥 加载响应（后端返回）</div>
+          <pre style="margin: 0; white-space: pre-wrap; word-break: break-all">{{
+            JSON.stringify(diagLoadRes, null, 2) || '(尚未触发加载)'
+          }}</pre>
         </div>
       </div>
     </div>
@@ -4687,7 +4926,6 @@ function onFoldedButtonSelect(key: string) {
 .wf-naive-step-icon {
   color: inherit;
 }
-
 
 // ============== 内容区 ==============
 .wf-content-main {

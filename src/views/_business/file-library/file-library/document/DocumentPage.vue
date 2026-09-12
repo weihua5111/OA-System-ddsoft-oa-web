@@ -383,6 +383,7 @@
 </template>
 
 <script setup lang="ts">
+import { openFilePreview } from '@/components/file-viewer';
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue';
 import { useRoute } from 'vue-router';
 import { useMessage, useDialog } from 'naive-ui';
@@ -414,6 +415,20 @@ import {
 } from '../preview/file-preview-api';
 import type { FileItem, PathCrumbItem, SortType } from '@/types/api/file';
 import folderIcon from '@/assets/images/png/filesystem/wenjianjia.svg';
+
+// 【对齐旧tr 旧tr/src/components/File/DocumentPage/DeleteProgressModal.vue:批量删除进度】
+import { smartDelete, type DeleteProgress } from '@/utils/batchDelete';
+
+// 组件导入
+import LeftSideMenu from './components/LeftSideMenu.vue';
+import DocumentHeader from './components/DocumentHeader.vue';
+import FileBox from './components/FileBox.vue';
+import FileList from './components/FileList.vue';
+import ContextMenu from './components/ContextMenu.vue';
+import ContextNotOnFile from './components/ContextNotOnFile.vue';
+import LogCpn from './components/LogCpn.vue';
+import DirLogCpn from './components/DirLogCpn.vue';
+import AuthorityCpn from './components/AuthorityCpn.vue';
 
 // 【对齐旧tr 旧tr/src/utils/sortWorker:Web Worker排序】 - Worker排序阈值
 const WORKER_SORT_THRESHOLD = 1000;
@@ -542,20 +557,6 @@ function sortFilesMainThread(
 
   return [...dirList, ...fileList];
 }
-
-// 【对齐旧tr 旧tr/src/components/File/DocumentPage/DeleteProgressModal.vue:批量删除进度】
-import { smartDelete, type DeleteProgress } from '@/utils/batchDelete';
-
-// 组件导入
-import LeftSideMenu from './components/LeftSideMenu.vue';
-import DocumentHeader from './components/DocumentHeader.vue';
-import FileBox from './components/FileBox.vue';
-import FileList from './components/FileList.vue';
-import ContextMenu from './components/ContextMenu.vue';
-import ContextNotOnFile from './components/ContextNotOnFile.vue';
-import LogCpn from './components/LogCpn.vue';
-import DirLogCpn from './components/DirLogCpn.vue';
-import AuthorityCpn from './components/AuthorityCpn.vue';
 import ShareCpn from './components/ShareCpn.vue';
 import SortTypeCpn from './components/SortTypeCpn.vue';
 import ShowTypeCpn from './components/ShowTypeCpn.vue';
@@ -743,7 +744,7 @@ async function getFolderFiles(id: string | number) {
       await fetchReadShareDir({ shareId: shareDir.id });
     }
   }
-  
+
   listLoadingFlag.value = true;
   try {
     const res = await fetchGetFileInfoById({ fileId: id });
@@ -758,7 +759,7 @@ async function getFolderFiles(id: string | number) {
         res.data.authRel.ownerAuth,
         res.data.authRel.loggerAuth
       ];
-      
+
       // 搜索结果页面点击进入文件夹
       if (currentShowPath.value.some(p => p.searchResultCrumb)) {
         fileStore.setTarget({});
@@ -826,7 +827,7 @@ async function inputNewNameEnter(newName: string) {
     message.warning('文件名不能为空');
     return;
   }
-  
+
   try {
     const res = await fetchRename({
       fileId: currentTarget.id,
@@ -867,16 +868,17 @@ async function addFolderInputEnter() {
     newFolderName.value = '';
     return;
   }
-  
-  const parentInfo = currentShowPath.value.length === 0
-    ? { id: rootId.value, path: fileStore.rootPath }
-    : currentShowPath.value[currentShowPath.value.length - 1];
-  
+
+  const parentInfo =
+    currentShowPath.value.length === 0
+      ? { id: rootId.value, path: fileStore.rootPath }
+      : currentShowPath.value[currentShowPath.value.length - 1];
+
   try {
     const params: any = { name: folderName };
     if (parentInfo?.id) params.parentId = parentInfo.id;
     if (parentInfo?.requestPath) params.parentPath = parentInfo.requestPath;
-    
+
     const res = await fetchCreateFile(params);
     if (res.code === 0 || res.code === '0') {
       message.success('创建新文件夹成功');
@@ -1066,13 +1068,13 @@ function handleFileUpload(file: { file: File }) {
     message.warning('你无权上传文件，上传文件需要"创建"权限或拥有者权限');
     return;
   }
-  
+
   const token = localStorage.getItem('pro__Access-Token');
   const tokenValue = token ? JSON.parse(token).value : '';
-  
+
   let path = '';
   let parentId = '';
-  
+
   if (currentShowPath.value.length === 0) {
     path = fileStore.rootPath;
     parentId = String(rootId.value);
@@ -1081,13 +1083,13 @@ function handleFileUpload(file: { file: File }) {
     path = parentInfo.requestPath;
     parentId = String(parentInfo.id);
   }
-  
+
   const formData = new FormData();
   formData.append('upfile', file.file);
   if (parentId) formData.append('parentId', parentId);
   formData.append('path', path);
   formData.append('type', 'normal');
-  
+
   fetch('/api/fe/file_upload/direct', {
     method: 'POST',
     headers: {
@@ -1134,14 +1136,14 @@ function recyclerClear() {
 async function recycle() {
   listLoadingFlag.value = true;
   let fileId: (string | number)[] = [];
-  
+
   if (checkedList.value.length > 0) {
     fileId = checkedList.value.map(e => e.id);
   } else {
     const currentTarget = target.value as FileItem;
     fileId = [currentTarget.id];
   }
-  
+
   try {
     const res = await fetchRestoreRecycle({ fileId });
     if (res.code === 0 || res.code === '0') {
@@ -1198,10 +1200,12 @@ function confirmDelete() {
   if (filesToDelete.length === 0) return;
 
   // 获取要删除的文件路径
-  const filePaths = filesToDelete.map((id: string | number) => {
-    const file = allFileList.value.find(f => f.id === id);
-    return file?.fileHref || String(id);
-  }).filter(Boolean);
+  const filePaths = filesToDelete
+    .map((id: string | number) => {
+      const file = allFileList.value.find(f => f.id === id);
+      return file?.fileHref || String(id);
+    })
+    .filter(Boolean);
 
   // 显示进度弹窗
   deleteProgressVisible.value = true;
@@ -1214,19 +1218,21 @@ function confirmDelete() {
   };
 
   // 执行批量删除
-  smartDelete(filePaths, (progress) => {
+  smartDelete(filePaths, progress => {
     deleteProgress.value = progress;
-  }).then((result) => {
-    if (result.success) {
-      message.success(`成功删除 ${result.deletedCount} 个文件`);
-    } else {
-      message.warning(`删除完成，${result.failedCount} 个文件删除失败`);
-    }
-    fileStore.needRequestFuc();
-  }).catch((error) => {
-    console.error('删除文件失败:', error);
-    message.error('删除文件失败');
-  });
+  })
+    .then(result => {
+      if (result.success) {
+        message.success(`成功删除 ${result.deletedCount} 个文件`);
+      } else {
+        message.warning(`删除完成，${result.failedCount} 个文件删除失败`);
+      }
+      fileStore.needRequestFuc();
+    })
+    .catch(error => {
+      console.error('删除文件失败:', error);
+      message.error('删除文件失败');
+    });
 }
 
 // 处理删除进度弹窗关闭
@@ -1269,7 +1275,7 @@ function handleReuploadFileChange(e: Event) {
 }
 
 // 监听重新上传标志，触发文件选择
-watch(reuploadFlag, (newVal) => {
+watch(reuploadFlag, newVal => {
   if (newVal) {
     // 触发隐藏的文件输入框点击
     nextTick(() => {
@@ -1292,7 +1298,7 @@ function copyToClipboard(text: string) {
 // 复制文件夹Url
 function handleCopyFolderUrl() {
   const currentTarget = target.value as FileItem;
-  const link = window.location.host + '/file-library?fileId=' + currentTarget.id;
+  const link = `${window.location.host}/file-library?fileId=${currentTarget.id}`;
   copyToClipboard(link);
   message.success('文件夹链接已复制到剪贴板');
 }
@@ -1303,7 +1309,7 @@ function trueView() {
   // 显示原始URL路径
   message.info(currentTarget.origUrl || currentTarget.fileHref);
   // 复制完整真实路径到剪贴板
-  const realPath = 'D:/data/jeespring/upload' + currentTarget.fileHref;
+  const realPath = `D:/data/jeespring/upload${currentTarget.fileHref}`;
   copyToClipboard(realPath);
 }
 
@@ -1311,7 +1317,7 @@ function trueView() {
 function onEdit() {
   const currentTarget = target.value as FileItem;
   const ext = currentTarget.fileShowName.toLowerCase();
-  
+
   if (ext.endsWith('.doc') || ext.endsWith('.docx') || ext.endsWith('.xls') || ext.endsWith('.xlsx')) {
     window.open(`/api/fe/tempOfficeEdit/open?fileUrl=${currentTarget.fileHref}&mode=edit`, '_blank');
   } else if (/\.(jpg|jpeg|png|gif|bmp|webp)$/.test(ext)) {
@@ -1472,10 +1478,16 @@ async function handleOpenXls(id: string | number) {
 
         rule.filter.forEach((e: any) => {
           if (e.filterMode === 'column') {
-            const obj = { column: e.modeVal, value: e.fixedVal || e.expression || `${e.fileId}!${e.sheetName}!${e.cell}` };
+            const obj = {
+              column: e.modeVal,
+              value: e.fixedVal || e.expression || `${e.fileId}!${e.sheetName}!${e.cell}`
+            };
             filterList.push(obj);
           } else if (e.filterMode === 'cell') {
-            const obj = { cell: e.modeVal, value: e.fixedVal || e.expression || `${e.fileId}!${e.sheetName}!${e.cell}` };
+            const obj = {
+              cell: e.modeVal,
+              value: e.fixedVal || e.expression || `${e.fileId}!${e.sheetName}!${e.cell}`
+            };
             setValList.push(obj);
           }
         });
@@ -1493,19 +1505,23 @@ async function handleOpenXls(id: string | number) {
         const createRes = await fetchCreateLinkFile(data);
         if (createRes.code === '0' || createRes.code === 0) {
           const previewSource = onlineForm.value.previewSource || '';
-          const previewUrl = getOnlinePreviewUrl(previewSource, createRes.data!.fileUrl);
-          window.open(previewUrl, '_blank');
+          openFilePreview({
+            fileName: createRes.data!.fileName || '文件',
+            fileHref: createRes.data!.fileUrl
+          });
         } else {
-          message.error('生成筛选文件失败，' + createRes.message);
+          message.error(`生成筛选文件失败，${createRes.message}`);
         }
       } else {
         // 无筛选规则，直接打开原文件
         const previewSource = onlineForm.value.previewSource || '';
-        const previewUrl = getOnlinePreviewUrl(previewSource, resData!.fileUrl);
-        window.open(previewUrl, '_blank');
+        openFilePreview({
+          fileName: resData!.fileName || currentTarget?.fileShowName || '文件',
+          fileHref: resData!.fileUrl
+        });
       }
     } else {
-      message.error('请求个人筛选权限信息出错，' + res.message);
+      message.error(`请求个人筛选权限信息出错，${res.message}`);
     }
   } catch (error) {
     message.error('请求个人筛选权限信息出错');
@@ -1554,7 +1570,7 @@ watch(leftMenuKey, () => {
   fileStore.setCheckedList([]);
   fileStore.setTarget({});
   allFileList.value = [];
-  
+
   if (leftMenuKey.value === 0) {
     firstGetFiles();
   } else if (leftMenuKey.value === 2) {
@@ -1599,13 +1615,13 @@ onMounted(() => {
   if (showTypeQuery && typeof showTypeQuery === 'string') {
     fileStore.changeShowType(showTypeQuery as 'box' | 'list');
   }
-  
+
   // 初始化系统配置（在线预览地址等）
   initOnlineForm();
-  
+
   // 获取常用文件
   getFileInCommonUse();
-  
+
   // 添加 resize 监听
   window.addEventListener('resize', resizeHandler);
 });

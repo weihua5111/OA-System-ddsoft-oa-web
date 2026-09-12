@@ -10,6 +10,7 @@ import { NButton, NImage, NImagePreview, NModal, NPopover, NScrollbar, NSpace, N
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import { getLocale } from '@/utils/format';
 import { getDefaultAvatarBySex, normalizeSexValue } from '@/utils/avatar';
+import { openFilePreview } from '@/components/file-viewer';
 import type { Message } from '../types/im';
 import { resolveImStaticUrl } from '../utils/media-url';
 import { sortImMessagesChronological } from '../utils/message-normalize';
@@ -876,6 +877,36 @@ function handleDownload(msg: Message) {
   link.click();
 }
 
+/** 原始存储路径（供 kk 拼绝对 URL） */
+function getRawFileHref(msg: any): string {
+  if (!msg) return '';
+  return String(msg.fileUrl ?? msg.url ?? msg.content ?? msg.msgContent ?? '').trim();
+}
+
+/** 点文件：全站统一预览 */
+function handleFilePreview(msg: Message | any) {
+  if (!msg || (msg as Message).fileStatus === 'sending') return;
+  const raw = getRawFileHref(msg);
+  const viewer = getMediaUrl(msg) || resolveImStaticUrl(raw);
+  if (!viewer && !raw) {
+    window.$message?.warning('文件地址不存在');
+    return;
+  }
+  openFilePreview({
+    fileName: msg.fileName || getFileNameFromPath(raw) || getFileNameFromPath(viewer) || '文件',
+    fileHref: raw || viewer,
+    viewerUrl: viewer || resolveImStaticUrl(raw),
+    fileSize: getMessageFileSize(msg)
+  });
+}
+
+function handleFilePreviewFromParts(fileUrl: string, fileName?: string) {
+  handleFilePreview({
+    content: fileUrl,
+    fileUrl,
+    fileName: fileName || getFileNameFromPath(fileUrl) || '文件'
+  } as Message);
+}
 function handleCopy(msg: Message) {
   const content = msg.content || '';
   navigator.clipboard.writeText(content).then(() => {
@@ -1161,11 +1192,10 @@ onMounted(() => {
                           role="button"
                           tabindex="0"
                           @click.stop="
-                            handleDownload({
-                              ...msg,
-                              content: getReplyMediaUrlByReply(reply),
-                              fileName: getReplyFileNameByReply(reply)
-                            } as any)
+                            handleFilePreviewFromParts(
+                              getReplyMediaUrlByReply(reply) || reply?.content || reply?.fileUrl || '',
+                              getReplyFileNameByReply(reply)
+                            )
                           "
                           @keydown.enter.prevent="$event.currentTarget?.click()"
                           @keydown.space.prevent="$event.currentTarget?.click()"
@@ -1239,7 +1269,10 @@ onMounted(() => {
                   class="file-content"
                   role="button"
                   tabindex="0"
-                  @click.stop="handleDownload(msg)"
+                  :data-file-href="getRawFileHref(msg)"
+                  :data-file-name="msg.fileName || getFileNameFromPath(getRawFileHref(msg)) || '文件'"
+                  :data-file-size="getMessageFileSize(msg) || undefined"
+                  @click.stop="handleFilePreview(msg)"
                   @keydown.enter.prevent="$event.currentTarget?.click()"
                   @keydown.space.prevent="$event.currentTarget?.click()"
                 >
@@ -1313,11 +1346,10 @@ onMounted(() => {
                           role="button"
                           tabindex="0"
                           @click.stop="
-                            handleDownload({
-                              ...msg,
-                              content: getReplyMediaUrlByReply(reply),
-                              fileName: getReplyFileNameByReply(reply)
-                            } as any)
+                            handleFilePreviewFromParts(
+                              getReplyMediaUrlByReply(reply) || reply?.content || reply?.fileUrl || '',
+                              getReplyFileNameByReply(reply)
+                            )
                           "
                           @keydown.enter.prevent="$event.currentTarget?.click()"
                           @keydown.space.prevent="$event.currentTarget?.click()"
@@ -1391,7 +1423,10 @@ onMounted(() => {
                   class="file-content"
                   role="button"
                   tabindex="0"
-                  @click.stop="handleDownload(msg)"
+                  :data-file-href="getRawFileHref(msg)"
+                  :data-file-name="msg.fileName || getFileNameFromPath(getRawFileHref(msg)) || '文件'"
+                  :data-file-size="getMessageFileSize(msg) || undefined"
+                  @click.stop="handleFilePreview(msg)"
                   @keydown.enter.prevent="$event.currentTarget?.click()"
                   @keydown.space.prevent="$event.currentTarget?.click()"
                 >
@@ -1560,7 +1595,7 @@ onMounted(() => {
             class="merge-forward-file"
             role="button"
             tabindex="0"
-            @click="downloadMergeForwardFile(item)"
+            @click="handleFilePreviewFromParts(item.fileUrl || item.content || '', item.fileName || item.text)"
             @keydown.enter.prevent="$event.currentTarget?.click()"
             @keydown.space.prevent="$event.currentTarget?.click()"
           >
@@ -1569,7 +1604,7 @@ onMounted(() => {
             </div>
             <div class="merge-forward-file-info">
               <div class="merge-forward-file-name">{{ item.fileName || '未命名文件' }}</div>
-              <div class="merge-forward-file-hint">点击下载</div>
+              <div class="merge-forward-file-hint">点击预览</div>
             </div>
           </div>
           <!-- 视频 -->

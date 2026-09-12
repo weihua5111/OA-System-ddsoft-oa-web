@@ -6,18 +6,12 @@
  * 1. 图片 → 原生展示
  * 2. 其它格式 → kkFileView 优先
  * 3. kk 不通 → Flyfish file-viewer（Office/PDF 等）
- * 4. 再失败 → 本页旧客户端预览（pdfjs / vue-office / Excel）或下载
+ * 4. 再失败 → 下载提示
  */
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NButton, NDrawer, NDrawerContent, NEmpty, NIcon, NSpace, NSpin, useDialog, useMessage } from 'naive-ui';
-import {
-  DeptFileViewer,
-  KkFileViewPreview,
-  isFileViewerEnabled,
-  isFlyfishOfficePreviewable,
-  resolvePreviewFileUrl
-} from '@/components/file-viewer';
+import { openFilePreview } from '@/components/file-viewer';
 import {
   downloadFile,
   fetchAddFileInCollect,
@@ -26,11 +20,7 @@ import {
   fetchGetFileInfoToById,
   fetchShareToUser
 } from './file-preview-api';
-import type { FileAuth, FileInfo, PreviewType } from './file-preview-types';
-import { getPreviewType } from './file-preview-types';
-import PdfPreview from './PdfPreview.vue';
-import OfficePreview from './OfficePreview.vue';
-import ExcelPreview from './ExcelPreview.vue';
+import type { FileAuth, FileInfo } from './file-preview-types';
 import OpenOfficeEdit from './OpenOfficeEdit.vue';
 import FileLogDrawer from './FileLogDrawer.vue';
 
@@ -68,37 +58,6 @@ const authRel = ref<FileAuth>({});
 const logShowFlag = ref(false);
 const logFiles = ref<any[]>([]);
 
-// 预览类型状态
-const previewType = ref<PreviewType>('iframe');
-const contentHeight = ref(600);
-/** kkFileView 失败后进入下一档 */
-const kkFailed = ref(false);
-/** file-viewer 也失败后进入旧客户端预览 / 下载 */
-const flyfishFailed = ref(false);
-
-const canUseFlyfish = computed(() => {
-  if (!isFileViewerEnabled() || !fileData.value) return false;
-  return isFlyfishOfficePreviewable(fileData.value.fileShowName);
-});
-
-/** 优先 kk（图片除外） */
-const showKkPreview = computed(() => {
-  return Boolean(fileData.value) && previewType.value !== 'image' && !kkFailed.value;
-});
-
-/** kk 不通后降级 file-viewer */
-const showFlyfishPreview = computed(() => {
-  return Boolean(fileData.value) && kkFailed.value && !flyfishFailed.value && canUseFlyfish.value;
-});
-
-/** 两档都不可用时走旧链路 */
-const showLegacyPreview = computed(() => {
-  if (!fileData.value || previewType.value === 'image') return false;
-  if (!kkFailed.value) return false;
-  if (canUseFlyfish.value && !flyfishFailed.value) return false;
-  return true;
-});
-
 // 计算属性
 const effectiveFileId = computed(() => {
   return props.fileId || (route.query.fileId as string);
@@ -133,20 +92,12 @@ async function loadFileDetail() {
 }
 
 function handleFilePreview(file: any) {
-  const preview = getPreviewType(file.fileShowName);
-  previewType.value = preview;
-  kkFailed.value = false;
-  flyfishFailed.value = false;
-}
-
-/** kkFileView 不通 → 降级 file-viewer / 旧链路 */
-function handleKkFallback() {
-  kkFailed.value = true;
-}
-
-/** file-viewer 不通 → 再降级旧链路或下载 */
-function handleFlyfishFallback() {
-  flyfishFailed.value = true;
+  if (!file) return;
+  openFilePreview({
+    fileId: file.id,
+    fileName: file.fileShowName || file.fileName || '文件',
+    fileHref: file.fileHref || ''
+  });
 }
 
 // 收藏/取消收藏
@@ -222,10 +173,7 @@ function handleGoBack() {
 
 // 初始化
 onMounted(() => {
-  // 计算内容高度
-  contentHeight.value = window.innerHeight - 148;
-
-  // 加载文件详情
+  // 加载文件详情（会打开全站统一预览浮层）
   if (effectiveFileId.value) {
     loadFileDetail();
   }
@@ -328,70 +276,17 @@ watch(
         </div>
       </div>
 
-      <!-- 预览内容区：kk → file-viewer → 旧客户端，逐级降级 -->
-      <div class="preview-content">
-        <!-- 图片：原生展示 -->
-        <div v-if="previewType === 'image' && fileData" class="image-preview" :style="{ height: contentHeight + 'px' }">
-          <img :src="resolvePreviewFileUrl(fileData.fileHref) || fileData.fileHref" :alt="fileData.fileShowName" />
-        </div>
-
-        <!-- 1) 优先 kkFileView -->
-        <KkFileViewPreview
-          v-else-if="showKkPreview && fileData"
-          :file-id="fileData.id"
-          :file-info="fileData"
-          :height="contentHeight"
-          @fallback="handleKkFallback"
-        />
-
-        <!-- 2) kk 不通 → Flyfish file-viewer -->
-        <DeptFileViewer
-          v-else-if="showFlyfishPreview && fileData"
-          :url="fileData.fileHref"
-          :file-name="fileData.fileShowName"
-          :height="contentHeight"
-          @error="handleFlyfishFallback"
-          @unsupported="handleFlyfishFallback"
-        />
-
-        <!-- 3) 再降级：旧 PDF.js -->
-        <PdfPreview
-          v-else-if="showLegacyPreview && previewType === 'pdf' && fileData"
-          :file-id="fileData.id"
-          :file-info="fileData"
-          :height="contentHeight"
-          @fallback="handleDownload"
-        />
-
-        <!-- 3) 再降级：旧 Word -->
-        <OfficePreview
-          v-else-if="showLegacyPreview && previewType === 'docx' && fileData"
-          :src="fileData.fileHref"
-          :file-name="fileData.fileShowName"
-          type="docx"
-          :height="contentHeight"
-        />
-
-        <!-- 3) 再降级：旧 Excel -->
-        <ExcelPreview
-          v-else-if="showLegacyPreview && previewType === 'xlsx' && fileData"
-          :src="fileData.fileHref"
-          :file-name="fileData.fileShowName"
-          :height="contentHeight"
-        />
-
-        <!-- 最终兜底 -->
-        <NEmpty v-else-if="fileData" description="当前无法在线预览该文件">
+      <!-- 预览：全站统一浮层；本页保留工具栏（收藏/下载/日志） -->
+      <div class="preview-content preview-content--host">
+        <NEmpty v-if="fileData" description="文件预览已在浮层打开，可点击下方按钮重新打开">
           <template #extra>
-            <NButton type="primary" @click="handleDownload">下载查看</NButton>
+            <NSpace>
+              <NButton type="primary" @click="handleFilePreview(fileData)">打开预览</NButton>
+              <NButton v-if="authRel.downAuth == 1 || authRel.ownerAuth == 1" @click="handleDownload">下载</NButton>
+            </NSpace>
           </template>
         </NEmpty>
-
-        <NEmpty v-else description="暂不支持预览该格式">
-          <template #extra>
-            <NButton type="primary" @click="handleDownload">下载查看</NButton>
-          </template>
-        </NEmpty>
+        <NEmpty v-else description="暂无可预览文件" />
       </div>
     </NSpin>
 
