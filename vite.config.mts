@@ -193,6 +193,12 @@ export default defineConfig(configEnv => {
         strict: false,
         allow: ['..']
       },
+      // 【2026-09-12 修复】使用轮询模式避免文件锁定问题（EBUSY: resource busy or locked）
+      // 某些文件（如 FoxitDingbats.pfb）可能被其他进程占用，导致原生文件监视失败
+      watch: {
+        usePolling: true,
+        interval: 1000
+      },
       // 20260425-性能优化-warmup：启动时预先打包关键依赖，避免首次请求时的依赖冷启动延迟
       warmup: {
         clientFiles: [
