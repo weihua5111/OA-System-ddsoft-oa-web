@@ -660,6 +660,24 @@ function handleMessage(data: any) {
       break;
     }
 
+    case 'message_withdraw': {
+      // 20260912-新增：处理消息撤回通知
+      handleWithdrawNotification(data);
+      break;
+    }
+
+    case 'message_read': {
+      // 20260912-新增：处理已读回执通知
+      handleReadNotification(data);
+      break;
+    }
+
+    case 'message_state': {
+      // 20260912-新增：处理消息状态变更通知
+      handleStateChangeNotification(data);
+      break;
+    }
+
     case 'occupy_user': {
       if (data.content === '消息发送异常，连接已断开') {
         notifyConnectionChange(false);
@@ -711,6 +729,128 @@ function handleReadReceipt(data: any) {
     });
   });
   if (changed) systemDesignStore.saveStateToStorage();
+}
+
+/**
+ * 处理消息撤回通知（message_withdraw）。
+ * 后端推送格式：{type: 'message_withdraw', msgId, userId, reason, timestamp}
+ */
+function handleWithdrawNotification(data: any) {
+  const msgId = String(data?.msgId || '');
+  if (!msgId) return;
+
+  const systemDesignStore = useSystemDesignStore();
+  let changed = false;
+
+  systemDesignStore.messageList.forEach((s: any) => {
+    if (!Array.isArray(s.message)) return;
+    s.message = s.message.map((m: any) => {
+      if (String(m.msgId || m.id || '') === msgId) {
+        changed = true;
+        return {
+          ...m,
+          contentType: 'withdraw',
+          withdrawInfo: {
+            withdrawTime: new Date(data.timestamp || Date.now()).toISOString(),
+            withdrawUserId: data.userId,
+            withdrawReason: data.reason
+          }
+        };
+      }
+      return m;
+    });
+  });
+
+  if (changed) {
+    systemDesignStore.saveStateToStorage();
+    imWsLog('[IM WS] 处理撤回通知: msgId=', msgId);
+  }
+}
+
+/**
+ * 处理已读回执通知（message_read）。
+ * 后端推送格式：{type: 'message_read', msgId, userId, readCount, timestamp}
+ */
+function handleReadNotification(data: any) {
+  const msgId = String(data?.msgId || '');
+  if (!msgId) return;
+
+  const systemDesignStore = useSystemDesignStore();
+  let changed = false;
+
+  systemDesignStore.messageList.forEach((s: any) => {
+    if (!Array.isArray(s.message)) return;
+    s.message = s.message.map((m: any) => {
+      if (String(m.msgId || m.id || '') === msgId) {
+        changed = true;
+        const currentReadStats = m.readStats || { readCount: 0, readUserIds: '', lastReadTime: '' };
+        const readUserIds = currentReadStats.readUserIds ? JSON.parse(currentReadStats.readUserIds) : [];
+
+        if (!readUserIds.includes(data.userId)) {
+          readUserIds.push(data.userId);
+        }
+
+        return {
+          ...m,
+          readStats: {
+            readCount: data.readCount || readUserIds.length,
+            readUserIds: JSON.stringify(readUserIds),
+            lastReadTime: new Date(data.timestamp || Date.now()).toISOString()
+          }
+        };
+      }
+      return m;
+    });
+  });
+
+  if (changed) {
+    systemDesignStore.saveStateToStorage();
+    imWsLog('[IM WS] 处理已读通知: msgId=', msgId, 'readCount=', data.readCount);
+  }
+}
+
+/**
+ * 处理消息状态变更通知（message_state）。
+ * 后端推送格式：{type: 'message_state', msgId, state, userId, timestamp}
+ */
+function handleStateChangeNotification(data: any) {
+  const msgId = String(data?.msgId || '');
+  if (!msgId) return;
+
+  const state = String(data?.state || '').toUpperCase();
+  if (!state) return;
+
+  const systemDesignStore = useSystemDesignStore();
+  let changed = false;
+
+  systemDesignStore.messageList.forEach((s: any) => {
+    if (!Array.isArray(s.message)) return;
+    s.message = s.message.map((m: any) => {
+      if (String(m.msgId || m.id || '') === msgId) {
+        // 状态转换：SENDING/SENT/DELIVERED/READ
+        // 只允许状态向前推进，不允许倒退
+        const stateOrder = { SENDING: 0, SENT: 1, DELIVERED: 2, READ: 3 };
+        const currentState = String(m.detailStatus || m.status || '').toUpperCase();
+        const currentOrder = stateOrder[currentState as keyof typeof stateOrder] ?? 0;
+        const newOrder = stateOrder[state as keyof typeof stateOrder] ?? 0;
+
+        if (newOrder > currentOrder) {
+          changed = true;
+          return {
+            ...m,
+            detailStatus: state,
+            status: state
+          };
+        }
+      }
+      return m;
+    });
+  });
+
+  if (changed) {
+    systemDesignStore.saveStateToStorage();
+    imWsLog('[IM WS] 处理状态变更: msgId=', msgId, 'state=', state);
+  }
 }
 
 /** 打开指定好友/群聊会话页（铃铛 / 弹窗 / 桌面通知 / 扫码深链共用） */

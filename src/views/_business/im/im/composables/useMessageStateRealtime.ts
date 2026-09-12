@@ -3,6 +3,7 @@
  * 处理WebSocket推送的消息状态更新
  * @author FlowEngine
  * @date 2026-09-12
+ * @update 2026-09-12: 实时监听已集成到useImWebSocket.ts
  */
 import { onMounted, onUnmounted, ref } from 'vue';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
@@ -14,6 +15,7 @@ export function useMessageStateRealtime() {
 
   /**
    * 处理消息状态更新
+   * @deprecated 此功能已集成到useImWebSocket.ts的handleStateChangeNotification
    */
   const handleStateUpdate = (data: {
     msgId: string;
@@ -37,6 +39,7 @@ export function useMessageStateRealtime() {
 
   /**
    * 处理消息撤回通知
+   * @deprecated 此功能已集成到useImWebSocket.ts的handleWithdrawNotification
    */
   const handleWithdrawNotification = (data: {
     msgId: string;
@@ -63,6 +66,7 @@ export function useMessageStateRealtime() {
 
   /**
    * 处理已读回执更新
+   * @deprecated 此功能已集成到useImWebSocket.ts的handleReadNotification
    */
   const handleReadReceiptUpdate = (data: { msgId: string; userId: number; readTime: string }) => {
     const messages = systemDesignStore.messageList || [];
@@ -93,6 +97,7 @@ export function useMessageStateRealtime() {
 
   /**
    * 设置WebSocket消息处理器
+   * @deprecated 实时监听已集成到useImWebSocket.ts，无需手动设置
    */
   const setupWebSocketHandlers = () => {
     // 假设WebSocket已经在其他地方初始化，这里注册处理器
@@ -108,6 +113,7 @@ export function useMessageStateRealtime() {
 
   /**
    * 移除WebSocket消息处理器
+   * @deprecated 实时监听已集成到useImWebSocket.ts，无需手动移除
    */
   const removeWebSocketHandlers = () => {
     // window.removeEventListener('ws-message-state', handleStateUpdate);
