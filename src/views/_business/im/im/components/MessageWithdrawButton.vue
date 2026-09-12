@@ -92,35 +92,42 @@ const handleWithdraw = async () => {
     retryCount.value = 0; // 重置重试计数
   } catch (error: any) {
     console.error('撤回消息失败:', error);
-
-    // 根据错误类型提供友好的提示
-    if (error?.response?.status === 401) {
-      messageApi.warning('请先登录');
-    } else if (error?.response?.status === 403) {
-      messageApi.warning('您没有权限撤回此消息');
-    } else if (error?.response?.status === 404) {
-      messageApi.warning('消息不存在或已被删除');
-    } else if (error?.response?.status === 409) {
-      messageApi.warning('消息已被撤回');
-    } else if (error?.response?.status === 410) {
-      messageApi.warning('撤回时间已过，无法撤回');
-    } else if (error?.code === 'NETWORK_ERROR' || !error?.response) {
-      // 网络错误，提供重试选项
-      retryCount.value += 1;
-      if (retryCount.value < maxRetries) {
-        messageApi.warning(`网络错误，正在重试 (${retryCount.value}/${maxRetries})...`);
-        setTimeout(() => handleWithdraw(), 1000 * retryCount.value); // 指数退避
-      } else {
-        messageApi.error('网络连接失败，请检查网络后重试');
-        retryCount.value = 0;
-      }
-    } else {
-      messageApi.error('撤回消息失败，请稍后重试');
-    }
-
+    handleWithdrawError(error);
     emit('withdrawFailed', props.message, error);
   } finally {
     loading.value = false;
+  }
+};
+
+/** 处理撤回错误 */
+const handleWithdrawError = (error: any) => {
+  const status = error?.response?.status;
+  const errorHandlers: Record<number, () => void> = {
+    401: () => messageApi.warning('请先登录'),
+    403: () => messageApi.warning('您没有权限撤回此消息'),
+    404: () => messageApi.warning('消息不存在或已被删除'),
+    409: () => messageApi.warning('消息已被撤回'),
+    410: () => messageApi.warning('撤回时间已过，无法撤回')
+  };
+
+  if (errorHandlers[status]) {
+    errorHandlers[status]();
+  } else if (error?.code === 'NETWORK_ERROR' || !error?.response) {
+    handleNetworkError();
+  } else {
+    messageApi.error('撤回消息失败，请稍后重试');
+  }
+};
+
+/** 处理网络错误（带重试） */
+const handleNetworkError = () => {
+  retryCount.value += 1;
+  if (retryCount.value < maxRetries) {
+    messageApi.warning(`网络错误，正在重试 (${retryCount.value}/${maxRetries})...`);
+    setTimeout(() => handleWithdraw(), 1000 * retryCount.value);
+  } else {
+    messageApi.error('网络连接失败，请检查网络后重试');
+    retryCount.value = 0;
   }
 };
 
