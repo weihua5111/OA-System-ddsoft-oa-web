@@ -4,9 +4,10 @@
  * 显示消息的已读状态、已读人数、已读用户列表
  * @author FlowEngine
  * @date 2026-09-12
+ * @update 2026-09-12: 增强错误处理和重试机制
  */
 import { computed, onMounted, ref } from 'vue';
-import { NAvatar, NPopover, NSpace, NTooltip } from 'naive-ui';
+import { NAvatar, NPopover, NSpace, NTooltip, useMessage } from 'naive-ui';
 import { getReadCount, getReadUserIds, isReadByUser } from '@/service/api/im-message';
 import { getCurrentUserId } from '../utils/user-cache';
 import type { Message } from '../types/im';
@@ -25,17 +26,23 @@ const props = withDefaults(defineProps<Props>(), {
   showDetail: false
 });
 
+const message = useMessage();
 const readUserIds = ref<number[]>([]);
 const readCount = ref(0);
 const isRead = ref(false);
 const loading = ref(false);
+const retryCount = ref(0);
+const maxRetries = 3;
 
-/** 获取已读信息 */
+/** 获取已读信息（带重试机制） */
 const fetchReadInfo = async () => {
   if (!props.message.msgId) return;
 
   const currentUserId = getCurrentUserId();
-  if (!currentUserId) return;
+  if (!currentUserId) {
+    message.warning('请先登录');
+    return;
+  }
 
   loading.value = true;
   try {
@@ -49,8 +56,28 @@ const fetchReadInfo = async () => {
     readCount.value = count;
     readUserIds.value = users;
     isRead.value = read;
-  } catch (error) {
+    retryCount.value = 0; // 重置重试计数
+  } catch (error: any) {
     console.error('获取已读信息失败:', error);
+
+    // 根据错误类型提供友好的提示
+    if (error?.response?.status === 401) {
+      message.warning('请先登录');
+    } else if (error?.response?.status === 404) {
+      message.warning('消息不存在');
+    } else if (error?.code === 'NETWORK_ERROR' || !error?.response) {
+      // 网络错误，提供重试选项
+      retryCount.value++;
+      if (retryCount.value < maxRetries) {
+        message.warning(`网络错误，正在重试 (${retryCount.value}/${maxRetries})...`);
+        setTimeout(() => fetchReadInfo(), 1000 * retryCount.value); // 指数退避
+      } else {
+        message.error('网络连接失败，无法获取已读信息');
+        retryCount.value = 0;
+      }
+    } else {
+      message.error('获取已读信息失败，请稍后重试');
+    }
   } finally {
     loading.value = false;
   }
