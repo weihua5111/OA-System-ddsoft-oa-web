@@ -35,8 +35,8 @@ const canWithdraw = ref(false);
 const retryCount = ref(0);
 const maxRetries = 3;
 
-/** 内部撤回实现 */
-const handleWithdrawInternal = async () => {
+/** 执行撤回操作（带重试机制） */
+const handleWithdraw = async () => {
   if (!props.message.msgId) return;
 
   const currentUserId = getCurrentUserId();
@@ -58,49 +58,35 @@ const handleWithdrawInternal = async () => {
     retryCount.value = 0; // 重置重试计数
   } catch (error: any) {
     console.error('撤回消息失败:', error);
-    handleWithdrawError(error);
+
+    const status = error?.response?.status;
+    if (status === 401) {
+      messageApi.warning('请先登录');
+    } else if (status === 403) {
+      messageApi.warning('您没有权限撤回此消息');
+    } else if (status === 404) {
+      messageApi.warning('消息不存在或已被删除');
+    } else if (status === 409) {
+      messageApi.warning('消息已被撤回');
+    } else if (status === 410) {
+      messageApi.warning('撤回时间已过，无法撤回');
+    } else if (error?.code === 'NETWORK_ERROR' || !error?.response) {
+      retryCount.value += 1;
+      if (retryCount.value < maxRetries) {
+        messageApi.warning(`网络错误，正在重试 (${retryCount.value}/${maxRetries})...`);
+        setTimeout(() => handleWithdraw(), 1000 * retryCount.value);
+      } else {
+        messageApi.error('网络连接失败，请检查网络后重试');
+        retryCount.value = 0;
+      }
+    } else {
+      messageApi.error('撤回消息失败，请稍后重试');
+    }
+
     emit('withdrawFailed', props.message, error);
   } finally {
     loading.value = false;
   }
-};
-
-/** 处理网络错误（带重试） */
-const handleNetworkError = () => {
-  retryCount.value += 1;
-  if (retryCount.value < maxRetries) {
-    messageApi.warning(`网络错误，正在重试 (${retryCount.value}/${maxRetries})...`);
-    // 直接调用，避免setTimeout导致的函数定义顺序问题
-    handleWithdrawInternal();
-  } else {
-    messageApi.error('网络连接失败，请检查网络后重试');
-    retryCount.value = 0;
-  }
-};
-
-/** 处理撤回错误 */
-const handleWithdrawError = (error: any) => {
-  const status = error?.response?.status;
-  const errorHandlers: Record<number, () => void> = {
-    401: () => messageApi.warning('请先登录'),
-    403: () => messageApi.warning('您没有权限撤回此消息'),
-    404: () => messageApi.warning('消息不存在或已被删除'),
-    409: () => messageApi.warning('消息已被撤回'),
-    410: () => messageApi.warning('撤回时间已过，无法撤回')
-  };
-
-  if (errorHandlers[status]) {
-    errorHandlers[status]();
-  } else if (error?.code === 'NETWORK_ERROR' || !error?.response) {
-    handleNetworkError();
-  } else {
-    messageApi.error('撤回消息失败，请稍后重试');
-  }
-};
-
-/** 执行撤回操作（带重试机制） */
-const handleWithdraw = async () => {
-  handleWithdrawInternal();
 };
 
 /** 是否显示撤回按钮 */
