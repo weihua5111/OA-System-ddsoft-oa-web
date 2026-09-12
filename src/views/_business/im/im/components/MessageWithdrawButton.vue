@@ -64,13 +64,13 @@ const checkCanWithdraw = async () => {
 };
 
 /** 判断是否是自己的消息 */
-const isOwnMessage = computed(() => {
+const _isOwnMessage = computed(() => {
   const currentUserId = getCurrentUserId();
   return props.message.fromId === String(currentUserId);
 });
 
 /** 判断是否在撤回时间窗口内（2分钟） */
-const isInWithdrawWindow = computed(() => {
+const _isInWithdrawWindow = computed(() => {
   if (!props.message.timestamp) return false;
   const messageTime = new Date(props.message.timestamp).getTime();
   const now = Date.now();
