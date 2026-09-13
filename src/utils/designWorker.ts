@@ -23,12 +23,8 @@ class DesignWorkerManager {
   > = new Map();
   private messageId: number = 0;
 
-  /**
-   * 初始化 Web Worker
-   */
   init() {
     if (typeof Worker === 'undefined') {
-      console.warn('[Design Worker] 浏览器不支持 Web Worker');
       return;
     }
 
@@ -49,34 +45,24 @@ class DesignWorkerManager {
         }
       };
 
-      this.worker.onerror = error => {
-        console.error('[Design Worker] 错误:', error);
+      this.worker.onerror = () => {
+        // Worker 错误，静默处理
       };
-
-      console.log('[Design Worker] 初始化成功');
-    } catch (error) {
-      console.error('[Design Worker] 初始化失败:', error);
+    } catch {
+      // 初始化失败，静默处理
     }
   }
 
-  /**
-   * 终止 Web Worker
-   */
   terminate() {
     if (this.worker) {
       this.worker.terminate();
       this.worker = null;
       this.pendingPromises.clear();
-      console.log('[Design Worker] 已终止');
     }
   }
 
-  /**
-   * 发送消息到 Web Worker
-   */
   private send(type: string, data?: any): Promise<any> {
     if (!this.worker) {
-      // 如果 Worker 未初始化，在主线程直接执行（降级方案）
       return this.fallbackExecute(type, data);
     }
 
@@ -91,7 +77,6 @@ class DesignWorkerManager {
         data
       });
 
-      // 设置超时（30秒）
       setTimeout(() => {
         const pending = this.pendingPromises.get(id);
         if (pending) {
@@ -102,13 +87,7 @@ class DesignWorkerManager {
     });
   }
 
-  /**
-   * 降级方案：在主线程执行
-   */
   private fallbackExecute(type: string, data?: any): Promise<any> {
-    console.warn('[Design Worker] 在主线程执行（降级方案）:', type);
-
-    // 简单的降级实现
     switch (type) {
       case 'validateTemplate':
         return Promise.resolve(this.validateTemplateData(data));
@@ -121,32 +100,18 @@ class DesignWorkerManager {
     }
   }
 
-  // ==================== 公共 API ====================
-
-  /**
-   * 验证模板数据
-   */
   async validateTemplate(data: any): Promise<boolean> {
     return this.send('validateTemplate', data);
   }
 
-  /**
-   * 标准化模板数据
-   */
   async normalizeTemplate(data: any): Promise<any> {
     return this.send('normalizeTemplate', data);
   }
 
-  /**
-   * 批量处理模板数据
-   */
   async processTemplates(templates: any[]): Promise<any[]> {
     return this.send('processTemplates', templates);
   }
 
-  /**
-   * 计算对象位置
-   */
   async calculatePosition(
     object: any,
     canvasWidth: number,
@@ -155,30 +120,18 @@ class DesignWorkerManager {
     return this.send('calculatePosition', { object, canvasWidth, canvasHeight });
   }
 
-  /**
-   * 批量计算对象位置
-   */
   async calculateAllPositions(objects: any[], canvasWidth: number, canvasHeight: number): Promise<Map<string, any>> {
     return this.send('calculateAllPositions', { objects, canvasWidth, canvasHeight });
   }
 
-  /**
-   * 验证对象
-   */
   async validateObjects(objects: any[]): Promise<{ valid: any[]; invalid: any[] }> {
     return this.send('validateObjects', objects);
   }
 
-  /**
-   * 搜索对象
-   */
   async searchObjects(objects: any[], keyword: string, fields?: string[]): Promise<any[]> {
     return this.send('searchObjects', { objects, keyword, fields });
   }
 
-  /**
-   * 计算模板统计信息
-   */
   async calculateTemplateStats(templates: any[]): Promise<{
     totalTemplates: number;
     totalObjects: number;
@@ -187,8 +140,6 @@ class DesignWorkerManager {
   }> {
     return this.send('calculateTemplateStats', templates);
   }
-
-  // ==================== 降级实现 ====================
 
   private validateTemplateData(data: any): boolean {
     if (!data || typeof data !== 'object') return false;
@@ -226,19 +177,12 @@ class DesignWorkerManager {
   }
 }
 
-// 创建全局单例
 export const designWorker = new DesignWorkerManager();
 
-/**
- * 初始化 Web Worker
- */
 export function initDesignWorker() {
   designWorker.init();
 }
 
-/**
- * 终止 Web Worker
- */
 export function terminateDesignWorker() {
   designWorker.terminate();
 }
