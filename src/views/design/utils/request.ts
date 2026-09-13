@@ -175,8 +175,21 @@ service.interceptors.response.use(
     if (code === 200 || code === '200' || code === '0' || code === 0) {
       return response.data;
     } else if (code === 401) {
-      localStorage.remove('access_token');
-      return response.data;
+      // 20260913-chenweihua-401 时清 token，并提示；勿当作业务成功吞掉
+      try {
+        localStorage.remove('access_token');
+        window.localStorage.removeItem('access_token');
+      } catch {
+        /* ignore */
+      }
+      if (!response.config?.silenceError) {
+        ElMessage({
+          message: (message || msg || '认证失败，无法访问系统资源') as string,
+          type: 'error',
+          duration: 5000
+        });
+      }
+      return Promise.reject(new Error((message || msg || '认证失败') as string));
     }
 
     // 响应数据为二进制流处理（Excel解压）

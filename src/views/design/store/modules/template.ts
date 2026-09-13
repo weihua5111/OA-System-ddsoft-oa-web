@@ -1,8 +1,9 @@
 import { defineStore } from 'pinia';
-import { ElLoading, ElMessage } from 'element-plus';
+import { ElMessage } from 'element-plus';
 import { nanoid } from 'nanoid';
 import { Group } from 'fabric';
 import type { FabricImage, FabricObject, SerializedImageProps, StaticCanvas } from 'fabric';
+import { performanceMonitor } from '@/utils/performance';
 import { ElementNames } from '@/views/design/types/elements';
 import { RectElement } from '@/views/design/types/canvas';
 import type { CanvasElement, GroupElement, ImageElement, Template } from '@/views/design/types/canvas';
@@ -14,8 +15,10 @@ import useCanvasScale from '@/views/design/hooks/useCanvasScale';
 import useCanvas from '@/views/design/views/Canvas/useCanvas';
 import useHistorySnapshot from '@/views/design/hooks/useHistorySnapshot';
 import useCommon from '@/views/design/views/Canvas/useCommon';
-import { getDesignData, saveDesignData } from '@/views/design/api/design';
+import { getDesignData, getDesignPage, saveDesignData } from '@/views/design/api/design';
 import { bizErrorMessage, isBizSuccess } from '@/views/design/utils/apiResponse';
+import { waitDocumentFontsReady } from '@/views/design/utils/waitDocumentFonts';
+import { maybeHintSplitLargePage, openLargePagePaintLoading } from '@/views/design/utils/largePagePaintHint';
 import {
   enforceWorkSpaceDrawTypePermanentLock,
   ensureFabricObjectsHaveId,
@@ -108,10 +111,23 @@ const normalizeTemplateObjects = (template: Template): Template => {
 
 // 20260327-开发：递归规范化子模板，避免 children 中 objects 仍为 JSON 字符串时全量保存/覆盖等操作
 // 20260327-开发：同时对每个节点（包含子模板）调用 ensureWorkSpaceInTemplate，修复子模板 objects=[] 问题
+// 20260913-chenweihua-objectsLoaded=false 的 meta 占位页：不补工作区、不把 [] 当成真实内容
 const normalizeTemplateTree = (template: Template, caller = 'normalizeTemplateTree'): Template => {
+  const t = template as any;
+  if (t.objectsLoaded === false) {
+    if (!Array.isArray(t.objects)) {
+      t.objects = [];
+    }
+    if (Array.isArray(t.children)) {
+      for (const child of t.children) {
+        normalizeTemplateTree(child as Template, caller);
+      }
+    }
+    return template;
+  }
   normalizeTemplateObjects(template);
   ensureWorkSpaceInTemplate(template, caller, { repairAllMissingIds: true });
-  const t = template as any;
+  t.objectsLoaded = true;
   if (Array.isArray(t.children)) {
     for (const child of t.children) {
       normalizeTemplateTree(child as Template, caller);
@@ -151,6 +167,290 @@ function resolveCanvasEditingTemplate(
 
 // 20260108-开发：标记是否已从后台加载数据
 let isLoadedFromServer = false;
+
+/**
+ * 20260913-chenweihua-单一渲染入口状态：
+ * - pending：数据先到、canvas 未就绪时登记，canvas 就绪后 flush 一次
+ * - paintSerial + paintToken：全局串行灌画布；新请求使旧 token 失效，避免多页并行 clear/load
+ * - canvasBoundKey：canvas 当前内容对应的页；saveCurrentCanvas 仅在绑定一致时回写，防切页错写
+ */
+type PendingCanvasRender = false | 'top' | string;
+let pendingCanvasRender: PendingCanvasRender = false;
+let paintSerial: Promise<void> = Promise.resolve();
+let paintToken = 0;
+/** 正在执行的灌画布任务数（clear/load 期间 >0） */
+let paintInFlight = 0;
+/** 最近一次请求灌入的页 key；过期任务对照此值丢弃 */
+let latestPaintRequestKey: string | null = null;
+/** canvas 已成功灌入的页 key：`top:{id}` / `id:{id}` */
+let canvasBoundKey: string | null = null;
+/** 20260913-chenweihua-切页懒加载 in-flight，避免同页并发重复请求 */
+const pageObjectsLoadInflight = new Map<string, Promise<boolean>>();
+
+function resetDesignCanvasPaintState() {
+  pendingCanvasRender = false;
+  paintToken += 1;
+  paintInFlight = 0;
+  latestPaintRequestKey = null;
+  canvasBoundKey = null;
+  pageObjectsLoadInflight.clear();
+}
+
+function resolveStorePaintKey(templates: Template[], templateIndex: number, templateId: string): string | null {
+  if (templateId) return `id:${templateId}`;
+  const top = templates[templateIndex];
+  if (!top) return null;
+  return `top:${top.id || templateIndex}`;
+}
+
+function isPaintStillCurrent(token: number, paintKey: string): boolean {
+  return token === paintToken && latestPaintRequestKey === paintKey;
+}
+
+function canvasHasWorkSpace(canvas: any): boolean {
+  return Boolean(canvas?.getObjects?.().some((o: any) => o?.id === WorkSpaceDrawType));
+}
+
+/**
+ * 20260913-chenweihua-clear 之后若任务被顶替/失败，补回工作区，避免「右侧图层有、画布中央白块没了」
+ */
+function recoverWorkSpaceIfCanvasEmpty(canvas: any, page: Template, caller: string) {
+  if (!canvas || canvasHasWorkSpace(canvas)) return;
+  ensureWorkSpaceInTemplate(page, caller, { repairAllMissingIds: true });
+  ensureWorkspaceFabricOnCanvasIfMissing(canvas, page, caller);
+  if (typeof canvas.requestRenderAll === 'function') {
+    canvas.requestRenderAll();
+  } else {
+    canvas.renderAll?.();
+  }
+}
+
+/**
+ * 20260913-chenweihua-全局串行执行灌画布；token 过期则跳过。
+ * work 返回 true 表示已成功灌入，才更新 canvasBoundKey。
+ * 注意：不要在入队时清空 canvasBoundKey——须等 work 内即将 clear 再解绑，
+ * 否则拉页失败/被顶替时会出现「画布仍是旧页但无法 saveCurrentCanvas」。
+ */
+function enqueueCanvasPaint(paintKey: string, work: (token: number) => Promise<boolean>): Promise<void> {
+  const myToken = ++paintToken;
+  latestPaintRequestKey = paintKey;
+  const job = async () => {
+    if (!isPaintStillCurrent(myToken, paintKey)) return;
+    paintInFlight += 1;
+    try {
+      const applied = await work(myToken);
+      if (applied && isPaintStillCurrent(myToken, paintKey)) {
+        canvasBoundKey = paintKey;
+      }
+    } catch (err) {
+      if (isPaintStillCurrent(myToken, paintKey)) {
+        canvasBoundKey = null;
+      }
+      throw err;
+    } finally {
+      paintInFlight -= 1;
+    }
+  };
+  const run = paintSerial.then(job, job);
+  paintSerial = run.catch(() => {});
+  return run;
+}
+
+/** 20260913-chenweihua-供 useCanvas 判断是否在 clear/load 中，避免 object:removed 抢补工作区 */
+export function isDesignCanvasPaintInFlight(): boolean {
+  return paintInFlight > 0;
+}
+
+/** 20260913-chenweihua-全量保存串行队列，防止旧快照后返回软删新页 */
+let saveSerial: Promise<unknown> = Promise.resolve();
+
+function enqueueDesignSave<T>(work: () => Promise<T>): Promise<T> {
+  const run = saveSerial.then(work, work);
+  saveSerial = run.then(
+    () => undefined,
+    () => undefined
+  );
+  return run;
+}
+
+/**
+ * 20260913-chenweihua-若页为 meta 占位则 getDesignPage 灌入 objects；已加载则直接 true
+ */
+async function loadPageObjectsIntoTemplate(page: Template): Promise<boolean> {
+  const t = page as any;
+  if (t.objectsLoaded !== false) {
+    return true;
+  }
+  const pageId = page.id;
+  if (!pageId) {
+    return false;
+  }
+  const existing = pageObjectsLoadInflight.get(pageId);
+  if (existing) {
+    return existing;
+  }
+  const task = (async () => {
+    try {
+      performanceMonitor.start('api.getDesignPage', { pageId });
+      const response = await getDesignPage(pageId);
+      performanceMonitor.end('api.getDesignPage');
+      if (!isBizSuccess(response) || !response.data) {
+        devError('[ensurePageObjectsLoaded] 拉取失败', pageId, bizErrorMessage(response));
+        return false;
+      }
+      const remote = response.data as any;
+      let objects = remote.objects;
+      if (typeof objects === 'string') {
+        try {
+          objects = JSON.parse(objects);
+        } catch {
+          objects = [];
+        }
+      }
+      if (!Array.isArray(objects)) {
+        objects = [];
+      }
+      t.objects = objects;
+      if (remote.backgroundImage != null) {
+        t.backgroundImage =
+          typeof remote.backgroundImage === 'string'
+            ? (() => {
+                try {
+                  return JSON.parse(remote.backgroundImage);
+                } catch {
+                  return remote.backgroundImage;
+                }
+              })()
+            : remote.backgroundImage;
+      }
+      if (typeof remote.width === 'number') t.width = remote.width;
+      if (typeof remote.height === 'number') t.height = remote.height;
+      if (remote.zoom != null) t.zoom = Number(remote.zoom) || t.zoom;
+      if (remote.clip != null) t.clip = remote.clip;
+      if (remote.name) t.name = remote.name;
+      t.objectsLoaded = true;
+      normalizeTemplateObjects(page);
+      ensureWorkSpaceInTemplate(page, 'ensurePageObjectsLoaded', { repairAllMissingIds: true });
+      return true;
+    } catch (e) {
+      devError('[ensurePageObjectsLoaded] 异常', pageId, e);
+      return false;
+    } finally {
+      pageObjectsLoadInflight.delete(pageId);
+    }
+  })();
+  pageObjectsLoadInflight.set(pageId, task);
+  return task;
+}
+
+/**
+ * 20260913-chenweihua-单页拉齐 objects（缩略图空闲生成用，不递归子树）
+ */
+export async function ensurePageObjectsLoaded(page: Template): Promise<boolean> {
+  return loadPageObjectsIntoTemplate(page);
+}
+
+/**
+ * 20260913-chenweihua-复制页面前：递归拉齐 objects，避免 meta 占位被 INSERT 成空白页
+ */
+export async function ensureTemplateTreeObjectsLoaded(page: Template): Promise<boolean> {
+  if (!(await loadPageObjectsIntoTemplate(page))) {
+    return false;
+  }
+  const children = page.children;
+  if (Array.isArray(children) && children.length > 0) {
+    for (const child of children) {
+      if (!(await ensureTemplateTreeObjectsLoaded(child as Template))) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+/**
+ * 20260913-chenweihua-loadFromJSON 后统一后处理（工作区去重 / evented / 内嵌文字关联 / 永久锁）
+ * 合并原 renderTemplate 与 initTemplate 中的遍历，保证单一入口不丢嵌套文字能力
+ */
+function applyPostLoadCanvasFixes(canvas: any, caller: string) {
+  const objects = canvas.getObjects() as any[];
+
+  const workspaceObjects = objects.filter((obj: any) => obj.id === WorkSpaceDrawType);
+  if (workspaceObjects.length > 1) {
+    devLog(`[${caller}] 检测到 ${workspaceObjects.length} 个重复工作区，删除多余`);
+    for (let i = 1; i < workspaceObjects.length; i++) {
+      canvas.remove(workspaceObjects[i]);
+    }
+  }
+
+  const objs = canvas.getObjects() as any[];
+  objs.forEach((obj: any) => {
+    if (obj.id === WorkSpaceDrawType) return;
+    if (!obj.id?.includes('WorkSpace')) {
+      obj.set({ evented: true });
+      if (obj.type?.toLowerCase() === 'businesscontainer') {
+        obj.evented = true;
+      }
+
+      const objType = obj.type?.toLowerCase();
+      if (objType === 'rect' || objType === 'businesscontainer') {
+        const center = obj.getCenterPoint();
+        const objWidth = (obj.width || 100) * (obj.scaleX || 1);
+        const objHeight = (obj.height || 100) * (obj.scaleY || 1);
+        objs.forEach((textObj: any) => {
+          if (textObj.type === 'i-text' && !textObj._parentRestored) {
+            const textLeft = textObj.left || 0;
+            const textTop = textObj.top || 0;
+            const inRangeX = Math.abs(textLeft - center.x) < objWidth / 2 + 20;
+            const inRangeY = Math.abs(textTop - center.y) < objHeight / 2 + 20;
+            if (inRangeX && inRangeY) {
+              obj._shapeTextObj = textObj;
+              textObj._parentRestored = true;
+              textObj.set({
+                selectable: false,
+                evented: false,
+                hasControls: false,
+                hasBorders: false
+              });
+            }
+          }
+        });
+      }
+    }
+  });
+
+  objs.forEach((obj: any) => {
+    if (obj.type === 'i-text' && !obj._parentRestored) {
+      if (obj.originX === 'center' && obj.originY === 'center') {
+        obj.set({
+          selectable: false,
+          evented: false,
+          hasControls: false,
+          hasBorders: false
+        });
+      }
+    }
+  });
+
+  enforceWorkSpaceDrawTypePermanentLock(canvas);
+}
+
+/**
+ * 20260913-chenweihua-canvas 就绪后消费 pending（由 useCanvas.initEditor 调用）
+ */
+export function flushPendingDesignCanvasRender(): Promise<void> | undefined {
+  const store = useTemplatesStore();
+  if (pendingCanvasRender === 'top') {
+    pendingCanvasRender = false;
+    return store.renderTemplate();
+  }
+  if (typeof pendingCanvasRender === 'string' && pendingCanvasRender) {
+    const id = pendingCanvasRender;
+    pendingCanvasRender = false;
+    return store.renderTemplateById(id);
+  }
+  return undefined;
+}
 // 20260109-开发：标记后台数据加载是否成功（用于控制是否允许新建页面）
 let isServerDataLoaded = false;
 
@@ -305,99 +605,143 @@ export const useTemplatesStore = defineStore('Templates', {
     async renderTemplate() {
       const [canvas] = useCanvas();
       if (!canvas) {
-        // 20260810-陈伟华-降级：页面初次加载时（路由跳转→loginStatus 变更→Editor onMounted→tryLoadDesignDataAfterLogin）
-        // CanvasCenter 异步组件还没挂载完，renderTemplate 会被调用一次"过早"的调用。
-        // 这种情况会被后续 onMounted 中的 tryLoadDesignDataAfterLogin 第二次调用自愈（保存路径已验证 code:200）。
-        // 把红字降级为 devDebug，避免控制台噪音与误判。
-        devDebug('[renderTemplate] Canvas 未就绪，跳过本次渲染（首次挂载时序，第二次会自动重试）');
+        // 20260913-chenweihua-数据先于 canvas：登记 pending，initEditor 里 flush 一次，避免丢渲染
+        pendingCanvasRender = 'top';
+        devDebug('[renderTemplate] Canvas 未就绪，已登记 pending');
         return;
       }
 
-      // 20260327-开发：renderTemplate 只覆盖当前顶层页 templates[templateIndex]，与子页 templateId 时无关（避免子页时切换到顶层且清空 templateId）
       const topPage = this.templates[this.templateIndex];
       if (!topPage) {
         canvas.clear();
         if (typeof (canvas as any).clearGridState === 'function') (canvas as any).clearGridState();
+        canvasBoundKey = null;
         return;
       }
 
+      const paintKey = `top:${topPage.id || this.templateIndex}`;
+      const pageRef = topPage;
+
       try {
-        const { initCommon } = useCommon();
-        const { setCanvasSize } = useCanvasScale();
-        const fabricStore = useFabricStore();
-        // 按页面应用网格：有 gridSettings 用该页配置，否则该页不显示网格
-        const gs = topPage.gridSettings;
-        if (gs) {
-          fabricStore.gridEnabled = gs.gridEnabled;
-          fabricStore.gridSize = gs.gridSize;
-          fabricStore.gridVisible = gs.gridVisible;
-          fabricStore.gridStyle = gs.gridStyle;
-          fabricStore.gridColor = gs.gridColor;
-        } else {
-          fabricStore.gridEnabled = false;
-          fabricStore.gridVisible = false;
-          fabricStore.gridSize = 10;
-          fabricStore.gridStyle = 'dashed';
-          fabricStore.gridColor = '#e0e0e0';
-        }
-        // 清理画布，避免残留
-        canvas.clear();
-        if (typeof (canvas as any).clearGridState === 'function') (canvas as any).clearGridState();
-
-        // 20260327-开发：一 renderTemplateById 一致：任何页面必须包含工作区，后台缺失或历史数据时 WorkSpaceDrawType 缺失时补全后 load
-        ensureWorkSpaceInTemplate(topPage as Template, 'renderTemplate', { repairAllMissingIds: true });
-
-        // 加载模板数据
-        await canvas.loadFromJSON(topPage);
-        ensureWorkspaceFabricOnCanvasIfMissing(canvas, topPage as Template, 'renderTemplate');
-        // 第一层防护：loadFromJSON 后渲染上可能会漏 id 的对象补 nanoid
-        ensureFabricObjectsHaveId(canvas, topPage as Template, 'renderTemplate');
-
-        // 20260321-开发：修复重复工作区问题：检查并删除重复的工作区对象，只保留第一个
-        const workspaceObjects = canvas.getObjects().filter((obj: any) => obj.id === WorkSpaceDrawType);
-        if (workspaceObjects.length > 1) {
-          devLog(
-            `[renderTemplate] 检测到 ${workspaceObjects.length} 个重复的工作区对象，已删除多余的 ${workspaceObjects.length - 1} 个`
-          );
-          // 保留第一个，删除其余的
-          for (let i = 1; i < workspaceObjects.length; i++) {
-            canvas.remove(workspaceObjects[i]);
+        await enqueueCanvasPaint(paintKey, async token => {
+          // 顶层切页：store 已指向其它页则丢弃
+          if (resolveStorePaintKey(this.templates, this.templateIndex, this.templateId) !== paintKey) {
+            return false;
           }
-        }
-
-        this.setObjectFilter(topPage.objects as CanvasElement[]);
-        setCanvasSize();
-        initCommon();
-
-        // 强制渲染
-        canvas.renderAll();
-
-        // 设置对象的事件属性
-        canvas.getObjects().forEach((obj: any) => {
-          if (obj.id === WorkSpaceDrawType) return;
-          if (!obj.id?.includes('WorkSpace')) {
-            // 其他非待办对象设置可响应事件（业务容器等）
-            obj.set({ evented: true });
-            // 特别确保业务容器的 evented 为 true
-            if (obj.type?.toLowerCase() === 'businesscontainer') {
-              obj.evented = true;
+          if ((pageRef as any).objectsLoaded === false) {
+            const ok = await loadPageObjectsIntoTemplate(pageRef);
+            if (!ok) {
+              ElMessage.error('页面数据加载失败，请重试');
+              return false;
             }
           }
+          if (!isPaintStillCurrent(token, paintKey)) return false;
+          if (resolveStorePaintKey(this.templates, this.templateIndex, this.templateId) !== paintKey) {
+            return false;
+          }
+
+          // 20260913-chenweihua-安全优化：字体就绪与准备工作并行，超时继续；不改 loadFromJSON 语义
+          const fontsReady = waitDocumentFontsReady(800);
+          const objectCount = pageRef.objects?.length;
+          const paintLoading = openLargePagePaintLoading(objectCount);
+          performanceMonitor.start('renderTemplate.loadFromJSON', {
+            objectCount,
+            paintKey
+          });
+          const prevRenderOnAddRemove = (canvas as any).renderOnAddRemove;
+          try {
+            const { initCommon } = useCommon();
+            const { setCanvasSize, setCanvasTransform } = useCanvasScale();
+            const fabricStore = useFabricStore();
+            const gs = pageRef.gridSettings;
+            if (gs) {
+              fabricStore.gridEnabled = gs.gridEnabled;
+              fabricStore.gridSize = gs.gridSize;
+              fabricStore.gridVisible = gs.gridVisible;
+              fabricStore.gridStyle = gs.gridStyle;
+              fabricStore.gridColor = gs.gridColor;
+            } else {
+              fabricStore.gridEnabled = false;
+              fabricStore.gridVisible = false;
+              fabricStore.gridSize = 10;
+              fabricStore.gridStyle = 'dashed';
+              fabricStore.gridColor = '#e0e0e0';
+            }
+
+            // 即将改写 canvas：先解除绑定，避免半成品被 saveCurrentCanvas 写回
+            canvasBoundKey = null;
+            canvas.clear();
+            if (typeof (canvas as any).clearGridState === 'function') (canvas as any).clearGridState();
+
+            ensureWorkSpaceInTemplate(pageRef as Template, 'renderTemplate', { repairAllMissingIds: true });
+
+            await fontsReady;
+            if (!isPaintStillCurrent(token, paintKey)) return false;
+
+            (canvas as any).renderOnAddRemove = false;
+            await canvas.loadFromJSON(pageRef);
+            if (!isPaintStillCurrent(token, paintKey)) {
+              // 已被更新任务顶替：后继任务会重灌；仅当仍是最新请求却 token 异常时兜底
+              if (latestPaintRequestKey === paintKey) {
+                recoverWorkSpaceIfCanvasEmpty(canvas, pageRef, 'renderTemplate.stale');
+              }
+              return false;
+            }
+            if (resolveStorePaintKey(this.templates, this.templateIndex, this.templateId) !== paintKey) {
+              if (latestPaintRequestKey === paintKey) {
+                recoverWorkSpaceIfCanvasEmpty(canvas, pageRef, 'renderTemplate.keyMismatch');
+              }
+              return false;
+            }
+
+            ensureWorkspaceFabricOnCanvasIfMissing(canvas, pageRef as Template, 'renderTemplate');
+            ensureFabricObjectsHaveId(canvas, pageRef as Template, 'renderTemplate');
+            applyPostLoadCanvasFixes(canvas, 'renderTemplate');
+
+            this.setObjectFilter(pageRef.objects as CanvasElement[]);
+            setCanvasSize();
+            initCommon();
+
+            // 20260913-chenweihua-切页后必须按工作区重新居中，否则沿用旧视口会像「白块消失」
+            try {
+              setCanvasTransform();
+            } catch (e) {
+              devDebug('[renderTemplate] setCanvasTransform 失败', e);
+            }
+
+            if (typeof (canvas as any).requestRenderAll === 'function') {
+              canvas.requestRenderAll();
+            } else {
+              canvas.renderAll();
+            }
+
+            if (canvas.gridSize !== undefined) {
+              canvas.gridSize = fabricStore.gridSize;
+              canvas.gridStyle = fabricStore.gridStyle;
+              canvas.gridColor = fabricStore.gridColor;
+              canvas.gridEnabled = fabricStore.gridEnabled;
+              canvas.gridVisible = fabricStore.gridVisible;
+            }
+
+            this.templateId = '';
+            maybeHintSplitLargePage(objectCount);
+            // 异步健康检查：飞出视口会自动居中；仍异常则弹框
+            void import('@/views/design/utils/workSpaceMonitor').then(
+              ({ checkWorkSpaceAfterPaint, ensureWorkSpaceMonitor }) => {
+                ensureWorkSpaceMonitor(canvas);
+                void checkWorkSpaceAfterPaint(canvas, `renderTemplate:${paintKey}`);
+              }
+            );
+            return true;
+          } catch (loadErr) {
+            recoverWorkSpaceIfCanvasEmpty(canvas, pageRef, 'renderTemplate.loadError');
+            throw loadErr;
+          } finally {
+            paintLoading?.close();
+            (canvas as any).renderOnAddRemove = prevRenderOnAddRemove;
+            performanceMonitor.end('renderTemplate.loadFromJSON');
+          }
         });
-        // 20260327-开发：工作区严禁锁定，不允许用户解锁（看 designWorkspace.enforceWorkSpaceDrawTypePermanentLock
-        enforceWorkSpaceDrawTypePermanentLock(canvas);
-
-        // 刷新/加载后恢复当前页网格设置到渲染（已在上方按页面应用 fabricStore）
-        if (canvas.gridSize !== undefined) {
-          canvas.gridSize = fabricStore.gridSize;
-          canvas.gridStyle = fabricStore.gridStyle;
-          canvas.gridColor = fabricStore.gridColor;
-          canvas.gridEnabled = fabricStore.gridEnabled;
-          canvas.gridVisible = fabricStore.gridVisible;
-        }
-
-        // 清理 templateId，表示当前显示的是顶层页面
-        this.templateId = '';
       } catch (err) {
         devError('渲染模板失败', err);
       }
@@ -407,12 +751,12 @@ export const useTemplatesStore = defineStore('Templates', {
     async renderTemplateById(templateId: string) {
       const [canvas] = useCanvas();
       if (!canvas) {
-        devError('Canvas 未初始化');
+        pendingCanvasRender = templateId;
+        devDebug('[renderTemplateById] Canvas 未就绪，已登记 pending');
         return;
       }
 
       try {
-        // 递归查找模板
         const findTemplate = (list: Template[]): Template | undefined => {
           for (const item of list) {
             if (item.id === templateId) return item;
@@ -429,56 +773,81 @@ export const useTemplatesStore = defineStore('Templates', {
           return;
         }
 
-        // 20260327-开发：统一用 ensureWorkSpaceInTemplate 确保有且只有一个工作区
-        ensureWorkSpaceInTemplate(template, 'renderTemplateById', { repairAllMissingIds: true });
-
-        const { initCommon } = useCommon();
-        const { setCanvasSize } = useCanvasScale();
-
-        // 清理画布
-        canvas.clear();
-
-        // 加载模板数据
-        await canvas.loadFromJSON(template);
-        ensureWorkspaceFabricOnCanvasIfMissing(canvas, template, 'renderTemplateById');
-        // 第一层防护：loadFromJSON 后渲染上可能会漏 id 的对象补 nanoid
-        ensureFabricObjectsHaveId(canvas, template, 'renderTemplateById');
-
-        // 20260321-开发：修复重复工作区问题：检查并删除重复的工作区对象，只保留第一个
-        const workspaceObjects = canvas.getObjects().filter((obj: any) => obj.id === WorkSpaceDrawType);
-        if (workspaceObjects.length > 1) {
-          devLog(
-            `[renderTemplateById] 检测到 ${workspaceObjects.length} 个重复的工作区对象，已删除多余的 ${workspaceObjects.length - 1} 个`
-          );
-          // 保留第一个，删除其余的
-          for (let i = 1; i < workspaceObjects.length; i++) {
-            canvas.remove(workspaceObjects[i]);
-          }
-        }
-
-        this.setObjectFilter(template.objects as CanvasElement[]);
-        setCanvasSize();
-        initCommon();
-
-        // 强制渲染
-        canvas.renderAll();
-
-        // 设置对象的事件属性
-        canvas.getObjects().forEach((obj: any) => {
-          if (obj.id === WorkSpaceDrawType) return;
-          if (!obj.id?.includes('WorkSpace')) {
-            // 其他非待办对象设置可响应事件（业务容器等）
-            obj.set({ evented: true });
-            // 特别确保业务容器的 evented 为 true
-            if (obj.type?.toLowerCase() === 'businesscontainer') {
-              obj.evented = true;
+        const paintKey = `id:${templateId}`;
+        // 子页渲染完成前 templateId 可能仍是旧值，过期判定只靠 paintToken / latestPaintRequestKey
+        await enqueueCanvasPaint(paintKey, async token => {
+          if ((template as any).objectsLoaded === false) {
+            const ok = await loadPageObjectsIntoTemplate(template);
+            if (!ok) {
+              ElMessage.error('页面数据加载失败，请重试');
+              return false;
             }
           }
-        });
-        enforceWorkSpaceDrawTypePermanentLock(canvas);
+          if (!isPaintStillCurrent(token, paintKey)) return false;
 
-        // 更新当前模板 ID（用于标记当前查看的是哪个页面）
-        this.templateId = templateId;
+          // 20260913-chenweihua-安全优化：字体与准备并行；大页仅 UX 提示
+          const fontsReady = waitDocumentFontsReady(800);
+          const objectCount = template.objects?.length;
+          const paintLoading = openLargePagePaintLoading(objectCount);
+          performanceMonitor.start('renderTemplateById.loadFromJSON', {
+            objectCount,
+            paintKey
+          });
+
+          ensureWorkSpaceInTemplate(template, 'renderTemplateById', { repairAllMissingIds: true });
+
+          const { initCommon } = useCommon();
+          const { setCanvasSize, setCanvasTransform } = useCanvasScale();
+          const prevRenderOnAddRemove = (canvas as any).renderOnAddRemove;
+          try {
+            // 即将改写 canvas：先解除绑定，避免半成品被 saveCurrentCanvas 写回
+            canvasBoundKey = null;
+            canvas.clear();
+            (canvas as any).renderOnAddRemove = false;
+            await fontsReady;
+            if (!isPaintStillCurrent(token, paintKey)) return false;
+            await canvas.loadFromJSON(template);
+            if (!isPaintStillCurrent(token, paintKey)) {
+              if (latestPaintRequestKey === paintKey) {
+                recoverWorkSpaceIfCanvasEmpty(canvas, template, 'renderTemplateById.stale');
+              }
+              return false;
+            }
+
+            ensureWorkspaceFabricOnCanvasIfMissing(canvas, template, 'renderTemplateById');
+            ensureFabricObjectsHaveId(canvas, template, 'renderTemplateById');
+            applyPostLoadCanvasFixes(canvas, 'renderTemplateById');
+            this.setObjectFilter(template.objects as CanvasElement[]);
+            setCanvasSize();
+            initCommon();
+            try {
+              setCanvasTransform();
+            } catch (e) {
+              devDebug('[renderTemplateById] setCanvasTransform 失败', e);
+            }
+            if (typeof (canvas as any).requestRenderAll === 'function') {
+              canvas.requestRenderAll();
+            } else {
+              canvas.renderAll();
+            }
+            this.templateId = templateId;
+            maybeHintSplitLargePage(objectCount);
+            void import('@/views/design/utils/workSpaceMonitor').then(
+              ({ checkWorkSpaceAfterPaint, ensureWorkSpaceMonitor }) => {
+                ensureWorkSpaceMonitor(canvas);
+                void checkWorkSpaceAfterPaint(canvas, `renderTemplateById:${paintKey}`);
+              }
+            );
+            return true;
+          } catch (loadErr) {
+            recoverWorkSpaceIfCanvasEmpty(canvas, template, 'renderTemplateById.loadError');
+            throw loadErr;
+          } finally {
+            paintLoading?.close();
+            (canvas as any).renderOnAddRemove = prevRenderOnAddRemove;
+            performanceMonitor.end('renderTemplateById.loadFromJSON');
+          }
+        });
       } catch (err) {
         devError('渲染模板失败', err);
       }
@@ -879,13 +1248,11 @@ export const useTemplatesStore = defineStore('Templates', {
       }
 
       try {
-        // console.log('[template] 开启加载后端数据...')
-        const response = await getDesignData(this.projectId || undefined);
-        // console.log('[template] 后台回应:', response)
+        performanceMonitor.start('api.getDesignData', { projectId: this.projectId || '' });
+        const response = await getDesignData(this.projectId || undefined, 'meta');
+        performanceMonitor.end('api.getDesignData');
 
-        // 20260129-开发：修正，响应代理服务器已经返回了 response.data，这里直接用 response
         const result = response;
-        // 20260811-陈伟华-调试：看后端返回了什么
         if (import.meta.env.DEV) {
           console.debug('[loadFromServer] 后端响应:', result);
         }
@@ -976,6 +1343,11 @@ export const useTemplatesStore = defineStore('Templates', {
         });
         this.serverDataLoaded = true;
         isServerDataLoaded = true;
+        // 20260913-chenweihua-新数据到达，允许 renderTemplate 再灌一次
+        resetDesignCanvasPaintState();
+        // 20260913-chenweihua-打开项目固定第一个顶层页（不依赖是否带回 globalSettings）
+        this.templateIndex = 0;
+        this.templateId = '';
 
         // 20260109-开发：加载全局设置
         if (globalSettings) {
@@ -1008,9 +1380,7 @@ export const useTemplatesStore = defineStore('Templates', {
           if (typeof globalSettings.showSafe === 'boolean') {
             fabricStore.showSafe = globalSettings.showSafe;
           }
-          if (typeof globalSettings.templateIndex === 'number') {
-            this.templateIndex = globalSettings.templateIndex;
-          }
+          // templateIndex：打开固定首页，见上方赋值；保存时仍会写回 globalSettings
           // 20260317-开发：加载网格设置到 fabricStore
           if (typeof globalSettings.gridEnabled === 'boolean') {
             fabricStore.gridEnabled = globalSettings.gridEnabled;
@@ -1185,10 +1555,8 @@ export const useTemplatesStore = defineStore('Templates', {
     // 20260108-开发：保存所有模板数据到后台（全量保存，立即执行）
     // 20260109-开发：扩展支持保存 globalSettings 和 userPreferences
     async saveToServer() {
-      // 20260810-陈伟华-重构：拆出内部方法 saveToServerInternal 返回 result，
-      //          让 saveCurrentPageToServer（"3 分钟自动保存"/"手动保存按钮"）能复用全量保存逻辑。
-      //          原因：原 saveCurrentPageToServer 调 saveDesignPage(json) → 后端无此接口 → 假成功。
-      return await this.saveToServerInternal();
+      // 20260913-chenweihua-全量保存串行化，避免并发两次 saveDesignData 后完成的旧快照软删新页
+      return await enqueueDesignSave(() => this.saveToServerInternal());
     },
 
     async saveToServerInternal() {
@@ -1217,14 +1585,17 @@ export const useTemplatesStore = defineStore('Templates', {
         this.userPreferences.gridColorSelf = mainStore.gridColorSelf;
 
         // 20260318-开发：保存时过滤掉网格线（不保存到模板数据里），并同步当前页网格设置到该页 gridSettings
+        // 20260913-chenweihua-未加载页保留 objectsLoaded:false，后端 UPDATE 时跳过覆盖 objects
         const templatesToSave = this.templates.map((t: any, index: number) => {
           const tpl = { ...t } as any;
           // normalizeTemplateTree 会递归所有子页并对每个节点调用 ensureWorkSpaceInTemplate（含 repairAllMissingIds）
           normalizeTemplateTree(tpl as Template, 'saveToServer');
-          // 第三层防护：写库前确保 serialized 中每个对象都有 id
-          ensureWorkSpaceInTemplate(tpl as Template, 'saveToServer', { repairAllMissingIds: true });
+          // 第三层防护：写库前确保 serialized 中每个对象都有 id（已加载页）
+          if (tpl.objectsLoaded !== false) {
+            ensureWorkSpaceInTemplate(tpl as Template, 'saveToServer', { repairAllMissingIds: true });
+          }
           let out = tpl;
-          if (Array.isArray(tpl.objects) && tpl.objects.length > 0) {
+          if (tpl.objectsLoaded !== false && Array.isArray(tpl.objects) && tpl.objects.length > 0) {
             const filteredObjects = tpl.objects.filter((obj: any) => {
               const type = (obj.type || '').toLowerCase();
               if (type !== 'line') return true;
@@ -1274,7 +1645,11 @@ export const useTemplatesStore = defineStore('Templates', {
         return result;
       } catch (e: any) {
         devError('全量保存异常:', e);
-        ElMessage.error(`全量保存失败: ${e?.message || '请检测网络或控制台日志'}`);
+        const msg = e?.message || '请检测网络或控制台日志';
+        // 20260913-chenweihua-401 已在 request 拦截器提示过，避免再叠一条「全量保存失败：认证失败」
+        if (!/认证失败|登录已失效|会话已失效|未登录/.test(String(msg))) {
+          ElMessage.error(`全量保存失败: ${msg}`);
+        }
         return undefined;
       }
     },
@@ -1336,8 +1711,9 @@ export const useTemplatesStore = defineStore('Templates', {
         counter = 1;
       }
       this.userPreferences.pageCounter = counter;
-      this.saveToServer();
-      // 返回 3 位数字，不足则补零
+      // 20260913-chenweihua-禁止在此单独 save：新建页时 generatePageName 会先于 addTemplate 触发，
+      // 若此处全量保存，payload 尚无新页，后返回的请求会把刚 INSERT 的页软删掉，随后重灌/切页易空画布。
+      // pageCounter 随下一次 addTemplate / 用户保存一并提交即可。
       return counter.toString().padStart(3, '0');
     },
 
@@ -1364,6 +1740,8 @@ export const useTemplatesStore = defineStore('Templates', {
         this.serverDataLoaded = false;
         isLoadedFromServer = false;
         isServerDataLoaded = false;
+        // 20260913-chenweihua-切换项目后允许重新灌画布
+        resetDesignCanvasPaintState();
       }
     },
 
@@ -1386,6 +1764,16 @@ export const useTemplatesStore = defineStore('Templates', {
           'templates.length:',
           this.templates.length
         );
+        return;
+      }
+
+      const storeKey = resolveStorePaintKey(this.templates, this.templateIndex, this.templateId);
+      // 20260913-chenweihua-canvas 内容必须与当前 store 页一致，否则快切页会把旧画布写进目标页
+      if (!storeKey || canvasBoundKey !== storeKey) {
+        devDebug('[TemplateStore] saveCurrentCanvas 跳过: canvas 未绑定当前页', {
+          canvasBoundKey,
+          storeKey
+        });
         return;
       }
 
@@ -1462,6 +1850,7 @@ export const useTemplatesStore = defineStore('Templates', {
             for (const item of list) {
               if (item.id === this.templateId) {
                 item.objects = serializedObjects;
+                (item as any).objectsLoaded = true;
                 return true;
               }
               if (item.children) {
@@ -1476,6 +1865,7 @@ export const useTemplatesStore = defineStore('Templates', {
           // 20260109-开发：保留模板存在
           if (this.templates[this.templateIndex]) {
             this.templates[this.templateIndex].objects = serializedObjects;
+            (this.templates[this.templateIndex] as any).objectsLoaded = true;
             // 20260327-开发：保留 id 不为失：编辑用户模板时若 data.id 丢失，用 editingUserTemplateId 兜底
             if (!this.templates[this.templateIndex].id && this.editingUserTemplateId) {
               this.templates[this.templateIndex].id = this.editingUserTemplateId;
@@ -1521,6 +1911,31 @@ export const useTemplatesStore = defineStore('Templates', {
         return false;
       }
 
+      // 20260913-chenweihua-serverDataLoaded 只表示「曾经拉到过数据」，会话过期后仍为 true；
+      //          新建会先改本地再 save，认证失败时页面留在内存里、落库失败，切页/刷新易丢工作区。
+      const token = (() => {
+        try {
+          const raw = window.localStorage.getItem('access_token');
+          if (
+            typeof raw === 'string' &&
+            raw.length > 0 &&
+            raw !== 'undefined' &&
+            raw !== 'null' &&
+            !raw.startsWith('{') &&
+            !raw.startsWith('[')
+          ) {
+            return raw;
+          }
+        } catch {
+          /* ignore */
+        }
+        return '';
+      })();
+      if (!token) {
+        ElMessage.error('登录已失效，无法新建页面。请重新登录后再试。');
+        return false;
+      }
+
       const templates = Array.isArray(template) ? template : [template];
       const addIndex = this.templateIndex + 1;
 
@@ -1530,7 +1945,13 @@ export const useTemplatesStore = defineStore('Templates', {
       this.templateIndex = addIndex;
       await this.renderTemplate();
       // 20260109-开发：新建页面立即保存，不使用节流，支持连续创建
-      await this.saveToServerImmediate();
+      const result = await this.saveToServer();
+      if (!isBizSuccess(result)) {
+        ElMessage.warning(
+          '页面已在编辑器中创建，但保存到服务器失败（常见原因：登录过期）。请重新登录后点击保存，否则刷新可能丢失。'
+        );
+        return false;
+      }
       return true;
     },
 

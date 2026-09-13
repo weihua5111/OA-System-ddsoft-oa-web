@@ -1,7 +1,9 @@
 <script lang="ts" setup>
-import { defineAsyncComponent, onBeforeMount, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { defineAsyncComponent, nextTick, onBeforeMount, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { storeToRefs } from 'pinia';
+import { preloadDesignerData } from '@/utils/preload';
+import { ensureDesignLoaded } from '@/router/guard/design';
 import useI18n from '@/views/design/hooks/useI18n';
 import { useMainStore, useSnapshotStore, useTemplatesStore, useUserStore } from '@/views/design/store';
 import { isMobile } from '@/views/design/utils/common';
@@ -9,16 +11,6 @@ import { LocalStorageDiscardedKey } from '@/views/design/configs/canvas';
 import { deleteDiscardedDB } from '@/views/design/utils/database';
 
 // 20260810-陈伟华-性能优化：Computer + Mobile 改为 defineAsyncComponent 异步加载。
-// 原因：
-// 1) 原本 Editor/index.vue 用静态 import 同时引入 Computer + Mobile，
-//    Vite 会把这两个巨型组件（合计 88+ vue 文件，含 CanvasLeft/CanvasRight/
-//    CanvasCenter/ElementStylePanel 等众多 panel）一次性打进主 chunk。
-// 2) isMobile() 在 PC 端始终返回 false，Mobile 永远不会被渲染，
-//    但仍占首次加载时间和网络带宽。
-// 3) defineAsyncComponent 会让 Vite 把 Computer / Mobile 拆成单独的 chunk，
-//    按需加载，首屏只下当前设备需要的那个 + 路由文件本身。
-// 4) 加 loadingComponent 让用户在 chunk 下载期间看到骨架屏/loading 占位，
-//    避免空白闪烁。
 // 20260913-性能优化：添加骨架屏组件，优化加载体验
 import DesignerSkeleton from './DesignerSkeleton.vue';
 
@@ -40,7 +32,6 @@ const Mobile = defineAsyncComponent({
 
 const { elLocale } = useI18n();
 
-// 避免 Vue 警告：el-config-provider 节点为 fragment，不继承 attrs
 defineOptions({ inheritAttrs: false });
 
 const { databaseId } = storeToRefs(useMainStore());
@@ -49,7 +40,9 @@ const userStore = useUserStore();
 const mainStore = useMainStore();
 const route = useRoute();
 
-// 3分钟自动保存定时器，避免频繁saveDesignPage
+/** 20260913-chenweihua-守卫已放行时，等插件注册完再挂 Computer，期间只显示骨架 */
+const designPluginsReady = ref(false);
+
 const AUTO_SAVE_INTERVAL_MS = 3 * 60 * 1000;
 const autoSaveTimerId = ref<ReturnType<typeof setInterval> | null>(null);
 
@@ -76,6 +69,9 @@ const startAutoSaveTimer = () => {
 
 // CanvasCenter 先于 App.doLoginCheck 完成挂载，initEditor 时画板尚未从后台读取
 // 自动登录在 App onMounted 中完成，需要在此（或 loginStatus 改为 true 后）进行 loadFromServer + renderTemplate
+// 20260913-chenweihua-watch(immediate)+onMounted 会并发两次；串行合并，避免 processDesignData 互踢 paintToken 导致首屏空白
+let loadDesignInFlight: Promise<void> | null = null;
+
 async function tryLoadDesignDataAfterLogin() {
   // 20260810-陈伟华-关键修复：soybean 集成模式下访问 /design/editor，
   // design/App.vue 不会被挂载 → design userStore.loginStatus 永远是 false，
@@ -96,21 +92,36 @@ async function tryLoadDesignDataAfterLogin() {
   // 20260821-陈伟华-项目作用域：从路由读取项目ID并注入 store（切换项目时会自动重置加载状态）
   const projectId = typeof route.params.projectId === 'string' ? route.params.projectId : '';
   templatesStore.setProjectId(projectId);
-  // 已加载过（renderTemplate 成功）时无需重复执行
-  if (templatesStore.serverDataLoaded && templatesStore.currentTemplate) {
-    return;
-  }
   // 同步一次 loginStatus（design-entry 同步过来的兜底）
   if (hasToken && !userStore.loginStatus) {
     userStore.setLoginStatus(true);
   }
-  try {
-    const loaded = await templatesStore.loadFromServer(true);
-    if (loaded) {
-      await templatesStore.renderTemplate();
+
+  if (loadDesignInFlight) {
+    await loadDesignInFlight;
+    return;
+  }
+
+  loadDesignInFlight = (async () => {
+    try {
+      // 20260913-chenweihua-侧栏已有页但画布空：不能因 serverDataLoaded 直接 return，须再灌 templateIndex=0
+      if (templatesStore.serverDataLoaded && templatesStore.currentTemplate) {
+        await templatesStore.renderTemplate();
+        return;
+      }
+      const loaded = await templatesStore.loadFromServer(true);
+      if (loaded) {
+        await templatesStore.renderTemplate();
+      }
+    } catch (e) {
+      console.warn('[Editor] 自动加载页面数据失败:', e);
     }
-  } catch (e) {
-    console.warn('[Editor] 自动加载页面数据失败:', e);
+  })();
+
+  try {
+    await loadDesignInFlight;
+  } finally {
+    loadDesignInFlight = null;
   }
 }
 
@@ -130,16 +141,24 @@ const snapshotStore = useSnapshotStore();
 
 let stopLoginWatch: (() => void) | null = null;
 
-// CanvasCenter 挂载前即关闭、已挂载后，避免异步完成导致大纲屏幕被提前收走
 onBeforeMount(() => {
   mainStore.setEditorShellReady(false);
 });
 
 onMounted(async () => {
-  // 必须先加载 fabric 扩展注册自定义类，再调 watch，否则 immediate 回调触发时类未注册导致 loadFromJSON 失败
-  await import('@/extension/index');
+  // 20260913-chenweihua-行为审计：localStorage.DESIGN_AUDIT=1 或 ?designAudit=1 时开启
+  void import('@/views/design/utils/designAudit').then(({ initDesignAuditFromEnv }) => initDesignAuditFromEnv());
 
-  // 注册在 await 之后，确保 callback 触发时 fabric 类已注册
+  // 20260913-chenweihua-注册 / fabric / 画板数据预取三者并行，缩短骨架停留
+  const projectId = typeof route.params.projectId === 'string' ? route.params.projectId : '';
+  if (projectId) {
+    void preloadDesignerData(projectId);
+  }
+
+  await Promise.all([ensureDesignLoaded(), import('@/extension/index')]);
+  designPluginsReady.value = true;
+  await nextTick();
+
   stopLoginWatch = watch(
     () => userStore.loginStatus,
     async ok => {
@@ -151,14 +170,11 @@ onMounted(async () => {
   );
 
   await deleteDiscardedDB();
-  // 登录先于组件挂载时（App.doLoginCheck 在 App onMounted），此时调用可承接
   await tryLoadDesignDataAfterLogin();
-  // 设计工作区进入完成：若 templateId/userTemplate 时在此补充加载完成后再收起大纲（含 URL 由 CanvasCenter 收起）
   if (!route.query.templateId && !route.query.userTemplate) {
     mainStore.setEditorShellReady(true);
   }
 
-  // 进入编辑器后启动3分钟自动保存
   startAutoSaveTimer();
 });
 
@@ -187,7 +203,8 @@ window.addEventListener('pagehide', () => {
 
 <template>
   <div class="h-full min-h-0 flex flex-col overflow-hidden">
-    <ElConfigProvider :locale="elLocale">
+    <DesignerSkeleton v-if="!designPluginsReady" />
+    <ElConfigProvider v-else :locale="elLocale">
       <KeepAlive :include="isMobile() ? ['Mobile'] : ['Computer']">
         <Computer v-if="!isMobile()" />
         <Mobile v-else />

@@ -65,7 +65,8 @@ export async function preloadDesignerData(projectId?: string) {
 
   try {
     const { getDesignData } = await import('@/views/design/api/design');
-    const response = await getDesignData(projectId);
+    // 20260913-chenweihua-预取与编辑器一致走 meta，避免悬停就把全项目 objects 拉完
+    const response = await getDesignData(projectId, 'meta');
     if (latestPreloadProjectId !== key) {
       return;
     }

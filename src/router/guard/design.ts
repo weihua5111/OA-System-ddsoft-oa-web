@@ -14,6 +14,7 @@ let _designLoading: Promise<void> | null = null;
 async function registerDesign(app: App) {
   if (_designRegistered) return;
 
+  // 20260913-chenweihua-设计器首屏不依赖 FormCreate/Avue，只等 EP 核心，显著缩短挡骨架时间
   await ensureElementPlusCoreReady();
 
   const [{ default: DesignDirective }, { default: DesignComponent }, { setupDesignIcons }, { setupDesignStore }] =

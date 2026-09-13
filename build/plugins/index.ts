@@ -10,9 +10,12 @@ import { setupElegantRouter } from './router';
 import { setupUnplugin } from './unplugin';
 import { setupHtmlPlugin } from './html';
 import { setupDevtoolsPlugin } from './devtools';
+import { setupWorkspaceLossLogPlugin } from './workspace-loss-log';
 
 export function setupVitePlugins(viteEnv: Env.ImportMeta, buildTime: string) {
   const plugins: PluginOption = [
+    // 20260913-chenweihua-须靠前：POST /__workspace_loss_log 写盘，避免被代理吞掉
+    setupWorkspaceLossLogPlugin(),
     vue(),
     vueJsx(),
     setupDevtoolsPlugin(viteEnv),

@@ -1,6 +1,6 @@
 import { createApp } from 'vue';
 import './plugins/assets';
-import { startDeferredBootstrap } from '@/plugins/deferredBootstrap';
+import { bindDeferredBootstrapApp, startDeferredBootstrap } from '@/plugins/deferredBootstrap';
 import { appState } from '@/store/appState';
 import { applySiteSettingsDom, getSiteSettings } from '@/utils/site-settings';
 import { registerServiceWorker } from '@/utils/serviceWorker';
@@ -73,8 +73,18 @@ async function setupApp() {
   // 20260421-性能优化：预注册设计器注册器当前的 app 实例
   // 设计器模块（指令/组件/图标/store）将在首次访问设计器路由时懒加载
   setAppInstance(app);
+  // 20260913-chenweihua-先绑定 app，守卫/Editor 在 mount 前 ensureElementPlusReady 时可自动拉起装载
+  bindDeferredBootstrapApp(app);
 
   setupRouter(app);
+
+  // 20260913-chenweihua-深链进编辑器：与 i18n/mount 并行启动 EP，缩短等待
+  {
+    const path = window.location.pathname;
+    if (path === '/design/editor' || path.startsWith('/design/editor/')) {
+      startDeferredBootstrap(app);
+    }
+  }
 
   // 20260421-性能优化：移除了设计器模块的同步加载
   // 这些重量级模块（DesignDirective/Component/Icons/store）改为路由守卫触发时懒加载

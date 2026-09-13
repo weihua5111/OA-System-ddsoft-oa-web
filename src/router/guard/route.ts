@@ -290,8 +290,22 @@ async function initRoute(to: RouteLocationNormalized): Promise<RouteLocationRaw 
   }
 
   if (!routeStore.isInitAuthRoute) {
+    // 20260913-chenweihua-design 编辑器为 constant 深链：菜单/用户路由与画板无关，后台初始化不挡放行
+    const isDesignEditorConstant =
+      Boolean(to.meta.constant) &&
+      typeof to.path === 'string' &&
+      (to.path === '/design/editor' || to.path.startsWith('/design/editor/'));
+
+    if (isDesignEditorConstant) {
+      void ensureAuthRouteInit(routeStore).catch(e => {
+        console.error('[initAuthRoute] 后台初始化失败:', e);
+      });
+      routeStore.onRouteSwitchWhenLoggedIn();
+      return null;
+    }
+
     try {
-      await routeStore.initAuthRoute();
+      await ensureAuthRouteInit(routeStore);
     } catch (e) {
       console.error('[initAuthRoute] initAuthRoute 抛错，已重置登录态:', e);
       return {
@@ -335,6 +349,21 @@ async function initRoute(to: RouteLocationNormalized): Promise<RouteLocationRaw 
   }
 
   return null;
+}
+
+/** 并发导航共享同一 initAuthRoute，避免 design 后台初始化与后续跳转重复拉菜单 */
+let authRouteInitPromise: Promise<void> | null = null;
+
+function ensureAuthRouteInit(routeStore: ReturnType<typeof useRouteStore>): Promise<void> {
+  if (routeStore.isInitAuthRoute) {
+    return Promise.resolve();
+  }
+  if (!authRouteInitPromise) {
+    authRouteInitPromise = routeStore.initAuthRoute().finally(() => {
+      authRouteInitPromise = null;
+    });
+  }
+  return authRouteInitPromise;
 }
 
 function handleRouteSwitch(to: RouteLocationNormalized, from: RouteLocationNormalized, next: NavigationGuardNext) {

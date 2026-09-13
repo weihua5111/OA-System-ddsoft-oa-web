@@ -1,24 +1,29 @@
-﻿/**
+/**
  * 20260108-陈伟华-设计数据API
  * 用于与后端交互，保存和获取YFT-Design的页面数据
  */
 
-import request from '@/views/design/utils/request'
+import request from '@/views/design/utils/request';
 
 /**
  * 20260108-陈伟华-获取设计数据
  * 从后端获取设置菜单中存储的页面数据
  *
  * @param projectId 项目ID（可选），传入则只获取该项目数据，不传则获取全局数据（兼容旧版编辑器）
+ * @param mode full=全量（默认，兼容预览/旧逻辑）；meta=树形+当前顶层页 objects（编辑器首屏）
  * @returns 设计数据（JSON字符串）
  */
-export function getDesignData(projectId?: string) {
+export function getDesignData(projectId?: string, mode: 'full' | 'meta' = 'full') {
+  const params: Record<string, string> = { mode };
+  if (projectId) {
+    params.projectId = projectId;
+  }
   return request({
     url: '/menu/getDesignData',
     method: 'get',
-    params: projectId ? { projectId } : undefined,
+    params,
     withCredentials: true
-  })
+  });
 }
 
 /**
@@ -34,12 +39,12 @@ export function saveDesignData(data: string, projectId?: string) {
     url: '/menu/saveDesignData',
     method: 'post',
     params: projectId ? { projectId } : undefined,
-    data: data,
+    data,
     headers: {
       'Content-Type': 'application/json;charset=utf-8'
     },
     withCredentials: true
-  })
+  });
 }
 
 /**
@@ -58,7 +63,7 @@ export function saveDesignPage(pageData: string) {
       'Content-Type': 'application/json;charset=utf-8'
     },
     withCredentials: true
-  })
+  });
 }
 
 /**
@@ -74,7 +79,7 @@ export function setDesignMenu(menuId: string) {
     method: 'post',
     params: { menuId },
     withCredentials: true
-  })
+  });
 }
 
 /**
@@ -88,7 +93,7 @@ export function getDesignMenu() {
     url: '/menu/getDesignMenu',
     method: 'get',
     withCredentials: true
-  })
+  });
 }
 
 /**
@@ -102,7 +107,7 @@ export function getMenuType() {
     url: '/menu/findMenuType',
     method: 'get',
     withCredentials: true
-  })
+  });
 }
 
 /**
@@ -118,7 +123,7 @@ export function getMenuData(menuId: string) {
     method: 'get',
     params: { type: menuId, parentId: 0 },
     withCredentials: true
-  })
+  });
 }
 
 /**
@@ -134,5 +139,5 @@ export function getDesignPage(id: string) {
     method: 'get',
     params: { id },
     withCredentials: true
-  })
+  });
 }
