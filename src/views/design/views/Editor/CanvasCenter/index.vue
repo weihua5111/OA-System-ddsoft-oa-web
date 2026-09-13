@@ -10,37 +10,35 @@ import { contextMenus } from '@/views/design/configs/contextMenu';
 import useCanvas, { initEditor } from '@/views/design/views/Canvas/useCanvas';
 import useCanvasHotkey from '@/views/design/hooks/useCanvasHotkey';
 import BusinessContainerWrapper from '@/views/design/components/BusinessContainer/index.vue';
-// 20260109-新增：导入用户模板API
-// 20260317-新增：导入useCanvas用于获取canvas实例
-import useCanvas from '@/views/design/views/Canvas/useCanvas';
+// 20260109-chenweihua：用户模板相关；20260317：useCanvas 取画布实例（与 initEditor 合并导入）
 
 const fabricStore = useFabricStore();
 const mainStore = useMainStore();
 const router = useRouter();
 const templatesStore = useTemplatesStore();
-const { wrapperRef, canvasRef, gridEnabled, gridSize, gridVisible, gridStyle, gridColor } = storeToRefs(fabricStore);
+const { wrapperRef, canvasRef, gridEnabled, gridSize, gridVisible, gridColor } = storeToRefs(fabricStore);
 const { drawAreaFocus } = storeToRefs(mainStore);
 const { keydownListener, keyupListener, pasteListener } = useCanvasHotkey();
 
 // 画布网格对齐设置状态
 let canvasInstance: any = null;
 
-// 性能优化：只尝试一次+事件驱动替换反反复复轮询setTimeout
-// 之前版本最多轮询10次，每次间隔100ms初始化延迟500ms最大耗时1.5s
-// 优化后：只尝试一次，不成功则注册一次性事件，等待initEditor完成后触发除非超时
+// 性能优化：只尝试一次 + 事件驱动，替代反复轮询 setTimeout
+// 之前版本最多轮询 10 次、间隔 100ms、初始化延迟 500ms，最大约 1.5s
+// 优化后：只尝试一次；失败则注册一次性事件，等 initEditor 完成触发
 const initGridSettings = () => {
   const attempt = () => {
     const [canvas] = useCanvas();
     if (canvas && canvas.drawGrid) {
       canvasInstance = canvas;
       canvas.gridSize = fabricStore.gridSize;
-      canvas.gridStyle = fabricStore.gridStyle;
+      canvas.gridStyle = 'solid';
       canvas.gridColor = fabricStore.gridColor;
       canvas.gridEnabled = fabricStore.gridEnabled;
       canvas.gridVisible = fabricStore.gridVisible;
       watchCanvasInstance();
     } else {
-      // canvas 未就绪稍后注册一次性事件，initEditor 完成时会触发 __canvas_ready__ 事件
+      // canvas 未就绪：注册一次性事件，initEditor 完成时触发 __canvas_ready__
       window.addEventListener(
         '__canvas_ready__',
         () => {
@@ -48,7 +46,7 @@ const initGridSettings = () => {
           if (c2 && c2.drawGrid) {
             canvasInstance = c2;
             c2.gridSize = fabricStore.gridSize;
-            c2.gridStyle = fabricStore.gridStyle;
+            c2.gridStyle = 'solid';
             c2.gridColor = fabricStore.gridColor;
             c2.gridEnabled = fabricStore.gridEnabled;
             c2.gridVisible = fabricStore.gridVisible;
@@ -62,16 +60,16 @@ const initGridSettings = () => {
   setTimeout(attempt, 0);
 };
 
-// 监听 canvasRef 切换页面后不动态网格布局
+// 监听 canvasRef：切页后同步网格配置
 const unwatchFns: Array<() => void> = [];
 const watchCanvasInstance = () => {
   unwatchFns.forEach(fn => fn());
   unwatchFns.length = 0;
-  const { canvasRef } = storeToRefs(fabricStore);
-  const stop = watch(canvasRef, () => {
+  const { canvasRef: canvasRefWatch } = storeToRefs(fabricStore);
+  const stop = watch(canvasRefWatch, () => {
     if (!canvasInstance) return;
     canvasInstance.gridSize = fabricStore.gridSize;
-    canvasInstance.gridStyle = fabricStore.gridStyle;
+    canvasInstance.gridStyle = 'solid';
     canvasInstance.gridColor = fabricStore.gridColor;
     canvasInstance.gridEnabled = fabricStore.gridEnabled;
     canvasInstance.gridVisible = fabricStore.gridVisible;
@@ -80,37 +78,32 @@ const watchCanvasInstance = () => {
   unwatchFns.push(stop);
 };
 
-// 画布启用/禁用网格对齐
+// 启用 / 关闭网格对齐
 const handleGridEnabledChange = (value: boolean) => {
   fabricStore.setGridEnabled(value);
 };
 
-// 画布改变网格大小
+// 修改网格大小
 const handleGridSizeChange = (value: number) => {
   fabricStore.setGridSize(value);
 };
 
-// 画布显示/隐藏网格线
+// 显示 / 隐藏网格线
 const handleGridVisibleChange = (value: boolean) => {
   fabricStore.setGridVisible(value);
 };
 
-// 画布改变网格线样式
-const handleGridStyleChange = (value: 'dashed' | 'solid') => {
-  fabricStore.setGridStyle(value);
-};
-
-// 画布改变网格线颜色
+// 修改网格线颜色
 const handleGridColorChange = (value: string) => {
   fabricStore.setGridColor(value);
 };
 
-// 画布网格设置变化动态保存板后统一处理：
+// 网格设置变更防抖写库
 const saveGridConfigToServer = debounce(() => {
   templatesStore.saveToServer();
 }, 1000);
 
-// 画布监听网格状态变化，动态绘制网格并保存板后？
+// 监听网格状态，同步画布并保存
 watch(gridEnabled, value => {
   if (!canvasInstance) return;
   canvasInstance.gridEnabled = value;
@@ -136,16 +129,6 @@ watch(gridSize, value => {
   saveGridConfigToServer();
 });
 
-watch(gridStyle, value => {
-  if (!canvasInstance) return;
-  canvasInstance.gridStyle = value;
-  if (canvasInstance.gridVisible) {
-    canvasInstance.drawGrid();
-  }
-  canvasInstance.saveGridConfig();
-  saveGridConfigToServer();
-});
-
 watch(gridColor, value => {
   if (!canvasInstance) return;
   canvasInstance.gridColor = value;
@@ -164,17 +147,16 @@ const remDrawAreaFocus = () => {
   if (drawAreaFocus.value) mainStore.setDrawAreaFocus(false);
 };
 
-// 性能优化：解包函数版改为异步导入，crypto-js + pako 不在首屏加载路径中
+// 模板详情：crypto-js + pako 异步导入，不堵首屏
 const getTemplateDetail = async (pk: number) => {
   const result = await getTemplateData(pk);
   if (result.data && result.data.code === 200 && result.data.data) {
     try {
       router.push(`${router.currentRoute.value.path}?template=${pk}`);
-      // 之前担心crypto 模块crypto-js + pako 不再阻塞首屏覆层
       const { unzip } = await import('@/utils/crypto');
       const data = unzip(result.data.data.data);
       await templatesStore.changeTemplate(data);
-    } catch (error) {
+    } catch (_error) {
       ElMessage({
         type: 'error',
         message: '模板加载失败，请联系管理员修改bug。'
@@ -189,10 +171,10 @@ const getTemplateDetail = async (pk: number) => {
 onMounted(async () => {
   const query = router.currentRoute.value.query;
 
-  // 画布初始化网格设置
+  // 初始化网格设置
   initGridSettings();
 
-  // 使用此模板时：duplicate 会先加载工作区再添加一页，避免页面列表未显示模板过多>
+  // 使用此模板且 appendToWorkspace：duplicate 先加载工作区再加一页
   if (query.templateId && query.appendToWorkspace === '1') {
     const tid = query.templateId as string;
     try {
@@ -207,7 +189,7 @@ onMounted(async () => {
         mainStore.setEditorShellReady(true);
         return;
       }
-      // 如果失败则回退为仅打开该模板场景（旧与旧行为一致）
+      // 失败则回退为仅打开该模板
       await router.replace({ name: 'editor', query: { templateId: tid } });
       const loaded = await loadUserTemplate(tid);
       if (loaded) {
@@ -225,7 +207,7 @@ onMounted(async () => {
     mainStore.setEditorShellReady(true);
   }
 
-  // 支持通过模板ID访问独立编辑该模板而不加载工作区>
+  // 通过模板 ID 独立编辑该模板，不加载工作区
   if (query.templateId) {
     const loaded = await loadUserTemplate(query.templateId as string);
     if (loaded) {
@@ -240,7 +222,7 @@ onMounted(async () => {
     mainStore.setEditorShellReady(true);
   }
 
-  // 优先处理用户模板复制key栨模板ID：
+  // 优先处理用户模板复制 key
   if (query.userTemplate) {
     const loaded = await loadUserTemplate(query.userTemplate as string);
     if (loaded) {
@@ -290,12 +272,6 @@ onUnmounted(() => {
         <span class="grid-toolbar-label">网格</span>
       </div>
       <div v-if="gridEnabled && gridVisible" class="grid-toolbar-divider"></div>
-      <div v-if="gridEnabled && gridVisible" class="grid-toolbar-item">
-        <ElSelect v-model="gridStyle" size="small" style="width: 70px" @change="handleGridStyleChange">
-          <ElOption label="虚线" value="dashed" />
-          <ElOption label="实线" value="solid" />
-        </ElSelect>
-      </div>
       <div v-if="gridEnabled && gridVisible" class="grid-toolbar-item">
         <ElColorPicker v-model="gridColor" size="small" @change="handleGridColorChange" />
       </div>

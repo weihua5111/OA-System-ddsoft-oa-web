@@ -930,56 +930,11 @@ export class FabricSpacing extends Disposable {
     const isMouseMove = this.lastMoveEvent && this.lastMoveEvent.target === e.target;
 
     if (isMouseMove) {
-      // 鼠标移动：检测是否需要恢复到稳定位置
-      let shouldRestore = false;
-      let restorePosition = null;
-
-      // 优先使用吸附位置（如果有相同间距）
-      if (this.snapPosition && this.activeObject === e.target) {
-        const currentLeft = e.target.left || 0;
-        const currentTop = e.target.top || 0;
-        const offsetLeft = Math.abs(currentLeft - this.snapPosition.left);
-        const offsetTop = Math.abs(currentTop - this.snapPosition.top);
-
-        if (offsetLeft <= this.snapTolerance || offsetTop <= this.snapTolerance) {
-          shouldRestore = true;
-          restorePosition = this.snapPosition;
-        }
-      }
-
-      // 如果没有吸附位置，使用稳定位置（防止抖动）
-      if (!shouldRestore && this.stablePosition && this.activeObject === e.target) {
-        const currentLeft = e.target.left || 0;
-        const currentTop = e.target.top || 0;
-        const currentTime = Date.now();
-
-        // 检测当前位置是否偏离稳定位置
-        const offsetLeft = Math.abs(currentLeft - this.stablePosition.left);
-        const offsetTop = Math.abs(currentTop - this.stablePosition.top);
-
-        // 如果稳定位置保持了一段时间，且当前位置偏离，则恢复
-        if (currentTime - this.lastStableTime < 200 && (offsetLeft > 2 || offsetTop > 2)) {
-          shouldRestore = true;
-          restorePosition = this.stablePosition;
-        }
-      }
-
-      // 恢复到目标位置
-      if (shouldRestore && restorePosition) {
-        e.target.set({
-          left: restorePosition.left,
-          top: restorePosition.top
-        });
-        e.target.setCoords();
-        // 20260317-陈伟华-标记待渲染，用 calculate 统一渲染，减少重复渲染
-        this._pendingRender = true;
-      }
-
-      // 在释放鼠标时也进行高度吸附
-      this.checkHeightSnapping(e.target);
-
-      this.calculate(e);
-      // 延迟清除，让用户看到最终间距
+      // 2026-09-14 chenweihua：松手钉回移动中最后合法位置，再只算显示、不再吸附改位
+      dragSnapCoordinator.settleRelease(e.target);
+      this.snapPosition = null;
+      this.stablePosition = null;
+      this.calculate(e, false, undefined, { skipPositionSnap: true });
       this.delayedClear();
     } else {
       // 键盘移动或其他修改：显示间距
@@ -994,7 +949,7 @@ export class FabricSpacing extends Disposable {
   }
 
   private onMouseUp() {
-    dragSnapCoordinator.clear();
+    dragSnapCoordinator.settleRelease();
     // 鼠标释放后延迟清除
     this.delayedClear();
   }
@@ -1018,11 +973,12 @@ export class FabricSpacing extends Disposable {
   // 20260317-陈伟华-计算间距/对齐的核心方法- isScaling表示是否是缩放操作，scalingCorner传递缩放的控制点
   // 性能：使用缓存的目标对象、限制检测范围、使用requestAnimationFrame节流
   // options.skipEdgeAlignments：缩放时用 RAF 调用时传 true，保留同上次已计算好的边对齐，避免重复计算和清空
+  // options.skipPositionSnap：松手后只算显示、不提案/不改 left/top（2026-09-14 chenweihua）
   private calculate(
     e: any,
     isScaling: boolean = false,
     scalingCorner?: string,
-    options?: { skipEdgeAlignments?: boolean }
+    options?: { skipEdgeAlignments?: boolean; skipPositionSnap?: boolean }
   ) {
     if (!this.enabled) return;
 
@@ -1058,7 +1014,13 @@ export class FabricSpacing extends Disposable {
     const aRight = aLeft + (activeRect.width ?? 0);
     const aBottom = aTop + (activeRect.height ?? 0);
 
-    // 20260318-陈伟华-功能1：计算当前移动元素与上下左右所有有重叠的元素之间的间距（保留原功能）
+    // 2026-09-14 chenweihua：功能1——当前元素四向只取「最近一个」有重叠投影的邻居（更远的不算不画）；静物同间距见下段，不砍
+    type NearestGap = SpacingInfo;
+    let nearestLeft: NearestGap | null = null;
+    let nearestRight: NearestGap | null = null;
+    let nearestTop: NearestGap | null = null;
+    let nearestBottom: NearestGap | null = null;
+
     for (const { obj: otherObj, rect: r } of this.cachedTargetObjects) {
       const oLeft = r.left;
       const oTop = r.top;
@@ -1081,73 +1043,86 @@ export class FabricSpacing extends Disposable {
       if (oRight <= aLeft && hasVerticalOverlap) {
         const distance = aLeft - oRight;
         if (Number.isFinite(distance) && distance > 0 && distance < 5000) {
-          this.spacings.push({
-            distance,
-            x1: oRight,
-            y1: midY,
-            x2: aLeft,
-            y2: midY,
-            isHorizontal: true,
-            obj1: otherObj,
-            obj2: activeObj,
-            gapRect: { left: oRight, top: vOverlapTop, width: distance, height: vOverlapBottom - vOverlapTop }
-          });
+          if (!nearestLeft || distance < nearestLeft.distance) {
+            nearestLeft = {
+              distance,
+              x1: oRight,
+              y1: midY,
+              x2: aLeft,
+              y2: midY,
+              isHorizontal: true,
+              obj1: otherObj,
+              obj2: activeObj,
+              gapRect: { left: oRight, top: vOverlapTop, width: distance, height: vOverlapBottom - vOverlapTop }
+            };
+          }
         }
       }
       // 右方：其他元素在活动元素右边
       if (oLeft >= aRight && hasVerticalOverlap) {
         const distance = oLeft - aRight;
         if (Number.isFinite(distance) && distance > 0 && distance < 5000) {
-          this.spacings.push({
-            distance,
-            x1: aRight,
-            y1: midY,
-            x2: oLeft,
-            y2: midY,
-            isHorizontal: true,
-            obj1: activeObj,
-            obj2: otherObj,
-            gapRect: { left: aRight, top: vOverlapTop, width: distance, height: vOverlapBottom - vOverlapTop }
-          });
+          if (!nearestRight || distance < nearestRight.distance) {
+            nearestRight = {
+              distance,
+              x1: aRight,
+              y1: midY,
+              x2: oLeft,
+              y2: midY,
+              isHorizontal: true,
+              obj1: activeObj,
+              obj2: otherObj,
+              gapRect: { left: aRight, top: vOverlapTop, width: distance, height: vOverlapBottom - vOverlapTop }
+            };
+          }
         }
       }
       // 上方：其他元素在活动元素上边
       if (oBottom <= aTop && hasHorizontalOverlap) {
         const distance = aTop - oBottom;
         if (Number.isFinite(distance) && distance > 0 && distance < 5000) {
-          this.spacings.push({
-            distance,
-            x1: midX,
-            y1: oBottom,
-            x2: midX,
-            y2: aTop,
-            isHorizontal: false,
-            obj1: otherObj,
-            obj2: activeObj,
-            gapRect: { left: hOverlapLeft, top: oBottom, width: hOverlapRight - hOverlapLeft, height: distance }
-          });
+          if (!nearestTop || distance < nearestTop.distance) {
+            nearestTop = {
+              distance,
+              x1: midX,
+              y1: oBottom,
+              x2: midX,
+              y2: aTop,
+              isHorizontal: false,
+              obj1: otherObj,
+              obj2: activeObj,
+              gapRect: { left: hOverlapLeft, top: oBottom, width: hOverlapRight - hOverlapLeft, height: distance }
+            };
+          }
         }
       }
       // 下方：其他元素在活动元素下边
       if (oTop >= aBottom && hasHorizontalOverlap) {
         const distance = oTop - aBottom;
         if (Number.isFinite(distance) && distance > 0 && distance < 5000) {
-          this.spacings.push({
-            distance,
-            x1: midX,
-            y1: aBottom,
-            x2: midX,
-            y2: oTop,
-            isHorizontal: false,
-            obj1: activeObj,
-            obj2: otherObj,
-            gapRect: { left: hOverlapLeft, top: aBottom, width: hOverlapRight - hOverlapLeft, height: distance }
-          });
+          if (!nearestBottom || distance < nearestBottom.distance) {
+            nearestBottom = {
+              distance,
+              x1: midX,
+              y1: aBottom,
+              x2: midX,
+              y2: oTop,
+              isHorizontal: false,
+              obj1: activeObj,
+              obj2: otherObj,
+              gapRect: { left: hOverlapLeft, top: aBottom, width: hOverlapRight - hOverlapLeft, height: distance }
+            };
+          }
         }
       }
     }
 
-    // 2026-09-13 chenweihua：功能2 增量——静物间距用缓存；活动相关已在上段；合并后同间距分组与全量扫描等价
+    if (nearestLeft) this.spacings.push(nearestLeft);
+    if (nearestRight) this.spacings.push(nearestRight);
+    if (nearestTop) this.spacings.push(nearestTop);
+    if (nearestBottom) this.spacings.push(nearestBottom);
+
+    // 2026-09-13 chenweihua：功能2 增量——静物间距用缓存（同间距同色仍靠全量静物间隙+活动最近间隙合并分组）
     const addedPairs = new Set<string>();
     this.spacings.forEach(s => {
       addedPairs.add(this.getSpacingPairKey(s.obj1, s.obj2, s.isHorizontal));
@@ -1196,8 +1171,8 @@ export class FabricSpacing extends Disposable {
     if (isScaling) {
       this.calculateSizeAlignments(activeObj, activeRect);
       if (!options?.skipEdgeAlignments) this.calculateEdgeAlignments(activeObj, activeRect, scalingCorner);
-    } else {
-      // 移动时也要计算边缘对齐（检测所有边）
+    } else if (!options?.skipPositionSnap) {
+      // 移动中：边对齐 + 等间距吸附可改位；松手路径 skipPositionSnap 跳过，避免释放跳位
       this.calculateEdgeAlignmentDuringMove(activeObj);
     }
 
@@ -1205,7 +1180,9 @@ export class FabricSpacing extends Disposable {
     this.checkWorkSpaceAlignment(activeObj);
 
     // 检测并应用间距吸附
-    this.applySpacingSnap(activeObj, allSpacingDistances);
+    if (!options?.skipPositionSnap) {
+      this.applySpacingSnap(activeObj, allSpacingDistances);
+    }
 
     // 检测高度相近的元素对
     this.calculateHeightAlignments(activeObj, activeRect);

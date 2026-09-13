@@ -55,7 +55,7 @@ export class FabricGuide extends Disposable {
     super();
 
     const mouseUp = () => {
-      dragSnapCoordinator.clear();
+      dragSnapCoordinator.settleRelease();
       if (this.horizontalLines.length || this.verticalLines.length) {
         this.clearGuideline();
         this.clearStretLine();

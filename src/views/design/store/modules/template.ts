@@ -1476,9 +1476,8 @@ export const useTemplatesStore = defineStore('Templates', {
           if (typeof globalSettings.gridVisible === 'boolean') {
             fabricStore.gridVisible = globalSettings.gridVisible;
           }
-          if (globalSettings.gridStyle === 'dashed' || globalSettings.gridStyle === 'solid') {
-            fabricStore.gridStyle = globalSettings.gridStyle;
-          }
+          // 2026-09-14 chenweihua：网格固定实线，忽略后台历史虚线配置
+          fabricStore.gridStyle = 'solid';
           if (typeof globalSettings.gridColor === 'string') {
             fabricStore.gridColor = globalSettings.gridColor;
           }

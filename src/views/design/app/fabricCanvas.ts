@@ -1,6 +1,6 @@
 import { shallowRef } from 'vue';
 import type { FabricImage, FabricObject } from 'fabric';
-import { Canvas } from 'fabric';
+import { Canvas, Line } from 'fabric';
 import { useMainStore, useTemplatesStore } from '@/views/design/store';
 import { check } from '@/views/design/utils/check';
 import { nonid } from '@/views/design/utils/common';
@@ -33,27 +33,19 @@ export class FabricCanvas extends Canvas {
     }
   }
   // 网格线是否可见（由下层 getter/setter 提供）
-  // 网格线样式：'dashed' 虚线 | 'solid' 实线，默认虚线
-  public gridStyle: 'dashed' | 'solid' = 'dashed';
+  // 网格线样式固定实线（2026-09-14 chenweihua：不再提供虚线/用户设置）
+  public gridStyle: 'solid' = 'solid';
   // 网格线颜色，默认浅灰色
   public gridColor: string = '#e0e0e0';
-  // 存储网格线对象，用于显示/隐藏（历史兼容；新路径改为 overlay，不再往 object 树塞 Line）
+  // 存储网格线对象，用于显示/隐藏
   private gridLines: FabricObject[] = [];
-  // 2026-09-13 chenweihua：网格几何缓存，before:render 批画，不进 getObjects()
-  private gridOverlay: {
-    wsLeft: number;
-    wsTop: number;
-    wsWidth: number;
-    wsHeight: number;
-    gridSize: number;
-    color: string;
-    dashed: boolean;
-  } | null = null;
   // 记录上次绘制时的网格参数，用于判断是否需要重绘
   private _lastGridParams: { size: number; color: string; style: string } | null = null;
 
   constructor(el: string | HTMLCanvasElement, options?: any) {
     super(el, options);
+    // 2026-09-14 chenweihua：每帧 moving 记下合法位置，松手 settleRelease 钉回
+    this.on('object:moving', this.noteDragPosition);
     // 20260317-陈伟华-新增：绑定移动事件，实现网格吸附
     this.on('object:moving', this.handleObjectMoving);
     // 20260318-陈伟华-移动结束后清除上次吸附位置，确保下次移动时方向判断正确
@@ -62,9 +54,12 @@ export class FabricCanvas extends Canvas {
     this.on('before:transform', this.handleBeforeTransform);
     // 20260317-陈伟华-新增：缩放结束后对齐到网格
     this.on('object:scaled', this.handleObjectScaled);
-    // 2026-09-13 chenweihua：网格 overlay 画在对象之下（before:render）
-    this.on('before:render', this.paintGridOverlay);
   }
+
+  /** 2026-09-14 chenweihua：记录拖拽中元素位置，供松手钉位兜底 */
+  private noteDragPosition = (e: any) => {
+    if (e?.target) dragSnapCoordinator.notePosition(e.target);
+  };
 
   // @ts-ignore
   public get _activeObject() {
@@ -392,29 +387,30 @@ export class FabricCanvas extends Canvas {
     this.snapObjectToGridByDirection(obj, obj.left ?? 0, obj.top ?? 0, directionX, directionY);
   }
 
-  // 允许随时绘制网格，只有一层：清掉历史 Line，改用 overlay 批画（不进 object 树）
+  // 允许随时绘制网格，只有一层：先清除历史网格 Line，再只画一层
   public drawGrid() {
-    // 1. 关闭网格时：移除画布上所有网格线并清空 overlay
+    // 1. 关闭网格时：移除画布上所有网格线并清空缓存
     if (!this.gridEnabled || !this.gridVisible) {
       this._removeAllGridLikeLines();
-      this.gridOverlay = null;
       this.requestRenderAll();
       return;
     }
 
-    // 2. 要显示网格时：先彻底清掉画布上历史网格 Line，避免与 overlay 叠层
+    // 2. 要显示网格时：先彻底清掉画布上所有网格线，确保不会叠层
     this._removeAllGridLikeLines();
-    // 3. 只建一层 overlay 几何
+    // 3. 只画一层 Fabric Line（2026-09-14 chenweihua：回退 overlay，修复网格不显示）
     this._createGridLines();
     this._lastGridParams = { size: this.gridSize, color: this.gridColor, style: this.gridStyle };
-    console.log(`[drawGrid] overlay 已就绪，gridSize=${this.gridSize}，color=${this.gridColor}`);
-    this.requestRenderAll();
+
+    const pairs: Array<{ obj: FabricObject; parent: any }> = [];
+    this._getAllObjects(this.getObjects(), pairs);
+    const count = pairs.filter(({ obj }) => this._isGridLine(obj)).length;
+    console.log(`[drawGrid] 绘制完成，共${count}条（仅一层），gridSize=${this.gridSize}，color=${this.gridColor}`);
   }
 
   // 清空网格状态（切换页面/清空画布后调用）
   public clearGridState() {
     this._removeAllGridLikeLines();
-    this.gridOverlay = null;
     this._lastGridParams = null;
   }
 
@@ -563,19 +559,22 @@ export class FabricCanvas extends Canvas {
     }
   }
 
-  // 2026-09-13 chenweihua：只缓存网格几何，before:render overlay 批画，不往 object 树塞 Line
+  // 创建一层网格线（Fabric Line，可导出过滤）
   private _createGridLines() {
     const workSpaceDraw = this.getWorkSpaceDraw();
     let wsLeft: number;
     let wsTop: number;
     let wsWidth: number;
     let wsHeight: number;
+    let insertIndex: number;
 
     if (workSpaceDraw) {
       wsLeft = workSpaceDraw.left || 0;
       wsTop = workSpaceDraw.top || 0;
       wsWidth = (workSpaceDraw.width || 0) * (workSpaceDraw.scaleX || 1);
       wsHeight = (workSpaceDraw.height || 0) * (workSpaceDraw.scaleY || 1);
+      const workSpaceIndex = this.getObjects().indexOf(workSpaceDraw);
+      insertIndex = workSpaceIndex >= 0 ? workSpaceIndex + 1 : this.getObjects().length;
     } else {
       const w = this.getWidth() || 800;
       const h = this.getHeight() || 600;
@@ -583,57 +582,59 @@ export class FabricCanvas extends Canvas {
       wsTop = 0;
       wsWidth = w;
       wsHeight = h;
+      insertIndex = this.getObjects().length;
     }
 
     const gridSize = Math.max(this.gridSize, 1);
+    const gridColor = this.gridColor;
+    // 2026-09-14 chenweihua：网格固定实线
+    const lineDashArray = undefined;
     this.gridLines = [];
-    this.gridOverlay = {
-      wsLeft,
-      wsTop,
-      wsWidth,
-      wsHeight,
-      gridSize,
-      color: this.gridColor,
-      dashed: this.gridStyle === 'dashed'
-    };
+
+    const vCount = Math.ceil(wsWidth / gridSize) + 1;
+    const hCount = Math.ceil(wsHeight / gridSize) + 1;
+    console.log(`[drawGrid] 将创建垂直线${vCount}条，水平线${hCount}条，gridSize=${gridSize}`);
+
+    for (let x = wsLeft; x <= wsLeft + wsWidth; x += gridSize) {
+      const line = new Line([x, wsTop, x, wsTop + wsHeight], {
+        stroke: gridColor,
+        strokeWidth: 1,
+        strokeDashArray: lineDashArray,
+        selectable: false,
+        evented: false,
+        excludeFromExport: true,
+        gridLine: true
+      } as any);
+      this.add(line);
+      this.gridLines.push(line);
+      if (line.moveTo) {
+        line.moveTo(insertIndex);
+      }
+    }
+
+    for (let y = wsTop; y <= wsTop + wsHeight; y += gridSize) {
+      const line = new Line([wsLeft, y, wsLeft + wsWidth, y], {
+        stroke: gridColor,
+        strokeWidth: 1,
+        strokeDashArray: lineDashArray,
+        selectable: false,
+        evented: false,
+        excludeFromExport: true,
+        gridLine: true
+      } as any);
+      this.add(line);
+      this.gridLines.push(line);
+      if (line.moveTo) {
+        line.moveTo(insertIndex);
+      }
+    }
+
+    this.requestRenderAll();
   }
-
-  /** 2026-09-13 chenweihua：在对象绘制前画网格，视觉仍在内容下方，且不进入 getObjects() */
-  private paintGridOverlay = () => {
-    const g = this.gridOverlay;
-    if (!g || !this._gridEnabled || !this._gridVisible) return;
-    const ctx = this.contextContainer;
-    const vpt = this.viewportTransform;
-    if (!ctx || !vpt) return;
-
-    ctx.save();
-    ctx.transform(vpt[0], vpt[1], vpt[2], vpt[3], vpt[4], vpt[5]);
-    ctx.strokeStyle = g.color;
-    ctx.lineWidth = 1;
-    if (g.dashed) ctx.setLineDash([4, 4]);
-    else ctx.setLineDash([]);
-
-    const right = g.wsLeft + g.wsWidth;
-    const bottom = g.wsTop + g.wsHeight;
-    for (let x = g.wsLeft; x <= right; x += g.gridSize) {
-      ctx.beginPath();
-      ctx.moveTo(x, g.wsTop);
-      ctx.lineTo(x, bottom);
-      ctx.stroke();
-    }
-    for (let y = g.wsTop; y <= bottom; y += g.gridSize) {
-      ctx.beginPath();
-      ctx.moveTo(g.wsLeft, y);
-      ctx.lineTo(right, y);
-      ctx.stroke();
-    }
-    ctx.restore();
-  };
 
   // 供外部调用的移除网格（关闭吸附时调用）
   public clearGrid() {
     this._removeAllGridLikeLines();
-    this.gridOverlay = null;
   }
 
   // 20260317-陈伟华-新增：设置网格可见性的监听器
@@ -678,7 +679,7 @@ export class FabricCanvas extends Canvas {
         this.gridSize = typeof config.gridSize === 'number' ? config.gridSize : 10;
         this.gridEnabled = typeof config.gridEnabled === 'boolean' ? config.gridEnabled : false;
         this._gridVisible = typeof config.gridVisible === 'boolean' ? config.gridVisible : false;
-        this.gridStyle = config.gridStyle === 'solid' ? 'solid' : 'dashed';
+        this.gridStyle = 'solid';
         this.gridColor = typeof config.gridColor === 'string' ? config.gridColor : '#e0e0e0';
         return true;
       }
