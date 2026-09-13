@@ -1,5 +1,7 @@
 /**
- * 20260913-chenweihua-工作区异常监测：白色 WorkSpaceDrawType 不见时弹框 + 落盘
+ * 20260913-chenweihua-工作区异常监测：WorkSpaceDrawType 真丢或视口飞出时处理
+ * - 视口/几何异常：先规范化 Number + 重新居中，能恢复则不弹「丢失」
+ * - 对象真不在画布上：落盘 + 弹框
  */
 import { ElMessageBox } from 'element-plus';
 import { WorkSpaceDrawType } from '@/views/design/configs/canvas';
@@ -21,9 +23,11 @@ export type WorkSpaceHealth = {
   height?: number;
   opacity?: number;
   visible?: boolean;
+  /** 视口/缩放异常（对象仍在），可尝试自动纠正 */
+  viewportCorrupt?: boolean;
 };
 
-/** 检查画布上白色工作区是否「看得见」 */
+/** 检查画布上工作区是否「看得见」 */
 export function inspectWorkSpaceHealth(canvas: any): WorkSpaceHealth {
   if (!canvas?.getObjects) {
     return { ok: false, reason: 'canvas 未就绪', onCanvas: false };
@@ -35,7 +39,7 @@ export function inspectWorkSpaceHealth(canvas: any): WorkSpaceHealth {
   if (ws.visible === false) {
     return { ok: false, reason: '工作区 visible=false', onCanvas: true, visible: false };
   }
-  if ((ws.opacity ?? 1) <= 0.01) {
+  if ((Number(ws.opacity) ?? 1) <= 0.01) {
     return { ok: false, reason: `工作区 opacity≈0 (${ws.opacity})`, onCanvas: true, opacity: ws.opacity };
   }
   const w = (Number(ws.width) || 0) * (Number(ws.scaleX) || 1);
@@ -47,20 +51,51 @@ export function inspectWorkSpaceHealth(canvas: any): WorkSpaceHealth {
   if (fill === 'transparent' || fill === 'rgba(0,0,0,0)' || fill === '') {
     return { ok: false, reason: '工作区 fill 透明/空（白色矩形不可见）', onCanvas: true };
   }
+
+  const zoom = Number(canvas.getZoom?.() ?? 1);
+  if (!Number.isFinite(zoom) || zoom > 20 || zoom < 0.01) {
+    return {
+      ok: false,
+      reason: `画布缩放异常 zoom=${zoom}`,
+      onCanvas: true,
+      viewportCorrupt: true,
+      left: Number(ws.left) || 0,
+      top: Number(ws.top) || 0,
+      width: w,
+      height: h
+    };
+  }
+
   try {
     ws.setCoords?.();
     const br = ws.getBoundingRect?.(true, true);
     if (br) {
       const cw = canvas.getWidth?.() ?? 0;
       const ch = canvas.getHeight?.() ?? 0;
+      const brW = Math.abs(Number(br.width) || 0);
+      const brH = Math.abs(Number(br.height) || 0);
+      // 20260913-chenweihua-br 上亿像素：典型字符串几何把 zoom 拉崩，属可纠正视口问题
+      if (brW > 1e6 || brH > 1e6) {
+        return {
+          ok: false,
+          reason: `工作区屏幕包围盒异常。br=(${Math.round(br.left)},${Math.round(br.top)},${Math.round(brW)}x${Math.round(brH)}) zoom=${zoom}`,
+          onCanvas: true,
+          viewportCorrupt: true,
+          left: Number(ws.left) || 0,
+          top: Number(ws.top) || 0,
+          width: w,
+          height: h
+        };
+      }
       const hit = br.left < cw && br.top < ch && br.left + br.width > 0 && br.top + br.height > 0;
       if (!hit) {
         return {
           ok: false,
-          reason: `工作区不在当前视口内。br=(${Math.round(br.left)},${Math.round(br.top)},${Math.round(br.width)}x${Math.round(br.height)}) view=${Math.round(cw)}x${Math.round(ch)}`,
+          reason: `工作区不在当前视口内。br=(${Math.round(br.left)},${Math.round(br.top)},${Math.round(brW)}x${Math.round(brH)}) view=${Math.round(cw)}x${Math.round(ch)}`,
           onCanvas: true,
-          left: ws.left,
-          top: ws.top,
+          viewportCorrupt: true,
+          left: Number(ws.left) || 0,
+          top: Number(ws.top) || 0,
           width: w,
           height: h
         };
@@ -73,8 +108,8 @@ export function inspectWorkSpaceHealth(canvas: any): WorkSpaceHealth {
     ok: true,
     reason: 'ok',
     onCanvas: true,
-    left: ws.left,
-    top: ws.top,
+    left: Number(ws.left) || 0,
+    top: Number(ws.top) || 0,
     width: w,
     height: h,
     opacity: ws.opacity,
@@ -97,6 +132,21 @@ function snapshotCanvas(canvas: any) {
     }));
   } catch {
     return [];
+  }
+}
+
+/** 规范化几何 + 重新居中（视口飞出时可恢复） */
+async function tryRepairViewport(canvas: any): Promise<boolean> {
+  try {
+    const { normalizeCanvasObjectsGeometry } = await import('@/views/design/utils/designWorkspace');
+    normalizeCanvasObjectsGeometry(canvas, 'workSpaceMonitor.repair');
+    const { default: useCanvasScale } = await import('@/views/design/hooks/useCanvasScale');
+    useCanvasScale().setCanvasTransform();
+    if (typeof canvas.requestRenderAll === 'function') canvas.requestRenderAll();
+    else canvas.renderAll?.();
+    return inspectWorkSpaceHealth(canvas).ok;
+  } catch {
+    return false;
   }
 }
 
@@ -127,8 +177,9 @@ async function emitLoss(canvas: any, trigger: string, health: WorkSpaceHealth, a
     .map(e => `[${new Date(e.t).toLocaleTimeString()}] ${e.event} ${e.detail?.reason || ''}`)
     .join('\n');
 
+  const title = health.onCanvas ? '工作区不可见' : '工作区丢失';
   const msg =
-    `【白色工作区 WorkSpaceDrawType 不见了】\n\n` +
+    `【WorkSpaceDrawType】\n\n` +
     `触发：${trigger}\n` +
     `原因：${health.reason}\n${
       autoFixHint ? `处理：${autoFixHint}\n` : ''
@@ -137,7 +188,7 @@ async function emitLoss(canvas: any, trigger: string, health: WorkSpaceHealth, a
     }\n可用「工具 → 恢复工作区」强制重建。`;
 
   try {
-    await ElMessageBox.alert(msg, '工作区丢失', {
+    await ElMessageBox.alert(msg, title, {
       confirmButtonText: '知道了',
       type: 'error'
     });
@@ -146,7 +197,7 @@ async function emitLoss(canvas: any, trigger: string, health: WorkSpaceHealth, a
   }
 }
 
-/** 渲染结束后检查；视口问题先自动居中再复查；仅「正常→丢失」落盘一次 */
+/** 渲染结束后检查；视口问题先自动纠正；仅纠正失败或真丢失才落盘弹框 */
 export async function checkWorkSpaceAfterPaint(canvas: any, trigger: string) {
   if (!canvas) return;
   let health = inspectWorkSpaceHealth(canvas);
@@ -155,29 +206,29 @@ export async function checkWorkSpaceAfterPaint(canvas: any, trigger: string) {
     return;
   }
 
-  if (health.onCanvas && health.reason.includes('不在当前视口')) {
-    try {
-      const { default: useCanvasScale } = await import('@/views/design/hooks/useCanvasScale');
-      useCanvasScale().setCanvasTransform();
-      if (typeof canvas.requestRenderAll === 'function') canvas.requestRenderAll();
-      else canvas.renderAll?.();
-      health = inspectWorkSpaceHealth(canvas);
-      if (health.ok) {
-        lastOk = true;
-        return;
-      }
-    } catch {
-      /* fall through */
+  // 对象还在：优先修视口/几何，成功则不当成「丢失」
+  if (
+    health.onCanvas &&
+    (health.viewportCorrupt || health.reason.includes('不在当前视口') || health.reason.includes('缩放异常'))
+  ) {
+    const repaired = await tryRepairViewport(canvas);
+    if (repaired) {
+      lastOk = true;
+      return;
+    }
+    health = inspectWorkSpaceHealth(canvas);
+    if (health.ok) {
+      lastOk = true;
+      return;
     }
   }
 
-  // 20260913-chenweihua-仍处于丢失态则跳过，避免 interval 每 3s 刷盘
   if (!lastOk) return;
   lastOk = false;
-  await emitLoss(canvas, trigger, health, health.onCanvas ? '已尝试自动居中仍异常' : '对象已不在画布上');
+  await emitLoss(canvas, trigger, health, health.onCanvas ? '已尝试规范化几何并重新居中仍异常' : '对象已不在画布上');
 }
 
-/** 挂 object:removed + 定时抽查（仅丢失时落盘） */
+/** 挂 object:removed + 定时抽查（仅丢失/纠正失败时落盘） */
 export function ensureWorkSpaceMonitor(canvas: any) {
   if (!canvas || monitoring) return;
   monitoring = true;
@@ -193,7 +244,6 @@ export function ensureWorkSpaceMonitor(canvas: any) {
     }, 100);
   });
 
-  // 20260913-chenweihua-定时抽查：切菜单等未必走 remove，3s 看一次是否还看得见白色工作区
   window.setInterval(() => {
     void import('@/views/design/store/modules/template').then(({ isDesignCanvasPaintInFlight }) => {
       if (isDesignCanvasPaintInFlight()) return;
