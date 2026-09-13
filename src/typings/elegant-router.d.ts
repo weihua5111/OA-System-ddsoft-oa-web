@@ -349,6 +349,8 @@ declare module "@elegant-router/types" {
     "system_system_temp_migrate_user": "/system/system/temp/migrate/user";
     "system-compare": "/system-compare";
     "system-design": "/system-design";
+    "teable": "/teable";
+    "teable_teable": "/teable/teable";
     "theme": "/theme";
     "tool": "/tool";
     "tool_tool": "/tool/tool";
@@ -520,6 +522,7 @@ declare module "@elegant-router/types" {
     | "system"
     | "system-compare"
     | "system-design"
+    | "teable"
     | "theme"
     | "tool"
     | "tools"
@@ -704,6 +707,7 @@ declare module "@elegant-router/types" {
     | "specialsystem_specialsystem"
     | "system-compare"
     | "system-design"
+    | "teable_teable"
     | "theme"
     | "tool_tool_gen"
     | "tools_tools_dictionary"

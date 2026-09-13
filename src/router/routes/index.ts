@@ -1,7 +1,27 @@
 import type { CustomRoute, ElegantConstRoute, ElegantRoute } from '@elegant-router/types';
+import { extendedViews } from '@/store/modules/route/extended-views';
 import { generatedRoutes } from '../elegant/routes';
 import { layouts, views } from '../elegant/imports';
 import { transformElegantRoutesToVueRoutes } from '../elegant/transform';
+
+/**
+ * Get auth vue routes
+ *
+ * @param routes Elegant routes
+ */
+// 20260328-ChenWeihua: getAuthVueRoutes only passes `views` from imports.ts.
+// design-entry_* routes are already registered in elegant-router generated `views`.
+// No need to merge designEntryViews separately.
+//
+// 20260809-ChenWeihua-Fix: 必须把 extendedViews 合并进去！
+// 原因：
+//   - /design/editor、/system/role、/platform-management/* 等路由引用的 view key
+//     （design-entry_Editor、system_role、service_service 等）只在 extended-views.ts 里注册，
+//     不在 imports.ts 的 views 里。
+//   - transform.ts 的 getViewName() 在 views[view] 不存在时会 throw，
+//     导致整条路由被 catch 后 return []，路由表里压根没有这条路径 → 404。
+//   - builtin.ts 第 112 行已经正确合并了 elegantViews + extendedViews（处理 /workflow/form-detail），
+//     这里必须保持一致，否则 createStaticRoutes/createDynamicRoutes 处理出来的 authRoutes 会丢视图。
 
 /**
  * custom routes
@@ -490,7 +510,7 @@ const customRoutes: CustomRoute[] = [
           icon: 'lucide:list',
           keepAlive: true
         }
-      },
+      }
       // 20260629-陈伟华-移除 onlineform_edit / onlineform_shared 子路由。
       // 原因：Luckysheet 协作编辑已下线，对应视图组件 onlineform_onlineform_edit
       // 已删除；如果保留路由声明会在 initRoute 时报"view component not found"。
@@ -785,6 +805,61 @@ const customRoutes: CustomRoute[] = [
       }
     ]
   },
+  // ============================================================
+  // Teable多维表格模块（20260913-新增）
+  // ============================================================
+  {
+    name: 'teable',
+    path: '/teable',
+    component: 'layout.base',
+    redirect: '/teable/workspace',
+    meta: {
+      title: '多维表格',
+      i18nKey: 'route.teable',
+      icon: 'lucide:table-2',
+      order: 7,
+      constant: true
+    },
+    children: [
+      {
+        name: 'teable_workspace',
+        path: 'workspace',
+        component: 'teable_teable',
+        meta: {
+          title: '工作空间',
+          i18nKey: 'route.teable_workspace',
+          icon: 'lucide:layout-grid',
+          constant: true
+        }
+      },
+      {
+        name: 'teable_embed',
+        path: 'embed/:tableId',
+        component: 'teable_teable_embed',
+        props: true,
+        meta: {
+          title: '表格嵌入',
+          i18nKey: 'route.teable_embed',
+          icon: 'lucide:external-link',
+          hideInMenu: true,
+          constant: true
+        }
+      },
+      {
+        name: 'teable_form',
+        path: 'form/:formId',
+        component: 'teable_teable_form',
+        props: true,
+        meta: {
+          title: '表单视图',
+          i18nKey: 'route.teable_form',
+          icon: 'lucide:file-text',
+          hideInMenu: true,
+          constant: true
+        }
+      }
+    ]
+  },
   {
     name: 'route_alias_file_library_detail',
     path: '/file-library/detail',
@@ -1035,9 +1110,24 @@ const customRoutes: CustomRoute[] = [
         path: '/collab-task/dashboard',
         meta: { title: '工作台', icon: 'mdi:view-dashboard-outline' },
         children: [
-          { name: 'collab-task_dashboard_personal', path: '/collab-task/dashboard/personal', component: 'view.collab-task_dashboard_personal', meta: { title: '个人工作台' } },
-          { name: 'collab-task_dashboard_manager', path: '/collab-task/dashboard/manager', component: 'view.collab-task_dashboard_manager', meta: { title: '管理者工作台' } },
-          { name: 'collab-task_dashboard_global', path: '/collab-task/dashboard/global', component: 'view.collab-task_dashboard_global', meta: { title: '全局数据看板' } }
+          {
+            name: 'collab-task_dashboard_personal',
+            path: '/collab-task/dashboard/personal',
+            component: 'view.collab-task_dashboard_personal',
+            meta: { title: '个人工作台' }
+          },
+          {
+            name: 'collab-task_dashboard_manager',
+            path: '/collab-task/dashboard/manager',
+            component: 'view.collab-task_dashboard_manager',
+            meta: { title: '管理者工作台' }
+          },
+          {
+            name: 'collab-task_dashboard_global',
+            path: '/collab-task/dashboard/global',
+            component: 'view.collab-task_dashboard_global',
+            meta: { title: '全局数据看板' }
+          }
         ]
       },
       {
@@ -1045,12 +1135,42 @@ const customRoutes: CustomRoute[] = [
         path: '/collab-task/lifecycle',
         meta: { title: '任务全生命周期', icon: 'mdi:sync-circle-outline' },
         children: [
-          { name: 'collab-task_lifecycle_create', path: '/collab-task/lifecycle/create', component: 'view.collab-task_lifecycle_create', meta: { title: '任务新建' } },
-          { name: 'collab-task_lifecycle_structure', path: '/collab-task/lifecycle/structure', component: 'view.collab-task_lifecycle_structure', meta: { title: '任务层级结构' } },
-          { name: 'collab-task_lifecycle_assign', path: '/collab-task/lifecycle/assign', component: 'view.collab-task_lifecycle_assign', meta: { title: '任务分配' } },
-          { name: 'collab-task_lifecycle_update', path: '/collab-task/lifecycle/update', component: 'view.collab-task_lifecycle_update', meta: { title: '执行与进度' } },
-          { name: 'collab-task_lifecycle_audit', path: '/collab-task/lifecycle/audit', component: 'view.collab-task_lifecycle_audit', meta: { title: '审计与验收' } },
-          { name: 'collab-task_lifecycle_status', path: '/collab-task/lifecycle/status', component: 'view.collab-task_lifecycle_status', meta: { title: '状态管理' } }
+          {
+            name: 'collab-task_lifecycle_create',
+            path: '/collab-task/lifecycle/create',
+            component: 'view.collab-task_lifecycle_create',
+            meta: { title: '任务新建' }
+          },
+          {
+            name: 'collab-task_lifecycle_structure',
+            path: '/collab-task/lifecycle/structure',
+            component: 'view.collab-task_lifecycle_structure',
+            meta: { title: '任务层级结构' }
+          },
+          {
+            name: 'collab-task_lifecycle_assign',
+            path: '/collab-task/lifecycle/assign',
+            component: 'view.collab-task_lifecycle_assign',
+            meta: { title: '任务分配' }
+          },
+          {
+            name: 'collab-task_lifecycle_update',
+            path: '/collab-task/lifecycle/update',
+            component: 'view.collab-task_lifecycle_update',
+            meta: { title: '执行与进度' }
+          },
+          {
+            name: 'collab-task_lifecycle_audit',
+            path: '/collab-task/lifecycle/audit',
+            component: 'view.collab-task_lifecycle_audit',
+            meta: { title: '审计与验收' }
+          },
+          {
+            name: 'collab-task_lifecycle_status',
+            path: '/collab-task/lifecycle/status',
+            component: 'view.collab-task_lifecycle_status',
+            meta: { title: '状态管理' }
+          }
         ]
       },
       {
@@ -1058,12 +1178,42 @@ const customRoutes: CustomRoute[] = [
         path: '/collab-task/views',
         meta: { title: '可视化视图', icon: 'mdi:chart-timeline-variant' },
         children: [
-          { name: 'collab-task_views_gantt', path: '/collab-task/views/gantt', component: 'view.collab-task_views_gantt', meta: { title: '任务甘特图' } },
-          { name: 'collab-task_views_mindmap', path: '/collab-task/views/mindmap', component: 'view.collab-task_views_mindmap', meta: { title: '任务思维导图' } },
-          { name: 'collab-task_views_chart', path: '/collab-task/views/chart', component: 'view.collab-task_views_chart', meta: { title: '上下级结构图' } },
-          { name: 'collab-task_views_kanban', path: '/collab-task/views/kanban', component: 'view.collab-task_views_kanban', meta: { title: '看板视图' } },
-          { name: 'collab-task_views_list', path: '/collab-task/views/list', component: 'view.collab-task_views_list', meta: { title: '列表视图' } },
-          { name: 'collab-task_views_calendar', path: '/collab-task/views/calendar', component: 'view.collab-task_views_calendar', meta: { title: '日历视图' } }
+          {
+            name: 'collab-task_views_gantt',
+            path: '/collab-task/views/gantt',
+            component: 'view.collab-task_views_gantt',
+            meta: { title: '任务甘特图' }
+          },
+          {
+            name: 'collab-task_views_mindmap',
+            path: '/collab-task/views/mindmap',
+            component: 'view.collab-task_views_mindmap',
+            meta: { title: '任务思维导图' }
+          },
+          {
+            name: 'collab-task_views_chart',
+            path: '/collab-task/views/chart',
+            component: 'view.collab-task_views_chart',
+            meta: { title: '上下级结构图' }
+          },
+          {
+            name: 'collab-task_views_kanban',
+            path: '/collab-task/views/kanban',
+            component: 'view.collab-task_views_kanban',
+            meta: { title: '看板视图' }
+          },
+          {
+            name: 'collab-task_views_list',
+            path: '/collab-task/views/list',
+            component: 'view.collab-task_views_list',
+            meta: { title: '列表视图' }
+          },
+          {
+            name: 'collab-task_views_calendar',
+            path: '/collab-task/views/calendar',
+            component: 'view.collab-task_views_calendar',
+            meta: { title: '日历视图' }
+          }
         ]
       },
       {
@@ -1071,11 +1221,36 @@ const customRoutes: CustomRoute[] = [
         path: '/collab-task/collab',
         meta: { title: '协作与沟通', icon: 'mdi:comment-multiple-outline' },
         children: [
-          { name: 'collab-task_collab_collab', path: '/collab-task/collab/collab', component: 'view.collab-task_collab_collab', meta: { title: '任务内协作' } },
-          { name: 'collab-task_collab_share', path: '/collab-task/collab/share', component: 'view.collab-task_collab_share', meta: { title: '任务分享' } },
-          { name: 'collab-task_collab_files', path: '/collab-task/collab/files', component: 'view.collab-task_collab_files', meta: { title: '文件协作' } },
-          { name: 'collab-task_collab_report', path: '/collab-task/collab/report', component: 'view.collab-task_collab_report', meta: { title: '任务汇报' } },
-          { name: 'collab-task_collab_notify', path: '/collab-task/collab/notify', component: 'view.collab-task_collab_notify', meta: { title: '通知与提醒' } }
+          {
+            name: 'collab-task_collab_collab',
+            path: '/collab-task/collab/collab',
+            component: 'view.collab-task_collab_collab',
+            meta: { title: '任务内协作' }
+          },
+          {
+            name: 'collab-task_collab_share',
+            path: '/collab-task/collab/share',
+            component: 'view.collab-task_collab_share',
+            meta: { title: '任务分享' }
+          },
+          {
+            name: 'collab-task_collab_files',
+            path: '/collab-task/collab/files',
+            component: 'view.collab-task_collab_files',
+            meta: { title: '文件协作' }
+          },
+          {
+            name: 'collab-task_collab_report',
+            path: '/collab-task/collab/report',
+            component: 'view.collab-task_collab_report',
+            meta: { title: '任务汇报' }
+          },
+          {
+            name: 'collab-task_collab_notify',
+            path: '/collab-task/collab/notify',
+            component: 'view.collab-task_collab_notify',
+            meta: { title: '通知与提醒' }
+          }
         ]
       },
       {
@@ -1083,10 +1258,30 @@ const customRoutes: CustomRoute[] = [
         path: '/collab-task/monitor',
         meta: { title: '监控与管控', icon: 'mdi:shield-account-outline' },
         children: [
-          { name: 'collab-task_monitor_view', path: '/collab-task/monitor/view', component: 'view.collab-task_monitor_view', meta: { title: '上级查看' } },
-          { name: 'collab-task_monitor_ops', path: '/collab-task/monitor/ops', component: 'view.collab-task_monitor_ops', meta: { title: '管控操作' } },
-          { name: 'collab-task_monitor_query', path: '/collab-task/monitor/query', component: 'view.collab-task_monitor_query', meta: { title: '任务查询' } },
-          { name: 'collab-task_monitor_risk', path: '/collab-task/monitor/risk', component: 'view.collab-task_monitor_risk', meta: { title: '风险监控' } }
+          {
+            name: 'collab-task_monitor_view',
+            path: '/collab-task/monitor/view',
+            component: 'view.collab-task_monitor_view',
+            meta: { title: '上级查看' }
+          },
+          {
+            name: 'collab-task_monitor_ops',
+            path: '/collab-task/monitor/ops',
+            component: 'view.collab-task_monitor_ops',
+            meta: { title: '管控操作' }
+          },
+          {
+            name: 'collab-task_monitor_query',
+            path: '/collab-task/monitor/query',
+            component: 'view.collab-task_monitor_query',
+            meta: { title: '任务查询' }
+          },
+          {
+            name: 'collab-task_monitor_risk',
+            path: '/collab-task/monitor/risk',
+            component: 'view.collab-task_monitor_risk',
+            meta: { title: '风险监控' }
+          }
         ]
       },
       {
@@ -1094,15 +1289,34 @@ const customRoutes: CustomRoute[] = [
         path: '/collab-task/report',
         meta: { title: '数据分析与报表', icon: 'mdi:chart-box-outline' },
         children: [
-          { name: 'collab-task_report_report', path: '/collab-task/report/report', component: 'view.collab-task_report_report', meta: { title: '任务报表' } },
-          { name: 'collab-task_report_detail-table', path: '/collab-task/report/detail-table', component: 'view.collab-task_report_detail-table', meta: { title: '任务明细' } },
-          { name: 'collab-task_report_custom', path: '/collab-task/report/custom', component: 'view.collab-task_report_custom', meta: { title: '自定义报表' } },
-          { name: 'collab-task_report_detail', path: '/collab-task/report/detail/:id?', component: 'view.collab-task_report_detail', meta: { title: '任务详情', hideInMenu: true } }
+          {
+            name: 'collab-task_report_report',
+            path: '/collab-task/report/report',
+            component: 'view.collab-task_report_report',
+            meta: { title: '任务报表' }
+          },
+          {
+            name: 'collab-task_report_detail-table',
+            path: '/collab-task/report/detail-table',
+            component: 'view.collab-task_report_detail-table',
+            meta: { title: '任务明细' }
+          },
+          {
+            name: 'collab-task_report_custom',
+            path: '/collab-task/report/custom',
+            component: 'view.collab-task_report_custom',
+            meta: { title: '自定义报表' }
+          },
+          {
+            name: 'collab-task_report_detail',
+            path: '/collab-task/report/detail/:id?',
+            component: 'view.collab-task_report_detail',
+            meta: { title: '任务详情', hideInMenu: true }
+          }
         ]
       }
     ]
   }
-
 ];
 
 /**
@@ -1177,9 +1391,9 @@ export function createStaticRoutes() {
   function filterGeneratedCarouselRoute(routes: ElegantRoute[]): ElegantRoute[] {
     return routes
       .filter(route => route.name?.toString() !== 'portal_portal_carousel')
-      .map(route => route.children?.length
-        ? { ...route, children: filterGeneratedCarouselRoute(route.children) }
-        : route);
+      .map(route =>
+        route.children?.length ? { ...route, children: filterGeneratedCarouselRoute(route.children) } : route
+      );
   }
 
   const routesWithoutCrm = filterGeneratedCarouselRoute(filterDoubleCrmRoutes(filteredGeneratedRoutes));
@@ -3118,7 +3332,7 @@ const dynamicConstantRoutes: ElegantRoute[] = [
           i18nKey: 'route.monitor_flowengine',
           icon: 'material-symbols:monitor'
         }
-      },
+      }
     ]
   },
 
@@ -3359,35 +3573,13 @@ export function createDynamicRoutes() {
 
   // Dynamic mode: initConstantRoute already merged customRoutes via createStaticRoutes into constantRoutes.
   // Do not register the same custom route names again from authRoutes (duplicate addRoute / name clash).
-  const filteredAuthRoutes = authRoutes.filter(
-    route => !customRoutes.some(cr => cr.name === route.name)
-  );
+  const filteredAuthRoutes = authRoutes.filter(route => !customRoutes.some(cr => cr.name === route.name));
 
   return {
     constantRoutes,
     authRoutes: filteredAuthRoutes
   };
 }
-
-/**
- * Get auth vue routes
- *
- * @param routes Elegant routes
- */
-// 20260328-ChenWeihua: getAuthVueRoutes only passes `views` from imports.ts.
-// design-entry_* routes are already registered in elegant-router generated `views`.
-// No need to merge designEntryViews separately.
-//
-// 20260809-ChenWeihua-Fix: 必须把 extendedViews 合并进去！
-// 原因：
-//   - /design/editor、/system/role、/platform-management/* 等路由引用的 view key
-//     （design-entry_Editor、system_role、service_service 等）只在 extended-views.ts 里注册，
-//     不在 imports.ts 的 views 里。
-//   - transform.ts 的 getViewName() 在 views[view] 不存在时会 throw，
-//     导致整条路由被 catch 后 return []，路由表里压根没有这条路径 → 404。
-//   - builtin.ts 第 112 行已经正确合并了 elegantViews + extendedViews（处理 /workflow/form-detail），
-//     这里必须保持一致，否则 createStaticRoutes/createDynamicRoutes 处理出来的 authRoutes 会丢视图。
-import { extendedViews } from '@/store/modules/route/extended-views';
 
 export function getAuthVueRoutes(routes: ElegantConstRoute[]) {
   const allViews = { ...views, ...extendedViews };

@@ -3129,6 +3129,26 @@ export const generatedRoutes: GeneratedRoute[] = [
     }
   },
   {
+    name: 'teable',
+    path: '/teable',
+    component: 'layout.base',
+    meta: {
+      title: 'teable',
+      i18nKey: 'route.teable'
+    },
+    children: [
+      {
+        name: 'teable_teable',
+        path: '/teable/teable',
+        component: 'view.teable_teable',
+        meta: {
+          title: 'teable_teable',
+          i18nKey: 'route.teable_teable'
+        }
+      }
+    ]
+  },
+  {
     name: 'theme',
     path: '/theme',
     component: 'layout.base$view.theme',

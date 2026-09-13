@@ -495,6 +495,8 @@ const routeMap: RouteMap = {
   "system_system_temp_migrate_user": "/system/system/temp/migrate/user",
   "system-compare": "/system-compare",
   "system-design": "/system-design",
+  "teable": "/teable",
+  "teable_teable": "/teable/teable",
   "theme": "/theme",
   "tool": "/tool",
   "tool_tool": "/tool/tool",
