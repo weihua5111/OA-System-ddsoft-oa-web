@@ -1,4 +1,4 @@
-﻿import type { App, Plugin } from 'vue';
+import type { App, Plugin } from 'vue';
 import { ensureElementPlusReady } from '@/plugins/deferredBootstrap';
 
 /**
@@ -24,17 +24,13 @@ async function registerDesign(app: App) {
   await ensureElementPlusReady();
 
   // 4 个模块并行加载，减少等待时间
-  const [
-    { default: DesignDirective },
-    { default: DesignComponent },
-    { setupDesignIcons },
-    { setupDesignStore }
-  ] = await Promise.all([
-    import('@/views/design/plugins/directive'),
-    import('@/views/design/plugins/component'),
-    import('@/plugins/designIcons'),
-    import('@/store')
-  ]);
+  const [{ default: DesignDirective }, { default: DesignComponent }, { setupDesignIcons }, { setupDesignStore }] =
+    await Promise.all([
+      import('@/views/design/plugins/directive'),
+      import('@/views/design/plugins/component'),
+      import('@/plugins/designIcons'),
+      import('@/store')
+    ]);
 
   _designRegistered = true;
 
@@ -81,6 +77,11 @@ export async function ensureDesignLoaded(): Promise<void> {
   if (!_app) {
     return;
   }
+  // 20260913-性能优化：如果已经预加载，直接跳过
+  if (_designRegistered) {
+    console.log('[设计器守卫] 设计器模块已预加载，跳过注册');
+    return;
+  }
   await registerDesign(_app);
 }
 
@@ -101,8 +102,17 @@ export function preloadDesignModules() {
 
   const idle = (window as unknown as { requestIdleCallback?: (cb: () => void) => void }).requestIdleCallback;
   const schedule = idle
-    ? () => idle(async () => { await registerDesign(_app!); })
-    : () => setTimeout(async () => { await registerDesign(_app!); }, 2000);
+    ? () =>
+        idle(async () => {
+          await registerDesign(_app!);
+          // 20260913-性能优化：预加载完成后设置全局标记
+          window.__DESIGNER_PRELOADED__ = true;
+        })
+    : () =>
+        setTimeout(async () => {
+          await registerDesign(_app!);
+          window.__DESIGNER_PRELOADED__ = true;
+        }, 2000);
 
   schedule();
 }

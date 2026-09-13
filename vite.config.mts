@@ -197,7 +197,8 @@ export default defineConfig(configEnv => {
       // 某些文件（如 FoxitDingbats.pfb）可能被其他进程占用，导致原生文件监视失败
       watch: {
         usePolling: true,
-        interval: 1000
+        // 20260913-性能优化：降低轮询间隔，提升HMR响应速度
+        interval: 100
       },
       // 20260425-性能优化-warmup：启动时预先打包关键依赖，避免首次请求时的依赖冷启动延迟
       warmup: {
@@ -209,7 +210,10 @@ export default defineConfig(configEnv => {
           './src/plugins/assets.ts',
           './src/locales/index.ts',
           './src/router/elegant/imports.ts',
-          './src/router/guard/route.ts'
+          './src/router/guard/route.ts',
+          // 20260913-性能优化：预加载设计器相关模块
+          './src/views/design/store/modules/template.ts',
+          './src/views/design/utils/request.ts'
         ]
       }
     },

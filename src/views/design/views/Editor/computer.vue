@@ -1,4 +1,4 @@
-﻿<!--
+<!--
  * @Author: June 1601745371@qq.com
  * @Date: 2024-04-12 11:31:10
  * @LastEditors: June 1601745371@qq.com
@@ -6,36 +6,14 @@
  * @FilePath: \yft-design\src\views\Editor\index.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
-<template>
-  <div class="h-full min-h-0 overflow-hidden editor-computer-root relative">
-    <!-- 20260327-陈伟华-主页骨架屏：数据/画布未加载时显示占位 -->
-    <EditorPageSkeleton v-if="!editorShellReady" />
-    <div class="layout-content flex" :class="{ 'editor-shell-dim': !editorShellReady }">
-      <CanvasLeft />
-      <div class="layout-content-center">
-        <CanvasHeader class="center-header relative flex justify-between py-[10px] text-[14px] select-none h-[39px]" />
-        <CanvasCenter class="center-body" v-drop-image="{ url: 'UploadUrl', highlightStyle: { backgroundColor: 'lightblue' } }" />
-        <CanvasAffix  class="center-affix"/>
-        <CanvasICP />
-      </div>
-      <CanvasRight class="layout-content-right h-full min-h-0 shrink-0 bg-[#fff] flex flex-col" />
-      <CanvasDom class="absolute -z-[200] -left-[300px]" />
-    </div>
-    <!-- 20260321-陈伟华-编辑器内页面版本自动保存（无UI）-->
-    <PageVersionAutoSave />
-    <!-- 20260321-陈伟华-版本窗口置至页头触发，挂在此处确保收右边栏时仍可打开 -->
-    <PageVersionDialog v-model="pvVersionVisible" />
-    <CanvasTour />
-  </div>
-</template>
-
 <script lang="ts" setup>
-import { defineAsyncComponent } from 'vue'
-import { storeToRefs } from "pinia";
-import PageVersionAutoSave from "@/views/design/components/PageVersion/PageVersionAutoSave.vue";
-import PageVersionDialog from "@/views/design/components/PageVersion/PageVersionDialog.vue";
-import { usePageVersionStore } from "@/views/design/store/modules/pageVersion";
-import { useMainStore } from "@/views/design/store";
+import { defineAsyncComponent } from 'vue';
+import { storeToRefs } from 'pinia';
+import PageVersionAutoSave from '@/views/design/components/PageVersion/PageVersionAutoSave.vue';
+import PageVersionDialog from '@/views/design/components/PageVersion/PageVersionDialog.vue';
+import { usePageVersionStore } from '@/views/design/store/modules/pageVersion';
+import { useMainStore } from '@/views/design/store';
+import EditorPageSkeleton from './EditorPageSkeleton.vue';
 
 // 20260810-陈伟华-性能优化：Computer 内 7 个 Canvas* 面板改为 defineAsyncComponent。
 // 原因：
@@ -44,21 +22,83 @@ import { useMainStore } from "@/views/design/store";
 // 2) CanvasHeader/CanvasFooter/CanvasICP/CanvasAffix/CanvasDom/CanvasTour 等较轻量，
 //    CanvasLeft/CanvasCenter/CanvasRight 是重头戏，异步后能在浏览器空闲时预加载。
 // 3) EditorPageSkeleton 保持静态 import，因为它要立即渲染做骨架占位。
-const CanvasLeft = defineAsyncComponent(() => import("./CanvasLeft/index.vue"))
-const CanvasHeader = defineAsyncComponent(() => import("./CanvasHeader/index.vue"))
-const CanvasCenter = defineAsyncComponent(() => import("./CanvasCenter/index.vue"))
-const CanvasRight = defineAsyncComponent(() => import("./CanvasRight/index.vue"))
-const CanvasFooter = defineAsyncComponent(() => import("./CanvasFooter/index.vue"))
-const CanvasICP = defineAsyncComponent(() => import("./CanvasICP/index.vue"))
-const CanvasAffix = defineAsyncComponent(() => import("./CanvasAffix/index.vue"))
-const CanvasDom = defineAsyncComponent(() => import("./CanvasDom/index.vue"))
-const CanvasTour = defineAsyncComponent(() => import("./CanvasTour/index.vue"))
-import EditorPageSkeleton from "./EditorPageSkeleton.vue";
+// 20260913-性能优化：优化懒加载策略，添加延迟和超时配置
+const CanvasLeft = defineAsyncComponent({
+  loader: () => import('./CanvasLeft/index.vue'),
+  delay: 200,
+  timeout: 30000
+});
+const CanvasHeader = defineAsyncComponent({
+  loader: () => import('./CanvasHeader/index.vue'),
+  delay: 200,
+  timeout: 30000
+});
+const CanvasCenter = defineAsyncComponent({
+  loader: () => import('./CanvasCenter/index.vue'),
+  delay: 200,
+  timeout: 30000
+});
+const CanvasRight = defineAsyncComponent({
+  loader: () => import('./CanvasRight/index.vue'),
+  delay: 200,
+  timeout: 30000
+});
+const CanvasFooter = defineAsyncComponent({
+  loader: () => import('./CanvasFooter/index.vue'),
+  delay: 200,
+  timeout: 30000
+});
+const CanvasICP = defineAsyncComponent({
+  loader: () => import('./CanvasICP/index.vue'),
+  delay: 200,
+  timeout: 30000
+});
+const CanvasAffix = defineAsyncComponent({
+  loader: () => import('./CanvasAffix/index.vue'),
+  delay: 200,
+  timeout: 30000
+});
+const CanvasDom = defineAsyncComponent({
+  loader: () => import('./CanvasDom/index.vue'),
+  delay: 200,
+  timeout: 30000
+});
+const CanvasTour = defineAsyncComponent({
+  loader: () => import('./CanvasTour/index.vue'),
+  delay: 200,
+  timeout: 30000
+});
 
 const { versionDialogVisible: pvVersionVisible } = storeToRefs(usePageVersionStore());
 const mainStore = useMainStore();
 const { editorShellReady } = storeToRefs(mainStore);
 </script>
+
+<template>
+  <div class="editor-computer-root relative h-full min-h-0 overflow-hidden">
+    <!-- 20260327-陈伟华-主页骨架屏：数据/画布未加载时显示占位 -->
+    <EditorPageSkeleton v-if="!editorShellReady" />
+    <div class="layout-content flex" :class="{ 'editor-shell-dim': !editorShellReady }">
+      <CanvasLeft />
+      <div class="layout-content-center">
+        <CanvasHeader class="center-header relative h-[39px] flex select-none justify-between py-[10px] text-[14px]" />
+        <CanvasCenter
+          v-drop-image="{ url: 'UploadUrl', highlightStyle: { backgroundColor: 'lightblue' } }"
+          class="center-body"
+        />
+        <CanvasAffix class="center-affix" />
+        <CanvasICP />
+      </div>
+      <CanvasRight class="layout-content-right h-full min-h-0 flex flex-col shrink-0 bg-[#fff]" />
+      <CanvasDom class="absolute -left-[300px] -z-[200]" />
+    </div>
+    <!-- 20260321-陈伟华-编辑器内页面版本自动保存（无UI）-->
+    <PageVersionAutoSave />
+    <!-- 20260321-陈伟华-版本窗口置至页头触发，挂在此处确保收右边栏时仍可打开 -->
+    <PageVersionDialog v-model="pvVersionVisible" />
+    <CanvasTour />
+  </div>
+</template>
 
 <style lang="scss" scoped>
 .editor-computer-root {

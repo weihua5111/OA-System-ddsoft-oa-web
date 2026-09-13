@@ -9,6 +9,14 @@
     <link rel="preconnect" href="%VITE_SERVICE_BASE_URL%" crossorigin />
     <!-- 【2026-08-08 性能优化】dns-prefetch 兜底（preconnect 不支持的浏览器） -->
     <link rel="dns-prefetch" href="%VITE_SERVICE_BASE_URL%" />
+    <!-- 20260913-性能优化：预加载关键资源，提升加载速度 -->
+    <link rel="preload" href="/favicon.svg" as="image" type="image/svg+xml" />
+    <!-- 20260913-性能优化：预加载阿里CDN字体，减少首次渲染延迟 -->
+    <link rel="preconnect" href="https://at.alicdn.com" crossorigin />
+    <link rel="dns-prefetch" href="https://at.alicdn.com" />
+    <!-- 20260913-性能优化：预加载unpkg.com资源 -->
+    <link rel="preconnect" href="https://unpkg.com" crossorigin />
+    <link rel="dns-prefetch" href="https://unpkg.com" />
     <!-- 20260822-性能优化：移除了手写的 <link rel="modulepreload" href="/src/main.ts">。
          原因：该路径仅在 dev 下有效，生产构建后 /src/main.ts 不存在，线上每次都会产生一个 404 请求；
          生产环境入口脚本的 modulepreload 由 Vite 构建时自动注入（带 hash 的正确路径）。 -->
@@ -16,6 +24,9 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://at.alicdn.com https://*.alicdn.com; font-src 'self' data: blob: https://at.alicdn.com https://*.alicdn.com; connect-src 'self' http://localhost:* https://* ws://192.168.2.20:* wss://192.168.2.20:*; frame-src 'self' https://*; worker-src 'self' blob:; object-src 'self' data: blob:; media-src 'self' data: blob: https://*; manifest-src 'self';"
     />
+    <!-- 20260913-性能优化：关键资源提示，提升加载性能 -->
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="theme-color" content="#2080f0" />
     <title>%VITE_APP_TITLE%</title>
     <!-- 20260410-前端优化-内嵌 Loading 屏：让浏览器在 JS 执行前就渲染 loading，避免白屏 -->
     <style>

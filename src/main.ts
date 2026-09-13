@@ -1,16 +1,23 @@
 import { createApp } from 'vue';
 import './plugins/assets';
-import { setupAppVersionNotification, setupDayjs, setupIconifyOffline, setupLoading, removeLoading, setupNProgress } from './plugins';
-import { setupStore } from './store';
+import { startDeferredBootstrap } from '@/plugins/deferredBootstrap';
+import { appState } from '@/store/appState';
+import { applySiteSettingsDom, getSiteSettings } from '@/utils/site-settings';
+import { registerServiceWorker } from '@/utils/serviceWorker';
+import { setAppInstance } from '@/router/guard/design';
+import CarbonIcon from '@/components/icon/CarbonIcon.vue';
+import {
+  removeLoading,
+  setupAppVersionNotification,
+  setupDayjs,
+  setupIconifyOffline,
+  setupLoading,
+  setupNProgress
+} from './plugins';
+import { setupStore, useRouteStore, useTabStore } from './store';
 import { setupRouter } from './router';
 import { setupI18n } from './locales';
-import { useRouteStore, useTabStore } from './store';
 import App from './App.vue';
-import { setAppInstance } from '@/router/guard/design';
-import { appState } from '@/store/appState';
-import CarbonIcon from '@/components/icon/CarbonIcon.vue';
-import { getSiteSettings, applySiteSettingsDom } from '@/utils/site-settings';
-import { startDeferredBootstrap } from '@/plugins/deferredBootstrap';
 
 // 【2026-08-19 站点设置】启动早期应用自定义系统标题/刷新页文字到浏览器标题与 Loading 屏，
 //   保证 JS 首屏（含内嵌 Loading）即显示用户配置的文字。
@@ -103,6 +110,11 @@ async function setupApp() {
   // 20260602-修复：标记应用已挂载
   appState.isUnmounted = false;
 
+  // 20260913-性能优化：注册 Service Worker 实现资源离线缓存
+  if (import.meta.env.PROD) {
+    registerServiceWorker();
+  }
+
   // 【2026-08-22 性能优化】mount 完成后才开始后台下载并安装
   // Element Plus + FormCreate 设计器 + Umo Editor（详见 src/plugins/deferredBootstrap.ts）。
   // - 登录页/首页等不依赖它们的页面：全程零开销；
@@ -142,7 +154,7 @@ async function setupApp() {
         if (store) {
           store.saveStateToStorage();
         }
-      },
+      }
     };
   }
 }

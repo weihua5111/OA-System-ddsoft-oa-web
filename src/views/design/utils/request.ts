@@ -1,7 +1,8 @@
-﻿import axios, { AxiosResponse } from 'axios';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { localStorage } from '@/views/design/utils/storage';
+import type { AxiosResponse } from 'axios';
+import axios from 'axios';
 import { getToken } from '@/store/modules/auth/shared';
+import { localStorage } from '@/views/design/utils/storage';
 
 /**
  * 20260328-修复：兼容多源 token（token 可能只存在于 localStg / sso_token / vue-ls）
@@ -10,8 +11,14 @@ function resolveDesignAuthToken(): string {
   // 优先假设器专属 key（主应用所有登录路径已统一写入此 key）
   const raw = window.localStorage.getItem('access_token');
   // 20260810-陈伟华-修复：兜底 "undefined"/"null"/空字符串/JSON 等非法值，避免被当成真实 token 发出去
-  if (typeof raw === 'string' && raw.length > 0 && raw !== 'undefined' && raw !== 'null'
-      && !raw.startsWith('{') && !raw.startsWith('[')) {
+  if (
+    typeof raw === 'string' &&
+    raw.length > 0 &&
+    raw !== 'undefined' &&
+    raw !== 'null' &&
+    !raw.startsWith('{') &&
+    !raw.startsWith('[')
+  ) {
     return raw;
   }
   // 兼容：主应用 soybean 用 localStg('token') 写的是 JSON 序列化后的字符串
@@ -19,12 +26,20 @@ function resolveDesignAuthToken(): string {
   if (t) {
     try {
       const p = JSON.parse(t);
-      const raw2 = typeof p === 'string' ? p : (p?.tokenValue || p?.access_token);
-      if (typeof raw2 === 'string' && raw2.length > 0 && raw2 !== 'undefined' && raw2 !== 'null'
-          && !raw2.startsWith('{') && !raw2.startsWith('[')) {
+      const raw2 = typeof p === 'string' ? p : p?.tokenValue || p?.access_token;
+      if (
+        typeof raw2 === 'string' &&
+        raw2.length > 0 &&
+        raw2 !== 'undefined' &&
+        raw2 !== 'null' &&
+        !raw2.startsWith('{') &&
+        !raw2.startsWith('[')
+      ) {
         return raw2;
       }
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   }
   // 兼容：旧会话 token 可能只写在 sso_token
   const t2 = getToken();
@@ -58,7 +73,8 @@ const service = axios.create({
   // 开发环境必须使用相对路径，生产环境用 nginx 代理处理
   // 20260810-陈伟华-修复：见上方 DESIGN_BASE_URL 说明
   baseURL: DESIGN_BASE_URL,
-  timeout: 500000,
+  // 20260913-性能优化：将超时从500秒降低到30秒，避免长时间阻塞
+  timeout: 30000,
   headers: { 'Content-Type': 'application/json;charset=utf-8' },
   // 20260106-修复：允许跨域请求并发送 Cookie，用于 SSO 自动登录
   withCredentials: true
@@ -68,20 +84,18 @@ const service = axios.create({
 service.interceptors.request.use(
   (config: any) => {
     if (!config.headers) {
-      throw new Error(
-        `Expected 'config' and 'config.headers' not to be undefined`
-      );
+      throw new Error(`Expected 'config' and 'config.headers' not to be undefined`);
     }
 
     // 20260316-修复：调试，输出请求 URL
-    //console.log('[request] 请求URL:', config.url, 'baseURL:', config.baseURL)
+    // console.log('[request] 请求URL:', config.url, 'baseURL:', config.baseURL)
 
     // 20260310-修复：与主应用多源 token 对齐，避免 Network 中无 Authorization
     const token = resolveDesignAuthToken();
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
       config.headers['Access-Token'] = token;
-      config.headers['userAccessToken'] = token;
+      config.headers.userAccessToken = token;
       // 写回 design 专用 key，后续读取 access_token 时也能命中
       if (!window.localStorage.getItem('access_token')) {
         window.localStorage.setItem('access_token', token);
@@ -90,11 +104,11 @@ service.interceptors.request.use(
 
     // 20260310-修复：添加 trunk 项目的标识请求头
     // 20260329-修复：统一使用全小写 clientid，与后端配置一致
-    config.headers['clientid'] = import.meta.env.VITE_APP_CLIENT_ID || 'e5cd7e4891bf95d1d19206ce24a7b32e';
+    config.headers.clientid = import.meta.env.VITE_APP_CLIENT_ID || 'e5cd7e4891bf95d1d19206ce24a7b32e';
     config.headers['Accept-Language'] = 'zh-cn';
     config.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate';
-    config.headers['Pragma'] = 'no-cache';
-    config.headers['Expires'] = '0';
+    config.headers.Pragma = 'no-cache';
+    config.headers.Expires = '0';
 
     // 20260310-修复：文件上传特殊处理
     if (config.data instanceof FormData) {
@@ -112,7 +126,7 @@ service.interceptors.request.use(
 service.interceptors.response.use(
   (response: AxiosResponse) => {
     // 20260316-修复：调试，输出响应状态和数据
-    //console.log('[request] 响应状态:', response.status, '数据:', response.data)
+    // console.log('[request] 响应状态:', response.status, '数据:', response.data)
 
     // 20260127-修复：特殊处理，如果响应数据直接是数组，直接返回 data
     if (response.data instanceof Array) {
@@ -146,9 +160,9 @@ service.interceptors.response.use(
     // 错误码 110105 表示会话被其他设备踢出
     // 注意：sessionCheck.ts 中已经处理了这个错误码，这里作为双重保险
     if (code === '110105') {
-      console.warn('[request] 检测到会话被踢出，错误码: 110105')
+      console.warn('[request] 检测到会话被踢出，错误码: 110105');
       // 不显示错误消息，由 sessionCheck.ts 统一处理
-      return Promise.reject(new Error('会话已失效'))
+      return Promise.reject(new Error('会话已失效'));
     }
 
     // 20260109-修复：优先检查 success 字段（支持七法和字符串）
@@ -160,36 +174,34 @@ service.interceptors.response.use(
     // 20260326-修复：兼容字符串 '200'（部分网关序列化机），避免误判导致业务求 ElMessage.error(操作成功)
     if (code === 200 || code === '200' || code === '0' || code === 0) {
       return response.data;
-    }
-    else if (code === 401) {
-      localStorage.remove('access_token')
+    } else if (code === 401) {
+      localStorage.remove('access_token');
       return response.data;
     }
-    else {
-      // 响应数据为二进制流处理（Excel解压）
-      if (response.data instanceof ArrayBuffer) {
-        return response;
-      }
 
-      // 20260111-兼容只有 data 字段没有 code/success 的响应格式（如 config/findData）
-      if (data !== undefined && code === undefined && success === undefined) {
-        return response.data;
-      }
+    // 响应数据为二进制流处理（Excel解压）
+    if (response.data instanceof ArrayBuffer) {
+      return response;
+    }
 
-      // 20260109-修复：只有在 success 明确为 false 时才显示错误消息
-      // 20260321-Claude-添加 silenceError 选项，SSO验证等接口不应在 success=false 时弹窗
-      if ((success === false || success === 'false') && !response.config.silenceError) {
-        const errorMsg = message || msg || '系统错误'
-        ElMessage({
-          message: errorMsg,
-          type: 'error',
-        });
-        return Promise.reject(new Error(errorMsg));
-      }
-
-      // 20260106-修复：其他情况直接返回响应数据
+    // 20260111-兼容只有 data 字段没有 code/success 的响应格式（如 config/findData）
+    if (data !== undefined && code === undefined && success === undefined) {
       return response.data;
     }
+
+    // 20260109-修复：只有在 success 明确为 false 时才显示错误消息
+    // 20260321-Claude-添加 silenceError 选项，SSO验证等接口不应在 success=false 时弹窗
+    if ((success === false || success === 'false') && !response.config.silenceError) {
+      const errorMsg = message || msg || '系统错误';
+      ElMessage({
+        message: errorMsg,
+        type: 'error'
+      });
+      return Promise.reject(new Error(errorMsg));
+    }
+
+    // 20260106-修复：其他情况直接返回响应数据
+    return response.data;
   },
   (error: any) => {
     // 20260109-修复：处理网络错误等情况
@@ -218,13 +230,15 @@ service.interceptors.response.use(
         } else {
           ElMessage({
             message: errorMsg,
-            type: 'error',
+            type: 'error'
           });
         }
       }
-      return Promise.reject(Object.assign(new Error(errorMsg), {
-        _responseData: error.response.data
-      }));
+      return Promise.reject(
+        Object.assign(new Error(errorMsg), {
+          _responseData: error.response.data
+        })
+      );
     }
     return Promise.reject(error);
   }

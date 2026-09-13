@@ -3,27 +3,42 @@
  * AI 项目主页（/ai-project）
  * 新建项目后进入该项目专属设计编辑器 /design/editor/:projectId，设计数据按项目隔离。
  */
-import { reactive, ref, onMounted } from 'vue';
+import { onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NButton, NModal, NForm, NFormItem, NInput, NSpace, NGrid, NGi, NCard, NTag, NRadioGroup, NRadio, NSpin, NPopconfirm, NTooltip, useMessage } from 'naive-ui';
+import {
+  NButton,
+  NCard,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NRadio,
+  NRadioGroup,
+  NSpace,
+  NSpin,
+  NTag,
+  NTooltip,
+  useMessage
+} from 'naive-ui';
 import type { FormRules } from 'naive-ui';
-
-
-;;;
+import { preloadDesignerData, preloadDesignerModule } from '@/utils/preload';
 import DepartmentSelector from '@/views/design/components/DepartmentSelector/index.vue';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import RoleSelector from '@/views/design/components/RoleSelector/index.vue';
 import {
+  DESIGN_PROJECT_LAYOUT_MAP,
+  DESIGN_PROJECT_LAYOUT_OPTIONS,
+  type DesignProjectItem,
+  type DesignProjectPayload,
   createDesignProject,
-  updateDesignProject,
   deleteDesignProject,
   getDesignProjectList,
-  DESIGN_PROJECT_LAYOUT_OPTIONS,
-  DESIGN_PROJECT_LAYOUT_MAP,
-  type DesignProjectPayload,
-  type DesignProjectItem
+  updateDesignProject
 } from '@/views/design/api/designProject';
-import { isBizSuccess, bizErrorMessage } from '@/views/design/utils/apiResponse';
+import { bizErrorMessage, isBizSuccess } from '@/views/design/utils/apiResponse';
 
 defineOptions({ name: 'AiProject' });
 
@@ -159,9 +174,7 @@ function parsePairs(json?: string): PairItem[] {
   try {
     const arr = JSON.parse(json);
     if (!Array.isArray(arr)) return [];
-    return arr
-      .map((it: any) => ({ id: it?.id, name: it?.name ?? String(it) }))
-      .filter((it: PairItem) => it && it.name);
+    return arr.map((it: any) => ({ id: it?.id, name: it?.name ?? String(it) })).filter((it: PairItem) => it && it.name);
   } catch {
     return [];
   }
@@ -189,7 +202,7 @@ async function loadProjects() {
       return;
     }
     const list: DesignProjectItem[] = Array.isArray(res?.data) ? res.data : [];
-    projectList.value = list.map((it) => {
+    projectList.value = list.map(it => {
       const layoutMode = it.layoutMode || 'sider';
       return {
         id: it.id,
@@ -216,6 +229,9 @@ async function loadProjects() {
 
 /** 在新浏览器窗口打开项目专属设计编辑器（不占用当前页） */
 function openEditor(project: ProjectItem) {
+  // 20260913-性能优化：打开设计器前预加载设计器数据
+  preloadDesignerData(project.id);
+
   const { href } = router.resolve(`/design/editor/${project.id}`);
   window.open(href, '_blank');
 }
@@ -366,44 +382,44 @@ onMounted(loadProjects);
                         <div class="project-desc">{{ project.description || '暂无说明' }}</div>
                       </div>
                     </template>
-                  <!-- 悬停展示完整配置信息，卡片默认仅展示名称与说明 -->
-                  <div class="project-hover-info">
-                    <div class="hover-row">
-                      <span class="hover-label">布局模式</span>
-                      <span class="hover-value">{{ project.layoutModeLabel }}</span>
+                    <!-- 悬停展示完整配置信息，卡片默认仅展示名称与说明 -->
+                    <div class="project-hover-info">
+                      <div class="hover-row">
+                        <span class="hover-label">布局模式</span>
+                        <span class="hover-value">{{ project.layoutModeLabel }}</span>
+                      </div>
+                      <div class="hover-row">
+                        <span class="hover-label">使用部门</span>
+                        <span class="hover-value">{{ joinNames(project.departments) }}</span>
+                      </div>
+                      <div class="hover-row">
+                        <span class="hover-label">使用人员</span>
+                        <span class="hover-value">{{ joinNames(project.users) }}</span>
+                      </div>
+                      <div class="hover-row">
+                        <span class="hover-label">使用角色</span>
+                        <span class="hover-value">{{ joinNames(project.roles) }}</span>
+                      </div>
+                      <div class="hover-row">
+                        <span class="hover-label">维护人员</span>
+                        <span class="hover-value">{{ joinNames(project.maintainers) }}</span>
+                      </div>
                     </div>
-                    <div class="hover-row">
-                      <span class="hover-label">使用部门</span>
-                      <span class="hover-value">{{ joinNames(project.departments) }}</span>
-                    </div>
-                    <div class="hover-row">
-                      <span class="hover-label">使用人员</span>
-                      <span class="hover-value">{{ joinNames(project.users) }}</span>
-                    </div>
-                    <div class="hover-row">
-                      <span class="hover-label">使用角色</span>
-                      <span class="hover-value">{{ joinNames(project.roles) }}</span>
-                    </div>
-                    <div class="hover-row">
-                      <span class="hover-label">维护人员</span>
-                      <span class="hover-value">{{ joinNames(project.maintainers) }}</span>
+                  </NTooltip>
+                  <div class="project-footer">
+                    <div class="project-time">创建于 {{ project.createTime }}</div>
+                    <div class="project-actions" @click.stop>
+                      <NButton size="tiny" quaternary type="primary" @click="openEdit(project)">编辑</NButton>
+                      <NPopconfirm @positive-click="handleDelete(project)">
+                        <template #trigger>
+                          <NButton size="tiny" quaternary type="error">删除</NButton>
+                        </template>
+                        确认删除项目「{{ project.name }}」？删除后该项目下页面也将一并删除。
+                      </NPopconfirm>
                     </div>
                   </div>
-                </NTooltip>
-                <div class="project-footer">
-                  <div class="project-time">创建于 {{ project.createTime }}</div>
-                  <div class="project-actions" @click.stop>
-                    <NButton size="tiny" quaternary type="primary" @click="openEdit(project)">编辑</NButton>
-                    <NPopconfirm @positive-click="handleDelete(project)">
-                      <template #trigger>
-                        <NButton size="tiny" quaternary type="error">删除</NButton>
-                      </template>
-                      确认删除项目「{{ project.name }}」？删除后该项目下页面也将一并删除。
-                    </NPopconfirm>
-                  </div>
-                </div>
-              </NCard>
-            </NGi>
+                </NCard>
+              </NGi>
             </template>
           </NGrid>
         </template>
@@ -432,12 +448,7 @@ onMounted(loadProjects);
           <NInput v-model:value="formData.name" placeholder="请输入项目名称" />
         </NFormItem>
         <NFormItem label="项目说明">
-          <NInput
-            v-model:value="formData.description"
-            type="textarea"
-            :rows="3"
-            placeholder="请输入项目说明"
-          />
+          <NInput v-model:value="formData.description" type="textarea" :rows="3" placeholder="请输入项目说明" />
         </NFormItem>
         <NFormItem label="布局模式">
           <NRadioGroup v-model:value="formData.layoutMode" class="layout-radio-group">
@@ -456,13 +467,7 @@ onMounted(loadProjects);
             </NButton>
             <div v-if="formData.departments.length" class="selected-wrap">
               <template v-for="dept in formData.departments" :key="String(dept.id)">
-                <NTag
-                  v-if="dept"
-                  closable
-                  type="info"
-                  :bordered="false"
-                  @close="removeDept(dept)"
-                >
+                <NTag v-if="dept" closable type="info" :bordered="false" @close="removeDept(dept)">
                   {{ dept.name }}
                 </NTag>
               </template>
@@ -480,13 +485,7 @@ onMounted(loadProjects);
             </NButton>
             <div v-if="formData.users.length" class="selected-wrap">
               <template v-for="user in formData.users" :key="String(user.id)">
-                <NTag
-                  v-if="user"
-                  closable
-                  type="info"
-                  :bordered="false"
-                  @close="removeUser('users', user)"
-                >
+                <NTag v-if="user" closable type="info" :bordered="false" @close="removeUser('users', user)">
                   {{ user.name }}
                 </NTag>
               </template>
@@ -503,12 +502,7 @@ onMounted(loadProjects);
               选择角色
             </NButton>
             <div v-if="formData.role" class="selected-wrap">
-              <NTag
-                closable
-                type="info"
-                :bordered="false"
-                @close="removeRole"
-              >
+              <NTag closable type="info" :bordered="false" @close="removeRole">
                 {{ formData.role.name }}
               </NTag>
             </div>
@@ -525,13 +519,7 @@ onMounted(loadProjects);
             </NButton>
             <div v-if="formData.maintainers.length" class="selected-wrap">
               <template v-for="user in formData.maintainers" :key="String(user.id)">
-                <NTag
-                  v-if="user"
-                  closable
-                  type="info"
-                  :bordered="false"
-                  @close="removeUser('maintainers', user)"
-                >
+                <NTag v-if="user" closable type="info" :bordered="false" @close="removeUser('maintainers', user)">
                   {{ user.name }}
                 </NTag>
               </template>
