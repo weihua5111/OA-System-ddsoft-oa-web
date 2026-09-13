@@ -10,7 +10,6 @@ let _app: App | null = null;
 let _designRegistered = false;
 let _imRegistered = false;
 let _designLoading: Promise<void> | null = null;
-let _designLoading: Promise<void> | null = null;
 
 async function registerDesign(app: App) {
   if (_designRegistered) return;
