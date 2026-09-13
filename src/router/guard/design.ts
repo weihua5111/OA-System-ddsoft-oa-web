@@ -1,5 +1,5 @@
 import type { App, Plugin } from 'vue';
-import { ensureElementPlusReady } from '@/plugins/deferredBootstrap';
+import { ensureElementPlusCoreReady } from '@/plugins/deferredBootstrap';
 
 /**
  * 设计器模块懒加载注册器
@@ -17,7 +17,8 @@ let _designLoading: Promise<void> | null = null;
 async function registerDesign(app: App) {
   if (_designRegistered) return;
 
-  await ensureElementPlusReady();
+  // 20260913-chenweihua-设计器首屏不依赖 FormCreate/Avue，只等 EP 核心，显著缩短挡骨架时间
+  await ensureElementPlusCoreReady();
 
   const [{ default: DesignDirective }, { default: DesignComponent }, { setupDesignIcons }, { setupDesignStore }] =
     await Promise.all([
