@@ -1,8 +1,6 @@
 /**
  * 设计器模块 / 数据预加载
  * 同标签：内存缓存；新窗口：sessionStorage 交接（同源可共享）
- * @author chenweihua
- * @date 2026-09-13
  */
 
 const SS_PREFIX = 'design:preload:';
@@ -84,7 +82,7 @@ export async function preloadDesignerData(projectId?: string) {
 }
 
 /**
- * 20260913-chenweihua-新窗口打开前：把当前页已预取的数据写入 sessionStorage，供子窗口 loadFromServer 命中
+ * 新窗口打开前：把当前页已预取的数据写入 sessionStorage，供子窗口 loadFromServer 命中
  */
 export function stashDesignerDataForNewWindow(projectId: string) {
   const key = projectId ?? '';
@@ -100,7 +98,7 @@ export function stashDesignerDataForNewWindow(projectId: string) {
 }
 
 /**
- * 20260913-chenweihua-新窗口读取并清除 sessionStorage 预取（一次性）
+ * 新窗口读取并清除 sessionStorage 预取（一次性）
  */
 export function takeDesignerDataFromSession(projectId: string): unknown | null {
   const key = SS_PREFIX + (projectId ?? '');
