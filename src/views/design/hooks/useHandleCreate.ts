@@ -1,39 +1,41 @@
-import { storeToRefs } from "pinia";
-import { unref } from "vue";
-import { useFabricStore, useTemplatesStore } from "@/views/design/store";
-import { useMainStore } from "@/views/design/store/modules/main";
-import { RightStates, ElementNames } from "@/views/design/types/elements";
-import { nanoid } from "nanoid";
-import { QRCodeElement, QRCodeOption } from "@/views/design/types/canvas";
-import { getImageSize } from "@/views/design/utils/image";
-import { Object as FabricObject, Path, classRegistry, XY, util, Image as FabricImage, Rect, Triangle, Group, Line } from "fabric";
-import { Textbox } from "@/views/design/extension/object/Textbox";
-import { LinePoint } from "@/views/design/types/elements";
-import { Image } from "@/views/design/extension/object/Image";
-import { QRCode } from "@/views/design/extension/object/QRCode";
-import { BarCode } from "@/views/design/extension/object/BarCode";
+import { unref } from 'vue';
+import { storeToRefs } from 'pinia';
+import { nanoid } from 'nanoid';
+import type { Object as FabricObject, XY } from 'fabric';
+import { Image as FabricImage, Group, Line, Path, Rect, Triangle, classRegistry, util } from 'fabric';
+import type JsBarcode from 'jsbarcode';
+import { useFabricStore, useTemplatesStore } from '@/views/design/store';
+import { useMainStore } from '@/views/design/store/modules/main';
+import { ElementNames, RightStates } from '@/views/design/types/elements';
+import type { QRCodeOption } from '@/views/design/types/canvas';
+import { QRCodeElement } from '@/views/design/types/canvas';
+import { getImageSize } from '@/views/design/utils/image';
+import { Textbox } from '@/views/design/extension/object/Textbox';
+import type { LinePoint } from '@/views/design/types/elements';
+import { Image } from '@/views/design/extension/object/Image';
+import { QRCode } from '@/views/design/extension/object/QRCode';
+import { BarCode } from '@/views/design/extension/object/BarCode';
 import { ArcText } from '@/views/design/extension/object/ArcText';
 import { Polyline } from '@/views/design/extension/object/Polyline';
 import { Circle, makeCurveCircle, makeCurvePoint } from '@/views/design/extension/object/Circle';
 import { VerticalText } from '@/views/design/extension/object/VerticalText';
 import { BusinessContainer } from '@/views/design/extension/object/BusinessContainer';
-import { BusinessContentType, createBusinessContainerData } from '@/views/design/types/businessContainer';
-import JsBarcode from "jsbarcode";
+import type { BusinessContentType } from '@/views/design/types/businessContainer';
+import { createBusinessContainerData } from '@/views/design/types/businessContainer';
 // 20260328-陈伟华-直接使用主应用 $t
-import { $t } from '@/locales'
-import useCenter from "@/views/design/views/Canvas/useCenter";
-import useCanvas from "@/views/design/views/Canvas/useCanvas";
-import useCanvasZindex from "./useCanvasZindex";
+import { $t } from '@/locales';
+import useCenter from '@/views/design/views/Canvas/useCenter';
+import useCanvas from '@/views/design/views/Canvas/useCanvas';
+import useCanvasZindex from './useCanvasZindex';
 
 // 20260328-陈伟华-直接使用主应用 $t
-const getTranslate = () => $t
+const getTranslate = () => $t;
 
 export default () => {
-
   const mainStore = useMainStore();
   const templatesStore = useTemplatesStore();
   const { setZindex } = useCanvasZindex();
-  const t = $t
+  const t = $t;
   const { rightState, systemFonts } = storeToRefs(mainStore);
 
   /**
@@ -44,22 +46,24 @@ export default () => {
   const generateElementName = (elementType: string): string => {
     const [canvas] = useCanvas();
     if (!canvas) return `${elementType}001`;
-    
+
     const objects = canvas.getObjects();
     let maxIndex = 0;
-    
+
     // 查找同类型元素的最大编号
     objects.forEach((obj: any) => {
       const layer = obj.layer || '';
       const type = obj.type || obj.name || '';
-      
+
       // 检查是否是同类型元素
-      if (type.toLowerCase() === elementType.toLowerCase() || 
-          layer.toLowerCase().startsWith(elementType.toLowerCase())) {
+      if (
+        type.toLowerCase() === elementType.toLowerCase() ||
+        layer.toLowerCase().startsWith(elementType.toLowerCase())
+      ) {
         // 尝试从 layer 中提取编号
         const match = layer.match(/(\d+)$/);
         if (match) {
-          const num = parseInt(match[1], 10);
+          const num = Number.parseInt(match[1], 10);
           if (num > maxIndex) maxIndex = num;
         } else {
           // 没有编号的也算一个
@@ -67,17 +71,17 @@ export default () => {
         }
       }
     });
-    
+
     // 生成新编号，格式为 001, 002, ...
     const newIndex = maxIndex + 1;
     return `${elementType}${String(newIndex).padStart(3, '0')}`;
   };
 
   const renderCanvas = (element: FabricObject, skipCenter = false) => {
-    const [ canvas ] = useCanvas();
+    const [canvas] = useCanvas();
     // 只有在非拖拽创建时才居中
     if (!skipCenter) {
-      canvas.viewportCenterObject(element); 
+      canvas.viewportCenterObject(element);
     }
     canvas.add(element);
     canvas.setActiveObject(element);
@@ -87,10 +91,16 @@ export default () => {
     templatesStore.addElement(element);
   };
 
-  const createTextElement = (fontSize: number, textStyle = "transverse", textHollow = false, textValue = t("default.textValue"), position?: { x: number, y: number }) => {
-    if (textStyle === "direction") {
-      createVerticalTextElement(fontSize, textHollow, textValue, position)
-      return
+  const createTextElement = (
+    fontSize: number,
+    textStyle = 'transverse',
+    textHollow = false,
+    textValue = t('default.textValue'),
+    position?: { x: number; y: number }
+  ) => {
+    if (textStyle === 'direction') {
+      createVerticalTextElement(fontSize, textHollow, textValue, position);
+      return;
     }
     const { centerPoint } = useCenter();
     const targetPosition = position || centerPoint;
@@ -102,14 +112,14 @@ export default () => {
       fontFamily: systemFonts.value[0].value,
       fillType: 0,
       hasControls: true,
-      hasBorders: true,
-      fontWeight: "normal",
+      hasBorders: false,
+      fontWeight: 'normal',
       charSpacing: 3,
       opacity: 1,
       lineHeight: 1.3,
-      originX: position ? "center" : "left", // 拖拽时居中，点击时左上角
-      originY: position ? "center" : "top",  // 拖拽时居中，点击时左上角
-      textAlign: "justify-center",
+      originX: position ? 'center' : 'left', // 拖拽时居中，点击时左上角
+      originY: position ? 'center' : 'top', // 拖拽时居中，点击时左上角
+      textAlign: 'justify-center',
       name: ElementNames.TEXTBOX,
       splitByGrapheme: false,
       // 20260106-陈伟华-启用文本换行，确保编辑和预览页面文本显示一致
@@ -117,24 +127,34 @@ export default () => {
       // 原公式 fontSize*length/2 过窄(如80*6/2=240)，刷新后字体加载完成时文本会换行
       width: Math.ceil(fontSize * textValue.length * 1.05),
       breakWords: true,
-      layer: generateElementName('Textbox'),
+      layer: generateElementName('Textbox')
     });
     // 只有在点击创建时才居中，拖拽时保持在鼠标位置
     if (!position) {
-      textBoxElement.set({ left: textBoxElement.left - textBoxElement.width / 2, top: textBoxElement.top - textBoxElement.height / 2, splitByGrapheme: true })
+      textBoxElement.set({
+        left: textBoxElement.left - textBoxElement.width / 2,
+        top: textBoxElement.top - textBoxElement.height / 2,
+        splitByGrapheme: true
+      });
     } else {
-      textBoxElement.set({ splitByGrapheme: true })
+      textBoxElement.set({ splitByGrapheme: true });
     }
     if (textHollow) {
-      textBoxElement.fill = "";
-      textBoxElement.stroke = "black";
+      textBoxElement.fill = '';
+      textBoxElement.stroke = 'black';
       textBoxElement.strokeWidth = 1;
     }
-    renderCanvas(textBoxElement, !!position);
+    renderCanvas(textBoxElement, Boolean(position));
   };
 
-  const createArcTextElement = (fontSize: number, textStyle = 'transverse', textHollow = false, textValue = '双击修改文字', position?: { x: number, y: number }) => {
-    const { centerPoint } = useCenter()
+  const createArcTextElement = (
+    fontSize: number,
+    textStyle = 'transverse',
+    textHollow = false,
+    textValue = '双击修改文字',
+    position?: { x: number; y: number }
+  ) => {
+    const { centerPoint } = useCenter();
     const targetPosition = position || centerPoint;
 
     const textBoxElement = new ArcText(textValue, {
@@ -145,32 +165,40 @@ export default () => {
       fontFamily: systemFonts.value[0].value,
       fillType: 0,
       hasControls: true,
-      hasBorders: true,
+      hasBorders: false,
       fontWeight: 'normal',
       charSpacing: 3,
       opacity: 1,
       lineHeight: 1.3,
-      originX: position ? "center" : "left", // 拖拽时居中，点击时左上角
-      originY: position ? "center" : "top",  // 拖拽时居中，点击时左上角
+      originX: position ? 'center' : 'left', // 拖拽时居中，点击时左上角
+      originY: position ? 'center' : 'top', // 拖拽时居中，点击时左上角
       textAlign: 'justify-center',
       name: ElementNames.TEXTBOX,
-      splitByGrapheme: textStyle === 'direction' ? true : false,
-      layer: generateElementName('ArcText'),
-    })
+      splitByGrapheme: textStyle === 'direction',
+      layer: generateElementName('ArcText')
+    });
     // 只有在点击创建时才居中，拖拽时保持在鼠标位置
     if (!position) {
-      textBoxElement.set({ left: textBoxElement.left - textBoxElement.width / 2, top: textBoxElement.top - textBoxElement.height / 2 })
+      textBoxElement.set({
+        left: textBoxElement.left - textBoxElement.width / 2,
+        top: textBoxElement.top - textBoxElement.height / 2
+      });
     }
     if (textHollow) {
-      textBoxElement.fill = ''
-      textBoxElement.stroke = 'black'
-      textBoxElement.strokeWidth = 1
+      textBoxElement.fill = '';
+      textBoxElement.stroke = 'black';
+      textBoxElement.strokeWidth = 1;
     }
-    renderCanvas(textBoxElement, !!position);
-  }
+    renderCanvas(textBoxElement, Boolean(position));
+  };
 
-  const createVerticalTextElement = (fontSize: number, textHollow = false, textValue = '双击修改文字', position?: { x: number, y: number }) => {
-    const { centerPoint } = useCenter()
+  const createVerticalTextElement = (
+    fontSize: number,
+    textHollow = false,
+    textValue = '双击修改文字',
+    position?: { x: number; y: number }
+  ) => {
+    const { centerPoint } = useCenter();
     const targetPosition = position || centerPoint;
 
     const textBoxElement = new VerticalText(textValue, {
@@ -181,29 +209,32 @@ export default () => {
       fontFamily: systemFonts.value[0].value,
       fillType: 0,
       hasControls: true,
-      hasBorders: true,
+      hasBorders: false,
       fontWeight: 'normal',
       charSpacing: 3,
       opacity: 1,
       lineHeight: 1.3,
-      originX: position ? "center" : "left", // 拖拽时居中，点击时左上角
-      originY: position ? "center" : "top",  // 拖拽时居中，点击时左上角
+      originX: position ? 'center' : 'left', // 拖拽时居中，点击时左上角
+      originY: position ? 'center' : 'top', // 拖拽时居中，点击时左上角
       name: ElementNames.VERTICALTEXT,
-      layer: generateElementName('VerticalText'),
-    })
+      layer: generateElementName('VerticalText')
+    });
     // 只有在点击创建时才居中，拖拽时保持在鼠标位置
     if (!position) {
-      textBoxElement.set({ left: textBoxElement.left - textBoxElement.width / 2, top: textBoxElement.top - textBoxElement.height / 2 })
+      textBoxElement.set({
+        left: textBoxElement.left - textBoxElement.width / 2,
+        top: textBoxElement.top - textBoxElement.height / 2
+      });
     }
     if (textHollow) {
-      textBoxElement.fill = "";
-      textBoxElement.stroke = "black";
+      textBoxElement.fill = '';
+      textBoxElement.stroke = 'black';
       textBoxElement.strokeWidth = 1;
     }
-    renderCanvas(textBoxElement, !!position);
-  }
+    renderCanvas(textBoxElement, Boolean(position));
+  };
 
-  const createPathElement = (path: string, position?: { x: number, y: number }) => {
+  const createPathElement = (path: string, position?: { x: number; y: number }) => {
     const { centerPoint } = useCenter();
     const targetPosition = position || centerPoint;
     const pathElement = new Path(path, {
@@ -211,23 +242,29 @@ export default () => {
       left: targetPosition.x,
       top: targetPosition.y,
       hasControls: true,
-      hasBorders: true,
+      hasBorders: false,
       opacity: 1,
-      originX: position ? "center" : "left",  // 拖拽时居中，点击时左上角
-      originY: position ? "center" : "top",   // 拖拽时居中，点击时左上角
-      fill: "#ff5e17",
+      originX: position ? 'center' : 'left', // 拖拽时居中，点击时左上角
+      originY: position ? 'center' : 'top', // 拖拽时居中，点击时左上角
+      fill: '#ff5e17',
       name: ElementNames.PATH,
-      layer: generateElementName('Path'),
+      layer: generateElementName('Path')
     });
     // 只有在点击创建时才调整位置
     if (!position) {
       pathElement.left -= pathElement.width / 2;
       pathElement.top -= pathElement.height / 2;
     }
-    renderCanvas(pathElement, !!position);
+    renderCanvas(pathElement, Boolean(position));
   };
 
-  const createLineElement = (path: XY[], startStyle: LinePoint, endStyle: LinePoint, strokeDashArray?: [number, number], position?: { x: number, y: number }) => {
+  const createLineElement = (
+    path: XY[],
+    startStyle: LinePoint,
+    endStyle: LinePoint,
+    strokeDashArray?: [number, number],
+    position?: { x: number; y: number }
+  ) => {
     // const { centerPoint } = useCenter()
     // const lineElement = new Line([0, 0, 300, 0], {
     //   id: nanoid(10),
@@ -252,8 +289,8 @@ export default () => {
   };
 
   const createCurverElement = () => {
-    const [ canvas ] = useCanvas();
-    var line = new Path('M 65 0 Q 100, 100, 200, 0', { fill: '', stroke: 'black', objectCaching: false });
+    const [canvas] = useCanvas();
+    const line = new Path('M 65 0 Q 100, 100, 200, 0', { fill: '', stroke: 'black', objectCaching: false });
 
     line.path[0][1] = 100;
     line.path[0][2] = 100;
@@ -266,20 +303,26 @@ export default () => {
     line.selectable = false;
     canvas.add(line);
 
-    var p1 = makeCurvePoint(200, 200, null, line, null)
-    p1.name = "p1";
+    const p1 = makeCurvePoint(200, 200, null, line, null);
+    p1.name = 'p1';
     canvas.add(p1);
 
-    var p0 = makeCurveCircle(100, 100, line, p1, null);
-    p0.name = "p0";
+    const p0 = makeCurveCircle(100, 100, line, p1, null);
+    p0.name = 'p0';
     canvas.add(p0);
 
-    var p2 = makeCurveCircle(300, 100, null, p1, line);
-    p2.name = "p2";
+    const p2 = makeCurveCircle(300, 100, null, p1, line);
+    p2.name = 'p2';
     canvas.add(p2);
-  }
+  };
 
-  const createPolylineElement = (path: XY[], startStyle: LinePoint, endStyle: LinePoint, strokeDashArray?: [number, number], position?: { x: number, y: number }) => {
+  const createPolylineElement = (
+    path: XY[],
+    startStyle: LinePoint,
+    endStyle: LinePoint,
+    strokeDashArray?: [number, number],
+    position?: { x: number; y: number }
+  ) => {
     const { centerPoint } = useCenter();
     const targetPosition = position || centerPoint;
     // const points = [ { x: 0, y: 0 }, { x: 200, y: 0 } ]
@@ -289,12 +332,12 @@ export default () => {
       left: targetPosition.x,
       top: targetPosition.y,
       strokeWidth: 4,
-      stroke: "pink",
-      fill: "",
+      stroke: 'pink',
+      fill: '',
       scaleX: 1,
       scaleY: 1,
-      originX: "left",
-      originY: "top",
+      originX: 'left',
+      originY: 'top',
       startStyle,
       endStyle,
       hasBorders: false,
@@ -302,7 +345,7 @@ export default () => {
       transparentCorners: false,
       strokeDashArray,
       name: ElementNames.LINE,
-      layer: generateElementName('Line'),
+      layer: generateElementName('Line')
     });
     renderCanvas(element);
   };
@@ -320,31 +363,40 @@ export default () => {
       } else if (height > currentTemplateHeight.value) {
         imageScale = currentTemplateHeight.value / height;
       }
-      const imageElement = await Image.fromURL(url, {}, {
-        id: nanoid(10),
-        angle: 0,
-        left: centerPoint.x - (width * imageScale) / 2,
-        top: centerPoint.y - (height * imageScale) / 2,
-        scaleX: imageScale,
-        scaleY: imageScale,
-        hasControls: true,
-        hasBorders: true,
-        opacity: 1,
-        originX: "left",
-        originY: "top",
-        borderColor: "#ff8d23",
-        name: ElementNames.IMAGE,
-        layer: generateElementName('Image'),
-        crossOrigin: "anonymous"
-      });
+      const imageElement = await Image.fromURL(
+        url,
+        {},
+        {
+          id: nanoid(10),
+          angle: 0,
+          left: centerPoint.x - (width * imageScale) / 2,
+          top: centerPoint.y - (height * imageScale) / 2,
+          scaleX: imageScale,
+          scaleY: imageScale,
+          hasControls: true,
+          hasBorders: false,
+          opacity: 1,
+          originX: 'left',
+          originY: 'top',
+          borderColor: '#ff8d23',
+          name: ElementNames.IMAGE,
+          layer: generateElementName('Image'),
+          crossOrigin: 'anonymous'
+        }
+      );
       renderCanvas(imageElement);
     });
   };
 
-  const createQRCodeElement = async (url: string, codeOption: QRCodeOption, codeContent: string, position?: { x: number, y: number }) => {
+  const createQRCodeElement = async (
+    url: string,
+    codeOption: QRCodeOption,
+    codeContent: string,
+    position?: { x: number; y: number }
+  ) => {
     const { centerPoint } = useCenter();
     const targetPosition = position || centerPoint;
-    
+
     try {
       // 先加载图片
       const img = await new Promise<HTMLImageElement>((resolve, reject) => {
@@ -353,7 +405,7 @@ export default () => {
         image.onerror = reject;
         image.src = url;
       });
-      
+
       const codeObject = new QRCode(img, {
         id: nanoid(10),
         name: ElementNames.QRCODE,
@@ -362,86 +414,91 @@ export default () => {
         left: targetPosition.x,
         top: targetPosition.y,
         hasControls: true,
-        hasBorders: true,
+        hasBorders: false,
         opacity: 1,
-        originX: position ? "center" : "left", // 拖拽时居中，点击时左上角
-        originY: position ? "center" : "top",  // 拖拽时居中，点击时左上角
-        borderColor: "#ff8d23",
+        originX: position ? 'center' : 'left', // 拖拽时居中，点击时左上角
+        originY: position ? 'center' : 'top', // 拖拽时居中，点击时左上角
+        borderColor: '#ff8d23'
       } as any);
       // 手动设置自定义属性，因为QRCode类型定义中不包含这些属性
       (codeObject as any).codeContent = codeContent;
       (codeObject as any).codeOption = codeOption;
-      (codeObject as any).crossOrigin = "anonymous";
+      (codeObject as any).crossOrigin = 'anonymous';
       // 只有在点击创建时才居中
       if (!position) {
         codeObject.left -= codeObject.width / 2;
         codeObject.top -= codeObject.height / 2;
       }
-      renderCanvas(codeObject, !!position);
+      renderCanvas(codeObject, Boolean(position));
     } catch (error) {
       console.error('🔲 二维码创建失败:', error);
     }
   };
 
-const createBarCodeElement = async (url: string, codeContent: string, codeOption: JsBarcode.BaseOptions, position?: { x: number, y: number }) => {
-  const { centerPoint } = useCenter();
-  const targetPosition = position || centerPoint;
-  // const Barcode = classRegistry.getClass('BarCode')
-  try {
-    const barcodeObject = await BarCode.fromURL(url, {}, {
-      id: nanoid(10),
-      name: ElementNames.BARCODE,
-      layer: generateElementName('BarCode'),
-      angle: 0,
-      left: targetPosition.x,
-      top: targetPosition.y,
-      hasControls: true,
-      hasBorders: true,
-      opacity: 1,
-      originX: position ? "center" : "left", // 拖拽时居中，点击时左上角
-      originY: position ? "center" : "top",  // 拖拽时居中，点击时左上角
-      borderColor: "#ff8d23",
-    } as any);
-    // 手动设置自定义属性，因为BarCode类型定义中不包含这些属性
-    (barcodeObject as any).codeContent = codeContent;
-    (barcodeObject as any).codeOption = codeOption;
-    (barcodeObject as any).crossOrigin = "anonymous";
-    // 只有在点击创建时才居中
-    if (!position) {
-      barcodeObject.left -= barcodeObject.width / 2;
-      barcodeObject.top -= barcodeObject.height / 2;
+  const createBarCodeElement = async (
+    url: string,
+    codeContent: string,
+    codeOption: JsBarcode.BaseOptions,
+    position?: { x: number; y: number }
+  ) => {
+    const { centerPoint } = useCenter();
+    const targetPosition = position || centerPoint;
+    // const Barcode = classRegistry.getClass('BarCode')
+    try {
+      const barcodeObject = await BarCode.fromURL(url, {}, {
+        id: nanoid(10),
+        name: ElementNames.BARCODE,
+        layer: generateElementName('BarCode'),
+        angle: 0,
+        left: targetPosition.x,
+        top: targetPosition.y,
+        hasControls: true,
+        hasBorders: false,
+        opacity: 1,
+        originX: position ? 'center' : 'left', // 拖拽时居中，点击时左上角
+        originY: position ? 'center' : 'top', // 拖拽时居中，点击时左上角
+        borderColor: '#ff8d23'
+      } as any);
+      // 手动设置自定义属性，因为BarCode类型定义中不包含这些属性
+      (barcodeObject as any).codeContent = codeContent;
+      (barcodeObject as any).codeOption = codeOption;
+      (barcodeObject as any).crossOrigin = 'anonymous';
+      // 只有在点击创建时才居中
+      if (!position) {
+        barcodeObject.left -= barcodeObject.width / 2;
+        barcodeObject.top -= barcodeObject.height / 2;
+      }
+      renderCanvas(barcodeObject, Boolean(position));
+    } catch (error) {
+      console.error('📊 条形码创建失败:', error);
     }
-    renderCanvas(barcodeObject, !!position);
-  } catch (error) {
-    console.error('📊 条形码创建失败:', error);
-  }
-};
+  };
 
   const createVideoElement = (url: string) => {
     const { centerPoint } = useCenter();
     const [canvas] = useCanvas();
-    const videoEl = document.createElement("video");
+    const videoEl = document.createElement('video');
     videoEl.loop = true;
-    videoEl.crossOrigin = "anonymous";
+    videoEl.crossOrigin = 'anonymous';
     videoEl.controls = true;
-    videoEl.style.display = "none";
+    videoEl.style.display = 'none';
 
-    const sourceEl = document.createElement("source");
+    const sourceEl = document.createElement('source');
     sourceEl.src = url;
     videoEl.appendChild(sourceEl);
 
-    videoEl.addEventListener("loadeddata", function () {
+    videoEl.addEventListener('loadeddata', function () {
       videoEl.width = videoEl.videoWidth;
       videoEl.height = videoEl.videoHeight;
       const videoElement = new FabricImage(videoEl, {
         left: centerPoint.x,
         top: centerPoint.y,
-        originX: "center",
-        originY: "center",
-        objectCaching: false,
+        originX: 'center',
+        originY: 'center',
+        objectCaching: false
       });
       canvas.add(videoElement);
-      const viedoSource = videoElement.getElement() as any
+      const viedoSource = videoElement.getElement() as any;
       viedoSource.play();
       util.requestAnimFrame(function render() {
         canvas.renderAll();
@@ -450,14 +507,14 @@ const createBarCodeElement = async (url: string, codeContent: string, codeOption
     });
   };
 
-  const createShapeElement = (type: string, options: any = {}, position?: { x: number, y: number }) => {
+  const createShapeElement = (type: string, options: any = {}, position?: { x: number; y: number }) => {
     const { centerPoint } = useCenter();
     const targetPosition = position || centerPoint;
     let shape: FabricObject;
-    
+
     // 根据类型生成名称
     const shapeTypeName = type.charAt(0).toUpperCase() + type.slice(1);
-    
+
     const defaultOptions = {
       id: nanoid(10),
       left: targetPosition.x,
@@ -466,7 +523,7 @@ const createBarCodeElement = async (url: string, codeContent: string, codeOption
       originY: position ? 'center' : 'top',
       fill: '#ff5e17',
       hasControls: true,
-      hasBorders: true,
+      hasBorders: false,
       opacity: 1,
       name: ElementNames.RECT,
       layer: generateElementName(shapeTypeName),
@@ -506,15 +563,15 @@ const createBarCodeElement = async (url: string, codeContent: string, codeOption
           ...defaultOptions
         });
     }
-    
-    renderCanvas(shape, !!position);
+
+    renderCanvas(shape, Boolean(position));
   };
 
   /**
    * 创建业务容器
    * @param position 可选的位置参数（拖拽时使用）
    */
-  const createBusinessContainerElement = (position?: { x: number, y: number }) => {
+  const createBusinessContainerElement = (position?: { x: number; y: number }) => {
     const { centerPoint } = useCenter();
     const targetPosition = position || centerPoint;
 
@@ -530,10 +587,10 @@ const createBarCodeElement = async (url: string, codeContent: string, codeOption
       originX: 'center',
       originY: 'center',
       name: ElementNames.BUSINESS_CONTAINER,
-      layer: generateElementName('BusinessContainer'),
+      layer: generateElementName('BusinessContainer')
     } as any);
 
-    renderCanvas(container, !!position);
+    renderCanvas(container, Boolean(position));
     return container;
   };
 
@@ -542,7 +599,7 @@ const createBarCodeElement = async (url: string, codeContent: string, codeOption
    * @param contentType 业务组件类型：page|menu|carousel|app|folder|articleList|search
    * @param position 可选的位置参数（拖拽时使用）
    */
-  const createBusinessComponentElement = (contentType: BusinessContentType, position?: { x: number, y: number }) => {
+  const createBusinessComponentElement = (contentType: BusinessContentType, position?: { x: number; y: number }) => {
     const { centerPoint } = useCenter();
     const targetPosition = position || centerPoint;
 
@@ -661,7 +718,7 @@ const createBarCodeElement = async (url: string, codeContent: string, codeOption
       businessContainerData: businessData
     } as any);
 
-    renderCanvas(container, !!position);
+    renderCanvas(container, Boolean(position));
     return container;
   };
 

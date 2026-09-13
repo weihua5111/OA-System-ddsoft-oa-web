@@ -4,6 +4,7 @@ import { Disposable } from '@/views/design/utils/lifecycle';
 import { check } from '@/views/design/utils/check';
 import { SpatialHash } from '@/views/design/app/SpatialHash';
 import { dragSnapCoordinator } from '@/views/design/app/dragSnapCoordinator';
+import { SNAP_ON_LINE, SNAP_TOLERANCE } from '@/views/design/app/snapPolicy';
 
 type VerticalLineCoords = {
   x: number;
@@ -33,7 +34,7 @@ const Keys = <T extends object>(obj: T): (keyof T)[] => {
 export class FabricGuide extends Disposable {
   private canvasEvents;
 
-  private aligningLineMargin = 4; // 2026-09-14 chenweihua：靠近才吸，避免 10px 大跳
+  private aligningLineMargin = SNAP_TOLERANCE; // 2026-09-14：统一专业吸附容差
   private aligningLineWidth = 1;
   private aligningLineColor = '#F68066';
 
@@ -50,12 +51,19 @@ export class FabricGuide extends Disposable {
   private guidePendingCanvasObjects: FabricObject[] | null = null;
   // 2026-09-13 chenweihua：仅作候选预过滤，traversAllObjects/snap 语义不变
   private spatialHash = new SpatialHash(100);
+  // 2026-09-14 chenweihua：同一次拖拽内复用兄弟列表与空间索引
+  private guideSiblingCache: FabricObject[] | null = null;
+  private spatialHashReady = false;
 
   constructor(private readonly canvas: Canvas) {
     super();
 
     const mouseUp = () => {
       dragSnapCoordinator.settleRelease();
+      this.guidePendingTarget = null;
+      this.guidePendingCanvasObjects = null;
+      this.guideSiblingCache = null;
+      this.spatialHashReady = false;
       if (this.horizontalLines.length || this.verticalLines.length) {
         this.clearGuideline();
         this.clearStretLine();
@@ -82,8 +90,26 @@ export class FabricGuide extends Disposable {
 
     this.activeObj = target;
 
-    const activeObjects = this.canvas.getActiveObjects();
+    // 2026-09-14 chenweihua：拖拽过程中兄弟列表只建一次
+    if (!this.guideSiblingCache) {
+      this.guideSiblingCache = this.collectGuideSiblings(target);
+    }
 
+    this.guidePendingTarget = target;
+    this.guidePendingCanvasObjects = this.guideSiblingCache;
+    dragSnapCoordinator.requestWork('guide', target, () => {
+      if (!this.guidePendingTarget || !this.guidePendingCanvasObjects) return;
+      const active = this.guidePendingTarget;
+      const candidates = this.filterCandidatesBySpatialHash(active, this.guidePendingCanvasObjects);
+      this.traversAllObjects(active, candidates);
+      this.dirty = true;
+      // 不在此 requestRenderAll；由 coordinator RAF 末尾统一一帧一绘
+    });
+  }
+
+  /** 收集可参与对齐的兄弟对象（排除自身与选区） */
+  private collectGuideSiblings(target: FabricObject): FabricObject[] {
+    const activeObjects = this.canvas.getActiveObjects();
     const canvasObjects: FabricObject[] = [];
     const add = (group: Group | Canvas | StaticCanvas | ActiveSelection) => {
       const objects = group.getObjects().filter(obj => {
@@ -93,19 +119,16 @@ export class FabricGuide extends Disposable {
         if (this.pickObjTypes.length) {
           return this.pickObjTypes.some(item => obj.get(item.key) === item.value);
         }
-        // 排除 自己和激活选择区内的元素
         if (activeObjects.includes(obj)) {
           return false;
         }
         if (!obj.visible) {
           return false;
         }
-        // 元素为组，把组内元素加入，同时排除组本身
         if (check.isActiveSelection(obj)) {
           add(obj);
           return false;
         }
-        // 元素为组，把组内元素加入，同时排除组本身
         if (check.isCollection(obj) && target.group && obj === target.group) {
           add(obj);
           return false;
@@ -134,27 +157,20 @@ export class FabricGuide extends Disposable {
       }
       add(parent);
     }
-
-    // 2026-09-13 chenweihua：对齐计算并入多源 snap 同一 RAF，本帧与 Spacing/Grid 一次写位
-    this.guidePendingTarget = target;
-    this.guidePendingCanvasObjects = canvasObjects;
-    dragSnapCoordinator.requestWork('guide', target, () => {
-      if (!this.guidePendingTarget || !this.guidePendingCanvasObjects) return;
-      const active = this.guidePendingTarget;
-      const candidates = this.filterCandidatesBySpatialHash(active, this.guidePendingCanvasObjects);
-      this.traversAllObjects(active, candidates);
-      this.dirty = true;
-      this.canvas.requestRenderAll();
-    });
+    return canvasObjects;
   }
 
   /**
    * 2026-09-13 chenweihua：SpatialHash 预过滤候选；margin 取齐线容差 + 活动对象外接尺寸，避免漏掉可吸对象
    */
   private filterCandidatesBySpatialHash(activeObject: FabricObject, canvasObjects: FabricObject[]) {
-    if (canvasObjects.length <= 40) return canvasObjects;
+    if (canvasObjects.length <= 20) return canvasObjects;
 
-    this.spatialHash.rebuildBatch(canvasObjects);
+    // 2026-09-14 chenweihua：静物不动，索引拖拽内只建一次
+    if (!this.spatialHashReady) {
+      this.spatialHash.rebuildBatch(canvasObjects);
+      this.spatialHashReady = true;
+    }
     const zoom = this.canvas.getZoom() || 1;
     const rect = activeObject.getBoundingRect();
     const margin = this.aligningLineMargin / zoom + Math.max(rect.width || 0, rect.height || 0) + 50;
@@ -163,7 +179,6 @@ export class FabricGuide extends Disposable {
 
     const nearbySet = new Set(nearby);
     const filtered = canvasObjects.filter(obj => nearbySet.has(obj));
-    // 预过滤异常空时回退全量，保证吸附体验不丢
     return filtered.length > 0 ? filtered : canvasObjects;
   }
 
@@ -210,7 +225,8 @@ export class FabricGuide extends Disposable {
    * 检查 value1 和 value2 是否在指定的范围内，用于对齐线的计算
    */
   private isInRange(value1: number, value2: number) {
-    return Math.abs(Math.round(value1) - Math.round(value2)) <= this.aligningLineMargin / this.canvas.getZoom();
+    // 2026-09-14 chenweihua：世界坐标统一容差，不随 zoom 缩到吸不到
+    return Math.abs(value1 - value2) <= SNAP_TOLERANCE;
   }
 
   private getCoords(obj: FabricObject) {
@@ -232,13 +248,14 @@ export class FabricGuide extends Disposable {
     const snapYPoints: Set<number> = new Set();
 
     for (let i = canvasObjects.length; i--;) {
+      const other = canvasObjects[i];
       const objCoords = {
-        ...this.getCoords(canvasObjects[i]),
-        c: canvasObjects[i].getCenterPoint()
+        ...this.getCoords(other),
+        c: other.getCenterPoint()
       } as ACoordsAppendCenter;
       const { objHeight, objWidth } = this.getObjMaxWidthHeightByCoords(objCoords);
       Keys(objCoordsByMovingDistance).forEach(activeObjPoint => {
-        const newCoords = canvasObjects[i].angle !== 0 ? this.omitCoords(objCoords, 'horizontal') : objCoords;
+        const newCoords = other.angle !== 0 ? this.omitCoords(objCoords, 'horizontal') : objCoords;
 
         function calcHorizontalLineCoords(objPoint: keyof ACoordsAppendCenter, activeObjCoords: ACoordsAppendCenter) {
           let x1: number;
@@ -271,7 +288,7 @@ export class FabricGuide extends Disposable {
       });
 
       Keys(objCoordsByMovingDistance).forEach(activeObjPoint => {
-        const newCoords = canvasObjects[i].angle !== 0 ? this.omitCoords(objCoords, 'vertical') : objCoords;
+        const newCoords = other.angle !== 0 ? this.omitCoords(objCoords, 'vertical') : objCoords;
 
         function calcVerticalLineCoords(objPoint: keyof ACoordsAppendCenter, activeObjCoords: ACoordsAppendCenter) {
           let y1: number;
@@ -393,8 +410,8 @@ export class FabricGuide extends Disposable {
   }
 
   private drawVerticalLine(coords: VerticalLineCoords, movingCoords: ACoordsAppendCenter) {
-    // 2026-09-14 chenweihua：仅当活动对象仍贴齐线时绘制；端点用实时坐标延展，避免线长短于真元素
-    const onLine = Object.values(movingCoords).filter(coord => Math.abs(coord.x - coords.x) < 0.0001);
+    // 2026-09-14 chenweihua：已吸判定用 SNAP_ON_LINE，避免浮点导致线不显示
+    const onLine = Object.values(movingCoords).filter(coord => Math.abs(coord.x - coords.x) <= SNAP_ON_LINE);
     if (onLine.length === 0) return;
     let y1 = Math.min(coords.y1, coords.y2);
     let y2 = Math.max(coords.y1, coords.y2);
@@ -408,7 +425,7 @@ export class FabricGuide extends Disposable {
 
   private drawHorizontalLine(coords: HorizontalLineCoords, movingCoords: ACoordsAppendCenter) {
     // 2026-09-14 chenweihua：仅当活动对象仍贴齐线时绘制；端点用实时坐标延展，避免线长短于真元素
-    const onLine = Object.values(movingCoords).filter(coord => Math.abs(coord.y - coords.y) < 0.0001);
+    const onLine = Object.values(movingCoords).filter(coord => Math.abs(coord.y - coords.y) <= SNAP_ON_LINE);
     if (onLine.length === 0) return;
     let x1 = Math.min(coords.x1, coords.x2);
     let x2 = Math.max(coords.x1, coords.x2);

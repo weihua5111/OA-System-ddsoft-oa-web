@@ -15,6 +15,7 @@ import { PiBy180, toFixed } from '@/views/design/utils/common';
 import { px2mm } from '@/views/design/utils/image';
 import { useMainStore } from '@/views/design/store';
 import type { ArcText } from '@/views/design/extension/object/ArcText';
+import { isCornerControlVisible } from '@/views/design/app/cornerHoverControls';
 
 export const changeObjectHeight: TransformActionHandler = (
   eventData: TPointerEvent,
@@ -31,8 +32,9 @@ export const changeObjectHeight: TransformActionHandler = (
     if (!target.scaleY) return false;
     const strokePadding = strokeWidth / (target.strokeUniform ? target.scaleY : 1);
     const oldHeight = target.height;
+    // 2026-09-14 chenweihua：最小高度 1，禁止缩到 0/负尺寸导致整块位移
     const newHeight = Math.ceil(Math.abs((localPoint.y * 1) / target.scaleY) - strokePadding);
-    target.set('height', Math.max(newHeight, 0));
+    target.set('height', Math.max(newHeight, 1));
     return oldHeight !== target.height;
   }
   return false;
@@ -165,26 +167,27 @@ export const getWidthHeight = (fabricObject: FabricObject, noFixed = false) => {
 
 /**
  * 更新 ml/mr/mt/mb 控件大小。
- * 2026-09-14 chenweihua：热区保持角点大小，禁止拉满整边，否则点四角会被中边抢走 → 整块位移
+ * 2026-09-14 chenweihua：中边热区拉满整边，边上任意位置可拖；角点控件在 findControl 中后写先判，仍优先于中边。
  */
 const setCornersSize = (object: FabricObject) => {
   if (!object.canvas) return;
   const controls = object.controls;
-  const size = object.cornerSize;
-  const touch = object.touchCornerSize;
+  const thickness = Math.max(object.cornerSize || 8, 8);
+  const touchThickness = Math.max(object.touchCornerSize || thickness, thickness);
+  const { x: edgeW, y: edgeH } = getWidthHeight(object, true);
   ['ml', 'mr'].forEach(corner => {
     if (!controls[corner]) return;
-    controls[corner].sizeX = size;
-    controls[corner].sizeY = size;
-    controls[corner].touchSizeX = touch;
-    controls[corner].touchSizeY = touch;
+    controls[corner].sizeX = thickness;
+    controls[corner].sizeY = Math.max(thickness, edgeH);
+    controls[corner].touchSizeX = touchThickness;
+    controls[corner].touchSizeY = Math.max(touchThickness, edgeH);
   });
   ['mt', 'mb'].forEach(corner => {
     if (!controls[corner]) return;
-    controls[corner].sizeX = size;
-    controls[corner].sizeY = size;
-    controls[corner].touchSizeX = touch;
-    controls[corner].touchSizeY = touch;
+    controls[corner].sizeX = Math.max(thickness, edgeW);
+    controls[corner].sizeY = thickness;
+    controls[corner].touchSizeX = Math.max(touchThickness, edgeW);
+    controls[corner].touchSizeY = touchThickness;
   });
 };
 
@@ -232,11 +235,16 @@ const getRotateControl = (angle: number): Partial<Control> => ({
 /**
  * 获取四角控件：自由缩放（对角固定），按住 Shift 等比。
  * 2026-09-14 chenweihua：不用裸 scalingEqually 默认强制等比，避免「拖一角整块位移」的手感
+ * 2026-09-14 chenweihua：角点仅鼠标靠近时显示，选中/移动时不显示
  */
 const getHornControl = {
   cursorStyleHandler: controlsUtils.scaleCursorStyleHandler,
   actionHandler: controlsUtils.scalingEqually,
-  actionName: 'scaling'
+  actionName: 'scaling',
+  visible: false,
+  getVisibility(fabricObject: FabricObject, controlKey: string) {
+    return isCornerControlVisible(fabricObject, controlKey);
+  }
 };
 
 const changeWidth = controlsUtils.changeWidth;

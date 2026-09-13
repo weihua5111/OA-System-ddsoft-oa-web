@@ -216,33 +216,12 @@ export class FabricCanvas extends Canvas {
   };
 
   // 缩放锚点由 Fabric transform 负责，不再改 object.origin
-  // 2026-09-14 chenweihua：缩放松手不再改 left/top（网格改尺寸会整块跳），只打日志
-  private handleBeforeTransform = (e: any) => {
-    const corner = e?.transform?.corner as string | undefined;
-    if (!corner || corner === 'mtr') return;
-    console.log('[SCALE-GUARD] before:transform', {
-      corner,
-      id: e?.target?.id,
-      left: e?.target?.left,
-      top: e?.target?.top,
-      scaleX: e?.target?.scaleX,
-      scaleY: e?.target?.scaleY
-    });
+  // 2026-09-14 chenweihua：缩放松手不再改 left/top（网格改尺寸会整块跳）
+  private handleBeforeTransform = (_e: any) => {
+    // no-op：保留钩子以便后续扩展；热路径不打日志
   };
 
-  private handleObjectScaled = (e: any) => {
-    const obj = e?.target as any;
-    const corner = e?.transform?.corner ?? (this as any)._currentTransform?.corner;
-    const rect = obj?.getBoundingRect?.();
-    console.log('[SCALE-GUARD] object:scaled (no position rewrite)', {
-      corner,
-      gridEnabled: this.gridEnabled,
-      left: obj?.left,
-      top: obj?.top,
-      scaleX: obj?.scaleX,
-      scaleY: obj?.scaleY,
-      bounds: rect ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height } : null
-    });
+  private handleObjectScaled = (_e: any) => {
     // 故意不改 left/top/scale：用户要求固定边缩放绝对禁止整块位移/跳动
   };
   private getWorkSpaceDraw() {

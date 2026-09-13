@@ -26,7 +26,7 @@ const selectedTemplatesIndex = computed(() => [..._selectedTemplatesIndex.value,
 const menuRef = ref();
 const menuPopoverRef = ref();
 
-// 20260109-陈伟华-重新加载后台数据
+// 20260109-陈伟�?重新加载后台数据
 const retryLoad = async () => {
   await templatesStore.loadFromServer(true); // 强制重新加载
   if (templatesStore.serverDataLoaded) {
@@ -51,7 +51,7 @@ const contextmenusThumbnailItem = (): ContextMenu[] => {
       handler: pasteTemplate
     },
     {
-      text: '全选',
+      text: '全�?,
       subText: 'Ctrl + A'
       // handler: selectAllSlide,
     },
@@ -73,15 +73,14 @@ const contextmenusThumbnailItem = (): ContextMenu[] => {
     },
     { divider: true },
     {
-      text: '从当前预览',
+      text: '从当前预�?,
       subText: 'Shift + F5'
       // handler: enterScreening,
     }
   ];
 };
 
-// 设置缩略图工具栏聚焦状态（只有聚焦状态下，该部分的快捷键才能生效）
-const setThumbnailsFocus = (focus: boolean) => {
+// 设置缩略图工具栏聚焦状态（只有聚焦状态下，该部分的快捷键才能生效�?const setThumbnailsFocus = (focus: boolean) => {
   if (thumbnailsFocus.value === focus) return;
   mainStore.setThumbnailsFocus(focus);
 
@@ -94,8 +93,7 @@ const handleDragEnd = (eventData: { newIndex: number; oldIndex: number }) => {
   sortTemplates(newIndex, oldIndex);
 };
 
-// 点击缩略图
-const handleClickTemplateThumbnail = (e: MouseEvent, index: number) => {
+// 点击缩略�?const handleClickTemplateThumbnail = (e: MouseEvent, index: number) => {
   const isMultiSelected = selectedTemplatesIndex.value.length > 1;
 
   if (isMultiSelected && selectedTemplatesIndex.value.includes(index) && e.button !== 0) return;
@@ -152,7 +150,7 @@ const changeSlideIndex = async (index: number) => {
 <template>
   <div
     v-click-outside="() => setThumbnailsFocus(false)"
-    v-contextmenu="contextMenusThumbnails"
+    v-design-contextmenu="contextMenusThumbnails"
     @mousedown="() => setThumbnailsFocus(true)"
   >
     <ElRow class="thumb-handle items-center">
@@ -164,11 +162,11 @@ const changeSlideIndex = async (index: number) => {
       </ElCol>
     </ElRow>
 
-    <!-- 20260109-陈伟华-后台数据加载失败时显示空状态提示 -->
+    <!-- 20260109-陈伟�?后台数据加载失败时显示空状态提�?-->
     <div v-if="!serverDataLoaded" class="empty-state">
       <ElIcon :size="48" color="#909399"><WarningFilled /></ElIcon>
       <p class="empty-title">后台服务连接失败</p>
-      <p class="empty-desc">无法加载页面数据，请检查后台服务是否正常运行</p>
+      <p class="empty-desc">无法加载页面数据，请检查后台服务是否正常运�?/p>
       <ElButton type="primary" @click="retryLoad">重新连接</ElButton>
     </div>
 
@@ -186,7 +184,7 @@ const changeSlideIndex = async (index: number) => {
     >
       <template #item="{ element, index }">
         <div
-          v-contextmenu="contextmenusThumbnailItem"
+          v-design-contextmenu="contextmenusThumbnailItem"
           class="thumbnail-item"
           :class="{
             active: templateIndex === index,
@@ -295,8 +293,7 @@ const changeSlideIndex = async (index: number) => {
   color: #666;
 }
 
-// 20260109-陈伟华-空状态样式
-.empty-state {
+// 20260109-陈伟�?空状态样�?.empty-state {
   display: flex;
   flex-direction: column;
   align-items: center;

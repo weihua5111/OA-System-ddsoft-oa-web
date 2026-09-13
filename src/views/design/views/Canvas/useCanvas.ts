@@ -2,17 +2,17 @@ import { watch } from 'vue';
 import { useElementBounding } from '@vueuse/core';
 import { storeToRefs } from 'pinia';
 import type { ModifiedEvent } from 'fabric';
-import { Canvas, FabricObject, Group, IText, Line, Point, Textbox } from 'fabric';
+import { ActiveSelection, Canvas, FabricObject, Group, IText, Line, Point, Textbox } from 'fabric';
 import { nanoid } from 'nanoid';
 import { WorkSpaceDrawType, propertiesToInclude } from '@/views/design/configs/canvas';
 import { useFabricStore } from '@/views/design/store/modules/fabric';
 import { FabricTool } from '@/views/design/app/fabricTool';
 import { FabricGuide } from '@/views/design/app/fabricGuide';
-import { HoverBorders } from '@/views/design/app/hoverBorders';
 import { WheelScroll } from '@/views/design/app/wheelScroll';
 import { FabricRuler } from '@/views/design/app/fabricRuler';
 import { FabricSpacing } from '@/views/design/app/fabricSpacing';
 import { FabricTouch } from '@/views/design/app/fabricTouch';
+import { installCornerHoverControls } from '@/views/design/app/cornerHoverControls';
 import { isMobile } from '@/views/design/utils/common';
 import { FabricCanvas } from '@/views/design/app/fabricCanvas';
 import { Keybinding } from '@/views/design/app/keybinding';
@@ -51,12 +51,24 @@ const initConf = () => {
   FabricObject.ownDefaults.centeredScaling = false;
   FabricObject.ownDefaults.centeredRotation = true;
   FabricObject.ownDefaults.transparentCorners = false;
+  // 2026-09-14 chenweihua：禁止拖角越过对角后翻转/负缩放，避免整块元素被「拖走」
+  FabricObject.ownDefaults.lockScalingFlip = true;
+  FabricObject.ownDefaults.minScaleLimit = 0.01;
+  // 2026-09-14 chenweihua：选中不用蓝色边框；靠控制点 + 淡色高亮（与移动时一致）
+  FabricObject.ownDefaults.hasBorders = false;
   // 选择框与元素贴合，无可点击间隔（内边）
   FabricObject.ownDefaults.padding = 0;
   // FabricObject.ownDefaults.rotatingPointOffset = 1
   // FabricObject.ownDefaults.lockUniScaling = true
   // FabricObject.ownDefaults.hasRotatingPoint = false
   FabricObject.ownDefaults.controls = defaultControls();
+
+  // 多选框同样不要蓝色边框，并禁止翻转
+  Object.assign(ActiveSelection.ownDefaults, {
+    hasBorders: false,
+    lockScalingFlip: true,
+    minScaleLimit: 0.01
+  });
 
   Object.assign(Textbox.ownDefaults, { controls: textboxControls(), breakWords: true });
   // 20260106-陈伟华：设置 Textbox 全局默认配置，启用 breakWords 确保文本换行行为一致
@@ -166,12 +178,32 @@ const initCanvas = () => {
   // const keybinding = new Keybinding()
   new FabricTool(canvas);
   new FabricGuide(canvas);
-  new HoverBorders(canvas);
+  // 2026-09-14 chenweihua：悬停也不画蓝框（与选中态一致，只用淡色罩/控制点）
   new WheelScroll(canvas);
   new FabricRuler(canvas);
   new FabricSpacing(canvas);
   new FabricTouch(canvas);
+  // 2026-09-14 chenweihua：角控制点仅靠近时显示
+  installCornerHoverControls(canvas);
   canvas.preserveObjectStacking = true;
+
+  // 2026-09-14 chenweihua：历史/模板反序列化可能带 hasBorders:true 或未带 lockScalingFlip，入画统一纠正
+  canvas.on('object:added', (e: any) => {
+    const obj = e?.target;
+    if (!obj) return;
+    if ((obj as any).id === WorkSpaceDrawType) {
+      _cachedWorkSpaceDraw = obj;
+      return;
+    }
+    const patch: Record<string, any> = {};
+    if (obj.lockScalingFlip !== true) patch.lockScalingFlip = true;
+    if (obj.hasBorders !== false) patch.hasBorders = false;
+    if ((obj as any).minScaleLimit == null || (obj as any).minScaleLimit < 0.01) {
+      patch.minScaleLimit = 0.01;
+    }
+    if (Object.keys(patch).length) obj.set(patch);
+  });
+
   canvas.renderAll();
 
   // 添加拖放支持
@@ -360,12 +392,7 @@ const initEvent = () => {
     }
   });
 
-  // 20260321-陈伟华：性能优化：监听对象增减事件，在模板切换或对象变更时清空缓存，下次 before:render 自动重新查找
-  canvas.on('object:added', (e: any) => {
-    if (e.target?.id === WorkSpaceDrawType) {
-      _cachedWorkSpaceDraw = e.target;
-    }
-  });
+  // 20260321-陈伟华：性能优化：对象增减时清空工作区缓存引用（入画纠正已在 initCanvas object:added）
   // 20260913-chenweihua-工作区被误删时从当前模板补回（原先只清缓存，中央白块会一直空着）
   canvas.on('object:removed', (e: any) => {
     if (e.target?.id !== WorkSpaceDrawType) return;

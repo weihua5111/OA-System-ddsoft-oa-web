@@ -23,8 +23,7 @@ const { createTemplate, deleteTemplate, sortTemplates, cutTemplate, pasteTemplat
 const selectedTemplatesIndex = computed(() => [..._selectedTemplatesIndex.value, templateIndex.value]);
 const thumbShow = ref(false);
 
-// 设置缩略图工具栏聚焦状态（只有聚焦状态下，该部分的快捷键才能生效）
-const setThumbnailsFocus = (focus: boolean) => {
+// 设置缩略图工具栏聚焦状态（只有聚焦状态下，该部分的快捷键才能生效�?const setThumbnailsFocus = (focus: boolean) => {
   if (thumbnailsFocus.value === focus) return;
   mainStore.setThumbnailsFocus(focus);
 
@@ -37,8 +36,7 @@ const handleDragEnd = (eventData: { newIndex: number; oldIndex: number }) => {
   sortTemplates(newIndex, oldIndex);
 };
 
-// 点击缩略图
-const handleClickTemplateThumbnail = (e: MouseEvent, index: number) => {
+// 点击缩略�?const handleClickTemplateThumbnail = (e: MouseEvent, index: number) => {
   const isMultiSelected = selectedTemplatesIndex.value.length > 1;
 
   if (isMultiSelected && selectedTemplatesIndex.value.includes(index) && e.button !== 0) return;
@@ -99,7 +97,7 @@ const thumbToggle = () => {
 <template>
   <div
     v-click-outside="() => setThumbnailsFocus(false)"
-    v-contextmenu="contextMenusThumbnails"
+    v-design-contextmenu="contextMenusThumbnails"
     class="thumb-open"
     :class="{ 'thumb-close': thumbShow !== true }"
     @mousedown="() => setThumbnailsFocus(true)"
@@ -128,7 +126,7 @@ const thumbToggle = () => {
     >
       <template #item="{ element, index }">
         <div
-          v-contextmenu="contextMenusThumbnails"
+          v-design-contextmenu="contextMenusThumbnails"
           class="thumbnail-item"
           :class="{
             active: templateIndex === index,

@@ -1,0 +1,85 @@
+/**
+ * 2026-09-14 chenweihua：统一专业吸附策略（移动 / 中边 / 四角 / 网格）
+ * Figma 向：靠近即吸、滞回脱粘、边对齐 > 等距 > 网格
+ */
+
+export const SNAP_TOLERANCE = 6;
+export const SNAP_RELEASE = 10;
+export const MAX_SOFT_DELTA = 8;
+/** 已吸判定（画实线） */
+export const SNAP_ON_LINE = 0.75;
+
+export type SnapKind = 'edge' | 'spacing' | 'grid';
+export type SnapAxis = 'x' | 'y';
+
+export const SNAP_KIND_PRIORITY: Record<SnapKind, number> = {
+  edge: 30,
+  spacing: 20,
+  grid: 10
+};
+
+export type SnapAxisCandidate = {
+  axis: SnapAxis;
+  /** 目标值：移动为 left/top；缩放为被拖边的世界坐标 */
+  value: number;
+  kind: SnapKind;
+  priority: number;
+  /** |当前值 - 目标|，越小越好 */
+  delta: number;
+};
+
+export type StickyState = {
+  x: { value: number; kind: SnapKind } | null;
+  y: { value: number; kind: SnapKind } | null;
+};
+
+export function createStickyState(): StickyState {
+  return { x: null, y: null };
+}
+
+/** 进入容差 / 已吸时用释放容差 */
+export function withinSnapRange(delta: number, sticky: boolean): boolean {
+  const tol = sticky ? SNAP_RELEASE : SNAP_TOLERANCE;
+  return Math.abs(delta) <= tol;
+}
+
+/**
+ * 每轴选最优候选：priority 高优先，同级取 |delta| 更小。
+ * 更新 sticky：本帧有赢家则粘住，无则清除该轴。
+ */
+export function pickBestPerAxis(
+  candidates: SnapAxisCandidate[],
+  sticky: StickyState
+): { x: SnapAxisCandidate | null; y: SnapAxisCandidate | null } {
+  const filterAxis = (axis: SnapAxis) => {
+    const stick = sticky[axis];
+    const list = candidates.filter(c => {
+      if (c.axis !== axis) return false;
+      const isSticky = Boolean(stick && stick.kind === c.kind && Math.abs(stick.value - c.value) < 0.5);
+      return withinSnapRange(c.delta, isSticky);
+    });
+    if (list.length === 0) {
+      sticky[axis] = null;
+      return null;
+    }
+    list.sort((a, b) => {
+      if (b.priority !== a.priority) return b.priority - a.priority;
+      return Math.abs(a.delta) - Math.abs(b.delta);
+    });
+    const best = list[0];
+    sticky[axis] = { value: best.value, kind: best.kind };
+    return best;
+  };
+
+  return { x: filterAxis('x'), y: filterAxis('y') };
+}
+
+export function makeCandidate(axis: SnapAxis, value: number, current: number, kind: SnapKind): SnapAxisCandidate {
+  return {
+    axis,
+    value,
+    kind,
+    priority: SNAP_KIND_PRIORITY[kind],
+    delta: value - current
+  };
+}
