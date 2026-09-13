@@ -1,10 +1,10 @@
 /**
- * 20260913-chenweihua-工作区异常监测：WorkSpaceDrawType 真丢或视口飞出时处理
- * - 视口/几何异常：先规范化 Number + 重新居中，能恢复则不弹「丢失」
- * - 对象真不在画布上：落盘 + 弹框
+ * 20260913-chenweihua-工作区异常监测：WorkSpaceDrawType 不见时写详细落盘日志
+ * - 视口/几何异常：先纠正，能恢复则不记「丢失」
+ * - 真不见 / 纠正失败：详细诊断 → oa-web/logs/workspace-loss.log
  */
 import { ElMessageBox } from 'element-plus';
-import { WorkSpaceDrawType } from '@/views/design/configs/canvas';
+import { WorkSpaceDrawType, WorkSpaceThumbType } from '@/views/design/configs/canvas';
 import { getDesignAuditEntries, reportWorkSpaceLost } from '@/views/design/utils/designAudit';
 
 let lastAlertAt = 0;
@@ -12,6 +12,8 @@ const ALERT_COOLDOWN_MS = 4000;
 let monitoring = false;
 let checkTimer: ReturnType<typeof setTimeout> | null = null;
 let lastOk = true;
+/** 最近一次 object:removed(WorkSpaceDrawType) 快照，便于丢失时对照 */
+let lastRemovedWsSnapshot: Record<string, unknown> | null = null;
 
 export type WorkSpaceHealth = {
   ok: boolean;
@@ -23,9 +25,56 @@ export type WorkSpaceHealth = {
   height?: number;
   opacity?: number;
   visible?: boolean;
-  /** 视口/缩放异常（对象仍在），可尝试自动纠正 */
   viewportCorrupt?: boolean;
 };
+
+function geomTypeOf(v: unknown): string {
+  if (v === null) return 'null';
+  if (v === undefined) return 'undefined';
+  return `${typeof v}:${String(v)}`;
+}
+
+function describeObject(o: any) {
+  if (!o) return null;
+  let br: { left: number; top: number; width: number; height: number } | null = null;
+  try {
+    o.setCoords?.();
+    const r = o.getBoundingRect?.(true, true);
+    if (r) {
+      br = {
+        left: Number(r.left),
+        top: Number(r.top),
+        width: Number(r.width),
+        height: Number(r.height)
+      };
+    }
+  } catch {
+    /* ignore */
+  }
+  return {
+    id: o.id,
+    type: o.type,
+    name: o.name,
+    left: o.left,
+    top: o.top,
+    width: o.width,
+    height: o.height,
+    scaleX: o.scaleX,
+    scaleY: o.scaleY,
+    angle: o.angle,
+    opacity: o.opacity,
+    visible: o.visible,
+    fill: typeof o.fill === 'string' ? o.fill : typeof o.fill,
+    selectable: o.selectable,
+    evented: o.evented,
+    // 类型痕迹：排查 "0"+7 → "07" 字符串拼接
+    leftType: geomTypeOf(o.left),
+    topType: geomTypeOf(o.top),
+    widthType: geomTypeOf(o.width),
+    heightType: geomTypeOf(o.height),
+    br
+  };
+}
 
 /** 检查画布上工作区是否「看得见」 */
 export function inspectWorkSpaceHealth(canvas: any): WorkSpaceHealth {
@@ -74,7 +123,6 @@ export function inspectWorkSpaceHealth(canvas: any): WorkSpaceHealth {
       const ch = canvas.getHeight?.() ?? 0;
       const brW = Math.abs(Number(br.width) || 0);
       const brH = Math.abs(Number(br.height) || 0);
-      // 20260913-chenweihua-br 上亿像素：典型字符串几何把 zoom 拉崩，属可纠正视口问题
       if (brW > 1e6 || brH > 1e6) {
         return {
           ok: false,
@@ -117,25 +165,93 @@ export function inspectWorkSpaceHealth(canvas: any): WorkSpaceHealth {
   };
 }
 
-function snapshotCanvas(canvas: any) {
+/** 组装丢失时的详细诊断（落盘用） */
+async function collectDetailedLossDiagnostics(canvas: any, trigger: string, health: WorkSpaceHealth) {
+  const canvasObjects = (canvas?.getObjects?.() || []).map(describeObject);
+  const wsOnCanvas = canvasObjects.find((o: any) => o?.id === WorkSpaceDrawType) || null;
+
+  let storeSnap: Record<string, unknown> = {};
+  let paintInFlight = false;
+  let canvasBoundHint: string | null = null;
   try {
-    return (canvas.getObjects?.() || []).map((o: any) => ({
-      id: o.id,
-      type: o.type,
-      left: o.left,
-      top: o.top,
-      w: o.width,
-      h: o.height,
-      visible: o.visible,
-      opacity: o.opacity,
-      fill: typeof o.fill === 'string' ? o.fill : typeof o.fill
-    }));
-  } catch {
-    return [];
+    const mod = await import('@/views/design/store/modules/template');
+    paintInFlight = mod.isDesignCanvasPaintInFlight();
+    canvasBoundHint = mod.isCanvasBoundToCurrentPage() ? 'bound-current' : 'not-bound-current';
+    const { useTemplatesStore } = await import('@/views/design/store');
+    const ts = useTemplatesStore();
+    const page = ts.currentTemplate as any;
+    const storeObjects = Array.isArray(page?.objects) ? page.objects : [];
+    const storeWs = storeObjects.find((o: any) => o?.id === WorkSpaceDrawType);
+    storeSnap = {
+      projectId: ts.projectId,
+      templateIndex: ts.templateIndex,
+      templateId: ts.templateId,
+      serverDataLoaded: ts.serverDataLoaded,
+      templatesCount: ts.templates?.length ?? 0,
+      pageId: page?.id,
+      pageName: page?.name,
+      pageWidth: page?.width,
+      pageHeight: page?.height,
+      objectsLoaded: page?.objectsLoaded,
+      storeObjectCount: storeObjects.length,
+      storeHasWorkSpace: Boolean(storeWs),
+      storeWorkSpace: storeWs
+        ? {
+            left: storeWs.left,
+            top: storeWs.top,
+            width: storeWs.width,
+            height: storeWs.height,
+            fill: storeWs.fill,
+            leftType: geomTypeOf(storeWs.left),
+            widthType: geomTypeOf(storeWs.width)
+          }
+        : null,
+      storeObjectIds: storeObjects.slice(0, 40).map((o: any) => ({ id: o?.id, type: o?.type }))
+    };
+  } catch (e) {
+    storeSnap = { error: String(e) };
   }
+
+  let vpt: unknown = null;
+  try {
+    vpt = canvas?.viewportTransform ? [...canvas.viewportTransform] : null;
+  } catch {
+    /* ignore */
+  }
+
+  const thumbIds = new Set(WorkSpaceThumbType as string[]);
+  const nonThumb = canvasObjects.filter((o: any) => o && !thumbIds.has(o.id) && o.id !== WorkSpaceDrawType);
+
+  return {
+    kind: 'WorkSpaceDrawType.missing_or_invisible',
+    trigger,
+    health,
+    summary: {
+      onCanvas: health.onCanvas,
+      reason: health.reason,
+      viewportCorrupt: Boolean(health.viewportCorrupt),
+      canvasObjectCount: canvasObjects.length,
+      nonThumbCount: nonThumb.length,
+      paintInFlight,
+      canvasBoundHint,
+      zoom: canvas?.getZoom?.(),
+      canvasSize: { w: canvas?.getWidth?.(), h: canvas?.getHeight?.() },
+      vpt
+    },
+    workSpaceOnCanvas: wsOnCanvas,
+    lastRemovedWorkSpace: lastRemovedWsSnapshot,
+    store: storeSnap,
+    canvasObjects,
+    href: typeof location !== 'undefined' ? location.href : '',
+    userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : '',
+    screen:
+      typeof window !== 'undefined'
+        ? { innerWidth: window.innerWidth, innerHeight: window.innerHeight, dpr: window.devicePixelRatio }
+        : null,
+    time: new Date().toISOString()
+  };
 }
 
-/** 规范化几何 + 重新居中（视口飞出时可恢复） */
 async function tryRepairViewport(canvas: any): Promise<boolean> {
   try {
     const { normalizeCanvasObjectsGeometry } = await import('@/views/design/utils/designWorkspace');
@@ -158,15 +274,15 @@ async function emitLoss(canvas: any, trigger: string, health: WorkSpaceHealth, a
     /* ignore */
   }
 
-  await reportWorkSpaceLost({
-    trigger,
-    reason: health.reason,
-    onCanvas: health.onCanvas,
-    health,
+  const diagnostics = await collectDetailedLossDiagnostics(canvas, trigger, health);
+  const payload = {
+    ...diagnostics,
     autoFixHint,
-    canvasObjects: snapshotCanvas(canvas),
-    stack: stack.split('\n').slice(0, 15).join('\n')
-  });
+    stack: stack.split('\n').slice(0, 20).join('\n')
+  };
+
+  console.warn('[workspace.lost] WorkSpaceDrawType 不见/不可见，详细诊断：', payload);
+  await reportWorkSpaceLost(payload);
 
   const now = Date.now();
   if (now - lastAlertAt < ALERT_COOLDOWN_MS) return;
@@ -174,7 +290,10 @@ async function emitLoss(canvas: any, trigger: string, health: WorkSpaceHealth, a
 
   const recent = getDesignAuditEntries()
     .slice(-3)
-    .map(e => `[${new Date(e.t).toLocaleTimeString()}] ${e.event} ${e.detail?.reason || ''}`)
+    .map(
+      e =>
+        `[${new Date(e.t).toLocaleTimeString()}] ${e.event} ${e.detail?.reason || (e.detail as any)?.health?.reason || ''}`
+    )
     .join('\n');
 
   const title = health.onCanvas ? '工作区不可见' : '工作区丢失';
@@ -183,7 +302,7 @@ async function emitLoss(canvas: any, trigger: string, health: WorkSpaceHealth, a
     `触发：${trigger}\n` +
     `原因：${health.reason}\n${
       autoFixHint ? `处理：${autoFixHint}\n` : ''
-    }\n已写入磁盘：oa-web/logs/workspace-loss.log\n${
+    }\n已写详细日志：oa-web/logs/workspace-loss.log\n${
       recent ? `\n最近记录：\n${recent}\n` : ''
     }\n可用「工具 → 恢复工作区」强制重建。`;
 
@@ -197,7 +316,7 @@ async function emitLoss(canvas: any, trigger: string, health: WorkSpaceHealth, a
   }
 }
 
-/** 渲染结束后检查；视口问题先自动纠正；仅纠正失败或真丢失才落盘弹框 */
+/** 渲染结束后检查；视口问题先自动纠正；仅纠正失败或真丢失才落盘 */
 export async function checkWorkSpaceAfterPaint(canvas: any, trigger: string) {
   if (!canvas) return;
   let health = inspectWorkSpaceHealth(canvas);
@@ -206,7 +325,6 @@ export async function checkWorkSpaceAfterPaint(canvas: any, trigger: string) {
     return;
   }
 
-  // 对象还在：优先修视口/几何，成功则不当成「丢失」
   if (
     health.onCanvas &&
     (health.viewportCorrupt || health.reason.includes('不在当前视口') || health.reason.includes('缩放异常'))
@@ -228,16 +346,24 @@ export async function checkWorkSpaceAfterPaint(canvas: any, trigger: string) {
   await emitLoss(canvas, trigger, health, health.onCanvas ? '已尝试规范化几何并重新居中仍异常' : '对象已不在画布上');
 }
 
-/** 挂 object:removed + 定时抽查（仅丢失/纠正失败时落盘） */
+/** 挂 object:removed + 定时抽查；remove 时先记下被删对象详情 */
 export function ensureWorkSpaceMonitor(canvas: any) {
   if (!canvas || monitoring) return;
   monitoring = true;
 
   canvas.on('object:removed', (e: any) => {
     if (e.target?.id !== WorkSpaceDrawType) return;
+    lastRemovedWsSnapshot = {
+      at: new Date().toISOString(),
+      object: describeObject(e.target),
+      canvasObjectCountAfter: canvas.getObjects?.()?.length ?? -1
+    };
+    console.warn('[workspace] WorkSpaceDrawType 被 remove', lastRemovedWsSnapshot);
+
     if (checkTimer) clearTimeout(checkTimer);
     checkTimer = setTimeout(() => {
       void import('@/views/design/store/modules/template').then(({ isDesignCanvasPaintInFlight }) => {
+        // 灌画布 clear 会触发 remove，此时不落盘
         if (isDesignCanvasPaintInFlight()) return;
         void checkWorkSpaceAfterPaint(canvas, 'object:removed(WorkSpaceDrawType)');
       });

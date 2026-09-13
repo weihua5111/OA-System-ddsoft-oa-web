@@ -82,23 +82,30 @@ export function downloadDesignAudit(filename?: string) {
 }
 
 /**
- * 确认工作区丢失后调用：写内存 + POST 到 Vite 落盘
+ * 确认工作区丢失后调用：写内存 + POST 到 Vite 落盘（body 为完整诊断）
  */
 export async function reportWorkSpaceLost(detail: Record<string, unknown>) {
-  pushEntry('workspace.lost', detail);
+  const summary = {
+    trigger: detail.trigger,
+    reason: (detail.health as any)?.reason || detail.reason,
+    onCanvas: (detail.health as any)?.onCanvas ?? detail.onCanvas,
+    pageId: (detail.store as any)?.pageId,
+    canvasObjectCount: (detail.summary as any)?.canvasObjectCount
+  };
+  pushEntry('workspace.lost', { ...summary, detailKeys: Object.keys(detail) });
   try {
     const res = await fetch('/__workspace_loss_log', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         ...detail,
-        href: typeof location !== 'undefined' ? location.href : '',
+        href: typeof location !== 'undefined' ? location.href : detail.href || '',
         t: new Date().toISOString(),
-        recent: buffer.slice(-5)
+        recentMemory: buffer.slice(-8)
       })
     });
     if (res.ok) {
-      console.warn('[workspace.lost] 已写入磁盘 logs/workspace-loss.log', detail);
+      console.warn('[workspace.lost] 已写入磁盘 logs/workspace-loss.log', summary);
     } else {
       console.warn('[workspace.lost] 写盘接口失败', res.status);
     }
