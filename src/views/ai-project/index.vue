@@ -24,7 +24,8 @@ import {
   useMessage
 } from 'naive-ui';
 import type { FormRules } from 'naive-ui';
-import { preloadDesignerData, preloadDesignerModule } from '@/utils/preload';
+import { preloadDesignerData, stashDesignerDataForNewWindow } from '@/utils/preload';
+import { preloadDesignModules } from '@/router/guard/design';
 import DepartmentSelector from '@/views/design/components/DepartmentSelector/index.vue';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import RoleSelector from '@/views/design/components/RoleSelector/index.vue';
@@ -227,13 +228,33 @@ async function loadProjects() {
   }
 }
 
-/** 在新浏览器窗口打开项目专属设计编辑器（不占用当前页） */
-function openEditor(project: ProjectItem) {
-  // 20260913-性能优化：打开设计器前预加载设计器数据
-  preloadDesignerData(project.id);
+/**
+ * 20260913-chenweihua-打开项目设计器。
+ * 默认同标签 router.push：复用当前 SPA 暖机态。
+ * Ctrl、Meta、中键：先确保预取再写入 sessionStorage，再新窗口打开，保证子窗口可命中数据。
+ */
+function openEditor(project: ProjectItem, e?: MouseEvent) {
+  const path = `/design/editor/${project.id}`;
+  if (e && (e.ctrlKey || e.metaKey || e.button === 1)) {
+    void openEditorInNewWindow(project.id, path);
+    return;
+  }
+  // 未悬停预取时，导航同时拉数，争取与路由切换重叠
+  void preloadDesignerData(project.id);
+  router.push(path);
+}
 
-  const { href } = router.resolve(`/design/editor/${project.id}`);
-  window.open(href, '_blank');
+/** 20260913-chenweihua-新窗口：await 预取 → sessionStorage 交接 → open */
+async function openEditorInNewWindow(projectId: string, path: string) {
+  await preloadDesignerData(projectId);
+  stashDesignerDataForNewWindow(projectId);
+  window.open(router.resolve(path).href, '_blank');
+}
+
+/** 20260913-chenweihua-悬停时暖机：注册设计器 + 按项目预取画板数据，点击后同标签可直接命中 */
+function warmEditor(projectId: string) {
+  preloadDesignModules();
+  void preloadDesignerData(projectId);
 }
 
 function openModal() {
@@ -308,10 +329,9 @@ async function handleSubmit() {
     const project = res?.data;
     message.success(editingId.value ? '项目更新成功' : '项目创建成功');
     visible.value = false;
-    // 新建成功后新窗口打开专属设计编辑器；编辑仅刷新列表
+    // 20260913-chenweihua-新建成功后同标签进入专属设计器（与列表打开策略一致，避免冷启动）
     if (!editingId.value && project?.id) {
-      const { href } = router.resolve(`/design/editor/${project.id}`);
-      window.open(href, '_blank');
+      router.push(`/design/editor/${project.id}`);
     }
     loadProjects();
   } catch (e: any) {
@@ -343,7 +363,11 @@ async function handleDelete(project: ProjectItem) {
   }
 }
 
-onMounted(loadProjects);
+onMounted(() => {
+  loadProjects();
+  // 20260913-chenweihua-进入列表页即空闲注册设计器，点击时 ensureDesignLoaded 可短路
+  preloadDesignModules();
+});
 </script>
 
 <template>
@@ -353,7 +377,7 @@ onMounted(loadProjects);
       <h2 class="section-title">我的项目</h2>
       <NButton type="primary" class="create-btn" @click="openModal">
         <template #icon>
-          <icon-material-symbols:add class="btn-icon" />
+          <i class="btn-icon i-material-symbols:add"></i>
         </template>
         新建项目
       </NButton>
@@ -364,7 +388,7 @@ onMounted(loadProjects);
         <template v-if="projectList.length === 0">
           <div class="empty-state">
             <div class="empty-folder">
-              <icon-material-symbols:folder-open-outline class="folder-icon" />
+              <i class="folder-icon i-material-symbols:folder-open-outline"></i>
             </div>
             <div class="empty-title">创建你的第一个项目</div>
             <div class="empty-desc">共享团队上下文，让成员与 AI 协同共创</div>
@@ -374,7 +398,13 @@ onMounted(loadProjects);
           <NGrid :cols="4" :x-gap="16" :y-gap="16" class="project-grid">
             <template v-for="project in projectList" :key="project.id">
               <NGi v-if="project">
-                <NCard hoverable class="project-card" @click="openEditor(project)">
+                <NCard
+                  hoverable
+                  class="project-card"
+                  @click="openEditor(project, $event)"
+                  @click.middle.prevent="openEditor(project, $event)"
+                  @mouseenter="warmEditor(project.id)"
+                >
                   <NTooltip trigger="hover" placement="bottom" :show-arrow="false">
                     <template #trigger>
                       <div class="project-card-main">
@@ -461,7 +491,7 @@ onMounted(loadProjects);
           <div class="selector-field">
             <NButton quaternary type="primary" size="small" @click="openDeptSelector">
               <template #icon>
-                <icon-material-symbols:add class="field-icon" />
+                <i class="field-icon i-material-symbols:add"></i>
               </template>
               选择部门
             </NButton>
@@ -497,7 +527,7 @@ onMounted(loadProjects);
           <div class="selector-field">
             <NButton quaternary type="primary" size="small" @click="openRoleSelector">
               <template #icon>
-                <icon-material-symbols:add class="field-icon" />
+                <i class="field-icon i-material-symbols:add"></i>
               </template>
               选择角色
             </NButton>
@@ -513,7 +543,7 @@ onMounted(loadProjects);
           <div class="selector-field">
             <NButton quaternary type="primary" size="small" @click="openMaintainerSelector">
               <template #icon>
-                <icon-material-symbols:add class="field-icon" />
+                <i class="field-icon i-material-symbols:add"></i>
               </template>
               选择人员
             </NButton>
