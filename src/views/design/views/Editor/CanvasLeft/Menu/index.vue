@@ -1,67 +1,68 @@
-﻿<template>
+<script lang="ts" setup>
+import { computed } from 'vue';
+import { storeToRefs } from 'pinia';
+import { useMainStore } from '@/views/design/store';
+import EditorPool from './components/EditorPool.vue';
+import TemplatePool from './components/TemplatePool.vue';
+import MaterialPool from './components/MaterialPool.vue';
+import TextboxPool from './components/TextboxPool.vue';
+import ToolkitPool from './components/ToolkitPool.vue';
+import LayerPool from './components/LayerPool.vue';
+import CodePool from './components/CodePool.vue';
+import PagePool from './components/PagePool.vue';
+
+const mainStore = useMainStore();
+const { lastHelp, lastEdit, poolType, poolShow } = storeToRefs(mainStore);
+
+const leftMap = {
+  editor: EditorPool,
+  template: TemplatePool,
+  material: MaterialPool,
+  text: TextboxPool,
+  illustration: MaterialPool,
+  code: CodePool,
+  toolkit: ToolkitPool,
+  layer: LayerPool,
+  page: PagePool,
+  help: null
+};
+const currentComponent = computed(() => {
+  if (poolType.value === 'help') return leftMap[lastHelp.value];
+  // if (poolType.value === 'editor') return leftMap[lastEdit.value]
+  return leftMap[poolType.value] || null;
+});
+
+const leftToggle = () => {
+  // if (poolType.value === 'editor' && !poolShow.value) return
+  poolShow.value = !poolShow.value;
+};
+</script>
+
+<template>
   <div>
     <div class="menu-content" :class="{ 'menu-close': poolShow !== true }">
       <component :is="currentComponent" class="menu-pool"></component>
     </div>
     <!-- 收起/展开按钮 -->
-    <div 
-      class="collapse-btn" 
-      :class="{ 'collapsed': poolShow !== true }"
-      @click="leftToggle" 
+    <div
       v-show="currentComponent"
-     role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+      class="collapse-btn"
+      :class="{ collapsed: poolShow !== true }"
+      role="button"
+      tabindex="0"
+      @click="leftToggle"
+      @keydown.enter.prevent="$event.currentTarget?.click()"
+      @keydown.space.prevent="$event.currentTarget?.click()"
+    >
       <svg v-if="poolShow" width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-        <path d="M10 3l-5 5 5 5V3z"/>
+        <path d="M10 3l-5 5 5 5V3z" />
       </svg>
       <svg v-else width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-        <path d="M6 3l5 5-5 5V3z"/>
+        <path d="M6 3l5 5-5 5V3z" />
       </svg>
     </div>
   </div>
 </template>
-
-<script lang="ts" setup>
-import { useMainStore } from '@/views/design/store'
-import { storeToRefs } from 'pinia'
-import { computed } from 'vue'
-import EditorPool from './components/EditorPool.vue'
-import TemplatePool from './components/TemplatePool.vue'
-import MaterialPool from './components/MaterialPool.vue'
-import TextboxPool from './components/TextboxPool.vue'
-import ToolkitPool from './components/ToolkitPool.vue'
-import LayerPool from './components/LayerPool.vue'
-import CodePool from './components/CodePool.vue'
-import PagePool from './components/PagePool.vue'
-
-const mainStore = useMainStore()
-const { lastHelp, lastEdit, poolType, poolShow } = storeToRefs(mainStore)
-
-const leftMap = {
-  'editor': EditorPool,
-  'template': TemplatePool,
-  'material': MaterialPool,
-  'text': TextboxPool,
-  'illustration': MaterialPool,
-  'code': CodePool,
-  'toolkit': ToolkitPool,
-  'layer': LayerPool,
-  'page': PagePool,
-  'help': null,
-}
-const currentComponent = computed(() => {
-  if (poolType.value === 'help') return leftMap[lastHelp.value]
-  // if (poolType.value === 'editor') return leftMap[lastEdit.value]
-  return leftMap[poolType.value] || null
-})
-
-
-
-const leftToggle = () => {
-  // if (poolType.value === 'editor' && !poolShow.value) return
-  poolShow.value = !poolShow.value
-}
-
-</script>
 
 <style lang="scss" scoped>
 .menu-content {
@@ -79,9 +80,10 @@ const leftToggle = () => {
 }
 .menu-pool {
   width: 300px;
-  height: 100vh;
-  transition: left .3s linear;
+  height: calc(100vh - 40px);
+  transition: left 0.3s linear;
   border-bottom: 1px solid $borderColor;
+  overflow: hidden;
 
   /* 统一去掉 el-tabs 自带的 header 分隔线，与「页面」栏常用面板样式一致 */
   :deep(.el-tabs__header) {
@@ -96,7 +98,7 @@ const leftToggle = () => {
   left: -251px;
   top: calc(50% + 40px);
   transform: translateY(-50%);
-  position: absolute;;
+  position: absolute;
   // z-index: 1;
 }
 .collapse-btn {
@@ -119,7 +121,7 @@ const leftToggle = () => {
   z-index: 10;
   color: #fff;
   transition: left 0.3s ease;
-  
+
   &.collapsed {
     left: 50px;
   }
