@@ -143,7 +143,9 @@ const initCanvas = () => {
   if (!canvasRef.value) return;
   canvas = new FabricCanvas(canvasRef.value, {
     width: fabricWidth,
-    height: fabricHeight
+    height: fabricHeight,
+    // 2026-09-14 chenweihua：默认自由缩放（对角固定跟手）；按住 Shift 才等比，避免拖角整块位移
+    uniformScaling: false
   });
 
   // 20260811-陈伟华：新 canvas 实例创建，清空工作区缓存（灌画布已改走 renderTemplate）

@@ -118,6 +118,11 @@ export class FabricSpacing extends Disposable {
   private lastScalingTime: number = 0; // 添加缩放节流
   /** 缩放时用 RAF 每帧只算一次，避免抖动；不清cache，其对象未变 */
   private scaleRafId: number | null = null;
+  /**
+   * 2026-09-14 chenweihua：calculate 落盘时的活动元素 AABB。
+   * after:render 用实时 AABB 与之做差，O(辅助线) 平移对齐，杜绝粉框/间距线落后真元素。
+   */
+  private overlayBasisRect: { left: number; top: number; width: number; height: number } | null = null;
   private lastScaleEvent: any = null;
   private lastScaleCorner: string | undefined = undefined;
   private stabilityThreshold = 100; // 稳定时间阈值（毫秒）
@@ -133,6 +138,10 @@ export class FabricSpacing extends Disposable {
   private isRendering = false; // 防止重复渲染
   private _pendingRender = false; // 20260317-陈伟华-新增：标记是否有待渲染内容，避免重复渲染
   private _dragStartInfo: { left: number; right: number; top: number; bottom: number } | null = null; // 拖动开始时的边界，用于固定边计算
+  /** 2026-09-14 chenweihua：当前缩放手势角点 */
+  private _scaleCorner: string | null = null;
+  /** 缩放固定边漂移告警阈值（px） */
+  private static readonly SCALE_FIXED_EDGE_EPS = 0.5;
   // 20260318-陈伟华-标记每帧是否绘制过间距。对齐线，仅在 before:render 时清空上一帧绘制内容，避免在 after:render 中 clearRect 抹掉 Fabric 刚画的选中区域
   private _spacingDirty = false;
 
@@ -145,7 +154,12 @@ export class FabricSpacing extends Disposable {
       'after:render': this.render.bind(this),
       'object:moving': this.onObjectMoving.bind(this),
       'object:scaling': this.onObjectScaling.bind(this),
+      // 2026-09-14 chenweihua：中边用 changeWidth/Height 触发的是 resizing，必须同源钉三边
+      'object:resizing': this.onObjectScaling.bind(this),
       'object:modified': this.onObjectModified.bind(this),
+      // 2026-09-14 chenweihua：缩放开始前锁 coordinator、记下固定边 AABB
+      'before:transform': this.onBeforeTransformScaleGuard.bind(this),
+      'mouse:down': this.onMouseDownCaptureStart.bind(this),
       'mouse:up': this.onMouseUp.bind(this),
       'selection:updated': this.onSelectionChange.bind(this),
       'selection:created': this.onSelectionChange.bind(this)
@@ -163,10 +177,8 @@ export class FabricSpacing extends Disposable {
     const activeObj = this.canvas.getActiveObject();
     if (!activeObj) return;
 
-    // 如果按住Shift键，强制进行高度对齐
+    // 2026-09-14 chenweihua：移动中禁止 Shift 直接改 scaleY（会整块跳）；高度吸附仅作显示由 calculate 处理
     if (e.shiftKey) {
-      this.checkHeightSnapping(activeObj);
-      // 20260317-陈伟华-标记待渲染，用 calculate 统一渲染，减少重复渲染
       this._pendingRender = true;
     }
 
@@ -231,8 +243,8 @@ export class FabricSpacing extends Disposable {
     }
     this.lastSnappingCheckTime = now;
 
-    this.checkHeightSnapping(activeObj);
-    this.checkSpacingSnapping(activeObj);
+    // 2026-09-14 chenweihua：移动中禁止在此直接 set scale/left（会与 Fabric 拖拽+coordinator 抢位 → 跳动）
+    // 高度/间距吸附改由 calculate → dragSnapCoordinator 一帧决议；此处只刷新边对齐缓存
     this.checkEdgeAlignmentDuringMove(activeObj);
   }
 
@@ -663,44 +675,256 @@ export class FabricSpacing extends Disposable {
     if (!this.enabled) return;
     const activeObj = e.target;
     this.activeObject = activeObj;
-    const corner = e.transform?.corner ?? (this.canvas as any)._currentTransform?.corner;
+    const corner = e.transform?.corner ?? (this.canvas as any)._currentTransform?.corner ?? this._scaleCorner;
 
-    // 20260318-陈伟华-拖动放大缩小时，只启用边缘的对齐吸附，要用其他吸附（间距、高度、尺寸等）
-    // 这样可以在拖动右边时，左边被意外吸附导致位置变化
+    dragSnapCoordinator.setScalingLock(true);
 
-    // 边缘吸附同步执行：立即更新位置和 setCoords，消除红色剪裁 选中区厚重
+    const before = {
+      left: activeObj.left,
+      top: activeObj.top,
+      scaleX: activeObj.scaleX,
+      scaleY: activeObj.scaleY
+    };
+    const beforeBounds = activeObj.getBoundingRect();
+
+    // 若尚未记下起始 AABB，禁止用已缩放帧兜底钉边（会钉错）；仅记日志
+    if (!this._dragStartInfo) {
+      console.warn('[SCALE-GUARD] missing start bounds on scaling frame', { corner, before, beforeBounds });
+    } else {
+      this.enforceFixedEdgesDuringScale(activeObj, corner, this._dragStartInfo);
+    }
+
+    const afterPin = activeObj.getBoundingRect();
+    console.log('[SCALE-GUARD] scaling frame', {
+      corner,
+      before,
+      beforeBounds: {
+        left: beforeBounds.left,
+        top: beforeBounds.top,
+        width: beforeBounds.width,
+        height: beforeBounds.height
+      },
+      start: this._dragStartInfo,
+      afterPin: {
+        left: afterPin.left,
+        top: afterPin.top,
+        width: afterPin.width,
+        height: afterPin.height
+      },
+      objLeftTop: { left: activeObj.left, top: activeObj.top }
+    });
+
+    // 只画对齐线，不改 scale
     this.ensureScaleCache(activeObj);
     if (this.cachedTargetObjects && this.cachedTargetObjects.length > 0) {
       this.edgeAlignments = [];
       const activeRect = activeObj.getBoundingRect();
       this.calculateEdgeAlignments(activeObj, activeRect, corner);
-      // 吸附后物体已移动，用最新 rect 更新对齐线端点，避免线画在旧位置产生红色剪裁
       this.refreshEdgeAlignmentLineGeometry(activeObj);
-      // 同步清空只保留边缘对齐线：清空依赖位置的间距/尺寸/高度/工作区线，避免用上一帧数据画出红色与粉色背景错位
       this.spacings = [];
       this.sizeAlignments = [];
       this.heightAlignments = [];
       this.workSpaceAlignments = [];
-      // 标记待渲染，由后继 RAF 路径统一渲染，避免每帧渲染两次
+      const live = activeObj.getBoundingRect();
+      this.overlayBasisRect = {
+        left: live.left,
+        top: live.top,
+        width: live.width ?? 0,
+        height: live.height ?? 0
+      };
       this._pendingRender = true;
     }
+  }
 
-    // 拖动放大缩小时禁用其他吸附（尺寸、高度、间距等），仅保留边缘吸附
-    // 如果需要显示间距线但不希望吸附，可以移此处注释，但位置不会被修改
-    // this.lastScaleEvent = e
-    // this.lastScaleCorner = corner
-    // if (this.scaleRafId === null) {
-    //   this.scaleRafId = requestAnimationFrame(() => {
-    //     if (this.lastScaleEvent && this.activeObject) {
-    //       this.checkSizeSnapping(this.activeObject)
-    //       this.checkHeightSnapping(this.activeObject)
-    //       this.calculate(this.lastScaleEvent, true, this.lastScaleCorner, { skipEdgeAlignments: true })
-    //     }
-    //     this.lastScaleEvent = null
-    //     this.lastScaleCorner = undefined
-    //     this.scaleRafId = null
-    //   })
-    // }
+  /**
+   * 2026-09-14 chenweihua：拖中边时另外三边绝对不动；拖角时对角固定。
+   * 中边：锁死对边 + 两条垂直边（恢复另一轴尺寸 + 钉 AABB）。
+   */
+  private enforceFixedEdgesDuringScale(
+    activeObj: FabricObject,
+    corner: string | undefined,
+    start: { left: number; right: number; top: number; bottom: number }
+  ) {
+    if (!corner || corner === 'mtr') return;
+
+    const isMidH = corner === 'ml' || corner === 'mr';
+    const isMidV = corner === 'mt' || corner === 'mb';
+    const startW = start.right - start.left;
+    const startH = start.bottom - start.top;
+
+    // —— 中边：只允许一条边动，其余三边钉死 ——
+    if (isMidH || isMidV) {
+      let r = activeObj.getBoundingRect();
+
+      if (isMidH) {
+        // 改宽：高度、顶、底必须等于起始值
+        const liveH = r.height || 1;
+        if (Math.abs(liveH - startH) > 1e-4) {
+          const factor = startH / liveH;
+          activeObj.set({ scaleY: (activeObj.scaleY || 1) * factor });
+          activeObj.setCoords();
+          r = activeObj.getBoundingRect();
+          console.warn('[SCALE-GUARD] mid-H restore height', { corner, liveH, startH, factor });
+        }
+        let dx = 0;
+        const dy = start.top - r.top;
+        if (corner === 'mr') dx = start.left - r.left;
+        else dx = start.right - (r.left + r.width);
+        if (dx !== 0 || dy !== 0) {
+          if (Math.abs(dx) > FabricSpacing.SCALE_FIXED_EDGE_EPS || Math.abs(dy) > FabricSpacing.SCALE_FIXED_EDGE_EPS) {
+            console.warn('[SCALE-GUARD] mid-H pin 3 edges', { corner, dx, dy, start, live: r });
+          }
+          activeObj.set({
+            left: (activeObj.left || 0) + dx,
+            top: (activeObj.top || 0) + dy
+          });
+          activeObj.setCoords();
+        }
+      } else {
+        // 改高：宽度、左、右必须等于起始值
+        const liveW = r.width || 1;
+        if (Math.abs(liveW - startW) > 1e-4) {
+          const factor = startW / liveW;
+          activeObj.set({ scaleX: (activeObj.scaleX || 1) * factor });
+          activeObj.setCoords();
+          r = activeObj.getBoundingRect();
+          console.warn('[SCALE-GUARD] mid-V restore width', { corner, liveW, startW, factor });
+        }
+        const dx = start.left - r.left;
+        let dy = 0;
+        if (corner === 'mb') dy = start.top - r.top;
+        else dy = start.bottom - (r.top + r.height);
+        if (dx !== 0 || dy !== 0) {
+          if (Math.abs(dx) > FabricSpacing.SCALE_FIXED_EDGE_EPS || Math.abs(dy) > FabricSpacing.SCALE_FIXED_EDGE_EPS) {
+            console.warn('[SCALE-GUARD] mid-V pin 3 edges', { corner, dx, dy, start, live: r });
+          }
+          activeObj.set({
+            left: (activeObj.left || 0) + dx,
+            top: (activeObj.top || 0) + dy
+          });
+          activeObj.setCoords();
+        }
+      }
+
+      const final = activeObj.getBoundingRect();
+      const okL = Math.abs(final.left - start.left) <= FabricSpacing.SCALE_FIXED_EDGE_EPS;
+      const okR = Math.abs(final.left + final.width - start.right) <= FabricSpacing.SCALE_FIXED_EDGE_EPS;
+      const okT = Math.abs(final.top - start.top) <= FabricSpacing.SCALE_FIXED_EDGE_EPS;
+      const okB = Math.abs(final.top + final.height - start.bottom) <= FabricSpacing.SCALE_FIXED_EDGE_EPS;
+      const fixedOk =
+        corner === 'mr'
+          ? okL && okT && okB
+          : corner === 'ml'
+            ? okR && okT && okB
+            : corner === 'mb'
+              ? okT && okL && okR
+              : okB && okL && okR;
+      if (!fixedOk) {
+        console.error('[SCALE-GUARD] mid-edge 3-side lock FAILED', {
+          corner,
+          start,
+          final: { left: final.left, top: final.top, width: final.width, height: final.height },
+          checks: { okL, okR, okT, okB }
+        });
+      } else {
+        console.log('[SCALE-GUARD] mid-edge 3-side lock OK', { corner });
+      }
+      return;
+    }
+
+    // —— 四角：只动被拖角，对角（另两边交点）绝对钉死；禁止整块平移 ——
+    const dragR = corner === 'tr' || corner === 'br';
+    const dragL = corner === 'tl' || corner === 'bl';
+    const dragT = corner === 'tl' || corner === 'tr';
+    const dragB = corner === 'bl' || corner === 'br';
+
+    const r = activeObj.getBoundingRect();
+    let dx = 0;
+    let dy = 0;
+    // 对角固定：br→钉左上；bl→钉右上；tr→钉左下；tl→钉右下
+    if (dragR) dx = start.left - r.left;
+    else if (dragL) dx = start.right - (r.left + r.width);
+    if (dragB) dy = start.top - r.top;
+    else if (dragT) dy = start.bottom - (r.top + r.height);
+
+    if (dx !== 0 || dy !== 0) {
+      if (Math.abs(dx) > FabricSpacing.SCALE_FIXED_EDGE_EPS || Math.abs(dy) > FabricSpacing.SCALE_FIXED_EDGE_EPS) {
+        console.warn('[SCALE-GUARD] corner pin opposite', { corner, dx, dy, start, live: r });
+      }
+      activeObj.set({
+        left: (activeObj.left || 0) + dx,
+        top: (activeObj.top || 0) + dy
+      });
+      activeObj.setCoords();
+    }
+
+    const final = activeObj.getBoundingRect();
+    const okL = Math.abs(final.left - start.left) <= FabricSpacing.SCALE_FIXED_EDGE_EPS;
+    const okR = Math.abs(final.left + final.width - start.right) <= FabricSpacing.SCALE_FIXED_EDGE_EPS;
+    const okT = Math.abs(final.top - start.top) <= FabricSpacing.SCALE_FIXED_EDGE_EPS;
+    const okB = Math.abs(final.top + final.height - start.bottom) <= FabricSpacing.SCALE_FIXED_EDGE_EPS;
+    const cornerOk =
+      corner === 'br'
+        ? okL && okT
+        : corner === 'bl'
+          ? okR && okT
+          : corner === 'tr'
+            ? okL && okB
+            : corner === 'tl'
+              ? okR && okB
+              : true;
+    if (!cornerOk) {
+      console.error('[SCALE-GUARD] corner opposite lock FAILED', {
+        corner,
+        start,
+        final: { left: final.left, top: final.top, width: final.width, height: final.height },
+        checks: { okL, okR, okT, okB }
+      });
+    } else {
+      console.log('[SCALE-GUARD] corner opposite lock OK', { corner });
+    }
+  }
+
+  /** 2026-09-14 chenweihua：缩放手势真正开始前（尚未改尺寸）记下 AABB 并锁 coordinator */
+  private onBeforeTransformScaleGuard(e: any) {
+    const corner = e?.transform?.corner as string | undefined;
+    if (!corner || corner === 'mtr') return;
+    const target = e?.target;
+    if (!target?.getBoundingRect) return;
+
+    const rect = target.getBoundingRect();
+    this._scaleCorner = corner;
+    this._dragStartInfo = {
+      left: rect.left,
+      right: rect.left + (rect.width ?? 0),
+      top: rect.top,
+      bottom: rect.top + (rect.height ?? 0)
+    };
+    dragSnapCoordinator.setScalingLock(true);
+    console.log('[SCALE-GUARD] before:transform capture', {
+      corner,
+      id: target.id,
+      start: this._dragStartInfo,
+      left: target.left,
+      top: target.top
+    });
+  }
+
+  /** 2026-09-14 chenweihua：按下时预记 AABB（before:transform 会覆盖为更准的值） */
+  private onMouseDownCaptureStart(e: any) {
+    const target = e?.target;
+    if (!target || target === this.canvas) {
+      return;
+    }
+    const rect = target.getBoundingRect?.();
+    if (!rect) return;
+    this._dragStartInfo = {
+      left: rect.left,
+      right: rect.left + (rect.width ?? 0),
+      top: rect.top,
+      bottom: rect.top + (rect.height ?? 0)
+    };
+    console.log('[SCALE-GUARD] mouse:down preload start', this._dragStartInfo);
   }
 
   /** 缩放时独有缓存（不重复清空），用于同步边缘吸附 */
@@ -925,6 +1149,9 @@ export class FabricSpacing extends Disposable {
   private onObjectModified(e: any) {
     // 清除拖动开始时保存的边界信息
     this._dragStartInfo = null;
+    this._scaleCorner = null;
+    dragSnapCoordinator.setScalingLock(false);
+    console.log('[SCALE-GUARD] object:modified unlock');
 
     // 对象修改后（释放鼠标或键盘移动后）
     const isMouseMove = this.lastMoveEvent && this.lastMoveEvent.target === e.target;
@@ -950,6 +1177,10 @@ export class FabricSpacing extends Disposable {
 
   private onMouseUp() {
     dragSnapCoordinator.settleRelease();
+    this._dragStartInfo = null;
+    this._scaleCorner = null;
+    dragSnapCoordinator.setScalingLock(false);
+    console.log('[SCALE-GUARD] mouse:up unlock');
     // 鼠标释放后延迟清除
     this.delayedClear();
   }
@@ -1187,6 +1418,14 @@ export class FabricSpacing extends Disposable {
     // 检测高度相近的元素对
     this.calculateHeightAlignments(activeObj, activeRect);
 
+    // 2026-09-14 chenweihua：记录本帧计算所用 AABB，供绘制前与真元素对齐
+    this.overlayBasisRect = {
+      left: activeRect.left,
+      top: activeRect.top,
+      width: activeRect.width ?? 0,
+      height: activeRect.height ?? 0
+    };
+
     // 20260317-陈伟华-优化：只在有实际内容或待渲染时渲染，减少不必要的渲染
     if (
       this._pendingRender ||
@@ -1270,6 +1509,7 @@ export class FabricSpacing extends Disposable {
     this.heightAlignments = []; // 清空高度对齐
     this.edgeAlignments = []; // 清空边缘对齐
     this.workSpaceAlignments = []; // 20260317-陈伟华-清空工作区边缘对齐
+    this.overlayBasisRect = null;
     this.needsUpdate = false;
     this.lastMoveEvent = null;
     this.snapPosition = null;
@@ -1286,6 +1526,267 @@ export class FabricSpacing extends Disposable {
     this.canvas.clearContext(this.canvas.getTopContext());
   }
 
+  /**
+   * 2026-09-14 chenweihua：绘制前把辅助层对齐到活动元素当前 AABB。
+   * 移动：O(辅助线条数) 平移；缩放：重绑活动侧端点。绝不重跑 O(n) calculate。
+   */
+  private syncOverlayToLiveActive() {
+    const active = this.activeObject;
+    if (!active) return;
+    const has =
+      this.spacings.length > 0 ||
+      this.sizeAlignments.length > 0 ||
+      this.heightAlignments.length > 0 ||
+      this.edgeAlignments.length > 0 ||
+      this.workSpaceAlignments.length > 0;
+    if (!has) return;
+
+    const live = active.getBoundingRect();
+    const liveLeft = live.left;
+    const liveTop = live.top;
+    const liveW = live.width ?? 0;
+    const liveH = live.height ?? 0;
+    const basis = this.overlayBasisRect;
+
+    if (
+      basis &&
+      Math.abs(basis.left - liveLeft) < 0.01 &&
+      Math.abs(basis.top - liveTop) < 0.01 &&
+      Math.abs(basis.width - liveW) < 0.01 &&
+      Math.abs(basis.height - liveH) < 0.01
+    ) {
+      return;
+    }
+
+    const dx = basis ? liveLeft - basis.left : 0;
+    const dy = basis ? liveTop - basis.top : 0;
+    const sizeChanged = !basis || Math.abs(basis.width - liveW) > 0.5 || Math.abs(basis.height - liveH) > 0.5;
+
+    // 等高高亮框必须贴真元素（粉虚线落后的根因）
+    for (let i = 0; i < this.heightAlignments.length; i++) {
+      const h = this.heightAlignments[i];
+      if (h.obj1 === active) {
+        h.rect1 = { left: liveLeft, top: liveTop, width: liveW, height: liveH };
+      }
+    }
+
+    if (!sizeChanged && (dx !== 0 || dy !== 0)) {
+      this.applyActiveOverlayDelta(active, dx, dy);
+    } else if (sizeChanged) {
+      this.rebindActiveOverlayGeometry(active, liveLeft, liveTop, liveW, liveH);
+    }
+
+    this.overlayBasisRect = { left: liveLeft, top: liveTop, width: liveW, height: liveH };
+  }
+
+  /** 2026-09-14 chenweihua：纯平移时修正活动元素相关的间距/尺寸/工作区线 */
+  private applyActiveOverlayDelta(active: FabricObject, dx: number, dy: number) {
+    for (let i = 0; i < this.spacings.length; i++) {
+      const s = this.spacings[i];
+      const a1 = s.obj1 === active;
+      const a2 = s.obj2 === active;
+      if (!a1 && !a2) continue;
+      if (s.isHorizontal) {
+        if (a1) {
+          s.x1 += dx;
+          s.y1 += dy;
+          s.y2 += dy;
+          s.distance = s.x2 - s.x1;
+          if (s.gapRect) {
+            s.gapRect.left += dx;
+            s.gapRect.top += dy;
+            s.gapRect.width = s.distance;
+          }
+        } else {
+          s.x2 += dx;
+          s.y1 += dy;
+          s.y2 += dy;
+          s.distance = s.x2 - s.x1;
+          if (s.gapRect) {
+            s.gapRect.top += dy;
+            s.gapRect.width = s.distance;
+          }
+        }
+      } else if (a1) {
+        s.y1 += dy;
+        s.x1 += dx;
+        s.x2 += dx;
+        s.distance = s.y2 - s.y1;
+        if (s.gapRect) {
+          s.gapRect.left += dx;
+          s.gapRect.top += dy;
+          s.gapRect.height = s.distance;
+        }
+      } else {
+        s.y2 += dy;
+        s.x1 += dx;
+        s.x2 += dx;
+        s.distance = s.y2 - s.y1;
+        if (s.gapRect) {
+          s.gapRect.left += dx;
+          s.gapRect.height = s.distance;
+        }
+      }
+    }
+
+    for (let i = 0; i < this.sizeAlignments.length; i++) {
+      const a = this.sizeAlignments[i];
+      if (a.targetObj !== active) continue;
+      a.line.x1 += dx;
+      a.line.y1 += dy;
+      a.line.x2 += dx;
+      a.line.y2 += dy;
+    }
+
+    for (let i = 0; i < this.workSpaceAlignments.length; i++) {
+      const w = this.workSpaceAlignments[i];
+      if (w.edgeType === 'left') {
+        w.x2 += dx;
+        w.y1 += dy;
+        w.y2 += dy;
+        w.coord = w.x2;
+        w.distance = w.x2 - w.x1;
+      } else if (w.edgeType === 'right') {
+        w.x1 += dx;
+        w.y1 += dy;
+        w.y2 += dy;
+        w.coord = w.x1;
+        w.distance = w.x2 - w.x1;
+      } else if (w.edgeType === 'top') {
+        w.y2 += dy;
+        w.x1 += dx;
+        w.x2 += dx;
+        w.coord = w.y2;
+        w.distance = w.y2 - w.y1;
+      } else {
+        w.y1 += dy;
+        w.x1 += dx;
+        w.x2 += dx;
+        w.coord = w.y1;
+        w.distance = w.y2 - w.y1;
+      }
+    }
+
+    if (this.edgeAlignments.length > 0) {
+      this.refreshEdgeAlignmentLineGeometry(active);
+    }
+  }
+
+  /** 2026-09-14 chenweihua：尺寸变化时用实时 AABB + 静物缓存重绑活动侧端点 */
+  private rebindActiveOverlayGeometry(active: FabricObject, left: number, top: number, width: number, height: number) {
+    const right = left + width;
+    const bottom = top + height;
+    const cache = this.cachedTargetObjects;
+
+    for (let i = 0; i < this.spacings.length; i++) {
+      const s = this.spacings[i];
+      if (s.obj1 !== active && s.obj2 !== active) continue;
+      const other = s.obj1 === active ? s.obj2 : s.obj1;
+      const item = cache?.find(c => c.obj === other);
+      if (!item) continue;
+      const r = item.rect;
+      const oLeft = r.left;
+      const oTop = r.top;
+      const oRight = oLeft + (r.width ?? 0);
+      const oBottom = oTop + (r.height ?? 0);
+
+      if (s.isHorizontal) {
+        const vTop = Math.max(top, oTop);
+        const vBottom = Math.min(bottom, oBottom);
+        const midY = vBottom > vTop ? (vTop + vBottom) / 2 : (top + bottom) / 2;
+        if (s.obj2 === active) {
+          s.x1 = oRight;
+          s.x2 = left;
+          s.y1 = midY;
+          s.y2 = midY;
+          s.distance = left - oRight;
+          s.gapRect = { left: oRight, top: vTop, width: s.distance, height: Math.max(0, vBottom - vTop) };
+        } else {
+          s.x1 = right;
+          s.x2 = oLeft;
+          s.y1 = midY;
+          s.y2 = midY;
+          s.distance = oLeft - right;
+          s.gapRect = { left: right, top: vTop, width: s.distance, height: Math.max(0, vBottom - vTop) };
+        }
+      } else {
+        const hLeft = Math.max(left, oLeft);
+        const hRight = Math.min(right, oRight);
+        const midX = hRight > hLeft ? (hLeft + hRight) / 2 : (left + right) / 2;
+        if (s.obj2 === active) {
+          s.x1 = midX;
+          s.x2 = midX;
+          s.y1 = oBottom;
+          s.y2 = top;
+          s.distance = top - oBottom;
+          s.gapRect = { left: hLeft, top: oBottom, width: Math.max(0, hRight - hLeft), height: s.distance };
+        } else {
+          s.x1 = midX;
+          s.x2 = midX;
+          s.y1 = bottom;
+          s.y2 = oTop;
+          s.distance = oTop - bottom;
+          s.gapRect = { left: hLeft, top: bottom, width: Math.max(0, hRight - hLeft), height: s.distance };
+        }
+      }
+    }
+
+    for (let i = 0; i < this.sizeAlignments.length; i++) {
+      const a = this.sizeAlignments[i];
+      if (a.targetObj !== active) continue;
+      const other = a.alignObj;
+      const item = cache?.find(c => c.obj === other);
+      if (!item) continue;
+      const r = item.rect;
+      if (a.type === 'height') {
+        a.line.x1 = Math.min(left, r.left);
+        a.line.y1 = top + height / 2;
+        a.line.x2 = Math.max(right, r.left + (r.width ?? 0));
+        a.line.y2 = a.line.y1;
+      } else {
+        a.line.x1 = left + width / 2;
+        a.line.y1 = Math.min(top, r.top);
+        a.line.x2 = a.line.x1;
+        a.line.y2 = Math.max(bottom, r.top + (r.height ?? 0));
+      }
+    }
+
+    for (let i = 0; i < this.workSpaceAlignments.length; i++) {
+      const w = this.workSpaceAlignments[i];
+      const midX = left + width / 2;
+      const midY = top + height / 2;
+      if (w.edgeType === 'left') {
+        w.x2 = left;
+        w.y1 = midY;
+        w.y2 = midY;
+        w.coord = left;
+        w.distance = left - w.x1;
+      } else if (w.edgeType === 'right') {
+        w.x1 = right;
+        w.y1 = midY;
+        w.y2 = midY;
+        w.coord = right;
+        w.distance = w.x2 - right;
+      } else if (w.edgeType === 'top') {
+        w.y2 = top;
+        w.x1 = midX;
+        w.x2 = midX;
+        w.coord = top;
+        w.distance = top - w.y1;
+      } else {
+        w.y1 = bottom;
+        w.x1 = midX;
+        w.x2 = midX;
+        w.coord = bottom;
+        w.distance = w.y2 - bottom;
+      }
+    }
+
+    if (this.edgeAlignments.length > 0) {
+      this.refreshEdgeAlignmentLineGeometry(active);
+    }
+  }
+
   private render() {
     if (!this.enabled || this.isRendering) return;
 
@@ -1300,6 +1801,11 @@ export class FabricSpacing extends Disposable {
     if (!hasContent && now - this.lastRenderTime < this.renderThrottle) return;
     this.lastRenderTime = now;
     this.isRendering = true;
+
+    // 2026-09-14 chenweihua：先对齐到真元素再画，保证辅助层与元素同帧
+    if (hasContent) {
+      this.syncOverlayToLiveActive();
+    }
 
     const ctx = this.canvas.getTopContext();
     const vpt = this.canvas.viewportTransform;
@@ -1696,416 +2202,117 @@ export class FabricSpacing extends Disposable {
   private calculateEdgeAlignments(activeObj: FabricObject, activeRect: any, corner?: string) {
     // 20260317-陈伟华-前置检查：当无corner或缓存对象时直接返回
     if (!corner || !this.cachedTargetObjects) return;
-    const tolerance = 2; // 偏差值（像素），在此范围内视为接近并自动吸附
-    const edges: { orientation: 'vertical' | 'horizontal'; value: number }[] = [];
+    // 2026-09-14 chenweihua：只在真正贴近时吸附/画线，避免远处一下子吸过去
+    const tolerance = 4;
+    const edges: {
+      orientation: 'vertical' | 'horizontal';
+      value: number;
+      side: 'left' | 'right' | 'top' | 'bottom';
+    }[] = [];
 
-    // 20260318-陈伟华-根据corner只检测对应的边，避免其他边共线导致位置意外变化
-    // mr(右中)：只检测右边，固定左边缘
-    // ml(左中)：只检测左边，固定右边缘
-    // mt(上中)：只检测上边，固定下边缘
-    // mb(下中)：只检测下边，固定上边缘
-    // 四角拖动：检测两个对应的边
     if (corner === 'mr' || corner === 'mtr') {
-      // 只检测右边
-      edges.push({ orientation: 'vertical', value: activeRect.left + activeRect.width });
+      edges.push({ orientation: 'vertical', value: activeRect.left + activeRect.width, side: 'right' });
     } else if (corner === 'ml') {
-      // 只检测左边
-      edges.push({ orientation: 'vertical', value: activeRect.left });
+      edges.push({ orientation: 'vertical', value: activeRect.left, side: 'left' });
     } else if (corner === 'mt') {
-      // 只检测上边
-      edges.push({ orientation: 'horizontal', value: activeRect.top });
+      edges.push({ orientation: 'horizontal', value: activeRect.top, side: 'top' });
     } else if (corner === 'mb') {
-      // 只检测下边
-      edges.push({ orientation: 'horizontal', value: activeRect.top + activeRect.height });
+      edges.push({ orientation: 'horizontal', value: activeRect.top + activeRect.height, side: 'bottom' });
     } else {
-      // 四角拖动或其他情况：检测所有边
-      if (corner.includes('l')) {
-        edges.push({ orientation: 'vertical', value: activeRect.left });
-      }
-      if (corner.includes('r')) {
-        edges.push({ orientation: 'vertical', value: activeRect.left + activeRect.width });
-      }
-      if (corner.includes('t')) {
-        edges.push({ orientation: 'horizontal', value: activeRect.top });
-      }
-      if (corner.includes('b')) {
-        edges.push({ orientation: 'horizontal', value: activeRect.top + activeRect.height });
-      }
+      if (corner.includes('l')) edges.push({ orientation: 'vertical', value: activeRect.left, side: 'left' });
+      if (corner.includes('r'))
+        edges.push({ orientation: 'vertical', value: activeRect.left + activeRect.width, side: 'right' });
+      if (corner.includes('t') && corner !== 'mtr')
+        edges.push({ orientation: 'horizontal', value: activeRect.top, side: 'top' });
+      if (corner.includes('b'))
+        edges.push({ orientation: 'horizontal', value: activeRect.top + activeRect.height, side: 'bottom' });
     }
     if (edges.length === 0) return;
 
-    // 20260317-陈伟华-去重key，避免重复添加相同对齐线
     const uniqueKeys = new Set<string>();
-    const verticalMatches: { diff: number; coord: number }[] = [];
-    const horizontalMatches: { diff: number; coord: number }[] = [];
 
     this.cachedTargetObjects.forEach(item => {
       const rect = item.rect;
       edges.forEach(edge => {
         if (edge.orientation === 'vertical') {
-          // 20260317-陈伟华-检测纵向边（对象的左右边缘）是否与活动对象的边缘对齐
           const candidates = [rect.left, rect.left + rect.width];
           candidates.forEach(candidate => {
             const diff = candidate - edge.value;
-            if (Math.abs(diff) <= tolerance) {
-              const key = `v:${candidate}:${rect.top}-${rect.left + rect.width}`;
-              if (uniqueKeys.has(key)) return;
-              uniqueKeys.add(key);
-              const y1 = Math.min(activeRect.top, rect.top) - 4;
-              const y2 = Math.max(activeRect.top + activeRect.height, rect.top + rect.height) + 4;
-              // 20260317-陈伟华-先添加为虚线（未对齐），只有吸附后才真在一条线上才显示实线
-              this.edgeAlignments.push({
-                orientation: 'vertical',
-                coord: candidate,
-                x1: candidate,
-                y1,
-                x2: candidate,
-                y2,
-                targetObj: activeObj,
-                alignObj: item.obj,
-                isSnapped: false
-              });
-              verticalMatches.push({ diff, coord: candidate });
-            }
+            if (Math.abs(diff) > tolerance) return;
+            const key = `v:${candidate}:${rect.top}-${rect.left + rect.width}`;
+            if (uniqueKeys.has(key)) return;
+            uniqueKeys.add(key);
+            const y1 = Math.min(activeRect.top, rect.top) - 4;
+            const y2 = Math.max(activeRect.top + activeRect.height, rect.top + rect.height) + 4;
+            this.edgeAlignments.push({
+              orientation: 'vertical',
+              coord: candidate,
+              x1: candidate,
+              y1,
+              x2: candidate,
+              y2,
+              targetObj: activeObj,
+              alignObj: item.obj,
+              isSnapped: false
+            });
           });
         } else {
-          // 20260317-陈伟华-检测水平边（对象的上下边缘）是否与活动对象的边缘对齐
           const candidates = [rect.top, rect.top + rect.height];
           candidates.forEach(candidate => {
             const diff = candidate - edge.value;
-            if (Math.abs(diff) <= tolerance) {
-              const key = `h:${candidate}:${rect.left}-${rect.left + rect.width}`;
-              if (uniqueKeys.has(key)) return;
-              uniqueKeys.add(key);
-              const x1 = Math.min(activeRect.left, rect.left) - 4;
-              const x2 = Math.max(activeRect.left + activeRect.width, rect.left + rect.width) + 4;
-              // 20260317-陈伟华-先添加为虚线（未对齐），只有吸附后才真在一条线上才显示实线
-              this.edgeAlignments.push({
-                orientation: 'horizontal',
-                coord: candidate,
-                x1,
-                y1: candidate,
-                x2,
-                y2: candidate,
-                targetObj: activeObj,
-                alignObj: item.obj,
-                isSnapped: false
-              });
-              horizontalMatches.push({ diff, coord: candidate });
-            }
+            if (Math.abs(diff) > tolerance) return;
+            const key = `h:${candidate}:${rect.left}-${rect.left + rect.width}`;
+            if (uniqueKeys.has(key)) return;
+            uniqueKeys.add(key);
+            const x1 = Math.min(activeRect.left, rect.left) - 4;
+            const x2 = Math.max(activeRect.left + activeRect.width, rect.left + rect.width) + 4;
+            this.edgeAlignments.push({
+              orientation: 'horizontal',
+              coord: candidate,
+              x1,
+              y1: candidate,
+              x2,
+              y2: candidate,
+              targetObj: activeObj,
+              alignObj: item.obj,
+              isSnapped: false
+            });
           });
         }
       });
     });
 
-    // 20260317-陈伟华-自动吸附：虚线实线出现即在偏差内，强制吸附到0px；用几像素判断哪条边靠近对齐线，只动该边、对边绝不
-    // ========== DEBUG LOG（关闭以减少开销）==========
-    const DEBUG = (..._args: any[]) => {};
-    const _corner = (this.canvas as any)._currentTransform?.corner ?? 'unknown';
+    const _corner = corner || (this.canvas as any)._currentTransform?.corner || 'unknown';
+    const isDraggingRight = _corner === 'mr' || _corner === 'tr' || _corner === 'br';
+    const isDraggingLeft = _corner === 'ml' || _corner === 'tl' || _corner === 'bl';
+    const isDraggingTop = _corner === 'mt' || _corner === 'tl' || _corner === 'tr';
+    const isDraggingBottom = _corner === 'mb' || _corner === 'bl' || _corner === 'br';
 
-    // 根据 corner 判断拖动方向，而不是依赖 originX/originY
-    // mr(右中) / mtr(右中，旋转) -> 固定左边缘，移动右边
-    // ml(左中) -> 固定右边缘，移动左边
-    // mt(上中) / mb(下中) -> 垂直方向同理
-    const isDraggingRight = _corner === 'mr' || _corner === 'mtr';
-    const isDraggingLeft = _corner === 'ml';
-    const isDraggingTop = _corner === 'mt';
-    const isDraggingBottom = _corner === 'mb';
-
-    DEBUG('[EDGE-SNAP] corner=%s, isDraggingRight=%s, isDraggingLeft=%s', _corner, isDraggingRight, isDraggingLeft);
-
-    // 每次都用最新的 boundingRect，不用传入的旧值
-    const latestRect = activeObj.getBoundingRect();
-    // 边界盒坐标（从最新的 activeRect 获取）
-    const currentLeft = latestRect.left;
-    const currentRight = latestRect.left + latestRect.width;
-    const currentTop = latestRect.top;
-    const currentBottom = latestRect.top + latestRect.height;
-    // 原始尺寸
-    const objWidth = (activeObj as any).width ?? latestRect.width;
-    const objHeight = (activeObj as any).height ?? latestRect.height;
-
-    // 关键：在拖动开始时保存原始边界，作为固定点，之后每帧都用这个固定值，避免边界不断异变
-    // 用 _dragStartInfo 保存每帧的 currentLeft/currentRight 会导致边界不断异变
-    // 正确做法：保存起始边界作为固定点，之后能用这个点计算
-    if (!this._dragStartInfo) {
-      this._dragStartInfo = {
-        left: currentLeft,
-        right: currentRight,
-        top: currentTop,
-        bottom: currentBottom
-      };
-    }
-    const startLeft = this._dragStartInfo.left;
-    const startRight = this._dragStartInfo.right;
-    const startTop = this._dragStartInfo.top;
-    const startBottom = this._dragStartInfo.bottom;
-
-    DEBUG(
-      '[EDGE-SNAP] START: objWidth=%s, objHeight=%s, currentLeft=%s, currentRight=%s, startLeft=%s, originX=%s',
-      objWidth,
-      objHeight,
-      currentLeft,
-      currentRight,
-      startLeft,
-      (activeObj as any).originX
-    );
-    // 直接从对象属性获取 center 点时的主坐标
-    const objCenterY = activeObj.top;
-    const objCenterX = activeObj.left;
-
-    // DEBUG('[EDGE-SNAP] ====== START ======')
-    // DEBUG('[EDGE-SNAP] corner=%s, originX=%s, originY=%s', _corner, originX, originY)
-    // DEBUG('[EDGE-SNAP] BEFORE: left=%s, top=%s, scaleX=%s, scaleY=%s, objWidth=%s, objHeight=%s',
-    //   activeObj.left, activeObj.top, activeObj.scaleX, activeObj.scaleY, objWidth, objHeight)
-    // DEBUG('[EDGE-SNAP] BOUNDS(from getBoundingRect): left=%s, top=%s, width=%s, height=%s',
-    //   currentLeft, currentRight, currentTop, currentBottom)
-    // 用 boundingRect 验证
-    // const beforeBounds = activeObj.getBoundingRect()
-    // DEBUG('[EDGE-SNAP] BOUNDS(from getBoundingRect): left=%s, top=%s, width=%s, height=%s',
-    //   beforeBounds.left, beforeBounds.top, beforeBounds.width, beforeBounds.height)
-    // =================================
-
-    // 垂直：选最小diff的那条对齐线，几像素判断是对齐左边还是右边
-    if (verticalMatches.length > 0 && objWidth > 0) {
-      const best = verticalMatches.reduce((prev, curr) => (Math.abs(curr.diff) < Math.abs(prev.diff) ? curr : prev));
-      // DEBUG('[EDGE-SNAP] VERTICAL best: diff=%s, coord=%s', best.diff, best.coord)
-      if (Math.abs(best.diff) > 0) {
-        const snapLeft = Math.abs(best.coord - currentLeft) <= Math.abs(best.coord - currentRight);
-        // DEBUG('[EDGE-SNAP] VERTICAL snapLeft=%s (leftDist=%s, rightDist=%s)',
-        //   snapLeft, Math.abs(best.coord - currentLeft), Math.abs(best.coord - currentRight))
-        DEBUG('[EDGE-SNAP] SNAP %s->%s isDraggingLeft=%s', _corner, best.coord.toFixed(1), isDraggingLeft);
-        const updates: Record<string, number> = {};
-
-        // 根据 corner 判断拖动方向
-        // ml(拖动左边)，originX='right'，右边固定不变，左边移动
-        // mr(拖动右边)，originX='left'，左边固定不变，右边移动
-        // 关键：originX='left' 时 left=左边框坐标，originX='right' 时 left=右边框坐标
-        // fabric.js 会自动保持边框不动，所以我们只需要调整 scaleX，不需要修改 left
-        if (isDraggingLeft) {
-          const nearTolerance = 4;
-          const isNear = Math.abs(currentLeft - best.coord) <= nearTolerance;
-          const shouldSnap = isNear && currentLeft > best.coord;
-          if (!shouldSnap) {
-            // 不吸附，不处理
-          } else {
-            const targetLeft = best.coord;
-            const newWidth = startRight - targetLeft;
-            if (newWidth <= 0) return;
-            const newScaleX = newWidth / objWidth;
-            const originX = (activeObj as any).originX || 'left';
-            if (originX === 'right') {
-              updates.left = startRight;
-            } else if (originX === 'left') {
-              updates.left = targetLeft;
-            } else {
-              updates.left = startRight - (objWidth * newScaleX) / 2;
-            }
-            updates.scaleX = newScaleX;
-          }
-        } else if (isDraggingRight) {
-          const nearTolerance = 4;
-          const isNear = Math.abs(currentRight - best.coord) <= nearTolerance;
-          const shouldSnap = isNear && currentRight < best.coord;
-          if (!shouldSnap) {
-            // 不吸附，不处理
-          } else {
-            // 之初动量开始
-            const targetRight = best.coord;
-            const shouldSkipUpdates = !shouldSnap; // 超过阈值（已过吸附线），不再吸附，右边自拉动
-            // const shouldSnapRight = currentRight <= best.coord + pastSnapTolerance
-            // const targetRight = shouldSnapRight ? best.coord : currentRight
-            const newWidth = targetRight - startLeft;
-            if (newWidth <= 0) return;
-            const newScaleX = newWidth / objWidth;
-            const originX = (activeObj as any).originX || 'left';
-            if (originX === 'left') {
-              updates.left = startLeft;
-            } else if (originX === 'right') {
-              updates.left = targetRight;
-            } else {
-              updates.left = startLeft + (objWidth * newScaleX) / 2;
-            }
-            updates.scaleX = newScaleX;
-          }
-        } else {
-          // 其他情况（四角拖动或center origin）：根据几像素判断吸附，保持边框不动
-          if (snapLeft) {
-            // 吸附左边：左边框到 best.coord，保持右边 currentRight 不动
-            const newWidth = currentRight - best.coord;
-            if (newWidth <= 0) return;
-            const newScaleX = newWidth / objWidth;
-            // 保持右边不动：left + objWidth * scaleX / 2 = currentRight
-            // => left = currentRight - objWidth * scaleX / 2
-            const fixedLeft = currentRight - (objWidth * newScaleX) / 2;
-            updates.left = fixedLeft;
-            updates.scaleX = newScaleX;
-            DEBUG(
-              '[EDGE-SNAP] CENTER-SNAP-LEFT: newWidth=%s, newScaleX=%s, fixedLeft=%s',
-              newWidth,
-              newScaleX,
-              fixedLeft
-            );
-          } else {
-            // 吸附右边：右边框到 best.coord，保持左边 currentLeft 不动
-            const newWidth = best.coord - currentLeft;
-            if (newWidth <= 0) return;
-            const newScaleX = newWidth / objWidth;
-            // 保持左边不动：left + objWidth * scaleX / 2 = currentLeft
-            // => left = currentLeft - objWidth * scaleX / 2
-            const fixedLeft = currentLeft - (objWidth * newScaleX) / 2;
-            updates.left = fixedLeft;
-            updates.scaleX = newScaleX;
-            DEBUG(
-              '[EDGE-SNAP] CENTER-SNAP-RIGHT: newWidth=%s, newScaleX=%s, fixedLeft=%s',
-              newWidth,
-              newScaleX,
-              fixedLeft
-            );
-          }
-        }
-        activeObj.set(updates);
-        activeObj.setCoords();
-        this._pendingRender = true;
-      }
-    }
-
-    // 水平：几像素判断是吸附上边还是下边，根据 corner 判断拖动方向，确保边框绝对不动
-    if (horizontalMatches.length > 0 && objHeight > 0) {
-      const best = horizontalMatches.reduce((prev, curr) => (Math.abs(curr.diff) < Math.abs(prev.diff) ? curr : prev));
-      // DEBUG('[EDGE-SNAP] HORIZONTAL best: diff=%s, coord=%s', best.diff, best.coord)
-      if (Math.abs(best.diff) > 0) {
-        const snapTop = Math.abs(best.coord - currentTop) <= Math.abs(best.coord - currentBottom);
-        DEBUG('[EDGE-SNAP] SNAP %s->%s isDraggingTop=%s', _corner, best.coord.toFixed(1), isDraggingTop);
-        const updates: Record<string, number> = {};
-
-        // 根据 corner 判断拖动方向
-        // mt(拖动上边)，originY='bottom'，下边框固定不动，上边移动
-        // mb(拖动下边)，originY='top'，上边框固定不动，下边移动
-        // 关键：originY='bottom' 时 top=下边框坐标，originY='top' 时 top=上边框坐标
-        if (isDraggingTop) {
-          // 拖动上边框：下边框固定 startBottom；上边（被拖的边）仅接近对齐线时吸附，拖过线后完全自拉不动
-          const nearTolerance = 4;
-          const isNear = Math.abs(currentTop - best.coord) <= nearTolerance;
-          // 只有在上边从下往上接近对齐线时才吸附（currentTop < best.coord 表示在下）
-          const shouldSnap = isNear && currentTop < best.coord;
-          if (!shouldSnap) {
-            // 不吸附时，不处理，让 fabric.js 正常处理
-          } else {
-            const targetTop = best.coord;
-            const newHeight = startBottom - targetTop;
-            if (newHeight <= 0) return;
-            const newScaleY = newHeight / objHeight;
-            const originY = (activeObj as any).originY || 'top';
-            if (originY === 'bottom') {
-              updates.top = startBottom;
-            } else if (originY === 'top') {
-              updates.top = targetTop;
-            } else {
-              updates.top = startBottom - (objHeight * newScaleY) / 2;
-            }
-            updates.scaleY = newScaleY;
-          }
-          DEBUG('[EDGE-SNAP] TOP-DRAG: shouldSnap=%s', shouldSnap);
-        } else if (isDraggingBottom) {
-          // 拖动下边框：上边框固定 startTop；下边（被拖的边）仅接近对齐线时吸附，拖过线后完全自拉不动
-          const nearTolerance = 4;
-          const isNear = Math.abs(currentBottom - best.coord) <= nearTolerance;
-          // 只有在下边从下往上接近对齐线时才吸附（currentBottom > best.coord 表示在下）
-          const shouldSnap = isNear && currentBottom > best.coord;
-          if (!shouldSnap) {
-            // 不吸附时，不处理，让 fabric.js 正常处理
-          } else {
-            const targetBottom = best.coord;
-            const newHeight = targetBottom - startTop;
-            if (newHeight <= 0) return;
-            const newScaleY = newHeight / objHeight;
-            const originY = (activeObj as any).originY || 'top';
-            if (originY === 'top') {
-              updates.top = startTop;
-            } else if (originY === 'bottom') {
-              updates.top = targetBottom;
-            } else {
-              updates.top = startTop + (objHeight * newScaleY) / 2;
-            }
-            updates.scaleY = newScaleY;
-          }
-          DEBUG('[EDGE-SNAP] BOTTOM-DRAG: shouldSnap=%s', shouldSnap);
-        } else {
-          // 其他情况（四角拖动或center origin）：根据几像素判断吸附，保持边框不动
-          if (snapTop) {
-            // 吸附上边：上边框到 best.coord，保持下边框 startBottom 不动
-            const newHeight = startBottom - best.coord;
-            if (newHeight <= 0) return;
-            const newScaleY = newHeight / objHeight;
-            const fixedTop = startBottom - (objHeight * newScaleY) / 2;
-            updates.top = fixedTop;
-            updates.scaleY = newScaleY;
-            DEBUG(
-              '[EDGE-SNAP] CENTER-SNAP-TOP: newHeight=%s, newScaleY=%s, fixedTop=%s',
-              newHeight,
-              newScaleY,
-              fixedTop
-            );
-          } else {
-            // 吸附下边：下边框到 best.coord，保持上边框 startTop 不动
-            const newHeight = best.coord - startTop;
-            if (newHeight <= 0) return;
-            const newScaleY = newHeight / objHeight;
-            const fixedTop = startTop - (objHeight * newScaleY) / 2;
-            updates.top = fixedTop;
-            updates.scaleY = newScaleY;
-            DEBUG(
-              '[EDGE-SNAP] CENTER-SNAP-BOTTOM: newHeight=%s, newScaleY=%s, fixedTop=%s',
-              newHeight,
-              newScaleY,
-              fixedTop
-            );
-          }
-        }
-        activeObj.set(updates);
-        activeObj.setCoords();
-        this._pendingRender = true;
-
-        // // ========== DEBUG LOG ==========
-        // // 验证设置后的边界
-        // const afterBounds = activeObj.getBoundingRect()
-        // DEBUG('[EDGE-SNAP] AFTER obj: left=%s, top=%s, scaleX=%s, scaleY=%s',
-        //   activeObj.left, activeObj.top, activeObj.scaleX, activeObj.scaleY)
-        // DEBUG('[EDGE-SNAP] AFTER bounds: left=%s, top=%s, width=%s, height=%s',
-        //   afterBounds.left, afterBounds.top, afterBounds.width, afterBounds.height)
-        // DEBUG('[EDGE-SNAP] TOP-MOVED? beforeTop=%s, afterTop=%s, delta=%s',
-        //   beforeBounds.top, afterBounds.top, afterBounds.top - beforeBounds.top)
-        // DEBUG('[EDGE-SNAP] ====== END ======')
-        // ================================
-      }
-    } else {
-      // DEBUG('[EDGE-SNAP] No horizontal matches, skip snap')
-    }
-
-    // 20260317-陈伟华-只有吸附后真正在一条线上（边缘为0px）时才显示实线
-    // 逻辑：获取吸附后的边界，检查是否与对齐线的坐标完全相等
-    // 使用小容差（0.1px）来判断"等于0"，考虑浮点精度问题
-    const snappedRect = activeObj.getBoundingRect();
-    const zeroTolerance = 0.1; // 0.1px内视为1px（考虑浮点精度问题）
-
+    // 2026-09-14 chenweihua：缩放过程绝对禁止 set scale/left/top。
+    // 与 Fabric scalingX/Y + wrapWithFixedAnchor 抢控制必然跳动；此处只画对齐线。
+    const liveRect = activeObj.getBoundingRect();
+    const zeroTolerance = 0.1;
     this.edgeAlignments.forEach(a => {
       if (a.orientation === 'vertical') {
-        // 检查吸附后是否真正在垂直对齐线上（左边缘或右边与coord完全相等）
-        const currentLeft = snappedRect.left;
-        const currentRight = snappedRect.left + snappedRect.width;
-        // 只有当对象的左边缘或右边与对齐线的坐标在0.1px内时才显示实线
-        const leftOnLine = Math.abs(a.coord - currentLeft) <= zeroTolerance;
-        const rightOnLine = Math.abs(a.coord - currentRight) <= zeroTolerance;
-        a.isSnapped = leftOnLine || rightOnLine;
+        const l = liveRect.left;
+        const r = liveRect.left + liveRect.width;
+        a.isSnapped = Math.abs(a.coord - l) <= zeroTolerance || Math.abs(a.coord - r) <= zeroTolerance;
+        if (isDraggingLeft || isDraggingRight) {
+          const onDragged =
+            (isDraggingLeft && Math.abs(a.coord - l) <= tolerance) ||
+            (isDraggingRight && Math.abs(a.coord - r) <= tolerance);
+          if (!onDragged) a.isSnapped = false;
+        }
       } else {
-        // 检查吸附后是否真正在水平对齐线上（上边缘或下边与coord完全相等）
-        const currentTop = snappedRect.top;
-        const currentBottom = snappedRect.top + snappedRect.height;
-        // 只有当对象的上边缘或下边与对齐线的坐标在0.1px内时才显示实线
-        const topOnLine = Math.abs(a.coord - currentTop) <= zeroTolerance;
-        const bottomOnLine = Math.abs(a.coord - currentBottom) <= zeroTolerance;
-        a.isSnapped = topOnLine || bottomOnLine;
+        const t = liveRect.top;
+        const b = liveRect.top + liveRect.height;
+        a.isSnapped = Math.abs(a.coord - t) <= zeroTolerance || Math.abs(a.coord - b) <= zeroTolerance;
+        if (isDraggingTop || isDraggingBottom) {
+          const onDragged =
+            (isDraggingTop && Math.abs(a.coord - t) <= tolerance) ||
+            (isDraggingBottom && Math.abs(a.coord - b) <= tolerance);
+          if (!onDragged) a.isSnapped = false;
+        }
       }
     });
   }
@@ -2134,7 +2341,7 @@ export class FabricSpacing extends Disposable {
     if (!this.cachedTargetObjects) return;
 
     const activeRect = activeObj.getBoundingRect();
-    const tolerance = 2;
+    const tolerance = 4; // 2026-09-14 chenweihua：与 Guide/软吸附上限一致，靠近才吸
     const zeroTolerance = 0.1;
     const uniqueKeys = new Set<string>();
 

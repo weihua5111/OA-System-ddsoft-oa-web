@@ -215,79 +215,35 @@ export class FabricCanvas extends Canvas {
     dragSnapCoordinator.ensureFrame(obj);
   };
 
-  // 记录原始 origin，用于缩放结束后恢复
-  private _originalOrigin: { originX: string; originY: string } | null = null;
-
-  // 20260317-陈伟华-缩放前设置正确的 origin - 实现单边缩放（拖哪边固定哪边）
-  // 原理：fabric.js通过origin控制缩放基准点，设置正确origin即可让单边缩放生效
-  // 性能：提前返回避免无用手势处理、使用as避免类型检查
+  // 缩放锚点由 Fabric transform 负责，不再改 object.origin
+  // 2026-09-14 chenweihua：缩放松手不再改 left/top（网格改尺寸会整块跳），只打日志
   private handleBeforeTransform = (e: any) => {
-    if (!this.gridEnabled) return;
-    const obj = e.target as any;
-    if (!obj) return;
-
-    const transform = e.transform as any;
-    if (!transform || !transform.corner) return;
-
-    const corner = transform.corner as string;
-    const isLeft = corner.includes('l');
-    const isRight = corner.includes('r');
-    const isTop = corner.includes('t');
-    const isBottom = corner.includes('b');
-
-    // 记录原始 origin
-    this._originalOrigin = {
-      originX: obj.originX || 'left',
-      originY: obj.originY || 'top'
-    };
-
-    // 设置正确的 origin 让 fabric.js 处理单边缩放
-    if (isRight && !isLeft) {
-      obj.set({ originX: 'left' });
-    } else if (isLeft && !isRight) {
-      obj.set({ originX: 'right' });
-    }
-
-    if (isBottom && !isTop) {
-      obj.set({ originY: 'top' });
-    } else if (isTop && !isBottom) {
-      obj.set({ originY: 'bottom' });
-    }
+    const corner = e?.transform?.corner as string | undefined;
+    if (!corner || corner === 'mtr') return;
+    console.log('[SCALE-GUARD] before:transform', {
+      corner,
+      id: e?.target?.id,
+      left: e?.target?.left,
+      top: e?.target?.top,
+      scaleX: e?.target?.scaleX,
+      scaleY: e?.target?.scaleY
+    });
   };
 
-  // 20260317-陈伟华-缩放结束后对齐到网格并恢复原始 origin - 保持对象属性一致性
-  // 流程：1.计算网格对齐的位置和尺寸 2.应用对齐 3.恢复原始 origin 4.更新坐标
   private handleObjectScaled = (e: any) => {
-    if (!this.gridEnabled) return;
-    const obj = e.target as any;
-    if (!obj || !this._originalOrigin) {
-      this._originalOrigin = null;
-      return;
-    }
-
-    const gridSize = this.gridSize;
-
-    // 最终对齐到网格
-    const newLeft = Math.round(obj.left! / gridSize) * gridSize;
-    const newTop = Math.round(obj.top! / gridSize) * gridSize;
-    const newWidth = Math.round((obj.width! * obj.scaleX!) / gridSize) * gridSize;
-    const newHeight = Math.round((obj.height! * obj.scaleY!) / gridSize) * gridSize;
-
-    obj.set({
-      left: newLeft,
-      top: newTop,
-      scaleX: newWidth / obj.width!,
-      scaleY: newHeight / obj.height!
+    const obj = e?.target as any;
+    const corner = e?.transform?.corner ?? (this as any)._currentTransform?.corner;
+    const rect = obj?.getBoundingRect?.();
+    console.log('[SCALE-GUARD] object:scaled (no position rewrite)', {
+      corner,
+      gridEnabled: this.gridEnabled,
+      left: obj?.left,
+      top: obj?.top,
+      scaleX: obj?.scaleX,
+      scaleY: obj?.scaleY,
+      bounds: rect ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height } : null
     });
-    obj.setCoords();
-
-    // 恢复原始 origin
-    obj.set({
-      originX: this._originalOrigin.originX,
-      originY: this._originalOrigin.originY
-    });
-
-    this._originalOrigin = null;
+    // 故意不改 left/top/scale：用户要求固定边缩放绝对禁止整块位移/跳动
   };
   private getWorkSpaceDraw() {
     return this.getObjects().find((item: any) => item.id === WorkSpaceDrawType);

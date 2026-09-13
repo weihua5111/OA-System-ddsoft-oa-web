@@ -33,7 +33,7 @@ const Keys = <T extends object>(obj: T): (keyof T)[] => {
 export class FabricGuide extends Disposable {
   private canvasEvents;
 
-  private aligningLineMargin = 10;
+  private aligningLineMargin = 4; // 2026-09-14 chenweihua：靠近才吸，避免 10px 大跳
   private aligningLineWidth = 1;
   private aligningLineColor = '#F68066';
 
@@ -393,13 +393,31 @@ export class FabricGuide extends Disposable {
   }
 
   private drawVerticalLine(coords: VerticalLineCoords, movingCoords: ACoordsAppendCenter) {
-    if (!Object.values(movingCoords).some(coord => Math.abs(coord.x - coords.x) < 0.0001)) return;
-    this.drawLine(coords.x, Math.min(coords.y1, coords.y2), coords.x, Math.max(coords.y1, coords.y2));
+    // 2026-09-14 chenweihua：仅当活动对象仍贴齐线时绘制；端点用实时坐标延展，避免线长短于真元素
+    const onLine = Object.values(movingCoords).filter(coord => Math.abs(coord.x - coords.x) < 0.0001);
+    if (onLine.length === 0) return;
+    let y1 = Math.min(coords.y1, coords.y2);
+    let y2 = Math.max(coords.y1, coords.y2);
+    for (let i = 0; i < onLine.length; i++) {
+      const y = onLine[i].y;
+      if (y < y1) y1 = y;
+      if (y > y2) y2 = y;
+    }
+    this.drawLine(coords.x, y1, coords.x, y2);
   }
 
   private drawHorizontalLine(coords: HorizontalLineCoords, movingCoords: ACoordsAppendCenter) {
-    if (!Object.values(movingCoords).some(coord => Math.abs(coord.y - coords.y) < 0.0001)) return;
-    this.drawLine(Math.min(coords.x1, coords.x2), coords.y, Math.max(coords.x1, coords.x2), coords.y);
+    // 2026-09-14 chenweihua：仅当活动对象仍贴齐线时绘制；端点用实时坐标延展，避免线长短于真元素
+    const onLine = Object.values(movingCoords).filter(coord => Math.abs(coord.y - coords.y) < 0.0001);
+    if (onLine.length === 0) return;
+    let x1 = Math.min(coords.x1, coords.x2);
+    let x2 = Math.max(coords.x1, coords.x2);
+    for (let i = 0; i < onLine.length; i++) {
+      const x = onLine[i].x;
+      if (x < x1) x1 = x;
+      if (x > x2) x2 = x;
+    }
+    this.drawLine(x1, coords.y, x2, coords.y);
   }
 
   private drawGuideLines(e: any) {
