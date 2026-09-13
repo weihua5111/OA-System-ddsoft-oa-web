@@ -216,21 +216,7 @@ export class FabricSpacing extends Disposable {
     // 2026-09-13 chenweihua：只预热静物缓存；边对齐改由下方 RAF→calculate 执行，避免 moving 同步 O(n) 扫边
     this.ensureScaleCache(activeObj);
 
-    // 记录稳定位置（移动过程中的位置）
-    const currentLeft = activeObj.left || 0;
-    const currentTop = activeObj.top || 0;
-
-    // 如果位置变化很小，认为是稳定状态
-    if (
-      this.stablePosition &&
-      Math.abs(currentLeft - this.stablePosition.left) < 2 &&
-      Math.abs(currentTop - this.stablePosition.top) < 2
-    ) {
-      this.lastStableTime = Date.now();
-    } else {
-      this.stablePosition = { left: currentLeft, top: currentTop };
-      this.lastStableTime = Date.now();
-    }
+    // 2026-09-14 chenweihua：去掉每帧 Date.now / stablePosition（热路径无消费者）
 
     // 2026-09-13 chenweihua：与 Guide/Grid 共用一帧：先算间距/边对齐并提案，再统一 flush
     dragSnapCoordinator.requestWork('spacing', activeObj, () => {
@@ -258,6 +244,8 @@ export class FabricSpacing extends Disposable {
 
   private workSpaceAlignments: WorkSpaceAlignmentInfo[] = []; // 工作区边缘对齐信息
   private cachedWorkSpaceDraw: FabricObject | null | undefined = undefined;
+  /** 2026-09-14 chenweihua：拖拽中工作区 AABB 缓存 */
+  private cachedWorkSpaceRect: { left: number; top: number; width: number; height: number } | null = null;
 
   // 20260317-陈伟华-优化，移动时检测边缘对齐吸附 - 加强缓存机制，使用更高效的计算
   private checkEdgeAlignmentDuringMove(activeObj: FabricObject) {
@@ -268,7 +256,10 @@ export class FabricSpacing extends Disposable {
   }
 
   // 20260317-陈伟华-新增，检测元素与工作区边缘的对齐和距离
-  private checkWorkSpaceAlignment(activeObj: FabricObject) {
+  private checkWorkSpaceAlignment(
+    activeObj: FabricObject,
+    activeRectIn?: { left: number; top: number; width: number; height: number }
+  ) {
     this.workSpaceAlignments = [];
 
     // 2026-09-14 chenweihua：拖拽中缓存工作区引用，避免每帧 getObjects().find
@@ -278,8 +269,12 @@ export class FabricSpacing extends Disposable {
     const workSpaceDraw = this.cachedWorkSpaceDraw;
     if (!workSpaceDraw) return;
 
-    const wsRect = workSpaceDraw.getBoundingRect();
-    const activeRect = activeObj.getBoundingRect();
+    // 2026-09-14 chenweihua：工作区静止，拖拽内缓存 AABB
+    if (!this.cachedWorkSpaceRect) {
+      this.cachedWorkSpaceRect = workSpaceDraw.getBoundingRect();
+    }
+    const wsRect = this.cachedWorkSpaceRect;
+    const activeRect = activeRectIn || activeObj.getBoundingRect();
 
     // 20260317-陈伟华-修复 NaNpx：TBBox 可能只有 left/top/width/height，无 right/bottom，用计算值避免 undefined 导致 NaN
     const wsRight = (wsRect as any).right ?? wsRect.left + (wsRect.width || 0);
@@ -793,7 +788,8 @@ export class FabricSpacing extends Disposable {
 
     const tryEdge = (edge: ResizeEdge, cur: number, offset: number) => {
       const target = snapCoord(cur, offset);
-      if (Math.abs(target - cur) > SNAP_TOLERANCE) return;
+      // 半格内即吸，保证拖右边/下边在任意 gridSize 下都能贴格
+      if (Math.abs(target - cur) > gridSize / 2) return;
       dragSnapCoordinator.proposeResizeEdge(edge, target, 'grid', activeObj, corner, start);
     };
 
@@ -1183,6 +1179,7 @@ export class FabricSpacing extends Disposable {
     this.staticGapsCache = null;
     this.objIndexMapCache = null;
     this.cachedWorkSpaceDraw = undefined;
+    this.cachedWorkSpaceRect = null;
   }
 
   /** 2026-09-13 chenweihua：由当前静物列表重建两两间距与 pair 索引 */
@@ -1633,11 +1630,11 @@ export class FabricSpacing extends Disposable {
       if (!options?.skipEdgeAlignments) this.calculateEdgeAlignments(activeObj, activeRect, scalingCorner);
     } else if (!options?.skipPositionSnap) {
       // 移动中：边对齐 + 等间距吸附可改位；松手路径 skipPositionSnap 跳过，避免释放跳位
-      this.calculateEdgeAlignmentDuringMove(activeObj);
+      this.calculateEdgeAlignmentDuringMove(activeObj, activeRect);
     }
 
     // 20260317-陈伟华-新增，检测元素与工作区边缘的对齐和距离
-    this.checkWorkSpaceAlignment(activeObj);
+    this.checkWorkSpaceAlignment(activeObj, activeRect);
 
     // 检测并应用间距吸附
     if (!options?.skipPositionSnap) {
@@ -2591,10 +2588,14 @@ export class FabricSpacing extends Disposable {
 
   // 移动时计算边缘对齐 - 优化版本，用于显示对齐线，并自动吸附
   // 20260317-陈伟华-修复：添加自动吸附逻辑，让用户在拖动一边与另一元素一边对齐时自动吸附到0px
-  private calculateEdgeAlignmentDuringMove(activeObj: FabricObject, shouldRender: boolean = true) {
+  private calculateEdgeAlignmentDuringMove(
+    activeObj: FabricObject,
+    activeRectIn?: { left: number; top: number; width: number; height: number },
+    _shouldRender: boolean = true
+  ) {
     if (!this.cachedTargetObjects) return;
 
-    const activeRect = activeObj.getBoundingRect();
+    const activeRect = activeRectIn || activeObj.getBoundingRect();
     const tolerance = SNAP_TOLERANCE; // 2026-09-14 chenweihua：统一专业吸附容差
     const zeroTolerance = SNAP_ON_LINE;
     const uniqueKeys = new Set<string>();

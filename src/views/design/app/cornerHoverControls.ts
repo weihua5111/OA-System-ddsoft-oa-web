@@ -78,13 +78,10 @@ export function installCornerHoverControls(canvas: Canvas) {
     const transforming = (canvas as any)._currentTransform as
       { action?: string; corner?: string; target?: FabricObject } | null | undefined;
 
-    // 移动中：不显示角点
+    // 移动中：不显示角点（不强制 requestRenderAll，由拖拽/RAF 统一重绘）
     if (active.isMoving || transforming?.action === 'drag') {
-      if (s.nearCorner || !s.moving) {
-        s.moving = true;
-        s.nearCorner = null;
-        canvas.requestRenderAll();
-      }
+      s.moving = true;
+      s.nearCorner = null;
       return;
     }
 
@@ -114,10 +111,8 @@ export function installCornerHoverControls(canvas: Canvas) {
   const onMoving = () => {
     const s = getState(canvas);
     s.moving = true;
-    if (s.nearCorner) {
-      s.nearCorner = null;
-      canvas.requestRenderAll();
-    }
+    s.nearCorner = null;
+    // 2026-09-14 chenweihua：移动热路径不额外 requestRenderAll
   };
 
   const onUp = () => {

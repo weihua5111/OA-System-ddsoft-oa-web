@@ -44,10 +44,10 @@ export class FabricCanvas extends Canvas {
 
   constructor(el: string | HTMLCanvasElement, options?: any) {
     super(el, options);
+    // 20260317-陈伟华-新增：绑定移动事件，实现网格吸附（须在 note 之前，保证记下的是贴格后坐标）
+    this.on('object:moving', this.handleObjectMoving);
     // 2026-09-14 chenweihua：每帧 moving 记下合法位置，松手 settleRelease 钉回
     this.on('object:moving', this.noteDragPosition);
-    // 20260317-陈伟华-新增：绑定移动事件，实现网格吸附
-    this.on('object:moving', this.handleObjectMoving);
     // 20260318-陈伟华-移动结束后清除上次吸附位置，确保下次移动时方向判断正确
     this.on('object:modified', this._clearGridSnapLastPosition);
     // 20260317-陈伟华-新增：缩放前设置 origin
@@ -149,6 +149,8 @@ export class FabricCanvas extends Canvas {
   // 20260319-陈伟华-新增：记录移动开始时元素的原始位置，用于判断是否进入新移动
   private _dragStartObjLeft: number | undefined = undefined;
   private _dragStartObjTop: number | undefined = undefined;
+  /** 2026-09-14 chenweihua：拖拽期间缓存工作区原点，避免每帧 getObjects().find */
+  private _gridOriginCache: { x: number; y: number } | null = null;
 
   // 20260318-陈伟华-移动结束后清除移动开始时的元素位置，确保下次移动时方向判断正确
   // 20260319-陈伟华-同时清除移动开始时的元素位置
@@ -157,61 +159,70 @@ export class FabricCanvas extends Canvas {
     this._lastMoveTop = undefined;
     this._dragStartObjLeft = undefined;
     this._dragStartObjTop = undefined;
+    this._gridOriginCache = null;
   };
 
+  /** 工作区视觉左上角 = 网格原点（与格线绘制一致；拖拽内缓存） */
+  public getGridOrigin(): { x: number; y: number } {
+    if (this._gridOriginCache) return this._gridOriginCache;
+    const ws = this.getWorkSpaceDraw() as FabricObject | undefined;
+    if (ws?.getBoundingRect) {
+      const r = ws.getBoundingRect();
+      this._gridOriginCache = { x: r.left, y: r.top };
+    } else {
+      this._gridOriginCache = { x: (ws as any)?.left ?? 0, y: (ws as any)?.top ?? 0 };
+    }
+    return this._gridOriginCache;
+  }
+
+  /** 将世界坐标量化到当前格子 */
+  private quantizeLeftTop(left: number, top: number): { left: number; top: number } {
+    const gridSize = Math.max(this.gridSize, 1);
+    const { x: ox, y: oy } = this.getGridOrigin();
+    return {
+      left: Math.round((left - ox) / gridSize) * gridSize + ox,
+      top: Math.round((top - oy) / gridSize) * gridSize + oy
+    };
+  }
+
+  /**
+   * 2026-09-14 chenweihua：按视觉 AABB 左/上贴格（勿量化 obj.left/top——中心原点/描边会对不齐格线）。
+   */
+  public snapObjectAabbToGrid(obj: FabricObject): boolean {
+    if (!this.gridEnabled || !obj?.getBoundingRect) return false;
+    const rect = obj.getBoundingRect();
+    const q = this.quantizeLeftTop(rect.left, rect.top);
+    const dx = q.left - rect.left;
+    const dy = q.top - rect.top;
+    if (Math.abs(dx) < 1e-6 && Math.abs(dy) < 1e-6) return false;
+    obj.set({
+      left: (obj.left ?? 0) + dx,
+      top: (obj.top ?? 0) + dy
+    });
+    obj.setCoords();
+    return true;
+  }
+
+  /**
+   * 2026-09-14 chenweihua：开网格后移动必须视觉左/上贴格，步进=当前 gridSize。
+   */
   private handleObjectMoving = (e: any) => {
     if (!this.gridEnabled) return;
 
     const obj = e.target;
     if (!obj) return;
 
-    // 20260319-陈伟华-首次进入移动时记录初始位置（_lastMoveLeft）和元素初始位置（_dragStartObjLeft）
-    if (this._lastMoveLeft === undefined) {
-      this._lastMoveLeft = obj.left ?? 0;
-      this._lastMoveTop = obj.top ?? 0;
-      this._dragStartObjLeft = obj.left ?? 0;
-      this._dragStartObjTop = obj.top ?? 0;
-    }
-
     const rawLeft = obj.left ?? 0;
     const rawTop = obj.top ?? 0;
-    let left = rawLeft;
-    let top = rawTop;
-
-    // 20260319-陈伟华-循环吸附：每次接受后立即更新 _lastMoveLeft 为接受后的位置，重新计算 deltaX
-    // 这样确保连续快速拖动时每个网格单位只接受一次，不会累计误差导致元素跳离屏幕
-    while (true) {
-      const deltaX = left - (this._lastMoveLeft ?? 0);
-      const deltaY = top - (this._lastMoveTop ?? 0);
-      const absDeltaX = Math.abs(deltaX);
-      const absDeltaY = Math.abs(deltaY);
-
-      // 20260329-陈伟华-按1px 检测位置后吸附，避免至少滑动一整格才响应。当距离成 2px 时跳转；仍对齐 gridSize 网格线
-      if (absDeltaX < 1 && absDeltaY < 1) {
-        break;
-      }
-
-      // 判断主移动方向（位移最大的那个方向）
-      const directionX: 'left' | 'right' | undefined =
-        absDeltaX >= absDeltaY ? (deltaX > 0 ? 'right' : deltaX < 0 ? 'left' : undefined) : undefined;
-      const directionY: 'up' | 'down' | undefined =
-        absDeltaY > absDeltaX ? (deltaY > 0 ? 'down' : deltaY < 0 ? 'up' : undefined) : undefined;
-
-      if (directionX || directionY) {
-        // 2026-09-13 chenweihua：只算网格目标位，不写对象；交由 dragSnapCoordinator 一帧决议
-        const result = this.snapObjectToGridByDirection(obj, left, top, directionX, directionY, { apply: false });
-        if (result) {
-          left = result.newLeft;
-          top = result.newTop;
-        }
-      }
-
-      this._lastMoveLeft = left;
-      this._lastMoveTop = top;
+    if (this._dragStartObjLeft === undefined) {
+      this._dragStartObjLeft = rawLeft;
+      this._dragStartObjTop = rawTop;
     }
 
-    // 2026-09-13 chenweihua：网格优先级最低；有更高源时会被覆盖，无则本帧 flush 贴格
-    dragSnapCoordinator.proposeLeftTop(left !== rawLeft ? left : null, top !== rawTop ? top : null, 'grid', obj);
+    this.snapObjectAabbToGrid(obj);
+    this._lastMoveLeft = obj.left ?? 0;
+    this._lastMoveTop = obj.top ?? 0;
+    // 硬贴格后只 ensureFrame；grid 提案在仅边/等距改位时由 flush 再钉，避免每帧重复候选
     dragSnapCoordinator.ensureFrame(obj);
   };
 
@@ -229,29 +240,14 @@ export class FabricCanvas extends Canvas {
   }
 
   // 20260317-陈伟华-新增：将对象的坐标吸附到网格
-  private snapObjectToGrid(obj: FabricObject, options?: { adjustLeft?: boolean; adjustTop?: boolean }) {
-    const gridSize = Math.max(this.gridSize, 1);
-    const left = obj.left || 0;
-    const top = obj.top || 0;
-    const workSpaceDraw = this.getWorkSpaceDraw();
-    const offsetX = workSpaceDraw?.left || 0;
-    const offsetY = workSpaceDraw?.top || 0;
-    const adjustLeft = options?.adjustLeft ?? true;
-    const adjustTop = options?.adjustTop ?? true;
-    const snappedLeft = adjustLeft ? Math.round((left - offsetX) / gridSize) * gridSize + offsetX : left;
-    const snappedTop = adjustTop ? Math.round((top - offsetY) / gridSize) * gridSize + offsetY : top;
-    if (snappedLeft !== left || snappedTop !== top) {
-      obj.set({
-        left: snappedLeft,
-        top: snappedTop
-      });
-      obj.setCoords();
-    }
+  private snapObjectToGrid(obj: FabricObject, _options?: { adjustLeft?: boolean; adjustTop?: boolean }) {
+    this.snapObjectAabbToGrid(obj);
   }
 
   // 20260319-陈伟华-重构：按移动方向将对象对角吸附到网格线（向右移动则靠右吸附，向左则左边贴网格，向上下同理）
   // 返回吸附后的新位置{newLeft, newTop}，供调用方更新位置
   // options.apply=false：只算不写，供拖拽多源 snap 合并（2026-09-13 chenweihua）
+  // 2026-09-14 chenweihua：保留供兼容；移动主路径已改为 left/top 量化
   private snapObjectToGridByDirection(
     obj: FabricObject,
     currentLeft: number,
@@ -262,38 +258,28 @@ export class FabricCanvas extends Canvas {
   ): { newLeft: number; newTop: number } | null {
     if (!this.gridEnabled) return null;
     const gridSize = Math.max(this.gridSize, 1);
-    const workSpaceDraw = this.getWorkSpaceDraw();
-    const offsetX = workSpaceDraw?.left ?? 0;
-    const offsetY = workSpaceDraw?.top ?? 0;
+    const { x: offsetX, y: offsetY } = this.getGridOrigin();
 
-    // 20260319-陈伟华-修复：使用 currentLeft/currentTop（传入的实际位置）而非 getBoundingRect()
-    // getBoundingRect() 返回变换后位置（考虑 scaleX/scaleY/angle），与 obj.left/top 不同会导致吸附错误
     let newLeft: number = currentLeft;
     let newTop: number = currentTop;
 
     if (directionX === 'right') {
-      // 向右移动：计算当前右边缘应到的网格线位置，然后反算 left
-      // 元素宽度用 scaleX * width（原宽 * 水平缩放）
       const objWidth = (obj.width ?? 0) * (obj.scaleX ?? 1);
       const rightEdge = currentLeft + objWidth;
       const nextGridRight = Math.ceil((rightEdge - offsetX) / gridSize) * gridSize + offsetX;
       newLeft = nextGridRight - objWidth;
     } else if (directionX === 'left') {
-      // 向左移动：左边缘吸附到上一个网格线
       const leftEdge = currentLeft;
       const prevGridLeft = Math.floor((leftEdge - offsetX) / gridSize) * gridSize + offsetX;
       newLeft = prevGridLeft;
     }
 
     if (directionY === 'down') {
-      // 向下移动：计算当前下边缘应到的网格线位置，然后反算 top
-      // 元素高度用 scaleY * height（原高 * 垂直缩放）
       const objHeight = (obj.height ?? 0) * (obj.scaleY ?? 1);
       const bottomEdge = currentTop + objHeight;
       const nextGridBottom = Math.ceil((bottomEdge - offsetY) / gridSize) * gridSize + offsetY;
       newTop = nextGridBottom - objHeight;
     } else if (directionY === 'up') {
-      // 向上移动：上边缘吸附到上一个网格线
       const topEdge = currentTop;
       const prevGridTop = Math.floor((topEdge - offsetY) / gridSize) * gridSize + offsetY;
       newTop = prevGridTop;
@@ -311,15 +297,33 @@ export class FabricCanvas extends Canvas {
     return { newLeft, newTop };
   }
 
+  /**
+   * 2026-09-14 chenweihua：键盘移动后视觉左/上贴格（步进已在热键侧取 gridSize）。
+   */
+  public snapActiveObjectToGrid() {
+    if (!this.gridEnabled) return;
+    const obj = this.getActiveObject();
+    if (!obj) return;
+    this._gridOriginCache = null;
+    this.snapObjectAabbToGrid(obj);
+  }
+
   // 20260318-陈伟华-响应式调用：将当前选中对象在指定方向上吸附到网格线（每次调用按 gridSize 移动）
+  // 2026-09-14 chenweihua：按方向移一格后按 AABB 贴格
   public snapActiveObjectEdgeToGrid(direction: 'left' | 'right' | 'up' | 'down') {
     if (!this.gridEnabled) return;
     const obj = this.getActiveObject();
     if (!obj) return;
-    const directionX = direction === 'left' || direction === 'right' ? direction : undefined;
-    const directionY = direction === 'up' || direction === 'down' ? direction : undefined;
-    // 20260319-陈伟华-修复：传入 obj.left/obj.top，而非使用 getBoundingRect()
-    this.snapObjectToGridByDirection(obj, obj.left ?? 0, obj.top ?? 0, directionX, directionY);
+    const gridSize = Math.max(this.gridSize, 1);
+    let left = obj.left ?? 0;
+    let top = obj.top ?? 0;
+    if (direction === 'left') left -= gridSize;
+    else if (direction === 'right') left += gridSize;
+    else if (direction === 'up') top -= gridSize;
+    else if (direction === 'down') top += gridSize;
+    obj.set({ left, top });
+    obj.setCoords();
+    this.snapObjectAabbToGrid(obj);
   }
 
   // 允许随时绘制网格，只有一层：先清除历史网格 Line，再只画一层
@@ -504,10 +508,17 @@ export class FabricCanvas extends Canvas {
     let insertIndex: number;
 
     if (workSpaceDraw) {
-      wsLeft = workSpaceDraw.left || 0;
-      wsTop = workSpaceDraw.top || 0;
-      wsWidth = (workSpaceDraw.width || 0) * (workSpaceDraw.scaleX || 1);
-      wsHeight = (workSpaceDraw.height || 0) * (workSpaceDraw.scaleY || 1);
+      // 2026-09-14 chenweihua：与吸附同源——用视觉 AABB，避免 origin=center 时格线错位
+      const r = workSpaceDraw.getBoundingRect?.() ?? {
+        left: workSpaceDraw.left || 0,
+        top: workSpaceDraw.top || 0,
+        width: (workSpaceDraw.width || 0) * (workSpaceDraw.scaleX || 1),
+        height: (workSpaceDraw.height || 0) * (workSpaceDraw.scaleY || 1)
+      };
+      wsLeft = r.left;
+      wsTop = r.top;
+      wsWidth = r.width ?? 0;
+      wsHeight = r.height ?? 0;
       const workSpaceIndex = this.getObjects().indexOf(workSpaceDraw);
       insertIndex = workSpaceIndex >= 0 ? workSpaceIndex + 1 : this.getObjects().length;
     } else {

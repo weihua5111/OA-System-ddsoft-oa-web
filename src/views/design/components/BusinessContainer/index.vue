@@ -707,6 +707,24 @@ const onContainerNameChange = () => {
   }
 }
 
+/**
+ * 2026-09-14 chenweihua：updateOverlays 深拷贝兜底。
+ * searchConfig 等业务配置里可能混入 Vue Proxy / 函数 / 不可 clone 引用，
+ * 直接 structuredClone 会抛 DataCloneError 并在 object:modified 时刷屏。
+ */
+const safeCloneConfig = <T>(value: T): T => {
+  const raw = toRaw(value as any)
+  try {
+    return structuredClone(raw)
+  } catch {
+    try {
+      return JSON.parse(JSON.stringify(raw))
+    } catch {
+      return raw as T
+    }
+  }
+}
+
 // 更新覆盖层位置和内容
 const updateOverlays = () => {
   const [canvas] = useCanvas()
@@ -746,10 +764,9 @@ const updateOverlays = () => {
         }
       } else if (contentType === 'carousel') {
         // 使用深拷贝确保 Vue 响应式系统检测到变化
-        // 20260321-陈伟华-性能优化：使用 structuredClone 替代 JSON.parse(JSON.stringify())
         const carouselConfig = containerData.businessConfig.carouselConfig
         if (carouselConfig && carouselConfig.images && carouselConfig.images.length > 0) {
-          config = structuredClone(carouselConfig)
+          config = safeCloneConfig(carouselConfig)
         } else {
           placeholder = '请配置轮播图'
         }
@@ -757,8 +774,7 @@ const updateOverlays = () => {
         // 菜单配置
         const menuConfig = containerData.businessConfig.menuConfig
         if (menuConfig) {
-          // 20260321-陈伟华-性能优化：使用 structuredClone 替代 JSON.parse(JSON.stringify())
-          config = structuredClone(menuConfig)
+          config = safeCloneConfig(menuConfig)
         } else {
           placeholder = '请配置菜单'
         }
@@ -766,8 +782,7 @@ const updateOverlays = () => {
         // 应用配置
         const appConfig = containerData.businessConfig.appConfig
         if (appConfig && appConfig.customApps && appConfig.customApps.length > 0) {
-          // 20260321-陈伟华-性能优化：使用 structuredClone 替代 JSON.parse(JSON.stringify())
-          config = structuredClone(appConfig)
+          config = safeCloneConfig(appConfig)
         } else {
           placeholder = '请配置应用'
         }
@@ -775,8 +790,7 @@ const updateOverlays = () => {
         // 文件夹配置
         const folderConfig = containerData.businessConfig.folderConfig
         if (folderConfig && (folderConfig.localFolders?.length > 0 || folderConfig.folderIds?.length > 0)) {
-          // 20260321-陈伟华-性能优化：使用 structuredClone 替代 JSON.parse(JSON.stringify())
-          config = structuredClone(folderConfig)
+          config = safeCloneConfig(folderConfig)
         } else {
           placeholder = '请配置文件夹'
         }
@@ -784,23 +798,21 @@ const updateOverlays = () => {
         // 文章列表配置
         const articleListConfig = containerData.businessConfig.articleListConfig
         // 总是显示列表（使用模拟数据）
-        // 20260321-陈伟华-性能优化：使用 structuredClone 替代 JSON.parse(JSON.stringify())
-        config = structuredClone(articleListConfig || {})
+        config = safeCloneConfig(articleListConfig || {})
       } else if (contentType === 'search') {
         // 搜索配置
         const searchConfig = containerData.businessConfig.searchConfig
         if (searchConfig) {
-          // 20260321-陈伟华-性能优化：使用 structuredClone 替代 JSON.parse(JSON.stringify())
-          config = structuredClone(searchConfig)
+          config = safeCloneConfig(searchConfig)
         } else {
           placeholder = '请配置搜索'
         }
       } else if (contentType === 'serviceHall' || contentType === 'procurement') {
         // 20260422-政务服务大厅/招标采购配置（使用内嵌静态数据，无需额外配置）
-        config = structuredClone(containerData.businessConfig)
+        config = safeCloneConfig(containerData.businessConfig)
       } else if (['employeeService', 'appWorkbench', 'helpCenter', 'projectManage', 'contractManage', 'hrManage', 'appCenter', 'homeTemplate', 'loginPage', 'trainingPlatform', 'userInfoOne', 'userInfoTwo', 'userInfoThree', 'quickApp', 'quickApp2', 'quickApp3', 'recentApp', 'businessPanel', 'processStart', 'flowReport', 'comment', 'messagePanel1', 'messagePanel2', 'newsPanel', 'newsPanel2', 'noticePanel', 'noticePanel2', 'calendar', 'calendar1', 'calendar2', 'conferencePanel', 'conferencePanel2', 'projectPanel', 'projectPanel2', 'taskPanel', 'taskPanel1', 'taskPanel2', 'taskPanel3', 'backlogPanel', 'backlogPanel2', 'workGroup', 'keyTask', 'fliePanel', 'checkIn', 'checkIn2', 'checkIn3', 'checkIn4', 'checkInPanel1', 'weather', 'dataSelector', 'tableComponent', 'rankingList', 'dataCenter', 'statistical', 'slideshow', 'carouselPanel', 'mindmap', 'addressBook', 'addressBook2', 'addressBook3', 'mealPanel', 'dutyManagement', 'affairsTopic', 'newFlow', 'affairsPlatformNav', 'carouselBanner', 'solidBanner', 'dynamicData', 'todoData', 'noticeColumn', 'quickEntry', 'systemApps', 'commonMaterials'].includes(contentType)) {
         // 20260428-首页面板业务组件配置
-        config = structuredClone(containerData.businessConfig)
+        config = safeCloneConfig(containerData.businessConfig)
       }
 
       // 计算响应式尺寸和变换矩阵 (同步更新，无延迟)
@@ -829,7 +841,7 @@ const updateOverlays = () => {
         id: container.id as string,
         type: contentType,
         config,
-        titleConfig: structuredClone(toRaw(containerData.titleConfig)),  // 20260428-标题配置
+        titleConfig: safeCloneConfig(containerData.titleConfig),  // 20260428-标题配置
         menuConfig: contentType === 'menu' ? config : null,  // 菜单配置
         appConfig: contentType === 'app' ? config : null,    // 应用配置
         folderConfig: contentType === 'folder' ? config : null, // 文件夹配置
@@ -890,9 +902,7 @@ onMounted(() => {
       // 高频事件使用节流版本，低频事件直接调用
       canvas.on('after:render', throttledUpdateOverlays)
       canvas.on('object:modified', updateOverlays)
-      canvas.on('object:moving', throttledUpdateOverlays)
-      canvas.on('object:scaling', throttledUpdateOverlays)
-      canvas.on('object:rotating', throttledUpdateOverlays)
+      // 2026-09-14 chenweihua：移动/缩放/旋转不再单独刷 overlay（after:render 已跟绘），去掉热路径 deep clone
       canvas.on('mouse:wheel', throttledUpdateOverlays)
       canvas.on('viewport:transform', throttledUpdateOverlays)
       canvas.on('object:added', updateOverlays)
@@ -940,9 +950,6 @@ onUnmounted(() => {
   if (canvas) {
     canvas.off('after:render', throttledUpdateOverlays)
     canvas.off('object:modified', updateOverlays)
-    canvas.off('object:moving', throttledUpdateOverlays)
-    canvas.off('object:scaling', throttledUpdateOverlays)
-    canvas.off('object:rotating', throttledUpdateOverlays)
     canvas.off('mouse:wheel', throttledUpdateOverlays)
     canvas.off('viewport:transform', throttledUpdateOverlays)
     canvas.off('object:added', updateOverlays)

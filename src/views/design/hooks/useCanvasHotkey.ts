@@ -1,32 +1,43 @@
-﻿import { storeToRefs } from "pinia";
-import { useMainStore, useTemplatesStore, useKeyboardStore, useFabricStore } from "@/views/design/store";
-import { KEYS } from "@/views/design/configs/hotkey";
-import useHandleCreate from "@/views/design/hooks/useHandleCreate";
-import useCanvasScale from "@/views/design/hooks/useCanvasScale";
-import useCanvas from "@/views/design/views/Canvas/useCanvas";
-import { Textbox, loadSVGFromString } from "fabric";
-import { getImageDataURL, getImageText } from "@/views/design/utils/image";
-import { uploadFile } from "@/views/design/api/file";
-import useHandleTemplate from "./useHandleTemplate";
-import useHandleElement from "./useHandleElement";
-import useHistorySnapshot from "./useHistorySnapshot";
-import { CanvasElement, GroupElement } from "@/views/design/types/canvas";
-import { ElementNames } from "@/views/design/types/elements";
+import { storeToRefs } from 'pinia';
 import { ElMessage } from 'element-plus';
+import type { Textbox } from 'fabric';
+import { loadSVGFromString } from 'fabric';
+import { useFabricStore, useKeyboardStore, useMainStore, useTemplatesStore } from '@/views/design/store';
+import { KEYS } from '@/views/design/configs/hotkey';
+import useHandleCreate from '@/views/design/hooks/useHandleCreate';
+import useCanvasScale from '@/views/design/hooks/useCanvasScale';
+import useCanvas from '@/views/design/views/Canvas/useCanvas';
+import { getImageDataURL, getImageText } from '@/views/design/utils/image';
+import { uploadFile } from '@/views/design/api/file';
+import type { CanvasElement, GroupElement } from '@/views/design/types/canvas';
+import { ElementNames } from '@/views/design/types/elements';
+import useHandleTemplate from './useHandleTemplate';
+import useHandleElement from './useHandleElement';
+import useHistorySnapshot from './useHistorySnapshot';
 
 export default () => {
   const mainStore = useMainStore();
   const keyboardStore = useKeyboardStore();
   const templatesStore = useTemplatesStore();
   const fabricStore = useFabricStore();
-  const { disableHotkeys, handleElement, canvasObject, handleElementId, thumbnailsFocus, drawAreaFocus } = storeToRefs(mainStore);
+  const { disableHotkeys, handleElement, canvasObject, handleElementId, thumbnailsFocus, drawAreaFocus } =
+    storeToRefs(mainStore);
   const { gridEnabled, gridSize } = storeToRefs(fabricStore);
   const { currentTemplate, templateIndex } = storeToRefs(templatesStore);
   const { ctrlKeyState, shiftKeyState, spaceKeyState } = storeToRefs(keyboardStore);
 
   const { copyTemplate, cutTemplate, deleteTemplate, updateTemplateIndex } = useHandleTemplate();
 
-  const { copyElement, cutElement, pasteElement, deleteElement, moveElement, lockElement, combineElements, uncombineElements } = useHandleElement();
+  const {
+    copyElement,
+    cutElement,
+    pasteElement,
+    deleteElement,
+    moveElement,
+    lockElement,
+    combineElements,
+    uncombineElements
+  } = useHandleElement();
   const { createImageElement, createTextElement } = useHandleCreate();
 
   const { redo, undo } = useHistorySnapshot();
@@ -69,7 +80,7 @@ export default () => {
 
       if (canvasObject.value.type === ElementNames.ACTIVE) {
         const activeElement = canvasObject.value as GroupElement;
-        activeElement.forEachObject((item) => {
+        activeElement.forEachObject(item => {
           if ((item as CanvasElement).id === 'WorkSpaceDrawType') return;
           deleteElement((item as CanvasElement).id);
         });
@@ -81,8 +92,8 @@ export default () => {
 
   const move = (key: string) => {
     if (canvasObject.value) {
-      // 20260329-陈伟华-方向键组：1px 步进，网格开启时用snapActiveObjectEdgeToGrid 吸附网格
-      const step = 1;
+      // 2026-09-14 chenweihua：开网格时步进=当前格子大小（改格子即时生效）；关网格仍 1px
+      const step = gridEnabled.value ? Math.max(gridSize.value || 10, 1) : 1;
       moveElement(key, step);
     } else if (key === KEYS.UP || key === KEYS.DOWN) updateTemplateIndex(key);
   };
@@ -91,7 +102,7 @@ export default () => {
     if (document.activeElement === document.body) {
       e.preventDefault();
     }
-  }
+  };
 
   const keydownListener = (e: KeyboardEvent) => {
     const [canvas] = useCanvas();
@@ -227,36 +238,40 @@ export default () => {
     if (spaceKeyState.value) keyboardStore.setSpaceKeyState(false);
   };
 
-  const pasteListener = async (event: { preventDefault: () => void; clipboardData: any; originalEvent: { clipboardData: any } }) => {
-    const { pasteElement } = useHandleElement()
+  const pasteListener = async (event: {
+    preventDefault: () => void;
+    clipboardData: any;
+    originalEvent: { clipboardData: any };
+  }) => {
+    const { pasteElement } = useHandleElement();
     const [canvas] = useCanvas();
     if (document.activeElement === document.body) {
       event.preventDefault();
     } else {
-      return
+      return;
     }
 
     const items = (event.clipboardData || event.originalEvent.clipboardData).items;
-    const fileAccept = ".pdf,.psd,.cdr,.ai,.svg,.jpg,.jpeg,.png,.webp,.json";
+    const fileAccept = '.pdf,.psd,.cdr,.ai,.svg,.jpg,.jpeg,.png,.webp,.json';
     const { addTemplate } = useHandleTemplate();
     const { setCanvasTransform } = useCanvasScale();
-    for (let item of items) {
-      if (item.kind === "file") {
+    for (const item of items) {
+      if (item.kind === 'file') {
         const file = item.getAsFile();
-        const curFileSuffix: string | undefined = file.name.split(".").pop();
-        if (!fileAccept.split(",").includes(`.${curFileSuffix}`)) return;
-        if (curFileSuffix === "svg") {
+        const curFileSuffix: string | undefined = file.name.split('.').pop();
+        if (!fileAccept.split(',').includes(`.${curFileSuffix}`)) return;
+        if (curFileSuffix === 'svg') {
           const dataText = await getImageText(file);
           const content = await loadSVGFromString(dataText);
           canvas.add(...content.objects);
           canvas.renderAll();
         }
-        if (curFileSuffix === "json") {
+        if (curFileSuffix === 'json') {
           const dataText = await getImageText(file);
           const template = JSON.parse(dataText);
           addTemplate(template);
         }
-        if (item.type.indexOf("image/") === 0) {
+        if (item.type.indexOf('image/') === 0) {
           const imageUrl = URL.createObjectURL(file);
           createImageElement(imageUrl);
         }
@@ -267,15 +282,15 @@ export default () => {
           await templatesStore.addTemplate(template);
           setCanvasTransform();
         }
-      } else if (item.kind === "string" && item.type.indexOf("text/plain") === 0) {
+      } else if (item.kind === 'string' && item.type.indexOf('text/plain') === 0) {
         item.getAsString((text: any) => {
           const activeObject = canvas.getActiveObject() as Textbox;
-          if (activeObject && (activeObject.type === "textbox" || activeObject.type === "i-text")) {
+          if (activeObject && (activeObject.type === 'textbox' || activeObject.type === 'i-text')) {
             const cursorPosition = activeObject.selectionStart;
             const textBeforeCursorPosition = activeObject.text.substring(0, cursorPosition);
             const textAfterCursorPosition = activeObject.text.substring(cursorPosition);
 
-            activeObject.set("text", textBeforeCursorPosition + text + textAfterCursorPosition);
+            activeObject.set('text', textBeforeCursorPosition + text + textAfterCursorPosition);
 
             activeObject.selectionStart = cursorPosition + text.length;
             activeObject.selectionEnd = cursorPosition + text.length;
@@ -296,6 +311,6 @@ export default () => {
   return {
     keydownListener,
     keyupListener,
-    pasteListener,
+    pasteListener
   };
 };

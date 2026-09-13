@@ -1,6 +1,7 @@
 /**
  * 2026-09-14 chenweihua：统一专业吸附策略（移动 / 中边 / 四角 / 网格）
  * Figma 向：靠近即吸、滞回脱粘、边对齐 > 等距 > 网格
+ * 开网格时：移动左/上硬贴格；缩放被拖边按半格容差贴格（不受 SNAP_TOLERANCE=6 限制）
  */
 
 export const SNAP_TOLERANCE = 6;
@@ -37,8 +38,12 @@ export function createStickyState(): StickyState {
   return { x: null, y: null };
 }
 
-/** 进入容差 / 已吸时用释放容差 */
-export function withinSnapRange(delta: number, sticky: boolean): boolean {
+/** 进入容差 / 已吸时用释放容差；网格用半格，避免 gridSize>6 时永远吸不上 */
+export function withinSnapRange(delta: number, sticky: boolean, kind?: SnapKind, gridSize?: number): boolean {
+  if (kind === 'grid' && gridSize && gridSize > 0) {
+    const half = Math.max(gridSize / 2, SNAP_TOLERANCE);
+    return Math.abs(delta) <= (sticky ? Math.max(half, SNAP_RELEASE) : half);
+  }
   const tol = sticky ? SNAP_RELEASE : SNAP_TOLERANCE;
   return Math.abs(delta) <= tol;
 }
@@ -49,14 +54,15 @@ export function withinSnapRange(delta: number, sticky: boolean): boolean {
  */
 export function pickBestPerAxis(
   candidates: SnapAxisCandidate[],
-  sticky: StickyState
+  sticky: StickyState,
+  gridSize?: number
 ): { x: SnapAxisCandidate | null; y: SnapAxisCandidate | null } {
   const filterAxis = (axis: SnapAxis) => {
     const stick = sticky[axis];
     const list = candidates.filter(c => {
       if (c.axis !== axis) return false;
       const isSticky = Boolean(stick && stick.kind === c.kind && Math.abs(stick.value - c.value) < 0.5);
-      return withinSnapRange(c.delta, isSticky);
+      return withinSnapRange(c.delta, isSticky, c.kind, gridSize);
     });
     if (list.length === 0) {
       sticky[axis] = null;

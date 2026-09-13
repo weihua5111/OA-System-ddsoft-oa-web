@@ -188,14 +188,15 @@ export class FabricGuide extends Disposable {
 
   private getObjDraggingObjCoords(activeObject: FabricObject): ACoordsAppendCenter {
     const coords = this.getCoords(activeObject);
-    const centerPoint = this.calcCenterPointByACoords(coords).subtract(activeObject.getCenterPoint());
+    const center = activeObject.getCenterPoint();
+    const centerPoint = this.calcCenterPointByACoords(coords).subtract(center);
     const newCoords = Keys(coords).map(key => coords[key].subtract(centerPoint));
     return {
       tl: newCoords[0],
       tr: newCoords[1],
       br: newCoords[2],
       bl: newCoords[3],
-      c: activeObject.getCenterPoint()
+      c: center
     };
   }
 
@@ -246,6 +247,12 @@ export class FabricGuide extends Disposable {
     const objCoordsByMovingDistance = this.getObjDraggingObjCoords(activeObject);
     const snapXPoints: Set<number> = new Set();
     const snapYPoints: Set<number> = new Set();
+    // 2026-09-14 chenweihua：对齐命中复用 active 坐标，避免内层反复 getCoords
+    const activeACoords = this.getCoords(activeObject);
+    const activeObjCoordsForLine = {
+      ...activeACoords,
+      c: this.calcCenterPointByACoords(activeACoords)
+    } as ACoordsAppendCenter;
 
     for (let i = canvasObjects.length; i--;) {
       const other = canvasObjects[i];
@@ -277,11 +284,7 @@ export class FabricGuide extends Disposable {
             const offset = objCoordsByMovingDistance[activeObjPoint].y - y;
             snapYPoints.add(objCoordsByMovingDistance.c.y - offset);
 
-            const aCoords = this.getCoords(activeObject);
-            const { x1, x2 } = calcHorizontalLineCoords(objPoint, {
-              ...aCoords,
-              c: this.calcCenterPointByACoords(aCoords)
-            } as ACoordsAppendCenter);
+            const { x1, x2 } = calcHorizontalLineCoords(objPoint, activeObjCoordsForLine);
             this.horizontalLines.push({ y, x1, x2 });
           }
         });
@@ -310,11 +313,7 @@ export class FabricGuide extends Disposable {
             const offset = objCoordsByMovingDistance[activeObjPoint].x - x;
             snapXPoints.add(objCoordsByMovingDistance.c.x - offset);
 
-            const aCoords = this.getCoords(activeObject);
-            const { y1, y2 } = calcVerticalLineCoords(objPoint, {
-              ...aCoords,
-              c: this.calcCenterPointByACoords(aCoords)
-            } as ACoordsAppendCenter);
+            const { y1, y2 } = calcVerticalLineCoords(objPoint, activeObjCoordsForLine);
             this.verticalLines.push({ x, y1, y2 });
           }
         });

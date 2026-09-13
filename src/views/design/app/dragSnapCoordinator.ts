@@ -293,9 +293,10 @@ class DragSnapCoordinator {
         const sx0 = obj?.scaleX;
         const sy0 = obj?.scaleY;
         this.needsRender = false;
-        const jobs = [...this.works.values()];
-        this.works.clear();
-        for (const job of jobs) {
+        // 2026-09-14 chenweihua：避免每帧复制 Map values 数组
+        const jobs = this.works;
+        this.works = new Map();
+        for (const job of jobs.values()) {
           job();
         }
         this.flush();
@@ -341,7 +342,10 @@ class DragSnapCoordinator {
     this.propY = null;
     if (!obj) return;
 
-    const { x, y } = pickBestPerAxis(candidates, this.sticky);
+    const canvas = obj.canvas as any;
+    const gridOn = Boolean(canvas?.gridEnabled);
+    const gridSize = Math.max(canvas?.gridSize || 10, 1);
+    const { x, y } = pickBestPerAxis(candidates, this.sticky, gridOn ? gridSize : undefined);
     let px = x ? { value: x.value, kind: x.kind, priority: x.priority } : null;
     let py = y ? { value: y.value, kind: y.kind, priority: y.priority } : null;
 
@@ -364,6 +368,27 @@ class DragSnapCoordinator {
         this.sticky.y = null;
       }
     }
+    // 2026-09-14 chenweihua：开网格时最终必须视觉左/上贴格
+    // 若本帧仅有 grid（或无边/等距改位），同步路径已贴格，跳过第二次 getBoundingRect/setCoords
+    if (gridOn) {
+      const edgeOrSpacing = (px && px.kind !== 'grid') || (py && py.kind !== 'grid');
+      if (edgeOrSpacing) {
+        const nl = px ? px.value : obj.left;
+        const nt = py ? py.value : obj.top;
+        if (nl != null && nt != null && Number.isFinite(nl) && Number.isFinite(nt)) {
+          if (nl !== obj.left || nt !== obj.top) {
+            obj.set({ left: nl, top: nt });
+            obj.setCoords();
+          }
+        }
+        this.pinAabbToGrid(obj, gridSize);
+      } else {
+        this.syncActiveTransformOriginal(obj);
+        this.notePosition(obj);
+      }
+      return;
+    }
+
     if (!px && !py) {
       this.notePosition(obj);
       return;
@@ -385,6 +410,67 @@ class DragSnapCoordinator {
     this.needsRender = true;
   }
 
+  private quantizeWorldLeftTop(
+    left: number,
+    top: number,
+    gridSize: number,
+    canvas: any
+  ): { left: number; top: number } {
+    let ox = 0;
+    let oy = 0;
+    if (typeof canvas?.getGridOrigin === 'function') {
+      const o = canvas.getGridOrigin();
+      ox = o?.x ?? 0;
+      oy = o?.y ?? 0;
+    } else {
+      const ws = canvas?.getObjects?.()?.find?.((o: any) => o.id === 'WorkSpaceDrawType');
+      if (ws?.getBoundingRect) {
+        const r = ws.getBoundingRect();
+        ox = r.left;
+        oy = r.top;
+      } else {
+        ox = ws?.left ?? 0;
+        oy = ws?.top ?? 0;
+      }
+    }
+    return {
+      left: Math.round((left - ox) / gridSize) * gridSize + ox,
+      top: Math.round((top - oy) / gridSize) * gridSize + oy
+    };
+  }
+
+  /** 视觉 AABB 左/上贴格（兼容中心原点） */
+  private pinAabbToGrid(obj: FabricObject, gridSize: number) {
+    const canvas = obj.canvas as any;
+    if (typeof canvas?.snapObjectAabbToGrid === 'function') {
+      const changed = canvas.snapObjectAabbToGrid(obj);
+      this.syncActiveTransformOriginal(obj);
+      this.notePosition(obj);
+      if (changed) this.needsRender = true;
+      return;
+    }
+    const rect = obj.getBoundingRect();
+    const q = this.quantizeWorldLeftTop(rect.left, rect.top, gridSize, canvas);
+    const dx = q.left - rect.left;
+    const dy = q.top - rect.top;
+    if (Math.abs(dx) < 1e-6 && Math.abs(dy) < 1e-6) {
+      this.notePosition(obj);
+      return;
+    }
+    obj.set({
+      left: (obj.left ?? 0) + dx,
+      top: (obj.top ?? 0) + dy
+    });
+    obj.setCoords();
+    this.syncActiveTransformOriginal(obj);
+    this.notePosition(obj);
+    this.needsRender = true;
+  }
+
+  private pinLeftTopToGrid(obj: FabricObject, gridSize: number) {
+    this.pinAabbToGrid(obj, gridSize);
+  }
+
   private flushResize() {
     const obj = this.target;
     const prop = this.resizeProp;
@@ -401,6 +487,8 @@ class DragSnapCoordinator {
     };
 
     const edges: Partial<Record<ResizeEdge, number>> = {};
+    const canvas = obj.canvas as any;
+    const gridSize = Math.max(canvas?.gridSize || 10, 1);
     for (const edge of Object.keys(prop.edges) as ResizeEdge[]) {
       const info = prop.edges[edge];
       if (!info) continue;
@@ -409,7 +497,15 @@ class DragSnapCoordinator {
       const axis: 'x' | 'y' = edge === 'left' || edge === 'right' ? 'x' : 'y';
       const stick = this.sticky[axis];
       const isSticky = Boolean(stick && Math.abs(stick.value - info.value) < 0.5);
-      const tol = isSticky ? SNAP_RELEASE : SNAP_TOLERANCE;
+      // 网格：半格容差，避免 gridSize>6 时右边/下边吸不上
+      const tol =
+        info.kind === 'grid'
+          ? isSticky
+            ? Math.max(gridSize / 2, SNAP_RELEASE)
+            : Math.max(gridSize / 2, SNAP_TOLERANCE)
+          : isSticky
+            ? SNAP_RELEASE
+            : SNAP_TOLERANCE;
       if (Math.abs(delta) > tol) continue;
       if (info.kind !== 'grid' && Math.abs(delta) > MAX_SOFT_DELTA) continue;
       edges[edge] = info.value;
@@ -421,7 +517,6 @@ class DragSnapCoordinator {
     this.resizeApplyHandler(obj, prop.corner, prop.start, edges);
     // 同步 transform，避免下一帧 Fabric 按旧 original 弹回
     this.syncActiveTransformOriginal(obj);
-    const canvas = obj.canvas as any;
     const tr = canvas?._currentTransform;
     if (tr?.original && tr.target === obj) {
       tr.original.scaleX = obj.scaleX;

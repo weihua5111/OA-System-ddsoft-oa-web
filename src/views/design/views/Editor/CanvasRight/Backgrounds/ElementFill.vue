@@ -1,274 +1,28 @@
-﻿<template>
-  <div class="background-content">
-    <!-- 避免 el-col 被压缩改为 flex 双列等宽 + 颜色/图选择器原布局 -->
-    <div class="row fill-toolbar-row">
-      <div class="fill-toolbar-cell">
-        <el-select
-          v-model="background.fillType"
-          size="small"
-          class="fill-toolbar-select"
-          @change="changeBackgroundType"
-        >
-          <el-option v-for="item in BackgroundFillMode" :key="item.id" :label="item.name" :value="item.id"></el-option>
-        </el-select>
-      </div>
-
-      <div class="fill-toolbar-cell fill-toolbar-cell--right">
-        <template v-if="background.fillType === 0">
-          <el-popover trigger="click" placement="bottom" :width="265">
-            <template #reference>
-              <ColorButton :color="background.fill || '#fff'" />
-            </template>
-            <ColorPicker :modelValue="background.fill" @update:modelValue="(color: string) => updateBackground({color: color, fill: color})" />
-          </el-popover>
-        </template>
-
-        <el-select
-          v-else-if="background.fillType === 1"
-          v-model="background.imageSize"
-          size="small"
-          class="fill-toolbar-select"
-          @change="changeImageSize"
-        >
-          <el-option v-for="item in BackgroundFillImageMode" :key="item.id" :label="item.name" :value="item.id"></el-option>
-        </el-select>
-
-        <el-select
-          v-else-if="background.fillType === 2"
-          v-model="background.gradientType"
-          size="small"
-          class="fill-toolbar-select"
-          @change="changeGradientType"
-        >
-          <el-option v-for="item in BackgroundFillGradientMode" :key="item.id" :value="item.value" :label="item.name"></el-option>
-        </el-select>
-
-        <el-select
-          v-else-if="background.fillType === 3"
-          v-model="gridColorMode"
-          size="small"
-          class="fill-toolbar-select"
-          @change="changeGridColorMode"
-        >
-          <el-option v-for="item in BackgroundFillGridMode" :key="item.id" :label="item.name" :value="item.value"></el-option>
-        </el-select>
-
-        <el-button v-else-if="background.fillType === 4" class="full-row" size="small" @click="generateShadingBackgroundRandom">
-          {{ $t('style.randomShape') }}
-        </el-button>
-      </div>
-    </div>
-
-    <!-- 图片填充 -->
-    <div v-if="background.fillType === 1">
-      <FileInput @change="(files: FileList) => uploadBackgroundImage(files)" class="mb-10">
-        <div class="background-image">
-          <div class="content" :style="{ backgroundImage: `url(${background.imageURL})` }">
-            <IconPlus />
-          </div>
-        </div>
-      </FileInput>
-    </div>
-
-    <!-- 渐变填充 -->
-    <div v-if="background.fillType === 2">
-      <div class="background-gradient-body">
-        <div class="gradient-content" v-for="(item, nameIndex) in GradientColorLibs" :key="nameIndex" :value="item.name" @click.stop="changeGradientName(item.name)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-          <GradientFill :name="item.name" :type="background.gradientType" :colors="item.colors"></GradientFill>
-        </div>
-      </div>
-      <el-row>
-        <el-col :span="7" class="slider-name">{{$t('style.opacity')}}：</el-col>
-        <el-col :span="13">
-          <el-slider class="common-slider" :min="0" :max="1" :step="0.01" v-model="gradientOpacity" @change="generateGradientBackground" />
-        </el-col>
-        <el-col :span="4" class="slider-num">{{ gradientOpacity }}</el-col>
-      </el-row>
-      <el-row v-if="background.gradientType === 'linear'">
-        <el-col :span="7" class="slider-name">{{$t('style.gradientAngle')}}：</el-col>
-        <el-col :span="13">
-          <el-slider class="common-slider" :min="0" :max="360" :step="1" v-model="gradientRotate" @change="generateGradientBackground" />
-        </el-col>
-        <el-col :span="4" class="slider-num">{{ gradientRotate }}</el-col>
-      </el-row>
-      <el-row>
-        <el-col :span="7" class="slider-name">{{$t('style.horizontalPosition')}}：</el-col>
-        <el-col :span="13">
-          <el-slider class="common-slider" :min="0" :max="1" :step="0.01" v-model="gradientOffsetX" @change="generateGradientBackground" />
-        </el-col>
-        <el-col :span="4" class="slider-num">{{ gradientOffsetX }}</el-col>
-      </el-row>
-      <el-row>
-        <el-col :span="7" class="slider-name">{{$t('style.verticalPosition')}}：</el-col>
-        <el-col :span="13">
-          <el-slider class="common-slider" :min="0" :max="1" :step="0.01" v-model="gradientOffsetY" @change="generateGradientBackground" />
-        </el-col>
-        <el-col :span="4" class="slider-num">{{ gradientOffsetY }}</el-col>
-      </el-row>
-      <div class="row">
-        <div v-for="(item, index) in background.gradientColor" :key="index" class="gradient-box">
-          <el-popover trigger="click" width="265">
-            <template #reference>
-              <ColorButton :color="item.color || '#fff'" />
-            </template>
-            <ColorPicker :modelValue="item.color" @update:modelValue="(color: string) => updateGradientBackground(index, color)" />
-          </el-popover>
-        </div>
-      </div>
-    </div>
-
-    <!-- 网格填充 -->
-    <div class="mb-10" v-if="background.fillType === 3">
-      <el-row>
-        <el-col :span="4" class="slider-name">{{$t('style.strength')}}：</el-col>
-        <el-col :span="16">
-          <el-slider class="common-slider" :min="0" :max="1" :step="0.01" v-model="gridStrengthRef" @change="changeGridStrength" />
-        </el-col>
-        <el-col :span="4" class="slider-num">{{ gridStrengthRef }}</el-col>
-      </el-row>
-      <el-row>
-        <el-col :span="4" class="slider-name">{{$t('style.variance')}}：</el-col>
-        <el-col :span="16">
-          <el-slider class="common-slider" :min="0" :max="1" :step="0.01" v-model="gridVarianceRef" @change="changeGridVariance" />
-        </el-col>
-        <el-col :span="4" class="slider-num">{{ gridVarianceRef }}</el-col>
-      </el-row>
-      <el-row class="mb-10">
-        <el-col :span="4" class="slider-name">{{$t('style.size')}}：</el-col>
-        <el-col :span="16">
-          <el-slider class="common-slider" :min="0.1" :max="0.25" :step="0.01" v-model="gridSizeRef" @change="changeGridSize" />
-        </el-col>
-        <el-col :span="4" class="slider-num">{{ gridSizeRef }}</el-col>
-      </el-row>
-      <el-row class="mb-10">
-        <el-button class="full-row" @click="generateGridBackgroundRandom">{{$t('style.randomGeneration')}}</el-button>
-      </el-row>
-      <el-row class="mb-10">
-        <el-radio-group class="full-ratio" v-model="isGridLibData">
-          <el-radio-button :value="true">{{$t('style.colorSelect')}}</el-radio-button>
-          <el-radio-button :value="false">{{$t('style.customize')}}</el-radio-button>
-        </el-radio-group>
-      </el-row>
-      <el-row>
-        <el-button class="full-row" v-if="isGridLibData" @click="generateGridBackgroundRandColor">
-          <IconShuffleOne />
-        </el-button>
-        <el-button class="full-row" v-else @click="showGridColorSelf">
-          <IconPlus />
-        </el-button>
-      </el-row>
-      <div class="mt-10" v-if="isGridLibData">
-        <div class="row color-contianer" v-for="(item, index) in GridColorLibs" :key="index">
-          <div v-for="color in item.color" :key="color" class="color-box" :style="{ backgroundColor: color }" @click="changeGridColor(item.color)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"></div>
-        </div>
-      </div>
-      <div class="mt-10" v-else>
-        <div :class="[item.length > 0 ? 'row' : '', 'color-contianer']" v-for="(item, index) in gridColorRecent" :key="index">
-          <div v-for="color in item" :key="color" class="color-box" :style="{ backgroundColor: color }" @click="changeGridColor(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 底色填充 -->
-    <div class="mb-10" v-if="background.fillType === 4">
-      <el-row>
-        <el-col :span="7" class="slider-name">{{$t('style.graphScale')}}：</el-col>
-        <el-col :span="13">
-          <el-slider class="common-slider" :min="1" :max="shadingColorLib.maxScale" :step="1" v-model="shadingBackground.scale" @change="changeShadingZoom" />
-        </el-col>
-        <el-col :span="4" class="slider-num">{{ shadingBackground.colorCounts }}</el-col>
-      </el-row>
-      <el-row>
-        <el-col :span="7" class="slider-name">{{$t('style.horizontalPosition')}}：</el-col>
-        <el-col :span="13">
-          <el-slider class="common-slider" :min="0" :max="shadingColorLib.width * 2" :step="1" v-model="shadingBackground.moveLeft" @change="changeShadingHorizontal" />
-        </el-col>
-        <el-col :span="4" class="slider-num">{{ shadingBackground.moveLeft }}</el-col>
-      </el-row>
-      <el-row>
-        <el-col :span="7" class="slider-name">{{$t('style.verticalPosition')}}：</el-col>
-        <el-col :span="13">
-          <el-slider class="common-slider" :min="0" :max="shadingColorLib.height" :step="1" v-model="shadingBackground.moveTop" @change="changeShadingVertical" />
-        </el-col>
-        <el-col :span="4" class="slider-num">{{ shadingBackground.moveTop }}</el-col>
-      </el-row>
-
-      <el-row v-if="shadingColorLib.mode === 'stroke-join' || shadingColorLib.mode === 'stroke'">
-        <el-col :span="7" class="slider-name">{{$t('style.lineThickness')}}：</el-col>
-        <el-col :span="13">
-          <el-slider class="common-slider" :min="0.5" :max="shadingColorLib.maxStroke" :step="0.5" v-model="shadingBackground.stroke" @change="changeShadingStroke" />
-        </el-col>
-        <el-col :span="4" class="slider-num">{{ shadingBackground.stroke }}</el-col>
-      </el-row>
-
-      <el-row v-if="shadingColorLib.maxSpacing[0] > 0">
-        <el-col :span="7" class="slider-name">{{$t('style.verticalSpace')}}：</el-col>
-        <el-col :span="13">
-          <el-slider class="common-slider" :min="0" :max="shadingColorLib.maxSpacing[0]" :step="0.5" v-model="shadingBackground.spacing[0]" @change="changeShadingHSpacing" />
-        </el-col>
-        <el-col :span="4" class="slider-num">{{ shadingBackground.spacing[0] }}</el-col>
-      </el-row>
-
-      <el-row v-if="shadingColorLib.maxSpacing[1] > 0">
-        <el-col :span="7" class="slider-name">{{$t('style.horizontalSpace')}}：</el-col>
-        <el-col :span="13">
-          <el-slider class="common-slider" :min="0" :max="shadingColorLib.maxSpacing[1]" :step="0.5" v-model="shadingBackground.spacing[1]" @change="changeShadingVSpacing" />
-        </el-col>
-        <el-col :span="4" class="slider-num">{{ shadingBackground.spacing[1] }}</el-col>
-      </el-row>
-
-      <el-row>
-        <el-col :span="7" class="slider-name">{{$t('style.rotationAngle')}}：</el-col>
-        <el-col :span="13">
-          <el-slider class="common-slider" :min="0" :max="180" :step="1" v-model="shadingBackground.angle" @change="changeShadingAngle" />
-        </el-col>
-        <el-col :span="4" class="slider-num">{{ shadingBackground.angle }}</el-col>
-      </el-row>
-      <el-row>
-        <el-col :span="7" class="slider-name">{{$t('style.colorNumber')}}：</el-col>
-        <el-col :span="13">
-          <el-slider class="common-slider" :min="2" :max="shadingColorLib.colors" :step="1" v-model="shadingBackground.colorCounts" @change="changeShadingColors" />
-        </el-col>
-        <el-col :span="4" class="slider-num">{{ shadingBackground.colorCounts }}</el-col>
-      </el-row>
-      <div class="row">
-        <div v-for="(color, index) in shadingBackground.colors" :key="index" :class="index + 1 <= shadingBackground.colorCounts ? 'color-item' : 'color-non'" :style="{ backgroundColor: color }">
-          <el-popover trigger="click" placement="bottom" :width="265">
-            <template #reference>
-              <div class="color-select"></div>
-            </template>
-            <ColorPicker :modelValue="color" />
-          </el-popover>
-        </div>
-      </div>
-      <div class="background-shading-body">
-        <div v-for="item in shadingColorLibs" :key="item.title" class="shading-box" :style="{ backgroundImage: `url(&quot;${shadingSvgPattern(item.width, item.height, item.path, item.mode)}&quot;)` }" @click="changeShadingElement(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"></div>
-      </div>
-    </div>
-    <GridFill v-model:visible="gridColorDialog" @close="hideGridColorSelf" @save="saveGridColorSelf"></GridFill>
-  </div>
-</template>
-
 <script lang="ts" setup>
-import { ref, computed, watch, onMounted, onActivated } from "vue";
-import { useMainStore, useTemplatesStore } from "@/views/design/store";
-import { storeToRefs } from "pinia";
-import { debounce } from "lodash-es";
-import { Gradient, Pattern, util } from "fabric";
-import { TransparentFill, BackgroundFillMode, BackgroundFillImageMode, BackgroundFillGridMode, BackgroundFillGradientMode } from "@/views/design/configs/background";
-import { GridColorLibs } from "@/views/design/configs/colorGrid";
-import { GradientColorLibs } from "@/views/design/configs/colorGradient";
-import { ShadingColorLibInit, ShadingLigntColors, ShadingBackgroudInit } from "@/views/design/configs/colorShading";
-import { GradientCoords } from "@/views/design/types/elements";
-import { ShadingColorLib, ShadingBackground } from "@/views/design/types/elements";
-import { BackgroundElement, CanvasElement, TextboxElement } from "@/views/design/types/canvas";
-import { getRandomNum } from "@/views/design/utils/common";
-import { getImageDataURL } from "@/views/design/utils/image";
-import { getColorShading } from "@/views/design/api/color";
-import trianglify from "@/views/design/plugins/trianglify/trianglify";
-import useCanvas from "@/views/design/views/Canvas/useCanvas";
-import GridFill from "./GridFill.vue";
-import GradientFill from "./GradientFill.vue";
+import { computed, onActivated, onMounted, ref, watch } from 'vue';
+import { storeToRefs } from 'pinia';
+import { debounce } from 'lodash-es';
+import { Gradient, Pattern, util } from 'fabric';
+import { useMainStore, useTemplatesStore } from '@/views/design/store';
+import {
+  BackgroundFillGradientMode,
+  BackgroundFillGridMode,
+  BackgroundFillImageMode,
+  BackgroundFillMode,
+  TransparentFill
+} from '@/views/design/configs/background';
+import { GridColorLibs } from '@/views/design/configs/colorGrid';
+import { GradientColorLibs } from '@/views/design/configs/colorGradient';
+import { ShadingBackgroudInit, ShadingColorLibInit, ShadingLigntColors } from '@/views/design/configs/colorShading';
+import type { GradientCoords, ShadingBackground, ShadingColorLib } from '@/views/design/types/elements';
+import type { BackgroundElement, CanvasElement, TextboxElement } from '@/views/design/types/canvas';
+import { getRandomNum } from '@/views/design/utils/common';
+import { getImageDataURL } from '@/views/design/utils/image';
+import { getColorShading } from '@/views/design/api/color';
+import trianglify from '@/views/design/plugins/trianglify/trianglify';
+import useCanvas from '@/views/design/views/Canvas/useCanvas';
+import GridFill from './GridFill.vue';
+import GradientFill from './GradientFill.vue';
 
 const mainStore = useMainStore();
 const templatesStore = useTemplatesStore();
@@ -283,7 +37,7 @@ const gradientOffsetY = ref(0);
 // 20260109-新增：网格颜色优先从后端获取，不再使用localStorage
 const gridColorRecent = ref<string[][]>([]);
 const isGridLibData = ref(true);
-const gridColorMode = ref<"interpolateLinear" | "sparkle" | "shadows">("sparkle");
+const gridColorMode = ref<'interpolateLinear' | 'sparkle' | 'shadows'>('sparkle');
 const gridSizeRef = ref(0.15);
 const gridColorsRef = ref<string[]>(GridColorLibs[0].color);
 const gridStrengthRef = ref(0.5);
@@ -309,19 +63,21 @@ onMounted(async () => {
 });
 
 // 20260109-新增：保存最近使用的网格颜色到后端
-watch(gridColorRecent, () => {
-  if (gridColorRecent.value && gridColorRecent.value.length > 0) {
-    templatesStore.updateRecentGrids(gridColorRecent.value);
-  }
-}, 
-{ deep: true }
+watch(
+  gridColorRecent,
+  () => {
+    if (gridColorRecent.value && gridColorRecent.value.length > 0) {
+      templatesStore.updateRecentGrids(gridColorRecent.value);
+    }
+  },
+  { deep: true }
 );
 
 const handleElement = computed(() => {
-  gradientOpacity.value = canvasObject.value?.opacity ?? 1
-  gradientRotate.value = canvasObject.value?.fill?.gradientRotate ?? 0
-  gradientOffsetX.value = (canvasObject.value?.fill?.offsetX ?? 0) / canvasObject.value?.width
-  gradientOffsetY.value = (canvasObject.value?.fill?.offsetY ?? 0) / canvasObject.value?.height
+  gradientOpacity.value = canvasObject.value?.opacity ?? 1;
+  gradientRotate.value = canvasObject.value?.fill?.gradientRotate ?? 0;
+  gradientOffsetX.value = (canvasObject.value?.fill?.offsetX ?? 0) / canvasObject.value?.width;
+  gradientOffsetY.value = (canvasObject.value?.fill?.offsetY ?? 0) / canvasObject.value?.height;
   return canvasObject.value as CanvasElement;
 });
 
@@ -329,23 +85,36 @@ const background = computed(() => {
   if (!handleElement.value) {
     return {
       fillType: 0,
-      fill: "#fff",
+      fill: '#fff'
     } as BackgroundElement;
   }
   if (!handleElement.value.background) {
     return {
       fillType: 0,
       fill: handleElement.value.fill,
-      color: (handleElement.value as TextboxElement).color,
+      color: (handleElement.value as TextboxElement).color
     } as BackgroundElement;
   }
-  return handleElement.value.background;
+  const bg = handleElement.value.background as BackgroundElement;
+  // 2026-09-14 chenweihua：统一 fillType 为 number，避免 === 0 失败、下拉显示「0」
+  const fillType = Number((bg as any).fillType ?? 0);
+  if ((bg as any).fillType !== fillType) {
+    (bg as any).fillType = fillType;
+  }
+  return bg;
 });
+
+// 2026-09-14 chenweihua：ElSelect 数值 0 显示成「0」→ 用字符串选项匹配 label
+const backgroundFillType = computed(() => String(Number(background.value?.fillType ?? 0)));
+
+const onBackgroundFillTypeChange = (type: string | number) => {
+  changeBackgroundType(Number(type));
+};
 
 // 设置背景颜色隐藏
 const removeBackgroundElement = () => {
   const [canvas] = useCanvas();
-  canvas.set("backgroundImage", null);
+  canvas.set('backgroundImage', null);
   canvas.renderAll();
 };
 
@@ -356,7 +125,7 @@ const changeBackgroundType = (type: number) => {
     const elementBackground: BackgroundElement = {
       ...background.value,
       fillType: type,
-      fill: background.value.color || "#fff",
+      fill: background.value.color || '#fff'
     };
     updateBackground(elementBackground);
   }
@@ -366,8 +135,8 @@ const changeBackgroundType = (type: number) => {
       ...background.value,
       fillType: type,
       fill: background.value.fill,
-      imageURL: background.value.imageURL || "",
-      imageSize: background.value.imageSize || "cover",
+      imageURL: background.value.imageURL || '',
+      imageSize: background.value.imageSize || 'cover'
     };
     updateBackground(elementBackground);
     generateImageBackground();
@@ -378,7 +147,7 @@ const changeBackgroundType = (type: number) => {
       ...background.value,
       fillType: type,
       fill: background.value.fill,
-      gaidImageURL: background.value.gaidImageURL || "",
+      gaidImageURL: background.value.gaidImageURL || ''
     };
     updateBackground(elementBackground);
     generateGridBackground();
@@ -389,7 +158,7 @@ const changeBackgroundType = (type: number) => {
       ...background.value,
       fillType: type,
       backgroundColor: TransparentFill,
-      shadingImageURL: background.value.shadingImageURL || "",
+      shadingImageURL: background.value.shadingImageURL || ''
     };
     removeBackgroundElement();
     updateBackground(elementBackground);
@@ -400,9 +169,9 @@ const changeBackgroundType = (type: number) => {
     const elementBackground: BackgroundElement = {
       ...background.value,
       fillType: 2,
-      gradientType: background.value.gradientType || "linear",
+      gradientType: background.value.gradientType || 'linear',
       gradientColor: background.value.gradientColor || GradientColorLibs[0].colors,
-      gradientName: background.value.gradientName || GradientColorLibs[0].name,
+      gradientName: background.value.gradientName || GradientColorLibs[0].name
     };
     updateBackground(elementBackground);
     generateGradientBackground();
@@ -414,19 +183,25 @@ const updateBackground = (props: Partial<BackgroundElement>) => {
   const [canvas] = useCanvas();
   if (!canvasObject.value) return;
   const color = props.color ? props.color : (handleElement.value as TextboxElement).color;
-  const opacity = props.opacity !== undefined ? props.opacity : 1
+  const opacity = props.opacity !== undefined ? props.opacity : 1;
   // canvasObject.value.set({ fill: props.fill, color, fillType: background.value.fillType, background: { ...background.value, ...props }, opacity });
   canvas.renderAll();
-  templatesStore.modifedElement(canvasObject.value, { fill: props.fill, color, fillType: background.value.fillType, background: { ...background.value, ...props }, opacity: opacity ? opacity : 1 });
+  templatesStore.modifedElement(canvasObject.value, {
+    fill: props.fill,
+    color,
+    fillType: background.value.fillType,
+    background: { ...background.value, ...props },
+    opacity: opacity || 1
+  });
 };
 
 // 修改上传背景
 const generateImageBackground = async () => {
   const imageURL = background.value.imageURL;
   if (!imageURL) return;
-  if (background.value.imageSize === "repeat") {
+  if (background.value.imageSize === 'repeat') {
     const source = await util.loadImage(imageURL);
-    const elementPattern = new Pattern({ source, repeat: "repeat" });
+    const elementPattern = new Pattern({ source, repeat: 'repeat' });
     updateBackground({ fill: elementPattern, imageURL });
   } else {
     const source = await util.loadImage(imageURL);
@@ -437,7 +212,7 @@ const generateImageBackground = async () => {
     // source.style.width = handleElement.value.width + 'px'
     // source.style.height = handleElement.value.height + 'px'
     // source.style.transform = 'scale(0.1)'
-    const elementPattern = new Pattern({ source, repeat: "no-repeat" });
+    const elementPattern = new Pattern({ source, repeat: 'no-repeat' });
     updateBackground({ fill: elementPattern, imageURL });
   }
 };
@@ -457,7 +232,7 @@ const changeImageSize = () => {
 
 // 修改渐变名称
 const changeGradientName = (gradientName: string) => {
-  const gradientColorLib = GradientColorLibs.filter((item) => item.name === gradientName)[0];
+  const gradientColorLib = GradientColorLibs.filter(item => item.name === gradientName)[0];
   if (gradientColorLib) {
     background.value.gradientName = gradientName;
     updateBackground({ gradientColor: gradientColorLib.colors });
@@ -501,7 +276,7 @@ const generateGradientBackground = () => {
   const width = handleElement.value.width;
   const height = handleElement.value.height;
   let coords: GradientCoords = { x1: 0, y1: 0, x2: width, y2: 0 };
-  if (background.value.gradientType !== "linear") {
+  if (background.value.gradientType !== 'linear') {
     coords = { r1: 0, r2: height / 2, x1: width / 2, y1: height / 2, x2: width / 2, y2: height / 2 };
   } else {
     coords = rotateRectangle(width, height, gradientRotate.value);
@@ -511,11 +286,11 @@ const generateGradientBackground = () => {
   const gradient = new Gradient({
     type: background.value.gradientType,
     colorStops: background.value.gradientColor || GradientColorLibs[0].colors,
-    coords: coords,
+    coords,
     offsetX: gradientOffsetX.value * width,
     offsetY: gradientOffsetY.value * height,
-    gradientUnits: "pixels",
-    gradientTransform: [rotateCos, rotateSin, -1 * rotateSin, rotateCos, 0, 0],
+    gradientUnits: 'pixels',
+    gradientTransform: [rotateCos, rotateSin, -1 * rotateSin, rotateCos, 0, 0]
   });
   gradient.gradientRotate = gradientRotate.value;
 
@@ -560,7 +335,7 @@ const generateGridBackgroundRandom = () => {
 
 // 随机颜色生成网格
 const generateGridBackgroundRandColor = () => {
-  generateGridBackground("random");
+  generateGridBackground('random');
 };
 
 // 显示网格自定义
@@ -585,18 +360,18 @@ const changeGridColor = (colors: string[]) => {
 };
 
 // 选择网格颜色模式
-const changeGridColorMode = (mode: "interpolateLinear" | "sparkle" | "shadows") => {
+const changeGridColorMode = (mode: 'interpolateLinear' | 'sparkle' | 'shadows') => {
   gridColorMode.value = mode;
   generateGridBackground();
 };
 
 // 获取网格图片颜色模式
 const getGridColorFunction = () => {
-  if (gridColorMode.value === "interpolateLinear") {
+  if (gridColorMode.value === 'interpolateLinear') {
     return trianglify.colorFunctions.interpolateLinear(gridStrengthRef.value);
-  } else if (gridColorMode.value === "sparkle") {
+  } else if (gridColorMode.value === 'sparkle') {
     return trianglify.colorFunctions.sparkle(gridStrengthRef.value);
-  } else if (gridColorMode.value === "shadows") {
+  } else if (gridColorMode.value === 'shadows') {
     return trianglify.colorFunctions.shadows(gridStrengthRef.value);
   }
   return trianglify.colorFunctions.sparkle(gridStrengthRef.value);
@@ -605,9 +380,10 @@ const getGridColorFunction = () => {
 // 生成网格图片
 const generateGridBackground = async (status?: string) => {
   if (!handleElement.value) return;
-  const width = handleElement.value.width,
-    height = handleElement.value.height;
-  const gridColors = gridColorsRef.value && gridColorsRef.value.length > 0 && status !== "random" ? gridColorsRef.value : "random";
+  const width = handleElement.value.width;
+  const height = handleElement.value.height;
+  const gridColors =
+    gridColorsRef.value && gridColorsRef.value.length > 0 && status !== 'random' ? gridColorsRef.value : 'random';
 
   const defaultOptions = {
     width,
@@ -616,61 +392,60 @@ const generateGridBackground = async (status?: string) => {
     variance: gridVarianceRef.value,
     seed: null,
     xColors: gridColors,
-    yColors: "match",
+    yColors: 'match',
     fill: true,
     palette: trianglify.utils.colorbrewer,
-    colorSpace: "lab",
+    colorSpace: 'lab',
     colorFunction: getGridColorFunction(),
     strokeWidth: 0,
-    points: null,
+    points: null
   };
   const trianglifier = trianglify(defaultOptions);
-  const canvas = document.createElement('canvas')
+  const canvas = document.createElement('canvas');
   const canvasBackground = trianglifier.toCanvas(canvas, {});
-  const dataURL = canvasBackground.toDataURL("image/svg");
+  const dataURL = canvasBackground.toDataURL('image/svg');
   const source = await util.loadImage(dataURL);
-  const elementPattern = new Pattern({ source, repeat: "repeat" });
+  const elementPattern = new Pattern({ source, repeat: 'repeat' });
   updateBackground({ fill: elementPattern, gaidImageURL: dataURL });
 };
 
 // 底色样式读取
 const shadingSvgPattern = (width: number, height: number, path: string, mode: string) => {
-  let strokeGroup = "";
-  for (let i = 0; i < path.split("~").length; i++) {
+  let strokeGroup = '';
+  for (let i = 0; i < path.split('~').length; i++) {
     const svgColor = ShadingLigntColors[i + 1];
     let strokeFill = `stroke-width='1' stroke='${svgColor}' fill='none'`;
-    if (mode === "fill") strokeFill = `stroke='none' fill='${svgColor}'`;
-    strokeGroup += path.split("~")[i].replace("/>", ` ${strokeFill}/>`);
+    if (mode === 'fill') strokeFill = `stroke='none' fill='${svgColor}'`;
+    strokeGroup += path.split('~')[i].replace('/>', ` ${strokeFill}/>`);
   }
   const patternData =
-    "<svg width='100%' height='100%' xmlns='http://www.w3.org/2000/svg'><defs>" +
-    "<pattern id='a' patternUnits='userSpaceOnUse' width='" +
-    width +
-    "' height='" +
-    height +
-    "'><rect x='0' y='0' width='" +
-    width +
-    "' height='" +
-    height +
-    "' fill='" +
-    ShadingLigntColors[0] +
-    "'/>" +
-    strokeGroup +
-    "</pattern></defs><rect width='100%' height='100%' fill='url(%23a)'/></svg>";
+    `<svg width='100%' height='100%' xmlns='http://www.w3.org/2000/svg'><defs>` +
+    `<pattern id='a' patternUnits='userSpaceOnUse' width='${width}' height='${height}'><rect x='0' y='0' width='${
+      width
+    }' height='${height}' fill='${ShadingLigntColors[0]}'/>${
+      strokeGroup
+    }</pattern></defs><rect width='100%' height='100%' fill='url(%23a)'/></svg>`;
   const svgShading = `data:image/svg+xml;base64,${btoa(patternData)}`;
   return svgShading;
 };
 
 // 多重画底线
-const multiStroke = (index: number, vHeight: number, maxColors: number, mode: string, path: string, item: ShadingBackground) => {
+const multiStroke = (
+  index: number,
+  vHeight: number,
+  maxColors: number,
+  mode: string,
+  path: string,
+  item: ShadingBackground
+) => {
   const colors = item.colors;
   const colorCounts = item.colorCounts;
   const join = item.join;
   const spacing = item.spacing;
   const stroke = item.stroke;
   let defColor = colors[index + 1];
-  let strokeFill = "",
-    joinMode = "";
+  let joinMode = '';
+  let strokeFill = '';
   if (vHeight === 0 && maxColors > 2) {
     if (colorCounts === 3 && maxColors === 4 && index === 2) defColor = colors[1];
     else if (colorCounts === 4 && maxColors === 5 && index === 3) defColor = colors[1];
@@ -678,35 +453,39 @@ const multiStroke = (index: number, vHeight: number, maxColors: number, mode: st
     else if (colorCounts === 3 && maxColors === 5 && index === 2) defColor = colors[1];
     else if (colorCounts === 2) defColor = colors[1];
   }
-  if (mode === "stroke-join") {
-    strokeFill = " stroke='" + defColor + "' fill='none'";
+  if (mode === 'stroke-join') {
+    strokeFill = ` stroke='${defColor}' fill='none'`;
     joinMode = join === 2 ? "stroke-linejoin='round' stroke-linecap='round' " : "stroke-linecap='square' ";
-  } else if (mode === "stroke") {
-    strokeFill = " stroke='" + defColor + "' fill='none'";
+  } else if (mode === 'stroke') {
+    strokeFill = ` stroke='${defColor}' fill='none'`;
   } else {
-    strokeFill = " stroke='none' fill='" + defColor + "'";
+    strokeFill = ` stroke='none' fill='${defColor}'`;
   }
   return path
-    .split("~")
-    [index].replace("/>", " transform='translate(" + spacing[0] / 2 + ",0)' " + joinMode + "stroke-width='" + stroke + "'" + strokeFill + "/>")
-    .replace("transform='translate(0,0)' ", " ");
+    .split('~')
+    [index].replace(
+      '/>',
+      ` transform='translate(${spacing[0] / 2},0)' ${joinMode}stroke-width='${stroke}'${strokeFill}/>`
+    )
+    .replace("transform='translate(0,0)' ", ' ');
 };
 
 // 底色样式背景生成
 const generateShadingBackground = async () => {
   if (!handleElement.value || !shadingColorLib.value) return;
   const item = shadingColorLib.value;
-  const maxColors = item.path.split("~").length + 1;
+  const maxColors = item.path.split('~').length + 1;
   const width = item.width;
   const height = item.height;
   const vHeight = item.vHeight;
   const path = item.path;
   const mode = item.mode;
   const svgWidth = width + shadingBackground.value.spacing[0];
-  const svgHeight = height - vHeight * (maxColors - shadingBackground.value.colorCounts) + shadingBackground.value.spacing[1];
-  const imageWidth = handleElement.value.width,
-    imageHeight = handleElement.value.height;
-  let strokeGroup = "";
+  const svgHeight =
+    height - vHeight * (maxColors - shadingBackground.value.colorCounts) + shadingBackground.value.spacing[1];
+  const imageWidth = handleElement.value.width;
+  const imageHeight = handleElement.value.height;
+  let strokeGroup = '';
   for (let i = 0; i < maxColors - 1; i++) {
     strokeGroup += multiStroke(i, vHeight, maxColors, mode, path, shadingBackground.value);
   }
@@ -729,7 +508,7 @@ const generateShadingBackground = async () => {
   `;
   const imageURL = `data:image/svg+xml;base64,${btoa(svg)}`;
   const source = await util.loadImage(imageURL);
-  const elementPattern = new Pattern({ source, repeat: "no-repeat" });
+  const elementPattern = new Pattern({ source, repeat: 'no-repeat' });
   updateBackground({ shadingImageURL: imageURL, fill: elementPattern });
 };
 
@@ -788,6 +567,445 @@ const generateShadingBackgroundRandom = () => {
   generateShadingBackground();
 };
 </script>
+
+<template>
+  <div class="background-content">
+    <!-- 避免 el-col 被压缩改为 flex 双列等宽 + 颜色/图选择器原布局 -->
+    <div class="row fill-toolbar-row">
+      <div class="fill-toolbar-cell">
+        <ElSelect
+          :model-value="backgroundFillType"
+          size="small"
+          class="fill-toolbar-select"
+          @change="onBackgroundFillTypeChange"
+        >
+          <ElOption
+            v-for="item in BackgroundFillMode"
+            :key="item.id"
+            :label="item.name"
+            :value="String(item.id)"
+          ></ElOption>
+        </ElSelect>
+      </div>
+
+      <div class="fill-toolbar-cell fill-toolbar-cell--right">
+        <template v-if="background.fillType === 0">
+          <ElPopover trigger="click" placement="bottom" :width="265">
+            <template #reference>
+              <ColorButton :color="background.fill || '#fff'" />
+            </template>
+            <ColorPicker
+              :model-value="background.fill"
+              @update:modelValue="(color: string) => updateBackground({ color: color, fill: color })"
+            />
+          </ElPopover>
+        </template>
+
+        <ElSelect
+          v-else-if="background.fillType === 1"
+          v-model="background.imageSize"
+          size="small"
+          class="fill-toolbar-select"
+          @change="changeImageSize"
+        >
+          <ElOption
+            v-for="item in BackgroundFillImageMode"
+            :key="item.id"
+            :label="item.name"
+            :value="item.id"
+          ></ElOption>
+        </ElSelect>
+
+        <ElSelect
+          v-else-if="background.fillType === 2"
+          v-model="background.gradientType"
+          size="small"
+          class="fill-toolbar-select"
+          @change="changeGradientType"
+        >
+          <ElOption
+            v-for="item in BackgroundFillGradientMode"
+            :key="item.id"
+            :value="item.value"
+            :label="item.name"
+          ></ElOption>
+        </ElSelect>
+
+        <ElSelect
+          v-else-if="background.fillType === 3"
+          v-model="gridColorMode"
+          size="small"
+          class="fill-toolbar-select"
+          @change="changeGridColorMode"
+        >
+          <ElOption
+            v-for="item in BackgroundFillGridMode"
+            :key="item.id"
+            :label="item.name"
+            :value="item.value"
+          ></ElOption>
+        </ElSelect>
+
+        <ElButton
+          v-else-if="background.fillType === 4"
+          class="full-row"
+          size="small"
+          @click="generateShadingBackgroundRandom"
+        >
+          {{ $t('style.randomShape') }}
+        </ElButton>
+      </div>
+    </div>
+
+    <!-- 图片填充 -->
+    <div v-if="background.fillType === 1">
+      <FileInput class="mb-10" @change="(files: FileList) => uploadBackgroundImage(files)">
+        <div class="background-image">
+          <div class="content" :style="{ backgroundImage: `url(${background.imageURL})` }">
+            <IconPlus />
+          </div>
+        </div>
+      </FileInput>
+    </div>
+
+    <!-- 渐变填充 -->
+    <div v-if="background.fillType === 2">
+      <div class="background-gradient-body">
+        <div
+          v-for="(item, nameIndex) in GradientColorLibs"
+          :key="nameIndex"
+          class="gradient-content"
+          :value="item.name"
+          role="button"
+          tabindex="0"
+          @click.stop="changeGradientName(item.name)"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
+          <GradientFill :name="item.name" :type="background.gradientType" :colors="item.colors"></GradientFill>
+        </div>
+      </div>
+      <ElRow>
+        <ElCol :span="7" class="slider-name">{{ $t('style.opacity') }}：</ElCol>
+        <ElCol :span="13">
+          <ElSlider
+            v-model="gradientOpacity"
+            class="common-slider"
+            :min="0"
+            :max="1"
+            :step="0.01"
+            @change="generateGradientBackground"
+          />
+        </ElCol>
+        <ElCol :span="4" class="slider-num">{{ gradientOpacity }}</ElCol>
+      </ElRow>
+      <ElRow v-if="background.gradientType === 'linear'">
+        <ElCol :span="7" class="slider-name">{{ $t('style.gradientAngle') }}：</ElCol>
+        <ElCol :span="13">
+          <ElSlider
+            v-model="gradientRotate"
+            class="common-slider"
+            :min="0"
+            :max="360"
+            :step="1"
+            @change="generateGradientBackground"
+          />
+        </ElCol>
+        <ElCol :span="4" class="slider-num">{{ gradientRotate }}</ElCol>
+      </ElRow>
+      <ElRow>
+        <ElCol :span="7" class="slider-name">{{ $t('style.horizontalPosition') }}：</ElCol>
+        <ElCol :span="13">
+          <ElSlider
+            v-model="gradientOffsetX"
+            class="common-slider"
+            :min="0"
+            :max="1"
+            :step="0.01"
+            @change="generateGradientBackground"
+          />
+        </ElCol>
+        <ElCol :span="4" class="slider-num">{{ gradientOffsetX }}</ElCol>
+      </ElRow>
+      <ElRow>
+        <ElCol :span="7" class="slider-name">{{ $t('style.verticalPosition') }}：</ElCol>
+        <ElCol :span="13">
+          <ElSlider
+            v-model="gradientOffsetY"
+            class="common-slider"
+            :min="0"
+            :max="1"
+            :step="0.01"
+            @change="generateGradientBackground"
+          />
+        </ElCol>
+        <ElCol :span="4" class="slider-num">{{ gradientOffsetY }}</ElCol>
+      </ElRow>
+      <div class="row">
+        <div v-for="(item, index) in background.gradientColor" :key="index" class="gradient-box">
+          <ElPopover trigger="click" width="265">
+            <template #reference>
+              <ColorButton :color="item.color || '#fff'" />
+            </template>
+            <ColorPicker
+              :model-value="item.color"
+              @update:modelValue="(color: string) => updateGradientBackground(index, color)"
+            />
+          </ElPopover>
+        </div>
+      </div>
+    </div>
+
+    <!-- 网格填充 -->
+    <div v-if="background.fillType === 3" class="mb-10">
+      <ElRow>
+        <ElCol :span="4" class="slider-name">{{ $t('style.strength') }}：</ElCol>
+        <ElCol :span="16">
+          <ElSlider
+            v-model="gridStrengthRef"
+            class="common-slider"
+            :min="0"
+            :max="1"
+            :step="0.01"
+            @change="changeGridStrength"
+          />
+        </ElCol>
+        <ElCol :span="4" class="slider-num">{{ gridStrengthRef }}</ElCol>
+      </ElRow>
+      <ElRow>
+        <ElCol :span="4" class="slider-name">{{ $t('style.variance') }}：</ElCol>
+        <ElCol :span="16">
+          <ElSlider
+            v-model="gridVarianceRef"
+            class="common-slider"
+            :min="0"
+            :max="1"
+            :step="0.01"
+            @change="changeGridVariance"
+          />
+        </ElCol>
+        <ElCol :span="4" class="slider-num">{{ gridVarianceRef }}</ElCol>
+      </ElRow>
+      <ElRow class="mb-10">
+        <ElCol :span="4" class="slider-name">{{ $t('style.size') }}：</ElCol>
+        <ElCol :span="16">
+          <ElSlider
+            v-model="gridSizeRef"
+            class="common-slider"
+            :min="0.1"
+            :max="0.25"
+            :step="0.01"
+            @change="changeGridSize"
+          />
+        </ElCol>
+        <ElCol :span="4" class="slider-num">{{ gridSizeRef }}</ElCol>
+      </ElRow>
+      <ElRow class="mb-10">
+        <ElButton class="full-row" @click="generateGridBackgroundRandom">{{ $t('style.randomGeneration') }}</ElButton>
+      </ElRow>
+      <ElRow class="mb-10">
+        <ElRadioGroup v-model="isGridLibData" class="full-ratio">
+          <ElRadioButton :value="true">{{ $t('style.colorSelect') }}</ElRadioButton>
+          <ElRadioButton :value="false">{{ $t('style.customize') }}</ElRadioButton>
+        </ElRadioGroup>
+      </ElRow>
+      <ElRow>
+        <ElButton v-if="isGridLibData" class="full-row" @click="generateGridBackgroundRandColor">
+          <IconShuffleOne />
+        </ElButton>
+        <ElButton v-else class="full-row" @click="showGridColorSelf">
+          <IconPlus />
+        </ElButton>
+      </ElRow>
+      <div v-if="isGridLibData" class="mt-10">
+        <div v-for="(item, index) in GridColorLibs" :key="index" class="row color-contianer">
+          <div
+            v-for="color in item.color"
+            :key="color"
+            class="color-box"
+            :style="{ backgroundColor: color }"
+            role="button"
+            tabindex="0"
+            @click="changeGridColor(item.color)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          ></div>
+        </div>
+      </div>
+      <div v-else class="mt-10">
+        <div
+          v-for="(item, index) in gridColorRecent"
+          :key="index"
+          class="color-contianer"
+          :class="[item.length > 0 ? 'row' : '']"
+        >
+          <div
+            v-for="color in item"
+            :key="color"
+            class="color-box"
+            :style="{ backgroundColor: color }"
+            role="button"
+            tabindex="0"
+            @click="changeGridColor(item)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          ></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 底色填充 -->
+    <div v-if="background.fillType === 4" class="mb-10">
+      <ElRow>
+        <ElCol :span="7" class="slider-name">{{ $t('style.graphScale') }}：</ElCol>
+        <ElCol :span="13">
+          <ElSlider
+            v-model="shadingBackground.scale"
+            class="common-slider"
+            :min="1"
+            :max="shadingColorLib.maxScale"
+            :step="1"
+            @change="changeShadingZoom"
+          />
+        </ElCol>
+        <ElCol :span="4" class="slider-num">{{ shadingBackground.colorCounts }}</ElCol>
+      </ElRow>
+      <ElRow>
+        <ElCol :span="7" class="slider-name">{{ $t('style.horizontalPosition') }}：</ElCol>
+        <ElCol :span="13">
+          <ElSlider
+            v-model="shadingBackground.moveLeft"
+            class="common-slider"
+            :min="0"
+            :max="shadingColorLib.width * 2"
+            :step="1"
+            @change="changeShadingHorizontal"
+          />
+        </ElCol>
+        <ElCol :span="4" class="slider-num">{{ shadingBackground.moveLeft }}</ElCol>
+      </ElRow>
+      <ElRow>
+        <ElCol :span="7" class="slider-name">{{ $t('style.verticalPosition') }}：</ElCol>
+        <ElCol :span="13">
+          <ElSlider
+            v-model="shadingBackground.moveTop"
+            class="common-slider"
+            :min="0"
+            :max="shadingColorLib.height"
+            :step="1"
+            @change="changeShadingVertical"
+          />
+        </ElCol>
+        <ElCol :span="4" class="slider-num">{{ shadingBackground.moveTop }}</ElCol>
+      </ElRow>
+
+      <ElRow v-if="shadingColorLib.mode === 'stroke-join' || shadingColorLib.mode === 'stroke'">
+        <ElCol :span="7" class="slider-name">{{ $t('style.lineThickness') }}：</ElCol>
+        <ElCol :span="13">
+          <ElSlider
+            v-model="shadingBackground.stroke"
+            class="common-slider"
+            :min="0.5"
+            :max="shadingColorLib.maxStroke"
+            :step="0.5"
+            @change="changeShadingStroke"
+          />
+        </ElCol>
+        <ElCol :span="4" class="slider-num">{{ shadingBackground.stroke }}</ElCol>
+      </ElRow>
+
+      <ElRow v-if="shadingColorLib.maxSpacing[0] > 0">
+        <ElCol :span="7" class="slider-name">{{ $t('style.verticalSpace') }}：</ElCol>
+        <ElCol :span="13">
+          <ElSlider
+            v-model="shadingBackground.spacing[0]"
+            class="common-slider"
+            :min="0"
+            :max="shadingColorLib.maxSpacing[0]"
+            :step="0.5"
+            @change="changeShadingHSpacing"
+          />
+        </ElCol>
+        <ElCol :span="4" class="slider-num">{{ shadingBackground.spacing[0] }}</ElCol>
+      </ElRow>
+
+      <ElRow v-if="shadingColorLib.maxSpacing[1] > 0">
+        <ElCol :span="7" class="slider-name">{{ $t('style.horizontalSpace') }}：</ElCol>
+        <ElCol :span="13">
+          <ElSlider
+            v-model="shadingBackground.spacing[1]"
+            class="common-slider"
+            :min="0"
+            :max="shadingColorLib.maxSpacing[1]"
+            :step="0.5"
+            @change="changeShadingVSpacing"
+          />
+        </ElCol>
+        <ElCol :span="4" class="slider-num">{{ shadingBackground.spacing[1] }}</ElCol>
+      </ElRow>
+
+      <ElRow>
+        <ElCol :span="7" class="slider-name">{{ $t('style.rotationAngle') }}：</ElCol>
+        <ElCol :span="13">
+          <ElSlider
+            v-model="shadingBackground.angle"
+            class="common-slider"
+            :min="0"
+            :max="180"
+            :step="1"
+            @change="changeShadingAngle"
+          />
+        </ElCol>
+        <ElCol :span="4" class="slider-num">{{ shadingBackground.angle }}</ElCol>
+      </ElRow>
+      <ElRow>
+        <ElCol :span="7" class="slider-name">{{ $t('style.colorNumber') }}：</ElCol>
+        <ElCol :span="13">
+          <ElSlider
+            v-model="shadingBackground.colorCounts"
+            class="common-slider"
+            :min="2"
+            :max="shadingColorLib.colors"
+            :step="1"
+            @change="changeShadingColors"
+          />
+        </ElCol>
+        <ElCol :span="4" class="slider-num">{{ shadingBackground.colorCounts }}</ElCol>
+      </ElRow>
+      <div class="row">
+        <div
+          v-for="(color, index) in shadingBackground.colors"
+          :key="index"
+          :class="index + 1 <= shadingBackground.colorCounts ? 'color-item' : 'color-non'"
+          :style="{ backgroundColor: color }"
+        >
+          <ElPopover trigger="click" placement="bottom" :width="265">
+            <template #reference>
+              <div class="color-select"></div>
+            </template>
+            <ColorPicker :model-value="color" />
+          </ElPopover>
+        </div>
+      </div>
+      <div class="background-shading-body">
+        <div
+          v-for="item in shadingColorLibs"
+          :key="item.title"
+          class="shading-box"
+          :style="{
+            backgroundImage: `url(&quot;${shadingSvgPattern(item.width, item.height, item.path, item.mode)}&quot;)`
+          }"
+          role="button"
+          tabindex="0"
+          @click="changeShadingElement(item)"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        ></div>
+      </div>
+    </div>
+    <GridFill v-model:visible="gridColorDialog" @close="hideGridColorSelf" @save="saveGridColorSelf"></GridFill>
+  </div>
+</template>
 
 <style lang="scss" scoped>
 .icon-btn {
@@ -1054,7 +1272,9 @@ const generateShadingBackgroundRandom = () => {
   display: inline-block;
   cursor: pointer;
   margin: 0 2px;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .color-item:hover {

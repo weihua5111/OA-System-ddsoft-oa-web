@@ -171,8 +171,21 @@ const background = computed(() => {
       backgroundColor: '#fff'
     } as WorkSpaceElement;
   }
-  return currentTemplate.value.workSpace;
+  const ws = currentTemplate.value.workSpace as WorkSpaceElement;
+  // 2026-09-14 chenweihua：历史数据可能把 fillType 存成字符串，统一成 number 供 === 判断
+  const fillType = Number((ws as any).fillType ?? 0);
+  if ((ws as any).fillType !== fillType) {
+    (ws as any).fillType = fillType;
+  }
+  return ws;
 });
+
+// 2026-09-14 chenweihua：ElSelect 对数值 0 常匹配不到 label 会显示「0」；用字符串 value 对齐选项
+const backgroundFillType = computed(() => String(Number(background.value?.fillType ?? 0)));
+
+const onBackgroundFillTypeChange = (type: string | number) => {
+  changeBackgroundType(Number(type));
+};
 
 // 设置背景图片隐藏
 const removeBackgroundElement = () => {
@@ -684,8 +697,18 @@ const generateShadingBackgroundRandom = () => {
     <!-- 20260329-陈伟华-新增ElementFill中统一：flex 双列等宽，避免 el-col 在弹性行被压缩 -->
     <div class="row fill-toolbar-row">
       <div class="fill-toolbar-cell">
-        <ElSelect v-model="background.fillType" size="small" class="fill-toolbar-select" @change="changeBackgroundType">
-          <ElOption v-for="item in BackgroundFillMode" :key="item.id" :label="item.name" :value="item.id"></ElOption>
+        <ElSelect
+          :model-value="backgroundFillType"
+          size="small"
+          class="fill-toolbar-select"
+          @change="onBackgroundFillTypeChange"
+        >
+          <ElOption
+            v-for="item in BackgroundFillMode"
+            :key="item.id"
+            :label="item.name"
+            :value="String(item.id)"
+          ></ElOption>
         </ElSelect>
       </div>
 
