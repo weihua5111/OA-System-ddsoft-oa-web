@@ -63,7 +63,7 @@ class DesignWorkerManager {
 
   private send(type: string, data?: any): Promise<any> {
     if (!this.worker) {
-      return this.fallbackExecute(type, data);
+      return DesignWorkerManager.fallbackExecute(type, data);
     }
 
     const id = `msg_${this.messageId}`;
@@ -88,7 +88,7 @@ class DesignWorkerManager {
     });
   }
 
-  private fallbackExecute(type: string, data?: any): Promise<any> {
+  private static fallbackExecute(type: string, data?: any): Promise<any> {
     switch (type) {
       case 'validateTemplate':
         return Promise.resolve(DesignWorkerManager.validateTemplateData(data));
