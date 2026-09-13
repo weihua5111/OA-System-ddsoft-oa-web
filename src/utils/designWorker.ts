@@ -66,7 +66,8 @@ class DesignWorkerManager {
       return this.fallbackExecute(type, data);
     }
 
-    const id = `msg_${this.messageId++}`;
+    const id = `msg_${this.messageId}`;
+    this.messageId += 1;
 
     return new Promise((resolve, reject) => {
       this.pendingPromises.set(id, { resolve, reject });
@@ -90,11 +91,11 @@ class DesignWorkerManager {
   private fallbackExecute(type: string, data?: any): Promise<any> {
     switch (type) {
       case 'validateTemplate':
-        return Promise.resolve(this.validateTemplateData(data));
+        return Promise.resolve(DesignWorkerManager.validateTemplateData(data));
       case 'normalizeTemplate':
-        return Promise.resolve(this.normalizeTemplateData(data));
+        return Promise.resolve(DesignWorkerManager.normalizeTemplateData(data));
       case 'processTemplates':
-        return Promise.resolve(this.processTemplates(data));
+        return Promise.resolve(DesignWorkerManager.processTemplates(data));
       default:
         return Promise.reject(new Error(`Unknown type: ${type}`));
     }
@@ -141,7 +142,7 @@ class DesignWorkerManager {
     return this.send('calculateTemplateStats', templates);
   }
 
-  private validateTemplateData(data: any): boolean {
+  private static validateTemplateData(data: any): boolean {
     if (!data || typeof data !== 'object') return false;
     if (!data.id || typeof data.id !== 'string') return false;
     if (!data.width || typeof data.width !== 'number') return false;
@@ -150,7 +151,7 @@ class DesignWorkerManager {
     return true;
   }
 
-  private normalizeTemplateData(data: any): any {
+  private static normalizeTemplateData(data: any): any {
     return {
       id: data.id || '',
       name: data.name || '未命名',
@@ -165,11 +166,11 @@ class DesignWorkerManager {
     };
   }
 
-  private processTemplates(templates: any[]): any[] {
+  private static processTemplates(templates: any[]): any[] {
     return templates
       .map(template => {
-        if (this.validateTemplateData(template)) {
-          return this.normalizeTemplateData(template);
+        if (DesignWorkerManager.validateTemplateData(template)) {
+          return DesignWorkerManager.normalizeTemplateData(template);
         }
         return null;
       })
