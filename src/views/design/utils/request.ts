@@ -1,4 +1,4 @@
-import { ElMessage, ElMessageBox } from 'element-plus';
+import { ElMessage } from 'element-plus';
 import type { AxiosResponse } from 'axios';
 import axios from 'axios';
 import { getToken } from '@/store/modules/auth/shared';
@@ -55,6 +55,50 @@ function resolveDesignAuthToken(): string {
     }
   }
   return '';
+}
+
+/** 20260913-chenweihua-并发多个 401 只跳一次登录，避免连弹 */
+let designAuthRedirecting = false;
+
+function clearDesignAuthTokens() {
+  try {
+    localStorage.remove('access_token');
+  } catch {
+    /* ignore */
+  }
+  try {
+    window.localStorage.removeItem('access_token');
+    window.localStorage.removeItem('token');
+    window.localStorage.removeItem('sso_token');
+  } catch {
+    /* ignore */
+  }
+}
+
+/**
+ * 20260913-chenweihua-认证失败去登录页；redirect 带回当前设计器地址，登录后可回来
+ */
+function redirectDesignToLogin(tip: string, silenceError?: boolean) {
+  if (designAuthRedirecting) return;
+  designAuthRedirecting = true;
+  clearDesignAuthTokens();
+  if (!silenceError) {
+    ElMessage({
+      message: tip || '认证失败，请重新登录',
+      type: 'warning',
+      duration: 3000
+    });
+  }
+  const path = typeof location !== 'undefined' ? `${location.pathname}${location.search}${location.hash}` : '/';
+  // 已在登录页则不再跳
+  if (path.startsWith('/login')) {
+    designAuthRedirecting = false;
+    return;
+  }
+  const target = `/login?redirect=${encodeURIComponent(path)}`;
+  window.setTimeout(() => {
+    window.location.href = target;
+  }, 400);
 }
 
 // 20260810-陈伟华-修复：把 baseURL 改为 /dev-api，让 design 的所有 API 请求能正确走 Vite 代理到后端。
@@ -175,20 +219,8 @@ service.interceptors.response.use(
     if (code === 200 || code === '200' || code === '0' || code === 0) {
       return response.data;
     } else if (code === 401) {
-      // 20260913-chenweihua-401 时清 token，并提示；勿当作业务成功吞掉
-      try {
-        localStorage.remove('access_token');
-        window.localStorage.removeItem('access_token');
-      } catch {
-        /* ignore */
-      }
-      if (!response.config?.silenceError) {
-        ElMessage({
-          message: (message || msg || '认证失败，无法访问系统资源') as string,
-          type: 'error',
-          duration: 5000
-        });
-      }
+      // 20260913-chenweihua-认证失败：清会话并去登录页（带 redirect），勿只 toast 留在空画布
+      redirectDesignToLogin((message || msg || '认证失败，无法访问系统资源') as string, response.config?.silenceError);
       return Promise.reject(new Error((message || msg || '认证失败') as string));
     }
 
@@ -218,6 +250,13 @@ service.interceptors.response.use(
   },
   (error: any) => {
     // 20260109-修复：处理网络错误等情况
+    // 20260913-chenweihua-HTTP 401 与业务码 401 同样跳登录
+    if (error.response?.status === 401) {
+      const data = error.response?.data;
+      const tip = data?.msg || data?.message || '认证失败，无法访问系统资源';
+      redirectDesignToLogin(tip, error.config?.silenceError || error.config?.skipGlobalError);
+      return Promise.reject(error);
+    }
     if (error.response && error.response.data) {
       const { detail, message, msg } = error.response.data;
       const errorMsg = detail || message || msg || '系统错误';
@@ -226,20 +265,7 @@ service.interceptors.response.use(
       if (!skipGlobal) {
         // token 过期,重新登录
         if (detail === 'Signature has expired.') {
-          // 20260204-修复：临时修改，只显示文字提示，不跳转到登录页
-          ElMessage({
-            message: '登录过期，请重新访问，提示码：el001',
-            type: 'warning',
-            duration: 5000
-          });
-          // 20260204-修复：注释掉原有的跳转逻辑，以后还需要用
-          // ElMessageBox.confirm('当前页面已失效，请重新登录', 'Warning', {
-          //   confirmButtonText: 'OK',
-          //   type: 'warning',
-          // }).then(() => {
-          //   localStorage.clear();
-          //   window.location.href = '/';
-          // });
+          redirectDesignToLogin('登录已过期，请重新登录', false);
         } else {
           ElMessage({
             message: errorMsg,

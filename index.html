@@ -9,8 +9,7 @@
     <link rel="preconnect" href="%VITE_SERVICE_BASE_URL%" crossorigin />
     <!-- 【2026-08-08 性能优化】dns-prefetch 兜底（preconnect 不支持的浏览器） -->
     <link rel="dns-prefetch" href="%VITE_SERVICE_BASE_URL%" />
-    <!-- 20260913-性能优化：预加载关键资源，提升加载速度 -->
-    <link rel="preload" href="/favicon.svg" as="image" type="image/svg+xml" />
+    <!-- 20260913-chenweihua-勿 preload favicon：rel=icon 会单独取，preload 不被页面「使用」会触发 Chrome 警告 -->
     <!-- 20260913-性能优化：预加载阿里CDN字体，减少首次渲染延迟 -->
     <link rel="preconnect" href="https://at.alicdn.com" crossorigin />
     <link rel="dns-prefetch" href="https://at.alicdn.com" />

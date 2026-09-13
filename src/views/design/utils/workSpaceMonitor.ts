@@ -358,13 +358,16 @@ export function ensureWorkSpaceMonitor(canvas: any) {
       object: describeObject(e.target),
       canvasObjectCountAfter: canvas.getObjects?.()?.length ?? -1
     };
-    console.warn('[workspace] WorkSpaceDrawType 被 remove', lastRemovedWsSnapshot);
 
     if (checkTimer) clearTimeout(checkTimer);
     checkTimer = setTimeout(() => {
       void import('@/views/design/store/modules/template').then(({ isDesignCanvasPaintInFlight }) => {
-        // 灌画布 clear 会触发 remove，此时不落盘
-        if (isDesignCanvasPaintInFlight()) return;
+        // 20260913-chenweihua-灌画布 clear 会 remove 工作区，属正常；勿 warn 以免误以为复现
+        if (isDesignCanvasPaintInFlight()) {
+          console.debug('[workspace] WorkSpaceDrawType remove（灌画布中，忽略）', lastRemovedWsSnapshot);
+          return;
+        }
+        console.warn('[workspace] WorkSpaceDrawType 被 remove（非灌画布）', lastRemovedWsSnapshot);
         void checkWorkSpaceAfterPaint(canvas, 'object:removed(WorkSpaceDrawType)');
       });
     }, 100);
