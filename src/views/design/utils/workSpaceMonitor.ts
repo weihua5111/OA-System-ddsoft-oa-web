@@ -6,6 +6,7 @@
 import { ElMessageBox } from 'element-plus';
 import { WorkSpaceDrawType, WorkSpaceThumbType } from '@/views/design/configs/canvas';
 import { getDesignAuditEntries, reportWorkSpaceLost } from '@/views/design/utils/designAudit';
+import { isDesignCanvasPaintInFlight } from '@/views/design/store/modules/template';
 
 let lastAlertAt = 0;
 const ALERT_COOLDOWN_MS = 4000;
@@ -346,37 +347,46 @@ export async function checkWorkSpaceAfterPaint(canvas: any, trigger: string) {
   await emitLoss(canvas, trigger, health, health.onCanvas ? '已尝试规范化几何并重新居中仍异常' : '对象已不在画布上');
 }
 
-/** 挂 object:removed + 定时抽查；remove 时先记下被删对象详情 */
+/** 挂 object:removed + 定时抽查；remove 瞬间判定是否灌画布，避免 100ms 后误报「非灌画布」 */
 export function ensureWorkSpaceMonitor(canvas: any) {
   if (!canvas || monitoring) return;
   monitoring = true;
 
   canvas.on('object:removed', (e: any) => {
     if (e.target?.id !== WorkSpaceDrawType) return;
+
+    // 20260913-chenweihua-必须在 remove 当下读 paintInFlight：clear 后几百 ms 内灌画布可能已结束
+    const duringPaint = isDesignCanvasPaintInFlight();
     lastRemovedWsSnapshot = {
       at: new Date().toISOString(),
+      duringPaint,
       object: describeObject(e.target),
       canvasObjectCountAfter: canvas.getObjects?.()?.length ?? -1
     };
 
+    if (duringPaint) {
+      console.debug('[workspace] WorkSpaceDrawType remove（灌画布 clear，正常）', lastRemovedWsSnapshot);
+      return;
+    }
+
     if (checkTimer) clearTimeout(checkTimer);
     checkTimer = setTimeout(() => {
-      void import('@/views/design/store/modules/template').then(({ isDesignCanvasPaintInFlight }) => {
-        // 20260913-chenweihua-灌画布 clear 会 remove 工作区，属正常；勿 warn 以免误以为复现
-        if (isDesignCanvasPaintInFlight()) {
-          console.debug('[workspace] WorkSpaceDrawType remove（灌画布中，忽略）', lastRemovedWsSnapshot);
-          return;
-        }
-        console.warn('[workspace] WorkSpaceDrawType 被 remove（非灌画布）', lastRemovedWsSnapshot);
-        void checkWorkSpaceAfterPaint(canvas, 'object:removed(WorkSpaceDrawType)');
-      });
-    }, 100);
+      // 延迟后再看：可能已被 object:removed 恢复逻辑补回
+      if (canvas.getObjects?.().some((o: any) => o?.id === WorkSpaceDrawType)) {
+        console.debug('[workspace] WorkSpaceDrawType remove 后已恢复，忽略');
+        return;
+      }
+      if (isDesignCanvasPaintInFlight()) {
+        console.debug('[workspace] WorkSpaceDrawType remove 后进入灌画布，忽略');
+        return;
+      }
+      console.warn('[workspace] WorkSpaceDrawType 被 remove（非灌画布且未恢复）', lastRemovedWsSnapshot);
+      void checkWorkSpaceAfterPaint(canvas, 'object:removed(WorkSpaceDrawType)');
+    }, 150);
   });
 
   window.setInterval(() => {
-    void import('@/views/design/store/modules/template').then(({ isDesignCanvasPaintInFlight }) => {
-      if (isDesignCanvasPaintInFlight()) return;
-      void checkWorkSpaceAfterPaint(canvas, 'interval.poll');
-    });
+    if (isDesignCanvasPaintInFlight()) return;
+    void checkWorkSpaceAfterPaint(canvas, 'interval.poll');
   }, 3000);
 }
