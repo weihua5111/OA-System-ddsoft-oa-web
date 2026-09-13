@@ -1,11 +1,9 @@
 import { defineStore } from 'pinia';
-import { useMainStore } from './main'
-import { useFabricStore } from './fabric'
 import { ElLoading, ElMessage } from 'element-plus';
 import { nanoid } from 'nanoid';
 import { Group } from 'fabric';
 import type { FabricImage, FabricObject, SerializedImageProps, StaticCanvas } from 'fabric';
-import { ElementNames } from '@/views/design/types/elements'
+import { ElementNames } from '@/views/design/types/elements';
 import { RectElement } from '@/views/design/types/canvas';
 import type { CanvasElement, GroupElement, ImageElement, Template } from '@/views/design/types/canvas';
 import { WorkSpaceDrawType, propertiesToInclude } from '@/views/design/configs/canvas';
@@ -29,6 +27,8 @@ import {
 } from '@/views/design/utils/designWorkspace';
 import { createElementIdMap } from '@/views/design/utils/element';
 import { getUserTemplateDetail } from '@/views/design/api/userTemplate';
+import { useFabricStore } from './fabric';
+import { useMainStore } from './main';
 
 // 20260329-性能优化：开发时日志控制，开发环境自动打印
 // 设置 __DEV__ 为 false 或删除此行即可要所有 debug 日志
@@ -840,25 +840,38 @@ export const useTemplatesStore = defineStore('Templates', {
 
     // 20260108-开发：从后端加载模板数据
     // 20260109-开发：扩展支持加载 globalSettings 和 userPreferences
-    // 20260913-性能优化：支持预加载缓存，避免重复加载
+    // 20260913-chenweihua-同标签内存预取 / 新窗口 sessionStorage 预取均可命中一次
     async loadFromServer(forceReload: boolean = false) {
-      // 支持强制重新加载
-      if (forceReload) {
-        isLoadedFromServer = false;
+      const projectKey = this.projectId || '';
+
+      const cacheProjectId = window.__DESIGNER_DATA_CACHE_PROJECT_ID__;
+      const memHit =
+        window.__DESIGNER_DATA_PRELOADED__ && window.__DESIGNER_DATA_CACHE__ != null && cacheProjectId === projectKey;
+
+      let cachedPayload: unknown | null = null;
+      if (memHit) {
+        cachedPayload = window.__DESIGNER_DATA_CACHE__;
+        window.__DESIGNER_DATA_PRELOADED__ = false;
+        window.__DESIGNER_DATA_CACHE__ = undefined;
+        window.__DESIGNER_DATA_CACHE_PROJECT_ID__ = undefined;
+      } else {
+        const { takeDesignerDataFromSession } = await import('@/utils/preload');
+        cachedPayload = takeDesignerDataFromSession(projectKey);
       }
 
-      // 20260913-性能优化：如果已预加载，直接使用缓存
-      if (window.__DESIGNER_DATA_PRELOADED__ && window.__DESIGNER_DATA_CACHE__) {
-        console.log('[loadFromServer] 使用预加载的数据缓存');
+      if (cachedPayload != null) {
         try {
-          const cachedData = window.__DESIGNER_DATA_CACHE__;
-          const parsed = typeof cachedData === 'string' ? JSON.parse(cachedData) : cachedData;
+          const parsed = typeof cachedPayload === 'string' ? JSON.parse(cachedPayload) : cachedPayload;
           await this.processDesignData(parsed);
+          isLoadedFromServer = true;
           return this.serverDataLoaded;
-        } catch (error) {
-          console.warn('[loadFromServer] 预加载缓存解析失败，重新加载:', error);
-          window.__DESIGNER_DATA_PRELOADED__ = false;
+        } catch {
+          // 缓存解析失败，继续从服务器加载
         }
+      }
+
+      if (forceReload) {
+        isLoadedFromServer = false;
       }
 
       if (isLoadedFromServer) {

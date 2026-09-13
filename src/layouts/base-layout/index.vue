@@ -11,7 +11,6 @@ import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import { initWebSocket } from '@/utils/websocket';
 import { initSSE } from '@/utils/sse';
 import { preloadDesignerModule } from '@/utils/preload';
-import { initDesignWorker } from '@/utils/designWorker';
 import { appNavActivated } from '@/router/guard';
 import FloatWidgetRenderer from '@/views/_common/float-widget/modules/float-widget-renderer.vue';
 import ContextMenuRenderer from '@/views/_common/context-menu/modules/context-menu-renderer.vue';
@@ -219,21 +218,13 @@ function initRealtimeServices() {
 }
 
 onMounted(() => {
-  // 全屏模式（直接访问/新浏览器窗口/独立访问页）多为免登录或独立访问场景，
-  // 跳过 WebSocket/SSE/IM 初始化，避免触发鉴权失败请求
   if (!isFullscreenContent.value) {
     initRealtimeServices();
   }
 
-  // 20260913-性能优化：主页面加载完成后预加载设计器模块
-  // 延迟2秒执行，确保主页面完全渲染后再开始预加载
-  // 使用 requestIdleCallback 在浏览器空闲时加载，不影响主页面性能
   setTimeout(() => {
     preloadDesignerModule();
   }, 2000);
-
-  // 20260913-性能优化：初始化 Web Worker，将复杂计算移到后台线程
-  initDesignWorker();
 });
 
 // 全屏 → 框架切换（如直接访问全屏后点击页内链接进入应用内导航）时补初始化实时服务
