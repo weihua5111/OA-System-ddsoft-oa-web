@@ -96,12 +96,10 @@ const background = computed(() => {
     } as BackgroundElement;
   }
   const bg = handleElement.value.background as BackgroundElement;
-  // 2026-09-14 chenweihua：统一 fillType 为 number，避免 === 0 失败、下拉显示「0」
+  // 2026-09-14 chenweihua：只读归一化，禁止 computed 内写回
   const fillType = Number((bg as any).fillType ?? 0);
-  if ((bg as any).fillType !== fillType) {
-    (bg as any).fillType = fillType;
-  }
-  return bg;
+  if ((bg as any).fillType === fillType) return bg;
+  return { ...bg, fillType } as BackgroundElement;
 });
 
 // 2026-09-14 chenweihua：ElSelect 数值 0 显示成「0」→ 用字符串选项匹配 label
@@ -114,6 +112,7 @@ const onBackgroundFillTypeChange = (type: string | number) => {
 // 设置背景颜色隐藏
 const removeBackgroundElement = () => {
   const [canvas] = useCanvas();
+  if (!canvas) return;
   canvas.set('backgroundImage', null);
   canvas.renderAll();
 };
@@ -185,7 +184,7 @@ const updateBackground = (props: Partial<BackgroundElement>) => {
   const color = props.color ? props.color : (handleElement.value as TextboxElement).color;
   const opacity = props.opacity !== undefined ? props.opacity : 1;
   // canvasObject.value.set({ fill: props.fill, color, fillType: background.value.fillType, background: { ...background.value, ...props }, opacity });
-  canvas.renderAll();
+  canvas?.renderAll();
   templatesStore.modifedElement(canvasObject.value, {
     fill: props.fill,
     color,

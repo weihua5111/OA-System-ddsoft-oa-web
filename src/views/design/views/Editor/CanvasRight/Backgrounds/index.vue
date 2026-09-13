@@ -172,12 +172,10 @@ const background = computed(() => {
     } as WorkSpaceElement;
   }
   const ws = currentTemplate.value.workSpace as WorkSpaceElement;
-  // 2026-09-14 chenweihua：历史数据可能把 fillType 存成字符串，统一成 number 供 === 判断
+  // 2026-09-14 chenweihua：只读归一化 fillType，禁止在 computed 里写回（会连带触发改色/updateBackground）
   const fillType = Number((ws as any).fillType ?? 0);
-  if ((ws as any).fillType !== fillType) {
-    (ws as any).fillType = fillType;
-  }
-  return ws;
+  if ((ws as any).fillType === fillType) return ws;
+  return { ...ws, fillType } as WorkSpaceElement;
 });
 
 // 2026-09-14 chenweihua：ElSelect 对数值 0 常匹配不到 label 会显示「0」；用字符串 value 对齐选项
@@ -190,6 +188,7 @@ const onBackgroundFillTypeChange = (type: string | number) => {
 // 设置背景图片隐藏
 const removeBackgroundElement = () => {
   const [canvas] = useCanvas();
+  if (!canvas) return;
   canvas.set('backgroundImage', null);
   canvas.renderAll();
 };
@@ -261,8 +260,16 @@ const changeBackgroundType = (type: number) => {
 // 设置背景
 const updateBackground = (props: Partial<WorkSpaceElement>) => {
   const [canvas] = useCanvas();
+  // 2026-09-14 chenweihua：画布未就绪时只更新模板数据，避免 getObjects 空指针
+  if (!canvas) {
+    templatesStore.updateWorkSpace({ workSpace: { ...background.value, ...props } });
+    return;
+  }
   const workSpaceDraw = canvas.getObjects().filter(item => item.id === WorkSpaceDrawType)[0];
-  if (!workSpaceDraw) return;
+  if (!workSpaceDraw) {
+    templatesStore.updateWorkSpace({ workSpace: { ...background.value, ...props } });
+    return;
+  }
   workSpaceDraw.set({ ...props });
   if (props.fill instanceof Pattern) {
     props.fill = props.fill.toObject() as Pattern;
