@@ -26,6 +26,7 @@ import {
   ensureSerializedHasWorkspace,
   ensureWorkSpaceInTemplate,
   ensureWorkspaceFabricOnCanvasIfMissing,
+  normalizeCanvasObjectsGeometry,
   normalizeWorkSpaceDrawLocksInSerialized
 } from '@/views/design/utils/designWorkspace';
 import { createElementIdMap } from '@/views/design/utils/element';
@@ -101,10 +102,33 @@ const normalizeTemplateObjects = (template: Template): Template => {
     } catch {
       t.objects = [];
     }
-    return template;
-  }
-  if (!Array.isArray(objs)) {
+  } else if (!Array.isArray(objs)) {
     t.objects = [];
+  }
+  // 20260913-chenweihua-灌画布前把 left/width 等转成 number，防止 Fabric 吃进字符串
+  if (Array.isArray(t.objects)) {
+    const geomKeys = [
+      'left',
+      'top',
+      'width',
+      'height',
+      'scaleX',
+      'scaleY',
+      'angle',
+      'opacity',
+      'skewX',
+      'skewY',
+      'strokeWidth'
+    ];
+    for (const o of t.objects) {
+      if (!o || typeof o !== 'object') continue;
+      for (const k of geomKeys) {
+        const v = o[k];
+        if (v == null || v === '' || typeof v === 'number') continue;
+        const n = Number(v);
+        if (Number.isFinite(n)) o[k] = n;
+      }
+    }
   }
   return template;
 };
@@ -212,6 +236,26 @@ function canvasHasWorkSpace(canvas: any): boolean {
 }
 
 /**
+ * 20260913-chenweihua-loadFromJSON；参考线 fromObject 异常时去掉 ReferenceLine 再灌，避免整页失败只剩棋盘格
+ */
+async function loadTemplateJsonOntoCanvas(canvas: any, page: Template, caller: string): Promise<void> {
+  try {
+    await canvas.loadFromJSON(page);
+  } catch (err) {
+    const objs = Array.isArray(page.objects) ? page.objects : [];
+    const withoutRef = objs.filter((o: any) => {
+      const t = String(o?.type || '').toLowerCase();
+      return t !== 'referenceline';
+    });
+    if (withoutRef.length === objs.length) {
+      throw err;
+    }
+    devError(`[${caller}] loadFromJSON 失败，去掉 ReferenceLine 后重试`, err);
+    await canvas.loadFromJSON({ ...page, objects: withoutRef });
+  }
+}
+
+/**
  * 20260913-chenweihua-clear 之后若任务被顶替/失败，补回工作区，避免「右侧图层有、画布中央白块没了」
  */
 function recoverWorkSpaceIfCanvasEmpty(canvas: any, page: Template, caller: string) {
@@ -259,6 +303,13 @@ function enqueueCanvasPaint(paintKey: string, work: (token: number) => Promise<b
 /** 20260913-chenweihua-供 useCanvas 判断是否在 clear/load 中，避免 object:removed 抢补工作区 */
 export function isDesignCanvasPaintInFlight(): boolean {
   return paintInFlight > 0;
+}
+
+/** 20260913-chenweihua-当前画布是否已绑定 store 当前页（initTemplate 避免与 flushPending 双灌） */
+export function isCanvasBoundToCurrentPage(): boolean {
+  const store = useTemplatesStore();
+  const key = resolveStorePaintKey(store.templates, store.templateIndex, store.templateId);
+  return Boolean(key && canvasBoundKey === key);
 }
 
 /** 20260913-chenweihua-全量保存串行队列，防止旧快照后返回软删新页 */
@@ -373,6 +424,9 @@ export async function ensureTemplateTreeObjectsLoaded(page: Template): Promise<b
  * 合并原 renderTemplate 与 initTemplate 中的遍历，保证单一入口不丢嵌套文字能力
  */
 function applyPostLoadCanvasFixes(canvas: any, caller: string) {
+  // 20260913-chenweihua-先规范化几何 number，再算包围盒/居中（日志曾出现 left:"0" → "0"+clip="07.55"）
+  normalizeCanvasObjectsGeometry(canvas, caller);
+
   const objects = canvas.getObjects() as any[];
 
   const workspaceObjects = objects.filter((obj: any) => obj.id === WorkSpaceDrawType);
@@ -679,24 +733,38 @@ export const useTemplatesStore = defineStore('Templates', {
             if (!isPaintStillCurrent(token, paintKey)) return false;
 
             (canvas as any).renderOnAddRemove = false;
-            await canvas.loadFromJSON(pageRef);
+            await loadTemplateJsonOntoCanvas(canvas, pageRef as Template, 'renderTemplate');
             if (!isPaintStillCurrent(token, paintKey)) {
-              // 已被更新任务顶替：后继任务会重灌；仅当仍是最新请求却 token 异常时兜底
-              if (latestPaintRequestKey === paintKey) {
-                recoverWorkSpaceIfCanvasEmpty(canvas, pageRef, 'renderTemplate.stale');
-              }
+              // 20260913-chenweihua-已 clear 后被顶替：只要画布空就补工作区，不依赖 latest 是否仍等于本 key
+              recoverWorkSpaceIfCanvasEmpty(canvas, pageRef, 'renderTemplate.stale');
               return false;
             }
             if (resolveStorePaintKey(this.templates, this.templateIndex, this.templateId) !== paintKey) {
-              if (latestPaintRequestKey === paintKey) {
-                recoverWorkSpaceIfCanvasEmpty(canvas, pageRef, 'renderTemplate.keyMismatch');
-              }
+              recoverWorkSpaceIfCanvasEmpty(canvas, pageRef, 'renderTemplate.keyMismatch');
               return false;
             }
 
             ensureWorkspaceFabricOnCanvasIfMissing(canvas, pageRef as Template, 'renderTemplate');
             ensureFabricObjectsHaveId(canvas, pageRef as Template, 'renderTemplate');
             applyPostLoadCanvasFixes(canvas, 'renderTemplate');
+
+            // 20260913-chenweihua-库有 objects 但画布仍空：补工作区并落盘，避免首屏棋盘格「像没加载」
+            const storeObjectCount = Array.isArray(pageRef.objects) ? pageRef.objects.length : 0;
+            const canvasObjectCount = canvas.getObjects?.()?.length ?? 0;
+            if (storeObjectCount > 0 && canvasObjectCount === 0) {
+              recoverWorkSpaceIfCanvasEmpty(canvas, pageRef, 'renderTemplate.emptyAfterLoad');
+              void import('@/views/design/utils/designAudit').then(({ reportWorkSpaceLost }) => {
+                void reportWorkSpaceLost({
+                  trigger: 'renderTemplate.emptyAfterLoad',
+                  paintKey,
+                  pageId: pageRef.id,
+                  storeObjectCount,
+                  canvasObjectCount: canvas.getObjects?.()?.length ?? 0
+                });
+              });
+            } else if (storeObjectCount > 0 && !canvasHasWorkSpace(canvas)) {
+              recoverWorkSpaceIfCanvasEmpty(canvas, pageRef, 'renderTemplate.missingWorkSpace');
+            }
 
             this.setObjectFilter(pageRef.objects as CanvasElement[]);
             setCanvasSize();
@@ -806,17 +874,34 @@ export const useTemplatesStore = defineStore('Templates', {
             (canvas as any).renderOnAddRemove = false;
             await fontsReady;
             if (!isPaintStillCurrent(token, paintKey)) return false;
-            await canvas.loadFromJSON(template);
+            await loadTemplateJsonOntoCanvas(canvas, template, 'renderTemplateById');
             if (!isPaintStillCurrent(token, paintKey)) {
-              if (latestPaintRequestKey === paintKey) {
-                recoverWorkSpaceIfCanvasEmpty(canvas, template, 'renderTemplateById.stale');
-              }
+              recoverWorkSpaceIfCanvasEmpty(canvas, template, 'renderTemplateById.stale');
               return false;
             }
 
             ensureWorkspaceFabricOnCanvasIfMissing(canvas, template, 'renderTemplateById');
             ensureFabricObjectsHaveId(canvas, template, 'renderTemplateById');
             applyPostLoadCanvasFixes(canvas, 'renderTemplateById');
+
+            // 20260913-chenweihua-与 renderTemplate 相同：灌入后空画布兜底
+            const storeObjectCount = Array.isArray(template.objects) ? template.objects.length : 0;
+            const canvasObjectCount = canvas.getObjects?.()?.length ?? 0;
+            if (storeObjectCount > 0 && canvasObjectCount === 0) {
+              recoverWorkSpaceIfCanvasEmpty(canvas, template, 'renderTemplateById.emptyAfterLoad');
+              void import('@/views/design/utils/designAudit').then(({ reportWorkSpaceLost }) => {
+                void reportWorkSpaceLost({
+                  trigger: 'renderTemplateById.emptyAfterLoad',
+                  paintKey,
+                  pageId: template.id,
+                  storeObjectCount,
+                  canvasObjectCount: canvas.getObjects?.()?.length ?? 0
+                });
+              });
+            } else if (storeObjectCount > 0 && !canvasHasWorkSpace(canvas)) {
+              recoverWorkSpaceIfCanvasEmpty(canvas, template, 'renderTemplateById.missingWorkSpace');
+            }
+
             this.setObjectFilter(template.objects as CanvasElement[]);
             setCanvasSize();
             initCommon();

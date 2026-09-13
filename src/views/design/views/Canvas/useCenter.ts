@@ -31,15 +31,24 @@ export default () => {
   let height = canvas.getHeight();
   if (boundingBox) {
     centerPoint = new Point(boundingBox.centerX, boundingBox.centerY);
-    ((width = boundingBox.width), (height = boundingBox.height));
+    width = boundingBox.width;
+    height = boundingBox.height;
     left = boundingBox.centerX - boundingBox.width / 2;
     top = boundingBox.centerY - boundingBox.height / 2;
   }
   if (workSpaceDraw) {
-    centerPoint = new Point(workSpaceDraw.left + workSpaceDraw.width / 2, workSpaceDraw.top + workSpaceDraw.height / 2);
-    ((width = workSpaceDraw.width), (height = workSpaceDraw.height));
-    left = workSpaceDraw.left;
-    top = workSpaceDraw.top;
+    // 20260913-chenweihua-必须 Number()：字符串 left 会触发 "0"+960→"0960"，absolutePan/zoom 崩溃
+    const wsLeft = Number(workSpaceDraw.left) || 0;
+    const wsTop = Number(workSpaceDraw.top) || 0;
+    const wsW = (Number(workSpaceDraw.width) || 0) * (Number((workSpaceDraw as any).scaleX) || 1);
+    const wsH = (Number(workSpaceDraw.height) || 0) * (Number((workSpaceDraw as any).scaleY) || 1);
+    if (wsW > 1 && wsH > 1) {
+      centerPoint = new Point(wsLeft + wsW / 2, wsTop + wsH / 2);
+      width = wsW;
+      height = wsH;
+      left = wsLeft;
+      top = wsTop;
+    }
   }
 
   return {

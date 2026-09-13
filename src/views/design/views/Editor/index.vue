@@ -97,15 +97,21 @@ async function tryLoadDesignDataAfterLogin() {
     userStore.setLoginStatus(true);
   }
 
+  // 20260913-chenweihua-若正在加载旧项目，等结束后若当前 projectId 已变则继续拉新项目，勿直接 return
   if (loadDesignInFlight) {
     await loadDesignInFlight;
-    return;
+    const stillSame =
+      (typeof route.params.projectId === 'string' ? route.params.projectId : '') === projectId &&
+      templatesStore.projectId === projectId;
+    if (stillSame && templatesStore.serverDataLoaded && templatesStore.currentTemplate) {
+      return;
+    }
   }
 
   loadDesignInFlight = (async () => {
     try {
-      // 20260913-chenweihua-侧栏已有页但画布空：不能因 serverDataLoaded 直接 return，须再灌 templateIndex=0
-      if (templatesStore.serverDataLoaded && templatesStore.currentTemplate) {
+      // 侧栏已有页但画布空：不能因 serverDataLoaded 直接 return，须再灌 templateIndex=0
+      if (templatesStore.serverDataLoaded && templatesStore.currentTemplate && templatesStore.projectId === projectId) {
         await templatesStore.renderTemplate();
         return;
       }
@@ -167,6 +173,16 @@ onMounted(async () => {
       }
     },
     { immediate: true }
+  );
+
+  // 20260913-chenweihua-同组件切换 :projectId 不会 remount，须 watch 后重新拉首页并灌画布
+  watch(
+    () => (typeof route.params.projectId === 'string' ? route.params.projectId : ''),
+    async (pid, prev) => {
+      if (!pid || pid === prev) return;
+      void preloadDesignerData(pid);
+      await tryLoadDesignDataAfterLogin();
+    }
   );
 
   await deleteDiscardedDB();

@@ -84,13 +84,17 @@ export default () => {
     if (!canvas) return;
     const { zoom } = storeToRefs(fabricStore);
     const { width, height, centerPoint } = useCenter();
-    if (!width || !height) return;
-    zoom.value = (Math.min(canvas.getWidth() / width, canvas.getHeight() / height) * scalePercentage.value) / 100;
-    canvas.setZoom(zoom.value);
-    canvas.absolutePan(
-      new Point(centerPoint.x, centerPoint.y).scalarMultiply(zoom.value).subtract(canvas.getCenterPoint()),
-      true
-    );
+    if (!width || !height || !Number.isFinite(width) || !Number.isFinite(height)) return;
+    // 20260913-chenweihua-钳制异常缩放（字符串几何曾把 zoom 拉到千万级，br 上亿像素）
+    let nextZoom = (Math.min(canvas.getWidth() / width, canvas.getHeight() / height) * scalePercentage.value) / 100;
+    if (!Number.isFinite(nextZoom) || nextZoom <= 0) return;
+    nextZoom = Math.min(Math.max(nextZoom, 0.01), 20);
+    zoom.value = nextZoom;
+    canvas.setZoom(nextZoom);
+    const cx = Number(centerPoint.x);
+    const cy = Number(centerPoint.y);
+    if (!Number.isFinite(cx) || !Number.isFinite(cy)) return;
+    canvas.absolutePan(new Point(cx, cy).scalarMultiply(nextZoom).subtract(canvas.getCenterPoint()), true);
   };
 
   /**

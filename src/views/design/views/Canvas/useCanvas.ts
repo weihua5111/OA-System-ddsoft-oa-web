@@ -123,13 +123,16 @@ const setCanvasTransform = () => {
   const workSpaceDraw = canvas.getObjects().filter(item => item.id === WorkSpaceDrawType)[0];
   if (!workSpaceDraw) return;
 
-  const centerX = workSpaceDraw.left + workSpaceDraw.width / 2;
-  const centerY = workSpaceDraw.top + workSpaceDraw.height / 2;
+  const centerX = (Number(workSpaceDraw.left) || 0) + (Number(workSpaceDraw.width) || 0) / 2;
+  const centerY = (Number(workSpaceDraw.top) || 0) + (Number(workSpaceDraw.height) || 0) / 2;
 
   // 默认使用100%缩放（scalePercentage / 100）
-  zoom.value = scalePercentage.value / 100;
-  canvas.setZoom(zoom.value);
-  canvas.absolutePan(new Point(centerX, centerY).scalarMultiply(zoom.value).subtract(canvas.getCenterPoint()), true);
+  let nextZoom = scalePercentage.value / 100;
+  if (!Number.isFinite(nextZoom) || nextZoom <= 0) nextZoom = 1;
+  nextZoom = Math.min(Math.max(nextZoom, 0.01), 20);
+  zoom.value = nextZoom;
+  canvas.setZoom(nextZoom);
+  canvas.absolutePan(new Point(centerX, centerY).scalarMultiply(nextZoom).subtract(canvas.getCenterPoint()), true);
 };
 
 const initCanvas = () => {
@@ -412,7 +415,11 @@ const initTemplate = async (templateId?: number) => {
   performanceMonitor.end('initTemplate.skipLoad');
 
   if (templatesStore.serverDataLoaded && templatesStore.currentTemplate) {
-    await templatesStore.renderTemplate();
+    // 20260913-chenweihua-flushPending 已灌过当前页则跳过，避免 clear→空窗→再灌
+    const { isCanvasBoundToCurrentPage } = await import('@/views/design/store/modules/template');
+    if (!isCanvasBoundToCurrentPage()) {
+      await templatesStore.renderTemplate();
+    }
   }
 };
 
