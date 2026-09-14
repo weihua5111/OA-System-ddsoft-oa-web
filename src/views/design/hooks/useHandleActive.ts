@@ -13,7 +13,13 @@ import useCanvas from '@/views/design/views/Canvas/useCanvas';
 
 export default () => {
   const mainStore = useMainStore();
-  const { unitMode } = storeToRefs(mainStore);
+  const { unitMode, canvasObject } = storeToRefs(mainStore);
+
+  /** 20260915-chenweihua-每次现取，禁止 setup 闭包住仍为 null 的 canvas（否则 X/Y/W/H 永久 disabled） */
+  const getCanvas = () => {
+    const [c] = useCanvas();
+    return c || null;
+  };
 
   const handleUnit = (val: number) => {
     return unitMode.value === 0 ? px2mm(val) : val;
@@ -28,16 +34,16 @@ export default () => {
     onSwipe: (value: T) => void;
     onChange: (value: T) => void;
   }> => {
-    const [canvas] = useCanvas();
-
     const modelValue = ref();
 
     // input组件在修改后不回车确认？切换object时会触发onChange,导致修改覆盖object值
     let lockChange = false;
 
     watchEffect(() => {
-      // 2026-09-14 chenweihua：画布未就绪时 useCanvas 返回 null，避免读 activeObject 报错
-      if (!canvas || !isDefined(canvas.activeObject)) {
+      // 依赖选中对象，画布晚于面板就绪时仍能刷新
+      void canvasObject.value;
+      const canvas = getCanvas();
+      if (!canvas || !isDefined(canvas.activeObject) || !canvas.activeObject.value) {
         modelValue.value = undefined;
         return;
       }
@@ -67,13 +73,10 @@ export default () => {
           break;
 
         case 'left':
-          // console.log('activeObject.getParent(true):', activeObject.getParent(true))
-          // value = activeObject.getParent(true) ? handleUnit(activeObject.getLeftTop().x) : handleUnit(activeObject.left)
           value = handleUnit(activeObject.left);
           break;
 
         case 'top':
-          // value = activeObject.getParent(true) ? handleUnit(activeObject.getLeftTop().y) : handleUnit(activeObject.top)
           value = handleUnit(activeObject.top);
           break;
 
@@ -123,6 +126,7 @@ export default () => {
      * 修改值
      */
     const changeValue = (newValue: T, type: 'swipe' | 'change') => {
+      const canvas = getCanvas();
       if (!canvas) return;
       const activeObject = canvas.activeObject.value as FabricObject & Textbox;
       if (lockChange || !isDefined(activeObject)) return;
@@ -192,42 +196,40 @@ export default () => {
       canvas.requestRenderAll();
     };
 
-    // return computed(() => ({
-    //   disabled: !isDefined(canvas.activeObject.value),
-    //   modelValue: modelValue.value as T,
-    //   onSwipe: (value: T) => {
-    //     changeValue(value, 'swipe')
-    //   },
-    //   onChange: (value: T) => {
-    //     changeValue(value, 'change')
-    //     if (!isDefined(canvas.activeObject)) return
-    //     canvas.fire('object:modified', { target: canvas.activeObject.value })
-    //   },
-    // }))
+    const isInputDisabled = () => {
+      const canvas = getCanvas();
+      return !canvas || !isDefined(canvas.activeObject.value);
+    };
+
     return computed({
       get() {
+        // 跟踪选中态，避免 canvas 晚初始化后 disabled 卡死
+        void canvasObject.value;
         return {
-          disabled: !canvas || !isDefined(canvas.activeObject.value),
+          disabled: isInputDisabled(),
           modelValue: modelValue.value as T,
           onSwipe: (value: T) => {
             changeValue(value, 'swipe');
           },
           onChange: (value: T) => {
             changeValue(value, 'change');
+            const canvas = getCanvas();
             if (!canvas || !isDefined(canvas.activeObject)) return;
             canvas.fire('object:modified', { target: canvas.activeObject.value });
           }
         };
       },
       set() {
+        void canvasObject.value;
         return {
-          disabled: !canvas || !isDefined(canvas.activeObject.value),
+          disabled: isInputDisabled(),
           modelValue: modelValue.value as T,
           onSwipe: (value: T) => {
             changeValue(value, 'swipe');
           },
           onChange: (value: T) => {
             changeValue(value, 'change');
+            const canvas = getCanvas();
             if (!canvas || !isDefined(canvas.activeObject)) return;
             canvas.fire('object:modified', { target: canvas.activeObject.value });
           }

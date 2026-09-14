@@ -1,250 +1,49 @@
-﻿<template>
-  <div class="element-position">
-    <div class="mb-10">
-      <el-row>
-        <el-tooltip
-          placement="top"
-          :hide-after="0"
-          :content="$t('style.leftAlign')"
-        >
-          <el-col
-            :span="4"
-            class="align-item"
-            @click="alignElement(AlignCommand.LEFT)"
-          >
-            <IconAlignLeft />
-          </el-col>
-        </el-tooltip>
-        <el-tooltip
-          placement="top"
-          :hide-after="0"
-          :content="$t('style.verticalCenter')"
-        >
-          <el-col
-            :span="4"
-            class="align-item"
-            @click="alignElement(AlignCommand.VERTICAL)"
-          >
-            <IconAlignHorizontally />
-          </el-col>
-        </el-tooltip>
-        <el-tooltip
-          placement="top"
-          :hide-after="0"
-          :content="$t('style.rightAlign')"
-        >
-          <el-col
-            :span="4"
-            class="align-item"
-            @click="alignElement(AlignCommand.RIGHT)"
-          >
-            <IconAlignRight />
-          </el-col>
-        </el-tooltip>
-        <el-tooltip
-          placement="top"
-          :hide-after="0"
-          :content="$t('style.topAlign')"
-        >
-          <el-col
-            :span="4"
-            class="align-item"
-            @click="alignElement(AlignCommand.TOP)"
-          >
-            <IconAlignTop />
-          </el-col>
-        </el-tooltip>
-        <el-tooltip
-          placement="top"
-          :hide-after="0"
-          :content="$t('style.centerHorizontal')"
-        >
-          <el-col
-            :span="4"
-            class="align-item"
-            @click="alignElement(AlignCommand.HORIZONTAL)"
-          >
-            <IconAlignVertically />
-          </el-col>
-        </el-tooltip>
-        <el-tooltip
-          placement="top"
-          :hide-after="0"
-          :content="$t('style.bottomAlign')"
-        >
-          <el-col
-            :span="4"
-            class="align-item"
-            @click="alignElement(AlignCommand.BOTTOM)"
-          >
-            <IconAlignBottom />
-          </el-col>
-        </el-tooltip>
-      </el-row>
-    </div>
-    <div class="mb-10">
-      <el-row>
-        <el-col :span="11" class="position-col">
-          <SwipeInput v-bind="left" content="X" />
-        </el-col>
-        <el-col :span="2" class="fixed-ratio">
-          <el-tooltip
-            effect="dark"
-            placement="top"
-            :content="$t('style.unlockAspectRatio')"
-            v-if="isFixed"
-          >
-            <IconLock class="icon-btn" @click="changeFixedRatio(false)" />
-          </el-tooltip>
-          <el-tooltip
-            effect="dark"
-            placement="top"
-            :content="$t('style.lockAspectRatio')"
-            v-else
-          >
-            <IconUnlock class="icon-btn" @click="changeFixedRatio(true)" />
-          </el-tooltip>
-        </el-col>
-        <el-col :span="11" class="position-col">
-          <SwipeInput v-bind="top" content="Y" />
-        </el-col>
-      </el-row>
-    </div>
-    <div class="mb-10">
-      <el-row>
-        <el-col :span="11" class="position-col">
-          <SwipeInput v-bind="width" content="W" />
-        </el-col>
-        <el-col :span="2" class="fixed-ratio">
-          <el-tooltip
-            effect="dark"
-            placement="top"
-            :content="$t('style.unlockAspectRatio')"
-            v-if="isFixed"
-          >
-            <IconLock class="icon-btn" @click="changeFixedRatio(false)" />
-          </el-tooltip>
-          <el-tooltip
-            effect="dark"
-            placement="top"
-            :content="$t('style.lockAspectRatio')"
-            v-else
-          >
-            <IconUnlock class="icon-btn" @click="changeFixedRatio(true)" />
-          </el-tooltip>
-        </el-col>
-        <el-col :span="11" class="position-col">
-          <SwipeInput v-bind="height" content="H" />
-        </el-col>
-      </el-row>
-    </div>
-    <div class="mb-10">
-      <el-row>
-        <el-col :span="11" class="position-col">
-          <SwipeInput v-bind="angle" content="A" />
-        </el-col>
-        <el-col :span="2" class="fixed-ratio"> </el-col>
-        <el-col :span="5" class="angle-col">
-          <div @click="changeRotate45('-')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"><IconRotate /> -45°</div>
-        </el-col>
-        <el-col :span="1"></el-col>
-        <el-col :span="5" class="angle-col">
-          <div @click="changeRotate45('+')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <IconRotate :style="{ transform: 'rotateY(180deg)' }" /> +45°
-          </div>
-        </el-col>
-      </el-row>
-    </div>
-    <div>
-      <el-row>
-        <el-tooltip placement="top" :hide-after="0" :content="$t('style.top')">
-          <el-col
-            :span="6"
-            class="align-item"
-            @click="layerElement(LayerCommand.TOP)"
-          >
-            <IconSendToBack />
-          </el-col>
-        </el-tooltip>
-        <el-tooltip
-          placement="top"
-          :hide-after="0"
-          :content="$t('style.bottom')"
-        >
-          <el-col
-            :span="6"
-            class="align-item"
-            @click="layerElement(LayerCommand.BOTTOM)"
-          >
-            <IconBringToFrontOne />
-          </el-col>
-        </el-tooltip>
-        <el-tooltip placement="top" :hide-after="0" :content="$t('style.down')">
-          <el-col
-            :span="6"
-            class="align-item"
-            @click="layerElement(LayerCommand.DOWN)"
-          >
-            <IconSendBackward />
-          </el-col>
-        </el-tooltip>
-        <el-tooltip placement="top" :hide-after="0" :content="$t('style.up')">
-          <el-col
-            :span="6"
-            class="align-item"
-            @click="layerElement(LayerCommand.UP)"
-          >
-            <IconBringForward />
-          </el-col>
-        </el-tooltip>
-      </el-row>
-    </div>
-  </div>
-</template>
-
 <script lang="ts" setup>
-import { ref, computed } from "vue";
-import { storeToRefs } from "pinia";
-import { AlignCommand, LayerCommand } from "@/views/design/types/elements";
-import { useMainStore, useTemplatesStore } from "@/views/design/store";
-import useCanvas from "@/views/design/views/Canvas/useCanvas";
-import useHandleTool from "@/views/design/hooks/useHandleTool";
-import useHandleActive from "@/views/design/hooks/useHandleActive";
+import { computed, ref } from 'vue';
+import { storeToRefs } from 'pinia';
+import { AlignCommand, LayerCommand } from '@/views/design/types/elements';
+import { useMainStore, useTemplatesStore } from '@/views/design/store';
+import useCanvas from '@/views/design/views/Canvas/useCanvas';
+import useHandleTool from '@/views/design/hooks/useHandleTool';
+import useHandleActive from '@/views/design/hooks/useHandleActive';
 
 const templatesStore = useTemplatesStore();
 const { alignElement, layerElement } = useHandleTool();
-const [canvas] = useCanvas();
 const { canvasObject } = storeToRefs(useMainStore());
 const { handleActive } = useHandleActive();
-const left = handleActive("left");
-const top = handleActive("top");
-const height = handleActive("height");
-const width = handleActive("width");
-const angle = handleActive("angle");
+const left = handleActive('left');
+const top = handleActive('top');
+const height = handleActive('height');
+const width = handleActive('width');
+const angle = handleActive('angle');
 // const handleElement = computed(() => canvasObject.value as CanvasElement)
 // const { x, y } = getWidthHeight(canvas.activeObject.value as FabricObject)
 
 // 修改旋转45度（顺时针或逆时针）
-const changeRotate45 = (command: "+" | "-") => {
+const changeRotate45 = (command: '+' | '-') => {
   const [canvas] = useCanvas();
   if (!canvasObject.value || !canvas) return;
   let _rotate = Math.floor(canvasObject.value.angle / 45) * 45;
-  if (command === "+") _rotate = _rotate + 45;
-  else if (command === "-") _rotate = _rotate - 45;
+  if (command === '+') _rotate += 45;
+  else if (command === '-') _rotate -= 45;
   if (_rotate < -180) _rotate = -180;
   if (_rotate > 180) _rotate = 180;
-  templatesStore.modifedElement(canvasObject.value, {angle: _rotate});
+  templatesStore.modifedElement(canvasObject.value, { angle: _rotate });
 };
 
 // 20260318-陈伟华-锁定比例状态，从 canvasObject 读取
 const isFixed = computed(() => {
-  return canvasObject.value?.lockUniScaling === true ||
+  return (
+    canvasObject.value?.lockUniScaling === true ||
     (canvasObject.value?.lockScalingX === true && canvasObject.value?.lockScalingY === true)
+  );
 });
 
 // 20260318-陈伟华-修改锁定的宽高比属性，实际设置到fabric对象
+// 20260915-chenweihua-点击时再取 canvas，并判空，避免 setup 时 canvas 仍为 null 报 requestRenderAll
 const changeFixedRatio = (status: boolean) => {
-  if (!canvasObject.value) return;
+  const [canvas] = useCanvas();
+  if (!canvasObject.value || !canvas) return;
   canvasObject.value.set('lockUniScaling', status);
   canvasObject.value.set('lockScalingX', status);
   canvasObject.value.set('lockScalingY', status);
@@ -253,6 +52,138 @@ const changeFixedRatio = (status: boolean) => {
   canvas.requestRenderAll();
 };
 </script>
+
+<template>
+  <div class="element-position">
+    <div class="mb-10">
+      <ElRow>
+        <ElTooltip placement="top" :hide-after="0" :content="$t('style.leftAlign')">
+          <ElCol :span="4" class="align-item" @click="alignElement(AlignCommand.LEFT)">
+            <IconAlignLeft />
+          </ElCol>
+        </ElTooltip>
+        <ElTooltip placement="top" :hide-after="0" :content="$t('style.verticalCenter')">
+          <ElCol :span="4" class="align-item" @click="alignElement(AlignCommand.VERTICAL)">
+            <IconAlignHorizontally />
+          </ElCol>
+        </ElTooltip>
+        <ElTooltip placement="top" :hide-after="0" :content="$t('style.rightAlign')">
+          <ElCol :span="4" class="align-item" @click="alignElement(AlignCommand.RIGHT)">
+            <IconAlignRight />
+          </ElCol>
+        </ElTooltip>
+        <ElTooltip placement="top" :hide-after="0" :content="$t('style.topAlign')">
+          <ElCol :span="4" class="align-item" @click="alignElement(AlignCommand.TOP)">
+            <IconAlignTop />
+          </ElCol>
+        </ElTooltip>
+        <ElTooltip placement="top" :hide-after="0" :content="$t('style.centerHorizontal')">
+          <ElCol :span="4" class="align-item" @click="alignElement(AlignCommand.HORIZONTAL)">
+            <IconAlignVertically />
+          </ElCol>
+        </ElTooltip>
+        <ElTooltip placement="top" :hide-after="0" :content="$t('style.bottomAlign')">
+          <ElCol :span="4" class="align-item" @click="alignElement(AlignCommand.BOTTOM)">
+            <IconAlignBottom />
+          </ElCol>
+        </ElTooltip>
+      </ElRow>
+    </div>
+    <div class="mb-10">
+      <ElRow>
+        <ElCol :span="11" class="position-col">
+          <SwipeInput v-bind="left" content="X" />
+        </ElCol>
+        <ElCol :span="2" class="fixed-ratio">
+          <ElTooltip v-if="isFixed" effect="dark" placement="top" :content="$t('style.unlockAspectRatio')">
+            <IconLock class="icon-btn" @click="changeFixedRatio(false)" />
+          </ElTooltip>
+          <ElTooltip v-else effect="dark" placement="top" :content="$t('style.lockAspectRatio')">
+            <IconUnlock class="icon-btn" @click="changeFixedRatio(true)" />
+          </ElTooltip>
+        </ElCol>
+        <ElCol :span="11" class="position-col">
+          <SwipeInput v-bind="top" content="Y" />
+        </ElCol>
+      </ElRow>
+    </div>
+    <div class="mb-10">
+      <ElRow>
+        <ElCol :span="11" class="position-col">
+          <SwipeInput v-bind="width" content="W" />
+        </ElCol>
+        <ElCol :span="2" class="fixed-ratio">
+          <ElTooltip v-if="isFixed" effect="dark" placement="top" :content="$t('style.unlockAspectRatio')">
+            <IconLock class="icon-btn" @click="changeFixedRatio(false)" />
+          </ElTooltip>
+          <ElTooltip v-else effect="dark" placement="top" :content="$t('style.lockAspectRatio')">
+            <IconUnlock class="icon-btn" @click="changeFixedRatio(true)" />
+          </ElTooltip>
+        </ElCol>
+        <ElCol :span="11" class="position-col">
+          <SwipeInput v-bind="height" content="H" />
+        </ElCol>
+      </ElRow>
+    </div>
+    <div class="mb-10">
+      <ElRow>
+        <ElCol :span="11" class="position-col">
+          <SwipeInput v-bind="angle" content="A" />
+        </ElCol>
+        <ElCol :span="2" class="fixed-ratio"></ElCol>
+        <ElCol :span="5" class="angle-col">
+          <div
+            role="button"
+            tabindex="0"
+            @click="changeRotate45('-')"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <IconRotate />
+            -45°
+          </div>
+        </ElCol>
+        <ElCol :span="1"></ElCol>
+        <ElCol :span="5" class="angle-col">
+          <div
+            role="button"
+            tabindex="0"
+            @click="changeRotate45('+')"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <IconRotate :style="{ transform: 'rotateY(180deg)' }" />
+            +45°
+          </div>
+        </ElCol>
+      </ElRow>
+    </div>
+    <div>
+      <ElRow>
+        <ElTooltip placement="top" :hide-after="0" :content="$t('style.top')">
+          <ElCol :span="6" class="align-item" @click="layerElement(LayerCommand.TOP)">
+            <IconSendToBack />
+          </ElCol>
+        </ElTooltip>
+        <ElTooltip placement="top" :hide-after="0" :content="$t('style.bottom')">
+          <ElCol :span="6" class="align-item" @click="layerElement(LayerCommand.BOTTOM)">
+            <IconBringToFrontOne />
+          </ElCol>
+        </ElTooltip>
+        <ElTooltip placement="top" :hide-after="0" :content="$t('style.down')">
+          <ElCol :span="6" class="align-item" @click="layerElement(LayerCommand.DOWN)">
+            <IconSendBackward />
+          </ElCol>
+        </ElTooltip>
+        <ElTooltip placement="top" :hide-after="0" :content="$t('style.up')">
+          <ElCol :span="6" class="align-item" @click="layerElement(LayerCommand.UP)">
+            <IconBringForward />
+          </ElCol>
+        </ElTooltip>
+      </ElRow>
+    </div>
+  </div>
+</template>
 
 <style lang="scss" scoped>
 .align-item {
