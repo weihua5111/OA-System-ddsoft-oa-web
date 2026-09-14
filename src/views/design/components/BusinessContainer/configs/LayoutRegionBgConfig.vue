@@ -1,7 +1,6 @@
 <script lang="ts" setup>
 /**
- * 20260914-chenweihua-布局容器区域背景配置块
- * 交互对齐主题配置「通用背景设置」：无背景 / 纯色 / 渐变 / 背景图
+ * 20260914-chenweihua-布局容器区域背景配置块（一行两列）
  */
 import { computed, ref } from 'vue';
 import { ElMessage } from 'element-plus';
@@ -73,11 +72,11 @@ async function onFileChange(e: Event) {
 </script>
 
 <template>
-  <!-- 20260914-chenweihua-单区域背景设置（对齐主题「通用背景设置」） -->
+  <!-- 20260914-chenweihua-单区域背景：一行两列 -->
   <div class="layout-region-bg">
-    <div class="config-row">
+    <div class="field">
       <span class="label">背景类型</span>
-      <ElSelect :model-value="model.type" class="flex-1" @change="onTypeChange">
+      <ElSelect :model-value="model.type" class="ctrl" @change="onTypeChange">
         <ElOption label="无背景" value="none" />
         <ElOption label="纯色" value="color" />
         <ElOption label="渐变" value="gradient" />
@@ -85,55 +84,66 @@ async function onFileChange(e: Event) {
       </ElSelect>
     </div>
 
-    <template v-if="model.type === 'color'">
-      <div class="config-row">
-        <span class="label">背景色</span>
+    <div v-if="model.type === 'color'" class="field">
+      <span class="label">背景色</span>
+      <div class="ctrl-inline">
         <ElColorPicker :model-value="model.color" show-alpha @change="onColorChange" />
-        <ElInput :model-value="model.color" class="color-text" @change="(v: string) => patch({ color: v })" />
+        <ElInput :model-value="model.color" class="color-text" @input="(v: string) => patch({ color: v })" />
       </div>
-    </template>
+    </div>
 
-    <template v-if="model.type === 'gradient'">
+    <div v-if="model.type === 'gradient'" class="field span-2">
       <GradientEditor
         :value="model.gradient"
         :presets="gradientPresets"
         @update:value="(v: string) => patch({ gradient: v })"
       />
-    </template>
+    </div>
 
     <template v-if="model.type === 'image'">
-      <div class="config-row">
+      <div class="field">
         <span class="label">图片地址</span>
         <ElInput
           :model-value="model.image"
           placeholder="https://..."
-          class="flex-1"
-          @change="(v: string) => patch({ image: v })"
+          class="ctrl"
+          @input="(v: string) => patch({ image: v })"
         />
       </div>
-      <div class="config-row">
+      <div class="field">
         <span class="label">上传</span>
         <ElButton type="primary" size="small" :loading="uploading" @click="pickFile">上传背景图</ElButton>
         <input ref="fileInputRef" type="file" accept="image/*" class="hidden-input" @change="onFileChange" />
       </div>
-      <div class="config-row">
+      <div class="field">
         <span class="label">重复</span>
-        <ElSelect :model-value="model.repeat" class="flex-1" @change="(v: string) => patch({ repeat: v as any })">
+        <ElSelect :model-value="model.repeat" class="ctrl" @change="(v: string) => patch({ repeat: v as any })">
           <ElOption label="不重复" value="no-repeat" />
           <ElOption label="重复" value="repeat" />
           <ElOption label="水平重复" value="repeat-x" />
           <ElOption label="垂直重复" value="repeat-y" />
         </ElSelect>
       </div>
-      <div class="config-row">
+      <div class="field">
         <span class="label">尺寸</span>
-        <ElSelect :model-value="model.size" class="flex-1" @change="(v: string) => patch({ size: v as any })">
-          <ElOption label="覆盖(cover)" value="cover" />
-          <ElOption label="包含(contain)" value="contain" />
-          <ElOption label="原始(auto)" value="auto" />
+        <ElSelect :model-value="model.size" class="ctrl" @change="(v: string) => patch({ size: v as any })">
+          <ElOption label="覆盖铺满" value="cover" />
+          <ElOption label="完整显示" value="contain" />
+          <ElOption label="原始尺寸" value="auto" />
         </ElSelect>
       </div>
-      <div v-if="model.image" class="config-row">
+      <div class="field">
+        <span class="label">位置</span>
+        <ElSelect :model-value="model.position" class="ctrl" @change="(v: string) => patch({ position: v })">
+          <ElOption label="居中" value="center" />
+          <ElOption label="左上" value="left top" />
+          <ElOption label="右上" value="right top" />
+          <ElOption label="左下" value="left bottom" />
+          <ElOption label="右下" value="right bottom" />
+          <ElOption label="正中" value="center center" />
+        </ElSelect>
+      </div>
+      <div v-if="model.image" class="field">
         <span class="label">预览</span>
         <div class="bg-preview" :style="previewStyle" />
       </div>
@@ -143,31 +153,46 @@ async function onFileChange(e: Event) {
 
 <style scoped lang="scss">
 .layout-region-bg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
   width: 100%;
 }
 
-.config-row {
+.field {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 10px;
+  gap: 8px;
+  min-width: 0;
+}
 
-  .label {
-    flex: 0 0 88px;
-    font-size: 13px;
-    color: #606266;
-    line-height: 32px;
-  }
+.span-2 {
+  grid-column: 1 / -1;
+}
 
-  .flex-1 {
-    flex: 1;
-    min-width: 140px;
-  }
+.label {
+  flex: 0 0 64px;
+  font-size: 12px;
+  color: #606266;
+  line-height: 28px;
+}
 
-  .color-text {
-    width: 140px;
-  }
+.ctrl {
+  flex: 1;
+  min-width: 0;
+}
+
+.ctrl-inline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
+.color-text {
+  flex: 1;
+  min-width: 0;
 }
 
 .hidden-input {
@@ -175,9 +200,8 @@ async function onFileChange(e: Event) {
 }
 
 .bg-preview {
-  width: 100%;
-  max-width: 220px;
-  height: 56px;
+  flex: 1;
+  height: 36px;
   border-radius: 4px;
   border: 1px solid #ebeef5;
   background-color: #f5f7fa;

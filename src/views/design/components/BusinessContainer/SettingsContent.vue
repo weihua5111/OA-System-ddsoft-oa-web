@@ -26,6 +26,7 @@ import {
   defaultPageConfig,
   defaultSearchConfig
 } from '@/views/design/types/businessContainer';
+import { mergeLayoutRegionBackground } from '@/views/design/utils/layoutBackground';
 import PageConfig from './configs/PageConfig.vue';
 import MenuConfig from './configs/MenuConfig.vue';
 import CarouselConfig from './configs/CarouselConfig.vue';
@@ -52,6 +53,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'loadPage', pageId: string): void;
   (e: 'openUrl', url: string): void;
+  /** 20260914-chenweihua-设置即时刷 Overlay，点保存才落库 */
+  (e: 'configChanged'): void;
 }>();
 
 // 初始化 store
@@ -81,7 +84,7 @@ const menuConfig = reactive<MenuConfigType>({ ...defaultMenuConfig });
 const carouselConfig = reactive<CarouselConfigType>(structuredClone(defaultCarouselConfig));
 const appConfig = reactive<AppConfigType>(structuredClone(defaultAppConfig));
 const folderConfig = reactive<FolderConfigType>({ ...defaultFolderConfig });
-const layoutContainerConfig = reactive<LayoutContainerConfigType>({ ...defaultLayoutContainerConfig });
+const layoutContainerConfig = reactive<LayoutContainerConfigType>(structuredClone(toRaw(defaultLayoutContainerConfig)));
 const articleListConfig = reactive<ArticleListConfigType>({ ...defaultArticleListConfig });
 const searchConfig = reactive<SearchConfigType>({ ...defaultSearchConfig });
 // 20260822-工作台卡片共用配置（8 类卡片共用一个 workbenchConfig）
@@ -153,10 +156,10 @@ const loadFromContainer = () => {
       ...dLc.navMenu,
       ...((srcLc as any).navMenu || {})
     },
-    headerBackground: { ...dLc.headerBackground, ...((srcLc as any).headerBackground || {}) },
-    asideBackground: { ...dLc.asideBackground, ...((srcLc as any).asideBackground || {}) },
-    mainBackground: { ...dLc.mainBackground, ...((srcLc as any).mainBackground || {}) },
-    footerBackground: { ...dLc.footerBackground, ...((srcLc as any).footerBackground || {}) }
+    headerBackground: mergeLayoutRegionBackground(dLc.headerBackground, (srcLc as any).headerBackground),
+    asideBackground: mergeLayoutRegionBackground(dLc.asideBackground, (srcLc as any).asideBackground),
+    mainBackground: mergeLayoutRegionBackground(dLc.mainBackground, (srcLc as any).mainBackground),
+    footerBackground: mergeLayoutRegionBackground(dLc.footerBackground, (srcLc as any).footerBackground)
   });
 
   // 文章列表配置：确保合并默认值，防止旧数据导致新字段丢失
@@ -238,10 +241,10 @@ const onFolderConfigChange = (val: FolderConfigType) => {
   saveToContainer();
 };
 
-// 20260914-chenweihua-布局容器配置变更
+// 20260914-chenweihua-布局容器：只同步本地；落库交给下方 watch，避免与 emitUpdate 双写
 const onLayoutContainerConfigChange = (val: LayoutContainerConfigType) => {
   Object.assign(layoutContainerConfig, val);
-  saveToContainer();
+  emit('configChanged');
 };
 
 // 保存到后端（用户手动点击保存按钮时调用）
