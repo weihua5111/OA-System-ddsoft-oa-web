@@ -581,7 +581,8 @@ export default () => {
       top: targetPosition.y,
       width: 400,
       height: 300,
-      fill: '#FF6B35',
+      // 2026-09-14 chenweihua：业务内容走 Overlay，canvas fill 透明
+      fill: 'rgba(0,0,0,0)',
       stroke: '',
       strokeWidth: 0,
       originX: 'center',
@@ -708,7 +709,8 @@ export default () => {
       top: targetPosition.y,
       width: config.width,
       height: config.height,
-      fill: config.fill,
+      // 2026-09-14 chenweihua：业务内容走 Overlay，canvas fill 透明，避免旋转错位露色块
+      fill: 'rgba(0,0,0,0)',
       stroke: '',
       strokeWidth: 0,
       originX: 'center',

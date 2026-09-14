@@ -41,7 +41,7 @@ const initConf = () => {
   FabricObject.customProperties = Array.from(
     new Set([...prevCustom, 'id', 'name', 'axis', 'events', 'linkData', 'businessContainerData'])
   );
-  FabricObject.ownDefaults.borderColor = 'blue';
+  FabricObject.ownDefaults.borderColor = 'transparent';
   FabricObject.ownDefaults.cornerColor = 'white';
   FabricObject.ownDefaults.cornerStrokeColor = '#c0c0c0';
   FabricObject.ownDefaults.borderOpacityWhenMoving = 1;
@@ -54,7 +54,7 @@ const initConf = () => {
   // 2026-09-14 chenweihua：禁止拖角越过对角后翻转/负缩放，避免整块元素被「拖走」
   FabricObject.ownDefaults.lockScalingFlip = true;
   FabricObject.ownDefaults.minScaleLimit = 0.01;
-  // 2026-09-14 chenweihua：选中不用蓝色边框；靠控制点 + 淡色高亮（与移动时一致）
+  // 2026-09-14 chenweihua：选中不用蓝色边框；靠控制点表示选中
   FabricObject.ownDefaults.hasBorders = false;
   // 选择框与元素贴合，无可点击间隔（内边）
   FabricObject.ownDefaults.padding = 0;
@@ -198,6 +198,7 @@ const initCanvas = () => {
     const patch: Record<string, any> = {};
     if (obj.lockScalingFlip !== true) patch.lockScalingFlip = true;
     if (obj.hasBorders !== false) patch.hasBorders = false;
+    if (obj.borderColor && obj.borderColor !== 'transparent') patch.borderColor = 'transparent';
     if ((obj as any).minScaleLimit == null || (obj as any).minScaleLimit < 0.01) {
       patch.minScaleLimit = 0.01;
     }

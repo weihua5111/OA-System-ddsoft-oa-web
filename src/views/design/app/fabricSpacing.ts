@@ -2008,31 +2008,21 @@ export class FabricSpacing extends Disposable {
   private render() {
     if (!this.enabled || this.isRendering) return;
 
-    const activeSel = this.canvas.getActiveObject();
-    const isMoving = Boolean((activeSel as any)?.isMoving);
-    const hasSelectionTint =
-      Boolean(activeSel) &&
-      !isMoving && // 2026-09-14 chenweihua：移动中跳过选中罩，少一次全元素 fillRect
-      (activeSel as any).id !== WorkSpaceDrawType &&
-      !(activeSel as any).excludeFromExport;
-
     const hasContent =
       this.spacings.length > 0 ||
       this.sizeAlignments.length > 0 ||
       this.edgeAlignments.length > 0 ||
       this.workSpaceAlignments.length > 0 ||
       this.heightAlignments.length > 0;
-    // 有待显示内容时必须每帧都画，否则 before:render 已清空上一帧，节流会导致本帧不画 间距数字不显示
-    // 选中淡色罩同样每帧都要画，否则静止选中会被 throttle 吃掉
+
     const now = Date.now();
-    if (!hasContent && !hasSelectionTint && now - this.lastRenderTime < this.renderThrottle) return;
+    // 2026-09-14 chenweihua：选中罩已停用，不再为选中态每帧进热路径/清空顶层 canvas
+    if (!hasContent && now - this.lastRenderTime < this.renderThrottle) return;
+    if (!hasContent) return;
     this.lastRenderTime = now;
     this.isRendering = true;
 
-    // 2026-09-14 chenweihua：先对齐到真元素再画，保证辅助层与元素同帧
-    if (hasContent) {
-      this.syncOverlayToLiveActive();
-    }
+    this.syncOverlayToLiveActive();
 
     const ctx = this.canvas.getTopContext();
     const vpt = this.canvas.viewportTransform;
@@ -2042,36 +2032,24 @@ export class FabricSpacing extends Disposable {
     }
 
     ctx.save();
-    // 20260318-陈伟华-不再在这里 clearRect，避免抹掉 Fabric 选中区域；清空逻辑已移至 before:render 的 _clearSpacingLayer
 
-    // 同时渲染尺寸对齐线、通用间距线和高度对齐
     if (this.sizeAlignments.length > 0) {
       this.renderSizeAlignments(ctx, vpt);
     }
     if (this.spacings.length > 0) {
-      // 渲染通用间距线
       this.renderSpacings(ctx, vpt);
     }
     if (this.edgeAlignments.length > 0) {
       this.renderEdgeAlignments(ctx, vpt);
     }
-    // 20260317-陈伟华-新增，渲染工作区边界对齐信息
     if (this.workSpaceAlignments.length > 0) {
       this.renderWorkSpaceAlignments(ctx, vpt);
     }
     if (this.heightAlignments.length > 0) {
-      // 渲染高度对齐高亮
       this.renderHeightAlignments(ctx, vpt);
     }
-    // 2026-09-14 chenweihua：选中态不用蓝框，用与移动等高高亮同色的淡色罩表示选中
-    if (hasSelectionTint) {
-      this.renderSelectionTint(ctx, vpt, activeSel!);
-    }
 
-    // 20260318-陈伟华-每帧有绘制内容，标记 dirty，下一帧 before:render 时再清空，保持选中区域与间距层不互斥
-    if (hasContent || hasSelectionTint) {
-      this._spacingDirty = true;
-    }
+    this._spacingDirty = true;
 
     ctx.restore();
     this.isRendering = false;
@@ -2208,110 +2186,41 @@ export class FabricSpacing extends Disposable {
     });
   }
 
-  /**
-   * 2026-09-14 chenweihua：选中淡色罩（与移动时等高高亮同色），替代蓝色选中边框。
-   * 移动中且已有等高高亮时跳过，避免叠两层。
-   */
-  private renderSelectionTint(ctx: CanvasRenderingContext2D, vpt: any, active: FabricObject) {
-    if ((active as any).isMoving && this.heightAlignments.length > 0) {
-      return;
-    }
-
-    const paint = (obj: FabricObject) => {
-      if (!obj || (obj as any).id === WorkSpaceDrawType) return;
-      const r = obj.getBoundingRect();
-      const p1 = util.transformPoint(new Point(r.left, r.top), vpt);
-      const p2 = util.transformPoint(new Point(r.left + (r.width ?? 0), r.top + (r.height ?? 0)), vpt);
-      ctx.fillStyle = 'rgba(181, 243, 255, 0.35)';
-      ctx.fillRect(p1.x, p1.y, p2.x - p1.x, p2.y - p1.y);
-    };
-
-    // 多选：逐个淡化，而不是只罩 ActiveSelection 外包框
-    const multi = (active as any).getObjects?.() as FabricObject[] | undefined;
-    if (typeof (active as any).isType === 'function' && (active as any).isType('activeSelection') && multi?.length) {
-      multi.forEach(paint);
-      return;
-    }
-    paint(active);
-  }
-
   // 渲染高度对齐高亮
   private renderHeightAlignments(ctx: CanvasRenderingContext2D, vpt: any) {
     if (this.heightAlignments.length === 0) return;
 
     ctx.save();
 
-    // 为每个高度对齐的元素对绘制高亮区域
+    // 2026-09-14 chenweihua：不再对元素 fillRect 罩色（会污染业务容器标题栏）；只保留高度文案
     this.heightAlignments.forEach((alignment: HeightAlignmentInfo) => {
       const activeHeight = Math.round(alignment.rect1.height);
       const targetHeight = Math.round(alignment.rect2.height);
       const heightDiff = Math.abs(activeHeight - targetHeight);
 
-      // 根据高度差异设置不同的填充（2026-09-14 chenweihua：不再画元素粉虚线边框）
-      if (heightDiff === 0) {
-        ctx.fillStyle = 'rgba(181, 243, 255, 0.35)';
-      } else if (heightDiff === 1) {
-        ctx.fillStyle = 'rgba(255, 235, 59, 0.15)';
-      } else if (heightDiff === 2) {
-        ctx.fillStyle = 'rgba(255, 152, 0, 0.2)';
-      } else {
-        ctx.fillStyle = 'rgba(255, 193, 7, 0.15)';
-      }
-
-      // 高亮活动元素（正在移动的）——只罩色，不描边
       const p1_1 = util.transformPoint(new Point(alignment.rect1.left, alignment.rect1.top), vpt);
-      const p1_2 = util.transformPoint(
-        new Point(alignment.rect1.left + alignment.rect1.width, alignment.rect1.top + alignment.rect1.height),
-        vpt
-      );
-
-      ctx.fillRect(p1_1.x, p1_1.y, p1_2.x - p1_1.x, p1_2.y - p1_1.y);
-
-      // 高亮目标对象（固定的，用更淡的颜色）
-      if (heightDiff === 0) {
-        ctx.fillStyle = 'rgba(255, 182, 193, 0.1)';
-      } else if (heightDiff === 1) {
-        ctx.fillStyle = 'rgba(255, 235, 59, 0.08)';
-      } else if (heightDiff === 2) {
-        ctx.fillStyle = 'rgba(255, 152, 0, 0.1)';
-      } else {
-        ctx.fillStyle = 'rgba(255, 193, 7, 0.08)';
-      }
-
       const p2_1 = util.transformPoint(new Point(alignment.rect2.left, alignment.rect2.top), vpt);
       const p2_2 = util.transformPoint(
         new Point(alignment.rect2.left + alignment.rect2.width, alignment.rect2.top + alignment.rect2.height),
         vpt
       );
 
-      ctx.fillRect(p2_1.x, p2_1.y, p2_2.x - p2_1.x, p2_2.y - p2_1.y);
-
-      // 在两个元素之间显示高度信息
       const midX = (p1_1.x + p2_2.x) / 2;
-      const midY = Math.min(p1_1.y, p2_1.y) - 15; // 在元素上边显示
-      ctx.font = heightDiff === 2 ? 'bold 16px Arial' : 'bold 14px Arial'; // 相差2像素时字体更大
+      const midY = Math.min(p1_1.y, p2_1.y) - 15;
+      ctx.font = heightDiff === 2 ? 'bold 16px Arial' : 'bold 14px Arial';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
 
-      let text: string;
-      if (heightDiff === 0) {
-        text = `高度: ${alignment.height}px`;
-      } else {
-        text = `高度差 ${heightDiff}px (可吸附)`;
-      }
-
+      const text = heightDiff === 0 ? `高度: ${alignment.height}px` : `高度差 ${heightDiff}px (可吸附)`;
       const textWidth = ctx.measureText(text).width;
 
-      // 文字背景
       ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
       ctx.fillRect(midX - textWidth / 2 - 5, midY - 9, textWidth + 10, 18);
 
-      // 文字边框
       ctx.strokeStyle = heightDiff === 0 ? '#FF69B4' : heightDiff === 2 ? '#FF9800' : '#FFC107';
-      ctx.lineWidth = heightDiff === 2 ? 2 : 1; // 相差2像素时边框更粗
+      ctx.lineWidth = heightDiff === 2 ? 2 : 1;
       ctx.strokeRect(midX - textWidth / 2 - 5, midY - 9, textWidth + 10, 18);
 
-      // 文字内容
       ctx.fillStyle = heightDiff === 0 ? '#FF1493' : heightDiff === 2 ? '#FF5722' : '#FF9800';
       ctx.fillText(text, midX, midY);
     });

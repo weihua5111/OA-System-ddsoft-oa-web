@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * 20260327-陈伟华-设计器入口容器
  * design 设计器在 soybean 中的挂载点
@@ -27,8 +27,9 @@ function syncDesignLoginStatus(): void {
     // 动态 import 避免循环依赖 + 设计器独立运行时不会触发
     void Promise.all([
       import('@/views/design/store/modules/user'),
-      import('@/views/design/store/modules/auth')
-    ]).then(([userMod, authMod]) => {
+      import('@/views/design/store/modules/auth'),
+      import('@/store/modules/auth').catch(() => null)
+    ]).then(([userMod, authMod, mainAuthMod]) => {
       const userStore = userMod.useUserStore();
       const authStore = authMod.useAuthStore();
       if (!userStore.loginStatus) {
@@ -37,6 +38,22 @@ function syncDesignLoginStatus(): void {
       if (authStore && !authStore.isLoggedIn) {
         authStore.isLoggedIn = true;
         authStore.ssoVerified = true;
+      }
+      // 2026-09-14 chenweihua：同步主应用用户名，避免 Home 仍显示「登录/注册」
+      if (!userStore.username && mainAuthMod?.useAuthStore) {
+        const mainUser = mainAuthMod.useAuthStore()?.userInfo?.user as Record<string, any> | undefined;
+        const name = mainUser
+          ? String(
+              mainUser.nickName ||
+                mainUser.nickname ||
+                mainUser.userName ||
+                mainUser.username ||
+                mainUser.realName ||
+                mainUser.name ||
+                ''
+            )
+          : '';
+        if (name) userStore.username = name;
       }
     });
   } catch {
@@ -60,7 +77,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="h-full w-full design-root">
-    <router-view />
+  <div class="design-root h-full w-full">
+    <RouterView />
   </div>
 </template>

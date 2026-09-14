@@ -74,14 +74,30 @@
     </el-dialog>
 
     <!-- 编辑器内的内容覆盖层 - 轮播图始终显示，其他类型在弹窗关闭时显示 -->
-    <div class="bc-editor-overlays">
+    <!-- 2026-09-14 chenweihua：拖动中隐藏 HTML 覆盖层，避免残影并减轻主线程压力 -->
+    <div class="bc-editor-overlays" :class="{ 'bc-overlays-dragging': overlaysHiddenForDrag }">
       <div
         v-for="overlay in containerOverlays"
         :key="overlay.id"
         class="bc-overlay-item"
-        :class="{ 'bc-overlay-carousel': overlay.type === 'carousel' }"
+        :class="{ 'bc-overlay-carousel': overlay.type === 'carousel', 'bc-overlay-has-title': overlay.titleHeight > 0 }"
         :style="overlay.style"
       >
+        <!-- 2026-09-14 chenweihua：HTML 标题盾，盖住顶层 canvas 选中/等高罩色，避免标题栏变蓝 -->
+        <div
+          v-if="overlay.titleHeight > 0"
+          class="bc-overlay-title-shield"
+          :style="{
+            height: `${overlay.titleHeight + 8}px`,
+            top: `${-(overlay.titleHeight + 4)}px`,
+            background: overlay.titleBg || '#ffffff',
+            color: overlay.titleColor || '#333333',
+            fontSize: `${overlay.titleFontSize || 14}px`
+          }"
+        >
+          <span class="bc-overlay-title-text">{{ overlay.titleText || '我是标题' }}</span>
+        </div>
+        <div class="bc-overlay-body">
         <!-- 页面类型：有 URL 就加载 iframe -->
         <iframe
           v-if="overlay.type === 'page' && overlay.url"
@@ -552,12 +568,17 @@
           :config="overlay.config?.workbenchConfig"
         />
 
-        <!-- 没有内容则显示占位符 -->
-        <div v-else class="bc-overlay-placeholder">
-          {{ overlay.placeholder }}
+        <!-- 2026-09-14 chenweihua：无内容时给有色占位底，便于在灰画布上识别 -->
+        <div
+          v-else
+          class="bc-overlay-placeholder"
+          :style="{ background: overlay.emptyBg || '#E8F3FF' }"
+        >
+          {{ overlay.placeholder || '请配置内容' }}
         </div>
         <!-- 遮罩层，防止 iframe 捕获鼠标事件影响编辑（轮播图和菜单类型不需要遮罩） -->
         <div v-if="overlay.type !== 'carousel' && overlay.type !== 'menu'" class="bc-overlay-mask" @mousedown.stop></div>
+        </div>
       </div>
     </div>
   </div>
@@ -685,10 +706,20 @@ interface ContainerOverlay {
   trainingPlatformConfig: any // 培训平台配置
   url: string
   placeholder: string
+  /** 无内容占位底色 */
+  emptyBg?: string
+  /** 标题栏高度（HTML 盾） */
+  titleHeight?: number
+  titleBg?: string
+  titleColor?: string
+  titleFontSize?: number
+  titleText?: string
   style: any
 }
 
 const containerOverlays = ref<ContainerOverlay[]>([])
+/** 2026-09-14 chenweihua：拖动/缩放中隐藏覆盖层，消除残影 */
+const overlaysHiddenForDrag = ref(false)
 let updateTimer: number | null = null
 let rafPending = false
 
@@ -705,6 +736,51 @@ const onContainerNameChange = () => {
   if (hoverContainer.value) {
     hoverContainer.value.businessContainerData.displayName = containerDisplayName.value
   }
+}
+
+/**
+ * 2026-09-14 chenweihua：无内容占位底色（浅色，便于识别且不刺眼）
+ */
+const EMPTY_PLACEHOLDER_BG: Record<string, string> = {
+  page: '#E8F5E9',
+  menu: '#E3F2FD',
+  carousel: '#F3E5F5',
+  app: '#FFF3E0',
+  folder: '#EFEBE9',
+  articleList: '#FCE4EC',
+  search: '#ECEFF1',
+  serviceHall: '#E6F4FF',
+  procurement: '#FDF6EC',
+  employeeService: '#E8F3FF',
+  appWorkbench: '#E8F0FF',
+  helpCenter: '#E8F3FF',
+  projectManage: '#E3F2FD',
+  contractManage: '#E8F8EF',
+  hrManage: '#F3E8FF',
+  appCenter: '#E8F0FF',
+  homeTemplate: '#E8F3FF',
+  loginPage: '#E6F4FF',
+  trainingPlatform: '#E8F0FE'
+}
+
+const getEmptyPlaceholderBg = (contentType: string) =>
+  EMPTY_PLACEHOLDER_BG[contentType] || '#E8F3FF'
+
+/** 2026-09-14 chenweihua：标题盾尺寸/样式，与 canvas 标题栏对齐 */
+const getTitleShieldMeta = (titleConfig: any) => {
+  if (!titleConfig?.enabled) {
+    return { titleHeight: 0, titleBg: '#ffffff', titleColor: '#333333', titleFontSize: 14, titleText: '' }
+  }
+  const titleHeight = titleConfig.height?.mode === 'default' ? 41 : Number(titleConfig.height?.value) || 41
+  const bg = titleConfig.background
+  let titleBg = '#ffffff'
+  if (bg?.mode === 'hidden') titleBg = 'transparent'
+  else if (bg?.mode === 'custom' && bg?.type === 'color') titleBg = bg.color || '#ffffff'
+  const textStyle = titleConfig.titleText || {}
+  const titleColor = textStyle.mode === 'hidden' ? 'transparent' : (textStyle.color || '#333333')
+  const titleFontSize = Number(textStyle.fontSize) || 14
+  const titleText = String(titleConfig.title || '我是标题')
+  return { titleHeight, titleBg, titleColor, titleFontSize, titleText }
 }
 
 /**
@@ -815,22 +891,17 @@ const updateOverlays = () => {
         config = safeCloneConfig(containerData.businessConfig)
       }
 
-      // 计算响应式尺寸和变换矩阵 (同步更新，无延迟)
-      const sX = container.getObjectScaling().x
-      const sY = container.getObjectScaling().y
-      const width = container.getScaledWidth()
-      const height = container.getScaledHeight()
-
-      // 获取对象的变换矩阵
-      const m = container.calcTransformMatrix()
-
-      // 从矩阵中移除对象的缩放分量
-      if (sX !== 0) { m[0] /= sX; m[1] /= sX; }
-      if (sY !== 0) { m[2] /= sY; m[3] /= sY; }
-
-      // 应用视口变换
-      const totalM = util.multiplyTransformMatrices(vpt, m)
-      const matrixStr = `matrix(${totalM[0]}, ${totalM[1]}, ${totalM[2]}, ${totalM[3]}, ${totalM[4]}, ${totalM[5]})`
+      // 2026-09-14 chenweihua：用 qrDecompose 分解「视口 × 对象」完整矩阵。
+      // 勿对矩阵元素做「除以 scale」——旋转时会引入错切，覆盖层变平行四边形、露底成三角。
+      // width/height 用未缩放逻辑尺寸，缩放/旋转/错切/平移全部放进 CSS transform（含画布 zoom）。
+      const width = Math.abs(container.width || 0)
+      const height = Math.abs(container.height || 0)
+      const fullM = util.multiplyTransformMatrices(vpt, container.calcTransformMatrix())
+      const d = util.qrDecompose(fullM)
+      const skewPart = d.skewX ? ` skewX(${d.skewX}deg)` : ''
+      const transformStr =
+        `translate(${d.translateX}px, ${d.translateY}px) rotate(${d.angle}deg) ` +
+        `scale(${d.scaleX}, ${d.scaleY})${skewPart} translate(-50%, -50%)`
 
       // 20260822-工作台卡片：把容器的圆角配置同步到覆盖层，使 8 个卡片外轮廓跟随
       // 设计编辑器「样式-圆角」设置（覆盖层本身 overflow:hidden，按此半径裁剪卡片）
@@ -860,6 +931,8 @@ const updateOverlays = () => {
         trainingPlatformConfig: contentType === 'trainingPlatform' ? config : null, // 培训平台配置
         url,
         placeholder,
+        emptyBg: getEmptyPlaceholderBg(contentType),
+        ...getTitleShieldMeta(containerData.titleConfig),
         style: {
           position: 'absolute',
           left: '0px',
@@ -867,8 +940,10 @@ const updateOverlays = () => {
           width: `${width}px`,
           height: `${height}px`,
           transformOrigin: '0 0',
-          transform: `${matrixStr} translate(-50%, -50%)`,
+          transform: transformStr,
           borderRadius: borderRadiusCss,
+          // 标题盾伸出内容区上方，不能裁切
+          overflow: 'visible',
           pointerEvents: 'none' // 关键修复：禁止覆盖层响应鼠标事件，让事件穿透到 Canvas
         }
       })
@@ -880,12 +955,25 @@ const updateOverlays = () => {
 
 // 节流版本的 updateOverlays，使用 RAF 限制更新频率，提升性能
 const throttledUpdateOverlays = () => {
+  // 拖动中不更新 DOM 覆盖层（已隐藏），松手后再刷一次
+  if (overlaysHiddenForDrag.value) return
   if (rafPending) return
   rafPending = true
   requestAnimationFrame(() => {
-    updateOverlays()
     rafPending = false
+    if (overlaysHiddenForDrag.value) return
+    updateOverlays()
   })
+}
+
+const beginOverlayDragHide = () => {
+  overlaysHiddenForDrag.value = true
+}
+
+const endOverlayDragHide = () => {
+  if (!overlaysHiddenForDrag.value) return
+  overlaysHiddenForDrag.value = false
+  updateOverlays()
 }
 
 onMounted(() => {
@@ -898,11 +986,13 @@ onMounted(() => {
     if (canvas) {
       clearInterval(canvasCheckTimer)
 
-      // 监听 canvas 事件更新覆盖层
-      // 高频事件使用节流版本，低频事件直接调用
       canvas.on('after:render', throttledUpdateOverlays)
-      canvas.on('object:modified', updateOverlays)
-      // 2026-09-14 chenweihua：移动/缩放/旋转不再单独刷 overlay（after:render 已跟绘），去掉热路径 deep clone
+      canvas.on('object:modified', endOverlayDragHide)
+      canvas.on('object:moving', beginOverlayDragHide)
+      canvas.on('object:scaling', beginOverlayDragHide)
+      canvas.on('object:rotating', beginOverlayDragHide)
+      canvas.on('object:resizing', beginOverlayDragHide)
+      canvas.on('mouse:up', endOverlayDragHide)
       canvas.on('mouse:wheel', throttledUpdateOverlays)
       canvas.on('viewport:transform', throttledUpdateOverlays)
       canvas.on('object:added', updateOverlays)
@@ -910,25 +1000,17 @@ onMounted(() => {
       canvas.on('selection:created', updateOverlays)
       canvas.on('selection:updated', updateOverlays)
 
-      // 初始更新
       updateOverlays()
 
-      // 轮询检查：如果还没显示覆盖层，持续尝试，直到成功或超时
       let checkCount = 0
       const initTimer = setInterval(() => {
         checkCount++
         const hasOverlays = containerOverlays.value.length > 0
-
-        // 如果已经显示了覆盖层，停止轮询
         if (hasOverlays) {
           clearInterval(initTimer)
           return
         }
-
-        // 继续尝试更新
         updateOverlays()
-
-        // 如果尝试超过 30 次（3秒），停止轮询
         if (checkCount > 30) {
           clearInterval(initTimer)
         }
@@ -937,7 +1019,6 @@ onMounted(() => {
       return
     }
 
-    // 如果检查超过 50 次（5秒），停止等待
     if (canvasCheckCount > 50) {
       clearInterval(canvasCheckTimer)
       console.error('[BusinessContainer] Canvas 初始化超时')
@@ -949,7 +1030,12 @@ onUnmounted(() => {
   const [canvas] = useCanvas()
   if (canvas) {
     canvas.off('after:render', throttledUpdateOverlays)
-    canvas.off('object:modified', updateOverlays)
+    canvas.off('object:modified', endOverlayDragHide)
+    canvas.off('object:moving', beginOverlayDragHide)
+    canvas.off('object:scaling', beginOverlayDragHide)
+    canvas.off('object:rotating', beginOverlayDragHide)
+    canvas.off('object:resizing', beginOverlayDragHide)
+    canvas.off('mouse:up', endOverlayDragHide)
     canvas.off('mouse:wheel', throttledUpdateOverlays)
     canvas.off('viewport:transform', throttledUpdateOverlays)
     canvas.off('object:added', updateOverlays)
@@ -1155,20 +1241,52 @@ onUnmounted(() => {
   width: 100%;
   height: 100%;
   pointer-events: none; // 容器本身不响应事件
+
+  // 2026-09-14 chenweihua：拖动中整层隐藏，避免 HTML 残影
+  &.bc-overlays-dragging {
+    visibility: hidden;
+  }
 }
 
 .bc-overlay-item {
   position: absolute;
-  overflow: hidden;
+  overflow: visible; // 2026-09-14：允许标题盾伸出；内容裁切交给 .bc-overlay-body
   pointer-events: none; // 覆盖层不响应事件，让事件穿透到 Canvas
   // 不要背景和边框
   background: transparent !important;
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
+}
 
-  // 编辑模式下轮播图也不响应事件，确保 Canvas 可以接收鼠标悬停
-  // 自动轮播由 JavaScript 定时器驱动，不需要 pointer-events
+.bc-overlay-body {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.bc-overlay-title-shield {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  box-sizing: border-box;
+  pointer-events: none;
+  z-index: 3;
+  border: none;
+  outline: none;
+  box-shadow: none;
+}
+
+.bc-overlay-title-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.2;
 }
 
 // 轮播图查看器样式
@@ -1447,10 +1565,12 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #999;
-  font-size: 12px;
-  background: transparent;  // 透明背景，显示容器的实际颜色
+  color: #5a6a7a;
+  font-size: 13px;
+  // 2026-09-14 chenweihua：无内容时有色底便于识别；不要描边，否则标题下方会出现蓝线
+  background: #E8F3FF;
   border: none;
+  box-sizing: border-box;
 }
 
 .bc-overlay-mask {
