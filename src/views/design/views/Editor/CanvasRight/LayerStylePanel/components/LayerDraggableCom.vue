@@ -1,97 +1,123 @@
-﻿<template>
+<script lang="ts" setup>
+import type { PropType } from 'vue';
+import { computed } from 'vue';
+import { storeToRefs } from 'pinia';
+import type { FabricImage, FabricObject, Group } from 'fabric';
+import useHandleElement from '@/views/design/hooks/useHandleElement';
+import { useMainStore, useTemplatesStore } from '@/views/design/store';
+import type { TextboxElement } from '@/views/design/types/canvas';
+import { ElementNames } from '@/views/design/types/elements';
+import { WorkSpaceDrawType } from '@/views/design/configs/canvas';
+
+const props = defineProps({
+  element: {
+    type: Object as PropType<FabricObject>,
+    required: true
+  },
+  index: {
+    type: Number,
+    default: 0
+  }
+});
+
+const {
+  selectElement,
+  visibleElement,
+  lockElement,
+  deleteElement,
+  showElement,
+  mouseoverElement,
+  mouseleaveElement,
+  checkElement,
+  maskElement
+} = useHandleElement();
+
+const mainStore = useMainStore();
+const templatesStore = useTemplatesStore();
+const { canvasObject, handleElementId } = storeToRefs(mainStore);
+const { currentTemplate } = storeToRefs(templatesStore);
+const handleElement = computed(() => canvasObject.value as FabricObject);
+
+// 2026-09-14 chenweihua：去掉未使用的 inputRef（曾写 ref 却未 import，setup 直接挂导致 props 读不到 index）
+const dbclickElement = (eid: string) => {
+  handleElementId.value = eid;
+};
+
+const blurElement = () => {
+  handleElementId.value = '';
+};
+</script>
+
+<template>
   <div class="layer-content">
-    <div 
-      class="element-content" 
-      :class="handleElement && handleElement.id === element.id ? 'layer-active' : ''" 
+    <div
+      class="element-content"
+      :class="handleElement && handleElement.id === element.id ? 'layer-active' : ''"
+      role="button"
+      tabindex="0"
       @click.stop="selectElement(element.id)"
       @mousemove.stop="mouseoverElement(element.id)"
       @mouseleave.stop="mouseleaveElement(element.id)"
-       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+      @keydown.enter.prevent="$event.currentTarget?.click()"
+      @keydown.space.prevent="$event.currentTarget?.click()"
+    >
       <div class="element-info">
-        
-        <IconPreviewOpen class="common-icon" v-if="element.visible" @click.stop="visibleElement(element.id)"/>
-        <IconPreviewClose class="common-icon" v-else @click.stop="visibleElement(element.id)"/>
-        <span class="common-span" v-if="props.index"/>
+        <IconPreviewOpen v-if="element.visible" class="common-icon" @click.stop="visibleElement(element.id)" />
+        <IconPreviewClose v-else class="common-icon" @click.stop="visibleElement(element.id)" />
+        <span v-if="index" class="common-span" />
         <div v-if="element.type.toLowerCase() === ElementNames.GROUP">
-          <IconDownOne v-if="(element as Group).isShow" class="common-icon text-[20px]" @click.stop="showElement(element.id)"/>
-          <IconRightOne v-else class="common-icon text-[20px]" @click.stop="showElement(element.id)"/>
+          <IconDownOne
+            v-if="(element as Group).isShow"
+            class="common-icon text-[20px]"
+            @click.stop="showElement(element.id)"
+          />
+          <IconRightOne v-else class="common-icon text-[20px]" @click.stop="showElement(element.id)" />
         </div>
         <div class="element-type">{{ element.type }}</div>
-        <i class="icon-font iconfont icon-mask" v-if="(element as FabricImage).mask" @click.stop="maskElement(element.id)"/>
-        <span class="icon-span" v-else/>
-        <div class="mask-image" v-if="(element as FabricImage).mask">
-          <img :src="(element as FabricImage).mask?.src" alt="">
+        <i
+          v-if="(element as FabricImage).mask"
+          class="icon-font iconfont icon-mask"
+          @click.stop="maskElement(element.id)"
+        />
+        <span v-else class="icon-span" />
+        <div v-if="(element as FabricImage).mask" class="mask-image">
+          <img :src="(element as FabricImage).mask?.src" alt="" />
         </div>
-        <div class="element-text" v-if="element.type === ElementNames.TEXTBOX || element.type === ElementNames.TEXT">{{ (element as TextboxElement).text }}</div>
+        <div v-if="element.type === ElementNames.TEXTBOX || element.type === ElementNames.TEXT" class="element-text">
+          {{ (element as TextboxElement).text }}
+        </div>
         <div class="element-layer">
-          <el-input v-if="element.id == handleElementId" v-model="element.layer" @blur="blurElement" size="small"></el-input>
+          <ElInput
+            v-if="element.id == handleElementId"
+            v-model="element.layer"
+            size="small"
+            @blur="blurElement"
+          ></ElInput>
           <p v-else @dblclick.stop="dbclickElement(element.id)">{{ element.layer ? element.layer : element.id }}</p>
         </div>
       </div>
-      
+
       <div class="element-handler">
         <!-- 20260327-陈伟华-工作区不提供解锁功能：仅允许永久锁定 -->
         <template v-if="element.id !== WorkSpaceDrawType">
-          <el-tooltip placement="top" :hide-after="0" :content="element.lockMovementX && element.lockMovementY ? '瑙ｉ攣' : '閿佸畾'">
-            <IconLock class="common-icon" v-if="element.lockMovementX && element.lockMovementY" @click.stop="lockElement(element.id, false)"/>
-            <IconUnlock class="common-icon" v-else @click.stop="lockElement(element.id, true)"/>
-          </el-tooltip>
+          <ElTooltip
+            placement="top"
+            :hide-after="0"
+            :content="element.lockMovementX && element.lockMovementY ? '瑙ｉ攣' : '閿佸畾'"
+          >
+            <IconLock
+              v-if="element.lockMovementX && element.lockMovementY"
+              class="common-icon"
+              @click.stop="lockElement(element.id, false)"
+            />
+            <IconUnlock v-else class="common-icon" @click.stop="lockElement(element.id, true)" />
+          </ElTooltip>
         </template>
       </div>
     </div>
   </div>
 </template>
 
-<script lang="ts" setup>
-import useHandleElement from "@/views/design/hooks/useHandleElement"
-import { useMainStore, useTemplatesStore } from '@/views/design/store'
-import { TextboxElement } from '@/views/design/types/canvas'
-import { ElementNames } from '@/views/design/types/elements'
-import { WorkSpaceDrawType } from '@/views/design/configs/canvas'
-import { FabricImage, FabricObject, Group } from 'fabric'
-import { storeToRefs } from 'pinia'
-import { computed, PropType } from 'vue'
-
-const { 
-  selectElement, 
-  visibleElement, 
-  lockElement, 
-  deleteElement, 
-  showElement, 
-  mouseoverElement, 
-  mouseleaveElement,
-  checkElement,
-  maskElement,
-} = useHandleElement()
-
-const props = defineProps({
-  element: {
-    type: Object as PropType<FabricObject>,
-    required: true,
-  },
-  index: {
-    type: Number,
-    required: true,
-  }
-})
-
-const mainStore = useMainStore()
-const templatesStore = useTemplatesStore()
-const { canvasObject, handleElementId } = storeToRefs(mainStore)
-const { currentTemplate } = storeToRefs(templatesStore)
-const handleElement = computed(() => canvasObject.value as FabricObject)
-
-const inputRef = ref<HTMLInputElement | undefined>()
-
-const dbclickElement = (eid: string) => {
-  handleElementId.value = eid
-}
-
-const blurElement = () => {
-  handleElementId.value = ''
-}
-
-</script>
 <style lang="scss" scoped>
 .layer-content {
   .element-content {
@@ -139,11 +165,11 @@ const blurElement = () => {
   width: 80px;
   font-size: 12px;
   overflow: hidden;
-  text-overflow:ellipsis;
+  text-overflow: ellipsis;
   white-space: nowrap;
   &:hover {
-    text-overflow:inherit; 
-    overflow: visible; 
+    text-overflow: inherit;
+    overflow: visible;
     white-space: pre-line;
   }
 }
