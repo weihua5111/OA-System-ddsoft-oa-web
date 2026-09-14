@@ -5,7 +5,6 @@ import { useMainStore } from '@/views/design/store';
 import EditorPool from './components/EditorPool.vue';
 import TemplatePool from './components/TemplatePool.vue';
 import MaterialPool from './components/MaterialPool.vue';
-import TextboxPool from './components/TextboxPool.vue';
 import ToolkitPool from './components/ToolkitPool.vue';
 import LayerPool from './components/LayerPool.vue';
 import CodePool from './components/CodePool.vue';
@@ -18,7 +17,6 @@ const leftMap = {
   editor: EditorPool,
   template: TemplatePool,
   material: MaterialPool,
-  text: TextboxPool,
   illustration: MaterialPool,
   code: CodePool,
   toolkit: ToolkitPool,

@@ -28,7 +28,6 @@ const topTabs: TabItem[] = [
   { key: 'editor', label: 'message.edit', iconClass: 'icon-common' },
   { key: 'template', label: 'message.template', iconClass: 'icon-template' },
   { key: 'material', label: 'message.material', iconClass: 'icon-material' },
-  { key: 'text', label: 'message.text', iconClass: 'icon-text' },
   { key: 'toolkit', label: 'message.tool', iconClass: 'icon-toolkit' }
 ];
 

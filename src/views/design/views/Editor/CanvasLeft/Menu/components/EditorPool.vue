@@ -39,7 +39,7 @@ const { t } = useI18n();
 // 2026-09-14 chenweihua：编辑菜单参考原型：顶部搜索 + 可折叠分组
 const searchKeyword = ref('');
 const poolBodyRef = ref<HTMLElement | null>(null);
-const activeNames = ref(['files', 'text', 'shape', 'biz', 'module', 'system']);
+const activeNames = ref(['files', 'shape', 'biz', 'module', 'system']);
 
 const applySearchFilter = () => {
   nextTick(() => {
@@ -58,7 +58,7 @@ const applySearchFilter = () => {
       el.style.display = anyVisible ? '' : 'none';
     });
     if (kw) {
-      activeNames.value = ['files', 'text', 'shape', 'biz', 'module', 'system'];
+      activeNames.value = ['files', 'shape', 'biz', 'module', 'system'];
     }
   });
 };
@@ -72,11 +72,8 @@ const {
   createQRCodeElement,
   createBarCodeElement,
   createImageElement,
-  createTextElement,
   createPathElement,
   createLineElement,
-  createArcTextElement,
-  createVerticalTextElement,
   createVideoElement,
   createBusinessContainerElement,
   createBusinessComponentElement,
@@ -224,20 +221,6 @@ const handleExceed: UploadProps['onExceed'] = (files: File[]) => {
   uploadRef.value!.handleStart(file);
 };
 
-// 添加标题文字
-const drawText = (fontSize: number, textStyle: 'transverse' | 'direction' = 'transverse', textHollow = false) => {
-  createTextElement(fontSize, textStyle, textHollow);
-};
-
-// 添加环形文字
-const drawArcText = () => {
-  createArcTextElement(36);
-};
-
-const drawVerticalText = (fontSize: number) => {
-  createVerticalTextElement(fontSize);
-};
-
 // 添加形状
 const drawPath = (shape: PathPoolItem, index?: number) => {
   // 如果是矩形（第一个形状），使用 Rect 类型以支持圆角
@@ -295,37 +278,6 @@ const handleLineDragStart = (e: DragEvent, line: LinePoolItem) => {
     JSON.stringify({
       type: 'line',
       data: line
-    })
-  );
-};
-
-// 文字拖拽开始
-const handleTextDragStart = (
-  e: DragEvent,
-  fontSize: number,
-  textStyle: 'transverse' | 'direction' = 'transverse',
-  textHollow = false
-) => {
-  if (!e.dataTransfer) return;
-  e.dataTransfer.effectAllowed = 'copy';
-  e.dataTransfer.setData(
-    'application/json',
-    JSON.stringify({
-      type: 'text',
-      data: { fontSize, textStyle, textHollow }
-    })
-  );
-};
-
-// 环形文字拖拽开始
-const handleArcTextDragStart = (e: DragEvent) => {
-  if (!e.dataTransfer) return;
-  e.dataTransfer.effectAllowed = 'copy';
-  e.dataTransfer.setData(
-    'application/json',
-    JSON.stringify({
-      type: 'arcText',
-      data: { fontSize: 36 }
     })
   );
 };
@@ -551,109 +503,7 @@ const handleBusinessComponentDragStart = (e: DragEvent, contentType: string) => 
             </ElCol>
           </ElRow>
         </ElCollapseItem>
-        <ElCollapseItem name="text" class="edit-collapse-item">
-          <template #title>
-            <span class="edit-collapse-title">{{ $t('message.text') }}</span>
-          </template>
-          <ElRow :gutter="8" class="mt-10">
-            <ElCol :span="6">
-              <div
-                class="item-box"
-                role="button"
-                tabindex="0"
-                draggable="true"
-                @click="drawText(80)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
-                @dragstart="e => handleTextDragStart(e, 80, 'transverse', false)"
-              >
-                <span class="item-icon tone-blue"><IconH1 theme="outline" :size="22" :stroke-width="3" /></span>
-                <div class="mt-5px">{{ $t('message.title') }}</div>
-              </div>
-            </ElCol>
-            <ElCol :span="6">
-              <div
-                class="item-box"
-                role="button"
-                tabindex="0"
-                draggable="true"
-                @click="drawText(60)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
-                @dragstart="e => handleTextDragStart(e, 60, 'transverse', false)"
-              >
-                <span class="item-icon tone-blue"><IconH3 theme="outline" :size="22" :stroke-width="3" /></span>
-                <div class="mt-5px">{{ $t('message.subtitle') }}</div>
-              </div>
-            </ElCol>
-            <ElCol :span="6">
-              <div
-                class="item-box"
-                role="button"
-                tabindex="0"
-                draggable="true"
-                @click="drawText(36)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
-                @dragstart="e => handleTextDragStart(e, 36, 'transverse', false)"
-              >
-                <span class="item-icon tone-blue">
-                  <IconTextRotationNone theme="outline" :size="22" :stroke-width="3" />
-                </span>
-                <div class="mt-5px">{{ $t('message.horizontalText') }}</div>
-              </div>
-            </ElCol>
-            <ElCol :span="6">
-              <div
-                class="item-box"
-                role="button"
-                tabindex="0"
-                draggable="true"
-                @click="drawVerticalText(36)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
-                @dragstart="e => handleTextDragStart(e, 36, 'direction', false)"
-              >
-                <span class="item-icon tone-indigo">
-                  <IconTextRotationDown theme="outline" :size="22" :stroke-width="3" />
-                </span>
-                <div class="mt-5px">{{ $t('message.verticalText') }}</div>
-              </div>
-            </ElCol>
-            <ElCol :span="6">
-              <div
-                class="item-box"
-                role="button"
-                tabindex="0"
-                draggable="true"
-                @click="drawText(36, undefined, true)"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
-                @dragstart="e => handleTextDragStart(e, 36, 'transverse', true)"
-              >
-                <span class="item-icon tone-gray"><IconText theme="outline" :size="22" :stroke-width="3" /></span>
-                <div class="mt-5px">{{ $t('message.hollowOutText') }}</div>
-              </div>
-            </ElCol>
-            <ElCol :span="6">
-              <div
-                class="item-box"
-                role="button"
-                tabindex="0"
-                draggable="true"
-                @click="drawArcText"
-                @keydown.enter.prevent="$event.currentTarget?.click()"
-                @keydown.space.prevent="$event.currentTarget?.click()"
-                @dragstart="e => handleArcTextDragStart(e)"
-              >
-                <span class="item-icon tone-orange">
-                  <IconDistortion theme="outline" :size="22" :stroke-width="3" />
-                </span>
-                <div class="mt-5px">{{ $t('message.circularText') }}</div>
-              </div>
-            </ElCol>
-          </ElRow>
-        </ElCollapseItem>
+        <!-- 20260914-chenweihua-文本折叠面板已删除（含标题/副标题/正文/竖向/镂空/环形文字条目），仅保留 editor-pool 素材池 -->
         <ElCollapseItem name="shape" class="edit-collapse-item">
           <template #title>
             <span class="edit-collapse-title">{{ $t('message.shape') }}</span>

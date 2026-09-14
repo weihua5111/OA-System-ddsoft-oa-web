@@ -3,15 +3,7 @@
     <el-row class="layout-search">
       <el-input :prefix-icon="Search" :placeholder="t('message.searchText')"></el-input>
     </el-row>
-    <el-row class="layout-text" @click="drawText(80)">
-      <div class="large">{{ t("message.addTitle") }}</div>
-    </el-row>
-    <el-row class="layout-text" @click="drawText(60)">
-      <div class="middle">{{ t("message.addSubtitle") }}</div>
-    </el-row>
-    <el-row class="layout-text" @click="drawText(36)">
-      <div class="small">{{ t("message.addBodyText") }}</div>
-    </el-row>
+    <!-- 20260914-chenweihua-删除「添加标题/副标题/正文文本」三个文本条目，仅保留搜索与风格配置 -->
     <el-row class="layout-style">
       <el-col :span="16">
         <el-radio-group class="full-ratio" v-model="textStyle">
@@ -38,19 +30,11 @@
 <script lang="ts" setup>
 import { onMounted, ref } from "vue";
 import { Search } from "@element-plus/icons-vue";
-import useHandleCreate from "@/views/design/hooks/useHandleCreate";
 import useI18n from "@/views/design/hooks/useI18n";
 
 const { t } = useI18n();
-const { createTextElement } = useHandleCreate();
 
-const textStyle = ref<"transverse" | "direction">("transverse");
-const textHollow = ref(false);
 const activeTemplate = ref("data");
-
-const drawText = (fontSize: number) => {
-  createTextElement(fontSize, textStyle.value, textHollow.value);
-};
 </script>
 
 <style lang="scss" scoped>
