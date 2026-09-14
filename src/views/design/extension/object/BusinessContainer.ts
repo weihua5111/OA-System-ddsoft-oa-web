@@ -102,19 +102,31 @@ export class BusinessContainer extends Rect {
     this.fill = 'rgba(0,0,0,0)' as any;
     this.backgroundColor = '' as any;
 
+    // 2026-09-14 chenweihua：强制 fill 只读透明。旁路直接写 this.fill='#409eff' 也会被挡掉，杜绝蓝底三角。
+    try {
+      Object.defineProperty(this, 'fill', {
+        configurable: true,
+        enumerable: true,
+        get: () => 'rgba(0,0,0,0)',
+        set: () => {
+          /* ignore non-transparent fills */
+        }
+      });
+    } catch {
+      this.fill = 'rgba(0,0,0,0)' as any;
+    }
+
     // 遮罩 Fabric.js 反序列化时设置 type 的问题；顺带拦截 fill / caching
     const originalSet = this.set.bind(this);
     this.set = ((key: any, value?: any, options?: any) => {
       if (key === 'type' || (key && (key as any).type === 'type')) return this;
-      if (key === 'fill' && value && value !== 'rgba(0,0,0,0)' && value !== 'transparent') {
+      if (key === 'fill') {
         value = 'rgba(0,0,0,0)';
       } else if (key === 'objectCaching') {
         value = false;
       } else if (key && typeof key === 'object' && !Array.isArray(key)) {
         const patch = { ...(key as Record<string, unknown>) };
-        if (patch.fill && patch.fill !== 'rgba(0,0,0,0)' && patch.fill !== 'transparent') {
-          patch.fill = 'rgba(0,0,0,0)';
-        }
+        if ('fill' in patch) patch.fill = 'rgba(0,0,0,0)';
         if ('objectCaching' in patch) patch.objectCaching = false;
         key = patch;
       }
@@ -511,12 +523,42 @@ export class BusinessContainer extends Rect {
   }
 
   /**
+   * 2026-09-14 chenweihua：下画布对业务容器「零绘制」。
+   * 对照：诊断已是 drag + scale=1 + fill 透明仍见大蓝三角 → 色块不是已知 fill/scale 条件能解释的，
+   * 可能来自脏缓存/父类绘制旁路。内容一律 HTML Overlay；选中框在 upper canvas，不依赖下画布填色。
+   */
+  render(ctx: CanvasRenderingContext2D): void {
+    if (this.isNotVisible()) return;
+    const canvas = this.canvas as any;
+    if (canvas?.skipOffscreen && !this.group && typeof (this as any).isOnScreen === 'function' && !this.isOnScreen()) {
+      return;
+    }
+    this.objectCaching = false;
+    (this as any)._cacheCanvas = null;
+    (this as any)._cacheContext = null;
+    // 有描边时仅描边，绝不填色；画完清空路径，避免后续尺寸控件 ctx.fill() 误涂整块
+    if (this.stroke && this.strokeWidth) {
+      ctx.save();
+      this.transform(ctx);
+      const w = this.width || 0;
+      const h = this.height || 0;
+      ctx.beginPath();
+      ctx.rect(-w / 2, -h / 2, w, h);
+      ctx.strokeStyle = this.stroke as string;
+      ctx.lineWidth = this.strokeWidth;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.restore();
+    }
+    this.dirty = false;
+  }
+
+  /**
    * 2026-09-14 chenweihua：绕过 Rect 默认「建路径 + _renderFill(this.fill)」；
    * 并永久关掉缓存，避免移动时用脏 cache 位图画出大三角。
    */
   drawObject(ctx: CanvasRenderingContext2D, forClipping?: boolean, context?: any): void {
     this.objectCaching = false;
-    this.fill = 'rgba(0,0,0,0)' as any;
     if (forClipping) {
       ctx.save();
       ctx.fillStyle = 'black';
@@ -524,14 +566,22 @@ export class BusinessContainer extends Rect {
       const h = this.height || 0;
       ctx.fillRect(-w / 2, -h / 2, w, h);
       ctx.restore();
-      return;
     }
-    this._render(ctx);
+    // 与 render 一致：正常绘制路径不再填任何底色
   }
 
   /** 2026-09-14 chenweihua：业务容器永不走对象缓存 */
   shouldCache(): boolean {
     return false;
+  }
+
+  /** 2026-09-14 chenweihua：禁止走父类 fill 绘制，任何非透明 fill 都不会落画布 */
+  _renderFill(_ctx: CanvasRenderingContext2D): void {}
+
+  _renderPaintInOrder(ctx: CanvasRenderingContext2D): void {
+    if (this.stroke && this.strokeWidth) {
+      this._renderStroke(ctx);
+    }
   }
 
   /**
@@ -540,20 +590,12 @@ export class BusinessContainer extends Rect {
    * 结构：标题栏（在上方）+ 业务容器（高度不变）
    * 最终显示高度 = 标题栏高度 + 容器高度
    */
-  _render(ctx: CanvasRenderingContext2D): void {
-    const { titleConfig } = this.businessContainerData;
-    const width = this.width || 0;
-    const height = this.height || 0;
-    const titleEnabled = titleConfig && titleConfig.enabled;
-    const titleHeight = titleEnabled ? this.getTitleBarHeight() : 0;
-
-    // 绘制业务容器内容区域
-    ctx.save();
-    this._renderContentArea(ctx, width, height, titleHeight);
-    ctx.restore();
-
-    // 2026-09-14 chenweihua：标题只走 HTML 盾。未选中时若再画 canvas 标题，与盾错 1px 就会在标题下露出蓝条；
-    // 选中时本来就不画。统一不画，避免「点另一个元素，这个标题下出现蓝条」。
+  /**
+   * 2026-09-14 chenweihua：_render 也零绘制（HoverBorders 等会直接调 _render）。
+   * 旧 _renderContentArea 即使 fill 透明也会 beginPath 留路径，尺寸徽章误 fill 即整块蓝。
+   */
+  _render(_ctx: CanvasRenderingContext2D): void {
+    // no-op：内容仅 HTML Overlay
   }
 
   /**

@@ -1102,8 +1102,9 @@ export class FabricSpacing extends Disposable {
   }
 
   /**
-   * 2026-09-14 chenweihua：按目标 AABB 写 scale，并按拖动角钉住对边（勿写死左上）。
-   * br→钉左+上；bl→钉右+上；tr→钉左+下；tl→钉右+下；中边同理。
+   * 2026-09-14 chenweihua：按目标 AABB 写尺寸，并按拖动角钉住对边（勿写死左上）。
+   * 业务容器：直接写 width/height 且 scale=1（与中边一致），避免对角缩放残留 scale 出蓝三角。
+   * 其它对象：仍用 scale 调 AABB（图片/文字依赖 scale）。
    */
   private applyAxisAlignedBounds(
     activeObj: FabricObject,
@@ -1118,16 +1119,33 @@ export class FabricSpacing extends Disposable {
     const h = Math.max(MIN, height);
     const right = left + w;
     const bottom = top + h;
-    // 用当前 AABB 比例调 scale，避免 stroke/width 混算导致每帧漂移
     const cur = activeObj.getBoundingRect();
     const curW = Math.max(cur.width || 1e-6, 1e-6);
     const curH = Math.max(cur.height || 1e-6, 1e-6);
-    activeObj.set({
-      scaleX: Math.abs((activeObj.scaleX || 1) * (w / curW)),
-      scaleY: Math.abs((activeObj.scaleY || 1) * (h / curH)),
-      flipX: false,
-      flipY: false
-    });
+    const isBC = (activeObj as any).type === 'BusinessContainer' || (activeObj as any).type === 'businesscontainer';
+
+    if (isBC) {
+      const sx = activeObj.scaleX || 1;
+      const sy = activeObj.scaleY || 1;
+      activeObj.set({
+        width: Math.max(MIN, Math.abs((activeObj.width || 0) * sx) * (w / curW)),
+        height: Math.max(MIN, Math.abs((activeObj.height || 0) * sy) * (h / curH)),
+        scaleX: 1,
+        scaleY: 1,
+        flipX: false,
+        flipY: false,
+        fill: 'rgba(0,0,0,0)',
+        objectCaching: false
+      } as any);
+    } else {
+      // 用当前 AABB 比例调 scale，避免 stroke/width 混算导致每帧漂移
+      activeObj.set({
+        scaleX: Math.abs((activeObj.scaleX || 1) * (w / curW)),
+        scaleY: Math.abs((activeObj.scaleY || 1) * (h / curH)),
+        flipX: false,
+        flipY: false
+      });
+    }
     activeObj.setCoords();
     const r = activeObj.getBoundingRect();
     // 缩放后尺寸可能有亚像素误差：必须钉「固定边」，不能一律钉 AABB 左上
@@ -1143,6 +1161,16 @@ export class FabricSpacing extends Disposable {
       activeObj.setCoords();
     }
     dragSnapCoordinator.syncResizeTransform(activeObj);
+    if (isBC) {
+      const canvas = activeObj.canvas as any;
+      const tr = canvas?._currentTransform;
+      if (tr?.original && tr.target === activeObj) {
+        tr.original.scaleX = activeObj.scaleX;
+        tr.original.scaleY = activeObj.scaleY;
+        if ('width' in tr.original) tr.original.width = (activeObj as any).width;
+        if ('height' in tr.original) tr.original.height = (activeObj as any).height;
+      }
+    }
   }
 
   /** 2026-09-14 chenweihua：缩放手势真正开始前（尚未改尺寸）记下 AABB 并锁 coordinator */

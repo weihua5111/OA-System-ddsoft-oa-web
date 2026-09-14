@@ -692,8 +692,8 @@ export default () => {
       quickEntry: { width: 400, height: 260, fill: '#409eff' },
       systemApps: { width: 1200, height: 380, fill: '#67c23a' },
       commonMaterials: { width: 1200, height: 380, fill: '#e6a23c' },
-      // 20260914-chenweihua-布局容器
-      layoutContainer: { width: 1200, height: 700, fill: '#409eff' }
+      // 20260914-chenweihua-布局容器（canvas fill 实际强制透明，此处仅占位尺寸）
+      layoutContainer: { width: 1200, height: 700, fill: 'rgba(0,0,0,0)' }
     };
 
     const config = sizeConfig[contentType] || sizeConfig.page;

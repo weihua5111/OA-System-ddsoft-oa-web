@@ -1141,11 +1141,13 @@ const onOverlayMouseDownBefore = (e?: any) => {
   bakeBusinessContainersOnTarget(e?.target)
 }
 
-/** 2026-09-14 chenweihua：仅当检测到「大三角」风险条件时打日志；正常操作静默 */
+/** 2026-09-14 chenweihua：每次 BC 拖/缩放手势必打一条诊断（有风险标 warn，无风险 debug），避免「出了三角却没日志」 */
 let triangleDiagLoggedForDrag = false
 
 const diagnoseMoveTriangleRisk = (obj: any, canvas: any, action?: string) => {
   if (!obj || triangleDiagLoggedForDrag) return
+  triangleDiagLoggedForDrag = true
+
   const reasons: string[] = []
   const sx = obj.scaleX || 1
   const sy = obj.scaleY || 1
@@ -1164,10 +1166,14 @@ const diagnoseMoveTriangleRisk = (obj: any, canvas: any, action?: string) => {
     action === 'resizing' ||
     action === 'changeWidth' ||
     action === 'changeHeight'
+  const corner = canvas?._currentTransform?.corner || null
 
-  // 缩放手势中 scale≠1 属预期；拖动时仍带 scale 才是风险
+  // 拖动时仍带 scale 才是风险；缩放中 scale≠1 记信息但不算必现三角
   if (!isScaleAction && (Math.abs(sx - 1) > 1e-4 || Math.abs(sy - 1) > 1e-4)) {
     reasons.push(`scale 未 bake: scaleX=${sx}, scaleY=${sy}`)
+  }
+  if (isScaleAction && (Math.abs(sx - 1) > 1e-4 || Math.abs(sy - 1) > 1e-4)) {
+    reasons.push(`缩放中仍带 scale（对角易残留）: scaleX=${sx}, scaleY=${sy}, corner=${corner}`)
   }
   if (Math.abs(skewX) > 1e-4 || Math.abs(skewY) > 1e-4) {
     reasons.push(`存在 skew: skewX=${skewX}, skewY=${skewY}`)
@@ -1181,6 +1187,43 @@ const diagnoseMoveTriangleRisk = (obj: any, canvas: any, action?: string) => {
   if (obj.objectCaching) {
     reasons.push('objectCaching=true（脏缓存易出三角）')
   }
+  if ((obj as any)._cacheCanvas) {
+    reasons.push('仍挂着 _cacheCanvas（可能 blit 旧蓝底）')
+  }
+
+  // 2026-09-14 chenweihua：矩阵剪切 / 实例类型 — 旧诊断只看 skew 字段会漏
+  let matrix: number[] | null = null
+  try {
+    matrix = typeof obj.calcTransformMatrix === 'function' ? obj.calcTransformMatrix() : null
+    if (matrix && (Math.abs(matrix[1]) > 1e-3 || Math.abs(matrix[2]) > 1e-3)) {
+      reasons.push(`变换矩阵含剪切分量: b=${matrix[1]}, c=${matrix[2]}`)
+    }
+  } catch {
+    /* ignore */
+  }
+  const ctorName = obj?.constructor?.name || ''
+  if (ctorName && ctorName !== 'BusinessContainer') {
+    reasons.push(`非 BusinessContainer 实例: constructor=${ctorName}（可能按 Rect 画蓝底）`)
+  }
+
+  // 2026-09-14 chenweihua：抽下画布像素 — 尺寸徽章误 fill 残留路径时 fill/scale 全正常但像素发蓝
+  try {
+    const ctx = canvas?.contextContainer || canvas?.getContext?.()
+    const br = typeof obj.getBoundingRect === 'function' ? obj.getBoundingRect() : null
+    if (ctx && br && br.width > 4 && br.height > 4) {
+      const sx = Math.max(0, Math.floor(br.left + br.width * 0.25))
+      const sy = Math.max(0, Math.floor(br.top + br.height * 0.25))
+      const d = ctx.getImageData(sx, sy, 1, 1).data
+      // #0066ff / #409eff 一类亮蓝
+      if (d[3] > 200 && d[2] > 180 && d[0] < 120 && d[1] < 180) {
+        reasons.push(
+          `下画布 AABB 内检出亮蓝像素 rgba(${d[0]},${d[1]},${d[2]},${d[3]}) @(${sx},${sy}) — 疑尺寸徽章误涂残留路径`
+        )
+      }
+    }
+  } catch {
+    /* cross-origin / 无像素时忽略 */
+  }
 
   const t = canvas?._currentTransform
   const orig = t?.original
@@ -1189,13 +1232,11 @@ const diagnoseMoveTriangleRisk = (obj: any, canvas: any, action?: string) => {
     const osy = orig.scaleY ?? 1
     const ow = orig.width ?? 0
     const oh = orig.height ?? 0
-    // 拖动中 scale 与 original 不一致：典型中途 bake 破坏
     if (!isScaleAction && (Math.abs(osx - sx) > 1e-4 || Math.abs(osy - sy) > 1e-4)) {
       reasons.push(
         `拖动中 scale 与 transform.original 不一致: cur(${sx},${sy}) vs original(${osx},${osy})`
       )
     }
-    // 缩放中若 width/height 已被动 bake 而 original 仍是旧值 → 大三角（下边改高常见）
     if (isScaleAction) {
       if (Math.abs((ow || 0) - (obj.width || 0)) > 1e-3 && Math.abs(sx - (osx || 1)) > 1e-4) {
         reasons.push(
@@ -1221,25 +1262,34 @@ const diagnoseMoveTriangleRisk = (obj: any, canvas: any, action?: string) => {
     }
   }
 
-  // Overlay 宽高 vs 视觉尺寸：未 bake 时若只改了一边会错位露色
   const visualW = Math.abs((obj.width || 0) * sx)
   const visualH = Math.abs((obj.height || 0) * sy)
   const overlay = containerOverlays.value.find((o) => o.id === obj.id)
+  let overlayW = 0
+  let overlayH = 0
   if (overlay?.style?.width) {
-    const owCss = parseFloat(String(overlay.style.width)) || 0
-    if (Math.abs(sx - 1) > 1e-4 && Math.abs(owCss - (obj.width || 0)) > 1e-2 && Math.abs(owCss - visualW) > 1e-2) {
+    overlayW = parseFloat(String(overlay.style.width)) || 0
+    overlayH = parseFloat(String(overlay.style.height)) || 0
+    if (Math.abs(sx - 1) > 1e-4 && Math.abs(overlayW - (obj.width || 0)) > 1e-2 && Math.abs(overlayW - visualW) > 1e-2) {
       reasons.push(
-        `Overlay 宽度与对象逻辑/视觉宽都不对齐: overlayW=${owCss}, logicW=${obj.width}, visualW=${visualW}`
+        `Overlay 宽度与对象逻辑/视觉宽都不对齐: overlayW=${overlayW}, logicW=${obj.width}, visualW=${visualW}`
       )
     }
+    if (Math.abs(overlayW - visualW) > 2 || Math.abs(overlayH - visualH) > 2) {
+      reasons.push(
+        `Overlay CSS 与视觉尺寸偏差: overlay(${overlayW}x${overlayH}) vs visual(${visualW}x${visualH})`
+      )
+    }
+  } else {
+    reasons.push('未找到对应 Overlay（HTML 层未跟上时易露 canvas 色块）')
   }
 
-  if (!reasons.length) return
-  triangleDiagLoggedForDrag = true
-  console.warn('[BC三角诊断] 交互时检测到可能导致大三角的条件:', {
+  const payload = {
     id: obj.id,
     type: obj.type,
+    ctor: ctorName,
     action: action || null,
+    corner,
     width: obj.width,
     height: obj.height,
     scaleX: sx,
@@ -1253,6 +1303,9 @@ const diagnoseMoveTriangleRisk = (obj: any, canvas: any, action?: string) => {
     originX: obj.originX,
     originY: obj.originY,
     angle: obj.angle,
+    matrix,
+    visualSize: { w: visualW, h: visualH },
+    overlaySize: { w: overlayW, h: overlayH },
     transformOriginal: orig
       ? {
           scaleX: orig.scaleX,
@@ -1263,8 +1316,14 @@ const diagnoseMoveTriangleRisk = (obj: any, canvas: any, action?: string) => {
           top: orig.top
         }
       : null,
-    reasons
-  })
+    reasons: reasons.length ? reasons : ['（本帧未命中已知风险条件，仍输出快照便于对照）']
+  }
+
+  if (reasons.length) {
+    console.warn('[BC三角诊断] 交互时检测到可能导致大三角的条件:', payload)
+  } else {
+    console.info('[BC三角诊断] 交互快照（无已知风险）:', payload)
+  }
 }
 
 const beginOverlayInteract = (e?: any) => {
@@ -1282,11 +1341,9 @@ const beginOverlayInteract = (e?: any) => {
   )
   if (!bcs.length) return
 
-  // 2026-09-14 chenweihua：拖动/改边都可能出大三角；缩放中 scale≠1 属预期，诊断里已区分
+  // 2026-09-14 chenweihua：每次拖/改边都打诊断快照（有风险 warn，无风险 info），避免无日志
   const action = e?.transform?.action
-  if (action === 'drag' || action === 'scale' || action === 'scaleX' || action === 'scaleY' || action === 'resizing' || action === 'changeWidth' || action === 'changeHeight') {
-    bcs.forEach((obj: any) => diagnoseMoveTriangleRisk(obj, canvas, action))
-  }
+  bcs.forEach((obj: any) => diagnoseMoveTriangleRisk(obj, canvas, action))
 
   // 2026-09-14 chenweihua：拖动/缩放中禁止再 bake（会改 width/scale，与 _currentTransform.original 冲突出三角）
   const primary = bcs[0]

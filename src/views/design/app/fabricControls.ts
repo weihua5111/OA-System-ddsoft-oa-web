@@ -311,12 +311,13 @@ export const defaultControls = (): TControlSet => ({
       const width = ctx.measureText(text).width + 8;
       const height = fontSize + 6;
 
-      // 背景
+      // 2026-09-14 chenweihua：必须 beginPath 清掉对象绘制残留路径；
+      // 旧代码 fillRect 后再 ctx.fill()，会把 BC 整块 AABB 涂成 #0066ff，
+      // Overlay 盖住一角后看起来就像「大蓝三角」；诊断查 fill/scale 永远无风险。
+      ctx.beginPath();
       ctx.fillStyle = '#0066ff';
       ctx.fillRect(-width / 2, -height / 2, width, height);
-      ctx.fill();
 
-      // 文字
       ctx.fillStyle = '#fff';
       ctx.fillText(text, 0, 1);
       ctx.restore();
