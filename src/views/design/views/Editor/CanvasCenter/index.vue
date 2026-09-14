@@ -302,7 +302,8 @@ onUnmounted(() => {
   --offsetX: 0px;
   --offsetY: 0px;
   --size: 8px;
-  --color: #dedcdc;
+  /* 20260914-chenweihua-Figma 风格：工作区网格底色由 #dedcdc 调淡为 #e2e2e2，层次更干净 */
+  --color: #e2e2e2;
   background-image:
     linear-gradient(45deg, var(--color) 25%, transparent 0, transparent 75%, var(--color) 0),
     linear-gradient(45deg, var(--color) 25%, transparent 0, transparent 75%, var(--color) 0);
@@ -330,9 +331,11 @@ onUnmounted(() => {
   align-items: center;
   gap: 8px;
   padding: 6px 10px;
-  background: rgba(255, 255, 255, 0.95);
-  border-radius: 6px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  /* 20260914-chenweihua-Figma 风格：悬浮工具栏更亮、圆角 8px、细边框，投影更轻 */
+  background: rgba(255, 255, 255, 0.98);
+  border: 1px solid #ececec;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 
 .grid-toolbar-item {

@@ -89,6 +89,8 @@ const goHome = () => {
   flex-direction: column;
   justify-content: center;
   align-items: center;
+  /* 20260914-chenweihua-Figma 风格：首页图标与下方素材 Tab 用细分隔线分组 */
+  border-bottom: 1px solid #ececec;
 }
 .center-tabs {
   display: flex;
@@ -103,7 +105,8 @@ const goHome = () => {
   background: var(--el-fill-color-light);
 }
 .left-active {
-  background: var(--el-color-primary-light-9);
+  /* 20260914-chenweihua-Figma 风格：激活态用 10% 主题蓝底 + 蓝图标/文字，替换 EP 大面积浅蓝，更精致 */
+  background: rgba(13, 153, 255, 0.1);
 }
 .left-active .tab-icon {
   color: var(--el-color-primary);
@@ -115,6 +118,9 @@ const goHome = () => {
   display: flex;
   flex-direction: column;
   margin-top: 10px;
+  /* 20260914-chenweihua-Figma 风格：底部 Tab 与上方素材 Tab 用细分隔线分组 */
+  border-top: 1px solid #ececec;
+  padding-top: 10px;
 }
 .bottom-tab {
   cursor: pointer;

@@ -167,11 +167,29 @@ const applyCanvasPresetScale = (value: number) => {
   display: flex;
   align-items: center;
 }
-/* 20260321-陈伟华-与标尺图表对齐，缩小为undo 圆角距离 */
+/* 20260914-chenweihua-Figma 风格：顶栏图标放大热区为 28px，hover 灰底圆角反馈更精致 */
+.left-handler .handler-item,
+.right-handler > .handler-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: 0 2px;
+  border-radius: 6px;
+  transition: background-color 0.15s ease;
+
+  &:hover {
+    background: #f0f0f0;
+  }
+}
+/* 20260914-chenweihua-Figma 风格：语言/版本按钮与左侧历史操作区用细分隔线分组 */
 .lang-in-header {
   display: flex;
   align-items: center;
-  margin-left: 2px;
+  margin-left: 10px;
+  padding-left: 10px;
+  border-left: 1px solid #e2e2e2;
 }
 .lang-in-header :deep(.handler-dropdown) {
   margin: 0;

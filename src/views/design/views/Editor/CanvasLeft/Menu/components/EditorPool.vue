@@ -1941,6 +1941,8 @@ const handleBusinessComponentDragStart = (e: DragEvent, contentType: string) => 
   overflow: hidden;
   &:hover {
     background-color: #ebedf0;
+    /* 20260914-chenweihua-Figma 风格：hover 增加 1px 主题蓝描边，反馈更精致 */
+    box-shadow: inset 0 0 0 1px rgba(13, 153, 255, 0.35);
   }
   &:active {
     transform: scale(0.97);

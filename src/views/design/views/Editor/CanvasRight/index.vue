@@ -591,16 +591,26 @@ const currentPanelComponent = computed(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: $themeColor;
-  border-top: 1px solid $borderColor;
-  border-bottom: 1px solid $borderColor;
-  border-left: 1px solid $borderColor;
+  /* 20260914-chenweihua-Figma 风格：折叠钮由主题蓝胶囊改为中性白底灰边，
+     弱化大面积蓝色，hover 灰底反馈 */
+  background: #fff;
+  border-top: 1px solid #d9d9d9;
+  border-bottom: 1px solid #d9d9d9;
+  border-left: 1px solid #d9d9d9;
   border-top-left-radius: 20px;
   border-bottom-left-radius: 20px;
   cursor: pointer;
   z-index: 10;
-  color: #fff;
-  transition: left 0.1s linear;
+  color: #808080;
+  transition:
+    left 0.1s linear,
+    background-color 0.15s ease,
+    color 0.15s ease;
+
+  &:hover {
+    background: #f5f5f5;
+    color: #333;
+  }
 }
 
 .right-panel {
@@ -636,6 +646,38 @@ const currentPanelComponent = computed(() => {
     min-width: 0;
     padding: 5px 8px;
     margin: 0;
+    border-radius: 6px;
+  }
+
+  /* 20260914-chenweihua-Figma 风格：顶部按钮降噪——
+     保存/下载走主蓝（primary/success 统一为主蓝），预览/另存为模板改灰边白底，
+     消除红绿橙蓝四色杂乱；功能与文案不变 */
+  :deep(.el-button--success),
+  :deep(.el-button--primary) {
+    background-color: var(--el-color-primary);
+    border-color: var(--el-color-primary);
+    color: #fff;
+
+    &:hover,
+    &:focus {
+      background-color: var(--el-color-primary-light-3);
+      border-color: var(--el-color-primary-light-3);
+      color: #fff;
+    }
+  }
+
+  :deep(.el-button--danger),
+  :deep(.el-button--warning) {
+    background-color: #fff;
+    border-color: #d9d9d9;
+    color: #606266;
+
+    &:hover,
+    &:focus {
+      background-color: #f5f5f5;
+      border-color: #c2c2c2;
+      color: #333;
+    }
     justify-content: center;
   }
 }
@@ -661,10 +703,14 @@ const currentPanelComponent = computed(() => {
   background-color: $lightGray;
   border-bottom: 1px solid $borderColor;
   cursor: pointer;
+  /* 20260914-chenweihua-Figma 风格：激活 tab 淡蓝底 + 主题蓝字，不再整条纯白，
+     选中态更清晰精致 */
 
   &.active {
-    background-color: #fff;
-    border-bottom-color: #fff;
+    background-color: rgba(13, 153, 255, 0.1);
+    color: var(--el-color-primary);
+    font-weight: 600;
+    border-bottom-color: transparent;
   }
 
   & + .tab {

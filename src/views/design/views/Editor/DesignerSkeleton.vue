@@ -32,7 +32,7 @@ defineOptions({
 .designer-skeleton {
   width: 100%;
   height: 100%;
-  background: #f5f5f5;
+  background: #f7f8fa;
   display: flex;
   flex-direction: column;
 }
@@ -50,18 +50,18 @@ defineOptions({
 .skeleton-logo {
   width: 120px;
   height: 32px;
-  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  background: linear-gradient(90deg, #ececf0 25%, #e2e2e6 50%, #ececf0 75%);
   background-size: 200% 100%;
-  animation: skeleton-loading 1.5s infinite;
+  animation: skeleton-loading 1.4s infinite;
   border-radius: 4px;
 }
 
 .skeleton-menu {
   flex: 1;
   height: 32px;
-  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  background: linear-gradient(90deg, #ececf0 25%, #e2e2e6 50%, #ececf0 75%);
   background-size: 200% 100%;
-  animation: skeleton-loading 1.5s infinite;
+  animation: skeleton-loading 1.4s infinite;
   border-radius: 4px;
 }
 
@@ -83,9 +83,9 @@ defineOptions({
 
 .skeleton-block {
   height: 40px;
-  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  background: linear-gradient(90deg, #ececf0 25%, #e2e2e6 50%, #ececf0 75%);
   background-size: 200% 100%;
-  animation: skeleton-loading 1.5s infinite;
+  animation: skeleton-loading 1.4s infinite;
   border-radius: 4px;
 }
 
@@ -99,9 +99,9 @@ defineOptions({
 
 .skeleton-canvas {
   flex: 1;
-  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  background: linear-gradient(90deg, #ececf0 25%, #e2e2e6 50%, #ececf0 75%);
   background-size: 200% 100%;
-  animation: skeleton-loading 1.5s infinite;
+  animation: skeleton-loading 1.4s infinite;
   border-radius: 8px;
   min-height: 400px;
 }
@@ -114,9 +114,9 @@ defineOptions({
 
 .skeleton-panel {
   flex: 1;
-  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  background: linear-gradient(90deg, #ececf0 25%, #e2e2e6 50%, #ececf0 75%);
   background-size: 200% 100%;
-  animation: skeleton-loading 1.5s infinite;
+  animation: skeleton-loading 1.4s infinite;
   border-radius: 8px;
 }
 
@@ -141,9 +141,9 @@ defineOptions({
 .skeleton-text {
   width: 200px;
   height: 16px;
-  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  background: linear-gradient(90deg, #ececf0 25%, #e2e2e6 50%, #ececf0 75%);
   background-size: 200% 100%;
-  animation: skeleton-loading 1.5s infinite;
+  animation: skeleton-loading 1.4s infinite;
   border-radius: 4px;
 }
 

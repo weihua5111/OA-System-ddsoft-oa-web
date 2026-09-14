@@ -111,16 +111,26 @@ const leftToggle = () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: $themeColor;
-  border-top: 1px solid $borderColor;
-  border-bottom: 1px solid $borderColor;
-  border-right: 1px solid $borderColor;
+  /* 20260914-chenweihua-Figma 风格：折叠钮由主题蓝胶囊改为中性白底灰边，
+     弱化大面积蓝色，hover 灰底反馈 */
+  background: #fff;
+  border-top: 1px solid #d9d9d9;
+  border-bottom: 1px solid #d9d9d9;
+  border-right: 1px solid #d9d9d9;
   border-top-right-radius: 20px;
   border-bottom-right-radius: 20px;
   cursor: pointer;
   z-index: 10;
-  color: #fff;
-  transition: left 0.3s ease;
+  color: #808080;
+  transition:
+    left 0.3s ease,
+    background-color 0.15s ease,
+    color 0.15s ease;
+
+  &:hover {
+    background: #f5f5f5;
+    color: #333;
+  }
 
   &.collapsed {
     left: 50px;

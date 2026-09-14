@@ -101,8 +101,20 @@ const { editorShellReady } = storeToRefs(mainStore);
 </template>
 
 <style lang="scss" scoped>
+/* 20260914-chenweihua-编辑器内 Figma 风格主题：仅作用域本编辑器，不影响其他页面 */
 .editor-computer-root {
   min-height: 100%;
+
+  --el-color-primary: #0d99ff;
+  --el-color-primary-light-3: #4db3ff;
+  --el-color-primary-light-5: #80c7ff;
+  --el-color-primary-light-7: #b3daff;
+  --el-color-primary-light-8: #cce5ff;
+  --el-color-primary-light-9: #e5f3ff;
+  --el-color-primary-dark-2: #0a7acc;
+  --el-border-radius-base: 6px;
+  --el-border-color: #e2e2e2;
+  --el-fill-color-light: #f5f5f5;
 }
 .layout-content.editor-shell-dim {
   opacity: 0;

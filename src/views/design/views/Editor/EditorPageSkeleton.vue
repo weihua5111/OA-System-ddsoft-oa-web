@@ -47,7 +47,7 @@
   z-index: 9998;
   display: flex;
   flex-direction: column;
-  background: #f5f6f8;
+  background: #f7f8fa;
   border-radius: 0;
   overflow: hidden;
   pointer-events: none;
@@ -61,7 +61,7 @@
   justify-content: space-between;
   padding: 0 8px 0 12px;
   border-bottom: 1px solid #e8e8e8;
-  background: #fafafa;
+  background: #ffffff;
 }
 
 .skel-top-actions {
@@ -203,9 +203,9 @@
 .skel-line,
 .skel-cell,
 .skel-canvas {
-  background: linear-gradient(90deg, #e8e8e8 25%, #e0e0e0 50%, #e8e8e8 75%);
+  background: linear-gradient(90deg, #ececf0 25%, #e2e2e6 50%, #ececf0 75%);
   background-size: 200% 100%;
-  animation: editor-skel-shimmer 1.35s ease-in-out infinite;
+  animation: editor-skel-shimmer 1.4s ease-in-out infinite;
 }
 
 @keyframes editor-skel-shimmer {

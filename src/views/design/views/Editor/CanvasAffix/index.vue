@@ -70,4 +70,27 @@ const changeWorkLines = () => {
   border-top-right-radius: 20px;
   border-bottom-right-radius: 20px;
 }
+/* 20260914-chenweihua-Figma 风格：底部悬浮条中性白底灰边胶囊，
+   选中态淡蓝底 + 主题蓝字，替代大面积主题蓝；仅作用于编辑器底部 affix 上下文 */
+.el-affix .el-checkbox-group .el-checkbox-button__inner {
+  background-color: #fff;
+  border-color: #d9d9d9;
+  color: #606266;
+  box-shadow: none;
+}
+.el-affix .el-checkbox-group .el-checkbox-button:hover .el-checkbox-button__inner {
+  background-color: #f5f5f5;
+  color: #333;
+  box-shadow: none;
+}
+.el-affix .el-checkbox-group .el-checkbox-button.is-checked .el-checkbox-button__inner {
+  background-color: rgba(13, 153, 255, 0.1);
+  border-color: rgba(13, 153, 255, 0.4);
+  color: #0d99ff;
+  box-shadow: none;
+}
+.el-affix .el-checkbox-group .el-checkbox-button.is-checked:hover .el-checkbox-button__inner {
+  background-color: rgba(13, 153, 255, 0.14);
+  color: #0d99ff;
+}
 </style>
