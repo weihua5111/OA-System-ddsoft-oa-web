@@ -6,6 +6,11 @@ import type {
   AppConfig,
   ArticleFilter,
   ArticleListConfig,
+  BanShiTongConfig,
+  BanShiTongFooterConfig,
+  BanShiTongFooterLink,
+  BanShiTongHeroBackground,
+  BanShiTongHeroCustomColors,
   BorderRadiusConfig,
   BorderSideConfig,
   BusinessConfig,
@@ -218,6 +223,119 @@ const defaultLayoutContainerConfig: LayoutContainerConfig = {
   mainBorderRadius: 0
 };
 
+/** 20260915-chenweihua-自定义渐变默认五色（对齐政务蓝结构） */
+const defaultBanShiTongHeroCustomColors: BanShiTongHeroCustomColors = {
+  radialTop: '#7c60ff',
+  radialBottom: '#e0a84c',
+  linearStart: '#007eff',
+  linearMid: '#004aff',
+  linearEnd: '#0066ff'
+};
+
+/** 20260915-chenweihua-办事通首屏背景默认：政务蓝预设 */
+const defaultBanShiTongHeroBackground: BanShiTongHeroBackground = {
+  type: 'preset',
+  presetId: 'blue',
+  color: '#004aff',
+  customColors: { ...defaultBanShiTongHeroCustomColors },
+  imageUrl: ''
+};
+
+/** 20260915-chenweihua-办事通页脚默认 */
+const defaultBanShiTongFooterConfig: BanShiTongFooterConfig = {
+  background: '#171824',
+  desc: '高效办成一件事。统一入口汇聚办事事项，让数据多跑路、群众少跑腿。',
+  quickTitle: '快捷入口',
+  quickLinks: [
+    { id: 'q1', label: '高频事项', url: '', anchor: 'hot' },
+    { id: 'q2', label: '一件事集成办', url: '', anchor: 'things' },
+    { id: 'q3', label: '办件进度查询', url: '', anchor: 'track' }
+  ],
+  supportTitle: '支持',
+  supportLinks: [
+    { id: 's1', label: '帮助中心', url: '', anchor: '' },
+    { id: 's2', label: '常见问题', url: '', anchor: '' }
+  ],
+  hotlineLabel: '服务热线（工作日 8:30-17:30）',
+  hotlineNumber: '400-600-2026',
+  brandColor: '#FFFFFF',
+  descColor: 'rgba(255,255,255,0.55)',
+  colTitleColor: '#FFFFFF',
+  linkColor: 'rgba(255,255,255,0.65)',
+  hotlineLabelColor: 'rgba(255,255,255,0.85)',
+  hotlineNumberColor: '#FFFFFF'
+};
+
+/** 20260915-chenweihua-区块文案默认色（对齐内容区 ink / accent） */
+const defaultBanShiTongSectionColors = {
+  tagColor: '#4A33B8',
+  titleColor: '#1A1B23',
+  introColor: '#5E6370'
+};
+
+/** 20260915-chenweihua-办事通默认配置（文案对齐参考页，应用列表本期模拟） */
+const defaultBanShiTongConfig: BanShiTongConfig = {
+  logoUrl: '',
+  systemName: '办事通',
+  platformName: '一体化在线办事服务平台',
+  slogan: '高效办成一件事',
+  intro:
+    '按事项直接搜索办理，覆盖个人与法人高频服务。材料一次提交、进度全程可查、办结即时评价，让数据多跑路、群众少跑腿。',
+  sloganColor: '#FFFFFF',
+  introColor: 'rgba(255,255,255,0.72)',
+  searchPlaceholder: '输入事项名称，如「社保卡申领」',
+  searchInputColor: '#FFFFFF',
+  searchPlaceholderColor: 'rgba(255,255,255,0.45)',
+  hotTagsLabel: '热门：',
+  hotTagsLabelColor: 'rgba(255,255,255,0.5)',
+  hotTagColor: 'rgba(255,255,255,0.8)',
+  heroBackground: { ...defaultBanShiTongHeroBackground },
+  hotAppsMode: 'recent',
+  hotAppIds: [],
+  themeCategory: {
+    tag: '主题分类',
+    title: '按主题找事项',
+    intro: '不必知道归哪个部门，按事情本身找入口，跨部门事项也能一次办成。',
+    appIds: [],
+    ...defaultBanShiTongSectionColors
+  },
+  hotMatters: {
+    tag: '高频事项',
+    title: '大家都在办',
+    intro: '按近 30 天办件量排行，承诺时限内办结，进度实时同步。',
+    appIds: [],
+    ...defaultBanShiTongSectionColors
+  },
+  integrated: {
+    tag: '集成办',
+    title: '一件事，一次办成',
+    intro: '跨部门关联事项整合为「一件事」，一套材料、一次告知、一表申请、一次办结。',
+    appIds: [],
+    ...defaultBanShiTongSectionColors
+  },
+  hotMattersMoreText: '查看全部事项',
+  hotMattersMoreColor: '#4A33B8',
+  hotMattersMoreUrl: '',
+  contentBackground: '#FAF9F6',
+  showFooter: true,
+  footer: {
+    ...defaultBanShiTongFooterConfig,
+    quickLinks: defaultBanShiTongFooterConfig.quickLinks.map(l => ({ ...l })),
+    supportLinks: defaultBanShiTongFooterConfig.supportLinks.map(l => ({ ...l }))
+  },
+  progressQueryLabel: '办件进度查询',
+  progressQueryLabelColor: '#1A1B23',
+  progressQueryPlaceholder: '请输入办件编号，如 BM202609140001',
+  progressQueryPlaceholderColor: '#969BA8',
+  progressQueryButtonText: '查询进度',
+  dynamicStats: [
+    { id: '1', name: '事项在线办', apiUrl: '', fallbackValue: '1,200+' },
+    { id: '2', name: '网上办件率', apiUrl: '', fallbackValue: '80%+' },
+    { id: '3', name: '群众好评率', apiUrl: '', fallbackValue: '96.4%' },
+    { id: '4', name: '平均办结时长', apiUrl: '', fallbackValue: '3.2天' }
+  ]
+};
+
 const defaultArticleListConfig: ArticleListConfig = {
   filters: [],
   showDivider: true,
@@ -274,7 +392,9 @@ const defaultBusinessConfig: BusinessConfig = {
   articleListConfig: defaultArticleListConfig,
   searchConfig: defaultSearchConfig,
   workbenchConfig: defaultWorkbenchComponentConfig(),
-  layoutContainerConfig: { ...defaultLayoutContainerConfig }
+  layoutContainerConfig: { ...defaultLayoutContainerConfig },
+  // 20260915-chenweihua-办事通
+  banShiTongConfig: structuredClone(defaultBanShiTongConfig)
 };
 
 const defaultTitleTextStyle: TitleTextStyle = {
@@ -393,6 +513,10 @@ export {
   defaultLayoutRegionBackground,
   defaultLayoutMainPadding,
   defaultLayoutContainerConfig,
+  defaultBanShiTongConfig,
+  defaultBanShiTongHeroBackground,
+  defaultBanShiTongHeroCustomColors,
+  defaultBanShiTongFooterConfig,
   defaultArticleListConfig,
   defaultSearchConfig,
   defaultWorkbenchComponentConfig,

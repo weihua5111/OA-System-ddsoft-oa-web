@@ -14,7 +14,7 @@
     <!-- 设置弹框 -->
     <el-dialog
       v-model="settingsDialogVisible"
-      width="960px"
+      :width="settingsDialogWidth"
       :close-on-click-modal="false"
       :modal="false"
       draggable
@@ -158,6 +158,16 @@
           :height="parseFloat(overlay.style.height)"
           :interactive="false"
           class="bc-layout-container-viewer"
+        />
+
+        <!-- 20260915-chenweihua-办事通：编辑态只看效果 -->
+        <BanShiTongViewer
+          v-else-if="overlay.type === 'banShiTong' && overlay.banShiTongConfig"
+          :config="overlay.banShiTongConfig"
+          :width="parseFloat(overlay.style.width)"
+          :height="parseFloat(overlay.style.height)"
+          :interactive="false"
+          class="bc-banshitong-viewer"
         />
 
         <!-- 文章列表类型：使用 ArticleViewer 渲染文章列表 -->
@@ -600,7 +610,7 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, onMounted, onUnmounted, nextTick, shallowRef, toRaw } from 'vue'
+import { ref, computed, onMounted, onUnmounted, nextTick, shallowRef, toRaw } from 'vue'
 import { util } from 'fabric'
 import { ElMessage } from 'element-plus'
 import { BusinessContainer } from '@/views/design/extension/object/BusinessContainer'
@@ -614,8 +624,10 @@ import CarouselViewer from './viewers/CarouselViewer.vue'
 import AppViewer from './viewers/AppViewer.vue'
 import FolderViewer from './viewers/FolderViewer.vue'
 import LayoutContainerViewer from './viewers/LayoutContainerViewer.vue'
+import BanShiTongViewer from './viewers/BanShiTongViewer.vue'
 import ArticleViewer from './viewers/ArticleViewer.vue'
 import SearchViewer from './viewers/SearchViewer.vue'
+import { defaultBanShiTongConfig } from '@/views/design/types/businessContainer'
 import ServiceHallViewer from './viewers/ServiceHallViewer.vue'
 import EmployeeServiceViewer from './viewers/EmployeeServiceViewer.vue'
 import AppCenterViewer from './viewers/AppCenterViewer.vue'
@@ -708,6 +720,7 @@ interface ContainerOverlay {
   appConfig: any   // 应用配置
   folderConfig: any // 文件夹配置
   layoutContainerConfig: any // 20260914-chenweihua-布局容器配置
+  banShiTongConfig: any // 20260915-chenweihua-办事通配置
   articleListConfig: any // 文章列表配置
   searchConfig: any // 搜索配置
   serviceHallConfig: any // 政务服务大厅配置
@@ -755,6 +768,11 @@ const toolbarRef = ref<InstanceType<typeof Toolbar> | null>(null)
 const settingsContentRef = ref<InstanceType<typeof SettingsContent> | null>(null)
 const titleConfigPanelRef = ref<InstanceType<typeof TitleConfigPanel> | null>(null)
 const settingsDialogVisible = ref(false)
+/** 20260915-chenweihua-办事通字段多，设置弹框略加宽 */
+const settingsDialogWidth = computed(() => {
+  const t = hoverContainer.value?.businessContainerData?.businessConfig?.contentType
+  return t === 'banShiTong' ? '1200px' : '960px'
+})
 const titleDialogVisible = ref(false)
 const hoverContainer = ref<BusinessContainer | null>(null)
 const containerDisplayName = ref('')
@@ -776,6 +794,7 @@ const EMPTY_PLACEHOLDER_BG: Record<string, string> = {
   app: '#FFF3E0',
   folder: '#EFEBE9',
   layoutContainer: '#E3F2FD',
+  banShiTong: '#F3EFFF',
   articleList: '#FCE4EC',
   search: '#ECEFF1',
   serviceHall: '#E6F4FF',
@@ -907,6 +926,10 @@ const buildOverlayFromContainer = (
     const lc = containerData.businessConfig.layoutContainerConfig
     config = safeCloneConfig(lc || {})
     if (!lc?.menuId) placeholder = '请绑定菜单来源'
+  } else if (contentType === 'banShiTong') {
+    // 20260915-chenweihua-办事通始终有默认配置可渲染
+    const bst = containerData.businessConfig.banShiTongConfig
+    config = safeCloneConfig(bst && Object.keys(bst).length ? bst : defaultBanShiTongConfig)
   } else if (contentType === 'articleList') {
     const articleListConfig = containerData.businessConfig.articleListConfig
     config = safeCloneConfig(articleListConfig || {})
@@ -947,6 +970,7 @@ const buildOverlayFromContainer = (
     appConfig: contentType === 'app' ? config : null,
     folderConfig: contentType === 'folder' ? config : null,
     layoutContainerConfig: contentType === 'layoutContainer' ? config : null,
+    banShiTongConfig: contentType === 'banShiTong' ? config : null,
     articleListConfig: contentType === 'articleList' ? config : null,
     searchConfig: contentType === 'search' ? config : null,
     serviceHallConfig: contentType === 'serviceHall' || contentType === 'procurement' ? config : null,
@@ -1254,18 +1278,28 @@ const diagnoseMoveTriangleRisk = (obj: any, canvas: any, action?: string) => {
   }
 
   // 2026-09-14 chenweihua：抽下画布像素 — 尺寸徽章误 fill 残留路径时 fill/scale 全正常但像素发蓝
+  // 20260915-chenweihua：勿对 Fabric 主 ctx 反复 getImageData（会刷 willReadFrequently 警告）；改 1×1 探针画布取样
   try {
-    const ctx = canvas?.contextContainer || canvas?.getContext?.()
+    const lowerEl =
+      (canvas as any)?.lowerCanvasEl ||
+      (typeof canvas?.getElement === 'function' ? canvas.getElement() : null)
     const br = typeof obj.getBoundingRect === 'function' ? obj.getBoundingRect() : null
-    if (ctx && br && br.width > 4 && br.height > 4) {
+    if (lowerEl && br && br.width > 4 && br.height > 4) {
       const sx = Math.max(0, Math.floor(br.left + br.width * 0.25))
       const sy = Math.max(0, Math.floor(br.top + br.height * 0.25))
-      const d = ctx.getImageData(sx, sy, 1, 1).data
-      // #0066ff / #409eff 一类亮蓝
-      if (d[3] > 200 && d[2] > 180 && d[0] < 120 && d[1] < 180) {
-        reasons.push(
-          `下画布 AABB 内检出亮蓝像素 rgba(${d[0]},${d[1]},${d[2]},${d[3]}) @(${sx},${sy}) — 疑尺寸徽章误涂残留路径`
-        )
+      const probe = document.createElement('canvas')
+      probe.width = 1
+      probe.height = 1
+      const pctx = probe.getContext('2d', { willReadFrequently: true })
+      if (pctx) {
+        pctx.drawImage(lowerEl, sx, sy, 1, 1, 0, 0, 1, 1)
+        const d = pctx.getImageData(0, 0, 1, 1).data
+        // #0066ff / #409eff 一类亮蓝
+        if (d[3] > 200 && d[2] > 180 && d[0] < 120 && d[1] < 180) {
+          reasons.push(
+            `下画布 AABB 内检出亮蓝像素 rgba(${d[0]},${d[1]},${d[2]},${d[3]}) @(${sx},${sy}) — 疑尺寸徽章误涂残留路径`
+          )
+        }
       }
     }
   } catch {

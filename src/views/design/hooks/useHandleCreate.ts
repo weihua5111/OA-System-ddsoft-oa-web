@@ -693,7 +693,9 @@ export default () => {
       systemApps: { width: 1200, height: 380, fill: '#67c23a' },
       commonMaterials: { width: 1200, height: 380, fill: '#e6a23c' },
       // 20260914-chenweihua-布局容器（canvas fill 实际强制透明，此处仅占位尺寸）
-      layoutContainer: { width: 1200, height: 700, fill: 'rgba(0,0,0,0)' }
+      layoutContainer: { width: 1200, height: 700, fill: 'rgba(0,0,0,0)' },
+      // 20260915-chenweihua-办事通
+      banShiTong: { width: 1200, height: 900, fill: 'rgba(0,0,0,0)' }
     };
 
     const config = sizeConfig[contentType] || sizeConfig.page;
@@ -818,7 +820,9 @@ export default () => {
       systemApps: '系统应用',
       commonMaterials: '常用资料',
       // 20260914-chenweihua-布局容器
-      layoutContainer: '布局容器'
+      layoutContainer: '布局容器',
+      // 20260915-chenweihua-办事通
+      banShiTong: '办事通'
     };
     return nameMap[contentType] || '业务组件';
   };

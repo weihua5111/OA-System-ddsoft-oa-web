@@ -403,7 +403,9 @@ const isBusinessComponentDragging = ref<Record<string, boolean>>({
   newFlow: false,
   affairsPlatformNav: false,
   // 20260914-chenweihua-布局容器
-  layoutContainer: false
+  layoutContainer: false,
+  // 20260915-chenweihua-办事通
+  banShiTong: false
 });
 
 // 业务容器鼠标按下
@@ -715,6 +717,21 @@ const handleBusinessComponentDragStart = (e: DragEvent, contentType: string) => 
         <ElCollapseItem name="biz" class="edit-collapse-item">
           <template #title><span class="edit-collapse-title">业务组件</span></template>
           <ElRow :gutter="8" class="mt-10">
+            <!-- 20260915-chenweihua-办事通 -->
+            <ElCol :span="6">
+              <div
+                class="item-box"
+                draggable="true"
+                @mousedown="handleBusinessComponentMouseDown('banShiTong')"
+                @mouseup="handleBusinessComponentMouseUp('banShiTong')"
+                @dragstart="e => handleBusinessComponentDragStart(e, 'banShiTong')"
+              >
+                <span class="item-icon tone-purple">
+                  <IconApplicationMenu theme="outline" :size="22" :stroke-width="3" />
+                </span>
+                <div class="mt-5px">办事通</div>
+              </div>
+            </ElCol>
             <!-- 用户信息类 -->
             <ElCol :span="6">
               <div

@@ -13,7 +13,7 @@ import { bindElementEvents, bindPageEvents } from '@/views/design/hooks/useEvent
 import LeftMenu from '@/views/design/components/Preview/LeftMenu.vue';
 import TopMenu from '@/views/design/components/Preview/TopMenu.vue';
 import type { MenuItem } from '@/views/design/types/businessContainer';
-import { defaultMenuConfig } from '@/views/design/types/businessContainer';
+import { defaultBanShiTongConfig, defaultMenuConfig } from '@/views/design/types/businessContainer';
 // 20260109-新增：导入后台API
 // 20260112-新增：添加 getDesignPage 用于高性能单页获取
 import { getDesignData, getDesignPage } from '@/views/design/api/design';
@@ -33,6 +33,7 @@ import IframeContainer from '@/views/design/components/IframeContainer.vue';
 import type {
   AppConfig,
   ArticleListConfig,
+  BanShiTongConfig,
   CarouselConfig,
   FolderConfig,
   LayoutContainerConfig,
@@ -43,6 +44,7 @@ import CarouselViewer from '@/views/design/components/BusinessContainer/viewers/
 import AppViewer from '@/views/design/components/BusinessContainer/viewers/AppViewer.vue';
 import FolderViewer from '@/views/design/components/BusinessContainer/viewers/FolderViewer.vue';
 import LayoutContainerViewer from '@/views/design/components/BusinessContainer/viewers/LayoutContainerViewer.vue';
+import BanShiTongViewer from '@/views/design/components/BusinessContainer/viewers/BanShiTongViewer.vue';
 import ArticleViewer from '@/views/design/components/BusinessContainer/viewers/ArticleViewer.vue';
 import SearchViewer from '@/views/design/components/BusinessContainer/viewers/SearchViewer.vue';
 
@@ -102,6 +104,7 @@ interface BusinessContainerOverlay {
   appConfig?: AppConfig; // 应用配置
   folderConfig?: FolderConfig; // 文件夹配置
   layoutContainerConfig?: LayoutContainerConfig;
+  banShiTongConfig?: BanShiTongConfig;
   articleListConfig?: ArticleListConfig; // 文章列表配置
   searchConfig?: SearchConfig; // 搜索配置
   currentIndex: number;
@@ -333,6 +336,9 @@ const createBusinessContainerOverlay = (
       if (!businessConfig.layoutContainerConfig?.menuId) placeholder = '请绑定菜单来源';
       break;
     }
+    case 'banShiTong': {
+      break;
+    }
     case 'articleList': {
       if (!businessConfig.articleListConfig) placeholder = '请选择文章列表';
       break;
@@ -373,6 +379,94 @@ const createBusinessContainerOverlay = (
     layoutContainerConfig:
       contentType === 'layoutContainer' && businessConfig.layoutContainerConfig
         ? { ...businessConfig.layoutContainerConfig }
+        : undefined,
+    banShiTongConfig:
+      contentType === 'banShiTong'
+        ? {
+            ...defaultBanShiTongConfig,
+            ...(businessConfig.banShiTongConfig || {}),
+            heroBackground: {
+              ...defaultBanShiTongConfig.heroBackground,
+              ...(businessConfig.banShiTongConfig?.heroBackground || {}),
+              customColors: {
+                ...defaultBanShiTongConfig.heroBackground.customColors,
+                ...(businessConfig.banShiTongConfig?.heroBackground?.customColors || {})
+              }
+            },
+            themeCategory: {
+              ...defaultBanShiTongConfig.themeCategory,
+              ...(businessConfig.banShiTongConfig?.themeCategory || {}),
+              appIds: Array.isArray(businessConfig.banShiTongConfig?.themeCategory?.appIds)
+                ? [...businessConfig.banShiTongConfig.themeCategory.appIds]
+                : [...defaultBanShiTongConfig.themeCategory.appIds]
+            },
+            hotMatters: {
+              ...defaultBanShiTongConfig.hotMatters,
+              ...(businessConfig.banShiTongConfig?.hotMatters || {}),
+              appIds: Array.isArray(businessConfig.banShiTongConfig?.hotMatters?.appIds)
+                ? [...businessConfig.banShiTongConfig.hotMatters.appIds]
+                : [...defaultBanShiTongConfig.hotMatters.appIds]
+            },
+            integrated: {
+              ...defaultBanShiTongConfig.integrated,
+              ...(businessConfig.banShiTongConfig?.integrated || {}),
+              appIds: Array.isArray(businessConfig.banShiTongConfig?.integrated?.appIds)
+                ? [...businessConfig.banShiTongConfig.integrated.appIds]
+                : [...defaultBanShiTongConfig.integrated.appIds]
+            },
+            hotAppIds: Array.isArray(businessConfig.banShiTongConfig?.hotAppIds)
+              ? [...businessConfig.banShiTongConfig.hotAppIds]
+              : [...defaultBanShiTongConfig.hotAppIds],
+            hotMattersMoreText:
+              businessConfig.banShiTongConfig?.hotMattersMoreText ?? defaultBanShiTongConfig.hotMattersMoreText,
+            hotMattersMoreColor:
+              businessConfig.banShiTongConfig?.hotMattersMoreColor || defaultBanShiTongConfig.hotMattersMoreColor,
+            hotMattersMoreUrl:
+              businessConfig.banShiTongConfig?.hotMattersMoreUrl ?? defaultBanShiTongConfig.hotMattersMoreUrl,
+            contentBackground:
+              businessConfig.banShiTongConfig?.contentBackground || defaultBanShiTongConfig.contentBackground,
+            showFooter:
+              typeof businessConfig.banShiTongConfig?.showFooter === 'boolean'
+                ? businessConfig.banShiTongConfig.showFooter
+                : defaultBanShiTongConfig.showFooter,
+            sloganColor: businessConfig.banShiTongConfig?.sloganColor || defaultBanShiTongConfig.sloganColor,
+            introColor: businessConfig.banShiTongConfig?.introColor || defaultBanShiTongConfig.introColor,
+            searchPlaceholder:
+              businessConfig.banShiTongConfig?.searchPlaceholder || defaultBanShiTongConfig.searchPlaceholder,
+            searchInputColor:
+              businessConfig.banShiTongConfig?.searchInputColor || defaultBanShiTongConfig.searchInputColor,
+            searchPlaceholderColor:
+              businessConfig.banShiTongConfig?.searchPlaceholderColor || defaultBanShiTongConfig.searchPlaceholderColor,
+            hotTagsLabel: businessConfig.banShiTongConfig?.hotTagsLabel ?? defaultBanShiTongConfig.hotTagsLabel,
+            hotTagsLabelColor:
+              businessConfig.banShiTongConfig?.hotTagsLabelColor || defaultBanShiTongConfig.hotTagsLabelColor,
+            hotTagColor: businessConfig.banShiTongConfig?.hotTagColor || defaultBanShiTongConfig.hotTagColor,
+            progressQueryLabelColor:
+              businessConfig.banShiTongConfig?.progressQueryLabelColor ||
+              defaultBanShiTongConfig.progressQueryLabelColor,
+            progressQueryPlaceholderColor:
+              businessConfig.banShiTongConfig?.progressQueryPlaceholderColor ||
+              defaultBanShiTongConfig.progressQueryPlaceholderColor,
+            footer: {
+              ...defaultBanShiTongConfig.footer,
+              ...(businessConfig.banShiTongConfig?.footer || {}),
+              quickLinks:
+                Array.isArray(businessConfig.banShiTongConfig?.footer?.quickLinks) &&
+                businessConfig.banShiTongConfig.footer.quickLinks.length
+                  ? businessConfig.banShiTongConfig.footer.quickLinks.map(l => ({ ...l }))
+                  : defaultBanShiTongConfig.footer.quickLinks.map(l => ({ ...l })),
+              supportLinks:
+                Array.isArray(businessConfig.banShiTongConfig?.footer?.supportLinks) &&
+                businessConfig.banShiTongConfig.footer.supportLinks.length
+                  ? businessConfig.banShiTongConfig.footer.supportLinks.map(l => ({ ...l }))
+                  : defaultBanShiTongConfig.footer.supportLinks.map(l => ({ ...l }))
+            },
+            dynamicStats:
+              Array.isArray(businessConfig.banShiTongConfig?.dynamicStats) &&
+              businessConfig.banShiTongConfig.dynamicStats.length
+                ? businessConfig.banShiTongConfig.dynamicStats.map(s => ({ ...s }))
+                : defaultBanShiTongConfig.dynamicStats.map(s => ({ ...s }))
+          }
         : undefined,
     articleListConfig:
       contentType === 'articleList' && businessConfig.articleListConfig
@@ -919,6 +1013,15 @@ onUnmounted(() => {
             <LayoutContainerViewer
               v-else-if="container.contentType === 'layoutContainer' && container.layoutContainerConfig"
               :config="container.layoutContainerConfig"
+              :width="parseFloat(container.style.width)"
+              :height="parseFloat(container.style.height)"
+              :interactive="true"
+            />
+
+            <!-- 20260915-chenweihua-办事通：预览可完整点击 -->
+            <BanShiTongViewer
+              v-else-if="container.contentType === 'banShiTong'"
+              :config="container.banShiTongConfig || defaultBanShiTongConfig"
               :width="parseFloat(container.style.width)"
               :height="parseFloat(container.style.height)"
               :interactive="true"

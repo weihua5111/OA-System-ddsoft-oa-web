@@ -7,6 +7,7 @@ import useCanvas from '@/views/design/views/Canvas/useCanvas';
 import type {
   AppConfig as AppConfigType,
   ArticleListConfig as ArticleListConfigType,
+  BanShiTongConfig as BanShiTongConfigType,
   BusinessContentType,
   CarouselConfig as CarouselConfigType,
   FolderConfig as FolderConfigType,
@@ -19,6 +20,7 @@ import type {
 import {
   defaultAppConfig,
   defaultArticleListConfig,
+  defaultBanShiTongConfig,
   defaultCarouselConfig,
   defaultFolderConfig,
   defaultLayoutContainerConfig,
@@ -34,6 +36,7 @@ import CarouselConfig from './configs/CarouselConfig.vue';
 import AppConfig from './configs/AppConfig.vue';
 import FolderConfig from './configs/FolderConfig.vue';
 import LayoutContainerConfig from './configs/LayoutContainerConfig.vue';
+import BanShiTongConfig from './configs/BanShiTongConfig.vue';
 import ArticleListConfig from './configs/ArticleListConfig.vue';
 import SearchConfig from './configs/SearchConfig.vue';
 // 20260822-工作台卡片业务组件配置导入
@@ -86,6 +89,7 @@ const carouselConfig = reactive<CarouselConfigType>(structuredClone(defaultCarou
 const appConfig = reactive<AppConfigType>(structuredClone(defaultAppConfig));
 const folderConfig = reactive<FolderConfigType>({ ...defaultFolderConfig });
 const layoutContainerConfig = reactive<LayoutContainerConfigType>(structuredClone(toRaw(defaultLayoutContainerConfig)));
+const banShiTongConfig = reactive<BanShiTongConfigType>(structuredClone(toRaw(defaultBanShiTongConfig)));
 const articleListConfig = reactive<ArticleListConfigType>({ ...defaultArticleListConfig });
 const searchConfig = reactive<SearchConfigType>({ ...defaultSearchConfig });
 // 20260822-工作台卡片共用配置（8 类卡片共用一个 workbenchConfig）
@@ -173,6 +177,75 @@ const loadFromContainer = () => {
       Number((srcLc as any).mainBorderRadius) > 0 ? Math.floor(Number((srcLc as any).mainBorderRadius)) : 0
   });
 
+  // 20260915-chenweihua-办事通
+  const srcBst = data.businessConfig.banShiTongConfig || {};
+  const dBst = defaultBanShiTongConfig;
+  Object.assign(banShiTongConfig, {
+    ...dBst,
+    ...srcBst,
+    heroBackground: {
+      ...dBst.heroBackground,
+      ...((srcBst as any).heroBackground || {}),
+      customColors: {
+        ...dBst.heroBackground.customColors,
+        ...((srcBst as any).heroBackground?.customColors || {})
+      }
+    },
+    themeCategory: {
+      ...dBst.themeCategory,
+      ...((srcBst as any).themeCategory || {}),
+      appIds: Array.isArray((srcBst as any).themeCategory?.appIds)
+        ? [...(srcBst as any).themeCategory.appIds]
+        : [...dBst.themeCategory.appIds]
+    },
+    hotMatters: {
+      ...dBst.hotMatters,
+      ...((srcBst as any).hotMatters || {}),
+      appIds: Array.isArray((srcBst as any).hotMatters?.appIds)
+        ? [...(srcBst as any).hotMatters.appIds]
+        : [...dBst.hotMatters.appIds]
+    },
+    integrated: {
+      ...dBst.integrated,
+      ...((srcBst as any).integrated || {}),
+      appIds: Array.isArray((srcBst as any).integrated?.appIds)
+        ? [...(srcBst as any).integrated.appIds]
+        : [...dBst.integrated.appIds]
+    },
+    hotAppIds: Array.isArray((srcBst as any).hotAppIds) ? [...(srcBst as any).hotAppIds] : [...dBst.hotAppIds],
+    hotMattersMoreText: (srcBst as any).hotMattersMoreText ?? dBst.hotMattersMoreText,
+    hotMattersMoreColor: (srcBst as any).hotMattersMoreColor || dBst.hotMattersMoreColor,
+    hotMattersMoreUrl: (srcBst as any).hotMattersMoreUrl ?? dBst.hotMattersMoreUrl,
+    contentBackground: (srcBst as any).contentBackground || dBst.contentBackground,
+    showFooter: typeof (srcBst as any).showFooter === 'boolean' ? (srcBst as any).showFooter : dBst.showFooter,
+    sloganColor: (srcBst as any).sloganColor || dBst.sloganColor,
+    introColor: (srcBst as any).introColor || dBst.introColor,
+    searchPlaceholder: (srcBst as any).searchPlaceholder || dBst.searchPlaceholder,
+    searchInputColor: (srcBst as any).searchInputColor || dBst.searchInputColor,
+    searchPlaceholderColor: (srcBst as any).searchPlaceholderColor || dBst.searchPlaceholderColor,
+    hotTagsLabel: (srcBst as any).hotTagsLabel ?? dBst.hotTagsLabel,
+    hotTagsLabelColor: (srcBst as any).hotTagsLabelColor || dBst.hotTagsLabelColor,
+    hotTagColor: (srcBst as any).hotTagColor || dBst.hotTagColor,
+    progressQueryLabelColor: (srcBst as any).progressQueryLabelColor || dBst.progressQueryLabelColor,
+    progressQueryPlaceholderColor: (srcBst as any).progressQueryPlaceholderColor || dBst.progressQueryPlaceholderColor,
+    footer: {
+      ...dBst.footer,
+      ...((srcBst as any).footer || {}),
+      quickLinks:
+        Array.isArray((srcBst as any).footer?.quickLinks) && (srcBst as any).footer.quickLinks.length
+          ? (srcBst as any).footer.quickLinks.map((l: any) => ({ ...l }))
+          : dBst.footer.quickLinks.map(l => ({ ...l })),
+      supportLinks:
+        Array.isArray((srcBst as any).footer?.supportLinks) && (srcBst as any).footer.supportLinks.length
+          ? (srcBst as any).footer.supportLinks.map((l: any) => ({ ...l }))
+          : dBst.footer.supportLinks.map(l => ({ ...l }))
+    },
+    dynamicStats:
+      Array.isArray((srcBst as any).dynamicStats) && (srcBst as any).dynamicStats.length
+        ? (srcBst as any).dynamicStats.map((s: any) => ({ ...s }))
+        : dBst.dynamicStats.map(s => ({ ...s }))
+  });
+
   // 文章列表配置：确保合并默认值，防止旧数据导致新字段丢失
   const sourceArticleConfig = data.businessConfig.articleListConfig || {};
   Object.assign(articleListConfig, { ...defaultArticleListConfig, ...sourceArticleConfig });
@@ -217,6 +290,7 @@ const saveToContainer = (): boolean => {
   data.businessConfig.appConfig = clonePlainConfig(appConfig);
   data.businessConfig.folderConfig = clonePlainConfig(folderConfig);
   data.businessConfig.layoutContainerConfig = clonePlainConfig(layoutContainerConfig);
+  data.businessConfig.banShiTongConfig = clonePlainConfig(banShiTongConfig);
   data.businessConfig.articleListConfig = clonePlainConfig(articleListConfig);
   data.businessConfig.searchConfig = clonePlainConfig(searchConfig);
   data.businessConfig.workbenchConfig = clonePlainConfig(workbenchConfig.value);
@@ -285,6 +359,75 @@ const onLayoutContainerConfigChange = (val: LayoutContainerConfigType) => {
   }
 };
 
+/**
+ * 20260915-chenweihua-办事通设置变更：单路径落内存并刷 Overlay
+ */
+const onBanShiTongConfigChange = (val: BanShiTongConfigType) => {
+  const dBst = defaultBanShiTongConfig;
+  Object.assign(banShiTongConfig, {
+    ...dBst,
+    ...val,
+    heroBackground: {
+      ...dBst.heroBackground,
+      ...(val?.heroBackground || {}),
+      customColors: {
+        ...dBst.heroBackground.customColors,
+        ...(val?.heroBackground?.customColors || {})
+      }
+    },
+    themeCategory: {
+      ...dBst.themeCategory,
+      ...(val?.themeCategory || {}),
+      appIds: Array.isArray(val?.themeCategory?.appIds) ? [...val.themeCategory.appIds] : [...dBst.themeCategory.appIds]
+    },
+    hotMatters: {
+      ...dBst.hotMatters,
+      ...(val?.hotMatters || {}),
+      appIds: Array.isArray(val?.hotMatters?.appIds) ? [...val.hotMatters.appIds] : [...dBst.hotMatters.appIds]
+    },
+    integrated: {
+      ...dBst.integrated,
+      ...(val?.integrated || {}),
+      appIds: Array.isArray(val?.integrated?.appIds) ? [...val.integrated.appIds] : [...dBst.integrated.appIds]
+    },
+    hotAppIds: Array.isArray(val?.hotAppIds) ? [...val.hotAppIds] : [...dBst.hotAppIds],
+    hotMattersMoreText: val?.hotMattersMoreText ?? dBst.hotMattersMoreText,
+    hotMattersMoreColor: val?.hotMattersMoreColor || dBst.hotMattersMoreColor,
+    hotMattersMoreUrl: val?.hotMattersMoreUrl ?? dBst.hotMattersMoreUrl,
+    contentBackground: val?.contentBackground || dBst.contentBackground,
+    showFooter: typeof val?.showFooter === 'boolean' ? val.showFooter : dBst.showFooter,
+    sloganColor: val?.sloganColor || dBst.sloganColor,
+    introColor: val?.introColor || dBst.introColor,
+    searchPlaceholder: val?.searchPlaceholder || dBst.searchPlaceholder,
+    searchInputColor: val?.searchInputColor || dBst.searchInputColor,
+    searchPlaceholderColor: val?.searchPlaceholderColor || dBst.searchPlaceholderColor,
+    hotTagsLabel: val?.hotTagsLabel ?? dBst.hotTagsLabel,
+    hotTagsLabelColor: val?.hotTagsLabelColor || dBst.hotTagsLabelColor,
+    hotTagColor: val?.hotTagColor || dBst.hotTagColor,
+    progressQueryLabelColor: val?.progressQueryLabelColor || dBst.progressQueryLabelColor,
+    progressQueryPlaceholderColor: val?.progressQueryPlaceholderColor || dBst.progressQueryPlaceholderColor,
+    footer: {
+      ...dBst.footer,
+      ...(val?.footer || {}),
+      quickLinks:
+        Array.isArray(val?.footer?.quickLinks) && val.footer.quickLinks.length
+          ? val.footer.quickLinks.map(l => ({ ...l }))
+          : dBst.footer.quickLinks.map(l => ({ ...l })),
+      supportLinks:
+        Array.isArray(val?.footer?.supportLinks) && val.footer.supportLinks.length
+          ? val.footer.supportLinks.map(l => ({ ...l }))
+          : dBst.footer.supportLinks.map(l => ({ ...l }))
+    },
+    dynamicStats:
+      Array.isArray(val?.dynamicStats) && val.dynamicStats.length
+        ? val.dynamicStats.map(s => ({ ...s }))
+        : dBst.dynamicStats.map(s => ({ ...s }))
+  });
+  if (saveToContainer()) {
+    emit('configChanged');
+  }
+};
+
 // 保存到后端（用户手动点击保存按钮时调用）
 // 20260811-陈伟华-修复：保存必须真的落库，不允许前端"假装成功"。
 const saveToLocalStorage = async () => {
@@ -326,6 +469,7 @@ onMounted(() => {
         () => JSON.stringify(appConfig),
         () => JSON.stringify(folderConfig),
         // 20260914-chenweihua-layoutContainer 由 onLayoutContainerConfigChange 单路径落内存
+        // 20260915-chenweihua-banShiTong 由 onBanShiTongConfigChange 单路径落内存
         () => JSON.stringify(articleListConfig),
         () => JSON.stringify(searchConfig),
         () => JSON.stringify(workbenchConfig.value)
@@ -412,6 +556,11 @@ defineExpose({
             :model-value="layoutContainerConfig"
             @update:modelValue="onLayoutContainerConfigChange"
           />
+        </template>
+
+        <!-- 20260915-chenweihua-办事通配置 -->
+        <template v-else-if="currentType === 'banShiTong'">
+          <BanShiTongConfig :model-value="banShiTongConfig" @update:modelValue="onBanShiTongConfigChange" />
         </template>
 
         <!-- 文章列表配置 -->

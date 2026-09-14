@@ -39,6 +39,14 @@ export type {
   LayoutBgType,
   LayoutBgRepeat,
   LayoutBgSize,
+  BanShiTongConfig,
+  BanShiTongSectionConfig,
+  BanShiTongDynamicStat,
+  BanShiTongHeroBackground,
+  BanShiTongHeroBgType,
+  BanShiTongHeroCustomColors,
+  BanShiTongFooterConfig,
+  BanShiTongFooterLink,
   ArticleFilter,
   ArticleListConfig,
   SearchConfig,
@@ -60,7 +68,11 @@ export type {
 export {
   LAYOUT_TOP_INDICATOR_STYLES,
   LAYOUT_LEFT_INDICATOR_STYLES,
-  resolveLayoutIndicatorStyle
+  resolveLayoutIndicatorStyle,
+  BAN_SHI_TONG_HERO_BG_PRESETS,
+  resolveBanShiTongHeroBgStyle,
+  buildBanShiTongCustomHeroBgCss,
+  banShiTongHexToRgba
 } from './businessContainer.config';
 
 export {
@@ -80,6 +92,10 @@ export {
   defaultLayoutRegionBackground,
   defaultLayoutMainPadding,
   defaultLayoutContainerConfig,
+  defaultBanShiTongConfig,
+  defaultBanShiTongHeroBackground,
+  defaultBanShiTongHeroCustomColors,
+  defaultBanShiTongFooterConfig,
   defaultArticleListConfig,
   defaultSearchConfig,
   defaultWorkbenchComponentConfig,

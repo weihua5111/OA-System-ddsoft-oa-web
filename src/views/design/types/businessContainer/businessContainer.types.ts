@@ -91,7 +91,9 @@ export type BusinessContentType =
   | 'systemApps'
   | 'commonMaterials'
   // 20260914-chenweihua-Element Container 布局容器
-  | 'layoutContainer';
+  | 'layoutContainer'
+  // 20260915-chenweihua-办事通一体化办事服务平台
+  | 'banShiTong';
 
 // 显示模式
 export type DisplayMode = 'default' | 'hidden' | 'custom';
