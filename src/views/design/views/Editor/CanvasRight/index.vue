@@ -2,17 +2,17 @@
 import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
-import useI18n from "@/views/design/hooks/useI18n";
-import useCanvas from "@/views/design/views/Canvas/useCanvas";
-import { ElMessage } from "element-plus";
-import { Delete, Plus } from "@element-plus/icons-vue";
-import { useTemplatesStore } from "@/views/design/store/modules/template";
+import { ElMessage } from 'element-plus';
+import { Delete, Plus } from '@element-plus/icons-vue';
+import useI18n from '@/views/design/hooks/useI18n';
+import useCanvas from '@/views/design/views/Canvas/useCanvas';
+import { useTemplatesStore } from '@/views/design/store/modules/template';
 import { useMainStore } from '@/views/design/store/modules/main';
 import { ElementNames, RightStates } from '@/views/design/types/elements';
 import { propertiesToInclude } from '@/views/design/configs/canvas';
 // 20260109-另存为模板功能：打开对话框并填充当前编辑模板数据
 import { saveUserTemplate } from '@/views/design/api/userTemplate';
-import { uploadDesignAsset } from '@/views/design/api/file';
+import { materializeUnsafeMedia, uploadDesignAsset } from '@/views/design/api/file';
 import { bizErrorMessage, isBizSuccess } from '@/views/design/utils/apiResponse';
 import {
   DEFAULT_TEMPLATE_CATEGORY,
@@ -21,7 +21,7 @@ import {
 } from '@/views/design/configs/templateCategories';
 import type { UserTemplateAttachment } from '@/views/design/utils/userTemplateExtra';
 import { parseUserTemplateExtra, serializeUserTemplateExtra } from '@/views/design/utils/userTemplateExtra';
-import PageEventPanel from "./EventPanel/PageEventPanel.vue";
+import PageEventPanel from './EventPanel/PageEventPanel.vue';
 import EventPanel from './EventPanel/index.vue';
 import LayerStylePanel from './LayerStylePanel/index.vue';
 import EffectStylePanel from './EffectStylePanel/index.vue';
@@ -216,20 +216,34 @@ const saveAsTemplate = async () => {
       return;
     }
 
-    // 获取封面图：优先使用用户上传的封面图，否则从画布生成缩略图
+    // 20260914-chenweihua-封面：已上传用 URL；否则截画布后上传统一附件，禁止 preview 存 dataURL
     let previewImage = templateForm.value.cover;
     if (!previewImage) {
       const [canvas] = useCanvas();
       if (canvas) {
         try {
-          previewImage = canvas.toDataURL({
+          const dataUrl = canvas.toDataURL({
             format: 'jpeg',
             quality: 0.5,
             multiplier: 0.3
           });
+          const jpg = await dataUrlToJpegFile(dataUrl, 'template-preview.jpg');
+          previewImage = await uploadDesignAsset(jpg);
         } catch (e) {
-          console.warn('图片预览失败，请检查网络连接', e);
+          console.warn('预览图上传失败', e);
+          ElMessage.warning('预览图上传失败，将不带封面保存');
+          previewImage = '';
         }
+      }
+    } else if (previewImage.startsWith('data:') || previewImage.startsWith('blob:')) {
+      try {
+        const jpg = await dataUrlToJpegFile(previewImage, 'cover.jpg');
+        previewImage = await uploadDesignAsset(jpg);
+        templateForm.value.cover = previewImage;
+      } catch (e) {
+        console.warn('封面转附件失败', e);
+        ElMessage.error('封面上传失败');
+        return;
       }
     }
 
@@ -238,12 +252,14 @@ const saveAsTemplate = async () => {
       version: template.version || '6.0.0-beta12',
       id: template.id,
       name: templateForm.value.name.trim(),
-      objects: template.objects || [],
+      objects: structuredClone(template.objects || []),
       background: template.background || 'rgba(255,255,255,0)',
       width: template.width || 1920,
       height: template.height || 1080,
       pageEvents: template.pageEvents || []
     };
+    // 20260914-chenweihua-另存模板前扫一遍 blob/大 data URL
+    await materializeUnsafeMedia(templateData);
 
     const extraJson = serializeUserTemplateExtra({
       introImages: templateForm.value.introImages,

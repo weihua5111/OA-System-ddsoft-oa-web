@@ -123,7 +123,7 @@ async function tryLoadDesignDataAfterLogin() {
 
   loadDesignInFlight = (async () => {
     try {
-      // 侧栏已有页但画布空：不能因 serverDataLoaded 直接 return，须再灌 templateIndex=0
+      // 侧栏已有页但画布空：不能因 serverDataLoaded 直接 return，须再灌当前页
       if (templatesStore.serverDataLoaded && templatesStore.currentTemplate && templatesStore.projectId === projectId) {
         await templatesStore.renderTemplate();
         return;

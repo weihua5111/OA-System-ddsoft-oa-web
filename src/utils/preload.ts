@@ -119,6 +119,23 @@ export function takeDesignerDataFromSession(projectId: string): unknown | null {
   }
 }
 
+/**
+ * 20260914-chenweihua-丢弃内存/session 预取，避免 forceReload 仍吃到过期快照
+ */
+export function discardDesignerDataPreload(projectId?: string) {
+  const key = projectId ?? '';
+  if (window.__DESIGNER_DATA_CACHE_PROJECT_ID__ == null || window.__DESIGNER_DATA_CACHE_PROJECT_ID__ === key) {
+    window.__DESIGNER_DATA_PRELOADED__ = false;
+    window.__DESIGNER_DATA_CACHE__ = undefined;
+    window.__DESIGNER_DATA_CACHE_PROJECT_ID__ = undefined;
+  }
+  try {
+    sessionStorage.removeItem(SS_PREFIX + key);
+  } catch {
+    /* ignore */
+  }
+}
+
 declare global {
   interface Window {
     __DESIGNER_PRELOADED__?: boolean;

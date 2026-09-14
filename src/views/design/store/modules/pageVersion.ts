@@ -81,16 +81,24 @@ export const usePageVersionStore = defineStore('pageVersion', {
       return t ? `root_${t.id}` : '';
     },
 
-    /** 20260321-开发-读取自动保存间隔（分钟），默认 5 */
+    /** 20260321-开发-读取自动保存间隔（分钟），默认 5；优先 workspace 偏好 */
     getAutoIntervalMinutes(): number {
+      const ts = useTemplatesStore();
+      const fromPref = Number(ts.userPreferences?.pageVersionAutoIntervalMin);
+      if (Number.isFinite(fromPref) && fromPref >= 1) {
+        return Math.min(120, Math.floor(fromPref));
+      }
       const v = Number(localStorage.getItem(PAGE_VERSION_AUTO_INTERVAL_KEY) || '5');
-      return Number.isFinite(v) && v >= 1 ? Math.floor(v) : 5;
+      return Number.isFinite(v) && v >= 1 ? Math.min(120, Math.floor(v)) : 5;
     },
 
-    /** 20260321-开发-写入自动保存间隔并重启定时器 */
+    /** 20260321-开发-写入自动保存间隔并重启定时器；同步进 userPreferences 随设计保存 */
     setAutoIntervalMinutes(min: number) {
       const m = Math.max(1, Math.min(120, Math.floor(min)));
       localStorage.setItem(PAGE_VERSION_AUTO_INTERVAL_KEY, String(m));
+      const ts = useTemplatesStore();
+      ts.userPreferences.pageVersionAutoIntervalMin = m;
+      ts.editorDirty = true;
       this.restartAutoSaveTimer();
     },
 

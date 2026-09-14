@@ -609,6 +609,8 @@ export interface TemplatesState {
     tourCompleted: boolean; // 新手引导是否已完成
     pageCounter: number; // 20260109-开发：页面计数器（用于生成页面名称）
     recentColors: string[]; // 20260109-开发：最近使用的颜色
+    /** 20260914-chenweihua-页面版本自动保存间隔（分钟），按项目进 workspace */
+    pageVersionAutoIntervalMin?: number;
   };
 }
 
@@ -651,7 +653,8 @@ export const useTemplatesStore = defineStore('Templates', {
       gridColorSelf: [], // 自定义网格颜色
       tourCompleted: false, // 新手引导未完成
       pageCounter: 0, // 20260109-开发：页面计数器
-      recentColors: [] // 20260109-开发：最近使用的颜色
+      recentColors: [], // 20260109-开发：最近使用的颜色
+      pageVersionAutoIntervalMin: 5 // 20260914-chenweihua-版本自动保存默认 5 分钟
     }
     // fixedRatio: false, // 固定比例
     // slideUnit: 'mm', // 尺寸单位
@@ -1324,37 +1327,40 @@ export const useTemplatesStore = defineStore('Templates', {
     // 20260108-开发：从后端加载模板数据
     // 20260109-开发：扩展支持加载 globalSettings 和 userPreferences
     // 20260913-chenweihua-同标签内存预取 / 新窗口 sessionStorage 预取均可命中一次
+    // 20260914-chenweihua-forceReload 必须走后台，禁止吃过期预取
     async loadFromServer(forceReload: boolean = false) {
       const projectKey = this.projectId || '';
 
-      const cacheProjectId = window.__DESIGNER_DATA_CACHE_PROJECT_ID__;
-      const memHit =
-        window.__DESIGNER_DATA_PRELOADED__ && window.__DESIGNER_DATA_CACHE__ != null && cacheProjectId === projectKey;
-
-      let cachedPayload: unknown | null = null;
-      if (memHit) {
-        cachedPayload = window.__DESIGNER_DATA_CACHE__;
-        window.__DESIGNER_DATA_PRELOADED__ = false;
-        window.__DESIGNER_DATA_CACHE__ = undefined;
-        window.__DESIGNER_DATA_CACHE_PROJECT_ID__ = undefined;
-      } else {
-        const { takeDesignerDataFromSession } = await import('@/utils/preload');
-        cachedPayload = takeDesignerDataFromSession(projectKey);
-      }
-
-      if (cachedPayload != null) {
-        try {
-          const parsed = typeof cachedPayload === 'string' ? JSON.parse(cachedPayload) : cachedPayload;
-          await this.processDesignData(parsed);
-          isLoadedFromServer = true;
-          return this.serverDataLoaded;
-        } catch {
-          // 缓存解析失败，继续从服务器加载
-        }
-      }
-
       if (forceReload) {
+        const { discardDesignerDataPreload } = await import('@/utils/preload');
+        discardDesignerDataPreload(projectKey);
         isLoadedFromServer = false;
+      } else {
+        const cacheProjectId = window.__DESIGNER_DATA_CACHE_PROJECT_ID__;
+        const memHit =
+          window.__DESIGNER_DATA_PRELOADED__ && window.__DESIGNER_DATA_CACHE__ != null && cacheProjectId === projectKey;
+
+        let cachedPayload: unknown | null = null;
+        if (memHit) {
+          cachedPayload = window.__DESIGNER_DATA_CACHE__;
+          window.__DESIGNER_DATA_PRELOADED__ = false;
+          window.__DESIGNER_DATA_CACHE__ = undefined;
+          window.__DESIGNER_DATA_CACHE_PROJECT_ID__ = undefined;
+        } else {
+          const { takeDesignerDataFromSession } = await import('@/utils/preload');
+          cachedPayload = takeDesignerDataFromSession(projectKey);
+        }
+
+        if (cachedPayload != null) {
+          try {
+            const parsed = typeof cachedPayload === 'string' ? JSON.parse(cachedPayload) : cachedPayload;
+            await this.processDesignData(parsed);
+            isLoadedFromServer = true;
+            return this.serverDataLoaded;
+          } catch {
+            // 缓存解析失败，继续从服务器加载
+          }
+        }
       }
 
       if (isLoadedFromServer) {
@@ -1460,8 +1466,6 @@ export const useTemplatesStore = defineStore('Templates', {
         this.editorDirty = false;
         // 20260913-chenweihua-新数据到达，允许 renderTemplate 再灌一次
         resetDesignCanvasPaintState();
-        // 20260913-chenweihua-打开项目固定第一个顶层页（不依赖是否带回 globalSettings）
-        this.templateIndex = 0;
         this.templateId = '';
 
         // 20260109-开发：加载全局设置
@@ -1495,7 +1499,6 @@ export const useTemplatesStore = defineStore('Templates', {
           if (typeof globalSettings.showSafe === 'boolean') {
             fabricStore.showSafe = globalSettings.showSafe;
           }
-          // templateIndex：打开固定首页，见上方赋值；保存时仍会写回 globalSettings
           // 20260317-开发：加载网格设置到 fabricStore
           if (typeof globalSettings.gridEnabled === 'boolean') {
             fabricStore.gridEnabled = globalSettings.gridEnabled;
@@ -1513,6 +1516,12 @@ export const useTemplatesStore = defineStore('Templates', {
           }
         }
 
+        // 20260914-chenweihua-打开项目恢复上次编辑的顶层页（越界则回首页）
+        const savedIdx =
+          typeof globalSettings?.templateIndex === 'number' ? Math.floor(globalSettings.templateIndex) : 0;
+        this.templateIndex = savedIdx >= 0 && savedIdx < this.templates.length ? savedIdx : 0;
+        this.globalSettings.templateIndex = this.templateIndex;
+
         // 20260109-开发：加载用户偏好设置
         if (userPreferences) {
           this.userPreferences = { ...this.userPreferences, ...userPreferences };
@@ -1520,6 +1529,17 @@ export const useTemplatesStore = defineStore('Templates', {
           const mainStore = useMainStore();
           if (Array.isArray(userPreferences.gridColorSelf)) {
             mainStore.gridColorSelf = userPreferences.gridColorSelf;
+          }
+          // 20260914-chenweihua-版本自动间隔：偏好优先，并回写 LS 供本机即时读
+          const interval = Number(userPreferences.pageVersionAutoIntervalMin);
+          if (Number.isFinite(interval) && interval >= 1) {
+            const m = Math.min(120, Math.floor(interval));
+            this.userPreferences.pageVersionAutoIntervalMin = m;
+            try {
+              localStorage.setItem('yft_page_version_auto_interval_min', String(m));
+            } catch {
+              /* ignore */
+            }
           }
         }
 
@@ -1705,6 +1725,20 @@ export const useTemplatesStore = defineStore('Templates', {
 
         // 20260109-开发：同步 mainStore 的状态到 userPreferences
         this.userPreferences.gridColorSelf = mainStore.gridColorSelf;
+        // 20260914-chenweihua-版本间隔以 workspace 偏好为准，LS 仅本机兜底（禁止 LS 盖掉后台）
+        try {
+          const fromPref = Number(this.userPreferences.pageVersionAutoIntervalMin);
+          const raw = Number(localStorage.getItem('yft_page_version_auto_interval_min') || '');
+          const fromLs = Number.isFinite(raw) && raw >= 1 ? Math.min(120, Math.floor(raw)) : 0;
+          const m =
+            Number.isFinite(fromPref) && fromPref >= 1 ? Math.min(120, Math.floor(fromPref)) : fromLs >= 1 ? fromLs : 5;
+          this.userPreferences.pageVersionAutoIntervalMin = m;
+          localStorage.setItem('yft_page_version_auto_interval_min', String(m));
+        } catch {
+          if (!this.userPreferences.pageVersionAutoIntervalMin) {
+            this.userPreferences.pageVersionAutoIntervalMin = 5;
+          }
+        }
 
         // 20260318-开发：保存时过滤掉网格线（不保存到模板数据里），并同步当前页网格设置到该页 gridSettings
         // 20260913-chenweihua-未加载页保留 objectsLoaded:false，后端 UPDATE 时跳过覆盖 objects

@@ -11,7 +11,7 @@ import useCanvas from '@/views/design/views/Canvas/useCanvas';
 import type { Template } from '@/views/design/types/canvas';
 // 20260109-新增：导入用户模板API
 import { saveUserTemplate } from '@/views/design/api/userTemplate';
-import { uploadDesignAsset } from '@/views/design/api/file';
+import { materializeUnsafeMedia, uploadDesignAsset } from '@/views/design/api/file';
 import { bizErrorMessage, isBizSuccess } from '@/views/design/utils/apiResponse';
 import { DEFAULT_TEMPLATE_CATEGORY } from '@/views/design/configs/templateCategories';
 import TreeNode from './TreeNode.vue';
@@ -203,6 +203,8 @@ const saveAsTemplateByPath = async (path: number[]) => {
       height: template.height || 1080,
       pageEvents: template.pageEvents || []
     };
+    // 20260914-chenweihua-另存前扫 blob/大 data URL
+    await materializeUnsafeMedia(templateData);
 
     // 20260109-新增：调用后端API保存模板
     const response = await saveUserTemplate({
