@@ -467,6 +467,7 @@ import useCanvas from '@/views/design/views/Canvas/useCanvas'
 import { BusinessContainer } from '@/views/design/extension/object/BusinessContainer'
 // 20260109-陈伟华-导入菜单API
 import { getMenuType } from '@/views/design/api/design'
+import { uploadDesignAsset } from '@/views/design/api/file'
 import { ElMessage } from 'element-plus'
 // 20260110-陈伟华-导入菜单级别样式配置组件
 import MenuLevelStyleConfig from './MenuLevelStyleConfig.vue'
@@ -556,20 +557,41 @@ onMounted(() => {
   loadMenuTypeList()
 })
 
+/**
+ * 2026-09-14 chenweihua：menuConfig 来自 reactive v-model，浅展开后嵌套仍是 Proxy，
+ * structuredClone 会抛 DataCloneError，setup 失败后 localConfig 未初始化就会读不到 menuId。
+ */
+const safeCloneConfig = <T>(value: T): T => {
+  const raw = toRaw(value as any)
+  try {
+    return structuredClone(raw)
+  } catch {
+    try {
+      return JSON.parse(JSON.stringify(raw))
+    } catch {
+      return raw as T
+    }
+  }
+}
+
+const buildLocalConfig = (val?: MenuConfig | null): MenuConfig => {
+  const source = toRaw(val || {}) as Partial<MenuConfig>
+  return safeCloneConfig({
+    ...defaultMenuConfig,
+    ...source,
+    level1Style: toRaw(source.level1Style) || defaultLevel1Style,
+    level2Style: toRaw(source.level2Style) || defaultLevel2Style,
+    level3Style: toRaw(source.level3Style) || defaultLevel3Style,
+    leftMenuConfig: toRaw(source.leftMenuConfig) || defaultMenuConfig.leftMenuConfig
+  })
+}
+
 // 本地配置（深拷贝）
-// 20260321-陈伟华-性能优化：使用 structuredClone 替代 JSON.parse(JSON.stringify())
-const localConfig = reactive<MenuConfig>(structuredClone({
-  ...defaultMenuConfig,
-  ...props.modelValue,
-  level1Style: props.modelValue?.level1Style || defaultLevel1Style,
-  level2Style: props.modelValue?.level2Style || defaultLevel2Style,
-  level3Style: props.modelValue?.level3Style || defaultLevel3Style
-}))
+const localConfig = reactive<MenuConfig>(buildLocalConfig(props.modelValue))
 
 // 发送更新
-// 20260321-陈伟华-性能优化：使用 toRaw + structuredClone 替代 JSON.parse(JSON.stringify())，避免 Vue reactive 代理导致错误
 const emitUpdate = () => {
-  emit('update:modelValue', structuredClone(toRaw(localConfig)))
+  emit('update:modelValue', safeCloneConfig(toRaw(localConfig)))
 }
 
 // 20260110-陈伟华-处理一级菜单样式更新
@@ -614,27 +636,23 @@ const uploadLogo = () => {
 const handleLogoUpload = (event: Event) => {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
-  if (file) {
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      localConfig.logoUrl = e.target?.result as string
+  if (!file) return
+  // 20260914-chenweihua-logo 走统一附件，不把 dataURL 写进画布
+  void uploadDesignAsset(file)
+    .then(url => {
+      localConfig.logoUrl = url
       emitUpdate()
-    }
-    reader.readAsDataURL(file)
-  }
+    })
+    .catch(() => {
+      ElMessage.error('Logo 上传失败')
+    })
+  input.value = ''
 }
 
 // 监听外部值变化
 // 20260110-陈伟华-确保分级样式配置有默认值
-// 20260321-陈伟华-性能优化：使用 structuredClone 替代 JSON.parse(JSON.stringify())
 watch(() => props.modelValue, (val) => {
-  Object.assign(localConfig, structuredClone({
-    ...defaultMenuConfig,
-    ...val,
-    level1Style: val?.level1Style || defaultLevel1Style,
-    level2Style: val?.level2Style || defaultLevel2Style,
-    level3Style: val?.level3Style || defaultLevel3Style
-  }))
+  Object.assign(localConfig, buildLocalConfig(val))
 }, { deep: true })
 </script>
 

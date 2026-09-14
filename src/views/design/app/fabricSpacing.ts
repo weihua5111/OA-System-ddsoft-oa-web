@@ -893,11 +893,19 @@ export class FabricSpacing extends Disposable {
     const MIN = FabricSpacing.MIN_EDGE_SIZE;
 
     // —— 中边：只允许一条边动，其余三边钉死；不可越过对边（负修改会整块位移） ——
+    // 2026-09-14 chenweihua：中边控件走 changeWidth/Height（直接改宽高），正交边锁死时禁止再写 scale。
+    // 否则 mb 改高时用 scaleX 锁宽 → scale≠1 且与 transform.original 不一致 → 左上大三角；
+    // 先拉右边再拖看起来「好了」，只是松手 bake 把 scale 折干净了。
     if (isMidH || isMidV) {
       const startW = start.right - start.left;
       const startH = start.bottom - start.top;
       let r = activeObj.getBoundingRect();
       let crossed = false;
+
+      const visualSize = () => ({
+        w: Math.abs((activeObj.width || 0) * (activeObj.scaleX || 1)),
+        h: Math.abs((activeObj.height || 0) * (activeObj.scaleY || 1))
+      });
 
       if (isMidH) {
         // 改宽：高度/顶/底钉死；宽不可小于 MIN、不可越过对边
@@ -905,8 +913,11 @@ export class FabricSpacing extends Disposable {
           const wantRight = r.left + r.width;
           if (wantRight < start.left + MIN || r.width < MIN) {
             crossed = true;
-            const curW = Math.max(r.width || 1e-6, 1e-6);
-            activeObj.set({ scaleX: Math.abs((activeObj.scaleX || 1) * (MIN / curW)) });
+            const liveW = Math.max(r.width || 1e-6, 1e-6);
+            activeObj.set({
+              width: Math.max(MIN, visualSize().w * (MIN / liveW)),
+              scaleX: 1
+            });
             activeObj.setCoords();
             r = activeObj.getBoundingRect();
           }
@@ -914,8 +925,11 @@ export class FabricSpacing extends Disposable {
           // ml
           if (r.left > start.right - MIN || r.width < MIN) {
             crossed = true;
-            const curW = Math.max(r.width || 1e-6, 1e-6);
-            activeObj.set({ scaleX: Math.abs((activeObj.scaleX || 1) * (MIN / curW)) });
+            const liveW = Math.max(r.width || 1e-6, 1e-6);
+            activeObj.set({
+              width: Math.max(MIN, visualSize().w * (MIN / liveW)),
+              scaleX: 1
+            });
             activeObj.setCoords();
             r = activeObj.getBoundingRect();
           }
@@ -923,7 +937,10 @@ export class FabricSpacing extends Disposable {
 
         const liveH = r.height || 1;
         if (Math.abs(liveH - startH) > 1e-4) {
-          activeObj.set({ scaleY: (activeObj.scaleY || 1) * (startH / liveH) });
+          activeObj.set({
+            height: Math.max(MIN, visualSize().h * (startH / liveH)),
+            scaleY: 1
+          });
           activeObj.setCoords();
           r = activeObj.getBoundingRect();
         }
@@ -945,8 +962,11 @@ export class FabricSpacing extends Disposable {
           const wantBottom = r.top + r.height;
           if (wantBottom < start.top + MIN || r.height < MIN) {
             crossed = true;
-            const curH = Math.max(r.height || 1e-6, 1e-6);
-            activeObj.set({ scaleY: Math.abs((activeObj.scaleY || 1) * (MIN / curH)) });
+            const liveH = Math.max(r.height || 1e-6, 1e-6);
+            activeObj.set({
+              height: Math.max(MIN, visualSize().h * (MIN / liveH)),
+              scaleY: 1
+            });
             activeObj.setCoords();
             r = activeObj.getBoundingRect();
           }
@@ -954,8 +974,11 @@ export class FabricSpacing extends Disposable {
           // mt
           if (r.top > start.bottom - MIN || r.height < MIN) {
             crossed = true;
-            const curH = Math.max(r.height || 1e-6, 1e-6);
-            activeObj.set({ scaleY: Math.abs((activeObj.scaleY || 1) * (MIN / curH)) });
+            const liveH = Math.max(r.height || 1e-6, 1e-6);
+            activeObj.set({
+              height: Math.max(MIN, visualSize().h * (MIN / liveH)),
+              scaleY: 1
+            });
             activeObj.setCoords();
             r = activeObj.getBoundingRect();
           }
@@ -963,7 +986,10 @@ export class FabricSpacing extends Disposable {
 
         const liveW = r.width || 1;
         if (Math.abs(liveW - startW) > 1e-4) {
-          activeObj.set({ scaleX: (activeObj.scaleX || 1) * (startW / liveW) });
+          activeObj.set({
+            width: Math.max(MIN, visualSize().w * (startW / liveW)),
+            scaleX: 1
+          });
           activeObj.setCoords();
           r = activeObj.getBoundingRect();
         }
@@ -979,6 +1005,17 @@ export class FabricSpacing extends Disposable {
           });
           activeObj.setCoords();
         }
+      }
+
+      // 同步 original，避免下一帧 Fabric 按旧 scale/宽高回弹出三角
+      dragSnapCoordinator.syncResizeTransform(activeObj);
+      const canvas = activeObj.canvas as any;
+      const tr = canvas?._currentTransform;
+      if (tr?.original && tr.target === activeObj) {
+        tr.original.scaleX = activeObj.scaleX;
+        tr.original.scaleY = activeObj.scaleY;
+        if ('width' in tr.original) tr.original.width = (activeObj as any).width;
+        if ('height' in tr.original) tr.original.height = (activeObj as any).height;
       }
 
       if (crossed) {

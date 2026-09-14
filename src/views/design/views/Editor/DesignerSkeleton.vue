@@ -32,7 +32,7 @@ defineOptions({
 .designer-skeleton {
   width: 100%;
   height: 100%;
-  background: #f7f8fa;
+  background: #f5f5f7;
   display: flex;
   flex-direction: column;
 }
@@ -40,7 +40,7 @@ defineOptions({
 .skeleton-header {
   height: 60px;
   background: #fff;
-  border-bottom: 1px solid #e0e0e0;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
   display: flex;
   align-items: center;
   padding: 0 20px;
@@ -50,19 +50,23 @@ defineOptions({
 .skeleton-logo {
   width: 120px;
   height: 32px;
-  background: linear-gradient(90deg, #ececf0 25%, #e2e2e6 50%, #ececf0 75%);
+  /* 20260914-chenweihua-Apple 扁平化：骨架灰块统一为更浅更柔渐变 + 1.6s 舒缓 shimmer */
+  background: linear-gradient(90deg, #e8e8ed 25%, #d1d1d6 50%, #e8e8ed 75%);
   background-size: 200% 100%;
-  animation: skeleton-loading 1.4s infinite;
-  border-radius: 4px;
+  animation: skeleton-loading 1.6s ease-in-out infinite;
+  /* 20260914-chenweihua-Apple 扁平化：骨架圆角块 6px，更柔和 */
+  border-radius: 6px;
 }
 
 .skeleton-menu {
   flex: 1;
   height: 32px;
-  background: linear-gradient(90deg, #ececf0 25%, #e2e2e6 50%, #ececf0 75%);
+  /* 20260914-chenweihua-Apple 扁平化：骨架灰块统一为更浅更柔渐变 + 1.6s 舒缓 shimmer */
+  background: linear-gradient(90deg, #e8e8ed 25%, #d1d1d6 50%, #e8e8ed 75%);
   background-size: 200% 100%;
-  animation: skeleton-loading 1.4s infinite;
-  border-radius: 4px;
+  animation: skeleton-loading 1.6s ease-in-out infinite;
+  /* 20260914-chenweihua-Apple 扁平化：骨架圆角块 6px，更柔和 */
+  border-radius: 6px;
 }
 
 .skeleton-body {
@@ -74,7 +78,7 @@ defineOptions({
 .skeleton-sidebar {
   width: 280px;
   background: #fff;
-  border-right: 1px solid #e0e0e0;
+  border-right: 1px solid rgba(0, 0, 0, 0.06);
   padding: 20px;
   display: flex;
   flex-direction: column;
@@ -83,10 +87,12 @@ defineOptions({
 
 .skeleton-block {
   height: 40px;
-  background: linear-gradient(90deg, #ececf0 25%, #e2e2e6 50%, #ececf0 75%);
+  /* 20260914-chenweihua-Apple 扁平化：骨架灰块统一为更浅更柔渐变 + 1.6s 舒缓 shimmer */
+  background: linear-gradient(90deg, #e8e8ed 25%, #d1d1d6 50%, #e8e8ed 75%);
   background-size: 200% 100%;
-  animation: skeleton-loading 1.4s infinite;
-  border-radius: 4px;
+  animation: skeleton-loading 1.6s ease-in-out infinite;
+  /* 20260914-chenweihua-Apple 扁平化：骨架圆角块 6px，更柔和 */
+  border-radius: 6px;
 }
 
 .skeleton-content {
@@ -99,10 +105,12 @@ defineOptions({
 
 .skeleton-canvas {
   flex: 1;
-  background: linear-gradient(90deg, #ececf0 25%, #e2e2e6 50%, #ececf0 75%);
+  /* 20260914-chenweihua-Apple 扁平化：骨架灰块统一为更浅更柔渐变 + 1.6s 舒缓 shimmer */
+  background: linear-gradient(90deg, #e8e8ed 25%, #d1d1d6 50%, #e8e8ed 75%);
   background-size: 200% 100%;
-  animation: skeleton-loading 1.4s infinite;
-  border-radius: 8px;
+  animation: skeleton-loading 1.6s ease-in-out infinite;
+  /* 20260914-chenweihua-Apple 扁平化：骨架面板/画布圆角 12px，更现代 */
+  border-radius: 12px;
   min-height: 400px;
 }
 
@@ -114,10 +122,12 @@ defineOptions({
 
 .skeleton-panel {
   flex: 1;
-  background: linear-gradient(90deg, #ececf0 25%, #e2e2e6 50%, #ececf0 75%);
+  /* 20260914-chenweihua-Apple 扁平化：骨架灰块统一为更浅更柔渐变 + 1.6s 舒缓 shimmer */
+  background: linear-gradient(90deg, #e8e8ed 25%, #d1d1d6 50%, #e8e8ed 75%);
   background-size: 200% 100%;
-  animation: skeleton-loading 1.4s infinite;
-  border-radius: 8px;
+  animation: skeleton-loading 1.6s ease-in-out infinite;
+  /* 20260914-chenweihua-Apple 扁平化：骨架面板/画布圆角 12px，更现代 */
+  border-radius: 12px;
 }
 
 .skeleton-left {
@@ -131,7 +141,7 @@ defineOptions({
 .skeleton-footer {
   height: 40px;
   background: #fff;
-  border-top: 1px solid #e0e0e0;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -141,10 +151,12 @@ defineOptions({
 .skeleton-text {
   width: 200px;
   height: 16px;
-  background: linear-gradient(90deg, #ececf0 25%, #e2e2e6 50%, #ececf0 75%);
+  /* 20260914-chenweihua-Apple 扁平化：骨架灰块统一为更浅更柔渐变 + 1.6s 舒缓 shimmer */
+  background: linear-gradient(90deg, #e8e8ed 25%, #d1d1d6 50%, #e8e8ed 75%);
   background-size: 200% 100%;
-  animation: skeleton-loading 1.4s infinite;
-  border-radius: 4px;
+  animation: skeleton-loading 1.6s ease-in-out infinite;
+  /* 20260914-chenweihua-Apple 扁平化：骨架圆角块 6px，更柔和 */
+  border-radius: 6px;
 }
 
 @keyframes skeleton-loading {

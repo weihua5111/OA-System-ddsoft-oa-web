@@ -7,8 +7,8 @@ import { KEYS } from '@/views/design/configs/hotkey';
 import useHandleCreate from '@/views/design/hooks/useHandleCreate';
 import useCanvasScale from '@/views/design/hooks/useCanvasScale';
 import useCanvas from '@/views/design/views/Canvas/useCanvas';
-import { getImageDataURL, getImageText } from '@/views/design/utils/image';
-import { uploadFile } from '@/views/design/api/file';
+import { getImageText } from '@/views/design/utils/image';
+import { uploadDesignAsset, uploadFile } from '@/views/design/api/file';
 import type { CanvasElement, GroupElement } from '@/views/design/types/canvas';
 import { ElementNames } from '@/views/design/types/elements';
 import useHandleTemplate from './useHandleTemplate';
@@ -272,8 +272,13 @@ export default () => {
           addTemplate(template);
         }
         if (item.type.indexOf('image/') === 0) {
-          const imageUrl = URL.createObjectURL(file);
-          createImageElement(imageUrl);
+          try {
+            const url = await uploadDesignAsset(file);
+            createImageElement(url);
+          } catch (e: any) {
+            ElMessage.error(e?.message || '图片上传失败');
+          }
+          continue;
         }
         const res1 = await uploadFile(file, curFileSuffix as string);
         if (res1 && res1.data.code === 200) {

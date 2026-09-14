@@ -19,7 +19,7 @@ import { WorkSpaceDrawType, propertiesToInclude } from '@/views/design/configs/c
 import type { WorkSpaceElement } from '@/views/design/types/canvas';
 import { ImageElement } from '@/views/design/types/canvas';
 import { getRandomNum } from '@/views/design/utils/common';
-import { getImageDataURL } from '@/views/design/utils/image';
+import { uploadDesignAsset } from '@/views/design/api/file';
 import { getColorShading } from '@/views/design/api/color';
 import trianglify from '@/views/design/plugins/trianglify/trianglify';
 import useCanvas from '@/views/design/views/Canvas/useCanvas';
@@ -299,7 +299,7 @@ const changeBackgroundImage = async (imageURL: string) => {
 const uploadBackgroundImage = (files: FileList) => {
   const imageFile = files[0];
   if (!imageFile) return;
-  getImageDataURL(imageFile).then(imageURL => {
+  void uploadDesignAsset(imageFile).then(imageURL => {
     changeBackgroundImage(imageURL);
   });
 };

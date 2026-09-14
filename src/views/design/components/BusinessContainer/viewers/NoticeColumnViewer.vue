@@ -1,3 +1,73 @@
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { ElSegmented } from 'element-plus';
+import type { WorkbenchComponentConfig } from '@/views/design/types/businessContainer';
+
+// 纯展示组件：轮播自动切换 + tabs 切换仅演示外观，不触发业务跳转
+const props = defineProps<{ config?: WorkbenchComponentConfig }>();
+
+// 配置启用的栏目决定 tabs；默认通知公告+重要信息
+const inactive = (props.config?.noticeColumns || []).filter(Boolean);
+const showNotice = inactive.length === 0 || inactive.includes('notice');
+const showImportant = inactive.length === 0 || inactive.includes('important');
+
+// 静态轮播数据（与工作台默认渐变一致）
+const slides = [
+  {
+    tag: '办事',
+    title: '网上办事大厅全新升级',
+    sub: '合同、对账、订单、售后等事项一站式在线办理',
+    bg: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 70%, #1e40af 100%)'
+  },
+  {
+    tag: '服务',
+    title: '供应商对账周期调整',
+    sub: '2026 年 9 月起对账周期由月改半月，请提前关注',
+    bg: 'linear-gradient(135deg, #0ea5e9 0%, #0284c7 70%, #0369a1 100%)'
+  }
+];
+
+// 2026-09-14 chenweihua：noticeList/importantList 必须在 tabs computed 之前声明，否则 TDZ 报 Cannot access before initialization
+const noticeList = [
+  { type: '通知', text: '关于 2026 年 9 月起供应商对账周期调整的通知', date: '2026-08-14' },
+  { type: '更新', text: '「合同签订申请」事项材料清单优化升级', date: '2026-08-12' },
+  { type: '通知', text: '平台将于 2026-08-20 23:00-24:00 进行系统升级维护', date: '2026-08-11' },
+  { type: '公告', text: '关于规范合作方数据查询权限使用的公告', date: '2026-08-08' },
+  { type: '更新', text: '新增「往来数据报表」自助下载服务', date: '2026-08-05' }
+];
+const importantList = [
+  { type: '重要', text: '对账周期调整：9 月起改半月对账', date: '2026-08-14' },
+  { type: '重要', text: '平台 08-20 23:00-24:00 维护升级', date: '2026-08-11' },
+  { type: '重要', text: '服务热线更新为 400-800-1234', date: '2026-08-09' }
+];
+
+const tabs = computed(() => {
+  const list: { key: string; label: string; count: number }[] = [];
+  if (showNotice) list.push({ key: 'notice', label: '通知公告', count: noticeList.length });
+  if (showImportant) list.push({ key: 'important', label: '重要信息', count: importantList.length });
+  return list;
+});
+
+const activeTabKey = ref(tabs.value[0]?.key || 'notice');
+
+// el-segmented 选项：label 内嵌数量
+const heroSegOptions = computed(() => tabs.value.map(t => ({ value: t.key, label: `${t.label}(${t.count})` })));
+
+const activeList = computed(() => (activeTabKey.value === 'important' ? importantList : noticeList));
+
+// 轮播自动切换（纯展示）
+const slideIndex = ref(0);
+let timer: ReturnType<typeof setInterval> | null = null;
+onMounted(() => {
+  timer = setInterval(() => {
+    slideIndex.value = (slideIndex.value + 1) % slides.length;
+  }, 4000);
+});
+onUnmounted(() => {
+  if (timer) clearInterval(timer);
+});
+</script>
+
 <template>
   <!-- 信息栏目：复现 /wecom/workbench 通知公告卡片外观（纯展示） -->
   <div class="notice-column-viewer">
@@ -15,13 +85,18 @@
             </div>
           </div>
           <div class="sh-carousel-dots">
-            <span v-for="(s, i) in slides" :key="i" class="sh-carousel-dot" :class="{ active: i === slideIndex }"></span>
+            <span
+              v-for="(s, i) in slides"
+              :key="i"
+              class="sh-carousel-dot"
+              :class="{ active: i === slideIndex }"
+            ></span>
           </div>
         </div>
       </div>
 
       <!-- 通知公告 tab：按配置的栏目渲染（Element Plus el-segmented） -->
-      <el-segmented v-if="tabs.length" v-model="activeTabKey" :options="heroSegOptions" size="small" />
+      <ElSegmented v-if="tabs.length" v-model="activeTabKey" :options="heroSegOptions" size="small" />
 
       <!-- 消息列表 -->
       <div class="sh-hero-notice-list">
@@ -34,76 +109,6 @@
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
-import { ElSegmented } from 'element-plus'
-import type { WorkbenchComponentConfig } from '@/views/design/types/businessContainer'
-
-// 纯展示组件：轮播自动切换 + tabs 切换仅演示外观，不触发业务跳转
-const props = defineProps<{ config?: WorkbenchComponentConfig }>()
-
-// 配置启用的栏目决定 tabs；默认通知公告+重要信息
-const inactive = (props.config?.noticeColumns || []).filter(Boolean)
-const showNotice = inactive.length === 0 || inactive.includes('notice')
-const showImportant = inactive.length === 0 || inactive.includes('important')
-
-const tabs = computed(() => {
-  const list: { key: string; label: string; count: number }[] = []
-  if (showNotice) list.push({ key: 'notice', label: '通知公告', count: noticeList.length })
-  if (showImportant) list.push({ key: 'important', label: '重要信息', count: importantList.length })
-  return list
-})
-
-const activeTabKey = ref(tabs.value[0]?.key || 'notice')
-
-// el-segmented 选项：label 内嵌数量
-const heroSegOptions = computed(() => tabs.value.map(t => ({ value: t.key, label: `${t.label}(${t.count})` })))
-
-// 静态轮播数据（与工作台默认渐变一致）
-const slides = [
-  {
-    tag: '办事',
-    title: '网上办事大厅全新升级',
-    sub: '合同、对账、订单、售后等事项一站式在线办理',
-    bg: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 70%, #1e40af 100%)'
-  },
-  {
-    tag: '服务',
-    title: '供应商对账周期调整',
-    sub: '2026 年 9 月起对账周期由月改半月，请提前关注',
-    bg: 'linear-gradient(135deg, #0ea5e9 0%, #0284c7 70%, #0369a1 100%)'
-  }
-]
-
-// 静态消息列表（与工作台一致）
-const noticeList = [
-  { type: '通知', text: '关于 2026 年 9 月起供应商对账周期调整的通知', date: '2026-08-14' },
-  { type: '更新', text: '「合同签订申请」事项材料清单优化升级', date: '2026-08-12' },
-  { type: '通知', text: '平台将于 2026-08-20 23:00-24:00 进行系统升级维护', date: '2026-08-11' },
-  { type: '公告', text: '关于规范合作方数据查询权限使用的公告', date: '2026-08-08' },
-  { type: '更新', text: '新增「往来数据报表」自助下载服务', date: '2026-08-05' }
-]
-const importantList = [
-  { type: '重要', text: '对账周期调整：9 月起改半月对账', date: '2026-08-14' },
-  { type: '重要', text: '平台 08-20 23:00-24:00 维护升级', date: '2026-08-11' },
-  { type: '重要', text: '服务热线更新为 400-800-1234', date: '2026-08-09' }
-]
-
-const activeList = computed(() => (activeTabKey.value === 'important' ? importantList : noticeList))
-
-// 轮播自动切换（纯展示）
-const slideIndex = ref(0)
-let timer: ReturnType<typeof setInterval> | null = null
-onMounted(() => {
-  timer = setInterval(() => {
-    slideIndex.value = (slideIndex.value + 1) % slides.length
-  }, 4000)
-})
-onUnmounted(() => {
-  if (timer) clearInterval(timer)
-})
-</script>
 
 <style scoped>
 .notice-column-viewer {
@@ -193,7 +198,10 @@ onUnmounted(() => {
   background: #d7dbe4;
   transition: all 0.2s;
 }
-.sh-carousel-dot.active { width: 18px; background: #2563eb; }
+.sh-carousel-dot.active {
+  width: 18px;
+  background: #2563eb;
+}
 .sh-hero-notice-list {
   display: flex;
   flex-direction: column;
@@ -208,7 +216,9 @@ onUnmounted(() => {
   padding: 10px 6px;
   border-bottom: 1px solid #f2f4f8;
 }
-.sh-notice-item:last-child { border-bottom: none; }
+.sh-notice-item:last-child {
+  border-bottom: none;
+}
 .sh-notice-type {
   font-size: 11px;
   font-weight: 600;
@@ -226,5 +236,9 @@ onUnmounted(() => {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.sh-notice-date { font-size: 12px; color: #9ca3af; flex-shrink: 0; }
+.sh-notice-date {
+  font-size: 12px;
+  color: #9ca3af;
+  flex-shrink: 0;
+}
 </style>

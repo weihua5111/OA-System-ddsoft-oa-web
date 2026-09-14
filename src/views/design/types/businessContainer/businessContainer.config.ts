@@ -2,197 +2,199 @@
  * 业务容器类型定义 - 配置接口
  * @description 高性能设计：使用轻量级接口，避免深层嵌套
  */
-import type { DisplayMode, OpenMode, BusinessContentType } from './businessContainer.types'
+import type { BusinessContentType, DisplayMode, OpenMode } from './businessContainer.types';
 
 // ==================== 基础配置接口 ====================
 
 export interface BorderRadiusConfig {
-  topLeft: number
-  topRight: number
-  bottomLeft: number
-  bottomRight: number
-  linked: boolean
+  topLeft: number;
+  topRight: number;
+  bottomLeft: number;
+  bottomRight: number;
+  linked: boolean;
 }
 
 export interface PageLinkConfig {
-  mode: 'page' | 'url'
-  pageId?: string
-  url?: string
+  mode: 'page' | 'url';
+  pageId?: string;
+  url?: string;
 }
 
 export interface PageConfig {
-  primary: PageLinkConfig
-  secondary?: PageLinkConfig
+  primary: PageLinkConfig;
+  secondary?: PageLinkConfig;
 }
 
 export interface MenuTextStyle {
-  mode: 'default' | 'hidden' | 'custom'
-  fontSize: number
-  color: string
+  mode: 'default' | 'hidden' | 'custom';
+  fontSize: number;
+  color: string;
 }
 
 export interface MenuBackgroundStyle {
-  mode: 'default' | 'hidden' | 'custom'
-  type: 'solid' | 'gradient'
-  color: string
-  gradientStart: string
-  gradientEnd: string
-  gradientDirection: 'leftToRight' | 'rightToLeft' | 'topToBottom' | 'bottomToTop'
+  mode: 'default' | 'hidden' | 'custom';
+  type: 'solid' | 'gradient';
+  color: string;
+  gradientStart: string;
+  gradientEnd: string;
+  gradientDirection: 'leftToRight' | 'rightToLeft' | 'topToBottom' | 'bottomToTop';
 }
 
 export interface MenuLevelStyle {
-  defaultBackground: MenuBackgroundStyle
-  defaultTextStyle: MenuTextStyle
-  selectedBackground: MenuBackgroundStyle
-  selectedTextStyle: MenuTextStyle
-  indicatorColor: string
+  defaultBackground: MenuBackgroundStyle;
+  defaultTextStyle: MenuTextStyle;
+  selectedBackground: MenuBackgroundStyle;
+  selectedTextStyle: MenuTextStyle;
+  indicatorColor: string;
 }
 
 export interface LeftMenuConfig {
-  defaultState: 'collapsed' | 'expanded'
-  showApp: boolean
-  appUrl: string
-  appIconColor: string
+  defaultState: 'collapsed' | 'expanded';
+  showApp: boolean;
+  appUrl: string;
+  appIconColor: string;
   windowSize: {
-    mode: 'default' | 'custom'
-    width: number
-    widthUnit: 'px' | '%'
-    height: number
-    heightUnit: 'px' | '%'
-  }
+    mode: 'default' | 'custom';
+    width: number;
+    widthUnit: 'px' | '%';
+    height: number;
+    heightUnit: 'px' | '%';
+  };
 }
 
 export interface MenuItemHeightConfig {
-  mode: 'default' | 'custom'
-  value: number
+  mode: 'default' | 'custom';
+  value: number;
 }
 
 export interface MenuConfig {
-  menuId: string
-  menuName: string
-  showSearch: boolean
-  showAvatar: boolean
-  layout: 'top' | 'left'
-  menuAlign: 'left' | 'center'
-  leftMenuConfig: LeftMenuConfig
-  showLogo: boolean
-  logoUrl: string
-  logoText: string
-  logoTextColor: string
-  logoTextSize: number
-  logoWidth: number
-  logoHeight: number
-  defaultTextStyle: MenuTextStyle
-  selectedTextStyle: MenuTextStyle
-  selectedIndicatorColor: string
-  menuItemHeight: MenuItemHeightConfig
-  defaultBackground: MenuBackgroundStyle
-  selectedBackground: MenuBackgroundStyle
-  contentContainerId: string
-  level1Style?: MenuLevelStyle
-  level2Style?: MenuLevelStyle
-  level3Style?: MenuLevelStyle
+  menuId: string;
+  menuName: string;
+  showSearch: boolean;
+  showAvatar: boolean;
+  layout: 'top' | 'left';
+  menuAlign: 'left' | 'center';
+  leftMenuConfig: LeftMenuConfig;
+  showLogo: boolean;
+  logoUrl: string;
+  logoText: string;
+  logoTextColor: string;
+  logoTextSize: number;
+  logoWidth: number;
+  logoHeight: number;
+  defaultTextStyle: MenuTextStyle;
+  selectedTextStyle: MenuTextStyle;
+  selectedIndicatorColor: string;
+  menuItemHeight: MenuItemHeightConfig;
+  defaultBackground: MenuBackgroundStyle;
+  selectedBackground: MenuBackgroundStyle;
+  contentContainerId: string;
+  level1Style?: MenuLevelStyle;
+  level2Style?: MenuLevelStyle;
+  level3Style?: MenuLevelStyle;
 }
 
 export interface MenuItem {
-  id: string
-  name: string
-  icon: string
-  selectedIcon?: string
-  url?: string
-  children?: MenuItem[]
+  id: string;
+  name: string;
+  icon: string;
+  selectedIcon?: string;
+  url?: string;
+  children?: MenuItem[];
 }
 
 export interface CarouselImage {
-  id: string
-  url: string
-  showDescription: boolean
-  openMode: OpenMode
-  link: string
-  description: string
+  id: string;
+  url: string;
+  showDescription: boolean;
+  openMode: OpenMode;
+  link: string;
+  description: string;
 }
 
 export interface CarouselConfig {
-  styleId: string
-  addMode: 'direct' | 'album'
-  images: CarouselImage[]
-  selectedImageId: string
-  gridColumns: number
+  styleId: string;
+  addMode: 'direct' | 'album';
+  images: CarouselImage[];
+  selectedImageId: string;
+  gridColumns: number;
   playSettings: {
-    autoPlay: boolean
-    displayTime: number
-    transitionSpeed: number
-  }
+    autoPlay: boolean;
+    displayTime: number;
+    transitionSpeed: number;
+  };
 }
 
 export interface AppItem {
-  id: string
-  icon: string
-  name: string
-  link: string
-  openMode: 'current' | 'new'
-  category: string
-  description: string
+  id: string;
+  icon: string;
+  name: string;
+  link: string;
+  openMode: 'current' | 'new';
+  category: string;
+  description: string;
 }
 
 export interface AppConfig {
-  source: 'api' | 'custom'
-  categoryIds: string[]
-  appIds: string[]
-  customApps: AppItem[]
-  styleId: 'style1' | 'style2'
-  itemsPerRow: number
+  source: 'api' | 'custom';
+  categoryIds: string[];
+  appIds: string[];
+  customApps: AppItem[];
+  styleId: 'style1' | 'style2';
+  itemsPerRow: number;
 }
 
 export interface FolderItem {
-  id: string
-  name: string
-  type: 'folder' | 'file'
-  icon?: string
-  size?: number
-  modifiedTime?: string
+  id: string;
+  name: string;
+  type: 'folder' | 'file';
+  icon?: string;
+  size?: number;
+  modifiedTime?: string;
+  /** 20260914-chenweihua-统一附件可访问地址，本地上传后落库 */
+  url?: string;
 }
 
 export interface PrimaryFolder {
-  id: string
-  name: string
-  secondaryFolderName?: string
-  items: FolderItem[]
+  id: string;
+  name: string;
+  secondaryFolderName?: string;
+  items: FolderItem[];
 }
 
 export interface FolderConfig {
-  source: 'api' | 'local'
-  folderIds: string[]
-  localFolders: PrimaryFolder[]
+  source: 'api' | 'local';
+  folderIds: string[];
+  localFolders: PrimaryFolder[];
   layout: {
-    columns: number
-    rows: number
-    gap?: number
-  }
+    columns: number;
+    rows: number;
+    gap?: number;
+  };
 }
 
 export interface ArticleFilter {
-  id: string
-  columnId: string
-  typeId: string
+  id: string;
+  columnId: string;
+  typeId: string;
 }
 
 export interface ArticleListConfig {
-  filters: ArticleFilter[]
-  showDivider: boolean
-  dividerStyle: 'solid' | 'dashed' | 'dotted'
-  dividerColor: string
-  dividerWidth: number
-  pageSize: number
+  filters: ArticleFilter[];
+  showDivider: boolean;
+  dividerStyle: 'solid' | 'dashed' | 'dotted';
+  dividerColor: string;
+  dividerWidth: number;
+  pageSize: number;
 }
 
 export interface SearchConfig {
-  styleId: string
-  backgroundColor: string
-  placeholder: string
-  buttonText: string
-  searchType: 'precise' | 'fuzzy'
-  recommendKeywords: string[]
+  styleId: string;
+  backgroundColor: string;
+  placeholder: string;
+  buttonText: string;
+  searchType: 'precise' | 'fuzzy';
+  recommendKeywords: string[];
 }
 
 /**
@@ -201,142 +203,142 @@ export interface SearchConfig {
  */
 export interface WorkbenchComponentConfig {
   /** 轮播横幅：绑定的轮播图 id（来自 /portal/portal/carousel）；未配置时回退默认静态图 */
-  carouselId?: number | string | null
+  carouselId?: number | string | null;
   /** 纯色横幅配色模式：theme=跟随系统主题色（默认），custom=自定义指定颜色 */
-  bannerColorMode?: 'theme' | 'custom'
+  bannerColorMode?: 'theme' | 'custom';
   /** 自定义配色（bannerColorMode='custom' 时生效） */
-  bannerColor?: string
+  bannerColor?: string;
   /** 动态数据/待办数据：参与的异构系统数据源列表（'all' 为聚合源） */
-  statSources?: { id: string; name: string; enabled: boolean }[]
+  statSources?: { id: string; name: string; enabled: boolean }[];
   /** 信息栏目：绑定的轮播图 id */
-  noticeCarouselId?: number | string | null
+  noticeCarouselId?: number | string | null;
   /** 信息栏目：展示的栏目 key 列表（如 notice/important） */
-  noticeColumns?: string[]
+  noticeColumns?: string[];
   /** 常用入口：展示的快捷应用 id 列表（空数组=全部） */
-  quickApps?: number[]
+  quickApps?: number[];
   /** 系统应用：展示的应用分类 id 列表（空数组=全部） */
-  appCategoryIds?: number[]
+  appCategoryIds?: number[];
   /** 常用资料：展示的资料 id 列表（文件夹/文件，空数组=全部） */
-  materials?: number[]
+  materials?: number[];
   /** 常用资料：默认布局 list=列表（默认），grid=宫格 */
-  materialView?: 'list' | 'grid'
+  materialView?: 'list' | 'grid';
 }
 
 export interface BusinessConfig {
-  contentType: BusinessContentType
-  pageConfig: PageConfig
-  menuConfig: MenuConfig
-  carouselConfig: CarouselConfig
-  appConfig: AppConfig
-  folderConfig: FolderConfig
-  articleListConfig: ArticleListConfig
-  searchConfig: SearchConfig
+  contentType: BusinessContentType;
+  pageConfig: PageConfig;
+  menuConfig: MenuConfig;
+  carouselConfig: CarouselConfig;
+  appConfig: AppConfig;
+  folderConfig: FolderConfig;
+  articleListConfig: ArticleListConfig;
+  searchConfig: SearchConfig;
   /** 工作台卡片组件的配置（非必需，缺失时回退默认值） */
-  workbenchConfig?: WorkbenchComponentConfig
+  workbenchConfig?: WorkbenchComponentConfig;
 }
 
 // ==================== 标题配置接口 ====================
 
 export interface TitleTextStyle {
-  mode: DisplayMode
-  fontSize: number
-  color: string
-  content?: string
+  mode: DisplayMode;
+  fontSize: number;
+  color: string;
+  content?: string;
 }
 
 export interface TitleBackgroundStyle {
-  mode: DisplayMode
-  type: 'color' | 'gradient' | 'image'
-  color: string
-  gradient?: string
-  gradientStart?: string
-  gradientEnd?: string
-  gradientDirection?: string
-  image?: string
+  mode: DisplayMode;
+  type: 'color' | 'gradient' | 'image';
+  color: string;
+  gradient?: string;
+  gradientStart?: string;
+  gradientEnd?: string;
+  gradientDirection?: string;
+  image?: string;
 }
 
 export interface TitleIconStyle {
-  mode: DisplayMode
-  image: string
+  mode: DisplayMode;
+  image: string;
 }
 
 export interface BorderSideConfig {
-  enabled: boolean
-  style: 'solid' | 'dashed' | 'dotted'
-  color: string
-  width: number
+  enabled: boolean;
+  style: 'solid' | 'dashed' | 'dotted';
+  color: string;
+  width: number;
 }
 
 export interface TitleBorderConfig {
-  enabled: boolean
-  mode: 'all' | 'custom'
-  style: 'solid' | 'dashed' | 'dotted'
-  color: string
-  width: number
-  top: BorderSideConfig
-  right: BorderSideConfig
-  bottom: BorderSideConfig
-  left: BorderSideConfig
+  enabled: boolean;
+  mode: 'all' | 'custom';
+  style: 'solid' | 'dashed' | 'dotted';
+  color: string;
+  width: number;
+  top: BorderSideConfig;
+  right: BorderSideConfig;
+  bottom: BorderSideConfig;
+  left: BorderSideConfig;
 }
 
 export interface ModalSizeConfig {
-  sizeMode: 'default' | 'custom'
-  width: number
-  widthUnit: 'px' | '%'
-  height: number
-  heightUnit: 'px' | '%'
+  sizeMode: 'default' | 'custom';
+  width: number;
+  widthUnit: 'px' | '%';
+  height: number;
+  heightUnit: 'px' | '%';
 }
 
 export interface TitleMoreConfig {
-  enabled: boolean
-  text: TitleTextStyle
-  icon: TitleIconStyle
-  url: string
-  openMode: 'modal' | 'newWindow'
-  modalSize: ModalSizeConfig
+  enabled: boolean;
+  text: TitleTextStyle;
+  icon: TitleIconStyle;
+  url: string;
+  openMode: 'modal' | 'newWindow';
+  modalSize: ModalSizeConfig;
 }
 
 export interface TitleBorderRadiusConfig {
-  enabled: boolean
-  topLeft: number
-  topRight: number
-  linked: boolean
+  enabled: boolean;
+  topLeft: number;
+  topRight: number;
+  linked: boolean;
 }
 
 export interface BuiltinMoreConfig {
-  enabled: boolean
-  text: string
-  url: string
-  openMode: 'modal' | 'newWindow'
+  enabled: boolean;
+  text: string;
+  url: string;
+  openMode: 'modal' | 'newWindow';
   modalSize: {
-    sizeMode: 'default' | 'custom'
-    width: number
-    height: number
-  }
+    sizeMode: 'default' | 'custom';
+    width: number;
+    height: number;
+  };
 }
 
 export interface TitleConfig {
-  enabled: boolean
-  title: string
-  showBuiltinTitle: boolean
-  builtinTitle: string
-  builtinMore: BuiltinMoreConfig
-  titleText: TitleTextStyle
+  enabled: boolean;
+  title: string;
+  showBuiltinTitle: boolean;
+  builtinTitle: string;
+  builtinMore: BuiltinMoreConfig;
+  titleText: TitleTextStyle;
   height: {
-    mode: 'default' | 'custom'
-    value: number
-  }
-  background: TitleBackgroundStyle
-  border: TitleBorderConfig
-  borderRadius: TitleBorderRadiusConfig
-  icon: TitleIconStyle
-  more: TitleMoreConfig
+    mode: 'default' | 'custom';
+    value: number;
+  };
+  background: TitleBackgroundStyle;
+  border: TitleBorderConfig;
+  borderRadius: TitleBorderRadiusConfig;
+  icon: TitleIconStyle;
+  more: TitleMoreConfig;
 }
 
 export interface BusinessContainerData {
-  displayName: string
-  isStandalone?: boolean
-  borderRadius: BorderRadiusConfig
-  businessConfig: BusinessConfig
-  titleConfig: TitleConfig
+  displayName: string;
+  isStandalone?: boolean;
+  borderRadius: BorderRadiusConfig;
+  businessConfig: BusinessConfig;
+  titleConfig: TitleConfig;
 }

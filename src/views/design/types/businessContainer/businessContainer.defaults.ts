@@ -3,30 +3,59 @@
  * @description 高性能设计：使用轻量级接口，避免深层嵌套
  */
 import type {
-  BorderRadiusConfig, PageConfig, MenuTextStyle, MenuBackgroundStyle, MenuLevelStyle,
-  LeftMenuConfig, MenuConfig, CarouselConfig, AppConfig, FolderConfig,
-  ArticleListConfig, SearchConfig, BusinessConfig, WorkbenchComponentConfig,
-  TitleTextStyle, TitleIconStyle, BorderSideConfig, TitleBorderConfig,
-  TitleBorderRadiusConfig, TitleConfig, BusinessContainerData,
-  PrimaryFolder, FolderItem, CarouselImage, ArticleFilter
-} from './businessContainer.config'
+  AppConfig,
+  ArticleFilter,
+  ArticleListConfig,
+  BorderRadiusConfig,
+  BorderSideConfig,
+  BusinessConfig,
+  BusinessContainerData,
+  CarouselConfig,
+  CarouselImage,
+  FolderConfig,
+  FolderItem,
+  LeftMenuConfig,
+  MenuBackgroundStyle,
+  MenuConfig,
+  MenuLevelStyle,
+  MenuTextStyle,
+  PageConfig,
+  PrimaryFolder,
+  SearchConfig,
+  TitleBorderConfig,
+  TitleBorderRadiusConfig,
+  TitleConfig,
+  TitleIconStyle,
+  TitleTextStyle,
+  WorkbenchComponentConfig
+} from './businessContainer.config';
 
 const defaultBorderRadius: BorderRadiusConfig = {
-  topLeft: 0, topRight: 0, bottomLeft: 0, bottomRight: 0, linked: true
-}
+  topLeft: 0,
+  topRight: 0,
+  bottomLeft: 0,
+  bottomRight: 0,
+  linked: true
+};
 
 const defaultPageConfig: PageConfig = {
   primary: { mode: 'page', pageId: '', url: '' }
-}
+};
 
 const defaultMenuTextStyle: MenuTextStyle = {
-  mode: 'custom', fontSize: 14, color: '#333333'
-}
+  mode: 'custom',
+  fontSize: 14,
+  color: '#333333'
+};
 
 const defaultMenuBackgroundStyle: MenuBackgroundStyle = {
-  mode: 'custom', type: 'gradient', color: '#ffffff',
-  gradientStart: '#ffffff', gradientEnd: '#007AFF', gradientDirection: 'leftToRight'
-}
+  mode: 'custom',
+  type: 'gradient',
+  color: '#ffffff',
+  gradientStart: '#ffffff',
+  gradientEnd: '#007AFF',
+  gradientDirection: 'leftToRight'
+};
 
 const defaultLevel1Style: MenuLevelStyle = {
   defaultBackground: { ...defaultMenuBackgroundStyle, mode: 'default' },
@@ -34,59 +63,88 @@ const defaultLevel1Style: MenuLevelStyle = {
   selectedBackground: { ...defaultMenuBackgroundStyle, mode: 'default' },
   selectedTextStyle: { ...defaultMenuTextStyle, mode: 'default' },
   indicatorColor: ''
-}
+};
 
-const defaultLevel2Style: MenuLevelStyle = { ...defaultLevel1Style }
-const defaultLevel3Style: MenuLevelStyle = { ...defaultLevel1Style }
+const defaultLevel2Style: MenuLevelStyle = { ...defaultLevel1Style };
+const defaultLevel3Style: MenuLevelStyle = { ...defaultLevel1Style };
 
 const defaultLeftMenuConfig: LeftMenuConfig = {
-  defaultState: 'expanded', showApp: false, appUrl: '',
+  defaultState: 'expanded',
+  showApp: false,
+  appUrl: '',
   appIconColor: '#666666',
   windowSize: { mode: 'default', width: 800, widthUnit: 'px', height: 600, heightUnit: 'px' }
-}
+};
 
 const defaultMenuConfig: MenuConfig = {
-  menuId: '', menuName: '', showSearch: false, showAvatar: false,
-  layout: 'left', menuAlign: 'left', leftMenuConfig: defaultLeftMenuConfig,
-  showLogo: true, logoUrl: '', logoText: '',
-  logoTextColor: '#007AFF', logoTextSize: 16, logoWidth: 28, logoHeight: 28,
+  menuId: '',
+  menuName: '',
+  showSearch: false,
+  showAvatar: false,
+  layout: 'left',
+  menuAlign: 'left',
+  leftMenuConfig: defaultLeftMenuConfig,
+  showLogo: true,
+  logoUrl: '',
+  logoText: '',
+  logoTextColor: '#007AFF',
+  logoTextSize: 16,
+  logoWidth: 28,
+  logoHeight: 28,
   defaultTextStyle: { ...defaultMenuTextStyle },
   selectedTextStyle: { ...defaultMenuTextStyle, color: '#007AFF' },
   selectedIndicatorColor: '#007AFF',
   menuItemHeight: { mode: 'default', value: 41 },
   defaultBackground: { ...defaultMenuBackgroundStyle, gradientEnd: '#ffffff' },
-  selectedBackground: defaultMenuBackgroundStyle, contentContainerId: '',
+  selectedBackground: defaultMenuBackgroundStyle,
+  contentContainerId: '',
   level1Style: { ...defaultLevel1Style },
   level2Style: { ...defaultLevel2Style },
   level3Style: { ...defaultLevel3Style }
-}
+};
 
 const defaultCarouselConfig: CarouselConfig = {
-  styleId: '1', addMode: 'direct', images: [], selectedImageId: '',
-  gridColumns: 5, playSettings: { autoPlay: true, displayTime: 4.0, transitionSpeed: 0.8 }
-}
+  styleId: '1',
+  addMode: 'direct',
+  images: [],
+  selectedImageId: '',
+  gridColumns: 5,
+  playSettings: { autoPlay: true, displayTime: 4.0, transitionSpeed: 0.8 }
+};
 
 const defaultAppConfig: AppConfig = {
-  source: 'custom', categoryIds: [], appIds: [], customApps: [],
-  styleId: 'style1', itemsPerRow: 5
-}
+  source: 'custom',
+  categoryIds: [],
+  appIds: [],
+  customApps: [],
+  styleId: 'style1',
+  itemsPerRow: 5
+};
 
 const defaultFolderConfig: FolderConfig = {
-  source: 'local', folderIds: [], localFolders: [],
+  source: 'local',
+  folderIds: [],
+  localFolders: [],
   layout: { columns: 3, rows: 4, gap: 12 }
-}
+};
 
 const defaultArticleListConfig: ArticleListConfig = {
-  filters: [], showDivider: true, dividerStyle: 'dashed',
-  dividerColor: '#f0f0f0', dividerWidth: 1, pageSize: 10
-}
+  filters: [],
+  showDivider: true,
+  dividerStyle: 'dashed',
+  dividerColor: '#f0f0f0',
+  dividerWidth: 1,
+  pageSize: 10
+};
 
 const defaultSearchConfig: SearchConfig = {
-  styleId: '1', backgroundColor: '#ffffff',
-  placeholder: '请输入您要办理的事项', buttonText: '搜索',
+  styleId: '1',
+  backgroundColor: '#ffffff',
+  placeholder: '请输入您要办理的事项',
+  buttonText: '搜索',
   searchType: 'precise',
   recommendKeywords: ['社会保险', '工作居住证', '不动产', '公积金', '市内迁移']
-}
+};
 
 /**
  * 工作台卡片组件默认配置（与 /wecom/workbench 工作台默认卡片配置对齐）。
@@ -114,88 +172,141 @@ const defaultWorkbenchComponentConfig: () => WorkbenchComponentConfig = () => ({
   materials: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
   // 常用资料默认列表视图
   materialView: 'list'
-})
+});
 
 const defaultBusinessConfig: BusinessConfig = {
-  contentType: 'page', pageConfig: defaultPageConfig, menuConfig: defaultMenuConfig,
-  carouselConfig: defaultCarouselConfig, appConfig: defaultAppConfig,
-  folderConfig: defaultFolderConfig, articleListConfig: defaultArticleListConfig,
+  contentType: 'page',
+  pageConfig: defaultPageConfig,
+  menuConfig: defaultMenuConfig,
+  carouselConfig: defaultCarouselConfig,
+  appConfig: defaultAppConfig,
+  folderConfig: defaultFolderConfig,
+  articleListConfig: defaultArticleListConfig,
   searchConfig: defaultSearchConfig,
   workbenchConfig: defaultWorkbenchComponentConfig()
-}
+};
 
 const defaultTitleTextStyle: TitleTextStyle = {
-  mode: 'default', fontSize: 14, color: '#333333'
-}
+  mode: 'default',
+  fontSize: 14,
+  color: '#333333'
+};
 
-const defaultTitleIconStyle: TitleIconStyle = { mode: 'default', image: '' }
+const defaultTitleIconStyle: TitleIconStyle = { mode: 'default', image: '' };
 
 const defaultBorderSideConfig: BorderSideConfig = {
-  enabled: true, style: 'solid', color: '#BBBBBB', width: 1
-}
+  enabled: true,
+  style: 'solid',
+  color: '#BBBBBB',
+  width: 1
+};
 
 const defaultTitleBorderConfig: TitleBorderConfig = {
-  enabled: false, mode: 'all', style: 'solid', color: '#BBBBBB', width: 1,
-  top: { ...defaultBorderSideConfig }, right: { ...defaultBorderSideConfig },
-  bottom: { ...defaultBorderSideConfig }, left: { ...defaultBorderSideConfig }
-}
+  enabled: false,
+  mode: 'all',
+  style: 'solid',
+  color: '#BBBBBB',
+  width: 1,
+  top: { ...defaultBorderSideConfig },
+  right: { ...defaultBorderSideConfig },
+  bottom: { ...defaultBorderSideConfig },
+  left: { ...defaultBorderSideConfig }
+};
 
 const defaultTitleBorderRadiusConfig: TitleBorderRadiusConfig = {
-  enabled: false, topLeft: 0, topRight: 0, linked: true
-}
+  enabled: false,
+  topLeft: 0,
+  topRight: 0,
+  linked: true
+};
 
 const defaultTitleConfig: TitleConfig = {
-  enabled: true, title: '我是标题', showBuiltinTitle: false, builtinTitle: '',
-  builtinMore: { enabled: false, text: '更多', url: '', openMode: 'newWindow', modalSize: { sizeMode: 'default', width: 800, height: 600 } },
-  titleText: { ...defaultTitleTextStyle }, height: { mode: 'default', value: 41 },
+  enabled: true,
+  title: '我是标题',
+  showBuiltinTitle: false,
+  builtinTitle: '',
+  builtinMore: {
+    enabled: false,
+    text: '更多',
+    url: '',
+    openMode: 'newWindow',
+    modalSize: { sizeMode: 'default', width: 800, height: 600 }
+  },
+  titleText: { ...defaultTitleTextStyle },
+  height: { mode: 'default', value: 41 },
   background: { mode: 'default', type: 'color', color: '#ffffff' },
-  border: { ...defaultTitleBorderConfig }, borderRadius: { ...defaultTitleBorderRadiusConfig },
+  border: { ...defaultTitleBorderConfig },
+  borderRadius: { ...defaultTitleBorderRadiusConfig },
   icon: { ...defaultTitleIconStyle },
   more: {
-    enabled: false, text: { ...defaultTitleTextStyle }, icon: { ...defaultTitleIconStyle },
-    url: '', openMode: 'newWindow',
+    enabled: false,
+    text: { ...defaultTitleTextStyle },
+    icon: { ...defaultTitleIconStyle },
+    url: '',
+    openMode: 'newWindow',
     modalSize: { sizeMode: 'default', width: 800, widthUnit: 'px', height: 800, heightUnit: 'px' }
   }
-}
+};
 
 const defaultBusinessContainerData: BusinessContainerData = {
   displayName: '业务容器',
   borderRadius: { ...defaultBorderRadius },
   businessConfig: { ...defaultBusinessConfig },
   titleConfig: { ...defaultTitleConfig }
-}
+};
 
-let businessContainerCounter = 0
+let businessContainerCounter = 0;
 
 export function createBusinessContainerData(): BusinessContainerData {
-  businessContainerCounter++
-  const data = structuredClone(defaultBusinessContainerData)
-  data.displayName = `业务容器${businessContainerCounter}`
-  return data
+  businessContainerCounter++;
+  const data = structuredClone(defaultBusinessContainerData);
+  data.displayName = `业务容器${businessContainerCounter}`;
+  return data;
 }
 
 export function createPrimaryFolder(id: string, name: string = ''): PrimaryFolder {
-  return { id, name, secondaryFolderName: '', items: [] }
+  return { id, name, secondaryFolderName: '', items: [] };
 }
 
-export function createFolderItem(id: string, name: string, type: 'folder' | 'file' = 'file'): FolderItem {
-  return { id, name, type, icon: '', size: 0, modifiedTime: new Date().toISOString() }
+export function createFolderItem(
+  id: string,
+  name: string,
+  type: 'folder' | 'file' = 'file',
+  url: string = ''
+): FolderItem {
+  return { id, name, type, icon: '', size: 0, modifiedTime: new Date().toISOString(), url };
 }
 
 export function createCarouselImage(id: string, url: string = ''): CarouselImage {
-  return { id, url, showDescription: true, openMode: 'new', link: '', description: '' }
+  return { id, url, showDescription: true, openMode: 'new', link: '', description: '' };
 }
 
 export function createArticleFilter(id: string): ArticleFilter {
-  return { id, columnId: '', typeId: '' }
+  return { id, columnId: '', typeId: '' };
 }
 
 export {
-  defaultBorderRadius, defaultPageConfig, defaultMenuTextStyle, defaultMenuBackgroundStyle,
-  defaultLevel1Style, defaultLevel2Style, defaultLevel3Style, defaultLeftMenuConfig,
-  defaultMenuConfig, defaultCarouselConfig, defaultAppConfig, defaultFolderConfig,
-  defaultArticleListConfig, defaultSearchConfig, defaultWorkbenchComponentConfig, defaultBusinessConfig,
-  defaultTitleTextStyle, defaultTitleIconStyle, defaultBorderSideConfig,
-  defaultTitleBorderConfig, defaultTitleBorderRadiusConfig, defaultTitleConfig,
+  defaultBorderRadius,
+  defaultPageConfig,
+  defaultMenuTextStyle,
+  defaultMenuBackgroundStyle,
+  defaultLevel1Style,
+  defaultLevel2Style,
+  defaultLevel3Style,
+  defaultLeftMenuConfig,
+  defaultMenuConfig,
+  defaultCarouselConfig,
+  defaultAppConfig,
+  defaultFolderConfig,
+  defaultArticleListConfig,
+  defaultSearchConfig,
+  defaultWorkbenchComponentConfig,
+  defaultBusinessConfig,
+  defaultTitleTextStyle,
+  defaultTitleIconStyle,
+  defaultBorderSideConfig,
+  defaultTitleBorderConfig,
+  defaultTitleBorderRadiusConfig,
+  defaultTitleConfig,
   defaultBusinessContainerData
-}
+};

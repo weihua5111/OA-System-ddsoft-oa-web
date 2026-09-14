@@ -1,122 +1,32 @@
-﻿<template>
-  <div class="image-style-panel">
-    <ElementPosition />
-    <el-divider style="margin: 12px 0" />
-
-    <div
-      class="origin-image"
-      :style="{
-        backgroundImage: `url(${
-          handleElement.originSrc
-            ? handleElement.originSrc
-            : handleElement.getSrc()
-        })`,
-      }"
-    ></div>
-
-    <ElementFlip />
-
-    <el-row class="mt-10">
-      <el-col :span="12">
-        <el-button-group class="clip-image">
-          <el-button class="clip-button" @click="clipImage">
-            <IconTailoring class="btn-icon" /> {{ $t("style.cropImage") }}
-          </el-button>
-          <el-popover trigger="click" width="284">
-            <template #reference>
-              <el-button class="clip-popover"><IconDown /></el-button>
-            </template>
-            <div class="clip">
-              <div class="title">{{ $t("style.byShape") }}：</div>
-              <div class="shape-clip">
-                <div class="shape-clip-item" v-for="(item, key) in CLIPPATHS" :key="key" @click="presetImageClip(key)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                  <div class="shape" :style="{ clipPath: item.style }"></div>
-                </div>
-              </div>
-
-              <template v-for="type in ratioClipOptions" :key="type.label">
-                <div class="title" v-if="type.label">比例：{{ type.label }}</div>
-                <el-button-group class="row">
-                  <el-button style="flex: 1" v-for="item in type.children" :key="item.key" @click="presetImageClip('rect', item.ratio)">{{ item.key }}</el-button>
-                </el-button-group>
-              </template>
-            </div>    
-          </el-popover>
-        </el-button-group>
-      </el-col>
-      <el-col :span="12">
-        <el-button class="matting-button" @click="openMatting">
-          <IconMagicWand class="btn-icon" /> 抠图
-        </el-button>
-      </el-col>
-    </el-row>
-
-    <ElementBlend />
-    <el-divider style="margin: 12px 0" />
-    <ElementEffects />
-    <el-divider style="margin: 12px 0" />
-    <ElementMask />
-    <el-divider style="margin: 12px 0" />
-    <ElementFilter />
-    <el-divider style="margin: 12px 0" />
-    <ElementOutline />
-    <el-divider style="margin: 12px 0" />
-    <ElementShadow :hasShadow="hasShadow" />
-    <el-divider style="margin: 12px 0" />
-    <ElementOpacity />
-    <el-divider style="margin: 12px 0" />
-    <ElementLink />
-    <el-divider style="margin: 12px 0" />
-
-    <el-row>
-      <FileInput class="full-width-btn" @change="(files: FileList) => replaceImage(files)">
-        <el-button class="full-btn">
-          <IconTransform class="btn-icon" />{{ $t("style.replaceimage") }}
-        </el-button>
-      </FileInput>
-    </el-row>
-    <el-row>
-      <el-button class="full-width-btn" @click="resetImage()">
-        <IconUndo class="btn-icon" /> {{ $t("style.resetStyle") }}
-        </el-button>
-    </el-row>
-    <el-row>
-      <el-button class="full-width-btn" @click="setBackgroundImage()">
-        <IconTheme class="btn-icon" /> {{ $t("style.setAsBg") }}
-      </el-button>
-    </el-row>
-    <ImageMatting :visible="dialogVisible" :image="handleElement.originSrc ? handleElement.originSrc : handleElement.getSrc()" @close="closeMatting" />
-  </div>
-</template>
-
 <script lang="ts" setup>
-import { ref, computed } from "vue";
-import { storeToRefs } from "pinia";
-import { useMainStore, useTemplatesStore } from "@/views/design/store";
-import { CLIPPATHS, ClipPathType } from "@/views/design/configs/key";
-import { ImageElement } from "@/views/design/types/canvas";
-import { ratioClipOptions } from "@/views/design/configs/key";
-import { getImageDataURL } from "@/views/design/utils/image";
-import { propertiesToInclude } from "@/views/design/configs/canvas";
-import { Image } from "fabric";
-import ElementPosition from "../Components/ElementPosition.vue";
-import ElementOutline from "../Components/ElementOutline.vue";
-import ElementShadow from "../Components/ElementShadow.vue";
-import ElementFlip from "../Components/ElementFlip.vue";
-import ElementFilter from "../Components/ElementFilter.vue";
-import ElementMask from "../Components/ElementMask.vue";
-import ElementBlend from "../Components/ElementBlend.vue";
-import ElementEffects from "../Components/ElementEffects.vue";
-import ElementOpacity from "../Components/ElementOpacity.vue";
-import ElementLink from "../Components/ElementLink.vue";
-import useCanvas from "@/views/design/views/Canvas/useCanvas";
+import { computed, ref } from 'vue';
+import { storeToRefs } from 'pinia';
+import { ElMessage } from 'element-plus';
+import type { Image } from 'fabric';
+import { useMainStore, useTemplatesStore } from '@/views/design/store';
+import type { ClipPathType } from '@/views/design/configs/key';
+import { CLIPPATHS, ratioClipOptions } from '@/views/design/configs/key';
+import type { ImageElement } from '@/views/design/types/canvas';
+import { uploadDesignAsset } from '@/views/design/api/file';
+import { propertiesToInclude } from '@/views/design/configs/canvas';
+import useCanvas from '@/views/design/views/Canvas/useCanvas';
+import ElementPosition from '../Components/ElementPosition.vue';
+import ElementOutline from '../Components/ElementOutline.vue';
+import ElementShadow from '../Components/ElementShadow.vue';
+import ElementFlip from '../Components/ElementFlip.vue';
+import ElementFilter from '../Components/ElementFilter.vue';
+import ElementMask from '../Components/ElementMask.vue';
+import ElementBlend from '../Components/ElementBlend.vue';
+import ElementEffects from '../Components/ElementEffects.vue';
+import ElementOpacity from '../Components/ElementOpacity.vue';
+import ElementLink from '../Components/ElementLink.vue';
 
 const mainStore = useMainStore();
 const templatesStore = useTemplatesStore();
 const [canvas] = useCanvas();
 const { canvasObject } = storeToRefs(mainStore);
 const handleElement = computed(() => canvasObject.value as Image);
-const hasShadow = computed(() => (handleElement.value.shadow ? true : false));
+const hasShadow = computed(() => Boolean(handleElement.value.shadow));
 const dialogVisible = ref(false);
 // 打开自由裁剪
 const clipImage = () => {
@@ -124,7 +34,7 @@ const clipImage = () => {
   handleElement.value.set({
     __isCropping: true,
     clipPath: undefined,
-    cropPath: undefined,
+    cropPath: undefined
   });
   canvas.renderAll();
 };
@@ -176,11 +86,15 @@ const closeMatting = () => {
 const replaceImage = (files: FileList) => {
   const imageFile = files[0];
   if (!imageFile) return;
-  getImageDataURL(imageFile).then((dataURL) => {
-    const props = { src: dataURL };
-    handleElement.value.setSrc(dataURL);
-    templatesStore.updateElement({ id: handleElement.value.id, props });
-  });
+  void uploadDesignAsset(imageFile)
+    .then(url => {
+      const props = { src: url };
+      handleElement.value.setSrc(url);
+      templatesStore.updateElement({ id: handleElement.value.id, props });
+    })
+    .catch(() => {
+      ElMessage.error('图片上传失败');
+    });
 };
 
 // 重置图片：清除全部样式
@@ -205,6 +119,118 @@ const setBackgroundImage = () => {
   //
 };
 </script>
+
+<template>
+  <div class="image-style-panel">
+    <ElementPosition />
+    <ElDivider style="margin: 12px 0" />
+
+    <div
+      class="origin-image"
+      :style="{
+        backgroundImage: `url(${handleElement.originSrc ? handleElement.originSrc : handleElement.getSrc()})`
+      }"
+    ></div>
+
+    <ElementFlip />
+
+    <ElRow class="mt-10">
+      <ElCol :span="12">
+        <ElButtonGroup class="clip-image">
+          <ElButton class="clip-button" @click="clipImage">
+            <IconTailoring class="btn-icon" />
+            {{ $t('style.cropImage') }}
+          </ElButton>
+          <ElPopover trigger="click" width="284">
+            <template #reference>
+              <ElButton class="clip-popover"><IconDown /></ElButton>
+            </template>
+            <div class="clip">
+              <div class="title">{{ $t('style.byShape') }}：</div>
+              <div class="shape-clip">
+                <div
+                  v-for="(item, key) in CLIPPATHS"
+                  :key="key"
+                  class="shape-clip-item"
+                  role="button"
+                  tabindex="0"
+                  @click="presetImageClip(key)"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
+                  <div class="shape" :style="{ clipPath: item.style }"></div>
+                </div>
+              </div>
+
+              <template v-for="type in ratioClipOptions" :key="type.label">
+                <div v-if="type.label" class="title">比例：{{ type.label }}</div>
+                <ElButtonGroup class="row">
+                  <ElButton
+                    v-for="item in type.children"
+                    :key="item.key"
+                    style="flex: 1"
+                    @click="presetImageClip('rect', item.ratio)"
+                  >
+                    {{ item.key }}
+                  </ElButton>
+                </ElButtonGroup>
+              </template>
+            </div>
+          </ElPopover>
+        </ElButtonGroup>
+      </ElCol>
+      <ElCol :span="12">
+        <ElButton class="matting-button" @click="openMatting">
+          <IconMagicWand class="btn-icon" />
+          抠图
+        </ElButton>
+      </ElCol>
+    </ElRow>
+
+    <ElementBlend />
+    <ElDivider style="margin: 12px 0" />
+    <ElementEffects />
+    <ElDivider style="margin: 12px 0" />
+    <ElementMask />
+    <ElDivider style="margin: 12px 0" />
+    <ElementFilter />
+    <ElDivider style="margin: 12px 0" />
+    <ElementOutline />
+    <ElDivider style="margin: 12px 0" />
+    <ElementShadow :has-shadow="hasShadow" />
+    <ElDivider style="margin: 12px 0" />
+    <ElementOpacity />
+    <ElDivider style="margin: 12px 0" />
+    <ElementLink />
+    <ElDivider style="margin: 12px 0" />
+
+    <ElRow>
+      <FileInput class="full-width-btn" @change="(files: FileList) => replaceImage(files)">
+        <ElButton class="full-btn">
+          <IconTransform class="btn-icon" />
+          {{ $t('style.replaceimage') }}
+        </ElButton>
+      </FileInput>
+    </ElRow>
+    <ElRow>
+      <ElButton class="full-width-btn" @click="resetImage()">
+        <IconUndo class="btn-icon" />
+        {{ $t('style.resetStyle') }}
+      </ElButton>
+    </ElRow>
+    <ElRow>
+      <ElButton class="full-width-btn" @click="setBackgroundImage()">
+        <IconTheme class="btn-icon" />
+        {{ $t('style.setAsBg') }}
+      </ElButton>
+    </ElRow>
+    <ImageMatting
+      :visible="dialogVisible"
+      :image="handleElement.originSrc ? handleElement.originSrc : handleElement.getSrc()"
+      @close="closeMatting"
+    />
+  </div>
+</template>
 
 <style lang="scss" scoped>
 .row {

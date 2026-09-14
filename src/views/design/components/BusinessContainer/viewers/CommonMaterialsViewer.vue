@@ -1,3 +1,43 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { ElPagination, ElSegmented } from 'element-plus';
+import WecomIcon from '@/views/wecom/components/WecomIcon.vue';
+import { materialList } from '@/views/wecom/data';
+import type { WorkbenchComponentConfig } from '@/views/design/types/businessContainer';
+
+// 纯展示组件：资料列表按配置的 materials 过滤 + materialView 决定视图（列表/宫格）
+const props = defineProps<{ config?: WorkbenchComponentConfig }>();
+
+const viewMode = ref<'list' | 'grid'>(props.config?.materialView === 'grid' ? 'grid' : 'list');
+// el-segmented 视图切换选项
+const viewSegOptions = [
+  { label: '列表', value: 'list' },
+  { label: '宫格', value: 'grid' }
+];
+
+// 类型标签映射（与工作台一致）
+const typeLabels: Record<string, string> = {
+  folder: '文件夹',
+  html: '网页',
+  css: '样式表',
+  config: '配置',
+  doc: 'Word',
+  docx: 'Word'
+};
+
+const configuredIds = (props.config?.materials || []).map(Number);
+const visibleList = computed(() =>
+  configuredIds.length ? materialList.filter(m => configuredIds.includes(m.id)) : materialList
+);
+
+// 每页 8 条
+const pageSize = 8;
+const currentPage = ref(1);
+const pagedList = computed(() =>
+  visibleList.value.slice((currentPage.value - 1) * pageSize, currentPage.value * pageSize)
+);
+</script>
+
 <template>
   <!-- 常用资料：复现 /wecom/workbench 常用资料卡片外观（纯展示，列表/宫格双视图） -->
   <div class="common-materials-viewer">
@@ -10,7 +50,7 @@
         </h3>
         <div class="material-header-right">
           <!-- 右上角视图切换（只读，Element Plus el-segmented，按配置默认布局展示） -->
-          <el-segmented v-model="viewMode" :options="viewSegOptions" size="small" />
+          <ElSegmented v-model="viewMode" :options="viewSegOptions" size="small" />
           <span class="material-more">更多</span>
         </div>
       </div>
@@ -39,55 +79,18 @@
       </div>
 
       <!-- 分页控件（总条数超过每页条数时显示，Element Plus el-pagination） -->
-      <el-pagination
+      <ElPagination
         v-if="visibleList.length > pageSize"
         v-model:current-page="currentPage"
         class="material-pagination"
         :page-size="pageSize"
         :total="visibleList.length"
         layout="prev, pager, next"
-        small
+        size="small"
       />
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, computed } from 'vue'
-import { ElSegmented, ElPagination } from 'element-plus'
-import WecomIcon from '@/views/wecom/components/WecomIcon.vue'
-import { materialList } from '@/views/wecom/data'
-import type { WorkbenchComponentConfig } from '@/views/design/types/businessContainer'
-
-// 纯展示组件：资料列表按配置的 materials 过滤 + materialView 决定视图（列表/宫格）
-const props = defineProps<{ config?: WorkbenchComponentConfig }>()
-
-const viewMode = ref<'list' | 'grid'>(props.config?.materialView === 'grid' ? 'grid' : 'list')
-// el-segmented 视图切换选项
-const viewSegOptions = [
-  { label: '列表', value: 'list' },
-  { label: '宫格', value: 'grid' }
-]
-
-// 类型标签映射（与工作台一致）
-const typeLabels: Record<string, string> = {
-  folder: '文件夹', html: '网页', css: '样式表', config: '配置', doc: 'Word', docx: 'Word'
-}
-
-const configuredIds = (props.config?.materials || []).map(Number)
-const visibleList = computed(() =>
-  configuredIds.length
-    ? materialList.filter(m => configuredIds.includes(m.id))
-    : materialList
-)
-
-// 每页 8 条
-const pageSize = 8
-const currentPage = ref(1)
-const pagedList = computed(() =>
-  visibleList.value.slice((currentPage.value - 1) * pageSize, currentPage.value * pageSize)
-)
-</script>
 
 <style scoped>
 .common-materials-viewer {

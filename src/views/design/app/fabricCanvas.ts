@@ -597,41 +597,10 @@ export class FabricCanvas extends Canvas {
   // 私有属性存储
   private _gridVisible: boolean = false;
 
-  // 20260317-陈伟华-新增：网格配置持久化存储键名
-  private static readonly GRID_STORAGE_KEY = 'editor_grid_config';
+  // 20260914-chenweihua-网格只走后台 workspace，不再写 localStorage
+  public saveGridConfig() {}
 
-  // 20260317-陈伟华-新增：保存网格配置到 localStorage
-  public saveGridConfig() {
-    try {
-      const config = {
-        gridSize: this.gridSize,
-        gridEnabled: this.gridEnabled,
-        gridVisible: this.gridVisible,
-        gridStyle: this.gridStyle,
-        gridColor: this.gridColor
-      };
-      localStorage.setItem(FabricCanvas.GRID_STORAGE_KEY, JSON.stringify(config));
-    } catch (e) {
-      console.warn('[FabricCanvas] 保存网格配置失败:', e);
-    }
-  }
-
-  // 20260317-陈伟华-新增：从 localStorage 加载网格配置
   public loadGridConfig(): boolean {
-    try {
-      const stored = localStorage.getItem(FabricCanvas.GRID_STORAGE_KEY);
-      if (stored) {
-        const config = JSON.parse(stored);
-        this.gridSize = typeof config.gridSize === 'number' ? config.gridSize : 10;
-        this.gridEnabled = typeof config.gridEnabled === 'boolean' ? config.gridEnabled : false;
-        this._gridVisible = typeof config.gridVisible === 'boolean' ? config.gridVisible : false;
-        this.gridStyle = 'solid';
-        this.gridColor = typeof config.gridColor === 'string' ? config.gridColor : '#e0e0e0';
-        return true;
-      }
-    } catch (e) {
-      console.warn('[FabricCanvas] 加载网格配置失败:', e);
-    }
     return false;
   }
 }

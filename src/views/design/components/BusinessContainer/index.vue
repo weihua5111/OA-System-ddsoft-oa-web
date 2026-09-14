@@ -74,12 +74,13 @@
     </el-dialog>
 
     <!-- 编辑器内的内容覆盖层 -->
-    <!-- 2026-09-14 chenweihua：只藏「正在变换」那一个的内容区，标题盾始终显示；其它元素 Overlay 不动，避免牵连变透明 -->
-    <div class="bc-editor-overlays">
+    <!-- 2026-09-14 chenweihua：变换中内容区保持显示（藏了会透出蓝底/变透明）；靠直写 DOM transform 减残影 -->
+    <div ref="overlaysRootRef" class="bc-editor-overlays">
       <div
         v-for="overlay in containerOverlays"
         :key="overlay.id"
         class="bc-overlay-item"
+        :data-bc-id="overlay.id"
         :class="{
           'bc-overlay-carousel': overlay.type === 'carousel',
           'bc-overlay-has-title': overlay.titleHeight > 0
@@ -725,11 +726,17 @@ interface ContainerOverlay {
 const containerOverlays = ref<ContainerOverlay[]>([])
 /**
  * 2026-09-14 chenweihua：
- * - transformingOverlayId：当前拖/缩放的容器 id，用于 bake/同步；不藏内容区（藏了再填白底会出大三角）
+ * - transformingOverlayId：当前拖/缩放的容器 id，用于轻量同步；内容区始终显示（避免移动变透明/露蓝）
  * - 其它容器 Overlay 始终显示，避免「动 A 导致 B 变透明」
  */
 const transformingOverlayId = ref<string | null>(null)
 let rafPending = false
+/** 2026-09-14 chenweihua：Overlay 根节点，变换中直写 DOM style，避开 Vue 响应式每帧重渲染 */
+const overlaysRootRef = ref<HTMLElement | null>(null)
+/** 2026-09-14 chenweihua：当前拖动 Overlay 的 DOM，避免每帧 querySelector */
+let transformingOverlayEl: HTMLElement | null = null
+/** Overlay DOM 缓存，避免每帧 querySelector；updateOverlays 重建列表时清空 */
+const overlayElById = new Map<string, HTMLElement>()
 
 const toolbarRef = ref<InstanceType<typeof Toolbar> | null>(null)
 const settingsContentRef = ref<InstanceType<typeof SettingsContent> | null>(null)
@@ -969,21 +976,40 @@ const updateOverlays = () => {
   })
 
   containerOverlays.value = overlays
-}
-
-// 2026-09-14 chenweihua：after:render 只轻量跟矩阵；变换中也跟（标题盾要跟着走），禁止每帧 deep clone
-const throttledUpdateOverlays = () => {
-  if (rafPending) return
-  rafPending = true
-  requestAnimationFrame(() => {
-    rafPending = false
-    syncOverlayTransforms()
-  })
+  // 列表重建后清 DOM 缓存，避免指向已卸载节点
+  overlayElById.clear()
+  transformingOverlayEl = null
 }
 
 /**
- * 2026-09-14 chenweihua：用完整 matrix 同步 Overlay。
- * 移动/旋转中禁止 bake（勿改 width/scale）；缩放帧由 onBusinessContainerScaling 负责 bake。
+ * 2026-09-14 chenweihua：after:render / 视口变换时立刻跟矩阵。
+ * 再套一层 RAF 会让 Overlay 永远慢画布一帧——空格平移时内容留原地、松手才跳过来。
+ */
+const throttledUpdateOverlays = () => {
+  if (rafPending) return
+  rafPending = true
+  try {
+    syncOverlayTransforms({ all: true })
+  } finally {
+    rafPending = false
+  }
+}
+
+const getOverlayEl = (id: string): HTMLElement | null => {
+  const cached = overlayElById.get(id)
+  if (cached && cached.isConnected) return cached
+  if (!overlaysRootRef.value) return null
+  const el = overlaysRootRef.value.querySelector(
+    `.bc-overlay-item[data-bc-id="${CSS.escape(String(id))}"]`
+  ) as HTMLElement | null
+  if (el) overlayElById.set(id, el)
+  return el
+}
+
+/**
+ * 2026-09-14 chenweihua：把对象矩阵写到 Overlay。
+ * 意图：一律直写 DOM + toRaw（拖动/空格平移都跟手）；不走 Vue :style 批更新，避免慢一帧。
+ * 内容始终显示，不藏层、不填蓝/白底。
  */
 const applyOverlayMatrix = (overlay: ContainerOverlay, container: any, vpt: number[]) => {
   container.objectCaching = false
@@ -994,22 +1020,52 @@ const applyOverlayMatrix = (overlay: ContainerOverlay, container: any, vpt: numb
   const width = Math.abs(container.width || 0)
   const height = Math.abs(container.height || 0)
   const fullM = util.multiplyTransformMatrices(vpt, container.calcTransformMatrix())
-  // fabric 矩阵作用在对象中心；先把 Overlay 中心移到原点再乘矩阵
   const transformStr =
     `matrix(${fullM[0]}, ${fullM[1]}, ${fullM[2]}, ${fullM[3]}, ${fullM[4]}, ${fullM[5]}) ` +
     `translate(-50%, -50%)`
+  const wPx = `${width}px`
+  const hPx = `${height}px`
 
   if (!overlay.style) overlay.style = {} as any
-  overlay.style.width = `${width}px`
-  overlay.style.height = `${height}px`
+  // toRaw：改数据不触发重渲染；同时直写 DOM 立刻跟手
+  const rawStyle = toRaw(overlay.style) as Record<string, string>
+  rawStyle.width = wPx
+  rawStyle.height = hPx
+  rawStyle.transformOrigin = '0 0'
+  rawStyle.transform = transformStr
+
+  const el =
+    transformingOverlayId.value === overlay.id && transformingOverlayEl
+      ? transformingOverlayEl
+      : getOverlayEl(String(overlay.id))
+  if (transformingOverlayId.value === overlay.id && !transformingOverlayEl && el) {
+    transformingOverlayEl = el
+  }
+  if (el) {
+    el.style.width = wPx
+    el.style.height = hPx
+    el.style.transformOrigin = '0 0'
+    el.style.transform = transformStr
+    return
+  }
+
+  // DOM 尚未挂上时退回响应式，下一帧 updateOverlays 会齐
+  overlay.style.width = wPx
+  overlay.style.height = hPx
   overlay.style.transformOrigin = '0 0'
   overlay.style.transform = transformStr
 }
 
-const syncOverlayTransforms = () => {
+/**
+ * 2026-09-14 chenweihua：轻量跟矩阵。
+ * - 对象拖动：默认只同步正在拖的那个，减负
+ * - 空格/滚轮视口：all=true 同步全部，内容与画布一起动
+ */
+const syncOverlayTransforms = (opts?: { all?: boolean }) => {
   const [canvas] = useCanvas()
   if (!canvas) return
   const vpt = canvas.viewportTransform || [1, 0, 0, 1, 0, 0]
+  const transformingId = opts?.all ? null : transformingOverlayId.value
   const byId = new Map()
   canvas.getObjects().forEach((obj) => {
     if (obj.type === 'BusinessContainer' || obj.type === 'businesscontainer') {
@@ -1018,6 +1074,7 @@ const syncOverlayTransforms = () => {
   })
 
   containerOverlays.value.forEach((overlay) => {
+    if (transformingId && overlay.id !== transformingId) return
     const container = byId.get(overlay.id)
     if (!container || container.visible === false) return
     applyOverlayMatrix(overlay, container, vpt)
@@ -1066,10 +1123,10 @@ const onOverlayMouseDownBefore = (e?: any) => {
   bakeBusinessContainersOnTarget(e?.target)
 }
 
-/** 2026-09-14 chenweihua：仅当检测到「移动大三角」风险条件时打日志；正常移动静默 */
+/** 2026-09-14 chenweihua：仅当检测到「大三角」风险条件时打日志；正常操作静默 */
 let triangleDiagLoggedForDrag = false
 
-const diagnoseMoveTriangleRisk = (obj: any, canvas: any) => {
+const diagnoseMoveTriangleRisk = (obj: any, canvas: any, action?: string) => {
   if (!obj || triangleDiagLoggedForDrag) return
   const reasons: string[] = []
   const sx = obj.scaleX || 1
@@ -1082,8 +1139,16 @@ const diagnoseMoveTriangleRisk = (obj: any, canvas: any) => {
     fill !== 'rgba(0,0,0,0)' &&
     fill !== 'transparent' &&
     fill !== ''
+  const isScaleAction =
+    action === 'scale' ||
+    action === 'scaleX' ||
+    action === 'scaleY' ||
+    action === 'resizing' ||
+    action === 'changeWidth' ||
+    action === 'changeHeight'
 
-  if (Math.abs(sx - 1) > 1e-4 || Math.abs(sy - 1) > 1e-4) {
+  // 缩放手势中 scale≠1 属预期；拖动时仍带 scale 才是风险
+  if (!isScaleAction && (Math.abs(sx - 1) > 1e-4 || Math.abs(sy - 1) > 1e-4)) {
     reasons.push(`scale 未 bake: scaleX=${sx}, scaleY=${sy}`)
   }
   if (Math.abs(skewX) > 1e-4 || Math.abs(skewY) > 1e-4) {
@@ -1106,20 +1171,35 @@ const diagnoseMoveTriangleRisk = (obj: any, canvas: any) => {
     const osy = orig.scaleY ?? 1
     const ow = orig.width ?? 0
     const oh = orig.height ?? 0
-    if (Math.abs(osx - sx) > 1e-4 || Math.abs(osy - sy) > 1e-4) {
+    // 拖动中 scale 与 original 不一致：典型中途 bake 破坏
+    if (!isScaleAction && (Math.abs(osx - sx) > 1e-4 || Math.abs(osy - sy) > 1e-4)) {
       reasons.push(
         `拖动中 scale 与 transform.original 不一致: cur(${sx},${sy}) vs original(${osx},${osy})`
       )
     }
-    if (Math.abs((ow || 0) - (obj.width || 0)) > 1e-3 && (Math.abs(osx - 1) > 1e-4 || Math.abs(sx - 1) > 1e-4)) {
-      reasons.push(
-        `拖动中 width 与 original 不一致且仍带 scale: curW=${obj.width} origW=${ow}`
-      )
-    }
-    if (Math.abs((oh || 0) - (obj.height || 0)) > 1e-3 && (Math.abs(osy - 1) > 1e-4 || Math.abs(sy - 1) > 1e-4)) {
-      reasons.push(
-        `拖动中 height 与 original 不一致且仍带 scale: curH=${obj.height} origH=${oh}`
-      )
+    // 缩放中若 width/height 已被动 bake 而 original 仍是旧值 → 大三角（下边改高常见）
+    if (isScaleAction) {
+      if (Math.abs((ow || 0) - (obj.width || 0)) > 1e-3 && Math.abs(sx - (osx || 1)) > 1e-4) {
+        reasons.push(
+          `缩放中 width 已被改写且 scale 仍变: curW=${obj.width} origW=${ow} curSX=${sx} origSX=${osx}`
+        )
+      }
+      if (Math.abs((oh || 0) - (obj.height || 0)) > 1e-3 && Math.abs(sy - (osy || 1)) > 1e-4) {
+        reasons.push(
+          `缩放中 height 已被改写且 scale 仍变: curH=${obj.height} origH=${oh} curSY=${sy} origSY=${osy}`
+        )
+      }
+    } else {
+      if (Math.abs((ow || 0) - (obj.width || 0)) > 1e-3 && (Math.abs(osx - 1) > 1e-4 || Math.abs(sx - 1) > 1e-4)) {
+        reasons.push(
+          `拖动中 width 与 original 不一致且仍带 scale: curW=${obj.width} origW=${ow}`
+        )
+      }
+      if (Math.abs((oh || 0) - (obj.height || 0)) > 1e-3 && (Math.abs(osy - 1) > 1e-4 || Math.abs(sy - 1) > 1e-4)) {
+        reasons.push(
+          `拖动中 height 与 original 不一致且仍带 scale: curH=${obj.height} origH=${oh}`
+        )
+      }
     }
   }
 
@@ -1138,9 +1218,10 @@ const diagnoseMoveTriangleRisk = (obj: any, canvas: any) => {
 
   if (!reasons.length) return
   triangleDiagLoggedForDrag = true
-  console.warn('[BC三角诊断] 移动时检测到可能导致大三角的条件:', {
+  console.warn('[BC三角诊断] 交互时检测到可能导致大三角的条件:', {
     id: obj.id,
     type: obj.type,
+    action: action || null,
     width: obj.width,
     height: obj.height,
     scaleX: sx,
@@ -1183,35 +1264,62 @@ const beginOverlayInteract = (e?: any) => {
   )
   if (!bcs.length) return
 
-  // 2026-09-14 chenweihua：仅 drag 移动做三角诊断（缩放/旋转改几何属预期，不报）
-  if (e?.transform?.action === 'drag') {
-    bcs.forEach((obj: any) => diagnoseMoveTriangleRisk(obj, canvas))
+  // 2026-09-14 chenweihua：拖动/改边都可能出大三角；缩放中 scale≠1 属预期，诊断里已区分
+  const action = e?.transform?.action
+  if (action === 'drag' || action === 'scale' || action === 'scaleX' || action === 'scaleY' || action === 'resizing' || action === 'changeWidth' || action === 'changeHeight') {
+    bcs.forEach((obj: any) => diagnoseMoveTriangleRisk(obj, canvas, action))
   }
 
-  // 2026-09-14 chenweihua：拖动中禁止再 bake（会改 width/scale，与 _currentTransform.original 冲突出三角）
+  // 2026-09-14 chenweihua：拖动/缩放中禁止再 bake（会改 width/scale，与 _currentTransform.original 冲突出三角）
   const primary = bcs[0]
   if (transformingOverlayId.value && transformingOverlayId.value !== primary.id) {
     clearAllBcTransforming()
   }
   const firstFrame = transformingOverlayId.value !== primary.id
   transformingOverlayId.value = primary.id || null
+  if (firstFrame) transformingOverlayEl = null
   bcs.forEach((obj: any) => markBcTransforming(obj, true))
+  // 2026-09-14 chenweihua：moving 当帧立刻跟矩阵（直写 DOM、不藏内容），减残影且不变透明/蓝
+  syncOverlayTransforms()
   if (firstFrame) primary.canvas?.requestRenderAll?.()
 }
 
-/** 2026-09-14 chenweihua：缩放/改边时每帧 bake（改的就是 scale/宽高，与拉角「修好」路径一致） */
+/**
+ * 2026-09-14 chenweihua：缩放/改边只跟 Overlay，不在帧中 bake。
+ * 对照：下边改高时若中途 bake，与 original.scale/height 错位 → 大蓝三角；右边改宽后再拖往往已 bake 干净故不再复现。
+ * bake 只放 mouse:down:before / mouse:up。
+ */
 const onBusinessContainerScaling = (e: any) => {
   beginOverlayInteract(e)
-  bakeBusinessContainersOnTarget(e?.target)
 }
 
 const endOverlayInteract = () => {
   if (!transformingOverlayId.value) return
+  const movedId = transformingOverlayId.value
   transformingOverlayId.value = null
+  transformingOverlayEl = null
   clearAllBcTransforming()
   triangleDiagLoggedForDrag = false
   const [canvas] = useCanvas()
   bakeBusinessContainersOnTarget(canvas?.getActiveObject?.())
+  // 2026-09-14 chenweihua：松手前把 DOM 上的 transform 写回响应式，避免下一帧 :style 跳回旧值
+  const vpt = canvas?.viewportTransform || [1, 0, 0, 1, 0, 0]
+  const overlay = containerOverlays.value.find((o) => o.id === movedId)
+  const obj = canvas?.getObjects?.().find(
+    (o: any) => o.id === movedId && (o.type === 'BusinessContainer' || o.type === 'businesscontainer')
+  )
+  if (overlay && obj) {
+    const width = Math.abs((obj as any).width || 0)
+    const height = Math.abs((obj as any).height || 0)
+    const fullM = util.multiplyTransformMatrices(vpt, (obj as any).calcTransformMatrix())
+    if (!overlay.style) overlay.style = {} as any
+    overlay.style.width = `${width}px`
+    overlay.style.height = `${height}px`
+    overlay.style.transformOrigin = '0 0'
+    overlay.style.transform =
+      `matrix(${fullM[0]}, ${fullM[1]}, ${fullM[2]}, ${fullM[3]}, ${fullM[4]}, ${fullM[5]}) ` +
+      `translate(-50%, -50%)`
+  }
   updateOverlays()
 }
 
@@ -1522,7 +1630,6 @@ onUnmounted(() => {
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
-
 }
 
 .bc-overlay-body {

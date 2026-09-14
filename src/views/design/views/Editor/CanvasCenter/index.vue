@@ -331,11 +331,12 @@ onUnmounted(() => {
   align-items: center;
   gap: 8px;
   padding: 6px 10px;
-  /* 20260914-chenweihua-Figma 风格：悬浮工具栏更亮、圆角 8px、细边框，投影更轻 */
-  background: rgba(255, 255, 255, 0.98);
-  border: 1px solid #ececec;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  /* 20260914-chenweihua-Figma 风格：悬浮工具栏更亮、圆角 8px、细边框，投影更轻。
+     Apple 扁平化叠加：实白表面 + 12px 大圆角 + hairline 描边 + 单一柔和投影 */
+  background: #ffffff;
+  border: 1px solid var(--apple-hairline);
+  border-radius: 12px;
+  box-shadow: var(--apple-shadow-card);
 }
 
 .grid-toolbar-item {
@@ -358,6 +359,7 @@ onUnmounted(() => {
 .grid-toolbar-divider {
   width: 1px;
   height: 20px;
-  background: #e8e8e8;
+  /* 20260914-chenweihua-Apple 扁平化：分隔线 hairline 化 */
+  background: var(--apple-hairline);
 }
 </style>

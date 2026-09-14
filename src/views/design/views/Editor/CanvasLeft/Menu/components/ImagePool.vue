@@ -1,49 +1,53 @@
-﻿<template>
-  <div class="layout-pool">
-    <el-row class="layout-search">
-      <el-col :span="5">
-        <FileInput @change="(files: FileList) => drawImage(files)">
-          <el-tooltip placement="top" :hide-after="0" :content="$t('message.uploadImages')">
-            <el-button type="primary">
-              <IconUpload />
-            </el-button>
-          </el-tooltip>
-        </FileInput>
-      </el-col>
-      <el-col :span="19">
-        <el-input :prefix-icon="Search" :placeholder="$t('message.searchImages')"></el-input>
-      </el-col>
-    </el-row>
-    <el-tabs v-model="activeImage" class="layout-tabs">
-      <el-tab-pane :label="$t('message.recommendImages')" name="data">
-        <IllustrationCategory />
-      </el-tab-pane>
-      <el-tab-pane :label="$t('message.myBookmarks')" name="self">{{ $t("message.myBookmarks") }}</el-tab-pane>
-      <el-tab-pane :label="$t('message.teamTemplates')" name="team">{{ $t("message.teamTemplates")}}</el-tab-pane>
-    </el-tabs>
-  </div>
-</template>
-
 <script lang="ts" setup>
-import { onMounted, ref } from "vue";
-import { Search } from "@element-plus/icons-vue";
-import { getImageDataURL } from "@/views/design/utils/image";
-
-import useHandleCreate from "@/views/design/hooks/useHandleCreate";
-import ImageCategory from "./ImageComponents/ImageCategory.vue";
-import IllustrationCategory from "./ImageComponents/IllustrationCategory.vue";
-import useI18n from "@/views/design/hooks/useI18n";
+import { onMounted, ref } from 'vue';
+import { ElMessage } from 'element-plus';
+import { Search } from '@element-plus/icons-vue';
+import { uploadDesignAsset } from '@/views/design/api/file';
+import useHandleCreate from '@/views/design/hooks/useHandleCreate';
+import useI18n from '@/views/design/hooks/useI18n';
+import ImageCategory from './ImageComponents/ImageCategory.vue';
+import IllustrationCategory from './ImageComponents/IllustrationCategory.vue';
 
 const { t } = useI18n();
 const { createImageElement } = useHandleCreate();
 
-const activeImage = ref("data");
+const activeImage = ref('data');
 const drawImage = (files: FileList) => {
   const imageFile = files[0];
   if (!imageFile) return;
-  getImageDataURL(imageFile).then((dataURL) => createImageElement(dataURL));
+  void uploadDesignAsset(imageFile)
+    .then(url => createImageElement(url))
+    .catch(() => {
+      ElMessage.error('图片上传失败');
+    });
 };
 </script>
+
+<template>
+  <div class="layout-pool">
+    <ElRow class="layout-search">
+      <ElCol :span="5">
+        <FileInput @change="(files: FileList) => drawImage(files)">
+          <ElTooltip placement="top" :hide-after="0" :content="$t('message.uploadImages')">
+            <ElButton type="primary">
+              <IconUpload />
+            </ElButton>
+          </ElTooltip>
+        </FileInput>
+      </ElCol>
+      <ElCol :span="19">
+        <ElInput :prefix-icon="Search" :placeholder="$t('message.searchImages')"></ElInput>
+      </ElCol>
+    </ElRow>
+    <ElTabs v-model="activeImage" class="layout-tabs">
+      <ElTabPane :label="$t('message.recommendImages')" name="data">
+        <IllustrationCategory />
+      </ElTabPane>
+      <ElTabPane :label="$t('message.myBookmarks')" name="self">{{ $t('message.myBookmarks') }}</ElTabPane>
+      <ElTabPane :label="$t('message.teamTemplates')" name="team">{{ $t('message.teamTemplates') }}</ElTabPane>
+    </ElTabs>
+  </div>
+</template>
 
 <style lang="scss" scoped>
 :deep(.el-tabs__item) {
@@ -86,6 +90,7 @@ const drawImage = (files: FileList) => {
   }
 }
 </style>
+
 <style>
 .el-tabs .el-tabs__nav {
   display: flex;

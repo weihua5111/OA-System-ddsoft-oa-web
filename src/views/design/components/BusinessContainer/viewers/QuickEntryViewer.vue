@@ -1,3 +1,27 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { ElPagination } from 'element-plus';
+import WecomIcon from '@/views/wecom/components/WecomIcon.vue';
+import { quickAppList } from '@/views/wecom/data';
+import type { WorkbenchComponentConfig } from '@/views/design/types/businessContainer';
+
+// 纯展示组件：应用列表按配置的 quickApps 过滤，静态渲染外观
+const props = defineProps<{ config?: WorkbenchComponentConfig }>();
+
+// 配置选中的应用项（缺省全选）
+const configuredIds = (props.config?.quickApps || []).map(Number);
+const visibleApps = computed(() =>
+  configuredIds.length ? quickAppList.filter(a => configuredIds.includes(a.id)) : quickAppList
+);
+
+// 每页 6 个（3 列 × 2 行）
+const pageSize = 6;
+const currentPage = ref(1);
+const pagedApps = computed(() =>
+  visibleApps.value.slice((currentPage.value - 1) * pageSize, currentPage.value * pageSize)
+);
+</script>
+
 <template>
   <!-- 常用入口：复现 /wecom/workbench 常用入口卡片外观（纯展示） -->
   <div class="quick-entry-viewer">
@@ -19,44 +43,18 @@
         </div>
       </div>
       <!-- 分页控件（应用较多时显示，Element Plus el-pagination） -->
-      <el-pagination
+      <ElPagination
         v-if="visibleApps.length > pageSize"
         v-model:current-page="currentPage"
         class="quick-pagination"
         :page-size="pageSize"
         :total="visibleApps.length"
         layout="prev, pager, next"
-        small
+        size="small"
       />
     </div>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, computed } from 'vue'
-import { ElPagination } from 'element-plus'
-import WecomIcon from '@/views/wecom/components/WecomIcon.vue'
-import { quickAppList } from '@/views/wecom/data'
-import type { WorkbenchComponentConfig } from '@/views/design/types/businessContainer'
-
-// 纯展示组件：应用列表按配置的 quickApps 过滤，静态渲染外观
-const props = defineProps<{ config?: WorkbenchComponentConfig }>()
-
-// 配置选中的应用项（缺省全选）
-const configuredIds = (props.config?.quickApps || []).map(Number)
-const visibleApps = computed(() =>
-  configuredIds.length
-    ? quickAppList.filter(a => configuredIds.includes(a.id))
-    : quickAppList
-)
-
-// 每页 6 个（3 列 × 2 行）
-const pageSize = 6
-const currentPage = ref(1)
-const pagedApps = computed(() =>
-  visibleApps.value.slice((currentPage.value - 1) * pageSize, currentPage.value * pageSize)
-)
-</script>
 
 <style scoped>
 .quick-entry-viewer {

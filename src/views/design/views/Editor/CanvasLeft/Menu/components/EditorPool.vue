@@ -24,10 +24,10 @@ import JsBarCode from 'jsbarcode';
 import { PathListItem, ShapePathFormulasKeys } from '@/views/design/types/elements';
 import type { PathPoolItem } from '@/views/design/types/elements';
 import type { QRCodeType, Template } from '@/views/design/types/canvas';
-import { getImageDataURL, getImageText } from '@/views/design/utils/image';
+import { getImageText } from '@/views/design/utils/image';
 import type { LinePoolItem } from '@/views/design/configs/lines';
 import { LinePoolItems } from '@/views/design/configs/lines';
-import { uploadFile } from '@/views/design/api/file';
+import { uploadDesignAsset, uploadFile } from '@/views/design/api/file';
 import useCanvasScale from '@/views/design/hooks/useCanvasScale';
 import useHandleCreate from '@/views/design/hooks/useHandleCreate';
 import useHandleTemplate from '@/views/design/hooks/useHandleTemplate';
@@ -184,14 +184,29 @@ const uploadHandle = async (option: any) => {
     addTemplate(template);
   }
   if (['jpg', 'jpeg', 'png', 'webp'].includes(fileSuffix)) {
-    const dataURL = await getImageDataURL(option.file);
-    createImageElement(dataURL);
+    uploading.value = true;
+    try {
+      const url = await uploadDesignAsset(option.file);
+      createImageElement(url);
+    } catch (e: any) {
+      ElMessage.error(e?.message || '图片上传失败');
+    }
+    uploading.value = false;
+    return;
   }
   if (['mp4'].includes(fileSuffix)) {
-    const dataURL = URL.createObjectURL(option.file);
-    createVideoElement(dataURL);
+    uploading.value = true;
+    try {
+      const url = await uploadDesignAsset(option.file);
+      createVideoElement(url);
+    } catch (e: any) {
+      ElMessage.error(e?.message || '视频上传失败');
+    }
+    uploading.value = false;
+    return;
   }
-  //   uploading.value = true
+  // 20260914-chenweihua-pdf/ai 等仍走 parse 出模板；图片已改统一附件
+  uploading.value = true;
   const res = await uploadFile(option.file, fileSuffix);
   uploading.value = false;
   if (res && res.data.code === 200) {
@@ -520,9 +535,9 @@ const handleBusinessComponentDragStart = (e: DragEvent, contentType: string) => 
             <ElCol :span="6">
               <ElUpload
                 ref="uploadRef"
+                v-loading="uploading"
                 :on-exceed="handleExceed"
                 action="http"
-                v-loading="uploading"
                 :http-request="uploadHandle"
                 :limit="1"
                 :accept="fileAccept"
@@ -1921,7 +1936,7 @@ const handleBusinessComponentDragStart = (e: DragEvent, contentType: string) => 
 }
 .item-box {
   background-color: #f5f6f8;
-  border-radius: 10px;
+  border-radius: 12px;
   padding: 10px 2px 8px;
   display: flex;
   justify-content: center;
@@ -1936,13 +1951,18 @@ const handleBusinessComponentDragStart = (e: DragEvent, contentType: string) => 
   box-sizing: border-box;
   transition:
     background-color 0.15s ease,
-    transform 0.15s ease;
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
   user-select: none;
   overflow: hidden;
   &:hover {
     background-color: #ebedf0;
-    /* 20260914-chenweihua-Figma 风格：hover 增加 1px 主题蓝描边，反馈更精致 */
-    box-shadow: inset 0 0 0 1px rgba(13, 153, 255, 0.35);
+    /* 20260914-chenweihua-Figma 风格：hover 保留主题蓝描边，反馈更精致。
+       Apple 扁平化叠加：微抬升 1px + 柔和浮起投影，卡片浮起感 */
+    box-shadow:
+      0 4px 12px rgba(0, 0, 0, 0.1),
+      0 0 0 1px rgba(13, 153, 255, 0.35);
+    transform: translateY(-1px);
   }
   &:active {
     transform: scale(0.97);
@@ -1951,7 +1971,7 @@ const handleBusinessComponentDragStart = (e: DragEvent, contentType: string) => 
 .item-icon {
   width: 34px;
   height: 34px;
-  border-radius: 9px;
+  border-radius: 10px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2081,8 +2101,10 @@ const handleBusinessComponentDragStart = (e: DragEvent, contentType: string) => 
   color: #86909c;
 }
 :deep(.edit-search .el-input__wrapper) {
-  border-radius: 8px;
-  box-shadow: 0 0 0 1px #e5e6eb inset;
-  background: #f7f8fa;
+  /* 20260914-chenweihua-Apple 扁平化：搜索框圆角 10px、清透灰底 + 细内描边，近 iOS 搜索栏。
+     不用 !important，保留 EP focus 态内描边反馈 */
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+  background: #f6f7f9;
 }
 </style>

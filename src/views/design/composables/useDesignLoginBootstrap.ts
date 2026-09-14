@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 20260328-陈伟华-设计器登录引导（SSO + 自动登录 + LoginDialog 状态）
  * 用于 design/App.vue（独立入口）中的 BlankLayout 到 DesignLoginBridge（soybean 集成）共用，
  * 避免集成模式下只渲染 Home 而不挂载 App.vue 导致时 token、登录按钮无效。
@@ -41,7 +41,7 @@ function isSoybeanIntegrated(): boolean {
   return false;
 }
 
-/** 读取 raw token：优先读 access_token，再读 soybean localStorage（raw 或 vue-ls 编码）*/
+/** 读取 raw token：优先读 access_token，再读 soybean localStorage（raw 或 vue-ls 编码） */
 function readRawToken(): string | null {
   // 设计器自己存的 access_token（raw string）
   const a = window.localStorage.getItem('access_token');
@@ -55,11 +55,13 @@ function readRawToken(): string | null {
     try {
       const p = JSON.parse(t);
       // p 可以是直接字符串（直接登录机）或 {tokenValue:'...'} 或 {access_token:'...'}
-      const raw = typeof p === 'string' ? p : (p?.tokenValue || p?.access_token);
+      const raw = typeof p === 'string' ? p : p?.tokenValue || p?.access_token;
       if (typeof raw === 'string' && raw.length > 0 && !raw.startsWith('{') && !raw.startsWith('[')) {
         return raw;
       }
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   }
   // soybean 用 vue-ls 存的 token（vue-ls 格式: {"value": "sa:xxx", "expire": ...}）
   const vueLsStr = window.localStorage.getItem(SOYBEAN_TOKEN_VUE_LS);
@@ -68,7 +70,9 @@ function readRawToken(): string | null {
       const vueLs = JSON.parse(vueLsStr);
       const v = vueLs?.value;
       if (typeof v === 'string' && v.length > 0) return v;
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   }
   // soybean 用 vue-ls 存 userId（需同时有才能说明真的登录了）
   const userId = window.localStorage.getItem('pro__USER_ID');
@@ -76,7 +80,9 @@ function readRawToken(): string | null {
     try {
       const vueLs = JSON.parse(vueLsStr);
       return typeof vueLs?.value === 'string' ? vueLs.value : null;
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   }
   return null;
 }
@@ -129,7 +135,7 @@ export function useDesignLoginBootstrap() {
   async function syncLoginState(token: string, userName: string) {
     window.localStorage.setItem('access_token', token);
     window.localStorage.setItem('token', token);
-    window.dispatchEvent(new CustomEvent('design:auth-ready'))
+    window.dispatchEvent(new CustomEvent('design:auth-ready'));
     // 更新 design userStore
     const { useUserStore } = await import('@/views/design/store');
     const userStore = useUserStore();
@@ -147,26 +153,6 @@ export function useDesignLoginBootstrap() {
 
   const doAutoLogin = async (): Promise<boolean> => {
     try {
-      const REMEMBER_LOGIN_KEY = 'yft_remember_login';
-      const remembered = localStorage.get(REMEMBER_LOGIN_KEY);
-      if (remembered && remembered.email && remembered.password) {
-        const result = (await oauthLogin({
-          username: remembered.email,
-          password: remembered.password
-        })) as any;
-        if (isDesignLoginApiSuccess(result)) {
-          const userResult =
-            getDesignLoginUserPayload(result) ?? (result as { data?: Record<string, unknown> }).data;
-          if (!userResult) {
-            return false;
-          }
-          const token = (userResult.tokenValue || userResult.access_token) as string;
-          const userName =
-            userResult.loginName || userResult.name || (userResult.user && userResult.user.username);
-          syncLoginState(token, userName as string);
-          return true;
-        }
-      }
       const isDev = import.meta.env.DEV || import.meta.env.MODE === 'development';
       if (isDev) {
         const result = (await oauthLogin({
@@ -177,14 +163,12 @@ export function useDesignLoginBootstrap() {
           origin: window.location.origin
         })) as any;
         if (isDesignLoginApiSuccess(result)) {
-          const userResult =
-            getDesignLoginUserPayload(result) ?? (result as { data?: Record<string, unknown> }).data;
+          const userResult = getDesignLoginUserPayload(result) ?? (result as { data?: Record<string, unknown> }).data;
           if (!userResult) {
             return false;
           }
           const token = (userResult.tokenValue || userResult.access_token) as string;
-          const userName =
-            userResult.loginName || userResult.name || (userResult.user && userResult.user.username);
+          const userName = userResult.loginName || userResult.name || (userResult.user && userResult.user.username);
           syncLoginState(token, userName as string);
           return true;
         }
@@ -244,7 +228,9 @@ export function useDesignLoginBootstrap() {
         try {
           const { useUserStore } = await import('@/views/design/store');
           useUserStore().loginStatus = true;
-        } catch { /* ignore */ }
+        } catch {
+          /* ignore */
+        }
       }
       // 设置浏览器标题
       setBrowserTitleAndIcon();
@@ -261,11 +247,13 @@ export function useDesignLoginBootstrap() {
     if (mainToken) {
       window.localStorage.setItem('access_token', mainToken);
       window.localStorage.setItem('token', mainToken);
-      window.dispatchEvent(new CustomEvent('design:auth-ready'))
+      window.dispatchEvent(new CustomEvent('design:auth-ready'));
       try {
         const { useUserStore } = await import('@/views/design/store');
         useUserStore().loginStatus = true;
-      } catch { /* ignore */ }
+      } catch {
+        /* ignore */
+      }
     }
 
     const previewFromBar = isStandalonePreviewFromAddressBar();
@@ -295,12 +283,12 @@ export function useDesignLoginBootstrap() {
         authStore.setLoginMethod('trunk');
         loginDialogVisible.value = false;
         authStore.startTrunkSyncCheck();
-        window.dispatchEvent(new CustomEvent('design:auth-ready'))
+        window.dispatchEvent(new CustomEvent('design:auth-ready'));
         return;
       }
       if (ssoSuccess) {
         loginDialogVisible.value = false;
-        window.dispatchEvent(new CustomEvent('design:auth-ready'))
+        window.dispatchEvent(new CustomEvent('design:auth-ready'));
         return;
       }
       loginDialogVisible.value = true;
@@ -312,10 +300,9 @@ export function useDesignLoginBootstrap() {
       authStore.setLoginMethod('trunk');
       loginDialogVisible.value = false;
       authStore.startTrunkSyncCheck();
-      window.dispatchEvent(new CustomEvent('design:auth-ready'))
+      window.dispatchEvent(new CustomEvent('design:auth-ready'));
       const currentPath = route.fullPath;
-      const stayOnPreview =
-        isStandalonePreviewPath(route.path) || isStandalonePreviewFromAddressBar();
+      const stayOnPreview = isStandalonePreviewPath(route.path) || isStandalonePreviewFromAddressBar();
       if (!stayOnPreview && currentPath !== targetRoute.value && targetRoute.value) {
         router.replace(targetRoute.value).catch(() => {});
       }
@@ -324,10 +311,9 @@ export function useDesignLoginBootstrap() {
 
     if (ssoSuccess) {
       loginDialogVisible.value = false;
-      window.dispatchEvent(new CustomEvent('design:auth-ready'))
+      window.dispatchEvent(new CustomEvent('design:auth-ready'));
       const currentPath = route.fullPath;
-      const stayOnPreviewSso =
-        isStandalonePreviewPath(route.path) || isStandalonePreviewFromAddressBar();
+      const stayOnPreviewSso = isStandalonePreviewPath(route.path) || isStandalonePreviewFromAddressBar();
       if (!stayOnPreviewSso && currentPath !== targetRoute.value && targetRoute.value) {
         router.replace(targetRoute.value).catch(() => {});
       }

@@ -16,6 +16,7 @@ import useCanvas from '@/views/design/views/Canvas/useCanvas';
 import useHistorySnapshot from '@/views/design/hooks/useHistorySnapshot';
 import useCommon from '@/views/design/views/Canvas/useCommon';
 import { getDesignData, getDesignPage, saveDesignData } from '@/views/design/api/design';
+import { materializeUnsafeMedia } from '@/views/design/api/file';
 import { bizErrorMessage, isBizSuccess } from '@/views/design/utils/apiResponse';
 import { waitDocumentFontsReady } from '@/views/design/utils/waitDocumentFonts';
 import { maybeHintSplitLargePage, openLargePagePaintLoading } from '@/views/design/utils/largePagePaintHint';
@@ -84,8 +85,32 @@ const validateTemplate = (template: Template): Template => {
   if (!template.zoom || isNaN(template.zoom) || template.zoom <= 0) {
     template.zoom = 1;
   }
+  applyPageExtraToTemplate(template, (template as any).extraJson);
   return template;
 };
+
+/**
+ * 20260914-chenweihua-getDesignPage 仍返回 extraJson 字符串，拆回页事件/预览模式/每页网格
+ */
+function applyPageExtraToTemplate(template: Template, extraJson: unknown): void {
+  const t = template as any;
+  let extra: any = extraJson;
+  if (typeof extra === 'string' && extra) {
+    try {
+      extra = JSON.parse(extra);
+    } catch {
+      return;
+    }
+  }
+  if (!extra || typeof extra !== 'object' || Array.isArray(extra)) return;
+  if (Array.isArray(extra.pageEvents)) t.pageEvents = extra.pageEvents;
+  if (extra.previewDisplayMode === 'autoScale' || extra.previewDisplayMode === 'original') {
+    t.previewDisplayMode = extra.previewDisplayMode;
+  }
+  if (extra.gridSettings && typeof extra.gridSettings === 'object') {
+    t.gridSettings = extra.gridSettings;
+  }
+}
 
 // 20260327-开发：后台 getDesignData 返回 objects 为 JSON 字符串；全量保存等处理数组，统一规范
 const normalizeTemplateObjects = (template: Template): Template => {
@@ -379,6 +404,7 @@ async function loadPageObjectsIntoTemplate(page: Template): Promise<boolean> {
       if (remote.zoom != null) t.zoom = Number(remote.zoom) || t.zoom;
       if (remote.clip != null) t.clip = remote.clip;
       if (remote.name) t.name = remote.name;
+      applyPageExtraToTemplate(page, remote.extraJson ?? remote.extra_json);
       t.objectsLoaded = true;
       normalizeTemplateObjects(page);
       ensureWorkSpaceInTemplate(page, 'ensurePageObjectsLoaded', { repairAllMissingIds: true });
@@ -556,6 +582,8 @@ export interface TemplatesState {
   } | null;
   // 20260109-开发：后台数据是否加载成功（用于控制是否允许新建页面）
   serverDataLoaded: boolean;
+  /** 20260914-chenweihua-有未落库编辑，供离开页前提示 */
+  editorDirty: boolean;
   // 20260109-开发：全局设置（单位模板等），持久化到后台
   globalSettings: {
     unitMode: number; // 单位模式，0=mm, 1=px, 2=%
@@ -598,6 +626,7 @@ export const useTemplatesStore = defineStore('Templates', {
     editingUserTemplateSnapshot: null,
     // 20260109-开发：后台数据是否加载成功
     serverDataLoaded: false,
+    editorDirty: false,
     // 20260109-开发：全局设置，持久化到后台
     globalSettings: {
       unitMode: 1, // 默认px
@@ -1428,6 +1457,7 @@ export const useTemplatesStore = defineStore('Templates', {
         });
         this.serverDataLoaded = true;
         isServerDataLoaded = true;
+        this.editorDirty = false;
         // 20260913-chenweihua-新数据到达，允许 renderTemplate 再灌一次
         resetDesignCanvasPaintState();
         // 20260913-chenweihua-打开项目固定第一个顶层页（不依赖是否带回 globalSettings）
@@ -1557,7 +1587,7 @@ export const useTemplatesStore = defineStore('Templates', {
       // /menu/saveDesignPage 接口，请求被网关兜底返回空 body，request 拦截器又把它模拟成
       // {code:200, success:true}，导致"保存假成功"——刷新后页面丢失。
       // 修复方案：复用 saveToServerInternal 的全量保存逻辑（已经走 /menu/saveDesignData 真实接口）。
-      // "3 分钟自动保存"和"手动保存按钮"都是 persistEditorToServer → saveCurrentPageToServer
+      // 自动保存和手动保存都是 persistEditorToServer → saveCurrentPageToServer
       // → 这里，必须让它真的持久化。
       // 保留 editingUserTemplateId 时的 saveUserTemplateData 调用（用户模板预览/加载链路）。
       try {
@@ -1645,6 +1675,14 @@ export const useTemplatesStore = defineStore('Templates', {
 
     async saveToServerInternal() {
       try {
+        // 20260914-chenweihua-落库前把 blob/大 data URL 换成统一附件，失败则整次保存失败
+        try {
+          await materializeUnsafeMedia(this.templates);
+        } catch (upErr: any) {
+          ElMessage.error(`图片或附件上传失败，未保存: ${upErr?.message || '请重试'}`);
+          return undefined;
+        }
+
         // 20260109-开发：同步 mainStore 和 fabricStore 的状态到 globalSettings
         const mainStore = useMainStore();
         const fabricStore = useFabricStore();
@@ -1726,6 +1764,7 @@ export const useTemplatesStore = defineStore('Templates', {
           this.replaceTemplateIds(idMap);
         }
 
+        this.editorDirty = false;
         return result;
       } catch (e: any) {
         devError('全量保存异常:', e);
@@ -1971,6 +2010,7 @@ export const useTemplatesStore = defineStore('Templates', {
         }
 
         devDebug('[TemplateStore] saveCurrentCanvas 已同步到内存, objects:', serializedObjects.length);
+        this.editorDirty = true;
         // 20260329-开发：仅同步内存，不落盘；平台用"保存"按钮或定时 persistEditorToServer
       } catch (err) {
         devError('[TemplateStore] 保存失败:', err);

@@ -43,28 +43,41 @@ const route = useRoute();
 /** 20260913-chenweihua-守卫已放行时，等插件注册完再挂 Computer，期间只显示骨架 */
 const designPluginsReady = ref(false);
 
-const AUTO_SAVE_INTERVAL_MS = 3 * 60 * 1000;
+const AUTO_SAVE_INTERVAL_MS = 60 * 1000;
 const autoSaveTimerId = ref<ReturnType<typeof setInterval> | null>(null);
 
 const startAutoSaveTimer = () => {
   if (autoSaveTimerId.value) clearInterval(autoSaveTimerId.value);
   autoSaveTimerId.value = setInterval(async () => {
-    if (templatesStore.serverDataLoaded && templatesStore.currentTemplate) {
-      console.debug('[Editor] 3分钟自动保存...');
+    if (templatesStore.serverDataLoaded && templatesStore.currentTemplate && templatesStore.editorDirty) {
+      console.debug('[Editor] 自动保存...');
+      // 20260914-chenweihua-无脏数据不打保存，避免空转
       // 20260811-陈伟华-修复：自动保存不再无条件吞掉成功/失败。
       //          persistEditorToServer 返回 boolean 表示后端是否真的保存成功。
       //          失败时 store 内部已 ElMessage.error，定时器这里仅打印日志便于排查。
       try {
         const ok = await templatesStore.persistEditorToServer();
-        if (ok) {
-        } else {
-          console.warn('[Editor] 3分钟自动保存失败');
+        if (!ok) {
+          console.warn('[Editor] 自动保存失败');
         }
       } catch (err) {
-        console.error('[Editor] 3分钟自动保存异常:', err);
+        console.error('[Editor] 自动保存异常:', err);
       }
     }
   }, AUTO_SAVE_INTERVAL_MS);
+};
+
+const onVisibilityPersist = () => {
+  if (document.visibilityState !== 'hidden') return;
+  if (templatesStore.serverDataLoaded && templatesStore.editorDirty) {
+    void templatesStore.persistEditorToServer();
+  }
+};
+
+const onBeforeUnloadWarn = (e: BeforeUnloadEvent) => {
+  if (!templatesStore.editorDirty) return;
+  e.preventDefault();
+  e.returnValue = '';
 };
 
 // CanvasCenter 先于 App.doLoginCheck 完成挂载，initEditor 时画板尚未从后台读取
@@ -192,6 +205,8 @@ onMounted(async () => {
   }
 
   startAutoSaveTimer();
+  document.addEventListener('visibilitychange', onVisibilityPersist);
+  window.addEventListener('beforeunload', onBeforeUnloadWarn);
 });
 
 onBeforeUnmount(() => {
@@ -201,6 +216,8 @@ onBeforeUnmount(() => {
     clearInterval(autoSaveTimerId.value);
     autoSaveTimerId.value = null;
   }
+  document.removeEventListener('visibilitychange', onVisibilityPersist);
+  window.removeEventListener('beforeunload', onBeforeUnloadWarn);
 });
 
 // 应用注销时向 localStorage 中记录下次 indexedDB 的数据库ID，用于之后清除数据库

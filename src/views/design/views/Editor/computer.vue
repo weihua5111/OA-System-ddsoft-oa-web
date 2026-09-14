@@ -112,9 +112,19 @@ const { editorShellReady } = storeToRefs(mainStore);
   --el-color-primary-light-8: #cce5ff;
   --el-color-primary-light-9: #e5f3ff;
   --el-color-primary-dark-2: #0a7acc;
-  --el-border-radius-base: 6px;
+  --el-border-radius-base: 8px;
   --el-border-color: #e2e2e2;
   --el-fill-color-light: #f5f5f5;
+  /* 20260914-chenweihua-叠加 Apple 扁平化：灰/线/影 token 供子级复用
+     （CSS 变量随 DOM 继承，避免各文件重复写死，职责单一） */
+  --apple-fill-hover: rgba(0, 0, 0, 0.05); /* 行/图标 hover 统一填充 */
+  --apple-hairline: rgba(0, 0, 0, 0.08); /* hairline 细分割 */
+  --apple-shadow-card: 0 2px 8px rgba(0, 0, 0, 0.08); /* 浮层柔和投影 */
+  --apple-shadow-raise: 0 4px 12px rgba(0, 0, 0, 0.1); /* hover 抬升投影 */
+
+  /* 20260914-chenweihua-Apple 扁平化排版：系统字体平滑，标题类视觉更干净 */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 .layout-content.editor-shell-dim {
   opacity: 0;
@@ -130,6 +140,12 @@ const { editorShellReady } = storeToRefs(mainStore);
   min-width: 0;
   min-height: 0;
 
+  /* 20260914-chenweihua-顶栏扁平化：纯白表面 + hairline 底边，
+     对应 Apple 扁平化工具栏层次（白面浮于浅灰台面之上） */
+  .center-header {
+    background: #ffffff;
+    border-bottom: 1px solid var(--apple-hairline);
+  }
   .center-body {
     height: 100%;
     // margin: 100px;

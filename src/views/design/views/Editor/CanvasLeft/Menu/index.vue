@@ -72,17 +72,20 @@ const leftToggle = () => {
   top: 40px;
   z-index: 1;
   background: #fff;
-  border-left: 1px solid $borderColor;
-  border-bottom: 1px solid $borderColor;
+  border-left: 1px solid var(--apple-hairline);
+  border-bottom: 1px solid var(--apple-hairline);
   transition: left 0.3s ease;
-  /* 左侧面板与工作区边缘投下阴影，与右工具栏一致；加在真正靠边线的 panel 上才可见 */
-  box-shadow: 4px 0 10px rgba(0, 0, 0, 0.06);
+  /* 20260914-chenweihua-Apple 扁平化：面板投影柔和化——单一浅投影 + 1px 细边，
+     替代首轮较实的 4px 0 10px，层次更干净 */
+  box-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.06),
+    1px 0 0 rgba(0, 0, 0, 0.03);
 }
 .menu-pool {
   width: 300px;
   height: calc(100vh - 40px);
   transition: left 0.3s linear;
-  border-bottom: 1px solid $borderColor;
+  border-bottom: 1px solid var(--apple-hairline);
   overflow: hidden;
 
   /* 统一去掉 el-tabs 自带的 header 分隔线，与「页面」栏常用面板样式一致 */
@@ -114,21 +117,24 @@ const leftToggle = () => {
   /* 20260914-chenweihua-Figma 风格：折叠钮由主题蓝胶囊改为中性白底灰边，
      弱化大面积蓝色，hover 灰底反馈 */
   background: #fff;
-  border-top: 1px solid #d9d9d9;
-  border-bottom: 1px solid #d9d9d9;
-  border-right: 1px solid #d9d9d9;
+  border-top: 1px solid var(--apple-hairline);
+  border-bottom: 1px solid var(--apple-hairline);
+  border-right: 1px solid var(--apple-hairline);
   border-top-right-radius: 20px;
   border-bottom-right-radius: 20px;
   cursor: pointer;
   z-index: 10;
   color: #808080;
+  /* 20260914-chenweihua-Apple 扁平化：折叠钮加微投影浮起，hover 统一浅灰填充 */
+  box-shadow: var(--apple-shadow-card);
   transition:
     left 0.3s ease,
     background-color 0.15s ease,
-    color 0.15s ease;
+    color 0.15s ease,
+    box-shadow 0.15s ease;
 
   &:hover {
-    background: #f5f5f5;
+    background: var(--apple-fill-hover);
     color: #333;
   }
 

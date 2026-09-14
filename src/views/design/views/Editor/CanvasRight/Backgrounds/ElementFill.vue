@@ -17,7 +17,7 @@ import { ShadingBackgroudInit, ShadingColorLibInit, ShadingLigntColors } from '@
 import type { GradientCoords, ShadingBackground, ShadingColorLib } from '@/views/design/types/elements';
 import type { BackgroundElement, CanvasElement, TextboxElement } from '@/views/design/types/canvas';
 import { getRandomNum } from '@/views/design/utils/common';
-import { getImageDataURL } from '@/views/design/utils/image';
+import { uploadDesignAsset } from '@/views/design/api/file';
 import { getColorShading } from '@/views/design/api/color';
 import trianglify from '@/views/design/plugins/trianglify/trianglify';
 import useCanvas from '@/views/design/views/Canvas/useCanvas';
@@ -220,7 +220,7 @@ const generateImageBackground = async () => {
 const uploadBackgroundImage = async (files: FileList) => {
   const imageFile = files[0];
   if (!imageFile) return;
-  background.value.imageURL = await getImageDataURL(imageFile);
+  background.value.imageURL = await uploadDesignAsset(imageFile);
   generateImageBackground();
 };
 

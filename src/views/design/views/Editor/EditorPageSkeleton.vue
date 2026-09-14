@@ -1,6 +1,6 @@
-﻿<!--
-  20260327-陈伟华-设计编辑器首屏骨架屏：顶栏+ 左侧栏（工具栏 + 素材区）+ 中央画布 + 右侧属性区，缓释数据/画布加载等待
--->
+<!-- 20260327-陈伟华-设计编辑器首屏骨架屏：顶栏+ 左侧栏（工具栏 + 素材区）+ 中央画布 + 右侧属性区，缓释数据/画布加载等待 -->
+<script lang="ts" setup></script>
+
 <template>
   <div class="editor-page-skeleton" aria-hidden="true">
     <div class="skel-top">
@@ -31,14 +31,16 @@
           <div class="skel-pill skel-pill-wide" />
           <div class="skel-pill" />
         </div>
-        <div v-for="n in 10" :key="n" class="skel-line" :style="{ width: n % 6 === 0 ? '92%' : `${72 + (n % 4) * 6}%` }" />
+        <div
+          v-for="n in 10"
+          :key="n"
+          class="skel-line"
+          :style="{ width: n % 6 === 0 ? '92%' : `${72 + (n % 4) * 6}%` }"
+        />
       </div>
     </div>
   </div>
 </template>
-
-<script lang="ts" setup>
-</script>
 
 <style scoped lang="scss">
 .editor-page-skeleton {
@@ -47,7 +49,7 @@
   z-index: 9998;
   display: flex;
   flex-direction: column;
-  background: #f7f8fa;
+  background: #f5f5f7;
   border-radius: 0;
   overflow: hidden;
   pointer-events: none;
@@ -60,7 +62,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 0 8px 0 12px;
-  border-bottom: 1px solid #e8e8e8;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
   background: #ffffff;
 }
 
@@ -83,14 +85,14 @@
   width: 260px;
   max-width: 38vw;
   min-width: 200px;
-  border-right: 1px solid #e8e8e8;
+  border-right: 1px solid rgba(0, 0, 0, 0.06);
   background: #fff;
 }
 
 .skel-rail {
   width: 44px;
   flex-shrink: 0;
-  border-right: 1px solid #eee;
+  border-right: 1px solid rgba(0, 0, 0, 0.06);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -122,7 +124,8 @@
 
 .skel-canvas {
   flex: 1;
-  border-radius: 8px;
+  /* 20260914-chenweihua-Apple 扁平化：画布占位圆角 12px，更接近真实画布质感 */
+  border-radius: 12px;
   background: #e0e0e0;
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.04);
 }
@@ -132,7 +135,7 @@
   flex-shrink: 0;
   max-width: 34vw;
   min-width: 220px;
-  border-left: 1px solid #e8e8e8;
+  border-left: 1px solid rgba(0, 0, 0, 0.06);
   padding: 14px 12px;
   background: #fff;
 }
@@ -145,7 +148,8 @@
 
 .skel-bar {
   height: 14px;
-  border-radius: 4px;
+  /* 20260914-chenweihua-Apple 扁平化：骨架块圆角 4px -> 6px，更柔和 */
+  border-radius: 6px;
 }
 
 .skel-bar-w-sm {
@@ -161,7 +165,8 @@
 .skel-pill {
   width: 52px;
   height: 18px;
-  border-radius: 4px;
+  /* 20260914-chenweihua-Apple 扁平化：骨架块圆角 4px -> 6px，更柔和 */
+  border-radius: 6px;
 }
 
 .skel-pill-wide {
@@ -170,7 +175,8 @@
 
 .skel-line {
   height: 11px;
-  border-radius: 4px;
+  /* 20260914-chenweihua-Apple 扁平化：骨架块圆角 4px -> 6px，更柔和 */
+  border-radius: 6px;
   margin-bottom: 10px;
 }
 
@@ -203,9 +209,10 @@
 .skel-line,
 .skel-cell,
 .skel-canvas {
-  background: linear-gradient(90deg, #ececf0 25%, #e2e2e6 50%, #ececf0 75%);
+  /* 20260914-chenweihua-Apple 扁平化：骨架灰块渐变更浅更柔 + 1.6s 舒缓 shimmer */
+  background: linear-gradient(90deg, #e8e8ed 25%, #d1d1d6 50%, #e8e8ed 75%);
   background-size: 200% 100%;
-  animation: editor-skel-shimmer 1.4s ease-in-out infinite;
+  animation: editor-skel-shimmer 1.6s ease-in-out infinite;
 }
 
 @keyframes editor-skel-shimmer {

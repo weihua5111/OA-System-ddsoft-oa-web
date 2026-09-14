@@ -78,19 +78,19 @@ export class BusinessContainer extends Rect {
 
   constructor(options: Partial<BusinessContainerProps> = {}) {
     // 设置默认值
+    // 2026-09-14 chenweihua：先展开 options，再强制透明 fill / 关缓存，避免创建参数把蓝底盖回来
     const defaultOptions: Partial<BusinessContainerProps> = {
       width: 300,
       height: 200,
-      // 2026-09-14 chenweihua：内容由 HTML Overlay 绘制，canvas 底色保持透明以免错位露色
-      fill: 'rgba(0,0,0,0)',
       stroke: '',
       strokeWidth: 0,
       rx: 0,
       ry: 0,
       originX: 'center',
       originY: 'center',
-      objectCaching: false, // 禁用缓存，确保标记正确渲染
-      ...options
+      ...options,
+      fill: 'rgba(0,0,0,0)',
+      objectCaching: false
     };
 
     super(defaultOptions);
@@ -552,32 +552,8 @@ export class BusinessContainer extends Rect {
     this._renderContentArea(ctx, width, height, titleHeight);
     ctx.restore();
 
-    // 如果没有标题，直接返回
-    if (!titleEnabled) {
-      return;
-    }
-
-    // 2026-09-14 chenweihua：选中/变换中标题只走 HTML 标题盾，避免 canvas 标题与盾叠画、露蓝条
-    const active = this.canvas?.getActiveObject?.() as any;
-    const isSelected =
-      active === this || (typeof active?.getObjects === 'function' && active.getObjects().includes(this));
-    if (isSelected || (this as any).isMoving || (this as any).__bcTransforming) {
-      return;
-    }
-
-    // 绘制标题栏（在容器上方，覆盖容器，无间距）
-    // 2026-09-14 chenweihua：标题与内容同坐标系，随对象一起缩放，与 HTML 标题盾对齐。
-    ctx.save();
-    const x = -width / 2;
-    const containerTop = -height / 2;
-    const actualTitleHeight = titleHeight + 1;
-    const y_actual = containerTop - actualTitleHeight;
-
-    this._renderTitleBackgroundFixed(ctx, x, y_actual, width, actualTitleHeight);
-    this._renderTitleBorderFixed(ctx, x, y_actual, width, titleHeight);
-    this._renderTitleContentFixed(ctx, x, y_actual, width, titleHeight);
-
-    ctx.restore();
+    // 2026-09-14 chenweihua：标题只走 HTML 盾。未选中时若再画 canvas 标题，与盾错 1px 就会在标题下露出蓝条；
+    // 选中时本来就不画。统一不画，避免「点另一个元素，这个标题下出现蓝条」。
   }
 
   /**

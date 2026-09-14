@@ -1,91 +1,18 @@
-﻿<template>
-  <div>
-    <div class="left-handler">
-      <el-tooltip placement="top" :hide-after="0">
-        <template #content>{{ t("message.undo") }}</template>
-        <IconBack class="handler-item" :class="{ disable: !canUndo }" @click="undo()" />
-      </el-tooltip>
-      <el-tooltip placement="top" :hide-after="0">
-        <template #content>{{ t("message.redo") }}</template>
-        <IconNext class="handler-item" :class="{ disable: !canRedo }" @click="redo()" />
-      </el-tooltip>
-      <el-tooltip placement="top" :hide-after="0">
-        <template #content>{{ t("message.group") }}</template>
-        <IconGroup class="handler-item" :class="{ disable: !canGroup }" @click="group()" v-show="canGroup" />
-      </el-tooltip>
-      <el-tooltip placement="top" :hide-after="0" >
-        <template #content>{{ t("message.ungroup") }}</template>
-        <IconUngroup class="handler-item" :class="{ disable: !canUnGroup }" @click="ungroup()" v-show="canUnGroup" />
-      </el-tooltip>
-      <el-tooltip placement="top" :hide-after="0">
-        <template #content>{{ t("message.ruler") }}</template>
-        <!-- <i class="handler-item iconfont icon-ruler" @click="changeRuler()" /> -->
-        <IconRuler class="handler-item" @click="changeRuler()" />
-      </el-tooltip>
-      <!-- 20260321-陈伟华-语言切换从右侧栏移至顶部栏右侧 -->
-      <div class="lang-in-header">
-        <Lang />
-        <!-- 20260321-陈伟华-版本按钮靠右语言切换，避免右侧栏溢出 -->
-        <el-button size="small" class="version-btn" @click="pv.versionDialogVisible = true">版本</el-button>
-      </div>
-    </div>
-
-    <div class="center-handler" v-show="canIntersection">
-      <el-dropdown trigger="click">
-        <span class="handler-dropdown">
-          <el-tooltip placement="top" :hide-after="0">
-            <template #content>{{ t("message.union") }}</template>
-            <IconUnionSelection class="handler-icon" />
-          </el-tooltip>
-          <IconDown class="handler-icon icon-down" />
-        </span>
-        <template #dropdown>
-          <el-dropdown-menu>
-            <el-dropdown-item @click="intersection(0)"> <IconUnionSelection class="handler-item" />{{ t("message.union") }} </el-dropdown-item>
-            <el-dropdown-item @click="intersection(1)"> <IconSubtractSelectionOne class="handler-item"/>{{ t("message.difference") }} </el-dropdown-item>
-            <el-dropdown-item @click="intersection(2)"> <IconIntersectSelection class="handler-item"/>{{ t("message.intersection") }} </el-dropdown-item>
-            <el-dropdown-item @click="intersection(3)"> <IconExcludeSelection class="handler-item"/>{{ t("message.xor") }} </el-dropdown-item>
-          </el-dropdown-menu>
-        </template>
-      </el-dropdown>
-    </div>
-    <div class="right-handler">
-      <IconMinus class="handler-item" @click="scaleCanvas('-')" />
-      <el-popover placement="bottom" trigger="click" width="100" popper-class="viewport-size">
-        <template #reference>
-          <span class="text" ref="scaleRef">{{ canvasZoom }}</span>
-        </template>
-        <div class="viewport-size-preset">
-          <div class="preset-item" v-for="item in canvasZoomPresets" :key="item" @click="applyCanvasPresetScale(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ item }}%</div>
-          <div class="preset-item" @click="resetCanvas()" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()"><IconFullScreen class="handler-item"/></div>
-        </div>
-      </el-popover>
-      <IconPlus class="handler-item" @click="scaleCanvas('+')" />
-      <!-- <el-tooltip placement="top">
-        <template #content>{{ t("message.undo") }}</template>
-        <IconFullScreen class="handler-item" @click="resetCanvas()" />
-      </el-tooltip> -->
-      <!-- <Lang /> -->
-    </div>
-  </div>
-</template>
-
 <script lang="ts" setup>
-
-import { ref, computed } from "vue";
-import { ElementNames } from "@/views/design/types/elements";
-import { storeToRefs } from "pinia";
-import { Object as FabricObject, Group } from "fabric";
-import { useFabricStore, useMainStore, useSnapshotStore, useTemplatesStore } from "@/views/design/store";
-import useI18n from "@/views/design/hooks/useI18n";
-import useCanvas from "@/views/design/views/Canvas/useCanvas";
-import useHandleTool from "@/views/design/hooks/useHandleTool";
-import useCanvasScale from "@/views/design/hooks/useCanvasScale";
-import useHandleElement from "@/views/design/hooks/useHandleElement";
-import useHistorySnapshot from "@/views/design/hooks/useHistorySnapshot";
+import { computed, ref } from 'vue';
+import { storeToRefs } from 'pinia';
+import type { Object as FabricObject, Group } from 'fabric';
+import { ElementNames } from '@/views/design/types/elements';
+import { useFabricStore, useMainStore, useSnapshotStore, useTemplatesStore } from '@/views/design/store';
+import useI18n from '@/views/design/hooks/useI18n';
+import useCanvas from '@/views/design/views/Canvas/useCanvas';
+import useHandleTool from '@/views/design/hooks/useHandleTool';
+import useCanvasScale from '@/views/design/hooks/useCanvasScale';
+import useHandleElement from '@/views/design/hooks/useHandleElement';
+import useHistorySnapshot from '@/views/design/hooks/useHistorySnapshot';
 // 20260321-陈伟华-顶部栏语言切换
-import Lang from "@/views/design/components/Lang/index.vue";
-import { usePageVersionStore } from "@/views/design/store/modules/pageVersion";
+import Lang from '@/views/design/components/Lang/index.vue';
+import { usePageVersionStore } from '@/views/design/store/modules/pageVersion';
 
 const fabricStore = useFabricStore();
 const pv = usePageVersionStore();
@@ -99,7 +26,7 @@ const { zoom } = storeToRefs(fabricStore);
 const { canvasObject } = storeToRefs(mainStore);
 
 const scaleRef = ref();
-const canvasZoom = computed(() => Math.round(zoom.value * 100) + "%");
+const canvasZoom = computed(() => `${Math.round(zoom.value * 100)}%`);
 const canvasZoomPresets = [200, 150, 100, 80, 50];
 
 const { canUndo, canRedo } = storeToRefs(useSnapshotStore());
@@ -122,14 +49,14 @@ const canIntersection = computed(() => {
   if (!handleElement.value) return false;
   if (handleElement.value.type === ElementNames.GROUP) {
     const groupObject = handleElement.value as Group;
-    const sonObjects = groupObject._objects.filter((ele) => ele.type === ElementNames.PATH);
+    const sonObjects = groupObject._objects.filter(ele => ele.type === ElementNames.PATH);
     if (groupObject._objects.length === 2 && sonObjects && sonObjects.length === 2) return true;
     return false;
   }
   if (handleElement.value.type !== ElementNames.ACTIVE) return false;
 
   const activeObjects = canvas.getActiveObjects();
-  return activeObjects.length === 2 && activeObjects.filter((ele) => ele.type === ElementNames.PATH).length === 2;
+  return activeObjects.length === 2 && activeObjects.filter(ele => ele.type === ElementNames.PATH).length === 2;
 });
 
 // 组合
@@ -146,9 +73,9 @@ const ungroup = () => {
 
 // 标尺显示隐藏
 const changeRuler = () => {
-  const [ canvas ] = useCanvas();
-  if (!canvas.ruler) return
-  canvas.ruler.enabled = !canvas.ruler.enabled
+  const [canvas] = useCanvas();
+  if (!canvas.ruler) return;
+  canvas.ruler.enabled = !canvas.ruler.enabled;
 };
 
 const intersection = (val: number) => {
@@ -161,6 +88,112 @@ const applyCanvasPresetScale = (value: number) => {
 };
 // const setZoom = ()
 </script>
+
+<template>
+  <div>
+    <div class="left-handler">
+      <ElTooltip placement="top" :hide-after="0">
+        <template #content>{{ t('message.undo') }}</template>
+        <IconBack class="handler-item" :class="{ disable: !canUndo }" @click="undo()" />
+      </ElTooltip>
+      <ElTooltip placement="top" :hide-after="0">
+        <template #content>{{ t('message.redo') }}</template>
+        <IconNext class="handler-item" :class="{ disable: !canRedo }" @click="redo()" />
+      </ElTooltip>
+      <ElTooltip placement="top" :hide-after="0">
+        <template #content>{{ t('message.group') }}</template>
+        <IconGroup v-show="canGroup" class="handler-item" :class="{ disable: !canGroup }" @click="group()" />
+      </ElTooltip>
+      <ElTooltip placement="top" :hide-after="0">
+        <template #content>{{ t('message.ungroup') }}</template>
+        <IconUngroup v-show="canUnGroup" class="handler-item" :class="{ disable: !canUnGroup }" @click="ungroup()" />
+      </ElTooltip>
+      <ElTooltip placement="top" :hide-after="0">
+        <template #content>{{ t('message.ruler') }}</template>
+        <!-- <i class="handler-item iconfont icon-ruler" @click="changeRuler()" /> -->
+        <IconRuler class="handler-item" @click="changeRuler()" />
+      </ElTooltip>
+      <!-- 20260321-陈伟华-语言切换从右侧栏移至顶部栏右侧 -->
+      <div class="lang-in-header">
+        <Lang />
+        <!-- 20260321-陈伟华-版本按钮靠右语言切换，避免右侧栏溢出 -->
+        <ElButton size="small" class="version-btn" @click="pv.versionDialogVisible = true">版本</ElButton>
+      </div>
+    </div>
+
+    <div v-show="canIntersection" class="center-handler">
+      <ElDropdown trigger="click">
+        <span class="handler-dropdown">
+          <ElTooltip placement="top" :hide-after="0">
+            <template #content>{{ t('message.union') }}</template>
+            <IconUnionSelection class="handler-icon" />
+          </ElTooltip>
+          <IconDown class="handler-icon icon-down" />
+        </span>
+        <template #dropdown>
+          <ElDropdownMenu>
+            <ElDropdownItem @click="intersection(0)">
+              <IconUnionSelection class="handler-item" />
+              {{ t('message.union') }}
+            </ElDropdownItem>
+            <ElDropdownItem @click="intersection(1)">
+              <IconSubtractSelectionOne class="handler-item" />
+              {{ t('message.difference') }}
+            </ElDropdownItem>
+            <ElDropdownItem @click="intersection(2)">
+              <IconIntersectSelection class="handler-item" />
+              {{ t('message.intersection') }}
+            </ElDropdownItem>
+            <ElDropdownItem @click="intersection(3)">
+              <IconExcludeSelection class="handler-item" />
+              {{ t('message.xor') }}
+            </ElDropdownItem>
+          </ElDropdownMenu>
+        </template>
+      </ElDropdown>
+    </div>
+    <div class="right-handler">
+      <IconMinus class="handler-item" @click="scaleCanvas('-')" />
+      <ElPopover placement="bottom" trigger="click" width="100" popper-class="viewport-size">
+        <template #reference>
+          <span ref="scaleRef" class="text">{{ canvasZoom }}</span>
+        </template>
+        <div class="viewport-size-preset">
+          <div
+            v-for="item in canvasZoomPresets"
+            :key="item"
+            class="preset-item"
+            role="button"
+            tabindex="0"
+            @click="applyCanvasPresetScale(item)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            {{ item }}%
+          </div>
+          <div
+            class="preset-item"
+            role="button"
+            tabindex="0"
+            @click="resetCanvas()"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <IconFullScreen class="handler-item" />
+          </div>
+        </div>
+      </ElPopover>
+      <IconPlus class="handler-item" @click="scaleCanvas('+')" />
+      <!--
+ <el-tooltip placement="top">
+        <template #content>{{ t("message.undo") }}</template>
+        <IconFullScreen class="handler-item" @click="resetCanvas()" />
+      </el-tooltip> 
+-->
+      <!-- <Lang /> -->
+    </div>
+  </div>
+</template>
 
 <style lang="scss" scoped>
 .left-handler {
@@ -176,11 +209,12 @@ const applyCanvasPresetScale = (value: number) => {
   width: 28px;
   height: 28px;
   margin: 0 2px;
-  border-radius: 6px;
+  border-radius: 8px;
   transition: background-color 0.15s ease;
 
   &:hover {
-    background: #f0f0f0;
+    /* 20260914-chenweihua-Apple 扁平化：hover 统一浅灰填充，替代首轮较实的 #f0f0f0 */
+    background: var(--apple-fill-hover);
   }
 }
 /* 20260914-chenweihua-Figma 风格：语言/版本按钮与左侧历史操作区用细分隔线分组 */
@@ -189,7 +223,7 @@ const applyCanvasPresetScale = (value: number) => {
   align-items: center;
   margin-left: 10px;
   padding-left: 10px;
-  border-left: 1px solid #e2e2e2;
+  border-left: 1px solid var(--apple-hairline);
 }
 .lang-in-header :deep(.handler-dropdown) {
   margin: 0;
@@ -203,6 +237,20 @@ const applyCanvasPresetScale = (value: number) => {
   padding: 4px 10px;
   border: none !important;
   background: transparent !important;
+}
+/* 20260914-chenweihua-Apple 扁平化：版本按钮改为白底 hairline 描边圆角"气泡按钮"，
+   hover 浅灰填充，与顶栏白面层次一致（仍无边框阴影，符合 EP 无边框约定） */
+.lang-in-header :deep(.version-btn) {
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px var(--apple-hairline) !important;
+  color: #4e5969;
+  transition: background-color 0.15s ease;
+
+  &:hover,
+  &:focus {
+    background: var(--apple-fill-hover) !important;
+    color: #1f2329;
+  }
 }
 .center-handler {
   position: absolute;
