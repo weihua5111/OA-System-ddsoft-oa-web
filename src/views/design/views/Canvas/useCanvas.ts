@@ -202,13 +202,18 @@ const initCanvas = () => {
     if ((obj as any).minScaleLimit == null || (obj as any).minScaleLimit < 0.01) {
       patch.minScaleLimit = 0.01;
     }
-    // 2026-09-14 chenweihua：业务容器内容走 Overlay，入画强制透明 fill，杜绝历史蓝底露三角
+    // 2026-09-14 chenweihua：业务容器内容走 Overlay，入画强制透明 fill + 关缓存，杜绝蓝底脏缓存大三角
     const isBC =
       obj.type === 'BusinessContainer' || obj.type === 'businesscontainer' || (obj as any).name === 'BusinessContainer';
-    if (isBC && obj.fill && obj.fill !== 'rgba(0,0,0,0)' && obj.fill !== 'transparent') {
+    if (isBC) {
       patch.fill = 'rgba(0,0,0,0)';
+      patch.objectCaching = false;
     }
     if (Object.keys(patch).length) obj.set(patch);
+    if (isBC) {
+      (obj as any).objectCaching = false;
+      (obj as any).fill = 'rgba(0,0,0,0)';
+    }
     // 2026-09-14 chenweihua：反序列化可能仍带 scale≠1，入画立刻折进宽高，避免刷新后标题默认歪
     if (isBC && typeof (obj as any).bakeScaleIntoDimensions === 'function') {
       (obj as any).bakeScaleIntoDimensions();

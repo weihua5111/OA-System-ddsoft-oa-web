@@ -95,10 +95,29 @@ export class BusinessContainer extends Rect {
 
     super(defaultOptions);
 
-    // 遮罩 Fabric.js 反序列化时设置 type 的问题
+    // 2026-09-14 chenweihua：内容走 Overlay，canvas 底必须永久透明；禁止 objectCaching。
+    // 全局 ownDefaults.objectCaching=true 会经 options 盖掉 false，移动时脏缓存位图错位即呈「大三角」，
+    // 拉角会 invalidate 缓存所以三角消失——根因在此。
+    this.objectCaching = false;
+    this.fill = 'rgba(0,0,0,0)' as any;
+    this.backgroundColor = '' as any;
+
+    // 遮罩 Fabric.js 反序列化时设置 type 的问题；顺带拦截 fill / caching
     const originalSet = this.set.bind(this);
     this.set = ((key: any, value?: any, options?: any) => {
       if (key === 'type' || (key && (key as any).type === 'type')) return this;
+      if (key === 'fill' && value && value !== 'rgba(0,0,0,0)' && value !== 'transparent') {
+        value = 'rgba(0,0,0,0)';
+      } else if (key === 'objectCaching') {
+        value = false;
+      } else if (key && typeof key === 'object' && !Array.isArray(key)) {
+        const patch = { ...(key as Record<string, unknown>) };
+        if (patch.fill && patch.fill !== 'rgba(0,0,0,0)' && patch.fill !== 'transparent') {
+          patch.fill = 'rgba(0,0,0,0)';
+        }
+        if ('objectCaching' in patch) patch.objectCaching = false;
+        key = patch;
+      }
       return originalSet(key, value, options);
     }) as typeof originalSet;
 
@@ -421,13 +440,28 @@ export class BusinessContainer extends Rect {
   }
 
   /**
-   * 2026-09-14 chenweihua：拉角缩放时把 scale 折进 width/height，保持 scaleX/Y=1。
-   * 避免非等比 scale 让标题/Overlay 错位、露蓝条。
+   * 2026-09-14 chenweihua：把 scale/flip/skew 折进宽高，保持几何正交（scale=1、无翻转无错切）。
+   * 对照现象：先拉边/角会走本方法，再移动无三角；纯移动若在 transform 已保存后才 bake，
+   * 会与 _currentTransform.original 的 scale/width 错位 → AABB 内大三角。
+   * 必须在 mouse:down:before（早于 _setupCurrentTransform）调用。
    */
   bakeScaleIntoDimensions(): boolean {
+    // 2026-09-14 chenweihua：每次交互都掐掉缓存/蓝底，即使 scale 已是 1
+    this.objectCaching = false;
+    (this as any)._cacheCanvas = null;
+    (this as any)._cacheContext = null;
+    this.fill = 'rgba(0,0,0,0)' as any;
+    this.dirty = true;
+
     const sx = this.scaleX || 1;
     const sy = this.scaleY || 1;
-    if (Math.abs(sx - 1) < 1e-6 && Math.abs(sy - 1) < 1e-6) {
+    const skewX = (this as any).skewX || 0;
+    const skewY = (this as any).skewY || 0;
+    const flipX = Boolean(this.flipX);
+    const flipY = Boolean(this.flipY);
+    const scaleOk = Math.abs(sx - 1) < 1e-6 && Math.abs(sy - 1) < 1e-6;
+    const skewOk = Math.abs(skewX) < 1e-6 && Math.abs(skewY) < 1e-6;
+    if (scaleOk && skewOk && !flipX && !flipY) {
       return false;
     }
     const w = Math.max(1, Math.abs((this.width || 0) * sx));
@@ -437,8 +471,15 @@ export class BusinessContainer extends Rect {
       height: h,
       scaleX: 1,
       scaleY: 1,
-      fill: 'rgba(0,0,0,0)'
-    });
+      flipX: false,
+      flipY: false,
+      skewX: 0,
+      skewY: 0,
+      originX: 'center',
+      originY: 'center',
+      fill: 'rgba(0,0,0,0)',
+      objectCaching: false
+    } as any);
     this.setCoords();
     return true;
   }
@@ -470,6 +511,30 @@ export class BusinessContainer extends Rect {
   }
 
   /**
+   * 2026-09-14 chenweihua：绕过 Rect 默认「建路径 + _renderFill(this.fill)」；
+   * 并永久关掉缓存，避免移动时用脏 cache 位图画出大三角。
+   */
+  drawObject(ctx: CanvasRenderingContext2D, forClipping?: boolean, context?: any): void {
+    this.objectCaching = false;
+    this.fill = 'rgba(0,0,0,0)' as any;
+    if (forClipping) {
+      ctx.save();
+      ctx.fillStyle = 'black';
+      const w = this.width || 0;
+      const h = this.height || 0;
+      ctx.fillRect(-w / 2, -h / 2, w, h);
+      ctx.restore();
+      return;
+    }
+    this._render(ctx);
+  }
+
+  /** 2026-09-14 chenweihua：业务容器永不走对象缓存 */
+  shouldCache(): boolean {
+    return false;
+  }
+
+  /**
    * 自定义渲染方法
    * @description 绘制业务容器：标题栏在容器上方
    * 结构：标题栏（在上方）+ 业务容器（高度不变）
@@ -492,9 +557,16 @@ export class BusinessContainer extends Rect {
       return;
     }
 
+    // 2026-09-14 chenweihua：选中/变换中标题只走 HTML 标题盾，避免 canvas 标题与盾叠画、露蓝条
+    const active = this.canvas?.getActiveObject?.() as any;
+    const isSelected =
+      active === this || (typeof active?.getObjects === 'function' && active.getObjects().includes(this));
+    if (isSelected || (this as any).isMoving || (this as any).__bcTransforming) {
+      return;
+    }
+
     // 绘制标题栏（在容器上方，覆盖容器，无间距）
     // 2026-09-14 chenweihua：标题与内容同坐标系，随对象一起缩放，与 HTML 标题盾对齐。
-    // 原先 ctx.scale(1/scaleX,1/scaleY) 在非等比拉角时会把标题拉歪，并露出底下蓝条。
     ctx.save();
     const x = -width / 2;
     const containerTop = -height / 2;
@@ -580,8 +652,8 @@ export class BusinessContainer extends Rect {
       ctx.closePath();
     };
 
-    // 2026-09-14 chenweihua：内容由 HTML Overlay 绘制。canvas 底必须始终透明，
-    // 否则 Overlay 矩阵略偏就会露出色块（三角/大色块）；拖动也不再填浅底。
+    // 2026-09-14 chenweihua：canvas 底必须始终透明。变换中若填白底，在 scale/skew/flip 残留
+    // 或 Overlay 矩阵略偏时，AABB 内会露出「左上大三角」；内容一律走 HTML Overlay。
     if (this.fill && this.fill !== 'rgba(0,0,0,0)' && this.fill !== 'transparent') {
       this.fill = 'rgba(0,0,0,0)';
     }
@@ -2476,7 +2548,10 @@ export class BusinessContainer extends Rect {
     ctx.save();
 
     // 设置填充样式
-    if (background.mode === 'custom') {
+    // 2026-09-14 chenweihua：变换中标题背景一律白，避免选中/历史 fill 把标题画成蓝条
+    if ((this as any).isMoving || (this as any).__bcTransforming) {
+      ctx.fillStyle = '#ffffff';
+    } else if (background.mode === 'custom') {
       if (background.type === 'color') {
         ctx.fillStyle = background.color;
       } else if (background.type === 'gradient' && background.gradientStart && background.gradientEnd) {
@@ -2745,6 +2820,9 @@ export class BusinessContainer extends Rect {
     // 原因：businessContainerData 可能包含嵌套的 Vue 响应式代理，structuredClone 无法序列化代理对象
     obj.businessContainerData = JSON.parse(JSON.stringify(toRaw(this.businessContainerData)));
     obj.type = 'BusinessContainer';
+    // 2026-09-14 chenweihua：持久化也写死透明底+关缓存，避免下次加载又用蓝底脏缓存出三角
+    obj.fill = 'rgba(0,0,0,0)';
+    obj.objectCaching = false;
     // 手动保存 id 和 name 属性（fabric.js 默认不序列花这些）
     obj.id = this.id;
     obj.name = this.name;
@@ -2767,10 +2845,18 @@ export class BusinessContainer extends Rect {
       group: _ignoredGroup,
       ...rest
     } = object;
+    // 2026-09-14 chenweihua：反序列化入参直接掐掉蓝底与缓存
+    rest.fill = 'rgba(0,0,0,0)';
+    rest.objectCaching = false;
     const container = new BusinessContainer(rest);
+    container.objectCaching = false;
+    container.fill = 'rgba(0,0,0,0)' as any;
     if (businessContainerData) {
       container.businessContainerData = businessContainerData;
       container._applyBorderRadius();
+    }
+    if (typeof container.bakeScaleIntoDimensions === 'function') {
+      container.bakeScaleIntoDimensions();
     }
     return Promise.resolve(container);
   }

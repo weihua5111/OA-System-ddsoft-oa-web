@@ -13,6 +13,11 @@ import { localStg } from '@/utils/storage';
 import { getCurrentBackend, getLoginUser } from '@/utils/sso';
 import { getRouteName } from '@/router/elegant/transform';
 
+/** 2026-09-14 chenweihua：项目编辑器深链（含 /design/editor/:projectId） */
+function isDesignEditorPath(path: string): boolean {
+  return path === '/design/editor' || path.startsWith('/design/editor/');
+}
+
 function restoreSSOLoginFromUrl(to: RouteLocationNormalized): boolean {
   const params = new URLSearchParams(window.location.search);
   const token = params.get('token');
@@ -189,7 +194,7 @@ export function createRouteGuard(router: Router) {
 
     let location: RouteLocationRaw | null = null;
     try {
-      location = await initRoute(to);
+      location = await initRoute(router, to);
     } catch (e) {
       console.error('[router-guard] initRoute 抛错，强制跳转到登录页:', e);
       const authStore = useAuthStore();
@@ -256,11 +261,12 @@ export function createRouteGuard(router: Router) {
   });
 }
 
-async function initRoute(to: RouteLocationNormalized): Promise<RouteLocationRaw | null> {
+async function initRoute(router: Router, to: RouteLocationNormalized): Promise<RouteLocationRaw | null> {
   const routeStore = useRouteStore();
 
   const notFoundRoute: RouteKey = 'not-found';
   const isNotFoundRoute = to.name === notFoundRoute;
+  const designEditorPath = typeof to.path === 'string' && isDesignEditorPath(to.path);
 
   if (!routeStore.isInitConstantRoute) {
     await routeStore.initConstantRoute();
@@ -274,6 +280,40 @@ async function initRoute(to: RouteLocationNormalized): Promise<RouteLocationRaw 
     };
 
     return location;
+  }
+
+  // 2026-09-14 chenweihua：有效 /design/editor* 偶发 404 的根因——
+  // initAuthRoute→resetVueRoutes 会短暂拆掉 constant 里的编辑器路由，当前 URL 被打成 not-found；
+  // 旧逻辑用「path 像编辑器 + not-found.meta.constant」误判为可放行，于是停在 404；刷新后路由已装齐就正常。
+  // 这里：命中 not-found 的编辑器深链必须等路由装回后再 rematch，绝不放行 404。
+  if (isNotFoundRoute && designEditorPath) {
+    if (!routeStore.isInitAuthRoute) {
+      try {
+        await ensureAuthRouteInit(routeStore);
+      } catch (e) {
+        console.error('[initAuthRoute] design editor 深链恢复失败:', e);
+        return {
+          name: 'login' as RouteKey,
+          replace: true,
+          query: {}
+        };
+      }
+    }
+    const resolved = router.resolve({
+      path: to.path,
+      query: to.query,
+      hash: to.hash
+    });
+    if (resolved.name && resolved.name !== notFoundRoute) {
+      return {
+        path: to.fullPath,
+        replace: true,
+        query: to.query,
+        hash: to.hash
+      };
+    }
+    // builtin 已注册仍解析不到 → 真 404，不再死循环 rematch
+    return null;
   }
 
   const isLogin = Boolean(getToken());
@@ -290,13 +330,10 @@ async function initRoute(to: RouteLocationNormalized): Promise<RouteLocationRaw 
   }
 
   if (!routeStore.isInitAuthRoute) {
-    // 20260913-chenweihua-design 编辑器为 constant 深链：菜单/用户路由与画板无关，后台初始化不挡放行
-    const isDesignEditorConstant =
-      Boolean(to.meta.constant) &&
-      typeof to.path === 'string' &&
-      (to.path === '/design/editor' || to.path.startsWith('/design/editor/'));
+    // 2026-09-14 chenweihua：仅「真正命中」编辑器路由时后台初始化；排除 not-found 误判
+    const isDesignEditorHit = designEditorPath && !isNotFoundRoute && Boolean(to.meta.constant);
 
-    if (isDesignEditorConstant) {
+    if (isDesignEditorHit) {
       void ensureAuthRouteInit(routeStore).catch(e => {
         console.error('[initAuthRoute] 后台初始化失败:', e);
       });

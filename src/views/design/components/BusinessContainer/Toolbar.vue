@@ -164,11 +164,18 @@ const handleDelete = () => {
 
 const handleDeleteConfirm = () => {
   if (!pendingDeleteId.value) return;
+  // 2026-09-14 chenweihua：先收起工具条再删，并立刻 requestRenderAll，保证画布与 Overlay 同步消失
   visible.value = false;
-  const { deleteElement } = useHandleElement();
-  deleteElement(pendingDeleteId.value);
-  emit('deleted');
+  isContainerHovering.value = false;
+  isToolbarHovering.value = false;
+  const id = pendingDeleteId.value;
   pendingDeleteId.value = null;
+  const { deleteElement } = useHandleElement();
+  deleteElement(id);
+  emit('deleted');
+  const [canvas] = useCanvas();
+  canvas?.discardActiveObject?.();
+  canvas?.requestRenderAll?.();
 };
 
 const handleDeleteCancel = () => {

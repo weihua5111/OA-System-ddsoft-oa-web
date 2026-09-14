@@ -1,14 +1,14 @@
 import type { RouteLocationNormalized } from 'vue-router';
 import type { CustomRoute } from '@elegant-router/types';
-import { layouts, views as elegantViews } from '../elegant/imports';
-import { getRoutePath, transformElegantRoutesToVueRoutes } from '../elegant/transform';
 import { extendedViews } from '@/store/modules/route/extended-views';
+import { views as elegantViews, layouts } from '../elegant/imports';
+import { getRoutePath, transformElegantRoutesToVueRoutes } from '../elegant/transform';
 
 // 20260828-原来 VITE_ROUTE_HOME 未设置时默认 '/home'，但 /home 已被移除（与 /wecom/workbench 同组件的冗余路由）。
 // 现在统一默认到 /wecom/workbench，配合 createRootRedirect 自动附加 _nav=1，避免重复"工作台"标签页。
 const rootRedirectHomePath = getRoutePath(import.meta.env.VITE_ROUTE_HOME) || '/wecom/workbench';
 
-/** 根路由重定向到首页时保留 query（SSO 回调见 `/?token=...`）*/
+/** 根路由重定向到首页时保留 query（SSO 回调见 `/?token=...`） */
 export function createRootRedirect(homePath: string) {
   return (to: RouteLocationNormalized) => {
     const query = { ...to.query };
@@ -471,9 +471,44 @@ const AVUE_CONFIG_PREVIEW_ROUTE: CustomRoute = {
   }
 };
 
+// ============================================================
+// 2026-09-14 chenweihua-【修复 /design/editor/:projectId 偶发 404】
+// 编辑器路由原先只在 constantRoutes，会随 initAuthRoute→resetVueRoutes 被整表拆掉再装回。
+// 拆装窗口内当前 URL 会匹配到 not-found；守卫旧逻辑还误放行 → 偶发 404，刷新才好。
+// 注册为 builtin：vue-router 启动即存在，不受 resetVueRoutes 影响（removeRouteFns 不含 builtin）。
+// name 用连字符无下划线 → singleLevel 正确解析 layout.blank$view.design-entry_Editor。
+// ============================================================
+const DESIGN_EDITOR_ROUTE: CustomRoute = {
+  name: 'design-editor',
+  path: '/design/editor',
+  component: 'layout.blank$view.design-entry_Editor',
+  meta: {
+    title: 'design_editor',
+    i18nKey: 'route.design_editor',
+    icon: 'lucide:pencil-ruler',
+    constant: true,
+    hideInMenu: true
+  }
+};
+const DESIGN_EDITOR_PROJECT_ROUTE: CustomRoute = {
+  name: 'design-editor-project',
+  path: '/design/editor/:projectId',
+  component: 'layout.blank$view.design-entry_Editor',
+  props: true,
+  meta: {
+    title: 'design_editor',
+    i18nKey: 'route.design_editor',
+    icon: 'lucide:pencil-ruler',
+    constant: true,
+    hideInMenu: true
+  }
+};
+
 /** builtin routes, it must be constant and setup in vue-router */
 const builtinRoutes: CustomRoute[] = [
   ROOT_ROUTE,
+  DESIGN_EDITOR_ROUTE,
+  DESIGN_EDITOR_PROJECT_ROUTE,
   WORKFLOW_FORM_DETAIL_ROUTE,
   SYSTEM_ROLE_ROUTE,
   WECOM_TRAINING_ROUTE,
