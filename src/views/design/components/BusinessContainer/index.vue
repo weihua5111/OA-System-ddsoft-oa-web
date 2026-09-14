@@ -74,8 +74,8 @@
     </el-dialog>
 
     <!-- 编辑器内的内容覆盖层 - 轮播图始终显示，其他类型在弹窗关闭时显示 -->
-    <!-- 2026-09-14 chenweihua：拖动中隐藏 HTML 覆盖层，避免残影并减轻主线程压力 -->
-    <div class="bc-editor-overlays" :class="{ 'bc-overlays-dragging': overlaysHiddenForDrag }">
+    <!-- 2026-09-14 chenweihua：拖动中不隐藏（隐藏会双标题/三角/露蓝）；仅轻量跟 transform -->
+    <div class="bc-editor-overlays">
       <div
         v-for="overlay in containerOverlays"
         :key="overlay.id"
@@ -718,9 +718,8 @@ interface ContainerOverlay {
 }
 
 const containerOverlays = ref<ContainerOverlay[]>([])
-/** 2026-09-14 chenweihua：拖动/缩放中隐藏覆盖层，消除残影 */
-const overlaysHiddenForDrag = ref(false)
-let updateTimer: number | null = null
+/** 2026-09-14 chenweihua：交互中只刷 transform，避免深拷贝卡顿；绝不整层隐藏 */
+const isOverlayInteracting = ref(false)
 let rafPending = false
 
 const toolbarRef = ref<InstanceType<typeof Toolbar> | null>(null)
@@ -953,26 +952,62 @@ const updateOverlays = () => {
   containerOverlays.value = overlays
 }
 
-// 节流版本的 updateOverlays，使用 RAF 限制更新频率，提升性能
+// 节流：交互中轻量跟矩阵，静止时全量重建
 const throttledUpdateOverlays = () => {
-  // 拖动中不更新 DOM 覆盖层（已隐藏），松手后再刷一次
-  if (overlaysHiddenForDrag.value) return
   if (rafPending) return
   rafPending = true
   requestAnimationFrame(() => {
     rafPending = false
-    if (overlaysHiddenForDrag.value) return
-    updateOverlays()
+    if (isOverlayInteracting.value) {
+      syncOverlayTransforms()
+    } else {
+      updateOverlays()
+    }
   })
 }
 
-const beginOverlayDragHide = () => {
-  overlaysHiddenForDrag.value = true
+/**
+ * 2026-09-14 chenweihua：拖动/缩放帧只改 transform/宽高，不 deep clone、不换 overlay 对象。
+ * 整层隐藏 Overlay 会让标题盾消失→露蓝，且松手后易残留双标题/大三角。
+ */
+const syncOverlayTransforms = () => {
+  const [canvas] = useCanvas()
+  if (!canvas) return
+  const vpt = canvas.viewportTransform || [1, 0, 0, 1, 0, 0]
+  const byId = new Map()
+  canvas.getObjects().forEach((obj) => {
+    if (obj.type === 'BusinessContainer' || obj.type === 'businesscontainer') {
+      byId.set(obj.id, obj)
+    }
+  })
+
+  containerOverlays.value.forEach((overlay) => {
+    const container = byId.get(overlay.id)
+    if (!container || container.visible === false) return
+
+    const width = Math.abs(container.width || 0)
+    const height = Math.abs(container.height || 0)
+    const fullM = util.multiplyTransformMatrices(vpt, container.calcTransformMatrix())
+    const d = util.qrDecompose(fullM)
+    const skewPart = d.skewX ? ` skewX(${d.skewX}deg)` : ''
+    const transformStr =
+      `translate(${d.translateX}px, ${d.translateY}px) rotate(${d.angle}deg) ` +
+      `scale(${d.scaleX}, ${d.scaleY})${skewPart} translate(-50%, -50%)`
+
+    if (!overlay.style) overlay.style = {}
+    overlay.style.width = `${width}px`
+    overlay.style.height = `${height}px`
+    overlay.style.transform = transformStr
+  })
 }
 
-const endOverlayDragHide = () => {
-  if (!overlaysHiddenForDrag.value) return
-  overlaysHiddenForDrag.value = false
+const beginOverlayInteract = () => {
+  isOverlayInteracting.value = true
+}
+
+const endOverlayInteract = () => {
+  if (!isOverlayInteracting.value) return
+  isOverlayInteracting.value = false
   updateOverlays()
 }
 
@@ -987,12 +1022,12 @@ onMounted(() => {
       clearInterval(canvasCheckTimer)
 
       canvas.on('after:render', throttledUpdateOverlays)
-      canvas.on('object:modified', endOverlayDragHide)
-      canvas.on('object:moving', beginOverlayDragHide)
-      canvas.on('object:scaling', beginOverlayDragHide)
-      canvas.on('object:rotating', beginOverlayDragHide)
-      canvas.on('object:resizing', beginOverlayDragHide)
-      canvas.on('mouse:up', endOverlayDragHide)
+      canvas.on('object:modified', endOverlayInteract)
+      canvas.on('object:moving', beginOverlayInteract)
+      canvas.on('object:scaling', beginOverlayInteract)
+      canvas.on('object:rotating', beginOverlayInteract)
+      canvas.on('object:resizing', beginOverlayInteract)
+      canvas.on('mouse:up', endOverlayInteract)
       canvas.on('mouse:wheel', throttledUpdateOverlays)
       canvas.on('viewport:transform', throttledUpdateOverlays)
       canvas.on('object:added', updateOverlays)
@@ -1030,12 +1065,12 @@ onUnmounted(() => {
   const [canvas] = useCanvas()
   if (canvas) {
     canvas.off('after:render', throttledUpdateOverlays)
-    canvas.off('object:modified', endOverlayDragHide)
-    canvas.off('object:moving', beginOverlayDragHide)
-    canvas.off('object:scaling', beginOverlayDragHide)
-    canvas.off('object:rotating', beginOverlayDragHide)
-    canvas.off('object:resizing', beginOverlayDragHide)
-    canvas.off('mouse:up', endOverlayDragHide)
+    canvas.off('object:modified', endOverlayInteract)
+    canvas.off('object:moving', beginOverlayInteract)
+    canvas.off('object:scaling', beginOverlayInteract)
+    canvas.off('object:rotating', beginOverlayInteract)
+    canvas.off('object:resizing', beginOverlayInteract)
+    canvas.off('mouse:up', endOverlayInteract)
     canvas.off('mouse:wheel', throttledUpdateOverlays)
     canvas.off('viewport:transform', throttledUpdateOverlays)
     canvas.off('object:added', updateOverlays)
@@ -1241,11 +1276,6 @@ onUnmounted(() => {
   width: 100%;
   height: 100%;
   pointer-events: none; // 容器本身不响应事件
-
-  // 2026-09-14 chenweihua：拖动中整层隐藏，避免 HTML 残影
-  &.bc-overlays-dragging {
-    visibility: hidden;
-  }
 }
 
 .bc-overlay-item {

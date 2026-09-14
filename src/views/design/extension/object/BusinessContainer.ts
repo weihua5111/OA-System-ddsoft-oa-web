@@ -573,11 +573,12 @@ export class BusinessContainer extends Rect {
       ctx.closePath();
     };
 
-    // 2026-09-14 chenweihua：静止时透明（内容由 HTML Overlay 画）；拖动中 Overlay 已隐藏，
-    // 用浅底避免「空框」，并杜绝静止时不透明底错位露三角。
-    ctx.fillStyle = (this as any).isMoving ? '#f0f2f5' : 'rgba(0, 0, 0, 0)';
-
-    // 绘制背景（透明占位，保留路径便于裁剪/描边）
+    // 2026-09-14 chenweihua：内容由 HTML Overlay 绘制。canvas 底必须始终透明，
+    // 否则 Overlay 矩阵略偏就会露出色块（三角/大色块）；拖动也不再填浅底。
+    if (this.fill && this.fill !== 'rgba(0,0,0,0)' && this.fill !== 'transparent') {
+      this.fill = 'rgba(0,0,0,0)';
+    }
+    ctx.fillStyle = 'rgba(0, 0, 0, 0)';
     createRoundedRectPath();
     ctx.fill();
 

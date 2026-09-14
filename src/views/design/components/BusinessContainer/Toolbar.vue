@@ -83,6 +83,7 @@ const hideToolbar = () => {
 
 let hideTimer: ReturnType<typeof setTimeout> | null = null;
 
+// 2026-09-14 chenweihua：离开元素后延时 2s 再隐藏；鼠标在工具条上则始终保留
 const delayedHideCheck = () => {
   if (hideTimer) clearTimeout(hideTimer);
   hideTimer = setTimeout(() => {
@@ -90,7 +91,7 @@ const delayedHideCheck = () => {
       visible.value = false;
     }
     hideTimer = null;
-  }, 1500);
+  }, 2000);
 };
 
 const cancelHideTimer = () => {
@@ -189,16 +190,19 @@ watch(
   { immediate: true }
 );
 
-// 2026-09-14 chenweihua：拖动中隐藏工具条，不跟元素移动；松手后若仍悬停再显示
+// 2026-09-14 chenweihua：拖动中隐藏工具条，不跟元素移动；松手后若鼠标仍在元素上再显示
 const onDragStart = () => {
   isDragging.value = true;
   visible.value = false;
   cancelHideTimer();
 };
 
-const onDragEnd = () => {
+const onDragEnd = (e?: any) => {
   isDragging.value = false;
-  if (isContainerHovering.value && props.container) {
+  if (!props.container) return;
+  const stillOnContainer = isContainerHovering.value || e?.target === props.container;
+  if (stillOnContainer) {
+    isContainerHovering.value = true;
     showToolbar();
   }
 };

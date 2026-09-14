@@ -202,6 +202,12 @@ const initCanvas = () => {
     if ((obj as any).minScaleLimit == null || (obj as any).minScaleLimit < 0.01) {
       patch.minScaleLimit = 0.01;
     }
+    // 2026-09-14 chenweihua：业务容器内容走 Overlay，入画强制透明 fill，杜绝历史蓝底露三角
+    const isBC =
+      obj.type === 'BusinessContainer' || obj.type === 'businesscontainer' || (obj as any).name === 'BusinessContainer';
+    if (isBC && obj.fill && obj.fill !== 'rgba(0,0,0,0)' && obj.fill !== 'transparent') {
+      patch.fill = 'rgba(0,0,0,0)';
+    }
     if (Object.keys(patch).length) obj.set(patch);
   });
 
