@@ -79,6 +79,8 @@ export class BusinessContainer extends Rect {
   constructor(options: Partial<BusinessContainerProps> = {}) {
     // 设置默认值
     // 2026-09-14 chenweihua：先展开 options，再强制透明 fill / 关缓存，避免创建参数把蓝底盖回来
+    // 20260915-chenweihua-Fabric6 type 只读，options 带 type 会打 "Setting type has no effect"
+    const { type: _ignoredType, ...safeOptions } = (options || {}) as Record<string, unknown>;
     const defaultOptions: Partial<BusinessContainerProps> = {
       width: 300,
       height: 200,
@@ -88,7 +90,7 @@ export class BusinessContainer extends Rect {
       ry: 0,
       originX: 'center',
       originY: 'center',
-      ...options,
+      ...(safeOptions as Partial<BusinessContainerProps>),
       fill: 'rgba(0,0,0,0)',
       objectCaching: false
     };
@@ -2854,6 +2856,7 @@ export class BusinessContainer extends Rect {
     // 排除不应传给构造函数内部属性
     const {
       businessContainerData,
+      type: _ignoredType,
       controls: _ignoredControls,
       canvas: _ignoredCanvas,
       oCoords: _ignoredOCoords,

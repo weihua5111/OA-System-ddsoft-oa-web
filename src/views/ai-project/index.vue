@@ -509,7 +509,7 @@ onMounted(() => {
           <div class="selector-field">
             <NButton quaternary type="primary" size="small" @click="openUserSelector">
               <template #icon>
-                <icon-material-symbols:add class="field-icon" />
+                <i class="field-icon i-material-symbols:add"></i>
               </template>
               选择人员
             </NButton>

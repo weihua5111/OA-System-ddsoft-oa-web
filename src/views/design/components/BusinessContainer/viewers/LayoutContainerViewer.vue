@@ -46,6 +46,14 @@ const config = computed(() => {
   if (typeof (src.navMenu as any)?.showIndicator !== 'boolean') {
     navMenu.showIndicator = String((src.navMenu as any)?.indicatorStyle || '') !== 'none';
   }
+  // 20260915-chenweihua-落库/表单可能是字符串，统一成 number，避免 Brand 等 prop 类型告警
+  const bfs = Number(navMenu.brandTitleFontSize);
+  navMenu.brandTitleFontSize =
+    Number.isFinite(bfs) && bfs > 0 ? Math.floor(bfs) : defaultLayoutNavMenuConfig.brandTitleFontSize;
+  const nfs = Number(navMenu.fontSize);
+  navMenu.fontSize = Number.isFinite(nfs) && nfs > 0 ? Math.floor(nfs) : defaultLayoutNavMenuConfig.fontSize;
+  const nis = Number(navMenu.iconSize);
+  navMenu.iconSize = Number.isFinite(nis) && nis > 0 ? Math.floor(nis) : defaultLayoutNavMenuConfig.iconSize;
   return {
     ...d,
     ...src,
