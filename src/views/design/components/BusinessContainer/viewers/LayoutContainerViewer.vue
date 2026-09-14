@@ -9,13 +9,17 @@ import { type MenuItem as AdminMenuItem, fetchGetMenuByMenuType } from '@/servic
 import {
   type LayoutContainerConfig,
   defaultLayoutContainerConfig,
+  defaultLayoutMainPadding,
   defaultLayoutNavMenuConfig,
   resolveLayoutIndicatorStyle
 } from '@/views/design/types/businessContainer';
 import { toLayoutBgStyle } from '@/views/design/utils/layoutBackground';
 import { loadRouteLeafComponent, resolveLayoutMainTarget } from '@/views/design/utils/layoutMainTarget';
 import { buildAdminMenuTree, extractAdminMenuList } from '@/views/design/utils/menuAdminTree';
+import LayoutNavBrand from './LayoutNavBrand.vue';
 import LayoutNavElMenu from './LayoutNavElMenu.vue';
+import LayoutNavMorePanel from './LayoutNavMorePanel.vue';
+import LayoutNavUser from './LayoutNavUser.vue';
 import type { LayoutNavNode } from './LayoutNavMenuTree.vue';
 
 const props = withDefaults(
@@ -38,6 +42,10 @@ const config = computed(() => {
   const menuLayout = (src.menuLayout || d.menuLayout) === 'left' ? 'left' : 'top';
   const navMenu = { ...defaultLayoutNavMenuConfig, ...(src.navMenu || {}) };
   navMenu.indicatorStyle = resolveLayoutIndicatorStyle(menuLayout, navMenu.indicatorStyle);
+  // 20260914-chenweihua-旧数据无 showIndicator 时按 style=none 推断
+  if (typeof (src.navMenu as any)?.showIndicator !== 'boolean') {
+    navMenu.showIndicator = String((src.navMenu as any)?.indicatorStyle || '') !== 'none';
+  }
   return {
     ...d,
     ...src,
@@ -46,11 +54,26 @@ const config = computed(() => {
     headerBackground: { ...d.headerBackground, ...(src.headerBackground || {}) },
     asideBackground: { ...d.asideBackground, ...(src.asideBackground || {}) },
     mainBackground: { ...d.mainBackground, ...(src.mainBackground || {}) },
-    footerBackground: { ...d.footerBackground, ...(src.footerBackground || {}) }
+    footerBackground: { ...d.footerBackground, ...(src.footerBackground || {}) },
+    mainPadding: { ...defaultLayoutMainPadding(), ...(src.mainPadding || {}) },
+    mainBorderRadius: Number(src.mainBorderRadius) > 0 ? Math.floor(Number(src.mainBorderRadius)) : 0
   };
 });
 
 const navMenu = computed(() => config.value.navMenu);
+
+/**
+ * 20260914-chenweihua-区域背景由 header/aside 承担；菜单条透明以免盖住区域背景
+ * 菜单项悬停/选中色仍走 CSS 变量
+ */
+const navMenuForEl = computed(() => {
+  const n = navMenu.value;
+  const layout = config.value.menuLayout;
+  const region = layout === 'left' ? config.value.asideBackground : config.value.headerBackground;
+  const regionActive = region && region.type && region.type !== 'none';
+  if (!regionActive) return n;
+  return { ...n, backgroundColor: 'transparent' };
+});
 
 /** 20260914-chenweihua-菜单扩展样式（Element Menu 无对应属性，用 CSS 变量） */
 const menuExtraStyle = computed(() => {
@@ -77,8 +100,10 @@ const menuExtraStyle = computed(() => {
 });
 
 const menuClassList = computed(() => {
-  const style = navMenu.value.indicatorStyle || 'none';
-  return ['lc-el-menu', style !== 'none' ? `lc-indicator--${style}` : ''];
+  const n = navMenu.value;
+  const on = Boolean(n.showIndicator) && n.indicatorStyle && n.indicatorStyle !== 'none';
+  const style = n.indicatorStyle || 'none';
+  return ['lc-el-menu', on ? `lc-indicator--${style}` : '', on ? 'lc-indicator-on' : 'lc-indicator-off'];
 });
 
 const menuTopClassList = computed(() => [...menuClassList.value, 'lc-el-menu--top']);
@@ -131,6 +156,28 @@ const asideBgStyle = computed(() => toLayoutBgStyle(config.value.asideBackground
 const mainBgStyle = computed(() => toLayoutBgStyle(config.value.mainBackground));
 const footerBgStyle = computed(() => toLayoutBgStyle(config.value.footerBackground));
 
+/** 20260914-chenweihua-主区边距用 CSS 变量，才能压过 el-main 的 padding:!important */
+const mainPadStyle = computed(() => {
+  const p = config.value.mainPadding || defaultLayoutMainPadding();
+  const n = (v: number) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.floor(Number(v)) : 0);
+  const radius = Number(config.value.mainBorderRadius);
+  const r = Number.isFinite(radius) && radius > 0 ? Math.floor(radius) : 0;
+  return {
+    '--lc-main-pad-t': `${n(p.top)}px`,
+    '--lc-main-pad-r': `${n(p.right)}px`,
+    '--lc-main-pad-b': `${n(p.bottom)}px`,
+    '--lc-main-pad-l': `${n(p.left)}px`,
+    '--lc-main-radius': `${r}px`
+  } as Record<string, string>;
+});
+
+const mainAreaStyle = computed(() => ({
+  ...mainBgStyle.value,
+  ...mainPadStyle.value
+}));
+
+const topMenuAlign = computed(() => (navMenu.value.topMenuAlign === 'center' ? 'center' : 'left'));
+
 const rootStyle = computed(() => ({
   width: props.width ? `${props.width}px` : '100%',
   height: props.height ? `${props.height}px` : '100%',
@@ -145,6 +192,57 @@ const activeIndex = ref('');
 const activeTarget = ref('');
 /** 强制 el-menu 在 defaultActive 变化时重挂，default-active 仅初始化生效 */
 const menuRenderKey = ref(0);
+
+/** 20260914-chenweihua-N≤0 全部显示；否则主区前 N 个一级，其余进更多 */
+const visibleCountSafe = computed(() => {
+  const n = Number(navMenu.value.visibleCount);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return Math.floor(n);
+});
+
+const visibleMenuTree = computed(() => {
+  const roots = menuTree.value;
+  const n = visibleCountSafe.value;
+  if (!n || n >= roots.length) return roots;
+  return roots.slice(0, n);
+});
+
+const overflowMenuTree = computed(() => {
+  const roots = menuTree.value;
+  const n = visibleCountSafe.value;
+  if (!n || n >= roots.length) return [] as LayoutNavNode[];
+  return roots.slice(n);
+});
+
+const showMore = computed(() => overflowMenuTree.value.length > 0);
+
+const showBrand = computed(
+  () => Boolean(navMenu.value.showBrand) && Boolean(navMenu.value.brandLogoUrl || navMenu.value.brandTitle)
+);
+
+/** 20260914-chenweihua-有菜单或开了用户头像时渲染导航壳 */
+const showNavShell = computed(
+  () => (menuReady.value && menuTree.value.length > 0) || Boolean(navMenu.value.showUserAvatar)
+);
+
+const showNavMenu = computed(() => menuReady.value && menuTree.value.length > 0);
+
+function resolveNodeIntro(node: AdminMenuItem): string {
+  // 20260914-chenweihua-简述：副名称1→2→3（后端字段 subNameTre）
+  return String(
+    (node as any).subNameOne ||
+      (node as any).subNameTwo ||
+      (node as any).subNameTre ||
+      (node as any).subNameThree ||
+      (node as any).remark ||
+      (node as any).description ||
+      ''
+  ).trim();
+}
+
+function resolveNodeIcon(node: AdminMenuItem): string {
+  return String(node.icon || (node as any).iconPath || '').trim();
+}
 
 function resolveNodeTarget(node: AdminMenuItem): string {
   const href = String(node.href || '').trim();
@@ -166,6 +264,8 @@ function toNavNodes(nodes: AdminMenuItem[]): LayoutNavNode[] {
         id: idOf(n),
         name: String(n.name || ''),
         target: resolveNodeTarget(n),
+        icon: resolveNodeIcon(n),
+        intro: resolveNodeIntro(n),
         children
       };
     })
@@ -343,22 +443,47 @@ const resolvedFooterUrl = computed(() => {
     <component is="style">{{ popupStyleText }}</component>
     <ElContainer v-if="config.menuLayout === 'left'" class="lc-root" :direction="rootDirection">
       <ElAside v-if="config.showAside" :width="config.asideWidth" class="lc-aside" :style="asideBgStyle">
-        <LayoutNavElMenu
-          v-if="menuReady && menuTree.length"
-          key-prefix="aside"
-          :nav-menu="navMenu"
-          :menu-tree="menuTree"
-          :active-index="activeIndex"
-          :menu-render-key="menuRenderKey"
-          :menu-class="menuClassList"
-          :menu-style="menuExtraStyle"
-          :popup-class="popupClass"
-          @select="onMenuSelect"
-        />
+        <div v-if="showNavShell" class="lc-nav-shell lc-nav-shell--side">
+          <template v-if="showNavMenu">
+            <LayoutNavBrand
+              v-if="showBrand"
+              side
+              :logo-url="navMenu.brandLogoUrl"
+              :title="navMenu.brandTitle"
+              :title-color="navMenu.brandTitleColor"
+              :title-font-size="navMenu.brandTitleFontSize"
+            />
+            <!-- 20260914-chenweihua-更多紧跟第 N 项，不随 flex 顶到底 -->
+            <div class="lc-nav-menu-cluster lc-nav-menu-cluster--side">
+              <LayoutNavElMenu
+                key-prefix="aside"
+                :nav-menu="navMenuForEl"
+                :menu-tree="visibleMenuTree"
+                :active-index="activeIndex"
+                :menu-render-key="menuRenderKey"
+                :menu-class="menuClassList"
+                :menu-style="menuExtraStyle"
+                :popup-class="popupClass"
+                @select="onMenuSelect"
+              />
+              <LayoutNavMorePanel
+                v-if="showMore"
+                :items="overflowMenuTree"
+                :more-style="navMenu.moreStyle"
+                :more-icon-url="navMenu.moreIconUrl"
+                :active-index="activeIndex"
+                placement="right-start"
+                @select="onMenuSelect"
+              />
+            </div>
+          </template>
+          <div v-else class="lc-empty lc-empty--grow">{{ menuPlaceholder }}</div>
+          <LayoutNavUser v-if="navMenu.showUserAvatar" side />
+        </div>
         <div v-else class="lc-empty">{{ menuPlaceholder }}</div>
       </ElAside>
       <ElContainer direction="vertical" class="lc-inner">
-        <ElMain class="lc-main" :style="mainBgStyle">
+        <ElMain class="lc-main" :style="mainAreaStyle">
           <div v-if="showMainEmbed" class="lc-embed">
             <KeepAlive>
               <component :is="embedComp" :key="mainResolved.appPath" />
@@ -391,21 +516,51 @@ const resolvedFooterUrl = computed(() => {
 
     <ElContainer v-else class="lc-root" :direction="rootDirection">
       <ElHeader v-if="config.showHeader" :height="config.headerHeight" class="lc-header" :style="headerBgStyle">
-        <LayoutNavElMenu
-          v-if="menuReady && menuTree.length"
-          key-prefix="header"
-          :nav-menu="navMenu"
-          :menu-tree="menuTree"
-          :active-index="activeIndex"
-          :menu-render-key="menuRenderKey"
-          :menu-class="menuTopClassList"
-          :menu-style="menuExtraStyle"
-          :popup-class="popupClass"
-          @select="onMenuSelect"
-        />
+        <div
+          v-if="showNavShell"
+          class="lc-nav-shell lc-nav-shell--top"
+          :class="topMenuAlign === 'center' ? 'lc-nav-shell--top-center' : 'lc-nav-shell--top-left'"
+        >
+          <template v-if="showNavMenu">
+            <LayoutNavBrand
+              v-if="showBrand"
+              :logo-url="navMenu.brandLogoUrl"
+              :title="navMenu.brandTitle"
+              :title-color="navMenu.brandTitleColor"
+              :title-font-size="navMenu.brandTitleFontSize"
+            />
+            <!-- 20260914-chenweihua-更多紧跟第 N 项；顶栏可居左/居中 -->
+            <div
+              class="lc-nav-menu-cluster lc-nav-menu-cluster--top"
+              :class="topMenuAlign === 'center' ? 'is-center' : 'is-left'"
+            >
+              <LayoutNavElMenu
+                key-prefix="header"
+                :nav-menu="navMenuForEl"
+                :menu-tree="visibleMenuTree"
+                :active-index="activeIndex"
+                :menu-render-key="menuRenderKey"
+                :menu-class="menuTopClassList"
+                :menu-style="menuExtraStyle"
+                :popup-class="popupClass"
+                @select="onMenuSelect"
+              />
+              <LayoutNavMorePanel
+                v-if="showMore"
+                :items="overflowMenuTree"
+                :more-style="navMenu.moreStyle"
+                :more-icon-url="navMenu.moreIconUrl"
+                :active-index="activeIndex"
+                @select="onMenuSelect"
+              />
+            </div>
+          </template>
+          <div v-else class="lc-empty lc-empty--grow">{{ menuPlaceholder }}</div>
+          <LayoutNavUser v-if="navMenu.showUserAvatar" />
+        </div>
         <div v-else class="lc-empty">{{ menuPlaceholder }}</div>
       </ElHeader>
-      <ElMain class="lc-main" :style="mainBgStyle">
+      <ElMain class="lc-main" :style="mainAreaStyle">
         <div v-if="showMainEmbed" class="lc-embed">
           <KeepAlive>
             <component :is="embedComp" :key="mainResolved.appPath" />
@@ -466,10 +621,83 @@ const resolvedFooterUrl = computed(() => {
   border-bottom: 1px solid #ebeef5;
 }
 
+/* 20260914-chenweihua-品牌 + 菜单集群(含更多) + 用户 横/纵排布 */
+.lc-nav-shell {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  box-sizing: border-box;
+}
+
+.lc-nav-shell--top {
+  flex-direction: row;
+  align-items: center;
+}
+
+.lc-nav-shell--side {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+/* 菜单+更多成组，宽度随内容，更多紧贴第 N 项 */
+.lc-nav-menu-cluster {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 0;
+}
+
+.lc-nav-menu-cluster--top {
+  flex: 1;
+  overflow: hidden;
+}
+
+.lc-nav-menu-cluster--top.is-left {
+  justify-content: flex-start;
+}
+
+.lc-nav-menu-cluster--top.is-center {
+  justify-content: center;
+}
+
+.lc-nav-menu-cluster--side {
+  flex: 1;
+  flex-direction: column;
+  align-items: stretch;
+  overflow: auto;
+}
+
+.lc-nav-menu-cluster :deep(.lc-el-menu) {
+  flex: 0 1 auto;
+  width: auto !important;
+  min-width: 0;
+  background-color: transparent !important;
+  border-right: none;
+}
+
+.lc-nav-menu-cluster--top :deep(.el-menu--horizontal) {
+  display: inline-flex;
+  width: auto !important;
+  border-bottom: none;
+}
+
+.lc-nav-menu-cluster--side :deep(.lc-el-menu) {
+  width: 100% !important;
+  height: auto;
+}
+
+.lc-empty--grow {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
 .lc-el-menu {
   border-right: none;
   height: 100%;
-  width: 100%;
+  /* 宽度由 menu-cluster 控制：顶栏 auto、侧栏 100% */
+  background-color: transparent;
 }
 
 .lc-el-menu :deep(.el-menu-item),
@@ -516,6 +744,21 @@ const resolvedFooterUrl = computed(() => {
 .lc-el-menu :deep(.el-menu-item.is-active),
 .lc-el-menu :deep(.el-sub-menu.is-active > .el-sub-menu__title) {
   background-color: var(--lc-menu-active-bg, #ecf5ff);
+}
+
+/*
+ * 20260914-chenweihua-指示条开：关掉 Element 水平菜单默认选中底边，避免与自定义指示条重叠
+ * 指示条关：显式恢复默认底边
+ */
+.lc-el-menu.lc-indicator-on.lc-el-menu--top :deep(.el-menu-item.is-active),
+.lc-el-menu.lc-indicator-on.lc-el-menu--top :deep(.el-sub-menu.is-active .el-sub-menu__title),
+.lc-el-menu.lc-indicator-on.lc-el-menu--top :deep(.el-sub-menu.is-active > .el-sub-menu__title) {
+  border-bottom: none !important;
+}
+
+.lc-el-menu.lc-indicator-off.lc-el-menu--top :deep(.el-menu-item.is-active),
+.lc-el-menu.lc-indicator-off.lc-el-menu--top :deep(.el-sub-menu.is-active > .el-sub-menu__title) {
+  border-bottom: 2px solid var(--el-menu-active-color, var(--lc-menu-indicator, #409eff)) !important;
 }
 
 /* 指示条：粗条 */
@@ -616,26 +859,44 @@ const resolvedFooterUrl = computed(() => {
 }
 
 .lc-main {
-  padding: 0 !important;
+  /* 20260914-chenweihua-用变量设边距，避免被本规则 !important 清掉；背景仍铺满含 padding 区 */
+  padding: var(--lc-main-pad-t, 0px) var(--lc-main-pad-r, 0px) var(--lc-main-pad-b, 0px) var(--lc-main-pad-l, 0px) !important;
   position: relative;
   background: transparent;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  box-sizing: border-box;
 }
 
 .lc-iframe {
   width: 100%;
-  height: 100%;
+  /* 禁止 height:100% 盖住父级 padding */
+  flex: 1;
+  min-height: 0;
+  height: auto;
   border: 0;
   display: block;
   background: #fff;
+  border-radius: var(--lc-main-radius, 0px);
+  overflow: hidden;
 }
 
 /* 20260914-chenweihua-站内路由嵌入：同应用实例，KeepAlive 切菜单不重载整站 */
 .lc-embed {
   width: 100%;
-  height: 100%;
+  flex: 1;
+  min-height: 0;
+  height: auto;
   overflow: auto;
   background: #fff;
   box-sizing: border-box;
+  border-radius: var(--lc-main-radius, 0px);
+}
+
+.lc-main > .lc-empty {
+  border-radius: var(--lc-main-radius, 0px);
 }
 
 .lc-empty {

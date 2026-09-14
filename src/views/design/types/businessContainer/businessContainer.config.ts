@@ -233,14 +233,15 @@ export type LayoutMainOpenMode = 'iframe' | 'designPage' | 'auto';
  */
 export type LayoutNavIndicatorStyle = 'none' | 'bar' | 'line' | 'dot' | 'pill' | 'underline';
 
-/** 20260914-chenweihua-顶栏水平菜单：仅无/底边线，避免左侧条错位 */
-export const LAYOUT_TOP_INDICATOR_STYLES: LayoutNavIndicatorStyle[] = ['none', 'underline'];
+/** 20260914-chenweihua-顶栏水平菜单：开启后可选底边线 */
+export const LAYOUT_TOP_INDICATOR_STYLES: LayoutNavIndicatorStyle[] = ['underline'];
 
-/** 20260914-chenweihua-侧栏垂直菜单：左侧指示，不含底边线 */
-export const LAYOUT_LEFT_INDICATOR_STYLES: LayoutNavIndicatorStyle[] = ['none', 'bar', 'line', 'dot', 'pill'];
+/** 20260914-chenweihua-侧栏垂直菜单：开启后可选左侧指示 */
+export const LAYOUT_LEFT_INDICATOR_STYLES: LayoutNavIndicatorStyle[] = ['bar', 'line', 'dot', 'pill'];
 
 /**
  * 20260914-chenweihua-按菜单位置校正指示条；不在可选集内则回落到该布局默认
+ * showIndicator=false 时仍保留 style 字段供再次开启，但运行时不绘制自定义条
  */
 export function resolveLayoutIndicatorStyle(
   menuLayout: 'top' | 'left',
@@ -249,8 +250,12 @@ export function resolveLayoutIndicatorStyle(
   const allowed = menuLayout === 'top' ? LAYOUT_TOP_INDICATOR_STYLES : LAYOUT_LEFT_INDICATOR_STYLES;
   const fallback: LayoutNavIndicatorStyle = menuLayout === 'top' ? 'underline' : 'bar';
   const cur = (current || '') as LayoutNavIndicatorStyle;
+  if (cur === 'none') return fallback;
   return allowed.includes(cur) ? cur : fallback;
 }
+
+/** 20260914-chenweihua-更多展开样式 */
+export type LayoutNavMoreStyle = 'normal' | 'app';
 
 /**
  * 20260914-chenweihua-布局容器 NavMenu 导航菜单属性
@@ -280,7 +285,13 @@ export interface LayoutNavMenuConfig {
   iconSize: number;
   /** 菜单项圆角（px） */
   borderRadius: number;
-  /** 左侧/选中指示条样式 */
+  /**
+   * 20260914-chenweihua-是否显示自定义指示条
+   * 开：用 indicatorStyle/Color，并隐藏 Element 默认选中底边
+   * 关：不画自定义条，恢复 Element 水平菜单默认底边
+   */
+  showIndicator: boolean;
+  /** 左侧/选中指示条样式（showIndicator=true 时生效） */
   indicatorStyle: LayoutNavIndicatorStyle;
   /** 指示条颜色 */
   indicatorColor: string;
@@ -300,6 +311,31 @@ export interface LayoutNavMenuConfig {
   router: boolean;
   /** 默认激活项 index；空则自动取第一项 */
   defaultActive: string;
+  /**
+   * 20260914-chenweihua-主区显示一级项个数；≤0 表示全部显示（不出现更多）
+   */
+  visibleCount: number;
+  /** 更多按钮图标 URL；空则内置省略号 */
+  moreIconUrl: string;
+  /** 更多展开：normal=常规菜单 / app=应用面板 */
+  moreStyle: LayoutNavMoreStyle;
+  /** 是否显示菜单前 Logo+系统名称（顶栏左侧 / 侧栏上方） */
+  showBrand: boolean;
+  brandLogoUrl: string;
+  brandTitle: string;
+  brandTitleColor: string;
+  /** 系统名称字号 px */
+  brandTitleFontSize: number;
+  /**
+   * 20260914-chenweihua-是否显示用户头像区
+   * 顶栏右上 / 侧栏底部：头像+用户名+下拉「退出系统」
+   */
+  showUserAvatar: boolean;
+  /**
+   * 20260914-chenweihua-顶栏菜单位置：居左 / 居中（侧栏无效）
+   * 「更多」始终紧跟第 N 个一级项之后
+   */
+  topMenuAlign: 'left' | 'center';
 }
 
 /**
@@ -346,6 +382,22 @@ export interface LayoutContainerConfig {
   asideBackground: LayoutRegionBackground;
   mainBackground: LayoutRegionBackground;
   footerBackground: LayoutRegionBackground;
+  /**
+   * 20260914-chenweihua-主区内容边距（px）
+   * 背景铺满主区；iframe/嵌入内容相对主区留白
+   */
+  mainPadding: LayoutMainPadding;
+  /** 20260914-chenweihua-主区内容圆角（px），作用于嵌入/iframe 内容块 */
+  mainBorderRadius: number;
+}
+
+/** 20260914-chenweihua-主区四边边距；linked=true 时改任一边同步四边 */
+export interface LayoutMainPadding {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+  linked: boolean;
 }
 
 export interface BusinessConfig {

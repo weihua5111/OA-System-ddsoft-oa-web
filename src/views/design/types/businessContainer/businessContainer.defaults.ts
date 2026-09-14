@@ -15,6 +15,7 @@ import type {
   FolderConfig,
   FolderItem,
   LayoutContainerConfig,
+  LayoutMainPadding,
   LayoutNavMenuConfig,
   LayoutRegionBackground,
   LeftMenuConfig,
@@ -145,6 +146,8 @@ const defaultLayoutNavMenuConfig: LayoutNavMenuConfig = {
   fontWeight: 400,
   iconSize: 16,
   borderRadius: 0,
+  // 20260914-chenweihua-指示条默认开；关则走 Element 默认选中底边
+  showIndicator: true,
   indicatorStyle: 'underline',
   indicatorColor: '#409EFF',
   popupBackgroundColor: '#ffffff',
@@ -154,7 +157,19 @@ const defaultLayoutNavMenuConfig: LayoutNavMenuConfig = {
   menuTrigger: 'hover',
   collapseTransition: true,
   router: false,
-  defaultActive: ''
+  defaultActive: '',
+  // 20260914-chenweihua-溢出与品牌
+  visibleCount: 0,
+  moreIconUrl: '',
+  moreStyle: 'normal',
+  showBrand: false,
+  brandLogoUrl: '',
+  brandTitle: '',
+  brandTitleColor: '#303133',
+  brandTitleFontSize: 16,
+  // 20260914-chenweihua-用户头像区默认关
+  showUserAvatar: false,
+  topMenuAlign: 'left'
 };
 
 /** 20260914-chenweihua-布局容器区域背景默认：纯白 */
@@ -166,6 +181,15 @@ const defaultLayoutRegionBackground = (): LayoutRegionBackground => ({
   repeat: 'no-repeat',
   size: 'cover',
   position: 'center'
+});
+
+/** 20260914-chenweihua-主区边距默认 0 */
+const defaultLayoutMainPadding = (): LayoutMainPadding => ({
+  top: 0,
+  right: 0,
+  bottom: 0,
+  left: 0,
+  linked: true
 });
 
 /** 20260914-chenweihua-布局容器默认配置 */
@@ -187,7 +211,10 @@ const defaultLayoutContainerConfig: LayoutContainerConfig = {
   headerBackground: defaultLayoutRegionBackground(),
   asideBackground: defaultLayoutRegionBackground(),
   mainBackground: defaultLayoutRegionBackground(),
-  footerBackground: defaultLayoutRegionBackground()
+  footerBackground: defaultLayoutRegionBackground(),
+  mainPadding: defaultLayoutMainPadding(),
+  // 20260914-chenweihua-主区内容圆角默认 0
+  mainBorderRadius: 0
 };
 
 const defaultArticleListConfig: ArticleListConfig = {
@@ -363,6 +390,7 @@ export {
   defaultFolderConfig,
   defaultLayoutNavMenuConfig,
   defaultLayoutRegionBackground,
+  defaultLayoutMainPadding,
   defaultLayoutContainerConfig,
   defaultArticleListConfig,
   defaultSearchConfig,

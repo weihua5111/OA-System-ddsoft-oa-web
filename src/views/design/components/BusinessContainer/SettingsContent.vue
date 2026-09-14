@@ -156,6 +156,9 @@ const loadFromContainer = () => {
     ...((srcLc as any).navMenu || {})
   };
   navMerged.indicatorStyle = resolveLayoutIndicatorStyle(menuLayout, navMerged.indicatorStyle);
+  if (typeof ((srcLc as any).navMenu || {}).showIndicator !== 'boolean') {
+    navMerged.showIndicator = String(((srcLc as any).navMenu || {}).indicatorStyle || '') !== 'none';
+  }
   Object.assign(layoutContainerConfig, {
     ...dLc,
     ...srcLc,
@@ -164,7 +167,10 @@ const loadFromContainer = () => {
     headerBackground: mergeLayoutRegionBackground(dLc.headerBackground, (srcLc as any).headerBackground),
     asideBackground: mergeLayoutRegionBackground(dLc.asideBackground, (srcLc as any).asideBackground),
     mainBackground: mergeLayoutRegionBackground(dLc.mainBackground, (srcLc as any).mainBackground),
-    footerBackground: mergeLayoutRegionBackground(dLc.footerBackground, (srcLc as any).footerBackground)
+    footerBackground: mergeLayoutRegionBackground(dLc.footerBackground, (srcLc as any).footerBackground),
+    mainPadding: { ...dLc.mainPadding, ...((srcLc as any).mainPadding || {}) },
+    mainBorderRadius:
+      Number((srcLc as any).mainBorderRadius) > 0 ? Math.floor(Number((srcLc as any).mainBorderRadius)) : 0
   });
 
   // 文章列表配置：确保合并默认值，防止旧数据导致新字段丢失
@@ -259,6 +265,9 @@ const onLayoutContainerConfigChange = (val: LayoutContainerConfigType) => {
     ...(val?.navMenu || {})
   };
   navMerged.indicatorStyle = resolveLayoutIndicatorStyle(menuLayout, navMerged.indicatorStyle);
+  if (typeof val?.navMenu?.showIndicator !== 'boolean') {
+    navMerged.showIndicator = String(val?.navMenu?.indicatorStyle || '') !== 'none';
+  }
   Object.assign(layoutContainerConfig, {
     ...dLc,
     ...val,
@@ -267,7 +276,9 @@ const onLayoutContainerConfigChange = (val: LayoutContainerConfigType) => {
     headerBackground: mergeLayoutRegionBackground(dLc.headerBackground, val?.headerBackground),
     asideBackground: mergeLayoutRegionBackground(dLc.asideBackground, val?.asideBackground),
     mainBackground: mergeLayoutRegionBackground(dLc.mainBackground, val?.mainBackground),
-    footerBackground: mergeLayoutRegionBackground(dLc.footerBackground, val?.footerBackground)
+    footerBackground: mergeLayoutRegionBackground(dLc.footerBackground, val?.footerBackground),
+    mainPadding: { ...dLc.mainPadding, ...(val?.mainPadding || {}) },
+    mainBorderRadius: Number(val?.mainBorderRadius) > 0 ? Math.floor(Number(val.mainBorderRadius)) : 0
   });
   saveToContainer();
   emit('configChanged');

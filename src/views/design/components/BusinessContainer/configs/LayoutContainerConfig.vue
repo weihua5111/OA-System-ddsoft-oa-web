@@ -3,6 +3,7 @@
  * 20260914-chenweihua-布局容器设置（一行两列；改完立刻刷画布，点保存才落库）
  */
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import { ElMessage } from 'element-plus';
 import { fetchGetMenuTypeList } from '@/service/api/system/menu-admin';
 import {
   LAYOUT_LEFT_INDICATOR_STYLES,
@@ -13,6 +14,7 @@ import {
   defaultLayoutNavMenuConfig,
   resolveLayoutIndicatorStyle
 } from '@/views/design/types/businessContainer';
+import { uploadDesignAsset } from '@/views/design/api/file';
 import { mergeLayoutRegionBackground } from '@/views/design/utils/layoutBackground';
 import LayoutRegionBgConfig from './LayoutRegionBgConfig.vue';
 
@@ -31,6 +33,32 @@ function mergeLocal(val?: Partial<LayoutContainerConfig> | null): LayoutContaine
   const navMerged = { ...d.navMenu, ...(src.navMenu || {}) };
   // 20260914-chenweihua-旧数据指示条不在当前布局可选集时校正
   navMerged.indicatorStyle = resolveLayoutIndicatorStyle(menuLayout, navMerged.indicatorStyle);
+  // 旧数据无 showIndicator：style=none → 关，否则开
+  if (typeof (src.navMenu as any)?.showIndicator !== 'boolean') {
+    const rawStyle = String((src.navMenu as any)?.indicatorStyle || '');
+    navMerged.showIndicator = rawStyle !== 'none';
+  } else {
+    navMerged.showIndicator = Boolean(navMerged.showIndicator);
+  }
+  // 20260914-chenweihua-N 空/非法 → 0（全部显示）
+  const vc = Number(navMerged.visibleCount);
+  navMerged.visibleCount = Number.isFinite(vc) && vc > 0 ? Math.floor(vc) : 0;
+  if (navMerged.moreStyle !== 'app') navMerged.moreStyle = 'normal';
+  const bfs = Number(navMerged.brandTitleFontSize);
+  navMerged.brandTitleFontSize = Number.isFinite(bfs) && bfs > 0 ? Math.floor(bfs) : d.navMenu.brandTitleFontSize;
+  if (!navMerged.brandTitleColor) navMerged.brandTitleColor = d.navMenu.brandTitleColor;
+  if (navMerged.topMenuAlign !== 'center') navMerged.topMenuAlign = 'left';
+  const padSrc = src.mainPadding || {};
+  const padBase = d.mainPadding;
+  const mainPadding = {
+    top: coercePad(padSrc.top ?? padBase.top),
+    right: coercePad(padSrc.right ?? padBase.right),
+    bottom: coercePad(padSrc.bottom ?? padBase.bottom),
+    left: coercePad(padSrc.left ?? padBase.left),
+    linked: padSrc.linked !== false
+  };
+  const br = Number(src.mainBorderRadius);
+  const mainBorderRadius = Number.isFinite(br) && br > 0 ? Math.floor(br) : 0;
   return {
     ...d,
     ...src,
@@ -39,8 +67,15 @@ function mergeLocal(val?: Partial<LayoutContainerConfig> | null): LayoutContaine
     headerBackground: mergeLayoutRegionBackground(d.headerBackground, src.headerBackground),
     asideBackground: mergeLayoutRegionBackground(d.asideBackground, src.asideBackground),
     mainBackground: mergeLayoutRegionBackground(d.mainBackground, src.mainBackground),
-    footerBackground: mergeLayoutRegionBackground(d.footerBackground, src.footerBackground)
+    footerBackground: mergeLayoutRegionBackground(d.footerBackground, src.footerBackground),
+    mainPadding,
+    mainBorderRadius
   };
+}
+
+function coercePad(v: unknown): number {
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
 }
 
 const local = reactive<LayoutContainerConfig>(mergeLocal(props.modelValue));
@@ -113,7 +148,51 @@ const resetNavMenu = () => {
   emitUpdate();
 };
 
-/** 20260914-chenweihua-指示条下拉：顶栏仅无/底边线，侧栏仅左侧类 */
+const moreIconInputRef = ref<HTMLInputElement | null>(null);
+const brandLogoInputRef = ref<HTMLInputElement | null>(null);
+const uploadBusy = ref(false);
+
+async function uploadToField(file: File | undefined, field: 'moreIconUrl' | 'brandLogoUrl') {
+  if (!file) return;
+  uploadBusy.value = true;
+  try {
+    const url = await uploadDesignAsset(file);
+    if (url) {
+      local.navMenu[field] = url;
+      emitUpdate();
+      ElMessage.success('上传成功');
+    }
+  } catch (e) {
+    console.error(e);
+    ElMessage.error('上传失败');
+  } finally {
+    uploadBusy.value = false;
+  }
+}
+
+/** 20260914-chenweihua-主区边距：联动时改一边同步四边 */
+function setMainPad(side: 'top' | 'right' | 'bottom' | 'left' | 'all', value: number | undefined) {
+  const n = coercePad(value);
+  if (side === 'all' || local.mainPadding.linked) {
+    local.mainPadding.top = n;
+    local.mainPadding.right = n;
+    local.mainPadding.bottom = n;
+    local.mainPadding.left = n;
+  } else {
+    local.mainPadding[side] = n;
+  }
+  emitUpdate();
+}
+
+function onMainPadLinkedChange() {
+  if (local.mainPadding.linked) {
+    setMainPad('all', local.mainPadding.top);
+  } else {
+    emitUpdate();
+  }
+}
+
+/** 20260914-chenweihua-指示条样式（开关开启后才选；不含「无」） */
 const indicatorOptions = computed(() => {
   const styles = local.menuLayout === 'left' ? LAYOUT_LEFT_INDICATOR_STYLES : LAYOUT_TOP_INDICATOR_STYLES;
   const labels: Record<LayoutNavIndicatorStyle, string> = {
@@ -126,6 +205,13 @@ const indicatorOptions = computed(() => {
   };
   return styles.map(value => ({ value, label: labels[value] }));
 });
+
+const onShowIndicatorChange = () => {
+  if (local.navMenu.showIndicator) {
+    local.navMenu.indicatorStyle = resolveLayoutIndicatorStyle(local.menuLayout, local.navMenu.indicatorStyle);
+  }
+  emitUpdate();
+};
 
 const loadMenuTypeList = async () => {
   menuLoading.value = true;
@@ -211,7 +297,7 @@ onBeforeUnmount(() => {
           @update:model-value="
             v => {
               local.headerBackground = v;
-              emitUpdateDebounced();
+              emitUpdate();
             }
           "
         />
@@ -223,7 +309,7 @@ onBeforeUnmount(() => {
           @update:model-value="
             v => {
               local.asideBackground = v;
-              emitUpdateDebounced();
+              emitUpdate();
             }
           "
         />
@@ -235,7 +321,7 @@ onBeforeUnmount(() => {
           @update:model-value="
             v => {
               local.mainBackground = v;
-              emitUpdateDebounced();
+              emitUpdate();
             }
           "
         />
@@ -247,9 +333,87 @@ onBeforeUnmount(() => {
           @update:model-value="
             v => {
               local.footerBackground = v;
-              emitUpdateDebounced();
+              emitUpdate();
             }
           "
+        />
+      </div>
+    </div>
+
+    <div class="section-title">主区边距</div>
+    <div class="form-grid">
+      <div class="field">
+        <span class="label">统一边距</span>
+        <ElSwitch v-model="local.mainPadding.linked" @change="onMainPadLinkedChange" />
+      </div>
+      <div v-if="local.mainPadding.linked" class="field">
+        <span class="label">边距(px)</span>
+        <ElInputNumber
+          :model-value="local.mainPadding.top"
+          :min="0"
+          :max="120"
+          :step="1"
+          controls-position="right"
+          class="ctrl"
+          @change="(v: number | undefined) => setMainPad('all', v)"
+        />
+      </div>
+      <template v-else>
+        <div class="field">
+          <span class="label">上</span>
+          <ElInputNumber
+            :model-value="local.mainPadding.top"
+            :min="0"
+            :max="120"
+            controls-position="right"
+            class="ctrl"
+            @change="(v: number | undefined) => setMainPad('top', v)"
+          />
+        </div>
+        <div class="field">
+          <span class="label">下</span>
+          <ElInputNumber
+            :model-value="local.mainPadding.bottom"
+            :min="0"
+            :max="120"
+            controls-position="right"
+            class="ctrl"
+            @change="(v: number | undefined) => setMainPad('bottom', v)"
+          />
+        </div>
+        <div class="field">
+          <span class="label">左</span>
+          <ElInputNumber
+            :model-value="local.mainPadding.left"
+            :min="0"
+            :max="120"
+            controls-position="right"
+            class="ctrl"
+            @change="(v: number | undefined) => setMainPad('left', v)"
+          />
+        </div>
+        <div class="field">
+          <span class="label">右</span>
+          <ElInputNumber
+            :model-value="local.mainPadding.right"
+            :min="0"
+            :max="120"
+            controls-position="right"
+            class="ctrl"
+            @change="(v: number | undefined) => setMainPad('right', v)"
+          />
+        </div>
+      </template>
+      <div class="field">
+        <span class="label">圆角(px)</span>
+        <ElInputNumber
+          v-model="local.mainBorderRadius"
+          :min="0"
+          :max="48"
+          :step="1"
+          controls-position="right"
+          class="ctrl"
+          @change="emitUpdate"
         />
       </div>
     </div>
@@ -448,28 +612,28 @@ onBeforeUnmount(() => {
           />
         </div>
         <div class="field">
-          <span class="label">指示条样式</span>
-          <ElSelect v-model="local.navMenu.indicatorStyle" class="ctrl" @change="emitUpdate">
-            <ElOption v-for="opt in indicatorOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
-          </ElSelect>
+          <span class="label">显示指示条</span>
+          <ElSwitch v-model="local.navMenu.showIndicator" @change="onShowIndicatorChange" />
         </div>
-        <div class="field">
-          <span class="label">指示条颜色</span>
-          <div class="ctrl-inline">
-            <ElColorPicker
-              v-model="local.navMenu.indicatorColor"
-              :disabled="local.navMenu.indicatorStyle === 'none'"
-              @change="emitUpdate"
-              @active-change="(c: string | null) => onNavColorActive('indicatorColor', c)"
-            />
-            <ElInput
-              v-model="local.navMenu.indicatorColor"
-              class="color-text"
-              :disabled="local.navMenu.indicatorStyle === 'none'"
-              @input="emitUpdateDebounced"
-            />
+        <template v-if="local.navMenu.showIndicator">
+          <div class="field">
+            <span class="label">指示条样式</span>
+            <ElSelect v-model="local.navMenu.indicatorStyle" class="ctrl" @change="emitUpdate">
+              <ElOption v-for="opt in indicatorOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
+            </ElSelect>
           </div>
-        </div>
+          <div class="field">
+            <span class="label">指示条颜色</span>
+            <div class="ctrl-inline">
+              <ElColorPicker
+                v-model="local.navMenu.indicatorColor"
+                @change="emitUpdate"
+                @active-change="(c: string | null) => onNavColorActive('indicatorColor', c)"
+              />
+              <ElInput v-model="local.navMenu.indicatorColor" class="color-text" @input="emitUpdateDebounced" />
+            </div>
+          </div>
+        </template>
         <div class="field">
           <span class="label">菜单项高度</span>
           <ElInputNumber
@@ -521,6 +685,140 @@ onBeforeUnmount(() => {
             class="ctrl"
             @input="emitUpdateDebounced"
           />
+        </div>
+
+        <div class="section-title span-2">显示数量与更多</div>
+        <div class="field">
+          <span class="label">默认显示 N 项</span>
+          <ElInputNumber
+            v-model="local.navMenu.visibleCount"
+            :min="0"
+            :max="99"
+            :step="1"
+            controls-position="right"
+            class="ctrl"
+            @change="emitUpdate"
+          />
+        </div>
+        <div class="field">
+          <span class="label">说明</span>
+          <span class="hint">0=全部显示；>0 时仅前 N 个一级项，其余进「更多」（紧跟第 N 项后）</span>
+        </div>
+        <div v-if="local.menuLayout === 'top'" class="field">
+          <span class="label">菜单位置</span>
+          <ElRadioGroup v-model="local.navMenu.topMenuAlign" class="radio-h" @change="emitUpdate">
+            <ElRadio value="left">居左</ElRadio>
+            <ElRadio value="center">居中</ElRadio>
+          </ElRadioGroup>
+        </div>
+        <div class="field">
+          <span class="label">更多样式</span>
+          <ElRadioGroup v-model="local.navMenu.moreStyle" class="radio-h" @change="emitUpdate">
+            <ElRadio value="normal">常规</ElRadio>
+            <ElRadio value="app">应用</ElRadio>
+          </ElRadioGroup>
+        </div>
+        <div class="field">
+          <span class="label">更多图标</span>
+          <div class="ctrl-inline">
+            <img v-if="local.navMenu.moreIconUrl" class="thumb" :src="local.navMenu.moreIconUrl" alt="" />
+            <ElButton size="small" :loading="uploadBusy" @click="moreIconInputRef?.click()">上传</ElButton>
+            <ElButton
+              v-if="local.navMenu.moreIconUrl"
+              size="small"
+              @click="
+                local.navMenu.moreIconUrl = '';
+                emitUpdate();
+              "
+            >
+              清除
+            </ElButton>
+            <input
+              ref="moreIconInputRef"
+              type="file"
+              accept="image/*"
+              class="hidden-input"
+              @change="
+                e => {
+                  const f = (e.target as HTMLInputElement).files?.[0];
+                  (e.target as HTMLInputElement).value = '';
+                  uploadToField(f, 'moreIconUrl');
+                }
+              "
+            />
+          </div>
+        </div>
+
+        <div class="section-title span-2">菜单前 Logo / 系统名称</div>
+        <div class="field">
+          <span class="label">显示品牌</span>
+          <ElSwitch v-model="local.navMenu.showBrand" @change="emitUpdate" />
+        </div>
+        <div class="field">
+          <span class="label">显示用户头像</span>
+          <ElSwitch v-model="local.navMenu.showUserAvatar" @change="emitUpdate" />
+        </div>
+        <div class="field">
+          <span class="label">系统名称</span>
+          <ElInput
+            v-model="local.navMenu.brandTitle"
+            placeholder="如：钉瓜瓜"
+            class="ctrl"
+            @input="emitUpdateDebounced"
+          />
+        </div>
+        <div class="field">
+          <span class="label">名称颜色</span>
+          <div class="ctrl-inline">
+            <ElColorPicker
+              v-model="local.navMenu.brandTitleColor"
+              @change="emitUpdate"
+              @active-change="(c: string | null) => onNavColorActive('brandTitleColor', c)"
+            />
+            <ElInput v-model="local.navMenu.brandTitleColor" class="color-text" @input="emitUpdateDebounced" />
+          </div>
+        </div>
+        <div class="field">
+          <span class="label">名称字号</span>
+          <ElInputNumber
+            v-model="local.navMenu.brandTitleFontSize"
+            :min="12"
+            :max="36"
+            :step="1"
+            controls-position="right"
+            class="ctrl"
+            @change="emitUpdate"
+          />
+        </div>
+        <div class="field span-2">
+          <span class="label">Logo</span>
+          <div class="ctrl-inline">
+            <img v-if="local.navMenu.brandLogoUrl" class="thumb logo-thumb" :src="local.navMenu.brandLogoUrl" alt="" />
+            <ElButton size="small" :loading="uploadBusy" @click="brandLogoInputRef?.click()">上传</ElButton>
+            <ElButton
+              v-if="local.navMenu.brandLogoUrl"
+              size="small"
+              @click="
+                local.navMenu.brandLogoUrl = '';
+                emitUpdate();
+              "
+            >
+              清除
+            </ElButton>
+            <input
+              ref="brandLogoInputRef"
+              type="file"
+              accept="image/*"
+              class="hidden-input"
+              @change="
+                e => {
+                  const f = (e.target as HTMLInputElement).files?.[0];
+                  (e.target as HTMLInputElement).value = '';
+                  uploadToField(f, 'brandLogoUrl');
+                }
+              "
+            />
+          </div>
         </div>
       </div>
       <template #footer>
@@ -585,6 +883,30 @@ onBeforeUnmount(() => {
 .color-text {
   flex: 1;
   min-width: 72px;
+}
+
+.hint {
+  font-size: 12px;
+  color: #909399;
+  line-height: 1.4;
+}
+
+.thumb {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  border-radius: 4px;
+  border: 1px solid #ebeef5;
+}
+
+.logo-thumb {
+  width: auto;
+  max-width: 80px;
+  height: 28px;
+}
+
+.hidden-input {
+  display: none;
 }
 
 .radio-h {
