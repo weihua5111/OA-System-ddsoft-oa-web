@@ -77,6 +77,25 @@ export function canEmbedAppRoute(router: Router, pathWithQuery: string): boolean
 }
 
 /**
+ * 20260915-chenweihua-多层 layout+叶子 的路由只嵌叶子会丢外壳且 useRoute 仍是外层预览路由，
+ * 主区会停在上一页；此类走同源 iframe 按真实 URL 打开。
+ */
+export function isNestedAppRoute(router: Router, pathWithQuery: string): boolean {
+  const path = normalizeMenuTarget(pathWithQuery);
+  if (!path) return false;
+  try {
+    const r = router.resolve(path);
+    if (!r.matched.length || isNotFoundRoute(r)) return false;
+    const withView = r.matched.filter((m: { components?: Record<string, unknown> | null }) =>
+      Boolean(m.components?.default)
+    );
+    return withView.length >= 2;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * 解析主区打开目标
  */
 export function resolveLayoutMainTarget(raw: string, mode: LayoutMainOpenMode, router: Router): LayoutMainResolved {
@@ -104,8 +123,11 @@ export function resolveLayoutMainTarget(raw: string, mode: LayoutMainOpenMode, r
     return { kind: 'iframe', iframeSrc: toAbsoluteSameOrigin(path) };
   }
 
-  // auto：站内已注册路由 → 同应用嵌入；其余按设计页或 iframe
+  // auto：站内已注册路由 → 同应用嵌入；嵌套路由 / 其余按 iframe 或设计页
   if (canEmbedAppRoute(router, path)) {
+    if (isNestedAppRoute(router, path)) {
+      return { kind: 'iframe', iframeSrc: toAbsoluteSameOrigin(path) };
+    }
     return { kind: 'appEmbed', appPath: path };
   }
 

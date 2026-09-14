@@ -65,8 +65,9 @@ const navMenu = computed(() => config.value.navMenu);
 /**
  * 20260914-chenweihua-菜单用自身 backgroundColor（默认透明）
  * 区域背景铺满顶栏/侧栏；菜单条宽度随内容，不再强制透明盖掉「菜单背景」配置
+ * 强制 router=false：主区由我们按 target 打开，避免 el-menu 用菜单 id 去 push 路由
  */
-const navMenuForEl = computed(() => navMenu.value);
+const navMenuForEl = computed(() => ({ ...navMenu.value, router: false }));
 
 /** 20260914-chenweihua-菜单扩展样式（Element Menu 无对应属性，用 CSS 变量） */
 const menuExtraStyle = computed(() => {
@@ -107,15 +108,39 @@ const popupClass = `lc-layout-nav-popup-${++popupClassSeq}-${Date.now().toString
 
 const popupStyleText = computed(() => {
   const n = navMenu.value;
+  // 20260915-chenweihua-子菜单：左对齐、随内容；min 140（0 过窄、180 过宽）
+  const popupItemH = Math.min(Math.max(Number(n.itemHeight) || 36, 32), 40);
+  const padX = 16;
   return `
 .${popupClass} {
   background-color: ${n.popupBackgroundColor || '#ffffff'} !important;
+  padding: 0 !important;
+  min-width: 140px !important;
+  width: max-content !important;
+  max-width: 280px;
+}
+.${popupClass} .el-menu--popup,
+.${popupClass} .el-menu {
+  min-width: 140px !important;
+  width: max-content !important;
+  max-width: 280px;
+  padding: 4px 0 !important;
+  border: none !important;
+  text-align: left !important;
+  box-sizing: border-box;
 }
 .${popupClass} .el-menu-item,
 .${popupClass} .el-sub-menu__title {
+  height: ${popupItemH}px !important;
+  line-height: ${popupItemH}px !important;
+  padding: 0 ${padX}px !important;
+  margin: 0 !important;
   font-size: ${Number(n.fontSize) || 14}px;
   font-weight: ${n.fontWeight ?? 400};
   border-radius: ${Number(n.borderRadius) || 0}px;
+  justify-content: flex-start !important;
+  text-align: left !important;
+  white-space: nowrap;
 }
 .${popupClass} .el-menu-item:hover,
 .${popupClass} .el-sub-menu__title:hover {
@@ -131,6 +156,17 @@ const popupStyleText = computed(() => {
   font-size: ${Number(n.iconSize) || 16}px !important;
   width: ${Number(n.iconSize) || 16}px;
   height: ${Number(n.iconSize) || 16}px;
+}
+.${popupClass} .lc-nav-node-icon {
+  margin-right: 8px;
+  flex-shrink: 0;
+  color: inherit;
+}
+.${popupClass} .lc-nav-node-icon .iconify-wrap,
+.${popupClass} .lc-nav-node-icon i,
+.${popupClass} .lc-nav-node-icon svg {
+  color: inherit !important;
+  fill: currentColor;
 }
 `;
 });
@@ -234,7 +270,33 @@ function resolveNodeIntro(node: AdminMenuItem): string {
 }
 
 function resolveNodeIcon(node: AdminMenuItem): string {
-  return String(node.icon || (node as any).iconPath || '').trim();
+  // 20260915-chenweihua-与 menu-admin 一致：structure=0 不显示；仅有效图标才返回，避免 #/空值走 img 破图
+  const structure = (node as any).structure;
+  if (structure === 0 || structure === '0') return '';
+
+  const sv = String((node as any).structureValue || '').trim();
+  if (isDisplayableNavIcon(sv)) return sv;
+
+  const raw = String(node.icon || (node as any).iconPath || (node as any).appIcon || '').trim();
+  if (isDisplayableNavIcon(raw)) return raw;
+  return '';
+}
+
+/**
+ * 20260915-chenweihua-可展示的菜单图标：上传图/iconify/FA；拒绝 #、Element 图标名等否则会变成破图
+ */
+function isDisplayableNavIcon(raw: string): boolean {
+  const s = (raw || '').trim();
+  if (!s) return false;
+  const compact = s.replace(/\s+/g, '').toLowerCase();
+  if (['null', 'undefined', 'none', 'empty', '#', '-', '0'].includes(compact)) return false;
+  if (/^(https?:|data:|blob:)/i.test(s)) return true;
+  if (/^iconify:\/\//i.test(s)) return s.length > 'iconify://'.length;
+  if (/^library:\/\//i.test(s)) return s.length > 'library://'.length;
+  if (/\/(upload|userfiles)\//i.test(s) || /^\/api\/(upload|userfiles)\//i.test(s)) return true;
+  if (/\.(png|jpe?g|gif|svg|webp|ico)(\?|#|$)/i.test(s)) return true;
+  if (/\bfa[srb]?\b/i.test(s) || /^fa-/i.test(s)) return true;
+  return false;
 }
 
 function resolveNodeTarget(node: AdminMenuItem): string {
@@ -267,9 +329,36 @@ function toNavNodes(nodes: AdminMenuItem[]): LayoutNavNode[] {
 
 function collectTargets(nodes: LayoutNavNode[], map: Record<string, string>) {
   nodes.forEach(n => {
-    map[n.id] = n.target;
+    map[n.id] = n.target || '';
     if (n.children?.length) collectTargets(n.children, map);
   });
+}
+
+function findNavNode(nodes: LayoutNavNode[], id: string): LayoutNavNode | null {
+  for (const n of nodes) {
+    if (n.id === id) return n;
+    if (n.children?.length) {
+      const hit = findNavNode(n.children, id);
+      if (hit) return hit;
+    }
+  }
+  return null;
+}
+
+/**
+ * 20260914-chenweihua-选中项打开地址：用节点 target；空则取第一有 URL 的叶子；禁止回退成菜单 id
+ */
+function resolveSelectTarget(index: string): string {
+  if (!index) return '';
+  if (Object.hasOwn(targetById.value, index)) {
+    const direct = (targetById.value[index] || '').trim();
+    if (direct) return direct;
+  }
+  const node = findNavNode(menuTree.value, index);
+  if (!node) return '';
+  if ((node.target || '').trim()) return node.target.trim();
+  const leaf = findFirstLeaf(node.children?.length ? node.children : []);
+  return (leaf?.target || '').trim();
 }
 
 function findFirstLeaf(nodes: LayoutNavNode[]): LayoutNavNode | null {
@@ -307,7 +396,8 @@ function applyDefaultActive(preferConfigured = true, forceRemount = false) {
   }
   const prev = activeIndex.value;
   activeIndex.value = index;
-  activeTarget.value = (index && map[index]) || first?.target || first?.id || '';
+  // 20260915-chenweihua-用 resolveSelectTarget，禁止空 URL 回退成菜单 id
+  activeTarget.value = resolveSelectTarget(index);
   // el-menu 的 default-active 只在挂载时读；树重载或高亮 index 变了才重挂
   if (forceRemount || prev !== index) {
     menuRenderKey.value += 1;
@@ -351,7 +441,8 @@ async function loadMenuTree() {
 
 function onMenuSelect(index: string) {
   activeIndex.value = index;
-  activeTarget.value = targetById.value[index] || index;
+  // 20260915-chenweihua-主区跟菜单 URL，禁止 || index 把空 target 当成地址
+  activeTarget.value = resolveSelectTarget(index);
 }
 
 watch(
@@ -397,11 +488,12 @@ const embedLoading = ref(false);
 let embedLoadSeq = 0;
 
 watch(
-  () => [mainResolved.value.kind, mainResolved.value.appPath] as const,
+  () => [mainResolved.value.kind, mainResolved.value.appPath, activeIndex.value] as const,
   async ([kind, appPath]) => {
     const seq = ++embedLoadSeq;
+    // 20260915-chenweihua-切菜单先卸旧页，避免异步加载期间仍显示上一个 URL
+    embedComp.value = null;
     if (kind !== 'appEmbed' || !appPath) {
-      embedComp.value = null;
       embedLoading.value = false;
       return;
     }
@@ -420,6 +512,9 @@ watch(
 const showMainIframe = computed(() => mainResolved.value.kind === 'iframe' && Boolean(mainResolved.value.iframeSrc));
 const showMainEmbed = computed(() => mainResolved.value.kind === 'appEmbed' && Boolean(embedComp.value));
 const mainIframeSrc = computed(() => mainResolved.value.iframeSrc || '');
+/** 20260915-chenweihua-强制按菜单项重挂主区，避免同组件残留上一页 */
+const mainEmbedKey = computed(() => `embed:${activeIndex.value}:${mainResolved.value.appPath || ''}`);
+const mainIframeKey = computed(() => `iframe:${activeIndex.value}:${mainIframeSrc.value}`);
 
 const menuPlaceholder = computed(() => {
   if (!config.value.menuId) return '请在设置中绑定菜单来源';
@@ -495,12 +590,11 @@ const resolvedFooterUrl = computed(() => {
       <ElContainer direction="vertical" class="lc-inner">
         <ElMain class="lc-main" :style="mainAreaStyle">
           <div v-if="showMainEmbed" class="lc-embed">
-            <KeepAlive>
-              <component :is="embedComp" :key="mainResolved.appPath" />
-            </KeepAlive>
+            <component :is="embedComp" :key="mainEmbedKey" />
           </div>
           <iframe
             v-else-if="showMainIframe"
+            :key="mainIframeKey"
             class="lc-iframe"
             :src="mainIframeSrc"
             frameborder="0"
@@ -572,11 +666,16 @@ const resolvedFooterUrl = computed(() => {
       </ElHeader>
       <ElMain class="lc-main" :style="mainAreaStyle">
         <div v-if="showMainEmbed" class="lc-embed">
-          <KeepAlive>
-            <component :is="embedComp" :key="mainResolved.appPath" />
-          </KeepAlive>
+          <component :is="embedComp" :key="mainEmbedKey" />
         </div>
-        <iframe v-else-if="showMainIframe" class="lc-iframe" :src="mainIframeSrc" frameborder="0" title="layout-main" />
+        <iframe
+          v-else-if="showMainIframe"
+          :key="mainIframeKey"
+          class="lc-iframe"
+          :src="mainIframeSrc"
+          frameborder="0"
+          title="layout-main"
+        />
         <div v-else class="lc-empty">{{ mainPlaceholder }}</div>
       </ElMain>
       <ElFooter v-if="config.showFooter" :height="config.footerHeight" class="lc-footer" :style="footerBgStyle">
@@ -735,6 +834,18 @@ const resolvedFooterUrl = computed(() => {
   font-size: var(--lc-menu-icon-size, 16px);
   width: var(--lc-menu-icon-size, 16px);
   height: var(--lc-menu-icon-size, 16px);
+  color: inherit;
+}
+
+/* 20260915-chenweihua-SVG/iconify/FA 图标色跟随菜单文字（含选中/悬停）；png 等 img 不动 */
+.lc-el-menu :deep(.lc-nav-node-icon) {
+  color: inherit;
+}
+.lc-el-menu :deep(.lc-nav-node-icon .iconify-wrap),
+.lc-el-menu :deep(.lc-nav-node-icon > i),
+.lc-el-menu :deep(.lc-nav-node-icon svg) {
+  color: inherit !important;
+  fill: currentColor;
 }
 
 .lc-el-menu :deep(.el-menu-item + .el-menu-item),
@@ -900,7 +1011,7 @@ const resolvedFooterUrl = computed(() => {
   overflow: hidden;
 }
 
-/* 20260914-chenweihua-站内路由嵌入：同应用实例，KeepAlive 切菜单不重载整站 */
+/* 20260915-chenweihua-站内路由嵌入：按菜单项 key 重挂，切菜单不残留上一页 */
 .lc-embed {
   width: 100%;
   flex: 1;

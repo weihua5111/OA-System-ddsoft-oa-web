@@ -20,6 +20,12 @@ const props = defineProps<{
   icon?: string | MenuIconConfig;
   size?: number;
   fallback?: string;
+  /** 20260915-chenweihua-跟随父级文字色（菜单选中/悬停）；仅对 iconify/矢量有效 */
+  inheritColor?: boolean;
+}>();
+
+const emit = defineEmits<{
+  (e: 'error'): void;
 }>();
 
 const resolved = computed(() => {
@@ -29,7 +35,11 @@ const resolved = computed(() => {
   // 如果是对象，直接使用
   if (typeof v !== 'string') {
     if (v.type === 'iconify') {
-      return { type: 'iconify' as const, name: v.iconifyName || '', color: v.color || '#333333' };
+      return {
+        type: 'iconify' as const,
+        name: v.iconifyName || '',
+        color: props.inheritColor ? 'currentColor' : v.color || '#333333'
+      };
     }
     if (v.type === 'library' || v.type === 'upload') {
       return { type: 'img' as const, url: normalizeUrl(v.url) };
@@ -44,7 +54,11 @@ const resolved = computed(() => {
   if (s.startsWith('iconify://')) {
     const rest = s.slice('iconify://'.length);
     const [name, color] = rest.split('#');
-    return { type: 'iconify' as const, name: name || '', color: color || '#333333' };
+    return {
+      type: 'iconify' as const,
+      name: name || '',
+      color: props.inheritColor ? 'currentColor' : color || '#333333'
+    };
   }
 
   // 图标库前缀
@@ -81,25 +95,18 @@ const iconifyStyle = computed(() => {
 </script>
 
 <template>
-  <!-- 图片类型：普通上传/图标库 -->
+  <!-- 图片类型：普通上传/图标库；加载失败向外抛 error，由调用方决定是否卸图标位 -->
   <img
     v-if="resolved.type === 'img' && resolved.url"
     :src="resolved.url"
     :style="imgStyle"
     :alt="fallback || 'icon'"
+    @error="emit('error')"
   />
 
   <!-- iconify 在线图标 -->
-  <div
-    v-else-if="resolved.type === 'iconify' && resolved.name"
-    class="iconify-wrap"
-    :style="{ color: resolved.color }"
-  >
-    <Icon
-      :icon="resolved.name"
-      :width="size || '100%'"
-      :height="size || '100%'" aria-hidden="true"
-    />
+  <div v-else-if="resolved.type === 'iconify' && resolved.name" class="iconify-wrap" :style="{ color: resolved.color }">
+    <Icon :icon="resolved.name" :width="size || '100%'" :height="size || '100%'" aria-hidden="true" />
   </div>
 
   <!-- 无图标占位 -->

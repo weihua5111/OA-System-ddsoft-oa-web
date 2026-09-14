@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue';
+import SmartIcon from '@/components/business/smart-icon/SmartIcon.vue';
 import type { LayoutNavMoreStyle } from '@/views/design/types/businessContainer';
 import LayoutNavMenuTree, { type LayoutNavNode } from './LayoutNavMenuTree.vue';
 
@@ -84,7 +85,9 @@ defineOptions({ name: 'LayoutNavMorePanel' });
     <div v-else class="lc-more-app">
       <section v-for="cat in appGroups" :key="cat.id" class="lc-more-app__section">
         <div class="lc-more-app__head">
-          <img v-if="cat.icon" class="lc-more-app__head-icon" :src="cat.icon" alt="" />
+          <span v-if="cat.icon" class="lc-more-app__head-icon">
+            <SmartIcon :icon="cat.icon" />
+          </span>
           <span class="lc-more-app__head-title">{{ cat.name }}</span>
           <span class="lc-more-app__head-count">{{ cat.cards.length }}个</span>
         </div>
@@ -97,7 +100,7 @@ defineOptions({ name: 'LayoutNavMorePanel' });
             @click="onSelect(card.id)"
           >
             <div class="lc-more-app__card-icon" :style="cardIconStyle(card)">
-              <img v-if="card.icon" :src="card.icon" alt="" />
+              <SmartIcon v-if="card.icon" :icon="card.icon" />
               <span v-else>{{ (card.name || '?').slice(0, 1) }}</span>
             </div>
             <div class="lc-more-app__card-text">
@@ -181,8 +184,18 @@ defineOptions({ name: 'LayoutNavMorePanel' });
 }
 
 .lc-more-app__head-icon {
+  display: inline-flex;
   width: 18px;
   height: 18px;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.lc-more-app__head-icon :deep(img),
+.lc-more-app__head-icon :deep(.iconify-wrap),
+.lc-more-app__head-icon :deep(svg) {
+  width: 100%;
+  height: 100%;
   object-fit: contain;
 }
 
@@ -234,7 +247,10 @@ defineOptions({ name: 'LayoutNavMorePanel' });
   font-size: 16px;
 }
 
-.lc-more-app__card-icon img {
+.lc-more-app__card-icon img,
+.lc-more-app__card-icon :deep(img),
+.lc-more-app__card-icon :deep(.iconify-wrap),
+.lc-more-app__card-icon :deep(svg) {
   width: 100%;
   height: 100%;
   object-fit: cover;
