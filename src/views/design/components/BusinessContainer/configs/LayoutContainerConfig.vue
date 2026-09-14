@@ -2,12 +2,16 @@
 /**
  * 20260914-chenweihua-布局容器设置（一行两列；改完立刻刷画布，点保存才落库）
  */
-import { onMounted, reactive, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { fetchGetMenuTypeList } from '@/service/api/system/menu-admin';
 import {
+  LAYOUT_LEFT_INDICATOR_STYLES,
+  LAYOUT_TOP_INDICATOR_STYLES,
   type LayoutContainerConfig,
+  type LayoutNavIndicatorStyle,
   defaultLayoutContainerConfig,
-  defaultLayoutNavMenuConfig
+  defaultLayoutNavMenuConfig,
+  resolveLayoutIndicatorStyle
 } from '@/views/design/types/businessContainer';
 import { mergeLayoutRegionBackground } from '@/views/design/utils/layoutBackground';
 import LayoutRegionBgConfig from './LayoutRegionBgConfig.vue';
@@ -23,10 +27,15 @@ const emit = defineEmits<{
 function mergeLocal(val?: Partial<LayoutContainerConfig> | null): LayoutContainerConfig {
   const src = val || {};
   const d = defaultLayoutContainerConfig;
+  const menuLayout = (src.menuLayout || d.menuLayout) === 'left' ? 'left' : 'top';
+  const navMerged = { ...d.navMenu, ...(src.navMenu || {}) };
+  // 20260914-chenweihua-旧数据指示条不在当前布局可选集时校正
+  navMerged.indicatorStyle = resolveLayoutIndicatorStyle(menuLayout, navMerged.indicatorStyle);
   return {
     ...d,
     ...src,
-    navMenu: { ...d.navMenu, ...(src.navMenu || {}) },
+    menuLayout,
+    navMenu: navMerged,
     headerBackground: mergeLayoutRegionBackground(d.headerBackground, src.headerBackground),
     asideBackground: mergeLayoutRegionBackground(d.asideBackground, src.asideBackground),
     mainBackground: mergeLayoutRegionBackground(d.mainBackground, src.mainBackground),
@@ -40,8 +49,37 @@ const menuTypeList = ref<{ id: string; name: string }[]>([]);
 const menuLoading = ref(false);
 const navDialogVisible = ref(false);
 
-const emitUpdate = () => {
+/** 20260914-chenweihua-输入类防抖，减少连环 saveToContainer + updateOverlays */
+const EMIT_DEBOUNCE_MS = 120;
+let emitTimer: ReturnType<typeof setTimeout> | null = null;
+
+const flushEmitUpdate = () => {
+  if (emitTimer) {
+    clearTimeout(emitTimer);
+    emitTimer = null;
+  }
   emit('update:modelValue', mergeLocal(local));
+};
+
+/** 离散控件（下拉/开关/取色确认）立刻上抛 */
+const emitUpdate = () => {
+  flushEmitUpdate();
+};
+
+/** 文本/数字输入防抖上抛 */
+const emitUpdateDebounced = () => {
+  if (emitTimer) clearTimeout(emitTimer);
+  emitTimer = setTimeout(() => {
+    emitTimer = null;
+    emit('update:modelValue', mergeLocal(local));
+  }, EMIT_DEBOUNCE_MS);
+};
+
+/** 20260914-chenweihua-取色拖动中实时刷画布（防抖） */
+const onNavColorActive = (key: keyof typeof local.navMenu, color: string | null) => {
+  if (!color) return;
+  (local.navMenu as any)[key] = color;
+  emitUpdateDebounced();
 };
 
 const onMenuChange = (id: string) => {
@@ -61,16 +99,33 @@ const onMenuLayoutChange = () => {
     local.showAside = true;
     local.direction = 'horizontal';
   }
+  // 20260914-chenweihua-切布局时校正指示条到该布局可选集
+  local.navMenu.indicatorStyle = resolveLayoutIndicatorStyle(local.menuLayout, local.navMenu.indicatorStyle);
   emitUpdate();
 };
 
 const resetNavMenu = () => {
   Object.assign(local.navMenu, {
     ...defaultLayoutNavMenuConfig,
-    mode: local.menuLayout === 'left' ? 'vertical' : 'horizontal'
+    mode: local.menuLayout === 'left' ? 'vertical' : 'horizontal',
+    indicatorStyle: resolveLayoutIndicatorStyle(local.menuLayout, null)
   });
   emitUpdate();
 };
+
+/** 20260914-chenweihua-指示条下拉：顶栏仅无/底边线，侧栏仅左侧类 */
+const indicatorOptions = computed(() => {
+  const styles = local.menuLayout === 'left' ? LAYOUT_LEFT_INDICATOR_STYLES : LAYOUT_TOP_INDICATOR_STYLES;
+  const labels: Record<LayoutNavIndicatorStyle, string> = {
+    none: '无',
+    bar: '粗条',
+    line: '细线',
+    dot: '圆点',
+    pill: '圆角条',
+    underline: '底边线'
+  };
+  return styles.map(value => ({ value, label: labels[value] }));
+});
 
 const loadMenuTypeList = async () => {
   menuLoading.value = true;
@@ -101,6 +156,11 @@ watch(
 
 onMounted(() => {
   loadMenuTypeList();
+});
+
+// 20260914-chenweihua-关面板前冲掉未发出的防抖，避免最后一次输入丢失
+onBeforeUnmount(() => {
+  if (emitTimer) flushEmitUpdate();
 });
 </script>
 
@@ -135,8 +195,8 @@ onMounted(() => {
       <div class="field span-2">
         <span class="label">打开方式</span>
         <ElRadioGroup v-model="local.mainOpenMode" class="radio-h" @change="emitUpdate">
-          <ElRadio value="auto">自动</ElRadio>
-          <ElRadio value="iframe">一律内嵌页</ElRadio>
+          <ElRadio value="auto">自动(站内嵌入)</ElRadio>
+          <ElRadio value="iframe">一律 iframe</ElRadio>
           <ElRadio value="designPage">一律设计页</ElRadio>
         </ElRadioGroup>
       </div>
@@ -151,7 +211,7 @@ onMounted(() => {
           @update:model-value="
             v => {
               local.headerBackground = v;
-              emitUpdate();
+              emitUpdateDebounced();
             }
           "
         />
@@ -163,7 +223,7 @@ onMounted(() => {
           @update:model-value="
             v => {
               local.asideBackground = v;
-              emitUpdate();
+              emitUpdateDebounced();
             }
           "
         />
@@ -175,7 +235,7 @@ onMounted(() => {
           @update:model-value="
             v => {
               local.mainBackground = v;
-              emitUpdate();
+              emitUpdateDebounced();
             }
           "
         />
@@ -187,7 +247,7 @@ onMounted(() => {
           @update:model-value="
             v => {
               local.footerBackground = v;
-              emitUpdate();
+              emitUpdateDebounced();
             }
           "
         />
@@ -202,15 +262,15 @@ onMounted(() => {
       </div>
       <div class="field">
         <span class="label">底栏高度</span>
-        <ElInput v-model="local.footerHeight" placeholder="60px" class="ctrl" @input="emitUpdate" />
+        <ElInput v-model="local.footerHeight" placeholder="60px" class="ctrl" @input="emitUpdateDebounced" />
       </div>
       <div v-if="local.showFooter" class="field">
         <span class="label">版本文字</span>
-        <ElInput v-model="local.footerText" placeholder="版权 / 版本" class="ctrl" @input="emitUpdate" />
+        <ElInput v-model="local.footerText" placeholder="版权 / 版本" class="ctrl" @input="emitUpdateDebounced" />
       </div>
       <div v-if="local.showFooter" class="field">
         <span class="label">链接地址</span>
-        <ElInput v-model="local.footerUrl" placeholder="点击新窗口打开" class="ctrl" @input="emitUpdate" />
+        <ElInput v-model="local.footerUrl" placeholder="点击新窗口打开" class="ctrl" @input="emitUpdateDebounced" />
       </div>
       <template v-if="local.menuLayout === 'top'">
         <div class="field">
@@ -219,7 +279,7 @@ onMounted(() => {
         </div>
         <div class="field">
           <span class="label">顶栏高度</span>
-          <ElInput v-model="local.headerHeight" placeholder="60px" class="ctrl" @input="emitUpdate" />
+          <ElInput v-model="local.headerHeight" placeholder="60px" class="ctrl" @input="emitUpdateDebounced" />
         </div>
         <div class="field span-2">
           <span class="label">排列方向</span>
@@ -236,7 +296,7 @@ onMounted(() => {
         </div>
         <div class="field">
           <span class="label">侧栏宽度</span>
-          <ElInput v-model="local.asideWidth" placeholder="200px" class="ctrl" @input="emitUpdate" />
+          <ElInput v-model="local.asideWidth" placeholder="200px" class="ctrl" @input="emitUpdateDebounced" />
         </div>
         <p class="help-tip span-2">侧栏模式下外层固定为水平排列，保证侧栏在左侧。</p>
       </template>
@@ -268,50 +328,78 @@ onMounted(() => {
         <div class="field">
           <span class="label">菜单背景</span>
           <div class="ctrl-inline">
-            <ElColorPicker v-model="local.navMenu.backgroundColor" @change="emitUpdate" />
-            <ElInput v-model="local.navMenu.backgroundColor" class="color-text" @input="emitUpdate" />
+            <ElColorPicker
+              v-model="local.navMenu.backgroundColor"
+              @change="emitUpdate"
+              @active-change="(c: string | null) => onNavColorActive('backgroundColor', c)"
+            />
+            <ElInput v-model="local.navMenu.backgroundColor" class="color-text" @input="emitUpdateDebounced" />
           </div>
         </div>
         <div class="field">
           <span class="label">弹出层背景</span>
           <div class="ctrl-inline">
-            <ElColorPicker v-model="local.navMenu.popupBackgroundColor" @change="emitUpdate" />
-            <ElInput v-model="local.navMenu.popupBackgroundColor" class="color-text" @input="emitUpdate" />
+            <ElColorPicker
+              v-model="local.navMenu.popupBackgroundColor"
+              @change="emitUpdate"
+              @active-change="(c: string | null) => onNavColorActive('popupBackgroundColor', c)"
+            />
+            <ElInput v-model="local.navMenu.popupBackgroundColor" class="color-text" @input="emitUpdateDebounced" />
           </div>
         </div>
         <div class="field">
           <span class="label">默认文字颜色</span>
           <div class="ctrl-inline">
-            <ElColorPicker v-model="local.navMenu.textColor" @change="emitUpdate" />
-            <ElInput v-model="local.navMenu.textColor" class="color-text" @input="emitUpdate" />
+            <ElColorPicker
+              v-model="local.navMenu.textColor"
+              @change="emitUpdate"
+              @active-change="(c: string | null) => onNavColorActive('textColor', c)"
+            />
+            <ElInput v-model="local.navMenu.textColor" class="color-text" @input="emitUpdateDebounced" />
           </div>
         </div>
         <div class="field">
           <span class="label">选中文字颜色</span>
           <div class="ctrl-inline">
-            <ElColorPicker v-model="local.navMenu.activeTextColor" @change="emitUpdate" />
-            <ElInput v-model="local.navMenu.activeTextColor" class="color-text" @input="emitUpdate" />
+            <ElColorPicker
+              v-model="local.navMenu.activeTextColor"
+              @change="emitUpdate"
+              @active-change="(c: string | null) => onNavColorActive('activeTextColor', c)"
+            />
+            <ElInput v-model="local.navMenu.activeTextColor" class="color-text" @input="emitUpdateDebounced" />
           </div>
         </div>
         <div class="field">
           <span class="label">选中项背景</span>
           <div class="ctrl-inline">
-            <ElColorPicker v-model="local.navMenu.activeBackgroundColor" @change="emitUpdate" />
-            <ElInput v-model="local.navMenu.activeBackgroundColor" class="color-text" @input="emitUpdate" />
+            <ElColorPicker
+              v-model="local.navMenu.activeBackgroundColor"
+              @change="emitUpdate"
+              @active-change="(c: string | null) => onNavColorActive('activeBackgroundColor', c)"
+            />
+            <ElInput v-model="local.navMenu.activeBackgroundColor" class="color-text" @input="emitUpdateDebounced" />
           </div>
         </div>
         <div class="field">
           <span class="label">悬停文字颜色</span>
           <div class="ctrl-inline">
-            <ElColorPicker v-model="local.navMenu.hoverTextColor" @change="emitUpdate" />
-            <ElInput v-model="local.navMenu.hoverTextColor" class="color-text" @input="emitUpdate" />
+            <ElColorPicker
+              v-model="local.navMenu.hoverTextColor"
+              @change="emitUpdate"
+              @active-change="(c: string | null) => onNavColorActive('hoverTextColor', c)"
+            />
+            <ElInput v-model="local.navMenu.hoverTextColor" class="color-text" @input="emitUpdateDebounced" />
           </div>
         </div>
         <div class="field">
           <span class="label">悬停背景</span>
           <div class="ctrl-inline">
-            <ElColorPicker v-model="local.navMenu.hoverBackgroundColor" @change="emitUpdate" />
-            <ElInput v-model="local.navMenu.hoverBackgroundColor" class="color-text" @input="emitUpdate" />
+            <ElColorPicker
+              v-model="local.navMenu.hoverBackgroundColor"
+              @change="emitUpdate"
+              @active-change="(c: string | null) => onNavColorActive('hoverBackgroundColor', c)"
+            />
+            <ElInput v-model="local.navMenu.hoverBackgroundColor" class="color-text" @input="emitUpdateDebounced" />
           </div>
         </div>
         <div class="field">
@@ -362,12 +450,7 @@ onMounted(() => {
         <div class="field">
           <span class="label">指示条样式</span>
           <ElSelect v-model="local.navMenu.indicatorStyle" class="ctrl" @change="emitUpdate">
-            <ElOption label="无" value="none" />
-            <ElOption label="粗条" value="bar" />
-            <ElOption label="细线" value="line" />
-            <ElOption label="圆点" value="dot" />
-            <ElOption label="圆角条" value="pill" />
-            <ElOption label="底边线" value="underline" />
+            <ElOption v-for="opt in indicatorOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
           </ElSelect>
         </div>
         <div class="field">
@@ -377,12 +460,13 @@ onMounted(() => {
               v-model="local.navMenu.indicatorColor"
               :disabled="local.navMenu.indicatorStyle === 'none'"
               @change="emitUpdate"
+              @active-change="(c: string | null) => onNavColorActive('indicatorColor', c)"
             />
             <ElInput
               v-model="local.navMenu.indicatorColor"
               class="color-text"
               :disabled="local.navMenu.indicatorStyle === 'none'"
-              @input="emitUpdate"
+              @input="emitUpdateDebounced"
             />
           </div>
         </div>
@@ -435,7 +519,7 @@ onMounted(() => {
             v-model="local.navMenu.defaultActive"
             placeholder="菜单项编号，空则自动选中第一项"
             class="ctrl"
-            @input="emitUpdate"
+            @input="emitUpdateDebounced"
           />
         </div>
       </div>

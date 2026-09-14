@@ -24,7 +24,8 @@ import {
   defaultLayoutContainerConfig,
   defaultMenuConfig,
   defaultPageConfig,
-  defaultSearchConfig
+  defaultSearchConfig,
+  resolveLayoutIndicatorStyle
 } from '@/views/design/types/businessContainer';
 import { mergeLayoutRegionBackground } from '@/views/design/utils/layoutBackground';
 import PageConfig from './configs/PageConfig.vue';
@@ -149,13 +150,17 @@ const loadFromContainer = () => {
   // 20260914-chenweihua-布局容器：navMenu / 区域背景深合并，避免旧数据缺字段
   const srcLc = data.businessConfig.layoutContainerConfig || {};
   const dLc = defaultLayoutContainerConfig;
+  const menuLayout = ((srcLc as any).menuLayout || dLc.menuLayout) === 'left' ? 'left' : 'top';
+  const navMerged = {
+    ...dLc.navMenu,
+    ...((srcLc as any).navMenu || {})
+  };
+  navMerged.indicatorStyle = resolveLayoutIndicatorStyle(menuLayout, navMerged.indicatorStyle);
   Object.assign(layoutContainerConfig, {
     ...dLc,
     ...srcLc,
-    navMenu: {
-      ...dLc.navMenu,
-      ...((srcLc as any).navMenu || {})
-    },
+    menuLayout,
+    navMenu: navMerged,
     headerBackground: mergeLayoutRegionBackground(dLc.headerBackground, (srcLc as any).headerBackground),
     asideBackground: mergeLayoutRegionBackground(dLc.asideBackground, (srcLc as any).asideBackground),
     mainBackground: mergeLayoutRegionBackground(dLc.mainBackground, (srcLc as any).mainBackground),
@@ -241,9 +246,30 @@ const onFolderConfigChange = (val: FolderConfigType) => {
   saveToContainer();
 };
 
-// 20260914-chenweihua-布局容器：只同步本地；落库交给下方 watch，避免与 emitUpdate 双写
+/**
+ * 20260914-chenweihua-布局容器设置变更
+ * 意图：深合并 + 校正指示条后写入容器内存，再刷当前 Overlay；
+ * 不入下方 JSON.stringify watch，杜绝双写。
+ */
 const onLayoutContainerConfigChange = (val: LayoutContainerConfigType) => {
-  Object.assign(layoutContainerConfig, val);
+  const dLc = defaultLayoutContainerConfig;
+  const menuLayout = (val?.menuLayout || dLc.menuLayout) === 'left' ? 'left' : 'top';
+  const navMerged = {
+    ...dLc.navMenu,
+    ...(val?.navMenu || {})
+  };
+  navMerged.indicatorStyle = resolveLayoutIndicatorStyle(menuLayout, navMerged.indicatorStyle);
+  Object.assign(layoutContainerConfig, {
+    ...dLc,
+    ...val,
+    menuLayout,
+    navMenu: navMerged,
+    headerBackground: mergeLayoutRegionBackground(dLc.headerBackground, val?.headerBackground),
+    asideBackground: mergeLayoutRegionBackground(dLc.asideBackground, val?.asideBackground),
+    mainBackground: mergeLayoutRegionBackground(dLc.mainBackground, val?.mainBackground),
+    footerBackground: mergeLayoutRegionBackground(dLc.footerBackground, val?.footerBackground)
+  });
+  saveToContainer();
   emit('configChanged');
 };
 
@@ -287,7 +313,7 @@ onMounted(() => {
         () => JSON.stringify(carouselConfig),
         () => JSON.stringify(appConfig),
         () => JSON.stringify(folderConfig),
-        () => JSON.stringify(layoutContainerConfig),
+        // 20260914-chenweihua-layoutContainer 由 onLayoutContainerConfigChange 单路径落内存
         () => JSON.stringify(articleListConfig),
         () => JSON.stringify(searchConfig),
         () => JSON.stringify(workbenchConfig.value)

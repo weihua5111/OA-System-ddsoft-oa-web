@@ -228,6 +228,31 @@ export interface WorkbenchComponentConfig {
 export type LayoutMainOpenMode = 'iframe' | 'designPage' | 'auto';
 
 /**
+ * 20260914-chenweihua-布局容器 NavMenu 左侧指示条样式
+ * none=无 / bar=粗条 / line=细线 / dot=圆点 / pill=圆角条 / underline=底边线
+ */
+export type LayoutNavIndicatorStyle = 'none' | 'bar' | 'line' | 'dot' | 'pill' | 'underline';
+
+/** 20260914-chenweihua-顶栏水平菜单：仅无/底边线，避免左侧条错位 */
+export const LAYOUT_TOP_INDICATOR_STYLES: LayoutNavIndicatorStyle[] = ['none', 'underline'];
+
+/** 20260914-chenweihua-侧栏垂直菜单：左侧指示，不含底边线 */
+export const LAYOUT_LEFT_INDICATOR_STYLES: LayoutNavIndicatorStyle[] = ['none', 'bar', 'line', 'dot', 'pill'];
+
+/**
+ * 20260914-chenweihua-按菜单位置校正指示条；不在可选集内则回落到该布局默认
+ */
+export function resolveLayoutIndicatorStyle(
+  menuLayout: 'top' | 'left',
+  current?: LayoutNavIndicatorStyle | string | null
+): LayoutNavIndicatorStyle {
+  const allowed = menuLayout === 'top' ? LAYOUT_TOP_INDICATOR_STYLES : LAYOUT_LEFT_INDICATOR_STYLES;
+  const fallback: LayoutNavIndicatorStyle = menuLayout === 'top' ? 'underline' : 'bar';
+  const cur = (current || '') as LayoutNavIndicatorStyle;
+  return allowed.includes(cur) ? cur : fallback;
+}
+
+/**
  * 20260914-chenweihua-布局容器 NavMenu 导航菜单属性
  * 对齐 Element Menu：https://element.eleme.cn/#/zh-CN/component/menu
  */
@@ -237,8 +262,34 @@ export interface LayoutNavMenuConfig {
   /** 是否水平折叠收起（仅 vertical 有效） */
   collapse: boolean;
   backgroundColor: string;
+  /** 默认文字颜色 */
   textColor: string;
+  /** 选中文字颜色 */
   activeTextColor: string;
+  /** 选中项背景色 */
+  activeBackgroundColor: string;
+  /** 悬停文字颜色 */
+  hoverTextColor: string;
+  /** 悬停背景色 */
+  hoverBackgroundColor: string;
+  /** 字号（px） */
+  fontSize: number;
+  /** 字重 */
+  fontWeight: number | string;
+  /** 图标大小（px） */
+  iconSize: number;
+  /** 菜单项圆角（px） */
+  borderRadius: number;
+  /** 左侧/选中指示条样式 */
+  indicatorStyle: LayoutNavIndicatorStyle;
+  /** 指示条颜色 */
+  indicatorColor: string;
+  /** 弹出层（子菜单）背景色 */
+  popupBackgroundColor: string;
+  /** 菜单项高度（px） */
+  itemHeight: number;
+  /** 菜单项间距（px） */
+  itemGap: number;
   /** 是否只保持一个子菜单展开 */
   uniqueOpened: boolean;
   /** 子菜单打开方式：hover / click（horizontal 有效） */

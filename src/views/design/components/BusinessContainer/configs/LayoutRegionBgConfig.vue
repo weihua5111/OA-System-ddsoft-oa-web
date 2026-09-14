@@ -87,7 +87,16 @@ async function onFileChange(e: Event) {
     <div v-if="model.type === 'color'" class="field">
       <span class="label">背景色</span>
       <div class="ctrl-inline">
-        <ElColorPicker :model-value="model.color" show-alpha @change="onColorChange" />
+        <ElColorPicker
+          :model-value="model.color"
+          show-alpha
+          @change="onColorChange"
+          @active-change="
+            (c: string | null) => {
+              if (c) patch({ color: c });
+            }
+          "
+        />
         <ElInput :model-value="model.color" class="color-text" @input="(v: string) => patch({ color: v })" />
       </div>
     </div>

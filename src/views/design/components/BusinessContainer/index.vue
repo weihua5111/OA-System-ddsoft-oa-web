@@ -43,6 +43,7 @@
         :container="hoverContainer"
         @loadPage="handleLoadPage"
         @openUrl="handleOpenUrl"
+        @configChanged="patchCurrentOverlay"
       />
       <template #footer>
         <el-button @click="closeSettingsDialog">关闭</el-button>
@@ -65,7 +66,7 @@
         v-if="hoverContainer"
         ref="titleConfigPanelRef"
         :container="hoverContainer"
-        @configChanged="() => { console.log('[BusinessContainer] 收到 configChanged 事件'); updateOverlays(); }"
+        @configChanged="patchCurrentOverlay"
       />
       <template #footer>
         <el-button @click="titleDialogVisible = false">关闭</el-button>
@@ -155,6 +156,7 @@
           :config="overlay.layoutContainerConfig"
           :width="parseFloat(overlay.style.width)"
           :height="parseFloat(overlay.style.height)"
+          :interactive="false"
           class="bc-layout-container-viewer"
         />
 
@@ -828,7 +830,6 @@ const safeCloneConfig = <T>(value: T): T => {
   }
 }
 
-// 更新覆盖层位置和内容
 const normalizeBusinessContainer = (container: BusinessContainer) => {
   // 2026-09-14 chenweihua：刷新/入画时把残留 scale 折进宽高并刷新坐标，否则 Overlay 首帧歪、要点一下才正
   ;(container as any).objectCaching = false
@@ -841,162 +842,208 @@ const normalizeBusinessContainer = (container: BusinessContainer) => {
   }
 }
 
+/**
+ * 20260914-chenweihua-从单个业务容器构建 Overlay 数据
+ * 意图：全量 rebuild 与单容器 patch 共用同一构建，避免两套逻辑漂移
+ */
+const buildOverlayFromContainer = (
+  container: BusinessContainer,
+  vpt: number[]
+): ContainerOverlay | null => {
+  if (container.visible === false) return null
+
+  normalizeBusinessContainer(container)
+
+  const containerData = container.businessContainerData
+  if (!containerData?.businessConfig) return null
+
+  const contentType = containerData.businessConfig.contentType || 'page'
+
+  let url = ''
+  let placeholder = ''
+  let config = null
+
+  if (contentType === 'page') {
+    const pageConfig = containerData.businessConfig.pageConfig?.primary
+    if (pageConfig) {
+      if (pageConfig.url) {
+        url = pageConfig.url
+        if (!/^https?:\/\//i.test(url)) {
+          url = 'https://' + url
+        }
+      } else {
+        placeholder = '未配置 URL'
+      }
+    }
+  } else if (contentType === 'carousel') {
+    const carouselConfig = containerData.businessConfig.carouselConfig
+    if (carouselConfig && carouselConfig.images && carouselConfig.images.length > 0) {
+      config = safeCloneConfig(carouselConfig)
+    } else {
+      placeholder = '请配置轮播图'
+    }
+  } else if (contentType === 'menu') {
+    const menuConfig = containerData.businessConfig.menuConfig
+    if (menuConfig) {
+      config = safeCloneConfig(menuConfig)
+    } else {
+      placeholder = '请配置菜单'
+    }
+  } else if (contentType === 'app') {
+    const appConfig = containerData.businessConfig.appConfig
+    if (appConfig && appConfig.customApps && appConfig.customApps.length > 0) {
+      config = safeCloneConfig(appConfig)
+    } else {
+      placeholder = '请配置应用'
+    }
+  } else if (contentType === 'folder') {
+    const folderConfig = containerData.businessConfig.folderConfig
+    if (folderConfig && (folderConfig.localFolders?.length > 0 || folderConfig.folderIds?.length > 0)) {
+      config = safeCloneConfig(folderConfig)
+    } else {
+      placeholder = '请配置文件夹'
+    }
+  } else if (contentType === 'layoutContainer') {
+    const lc = containerData.businessConfig.layoutContainerConfig
+    config = safeCloneConfig(lc || {})
+    if (!lc?.menuId) placeholder = '请绑定菜单来源'
+  } else if (contentType === 'articleList') {
+    const articleListConfig = containerData.businessConfig.articleListConfig
+    config = safeCloneConfig(articleListConfig || {})
+  } else if (contentType === 'search') {
+    const searchConfig = containerData.businessConfig.searchConfig
+    if (searchConfig) {
+      config = safeCloneConfig(searchConfig)
+    } else {
+      placeholder = '请配置搜索'
+    }
+  } else if (contentType === 'serviceHall' || contentType === 'procurement') {
+    config = safeCloneConfig(containerData.businessConfig)
+  } else if (['employeeService', 'appWorkbench', 'helpCenter', 'projectManage', 'contractManage', 'hrManage', 'appCenter', 'homeTemplate', 'loginPage', 'trainingPlatform', 'userInfoOne', 'userInfoTwo', 'userInfoThree', 'quickApp', 'quickApp2', 'quickApp3', 'recentApp', 'businessPanel', 'processStart', 'flowReport', 'comment', 'messagePanel1', 'messagePanel2', 'newsPanel', 'newsPanel2', 'noticePanel', 'noticePanel2', 'calendar', 'calendar1', 'calendar2', 'conferencePanel', 'conferencePanel2', 'projectPanel', 'projectPanel2', 'taskCenter', 'taskCenter1', 'taskCenter2', 'taskCenter3', 'backlogPanel', 'backlogPanel2', 'workGroup', 'keyTask', 'fliePanel', 'checkIn', 'checkIn2', 'checkIn3', 'checkIn4', 'checkInPanel1', 'weather', 'dataSelector', 'tableComponent', 'rankingList', 'dataCenter', 'statistical', 'slideshow', 'carouselPanel', 'mindmap', 'addressBook', 'addressBook2', 'addressBook3', 'mealPanel', 'dutyManagement', 'affairsTopic', 'newFlow', 'affairsPlatformNav', 'carouselBanner', 'solidBanner', 'dynamicData', 'todoData', 'noticeColumn', 'quickEntry', 'systemApps', 'commonMaterials'].includes(contentType)) {
+    config = safeCloneConfig(containerData.businessConfig)
+  }
+
+  const width = Math.abs(container.width || 0)
+  const height = Math.abs(container.height || 0)
+  const fullM = util.multiplyTransformMatrices(vpt, container.calcTransformMatrix())
+  const transformStr =
+    `matrix(${fullM[0]}, ${fullM[1]}, ${fullM[2]}, ${fullM[3]}, ${fullM[4]}, ${fullM[5]}) ` +
+    `translate(-50%, -50%)`
+
+  const br = (containerData.borderRadius || {}) as {
+    topLeft?: number
+    topRight?: number
+    bottomLeft?: number
+    bottomRight?: number
+  }
+  const borderRadiusCss = `${br.topLeft ?? 0}px ${br.topRight ?? 0}px ${br.bottomRight ?? 0}px ${br.bottomLeft ?? 0}px`
+
+  return {
+    id: container.id as string,
+    type: contentType,
+    config,
+    titleConfig: safeCloneConfig(containerData.titleConfig),
+    menuConfig: contentType === 'menu' ? config : null,
+    appConfig: contentType === 'app' ? config : null,
+    folderConfig: contentType === 'folder' ? config : null,
+    layoutContainerConfig: contentType === 'layoutContainer' ? config : null,
+    articleListConfig: contentType === 'articleList' ? config : null,
+    searchConfig: contentType === 'search' ? config : null,
+    serviceHallConfig: contentType === 'serviceHall' || contentType === 'procurement' ? config : null,
+    employeeServiceConfig: contentType === 'employeeService' ? config : null,
+    appWorkbenchConfig: contentType === 'appWorkbench' ? config : null,
+    helpCenterConfig: contentType === 'helpCenter' ? config : null,
+    projectManageConfig: contentType === 'projectManage' ? config : null,
+    contractManageConfig: contentType === 'contractManage' ? config : null,
+    hrManageConfig: contentType === 'hrManage' ? config : null,
+    appCenterConfig: contentType === 'appCenter' ? config : null,
+    homeTemplateConfig: contentType === 'homeTemplate' ? config : null,
+    loginPageConfig: contentType === 'loginPage' ? config : null,
+    trainingPlatformConfig: contentType === 'trainingPlatform' ? config : null,
+    url,
+    placeholder,
+    emptyBg: getEmptyPlaceholderBg(contentType),
+    ...getTitleShieldMeta(containerData.titleConfig),
+    style: {
+      position: 'absolute',
+      left: '0px',
+      top: '0px',
+      width: `${width}px`,
+      height: `${height}px`,
+      transformOrigin: '0 0',
+      transform: transformStr,
+      borderRadius: borderRadiusCss,
+      overflow: 'visible',
+      pointerEvents: 'none'
+    }
+  }
+}
+
+// 更新覆盖层位置和内容（增删对象 / 选择清空等需要全量对齐画布）
 const updateOverlays = () => {
   const [canvas] = useCanvas()
   if (!canvas) return
 
   const overlays: ContainerOverlay[] = []
-  const objects = canvas.getObjects()
   const vpt = canvas.viewportTransform || [1, 0, 0, 1, 0, 0]
 
-  objects.forEach(obj => {
-    if (obj.type === 'BusinessContainer' || obj.type === 'businesscontainer') {
-      const container = obj as BusinessContainer
-
-      if (container.visible === false) return
-
-      normalizeBusinessContainer(container)
-
-      const containerData = container.businessContainerData
-      if (!containerData?.businessConfig) return
-
-      const contentType = containerData.businessConfig.contentType || 'page'
-
-      let url = ''
-      let placeholder = ''
-      let config = null
-
-      // 根据类型处理配置
-      if (contentType === 'page') {
-        const pageConfig = containerData.businessConfig.pageConfig?.primary
-        if (pageConfig) {
-          if (pageConfig.url) {
-            url = pageConfig.url
-            if (!/^https?:\/\//i.test(url)) {
-              url = 'https://' + url
-            }
-          } else {
-            placeholder = '未配置 URL'
-          }
-        }
-      } else if (contentType === 'carousel') {
-        // 使用深拷贝确保 Vue 响应式系统检测到变化
-        const carouselConfig = containerData.businessConfig.carouselConfig
-        if (carouselConfig && carouselConfig.images && carouselConfig.images.length > 0) {
-          config = safeCloneConfig(carouselConfig)
-        } else {
-          placeholder = '请配置轮播图'
-        }
-      } else if (contentType === 'menu') {
-        // 菜单配置
-        const menuConfig = containerData.businessConfig.menuConfig
-        if (menuConfig) {
-          config = safeCloneConfig(menuConfig)
-        } else {
-          placeholder = '请配置菜单'
-        }
-      } else if (contentType === 'app') {
-        // 应用配置
-        const appConfig = containerData.businessConfig.appConfig
-        if (appConfig && appConfig.customApps && appConfig.customApps.length > 0) {
-          config = safeCloneConfig(appConfig)
-        } else {
-          placeholder = '请配置应用'
-        }
-      } else if (contentType === 'folder') {
-        // 文件夹配置
-        const folderConfig = containerData.businessConfig.folderConfig
-        if (folderConfig && (folderConfig.localFolders?.length > 0 || folderConfig.folderIds?.length > 0)) {
-          config = safeCloneConfig(folderConfig)
-        } else {
-          placeholder = '请配置文件夹'
-        }
-      } else if (contentType === 'layoutContainer') {
-        // 20260914-chenweihua-布局容器
-        const lc = containerData.businessConfig.layoutContainerConfig
-        config = safeCloneConfig(lc || {})
-        if (!lc?.menuId) placeholder = '请绑定菜单来源'
-      } else if (contentType === 'articleList') {
-        // 文章列表配置
-        const articleListConfig = containerData.businessConfig.articleListConfig
-        // 总是显示列表（使用模拟数据）
-        config = safeCloneConfig(articleListConfig || {})
-      } else if (contentType === 'search') {
-        // 搜索配置
-        const searchConfig = containerData.businessConfig.searchConfig
-        if (searchConfig) {
-          config = safeCloneConfig(searchConfig)
-        } else {
-          placeholder = '请配置搜索'
-        }
-      } else if (contentType === 'serviceHall' || contentType === 'procurement') {
-        // 20260422-政务服务大厅/招标采购配置（使用内嵌静态数据，无需额外配置）
-        config = safeCloneConfig(containerData.businessConfig)
-      } else if (['employeeService', 'appWorkbench', 'helpCenter', 'projectManage', 'contractManage', 'hrManage', 'appCenter', 'homeTemplate', 'loginPage', 'trainingPlatform', 'userInfoOne', 'userInfoTwo', 'userInfoThree', 'quickApp', 'quickApp2', 'quickApp3', 'recentApp', 'businessPanel', 'processStart', 'flowReport', 'comment', 'messagePanel1', 'messagePanel2', 'newsPanel', 'newsPanel2', 'noticePanel', 'noticePanel2', 'calendar', 'calendar1', 'calendar2', 'conferencePanel', 'conferencePanel2', 'projectPanel', 'projectPanel2', 'taskPanel', 'taskPanel1', 'taskPanel2', 'taskPanel3', 'backlogPanel', 'backlogPanel2', 'workGroup', 'keyTask', 'fliePanel', 'checkIn', 'checkIn2', 'checkIn3', 'checkIn4', 'checkInPanel1', 'weather', 'dataSelector', 'tableComponent', 'rankingList', 'dataCenter', 'statistical', 'slideshow', 'carouselPanel', 'mindmap', 'addressBook', 'addressBook2', 'addressBook3', 'mealPanel', 'dutyManagement', 'affairsTopic', 'newFlow', 'affairsPlatformNav', 'carouselBanner', 'solidBanner', 'dynamicData', 'todoData', 'noticeColumn', 'quickEntry', 'systemApps', 'commonMaterials'].includes(contentType)) {
-        // 20260428-首页面板业务组件配置
-        config = safeCloneConfig(containerData.businessConfig)
-      }
-
-      // 2026-09-14 chenweihua：与 sync 一致，用完整 matrix，避免 qrDecompose 丢 skew 错位露三角
-      const width = Math.abs(container.width || 0)
-      const height = Math.abs(container.height || 0)
-      const fullM = util.multiplyTransformMatrices(vpt, container.calcTransformMatrix())
-      const transformStr =
-        `matrix(${fullM[0]}, ${fullM[1]}, ${fullM[2]}, ${fullM[3]}, ${fullM[4]}, ${fullM[5]}) ` +
-        `translate(-50%, -50%)`
-
-      // 20260822-工作台卡片：把容器的圆角配置同步到覆盖层，使 8 个卡片外轮廓跟随
-      // 设计编辑器「样式-圆角」设置（覆盖层本身 overflow:hidden，按此半径裁剪卡片）
-      const br = (containerData.borderRadius || {}) as { topLeft?: number; topRight?: number; bottomLeft?: number; bottomRight?: number }
-      const borderRadiusCss = `${br.topLeft ?? 0}px ${br.topRight ?? 0}px ${br.bottomRight ?? 0}px ${br.bottomLeft ?? 0}px`
-
-      overlays.push({
-        id: container.id as string,
-        type: contentType,
-        config,
-        titleConfig: safeCloneConfig(containerData.titleConfig),  // 20260428-标题配置
-        menuConfig: contentType === 'menu' ? config : null,  // 菜单配置
-        appConfig: contentType === 'app' ? config : null,    // 应用配置
-        folderConfig: contentType === 'folder' ? config : null, // 文件夹配置
-        layoutContainerConfig: contentType === 'layoutContainer' ? config : null, // 20260914-布局容器
-        articleListConfig: contentType === 'articleList' ? config : null, // 文章列表配置
-        searchConfig: contentType === 'search' ? config : null, // 搜索配置
-        serviceHallConfig: (contentType === 'serviceHall' || contentType === 'procurement') ? config : null, // 政务服务大厅配置
-        employeeServiceConfig: contentType === 'employeeService' ? config : null, // 自助平台配置
-        appWorkbenchConfig: contentType === 'appWorkbench' ? config : null, // 应用工作台配置
-        helpCenterConfig: contentType === 'helpCenter' ? config : null, // 帮助中心配置
-        projectManageConfig: contentType === 'projectManage' ? config : null, // 项目管理配置
-        contractManageConfig: contentType === 'contractManage' ? config : null, // 合同管理配置
-        hrManageConfig: contentType === 'hrManage' ? config : null, // 人事系统配置
-        appCenterConfig: contentType === 'appCenter' ? config : null, // 应用中心配置
-        homeTemplateConfig: contentType === 'homeTemplate' ? config : null, // 首页模板配置
-        loginPageConfig: contentType === 'loginPage' ? config : null, // 登录页面配置
-        trainingPlatformConfig: contentType === 'trainingPlatform' ? config : null, // 培训平台配置
-        url,
-        placeholder,
-        emptyBg: getEmptyPlaceholderBg(contentType),
-        ...getTitleShieldMeta(containerData.titleConfig),
-        style: {
-          position: 'absolute',
-          left: '0px',
-          top: '0px',
-          width: `${width}px`,
-          height: `${height}px`,
-          transformOrigin: '0 0',
-          transform: transformStr,
-          borderRadius: borderRadiusCss,
-          // 标题盾伸出内容区上方，不能裁切
-          overflow: 'visible',
-          pointerEvents: 'none' // 关键修复：禁止覆盖层响应鼠标事件，让事件穿透到 Canvas
-        }
-      })
-    }
+  canvas.getObjects().forEach(obj => {
+    if (obj.type !== 'BusinessContainer' && obj.type !== 'businesscontainer') return
+    const overlay = buildOverlayFromContainer(obj as BusinessContainer, vpt)
+    if (overlay) overlays.push(overlay)
   })
 
   containerOverlays.value = overlays
   // 列表重建后清 DOM 缓存，避免指向已卸载节点
   overlayElById.clear()
   transformingOverlayEl = null
+}
+
+/**
+ * 20260914-chenweihua-设置改动只 patch 当前容器 Overlay
+ * 意图：避免连环刷时深拷贝/重建其它容器；找不到目标时回退全量
+ */
+const patchOverlay = (containerId?: string | null) => {
+  const id = containerId != null ? String(containerId) : ''
+  if (!id) {
+    updateOverlays()
+    return
+  }
+
+  const [canvas] = useCanvas()
+  if (!canvas) return
+
+  const container = canvas.getObjects().find(obj => String(obj.id) === id) as BusinessContainer | undefined
+  if (!container || (container.type !== 'BusinessContainer' && container.type !== 'businesscontainer')) {
+    updateOverlays()
+    return
+  }
+
+  const vpt = canvas.viewportTransform || [1, 0, 0, 1, 0, 0]
+  const next = buildOverlayFromContainer(container, vpt)
+  const list = containerOverlays.value
+  const idx = list.findIndex(o => String(o.id) === id)
+
+  if (!next) {
+    if (idx >= 0) {
+      list.splice(idx, 1)
+      overlayElById.delete(id)
+      if (transformingOverlayId.value === id) transformingOverlayEl = null
+    }
+    return
+  }
+
+  if (idx >= 0) {
+    // 替换引用，触发该条 Overlay 配置重渲染；其它项不动
+    list[idx] = next
+  } else {
+    list.push(next)
+  }
+}
+
+/** 设置弹窗 / 标题弹窗：只刷当前 hover 容器 */
+const patchCurrentOverlay = () => {
+  patchOverlay(hoverContainer.value?.id as string | undefined)
 }
 
 /**

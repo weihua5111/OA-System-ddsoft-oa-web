@@ -32,7 +32,11 @@ export type {
   LayoutContainerConfig,
   LayoutMainOpenMode,
   LayoutNavMenuConfig,
+  LayoutNavIndicatorStyle,
   LayoutRegionBackground,
+  LayoutBgType,
+  LayoutBgRepeat,
+  LayoutBgSize,
   ArticleFilter,
   ArticleListConfig,
   SearchConfig,
@@ -49,6 +53,12 @@ export type {
   BuiltinMoreConfig,
   TitleConfig,
   BusinessContainerData
+} from './businessContainer.config';
+
+export {
+  LAYOUT_TOP_INDICATOR_STYLES,
+  LAYOUT_LEFT_INDICATOR_STYLES,
+  resolveLayoutIndicatorStyle
 } from './businessContainer.config';
 
 export {

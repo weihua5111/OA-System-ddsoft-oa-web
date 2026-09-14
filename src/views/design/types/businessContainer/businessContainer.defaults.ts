@@ -131,13 +131,25 @@ const defaultFolderConfig: FolderConfig = {
   layout: { columns: 3, rows: 4, gap: 12 }
 };
 
-/** 20260914-chenweihua-布局容器 NavMenu 默认值（对齐 Element Menu） */
+/** 20260914-chenweihua-布局容器 NavMenu 默认值（对齐 Element Menu；顶栏默认底边线） */
 const defaultLayoutNavMenuConfig: LayoutNavMenuConfig = {
   mode: 'horizontal',
   collapse: false,
   backgroundColor: '#ffffff',
   textColor: '#303133',
   activeTextColor: '#409EFF',
+  activeBackgroundColor: '#ecf5ff',
+  hoverTextColor: '#409EFF',
+  hoverBackgroundColor: '#f5f7fa',
+  fontSize: 14,
+  fontWeight: 400,
+  iconSize: 16,
+  borderRadius: 0,
+  indicatorStyle: 'underline',
+  indicatorColor: '#409EFF',
+  popupBackgroundColor: '#ffffff',
+  itemHeight: 56,
+  itemGap: 0,
   uniqueOpened: false,
   menuTrigger: 'hover',
   collapseTransition: true,
@@ -145,9 +157,9 @@ const defaultLayoutNavMenuConfig: LayoutNavMenuConfig = {
   defaultActive: ''
 };
 
-/** 20260914-chenweihua-布局容器区域背景默认值（对齐主题通用背景） */
+/** 20260914-chenweihua-布局容器区域背景默认：纯白 */
 const defaultLayoutRegionBackground = (): LayoutRegionBackground => ({
-  type: 'none',
+  type: 'color',
   color: '#ffffff',
   gradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
   image: '',
@@ -163,7 +175,7 @@ const defaultLayoutContainerConfig: LayoutContainerConfig = {
   menuLayout: 'top',
   mainOpenMode: 'auto',
   showFooter: true,
-  footerText: 'Copyright © Layout Container',
+  footerText: '版权所有',
   footerUrl: '',
   direction: 'vertical',
   headerHeight: '60px',
@@ -174,7 +186,7 @@ const defaultLayoutContainerConfig: LayoutContainerConfig = {
   navMenu: { ...defaultLayoutNavMenuConfig },
   headerBackground: defaultLayoutRegionBackground(),
   asideBackground: defaultLayoutRegionBackground(),
-  mainBackground: { ...defaultLayoutRegionBackground(), color: '#f5f7fa' },
+  mainBackground: defaultLayoutRegionBackground(),
   footerBackground: defaultLayoutRegionBackground()
 };
 

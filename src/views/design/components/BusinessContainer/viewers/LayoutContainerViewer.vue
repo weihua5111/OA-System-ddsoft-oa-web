@@ -3,16 +3,20 @@
  * 20260914-chenweihua-布局容器运行时：Element Container + NavMenu
  * 菜单数据与 menu-admin/home 同源；复用 menuAdminTree
  */
-import { computed, ref, watch } from 'vue';
+import { type Component, computed, markRaw, ref, shallowRef, watch } from 'vue';
+import { useRouter } from 'vue-router';
 import { type MenuItem as AdminMenuItem, fetchGetMenuByMenuType } from '@/service/api/system/menu-admin';
 import {
   type LayoutContainerConfig,
   defaultLayoutContainerConfig,
-  defaultLayoutNavMenuConfig
+  defaultLayoutNavMenuConfig,
+  resolveLayoutIndicatorStyle
 } from '@/views/design/types/businessContainer';
 import { toLayoutBgStyle } from '@/views/design/utils/layoutBackground';
+import { loadRouteLeafComponent, resolveLayoutMainTarget } from '@/views/design/utils/layoutMainTarget';
 import { buildAdminMenuTree, extractAdminMenuList } from '@/views/design/utils/menuAdminTree';
-import LayoutNavMenuTree, { type LayoutNavNode } from './LayoutNavMenuTree.vue';
+import LayoutNavElMenu from './LayoutNavElMenu.vue';
+import type { LayoutNavNode } from './LayoutNavMenuTree.vue';
 
 const props = withDefaults(
   defineProps<{
@@ -20,8 +24,8 @@ const props = withDefaults(
     width?: number;
     height?: number;
     /**
-     * 20260914-chenweihua-是否挂载主区 iframe
-     * 编辑态画布传 false（占位），预览/交互态 true
+     * 20260914-chenweihua-预览态 true：菜单可点、完整交互；
+     * 编辑态画布传 false：仍实时渲染菜单与主区，但 overlay 层 pointer-events:none
      */
     interactive?: boolean;
   }>(),
@@ -31,10 +35,14 @@ const props = withDefaults(
 const config = computed(() => {
   const src = props.config || ({} as LayoutContainerConfig);
   const d = defaultLayoutContainerConfig;
+  const menuLayout = (src.menuLayout || d.menuLayout) === 'left' ? 'left' : 'top';
+  const navMenu = { ...defaultLayoutNavMenuConfig, ...(src.navMenu || {}) };
+  navMenu.indicatorStyle = resolveLayoutIndicatorStyle(menuLayout, navMenu.indicatorStyle);
   return {
     ...d,
     ...src,
-    navMenu: { ...defaultLayoutNavMenuConfig, ...(src.navMenu || {}) },
+    menuLayout,
+    navMenu,
     headerBackground: { ...d.headerBackground, ...(src.headerBackground || {}) },
     asideBackground: { ...d.asideBackground, ...(src.asideBackground || {}) },
     mainBackground: { ...d.mainBackground, ...(src.mainBackground || {}) },
@@ -75,8 +83,9 @@ const menuClassList = computed(() => {
 
 const menuTopClassList = computed(() => [...menuClassList.value, 'lc-el-menu--top']);
 
-/** 弹出层独立 class，配合动态 style 标签（teleport 到 body 后仍能吃到颜色） */
-const popupClass = `lc-layout-nav-popup-${Math.random().toString(36).slice(2, 9)}`;
+/** 20260914-chenweihua-弹出层独立 class（实例递增 id，避免 Math.random） */
+let popupClassSeq = 0;
+const popupClass = `lc-layout-nav-popup-${++popupClassSeq}-${Date.now().toString(36)}`;
 
 const popupStyleText = computed(() => {
   const n = navMenu.value;
@@ -183,9 +192,9 @@ function findFirstLeaf(nodes: LayoutNavNode[]): LayoutNavNode | null {
 
 /**
  * 按 defaultActive / 第一叶节点设置当前项。
- * 20260914-chenweihua：remountMenu 才 bump key；避免无关调用反复拆挂 el-menu。
+ * 20260914-chenweihua：仅 index 变化或树重载(forceRemount)时 bump key，避免样式改动拆挂菜单。
  */
-function applyDefaultActive(preferConfigured = true, remountMenu = false) {
+function applyDefaultActive(preferConfigured = true, forceRemount = false) {
   const map = targetById.value;
   const tree = menuTree.value;
   if (!tree.length) {
@@ -206,8 +215,8 @@ function applyDefaultActive(preferConfigured = true, remountMenu = false) {
   const prev = activeIndex.value;
   activeIndex.value = index;
   activeTarget.value = (index && map[index]) || first?.target || first?.id || '';
-  // el-menu 的 default-active 只在挂载时生效，树重载或配置改默认项时才强制重挂
-  if (remountMenu || prev !== index) {
+  // el-menu 的 default-active 只在挂载时读；树重载或高亮 index 变了才重挂
+  if (forceRemount || prev !== index) {
     menuRenderKey.value += 1;
   }
 }
@@ -216,14 +225,17 @@ function applyDefaultActive(preferConfigured = true, remountMenu = false) {
 let menuLoadSeq = 0;
 
 async function loadMenuTree() {
-  const menuId = config.value.menuId;
   const seq = ++menuLoadSeq;
   menuTree.value = [];
   targetById.value = {};
   activeIndex.value = '';
   activeTarget.value = '';
+  menuLoading.value = false;
+
+  const menuId = config.value.menuId;
   if (!menuId) return;
 
+  // 20260914-chenweihua-编辑态也拉菜单树，设置绑定后画布即时显示；点击仍受 overlay pointer-events 限制
   menuLoading.value = true;
   try {
     const res = await fetchGetMenuByMenuType(String(menuId));
@@ -257,51 +269,48 @@ watch(
   { immediate: true }
 );
 
-// 20260914-chenweihua-defaultActive 变更时重算高亮并重挂（不重新拉菜单）
+// 20260914-chenweihua-defaultActive 变更时重算高亮；index 未变则不重挂
 watch(
   () => config.value.navMenu.defaultActive,
   () => {
     if (!menuTree.value.length) return;
-    applyDefaultActive(true, true);
+    applyDefaultActive(true, false);
   }
 );
 
-function resolveMainSrc(raw: string, mode: LayoutContainerConfig['mainOpenMode']): string {
-  const t = (raw || '').trim();
-  if (!t) return '';
-  const toDesignPreview = (id: string) => `${window.location.origin}/design/preview?id=${encodeURIComponent(id)}`;
-  /** 抽设计页 id：纯数字/无路径片段；非法则空，避免整 URL 塞进 id= */
-  const asDesignId = (s: string) => {
-    const id = s
-      .replace(/^.*[?&]id=/, '')
-      .split('&')[0]
-      .trim();
-    if (!id || id.includes('/') || id.includes('://')) return '';
-    return id;
-  };
+const router = useRouter();
 
-  if (mode === 'iframe') {
-    if (/^https?:\/\//i.test(t) || t.startsWith('//')) return t;
-    if (t.startsWith('/')) return t;
-    if (/^\d+$/.test(t) || (!t.includes('/') && !t.includes('.'))) {
-      return toDesignPreview(t);
+/** 20260914-chenweihua-主区：站内路由嵌入 / 外链与设计页 iframe */
+const mainResolved = computed(() => resolveLayoutMainTarget(activeTarget.value, config.value.mainOpenMode, router));
+
+const embedComp = shallowRef<Component | null>(null);
+const embedLoading = ref(false);
+let embedLoadSeq = 0;
+
+watch(
+  () => [mainResolved.value.kind, mainResolved.value.appPath] as const,
+  async ([kind, appPath]) => {
+    const seq = ++embedLoadSeq;
+    if (kind !== 'appEmbed' || !appPath) {
+      embedComp.value = null;
+      embedLoading.value = false;
+      return;
     }
-    return `https://${t}`;
-  }
-  if (mode === 'designPage') {
-    const id = asDesignId(t);
-    return id ? toDesignPreview(id) : '';
-  }
-  if (/^https?:\/\//i.test(t) || t.startsWith('//')) return t;
-  if (t.startsWith('/') && !t.startsWith('/design')) return t;
-  const id = asDesignId(t);
-  return id ? toDesignPreview(id) : '';
-}
+    embedLoading.value = true;
+    try {
+      const comp = await loadRouteLeafComponent(router, appPath);
+      if (seq !== embedLoadSeq) return;
+      embedComp.value = comp ? markRaw(comp) : null;
+    } finally {
+      if (seq === embedLoadSeq) embedLoading.value = false;
+    }
+  },
+  { immediate: true }
+);
 
-const mainSrc = computed(() => resolveMainSrc(activeTarget.value, config.value.mainOpenMode));
-
-/** 编辑态不挂 iframe，仅展示占位 */
-const showMainIframe = computed(() => props.interactive && Boolean(mainSrc.value));
+const showMainIframe = computed(() => mainResolved.value.kind === 'iframe' && Boolean(mainResolved.value.iframeSrc));
+const showMainEmbed = computed(() => mainResolved.value.kind === 'appEmbed' && Boolean(embedComp.value));
+const mainIframeSrc = computed(() => mainResolved.value.iframeSrc || '');
 
 const menuPlaceholder = computed(() => {
   if (!config.value.menuId) return '请在设置中绑定菜单来源';
@@ -310,11 +319,13 @@ const menuPlaceholder = computed(() => {
 });
 
 const mainPlaceholder = computed(() => {
-  if (!props.interactive) {
-    return mainSrc.value ? '主区内容（预览中可交互）' : '请绑定菜单来源';
-  }
   if (!config.value.menuId) return '请绑定菜单来源';
+  if (menuLoading.value || embedLoading.value) return '内容加载中…';
   if (!activeTarget.value) return '菜单无可用 URL / 页面';
+  if (mainResolved.value.kind === 'appEmbed' && !embedComp.value) {
+    return '站内页面加载失败，请检查路由是否已注册';
+  }
+  if (mainResolved.value.kind === 'empty') return '无法解析打开地址';
   return '内容加载中…';
 });
 
@@ -332,30 +343,34 @@ const resolvedFooterUrl = computed(() => {
     <component is="style">{{ popupStyleText }}</component>
     <ElContainer v-if="config.menuLayout === 'left'" class="lc-root" :direction="rootDirection">
       <ElAside v-if="config.showAside" :width="config.asideWidth" class="lc-aside" :style="asideBgStyle">
-        <ElMenu
+        <LayoutNavElMenu
           v-if="menuReady && menuTree.length"
-          :key="`aside-${menuRenderKey}`"
-          :class="menuClassList"
-          :style="menuExtraStyle"
-          :mode="navMenu.mode"
-          :collapse="navMenu.collapse"
-          :background-color="navMenu.backgroundColor"
-          :text-color="navMenu.textColor"
-          :active-text-color="navMenu.activeTextColor"
-          :default-active="activeIndex"
-          :unique-opened="navMenu.uniqueOpened"
-          :menu-trigger="navMenu.menuTrigger"
-          :collapse-transition="navMenu.collapseTransition"
-          :router="navMenu.router"
+          key-prefix="aside"
+          :nav-menu="navMenu"
+          :menu-tree="menuTree"
+          :active-index="activeIndex"
+          :menu-render-key="menuRenderKey"
+          :menu-class="menuClassList"
+          :menu-style="menuExtraStyle"
+          :popup-class="popupClass"
           @select="onMenuSelect"
-        >
-          <LayoutNavMenuTree :items="menuTree" :popper-class="popupClass" />
-        </ElMenu>
+        />
         <div v-else class="lc-empty">{{ menuPlaceholder }}</div>
       </ElAside>
       <ElContainer direction="vertical" class="lc-inner">
         <ElMain class="lc-main" :style="mainBgStyle">
-          <iframe v-if="showMainIframe" class="lc-iframe" :src="mainSrc" frameborder="0" title="layout-main" />
+          <div v-if="showMainEmbed" class="lc-embed">
+            <KeepAlive>
+              <component :is="embedComp" :key="mainResolved.appPath" />
+            </KeepAlive>
+          </div>
+          <iframe
+            v-else-if="showMainIframe"
+            class="lc-iframe"
+            :src="mainIframeSrc"
+            frameborder="0"
+            title="layout-main"
+          />
           <div v-else class="lc-empty">{{ mainPlaceholder }}</div>
         </ElMain>
         <ElFooter v-if="config.showFooter" :height="config.footerHeight" class="lc-footer" :style="footerBgStyle">
@@ -376,29 +391,27 @@ const resolvedFooterUrl = computed(() => {
 
     <ElContainer v-else class="lc-root" :direction="rootDirection">
       <ElHeader v-if="config.showHeader" :height="config.headerHeight" class="lc-header" :style="headerBgStyle">
-        <ElMenu
+        <LayoutNavElMenu
           v-if="menuReady && menuTree.length"
-          :key="`header-${menuRenderKey}`"
-          :class="menuTopClassList"
-          :style="menuExtraStyle"
-          :mode="navMenu.mode"
-          :collapse="navMenu.collapse"
-          :background-color="navMenu.backgroundColor"
-          :text-color="navMenu.textColor"
-          :active-text-color="navMenu.activeTextColor"
-          :default-active="activeIndex"
-          :unique-opened="navMenu.uniqueOpened"
-          :menu-trigger="navMenu.menuTrigger"
-          :collapse-transition="navMenu.collapseTransition"
-          :router="navMenu.router"
+          key-prefix="header"
+          :nav-menu="navMenu"
+          :menu-tree="menuTree"
+          :active-index="activeIndex"
+          :menu-render-key="menuRenderKey"
+          :menu-class="menuTopClassList"
+          :menu-style="menuExtraStyle"
+          :popup-class="popupClass"
           @select="onMenuSelect"
-        >
-          <LayoutNavMenuTree :items="menuTree" :popper-class="popupClass" />
-        </ElMenu>
+        />
         <div v-else class="lc-empty">{{ menuPlaceholder }}</div>
       </ElHeader>
       <ElMain class="lc-main" :style="mainBgStyle">
-        <iframe v-if="showMainIframe" class="lc-iframe" :src="mainSrc" frameborder="0" title="layout-main" />
+        <div v-if="showMainEmbed" class="lc-embed">
+          <KeepAlive>
+            <component :is="embedComp" :key="mainResolved.appPath" />
+          </KeepAlive>
+        </div>
+        <iframe v-else-if="showMainIframe" class="lc-iframe" :src="mainIframeSrc" frameborder="0" title="layout-main" />
         <div v-else class="lc-empty">{{ mainPlaceholder }}</div>
       </ElMain>
       <ElFooter v-if="config.showFooter" :height="config.footerHeight" class="lc-footer" :style="footerBgStyle">
@@ -614,6 +627,15 @@ const resolvedFooterUrl = computed(() => {
   border: 0;
   display: block;
   background: #fff;
+}
+
+/* 20260914-chenweihua-站内路由嵌入：同应用实例，KeepAlive 切菜单不重载整站 */
+.lc-embed {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  background: #fff;
+  box-sizing: border-box;
 }
 
 .lc-empty {

@@ -921,6 +921,7 @@ onUnmounted(() => {
               :config="container.layoutContainerConfig"
               :width="parseFloat(container.style.width)"
               :height="parseFloat(container.style.height)"
+              :interactive="true"
             />
 
             <!-- 文章列表类型：使用ArticleViewer 组件 -->
