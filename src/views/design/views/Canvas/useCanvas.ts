@@ -209,6 +209,12 @@ const initCanvas = () => {
       patch.fill = 'rgba(0,0,0,0)';
     }
     if (Object.keys(patch).length) obj.set(patch);
+    // 2026-09-14 chenweihua：反序列化可能仍带 scale≠1，入画立刻折进宽高，避免刷新后标题默认歪
+    if (isBC && typeof (obj as any).bakeScaleIntoDimensions === 'function') {
+      (obj as any).bakeScaleIntoDimensions();
+    } else if (isBC) {
+      obj.setCoords?.();
+    }
   });
 
   canvas.renderAll();

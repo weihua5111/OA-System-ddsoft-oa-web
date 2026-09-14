@@ -801,6 +801,16 @@ const safeCloneConfig = <T>(value: T): T => {
 }
 
 // 更新覆盖层位置和内容
+const normalizeBusinessContainer = (container: BusinessContainer) => {
+  // 2026-09-14 chenweihua：刷新/入画时把残留 scale 折进宽高并刷新坐标，否则 Overlay 首帧歪、要点一下才正
+  if (typeof (container as any).bakeScaleIntoDimensions === 'function') {
+    ;(container as any).bakeScaleIntoDimensions()
+  }
+  if (container.fill && container.fill !== 'rgba(0,0,0,0)' && container.fill !== 'transparent') {
+    container.set('fill', 'rgba(0,0,0,0)')
+  }
+}
+
 const updateOverlays = () => {
   const [canvas] = useCanvas()
   if (!canvas) return
@@ -814,6 +824,8 @@ const updateOverlays = () => {
       const container = obj as BusinessContainer
 
       if (container.visible === false) return
+
+      normalizeBusinessContainer(container)
 
       const containerData = container.businessContainerData
       if (!containerData?.businessConfig) return
@@ -897,10 +909,10 @@ const updateOverlays = () => {
       const height = Math.abs(container.height || 0)
       const fullM = util.multiplyTransformMatrices(vpt, container.calcTransformMatrix())
       const d = util.qrDecompose(fullM)
-      const skewPart = d.skewX ? ` skewX(${d.skewX}deg)` : ''
+      // 2026-09-14 chenweihua：忽略 skew，非等比拉角时 skew 会让标题盾「歪」并露出底色
       const transformStr =
         `translate(${d.translateX}px, ${d.translateY}px) rotate(${d.angle}deg) ` +
-        `scale(${d.scaleX}, ${d.scaleY})${skewPart} translate(-50%, -50%)`
+        `scale(${d.scaleX}, ${d.scaleY}) translate(-50%, -50%)`
 
       // 20260822-工作台卡片：把容器的圆角配置同步到覆盖层，使 8 个卡片外轮廓跟随
       // 设计编辑器「样式-圆角」设置（覆盖层本身 overflow:hidden，按此半径裁剪卡片）
@@ -985,14 +997,16 @@ const syncOverlayTransforms = () => {
     const container = byId.get(overlay.id)
     if (!container || container.visible === false) return
 
+    normalizeBusinessContainer(container)
+
     const width = Math.abs(container.width || 0)
     const height = Math.abs(container.height || 0)
     const fullM = util.multiplyTransformMatrices(vpt, container.calcTransformMatrix())
     const d = util.qrDecompose(fullM)
-    const skewPart = d.skewX ? ` skewX(${d.skewX}deg)` : ''
+    // 2026-09-14 chenweihua：忽略 skew，非等比拉角时 skew 会让标题盾「歪」并露出底色
     const transformStr =
       `translate(${d.translateX}px, ${d.translateY}px) rotate(${d.angle}deg) ` +
-      `scale(${d.scaleX}, ${d.scaleY})${skewPart} translate(-50%, -50%)`
+      `scale(${d.scaleX}, ${d.scaleY}) translate(-50%, -50%)`
 
     if (!overlay.style) overlay.style = {}
     overlay.style.width = `${width}px`
@@ -1005,9 +1019,32 @@ const beginOverlayInteract = () => {
   isOverlayInteracting.value = true
 }
 
+/** 2026-09-14 chenweihua：缩放中把 BC 的 scale 折进宽高，标题与 Overlay 不再歪/露蓝 */
+const onBusinessContainerScaling = (e: any) => {
+  isOverlayInteracting.value = true
+  const target = e?.target
+  if (
+    target &&
+    (target.type === 'BusinessContainer' || target.type === 'businesscontainer') &&
+    typeof target.bakeScaleIntoDimensions === 'function'
+  ) {
+    target.bakeScaleIntoDimensions()
+  }
+}
+
 const endOverlayInteract = () => {
   if (!isOverlayInteracting.value) return
   isOverlayInteracting.value = false
+  // 松手再兜底折一次 scale，避免残留非 1 缩放
+  const [canvas] = useCanvas()
+  const active = canvas?.getActiveObject?.() as any
+  if (
+    active &&
+    (active.type === 'BusinessContainer' || active.type === 'businesscontainer') &&
+    typeof active.bakeScaleIntoDimensions === 'function'
+  ) {
+    active.bakeScaleIntoDimensions()
+  }
   updateOverlays()
 }
 
@@ -1024,9 +1061,9 @@ onMounted(() => {
       canvas.on('after:render', throttledUpdateOverlays)
       canvas.on('object:modified', endOverlayInteract)
       canvas.on('object:moving', beginOverlayInteract)
-      canvas.on('object:scaling', beginOverlayInteract)
+      canvas.on('object:scaling', onBusinessContainerScaling)
       canvas.on('object:rotating', beginOverlayInteract)
-      canvas.on('object:resizing', beginOverlayInteract)
+      canvas.on('object:resizing', onBusinessContainerScaling)
       canvas.on('mouse:up', endOverlayInteract)
       canvas.on('mouse:wheel', throttledUpdateOverlays)
       canvas.on('viewport:transform', throttledUpdateOverlays)
@@ -1037,19 +1074,19 @@ onMounted(() => {
 
       updateOverlays()
 
+      // 2026-09-14 chenweihua：视口居中/灌画布常晚于首帧 Overlay，多刷几次避免刷新后标题默认歪
       let checkCount = 0
       const initTimer = setInterval(() => {
         checkCount++
-        const hasOverlays = containerOverlays.value.length > 0
-        if (hasOverlays) {
-          clearInterval(initTimer)
-          return
-        }
         updateOverlays()
-        if (checkCount > 30) {
+        if (checkCount > 15) {
           clearInterval(initTimer)
         }
       }, 100)
+      requestAnimationFrame(() => {
+        updateOverlays()
+        requestAnimationFrame(() => updateOverlays())
+      })
 
       return
     }
@@ -1067,9 +1104,9 @@ onUnmounted(() => {
     canvas.off('after:render', throttledUpdateOverlays)
     canvas.off('object:modified', endOverlayInteract)
     canvas.off('object:moving', beginOverlayInteract)
-    canvas.off('object:scaling', beginOverlayInteract)
+    canvas.off('object:scaling', onBusinessContainerScaling)
     canvas.off('object:rotating', beginOverlayInteract)
-    canvas.off('object:resizing', beginOverlayInteract)
+    canvas.off('object:resizing', onBusinessContainerScaling)
     canvas.off('mouse:up', endOverlayInteract)
     canvas.off('mouse:wheel', throttledUpdateOverlays)
     canvas.off('viewport:transform', throttledUpdateOverlays)

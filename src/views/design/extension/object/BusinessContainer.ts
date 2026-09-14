@@ -421,6 +421,29 @@ export class BusinessContainer extends Rect {
   }
 
   /**
+   * 2026-09-14 chenweihua：拉角缩放时把 scale 折进 width/height，保持 scaleX/Y=1。
+   * 避免非等比 scale 让标题/Overlay 错位、露蓝条。
+   */
+  bakeScaleIntoDimensions(): boolean {
+    const sx = this.scaleX || 1;
+    const sy = this.scaleY || 1;
+    if (Math.abs(sx - 1) < 1e-6 && Math.abs(sy - 1) < 1e-6) {
+      return false;
+    }
+    const w = Math.max(1, Math.abs((this.width || 0) * sx));
+    const h = Math.max(1, Math.abs((this.height || 0) * sy));
+    this.set({
+      width: w,
+      height: h,
+      scaleX: 1,
+      scaleY: 1,
+      fill: 'rgba(0,0,0,0)'
+    });
+    this.setCoords();
+    return true;
+  }
+
+  /**
    * 2026-09-14 chenweihua：不再把标题栏扩进 getBoundingRect。
    * 扩进去后选中/移动辅助层按「含标题」外包绘制，标题顶边会露出一条蓝线。
    * 标题点击命中改走 containsPoint。
@@ -459,10 +482,6 @@ export class BusinessContainer extends Rect {
     const titleEnabled = titleConfig && titleConfig.enabled;
     const titleHeight = titleEnabled ? this.getTitleBarHeight() : 0;
 
-    // 获取缩放比例
-    const scaleX = this.scaleX || 1;
-    const scaleY = this.scaleY || 1;
-
     // 绘制业务容器内容区域
     ctx.save();
     this._renderContentArea(ctx, width, height, titleHeight);
@@ -474,29 +493,17 @@ export class BusinessContainer extends Rect {
     }
 
     // 绘制标题栏（在容器上方，覆盖容器，无间距）
+    // 2026-09-14 chenweihua：标题与内容同坐标系，随对象一起缩放，与 HTML 标题盾对齐。
+    // 原先 ctx.scale(1/scaleX,1/scaleY) 在非等比拉角时会把标题拉歪，并露出底下蓝条。
     ctx.save();
+    const x = -width / 2;
+    const containerTop = -height / 2;
+    const actualTitleHeight = titleHeight + 1;
+    const y_actual = containerTop - actualTitleHeight;
 
-    // 抵消缩放效果，使标题栏保持固定大小
-    ctx.scale(1 / scaleX, 1 / scaleY);
-
-    // 使用 getScaledWidth/Height 确保与 HTML overlay 一致
-    const scaledWidth = this.getScaledWidth();
-    const scaledHeight = this.getScaledHeight();
-
-    // 计算标题栏位置：覆盖容器顶部上方
-    const x = -scaledWidth / 2;
-    const containerTopInScaledCoords = -scaledHeight / 2;
-    // 标题栏底部 = 容器顶部，所以标题栏顶部 = 容器顶部 - 标题栏高度
-    // 增加1像素重叠，消除可能的重叠
-    const y = containerTopInScaledCoords - titleHeight;
-    const actualWidth = scaledWidth;
-    const actualTitleHeight = titleHeight + 1; // 增加1像素高度，确保无间距
-    const y_actual = containerTopInScaledCoords - actualTitleHeight;
-
-    // 绘制标题栏（底部略伸入容器内，消除间隙）
-    this._renderTitleBackgroundFixed(ctx, x, y_actual, actualWidth, actualTitleHeight);
-    this._renderTitleBorderFixed(ctx, x, y_actual, actualWidth, titleHeight); // 边框用原始高度
-    this._renderTitleContentFixed(ctx, x, y_actual, actualWidth, titleHeight); // 内容用原始高度
+    this._renderTitleBackgroundFixed(ctx, x, y_actual, width, actualTitleHeight);
+    this._renderTitleBorderFixed(ctx, x, y_actual, width, titleHeight);
+    this._renderTitleContentFixed(ctx, x, y_actual, width, titleHeight);
 
     ctx.restore();
   }
