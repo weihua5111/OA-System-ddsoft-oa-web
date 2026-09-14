@@ -574,15 +574,51 @@ const safeCloneConfig = <T>(value: T): T => {
   }
 }
 
+/** 2026-09-14 chenweihua：分级样式深合并，避免残缺旧数据缺 defaultBackground 把子组件打挂 */
+const normalizeLevelStyle = (
+  style: Partial<MenuLevelStyle> | null | undefined,
+  fallback: MenuLevelStyle
+): MenuLevelStyle => {
+  const source = toRaw(style || {}) as Partial<MenuLevelStyle>
+  return {
+    ...fallback,
+    ...source,
+    defaultBackground: {
+      ...fallback.defaultBackground,
+      ...toRaw(source.defaultBackground || {})
+    },
+    defaultTextStyle: {
+      ...fallback.defaultTextStyle,
+      ...toRaw(source.defaultTextStyle || {})
+    },
+    selectedBackground: {
+      ...fallback.selectedBackground,
+      ...toRaw(source.selectedBackground || {})
+    },
+    selectedTextStyle: {
+      ...fallback.selectedTextStyle,
+      ...toRaw(source.selectedTextStyle || {})
+    },
+    indicatorColor: source.indicatorColor ?? fallback.indicatorColor
+  }
+}
+
 const buildLocalConfig = (val?: MenuConfig | null): MenuConfig => {
   const source = toRaw(val || {}) as Partial<MenuConfig>
   return safeCloneConfig({
     ...defaultMenuConfig,
     ...source,
-    level1Style: toRaw(source.level1Style) || defaultLevel1Style,
-    level2Style: toRaw(source.level2Style) || defaultLevel2Style,
-    level3Style: toRaw(source.level3Style) || defaultLevel3Style,
-    leftMenuConfig: toRaw(source.leftMenuConfig) || defaultMenuConfig.leftMenuConfig
+    level1Style: normalizeLevelStyle(source.level1Style, defaultLevel1Style),
+    level2Style: normalizeLevelStyle(source.level2Style, defaultLevel2Style),
+    level3Style: normalizeLevelStyle(source.level3Style, defaultLevel3Style),
+    leftMenuConfig: {
+      ...defaultMenuConfig.leftMenuConfig,
+      ...toRaw(source.leftMenuConfig || {}),
+      windowSize: {
+        ...defaultMenuConfig.leftMenuConfig.windowSize,
+        ...toRaw(source.leftMenuConfig?.windowSize || {})
+      }
+    }
   })
 }
 

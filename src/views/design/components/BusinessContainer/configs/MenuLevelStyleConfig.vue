@@ -194,25 +194,56 @@ const emit = defineEmits<{
 
 const fontSizes = [12, 13, 14, 15, 16, 18, 20, 22, 24]
 
-// 20260110-阙文峰-有重样式配置
-// 20260321-阙文峰-性能优化：使用 structuredClone 替换 JSON.parse(JSON.stringify())
-const localStyle = reactive<MenuLevelStyle>(structuredClone({
-  ...defaultLevel1Style,
-  ...props.modelValue
-}))
-
-// 20260110-阙文峰-发送更新
-// 20260321-阙文峰-性能优化：使用 toRaw + structuredClone 替换 JSON.parse(JSON.stringify())
-const emitUpdate = () => {
-  emit('update:modelValue', structuredClone(toRaw(localStyle)))
+/**
+ * 2026-09-14 chenweihua：modelValue 可能是 reactive Proxy / 残缺旧数据，
+ * 直接 structuredClone 会 DataCloneError，或浅合并后缺 defaultBackground 导致渲染报错。
+ */
+const safeClone = <T>(value: T): T => {
+  const raw = toRaw(value as any)
+  try {
+    return structuredClone(raw)
+  } catch {
+    try {
+      return JSON.parse(JSON.stringify(raw))
+    } catch {
+      return raw as T
+    }
+  }
 }
 
-// 20260321-阙文峰-性能优化：使用 toRaw + structuredClone 替换 JSON.parse(JSON.stringify())
-watch(() => props.modelValue, (val) => {
-  Object.assign(localStyle, structuredClone({
+const buildLocalStyle = (val?: MenuLevelStyle | null): MenuLevelStyle => {
+  const source = toRaw(val || {}) as Partial<MenuLevelStyle>
+  return safeClone({
     ...defaultLevel1Style,
-    ...val
-  }))
+    ...source,
+    defaultBackground: {
+      ...defaultLevel1Style.defaultBackground,
+      ...toRaw(source.defaultBackground || {})
+    },
+    defaultTextStyle: {
+      ...defaultLevel1Style.defaultTextStyle,
+      ...toRaw(source.defaultTextStyle || {})
+    },
+    selectedBackground: {
+      ...defaultLevel1Style.selectedBackground,
+      ...toRaw(source.selectedBackground || {})
+    },
+    selectedTextStyle: {
+      ...defaultLevel1Style.selectedTextStyle,
+      ...toRaw(source.selectedTextStyle || {})
+    },
+    indicatorColor: source.indicatorColor ?? defaultLevel1Style.indicatorColor
+  })
+}
+
+const localStyle = reactive<MenuLevelStyle>(buildLocalStyle(props.modelValue))
+
+const emitUpdate = () => {
+  emit('update:modelValue', safeClone(toRaw(localStyle)))
+}
+
+watch(() => props.modelValue, (val) => {
+  Object.assign(localStyle, buildLocalStyle(val))
 }, { deep: true })
 </script>
 
