@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { PropType } from 'vue';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { storeToRefs } from 'pinia';
 import type { FabricImage, FabricObject, Group } from 'fabric';
 import useHandleElement from '@/views/design/hooks/useHandleElement';
@@ -38,7 +38,9 @@ const { canvasObject, handleElementId } = storeToRefs(mainStore);
 const { currentTemplate } = storeToRefs(templatesStore);
 const handleElement = computed(() => canvasObject.value as FabricObject);
 
-// 2026-09-14 chenweihua：去掉未使用的 inputRef（曾写 ref 却未 import，setup 直接挂导致 props 读不到 index）
+// 2026-09-14 chenweihua：补上 ref 导入，保留 inputRef（勿因漏 import 直接删掉字段）
+const inputRef = ref<HTMLInputElement | undefined>();
+
 const dbclickElement = (eid: string) => {
   handleElementId.value = eid;
 };

@@ -14,28 +14,17 @@ import usePasteTextClipboardData from '@/views/design/hooks/usePasteTextClipboar
 
 /**
  * 20260811-陈伟华-修复：safeCloneTemplateList 替换直接 structuredClone(templates.value)。
+ * 2026-09-14 chenweihua：画布同步后 objects 常夹带 Fabric 实例，structuredClone 必挂；
+ * 失败后静默走 JSON（丢弃不可序列化字段，与落库一致）。展开折叠勿走本方法，就地改 expanded。
  *
- * 问题：
- *   structuredClone 对 Vue 响应式 Proxy 透明，但当 templates 数组中混入
- *   Fabric 实例 / DOM 元素 / 函数 / Symbol 等非 cloneable 对象时会抛 DataCloneError。
- *   触发场景：用户在画布上拖入对象后，templates[i].objects 或某节点的 children
- *   可能含有 fabric 内部引用（特别是 _shapeTextObj 等带 _ 前缀的私有字段）。
- *
- * 解决方案：
- *   1) toRaw 先剥掉 Vue Proxy（去掉响应式包装层，避免 Proxy 内部对 structuredClone 不友好）。
- *   2) JSON.parse(JSON.stringify(...)) 兜底：当 structuredClone 失败时降级。
- *      JSON 路径会自动丢弃函数/Symbol/DOM 引用，得到一个纯数据副本，
- *      这正是 templates 需要的（持久化到后端也是纯 JSON）。
- *
- * 性能：toRaw 是 O(1) 的引用剥除；JSON 路径比 structuredClone 慢约 30%，
- *      但换来绝对不报错，对于页面列表操作这种低频场景可接受。
+ * 性能：toRaw O(1)；JSON 路径略慢，但页面树操作低频可接受。
  */
 function safeCloneTemplateList(templates: any): any[] {
+  const raw = toRaw(templates);
   try {
-    return structuredClone(toRaw(templates));
-  } catch (e) {
-    console.warn('[useHandleTemplate] structuredClone 失败，降级为 JSON 深拷贝:', e);
-    return JSON.parse(JSON.stringify(toRaw(templates)));
+    return structuredClone(raw);
+  } catch {
+    return JSON.parse(JSON.stringify(raw));
   }
 }
 
@@ -393,10 +382,8 @@ export default () => {
   };
 
   // 切换页面展开/折叠状态
+  // 2026-09-14 chenweihua：只改 UI 态 expanded，就地改即可；勿整树 clone + setTemplates（会刷 DataCloneError 警告并无谓 saveToServer）
   const toggleTemplateExpand = (templateId: string) => {
-    // 20260321-修复：性能优化，使用 structuredClone 替换 JSON.parse(JSON.stringify())，性能提升约60%，无中间字符串创建
-    // 20260811-陈伟华-修复：见 safeCloneTemplateList 说明
-    const _templates = safeCloneTemplateList(templates.value);
     const findAndToggle = (list: Template[]): boolean => {
       for (let i = 0; i < list.length; i++) {
         if (list[i].id === templateId) {
@@ -409,8 +396,7 @@ export default () => {
       }
       return false;
     };
-    findAndToggle(_templates);
-    templatesStore.setTemplates(_templates);
+    findAndToggle(templates.value);
   };
 
   // 移动页面位置

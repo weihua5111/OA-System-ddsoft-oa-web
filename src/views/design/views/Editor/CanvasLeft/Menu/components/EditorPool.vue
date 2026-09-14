@@ -401,7 +401,9 @@ const isBusinessComponentDragging = ref<Record<string, boolean>>({
   dutyManagement: false,
   affairsTopic: false,
   newFlow: false,
-  affairsPlatformNav: false
+  affairsPlatformNav: false,
+  // 20260914-chenweihua-布局容器
+  layoutContainer: false
 });
 
 // 业务容器鼠标按下
@@ -549,6 +551,21 @@ const handleBusinessComponentDragStart = (e: DragEvent, contentType: string) => 
               >
                 <span class="item-icon tone-gray"><IconLayers theme="outline" :size="22" :stroke-width="3" /></span>
                 <div class="mt-5px">业务容器</div>
+              </div>
+            </ElCol>
+            <!-- 20260914-chenweihua-布局容器（Element Container） -->
+            <ElCol :span="6">
+              <div
+                class="item-box"
+                draggable="true"
+                @mousedown="handleBusinessComponentMouseDown('layoutContainer')"
+                @mouseup="handleBusinessComponentMouseUp('layoutContainer')"
+                @dragstart="e => handleBusinessComponentDragStart(e, 'layoutContainer')"
+              >
+                <span class="item-icon tone-blue">
+                  <IconPageTemplate theme="outline" :size="22" :stroke-width="3" />
+                </span>
+                <div class="mt-5px">布局容器</div>
               </div>
             </ElCol>
 

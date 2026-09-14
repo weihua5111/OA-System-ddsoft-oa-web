@@ -466,7 +466,7 @@ import { MenuConfig, defaultMenuConfig, MenuLevelStyle, defaultLevel1Style, defa
 import useCanvas from '@/views/design/views/Canvas/useCanvas'
 import { BusinessContainer } from '@/views/design/extension/object/BusinessContainer'
 // 20260109-陈伟华-导入菜单API
-import { getMenuType } from '@/views/design/api/design'
+import { fetchGetMenuTypeList } from '@/service/api/system/menu-admin'
 import { uploadDesignAsset } from '@/views/design/api/file'
 import { ElMessage } from 'element-plus'
 // 20260110-陈伟华-导入菜单级别样式配置组件
@@ -501,22 +501,16 @@ const businessContainerList = ref<{ id: string; name: string }[]>([])
 const menuTypeList = ref<{ id: string; name: string }[]>([])
 const menuLoading = ref(false)
 
-// 20260109-陈伟华-加载菜单类型列表
+// 20260914-chenweihua-菜单类型列表与 menu-admin/home 同源（idStr 防精度丢失）
 const loadMenuTypeList = async () => {
   menuLoading.value = true
   try {
-    const res: any = await getMenuType()
-    // 20260109-陈伟华-响应拦截器返回的是response，需要访问response.data
-    const data = res.data || res
-    if (data.code === '0' || data.code === 0) {
-      menuTypeList.value = (data.data || []).map((item: any) => ({
-        id: item.id,
-        name: item.name
-      }))
-      console.log('菜单列表加载成功', menuTypeList.value)
-    } else {
-      console.warn('加载菜单列表失败', data.message)
-    }
+    const res: any = await fetchGetMenuTypeList()
+    const list = res?.data || []
+    menuTypeList.value = (Array.isArray(list) ? list : []).map((item: any) => ({
+      id: String(item.idStr || item.id || ''),
+      name: item.name || ''
+    })).filter((m: { id: string }) => m.id)
   } catch (err) {
     console.error('加载菜单列表异常', err)
   } finally {

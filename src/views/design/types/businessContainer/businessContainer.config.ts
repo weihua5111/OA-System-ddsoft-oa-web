@@ -224,6 +224,79 @@ export interface WorkbenchComponentConfig {
   materialView?: 'list' | 'grid';
 }
 
+/** 20260914-chenweihua-布局容器主区打开方式 */
+export type LayoutMainOpenMode = 'iframe' | 'designPage' | 'auto';
+
+/**
+ * 20260914-chenweihua-布局容器 NavMenu 导航菜单属性
+ * 对齐 Element Menu：https://element.eleme.cn/#/zh-CN/component/menu
+ */
+export interface LayoutNavMenuConfig {
+  /** mode：horizontal / vertical */
+  mode: 'horizontal' | 'vertical';
+  /** 是否水平折叠收起（仅 vertical 有效） */
+  collapse: boolean;
+  backgroundColor: string;
+  textColor: string;
+  activeTextColor: string;
+  /** 是否只保持一个子菜单展开 */
+  uniqueOpened: boolean;
+  /** 子菜单打开方式：hover / click（horizontal 有效） */
+  menuTrigger: 'hover' | 'click';
+  /** 是否开启 collapse 过渡动画 */
+  collapseTransition: boolean;
+  /** 是否以 vue-router 模式（布局容器内主区自管，默认关闭） */
+  router: boolean;
+  /** 默认激活项 index；空则自动取第一项 */
+  defaultActive: string;
+}
+
+/**
+ * 20260914-chenweihua-布局容器区域背景（对齐主题「通用背景设置」）
+ * type: none / color / gradient / image
+ */
+export type LayoutBgType = 'none' | 'color' | 'gradient' | 'image';
+export type LayoutBgRepeat = 'no-repeat' | 'repeat' | 'repeat-x' | 'repeat-y';
+export type LayoutBgSize = 'cover' | 'contain' | 'auto';
+
+export interface LayoutRegionBackground {
+  type: LayoutBgType;
+  color: string;
+  gradient: string;
+  image: string;
+  repeat: LayoutBgRepeat;
+  size: LayoutBgSize;
+  position: string;
+}
+
+/**
+ * 20260914-chenweihua-布局容器配置（Element Container + 菜单绑定）
+ */
+export interface LayoutContainerConfig {
+  menuId: string;
+  menuName: string;
+  /** 菜单在顶栏或侧栏 */
+  menuLayout: 'top' | 'left';
+  mainOpenMode: LayoutMainOpenMode;
+  showFooter: boolean;
+  footerText: string;
+  footerUrl: string;
+  /** el-container direction */
+  direction: 'horizontal' | 'vertical';
+  headerHeight: string;
+  asideWidth: string;
+  footerHeight: string;
+  showHeader: boolean;
+  showAside: boolean;
+  /** 20260914-chenweihua-NavMenu 菜单外观（【菜单设置】弹窗） */
+  navMenu: LayoutNavMenuConfig;
+  /** 20260914-chenweihua-各区域背景（对齐主题通用背景设置） */
+  headerBackground: LayoutRegionBackground;
+  asideBackground: LayoutRegionBackground;
+  mainBackground: LayoutRegionBackground;
+  footerBackground: LayoutRegionBackground;
+}
+
 export interface BusinessConfig {
   contentType: BusinessContentType;
   pageConfig: PageConfig;
@@ -235,6 +308,8 @@ export interface BusinessConfig {
   searchConfig: SearchConfig;
   /** 工作台卡片组件的配置（非必需，缺失时回退默认值） */
   workbenchConfig?: WorkbenchComponentConfig;
+  /** 20260914-chenweihua-布局容器配置 */
+  layoutContainerConfig?: LayoutContainerConfig;
 }
 
 // ==================== 标题配置接口 ====================

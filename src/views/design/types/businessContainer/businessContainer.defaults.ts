@@ -14,6 +14,9 @@ import type {
   CarouselImage,
   FolderConfig,
   FolderItem,
+  LayoutContainerConfig,
+  LayoutNavMenuConfig,
+  LayoutRegionBackground,
   LeftMenuConfig,
   MenuBackgroundStyle,
   MenuConfig,
@@ -128,6 +131,53 @@ const defaultFolderConfig: FolderConfig = {
   layout: { columns: 3, rows: 4, gap: 12 }
 };
 
+/** 20260914-chenweihua-布局容器 NavMenu 默认值（对齐 Element Menu） */
+const defaultLayoutNavMenuConfig: LayoutNavMenuConfig = {
+  mode: 'horizontal',
+  collapse: false,
+  backgroundColor: '#ffffff',
+  textColor: '#303133',
+  activeTextColor: '#409EFF',
+  uniqueOpened: false,
+  menuTrigger: 'hover',
+  collapseTransition: true,
+  router: false,
+  defaultActive: ''
+};
+
+/** 20260914-chenweihua-布局容器区域背景默认值（对齐主题通用背景） */
+const defaultLayoutRegionBackground = (): LayoutRegionBackground => ({
+  type: 'none',
+  color: '#ffffff',
+  gradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+  image: '',
+  repeat: 'no-repeat',
+  size: 'cover',
+  position: 'center'
+});
+
+/** 20260914-chenweihua-布局容器默认配置 */
+const defaultLayoutContainerConfig: LayoutContainerConfig = {
+  menuId: '',
+  menuName: '',
+  menuLayout: 'top',
+  mainOpenMode: 'auto',
+  showFooter: true,
+  footerText: 'Copyright © Layout Container',
+  footerUrl: '',
+  direction: 'vertical',
+  headerHeight: '60px',
+  asideWidth: '200px',
+  footerHeight: '60px',
+  showHeader: true,
+  showAside: true,
+  navMenu: { ...defaultLayoutNavMenuConfig },
+  headerBackground: defaultLayoutRegionBackground(),
+  asideBackground: defaultLayoutRegionBackground(),
+  mainBackground: { ...defaultLayoutRegionBackground(), color: '#f5f7fa' },
+  footerBackground: defaultLayoutRegionBackground()
+};
+
 const defaultArticleListConfig: ArticleListConfig = {
   filters: [],
   showDivider: true,
@@ -183,7 +233,8 @@ const defaultBusinessConfig: BusinessConfig = {
   folderConfig: defaultFolderConfig,
   articleListConfig: defaultArticleListConfig,
   searchConfig: defaultSearchConfig,
-  workbenchConfig: defaultWorkbenchComponentConfig()
+  workbenchConfig: defaultWorkbenchComponentConfig(),
+  layoutContainerConfig: { ...defaultLayoutContainerConfig }
 };
 
 const defaultTitleTextStyle: TitleTextStyle = {
@@ -298,6 +349,9 @@ export {
   defaultCarouselConfig,
   defaultAppConfig,
   defaultFolderConfig,
+  defaultLayoutNavMenuConfig,
+  defaultLayoutRegionBackground,
+  defaultLayoutContainerConfig,
   defaultArticleListConfig,
   defaultSearchConfig,
   defaultWorkbenchComponentConfig,

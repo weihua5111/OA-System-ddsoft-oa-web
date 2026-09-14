@@ -691,7 +691,9 @@ export default () => {
       noticeColumn: { width: 400, height: 520, fill: '#909399' },
       quickEntry: { width: 400, height: 260, fill: '#409eff' },
       systemApps: { width: 1200, height: 380, fill: '#67c23a' },
-      commonMaterials: { width: 1200, height: 380, fill: '#e6a23c' }
+      commonMaterials: { width: 1200, height: 380, fill: '#e6a23c' },
+      // 20260914-chenweihua-布局容器
+      layoutContainer: { width: 1200, height: 700, fill: '#409eff' }
     };
 
     const config = sizeConfig[contentType] || sizeConfig.page;
@@ -814,7 +816,9 @@ export default () => {
       noticeColumn: '信息栏目',
       quickEntry: '常用入口',
       systemApps: '系统应用',
-      commonMaterials: '常用资料'
+      commonMaterials: '常用资料',
+      // 20260914-chenweihua-布局容器
+      layoutContainer: '布局容器'
     };
     return nameMap[contentType] || '业务组件';
   };

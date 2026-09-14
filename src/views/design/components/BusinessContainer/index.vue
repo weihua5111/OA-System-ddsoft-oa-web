@@ -149,6 +149,15 @@
           class="bc-folder-viewer"
         />
 
+        <!-- 20260914-chenweihua-布局容器 -->
+        <LayoutContainerViewer
+          v-else-if="overlay.type === 'layoutContainer' && overlay.layoutContainerConfig"
+          :config="overlay.layoutContainerConfig"
+          :width="parseFloat(overlay.style.width)"
+          :height="parseFloat(overlay.style.height)"
+          class="bc-layout-container-viewer"
+        />
+
         <!-- 文章列表类型：使用 ArticleViewer 渲染文章列表 -->
         <ArticleViewer
           v-else-if="overlay.type === 'articleList' && overlay.articleListConfig"
@@ -602,6 +611,7 @@ import TitleConfigPanel from './TitleConfigPanel.vue'
 import CarouselViewer from './viewers/CarouselViewer.vue'
 import AppViewer from './viewers/AppViewer.vue'
 import FolderViewer from './viewers/FolderViewer.vue'
+import LayoutContainerViewer from './viewers/LayoutContainerViewer.vue'
 import ArticleViewer from './viewers/ArticleViewer.vue'
 import SearchViewer from './viewers/SearchViewer.vue'
 import ServiceHallViewer from './viewers/ServiceHallViewer.vue'
@@ -695,6 +705,7 @@ interface ContainerOverlay {
   menuConfig: any  // 菜单配置
   appConfig: any   // 应用配置
   folderConfig: any // 文件夹配置
+  layoutContainerConfig: any // 20260914-chenweihua-布局容器配置
   articleListConfig: any // 文章列表配置
   searchConfig: any // 搜索配置
   serviceHallConfig: any // 政务服务大厅配置
@@ -762,6 +773,7 @@ const EMPTY_PLACEHOLDER_BG: Record<string, string> = {
   carousel: '#F3E5F5',
   app: '#FFF3E0',
   folder: '#EFEBE9',
+  layoutContainer: '#E3F2FD',
   articleList: '#FCE4EC',
   search: '#ECEFF1',
   serviceHall: '#E6F4FF',
@@ -899,6 +911,11 @@ const updateOverlays = () => {
         } else {
           placeholder = '请配置文件夹'
         }
+      } else if (contentType === 'layoutContainer') {
+        // 20260914-chenweihua-布局容器
+        const lc = containerData.businessConfig.layoutContainerConfig
+        config = safeCloneConfig(lc || {})
+        if (!lc?.menuId) placeholder = '请绑定菜单来源'
       } else if (contentType === 'articleList') {
         // 文章列表配置
         const articleListConfig = containerData.businessConfig.articleListConfig
@@ -941,6 +958,7 @@ const updateOverlays = () => {
         menuConfig: contentType === 'menu' ? config : null,  // 菜单配置
         appConfig: contentType === 'app' ? config : null,    // 应用配置
         folderConfig: contentType === 'folder' ? config : null, // 文件夹配置
+        layoutContainerConfig: contentType === 'layoutContainer' ? config : null, // 20260914-布局容器
         articleListConfig: contentType === 'articleList' ? config : null, // 文章列表配置
         searchConfig: contentType === 'search' ? config : null, // 搜索配置
         serviceHallConfig: (contentType === 'serviceHall' || contentType === 'procurement') ? config : null, // 政务服务大厅配置
@@ -1679,6 +1697,13 @@ onUnmounted(() => {
 // 文件夹查看器样式
 .bc-folder-viewer {
   pointer-events: none; // 编辑模式下禁用交互，让工具栏可以显示
+  width: 100%;
+  height: 100%;
+}
+
+// 20260914-chenweihua-布局容器
+.bc-layout-container-viewer {
+  pointer-events: none;
   width: 100%;
   height: 100%;
 }

@@ -12,7 +12,7 @@ import { bindElementEvents, bindPageEvents } from '@/views/design/hooks/useEvent
 // 导入菜单组件
 import LeftMenu from '@/views/design/components/Preview/LeftMenu.vue';
 import TopMenu from '@/views/design/components/Preview/TopMenu.vue';
-import type { MenuConfig, MenuItem } from '@/views/design/types/businessContainer';
+import type { MenuItem } from '@/views/design/types/businessContainer';
 import { defaultMenuConfig } from '@/views/design/types/businessContainer';
 // 20260109-新增：导入后台API
 // 20260112-新增：添加 getDesignPage 用于高性能单页获取
@@ -35,11 +35,14 @@ import type {
   ArticleListConfig,
   CarouselConfig,
   FolderConfig,
+  LayoutContainerConfig,
+  MenuConfig,
   SearchConfig
 } from '@/views/design/types/businessContainer';
 import CarouselViewer from '@/views/design/components/BusinessContainer/viewers/CarouselViewer.vue';
 import AppViewer from '@/views/design/components/BusinessContainer/viewers/AppViewer.vue';
 import FolderViewer from '@/views/design/components/BusinessContainer/viewers/FolderViewer.vue';
+import LayoutContainerViewer from '@/views/design/components/BusinessContainer/viewers/LayoutContainerViewer.vue';
 import ArticleViewer from '@/views/design/components/BusinessContainer/viewers/ArticleViewer.vue';
 import SearchViewer from '@/views/design/components/BusinessContainer/viewers/SearchViewer.vue';
 
@@ -98,6 +101,7 @@ interface BusinessContainerOverlay {
   carouselConfig?: CarouselConfig; // 完整轮播配置
   appConfig?: AppConfig; // 应用配置
   folderConfig?: FolderConfig; // 文件夹配置
+  layoutContainerConfig?: LayoutContainerConfig;
   articleListConfig?: ArticleListConfig; // 文章列表配置
   searchConfig?: SearchConfig; // 搜索配置
   currentIndex: number;
@@ -325,6 +329,10 @@ const createBusinessContainerOverlay = (
       if (!businessConfig.folderConfig) placeholder = '请选择文件夹';
       break;
     }
+    case 'layoutContainer': {
+      if (!businessConfig.layoutContainerConfig?.menuId) placeholder = '请绑定菜单来源';
+      break;
+    }
     case 'articleList': {
       if (!businessConfig.articleListConfig) placeholder = '请选择文章列表';
       break;
@@ -362,6 +370,10 @@ const createBusinessContainerOverlay = (
     appConfig: contentType === 'app' && businessConfig.appConfig ? { ...businessConfig.appConfig } : undefined,
     folderConfig:
       contentType === 'folder' && businessConfig.folderConfig ? { ...businessConfig.folderConfig } : undefined,
+    layoutContainerConfig:
+      contentType === 'layoutContainer' && businessConfig.layoutContainerConfig
+        ? { ...businessConfig.layoutContainerConfig }
+        : undefined,
     articleListConfig:
       contentType === 'articleList' && businessConfig.articleListConfig
         ? { ...businessConfig.articleListConfig }
@@ -899,6 +911,14 @@ onUnmounted(() => {
             <FolderViewer
               v-else-if="container.contentType === 'folder' && container.folderConfig"
               :config="container.folderConfig"
+              :width="parseFloat(container.style.width)"
+              :height="parseFloat(container.style.height)"
+            />
+
+            <!-- 20260914-chenweihua-布局容器 -->
+            <LayoutContainerViewer
+              v-else-if="container.contentType === 'layoutContainer' && container.layoutContainerConfig"
+              :config="container.layoutContainerConfig"
               :width="parseFloat(container.style.width)"
               :height="parseFloat(container.style.height)"
             />
