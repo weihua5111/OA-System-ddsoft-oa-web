@@ -14,7 +14,7 @@ export default {
   },
   message: {
     test: '测试',
-    edit: '常用',
+    edit: '组件', /* 20260914-chenweihua-由"常用"改为"组件" */
     template: '模板',
     chatgpt: '智能',
     material: '素材',

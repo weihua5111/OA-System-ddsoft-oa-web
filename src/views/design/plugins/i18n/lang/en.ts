@@ -14,7 +14,7 @@ export default {
   },
   message: {
     test: 'test',
-    edit: 'Common',
+    edit: 'Component', /* 20260914-chenweihua-Renamed from "Common" to "Component" */
     template: 'Template',
     chatgpt: 'GPT',
     material: 'Material',
