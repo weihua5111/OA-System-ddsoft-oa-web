@@ -69,7 +69,11 @@ function mergeLocal(val?: Partial<LayoutContainerConfig> | null): LayoutContaine
     mainBackground: mergeLayoutRegionBackground(d.mainBackground, src.mainBackground),
     footerBackground: mergeLayoutRegionBackground(d.footerBackground, src.footerBackground),
     mainPadding,
-    mainBorderRadius
+    mainBorderRadius,
+    // 20260914-chenweihua-高度归一化为 px 字符串，非法回默认
+    headerHeight: formatHeightPx(parseHeightPx(src.headerHeight ?? d.headerHeight, 60), 60),
+    footerHeight: formatHeightPx(parseHeightPx(src.footerHeight ?? d.footerHeight, 60), 60),
+    asideWidth: formatHeightPx(parseHeightPx(src.asideWidth ?? d.asideWidth, 200), 200)
   };
 }
 
@@ -78,14 +82,61 @@ function coercePad(v: unknown): number {
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
 }
 
+/** 20260914-chenweihua-高度字符串 ↔ 数字 px（默认 60） */
+function parseHeightPx(raw: unknown, fallback = 60): number {
+  if (typeof raw === 'number' && Number.isFinite(raw) && raw > 0) return Math.floor(raw);
+  const n = Number.parseInt(String(raw ?? '').replace(/px/gi, ''), 10);
+  return Number.isFinite(n) && n > 0 ? n : fallback;
+}
+
+function formatHeightPx(n: number, fallback = 60): string {
+  const v = Number.isFinite(n) && n > 0 ? Math.floor(n) : fallback;
+  return `${v}px`;
+}
+
+const headerHeightPx = computed({
+  get: () => parseHeightPx(local.headerHeight, 60),
+  set: (v: number) => {
+    local.headerHeight = formatHeightPx(v, 60);
+  }
+});
+
+const footerHeightPx = computed({
+  get: () => parseHeightPx(local.footerHeight, 60),
+  set: (v: number) => {
+    local.footerHeight = formatHeightPx(v, 60);
+  }
+});
+
+const asideWidthPx = computed({
+  get: () => parseHeightPx(local.asideWidth, 200),
+  set: (v: number) => {
+    local.asideWidth = formatHeightPx(v, 200);
+  }
+});
+
+const onHeaderHeightChange = (v: number | undefined) => {
+  headerHeightPx.value = parseHeightPx(v, 60);
+  emitUpdate();
+};
+
+const onFooterHeightChange = (v: number | undefined) => {
+  footerHeightPx.value = parseHeightPx(v, 60);
+  emitUpdate();
+};
+
+const onAsideWidthChange = (v: number | undefined) => {
+  asideWidthPx.value = parseHeightPx(v, 200);
+  emitUpdate();
+};
+
 const local = reactive<LayoutContainerConfig>(mergeLocal(props.modelValue));
 
 const menuTypeList = ref<{ id: string; name: string }[]>([]);
 const menuLoading = ref(false);
 const navDialogVisible = ref(false);
 
-/** 20260914-chenweihua-输入类防抖，减少连环 saveToContainer + updateOverlays */
-const EMIT_DEBOUNCE_MS = 120;
+/** 20260914-chenweihua-设置改动立刻上抛刷画布（含文本/取色拖动） */
 let emitTimer: ReturnType<typeof setTimeout> | null = null;
 
 const flushEmitUpdate = () => {
@@ -96,18 +147,14 @@ const flushEmitUpdate = () => {
   emit('update:modelValue', mergeLocal(local));
 };
 
-/** 离散控件（下拉/开关/取色确认）立刻上抛 */
+/** 所有控件立刻上抛 */
 const emitUpdate = () => {
   flushEmitUpdate();
 };
 
-/** 文本/数字输入防抖上抛 */
+/** 兼容旧名：同样立刻上抛 */
 const emitUpdateDebounced = () => {
-  if (emitTimer) clearTimeout(emitTimer);
-  emitTimer = setTimeout(() => {
-    emitTimer = null;
-    emit('update:modelValue', mergeLocal(local));
-  }, EMIT_DEBOUNCE_MS);
+  flushEmitUpdate();
 };
 
 /** 20260914-chenweihua-取色拖动中实时刷画布（防抖） */
@@ -418,24 +465,8 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <div class="section-title">底栏与尺寸</div>
+    <div class="section-title">区域高度</div>
     <div class="form-grid">
-      <div class="field">
-        <span class="label">显示底栏</span>
-        <ElSwitch v-model="local.showFooter" @change="emitUpdate" />
-      </div>
-      <div class="field">
-        <span class="label">底栏高度</span>
-        <ElInput v-model="local.footerHeight" placeholder="60px" class="ctrl" @input="emitUpdateDebounced" />
-      </div>
-      <div v-if="local.showFooter" class="field">
-        <span class="label">版本文字</span>
-        <ElInput v-model="local.footerText" placeholder="版权 / 版本" class="ctrl" @input="emitUpdateDebounced" />
-      </div>
-      <div v-if="local.showFooter" class="field">
-        <span class="label">链接地址</span>
-        <ElInput v-model="local.footerUrl" placeholder="点击新窗口打开" class="ctrl" @input="emitUpdateDebounced" />
-      </div>
       <template v-if="local.menuLayout === 'top'">
         <div class="field">
           <span class="label">显示顶栏</span>
@@ -443,14 +474,17 @@ onBeforeUnmount(() => {
         </div>
         <div class="field">
           <span class="label">顶栏高度</span>
-          <ElInput v-model="local.headerHeight" placeholder="60px" class="ctrl" @input="emitUpdateDebounced" />
-        </div>
-        <div class="field span-2">
-          <span class="label">排列方向</span>
-          <ElRadioGroup v-model="local.direction" class="radio-h" @change="emitUpdate">
-            <ElRadio value="vertical">垂直</ElRadio>
-            <ElRadio value="horizontal">水平</ElRadio>
-          </ElRadioGroup>
+          <ElInputNumber
+            :model-value="headerHeightPx"
+            :min="32"
+            :max="200"
+            :step="1"
+            :disabled="!local.showHeader"
+            controls-position="right"
+            class="ctrl"
+            @change="onHeaderHeightChange"
+            @input="onHeaderHeightChange"
+          />
         </div>
       </template>
       <template v-else>
@@ -460,10 +494,61 @@ onBeforeUnmount(() => {
         </div>
         <div class="field">
           <span class="label">侧栏宽度</span>
-          <ElInput v-model="local.asideWidth" placeholder="200px" class="ctrl" @input="emitUpdateDebounced" />
+          <ElInputNumber
+            :model-value="asideWidthPx"
+            :min="80"
+            :max="480"
+            :step="1"
+            :disabled="!local.showAside"
+            controls-position="right"
+            class="ctrl"
+            @change="onAsideWidthChange"
+            @input="onAsideWidthChange"
+          />
         </div>
-        <p class="help-tip span-2">侧栏模式下外层固定为水平排列，保证侧栏在左侧。</p>
       </template>
+      <div class="field">
+        <span class="label">显示底栏</span>
+        <ElSwitch v-model="local.showFooter" @change="emitUpdate" />
+      </div>
+      <div class="field">
+        <span class="label">底栏高度</span>
+        <ElInputNumber
+          :model-value="footerHeightPx"
+          :min="24"
+          :max="160"
+          :step="1"
+          :disabled="!local.showFooter"
+          controls-position="right"
+          class="ctrl"
+          @change="onFooterHeightChange"
+          @input="onFooterHeightChange"
+        />
+      </div>
+      <p class="help-tip span-2">主区高度不单独设置：容器高度 − 顶栏 − 底栏（侧栏布局再扣侧栏宽度后的剩余区域）。</p>
+      <template v-if="local.menuLayout === 'top'">
+        <div class="field span-2">
+          <span class="label">排列方向</span>
+          <ElRadioGroup v-model="local.direction" class="radio-h" @change="emitUpdate">
+            <ElRadio value="vertical">垂直</ElRadio>
+            <ElRadio value="horizontal">水平</ElRadio>
+          </ElRadioGroup>
+        </div>
+      </template>
+      <p v-else class="help-tip span-2">侧栏模式下外层固定为水平排列，保证侧栏在左侧。</p>
+    </div>
+
+    <div class="section-title">底栏内容</div>
+    <div class="form-grid">
+      <div v-if="local.showFooter" class="field">
+        <span class="label">版本文字</span>
+        <ElInput v-model="local.footerText" placeholder="版权 / 版本" class="ctrl" @input="emitUpdateDebounced" />
+      </div>
+      <div v-if="local.showFooter" class="field">
+        <span class="label">链接地址</span>
+        <ElInput v-model="local.footerUrl" placeholder="点击新窗口打开" class="ctrl" @input="emitUpdateDebounced" />
+      </div>
+      <p v-if="!local.showFooter" class="help-tip span-2">开启「显示底栏」后可配置版本文字与链接。</p>
     </div>
 
     <ElDialog v-model="navDialogVisible" title="菜单设置" width="760px" append-to-body destroy-on-close>
@@ -497,8 +582,16 @@ onBeforeUnmount(() => {
               @change="emitUpdate"
               @active-change="(c: string | null) => onNavColorActive('backgroundColor', c)"
             />
-            <ElInput v-model="local.navMenu.backgroundColor" class="color-text" @input="emitUpdateDebounced" />
+            <ElInput
+              v-model="local.navMenu.backgroundColor"
+              class="color-text"
+              placeholder="transparent"
+              @input="emitUpdateDebounced"
+            />
           </div>
+        </div>
+        <div class="field span-2">
+          <span class="hint">默认透明以露出顶栏/侧栏区域背景；设实色则只盖在菜单条上</span>
         </div>
         <div class="field">
           <span class="label">弹出层背景</span>

@@ -43,7 +43,8 @@ function onTypeChange(type: LayoutBgType) {
 }
 
 function onColorChange(color: string | null) {
-  if (color) patch({ color });
+  // 20260914-chenweihua-清空取色器时回落到白色，保证仍触发刷画布
+  patch({ color: color || '#ffffff' });
 }
 
 function pickFile() {

@@ -11,12 +11,15 @@ const props = withDefaults(
     activeIndex?: string;
     /** 顶栏 bottom-start；侧栏 right-start */
     placement?: 'bottom-start' | 'right-start';
+    /** 侧栏时触发图标水平居中 */
+    side?: boolean;
   }>(),
   {
     moreStyle: 'normal',
     moreIconUrl: '',
     activeIndex: '',
-    placement: 'bottom-start'
+    placement: 'bottom-start',
+    side: false
   }
 );
 
@@ -61,9 +64,10 @@ defineOptions({ name: 'LayoutNavMorePanel' });
     trigger="click"
     :teleported="true"
     popper-class="lc-nav-more-popper"
+    :class="{ 'lc-more-pop--side': side }"
   >
     <template #reference>
-      <button type="button" class="lc-more-trigger" title="更多" @click.stop>
+      <button type="button" class="lc-more-trigger" :class="{ 'lc-more-trigger--side': side }" title="更多" @click.stop>
         <img v-if="moreIconUrl" class="lc-more-trigger__img" :src="moreIconUrl" alt="" />
         <span v-else class="lc-more-trigger__dots" aria-hidden="true">⋯</span>
       </button>
@@ -123,6 +127,13 @@ defineOptions({ name: 'LayoutNavMorePanel' });
   border-radius: 4px;
   color: inherit;
   flex-shrink: 0;
+}
+
+/* 20260914-chenweihua-侧栏更多：整行居中，图标左右居中 */
+.lc-more-trigger--side {
+  width: 100%;
+  margin: 4px 0;
+  box-sizing: border-box;
 }
 
 .lc-more-trigger:hover {

@@ -1034,8 +1034,8 @@ const patchOverlay = (containerId?: string | null) => {
   }
 
   if (idx >= 0) {
-    // 替换引用，触发该条 Overlay 配置重渲染；其它项不动
-    list[idx] = next
+    // 20260914-chenweihua-splice 替换，确保布局容器配置（含区域背景）触发重渲染
+    list.splice(idx, 1, next)
   } else {
     list.push(next)
   }

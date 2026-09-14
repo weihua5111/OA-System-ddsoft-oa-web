@@ -25,6 +25,34 @@ export function toLayoutBgStyle(bg?: LayoutRegionBackground | null): CSSProperti
   return {};
 }
 
+/**
+ * 20260914-chenweihua-区域背景 → CSS 变量（配合 !important，避免被 el-header/透明规则盖住）
+ */
+export function toLayoutBgCssVars(bg?: LayoutRegionBackground | null): Record<string, string> {
+  if (!bg || bg.type === 'none') {
+    return { '--lc-region-bg': 'transparent' };
+  }
+  if (bg.type === 'color') {
+    return { '--lc-region-bg': bg.color || '#ffffff' };
+  }
+  if (bg.type === 'gradient') {
+    return {
+      '--lc-region-bg': bg.gradient || 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
+    };
+  }
+  if (bg.type === 'image') {
+    const url = (bg.image || '').trim();
+    if (!url) return { '--lc-region-bg': 'transparent' };
+    const repeat = bg.repeat || 'no-repeat';
+    const size = bg.size || 'cover';
+    const position = bg.position || 'center';
+    return {
+      '--lc-region-bg': `url(${url}) ${position} / ${size} ${repeat}`
+    };
+  }
+  return { '--lc-region-bg': 'transparent' };
+}
+
 /** 合并区域背景缺省字段，兼容旧持久化数据 */
 export function mergeLayoutRegionBackground(
   base: LayoutRegionBackground,

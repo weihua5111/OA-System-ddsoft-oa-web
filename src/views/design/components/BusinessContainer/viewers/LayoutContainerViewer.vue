@@ -13,7 +13,7 @@ import {
   defaultLayoutNavMenuConfig,
   resolveLayoutIndicatorStyle
 } from '@/views/design/types/businessContainer';
-import { toLayoutBgStyle } from '@/views/design/utils/layoutBackground';
+import { toLayoutBgCssVars } from '@/views/design/utils/layoutBackground';
 import { loadRouteLeafComponent, resolveLayoutMainTarget } from '@/views/design/utils/layoutMainTarget';
 import { buildAdminMenuTree, extractAdminMenuList } from '@/views/design/utils/menuAdminTree';
 import LayoutNavBrand from './LayoutNavBrand.vue';
@@ -63,17 +63,10 @@ const config = computed(() => {
 const navMenu = computed(() => config.value.navMenu);
 
 /**
- * 20260914-chenweihua-区域背景由 header/aside 承担；菜单条透明以免盖住区域背景
- * 菜单项悬停/选中色仍走 CSS 变量
+ * 20260914-chenweihua-菜单用自身 backgroundColor（默认透明）
+ * 区域背景铺满顶栏/侧栏；菜单条宽度随内容，不再强制透明盖掉「菜单背景」配置
  */
-const navMenuForEl = computed(() => {
-  const n = navMenu.value;
-  const layout = config.value.menuLayout;
-  const region = layout === 'left' ? config.value.asideBackground : config.value.headerBackground;
-  const regionActive = region && region.type && region.type !== 'none';
-  if (!regionActive) return n;
-  return { ...n, backgroundColor: 'transparent' };
-});
+const navMenuForEl = computed(() => navMenu.value);
 
 /** 20260914-chenweihua-菜单扩展样式（Element Menu 无对应属性，用 CSS 变量） */
 const menuExtraStyle = computed(() => {
@@ -151,10 +144,10 @@ const rootDirection = computed<'horizontal' | 'vertical'>(() => {
   return config.value.direction === 'horizontal' ? 'horizontal' : 'vertical';
 });
 
-const headerBgStyle = computed(() => toLayoutBgStyle(config.value.headerBackground));
-const asideBgStyle = computed(() => toLayoutBgStyle(config.value.asideBackground));
-const mainBgStyle = computed(() => toLayoutBgStyle(config.value.mainBackground));
-const footerBgStyle = computed(() => toLayoutBgStyle(config.value.footerBackground));
+const headerBgStyle = computed(() => toLayoutBgCssVars(config.value.headerBackground));
+const asideBgStyle = computed(() => toLayoutBgCssVars(config.value.asideBackground));
+const mainBgStyle = computed(() => toLayoutBgCssVars(config.value.mainBackground));
+const footerBgStyle = computed(() => toLayoutBgCssVars(config.value.footerBackground));
 
 /** 20260914-chenweihua-主区边距用 CSS 变量，才能压过 el-main 的 padding:!important */
 const mainPadStyle = computed(() => {
@@ -378,6 +371,22 @@ watch(
   }
 );
 
+// 20260914-chenweihua-mode/collapse/指示条等改完重挂 el-menu，保证立刻看见效果
+watch(
+  () =>
+    [
+      config.value.navMenu.mode,
+      config.value.navMenu.collapse,
+      config.value.navMenu.showIndicator,
+      config.value.navMenu.indicatorStyle,
+      config.value.navMenu.menuTrigger,
+      config.value.navMenu.uniqueOpened
+    ] as const,
+  () => {
+    menuRenderKey.value += 1;
+  }
+);
+
 const router = useRouter();
 
 /** 20260914-chenweihua-主区：站内路由嵌入 / 外链与设计页 iframe */
@@ -473,6 +482,7 @@ const resolvedFooterUrl = computed(() => {
                 :more-icon-url="navMenu.moreIconUrl"
                 :active-index="activeIndex"
                 placement="right-start"
+                side
                 @select="onMenuSelect"
               />
             </div>
@@ -595,6 +605,8 @@ const resolvedFooterUrl = computed(() => {
   background: transparent;
   overflow: hidden;
   box-sizing: border-box;
+  /* 20260914-chenweihua-预览画布 line-height:0 时打断继承，避免主区嵌入叠字 */
+  line-height: normal;
 }
 
 .lc-root,
@@ -608,8 +620,8 @@ const resolvedFooterUrl = computed(() => {
 .lc-footer {
   padding: 0;
   overflow: auto;
-  /* 20260914-chenweihua-去掉硬编码 #fff，type=none 时真正无背景 */
-  background: transparent;
+  /* 20260914-chenweihua-区域背景走变量 + !important，改设置即时可见 */
+  background: var(--lc-region-bg, transparent) !important;
   border-color: #ebeef5;
 }
 
@@ -668,11 +680,17 @@ const resolvedFooterUrl = computed(() => {
   overflow: auto;
 }
 
+.lc-nav-menu-cluster--side :deep(.lc-more-pop--side),
+.lc-nav-menu-cluster--side :deep(.el-tooltip__trigger) {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
 .lc-nav-menu-cluster :deep(.lc-el-menu) {
   flex: 0 1 auto;
   width: auto !important;
   min-width: 0;
-  background-color: transparent !important;
   border-right: none;
 }
 
@@ -696,8 +714,7 @@ const resolvedFooterUrl = computed(() => {
 .lc-el-menu {
   border-right: none;
   height: 100%;
-  /* 宽度由 menu-cluster 控制：顶栏 auto、侧栏 100% */
-  background-color: transparent;
+  /* 宽度由 menu-cluster 控制：顶栏 auto、侧栏 100%；背景由 el-menu background-color 属性 */
 }
 
 .lc-el-menu :deep(.el-menu-item),
@@ -859,10 +876,10 @@ const resolvedFooterUrl = computed(() => {
 }
 
 .lc-main {
-  /* 20260914-chenweihua-用变量设边距，避免被本规则 !important 清掉；背景仍铺满含 padding 区 */
+  /* 20260914-chenweihua-边距/背景均用变量 + !important，设置即时生效 */
   padding: var(--lc-main-pad-t, 0px) var(--lc-main-pad-r, 0px) var(--lc-main-pad-b, 0px) var(--lc-main-pad-l, 0px) !important;
   position: relative;
-  background: transparent;
+  background: var(--lc-region-bg, transparent) !important;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -893,6 +910,7 @@ const resolvedFooterUrl = computed(() => {
   background: #fff;
   box-sizing: border-box;
   border-radius: var(--lc-main-radius, 0px);
+  line-height: normal;
 }
 
 .lc-main > .lc-empty {

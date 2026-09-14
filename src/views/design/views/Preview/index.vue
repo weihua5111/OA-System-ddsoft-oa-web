@@ -1055,6 +1055,9 @@ onUnmounted(() => {
   outline: none;
   box-shadow: none;
   pointer-events: auto;
+  // 20260914-chenweihua-打断 canvas-wrapper 的 line-height:0，否则嵌入页标题/正文会叠字
+  line-height: normal;
+  font-size: 14px;
 
   // 菜单容器需要更高的 z-index岀‘先潑下夌彍曚笉琨濂舵弸戝叕其它负伄?
   &.menu-container {

@@ -136,7 +136,8 @@ const defaultFolderConfig: FolderConfig = {
 const defaultLayoutNavMenuConfig: LayoutNavMenuConfig = {
   mode: 'horizontal',
   collapse: false,
-  backgroundColor: '#ffffff',
+  // 20260914-chenweihua-默认透明，露出顶栏/侧栏区域背景；用户可再设菜单条颜色
+  backgroundColor: 'transparent',
   textColor: '#303133',
   activeTextColor: '#409EFF',
   activeBackgroundColor: '#ecf5ff',

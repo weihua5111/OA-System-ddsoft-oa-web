@@ -187,48 +187,48 @@ const loadFromContainer = () => {
 
 // ...
 
-// 保存配置到容器（只在用户点击保存按钮时才触发）
-const saveToContainer = () => {
-  // 1. 获取 Canvas
-  const [canvas] = useCanvas();
-  if (!canvas) {
-    console.error('Error: [SettingsContent] Canvas not found');
-    return;
+/** 20260914-chenweihua-深拷贝配置：toRaw 只解一层，嵌套仍是 Proxy，structuredClone 会失败导致不刷画布 */
+function clonePlainConfig<T>(value: T): T {
+  try {
+    return JSON.parse(JSON.stringify(toRaw(value as any))) as T;
+  } catch (e) {
+    console.error('[SettingsContent] clonePlainConfig failed', e);
+    return value;
   }
+}
 
-  // 2. 根据 ID 重新查找对象，确保操作的是 Canvas 上最新的实例
-  const containerId = props.container.id;
-  const object = canvas.getObjects().find(obj => obj.id === containerId) as BusinessContainer;
-
-  if (!object) {
-    console.error('Error: [SettingsContent] Canvas 上找不到该对象', containerId);
-    return;
+/**
+ * 20260914-chenweihua-写回容器
+ * 优先用 props.container（打开设置时的 Fabric 实例），避免 useCanvas() 偶发 null 导致「Canvas not found」
+ */
+const saveToContainer = (): boolean => {
+  const object = props.container as BusinessContainer | null;
+  if (!object?.businessContainerData) {
+    console.error('Error: [SettingsContent] 容器对象无效');
+    return false;
   }
 
   const data = object.businessContainerData;
-
-  // 核心：保存当前选中的类型
-  // 20260321-陈伟华：性能优化：使用 toRaw + structuredClone 替代 JSON.parse(JSON.stringify())
-  // toRaw() 移除 Vue reactive 代理，structuredClone 执行深拷贝
   data.businessConfig.contentType = currentType.value;
 
-  data.businessConfig.pageConfig = structuredClone(toRaw(pageConfig));
-  data.businessConfig.menuConfig = structuredClone(toRaw(menuConfig));
-  data.businessConfig.carouselConfig = structuredClone(toRaw(carouselConfig));
-  data.businessConfig.appConfig = structuredClone(toRaw(appConfig));
-  data.businessConfig.folderConfig = structuredClone(toRaw(folderConfig));
-  data.businessConfig.layoutContainerConfig = structuredClone(toRaw(layoutContainerConfig));
-  data.businessConfig.articleListConfig = structuredClone(toRaw(articleListConfig));
-  data.businessConfig.searchConfig = structuredClone(toRaw(searchConfig));
-  data.businessConfig.workbenchConfig = structuredClone(toRaw(workbenchConfig.value));
+  data.businessConfig.pageConfig = clonePlainConfig(pageConfig);
+  data.businessConfig.menuConfig = clonePlainConfig(menuConfig);
+  data.businessConfig.carouselConfig = clonePlainConfig(carouselConfig);
+  data.businessConfig.appConfig = clonePlainConfig(appConfig);
+  data.businessConfig.folderConfig = clonePlainConfig(folderConfig);
+  data.businessConfig.layoutContainerConfig = clonePlainConfig(layoutContainerConfig);
+  data.businessConfig.articleListConfig = clonePlainConfig(articleListConfig);
+  data.businessConfig.searchConfig = clonePlainConfig(searchConfig);
+  data.businessConfig.workbenchConfig = clonePlainConfig(workbenchConfig.value);
 
-  // 标记为脏以清除缓存，强制重绘
   object.dirty = true;
   (object as any)._cacheCanvas = null;
-  object.setCoords();
-  canvas.requestRenderAll();
+  object.setCoords?.();
+  // 画布：对象自带 canvas，再兜底 useCanvas
+  const canvas = (object as any).canvas || useCanvas()?.[0];
+  canvas?.requestRenderAll?.();
 
-  // 20260109-陈伟华：仅保存到内存，用户点击右上角保存按钮时才保存到后端
+  return true;
 };
 
 // MenuConfig 子组件回调：把变更同步回本地的 menuConfig 并触发保存
@@ -280,8 +280,9 @@ const onLayoutContainerConfigChange = (val: LayoutContainerConfigType) => {
     mainPadding: { ...dLc.mainPadding, ...(val?.mainPadding || {}) },
     mainBorderRadius: Number(val?.mainBorderRadius) > 0 ? Math.floor(Number(val.mainBorderRadius)) : 0
   });
-  saveToContainer();
-  emit('configChanged');
+  if (saveToContainer()) {
+    emit('configChanged');
+  }
 };
 
 // 保存到后端（用户手动点击保存按钮时调用）
