@@ -1,8 +1,10 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { ref, toRaw } from 'vue';
 import { jsonClone } from '@sa/utils';
 import { useNaiveForm } from '@/hooks/common/form';
 import { $t } from '@/locales';
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'ContextMenuSearch'
@@ -12,8 +14,6 @@ interface Emits {
   (e: 'search'): void;
   (e: 'reset'): void;
 }
-
-const emit = defineEmits<Emits>();
 
 const { formRef, validate, restoreValidation } = useNaiveForm();
 
@@ -50,8 +50,8 @@ async function search() {
                 v-model:value="model.status"
                 :placeholder="$t('page.contextMenu.form.status.required')"
                 :options="[
-                  { label: '姝ｅ父', value: 0 },
-                  { label: '鍋滅敤', value: 1 }
+                  { label: '正常', value: 0 },
+                  { label: '停用', value: 1 }
                 ]"
                 clearable
               />
@@ -60,13 +60,13 @@ async function search() {
               <NSpace class="w-full" justify="end">
                 <NButton @click="reset">
                   <template #icon>
-                    <n-icon aria-hidden="true"><i class="i-ic-round-refresh" /></n-icon>
+                    <NIcon aria-hidden="true"><i class="i-ic-round-refresh" /></NIcon>
                   </template>
                   {{ $t('common.reset') }}
                 </NButton>
                 <NButton type="primary" ghost @click="search">
                   <template #icon>
-                    <n-icon aria-hidden="true"><i class="i-ic-round-search" /></n-icon>
+                    <NIcon aria-hidden="true"><i class="i-ic-round-search" /></NIcon>
                   </template>
                   {{ $t('common.search') }}
                 </NButton>

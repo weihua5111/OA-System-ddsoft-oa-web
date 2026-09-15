@@ -1,4 +1,4 @@
-﻿import { computed, ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useEventListener } from '@vueuse/core';
 import { defineStore } from 'pinia';
 import type { RouteKey } from '@elegant-router/types';
@@ -168,7 +168,7 @@ export const useTabStore = defineStore(SetupStoreId.Tab, () => {
     const updatedTabs = filterTabsByIds(removedTabsIds, tabs.value);
 
     if (clearCache) {
-      // 娓呴櫎缂撳瓨
+      // 清除缓存
       removedTabsIds.forEach(tabId => {
         const tab = tabs.value.find(t => t.id === tabId);
         if (tab) {

@@ -1,8 +1,12 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { reactive, watch } from 'vue';
 import { fetchResetUserPassword } from '@/service/api/system';
 import { useFormRules, useNaiveForm } from '@/hooks/common/form';
 import { $t } from '@/locales';
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'UserPasswordDrawer'
@@ -13,13 +17,9 @@ interface Props {
   rowData?: Api.System.User | null;
 }
 
-const props = defineProps<Props>();
-
 interface Emits {
   (e: 'submitted'): void;
 }
-
-const emit = defineEmits<Emits>();
 
 const visible = defineModel<boolean>('visible', {
   default: false
@@ -81,7 +81,7 @@ watch(visible, () => {
 
 <template>
   <NDrawer v-model:show="visible" display-directive="show" :width="800" class="max-w-90%">
-    <NDrawerContent title="閲嶇疆瀵嗙爜" :native-scrollbar="false" closable>
+    <NDrawerContent title="重置密码" :native-scrollbar="false" closable>
       <NForm ref="formRef" :model="model" :rules="rules">
         <NFormItem :label="$t('page.system.user.nickName')" path="nickName">
           <NInput v-model:value="model.nickName" disabled />

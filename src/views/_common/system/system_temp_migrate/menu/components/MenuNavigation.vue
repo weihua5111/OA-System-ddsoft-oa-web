@@ -1,9 +1,13 @@
-﻿<script setup lang="ts">
-import { computed, ref, onMounted } from 'vue';
-import { NLayout, NLayoutHeader, NLayoutContent, NInput, NButton } from 'naive-ui';
-
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import { NButton, NInput, NLayout, NLayoutContent, NLayoutHeader } from 'naive-ui';
 import type { MenuItem } from '../types';
+
+const props = withDefaults(defineProps<Props>(), {
+  menus: () => [],
+  menuConfig: () => ({})
+});
 
 defineOptions({
   name: 'MenuNavigation'
@@ -19,11 +23,6 @@ interface Props {
     roleButton?: string;
   };
 }
-
-const props = withDefaults(defineProps<Props>(), {
-  menus: () => [],
-  menuConfig: () => ({})
-});
 
 const router = useRouter();
 
@@ -64,7 +63,7 @@ onMounted(() => {
         <!-- Logo -->
         <div v-if="isShowLogo" class="logo-area" :style="{ minWidth: `${siderWidth}px`, width: `${siderWidth}px` }">
           <div class="logo">
-            <img :src="'/png/menu_icon_app.png'" alt="logo" />
+            <img src="/png/menu_icon_app.png" alt="logo" />
           </div>
         </div>
 
@@ -75,24 +74,30 @@ onMounted(() => {
               v-for="(menu, index) in menus.slice(0, menusMaxNum)"
               :key="menu.id"
               class="menu-item"
+              role="button"
+              tabindex="0"
               @click="handleMenuSelect(menu)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <span class="menu-text">{{ menu.name || menu.menuName }}</span>
             </div>
           </div>
-          <div class="apply-button" @click="handleAppClick" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <img :src="'/png/menu_icon_app.png'" alt="搴旂敤" />
+          <div
+            class="apply-button"
+            role="button"
+            tabindex="0"
+            @click="handleAppClick"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <img src="/png/menu_icon_app.png" alt="应用" />
           </div>
         </div>
 
         <!-- Search -->
         <div v-if="isShowSearch" class="search-area">
-          <NInput
-            v-model:value="searchValue"
-            placeholder="搜索"
-            style="width: 250px"
-            @search="handleSearch"
-          />
+          <NInput v-model:value="searchValue" placeholder="搜索" style="width: 250px" @search="handleSearch" />
         </div>
       </div>
     </NLayoutHeader>
