@@ -22,6 +22,12 @@ const { t } = useI18n();
 const router = useRouter();
 const { templates, templateIndex, templateId, serverDataLoaded } = storeToRefs(templatesStore);
 
+/**
+ * 2026-09-15 chenweihua：页面树改结构前深拷贝。
+ * templates 为 Vue 响应式，且 objects 可能含不可 clone 字段，structuredClone 会抛 DataCloneError。
+ */
+const clonePlain = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+
 // 20260109-新增：重新加载后端数据
 const retryLoad = async () => {
   await templatesStore.loadFromServer(true); // 强制重新加载
@@ -213,7 +219,7 @@ const saveAsTemplateByPath = async (path: number[]) => {
       version: template.version || '6.0.0-beta12',
       id: template.id,
       name: templateName,
-      objects: structuredClone(template.objects || []),
+      objects: clonePlain(template.objects || []),
       background: template.background || 'rgba(255,255,255,0)',
       width: template.width || 1920,
       height: template.height || 1080,
@@ -434,8 +440,8 @@ const addChildTemplateByPath = (path: number[]) => {
 
 // 为嵌套模板添加子页面
 const addChildToNestedTemplate = (path: number[]) => {
-  // 20260321-性能优化：使用structuredClone 替代 JSON.parse(JSON.stringify())
-  const _templates = structuredClone(templates.value);
+  // 2026-09-15 chenweihua：勿用 structuredClone（响应式/不可克隆字段会 DataCloneError）
+  const _templates = clonePlain(templates.value);
   let current: any = _templates;
 
   for (let i = 0; i < path.length; i++) {
@@ -529,8 +535,8 @@ const handleDropMove = (sourcePath: number[], targetPath: number[], position: 'b
     if (isChild) return;
   }
 
-  // 20260321-性能优化：使用structuredClone 替代 JSON.parse(JSON.stringify())
-  const _templates = structuredClone(templates.value);
+  // 2026-09-15 chenweihua：勿用 structuredClone（响应式/不可克隆字段会 DataCloneError）
+  const _templates = clonePlain(templates.value);
 
   // 获取源节点并从原位置移除
   const getNodeByPath = (path: number[]) => {
@@ -603,8 +609,8 @@ const handleDropMove = (sourcePath: number[], targetPath: number[], position: 'b
 
 // 移动嵌套模板
 const moveNestedTemplate = (direction: string, path: number[]) => {
-  // 20260321-性能优化：使用structuredClone 替代 JSON.parse(JSON.stringify())
-  const _templates = structuredClone(templates.value);
+  // 2026-09-15 chenweihua：勿用 structuredClone（响应式/不可克隆字段会 DataCloneError）
+  const _templates = clonePlain(templates.value);
   let parent: any = _templates;
 
   // 找到父节点
