@@ -5,6 +5,7 @@ import { Search } from '@element-plus/icons-vue';
 import { uploadDesignAsset } from '@/views/design/api/file';
 import useHandleCreate from '@/views/design/hooks/useHandleCreate';
 import useI18n from '@/views/design/hooks/useI18n';
+import { POSTER_ASSETS_DISABLED_TIP, isPosterAssetsEnabled } from '@/views/design/configs/designFeatureFlags';
 import ImageCategory from './ImageComponents/ImageCategory.vue';
 import IllustrationCategory from './ImageComponents/IllustrationCategory.vue';
 
@@ -13,6 +14,10 @@ const { createImageElement } = useHandleCreate();
 
 const activeImage = ref('data');
 const drawImage = (files: FileList) => {
+  if (!isPosterAssetsEnabled()) {
+    ElMessage.warning(POSTER_ASSETS_DISABLED_TIP);
+    return;
+  }
   const imageFile = files[0];
   if (!imageFile) return;
   void uploadDesignAsset(imageFile)

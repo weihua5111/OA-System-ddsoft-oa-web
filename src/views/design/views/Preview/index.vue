@@ -1,35 +1,32 @@
 <script lang="ts" setup>
-import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
-// 导入 Textbox 用于设置布局属性对象页面
-import type { FabricObject } from 'fabric';
-import { Canvas, Textbox, util } from 'fabric';
-import { WorkSpaceCommonType, WorkSpaceDrawType } from '@/views/design/configs/canvas';
-// 导入确定对象所属类型以验证，可序列化包工具等
-import '@/extension';
-// 导入事件处理器
+import { ElMessage } from 'element-plus';
+import { WorkSpaceDrawType } from '@/views/design/configs/canvas';
 import { bindElementEvents, bindPageEvents } from '@/views/design/hooks/useEventExecutor';
-// 导入菜单组件
-import LeftMenu from '@/views/design/components/Preview/LeftMenu.vue';
-import TopMenu from '@/views/design/components/Preview/TopMenu.vue';
+import {
+  prepareDecorativeObjectsForEnliven,
+  resolvePageLayoutFromObjects
+} from '@/views/design/preview-runtime/buildOverlayFromData';
+import { type PreviewSceneNode, buildPreviewSceneNodes } from '@/views/design/preview-runtime/buildPreviewScene';
+import {
+  canUseFullDomPreview,
+  filterUnsupportedDecorativeObjects
+} from '@/views/design/preview-runtime/buildPrimitivesFromData';
+import DomPrimitiveItem from '@/views/design/preview-runtime/DomPrimitiveItem.vue';
+// 导入菜单组件（BusinessOverlayBody 内部使用；此处保留类型相关）
 import type { MenuItem } from '@/views/design/types/businessContainer';
-import { defaultBanShiTongConfig, defaultMenuConfig } from '@/views/design/types/businessContainer';
+import { defaultMenuConfig } from '@/views/design/types/businessContainer';
 // 20260109-新增：导入后台API
 // 20260112-新增：添加 getDesignPage 用于高性能单页获取
 import { getDesignData, getDesignPage } from '@/views/design/api/design';
 // 20260109-新增：导入用户模板API
 import { getUserTemplateDetail } from '@/views/design/api/userTemplate';
 import { isBizSuccess } from '@/views/design/utils/apiResponse';
-// 20260327-新增：导入工作区保证工具，确保在预览页面也工作区
-import {
-  ensureFabricObjectsHaveId,
-  ensureWorkSpaceInTemplate,
-  ensureWorkspaceFabricOnCanvasIfMissing
-} from '@/views/design/utils/designWorkspace';
 // 20260109-新增：使用iframe加载旧tr页面和深媒资源实现一体化
 import IframeContainer from '@/views/design/components/IframeContainer.vue';
-
-// 轮播相关类型与 Viewer
+import BusinessOverlayBody from '@/views/design/components/BusinessContainer/BusinessOverlayBody.vue';
+import { toBusinessOverlayBodyDto } from '@/views/design/preview-runtime/toBusinessOverlayBodyDto';
 import type {
   AppConfig,
   ArticleListConfig,
@@ -40,19 +37,20 @@ import type {
   MenuConfig,
   SearchConfig
 } from '@/views/design/types/businessContainer';
-import CarouselViewer from '@/views/design/components/BusinessContainer/viewers/CarouselViewer.vue';
-import AppViewer from '@/views/design/components/BusinessContainer/viewers/AppViewer.vue';
-import FolderViewer from '@/views/design/components/BusinessContainer/viewers/FolderViewer.vue';
-import LayoutContainerViewer from '@/views/design/components/BusinessContainer/viewers/LayoutContainerViewer.vue';
-import BanShiTongViewer from '@/views/design/components/BusinessContainer/viewers/BanShiTongViewer.vue';
-import ArticleViewer from '@/views/design/components/BusinessContainer/viewers/ArticleViewer.vue';
-import SearchViewer from '@/views/design/components/BusinessContainer/viewers/SearchViewer.vue';
 
 const route = useRoute();
 let pageEventCleanup: (() => void) | undefined;
-const canvasRef = ref<HTMLCanvasElement | null>(null);
 const contentRef = ref<HTMLDivElement | null>(null);
-let canvas: Canvas | null = null;
+const canvasRef = ref<HTMLCanvasElement | null>(null);
+let canvas: any = null;
+/** 2026-09-15 chenweihua：BC + 可 DOM 装饰；未适配装饰才挂局部 Canvas */
+const previewNodes = ref<PreviewSceneNode[]>([]);
+/** true = 混合模式（局部 Fabric 兜底） */
+const fabricPreviewEnabled = ref(false);
+/** dom | hybrid */
+const previewRenderMode = ref<'dom' | 'hybrid'>('dom');
+/** 菜单自动加载定时器，卸载时清理 */
+let menuAutoLoadTimer: ReturnType<typeof setTimeout> | null = null;
 
 const PREVIEW_DATA_KEY = 'yft_preview_data';
 const TEMPLATES_STORAGE_KEY = 'yft_templates_data';
@@ -101,6 +99,9 @@ interface TitleBarConfig {
 interface BusinessContainerOverlay {
   id: string;
   contentType: string;
+  /** 完整 businessConfig，供 Body DTO 对齐编辑器 */
+  businessConfig?: any;
+  titleConfig?: any;
   url: string;
   iframeUrl?: string; // 菜单容器要显示的 iframe URL
   loading?: boolean; // iframe 加载状态
@@ -120,8 +121,12 @@ interface BusinessContainerOverlay {
   menuConfig?: MenuConfig;
 }
 
-// 业务容器覆盖层列表
-const businessContainers = ref<BusinessContainerOverlay[]>([]);
+// 业务容器：从场景节点派生（菜单改 iframeUrl 仍改同一 overlay 引用）
+const businessContainers = computed(() =>
+  previewNodes.value
+    .filter((n): n is PreviewSceneNode & { kind: 'bc' } => n.kind === 'bc')
+    .map(n => n.overlay as BusinessContainerOverlay)
+);
 
 // 页面尺寸
 const pageSize = ref<{ width: number; height: number } | null>(null);
@@ -129,6 +134,8 @@ const currentScale = ref(1);
 // 工作区参数用于 CSS 边框
 const workSpaceBorder = ref<{ stroke: string; strokeWidth: number } | null>(null);
 const errorMsg = ref('');
+/** 2026-09-15 chenweihua：DOM 路径也要铺页面背景，与编辑器一致 */
+const pageBackground = ref<string>('transparent');
 
 // 弹窗状态
 const modalVisible = ref(false);
@@ -273,6 +280,15 @@ const autoLoadFirstMenuItem = () => {
   console.log('[Preview] 等待菜单组件加载完成...');
 };
 
+/** 2026-09-15 chenweihua：延迟自动加载菜单，卸载时清 timer */
+const scheduleAutoLoadFirstMenu = () => {
+  if (menuAutoLoadTimer) clearTimeout(menuAutoLoadTimer);
+  menuAutoLoadTimer = setTimeout(() => {
+    menuAutoLoadTimer = null;
+    autoLoadFirstMenuItem();
+  }, 100);
+};
+
 // 打开弹窗
 const openModal = (url: string, sizeConfig?: ModalSizeConfig) => {
   modalUrl.value = url;
@@ -297,250 +313,14 @@ const closeModal = () => {
   modalUrl.value = '';
 };
 
-// 20260112-性能优化-获取业务容器创建依赖函数
-const createBusinessContainerOverlay = (
-  obj: FabricObject,
-  containerData: any,
-  containerId: string,
-  canvasInstance: Canvas
-): BusinessContainerOverlay | null => {
-  const businessConfig = containerData.businessConfig;
-  if (!businessConfig) return null;
+// 2026-09-15 chenweihua：BC Overlay 统一走 buildOverlaysFromTemplateObjects，消灭 Fabric/DOM 双构建器
 
-  const contentType = businessConfig.contentType || 'page';
-  let url = '';
-  let placeholder = '';
-  let carouselImages: CarouselImageData[] = [];
-  let carouselConfigFinal: CarouselConfig | undefined;
-
-  // 根据页参类型获取数据
-  switch (contentType) {
-    case 'page': {
-      const pageConfig = businessConfig.pageConfig?.primary;
-      if (pageConfig?.url) {
-        url = pageConfig.url;
-        if (!/^https?:\/\//i.test(url)) url = `https://${url}`;
-      }
-      break;
-    }
-    case 'carousel': {
-      const carouselConfigData = businessConfig.carouselConfig;
-      if (carouselConfigData?.images?.length > 0) {
-        carouselImages = carouselConfigData.images
-          .map((img: any) => ({ id: img.id, url: img.url }))
-          .filter((img: CarouselImageData) => img.url);
-        carouselConfigFinal = carouselConfigData;
-      }
-      if (carouselImages.length === 0) placeholder = '请选择配置项';
-      break;
-    }
-    case 'folder': {
-      if (!businessConfig.folderConfig) placeholder = '请选择文件夹';
-      break;
-    }
-    case 'layoutContainer': {
-      if (!businessConfig.layoutContainerConfig?.menuId) placeholder = '请绑定菜单来源';
-      break;
-    }
-    case 'banShiTong': {
-      break;
-    }
-    case 'articleList': {
-      if (!businessConfig.articleListConfig) placeholder = '请选择文章列表';
-      break;
-    }
-  }
-
-  // 2026-09-14 chenweihua：与编辑器一致，qrDecompose 完整矩阵，避免除 scale 错切露底
-  const width = Math.abs(obj.width || 0);
-  const height = Math.abs(obj.height || 0);
-  const vpt = canvasInstance.viewportTransform || [1, 0, 0, 1, 0, 0];
-  const fullM = util.multiplyTransformMatrices(vpt as any, (obj as any).calcTransformMatrix());
-  const d = util.qrDecompose(fullM);
-  const skewPart = d.skewX ? ` skewX(${d.skewX}deg)` : '';
-  const transformStr =
-    `translate(${d.translateX}px, ${d.translateY}px) rotate(${d.angle}deg) ` +
-    `scale(${d.scaleX}, ${d.scaleY})${skewPart} translate(-50%, -50%)`;
-
-  // 2026-09-15 chenweihua：标题改 HTML 盾后 canvas 不再画标题；预览必须同步出盾，否则有标题配置也空白
-  const titleConfig = containerData.titleConfig;
-  const titleEnabled = Boolean(titleConfig?.enabled);
-  const titleHeight = titleEnabled
-    ? titleConfig.height?.mode === 'default'
-      ? 41
-      : Number(titleConfig.height?.value) || 41
-    : 0;
-  const moreConfig = titleConfig?.more;
-  const bg = titleConfig?.background;
-  let titleBg = '#ffffff';
-  if (bg?.mode === 'hidden') titleBg = 'transparent';
-  else if (bg?.mode === 'custom' && bg?.type === 'color') titleBg = bg.color || '#ffffff';
-  const textStyle = titleConfig?.titleText || {};
-  const titleColor = textStyle.mode === 'hidden' ? 'transparent' : textStyle.color || '#333333';
-  const titleFontSize = Number(textStyle.fontSize) || 14;
-  const titleText = String(titleConfig?.title || '我是标题');
-  const moreEnabled = Boolean(moreConfig?.enabled);
-  const moreTextMode = moreConfig?.text?.mode || 'default';
-  const moreText = moreTextMode === 'hidden' ? '' : moreConfig?.text?.content || '更多';
-  const moreTextColor = moreConfig?.text?.color || '#333333';
-
-  return {
-    id: containerId,
-    contentType,
-    url,
-    placeholder,
-    carouselImages,
-    carouselConfig: carouselConfigFinal,
-    appConfig: contentType === 'app' && businessConfig.appConfig ? { ...businessConfig.appConfig } : undefined,
-    folderConfig:
-      contentType === 'folder' && businessConfig.folderConfig ? { ...businessConfig.folderConfig } : undefined,
-    layoutContainerConfig:
-      contentType === 'layoutContainer' && businessConfig.layoutContainerConfig
-        ? { ...businessConfig.layoutContainerConfig }
-        : undefined,
-    banShiTongConfig:
-      contentType === 'banShiTong'
-        ? {
-            ...defaultBanShiTongConfig,
-            ...(businessConfig.banShiTongConfig || {}),
-            heroBackground: {
-              ...defaultBanShiTongConfig.heroBackground,
-              ...(businessConfig.banShiTongConfig?.heroBackground || {}),
-              customColors: {
-                ...defaultBanShiTongConfig.heroBackground.customColors,
-                ...(businessConfig.banShiTongConfig?.heroBackground?.customColors || {})
-              }
-            },
-            themeCategory: {
-              ...defaultBanShiTongConfig.themeCategory,
-              ...(businessConfig.banShiTongConfig?.themeCategory || {}),
-              appIds: Array.isArray(businessConfig.banShiTongConfig?.themeCategory?.appIds)
-                ? [...businessConfig.banShiTongConfig.themeCategory.appIds]
-                : [...defaultBanShiTongConfig.themeCategory.appIds]
-            },
-            hotMatters: {
-              ...defaultBanShiTongConfig.hotMatters,
-              ...(businessConfig.banShiTongConfig?.hotMatters || {}),
-              appIds: Array.isArray(businessConfig.banShiTongConfig?.hotMatters?.appIds)
-                ? [...businessConfig.banShiTongConfig.hotMatters.appIds]
-                : [...defaultBanShiTongConfig.hotMatters.appIds]
-            },
-            integrated: {
-              ...defaultBanShiTongConfig.integrated,
-              ...(businessConfig.banShiTongConfig?.integrated || {}),
-              appIds: Array.isArray(businessConfig.banShiTongConfig?.integrated?.appIds)
-                ? [...businessConfig.banShiTongConfig.integrated.appIds]
-                : [...defaultBanShiTongConfig.integrated.appIds]
-            },
-            hotAppIds: Array.isArray(businessConfig.banShiTongConfig?.hotAppIds)
-              ? [...businessConfig.banShiTongConfig.hotAppIds]
-              : [...defaultBanShiTongConfig.hotAppIds],
-            hotMattersMoreText:
-              businessConfig.banShiTongConfig?.hotMattersMoreText ?? defaultBanShiTongConfig.hotMattersMoreText,
-            hotMattersMoreColor:
-              businessConfig.banShiTongConfig?.hotMattersMoreColor || defaultBanShiTongConfig.hotMattersMoreColor,
-            hotMattersMoreUrl:
-              businessConfig.banShiTongConfig?.hotMattersMoreUrl ?? defaultBanShiTongConfig.hotMattersMoreUrl,
-            contentBackground:
-              businessConfig.banShiTongConfig?.contentBackground || defaultBanShiTongConfig.contentBackground,
-            showFooter:
-              typeof businessConfig.banShiTongConfig?.showFooter === 'boolean'
-                ? businessConfig.banShiTongConfig.showFooter
-                : defaultBanShiTongConfig.showFooter,
-            sloganColor: businessConfig.banShiTongConfig?.sloganColor || defaultBanShiTongConfig.sloganColor,
-            introColor: businessConfig.banShiTongConfig?.introColor || defaultBanShiTongConfig.introColor,
-            searchPlaceholder:
-              businessConfig.banShiTongConfig?.searchPlaceholder || defaultBanShiTongConfig.searchPlaceholder,
-            searchInputColor:
-              businessConfig.banShiTongConfig?.searchInputColor || defaultBanShiTongConfig.searchInputColor,
-            searchPlaceholderColor:
-              businessConfig.banShiTongConfig?.searchPlaceholderColor || defaultBanShiTongConfig.searchPlaceholderColor,
-            hotTagsLabel: businessConfig.banShiTongConfig?.hotTagsLabel ?? defaultBanShiTongConfig.hotTagsLabel,
-            hotTagsLabelColor:
-              businessConfig.banShiTongConfig?.hotTagsLabelColor || defaultBanShiTongConfig.hotTagsLabelColor,
-            hotTagColor: businessConfig.banShiTongConfig?.hotTagColor || defaultBanShiTongConfig.hotTagColor,
-            progressQueryLabelColor:
-              businessConfig.banShiTongConfig?.progressQueryLabelColor ||
-              defaultBanShiTongConfig.progressQueryLabelColor,
-            progressQueryPlaceholderColor:
-              businessConfig.banShiTongConfig?.progressQueryPlaceholderColor ||
-              defaultBanShiTongConfig.progressQueryPlaceholderColor,
-            footer: {
-              ...defaultBanShiTongConfig.footer,
-              ...(businessConfig.banShiTongConfig?.footer || {}),
-              quickLinks:
-                Array.isArray(businessConfig.banShiTongConfig?.footer?.quickLinks) &&
-                businessConfig.banShiTongConfig.footer.quickLinks.length
-                  ? businessConfig.banShiTongConfig.footer.quickLinks.map(l => ({ ...l }))
-                  : defaultBanShiTongConfig.footer.quickLinks.map(l => ({ ...l })),
-              supportLinks:
-                Array.isArray(businessConfig.banShiTongConfig?.footer?.supportLinks) &&
-                businessConfig.banShiTongConfig.footer.supportLinks.length
-                  ? businessConfig.banShiTongConfig.footer.supportLinks.map(l => ({ ...l }))
-                  : defaultBanShiTongConfig.footer.supportLinks.map(l => ({ ...l }))
-            },
-            dynamicStats:
-              Array.isArray(businessConfig.banShiTongConfig?.dynamicStats) &&
-              businessConfig.banShiTongConfig.dynamicStats.length
-                ? businessConfig.banShiTongConfig.dynamicStats.map(s => ({ ...s }))
-                : defaultBanShiTongConfig.dynamicStats.map(s => ({ ...s }))
-          }
-        : undefined,
-    articleListConfig:
-      contentType === 'articleList' && businessConfig.articleListConfig
-        ? { ...businessConfig.articleListConfig }
-        : undefined,
-    searchConfig:
-      contentType === 'search' && businessConfig.searchConfig ? { ...businessConfig.searchConfig } : undefined,
-    menuConfig: contentType === 'menu' && businessConfig.menuConfig ? { ...businessConfig.menuConfig } : undefined,
-    currentIndex: 0,
-    style: {
-      position: 'absolute',
-      left: '0px',
-      top: '0px',
-      width: `${width}px`,
-      height: `${height}px`,
-      transformOrigin: '0 0',
-      transform: transformStr,
-      pointerEvents: 'auto'
-    },
-    titleBar: {
-      enabled: titleEnabled,
-      height: titleHeight,
-      titleText,
-      titleBg,
-      titleColor,
-      titleFontSize,
-      moreEnabled,
-      moreText,
-      moreTextColor,
-      moreUrl: moreConfig?.url || '',
-      moreOpenMode: moreConfig?.openMode || 'modal',
-      modalSize: moreConfig?.modalSize || {
-        sizeMode: 'default',
-        width: 800,
-        widthUnit: 'px',
-        height: 600,
-        heightUnit: 'px'
-      }
-    },
-    // 更多热区落在标题盾右侧（标题在内容上方）
-    moreButtonStyle: {
-      position: 'absolute',
-      right: '8px',
-      top: titleEnabled ? `${-titleHeight}px` : '5px',
-      height: titleEnabled ? `${titleHeight}px` : '30px',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'flex-end',
-      paddingRight: '4px',
-      boxSizing: 'border-box',
-      color: moreTextColor,
-      fontSize: '12px',
-      zIndex: '4'
-    }
-  };
-};
+/** 2026-09-15 chenweihua：Preview → Body 的 DTO 适配 */
+const toBodyOverlay = (container: BusinessContainerOverlay) =>
+  toBusinessOverlayBodyDto(container as any, {
+    businessConfig: container.businessConfig,
+    titleConfig: container.titleConfig
+  });
 
 // 20260318-新增：外层容器缩放后画布尺寸占位：画布高度等于画布高度确保预览页横向滚动
 const canvasScaledOuterStyle = computed(() => {
@@ -562,7 +342,8 @@ const canvasWrapperStyle = computed(() => {
     width: `${pageSize.value.width}px`,
     height: `${pageSize.value.height}px`,
     transform: `scale(${currentScale.value})`,
-    transformOrigin: 'top center'
+    transformOrigin: 'top center',
+    background: pageBackground.value || 'transparent'
   };
   // 使画布尺寸配置舵剧示边框
   if (workSpaceBorder.value && workSpaceBorder.value.strokeWidth > 0) {
@@ -575,7 +356,8 @@ const canvasWrapperStyle = computed(() => {
 const initCanvas = async () => {
   await nextTick();
 
-  if (!canvasRef.value || !contentRef.value) return;
+  // 先只要内容区；是否挂 canvas 等拿到 JSON 再定（纯 BC 走 DOM，有装饰才挂 Fabric）
+  if (!contentRef.value) return;
 
   // 20260109-新增：优先从后端获取数据
   let templateData: any = null;
@@ -729,28 +511,21 @@ const initCanvas = async () => {
   const perfStart = performance.now();
 
   try {
-    // 获取模板尺寸必须使用 id === WorkSpaceDrawType 工作区而非 objects[0]
-    // 如要素如Textbox 等，width 即为文框编辑器宽度
-    let templateWidth = templateData.width || 800;
-    let templateHeight = templateData.height || 600;
-
+    // 2026-09-15 chenweihua：页尺寸/工作区原点统一解析（DOM / Fabric 共用）
+    const layout = resolvePageLayoutFromObjects(
+      templateData.objects,
+      templateData.width || 800,
+      templateData.height || 600
+    );
+    const templateWidth = layout.templateWidth;
+    const templateHeight = layout.templateHeight;
+    workSpaceBorder.value = layout.workSpaceBorder;
+    // Fabric 路径仍清掉工作区 stroke，改由 CSS 画边框，避免与 Overlay 叠描
     const objectsRaw = templateData.objects as any[] | undefined;
     const workSpaceObj = objectsRaw?.find(o => o && o.id === WorkSpaceDrawType);
-    if (workSpaceObj) {
-      const w = Number(workSpaceObj.width);
-      const h = Number(workSpaceObj.height);
-      if (w > 0) templateWidth = w;
-      if (h > 0) templateHeight = h;
-
-      // 保存边框属性用于 CSS 渲染和点位移与Canvas 上的 stroke
-      if (workSpaceObj.strokeWidth && workSpaceObj.stroke) {
-        workSpaceBorder.value = {
-          stroke: workSpaceObj.stroke,
-          strokeWidth: workSpaceObj.strokeWidth
-        };
-        workSpaceObj.strokeWidth = 0;
-        workSpaceObj.stroke = '';
-      }
+    if (workSpaceObj && workSpaceObj.strokeWidth && workSpaceObj.stroke) {
+      workSpaceObj.strokeWidth = 0;
+      workSpaceObj.stroke = '';
     }
 
     // 使用模板尺寸；画布由 CSS 缩放，无需预留过大空间
@@ -777,212 +552,159 @@ const initCanvas = async () => {
       }
     }
 
-    // 20260106-新增：设置 Textbox 默认属性出处保证页面内容与编辑器一致
+    // 2026-09-15 chenweihua：双模式并用，条件优先全程 DOM
+    // 1) 装饰均可 DOM → 纯 DOM（零 Canvas）
+    // 2) 存在 Group 等未适配 → 混合：BC+可 DOM 装饰走 DOM，未适配走局部 Fabric
+    pageBackground.value =
+      templateData.background && templateData.background !== 'rgba(255,255,255,0)'
+        ? String(templateData.background)
+        : '#ffffff';
+
+    const scene = buildPreviewSceneNodes(templateData.objects);
+    previewNodes.value = scene.nodes;
+
+    const fabricFallbackRaw = filterUnsupportedDecorativeObjects(templateData.objects);
+    const preferFullDom = canUseFullDomPreview(templateData.objects);
+
+    if (preferFullDom) {
+      fabricPreviewEnabled.value = false;
+      previewRenderMode.value = 'dom';
+      console.log(
+        `[Preview] 全程 DOM，BC=${scene.bcCount}，装饰=${scene.primCount}，耗时: ${(performance.now() - perfStart).toFixed(2)}ms`
+      );
+      const pageEvents = templateData.pageEvents;
+      if (pageEvents && pageEvents.length > 0) {
+        pageEventCleanup = bindPageEvents(pageEvents, null);
+      }
+      scheduleAutoLoadFirstMenu();
+      return;
+    }
+
+    // —— 混合模式 ——
+    previewRenderMode.value = 'hybrid';
+    fabricPreviewEnabled.value = true;
+    const unsupportedLabel = [...new Set(fabricFallbackRaw.map(o => String(o.type || o.name || 'unknown')))].join('、');
+    console.warn('[Preview] 混合模式：未适配装饰走 Fabric =', unsupportedLabel);
+    // 2026-09-15 chenweihua：页内有未适配装饰时提示用户避开（如 Group）
+    ElMessage.warning({
+      message: `本页含未适配对象（${unsupportedLabel}），预览为混合 Fabric。建议取消组合等操作，以保持全程 DOM。`,
+      duration: 3000
+    });
+
+    await nextTick();
+    if (!canvasRef.value) {
+      console.error('[Preview] 混合模式 canvas 未挂载；已保留 DOM 部分');
+      scheduleAutoLoadFirstMenu();
+      return;
+    }
+
+    await import('@/extension/index');
+    const fabricMod = await import('fabric');
+    const { Canvas, Textbox, util } = fabricMod as any;
     Object.assign(Textbox.ownDefaults, { breakWords: true });
 
-    // 20260112-性能优化-创建悔序不需要村父的燯能
     canvas = new Canvas(canvasRef.value, {
       width: templateWidth,
       height: templateHeight,
       selection: false,
-      renderOnAddRemove: false, // 归还添加时存不渲染
+      renderOnAddRemove: false,
       hoverCursor: 'default',
       defaultCursor: 'default',
-      skipTargetFind: false, // 需要事亼响应
-      // 20260318-新增：开启Retina 缩放确保在高分屏下渲染清晰一致；避免因缩放导致画布尺寸变大
+      skipTargetFind: false,
       enableRetinaScaling: true,
       imageSmoothingEnabled: true,
-      // 20260112-性能优化-禁用村父不需要的燯能
-      preserveObjectStacking: true, // 保持对象层叠顺序
-      stopContextMenu: true, // 禁用抽菜单
-      fireRightClick: false, // 不触发右键事件
-      fireMiddleClick: false, // 不触发中键事件
-      controlsAboveOverlay: false // 不在元素上方
+      preserveObjectStacking: true,
+      stopContextMenu: true,
+      fireRightClick: false,
+      fireMiddleClick: false,
+      controlsAboveOverlay: false
     });
 
-    console.log(`[Preview] Canvas 创建完成耗时: ${(performance.now() - perfStart).toFixed(2)}ms`);
-
-    // 设置背景
     if (templateData.background) {
       canvas.backgroundColor = templateData.background;
     }
 
-    // 归还加载对象
-    if (templateData.objects && templateData.objects.length > 0) {
-      const enlivenStart = performance.now();
-
-      // 20260112-性能优化-预先筛选过泸不损失需要在 Canvas 中快速氢类的
-      // 业务容器齐内容由 HTML 覆盖层覆擕，Canvas 不需要覆盖其边框烘托/背景
-      const objectsToRender = templateData.objects;
-
-      // 等待 Web 字体加载后再渲染还原字符，未加载字符可能导致无法正确显示
-      try {
-        if (typeof document !== 'undefined' && document.fonts?.ready) {
-          await document.fonts.ready;
-        }
-      } catch {
-        /* ignore */
+    const enlivenStart = performance.now();
+    try {
+      if (typeof document !== 'undefined' && document.fonts?.ready) {
+        await document.fonts.ready;
       }
-
-      // 第一层防护：诲竷一enlivenObjects前确保不重萱id对象要倩
-      ensureWorkSpaceInTemplate(templateData as any, 'Preview.initCanvas', { repairAllMissingIds: true });
-
-      const objects = (await util.enlivenObjects(objectsToRender)) as FabricObject[];
-      console.log(
-        `[Preview] enlivenObjects 完成耗时: ${(performance.now() - enlivenStart).toFixed(2)}ms，对象数量: ${objects.length}`
-      );
-
-      // 创建原始数据索引
-      const originalDataList = templateData.objects as any[];
-
-      // 移回工作区位
-      let workSpaceLeft = 0;
-      let workSpaceTop = 0;
-      let workSpaceIndex = -1;
-
-      // 20260112-性能优化-并且多经验为此时，同时处理ID相关属性置状态位线
-      console.log('[Preview] 打开筛选，对象数量:', objects.length);
-
-      // 第一嶏：惧到工作区并生成ID
-      for (let i = 0; i < objects.length && i < originalDataList.length; i++) {
-        const originalData = originalDataList[i];
-        const obj = objects[i];
-
-        if (originalData?.id) {
-          obj.set('id', originalData.id);
-          if (originalData.id === WorkSpaceDrawType) {
-            workSpaceIndex = i;
-            workSpaceLeft = obj.left || 0;
-            workSpaceTop = obj.top || 0;
-          }
-        }
-        if (originalData?.name) {
-          obj.set('name', originalData.name);
-        }
-      }
-
-      // 20260112-性能优化-归还处理对象属性和位置恰套原点呾的多经历缩
-      const containerOverlays: BusinessContainerOverlay[] = [];
-      let businessContainerIndex = 0;
-
-      for (let idx = 0; idx < objects.length; idx++) {
-        const obj = objects[idx];
-        const originalData = originalDataList[idx];
-        const isWorkSpaceElement = WorkSpaceCommonType.includes(obj.id as string);
-        const hasEvents = originalData?.events && originalData.events.length > 0;
-        const linkData = originalData?.linkData || (obj as any).linkData;
-
-        // 归还设置属性
-        obj.set({
-          selectable: false,
-          evented: !isWorkSpaceElement || (linkData && linkData.url),
-          hasControls: false,
-          hasBorders: false,
-          hoverCursor: hasEvents || (linkData && linkData.url) ? 'pointer' : 'default'
-        });
-
-        // 调整位置
-        if (obj.id === WorkSpaceDrawType) {
-          obj.set({ left: 0, top: 0 });
-        } else {
-          obj.set({
-            left: (obj.left || 0) - workSpaceLeft,
-            top: (obj.top || 0) - workSpaceTop
-          });
-        }
-
-        // 处理业务容器
-        if (originalData.type === 'BusinessContainer' || originalData.type === 'businesscontainer') {
-          businessContainerIndex++;
-          const containerData = originalData.businessContainerData;
-          const containerId = `bc_index_${businessContainerIndex}`;
-
-          if (containerData?.businessConfig) {
-            const overlay = createBusinessContainerOverlay(obj, containerData, containerId, canvas!);
-            if (overlay) containerOverlays.push(overlay);
-          }
-        }
-      }
-
-      // 归还添加对象
-      canvas!.add(...objects);
-
-      // 20260327-新增：预览页面也需要确保有工作区对象太小objects 中 WorkSpaceDrawType缺失
-      if (objects.length > 0) {
-        ensureWorkspaceFabricOnCanvasIfMissing(canvas!, templateData as any, 'Preview.initCanvas');
-        // 第一层防护：enlivenObjects前确保不重复id对象要求
-        ensureFabricObjectsHaveId(canvas!, templateData as any, 'Preview.initCanvas');
-      }
-
-      // 20260112-性能优化-使用 requestAnimationFrame 延迟绑定事件岄伩嶉樆濉烘覆
-      requestAnimationFrame(() => {
-        for (let idx = 0; idx < objects.length; idx++) {
-          const obj = objects[idx];
-          const originalData = originalDataList[idx];
-
-          if (obj.id !== WorkSpaceDrawType) {
-            // 绑定要素事件
-            const elementEvents = originalData?.events || (obj as any).events;
-            if (elementEvents && elementEvents.length > 0) {
-              bindElementEvents(obj, elementEvents, canvas);
-            }
-
-            // 处理链接点击
-            const linkData = originalData?.linkData || (obj as any).linkData;
-            if (linkData && linkData.url) {
-              const clickHandler = (opt: any) => {
-                if (opt.target && opt.target.id === obj.id) {
-                  handleLinkClick(linkData);
-                }
-              };
-              canvas!.on('mouse:up', clickHandler);
-            }
-          }
-        }
-      });
-
-      // 存柊业务容器覆盖层
-      businessContainers.value = containerOverlays;
-
-      // 重新煋诲竷
-      canvas!.requestRenderAll();
-
-      console.log(`[Preview] 渲染完成，成功耗时: ${(performance.now() - perfStart).toFixed(2)}ms`);
-
-      // 自动加载第一个菜单项内容
-      setTimeout(() => {
-        autoLoadFirstMenuItem();
-      }, 100);
+    } catch {
+      /* ignore */
     }
 
-    // 绑定页面事件
+    const prepared = prepareDecorativeObjectsForEnliven(fabricFallbackRaw, layout.workSpaceLeft, layout.workSpaceTop);
+    const objects = (await util.enlivenObjects(prepared)) as any[];
+    console.log(
+      `[Preview] 混合：DOM(BC=${scene.bcCount},装饰=${scene.primCount}) + Fabric兜底=${objects.length}，enliven ${(performance.now() - enlivenStart).toFixed(2)}ms`
+    );
+
+    for (let idx = 0; idx < objects.length; idx++) {
+      const obj = objects[idx];
+      const originalData = fabricFallbackRaw[idx];
+      if (originalData?.id) obj.set('id', originalData.id);
+      if (originalData?.name) obj.set('name', originalData.name);
+      const hasEvents = originalData?.events && originalData.events.length > 0;
+      const linkData = originalData?.linkData || (obj as any).linkData;
+      obj.set({
+        selectable: false,
+        evented: Boolean(hasEvents || (linkData && linkData.url)),
+        hasControls: false,
+        hasBorders: false,
+        hoverCursor: hasEvents || (linkData && linkData.url) ? 'pointer' : 'default'
+      });
+    }
+
+    if (objects.length > 0) {
+      canvas.add(...objects);
+    }
+
+    requestAnimationFrame(() => {
+      for (let idx = 0; idx < objects.length; idx++) {
+        const obj = objects[idx];
+        const originalData = fabricFallbackRaw[idx];
+        const elementEvents = originalData?.events || (obj as any).events;
+        if (elementEvents && elementEvents.length > 0) {
+          bindElementEvents(obj, elementEvents, canvas);
+        }
+        const linkData = originalData?.linkData || (obj as any).linkData;
+        if (linkData && linkData.url) {
+          canvas!.on('mouse:up', (opt: any) => {
+            if (opt.target && opt.target.id === obj.id) handleLinkClick(linkData);
+          });
+        }
+      }
+    });
+
+    canvas.requestRenderAll();
+    console.log(
+      `[Preview] 混合渲染完成 mode=${previewRenderMode.value}，耗时: ${(performance.now() - perfStart).toFixed(2)}ms`
+    );
+    scheduleAutoLoadFirstMenu();
+
     const pageEvents = templateData.pageEvents;
     if (pageEvents && pageEvents.length > 0) {
       pageEventCleanup = bindPageEvents(pageEvents, canvas);
     }
-
-    // 重新煋
-    canvas.requestRenderAll();
   } catch (error) {
     console.error('Failed to load preview:', error);
-    // 加载失败显示空页面
   }
 };
 
-onMounted(async () => {
-  // 20260317-新增：性能优化：在 Preview 组件中优先使fabric 渲染
-  await import('@/extension/index');
-
+onMounted(() => {
+  // 2026-09-15 chenweihua：优先 DOM；仅混合模式才动态加载 Fabric
   initCanvas();
 });
 
 onUnmounted(() => {
-  // 清理页面事件
+  if (menuAutoLoadTimer) {
+    clearTimeout(menuAutoLoadTimer);
+    menuAutoLoadTimer = null;
+  }
   if (pageEventCleanup) {
     pageEventCleanup();
     pageEventCleanup = undefined;
   }
-
   if (canvas) {
     canvas.dispose();
     canvas = null;
@@ -996,147 +718,77 @@ onUnmounted(() => {
       <!-- 20260318-新增：外层缩放后画布尺寸占位确保预览页横向滚动 -->
       <div class="canvas-scaled-outer" :style="canvasScaledOuterStyle">
         <div class="canvas-wrapper" :style="canvasWrapperStyle">
-          <canvas ref="canvasRef"></canvas>
-          <!-- 业务容器页参对象 -->
-          <div
-            v-for="container in businessContainers"
-            :key="container.id"
-            class="business-container-overlay"
-            :class="{
-              'menu-container': container.contentType === 'menu',
-              'has-title-bar': container.titleBar.enabled && container.titleBar.height > 0
-            }"
-            :style="container.style"
-          >
-            <!-- 2026-09-15 chenweihua：与编辑器标题盾一致，canvas 零绘制后预览也必须 HTML 出标题 -->
+          <!-- 混合模式：仅未适配装饰走底层 Canvas；能 DOM 的仍在上层 DOM -->
+          <canvas v-if="fabricPreviewEnabled" ref="canvasRef" class="preview-fabric-fallback"></canvas>
+          <!-- 2026-09-15 chenweihua：扁平滑层按 objects 顺序；优先全程 DOM -->
+          <template v-for="node in previewNodes" :key="node.key">
+            <DomPrimitiveItem v-if="node.kind === 'prim'" :item="node.item" />
+
             <div
-              v-if="container.titleBar.enabled && container.titleBar.height > 0"
-              class="bc-preview-title-shield"
-              :style="{
-                height: `${container.titleBar.height}px`,
-                top: `${-container.titleBar.height}px`,
-                background: container.titleBar.titleBg || '#ffffff',
-                color: container.titleBar.titleColor || '#333333',
-                fontSize: `${container.titleBar.titleFontSize || 14}px`
+              v-else-if="node.kind === 'bc'"
+              class="business-container-overlay"
+              :class="{
+                'menu-container': node.overlay.contentType === 'menu',
+                'has-title-bar': node.overlay.titleBar?.enabled && node.overlay.titleBar?.height > 0
               }"
+              :style="node.overlay.style"
             >
-              <span class="bc-preview-title-text">{{ container.titleBar.titleText || '我是标题' }}</span>
-              <span
-                v-if="container.titleBar.moreEnabled && container.titleBar.moreText"
-                class="bc-preview-title-more"
-                :style="{ color: container.titleBar.moreTextColor || '#333333' }"
+              <div
+                v-if="node.overlay.titleBar?.enabled && node.overlay.titleBar?.height > 0"
+                class="bc-preview-title-shield"
+                :style="{
+                  height: `${node.overlay.titleBar.height}px`,
+                  top: `${-node.overlay.titleBar.height}px`,
+                  background: node.overlay.titleBar.titleBg || '#ffffff',
+                  color: node.overlay.titleBar.titleColor || '#333333',
+                  fontSize: `${node.overlay.titleBar.titleFontSize || 14}px`
+                }"
               >
-                {{ container.titleBar.moreText }}
-              </span>
+                <span class="bc-preview-title-text">{{ node.overlay.titleBar.titleText || '我是标题' }}</span>
+                <span
+                  v-if="node.overlay.titleBar.moreEnabled && node.overlay.titleBar.moreText"
+                  class="bc-preview-title-more"
+                  :style="{ color: node.overlay.titleBar.moreTextColor || '#333333' }"
+                >
+                  {{ node.overlay.titleBar.moreText }}
+                </span>
+              </div>
+
+              <IframeContainer
+                v-if="node.overlay.iframeUrl"
+                :url="node.overlay.iframeUrl"
+                :width="node.overlay.style.width"
+                :height="node.overlay.style.height"
+              />
+              <IframeContainer
+                v-else-if="node.overlay.contentType === 'page' && node.overlay.url"
+                :url="node.overlay.url"
+                :width="node.overlay.style.width"
+                :height="node.overlay.style.height"
+              />
+              <BusinessOverlayBody
+                v-else
+                :overlay="toBodyOverlay(node.overlay as any)"
+                :interactive="true"
+                :show-editor-mask="false"
+                @menu-click="menu => handleMenuClick(menu, node.overlay.menuConfig)"
+                @menu-loaded="menus => handleMenuLoaded(menus, node.overlay.menuConfig)"
+              />
+
+              <div
+                v-if="
+                  node.overlay.titleBar?.enabled && node.overlay.titleBar?.moreEnabled && node.overlay.titleBar?.moreUrl
+                "
+                class="more-button-overlay"
+                :style="node.overlay.moreButtonStyle"
+                role="button"
+                tabindex="0"
+                @click.stop="handleMoreClick(node.overlay as any)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              ></div>
             </div>
-
-            <!-- 菜单容器层级显示（高） -->
-            <!-- 使用 iframe 加载旧tr页面和深媒资源实现Cookie/localStorage -->
-            <IframeContainer
-              v-if="container.iframeUrl"
-              :url="container.iframeUrl"
-              :width="container.style.width"
-              :height="container.style.height"
-            />
-
-            <!-- 页面类型：使用IframeContainer -->
-            <IframeContainer
-              v-else-if="container.contentType === 'page' && container.url"
-              :url="container.url"
-              :width="container.style.width"
-              :height="container.style.height"
-            />
-
-            <!-- 轮播图类型：使用 CarouselViewer 组件 -->
-            <CarouselViewer
-              v-else-if="container.contentType === 'carousel' && container.carouselConfig"
-              :config="container.carouselConfig"
-              :width="parseFloat(container.style.width)"
-              :height="parseFloat(container.style.height)"
-            />
-
-            <!-- 应用类型：和编辑一起使用的工作区 -->
-            <AppViewer
-              v-else-if="container.contentType === 'app' && container.appConfig"
-              :config="container.appConfig"
-              :width="parseFloat(container.style.width)"
-              :height="parseFloat(container.style.height)"
-            />
-
-            <!-- 文件夹类型：使用 FolderViewer 组件 -->
-            <FolderViewer
-              v-else-if="container.contentType === 'folder' && container.folderConfig"
-              :config="container.folderConfig"
-              :width="parseFloat(container.style.width)"
-              :height="parseFloat(container.style.height)"
-            />
-
-            <!-- 20260914-chenweihua-布局容器 -->
-            <LayoutContainerViewer
-              v-else-if="container.contentType === 'layoutContainer' && container.layoutContainerConfig"
-              :config="container.layoutContainerConfig"
-              :width="parseFloat(container.style.width)"
-              :height="parseFloat(container.style.height)"
-              :interactive="true"
-            />
-
-            <!-- 20260915-chenweihua-办事通：预览可完整点击 -->
-            <BanShiTongViewer
-              v-else-if="container.contentType === 'banShiTong'"
-              :config="container.banShiTongConfig || defaultBanShiTongConfig"
-              :width="parseFloat(container.style.width)"
-              :height="parseFloat(container.style.height)"
-              :interactive="true"
-            />
-
-            <!-- 文章列表类型：使用ArticleViewer 组件 -->
-            <ArticleViewer
-              v-else-if="container.contentType === 'articleList' && container.articleListConfig"
-              :config="container.articleListConfig"
-              :width="parseFloat(container.style.width)"
-              :height="parseFloat(container.style.height)"
-            />
-
-            <!-- 搜索类型：使用SearchViewer 组件 -->
-            <SearchViewer
-              v-else-if="container.contentType === 'search' && container.searchConfig"
-              :config="container.searchConfig"
-              :width="parseFloat(container.style.width)"
-              :height="parseFloat(container.style.height)"
-            />
-
-            <!-- 菜单类型：中或在左侧或顶部菜单 -->
-            <LeftMenu
-              v-else-if="container.contentType === 'menu' && container.menuConfig?.layout === 'left'"
-              :config="container.menuConfig"
-              @menuClick="menu => handleMenuClick(menu, container.menuConfig)"
-              @menuLoaded="menus => handleMenuLoaded(menus, container.menuConfig)"
-            />
-            <TopMenu
-              v-else-if="container.contentType === 'menu' && container.menuConfig?.layout === 'top'"
-              :config="container.menuConfig"
-              @menuClick="menu => handleMenuClick(menu, container.menuConfig)"
-              @menuLoaded="menus => handleMenuLoaded(menus, container.menuConfig)"
-            />
-
-            <!-- 其他类型未实现：中标签占位文字显示 -->
-            <div v-else-if="container.placeholder" class="business-container-placeholder">
-              {{ container.placeholder }}
-            </div>
-            <!-- 没有页参存在不渲染一些东西使Canvas上的BusinessContainer景叉显示出来 -->
-
-            <!-- 标题栏更多按钮点击区域 -->
-            <div
-              v-if="container.titleBar.enabled && container.titleBar.moreEnabled && container.titleBar.moreUrl"
-              class="more-button-overlay"
-              :style="container.moreButtonStyle"
-              role="button"
-              tabindex="0"
-              @click.stop="handleMoreClick(container)"
-              @keydown.enter.prevent="$event.currentTarget?.click()"
-              @keydown.space.prevent="$event.currentTarget?.click()"
-            ></div>
-          </div>
+          </template>
         </div>
       </div>
     </div>
@@ -1208,9 +860,18 @@ onUnmounted(() => {
   canvas {
     display: block;
   }
+
+  // 2026-09-15 chenweihua：混合模式 Fabric 兜底层在 DOM 之下
+  .preview-fabric-fallback {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 0;
+    pointer-events: auto;
+  }
 }
 
-// 业务容器覆盖层
+// 业务容器覆盖层（z-index 由 scene 注入，压过底层 Fabric）
 .business-container-overlay {
   position: absolute;
   overflow: visible; // 标题盾伸出内容区上方，不能裁切

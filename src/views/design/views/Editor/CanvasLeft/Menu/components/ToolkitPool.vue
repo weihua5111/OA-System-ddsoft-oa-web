@@ -29,12 +29,25 @@ import { useTemplatesStore } from '@/views/design/store';
 import type { QRCodeType } from '@/views/design/types/canvas';
 import useHandleCreate from '@/views/design/hooks/useHandleCreate';
 import useI18n from '@/views/design/hooks/useI18n';
+import {
+  POSTER_ASSETS_DISABLED_TIP,
+  isPosterAssetsEnabled,
+  setPosterAssetsEnabled
+} from '@/views/design/configs/designFeatureFlags';
 
 const { t } = useI18n();
 const { createQRCodeElement, createBarCodeElement } = useHandleCreate();
 const templatesStore = useTemplatesStore();
 const { currentTemplate } = storeToRefs(templatesStore);
 const codeContent = ref<string>(window.location.href);
+/** 2026-09-15 chenweihua：海报图/PDF/SVG 开关，默认关 */
+const posterAssetsOn = ref(isPosterAssetsEnabled());
+
+const onPosterAssetsToggle = (val: boolean) => {
+  setPosterAssetsEnabled(val);
+  posterAssetsOn.value = val;
+  ElMessage.success(val ? '已开启海报/图片/PDF/SVG 导入导出' : '已关闭海报能力，仅保留 JSON');
+};
 
 onMounted(async () => {
   const { initDesignAuditFromEnv } = await import('@/views/design/utils/designAudit');
@@ -304,6 +317,12 @@ const openGPTServer = debounce(function () {
     <ElRow class="layout-search">
       <ElInput :prefix-icon="Search" :placeholder="$t('message.searchTools')"></ElInput>
     </ElRow>
+    <!-- 2026-09-15 chenweihua：海报位图/PDF 能力开关（默认关） -->
+    <ElRow class="poster-flag-row">
+      <span class="poster-flag-label">海报/图片/PDF/SVG</span>
+      <ElSwitch v-model="posterAssetsOn" @change="onPosterAssetsToggle" />
+    </ElRow>
+    <p class="poster-flag-tip">{{ posterAssetsOn ? '已开启导入导出图/PDF/SVG' : POSTER_ASSETS_DISABLED_TIP }}</p>
     <ElRow>
       <ElRow class="code-common" @click="restoreWorkSpace">
         <ElCol :span="4" class="code-icon">
@@ -391,6 +410,26 @@ const openGPTServer = debounce(function () {
   margin: 0 auto;
   width: 68%;
   padding: 20px 10px 10px;
+}
+.poster-flag-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 20px 4px;
+  padding: 8px 12px;
+  background: #f6f6f6;
+  border-radius: 5px;
+  border: 1px solid $borderColor;
+}
+.poster-flag-label {
+  font-size: 13px;
+  color: #333;
+}
+.poster-flag-tip {
+  margin: 0 20px 16px;
+  font-size: 11px;
+  color: #909399;
+  line-height: 1.4;
 }
 .code-common {
   width: 100%;

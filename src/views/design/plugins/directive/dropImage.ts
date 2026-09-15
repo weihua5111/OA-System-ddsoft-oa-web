@@ -1,4 +1,5 @@
 import type { DirectiveBinding, ObjectDirective } from 'vue';
+import { ElMessage } from 'element-plus';
 import { loadSVGFromString } from 'fabric';
 import JsBarCode from 'jsbarcode';
 import { encodeData, rendererRect } from 'beautify-qrcode';
@@ -9,6 +10,11 @@ import useHandleCreate from '@/views/design/hooks/useHandleCreate';
 import useCanvasScale from '@/views/design/hooks/useCanvasScale';
 import { useTemplatesStore } from '@/views/design/store';
 import { uploadDesignAsset, uploadFile } from '@/views/design/api/file';
+import {
+  POSTER_ASSETS_DISABLED_TIP,
+  getDesignFileImportAccept,
+  isPosterImportSuffix
+} from '@/views/design/configs/designFeatureFlags';
 import { $t } from '@/locales';
 
 // 20260317-开发-性能优化：使用已创建的全域 i18n 实例，不再重复创建
@@ -36,31 +42,20 @@ const removeStyle = (el: HTMLElement, style: Record<string, any>): void => {
 };
 
 const defaultUpload = async (files: FileList, uploadUrl: string): Promise<void> => {
-  const fileAccept = '.pdf,.psd,.cdr,.ai,.svg,.jpg,.jpeg,.png,.webp,.json';
+  const fileAccept = getDesignFileImportAccept();
   const { addTemplate } = useHandleTemplate();
   const { createImageElement } = useHandleCreate();
   const templatesStore = useTemplatesStore();
   const { setCanvasTransform } = useCanvasScale();
   Array.from(files).forEach(async file => {
-    //   上传到服务端
-    // const formData = new FormData();
-    // formData.append('image', file);
-    //   axios.post(uploadUrl, formData, {
-    //     headers: {
-    //       'Content-Type': 'multipart/form-data',
-    //     },
-    //   })
-    //     .then((response) => {
-    //       // 这里可以触发某个事件或者调用回掉
-    //       //console.log('Image uploaded: ', response.data);
-    //     })
-    //     .catch((error) => {
-    //       console.error('Upload error: ', error);
-    //     });
-
     const [canvas] = useCanvas();
     const curFileSuffix: string | undefined = file.name.split('.').pop();
-    if (!fileAccept.split(',').includes(`.${curFileSuffix}`)) return;
+    if (!fileAccept.split(',').includes(`.${curFileSuffix}`)) {
+      if (isPosterImportSuffix(curFileSuffix || '')) {
+        ElMessage.warning(POSTER_ASSETS_DISABLED_TIP);
+      }
+      return;
+    }
     if (curFileSuffix === 'svg') {
       const dataText = await getImageText(file);
       const content = await loadSVGFromString(dataText);

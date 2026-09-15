@@ -1,12 +1,17 @@
 <script lang="ts" setup>
 import { onMounted, ref, watch } from 'vue';
 import type { UploadInstance, UploadProps, UploadRawFile } from 'element-plus';
-import { genFileId } from 'element-plus';
+import { ElMessage, genFileId } from 'element-plus';
 import { UploadFilled } from '@element-plus/icons-vue';
 import type { Object as FabricObject, Image } from 'fabric';
 import { loadSVGFromString } from 'fabric';
 import { nanoid } from 'nanoid';
 import { uploadDesignAsset, uploadFile } from '@/views/design/api/file';
+import {
+  POSTER_ASSETS_DISABLED_TIP,
+  getDesignFileImportAccept,
+  isPosterImportSuffix
+} from '@/views/design/configs/designFeatureFlags';
 import { WorkSpaceDrawData, propertiesToInclude } from '@/views/design/configs/canvas';
 import useCanvasScale from '@/views/design/hooks/useCanvasScale';
 import useHandleCreate from '@/views/design/hooks/useHandleCreate';
@@ -43,7 +48,7 @@ onMounted(() => {
 
 const dialogVisible = ref(false);
 const uploading = ref(false);
-const fileAccept = ref('.pdf,.psd,.cdr,.ai,.svg,.jpg,.jpeg,.png,.webp,.json,.mp4');
+const fileAccept = ref(getDesignFileImportAccept());
 const uploadRef = ref<UploadInstance>();
 watch(
   () => props.visible,
@@ -90,7 +95,12 @@ const uploadHandle = async (option: any) => {
   const [canvas] = useCanvas();
   const filename = option.file.name;
   const fileSuffix = filename.split('.').pop();
-  if (!fileAccept.value.split(',').includes(`.${fileSuffix}`)) return;
+  if (!fileAccept.value.split(',').includes(`.${fileSuffix}`)) {
+    if (isPosterImportSuffix(fileSuffix || '')) {
+      ElMessage.warning(POSTER_ASSETS_DISABLED_TIP);
+    }
+    return;
+  }
   if (fileSuffix === 'svg') {
     const dataText = await getImageText(option.file);
     const emptyTemplate = await generateSVGTemplate(dataText);
@@ -166,8 +176,8 @@ const handleExceed: UploadProps['onExceed'] = (files: File[]) => {
   <ElDialog v-model="dialogVisible" title="导入文件" width="35%" class="upload-dialog" :before-close="closeUpload">
     <ElUpload
       ref="uploadRef"
-      class="upload-demo"
       v-loading="uploading"
+      class="upload-demo"
       :on-exceed="handleExceed"
       drag
       action="http"
@@ -183,7 +193,7 @@ const handleExceed: UploadProps['onExceed'] = (files: File[]) => {
         <em>选择文件上传</em>
       </div>
       <template #tip>
-        <div class="el-upload__tip">支持 PSD / PDF / SVG / CDR 以及 图片 等格式</div>
+        <div class="el-upload__tip">默认支持 JSON；开启「工具 → 海报/图片/PDF/SVG」后可导入设计稿与图片</div>
       </template>
     </ElUpload>
   </ElDialog>

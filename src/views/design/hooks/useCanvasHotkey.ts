@@ -9,6 +9,11 @@ import useCanvasScale from '@/views/design/hooks/useCanvasScale';
 import useCanvas from '@/views/design/views/Canvas/useCanvas';
 import { getImageText } from '@/views/design/utils/image';
 import { uploadDesignAsset, uploadFile } from '@/views/design/api/file';
+import {
+  POSTER_ASSETS_DISABLED_TIP,
+  getDesignFileImportAccept,
+  isPosterImportSuffix
+} from '@/views/design/configs/designFeatureFlags';
 import type { CanvasElement, GroupElement } from '@/views/design/types/canvas';
 import { ElementNames } from '@/views/design/types/elements';
 import useHandleTemplate from './useHandleTemplate';
@@ -252,14 +257,19 @@ export default () => {
     }
 
     const items = (event.clipboardData || event.originalEvent.clipboardData).items;
-    const fileAccept = '.pdf,.psd,.cdr,.ai,.svg,.jpg,.jpeg,.png,.webp,.json';
+    const fileAccept = getDesignFileImportAccept();
     const { addTemplate } = useHandleTemplate();
     const { setCanvasTransform } = useCanvasScale();
     for (const item of items) {
       if (item.kind === 'file') {
         const file = item.getAsFile();
         const curFileSuffix: string | undefined = file.name.split('.').pop();
-        if (!fileAccept.split(',').includes(`.${curFileSuffix}`)) return;
+        if (!fileAccept.split(',').includes(`.${curFileSuffix}`)) {
+          if (isPosterImportSuffix(curFileSuffix || '') || item.type.indexOf('image/') === 0) {
+            ElMessage.warning(POSTER_ASSETS_DISABLED_TIP);
+          }
+          return;
+        }
         if (curFileSuffix === 'svg') {
           const dataText = await getImageText(file);
           const content = await loadSVGFromString(dataText);

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { nextTick, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import type { UploadInstance, UploadProps, UploadRawFile } from 'element-plus';
 import { ElMessage, genFileId } from 'element-plus';
 import { Search } from '@element-plus/icons-vue';
@@ -33,6 +33,11 @@ import useHandleCreate from '@/views/design/hooks/useHandleCreate';
 import useHandleTemplate from '@/views/design/hooks/useHandleTemplate';
 import useI18n from '@/views/design/hooks/useI18n';
 import useCanvas from '@/views/design/views/Canvas/useCanvas';
+import {
+  POSTER_ASSETS_DISABLED_TIP,
+  getDesignFileImportAccept,
+  isPosterImportSuffix
+} from '@/views/design/configs/designFeatureFlags';
 
 const { t } = useI18n();
 
@@ -99,7 +104,7 @@ const generateQRCodeMap = {
   A_b1: rendererFuncA,
   A_b2: rendererFuncB
 };
-const fileAccept = ref('.pdf,.psd,.cdr,.ai,.svg,.jpg,.jpeg,.png,.webp,.json,.mp4');
+const fileAccept = computed(() => getDesignFileImportAccept());
 const uploading = ref(false);
 const PathShapeLibs: PathPoolItem[] = [
   {
@@ -168,7 +173,12 @@ const uploadHandle = async (option: any) => {
   const [canvas] = useCanvas();
   const filename = option.file.name;
   const fileSuffix = filename.split('.').pop();
-  if (!fileAccept.value.split(',').includes(`.${fileSuffix}`)) return;
+  if (!fileAccept.value.split(',').includes(`.${fileSuffix}`)) {
+    if (isPosterImportSuffix(fileSuffix || '')) {
+      ElMessage.warning(POSTER_ASSETS_DISABLED_TIP);
+    }
+    return;
+  }
   if (fileSuffix === 'svg') {
     const dataText = await getImageText(option.file);
     const content = await loadSVGFromString(dataText);

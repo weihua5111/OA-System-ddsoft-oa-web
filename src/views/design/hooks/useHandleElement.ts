@@ -37,7 +37,7 @@ export default () => {
       elementGroup.objects.splice(oldIndex, 1);
       elementGroup.objects.splice(newIndex, 0, _element);
     } else {
-      // 20260321-阚文杰：性能优化：使用 structuredClone 替代 JSON.parse(JSON.stringify())，减少深拷贝开销
+      // 20260321-chenweihua：性能优化：使用 structuredClone 替代 JSON.parse(JSON.stringify())，减少深拷贝开销
       const _elements = structuredClone(currentTemplate.value.objects.reverse());
       const _element = _elements[oldIndex];
       _elements.splice(oldIndex, 1);
@@ -55,7 +55,7 @@ export default () => {
   };
 
   const lockElement = (eid: string, status: boolean) => {
-    // 20260327-阚文杰：工作区（WorkSpaceDrawType）仅允许锁定：防止通过图层/右键/快捷键改变锁定状态（解锁则无操作，锁定时无必改状态）
+    // 20260327-chenweihua：工作区（WorkSpaceDrawType）仅允许锁定：防止通过图层/右键/快捷键改变锁定状态（解锁则无操作，锁定时无必改状态）
     if (eid === WorkSpaceDrawType) return;
     const [canvas] = useCanvas();
     // 直接从画布获取元素（工作区已在上方return）
@@ -218,7 +218,7 @@ export default () => {
 
   const combineElements = async () => {
     const [canvas] = useCanvas();
-    // 20260327-阚文杰：组合不得包含工作区，否则 canvas.remove 会把 WorkSpaceDrawType 从画布移除导致白屏后消失
+    // 20260327-chenweihua：组合不得包含工作区，否则 canvas.remove 会把 WorkSpaceDrawType 从画布移除导致白屏后消失
     const activeObjects = canvas.getActiveObjects().filter((o: any) => o.id !== 'WorkSpaceDrawType');
     if (!activeObjects || activeObjects.length < 2) {
       ElMessage.warning('请至少选择两个非工作区的对象再组合');
@@ -233,8 +233,16 @@ export default () => {
     });
     canvas.remove(...activeObjects);
     canvas.add(group);
-    templatesStore.addElement(group);
-    templatesStore.renderElement();
+    // 2026-09-15 chenweihua：同步模板，勿 renderElement 从旧 JSON 回灌（会冲掉刚成组的对象）
+    templatesStore.groupElement(group, activeObjects);
+    templatesStore.syncTemplateFromCanvas();
+    canvas.setActiveObject(group);
+    canvas.requestRenderAll();
+    // 只提示后果，不拦截操作
+    ElMessage.info({
+      message: '提示：组合后预览将走混合 Fabric（Group 暂未 DOM 化），编辑器可正常使用。',
+      duration: 3000
+    });
   };
 
   const intersectElements = (val: number) => {

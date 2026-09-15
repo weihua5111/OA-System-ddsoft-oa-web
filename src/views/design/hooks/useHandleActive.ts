@@ -55,12 +55,12 @@ export default () => {
       let value;
       switch (key) {
         case 'width':
-          // 20260318-阚文杰：和 left/top 一样取原始属性，避免 getWidth() 考虑 scale 导致不一致
+          // 20260318-chenweihua：和 left/top 一样取原始属性，避免 getWidth() 考虑 scale 导致不一致
           value = handleUnit(activeObject.width);
           break;
 
         case 'height':
-          // 20260318-阚文杰：和 left/top 一样取原始属性，避免 getHeight() 考虑 scale 导致不一致
+          // 20260318-chenweihua：和 left/top 一样取原始属性，避免 getHeight() 考虑 scale 导致不一致
           value = handleUnit(activeObject.height);
           break;
 
@@ -134,12 +134,12 @@ export default () => {
         const currentObject = activeObject;
         activeObject.canvas?.discardActiveObject();
 
-        // 20260318-阚文杰：检查是否锁定宽高比，lockUniScaling 为 true，或者 lockScalingX 和 lockScalingY 都为 true
+        // 20260318-chenweihua：检查是否锁定宽高比，lockUniScaling 为 true，或者 lockScalingX 和 lockScalingY 都为 true
         const isUniScaling =
           activeObject.lockUniScaling === true ||
           (activeObject.lockScalingX === true && activeObject.lockScalingY === true);
 
-        // 20260318-阚文杰：处理锁定宽高比的情况
+        // 20260318-chenweihua：处理锁定宽高比的情况
         if ((key === 'width' || key === 'height') && isUniScaling) {
           const currentWidth = Number(activeObject.width) * activeObject.scaleX;
           const currentHeight = Number(activeObject.height) * activeObject.scaleY;
@@ -163,7 +163,7 @@ export default () => {
         } else if (key === 'top') {
           activeObject.set({ top: Number(newValue) });
         } else if (key === 'angle') {
-          // 20260318-阚文杰：对于XYWH一致：用户输入的角度直接设置，不经过其他换算
+          // 20260318-chenweihua：对于XYWH一致：用户输入的角度直接设置，不经过其他换算
           activeObject.set({ angle: Number(newValue) });
         }
         activeObject.canvas?.setActiveObject(currentObject);

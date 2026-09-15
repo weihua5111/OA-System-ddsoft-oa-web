@@ -1,5 +1,6 @@
 import { unref } from 'vue';
 import { storeToRefs } from 'pinia';
+import { ElMessage } from 'element-plus';
 import { nanoid } from 'nanoid';
 import type { Object as FabricObject, XY } from 'fabric';
 import { Image as FabricImage, Group, Line, Path, Rect, Triangle, classRegistry, util } from 'fabric';
@@ -26,6 +27,7 @@ import { createBusinessContainerData } from '@/views/design/types/businessContai
 import { $t } from '@/locales';
 import useCenter from '@/views/design/views/Canvas/useCenter';
 import useCanvas from '@/views/design/views/Canvas/useCanvas';
+import { POSTER_ASSETS_DISABLED_TIP, isPosterAssetsEnabled } from '@/views/design/configs/designFeatureFlags';
 import useCanvasZindex from './useCanvasZindex';
 
 // 20260328-陈伟华-直接使用主应用 $t
@@ -351,6 +353,11 @@ export default () => {
   };
 
   const createImageElement = (url: string) => {
+    // 2026-09-15 chenweihua：海报/位图能力默认关
+    if (!isPosterAssetsEnabled()) {
+      ElMessage.warning(POSTER_ASSETS_DISABLED_TIP);
+      return;
+    }
     const { zoom } = storeToRefs(useFabricStore());
     const { currentTemplateWidth, currentTemplateHeight } = storeToRefs(useTemplatesStore());
     const { centerPoint } = useCenter();
@@ -475,6 +482,10 @@ export default () => {
   };
 
   const createVideoElement = (url: string) => {
+    if (!isPosterAssetsEnabled()) {
+      ElMessage.warning(POSTER_ASSETS_DISABLED_TIP);
+      return;
+    }
     const { centerPoint } = useCenter();
     const [canvas] = useCanvas();
     const videoEl = document.createElement('video');
