@@ -21,6 +21,7 @@ import {
 } from '@/views/design/configs/templateCategories';
 import type { UserTemplateAttachment } from '@/views/design/utils/userTemplateExtra';
 import { parseUserTemplateExtra, serializeUserTemplateExtra } from '@/views/design/utils/userTemplateExtra';
+import { buildDesignPreviewHref } from '@/views/design/utils/designPreviewUrl';
 import PageEventPanel from './EventPanel/PageEventPanel.vue';
 import EventPanel from './EventPanel/index.vue';
 import LayerStylePanel from './LayerStylePanel/index.vue';
@@ -412,6 +413,35 @@ const openPreview = async () => {
   }
 };
 
+/** 2026-09-15 chenweihua：复制当前页稳定预览链 /design/preview/{id} */
+const copyPreviewLink = async () => {
+  let template = templatesStore.currentTemplate;
+  if (templatesStore.templateId) {
+    const findTemplate = (list: any[]): any => {
+      for (const item of list) {
+        if (item.id === templatesStore.templateId) return item;
+        if (item.children?.length) {
+          const found = findTemplate(item.children);
+          if (found) return found;
+        }
+      }
+      return null;
+    };
+    template = findTemplate(templatesStore.templates) || template;
+  }
+  const id = template?.id || templatesStore.editingUserTemplateId;
+  if (!id) {
+    ElMessage.warning('页面尚未保存，无法复制预览链接');
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(buildDesignPreviewHref(id));
+    ElMessage.success('预览链接已复制');
+  } catch {
+    ElMessage.error('复制失败，请手动复制');
+  }
+};
+
 const canvasTabs = [
   { label: t('style.canvas'), value: RightStates.ELEMENT_CANVAS },
   { label: t('style.layer'), value: RightStates.ELEMENT_LAYER },
@@ -481,6 +511,7 @@ const currentPanelComponent = computed(() => {
           <ElButton type="danger" size="small" @click="openSaveAsTemplate">存模板</ElButton>
           <ElButton type="success" size="small" @click="saveToLocal">保存</ElButton>
           <ElButton type="warning" size="small" @click="openPreview">预览</ElButton>
+          <ElButton size="small" @click="copyPreviewLink">复制预览链接</ElButton>
           <ElButton type="primary" size="small" @click="exportFile">下载</ElButton>
         </div>
       </div>

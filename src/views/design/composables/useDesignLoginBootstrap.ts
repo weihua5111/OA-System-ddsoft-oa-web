@@ -111,7 +111,7 @@ export function useDesignLoginBootstrap() {
 
   function isStandalonePreviewPath(path: string): boolean {
     const p = normalizePathNoTrail(path);
-    if (p === '/design/preview') return true;
+    if (p === '/design/preview' || p.startsWith('/design/preview/')) return true;
     if (p === '/preview') return true;
     return false;
   }

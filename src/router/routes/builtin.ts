@@ -504,11 +504,41 @@ const DESIGN_EDITOR_PROJECT_ROUTE: CustomRoute = {
   }
 };
 
+// 2026-09-15 chenweihua：预览同编辑器——window.open 直达时若只在 constant，resetVueRoutes 窗口会 404
+const DESIGN_PREVIEW_ROUTE: CustomRoute = {
+  name: 'design-preview',
+  path: '/design/preview',
+  component: 'layout.blank$view.design-entry_Preview',
+  meta: {
+    title: 'design_preview',
+    i18nKey: 'route.design_preview',
+    icon: 'lucide:eye',
+    constant: true,
+    hideInMenu: true
+  }
+};
+
+/** 2026-09-15 chenweihua：菜单稳定链 /design/preview/{页面id} */
+const DESIGN_PREVIEW_ID_ROUTE: CustomRoute = {
+  name: 'design-preview-id',
+  path: '/design/preview/:id',
+  component: 'layout.blank$view.design-entry_Preview',
+  meta: {
+    title: 'design_preview',
+    i18nKey: 'route.design_preview',
+    icon: 'lucide:eye',
+    constant: true,
+    hideInMenu: true
+  }
+};
+
 /** builtin routes, it must be constant and setup in vue-router */
 const builtinRoutes: CustomRoute[] = [
   ROOT_ROUTE,
   DESIGN_EDITOR_ROUTE,
   DESIGN_EDITOR_PROJECT_ROUTE,
+  DESIGN_PREVIEW_ROUTE,
+  DESIGN_PREVIEW_ID_ROUTE,
   WORKFLOW_FORM_DETAIL_ROUTE,
   SYSTEM_ROLE_ROUTE,
   WECOM_TRAINING_ROUTE,

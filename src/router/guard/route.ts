@@ -18,6 +18,16 @@ function isDesignEditorPath(path: string): boolean {
   return path === '/design/editor' || path.startsWith('/design/editor/');
 }
 
+/** 2026-09-15 chenweihua：预览深链（window.open /design/preview?...） */
+function isDesignPreviewPath(path: string): boolean {
+  return path === '/design/preview' || path.startsWith('/design/preview/');
+}
+
+/** 编辑器 / 预览：builtin 深链，需防 resetVueRoutes 窗口 404 */
+function isDesignDeepLinkPath(path: string): boolean {
+  return isDesignEditorPath(path) || isDesignPreviewPath(path);
+}
+
 function restoreSSOLoginFromUrl(to: RouteLocationNormalized): boolean {
   const params = new URLSearchParams(window.location.search);
   const token = params.get('token');
@@ -266,7 +276,7 @@ async function initRoute(router: Router, to: RouteLocationNormalized): Promise<R
 
   const notFoundRoute: RouteKey = 'not-found';
   const isNotFoundRoute = to.name === notFoundRoute;
-  const designEditorPath = typeof to.path === 'string' && isDesignEditorPath(to.path);
+  const designDeepLinkPath = typeof to.path === 'string' && isDesignDeepLinkPath(to.path);
 
   if (!routeStore.isInitConstantRoute) {
     await routeStore.initConstantRoute();
@@ -282,16 +292,16 @@ async function initRoute(router: Router, to: RouteLocationNormalized): Promise<R
     return location;
   }
 
-  // 2026-09-14 chenweihua：有效 /design/editor* 偶发 404 的根因——
-  // initAuthRoute→resetVueRoutes 会短暂拆掉 constant 里的编辑器路由，当前 URL 被打成 not-found；
-  // 旧逻辑用「path 像编辑器 + not-found.meta.constant」误判为可放行，于是停在 404；刷新后路由已装齐就正常。
-  // 这里：命中 not-found 的编辑器深链必须等路由装回后再 rematch，绝不放行 404。
-  if (isNotFoundRoute && designEditorPath) {
+  // 2026-09-14 / 09-15 chenweihua：有效 /design/editor*、/design/preview 偶发 404 的根因——
+  // initAuthRoute→resetVueRoutes 会短暂拆掉 constant 里的设计路由，当前 URL 被打成 not-found；
+  // 旧逻辑用「path 像设计页 + not-found.meta.constant」误判为可放行，于是停在 404；刷新后路由已装齐就正常。
+  // 这里：命中 not-found 的设计深链必须等路由装回后再 rematch，绝不放行 404。
+  if (isNotFoundRoute && designDeepLinkPath) {
     if (!routeStore.isInitAuthRoute) {
       try {
         await ensureAuthRouteInit(routeStore);
       } catch (e) {
-        console.error('[initAuthRoute] design editor 深链恢复失败:', e);
+        console.error('[initAuthRoute] design 深链恢复失败:', e);
         return {
           name: 'login' as RouteKey,
           replace: true,
@@ -330,10 +340,10 @@ async function initRoute(router: Router, to: RouteLocationNormalized): Promise<R
   }
 
   if (!routeStore.isInitAuthRoute) {
-    // 2026-09-14 chenweihua：仅「真正命中」编辑器路由时后台初始化；排除 not-found 误判
-    const isDesignEditorHit = designEditorPath && !isNotFoundRoute && Boolean(to.meta.constant);
+    // 2026-09-14/15 chenweihua：仅「真正命中」设计深链时后台初始化；排除 not-found 误判
+    const isDesignDeepLinkHit = designDeepLinkPath && !isNotFoundRoute && Boolean(to.meta.constant);
 
-    if (isDesignEditorHit) {
+    if (isDesignDeepLinkHit) {
       void ensureAuthRouteInit(routeStore).catch(e => {
         console.error('[initAuthRoute] 后台初始化失败:', e);
       });

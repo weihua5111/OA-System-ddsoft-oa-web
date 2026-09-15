@@ -14,6 +14,7 @@ import { saveUserTemplate } from '@/views/design/api/userTemplate';
 import { materializeUnsafeMedia, uploadDesignAsset } from '@/views/design/api/file';
 import { bizErrorMessage, isBizSuccess } from '@/views/design/utils/apiResponse';
 import { DEFAULT_TEMPLATE_CATEGORY } from '@/views/design/configs/templateCategories';
+import { buildDesignPreviewHref, buildDesignPreviewPath } from '@/views/design/utils/designPreviewUrl';
 import TreeNode from './TreeNode.vue';
 const mainStore = useMainStore();
 const templatesStore = useTemplatesStore();
@@ -68,12 +69,27 @@ const openPreviewByPath = (path: number[]) => {
     return;
   }
 
-  // 使用router.resolve来处理好base路由
+  // 2026-09-15 chenweihua：稳定预览链 /design/preview/{页面id}
   const { href } = router.resolve({
-    path: '/design/preview',
-    query: { id: template.id }
+    path: buildDesignPreviewPath(template.id)
   });
   window.open(href, '_blank');
+};
+
+/** 2026-09-15 chenweihua：复制已保存页的预览链接 */
+const copyPreviewLinkByPath = async (path: number[]) => {
+  const template = getTemplateByPath(path);
+  if (!template?.id) {
+    ElMessage.warning('页面尚未保存，无法复制预览链接');
+    return;
+  }
+  const text = buildDesignPreviewHref(template.id);
+  try {
+    await navigator.clipboard.writeText(text);
+    ElMessage.success('预览链接已复制');
+  } catch {
+    ElMessage.error('复制失败，请手动复制');
+  }
 };
 
 // 另存为页面保存为模板级别- 支持子页面
@@ -386,8 +402,7 @@ const handleContextMenu = (data: { action: string; path: number[]; node: Templat
       duplicateTemplateByPath(path);
       break;
     case 'copyUrl':
-      const url = `${window.location.origin}${window.location.pathname}?page=${topIndex + 1}`;
-      navigator.clipboard.writeText(url);
+      void copyPreviewLinkByPath(path);
       break;
     case 'preview':
       openPreviewByPath(path);

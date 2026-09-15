@@ -1,7 +1,11 @@
 <script lang="ts" setup>
-import { computed, onMounted, ref, watch } from 'vue';
+/**
+ * 2026-09-15 chenweihua：页面树节点；修复右键中文乱码；行右侧复制预览链接
+ */
+import { computed, ref, watch } from 'vue';
 import type { Template } from '@/views/design/types/canvas';
 import type { ContextMenu } from '@/views/design/components/Contextmenu/types';
+import { IconCopy, IconRight } from '@/views/design/plugins/icon';
 
 const props = defineProps<{
   node: Template;
@@ -27,98 +31,98 @@ const emit = defineEmits<{
   (e: 'move', data: { direction: string; path: number[] }): void;
 }>();
 
-// �ݹ������Ҫ��ʽ����
+// 递归组件需要显式命名
 defineOptions({
   name: 'TreeNode'
 });
 
 const inputRef = ref<HTMLInputElement | null>(null);
 
-// �Ƿ����ӽڵ�
+// 是否有子节点
 const hasChildren = computed(() => props.node.children && props.node.children.length > 0);
 
-// �ڵ����� - ֱ��ʹ��ҳ���name ���ԣ����ٸ���������̬����
+// 节点名称 - 直接使用页面的 name 属性，不再根据索引动态生成
 const nodeName = computed(() => {
-  return props.node.name || 'δ����ҳ��';
+  return props.node.name || '未命名页面';
 });
 
-// �Ƿ񼤻ͨ�� ID �жϣ�֧����ҳ�棩
+// 是否激活（通过 ID 判断，支持子页面）
 const isActive = computed(() => {
-  // �����activeTemplateId������ʹ�� ID �ж�
+  // 若有 activeTemplateId，优先使用 ID 判断
   if (props.activeTemplateId) {
     return props.node.id === props.activeTemplateId;
   }
-  // ����ֻ�ж϶���ҳ��
+  // 否则只判断顶层页面
   if (props.depth === 0) {
     return props.templateIndex === props.index;
   }
   return false;
 });
 
-// ��ȡ�Ҽ��˵�
+// 获取右键菜单
 const getContextMenu = (): ContextMenu[] => {
-  // ����������㣨depth: 0=һ��, 1=����, 2=������
+  // 限制嵌套层级（depth: 0=一级, 1=二级, 2=三级）
   const canAddChild = props.depth < 2;
 
   const addMenuChildren = [
     {
-      text: '�Ϸ�����ҳ��',
+      text: '上方添加页面',
       handler: () => emit('contextMenu', { action: 'addBefore', path: props.path, node: props.node })
     },
     {
-      text: '�·�����ҳ��',
+      text: '下方添加页面',
       handler: () => emit('contextMenu', { action: 'addAfter', path: props.path, node: props.node })
     }
   ];
 
-  // ֻ��ǰ�������������ҳ��
+  // 只有前两层可以添加子页面
   if (canAddChild) {
-    addMenuChildren.unshift({ text: '��ҳ��', handler: () => emit('addChild', props.path) });
+    addMenuChildren.unshift({ text: '子页面', handler: () => emit('addChild', props.path) });
   }
 
   return [
     {
-      text: '����',
+      text: '添加',
       children: addMenuChildren
     },
     {
-      text: '�ƶ�',
+      text: '移动',
       children: [
-        { text: '�Ƶ�����', handler: () => emit('move', { direction: 'top', path: props.path }) },
-        { text: '����', handler: () => emit('move', { direction: 'up', path: props.path }) },
-        { text: '����', handler: () => emit('move', { direction: 'down', path: props.path }) },
-        { text: '�Ƶ��ײ�', handler: () => emit('move', { direction: 'bottom', path: props.path }) }
+        { text: '移到顶部', handler: () => emit('move', { direction: 'top', path: props.path }) },
+        { text: '上移', handler: () => emit('move', { direction: 'up', path: props.path }) },
+        { text: '下移', handler: () => emit('move', { direction: 'down', path: props.path }) },
+        { text: '移到底部', handler: () => emit('move', { direction: 'bottom', path: props.path }) }
       ]
     },
     {
-      text: '��������',
+      text: '复制页面',
       handler: () => emit('contextMenu', { action: 'duplicate', path: props.path, node: props.node })
     },
     {
-      text: '������',
+      text: '重命名',
       handler: () => emit('dblclick', { node: props.node, index: props.index, path: props.path })
     },
     {
-      text: '����URL',
+      text: '复制预览链接',
       handler: () => emit('contextMenu', { action: 'copyUrl', path: props.path, node: props.node })
     },
     {
-      text: 'Ԥ��',
+      text: '预览',
       handler: () => emit('contextMenu', { action: 'preview', path: props.path, node: props.node })
     },
     {
-      text: '��Ϊģ��',
+      text: '另存为模板',
       handler: () => emit('contextMenu', { action: 'saveAsTemplate', path: props.path, node: props.node })
     },
     { divider: true },
     {
-      text: 'ɾ��ҳ��',
+      text: '删除页面',
       handler: () => emit('contextMenu', { action: 'delete', path: props.path, node: props.node })
     }
   ];
 };
 
-// ���༭״̬�仯ʱ���Զ��������
+// 进入编辑状态时自动聚焦并选中
 watch(
   () => props.editingId,
   newId => {
@@ -131,10 +135,10 @@ watch(
   }
 );
 
-// ��ק״̬
+// 拖拽状态
 const dragOverPosition = ref<'before' | 'after' | 'inside' | null>(null);
 
-// ��ק��ʼ
+// 拖拽开始
 const handleDragStart = (e: DragEvent) => {
   if (e.dataTransfer) {
     e.dataTransfer.effectAllowed = 'move';
@@ -148,7 +152,7 @@ const handleDragStart = (e: DragEvent) => {
   }
 };
 
-// ��ק����
+// 拖拽经过
 const handleDragOver = (e: DragEvent) => {
   e.preventDefault();
   if (!e.currentTarget) return;
@@ -158,10 +162,10 @@ const handleDragOver = (e: DragEvent) => {
   const y = e.clientY - rect.top;
   const height = rect.height;
 
-  // �������λ���жϲ���λ��
-  // ��1/3�����뵽ǰ��
-  // ��1/3����Ϊ�ӽڵ�
-  // ��1/3�����뵽����
+  // 根据鼠标位置判断插入位置
+  // 上1/3：插入到前面
+  // 中1/3：作为子节点
+  // 下1/3：插入到后面
   if (y < height / 3) {
     dragOverPosition.value = 'before';
   } else if (y > (height * 2) / 3) {
@@ -171,12 +175,12 @@ const handleDragOver = (e: DragEvent) => {
   }
 };
 
-// ��ק�뿪
+// 拖拽离开
 const handleDragLeave = () => {
   dragOverPosition.value = null;
 };
 
-// ��ק����
+// 拖拽放下
 const handleDrop = (e: DragEvent) => {
   e.preventDefault();
   dragOverPosition.value = null;
@@ -207,20 +211,25 @@ const handleDrop = (e: DragEvent) => {
         } as any);
       }
     } catch (err) {
-      console.error('��ק���ݷ���ʧ��', err);
+      console.error('拖拽数据解析失败', err);
     }
   }
+};
+
+const handleCopyPreviewLink = (e: Event) => {
+  e.stopPropagation();
+  emit('contextMenu', { action: 'copyUrl', path: props.path, node: props.node });
 };
 </script>
 
 <template>
   <div class="tree-node" :class="{ 'has-tree-line': depth > 0 }">
-    <!-- ���ṹ���ߣ��ӽڵ�ǰ��ʾ�� -->
+    <!-- 树结构竖线：子节点前显示 -->
     <div v-if="depth > 0" class="tree-line-vertical"></div>
-    <!-- ���ṹ���ߣ��ӽڵ�ǰ��ʾ�� -->
+    <!-- 树结构横线：子节点前显示 -->
     <div v-if="depth > 0" class="tree-line-horizontal"></div>
 
-    <!-- ��ǰ�ڵ� -->
+    <!-- 当前节点 -->
     <div
       v-design-contextmenu="getContextMenu"
       class="page-tree-item"
@@ -243,7 +252,7 @@ const handleDrop = (e: DragEvent) => {
       @keydown.enter.prevent="$event.currentTarget?.click()"
       @keydown.space.prevent="$event.currentTarget?.click()"
     >
-      <!-- ��ק���� -->
+      <!-- 拖拽手柄 -->
       <div class="drag-handle">
         <svg class="drag-icon" viewBox="0 0 24 24" fill="currentColor">
           <circle cx="9" cy="6" r="1.5" />
@@ -255,7 +264,7 @@ const handleDrop = (e: DragEvent) => {
         </svg>
       </div>
 
-      <!-- չ��/����ť -->
+      <!-- 展开/折叠按钮 -->
       <div
         v-if="hasChildren"
         class="expand-btn"
@@ -269,7 +278,7 @@ const handleDrop = (e: DragEvent) => {
       </div>
       <div v-else class="expand-placeholder"></div>
 
-      <!-- ҳ������ -->
+      <!-- 页面名称 -->
       <div v-if="editingId !== node.id" class="page-name">
         {{ nodeName }}
       </div>
@@ -285,12 +294,13 @@ const handleDrop = (e: DragEvent) => {
         @click.stop
       />
 
-      <div v-if="isActive" class="page-indicator">
-        <span class="dot"></span>
-      </div>
+      <!-- 2026-09-15 chenweihua：行右侧复制预览链接 -->
+      <button type="button" class="copy-preview-btn" title="复制预览链接" @click="handleCopyPreviewLink">
+        <IconCopy class="copy-icon" />
+      </button>
     </div>
 
-    <!-- �ӽڵ����� -->
+    <!-- 子节点容器 -->
     <div v-if="hasChildren && node.expanded" class="children-container">
       <TreeNode
         v-for="(child, childIndex) in node.children"
@@ -322,7 +332,7 @@ const handleDrop = (e: DragEvent) => {
 .tree-node {
   position: relative;
 
-  // ���ṹ���ߣ��Ӹ��ڵ�����������
+  // 树结构竖线：从父节点延伸到子节点
   &.has-tree-line {
     .tree-line-vertical {
       position: absolute;
@@ -333,7 +343,7 @@ const handleDrop = (e: DragEvent) => {
       background-color: #d9d9d9;
     }
 
-    // ���һ���ӽڵ������ֻ��һ��
+    // 最后一个子节点竖线只画一半
     &:last-child .tree-line-vertical {
       bottom: calc(100% - 14px);
     }
@@ -366,14 +376,24 @@ const handleDrop = (e: DragEvent) => {
       visibility: visible;
       opacity: 1;
     }
+
+    .copy-preview-btn {
+      visibility: visible;
+      opacity: 1;
+    }
   }
 
   &.active {
     background-color: #e8f4ff;
     color: $themeColor;
+
+    .copy-preview-btn {
+      visibility: visible;
+      opacity: 1;
+    }
   }
 
-  // ��קλ��ָʾ��
+  // 拖拽位置指示线
   &.drag-over-before::before {
     content: '';
     position: absolute;
@@ -466,6 +486,7 @@ const handleDrop = (e: DragEvent) => {
   white-space: nowrap;
   height: 32px;
   line-height: 32px;
+  min-width: 0;
 }
 
 .rename-input {
@@ -476,17 +497,39 @@ const handleDrop = (e: DragEvent) => {
   font-size: 13px;
   outline: none;
   height: 20px;
+  min-width: 0;
 }
 
-.page-indicator {
-  margin-left: 4px;
+.copy-preview-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-left: 2px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: #999;
+  cursor: pointer;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    visibility 0.2s,
+    opacity 0.2s,
+    color 0.15s,
+    background-color 0.15s;
 
-  .dot {
-    display: inline-block;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background-color: $themeColor;
+  &:hover {
+    color: $themeColor;
+    background-color: rgba($themeColor, 0.08);
+  }
+
+  .copy-icon {
+    width: 14px;
+    height: 14px;
   }
 }
 

@@ -314,9 +314,13 @@ const handleLogin = async () => {
 
       // 20260310-陈伟华-登录成功后跳转到目标页面或默认主页
       // 20260327-陈伟华-预览页新窗口，props.targetRoute 可能因首页时差为空；以地址栏为准，禁止跳到 home/editor
+      const pathNoTrail = (route.path || '').replace(/\/$/, '');
+      const barNoTrail = window.location.pathname.replace(/\/$/, '');
       const previewBar =
-        (route.path || '').replace(/\/$/, '') === '/design/preview' ||
-        window.location.pathname.replace(/\/$/, '') === '/design/preview';
+        pathNoTrail === '/design/preview' ||
+        pathNoTrail.startsWith('/design/preview/') ||
+        barNoTrail === '/design/preview' ||
+        barNoTrail.startsWith('/design/preview/');
       let redirectTo = props.targetRoute || '/design/home';
       if (previewBar) {
         redirectTo = window.location.pathname + window.location.search;
@@ -419,8 +423,8 @@ defineExpose({
           <ElForm ref="loginFormRef" :model="ruleForm" :rules="rules" class="w-[235px]">
             <ElFormItem prop="username">
               <ElInput
-                type="text"
                 v-model="ruleForm.username"
+                type="text"
                 autocomplete="off"
                 :prefix-icon="Message"
                 placeholder="用户名"
@@ -428,8 +432,8 @@ defineExpose({
             </ElFormItem>
             <ElFormItem prop="password">
               <ElInput
-                type="password"
                 v-model="ruleForm.password"
+                type="password"
                 autocomplete="off"
                 :prefix-icon="Lock"
                 show-password

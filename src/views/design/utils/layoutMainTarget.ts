@@ -18,12 +18,20 @@ export interface LayoutMainResolved {
 }
 
 function toDesignPreview(id: string): string {
-  return `${window.location.origin}/design/preview?id=${encodeURIComponent(id)}`;
+  return `${window.location.origin}/design/preview/${encodeURIComponent(id)}`;
 }
 
-/** 抽设计页 id；非法则空 */
+/** 抽设计页 id；非法则空。兼容 /design/preview/:id 与 ?id= */
 export function asDesignPageId(s: string): string {
-  const id = s
+  const raw = (s || '').trim();
+  if (!raw) return '';
+  // path 形态：.../design/preview/xxx
+  const pathHit = raw.match(/\/design\/preview\/([^/?#]+)/);
+  if (pathHit?.[1]) {
+    const id = decodeURIComponent(pathHit[1]).trim();
+    if (id && !id.includes('://')) return id;
+  }
+  const id = raw
     .replace(/^.*[?&]id=/, '')
     .split('&')[0]
     .trim();

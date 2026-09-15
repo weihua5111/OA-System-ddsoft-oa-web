@@ -29,7 +29,7 @@ import {
 // 20260109-新增：使用iframe加载旧tr页面和深媒资源实现一体化
 import IframeContainer from '@/views/design/components/IframeContainer.vue';
 
-// 轮播惧图接收
+// 轮播相关类型与 Viewer
 import type {
   AppConfig,
   ArticleListConfig,
@@ -81,11 +81,17 @@ interface ModalSizeConfig {
   heightUnit: 'px' | '%';
 }
 
-// 标题栏配置接口
+// 标题栏配置接口（预览用 HTML 盾，与编辑器 bc-overlay-title-shield 对齐）
 interface TitleBarConfig {
   enabled: boolean;
   height: number;
+  titleText: string;
+  titleBg: string;
+  titleColor: string;
+  titleFontSize: number;
   moreEnabled: boolean;
+  moreText: string;
+  moreTextColor: string;
   moreUrl: string;
   moreOpenMode: 'modal' | 'newWindow';
   modalSize: ModalSizeConfig;
@@ -356,15 +362,27 @@ const createBusinessContainerOverlay = (
     `translate(${d.translateX}px, ${d.translateY}px) rotate(${d.angle}deg) ` +
     `scale(${d.scaleX}, ${d.scaleY})${skewPart} translate(-50%, -50%)`;
 
-  // 标题栏配置
+  // 2026-09-15 chenweihua：标题改 HTML 盾后 canvas 不再画标题；预览必须同步出盾，否则有标题配置也空白
   const titleConfig = containerData.titleConfig;
-  const titleEnabled = titleConfig?.enabled || false;
+  const titleEnabled = Boolean(titleConfig?.enabled);
   const titleHeight = titleEnabled
     ? titleConfig.height?.mode === 'default'
       ? 41
-      : titleConfig.height?.value || 41
+      : Number(titleConfig.height?.value) || 41
     : 0;
   const moreConfig = titleConfig?.more;
+  const bg = titleConfig?.background;
+  let titleBg = '#ffffff';
+  if (bg?.mode === 'hidden') titleBg = 'transparent';
+  else if (bg?.mode === 'custom' && bg?.type === 'color') titleBg = bg.color || '#ffffff';
+  const textStyle = titleConfig?.titleText || {};
+  const titleColor = textStyle.mode === 'hidden' ? 'transparent' : textStyle.color || '#333333';
+  const titleFontSize = Number(textStyle.fontSize) || 14;
+  const titleText = String(titleConfig?.title || '我是标题');
+  const moreEnabled = Boolean(moreConfig?.enabled);
+  const moreTextMode = moreConfig?.text?.mode || 'default';
+  const moreText = moreTextMode === 'hidden' ? '' : moreConfig?.text?.content || '更多';
+  const moreTextColor = moreConfig?.text?.color || '#333333';
 
   return {
     id: containerId,
@@ -489,7 +507,13 @@ const createBusinessContainerOverlay = (
     titleBar: {
       enabled: titleEnabled,
       height: titleHeight,
-      moreEnabled: moreConfig?.enabled || false,
+      titleText,
+      titleBg,
+      titleColor,
+      titleFontSize,
+      moreEnabled,
+      moreText,
+      moreTextColor,
       moreUrl: moreConfig?.url || '',
       moreOpenMode: moreConfig?.openMode || 'modal',
       modalSize: moreConfig?.modalSize || {
@@ -500,10 +524,20 @@ const createBusinessContainerOverlay = (
         heightUnit: 'px'
       }
     },
+    // 更多热区落在标题盾右侧（标题在内容上方）
     moreButtonStyle: {
       position: 'absolute',
-      right: '10px',
-      top: '5px'
+      right: '8px',
+      top: titleEnabled ? `${-titleHeight}px` : '5px',
+      height: titleEnabled ? `${titleHeight}px` : '30px',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'flex-end',
+      paddingRight: '4px',
+      boxSizing: 'border-box',
+      color: moreTextColor,
+      fontSize: '12px',
+      zIndex: '4'
     }
   };
 };
@@ -564,14 +598,14 @@ const initCanvas = async () => {
     }
   }
 
-  // 从 URL 获取参数
-  const previewId = route.query.id as string;
+  // 从 URL 获取参数（优先 path /design/preview/:id，其次 ?id=）
+  const previewId = ((route.params.id as string) || (route.query.id as string) || '').trim();
   const templateId = route.query.templateId as string; // 用户模板ID
-  // URL 参数优先于后背参数‘先保存到快照剁生成
+  // URL 参数优先；无 path/query id 时再走快照
   const displayParam = (route.query.display as string) === 'autoScale' ? 'autoScale' : 'original';
   console.log('[Preview] 预览页面ID:', previewId, '用户模板ID:', templateId, '显示方式:', displayParam);
 
-  // 20260112-性能优化-使用 Map 缓存模板版据岄彦重萱递归查找
+  // 20260112-性能优化：Map 缓存模板，避免重复递归查找
   const templateCache = new Map<string, any>();
 
   // 20260112-性能优化-缓存模板索引
@@ -594,7 +628,8 @@ const initCanvas = async () => {
       if (isBizSuccess(response) && response.data) {
         const fullTemplate = response.data;
         templateData = fullTemplate.data ? JSON.parse(fullTemplate.data) : null;
-        // URL 参数优先于后背参数‘先保存到快照剁生成
+        // 优先采用 URL 中的 display
+
         if (templateData) templateData.previewDisplayMode = displayParam;
         console.log('[Preview] 用户模板加载成功:', fullTemplate.name);
       }
@@ -614,7 +649,7 @@ const initCanvas = async () => {
       // 20260327-新增：依 RuoYi 规范：成功以code/success 为准仅code=200 视为失败
       if (pageResponse && isBizSuccess(pageResponse) && pageResponse.data) {
         const page = pageResponse.data;
-        console.log('[Preview] 页面创建成功?', page.name || page.id);
+        console.log('[Preview] 页面创建成功:', page.name || page.id);
 
         // 解析 objects堝后台返回已有JSON 字符串
         let objects = [];
@@ -629,7 +664,8 @@ const initCanvas = async () => {
           width: page.width || 800,
           height: page.height || 600,
           pageEvents: page.pageEvents || [],
-          // URL 参数优先于后背参数‘先保存到快照剁生成
+          // 优先采用 URL 中的 display
+
           previewDisplayMode: displayParam
         };
       } else {
@@ -669,7 +705,8 @@ const initCanvas = async () => {
               width: targetTemplate.width || 800,
               height: targetTemplate.height || 600,
               pageEvents: targetTemplate.pageEvents || [],
-              // URL 参数优先于后背参数‘先保存到快照剁生成
+              // 优先采用 URL 中的 display
+
               previewDisplayMode: displayParam
             };
             console.log('[Preview] 使用页面:', targetTemplate.name || targetTemplate.id);
@@ -679,7 +716,7 @@ const initCanvas = async () => {
         }
       }
     } catch (e) {
-      console.error('[Preview] 从后端加载失败?', e);
+      console.error('[Preview] 从后端加载失败:', e);
     }
   }
 
@@ -716,7 +753,7 @@ const initCanvas = async () => {
       }
     }
 
-    // 使用模板尺寸画布由 CSS 渲染而非需要较大空间?)
+    // 使用模板尺寸；画布由 CSS 缩放，无需预留过大空间
     pageSize.value = { width: templateWidth, height: templateHeight };
 
     // 20260318-新增：预览尺寸超出最大宽度自动适应显示；优先轮询URL参数display从编辑器打开时即传入展示模式
@@ -758,8 +795,8 @@ const initCanvas = async () => {
       // 20260112-性能优化-禁用村父不需要的燯能
       preserveObjectStacking: true, // 保持对象层叠顺序
       stopContextMenu: true, // 禁用抽菜单
-      fireRightClick: false, // 不触发右铝已事件?
-      fireMiddleClick: false, // 不触发中铝已事件?
+      fireRightClick: false, // 不触发右键事件
+      fireMiddleClick: false, // 不触发中键事件
       controlsAboveOverlay: false // 不在元素上方
     });
 
@@ -965,9 +1002,34 @@ onUnmounted(() => {
             v-for="container in businessContainers"
             :key="container.id"
             class="business-container-overlay"
-            :class="{ 'menu-container': container.contentType === 'menu' }"
+            :class="{
+              'menu-container': container.contentType === 'menu',
+              'has-title-bar': container.titleBar.enabled && container.titleBar.height > 0
+            }"
             :style="container.style"
           >
+            <!-- 2026-09-15 chenweihua：与编辑器标题盾一致，canvas 零绘制后预览也必须 HTML 出标题 -->
+            <div
+              v-if="container.titleBar.enabled && container.titleBar.height > 0"
+              class="bc-preview-title-shield"
+              :style="{
+                height: `${container.titleBar.height}px`,
+                top: `${-container.titleBar.height}px`,
+                background: container.titleBar.titleBg || '#ffffff',
+                color: container.titleBar.titleColor || '#333333',
+                fontSize: `${container.titleBar.titleFontSize || 14}px`
+              }"
+            >
+              <span class="bc-preview-title-text">{{ container.titleBar.titleText || '我是标题' }}</span>
+              <span
+                v-if="container.titleBar.moreEnabled && container.titleBar.moreText"
+                class="bc-preview-title-more"
+                :style="{ color: container.titleBar.moreTextColor || '#333333' }"
+              >
+                {{ container.titleBar.moreText }}
+              </span>
+            </div>
+
             <!-- 菜单容器层级显示（高） -->
             <!-- 使用 iframe 加载旧tr页面和深媒资源实现Cookie/localStorage -->
             <IframeContainer
@@ -1151,8 +1213,7 @@ onUnmounted(() => {
 // 业务容器覆盖层
 .business-container-overlay {
   position: absolute;
-  overflow: visible; // 超出父元素可见，标题栏超出父元素时的显示方式
-  // 不截取背景边框
+  overflow: visible; // 标题盾伸出内容区上方，不能裁切
   background: transparent;
   border: none;
   outline: none;
@@ -1162,10 +1223,43 @@ onUnmounted(() => {
   line-height: normal;
   font-size: 14px;
 
-  // 菜单容器需要更高的 z-index岀‘先潑下夌彍曚笉琨濂舵弸戝叕其它负伄?
   &.menu-container {
     z-index: 1000;
   }
+}
+
+// 2026-09-15 chenweihua：预览标题盾，样式对齐编辑器 bc-overlay-title-shield
+.bc-preview-title-shield {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  box-sizing: border-box;
+  z-index: 3;
+  border: none;
+  outline: none;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+.bc-preview-title-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.2;
+  flex: 1;
+  min-width: 0;
+}
+
+.bc-preview-title-more {
+  flex-shrink: 0;
+  margin-left: 12px;
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
 .iframe-wrapper {
@@ -1242,7 +1336,7 @@ onUnmounted(() => {
   min-height: 100% !important;
 }
 
-// 20260109-新增：保证齐Viewer组件与编辑器中一致?
+// 20260109-新增：保证 Viewer 组件与编辑器中一致
 :deep(.carousel-viewer),
 :deep(.app-viewer),
 :deep(.folder-viewer),
