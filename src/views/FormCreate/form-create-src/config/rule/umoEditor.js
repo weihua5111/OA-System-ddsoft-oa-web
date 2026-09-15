@@ -1,42 +1,44 @@
 import uniqueId from '@form-create/utils/lib/unique';
-import {localeProps} from '../../utils';
+import { localeProps } from '../../utils';
 
 /**
- * 20260629-³ÂÎ°»ª-Umo Editor drag rule ¶¨Òå
- * ×¢²áÁ´£ºconfig/index.js µ¼Èë ¡ú addComponent(ruleList) ¡ú dragRuleList['umoEditor']
- * ×ó²àÏÔÊ¾Î»ÖÃ£ºÄ¬ÈÏ°´ ruleList Ë³ĞòÅÅÔÚ umoEditor ËùÔÚ·Ö×é
- * »­²¼äÖÈ¾£ºFcUmoEditor.vue£¨ÔÚ component/index.ts ÒÑ×¢²á£©
+ * 20260629-é™ˆä¼Ÿå-Umo Editor drag rule å®šä¹‰
+ * æ³¨å†Œé“¾ï¼šconfig/index.js å¯¼å…¥ â†’ addComponent(ruleList) â†’ dragRuleList['umoEditor']
+ * å·¦ä¾§æ˜¾ç¤ºä½ç½®ï¼šé»˜è®¤æŒ‰ ruleList é¡ºåºæ’åœ¨ umoEditor æ‰€åœ¨åˆ†ç»„
+ * ç”»å¸ƒæ¸²æŸ“ï¼šFcUmoEditor.vueï¼ˆåœ¨ component/index.ts å·²æ³¨å†Œï¼‰
  */
-const label = '×¨Òµ±à¼­Æ÷';
+const label = 'ä¸“ä¸šç¼–è¾‘å™¨';
 const name = 'umoEditor';
 
 export default {
-    // 20260629-³ÂÎ°»ª-²Ëµ¥·Ö×é£ºmain=»ù´¡£¬aide=¸¨Öú£¬layout=²¼¾Ö
-    menu: 'aide',
-    icon: 'icon-editor',
-    label,
-    name,
-    input: true,
-    event: ['change'],
-    validate: ['string'],
-    rule({t}) {
-        return {
-            type: name,
-            field: uniqueId(),
-            title: t('com.umoEditor.name') || '×¨Òµ±à¼­Æ÷',
-            info: '',
-            $required: false,
-            // 20260629-³ÂÎ°»ª-Ä¬ÈÏÖµ£ºFcUmoEditor.vue Í¨¹ı props.options ½ÓÊÕ options£¬
-            // ÕâÀï¸ø¸ö¿Õ¶ÔÏó¼´¿É£¬¾ßÌåÅäÖÃÔÚÓÒ²àÊôĞÔÃæ°å£¨umo.vue£©Àï±à¼­¡£
-            props: {
-                options: '{}'
-            },
-        };
-    },
-    props(_, {t}) {
-        return localeProps(t, name + '.props', [{
-            type: 'switch',
-            field: 'disabled'
-        }]);
-    }
+  // 20260629-é™ˆä¼Ÿå-èœå•åˆ†ç»„ï¼šmain=åŸºç¡€ï¼Œaide=è¾…åŠ©ï¼Œlayout=å¸ƒå±€
+  menu: 'aide',
+  icon: 'icon-editor',
+  label,
+  name,
+  input: true,
+  event: ['change'],
+  validate: ['string'],
+  rule({ t }) {
+    return {
+      type: name,
+      field: uniqueId(),
+      title: t('com.umoEditor.name') || 'ä¸“ä¸šç¼–è¾‘å™¨',
+      info: '',
+      $required: false,
+      // 20260629-é™ˆä¼Ÿå-é»˜è®¤å€¼ï¼šFcUmoEditor.vue é€šè¿‡ props.options æ¥æ”¶ optionsï¼Œ
+      // è¿™é‡Œç»™ä¸ªç©ºå¯¹è±¡å³å¯ï¼Œå…·ä½“é…ç½®åœ¨å³ä¾§å±æ€§é¢æ¿ï¼ˆumo.vueï¼‰é‡Œç¼–è¾‘ã€‚
+      props: {
+        options: '{}'
+      }
+    };
+  },
+  props(_, { t }) {
+    return localeProps(t, `${name}.props`, [
+      {
+        type: 'switch',
+        field: 'disabled'
+      }
+    ]);
+  }
 };

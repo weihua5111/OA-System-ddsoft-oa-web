@@ -1,41 +1,41 @@
-// 20260629-³ÂÎ°»ª-Tiptap ¸»ÎÄ±¾±à¼­Æ÷ drag rule ¶¨Òå
+// 20260629-é™ˆä¼Ÿå-Tiptap å¯Œæ–‡æœ¬ç¼–è¾‘å™¨ drag rule å®šä¹‰
 //
-// ×¢²áÁ´£ºconfig/index.js µ¼Èë ¡ú addComponent(ruleList) ¡ú dragRuleList['tiptap']
-// ×ó²àÏÔÊ¾Î»ÖÃ£º"¸¨Öú×é¼ş" ·Ö×é
-// »­²¼äÖÈ¾£ºFcTiptap.vue£¨ÔÚ component/index.ts ÒÑ×¢²á£¬µ«Êµ¼ÊÒıÓÃÁË²»´æÔÚµÄ ElementTiptapWrapper ¡ª ÒÑÖª BUG£©
+// æ³¨å†Œé“¾ï¼šconfig/index.js å¯¼å…¥ â†’ addComponent(ruleList) â†’ dragRuleList['tiptap']
+// å·¦ä¾§æ˜¾ç¤ºä½ç½®ï¼š"è¾…åŠ©ç»„ä»¶" åˆ†ç»„
+// ç”»å¸ƒæ¸²æŸ“ï¼šFcTiptap.vueï¼ˆåœ¨ component/index.ts å·²æ³¨å†Œï¼Œä½†å®é™…å¼•ç”¨äº†ä¸å­˜åœ¨çš„ ElementTiptapWrapper â€” å·²çŸ¥ BUGï¼‰
 import uniqueId from '@form-create/utils/lib/unique';
 
-const label = 'Tiptap±à¼­Æ÷';
+const label = 'Tiptapç¼–è¾‘å™¨';
 const name = 'tiptap';
 
 export default {
-    menu: 'aide',
-    icon: 'icon-tiptap',
-    label,
-    name,
-    input: true,
-    event: ['change'],
-    validate: ['string'],
-    rule({ t }) {
-        return {
-            type: name,
-            field: uniqueId(),
-            title: label,
-            info: '',
-            $required: false,
-            props: {
-                placeholder: 'ÇëÊäÈëÄÚÈİ...',
-                heightMode: 'auto',
-                height: 400,
-                readonly: false,
-                disabled: false,
-                maxLength: 0,
-                toolbar: [],
-                uploadUrl: '/api/upload/image',
-            },
-        };
-    },
-    props(_, { t }) {
-        return [];
-    },
+  menu: 'aide',
+  icon: 'icon-tiptap',
+  label,
+  name,
+  input: true,
+  event: ['change'],
+  validate: ['string'],
+  rule({ t }) {
+    return {
+      type: name,
+      field: uniqueId(),
+      title: label,
+      info: '',
+      $required: false,
+      props: {
+        placeholder: 'è¯·è¾“å…¥å†…å®¹...',
+        heightMode: 'auto',
+        height: 400,
+        readonly: false,
+        disabled: false,
+        maxLength: 0,
+        toolbar: [],
+        uploadUrl: '/api/upload/image'
+      }
+    };
+  },
+  props(_, { t }) {
+    return [];
+  }
 };

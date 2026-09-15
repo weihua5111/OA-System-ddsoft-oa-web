@@ -1,47 +1,47 @@
-// 20260629-³ÂÎ°»ª-CKEditor 5 ¸»ÎÄ±¾±à¼­Æ÷ drag rule ¶¨Òå
+// 20260629-é™ˆä¼Ÿå-CKEditor 5 å¯Œæ–‡æœ¬ç¼–è¾‘å™¨ drag rule å®šä¹‰
 //
-// ×¢²áÁ´£ºconfig/index.js µ¼Èë ¡ú addComponent(ruleList) ¡ú dragRuleList['ckeditor']
-// ×ó²àÏÔÊ¾Î»ÖÃ£º"»ù´¡×é¼ş" ·Ö×é
-// »­²¼äÖÈ¾£ºFcCkeditor.vue£¨ÔÚ component/index.ts ÒÑ×¢²á£©
+// æ³¨å†Œé“¾ï¼šconfig/index.js å¯¼å…¥ â†’ addComponent(ruleList) â†’ dragRuleList['ckeditor']
+// å·¦ä¾§æ˜¾ç¤ºä½ç½®ï¼š"åŸºç¡€ç»„ä»¶" åˆ†ç»„
+// ç”»å¸ƒæ¸²æŸ“ï¼šFcCkeditor.vueï¼ˆåœ¨ component/index.ts å·²æ³¨å†Œï¼‰
 //
-// FcCkeditor.vue Í¨¹ı props ½ÓÊÕÒÔÏÂ×Ö¶Î£º
-//   - value: HTML ×Ö·û´®
-//   - placeholder: Õ¼Î»·û
-//   - readonly: ÊÇ·ñÖ»¶Á
-//   - disabled: ÊÇ·ñ½ûÓÃ
-//   - enableVersion: ÊÇ·ñÆôÓÃ°æ±¾¹ÜÀí£¨showVersion ×Ö¶Î£©
-//   - formId / fieldProp / content: °æ±¾¹ÜÀíÓÃ
+// FcCkeditor.vue é€šè¿‡ props æ¥æ”¶ä»¥ä¸‹å­—æ®µï¼š
+//   - value: HTML å­—ç¬¦ä¸²
+//   - placeholder: å ä½ç¬¦
+//   - readonly: æ˜¯å¦åªè¯»
+//   - disabled: æ˜¯å¦ç¦ç”¨
+//   - enableVersion: æ˜¯å¦å¯ç”¨ç‰ˆæœ¬ç®¡ç†ï¼ˆshowVersion å­—æ®µï¼‰
+//   - formId / fieldProp / content: ç‰ˆæœ¬ç®¡ç†ç”¨
 import uniqueId from '@form-create/utils/lib/unique';
 
-const label = 'ck±à¼­Æ÷';
+const label = 'ckç¼–è¾‘å™¨';
 const name = 'ckeditor';
 
 export default {
-    menu: 'main',
-    icon: 'icon-tinymce',
-    label,
-    name,
-    input: true,
-    event: ['change'],
-    validate: ['string'],
-    rule({ t }) {
-        return {
-            type: name,
-            field: uniqueId(),
-            title: label,
-            info: '',
-            $required: false,
-            props: {
-                placeholder: 'ÇëÊäÈëÄÚÈİ...',
-                heightMode: 'auto',
-                height: 500,
-                readonly: false,
-                disabled: false,
-                showVersion: true,
-            },
-        };
-    },
-    props(_, { t }) {
-        return [];
-    },
+  menu: 'main',
+  icon: 'icon-tinymce',
+  label,
+  name,
+  input: true,
+  event: ['change'],
+  validate: ['string'],
+  rule({ t }) {
+    return {
+      type: name,
+      field: uniqueId(),
+      title: label,
+      info: '',
+      $required: false,
+      props: {
+        placeholder: 'è¯·è¾“å…¥å†…å®¹...',
+        heightMode: 'auto',
+        height: 500,
+        readonly: false,
+        disabled: false,
+        showVersion: true
+      }
+    };
+  },
+  props(_, { t }) {
+    return [];
+  }
 };

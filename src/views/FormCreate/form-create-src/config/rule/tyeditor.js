@@ -1,52 +1,52 @@
-// 20260629-³ÂÎ°»ª-TinyMCE ¸»ÎÄ±¾±à¼­Æ÷ drag rule ¶¨Òå
+// 20260629-é™ˆä¼Ÿå-TinyMCE å¯Œæ–‡æœ¬ç¼–è¾‘å™¨ drag rule å®šä¹‰
 //
-// ×¢²áÁ´£ºconfig/index.js µ¼Èë ¡ú addComponent(ruleList) ¡ú dragRuleList['tyeditor']
-// ×ó²àÏÔÊ¾Î»ÖÃ£º"»ù´¡×é¼ş" ·Ö×é
-// »­²¼äÖÈ¾£ºFcTyeditor.vue£¨ÔÚ component/index.ts ÒÑ×¢²á£©
+// æ³¨å†Œé“¾ï¼šconfig/index.js å¯¼å…¥ â†’ addComponent(ruleList) â†’ dragRuleList['tyeditor']
+// å·¦ä¾§æ˜¾ç¤ºä½ç½®ï¼š"åŸºç¡€ç»„ä»¶" åˆ†ç»„
+// ç”»å¸ƒæ¸²æŸ“ï¼šFcTyeditor.vueï¼ˆåœ¨ component/index.ts å·²æ³¨å†Œï¼‰
 //
-// FcTyeditor.vue Í¨¹ı props ½ÓÊÕÒÔÏÂ×Ö¶Î£º
-//   - value: HTML ×Ö·û´®
-//   - placeholder: Õ¼Î»·û
-//   - readonly: ÊÇ·ñÖ»¶Á
-//   - disabled: ÊÇ·ñ½ûÓÃ
-//   - enableVersion: ÊÇ·ñÆôÓÃ°æ±¾¹ÜÀí£¨showVersion ×Ö¶Î£©
-//   - formId / fieldProp / content: °æ±¾¹ÜÀíÓÃ
-//   - heightMode / height: ¸ß¶ÈÄ£Ê½
+// FcTyeditor.vue é€šè¿‡ props æ¥æ”¶ä»¥ä¸‹å­—æ®µï¼š
+//   - value: HTML å­—ç¬¦ä¸²
+//   - placeholder: å ä½ç¬¦
+//   - readonly: æ˜¯å¦åªè¯»
+//   - disabled: æ˜¯å¦ç¦ç”¨
+//   - enableVersion: æ˜¯å¦å¯ç”¨ç‰ˆæœ¬ç®¡ç†ï¼ˆshowVersion å­—æ®µï¼‰
+//   - formId / fieldProp / content: ç‰ˆæœ¬ç®¡ç†ç”¨
+//   - heightMode / height: é«˜åº¦æ¨¡å¼
 import uniqueId from '@form-create/utils/lib/unique';
 
-const label = 'ty±à¼­Æ÷';
+const label = 'tyç¼–è¾‘å™¨';
 const name = 'tyeditor';
 
 export default {
-    menu: 'main',
-    icon: 'icon-tinymce',
-    label,
-    name,
-    input: true,
-    event: ['change'],
-    validate: ['string'],
-    rule({ t }) {
-        return {
-            type: name,
-            field: uniqueId(),
-            title: label,
-            info: '',
-            $required: false,
-            props: {
-                placeholder: 'ÇëÊäÈëÄÚÈİ...',
-                heightMode: 'auto',
-                height: 500,
-                readonly: false,
-                disabled: false,
-                showVersion: true,
-                // ÒÔÏÂ×Ö¶ÎÓÉ WidgetFormItem.vue ¶¯Ì¬×¢Èëµ½×é¼ş props£¬ÎŞĞèÔÚÕâÀïÉè
-                // formId / fieldProp / content / enableVersion
-            },
-        };
-    },
-    props(_, { t }) {
-        // ÓÒ²àÊôĞÔÃæ°åÅäÖÃÏîÓÉ config/tyeditor.vue äÖÈ¾£¨WidgetConfig °´ type ²éÕÒ£©
-        // ÕâÀï·µ»Ø¿ÕÊı×é±ÜÃâÓë×Ô¶¨Òå config ³åÍ»
-        return [];
-    },
+  menu: 'main',
+  icon: 'icon-tinymce',
+  label,
+  name,
+  input: true,
+  event: ['change'],
+  validate: ['string'],
+  rule({ t }) {
+    return {
+      type: name,
+      field: uniqueId(),
+      title: label,
+      info: '',
+      $required: false,
+      props: {
+        placeholder: 'è¯·è¾“å…¥å†…å®¹...',
+        heightMode: 'auto',
+        height: 500,
+        readonly: false,
+        disabled: false,
+        showVersion: true
+        // ä»¥ä¸‹å­—æ®µç”± WidgetFormItem.vue åŠ¨æ€æ³¨å…¥åˆ°ç»„ä»¶ propsï¼Œæ— éœ€åœ¨è¿™é‡Œè®¾
+        // formId / fieldProp / content / enableVersion
+      }
+    };
+  },
+  props(_, { t }) {
+    // å³ä¾§å±æ€§é¢æ¿é…ç½®é¡¹ç”± config/tyeditor.vue æ¸²æŸ“ï¼ˆWidgetConfig æŒ‰ type æŸ¥æ‰¾ï¼‰
+    // è¿™é‡Œè¿”å›ç©ºæ•°ç»„é¿å…ä¸è‡ªå®šä¹‰ config å†²çª
+    return [];
+  }
 };
