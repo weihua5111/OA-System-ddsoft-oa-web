@@ -23,6 +23,7 @@ import type { Snapshot } from '@/views/design/types/history';
 import { SnapshotType } from '@/views/design/types/history';
 import useHistorySnapshot from '@/views/design/hooks/useHistorySnapshot';
 import { syncSelectionFillHighlight } from '@/views/design/hooks/useSelectionFillHighlight';
+import { isDesignCanvasPaintInFlight } from '@/views/design/store/modules/template';
 import useCommon from './useCommon';
 
 let canvas: null | FabricCanvas = null;
@@ -427,6 +428,7 @@ const initEvent = () => {
 
   // 20260321-陈伟华：性能优化：对象增减时清空工作区缓存引用（入画纠正已在 initCanvas object:added）
   // 20260913-chenweihua-工作区被误删时从当前模板补回（原先只清缓存，中央白块会一直空着）
+  // 2026-09-16 chenweihua：切页 canvas.clear 会触发本事件；灌画布期间禁止抢补，避免误弹「工作区丢失」
   canvas.on('object:removed', (e: any) => {
     if (e.target?.id !== WorkSpaceDrawType) return;
     _cachedWorkSpaceDraw = null;
@@ -438,21 +440,27 @@ const initEvent = () => {
         height: e.target?.height
       });
     });
+    // 同步判断：clear/loadFromJSON 期间不补（勿等动态 import，否则 paint 已结束会误判）
+    if (isDesignCanvasPaintInFlight()) return;
     const templatesStore = useTemplatesStore();
     const tpl = templatesStore.currentTemplate;
     if (!tpl || !canvas) return;
     queueMicrotask(() => {
-      void import('@/views/design/store/modules/template').then(async ({ isDesignCanvasPaintInFlight }) => {
-        if (isDesignCanvasPaintInFlight()) return;
-        if (!canvas) return;
-        if (canvas.getObjects().some((o: any) => o.id === WorkSpaceDrawType)) return;
-        const { ensureWorkspaceFabricOnCanvasIfMissing, ensureWorkSpaceInTemplate } =
-          await import('@/views/design/utils/designWorkspace');
-        ensureWorkSpaceInTemplate(tpl, 'useCanvas.object:removed', { repairAllMissingIds: true });
-        ensureWorkspaceFabricOnCanvasIfMissing(canvas, tpl, 'useCanvas.object:removed');
-        const { checkWorkSpaceAfterPaint } = await import('@/views/design/utils/workSpaceMonitor');
-        void checkWorkSpaceAfterPaint(canvas, 'object:removed.recovered');
-      });
+      if (isDesignCanvasPaintInFlight()) return;
+      if (!canvas) return;
+      if (canvas.getObjects().some((o: any) => o.id === WorkSpaceDrawType)) return;
+      void import('@/views/design/utils/designWorkspace').then(
+        ({ ensureWorkspaceFabricOnCanvasIfMissing, ensureWorkSpaceInTemplate }) => {
+          if (isDesignCanvasPaintInFlight()) return;
+          if (!canvas) return;
+          if (canvas.getObjects().some((o: any) => o.id === WorkSpaceDrawType)) return;
+          ensureWorkSpaceInTemplate(tpl, 'useCanvas.object:removed', { repairAllMissingIds: true });
+          ensureWorkspaceFabricOnCanvasIfMissing(canvas, tpl, 'useCanvas.object:removed');
+          void import('@/views/design/utils/workSpaceMonitor').then(({ checkWorkSpaceAfterPaint }) => {
+            void checkWorkSpaceAfterPaint(canvas, 'object:removed.recovered');
+          });
+        }
+      );
     });
   });
 };

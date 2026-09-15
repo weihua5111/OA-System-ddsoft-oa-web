@@ -5,7 +5,7 @@
 import { computed, ref, watch } from 'vue';
 import type { Template } from '@/views/design/types/canvas';
 import type { ContextMenu } from '@/views/design/components/Contextmenu/types';
-import { IconCopy, IconRight } from '@/views/design/plugins/icon';
+import { IconCopy, IconPreviewOpen, IconRight } from '@/views/design/plugins/icon';
 
 const props = defineProps<{
   node: Template;
@@ -220,6 +220,12 @@ const handleCopyPreviewLink = (e: Event) => {
   e.stopPropagation();
   emit('contextMenu', { action: 'copyUrl', path: props.path, node: props.node });
 };
+
+// 2026-09-16 chenweihua：行右侧预览（在复制链接左侧）
+const handlePreview = (e: Event) => {
+  e.stopPropagation();
+  emit('contextMenu', { action: 'preview', path: props.path, node: props.node });
+};
 </script>
 
 <template>
@@ -294,10 +300,15 @@ const handleCopyPreviewLink = (e: Event) => {
         @click.stop
       />
 
-      <!-- 2026-09-15 chenweihua：行右侧复制预览链接 -->
-      <button type="button" class="copy-preview-btn" title="复制预览链接" @click="handleCopyPreviewLink">
-        <IconCopy class="copy-icon" />
-      </button>
+      <!-- 2026-09-16 chenweihua：预览在左、复制预览链接在右 -->
+      <div class="row-actions">
+        <button type="button" class="row-action-btn" title="预览" @click="handlePreview">
+          <IconPreviewOpen class="action-icon" />
+        </button>
+        <button type="button" class="row-action-btn" title="复制预览链接" @click="handleCopyPreviewLink">
+          <IconCopy class="action-icon" />
+        </button>
+      </div>
     </div>
 
     <!-- 子节点容器 -->
@@ -377,7 +388,7 @@ const handleCopyPreviewLink = (e: Event) => {
       opacity: 1;
     }
 
-    .copy-preview-btn {
+    .row-actions {
       visibility: visible;
       opacity: 1;
     }
@@ -387,7 +398,7 @@ const handleCopyPreviewLink = (e: Event) => {
     background-color: #e8f4ff;
     color: $themeColor;
 
-    .copy-preview-btn {
+    .row-actions {
       visibility: visible;
       opacity: 1;
     }
@@ -500,25 +511,33 @@ const handleCopyPreviewLink = (e: Event) => {
   min-width: 0;
 }
 
-.copy-preview-btn {
+.row-actions {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 2px;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    visibility 0.2s,
+    opacity 0.2s;
+}
+
+.row-action-btn {
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 22px;
   height: 22px;
-  margin-left: 2px;
   padding: 0;
   border: none;
   border-radius: 4px;
   background: transparent;
   color: #999;
   cursor: pointer;
-  visibility: hidden;
-  opacity: 0;
   transition:
-    visibility 0.2s,
-    opacity 0.2s,
     color 0.15s,
     background-color 0.15s;
 
@@ -527,7 +546,7 @@ const handleCopyPreviewLink = (e: Event) => {
     background-color: rgba($themeColor, 0.08);
   }
 
-  .copy-icon {
+  .action-icon {
     width: 14px;
     height: 14px;
   }

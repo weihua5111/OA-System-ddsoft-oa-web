@@ -417,7 +417,8 @@ const handleContextMenu = (data: { action: string; path: number[]; node: Templat
       saveAsTemplateByPath(path);
       break;
     case 'delete':
-      deleteTemplate();
+      // 按右键目标页删除（带确认）
+      void deleteTemplate([data.node.id]);
       break;
   }
 };

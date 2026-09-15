@@ -1,6 +1,6 @@
 import { computed, toRaw } from 'vue';
 import { storeToRefs } from 'pinia';
-import { ElMessage } from 'element-plus';
+import { ElMessage, ElMessageBox } from 'element-plus';
 import { nanoid } from 'nanoid';
 import { DefaultVersion } from '@/views/design/configs/size';
 import { useMainStore, useTemplatesStore } from '@/views/design/store';
@@ -178,11 +178,50 @@ export default () => {
   };
 
   // 删除当前页，如果将删除全部页面，则执行重置页面操作
-  const deleteTemplate = async (targetTamplatesId = selectedTemplatesId.value) => {
-    if (templates.value.length === targetTamplatesId.length) {
+  // options.confirm 默认 true；剪切等内部调用传 false 跳过弹框
+  const deleteTemplate = async (targetTamplatesId = selectedTemplatesId.value, options?: { confirm?: boolean }) => {
+    const ids = (Array.isArray(targetTamplatesId) ? targetTamplatesId : [targetTamplatesId]).filter(
+      Boolean
+    ) as string[];
+    if (!ids.length) return;
+
+    if (options?.confirm !== false) {
+      const findName = (list: Template[], id: string): string | null => {
+        for (const item of list) {
+          if (item.id === id) return item.name || '未命名页面';
+          if (item.children?.length) {
+            const n = findName(item.children, id);
+            if (n) return n;
+          }
+        }
+        return null;
+      };
+      const names = ids.map(id => findName(templates.value, id) || '未命名页面');
+      const tip =
+        ids.length === 1
+          ? `确定删除页面「${names[0]}」吗？删除后不可恢复。`
+          : `确定删除选中的 ${ids.length} 个页面吗？删除后不可恢复。`;
+      try {
+        // 2026-09-16 chenweihua：删除页面前弹框确认
+        await ElMessageBox.confirm(tip, '删除确认', {
+          type: 'warning',
+          confirmButtonText: '删除',
+          cancelButtonText: '取消'
+        });
+      } catch {
+        return;
+      }
+    }
+
+    if (templates.value.length === ids.length) {
       await resetTemplate();
     } else {
-      templatesStore.deleteTemplate(targetTamplatesId);
+      // 先改内存并落库，再灌下一页（原第一页删掉后，原第二页成为新的第一页）
+      try {
+        await templatesStore.deleteTemplate(ids);
+      } catch {
+        /* 保存失败仍切到剩余页 */
+      }
       await templatesStore.renderTemplate();
     }
     mainStore.updateSelectedTemplatesIndex([]);
@@ -193,7 +232,8 @@ export default () => {
   const cutTemplate = () => {
     const targetSlidesId = [...selectedTemplatesId.value];
     copyTemplate();
-    deleteTemplate(targetSlidesId);
+    // 剪切内部删除不再二次确认
+    void deleteTemplate(targetSlidesId, { confirm: false });
   };
 
   // 选中全部页面

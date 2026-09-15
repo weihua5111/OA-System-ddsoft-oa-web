@@ -2136,22 +2136,27 @@ export const useTemplatesStore = defineStore('Templates', {
 
     deleteTemplate(templateId: string | string[]) {
       const { addHistorySnapshot } = useHistorySnapshot();
-      const templateIds = Array.isArray(templateId) ? templateId : [templateId];
+      const templateIds = (Array.isArray(templateId) ? templateId : [templateId]).filter(Boolean) as string[];
+      // 只删顶层能命中的 id；找不到则直接返回，避免 templateIndex=-1
+      const deleteTemplatesIndex = templateIds
+        .map(id => this.templates.findIndex(item => item.id === id))
+        .filter(index => index >= 0);
+      if (deleteTemplatesIndex.length === 0) return;
 
-      const deleteTemplatesIndex = [];
-      for (let i = 0; i < templateIds.length; i++) {
-        const index = this.templates.findIndex(item => item.id === templateIds[i]);
-        deleteTemplatesIndex.push(index);
+      const validIds = deleteTemplatesIndex.map(i => this.templates[i].id);
+      // 若当前正打开被删页（或 templateId 指向被删页），清掉以免灌画布指空
+      if (this.templateId && validIds.includes(this.templateId)) {
+        this.templateId = '';
       }
+
       let newIndex = Math.min(...deleteTemplatesIndex);
+      const maxIndex = this.templates.length - validIds.length - 1;
+      if (newIndex > maxIndex) newIndex = Math.max(0, maxIndex);
 
-      const maxIndex = this.templates.length - templateIds.length - 1;
-      if (newIndex > maxIndex) newIndex = maxIndex;
-
-      this.templateIndex = newIndex;
-      this.templates = this.templates.filter(item => !templateIds.includes(item.id));
+      this.templates = this.templates.filter(item => !validIds.includes(item.id));
+      this.templateIndex = Math.min(newIndex, Math.max(0, this.templates.length - 1));
       // 20260109-开发：删除页面立即保存，支持连续删除
-      this.saveToServerImmediate();
+      return this.saveToServerImmediate();
     },
 
     clearTemplate() {

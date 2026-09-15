@@ -72,7 +72,9 @@ export function ensureWorkspaceFabricOnCanvasIfMissing(
   });
 
   const ws = createDefaultWorkSpacePlainObject(template);
-  canvas.add(new Rect(ws as any));
+  // 2026-09-16 chenweihua：Fabric6 构造勿传 type，否则控制台 "Setting type has no effect Rect"
+  const { type: _omitType, ...rectOpts } = ws;
+  canvas.add(new Rect(rectOpts as any));
   canvas.renderAll();
 }
 
