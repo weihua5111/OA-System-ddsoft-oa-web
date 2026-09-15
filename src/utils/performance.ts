@@ -48,10 +48,6 @@ class PerformanceMonitor {
       duration: 0,
       metadata
     });
-
-    if (import.meta.env.DEV) {
-      console.log(`[性能监控] 开始测量: ${name}`, metadata);
-    }
   }
 
   /**
@@ -62,16 +58,11 @@ class PerformanceMonitor {
 
     const measurement = this.measurements.get(name);
     if (!measurement) {
-      console.warn(`[性能监控] 未找到测量: ${name}`);
       return 0;
     }
 
     measurement.endTime = performance.now();
     measurement.duration = measurement.endTime - measurement.startTime;
-
-    if (import.meta.env.DEV) {
-      console.log(`[性能监控] 结束测量: ${name}, 耗时: ${measurement.duration.toFixed(0)}ms`);
-    }
 
     return measurement.duration;
   }
@@ -98,16 +89,13 @@ class PerformanceMonitor {
   }
 
   /**
-   * 打印性能报告
+   * 打印性能报告（需主动调用；start/end 日常不再打控制台）
    */
   printReport(): void {
     if (!this.enabled) return;
 
     const measurements = this.getAll();
-    if (measurements.length === 0) {
-      console.log('[性能监控] 没有测量数据');
-      return;
-    }
+    if (measurements.length === 0) return;
 
     console.group('[性能监控] 性能报告');
     console.table(

@@ -14,6 +14,10 @@ import { SnapshotType } from '@/views/design/types/history';
 import useCanvasScale from '@/views/design/hooks/useCanvasScale';
 import useCanvas from '@/views/design/views/Canvas/useCanvas';
 import useHistorySnapshot from '@/views/design/hooks/useHistorySnapshot';
+import {
+  clearSelectionFillHighlight,
+  syncSelectionFillHighlight
+} from '@/views/design/hooks/useSelectionFillHighlight';
 import useCommon from '@/views/design/views/Canvas/useCommon';
 import { getDesignData, getDesignPage, saveDesignData } from '@/views/design/api/design';
 import { materializeUnsafeMedia } from '@/views/design/api/file';
@@ -1131,6 +1135,8 @@ export const useTemplatesStore = defineStore('Templates', {
       const [canvas] = useCanvas();
       const tpl = this.currentTemplate;
       if (!tpl) return;
+      // 2026-09-15 chenweihua：同步前去掉选中临时 fill，避免高亮色进 JSON；写完再按选中恢复高亮
+      clearSelectionFillHighlight();
       // 20260327-开发：同步前确保渲染有工作区；并用 toObject 归栈，不曹把 Fabric 实例直接赋予 template.objects
       ensureWorkspaceFabricOnCanvasIfMissing(canvas, tpl, 'syncTemplateFromCanvas');
       const currentObjects = canvas.getObjects();
@@ -1157,6 +1163,7 @@ export const useTemplatesStore = defineStore('Templates', {
       ensureSerializedHasId(serialized, 'syncTemplateFromCanvas');
       normalizeWorkSpaceDrawLocksInSerialized(serialized);
       tpl.objects = serialized as any;
+      syncSelectionFillHighlight(canvas.getActiveObject() as any);
     },
 
     setImageFilter(image: ImageElement) {
@@ -1941,6 +1948,9 @@ export const useTemplatesStore = defineStore('Templates', {
       }
 
       try {
+        // 2026-09-15 chenweihua：序列化前去掉选中临时 fill，写完再按选中恢复，避免高亮色入库
+        clearSelectionFillHighlight();
+
         // 获取画布上的所有对象并保存到当前模板
         const objects = canvas.getObjects();
 
@@ -2042,6 +2052,9 @@ export const useTemplatesStore = defineStore('Templates', {
           );
           return;
         }
+
+        // 2026-09-15 chenweihua：序列化完成后再按当前选中恢复临时高亮
+        syncSelectionFillHighlight(canvas.getActiveObject() as any);
 
         devDebug('[TemplateStore] saveCurrentCanvas 已同步到内存, objects:', serializedObjects.length);
         this.editorDirty = true;

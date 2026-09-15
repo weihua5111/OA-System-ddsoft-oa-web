@@ -238,11 +238,15 @@ export default () => {
     templatesStore.syncTemplateFromCanvas();
     canvas.setActiveObject(group);
     canvas.requestRenderAll();
-    // 只提示后果，不拦截操作
-    ElMessage.info({
-      message: '提示：组合后预览将走混合 Fabric（Group 暂未 DOM 化），编辑器可正常使用。',
-      duration: 3000
-    });
+    // 2026-09-15 chenweihua：纯形状组已可全程 DOM；组内含业务容器等仍可能混合，仅提示不拦截
+    const { canUseFullDomPreview } = await import('@/views/design/preview-runtime/buildPrimitivesFromData');
+    const serialized = group.toObject(propertiesToInclude as any[]);
+    if (!canUseFullDomPreview([serialized])) {
+      ElMessage.info({
+        message: '提示：组内含未适配类型时，预览可能走混合 Fabric；纯形状组合可全程 DOM。',
+        duration: 3000
+      });
+    }
   };
 
   const intersectElements = (val: number) => {

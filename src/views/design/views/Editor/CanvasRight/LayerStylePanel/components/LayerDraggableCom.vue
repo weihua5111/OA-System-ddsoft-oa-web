@@ -105,7 +105,7 @@ const blurElement = () => {
           <ElTooltip
             placement="top"
             :hide-after="0"
-            :content="element.lockMovementX && element.lockMovementY ? '瑙ｉ攣' : '閿佸畾'"
+            :content="element.lockMovementX && element.lockMovementY ? '解锁' : '锁定'"
           >
             <IconLock
               v-if="element.lockMovementX && element.lockMovementY"

@@ -1,12 +1,12 @@
 /**
  * 2026-09-15 chenweihua：预览场景扁平滑层（BC + 装饰同一顺序，零 Canvas）
- * 保证 objects 数组叠层与编辑器一致，避免 Primitive 层与 BC 层互相盖死
+ * Group 展开为多条 Primitive，仍挂在同一 objects 序位的 zIndex
  */
 import { WorkSpaceCommonType } from '@/views/design/configs/canvas';
 import { buildOneOverlayFromSerialized, resolvePageLayoutFromObjects } from './buildOverlayFromData';
 import {
   type DomPrimitiveItem,
-  buildPrimitivesFromTemplateObjects,
+  buildPrimitivesFromOneObject,
   listUnsupportedDecorativeTypes
 } from './buildPrimitivesFromData';
 
@@ -35,24 +35,6 @@ export function buildPreviewSceneNodes(objects: any[] | undefined): {
   const { workSpaceLeft, workSpaceTop } = layout;
   const unsupportedTypes = listUnsupportedDecorativeTypes(list);
 
-  // 先批量建 primitive，用 id/顺序对齐
-  const primItems = buildPrimitivesFromTemplateObjects(list, workSpaceLeft, workSpaceTop);
-  const primBySourceIndex = new Map<number, DomPrimitiveItem>();
-  // buildPrimitives 按可见装饰顺序生成；再扫一遍用相同规则对齐 index
-  let primCursor = 0;
-  for (let i = 0; i < list.length; i++) {
-    const raw = list[i];
-    if (!raw || raw.visible === false) continue;
-    if (raw.id && WorkSpaceCommonType.includes(raw.id)) continue;
-    if (isBusinessContainer(raw.type, raw.name)) continue;
-    const item = primItems[primCursor];
-    if (item) {
-      item.style = { ...item.style, zIndex: String(i + 1) };
-      primBySourceIndex.set(i, item);
-      primCursor++;
-    }
-  }
-
   const nodes: PreviewSceneNode[] = [];
   let bcIndex = 0;
 
@@ -76,15 +58,18 @@ export function buildPreviewSceneNodes(objects: any[] | undefined): {
       continue;
     }
 
-    const item = primBySourceIndex.get(i);
-    if (item) {
+    // 装饰（含 Group 展开）
+    const prims = buildPrimitivesFromOneObject(raw, workSpaceLeft, workSpaceTop, i);
+    prims.forEach((item, j) => {
+      item.style = { ...item.style, zIndex: String(i + 1) };
+      item.zIndex = i + 1;
       nodes.push({
-        key: `prim_${item.id}_${i}`,
+        key: `prim_${item.id}_${i}_${j}`,
         order: i,
         kind: 'prim',
         item
       });
-    }
+    });
   }
 
   return {

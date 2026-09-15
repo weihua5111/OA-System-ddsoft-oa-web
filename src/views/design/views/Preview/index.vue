@@ -1,18 +1,14 @@
 <script lang="ts" setup>
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { ElMessage } from 'element-plus';
 import { WorkSpaceDrawType } from '@/views/design/configs/canvas';
 import { bindElementEvents, bindPageEvents } from '@/views/design/hooks/useEventExecutor';
 import {
+  filterDecorativePreviewObjects,
   prepareDecorativeObjectsForEnliven,
   resolvePageLayoutFromObjects
 } from '@/views/design/preview-runtime/buildOverlayFromData';
 import { type PreviewSceneNode, buildPreviewSceneNodes } from '@/views/design/preview-runtime/buildPreviewScene';
-import {
-  canUseFullDomPreview,
-  filterUnsupportedDecorativeObjects
-} from '@/views/design/preview-runtime/buildPrimitivesFromData';
 import DomPrimitiveItem from '@/views/design/preview-runtime/DomPrimitiveItem.vue';
 // 导入菜单组件（BusinessOverlayBody 内部使用；此处保留类型相关）
 import type { MenuItem } from '@/views/design/types/businessContainer';
@@ -27,6 +23,14 @@ import { isBizSuccess } from '@/views/design/utils/apiResponse';
 import IframeContainer from '@/views/design/components/IframeContainer.vue';
 import BusinessOverlayBody from '@/views/design/components/BusinessContainer/BusinessOverlayBody.vue';
 import { toBusinessOverlayBodyDto } from '@/views/design/preview-runtime/toBusinessOverlayBodyDto';
+import { clearPreviewHandoff, readPreviewHandoff } from '@/views/design/utils/previewSnapshotHandoff';
+import {
+  designPageRecordToTemplateData,
+  readFreshSavedPreviewCache,
+  readSavedPreviewCache,
+  resolveWorkspaceBackground,
+  writeSavedPreviewCache
+} from '@/views/design/utils/designPageToTemplateData';
 import type {
   AppConfig,
   ArticleListConfig,
@@ -43,12 +47,12 @@ let pageEventCleanup: (() => void) | undefined;
 const contentRef = ref<HTMLDivElement | null>(null);
 const canvasRef = ref<HTMLCanvasElement | null>(null);
 let canvas: any = null;
-/** 2026-09-15 chenweihua：BC + 可 DOM 装饰；未适配装饰才挂局部 Canvas */
+/** 2026-09-15 chenweihua：纯 BC 时含 DOM；有装饰时仅 BC Overlay（装饰走 Fabric） */
 const previewNodes = ref<PreviewSceneNode[]>([]);
-/** true = 混合模式（局部 Fabric 兜底） */
+/** true = 装饰层 Fabric（与编辑器同构） */
 const fabricPreviewEnabled = ref(false);
-/** dom | hybrid */
-const previewRenderMode = ref<'dom' | 'hybrid'>('dom');
+/** dom=纯业务容器；parity=装饰 Fabric + BC DOM */
+const previewRenderMode = ref<'dom' | 'parity'>('dom');
 /** 菜单自动加载定时器，卸载时清理 */
 let menuAutoLoadTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -264,7 +268,6 @@ const handleMenuLoaded = (menus: MenuItem[], menuConfig?: MenuConfig) => {
 
   const firstMenu = findFirstMenuWithUrl(menus);
   if (firstMenu && firstMenu.url) {
-    console.log('[Preview] 自动加载第一个菜单项:', firstMenu.name, firstMenu.url);
     handleMenuClick(firstMenu, menuConfig);
   }
 };
@@ -277,7 +280,6 @@ const autoLoadFirstMenuItem = () => {
 
   // 如果菜单配置了自动加载，触发菜单加载
   // 注意实菜单加载LeftMenu/TopMenu 组件@menuLoaded 事件触发
-  console.log('[Preview] 等待菜单组件加载完成...');
 };
 
 /** 2026-09-15 chenweihua：延迟自动加载菜单，卸载时清 timer */
@@ -362,21 +364,20 @@ const initCanvas = async () => {
   // 20260109-新增：优先从后端获取数据
   let templateData: any = null;
 
-  // 20260321-新增：页面本地快照存储在 Preview中优先从 sessionStorage 读取而非编辑器联用不改变原有ID 预览汇总：
+  // 2026-09-15 chenweihua：可选本地交接（版本预览等）；缺失不报错，按 URL id 拉永久存稿
   const snapshotKey = route.query.snapshotKey as string;
   if (snapshotKey) {
     try {
-      const raw = sessionStorage.getItem(snapshotKey);
-      if (raw) {
-        const parsed = JSON.parse(raw);
+      const parsed = readPreviewHandoff(snapshotKey);
+      clearPreviewHandoff(snapshotKey);
+      if (parsed?.templateData) {
         templateData = parsed.templateData;
-        if (templateData && parsed.display === 'autoScale') {
+        if (parsed.display === 'autoScale') {
           templateData.previewDisplayMode = 'autoScale';
         }
-        sessionStorage.removeItem(snapshotKey);
       }
     } catch (e) {
-      console.error('[Preview] 快照预览解析失败:', e);
+      console.warn('[Preview] 本地交接解析失败，将按页面 id 加载存稿:', e);
     }
   }
 
@@ -385,7 +386,6 @@ const initCanvas = async () => {
   const templateId = route.query.templateId as string; // 用户模板ID
   // URL 参数优先；无 path/query id 时再走快照
   const displayParam = (route.query.display as string) === 'autoScale' ? 'autoScale' : 'original';
-  console.log('[Preview] 预览页面ID:', previewId, '用户模板ID:', templateId, '显示方式:', displayParam);
 
   // 20260112-性能优化：Map 缓存模板，避免重复递归查找
   const templateCache = new Map<string, any>();
@@ -399,13 +399,9 @@ const initCanvas = async () => {
   };
 
   // 20260321-新增：已从快照得到数据跳过网络加载
-  if (templateData) {
-    console.log('[Preview] 使用本地快照预览');
-  }
   // 20260109-新增：优先处理用户模板，通过templateId从后端获取
-  else if (templateId) {
+  if (!templateData && templateId) {
     try {
-      console.log('[Preview] 从后端获取用户模板...');
       const response = await getUserTemplateDetail(templateId);
       if (isBizSuccess(response) && response.data) {
         const fullTemplate = response.data;
@@ -413,7 +409,6 @@ const initCanvas = async () => {
         // 优先采用 URL 中的 display
 
         if (templateData) templateData.previewDisplayMode = displayParam;
-        console.log('[Preview] 用户模板加载成功:', fullTemplate.name);
       }
     } catch (e) {
       console.error('[Preview] 获取用户模板失败:', e);
@@ -423,38 +418,31 @@ const initCanvas = async () => {
   // 如果没有用户模板尝试从设计模板数据获取
   if (!templateData && previewId) {
     try {
-      // 20260112-性能优化-优先使用 getDesignPage 存稿获取页面
-      // 20260316-更正request 返回已有response.data即 { code, data, success, message }‘直接用 pageResponse.success / pageResponse.data
-      console.log('[Preview] 尝试存稿获取页面...');
+      // 刚点预览写入的新鲜缓存优先（90s 内）；过期则用库表，避免旧缓存盖最新稿
+      const freshCache = readFreshSavedPreviewCache(previewId);
+      const cached = freshCache || readSavedPreviewCache(previewId);
       const pageResponse = await getDesignPage(previewId);
 
-      // 20260327-新增：依 RuoYi 规范：成功以code/success 为准仅code=200 视为失败
       if (pageResponse && isBizSuccess(pageResponse) && pageResponse.data) {
         const page = pageResponse.data;
-        console.log('[Preview] 页面创建成功:', page.name || page.id);
-
-        // 解析 objects堝后台返回已有JSON 字符串
-        let objects = [];
-        if (page.objects) {
-          objects = typeof page.objects === 'string' ? JSON.parse(page.objects) : page.objects;
+        const fromServer = designPageRecordToTemplateData(page, displayParam);
+        if (freshCache?.objects?.length) {
+          templateData = {
+            ...freshCache,
+            previewDisplayMode: displayParam === 'autoScale' ? 'autoScale' : freshCache.previewDisplayMode
+          };
+        } else {
+          templateData = fromServer;
+          writeSavedPreviewCache(previewId, templateData);
         }
-
+      } else if (cached?.objects?.length) {
+        console.warn('[Preview] 存稿接口失败，使用本机缓存');
         templateData = {
-          version: '6.0.0-beta12',
-          objects,
-          background: 'rgba(255,255,255,0)',
-          width: page.width || 800,
-          height: page.height || 600,
-          pageEvents: page.pageEvents || [],
-          // 优先采用 URL 中的 display
-
-          previewDisplayMode: displayParam
+          ...cached,
+          previewDisplayMode: displayParam === 'autoScale' ? 'autoScale' : cached.previewDisplayMode
         };
       } else {
-        // 如果页面创建失败，为获得所有页面
-        console.log('[Preview] 页面创建失败，为获得所有页面?...');
         const response = await getDesignData();
-        // request 返回为任务；RuoYi 规范之一code=200 + data 对象堢只 JSON 字符串
         if (response && isBizSuccess(response) && response.data != null && response.data !== '') {
           let templates: any[] = [];
           const raw = response.data as any;
@@ -468,30 +456,14 @@ const initCanvas = async () => {
           } catch (parseErr) {
             console.error('[Preview] getDesignData 解析失败:', parseErr);
           }
-          console.log('[Preview] 从后端加载成功，共', templates.length, '一页');
-
-          // 20260112-性能优化-使用 Map 索引递归查找
           buildTemplateIndex(templates);
-
-          // 如果指定ID从索引中获取
           let targetTemplate = previewId ? templateCache.get(previewId) : null;
           if (!targetTemplate && templates.length > 0) {
             targetTemplate = templates[0];
           }
-
           if (targetTemplate) {
-            templateData = {
-              version: '6.0.0-beta12',
-              objects: targetTemplate.objects || [],
-              background: 'rgba(255,255,255,0)',
-              width: targetTemplate.width || 800,
-              height: targetTemplate.height || 600,
-              pageEvents: targetTemplate.pageEvents || [],
-              // 优先采用 URL 中的 display
-
-              previewDisplayMode: displayParam
-            };
-            console.log('[Preview] 使用页面:', targetTemplate.name || targetTemplate.id);
+            templateData = designPageRecordToTemplateData(targetTemplate, displayParam);
+            writeSavedPreviewCache(String(targetTemplate.id || previewId), templateData);
           }
         } else {
           console.warn('[Preview] 后端未返回数据');
@@ -499,6 +471,8 @@ const initCanvas = async () => {
       }
     } catch (e) {
       console.error('[Preview] 从后端加载失败:', e);
+      const cached = readSavedPreviewCache(previewId);
+      if (cached) templateData = cached;
     }
   }
 
@@ -506,9 +480,6 @@ const initCanvas = async () => {
     // 没有版据显示空页面
     return;
   }
-
-  // 20260112-性能优化-添加性能计时
-  const perfStart = performance.now();
 
   try {
     // 2026-09-15 chenweihua：页尺寸/工作区原点统一解析（DOM / Fabric 共用）
@@ -548,30 +519,26 @@ const initCanvas = async () => {
         const scaleY = availableHeight / templateHeight;
         const calculatedScale = Math.min(scaleX, scaleY, 1);
         currentScale.value = Math.max(calculatedScale, 0.1);
-        console.log(`[Preview] 缩放比例: ${(currentScale.value * 100).toFixed(1)}%`);
       }
     }
 
-    // 2026-09-15 chenweihua：双模式并用，条件优先全程 DOM
-    // 1) 装饰均可 DOM → 纯 DOM（零 Canvas）
-    // 2) 存在 Group 等未适配 → 混合：BC+可 DOM 装饰走 DOM，未适配走局部 Fabric
-    pageBackground.value =
+    // 2026-09-15 chenweihua：与编辑器同构——有装饰则 Fabric 画形状/图/组，BC 内容仍 DOM Overlay
+    // 仅纯业务容器页走全程 DOM（无形状时）
+    pageBackground.value = resolveWorkspaceBackground(
+      templateData.objects,
       templateData.background && templateData.background !== 'rgba(255,255,255,0)'
         ? String(templateData.background)
-        : '#ffffff';
+        : '#ffffff'
+    );
 
     const scene = buildPreviewSceneNodes(templateData.objects);
-    previewNodes.value = scene.nodes;
+    const decorativeRaw = filterDecorativePreviewObjects(templateData.objects);
+    const bcOnly = decorativeRaw.length === 0;
 
-    const fabricFallbackRaw = filterUnsupportedDecorativeObjects(templateData.objects);
-    const preferFullDom = canUseFullDomPreview(templateData.objects);
-
-    if (preferFullDom) {
+    if (bcOnly) {
       fabricPreviewEnabled.value = false;
       previewRenderMode.value = 'dom';
-      console.log(
-        `[Preview] 全程 DOM，BC=${scene.bcCount}，装饰=${scene.primCount}，耗时: ${(performance.now() - perfStart).toFixed(2)}ms`
-      );
+      previewNodes.value = scene.nodes;
       const pageEvents = templateData.pageEvents;
       if (pageEvents && pageEvents.length > 0) {
         pageEventCleanup = bindPageEvents(pageEvents, null);
@@ -580,20 +547,15 @@ const initCanvas = async () => {
       return;
     }
 
-    // —— 混合模式 ——
-    previewRenderMode.value = 'hybrid';
+    // —— 编辑器同构：全部装饰走 Fabric；仅 BC 挂 DOM Overlay（不用 DomPrimitive，避免与编辑器像素差）——
+    previewRenderMode.value = 'parity';
     fabricPreviewEnabled.value = true;
-    const unsupportedLabel = [...new Set(fabricFallbackRaw.map(o => String(o.type || o.name || 'unknown')))].join('、');
-    console.warn('[Preview] 混合模式：未适配装饰走 Fabric =', unsupportedLabel);
-    // 2026-09-15 chenweihua：页内有未适配装饰时提示用户避开（如 Group）
-    ElMessage.warning({
-      message: `本页含未适配对象（${unsupportedLabel}），预览为混合 Fabric。建议取消组合等操作，以保持全程 DOM。`,
-      duration: 3000
-    });
+    previewNodes.value = scene.nodes.filter(n => n.kind === 'bc');
 
     await nextTick();
     if (!canvasRef.value) {
-      console.error('[Preview] 混合模式 canvas 未挂载；已保留 DOM 部分');
+      console.error('[Preview] Fabric canvas 未挂载；回退 BC DOM');
+      previewNodes.value = scene.nodes;
       scheduleAutoLoadFirstMenu();
       return;
     }
@@ -620,11 +582,8 @@ const initCanvas = async () => {
       controlsAboveOverlay: false
     });
 
-    if (templateData.background) {
-      canvas.backgroundColor = templateData.background;
-    }
+    canvas.backgroundColor = pageBackground.value;
 
-    const enlivenStart = performance.now();
     try {
       if (typeof document !== 'undefined' && document.fonts?.ready) {
         await document.fonts.ready;
@@ -633,15 +592,13 @@ const initCanvas = async () => {
       /* ignore */
     }
 
-    const prepared = prepareDecorativeObjectsForEnliven(fabricFallbackRaw, layout.workSpaceLeft, layout.workSpaceTop);
+    // 减掉工作区原点，与编辑器可视区域对齐（画布尺寸=工作区宽高）
+    const prepared = prepareDecorativeObjectsForEnliven(decorativeRaw, layout.workSpaceLeft, layout.workSpaceTop);
     const objects = (await util.enlivenObjects(prepared)) as any[];
-    console.log(
-      `[Preview] 混合：DOM(BC=${scene.bcCount},装饰=${scene.primCount}) + Fabric兜底=${objects.length}，enliven ${(performance.now() - enlivenStart).toFixed(2)}ms`
-    );
 
     for (let idx = 0; idx < objects.length; idx++) {
       const obj = objects[idx];
-      const originalData = fabricFallbackRaw[idx];
+      const originalData = decorativeRaw[idx];
       if (originalData?.id) obj.set('id', originalData.id);
       if (originalData?.name) obj.set('name', originalData.name);
       const hasEvents = originalData?.events && originalData.events.length > 0;
@@ -662,7 +619,7 @@ const initCanvas = async () => {
     requestAnimationFrame(() => {
       for (let idx = 0; idx < objects.length; idx++) {
         const obj = objects[idx];
-        const originalData = fabricFallbackRaw[idx];
+        const originalData = decorativeRaw[idx];
         const elementEvents = originalData?.events || (obj as any).events;
         if (elementEvents && elementEvents.length > 0) {
           bindElementEvents(obj, elementEvents, canvas);
@@ -677,9 +634,6 @@ const initCanvas = async () => {
     });
 
     canvas.requestRenderAll();
-    console.log(
-      `[Preview] 混合渲染完成 mode=${previewRenderMode.value}，耗时: ${(performance.now() - perfStart).toFixed(2)}ms`
-    );
     scheduleAutoLoadFirstMenu();
 
     const pageEvents = templateData.pageEvents;
@@ -692,7 +646,7 @@ const initCanvas = async () => {
 };
 
 onMounted(() => {
-  // 2026-09-15 chenweihua：优先 DOM；仅混合模式才动态加载 Fabric
+  // 2026-09-15 chenweihua：纯 BC 全程 DOM；有装饰则 Fabric 同构
   initCanvas();
 });
 
@@ -718,9 +672,9 @@ onUnmounted(() => {
       <!-- 20260318-新增：外层缩放后画布尺寸占位确保预览页横向滚动 -->
       <div class="canvas-scaled-outer" :style="canvasScaledOuterStyle">
         <div class="canvas-wrapper" :style="canvasWrapperStyle">
-          <!-- 混合模式：仅未适配装饰走底层 Canvas；能 DOM 的仍在上层 DOM -->
+          <!-- 有装饰：底层 Fabric 与编辑器同像素；上层仅 BC Overlay -->
           <canvas v-if="fabricPreviewEnabled" ref="canvasRef" class="preview-fabric-fallback"></canvas>
-          <!-- 2026-09-15 chenweihua：扁平滑层按 objects 顺序；优先全程 DOM -->
+          <!-- 纯 BC 时可含 DomPrimitive；parity 模式 previewNodes 仅 bc -->
           <template v-for="node in previewNodes" :key="node.key">
             <DomPrimitiveItem v-if="node.kind === 'prim'" :item="node.item" />
 
@@ -861,7 +815,7 @@ onUnmounted(() => {
     display: block;
   }
 
-  // 2026-09-15 chenweihua：混合模式 Fabric 兜底层在 DOM 之下
+  // 2026-09-15 chenweihua：装饰 Fabric 层在 BC Overlay 之下
   .preview-fabric-fallback {
     position: absolute;
     left: 0;

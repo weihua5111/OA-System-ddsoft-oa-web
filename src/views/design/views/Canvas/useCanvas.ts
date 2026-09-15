@@ -22,6 +22,7 @@ import { useMainStore, useTemplatesStore } from '@/views/design/store';
 import type { Snapshot } from '@/views/design/types/history';
 import { SnapshotType } from '@/views/design/types/history';
 import useHistorySnapshot from '@/views/design/hooks/useHistorySnapshot';
+import { syncSelectionFillHighlight } from '@/views/design/hooks/useSelectionFillHighlight';
 import useCommon from './useCommon';
 
 let canvas: null | FabricCanvas = null;
@@ -333,7 +334,7 @@ const initEvent = () => {
     textObj.on('editing:exited', onEditingExited);
   });
 
-  // 阻止选中内嵌文字对象
+  // 阻止选中内嵌文字对象；形状选中临时改背景色
   canvas.on('selection:created', (e: any) => {
     const selected = e.selected || [];
     // 检查是否选中了内嵌文字
@@ -346,11 +347,25 @@ const initEvent = () => {
             // 选中父元素而不是文字
             canvas!.setActiveObject(parent);
             mainStore.setCanvasObject(parent);
+            syncSelectionFillHighlight(parent as any);
+            canvas!.requestRenderAll();
             return;
           }
         }
       }
     }
+    syncSelectionFillHighlight(canvas!.getActiveObject() as any);
+    canvas!.requestRenderAll();
+  });
+
+  // 2026-09-15 chenweihua：多选切换 / 取消选中时恢复或换高亮填充
+  canvas.on('selection:updated', () => {
+    syncSelectionFillHighlight(canvas!.getActiveObject() as any);
+    canvas!.requestRenderAll();
+  });
+  canvas.on('selection:cleared', () => {
+    syncSelectionFillHighlight(null);
+    canvas!.requestRenderAll();
   });
 
   // 监听元素移动，同步更新内嵌文字位置

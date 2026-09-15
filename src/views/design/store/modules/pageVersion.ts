@@ -13,6 +13,7 @@ import {
   savePageVersionRemote
 } from '@/views/design/api/pageVersion';
 import { isBizSuccess } from '@/views/design/utils/apiResponse';
+import { writePreviewHandoff } from '@/views/design/utils/previewSnapshotHandoff';
 import router from '@/views/design/router';
 
 const MAX_VERSIONS_PER_PAGE = 40;
@@ -365,13 +366,10 @@ export const usePageVersionStore = defineStore('pageVersion', {
       }
       const display = tpl.previewDisplayMode === 'autoScale' ? 'autoScale' : 'original';
       const key = `yft_pv_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
-      sessionStorage.setItem(
-        key,
-        JSON.stringify({
-          templateData: tpl,
-          display
-        })
-      );
+      writePreviewHandoff(key, {
+        templateData: tpl,
+        display
+      });
       const { href } = router.resolve({
         path: '/design/preview',
         query: { snapshotKey: key, id: tpl.id || '' }

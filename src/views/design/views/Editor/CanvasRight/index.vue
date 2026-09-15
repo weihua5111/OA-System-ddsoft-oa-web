@@ -21,7 +21,9 @@ import {
 } from '@/views/design/configs/templateCategories';
 import type { UserTemplateAttachment } from '@/views/design/utils/userTemplateExtra';
 import { parseUserTemplateExtra, serializeUserTemplateExtra } from '@/views/design/utils/userTemplateExtra';
-import { buildDesignPreviewHref } from '@/views/design/utils/designPreviewUrl';
+import { buildDesignPreviewHref, buildDesignPreviewPath } from '@/views/design/utils/designPreviewUrl';
+import { clearSelectionFillHighlight } from '@/views/design/hooks/useSelectionFillHighlight';
+import { writeSavedPreviewCache } from '@/views/design/utils/designPageToTemplateData';
 import PageEventPanel from './EventPanel/PageEventPanel.vue';
 import EventPanel from './EventPanel/index.vue';
 import LayerStylePanel from './LayerStylePanel/index.vue';
@@ -317,7 +319,6 @@ const exportFile = () => {
 // 20260811-陈伟华-修复：成功消息必须来自后端返回，不允许前端自己单方显示成功。
 const saveToLocal = async () => {
   try {
-    console.log('[Editor] 保存画布数据到服务器, editingUserTemplateId:', templatesStore.editingUserTemplateId);
     const ok = await templatesStore.persistEditorToServer();
     if (ok) {
       ElMessage.success('画布保存成功');
@@ -329,86 +330,73 @@ const saveToLocal = async () => {
   }
 };
 
-// 预览：将当前画布数据保存到 sessionStorage，然后打开预览页面
+// 预览：同步画布 → 落库 → 打开稳定 /design/preview/{id}（可刷新、永久有效）
 const openPreview = async () => {
   try {
-    // 1. 先将画布数据保存到服务器，获取最新数据后再生成预览图
-    // 20260811-陈伟华-修复：用 boolean 决定是否走兜底，保存失败时不再"假装成功"。
-    try {
-      const ok = await templatesStore.persistEditorToServer();
-      if (!ok) {
-        // persistEditorToServer 内部已 ElMessage.error；预览仍允许继续（用内存数据），
-        // 但用户看到错误后可以选择取消。
-        console.warn('[Editor] 预览前保存画布到后端失败，使用内存数据继续预览');
-        templatesStore.saveCurrentCanvas();
-      }
-    } catch (persistErr) {
-      console.warn('[Editor] 预览失败，保存画布数据出错:', persistErr);
-      templatesStore.saveCurrentCanvas();
-    }
+    // 2026-09-15 chenweihua：清选中高亮后序列化，避免临时 fill 入库
+    clearSelectionFillHighlight();
+    templatesStore.syncTemplateFromCanvas();
+    templatesStore.saveCurrentCanvas();
 
-    // 2. 获取当前模板数据
     let template = templatesStore.currentTemplate;
-
     if (templatesStore.templateId) {
       const findTemplate = (list: any[]): any => {
         for (const item of list) {
-          if (item.id === templatesStore.templateId) {
-            return item;
-          }
-          if (item.children && item.children.length > 0) {
+          if (item.id === templatesStore.templateId) return item;
+          if (item.children?.length) {
             const found = findTemplate(item.children);
             if (found) return found;
           }
         }
         return null;
       };
-      const foundTemplate = findTemplate(templatesStore.templates);
-      if (foundTemplate) {
-        template = foundTemplate;
-      }
+      template = findTemplate(templatesStore.templates) || template;
     }
 
-    if (!template) {
-      ElMessage.error('未找到模板数据');
+    const previewId = template?.id || templatesStore.editingUserTemplateId;
+    if (!previewId) {
+      ElMessage.error('页面尚无 ID，请先保存后再预览');
       return;
     }
 
-    const display = template.previewDisplayMode === 'autoScale' ? 'autoScale' : 'original';
-    const previewTemplateId = template.id || templatesStore.editingUserTemplateId || 'local';
-
-    // 20260329-将当前画布数据保存到 sessionStorage，用于预览
-    const snapshotKey = `design_preview_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
-    const templateData = {
-      version: template.version || '6.0.0-beta12',
-      objects: JSON.parse(JSON.stringify(template.objects ?? [])),
-      background: template.background ?? 'rgba(255,255,255,0)',
-      width: template.width,
-      height: template.height,
-      pageEvents: template.pageEvents ?? [],
-      previewDisplayMode: display === 'autoScale' ? 'autoScale' : 'original'
-    };
+    // 必须落库成功，预览 URL 才永久等于当前编辑内容
+    let ok = false;
     try {
-      sessionStorage.setItem(
-        snapshotKey,
-        JSON.stringify({
-          templateData,
-          display: display === 'autoScale' ? 'autoScale' : 'original'
-        })
-      );
-    } catch (storageErr) {
-      console.error('[Editor] 预览失败，保存画布数据出错:', storageErr);
-      ElMessage.error('预览失败，请稍后重试');
+      ok = await templatesStore.persistEditorToServer();
+    } catch (persistErr) {
+      console.error('[Editor] 预览前保存失败:', persistErr);
+    }
+    if (!ok) {
+      ElMessage.error('保存失败，无法打开永久预览。请检查网络后重试');
       return;
     }
 
+    // 2026-09-15 chenweihua：落库后 templates 已含 materialize 后的附件 URL；
+    // 禁止再 syncTemplateFromCanvas，否则会用画布上的 blob/dataURL 盖掉已上传地址
+    const snapTpl = templatesStore.currentTemplate;
+    if (snapTpl) {
+      writeSavedPreviewCache(String(previewId), {
+        id: snapTpl.id,
+        name: snapTpl.name,
+        version: snapTpl.version || '6.0.0-beta12',
+        objects: JSON.parse(JSON.stringify(snapTpl.objects ?? [])),
+        background: snapTpl.background ?? 'rgba(255,255,255,0)',
+        width: snapTpl.width,
+        height: snapTpl.height,
+        zoom: snapTpl.zoom,
+        pageEvents: snapTpl.pageEvents ?? [],
+        previewDisplayMode: snapTpl.previewDisplayMode === 'autoScale' ? 'autoScale' : 'original'
+      });
+    }
+
+    const display = template?.previewDisplayMode === 'autoScale' ? 'autoScale' : 'original';
     const { href } = router.resolve({
-      path: '/design/preview',
-      query: { snapshotKey, id: previewTemplateId, display }
+      path: buildDesignPreviewPath(String(previewId)),
+      query: display === 'autoScale' ? { display: 'autoScale' } : {}
     });
     window.open(href, '_blank');
   } catch (error) {
-    console.error('预览失败，保存画布数据出错:', error);
+    console.error('预览失败:', error);
     ElMessage.error('预览失败，请稍后重试');
   }
 };
@@ -511,8 +499,7 @@ const currentPanelComponent = computed(() => {
           <ElButton type="danger" size="small" @click="openSaveAsTemplate">存模板</ElButton>
           <ElButton type="success" size="small" @click="saveToLocal">保存</ElButton>
           <ElButton type="warning" size="small" @click="openPreview">预览</ElButton>
-          <ElButton size="small" @click="copyPreviewLink">复制预览链接</ElButton>
-          <ElButton type="primary" size="small" @click="exportFile">下载</ElButton>
+          <!-- 2026-09-15 chenweihua：按产品要求隐藏「复制预览链接」「下载」，逻辑保留 -->
         </div>
       </div>
       <div class="right-bottom">
@@ -521,7 +508,7 @@ const currentPanelComponent = computed(() => {
             v-for="tab in currentTabs"
             :key="tab.value"
             class="tab"
-            :class="[tab.value === rightState && currentTabs.length > 1 ? 'active' : 'no-active']"
+            :class="tab.value === rightState ? 'active' : 'no-active'"
             @click="setRightState(tab.value)"
           >
             {{ tab.label }}
@@ -776,42 +763,58 @@ const currentPanelComponent = computed(() => {
   min-height: 0;
 }
 .right-tabs {
+  /* 2026-09-15 chenweihua：分段控件样式（对齐参考：active 实心蓝底白字） */
   height: 32px;
+  margin: 8px 8px 0;
   font-size: 12px;
   flex-shrink: 0;
   display: flex;
   user-select: none;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #fff;
+  box-sizing: border-box;
 }
 .tab {
   flex: 1;
   display: flex;
   justify-content: center;
   align-items: center;
-  background-color: $lightGray;
-  border-bottom: 1px solid $borderColor;
+  background-color: #fff;
+  color: #606266;
   cursor: pointer;
-  /* 20260914-chenweihua-Figma 风格：激活 tab 淡蓝底 + 主题蓝字，不再整条纯白，
-     选中态更清晰精致 */
-  transition: background-color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+  border: none;
+  border-radius: 0;
+  margin: 0;
+  box-shadow: none;
+  font-weight: 400;
 
-  &:hover {
-    background-color: var(--apple-fill-hover);
+  &:hover:not(.active) {
+    background-color: #f5f7fa;
+    color: #303133;
   }
 
   &.active {
-    /* 20260914-chenweihua-Apple 扁平化：激活 tab 胶囊化——8px 圆角 + 细蓝描边
-       圆角，选中态更精致清晰 */
-    background-color: rgba(13, 153, 255, 0.12);
-    color: var(--el-color-primary);
-    font-weight: 600;
+    background-color: var(--el-color-primary, #0d99ff);
+    color: #fff;
+    font-weight: 500;
     border-bottom-color: transparent;
-    border-radius: 8px;
-    box-shadow: inset 0 0 0 1px rgba(13, 153, 255, 0.15);
-    margin: 0 4px;
+    border-radius: 0;
+    box-shadow: none;
+    margin: 0;
+  }
+
+  &.no-active {
+    background-color: #fff;
+    color: #606266;
   }
 
   & + .tab {
-    border-left: 1px solid $borderColor;
+    border-left: 1px solid #dcdfe6;
   }
 }
 .right-content {
