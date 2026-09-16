@@ -2,6 +2,7 @@ import { shallowRef } from 'vue';
 import type { FabricImage, FabricObject } from 'fabric';
 import { Canvas, Line } from 'fabric';
 import { useMainStore, useTemplatesStore } from '@/views/design/store';
+import { isDesignCanvasPaintInFlight } from '@/views/design/store/modules/template';
 import { check } from '@/views/design/utils/check';
 import { nonid } from '@/views/design/utils/common';
 import { WorkSpaceDrawType } from '@/views/design/configs/canvas';
@@ -344,7 +345,7 @@ export class FabricCanvas extends Canvas {
     const pairs: Array<{ obj: FabricObject; parent: any }> = [];
     this._getAllObjects(this.getObjects(), pairs);
     const count = pairs.filter(({ obj }) => this._isGridLine(obj)).length;
-    console.log(`[drawGrid] 绘制完成，共${count}条（仅一层），gridSize=${this.gridSize}，color=${this.gridColor}`);
+    // console.log(`[drawGrid] 绘制完成，共${count}条（仅一层），gridSize=${this.gridSize}，color=${this.gridColor}`);
   }
 
   // 清空网格状态（切换页面/清空画布后调用）
@@ -385,7 +386,7 @@ export class FabricCanvas extends Canvas {
     }
     this.requestRenderAll();
     if (hidden > 0) {
-      console.log(`[drawGrid] 隐藏网格线 ${hidden} 条（保留对象，gridLines 存储未清空）`);
+      // console.log(`[drawGrid] 隐藏网格线 ${hidden} 条（保留对象，gridLines 存储未清空）`);
     }
   }
 
@@ -397,7 +398,7 @@ export class FabricCanvas extends Canvas {
       this.add(line);
     }
     this.requestRenderAll();
-    console.log(`[drawGrid] 显示网格线 ${this.gridLines.length} 条`);
+    // console.log(`[drawGrid] 显示网格线 ${this.gridLines.length} 条`);
   }
 
   // 强制移除所有可疑线（关闭网格时的兜底清理）
@@ -424,10 +425,11 @@ export class FabricCanvas extends Canvas {
     this.gridLines = [];
     this.requestRenderAll();
     if (removed > 0) {
-      console.log(`[drawGrid] 移除网格线 ${removed} 条`);
-      // 同步到本地模板（保存时会自动过滤）
-      const templatesStore = useTemplatesStore();
-      templatesStore.syncTemplateFromCanvas();
+      // console.log(`[drawGrid] 移除网格线 ${removed} 条`);
+      // 2026-09-16 chenweihua：灌画布/空画布时勿 sync，否则误报工作区丢失
+      if (!isDesignCanvasPaintInFlight() && this.getObjects().length > 0) {
+        useTemplatesStore().syncTemplateFromCanvas();
+      }
     }
   }
 
@@ -473,8 +475,9 @@ export class FabricCanvas extends Canvas {
     this.gridLines = [];
     this.requestRenderAll();
     if (removed > 0) {
-      const templatesStore = useTemplatesStore();
-      templatesStore.syncTemplateFromCanvas();
+      if (!isDesignCanvasPaintInFlight() && this.getObjects().length > 0) {
+        useTemplatesStore().syncTemplateFromCanvas();
+      }
     }
   }
 
@@ -493,8 +496,9 @@ export class FabricCanvas extends Canvas {
     this._lastGridParams = null;
     this.requestRenderAll();
     if (removed > 0) {
-      const templatesStore = useTemplatesStore();
-      templatesStore.syncTemplateFromCanvas();
+      if (!isDesignCanvasPaintInFlight() && this.getObjects().length > 0) {
+        useTemplatesStore().syncTemplateFromCanvas();
+      }
     }
   }
 
@@ -539,7 +543,7 @@ export class FabricCanvas extends Canvas {
 
     const vCount = Math.ceil(wsWidth / gridSize) + 1;
     const hCount = Math.ceil(wsHeight / gridSize) + 1;
-    console.log(`[drawGrid] 将创建垂直线${vCount}条，水平线${hCount}条，gridSize=${gridSize}`);
+    // console.log(`[drawGrid] 将创建垂直线${vCount}条，水平线${hCount}条，gridSize=${gridSize}`);
 
     for (let x = wsLeft; x <= wsLeft + wsWidth; x += gridSize) {
       const line = new Line([x, wsTop, x, wsTop + wsHeight], {

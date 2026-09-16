@@ -7,6 +7,7 @@ import json from 'highlight.js/lib/languages/json';
 import bash from 'highlight.js/lib/languages/bash';
 import xml from 'highlight.js/lib/languages/xml';
 import { appState } from '@/store/appState';
+import { scheduleIdleDesignerWarmup } from '@/utils/preload';
 import { FilePreviewHost } from '@/components/file-viewer';
 import { useThemeStore } from './store/modules/theme';
 import { useAppStore } from './store/modules/app';
@@ -53,6 +54,8 @@ watch(
       } else {
         setTimeout(() => siteSettingsStore.initLoad(), 3000);
       }
+      // 2026-09-16 chenweihua：登录确认后才预约设计器闲时暖机（内部再延时 12s+idle），不碰业务数据接口
+      scheduleIdleDesignerWarmup();
     }
   },
   { immediate: true }

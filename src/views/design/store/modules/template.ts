@@ -3,6 +3,7 @@ import { ElMessage } from 'element-plus';
 import { nanoid } from 'nanoid';
 import { Group } from 'fabric';
 import type { FabricImage, FabricObject, SerializedImageProps, StaticCanvas } from 'fabric';
+import { useAuthStore } from '@/store/modules/auth';
 import { performanceMonitor } from '@/utils/performance';
 import { ElementNames } from '@/views/design/types/elements';
 import { RectElement } from '@/views/design/types/canvas';
@@ -22,6 +23,7 @@ import useCommon from '@/views/design/views/Canvas/useCommon';
 import { getDesignData, getDesignPage, saveDesignData } from '@/views/design/api/design';
 import { materializeUnsafeMedia } from '@/views/design/api/file';
 import { bizErrorMessage, isBizSuccess } from '@/views/design/utils/apiResponse';
+import { canCurrentUserDeleteDesignPage } from '@/views/design/utils/designPageAuth';
 import { waitDocumentFontsReady } from '@/views/design/utils/waitDocumentFonts';
 import { maybeHintSplitLargePage, openLargePagePaintLoading } from '@/views/design/utils/largePagePaintHint';
 import {
@@ -189,6 +191,24 @@ const normalizeTemplateTree = (template: Template, caller = 'normalizeTemplateTr
   return template;
 };
 
+/**
+ * 2026-09-16 chenweihua：按当前嵌套树重写 parentId。
+ * 拖到一级后若不清除旧 parentId，落库仍挂旧父，刷新会变回子页。
+ */
+function stampTreeParentIds(list: Template[], parentId: string | null = null): void {
+  for (const node of list) {
+    const t = node as any;
+    if (parentId) {
+      t.parentId = parentId;
+    } else {
+      delete t.parentId;
+    }
+    if (Array.isArray(t.children) && t.children.length > 0 && t.id) {
+      stampTreeParentIds(t.children as Template[], String(t.id));
+    }
+  }
+}
+
 /** 20260327-开发：在页面画布中按 id 查找（子页面与顶层共享） */
 function findTemplateByIdInTree(list: Template[], id: string): Template | undefined {
   for (const item of list) {
@@ -290,7 +310,10 @@ async function loadTemplateJsonOntoCanvas(canvas: any, page: Template, caller: s
 function recoverWorkSpaceIfCanvasEmpty(canvas: any, page: Template, caller: string) {
   if (!canvas || canvasHasWorkSpace(canvas)) return;
   ensureWorkSpaceInTemplate(page, caller, { repairAllMissingIds: true });
-  ensureWorkspaceFabricOnCanvasIfMissing(canvas, page, caller);
+  ensureWorkspaceFabricOnCanvasIfMissing(canvas, page, caller, {
+    paintInFlight: paintInFlight > 0,
+    silentIfEmptyDuringPaint: true
+  });
   if (typeof canvas.requestRenderAll === 'function') {
     canvas.requestRenderAll();
   } else {
@@ -352,6 +375,28 @@ function enqueueDesignSave<T>(work: () => Promise<T>): Promise<T> {
   );
   return run;
 }
+
+/**
+ * 2026-09-16 chenweihua：入队瞬间冻结页面树，供本次 save 专用。
+ * 避免 await 期间又拖层级，旧请求用到半新半旧树，刷新后偶发层级错乱。
+ */
+function cloneTemplatesForSave(list: Template[]): Template[] {
+  try {
+    return JSON.parse(JSON.stringify(list)) as Template[];
+  } catch {
+    return list.map(t => ({
+      ...t,
+      children: t.children ? cloneTemplatesForSave(t.children as Template[]) : undefined
+    }));
+  }
+}
+
+export type DesignSaveOptions = {
+  /** 后台保存成功后的文字提示；不传则不弹成功（画布自动保存等静默） */
+  successTip?: string;
+  /** 指定本次落库的树；默认入队时从 store 冻结快照 */
+  templatesSnap?: Template[];
+};
 
 /**
  * 20260913-chenweihua-若页为 meta 占位则 getDesignPage 灌入 objects；已加载则直接 true
@@ -1134,11 +1179,28 @@ export const useTemplatesStore = defineStore('Templates', {
     syncTemplateFromCanvas() {
       const [canvas] = useCanvas();
       const tpl = this.currentTemplate;
-      if (!tpl) return;
+      if (!tpl || !canvas) return;
+
+      // 2026-09-16 chenweihua：切页 clear / 灌画布未完成时画布为空，禁止当「工作区丢失」同步，否则误弹窗
+      const painting = isDesignCanvasPaintInFlight();
+      const canvasLen = canvas.getObjects?.()?.length ?? 0;
+      if (painting || canvasLen === 0) {
+        console.info('[syncTemplateFromCanvas] skip', {
+          painting,
+          canvasLen,
+          templateId: tpl.id,
+          objectsLoaded: (tpl as any).objectsLoaded
+        });
+        return;
+      }
+
       // 2026-09-15 chenweihua：同步前去掉选中临时 fill，避免高亮色进 JSON；写完再按选中恢复高亮
       clearSelectionFillHighlight();
       // 20260327-开发：同步前确保渲染有工作区；并用 toObject 归栈，不曹把 Fabric 实例直接赋予 template.objects
-      ensureWorkspaceFabricOnCanvasIfMissing(canvas, tpl, 'syncTemplateFromCanvas');
+      ensureWorkspaceFabricOnCanvasIfMissing(canvas, tpl, 'syncTemplateFromCanvas', {
+        paintInFlight: painting,
+        silentIfEmptyDuringPaint: true
+      });
       const currentObjects = canvas.getObjects();
       const filteredObjects = currentObjects.filter((obj: any) => {
         const type = (obj.type || '').toLowerCase();
@@ -1319,16 +1381,16 @@ export const useTemplatesStore = defineStore('Templates', {
       this.saveToServer();
     },
 
-    setTemplates(templates: Template[]) {
+    setTemplates(templates: Template[], options?: DesignSaveOptions) {
       // 20260109-开发：后台数据未加载成功时禁止操作
       if (!this.serverDataLoaded) {
         ElMessage.warning('后台服务连接失败，无法操作。请检测后台服务是否正常运行，然后刷新页面重试。');
-        return;
+        return Promise.resolve(undefined);
       }
 
       this.templates = templates;
-      // 20260108-开发：保存到后台
-      this.saveToServer();
+      // 20260108-开发：保存到后台；入队时冻结当前树，成功后可按 options.successTip 提示
+      return this.saveToServer(options);
     },
 
     // 20260108-开发：从后端加载模板数据
@@ -1618,7 +1680,8 @@ export const useTemplatesStore = defineStore('Templates', {
       // → 这里，必须让它真的持久化。
       // 保留 editingUserTemplateId 时的 saveUserTemplateData 调用（用户模板预览/加载链路）。
       try {
-        const result = await this.saveToServerInternal();
+        // 2026-09-16 chenweihua：走 saveToServer 入队+冻结快照，勿直接 saveToServerInternal（会绕过串行队列）
+        const result = await this.saveToServer();
         if (isBizSuccess(result) && this.editingUserTemplateId) {
           this.saveUserTemplateData();
         }
@@ -1695,16 +1758,19 @@ export const useTemplatesStore = defineStore('Templates', {
 
     // 20260108-开发：保存所有模板数据到后台（全量保存，立即执行）
     // 20260109-开发：扩展支持保存 globalSettings 和 userPreferences
-    async saveToServer() {
-      // 20260913-chenweihua-全量保存串行化，避免并发两次 saveDesignData 后完成的旧快照软删新页
-      return await enqueueDesignSave(() => this.saveToServerInternal());
+    // 2026-09-16 chenweihua：入队时冻结树快照；可选 successTip 仅在后台成功后提示
+    async saveToServer(options?: DesignSaveOptions) {
+      const templatesSnap = options?.templatesSnap ?? cloneTemplatesForSave(this.templates);
+      const successTip = options?.successTip;
+      return await enqueueDesignSave(() => this.saveToServerInternal({ templatesSnap, successTip }));
     },
 
-    async saveToServerInternal() {
+    async saveToServerInternal(options?: DesignSaveOptions) {
+      const workingTemplates = options?.templatesSnap ?? this.templates;
       try {
         // 20260914-chenweihua-落库前把 blob/大 data URL 换成统一附件，失败则整次保存失败
         try {
-          await materializeUnsafeMedia(this.templates);
+          await materializeUnsafeMedia(workingTemplates);
         } catch (upErr: any) {
           ElMessage.error(`图片或附件上传失败，未保存: ${upErr?.message || '请重试'}`);
           return undefined;
@@ -1747,9 +1813,12 @@ export const useTemplatesStore = defineStore('Templates', {
           }
         }
 
+        // 2026-09-16 chenweihua：落库前按树结构校正 parentId（拖层级后内存树对、字段可能仍是旧父）
+        stampTreeParentIds(workingTemplates);
+
         // 20260318-开发：保存时过滤掉网格线（不保存到模板数据里），并同步当前页网格设置到该页 gridSettings
         // 20260913-chenweihua-未加载页保留 objectsLoaded:false，后端 UPDATE 时跳过覆盖 objects
-        const templatesToSave = this.templates.map((t: any, index: number) => {
+        const templatesToSave = workingTemplates.map((t: any, index: number) => {
           const tpl = { ...t } as any;
           // normalizeTemplateTree 会递归所有子页并对每个节点调用 ensureWorkSpaceInTemplate（含 repairAllMissingIds）
           normalizeTemplateTree(tpl as Template, 'saveToServer');
@@ -1800,12 +1869,22 @@ export const useTemplatesStore = defineStore('Templates', {
           return result;
         }
 
+        // 2026-09-16 chenweihua：后端拦下的非本人删除，提示后建议刷新对齐库数据
+        const skipped = (result as any)?.data?.skippedUnauthorizedDeletes;
+        if (Array.isArray(skipped) && skipped.length > 0) {
+          ElMessage.warning(`有 ${skipped.length} 个页面非创建人不可删除，已由服务端保留`);
+        }
+
         const idMap: Record<string, string> | undefined = (result as any)?.data?.idMap || (result as any)?.idMap;
         if (idMap && Object.keys(idMap).length > 0) {
           this.replaceTemplateIds(idMap);
         }
 
         this.editorDirty = false;
+        // 2026-09-16 chenweihua：仅后台成功后再提示（新建/删除/改层级等显式操作）
+        if (options?.successTip) {
+          ElMessage.success(options.successTip);
+        }
         return result;
       } catch (e: any) {
         devError('全量保存异常:', e);
@@ -1818,9 +1897,9 @@ export const useTemplatesStore = defineStore('Templates', {
       }
     },
 
-    // 20260109-开发：立即保存到后端（与 saveToServer 相同，保留兼容）
-    async saveToServerImmediate() {
-      await this.saveToServer();
+    // 20260109-开发：立即保存到后台（与 saveToServer 相同，保留兼容）
+    async saveToServerImmediate(options?: DesignSaveOptions) {
+      return await this.saveToServer(options);
     },
 
     // 20260109-开发：更新最近使用的网格颜色并保存到后台
@@ -2116,7 +2195,7 @@ export const useTemplatesStore = defineStore('Templates', {
       this.templateIndex = addIndex;
       await this.renderTemplate();
       // 20260109-开发：新建页面立即保存，不使用节流，支持连续创建
-      const result = await this.saveToServer();
+      const result = await this.saveToServer({ successTip: '页面已创建' });
       if (!isBizSuccess(result)) {
         ElMessage.warning(
           '页面已在编辑器中创建，但保存到服务器失败（常见原因：登录过期）。请重新登录后点击保存，否则刷新可能丢失。'
@@ -2135,28 +2214,96 @@ export const useTemplatesStore = defineStore('Templates', {
     },
 
     deleteTemplate(templateId: string | string[]) {
-      const { addHistorySnapshot } = useHistorySnapshot();
-      const templateIds = (Array.isArray(templateId) ? templateId : [templateId]).filter(Boolean) as string[];
-      // 只删顶层能命中的 id；找不到则直接返回，避免 templateIndex=-1
-      const deleteTemplatesIndex = templateIds
-        .map(id => this.templates.findIndex(item => item.id === id))
-        .filter(index => index >= 0);
-      if (deleteTemplatesIndex.length === 0) return;
+      const idSet = new Set((Array.isArray(templateId) ? templateId : [templateId]).filter(Boolean).map(String));
+      if (idSet.size === 0) return;
 
-      const validIds = deleteTemplatesIndex.map(i => this.templates[i].id);
-      // 若当前正打开被删页（或 templateId 指向被删页），清掉以免灌画布指空
-      if (this.templateId && validIds.includes(this.templateId)) {
+      // 2026-09-16 chenweihua：store 层再拦一层仅创建人可删（与后端 DesignPageDeleteAuth 双端一致；以后角色扩展见 designPageAuth）
+      const uid = useAuthStore().userInfo.user?.userId;
+      const findPage = (list: Template[], id: string): Template | null => {
+        for (const t of list) {
+          if (String(t.id) === id) return t;
+          if (t.children?.length) {
+            const f = findPage(t.children as Template[], id);
+            if (f) return f;
+          }
+        }
+        return null;
+      };
+      for (const id of [...idSet]) {
+        const page = findPage(this.templates, id);
+        if (!canCurrentUserDeleteDesignPage(page, uid)) {
+          idSet.delete(id);
+        }
+      }
+      if (idSet.size === 0) return;
+
+      // 2026-09-16 chenweihua：删父时只收录本人可删的子孙；他人子页不进删除集
+      const collectDescendantIds = (node: Template) => {
+        if (!canCurrentUserDeleteDesignPage(node, uid)) return;
+        idSet.add(String(node.id));
+        if (node.children?.length) {
+          for (const c of node.children) collectDescendantIds(c as Template);
+        }
+      };
+      const walkMark = (list: Template[]) => {
+        for (const t of list) {
+          if (idSet.has(String(t.id))) {
+            collectDescendantIds(t);
+          } else if (t.children?.length) {
+            walkMark(t.children as Template[]);
+          }
+        }
+      };
+      walkMark(this.templates);
+
+      // 2026-09-16 chenweihua：递归删可删节点；删父时把未删的子页提升到本层，避免误摘他人页
+      const removeFromList = (list: Template[]): Template[] => {
+        const out: Template[] = [];
+        for (const item of list) {
+          if (idSet.has(String(item.id))) {
+            if (item.children?.length) {
+              out.push(...removeFromList(item.children as Template[]));
+            }
+            continue;
+          }
+          if (item.children?.length) {
+            out.push({ ...item, children: removeFromList(item.children as Template[]) });
+          } else {
+            out.push(item);
+          }
+        }
+        return out;
+      };
+
+      const collectIds = (list: Template[], acc: string[] = []) => {
+        for (const t of list) {
+          acc.push(String(t.id));
+          if (t.children?.length) collectIds(t.children, acc);
+        }
+        return acc;
+      };
+      const beforeIds = new Set(collectIds(this.templates));
+      const hit = [...idSet].some(id => beforeIds.has(id));
+      if (!hit) return;
+
+      const curTopId = this.templates[this.templateIndex]?.id;
+      const next = removeFromList(this.templates);
+
+      if (this.templateId && idSet.has(String(this.templateId))) {
         this.templateId = '';
       }
 
-      let newIndex = Math.min(...deleteTemplatesIndex);
-      const maxIndex = this.templates.length - validIds.length - 1;
-      if (newIndex > maxIndex) newIndex = Math.max(0, maxIndex);
+      let newIndex = this.templateIndex;
+      if (curTopId && idSet.has(String(curTopId))) {
+        newIndex = Math.min(this.templateIndex, Math.max(0, next.length - 1));
+      } else if (newIndex >= next.length) {
+        newIndex = Math.max(0, next.length - 1);
+      }
 
-      this.templates = this.templates.filter(item => !validIds.includes(item.id));
-      this.templateIndex = Math.min(newIndex, Math.max(0, this.templates.length - 1));
-      // 20260109-开发：删除页面立即保存，支持连续删除
-      return this.saveToServerImmediate();
+      this.templates = next;
+      this.templateIndex = next.length === 0 ? 0 : newIndex;
+      // 20260109-开发：删除页面立即保存；后台成功后再提示
+      return this.saveToServerImmediate({ successTip: '页面已删除' });
     },
 
     clearTemplate() {

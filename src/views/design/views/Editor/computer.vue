@@ -63,11 +63,6 @@ const CanvasDom = defineAsyncComponent({
   delay: 200,
   timeout: 30000
 });
-const CanvasTour = defineAsyncComponent({
-  loader: () => import('./CanvasTour/index.vue'),
-  delay: 200,
-  timeout: 30000
-});
 
 const { versionDialogVisible: pvVersionVisible } = storeToRefs(usePageVersionStore());
 const mainStore = useMainStore();
@@ -86,17 +81,22 @@ const { editorShellReady } = storeToRefs(mainStore);
           v-drop-image="{ url: 'UploadUrl', highlightStyle: { backgroundColor: 'lightblue' } }"
           class="center-body"
         />
-        <CanvasAffix class="center-affix" />
-        <CanvasICP />
+        <!-- 2026-09-16 chenweihua：次要面板等壳就绪后再挂，少抢首开带宽 -->
+        <template v-if="editorShellReady">
+          <CanvasAffix class="center-affix" />
+          <CanvasICP />
+        </template>
       </div>
-      <CanvasRight class="layout-content-right h-full min-h-0 flex flex-col shrink-0 bg-[#fff]" />
-      <CanvasDom class="absolute -left-[300px] -z-[200]" />
+      <CanvasRight
+        v-if="editorShellReady"
+        class="layout-content-right h-full min-h-0 flex flex-col shrink-0 bg-[#fff]"
+      />
+      <CanvasDom v-if="editorShellReady" class="absolute -left-[300px] -z-[200]" />
     </div>
     <!-- 20260321-陈伟华-编辑器内页面版本自动保存（无UI）-->
     <PageVersionAutoSave />
     <!-- 20260321-陈伟华-版本窗口置至页头触发，挂在此处确保收右边栏时仍可打开 -->
-    <PageVersionDialog v-model="pvVersionVisible" />
-    <CanvasTour />
+    <PageVersionDialog v-if="editorShellReady" v-model="pvVersionVisible" />
   </div>
 </template>
 

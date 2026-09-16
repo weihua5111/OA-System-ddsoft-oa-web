@@ -10,7 +10,7 @@ import { useThemeStore } from '@/store/modules/theme';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
 import { initWebSocket } from '@/utils/websocket';
 import { initSSE } from '@/utils/sse';
-import { preloadDesignerModule } from '@/utils/preload';
+import { scheduleIdleDesignerWarmup } from '@/utils/preload';
 import { appNavActivated } from '@/router/guard';
 import FloatWidgetRenderer from '@/views/_common/float-widget/modules/float-widget-renderer.vue';
 import ContextMenuRenderer from '@/views/_common/context-menu/modules/context-menu-renderer.vue';
@@ -222,9 +222,8 @@ onMounted(() => {
     initRealtimeServices();
   }
 
-  setTimeout(() => {
-    preloadDesignerModule();
-  }, 2000);
+  // 2026-09-16 chenweihua：勿 setTimeout(2s) 硬拉设计器；登录后延时+闲时分批暖机，不抢菜单/工作台
+  scheduleIdleDesignerWarmup();
 });
 
 // 全屏 → 框架切换（如直接访问全屏后点击页内链接进入应用内导航）时补初始化实时服务

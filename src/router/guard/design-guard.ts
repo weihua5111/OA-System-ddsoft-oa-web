@@ -1,4 +1,5 @@
 import type { Router } from 'vue-router';
+import { preloadDesignerData } from '@/utils/preload';
 import { ensureDesignLoaded, ensureImLoaded } from './design';
 
 /**
@@ -26,6 +27,11 @@ export function createDesignGuard(router: Router) {
       if (isEditorRoute) {
         // 启动注册但不阻塞导航；Editor 挂载前会 await 同一 Promise
         void ensureDesignLoaded();
+        // 2026-09-16 chenweihua：一进路由就预取 meta，与骨架/插件注册重叠，缩短首开
+        const projectId = typeof to.params.projectId === 'string' ? to.params.projectId : '';
+        if (projectId) {
+          void preloadDesignerData(projectId);
+        }
       } else {
         await ensureDesignLoaded();
       }

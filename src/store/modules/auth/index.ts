@@ -25,13 +25,13 @@ import { fetchGetUserInfo, fetchLogin, fetchLogout } from '@/service/api';
 import { fetchUpdateUserSettings } from '@/service/api/system/user';
 import { useRouterPush } from '@/hooks/common/router';
 import { localStg } from '@/utils/storage';
+import { ssoLogout } from '@/utils/ssoApi';
+import { SSO_KEYS } from '@/utils/sso';
 import { SetupStoreId } from '@/enum';
 import { useRouteStore } from '../route';
 import { useTabStore } from '../tab';
 import useNoticeStore from '../notice';
 import { clearAuthStorage, getToken, setToken } from './shared';
-import { ssoLogout } from '@/utils/ssoApi';
-import { SSO_KEYS } from '@/utils/sso';
 
 // 20260325-陈伟华-【常量】SSO 统一登出通知 Key（用于跨 Tab 通知）
 // 说明：登出时写入时间戳，其他 Tab 监听到 storage 变化后对比时间戳判断是否为自身触发
@@ -294,7 +294,11 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
         if (savedRedirect) {
           sessionStorage.removeItem('__login_redirect');
           // 将 redirect 参数加回 URL，以便 redirectFromLogin 能正确读取
-          window.history.replaceState({}, document.title, `${window.location.pathname}?redirect=${encodeURIComponent(savedRedirect)}`);
+          window.history.replaceState(
+            {},
+            document.title,
+            `${window.location.pathname}?redirect=${encodeURIComponent(savedRedirect)}`
+          );
         }
         await redirectFromLogin(needRedirect);
       }
@@ -359,7 +363,7 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
           username: userToSave.username,
           name: userToSave.name,
           avatar: userToSave.avatar,
-          roles: Array.isArray(userInfo.roles) ? userInfo.roles : (userInfoFromSSO?.roles || [])
+          roles: Array.isArray(userInfo.roles) ? userInfo.roles : userInfoFromSSO?.roles || []
         };
         localStorage.setItem(SSO_KEYS.USER, JSON.stringify(ssoUser));
         localStorage.setItem(SSO_KEYS.BACKEND, backend || 'srjeeping');
@@ -524,9 +528,22 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
    *   补发最新值，故这里节流丢掉的中间态不会被真正丢失。
    */
   async function saveUserSettings(locale?: string, themeSettings?: string) {
+    // 2026-09-16 chenweihua：localStg 里 themeSettings 是对象；后端 SysUserBo.themeSettings 是 String。
+    // 只改语言时未传第二参会直接塞对象，触发 JSON parse error（START_OBJECT → String）。
+    const themeRaw = themeSettings ?? localStg.get('themeSettings');
+    let themeStr: string | undefined;
+    if (typeof themeRaw === 'string') {
+      themeStr = themeRaw;
+    } else if (themeRaw != null) {
+      try {
+        themeStr = JSON.stringify(themeRaw);
+      } catch {
+        themeStr = undefined;
+      }
+    }
     const payload = {
       locale: locale || localStg.get('lang') || 'zh-CN',
-      themeSettings: themeSettings || localStg.get('themeSettings')
+      themeSettings: themeStr
     };
     const sig = JSON.stringify(payload);
     const now = Date.now();

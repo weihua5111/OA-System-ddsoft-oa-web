@@ -3,9 +3,11 @@
  * 2026-09-15 chenweihua：页面树节点；修复右键中文乱码；行右侧复制预览链接
  */
 import { computed, ref, watch } from 'vue';
+import { useAuthStore } from '@/store/modules/auth';
 import type { Template } from '@/views/design/types/canvas';
 import type { ContextMenu } from '@/views/design/components/Contextmenu/types';
 import { IconCopy, IconPreviewOpen, IconRight } from '@/views/design/plugins/icon';
+import { canCurrentUserDeleteDesignPage } from '@/views/design/utils/designPageAuth';
 
 const props = defineProps<{
   node: Template;
@@ -116,7 +118,9 @@ const getContextMenu = (): ContextMenu[] => {
     },
     { divider: true },
     {
+      // 2026-09-16 chenweihua：仅创建人可删；非本人禁用。以后按角色扩展见 designPageAuth.ts
       text: '删除页面',
+      disable: !canCurrentUserDeleteDesignPage(props.node, useAuthStore().userInfo.user?.userId),
       handler: () => emit('contextMenu', { action: 'delete', path: props.path, node: props.node })
     }
   ];

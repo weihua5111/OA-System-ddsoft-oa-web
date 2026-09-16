@@ -60,6 +60,13 @@ export interface Template {
   objectsLoaded?: boolean;
   children?: Template[]; // 子页面
   parentId?: string; // 父页面ID
+  /**
+   * 2026-09-16 chenweihua：页面创建人（后端 createBy）。
+   * 删除权限：仅创建人本人可删；以后可按角色扩展，见 designPageAuth.ts。
+   */
+  createBy?: string | number;
+  /** 页面归属用户（旧数据/兜底，优先用 createBy 判删除权限） */
+  userId?: string | number;
   expanded?: boolean; // 是否展开子页面
   pageEvents?: PageEventConfig[]; // 页面事件配置
   /** 当前页网格对角线配置，未设置则该页不显示网格 */

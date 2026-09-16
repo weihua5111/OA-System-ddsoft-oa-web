@@ -24,7 +24,7 @@ import {
   useMessage
 } from 'naive-ui';
 import type { FormRules } from 'naive-ui';
-import { preloadDesignerData, stashDesignerDataForNewWindow } from '@/utils/preload';
+import { preloadDesignerData, preloadDesignerModule, stashDesignerDataForNewWindow } from '@/utils/preload';
 import { preloadDesignModules } from '@/router/guard/design';
 import DepartmentSelector from '@/views/design/components/DepartmentSelector/index.vue';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
@@ -240,6 +240,7 @@ function openEditor(project: ProjectItem, e?: MouseEvent) {
     return;
   }
   // 未悬停预取时，导航同时拉数，争取与路由切换重叠
+  void preloadDesignerModule();
   void preloadDesignerData(project.id);
   router.push(path);
 }
@@ -254,6 +255,8 @@ async function openEditorInNewWindow(projectId: string, path: string) {
 /** 20260913-chenweihua-悬停时暖机：注册设计器 + 按项目预取画板数据，点击后同标签可直接命中 */
 function warmEditor(projectId: string) {
   preloadDesignModules();
+  // 2026-09-16 chenweihua：同时暖 Editor chunk（computer/fabric 等），缩短首次点进编辑器等待
+  void preloadDesignerModule();
   void preloadDesignerData(projectId);
 }
 
@@ -331,6 +334,9 @@ async function handleSubmit() {
     visible.value = false;
     // 20260913-chenweihua-新建成功后同标签进入专属设计器（与列表打开策略一致，避免冷启动）
     if (!editingId.value && project?.id) {
+      preloadDesignModules();
+      void preloadDesignerModule();
+      void preloadDesignerData(project.id);
       router.push(`/design/editor/${project.id}`);
     }
     loadProjects();

@@ -2,12 +2,14 @@ import { computed, toRaw } from 'vue';
 import { storeToRefs } from 'pinia';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { nanoid } from 'nanoid';
+import { useAuthStore } from '@/store/modules/auth';
 import { DefaultVersion } from '@/views/design/configs/size';
 import { useMainStore, useTemplatesStore } from '@/views/design/store';
 import { ensureTemplateTreeObjectsLoaded } from '@/views/design/store/modules/template';
 import type { Template } from '@/views/design/types/canvas';
 import { copyText, readClipboard } from '@/views/design/utils/clipboard';
 import { encrypt } from '@/views/design/utils/crypto';
+import { canCurrentUserDeleteDesignPage } from '@/views/design/utils/designPageAuth';
 import { KEYS } from '@/views/design/configs/hotkey';
 import { CanvasBackground, WorkSpaceDrawType } from '@/views/design/configs/canvas';
 import usePasteTextClipboardData from '@/views/design/hooks/usePasteTextClipboardData';
@@ -179,28 +181,52 @@ export default () => {
 
   // 删除当前页，如果将删除全部页面，则执行重置页面操作
   // options.confirm 默认 true；剪切等内部调用传 false 跳过弹框
+  // 2026-09-16 chenweihua：仅创建人本人可删；其他人暂不可删。以后按角色权限扩展见 designPageAuth.ts
   const deleteTemplate = async (targetTamplatesId = selectedTemplatesId.value, options?: { confirm?: boolean }) => {
     const ids = (Array.isArray(targetTamplatesId) ? targetTamplatesId : [targetTamplatesId]).filter(
       Boolean
     ) as string[];
     if (!ids.length) return;
 
+    const findPage = (list: Template[], id: string): Template | null => {
+      for (const item of list) {
+        if (String(item.id) === String(id)) return item;
+        if (item.children?.length) {
+          const found = findPage(item.children, id);
+          if (found) return found;
+        }
+      }
+      return null;
+    };
+
+    const authStore = useAuthStore();
+    const currentUserId = authStore.userInfo.user?.userId;
+    const deniedNames: string[] = [];
+    const allowedIds = ids.filter(id => {
+      const page = findPage(templates.value, id);
+      if (canCurrentUserDeleteDesignPage(page, currentUserId)) return true;
+      deniedNames.push(page?.name || '未命名页面');
+      return false;
+    });
+    if (deniedNames.length) {
+      ElMessage.warning(
+        deniedNames.length === 1
+          ? `页面「${deniedNames[0]}」仅创建人可删除`
+          : `有 ${deniedNames.length} 个页面仅创建人可删除，已跳过`
+      );
+    }
+    if (!allowedIds.length) return;
+
     if (options?.confirm !== false) {
       const findName = (list: Template[], id: string): string | null => {
-        for (const item of list) {
-          if (item.id === id) return item.name || '未命名页面';
-          if (item.children?.length) {
-            const n = findName(item.children, id);
-            if (n) return n;
-          }
-        }
-        return null;
+        const page = findPage(list, id);
+        return page ? page.name || '未命名页面' : null;
       };
-      const names = ids.map(id => findName(templates.value, id) || '未命名页面');
+      const names = allowedIds.map(id => findName(templates.value, id) || '未命名页面');
       const tip =
-        ids.length === 1
+        allowedIds.length === 1
           ? `确定删除页面「${names[0]}」吗？删除后不可恢复。`
-          : `确定删除选中的 ${ids.length} 个页面吗？删除后不可恢复。`;
+          : `确定删除选中的 ${allowedIds.length} 个页面吗？删除后不可恢复。`;
       try {
         // 2026-09-16 chenweihua：删除页面前弹框确认
         await ElMessageBox.confirm(tip, '删除确认', {
@@ -213,12 +239,16 @@ export default () => {
       }
     }
 
-    if (templates.value.length === ids.length) {
+    // 2026-09-16 chenweihua：仅当删光所有顶层页才 reset；删唯一父下的子页时 templates.length===1 不能误 reset
+    const idSet = new Set(allowedIds.map(String));
+    const topIds = templates.value.map(t => String(t.id));
+    const deletingAllTops = topIds.length > 0 && topIds.every(id => idSet.has(id));
+    if (deletingAllTops) {
       await resetTemplate();
     } else {
       // 先改内存并落库，再灌下一页（原第一页删掉后，原第二页成为新的第一页）
       try {
-        await templatesStore.deleteTemplate(ids);
+        await templatesStore.deleteTemplate(allowedIds);
       } catch {
         /* 保存失败仍切到剩余页 */
       }
@@ -392,7 +422,7 @@ export default () => {
     // 20260811-陈伟华-修复：见 safeCloneTemplateList 说明
     const _templates = safeCloneTemplateList(templates.value);
     _templates.splice(insertIndex, 0, newTemplate);
-    templatesStore.setTemplates(_templates);
+    templatesStore.setTemplates(_templates, { successTip: '页面已创建' });
     templatesStore.setTemplateIndex(insertIndex);
     await templatesStore.renderTemplate();
   };
@@ -415,7 +445,7 @@ export default () => {
     _templates[index].children.push(newTemplate);
     _templates[index].expanded = true;
     // 20260327-修复：先 setTemplates，再切换 index（setTemplateIndex 内部 saveCurrentCanvas）
-    templatesStore.setTemplates(_templates);
+    await templatesStore.setTemplates(_templates, { successTip: '子页面已创建' });
     // 切换到新添加的子页面（setTemplateIndex 会自动保存当前画布）
     // 注意：子页面渲染用 renderTemplateById，不是 renderTemplate
     // 但 addChildTemplate 只添加子页面，不切换到子页面；用户点击子页面时才会渲染
@@ -477,7 +507,7 @@ export default () => {
         break;
     }
 
-    templatesStore.setTemplates(_templates);
+    templatesStore.setTemplates(_templates, { successTip: '页面层级已更新' });
     templatesStore.setTemplateIndex(newIndex);
   };
 
@@ -515,7 +545,7 @@ export default () => {
         break;
     }
 
-    templatesStore.setTemplates(_templates);
+    templatesStore.setTemplates(_templates, { successTip: '页面层级已更新' });
   };
 
   // 获取页面默认名称

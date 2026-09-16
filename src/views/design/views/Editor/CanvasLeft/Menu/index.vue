@@ -1,19 +1,23 @@
 <script lang="ts" setup>
-import { computed } from 'vue';
+/**
+ * 2026-09-16 chenweihua：左侧素材池改为异步组件；收起时不挂载，避免首开就拉 EditorPool 等大包。
+ */
+import { computed, defineAsyncComponent } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useMainStore } from '@/views/design/store';
-import EditorPool from './components/EditorPool.vue';
-import TemplatePool from './components/TemplatePool.vue';
-import MaterialPool from './components/MaterialPool.vue';
-import ToolkitPool from './components/ToolkitPool.vue';
-import LayerPool from './components/LayerPool.vue';
-import CodePool from './components/CodePool.vue';
-import PagePool from './components/PagePool.vue';
+
+const EditorPool = defineAsyncComponent(() => import('./components/EditorPool.vue'));
+const TemplatePool = defineAsyncComponent(() => import('./components/TemplatePool.vue'));
+const MaterialPool = defineAsyncComponent(() => import('./components/MaterialPool.vue'));
+const ToolkitPool = defineAsyncComponent(() => import('./components/ToolkitPool.vue'));
+const LayerPool = defineAsyncComponent(() => import('./components/LayerPool.vue'));
+const CodePool = defineAsyncComponent(() => import('./components/CodePool.vue'));
+const PagePool = defineAsyncComponent(() => import('./components/PagePool.vue'));
 
 const mainStore = useMainStore();
-const { lastHelp, lastEdit, poolType, poolShow } = storeToRefs(mainStore);
+const { lastHelp, poolType, poolShow } = storeToRefs(mainStore);
 
-const leftMap = {
+const leftMap: Record<string, any> = {
   editor: EditorPool,
   template: TemplatePool,
   material: MaterialPool,
@@ -26,12 +30,10 @@ const leftMap = {
 };
 const currentComponent = computed(() => {
   if (poolType.value === 'help') return leftMap[lastHelp.value];
-  // if (poolType.value === 'editor') return leftMap[lastEdit.value]
   return leftMap[poolType.value] || null;
 });
 
 const leftToggle = () => {
-  // if (poolType.value === 'editor' && !poolShow.value) return
   poolShow.value = !poolShow.value;
 };
 </script>
@@ -39,7 +41,8 @@ const leftToggle = () => {
 <template>
   <div>
     <div class="menu-content" :class="{ 'menu-close': poolShow !== true }">
-      <component :is="currentComponent" class="menu-pool"></component>
+      <!-- 收起时不挂载池组件，首开不下载 EditorPool 等大包 -->
+      <component :is="currentComponent" v-if="poolShow && currentComponent" class="menu-pool"></component>
     </div>
     <!-- 收起/展开按钮 -->
     <div

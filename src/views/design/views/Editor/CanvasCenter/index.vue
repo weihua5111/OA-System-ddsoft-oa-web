@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { onMounted, onUnmounted, watch } from 'vue';
+import { defineAsyncComponent, onMounted, onUnmounted, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
 import { ElMessage } from 'element-plus';
@@ -9,8 +9,10 @@ import { getTemplateData } from '@/views/design/api/template';
 import { contextMenus } from '@/views/design/configs/contextMenu';
 import useCanvas, { initEditor } from '@/views/design/views/Canvas/useCanvas';
 import useCanvasHotkey from '@/views/design/hooks/useCanvasHotkey';
-import BusinessContainerWrapper from '@/views/design/components/BusinessContainer/index.vue';
-// 20260109-chenweihua：用户模板相关；20260317：useCanvas 取画布实例（与 initEditor 合并导入）
+// 2026-09-16 chenweihua：BC 外壳异步挂载，避免首开 CanvasCenter 同步拉 Toolbar/Settings 大包
+const BusinessContainerWrapper = defineAsyncComponent(
+  () => import('@/views/design/components/BusinessContainer/index.vue')
+);
 
 const fabricStore = useFabricStore();
 const mainStore = useMainStore();

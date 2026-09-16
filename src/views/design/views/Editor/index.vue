@@ -128,7 +128,8 @@ async function tryLoadDesignDataAfterLogin() {
         await templatesStore.renderTemplate();
         return;
       }
-      const loaded = await templatesStore.loadFromServer(true);
+      // 2026-09-16 chenweihua：首开优先吃 hover/点击预取的 meta，勿 forceReload 丢掉白下的缓存（刷新按钮仍走 force）
+      const loaded = await templatesStore.loadFromServer(false);
       if (loaded) {
         await templatesStore.renderTemplate();
       }
@@ -174,18 +175,23 @@ onMounted(async () => {
     void preloadDesignerData(projectId);
   }
 
-  await Promise.all([ensureDesignLoaded(), import('@/extension/index')]);
+  // 2026-09-16 chenweihua：Computer chunk 与插件/extension 并行下载，缩短「等门禁再下壳」的瀑布
+  const shellChunk = isMobile()
+    ? import('@/views/design/views/Editor/mobile.vue')
+    : import('@/views/design/views/Editor/computer.vue');
+
+  await Promise.all([ensureDesignLoaded(), import('@/extension/index'), shellChunk.catch(() => {})]);
   designPluginsReady.value = true;
   await nextTick();
 
+  // 登录态变化再拉数；首开由下方单次 await，避免 watch(immediate)+再 await 重复起两次
   stopLoginWatch = watch(
     () => userStore.loginStatus,
-    async ok => {
-      if (ok) {
+    async (ok, prev) => {
+      if (ok && !prev) {
         await tryLoadDesignDataAfterLogin();
       }
-    },
-    { immediate: true }
+    }
   );
 
   // 20260913-chenweihua-同组件切换 :projectId 不会 remount，须 watch 后重新拉首页并灌画布
@@ -198,7 +204,8 @@ onMounted(async () => {
     }
   );
 
-  await deleteDiscardedDB();
+  // 2026-09-16 chenweihua：Dexie 清理不挡首屏拉数/灌画布
+  void deleteDiscardedDB();
   await tryLoadDesignDataAfterLogin();
   if (!route.query.templateId && !route.query.userTemplate) {
     mainStore.setEditorShellReady(true);

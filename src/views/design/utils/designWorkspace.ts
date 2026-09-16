@@ -25,6 +25,10 @@ export type WorkSpaceDiagnostics = {
   serialized?: any[];
   /** Fabric 画布实例 */
   canvas?: any;
+  /** 调用方传入：是否正在灌画布（避免循环依赖读 store） */
+  paintInFlight?: boolean;
+  /** 额外排查字段 */
+  extra?: Record<string, unknown>;
 };
 
 export type WarnWorkSpaceOptions = {
@@ -32,18 +36,75 @@ export type WarnWorkSpaceOptions = {
   showModal?: boolean;
 };
 
-/** 工作区丢失时弹窗（开发排错用，生产环境静默） */
+/** 工作区丢失时弹窗 + 详尽控制台/落盘（务必能追到触发栈） */
 export function warnWorkSpaceMissing(
   reason: string,
   context?: string,
   diagnostics?: WorkSpaceDiagnostics,
   options?: WarnWorkSpaceOptions
 ): void {
+  const caller = diagnostics?.caller ?? '(未传 caller)';
+  const tpl = diagnostics?.template;
+  const canvas = diagnostics?.canvas;
+  const paintInFlight = Boolean(diagnostics?.paintInFlight);
+
+  let stack = '';
+  try {
+    stack =
+      new Error('workspace-missing').stack
+        ?.split('\n')
+        .slice(1, 16)
+        .map(s => s.trim())
+        .join('\n') || '';
+  } catch {
+    /* ignore */
+  }
+
+  const canvasLen = canvas?.getObjects?.()?.length ?? '(no canvas)';
+  const tplObjLen = Array.isArray(tpl?.objects) ? tpl!.objects.length : '(no tpl.objects)';
+  const objectsLoaded = (tpl as any)?.objectsLoaded;
+  const detail: Record<string, unknown> = {
+    reason,
+    caller,
+    context: context ?? '(无)',
+    paintInFlight,
+    templateId: tpl?.id,
+    objectsLoaded,
+    templateObjectsLength: tplObjLen,
+    canvasObjectsLength: canvasLen,
+    href: typeof location !== 'undefined' ? location.href : '',
+    stack,
+    ...(diagnostics?.extra || {})
+  };
+
+  // 始终打控制台，便于生产也能从 DevTools 回看
+  console.warn('[workspace.lost]', detail);
+  void import('@/views/design/utils/designAudit')
+    .then(({ reportWorkSpaceLost, designAuditCritical }) => {
+      designAuditCritical('workspace.lost', detail);
+      return reportWorkSpaceLost(detail);
+    })
+    .catch(() => {});
+
   if (options?.showModal === false) {
     return;
   }
-  const caller = diagnostics?.caller ?? '(未传 caller)';
-  const msg = `【工作区丢失检测】原因：${reason}\n\ncaller: ${caller}\ncontext: ${context ?? '(无)'}\n\n已自动恢复工作区，请检查最近操作是否触发了异常删除。`;
+  const msg = [
+    '【工作区丢失检测】',
+    `原因：${reason}`,
+    `caller: ${caller}`,
+    `context: ${context ?? '(无)'}`,
+    `paintInFlight: ${paintInFlight}`,
+    `templateId: ${tpl?.id ?? '(无)'}`,
+    `objectsLoaded: ${String(objectsLoaded)}`,
+    `template.objects.length: ${tplObjLen}`,
+    `canvas.objects.length: ${canvasLen}`,
+    '',
+    '调用栈（节选）：',
+    stack || '(无法采集)',
+    '',
+    '已自动恢复工作区。完整诊断见控制台 [workspace.lost] 与 logs/workspace-loss.log'
+  ].join('\n');
   ElMessageBox.alert(msg, '工作区丢失（已自动恢复）', {
     confirmButtonText: '确定',
     type: 'warning'
@@ -57,14 +118,42 @@ export function warnWorkSpaceMissing(
 export function ensureWorkspaceFabricOnCanvasIfMissing(
   canvas: any,
   template: Template,
-  caller = 'ensureWorkspaceFabricOnCanvasIfMissing'
+  caller = 'ensureWorkspaceFabricOnCanvasIfMissing',
+  opts?: { paintInFlight?: boolean; silentIfEmptyDuringPaint?: boolean }
 ): void {
   if (canvas.getObjects().some((o: any) => o.id === WorkSpaceDrawType)) return;
 
+  const canvasLen = canvas.getObjects()?.length ?? 0;
+  // 灌画布 clear 后到 loadFromJSON 完成前：画布为空属正常，静默补回即可，勿弹「丢失」
+  if (opts?.silentIfEmptyDuringPaint && (opts.paintInFlight || canvasLen === 0)) {
+    ensureWorkSpaceInTemplate(template, `${caller}>silentRecover`, {
+      suppressModal: true,
+      repairAllMissingIds: true
+    });
+    const ws = createDefaultWorkSpacePlainObject(template);
+    const { type: _omitType, ...rectOpts } = ws;
+    canvas.add(new Rect(rectOpts as any));
+    canvas.renderAll();
+    console.info('[workspace.recover]', {
+      caller,
+      silent: true,
+      paintInFlight: opts?.paintInFlight,
+      canvasLen,
+      templateId: template.id
+    });
+    return;
+  }
+
   warnWorkSpaceMissing(
     'loadFromJSON 后画布上仍无工作区对象',
-    `templateId=${template.id || '未知'}, canvas.objects.length=${canvas.getObjects().length}`,
-    { caller, template, canvas }
+    `templateId=${template.id || '未知'}, canvas.objects.length=${canvasLen}`,
+    {
+      caller,
+      template,
+      canvas,
+      paintInFlight: opts?.paintInFlight,
+      extra: { note: '若 paintInFlight=true 或 canvasLen=0，多为切页/灌画布竞态而非用户删工作区' }
+    }
   );
 
   ensureWorkSpaceInTemplate(template, `${caller}>ensureWorkspaceFabricOnCanvasIfMissing`, {

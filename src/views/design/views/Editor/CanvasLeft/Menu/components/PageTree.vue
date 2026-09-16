@@ -459,6 +459,7 @@ const addChildToNestedTemplate = (path: number[]) => {
       current[path[i]].children.push({
         id: Date.now().toString(),
         name: `子页面${current[path[i]].children.length + 1}`,
+        parentId: current[path[i]].id,
         version: '1.0',
         zoom: 1,
         width: parentWidth,
@@ -494,7 +495,7 @@ const addChildToNestedTemplate = (path: number[]) => {
     }
   }
 
-  templatesStore.setTemplates(_templates);
+  templatesStore.setTemplates(_templates, { successTip: '子页面已创建' });
 };
 
 // 移动节点
@@ -525,6 +526,27 @@ const handleMove = (data: {
   }
 };
 
+/**
+ * 2026-09-16 chenweihua：从树中移除源节点后，校正目标 path。
+ * 原先只在「同级且同父」时减下标；跨层级（如顶层 [0] 拖进后面页的子级 [2,0]）不校正，
+ * 会挂错父节点——页面上看像成功，刷新后层级错乱（偶现，取决于拖的目标下标）。
+ */
+function adjustTargetPathAfterRemove(sourcePath: number[], targetPath: number[]): number[] {
+  const adjusted = [...targetPath];
+  if (sourcePath.length === 0 || adjusted.length === 0) return adjusted;
+  if (sourcePath.length > adjusted.length) return adjusted;
+
+  for (let i = 0; i < sourcePath.length - 1; i++) {
+    if (sourcePath[i] !== adjusted[i]) return adjusted;
+  }
+  const srcIdx = sourcePath[sourcePath.length - 1];
+  const level = sourcePath.length - 1;
+  if (srcIdx < adjusted[level]) {
+    adjusted[level]--;
+  }
+  return adjusted;
+}
+
 // 处理拖拽移动
 const handleDropMove = (sourcePath: number[], targetPath: number[], position: 'before' | 'after' | 'inside') => {
   // 不能移动到自己
@@ -539,18 +561,6 @@ const handleDropMove = (sourcePath: number[], targetPath: number[], position: 'b
   // 2026-09-15 chenweihua：勿用 structuredClone（响应式/不可克隆字段会 DataCloneError）
   const _templates = clonePlain(templates.value);
 
-  // 获取源节点并从原位置移除
-  const getNodeByPath = (path: number[]) => {
-    let current: any = _templates;
-    for (let i = 0; i < path.length - 1; i++) {
-      current = current[path[i]];
-      if (i < path.length - 2) {
-        current = current.children;
-      }
-    }
-    return { parent: current, index: path[path.length - 1] };
-  };
-
   const removeNodeByPath = (path: number[]) => {
     if (path.length === 1) {
       return _templates.splice(path[0], 1)[0];
@@ -563,49 +573,64 @@ const handleDropMove = (sourcePath: number[], targetPath: number[], position: 'b
   };
 
   const sourceNode = removeNodeByPath(sourcePath);
+  if (!sourceNode) return;
 
-  // 调整目标路径如果源节点目录与目标节点同级且同一父节点下索引需要减1：
-  const adjustedTargetPath = [...targetPath];
-  if (sourcePath.length === targetPath.length) {
-    const sameParent = sourcePath.slice(0, -1).every((val, i) => val === targetPath[i]);
-    if (sameParent && sourcePath[sourcePath.length - 1] < targetPath[targetPath.length - 1]) {
-      adjustedTargetPath[adjustedTargetPath.length - 1]--;
-    }
-  }
+  const adjustedTargetPath = adjustTargetPathAfterRemove(sourcePath, targetPath);
 
   // 插入到目标位置
   if (position === 'inside') {
-    // 最为目标节点子节点
     let targetNode: any = _templates[adjustedTargetPath[0]];
     for (let i = 1; i < adjustedTargetPath.length; i++) {
-      targetNode = targetNode.children[adjustedTargetPath[i]];
+      targetNode = targetNode?.children?.[adjustedTargetPath[i]];
     }
-    if (!targetNode.children) {
-      targetNode.children = [];
-    }
-    targetNode.children.push(sourceNode);
-    targetNode.expanded = true;
-  } else {
-    // 插入到目标节点的后面
-    if (adjustedTargetPath.length === 1) {
-      // 顶层
-      const insertIndex = position === 'before' ? adjustedTargetPath[0] : adjustedTargetPath[0] + 1;
-      _templates.splice(insertIndex, 0, sourceNode);
-    } else {
-      // 子节点
-      let parentNode: any = _templates[adjustedTargetPath[0]];
-      for (let i = 1; i < adjustedTargetPath.length - 1; i++) {
-        parentNode = parentNode.children[adjustedTargetPath[i]];
+    if (!targetNode) return;
+    // 最多三级：depth0/1/2；再往里塞改为挂到目标同级 after，避免深层丢层级
+    if (adjustedTargetPath.length >= 3) {
+      ElMessage.warning('页面最多支持三级（一级 / 二级 / 三级），已放到同级，未再向下嵌套');
+      const parentPath = adjustedTargetPath.slice(0, -1);
+      let parentNode: any = _templates[parentPath[0]];
+      for (let i = 1; i < parentPath.length; i++) {
+        parentNode = parentNode.children[parentPath[i]];
       }
-      const insertIndex =
-        position === 'before'
-          ? adjustedTargetPath[adjustedTargetPath.length - 1]
-          : adjustedTargetPath[adjustedTargetPath.length - 1] + 1;
-      parentNode.children.splice(insertIndex, 0, sourceNode);
+      sourceNode.parentId = parentNode.id;
+      parentNode.children.splice(adjustedTargetPath[adjustedTargetPath.length - 1] + 1, 0, sourceNode);
+    } else {
+      if (!targetNode.children) {
+        targetNode.children = [];
+      }
+      sourceNode.parentId = targetNode.id;
+      targetNode.children.push(sourceNode);
+      targetNode.expanded = true;
     }
+  } else if (adjustedTargetPath.length === 1) {
+    delete sourceNode.parentId;
+    const insertIndex = position === 'before' ? adjustedTargetPath[0] : adjustedTargetPath[0] + 1;
+    _templates.splice(insertIndex, 0, sourceNode);
+  } else {
+    let parentNode: any = _templates[adjustedTargetPath[0]];
+    for (let i = 1; i < adjustedTargetPath.length - 1; i++) {
+      parentNode = parentNode?.children?.[adjustedTargetPath[i]];
+    }
+    if (!parentNode?.children) return;
+    sourceNode.parentId = parentNode.id;
+    const insertIndex =
+      position === 'before'
+        ? adjustedTargetPath[adjustedTargetPath.length - 1]
+        : adjustedTargetPath[adjustedTargetPath.length - 1] + 1;
+    parentNode.children.splice(insertIndex, 0, sourceNode);
   }
 
-  templatesStore.setTemplates(_templates);
+  // 整树重写 parentId，再落库；成功后提示
+  const stamp = (list: any[], parentId: string | null) => {
+    for (const n of list) {
+      if (parentId) n.parentId = parentId;
+      else delete n.parentId;
+      if (n.children?.length && n.id) stamp(n.children, String(n.id));
+    }
+  };
+  stamp(_templates, null);
+
+  void templatesStore.setTemplates(_templates, { successTip: '页面层级已更新' });
 };
 
 // 移动嵌套模板
@@ -649,7 +674,7 @@ const moveNestedTemplate = (direction: string, path: number[]) => {
       break;
   }
 
-  templatesStore.setTemplates(_templates);
+  templatesStore.setTemplates(_templates, { successTip: '页面层级已更新' });
 };
 
 // 计算页面数
