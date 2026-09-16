@@ -1,0 +1,264 @@
+/**
+ * 20260916-chenweihua
+ * Studio 数据模型的唯一真源：节点、页面、文档、模板。
+ *
+ * 依赖：types/paint.ts（外观）、types/geometry.ts（几何）
+ * 被依赖：core/、stores/、repository/、engine/、components/ 全层
+ * 约束：
+ *   1. 所有坐标与尺寸都是「世界坐标」，不随画布缩放/平移变化；
+ *   2. components 数组的元素保持普通对象，不得整体转 reactive —— 2000 节点下
+ *      深层代理会让拖拽帧耗时翻数倍（文档 01 §5.2）；
+ *   3. 新增节点类型必须同时补 ComponentType、materials/ 工厂与渲染分支，缺一不可。
+ */
+
+import type { CanvasBackground, ComponentStyle } from './paint';
+import type { Point, Rect } from './geometry';
+
+/** 子路径锚点的手柄方向，用于平滑锚点的切线联动。 */
+export interface PathAnchor {
+  id: string;
+  x: number;
+  y: number;
+  /** 进入该锚点的控制手柄（相对锚点的偏移）。null 表示该侧为直线段 */
+  hIn: Point | null;
+  /** 离开该锚点的控制手柄（相对锚点的偏移） */
+  hOut: Point | null;
+  /** 平滑：拖一侧手柄时另一侧按切线反向联动 */
+  smooth: boolean;
+}
+
+/** 一条子路径。closed 时最后一个锚点的 hOut 连回第一个锚点的 hIn。 */
+export interface SubPath {
+  id: string;
+  anchors: PathAnchor[];
+  closed: boolean;
+}
+
+/** 布尔运算类型（文档 07 §1.4）。 */
+export type BoolOp = 'union' | 'subtract' | 'intersect' | 'exclude';
+
+/** 连线的进出边。 */
+export type PortSide = 'top' | 'right' | 'bottom' | 'left';
+
+/**
+ * 节点类型枚举。
+ * 白板类以 shape 前缀与设计类区分，便于按模式过滤素材与分流渲染内核。
+ * vector 为「参数化图形转曲」后的结果（文档 07 §1.1.3），不是可直接创建的素材。
+ */
+export type ComponentType =
+  // —— 设计/原型类 ——
+  | 'rect'
+  | 'ellipse'
+  | 'line'
+  | 'polygon'
+  | 'star'
+  | 'text'
+  | 'button'
+  | 'input'
+  | 'textarea'
+  | 'select'
+  | 'checkbox'
+  | 'radio'
+  | 'switch'
+  | 'image'
+  | 'icon'
+  | 'divider'
+  | 'avatar'
+  | 'badge'
+  | 'tag'
+  | 'progress'
+  | 'table'
+  | 'frame'
+  | 'group'
+  | 'scroll'
+  | 'modal'
+  | 'tabs'
+  | 'nav'
+  | 'card'
+  // —— 矢量路径（转曲后） ——
+  | 'vector'
+  // —— 白板类 ——
+  | 'sticky'
+  | 'pen'
+  | 'connector'
+  | 'comment'
+  | 'shapeRect'
+  | 'shapeRound'
+  | 'shapeEllipse'
+  | 'shapeTriangle'
+  | 'shapeDiamond'
+  | 'shapeHexagon'
+  | 'shapePentagon'
+  | 'shapeStar'
+  | 'shapeCross'
+  | 'shapeArrow'
+  | 'shapeTerminator'
+  | 'shapeParallelogram'
+  | 'shapeDocument'
+  | 'shapeDatabase'
+  | 'shapeCallout'
+  | 'shapeCloud'
+  | 'frameBoard'
+  | 'textBoard';
+
+/**
+ * 画布节点基类型。
+ * 文档 07 称其为 BaseNode，语义完全相同；此处沿用文档 02 的命名，
+ * 避免同一实体出现两个名字导致接手时判断不出是否同一类型。
+ */
+export interface ComponentSchema {
+  /** 全局唯一 ID，由 core/id.ts 生成，带类型前缀（如 rc_a1b2c3） */
+  id: string;
+  type: ComponentType;
+
+  // —— 几何（世界坐标）——
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  /** 旋转角度，顺时针为正，单位度 */
+  rotate: number;
+
+  // —— 结构 ——
+  /** 图层名，默认取素材 label */
+  name: string;
+  /** 同页内层级，越大越靠上 */
+  zIndex: number;
+  /** 锁定后不可拖拽/缩放/旋转 */
+  locked: boolean;
+  /** 隐藏后不渲染、不参与对齐候选 */
+  hidden: boolean;
+  groupId: string | null;
+  /** 所属容器（frame / scroll / group） */
+  parentId: string | null;
+
+  // —— 外观 ——
+  style: ComponentStyle;
+  /** 圆角（世界坐标 px）。number 为四角统一；数组顺序 [左上, 右上, 右下, 左下] */
+  radius: number | [number, number, number, number];
+  /** 整体透明度 0~1 */
+  opacity: number;
+
+  /** 类型专属属性。用宽泛类型容纳各节点差异，避免为每个字段单开列 */
+  props: Record<string, unknown>;
+
+  // —— 白板类专属（按 type 选用）——
+  /** 画笔路径：[x0,y0,x1,y1,...] 世界坐标，与 props.pressure 数组配合 */
+  points?: number[];
+  /** 连线起点：引用另一节点 id，或直接给自由坐标 */
+  from?: { id?: string; x?: number; y?: number; port?: PortSide };
+  /** 连线终点 */
+  to?: { id?: string; x?: number; y?: number; port?: PortSide };
+  /** 表格数据 */
+  cells?: string[][];
+}
+
+/**
+ * 矢量路径节点。
+ * 双击参数化图形经「转曲」生成（文档 07 §1.1.3）：老图形继续走参数化渲染，
+ * 只有用户真的要编辑节点时才付出路径化的性能代价。
+ */
+export interface VectorNode extends ComponentSchema {
+  type: 'vector';
+  /** 局部坐标系下的子路径集合，渲染时叠加节点的 left/top/rotate */
+  subPaths: SubPath[];
+  /** 填充规则，默认 nonzero */
+  fillRule: 'nonzero' | 'evenodd';
+  /** 布尔来源追溯，用于「分离回原始形状」 */
+  boolFrom?: { op: BoolOp; nodeIds: string[] };
+}
+
+/**
+ * 画布中的任一节点。
+ * 当前所有节点都以 ComponentSchema 承载；保留别名是为后续可能出现
+ * 不共享基础字段的节点类型留出扩展位（文档 07 已使用该名称）。
+ */
+export type StudioNode = ComponentSchema;
+
+/** 编辑模式。原型是设计模式下的面板页签，不是独立模式，故不在此枚举内。 */
+export type StudioMode = 'design' | 'whiteboard';
+
+/** 每页独立记忆的视图状态。 */
+export interface ViewState {
+  /** 平移量（屏幕 px） */
+  x: number;
+  y: number;
+  /** 缩放比，允许范围见 core/constants.ts */
+  zoom: number;
+}
+
+/** 评论钉。replies 仅前端组装用，不落库。 */
+export interface CommentPin {
+  id: string;
+  x: number;
+  y: number;
+  pageId: string;
+  authorId: string | null;
+  authorName: string;
+  authorColor: string;
+  content: string;
+  resolved: boolean;
+  /** 回复所属的父评论 id，顶层评论为 null */
+  parentId: string | null;
+  createdAt: number;
+  replies?: CommentPin[];
+}
+
+export interface StudioPage {
+  id: string;
+  name: string;
+  /** 组件列表。保持普通对象数组，不整体转 reactive（见文件头约束 2） */
+  components: ComponentSchema[];
+  comments: CommentPin[];
+  view: ViewState;
+  /** null 表示继承文档背景 */
+  background: CanvasBackground | null;
+}
+
+export interface StudioDocument {
+  id: string;
+  /** 业务编号，唯一，形如 ST202609160001 */
+  docNo: string;
+  name: string;
+  mode: StudioMode;
+  /** 画布逻辑尺寸（世界坐标），用于边界约束与缩略图录制 */
+  width: number;
+  height: number;
+  background: CanvasBackground;
+  pages: StudioPage[];
+  currentPageId: string;
+  /** 缩略图：本地为 dataURL，远程为 URL */
+  thumbnail: string;
+  starred: boolean;
+  ownerId: string | null;
+  /** 冗余统计，列表页直接展示，避免为了显示数量而加载全部组件 */
+  pageCount: number;
+  componentCount: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface StudioTemplate {
+  id: string;
+  name: string;
+  category: string;
+  mode: StudioMode;
+  cover: string;
+  /** 模板内容：一个完整页面的可复用部分 */
+  content: Pick<StudioPage, 'components' | 'background'>;
+  builtin: boolean;
+  useCount: number;
+}
+
+/** 页面内容在库中的落库形态（studio_page.content 列）。 */
+export interface PageContent {
+  nodes: ComponentSchema[];
+  comments: CommentPin[];
+  view: ViewState;
+  background: CanvasBackground | null;
+}
+
+/** 供布局算法使用的节点尺寸快照，避免算法层依赖完整节点对象。 */
+export interface NodeBox extends Rect {
+  id: string;
+}

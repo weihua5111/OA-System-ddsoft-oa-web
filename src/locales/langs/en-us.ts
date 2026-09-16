@@ -700,6 +700,8 @@ const local: App.I18n.Schema = {
     workai: 'Work AI',
     'collab-task': 'Collaboration Task',
     'icon-generator': 'Icon Generator',
+    // 20260916-chenweihua: Studio all-in-one design tool (fullscreen standalone page)
+    studio: 'Studio',
     'form-market': 'Form Market',
     'form-template': 'Form Template',
     'file-library': 'File Library',

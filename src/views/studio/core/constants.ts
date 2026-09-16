@@ -1,0 +1,111 @@
+/**
+ * 20260916-chenweihua
+ * 算法与交互阈值常量。所有数值门限集中在此，业务代码里不得再出现魔法数字。
+ *
+ * 依赖：无
+ * 被依赖：core/align.ts、core/snap.ts、core/spacing.ts、engine/、composables/
+ * 约束：带 _SCREEN 后缀的值是「屏幕像素」，使用时必须除以当前 zoom 换算到世界坐标；
+ *       带 _WORLD 后缀的值已经是世界坐标，不要再做换算（这是最容易出错的一处）。
+ */
+
+// ============================================================
+// 视图与缩放（文档 02 §2.3 ViewState）
+// ============================================================
+
+/** 最小缩放比。低于此值画布已无参考意义，继续缩小只会让用户迷失位置 */
+export const MIN_ZOOM = 0.02;
+/** 最大缩放比。与 Figma 上限一致，再放大是像素级检查之外的需求 */
+export const MAX_ZOOM = 64;
+/** 缩放档位步进倍率：Ctrl+滚轮与快捷键共用，保证两种操作落到同一档位 */
+export const ZOOM_STEP = 1.2;
+/** 默认画布逻辑尺寸。与后端新建项目时创建首页的尺寸保持一致 */
+export const DEFAULT_CANVAS_WIDTH = 1440;
+export const DEFAULT_CANVAS_HEIGHT = 900;
+
+// ============================================================
+// 对齐与吸附（文档 09 §2.5、§3.2）
+// ============================================================
+
+/**
+ * 参考线吸附阈值（屏幕像素）。
+ * 用屏幕像素而非世界坐标：缩放到 800% 时 6 世界像素只有 0.75 屏幕像素，根本吸不住；
+ * 缩到 5% 时 6 世界像素有 120 屏幕像素，会把远处的对象也吸过来。
+ * 因此阈值必须随 zoom 换算，换算后统一为 6 / zoom（世界坐标）。
+ */
+export const SNAP_THRESHOLD_SCREEN = 6;
+/** 网格吸附阈值（屏幕像素）。网格与参考线互斥，见 core/snap.ts */
+export const GRID_SNAP_THRESHOLD_SCREEN = 4;
+/** 网格默认间距（世界坐标），用户可在偏好中改 */
+export const GRID_DEFAULT_SIZE = 8;
+
+/**
+ * 参考线候选裁剪范围：以被拖对象包围盒为中心向外扩展「视口尺寸 × 该倍率」。
+ * 依据：对齐只在双方都可见时才有意义，远处对象对齐了用户也看不到，
+ * 反而会造成「为什么吸住了」的困惑（文档 09 §2.3）。
+ */
+export const GUIDE_CANDIDATE_PAD_RATIO = 1.5;
+/** 视口内对象数超过该值时才启用候选裁剪，避免小文档白跑一次空间索引查询 */
+export const GUIDE_CANDIDATE_TRIM_THRESHOLD = 400;
+
+/** 等间距判定容差（世界坐标，单位 px）。0.5 与 Figma 观感一致 */
+export const GAP_TOLERANCE = 0.5;
+/** 等间距标记的显示阈值：小于该值的间距不显示，避免元素挨太近时标记糊成一团 */
+export const GAP_MIN_DISPLAY = 2;
+/** 等间距 L2 邻域检测的邻居上限，超过则只做 L1 局部检测（文档 09 §3.2） */
+export const GAP_NEIGHBOR_LIMIT = 50;
+
+/** 旋转手势的吸附步长（度）。按住 Shift 时按该步长吸附 */
+export const ROTATE_SNAP_STEP = 15;
+/** 拖拽起手阈值（屏幕像素）。小于该位移视为点击而非拖拽，避免误触发历史记录 */
+export const DRAG_START_THRESHOLD = 3;
+/** 选择手柄的命中容差（屏幕像素），比视觉尺寸略大以便点中 */
+export const HANDLE_HIT_TOLERANCE = 4;
+
+// ============================================================
+// 矢量与布尔（文档 07 §1.4、§1.5）
+// ============================================================
+
+/**
+ * 布尔运算的定点放大倍数。
+ * clipper-lib 只接受整数坐标，放大 1000 倍后按整数运算，
+ * 再除回来可保留 0.001px 精度 —— 远超视觉分辨率，且不会溢出 double 安全整数范围。
+ */
+export const BOOL_SCALE = 1000;
+/** 贝塞尔展平为直线的最大误差（世界坐标 px），仅在布尔运算前使用 */
+export const FLATTEN_TOLERANCE = 0.2;
+/** 路径点数超过该值时把布尔运算转入 Web Worker，避免阻塞主线程（文档 07 §1.5） */
+export const BOOL_WORKER_POINT_LIMIT = 5000;
+/** 共线点合并的夹角容差（度），布尔结果出口调用一次以压缩节点数 */
+export const COLLINEAR_ANGLE_TOLERANCE = 0.5;
+/** 路径锚点的最小间距（世界坐标 px），防止用户把两个锚点叠在一起产生退化段 */
+export const ANCHOR_MIN_DISTANCE = 0.5;
+
+// ============================================================
+// 持久化与容量（文档 02 §6.1、文档 05 P1-M5-11）
+// ============================================================
+
+/**
+ * 自动保存防抖时长。
+ * 取 900ms：低于此值会在连续拖动中频繁触发序列化，高于 1s 则用户关页面前可能丢改动。
+ * 另外在 visibilitychange 隐藏时无条件 flush 一次，兜住"关页面"这一路径。
+ */
+export const AUTOSAVE_DEBOUNCE_MS = 900;
+/** 版本历史保留条数上限，超出后按时间淘汰最旧的 */
+export const VERSION_KEEP_COUNT = 30;
+/** 单页 content 的字符数上限。与后端 StudioPageApplicationService 的校验保持一致 */
+export const MAX_CONTENT_CHARS = 1_400_000;
+/** 列表缩略图的目标宽度（px），按此宽度等比缩放后存 dataURL */
+export const THUMBNAIL_WIDTH = 320;
+
+// ============================================================
+// 性能预算（文档 09 §5.1）
+// ============================================================
+
+/** 60fps 下单帧预算（ms）。新增每帧任务时以此为上限自查 */
+export const FRAME_BUDGET_MS = 16.67;
+/** 拖拽中每帧最多重建一次覆盖层，超过则跳过绘制只更新数据 */
+export const OVERLAY_MAX_REPAINT_PER_FRAME = 1;
+/** 视口裁剪的预加载边距（屏幕像素），滚动/平移时提前挂载即将进入视口的节点 */
+export const VIEWPORT_CULL_MARGIN = 200;
+/** 超过该节点数时启用视口裁剪；小文档全量挂载反而更快（省去每帧求交） */
+export const VIEWPORT_CULL_THRESHOLD = 300;

@@ -1,5 +1,4 @@
 import type { RouteComponent } from 'vue-router';
-import type { LastLevelRouteKey } from '@elegant-router/types';
 
 export const extendedViews: Record<string, RouteComponent | (() => Promise<RouteComponent>)> = {
   // 20260422-Fix: CRM路由双层crm问题 - 在此注册扁平化CRM视图（从 src/views/crm/ 目录）
@@ -43,6 +42,12 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   'wecom_hall': () => import('@/views/wecom/wecom-hall.vue'),
   'wecom_hall_id': () => import('@/views/wecom/hall/[id].vue'),
   'wecom_services': () => import('@/views/wecom/wecom-services.vue'),
+
+  // 20260916-chenweihua: Studio 综合设计工具（低代码可视化编辑 + 高性能预览 + 白板）
+  // 必须在此登记：transform.ts 的 getViewName() 在 views[view] 不存在时抛错，
+  // 整条路由会被 catch 后丢弃，结果是路由表里没有 /studio → 404（/system/role 踩过同样的坑）。
+  // 视图目录是 src/views/studio/，但对外只暴露一个入口视图，子路由与三形态切换都在外壳内部完成。
+  'studio': () => import('@/views/studio/index.vue'),
 
   // 20260809-ChenWeihua-Fix: /system/role 404 修复
   // 角色管理 view key（system_role、system_role_auth_user、system_role_auth-user）

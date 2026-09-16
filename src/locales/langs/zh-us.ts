@@ -1013,6 +1013,8 @@ const local: App.I18n.Schema = {
     info_system: '信息系统',
     info_video: '视频',
     'project_project_detail-v2': '项目详情V2',
+    // 20260916-chenweihua：Studio 综合设计工具（全屏独立页，仅用于浏览器标题栏与页签）
+    studio: 'Studio 综合设计工具',
     'svc-login-editor': '登录编辑器',
     'svc-login-settings': '登录设置',
     workbuddy: '工作助手',

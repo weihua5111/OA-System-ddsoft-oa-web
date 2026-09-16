@@ -1,0 +1,391 @@
+/**
+ * 20260916-chenweihua
+ * Studio 模块样式：Figma UI3 设计令牌 + 骨架布局。
+ *
+ * 依赖：无（纯 CSS，由 index.vue 引入，随组件懒加载按需注入）
+ * 被依赖：index.vue、components/Toolbar.vue、components/PanelLeft.vue、components/PanelRight.vue
+ * 约束：
+ *   1. 所有选择器以 .studio- 开头（见文档 01 §8.2），不产生全局选择器污染 OA 后台；
+ *   2. 主题令牌挂在 .studio-app 上而非 :root —— Studio 是全屏独立页，
+ *      不继承也不覆盖 OA 的 Naive UI 主题变量，避免两边互相污染；
+ *   3. 尺寸令牌与 core/constants.ts 的分工：这里只管「布局尺寸」，
+ *      算法阈值一律走 JS 常量，二者不重叠。
+ */
+
+.studio-app {
+  /* ===== 尺寸令牌（文档 06 §4.2）===== */
+  --studio-topbar-h: 48px;
+  --studio-panel-w: 240px;
+  --studio-panel-w-collapsed: 48px;
+  --studio-statusbar-h: 32px;
+  --studio-rail-w: 40px;
+  --studio-row-h: 28px;
+  --studio-radius-sm: 4px;
+  --studio-radius-md: 6px;
+  --studio-radius-lg: 13px;
+
+  /* ===== 字体（文档 06 §4.5）=====
+     Figma 界面字号 11–13px，这是它「工具感」的来源；
+     照搬 OA 后台的 14px 基准会让面板显得臃肿、单屏信息量骤减。 */
+  --st-font: Inter, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --st-font-size-xs: 11px;
+  --st-font-size-sm: 12px;
+  --st-font-size-md: 13px;
+  --st-line-height: 1.5;
+
+  /* ===== 颜色令牌 — 浅色（默认，文档 06 §4.3）===== */
+  --st-bg: #ffffff;
+  --st-bg-canvas: #f5f5f5;
+  --st-bg-hover: #f0f0f0;
+  --st-bg-active: #e5e5e5;
+  --st-border: #e5e5e5;
+  --st-border-strong: #d9d9d9;
+  --st-text: #1e1e1e;
+  --st-text-2: #757575;
+  --st-text-3: #b3b3b3;
+  --st-accent: #0d99ff;
+  --st-accent-weak: rgba(13, 153, 255, 0.12);
+  --st-danger: #f24822;
+  --st-warn: #ffcd29;
+  --st-guide: #f24822;
+  --st-gap-mark: #f24822;
+
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+
+  font-family: var(--st-font);
+  font-size: var(--st-font-size-md);
+  line-height: var(--st-line-height);
+  color: var(--st-text);
+  background: var(--st-bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ===== 颜色令牌 — 深色（文档 06 §4.3）===== */
+.studio-app[data-theme='dark'] {
+  --st-bg: #2c2c2c;
+  --st-bg-canvas: #1e1e1e;
+  --st-bg-hover: #383838;
+  --st-bg-active: #444444;
+  --st-border: #383838;
+  --st-border-strong: #444444;
+  --st-text: #ffffff;
+  --st-text-2: #b3b3b3;
+  --st-text-3: #757575;
+  /* 选中蓝在深色下保持不变：Figma 自身的品牌色不随主题漂移 */
+  --st-accent: #0d99ff;
+  --st-accent-weak: rgba(13, 153, 255, 0.18);
+  /* 深色底上纯红对比度过低，提亮到 #ff6b57 才能看清 */
+  --st-guide: #ff6b57;
+  --st-gap-mark: #ff6b57;
+}
+
+/* ============================================================
+   顶栏
+   ============================================================ */
+
+.studio-topbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: var(--studio-topbar-h);
+  padding: 0 8px;
+  border-bottom: 1px solid var(--st-border);
+  background: var(--st-bg);
+}
+
+.studio-topbar__left,
+.studio-topbar__right {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.studio-topbar__right {
+  justify-content: flex-end;
+}
+
+.studio-topbar__center {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+.studio-logo {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  color: var(--st-accent);
+}
+
+.studio-file-name {
+  overflow: hidden;
+  font-size: var(--st-font-size-md);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-seg {
+  display: flex;
+  padding: 2px;
+  background: var(--st-bg-hover);
+  border-radius: var(--studio-radius-md);
+}
+
+.studio-seg__item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 10px;
+  font-size: var(--st-font-size-sm);
+  color: var(--st-text-2);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: var(--studio-radius-sm);
+  transition:
+    background-color 0.12s ease,
+    color 0.12s ease;
+}
+
+.studio-seg__item:hover {
+  color: var(--st-text);
+}
+
+/* 选中态用白底 + 主色文字，与 Figma 的 segmented control 一致：
+   深色下白底会刺眼，因此改用 bg-active */
+.studio-seg__item.is-active {
+  color: var(--st-accent);
+  background: var(--st-bg);
+}
+
+.studio-icon-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  font-size: 16px;
+  color: var(--st-text-2);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: var(--studio-radius-sm);
+  transition:
+    background-color 0.12s ease,
+    color 0.12s ease;
+}
+
+.studio-icon-btn:hover {
+  color: var(--st-text);
+  background: var(--st-bg-hover);
+}
+
+.studio-icon-btn.is-active {
+  color: var(--st-accent);
+  background: var(--st-accent-weak);
+}
+
+/* 文字按钮：顶栏右侧的「预览」用 */
+.studio-text-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 10px;
+  font-size: var(--st-font-size-sm);
+  color: var(--st-text);
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid var(--st-border-strong);
+  border-radius: var(--studio-radius-md);
+}
+
+.studio-text-btn:hover {
+  background: var(--st-bg-hover);
+}
+
+/* 缩放读数：定宽避免数字变化时右侧按钮跟着抖动 */
+.studio-zoom-text {
+  min-width: 48px;
+  font-size: var(--st-font-size-sm);
+  color: var(--st-text-2);
+  text-align: center;
+  cursor: pointer;
+  user-select: none;
+}
+
+/* ============================================================
+   主体三栏
+   ============================================================ */
+
+.studio-body {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.studio-panel {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: var(--studio-panel-w);
+  overflow: hidden;
+  background: var(--st-bg);
+  transition: width 0.16s ease;
+}
+
+.studio-panel--left {
+  border-right: 1px solid var(--st-border);
+}
+
+.studio-panel--right {
+  border-left: 1px solid var(--st-border);
+}
+
+/* 折叠后只留图标栏；内容整体隐藏，避免出现被压扁的半截面板 */
+.studio-panel.is-collapsed {
+  width: var(--studio-panel-w-collapsed);
+}
+
+.studio-panel.is-collapsed .studio-panel__title,
+.studio-panel.is-collapsed .studio-panel__content {
+  display: none;
+}
+
+.studio-panel__head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 40px;
+  padding: 0 4px 0 8px;
+  border-bottom: 1px solid var(--st-border);
+}
+
+.studio-panel__title {
+  flex: 1 1 auto;
+  overflow: hidden;
+  font-size: var(--st-font-size-sm);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 面板内的图标竖栏（Figma 的 rail） */
+.studio-rail {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+  align-items: center;
+  width: var(--studio-rail-w);
+  padding: 4px 0;
+  border-right: 1px solid var(--st-border);
+}
+
+/* 面板主体：竖向 rail + 内容区 */
+.studio-panel__body {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.studio-panel__content {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden auto;
+}
+
+/* 占位文案：M1 阶段各面板尚无内容，用一句明确的说明替代空白 */
+.studio-panel__empty {
+  padding: 16px 12px;
+  font-size: var(--st-font-size-sm);
+  line-height: 1.7;
+  color: var(--st-text-3);
+}
+
+/* ============================================================
+   画布
+   ============================================================ */
+
+.studio-canvas {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  background-color: var(--st-bg-canvas);
+  /* 网格用两层 repeating-linear-gradient 实现：不依赖 DOM 节点，
+     平移缩放时只需改 background-position/size，比铺 div 便宜得多 */
+  background-image:
+    repeating-linear-gradient(to right, rgba(0, 0, 0, 0.04) 0 1px, transparent 1px 100%),
+    repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.04) 0 1px, transparent 1px 100%);
+  background-size: 16px 16px;
+}
+
+.studio-app[data-theme='dark'] .studio-canvas {
+  background-image:
+    repeating-linear-gradient(to right, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 100%),
+    repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 100%);
+}
+
+/* 画布中央的提示块。M1 用于说明当前是骨架，避免用户误以为功能坏了 */
+.studio-canvas__hint {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  max-width: 360px;
+  padding: 16px 20px;
+  font-size: var(--st-font-size-sm);
+  line-height: 1.8;
+  color: var(--st-text-2);
+  text-align: center;
+  background: var(--st-bg);
+  border: 1px solid var(--st-border);
+  border-radius: var(--studio-radius-lg);
+  transform: translate(-50%, -50%);
+}
+
+.studio-canvas__hint-title {
+  margin-bottom: 6px;
+  font-size: var(--st-font-size-md);
+  font-weight: 600;
+  color: var(--st-text);
+}
+
+/* ============================================================
+   底栏
+   ============================================================ */
+
+.studio-statusbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: var(--studio-statusbar-h);
+  padding: 0 8px;
+  font-size: var(--st-font-size-xs);
+  color: var(--st-text-2);
+  border-top: 1px solid var(--st-border);
+  background: var(--st-bg);
+}
+
+.studio-statusbar__spacer {
+  flex: 1 1 auto;
+}
+
+.studio-statusbar__slot {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}

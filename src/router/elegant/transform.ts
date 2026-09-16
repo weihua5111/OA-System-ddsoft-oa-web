@@ -470,6 +470,7 @@ const routeMap: RouteMap = {
   "social-callback": "/social-callback",
   "specialsystem": "/specialsystem",
   "specialsystem_specialsystem": "/specialsystem/specialsystem",
+  "studio": "/studio",
   "svc-login-editor": "/svc-login-editor",
   "svc-login-settings": "/svc-login-settings",
   "system": "/system",

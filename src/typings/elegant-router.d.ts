@@ -324,6 +324,7 @@ declare module "@elegant-router/types" {
     "social-callback": "/social-callback";
     "specialsystem": "/specialsystem";
     "specialsystem_specialsystem": "/specialsystem/specialsystem";
+    "studio": "/studio";
     "svc-login-editor": "/svc-login-editor";
     "svc-login-settings": "/svc-login-settings";
     "system": "/system";
@@ -517,6 +518,7 @@ declare module "@elegant-router/types" {
     | "session"
     | "social-callback"
     | "specialsystem"
+    | "studio"
     | "svc-login-editor"
     | "svc-login-settings"
     | "system"
@@ -852,6 +854,7 @@ declare module "@elegant-router/types" {
     | "info_special"
     | "info_system"
     | "info_video"
+    | "studio"
     | "wecom_hall"
     | "wecom"
     | "wecom_wecom-training"

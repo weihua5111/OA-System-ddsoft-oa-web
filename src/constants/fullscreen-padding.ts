@@ -15,6 +15,7 @@ export const FULLSCREEN_NO_PADDING_PREFIXES = [
   '/wecom', // 企业微信主页外壳（不加边距）；/wecom/xxx 业务子页按常规页面处理
   '/home', // 首页外壳
   '/design', // 页面设计器
+  '/studio', // Studio 综合设计工具（编辑器三栏铺满视口，加边距会挤压画布并撑出滚动条）
   '/svc/login-editor', // 登录页设计编辑器（全屏拖拽）
   '/login', // 登录
   '/social-callback', // 第三方回调

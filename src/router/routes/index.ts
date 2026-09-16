@@ -134,6 +134,29 @@ const customRoutes: CustomRoute[] = [
       constant: true
     }
   },
+  // ============================================================
+  // Studio 综合设计工具（20260916-新增）
+  //   BlankLayout 全屏承载：编辑器三栏铺满视口，后台框架会严重挤压画布。
+  //   constant: true → 免登录直接访问，便于开发期与演示期使用。
+  //   访问地址：http://localhost:9527/studio
+  //   视图在 extended-views.ts 中登记为 'studio'（同文件的 /system/role 注释说明了原因）。
+  // ============================================================
+  {
+    name: 'studio',
+    path: '/studio',
+    component: 'layout.blank$view.studio',
+    meta: {
+      title: 'Studio 综合设计工具',
+      i18nKey: 'route.studio',
+      icon: 'lucide:pen-tool',
+      order: 50,
+      constant: true,
+      // 20260916-chenweihua：一期不挂侧边栏菜单（文档 01 §2.4 已定）。
+      // Studio 是全屏独立页，混进 OA 菜单等于让菜单模块多出一条指向自定义布局的项；
+      // 需要入口时把此值改为 false 即可，路由本身已经可以直接访问。
+      hideInMenu: true
+    }
+  },
   // Design module: blank layout + design-entry shells (isolated from main Naive UI app).
   // 20260328-???-fix: parent 'design' route MUST have component: 'layout.blank'
   // or elegant-router's customRoutes merge crashes with:
@@ -1364,6 +1387,9 @@ export function createStaticRoutes() {
     // 排除自动生成的 collab-task 路由（customRoutes 中已手动注册完整版本，且任务详情带 :id? 动态参数，
     //   避免同名重复注册时静态版覆盖动态版导致详情页拿不到 route.params.id）
     if (name === 'collab-task') return false;
+    // 排除自动生成的 studio 路由（customRoutes 中已手动注册为 blank + constant: true，
+    //   同名会导致同一路径注册两条路由，/studio 出现重复匹配）
+    if (name === 'studio') return false;
     // 排除 design 路由（由 customRoutes 中的 design-entry 替代）
     if (!name.startsWith('design')) return true;
     if (name.startsWith('design-entry')) return true;
