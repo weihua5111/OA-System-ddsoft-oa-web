@@ -6,7 +6,9 @@ import { WorkSpaceDrawType } from '@/views/design/configs/canvas';
 import { dragSnapCoordinator } from '@/views/design/app/dragSnapCoordinator';
 import type { ResizeEdge } from '@/views/design/app/dragSnapCoordinator';
 import { dragDebugLog, dragDebugWarn } from '@/views/design/app/dragDebug';
-import { SNAP_ON_LINE, SNAP_TOLERANCE } from '@/views/design/app/snapPolicy';
+import { isSnapEligibleObject } from '@/views/design/app/getSnapCandidates';
+import { buildEqualDistanceSet, countRoundedDistances } from '@/views/design/app/equalDistance';
+import { SNAP_ON_LINE, SNAP_TOLERANCE, worldSnapTolerance } from '@/views/design/app/snapPolicy';
 
 // 20260318-陈伟华-间距信息：含线段端点与可选项闭合矩形，用于间距时绘制参考线格式的彩色填充条
 type SpacingInfo = {
@@ -136,6 +138,8 @@ export class FabricSpacing extends Disposable {
   private cachedTargetObjects: { rect: any; obj: FabricObject }[] | null = null;
   // 2026-09-13 chenweihua：静物两两间距缓存；拖动中静物不动，每帧复用，同间距结果与全量扫描等价
   private staticGapsCache: SpacingInfo[] | null = null;
+  // 2026-09-17 chenweihua：静物距离计数（与 staticGapsCache 同生同灭），同距判定不再每帧全表重计
+  private staticDistanceCounts: Map<number, number> | null = null;
   // 2026-09-13 chenweihua：对象索引表，供 pairKey 去重；与静物缓存同生同灭
   private objIndexMapCache: Map<FabricObject, number> | null = null;
   private isRendering = false; // 防止重复渲染
@@ -208,6 +212,9 @@ export class FabricSpacing extends Disposable {
   }
 
   private onObjectMoving(e: any) {
+    // 2026-09-17 chenweihua：resize 分模——缩放中不跑移动间距/边对齐提案
+    if (dragSnapCoordinator.getMode() === 'resize') return;
+
     this.lastMoveEvent = e;
     this.needsUpdate = true;
     const activeObj = e.target;
@@ -220,6 +227,7 @@ export class FabricSpacing extends Disposable {
 
     // 2026-09-13 chenweihua：与 Guide/Grid 共用一帧：先算间距/边对齐并提案，再统一 flush
     dragSnapCoordinator.requestWork('spacing', activeObj, () => {
+      if (dragSnapCoordinator.getMode() === 'resize') return;
       if (!this.needsUpdate || !this.activeObject) return;
       this.calculate(this.lastMoveEvent || e);
       this.needsUpdate = false;
@@ -396,16 +404,8 @@ export class FabricSpacing extends Disposable {
   private updateEdgeAlignmentCache(activeObj: FabricObject) {
     if (!this.cachedTargetObjects) {
       // 20260318-陈伟华-排除工作区，仅参与设计元素之间的边对齐与间距
-      const objects = this.canvas
-        .getObjects()
-        .filter(
-          obj =>
-            obj.visible &&
-            !obj.name?.toLowerCase().includes('reference') &&
-            !(obj as any).gridLine &&
-            (obj as any).id !== WorkSpaceDrawType &&
-            obj !== activeObj
-        );
+      // 2026-09-17 chenweihua：过滤统一走 isSnapEligibleObject
+      const objects = this.canvas.getObjects().filter(obj => isSnapEligibleObject(obj, activeObj));
       this.cachedTargetObjects = objects.map(obj => ({
         obj,
         rect: obj.getBoundingRect()
@@ -755,7 +755,7 @@ export class FabricSpacing extends Disposable {
               ? live.top
               : live.top + live.height;
       const abs = Math.abs(a.coord - cur);
-      if (abs > SNAP_TOLERANCE) continue;
+      if (abs > worldSnapTolerance()) continue;
       if (!best[edge] || abs < best[edge]!.abs) {
         best[edge] = { value: a.coord, abs };
       }
@@ -1219,17 +1219,12 @@ export class FabricSpacing extends Disposable {
   private ensureScaleCache(activeObj: FabricObject) {
     if (this.cachedTargetObjects) return;
     // 20260318-陈伟华-排除工作区，仅参与设计元素之间的边对齐与间距
-    const objects = this.canvas
-      .getObjects()
-      .filter(
-        (obj: any) =>
-          obj.visible &&
-          !obj.name?.toLowerCase().includes('reference') &&
-          !obj.gridLine &&
-          obj.id !== WorkSpaceDrawType &&
-          obj !== activeObj &&
-          (!activeObj.group || obj.group !== activeObj.group)
-      );
+    // 2026-09-17 chenweihua：公共判定 + 同组排除（缩放场景原有规则）
+    const objects = this.canvas.getObjects().filter((obj: any) => {
+      if (!isSnapEligibleObject(obj, activeObj)) return false;
+      if (activeObj.group && obj.group === activeObj.group) return false;
+      return true;
+    });
     this.cachedTargetObjects = objects.map((obj: FabricObject) => ({
       obj,
       rect: obj.getBoundingRect()
@@ -1242,6 +1237,7 @@ export class FabricSpacing extends Disposable {
   private invalidateStaticCache() {
     this.cachedTargetObjects = null;
     this.staticGapsCache = null;
+    this.staticDistanceCounts = null;
     this.objIndexMapCache = null;
     this.cachedWorkSpaceDraw = undefined;
     this.cachedWorkSpaceRect = null;
@@ -1251,12 +1247,15 @@ export class FabricSpacing extends Disposable {
   private rebuildStaticGapsFromCache() {
     if (!this.cachedTargetObjects) {
       this.staticGapsCache = null;
+      this.staticDistanceCounts = null;
       this.objIndexMapCache = null;
       return;
     }
     this.objIndexMapCache = new Map();
     this.canvas.getObjects().forEach((obj, idx) => this.objIndexMapCache!.set(obj, idx));
     this.staticGapsCache = this.buildStaticGaps(this.cachedTargetObjects);
+    // 2026-09-17 chenweihua：拖拽内固定静物距离直方图，同距判定增量叠加活动边
+    this.staticDistanceCounts = countRoundedDistances(this.staticGapsCache.map(g => g.distance));
   }
 
   /** 2026-09-13 chenweihua：pair 去重键，与历史全量扫描一致 */
@@ -1645,8 +1644,9 @@ export class FabricSpacing extends Disposable {
     if (nearestBottom) this.spacings.push(nearestBottom);
 
     // 2026-09-13 chenweihua：功能2 增量——静物间距用缓存（同间距同色仍靠全量静物间隙+活动最近间隙合并分组）
+    const activeOnly = this.spacings.slice();
     const addedPairs = new Set<string>();
-    this.spacings.forEach(s => {
+    activeOnly.forEach(s => {
       addedPairs.add(this.getSpacingPairKey(s.obj1, s.obj2, s.isHorizontal));
     });
     if (this.staticGapsCache) {
@@ -1667,18 +1667,11 @@ export class FabricSpacing extends Disposable {
       return true;
     });
 
-    // 统计所有间距中出现次数>=2的距离值，标记为相等间距
-    const allSpacingDistances = this.spacings.map(s => Math.round(s.distance));
-    const distanceCounts = new Map<number, number>();
-    allSpacingDistances.forEach(dist => {
-      if (dist > 0 && dist < 5000) {
-        distanceCounts.set(dist, (distanceCounts.get(dist) || 0) + 1);
-      }
-    });
-    const equalDistances = new Set<number>();
-    distanceCounts.forEach((count, distance) => {
-      if (count >= 2) equalDistances.add(distance);
-    });
+    // 2026-09-17 chenweihua：同距集合 = 静物直方图 + 本帧活动边（≤4），与全量再统计等价
+    const equalDistances = buildEqualDistanceSet(
+      this.staticDistanceCounts,
+      activeOnly.map(s => s.distance)
+    );
     this.spacings.forEach(spacing => {
       spacing.isEqualDistance = equalDistances.has(Math.round(spacing.distance));
     });
@@ -1703,7 +1696,10 @@ export class FabricSpacing extends Disposable {
 
     // 检测并应用间距吸附
     if (!options?.skipPositionSnap) {
-      this.applySpacingSnap(activeObj, allSpacingDistances);
+      this.applySpacingSnap(
+        activeObj,
+        this.spacings.map(s => Math.round(s.distance))
+      );
     }
 
     // 检测高度相近的元素对
@@ -2428,7 +2424,7 @@ export class FabricSpacing extends Disposable {
     // 20260317-陈伟华-前置检查：当无corner或缓存对象时直接返回
     if (!corner || !this.cachedTargetObjects) return;
     // 2026-09-14 chenweihua：只在真正贴近时吸附/画线
-    const tolerance = SNAP_TOLERANCE;
+    const tolerance = worldSnapTolerance();
     const edges: {
       orientation: 'vertical' | 'horizontal';
       value: number;
@@ -2570,7 +2566,7 @@ export class FabricSpacing extends Disposable {
     if (!this.cachedTargetObjects) return;
 
     const activeRect = activeRectIn || activeObj.getBoundingRect();
-    const tolerance = SNAP_TOLERANCE; // 2026-09-14 chenweihua：统一专业吸附容差
+    const tolerance = worldSnapTolerance(); // 2026-09-14 chenweihua：统一专业吸附容差
     const zeroTolerance = SNAP_ON_LINE;
     const uniqueKeys = new Set<string>();
 

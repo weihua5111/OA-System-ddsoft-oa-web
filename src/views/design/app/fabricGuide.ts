@@ -2,9 +2,11 @@ import type { ActiveSelection, Canvas, Object as FabricObject, Group, StaticCanv
 import { Point, util } from 'fabric';
 import { Disposable } from '@/views/design/utils/lifecycle';
 import { check } from '@/views/design/utils/check';
-import { SpatialHash } from '@/views/design/app/SpatialHash';
+import { AlignLineMap, topKOffsets } from '@/views/design/app/alignLineMap';
+import { GeomCache } from '@/views/design/app/geomCache';
 import { dragSnapCoordinator } from '@/views/design/app/dragSnapCoordinator';
-import { SNAP_ON_LINE, SNAP_TOLERANCE } from '@/views/design/app/snapPolicy';
+import { isSnapEligibleObject } from '@/views/design/app/getSnapCandidates';
+import { SNAP_ON_LINE, worldSnapTolerance } from '@/views/design/app/snapPolicy';
 
 type VerticalLineCoords = {
   x: number;
@@ -34,7 +36,6 @@ const Keys = <T extends object>(obj: T): (keyof T)[] => {
 export class FabricGuide extends Disposable {
   private canvasEvents;
 
-  private aligningLineMargin = SNAP_TOLERANCE; // 2026-09-14：统一专业吸附容差
   private aligningLineWidth = 1;
   private aligningLineColor = '#F68066';
 
@@ -48,12 +49,12 @@ export class FabricGuide extends Disposable {
   // 20260321-陈伟华：性能优化：将耗时的 traversAllObjects 计算推迟到 RAF，与 Fabric.js 渲染帧同步，
   // 避免每次 object:moving 都执行 O(n) 对象遍历 + O(n²) 对齐计算，显著减少渲染掉帧卡顿
   private guidePendingTarget: FabricObject | null = null;
-  private guidePendingCanvasObjects: FabricObject[] | null = null;
-  // 2026-09-13 chenweihua：仅作候选预过滤，traversAllObjects/snap 语义不变
-  private spatialHash = new SpatialHash(100);
-  // 2026-09-14 chenweihua：同一次拖拽内复用兄弟列表与空间索引
+  // 2026-09-14 chenweihua：同一次拖拽内复用兄弟列表
   private guideSiblingCache: FabricObject[] | null = null;
-  private spatialHashReady = false;
+  // 2026-09-17 chenweihua：Phase2 LineMap + 静物几何缓存（拖拽内建一次）
+  private alignLineMap = new AlignLineMap();
+  private geomCache = new GeomCache();
+  private lineMapReady = false;
 
   constructor(private readonly canvas: Canvas) {
     super();
@@ -61,9 +62,10 @@ export class FabricGuide extends Disposable {
     const mouseUp = () => {
       dragSnapCoordinator.settleRelease();
       this.guidePendingTarget = null;
-      this.guidePendingCanvasObjects = null;
       this.guideSiblingCache = null;
-      this.spatialHashReady = false;
+      this.lineMapReady = false;
+      this.alignLineMap.clear();
+      this.geomCache.clear();
       if (this.horizontalLines.length || this.verticalLines.length) {
         this.clearGuideline();
         this.clearStretLine();
@@ -81,6 +83,9 @@ export class FabricGuide extends Disposable {
   }
 
   private objectMoving({ target }: any) {
+    // 2026-09-17 chenweihua：resize 分模——缩放中不跑移动对齐，避免 propose left/top
+    if (dragSnapCoordinator.getMode() === 'resize') return;
+
     this.clearStretLine();
     if (check.isCircle(target)) {
       return false;
@@ -93,18 +98,45 @@ export class FabricGuide extends Disposable {
     // 2026-09-14 chenweihua：拖拽过程中兄弟列表只建一次
     if (!this.guideSiblingCache) {
       this.guideSiblingCache = this.collectGuideSiblings(target);
+      this.rebuildAlignLineMap(this.guideSiblingCache);
     }
 
     this.guidePendingTarget = target;
-    this.guidePendingCanvasObjects = this.guideSiblingCache;
     dragSnapCoordinator.requestWork('guide', target, () => {
-      if (!this.guidePendingTarget || !this.guidePendingCanvasObjects) return;
-      const active = this.guidePendingTarget;
-      const candidates = this.filterCandidatesBySpatialHash(active, this.guidePendingCanvasObjects);
-      this.traversAllObjects(active, candidates);
+      if (!this.guidePendingTarget) return;
+      if (dragSnapCoordinator.getMode() === 'resize') return;
+      // 2026-09-17 chenweihua：匹配走拖拽内 LineMap，不再每帧扫候选对象
+      this.traversAllObjects(this.guidePendingTarget);
       this.dirty = true;
       // 不在此 requestRenderAll；由 coordinator RAF 末尾统一一帧一绘
     });
+  }
+
+  /**
+   * 2026-09-17 chenweihua：静物角点+中心入 AlignLineMap（拖拽内复用 geomCache）。
+   */
+  private rebuildAlignLineMap(objects: FabricObject[]) {
+    this.alignLineMap.clear();
+    for (let i = 0; i < objects.length; i++) {
+      const { corners, center } = this.geomCache.get(objects[i]);
+      const xs = [corners.tl.x, corners.tr.x, corners.br.x, corners.bl.x, center.x];
+      const ys = [corners.tl.y, corners.tr.y, corners.br.y, corners.bl.y, center.y];
+      let minX = xs[0];
+      let maxX = xs[0];
+      let minY = ys[0];
+      let maxY = ys[0];
+      for (let j = 1; j < 5; j++) {
+        if (xs[j] < minX) minX = xs[j];
+        if (xs[j] > maxX) maxX = xs[j];
+        if (ys[j] < minY) minY = ys[j];
+        if (ys[j] > maxY) maxY = ys[j];
+      }
+      const uniqX = new Set(xs);
+      const uniqY = new Set(ys);
+      uniqX.forEach(x => this.alignLineMap.addVertical(x, minY, maxY));
+      uniqY.forEach(y => this.alignLineMap.addHorizontal(y, minX, maxX));
+    }
+    this.lineMapReady = true;
   }
 
   /** 收集可参与对齐的兄弟对象（排除自身与选区） */
@@ -122,7 +154,8 @@ export class FabricGuide extends Disposable {
         if (activeObjects.includes(obj)) {
           return false;
         }
-        if (!obj.visible) {
+        // 2026-09-17 chenweihua：与 Spacing 共用可见/工作区/参考线排除
+        if (!isSnapEligibleObject(obj, target)) {
           return false;
         }
         if (check.isActiveSelection(obj)) {
@@ -160,28 +193,6 @@ export class FabricGuide extends Disposable {
     return canvasObjects;
   }
 
-  /**
-   * 2026-09-13 chenweihua：SpatialHash 预过滤候选；margin 取齐线容差 + 活动对象外接尺寸，避免漏掉可吸对象
-   */
-  private filterCandidatesBySpatialHash(activeObject: FabricObject, canvasObjects: FabricObject[]) {
-    if (canvasObjects.length <= 20) return canvasObjects;
-
-    // 2026-09-14 chenweihua：静物不动，索引拖拽内只建一次
-    if (!this.spatialHashReady) {
-      this.spatialHash.rebuildBatch(canvasObjects);
-      this.spatialHashReady = true;
-    }
-    const zoom = this.canvas.getZoom() || 1;
-    const rect = activeObject.getBoundingRect();
-    const margin = this.aligningLineMargin / zoom + Math.max(rect.width || 0, rect.height || 0) + 50;
-    const nearby = this.spatialHash.queryNearby(activeObject, margin);
-    if (nearby.length === 0) return canvasObjects;
-
-    const nearbySet = new Set(nearby);
-    const filtered = canvasObjects.filter(obj => nearbySet.has(obj));
-    return filtered.length > 0 ? filtered : canvasObjects;
-  }
-
   private clearStretLine() {
     this.verticalLines.length = this.horizontalLines.length = 0;
   }
@@ -200,39 +211,13 @@ export class FabricGuide extends Disposable {
     };
   }
 
-  private getObjMaxWidthHeightByCoords(coords: ACoordsAppendCenter) {
-    const { c, tl, tr } = coords;
-    const objHeight = Math.max(Math.abs(c.y - tl.y), Math.abs(c.y - tr.y)) * 2;
-    const objWidth = Math.max(Math.abs(c.x - tl.x), Math.abs(c.x - tr.x)) * 2;
-    return { objHeight, objWidth };
-  }
-
-  // 当对象被旋转时，需要筛选一些坐标，例如水平辅助线只取最上、最下的坐标（参考 figma）
-  private omitCoords(objCoords: ACoordsAppendCenter, type: 'vertical' | 'horizontal') {
-    const newCoords = objCoords;
-    const axis = type === 'vertical' ? 'x' : 'y';
-    Keys(objCoords).forEach(key => {
-      if (objCoords[key][axis] < newCoords.tl[axis]) {
-        newCoords[key] = objCoords[key];
-      }
-      if (objCoords[key][axis] > newCoords.tl[axis]) {
-        newCoords[key] = objCoords[key];
-      }
-    });
-    return newCoords;
-  }
-
-  /**
-   * 检查 value1 和 value2 是否在指定的范围内，用于对齐线的计算
-   */
-  private isInRange(value1: number, value2: number) {
-    // 2026-09-14 chenweihua：世界坐标统一容差，不随 zoom 缩到吸不到
-    return Math.abs(value1 - value2) <= SNAP_TOLERANCE;
-  }
-
   private getCoords(obj: FabricObject) {
-    const [tl, tr, br, bl] = obj.getCoords();
-    return { tl, tr, br, bl };
+    // 2026-09-17 chenweihua：活动对象每帧变，不走缓存；静物走 geomCache
+    if (obj === this.activeObj) {
+      const [tl, tr, br, bl] = obj.getCoords();
+      return { tl, tr, br, bl };
+    }
+    return this.geomCache.get(obj).corners;
   }
 
   /**
@@ -243,82 +228,70 @@ export class FabricGuide extends Disposable {
     return new Point((coords.tl.x + coords.br.x) / 2, (coords.tl.y + coords.br.y) / 2);
   }
 
-  private traversAllObjects(activeObject: FabricObject, canvasObjects: FabricObject[]) {
+  /**
+   * 2026-09-17 chenweihua：Phase2 用 AlignLineMap 匹配（语义对齐原角点/中心吸附）。
+   * 产出 snap 中心点集合 + 辅助线；每轴 Top-K 限制线数量。
+   */
+  private traversAllObjects(activeObject: FabricObject) {
+    if (!this.lineMapReady) {
+      if (this.guideSiblingCache) this.rebuildAlignLineMap(this.guideSiblingCache);
+      else return;
+    }
+
     const objCoordsByMovingDistance = this.getObjDraggingObjCoords(activeObject);
     const snapXPoints: Set<number> = new Set();
     const snapYPoints: Set<number> = new Set();
-    // 2026-09-14 chenweihua：对齐命中复用 active 坐标，避免内层反复 getCoords
+    this.verticalLines = [];
+    this.horizontalLines = [];
+
     const activeACoords = this.getCoords(activeObject);
     const activeObjCoordsForLine = {
       ...activeACoords,
       c: this.calcCenterPointByACoords(activeACoords)
     } as ACoordsAppendCenter;
 
-    for (let i = canvasObjects.length; i--;) {
-      const other = canvasObjects[i];
-      const objCoords = {
-        ...this.getCoords(other),
-        c: other.getCenterPoint()
-      } as ACoordsAppendCenter;
-      const { objHeight, objWidth } = this.getObjMaxWidthHeightByCoords(objCoords);
-      Keys(objCoordsByMovingDistance).forEach(activeObjPoint => {
-        const newCoords = other.angle !== 0 ? this.omitCoords(objCoords, 'horizontal') : objCoords;
+    const tol = worldSnapTolerance();
+    const keys = Keys(objCoordsByMovingDistance);
 
-        function calcHorizontalLineCoords(objPoint: keyof ACoordsAppendCenter, activeObjCoords: ACoordsAppendCenter) {
-          let x1: number;
-          let x2: number;
-          if (objPoint === 'c') {
-            x1 = Math.min(objCoords.c.x - objWidth / 2, activeObjCoords[activeObjPoint].x);
-            x2 = Math.max(objCoords.c.x + objWidth / 2, activeObjCoords[activeObjPoint].x);
-          } else {
-            x1 = Math.min(objCoords[objPoint].x, activeObjCoords[activeObjPoint].x);
-            x2 = Math.max(objCoords[objPoint].x, activeObjCoords[activeObjPoint].x);
-          }
-          return { x1, x2 };
-        }
-
-        Keys(newCoords).forEach(objPoint => {
-          if (this.isInRange(objCoordsByMovingDistance[activeObjPoint].y, objCoords[objPoint].y)) {
-            const y = objCoords[objPoint].y;
-
-            const offset = objCoordsByMovingDistance[activeObjPoint].y - y;
-            snapYPoints.add(objCoordsByMovingDistance.c.y - offset);
-
-            const { x1, x2 } = calcHorizontalLineCoords(objPoint, activeObjCoordsForLine);
-            this.horizontalLines.push({ y, x1, x2 });
-          }
+    // 横向：活动点 y 对静物 y
+    for (let ki = 0; ki < keys.length; ki++) {
+      const activeObjPoint = keys[ki];
+      const ap = objCoordsByMovingDistance[activeObjPoint];
+      const segs = this.alignLineMap.queryHorizontal(ap.y, tol);
+      for (let si = 0; si < segs.length; si++) {
+        const seg = segs[si];
+        const y = seg.offset;
+        const offset = ap.y - y;
+        snapYPoints.add(objCoordsByMovingDistance.c.y - offset);
+        this.horizontalLines.push({
+          y,
+          x1: Math.min(seg.start, activeObjCoordsForLine[activeObjPoint].x),
+          x2: Math.max(seg.end, activeObjCoordsForLine[activeObjPoint].x)
         });
-      });
-
-      Keys(objCoordsByMovingDistance).forEach(activeObjPoint => {
-        const newCoords = other.angle !== 0 ? this.omitCoords(objCoords, 'vertical') : objCoords;
-
-        function calcVerticalLineCoords(objPoint: keyof ACoordsAppendCenter, activeObjCoords: ACoordsAppendCenter) {
-          let y1: number;
-          let y2: number;
-          if (objPoint === 'c') {
-            y1 = Math.min(newCoords.c.y - objHeight / 2, activeObjCoords[activeObjPoint].y);
-            y2 = Math.max(newCoords.c.y + objHeight / 2, activeObjCoords[activeObjPoint].y);
-          } else {
-            y1 = Math.min(objCoords[objPoint].y, activeObjCoords[activeObjPoint].y);
-            y2 = Math.max(objCoords[objPoint].y, activeObjCoords[activeObjPoint].y);
-          }
-          return { y1, y2 };
-        }
-
-        Keys(newCoords).forEach(objPoint => {
-          if (this.isInRange(objCoordsByMovingDistance[activeObjPoint].x, objCoords[objPoint].x)) {
-            const x = objCoords[objPoint].x;
-
-            const offset = objCoordsByMovingDistance[activeObjPoint].x - x;
-            snapXPoints.add(objCoordsByMovingDistance.c.x - offset);
-
-            const { y1, y2 } = calcVerticalLineCoords(objPoint, activeObjCoordsForLine);
-            this.verticalLines.push({ x, y1, y2 });
-          }
-        });
-      });
+      }
     }
+
+    // 竖向：活动点 x 对静物 x
+    for (let ki = 0; ki < keys.length; ki++) {
+      const activeObjPoint = keys[ki];
+      const ap = objCoordsByMovingDistance[activeObjPoint];
+      const segs = this.alignLineMap.queryVertical(ap.x, tol);
+      for (let si = 0; si < segs.length; si++) {
+        const seg = segs[si];
+        const x = seg.offset;
+        const offset = ap.x - x;
+        snapXPoints.add(objCoordsByMovingDistance.c.x - offset);
+        this.verticalLines.push({
+          x,
+          y1: Math.min(seg.start, activeObjCoordsForLine[activeObjPoint].y),
+          y2: Math.max(seg.end, activeObjCoordsForLine[activeObjPoint].y)
+        });
+      }
+    }
+
+    // 2026-09-17 chenweihua：同轴多线保留，但每轴最多 K 条 offset，避免线爆炸
+    this.verticalLines = this.pruneLinesByOffset(this.verticalLines, 'x', objCoordsByMovingDistance.c.x);
+    this.horizontalLines = this.pruneLinesByOffset(this.horizontalLines, 'y', objCoordsByMovingDistance.c.y);
 
     this.snap({
       activeObject,
@@ -326,6 +299,40 @@ export class FabricGuide extends Disposable {
       snapXPoints,
       snapYPoints
     });
+  }
+
+  /** 按 offset 去重后 Top-K，再展开为线列表 */
+  private pruneLinesByOffset<T extends { x?: number; y?: number }>(lines: T[], axis: 'x' | 'y', probe: number): T[] {
+    if (lines.length <= 5) return lines;
+    const byOffset = new Map<number, T>();
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      const offset = axis === 'x' ? (line as VerticalLineCoords).x : (line as HorizontalLineCoords).y;
+      const prev = byOffset.get(offset);
+      if (!prev) {
+        byOffset.set(offset, line);
+        continue;
+      }
+      // 合并跨度
+      if (axis === 'x') {
+        const a = prev as VerticalLineCoords;
+        const b = line as VerticalLineCoords;
+        a.y1 = Math.min(a.y1, b.y1);
+        a.y2 = Math.max(a.y2, b.y2);
+      } else {
+        const a = prev as HorizontalLineCoords;
+        const b = line as HorizontalLineCoords;
+        a.x1 = Math.min(a.x1, b.x1);
+        a.x2 = Math.max(a.x2, b.x2);
+      }
+    }
+    const kept = topKOffsets([...byOffset.keys()], probe, 5);
+    const keepSet = new Set(kept);
+    const out: T[] = [];
+    byOffset.forEach((line, offset) => {
+      if (keepSet.has(offset)) out.push(line);
+    });
+    return out;
   }
 
   /**

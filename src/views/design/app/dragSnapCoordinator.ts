@@ -4,7 +4,7 @@
  * 优先级见 snapPolicy：edge > spacing > grid
  */
 import type { Object as FabricObject } from 'fabric';
-import { dragDebugLog, dragDebugWarn } from '@/views/design/app/dragDebug';
+import { DESIGN_SNAP_PERF, dragDebugLog, dragDebugWarn, snapPerfRecordFrame } from '@/views/design/app/dragDebug';
 import {
   MAX_SOFT_DELTA,
   SNAP_KIND_PRIORITY,
@@ -286,6 +286,8 @@ class DragSnapCoordinator {
     this.rafId = requestAnimationFrame(() => {
       this.rafId = null;
       this.runningFrame = true;
+      // 2026-09-17 chenweihua：Phase0 帧耗时探针（DESIGN_SNAP_PERF）；关闭时无额外分配
+      const perfT0 = DESIGN_SNAP_PERF ? performance.now() : 0;
       try {
         const obj = this.target;
         const left0 = obj?.left;
@@ -308,6 +310,7 @@ class DragSnapCoordinator {
           canvas?.requestRenderAll?.();
         }
       } finally {
+        if (DESIGN_SNAP_PERF) snapPerfRecordFrame(performance.now() - perfT0);
         this.runningFrame = false;
       }
     });
@@ -369,7 +372,7 @@ class DragSnapCoordinator {
       }
     }
     // 2026-09-14 chenweihua：开网格时最终必须视觉左/上贴格
-    // 若本帧仅有 grid（或无边/等距改位），同步路径已贴格，跳过第二次 getBoundingRect/setCoords
+    // 2026-09-17 chenweihua：仅网格时也走 pinAabbToGrid（moving 不再同步 set）
     if (gridOn) {
       const edgeOrSpacing = (px && px.kind !== 'grid') || (py && py.kind !== 'grid');
       if (edgeOrSpacing) {
@@ -381,11 +384,8 @@ class DragSnapCoordinator {
             obj.setCoords();
           }
         }
-        this.pinAabbToGrid(obj, gridSize);
-      } else {
-        this.syncActiveTransformOriginal(obj);
-        this.notePosition(obj);
       }
+      this.pinAabbToGrid(obj, gridSize);
       return;
     }
 

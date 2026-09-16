@@ -13,6 +13,7 @@ import { clipperPath } from '@/views/design/utils/clipper';
 import useCanvas from '@/views/design/views/Canvas/useCanvas';
 import type { FabricCanvas } from '@/views/design/app/fabricCanvas';
 import useCanvasZindex from './useCanvasZindex';
+import { cloneWithTrueFill } from './useSelectionFillHighlight';
 
 export default () => {
   const templatesStore = useTemplatesStore();
@@ -85,7 +86,8 @@ export default () => {
 
   const copyElement = async () => {
     if (!canvasObject.value) return;
-    clonedObject.value = (await canvasObject.value.clone(propertiesToInclude)) as any;
+    // 2026-09-17 chenweihua：选中临时 fill 不进剪贴板，粘贴后取消选中才能恢复原色
+    clonedObject.value = (await cloneWithTrueFill(canvasObject.value, propertiesToInclude)) as any;
     if (navigator.clipboard) {
       navigator.clipboard.writeText('');
     }
@@ -94,7 +96,7 @@ export default () => {
   const pasteElement = async () => {
     const [canvas] = useCanvas();
     if (!clonedObject.value) return;
-    const clonedObj = (await clonedObject.value.clone(propertiesToInclude)) as FabricObject;
+    const clonedObj = (await cloneWithTrueFill(clonedObject.value, propertiesToInclude)) as FabricObject;
     let left = clonedObject.value.left + 10;
     let top = clonedObject.value.top + 10;
     if (currentPoint.value) {

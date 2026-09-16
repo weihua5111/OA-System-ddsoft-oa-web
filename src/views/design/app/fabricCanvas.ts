@@ -45,7 +45,7 @@ export class FabricCanvas extends Canvas {
 
   constructor(el: string | HTMLCanvasElement, options?: any) {
     super(el, options);
-    // 20260317-陈伟华-新增：绑定移动事件，实现网格吸附（须在 note 之前，保证记下的是贴格后坐标）
+    // 20260317-陈伟华-新增：绑定移动事件，实现网格吸附（贴格写入见 coordinator flush）
     this.on('object:moving', this.handleObjectMoving);
     // 2026-09-14 chenweihua：每帧 moving 记下合法位置，松手 settleRelease 钉回
     this.on('object:moving', this.noteDragPosition);
@@ -206,9 +206,12 @@ export class FabricCanvas extends Canvas {
 
   /**
    * 2026-09-14 chenweihua：开网格后移动必须视觉左/上贴格，步进=当前 gridSize。
+   * 2026-09-17 chenweihua：Phase1 取消 moving 同步 obj.set；只 schedule，由 flush→pinAabbToGrid 一帧写入，避免与 Guide/Spacing 抢写。
    */
   private handleObjectMoving = (e: any) => {
     if (!this.gridEnabled) return;
+    // 2026-09-17 chenweihua：resize 分模——缩放中不调度移动贴格，避免与钉边抢写
+    if (dragSnapCoordinator.getMode() === 'resize') return;
 
     const obj = e.target;
     if (!obj) return;
@@ -220,10 +223,8 @@ export class FabricCanvas extends Canvas {
       this._dragStartObjTop = rawTop;
     }
 
-    this.snapObjectAabbToGrid(obj);
-    this._lastMoveLeft = obj.left ?? 0;
-    this._lastMoveTop = obj.top ?? 0;
-    // 硬贴格后只 ensureFrame；grid 提案在仅边/等距改位时由 flush 再钉，避免每帧重复候选
+    this._lastMoveLeft = rawLeft;
+    this._lastMoveTop = rawTop;
     dragSnapCoordinator.ensureFrame(obj);
   };
 

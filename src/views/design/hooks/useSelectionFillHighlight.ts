@@ -37,9 +37,40 @@ function restoreOne(obj: any) {
 function applyOne(obj: any) {
   if (!isShapeHighlightable(obj)) return;
   if (obj[BACKUP_KEY] === undefined) {
+    // 2026-09-17 chenweihua：复制残留的高亮色不能当「原色」备份，否则取消选中仍是半透明蓝
+    if (obj.fill === SELECT_FILL) return;
     obj[BACKUP_KEY] = obj.fill;
   }
   obj.set('fill', SELECT_FILL);
+}
+
+/**
+ * 2026-09-17 chenweihua：克隆前用真实 fill（去掉选中临时色）。
+ * propertiesToInclude 含 fill 不含 __selFillBackup，选中态直接 clone 会把半透明蓝写死。
+ */
+export async function cloneWithTrueFill<T extends FabricObject>(source: T, properties?: string[]): Promise<T> {
+  const touched: any[] = [];
+  const walk = (o: any) => {
+    if (!o) return;
+    const t = typeOf(o);
+    if (t === 'activeselection' || t === 'activeSelection' || t === 'group') {
+      const list = typeof o.getObjects === 'function' ? o.getObjects() : [];
+      list.forEach(walk);
+      return;
+    }
+    if (o[BACKUP_KEY] !== undefined) {
+      o.set('fill', o[BACKUP_KEY]);
+      touched.push(o);
+    }
+  };
+  walk(source);
+  try {
+    return (await source.clone(properties)) as T;
+  } finally {
+    for (const o of touched) {
+      if (o[BACKUP_KEY] !== undefined) o.set('fill', SELECT_FILL);
+    }
+  }
 }
 
 /** 展开 ActiveSelection / Group 得到可高亮叶子 */

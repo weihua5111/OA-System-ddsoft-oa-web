@@ -2,6 +2,10 @@
  * 2026-09-14 chenweihua：统一专业吸附策略（移动 / 中边 / 四角 / 网格）
  * Figma 向：靠近即吸、滞回脱粘、边对齐 > 等距 > 网格
  * 开网格时：移动左/上硬贴格；缩放被拖边按半格容差贴格（不受 SNAP_TOLERANCE=6 限制）
+ *
+ * 2026-09-17 chenweihua：Phase4 容差策略——保持世界坐标固定容差（现网手感）。
+ * 不用 SNAP_TOLERANCE/zoom：缩小视图时世界容差变大易误吸，放大时变小又难吸（与 2026-09-14 决议一致）。
+ * 屏像素容差若以后要做，须单独试手感后再合入。
  */
 
 export const SNAP_TOLERANCE = 6;
@@ -9,6 +13,14 @@ export const SNAP_RELEASE = 10;
 export const MAX_SOFT_DELTA = 8;
 /** 已吸判定（画实线） */
 export const SNAP_ON_LINE = 0.75;
+
+/**
+ * 2026-09-17 chenweihua：移动/对齐用世界坐标容差。
+ * zoom 参数预留；当前忽略，始终返回 SNAP_TOLERANCE。
+ */
+export function worldSnapTolerance(_zoom?: number): number {
+  return SNAP_TOLERANCE;
+}
 
 export type SnapKind = 'edge' | 'spacing' | 'grid';
 export type SnapAxis = 'x' | 'y';
