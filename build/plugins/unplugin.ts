@@ -32,6 +32,15 @@ export function setupUnplugin(viteEnv: Env.ImportMeta) {
       types: [{ from: 'vue-router', names: ['RouterLink', 'RouterView'] }],
       resolvers: [
         NaiveUiResolver(),
+        // 2026-09-16 chenweihua：按需引入须优先于 ElementPlusResolver，否则仍会落到原版（要点确定）
+        (name: string) => {
+          if (name === 'ElColorPicker') {
+            return {
+              name: 'default',
+              from: '@/views/design/components/LiveElColorPicker.vue'
+            };
+          }
+        },
         ElementPlusResolver(),
         IconsResolver({
           customCollections: [collectionName],

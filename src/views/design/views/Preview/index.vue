@@ -1,12 +1,21 @@
+<script lang="ts">
+// 2026-09-16 chenweihua：显式注册标题盾，避免 HMR 解析失败
+</script>
+
 <script lang="ts" setup>
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
+import BcTitleShield from '@/views/design/components/BusinessContainer/BcTitleShield.vue';
 import { WorkSpaceDrawType } from '@/views/design/configs/canvas';
-import { bindElementEvents, bindPageEvents } from '@/views/design/hooks/useEventExecutor';
+import { bindElementEvents, bindPageEvents, executeEventActions } from '@/views/design/hooks/useEventExecutor';
 import {
   filterDecorativePreviewObjects,
-  prepareDecorativeObjectsForEnliven,
-  resolvePageLayoutFromObjects
+  pageNeedsFabricForBcChrome,
+  prepareFabricBottomObjectsInOrder,
+  prepareWorkspaceObjectForEnliven,
+  resolvePageLayoutFromObjects,
+  workspaceHasVisibleStroke,
+  workspaceNeedsFabricFill
 } from '@/views/design/preview-runtime/buildOverlayFromData';
 import { type PreviewSceneNode, buildPreviewSceneNodes } from '@/views/design/preview-runtime/buildPreviewScene';
 import DomPrimitiveItem from '@/views/design/preview-runtime/DomPrimitiveItem.vue';
@@ -41,6 +50,9 @@ import type {
   MenuConfig,
   SearchConfig
 } from '@/views/design/types/businessContainer';
+defineOptions({
+  components: { BcTitleShield }
+});
 
 const route = useRoute();
 let pageEventCleanup: (() => void) | undefined;
@@ -91,12 +103,16 @@ interface TitleBarConfig {
   titleBg: string;
   titleColor: string;
   titleFontSize: number;
+  iconSrc?: string;
   moreEnabled: boolean;
   moreText: string;
   moreTextColor: string;
+  moreFontSize?: number;
+  moreIconSrc?: string;
   moreUrl: string;
   moreOpenMode: 'modal' | 'newWindow';
   modalSize: ModalSizeConfig;
+  shieldStyle?: Record<string, string>;
 }
 
 // 业务容器覆盖层接口
@@ -135,8 +151,6 @@ const businessContainers = computed(() =>
 // 页面尺寸
 const pageSize = ref<{ width: number; height: number } | null>(null);
 const currentScale = ref(1);
-// 工作区参数用于 CSS 边框
-const workSpaceBorder = ref<{ stroke: string; strokeWidth: number } | null>(null);
 const errorMsg = ref('');
 /** 2026-09-15 chenweihua：DOM 路径也要铺页面背景，与编辑器一致 */
 const pageBackground = ref<string>('transparent');
@@ -216,6 +230,37 @@ const handleMoreClick = (container: BusinessContainerOverlay) => {
   } else {
     // 弹窗显示
     openModal(url, modalSize);
+  }
+};
+
+/**
+ * 2026-09-16 chenweihua：BC Overlay 在 Fabric 之上，事件须绑 DOM；与装饰 bindElementEvents 行为对齐
+ */
+const handleBcOverlayDomEvent = (overlay: any, eventType: string, _e?: Event) => {
+  const events = overlay?.events;
+  if (Array.isArray(events)) {
+    for (const ev of events) {
+      if (ev?.eventType === eventType && Array.isArray(ev.actions)) {
+        void executeEventActions(ev.actions, canvas, { currentElementId: overlay.id });
+      }
+    }
+  }
+  if (eventType === 'click' && overlay?.linkData?.url) {
+    handleLinkClick(overlay.linkData);
+  }
+};
+
+/** 2026-09-16 chenweihua：执行 BC 上 mounted 类事件（DOM 无 Fabric 载入钩子） */
+const runBcMountedEvents = (nodes: PreviewSceneNode[]) => {
+  for (const n of nodes) {
+    if (n.kind !== 'bc') continue;
+    const events = n.overlay?.events;
+    if (!Array.isArray(events)) continue;
+    for (const ev of events) {
+      if (ev?.eventType === 'mounted' && Array.isArray(ev.actions)) {
+        void executeEventActions(ev.actions, canvas, { currentElementId: n.overlay.id });
+      }
+    }
   }
 };
 
@@ -347,11 +392,7 @@ const canvasWrapperStyle = computed(() => {
     transformOrigin: 'top center',
     background: pageBackground.value || 'transparent'
   };
-  // 使画布尺寸配置舵剧示边框
-  if (workSpaceBorder.value && workSpaceBorder.value.strokeWidth > 0) {
-    style.border = `${workSpaceBorder.value.strokeWidth}px solid ${workSpaceBorder.value.stroke}`;
-    style.boxSizing = 'content-box';
-  }
+  // 2026-09-16 chenweihua：工作区描边改由 Fabric 绘制，禁止 CSS border（会比编辑器粗一圈）
   return style;
 });
 
@@ -490,15 +531,6 @@ const initCanvas = async () => {
     );
     const templateWidth = layout.templateWidth;
     const templateHeight = layout.templateHeight;
-    workSpaceBorder.value = layout.workSpaceBorder;
-    // Fabric 路径仍清掉工作区 stroke，改由 CSS 画边框，避免与 Overlay 叠描
-    const objectsRaw = templateData.objects as any[] | undefined;
-    const workSpaceObj = objectsRaw?.find(o => o && o.id === WorkSpaceDrawType);
-    if (workSpaceObj && workSpaceObj.strokeWidth && workSpaceObj.stroke) {
-      workSpaceObj.strokeWidth = 0;
-      workSpaceObj.stroke = '';
-    }
-
     // 使用模板尺寸；画布由 CSS 缩放，无需预留过大空间
     pageSize.value = { width: templateWidth, height: templateHeight };
 
@@ -533,7 +565,13 @@ const initCanvas = async () => {
 
     const scene = buildPreviewSceneNodes(templateData.objects);
     const decorativeRaw = filterDecorativePreviewObjects(templateData.objects);
-    const bcOnly = decorativeRaw.length === 0;
+    const objectsRaw = templateData.objects as any[] | undefined;
+    const workSpaceObj = objectsRaw?.find(o => o && o.id === WorkSpaceDrawType);
+    // 2026-09-16 chenweihua：工作区描边 / 非纯色底 / BC 描边阴影 / 装饰 任一需要则走 Fabric 同构
+    const needFabricForStroke = workspaceHasVisibleStroke(workSpaceObj);
+    const needFabricForFill = workspaceNeedsFabricFill(workSpaceObj);
+    const needFabricForBcChrome = pageNeedsFabricForBcChrome(objectsRaw);
+    const bcOnly = decorativeRaw.length === 0 && !needFabricForStroke && !needFabricForFill && !needFabricForBcChrome;
 
     if (bcOnly) {
       fabricPreviewEnabled.value = false;
@@ -544,10 +582,11 @@ const initCanvas = async () => {
         pageEventCleanup = bindPageEvents(pageEvents, null);
       }
       scheduleAutoLoadFirstMenu();
+      runBcMountedEvents(previewNodes.value);
       return;
     }
 
-    // —— 编辑器同构：全部装饰走 Fabric；仅 BC 挂 DOM Overlay（不用 DomPrimitive，避免与编辑器像素差）——
+    // —— 编辑器同构：工作区+装饰+BC描边阴影走 Fabric；BC 内容挂 DOM Overlay ——
     previewRenderMode.value = 'parity';
     fabricPreviewEnabled.value = true;
     previewNodes.value = scene.nodes.filter(n => n.kind === 'bc');
@@ -555,7 +594,7 @@ const initCanvas = async () => {
     await nextTick();
     if (!canvasRef.value) {
       console.error('[Preview] Fabric canvas 未挂载；回退 BC DOM');
-      previewNodes.value = scene.nodes;
+      previewNodes.value = scene.nodes.filter(n => n.kind === 'bc');
       scheduleAutoLoadFirstMenu();
       return;
     }
@@ -565,9 +604,17 @@ const initCanvas = async () => {
     const { Canvas, Textbox, util } = fabricMod as any;
     Object.assign(Textbox.ownDefaults, { breakWords: true });
 
+    // 画布外扩半描边，避免 Fabric 居中描边外侧被裁掉（编辑器大画布能看见完整描边）
+    const strokePad = needFabricForStroke ? Math.max(0, Math.ceil(Number(workSpaceObj.strokeWidth) / 2)) : 0;
+    const canvasW = templateWidth + strokePad * 2;
+    const canvasH = templateHeight + strokePad * 2;
+    if (strokePad > 0) {
+      pageSize.value = { width: canvasW, height: canvasH };
+    }
+
     canvas = new Canvas(canvasRef.value, {
-      width: templateWidth,
-      height: templateHeight,
+      width: canvasW,
+      height: canvasH,
       selection: false,
       renderOnAddRemove: false,
       hoverCursor: 'default',
@@ -582,7 +629,9 @@ const initCanvas = async () => {
       controlsAboveOverlay: false
     });
 
-    canvas.backgroundColor = pageBackground.value;
+    // 工作区 Rect 已画填充时 canvas 底透明，避免与编辑器双层叠色偏差
+    const wsPrepared = prepareWorkspaceObjectForEnliven(workSpaceObj);
+    canvas.backgroundColor = wsPrepared ? 'transparent' : pageBackground.value;
 
     try {
       if (typeof document !== 'undefined' && document.fonts?.ready) {
@@ -592,17 +641,29 @@ const initCanvas = async () => {
       /* ignore */
     }
 
-    // 减掉工作区原点，与编辑器可视区域对齐（画布尺寸=工作区宽高）
-    const prepared = prepareDecorativeObjectsForEnliven(decorativeRaw, layout.workSpaceLeft, layout.workSpaceTop);
+    // 工作区相对 (pad,pad)；装饰/BC 描边按 objects 序准备
+    if (wsPrepared) {
+      wsPrepared.left = strokePad;
+      wsPrepared.top = strokePad;
+    }
+    const preparedStack = prepareFabricBottomObjectsInOrder(objectsRaw, layout.workSpaceLeft, layout.workSpaceTop).map(
+      (o: any) => ({
+        ...o,
+        left: (Number(o.left) || 0) + strokePad,
+        top: (Number(o.top) || 0) + strokePad
+      })
+    );
+    const prepared = wsPrepared ? [wsPrepared, ...preparedStack] : preparedStack;
     const objects = (await util.enlivenObjects(prepared)) as any[];
 
     for (let idx = 0; idx < objects.length; idx++) {
       const obj = objects[idx];
-      const originalData = decorativeRaw[idx];
+      const originalData = prepared[idx];
       if (originalData?.id) obj.set('id', originalData.id);
       if (originalData?.name) obj.set('name', originalData.name);
-      const hasEvents = originalData?.events && originalData.events.length > 0;
-      const linkData = originalData?.linkData || (obj as any).linkData;
+      const isWorkspace = originalData?.id === WorkSpaceDrawType;
+      const hasEvents = !isWorkspace && originalData?.events && originalData.events.length > 0;
+      const linkData = isWorkspace ? null : originalData?.linkData || (obj as any).linkData;
       obj.set({
         selectable: false,
         evented: Boolean(hasEvents || (linkData && linkData.url)),
@@ -614,12 +675,29 @@ const initCanvas = async () => {
 
     if (objects.length > 0) {
       canvas.add(...objects);
+      const wsFabric = objects.find((o: any) => o.id === WorkSpaceDrawType);
+      if (wsFabric && typeof canvas.sendObjectToBack === 'function') {
+        canvas.sendObjectToBack(wsFabric);
+      }
+    }
+
+    // BC Overlay 几何相对工作区；画布加了 strokePad 时同步平移
+    if (strokePad > 0) {
+      for (const node of previewNodes.value) {
+        if (node.kind !== 'bc' || !node.overlay?.style) continue;
+        const st = node.overlay.style as Record<string, string>;
+        const left = Number.parseFloat(String(st.left || '0')) || 0;
+        const top = Number.parseFloat(String(st.top || '0')) || 0;
+        st.left = `${left + strokePad}px`;
+        st.top = `${top + strokePad}px`;
+      }
     }
 
     requestAnimationFrame(() => {
       for (let idx = 0; idx < objects.length; idx++) {
         const obj = objects[idx];
-        const originalData = decorativeRaw[idx];
+        const originalData = prepared[idx];
+        if (originalData?.id === WorkSpaceDrawType) continue;
         const elementEvents = originalData?.events || (obj as any).events;
         if (elementEvents && elementEvents.length > 0) {
           bindElementEvents(obj, elementEvents, canvas);
@@ -635,6 +713,7 @@ const initCanvas = async () => {
 
     canvas.requestRenderAll();
     scheduleAutoLoadFirstMenu();
+    runBcMountedEvents(previewNodes.value);
 
     const pageEvents = templateData.pageEvents;
     if (pageEvents && pageEvents.length > 0) {
@@ -686,27 +765,21 @@ onUnmounted(() => {
                 'has-title-bar': node.overlay.titleBar?.enabled && node.overlay.titleBar?.height > 0
               }"
               :style="node.overlay.style"
+              @click="handleBcOverlayDomEvent(node.overlay, 'click', $event)"
+              @dblclick="handleBcOverlayDomEvent(node.overlay, 'dblclick', $event)"
+              @mouseenter="handleBcOverlayDomEvent(node.overlay, 'mouseenter', $event)"
+              @mouseleave="handleBcOverlayDomEvent(node.overlay, 'mouseleave', $event)"
+              @mousedown="handleBcOverlayDomEvent(node.overlay, 'mousedown', $event)"
+              @mouseup="handleBcOverlayDomEvent(node.overlay, 'mouseup', $event)"
+              @contextmenu.prevent="handleBcOverlayDomEvent(node.overlay, 'contextmenu', $event)"
             >
-              <div
-                v-if="node.overlay.titleBar?.enabled && node.overlay.titleBar?.height > 0"
-                class="bc-preview-title-shield"
-                :style="{
-                  height: `${node.overlay.titleBar.height}px`,
-                  top: `${-node.overlay.titleBar.height}px`,
-                  background: node.overlay.titleBar.titleBg || '#ffffff',
-                  color: node.overlay.titleBar.titleColor || '#333333',
-                  fontSize: `${node.overlay.titleBar.titleFontSize || 14}px`
+              <BcTitleShield
+                v-if="node.overlay.titleBar"
+                :meta="{
+                  ...node.overlay.titleBar,
+                  titleHeight: node.overlay.titleBar.height
                 }"
-              >
-                <span class="bc-preview-title-text">{{ node.overlay.titleBar.titleText || '我是标题' }}</span>
-                <span
-                  v-if="node.overlay.titleBar.moreEnabled && node.overlay.titleBar.moreText"
-                  class="bc-preview-title-more"
-                  :style="{ color: node.overlay.titleBar.moreTextColor || '#333333' }"
-                >
-                  {{ node.overlay.titleBar.moreText }}
-                </span>
-              </div>
+              />
 
               <IframeContainer
                 v-if="node.overlay.iframeUrl"
@@ -837,50 +910,6 @@ onUnmounted(() => {
   // 20260914-chenweihua-打断 canvas-wrapper 的 line-height:0，否则嵌入页标题/正文会叠字
   line-height: normal;
   font-size: 14px;
-
-  &.menu-container {
-    z-index: 1000;
-  }
-}
-
-// 2026-09-15 chenweihua：预览标题盾，样式对齐编辑器 bc-overlay-title-shield
-.bc-preview-title-shield {
-  position: absolute;
-  left: 0;
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 12px;
-  box-sizing: border-box;
-  z-index: 3;
-  border: none;
-  outline: none;
-  box-shadow: none;
-  pointer-events: none;
-}
-
-.bc-preview-title-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  line-height: 1.2;
-  flex: 1;
-  min-width: 0;
-}
-
-.bc-preview-title-more {
-  flex-shrink: 0;
-  margin-left: 12px;
-  font-size: 12px;
-  line-height: 1.2;
-  white-space: nowrap;
-}
-
-.iframe-wrapper {
-  width: 100%;
-  height: 100%;
-  position: relative;
 }
 
 .iframe-loading {

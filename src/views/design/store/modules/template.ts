@@ -36,6 +36,7 @@ import {
   normalizeCanvasObjectsGeometry,
   normalizeWorkSpaceDrawLocksInSerialized
 } from '@/views/design/utils/designWorkspace';
+import { filterOutPersistedGridLines, isPersistedGridLine } from '@/views/design/utils/gridLineFilter';
 import { createElementIdMap } from '@/views/design/utils/element';
 import { getUserTemplateDetail } from '@/views/design/api/userTemplate';
 import { useFabricStore } from './fabric';
@@ -182,6 +183,10 @@ const normalizeTemplateTree = (template: Template, caller = 'normalizeTemplateTr
   }
   normalizeTemplateObjects(template);
   ensureWorkSpaceInTemplate(template, caller, { repairAllMissingIds: true });
+  // 2026-09-16 chenweihua：清掉历史误入库的网格 Line，避免图层列表堆「Line[] xxxxx」而画布看似空
+  if (Array.isArray((template as any).objects)) {
+    (template as any).objects = filterOutPersistedGridLines((template as any).objects);
+  }
   t.objectsLoaded = true;
   if (Array.isArray(t.children)) {
     for (const child of t.children) {
@@ -791,7 +796,9 @@ export const useTemplatesStore = defineStore('Templates', {
             const gs = pageRef.gridSettings;
             if (gs) {
               fabricStore.gridEnabled = gs.gridEnabled;
-              fabricStore.gridSize = gs.gridSize;
+              // 2026-09-16 chenweihua：历史/接口可能把 gridSize 存成字符串，ElInputNumber 要求 number
+              const size = Number(gs.gridSize);
+              fabricStore.gridSize = Number.isFinite(size) && size > 0 ? size : 10;
               fabricStore.gridVisible = gs.gridVisible;
               fabricStore.gridStyle = gs.gridStyle;
               fabricStore.gridColor = gs.gridColor;
@@ -1181,7 +1188,7 @@ export const useTemplatesStore = defineStore('Templates', {
       const tpl = this.currentTemplate;
       if (!tpl || !canvas) return;
 
-      // 2026-09-16 chenweihua：切页 clear / 灌画布未完成时画布为空，禁止当「工作区丢失」同步，否则误弹窗
+      // 2026-09-16 chenweihua：切页 clear / 灌画布未完成时画布为空或不稳定，禁止同步，否则空 objects 盖模板并误报丢失
       const painting = isDesignCanvasPaintInFlight();
       const canvasLen = canvas.getObjects?.()?.length ?? 0;
       if (painting || canvasLen === 0) {
@@ -1196,21 +1203,13 @@ export const useTemplatesStore = defineStore('Templates', {
 
       // 2026-09-15 chenweihua：同步前去掉选中临时 fill，避免高亮色进 JSON；写完再按选中恢复高亮
       clearSelectionFillHighlight();
-      // 20260327-开发：同步前确保渲染有工作区；并用 toObject 归栈，不曹把 Fabric 实例直接赋予 template.objects
+      // 同步前静默确保画布有工作区
       ensureWorkspaceFabricOnCanvasIfMissing(canvas, tpl, 'syncTemplateFromCanvas', {
-        paintInFlight: painting,
+        paintInFlight: false,
         silentIfEmptyDuringPaint: true
       });
       const currentObjects = canvas.getObjects();
-      const filteredObjects = currentObjects.filter((obj: any) => {
-        const type = (obj.type || '').toLowerCase();
-        if (type !== 'line') return true;
-        if (obj.selectable === false) {
-          const sw = obj.strokeWidth;
-          if (sw === 1 || sw === undefined || sw === null) return false;
-        }
-        return true;
-      });
+      const filteredObjects = currentObjects.filter((obj: any) => !isPersistedGridLine(obj));
       const serialized = filteredObjects
         .map(obj => {
           try {
@@ -1572,8 +1571,12 @@ export const useTemplatesStore = defineStore('Templates', {
           if (typeof globalSettings.gridEnabled === 'boolean') {
             fabricStore.gridEnabled = globalSettings.gridEnabled;
           }
-          if (typeof globalSettings.gridSize === 'number') {
-            fabricStore.gridSize = globalSettings.gridSize;
+          // 2026-09-16 chenweihua：兼容 string "10"，避免右侧 ElInputNumber 类型告警
+          {
+            const size = Number(globalSettings.gridSize);
+            if (Number.isFinite(size) && size > 0) {
+              fabricStore.gridSize = size;
+            }
           }
           if (typeof globalSettings.gridVisible === 'boolean') {
             fabricStore.gridVisible = globalSettings.gridVisible;
@@ -1828,16 +1831,7 @@ export const useTemplatesStore = defineStore('Templates', {
           }
           let out = tpl;
           if (tpl.objectsLoaded !== false && Array.isArray(tpl.objects) && tpl.objects.length > 0) {
-            const filteredObjects = tpl.objects.filter((obj: any) => {
-              const type = (obj.type || '').toLowerCase();
-              if (type !== 'line') return true;
-              if (obj.selectable === false) {
-                const sw = obj.strokeWidth;
-                if (sw === 1 || sw === undefined || sw === null) return false;
-              }
-              return true;
-            });
-            out = { ...tpl, objects: filteredObjects };
+            out = { ...tpl, objects: filterOutPersistedGridLines(tpl.objects) };
           }
           if (index === this.templateIndex) {
             out = {
@@ -2033,8 +2027,9 @@ export const useTemplatesStore = defineStore('Templates', {
         // 获取画布上的所有对象并保存到当前模板
         const objects = canvas.getObjects();
 
-        // 过滤掉待办元素（裁剪线、安全线、辅助线等），但保留工作区背景
+        // 过滤掉待办元素（裁剪线、安全线、辅助线等）与网格线，但保留工作区背景
         const userObjects = objects.filter(obj => {
+          if (isPersistedGridLine(obj)) return false;
           const objId = (obj as any).id || '';
           // 保留 WorkSpaceDrawType（工作区背景），过滤掉其他 WorkSpace 相关的待办元素
           if (objId === 'WorkSpaceDrawType') return true;

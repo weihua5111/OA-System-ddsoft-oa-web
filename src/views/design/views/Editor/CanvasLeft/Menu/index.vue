@@ -41,8 +41,10 @@ const leftToggle = () => {
 <template>
   <div>
     <div class="menu-content" :class="{ 'menu-close': poolShow !== true }">
-      <!-- 收起时不挂载池组件，首开不下载 EditorPool 等大包 -->
-      <component :is="currentComponent" v-if="poolShow && currentComponent" class="menu-pool"></component>
+      <!-- 2026-09-16 chenweihua：menu-pool 必须在真实 DOM 上；挂 component 上经异步组件穿透会丢高度，面板下半截透出画布 -->
+      <div v-if="poolShow && currentComponent" class="menu-pool">
+        <component :is="currentComponent"></component>
+      </div>
     </div>
     <!-- 收起/展开按钮 -->
     <div
@@ -72,6 +74,7 @@ const leftToggle = () => {
   left: 50px;
   top: 40px;
   z-index: 1;
+  height: calc(100vh - 40px);
   background: #fff;
   border-left: 1px solid var(--apple-hairline);
   border-bottom: 1px solid var(--apple-hairline);
@@ -84,10 +87,11 @@ const leftToggle = () => {
 }
 .menu-pool {
   width: 300px;
-  height: calc(100vh - 40px);
+  height: 100%;
   transition: left 0.3s linear;
   border-bottom: 1px solid var(--apple-hairline);
   overflow: hidden;
+  background: #fff;
 
   /* 统一去掉 el-tabs 自带的 header 分隔线，与「页面」栏常用面板样式一致 */
   :deep(.el-tabs__header) {
@@ -95,6 +99,11 @@ const leftToggle = () => {
     .el-tabs__nav-wrap::after {
       display: none;
     }
+  }
+
+  /* 异步池根节点铺满，避免仅内容高度导致半截透明 */
+  :deep(> *) {
+    height: 100%;
   }
 }
 .menu-close {

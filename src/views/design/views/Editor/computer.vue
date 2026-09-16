@@ -7,7 +7,7 @@
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
 <script lang="ts" setup>
-import { defineAsyncComponent } from 'vue';
+import { computed, defineAsyncComponent, onMounted, ref } from 'vue';
 import { storeToRefs } from 'pinia';
 import PageVersionAutoSave from '@/views/design/components/PageVersion/PageVersionAutoSave.vue';
 import PageVersionDialog from '@/views/design/components/PageVersion/PageVersionDialog.vue';
@@ -15,32 +15,31 @@ import { usePageVersionStore } from '@/views/design/store/modules/pageVersion';
 import { useMainStore } from '@/views/design/store';
 import EditorPageSkeleton from './EditorPageSkeleton.vue';
 
-// 20260810-陈伟华-性能优化：Computer 内 7 个 Canvas* 面板改为 defineAsyncComponent。
-// 原因：
-// 1) 这 7 个组件都包含大量 ElementStylePanel 子组件、fabric.js 逻辑、图表/滤镜依赖，
-//    静态 import 会让整个 computer chunk 体积过大，首屏下载慢。
-// 2) CanvasHeader/CanvasFooter/CanvasICP/CanvasAffix/CanvasDom/CanvasTour 等较轻量，
-//    CanvasLeft/CanvasCenter/CanvasRight 是重头戏，异步后能在浏览器空闲时预加载。
-// 3) EditorPageSkeleton 保持静态 import，因为它要立即渲染做骨架占位。
-// 20260913-性能优化：优化懒加载策略，添加延迟和超时配置
+// 20260810-陈伟华-性能优化：Computer 内 Canvas* 改为 defineAsyncComponent，减小首包。
+// 2026-09-16 chenweihua：左右栏同挂、壳未就绪时预拉 chunk；亮屏时左右一起出现，避免右栏后弹卡顿
+const loadCanvasLeft = () => import('./CanvasLeft/index.vue');
+const loadCanvasRight = () => import('./CanvasRight/index.vue');
+const loadCanvasHeader = () => import('./CanvasHeader/index.vue');
+const loadCanvasCenter = () => import('./CanvasCenter/index.vue');
+
 const CanvasLeft = defineAsyncComponent({
-  loader: () => import('./CanvasLeft/index.vue'),
-  delay: 200,
+  loader: loadCanvasLeft,
+  delay: 0,
   timeout: 30000
 });
 const CanvasHeader = defineAsyncComponent({
-  loader: () => import('./CanvasHeader/index.vue'),
-  delay: 200,
+  loader: loadCanvasHeader,
+  delay: 0,
   timeout: 30000
 });
 const CanvasCenter = defineAsyncComponent({
-  loader: () => import('./CanvasCenter/index.vue'),
-  delay: 200,
+  loader: loadCanvasCenter,
+  delay: 0,
   timeout: 30000
 });
 const CanvasRight = defineAsyncComponent({
-  loader: () => import('./CanvasRight/index.vue'),
-  delay: 200,
+  loader: loadCanvasRight,
+  delay: 0,
   timeout: 30000
 });
 const CanvasFooter = defineAsyncComponent({
@@ -67,13 +66,26 @@ const CanvasDom = defineAsyncComponent({
 const { versionDialogVisible: pvVersionVisible } = storeToRefs(usePageVersionStore());
 const mainStore = useMainStore();
 const { editorShellReady } = storeToRefs(mainStore);
+
+/** 2026-09-16 chenweihua：左右/顶栏/中心 chunk 全部到位才允许撤骨架，避免亮屏后面板再弹 */
+const shellPanelsReady = ref(false);
+const shellVisible = computed(() => editorShellReady.value && shellPanelsReady.value);
+
+onMounted(async () => {
+  try {
+    await Promise.all([loadCanvasLeft(), loadCanvasRight(), loadCanvasHeader(), loadCanvasCenter()]);
+  } finally {
+    shellPanelsReady.value = true;
+  }
+});
 </script>
 
 <template>
   <div class="editor-computer-root relative h-full min-h-0 overflow-hidden">
-    <!-- 20260327-陈伟华-主页骨架屏：数据/画布未加载时显示占位 -->
-    <EditorPageSkeleton v-if="!editorShellReady" />
-    <div class="layout-content flex" :class="{ 'editor-shell-dim': !editorShellReady }">
+    <!-- 20260327-陈伟华-主页骨架屏：数据与左右栏 chunk 都齐才撤 -->
+    <EditorPageSkeleton v-if="!shellVisible" />
+    <div class="layout-content flex" :class="{ 'editor-shell-dim': !shellVisible }">
+      <!-- 2026-09-16 chenweihua：左右栏始终挂载（dim 下预热），亮屏同步可见，不再右栏 v-if 后弹 -->
       <CanvasLeft />
       <div class="layout-content-center">
         <CanvasHeader class="center-header relative h-[39px] flex select-none justify-between py-[10px] text-[14px]" />
@@ -81,22 +93,19 @@ const { editorShellReady } = storeToRefs(mainStore);
           v-drop-image="{ url: 'UploadUrl', highlightStyle: { backgroundColor: 'lightblue' } }"
           class="center-body"
         />
-        <!-- 2026-09-16 chenweihua：次要面板等壳就绪后再挂，少抢首开带宽 -->
-        <template v-if="editorShellReady">
+        <!-- 次要浮层仍等壳可见后再挂 -->
+        <template v-if="shellVisible">
           <CanvasAffix class="center-affix" />
           <CanvasICP />
         </template>
       </div>
-      <CanvasRight
-        v-if="editorShellReady"
-        class="layout-content-right h-full min-h-0 flex flex-col shrink-0 bg-[#fff]"
-      />
-      <CanvasDom v-if="editorShellReady" class="absolute -left-[300px] -z-[200]" />
+      <CanvasRight class="layout-content-right h-full min-h-0 flex flex-col shrink-0 bg-[#fff]" />
+      <CanvasDom v-if="shellVisible" class="absolute -left-[300px] -z-[200]" />
     </div>
     <!-- 20260321-陈伟华-编辑器内页面版本自动保存（无UI）-->
     <PageVersionAutoSave />
     <!-- 20260321-陈伟华-版本窗口置至页头触发，挂在此处确保收右边栏时仍可打开 -->
-    <PageVersionDialog v-if="editorShellReady" v-model="pvVersionVisible" />
+    <PageVersionDialog v-if="shellVisible" v-model="pvVersionVisible" />
   </div>
 </template>
 

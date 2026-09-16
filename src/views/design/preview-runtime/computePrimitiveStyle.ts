@@ -66,6 +66,13 @@ function matSkewX(deg: number): AffineMatrix {
   return [1, 0, t, 1, 0, 0];
 }
 
+/** 2026-09-16 chenweihua：skewY 矩阵，与 CSS skewY / Fabric 倾斜一致 */
+function matSkewY(deg: number): AffineMatrix {
+  if (!deg) return [1, 0, 0, 1, 0, 0];
+  const t = Math.tan((deg * Math.PI) / 180);
+  return [1, t, 0, 1, 0, 0];
+}
+
 /**
  * 单对象局部矩阵：T(left,top) · R · S · skew · T(-ox,-oy)
  * 与 computePrimitiveStyle 的 CSS 顺序一致
@@ -81,13 +88,16 @@ export function localAffineMatrix(obj: PrimitiveGeometryInput): AffineMatrix {
   if (obj.flipY) scaleY = -scaleY;
   const angle = Number(obj.angle) || 0;
   const skewX = Number(obj.skewX) || 0;
+  const skewY = Number(obj.skewY) || 0;
   const ox = originOffset(obj.originX, width, 'x');
   const oy = originOffset(obj.originY, height, 'y');
 
   let m = matTranslate(left, top);
   m = multiplyAffine(m, matRotate(angle));
   m = multiplyAffine(m, matScale(scaleX, scaleY));
+  // 2026-09-16 chenweihua：先 skewX 再 skewY，与 CSS transform 书写顺序一致
   if (skewX) m = multiplyAffine(m, matSkewX(skewX));
+  if (skewY) m = multiplyAffine(m, matSkewY(skewY));
   m = multiplyAffine(m, matTranslate(-ox, -oy));
   return m;
 }
@@ -111,10 +121,12 @@ export function computePrimitiveStyle(
   if (obj.flipY) scaleY = -scaleY;
   const angle = Number(obj.angle) || 0;
   const skewX = Number(obj.skewX) || 0;
+  const skewY = Number(obj.skewY) || 0;
   const ox = originOffset(obj.originX, width, 'x');
   const oy = originOffset(obj.originY, height, 'y');
 
-  const skewPart = skewX ? ` skewX(${skewX}deg)` : '';
+  // 2026-09-16 chenweihua：补 skewY，与编辑器 Fabric 倾斜一致
+  const skewPart = (skewX ? ` skewX(${skewX}deg)` : '') + (skewY ? ` skewY(${skewY}deg)` : '');
   const transformStr =
     `translate(${translateX}px, ${translateY}px) rotate(${angle}deg) ` +
     `scale(${scaleX}, ${scaleY})${skewPart} translate(${-ox}px, ${-oy}px)`;

@@ -51,8 +51,10 @@ export function computeOverlayStyle(
   if (obj.flipY) scaleY = -scaleY;
   const angle = Number(obj.angle) || 0;
   const skewX = Number(obj.skewX) || 0;
+  const skewY = Number(obj.skewY) || 0;
 
-  const skewPart = skewX ? ` skewX(${skewX}deg)` : '';
+  // 2026-09-16 chenweihua：补 skewY，与编辑器 / localAffineMatrix 一致
+  const skewPart = (skewX ? ` skewX(${skewX}deg)` : '') + (skewY ? ` skewY(${skewY}deg)` : '');
   const transformStr =
     `translate(${translateX}px, ${translateY}px) rotate(${angle}deg) ` +
     `scale(${scaleX}, ${scaleY})${skewPart} translate(-50%, -50%)`;
@@ -81,31 +83,98 @@ export function computeOverlayStyle(
   return style;
 }
 
-/**
- * 从 titleConfig 解析标题盾（与 BusinessContainer/index getTitleShieldMeta 对齐）
- */
-export function getTitleShieldMeta(titleConfig: any): {
+/** 2026-09-16 chenweihua：标题盾 DTO，编辑器 Overlay 与预览共用，保证只读预览与编辑所见一致 */
+export type TitleShieldMeta = {
   titleHeight: number;
   titleBg: string;
   titleColor: string;
   titleFontSize: number;
   titleText: string;
+  iconSrc: string;
   moreEnabled: boolean;
   moreText: string;
   moreTextColor: string;
+  moreFontSize: number;
+  moreIconSrc: string;
   moreUrl: string;
   moreOpenMode: string;
   modalSize: any;
-} {
-  const empty = {
+  /** 标题盾内联样式：底（色/渐变/图）+ 边框 + 圆角 */
+  shieldStyle: Record<string, string>;
+};
+
+const GRADIENT_DIR: Record<string, string> = {
+  'to-right': 'to right',
+  'to-bottom': 'to bottom',
+  'to-bottom-right': 'to bottom right',
+  'to-bottom-left': 'to bottom left'
+};
+
+function sideBorderCss(side: any, fallback: { style: string; color: string; width: number }): string {
+  if (!side?.enabled) return 'none';
+  const w = Number(side.width) || fallback.width;
+  const style = side.style || fallback.style;
+  const color = side.color || fallback.color;
+  return `${w}px ${style} ${color}`;
+}
+
+function buildTitleShieldStyle(titleConfig: any, titleHeight: number, titleBg: string): Record<string, string> {
+  const style: Record<string, string> = {
+    height: `${titleHeight}px`,
+    top: `${-titleHeight}px`,
+    background: titleBg
+  };
+
+  const bg = titleConfig?.background;
+  if (bg?.mode === 'custom' && bg?.type === 'gradient') {
+    const dir = GRADIENT_DIR[String(bg.gradientDirection || 'to-right')] || 'to right';
+    const start = bg.gradientStart || '#ffffff';
+    const end = bg.gradientEnd || '#000000';
+    style.background = `linear-gradient(${dir}, ${start}, ${end})`;
+  } else if (bg?.mode === 'custom' && bg?.type === 'image' && bg.image) {
+    style.background = `url(${bg.image}) center / cover no-repeat`;
+  }
+
+  const border = titleConfig?.border;
+  if (border?.enabled) {
+    if (border.mode === 'custom') {
+      const fb = { style: border.style || 'solid', color: border.color || '#BBBBBB', width: Number(border.width) || 1 };
+      style.borderTop = sideBorderCss(border.top, fb);
+      style.borderRight = sideBorderCss(border.right, fb);
+      style.borderBottom = sideBorderCss(border.bottom, fb);
+      style.borderLeft = sideBorderCss(border.left, fb);
+    } else {
+      const w = Number(border.width) || 1;
+      style.border = `${w}px ${border.style || 'solid'} ${border.color || '#BBBBBB'}`;
+    }
+  }
+
+  const br = titleConfig?.borderRadius;
+  if (br?.enabled) {
+    const tl = Number(br.topLeft) || 0;
+    const tr = Number(br.topRight) || 0;
+    style.borderRadius = `${tl}px ${tr}px 0 0`;
+  }
+
+  return style;
+}
+
+/**
+ * 从 titleConfig 解析标题盾（编辑器 / 预览同一份，含渐变底、图标、边框、圆角）
+ */
+export function getTitleShieldMeta(titleConfig: any): TitleShieldMeta {
+  const empty: TitleShieldMeta = {
     titleHeight: 0,
     titleBg: '#ffffff',
     titleColor: '#333333',
     titleFontSize: 14,
     titleText: '',
+    iconSrc: '',
     moreEnabled: false,
     moreText: '',
     moreTextColor: '#333333',
+    moreFontSize: 12,
+    moreIconSrc: '',
     moreUrl: '',
     moreOpenMode: 'modal',
     modalSize: {
@@ -114,7 +183,8 @@ export function getTitleShieldMeta(titleConfig: any): {
       widthUnit: 'px',
       height: 600,
       heightUnit: 'px'
-    }
+    },
+    shieldStyle: {}
   };
 
   if (!titleConfig?.enabled) return empty;
@@ -129,12 +199,18 @@ export function getTitleShieldMeta(titleConfig: any): {
   const titleColor = textStyle.mode === 'hidden' ? 'transparent' : textStyle.color || '#333333';
   const titleFontSize = Number(textStyle.fontSize) || 14;
   const titleText = String(titleConfig.title || '我是标题');
+  const icon = titleConfig.icon;
+  const iconSrc = icon && icon.mode !== 'hidden' && icon.image ? String(icon.image) : '';
 
   const moreConfig = titleConfig.more;
   const moreEnabled = Boolean(moreConfig?.enabled);
   const moreTextMode = moreConfig?.text?.mode || 'default';
   const moreText = moreTextMode === 'hidden' ? '' : moreConfig?.text?.content || '更多';
   const moreTextColor = moreConfig?.text?.color || '#333333';
+  const moreFontSize = Number(moreConfig?.text?.fontSize) || 12;
+  const moreIcon = moreConfig?.icon;
+  const moreIconSrc =
+    moreEnabled && moreIcon && moreIcon.mode !== 'hidden' && moreIcon.image ? String(moreIcon.image) : '';
 
   return {
     titleHeight,
@@ -142,11 +218,15 @@ export function getTitleShieldMeta(titleConfig: any): {
     titleColor,
     titleFontSize,
     titleText,
+    iconSrc,
     moreEnabled,
     moreText,
     moreTextColor,
+    moreFontSize,
+    moreIconSrc,
     moreUrl: moreConfig?.url || '',
     moreOpenMode: moreConfig?.openMode || 'modal',
-    modalSize: moreConfig?.modalSize || empty.modalSize
+    modalSize: moreConfig?.modalSize || empty.modalSize,
+    shieldStyle: buildTitleShieldStyle(titleConfig, titleHeight, titleBg)
   };
 }

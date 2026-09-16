@@ -4,8 +4,10 @@
  * - loadFromJSON 锅发链还没写入 id；
  * - 组成等操作图论 WorkSpaceDrawType 与其他对象一起 remove。
  *
- * 20260327-修复：清除缓存机制：工作区丢失时弹窗提示，帮助定位原因。
- * 20260327-修复：id 绝对不丢三重层保护：
+ * 2026-09-16 chenweihua：自动补回一律静默（控制台+落盘）；默认不弹「工作区丢失」窗，
+ * 避免切页 clear / 灌画布 / 网格 sync 竞态误报。显式排查才 showModal:true。
+ *
+ * id 绝对不丢三重层保护：
  *   第一层：loadFromJSON 后为画布上所有无 id 的对象补 nanoid；
  *   第二层：ensureWorkSpaceInTemplate 修复 template.objects 中无 id 的对象；
  *   第三层：saveToServer 前确保 serialized 中每个对象都有 id。
@@ -32,11 +34,14 @@ export type WorkSpaceDiagnostics = {
 };
 
 export type WarnWorkSpaceOptions = {
-  /** 为 false 时仅打印控制台，不弹 ElMessageBox（避免 ensureWorkspaceFabric 和 ensureWorkSpaceInTemplate 双弹窗） */
+  /**
+   * 仅当显式 true 才弹窗（工具菜单人工「恢复工作区」等）。
+   * 2026-09-16 chenweihua：自动补回默认不弹——切页 clear / 灌画布竞态会误报「已自动恢复」。
+   */
   showModal?: boolean;
 };
 
-/** 工作区丢失时弹窗 + 详尽控制台/落盘（务必能追到触发栈） */
+/** 工作区缺失诊断：默认只打控制台+落盘；自动路径禁止弹窗 */
 export function warnWorkSpaceMissing(
   reason: string,
   context?: string,
@@ -77,7 +82,6 @@ export function warnWorkSpaceMissing(
     ...(diagnostics?.extra || {})
   };
 
-  // 始终打控制台，便于生产也能从 DevTools 回看
   console.warn('[workspace.lost]', detail);
   void import('@/views/design/utils/designAudit')
     .then(({ reportWorkSpaceLost, designAuditCritical }) => {
@@ -86,7 +90,8 @@ export function warnWorkSpaceMissing(
     })
     .catch(() => {});
 
-  if (options?.showModal === false) {
+  // 默认不弹窗；仅人工排查路径 showModal:true
+  if (options?.showModal !== true) {
     return;
   }
   const msg = [
@@ -113,8 +118,10 @@ export function warnWorkSpaceMissing(
   });
 }
 
-/** loadFromJSON 后若画布仍无工作区，用 Fabric 补一层并写回 template.objects */
-/** canvas 是 FabricCanvas 实例，避免与 StaticCanvas 类型不兼容 */
+/**
+ * 画布无工作区时静默补回（template + Fabric）。
+ * 2026-09-16 chenweihua：一律静默——切页 clear、灌画布、网格 sync 都会短暂无工作区，弹窗必误报。
+ */
 export function ensureWorkspaceFabricOnCanvasIfMissing(
   canvas: any,
   template: Template,
@@ -124,47 +131,43 @@ export function ensureWorkspaceFabricOnCanvasIfMissing(
   if (canvas.getObjects().some((o: any) => o.id === WorkSpaceDrawType)) return;
 
   const canvasLen = canvas.getObjects()?.length ?? 0;
-  // 灌画布 clear 后到 loadFromJSON 完成前：画布为空属正常，静默补回即可，勿弹「丢失」
-  if (opts?.silentIfEmptyDuringPaint && (opts.paintInFlight || canvasLen === 0)) {
-    ensureWorkSpaceInTemplate(template, `${caller}>silentRecover`, {
-      suppressModal: true,
-      repairAllMissingIds: true
-    });
-    const ws = createDefaultWorkSpacePlainObject(template);
-    const { type: _omitType, ...rectOpts } = ws;
-    canvas.add(new Rect(rectOpts as any));
-    canvas.renderAll();
+  const painting = Boolean(opts?.paintInFlight);
+  // 空画布 / 灌画布中：只补不记「丢失」（正常中间态）
+  const transient = painting || canvasLen === 0 || opts?.silentIfEmptyDuringPaint === true;
+
+  ensureWorkSpaceInTemplate(template, `${caller}>silentRecover`, {
+    suppressModal: true,
+    repairAllMissingIds: true
+  });
+  const ws = createDefaultWorkSpacePlainObject(template);
+  // Fabric6 构造勿传 type，否则控制台 "Setting type has no effect Rect"
+  const { type: _omitType, ...rectOpts } = ws;
+  canvas.add(new Rect(rectOpts as any));
+  canvas.renderAll();
+
+  if (transient) {
     console.info('[workspace.recover]', {
       caller,
       silent: true,
-      paintInFlight: opts?.paintInFlight,
+      paintInFlight: painting,
       canvasLen,
       templateId: template.id
     });
     return;
   }
 
+  // 稳定态仍缺：落盘诊断，不弹窗
   warnWorkSpaceMissing(
-    'loadFromJSON 后画布上仍无工作区对象',
+    '画布上无工作区对象，已静默补回',
     `templateId=${template.id || '未知'}, canvas.objects.length=${canvasLen}`,
     {
       caller,
       template,
       canvas,
-      paintInFlight: opts?.paintInFlight,
-      extra: { note: '若 paintInFlight=true 或 canvasLen=0，多为切页/灌画布竞态而非用户删工作区' }
+      paintInFlight: painting,
+      extra: { recovered: true }
     }
   );
-
-  ensureWorkSpaceInTemplate(template, `${caller}>ensureWorkspaceFabricOnCanvasIfMissing`, {
-    suppressModal: true
-  });
-
-  const ws = createDefaultWorkSpacePlainObject(template);
-  // 2026-09-16 chenweihua：Fabric6 构造勿传 type，否则控制台 "Setting type has no effect Rect"
-  const { type: _omitType, ...rectOpts } = ws;
-  canvas.add(new Rect(rectOpts as any));
-  canvas.renderAll();
 }
 
 /**
@@ -200,13 +203,8 @@ export function ensureWorkSpaceInTemplate(
   if (wsList.length === 0) {
     const ws = createDefaultWorkSpacePlainObject(template);
     template.objects = [ws as any, ...rest];
-    if (!opts?.suppressModal) {
-      warnWorkSpaceMissing(
-        'template.objects 中缺失工作区，已自动补入',
-        `templateId=${template.id || '未知'}, caller=${caller}`,
-        { caller, template }
-      );
-    }
+    // 新建页 / 懒加载空 objects 会走这里，属正常补齐，不记「丢失」
+    console.info('[workspace.recover]', { caller, templateId: template.id, via: 'template.objects' });
     return true;
   }
 

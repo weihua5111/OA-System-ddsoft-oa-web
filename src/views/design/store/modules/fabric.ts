@@ -89,7 +89,9 @@ export const useFabricStore = defineStore('fabric', {
       this.gridVisible = flag;
     },
     setGridSize(size: number) {
-      this.gridSize = size;
+      // 2026-09-16 chenweihua：兼容历史 string，保证绑定 ElInputNumber 为 number
+      const n = Number(size);
+      this.gridSize = Number.isFinite(n) && n > 0 ? n : 10;
     },
     setGridStyle(_style?: 'dashed' | 'solid') {
       // 2026-09-14 chenweihua：网格固定实线，忽略外部样式设置
@@ -109,7 +111,10 @@ export const useFabricStore = defineStore('fabric', {
     ) {
       if (typeof config.enabled === 'boolean') this.gridEnabled = config.enabled;
       if (typeof config.visible === 'boolean') this.gridVisible = config.visible;
-      if (typeof config.size === 'number') this.gridSize = config.size;
+      if (config.size != null) {
+        const n = Number(config.size);
+        if (Number.isFinite(n) && n > 0) this.gridSize = n;
+      }
       // 样式固定实线，不读 config.style
       this.gridStyle = 'solid';
       if (config.color) this.gridColor = config.color;

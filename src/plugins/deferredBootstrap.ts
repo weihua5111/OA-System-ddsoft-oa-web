@@ -32,8 +32,11 @@ export function startDeferredBootstrap(app: App): void {
   if (elementPlusCoreReady) return;
 
   elementPlusCoreReady = Promise.all([import('element-plus'), import('element-plus/dist/index.css')])
-    .then(([{ default: ElementPlus }]) => {
+    .then(async ([{ default: ElementPlus }]) => {
       app.use(ElementPlus);
+      // 2026-09-16 chenweihua：静默覆盖 EP 已注册的 ElColorPicker（app.component 会告警且设计器勿再注册一次）
+      const { default: LiveElColorPicker } = await import('@/views/design/components/LiveElColorPicker.vue');
+      app._context.components.ElColorPicker = LiveElColorPicker;
     })
     .catch(e => {
       console.warn('[deferredBootstrap] Element Plus 安装失败:', e);

@@ -196,9 +196,11 @@ const restoreWorkSpace = async () => {
   // 20260913-chenweihua-先写回 store.objects，避免 canvasBoundKey 未绑定时 persist 跳过 saveCurrentCanvas
   if (currentTemplate.value) {
     const { propertiesToInclude } = await import('@/views/design/configs/canvas');
+    const { isPersistedGridLine } = await import('@/views/design/utils/gridLineFilter');
     const serialized = canvas
       .getObjects()
       .filter((obj: any) => {
+        if (isPersistedGridLine(obj)) return false;
         const id = obj.id || '';
         if (id === WorkSpaceDrawType) return true;
         if (String(id).includes('WorkSpace')) return false;

@@ -37,15 +37,40 @@ defineProps<{
     <div
       v-else-if="item.kind === 'rect' || item.kind === 'circle'"
       class="prim-shape"
-      :style="{
-        width: '100%',
-        height: '100%',
-        background: item.fill && item.fill !== 'transparent' ? item.fill : 'transparent',
-        border: item.strokeWidth && item.stroke ? `${item.strokeWidth}px solid ${item.stroke}` : 'none',
-        borderRadius: item.borderRadius || (item.kind === 'circle' ? '50%' : undefined),
-        boxSizing: 'border-box'
-      }"
-    />
+      :style="{ width: '100%', height: '100%', overflow: 'visible' }"
+    >
+      <!-- 2026-09-16 chenweihua：SVG 描边居中，与 Fabric stroke 同像素；禁 CSS border（会吃内容区变粗） -->
+      <svg
+        class="prim-svg"
+        width="100%"
+        height="100%"
+        :viewBox="`0 0 ${parseFloat(item.style.width) || 1} ${parseFloat(item.style.height) || 1}`"
+        preserveAspectRatio="none"
+      >
+        <rect
+          v-if="item.kind === 'rect'"
+          :x="0"
+          :y="0"
+          :width="parseFloat(item.style.width) || 1"
+          :height="parseFloat(item.style.height) || 1"
+          :rx="item.borderRadius ? parseFloat(item.borderRadius) : 0"
+          :ry="item.borderRadius ? parseFloat(item.borderRadius) : 0"
+          :fill="item.fill && item.fill !== 'transparent' ? item.fill : 'none'"
+          :stroke="item.strokeWidth && item.stroke ? item.stroke : 'none'"
+          :stroke-width="item.strokeWidth || 0"
+        />
+        <ellipse
+          v-else
+          :cx="(parseFloat(item.style.width) || 1) / 2"
+          :cy="(parseFloat(item.style.height) || 1) / 2"
+          :rx="(parseFloat(item.style.width) || 1) / 2"
+          :ry="(parseFloat(item.style.height) || 1) / 2"
+          :fill="item.fill && item.fill !== 'transparent' ? item.fill : 'none'"
+          :stroke="item.strokeWidth && item.stroke ? item.stroke : 'none'"
+          :stroke-width="item.strokeWidth || 0"
+        />
+      </svg>
+    </div>
 
     <svg
       v-else-if="item.kind === 'path' && item.svgD"

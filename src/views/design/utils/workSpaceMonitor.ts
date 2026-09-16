@@ -1,9 +1,9 @@
 /**
  * 20260913-chenweihua-工作区异常监测：WorkSpaceDrawType 不见时写详细落盘日志
  * - 视口/几何异常：先纠正，能恢复则不记「丢失」
- * - 真不见 / 纠正失败：详细诊断 → oa-web/logs/workspace-loss.log
+ * - 真不见：先静默从当前模板补回；补不回才落盘
+ * - 2026-09-16 chenweihua：监测路径不再弹 ElMessageBox（切页/clear 误报会打断编辑）
  */
-import { ElMessageBox } from 'element-plus';
 import { WorkSpaceDrawType, WorkSpaceThumbType } from '@/views/design/configs/canvas';
 import { getDesignAuditEntries, reportWorkSpaceLost } from '@/views/design/utils/designAudit';
 import { isDesignCanvasPaintInFlight } from '@/views/design/store/modules/template';
@@ -267,6 +267,35 @@ async function tryRepairViewport(canvas: any): Promise<boolean> {
   }
 }
 
+async function trySilentRecoverWorkSpace(canvas: any, trigger: string): Promise<boolean> {
+  if (!canvas?.getObjects) return false;
+  if (isDesignCanvasPaintInFlight()) return false;
+  if (canvas.getObjects().some((o: any) => o?.id === WorkSpaceDrawType)) return true;
+  // 空画布：多为 clear 中间态，交给灌画布，不在此抢补
+  if ((canvas.getObjects()?.length ?? 0) === 0) return false;
+  try {
+    const { useTemplatesStore } = await import('@/views/design/store');
+    const tpl = useTemplatesStore().currentTemplate;
+    if (!tpl) return false;
+    const { ensureWorkSpaceInTemplate, ensureWorkspaceFabricOnCanvasIfMissing } =
+      await import('@/views/design/utils/designWorkspace');
+    if (isDesignCanvasPaintInFlight()) return false;
+    if (canvas.getObjects().some((o: any) => o?.id === WorkSpaceDrawType)) return true;
+    ensureWorkSpaceInTemplate(tpl, `workSpaceMonitor.${trigger}`, {
+      suppressModal: true,
+      repairAllMissingIds: true
+    });
+    ensureWorkspaceFabricOnCanvasIfMissing(canvas, tpl, `workSpaceMonitor.${trigger}`, {
+      paintInFlight: false,
+      silentIfEmptyDuringPaint: true
+    });
+    return canvas.getObjects().some((o: any) => o?.id === WorkSpaceDrawType);
+  } catch (e) {
+    console.warn('[workspace.recover] monitor 静默补回失败', trigger, e);
+    return false;
+  }
+}
+
 async function emitLoss(canvas: any, trigger: string, health: WorkSpaceHealth, autoFixHint?: string) {
   let stack = '';
   try {
@@ -285,44 +314,38 @@ async function emitLoss(canvas: any, trigger: string, health: WorkSpaceHealth, a
   console.warn('[workspace.lost] WorkSpaceDrawType 不见/不可见，详细诊断：', payload);
   await reportWorkSpaceLost(payload);
 
+  // 2026-09-16 chenweihua：只落盘+控制台，不再弹窗打断编辑
   const now = Date.now();
   if (now - lastAlertAt < ALERT_COOLDOWN_MS) return;
   lastAlertAt = now;
-
   const recent = getDesignAuditEntries()
     .slice(-3)
     .map(
       e =>
         `[${new Date(e.t).toLocaleTimeString()}] ${e.event} ${e.detail?.reason || (e.detail as any)?.health?.reason || ''}`
     )
-    .join('\n');
-
-  const title = health.onCanvas ? '工作区不可见' : '工作区丢失';
-  const msg =
-    `【WorkSpaceDrawType】\n\n` +
-    `触发：${trigger}\n` +
-    `原因：${health.reason}\n${
-      autoFixHint ? `处理：${autoFixHint}\n` : ''
-    }\n已写详细日志：oa-web/logs/workspace-loss.log\n${
-      recent ? `\n最近记录：\n${recent}\n` : ''
-    }\n可用「工具 → 恢复工作区」强制重建。`;
-
-  try {
-    await ElMessageBox.alert(msg, title, {
-      confirmButtonText: '知道了',
-      type: 'error'
-    });
-  } catch {
-    /* 用户关闭 */
-  }
+    .join(' | ');
+  console.warn(
+    `[workspace.lost] ${health.onCanvas ? '不可见' : '丢失'} trigger=${trigger} reason=${health.reason}${
+      autoFixHint ? ` fix=${autoFixHint}` : ''
+    }${recent ? ` recent=${recent}` : ''}`
+  );
 }
 
-/** 渲染结束后检查；视口问题先自动纠正；仅纠正失败或真丢失才落盘 */
+/** 渲染结束后检查；视口问题先自动纠正；对象缺失先静默补回 */
 export async function checkWorkSpaceAfterPaint(canvas: any, trigger: string) {
   if (!canvas) return;
+  if (isDesignCanvasPaintInFlight()) return;
+
   let health = inspectWorkSpaceHealth(canvas);
   if (health.ok) {
     lastOk = true;
+    return;
+  }
+
+  // 画布上空：切页 clear 中间态，不记丢失
+  const canvasLen = canvas.getObjects?.()?.length ?? 0;
+  if (!health.onCanvas && canvasLen === 0) {
     return;
   }
 
@@ -342,9 +365,23 @@ export async function checkWorkSpaceAfterPaint(canvas: any, trigger: string) {
     }
   }
 
+  if (!health.onCanvas) {
+    const recovered = await trySilentRecoverWorkSpace(canvas, trigger);
+    if (recovered) {
+      lastOk = true;
+      console.info('[workspace.recover]', { trigger, via: 'workSpaceMonitor' });
+      return;
+    }
+  }
+
   if (!lastOk) return;
   lastOk = false;
-  await emitLoss(canvas, trigger, health, health.onCanvas ? '已尝试规范化几何并重新居中仍异常' : '对象已不在画布上');
+  await emitLoss(
+    canvas,
+    trigger,
+    health,
+    health.onCanvas ? '已尝试规范化几何并重新居中仍异常' : '对象已不在画布上且静默补回失败'
+  );
 }
 
 /** 挂 object:removed + 定时抽查；remove 瞬间判定是否灌画布，避免 100ms 后误报「非灌画布」 */

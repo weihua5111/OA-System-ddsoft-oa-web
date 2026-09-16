@@ -4,6 +4,7 @@
  * Group：递归展开子对象，矩阵合成后仍全程 DOM（子项均可 classify 时）
  */
 import { WorkSpaceCommonType } from '@/views/design/configs/canvas';
+import { isPersistedGridLine } from '@/views/design/utils/gridLineFilter';
 import {
   type AffineMatrix,
   localAffineMatrix,
@@ -222,6 +223,9 @@ function expandDecorative(
 ): number {
   if (!raw || raw.visible === false) return zBase;
   if (raw.id && WorkSpaceCommonType.includes(raw.id)) return zBase;
+  // 2026-09-16 chenweihua：参考线 / 误入库网格不进 DOM 装饰
+  if (String(raw.type || '').toLowerCase() === 'referenceline') return zBase;
+  if (isPersistedGridLine(raw)) return zBase;
   // 业务容器不进 Primitive（由 Overlay 路径处理；组内 BC 仍可能逼混合，见 filter）
   if (isBusinessContainer(raw.type, raw.name)) return zBase;
 

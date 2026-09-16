@@ -11,21 +11,21 @@ import { LocalStorageDiscardedKey } from '@/views/design/configs/canvas';
 import { deleteDiscardedDB } from '@/views/design/utils/database';
 
 // 20260810-陈伟华-性能优化：Computer + Mobile 改为 defineAsyncComponent 异步加载。
-// 20260913-性能优化：添加骨架屏组件，优化加载体验
-import DesignerSkeleton from './DesignerSkeleton.vue';
+// 2026-09-16 chenweihua：全程只用 EditorPageSkeleton（编辑器布局），去掉 DesignerSkeleton 避免两套骨架切换闪一下
+import EditorPageSkeleton from './EditorPageSkeleton.vue';
 
 const Computer = defineAsyncComponent({
   loader: () => import('@/views/design/views/Editor/computer.vue'),
-  loadingComponent: DesignerSkeleton,
-  delay: 200,
+  loadingComponent: EditorPageSkeleton,
+  delay: 0,
   timeout: 30000,
   suspensible: false
 });
 
 const Mobile = defineAsyncComponent({
   loader: () => import('@/views/design/views/Editor/mobile.vue'),
-  loadingComponent: DesignerSkeleton,
-  delay: 200,
+  loadingComponent: EditorPageSkeleton,
+  delay: 0,
   timeout: 30000,
   suspensible: false
 });
@@ -242,8 +242,8 @@ window.addEventListener('pagehide', () => {
 </script>
 
 <template>
-  <div class="h-full min-h-0 flex flex-col overflow-hidden">
-    <DesignerSkeleton v-if="!designPluginsReady" />
+  <div class="relative h-full min-h-0 flex flex-col overflow-hidden">
+    <EditorPageSkeleton v-if="!designPluginsReady" />
     <ElConfigProvider v-else :locale="elLocale">
       <KeepAlive :include="isMobile() ? ['Mobile'] : ['Computer']">
         <Computer v-if="!isMobile()" />

@@ -449,13 +449,22 @@ const initEvent = () => {
       if (isDesignCanvasPaintInFlight()) return;
       if (!canvas) return;
       if (canvas.getObjects().some((o: any) => o.id === WorkSpaceDrawType)) return;
+      // 空画布：留给后续 loadFromJSON，勿抢补以免与灌画布打架
+      if (canvas.getObjects().length === 0) return;
       void import('@/views/design/utils/designWorkspace').then(
         ({ ensureWorkspaceFabricOnCanvasIfMissing, ensureWorkSpaceInTemplate }) => {
           if (isDesignCanvasPaintInFlight()) return;
           if (!canvas) return;
           if (canvas.getObjects().some((o: any) => o.id === WorkSpaceDrawType)) return;
-          ensureWorkSpaceInTemplate(tpl, 'useCanvas.object:removed', { repairAllMissingIds: true });
-          ensureWorkspaceFabricOnCanvasIfMissing(canvas, tpl, 'useCanvas.object:removed');
+          if (canvas.getObjects().length === 0) return;
+          ensureWorkSpaceInTemplate(tpl, 'useCanvas.object:removed', {
+            suppressModal: true,
+            repairAllMissingIds: true
+          });
+          ensureWorkspaceFabricOnCanvasIfMissing(canvas, tpl, 'useCanvas.object:removed', {
+            paintInFlight: false,
+            silentIfEmptyDuringPaint: true
+          });
           void import('@/views/design/utils/workSpaceMonitor').then(({ checkWorkSpaceAfterPaint }) => {
             void checkWorkSpaceAfterPaint(canvas, 'object:removed.recovered');
           });

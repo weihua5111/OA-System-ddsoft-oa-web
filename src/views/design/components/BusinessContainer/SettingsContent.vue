@@ -532,7 +532,7 @@ defineExpose({
 
         <!-- 轮播图配置 -->
         <template v-else-if="currentType === 'carousel'">
-          <CarouselConfig v-model="carouselConfig" />
+          <CarouselConfig :model-value="carouselConfig" @update:modelValue="onCarouselConfigChange" />
         </template>
 
         <!-- 搜索配置 -->
@@ -542,12 +542,12 @@ defineExpose({
 
         <!-- 应用配置 -->
         <template v-else-if="currentType === 'app'">
-          <AppConfig v-model="appConfig" @update:modelValue="onAppConfigChange" />
+          <AppConfig :model-value="appConfig" @update:modelValue="onAppConfigChange" />
         </template>
 
         <!-- 文件夹配置 -->
         <template v-else-if="currentType === 'folder'">
-          <FolderConfig v-model="folderConfig" @update:modelValue="onFolderConfigChange" />
+          <FolderConfig :model-value="folderConfig" @update:modelValue="onFolderConfigChange" />
         </template>
 
         <!-- 20260914-chenweihua-布局容器配置 -->

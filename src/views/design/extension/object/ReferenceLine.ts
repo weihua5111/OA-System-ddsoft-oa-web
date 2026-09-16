@@ -20,7 +20,9 @@ export class ReferenceLine extends Line {
 
     const isHorizontal = options.axis === 'horizontal';
     options[isHorizontal ? 'lockMovementX' : 'lockMovementY'] = true;
-    super(points as [number, number, number, number], options);
+    // 2026-09-16 chenweihua：Fabric6 type 只读，序列化带回的 type 传入会打 "Setting type has no effect"
+    const { type: _omitType, ...safeOptions } = options as Record<string, unknown>;
+    super(points as [number, number, number, number], safeOptions as Partial<ReferenceLineProps>);
     this.axis = options.axis;
     this.initEvent();
     this.hoverCursor = isHorizontal ? 'ns-resize' : 'ew-resize';

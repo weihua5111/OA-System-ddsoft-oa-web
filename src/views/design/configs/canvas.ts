@@ -1,43 +1,45 @@
-﻿export const WorkSpaceDrawType = 'WorkSpaceDrawType'
-export const WorkSpaceClipType = 'WorkSpaceClipType'
-export const WorkSpaceSafeType = 'WorkSpaceSafeType'
-export const WorkSpaceMaskType = 'WorkSpaceMaskType'
-export const WorkSpaceLineType = 'WorkSpaceLineType'
+export const WorkSpaceDrawType = 'WorkSpaceDrawType';
+export const WorkSpaceClipType = 'WorkSpaceClipType';
+export const WorkSpaceSafeType = 'WorkSpaceSafeType';
+export const WorkSpaceMaskType = 'WorkSpaceMaskType';
+export const WorkSpaceLineType = 'WorkSpaceLineType';
 
 export const WorkSpaceCommonType = [
-  WorkSpaceDrawType, WorkSpaceClipType, WorkSpaceSafeType, WorkSpaceMaskType, WorkSpaceLineType
-]
+  WorkSpaceDrawType,
+  WorkSpaceClipType,
+  WorkSpaceSafeType,
+  WorkSpaceMaskType,
+  WorkSpaceLineType
+];
 
-export const WorkSpaceThumbType = [
-  WorkSpaceClipType, WorkSpaceSafeType, WorkSpaceMaskType, WorkSpaceLineType
-]
+export const WorkSpaceThumbType = [WorkSpaceClipType, WorkSpaceSafeType, WorkSpaceMaskType, WorkSpaceLineType];
 
 // 分隔符
-export const Separator = '.'
+export const Separator = '.';
 
 // 固定元素
-export const WorkSpaceName = 'YFT-DRAW'
+export const WorkSpaceName = 'YFT-DRAW';
 
 //
-export const CropLinesColor = '#f6f7fa'
+export const CropLinesColor = '#f6f7fa';
 
 // 数据库ID
-export const LocalStorageDiscardedKey = 'YFT_DISCARD_DB'
+export const LocalStorageDiscardedKey = 'YFT_DISCARD_DB';
 
 // 画布编辑背景色
-export const WorkSpaceEditColor = 'rgba(255,255,255,1)'
+export const WorkSpaceEditColor = 'rgba(255,255,255,1)';
 
 // 画布蒙版背景色
-export const WorkSpaceMaskColor = '#f3f3f3'
+export const WorkSpaceMaskColor = '#f3f3f3';
 
 // 画布裁剪背景色
-export const CanvasBackground = 'rgba(255,255,255,0)'
+export const CanvasBackground = 'rgba(255,255,255,0)';
 
 // 画布裁剪线颜色
-export const WorkSpaceClipColor = 'red'
+export const WorkSpaceClipColor = 'red';
 
 // 画布安全区颜色
-export const WorkSpaceSafeColor = 'yellow'
+export const WorkSpaceSafeColor = 'yellow';
 
 // 画布公共参数
 export const WorkSpaceCommonOption = {
@@ -56,8 +58,8 @@ export const WorkSpaceCommonOption = {
   lockScalingY: true,
   lockUniScaling: true,
   hoverCursor: 'default',
-  name: WorkSpaceName,
-}
+  name: WorkSpaceName
+};
 
 export const propertiesToInclude = [
   // Fabric.js 基础属性（位置、尺寸、变换）
@@ -139,6 +141,7 @@ export const propertiesToInclude = [
   'rx', // 圆角X
   'ry', // 圆角Y
   'shapeRadius', // Path形状圆角
+  'gridLine', // 2026-09-16 chenweihua：网格线标记，保存时据此过滤
 
   // 20260109-陈伟华-文本属性
   'text',
@@ -158,55 +161,55 @@ export const propertiesToInclude = [
   'src',
   'crossOrigin',
   'filters',
-  'pixiFilters',
-]
+  'pixiFilters'
+];
 
 // 20260110-陈伟华-工作区默认数据：可选中样式；20260327-陈伟华-运行时仅允许永久锁定（见 enforceWorkSpaceDrawTypePermanentLock）
 export const WorkSpaceDrawData = {
-  "rx": 0,
-  "ry": 0,
-  "id": "WorkSpaceDrawType",
-  "name": "rect",
-  "fill": "#fff",
-  "selectable": true,
-  "evented": true,
-  "hasControls": false,
-  "lockMovementX": true,
-  "lockMovementY": true,
-  "lockRotation": true,
-  "lockScalingX": true,
-  "lockScalingY": true,
-  "objectCaching": true,
-  "transparentCorners": false,
-  "hasBorders": true,
-  "type": "Rect",
-  "version": "6.0.0-beta9",
-  "originX": "left",
-  "originY": "top",
-  "left": 0,
-  "top": 0,
-  "width": 1070.5512,
-  "height": 645.3543,
-  "stroke": "rgba(255,255,255,1)",
-  "strokeWidth": 1,
-  "strokeDashArray": null,
-  "strokeLineCap": "butt",
-  "strokeDashOffset": 0,
-  "strokeLineJoin": "miter",
-  "strokeUniform": false,
-  "strokeMiterLimit": 4,
-  "scaleX": 1,
-  "scaleY": 1,
-  "angle": 0,
-  "flipX": false,
-  "flipY": false,
-  "opacity": 1,
-  "shadow": null,
-  "visible": true,
-  "backgroundColor": "",
-  "fillRule": "nonzero",
-  "paintFirst": "fill",
-  "globalCompositeOperation": "source-over",
-  "skewX": 0,
-  "skewY": 0
-}
+  rx: 0,
+  ry: 0,
+  id: 'WorkSpaceDrawType',
+  name: 'rect',
+  fill: '#fff',
+  selectable: true,
+  evented: true,
+  hasControls: false,
+  lockMovementX: true,
+  lockMovementY: true,
+  lockRotation: true,
+  lockScalingX: true,
+  lockScalingY: true,
+  objectCaching: true,
+  transparentCorners: false,
+  hasBorders: true,
+  type: 'Rect',
+  version: '6.0.0-beta9',
+  originX: 'left',
+  originY: 'top',
+  left: 0,
+  top: 0,
+  width: 1070.5512,
+  height: 645.3543,
+  stroke: 'rgba(255,255,255,1)',
+  strokeWidth: 1,
+  strokeDashArray: null,
+  strokeLineCap: 'butt',
+  strokeDashOffset: 0,
+  strokeLineJoin: 'miter',
+  strokeUniform: false,
+  strokeMiterLimit: 4,
+  scaleX: 1,
+  scaleY: 1,
+  angle: 0,
+  flipX: false,
+  flipY: false,
+  opacity: 1,
+  shadow: null,
+  visible: true,
+  backgroundColor: '',
+  fillRule: 'nonzero',
+  paintFirst: 'fill',
+  globalCompositeOperation: 'source-over',
+  skewX: 0,
+  skewY: 0
+};

@@ -525,9 +525,10 @@ export class BusinessContainer extends Rect {
   }
 
   /**
-   * 2026-09-14 chenweihua：下画布对业务容器「零绘制」。
+   * 2026-09-14 chenweihua：下画布对业务容器「零填色」。
    * 对照：诊断已是 drag + scale=1 + fill 透明仍见大蓝三角 → 色块不是已知 fill/scale 条件能解释的，
    * 可能来自脏缓存/父类绘制旁路。内容一律 HTML Overlay；选中框在 upper canvas，不依赖下画布填色。
+   * 2026-09-16 chenweihua：补画 shadow（ElementShadow 已写入对象）；仍绝不实心填色。
    */
   render(ctx: CanvasRenderingContext2D): void {
     if (this.isNotVisible()) return;
@@ -538,20 +539,41 @@ export class BusinessContainer extends Rect {
     this.objectCaching = false;
     (this as any)._cacheCanvas = null;
     (this as any)._cacheContext = null;
-    // 有描边时仅描边，绝不填色；画完清空路径，避免后续尺寸控件 ctx.fill() 误涂整块
-    if (this.stroke && this.strokeWidth) {
-      ctx.save();
-      this.transform(ctx);
-      const w = this.width || 0;
-      const h = this.height || 0;
-      ctx.beginPath();
-      ctx.rect(-w / 2, -h / 2, w, h);
-      ctx.strokeStyle = this.stroke as string;
-      ctx.lineWidth = this.strokeWidth;
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.restore();
+
+    const hasStroke = Boolean(this.stroke && this.strokeWidth);
+    const hasShadow = Boolean(this.shadow);
+    if (!hasStroke && !hasShadow) {
+      this.dirty = false;
+      return;
     }
+
+    ctx.save();
+    this.transform(ctx);
+    const w = this.width || 0;
+    const h = this.height || 0;
+    ctx.beginPath();
+    ctx.rect(-w / 2, -h / 2, w, h);
+
+    // 阴影：走 Fabric _setShadow，与其它元素同一套像素
+    if (hasShadow && typeof (this as any)._setShadow === 'function') {
+      (this as any)._setShadow(ctx);
+    }
+
+    if (hasStroke) {
+      ctx.strokeStyle = this.stroke as string;
+      ctx.lineWidth = this.strokeWidth as number;
+      ctx.stroke();
+    } else if (hasShadow) {
+      // 无描边时极低透明填充，托出阴影轮廓（全透明 fill 在 Canvas 上不产生阴影）
+      ctx.fillStyle = 'rgba(0,0,0,0.002)';
+      ctx.fill();
+    }
+
+    if (hasShadow && typeof (this as any)._removeShadow === 'function') {
+      (this as any)._removeShadow(ctx);
+    }
+    ctx.beginPath();
+    ctx.restore();
     this.dirty = false;
   }
 
@@ -581,8 +603,26 @@ export class BusinessContainer extends Rect {
   _renderFill(_ctx: CanvasRenderingContext2D): void {}
 
   _renderPaintInOrder(ctx: CanvasRenderingContext2D): void {
-    if (this.stroke && this.strokeWidth) {
+    // 2026-09-16 chenweihua：与 render 同：描边 + 阴影；无描边有阴影时用极低透明填充托影
+    const hasStroke = Boolean(this.stroke && this.strokeWidth);
+    const hasShadow = Boolean(this.shadow);
+    if (!hasStroke && !hasShadow) return;
+
+    if (hasShadow && typeof (this as any)._setShadow === 'function') {
+      (this as any)._setShadow(ctx);
+    }
+    if (hasStroke) {
       this._renderStroke(ctx);
+    } else {
+      const w = this.width || 0;
+      const h = this.height || 0;
+      ctx.beginPath();
+      ctx.rect(-w / 2, -h / 2, w, h);
+      ctx.fillStyle = 'rgba(0,0,0,0.002)';
+      ctx.fill();
+    }
+    if (hasShadow && typeof (this as any)._removeShadow === 'function') {
+      (this as any)._removeShadow(ctx);
     }
   }
 

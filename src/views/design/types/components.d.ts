@@ -13,6 +13,8 @@ declare module 'vue' {
     ArticleListConfig: typeof import('./../components/BusinessContainer/configs/ArticleListConfig.vue')['default']
     ArticleViewer: typeof import('./../components/BusinessContainer/viewers/ArticleViewer.vue')['default']
     BusinessContainer: typeof import('./../components/BusinessContainer/index.vue')['default']
+    BcTitleShield: typeof import('./../components/BusinessContainer/BcTitleShield.vue')['default']
+    BusinessOverlayBody: typeof import('./../components/BusinessContainer/BusinessOverlayBody.vue')['default']
     CarouselConfig: typeof import('./../components/BusinessContainer/configs/CarouselConfig.vue')['default']
     CarouselViewer: typeof import('./../components/BusinessContainer/viewers/CarouselViewer.vue')['default']
     Checkboard: typeof import('./../components/ColorPicker/Checkboard.vue')['default']

@@ -89,19 +89,8 @@
         :style="overlay.style"
       >
         <!-- 2026-09-14 chenweihua：HTML 标题（选中/移动时 canvas 不再画标题，从源头去掉标题下蓝条） -->
-        <div
-          v-if="overlay.titleHeight > 0"
-          class="bc-overlay-title-shield"
-          :style="{
-            height: `${overlay.titleHeight}px`,
-            top: `${-overlay.titleHeight}px`,
-            background: overlay.titleBg || '#ffffff',
-            color: overlay.titleColor || '#333333',
-            fontSize: `${overlay.titleFontSize || 14}px`
-          }"
-        >
-          <span class="bc-overlay-title-text">{{ overlay.titleText || '我是标题' }}</span>
-        </div>
+        <!-- 2026-09-16 chenweihua：与预览共用 BcTitleShield，配置字段两边同画 -->
+        <BcTitleShield :meta="overlay" />
         <div class="bc-overlay-body">
           <!-- 2026-09-15 chenweihua：全量 Viewer 抽到 BusinessOverlayBody，与 Preview 共用 -->
           <BusinessOverlayBody :overlay="overlay" :interactive="false" :show-editor-mask="true" />
@@ -111,6 +100,13 @@
   </div>
 </template>
 
+<script lang="ts">
+// 2026-09-16 chenweihua：显式注册，避免 HMR 只热更模板时解析不到新建组件
+import BcTitleShield from './BcTitleShield.vue'
+export default {
+  components: { BcTitleShield }
+}
+</script>
 <script lang="ts" setup>
 import { ref, computed, onMounted, onUnmounted, nextTick, shallowRef, toRaw } from 'vue'
 import { util } from 'fabric'
@@ -125,6 +121,7 @@ import TitleConfigPanel from './TitleConfigPanel.vue'
 import BusinessOverlayBody from './BusinessOverlayBody.vue'
 import { defaultBanShiTongConfig } from '@/views/design/types/businessContainer'
 import { FULL_BUSINESS_CONFIG_TYPES } from '@/views/design/preview-runtime/contentTypeSets'
+import { getTitleShieldMeta } from '@/views/design/preview-runtime/computeOverlayStyle'
 
 const templatesStore = useTemplatesStore()
 
@@ -162,6 +159,14 @@ interface ContainerOverlay {
   titleColor?: string
   titleFontSize?: number
   titleText?: string
+  /** 2026-09-16 chenweihua：标题「更多」与预览盾一致 */
+  moreEnabled?: boolean
+  moreText?: string
+  moreTextColor?: string
+  moreFontSize?: number
+  iconSrc?: string
+  moreIconSrc?: string
+  shieldStyle?: Record<string, string>
   /** 2026-09-14 chenweihua：拉角非等比时标题盾反缩放，保持标题不歪 */
   titleInvScale?: string
   style: any
@@ -231,23 +236,6 @@ const EMPTY_PLACEHOLDER_BG: Record<string, string> = {
 
 const getEmptyPlaceholderBg = (contentType: string) =>
   EMPTY_PLACEHOLDER_BG[contentType] || '#E8F3FF'
-
-/** 2026-09-14 chenweihua：标题盾尺寸/样式，与 canvas 标题栏对齐 */
-const getTitleShieldMeta = (titleConfig: any) => {
-  if (!titleConfig?.enabled) {
-    return { titleHeight: 0, titleBg: '#ffffff', titleColor: '#333333', titleFontSize: 14, titleText: '' }
-  }
-  const titleHeight = titleConfig.height?.mode === 'default' ? 41 : Number(titleConfig.height?.value) || 41
-  const bg = titleConfig.background
-  let titleBg = '#ffffff'
-  if (bg?.mode === 'hidden') titleBg = 'transparent'
-  else if (bg?.mode === 'custom' && bg?.type === 'color') titleBg = bg.color || '#ffffff'
-  const textStyle = titleConfig.titleText || {}
-  const titleColor = textStyle.mode === 'hidden' ? 'transparent' : (textStyle.color || '#333333')
-  const titleFontSize = Number(textStyle.fontSize) || 14
-  const titleText = String(titleConfig.title || '我是标题')
-  return { titleHeight, titleBg, titleColor, titleFontSize, titleText }
-}
 
 /**
  * 2026-09-14 chenweihua：updateOverlays 深拷贝兜底。
@@ -1232,28 +1220,6 @@ onUnmounted(() => {
   overflow: hidden;
   border-radius: inherit;
   pointer-events: none;
-}
-
-.bc-overlay-title-shield {
-  position: absolute;
-  left: 0;
-  width: 100%;
-  display: flex;
-  align-items: center;
-  padding: 0 12px;
-  box-sizing: border-box;
-  pointer-events: none;
-  z-index: 3;
-  border: none;
-  outline: none;
-  box-shadow: none;
-}
-
-.bc-overlay-title-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  line-height: 1.2;
 }
 
 // 轮播图查看器样式
