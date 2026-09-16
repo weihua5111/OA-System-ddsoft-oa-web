@@ -1,0 +1,279 @@
+/**
+ * StudioRepository 的 HTTP 实现（唯一实现 —— 一期直接走后端，不做本地存储）
+ *
+ * 20260916-chenweihua: 本文件承担三件容易出错的事，集中在这里做，业务代码就不必重复处理：
+ *
+ * 1. **数字还原**：后端打开了 `write-numbers-as-strings`，所有数字字段回来都是字符串。
+ *    见 `../types.ts` 头部说明。
+ * 2. **关闭重复提交拦截**：项目的请求拦截器对 POST/PUT 会缓存上一次的 url + 序列化后的 body，
+ *    5 秒内重复即抛「数据正在处理，请勿重复提交」。而自动保存恰恰会连续发出多个 PUT，
+ *    且拦截器为了做这个判重，需要对每次请求体做一次 **JSON.stringify** ——
+ *    页面快照是 MB 级，白白序列化一遍没有意义。两个理由指向同一个做法：写请求显式带
+ *    `repeatSubmit: false`。
+ * 3. **revision 回传**：保存接口返回新版本号，需要用它覆盖本地值（否则第二次保存必报冲突）。
+ *    这里直接把它还原成 number 返回，调用方不必再解析一次字符串。
+ *
+ * 导出的是一个普通对象而不是 class 实例：这些方法本身没有状态，
+ * 写成 class 会被 `class-methods-use-this` 拦下，也无端多出一层实例语义。
+ */
+
+import { request } from '@/service/request';
+import type {
+  Flag,
+  StudioPageCreate,
+  StudioPageOrderItem,
+  StudioPageRecord,
+  StudioPageSave,
+  StudioProjectCreate,
+  StudioProjectPageResult,
+  StudioProjectQuery,
+  StudioProjectRecord,
+  StudioProjectUpdate,
+  StudioRepository
+} from '../types';
+
+/** 扁平请求结果：拦截器已把 R<T> 解包，`error` 非空即失败 */
+type FlatResult<T> = Promise<{ data: T | null; error: unknown }>;
+
+/** 接口前缀，与后端 `@RequestMapping("/studio/...")` 一致，**不带** Api 前缀 */
+const BASE = '/studio';
+
+/**
+ * 写请求统一关闭重复提交拦截
+ *
+ * 除了避免「数据正在处理」误报，还顺带省掉拦截器对请求体的整份 JSON.stringify。
+ */
+const WRITE_HEADERS = { repeatSubmit: false, 'Cache-Control': 'no-cache' } as const;
+
+/**
+ * 把任意值还原成 number
+ *
+ * 后端所有数字都是字符串，这里统一转换；转换不出有限数时用兜底值，
+ * 避免 `NaN` 流进坐标计算，把整块画布渲染成空白。
+ */
+function toNumber(value: unknown, fallback = 0): number {
+  if (typeof value === 'number') {
+    return Number.isFinite(value) ? value : fallback;
+  }
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+/** 解包响应并返回业务数据 */
+async function unwrap<T>(result: FlatResult<T>): Promise<T> {
+  const { data, error } = await result;
+  if (error) {
+    throw error;
+  }
+  return data as T;
+}
+
+/** 只关心成败、不关心返回体的写操作（删除 / 收藏 / 排序） */
+async function invoke(result: FlatResult<unknown>): Promise<void> {
+  const { error } = await result;
+  if (error) {
+    throw error;
+  }
+}
+
+/** 归一化项目记录的所有数字字段 */
+function normalizeProject(raw: unknown): StudioProjectRecord {
+  const source = raw as StudioProjectRecord;
+  return {
+    ...source,
+    canvasWidth: toNumber(source.canvasWidth),
+    canvasHeight: toNumber(source.canvasHeight),
+    revision: toNumber(source.revision),
+    starred: (source.starred ?? '0') as Flag,
+    status: (source.status ?? '0') as Flag
+  };
+}
+
+/** 归一化页面记录的所有数字字段 */
+function normalizePage(raw: unknown): StudioPageRecord {
+  const source = raw as StudioPageRecord;
+  return {
+    ...source,
+    sortOrder: toNumber(source.sortOrder),
+    width: toNumber(source.width),
+    height: toNumber(source.height),
+    revision: toNumber(source.revision)
+  };
+}
+
+/** 批量归一化（后端异常返回非数组时退化为空数组，避免调用方拿到 undefined 后到处判空） */
+function normalizeList<T>(raw: unknown, normalizeOne: (item: unknown) => T): T[] {
+  return Array.isArray(raw) ? raw.map(item => normalizeOne(item)) : [];
+}
+
+// ===================== 项目 =====================
+
+async function listProjects(query: StudioProjectQuery): Promise<StudioProjectPageResult> {
+  const raw = await unwrap<Record<string, unknown>>(
+    request({
+      url: `${BASE}/project/list`,
+      method: 'get',
+      params: query
+    })
+  );
+  return {
+    total: toNumber(raw?.total, 0),
+    rows: normalizeList(raw?.rows, normalizeProject)
+  };
+}
+
+async function getProject(id: string): Promise<StudioProjectRecord> {
+  const raw = await unwrap<unknown>(
+    request({
+      url: `${BASE}/project/${encodeURIComponent(id)}`,
+      method: 'get'
+    })
+  );
+  return normalizeProject(raw);
+}
+
+async function createProject(data: StudioProjectCreate): Promise<string> {
+  const id = await unwrap<string>(
+    request({
+      url: `${BASE}/project`,
+      method: 'post',
+      headers: WRITE_HEADERS,
+      data
+    })
+  );
+  return String(id);
+}
+
+async function updateProject(data: StudioProjectUpdate): Promise<number> {
+  const revision = await unwrap<unknown>(
+    request({
+      url: `${BASE}/project`,
+      method: 'put',
+      headers: WRITE_HEADERS,
+      data
+    })
+  );
+  return toNumber(revision);
+}
+
+async function deleteProjects(ids: string[]): Promise<void> {
+  await invoke(
+    request({
+      url: `${BASE}/project/${ids.join(',')}`,
+      method: 'delete',
+      headers: WRITE_HEADERS
+    })
+  );
+}
+
+/**
+ * 切换收藏
+ *
+ * 后端单独开了 `/star/{id}` 而不是复用主更新接口：收藏是列表页的高频轻操作，
+ * 走主更新接口要先取到 revision，既多一次请求，也容易和编辑器的保存互相打断。
+ * 因此这里**不需要**传 revision —— 冲突提示不会出现在「点个收藏」上。
+ */
+async function toggleProjectStar(id: string, starred: Flag): Promise<void> {
+  await invoke(
+    request({
+      url: `${BASE}/project/star/${encodeURIComponent(id)}`,
+      method: 'put',
+      headers: WRITE_HEADERS,
+      params: { starred }
+    })
+  );
+}
+
+async function countProjectPages(projectId: string): Promise<number> {
+  const count = await unwrap<unknown>(
+    request({
+      url: `${BASE}/project/${encodeURIComponent(projectId)}/pageCount`,
+      method: 'get'
+    })
+  );
+  return toNumber(count);
+}
+
+// ===================== 页面 =====================
+
+async function listPages(projectId: string): Promise<StudioPageRecord[]> {
+  const raw = await unwrap<unknown>(
+    request({
+      url: `${BASE}/page/list/${encodeURIComponent(projectId)}`,
+      method: 'get'
+    })
+  );
+  return normalizeList(raw, normalizePage);
+}
+
+async function getPage(id: string): Promise<StudioPageRecord> {
+  const raw = await unwrap<unknown>(
+    request({
+      url: `${BASE}/page/${encodeURIComponent(id)}`,
+      method: 'get'
+    })
+  );
+  return normalizePage(raw);
+}
+
+async function createPage(data: StudioPageCreate): Promise<string> {
+  const id = await unwrap<string>(
+    request({
+      url: `${BASE}/page`,
+      method: 'post',
+      headers: WRITE_HEADERS,
+      data
+    })
+  );
+  return String(id);
+}
+
+async function savePage(data: StudioPageSave): Promise<number> {
+  const revision = await unwrap<unknown>(
+    request({
+      url: `${BASE}/page`,
+      method: 'put',
+      headers: WRITE_HEADERS,
+      data
+    })
+  );
+  return toNumber(revision);
+}
+
+async function updatePageOrder(orders: StudioPageOrderItem[]): Promise<void> {
+  await invoke(
+    request({
+      url: `${BASE}/page/order`,
+      method: 'put',
+      headers: WRITE_HEADERS,
+      data: orders
+    })
+  );
+}
+
+async function deletePages(ids: string[]): Promise<void> {
+  await invoke(
+    request({
+      url: `${BASE}/page/${ids.join(',')}`,
+      method: 'delete',
+      headers: WRITE_HEADERS
+    })
+  );
+}
+
+/** 全局唯一实例：仓储无状态，重复创建只会分散请求缓存的作用 */
+export const studioRepository: StudioRepository = {
+  listProjects,
+  getProject,
+  createProject,
+  updateProject,
+  deleteProjects,
+  toggleProjectStar,
+  countProjectPages,
+  listPages,
+  getPage,
+  createPage,
+  savePage,
+  updatePageOrder,
+  deletePages
+};

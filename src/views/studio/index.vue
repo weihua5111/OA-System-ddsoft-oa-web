@@ -4,95 +4,51 @@
  * Studio 综合设计工具的外壳：三栏布局装配、三形态切换、主题与面板状态。
  *
  * 依赖：components/Toolbar.vue、components/PanelLeft.vue、components/PanelRight.vue、
- *       styles/studio.css、route.ts、core/constants.ts
+ *       styles/studio.css、route.ts、core/constants.ts、stores/
  * 被依赖：无（本视图由 customRoutes 直接挂载，是模块的唯一对外入口）
  * 约束：
  *   1. 本文件只做「装配 + 壳状态」。画布渲染、拖拽、数据读写一律下沉到
  *      engine/ 与 stores/，外壳不直接操作节点数据；
  *   2. 主题令牌挂在根元素 data-theme 上而非 html —— Studio 是全屏独立页，
  *      不能覆盖 OA 后台的主题变量，否则退出 Studio 后后台会残留深色样式；
- *   3. 缩放状态当前为外壳本地态，M4 接入 viewport store 后迁走，
- *      届时本文件只保留「读 store 渲染」的职责。
+ *   3. 缩放仍是外壳本地态：M4 接入 viewport store 后迁走，届时本文件只保留
+ *      「读 store 渲染」的职责。面板开合与主题已下沉到 stores/ui.ts 与 stores/prefs.ts，
+ *      它们要跨列表页与编辑器存活，留在组件里会随卸载丢失。
  */
 
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { storeToRefs } from 'pinia';
 import PanelLeft from './components/PanelLeft.vue';
 import PanelRight from './components/PanelRight.vue';
 import Toolbar from './components/Toolbar.vue';
 import { DEFAULT_CANVAS_HEIGHT, DEFAULT_CANVAS_WIDTH, MAX_ZOOM, MIN_ZOOM, ZOOM_STEP } from './core/constants';
-import { LS_THEME } from './route';
-import type { LeftPanelTab, ResolvedTheme, RightPanelTab, StudioSurface, ThemeMode } from './route';
+import { usePrefsStore, useUiStore } from './stores';
+import type { StudioSurface } from './route';
 import './styles/studio.css';
 
 defineOptions({ name: 'StudioApp' });
 
+const prefs = usePrefsStore();
+const ui = useUiStore();
+const { theme, resolvedTheme } = storeToRefs(prefs);
+const { surface, leftTab, rightTab, leftCollapsed, rightCollapsed } = storeToRefs(ui);
+
 // ============================================================
-// 主题
+// 系统深色偏好
 // ============================================================
 
 /** 系统深色偏好的媒体查询。auto 模式下由它决定实际主题 */
 const THEME_MEDIA_QUERY = '(prefers-color-scheme: dark)';
 
-/**
- * 读取持久化的主题偏好。
- * 读取失败（隐私模式下 localStorage 不可用）时降级为 auto：
- * 主题偏好读不到只是体验问题，不该让整个编辑器加载失败。
- */
-function readThemeMode(): ThemeMode {
-  try {
-    const raw = localStorage.getItem(LS_THEME);
-    if (raw === 'auto' || raw === 'light' || raw === 'dark') return raw;
-  } catch {
-    /* 按 auto 处理 */
-  }
-  return 'auto';
-}
-
-function persistThemeMode(mode: ThemeMode) {
-  try {
-    localStorage.setItem(LS_THEME, mode);
-  } catch {
-    /* 写失败只影响下次打开，不影响本次会话 */
-  }
-}
-
-const themeMode = ref<ThemeMode>(readThemeMode());
-/** 系统当前是否深色。auto 模式下监听其变化 */
-const systemDark = ref(false);
 let themeMedia: MediaQueryList | null = null;
 
 function handleSystemThemeChange(event: MediaQueryListEvent) {
-  systemDark.value = event.matches;
+  prefs.setSystemDark(event.matches);
 }
-
-/** 折算后的实际主题。data-theme 只接受具体值，CSS 因此只需维护两套变量 */
-const resolvedTheme = computed<ResolvedTheme>(() => {
-  if (themeMode.value === 'light') return 'light';
-  if (themeMode.value === 'dark') return 'dark';
-  return systemDark.value ? 'dark' : 'light';
-});
-
-watch(themeMode, persistThemeMode);
 
 // ============================================================
 // 形态与面板
 // ============================================================
-
-const surface = ref<StudioSurface>('design');
-const leftTab = ref<LeftPanelTab>('layers');
-const rightTab = ref<RightPanelTab>('design');
-const leftCollapsed = ref(false);
-const rightCollapsed = ref(false);
-
-/**
- * 形态切换时同步右面板页签。
- * 原型形态的价值就在右面板的交互配置，切过去却还停在设计属性上会让人以为没生效；
- * 白板形态保持用户上次的选择不动（白板也有独立属性面板）。
- */
-watch(surface, value => {
-  if (value === 'prototype') rightTab.value = 'prototype';
-  else if (value === 'design') rightTab.value = 'design';
-});
 
 /** 画布中央的形态说明。M1 各渲染内核尚未接入，用文案说明进度而非留白 */
 const canvasHint = computed(() => {
@@ -137,7 +93,7 @@ function zoomReset() {
 
 onMounted(() => {
   themeMedia = window.matchMedia(THEME_MEDIA_QUERY);
-  systemDark.value = themeMedia.matches;
+  prefs.setSystemDark(themeMedia.matches);
   themeMedia.addEventListener('change', handleSystemThemeChange);
 });
 
@@ -154,11 +110,11 @@ const canvasSizeText = computed(() => `${DEFAULT_CANVAS_WIDTH} × ${DEFAULT_CANV
   <div class="studio-app" :data-theme="resolvedTheme">
     <Toolbar
       :surface="surface"
-      :theme="themeMode"
+      :theme="theme"
       doc-name="未命名项目"
       :zoom="zoom"
-      @update:surface="surface = $event"
-      @update:theme="themeMode = $event"
+      @update:surface="ui.setSurface($event)"
+      @update:theme="prefs.setTheme($event)"
       @zoom-in="zoomIn"
       @zoom-out="zoomOut"
       @zoom-reset="zoomReset"
@@ -168,8 +124,8 @@ const canvasSizeText = computed(() => `${DEFAULT_CANVAS_WIDTH} × ${DEFAULT_CANV
       <PanelLeft
         :active-tab="leftTab"
         :collapsed="leftCollapsed"
-        @update:active-tab="leftTab = $event"
-        @toggle-collapse="leftCollapsed = !leftCollapsed"
+        @update:active-tab="ui.setLeftTab($event)"
+        @toggle-collapse="ui.toggleLeftCollapse()"
       />
 
       <main class="studio-canvas">
@@ -182,8 +138,8 @@ const canvasSizeText = computed(() => `${DEFAULT_CANVAS_WIDTH} × ${DEFAULT_CANV
       <PanelRight
         :active-tab="rightTab"
         :collapsed="rightCollapsed"
-        @update:active-tab="rightTab = $event"
-        @toggle-collapse="rightCollapsed = !rightCollapsed"
+        @update:active-tab="ui.setRightTab($event)"
+        @toggle-collapse="ui.toggleRightCollapse()"
       />
     </div>
 

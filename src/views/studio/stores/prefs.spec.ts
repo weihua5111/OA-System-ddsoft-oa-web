@@ -1,0 +1,111 @@
+/**
+ * 本机偏好的单测
+ *
+ * 20260916-chenweihua
+ * 重点在「容错」：localStorage 里可能是旧版本残留、被手工改坏、甚至根本读不到。
+ * 这些情况下都必须回落到默认值 —— 读不到偏好只是体验问题，
+ * 升级成「编辑器打不开」才是事故。
+ */
+
+import { nextTick } from 'vue';
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { LS_PREFS, LS_THEME } from '../route';
+import { DEFAULT_PREFS, readPrefs, readThemeMode, usePrefsStore } from './prefs';
+
+describe('stores/prefs', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    localStorage.clear();
+  });
+
+  describe('readPrefs', () => {
+    it('无数据时返回默认值', () => {
+      expect(readPrefs()).toEqual(DEFAULT_PREFS);
+    });
+
+    it('JSON 损坏时返回默认值', () => {
+      localStorage.setItem(LS_PREFS, '{这不是合法的 JSON');
+      expect(readPrefs()).toEqual(DEFAULT_PREFS);
+    });
+
+    it('内容不是对象时返回默认值', () => {
+      localStorage.setItem(LS_PREFS, '"字符串"');
+      expect(readPrefs()).toEqual(DEFAULT_PREFS);
+    });
+
+    it('逐字段回落：坏掉的字段用默认值，好的字段保留', () => {
+      localStorage.setItem(LS_PREFS, JSON.stringify({ showGrid: true, gridSize: '不是数字', snapToGuide: false }));
+      const prefs = readPrefs();
+
+      expect(prefs.showGrid).toBe(true);
+      expect(prefs.snapToGuide).toBe(false);
+      expect(prefs.gridSize).toBe(DEFAULT_PREFS.gridSize);
+      // 缺失的字段同样回落，而不是变成 undefined
+      expect(prefs.snapToGrid).toBe(DEFAULT_PREFS.snapToGrid);
+    });
+
+    it('拒绝非正数的网格间距（0 会让吸附除零、网格画满整屏）', () => {
+      localStorage.setItem(LS_PREFS, JSON.stringify({ gridSize: 0 }));
+      expect(readPrefs().gridSize).toBe(DEFAULT_PREFS.gridSize);
+
+      localStorage.setItem(LS_PREFS, JSON.stringify({ gridSize: -8 }));
+      expect(readPrefs().gridSize).toBe(DEFAULT_PREFS.gridSize);
+    });
+  });
+
+  describe('readThemeMode', () => {
+    it('合法值原样返回', () => {
+      localStorage.setItem(LS_THEME, 'dark');
+      expect(readThemeMode()).toBe('dark');
+    });
+
+    it('非法值回落 auto', () => {
+      localStorage.setItem(LS_THEME, '蓝色');
+      expect(readThemeMode()).toBe('auto');
+    });
+  });
+
+  describe('usePrefsStore', () => {
+    it('resolvedTheme 按主题偏好与系统深色折算', () => {
+      const store = usePrefsStore();
+
+      store.setTheme('light');
+      expect(store.resolvedTheme).toBe('light');
+
+      store.setTheme('dark');
+      expect(store.resolvedTheme).toBe('dark');
+
+      store.setTheme('auto');
+      store.setSystemDark(true);
+      expect(store.resolvedTheme).toBe('dark');
+      store.setSystemDark(false);
+      expect(store.resolvedTheme).toBe('light');
+    });
+
+    it('主题变更会落 localStorage，下次创建 store 时能读回', async () => {
+      usePrefsStore().setTheme('dark');
+      await nextTick();
+
+      expect(localStorage.getItem(LS_THEME)).toBe('dark');
+    });
+
+    it('updatePrefs 是局部更新，不会重置未传的字段', async () => {
+      const store = usePrefsStore();
+      store.updatePrefs({ showGrid: true, gridSize: 16 });
+      expect(store.prefs.snapToGuide).toBe(DEFAULT_PREFS.snapToGuide);
+
+      store.updatePrefs({ snapToGuide: false });
+      await nextTick();
+
+      expect(store.prefs.showGrid).toBe(true);
+      expect(store.prefs.gridSize).toBe(16);
+      expect(store.prefs.snapToGuide).toBe(false);
+      expect(JSON.parse(localStorage.getItem(LS_PREFS) ?? '{}')).toMatchObject({
+        showGrid: true,
+        gridSize: 16,
+        snapToGuide: false
+      });
+    });
+  });
+});
