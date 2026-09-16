@@ -2,12 +2,12 @@
  * 外壳界面状态的单测
  *
  * 20260916-chenweihua
- * 「切形态时右面板页签跟着走」是一条状态不变式而不是渲染细节，
- * 所以它放在 store 的 watch 里，也就必须有测试守住 ——
- * 一旦有人把这个 watch 挪回组件，切到原型形态会看到设计与原型两个页签对不上。
+ * 这里守的是「右面板页签为用户独立选择」这条不变式。
+ * 2026-09-17 之前曾有一条「切形态时右面板页签跟着走」的联动，随三形态融合一并删除 ——
+ * 融合口径下设计 / 原型 / 白板不互斥，右面板的「设计」「原型」只是同一节点的两个属性页签，
+ * 由用户自由切换，不该被任何上层状态覆盖。留一条用例守住它，防止联动被加回来。
  */
 
-import { nextTick } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useUiStore } from './ui';
@@ -17,28 +17,21 @@ describe('stores/ui', () => {
     setActivePinia(createPinia());
   });
 
-  it('切到原型时右面板跟到原型页签', async () => {
+  it('右面板页签为用户独立选择，来回切换互不干扰', () => {
     const store = useUiStore();
-    store.setSurface('prototype');
-    await nextTick();
-    expect(store.rightTab).toBe('prototype');
-  });
+    expect(store.rightTab).toBe('design');
 
-  it('切回设计时右面板跟回设计页签', async () => {
-    const store = useUiStore();
-    store.setSurface('prototype');
-    await nextTick();
-    store.setSurface('design');
-    await nextTick();
+    store.setRightTab('prototype');
+    expect(store.rightTab).toBe('prototype');
+
+    store.setRightTab('design');
     expect(store.rightTab).toBe('design');
   });
 
-  it('切到白板时保留用户上次选择的右面板页签', async () => {
+  it('左面板页签可切换', () => {
     const store = useUiStore();
-    store.setRightTab('prototype');
-    store.setSurface('whiteboard');
-    await nextTick();
-    expect(store.rightTab).toBe('prototype');
+    store.setLeftTab('assets');
+    expect(store.leftTab).toBe('assets');
   });
 
   it('面板开合可切换', () => {

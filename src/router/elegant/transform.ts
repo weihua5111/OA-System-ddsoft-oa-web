@@ -471,6 +471,7 @@ const routeMap: RouteMap = {
   "specialsystem": "/specialsystem",
   "specialsystem_specialsystem": "/specialsystem/specialsystem",
   "studio": "/studio",
+  "studio_editor": "/studio/editor",
   "svc-login-editor": "/svc-login-editor",
   "svc-login-settings": "/svc-login-settings",
   "system": "/system",

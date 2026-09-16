@@ -1,0 +1,204 @@
+/**
+ * documentMapper 的单测
+ *
+ * 20260916-chenweihua
+ * 这里守的是「后端记录 ↔ 前端文档模型」的字段对错 —— 契约转换错一个字段，
+ * 症状往往是画布空白或保存永远冲突，很难从界面上定位，所以逐字段断言值得。
+ * 另外必须守住：坏数据（JSON 损坏、字段缺失、nodes 不是数组）一律回落默认值，
+ * 不允许把异常抛进组件层。
+ */
+
+import { describe, expect, it } from 'vitest';
+import type { StudioPageRecord, StudioProjectRecord } from '../repository/types';
+import type { StudioPage } from '../types';
+import { serializePage, toDocument, toPageContent } from './documentMapper';
+
+/** 造一个字段齐全的项目记录，默认值即后端新建项目后的典型形态 */
+function makeProject(overrides: Partial<StudioProjectRecord> = {}): StudioProjectRecord {
+  return {
+    id: 'p1',
+    projectName: '演示项目',
+    projectType: 'design',
+    description: null,
+    canvasWidth: 1440,
+    canvasHeight: 900,
+    coverUrl: null,
+    starred: '0',
+    status: '0',
+    revision: 3,
+    createBy: '1',
+    createTime: '2026-09-16T10:00:00Z',
+    updateBy: '1',
+    updateTime: '2026-09-16T11:00:00Z',
+    ...overrides
+  };
+}
+
+/** 造一个字段齐全的页面记录。content 默认为 null（列表接口不返回该字段） */
+function makePageRecord(overrides: Partial<StudioPageRecord> = {}): StudioPageRecord {
+  return {
+    id: 'pg1',
+    projectId: 'p1',
+    pageName: '页面 1',
+    sortOrder: 1,
+    width: 1440,
+    height: 900,
+    background: null,
+    content: null,
+    revision: 5,
+    createBy: '1',
+    createTime: '2026-09-16T10:00:00Z',
+    updateBy: '1',
+    updateTime: '2026-09-16T11:00:00Z',
+    ...overrides
+  };
+}
+
+describe('toPageContent', () => {
+  it('content 为 null / undefined 时给空页与默认视图', () => {
+    for (const raw of [null, undefined]) {
+      const content = toPageContent(raw);
+      expect(content.nodes).toEqual([]);
+      expect(content.comments).toEqual([]);
+      expect(content.view).toEqual({ x: 0, y: 0, zoom: 1 });
+      expect(content.background).toBeNull();
+    }
+  });
+
+  it('合法 JSON 的四个字段原样保留', () => {
+    const node = { id: 'rc_1', type: 'rect' };
+    const raw = JSON.stringify({
+      nodes: [node],
+      comments: [{ id: 'cm_1' }],
+      view: { x: 12, y: 34, zoom: 1.5 },
+      background: { type: 'solid', color: '#ffffff' }
+    });
+    const content = toPageContent(raw);
+    expect(content.nodes).toEqual([node]);
+    expect(content.comments).toEqual([{ id: 'cm_1' }]);
+    expect(content.view).toEqual({ x: 12, y: 34, zoom: 1.5 });
+    expect(content.background).toEqual({ type: 'solid', color: '#ffffff' });
+  });
+
+  it('字段缺失逐项回落默认值，而不是整体作废', () => {
+    const content = toPageContent(JSON.stringify({ nodes: [{ id: 'rc_1' }] }));
+    expect(content.nodes).toEqual([{ id: 'rc_1' }]);
+    expect(content.comments).toEqual([]);
+    expect(content.view).toEqual({ x: 0, y: 0, zoom: 1 });
+    expect(content.background).toBeNull();
+  });
+
+  it('nodes 不是数组（脏数据）时按空数组处理', () => {
+    const content = toPageContent(JSON.stringify({ nodes: { id: 'rc_1' } }));
+    expect(content.nodes).toEqual([]);
+  });
+
+  it('JSON 损坏时给空页且不抛异常', () => {
+    const content = toPageContent('{"nodes": [');
+    expect(content.nodes).toEqual([]);
+    expect(content.view).toEqual({ x: 0, y: 0, zoom: 1 });
+  });
+});
+
+describe('toDocument', () => {
+  it('项目与页面字段逐项映射正确', () => {
+    const page = makePageRecord({
+      id: 'pg9',
+      pageName: '第二页',
+      content: JSON.stringify({ nodes: [], comments: [], view: { x: 5, y: 6, zoom: 2 }, background: null })
+    });
+    const doc = toDocument(makeProject({ id: 'p7', projectName: '项目甲' }), [page]);
+
+    expect(doc.id).toBe('p7');
+    expect(doc.name).toBe('项目甲');
+    expect(doc.width).toBe(1440);
+    expect(doc.height).toBe(900);
+    expect(doc.pages).toHaveLength(1);
+    expect(doc.pages[0]).toMatchObject({ id: 'pg9', name: '第二页', view: { x: 5, y: 6, zoom: 2 } });
+    expect(doc.currentPageId).toBe('pg9');
+  });
+
+  it('projectType 为 proto 时落到 design 模式（原型是设计下的页签，不是独立模式）', () => {
+    expect(toDocument(makeProject({ projectType: 'proto' }), []).mode).toBe('design');
+    expect(toDocument(makeProject({ projectType: 'design' }), []).mode).toBe('design');
+    expect(toDocument(makeProject({ projectType: 'whiteboard' }), []).mode).toBe('whiteboard');
+  });
+
+  it('starred 字符 0/1 转成布尔', () => {
+    expect(toDocument(makeProject({ starred: '1' }), []).starred).toBe(true);
+    expect(toDocument(makeProject({ starred: '0' }), []).starred).toBe(false);
+  });
+
+  it('统计数与缩略图、归属字段按记录计算', () => {
+    const pages = [
+      makePageRecord({
+        id: 'a',
+        content: JSON.stringify({ nodes: [{}, {}, {}], comments: [], view: { x: 0, y: 0, zoom: 1 }, background: null })
+      }),
+      makePageRecord({
+        id: 'b',
+        content: JSON.stringify({ nodes: [{}], comments: [], view: { x: 0, y: 0, zoom: 1 }, background: null })
+      })
+    ];
+    const doc = toDocument(makeProject({ coverUrl: 'https://cdn/a.png', createBy: '42' }), pages);
+    expect(doc.pageCount).toBe(2);
+    expect(doc.componentCount).toBe(4);
+    expect(doc.thumbnail).toBe('https://cdn/a.png');
+    expect(doc.ownerId).toBe('42');
+  });
+
+  it('后端没有的字段给显式兜底值（docNo、项目级背景）', () => {
+    const doc = toDocument(makeProject(), []);
+    expect(doc.docNo).toBe('');
+    expect(doc.background).toEqual({ type: 'none' });
+  });
+
+  it('页面为空时 currentPageId 为空串，由 store.load() 兜底补页', () => {
+    const doc = toDocument(makeProject(), []);
+    expect(doc.pages).toHaveLength(0);
+    expect(doc.currentPageId).toBe('');
+  });
+
+  it('时间字符串转毫秒；后端「空格分隔」格式与 ISO 均可解析，垃圾值给 0', () => {
+    // 后端实际下发的是 "YYYY-MM-DD HH:mm:ss"，这里锁住「V8 能解析」这一前提
+    const normal = toDocument(makeProject({ createTime: '2026-09-16 10:00:00' }), []);
+    expect(normal.createdAt).toBe(Date.parse('2026-09-16 10:00:00'));
+
+    const iso = toDocument(makeProject({ createTime: '2026-09-16T10:00:00Z' }), []);
+    expect(iso.createdAt).toBe(Date.parse('2026-09-16T10:00:00Z'));
+
+    const broken = toDocument(makeProject({ createTime: '不是时间' }), []);
+    expect(broken.createdAt).toBe(0);
+  });
+});
+
+describe('serializePage', () => {
+  it('序列化结果包含节点并能还原回同一份页面数据', () => {
+    const page: StudioPage = {
+      id: 'pg1',
+      name: '页面 1',
+      components: [{ id: 'rc_1', type: 'rect' } as never],
+      comments: [],
+      view: { x: 1, y: 2, zoom: 1 },
+      background: null
+    };
+    const json = serializePage(page);
+    const parsed = JSON.parse(json);
+    expect(parsed.nodes).toHaveLength(1);
+    expect(parsed.nodes[0].id).toBe('rc_1');
+    expect(parsed.view).toEqual({ x: 1, y: 2, zoom: 1 });
+  });
+
+  it('超过单页内容上限时抛出带页名的错误', () => {
+    const filler = '_'.repeat(1_400_001);
+    const page: StudioPage = {
+      id: 'pg1',
+      name: '大页面',
+      components: [{ id: 'rc_1', type: 'rect', props: { filler } } as never],
+      comments: [],
+      view: { x: 0, y: 0, zoom: 1 },
+      background: null
+    };
+    expect(() => serializePage(page)).toThrow(/大页面/);
+  });
+});

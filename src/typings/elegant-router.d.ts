@@ -325,6 +325,7 @@ declare module "@elegant-router/types" {
     "specialsystem": "/specialsystem";
     "specialsystem_specialsystem": "/specialsystem/specialsystem";
     "studio": "/studio";
+    "studio_editor": "/studio/editor";
     "svc-login-editor": "/svc-login-editor";
     "svc-login-settings": "/svc-login-settings";
     "system": "/system";
@@ -854,6 +855,7 @@ declare module "@elegant-router/types" {
     | "info_special"
     | "info_system"
     | "info_video"
+    | "studio_editor"
     | "studio"
     | "wecom_hall"
     | "wecom"

@@ -3,16 +3,32 @@
  * Studio 模块的模块级常量与界面枚举：路由标识、存储键、面板页签。
  *
  * 依赖：无
- * 被依赖：index.vue、components/、stores/prefs.ts
+ * 被依赖：index.vue（列表页）、editor/index.vue、components/、stores/prefs.ts
  * 约束：路由名必须与 router/routes/index.ts 中 customRoutes 的 name 字面量一致，
  *       改这里就要同步改那里，否则 router.push({ name }) 会静默失败。
  */
 
-/** 模块根路径。视图注册、菜单跳转、原文档均引用此常量，避免字符串散落 */
+/**
+ * 模块根路由名。
+ * 该路由只承担 BlankLayout 包装，本身不挂视图 ——
+ * 视图下沉到两个子路由（studio_home / studio_editor），
+ * 否则子路由会因为没有 <router-view> 而无处渲染。
+ */
 export const STUDIO_PATH = '/studio';
-
-/** 路由名。对应 customRoutes 中 name: 'studio' 的条目 */
 export const STUDIO_ROUTE_NAME = 'studio';
+
+/** 首页（文档列表）路径与路由名。首页就是模块根路径，不再多一层 /home 代理段 */
+export const STUDIO_HOME_PATH = '/studio';
+export const STUDIO_HOME_ROUTE_NAME = 'studio_home';
+
+/** 编辑器路径前缀与路由名。带 :projectId，因此跳转一律走 studioEditorPath() 拼路径 */
+export const STUDIO_EDITOR_PATH = '/studio/editor';
+export const STUDIO_EDITOR_ROUTE_NAME = 'studio_editor';
+
+/** 拼出某个项目的编辑器地址 */
+export function studioEditorPath(projectId: string): string {
+  return `${STUDIO_EDITOR_PATH}/${projectId}`;
+}
 
 /** 页签与菜单标题 */
 export const STUDIO_TITLE = 'Studio 综合设计工具';
@@ -40,11 +56,16 @@ export type ThemeMode = 'auto' | 'light' | 'dark';
 export type ResolvedTheme = 'light' | 'dark';
 
 /**
- * 顶栏的三形态切换值。
- * 比数据层的 StudioMode 多一个 prototype —— 原型是「设计模式下的一个面板页签」，
- * 与设计共用同一份节点数据，因此不进入 StudioMode（落库字段不会出现 prototype）。
+ * 设计 / 原型 / 白板**不再是可切换的模式**（2026-09-17 由用户更正）。
+ *
+ * 三者融合为同一个统一工具：同一张画布、同一份节点数据，
+ * 设计组件、原型交互、白板便签/形状可以随时混用，不存在「先切到白板才能画便签」的门禁。
+ * 因此这里没有 StudioSurface 之类的模式枚举 —— 模式枚举的每一次出现，
+ * 都会诱导出「按模式过滤素材」「按模式切渲染内核」这类与融合口径相悖的代码。
+ *
+ * 数据层的 StudioMode（types/schema.ts）仍然存在，但它只描述
+ * 「文档创建时的起始倾向」，用于决定默认画布背景与首屏素材分类，不做任何能力限制。
  */
-export type StudioSurface = 'design' | 'prototype' | 'whiteboard';
 
 /** 左面板页签。图层树在 M7 接入，此处先把页签结构立起来 */
 export type LeftPanelTab = 'layers' | 'components' | 'variables' | 'assets';

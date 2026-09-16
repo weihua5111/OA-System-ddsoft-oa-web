@@ -138,13 +138,21 @@ const customRoutes: CustomRoute[] = [
   // Studio 综合设计工具（20260916-新增）
   //   BlankLayout 全屏承载：编辑器三栏铺满视口，后台框架会严重挤压画布。
   //   constant: true → 免登录直接访问，便于开发期与演示期使用。
-  //   访问地址：http://localhost:9527/studio
-  //   视图在 extended-views.ts 中登记为 'studio'（同文件的 /system/role 注释说明了原因）。
+  //   访问地址：http://localhost:9527/studio                   （文档列表）
+  //             http://localhost:9527/studio/editor/:projectId（编辑器）
+  //   视图在 store/modules/route/extended-views.ts 中登记为 'studio' 与 'studio_editor'
+  //   （同文件 /system/role 的注释说明了「必须手工登记」的原因）。
+  //
+  //   20260916-chenweihua：由「单条挂视图」改为「父级只做布局包装 + 两个子路由」。
+  //   父级自身不挂视图：一旦挂在父级，子路由渲染时还得再套一层布局，
+  //   而 views/studio/index.vue 里并没有 <router-view>，子路由会渲染不出来。
+  //   两个子路由的名字已同步加入 filteredGeneratedRoutes 的黑名单，
+  //   否则 elegant-router 的自动扫描会按同名再注册一条，出现同一路径重复匹配。
   // ============================================================
   {
     name: 'studio',
     path: '/studio',
-    component: 'layout.blank$view.studio',
+    component: 'layout.blank',
     meta: {
       title: 'Studio 综合设计工具',
       i18nKey: 'route.studio',
@@ -155,7 +163,41 @@ const customRoutes: CustomRoute[] = [
       // Studio 是全屏独立页，混进 OA 菜单等于让菜单模块多出一条指向自定义布局的项；
       // 需要入口时把此值改为 false 即可，路由本身已经可以直接访问。
       hideInMenu: true
-    }
+    },
+    children: [
+      {
+        name: 'studio_home',
+        // 空 path：父级路径本身就是首页地址，不再多一层 /home 代理段
+        path: '',
+        component: 'view.studio',
+        meta: {
+          title: '文档列表',
+          // 20260916-chenweihua：复用父级的 i18nKey，不单独开 route.studio_home。
+          // 原因是 `route` 对象在 typings/app.d.ts 里被声明为 Record<I18nRouteKey, string>，
+          // 而 I18nRouteKey 取自 elegant-router 生成的 RouteMap —— 只有「有独立路径文件」
+          // 的路由才在里面。studio_home 的 path 是空串，生成器不产出它，因此单独开键会多出一个
+          // 类型上不存在的属性。而 TypeScript 对同一个对象字面量只报一条多余属性错误，
+          // 该错误被语言包里既有的 `home` 键遮蔽了 —— 表面无报错，实则埋了一颗雷：
+          // 一旦有人清掉 `home`，这两处就会冒出来。列表页本就是模块首页，用父级标题更贴切。
+          i18nKey: 'route.studio',
+          icon: 'lucide:layout-grid',
+          constant: true,
+          hideInMenu: true
+        }
+      },
+      {
+        name: 'studio_editor',
+        path: 'editor/:projectId',
+        component: 'view.studio_editor',
+        meta: {
+          title: '编辑器',
+          i18nKey: 'route.studio_editor',
+          icon: 'lucide:pen-tool',
+          constant: true,
+          hideInMenu: true
+        }
+      }
+    ]
   },
   // Design module: blank layout + design-entry shells (isolated from main Naive UI app).
   // 20260328-???-fix: parent 'design' route MUST have component: 'layout.blank'
@@ -1387,9 +1429,11 @@ export function createStaticRoutes() {
     // 排除自动生成的 collab-task 路由（customRoutes 中已手动注册完整版本，且任务详情带 :id? 动态参数，
     //   避免同名重复注册时静态版覆盖动态版导致详情页拿不到 route.params.id）
     if (name === 'collab-task') return false;
-    // 排除自动生成的 studio 路由（customRoutes 中已手动注册为 blank + constant: true，
-    //   同名会导致同一路径注册两条路由，/studio 出现重复匹配）
-    if (name === 'studio') return false;
+    // 排除自动生成的 studio 路由族（customRoutes 中已手动注册为 blank + constant: true 的
+    //   父级与两个子路由；同名会导致同一路径注册两条路由，/studio 出现重复匹配）。
+    //   20260916-chenweihua：由「只判 name === 'studio'」扩为排除整个前缀 ——
+    //   新增 views/studio/editor/ 后自动扫描会生成 studio_editor，只判等号会漏掉它。
+    if (name === 'studio' || name.startsWith('studio_')) return false;
     // 排除 design 路由（由 customRoutes 中的 design-entry 替代）
     if (!name.startsWith('design')) return true;
     if (name.startsWith('design-entry')) return true;

@@ -12,7 +12,11 @@
  *      算法阈值一律走 JS 常量，二者不重叠。
  */
 
-.studio-app {
+/* 令牌块同时挂在编辑器外壳（.studio-app）与文档列表（.studio-home）上：
+   两者都是 Studio 的顶层页面，各自独立挂载，必须各自拿到同一套令牌。
+   令牌值只写一份，这里只是把选择器并列，不复制任何变量。 */
+.studio-app,
+.studio-home {
   /* ===== 尺寸令牌（文档 06 §4.2）===== */
   --studio-topbar-h: 48px;
   --studio-panel-w: 240px;
@@ -65,7 +69,8 @@
 }
 
 /* ===== 颜色令牌 — 深色（文档 06 §4.3）===== */
-.studio-app[data-theme='dark'] {
+.studio-app[data-theme='dark'],
+.studio-home[data-theme='dark'] {
   --st-bg: #2c2c2c;
   --st-bg-canvas: #1e1e1e;
   --st-bg-hover: #383838;
@@ -363,6 +368,34 @@
   color: var(--st-text);
 }
 
+/*
+ * 加载中 / 出错状态。与 hint 同为画布居中的一块面板，
+ * 但不限定 max-width —— 报错文案可能很长（后端原话原样透出），截断反而更难排查。
+ */
+.studio-canvas__state {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  padding: 16px 20px;
+  font-size: var(--st-font-size-sm);
+  line-height: 1.8;
+  color: var(--st-text-2);
+  text-align: center;
+  background: var(--st-bg);
+  border: 1px solid var(--st-border);
+  border-radius: var(--studio-radius-lg);
+  transform: translate(-50%, -50%);
+}
+
+.studio-canvas__state.is-error p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+  color: var(--st-danger);
+  word-break: break-all;
+}
+
 /* ============================================================
    底栏
    ============================================================ */
@@ -388,4 +421,284 @@
   display: flex;
   align-items: center;
   gap: 4px;
+}
+
+/* ============================================================
+   文档列表（首页）
+   ============================================================ */
+
+.studio-home {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+
+  font-family: var(--st-font);
+  font-size: var(--st-font-size-md);
+  line-height: var(--st-line-height);
+  color: var(--st-text);
+  background: var(--st-bg-canvas);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.studio-home__bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 16px;
+  height: 56px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--st-border);
+  background: var(--st-bg);
+}
+
+.studio-home__brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--st-font-size-md);
+  font-weight: 600;
+}
+
+.studio-home__logo {
+  font-size: 16px;
+  color: var(--st-accent);
+}
+
+.studio-home__filters {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.studio-home__search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 240px;
+  height: 28px;
+  padding: 0 8px;
+  color: var(--st-text-3);
+  border: 1px solid var(--st-border);
+  border-radius: var(--studio-radius-md);
+  background: var(--st-bg);
+}
+
+.studio-home__search input {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--st-text);
+  border: none;
+  background: transparent;
+  outline: none;
+}
+
+.studio-home__select {
+  height: 28px;
+  padding: 0 6px;
+  color: var(--st-text);
+  border: 1px solid var(--st-border);
+  border-radius: var(--studio-radius-md);
+  background: var(--st-bg);
+}
+
+.studio-home__create {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--st-border);
+  background: var(--st-bg);
+}
+
+.studio-home__create-name {
+  width: 260px;
+  height: 28px;
+  padding: 0 8px;
+  color: var(--st-text);
+  border: 1px solid var(--st-border-strong);
+  border-radius: var(--studio-radius-md);
+  background: var(--st-bg);
+  outline: none;
+}
+
+.studio-home__error {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 16px;
+  color: var(--st-danger);
+  border-bottom: 1px solid var(--st-border);
+  background: var(--st-bg);
+}
+
+.studio-home__list {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.studio-home__hint {
+  margin: 48px 0;
+  color: var(--st-text-2);
+  text-align: center;
+}
+
+.studio-home__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.studio-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--st-border);
+  border-radius: var(--studio-radius-md);
+  background: var(--st-bg);
+}
+
+.studio-card:hover {
+  border-color: var(--st-accent);
+}
+
+.studio-card__cover {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 120px;
+  overflow: hidden;
+  border: 1px solid var(--st-border);
+  border-radius: var(--studio-radius-sm);
+  background: var(--st-bg-canvas);
+  cursor: pointer;
+}
+
+.studio-card__cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.studio-card__cover-empty {
+  font-size: 32px;
+  color: var(--st-text-3);
+}
+
+.studio-card__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.studio-card__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--st-text);
+  font-size: var(--st-font-size-md);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.studio-card__name:hover {
+  color: var(--st-accent);
+}
+
+.studio-card__type {
+  flex: none;
+  padding: 1px 6px;
+  color: var(--st-text-2);
+  font-size: var(--st-font-size-xs);
+  border: 1px solid var(--st-border);
+  border-radius: var(--studio-radius-sm);
+}
+
+.studio-card__foot {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.studio-card__time {
+  flex: 1 1 auto;
+  overflow: hidden;
+  color: var(--st-text-3);
+  font-size: var(--st-font-size-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-home__pager {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--studio-statusbar-h);
+  padding: 0 16px;
+  color: var(--st-text-2);
+  font-size: var(--st-font-size-xs);
+  border-top: 1px solid var(--st-border);
+  background: var(--st-bg);
+}
+
+.studio-home__pager-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.studio-home__pager-index {
+  min-width: 56px;
+  text-align: center;
+}
+
+.studio-text-btn.is-primary {
+  color: #ffffff;
+  background: var(--st-accent);
+}
+
+.studio-text-btn.is-primary:hover {
+  filter: brightness(1.08);
+}
+
+.studio-text-btn.is-danger {
+  color: #ffffff;
+  background: var(--st-danger);
+}
+
+/* 开关型按钮的选中态（首页的「只看收藏」） */
+.studio-text-btn.is-active {
+  color: var(--st-accent);
+  border-color: var(--st-accent);
+  background: var(--st-accent-weak);
+}
+
+/* 禁用态要压过 :hover，否则鼠标移上去仍会亮起来，看起来像是可点的 */
+.studio-text-btn:disabled,
+.studio-text-btn:disabled:hover {
+  color: var(--st-text-3);
+  cursor: not-allowed;
+  border-color: var(--st-border);
+  background: transparent;
+}
+
+.studio-icon-btn.is-danger {
+  color: var(--st-danger);
 }

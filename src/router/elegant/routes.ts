@@ -2899,11 +2899,22 @@ export const generatedRoutes: GeneratedRoute[] = [
   {
     name: 'studio',
     path: '/studio',
-    component: 'layout.base$view.studio',
+    component: 'layout.base',
     meta: {
       title: 'studio',
       i18nKey: 'route.studio'
-    }
+    },
+    children: [
+      {
+        name: 'studio_editor',
+        path: '/studio/editor',
+        component: 'view.studio_editor',
+        meta: {
+          title: 'studio_editor',
+          i18nKey: 'route.studio_editor'
+        }
+      }
+    ]
   },
   {
     name: 'svc-login-editor',
