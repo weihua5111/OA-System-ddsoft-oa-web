@@ -5,7 +5,7 @@ import { storeToRefs } from 'pinia';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { CopyDocument, Delete, Document, Edit, More, Search, Star, StarFilled, View } from '@element-plus/icons-vue';
 import { useAuthStore as useMainAuthStore } from '@/store/modules/auth';
-import logoUrl from '@/assets/logo.svg';
+import GlobalLogo from '@/layouts/modules/global-logo/index.vue';
 import { useUserStore } from '@/views/design/store';
 // 2026-09-14 chenweihua：img 的 src="@/..." 不会被 Vite 解析，需 import
 // 20260109-新增：导入用户模板API
@@ -515,42 +515,40 @@ onMounted(async () => {
 <template>
   <div>
     <ElContainer>
-      <ElHeader class="flex items-center border-b-[1px]">
-        <ElRow class="items-center justify-between">
-          <ElCol :span="4" class="home-logo-col">
-            <img :src="logoUrl" alt="logo" class="home-site-logo" />
-          </ElCol>
-          <ElCol :span="6" class="col-user flex justify-end">
-            <!-- 搜索按钮默认隐藏，点击显示搜索框 -->
-            <div v-if="showSearch" class="header-search">
-              <ElInput
-                v-model="searchKeyword"
-                class="search-input"
-                placeholder="搜索模板..."
-                clearable
-                size="small"
-                @keyup.enter="handleHeaderSearch"
-                @clear="handleHeaderSearch"
-              >
-                <template #prefix>
-                  <ElIcon style="width: 14px; height: 14px"><Search /></ElIcon>
-                </template>
-              </ElInput>
-            </div>
-            <ElTooltip :content="showSearch ? '收起搜索' : '展开搜索'" placement="bottom">
-              <ElIcon class="search-btn" :class="{ active: showSearch }" @click="showSearch = !showSearch">
-                <Search />
-              </ElIcon>
-            </ElTooltip>
-            <div v-if="displayName" class="ml-2 cursor-pointer">
-              <ElTag>{{ displayName }}</ElTag>
-            </div>
-            <!-- 2026-09-14 chenweihua：集成登录（与 editor 一致）不展示设计器自有登录/注册 -->
-            <div v-else-if="showStandaloneLoginBtn" class="ml-2">
-              <ElButton type="primary" size="small" @click="handleLoginDialog(true)">登录/注册</ElButton>
-            </div>
-          </ElCol>
-        </ElRow>
+      <!-- 2026-09-16 chenweihua：顶栏左右分布——左 logo+系统名，右搜索+用户名 -->
+      <ElHeader class="home-header border-b-[1px]">
+        <div class="home-logo-col">
+          <GlobalLogo class="home-site-logo" />
+        </div>
+        <div class="col-user">
+          <div v-if="showSearch" class="header-search">
+            <ElInput
+              v-model="searchKeyword"
+              class="search-input"
+              placeholder="搜索模板..."
+              clearable
+              size="small"
+              @keyup.enter="handleHeaderSearch"
+              @clear="handleHeaderSearch"
+            >
+              <template #prefix>
+                <ElIcon style="width: 14px; height: 14px"><Search /></ElIcon>
+              </template>
+            </ElInput>
+          </div>
+          <ElTooltip :content="showSearch ? '收起搜索' : '展开搜索'" placement="bottom">
+            <ElIcon class="search-btn" :class="{ active: showSearch }" @click="showSearch = !showSearch">
+              <Search />
+            </ElIcon>
+          </ElTooltip>
+          <div v-if="displayName" class="ml-2 cursor-pointer">
+            <ElTag>{{ displayName }}</ElTag>
+          </div>
+          <!-- 2026-09-14 chenweihua：集成登录（与 editor 一致）不展示设计器自有登录/注册 -->
+          <div v-else-if="showStandaloneLoginBtn" class="ml-2">
+            <ElButton type="primary" size="small" @click="handleLoginDialog(true)">登录/注册</ElButton>
+          </div>
+        </div>
       </ElHeader>
       <ElContainer>
         <ElMain id="main" class="h-lvh">
@@ -684,21 +682,40 @@ onMounted(async () => {
 </template>
 
 <style lang="scss" scoped>
+.home-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 16px;
+  box-sizing: border-box;
+}
 .home-logo-col {
   display: flex;
   align-items: center;
+  flex: 0 0 auto;
   height: 50px;
+  overflow: visible;
 }
 .home-site-logo {
-  height: 36px;
   width: auto;
-  max-width: 160px;
-  object-fit: contain;
-  display: block;
+  max-width: none;
+  /* GlobalLogo 自带 overflow-hidden，顶栏需露出完整系统名 */
+  :deep(a) {
+    overflow: visible;
+    padding-left: 0;
+  }
+  :deep(h2) {
+    display: block;
+    white-space: nowrap;
+  }
 }
 .col-user {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
+  flex-shrink: 0;
+  margin-left: auto;
   gap: 8px;
 
   .search-btn {
