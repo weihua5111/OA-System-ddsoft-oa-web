@@ -47,7 +47,7 @@ const viewport = useViewportStore();
 // 与 CanvasDom.vue 一致：本文件不需要全局 document，用同名变量更贴合 store 语义
 const document = useDocumentStore();
 const { theme, resolvedTheme } = storeToRefs(prefs);
-const { leftTab, rightTab, leftCollapsed, rightCollapsed } = storeToRefs(ui);
+const { leftTab, leftCollapsed, rightCollapsed } = storeToRefs(ui);
 
 /**
  * 路由参数可能是数组（同名参数重复时 vue-router 给数组）。
@@ -366,12 +366,10 @@ function backToHome() {
       </main>
 
       <PanelRight
-        :active-tab="rightTab"
         :collapsed="rightCollapsed"
         :selected-count="selectedNodes.length"
         :all-locked="allLocked"
         :all-hidden="allHidden"
-        @update:active-tab="ui.setRightTab($event)"
         @toggle-collapse="ui.toggleRightCollapse()"
         @set-locked="onSetLocked"
         @set-hidden="onSetHidden"

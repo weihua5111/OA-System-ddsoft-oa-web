@@ -13,25 +13,22 @@
  *      现在没有任何调用方，提前写出来就是死代码。
  *   4. 这里没有「当前形态」：设计 / 原型 / 白板是融合的（见 route.ts 的说明），
  *      任何按形态联动的 watch 都属于把三者重新拆开，不要再加回来。
+ *   5. 右栏没有页签态：右面板是单一纵向属性面板，形态不参与显隐判断，
+ *      因此这里只有 leftTab，没有 rightTab 与之对称。别为了「对称」把它加回来。
  */
 
 import { ref } from 'vue';
 import { defineStore } from 'pinia';
-import type { LeftPanelTab, RightPanelTab } from '../route';
+import type { LeftPanelTab } from '../route';
 
 export const useUiStore = defineStore('studio-ui', () => {
   // 默认停在素材页签：进入编辑器后第一件事通常是往画布上放东西
   const leftTab = ref<LeftPanelTab>('materials');
-  const rightTab = ref<RightPanelTab>('design');
   const leftCollapsed = ref(false);
   const rightCollapsed = ref(false);
 
   function setLeftTab(value: LeftPanelTab) {
     leftTab.value = value;
-  }
-
-  function setRightTab(value: RightPanelTab) {
-    rightTab.value = value;
   }
 
   function toggleLeftCollapse() {
@@ -44,11 +41,9 @@ export const useUiStore = defineStore('studio-ui', () => {
 
   return {
     leftTab,
-    rightTab,
     leftCollapsed,
     rightCollapsed,
     setLeftTab,
-    setRightTab,
     toggleLeftCollapse,
     toggleRightCollapse
   };

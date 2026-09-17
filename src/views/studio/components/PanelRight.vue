@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
  * 20260916-chenweihua
- * 右面板：设计（属性）/ 原型（交互）页签容器。
+ * 右面板：单一纵向属性面板（无形态页签）。
  *
- * 依赖：route.ts（RightPanelTab）、panels/StylePanel.vue、panels/BackgroundPanel.vue
+ * 依赖：panels/StylePanel.vue、panels/BackgroundPanel.vue
  * 被依赖：editor/index.vue
  * 约束：
  *   1. 本组件不直接访问 store —— 选中数与开关状态由外壳以 props 传入，操作以 emit 上抛。
@@ -15,15 +15,17 @@
  *      没选对象时右面板就是文档/画布属性的位置。空白会被误读成加载失败。
  *   3. 属性编辑（填充、描边、圆角、阴影、透明度）自 M6 起由 StylePanel 承载；
  *      本文件只保留需求明确要求的锁定 / 隐藏（第 9 条）与层级、排列（第 7 条）。
+ *   4. **不设「设计 / 原型」页签**（2026-09-17 用户裁定）：三种形态共用同一份属性面板，
+ *      共用属性恒显示，组件特有属性由选中对象的「能力」决定（core/capabilities.ts）。
+ *      原先的分段控件只切换高亮、不参与内容渲染，属幽灵控件，已删除。
+ *      分组可见性的完整设计见文档 10 §3.3 / §4.3 / §10.1。
  */
 
 import type { AlignMode, DistributeAxis } from '../core/arrange';
-import type { RightPanelTab } from '../route';
 import BackgroundPanel from './panels/BackgroundPanel.vue';
 import StylePanel from './panels/StylePanel.vue';
 
 defineProps<{
-  activeTab: RightPanelTab;
   collapsed: boolean;
   /** 当前选中对象数。为 0 时展示空态 */
   selectedCount: number;
@@ -34,7 +36,6 @@ defineProps<{
 }>();
 
 const emit = defineEmits<{
-  (e: 'update:activeTab', value: RightPanelTab): void;
   // emit 名用 camelCase，模板端写作 @toggle-collapse 由 Vue 归一化匹配
   (e: 'toggleCollapse'): void;
   (e: 'setLocked', locked: boolean): void;
@@ -43,12 +44,6 @@ const emit = defineEmits<{
   (e: 'align', mode: AlignMode): void;
   (e: 'distribute', axis: DistributeAxis): void;
 }>();
-
-/** 页签清单。图标写成字面量类名，供 UnoCSS 静态提取 */
-const TABS: { value: RightPanelTab; label: string; icon: string }[] = [
-  { value: 'design', label: '设计', icon: 'i-lucide-sliders-horizontal' },
-  { value: 'prototype', label: '原型', icon: 'i-lucide-play' }
-];
 
 /** 层级按钮。图标与快捷键一并声明，避免模板里散落魔法字符串 */
 const LAYER_ACTIONS: { value: 'front' | 'up' | 'down' | 'back'; icon: string; title: string }[] = [
@@ -90,20 +85,6 @@ const DISTRIBUTE_ACTIONS: { axis: DistributeAxis; icon: string; title: string }[
         <span v-if="collapsed" class="i-lucide-chevron-left" />
         <span v-else class="i-lucide-chevron-right" />
       </button>
-
-      <div class="studio-seg">
-        <button
-          v-for="tab in TABS"
-          :key="tab.value"
-          type="button"
-          class="studio-seg__item"
-          :class="[{ 'is-active': tab.value === activeTab }]"
-          @click="emit('update:activeTab', tab.value)"
-        >
-          <span :class="tab.icon" />
-          <span>{{ tab.label }}</span>
-        </button>
-      </div>
     </div>
 
     <div class="studio-panel__content">

@@ -70,5 +70,9 @@ export type ResolvedTheme = 'light' | 'dark';
 /** 左面板页签。素材在 M4 接入并作为默认页签，图层树在 M7、组件与变量在 M10、资源在 M6 */
 export type LeftPanelTab = 'materials' | 'layers' | 'components' | 'variables' | 'assets';
 
-/** 右面板页签。原型交互面板在 M10 接入 */
-export type RightPanelTab = 'design' | 'prototype';
+/*
+ * 这里没有右面板页签类型：右面板是单一纵向属性面板，不分「设计 / 原型」形态。
+ * 设计、原型、白板共用同一份属性面板，共用属性恒显示，
+ * 组件特有属性由选中对象的「能力」决定（core/capabilities.ts），
+ * 详见文档 10 §3.3 / §4.3 / §10.1。任何按形态拆分右栏的枚举都不要加回来。
+ */
